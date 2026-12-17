@@ -29,11 +29,11 @@ function loadStayFacts(database, reservation) {
   const optionMeta = {};
   // No `titleEn`: English names live in the translation catalogue since specs/site/translation-catalogue.md,
   // and naming the dropped column made this read fail — every booked catering option then went unseen.
-  tryAll(() => database.prepare('SELECT id, title, seedKey, category, autoOptionType, displayToClient FROM options').all(), [])
+  tryAll(() => database.prepare('SELECT id, title, seedKey, category, autoOptionType, displayToClient FROM read_options').all(), [])
     .forEach((o) => { optionMeta[o.id] = o; });
 
   const defaults = propertyId
-    ? tryAll(() => database.prepare('SELECT optionId, offered FROM property_option_defaults WHERE propertyId = ?').all(propertyId), [])
+    ? tryAll(() => database.prepare('SELECT optionId, offered FROM read_property_option_defaults WHERE propertyId = ?').all(propertyId), [])
     : [];
 
   // Options applicable to the property at its effective price — the same rule as
@@ -41,9 +41,9 @@ function loadStayFacts(database, reservation) {
   const available = propertyId
     ? tryAll(() => database.prepare(`
         SELECT o.*, ${pricedByMoment(database) ? 'CASE WHEN o.momentPricing = 1 THEN o.price ELSE COALESCE(pop.price, o.price) END' : 'COALESCE(pop.price, o.price)'} AS price
-          FROM options o
-          JOIN property_options po ON po.optionId = o.id AND po.propertyId = ?
-          LEFT JOIN property_option_prices pop ON pop.optionId = o.id AND pop.propertyId = ?
+          FROM read_options o
+          JOIN read_property_options po ON po.optionId = o.id AND po.propertyId = ?
+          LEFT JOIN read_property_option_prices pop ON pop.optionId = o.id AND pop.propertyId = ?
          WHERE o.archivedAt IS NULL
       `).all(propertyId, propertyId), [])
     : [];
@@ -55,8 +55,8 @@ function loadStayFacts(database, reservation) {
     ? tryAll(() => {
       const row = database.prepare(`
         SELECT prp.freeMinutes AS minutes
-          FROM property_resource_prices prp
-          JOIN resources res ON res.id = prp.resourceId
+          FROM read_property_resource_prices prp
+          JOIN read_resources res ON res.id = prp.resourceId
          WHERE prp.propertyId = ? AND res.priceType = 'per_hour' AND res.showsPlanningCard = 1
          LIMIT 1
       `).get(propertyId);
@@ -71,13 +71,13 @@ function loadStayFacts(database, reservation) {
   const properties = tryAll(() => database.prepare(`
     SELECT p.id, p.name, p.nameArticle,
            COALESCE(
-             (SELECT MIN(pr.pricePerNight) FROM pricing_rules pr
+             (SELECT MIN(pr.pricePerNight) FROM read_pricing_rules pr
                WHERE pr.propertyId = p.id AND pr.pricePerNight > 0
                  AND (COALESCE(pr.seasonKey, '') != '' OR pr.seasonRank IS NOT NULL)),
-             (SELECT MIN(pr.pricePerNight) FROM pricing_rules pr
+             (SELECT MIN(pr.pricePerNight) FROM read_pricing_rules pr
                WHERE pr.propertyId = p.id AND pr.pricePerNight > 0)
            ) AS minNightlyPrice
-      FROM properties p
+      FROM read_properties p
      ORDER BY p.id
   `).all(), []);
 
@@ -114,7 +114,7 @@ function loadStayFacts(database, reservation) {
  */
 function attachResourceSentences(database, resources = []) {
   const byId = new Map(tryAll(
-    () => database.prepare('SELECT id, emailBookedText, emailBookedTextEn FROM resources').all(),
+    () => database.prepare('SELECT id, emailBookedText, emailBookedTextEn FROM read_resources').all(),
     [],
   ).map((row) => [Number(row.id), row]));
   for (const line of resources) {

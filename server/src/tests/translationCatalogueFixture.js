@@ -6,6 +6,7 @@
  */
 
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('./readViewsFixture');
 
 const SCHEMA = `
   CREATE TABLE options (
@@ -29,6 +30,7 @@ const SCHEMA = `
 function freshDb() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  shimReadViews(db);
   return db;
 }
 

@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const Module = require('module');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('./readViewsFixture');
 
 const reservationsModel = require('../domains/reservations/models/reservationsModel');
 const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
@@ -18,6 +19,7 @@ const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8')
 
 function seed(overrides = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(SCHEMA);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();

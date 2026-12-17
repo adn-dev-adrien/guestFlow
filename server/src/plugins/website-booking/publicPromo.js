@@ -50,7 +50,7 @@ function judge({
 
 /** Rule 9 — whether the devis behind `lodging:<id>` still holds its use on `today`: gone, or past its validity and not converted, it does not. */
 function stillHeld(db, ref, today) {
-  const row = db.prepare('SELECT devisStatus, convertedReservationId, validUntil FROM reservations WHERE id = ?').get(Number(String(ref).replace(/^lodging:/, '')));
+  const row = db.prepare('SELECT devisStatus, convertedReservationId, validUntil FROM read_reservations WHERE id = ?').get(Number(String(ref).replace(/^lodging:/, '')));
   if (!row) return false;
   if (row.convertedReservationId || row.devisStatus === 'converted' || !row.validUntil) return true;
   return String(row.validUntil).slice(0, 10) >= today;

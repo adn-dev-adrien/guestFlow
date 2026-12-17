@@ -60,7 +60,7 @@ const { toCents } = sdk.coreModule('money');
 function createVisitModel({
   db, bookings, marks = () => createLineMarksModel(db), now = () => new Date(), equipment = () => createEquipment({ db }),
 }) {
-  const resourceName = (row) => (db.prepare('SELECT name FROM resources WHERE id = ?').get(row.resourceId) || {}).name || 'Ressource';
+  const resourceName = (row) => (db.prepare('SELECT name FROM read_resources WHERE id = ?').get(row.resourceId) || {}).name || 'Ressource';
 
   // The parts of a session as the hourly pricing wrote them: « Jour · 18:00–19:00 » « 1 h × 50,00 € », the free minutes, the offered time.
   const partsOf = (breakdown) => breakdown.lines.map((line) => ({
@@ -175,7 +175,7 @@ function createVisitModel({
 
   // ── the equipment per person (specs/resources/per-person-equipment.md rules 5, 7, 9, 24) ────────────────────────────────────────────────────
 
-  const resourceRow = (row) => db.prepare('SELECT * FROM resources WHERE id = ?').get(row.resourceId) || null;
+  const resourceRow = (row) => db.prepare('SELECT * FROM read_resources WHERE id = ?').get(row.resourceId) || null;
 
   /** The units of equipment the booking's people owe, with the article's own words; null when the resource has no equipment (rule 2). */
   function equipmentOwed(row) {
@@ -264,7 +264,7 @@ function createVisitModel({
 
   // Rule 5 of specs/options/option-day-evening-prices.md — what is sold on a visit is priced at the moment of its session: the band of its start, the period of the window it was booked with.
   function stampMoment(row, lines) {
-    const resource = row && db.prepare('SELECT * FROM resources WHERE id = ?').get(row.resourceId);
+    const resource = row && db.prepare('SELECT * FROM read_resources WHERE id = ?').get(row.resourceId);
     const moment = resource ? momentOfSession(resource, { date: row.date, time: row.startTime, weekendWindow: row.weekendWindow }) : null;
     return moment ? lines.map((line) => ({ ...line, moment })) : lines;
   }

@@ -16,7 +16,7 @@ const SETTINGS = { 'gites-de-france-intake': { giteNumbers: '{"1":"309700"}' }, 
 for (const id of Object.keys(SETTINGS)) {
   test(`rule 31(c): ${id} — the job and the route share one pass`, { skip: skipWithout([id]) }, async () => {
     const db = new Database(':memory:');
-    db.exec('CREATE TABLE ical_sources (propertyId INTEGER, url TEXT, isActive INTEGER, disabled INTEGER)');
+    db.exec('CREATE TABLE ical_sources (id INTEGER, propertyId INTEGER, url TEXT, platformKey TEXT, isActive INTEGER, disabled INTEGER)');
     applyPluginSchema(db, id);
     const originalSmtp = settingsModel.decryptedSmtpSettings;
     const originalRead = mailboxReader.readMailsFrom;

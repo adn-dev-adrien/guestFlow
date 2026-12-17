@@ -40,16 +40,6 @@ function createTermsModel(database) {
     VALUES
       (@reservationId, @termsVersionId, @acceptedAt, @ip, @userAgent, @pluginVersion, @activity, @subjectType, @subjectRef, @channel)
   `));
-  const acceptanceByReservationStmt = lazy(() => database.prepare(`
-    SELECT a.*, v.version, v.publishedAt, v.contentHash
-      FROM terms_acceptances a
-      JOIN terms_versions v ON v.id = a.termsVersionId
-     WHERE a.activity = @activity
-       AND (a.reservationId = @id
-            OR a.reservationId IN (SELECT id FROM reservations WHERE convertedReservationId = @id))
-     ORDER BY a.id DESC
-     LIMIT 1
-  `));
   const acceptanceBySubjectStmt = lazy(() => database.prepare(`
     SELECT a.*, v.version, v.publishedAt, v.contentHash
       FROM terms_acceptances a
@@ -155,7 +145,7 @@ function createTermsModel(database) {
     // stays on the devis (append-only, rule 19). The stay therefore reads its devis's acceptance
     // (rule 29).
     findAcceptanceByReservation(reservationId, activity = LODGING) {
-      return acceptanceByReservationStmt().get({ id: Number(reservationId), activity }) || null;
+      return require('../ports/foreignTables').findTermsAcceptanceOfStay(database, { id: Number(reservationId), activity }) || null;
     },
     findAcceptanceBySubject({ activity, subjectType, subjectRef }) {
       return acceptanceBySubjectStmt().get({ activity, subjectType, subjectRef: String(subjectRef) }) || null;

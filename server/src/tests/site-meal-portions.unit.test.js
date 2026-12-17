@@ -19,6 +19,7 @@ const {
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { toPublicOptionLimits } = optionalPlugin(() => require('../plugins/website-booking/publicProjections'));
 const { mergePropertyDefaultsIntoPayload } = require('../domains/catalogue/utils/propertyDefaultOptions');
+const { shimReadViews } = require('./readViewsFixture');
 
 const BREAKFAST = { id: 6, title: 'Petit déjeuner', priceType: 'per_person_per_night', price: 8, showsPlanningCard: 1, autoOptionType: 'breakfast' };
 const TRAPPER = { id: 16, title: 'Le repas des trappeurs', priceType: 'per_person_per_night', price: 25, showsPlanningCard: 1 };
@@ -90,6 +91,7 @@ test('the cap is persons × servings, and clamping reports what was asked', () =
 
 function seedDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,
@@ -249,6 +251,7 @@ test('without a quantityFor, a default is still added with quantity 1', () => {
 
 function seedStoredDevis() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE options (
       id INTEGER PRIMARY KEY, title TEXT NOT NULL, priceType TEXT NOT NULL DEFAULT 'per_stay',
@@ -296,7 +299,7 @@ function buildBookingController({ options, captures }) {
     transaction: (fn) => (...args) => fn(...args),
     // Only the property read answers: no open quote of the same stay, no earlier request for the
     // e-mail (specs/site/public-request-abuse-and-grouping.md rules 7, 12).
-    prepare: (sql) => ({ get: () => (/FROM properties/i.test(sql) ? { maxGuests: 10, maxBabies: 2 } : undefined), run: () => ({ changes: 1 }) }),
+    prepare: (sql) => ({ get: () => (/FROM read_properties/i.test(sql) ? { maxGuests: 10, maxBabies: 2 } : undefined), run: () => ({ changes: 1 }) }),
   };
   const mocks = {
     '../../database': dbMock,

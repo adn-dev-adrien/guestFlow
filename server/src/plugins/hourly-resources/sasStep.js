@@ -144,7 +144,7 @@ function createSasStep({ db, scheduling, reservations, now = () => new Date() })
       const storedEquipment = new Map();
       const storedTicks = new Map();
       try {
-        for (const row of db.prepare('SELECT resourceId, sessions, rankAfterMinutes FROM reservation_resources WHERE reservationId = ? AND sessions IS NOT NULL').all(Number(reservation.id))) {
+        for (const row of db.prepare('SELECT resourceId, sessions, rankAfterMinutes FROM read_reservation_resources WHERE reservationId = ? AND sessions IS NOT NULL').all(Number(reservation.id))) {
           const held = JSON.parse(row.sessions) || [];
           held.filter((s) => Number(s && s.equipment) > 0).forEach((s) => storedEquipment.set(`${row.resourceId}|${s.date}|${s.start}|${s.end}`, Number(s.equipment)));
           const own = held.filter((s) => Number(s && s.rankAfterMinutes) > 0);
@@ -156,7 +156,7 @@ function createSasStep({ db, scheduling, reservations, now = () => new Date() })
         }
       } catch { /* no stored ranks, or a schema without the column */ }
       try {
-        for (const row of db.prepare('SELECT resourceId, sessions FROM reservation_resources WHERE reservationId = ? AND sessions IS NOT NULL').all(Number(reservation.id))) {
+        for (const row of db.prepare('SELECT resourceId, sessions FROM read_reservation_resources WHERE reservationId = ? AND sessions IS NOT NULL').all(Number(reservation.id))) {
           (JSON.parse(row.sessions) || []).forEach((s) => {
             if (s && (s.done || s.ignitionDone)) storedTicks.set(`${row.resourceId}|${s.date}|${s.start}`, { ...(s.done ? { done: true } : {}), ...(s.ignitionDone ? { ignitionDone: true } : {}) });
           });
@@ -178,7 +178,7 @@ function createSasStep({ db, scheduling, reservations, now = () => new Date() })
       }
       // Rule 8 — a moved session keeps its « Démarrer » tick on the same day and loses it on another.
       moveLock().settleTicks([...byResource].map(([resourceId, sessions]) => ({ resourceId, sessions })), {
-        storedOf: (resourceId) => db.prepare('SELECT sessions FROM reservation_resources WHERE reservationId = ? AND resourceId = ?').all(Number(reservation.id), resourceId)
+        storedOf: (resourceId) => db.prepare('SELECT sessions FROM read_reservation_resources WHERE reservationId = ? AND resourceId = ?').all(Number(reservation.id), resourceId)
           .flatMap((row) => { try { const list = JSON.parse(row.sessions || '[]'); return Array.isArray(list) ? list.filter((s) => s && s.date) : []; } catch { return []; } }),
       });
       for (const [resourceId, sessions] of byResource) {

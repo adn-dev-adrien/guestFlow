@@ -155,7 +155,7 @@ function build(ctx) {
       const today = localTodayIso();
       if (received) {
         // Composed-stay-guest-lifecycle rule 7 — a composed stay freezes the sum of its properties' cautions, not the lead's.
-        return database.prepare("UPDATE reservations SET cautionReceived = 1, cautionReceivedDate = COALESCE(cautionReceivedDate, ?), cautionAmount = COALESCE(?, (SELECT defaultCautionAmount FROM properties WHERE id = reservations.propertyId)), cautionWaived = 0, updatedAt = datetime('now') WHERE id = ? AND COALESCE(cautionReceived, 0) = 0")
+        return database.prepare("UPDATE reservations SET cautionReceived = 1, cautionReceivedDate = COALESCE(cautionReceivedDate, ?), cautionAmount = COALESCE(?, (SELECT defaultCautionAmount FROM read_properties WHERE id = reservations.propertyId)), cautionWaived = 0, updatedAt = datetime('now') WHERE id = ? AND COALESCE(cautionReceived, 0) = 0")
           .run(today, cautionDefaultOf(database, reservationId), reservationId).changes > 0;
       }
       if (waived) {

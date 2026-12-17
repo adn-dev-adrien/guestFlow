@@ -9,6 +9,7 @@ const { buildYearPlan, materializeClosures } = require('../seasonPlan');
 const { createTariffRecipeModel } = require('../model');
 const { grossFromNet } = require('../../../domains/pricing/utils/pricing');
 const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing').__test;
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 // specs/pricing/tariff-recipe-gite.md — THE SHIPPED RECIPE FILE, end to end. A recipe is data, and
 // data can be wrong: load server/src/recipes/gite-2027.json, derive 2026 and 2027 to the day,
@@ -247,6 +248,7 @@ test('the whole year is covered, with no gap and no overlap, over the horizon', 
 
 test('applied to a property, the shipped recipe quotes the control cases to the cent', () => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE platforms (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, commissionPercent REAL DEFAULT 0);
     INSERT INTO platforms (name, commissionPercent) VALUES ('Airbnb', 15.5);

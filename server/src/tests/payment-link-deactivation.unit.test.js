@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('./readViewsFixture');
 
 const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
 const { deactivateAbandonedLinks } = require('../domains/payments/utils/paymentLinkDeactivation');
@@ -18,6 +19,7 @@ const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8')
 
 function seed() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(SCHEMA);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Jean', 'Dupont', 'jean@x.fr')").run();

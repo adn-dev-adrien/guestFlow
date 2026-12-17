@@ -21,6 +21,7 @@ const { createContext } = require('../../sdk/createContext');
 const quotePostProcessors = require('../../../domains/catalogue/utils/quotePostProcessors');
 const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing');
 const { toPublicCancellationInsurance } = optionalPlugin(() => require('../../website-booking/publicProjections'));
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 // ---- fakes ----
 
@@ -146,6 +147,7 @@ test('the sync resolver is cache-only: warm (even stale) serves, cold yields nul
 
 function engineDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 0,
       depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,

@@ -3,11 +3,11 @@
  */
 
 function findReservationsInstallmentsTargetById(db, id) {
-  return db.prepare('SELECT installmentsTarget FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT installmentsTarget FROM read_reservations WHERE id = ?').get(id);
 }
 
 function findStayRowById(db, id) {
-  return db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(id);
 }
 
 module.exports = {

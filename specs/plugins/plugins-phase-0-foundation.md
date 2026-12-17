@@ -337,7 +337,8 @@ rules bring it back as its own focused run, and record what that run found.
 | `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/authController.js` | T | `me` and `login` add `enabledPlugins` |
 | `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | Each plugin pass (payment poll, Google sync, Neat, tariff horizon, school holidays sync, gate stale read) is wrapped in `whenPluginActive`, checked at every tick |
 | `server/src/domains/settings/utils/` | `server/src/plugins/hostSupport/pluginScheduling.js` | C | `whenPluginActive(id, pass)` |
-| `server/src/domains/settings/utils/` | `server/src/plugins/hostSupport/pluginsSchema.js` | C | `plugins` table DDL + `plugins_builtin_seed_v1` (rules 10–12), testable on an in-memory DB |
+| `server/src/domains/settings/utils/` | `server/src/plugins/hostSupport/pluginsSchema.js` | C | `plugins` table DDL, testable on an in-memory DB |
+| `server/src/migrations/steps/` | `server/src/migrations/steps/builtinPluginsSeed.js` | C | `plugins_builtin_seed_v1` (rules 10–12): it runs at boot, before the read views exist, and reads the property and reservation tables |
 | `server/src/domains/settings/utils/` | `server/src/plugins/google-calendar/sync.js` | T | `pluginActive` factory dep (default on; the production instance wires the plugin state) checked in `isActive` |
 | `server/src/domains/settings/controllers/` | `server/src/plugins/neat/controller.js` | T | Same `pluginActive` dep, checked in `runPass` (covers the kicks) |
 | `server/src/database.js` | `server/src/database.js` | T | Calls `ensurePluginsTable` + `seedBuiltinPlugins` |

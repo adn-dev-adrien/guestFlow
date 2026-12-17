@@ -32,7 +32,7 @@ function todayIso() {
 }
 
 function propertyExists(propertyId) {
-  return Boolean(db.prepare('SELECT 1 FROM properties WHERE id = ?').get(Number(propertyId)));
+  return Boolean(db.prepare('SELECT 1 FROM read_properties WHERE id = ?').get(Number(propertyId)));
 }
 
 function listProperties(req, res) {

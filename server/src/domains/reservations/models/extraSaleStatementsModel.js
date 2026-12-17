@@ -4,8 +4,8 @@
  */
 
 const LINE_LABEL_SQL = {
-  reservation_options: 'SELECT o.title AS label FROM reservation_options ro JOIN options o ON o.id = ro.optionId WHERE ro.lineId = ?',
-  reservation_resources: 'SELECT r.name AS label FROM reservation_resources rr JOIN resources r ON r.id = rr.resourceId WHERE rr.lineId = ?',
+  reservation_options: 'SELECT o.title AS label FROM reservation_options ro JOIN read_options o ON o.id = ro.optionId WHERE ro.lineId = ?',
+  reservation_resources: 'SELECT r.name AS label FROM reservation_resources rr JOIN read_resources r ON r.id = rr.resourceId WHERE rr.lineId = ?',
   reservation_custom_options: 'SELECT description AS label FROM reservation_custom_options WHERE lineId = ?',
 };
 
@@ -38,7 +38,7 @@ function updateMidStaySettledNotes(db, notesJson, id) {
 }
 
 function findOptionTitleOfLine(db, lineId) {
-  return db.prepare(`SELECT o.title AS label FROM reservation_options ro JOIN options o ON o.id = ro.optionId WHERE ro.lineId = ?`).get(lineId);
+  return db.prepare(`SELECT o.title AS label FROM reservation_options ro JOIN read_options o ON o.id = ro.optionId WHERE ro.lineId = ?`).get(lineId);
 }
 
 function findEndOfStayCollectionFlags(db, id) {

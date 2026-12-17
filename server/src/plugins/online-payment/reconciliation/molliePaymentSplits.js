@@ -184,7 +184,7 @@ function createSplitsModel(db) {
 
   const installmentNumbers = () => {
     if (!hasInstallments()) return new Map();
-    return new Map(db.prepare('SELECT id, number FROM reservation_installments').all().map((i) => [Number(i.id), Number(i.number)]));
+    return new Map(db.prepare('SELECT id, number FROM read_reservation_installments').all().map((i) => [Number(i.id), Number(i.number)]));
   };
 
   const insert = db.prepare(`INSERT OR IGNORE INTO mollie_payment_splits
@@ -221,7 +221,7 @@ function createSplitsModel(db) {
     } : null;
   };
 
-  const unsplitLinks = () => db.prepare(`SELECT l.* FROM payment_links l
+  const unsplitLinks = () => db.prepare(`SELECT l.* FROM read_payment_links l
     WHERE ${PAID_LINK_FILTER}
       AND NOT EXISTS (SELECT 1 FROM mollie_payment_splits s WHERE s.sourceType = 'link' AND s.sourceKey = CAST(l.id AS TEXT))`).all();
 

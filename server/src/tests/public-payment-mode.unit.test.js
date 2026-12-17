@@ -6,9 +6,11 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { resolvePublicPaymentMode, depositPaymentCents, depositPaymentComponents } = require('../domains/payments/utils/publicPaymentMode');
+const { shimReadViews } = require('./readViewsFixture');
 
 function seed({ enabled = 0, depositAmount = 90 } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositEnabled INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, propertyId INTEGER, depositAmount REAL);
@@ -38,6 +40,7 @@ test('a last-minute devis (no acompte) makes the website ask for the whole stay'
 
 test('mode is defensive: a missing column / unknown property → full (never throws)', () => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec('CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT)'); // no depositEnabled column
   db.prepare('INSERT INTO properties (id, name) VALUES (1, ?)').run('Gite');
   assert.equal(resolvePublicPaymentMode(db, 1, 9000), 'full');

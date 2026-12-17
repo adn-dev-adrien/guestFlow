@@ -19,15 +19,15 @@ function countReservationInstallmentsByReservationIdAndPaid(db, reservationId) {
 }
 
 function findReservationsById(db, id) {
-  return db.prepare('SELECT balancePaid, balancePaidCash, installmentsTarget FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT balancePaid, balancePaidCash, installmentsTarget FROM read_reservations WHERE id = ?').get(id);
 }
 
 function findStayById(db, id) {
   return db.prepare(`
   SELECT r.id, r.kind, r.convertedReservationId, r.startDate, r.endDate, c.firstName, c.lastName, p.name AS propertyName
-    FROM reservations r
+    FROM read_reservations r
     LEFT JOIN read_clients c    ON c.id = r.clientId
-    LEFT JOIN properties p ON p.id = r.propertyId
+    LEFT JOIN read_properties p ON p.id = r.propertyId
    WHERE r.id = ?`).get(id);
 }
 

@@ -176,7 +176,7 @@ function buildModel(database) {
     if (!ready()) return { removed: 0 };
     let removed = 0;
     database.transaction(() => {
-      const row = database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(reservationId));
+      const row = database.prepare('SELECT * FROM read_reservations WHERE id = ?').get(Number(reservationId));
       const settlements = listFor(reservationId);
       const kept = [];
       for (const s of settlements) {

@@ -108,9 +108,9 @@ function buildModel(database) {
            c.lastName,
            p.name AS propertyName
       FROM ical_date_drift_alerts d
-      LEFT JOIN reservations r ON r.id = d.reservationId
+      LEFT JOIN read_reservations r ON r.id = d.reservationId
       LEFT JOIN read_clients c ON c.id = r.clientId
-      LEFT JOIN properties p ON p.id = r.propertyId
+      LEFT JOIN read_properties p ON p.id = r.propertyId
      WHERE d.acknowledgedAt IS NULL
      ORDER BY datetime(d.detectedAt) DESC, d.id DESC
   `);
@@ -161,7 +161,7 @@ function buildModel(database) {
   const getReservationCore = database.prepare(`
     SELECT ${['id', 'startDate', 'endDate', 'kind', 'propertyId', 'platform', 'bookingConflictAt', 'cancelledAt', 'babyBeds']
     .filter((c) => c === 'id' || c === 'startDate' || c === 'endDate' || c === 'propertyId' || has(c)).join(', ')}
-      FROM reservations
+      FROM read_reservations
      WHERE id = ?
   `);
 
@@ -170,7 +170,7 @@ function buildModel(database) {
   function overlapsTakenNights(reservation, startDate, endDate) {
     const stay = { startDate, endDate };
     const others = has('kind')
-      ? database.prepare(`SELECT ${['startDate', 'endDate', ...timeColumnsOf(database)].join(', ')} FROM reservations WHERE propertyId = ? AND kind = 'reservation' AND id != ?`)
+      ? database.prepare(`SELECT ${['startDate', 'endDate', ...timeColumnsOf(database)].join(', ')} FROM read_reservations WHERE propertyId = ? AND kind = 'reservation' AND id != ?`)
         .all(reservation.propertyId, reservation.id).map((r) => effectiveRange(r))
       : [];
     // A privatization's non-lead properties are held for its nights: they are stays of the property too (domain-privatization rule 12).
@@ -187,7 +187,7 @@ function buildModel(database) {
   function stockRefusal(reservation, startDate, endDate) {
     let holdsStock = Number(reservation.babyBeds || 0) > 0;
     if (!holdsStock) {
-      try { holdsStock = Boolean(database.prepare('SELECT 1 FROM reservation_resources WHERE reservationId = ? LIMIT 1').get(reservation.id)); } catch { holdsStock = false; }
+      try { holdsStock = Boolean(database.prepare('SELECT 1 FROM read_reservation_resources WHERE reservationId = ? LIMIT 1').get(reservation.id)); } catch { holdsStock = false; }
     }
     if (!holdsStock) return null;
     stockModel = stockModel || require('../../reservations/models/reservationsModel').create(database);
@@ -199,8 +199,8 @@ function buildModel(database) {
   // Rule 1 (dated lines): a bath session or an option occurrence on a day the new dates drop (departure morning included) would be left behind.
   function holdsDatedLineOutside(reservationId, startDate, endDate) {
     const read = (sql) => { try { return database.prepare(sql).all(reservationId); } catch { return []; } };
-    const options = read("SELECT optionId, cardOccurrences FROM reservation_options WHERE reservationId = ? AND cardOccurrences IS NOT NULL AND TRIM(cardOccurrences) != ''");
-    const resources = read("SELECT resourceId, sessions FROM reservation_resources WHERE reservationId = ? AND sessions IS NOT NULL AND TRIM(sessions) != ''");
+    const options = read("SELECT optionId, cardOccurrences FROM read_reservation_options WHERE reservationId = ? AND cardOccurrences IS NOT NULL AND TRIM(cardOccurrences) != ''");
+    const resources = read("SELECT resourceId, sessions FROM read_reservation_resources WHERE reservationId = ? AND sessions IS NOT NULL AND TRIM(sessions) != ''");
     return Boolean(stayItemDatesRefusal({ options, resources, startDate, endDate }));
   }
 
@@ -352,9 +352,9 @@ function buildModel(database) {
            r.propertyId, r.platform, r.startDate, r.endDate, ${has('reservationNumber') ? 'r.reservationNumber' : 'NULL AS reservationNumber'},
            c.firstName, c.lastName, p.name AS propertyName
       FROM ical_date_drift_alerts d
-      JOIN reservations r ON r.id = d.reservationId
+      JOIN read_reservations r ON r.id = d.reservationId
       LEFT JOIN read_clients c ON c.id = r.clientId
-      LEFT JOIN properties p ON p.id = r.propertyId
+      LEFT JOIN read_properties p ON p.id = r.propertyId
      WHERE d.amountsUpdatedAt IS NULL AND d.outcome IN ${APPLIED_OUTCOMES}
        AND r.kind = 'reservation' ${has('cancelledAt') ? 'AND r.cancelledAt IS NULL' : ''}
        AND r.endDate >= ?

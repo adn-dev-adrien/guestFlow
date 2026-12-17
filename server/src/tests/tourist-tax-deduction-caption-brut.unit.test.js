@@ -4,6 +4,7 @@ const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 const { setDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/tourist-tax/tourist-tax-included-services-deduction.md rule 17 — spec review 2026-10-27 (M3). On a
 // platform booking whose brut is entered, the base is the brut less the extras and the supplement it
@@ -12,6 +13,7 @@ const { setDirectChannels } = require('../domains/catalogue/utils/platformNameFo
 
 function createDb({ mode = 'percentage_accommodation', includedGuests = 2 } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 0,
       depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/pricing/tariff-events-and-extra-guest-tiers.md §3 rule 23 — spec review 2026-10-27 (H2).
 // A Lodge stay sold for 2 (nobody above the included guests) stored « no tiers » in its tariff
@@ -12,6 +13,7 @@ const { calculateReservationQuote } = require('../domains/pricing/utils/pricing'
 
 function createDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 0,
       depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,

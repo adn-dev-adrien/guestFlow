@@ -3,7 +3,7 @@
  */
 
 function findReservationsById(db, reservationId) {
-  return db.prepare('SELECT * FROM reservations WHERE id = ?').get(reservationId);
+  return db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(reservationId);
 }
 
 function findPaymentLinksByReservationIdAndType(db, join, ...args) {
@@ -39,11 +39,11 @@ function listPaymentLinksByReservationIdAndType(db, join, ...args) {
 }
 
 function findReservationsDepositPaidBalancePaidById(db, id) {
-  return db.prepare('SELECT depositPaid, balancePaid FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT depositPaid, balancePaid FROM read_reservations WHERE id = ?').get(id);
 }
 
 function findReservationsExistsById(db, id) {
-  return db.prepare('SELECT 1 FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT 1 FROM read_reservations WHERE id = ?').get(id);
 }
 
 module.exports = {

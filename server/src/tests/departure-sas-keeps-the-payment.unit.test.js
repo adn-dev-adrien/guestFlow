@@ -16,11 +16,13 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 const GROUP = '{"at":"2026-08-30","cash":0,"total":184.95,"buckets":["balance","endOfStayComplement"]}';
 
 function makeDb({ withMarker = true } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE reservations (
       id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',

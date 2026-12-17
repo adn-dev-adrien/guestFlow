@@ -3,19 +3,19 @@
  */
 
 function findReservationsById(db, id) {
-  return db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(id);
 }
 
 function findReservationsFirstNameLastNameById(db, id) {
-  return db.prepare('SELECT c.firstName, c.lastName FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId WHERE r.id = ?').get(id);
+  return db.prepare('SELECT c.firstName, c.lastName FROM read_reservations r LEFT JOIN read_clients c ON c.id = r.clientId WHERE r.id = ?').get(id);
 }
 
 function findReservationsDepositAmountById(db, reservationId) {
-  return db.prepare('SELECT depositAmount FROM reservations WHERE id = ?').get(reservationId);
+  return db.prepare('SELECT depositAmount FROM read_reservations WHERE id = ?').get(reservationId);
 }
 
 function findReservationsDevisNumberById(db, id) {
-  return db.prepare('SELECT devisNumber FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT devisNumber FROM read_reservations WHERE id = ?').get(id);
 }
 
 module.exports = {

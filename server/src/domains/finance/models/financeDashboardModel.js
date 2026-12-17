@@ -104,7 +104,7 @@ function createDashboardModel(database, finance) {
   // One colour slot per logement, by id rank, so a logement keeps its colour on every chart and when the operator
   // reorders the list (specs/settings/property-display-order.md); the colour itself is a theme token (rule 45).
   const properties = () => {
-    const rows = database.prepare(`SELECT id, name FROM properties ${PROPERTY_ORDER_SQL}`).all();
+    const rows = database.prepare(`SELECT id, name FROM read_properties ${PROPERTY_ORDER_SQL}`).all();
     const colorOf = new Map(rows.map((p) => p.id).sort((a, b) => a - b).map((id, i) => [id, i]));
     return rows.map((p) => ({ id: p.id, name: p.name, colorIndex: colorOf.get(p.id) }));
   };
@@ -130,8 +130,8 @@ function createDashboardModel(database, finance) {
     const unpaid = new Map();
     if (planned.length && hasTable('reservation_installments')) {
       const rows = database.prepare(`SELECT i.reservationId, i.number, i.dueDate, i.amountCents, i.paid,
-                                            (SELECT COUNT(*) FROM reservation_installments a WHERE a.reservationId = i.reservationId) AS count
-                                       FROM reservation_installments i
+                                            (SELECT COUNT(*) FROM read_reservation_installments a WHERE a.reservationId = i.reservationId) AS count
+                                       FROM read_reservation_installments i
                                       WHERE i.reservationId IN (${planned.map(() => '?').join(',')}) ORDER BY i.reservationId, i.number`).all(...planned);
       for (const i of rows.filter((x) => !x.paid)) unpaid.set(i.reservationId, [...(unpaid.get(i.reservationId) || []), i]);
     }
@@ -150,7 +150,7 @@ function createDashboardModel(database, finance) {
   }
 
   const closures = () => (hasTable('establishment_closures')
-    ? database.prepare('SELECT propertyId, startDate, endDate FROM establishment_closures').all()
+    ? require('../ports/calendar').listClosures(database)
     : []);
 
   const readGoals = () => {
@@ -161,20 +161,20 @@ function createDashboardModel(database, finance) {
   // Rule 17 — the coverage starts with the earliest reservation of the scope.
   const coverage = (propertyId) => {
     const row = propertyId
-      ? database.prepare("SELECT MIN(startDate) AS d FROM reservations WHERE kind = 'reservation' AND propertyId = ?").get(propertyId)
-      : database.prepare("SELECT MIN(startDate) AS d FROM reservations WHERE kind = 'reservation'").get();
+      ? database.prepare("SELECT MIN(startDate) AS d FROM read_reservations WHERE kind = 'reservation' AND propertyId = ?").get(propertyId)
+      : database.prepare("SELECT MIN(startDate) AS d FROM read_reservations WHERE kind = 'reservation'").get();
     return yoy.coverageMonth(row && row.d);
   };
 
   // Per logement, the first day it has data (rule 24): the first day of the month of its earliest stay.
   const coverageStarts = () => {
-    const rows = database.prepare("SELECT propertyId, MIN(startDate) AS d FROM reservations WHERE kind = 'reservation' GROUP BY propertyId").all();
+    const rows = database.prepare("SELECT propertyId, MIN(startDate) AS d FROM read_reservations WHERE kind = 'reservation' GROUP BY propertyId").all();
     const byId = new Map(rows.map((r) => [r.propertyId, r.d ? `${String(r.d).slice(0, 7)}-01` : null]));
     return (p) => byId.get(p.id) || null;
   };
 
   const stayNights = (from, to, propertyId) => database.prepare(`
-    SELECT propertyId, startDate, endDate, DATE(createdAt) AS createdDay FROM reservations
+    SELECT propertyId, startDate, endDate, DATE(createdAt) AS createdDay FROM read_reservations
     WHERE kind = 'reservation' AND endDate > ? AND startDate <= ?${propertyId ? ' AND propertyId = ?' : ''}
   `).all(...[from, to, ...(propertyId ? [propertyId] : [])]);
 
@@ -486,7 +486,7 @@ function createDashboardModel(database, finance) {
         prepaidByStay = new Map();
         if (!hasTable('payment_tenders') || !hasTable('payment_settlements')) return prepaidByStay;
         database.prepare(`SELECT s.reservationId AS reservationId, t.source AS source, SUM(t.amountCents) AS cents
-          FROM payment_tenders t JOIN payment_settlements s ON s.id = t.settlementId
+          FROM read_payment_tenders t JOIN read_payment_settlements s ON s.id = t.settlementId
           WHERE t.method = 'prepaid' GROUP BY s.reservationId, t.source`).all()
           .forEach((row) => {
             const own = prepaidByStay.get(row.reservationId) || [];
@@ -775,8 +775,8 @@ function createDashboardModel(database, finance) {
     const planned = reservations.filter((r) => round2(r.installmentsPaidAmount) > 0).map((r) => r.id);
     const installments = planned.length && hasTable('reservation_installments')
       ? database.prepare(`SELECT i.id, i.reservationId, i.number, i.paidDate, i.amountCents,
-                                 (SELECT COUNT(*) FROM reservation_installments a WHERE a.reservationId = i.reservationId) AS count
-                            FROM reservation_installments i
+                                 (SELECT COUNT(*) FROM read_reservation_installments a WHERE a.reservationId = i.reservationId) AS count
+                            FROM read_reservation_installments i
                            WHERE i.paid = 1 AND i.reservationId IN (${planned.map(() => '?').join(',')})
                            ORDER BY i.reservationId, i.number`).all(...planned)
       : [];
@@ -785,7 +785,7 @@ function createDashboardModel(database, finance) {
     // row of its own). The buckets, note or installment it paid are not listed a second time.
     const settlementsModel = require('../../payments/models/paymentSettlementsModel').buildModel(database);
     const splitStays = hasTable('payment_settlements')
-      ? new Set(database.prepare('SELECT DISTINCT reservationId FROM payment_settlements').all().map((x) => Number(x.reservationId)))
+      ? new Set(database.prepare('SELECT DISTINCT reservationId FROM read_payment_settlements').all().map((x) => Number(x.reservationId)))
       : new Set();
     const settlementsOf = (id) => (splitStays.has(Number(id)) ? settlementsModel.listFor(id) : []);
     const SPLIT_LABEL = {
@@ -859,7 +859,7 @@ function createDashboardModel(database, finance) {
       : [];
     const splitDates = new Map();
     if (ids.length && hasTable('payment_settlements')) {
-      database.prepare(`SELECT reservationId, MAX(paidDate) AS paidDate FROM payment_settlements WHERE reservationId IN (${ids.map(() => '?').join(',')}) GROUP BY reservationId`).all(...ids)
+      database.prepare(`SELECT reservationId, MAX(paidDate) AS paidDate FROM read_payment_settlements WHERE reservationId IN (${ids.map(() => '?').join(',')}) GROUP BY reservationId`).all(...ids)
         .forEach((row) => splitDates.set(row.reservationId, row.paidDate));
     }
     return reservations.flatMap((r) => internalCashMovements(r, {

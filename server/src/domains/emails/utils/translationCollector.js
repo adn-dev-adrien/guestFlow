@@ -99,12 +99,14 @@ function collectAll(database) {
 
 /**
  * @param {object} database  better-sqlite3 handle
+ * @param {{ optionTexts: Function, resourceNames: Function }} [lookups]  where the option and resource texts come from: the read
+ *   views by default, the tables for the boot collection, which runs before the views exist
  * @returns {Array<{entryKey,kind,sourceId,sourceText}>} every translatable short label, today
  */
-function collectSources(database) {
+function collectSources(database, lookups = emailLookupsModel) {
   const out = [];
 
-  const options = emailLookupsModel.optionTexts(database);
+  const options = lookups.optionTexts(database);
   for (const o of options) {
     const title = String(o.title == null ? '' : o.title).trim();
     if (title) out.push({ entryKey: optionKey(o.id, 'title'), kind: 'option.title', sourceId: o.id, sourceText: title });
@@ -124,7 +126,7 @@ function collectSources(database) {
     out.push({ entryKey: categoryKey(category), kind: 'category', sourceId: null, sourceText: category });
   }
 
-  for (const r of emailLookupsModel.resourceNames(database)) {
+  for (const r of lookups.resourceNames(database)) {
     const name = String(r.name == null ? '' : r.name).trim();
     if (name) out.push({ entryKey: resourceKey(r.id), kind: 'resource.name', sourceId: r.id, sourceText: name });
   }

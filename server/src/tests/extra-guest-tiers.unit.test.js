@@ -6,6 +6,7 @@ const {
   normalizeExtraGuestTiers, resolveTierPrice, totalForNights, describeExtraGuestTiers,
 } = require('../domains/catalogue/utils/extraGuestTiers');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/pricing/tariff-events-and-extra-guest-tiers.md §3.1 — the extra-guest supplement as a per-night
 // tier table: 15 € the first night, 8 € from the second, carried forward for ever after.
@@ -75,6 +76,7 @@ test('the phrased rule is built server-side', () => {
 
 function createDb({ tiers = AVENTURA, extraGuestPrice = null } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 0,
       depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,

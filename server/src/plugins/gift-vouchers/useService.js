@@ -642,7 +642,7 @@ function createUseService({
         shown: { ...view, ...shown },
         dueCents: use.dueCents,
         number: voucher.number,
-        resource: db.prepare('SELECT * FROM resources WHERE id = ?').get(contents.resource.id) || null,
+        resource: db.prepare('SELECT * FROM read_resources WHERE id = ?').get(contents.resource.id) || null,
         db,
         names: english,
         firstName: firstNameOfUse(use, voucher),

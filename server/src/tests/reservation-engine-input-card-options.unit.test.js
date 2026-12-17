@@ -13,9 +13,12 @@ const Database = require('better-sqlite3');
 
 const { buildReservationEngineInput } = require('../domains/reservations/utils/reservationEngineInput');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { shimReadViews } = require('./readViewsFixture');
+const { dropReadViews } = require('../db/readViews');
 
 function seedDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL, maxGuests INTEGER DEFAULT 10,
@@ -150,6 +153,7 @@ test('an UNSCHEDULED card option replays on the portions it was sold at', () => 
 test('a schema without the two columns still builds an input', () => {
   // Minimal test schemas predate `cardOccurrences` / `cardPersons`; the SELECT must not fail on them.
   const db = seedDb();
+  dropReadViews(db);
   db.exec(`
     CREATE TABLE ro_min (reservationId INTEGER, optionId INTEGER, quantity REAL, unitPrice REAL,
       billedUnits REAL, priceType TEXT, totalPrice REAL, offered INTEGER DEFAULT 0, inComplement INTEGER DEFAULT 0,
@@ -157,6 +161,7 @@ test('a schema without the two columns still builds an input', () => {
     DROP TABLE reservation_options;
     ALTER TABLE ro_min RENAME TO reservation_options;
   `);
+  shimReadViews(db);
   db.prepare(`INSERT INTO reservation_options
     (reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice)
     VALUES (1, 6, 6, 8, 6, 'per_person_per_night', 48)`).run();

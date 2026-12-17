@@ -24,7 +24,7 @@ function listReservationInstallmentsForTaxByReservationId(db, reservationId) {
 
 // The two figures of the stay's row that name the tax of its plan: the plan's target and the tax rate frozen on the stay.
 function findPlanTaxFactsByReservationId(db, reservationId) {
-  return db.prepare('SELECT installmentsTarget, touristTaxRate FROM reservations WHERE id = ?').get(reservationId);
+  return db.prepare('SELECT installmentsTarget, touristTaxRate FROM read_reservations WHERE id = ?').get(reservationId);
 }
 
 module.exports = {

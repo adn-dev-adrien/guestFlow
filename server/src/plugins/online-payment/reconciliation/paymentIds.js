@@ -33,7 +33,7 @@ function createPaymentIds({ db, core }) {
     if (linkId) {
       const split = db.prepare("SELECT molliePaymentId FROM mollie_payment_splits WHERE sourceType = 'link' AND sourceKey = ? AND molliePaymentId IS NOT NULL").get(String(linkId));
       if (split) return String(split.molliePaymentId);
-      const link = db.prepare('SELECT providerPaymentId FROM payment_links WHERE id = ?').get(Number(linkId));
+      const link = db.prepare('SELECT providerPaymentId FROM read_payment_links WHERE id = ?').get(Number(linkId));
       return link && link.providerPaymentId ? String(link.providerPaymentId) : null;
     }
     const split = db.prepare('SELECT molliePaymentId FROM mollie_payment_splits WHERE ledgerKey = ? AND molliePaymentId IS NOT NULL ORDER BY paidAt LIMIT 1').get(base);

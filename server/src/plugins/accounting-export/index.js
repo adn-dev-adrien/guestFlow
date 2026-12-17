@@ -48,7 +48,7 @@ function configuredPlatformCount(db) {
   // A regime other than the default (`no_vat`) is configuration too (specs/platforms/platform-host-statement-and-commission-vat.md rule 13).
   const regime = tableColumns(db, 'platforms').has('commissionVatRegime') ? " OR commissionVatRegime != 'no_vat'" : '';
   return db.prepare(`
-    SELECT COUNT(*) AS n FROM platforms
+    SELECT COUNT(*) AS n FROM read_platforms
     WHERE LOWER(name) != 'direct'
       AND ((commissionAccountNumber IS NOT NULL AND commissionAccountNumber != '') OR hasVatOnCommission = 1${regime})
   `).get().n;

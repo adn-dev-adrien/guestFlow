@@ -37,7 +37,7 @@ function createSalesExportReader({ db, settings, core, journal }) {
 
   const stays = new Map();
   const stayOf = (id) => {
-    if (!stays.has(id)) stays.set(id, db.prepare('SELECT id, reservationNumber, complementPaidDate, midStaySettledNotes FROM reservations WHERE id = ?').get(Number(id)) || null);
+    if (!stays.has(id)) stays.set(id, db.prepare('SELECT id, reservationNumber, complementPaidDate, midStaySettledNotes FROM read_reservations WHERE id = ?').get(Number(id)) || null);
     return stays.get(id);
   };
   /** The number GuestFlow's search finds a stay by (`AAAAMM###`), `R<id>` for a legacy row, null when the stay is gone. */

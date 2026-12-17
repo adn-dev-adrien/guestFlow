@@ -7,10 +7,12 @@ const assert = require('node:assert/strict');
 const { DDL } = require('./hourlySchedulingFixture');
 const { createScheduler } = require('../scheduler');
 const schedulingModel = require('../schedulingModel');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 function seed() {
   const Database = require('better-sqlite3');
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja')").run();
   db.prepare(`INSERT INTO resources (id, name, price, turnoverMinutes, minimumUsageMinutes, slotDuration, openTime, closeTime, hourlyEveningStart,

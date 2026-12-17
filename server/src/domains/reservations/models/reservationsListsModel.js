@@ -31,7 +31,7 @@ function build(ctx) {
           COALESCE((SELECT SUM(rr.totalPrice) FROM reservation_resources rr WHERE rr.reservationId = r.id), 0) as resourcesTotal
         FROM reservations r
         JOIN read_clients c ON r.clientId = c.id
-        JOIN properties p ON r.propertyId = p.id
+        JOIN read_properties p ON r.propertyId = p.id
         WHERE r.kind = 'reservation'
       `;
       const params = [];
@@ -89,7 +89,7 @@ function build(ctx) {
                c.firstName, c.lastName, p.name AS propertyName
         FROM reservations r
         JOIN read_clients c ON r.clientId = c.id
-        JOIN properties p ON r.propertyId = p.id
+        JOIN read_properties p ON r.propertyId = p.id
         WHERE r.kind IN ('reservation', 'cancelled', 'superseded') AND (
           LOWER(COALESCE(r.reservationNumber, '')) LIKE ?
           OR LOWER(COALESCE(c.firstName, '')) LIKE ?
@@ -152,7 +152,7 @@ function build(ctx) {
                c.firstName, c.lastName, p.name AS propertyName
         FROM reservations r
         JOIN read_clients c ON r.clientId = c.id
-        JOIN properties p ON r.propertyId = p.id
+        JOIN read_properties p ON r.propertyId = p.id
         WHERE r.kind = 'reservation' AND r.startDate = ?
           AND COALESCE(r.checkInTime, '15:00') <= ?
           AND (r.arrivalNotifiedAt IS NULL OR r.arrivalNotifiedAt != ?)
@@ -166,7 +166,7 @@ function build(ctx) {
                c.firstName, c.lastName, p.name AS propertyName
         FROM reservations r
         JOIN read_clients c ON r.clientId = c.id
-        JOIN properties p ON r.propertyId = p.id
+        JOIN read_properties p ON r.propertyId = p.id
         WHERE r.kind = 'reservation' AND r.endDate = ?
           AND COALESCE(r.checkOutTime, '10:00') <= ?
           AND (r.departureNotifiedAt IS NULL OR r.departureNotifiedAt != ?)
@@ -214,10 +214,10 @@ function build(ctx) {
         .map((r) => Number(r.optionId));
     },
     getPropertyBeds(propertyId) {
-      return database.prepare('SELECT singleBeds, doubleBeds FROM properties WHERE id = ?').get(propertyId);
+      return database.prepare('SELECT singleBeds, doubleBeds FROM read_properties WHERE id = ?').get(propertyId);
     },
     getPropertyCapacity(propertyId) {
-      return database.prepare('SELECT singleBeds, doubleBeds, maxGuests, maxBabies FROM properties WHERE id = ?').get(propertyId);
+      return database.prepare('SELECT singleBeds, doubleBeds, maxGuests, maxBabies FROM read_properties WHERE id = ?').get(propertyId);
     },
     getPropertyIdOf(reservationId) {
       return database.prepare('SELECT propertyId FROM reservations WHERE id = ?').get(reservationId);
@@ -237,7 +237,7 @@ function build(ctx) {
     // The check-in / check-out times a stay takes when none is given: the property's own defaults
     // (specs/reservations/edit-reservation-blocked-by-overlap.md rule 5, specs/tech/reservations-backend-mvc.md rule 9).
     getPropertyDefaultTimes(propertyId) {
-      const row = database.prepare('SELECT defaultCheckIn, defaultCheckOut FROM properties WHERE id = ?').get(Number(propertyId));
+      const row = database.prepare('SELECT defaultCheckIn, defaultCheckOut FROM read_properties WHERE id = ?').get(Number(propertyId));
       return {
         checkInTime: (row && row.defaultCheckIn) || '15:00',
         checkOutTime: (row && row.defaultCheckOut) || '10:00',
@@ -338,22 +338,7 @@ function build(ctx) {
     // the last 24 hours, whatever its origin — a rolling window, so each one stays exactly 24 h
     // whatever the hour it arrived. Fully shaped server-side, ordered most-recent first.
     listNewReservations() {
-      const rows = database.prepare(`
-        SELECT r.id AS reservationId, r.startDate, r.endDate, r.createdAt,
-               r.sourceType, r.sourcePlatformKey, r.platform, s.name AS sourceName,
-               d.id AS siteDevisId,
-               c.firstName, c.lastName, p.name AS propertyName
-          FROM reservations r
-          LEFT JOIN read_clients c      ON c.id = r.clientId
-          LEFT JOIN properties p   ON p.id = r.propertyId
-          LEFT JOIN ical_sources s ON s.id = r.sourceIcalSourceId
-          LEFT JOIN reservations d ON d.kind = 'devis'
-                                  AND d.convertedReservationId = r.id
-                                  AND d.requestOrigin = 'public'
-         WHERE r.kind = 'reservation'
-           AND datetime(r.createdAt) > datetime('now', '-24 hours')
-         ORDER BY datetime(r.createdAt) DESC, r.id DESC
-      `).all();
+      const rows = require('../ports/calendar').listNewReservationRows(database);
       return rows.map((row) => {
         const clientName = `${String(row.firstName || '').trim()} ${String(row.lastName || '').trim()}`.trim();
         return {
@@ -381,7 +366,7 @@ function build(ctx) {
                  c.firstName, c.lastName, p.name AS propertyName
             FROM reservations r
             LEFT JOIN read_clients c    ON c.id = r.clientId
-            LEFT JOIN properties p ON p.id = r.propertyId
+            LEFT JOIN read_properties p ON p.id = r.propertyId
            WHERE r.kind = 'reservation' AND r.numberRepairedAt IS NOT NULL
            ORDER BY r.startDate, r.id
         `).all();
@@ -421,7 +406,7 @@ function build(ctx) {
                c.firstName, c.lastName, p.name AS propertyName
           FROM reservations r
           LEFT JOIN read_clients c    ON c.id = r.clientId
-          LEFT JOIN properties p ON p.id = r.propertyId
+          LEFT JOIN read_properties p ON p.id = r.propertyId
          WHERE r.kind = 'devis'
            AND r.requestOrigin = 'public'
            AND COALESCE(r.devisStatus, 'draft') = 'draft'
@@ -460,53 +445,7 @@ function build(ctx) {
     // échéance (rule 21). It used to be 30 days here, which would have cut a platform row down to
     // nine days of visibility.
     listPaymentDeadlineCandidates(today) {
-      return database.prepare(`
-        SELECT r.id, r.reservationNumber, r.platform, r.startDate, r.endDate, r.finalPrice,
-               r.depositAmount, r.depositPaid, r.depositDueDate,
-               r.balanceAmount, r.balancePaid, r.balanceDueDate, r.platformCommissionAmount, r.platformPenaltyAmount,
-               r.paymentAlertSnoozedUntil,
-               c.firstName, c.lastName, c.email,
-               p.name AS propertyName, p.cancelAfterBalanceDueDays,
-               -- Has the guest ever actually been ASKED for this money? (rule 15) The pure layer needs
-               -- it to tell « à demander » from « en retard », and to refuse to propose a cancellation
-               -- over a solde nobody ever claimed (rule 12bis).
-               -- A reminder sent by hand asks too: it is the request of an instance without online
-               -- payment (specs/plugins/plugins-phase-3a-online-payment.md rule 25).
-               -- The quote e-mail of a website request carries the same link (specs/emails/site-quote-email.md rule 14d): once it
-               -- left with an acompte or full link minted for the stay, that request has been made. Conversion creates a new
-               -- row and leaves the devis' log and links on the devis, so the stay is the reservation and its devis.
-               (EXISTS (SELECT 1 FROM email_log l JOIN email_templates t ON t.id = l.templateId
-                        WHERE l.reservationId = r.id AND t.stableKey IN ('deposit_request', 'deposit_reminder')
-                          AND l.status = 'sent')
-                OR (EXISTS (SELECT 1 FROM email_log l JOIN email_templates t ON t.id = l.templateId
-                             WHERE (l.reservationId = r.id OR l.reservationId IN (SELECT d.id FROM reservations d WHERE d.convertedReservationId = r.id))
-                               AND t.stableKey = 'site_quote' AND l.status = 'sent')
-                    AND EXISTS (SELECT 1 FROM payment_links pl
-                                 WHERE (pl.reservationId = r.id OR pl.reservationId IN (SELECT d.id FROM reservations d WHERE d.convertedReservationId = r.id))
-                                   AND pl.type IN ('deposit', 'full')))) AS depositRequestSent,
-               EXISTS (SELECT 1 FROM email_log l JOIN email_templates t ON t.id = l.templateId
-                        WHERE l.reservationId = r.id AND t.stableKey IN ('balance_request', 'balance_reminder')
-                          AND l.status = 'sent') AS balanceRequestSent
-          FROM reservations r
-          JOIN read_clients c ON c.id = r.clientId
-          JOIN properties p ON p.id = r.propertyId
-         WHERE r.kind = 'reservation'
-           AND (
-             -- Money outstanding on an échéance.
-             (r.endDate >= date(@today, '-60 days')
-              AND ((r.depositAmount > 0 AND r.depositPaid = 0)
-                OR (r.balanceAmount > 0 AND r.balancePaid = 0)))
-             -- specs/platforms/platform-payout-due-date.md §3.2bis — a platform booking carrying NO figures at
-             -- all. The clause above cannot see it (every amount is 0), which is exactly why an
-             -- import whose price was never entered went unnoticed for good. No date floor here: an
-             -- amount missing from the books does not become acceptable by ageing (rule 29).
-             OR (COALESCE(r.finalPrice, 0) = 0
-                 AND COALESCE(r.depositAmount, 0) = 0
-                 AND COALESCE(r.balanceAmount, 0) = 0
-                 AND is_direct_channel(r.platform) = 0)
-           )
-         ORDER BY r.startDate, r.id
-      `).all({ today });
+      return require('../ports/emails').listPaymentDeadlineCandidates(database, today);
     },
     // The booking channel alone — all the dunning guard needs to know before sending anything
     // (specs/platforms/platform-payout-due-date.md rule 20). Returns null when the reservation is gone.
@@ -522,7 +461,7 @@ function build(ctx) {
         SELECT r.*, c.firstName, c.lastName, c.email, p.name AS propertyName
           FROM reservations r
           JOIN read_clients c ON c.id = r.clientId
-          JOIN properties p ON p.id = r.propertyId
+          JOIN read_properties p ON p.id = r.propertyId
          WHERE r.id = ? AND r.kind IN ('reservation', 'cancelled')
       `).get(Number(reservationId));
     },

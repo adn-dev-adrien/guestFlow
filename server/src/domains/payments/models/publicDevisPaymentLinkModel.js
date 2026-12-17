@@ -3,7 +3,7 @@
  */
 
 function listPricingRulesByPropertyId(db, propertyId) {
-  return db.prepare('SELECT * FROM pricing_rules WHERE propertyId = ? ORDER BY startDate').all(propertyId);
+  return db.prepare('SELECT * FROM read_pricing_rules WHERE propertyId = ? ORDER BY startDate').all(propertyId);
 }
 
 module.exports = {

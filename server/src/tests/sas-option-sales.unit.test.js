@@ -8,6 +8,7 @@ const Database = require('better-sqlite3');
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
 const { buildSasSaleOffers, priceOptionSale } = require('../domains/reservations/utils/sasOptionSale');
 const { buildCandidateGrid } = require('../domains/reservations/utils/cardOccurrences');
+const { shimReadViews } = require('./readViewsFixture');
 
 // 2 adults + 1 teen + 1 baby = 3 billable persons; 3 nights (18 → 21 August).
 const STAY = {
@@ -166,6 +167,7 @@ test('candidate grid: an untimed card option is present on every stay day', () =
 
 function makeDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE reservations (
       id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',

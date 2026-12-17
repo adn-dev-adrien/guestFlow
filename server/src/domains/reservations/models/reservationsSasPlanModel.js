@@ -154,7 +154,7 @@ function build(ctx) {
       const equipmentArticles = require('../utils/sessionEquipment').equipmentArticles(database, reservationId);
       const sasRows = HAS_RO_SAS_ARRIVAL_ORIGIN
         ? database.prepare(`SELECT ro.optionId, ro.totalPrice, ro.billedUnits, ro.unitPrice, COALESCE(ro.offered, 0) AS offered, o.title, ${HAS_RO_SAS_SESSION_UNITS ? 'ro.sasSessionUnits' : 'NULL AS sasSessionUnits'}
-          FROM reservation_options ro LEFT JOIN options o ON o.id = ro.optionId WHERE ro.reservationId = ? AND COALESCE(ro.sasArrivalOrigin, 0) = 1`).all(reservationId)
+          FROM reservation_options ro LEFT JOIN read_options o ON o.id = ro.optionId WHERE ro.reservationId = ? AND COALESCE(ro.sasArrivalOrigin, 0) = 1`).all(reservationId)
           .map((x) => ({ ...x, session: x.sasSessionUnits == null ? equipmentArticles.has(Number(x.optionId)) : Number(x.sasSessionUnits) > 0 }))
         : [];
       // The upsell's stored row is the article's SAS row that is not the sessions' sale.

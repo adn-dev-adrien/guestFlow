@@ -7,9 +7,11 @@ const Database = require('better-sqlite3');
 
 const { create: createReservationsModel, __test: { arrivalComplementDetailFromReservation } } = require('../domains/reservations/models/reservationsModel');
 const { buildModel: buildLinenItems } = require('../domains/catalogue/models/linenItemsModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 function makeDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE reservations (
       id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',

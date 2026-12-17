@@ -103,7 +103,7 @@ function build(ctx) {
     if (!HAS_RO_SAS_ARRIVAL_ORIGIN) return [];
     const equipment = require('../utils/sessionEquipment').equipmentArticles(database, reservationId);
     const rows = database.prepare(`SELECT ${hasLineId(database, 'reservation_options') ? 'ro.lineId, ' : ''}ro.optionId, ro.totalPrice, ro.unitPrice, COALESCE(ro.sasArrivalOrigin, 0) AS sasArrivalOrigin, o.title,
-      ${HAS_RO_SAS_SESSION_UNITS ? 'ro.sasSessionUnits' : 'NULL AS sasSessionUnits'} FROM reservation_options ro LEFT JOIN options o ON o.id = ro.optionId WHERE ro.reservationId = ?`).all(reservationId);
+      ${HAS_RO_SAS_SESSION_UNITS ? 'ro.sasSessionUnits' : 'NULL AS sasSessionUnits'} FROM reservation_options ro LEFT JOIN read_options o ON o.id = ro.optionId WHERE ro.reservationId = ?`).all(reservationId);
     return keyLines('reservation_options', rows).filter(({ row }) => Number(row.sasArrivalOrigin) === 1).map(({ row, key }) => ({
       ...row,
       key,

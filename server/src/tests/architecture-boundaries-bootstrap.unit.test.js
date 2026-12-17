@@ -19,6 +19,7 @@ const { RELEASE_V4_30_0_MIGRATIONS } = require('../db/releaseFloor');
 
 const GOLDEN = require('./fixtures/bootstrap-schema-v4.30.0.json');
 const RELEASE = require('./fixtures/release-v4.30.0-schema.json');
+const { shimReadViews } = require('./readViewsFixture');
 
 // What a production database holds: the ledger of a fresh database plus the names the v4.30.0 index.js recorded after the boot.
 const withIndexNames = (names) => [...new Set([...names, ...RELEASE_V4_30_0_MIGRATIONS])];
@@ -33,6 +34,7 @@ test.after(() => { for (const dir of tempDirs) fs.rmSync(dir, { recursive: true,
 
 const openHandle = (file) => {
   const db = new Database(file);
+  shimReadViews(db);
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
   return db;

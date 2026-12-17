@@ -27,7 +27,7 @@ function createStaySave({
   function optionRefusals(body, rows, mode) {
     const lines = [...(Array.isArray(body.options) ? body.options : []), ...(Array.isArray(body.selectedOptions) ? body.selectedOptions : [])];
     const included = new Set(rows.filter((row) => row.occupied).map((row) => Number(row.propertyId)));
-    const feeIds = new Set(db.prepare('SELECT id FROM options WHERE autoOptionType = ?').all(FEE_TAG).map((row) => Number(row.id)));
+    const feeIds = new Set(db.prepare('SELECT id FROM read_options WHERE autoOptionType = ?').all(FEE_TAG).map((row) => Number(row.id)));
     const problems = [];
     lines.forEach((line, index) => {
       if (line.propertyId != null && line.propertyId !== '' && !included.has(Number(line.propertyId))) {
@@ -161,7 +161,7 @@ function createStaySave({
 
   // Composed-stay-shared-options rule 15 — the fiche's own counts are the sum over the included properties whose bed-linen line is on: the laundry reads them.
   function setBedsFromLinenLines(tx, reservationId, quote) {
-    const linenIds = new Set(tx.prepare('SELECT id FROM options WHERE countsAsBedLinen = 1').all().map((row) => Number(row.id)));
+    const linenIds = new Set(tx.prepare('SELECT id FROM read_options WHERE countsAsBedLinen = 1').all().map((row) => Number(row.id)));
     const withLinen = new Set((quote.optionLines || []).filter((line) => !line.isCustom && linenIds.has(Number(line.optionId)) && line.propertyId != null).map((line) => Number(line.propertyId)));
     const groups = (quote.composition && quote.composition.optionGroups) || [];
     const sum = (key) => groups.filter((g) => withLinen.has(Number(g.propertyId))).reduce((total, g) => total + (g.beds ? g.beds[key] : 0), 0);

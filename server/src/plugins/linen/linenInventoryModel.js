@@ -43,7 +43,7 @@ function buildModel(database, deps = {}) {
     catch { return false; }
   })();
   const HAS_BATH_MAT_TABLE = (() => {
-    try { database.prepare('SELECT 1 FROM property_option_bath_mats LIMIT 1').get(); return true; }
+    try { database.prepare('SELECT 1 FROM read_property_option_bath_mats LIMIT 1').get(); return true; }
     catch { return false; }
   })();
   const BATH_MAT_OR = HAS_BATH_MAT_COL ? 'OR o.countsAsBathMat = 1 ' : '';
@@ -62,7 +62,7 @@ function buildModel(database, deps = {}) {
     SELECT id, kind, propertyId, startDate, endDate,
            singleBeds, doubleBeds, babyBeds,
            adults, teens, children, babies
-      FROM reservations
+      FROM read_reservations
      WHERE kind = 'reservation'
        AND endDate >= ?
   `);
@@ -71,7 +71,7 @@ function buildModel(database, deps = {}) {
            ${HAS_DISPLAY_TO_CLIENT ? 'displayToClient' : '1 AS displayToClient'},
            linenIncludesSingle, linenIncludesDouble, linenIncludesBaby,
            towelLargePerPerson, towelMediumPerPerson, towelSmallPerPerson
-      FROM options
+      FROM read_options
      WHERE countsAsBedLinen = 1 OR countsAsBathroomLinen = 1 ${HAS_BATH_MAT_COL ? 'OR countsAsBathMat = 1' : ''}
   `);
   const HAS_CARD_PERSONS = (() => {
@@ -80,22 +80,22 @@ function buildModel(database, deps = {}) {
   })();
   const fetchReservationOptionsStmt = database.prepare(`
     SELECT ro.reservationId, ro.optionId, ro.quantity${HAS_CARD_PERSONS ? ', ro.cardPersons' : ''}
-      FROM reservation_options ro
-      JOIN options o ON o.id = ro.optionId
+      FROM read_reservation_options ro
+      JOIN read_options o ON o.id = ro.optionId
      WHERE o.countsAsBedLinen = 1 OR o.countsAsBathroomLinen = 1 ${BATH_MAT_OR}
   `);
   const fetchPropertyDefaultsStmt = database.prepare(`
     SELECT pod.propertyId, pod.optionId
-      FROM property_option_defaults pod
-      JOIN options o ON o.id = pod.optionId
+      FROM read_property_option_defaults pod
+      JOIN read_options o ON o.id = pod.optionId
      WHERE o.countsAsBedLinen = 1 OR o.countsAsBathroomLinen = 1 ${BATH_MAT_OR}
   `);
   // Per-property bath-mat quantity for the "Tapis de bain" option(s). Built only when the table
   // exists; an absent property → quantity 0 (handled by the engine via the default 0).
   const fetchBathMatQtyStmt = HAS_BATH_MAT_TABLE ? database.prepare(`
     SELECT pobm.propertyId, pobm.quantity
-      FROM property_option_bath_mats pobm
-      JOIN options o ON o.id = pobm.optionId
+      FROM read_property_option_bath_mats pobm
+      JOIN read_options o ON o.id = pobm.optionId
      WHERE o.countsAsBathMat = 1
   `) : null;
 

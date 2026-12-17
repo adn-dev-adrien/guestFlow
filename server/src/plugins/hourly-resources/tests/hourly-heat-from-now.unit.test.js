@@ -3,6 +3,7 @@
 // `notBefore` still bounds every start. Absent, it is `notBefore`: the SAS and the fiche answer as before.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const { buildDays, validateBlock, toAbsMinutes } = require('../availability');
 const { DDL } = require('./hourlySchedulingFixture');
@@ -56,6 +57,7 @@ test('rule 36: validateBlock refuses a cold slot sooner than heatFrom + heat-up 
 test('rule 36: the scheduler counts the heat-up from the heatFrom instant it is given, and offers the bath hours and bands', () => {
   const Database = require('better-sqlite3');
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja')").run();
   db.prepare(`INSERT INTO resources (id, name, price, turnoverMinutes, minimumUsageMinutes, slotDuration, openTime, closeTime, hourlyEveningStart,

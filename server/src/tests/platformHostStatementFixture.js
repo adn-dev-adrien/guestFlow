@@ -1,11 +1,13 @@
 // Shared fixture of the specs/platforms/platform-host-statement-and-commission-vat.md suites: a minimal engine database (one lodging, a
 // ménage and a linge option, the three tourist-tax modes of the platforms) and the production figures of 2026-11-26.
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('./readViewsFixture');
 
 const MODES = { reversed: [1, 0], remits: [1, 1], owner: [0, 0] };
 
 function createDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,

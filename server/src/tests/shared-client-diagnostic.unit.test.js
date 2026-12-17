@@ -12,9 +12,11 @@ const { requirePlugins } = require('../plugins/sdk/testing');
 if (!requirePlugins(['booking-intake'])) return;
 
 const { findOverwrittenClients, formatReport } = require('../../scripts/diagnose-shared-clients');
+const { shimReadViews } = require('./readViewsFixture');
 
 function fixtureDb(file = ':memory:') {
   const db = new Database(file);
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT, phone TEXT);

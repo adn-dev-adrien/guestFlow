@@ -5,6 +5,7 @@ const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 const { liveHourlyResources } = require('./hourlyResourcesFixture');
+const { shimReadViews } = require('./readViewsFixture');
 
 // `per_hour` lines are priced by the `hourly-resources` plugin (specs/plugins/plugins-phase-3c-hourly-resources.md rule 11).
 liveHourlyResources();
@@ -15,6 +16,7 @@ liveHourlyResources();
 // Base stay = 120/night x 3 nights = 360; 2 adults, 0 children/teens → persons = 2.
 function createDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,

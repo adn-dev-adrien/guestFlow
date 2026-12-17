@@ -55,7 +55,7 @@ function buildModel(database) {
       return true;
     },
     totalFor(reservationId) {
-      const row = database.prepare('SELECT platformPenaltyAmount AS total FROM reservations WHERE id = ?').get(Number(reservationId));
+      const row = database.prepare('SELECT platformPenaltyAmount AS total FROM read_reservations WHERE id = ?').get(Number(reservationId));
       return row ? round2(row.total) : 0;
     },
   };

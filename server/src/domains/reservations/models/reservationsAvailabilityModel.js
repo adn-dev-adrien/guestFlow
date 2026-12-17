@@ -26,7 +26,7 @@ function build(ctx) {
     validateAvailability(propertyId, startDate, endDate, checkInTime, checkOutTime, excludeId, nightBlocks = getNightBlocksFromTimes(checkInTime, checkOutTime), options = {}) {
       // `options.alsoExcludeId`: a stay set aside as a duplicate comes back beside its keeper (calendar-property-parity rule 32); every other stay is still judged.
       const excluded = [excludeId, options.alsoExcludeId].filter(Boolean);
-      const property = database.prepare('SELECT cleaningHours FROM properties WHERE id = ?').get(propertyId);
+      const property = database.prepare('SELECT cleaningHours FROM read_properties WHERE id = ?').get(propertyId);
       const cleaning = property ? (property.cleaningHours ?? 3) : 3;
 
       const today = localTodayIso();
@@ -147,7 +147,7 @@ function build(ctx) {
     // Baby-bed availability (verbatim). excludeId optional (PUT).
     getBabyBedAvailability(propertyId, startDate, endDate, excludeId) {
       const allBabyBeds = database.prepare(`
-        SELECT * FROM resources
+        SELECT * FROM read_resources
         WHERE lower(name) = lower('Lit bébé') OR lower(name) = lower('Lit bebe')
       `).all();
       // An array: a stay a plugin composes over several properties (domain-privatization rule 30) — the global stock plus the scoped stock of any of them.
@@ -155,7 +155,7 @@ function build(ctx) {
       const propertyIdNum = propertyId != null && !propertyIdNums ? Number(propertyId) : null;
       // Applicability from the resource_properties pivot (no rows = global). Robust if the table is absent.
       let scopeStmt = null;
-      try { scopeStmt = database.prepare('SELECT propertyId FROM resource_properties WHERE resourceId = ?'); } catch { scopeStmt = null; }
+      try { scopeStmt = database.prepare('SELECT propertyId FROM read_resource_properties WHERE resourceId = ?'); } catch { scopeStmt = null; }
       const scopedIdsFor = (id) => {
         if (!scopeStmt) return [];
         try { return scopeStmt.all(id).map((row) => Number(row.propertyId)); } catch { return []; }
@@ -170,7 +170,7 @@ function build(ctx) {
       return Math.max(0, Number(babyTotal) - babyReserved);
     },
     getResourceById(resourceId) {
-      return database.prepare('SELECT * FROM resources WHERE id = ?').get(resourceId);
+      return database.prepare('SELECT * FROM read_resources WHERE id = ?').get(resourceId);
     },
     getResourceReservedQuantity(resourceId, startDate, endDate, excludeId) {
       return peakResourceHeld(database, { resourceId, startDate, endDate, excludeId });
@@ -187,7 +187,7 @@ function build(ctx) {
       if (Number(babyBeds || 0) > cotsLeft) return cotsRefusal(cotsLeft);
       const lines = database.prepare(`
         SELECT rr.resourceId, rr.quantity, res.name, res.quantity AS stock
-        FROM reservation_resources rr JOIN resources res ON res.id = rr.resourceId
+        FROM reservation_resources rr JOIN read_resources res ON res.id = rr.resourceId
         WHERE rr.reservationId = ? AND res.priceType != 'per_hour'
       `).all(id);
       for (const line of lines) {

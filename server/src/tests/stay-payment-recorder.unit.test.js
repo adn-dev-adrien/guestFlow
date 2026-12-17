@@ -11,12 +11,14 @@ const Database = require('better-sqlite3');
 const reservationsModelModule = require('../domains/reservations/models/reservationsModel');
 const { recordStayPayment, paidDayOf } = require('../domains/reservations/utils/stayPaymentRecorder');
 const { applyPaidEffect } = require('../domains/payments/utils/paymentPollRunner');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
 function seed() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte')").run();
   db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight, minNights) VALUES (1, 'Standard', 100, 1)").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Jean', 'Dupont', 'jean@x.fr')").run();

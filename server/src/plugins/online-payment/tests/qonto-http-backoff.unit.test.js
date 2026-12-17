@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const { resolveRetryOptions, parseRetryAfterMs, retryDelayMs, RETRY_DEFAULTS } = require('../../../domains/payments/utils/qonto/httpRetry');
 const { buildQontoClient } = require('../../../domains/payments/utils/qonto/qontoClient');
@@ -104,6 +105,7 @@ test('a 429 that survives the budget raises RATE_LIMITED', async () => {
 
 test('rule 7: a surviving 429 stops the pass with stoppedBy rate-limit and leaves the remaining links unexamined', async () => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(SCHEMA);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Jean', 'Dupont', 'jean@x.fr')").run();

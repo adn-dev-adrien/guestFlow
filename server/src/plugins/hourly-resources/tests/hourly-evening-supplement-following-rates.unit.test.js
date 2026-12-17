@@ -11,12 +11,14 @@ const { createHourlyContributor } = require('../pricing');
 const { priceSessions } = require('../hourlyPricing');
 const schedulingModel = require('../schedulingModel');
 const { rateGridOf } = require('../bookingPricing');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const DAY = '2099-07-13';
 const PRICES = { price: 30, next: 20, evening: 50, nextEvening: 40 };
 
 function seed(free) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.exec('ALTER TABLE resources ADD COLUMN hourlyNextDayRate REAL; ALTER TABLE resources ADD COLUMN hourlyNextEveningRate REAL;');
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja')").run();

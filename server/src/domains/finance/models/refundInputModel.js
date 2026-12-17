@@ -30,7 +30,7 @@ function adjustedComplementCents(db, row, allocations) {
   if (!adjusted || !paid) return 0;
   const complementSettlements = new Set();
   if (hasTable(db, 'payment_settlements')) {
-    for (const s of db.prepare('SELECT id, parts FROM payment_settlements WHERE reservationId = ?').all(row.id)) {
+    for (const s of db.prepare('SELECT id, parts FROM read_payment_settlements WHERE reservationId = ?').all(row.id)) {
       const kinds = parseParts(s.parts).map((p) => p.kind);
       if (kinds.length > 0 && kinds.every((kind) => kind === 'complement')) complementSettlements.add(String(s.id));
     }
@@ -81,7 +81,7 @@ function lineAllocationsContext(db, reservationId) {
   const stayLineRefs = { accommodation: null, touristTax: null };
   const present = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'reservation_stay_lines'").get();
   if (present) {
-    for (const row of db.prepare('SELECT id, kind FROM reservation_stay_lines WHERE reservationId = ?').all(reservationId)) stayLineRefs[row.kind] = `line:reservation_stay_lines:${row.id}`;
+    for (const row of db.prepare('SELECT id, kind FROM read_reservation_stay_lines WHERE reservationId = ?').all(reservationId)) stayLineRefs[row.kind] = `line:reservation_stay_lines:${row.id}`;
   }
   return { allocations, stayLineRefs };
 }
@@ -95,11 +95,11 @@ function storedLinesOf(db, reservationId) {
   // Rule 85: an article's first line keeps `opt:<id>` / `res:<id>`, a later sale is named by its ref.
   const keyed = (table, rows, make) => keyLines(table, rows).map(({ row, key }) => make(row, key));
   return [
-    ...keyed('reservation_options', read('reservation_options', `SELECT lineId, optionId, totalPrice, offered${discount('reservation_options')} FROM reservation_options WHERE reservationId = ?`, (r) => r),
+    ...keyed('reservation_options', read('reservation_options', `SELECT lineId, optionId, totalPrice, offered${discount('reservation_options')} FROM read_reservation_options WHERE reservationId = ?`, (r) => r),
       (r, key) => ({ ref: lineRef('reservation_options', r.lineId), key, poste: 'options', totalPrice: net(r.totalPrice, r), offered: r.offered })),
-    ...keyed('reservation_resources', read('reservation_resources', `SELECT lineId, resourceId, totalPrice, offered${discount('reservation_resources')} FROM reservation_resources WHERE reservationId = ?`, (r) => r),
+    ...keyed('reservation_resources', read('reservation_resources', `SELECT lineId, resourceId, totalPrice, offered${discount('reservation_resources')} FROM read_reservation_resources WHERE reservationId = ?`, (r) => r),
       (r, key) => ({ ref: lineRef('reservation_resources', r.lineId), key, poste: 'resources', totalPrice: net(r.totalPrice, r), offered: r.offered })),
-    ...read('reservation_custom_options', `SELECT lineId, description, amount, offered${discount('reservation_custom_options')} FROM reservation_custom_options WHERE reservationId = ?${notDepartureCharge(db)}`,
+    ...read('reservation_custom_options', `SELECT lineId, description, amount, offered${discount('reservation_custom_options')} FROM read_reservation_custom_options WHERE reservationId = ?${notDepartureCharge(db)}`,
       (r) => ({ ref: `line:reservation_custom_options:${r.lineId}`, key: extraLineKey({ isCustom: true, description: r.description }), poste: 'options', totalPrice: net(r.amount, r), offered: r.offered })),
   ];
 }
@@ -125,7 +125,7 @@ function postesLeft(db, reservationId, { scope, quote = null }) {
   const stayLineRefs = lineAllocationsContext(db, reservationId).stayLineRefs;
   const complementSettlements = new Set();
   if (hasTable(db, 'payment_settlements')) {
-    for (const s of db.prepare('SELECT id, parts FROM payment_settlements WHERE reservationId = ?').all(reservationId)) {
+    for (const s of db.prepare('SELECT id, parts FROM read_payment_settlements WHERE reservationId = ?').all(reservationId)) {
       const kinds = parseParts(s.parts).map((p) => p.kind);
       if (kinds.length > 0 && kinds.every((kind) => kind === 'complement')) complementSettlements.add(String(s.id));
     }

@@ -3,6 +3,8 @@
  * platform and the platform rows, for the calendar legend of the property list. `db/bootstrap.js` (a composition root) wires it.
  *
  *   colorMap(db) / listAll(db)   `calendar/models/platformsModel.js`
+ * The reads of the calendar tables the catalogue makes (specs/tech/owner-read-views.md, rule 6), all in `calendar/models/catalogueCalendarReadsModel.js`:
+ *   directChannelNames, choreFreeChannelRows, guestContactRows, taxRowByName, taxRowByIcalSource, listActiveIcalSourceColors, listClosureRangesOfProperty, listIcalSourcesOfProperty, listPlatformIdsAndNames
  */
 let impl = null;
 
@@ -19,4 +21,13 @@ module.exports = {
   wire,
   colorMap: (db) => wired().colorMap(db),
   listAll: (db) => wired().listAll(db),
+  directChannelNames: (...args) => wired().directChannelNames(...args),
+  choreFreeChannelRows: (...args) => wired().choreFreeChannelRows(...args),
+  guestContactRows: (...args) => wired().guestContactRows(...args),
+  taxRowByName: (...args) => wired().taxRowByName(...args),
+  taxRowByIcalSource: (...args) => wired().taxRowByIcalSource(...args),
+  listActiveIcalSourceColors: (...args) => wired().listActiveIcalSourceColors(...args),
+  listClosureRangesOfProperty: (...args) => wired().listClosureRangesOfProperty(...args),
+  listIcalSourcesOfProperty: (...args) => wired().listIcalSourcesOfProperty(...args),
+  listPlatformIdsAndNames: (...args) => wired().listPlatformIdsAndNames(...args),
 };

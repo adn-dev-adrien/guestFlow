@@ -150,8 +150,8 @@ function createGateKeysModel(db) {
         SELECT r.id, r.reservationNumber, r.startDate, r.endDate, r.checkInTime, r.checkOutTime,
                r.propertyId, p.defaultCheckIn, p.name AS propertyName, c.firstName AS clientFirstName,
                g.action AS resultAction, g.ok AS resultOk
-        FROM reservations r
-        LEFT JOIN properties p ON p.id = r.propertyId
+        FROM read_reservations r
+        LEFT JOIN read_properties p ON p.id = r.propertyId
         LEFT JOIN read_clients c ON c.id = r.clientId
         LEFT JOIN gate_key_results g ON g.reservationId = r.id
         WHERE r.kind = 'reservation'
@@ -171,8 +171,8 @@ function createGateKeysModel(db) {
         SELECT g.*, r.id AS rowId, r.reservationNumber, r.startDate, r.endDate, r.checkInTime, r.checkOutTime,
                r.propertyId AS livePropertyId, p.defaultCheckIn, p.name AS propertyName, c.firstName AS clientFirstName
         FROM gate_key_results g
-        LEFT JOIN reservations r ON r.id = g.reservationId
-        LEFT JOIN properties p ON p.id = COALESCE(r.propertyId, g.propertyId)
+        LEFT JOIN read_reservations r ON r.id = g.reservationId
+        LEFT JOIN read_properties p ON p.id = COALESCE(r.propertyId, g.propertyId)
         LEFT JOIN read_clients c ON c.id = r.clientId
         WHERE (r.id IS NULL OR r.kind <> 'reservation') AND g.reservationId NOT LIKE 'session-%'
         ORDER BY CAST(g.reservationId AS INTEGER), g.reservationId
@@ -185,8 +185,8 @@ function createGateKeysModel(db) {
       const row = db.prepare(`
         SELECT r.id, r.kind, r.reservationNumber, r.startDate, r.endDate, r.checkInTime, r.checkOutTime,
                r.propertyId, p.defaultCheckIn, p.name AS propertyName, c.firstName AS clientFirstName
-        FROM reservations r
-        LEFT JOIN properties p ON p.id = r.propertyId
+        FROM read_reservations r
+        LEFT JOIN read_properties p ON p.id = r.propertyId
         LEFT JOIN read_clients c ON c.id = r.clientId
         WHERE r.id = ?
       `).get(Number(reservationId));
@@ -206,9 +206,9 @@ function migratePropertyId(db) {
   if (!columns.includes('propertyId')) db.exec('ALTER TABLE gate_key_results ADD COLUMN propertyId INTEGER');
   return db.prepare(`
     UPDATE gate_key_results
-    SET propertyId = (SELECT r.propertyId FROM reservations r WHERE r.id = gate_key_results.reservationId)
+    SET propertyId = (SELECT r.propertyId FROM read_reservations r WHERE r.id = gate_key_results.reservationId)
     WHERE propertyId IS NULL
-      AND EXISTS (SELECT 1 FROM reservations r WHERE r.id = gate_key_results.reservationId)
+      AND EXISTS (SELECT 1 FROM read_reservations r WHERE r.id = gate_key_results.reservationId)
   `).run().changes;
 }
 

@@ -4,6 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const { requirePlugins } = require('../../sdk/testing');
 
@@ -28,6 +29,7 @@ if (requirePlugins(['hourly-resources'])) {
       CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, sessions TEXT);
       CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT);
       CREATE TABLE resource_booking_holds (id INTEGER PRIMARY KEY AUTOINCREMENT, ref TEXT, resourceId INTEGER, date TEXT, startTime TEXT, endTime TEXT, expiresAt TEXT, reservationId INTEGER, releasedAt TEXT, createdAt TEXT);`);
+    shimReadViews(db);
     return occupancyModel.create(db);
   }
 

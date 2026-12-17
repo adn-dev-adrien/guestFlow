@@ -13,6 +13,7 @@ const { processPaidLink, retryPendingCancellations } = require('../domains/payme
 const { ensurePaymentLink, resolveRequestType, sendPaymentRequest } = require('../domains/payments/utils/paymentRequestService');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
+const { refreshReadViews } = require('../db/readViews');
 
 // Every date hangs on today (specs/tech/server-test-isolation.md rule 6): the devis stay is six months out, and
 // both links are paid on the same day, five days from now, the second two hours after the first.
@@ -26,6 +27,7 @@ const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8')
 function seed() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'J', 'D', 'j@x.fr')").run();
   const dv = Number(db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults, finalPrice, depositAmount, balanceAmount, devisStatus)

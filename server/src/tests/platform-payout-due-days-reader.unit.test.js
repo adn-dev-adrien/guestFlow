@@ -1,5 +1,5 @@
 /**
- * the owner-read-views spec rule 13 — `readPayoutDueDaysIn(database, name)` answers like `getPayoutDueDays(name)`
+ * specs/tech/owner-read-views.md rule 13 — `readPayoutDueDaysIn(database, name)` answers like `getPayoutDueDays(name)`
  * (own channel → the default, match by slug, a missing table or column → the default) with one statement and no model built.
  */
 const { test } = require('node:test');

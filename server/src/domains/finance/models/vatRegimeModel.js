@@ -74,7 +74,7 @@ function saleColumnsOf(db) {
 function saleOf(db, row) {
   const sale = { ...(row || {}) };
   if (sale.id != null && Number(sale.id) > 0 && SALE_FIELDS.some((f) => sale[f] === undefined)) {
-    const stored = stmt(db, `SELECT ${saleColumnsOf(db).join(', ')} FROM reservations WHERE id = ?`).get(Number(sale.id));
+    const stored = stmt(db, `SELECT ${saleColumnsOf(db).join(', ')} FROM read_reservations WHERE id = ?`).get(Number(sale.id));
     if (stored) saleColumnsOf(db).forEach((f) => { if (sale[f] === undefined) sale[f] = stored[f]; });
   }
   return sale;
@@ -95,7 +95,7 @@ function isLiveDevis(sale, today) {
 function storedPeriodOf(db, sale, periods) {
   let periodId = sale.vatPeriodId;
   if (String(sale.kind) === 'devis' && sale.convertedReservationId) {
-    const converted = stmt(db, 'SELECT vatPeriodId FROM reservations WHERE id = ?').get(Number(sale.convertedReservationId));
+    const converted = stmt(db, 'SELECT vatPeriodId FROM read_reservations WHERE id = ?').get(Number(sale.convertedReservationId));
     if (converted && converted.vatPeriodId != null) periodId = converted.vatPeriodId;
   }
   return periodId == null ? null : periods.find((p) => p.id === Number(periodId)) || null;

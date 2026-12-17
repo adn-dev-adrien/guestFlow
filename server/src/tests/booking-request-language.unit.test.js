@@ -14,9 +14,11 @@ const Database = require('better-sqlite3');
 
 // The module exports a model bound to the app database, with the factory hung off `.create`.
 const clientsModel = require('../domains/clients/models/clientsModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 function freshDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE clients (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -117,6 +119,7 @@ const CONVERSION_DDL = `
 /** A devis row as the public booking funnel writes one. */
 function devisFromTheSite(overrides = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(CONVERSION_DDL);
   db.prepare('INSERT INTO properties (id, name) VALUES (1, ?)').run('La Granja');
   const columns = {

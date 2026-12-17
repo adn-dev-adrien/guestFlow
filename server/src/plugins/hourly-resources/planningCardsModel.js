@@ -47,7 +47,7 @@ function buildModel(database) {
     if (!HAS_SESSIONS) return { error: 'NO_COLUMN' };
     // Rule 85: with a `lineId` the tick lands on that line; without one, on the first line of the resource that holds the session.
     const byLine = HAS_LINE_ID && lineId != null;
-    const rows = database.prepare(`SELECT ${HAS_LINE_ID ? 'lineId, ' : ''}sessions FROM reservation_resources WHERE reservationId = ? AND resourceId = ?${byLine ? ' AND lineId = ?' : ''}${HAS_LINE_ID ? ' ORDER BY lineId' : ''}`)
+    const rows = database.prepare(`SELECT ${HAS_LINE_ID ? 'lineId, ' : ''}sessions FROM read_reservation_resources WHERE reservationId = ? AND resourceId = ?${byLine ? ' AND lineId = ?' : ''}${HAS_LINE_ID ? ' ORDER BY lineId' : ''}`)
       .all(...[Number(reservationId), Number(resourceId), ...(byLine ? [Number(lineId)] : [])]);
     if (rows.length === 0) return { error: 'NOT_FOUND' };
     const wantStart = formatTimeShort(start) || String(start || '');

@@ -8,11 +8,13 @@ const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
 const plugin = require('..');
 const { createTables, tagEveningSupplements, resetHourlyColumns, bookingsV2, bookingsV5 } = require('../migrations');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 test.afterEach(() => registry.reset());
 
 function freshDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY);
     CREATE TABLE clients (id INTEGER PRIMARY KEY);

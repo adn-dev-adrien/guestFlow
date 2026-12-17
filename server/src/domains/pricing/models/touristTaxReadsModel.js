@@ -2,11 +2,11 @@
 // touristTaxBooksHeld.js). `tourist_tax_fall_entries` is pricing's own table.
 
 function stayRow(db, reservationId) {
-  return db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(reservationId));
+  return require('../ports/reservations').stayRow(db, reservationId);
 }
 
 function installmentPaidRows(db, reservationId) {
-  return db.prepare('SELECT paid, paidSplit FROM reservation_installments WHERE reservationId = ?').all(Number(reservationId));
+  return require('../ports/payments').installmentPaidRows(db, reservationId);
 }
 
 function fallEntriesOfDay(db, reservationId, today) {
@@ -31,13 +31,11 @@ function tableColumns(db, table) {
 
 // `absorbedSql` and `scopeSql` are the fragments utils/touristTaxFall.js builds (the register's refund scope).
 function refundLinesFreeingNights(db, absorbedSql, scopeFragment, reservationId) {
-  return db.prepare(`SELECT COALESCE(rl.quantity, 0) AS quantity, rl.amountTtc AS amountTtc, ${absorbedSql} AS absorbed
-        FROM reservation_refund_lines rl JOIN reservation_refunds rf ON rf.id = rl.refundId
-       WHERE rf.reservationId = ? AND rl.lineKey = 'touristTax' AND ${scopeFragment}`).all(Number(reservationId));
+  return require('../ports/finance').refundLinesFreeingNights(db, absorbedSql, scopeFragment, reservationId);
 }
 
 function refundLinesTotal(db, totalFragment, reservationId) {
-  return db.prepare(`SELECT ${totalFragment} AS total`).get(reservationId);
+  return require('../ports/finance').refundLinesTotal(db, totalFragment, reservationId);
 }
 
 function fallBookedTotal(db, reservationId) {
@@ -45,21 +43,19 @@ function fallBookedTotal(db, reservationId) {
 }
 
 function stayTaxFacts(db, reservationId) {
-  return db.prepare('SELECT touristTaxTotal, startDate, endDate FROM reservations WHERE id = ?').get(Number(reservationId));
+  return require('../ports/reservations').stayTaxFacts(db, reservationId);
 }
 
 function hasInternalTender(db, reservationId) {
-  return db.prepare(`SELECT 1 FROM payment_tenders t JOIN payment_settlements s ON s.id = t.settlementId
-      WHERE s.reservationId = ? AND t.internal = 1 LIMIT 1`).get(Number(reservationId));
+  return require('../ports/payments').hasInternalTender(db, reservationId);
 }
 
 function soldeTendersOf(db, reservationId) {
-  return db.prepare(`SELECT settlementId, method, amountCents, internal, source, ref, label FROM payment_tenders
-      WHERE settlementId IN (SELECT id FROM payment_settlements WHERE reservationId = ?) ORDER BY settlementId, position`).all(Number(reservationId));
+  return require('../ports/payments').soldeTendersOf(db, reservationId);
 }
 
 function settlementsOf(db, reservationId) {
-  return db.prepare('SELECT * FROM payment_settlements WHERE reservationId = ? ORDER BY id').all(Number(reservationId));
+  return require('../ports/payments').settlementsOf(db, reservationId);
 }
 
 module.exports = {

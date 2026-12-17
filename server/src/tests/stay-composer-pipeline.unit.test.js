@@ -12,6 +12,7 @@ const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 const { createContext } = require('../plugins/sdk/createContext');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const ID = 'fake-composer';
@@ -21,6 +22,7 @@ const [D0, D1, D2] = [inDays(40), inDays(41), inDays(42)];
 function seed() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name, maxGuests, touristTaxPerDayPerPerson, basePriceIncludedGuests, extraGuestPrice) VALUES (1, 'Gîte', 4, 1.5, 2, 20)").run();
   db.prepare(`INSERT INTO pricing_rules (id, propertyId, pricePerNight, dateRanges, minNights)
     VALUES (1, 1, 100, ?, 3)`).run(JSON.stringify([{ startDate: inDays(-365), endDate: inDays(730) }]));

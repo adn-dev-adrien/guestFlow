@@ -6,6 +6,7 @@ const { createTariffRecipeModel } = require('../model');
 const { validateRecipe } = require('../store');
 const { todayIso } = require('../../../shared/localDate');
 const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 /** `YYYY-MM-DD`, `days` after today: the dates of this suite hang on it, so the date window never drops them. */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
@@ -15,6 +16,7 @@ const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 
 function createDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, basePriceIncludedGuests INTEGER DEFAULT 0,
       tariffRecipeId TEXT DEFAULT '', tariffRecipeVersion TEXT DEFAULT '',

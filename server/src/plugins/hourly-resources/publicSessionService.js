@@ -68,7 +68,7 @@ function createPublicSessionService({
   resendOwnerOf = (kind) => { const registry = require('../sdk/registry'); const found = registry.all().find((p) => p.resendHandlers && p.resendHandlers.has(kind) && registry.isLive(p.id)); return found ? found.resendHandlers.get(kind) : null; },
 }) {
   const addOnPricing = sdk.coreModule('addOnPricing').createAddOnPricing({ engine });
-  const resourceOf = (id) => db.prepare('SELECT * FROM resources WHERE id = ?').get(Number(id)) || null;
+  const resourceOf = (id) => db.prepare('SELECT * FROM read_resources WHERE id = ?').get(Number(id)) || null;
   const maxPeopleOf = (resource) => (Number(resource.sessionMaxPeople) > 0 ? Number(resource.sessionMaxPeople) : DEFAULT_MAX_PEOPLE);
   const bandAt = (resource, clock) => (sessionModesOf(resource).some((m) => m.band === 'evening') && toMinutes(clock) >= toMinutes(resource.hourlyEveningStart) ? 'evening' : 'day');
 
@@ -83,7 +83,7 @@ function createPublicSessionService({
   const addOnsWithGroups = (addOns) => ({ addOns, addOnGroups: sdk.coreModule('addOnPricing').groupsOf(addOns) });
 
   function resources() {
-    const rows = db.prepare("SELECT * FROM resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1 AND sellableExternally = 1 ORDER BY name, id").all().filter(isOfferedOnline);
+    const rows = db.prepare("SELECT * FROM read_resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1 AND sellableExternally = 1 ORDER BY name, id").all().filter(isOfferedOnline);
     const version = terms.current('resource');
     return rows.map((resource) => {
       const modes = sessionModesOf(resource, { period: 'any' }).filter((mode) => mode.sellable);

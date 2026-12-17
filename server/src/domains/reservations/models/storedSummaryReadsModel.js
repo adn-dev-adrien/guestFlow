@@ -7,7 +7,7 @@ function safeAll(db, sql, ...params) {
 }
 
 function listPropertyOptionDefaultsByPropertyIdAndOffered(db, propertyId) {
-  return safeAll(db, 'SELECT optionId FROM property_option_defaults WHERE propertyId = ? AND offered = 1', propertyId);
+  return safeAll(db, 'SELECT optionId FROM read_property_option_defaults WHERE propertyId = ? AND offered = 1', propertyId);
 }
 
 function listReservationOptionsByReservationId(db, id) {
@@ -15,7 +15,7 @@ function listReservationOptionsByReservationId(db, id) {
     SELECT ro.optionId, o.title, ro.quantity, ro.unitPrice, ro.billedUnits, ro.priceType, ro.totalPrice,
            COALESCE(o.showsPlanningCard, 0) AS isCard, COALESCE(o.isCancellationInsurance, 0) AS isInsurance,
            ro.offered, ro.inComplement, ro.collectAt, ro.acompteContribTtc, ro.soldeContribTtc, ro.lineId, ro.discountCents, ro.stayDiscountShareCents
-      FROM reservation_options ro LEFT JOIN options o ON o.id = ro.optionId
+      FROM reservation_options ro LEFT JOIN read_options o ON o.id = ro.optionId
      WHERE ro.reservationId = ? ORDER BY o.title COLLATE NOCASE`, id);
 }
 
@@ -29,7 +29,7 @@ function listReservationResourcesByReservationId(db, id) {
   return safeAll(db, `
     SELECT rr.resourceId, r.name, rr.quantity, rr.unitPrice, rr.billedUnits, rr.priceType, rr.totalPrice,
            rr.offered, rr.inComplement, rr.collectAt, rr.acompteContribTtc, rr.soldeContribTtc, rr.lineId, rr.discountCents, rr.stayDiscountShareCents
-      FROM reservation_resources rr LEFT JOIN resources r ON r.id = rr.resourceId
+      FROM reservation_resources rr LEFT JOIN read_resources r ON r.id = rr.resourceId
      WHERE rr.reservationId = ? ORDER BY r.name COLLATE NOCASE`, id);
 }
 
@@ -39,11 +39,11 @@ function listReservationNightsByReservationId(db, id) {
 }
 
 function listPaymentSettlementsByReservationId(db, id) {
-  return safeAll(db, 'SELECT s.id, t.method FROM payment_settlements s JOIN payment_tenders t ON t.settlementId = s.id WHERE s.reservationId = ? ORDER BY t.id', id);
+  try { return require('../ports/payments').listPaymentSettlementMethodsByReservationId(db, id); } catch { return []; }
 }
 
 function listReservationInstallmentsByReservationId(db, id) {
-  return safeAll(db, 'SELECT id, number FROM reservation_installments WHERE reservationId = ?', id);
+  try { return require('../ports/payments').listReservationInstallmentNumbersByReservationId(db, id); } catch { return []; }
 }
 
 function listReservationOptionsByReservationIdAndPropertyId(db, id) {

@@ -13,6 +13,7 @@ const propertiesModel = require('../domains/catalogue/models/propertiesModel');
 const { formatDateNumeric } = require('../shared/dateFr');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
@@ -22,6 +23,7 @@ const ISO_DAY = /\d{4}-\d{2}-\d{2}/;
 function database() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte'), (2, 'Tente')").run();
   return db;
 }

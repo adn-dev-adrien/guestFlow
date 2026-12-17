@@ -22,6 +22,7 @@
 
 const Database = require('better-sqlite3');
 const diagnoseSharedClientsModel = require('../src/domains/clients/models/diagnoseSharedClientsModel');
+const clientStayReads = require('../src/domains/reservations/models/clientStayReadsModel');
 const bookingIntakes = require('../src/plugins/booking-intake/intakesModel');
 
 const tableExists = (db, name) => Boolean(diagnoseSharedClientsModel.findSqliteMasterByTypeAndName(db, name));
@@ -53,8 +54,8 @@ function findOverwrittenClients(db) {
   const kindFilter = resCols.has('kind') ? "AND r.kind = 'reservation'" : '';
   const number = resCols.has('reservationNumber') ? 'r.reservationNumber' : 'NULL';
   const gross = resCols.has('platformGrossAmount') ? 'r.platformGrossAmount' : 'NULL';
-  const clients = diagnoseSharedClientsModel.listClientsByClientIdAndSourceType(db, kindFilter);
-  const listReservations = diagnoseSharedClientsModel.prepareSelectReservationsByClientId(db, number, gross, kindFilter);
+  const clients = clientStayReads.listClientsByClientIdAndSourceType(db, kindFilter);
+  const listReservations = clientStayReads.prepareSelectReservationsByClientId(db, number, gross, kindFilter);
   const intakes = appliedIntakesByReservation(db);
 
   let reservationCount = 0;
@@ -97,6 +98,8 @@ if (require.main === module) {
     process.exit(2);
   }
   const db = new Database(file, { readonly: true, fileMustExist: true });
+  // A copy taken before the read views shipped has none: the temp schema stays writable on a read-only handle.
+  require('../src/db/readViews').createTempReadViews(db);
   try {
     const result = findOverwrittenClients(db);
     console.log(args.includes('--json') ? JSON.stringify(result, null, 2) : formatReport(result));

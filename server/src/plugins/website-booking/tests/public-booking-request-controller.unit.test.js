@@ -50,7 +50,7 @@ function buildController({
       const s = String(sql || '');
       return {
         get() {
-          if (/FROM properties/i.test(s)) return property; // null → 404
+          if (/FROM read_properties/i.test(s)) return property; // null → 404
           return undefined;
         },
         run(...args) {

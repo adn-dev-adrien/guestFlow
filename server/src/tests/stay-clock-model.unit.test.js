@@ -5,12 +5,14 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const stayClockModel = require('../domains/reservations/models/stayClockModel');
 const { phaseOf } = require('../domains/pricing/utils/pricing/stayClock');
+const { shimReadViews } = require('./readViewsFixture');
 
 const START = '2027-06-10'; // date-literal-ok: pure function input, nothing compares with today
 const END = '2027-06-12'; // date-literal-ok: pure function input, nothing compares with today
 
 function fresh() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, defaultCheckIn TEXT, defaultCheckOut TEXT);
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, propertyId INTEGER, startDate TEXT, endDate TEXT, checkInTime TEXT, checkOutTime TEXT);

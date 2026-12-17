@@ -5,14 +5,14 @@
 function findReservationsById(db, id) {
   return db.prepare(`
     SELECT r.emailLanguage AS reservationLang, c.emailLanguage AS clientLang
-    FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId WHERE r.id = ?
+    FROM read_reservations r LEFT JOIN read_clients c ON c.id = r.clientId WHERE r.id = ?
   `).get(id);
 }
 
 function findReservationsByIdAndKind(db, taxOnArrivalSql, id) {
   return db.prepare(`
       SELECT r.*, ${taxOnArrivalSql} AS taxOnArrival
-        FROM reservations r WHERE r.id = ? AND r.kind = 'reservation'`).get(id);
+        FROM read_reservations r WHERE r.id = ? AND r.kind = 'reservation'`).get(id);
 }
 
 // The frozen split state of a plan's installments, in plan order (rule 10 counts what was collected already).

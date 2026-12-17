@@ -31,8 +31,8 @@ const { isDepartureChargeRow } = require('../utils/departureChargeLines');
 const database = () => require('../../../database');
 
 const KINDS = {
-  option: { table: 'reservation_options', label: 'SELECT ro.*, o.title AS label FROM reservation_options ro JOIN options o ON o.id = ro.optionId WHERE ro.reservationId = ? AND ro.lineId = ?' },
-  resource: { table: 'reservation_resources', label: 'SELECT rr.*, r.name AS label FROM reservation_resources rr JOIN resources r ON r.id = rr.resourceId WHERE rr.reservationId = ? AND rr.lineId = ?' },
+  option: { table: 'reservation_options', label: 'SELECT ro.*, o.title AS label FROM reservation_options ro JOIN read_options o ON o.id = ro.optionId WHERE ro.reservationId = ? AND ro.lineId = ?' },
+  resource: { table: 'reservation_resources', label: 'SELECT rr.*, r.name AS label FROM reservation_resources rr JOIN read_resources r ON r.id = rr.resourceId WHERE rr.reservationId = ? AND rr.lineId = ?' },
   custom: { table: 'reservation_custom_options', label: 'SELECT rco.*, rco.description AS label FROM reservation_custom_options rco WHERE rco.reservationId = ? AND rco.lineId = ?' },
 };
 
@@ -73,7 +73,7 @@ function stampNewLines(reservationId, before, {
 function stampSasLines(reservationId, soldAt, { reopened = false } = {}) {
   const db = database();
   const appended = [];
-  for (const [table, label] of [['reservation_options', '(SELECT title FROM options WHERE id = t.optionId)'], ['reservation_custom_options', 't.description']]) {
+  for (const [table, label] of [['reservation_options', '(SELECT title FROM read_options WHERE id = t.optionId)'], ['reservation_custom_options', 't.description']]) {
     if (reopened) {
       for (const row of db.prepare(`SELECT t.rowid AS rid, ${label} AS label FROM ${table} t WHERE t.reservationId = ? AND COALESCE(t.sasArrivalOrigin, 0) = 1 AND t.soldAt IS NULL`).all(Number(reservationId))) {
         db.prepare(`UPDATE ${table} SET addedOnReopen = 1 WHERE rowid = ?`).run(row.rid);
@@ -306,15 +306,14 @@ function fitArrivalBaseline(line, cents, arrivalOpen) {
 
 // What the stay owes back for lowered lines, still open (the sale service compares it before and after a confirmed lowering).
 function openLoweredCents(reservationId) {
-  return Number(database().prepare("SELECT COALESCE(SUM(amountCents), 0) AS cents FROM refund_obligations WHERE reservationId = ? AND origin = 'lineLowered' AND status = 'open'")
-    .get(Number(reservationId)).cents);
+  return Number(require('../ports/finance').sumOpenLoweredObligations(database(), reservationId).cents);
 }
 
 function vatClassOf(line, kind) {
   const db = database();
   const own = kind === 'option' && line.optionId != null
-    ? db.prepare('SELECT vatClass FROM options WHERE id = ?').get(Number(line.optionId))
-    : kind === 'resource' && line.resourceId != null ? db.prepare('SELECT vatClass FROM resources WHERE id = ?').get(Number(line.resourceId)) : null;
+    ? db.prepare('SELECT vatClass FROM read_options WHERE id = ?').get(Number(line.optionId))
+    : kind === 'resource' && line.resourceId != null ? db.prepare('SELECT vatClass FROM read_resources WHERE id = ?').get(Number(line.resourceId)) : null;
   if (own && VAT_CLASSES.includes(own.vatClass)) return own.vatClass;
   return kind === 'resource' ? 'resources' : 'options';
 }

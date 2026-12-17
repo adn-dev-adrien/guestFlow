@@ -1,5 +1,5 @@
 /**
- * the owner-read-views spec rule 4 — at every start `db/bootstrap.js` drops every `read_` view and creates the published
+ * specs/tech/owner-read-views.md rule 4 — at every start `db/bootstrap.js` drops every `read_` view and creates the published
  * ones, after the schema and the boot migrations; a join through a view keeps the plan of the join on the tables (rule 9).
  */
 const fs = require('fs');
@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const { bootstrap } = require('../db/bootstrap');
 const { normalisePlan } = require('../../scripts/query-plan-compare.cjs');
-const { publishedViews, refreshReadViews } = require('../db/readViews');
+const { publishedViews, refreshReadViews, compileReadViews } = require('../db/readViews');
 
 const freshDb = () => bootstrap(new Database(':memory:'));
 const viewNames = (db) => db.prepare("SELECT name FROM sqlite_master WHERE type = 'view' ORDER BY name").all().map((r) => r.name);
@@ -62,6 +62,13 @@ test('a failing view rolls the whole refresh back', () => {
   assert.throws(() => refreshReadViews(db), /boom/);
   db.exec = original;
   assert.deepEqual(viewNames(db), before);
+});
+
+test('a view over a missing column stops the boot, not its first read (rule 4)', () => {
+  const db = freshDb();
+  db.exec('DROP VIEW read_property_arrival_facts; ALTER TABLE property_arrival_facts DROP COLUMN wifiName');
+  refreshReadViews(db);
+  assert.throws(() => compileReadViews(db), /no such column: wifiName/);
 });
 
 test('a join through a view is flattened: the plan names the table, with no co-routine and no materialisation', () => {

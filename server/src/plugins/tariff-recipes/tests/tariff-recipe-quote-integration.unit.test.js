@@ -7,6 +7,7 @@ const Database = require('better-sqlite3');
 const { validateRecipe } = require('../store');
 const { createTariffRecipeModel } = require('../model');
 const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing').__test;
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 // THE PATH NOTHING ELSE TESTS: recipe file → apply → pricing_rules → quote.
 //
@@ -30,6 +31,7 @@ function loadShippedRecipe() {
 
 function createDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE platforms (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, commissionPercent REAL DEFAULT 0);
     INSERT INTO platforms (name, commissionPercent) VALUES ('Airbnb', 15.5);

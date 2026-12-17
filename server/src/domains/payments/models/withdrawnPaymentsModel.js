@@ -9,7 +9,7 @@ function findPaymentLinksByReservationId(db, join, UNSETTLED_SQL, ...args) {
 }
 
 function findReservationsById(db, id) {
-  return db.prepare('SELECT convertedReservationId FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT convertedReservationId FROM read_reservations WHERE id = ?').get(id);
 }
 
 function findReservationInstallmentsByReservationId(db, reservationId) {

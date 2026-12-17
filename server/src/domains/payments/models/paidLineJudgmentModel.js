@@ -3,7 +3,7 @@
  */
 
 function findReservationsMidStaySettledNotesById(db, id) {
-  return db.prepare('SELECT midStaySettledNotes FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT midStaySettledNotes FROM read_reservations WHERE id = ?').get(id);
 }
 
 function findSqliteMasterByTypeAndName(db) {
@@ -11,15 +11,15 @@ function findSqliteMasterByTypeAndName(db) {
 }
 
 function findRefundObligationsByReservationIdAndOrigin(db, column, reservationId, status) {
-  return db.prepare(`SELECT COALESCE(SUM(${column}), 0) AS cents FROM refund_obligations WHERE reservationId = ? AND origin = 'lineLowered' AND status = ?`).get(reservationId, status);
+  return require('../ports/finance').findRefundObligationsByReservationIdAndOrigin(db, column, reservationId, status);
 }
 
 function findStayRowById(db, id) {
-  return db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(id);
 }
 
 function findReservationsDepositPaidBalancePaidById(db, id) {
-  return db.prepare('SELECT depositPaid, balancePaid FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT depositPaid, balancePaid FROM read_reservations WHERE id = ?').get(id);
 }
 
 function pragmaTableInfo(db, table) {
@@ -27,7 +27,7 @@ function pragmaTableInfo(db, table) {
 }
 
 function listTableByReservationId(db, total, discount, table, id) {
-  return db.prepare(`SELECT lineId, ${total} AS total, offered, ${discount}, acompteContribTtc, soldeContribTtc FROM ${table} WHERE reservationId = ?`).all(id);
+  return db.prepare(`SELECT lineId, ${total} AS total, offered, ${discount}, acompteContribTtc, soldeContribTtc FROM read_${table} WHERE reservationId = ?`).all(id);
 }
 
 function countSqliteMasterByTypeAndName(db) {
@@ -35,15 +35,15 @@ function countSqliteMasterByTypeAndName(db) {
 }
 
 function findPh0ByLineIdAndReservationId(db, ph0, lineId, id) {
-  return db.prepare(`SELECT 1 FROM ${ph0} WHERE lineId = ? AND reservationId = ?`).get(lineId, id);
+  return db.prepare(`SELECT 1 FROM read_${ph0} WHERE lineId = ? AND reservationId = ?`).get(lineId, id);
 }
 
 function findReservationsOById(db, id) {
-  return db.prepare('SELECT complementAmountOverride AS o FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT complementAmountOverride AS o FROM read_reservations WHERE id = ?').get(id);
 }
 
 function findReservationsAById(db, id) {
-  return db.prepare('SELECT endOfStayComplementAmount AS a FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT endOfStayComplementAmount AS a FROM read_reservations WHERE id = ?').get(id);
 }
 
 module.exports = {

@@ -56,7 +56,7 @@ function createStockModel(db) {
     });
     // Rule 74 — an order taken before the arrival holds its units until the arrival day, when the sweep counts the line.
     db.prepare(`
-      SELECT o.linesJson FROM guest_orders o JOIN reservations r ON r.id = o.reservationId
+      SELECT o.linesJson FROM guest_orders o JOIN read_reservations r ON r.id = o.reservationId
        WHERE o.collectAt = 'arrival' AND o.status IN ('confirmed', 'paid') AND r.kind = 'reservation' AND r.startDate > ? AND o.linesJson NOT LIKE '%"kind":"arrivalTime"%'
     `).all(parisDate(at)).forEach(add);
     return held;
@@ -99,7 +99,7 @@ function createStockModel(db) {
    */
   function targetFor(reservationId, today, keys) {
     const target = new Map();
-    const stay = db.prepare('SELECT kind, startDate FROM reservations WHERE id = ?').get(Number(reservationId));
+    const stay = db.prepare('SELECT kind, startDate FROM read_reservations WHERE id = ?').get(Number(reservationId));
     if (!stay || stay.kind !== 'reservation' || !dayReached(stay.startDate, today)) return target;
     // A per-person option is one line of the people it serves (`cardPersons`, else the party): its units are those people,
     // as an order line's quantity counts them (`orderLineUnits`).
@@ -108,16 +108,16 @@ function createStockModel(db) {
              SUM(CASE WHEN o.priceType = 'per_person'
                       THEN COALESCE(ro.quantity, 1) * COALESCE(ro.cardPersons, COALESCE(r.adults, 0) + COALESCE(r.teens, 0) + COALESCE(r.children, 0))
                       ELSE ro.quantity END) AS units
-        FROM reservation_options ro
-        JOIN options o ON o.id = ro.optionId
-        JOIN reservations r ON r.id = ro.reservationId
+        FROM read_reservation_options ro
+        JOIN read_options o ON o.id = ro.optionId
+        JOIN read_reservations r ON r.id = ro.reservationId
        WHERE ro.reservationId = ? AND COALESCE(o.autoOptionType, '') <> ? GROUP BY ro.optionId
     `).all(Number(reservationId), BREAKFAST).forEach((r) => {
       if (keys.has(keyOf('option', r.id))) target.set(keyOf('option', r.id), Math.max(0, Math.round(Number(r.units) || 0)));
     });
     db.prepare(`
-      SELECT rr.resourceId AS id, SUM(rr.quantity) AS units FROM reservation_resources rr
-      JOIN resources r ON r.id = rr.resourceId
+      SELECT rr.resourceId AS id, SUM(rr.quantity) AS units FROM read_reservation_resources rr
+      JOIN read_resources r ON r.id = rr.resourceId
       WHERE rr.reservationId = ? AND r.priceType <> ? GROUP BY rr.resourceId
     `).all(Number(reservationId), HOURLY).forEach((r) => {
       if (keys.has(keyOf('resource', r.id))) target.set(keyOf('resource', r.id), Math.max(0, Math.round(Number(r.units) || 0)));
@@ -160,7 +160,7 @@ function createStockModel(db) {
 
   /** Rule 37ter — the stays in progress today, read by the arrival sweep. */
   function staysInProgress(today) {
-    return db.prepare("SELECT id FROM reservations WHERE kind = 'reservation' AND startDate <= ? AND endDate >= ?").all(today, today).map((r) => Number(r.id));
+    return db.prepare("SELECT id FROM read_reservations WHERE kind = 'reservation' AND startDate <= ? AND endDate >= ?").all(today, today).map((r) => Number(r.id));
   }
 
   /** The reservations that have taken something, whatever they are now: a cancelled one gives it back. */
@@ -178,8 +178,8 @@ function createStockModel(db) {
       const keys = new Set([key]);
       const reservations = new Set([
         ...db.prepare(kind === 'option'
-          ? 'SELECT DISTINCT reservationId AS id FROM reservation_options WHERE optionId = ?'
-          : 'SELECT DISTINCT reservationId AS id FROM reservation_resources WHERE resourceId = ?').all(Number(id)).map((r) => Number(r.id)),
+          ? 'SELECT DISTINCT reservationId AS id FROM read_reservation_options WHERE optionId = ?'
+          : 'SELECT DISTINCT reservationId AS id FROM read_reservation_resources WHERE resourceId = ?').all(Number(id)).map((r) => Number(r.id)),
         ...db.prepare('SELECT reservationId AS id FROM guest_app_stock_counts WHERE kind = ? AND itemId = ?').all(kind, Number(id)).map((r) => Number(r.id)),
       ]);
       reservations.forEach((reservationId) => {

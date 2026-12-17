@@ -219,7 +219,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
 
   const model = {
     listSources(propertyId) {
-      const property = database.prepare('SELECT id FROM properties WHERE id = ?').get(propertyId);
+      const property = database.prepare('SELECT id FROM read_properties WHERE id = ?').get(propertyId);
       if (!property) return { error: 'Logement non trouvé', status: 404 };
       const data = database.prepare(`
         SELECT ${SOURCE_COLUMNS}
@@ -235,7 +235,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
     },
 
     createSource(propertyId, body = {}) {
-      const property = database.prepare('SELECT id FROM properties WHERE id = ?').get(propertyId);
+      const property = database.prepare('SELECT id FROM read_properties WHERE id = ?').get(propertyId);
       if (!property) return { error: 'Logement non trouvé', status: 404 };
       const input = resolveSourceInput(body);
       if (input.error) return { ...input, status: 400 };
@@ -351,7 +351,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
 
     syncSource(source, { prefetched = null } = {}) {
       return (async () => {
-        const property = database.prepare('SELECT id, defaultCheckIn, defaultCheckOut, defaultCautionAmount FROM properties WHERE id = ?').get(source.propertyId);
+        const property = database.prepare('SELECT id, defaultCheckIn, defaultCheckOut, defaultCautionAmount FROM read_properties WHERE id = ?').get(source.propertyId);
         if (!property) {
           throw new Error('Logement introuvable pour cette source iCal.');
         }
@@ -469,14 +469,14 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
         // ones proposed by the source feed — see specs/platforms/ical-sync-override-locked-dates.md §3.
         // A minimal test schema without `kind` has no stay set aside (specs/planning/calendar-property-parity.md rule 22).
         const hasKind = database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'kind');
-        const getReservationById = database.prepare(`SELECT id, ${hasKind ? 'kind' : "'reservation' AS kind"}, sourceType, icalSyncLocked, startDate, endDate FROM reservations WHERE id = ?`);
+        const getReservationById = database.prepare(`SELECT id, ${hasKind ? 'kind' : "'reservation' AS kind"}, sourceType, icalSyncLocked, startDate, endDate FROM read_reservations WHERE id = ?`);
         // Step ①bis (specs/platforms/ical-sync-mapping-resilience.md §3 rule 1) — the reservation row itself
         // stores the feed UID. If the mapping table lost its memory (2026-07-21 incident: one
         // degenerate empty fetch swept every mapping), this lookup re-claims the reservation
         // directly and the mapping is rebuilt, instead of falling through to the summary
         // heuristics (useless for pre-`icalOriginalSummary` rows) and inserting a duplicate.
         const getReservationBySourceUid = database.prepare(`
-          SELECT id FROM reservations
+          SELECT id FROM read_reservations
           WHERE sourceType = 'ical' AND sourceIcalSourceId = ? AND sourceIcalEventUid = ?
           ORDER BY id DESC
           LIMIT 1
@@ -487,7 +487,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
         const backfillOriginalSummary = icalSyncWrites.backfillOriginalSummary(database);
         const listSourceReservationsByDates = database.prepare(`
           SELECT id, sourceType, icalSyncLocked, sourceIcalEventUid, notes, icalOriginalSummary
-          FROM reservations
+          FROM read_reservations
           WHERE sourceType = 'ical'
             AND sourceIcalSourceId = ?
             AND startDate = ?
@@ -552,8 +552,8 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
           const hasFollowsColumn = database.prepare('PRAGMA table_info(reservation_options)').all().some((c) => c.name === 'countFollowsParty');
           const listPropertyOptionDefaults = database.prepare(`
             SELECT d.optionId, d.offered, o.priceType${skipScopeSelect}${hasBathrobe ? ', o.countsAsBathrobe' : ''}
-            FROM property_option_defaults d
-            JOIN options o ON o.id = d.optionId
+            FROM read_property_option_defaults d
+            JOIN read_options o ON o.id = d.optionId
             WHERE d.propertyId = ?
           `);
           const insertReservationOption = icalSyncWrites.insertOption(database, hasFollowsColumn);
@@ -561,7 +561,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
           const optionRowsHaveLineId = hasLineId(database, 'reservation_options');
           // `quantity` and the bathrobe flag ride along: a stored bathrobe row that does not follow the party is re-priced at its own count, never at a typed 1.
           const listReservationOptionRows = database.prepare(`SELECT ${optionRowsHaveLineId ? 'ro.lineId, ' : ''}ro.optionId, ro.offered, ro.quantity${hasFollowsColumn ? ', ro.countFollowsParty' : ''}${hasBathrobe ? ', o.countsAsBathrobe' : ''}
-            FROM reservation_options ro JOIN options o ON o.id = ro.optionId WHERE ro.reservationId = ?`);
+            FROM read_reservation_options ro JOIN read_options o ON o.id = ro.optionId WHERE ro.reservationId = ?`);
           const updateReservationOptionAmount = icalSyncWrites.updateOptionAmount(database, optionRowsHaveLineId);
           const isInternalLinen = (d) => hasDisplayToClient
             && Number(d.displayToClient) === 0
@@ -642,7 +642,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
         try {
           takeover = {
             findCandidates: database.prepare(`
-              SELECT id, sourceIcalSourceId FROM reservations
+              SELECT id, sourceIcalSourceId FROM read_reservations
               WHERE propertyId = ? AND sourceType = 'ical' AND kind = 'reservation'
                 AND startDate = ? AND endDate = ?
                 AND ifnull(sourceIcalSourceId, -1) != ?
@@ -669,7 +669,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
           bookingCover = [
             // The nights each stay really takes (early check-in / late check-out), as the export publishes them.
             ...database.prepare(`
-              SELECT ${['startDate', 'endDate', ...timeColumnsOf(database)].join(', ')} FROM reservations
+              SELECT ${['startDate', 'endDate', ...timeColumnsOf(database)].join(', ')} FROM read_reservations
               WHERE propertyId = ? AND kind = 'reservation' AND ifnull(sourceIcalSourceId, -1) != ?
             `).all(source.propertyId, source.id).map((r) => effectiveRange(r)),
             // specs/reservations/domain-privatization.md rules 9, 12 — what a stay of another property holds here is held like a stay of the property.
@@ -693,13 +693,13 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
           const cols = database.prepare('PRAGMA table_info(reservations)').all().map((c) => c.name);
           if (cols.includes('bookingConflictAt') && cols.includes('kind')) {
             otherStays = database.prepare(`
-              SELECT ${['id', 'startDate', 'endDate', ...timeColumnsOf(database)].join(', ')} FROM reservations
+              SELECT ${['id', 'startDate', 'endDate', ...timeColumnsOf(database)].join(', ')} FROM read_reservations
               WHERE propertyId = ? AND kind = 'reservation' AND ifnull(sourceIcalSourceId, -1) != ?
             `).all(source.propertyId, source.id).map((r) => ({ id: r.id, ...effectiveRange(r) }));
             otherStays.push(...heldStays({ propertyId: source.propertyId, ...EVER }).map((r) => ({ id: r.id, ...effectiveRange(r) })));
             markConflict = icalSyncWrites.markConflict(database);
             clearConflict = icalSyncWrites.clearConflict(database);
-            isFlagged = database.prepare("SELECT 1 FROM reservations WHERE id = ? AND ifnull(bookingConflictAt, '') != ''");
+            isFlagged = database.prepare("SELECT 1 FROM read_reservations WHERE id = ? AND ifnull(bookingConflictAt, '') != ''");
           }
         } catch { otherStays = null; }
         // specs/platforms/lodgify-decommission.md §3 rule 17 — a closure is a taken range too: a stay that lands on
@@ -1099,7 +1099,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
             .all(source.id)
             .filter((row) => !seenUids.has(row.eventUid));
           const countMappingsForReservation = database.prepare('SELECT COUNT(*) c FROM ical_import_events WHERE reservationId = ?');
-          const reservationForCancellation = database.prepare('SELECT * FROM reservations WHERE id = ?');
+          const reservationForCancellation = database.prepare('SELECT * FROM read_reservations WHERE id = ?');
           const todayIso = getTodayIsoDate();
           staleMappings.forEach((row) => {
             deleteMapping.run(source.id, row.eventUid);

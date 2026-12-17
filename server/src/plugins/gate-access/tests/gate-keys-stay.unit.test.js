@@ -7,6 +7,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 const Database = require('better-sqlite3');
 
 const { freshDb, addStay, fakePush, silent } = require('./gateKeysFixtures');
@@ -159,6 +160,7 @@ test('the migration adds propertyId to an older table and backfills it from live
     INSERT INTO gate_key_results (reservationId, action, ok, receivedAt) VALUES (1, 'create', 1, 'x'), (2, 'create', 1, 'x');
   `);
 
+  shimReadViews(db);
   assert.equal(migratePropertyId(db), 1);
   const rows = db.prepare('SELECT reservationId, propertyId FROM gate_key_results ORDER BY reservationId').all();
   assert.deepEqual(rows.map((r) => ({ ...r })), [{ reservationId: 1, propertyId: 2 }, { reservationId: 2, propertyId: null }]);

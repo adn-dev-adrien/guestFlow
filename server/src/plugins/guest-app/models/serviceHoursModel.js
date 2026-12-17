@@ -1,5 +1,5 @@
 /**
- * `guest_app_service_hours` / `guest_app_service_exceptions` — the service hours (specs/guest-app.md rule 40).
+ * `guest_app_service_hours` / `guest_app_service_exceptions` — the service hours (specs/guest-app/guest-app.md rule 40).
  * One shared configuration (`propertyId IS NULL`) that every lodging follows, unless a lodging holds rows of
  * its own: then those are its hours, whole. The all-properties establishment closures come from the core's
  * own model.
@@ -69,7 +69,7 @@ function createServiceHoursModel(db) {
     db.prepare(`SELECT date FROM guest_app_service_exceptions WHERE ${scoped()}`).all(scopeOf(propertyId)).map((r) => r.date),
   );
 
-  const propertyExists = (propertyId) => Boolean(db.prepare('SELECT 1 FROM properties WHERE id = ?').get(Number(propertyId)));
+  const propertyExists = (propertyId) => Boolean(db.prepare('SELECT 1 FROM read_properties WHERE id = ?').get(Number(propertyId)));
 
   /** Whether any range or exception is stored, shared or of a lodging: until then the service is unconstrained. */
   const isConfigured = () => Boolean(

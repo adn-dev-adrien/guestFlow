@@ -42,7 +42,7 @@ function createTariffChangeJournalModel(database) {
   // was actually applied, not what a form said.
   function propertyRecipe(propertyId) {
     const row = database
-      .prepare('SELECT id, tariffRecipeId, tariffRecipeVersion FROM properties WHERE id = ?')
+      .prepare('SELECT id, tariffRecipeId, tariffRecipeVersion FROM read_properties WHERE id = ?')
       .get(Number(propertyId));
     return row || null;
   }
@@ -54,7 +54,7 @@ function createTariffChangeJournalModel(database) {
       SELECT e.id, e.propertyId, p.name AS propertyName, e.kind, e.recipeId, e.recipeVersion,
              e.occurredAt, e.source, e.note, e.createdAt
       FROM tariff_change_events e
-      JOIN properties p ON p.id = e.propertyId
+      JOIN read_properties p ON p.id = e.propertyId
       ${where}
       ORDER BY e.occurredAt DESC, e.id DESC
     `).all(...params).map((row) => ({
@@ -113,7 +113,7 @@ function createTariffChangeJournalModel(database) {
     return database.prepare(`
       SELECT e.id, e.propertyId, p.name AS propertyName, e.kind, e.recipeId, e.recipeVersion,
              e.occurredAt, e.source, e.note, e.createdAt
-      FROM tariff_change_events e JOIN properties p ON p.id = e.propertyId
+      FROM tariff_change_events e JOIN read_properties p ON p.id = e.propertyId
       WHERE e.id = ?
     `).get(Number(id)) || null;
   }

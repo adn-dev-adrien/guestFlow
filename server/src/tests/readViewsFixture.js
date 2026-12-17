@@ -1,6 +1,6 @@
 /**
  * For a database built by hand from minimal tables: every published `read_<table>` view over its whole table, whatever
- * columns the test gave it (the owner-read-views spec). A database built from `schema.sql` calls `refreshReadViews` instead.
+ * columns the test gave it (specs/tech/owner-read-views.md). A database built from `schema.sql` calls `refreshReadViews` instead.
  */
 const { publishedViews } = require('../db/readViews');
 

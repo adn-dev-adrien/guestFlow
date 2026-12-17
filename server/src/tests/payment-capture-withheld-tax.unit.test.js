@@ -16,12 +16,14 @@ const Database = require('better-sqlite3');
 const { buildReservationEngineInput } = require('../domains/reservations/utils/reservationEngineInput');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { captureContribsOnFlip } = require('../domains/payments/utils/forceItemContribsCapture');
+const { shimReadViews } = require('./readViewsFixture');
 
 const GROSS = 600;
 const WITHHELD = 20;
 
 function seedDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL, maxGuests INTEGER DEFAULT 10,

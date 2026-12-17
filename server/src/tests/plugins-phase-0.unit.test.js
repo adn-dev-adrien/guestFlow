@@ -11,7 +11,8 @@ const Database = require('better-sqlite3');
 
 const { PLUGIN_CATALOG, PLUGIN_IDS, SEEDED_ON_EXISTING_IDS, findPlugin } = require('../domains/settings/utils/pluginCatalogue');
 const { listPlugins, skipWithout } = require('../plugins/sdk/testing');
-const { ensurePluginsTable, seedBuiltinPlugins, SEED_MIGRATION } = require('../plugins/hostSupport/pluginsSchema');
+const { ensurePluginsTable } = require('../plugins/hostSupport/pluginsSchema');
+const { seedBuiltinPlugins, SEED_MIGRATION } = require('../migrations/steps/builtinPluginsSeed');
 const pluginsModel = require('../domains/settings/models/pluginsModel');
 const { createController } = require('../plugins/hostSupport/pluginsController');
 const requirePlugin = require('../plugins/hostSupport/requirePlugin');

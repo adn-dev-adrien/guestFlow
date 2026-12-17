@@ -43,7 +43,7 @@ function createSessionAccess({
   const clockOf = (at) => (at instanceof Date ? at : now());
 
   const SELECT = `SELECT b.id, b.resourceId, b.date, b.startTime, b.endTime, b.people, c.firstName AS clientFirstName, c.lastName AS clientLastName, b.ignitionDoneAt, b.arrivedAt, b.saleRef, r.name AS resourceName, c.email AS clientEmail, c.emailLanguage AS clientLanguage
-    FROM resource_bookings b JOIN resources r ON r.id = b.resourceId LEFT JOIN read_clients c ON c.id = b.clientId`;
+    FROM resource_bookings b JOIN read_resources r ON r.id = b.resourceId LEFT JOIN read_clients c ON c.id = b.clientId`;
 
   // A client with no first name is greeted by its last name; a stored placeholder (clientNames.isPlaceholderName) greets nobody.
   const greetingNameOf = (row) => {
@@ -79,7 +79,7 @@ function createSessionAccess({
   // `bookingId` (SDK 2.83.0, specs/options/option-day-evening-prices.md rule 5): the lines are priced at the moment of that session.
   function priceLines({ lines, bookingId = null }) {
     const booking = bookingId ? db.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(Number(bookingId)) : null;
-    const resource = booking ? db.prepare('SELECT * FROM resources WHERE id = ?').get(booking.resourceId) : null;
+    const resource = booking ? db.prepare('SELECT * FROM read_resources WHERE id = ?').get(booking.resourceId) : null;
     const moment = resource ? momentOfSession(resource, { date: booking.date, time: booking.startTime, weekendWindow: booking.weekendWindow }) : null;
     const answer = standaloneSale().quote({ lines: moment ? lines.map((line) => ({ ...line, moment })) : lines });
     if (answer.status !== 200) return refuse('PRICE_UNAVAILABLE', answer.body && answer.body.error ? answer.body.error : MESSAGES.PRICE_UNAVAILABLE);
@@ -113,7 +113,7 @@ function createSessionAccess({
     const endsAt = wallClockToDate(found.date, found.end);
     if (!endsAt || clock >= endsAt) return fail('ENDED');
     if (clock.getTime() > endsAt.getTime() - MINUTES_BEFORE_END * 60 * 1000) return fail('TOO_LATE');
-    const resource = db.prepare('SELECT * FROM resources WHERE id = ?').get(found.resourceId);
+    const resource = db.prepare('SELECT * FROM read_resources WHERE id = ?').get(found.resourceId);
     if (!resource) return fail('NOT_FOUND');
     const newEnd = toMinutes(found.end) + EXTENSION_MINUTES;
     if (newEnd > toMinutes(resource.closeTime || '24:00') || newEnd > 24 * 60) return fail('CLOSED');

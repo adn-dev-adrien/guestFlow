@@ -13,6 +13,7 @@ const standaloneSale = require('../domains/payments/utils/standaloneSale');
 const settingsProvider = require('../domains/reservations/ports/settingsProvider');
 const catalogueProvider = require('../domains/reservations/ports/catalogueProvider');
 const sinceV4300 = require('../migrations/steps/sinceV4300');
+const { dropReadViews, refreshReadViews } = require('../db/readViews');
 
 const GRID = { weekDay: 12, weekEvening: 15, weekendDay: 14, weekendEvening: 18 };
 const res = () => ({ statusCode: 200, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } });
@@ -98,10 +99,12 @@ test('switch off — an option sold with a moment is priced exactly as without o
 
 test('§ 5 — the boot migration adds the three columns once, every existing option off', () => {
   const { body } = create({ price: 7 });
+  dropReadViews(db);
   for (const column of ['momentPricing', 'momentPrices', 'momentClockResourceId']) db.exec(`ALTER TABLE options DROP COLUMN ${column}`);
   assert.ok(!db.prepare('PRAGMA table_info(options)').all().some((c) => c.name === 'momentPricing'));
   sinceV4300.run(db);
   sinceV4300.run(db);
+  refreshReadViews(db);
   assert.deepEqual(db.prepare('SELECT price, momentPricing, momentPrices, momentClockResourceId FROM options WHERE id = ?').get(body.id), {
     price: 7, momentPricing: 0, momentPrices: null, momentClockResourceId: null,
   });

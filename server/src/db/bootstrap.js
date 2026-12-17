@@ -57,7 +57,7 @@ function bootstrap(db) {
   try {
     refuseOlderDatabase(db);
     const fresh = isFreshDatabase(db);
-    // Before the schema and the migrations: SQLite refuses a table rebuild or a column drop on a table a view reads (the owner-read-views spec rule 4).
+    // Before the schema and the migrations: SQLite refuses a table rebuild or a column drop on a table a view reads (specs/tech/owner-read-views.md rule 4).
     require('./readViews').dropReadViews(db);
     db.exec(SCHEMA_SQL);
     if (fresh) {
@@ -74,8 +74,9 @@ function bootstrap(db) {
     require('../domains/reservations/utils/stayWriteTrail').install(db);
     // One compiled statement per SQL text (pricing-components rule 48, handle-wide since loop t19). Last: over every prepare wrapper.
     require('../shared/statementCache').install(db);
-    // The views the owners publish for the other domains to read (the owner-read-views spec rule 4): created last, after the schema and every boot migration.
+    // The views the owners publish for the other domains to read (specs/tech/owner-read-views.md rule 4): created last, after the schema and every boot migration.
     require('./readViews').createReadViews(db);
+    require('./readViews').compileReadViews(db);
     // The plugin host copies the legacy `app_settings` columns into the plugins' settings through the views, so after them.
     const { copyAppSettingsToPlugins, resyncAfterRollback } = require('../plugins/hostSupport/pluginsSchema');
     copyAppSettingsToPlugins(db);
@@ -161,6 +162,8 @@ function wirePorts() {
   require('../domains/clients/ports/paymentLinks').wire({
     deactivateOpenLinksBeforeDelete: (rowIds) => require('../domains/payments/utils/paymentLinkDeactivation')
       .deactivateOpenLinksBeforeDelete(rowIds, { paymentLinksModel: require('../domains/payments/models/paymentLinksModel') }),
+    findPaymentLinksPaid: (...args) => require('../domains/payments/models/clientPaymentReadsModel').findPaymentLinksPaid(...args),
+    findPaidInstallments: (...args) => require('../domains/payments/models/clientPaymentReadsModel').findPaidInstallments(...args),
   });
   // The registry is wired here too, lazily, so an entry point that never loads the plugin host still reads the real
   // registry instead of the port's empty default (support-session policy reads it).
@@ -181,6 +184,19 @@ function wirePorts() {
     getPayoutDueDaysIn: (db, platform) => require('../domains/calendar/models/platformsModel').readPayoutDueDaysIn(db, platform),
     getTouristTaxCollection: (platform) => require('../domains/calendar/models/platformsModel').getTouristTaxCollection(platform),
     findForStay: (platform) => require('../domains/calendar/models/platformsModel').findForStay(platform),
+    listClosures: (...args) => require('../domains/calendar/models/financeCalendarReadsModel').listClosures(...args),
+    listPaceCancellations: (...args) => require('../domains/calendar/models/financeCalendarReadsModel').listPaceCancellations(...args),
+    listPaceCancellationDays: (...args) => require('../domains/calendar/models/financeCalendarReadsModel').listPaceCancellationDays(...args),
+    prepareIcalLabelOfKey: (...args) => require('../domains/calendar/models/financeCalendarReadsModel').prepareIcalLabelOfKey(...args),
+    platformCollectsSql: (...args) => require('../domains/calendar/models/financeCalendarReadsModel').platformCollectsSql(...args),
+  });
+  require('../domains/emails/ports/calendar').wire({
+    reservationRow: (...args) => require('../domains/calendar/models/emailCalendarReadsModel').reservationRow(...args),
+  });
+  require('../domains/pricing/ports/calendar').wire({
+    listDirectPlatformNames: (...args) => require('../domains/calendar/models/pricingCalendarReadsModel').listDirectPlatformNames(...args),
+    weRemitPlatformSql: (...args) => require('../domains/calendar/models/pricingCalendarReadsModel').weRemitPlatformSql(...args),
+    taxOnArrivalPlatformSql: (...args) => require('../domains/calendar/models/pricingCalendarReadsModel').taxOnArrivalPlatformSql(...args),
   });
   require('../domains/emails/ports/devis').wire({
     findDevisById: (devisId) => require('../domains/devis/models/devisModel').findById(devisId),
@@ -196,6 +212,15 @@ function wirePorts() {
   require('../domains/catalogue/ports/calendar').wire({
     colorMap: (db) => require('../domains/calendar/models/platformsModel').create(db).colorMap(),
     listAll: (db) => require('../domains/calendar/models/platformsModel').create(db).listAll(),
+    directChannelNames: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').directChannelNames(...args),
+    choreFreeChannelRows: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').choreFreeChannelRows(...args),
+    guestContactRows: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').guestContactRows(...args),
+    taxRowByName: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').taxRowByName(...args),
+    taxRowByIcalSource: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').taxRowByIcalSource(...args),
+    listActiveIcalSourceColors: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').listActiveIcalSourceColors(...args),
+    listClosureRangesOfProperty: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').listClosureRangesOfProperty(...args),
+    listIcalSourcesOfProperty: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').listIcalSourcesOfProperty(...args),
+    listPlatformIdsAndNames: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').listPlatformIdsAndNames(...args),
   });
   require('../domains/catalogue/ports/devis').wire({
     restoreSinglePayments: (db, filter) => require('../domains/devis/models/devisModel').buildModel(db).restoreSinglePayments(filter),
@@ -227,6 +252,16 @@ function wirePorts() {
     strictestMinNights: (db, arrival, ids) => require('../domains/reservations/utils/strictestMinNights').strictestMinNights(db, arrival, ids),
     dropInsurance: (db, rows) => require('../domains/reservations/utils/insuranceOffer').dropInsurance(db, rows),
     lockedResourceLines: (db, bookingId) => require('../domains/reservations/models/bookingLinesModel').buildModel(db).getPricingSnapshot(bookingId).lockedResourceLines,
+    findBabyBedsOfStay: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').findBabyBedsOfStay(...args),
+    findOptionLineOfStay: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').findOptionLineOfStay(...args),
+    listClientIdsOfProperty: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').listClientIdsOfProperty(...args),
+    listStoredResourceLines: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').listStoredResourceLines(...args),
+    listSessionsOfStaysUsingResource: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').listSessionsOfStaysUsingResource(...args),
+    listStoredSessionsOfStay: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').listStoredSessionsOfStay(...args),
+    listStaysUsingResource: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').listStaysUsingResource(...args),
+    listCotsHeldRows: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').listCotsHeldRows(...args),
+    listResourceHeldRows: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').listResourceHeldRows(...args),
+    prepareBreakfastReads: (db) => require('../domains/reservations/models/breakfastStayReadsModel').prepareBreakfastReads(db),
   });
   require('../domains/reservations/ports/calendar').wire({
     findForStay: (platform) => require('../domains/calendar/models/platformsModel').findForStay(platform),
@@ -242,6 +277,11 @@ function wirePorts() {
     markDatesTakenNoticeSent: (...args) => require('../domains/calendar/models/datesTakenNoticesModel').markNoticeSent(...args),
     markDatesTakenNoticeNotSent: (...args) => require('../domains/calendar/models/datesTakenNoticesModel').markNoticeNotSent(...args),
     acknowledgeDatesTakenNotice: (...args) => require('../domains/calendar/models/datesTakenNoticesModel').acknowledgeNotice(...args),
+    findPlatformCommission: (...args) => require('../domains/calendar/models/stayCalendarReadsModel').findPlatformCommission(...args),
+    findPlatforms: (...args) => require('../domains/calendar/models/stayCalendarReadsModel').findPlatforms(...args),
+    findDatesTakenNoticesByReservationIdAndConvertedReservationId: (...args) => require('../domains/calendar/models/stayCalendarReadsModel').findDatesTakenNoticesByReservationIdAndConvertedReservationId(...args),
+    listDatesTakenNoticesByAcknowledgedAtAndKind: (...args) => require('../domains/calendar/models/stayCalendarReadsModel').listDatesTakenNoticesByAcknowledgedAtAndKind(...args),
+    listNewReservationRows: (...args) => require('../domains/calendar/models/stayCalendarReadsModel').listNewReservationRows(...args),
   });
   require('../domains/reservations/ports/emails').wire({
     buildContext: (args) => require('../domains/emails/utils/emailContextBuilder').buildContext(args),
@@ -266,6 +306,9 @@ function wirePorts() {
     stayTexts: (db, propertyId) => require('../domains/emails/models/stayTextsModel').buildModel(db).forContext(propertyId),
     listMentions: (db) => require('../domains/emails/models/emailMentionsModel').buildModel(db).list(),
     mentionsConfirmationOrder: (db) => require('../domains/emails/models/emailMentionsModel').buildModel(db).confirmationOrder(),
+    findEmailTemplatesByStableKey: (...args) => require('../domains/emails/models/stayEmailReadsModel').findEmailTemplatesByStableKey(...args),
+    findEmailLogByReservationIdAndOccurrenceKey: (...args) => require('../domains/emails/models/stayEmailReadsModel').findEmailLogByReservationIdAndOccurrenceKey(...args),
+    listPaymentDeadlineCandidates: (...args) => require('../domains/emails/models/stayEmailReadsModel').listPaymentDeadlineCandidates(...args),
   });
   require('../domains/reservations/ports/devis').wire({
     convertToDevisLockedReason: (reservationId) => require('../domains/devis/models/devisModel').convertToDevisLockedReason(reservationId),
@@ -344,6 +387,19 @@ function wirePorts() {
     decorateLedger: (...args) => require('../domains/payments/utils/pluginLedgerTranches').decorateLedger(...args),
     isUnsettledPayment: (...args) => require('../domains/payments/utils/withdrawnPayments').isUnsettled(...args),
     stayIsReadOnly: (...args) => require('../domains/payments/utils/withdrawnPayments').stayIsReadOnly(...args),
+    listInstallmentPaidSplitRows: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listInstallmentPaidSplitRows(...args),
+    listPaymentLinksByCancelReasonAndReservationId: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listPaymentLinksByCancelReasonAndReservationId(...args),
+    listPaymentLinksByStatusAndCancelReason: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listPaymentLinksByStatusAndCancelReason(...args),
+    listPaymentAllocationsByDocumentRef: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listPaymentAllocationsByDocumentRef(...args),
+    listPaymentAllocationsByDocumentRefAndLineRef: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listPaymentAllocationsByDocumentRefAndLineRef(...args),
+    listPaymentSettlementsByReservationIdAndId: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listPaymentSettlementsByReservationIdAndId(...args),
+    findReservationInstallmentsByIdAndReservationId: (...args) => require('../domains/payments/models/stayPaymentReadsModel').findReservationInstallmentsByIdAndReservationId(...args),
+    listPaymentSettlementMethodsByReservationId: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listPaymentSettlementMethodsByReservationId(...args),
+    listReservationInstallmentNumbersByReservationId: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listReservationInstallmentNumbersByReservationId(...args),
+    listOpenDepositLinksOfStay: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listOpenDepositLinksOfStay(...args),
+    listOpenInstallmentDepositLinks: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listOpenInstallmentDepositLinks(...args),
+    listVatExternalRates: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listVatExternalRates(...args),
+    paymentMoneyTerms: (...args) => require('../domains/payments/models/stayPaymentReadsModel').paymentMoneyTerms(...args),
   });
   require('../domains/reservations/ports/finance').wire({
     cashNoteExcessCents: (...args) => require('../domains/finance/utils/cashNoteExcess').cashNoteExcessCents(...args),
@@ -378,6 +434,7 @@ function wirePorts() {
     vatRateForRow: (...args) => require('../domains/finance/models/vatRegimeModel').rateForRow(...args),
     createRefund: (...args) => require('../domains/finance/controllers/refundsController').create(...args),
     removeRefund: (...args) => require('../domains/finance/controllers/refundsController').remove(...args),
+    sumOpenLoweredObligations: (...args) => require('../domains/finance/models/stayFinanceReadsModel').sumOpenLoweredObligations(...args),
   });
   require('../plugins/hostSupport/bundledPlugins').wire({
     bundledModules: () => require('../plugins/index'),
@@ -403,6 +460,9 @@ function wirePorts() {
     confirmPrepaidWithoutLink: (args) => require('../domains/finance/utils/prepaidReceipts').confirmWithoutLink({ ...args, devisModel: require('../domains/devis/models/devisModel') }),
     freezeReceiptLineSplits: (...args) => require('../domains/finance/utils/receiptLineSplits').freezeStay(...args),
     salesOfDocument: (...args) => require('../domains/finance/utils/accounting/standaloneDocuments').salesOfDocument(...args),
+    findRefundObligationsByReservationIdAndOrigin: (...args) => require('../domains/finance/models/paymentFinanceReadsModel').findRefundObligationsByReservationIdAndOrigin(...args),
+    listReservationRefundsByReservationIdAndMethod: (...args) => require('../domains/finance/models/paymentFinanceReadsModel').listReservationRefundsByReservationIdAndMethod(...args),
+    listReservationRefundLinesByRefundId: (...args) => require('../domains/finance/models/paymentFinanceReadsModel').listReservationRefundLinesByRefundId(...args),
   });
   require('../domains/payments/ports/devis').wire({
     convertToReservation: (...args) => require('../domains/devis/models/devisModel').convertToReservation(...args),
@@ -433,6 +493,8 @@ function wirePorts() {
     emailDisplayNameOf: (...args) => require('../domains/emails/utils/emailTimeline').displayNameOf(...args),
     outsideStayVisitKind: () => require('../domains/emails/utils/outsideStayMailLog').VISIT_KIND,
     recordOutsideStayMail: (...args) => require('../domains/emails/utils/outsideStayMailLog').record(...args),
+    findEmailLogByTemplateIdAndReservationId: (...args) => require('../domains/emails/models/paymentEmailReadsModel').findEmailLogByTemplateIdAndReservationId(...args),
+    listEmailManualQueueByTemplateId: (...args) => require('../domains/emails/models/paymentEmailReadsModel').listEmailManualQueueByTemplateId(...args),
   });
   require('../domains/payments/ports/calendar').wire({
     getPayoutDueDaysIn: (database, platform) => require('../domains/calendar/models/platformsModel').readPayoutDueDaysIn(database, platform),
@@ -449,18 +511,74 @@ function wirePorts() {
     soldeCaptureTrusted: (db, row) => require('../domains/reservations/utils/complementPaidSplit').soldeCaptureTrusted(db, row),
     notDepartureCharge: (...args) => require('../domains/reservations/utils/departureChargeLines').notDepartureCharge(...args),
     writeTouristTaxFreeze: (...args) => require('../domains/reservations/models/touristTaxFreezeWritesModel').writeTouristTaxFreeze(...args),
+    stayRow: (...args) => require('../domains/reservations/models/pricingStayReadsModel').stayRow(...args),
+    listStayLinesWithRowid: (...args) => require('../domains/reservations/models/pricingStayReadsModel').listStayLinesWithRowid(...args),
+    sumPricedExtrasCents: (...args) => require('../domains/reservations/models/pricingStayReadsModel').sumPricedExtrasCents(...args),
+    bucketAmountsOf: (...args) => require('../domains/reservations/models/pricingStayReadsModel').bucketAmountsOf(...args),
+    taxOnArrivalOfStay: (...args) => require('../domains/reservations/models/pricingStayReadsModel').taxOnArrivalOfStay(...args),
+    storedFreezeRow: (...args) => require('../domains/reservations/models/pricingStayReadsModel').storedFreezeRow(...args),
+    stayTaxFacts: (...args) => require('../domains/reservations/models/pricingStayReadsModel').stayTaxFacts(...args),
   });
   require('../domains/clients/ports/stayClock').wire({
     dayReached: (...args) => require('../domains/pricing/utils/pricing/stayClock').dayReached(...args),
     dayPassed: (...args) => require('../domains/pricing/utils/pricing/stayClock').dayPassed(...args),
   });
+  require('../domains/pricing/ports/finance').wire({
+    refundLinesFreeingNights: (...args) => require('../domains/finance/models/pricingFinanceReadsModel').refundLinesFreeingNights(...args),
+    refundLinesTotal: (...args) => require('../domains/finance/models/pricingFinanceReadsModel').refundLinesTotal(...args),
+  });
   require('../domains/pricing/ports/payments').wire({
     computeInstallmentPaidSplit: (db, installmentId) => require('../domains/payments/utils/installmentPaidSplit').computeInstallmentPaidSplit(db, installmentId),
+    installmentPaidRows: (...args) => require('../domains/payments/models/pricingPaymentReadsModel').installmentPaidRows(...args),
+    installmentPlanOf: (...args) => require('../domains/payments/models/pricingPaymentReadsModel').installmentPlanOf(...args),
+    settlementReceipts: (...args) => require('../domains/payments/models/pricingPaymentReadsModel').settlementReceipts(...args),
+    hasInternalTender: (...args) => require('../domains/payments/models/pricingPaymentReadsModel').hasInternalTender(...args),
+    soldeTendersOf: (...args) => require('../domains/payments/models/pricingPaymentReadsModel').soldeTendersOf(...args),
+    settlementsOf: (...args) => require('../domains/payments/models/pricingPaymentReadsModel').settlementsOf(...args),
+  });
+  require('../domains/clients/ports/finance').wire({
+    findRefunds: (...args) => require('../domains/finance/models/clientFinanceReadsModel').findRefunds(...args),
+    findPlatformPenalties: (...args) => require('../domains/finance/models/clientFinanceReadsModel').findPlatformPenalties(...args),
+  });
+  require('../domains/clients/ports/clientStays').wire({
+    listStayRowsWithPlatform: (db) => require('../domains/reservations/models/clientStayReadsModel').listStayRowsWithPlatform(db),
+    listStayRows: (db) => require('../domains/reservations/models/clientStayReadsModel').listStayRows(db),
+    listReservationRowsOfClient: (db, clientId) => require('../domains/reservations/models/clientStayReadsModel').listReservationRowsOfClient(db, clientId),
+    listDevisRowsOfClient: (db, clientId) => require('../domains/reservations/models/clientStayReadsModel').listDevisRowsOfClient(db, clientId),
+    listOpenDevisRows: (...args) => require('../domains/reservations/models/clientStayReadsModel').listOpenDevisRows(...args),
+    listOrphanClients: (...args) => require('../domains/reservations/models/clientStayReadsModel').listOrphanClients(...args),
+    isOrphanClient: (...args) => require('../domains/reservations/models/clientStayReadsModel').isOrphanClient(...args),
+    countOrphanClients: (...args) => require('../domains/reservations/models/clientStayReadsModel').countOrphanClients(...args),
+    countClientsKeptForTheirDevis: (...args) => require('../domains/reservations/models/clientStayReadsModel').countClientsKeptForTheirDevis(...args),
+    listOrphanClientIds: (...args) => require('../domains/reservations/models/clientStayReadsModel').listOrphanClientIds(...args),
+    listClientIdsWithoutStay: (...args) => require('../domains/reservations/models/clientStayReadsModel').listClientIdsWithoutStay(...args),
+    listReservationsByKindAndConvertedReservationId: (...args) => require('../domains/reservations/models/clientDeletionReadsModel').listReservationsByKindAndConvertedReservationId(...args),
+    findReservationsById: (...args) => require('../domains/reservations/models/clientDeletionReadsModel').findReservationsById(...args),
+    listReservationsByColumn: (...args) => require('../domains/reservations/models/clientDeletionReadsModel').listReservationsByColumn(...args),
+    findReservationsPaidFlag: (...args) => require('../domains/reservations/models/clientDeletionReadsModel').findReservationsPaidFlag(...args),
+    findCancellationCompensations: (...args) => require('../domains/reservations/models/clientDeletionReadsModel').findCancellationCompensations(...args),
+    findReservationsSettledNotes: (...args) => require('../domains/reservations/models/clientDeletionReadsModel').findReservationsSettledNotes(...args),
+    findCancelledReservations: (...args) => require('../domains/reservations/models/clientDeletionReadsModel').findCancelledReservations(...args),
+    findSupersededReservations: (...args) => require('../domains/reservations/models/clientDeletionReadsModel').findSupersededReservations(...args),
+    listConvertedDevisAmong: (...args) => require('../domains/reservations/models/clientDeletionReadsModel').listConvertedDevisAmong(...args),
+  });
+  require('../domains/settings/ports/catalogueFacts').wire({
+    countProperties: (db) => require('../domains/catalogue/models/settingsFactsModel').countProperties(db),
+    countActiveOptions: (db) => require('../domains/catalogue/models/settingsFactsModel').countActiveOptions(db),
+    countResources: (db) => require('../domains/catalogue/models/settingsFactsModel').countResources(db),
+    propertiesForTerms: (db, orderSql) => require('../domains/catalogue/models/settingsFactsModel').propertiesForTerms(db, orderSql),
   });
   require('../domains/settings/ports/foreignTables').wire({
     addReservationHistory: (db, reservationId, eventType, json) => require('../domains/reservations/models/financeWritesModel').addHistory(db, reservationId, eventType, json),
     dropPushDevicesOfUser: (db, userId) => require('../domains/emails/models/pushSubscriptionsCleanup').dropDevicesOfUser(db, userId),
     dropPushDevicesOfSupportAccounts: (db) => require('../domains/emails/models/pushSubscriptionsCleanup').dropDevicesOfSupportAccounts(db),
+    countUpcomingPrivatizations: (db, today) => require('../domains/reservations/models/settingsStayReadsModel').countUpcomingPrivatizations(db, today),
+    findTermsAcceptanceOfStay: (db, args) => require('../domains/reservations/models/settingsStayReadsModel').findTermsAcceptanceOfStay(db, args),
+    countOpenPaymentLinks: (...args) => require('../domains/payments/models/settingsPaymentReadsModel').countOpenPaymentLinks(...args),
+    countRemoteCancelPending: (...args) => require('../domains/payments/models/settingsPaymentReadsModel').countRemoteCancelPending(...args),
+    countPendingLastLooks: (...args) => require('../domains/payments/models/settingsPaymentReadsModel').countPendingLastLooks(...args),
+    countPlatforms: (...args) => require('../domains/calendar/models/settingsCalendarReadsModel').countPlatforms(...args),
+    countClosuresFrom: (...args) => require('../domains/calendar/models/settingsCalendarReadsModel').countClosuresFrom(...args),
   });
 }
 

@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('./readViewsFixture');
 
 const termsModelModule = require('../domains/settings/models/termsModel');
 const settingsModelModule = require('../domains/settings/models/settingsModel');
@@ -15,6 +16,7 @@ const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8')
 
 function freshDeps() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(SCHEMA);
   db.prepare("INSERT INTO app_settings (id, companyName, companySiret) VALUES (1, 'SAS Solio', '912')").run();
   db.prepare("INSERT INTO properties (id, name, defaultCautionAmount) VALUES (1, 'La Granja', 500)").run();

@@ -3,6 +3,8 @@
  * wires the function.
  *
  *   computeInstallmentPaidSplit(db, installmentId)   `payments/utils/installmentPaidSplit.js`
+ *   the payments' reads of a stay, `payments/models/pricingPaymentReadsModel.js` (specs/tech/owner-read-views.md, rule 6):
+ *   installmentPaidRows / installmentPlanOf / settlementReceipts / hasInternalTender / soldeTendersOf / settlementsOf  (each takes the database, then the stay id)
  */
 let impl = null;
 
@@ -18,4 +20,10 @@ function wired() {
 module.exports = {
   wire,
   computeInstallmentPaidSplit: (...args) => wired().computeInstallmentPaidSplit(...args),
+  installmentPaidRows: (...args) => wired().installmentPaidRows(...args),
+  installmentPlanOf: (...args) => wired().installmentPlanOf(...args),
+  settlementReceipts: (...args) => wired().settlementReceipts(...args),
+  hasInternalTender: (...args) => wired().hasInternalTender(...args),
+  soldeTendersOf: (...args) => wired().soldeTendersOf(...args),
+  settlementsOf: (...args) => wired().settlementsOf(...args),
 };

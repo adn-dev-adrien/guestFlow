@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { buildYearPlan, missingEventYears, materializeClosures } = require('../seasonPlan');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 // specs/pricing/tariff-events-and-extra-guest-tiers.md §3.2 — a recurring event whose dates cannot be
 // derived (L'Ardéchoise) is declared per year and repaints its nights, overriding everything else.
@@ -169,6 +170,7 @@ test('an event range whose minNights equals the season default re-applies as unc
   const Database = require('better-sqlite3');
   const { createTariffRecipeModel } = require('../model');
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, basePriceIncludedGuests INTEGER DEFAULT 0, extraGuestPriceUnit TEXT DEFAULT 'per_stay', tariffRecipeId TEXT DEFAULT '',
       tariffRecipeVersion TEXT DEFAULT '', welcomePackCost REAL DEFAULT 0, platformCleaningFees TEXT DEFAULT '[]', updatedAt TEXT);

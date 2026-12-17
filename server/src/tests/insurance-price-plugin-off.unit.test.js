@@ -11,6 +11,7 @@ const Database = require('better-sqlite3');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const insuranceOffer = require('../domains/reservations/utils/insuranceOffer');
 const { offerInsurance, withdrawInsurance } = require('./insuranceOfferFixture');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const INSURANCE = 10;
@@ -19,6 +20,7 @@ const INSURANCE = 10;
 function seed({ kind = 'reservation', withLine = true } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Jean', 'Dupont', 'jean@x.fr')").run();
   db.prepare(`INSERT INTO pricing_rules (id, propertyId, pricePerNight, dateRanges)

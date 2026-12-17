@@ -8,9 +8,11 @@ const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { quoteHeadline, storedNetTotal } = require('../domains/pricing/utils/quoteHeadline');
+const { shimReadViews } = require('./readViewsFixture');
 
 function engineDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,

@@ -41,13 +41,13 @@ function buildModel(database) {
     findEligibleWithoutJob(environment, today) {
       return database.prepare(`
         SELECT r.id, r.platform, r.startDate, r.endDate, r.adults, r.children, r.clientId, r.propertyId
-        FROM reservations r
+        FROM read_reservations r
         WHERE r.kind = 'reservation'
           AND r.startDate > ?
           AND ${MONEY_ENGAGED}
           AND EXISTS (
-            SELECT 1 FROM reservation_options ro
-            JOIN options o ON o.id = ro.optionId
+            SELECT 1 FROM read_reservation_options ro
+            JOIN read_options o ON o.id = ro.optionId
             WHERE ro.reservationId = r.id AND o.isCancellationInsurance = 1
           )
           AND NOT EXISTS (
@@ -65,15 +65,15 @@ function buildModel(database) {
       return database.prepare(`
         SELECT ns.id, ns.reservationId
         FROM neat_subscriptions ns
-        JOIN reservations r ON r.id = ns.reservationId
+        JOIN read_reservations r ON r.id = ns.reservationId
         WHERE ns.environment = ? AND ns.status IN ('pending', 'failed')
           AND (
             r.kind != 'reservation'
             OR r.startDate <= ?
             OR NOT ${MONEY_ENGAGED}
             OR NOT EXISTS (
-              SELECT 1 FROM reservation_options ro
-              JOIN options o ON o.id = ro.optionId
+              SELECT 1 FROM read_reservation_options ro
+              JOIN read_options o ON o.id = ro.optionId
               WHERE ro.reservationId = r.id AND o.isCancellationInsurance = 1
             )
           )

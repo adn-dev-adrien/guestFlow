@@ -30,7 +30,7 @@ function createController({
   // is quoted on its stored nights: the quote the card reads must match the one the save would store.
   function storedFiche(body) {
     if (!model.isPrivatization(body.bookingId)) return { stored: null, lockedNights: [] };
-    const stored = db.prepare('SELECT id, kind, startDate, endDate, validUntil FROM reservations WHERE id = ?').get(Number(body.bookingId)) || null;
+    const stored = db.prepare('SELECT id, kind, startDate, endDate, validUntil FROM read_reservations WHERE id = ?').get(Number(body.bookingId)) || null;
     if (!stored) return { stored: null, lockedNights: [] };
     // Rule 17bis — what the save does: a reservation keeps the nights it already had whatever the dates (the engine prices the new ones fresh); a devis keeps
     // its prices on the same dates only. The lead property plays no part in either.
@@ -39,7 +39,7 @@ function createController({
       && (stored.kind === 'devis' ? sameDates && validToday(stored.validUntil) : true);
     return {
       stored,
-      lockedNights: holds ? db.prepare('SELECT date, seasonLabel, pricingMode, price FROM reservation_nights WHERE reservationId = ? ORDER BY date').all(stored.id) : [],
+      lockedNights: holds ? db.prepare('SELECT date, seasonLabel, pricingMode, price FROM read_reservation_nights WHERE reservationId = ? ORDER BY date').all(stored.id) : [],
     };
   }
 

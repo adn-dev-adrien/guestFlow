@@ -4,6 +4,7 @@ require('./isolatedDb');
 // (which a registry can pair with this plugin version, its floor being SDK 2.56) the table does not exist and a hand-written DELETE aborted the job.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
@@ -15,6 +16,7 @@ test('rule 25 — the purge runs on a schema without client_history: no error, e
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT);
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, requestOrigin TEXT, devisStatus TEXT, convertedReservationId INTEGER, operatorSeenAt TEXT, createdAt TEXT, clientId INTEGER);
   `);
+  shimReadViews(db);
   require('../requestStore').ensureTables(db);
   const make = (id) => {
     db.prepare('INSERT INTO clients (id, firstName) VALUES (?, ?)').run(id, `C${id}`);

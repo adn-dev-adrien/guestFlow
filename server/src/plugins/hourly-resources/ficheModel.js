@@ -32,7 +32,7 @@ function createFicheModel({
   const { lineLabel } = sdk.coreModule('paymentTenders');
   const termsModel = () => sdk.coreModule('termsModel');
 
-  const resourceNameOf = (row) => (db.prepare('SELECT name FROM resources WHERE id = ?').get(row.resourceId) || {}).name || 'Ressource';
+  const resourceNameOf = (row) => (db.prepare('SELECT name FROM read_resources WHERE id = ?').get(row.resourceId) || {}).name || 'Ressource';
 
   // specs/resources/outside-booking-client-record.md rule 6 — where the session came from, as the card's badge says it: the site, « Mon bain », the guest app; nothing for a session typed on the fiche.
   const ORIGIN_LABELS = Object.freeze({ site: 'Site internet', 'mon-bain': 'Mon bain', 'guest-app': 'Appli du séjour' });
@@ -201,7 +201,7 @@ function createFicheModel({
   });
 
   function resourceOf(row) {
-    const resource = db.prepare('SELECT * FROM resources WHERE id = ?').get(row.resourceId);
+    const resource = db.prepare('SELECT * FROM read_resources WHERE id = ?').get(row.resourceId);
     if (!resource) return null;
     const found = createEquipment({ db }).of(resource);
     return {

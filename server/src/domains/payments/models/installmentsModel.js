@@ -54,7 +54,7 @@ function buildModel(database) {
       syncSettlements(reservationId);
       return;
     }
-    const stored = database.prepare('SELECT installmentsTarget FROM reservations WHERE id = ?').get(Number(reservationId));
+    const stored = database.prepare('SELECT installmentsTarget FROM read_reservations WHERE id = ?').get(Number(reservationId));
     const target = targetCents === undefined ? Math.round(Number(stored && stored.installmentsTarget || 0) * 100) : targetCents;
     // Rule 33 — once what was collected covers the stay, what remains unpaid on the plan is not owed.
     const owed = target > 0 && totals.paid >= target ? 0 : totals.unpaid;
@@ -177,9 +177,9 @@ function buildModel(database) {
              r.reservationNumber, r.startDate, r.endDate, r.paymentAlertSnoozedUntil,
              c.firstName, c.lastName, c.email, p.name AS propertyName
         FROM reservation_installments i
-        JOIN reservations r ON r.id = i.reservationId AND r.kind = 'reservation'
+        JOIN read_reservations r ON r.id = i.reservationId AND r.kind = 'reservation'
         JOIN read_clients c ON c.id = r.clientId
-        JOIN properties p ON p.id = r.propertyId
+        JOIN read_properties p ON p.id = r.propertyId
        WHERE i.paid = 0 AND (i.dueDate <= ? OR r.startDate <= ?)
          AND NOT (r.installmentsTarget > 0 AND ROUND(r.installmentsPaidAmount * 100) >= ROUND(r.installmentsTarget * 100))
        ORDER BY i.dueDate, i.reservationId, i.number`).all(String(cutoff), String(today));

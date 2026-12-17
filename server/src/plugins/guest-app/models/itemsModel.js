@@ -17,8 +17,8 @@ const DEFAULTS = Object.freeze({
 const COLUMNS = Object.keys(DEFAULTS);
 
 const CATALOGUE = Object.freeze({
-  option: 'SELECT id, title, priceType, category, archivedAt, autoOptionType, countsAsBathrobe, isCancellationInsurance, displayToClient, showsPlanningCard FROM options',
-  resource: 'SELECT id, name AS title, priceType FROM resources',
+  option: 'SELECT id, title, priceType, category, archivedAt, autoOptionType, countsAsBathrobe, isCancellationInsurance, displayToClient, showsPlanningCard FROM read_options',
+  resource: 'SELECT id, name AS title, priceType FROM read_resources',
 });
 
 const keyOf = (kind, id) => `${kind}:${Number(id)}`;
@@ -66,11 +66,11 @@ function createItemsModel(db) {
     // A resource with no lodging row is « Tous les logements » in GuestFlow (choosing every lodging collapses to
     // it): it is linked to every lodging, like the engine reads it.
     const linkedResourceIds = new Set(db.prepare(`
-      SELECT r.id FROM resources r
-      WHERE EXISTS (SELECT 1 FROM resource_properties rp WHERE rp.resourceId = r.id AND rp.propertyId = ?)
-         OR NOT EXISTS (SELECT 1 FROM resource_properties rp WHERE rp.resourceId = r.id)
+      SELECT r.id FROM read_resources r
+      WHERE EXISTS (SELECT 1 FROM read_resource_properties rp WHERE rp.resourceId = r.id AND rp.propertyId = ?)
+         OR NOT EXISTS (SELECT 1 FROM read_resource_properties rp WHERE rp.resourceId = r.id)
     `).all(id).map((r) => Number(r.id)));
-    const offeredDefaultIds = new Set(db.prepare('SELECT optionId FROM property_option_defaults WHERE propertyId = ? AND offered = 1').all(id).map((r) => Number(r.optionId)));
+    const offeredDefaultIds = new Set(db.prepare('SELECT optionId FROM read_property_option_defaults WHERE propertyId = ? AND offered = 1').all(id).map((r) => Number(r.optionId)));
     const mediaPaths = new Map(db.prepare('SELECT id, path FROM guest_media').all().map((m) => [Number(m.id), m.path]));
     return {
       options: getApplicableOptions(db, id),

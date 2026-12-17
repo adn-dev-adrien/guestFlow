@@ -127,9 +127,9 @@ function register(ctx) {
     kind: 'resource',
     label: 'Ressources à l’heure',
     list: () => (hasTable(ctx.db, 'resources')
-      ? ctx.db.prepare("SELECT id, name AS label FROM resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1 ORDER BY name, id").all()
+      ? ctx.db.prepare("SELECT id, name AS label FROM read_resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1 ORDER BY name, id").all()
       : []),
-    shownOnSite: (id) => hasTable(ctx.db, 'resources') && isOfferedOnline(ctx.db.prepare('SELECT * FROM resources WHERE id = ?').get(Number(id))),
+    shownOnSite: (id) => hasTable(ctx.db, 'resources') && isOfferedOnline(ctx.db.prepare('SELECT * FROM read_resources WHERE id = ?').get(Number(id))),
   });
   // specs/gift-vouchers/gift-voucher-campaigns.md rule 37 — the bath's own general terms: a draft, versions and a tab of Réglages → Conditions générales, kept like the lodging's. The first draft is seeded, never published.
   ctx.termsActivity({ key: 'resource', label: 'Bain nordique et activités', seed: termsSeed });
@@ -137,7 +137,7 @@ function register(ctx) {
   ctx.promoTarget({
     kind: 'session',
     label: 'Séances de bain',
-    items: () => ctx.db.prepare("SELECT id, name FROM resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1 ORDER BY name, id").all().map((row) => ({ id: Number(row.id), label: String(row.name) })),
+    items: () => ctx.db.prepare("SELECT id, name FROM read_resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1 ORDER BY name, id").all().map((row) => ({ id: Number(row.id), label: String(row.name) })),
     // Rule 9 — a session's use is held while its order holds the slot or is booked; a lapsed order, or one whose money is owed back, gives it back.
     stillHeld: (ref) => {
       const order = ctx.db.prepare('SELECT state FROM resource_session_orders WHERE ref = ?').get(String(ref).replace(/^session:/, ''));

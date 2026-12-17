@@ -1,18 +1,18 @@
 /**
  * The daily horizon pass of the tariff-recipes plugin, moved out of scheduledTasks.js
- * (specs/plugins-phase-1-sdk.md rule 8).
+ * (specs/plugins/plugins-phase-1-sdk.md rule 8).
  */
 
-// Tariff-recipe horizon extension (specs/tariff-recipes/spec.md §3.2 rule 12). For every property
+// Tariff-recipe horizon extension (specs/pricing/tariff-recipes.md §3.2 rule 12). For every property
 // with an active recipe: when the horizon (current year + recipe.horizonYears − 1) is no longer
 // fully covered by its recipe-owned seasons, re-apply the recipe (idempotent — a covered horizon
 // produces an empty diff and writes nothing) and journal the run so the Dashboard surfaces it.
 // A blocking condition journals instead of writing — the operator is told, never silently left
 // with a half-configured year. One pending journal row per property max (no daily spam).
 // deps: { model, store, database, announce? } — the plugin passes its own; tests pass in-memory ones.
-// `announce(propertyId)` emits `pricing.changed` once a pass wrote (specs/google-vacation-rentals-feed.md rule 12).
+// `announce(propertyId)` emits `pricing.changed` once a pass wrote (specs/site/google-vacation-rentals-feed.md rule 12).
 function runTariffRecipeHorizonPass(reason = 'cron', { model, store, database, announce = () => {} }) {
-  const properties = database.prepare("SELECT id, name, tariffRecipeId FROM properties WHERE tariffRecipeId != ''").all();
+  const properties = database.prepare("SELECT id, name, tariffRecipeId FROM read_properties WHERE tariffRecipeId != ''").all();
   if (!properties.length) return;
   const pendingByProperty = new Set(model.listPendingRuns().map((run) => run.propertyId));
   const currentYear = new Date().getFullYear();

@@ -22,6 +22,8 @@ const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel'
 const { globalFetch } = require('./icalFetchFixture');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
+const { refreshReadViews } = require('../db/readViews');
+const { shimReadViews } = require('./readViewsFixture');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const PREFIX = monthPrefix(new Date());
@@ -31,6 +33,7 @@ const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 function realSchemaDb() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
   return db;
@@ -38,6 +41,7 @@ function realSchemaDb() {
 
 function minimalDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec("CREATE TABLE reservations (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation', reservationNumber TEXT)");
   return db;
 }

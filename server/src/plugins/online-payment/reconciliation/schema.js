@@ -116,11 +116,11 @@ function rewriteLinkKeys(db) {
   if (!hasTable(db, 'payment_links')) return;
   const { PAID_LINK_FILTER } = require('./molliePaymentSplits');
   const numbers = hasTable(db, 'reservation_installments')
-    ? new Map(db.prepare('SELECT id, number FROM reservation_installments').all().map((i) => [Number(i.id), Number(i.number)]))
+    ? new Map(db.prepare('SELECT id, number FROM read_reservation_installments').all().map((i) => [Number(i.id), Number(i.number)]))
     : new Map();
   const have = columnsOf(db, 'payment_links');
   const links = db.prepare(`SELECT l.id, l.reservationId, l.type${have.has('basketJson') ? ', l.basketJson' : ''}${have.has('installmentId') ? ', l.installmentId' : ''}
-    FROM payment_links l WHERE ${PAID_LINK_FILTER}`).all();
+    FROM read_payment_links l WHERE ${PAID_LINK_FILTER}`).all();
   const moveLines = db.prepare("UPDATE bank_reconciliation_lines SET ledgerKey = ledgerKey || '#immediat' WHERE reservationId = ? AND ledgerKey = ?");
   const dropShadowed = db.prepare(`DELETE FROM bank_reconciliation_discards WHERE reservationId = ? AND ledgerKey = ? AND EXISTS (
     SELECT 1 FROM bank_reconciliation_discards d WHERE d.transactionId = bank_reconciliation_discards.transactionId
@@ -236,7 +236,7 @@ function upV7(db, log = (message) => console.warn(message)) {
   let dropped = 0;
   db.transaction(() => {
     db.prepare(`SELECT s.sourceKey, s.reservationId, s.ledgerKey, s.molliePaymentId, l.paidAt FROM mollie_payment_splits s
-      JOIN payment_links l ON CAST(l.id AS TEXT) = s.sourceKey WHERE s.sourceType = 'link'`).all()
+      JOIN read_payment_links l ON CAST(l.id AS TEXT) = s.sourceKey WHERE s.sourceType = 'link'`).all()
       .filter((row) => isQontoAcquired(row))
       .forEach((row) => {
         const key = String(row.ledgerKey);

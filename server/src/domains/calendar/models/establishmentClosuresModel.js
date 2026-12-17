@@ -39,7 +39,7 @@ function createModel(database) {
     const sql = `
       SELECT c.id, c.propertyId, p.name AS propertyName, c.label, c.startDate, c.endDate, c.createdAt, c.updatedAt
       FROM establishment_closures c
-      LEFT JOIN properties p ON p.id = c.propertyId
+      LEFT JOIN read_properties p ON p.id = c.propertyId
       ${where.length > 0 ? `WHERE ${where.join(' AND ')}` : ''}
       ORDER BY c.startDate ASC, c.id ASC
     `;
@@ -50,7 +50,7 @@ function createModel(database) {
     return database.prepare(`
       SELECT c.id, c.propertyId, p.name AS propertyName, c.label, c.startDate, c.endDate, c.createdAt, c.updatedAt
       FROM establishment_closures c
-      LEFT JOIN properties p ON p.id = c.propertyId
+      LEFT JOIN read_properties p ON p.id = c.propertyId
       WHERE c.id = ?
     `).get(Number(id)) || null;
   }
@@ -105,8 +105,8 @@ function createModel(database) {
     // as reservationsModel.validateAvailability. Cleaned up in the 2026-06-01 security audit (M5).
     let sql = `
       SELECT r.id, r.propertyId, r.startDate, r.endDate, p.name AS propertyName
-      FROM reservations r
-      JOIN properties p ON p.id = r.propertyId
+      FROM read_reservations r
+      JOIN read_properties p ON p.id = r.propertyId
       WHERE r.kind = 'reservation'
         AND (CASE WHEN CAST(SUBSTR(COALESCE(r.checkInTime, '15:00'), 1, 2) AS INTEGER) * 60
                        + CAST(SUBSTR(COALESCE(r.checkInTime, '15:00'), 4, 2) AS INTEGER) <= ?
@@ -131,8 +131,8 @@ function createModel(database) {
     let sql = `
       SELECT r.id, r.propertyId, r.startDate, r.endDate, r.reservationNumber, p.name AS propertyName,
              c.firstName, c.lastName
-      FROM reservations r
-      JOIN properties p ON p.id = r.propertyId
+      FROM read_reservations r
+      JOIN read_properties p ON p.id = r.propertyId
       LEFT JOIN read_clients c ON c.id = r.clientId
       WHERE r.kind = 'reservation'
         AND (CASE WHEN CAST(SUBSTR(COALESCE(r.checkInTime, '15:00'), 1, 2) AS INTEGER) * 60
@@ -166,9 +166,9 @@ function createModel(database) {
       SELECT l.id AS linkId, l.type, l.amountCents, l.expiresAt,
              r.id AS reservationId, r.kind, r.devisNumber, r.reservationNumber, r.startDate, r.endDate,
              p.name AS propertyName, c.firstName, c.lastName
-      FROM payment_links l
-      JOIN reservations r ON r.id = l.reservationId
-      JOIN properties p ON p.id = r.propertyId
+      FROM read_payment_links l
+      JOIN read_reservations r ON r.id = l.reservationId
+      JOIN read_properties p ON p.id = r.propertyId
       LEFT JOIN read_clients c ON c.id = r.clientId
       WHERE l.status = 'open'
         AND (r.kind = 'reservation' OR (r.kind = 'devis' AND COALESCE(r.devisStatus, '') != 'converted'))
@@ -182,12 +182,12 @@ function createModel(database) {
     return database.prepare(`
       SELECT r.id AS reservationId, r.devisNumber, r.startDate, r.endDate,
              p.name AS propertyName, c.firstName, c.lastName
-      FROM reservations r
-      JOIN properties p ON p.id = r.propertyId
+      FROM read_reservations r
+      JOIN read_properties p ON p.id = r.propertyId
       LEFT JOIN read_clients c ON c.id = r.clientId
       WHERE r.kind = 'devis' AND COALESCE(r.devisStatus, '') != 'converted'
         AND ${STAY_ON_NIGHTS}
-        AND NOT EXISTS (SELECT 1 FROM payment_links l WHERE l.reservationId = r.id AND l.status = 'open')
+        AND NOT EXISTS (SELECT 1 FROM read_payment_links l WHERE l.reservationId = r.id AND l.status = 'open')
       ORDER BY r.startDate ASC, r.id ASC
     `).all(...stayParams(propertyId, startDate, endDate));
   }

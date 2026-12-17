@@ -33,7 +33,7 @@ const LINE_TABLES = ['reservation_options', 'reservation_resources', 'reservatio
 function directChannelNames(db) {
   const names = new Set(['direct']);
   if (hasTable(db, 'platforms') && columnsOf(db, 'platforms').has('countsAsDirect')) {
-    for (const row of db.prepare('SELECT name FROM platforms WHERE countsAsDirect = 1').all()) names.add(String(row.name).trim().toLowerCase());
+    for (const row of require('../ports/calendar').listDirectPlatformNames(db)) names.add(String(row.name).trim().toLowerCase());
   }
   return names;
 }
@@ -45,19 +45,20 @@ function backfillLineColumns(db, only) {
   const pending = [Number(only.reservationId)];
   const direct = directChannelNames(db);
   const catalogue = {
-    option: db.prepare('SELECT * FROM options WHERE id = ?'),
-    resource: db.prepare('SELECT * FROM resources WHERE id = ?'),
+    option: db.prepare('SELECT * FROM read_options WHERE id = ?'),
+    resource: db.prepare('SELECT * FROM read_resources WHERE id = ?'),
   };
   const update = (table) => db.prepare(`UPDATE ${table} SET collectAt = ?, collectAtDefault = ?, soldAt = ?, articleRef = ?, family = ?, label = ? WHERE rowid = ? AND collectAt IS NULL`);
   const updates = { reservation_options: update('reservation_options'), reservation_resources: update('reservation_resources'), reservation_custom_options: update('reservation_custom_options') };
   let changed = 0;
   for (const reservationId of pending) {
-    const stay = db.prepare('SELECT * FROM reservations WHERE id = ?').get(reservationId);
+    const stay = require('../ports/reservations').stayRow(db, reservationId);
     if (!stay) continue;
+    const stored = require('../ports/reservations').listStayLinesWithRowid(db, reservationId, notDepartureCharge(db));
     const lines = [
-      ...db.prepare('SELECT rowid AS rid, * FROM reservation_options WHERE reservationId = ? ORDER BY rowid').all(reservationId).map((row) => ({ table: 'reservation_options', row, kind: 'option', refKind: 'option', idKey: 'optionId' })),
-      ...db.prepare('SELECT rowid AS rid, * FROM reservation_resources WHERE reservationId = ? ORDER BY rowid').all(reservationId).map((row) => ({ table: 'reservation_resources', row, kind: 'resource', refKind: 'resource', idKey: 'resourceId' })),
-      ...db.prepare(`SELECT rowid AS rid, * FROM reservation_custom_options WHERE reservationId = ?${notDepartureCharge(db)} ORDER BY sortOrder, id`).all(reservationId).map((row) => ({ table: 'reservation_custom_options', row, kind: 'custom' })),
+      ...stored.options.map((row) => ({ table: 'reservation_options', row, kind: 'option', refKind: 'option', idKey: 'optionId' })),
+      ...stored.resources.map((row) => ({ table: 'reservation_resources', row, kind: 'resource', refKind: 'resource', idKey: 'resourceId' })),
+      ...stored.custom.map((row) => ({ table: 'reservation_custom_options', row, kind: 'custom' })),
     ];
     const read = lines.map(({ row, kind, idKey }) => (kind === 'custom'
       ? { isCustom: true, description: row.description, totalPrice: row.amount, offered: row.offered, inComplement: row.inComplement }
@@ -109,14 +110,11 @@ function backfillLineColumns(db, only) {
 
 
 function stayLineTotals(db, stay) {
-  const extras = db.prepare(`SELECT
-      COALESCE((SELECT SUM(CAST(ROUND(totalPrice * 100) AS INTEGER)) FROM reservation_options WHERE reservationId = ? AND COALESCE(offered, 0) = 0), 0)
-    + COALESCE((SELECT SUM(CAST(ROUND(totalPrice * 100) AS INTEGER)) FROM reservation_resources WHERE reservationId = ? AND COALESCE(offered, 0) = 0), 0)
-    + COALESCE((SELECT SUM(CAST(ROUND(amount * 100) AS INTEGER)) FROM reservation_custom_options WHERE reservationId = ? AND COALESCE(offered, 0) = 0${notDepartureCharge(db)}), 0) AS total`);
+  const extrasCents = require('../ports/reservations').sumPricedExtrasCents(db, stay.id, notDepartureCharge(db));
   // The line is what the stay stored for the lodging: the final price less the extras it also holds (rule 74).
   return {
     // Rule 7 of the stay discount: the options' and resources' shares of it ride a separate entry of the sale detail, not this line.
-    accommodation: Math.max(0, cents(stay.finalPrice) + (storedStayDiscount(stay) || { extrasCents: 0 }).extrasCents - Number(extras.get(stay.id, stay.id, stay.id).total || 0)),
+    accommodation: Math.max(0, cents(stay.finalPrice) + (storedStayDiscount(stay) || { extrasCents: 0 }).extrasCents - Number(extrasCents || 0)),
     touristTax: cents(stay.touristTaxTotal),
   };
 }
@@ -129,7 +127,7 @@ function stayLineTotals(db, stay) {
  */
 function syncStayLines(db, reservationId, { now = new Date(), totals: given = null } = {}) {
   if (!hasTable(db, 'reservation_stay_lines')) return [];
-  const stay = db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(reservationId));
+  const stay = require('../ports/reservations').stayRow(db, Number(reservationId));
   if (!stay) return [];
   const totals = given || stayLineTotals(db, stay);
   const at = now.toISOString();

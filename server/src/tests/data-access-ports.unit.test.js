@@ -9,9 +9,11 @@ const catalogueProvider = require('../domains/reservations/ports/catalogueProvid
 const stayRepository = require('../domains/reservations/ports/stayRepository');
 const paymentLedger = require('../domains/reservations/ports/paymentLedger');
 const pricing = require('../domains/pricing/utils/pricing');
+const { shimReadViews } = require('./readViewsFixture');
 
 function catalogueDb({ withOverrides = true } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, price REAL, priceType TEXT);
     CREATE TABLE property_options (optionId INTEGER, propertyId INTEGER);
@@ -65,6 +67,7 @@ test('rule 11 — no other module queries property_option_prices for a unit pric
 
 function stayDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, propertyId INTEGER, startDate TEXT, endDate TEXT, tariffSnapshot TEXT);
     CREATE TABLE reservation_options (reservationId INTEGER, optionId INTEGER, quantity REAL, unitPrice REAL, billedUnits REAL, priceType TEXT,
@@ -114,6 +117,7 @@ test('rule 48 — StayRepository.phaseInputs hands the stay clock its inputs', (
 
 test('rule 48 — PaymentLedger: no plan, no split, refunds read from the stay\'s refund rows', () => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE reservation_installments (reservationId INTEGER, amountCents INTEGER, paid INTEGER);
     INSERT INTO reservation_installments VALUES (1, 10000, 1), (1, 5000, 0);
@@ -132,6 +136,7 @@ test('rule 48 — PaymentLedger: no plan, no split, refunds read from the stay\'
 
 test('rule 48 — PaymentLedger.allocations reads the stay\'s rows (flushing a marked stay first); receipts adds the settlements', () => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`CREATE TABLE payment_allocations (id INTEGER PRIMARY KEY, paymentRef TEXT, documentRef TEXT, lineRef TEXT, amountCents INTEGER,
       kind TEXT, at TEXT, refundId INTEGER, books INTEGER, origin TEXT);
     INSERT INTO payment_allocations (paymentRef, documentRef, lineRef, amountCents, kind, at, books, origin) VALUES
@@ -145,6 +150,7 @@ test('rule 48 — PaymentLedger.allocations reads the stay\'s rows (flushing a m
 
 test('rule 48 — StayRepository.storedStayPrice: the stored total in cents, the lodging being what the extras leave', () => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`CREATE TABLE reservations (id INTEGER PRIMARY KEY, finalPrice REAL, touristTaxTotal REAL);
     CREATE TABLE reservation_options (reservationId INTEGER, optionId INTEGER, totalPrice REAL, offered INTEGER, quantity INTEGER, inComplement INTEGER);
     CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, totalPrice REAL, offered INTEGER, quantity INTEGER, inComplement INTEGER, sessions TEXT);

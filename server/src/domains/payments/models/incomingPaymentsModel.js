@@ -41,7 +41,7 @@ function buildModel(database) {
     const rows = database.prepare(`
       SELECT i.id, i.reservationId, i.number, i.amountCents, i.dueDate, i.paid, i.paidDate, i.paidMethod,
              (SELECT COUNT(*) FROM reservation_installments a WHERE a.reservationId = i.reservationId) AS count
-        FROM reservation_installments i JOIN reservations r ON r.id = i.reservationId
+        FROM reservation_installments i JOIN read_reservations r ON r.id = i.reservationId
        WHERE COALESCE(r.kind, 'reservation') = 'reservation' AND r.cancelledAt IS NULL
          AND ${recent
     ? `i.paid = 1 AND i.paidDate >= ? AND i.paidMethod IN (${RECEIVED_BY_BANK.map(() => '?').join(',')})`
@@ -59,7 +59,7 @@ function buildModel(database) {
   function payoutItems({ recent, since, today }) {
     if (!hasColumns('reservations', STAY_COLUMNS)) return [];
     const rows = database.prepare(`
-      SELECT r.* FROM reservations r
+      SELECT r.* FROM read_reservations r
        WHERE COALESCE(r.kind, 'reservation') = 'reservation' AND r.cancelledAt IS NULL
          AND LOWER(COALESCE(r.platform, 'direct')) <> 'direct' AND r.endDate <= ?
          AND ${recent ? 'r.balancePaid = 1 AND r.balancePaidDate >= ?' : 'COALESCE(r.balancePaid, 0) = 0'}
@@ -88,7 +88,7 @@ function buildModel(database) {
     if (ids.length === 0) return new Map();
     const rows = database.prepare(`
       SELECT r.id, r.clientId, r.startDate, r.endDate, c.firstName, c.lastName, p.name AS propertyName
-        FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId
+        FROM read_reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN read_properties p ON p.id = r.propertyId
        WHERE r.id IN (${ids.map(() => '?').join(',')})`).all(...ids);
     return new Map(rows.map((r) => {
       const start = String(r.startDate).slice(0, 10);

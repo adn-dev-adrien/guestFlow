@@ -16,14 +16,17 @@ const bookingIntake = require('..');
 const { PLUGIN_IDS, findPlugin } = require('../../../domains/settings/utils/pluginCatalogue');
 const { buildModel: buildPluginsModel } = require('../../../domains/settings/models/pluginsModel');
 const { buildModel: buildPluginSettingsModel } = require('../../../domains/settings/models/pluginSettingsModel');
-const { ensurePluginsTable, ensurePluginSettingsTable, seedBuiltinPlugins } = require('../../hostSupport/pluginsSchema');
+const { ensurePluginsTable, ensurePluginSettingsTable } = require('../../hostSupport/pluginsSchema');
+const { seedBuiltinPlugins } = require('../../../migrations/steps/builtinPluginsSeed');
 const { validateManifest } = require('../../../shared/pluginManifest');
+const { refreshReadViews } = require('../../../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
 
 function freshDb() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
   ensurePluginsTable(db);
   ensurePluginSettingsTable(db);

@@ -13,12 +13,14 @@ const paymentLinksModel = require('../domains/payments/models/paymentLinksModel'
 const reservationsModel = require('../domains/reservations/models/reservationsModel');
 const { buildController: createController } = require('../domains/devis/controllers/devisController');
 const { runPaymentPoll } = require('../domains/payments/utils/paymentPollRunner');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
 function seed({ bookedElsewhere = true } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Jean', 'Dupont', 'jean@x.fr')").run();
   if (bookedElsewhere) {

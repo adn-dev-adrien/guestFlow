@@ -4,6 +4,7 @@ const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 const { setDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/platforms/platform-per-echeance-commission.md rules 3 and 7 — spec review 2026-10-27 (agent 4 #1).
 // « Commission > its échéance amount → clamped to the amount (net cash ≥ 0). » The engine only
@@ -12,6 +13,7 @@ const { setDirectChannels } = require('../domains/catalogue/utils/platformNameFo
 
 function createDb({ mode = 'percentage_accommodation', includedGuests = 2 } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 0,
       depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,
@@ -105,6 +107,7 @@ const reservationsModel = require('../domains/reservations/models/reservationsMo
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8'));
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();

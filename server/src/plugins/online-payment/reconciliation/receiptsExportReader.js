@@ -70,7 +70,7 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
   const stayRow = (id) => {
     if (!stayRows.has(id)) {
       stayRows.set(id, db.prepare(`SELECT r.*, c.firstName AS firstName, c.lastName AS lastName, p.name AS propertyName
-        FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId WHERE r.id = ?`).get(Number(id)) || null);
+        FROM read_reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN read_properties p ON p.id = r.propertyId WHERE r.id = ?`).get(Number(id)) || null);
     }
     return stayRows.get(id);
   };
@@ -82,8 +82,8 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
   function receiptsOf(id) {
     if (!receiptCache.has(id)) {
       let receipts = [];
-      const row = db.prepare(`SELECT r.*, c.firstName AS firstName, c.lastName AS lastName, p.name AS propertyName FROM reservations r
-        LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId
+      const row = db.prepare(`SELECT r.*, c.firstName AS firstName, c.lastName AS lastName, p.name AS propertyName FROM read_reservations r
+        LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN read_properties p ON p.id = r.propertyId
         WHERE COALESCE(r.kind, 'reservation') = 'reservation' AND r.cancelledAt IS NULL AND r.id = ?`).get(Number(id));
       if (row) {
         try {
@@ -137,7 +137,7 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
       }
     } else if (type === 'resource-booking' && hasBookings()) {
       const row = db.prepare(`SELECT rb.*, c.firstName AS firstName, c.lastName AS lastName, r.name AS resourceName FROM resource_bookings rb
-        LEFT JOIN read_clients c ON c.id = rb.clientId LEFT JOIN resources r ON r.id = rb.resourceId WHERE rb.id = ?`).get(id);
+        LEFT JOIN read_clients c ON c.id = rb.clientId LEFT JOIN read_resources r ON r.id = rb.resourceId WHERE rb.id = ?`).get(id);
       if (row) {
         const live = row.qontoInvoiceId && !row.invoiceCancelledAt;
         const paidDay = day(row.paidAt);
@@ -324,7 +324,7 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
           ...payments.filter((p) => Number(p.saleId) === id).map((p) => credit(p.transactionId, p.amountCents)),
         ];
         // A card payment taken by a payment link Qonto acquired is credited whole the next day: a Mollie split left on its day is no money to wait for.
-        const qontoDays = new Set([...linkIds].map((linkId) => db.prepare('SELECT paidAt FROM payment_links WHERE id = ?').get(Number(linkId)))
+        const qontoDays = new Set([...linkIds].map((linkId) => db.prepare('SELECT paidAt FROM read_payment_links WHERE id = ?').get(Number(linkId)))
           .filter((link) => link && isQontoAcquired(link)).map((link) => day(link.paidAt)));
         const splitRows = db.prepare('SELECT ledgerKey, grossCents, immediateCents, reserveCents FROM mollie_payment_splits WHERE ledgerKey LIKE ?').all(`${prefix}%`)
           .filter((split) => !qontoDays.has(String(split.ledgerKey).slice(prefix.length, prefix.length + 10)));
@@ -359,7 +359,7 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
     }
 
     // The stays (rule 22): a bank-reaching receipt recorded paid on a Paris day of the month.
-    const stays = db.prepare(`SELECT r.id FROM reservations r WHERE COALESCE(r.kind, 'reservation') = 'reservation' AND r.cancelledAt IS NULL AND r.endDate >= ? ORDER BY r.id`).all(startDate);
+    const stays = db.prepare(`SELECT r.id FROM read_reservations r WHERE COALESCE(r.kind, 'reservation') = 'reservation' AND r.cancelledAt IS NULL AND r.endDate >= ? ORDER BY r.id`).all(startDate);
     stays.forEach(({ id }) => {
       const groups = new Map();
       receiptsOf(id).forEach((rc) => {

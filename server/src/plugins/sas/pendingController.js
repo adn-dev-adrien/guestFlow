@@ -28,7 +28,7 @@ const MODES = { caution: ['received', 'waived'], complement: ['card', 'cash', 'e
 /** The lines, from the stays in progress: arrival SAS done, departure SAS not, not over. */
 function listPending({ receptionOnly = false } = {}) {
   const stays = database.prepare(`
-    SELECT r.id, r.reservationNumber, c.lastName FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId
+    SELECT r.id, r.reservationNumber, c.lastName FROM read_reservations r LEFT JOIN read_clients c ON c.id = r.clientId
      WHERE r.kind = 'reservation' AND r.arrivalSasDoneAt IS NOT NULL AND r.departureSasDoneAt IS NULL AND r.endDate >= ?
      ORDER BY r.startDate, r.id`).all(todayIso());
   return stays.flatMap((stay) => {

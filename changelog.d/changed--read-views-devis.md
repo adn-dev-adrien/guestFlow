@@ -1,0 +1,1 @@
+- Internal: `docs/architecture/model.mjs` enforces the devis owner: its two tables have no reader outside it, so it publishes no view.

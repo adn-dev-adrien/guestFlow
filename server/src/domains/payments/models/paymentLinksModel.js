@@ -199,8 +199,8 @@ function buildModel(database) {
     const settled = database.prepare(`
       SELECT ${SELECT_COLS.split(',').map((c) => `l.${c.trim()}`).join(', ')}
         FROM payment_links l
-        JOIN reservations r ON r.id = l.reservationId
-        LEFT JOIN reservations c ON c.id = r.convertedReservationId
+        JOIN read_reservations r ON r.id = l.reservationId
+        LEFT JOIN read_reservations c ON c.id = r.convertedReservationId
        WHERE l.status = 'open'
          AND (
            (l.type = 'deposit' AND COALESCE(c.depositPaid, r.depositPaid, 0) = 1)
@@ -238,12 +238,12 @@ function buildModel(database) {
     const col = { deposit: 'depositPaid', balance: 'balancePaid', full: 'balancePaid', complement: 'complementPaid' }[link && link.type];
     if (!col) return null;
     const row = database.prepare(`
-      SELECT COALESCE(c.id, r.id) AS id FROM reservations r
-        LEFT JOIN reservations c ON c.id = r.convertedReservationId
+      SELECT COALESCE(c.id, r.id) AS id FROM read_reservations r
+        LEFT JOIN read_reservations c ON c.id = r.convertedReservationId
        WHERE r.id = ?
     `).get(Number(link.reservationId));
     if (!row) return null;
-    const stay = database.prepare(`SELECT ${col} AS paid, ${col}Date AS paidDate FROM reservations WHERE id = ?`).get(row.id);
+    const stay = database.prepare(`SELECT ${col} AS paid, ${col}Date AS paidDate FROM read_reservations WHERE id = ?`).get(row.id);
     return stay && Number(stay.paid) === 1 && stay.paidDate ? String(stay.paidDate).slice(0, 10) : null;
   }
 
@@ -253,13 +253,13 @@ function buildModel(database) {
     const col = { deposit: 'depositPaidAtArrival', balance: 'balancePaidAtArrival', full: 'balancePaidAtArrival', complement: 'complementPaidAtArrival' }[link && link.type];
     if (!col) return false;
     const row = database.prepare(`
-      SELECT COALESCE(c.id, r.id) AS id FROM reservations r
-        LEFT JOIN reservations c ON c.id = r.convertedReservationId
+      SELECT COALESCE(c.id, r.id) AS id FROM read_reservations r
+        LEFT JOIN read_reservations c ON c.id = r.convertedReservationId
        WHERE r.id = ?
     `).get(Number(link.reservationId));
     if (!row) return false;
     try {
-      const stay = database.prepare(`SELECT ${col} AS atArrival FROM reservations WHERE id = ?`).get(row.id);
+      const stay = database.prepare(`SELECT ${col} AS atArrival FROM read_reservations WHERE id = ?`).get(row.id);
       return Boolean(stay) && Number(stay.atArrival) === 1;
     } catch { return false; }
   }
@@ -466,8 +466,8 @@ function buildModel(database) {
              (CASE WHEN c.id IS NOT NULL AND c.kind IN ('cancelled', 'superseded') THEN c.kind ELSE r.kind END) AS endedKind,
              (r.kind IN ('cancelled', 'superseded') OR c.kind IN ('cancelled', 'superseded')) AS stayEnded
         FROM payment_links l
-        LEFT JOIN reservations r ON r.id = l.reservationId
-        LEFT JOIN reservations c ON c.id = r.convertedReservationId
+        LEFT JOIN read_reservations r ON r.id = l.reservationId
+        LEFT JOIN read_reservations c ON c.id = r.convertedReservationId
        WHERE l.providerLinkId IS NOT NULL AND l.providerLinkId != '' AND l.status IN ('open', 'cancelled', 'expired')
        ORDER BY l.id
     `).all().filter((row) => {
@@ -612,18 +612,18 @@ function buildModel(database) {
   };
 }
 
-// specs/payments/payment-link-lifecycle.md rule 43 — the links a notice judgement settled are stamped, once each (moved from reservations/utils/datesTakenNotice.js).
+// specs/payments/payment-link-lifecycle.md rule 43 — the links a notice judgement settled are stamped, once each (moved from read_reservations/utils/datesTakenNotice.js).
 function stampNoticeJudged(database, links, judgedAt, reason = null) {
   const stamp = database.prepare('UPDATE payment_links SET noticeJudgedAt = ?, noticeClosedReason = ? WHERE id = ? AND noticeJudgedAt IS NULL');
   for (const link of links) stamp.run(judgedAt, reason, Number(link.id));
 }
 
-// Moved from reservations/utils/staleLinksOfStay.js: an open link retired because its amount changed; returns the number of rows changed.
+// Moved from read_reservations/utils/staleLinksOfStay.js: an open link retired because its amount changed; returns the number of rows changed.
 function retireOpenLinkAsAmountChanged(database, remoteCancelPendingAt, id) {
   return database.prepare("UPDATE payment_links SET status = 'cancelled', remoteCancelPendingAt = ?, cancelReason = 'amount-changed' WHERE id = ? AND status = 'open'").run(remoteCancelPendingAt, id).changes;
 }
 
-// Moved from reservations/utils/staleLinksOfStay.js: the open deposit link of a converted devis, withdrawn as a settled link; returns the number of rows changed.
+// Moved from read_reservations/utils/staleLinksOfStay.js: the open deposit link of a converted devis, withdrawn as a settled link; returns the number of rows changed.
 function retireOpenLinkAsSettled(database, remoteCancelPendingAt, id) {
   return database.prepare("UPDATE payment_links SET status = 'cancelled', remoteCancelPendingAt = ?, cancelReason = 'settled' WHERE id = ? AND status = 'open'").run(remoteCancelPendingAt, id).changes;
 }

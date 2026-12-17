@@ -1,7 +1,7 @@
 {
   "id": "website-booking",
   "name": "Réservation depuis le site",
-  "version": "1.14.3",
+  "version": "1.14.4",
   "description": "Le moteur de réservation du site WordPress.",
   "icon": "language",
   "surfaces": [
@@ -13,7 +13,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.86.0",
+  "sdk": "^2.90.0",
   "changelog": {
     "1.14.1": [
       "Aucun changement visible : les écritures passent par le cœur.",
@@ -232,6 +232,13 @@
     "1.14.3": [
       "Lit les clients du cœur par la vue publiée.",
       "Demande le SDK 2.86.0 de GuestFlow."
+    ],
+    "1.14.4": [
+      "Lit le catalogue du cœur par les vues publiées.",
+      "Lit les réservations du cœur par les vues publiées.",
+      "Lit les paiements du cœur par les vues publiées.",
+      "Lit les e-mails du cœur par les vues publiées.",
+      "Demande le SDK 2.90.0 de GuestFlow."
     ]
   }
 }

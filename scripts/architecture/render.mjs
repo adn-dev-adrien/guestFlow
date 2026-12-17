@@ -151,7 +151,7 @@ export function buildSite(ctx) {
     }
   }
 
-  /* ---- read views (the owner-read-views spec rule 12): per projected table, the view, its owner, its columns and its readers */
+  /* ---- read views (specs/tech/owner-read-views.md rule 12): per projected table, the view, its owner, its columns and its readers */
   const viewsByTable = new Map();
   for (const f of files) for (const v of analysis.files[f].views?.published || []) {
     if (!v.table) continue;

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/options/per-property-default-options.md — an option that is a property DEFAULT configured « offered »
 // (`property_option_defaults.offered = 1`) is INCLUDED in the night rate. The engine tags its line
@@ -10,6 +11,7 @@ const { calculateReservationQuote } = require('../domains/pricing/utils/pricing'
 
 function createDb({ defaultOffered } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 0,
       depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,

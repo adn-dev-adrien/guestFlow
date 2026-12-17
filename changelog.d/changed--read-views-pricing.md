@@ -1,0 +1,1 @@
+- Internal: the pricing domain publishes two `read_` views (the stay lines and the tourist-tax fall entries); the payments and finance models that read them use the views, and `docs:check` now enforces it for the pricing tables (`readViewsEnforced`).

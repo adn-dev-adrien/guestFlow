@@ -1,6 +1,7 @@
 // specs/reservations/free-text-keeps-case.md — free text (notes, descriptions) is stored as typed; only its first
 // letter is raised. Labels and names keep `sentenceCase`.
 const test = require('node:test');
+const { shimReadViews } = require('./readViewsFixture');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
@@ -18,6 +19,7 @@ const TYPED = "Arrivée annoncée entre 20:00 et 21:00 (acceptée sur Booking).\
 function freshDb() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  shimReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Granja')").run();
   db.prepare("INSERT INTO clients (id, lastName, firstName) VALUES (1, 'Garnier', 'Camille')").run();
   return db;

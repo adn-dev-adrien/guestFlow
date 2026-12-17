@@ -6,9 +6,11 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const sdk = require('../../sdk');
 const { buildDemoPricing } = require('../demoPricing');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 function database() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, email TEXT);
     CREATE TABLE pricing_rules (id INTEGER PRIMARY KEY, propertyId INTEGER, pricePerNight REAL);

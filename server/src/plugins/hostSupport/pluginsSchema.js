@@ -1,17 +1,10 @@
 /**
- * Schema and first seed of the `plugins` table (specs/plugins/plugins-phase-0-foundation.md §5, rules 10–12).
- *
- * No row = the plugin is available (not installed). A database that already holds a property or a
- * reservation when the seed runs is an existing install: it gets the twelve built-ins installed and
- * active, so nothing disappears after the update. A fresh database gets none. The seed is recorded in
- * the `migrations` ledger and never runs twice, so an operator who later uninstalls everything is not
- * re-seeded at the next boot.
+ * Schema of the `plugins` table (specs/plugins/plugins-phase-0-foundation.md §5, rules 10–12): no row = the plugin is
+ * available (not installed). Its first seed is `server/src/migrations/steps/builtinPluginsSeed.js`.
  */
 
-const { SEEDED_ON_EXISTING_IDS } = require('../../domains/settings/utils/pluginCatalogue');
 const migrationLedger = require('../../db/migrationLedger');
 
-const SEED_MIGRATION = 'plugins_builtin_seed_v1';
 const SETTINGS_COPY_MIGRATION = 'plugin_settings_from_app_settings_v1';
 
 // specs/plugins/plugins-phase-1-sdk.md §5 — the app_settings columns a moved plugin now reads from
@@ -89,18 +82,6 @@ function ensureProvisioningTables(db) {
       value TEXT NOT NULL
     );
   `);
-}
-
-function seedBuiltinPlugins(db) {
-  if (migrationLedger.isRecorded(db, SEED_MIGRATION)) return false;
-  const existing = db.prepare('SELECT 1 FROM properties LIMIT 1').get()
-    || db.prepare('SELECT 1 FROM reservations LIMIT 1').get();
-  const insert = db.prepare("INSERT OR IGNORE INTO plugins (id, enabled, source) VALUES (?, 1, 'bundled')");
-  db.transaction(() => {
-    if (existing) SEEDED_ON_EXISTING_IDS.forEach((id) => insert.run(id));
-    migrationLedger.record(db, SEED_MIGRATION);
-  })();
-  return Boolean(existing);
 }
 
 function ensurePluginSettingsTable(db) {
@@ -183,11 +164,9 @@ module.exports = {
   ensurePackageColumns,
   ensureProvisioningTables,
   PACKAGE_COLUMNS,
-  seedBuiltinPlugins,
   ensurePluginSettingsTable,
   copyAppSettingsToPlugins,
   resyncAfterRollback,
-  SEED_MIGRATION,
   SETTINGS_COPY_MIGRATION,
   SETTINGS_COPY,
 };

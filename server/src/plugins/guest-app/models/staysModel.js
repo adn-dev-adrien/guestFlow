@@ -25,23 +25,23 @@ function createStaysModel(db) {
 
   return {
     byId(id) {
-      return withEventClock(db.prepare(`SELECT ${COLUMNS} FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId WHERE r.id = ?`)
+      return withEventClock(db.prepare(`SELECT ${COLUMNS} FROM read_reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN read_properties p ON p.id = r.propertyId WHERE r.id = ?`)
         .get(Number(id)) || null);
     },
 
     /** Rule 87 — the reception amends only the arrival SAS of the day that was never committed. */
     arrivalRow(id) {
-      return db.prepare('SELECT arrivalSasDoneAt FROM reservations WHERE id = ?').get(Number(id)) || null;
+      return db.prepare('SELECT arrivalSasDoneAt FROM read_reservations WHERE id = ?').get(Number(id)) || null;
     },
 
     /**
      * specs/guest-app/guest-app-come-to-estate.md rules 3-5 — the stay's arrival marks: when the arrival SAS was FIRST validated (SQLite UTC text; a
      * re-opened SAS re-stamps `arrivalSasDoneAt`, its history entry keeps the first instant) and the check-in box. */
     arrivalMarks(id) {
-      const row = db.prepare('SELECT startDate, arrivalSasDoneAt, checkInDone FROM reservations WHERE id = ?').get(Number(id));
+      const row = db.prepare('SELECT startDate, arrivalSasDoneAt, checkInDone FROM read_reservations WHERE id = ?').get(Number(id));
       if (!row) return null;
       const first = row.arrivalSasDoneAt ? db.prepare(`
-        SELECT MIN(createdAt) AS at FROM reservation_history WHERE reservationId = ? AND eventType = 'sas_arrival' AND createdAt >= ?
+        SELECT MIN(createdAt) AS at FROM read_reservation_history WHERE reservationId = ? AND eventType = 'sas_arrival' AND createdAt >= ?
       `).get(Number(id), row.startDate).at : null;
       const doneAt = first && first < row.arrivalSasDoneAt ? first : row.arrivalSasDoneAt;
       return { arrivalSasDoneAt: doneAt || null, checkInDone: Number(row.checkInDone || 0) === 1 };
@@ -52,7 +52,7 @@ function createStaysModel(db) {
      * plugin; `SELECT *` because a minimal schema may predate a marker): `collected` (paid, in cash or not), `deferred` to the departure, else `open`.
      */
     arrivalComplementState(id) {
-      const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(id));
+      const row = db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(Number(id));
       if (!row) return null;
       if (Number(row.complementPaid) === 1 || Number(row.complementPaidCash) === 1) return 'collected';
       return Number(row.complementDeferredToCheckout) === 1 ? 'deferred' : 'open';
@@ -63,7 +63,7 @@ function createStaysModel(db) {
      * departure waited for is settled.
      */
     departureComplementCollected(id) {
-      const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(id));
+      const row = db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(Number(id));
       return Boolean(row) && (Number(row.endOfStayComplementPaid) === 1 || Number(row.endOfStayComplementPaidCash) === 1);
     },
 
@@ -77,7 +77,7 @@ function createStaysModel(db) {
 
     /** Rule 71 — what the arrival complement now asks (net of the orders paid by card), to tell a lowered fiche from the orders' snapshots. */
     arrivalComplementAmount(id) {
-      const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(id));
+      const row = db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(Number(id));
       return row ? roundMoney(row.complementAmount) : 0;
     },
 
@@ -87,7 +87,7 @@ function createStaysModel(db) {
      */
     departingOn(propertyId, endDate, exceptId) {
       return db.prepare(`
-        SELECT ${COLUMNS} FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId
+        SELECT ${COLUMNS} FROM read_reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN read_properties p ON p.id = r.propertyId
         WHERE r.propertyId = ? AND r.endDate = ? AND r.id != ? AND r.kind = 'reservation' ORDER BY r.id
       `).all(Number(propertyId), String(endDate), Number(exceptId)).map(withEventClock);
     },
@@ -95,7 +95,7 @@ function createStaysModel(db) {
     /** Rule 6 — every live reservation carrying the number: two stays may share one, the name tells them apart. */
     byReservationNumber(number) {
       return db.prepare(`
-        SELECT ${COLUMNS} FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId
+        SELECT ${COLUMNS} FROM read_reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN read_properties p ON p.id = r.propertyId
         WHERE r.reservationNumber = ? COLLATE NOCASE AND r.kind = 'reservation' ORDER BY r.id
       `).all(String(number)).map(withEventClock);
     },

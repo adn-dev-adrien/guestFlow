@@ -340,7 +340,7 @@ const rebuildOrdersWithCancelled = (db) => {
 };
 
 // Rule 107 — « offert déjà en place à l'arrivée »: NULL follows the article's class (drinks: on), 1 / 0 is the operator's word.
-const ORDER_REF_SOURCES = ['reservation_options', 'reservation_resources', 'reservation_custom_options'].map((table) => ({ table, column: 'orderRef' }));
+const ORDER_REF_SOURCES = ['read_reservation_options', 'read_reservation_resources', 'read_reservation_custom_options'].map((table) => ({ table, column: 'orderRef' }));
 
 const addOfferedInPlace = (db) => {
   if (db.prepare('PRAGMA table_info(guest_app_items)').all().some((c) => c.name === 'offeredInPlace')) return;
@@ -589,11 +589,11 @@ function unionOfContacts(db, stats = {}) {
   const places = [];
   if (tableExists.get('properties')) {
     const lodgings = values('lodging');
-    db.prepare('SELECT id FROM properties ORDER BY name').all().forEach((p) => places.push(lodgings.get(String(p.id))));
+    db.prepare('SELECT id FROM read_properties ORDER BY name').all().forEach((p) => places.push(lodgings.get(String(p.id))));
   }
   if (tableExists.get('resources')) {
     const baths = values('bath');
-    db.prepare("SELECT id FROM resources WHERE priceType = 'per_hour' ORDER BY name, id").all().forEach((r) => places.push(baths.get(String(r.id))));
+    db.prepare("SELECT id FROM read_resources WHERE priceType = 'per_hour' ORDER BY name, id").all().forEach((r) => places.push(baths.get(String(r.id))));
   }
   const merged = new Map();
   places.filter(Boolean).forEach((place) => (Array.isArray(place.contacts) ? place.contacts : []).forEach((row) => {

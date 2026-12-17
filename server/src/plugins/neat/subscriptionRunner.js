@@ -51,10 +51,10 @@ function buildStaySnapshot(db, reservation) {
   const quote = calculateReservationQuote(buildReservationEngineInput(db, reservation));
   if (quote.error) throw new Error(`quote failed: ${quote.error}`);
   const insuranceLine = (quote.optionLines || []).find((line) => {
-    const opt = db.prepare('SELECT isCancellationInsurance FROM options WHERE id = ?').get(line.optionId);
+    const opt = db.prepare('SELECT isCancellationInsurance FROM read_options WHERE id = ?').get(line.optionId);
     return opt && Number(opt.isCancellationInsurance) === 1;
   }) || null;
-  const property = db.prepare('SELECT name FROM properties WHERE id = ?').get(reservation.propertyId);
+  const property = db.prepare('SELECT name FROM read_properties WHERE id = ?').get(reservation.propertyId);
   const nights = Math.max(1, Math.round(
     (new Date(`${reservation.endDate}T00:00:00Z`) - new Date(`${reservation.startDate}T00:00:00Z`)) / 86400000
   ));
@@ -105,7 +105,7 @@ async function runNeatSubscriptionPass(deps, reason = 'tick') {
   let subscribed = 0;
   let failed = 0;
   for (const job of model.listDue(env, nowIso)) {
-    const reservation = db.prepare('SELECT * FROM reservations WHERE id = ?').get(job.reservationId);
+    const reservation = db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(job.reservationId);
     if (!reservation) { model.dropPending(job.id); continue; }
     try {
       const snapshot = buildStaySnapshot(db, reservation);

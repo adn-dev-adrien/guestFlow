@@ -14,7 +14,7 @@
 
 function run(db) {
   require('../../domains/payments/models/legacyQontoColumnsModel').reconcileLegacyQontoColumns(db);
-  require('../../domains/reservations/models/touristTaxSnapshotRepairModel').catchUpTouristTaxSnapshots(db);
+  require('./touristTaxSnapshotRepair').catchUpTouristTaxSnapshots(db);
   require('../../domains/settings/models/supportAccountTriggerModel').recreateSupportAccountInertTrigger(db);
   try {
     const split = require('./icalPlaceholderClientSplit').splitSharedIcalPlaceholderClients(db);

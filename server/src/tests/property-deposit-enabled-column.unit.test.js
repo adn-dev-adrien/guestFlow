@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('./readViewsFixture');
 
 const propertiesModel = require('../domains/catalogue/models/propertiesModel');
 
@@ -14,6 +15,7 @@ const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8')
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(SCHEMA);
   return { db, model: propertiesModel.buildModel(db) };
 }

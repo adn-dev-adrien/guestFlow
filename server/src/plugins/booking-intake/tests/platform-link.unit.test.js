@@ -10,9 +10,11 @@ if (!requirePlugins(['booking-intake'])) return;
 const { buildModel, TABLE_SQL } = require('../intakesModel');
 const { createIntakeService } = require('../intakeService');
 const { PAGE_6300000001 } = require('./fixtures');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 function registered({ hotelIds = { 1: '14407976' } } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   const captured = [];
   const noop = new Proxy(function noop() {}, { get: () => noop, apply: () => noop });
   const ctx = new Proxy({}, {
@@ -62,6 +64,7 @@ test('rule 7: a logement tied to no establishment and never read has no link', (
 
 test('rule 12: a page identical to the fiche answers « Déjà à jour » and tells the core the amounts were checked', () => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(TABLE_SQL);
   const checked = [];
   const FILLED = {
@@ -95,6 +98,7 @@ test('rule 12: a page identical to the fiche answers « Déjà à jour » and te
 
 test('rule 12: a page that differs proposes and checks nothing, until its proposal is applied', () => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(TABLE_SQL);
   const checked = [];
   const service = createIntakeService({
@@ -124,6 +128,7 @@ test('rule 12: a page that differs proposes and checks nothing, until its propos
 test('rule 13: « À compléter » still lists only the fiches never filled — a filled fiche whose dates changed is not there', () => {
   const { listPending } = require('../pendingFiches');
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(TABLE_SQL);
   db.exec(`CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, platformKey TEXT, isActive INTEGER);

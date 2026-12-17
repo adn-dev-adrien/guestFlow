@@ -7,6 +7,7 @@ const Database = require('better-sqlite3');
 const { planSchedule } = require('../domains/pricing/utils/pricing/schedule');
 const { isGeneralDepositOff, areQuoteInstallmentsEnabled } = require('../domains/settings/utils/directPaymentPolicy');
 const { resolvePublicPaymentMode } = require('../domains/payments/utils/publicPaymentMode');
+const { shimReadViews } = require('./readViewsFixture');
 
 const DATES = { booking: '2027-01-04', start: '2027-04-10', end: '2027-04-14' }; // date-literal-ok: pure date arithmetic, nothing compares with today
 const DIRECT = { platformSale: false, ownChannel: true, namedChannel: false };
@@ -114,6 +115,7 @@ test('rule 4 — an installment plan keeps its own dates: the solde is 0 and car
 
 function settingsDb(row) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec('CREATE TABLE app_settings (id INTEGER PRIMARY KEY, directDepositEnabled INTEGER, quoteInstallmentsEnabled INTEGER)');
   if (row) db.prepare('INSERT INTO app_settings (id, directDepositEnabled, quoteInstallmentsEnabled) VALUES (1, ?, ?)').run(row[0], row[1]);
   return db;

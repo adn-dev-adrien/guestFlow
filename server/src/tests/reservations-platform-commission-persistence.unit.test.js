@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { shimReadViews } = require('./readViewsFixture');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
@@ -15,6 +16,7 @@ const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8')
 function freshModel() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  shimReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
   return { db, model: reservationsModel.create(db) };

@@ -16,11 +16,13 @@ const { storedLinkComponents } = require('../domains/reservations/utils/storedLi
 const { linkAmountCents } = require('../domains/finance/utils/ledgerLinks');
 const { processPaidLink } = require('../domains/payments/utils/paymentPollRunner');
 const { LINK_TITLES } = require('../domains/payments/utils/paymentRequestService');
+const { shimReadViews } = require('./readViewsFixture');
 
 const CLEANING = 20;
 
 function engineDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 30,
       defaultCheckIn TEXT DEFAULT '16:00', defaultCheckOut TEXT DEFAULT '10:00', touristTaxPerDayPerPerson REAL DEFAULT 1,
@@ -95,6 +97,7 @@ test('a reservation (stored columns): full = acompte + solde, basket split like 
 
 function pollDb(row) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, convertedReservationId INTEGER,
     depositAmount REAL, balanceAmount REAL, finalPrice REAL, depositPaid INTEGER DEFAULT 0, balancePaid INTEGER DEFAULT 0,
     complementAmount REAL DEFAULT 0, platform TEXT DEFAULT 'direct')`);

@@ -8,6 +8,7 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('./readViewsFixture');
 
 const vatRegimeModel = require('../domains/finance/models/vatRegimeModel');
 const rules = require('../domains/settings/utils/vatRegime');
@@ -15,6 +16,7 @@ const { todayIso, localIsoDate } = require('../shared/localDate');
 
 function build() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(require('fs').readFileSync(require('path').join(__dirname, '..', 'schema.sql'), 'utf8'));
   require('../migrations/steps/baselineSeeds').ensureSchemaRows(db);
   require('../migrations/steps/baselineSeeds').ensureLineSequencesAndVatPeriod(db);

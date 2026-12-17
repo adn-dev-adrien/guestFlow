@@ -3,11 +3,11 @@
  */
 
 function listOptions(db) {
-  return db.prepare('SELECT id FROM options WHERE COALESCE(autoEnabled, 0) = 1').all();
+  return db.prepare('SELECT id FROM read_options WHERE COALESCE(autoEnabled, 0) = 1').all();
 }
 
 function listOptionsById(db, join, ...ids) {
-  return db.prepare(`SELECT id, priceType, stayWide FROM options WHERE id IN (${join})`).all(...ids);
+  return db.prepare(`SELECT id, priceType, stayWide FROM read_options WHERE id IN (${join})`).all(...ids);
 }
 
 module.exports = {

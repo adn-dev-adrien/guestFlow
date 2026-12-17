@@ -5,9 +5,11 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const settingsProvider = require('../domains/reservations/ports/settingsProvider');
 const catalogueProvider = require('../domains/reservations/ports/catalogueProvider');
+const { shimReadViews } = require('./readViewsFixture');
 
 function counted() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (id INTEGER PRIMARY KEY, maxGuests INTEGER);
     CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, price REAL);
@@ -51,6 +53,7 @@ test('rule 48 — the statements belong to their handle: a second database prepa
 
 test('rule 48 — a statement the schema cannot prepare is not kept: the layer says nothing, then answers once the table exists', () => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec('CREATE TABLE options (id INTEGER PRIMARY KEY, price REAL); INSERT INTO options VALUES (1, 7);');
   const provider = settingsProvider.create(db);
   const scope = { propertyId: 1, articleRef: { kind: 'option', id: 1 } };

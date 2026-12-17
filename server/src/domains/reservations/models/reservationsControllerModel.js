@@ -3,7 +3,7 @@
  */
 
 function findPropertiesDefaultCautionAmountById(db, pid) {
-  return db.prepare('SELECT defaultCautionAmount FROM properties WHERE id = ?').get(pid);
+  return db.prepare('SELECT defaultCautionAmount FROM read_properties WHERE id = ?').get(pid);
 }
 
 function findReservationsOnArrivalById(db, taxOnArrivalSql, id) {
@@ -15,15 +15,15 @@ function findClientsById(db, id) {
 }
 
 function findOptionsByIdAndCountsAsBedLinen(db, placeholders, ...ids) {
-  return db.prepare(`SELECT 1 FROM options WHERE id IN (${placeholders}) AND countsAsBedLinen = 1 LIMIT 1`).get(...ids);
+  return db.prepare(`SELECT 1 FROM read_options WHERE id IN (${placeholders}) AND countsAsBedLinen = 1 LIMIT 1`).get(...ids);
 }
 
 function findResourcesQuantityById(db, resourceId) {
-  return db.prepare('SELECT quantity FROM resources WHERE id = ?').get(resourceId);
+  return db.prepare('SELECT quantity FROM read_resources WHERE id = ?').get(resourceId);
 }
 
 function findResourcesHeatUpMinutesById(db, resourceId) {
-  return db.prepare('SELECT heatUpMinutes FROM resources WHERE id = ?').get(resourceId);
+  return db.prepare('SELECT heatUpMinutes FROM read_resources WHERE id = ?').get(resourceId);
 }
 
 function findReservationsByIdAndKind(db, devisId) {
@@ -31,15 +31,15 @@ function findReservationsByIdAndKind(db, devisId) {
 }
 
 function findPlatforms(db, platform) {
-  return db.prepare('SELECT name, commissionPercent FROM platforms WHERE lower(name) = lower(?)').get(platform);
+  return require('../ports/calendar').findPlatforms(db, platform);
 }
 
 function listPricingRulesByPropertyId(db, propertyId) {
-  return db.prepare('SELECT * FROM pricing_rules WHERE propertyId = ? ORDER BY startDate').all(propertyId);
+  return db.prepare('SELECT * FROM read_pricing_rules WHERE propertyId = ? ORDER BY startDate').all(propertyId);
 }
 
 function findPropertiesExtraGuestPriceById(db, propertyId) {
-  return db.prepare('SELECT extraGuestPrice FROM properties WHERE id = ?').get(propertyId);
+  return db.prepare('SELECT extraGuestPrice FROM read_properties WHERE id = ?').get(propertyId);
 }
 
 function findReservationsStartDateEndDateById(db, quotedRowId) {
@@ -47,15 +47,15 @@ function findReservationsStartDateEndDateById(db, quotedRowId) {
 }
 
 function findPropertiesExistsById(db, propertyId) {
-  return db.prepare('SELECT 1 FROM properties WHERE id = ?').get(propertyId);
+  return db.prepare('SELECT 1 FROM read_properties WHERE id = ?').get(propertyId);
 }
 
 function findPropertiesNameById(db, id) {
-  return db.prepare('SELECT name FROM properties WHERE id = ?').get(id);
+  return db.prepare('SELECT name FROM read_properties WHERE id = ?').get(id);
 }
 
 function findPropertiesDepositEnabledById(db, id) {
-  return db.prepare('SELECT depositEnabled FROM properties WHERE id = ?').get(id);
+  return db.prepare('SELECT depositEnabled FROM read_properties WHERE id = ?').get(id);
 }
 
 function listReservationOptionsByReservationId(db, id) {

@@ -3,6 +3,7 @@
 // plugin answers 404; the admin routes hand out the script and rotate the secret.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 const http = require('http');
 const express = require('express');
 
@@ -169,6 +170,7 @@ test('specs/platforms/booking-extranet-intake.md rule 37: the model dismisses an
   const { buildModel, TABLE_SQL } = require('../intakesModel');
   const db = new Database(':memory:');
   db.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY AUTOINCREMENT)');
+  shimReadViews(db);
   db.exec(TABLE_SQL);
   const id = Number(db.prepare('INSERT INTO reservations DEFAULT VALUES').run().lastInsertRowid);
   const model = buildModel(db);

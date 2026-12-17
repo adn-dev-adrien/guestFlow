@@ -7,6 +7,7 @@ const { calculateReservationQuote } = require('../domains/pricing/utils/pricing'
 const accountingModel = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
 const buildEntry = accountingModel.__test && accountingModel.__test.buildEntry;
 const { entryToRows } = optionalPlugin(() => require('../plugins/accounting-export/accountingExport'));
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/platforms/platform-deposit-toggle.md — a platform flagged « acompte = Oui » uses the normal acompte/solde
 // split (of the NET pre-arrival = pre-arrival − commission); « Non » (default) keeps the legacy
@@ -17,6 +18,7 @@ function round2(n) { return Math.round(n * 100) / 100; }
 // ── Engine ──────────────────────────────────────────────────────────────────
 function createDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,

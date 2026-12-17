@@ -7,7 +7,7 @@ const { displayFor, defaultTimesOf } = require('./pricing');
 
 function createDisplay({ db, model }) {
   const propertyName = (id) => {
-    const row = db.prepare('SELECT name FROM properties WHERE id = ?').get(Number(id));
+    const row = db.prepare('SELECT name FROM read_properties WHERE id = ?').get(Number(id));
     return row ? row.name : `#${id}`;
   };
 
@@ -57,7 +57,7 @@ function createDisplay({ db, model }) {
   // A fresh instance's property carries `pendingFacts` (guest-email-texts-made-simple rule 28); a database without the column has none pending.
   function pendingCautionAmong(ids) {
     try {
-      return db.prepare(`SELECT pendingFacts FROM properties WHERE id IN (${ids.map(() => '?').join(',')})`).all(...ids).some((p) => String(p.pendingFacts == null ? '' : p.pendingFacts).split(',').some((f) => f.trim() === 'caution'));
+      return db.prepare(`SELECT pendingFacts FROM read_properties WHERE id IN (${ids.map(() => '?').join(',')})`).all(...ids).some((p) => String(p.pendingFacts == null ? '' : p.pendingFacts).split(',').some((f) => f.trim() === 'caution'));
     } catch {
       return false;
     }

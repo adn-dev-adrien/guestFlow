@@ -39,7 +39,7 @@ function buildController({ require: requireTerms = true, current = { id: 3, vers
     prepare(sql) {
       const s = String(sql || '');
       return {
-        get: () => (/FROM properties/i.test(s) ? { maxGuests: 10, maxBabies: 2 } : undefined),
+        get: () => (/FROM read_properties/i.test(s) ? { maxGuests: 10, maxBabies: 2 } : undefined),
         run: () => { captures.writes.push('update-origin'); return { changes: 1 }; },
       };
     },

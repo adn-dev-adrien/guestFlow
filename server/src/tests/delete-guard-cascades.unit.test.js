@@ -185,6 +185,7 @@ test('rule 52 — a link marked paid during the provider await refuses the clien
     };
     let controller;
     require('../domains/clients/ports/paymentLinks').wire({
+      ...require('../domains/payments/models/clientPaymentReadsModel'),
       deactivateOpenLinksBeforeDelete: (ids) => util.deactivateOpenLinksBeforeDelete(ids, { paymentLinksModel: links, providerFor: () => provider }),
     });
     try {

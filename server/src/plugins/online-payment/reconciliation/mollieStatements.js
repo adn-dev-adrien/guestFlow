@@ -41,7 +41,7 @@ function createMollieStatements({ db, settings, qontoConnected, settlements, spl
   const available = () => Boolean(qontoConnected()) && String(settings.get('mollieAccessToken') || '').trim() !== '';
   const enabled = () => available() && since() !== '';
 
-  const reservationOf = db.prepare(`SELECT r.reservationNumber, c.firstName, c.lastName FROM reservations r
+  const reservationOf = db.prepare(`SELECT r.reservationNumber, c.firstName, c.lastName FROM read_reservations r
     LEFT JOIN read_clients c ON c.id = r.clientId WHERE r.id = ?`);
   const lookup = (paymentId) => {
     const split = splits.byMolliePayment(paymentId);

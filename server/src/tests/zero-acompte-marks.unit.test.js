@@ -2,6 +2,7 @@
 // property whose acompte is off is refused (it would be stored and ignored); a paid full link never ticks a 0 € acompte.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
+const { shimReadViews } = require('./readViewsFixture');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
@@ -33,6 +34,7 @@ test('rule 10 — 0, a cleared field, an unchanged stored value, and a property 
 test('rule 11 — a paid full link on a stay with no acompte ticks the solde only; with an acompte it still ticks both', () => {
   const db = new Database(':memory:');
   db.exec(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8'));
+  shimReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'G')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'A', 'B')").run();
   const add = (deposit) => Number(db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults, finalPrice, totalPrice, depositAmount, balanceAmount, platform)

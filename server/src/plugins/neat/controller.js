@@ -1,11 +1,11 @@
 /**
- * Neat integration controller (specs/neat-cancellation-insurance-subscription.md §4).
+ * Neat integration controller (specs/plugins/neat-cancellation-insurance-subscription.md §4).
  *
  * Orchestrates: the Réglages card (feature-local settings + test-connection + discovery + field
  * mapping), the subscription pass (scheduled + kicked), the per-reservation actions (retry, void)
  * and the fiche's ready-to-render `neat` block. A DI factory (`createNeatController`) backs the
  * unit tests; the plugin's `index.js` binds it to `ctx.db`, its settings store and the core push service
- * (specs/plugins-phase-3b-neat.md rule 7).
+ * (specs/plugins/plugins-phase-3b-neat.md rule 7).
  */
 
 const sdk = require('../sdk');
@@ -33,7 +33,7 @@ function createNeatController({
   pushService = null,
   now = () => new Date(),
   logger = console,
-  // specs/plugins-phase-0-foundation.md rule 15 — wired to the plugin state by the plugin; a factory
+  // specs/plugins/plugins-phase-0-foundation.md rule 15 — wired to the plugin state by the plugin; a factory
   // built by a test runs its passes.
   pluginActive = () => true,
   // The single-pass lock. The plugin hands in one that outlives the controller: a purge rebuilds
@@ -298,7 +298,7 @@ function createNeatController({
       }
       model.makeDue(job.id);
       await runPass('retry');
-      const reservation = db.prepare('SELECT * FROM reservations WHERE id = ?').get(reservationId);
+      const reservation = db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(reservationId);
       return res.json({ neat: this.buildFicheBlock(reservation) });
     },
 
@@ -313,7 +313,7 @@ function createNeatController({
       try {
         await clientFromConfig(cfg).voidSubscription(job.neatSubscriptionId);
         model.markVoided(job.id);
-        const reservation = db.prepare('SELECT * FROM reservations WHERE id = ?').get(reservationId);
+        const reservation = db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(reservationId);
         return res.json({ neat: this.buildFicheBlock(reservation) });
       } catch (err) {
         return res.status(502).json({ error: `Résiliation Neat impossible : ${err.message}` });
@@ -334,8 +334,8 @@ function createNeatController({
       const job = model.getByReservationId(reservation.id, cfg.environment);
       if (!job) return null;
       const hasInsuranceLine = Boolean(db.prepare(`
-        SELECT 1 FROM reservation_options ro
-        JOIN options o ON o.id = ro.optionId
+        SELECT 1 FROM read_reservation_options ro
+        JOIN read_options o ON o.id = ro.optionId
         WHERE ro.reservationId = ? AND o.isCancellationInsurance = 1
       `).get(reservation.id));
       const status = job.status === 'active' && !hasInsuranceLine ? 'line_removed_active' : job.status;

@@ -28,7 +28,7 @@ function runRequestPurge({ now = Date.now(), db = sdk.coreModule('database'), de
   // 30 days from the guest's last request for the stay, not from the first one: a request updated
   // yesterday is not an old one (review of PR #805).
   const candidates = db.prepare(`
-    SELECT r.id FROM reservations r
+    SELECT r.id FROM read_reservations r
       LEFT JOIN public_request_stays s ON s.reservationId = r.id
      WHERE r.kind = 'devis' AND r.requestOrigin = 'public'
        AND COALESCE(r.devisStatus, 'draft') = 'draft'

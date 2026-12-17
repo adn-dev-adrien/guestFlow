@@ -10,6 +10,10 @@
  *   soldeCaptureTrusted(db, row)             `reservations/utils/complementPaidSplit.js`
  *   notDepartureCharge(db, alias)            `reservations/utils/departureChargeLines.js`
  *   writeTouristTaxFreeze(db, base, occupants, unit, frozenAt, id)  `reservations/models/touristTaxFreezeWritesModel.js`
+ *
+ * The reads of the stay tables (specs/tech/owner-read-views.md, rule 6), all in `reservations/models/pricingStayReadsModel.js`:
+ *   stayRow(db, id) / listStayLinesWithRowid(db, id, notDepartureCharge) / sumPricedExtrasCents(db, id, notDepartureCharge)
+ *   bucketAmountsOf(db, id) / taxOnArrivalOfStay(db, fragment, id) / storedFreezeRow(db, id) / stayTaxFacts(db, id)
  */
 let impl = null;
 
@@ -31,4 +35,11 @@ module.exports = {
   soldeCaptureTrusted: (...args) => wired().soldeCaptureTrusted(...args),
   notDepartureCharge: (...args) => wired().notDepartureCharge(...args),
   writeTouristTaxFreeze: (...args) => wired().writeTouristTaxFreeze(...args),
+  stayRow: (...args) => wired().stayRow(...args),
+  listStayLinesWithRowid: (...args) => wired().listStayLinesWithRowid(...args),
+  sumPricedExtrasCents: (...args) => wired().sumPricedExtrasCents(...args),
+  bucketAmountsOf: (...args) => wired().bucketAmountsOf(...args),
+  taxOnArrivalOfStay: (...args) => wired().taxOnArrivalOfStay(...args),
+  storedFreezeRow: (...args) => wired().storedFreezeRow(...args),
+  stayTaxFacts: (...args) => wired().stayTaxFacts(...args),
 };

@@ -43,7 +43,7 @@ function createModel(database) {
   const unpaidInstallments = () => {
     const byStay = new Map();
     if (!hasTable('reservation_installments')) return byStay;
-    for (const row of database.prepare('SELECT reservationId, dueDate, amountCents FROM reservation_installments WHERE paid = 0').all()) {
+    for (const row of database.prepare('SELECT reservationId, dueDate, amountCents FROM read_reservation_installments WHERE paid = 0').all()) {
       const list = byStay.get(row.reservationId) || [];
       list.push(row);
       byStay.set(row.reservationId, list);
@@ -52,11 +52,11 @@ function createModel(database) {
   };
 
   const receivedCompensations = () => (hasTable('cancellation_compensations')
-    ? database.prepare("SELECT reservationId, receivedAmount AS amount, SUBSTR(receivedDate, 1, 10) AS date FROM cancellation_compensations WHERE status = 'received'").all()
+    ? database.prepare("SELECT reservationId, receivedAmount AS amount, SUBSTR(receivedDate, 1, 10) AS date FROM read_cancellation_compensations WHERE status = 'received'").all()
     : []);
 
   const pendingCompensations = () => (hasTable('cancellation_compensations')
-    ? database.prepare("SELECT expectedAmount AS amount, SUBSTR(expectedDate, 1, 10) AS date FROM cancellation_compensations WHERE status = 'pending'").all()
+    ? database.prepare("SELECT expectedAmount AS amount, SUBSTR(expectedDate, 1, 10) AS date FROM read_cancellation_compensations WHERE status = 'pending'").all()
     : []);
 
   /** Rule 37 — a payment's turnover: its HT share at the rate of the period its stay was sold under. */

@@ -7,6 +7,8 @@
  * trigger watches the columns of the paid stay, not the platform's own flags nor the stay it never saw change, so a stay already paid
  * and still unstamped (a platform changed afterwards, a row written while the triggers were absent) is stamped here, with the same
  * SQL as the triggers, so that nothing declared today moves. A stamp already held is never rewritten.
+ *
+ * Runs at every boot, from `everyBootRepairs`, before the read views exist: it reads the tables (specs/tech/owner-read-views.md, rule 7).
  */
 
 const modeOf = (alias) => `COALESCE(

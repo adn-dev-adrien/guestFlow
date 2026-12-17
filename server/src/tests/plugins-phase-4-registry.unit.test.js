@@ -27,7 +27,8 @@ const { createRegistryClient, signIndex } = require('../plugins/registryClient')
 const {
   rangeRefusal, bestCandidate, requirementPlan, changelogBetween,
 } = require('../plugins/hostSupport/pluginOffers');
-const { ensurePluginsTable, ensurePluginSettingsTable, seedBuiltinPlugins } = require('../plugins/hostSupport/pluginsSchema');
+const { ensurePluginsTable, ensurePluginSettingsTable } = require('../plugins/hostSupport/pluginsSchema');
+const { seedBuiltinPlugins } = require('../migrations/steps/builtinPluginsSeed');
 const { buildModel: buildPluginsModel } = require('../domains/settings/models/pluginsModel');
 const { createController } = require('../plugins/hostSupport/pluginsController');
 const { createRestarter } = require('../domains/settings/utils/processRestart');

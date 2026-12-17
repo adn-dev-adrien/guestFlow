@@ -6,6 +6,7 @@ const Database = require('better-sqlite3');
 
 const { engineOptionLine, optionCounts } = require('../domains/catalogue/utils/siteOptionLines');
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 const PER_PERSON = { id: 1, autoOptionType: 'bathroom_linen', countsAsBathrobe: 0, priceType: 'per_person' };
 const PER_STAY = { id: 2, autoOptionType: 'bathroom_linen', countsAsBathrobe: 0, priceType: 'per_stay' };
@@ -23,6 +24,7 @@ test('the quote announces a count on a per-person bath linen only', () => {
 
 test('the arrival SAS offers a count on a per-person bath linen only', () => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE options (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, autoOptionType TEXT, price REAL DEFAULT 0, priceType TEXT DEFAULT 'per_stay');
     CREATE TABLE property_option_prices (propertyId INTEGER, optionId INTEGER, price REAL, PRIMARY KEY (propertyId, optionId));

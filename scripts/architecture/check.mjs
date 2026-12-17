@@ -355,22 +355,22 @@ export function boundaryViolations({ model, analysis, mapping }) {
   return out;
 }
 
-/* ------------------------------------------------------------------ read views (the owner-read-views spec rules 11, 14) */
+/* ------------------------------------------------------------------ read views (specs/tech/owner-read-views.md rules 11, 14) */
 
 const READER_SCOPE = /^server\/src\/(?:domains\/[^/]+\/models\/|plugins\/(?!(?:.*\/)?apps\/))/;
 const READ_VIEW_EXEMPT = /^server\/src\/(?:db|migrations)\//;
 
 /**
- * Rule 11 — what a file may read of another owner's data. Applies to the owners `readViewsEnforced` lists (local component
- * ids, `api/<id>`); never goes through the ratchet. Messages: `read:<file>:<table>` a foreign table named in a domain's
+ * Rule 11 — what a file may read of another owner's data. Applies to every owner of `tableOwners`, so a new owner is held to it
+ * from its first table; never goes through the ratchet. Messages: `read:<file>:<table>` a foreign table named in a domain's
  * `models/` or in plugin code (tests excepted), `upread:<file>:<view>` a view read at or below its owner, a published view
  * that is not `SELECT <columns> FROM <one owned table>`, a `read_` name no read-views file publishes.
  * @returns {string[]}
  */
 export function checkReadViews({ model, analysis, mapping }) {
   const errors = [];
-  const enforced = new Set((model.readViewsEnforced || []).map((id) => `api/${id}`));
   const owners = model.tableOwners || {};
+  const enforced = new Set(Object.values(owners));
   const owner = mapping.owner;
   const rankOf = new Map();
   (model.layers?.server || []).forEach((r, rank) => r.ids.forEach((id) => rankOf.set(id, r.roots ? Infinity : rank)));

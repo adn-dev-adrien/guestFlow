@@ -12,6 +12,7 @@ const { validateRecipe } = require('../store');
 const { resolvePlatformCleaningFees, diffPlatformCleaningFees } = require('../platformCleaningFee');
 const { createTariffRecipeModel } = require('../model');
 const { buildModel: buildPropertiesModel } = require('../../../domains/catalogue/models/propertiesModel');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const shipped = (file) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'recipes', file), 'utf8'));
 
@@ -26,6 +27,7 @@ const errorOf = (json) => validateRecipe(json).error;
 
 function createDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE platforms (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL, commissionPercent REAL NOT NULL DEFAULT 0);
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, basePriceIncludedGuests INTEGER DEFAULT 0,

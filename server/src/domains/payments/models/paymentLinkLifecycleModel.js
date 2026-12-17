@@ -20,8 +20,8 @@ function listPaymentLinksByStatusAndId(db, ofSale, ORPHAN, SUPERSEDED) {
     SELECT l.id,
            CASE WHEN r.id IS NULL THEN ? WHEN r.kind = 'superseded' OR c.kind = 'superseded' THEN ? END AS reason
       FROM payment_links l
-      LEFT JOIN reservations r ON r.id = l.reservationId
-      LEFT JOIN reservations c ON c.id = r.convertedReservationId
+      LEFT JOIN read_reservations r ON r.id = l.reservationId
+      LEFT JOIN read_reservations c ON c.id = r.convertedReservationId
      WHERE l.status = 'open'${ofSale} AND (r.id IS NULL OR r.kind IN ('cancelled', 'superseded') OR c.kind IN ('cancelled', 'superseded'))
      ORDER BY l.id
   `).all(ORPHAN, SUPERSEDED);
@@ -47,8 +47,8 @@ function listPaymentLinksByStatus(db, ph0, ...prest0) {
   return db.prepare(`
     SELECT l.id AS linkId, r.id AS rowId
       FROM payment_links l
-      JOIN reservations r ON r.id = l.reservationId
-      LEFT JOIN reservations c ON c.id = r.convertedReservationId
+      JOIN read_reservations r ON r.id = l.reservationId
+      LEFT JOIN read_reservations c ON c.id = r.convertedReservationId
      WHERE l.status = 'open' AND COALESCE(c.kind, r.kind) IN ('devis', 'reservation')
        ${ph0}
      ORDER BY l.id
@@ -60,7 +60,7 @@ function prepareUpdatePaymentLinksTakenByReservationId(db) {
 }
 
 function findReservationsById(db, id) {
-  return db.prepare('SELECT reservationNumber FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT reservationNumber FROM read_reservations WHERE id = ?').get(id);
 }
 
 function runArrivedSql(db, ARRIVED_SQL, ...args) {

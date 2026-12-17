@@ -27,9 +27,9 @@ function listPending({ db, hotelIds, today }) {
   if (propertyIds.length === 0) return [];
   const rows = db.prepare(`
     SELECT r.id, r.propertyId, r.startDate, r.endDate, r.platform, p.name AS propertyName
-    FROM reservations r
-    JOIN properties p ON p.id = r.propertyId
-    JOIN ical_sources s ON s.id = r.sourceIcalSourceId
+    FROM read_reservations r
+    JOIN read_properties p ON p.id = r.propertyId
+    JOIN read_ical_sources s ON s.id = r.sourceIcalSourceId
     WHERE r.kind = 'reservation' AND r.startDate >= ? AND r.sourceType = 'ical'
       AND (lower(s.platformKey) = 'booking' OR (lower(s.platformKey) = 'lodgify' AND s.isActive = 1))
       AND r.propertyId IN (${propertyIds.map(() => '?').join(',')})

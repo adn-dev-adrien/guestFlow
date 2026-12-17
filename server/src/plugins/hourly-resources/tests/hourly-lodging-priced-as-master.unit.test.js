@@ -11,6 +11,7 @@ if (!requirePlugins(['hourly-resources'])) return;
 const head = require('../bookingPricing');
 const master = require('./masterBookingPricing.oracle');
 const { explicitHourlyRates } = require('../migrations');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const COLUMNS = ['id', 'name', 'price', 'priceType', 'showsPlanningCard', 'sellableExternally', 'slotDuration', 'openTime', 'closeTime', 'minimumUsageMinutes', 'hourlyEveningStart', 'hourlyEveningRate',
   'hourlyNextDayRate', 'hourlyNextEveningRate', 'hourlyExternalDayRate', 'hourlyExternalEveningRate', 'hourlyExternalNextDayRate', 'hourlyExternalNextEveningRate',
@@ -30,6 +31,7 @@ const ROWS = [
   { ...base, id: 9, name: 'not sold outside, outside set', sellableExternally: 0, price: 30, slotDuration: 60, hourlyEveningStart: '20:00', hourlyEveningRate: 50, hourlyExternalDayRate: 50, hourlyExternalEveningRate: 70 },
 ];
 const db = new Database(':memory:');
+shimReadViews(db);
 db.exec(`CREATE TABLE resources (${COLUMNS.map((c) => `${c} ${INTEGERS.includes(c) ? 'INTEGER' : (TEXTS.includes(c) ? 'TEXT' : 'REAL')}`).join(', ')})`);
 const insert = db.prepare(`INSERT INTO resources (${COLUMNS.join(',')}) VALUES (${COLUMNS.map((c) => `@${c}`).join(',')})`);
 ROWS.forEach((row) => insert.run(Object.fromEntries(COLUMNS.map((c) => [c, row[c] === undefined ? null : row[c]]))));
@@ -106,6 +108,7 @@ test('the migration fills an outside first hour only for a resource sold outside
   assert.equal(MIGRATED[4].hourlyExternalDayRate, 30);
   assert.equal(MIGRATED[1].hourlyExternalWeekendDayRate, 50);
   const again = new Database(':memory:');
+  shimReadViews(again);
   again.exec(`CREATE TABLE resources (${COLUMNS.map((c) => `${c} ${INTEGERS.includes(c) ? 'INTEGER' : (TEXTS.includes(c) ? 'TEXT' : 'REAL')}`).join(', ')})`);
   again.prepare(`INSERT INTO resources (${COLUMNS.join(',')}) VALUES (${COLUMNS.map((c) => `@${c}`).join(',')})`)
     .run(Object.fromEntries(COLUMNS.map((c) => [c, { ...ROWS[0], hourlyExternalWeekendDayRate: 99 }[c] ?? null])));

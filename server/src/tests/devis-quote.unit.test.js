@@ -16,6 +16,7 @@ const Database = require('better-sqlite3');
 
 const { recomputeDevisQuote, fullPaymentCents, fullPaymentComponents } = require('../domains/devis/utils/devisQuote');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { shimReadViews } = require('./readViewsFixture');
 
 // ---------- Part A: agreed amount + tax decision + anti-drift + fallback ----------
 
@@ -98,6 +99,7 @@ test('recomputeDevisQuote: carries the scheduled sessions of an hourly resource'
 
 function seedDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,

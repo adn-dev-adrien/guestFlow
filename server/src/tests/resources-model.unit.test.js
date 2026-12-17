@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('./readViewsFixture');
 
 const resourcesModel = require('../domains/catalogue/models/resourcesModel');
 
@@ -52,6 +53,7 @@ const DDL = `
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.pragma('foreign_keys = ON');
   db.exec(DDL);
   db.prepare('INSERT INTO properties (id, name) VALUES (1, ?)').run('Villa A');

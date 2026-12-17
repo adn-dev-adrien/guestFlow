@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const clientsModel = require('../domains/clients/models/clientsModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 const today = localTodayIso();
 const shift = (days) => {
@@ -17,6 +18,7 @@ const shift = (days) => {
 
 function makeModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE clients (
       id INTEGER PRIMARY KEY AUTOINCREMENT, lastName TEXT, firstName TEXT, streetNumber TEXT, street TEXT,

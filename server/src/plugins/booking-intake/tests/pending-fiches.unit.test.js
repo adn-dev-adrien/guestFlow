@@ -6,9 +6,11 @@ const Database = require('better-sqlite3');
 
 const { listPending } = require('../pendingFiches');
 const { TABLE_SQL } = require('../intakesModel');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 function build(rows) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(TABLE_SQL);
   db.exec(`CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, platformKey TEXT, isActive INTEGER);

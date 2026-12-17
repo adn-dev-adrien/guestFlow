@@ -1,5 +1,5 @@
 /**
- * Saisie Gîtes de France (specs/gites-de-france-mail-intake.md). Reads the centrale's « nouvelle
+ * Saisie Gîtes de France (specs/platforms/gites-de-france-mail-intake.md). Reads the centrale's « nouvelle
  * réservation » mails in the mailbox GuestFlow sends from, and fills the matching iCal fiche — guest,
  * party, booking number, supplements and « Paiement plateforme » — through the fiche's own save path.
  */
@@ -34,7 +34,7 @@ function register(ctx) {
     { name: 'intakes_parser_version_v3', up: addParserVersionColumn },
   ]);
 
-  // specs/gites-de-france-mail-intake.md rule 36 (audit R42-EXT-L2 class) — a key names a logement of the core, or one already stored (a deleted
+  // specs/platforms/gites-de-france-mail-intake.md rule 36 (audit R42-EXT-L2 class) — a key names a logement of the core, or one already stored (a deleted
   // logement's line never blocks a save). A phantom key bypassed the « nothing tied yet » skip and tied a logement
   // created later to a listing nobody chose.
   const unknownLogementKey = (raw) => {
@@ -42,7 +42,7 @@ function register(ctx) {
     try { map = JSON.parse(raw || '{}'); } catch { return null; }
     let stored = {};
     try { stored = JSON.parse(ctx.settings.get('giteNumbers') || '{}') || {}; } catch { /* unreadable: nothing exempt */ }
-    const allowed = new Set([...ctx.db.prepare('SELECT id FROM properties').all().map((r) => String(r.id)), ...Object.keys(stored)]);
+    const allowed = new Set([...ctx.db.prepare('SELECT id FROM read_properties').all().map((r) => String(r.id)), ...Object.keys(stored)]);
     // Audit R43-DB-L1 — the key as written, never its number: « 01 » is not logement 1 to every reader.
     return Object.keys(map || {}).some((k) => !allowed.has(k)) ? 'Logement inconnu.' : null;
   };
@@ -83,7 +83,7 @@ function register(ctx) {
     },
     readMails: (cfg, handlers) => sdk.mailbox.readMailsFrom({ ...cfg, ...handlers, log: (line) => ctx.log.warn(line) }),
     findReservations: ({ propertyIds, startDate, endDate }) => ctx.db.prepare(`
-      SELECT id, propertyId, platform, kind, sourceType, icalSyncLocked, platformGrossAmount, cancelledAt FROM reservations
+      SELECT id, propertyId, platform, kind, sourceType, icalSyncLocked, platformGrossAmount, cancelledAt FROM read_reservations
       WHERE propertyId IN (${propertyIds.map(() => '?').join(',')}) AND startDate = ? AND endDate = ?`)
       .all(...propertyIds, startDate, endDate),
     commissionPercent: (platform) => Number((platforms().findByName(platform) || {}).commissionPercent || 0),

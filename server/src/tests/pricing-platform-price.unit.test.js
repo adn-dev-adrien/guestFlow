@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const platformPrice = require('../domains/pricing/utils/pricing/platformPrice');
 const engine = require('../domains/pricing/utils/pricing');
+const { shimReadViews } = require('./readViewsFixture');
 const { settingsSchema } = platformPrice;
 
 const { resolvePlatformPrice, grossFromNet } = platformPrice;
@@ -65,6 +66,7 @@ test('rule 50 — settingsSchema: a global commission rate below 100, no mode (i
 
 function engineDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT NOT NULL, depositPercent REAL DEFAULT 30, depositDaysBefore INTEGER DEFAULT 30,
       balanceDaysBefore INTEGER DEFAULT 7, defaultCheckIn TEXT DEFAULT '15:00', defaultCheckOut TEXT DEFAULT '10:00',

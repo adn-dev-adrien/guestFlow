@@ -1,7 +1,7 @@
 // The reads of finance/models/prepaidReceipts.js.
 
 function stayRow(database, id) {
-  return database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(id));
+  return database.prepare('SELECT * FROM read_reservations WHERE id = ?').get(Number(id));
 }
 
 function isReconciled(database, stayId, ledgerKey) {

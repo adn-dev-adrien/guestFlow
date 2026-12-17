@@ -3,7 +3,7 @@
  */
 
 function listReservationCustomOptionsByReservationId(db, notDepartureCharge, id) {
-  return db.prepare(`SELECT id as customOptionId, acompteContribTtc FROM reservation_custom_options WHERE reservationId = ?${notDepartureCharge}`).all(id);
+  return db.prepare(`SELECT id as customOptionId, acompteContribTtc FROM read_reservation_custom_options WHERE reservationId = ?${notDepartureCharge}`).all(id);
 }
 
 function pragmaTableInfo(db, table) {
@@ -11,7 +11,7 @@ function pragmaTableInfo(db, table) {
 }
 
 function listTableByReservationId(db, ph0, article, table, reservationId) {
-  return db.prepare(`SELECT ${ph0}${article}, acompteContribTtc FROM ${table} WHERE reservationId = ?`).all(reservationId);
+  return db.prepare(`SELECT ${ph0}${article}, acompteContribTtc FROM read_${table} WHERE reservationId = ?`).all(reservationId);
 }
 
 function updateTableColumn(db, table, column, ph2, valuesByKey, reservationId, pa2) {
@@ -20,16 +20,16 @@ function updateTableColumn(db, table, column, ph2, valuesByKey, reservationId, p
 
 function listLineContribsOfStay(db, key, totalCol, table, ph3, id) {
   return db.prepare(`SELECT ${key} AS k, ${totalCol} AS total, COALESCE(inComplement, 0) AS forced,
-      COALESCE(offered, 0) AS offered, acompteContribTtc FROM ${table} WHERE reservationId = ?${ph3}`).all(id);
+      COALESCE(offered, 0) AS offered, acompteContribTtc FROM read_${table} WHERE reservationId = ?${ph3}`).all(id);
 }
 
 function findReservationsContribHit(db, reservationId) {
-  return db.prepare(`SELECT 1 AS hit FROM reservations WHERE id = ? AND (accommodationAcompteContribTtc IS NOT NULL
+  return db.prepare(`SELECT 1 AS hit FROM read_reservations WHERE id = ? AND (accommodationAcompteContribTtc IS NOT NULL
     OR accommodationSoldeContribTtc IS NOT NULL OR touristTaxAcompteContribTtc IS NOT NULL OR touristTaxSoldeContribTtc IS NOT NULL)`).get(reservationId);
 }
 
 function findLineContribHit(db, table, reservationId) {
-  return db.prepare(`SELECT 1 AS hit FROM ${table} WHERE reservationId = ? AND (acompteContribTtc IS NOT NULL OR soldeContribTtc IS NOT NULL) LIMIT 1`).get(reservationId);
+  return db.prepare(`SELECT 1 AS hit FROM read_${table} WHERE reservationId = ? AND (acompteContribTtc IS NOT NULL OR soldeContribTtc IS NOT NULL) LIMIT 1`).get(reservationId);
 }
 
 module.exports = {

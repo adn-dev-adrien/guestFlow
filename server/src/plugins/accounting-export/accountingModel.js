@@ -105,7 +105,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
   const frozenSplitsOf = (row) => {
     if (!hasFrozenSplits) return new Map();
     const parsed = (raw) => { try { const lines = JSON.parse(raw); return Array.isArray(lines) ? lines : null; } catch { return null; } };
-    return new Map(database.prepare('SELECT paidDate, linesJson FROM receipt_line_splits WHERE reservationId = ?').all(Number(row.id))
+    return new Map(database.prepare('SELECT paidDate, linesJson FROM read_receipt_line_splits WHERE reservationId = ?').all(Number(row.id))
       .map((split) => [split.paidDate, parsed(split.linesJson)]).filter(([, lines]) => lines));
   };
   const surchargeCol = hasReservationColumn('extraGuestComplementSurcharge')
@@ -132,7 +132,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
   // without the table (a minimal test one) simply has none.
   const hasInstallments = hasTable(database, 'reservation_installments');
   const installmentClause = hasInstallments
-    ? `OR EXISTS (SELECT 1 FROM reservation_installments i WHERE i.reservationId = r.id AND i.paid = 1 AND i.paidDate >= ? AND i.paidDate < ?)`
+    ? `OR EXISTS (SELECT 1 FROM read_reservation_installments i WHERE i.reservationId = r.id AND i.paid = 1 AND i.paidDate >= ? AND i.paidDate < ?)`
     : '';
   // specs/accounting/accounting-books-the-money-collected.md rule 14 — the split frozen when the installment was
   // collected. A schema without the column (older test fixtures) reads NULL: the live split.
@@ -156,7 +156,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
   const settlementsStore = buildSettlementsModel(database);
   const hasSettlements = hasTable(database, 'payment_settlements');
   const settlementClause = hasSettlements
-    ? 'OR EXISTS (SELECT 1 FROM payment_settlements s WHERE s.reservationId = r.id AND s.paidDate >= ? AND s.paidDate < ?)'
+    ? 'OR EXISTS (SELECT 1 FROM read_payment_settlements s WHERE s.reservationId = r.id AND s.paidDate >= ? AND s.paidDate < ?)'
     : '';
   // Tax collected at check-in (→ complement) only when WE charge the guest directly, i.e. a non-direct platform that
   // does NOT collect the tax from the guest (case 3 « owner » of specs/tourist-tax/per-platform-tourist-tax-three-way.md).
@@ -174,7 +174,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
     const splits = new Map();
     const row = database.prepare(`
       SELECT r.*, c.firstName, c.lastName, p.name AS propertyName
-        FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId
+        FROM read_reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN read_properties p ON p.id = r.propertyId
        WHERE r.id = ?`).get(Number(reservationId));
     const paid = kind === 'deposit'
       ? row && Number(row.depositPaid) && !Number(row.depositPaidCash || 0) && !Number(row.installmentsPaidAmount || 0)
@@ -227,9 +227,9 @@ function createAccountingModel(database, { settings = createAccountSettings(data
                  ${installmentCols},
                  c.firstName, c.lastName,
                  p.name AS propertyName
-          FROM reservations r
+          FROM read_reservations r
           JOIN read_clients c ON r.clientId = c.id
-          JOIN properties p ON r.propertyId = p.id
+          JOIN read_properties p ON r.propertyId = p.id
           -- specs/payments/payment-schedule-and-cancellation.md §3.6 rule 34 — a stay cancelled for non-payment
           -- keeps kind = 'cancelled', which drops it from every operational read at once. Accounting
           -- is the one deliberate exception: the acompte it collected was booked in a month that may
@@ -266,14 +266,14 @@ function createAccountingModel(database, { settings = createAccountSettings(data
         taxContextOf,
         settlementsOf: (id) => settlementsStore.listFor(id),
         installmentsOf: (id) => (hasInstallments
-          ? database.prepare(`SELECT id, number, amountCents, paidDate, paid, ${paidSplitCol} FROM reservation_installments WHERE reservationId = ? ORDER BY number`).all(id)
+          ? database.prepare(`SELECT id, number, amountCents, paidDate, paid, ${paidSplitCol} FROM read_reservation_installments WHERE reservationId = ? ORDER BY number`).all(id)
           : []),
       });
   };
 
   // The TTC each revenue bucket of the paid solde was captured with (`computeBucketTtcsFromContribs`), keyed like the entry's buckets; null while nothing was captured.
   const frozenSoldeWeights = (reservationId, sample) => {
-    const stay = database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(reservationId));
+    const stay = database.prepare('SELECT * FROM read_reservations WHERE id = ?').get(Number(reservationId));
     if (!stay || Number(stay.balancePaid || 0) !== 1) return null;
     const perLineData = buildPerLineData(database, stay);
     if (!perLineData || !perLineData.hasContribs) return null;
@@ -361,7 +361,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
   };
   const stayReadsSaleLines = (reservationId) => {
     if (!hasReservationColumn('readsSaleLines')) return false;
-    const stay = database.prepare('SELECT readsSaleLines FROM reservations WHERE id = ?').get(Number(reservationId));
+    const stay = database.prepare('SELECT readsSaleLines FROM read_reservations WHERE id = ?').get(Number(reservationId));
     return Boolean(stay && Number(stay.readsSaleLines) === 1);
   };
   // The stay's refunds on the books before `row`, in the order they were made.
@@ -441,7 +441,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
       const account = String(settings.read().platformPenaltyAccount || PLATFORM_PENALTY_ACCOUNT);
       const stayOf = database.prepare(`
         SELECT r.id, r.platform, r.finalPrice, c.firstName, c.lastName, p.name AS propertyName
-        FROM reservations r JOIN read_clients c ON c.id = r.clientId JOIN properties p ON p.id = r.propertyId WHERE r.id = ?`);
+        FROM read_reservations r JOIN read_clients c ON c.id = r.clientId JOIN read_properties p ON p.id = r.propertyId WHERE r.id = ?`);
       return penalties.listByDate({ from, before })
         .map((penalty) => buildPenaltyEntry(penalty, stayOf.get(penalty.reservationId), account))
         .filter(Boolean);

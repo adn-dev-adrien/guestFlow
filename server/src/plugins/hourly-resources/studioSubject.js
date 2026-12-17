@@ -19,13 +19,13 @@ function createBathSubject({ db }) {
     icon: 'bath',
     group: 'places',
     order: 20,
-    instances: () => db().prepare("SELECT id, name FROM resources WHERE priceType = 'per_hour' AND sellableExternally = 1 ORDER BY name").all()
+    instances: () => db().prepare("SELECT id, name FROM read_resources WHERE priceType = 'per_hour' AND sellableExternally = 1 ORDER BY name").all()
       .map((r) => ({ id: String(r.id), name: r.name })),
     facts: () => ({ gateAccess: registry.isLive('gate-access') }),
     card: {
       kind: 'session',
       sample: (id) => {
-        const row = db().prepare('SELECT name FROM resources WHERE id = ?').get(Number(id));
+        const row = db().prepare('SELECT name FROM read_resources WHERE id = ?').get(Number(id));
         return {
           resourceName: row ? row.name : '',
           date: '2026-12-12',

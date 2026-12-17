@@ -234,7 +234,7 @@ function buildGuestApi({
   });
   const shop = buildShopController({
     items, stayLines, orders, serviceHours, stock, scheduler, translator, now, fulfilment, orderCollection: collectionOf, demoPricing,
-    capacityOf: (propertyId) => Number((db().prepare('SELECT maxGuests FROM properties WHERE id = ?').get(Number(propertyId)) || {}).maxGuests) || 0,
+    capacityOf: (propertyId) => Number((db().prepare('SELECT maxGuests FROM read_properties WHERE id = ?').get(Number(propertyId)) || {}).maxGuests) || 0,
   });
 
   /**

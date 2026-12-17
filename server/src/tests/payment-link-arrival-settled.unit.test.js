@@ -12,12 +12,14 @@ const paymentLinksModel = require('../domains/payments/models/paymentLinksModel'
 const devisModel = require('../domains/devis/models/devisModel');
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
 const { processPaidLink } = require('../domains/payments/utils/paymentPollRunner');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
 function seed() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'J', 'D', 'j@x.fr')").run();
   const rid = Number(db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults, finalPrice, depositAmount, balanceAmount, depositDisabled, createdAt)

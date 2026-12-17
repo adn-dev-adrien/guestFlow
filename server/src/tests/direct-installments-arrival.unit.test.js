@@ -16,6 +16,7 @@ const { applyPaymentMark } = require('../domains/reservations/utils/reservationP
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { __test: { paymentMarkRefusal } } = require('../domains/reservations/controllers/reservationsController');
 const { createHarness, call, TODAY } = require('./directInstallmentsFixtures');
+const { shimReadViews } = require('./readViewsFixture');
 
 const stay = (extra = {}) => ({ finalPrice: 1000, depositAmount: 0, balanceAmount: 0, installmentsPaidAmount: 0, installmentsUnpaidAmount: 600, ...extra });
 
@@ -123,6 +124,7 @@ test('rule 38 — the core mark routes an installment body to the plan handler, 
 // ── Rule 35 — a bucket already collected is never zeroed ────────────────────────────────────────────
 function engineDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL, depositPercent REAL DEFAULT 30, depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,

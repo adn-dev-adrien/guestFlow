@@ -17,8 +17,8 @@ const paymentLinkLifecycleModel = require('../models/paymentLinkLifecycleModel')
 const ARRIVED_SQL = `
     SELECT l.id, l.createdAt, COALESCE(c.startDate, r.startDate) AS startDate
       FROM payment_links l
-      JOIN reservations r ON r.id = l.reservationId
-      LEFT JOIN reservations c ON c.id = r.convertedReservationId
+      JOIN read_reservations r ON r.id = l.reservationId
+      LEFT JOIN read_reservations c ON c.id = r.convertedReservationId
      WHERE l.status = 'open'
        AND l.type IN (${PRE_ARRIVAL_TYPES.map(() => '?').join(', ')})
        AND COALESCE(c.kind, r.kind) IN ('reservation', 'devis')

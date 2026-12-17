@@ -16,6 +16,7 @@ const Database = require('better-sqlite3');
 const { isChoreFreeChannel, setChoreFreeChannels, refreshChoreFreeChannels } = require('../domains/catalogue/utils/platformNameFormat');
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 // The operator ticked « Sans corvées de départ » on Airbnb.
 setChoreFreeChannels(['Airbnb']);
@@ -68,6 +69,7 @@ test('e-mails: the Airbnb cleaning line is a booked ménage, and an Airbnb guest
 
 function makeDepartureDb(platform) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE reservations (
       id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',

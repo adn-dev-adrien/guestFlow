@@ -425,16 +425,7 @@ function createPropertiesModel(database) {
     },
 
     getPlatformColors() {
-      const customRows = database.prepare(`
-        SELECT platformKey, platformColor
-        FROM ical_sources
-        WHERE isActive = 1
-          AND platformKey IS NOT NULL
-          AND trim(platformKey) != ''
-          AND platformColor IS NOT NULL
-          AND trim(platformColor) != ''
-        ORDER BY updatedAt DESC, id DESC
-      `).all();
+      const customRows = platformsPort.listActiveIcalSourceColors(database);
 
       const customColors = {};
       customRows.forEach((row) => {
@@ -482,11 +473,7 @@ function createPropertiesModel(database) {
       // Computed here rather than in the client so the page renders without doing date maths.
       let closureRanges = [];
       try {
-        closureRanges = database.prepare(`
-          SELECT startDate, endDate, label FROM establishment_closures
-          WHERE propertyId IS NULL OR propertyId = ?
-          ORDER BY startDate
-        `).all(Number(id));
+        closureRanges = platformsPort.listClosureRangesOfProperty(database, id);
       } catch (_) { closureRanges = []; } // table absent in minimal test schemas
       property.closureRanges = closureRanges;
 
@@ -559,14 +546,7 @@ function createPropertiesModel(database) {
       // are dropped BEFORE grouping so an all-internal category yields no section at all. The flat
       // `property.options` above stays untouched — the pricing engine and the SAS consume it.
       property.optionGroups = groupOptionsByCategory(property.options.filter(isClientVisibleOption));
-      property.icalSources = database.prepare(`
-        SELECT id, propertyId, name, url, platformKey, platformLabel, platformColor, isActive,
-          collectsTouristTax, touristTaxRemittedByPlatform,
-          lastSyncAt, lastSyncStatus, lastSyncMessage, lastImportedCount, createdAt, updatedAt
-        FROM ical_sources
-        WHERE propertyId = ?
-        ORDER BY name COLLATE NOCASE, id DESC
-      `).all(id);
+      property.icalSources = platformsPort.listIcalSourcesOfProperty(database, id);
 
       // The resources this property can sell, priced for it. The reservation fiche has always read
       // `propDetails.resources` to fill its « Ressources » block, but this payload never carried the
@@ -762,9 +742,7 @@ function createPropertiesModel(database) {
       const existing = database.prepare('SELECT photo FROM properties WHERE id = ?').get(id);
       if (!existing) return { ok: true };
 
-      const affectedClientIds = database
-        .prepare('SELECT DISTINCT clientId FROM reservations WHERE propertyId = ?')
-        .all(id)
+      const affectedClientIds = require('../ports/reservations').listClientIdsOfProperty(database, id)
         .map((r) => r.clientId);
 
       const documentFiles = database.prepare('SELECT filePath FROM documents WHERE propertyId = ?').all(id);
@@ -802,11 +780,7 @@ function createPropertiesModel(database) {
         .map((f) => [String(f.platform || '').trim().toLowerCase(), f]));
 
       const provider = pricingPort.settingsProvider(database);
-      const rows = database.prepare(`
-        SELECT id, name
-        FROM platforms
-        ORDER BY name COLLATE NOCASE ASC
-      `).all().map((p) => ({
+      const rows = platformsPort.listPlatformIdsAndNames(database).map((p) => ({
         id: p.id,
         name: p.name,
         commissionPercent: Number(provider.for('platformPrice', { platform: p.name }).commissionRate) || 0,

@@ -9,6 +9,7 @@ const Database = require('better-sqlite3');
 
 const reservationsModel = require('../domains/reservations/models/reservationsModel');
 const closures = require('../domains/calendar/models/establishmentClosuresModel');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
@@ -22,6 +23,7 @@ function withClosureSpy(run) {
 function model() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   return reservationsModel.create(db);
 }
@@ -50,6 +52,7 @@ test('a stay with ordinary times keeps its plain dates', () => {
 test('a closure starting the day a late check-out leaves refuses the stay (real closure row)', () => {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO establishment_closures (propertyId, label, startDate, endDate) VALUES (1, 'Travaux', '2027-05-10', '2027-05-20')").run();
   const real = closures.create(db);

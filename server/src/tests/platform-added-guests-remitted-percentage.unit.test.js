@@ -10,12 +10,14 @@ const path = require('path');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 const financeModel = require('../domains/finance/models/financeModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 const MODES = { reversed: [1, 0], remits: [1, 1] };
 
 // 2 nights × 300 = 600 ; 2 guests free ; 20 €/guest/night ; 1,20 €/adult/night ; brut 650 (supplement 120 not in it: paid party 2).
 function createDb(mode) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 0,
       depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,

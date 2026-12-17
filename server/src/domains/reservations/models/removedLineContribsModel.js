@@ -20,7 +20,7 @@ function updateReservationsRemovedLineContribs(db, json, reservationId) {
 
 function listReservationOptionLines(db, lineIdColumn, reservationId) {
   return db.prepare(`SELECT ${lineIdColumn}ro.optionId, o.title AS label, ro.acompteContribTtc, ro.soldeContribTtc
-      FROM reservation_options ro LEFT JOIN options o ON o.id = ro.optionId WHERE ro.reservationId = ?`).all(reservationId);
+      FROM reservation_options ro LEFT JOIN read_options o ON o.id = ro.optionId WHERE ro.reservationId = ?`).all(reservationId);
 }
 
 function listReservationCustomOptionLines(db, notDepartureCharge, reservationId) {
@@ -29,7 +29,7 @@ function listReservationCustomOptionLines(db, notDepartureCharge, reservationId)
 
 function listReservationResourceLines(db, lineIdColumn, reservationId) {
   return db.prepare(`SELECT ${lineIdColumn}rr.resourceId, r.name AS label, rr.acompteContribTtc, rr.soldeContribTtc
-      FROM reservation_resources rr LEFT JOIN resources r ON r.id = rr.resourceId WHERE rr.reservationId = ?`).all(reservationId);
+      FROM reservation_resources rr LEFT JOIN read_resources r ON r.id = rr.resourceId WHERE rr.reservationId = ?`).all(reservationId);
 }
 
 module.exports = {

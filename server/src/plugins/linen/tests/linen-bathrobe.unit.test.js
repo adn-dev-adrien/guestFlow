@@ -10,11 +10,13 @@ const { createBathrobeUnits } = require('../bathrobeUnits');
 const laundryModel = require('../laundryModel');
 const { simulateInventory, ALL_TYPES } = require('../linenInventory');
 const { constantSchedule } = require('./laundry-schedule-fixtures');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const ROBE = 70;
 
 function makeDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, propertyId INTEGER, startDate TEXT, endDate TEXT,
       singleBeds INTEGER DEFAULT 0, doubleBeds INTEGER DEFAULT 0, babyBeds INTEGER DEFAULT 0, adults INTEGER DEFAULT 0, teens INTEGER DEFAULT 0, children INTEGER DEFAULT 0, babies INTEGER DEFAULT 0);

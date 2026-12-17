@@ -8,6 +8,7 @@ const { validateRecipe } = require('../store');
 const { buildYearPlan, materializeClosures, missingEventYears } = require('../seasonPlan');
 const { createTariffRecipeModel } = require('../model');
 const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing').__test;
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 // specs/pricing/tariff-recipes.md (former plan step 43) — THE SHIPPED RECIPE FILE, end to end: the recipe is data,
 // and data can be wrong. Load server/src/recipes/aventura-lodge-2026.json, derive 2026 (spec §3.7
@@ -63,6 +64,7 @@ test('the shipped recipe refuses a single night on a holiday block, allows the f
 
 test('applied to a property, the shipped recipe quotes the six D-cases to the cent', () => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE platforms (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, commissionPercent REAL DEFAULT 0);
     INSERT INTO platforms (name, commissionPercent) VALUES ('Airbnb', 15.5);

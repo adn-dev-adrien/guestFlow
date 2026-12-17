@@ -5,9 +5,11 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const icalModel = require('../domains/calendar/models/icalModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT, phone TEXT);

@@ -83,7 +83,7 @@ const phoneOf = (value) => {
 function createOutsideOffer({
   db, bookings, occupancy, holds, standaloneSale = () => sdk.coreModule('standaloneSale'), clients = () => sdk.core.clients, terms = null, notify = () => {}, invoiceAtPayment = null, now = () => new Date(),
 }) {
-  const resourceOf = (resourceId) => db.prepare('SELECT * FROM resources WHERE id = ?').get(Number(resourceId)) || null;
+  const resourceOf = (resourceId) => db.prepare('SELECT * FROM read_resources WHERE id = ?').get(Number(resourceId)) || null;
   const equipment = createEquipment({ db, standaloneSale });
   const offerable = (resourceId) => {
     const resource = resourceOf(resourceId);
@@ -534,7 +534,7 @@ function createOutsideOffer({
     const rows = db.prepare(`
       SELECT b.id AS bookingId, b.resourceId, r.name AS resourceName, b.date, b.startTime AS start, b.endTime AS end,
              TRIM(COALESCE(c.firstName, '') || ' ' || COALESCE(c.lastName, '')) AS clientName
-        FROM resource_bookings b JOIN resources r ON r.id = b.resourceId LEFT JOIN read_clients c ON c.id = b.clientId
+        FROM resource_bookings b JOIN read_resources r ON r.id = b.resourceId LEFT JOIN read_clients c ON c.id = b.clientId
        WHERE b.reservationId IS NULL AND b.date >= ? AND b.date <= ?
        ORDER BY b.date, b.startTime, b.id
     `).all(String(from), String(to));

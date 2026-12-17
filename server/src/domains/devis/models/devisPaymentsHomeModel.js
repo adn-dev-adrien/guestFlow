@@ -3,7 +3,7 @@
  */
 
 function findReservationsByIdAndKind(db, devisId) {
-  return db.prepare("SELECT id FROM reservations WHERE id = ? AND kind = 'devis'").get(devisId);
+  return db.prepare("SELECT id FROM read_reservations WHERE id = ? AND kind = 'devis'").get(devisId);
 }
 
 module.exports = {

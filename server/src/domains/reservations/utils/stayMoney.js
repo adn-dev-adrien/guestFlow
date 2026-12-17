@@ -13,6 +13,7 @@
 
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const stayMoneyModel = require('../models/stayMoneyModel');
+const paymentsPort = require('../ports/payments');
 
 const MONEY_FLAGS = [
   'depositPaid', 'balancePaid', 'complementPaid', 'endOfStayComplementPaid',
@@ -38,9 +39,10 @@ function shapeOf(database) {
 
 function ownMoneySql(shape, alias) {
   const terms = shape.flags.map((flag) => `COALESCE(${alias}.${flag}, 0) = 1`);
-  if (shape.installments) terms.push(`EXISTS (SELECT 1 FROM reservation_installments i WHERE i.reservationId = ${alias}.id AND i.paid = 1)`);
+  const payments = paymentsPort.paymentMoneyTerms(shape, alias);
+  if (payments.installments) terms.push(payments.installments);
   if (shape.notes) terms.push(`(${alias}.midStaySettledNotes IS NOT NULL AND trim(${alias}.midStaySettledNotes) NOT IN ('', '[]'))`);
-  if (shape.links) terms.push(`EXISTS (SELECT 1 FROM payment_links pl WHERE pl.reservationId = ${alias}.id AND (pl.status = 'paid' OR pl.paidAt IS NOT NULL))`);
+  if (payments.links) terms.push(payments.links);
   return terms.length ? `(${terms.join(' OR ')})` : '(0)';
 }
 

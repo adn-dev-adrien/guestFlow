@@ -12,6 +12,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const bookingLinesModel = require('../domains/reservations/models/bookingLinesModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 const FULL_DDL = `
   CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, displayToClient INTEGER DEFAULT 1,
@@ -62,6 +63,7 @@ const NIGHTS = [{ date: '2027-03-08', seasonLabel: 'Standard', pricingMode: 'fix
 
 function fresh(ddl) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(ddl);
   db.prepare('INSERT INTO reservations DEFAULT VALUES').run();
   db.prepare('INSERT INTO reservations DEFAULT VALUES').run();

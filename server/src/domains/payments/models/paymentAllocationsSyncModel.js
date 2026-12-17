@@ -25,19 +25,19 @@ function createTriggerTrgAllocDirty(db, table, event, event2, row, column) {
 }
 
 function listReservationOptionsByReservationId(db, id) {
-  return db.prepare('SELECT lineId, optionId, acompteContribTtc, soldeContribTtc, COALESCE(offered, 0) AS offered FROM reservation_options WHERE reservationId = ?').all(id);
+  return db.prepare('SELECT lineId, optionId, acompteContribTtc, soldeContribTtc, COALESCE(offered, 0) AS offered FROM read_reservation_options WHERE reservationId = ?').all(id);
 }
 
 function listReservationResourcesByReservationId(db, id) {
-  return db.prepare('SELECT lineId, resourceId, acompteContribTtc, soldeContribTtc, COALESCE(offered, 0) AS offered FROM reservation_resources WHERE reservationId = ?').all(id);
+  return db.prepare('SELECT lineId, resourceId, acompteContribTtc, soldeContribTtc, COALESCE(offered, 0) AS offered FROM read_reservation_resources WHERE reservationId = ?').all(id);
 }
 
 function listReservationCustomOptionsByReservationId(db, notDepartureCharge, id) {
-  return db.prepare(`SELECT lineId, description, acompteContribTtc, soldeContribTtc FROM reservation_custom_options WHERE reservationId = ? AND COALESCE(offered, 0) = 0${notDepartureCharge}`).all(id);
+  return db.prepare(`SELECT lineId, description, acompteContribTtc, soldeContribTtc FROM read_reservation_custom_options WHERE reservationId = ? AND COALESCE(offered, 0) = 0${notDepartureCharge}`).all(id);
 }
 
 function listReservationStayLinesByReservationId(db, id) {
-  return db.prepare('SELECT id, kind FROM reservation_stay_lines WHERE reservationId = ?').all(id);
+  return db.prepare('SELECT id, kind FROM read_reservation_stay_lines WHERE reservationId = ?').all(id);
 }
 
 function listReservationInstallmentsByReservationId(db, id) {
@@ -53,23 +53,23 @@ function listPaymentTendersBySettlementId(db, id) {
 }
 
 function listReservationRefundsByReservationIdAndMethod(db, reservationId) {
-  return db.prepare("SELECT id, refundDate, method FROM reservation_refunds WHERE reservationId = ? AND method <> 'retained' ORDER BY id").all(reservationId);
+  return require('../ports/finance').listReservationRefundsByReservationIdAndMethod(db, reservationId);
 }
 
 function listReservationRefundLinesByRefundId(db, id) {
-  return db.prepare("SELECT lineRef, amountTtc, amountCents FROM reservation_refund_lines WHERE refundId = ? AND COALESCE(source, 'sale') <> 'commission'").all(id);
+  return require('../ports/finance').listReservationRefundLinesByRefundId(db, id);
 }
 
 function listReservationOptionsLineIdOptionIdByReservationId(db, reservationId) {
-  return db.prepare('SELECT lineId, optionId FROM reservation_options WHERE reservationId = ?').all(reservationId);
+  return db.prepare('SELECT lineId, optionId FROM read_reservation_options WHERE reservationId = ?').all(reservationId);
 }
 
 function listReservationResourcesLineIdResourceIdByReservationId(db, reservationId) {
-  return db.prepare('SELECT lineId, resourceId FROM reservation_resources WHERE reservationId = ?').all(reservationId);
+  return db.prepare('SELECT lineId, resourceId FROM read_reservation_resources WHERE reservationId = ?').all(reservationId);
 }
 
 function listReservationCustomOptionsLineIdDescriptionByReservationId(db, notDepartureCharge, reservationId) {
-  return db.prepare(`SELECT lineId, description FROM reservation_custom_options WHERE reservationId = ?${notDepartureCharge}`).all(reservationId);
+  return db.prepare(`SELECT lineId, description FROM read_reservation_custom_options WHERE reservationId = ?${notDepartureCharge}`).all(reservationId);
 }
 
 function listPaymentAllocationsByDocumentRefAndKind(db, documentRef, kind) {
@@ -90,7 +90,7 @@ function prepareInsertPaymentAllocations(db) {
 }
 
 function findReservationsById(db, id) {
-  return db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(id);
 }
 
 function deletePaymentAllocationsDirtyByReservationId(db, id) {
@@ -106,7 +106,7 @@ function listPaymentAllocationsDirtyByReservationId(db, reservationId) {
 }
 
 function listStaysOfAllocations(db) {
-  return db.prepare("SELECT * FROM reservations WHERE kind IN ('reservation', 'cancelled')").all();
+  return db.prepare("SELECT * FROM read_reservations WHERE kind IN ('reservation', 'cancelled')").all();
 }
 
 function prepareFindPaymentAllocationOfStay(db) {

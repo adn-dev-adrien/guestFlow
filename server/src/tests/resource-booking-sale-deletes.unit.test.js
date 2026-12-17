@@ -17,12 +17,14 @@ const { BOOKING_MONEY_MESSAGES } = require('../domains/clients/utils/deletionGua
 const hourly = optionalPlugin(() => require('../plugins/hourly-resources/migrations'));
 const needs = { skip: skipWithout(['hourly-resources']) };
 const { FAR_YEAR: Y } = require('./farYearFixture');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
 function seed() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.pragma('foreign_keys = ON');
   hourly.createTables(db);
   hourly.bookingsV2(db);

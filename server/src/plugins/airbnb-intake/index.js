@@ -43,7 +43,7 @@ function register(ctx) {
     try { map = JSON.parse(raw || '{}'); } catch { return null; }
     let stored = {};
     try { stored = JSON.parse(ctx.settings.get('listings') || '{}') || {}; } catch { /* unreadable: nothing exempt */ }
-    const allowed = new Set([...ctx.db.prepare('SELECT id FROM properties').all().map((r) => String(r.id)), ...Object.keys(stored)]);
+    const allowed = new Set([...ctx.db.prepare('SELECT id FROM read_properties').all().map((r) => String(r.id)), ...Object.keys(stored)]);
     // Audit R43-DB-L1 — the key as written, never its number: « 01 » is not logement 1 to every reader.
     return Object.keys(map || {}).some((k) => !allowed.has(k)) ? 'Logement inconnu.' : null;
   };
@@ -67,7 +67,7 @@ function register(ctx) {
 
   // Rule 11 — every property with an Airbnb iCal feed is covered without typing anything.
   const detectedListings = () => detectedFromIcal(ctx.db.prepare(
-    `SELECT propertyId, url FROM ical_sources WHERE COALESCE(isActive, 1) = 1 AND COALESCE(disabled, 0) = 0
+    `SELECT propertyId, url FROM read_ical_sources WHERE COALESCE(isActive, 1) = 1 AND COALESCE(disabled, 0) = 0
      AND lower(url) LIKE '%airbnb.%/calendar/ical/%'`).all());
   const listings = () => listingPairs({ detected: detectedListings(), manual: JSON.parse(ctx.settings.get('listings') || '{}') });
 
@@ -89,7 +89,7 @@ function register(ctx) {
     },
     readMails: (cfg, handlers) => sdk.mailbox.readMailsFrom({ ...cfg, ...handlers, log: (line) => ctx.log.warn(line) }),
     findReservations: ({ propertyIds, startDate, endDate }) => ctx.db.prepare(`
-      SELECT id, propertyId, platform, kind, sourceType, icalSyncLocked, platformGrossAmount, cancelledAt FROM reservations
+      SELECT id, propertyId, platform, kind, sourceType, icalSyncLocked, platformGrossAmount, cancelledAt FROM read_reservations
       WHERE propertyId IN (${propertyIds.map(() => '?').join(',')}) AND startDate = ? AND endDate = ?`)
       .all(...propertyIds, startDate, endDate),
     propertyOptions: (propertyId) => options().listForProperty(propertyId),

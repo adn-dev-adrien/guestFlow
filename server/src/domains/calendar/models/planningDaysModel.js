@@ -9,9 +9,9 @@ const db = require('../../../database');
 
 function createPlanningDaysModel(database) {
   const from = `
-    FROM reservations r
+    FROM read_reservations r
     JOIN read_clients c ON r.clientId = c.id
-    JOIN properties p ON r.propertyId = p.id
+    JOIN read_properties p ON r.propertyId = p.id
     WHERE r.kind = 'reservation'`;
   const arrivalsStmt = database.prepare(`
     SELECT r.id AS id, r.startDate AS date ${from} AND r.startDate BETWEEN ? AND ?

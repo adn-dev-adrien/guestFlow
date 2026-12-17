@@ -127,7 +127,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
 
   /** Rule 32 — the paid links of sales outside a stay (`saleRef`, no stay) paid on or after `startDate` (a Paris day). */
   function paidSaleLinks(startDate) {
-    return db.prepare(`SELECT l.* FROM payment_links l WHERE l.saleRef IS NOT NULL AND l.reservationId IS NULL AND ${PAID_LINK_FILTER} ORDER BY l.paidAt, l.id`).all()
+    return db.prepare(`SELECT l.* FROM read_payment_links l WHERE l.saleRef IS NOT NULL AND l.reservationId IS NULL AND ${PAID_LINK_FILTER} ORDER BY l.paidAt, l.id`).all()
       .filter((l) => (day(l.paidAt) || '') >= startDate);
   }
 
@@ -182,7 +182,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
     const custom = parseJson(settings.get('reconciliationPlatformPatterns'), {});
     const rates = {};
     try {
-      db.prepare('SELECT name, commissionPercent FROM platforms').all().forEach((p) => { rates[p.name] = Number(p.commissionPercent) || 0; });
+      db.prepare('SELECT name, commissionPercent FROM read_platforms').all().forEach((p) => { rates[p.name] = Number(p.commissionPercent) || 0; });
     } catch { /* no platforms table: no commission guess */ }
     const fee = parseJson(settings.get('reconciliationAcquiringFee'), null) || DEFAULT_ACQUIRING_FEE;
     const card = Number(settings.get('reconciliationCardFeePercent'));
@@ -682,7 +682,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
       tokens, offset, startDate: data.startDate, ...readers,
       count: (needles) => {
         const { sql, params } = ficheFilter(needles);
-        return db.prepare(`SELECT COUNT(*) AS n FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId
+        return db.prepare(`SELECT COUNT(*) AS n FROM read_reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN read_properties p ON p.id = r.propertyId
           WHERE COALESCE(r.kind, 'reservation') = 'reservation' AND r.cancelledAt IS NULL${sql}`).get(...params).n;
       },
       page: (needles, from, limit) => {
@@ -698,7 +698,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
     return errors.map((e) => {
       const m = /^pairs\.(\d+)$/.exec(e.field || '');
       if (e.code !== 'UNKNOWN_RECEIPT' || !m) return e;
-      const row = db.prepare('SELECT endDate FROM reservations WHERE id = ?').get(Number(pairs[Number(m[1])].reservationId));
+      const row = db.prepare('SELECT endDate FROM read_reservations WHERE id = ?').get(Number(pairs[Number(m[1])].reservationId));
       return row && day(row.endDate) < data.startDate
         ? { ...e, code: 'RESERVATION_OUT_OF_SCOPE', message: 'Cette réservation est hors du périmètre du rapprochement.' } : e;
     });
@@ -759,7 +759,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
 
   /** The sweep of every read: a declaration the server missed the event of (stopped in between) completes here. */
   function completionSweep() {
-    compute().openReceipts.filter((r) => r.ledgerKey === 'balance' && !r.paid && Number((db.prepare('SELECT platformPenaltyAmount AS p FROM reservations WHERE id = ?').get(r.reservationId) || {}).p) > 0)
+    compute().openReceipts.filter((r) => r.ledgerKey === 'balance' && !r.paid && Number((db.prepare('SELECT platformPenaltyAmount AS p FROM read_reservations WHERE id = ?').get(r.reservationId) || {}).p) > 0)
       .forEach((r) => { completeIfCovered(compute(), r.reservationId); });
   }
 
@@ -906,7 +906,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
     events.listTransfers().forEach((row) => {
       const tx = data.txById.get(row.creditId);
       const gone = !tx || (data.allocatedOf.get(tx.id) || 0) > 0 || model.outsideIds().has(tx.id);
-      const devis = db.prepare("SELECT kind, convertedReservationId FROM reservations WHERE id = ?").get(row.devisId);
+      const devis = db.prepare("SELECT kind, convertedReservationId FROM read_reservations WHERE id = ?").get(row.devisId);
       // A row of a paid link (`link:<id>`, no bank credit) leaves only when its devis is converted; one of a deleted devis (no row to look at), when its credit is reconciled.
       if (String(row.creditId).startsWith('link:')) { if (devis && devis.convertedReservationId) events.resolveTransfer(row.creditId, row.devisId); return; }
       if (row.reason === 'deleted') { if (gone) events.resolveTransfersOfCredit(row.creditId); return; }
@@ -1248,7 +1248,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
       if (!isName(transactionId) || !isName(ledgerKey) || !Number.isSafeInteger(id) || id < 0) return wrongShape();
       // Rule 68 reading (audit R42-EXT-L1) — a stay or a credit that names nothing is refused, nothing stored: a pair kept
       // for a stay id not yet given hid that stay's proposal once it was created.
-      const known = id === 0 ? compute().receiptsByKey.has(`0|${ledgerKey}`) : Boolean(db.prepare('SELECT 1 FROM reservations WHERE id = ?').get(id));
+      const known = id === 0 ? compute().receiptsByKey.has(`0|${ledgerKey}`) : Boolean(db.prepare('SELECT 1 FROM read_reservations WHERE id = ?').get(id));
       if (!known) return unknownReservation();
       if (!transactions.get(transactionId)) return unknownTransaction();
       const txIdsOf = (p) => (p.parts ? p.parts.map((x) => x.transactionId) : [p.transactionId]);

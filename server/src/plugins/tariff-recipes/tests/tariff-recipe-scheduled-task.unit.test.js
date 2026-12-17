@@ -5,12 +5,14 @@ const Database = require('better-sqlite3');
 const { createTariffRecipeModel } = require('../model');
 const { validateRecipe } = require('../store');
 const { runTariffRecipeHorizonPass } = require('../horizon');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 // specs/pricing/tariff-recipes.md §3.2 rule 12 — the horizon pass extends only when a year is missing,
 // journals exactly one pending alert per generated year, and is idempotent on a second run.
 
 function createDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, basePriceIncludedGuests INTEGER DEFAULT 0,
       tariffRecipeId TEXT DEFAULT '', tariffRecipeVersion TEXT DEFAULT '',

@@ -7,11 +7,13 @@ const Database = require('better-sqlite3');
 
 const handoutsModule = require('../../../domains/reservations/utils/equipmentHandouts');
 const { createBathrobeUnits } = require('../bathrobeUnits');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const ROBE = 70;
 
 function makeDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, propertyId INTEGER, startDate TEXT, endDate TEXT, adults INTEGER DEFAULT 0, teens INTEGER DEFAULT 0);
     CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, countsAsBathrobe INTEGER DEFAULT 0, displayToClient INTEGER DEFAULT 1);

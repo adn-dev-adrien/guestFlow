@@ -18,9 +18,9 @@ function createEquipmentHandouts(db) {
     const optionOf = (ref) => { const match = OPTION_REF.exec(String(ref || '')); return match ? Number(match[1]) : null; };
     const hosted = db.prepare(`
       SELECT rr.reservationId AS reservationId, rr.sessions AS sessions, res.equipmentArticleRef AS ref
-        FROM reservation_resources rr
-        JOIN resources res ON res.id = rr.resourceId
-        JOIN reservations r ON r.id = rr.reservationId
+        FROM read_reservation_resources rr
+        JOIN read_resources res ON res.id = rr.resourceId
+        JOIN read_reservations r ON r.id = rr.reservationId
        WHERE r.kind = 'reservation' AND rr.sessions IS NOT NULL AND res.equipmentArticleRef LIKE 'option:%'
     `).all();
     for (const row of hosted) {
@@ -37,7 +37,7 @@ function createEquipmentHandouts(db) {
       const outside = db.prepare(`
         SELECT rb.date AS date, rb.people AS people, res.equipmentArticleRef AS ref
           FROM resource_bookings rb
-          JOIN resources res ON res.id = rb.resourceId
+          JOIN read_resources res ON res.id = rb.resourceId
          WHERE rb.reservationId IS NULL AND rb.people > 0 AND rb.date >= ? AND rb.date <= ?
            AND res.equipmentArticleRef LIKE 'option:%' ${bookings.has('noShowAt') ? 'AND rb.noShowAt IS NULL' : ''}
       `).all(from, to);
@@ -56,7 +56,7 @@ function createEquipmentHandouts(db) {
          WHERE rb.reservationId IS NULL AND rb.date >= ? AND rb.date <= ? ${bookings.has('noShowAt') ? 'AND rb.noShowAt IS NULL' : ''}
            AND s.status <> 'cancelled' AND s.cancelledAt IS NULL AND l.cancelledAt IS NULL
            AND (l.fulfilmentRef IS NULL OR l.fulfilmentRef NOT LIKE '%:equipment')
-           AND l.articleRef IN (SELECT DISTINCT equipmentArticleRef FROM resources WHERE equipmentArticleRef LIKE 'option:%')
+           AND l.articleRef IN (SELECT DISTINCT equipmentArticleRef FROM read_resources WHERE equipmentArticleRef LIKE 'option:%')
       `).all(from, to);
       for (const row of sold) {
         const optionId = optionOf(row.ref);

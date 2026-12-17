@@ -3,15 +3,15 @@
  */
 
 function findResourcesById(db, id) {
-  return db.prepare('SELECT name FROM resources WHERE id = ?').get(id);
+  return db.prepare('SELECT name FROM read_resources WHERE id = ?').get(id);
 }
 
 function findPropertiesById(db, propertyId) {
-  return db.prepare('SELECT latestCheckIn FROM properties WHERE id = ?').get(propertyId);
+  return db.prepare('SELECT latestCheckIn FROM read_properties WHERE id = ?').get(propertyId);
 }
 
 function findReservationOptionsByReservationIdAndAutoOptionType(db, reservationId, EARLY) {
-  return db.prepare(`SELECT ro.lineId, ro.inComplement, ro.offered, ro.acompteContribTtc, ro.soldeContribTtc FROM reservation_options ro JOIN options o ON o.id = ro.optionId
+  return db.prepare(`SELECT ro.lineId, ro.inComplement, ro.offered, ro.acompteContribTtc, ro.soldeContribTtc FROM reservation_options ro JOIN read_options o ON o.id = ro.optionId
     WHERE ro.reservationId = ? AND o.autoOptionType = ? ORDER BY ro.lineId LIMIT 1`).get(reservationId, EARLY);
 }
 
@@ -32,7 +32,7 @@ function updateReservationsEarlyArrivalDueTime(db, dueTime, id) {
 }
 
 function findReservationsById(db, id) {
-  return db.prepare('SELECT p.name FROM reservations r LEFT JOIN properties p ON p.id = r.propertyId WHERE r.id = ?').get(id);
+  return db.prepare('SELECT p.name FROM reservations r LEFT JOIN read_properties p ON p.id = r.propertyId WHERE r.id = ?').get(id);
 }
 
 module.exports = {

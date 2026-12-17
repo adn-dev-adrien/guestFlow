@@ -39,7 +39,7 @@ function createMollieConnection({
   const token = () => String(settings.get('mollieAccessToken') || '').trim();
   const parse = (raw) => { try { return raw ? JSON.parse(raw) : null; } catch { return null; } };
 
-  const paidLinks = () => db.prepare("SELECT * FROM payment_links WHERE status = 'paid'").all();
+  const paidLinks = () => db.prepare("SELECT * FROM read_payment_links WHERE status = 'paid'").all();
   const invoices = () => invoiceSources(now().toISOString().slice(0, 10));
 
   return {

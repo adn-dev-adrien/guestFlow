@@ -20,6 +20,7 @@ const ALLOWED = new Map([
   ['domains/reservations/models/reservationsModelSasLines.js|DELETE FROM reservation_custom_options WHERE id = ?', 'deletes a row the arrival SAS rewrite read with sasArrivalOrigin = 1'],
   ['domains/reservations/models/departureChargeLinesModel.js|SELECT COALESCE(MAX(sortOrder), -1) AS m FROM reservation_custom_options', 'the departure lines\' own writer'],
   ['domains/reservations/models/departureChargeLinesModel.js|DELETE FROM reservation_custom_options WHERE id = ?', 'the departure lines\' own writer'],
+  ['domains/reservations/models/readViews.js|FROM reservation_custom_options', 'the published view itself: a projection of the table, no row read'],
   ['migrations/sasUpsellOptionMigration.js|DELETE FROM reservation_custom_options WHERE id = ?', 'deletes a row the migration read with sasArrivalOrigin = 1'],
 ]);
 
@@ -34,7 +35,7 @@ test('rule 90.2 — every read of reservation_custom_options leaves the departur
   for (const file of sources(ROOT)) {
     const lines = fs.readFileSync(file, 'utf8').split('\n');
     lines.forEach((line, index) => {
-      if (!/FROM\s+reservation_custom_options\b/.test(line)) return;
+      if (!/FROM\s+(?:read_)?reservation_custom_options\b/.test(line)) return;
       const statement = lines.slice(Math.max(0, index - 2), index + 4).join('\n');
       if (GUARDS.some((guard) => guard.test(statement))) return;
       const name = path.relative(ROOT, file);

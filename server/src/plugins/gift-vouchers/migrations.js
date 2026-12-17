@@ -331,7 +331,7 @@ const vouchersDeleted = (db) => {
 const vouchersWeekendWindow = (db) => {
   const tables = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((row) => row.name));
   if (!tables.has('resources')) return;
-  const eveningOf = db.prepare('SELECT hourlyEveningStart FROM resources WHERE id = ?');
+  const eveningOf = db.prepare('SELECT hourlyEveningStart FROM read_resources WHERE id = ?');
   const legacyOf = (resourceId) => {
     const row = eveningOf.get(resourceId);
     // Read exactly as `legacyWindow` of the hourly resources reads it (`H:MM` or `HH:MM`, written back as `HH:MM`), so the voucher and its bath carry the same snapshot.
