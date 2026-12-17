@@ -18,10 +18,10 @@ test('rule 2 — « Facture en attente » with « Réessayer » while Qonto is t
   expect(onIssue).toHaveBeenCalledTimes(1);
 });
 
-test('rule 2 — Qonto asking for the address: the client’s address is asked on his card, and « Créer la facture » retries', () => {
+test('sale-invoice-billing-address rule 9 — no address is asked any more: a refusal is shown and « Créer la facture » retries', () => {
   const onIssue = vi.fn();
-  render(<DialogProvider><BookingInvoiceBlock {...base} offered={false} booking={owed({ state: 'needs-address', error: null })} onIssue={onIssue} /></DialogProvider>);
-  expect(screen.getByText(/Qonto demande l’adresse du client/)).toBeInTheDocument();
+  render(<DialogProvider><BookingInvoiceBlock {...base} offered={false} booking={owed({ state: 'failed', error: 'adresse refusée' })} onIssue={onIssue} /></DialogProvider>);
+  expect(screen.getByText('Facture non créée : adresse refusée')).toBeInTheDocument();
   expect(screen.queryByLabelText(/Code postal/)).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Créer la facture' }));
   expect(onIssue).toHaveBeenCalledTimes(1);
