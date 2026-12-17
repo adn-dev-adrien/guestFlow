@@ -276,6 +276,10 @@ function create({ accountPlan }) {
     if (entry.mollieKind === 'link') {
       return [line('mollieDebit', 'debit', ttc, { account: accounts.clearing }), line('customer', 'credit', ttc)];
     }
+    // A refund Mollie made: the client is owed it back, Mollie no longer owes it to us.
+    if (entry.mollieKind === 'refund') {
+      return [line('customer', 'debit', ttc), line('mollieClearing', 'credit', ttc, { account: accounts.clearing })];
+    }
     const debitAccount = entry.mollieKind === 'credit' ? accounts.bank : accounts.fee;
     return [line('mollieDebit', 'debit', ttc, { account: debitAccount }), line('mollieClearing', 'credit', ttc, { account: accounts.clearing })];
   }

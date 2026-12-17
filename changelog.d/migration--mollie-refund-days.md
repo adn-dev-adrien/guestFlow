@@ -1,0 +1,1 @@
+- `reconciliation_v11` (online-payment plugin) adds the nullable column `mollie_payment_splits.refundDays`. No row is touched: a refund stored before stays netted off its link on the payment day, so a month already exported keeps its cents.

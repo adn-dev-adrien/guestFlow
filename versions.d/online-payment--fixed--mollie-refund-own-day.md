@@ -1,0 +1,1 @@
+- Un remboursement Mollie est comptabilisé à sa propre date : le mois du paiement remboursé ne bouge plus et le compte d'attente se solde.
