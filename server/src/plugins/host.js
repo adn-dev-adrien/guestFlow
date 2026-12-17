@@ -166,7 +166,8 @@ function housekeeping({ model, ids, now = new Date(), copyOf = runningCopy }) {
   ids.forEach((id) => {
     const row = model.get(id);
     if (row && row.rollbackUntil && Date.parse(row.rollbackUntil) <= now.getTime()) model.expireRollback(id);
-    if (s.mode !== 'packages') return;
+    // An update in flight has unpacked a version the row does not record yet: pruning now would delete it.
+    if (s.mode !== 'packages' || s.updating) return;
     const fresh = model.get(id);
     const keep = [];
     if (fresh && fresh.source === 'registry') keep.push(fresh.version);
