@@ -673,10 +673,12 @@ const step = {
       .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'fr'));
 
     // Rules 16, 39, 40: a line's own discount, then the stay discount aimed at the extras (or at everything) shared out in cents.
-    // A platform stay's gross pin supersedes the stay discount (rule 16): it keeps the target `nights`' own behaviour.
-    const stayTarget = isDirectBooking ? discountTarget : 'nights';
+    // A platform stay's gross pin supersedes the stay discount (rule 16): it covers only the lines outside the platform price (`inComplement`),
+    // never the accommodation, whatever the target.
+    const stayTarget = isDirectBooking || discountTarget === 'nights' ? discountTarget : 'extras';
     const discounted = discountLines({
       discount: { target: stayTarget, percent: typedDiscountPercent, amount: discountFixedAmount },
+      covers: (line) => isDirectBooking || Number(line.inComplement || 0) === 1,
       accommodation: totalPrice - undiscountedNightsOf(composedStay, totalPrice),
       lines: [...finalOptionLines, ...resourceLines],
       facts: lineFacts,
