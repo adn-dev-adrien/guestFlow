@@ -33,12 +33,15 @@ default) and sees the schedule the guest will receive before sending it.
 ### 3.1 The devis
 
 1. The devis fiche's Finance section carries a **« Règlement »** block with the switch **« Proposer le paiement en
-   plusieurs fois »** and, when on, the field **« Nombre d'échéances »** (2 to 6, default 3).
+   plusieurs fois »** and, when on, the field **« Nombre d'échéances »** (2 to 6, default 3): the shared `QuantityField` stepper, the one of the fiche's guest
+   counts — `−` on the left, the number in the middle, `+` on the right, tooltips « Une échéance de moins » / « Une échéance
+   de plus », `−` disabled at 2 and `+` at 6.
 2. The switch's state is stored on the devis (`reservations.quoteInstallmentsOffered`): `NULL` = follows the general
    setting (on if `quoteInstallmentsEnabled`, off otherwise), `1` / `0` = the operator's choice. With the general setting
    off the switch is still available, off by default.
-3. The count is stored on the devis (`reservations.quoteInstallmentsCount`, `NULL` = 3). Outside 2–6 or not a whole
-   number, the field shows « Entre 2 et 6 échéances. » and the fiche cannot be saved (server refuses `400` too).
+3. The count is stored on the devis (`reservations.quoteInstallmentsCount`, `NULL` = 3). A typed value outside 2–6 is
+   brought back to the nearest bound on blur with the helper text « Entre 2 et 6 échéances : ramené à N. »; a non-number
+   reverts to the last value (`QuantityField` behaviour). The server refuses a count outside 2–6 (`400`, French message).
 4. The 3-month rule (`quote-full-or-installments` rule 5) holds whatever the switch: an arrival less than 3 calendar
    months after the anchor greys the switch (focusable, `ariaDisabled`) with the note « Arrivée à moins de 3 mois de la
    validité du devis : paiement intégral seulement. » and the devis offers the paiement intégral only.
@@ -107,7 +110,7 @@ default) and sees the schedule the guest will receive before sending it.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| components | `client/src/components/reservation/FinanceSection.jsx` | T | Renders the « Règlement » block in devis mode (switch, `BoundedNumberField` 2–6, server schedule, `FieldNote`) |
+| components | `client/src/components/reservation/FinanceSection.jsx` | T | Renders the « Règlement » block in devis mode (switch, `QuantityField` 2–6, server schedule, `FieldNote`) |
 | components | `client/src/components/SettingsDirectPaymentSection.jsx` | T | Renamed switch label (rule 12) |
 | components | `client/src/components/reservation/InstallmentPlanCard.jsx` | T | Count bounded 2–6 (reads `maxCount` from the server) |
 | pages | `client/src/pages/reservation/useFicheSave.js`, `client/src/pages/reservation/useFicheLoad.js` | T | Carry `quoteInstallmentsOffered` / `quoteInstallmentsCount` in the draft and the save payload |
@@ -128,7 +131,7 @@ No data rewritten.
 ## 6. UI / UX
 
 Interactive mock-up: [docs/specs/2026-12-17-quote-installments-switch.html](../../docs/specs/2026-12-17-quote-installments-switch.html).
-Mobile: the block stacks (switch, note, count field full width ≤ 220 px, schedule rows name / date / amount with the
+Mobile: the block stacks (switch, note, count stepper 180 px wide with 44 px `−`/`+`, schedule rows name / date / amount with the
 reference on its own line); no horizontal scroll.
 
 ## 7. Test plan
@@ -138,7 +141,7 @@ reference on its own line); no horizontal scroll.
   refused on save; `changedSinceSent`; `countAtConversion` for N = 5 with past dates; fiche plan max 6;
   `quoteInstallmentsSchedule` rendering; the template boot step (verbatim block replaced, edited body untouched).
 - Client (`client/src/components/reservation/__tests__/FinanceSection.quote-installments.test.jsx`): switch, count field
-  refusal, schedule rendering from the payload, greyed state with its note.
+  clamping (typed 9 → 6, − disabled at 2), schedule rendering from the payload, greyed state with its note.
 - E2E: one devis with the switch on, count 4, saved, PDF shows 4 rows.
 - Manual: devis fiche at ≤600, ~900, ≥1200.
 
