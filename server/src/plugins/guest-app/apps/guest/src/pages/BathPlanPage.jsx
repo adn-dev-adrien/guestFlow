@@ -194,7 +194,8 @@ export default function BathPlanPage() {
       reload();
       navigate(`/commandes/${done.orderId}`);
     } catch (err) {
-      attempt.current = null;
+      // A network failure, or the first send still being written, keeps the key: the next tap is the same order, not a second one refused as taken.
+      if (err.code !== 'NETWORK' && err.code !== 'ORDER_IN_PROGRESS') attempt.current = null;
       setError(err);
       // Whatever the refusal, what the page holds is stale: the quote and the session card are asked again, and a session
       // the server no longer offers is dropped so the button closes until the guest chooses again.
