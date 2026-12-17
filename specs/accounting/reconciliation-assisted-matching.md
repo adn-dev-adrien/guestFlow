@@ -215,7 +215,11 @@ on the right account, on the fiche, in the finance pages and in the accounting e
     and no user; the fiche's history says « Rapprochement bancaire automatique : reçu le 12/11 (virement) ».
     The page shows after the read « 12 rapprochements automatiques » with « Voir », and the « Rapprochés »
     rows carry an « auto » badge. « Défaire » works as for a manual one (v1 rule 38) and also discards the
-    pair, so it is never auto-confirmed again.
+    pair, so it is never auto-confirmed again. This holds whoever confirmed it: undoing a manual confirmation
+    discards its pair too _(amended 2026-12-17, audit)_.
+    The 8-hour job is single-flight: a run started while another runs (the 8:00 job and the
+    `morning.before-notices` event) joins it, so one read happens and the banner is written once, never
+    overwritten by a second run that finds nothing _(added 2026-12-17, audit)_.
 22. **The due-date alert knows the bank.** The core « Échéances » card of the home
     (`payment-schedule-and-cancellation.md` §3.4) gains a generic, inert decoration hook. When the plugin is
     active, each overdue row is decorated from the reconciliation:
@@ -560,6 +564,9 @@ The interactive mock-ups of the summary page are the reference.
       `SHARES_DO_NOT_SUM`, group shown on every fiche, discard of the group.
 - [x] `reconciliation-auto-confirm.unit.test.js` (8) — rules 20–21: only « sûr » single exact, never a payout
       write, never on page load, setting off, `auto = 1`, history wording, undo discards the pair.
+- [x] `reconciliation-undo-manual-never-auto-confirmed.unit.test.js` (1) — rule 21: an undone manual confirmation is
+      discarded and not confirmed again by the next run.
+- [x] `reconciliation-job-single-flight.unit.test.js` (1) — rule 21: two overlapping runs read once, the banner keeps its count.
 - [x] `reconciliation-deadline-decorator.unit.test.js` (5) — rule 22: proposed / nothing / reconciled-dropped,
       `late` out of the gap count.
 - [x] `server/src/tests/payment-deadlines-decorator.unit.test.js` (3) — rule 22 core side: no decorator →

@@ -105,7 +105,9 @@ function run(seed) {
       const top = stack[stack.length - 1];
       if (top && top.credits.length === 1 && top.credits[0] === txId) {
         stack.pop();
-        if (JSON.stringify(after) !== JSON.stringify(top.before)) fail(step, `undo of the last batch did not restore the previous state\n  before ${JSON.stringify(top.before)}\n  after  ${JSON.stringify(after)}`);
+        // Rule 21: an undone link discards its pair, so a proposal that stood before the link no longer comes back as one (it reads as an open row, waiting or late).
+        const unproposed = (state) => ({ ...state, items: state.items.map((i) => i.replace(/:(proposed|waiting|late):/, ':open:')).sort() });
+        if (JSON.stringify(unproposed(after)) !== JSON.stringify(unproposed(top.before))) fail(step, `undo of the last batch did not restore the previous state\n  before ${JSON.stringify(top.before)}\n  after  ${JSON.stringify(after)}`);
       } else stack.length = 0;
       if (!after.paid) markedBy = new Set();
     } else {
