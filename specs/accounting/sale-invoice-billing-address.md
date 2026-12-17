@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/sale-invoice-billing-address` |
 | **Created** | 2026-12-17 |
 | **Author** | Adrien |

@@ -2,7 +2,7 @@
 // address (`#campagne=<slug>`) opens one directly, a composed voucher draws the SERVER's contents, price lines, total and VAT (the
 // page computes nothing), and the terms are those of the campaign's activity. Whatever the way into a campaign, its steppers work.
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { loadBlock } from './wordpressBookingFixtures';
+import { loadBlock, fillBilling } from './wordpressBookingFixtures';
 
 const ASSETS = ['assets/voucher-code.js', 'assets/voucher-parts.js', 'assets/voucher-card.js'];
 const VIEW = 'blocks/gift-voucher/view.js';
@@ -115,6 +115,7 @@ test('a server refusal of the price is shown as its sentence, and nothing can be
   fireEvent.click(await screen.findByText('Un bain nordique', { selector: 'b' }));
   expect(await screen.findByText('Temps supplémentaire : 2 h au plus.')).toBeTruthy();
   fireEvent.change(document.querySelector('input[type="email"]'), { target: { value: 'paul@example.test' } });
+  fillBilling();
   fireEvent.click(document.querySelector('.gf-cgv-accept input'));
   fireEvent.click(document.querySelector('.gf-gv-pay'));
   expect(orders).toHaveLength(0);
@@ -147,6 +148,7 @@ test('rule 16: a card address opens its campaign directly, with no chooser, and 
   fireEvent.change(first, { target: { value: 'Marie' } });
   fireEvent.change(last, { target: { value: 'Durand' } });
   fireEvent.change(document.querySelector('input[type="email"]'), { target: { value: 'paul@example.test' } });
+  fillBilling();
   fireEvent.click(document.querySelector('.gf-cgv-accept input'));
   fireEvent.click(document.querySelector('.gf-gv-pay'));
   await waitFor(() => expect(orders).toHaveLength(1));
@@ -164,6 +166,7 @@ test('rule 37: the terms box is the activity’s — its link names the activity
   const link = document.querySelector('.gf-cgv-accept a');
   expect(link.getAttribute('href')).toBe('https://site.example/cgv/?activity=resource');
   fireEvent.change(document.querySelector('input[type="email"]'), { target: { value: 'paul@example.test' } });
+  fillBilling();
   fireEvent.click(document.querySelector('.gf-gv-pay'));
   expect(screen.getByText('Les conditions de vente doivent être acceptées.')).toBeTruthy();
   expect(orders).toHaveLength(0);

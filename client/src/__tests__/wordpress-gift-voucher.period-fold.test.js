@@ -2,7 +2,7 @@
 // first the server lists), its « Ajouter au bon » fold shows that period's extra-time figure, switching period changes the figure, the order carries the period picked and the back of the card
 // follows it. Nothing is computed by the page.
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { loadBlock } from './wordpressBookingFixtures';
+import { loadBlock, fillBilling } from './wordpressBookingFixtures';
 
 const ASSETS = ['assets/voucher-code.js', 'assets/voucher-parts.js', 'assets/voucher-card.js'];
 const LINE = (period) => [{ kind: 'session', label: 'Bain nordique', detail: `1 h en journée · ${period}`, qty: 1 }];
@@ -86,6 +86,7 @@ test('the order carries the period picked, and the back of the card follows it',
   await waitFor(() => expect(flat(document.querySelector('.gf-card-flip .gf-v-title').textContent)).toBe('Une heure de bain · semaine'));
   expect(flat(document.querySelector('.gf-card-flip .gf-v-includes').textContent)).toContain('1 h en journée · semaine');
   fireEvent.change(document.querySelector('input[type="email"]'), { target: { value: 'paul@example.test' } });
+  fillBilling();
   fireEvent.click(document.querySelector('.gf-cgv-accept input'));
   fireEvent.click(document.querySelector('.gf-gv-pay'));
   await waitFor(() => expect(orders).toHaveLength(1));

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/stay-invoices` |
 | **Created** | 2026-12-17 |
 | **Author** | Adrien |

@@ -1,7 +1,7 @@
 // specs/site/site-outside-resource-booking.md rule 32 — the purchase block: « Pour » is « Prénom » and « Nom » of the recipient, both required with their own inline refusal, 40 characters each, sent
 // as `recipientFirstName` and `recipientLastName`; the card preview names the first name only; a server refusal lands on its field.
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { loadBlock } from './wordpressBookingFixtures';
+import { loadBlock, fillBilling } from './wordpressBookingFixtures';
 
 const ASSETS = ['assets/voucher-code.js', 'assets/voucher-parts.js', 'assets/voucher-card.js'];
 const OFFER = {
@@ -49,6 +49,7 @@ const fields = () => {
 };
 const fillRest = () => {
   fireEvent.change(document.querySelector('input[type="email"]'), { target: { value: 'paul@example.test' } });
+  fillBilling();
   fireEvent.click(document.querySelector('.gf-cgv-accept input'));
 };
 const amount = () => document.querySelector('.gf-gv-amount-input');
