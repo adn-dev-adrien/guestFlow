@@ -34,6 +34,9 @@ test('rule 40: the migration strips the Wi-Fi blocks from the stored templates, 
   const j2 = "Arrivée\n{{#if hasAccessParagraph}}{{accessParagraph}}\n{{/if}}{{#if hasArrivalWifiParagraph}}{{arrivalWifiParagraph}}\n{{/if}}{{#if hasArrivalTimeParagraph}}{{arrivalTimeParagraph}}{{/if}}\n{{wifiParagraph}}";
   db.prepare("UPDATE email_templates SET body = ?, bodyEn = ? WHERE stableKey = 'arrival_reminder_7d'").run(j7, j7);
   db.prepare("UPDATE email_templates SET body = ?, bodyEn = NULL WHERE stableKey = 'arrival_reminder_1d'").run(j2);
+  // Production stores some bodies as BLOBs (the bath-session confirmations): left as they are.
+  const blobId = db.prepare("SELECT id FROM email_templates WHERE stableKey NOT IN ('arrival_reminder_7d', 'arrival_reminder_1d') LIMIT 1").get().id;
+  db.prepare('UPDATE email_templates SET body = ? WHERE id = ?').run(Buffer.from('Séance'), blobId);
   db.prepare("INSERT INTO stay_texts (key, propertyId, fr) VALUES ('noWifi', 0, 'x'), ('wifiParagraph', 0, 'y'), ('house', 0, 'z')").run();
   db.prepare("DELETE FROM migrations WHERE name = 'emails_without_wifi_v1'").run();
 
@@ -46,6 +49,7 @@ test('rule 40: the migration strips the Wi-Fi blocks from the stored templates, 
     'Arrivée\n{{#if hasAccessParagraph}}{{accessParagraph}}\n{{/if}}{{#if hasArrivalTimeParagraph}}{{arrivalTimeParagraph}}{{/if}}\n');
   assert.equal(body('arrival_reminder_1d', 'bodyEn'), null);
   assert.deepEqual(db.prepare('SELECT key FROM stay_texts').all(), [{ key: 'house' }]);
+  assert.deepEqual(db.prepare('SELECT body FROM email_templates WHERE id = ?').get(blobId).body, Buffer.from('Séance'));
 
   db.prepare("UPDATE email_templates SET body = ? WHERE stableKey = 'arrival_reminder_7d'").run(j7);
   sinceV4300.run(db);

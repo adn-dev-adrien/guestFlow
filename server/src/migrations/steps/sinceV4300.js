@@ -16,7 +16,7 @@
 // The shipped blocks hold no nested `{{#if}}`, so a lazy match up to the first `{{/if}}` takes exactly one block.
 const WIFI_BLOCK = /\{\{#if (?:hasWifiParagraph|hasArrivalWifiParagraph)\}\}[\s\S]*?\{\{\/if\}\}/g;
 const WIFI_VARIABLE = /\{\{(?:wifiParagraph|arrivalWifiParagraph)\}\}/g;
-const withoutWifi = (text) => (text == null ? text : text.replace(WIFI_BLOCK, '').replace(WIFI_VARIABLE, ''));
+const withoutWifi = (text) => (typeof text === 'string' ? text.replace(WIFI_BLOCK, '').replace(WIFI_VARIABLE, '') : text);
 
 function run(db) {
   if (!db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'quoteOfferSnapshot')) {
