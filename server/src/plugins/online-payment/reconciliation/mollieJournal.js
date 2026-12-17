@@ -1,5 +1,5 @@
 /**
- * What the accounting export books of Mollie (specs/mollie-rolling-reserve-and-incoming-payments.md rules 28-31).
+ * What the accounting export books of Mollie (specs/payments/mollie-rolling-reserve-and-incoming-payments.md rules 28-31).
  * Plain facts — the export owns the accounts and the journal code:
  *   - `link`   a paid link, on its payment day: the client settles, Mollie owes the gross;
  *   - `refund` a refund Mollie made to the client, on the day it was first seen: the clearing owes that much less;

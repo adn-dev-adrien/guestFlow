@@ -100,7 +100,7 @@ the Qonto statement, with the invoice number beside it.
 | plugin model | `server/src/plugins/accounting-export/accountingModel.js` | Month reads (`encaissementsIn`, `standaloneSalesByMonth`) accept the widened window. |
 | utils | `server/src/domains/finance/utils/accounting/standaloneDocuments.js` / `server/src/domains/payments/utils/standaloneSales.js` | Carry the payment ids / link sources an entry needs to find its credit; `Pièce` fallback (rule 10). |
 | utils | `server/src/domains/payments/utils/standaloneSaleLinks.js` | Rule 11. |
-| plugin | `server/src/plugins/accounting-export/settings.js` / `accountingModel.js` | `readCsvExports` / `exportedMonths()`: the first download instant of each month (rule 13), handed to `place`. |
+| plugin | `server/src/plugins/accounting-export/settings.js` / `server/src/plugins/accounting-export/accountingModel.js` | `readCsvExports` / `exportedMonths()`: the first download instant of each month (rule 13), handed to `place`. |
 | plugin | `server/src/plugins/accounting-export/synthesisModel.js` | No change expected (it reads `monthEntries`); verified by test. |
 
 No schema change, no new route, no API contract change (same payloads, different dates). Rule 13 adds a field to the existing `lastCsvExport` row.

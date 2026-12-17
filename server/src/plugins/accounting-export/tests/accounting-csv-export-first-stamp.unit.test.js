@@ -25,7 +25,7 @@ test('rule 13 — the first download of a month is the stamp; other months add t
 
 test('rule 13 — a row written before the field existed counts its last download', () => {
   const db = freshDb();
-  db.prepare('INSERT INTO plugin_settings (plugin_id, key, value) VALUES (?, ?, ?)').run(PLUGIN_ID, LAST_CSV_EXPORT_KEY, JSON.stringify({ at: '2026-12-01T10:00', month: '2026-11' }));
+  db.prepare('INSERT INTO plugin_settings (plugin_id, key, value) VALUES (?, ?, ?)').run(PLUGIN_ID, LAST_CSV_EXPORT_KEY, JSON.stringify({ at: '2026-12-01T10:00', month: '2026-11' })); // date-literal-ok — a stored stamp read back, never compared with today
   assert.deepEqual(readCsvExports(db), { '2026-11': new Date(2026, 11, 1, 10, 0).getTime() });
   assert.deepEqual(readCsvExports(freshDb()), {});
 });
