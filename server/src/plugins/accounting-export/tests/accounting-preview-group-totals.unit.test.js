@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 
 const { __test: { withGroupTotals } } = require('../controller');
 
-const GROUP = { id: '22281:2026-08-31', at: '2026-08-31', cash: false, total: 281.98 };
+const GROUP = { id: '22281:2026-08-31', at: '2026-08-31', cash: false, total: 281.98 }; // date-literal-ok: a payload date shown or grouped, compared with nothing of today
 const row = (over = {}) => ({ reservationId: 22281, kind: 'balance', encaissement: 231.98, net: 231.98, commission: null, paymentGroup: null, ...over });
 
 test('the rows of one collection carry its total encaissement, net and commission', () => {

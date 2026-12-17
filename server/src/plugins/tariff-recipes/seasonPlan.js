@@ -1,6 +1,6 @@
 /**
  * Season plan — pure derivation of a year's season ranges from a tariff recipe
- * (specs/tariff-recipes/spec.md §3.3 rules 13-19, §3.7 rules 41-44).
+ * (specs/pricing/tariff-recipes.md §3.3 rules 13-19, §3.7 rules 41-44).
  *
  * DATABASE-FREE AND CLOCK-FREE: same inputs → same output, always. The whole calendar is testable
  * in milliseconds without a fixture DB.
