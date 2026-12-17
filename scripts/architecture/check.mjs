@@ -22,7 +22,7 @@ const NOT_TRACKED = new RegExp(
 );
 
 /** The first segments that anchor a token to the repository root: those paths are unambiguous, so a dead one is a fact. */
-const ANCHORS = new Set(['server', 'client', 'scripts', 'specs', 'docs', 'e2e', 'integrations', 'control-plane', 'deploy', 'changelog.d', '.github', '.claude']);
+const ANCHORS = new Set(['server', 'client', 'scripts', 'specs', 'docs', 'e2e', 'integrations', 'control-plane', 'deploy', 'changelog.d', 'versions.d', '.github', '.claude']);
 
 /** True for a path written from the repository root (`server/src/…`), false for `routes/x.js` or a bare file name. */
 export const isAnchored = (token) => ANCHORS.has(token.split('/')[0]) && token.includes('/');
