@@ -1,5 +1,5 @@
 /**
- * The payment offer of a devis — one payment in full, or three installments (specs/payments/quote-full-or-installments.md rules 5-9, 14; the 3-month threshold is `installmentPlan.MIN_MONTHS_TO_ARRIVAL`).
+ * The payment offer of a devis — one payment in full, or 2 to 6 installments (specs/payments/quote-full-or-installments.md rules 5-9, 14; the 3-month threshold is `installmentPlan.MIN_MONTHS_TO_ARRIVAL`).
  *
  * Pure: no DB, no clock — `today` is injected, the amounts travel in euros and are split in cents. The devis model reads the facts and calls
  * `buildPaymentOffer`; the PDF, the quote e-mail and the fiche only print what it answers.
@@ -7,8 +7,8 @@
  *   anchor        `A = max(validUntil, today)`: the day the first payment is asked
  *   room          `T = startDate − A`, the days left before the arrival (dates only; offered when A + 3 calendar months ≤ startDate)
  *   offered iff   the setting is on, the channel is direct, the devis is open, the arrival is at least 3 calendar months after the anchor (`installmentPlan.installmentsAllowedFor`) and each part is at least one euro
- *   dates         `A`, `A + round(T/3)`, `A + round(2T/3)`
- *   amounts       the pre-arrival amount split in three whole-euro parts, the last one absorbing the rest (`installmentPlan.splitEuros`)
+ *   dates         `A + round(k·T/N)` for k = 0…N−1 (N = 2 to 6, 3 by default)
+ *   amounts       the pre-arrival amount split in N whole-euro parts, the last one absorbing the rest (`installmentPlan.splitEuros`)
  */
 const { daysBetween } = require('./paymentSchedule');
 const { addDaysToIsoDate } = require('./devisHelpers');
@@ -17,6 +17,8 @@ const { buildReference, installmentSuffix } = require('./transferReference');
 const { roundMoney } = require('../../../shared/money');
 
 const COUNT = 3;
+const MIN_COUNT = 2;
+const MAX_COUNT = 6;
 
 const day = (value) => String(value || '').slice(0, 10);
 
@@ -29,7 +31,7 @@ function anchorOf({ validUntil, today }) {
 }
 
 /**
- * Rules 5-7 — the three installments of a devis, or `null` when it does not offer them.
+ * Rules 5-7 — the installments of a devis, or `null` when it does not offer them.
  * @param {object} p
  * @param {boolean} p.enabled        `app_settings.quoteInstallmentsEnabled`
  * @param {boolean} p.direct         the devis is on a direct channel
@@ -38,18 +40,18 @@ function anchorOf({ validUntil, today }) {
  * @param {string}  p.validUntil     ISO validity day
  * @param {string}  p.today          ISO day
  * @param {number}  p.totalAmount    the pre-arrival amount, euros
+ * @param {number}  [p.count]        installments offered, `MIN_COUNT`..`MAX_COUNT` (default `COUNT`)
  * @param {string}  p.referenceNumber the number the transfer references carry ('' → no reference)
  * @returns {null | { anchor: string, daysToArrival: number, installments: Array<{ number, label, amount, dueDate, suffix, reference }> }}
  */
-function offerInstallments({ enabled, direct, open, startDate, validUntil, today, totalAmount, referenceNumber = '' }) {
+function offerInstallments({ enabled, direct, open, startDate, validUntil, today, totalAmount, referenceNumber = '', count = COUNT }) {
   if (!enabled || !direct || !open) return null;
   const anchor = anchorOf({ validUntil, today });
   const span = daysBetween(anchor, day(startDate));
   if (anchor === null || span === null || !installmentsAllowedFor({ anchor, startDate: day(startDate) })) return null;
   const cents = Math.round(Number(totalAmount || 0) * 100);
-  const shares = splitEuros(cents, COUNT);
+  const shares = splitEuros(cents, count);
   if (!shares) return null;
-  const offsets = [0, Math.round(span / COUNT), Math.round((2 * span) / COUNT)];
   return {
     anchor,
     daysToArrival: span,
@@ -60,12 +62,69 @@ function offerInstallments({ enabled, direct, open, startDate, validUntil, today
         number,
         label: number === 1 ? 'Acompte' : `Échéance ${number}`,
         amount: share / 100,
-        dueDate: addDaysToIsoDate(anchor, offsets[index]),
+        dueDate: addDaysToIsoDate(anchor, Math.round((span * index) / count)),
         suffix,
         reference: referenceNumber ? buildReference(referenceNumber, suffix) : null,
       };
     }),
   };
+}
+
+/** specs/payments/quote-installments-switch.md rules 2-3 — the stored switch (`NULL` follows the general setting) and count (`NULL` = 3) of a devis → what the offer uses. */
+function resolveQuoteInstallments({ stored = null, storedCount = null, general = false }) {
+  const count = Number(storedCount);
+  return {
+    enabled: stored == null ? Boolean(general) : Number(stored) === 1,
+    count: Number.isInteger(count) && count >= MIN_COUNT && count <= MAX_COUNT ? count : COUNT,
+  };
+}
+
+/** Rules 2-3 — what a devis save stores of the switch (`null` follows the general setting, else 0 / 1) and of the count (`null` = 3). */
+const storedSwitchOf = (value) => (value === null || value === undefined || value === '' ? null : (Number(value) === 1 ? 1 : 0));
+const storedCountOf = (value) => (value === null || value === undefined || value === '' ? null : Number(value));
+
+/** Rule 3 — the French refusal of a devis save carrying a count outside 2-6 or a switch that is neither null, 0 nor 1; `null` when it is fine. */
+function installmentsInputRefusal({ quoteInstallmentsOffered, quoteInstallmentsCount }) {
+  const count = storedCountOf(quoteInstallmentsCount);
+  if (count !== null && !(Number.isInteger(count) && count >= MIN_COUNT && count <= MAX_COUNT)) {
+    return `Le nombre d’échéances doit être compris entre ${MIN_COUNT} et ${MAX_COUNT}.`;
+  }
+  const on = storedSwitchOf(quoteInstallmentsOffered);
+  if (on !== null && ![0, 1].includes(Number(quoteInstallmentsOffered))) return 'Le paiement en plusieurs fois doit être activé ou coupé.';
+  return null;
+}
+
+/** Rule 4 — the arrival is at least 3 calendar months after the anchor (the switch is greyed otherwise). */
+function installmentsEligible({ direct, open, startDate, validUntil, today }) {
+  if (!direct || !open) return false;
+  const anchor = anchorOf({ validUntil, today });
+  return anchor !== null && installmentsAllowedFor({ anchor, startDate: day(startDate) });
+}
+
+/**
+ * Rules 1-6 — what the « Règlement » block of the devis fiche renders: the switch state, the count, why it is greyed or what it follows.
+ * @param {object} p
+ * @param {?number} p.stored        `reservations.quoteInstallmentsOffered`
+ * @param {boolean} p.general       `app_settings.quoteInstallmentsEnabled`
+ * @param {number}  p.count         the count the offer uses
+ * @param {boolean} p.open          not converted (a converted devis shows its block read-only, with no note)
+ * @param {boolean} p.eligible      `installmentsEligible`
+ * @param {boolean} p.changedSinceSent  the saved offer differs from the one last printed or sent
+ */
+function installmentControl({ stored = null, general = false, count = COUNT, open = true, eligible, changedSinceSent = false }) {
+  const followsGeneral = stored == null;
+  let note = null;
+  if (!open) note = null;
+  else if (!eligible) note = 'Arrivée à moins de 3 mois de la validité du devis : paiement intégral seulement.';
+  else if (changedSinceSent) note = 'Le client a la version envoyée : renvoyer le devis.';
+  else if (followsGeneral) note = general ? 'Suit le réglage général.' : 'Réglage général coupé : à activer ici pour ce devis.';
+  return { on: resolveQuoteInstallments({ stored, general }).enabled, followsGeneral, open, eligible, count, minCount: MIN_COUNT, maxCount: MAX_COUNT, changedSinceSent, note };
+}
+
+/** Rule 6 — the offer a devis last printed or sent (`quoteOfferSnapshot`) no longer is the saved one: the number of installments moved. */
+function offerChangedSinceSent(snapshot, installments) {
+  if (!snapshot || typeof snapshot !== 'object') return false;
+  return (Array.isArray(snapshot.installments) ? snapshot.installments.length : 0) !== (Array.isArray(installments) ? installments.length : 0);
 }
 
 /**
@@ -88,17 +147,17 @@ function buildPaymentOffer(facts) {
 }
 
 /**
- * Rule 16 — how many installments a printed plan keeps at the day it is converted. As printed (3) while the printed Acompte date still holds; once it is past
+ * Rule 16 — how many installments a printed plan keeps at the day it is converted. As printed (N) while the printed Acompte date still holds; once it is past
  * the dates are drawn again from the conversion day, and `direct-installments` rule 3 (two installments never share a day, so N need N days before the
- * arrival) decides what fits: 3 from three days out, 2 with two days, none closer (0: the devis no longer offers the installments).
+ * arrival) decides what fits: at most N, at most the days left, none under two (0: the devis no longer offers the installments).
  */
 function countAtConversion({ printedDates, startDate, today }) {
   const printed = (printedDates || []).map(day);
   const now = day(today);
   if (!now || !printed[0] || printed[0] >= now) return printed.length;
   const span = daysBetween(now, day(startDate));
-  if (span === null || span < 2) return 0;
-  return span >= COUNT ? COUNT : 2;
+  if (span === null || span < MIN_COUNT) return 0;
+  return Math.min(printed.length, span);
 }
 
 /**
@@ -122,4 +181,6 @@ function amountsAtConversion(printedCents, count) {
   return [...list.slice(0, count - 1), list.slice(count - 1).reduce((sum, c) => sum + c, 0)];
 }
 
-module.exports = { COUNT, anchorOf, offerInstallments, buildPaymentOffer, datesAtConversion, countAtConversion, amountsAtConversion };
+module.exports = {
+  COUNT, MIN_COUNT, MAX_COUNT, anchorOf, resolveQuoteInstallments, storedSwitchOf, storedCountOf, installmentsInputRefusal, installmentsEligible, installmentControl, offerChangedSinceSent, offerInstallments, buildPaymentOffer, datesAtConversion, countAtConversion, amountsAtConversion,
+};

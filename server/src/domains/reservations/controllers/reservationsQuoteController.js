@@ -47,7 +47,7 @@ const { evaluateLedgerEdit } = require('../utils/ledgerAmountEdit');
 const { taxInComplementLockedReason } = require('../../pricing/utils/touristTaxFreeze');
 const { buildManualPriceReview } = require('../utils/manualPriceReview');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
-const { isGeneralDepositOff } = require('../../settings/utils/directPaymentPolicy');
+const { isGeneralDepositOff, areQuoteInstallmentsEnabled } = require('../../settings/utils/directPaymentPolicy');
 const model = reservationsModel;
 const { numberedCustomLinesOf, previewRoutedLines, storedPaymentFlagsOf } = require('./reservationsMidStayWindow');
 const { alertsForQuote, depositDisabledLockedReasonOf, depositDisabledOf, gateInsurance, guestCapacityBreachOf, ledgerFor, lineFactsForSave, sameStayAsSold, stayStartedNow } = require('./reservationsSupport');
@@ -393,6 +393,8 @@ async function calculatePrice(req, res) {
     quote.notices = pricingNoticesOf({ quote, body: req.body, storedRow });
     quote.depositDisabledLockedReason = depositDisabledLockedReasonOf(reservationId);
     quote.generalDepositOff = isGeneralDepositOff(db);
+    // specs/payments/quote-installments-switch.md rule 2 — a devis not saved yet follows this setting until the operator chooses.
+    if (req.body.kind === 'devis' || devisId > 0) quote.quoteInstallmentsGeneral = areQuoteInstallmentsEnabled(db);
     quote.touristTaxInComplementLockedReason = taxInComplementLockedReason(db, storedRow);
     quote.platformStatement = platformStatementOf({ body: req.body, quote, statementOptions, storedRow });
     quote.platformPriceCheck = platformPriceCheckOf({

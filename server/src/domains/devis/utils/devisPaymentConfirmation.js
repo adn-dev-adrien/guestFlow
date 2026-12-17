@@ -18,7 +18,6 @@
  */
 
 const DEVIS_REFUSED = new Set(['refused', 'declined', 'rejected', 'cancelled']);
-const INSTALLMENT_COUNT = 3;
 
 const parse = (raw) => { try { return raw ? JSON.parse(raw) : null; } catch { return null; } };
 const { toCents: cents } = require('../../../shared/money');
@@ -35,12 +34,12 @@ function offerOf(db, row) {
   return { ...live.paymentOffer, total: live.paymentOffer.full.amount, fromSnapshot: false };
 }
 
-/** The cents a choice asks, from an offer: `{ full: cents, installments: [cents, cents, cents] | null }`. */
+/** The cents a choice asks, from an offer: `{ full: cents, installments: [cents × N] | null }`. */
 function amountsOf(offer) {
   if (!offer) return null;
   return {
     full: cents(offer.total != null ? offer.total : offer.full.amount),
-    installments: Array.isArray(offer.installments) && offer.installments.length === INSTALLMENT_COUNT ? offer.installments.map((i) => cents(i.amount)) : null,
+    installments: Array.isArray(offer.installments) && offer.installments.length >= 2 ? offer.installments.map((i) => cents(i.amount)) : null,
   };
 }
 
@@ -71,7 +70,7 @@ function judge(db, devisId, { amountCents = null, choice = null, allowRefused = 
   if (!chosen || (chosen === 'installments' && !amounts.installments)) return refuse(chosen ? 'no-offer' : 'amount', { row, amounts });
   // Rule 19 — a devis refused after sending is not converted, however sure the credit is.
   if (!allowRefused && DEVIS_REFUSED.has(String(row.devisStatus || ''))) return refuse('refused', { row, amounts, choice: chosen });
-  // Rule 16 — redrawn from the conversion day, three installments need three days (`direct-installments` rule 3): closer than two days there is no plan to build.
+  // Rule 16 — redrawn from the conversion day, N installments need N days (`direct-installments` rule 3): closer than two days there is no plan to build.
   if (chosen === 'installments' && countAtConversion({ printedDates: offer.installments.map((i) => i.dueDate), startDate: row.startDate, today: require('../../../shared/localDate').todayIso() }) < 2) {
     return refuse('no-offer', { row, amounts, choice: chosen });
   }

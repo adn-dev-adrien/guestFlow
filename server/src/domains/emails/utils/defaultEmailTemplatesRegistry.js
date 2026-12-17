@@ -596,11 +596,35 @@ function withBankTransfer(body, lang) {
 
 // The two choices of a devis (rules 10, 12): paiement intégral or three installments, each with its transfer reference; the two links are the
 // send's (`hasFullPaymentLink`, `hasDepositInstallmentLink`). Shown only while the devis offers the installments (`offersInstallments`).
+// specs/payments/quote-installments-switch.md rule 10 — the 3-row block the shipped quote templates held before the schedule token: the boot step swaps it,
+// verbatim only, for the lines below (an operator's own edit is left alone).
+const QUOTE_SCHEDULE_OLD = Object.freeze({
+  fr: [
+    '- Option 2 — En 3 fois : acompte de {{quoteInstallment1Amount}} avant le {{quoteInstallment1DueDate}} (libellé : {{quoteInstallment1Reference}}), puis {{quoteInstallment2Amount}} avant le {{quoteInstallment2DueDate}} (libellé : {{quoteInstallment2Reference}}) et {{quoteInstallment3Amount}} avant le {{quoteInstallment3DueDate}} (libellé : {{quoteInstallment3Reference}})',
+    'Le règlement de l\'acompte bloque vos dates ; sans lui, elles restent ouvertes à la réservation. Pour choisir le paiement en 3 fois, réglez simplement l\'acompte avec son libellé, ou dites-le-nous.',
+  ].join('\n'),
+  en: [
+    '- Option 2 — Three instalments: a deposit of {{quoteInstallment1Amount}} before {{quoteInstallment1DueDate}} (reference: {{quoteInstallment1Reference}}), then {{quoteInstallment2Amount}} before {{quoteInstallment2DueDate}} (reference: {{quoteInstallment2Reference}}) and {{quoteInstallment3Amount}} before {{quoteInstallment3DueDate}} (reference: {{quoteInstallment3Reference}})',
+    'Paying the deposit secures your dates; without it, they remain open to booking. To choose three instalments, simply pay the deposit with its reference, or let us know.',
+  ].join('\n'),
+});
+const QUOTE_SCHEDULE_NEW = Object.freeze({
+  fr: [
+    '- Option 2 — En {{quoteInstallmentsCount}} fois :',
+    '{{quoteInstallmentsSchedule}}',
+    'Le règlement de l\'acompte bloque vos dates ; sans lui, elles restent ouvertes à la réservation. Pour choisir le paiement en plusieurs fois, réglez simplement l\'acompte avec son libellé, ou dites-le-nous.',
+  ].join('\n'),
+  en: [
+    '- Option 2 — {{quoteInstallmentsCount}} instalments:',
+    '{{quoteInstallmentsSchedule}}',
+    'Paying the deposit secures your dates; without it, they remain open to booking. To choose the instalments, simply pay the deposit with its reference, or let us know.',
+  ].join('\n'),
+});
+
 const QUOTE_CHOICES_FR = [
   '{{#if offersInstallments}}Deux façons de régler :',
   '- Option 1 — Paiement intégral : {{quoteFullAmount}} avant le {{quoteFullDueDate}} (libellé du virement : {{quoteFullReference}})',
-  '- Option 2 — En 3 fois : acompte de {{quoteInstallment1Amount}} avant le {{quoteInstallment1DueDate}} (libellé : {{quoteInstallment1Reference}}), puis {{quoteInstallment2Amount}} avant le {{quoteInstallment2DueDate}} (libellé : {{quoteInstallment2Reference}}) et {{quoteInstallment3Amount}} avant le {{quoteInstallment3DueDate}} (libellé : {{quoteInstallment3Reference}})',
-  'Le règlement de l\'acompte bloque vos dates ; sans lui, elles restent ouvertes à la réservation. Pour choisir le paiement en 3 fois, réglez simplement l\'acompte avec son libellé, ou dites-le-nous.',
+  QUOTE_SCHEDULE_NEW.fr,
   '{{/if}}{{#if hasFullPaymentLink}}Payer la totalité en ligne : {{fullPaymentLink}}',
   '{{/if}}{{#if hasDepositInstallmentLink}}Payer l\'acompte en ligne : {{depositInstallmentLink}}',
   '{{/if}}',
@@ -609,8 +633,7 @@ const QUOTE_CHOICES_FR = [
 const QUOTE_CHOICES_EN = [
   '{{#if offersInstallments}}Two ways to pay:',
   '- Option 1 — Full payment: {{quoteFullAmount}} before {{quoteFullDueDate}} (transfer reference: {{quoteFullReference}})',
-  '- Option 2 — Three instalments: a deposit of {{quoteInstallment1Amount}} before {{quoteInstallment1DueDate}} (reference: {{quoteInstallment1Reference}}), then {{quoteInstallment2Amount}} before {{quoteInstallment2DueDate}} (reference: {{quoteInstallment2Reference}}) and {{quoteInstallment3Amount}} before {{quoteInstallment3DueDate}} (reference: {{quoteInstallment3Reference}})',
-  'Paying the deposit secures your dates; without it, they remain open to booking. To choose three instalments, simply pay the deposit with its reference, or let us know.',
+  QUOTE_SCHEDULE_NEW.en,
   '{{/if}}{{#if hasFullPaymentLink}}Pay in full online: {{fullPaymentLink}}',
   '{{/if}}{{#if hasDepositInstallmentLink}}Pay the deposit online: {{depositInstallmentLink}}',
   '{{/if}}',
@@ -1253,6 +1276,8 @@ const PRE_TRANSFER_BODIES = Object.freeze({
 });
 
 module.exports = {
+  QUOTE_SCHEDULE_OLD,
+  QUOTE_SCHEDULE_NEW,
   PRE_TRANSFER_BODIES,
   withBankTransfer,
   DEFAULT_TEMPLATES,

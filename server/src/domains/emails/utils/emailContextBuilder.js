@@ -25,7 +25,7 @@ const { resolveEmailIdentity } = require('../../../shared/emailIdentity');
 const { isPlaceholderClient } = require('../../clients/utils/placeholderClient');
 const { roundMoneyOrZero, roundMoneyOrZero: round2c } = require('../../../shared/money');
 const { modeOf: publicPaymentModeOf } = require('../../payments/utils/publicPaymentMode');
-const { buildPaymentOffer } = require('../../pricing/utils/quoteInstallmentOffer');
+const { buildPaymentOffer, resolveQuoteInstallments } = require('../../pricing/utils/quoteInstallmentOffer');
 const { installmentSuffix, buildReference } = require('../../pricing/utils/transferReference');
 const reservationHelpers = require('../../pricing/utils/reservationHelpers');
 
@@ -466,8 +466,15 @@ function buildContext({ reservation, client, property, options = [], resources =
   const asksDeposit = Number(r.depositAmount || 0) > 0 && Number(r.depositPaid || 0) !== 1;
   const defaultSuffix = installment ? installmentSuffix(installment.number)
     : (asksDeposit ? 'ACOMPTE' : (Number(r.depositAmount || 0) > 0 ? 'SOLDE' : 'INTEGRAL'));
+  // specs/payments/quote-installments-switch.md rules 2-3 — the devis's own switch and count, else the general setting and 3.
+  const quoteChoice = resolveQuoteInstallments({
+    stored: r.quoteInstallmentsOffered == null ? null : Number(r.quoteInstallmentsOffered),
+    storedCount: r.quoteInstallmentsCount,
+    general: Number(settings.quoteInstallmentsEnabled) === 1,
+  });
   const offer = isQuote ? buildPaymentOffer({
-    enabled: Number(settings.quoteInstallmentsEnabled) === 1,
+    enabled: quoteChoice.enabled,
+    count: quoteChoice.count,
     direct: true, // a devis is read as a direct sale (devis-single-payment rule 23)
     open: !r.convertedReservationId && String(r.devisStatus || 'draft') !== 'converted',
     startDate: r.startDate,
@@ -482,6 +489,7 @@ function buildContext({ reservation, client, property, options = [], resources =
     quoteInstallment1Amount: '', quoteInstallment1DueDate: '', quoteInstallment1Reference: '',
     quoteInstallment2Amount: '', quoteInstallment2DueDate: '', quoteInstallment2Reference: '',
     quoteInstallment3Amount: '', quoteInstallment3DueDate: '', quoteInstallment3Reference: '',
+    quoteInstallmentsCount: '', quoteInstallmentsSchedule: '',
   };
   if (offer) {
     quoteOfferVars.quoteFullAmount = money(offer.full.amount);
@@ -492,6 +500,17 @@ function buildContext({ reservation, client, property, options = [], resources =
       quoteOfferVars[`quoteInstallment${item.number}DueDate`] = formatDateLong(item.dueDate, L);
       quoteOfferVars[`quoteInstallment${item.number}Reference`] = safeStr(item.reference);
     });
+    // Rule 10 — the whole schedule as one multi-line token (the template engine has no loop).
+    if (offer.installments) {
+      quoteOfferVars.quoteInstallmentsCount = String(offer.installments.length);
+      quoteOfferVars.quoteInstallmentsSchedule = offer.installments.map((item) => {
+        const name = isEn ? (item.number === 1 ? 'Deposit' : `Instalment ${item.number}`) : item.label;
+        const date = formatDateLong(item.dueDate, L);
+        return isEn
+          ? `- ${name}: ${money(item.amount)} before ${date} (reference: ${safeStr(item.reference)})`
+          : `- ${name} : ${money(item.amount)} avant le ${date} (libellé : ${safeStr(item.reference)})`;
+      }).join('\n');
+    }
   }
 
   return {
