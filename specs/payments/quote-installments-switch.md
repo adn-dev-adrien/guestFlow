@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/quote-installments-switch` |
 | **Created** | 2026-12-17 |
 | **Author** | Adrien |
@@ -131,7 +131,7 @@ No data rewritten.
 ## 6. UI / UX
 
 Interactive mock-up: [docs/specs/2026-12-17-quote-installments-switch.html](../../docs/specs/2026-12-17-quote-installments-switch.html).
-Desktop (≥ sm): the count stepper sits on the switch's line, right after it; the note and the schedule follow below.
+Desktop (≥ sm): the count stepper sits on the switch's line, aligned to the right of the block; the note and the schedule follow below.
 Mobile: the block stacks (switch, count stepper 180 px wide with 44 px `−`/`+` under it, note, schedule rows name / date / amount with the
 reference on its own line); no horizontal scroll.
 
@@ -159,3 +159,4 @@ reference on its own line); no horizontal scroll.
 2. Changing the switch or the count on a sent devis → allowed, with the note « Le client a la version envoyée : renvoyer le devis ».
 3. 3-month rule kept even when switched on by hand.
 4. 2 to 6 installments everywhere (devis and fiche), 3 by default.
+5. The count is the shared `QuantityField` stepper (`−` / `+`), on the switch's line and right-aligned on desktop, under it on mobile.
