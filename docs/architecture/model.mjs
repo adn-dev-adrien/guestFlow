@@ -223,6 +223,7 @@ const clientGroups = {
   catalogue: [
     `${C}/pages/{PropertiesPage,PropertyDetail,PropertyPricingSeasonsPage,SeasonsClosuresPage,EstablishmentClosuresPage,OptionsPage,OptionsResourcesPage,ResourcesPage}.jsx`,
     `${C}/pages/options/**`,
+    `${C}/pages/propertyPricingSeasons/**`,
     `${C}/components/property/**`,
     `${C}/components/{Option*,Property*,Resource*,Platform{ColorPicker,Chip},AddProductDialog,Bed*,Baguette*,Wheat*,Breakfast*}.jsx`,
     `${C}/constants/{optionsResourcesTexts,platforms,offersMenu}.js`,
