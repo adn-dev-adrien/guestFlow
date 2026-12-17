@@ -1,0 +1,2 @@
+- La facture d’une séance est jointe à la confirmation, ou envoyée seule dès qu’elle existe.
+- L’état « adresse demandée » disparaît de la réservation : une coordonnée manquante n’empêche plus la facture.

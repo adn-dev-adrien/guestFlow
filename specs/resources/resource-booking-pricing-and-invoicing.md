@@ -201,9 +201,11 @@ Rules are numbered once and never renumbered (new rules go at the end).
 
 25. **Never blocking on GuestFlow's side.** The address is optional: « Enregistrer », « Enregistrer et
     facturer » and « Valider l'arrivée » never wait for it. If Qonto refuses the client or the invoice
-    for a missing address (Q2), the refusal is shown where the invoice is (« Qonto demande l'adresse de
-    facturation pour émettre la facture. »), the address fields open, the **payment stays recorded**,
+    for a missing address, the refusal is shown where the invoice is (Qonto's message, `ISSUER_REFUSED`), the **payment stays recorded**,
     the booking is not frozen, and « Créer la facture » stays offered. Nothing else is lost.
+    **Amended 2026-12-17 (`sale-invoice-billing-address` rule 7):** Qonto refuses an invoice with no address (measured in
+    production), so `createIndividualClient` always sends a whole address, « . » for each missing detail; there is no
+    « adresse demandée » state any more.
 26. **Postcode: digits only.** The field keeps digits and stops at 5 (the existing `ClientFormFields`
     rule). The server refuses any other shape (« Code postal : 5 chiffres. »). An empty postcode is
     allowed (rule 25).
@@ -443,7 +445,7 @@ total on its own row) is copied.
 | POST | `/api/resource-bookings/:id/payment` | `{ tenders: [{ method, amountCents, internal }], paidAt }` | booking | 400 with `validateSettlement`'s refusals. |
 | DELETE | `/api/resource-bookings/:id/payment` | — | booking | 409 when invoiced. |
 | POST | `/api/resource-bookings/:id/visit` _(replaces `POST /:id/arrival`, removed in C38)_ | `{ offeredMinutes?, extras, payment: { tenders, shortfall, paidAt } \| null, invoice: bool, billing?, … }` | `{ visit, invoice: { ok, number? , code?, error? } \| null }` | Rules 30–31; 400 when `invoice` is not a boolean, issues only on `true` (rule 45); see outside-booking-sas §4.3. |
-| POST | `/api/resource-bookings/:id/invoice` | `{ billing? }` | `{ invoiceNumber, attachment }` | 409 `ISSUER_UNAVAILABLE`, 422 `QONTO_NEEDS_ADDRESS`, 502 Qonto. |
+| POST | `/api/resource-bookings/:id/invoice` | `{ billing? }` | `{ invoiceNumber, attachment }` | 409 `ISSUER_UNAVAILABLE`, 422 `ISSUER_REFUSED` (Qonto's message), 502 Qonto. |
 | POST | `/api/resource-bookings/:id/invoice/attach` | `{ transactionId? }` | `{ attachment }` | Retry or manual choice. |
 
 ---
@@ -556,8 +558,9 @@ See the interactive summary. In short, the dialog keeps its two zones (planner l
 
 - **Q1** — VAT rate of the bath. **Resolved 2026-11-09 (A1):** a plugin setting for sales without a
   lodging reservation, 20 % by default, frozen per invoice (rule 5).
-- **Q2** — Does Qonto create an `individual` client and invoice it without a postal address? Measure in
-  sandbox. Either way GuestFlow never blocks on it (rule 25); only the refusal path depends on it.
+- **Q2** — Does Qonto create an `individual` client and invoice it without a postal address? **Resolved 2026-12-17:
+  no** (production, BC-2026-0004: `422 billing_address must have a value`). Every missing detail goes to Qonto as
+  « . » (`sale-invoice-billing-address` rule 7); GuestFlow still never blocks on it (rule 25).
 - **Q3** — Negative invoice line vs discount: which one Qonto accepts on a client invoice. Both handled: a
   negative line first, the discount folded into the lines when Qonto refuses it. Still to measure: whether Qonto
   rounds the VAT per line (assumed) or on the total — a mismatch cancels the invoice (rule 14), it never invoices

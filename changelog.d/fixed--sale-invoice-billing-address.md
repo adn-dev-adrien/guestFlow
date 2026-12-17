@@ -1,0 +1,3 @@
+- A gift voucher, a bath session or a desk sale paid by a private person is invoiced in Qonto even when a billing detail is missing: the missing detail goes to Qonto as « . » (BC-2026-0004 had no invoice because Qonto refused an invoice without an address). The « needs-address » state and its address fields are removed.
+- The gift voucher form of the website asks for the billing details (name, address, postcode, city, country), all required, judged by the server.
+- The invoice PDF is joined to the mail that delivers a gift voucher and to the confirmation of a bath session (the mail waits 30 s at most for it); an invoice issued later is mailed alone, once, when the « Facture » template is in « auto » mode (new default).

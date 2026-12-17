@@ -45,7 +45,9 @@ their bath, otherwise in its own mail.
    - every text is at most 200 characters.
 
    The form shows the server's message under the field it names and puts the focus on that field. It also gives
-   the same hints before sending.
+   the same hints before sending. A connector older than this group sends no `billing` at all: the order is then
+   accepted and the placeholder covers the invoice (the connector is deployed with the release); a `billing` that
+   is sent is judged whole.
 3. The English page gets the same group (« Billing », « Full name », « Address », « Postcode », « City »,
    « Country »). The texts live in `class-gf-blocks.php` with the other `gv*` texts.
 4. On mobile the fields stack. From 480 px, « Code postal » and « Ville » share a row (postcode ⅓, city ⅔). Every
@@ -111,15 +113,17 @@ their bath, otherwise in its own mail.
 | domains/payments utils | `server/src/domains/payments/utils/qonto/qontoClient.js` | T | `createIndividualClient` always sends a whole address, missing fields as the placeholder (rule 7). |
 | plugin `online-payment` | `server/src/plugins/online-payment/invoiceIssuer.js` | T | Removes `isAddressRefusal` / `ISSUER_NEEDS_ADDRESS`; an address refusal becomes `ISSUER_REFUSED` (rule 8). |
 | domains/finance utils | `server/src/domains/finance/utils/invoiceIssuers.js` | T | Contract comment: `ISSUER_NEEDS_ADDRESS` removed. |
-| plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/controllers/publicOrdersController.js` | T | Reads and validates `billing` (rule 2), refusing with `BILLING_INVALID` + `field`. |
+| plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/billing.js` | C | `readBilling`: the five fields judged (rule 2), the country list. |
+| plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/controllers/publicOrdersController.js`, `server/src/plugins/gift-vouchers/offerService.js` | T | `partiesOf` reads `billing` (rule 2); the controller refuses with `BILLING_INVALID` + the field. |
 | plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/models/ordersModel.js` | T | Column `billing`. |
-| plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/offerService.js` | T | Copies the order's `billing` to `invoiceBilling` at issue (rule 5). |
+| plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/issuance.js`, `server/src/plugins/gift-vouchers/models/vouchersModel.js` | T | Copies the order's `billing` to `invoiceBilling` at issue (rule 5); `setInvoiceMailed`. |
 | plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/invoicing.js` | T | `nameOf` reads the billing name first (rule 6); `needs-address` branches and `billingRefusal` removed. |
 | plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/migrations.js` | T | Adds `gift_voucher_orders.billing`; `needs-address` → `pending` (rule 10). |
 | plugin `hourly-resources` | `server/src/plugins/hourly-resources/invoicing.js`, `server/src/plugins/hourly-resources/bookingsModel.js`, `server/src/plugins/hourly-resources/migrations.js` | T | Same removal and catch-up for the bookings; after a later issue, hands the invoice to its own mail (rule 13). |
 | plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/receipt.js`, `server/src/plugins/gift-vouchers/mailTemplate.js`, `server/src/plugins/gift-vouchers/invoiceMail.js` | T | Voucher mail joins the invoice PDF when issued (rules 11-12); the invoice mail sent alone after a later issue (rule 13), once per sale. |
 | plugin `hourly-resources` | `server/src/plugins/hourly-resources/publicSessionService.js`, `server/src/plugins/hourly-resources/outsideOffer.js`, `server/src/plugins/hourly-resources/invoiceMail.js` | T | Issue awaited (≤ 30 s) before the confirmation; PDF joined; invoice mail alone otherwise. |
-| domains/emails | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | The invoice mail templates ship `auto` (rule 13). |
+| domains/emails | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js`, `server/src/domains/emails/utils/emailTemplateLocks.js`, `server/src/domains/emails/controllers/emailTemplatesController.js`, `server/src/domains/emails/utils/templateWhen.js` | T | The invoice mail template ships `auto`, is no longer an operator-act (locked « manual ») template, and reads « dès que la facture existe » (rule 13). |
+| domains/emails | `server/src/domains/emails/utils/invoiceMail.js` | T | `settleWithin` (the 30 s wait, rule 12); the mailer's `sendAuto` (once, following `autoSendPolicy`) and `markMailed` (rule 13). New SDK name: `versions.d/sdk--added--invoice-mail-settle-within.md`. |
 
 ### 4.2 Client side (`client/src/`) and the WordPress connector
 
@@ -135,7 +139,7 @@ their bath, otherwise in its own mail.
 
 | Method | Path | Change |
 |---|---|---|
-| POST | public gift voucher order (existing) | Body gets `billing: { name, street, postcode, city, country }`; `400 { code: 'BILLING_INVALID', field, error }`. |
+| POST | public gift voucher order (existing) | Body gets `billing: { name, street, postcode, city, country }`; refusal in the public envelope: `400 { error: { code: 'BILLING_INVALID', message, details: [{ field: 'billing.postcode' }] } }`, the message in the page's language. |
 | POST | `/api/gift-vouchers/:id/invoice` | `billing` no longer accepted (« Réessayer » / « Créer la facture » only). |
 
 ## 5. Data model
@@ -156,7 +160,10 @@ on desktop and on mobile, the refusals under the fields, and the resulting invoi
 
 ### Server unit tests
 
-- `sale-invoice-billing-address.unit.test.js`:
+Three files, one per owner (17 tests): `server/src/tests/sale-invoice-billing-address.unit.test.js` (6: placeholder client, address refusal, `settleWithin`, template default, `sendAuto` once / manual / no address),
+`server/src/plugins/gift-vouchers/tests/sale-invoice-billing-address.unit.test.js` (8), `server/src/plugins/hourly-resources/tests/sale-invoice-billing-address.unit.test.js` (3). They cover:
+
+- between them:
   - `createIndividualClient` with no address, with a partial address and with a whole one: the payload is always
     whole, the placeholder appears only where a field is missing;
   - an address refusal becomes `ISSUER_REFUSED`;
@@ -167,7 +174,7 @@ on desktop and on mobile, the refusals under the fields, and the resulting invoi
   - the voucher mail and the bath confirmation join the PDF when the invoice is issued and leave without it after
     30 s;
   - an invoice issued later sends its own mail once, never twice, and only when the template is `auto`.
-- Existing tests that assert `needs-address` are rewritten, not kept.
+- Existing tests that assert `needs-address` are rewritten, not kept (server: the invoice, session-invoice, booking-invoice, visit-invoice and issuer suites; client: `GiftVoucherDetail.invoice`, `BookingInvoiceBlock.online-sale-invoices`, `ResourceArrivalDialog`).
 
 ### Manual UI verification
 

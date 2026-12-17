@@ -1,0 +1,3 @@
+- Le formulaire du site demande les coordonnées de facturation ; une coordonnée manquante n’empêche plus la facture.
+- La facture est jointe au mail du bon cadeau, ou envoyée seule dès qu’elle existe.
+- L’état « adresse demandée » disparaît de la fiche d’un bon.

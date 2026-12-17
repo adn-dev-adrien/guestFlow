@@ -1,0 +1,1 @@
+- Une adresse de facturation manquante est remplacée par un point : Qonto n’arrête plus la facture.

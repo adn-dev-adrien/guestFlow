@@ -1,0 +1,1 @@
+- Core module `invoiceMail`: `settleWithin(promise, ms)` (a mail waits for its invoice at most `ms`) and `createMailer({ markMailed })` → `sendAuto(id)` (the invoice mail sent by itself, once, following the template's send mode).

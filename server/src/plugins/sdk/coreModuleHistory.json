@@ -706,6 +706,15 @@
           "groupsOf"
         ]
       }
+    },
+    {
+      "version": "next",
+      "modules": [],
+      "names": {
+        "invoiceMail": [
+          "settleWithin"
+        ]
+      }
     }
   ]
 }

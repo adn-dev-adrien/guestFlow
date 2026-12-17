@@ -172,3 +172,35 @@ test('rule 12 — a slow Qonto: the voucher mail leaves without the invoice afte
   assert.equal(voucherOf(orderId).invoiceState, 'issued');
   assert.equal(invoiceMails().length <= 1, true, 'never twice');
 }, { invoiceWaitMs: 20 }));
+
+test('rule 13 — a voucher sold at the desk: the invoice goes to the buyer alone as soon as it exists, once, and never again at the next passes', () => withShop(async ({
+  server, invoiceMails, api, db,
+}) => {
+  const templates = require('../../../domains/emails/models/emailTemplatesModel');
+  const row = templates.findByStableKey('outside_invoice');
+  templates.update(row.id, { sendMode: 'auto', enabled: 1 });
+  try {
+    const sold = await server.call('POST', '/api/gift-vouchers', {
+      amountCents: 15000, recipientFirstName: 'Marie', recipientLastName: 'Durand', senderName: 'Paul Martin', email: 'paul@example.test', paymentMethod: 'transfer',
+    });
+    assert.equal(sold.status, 201, JSON.stringify(sold.body));
+    await settleSoon();
+    assert.equal(invoiceMails().length, 1);
+    assert.equal(invoiceMails()[0].to, 'paul@example.test');
+    assert.ok(db.prepare('SELECT invoiceMailedAt FROM gift_vouchers WHERE id = ?').get(sold.body.id).invoiceMailedAt);
+    await api.invoicing.watch();
+    await settleSoon();
+    assert.equal(invoiceMails().length, 1, 'once per sale');
+    templates.update(row.id, { sendMode: 'manual' });
+    const second = await server.call('POST', '/api/gift-vouchers', {
+      amountCents: 15000, recipientFirstName: 'Marie', recipientLastName: 'Durand', senderName: 'Paul Martin', email: 'paul@example.test', paymentMethod: 'transfer',
+    });
+    await settleSoon();
+    assert.equal(second.status, 201);
+    assert.equal(invoiceMails().length, 1, 'a template in « Manuel » proposes nothing by itself');
+  } finally {
+    templates.update(row.id, { sendMode: row.sendMode });
+  }
+}));
+
+function settleSoon() { return new Promise((resolve) => { setTimeout(resolve, 60); }); }
