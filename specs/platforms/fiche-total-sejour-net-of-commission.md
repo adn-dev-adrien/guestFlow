@@ -102,7 +102,7 @@ Plateforme ». Accounting and HT/TVA figures are untouched.
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Compute + return `sejourNetTotal` per the §3 engine rules. Keep `totalStayPrice`, `platformNetReceivedAmount`, `complementAmount` as-is. |
-| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | Replace the displayed stay-total basis (`totalSejour(r)` and the operational/summary aggregates) with the net-of-commission rule, **mirroring the engine** (net perçu + non-cash complement). Add a shared helper so the engine and the model can't drift. |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js`, `server/src/domains/finance/models/financeReadHelpers.js` | T | Replace the displayed stay-total basis (`totalSejour(r)` and the operational/summary aggregates) with the net-of-commission rule, **mirroring the engine** (net perçu + non-cash complement). Add a shared helper so the engine and the model can't drift. |
 | `server/src/domains/finance/models/` | `server/src/plugins/accounting-export/accountingModel.js` | — | **Untouched** (decision: compta unchanged). A guard test pins that the accounting totals/commission lines do NOT move. |
 
 ### 4.2 Client side
