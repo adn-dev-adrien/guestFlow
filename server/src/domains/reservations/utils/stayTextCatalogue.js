@@ -41,9 +41,6 @@ const CATALOGUE = Object.freeze([
   { key: 'travelLight', email: MAILS.J7, label: 'Parking éloigné — conseil bagages', tokens: ['distance', 'propertyFrom', 'propertyName'], flags: [], overridable: true,
     fr: 'Le parking se trouve à {{distance}} mètres {{propertyFrom}} : prévoyez des bagages faciles à porter.',
     en: 'The car park is {{distance}} metres from {{propertyName}}: pack bags that are easy to carry.' },
-  { key: 'noWifi', email: MAILS.J7, label: 'Pas de wifi', tokens: ['PropertyWith', 'propertyName'], flags: [], overridable: true,
-    fr: '{{PropertyWith}}, il n\'y a pas de wifi.',
-    en: 'There is no wifi at {{propertyName}}.' },
   { key: 'offers.localIntro', email: MAILS.J7, label: 'Produits locaux — introduction', tokens: ['list'], flags: [],
     fr: 'Pour alléger les courses, nous pouvons vous proposer {{list}}.',
     en: 'To lighten your shopping, we can offer {{list}}.' },
@@ -126,9 +123,6 @@ const CATALOGUE = Object.freeze([
   { key: 'routeAppParagraph', email: MAILS.J2, label: 'Arrivée — itinéraire, dans l\'application', tokens: ['stayAppRouteUrl'], flags: [],
     fr: '- Pour venir, l\'itinéraire GPS s\'ouvre aussi depuis l\'application de votre séjour : {{stayAppRouteUrl}}',
     en: '- To find your way, the GPS route also opens from your stay\'s app: {{stayAppRouteUrl}}' },
-  { key: 'wifiParagraph', email: MAILS.J2, label: 'Arrivée — Wi-Fi', tokens: ['wifiName', 'wifiPassword'], flags: [],
-    fr: '- Wi-Fi : {{wifiName}}{{#if wifiPassword}}, mot de passe : {{wifiPassword}}{{/if}}',
-    en: '- Wi-Fi: {{wifiName}}{{#if wifiPassword}}, password: {{wifiPassword}}{{/if}}' },
 ]);
 /* eslint-enable max-len */
 

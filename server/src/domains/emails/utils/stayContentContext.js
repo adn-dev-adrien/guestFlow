@@ -18,7 +18,7 @@
  *   facts.mentions          [{ id, section, offerFr, offerEn, bookedFr, bookedEn, priceSource,
  *                              priceOptionId, optionIds }]  in proposal order
  *   facts.confirmationOrder ['mention:<id>' | 'babyBed' | 'towels' | 'bathrobes']
- *   facts.arrival           { address, mapUrl, accessFr, accessEn, accessCode, wifiName, wifiPassword } | null
+ *   facts.arrival           { address, mapUrl, accessFr, accessEn, accessCode } | null
  *                           (specs/emails/guest-email-texts-made-simple.md rules 1–5)
  */
 
@@ -279,7 +279,6 @@ function buildStayContent({ reservation, client, property, options = [], facts =
   const parking = Number(p.parkingDistanceMeters || 0);
   const placeTokens = { distance: parking, propertyFrom, propertyName };
   const travelLightParagraph = parking > 0 ? say('travelLight', placeTokens) : '';
-  const wifiParagraph = Number(p.hasWifi == null ? 1 : p.hasWifi) === 0 ? say('noWifi', { PropertyWith, propertyName }) : '';
 
   // --- J-7 offers: the proposable mentions of each section, in their order (rules 8, 24)
   const deadlineIso = r.startDate ? new Date(Date.parse(`${safe(r.startDate).slice(0, 10)}T00:00:00Z`) - 3 * 86400000).toISOString().slice(0, 10) : '';
@@ -353,9 +352,6 @@ function buildStayContent({ reservation, client, property, options = [], facts =
   const access = (en && safe(arrival.accessEn).trim() ? safe(arrival.accessEn) : safe(arrival.accessFr)).trim();
   const code = gateAccess ? '' : safe(arrival.accessCode).trim();
   const accessParagraph = access || code ? trimEnd(say('accessParagraph', { access, code })) : '';
-  const wifiName = safe(arrival.wifiName).trim();
-  const wifiPassword = safe(arrival.wifiPassword).trim();
-  const arrivalWifiParagraph = wifiName || wifiPassword ? trimEnd(say('wifiParagraph', { wifiName, wifiPassword })) : '';
 
   // How the guests tell their arrival hour (specs/guest-app/guest-app-arrival-time.md rules 27-28): in the app when the stay has a link of it, else by replying. Never both.
   const appUrl = safe(stayAppUrl).trim();
@@ -417,14 +413,12 @@ function buildStayContent({ reservation, client, property, options = [], facts =
       babyParagraph,
       bagList: bagLines.filter(Boolean).join('\n'),
       travelLightParagraph,
-      wifiParagraph,
       localProductsParagraph,
       kidsParagraph,
       parkingLine,
       addressParagraph,
       propertyAddress: address,
       accessParagraph,
-      arrivalWifiParagraph,
       arrivalTimeParagraph,
       arrivalTimeAppParagraph,
       routeAppParagraph,
@@ -452,13 +446,11 @@ function buildStayContent({ reservation, client, property, options = [], facts =
       hasBabyParagraph: Boolean(babyParagraph),
       hasBagList: bagLines.some(Boolean),
       hasTravelLight: Boolean(travelLightParagraph),
-      hasWifiParagraph: Boolean(wifiParagraph),
       hasLocalProducts: Boolean(localProductsParagraph),
       hasKidsParagraph: Boolean(kidsParagraph),
       hasParkingLine: Boolean(parkingLine),
       hasAddressParagraph: Boolean(addressParagraph),
       hasAccessParagraph: Boolean(accessParagraph),
-      hasArrivalWifiParagraph: Boolean(arrivalWifiParagraph),
       hasArrivalTimeParagraph: Boolean(arrivalTimeParagraph),
       hasArrivalTimeAppParagraph: Boolean(arrivalTimeAppParagraph),
       hasRouteAppParagraph: Boolean(routeAppParagraph),

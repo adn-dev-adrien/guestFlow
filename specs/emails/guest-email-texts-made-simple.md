@@ -903,6 +903,7 @@ See the summary page.
 ## 7. Test plan
 
 **Server unit tests:**
+- `emails-without-wifi.unit.test.js` (new, 2, 2026-12-17) — rule 59: no Wi-Fi in the J-7 / J-2; the migration strips the stored blocks and the two stay texts; the Wi-Fi readiness check is gone.
 - `property-own-article.unit.test.js` (new, 5, 2026-10-27) — rule 47: « La Bergerie » created from the
   page reads « à la », confirmed; a guess stays unconfirmed; a rename to « Les Pins »; the choices; the
   one-shot repair. `property-article-ambiguous-initial` now asserts the choices the page receives.

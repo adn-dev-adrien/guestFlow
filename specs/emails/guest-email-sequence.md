@@ -610,6 +610,7 @@ Responsive: every new field stacks full width on `xs`; the simulation swaps tabl
 - [x] `tests/email-preferences-public.unit.test.js` (6) — token; GET changes nothing; POST idempotent; unknown token neutral; language; link.
 - [x] `tests/emails-controller-sequence-ledger.unit.test.js` (5) — 409 `ALREADY_SENT`; confirmed resend; skip / mark-sent close the key; payment emails untouched; preview.
 - [x] `tests/guest-email-sequence-cli.unit.test.js` (2) — the simulation CLI run for real on a database
+- [x] `tests/emails-without-wifi.unit.test.js` (2) — rule 40: the J-7 and J-2 carry no Wi-Fi text; the migration strips the stored blocks, deletes the two stay texts, once.
   file: the target is byte-identical afterwards and leaves no `-wal` / `-journal` behind, even when
   `DB_PATH` names it; no `SIMULATION_DB_PATH`, no run.
 - [x] `tests/remove-lost-items.unit.test.js` (5, added 2026-09-28) — rule 33 removal: shipped J+1 bodies; token line stripped with its blank line; operator-edited template (CRLF, inline token, last line); template migration on body + bodyEn then no-op; column drop keeps the rows then no-op.

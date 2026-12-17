@@ -62,10 +62,6 @@ const SOLIO_TEXTS = {
     fr: 'Un conseil pour les valises : voyagez léger. Le parking se trouve à {{distance}} mètres {{propertyFrom}}, et le dernier bout se fait à pied, à travers la prairie. Un sac souple se porte bien mieux qu\'une grosse valise à roulettes.',
     en: 'A tip for packing: travel light. The car park is {{distance}} metres from {{propertyName}}, and the last stretch is on foot, across the meadow. A soft bag is much easier to carry than a large suitcase on wheels.',
   },
-  noWifi: {
-    fr: '{{PropertyWith}}, pas de wifi : c\'est un choix, pour mieux profiter du reste. Le réseau mobile est en revanche disponible sur l\'ensemble du domaine.',
-    en: 'There is no wifi at {{propertyName}}: it is a choice, to make the most of everything else. Mobile network, on the other hand, is available across the whole domain.',
-  },
   'offers.localIntro': {
     fr: 'Pour alléger les courses, nous travaillons avec des producteurs locaux : {{list}}. Nous vous les proposons à leur prix de vente en magasin, et ils peuvent vous attendre au frais à votre arrivée.',
     en: 'To lighten your shopping, we work with local producers: {{list}}. We offer them at their shop price, and they can be waiting for you, chilled, when you arrive.',
