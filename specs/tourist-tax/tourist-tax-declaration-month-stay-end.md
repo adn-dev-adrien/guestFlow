@@ -97,14 +97,14 @@ appears, so the operator never remits a tax that was not collected.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | `getTouristTaxExtraction` WHERE clause: keep the paid-flag requirement, replace the paid-date-in-bounds filter by `max(lastNightDate, COALESCE(paidDate, lastNightDate))` in `[monthStart, nextMonthStart)` — for both the solde branch and the `TAX_ON_ARRIVAL_SQL` complement branch. |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js`, `server/src/domains/finance/models/financeTouristTaxModel.js` | T | `getTouristTaxExtraction` WHERE clause: keep the paid-flag requirement, replace the paid-date-in-bounds filter by `max(lastNightDate, COALESCE(paidDate, lastNightDate))` in `[monthStart, nextMonthStart)` — for both the solde branch and the `TAX_ON_ARRIVAL_SQL` complement branch. |
 | `server/src/tests/` | `server/src/tests/tourist-tax-collection-coverage.unit.test.js` | T | Rewrite the attribution cases: paid-early → stay-end month; paid-late → payment month; unpaid → absent; paid-flag-without-date → stay-end month; checkout-on-the-1st → previous month. |
-| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | Rules 7-8 (2026-11-05): `HAS_PLAN_SQL` (`EXISTS` on `reservation_installments`, `(0)` on a minimal schema without the table) opens a third branch of the WHERE clause on the last night alone, and closes the two others to a plan. |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeTouristTaxModel.js` | T | Rules 7-8 (2026-11-05): `HAS_PLAN_SQL` (`EXISTS` on `reservation_installments`, `(0)` on a minimal schema without the table) opens a third branch of the WHERE clause on the last night alone, and closes the two others to a plan. |
 | `server/src/tests/` | `server/src/tests/plan-tax-declaration.unit.test.js` | C | Rules 7-8, through the real controllers. |
-| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | Rule 9 (2026-11-06): `getTouristTaxRows` drops a stay whose frozen tax is 0 €. |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js`, `server/src/domains/finance/models/financeTouristTaxModel.js` | T | Rule 9 (2026-11-06): `getTouristTaxRows` drops a stay whose frozen tax is 0 €. |
 | `server/src/tests/` | `server/src/tests/tourist-tax-review-fixes.unit.test.js` | C | Rule 9, on the monthly page and the report. |
 | `server/src/tests/` | `server/src/tests/fixtures/vat-regime/golden.json` | T | `tourist-tax/2027-07` regenerated, that key alone: the golden's stay 106 has a plan. |
-| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | 2026-11-05 (`specs/tourist-tax/tourist-tax-report-v2.md` rule 1): this WHERE clause now lives in `getTouristTaxRows({ start, endExclusive })`, which the monthly extraction calls for its month and the period report for any window; the SQL is unchanged. |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js`, `server/src/domains/finance/models/financeTouristTaxModel.js` | T | 2026-11-05 (`specs/tourist-tax/tourist-tax-report-v2.md` rule 1): this WHERE clause now lives in `getTouristTaxRows({ start, endExclusive })`, which the monthly extraction calls for its month and the period report for any window; the SQL is unchanged. |
 | `server/src/domains/finance/routes/` / `server/src/domains/finance/controllers/` | — | — | (none — endpoint contract unchanged) |
 | `server/src/database.js` | — | — | (no schema change) |
 

@@ -183,7 +183,7 @@ look, how many, and opens each one from the list.
 | `server/src/domains/finance/controllers/` | `server/src/domains/finance/controllers/financeDataChecksController.js` | C | Thin: query → model → 200 or the model's 400. |
 | `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeDataChecksModel.js` | C | Resolves the exercise and logement; reads the finished stays of rule 5; runs the four checks through the rules that define them (`quoteStoredReservation`, `isTouristTaxRemittedByOwner`, `getTouristTaxExtraction`, `isPlatformStay`, `isPlaceholderClient`). |
 | `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/financeDataChecks.js` | C | Pure: the catalogue (key, severity, label, hint), the cap, the order, the item labels and details. |
-| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | `getTouristTaxRows` rows carry a non-enumerable `declarationDay` (rule 18); nothing else changes. |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js`, `server/src/domains/finance/models/financeTouristTaxModel.js` | T | `getTouristTaxRows` rows carry a non-enumerable `declarationDay` (rule 18); nothing else changes. |
 | `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeDashboardModel.js`, `server/src/domains/finance/models/touristTaxReportModel.js` | — | Read only (`isPlatformStay`; `server/src/domains/pricing/utils/touristTaxReport.js` `ourStayRow` / `reportTotals` for « reste »). |
 | `server/src/database.js` | — | — | No schema change. |
 

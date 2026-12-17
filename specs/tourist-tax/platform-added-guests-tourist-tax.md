@@ -273,7 +273,7 @@ is declared to the commune. The accommodation no longer pays for it.
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationEngineInput.js` | T | Replay the paid adults and the stored added tax |
 | `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | Capture the paid adults on quote, create and update |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Persist the two columns beside `persistExtraGuestComplement`; `touristTaxInComplementAmount` gains the added tax |
-| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | Rules 11–12, 20–22: gate, amount, own row of the declaration, its stamp, stored adults, 409 |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeTouristTaxModel.js` | T | Rules 11–12, 20–22: gate, amount, own row of the declaration, its stamp, stored adults, 409 |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/arrivalPaymentDetail.js` | T | Rule 23: the addition alone in a payment keeps its name |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | Rule 23: the name in the J-2 email, French and English |
 | `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountingModel.js` | T | Rules 13, 17: split the tax between the balance and the complement entries |

@@ -121,7 +121,7 @@ JJ/MM/AAAA — and several changes in the same edit are listed one under the oth
 |---|---|---|---|
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationAudit.js` | T | Replaces `enrichHistoryChanges` with `buildHistoryRows(changes, ctx)`: per-field value formatting, signature line-by-line expansion, derived/main split. Adds `HISTORY_FIELD_FORMATS`, `DERIVED_HISTORY_FIELDS`, `parseSignature`, `diffSignatureLines`, `formatHistoryFieldValue`. |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `getHistory` builds the naming context (options, resources, **properties, clients**) and returns `{ id, eventType, createdAt, changes, derived }`. |
-| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | Same call-site update in `getHistory` (shares the table + util). |
+| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js`, `server/src/domains/devis/models/devisHistoryModel.js` | T | Same call-site update in `getHistory` (shares the table + util). |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/historyNamesModel.js` | C | `buildHistoryNameContext(db)` — the four id → name maps (options, resources, properties, clients) both `getHistory` need. |
 | `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | — | Unchanged (the iCal lock row already ships `from`/`to` as text). |
 | `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js` | — | Unchanged. |

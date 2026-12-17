@@ -65,7 +65,9 @@ const consumers = sourcesOf(SRC)
   .filter((file) => [...fs.readFileSync(file, 'utf8').matchAll(/import\s*\{([^}]*)\}\s*from\s*'([^']*)'/g)]
     .some(([, names, from]) => /(^|\/)sdk(\/ui)?$/.test(from) && SALE_BLOCKS.some((n) => new RegExp(`\\b${n}\\b`).test(names))))
   .map((file) => path.relative(SRC, file).split(path.sep).join('/'))
-  .sort();
+  // The SAS step renderers draw the dialog's pages: the dialog is the consumer that opens, and the one the table mounts.
+  .map((file) => (/^plugins\/sas\/renderSas/.test(file) ? 'plugins/sas/ReservationSasDialog.jsx' : file));
+const CONSUMER_FILES = [...new Set(consumers)].sort();
 
 const CONSUMERS = {
   'plugins/hourly-resources/ResourceArrivalDialog.jsx': {
@@ -109,7 +111,7 @@ beforeEach(() => {
 });
 
 test('the consumers enumerated from the code are exactly the table', () => {
-  expect(consumers).toEqual(Object.keys(CONSUMERS).sort());
+  expect(CONSUMER_FILES).toEqual(Object.keys(CONSUMERS).sort());
 });
 
 describe.each(Object.keys(CONSUMERS))('%s', (file) => {

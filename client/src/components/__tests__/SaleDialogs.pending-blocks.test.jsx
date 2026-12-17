@@ -63,10 +63,17 @@ function sourcesOf(dir) {
     return /\.jsx?$/.test(entry.name) ? [full] : [];
   });
 }
+// The SAS dialog draws its pages through the step renderers next to it: the dialog and its renderers are read as one source.
+const SAS_DIR = path.join(SRC, 'plugins', 'sas');
+const sourceOf = (file) => {
+  const own = fs.readFileSync(file, 'utf8');
+  if (file !== path.join(SAS_DIR, 'ReservationSasDialog.jsx')) return own;
+  return [own, ...fs.readdirSync(SAS_DIR).filter((name) => /^renderSas.*\.jsx$/.test(name)).map((name) => fs.readFileSync(path.join(SAS_DIR, name), 'utf8'))].join('\n');
+};
 const dialogs = sourcesOf(SRC)
   .filter((file) => !file.includes(`${path.sep}plugins${path.sep}sdk${path.sep}`))
   .filter((file) => {
-    const source = fs.readFileSync(file, 'utf8');
+    const source = sourceOf(file);
     return /\buse[A-Za-z]*(Quote|Preview)\(/.test(source) && SALE_BLOCKS.some((name) => new RegExp(`<${name}\\b`).test(source));
   })
   .map((file) => path.relative(SRC, file).split(path.sep).join('/'))

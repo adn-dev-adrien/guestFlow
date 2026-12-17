@@ -50,8 +50,11 @@ const CONSUMERS = sourcesOf(SRC)
   .filter((file) => /<(TenderLines|BookingPaymentFields)\b/.test(fs.readFileSync(file, 'utf8')))
   .map((file) => path.relative(SRC, file).split(path.sep).join('/'))
   .sort();
+// The SAS step renderers only mount the lines: the report they are given is read, guarded and committed by the dialog itself.
+const SAS_DIALOG = 'plugins/sas/ReservationSasDialog.jsx';
+const guardFileOf = (file) => (/^plugins\/sas\/renderSas/.test(file) ? SAS_DIALOG : file);
 test.each(CONSUMERS)('%s commits the lines only through the due guard', (file) => {
-  const source = fs.readFileSync(path.join(SRC, file), 'utf8');
+  const source = fs.readFileSync(path.join(SRC, guardFileOf(file)), 'utf8');
   if (/<BookingPaymentFields\b/.test(source)) expect(source).toMatch(/paymentForDue\(/);
   else if (file.endsWith('BookingPaymentFields.jsx')) expect(source).toMatch(/dueCents: answered, live/);
   // Loop t26 (rule 58) — or through the money-dialog contract, whose `useMoneyCommit` reads the report with `tendersForDue`.
@@ -66,7 +69,8 @@ test('the consumers read from the code are the known ones', () => {
     'components/reservation/MidStayNoteDialog.jsx',
     'components/reservation/PaymentMarkForm.jsx',
     'plugins/hourly-resources/BookingPaymentFields.jsx',
-    'plugins/sas/ReservationSasDialog.jsx',
+    'plugins/sas/renderSasDepartureRecap.jsx',
+    'plugins/sas/renderSasStepContent.jsx',
   ]);
 });
 

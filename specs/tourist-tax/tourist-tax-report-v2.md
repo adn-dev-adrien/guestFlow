@@ -339,7 +339,7 @@ declared and what remains, and, apart, what the platforms remit themselves. The 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | Rule 1: the rows' body of `getTouristTaxExtraction` moves, unchanged, into `getTouristTaxRows({ start, endExclusive })`, which the monthly extraction calls for its month; the « we remit » predicate becomes the module constant `WE_REMIT_SQL` (same SQL), exported in `helpers`. |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js`, `server/src/domains/finance/models/financeTouristTaxModel.js` | T | Rule 1: the rows' body of `getTouristTaxExtraction` moves, unchanged, into `getTouristTaxRows({ start, endExclusive })`, which the monthly extraction calls for its month; the « we remit » predicate becomes the module constant `WE_REMIT_SQL` (same SQL), exported in `helpers`. |
 | `server/src/domains/pricing/models/` | `server/src/domains/finance/models/touristTaxReportModel.js` | C | `getReport(params)`: validates logement and status, resolves the window, reads our rows through `getTouristTaxRows`, the babies and channel of each, the platforms' stays (`NOT WE_REMIT_SQL`, priced by `quoteStoredReservation`), and hands them to the pure builder. |
 | `server/src/domains/finance/controllers/` | `server/src/domains/finance/controllers/touristTaxReportController.js` | C | Thin: `scalarQuery` → model → JSON, or CSV with its headers. |
 | `server/src/domains/finance/routes/` | `server/src/domains/finance/routes/finance.js` | T | `GET /finance/tourist-tax/report`, `GET /finance/tourist-tax/report.csv`. |

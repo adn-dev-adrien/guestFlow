@@ -153,7 +153,7 @@ website — and the property page stops asking for acompte settings that mean no
 | `server/src/schema.sql` | `server/src/schema.sql` | T | Baseline column renamed in the `properties` definition (migrations-baseline convention). |
 | `server/src/domains/pricing/utils/pricing.js` | `server/src/domains/pricing/utils/pricing.js` | T | Reads `property.depositEnabled` and applies rules 5–6 — one new branch in each of the two deposit chains, placed after the paid branches. |
 | `server/src/domains/payments/utils/publicPaymentMode.js` | `server/src/domains/payments/utils/publicPaymentMode.js` | T | Same query, renamed column (rule 7). |
-| `server/src/domains/devis/models/devisModel.js` | `server/src/domains/devis/models/devisModel.js` | T | `resolvePaymentSchedule` zeroes the legacy derivation when the property is disabled (rule 8); its narrow `SELECT` gains the column. |
+| `server/src/domains/devis/models/devisModel.js` | `server/src/domains/devis/models/devisModel.js`, `server/src/domains/devis/models/devisScheduleModel.js` | T | `resolvePaymentSchedule` zeroes the legacy derivation when the property is disabled (rule 8); its narrow `SELECT` gains the column. |
 | `server/src/domains/catalogue/models/propertiesModel.js` | `server/src/domains/catalogue/models/propertiesModel.js` | T | `create`/`update` read `body.depositEnabled` through the existing `toBit` coercion. |
 | `server/src/domains/devis/controllers/` | — | — | (none — the property routes pass the body through) |
 | `server/src/domains/devis/routes/` | — | — | (none) |

@@ -1,0 +1,1 @@
+- Split the four source files that exceeded the 1 500-line cap (`devisModel.js`, `financeModel.js`, `ReservationSasDialog.jsx`, `PropertyPricingSeasonsPage.jsx`) into focused modules, with no behaviour change; the architecture baseline is now empty.

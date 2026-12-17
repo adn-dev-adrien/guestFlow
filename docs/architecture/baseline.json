@@ -1,9 +1,4 @@
 {
   "about": "The architecture ratchet (specs/tech/architecture-boundaries.md rule 12): what is still tolerated. It only shrinks; never add an entry to make a check pass.",
-  "entries": {
-    "size:client/src/pages/PropertyPricingSeasonsPage.jsx": 1546,
-    "size:client/src/plugins/sas/ReservationSasDialog.jsx": 1758,
-    "size:server/src/domains/devis/models/devisModel.js": 1878,
-    "size:server/src/domains/finance/models/financeModel.js": 1585
-  }
+  "entries": {}
 }
