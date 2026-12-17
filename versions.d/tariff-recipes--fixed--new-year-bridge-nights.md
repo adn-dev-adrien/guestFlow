@@ -1,0 +1,1 @@
+- Les nuits du 29 au 31 décembre avant un 1er janvier lundi ou mardi prennent le pont (saison relevée, séjour minimum du pont).
