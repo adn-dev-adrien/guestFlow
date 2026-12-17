@@ -173,7 +173,10 @@ guest was quoted holds for as long as the quote is valid.
 19. `POST /devis/:id/convert-to-reservation` carries over everything the devis holds: the full line graph
     (occurrences, sold hours, `inComplement`, contributions), `breakfastTime`,
     `extraGuestSurchargeOffered`, `touristTaxInComplement`, `tariffSnapshot`, and `pdfLanguage` →
-    `emailLanguage`.
+    `emailLanguage`. « Repasser en devis » carries the same columns back, plus the fiche's discount target
+    (`discountTarget`) and fixed amount (`discountAmountCents`) (2026-12-17): the replayed quote
+    (`engineInputFromPersistedDevis`) prices them like the fiche, and the PDF prints a discount that is not
+    « % on the nights » as one « Réduction » line under rows as sold, so TOTAL TTC is the reservation's price.
 20. The resulting reservation produces the same planning cards (petit déjeuner, repas) and the same resource
     hours as a hand-typed reservation with the same basket (the sessions are placed afterwards, on the reservation). No re-entry after acceptance.
 
@@ -353,7 +356,7 @@ supprimer, Enregistrer/Annuler). This spec only adds the `subtitle` chip — no 
 
 ## 7. Test plan
 
-### Server unit tests — **32 added, whole suite green at 2823**
+### Server unit tests — **36 added, whole suite green at 2823**
 
 - [x] `tests/booking-lines-model.unit.test.js` (7) — the shared store writes every column for options /
       custom options / resources / nights, degrades on a minimal schema, keeps the SAS-origin marker,
@@ -377,6 +380,8 @@ supprimer, Enregistrer/Annuler). This spec only adds the `subtitle` chip — no 
       `devis-pdf*.unit.test.js`, `public-devis-options-persist.unit.test.js`,
       `reservation-option-immutability.unit.test.js`, `pricing-option-planning-card.unit.test.js`,
       `reservation-devis-isolation.unit.test.js`
+- [x] `tests/devis-back-conversion-discount-target.unit.test.js` (4, 2026-12-17) — rule 19: a fixed amount and a
+      target on the extras survive « Repasser en devis », the replayed quote and the PDF total equal the reservation's
 - [x] `tests/devis-local-day.unit.test.js` (2026-10-30, audit R8-1) — rule 21: clock frozen at 31/10 00:30
       Paris (30/10 23:30 UTC), a devis valid until 30/10 reads expired and extendable on the fiche and the
       list, « prolonger » accepts it, and a save re-issues its window from 31/10

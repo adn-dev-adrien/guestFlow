@@ -11,14 +11,14 @@ const rules = require('../voucherRules');
 const { DEFAULT_LINK_BASE } = require('../settings');
 const { DOCUMENT_REFUSALS } = require('../documentRefusals');
 
-const MAX_RECIPE_BYTES = 80 * 1024 * 1024;
+const { MAX_RECIPE_BYTES, TOO_HEAVY } = require('../recipe');
 const uploadRecipe = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_RECIPE_BYTES, files: 1, fields: 0 } });
 
 /** Reads the recipe archive of a multipart body, one `file`. */
 function receiveRecipe(req, res, next) {
   uploadRecipe.single('file')(req, res, (error) => {
     if (!error) return next();
-    const message = error.code === 'LIMIT_FILE_SIZE' ? 'Recette trop volumineuse (80 Mo au plus).' : 'Une seule archive à la fois.';
+    const message = error.code === 'LIMIT_FILE_SIZE' ? TOO_HEAVY : 'Une seule archive à la fois.';
     return res.status(400).json({ error: message, code: 'UPLOAD_INVALID' });
   });
 }

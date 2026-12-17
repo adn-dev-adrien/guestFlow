@@ -24,7 +24,7 @@
 const sdk = require('../sdk');
 const accountPlan = require('./accountPlan');
 const commissionPeriods = require('./commissionPeriods');
-const { createAccountSettings, readTtcSplitFrom, readStayClosingFrom } = require('./settings');
+const { createAccountSettings, readTtcSplitFrom, readStayClosingFrom, readCsvExports } = require('./settings');
 const { csvJournal } = require('./accountingExport');
 
 const { isPlatformCollectingTouristTax } = sdk.coreModule('pricing');
@@ -404,6 +404,8 @@ function createAccountingModel(database, { settings = createAccountSettings(data
   return {
     // The database the journal reads the bank credits from (specs/accounting/journal-on-bank-credit-day.md): this model's, never the process default.
     bankDatabase: () => database,
+    // The instant each month was first downloaded: the journal never moves an entry out of the month it was exported in (journal-on-bank-credit-day rule 13).
+    exportedMonths: () => readCsvExports(database),
 
     // List every encaissement (deposit + balance) whose paid date falls in [`YYYY-MM-01`, end of month].
     // Returns enriched entries already carrying the per-bucket HT/VAT and the platform info.

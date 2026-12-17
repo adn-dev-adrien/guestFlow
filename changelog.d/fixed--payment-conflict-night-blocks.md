@@ -1,0 +1,1 @@
+- **Payment confirmation conflict check** now honours early check-in / late check-out night blocks (a stay leaving at 18:00 next to a closure was reported conflict-free). +2 server tests.

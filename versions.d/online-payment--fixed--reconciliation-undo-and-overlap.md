@@ -1,0 +1,2 @@
+- Un rapprochement bancaire confirmé à la main puis défait n'est plus reconfirmé automatiquement.
+- Deux lectures simultanées de la banque n'effacent plus le bandeau des rapprochements automatiques.

@@ -1,0 +1,1 @@
+- Le journal Mollie accueille les remboursements comme des écritures à part, à leur date.

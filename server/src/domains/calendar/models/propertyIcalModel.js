@@ -475,9 +475,12 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
         // degenerate empty fetch swept every mapping), this lookup re-claims the reservation
         // directly and the mapping is rebuilt, instead of falling through to the summary
         // heuristics (useless for pre-`icalOriginalSummary` rows) and inserting a duplicate.
+        // A cancelled stay kept for its money keeps its source UID; it is never re-claimed (a live stay is created beside it).
+        // A stay set aside (`superseded`) is still found, so the sync leaves it alone instead of re-importing it (calendar-parity rule 22).
+        const liveOnly = hasKind ? "AND kind <> 'cancelled'" : '';
         const getReservationBySourceUid = database.prepare(`
           SELECT id FROM read_reservations
-          WHERE sourceType = 'ical' AND sourceIcalSourceId = ? AND sourceIcalEventUid = ?
+          WHERE sourceType = 'ical' AND sourceIcalSourceId = ? AND sourceIcalEventUid = ? ${liveOnly}
           ORDER BY id DESC
           LIMIT 1
         `);
@@ -492,6 +495,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
             AND sourceIcalSourceId = ?
             AND startDate = ?
             AND endDate = ?
+            ${liveOnly}
           ORDER BY id DESC
         `);
         const markReservationUid = icalSyncWrites.markReservationUid(database);
@@ -847,6 +851,8 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
                   deleteMapping.run(old.sourceId, old.eventUid);
                 });
                 takeover.moveSource.run(source.id, source.platformKey, event.uid, claimedId);
+                // The previous owner's pending cancellation would delete the stay this feed now owns.
+                cancellationModel.resolveForReservation(claimedId, candidates[0].sourceIcalSourceId);
                 upsertMapping.run(source.id, event.uid, claimedId, eventHash, event.startDate, event.endDate, summaryNormalized);
                 addReservationHistoryEntry(claimedId, 'update', [{
                   field: 'sourceIcalSourceId',
@@ -1037,6 +1043,8 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
                   newStartDate: event.startDate,
                   newEndDate: event.endDate,
                 });
+              } else {
+                driftModel.resolvePending(mapping.reservationId);
               }
               upsertMapping.run(source.id, event.uid, mapping.reservationId, eventHash, event.startDate, event.endDate, summaryNormalized);
               if (auto.applied) updatedCount += 1; else lockedCount += 1;

@@ -1,5 +1,5 @@
 /**
- * The image of a visual (specs/gift-voucher-campaigns.md rule 47): judged by what sharp decodes — the declared type is a hint — and kept exactly as received, never
+ * The image of a visual (specs/gift-vouchers/gift-voucher-campaigns.md rule 47): judged by what sharp decodes — the declared type is a hint — and kept exactly as received, never
  * recompressed for print. A JPEG or a PNG, in the A6 portrait ratio within 2 %, of at least 1240 × 1748 px (300 dpi); anything else is refused with its measured size.
  */
 
@@ -13,7 +13,8 @@ const MIN_HEIGHT = 1748;
 const A6_RATIO = 105 / 148;
 const RATIO_TOLERANCE = 0.02;
 const MAX_PIXELS = 100 * 1000 * 1000;
-const MAX_UPLOAD_BYTES = 30 * 1024 * 1024;
+// Two visuals and the JSON fit a recipe (MAX_RECIPE_BYTES, 10 MB): a campaign always exports into a recipe the import takes back.
+const MAX_UPLOAD_BYTES = 4.5 * 1024 * 1024;
 const EXTENSIONS = Object.freeze({ jpeg: '.jpg', png: '.png' });
 const THUMBNAIL_WIDTH = 480;
 

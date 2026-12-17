@@ -546,7 +546,7 @@ all-inclusive pricing as the first such recipe.
   re-apply is what surfaces the change.
 - Raised block straddling the closure boundary → only the open nights are raised (rule 17).
 - Two holidays in one block (2027's Ascension and 8 May) → one merged range, never two overlapping.
-- Holiday block straddling 31 December → each year's generation owns its own days.
+- Holiday block straddling 31 December → each year's generation owns its own days: the nights of 29-31 December before a Monday / Tuesday 1 January are raised by the plan of the year that holds them, with the block's minimum (2026-12-17, `season-plan-new-year-bridge.unit.test.js`, 3).
 - Stay spanning two seasons → each night takes its own season's tier; night 1 of the stay is the
   full-price night whichever season it falls in.
 - Stay longer than the last configured tier → last tier repeats (rule 39).

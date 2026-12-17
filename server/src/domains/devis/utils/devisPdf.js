@@ -298,6 +298,12 @@ async function generateDevisPdf(storedFull, storedSettings, quote) {
 // stored one; otherwise (an expired devis re-priced, a stored amount above the new base, no quote at all) from what the row stored — the document never prints
 // the gross total without the line, so TOTAL TTC = the printed rows + the tax − the line always is the stored total.
 function stayDiscountLineOf(full, quote) {
+  // The fiche's own discount, once it is not « % on the nights » (a fixed amount, or a target on the extras / everything): the engine's amount, as one line.
+  const reconcilesWithStored = quote && quote.finalPrice != null && Math.abs(Number(quote.finalPrice) - Number(full.finalPrice || 0)) <= 0.01;
+  if (!(quote && quote.stayDiscount) && reconcilesWithStored && Number(quote.discountAmount) > 0
+    && (['extras', 'all'].includes(full.discountTarget) || Number(full.discountAmountCents) > 0)) {
+    return { mode: 'amount', value: Number(quote.discountAmount), label: '', amount: roundMoney(Number(quote.discountAmount)), fromQuote: true, fromFiche: true };
+  }
   const discount = quote && quote.stayDiscount;
   const reconciles = Boolean(discount) && Number(discount.amount) > 0 && quote.finalPrice != null && Math.abs(Number(quote.finalPrice) - Number(full.finalPrice || 0)) <= 0.01;
   if (reconciles) return { mode: discount.mode, value: discount.value, label: printableText(discount.label || ''), amount: roundMoney(Number(discount.amount)), fromQuote: true };
@@ -314,6 +320,8 @@ function renderDevisPdf(storedFull, storedSettings, storedQuote, logoBytes) {
   const stayDiscountLine = stayDiscountLineOf(full, storedQuote);
   const quote = stayDiscountLine && stayDiscountLine.fromQuote ? { ...storedQuote, finalPrice: roundMoney(Number(storedQuote.finalPrice) + stayDiscountLine.amount) } : storedQuote;
   if (stayDiscountLine) full.finalPrice = roundMoney(Number(full.finalPrice || 0) + stayDiscountLine.amount);
+  // The percent is already inside that line: the rows must not take it a second time.
+  if (stayDiscountLine && stayDiscountLine.fromFiche) full.discountPercent = 0;
   const settings = printable(storedSettings);
   // 2026-06-06 — bilingual rendering (specs/devis/devis-english-language.md). The devis row
   // carries `pdfLanguage` ('fr' default, 'en' opt-in). Every literal goes through `L.<key>`

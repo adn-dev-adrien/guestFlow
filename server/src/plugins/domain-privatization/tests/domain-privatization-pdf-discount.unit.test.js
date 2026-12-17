@@ -77,7 +77,7 @@ if (requirePlugins(['domain-privatization'])) {
     });
   });
 
-  // Rule 16ter, devis limit: a devis keeps only a « Remise % » on the nights, so its quote ignores the target and the fixed amount.
+  // Rule 16ter, devis: a devis keeps its discount's target and fixed amount, so its quote reads them as its save does.
   ['Remise % on the extras', 'Remise EUR on the nights'].forEach((label, index) => {
     const form = label.includes('%') ? { discountPercent: 10, discountTarget: 'extras' } : { discountAmountCents: 5000 };
     test(`rule 16ter: a devis quote total is the stored devis price for ${label}`, async () => {

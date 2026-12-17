@@ -501,26 +501,33 @@ async function processPaidLink({ database, devisModel, paymentLinksModel, link, 
   // only the caller that actually flips it runs the effect + confirmation email, so the guest never
   // gets a duplicate email and the admin never gets a duplicate conflict alert.
   const paidAt = p.paidAt || new Date().toISOString();
-  const { flipped } = retiredReason
-    ? paymentLinksModel.markRetiredLinkPaid(link.id, { providerPaymentId: p.paymentId || null, paidAt, reason: retiredReason })
-    : paymentLinksModel.markPaid(link.id, { providerPaymentId: p.paymentId || null, paidAt });
-  if (!flipped) {
+  // The flip and its effect commit together: an exception in the booking rolls the link back to `open`, so the next
+  // poll retries it instead of leaving a `paid` link no pass looks at again. Synchronous only: no provider call, no mail.
+  const booked = database.transaction(() => {
+    const { flipped } = retiredReason
+      ? paymentLinksModel.markRetiredLinkPaid(link.id, { providerPaymentId: p.paymentId || null, paidAt, reason: retiredReason })
+      : paymentLinksModel.markPaid(link.id, { providerPaymentId: p.paymentId || null, paidAt });
+    if (!flipped) return null;
+    // The day the guest paid, as the provider says, in Paris time — not the day we noticed.
+    const paidDate = require('../../reservations/utils/stayPaymentRecorder').paidDayOf(p.paidAt);
+    // A full link paid while the acompte was collected another way: the acompte part is paid twice.
+    const rebooked = bookIfAmountChanged({ database, link, paidDate, recordPayment });
+    // A devis link on a re-priced stay is compared with the stay by applyPaidEffect (rule 41).
+    const found = rebooked ? null : fullAfterDeposit(database, link, paidDate);
+    const afterDeposit = found && !found.mismatch ? found : null;
+    if (afterDeposit) (recordPayment || recordOn(database))({ reservationId: afterDeposit.stayId, bucket: 'balance', paidDate });
+    const effect = rebooked
+      || (afterDeposit && afterDeposit.sameDay
+        ? { effect: 'settled-elsewhere', reservationId: afterDeposit.stayId, conflict: false }
+        : afterDeposit
+          ? doublePaymentEffect(afterDeposit.duplicateCents, { reservationId: afterDeposit.stayId, conflict: false })
+          : applyPaidEffect({ database, devisModel, link, checkConflict, paidDate, paidAt, recordPayment }));
+    return { paidDate, effect };
+  })();
+  if (!booked) {
     return { id: link.id, reservationId: link.reservationId, type: link.type, status: 'paid', effect: 'already-processed' };
   }
-  // The day the guest paid, as the provider says, in Paris time — not the day we noticed.
-  const paidDate = require('../../reservations/utils/stayPaymentRecorder').paidDayOf(p.paidAt);
-  // A full link paid while the acompte was collected another way: the acompte part is paid twice.
-  const rebooked = bookIfAmountChanged({ database, link, paidDate, recordPayment });
-  // A devis link on a re-priced stay is compared with the stay by applyPaidEffect (rule 41).
-  const found = rebooked ? null : fullAfterDeposit(database, link, paidDate);
-  const afterDeposit = found && !found.mismatch ? found : null;
-  if (afterDeposit) (recordPayment || recordOn(database))({ reservationId: afterDeposit.stayId, bucket: 'balance', paidDate });
-  const effect = rebooked
-    || (afterDeposit && afterDeposit.sameDay
-      ? { effect: 'settled-elsewhere', reservationId: afterDeposit.stayId, conflict: false }
-      : afterDeposit
-        ? doublePaymentEffect(afterDeposit.duplicateCents, { reservationId: afterDeposit.stayId, conflict: false })
-        : applyPaidEffect({ database, devisModel, link, checkConflict, paidDate, paidAt, recordPayment }));
+  const { paidDate, effect } = booked;
   // The link that just paid settles its bucket: every other open link of it is retired now, not at the next poll.
   if (typeof paymentLinksModel.retireSettled === 'function') {
     const retiredSiblings = paymentLinksModel.retireSettled();

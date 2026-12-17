@@ -82,6 +82,13 @@ the Qonto statement, with the invoice number beside it.
     like any Qonto-acquired link (`quote-full-or-installments.md` rule 17); before this rule it sat on the payment day and jumped a month when
     the credit crossed the month end.
 
+13. **An exported month never moves** _(audit 2026-12-17)_. The first download of each month is stamped once (`exports` in the `lastCsvExport` row of the accounting plugin, `{ 'YYYY-MM': epoch ms }`, never rewritten;
+    a database stamped before it reads its last download as the stamp of that month and of every month before it). For an entry, the journal looks at each exported month from the entry's payment month on: if, with only the credits
+    reconciled **before that export**, the entry's day (rules 1-5) fell in that month, the entry belongs to that month, on that day, for good: it stays there on every re-export (same cents, same day) and no
+    other month holds it. A reconciliation done after the export (the transfer marked on 28/11, November exported on 01/12, the credit of 02/12 reconciled on 03/12; the Qonto link paid on Sunday 29/11,
+    exported on its expected day 30/11 and credited on 01/12) changes nothing of it. A month not exported yet still follows the bank day (rules 1-8). The choice of the first download is deliberate: the file
+    the accountant received is the reference. Entries not captured by any export (backdated afterwards) keep today's behaviour.
+
 ## 4. Architecture
 
 ### 4.1 Server
@@ -93,9 +100,10 @@ the Qonto statement, with the invoice number beside it.
 | plugin model | `server/src/plugins/accounting-export/accountingModel.js` | Month reads (`encaissementsIn`, `standaloneSalesByMonth`) accept the widened window. |
 | utils | `server/src/domains/finance/utils/accounting/standaloneDocuments.js` / `server/src/domains/payments/utils/standaloneSales.js` | Carry the payment ids / link sources an entry needs to find its credit; `Pièce` fallback (rule 10). |
 | utils | `server/src/domains/payments/utils/standaloneSaleLinks.js` | Rule 11. |
+| plugin | `server/src/plugins/accounting-export/settings.js` / `server/src/plugins/accounting-export/accountingModel.js` | `readCsvExports` / `exportedMonths()`: the first download instant of each month (rule 13), handed to `place`. |
 | plugin | `server/src/plugins/accounting-export/synthesisModel.js` | No change expected (it reads `monthEntries`); verified by test. |
 
-No schema change, no new route, no API contract change (same payloads, different dates).
+No schema change, no new route, no API contract change (same payloads, different dates). Rule 13 adds a field to the existing `lastCsvExport` row.
 
 ### 4.2 Client
 
@@ -125,6 +133,7 @@ Server unit tests, `server/src/tests/journal-on-bank-credit-day.unit.test.js` (o
 7. VAT cut unchanged by the move (rule 8).
 8. Website session: `Pièce` = `resource_bookings.invoiceNumber`; cancelled invoice → empty.
 9. Devis paid by its `installment-deposit` link, not yet credited → installment 1 dated the day after the payment, like the same Acompte paid by a reconciled credit (rule 12; `online-payment/tests/quote-payment-accounting.e2e.unit.test.js`).
+10. **Rule 13**: `tests/journal-exported-month-never-moves` (3: the 28/11 transfer, the Sunday Qonto link, a credit reconciled before the export) and `plugins/accounting-export/tests/accounting-csv-export-first-stamp` (2).
 
 Existing suites (`accounting-export/tests`, `online-payment/tests`, `platform-statement-after-payout`) stay green.
 Manual: replay November and December 2026 on a production copy — Kieffer in December (01/12, F-2026-020), Romero on 08/12.

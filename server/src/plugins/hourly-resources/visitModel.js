@@ -569,7 +569,7 @@ function createVisitModel({
     }
     if (!body.payment) return;
     const paid = core().pay(saleId, {
-      tenders: body.payment.tenders, shortfall: body.payment.shortfall || null, paidAt: body.payment.paidAt, actor,
+      tenders: body.payment.tenders, shortfall: body.payment.shortfall || null, paidAt: body.payment.paidAt, actor, now: now(),
     });
     if (paid.status !== 200) stop(fromCore(paid));
   }
@@ -705,26 +705,13 @@ function createVisitModel({
     });
   }
 
-  // Rule 27 of specs/resources/outside-booking-fiche-page.md, the ledger's rule 9 — a payment is dated a real day, not in the future, not before today − 5 years; absent, it is today's.
-  function paidAtRefusal(paidAt) {
-    if (paidAt === undefined || paidAt === null || paidAt === '') return null;
-    const real = typeof paidAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(paidAt) && new Date(`${paidAt}T00:00:00Z`).toISOString().slice(0, 10) === paidAt;
-    if (!real) return refuse(400, 'PAID_AT_INVALID', 'Date de paiement invalide.', { field: 'paidAt' });
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(now());
-    if (paidAt > today) return refuse(400, 'PAID_AT_FUTURE', 'Un encaissement ne peut pas être daté dans le futur.', { field: 'paidAt' });
-    if (paidAt < `${Number(today.slice(0, 4)) - 5}${today.slice(4)}`) return refuse(400, 'PAID_AT_TOO_OLD', 'Date trop ancienne : 5 ans au plus.', { field: 'paidAt' });
-    return null;
-  }
-
   /** Rules 16-19, 22 — a payment on the reste after the visit was opened: SETTLEMENT allocates it, a shortfall stays « à percevoir ». */
   function pay(row, body = {}, { actor = null } = {}) {
-    const dated = paidAtRefusal(body.paidAt);
-    if (dated) return dated;
     return inTransaction((stop) => {
       const saleId = ensureDocument(row, { actor, stop });
       if (!saleId) stop(refuse(409, 'NOTHING_DUE', 'Rien à encaisser.'));
       const paid = core().pay(saleId, {
-        tenders: body.tenders, shortfall: body.shortfall || null, paidAt: body.paidAt, version: body.version, actor,
+        tenders: body.tenders, shortfall: body.shortfall || null, paidAt: body.paidAt, version: body.version, actor, now: now(),
       });
       if (paid.status !== 200) stop(fromCore(paid));
       return { ok: true };
@@ -1063,10 +1050,8 @@ function createVisitModel({
   function amendPayment(row, paymentId, body = {}, { actor = null } = {}) {
     const saleId = saleIdOf(row);
     if (!saleId) return refuse(404, 'PAYMENT_NOT_FOUND', 'Paiement introuvable.');
-    const dated = paidAtRefusal(body.paidAt);
-    if (dated) return dated;
     const out = core().amendPayment(saleId, paymentId, {
-      tenders: body.tenders, shortfall: body.shortfall || null, paidAt: body.paidAt, version: body.version, actor,
+      tenders: body.tenders, shortfall: body.shortfall || null, paidAt: body.paidAt, version: body.version, actor, now: now(),
     });
     return out.status === 200 ? { ok: true } : fromCore(out);
   }

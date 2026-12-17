@@ -1,7 +1,7 @@
 <?php
 /**
  * Native WordPress updates for the GuestFlow Booking plugin
- * (specs/wordpress-plugin-self-update.md).
+ * (specs/site/wordpress-plugin-self-update.md).
  *
  * The plugin asks its own GuestFlow instance which build is the newest, through the public API it
  * already talks to, and hands WordPress the GitHub release asset. From there the stock updater does
@@ -12,7 +12,8 @@
  *     offered at all (a manifest must not be able to make WordPress install an arbitrary archive);
  *   - the archive installed is the one the release published: its file name carries the manifest's
  *     version, that version is newer than the installed one, and its SHA-256 matches the release's
- *     `SHA256SUMS` — checked before WordPress unpacks anything (rules 9-10);
+ *     `SHA256SUMS` — checked before WordPress unpacks anything (rules 9-10) — and that `SHA256SUMS`
+ *     carries GuestFlow's Ed25519 release signature (rule 11);
  *   - a GuestFlow that is unreachable, unconfigured or out of date reports "no update" and stays
  *     silent — a booking API being down must never break the site's admin.
  */
@@ -26,6 +27,8 @@ class GF_Updater
     private const TRANSIENT = 'gf_booking_update_manifest';
     private const TTL = 12 * HOUR_IN_SECONDS;
     private const SLUG = 'guestflow-booking';
+    // Rule 11 — the release signing public key (raw Ed25519, base64): the one GuestFlow's own self-update trusts.
+    private const RELEASE_PUBLIC_KEY = 'YYYkVp2XL5nQBojO2iABqeMpBZJyZ2CRoacTXJ7FdHA=';
 
     private static ?GF_Updater $instance = null;
 
@@ -201,9 +204,12 @@ class GF_Updater
         }
 
         $sums = wp_safe_remote_get(substr($package, 0, strrpos($package, '/')) . '/SHA256SUMS', ['timeout' => 30]);
-        $expected = is_wp_error($sums) || (int) wp_remote_retrieve_response_code($sums) !== 200
-            ? ''
-            : $this->checksum_for((string) wp_remote_retrieve_body($sums), basename((string) wp_parse_url($package, PHP_URL_PATH)));
+        $listing = $this->body_of($sums);
+        $signature = $this->body_of(wp_safe_remote_get(substr($package, 0, strrpos($package, '/')) . '/SHA256SUMS.sig', ['timeout' => 30]));
+        if ($listing === '' || !$this->sums_signed($listing, $signature)) {
+            return new WP_Error('gf_package_signature', __('Mise à jour refusée : la version publiée ne porte pas la signature de GuestFlow.', 'guestflow-booking'));
+        }
+        $expected = $this->checksum_for($listing, basename((string) wp_parse_url($package, PHP_URL_PATH)));
         if ($expected === '') {
             return new WP_Error('gf_package_checksum', __('Mise à jour refusée : l’empreinte de l’archive est introuvable dans la version publiée.', 'guestflow-booking'));
         }
@@ -221,6 +227,29 @@ class GF_Updater
             return new WP_Error('gf_package_checksum', __('Mise à jour refusée : l’archive téléchargée ne correspond pas à la version publiée.', 'guestflow-booking'));
         }
         return $file;
+    }
+
+    /** A 200 response's body, or '' for an error or any other status. */
+    private function body_of($response): string
+    {
+        return is_wp_error($response) || (int) wp_remote_retrieve_response_code($response) !== 200
+            ? ''
+            : (string) wp_remote_retrieve_body($response);
+    }
+
+    /** Rule 11 — the exact `SHA256SUMS` bytes verified against the base64 Ed25519 signature (WordPress ships sodium_compat). */
+    private function sums_signed(string $listing, string $signature): bool
+    {
+        $sig = base64_decode(trim($signature), true);
+        $key = base64_decode(self::RELEASE_PUBLIC_KEY, true);
+        if ($sig === false || strlen($sig) !== 64 || $key === false || strlen($key) !== 32) {
+            return false;
+        }
+        try {
+            return sodium_crypto_sign_verify_detached($sig, $listing, $key);
+        } catch (Throwable $e) {
+            return false;
+        }
     }
 
     /** The SHA-256 a `sha256sum` listing gives a file name, lower-case, or ''. */

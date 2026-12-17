@@ -1,5 +1,5 @@
 /**
- * `/api/gift-vouchers/visuals` — the visual library (specs/gift-voucher-campaigns.md rules 47-48, §4.4). Thin: the image is judged by `visualImages`, the rows are kept by
+ * `/api/gift-vouchers/visuals` — the visual library (specs/gift-vouchers/gift-voucher-campaigns.md rules 47-48, §4.4). Thin: the image is judged by `visualImages`, the rows are kept by
  * `visualsModel`. Replacing the image adds a version; deleting is refused while an on-sale campaign uses the visual and otherwise only takes it out of the library — the
  * vouchers already issued keep the version they carry.
  */
@@ -22,7 +22,7 @@ function receive(req, res, next) {
   upload.single('file')(req, res, (error) => {
     if (!error) return next();
     const message = error.code === 'LIMIT_FILE_SIZE'
-      ? `Image trop volumineuse (${images.MAX_UPLOAD_BYTES / 1024 / 1024} Mo au plus).`
+      ? 'Image trop volumineuse (4,5 Mo au plus).'
       : 'Une seule image à la fois, avec son nom et son usage.';
     return res.status(400).json({ error: message, code: 'UPLOAD_INVALID' });
   });

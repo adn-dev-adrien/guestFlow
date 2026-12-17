@@ -216,13 +216,46 @@ function readLastCsvExport(database) {
   }
 }
 
+// specs/accounting/journal-on-bank-credit-day.md rule 13 — the instant each month was FIRST downloaded (`exports`: { 'YYYY-MM': epoch ms }, kept in the
+// same row as the last download, never moved afterwards): the journal places an entry on the day it had then, so a month once exported keeps its
+// entries. A month stamped before this field existed is read from the last download.
+function readCsvExports(database) {
+  const exports = {};
+  let legacy = true;
+  try {
+    const row = database.prepare('SELECT value FROM plugin_settings WHERE plugin_id = ? AND key = ?').get(PLUGIN_ID, LAST_CSV_EXPORT_KEY);
+    const stored = row ? JSON.parse(row.value).exports : undefined;
+    legacy = !stored;
+    for (const [month, at] of Object.entries(stored || {})) if (/^\d{4}-\d{2}$/.test(month) && Number.isFinite(Number(at))) exports[month] = Number(at);
+  } catch {
+    // no table, no stamp
+  }
+  const last = readLastCsvExport(database);
+  const lastAt = last ? new Date(last.at).getTime() : NaN;
+  if (!last || !Number.isFinite(lastAt)) return exports;
+  if (!legacy) {
+    if (!exports[last.month]) exports[last.month] = lastAt;
+    return exports;
+  }
+  // A database stamped before `exports` only knows its last download: the months before it were exported too, so each is read as
+  // exported then. Twelve months back covers every month the bank-day journal places (it starts on 2026-11-01).
+  const [year, month] = last.month.split('-').map(Number);
+  for (let back = 0; back < 12; back += 1) {
+    const d = new Date(Date.UTC(year, month - 1 - back, 1));
+    exports[d.toISOString().slice(0, 7)] = lastAt;
+  }
+  return exports;
+}
+
 /** Stamps a download of `month` (YYYY-MM) at `now`, local time. Never throws: a download is never refused for it. */
 function storeLastCsvExport(database, month, now = new Date()) {
   try {
+    const exports = readCsvExports(database);
+    if (!exports[month]) exports[month] = now.getTime();
     database.prepare(`
       INSERT INTO plugin_settings (plugin_id, key, value, updated_at) VALUES (?, ?, ?, datetime('now'))
       ON CONFLICT(plugin_id, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-    `).run(PLUGIN_ID, LAST_CSV_EXPORT_KEY, JSON.stringify({ at: localStamp(now), month }));
+    `).run(PLUGIN_ID, LAST_CSV_EXPORT_KEY, JSON.stringify({ at: localStamp(now), month, exports }));
   } catch {
     // A database without the plugin settings table (a minimal test schema) keeps no stamp.
   }
@@ -232,5 +265,5 @@ module.exports = {
   PLUGIN_ID, DEFAULTS, MOLLIE_DEFAULTS, KEYS, DECLARED, declaredSettings, createAccountSettings, validateAccount, validateJournalCode, validateVatCode, VAT_CODE_KEYS,
   TTC_SPLIT_KEY, TTC_SPLIT_FALLBACK, firstOfNextMonth, readTtcSplitFrom, storeTtcSplitFrom,
   STAY_CLOSING_KEY, STAY_CLOSING_FALLBACK, readStayClosingFrom, storeStayClosingFrom,
-  LAST_CSV_EXPORT_KEY, readLastCsvExport, storeLastCsvExport,
+  LAST_CSV_EXPORT_KEY, readLastCsvExport, storeLastCsvExport, readCsvExports,
 };

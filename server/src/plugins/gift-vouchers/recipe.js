@@ -11,7 +11,9 @@ const images = require('./visualImages');
 
 const FORMAT = 'gift-voucher-campaign';
 const VERSION = 1;
-const MAX_ARCHIVE_BYTES = 80 * 1024 * 1024;
+// Measured 2026-12: the largest recipe is 2.6 MB (campaign.json and one image); 10 MB is about four times that. fflate allocates every entry's declared size, so the cap bounds memory too.
+const MAX_RECIPE_BYTES = 10 * 1024 * 1024;
+const TOO_HEAVY = 'Archive trop lourde : 10 Mo au plus.';
 const MAX_JSON_BYTES = 200 * 1024;
 const IMAGE_NAME = /^images\/[A-Za-z0-9._-]{1,80}\.(jpg|jpeg|png)$/;
 
@@ -116,12 +118,22 @@ function createRecipe({
 
   /** The archive's content, or the sentence that says why it is not a recipe. */
   function open(buffer) {
+    if (buffer.length > MAX_RECIPE_BYTES) return { error: TOO_HEAVY };
     let files;
+    let declared = 0;
     try {
-      files = unzipSync(new Uint8Array(buffer), { filter: (file) => file.originalSize <= MAX_ARCHIVE_BYTES });
+      // Only the recipe's own entries are extracted, and never more than the cap in total (their declared sizes, read before any allocation).
+      files = unzipSync(new Uint8Array(buffer), {
+        filter: (file) => {
+          if (file.name !== 'campaign.json' && !IMAGE_NAME.test(file.name)) return false;
+          declared += file.originalSize;
+          return declared <= MAX_RECIPE_BYTES;
+        },
+      });
     } catch {
       return { error: 'Ce fichier n’est pas une recette : une archive .zip est attendue.' };
     }
+    if (declared > MAX_RECIPE_BYTES) return { error: TOO_HEAVY };
     const raw = files['campaign.json'];
     if (!raw || raw.length > MAX_JSON_BYTES) return { error: 'Cette archive ne contient pas de campaign.json lisible.' };
     let recipe;
@@ -199,4 +211,6 @@ function createRecipe({
   return { exportCampaign, importArchive };
 }
 
-module.exports = { createRecipe, FORMAT, VERSION };
+module.exports = {
+  createRecipe, FORMAT, VERSION, MAX_RECIPE_BYTES, MAX_JSON_BYTES, TOO_HEAVY,
+};

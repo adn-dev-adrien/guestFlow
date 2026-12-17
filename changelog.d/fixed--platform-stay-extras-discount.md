@@ -1,0 +1,1 @@
+- **A discount aimed at « Articles » / « Tout » on a platform stay is no longer lost** (spec `pricing-components.md` rule 16, 2026-12-17). The engine forced the target to « Nuits » for any non-direct sale, so the discount applied to nothing; it now covers the lines sold au complément and never the platform price. +3 server tests.

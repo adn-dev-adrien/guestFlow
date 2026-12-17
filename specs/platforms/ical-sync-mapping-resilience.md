@@ -80,6 +80,11 @@ rebuild its mappings from the UIDs already stored on the reservations themselves
    streak only if its fetch started after the previous counted empty answer completed, otherwise it is
    the same outage seen twice and the streak is unchanged. The stamps are in memory, per model instance:
    a restart forgets them, which only restores the pre-rule behaviour for one pass.
+9. **A cancelled stay kept for its money is never re-claimed** _(added 2026-12-17, audit)_. Approving an iCal
+   cancellation on a stay that carries money keeps it as `kind = 'cancelled'` with its source UID. Step ①bis and
+   the by-dates lookups (legacy and Booking steps) skip `kind = 'cancelled'` (a stay set aside, `superseded`, is still found and left alone), so when the platform
+   resells the same nights under the same UID a live stay is created beside the cancelled one, which is left
+   untouched (dates, amounts).
 
 **Edge cases:**
 - Feed legitimately empties (last booking cancelled) → one error-status sync, then normal processing
@@ -153,6 +158,10 @@ Responsive: n/a (no client change). PageActionBar: n/a.
 Existing suites adapted: the 7 pre-existing tests that emptied a feed in one sync now go through a
 `syncEmptyConfirmed` double-sync helper (first sync asserts the guarded error), and the sync test
 fixtures gained the `emptyFeedStreak` column + a persisted `ical_sources` row.
+
+### Server unit tests (`tests/ical-cancelled-stay-not-reclaimed.unit.test.js` — 1 test, rule 9)
+
+- A cancelled stay kept for its money is not re-claimed on a same-UID resale: a live stay is created, the cancelled row is untouched.
 
 ### Server unit tests (`tests/ical-sync-single-flight.unit.test.js` — 5 tests)
 - [x] Rule 7 — two overlapping syncs of one empty answer: streak 1, mappings kept, no alert, next good feed intact.

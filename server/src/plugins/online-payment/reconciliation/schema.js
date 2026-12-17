@@ -80,7 +80,7 @@ const MOLLIE_TABLES_SQL = `
     reservationId INTEGER, ledgerKey TEXT,
     grossCents INTEGER NOT NULL, immediateCents INTEGER NOT NULL, reserveCents INTEGER NOT NULL,
     ratePercent REAL NOT NULL, holdDays INTEGER NOT NULL,
-    paidAt TEXT NOT NULL, molliePaymentId TEXT, refundedCents INTEGER NOT NULL DEFAULT 0, refundCheckedAt TEXT,
+    paidAt TEXT NOT NULL, molliePaymentId TEXT, refundedCents INTEGER NOT NULL DEFAULT 0, refundCheckedAt TEXT, refundDays TEXT,
     createdAt TEXT NOT NULL,
     PRIMARY KEY (sourceType, sourceKey)
   );
@@ -313,4 +313,13 @@ function upV10(db, log = (message) => console.warn(message)) {
   return { remapped, kept };
 }
 
-module.exports = { TABLES, up, upV2, upV3, upV3b, upV4, upV5, upV6, upV7, upV8, upV9, upV10 };
+/**
+ * `reconciliation_v11` (specs/payments/mollie-rolling-reserve-and-incoming-payments.md rule 34) — the day each refund of a Mollie payment was first seen, `refundDays`
+ * (JSON `[{ day, cents }]`). Additive and idempotent: a refund stored before it stays in `refundedCents` alone and keeps being netted on the payment day,
+ * so a month already exported never moves.
+ */
+function upV11(db) {
+  if (hasTable(db, 'mollie_payment_splits') && !columnsOf(db, 'mollie_payment_splits').has('refundDays')) db.exec('ALTER TABLE mollie_payment_splits ADD COLUMN refundDays TEXT');
+}
+
+module.exports = { TABLES, up, upV2, upV3, upV3b, upV4, upV5, upV6, upV7, upV8, upV9, upV10, upV11 };

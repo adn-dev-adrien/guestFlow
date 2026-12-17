@@ -1,0 +1,1 @@
+- **Pre-update backup rotation** keeps the newest backups: files are ordered by their timestamp, not by version string (the `4.30.10` backup was deleted ahead of `4.30.5`). +2 server tests.

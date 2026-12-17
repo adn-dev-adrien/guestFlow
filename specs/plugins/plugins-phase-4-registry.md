@@ -571,6 +571,8 @@ below are the recommended ones; each is reversible in a later spec.
 
 64. **A plugin's changelog says each thing once** (added 2026-12-10, loop 2 round 4 plugins-misc-e1). The update dialog lists every entry between the installed version and the new one, so a line repeated in two entries is read twice, and a copy of an older line can praise what a newer entry removed (hourly-resources 1.37.1 repeated 1.36.1's « Envoyer la confirmation » after 1.37.0 had replaced that button). Union merges of master into the integration branch had put such copies back. `plugin-changelog-said-once.unit.test.js` refuses, in every manifest, a line other than the SDK one that appears in two entries, and two lines of the entries newer than the last tag that share their first 90 characters; the three repeats published before the rule are allow-listed by version (accounting-export 1.2.2-1.2.4, guest-app 1.1.1/1.1.2/1.2.0, sas 1.2.0/1.3.0). The release notes follow: a fragment describes the product, never a changelog.
    > **Tests** — `plugin-changelog-said-once.unit.test.js`.
+65. **The housekeeping never prunes while an update holds the lock** (added 2026-12-17, audit). `host.housekeeping` (boot and the six-hourly run) skips the package pruning while `state.updating` is set (the lock `underLock` takes for an install, an update or a bulk « update all »): a freshly unpacked version the row does not record yet was deleted otherwise.
+   > **Tests** — `plugin-housekeeping-update-lock.unit.test.js` (2).
 
 
 ---
@@ -668,6 +670,7 @@ word per line (seen in the browser check of 2026-10-17).
 - Server unit: manifest validation, range checks, compatibility and dependency refusal, package
   store (hash mismatch leaves the running version, rollback window, two versions kept), signed index
   (bad signature ignored), loader from a package directory, live install.
+- `plugin-housekeeping-update-lock.unit.test.js` (2, rule 65): packages pruned when idle, left alone while an update runs.
 - Control plane unit: upload validation, duplicate refusal, signature, withdraw.
 - Client unit: Plugins page states (update chip, banner, refusals, incompatible).
 - E2E: production-build suite (rule 19) — app renders with plugins loaded from bundles; install from

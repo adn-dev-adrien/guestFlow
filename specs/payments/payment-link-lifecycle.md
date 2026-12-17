@@ -1271,6 +1271,14 @@ Rules are numbered for identity; new ones are appended at the end, never inserte
     response (webhook, public status), is skipped while a pass is already running, and stops at a provider rate limit.
     Best effort: whatever is not done stays owed and the next pass retries it, as before.
     Test: `payment-link-siblings-deactivated-at-once.unit.test.js`.
+71. **The conflict check after a payment honours the stay's own night blocks** (audit 2026-12). `conflictCheckerFor` passes `getNightBlocksFromTimes(checkInTime, checkOutTime)` to `validateAvailability`
+    like every other caller, so a stay leaving at 18:00 (or arriving before the early check-in hour) is judged on the extra night it blocks (a closure or another stay starting the next day is a conflict).
+    Test: `payment-conflict-night-blocks.unit.test.js`.
+72. **The `paid` flip and the booking it triggers are one transaction** (audit 2026-12). In `processPaidLink`, `markPaid` / `markRetiredLinkPaid`, the amount-change / double-payment bookings and `applyPaidEffect`
+    run inside one `database.transaction`: an exception while booking rolls the link back to `open`, so the next poll or webhook retries it (before, the link stayed `paid`, the stay unbooked, and no pass looked at it again).
+    Nothing external (provider deactivation, e-mails) runs inside it. The `reservation.paid` plugin event the booking emits is dispatched after the call returns (the bus defers it),
+    so it follows the commit; a booking rolled back may still have announced its event once, and the retry announces it again — a listener reads the stay, not the event, to act.
+    Test: `payment-link-paid-atomic.unit.test.js`.
 
 ---
 
@@ -1478,6 +1486,8 @@ refused).
 ## 7. Test plan
 
 ### Server unit tests (one file per subject)
+- [x] `tests/payment-conflict-night-blocks.unit.test.js` (2) — rule 71: a stay leaving at 18:00 conflicts with a closure starting its departure day; at 10:00 it does not.
+- [x] `tests/payment-link-paid-atomic.unit.test.js` (1) — rule 72: a booking that throws leaves the link `open`; the next call books it.
 - [x] `tests/payment-link-orphan-alert.unit.test.js` — rules 3-4: live path (link `paid`) and retry path (link stays `cancelled` with its payment), `no-reservation`, nothing booked, no confirmation, alert with link id + amount and no URL.
 - [x] `tests/payment-link-orphan-migration.unit.test.js` — rule 5: open orphans withdrawn once, paid / cancelled ones untouched, log lines, second boot does nothing.
 - [x] `tests/payment-link-validity.unit.test.js` — rules 6-8, 17: `expiresAt` at mint, lapse at 36 h, reuse below 24 h left mints a new link, reuse above keeps it, a reused link paid meanwhile refuses.

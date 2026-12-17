@@ -9,6 +9,7 @@ const { composes } = require('../../catalogue/utils/stayComposers');
 const { calculateReservationQuote } = require('../../pricing/utils/pricing');
 const { stayDatesRefusal } = require('../../../shared/stayDates');
 const { roundMoney } = require('../../pricing/utils/devisHelpers');
+const { fixedDiscountEuros } = require('../../pricing/utils/pricing/discounts');
 const { stayDiscountOf, hasStayDiscountFields } = require('../../pricing/utils/stayDiscountInput');
 const { isDevisExpired, isDevisExtendable, computeValidUntil } = require('../../pricing/utils/devisValidity');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
@@ -124,6 +125,9 @@ function buildDevisQuote(ctx) {
       babyBeds: Number(body.babyBeds ?? existing?.babyBeds ?? 0),
       bookingId: existing?.id != null ? Number(existing.id) : undefined,
       discountPercent: Number(body.discountPercent ?? existing?.discountPercent ?? 0),
+      // The fiche's target and fixed amount, carried by « Repasser en devis »: the engine otherwise prices the percent on the nights only.
+      discountTarget: body.discountTarget ?? existing?.discountTarget,
+      discountFixedAmount: fixedDiscountEuros(body.discountAmountCents ?? existing?.discountAmountCents),
       // Devis-discount-line rules 1, 12 — the body's own stay discount, or the stored one when the body does not speak of it.
       stayDiscount: stayDiscountOf(hasStayDiscountFields(body) ? body : existing),
       selectedOptions, customOptions, selectedResources,
@@ -196,6 +200,8 @@ function buildDevisQuote(ctx) {
       checkInTime: full.checkInTime, checkOutTime: full.checkOutTime,
       adults: full.adults, children: full.children, teens: full.teens, babies: full.babies,
       discountPercent: full.discountPercent,
+      discountTarget: full.discountTarget,
+      discountAmountCents: full.discountAmountCents,
       stayDiscountMode: full.stayDiscountMode, stayDiscountValue: full.stayDiscountValue, stayDiscountLabel: full.stayDiscountLabel,
       customPrice: full.customPrice != null && full.customPrice !== '' ? Number(full.customPrice) : undefined,
       selectedOptions: catalogLines.map((line) => ({

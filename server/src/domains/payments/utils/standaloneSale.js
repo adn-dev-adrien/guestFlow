@@ -350,8 +350,21 @@ const documentOf = (saleId, { paidElsewhere = [] } = {}) => {
 const versionRefusal = (sale, version) => (version !== undefined && version !== null && Number(version) !== Number(sale.version)
   ? refuse(409, 'PRICE_CHANGED', 'Prix modifié — relire le panier') : null);
 
+// outside-booking-fiche-page rule 27, the ledger's rule 9 — a payment is dated a real day, not in the future, not before today − 5 years; absent, it is today's.
+function paidAtRefusal(paidAt, at = new Date()) {
+  if (paidAt === undefined || paidAt === null || paidAt === '') return null;
+  const real = typeof paidAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(paidAt) && new Date(`${paidAt}T00:00:00Z`).toISOString().slice(0, 10) === paidAt;
+  if (!real) return refuse(400, 'PAID_AT_INVALID', 'Date de paiement invalide.', { field: 'paidAt' });
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(at);
+  if (paidAt > today) return refuse(400, 'PAID_AT_FUTURE', 'Un encaissement ne peut pas être daté dans le futur.', { field: 'paidAt' });
+  if (paidAt < `${Number(today.slice(0, 4)) - 5}${today.slice(4)}`) return refuse(400, 'PAID_AT_TOO_OLD', 'Date trop ancienne : 5 ans au plus.', { field: 'paidAt' });
+  return null;
+}
+
 // Money taken for the document: the tenders validated against the reste, filed on the lines by SETTLEMENT, in the caller's transaction.
-function takePayment(saleId, { tenders, shortfall, paidAt, source = null, actor = null }) {
+function takePayment(saleId, { tenders, shortfall, paidAt, source = null, actor = null, checkDate = true, now = new Date() }) {
+  const dated = checkDate && paidAtRefusal(paidAt, now);
+  if (dated) return dated;
   const { stored, allocations } = storedOf(saleId);
   const ctx = price({ requests: [], stored, allocations });
   if (shortfall && shortfall.kind === 'waived') return refuse(400, 'WAIVED_REFUSED', 'Geste commercial : offrir une ligne.');
@@ -558,7 +571,7 @@ function sell(request = {}, { actor = null, now = new Date() } = {}) {
       if (existing) reconcile(saleId);
       refreshInPlace(saleId);
       if (body.payment) {
-        const taken = takePayment(saleId, { ...body.payment, actor });
+        const taken = takePayment(saleId, { ...body.payment, actor, now });
         if (taken.status) { outcome = taken; throw outcome; }
         refreshInPlace(saleId);
       }
@@ -753,7 +766,7 @@ function setLineTotal(saleId, lineId, { totalCents, confirmRefund = false, versi
  * would have without it, and its allocations re-filed by SETTLEMENT, in one transaction. A payment that came through a link or a prepaid instrument is not the counter's: 409 `PAYMENT_NOT_EDITABLE`.
  */
 function amendPayment(saleId, paymentId, {
-  tenders, shortfall = null, paidAt, version, actor = null,
+  tenders, shortfall = null, paidAt, version, actor = null, now = new Date(),
 } = {}) {
   return change(saleId, version, (sale) => {
     if (sale.status === 'cancelled') return refuse(409, 'SALE_CANCELLED', 'Vente annulée.');
@@ -763,7 +776,7 @@ function amendPayment(saleId, paymentId, {
     // Rule 30 — the bank line keys on the payment id, which a re-filing changes: a payment counted by a confirmed credit is untouched until the reconciliation is undone.
     if (require('./salePaymentReconciliation').isCovered(payment.id)) return refuse(409, 'PAYMENT_RECONCILED', 'Déjà rapproché avec la banque : défaites le rapprochement d’abord.');
     payments.remove(saleId, payment.id);
-    const taken = takePayment(saleId, { tenders, shortfall, paidAt: paidAt || payment.paidAt, actor });
+    const taken = takePayment(saleId, { tenders, shortfall, paidAt: paidAt || payment.paidAt, actor, checkDate: Boolean(paidAt), now });
     if (taken.status) return taken;
     sales.addHistory(saleId, `Paiement du ${payment.paidAt} modifié`, actor);
     return null;
@@ -771,11 +784,11 @@ function amendPayment(saleId, paymentId, {
 }
 
 function pay(saleId, {
-  tenders, shortfall = null, paidAt, version, actor = null, source = null,
+  tenders, shortfall = null, paidAt, version, actor = null, source = null, now = new Date(),
 } = {}) {
   return change(saleId, version, (sale) => {
     if (sale.status === 'cancelled') return refuse(409, 'SALE_CANCELLED', 'Vente annulée.');
-    const taken = takePayment(saleId, { tenders, shortfall, paidAt, actor, source });
+    const taken = takePayment(saleId, { tenders, shortfall, paidAt, actor, source, now });
     return taken.status ? taken : null;
   });
 }

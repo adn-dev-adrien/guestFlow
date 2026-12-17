@@ -11,7 +11,7 @@ const sdk = require('../../sdk');
 const { toCentsOrZero: cents } = sdk.coreModule('money');
 const { day } = require('./dates');
 const {
-  afterRefund, expectedDates, addDays, trancheKey, splitIdOf, reservePercentOf, immediatePercentOf, LATE_AFTER_DAYS, saleLinkLedgerKey,
+  afterRefund, datedRefundsOf, expectedDates, addDays, trancheKey, splitIdOf, reservePercentOf, immediatePercentOf, LATE_AFTER_DAYS, saleLinkLedgerKey,
 } = require('./molliePaymentSplits');
 const { settlementLedgerRow } = require('./mollieCardSources');
 const { isQontoAcquired } = require('./qontoAcquiring');
@@ -70,7 +70,7 @@ function trancheReceipts({ split, ledgerKey, label, brief, platform, ledgerRow =
       ledgerRow, paymentGrossCents: split.grossCents, ratePercent: split.ratePercent,
       holdDays: split.holdDays, lateAfterDays: LATE_AFTER_DAYS[tranche], molliePaymentId: split.molliePaymentId || null,
       // Rule 18 — the share the reserve really is of the payment (Mollie's own hold corrects the rate): the words print it.
-      reservePercent: reservePercentOf(split), immediatePercent: immediatePercentOf(split), refundedCents: Number(split.refundedCents) || 0,
+      reservePercent: reservePercentOf(split), immediatePercent: immediatePercentOf(split), refundedCents: Number(split.refundedCents) || 0, datedRefunds: datedRefundsOf(split),
     },
     reservation: brief,
   }));

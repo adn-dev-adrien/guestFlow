@@ -58,9 +58,11 @@ owner's wording: a mechanism to **consult** the dates, not to guess them.
    applying the season's curve on top would price night 2 at 8 × 0,52 = 4,16 €. When `perNightTiers`
    is present, `followsDiscount` is forced to `false` and the loader **rejects** a recipe that sets
    both `perNightTiers` and `followsDiscount: true` rather than silently picking one.
-3. **The tiers are flat across seasons.** A season may still override with its own
-   `extraGuestPrice`, which keeps the current single-price behaviour for that season; on the Aventura
-   recipe no season overrides, so 15/8 applies all year.
+3. **The tiers are flat across seasons.** A night priced under a tier table is charged by the tiers, even
+   when its season carries its own `extraGuestPrice`: the tiers beat the season price (amended 2026-12-17 to
+   the code, `extraGuests.js`, and `extra-guest-tiers.unit.test.js` « the tiers beat a per-season single
+   price »). A season whose rule has no tiers keeps the single-price behaviour; on the Aventura recipe no
+   season overrides, so 15/8 applies all year.
 4. **Nothing changes for a recipe without `perNightTiers`.** `per_stay` and single-price `per_night`
    keep their exact current arithmetic — this is the non-regression guarantee.
 5. **The tier index is the night's rank in the stay**, 1-based, not a calendar date: a 3-night stay

@@ -11,6 +11,7 @@ const emails = require('../ports/emails');
 const paymentLinksModel = require('../models/paymentLinksModel');
 const reservationsModel = require('../../reservations/models/reservationsModel');
 const staySeams = require('../../reservations/utils/staySeams');
+const { getNightBlocksFromTimes } = require('../../reservations/utils/occupancy');
 const paymentEffectDepsModel = require('../models/paymentEffectDepsModel');
 
 // Confirmation email for a just-paid reservation. Gated by the master switch: when automatic
@@ -36,7 +37,7 @@ function conflictCheckerFor(db, model = reservationsModel.create(db)) {
     const r = paymentEffectDepsModel.findReservationsById(db, Number(reservationId));
     if (!r) return false;
     const res = model.validateAvailability(
-      r.propertyId, r.startDate, r.endDate, r.checkInTime, r.checkOutTime, Number(reservationId), {}, { allowPastDates: true },
+      r.propertyId, r.startDate, r.endDate, r.checkInTime, r.checkOutTime, Number(reservationId), getNightBlocksFromTimes(r.checkInTime, r.checkOutTime), { allowPastDates: true },
     );
     return Boolean(res && res.error) || Boolean(staySeams.storedConflictOf(r));
   };

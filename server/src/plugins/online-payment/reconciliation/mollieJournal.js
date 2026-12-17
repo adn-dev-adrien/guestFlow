@@ -1,7 +1,8 @@
 /**
- * What the accounting export books of Mollie (specs/mollie-rolling-reserve-and-incoming-payments.md rules 28-31).
+ * What the accounting export books of Mollie (specs/payments/mollie-rolling-reserve-and-incoming-payments.md rules 28-31).
  * Plain facts — the export owns the accounts and the journal code:
  *   - `link`   a paid link, on its payment day: the client settles, Mollie owes the gross;
+ *   - `refund` a refund Mollie made to the client, on the day it was first seen: the clearing owes that much less;
  *   - `credit` a reconciled Mollie credit, on its bank day: Mollie paid (part of) what it owed;
  *   - `cost`   the costs of the credit's settlement, when Mollie reports them.
  * The balance of what Mollie still owes at a date is exactly what the three kinds leave. A credit not reconciled yet is
@@ -58,14 +59,23 @@ function mollieJournal(data, { from, to }, settlements = new Map()) {
   const mollieItems = data.items.filter((i) => i.mollie);
   const linkOnce = new Map();
   mollieItems.forEach((i) => { if (!linkOnce.has(i.mollie.splitId)) linkOnce.set(i.mollie.splitId, i); });
-  // A payment taken on site (rule 1, second half) books like a link: the client settles, Mollie owes the gross — less what
-  // Mollie refunded of it (rule 6), which it never pays. A sale outside a stay has no stay: its holder is the sale
+  // A payment taken on site (rule 1, second half) books like a link: the client settles, Mollie owes the gross on the payment day. What
+  // Mollie refunded of it (rule 6) is a `refund` entry of its own, on the day the refund was first seen (rule 34); a refund stored before
+  // it was dated stays netted off the link, so a month already exported keeps its cents. A sale outside a stay has no stay: its holder is the sale
   // (`holderOf`), its client the one named on the sale, if any. The day is the Paris day of the payment (`day`).
+  const datedOf = (i) => i.mollie.datedRefunds || [];
+  const nettedOf = (i) => Math.max(0, (i.mollie.refundedCents || 0) - datedOf(i).reduce((t, r) => t + r.cents, 0));
   const links = [...linkOnce.values()].map((i) => ({
-    kind: 'link', date: i.paidDate, amountCents: Math.max(0, i.mollie.paymentGrossCents - (i.mollie.refundedCents || 0)),
+    kind: 'link', date: i.paidDate, amountCents: Math.max(0, i.mollie.paymentGrossCents - nettedOf(i)),
     reservationId: i.reservation.id, saleKey: i.reservation.saleKey || null,
     client: clientOf(i.reservation, i.reservation.hasClient === false), libelle: i.reservation.clientName, ledgerKey: i.mollie.baseKey,
   })).filter((e) => e.amountCents > 0);
+
+  const refunds = [...linkOnce.values()].flatMap((i) => datedOf(i).map((r) => ({
+    kind: 'refund', date: r.day, amountCents: r.cents, reservationId: i.reservation.id, saleKey: i.reservation.saleKey || null,
+    client: clientOf(i.reservation, i.reservation.hasClient === false), libelle: i.reservation.clientName, ledgerKey: i.mollie.baseKey,
+    perReservation: new Map([[holderOf(i.reservation.id, i.reservation.saleKey || null), r.cents]]),
+  })));
 
   const mollieByKey = new Set(mollieItems.map((i) => i.key));
   const saleOf = new Map(mollieItems.map((i) => [i.key, i.reservation.saleKey || null]));
@@ -121,7 +131,7 @@ function mollieJournal(data, { from, to }, settlements = new Map()) {
 
   const upTo = (list) => list.filter((e) => e.date && e.date <= to);
   const balanceCents = upTo(links).reduce((t, e) => t + e.amountCents, 0)
-    - upTo(credits).reduce((t, e) => t + e.amountCents, 0) - upTo(costs).reduce((t, e) => t + e.amountCents, 0);
+    - upTo(refunds).reduce((t, e) => t + e.amountCents, 0) - upTo(credits).reduce((t, e) => t + e.amountCents, 0) - upTo(costs).reduce((t, e) => t + e.amountCents, 0);
   const heldBy = new Map();
   upTo(links).forEach((e) => {
     const holder = holderOf(e.reservationId, e.saleKey);
@@ -130,7 +140,7 @@ function mollieJournal(data, { from, to }, settlements = new Map()) {
     heldBy.set(holder, held);
   });
   // Fees leave the clearing too (rule 5): a holder's balance is what Mollie owes of his payments, credits and fees taken off.
-  upTo([...credits, ...costs]).forEach((e) => (e.perReservation || new Map()).forEach((cents, holder) => {
+  upTo([...refunds, ...credits, ...costs]).forEach((e) => (e.perReservation || new Map()).forEach((cents, holder) => {
     if (heldBy.has(holder)) heldBy.get(holder).balanceCents -= cents;
   }));
   const clients = [...heldBy.values()].filter((v) => v.balanceCents !== 0)
@@ -138,7 +148,7 @@ function mollieJournal(data, { from, to }, settlements = new Map()) {
     .sort((a, b) => b.balanceCents - a.balanceCents);
 
   return {
-    entries: [...links, ...credits, ...costs].filter((e) => inWindow(e.date, from, to))
+    entries: [...links, ...refunds, ...credits, ...costs].filter((e) => inWindow(e.date, from, to))
       .map(({ perReservation, ...entry }) => entry)
       .sort((a, b) => a.date.localeCompare(b.date)),
     unattached,

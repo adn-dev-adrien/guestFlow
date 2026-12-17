@@ -356,7 +356,7 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     > replaces the percent, on `extras` / `all` EXTRAS shares it out, capped at the target) and `lineFacts` (per stored line: `discountCents`, `source`, `soldAt`, `lineId`,
     > `settledCents` = Σ of its allocations). With `extras` / `all` the typed percent is shared out by EXTRAS over the covered lines
     > (`coveredLines`: not offered, not paid, source fiche / devis / intake) and, for `all`, the accommodation; a platform stay
-    > keeps the target `nights` (its gross pin wins). A line that gains a discount carries `grossTotalPrice` (the catalogue amount,
+    > never discounts its accommodation (its gross pin wins) but a discount aimed at `extras` / `all` covers its lines outside the platform price (`inComplement`), the target read as `extras` (2026-12-17; test `pricing-platform-extras-discount.unit.test.js`, 3). A line that gains a discount carries `grossTotalPrice` (the catalogue amount,
     > what is stored: a discount never lowers a stored total), `discountCents` (its own, rule 39) and `stayDiscountShareCents`;
     > its `totalPrice` is what is due. A quote with no such discount carries no new key on its lines. `discountAmount` counts the
     > extras' discount. The cancellation-insurance base still follows the `nights` discount only.

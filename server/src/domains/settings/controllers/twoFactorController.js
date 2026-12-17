@@ -405,6 +405,11 @@ function createTwoFactorController({
     return !deviceTrust.isTrusted(trustToken, trustInputs(user.id));
   }
 
+  // A device that already passed this account's second step (an account without one has no trusted device).
+  function isTrustedDevice(user, trustToken) {
+    return model.isEnabled(user.id) && deviceTrust.isTrusted(trustToken, trustInputs(user.id));
+  }
+
   // The second-step screen, once the password was right. « Locked » is said only after it.
   async function beginLogin(user) {
     const row = model.get(user.id);
@@ -483,7 +488,7 @@ function createTwoFactorController({
 
   return {
     status, start, sendCode, cancel, confirm, disable, regenerate, disableFor, snooze,
-    isRequired, beginLogin, verifyLogin, resendLogin, issueTrust, reauthenticateForChange,
+    isRequired, isTrustedDevice, beginLogin, verifyLogin, resendLogin, issueTrust, reauthenticateForChange,
     MAX_FAILURES, LOCK_MINUTES, EVENT_LABELS,
   };
 }

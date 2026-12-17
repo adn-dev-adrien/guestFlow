@@ -17,6 +17,10 @@ const db = require('../database');
 const BACKUP_PREFIX = 'guestflow-pre-v';
 const DEFAULT_KEEP = 5;
 
+/** Newest first: orders on the trailing `YYYYMMDD-HHMMSS`, never on the version (`4.30.10` < `4.30.5` as a string). */
+const stamp = (name) => name.match(/(\d{8}-\d{6})\.db$/)?.[1] || '';
+const byNewest = (a, b) => stamp(b).localeCompare(stamp(a));
+
 /** `2026-08-20T09:32:11.123Z` → `20260820-093211`, safe in a filename. */
 function timestampSlug(date = new Date()) {
   const iso = date.toISOString();
@@ -49,8 +53,7 @@ function rotateBackups(backupsDir, keep = DEFAULT_KEEP) {
   } catch {
     return [];
   }
-  // The timestamp slug sorts chronologically as a string, so a plain descending sort is enough.
-  const doomed = entries.sort().reverse().slice(Math.max(0, keep));
+  const doomed = entries.sort(byNewest).slice(Math.max(0, keep));
   const deleted = [];
   for (const name of doomed) {
     try {
@@ -68,8 +71,7 @@ function listBackups(backupsDir) {
   try {
     return fs.readdirSync(backupsDir)
       .filter((name) => name.startsWith(BACKUP_PREFIX) && name.endsWith('.db'))
-      .sort()
-      .reverse()
+      .sort(byNewest)
       .map((name) => {
         const stat = fs.statSync(path.join(backupsDir, name));
         return { name, size: stat.size, createdAt: stat.mtime.toISOString() };

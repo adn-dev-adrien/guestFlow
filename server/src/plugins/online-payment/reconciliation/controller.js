@@ -102,6 +102,7 @@ const unknownTransaction = () => ({ status: 404, body: { error: 'Virement introu
 
 function createReconciliationController({ db, settings, transactions, model, writer, read, connected, qontoConfigured, withQonto, core, splits = null, mollieSettlements = null, mollie = null, mollieStatements = null }) {
   let lastAttemptAt = 0;
+  let jobInFlight = null;
   const rowTargets = createRowTarget(db);
   // specs/accounting/mollie-settlement-receipts.md rule 11 — the statement of a Mollie credit rides on its bank side.
   const bankSide = (t, molliePayment = null) => ({ ...baseBankSide(t, molliePayment), statement: mollieStatements && isMollieCredit(t) ? mollieStatements.lineOf(t) : null });
@@ -1082,13 +1083,18 @@ function createReconciliationController({ db, settings, transactions, model, wri
     },
 
     /** The 8-hour job. Inert until the page has been opened once (rule 1: the start date exists). */
-    async runJob() {
+    runJob() {
       // Rule 50 — without credentials the read can only fail, and the badge already says so.
-      if (!connected() || !qontoConfigured() || !day(settings.get('reconciliationStartDate'))) return { skipped: true };
+      if (!connected() || !qontoConfigured() || !day(settings.get('reconciliationStartDate'))) return Promise.resolve({ skipped: true });
+      // Rule 21 — the 8:00 job and the morning event can overlap: the second joins the first, whose banner a run finding nothing would overwrite.
+      if (jobInFlight) return jobInFlight;
       lastAttemptAt = Date.now();
-      const result = await read();
-      if (result && result.ok) { freshenSplitsNow(); await syncMollie(); afterRead(); }
-      return result;
+      jobInFlight = (async () => {
+        const result = await read();
+        if (result && result.ok) { freshenSplitsNow(); await syncMollie(); afterRead(); }
+        return result;
+      })().finally(() => { jobInFlight = null; });
+      return jobInFlight;
     },
 
     /** POST /links — « Confirmer » and manual linking of one credit (rules 12, 18, 34). */
@@ -1231,9 +1237,9 @@ function createReconciliationController({ db, settings, transactions, model, wri
       db.transaction(() => {
         recorded.forEach((m) => splits.removeManual(m.sourceKey));
         result = writer.restoreForTransaction({ transactionId: String(transactionId), user });
-        // Rule 21 — what the server confirmed alone and the operator took back is never confirmed again.
+        // Rule 21 — what the operator took back, whoever confirmed it, is never confirmed again by the server.
         model.removeSalePayments(transactionId);
-        model.removeLinesOfTransaction(transactionId).filter((l) => Number(l.auto) === 1)
+        model.removeLinesOfTransaction(transactionId)
           .forEach((l) => model.discard({ transactionId: l.transactionId, reservationId: l.reservationId, ledgerKey: l.ledgerKey }));
       })();
       return { status: 200, body: { ok: true, ...result } };
@@ -1424,7 +1430,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
       const stamp = JSON.stringify(db.prepare(`SELECT
         (SELECT COUNT(*) || ':' || COALESCE(MAX(id), 0) FROM bank_reconciliation_lines) AS lines,
         (SELECT COUNT(*) || ':' || COALESCE(MAX(fetchedAt), '') FROM bank_transactions) AS credits,
-        (SELECT COUNT(*) || ':' || COALESCE(MAX(rowid), 0) FROM mollie_payment_splits) AS splits,
+        (SELECT COUNT(*) || ':' || COALESCE(MAX(rowid), 0) || ':' || COALESCE(SUM(refundedCents), 0) FROM mollie_payment_splits) AS splits,
         (SELECT COUNT(*) || ':' || COALESCE(MAX(fetchedAt), '') FROM mollie_settlements) AS settlements`).get());
       if (!journalCache || journalCache.stamp !== stamp || now - journalCache.at > JOURNAL_CACHE_MS) {
         journalCache = { at: now, stamp, data: compute(), settlements: mollieSettlements ? mollieSettlements.byReference() : new Map() };

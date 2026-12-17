@@ -93,6 +93,15 @@ function buildModel(database) {
     return { id: Number(result.lastInsertRowid), inserted: true };
   }
 
+  // The feed is back on the stay's stored dates: the pending proposal is void, approving it would move the stay onto nights the platform no longer holds.
+  const resolvePendingStmt = database.prepare(`
+    UPDATE ical_date_drift_alerts SET acknowledgedAt = datetime('now'), outcome = 'resolved'
+     WHERE reservationId = ? AND acknowledgedAt IS NULL
+  `);
+  function resolvePending(reservationId) {
+    return resolvePendingStmt.run(Number(reservationId)).changes;
+  }
+
   const listPendingStmt = database.prepare(`
     SELECT d.id,
            d.reservationId,
@@ -388,7 +397,7 @@ function buildModel(database) {
   }
 
   return {
-    recordPending, listPending, approve, reject, applyIfFree, listAmountsToUpdate,
+    recordPending, resolvePending, listPending, approve, reject, applyIfFree, listAmountsToUpdate,
     markAmountsUpdated: (reservationId) => closeAmountsEntry(database, reservationId),
   };
 }

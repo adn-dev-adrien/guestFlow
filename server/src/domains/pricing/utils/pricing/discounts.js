@@ -240,7 +240,7 @@ function allocateDiscount({ discount = {}, accommodation = 0, lines = [] } = {})
  * what is due. A line with none is returned as it came (the quote of a stay without a discount does not change a byte).
  * → `{ lines, accommodationShareCents, extrasDiscountCents }`.
  */
-function discountLines({ discount = {}, accommodation = 0, lines = [], facts = {}, keyOf = () => null } = {}) {
+function discountLines({ discount = {}, accommodation = 0, lines = [], facts = {}, keyOf = () => null, covers = () => true } = {}) {
   const own = lines.map((line) => {
     const wanted = Math.round(Number((facts[keyOf(line)] || {}).discountCents || 0));
     return Math.min(Math.max(0, wanted), Math.max(0, toCents(line.totalPrice)));
@@ -252,7 +252,7 @@ function discountLines({ discount = {}, accommodation = 0, lines = [], facts = {
       lines: lines.map((line, index) => {
         const fact = facts[keyOf(line)] || {};
         return {
-          ref: String(index), totalCents: toCents(line.totalPrice) - own[index], offered: Boolean(line.offered),
+          ref: String(index), totalCents: toCents(line.totalPrice) - own[index], offered: Boolean(line.offered) || !covers(line),
           source: fact.source, settledCents: fact.settledCents, soldAt: fact.soldAt, id: fact.lineId,
           frozenShareCents: fact.stayDiscountShareCents,
         };

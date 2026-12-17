@@ -56,6 +56,10 @@ function baseRefOf(entry, day) {
       return doc ? `${doc}-MOLL-${month}` : `MOLL-${month}`;
     }
     const reference = String(identity.settlementReference || String(identity.qontoReference || '').slice(-8) || month);
+    if (identity.mollieKind === 'refund') {
+      const doc = resolved.reservationNumber || documentRefOf(entry);
+      return doc ? `${doc}-MOLR-${month}` : `MOLR-${month}`;
+    }
     return `${identity.mollieKind === 'credit' ? 'MOLV' : 'MOLF'}-${reference}`;
   }
   if (identity.direction === 'compensation') return identity.compensationId == null ? null : `IND${identity.compensationId}-${month}`;
