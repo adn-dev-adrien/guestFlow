@@ -39,6 +39,8 @@ Non. Elle crée un devis « brouillon » côté GuestFlow, que l'administrateur 
 == Changelog ==
 
 = 1.38.0 =
+* Bon cadeau : un groupe « Facturation » (nom, adresse, code postal, ville, pays) est demandé avant le paiement, en français et en anglais.
+* Mise à jour refusée si la version publiée ne porte pas la signature de GuestFlow.
 * Options à quatre prix (journée ou soirée, semaine ou week-end) : sur le site, avant le choix du créneau, la liste des ajouts affiche « dès » devant le prix le plus bas ; sur un bon cadeau, les ajouts sont affichés au prix de la tranche du bon et de la période choisie (semaine ou week-end). Les montants viennent de GuestFlow.
 
 = 1.37.0 =

@@ -167,6 +167,7 @@
     "1.6.15": [
       "Lit le catalogue du cœur par les vues publiées.",
       "Lit les réservations du cœur par les vues publiées.",
+      "Le devis d'une privatisation affiche la remise telle que le devis l'enregistre, quelle qu'en soit la cible.",
       "Demande le SDK 2.90.0 de GuestFlow."
     ]
   }

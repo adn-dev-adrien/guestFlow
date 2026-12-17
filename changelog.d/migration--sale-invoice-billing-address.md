@@ -1,1 +1,0 @@
-- `gift_voucher_orders.billing` and `gift_vouchers.invoiceMailedAt` and `resource_bookings.invoiceMailedAt` (TEXT NULL) are added; a voucher or a booking in `needs-address` goes back to `pending` (the next hourly pass invoices it). The invoice mails already sent by hand are recorded in `invoiceMailedAt`.

@@ -1,1 +1,0 @@
-- **Login attempts are limited per account** as well as per IP: 20 per hour per e-mail, then the ordinary `INVALID_CREDENTIALS` answer without checking the password; a right password clears the count. +2 server tests.

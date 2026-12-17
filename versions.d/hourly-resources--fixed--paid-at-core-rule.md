@@ -1,1 +1,0 @@
-- La date d'un encaissement est refusée si elle est invalide, future ou vieille de plus de 5 ans, quel que soit l'écran.

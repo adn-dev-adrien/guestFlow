@@ -278,6 +278,7 @@
     ],
     "1.17.2": [
       "Lit les réservations du cœur par les vues publiées.",
+      "Réorganisation interne du code du sas, sans changement visible.",
       "Demande le SDK 2.90.0 de GuestFlow."
     ]
   }

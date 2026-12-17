@@ -1,2 +1,0 @@
-- L'import d'une recette de campagne refuse une archive de plus de 10 Mo.
-- Un visuel fait 4,5 Mo au plus, pour que toute campagne exportée se réimporte.

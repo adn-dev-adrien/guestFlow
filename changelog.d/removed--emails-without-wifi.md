@@ -1,1 +1,0 @@
-- **Guest e-mails no longer mention the Wi-Fi** (spec `specs/emails/guest-email-sequence.md` rule 40, 2026-12-17). The J-7 « no wifi » paragraph and the J-2 Wi-Fi line, their template variables, the `noWifi` / `wifiParagraph` stay texts and the Wi-Fi readiness check are gone; the property Wi-Fi switch, the arrival Wi-Fi facts and the guest app are untouched.

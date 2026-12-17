@@ -449,6 +449,7 @@
     "1.27.3": [
       "Lit le catalogue du cœur par les vues publiées.",
       "Lit les réservations du cœur par les vues publiées.",
+      "Une réservation de bain gratuite renouvelée après une coupure réseau n'est plus refusée comme « créneau pris ».",
       "Demande le SDK 2.90.0 de GuestFlow."
     ]
   }

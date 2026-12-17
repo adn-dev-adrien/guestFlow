@@ -551,6 +551,9 @@
       "Lit les paiements du cœur par les vues publiées.",
       "Lit les e-mails du cœur par les vues publiées.",
       "Lit le calendrier du cœur par les vues publiées.",
+      "La facture d’une séance est jointe à la confirmation ; une facture plus tardive ne part pas seule : la réservation indique « Facture non envoyée au client » et « Envoyer par mail » l’envoie.",
+      "L’état « adresse demandée » disparaît de la réservation : une coordonnée manquante n’empêche plus la facture.",
+      "La date d'un encaissement est refusée si elle est invalide, future ou vieille de plus de 5 ans, quel que soit l'écran.",
       "Demande le SDK 2.90.0 de GuestFlow."
     ]
   }

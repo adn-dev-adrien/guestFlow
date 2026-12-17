@@ -1,1 +1,0 @@
-- Rapprochement : un virement « SOLDE » sur un séjour en plusieurs fois est rattaché à la dernière échéance ; « ECHn » reste lu.

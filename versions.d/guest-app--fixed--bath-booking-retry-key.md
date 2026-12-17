@@ -1,1 +1,0 @@
-- Une réservation de bain gratuite renouvelée après une coupure réseau n'est plus refusée comme « créneau pris ».

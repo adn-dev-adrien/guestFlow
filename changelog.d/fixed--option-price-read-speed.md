@@ -1,1 +1,0 @@
-- Faster option price lookup on the finance pages (a subquery replaces a JOIN that picked a slow plan).

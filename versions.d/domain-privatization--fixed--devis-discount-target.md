@@ -1,1 +1,0 @@
-- Le devis d'une privatisation affiche la remise telle que le devis l'enregistre, quelle qu'en soit la cible.

@@ -1,1 +1,0 @@
-- Core module `invoiceMail`: `settleWithin(promise, ms)` (a mail waits for its invoice at most `ms`) and `createMailer({ markMailed })` (the click « Envoyer par mail » records that the customer has the invoice).

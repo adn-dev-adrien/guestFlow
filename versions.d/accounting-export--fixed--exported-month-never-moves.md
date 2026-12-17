@@ -1,1 +1,0 @@
-- Un mois déjà exporté ne bouge plus : un rapprochement bancaire fait après l'export ne déplace plus une vente dans le mois suivant.

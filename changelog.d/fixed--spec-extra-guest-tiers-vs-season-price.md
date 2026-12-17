@@ -1,1 +1,0 @@
-- **Spec only — extra-guest tiers beat a season's single price** (`tariff-events-and-extra-guest-tiers.md` rule 3, 2026-12-17): the spec said the opposite of the engine and its test; the text now follows the code. No behaviour change.

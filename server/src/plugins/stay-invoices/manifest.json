@@ -14,6 +14,8 @@
   "changelog": {
     "1.0.0": [
       "Première version : chaque paiement reçu d’un séjour direct reçoit sa facture Qonto, jointe au virement ou à l’encaissement en ligne et envoyée au client.",
+      "Chaque paiement reçu d’un séjour direct (acompte, échéance, solde) reçoit sa facture Qonto, créée à l’encaissement, jointe au virement ou à l’encaissement en ligne et envoyée au client.",
+      "La facture apparaît sous la ligne du paiement dans la fiche, avec « Voir la facture », « Ouvrir dans Qonto » et « Envoyer par mail ».",
       "Demande le SDK 2.90.0 de GuestFlow."
     ]
   }

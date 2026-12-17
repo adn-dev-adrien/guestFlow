@@ -1,1 +1,0 @@
-- An expired devis is no longer re-written at every boot: the solde date it reads on today (general acompte off) is not stored again each day, so it stops adding a history entry at every restart; its amounts and fixed dates are still kept in step with its read.

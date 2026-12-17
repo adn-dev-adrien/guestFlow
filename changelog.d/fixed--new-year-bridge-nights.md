@@ -1,1 +1,0 @@
-- **Tariff recipes — the bridge before a Monday or Tuesday 1 January is generated** (spec `tariff-recipes.md` §3.3 rules 16-16bis, 2026-12-17). The nights of 30-31 December (or 29-31) were never raised nor given their minimum stay, because only the next year's plan knew the holiday and it did not own those nights. +3 plugin tests.

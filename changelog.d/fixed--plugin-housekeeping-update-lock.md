@@ -1,1 +1,0 @@
-- **Plugin housekeeping** no longer prunes package versions while an install or a bulk update holds the update lock (a freshly unpacked, not-yet-recorded version could be deleted). +2 server tests.

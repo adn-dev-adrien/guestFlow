@@ -1,1 +1,0 @@
-- **Specs**: four Architecture rows realigned with the code that moved into plugins — the repair-amounts and linen-items routes (SAS plugin), the bath card toggle (hourly-resources plugin), the CGV link chips of the email templates (token catalogue) — and the paths of the « Revenu par mois » spec written from the repository root, which `docs:check` requires.

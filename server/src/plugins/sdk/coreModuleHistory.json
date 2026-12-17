@@ -708,7 +708,7 @@
       }
     },
     {
-      "version": "next",
+      "version": "2.90.0",
       "modules": [],
       "names": {
         "installmentPlan": [
