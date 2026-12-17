@@ -23,6 +23,7 @@ test('suffix and name: first = Acompte, last = Solde, the ones between keep thei
 });
 
 test('a devis offer prints Acompte / Échéance 2 / Solde with ACOMPTE, ECH2, SOLDE references', () => {
+// date-literal-ok: pure schedule computation from fixed anchors, nothing compares with today
   const offer = offerInstallments({ enabled: true, direct: true, open: true, startDate: '2027-09-01', validUntil: '2026-12-30', today: '2026-12-17', totalAmount: 900, referenceNumber: '2026-12-004' });
   assert.deepEqual(offer.installments.map((i) => i.label), ['Acompte', 'Échéance 2', 'Solde']);
   assert.deepEqual(offer.installments.map((i) => i.reference), ['2026-12-004 ACOMPTE', '2026-12-004 ECH2', '2026-12-004 SOLDE']);
@@ -34,11 +35,13 @@ test('PDF labels, FR and EN', () => {
   assert.deepEqual([1, 2, 3, 4, 5].map((n) => L.FR.installmentLabel(n, 5)), ['Acompte :', '2e échéance :', '3e échéance :', '4e échéance :', 'Solde :']);
 });
 
+// date-literal-ok: fixed dates of a fixture, nothing compares with today
 const reservation = { id: 1, lastName: 'Dupont', reservationNumber: '202612007', devisNumber: '2026-12-004', createdAt: '2026-01-01' };
 const plan = (cents = [10000, 10000, 10000]) => cents.map((c, i) => ({
   reservationId: 1, ledgerKey: `installment-${i + 1}`, installmentId: i + 1, installmentCount: cents.length, label: 'x', channel: 'direct', platform: 'direct',
   expectedCents: c, grossCents: c, openCents: c, payoutRecorded: true, paid: false, expectedDate: `2027-0${i + 1}-10`, dueDate: `2027-0${i + 1}-10`, paidDate: null, reservation,
 }));
+// date-literal-ok: fixed dates fed to a pure matcher, nothing compares with today
 const tx = (label, cents = 10000) => ({ id: 't1', amountCents: cents, remainingCents: cents, currency: 'EUR', settledAt: '2027-01-12T08:00:00.000Z', counterpartyName: '', label, reference: '', note: '', operationType: '' });
 const keyOf = (receipts, label, cents) => {
   const p = buildProposals({ transactions: [tx(label, cents)], receipts }).byTransaction.t1.proposal;
