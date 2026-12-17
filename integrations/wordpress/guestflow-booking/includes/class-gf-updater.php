@@ -1,7 +1,7 @@
 <?php
 /**
  * Native WordPress updates for the GuestFlow Booking plugin
- * (specs/wordpress-plugin-self-update.md).
+ * (specs/site/wordpress-plugin-self-update.md).
  *
  * The plugin asks its own GuestFlow instance which build is the newest, through the public API it
  * already talks to, and hands WordPress the GitHub release asset. From there the stock updater does

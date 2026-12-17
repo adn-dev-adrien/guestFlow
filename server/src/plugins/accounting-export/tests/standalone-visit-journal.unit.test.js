@@ -12,7 +12,8 @@ const sales = require('../../../domains/payments/models/standaloneSalesModel');
 const { list } = require('../../../domains/payments/utils/standaloneSales');
 const { buildStandaloneEntry } = require('../accountingModel');
 const { entryToRows } = require('../accountingExport');
-const { FAR_YEAR: Y } = require('../../../tests/farYearFixture');
+// Last year: a payment date is never in the future (specs/resources/outside-booking-fiche-page.md rule 27).
+const Y = new Date().getFullYear() - 1;
 
 const option = (title, price, vatClass) => Number(db.prepare("INSERT INTO options (title, price, priceType, sellableExternally, vatClass) VALUES (?, ?, 'per_stay', 1, ?)").run(title, price, vatClass).lastInsertRowid);
 const beer = option('Bière', 6.5, 'drinks');

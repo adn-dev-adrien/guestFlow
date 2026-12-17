@@ -29,7 +29,7 @@ const createRequireAuth = requireAuthMiddleware.create;
 // A password that was right waits this long for its second step.
 const PENDING_MS = 10 * 60 * 1000;
 
-// specs/hosting/hosting-h2-account-security.md rule 40 — attempts per account and hour, whatever the IP; a right password clears the count.
+// specs/hosting/hosting-h2-account-security.md rule 69 — attempts per account and hour, whatever the IP; a right password clears the count.
 const LOGIN_ATTEMPTS_PER_EMAIL = 20;
 const HOUR_MS = 60 * 60 * 1000;
 
