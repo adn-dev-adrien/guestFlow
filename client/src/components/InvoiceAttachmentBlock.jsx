@@ -6,7 +6,9 @@
  *   online  — `attachment.creditLabel` set: the PDF follows the payment provider's credits. « jointe au virement Mollie du 12/11 » (« Paiements en ligne » for a link Qonto acquired) then « … et à celui du 10/02 (retenue de 20 %) ».
  *             Waiting is normal and is an info line (« Elle sera jointe au virement … dès son arrivée », qonto-online-payouts rule 13); after 10 days with no credit the block offers « Réessayer » and « Choisir la transaction ».
  *   batch   — `batch` true: a card taken at the desk, joined to the day's card batch (`cardDay` « JJ/MM »), failing after 7 days.
- *   none    — cash, cheque, transfer: « Facture F-… créée dans Qonto. »
+ *   transfer — `attachment.transfer` true (a stay's payment by bank transfer, stay-invoices rule 11): « Facture d'acompte F-… jointe au virement du 14/12 dans Qonto. »; waiting for the
+ *             reconciliation is normal and never turns « failed »
+ *   none    — cash, cheque: « Facture F-… créée dans Qonto. »
  *
  * Below the line, when `invoicePath` is given (`/resource-bookings/9/invoice`, `/gift-vouchers/3/invoice`): « Voir la facture » (the PDF in a dialog from `sm`, a new tab on a
  * phone), « Ouvrir dans Qonto » (a new tab) and « Envoyer par mail » (hidden for a cancelled invoice, `mailable` false).
@@ -21,6 +23,7 @@
  *   busy          boolean
  *   invoicePath   string — the endpoints of the three actions; omit to draw none
  *   mailable      boolean (default true) — « Envoyer par mail » is offered
+ *   kindLabel     'Facture' (default) | « Facture d'acompte » | « Facture de solde » — what a stay's invoice is called, from the server
  *   children      what to draw under the line (the booking's « Facturée, donc à annuler… » note)
  */
 import React, { useState } from 'react';
@@ -129,30 +132,30 @@ function PickTransaction({ onPick, busy }) {
   );
 }
 
-function onlineLine(number, attachment) {
+function onlineLine(number, attachment, kindLabel) {
   const joined = (attachment.parts || []).filter((part) => part.state === 'attached');
   const manual = joined.find((part) => part.part === 'manual');
-  if (manual) return `Facture ${number} jointe à la transaction choisie dans Qonto.`;
+  if (manual) return `${kindLabel} ${number} jointe à la transaction choisie dans Qonto.`;
   const first = joined.find((part) => part.part === 'immediate');
   const release = joined.find((part) => part.part === 'release');
-  const head = `Facture ${number} jointe au virement ${attachment.creditLabel}${first && first.settledLabel ? ` du ${first.settledLabel}` : ''}`;
+  const head = `${kindLabel} ${number} jointe au virement${attachment.creditLabel ? ` ${attachment.creditLabel}` : ''}${first && first.settledLabel ? ` du ${first.settledLabel}` : ''}`;
   if (release) return `${head}${release.settledLabel ? ` et à celui du ${release.settledLabel}` : ''}${release.reservePercentLabel ? ` (retenue de ${release.reservePercentLabel})` : ''} dans Qonto.`;
   return `${head} dans Qonto.`;
 }
 
 export default function InvoiceAttachmentBlock({
-  number, attachment, batch, cardDay = '', onAttach, onPickTransaction, busy = false, invoicePath = null, mailable = true, children = null,
+  number, attachment, batch, cardDay = '', onAttach, onPickTransaction, busy = false, invoicePath = null, mailable = true, kindLabel = 'Facture', children = null,
 }) {
-  const online = Boolean(attachment && attachment.creditLabel);
+  const online = Boolean(attachment && (attachment.creditLabel || attachment.transfer));
   const desk = !online && (batch === undefined ? Boolean(attachment && attachment.state) : batch);
   const state = attachment ? attachment.state : null;
   const retry = <Button size="small" onClick={onAttach} disabled={busy} sx={{ minHeight: 44 }}>Réessayer</Button>;
   let line;
-  if (online && state === 'attached') line = <Alert severity="success">{onlineLine(number, attachment)}</Alert>;
+  if (online && state === 'attached') line = <Alert severity="success">{onlineLine(number, attachment, kindLabel)}</Alert>;
   else if (online && state === 'failed') {
     line = (
       <Alert severity="error">
-        {`Facture ${number} · pièce non rattachée : aucun virement trouvé en 10 jours.`}
+        {`${kindLabel} ${number} · pièce non rattachée : aucun virement trouvé en 10 jours.`}
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1 }}>
           <Button size="small" variant="outlined" onClick={onAttach} disabled={busy} sx={{ minHeight: 44 }}>Réessayer</Button>
           <PickTransaction onPick={onPickTransaction} busy={busy} />
@@ -160,27 +163,27 @@ export default function InvoiceAttachmentBlock({
       </Alert>
     );
   } else if (online && !attachment.error) {
-    line = <Alert severity="info">{`Facture ${number} créée dans Qonto. Elle sera jointe au virement « ${attachment.creditLabel} » dès son arrivée.`}</Alert>;
+    line = <Alert severity="info">{`${kindLabel} ${number} créée dans Qonto. Elle sera jointe au virement ${attachment.transfer ? 'dès son rapprochement' : `« ${attachment.creditLabel} » dès son arrivée`}.`}</Alert>;
   } else if (online) {
     line = (
       <Alert severity="warning" action={retry}>
-        {`Facture ${number} créée dans Qonto. En attente du virement pour y joindre la pièce.`}
+        {`${kindLabel} ${number} créée dans Qonto. En attente du virement pour y joindre la pièce.`}
         {attachment.error ? <Box component="span" sx={{ display: 'block' }}>{attachment.error}</Box> : null}
       </Alert>
     );
-  } else if (desk && state === 'attached') line = <Alert severity="success">{`Facture ${number}, pièce jointe au lot CB du ${cardDay} dans Qonto.`}</Alert>;
-  else if (desk && state === 'pending') line = <Alert severity="warning" action={retry}>{`Facture ${number} créée dans Qonto. En attente du lot CB du ${cardDay} pour y joindre la pièce.`}</Alert>;
+  } else if (desk && state === 'attached') line = <Alert severity="success">{`${kindLabel} ${number}, pièce jointe au lot CB du ${cardDay} dans Qonto.`}</Alert>;
+  else if (desk && state === 'pending') line = <Alert severity="warning" action={retry}>{`${kindLabel} ${number} créée dans Qonto. En attente du lot CB du ${cardDay} pour y joindre la pièce.`}</Alert>;
   else if (desk && state === 'failed') {
     line = (
       <Alert severity="error">
-        {`Facture ${number} · pièce non rattachée : aucun lot CB du ${cardDay} trouvé en 7 jours.`}
+        {`${kindLabel} ${number} · pièce non rattachée : aucun lot CB du ${cardDay} trouvé en 7 jours.`}
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1 }}>
           <Button size="small" variant="outlined" onClick={onAttach} disabled={busy} sx={{ minHeight: 44 }}>Réessayer</Button>
           <PickTransaction onPick={onPickTransaction} busy={busy} />
         </Box>
       </Alert>
     );
-  } else line = <Alert severity="success">{`Facture ${number} créée dans Qonto.`}</Alert>;
+  } else line = <Alert severity="success">{`${kindLabel} ${number} créée dans Qonto.`}</Alert>;
   return (
     <Box sx={{ display: 'grid', gap: 1 }} data-testid="invoice-attachment">
       {line}

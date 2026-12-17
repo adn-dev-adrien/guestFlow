@@ -293,6 +293,7 @@ function createStayInvoicing({
       creditNoteDue: Boolean(refunded),
       mailable: Boolean(issued),
       canOpen: Boolean(row && row.qontoInvoiceId),
+      path: `/stay-invoices/${payment.reservationId}/${payment.ledgerKey}`,
     };
   }
 
@@ -302,7 +303,7 @@ function createStayInvoicing({
     if (!invoiceable(stay)) return { rows: {} };
     const rows = {};
     for (const payment of invoicedFrom(allPaymentsOf(reservationId))) {
-      rows[payment.ledgerKey] = view(model.activeOf(reservationId, payment.ledgerKey), payment);
+      rows[payment.ledgerKey] = view(model.activeOf(reservationId, payment.ledgerKey), { ...payment, reservationId: Number(reservationId) });
     }
     return { rows };
   }
@@ -318,7 +319,7 @@ function createStayInvoicing({
     if (known.state === 'failed') model.set(known.id, { state: 'pending', error: null });
     const done = await issueRow(known.id);
     if (done.state !== 'issued') return refusal(done.state === 'failed' ? 422 : 409, done.state === 'failed' ? 'ISSUER_REFUSED' : 'ISSUER_UNAVAILABLE', done.error || 'Facture non créée.');
-    return { ok: true, invoice: view(done, payment) };
+    return { ok: true, invoice: view(done, { ...payment, reservationId: Number(reservationId) }) };
   }
 
   /** « Réessayer » of the attachment: the PDF is joined again to where the money arrived. */
