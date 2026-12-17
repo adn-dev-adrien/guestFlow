@@ -686,7 +686,7 @@ operator came from. Interactive summary:
 |---|---|---|---|
 | `server/src/database.js` / schema | `property_arrival_facts` table | C | Rule 1, encrypted columns for code and Wi-Fi password |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/propertyArrivalFactsModel.js` | C | CRUD, encryption |
-| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/stayTextCatalogue.js` | T | Keys `addressParagraph`, `accessParagraph`, `wifiParagraph`, test-send labels |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/stayTextCatalogue.js` | T | Keys `addressParagraph`, `accessParagraph` (`wifiParagraph` removed: rule 59), test-send labels |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/stayContentContext.js` | T | Compose the three paragraphs (rules 3–5) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | Omit sentences built on empty settings (rule 8) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/templateTokens.js` | C | One token catalogue per template with French labels; the shared validator (rules 10–11) |

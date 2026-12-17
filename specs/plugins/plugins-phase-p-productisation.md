@@ -93,7 +93,6 @@ Decisions taken on 2026-10-06:
    | `bag.items` | J-7 | always (empty = no line) | flag `stayOverlapsPool` |
    | `bag.towels` / `bag.towelsOffer` | J-7 | towels not covered | `price` (offer only) |
    | `travelLight` | J-7 | parking distance > 0 | `distance`, `propertyFrom`, `propertyName` |
-   | `noWifi` | J-7 | property without wifi | `PropertyWith`, `propertyName` |
    | `offers.localIntro` | J-7 | a « local » mention is proposable | `list` |
    | `offers.extrasIntro` / `offers.extrasAfterLocal` | J-7 | an « extras » mention is proposable | `list` |
    | `offers.deadline` | J-7 | a mention is proposable | `date` |
