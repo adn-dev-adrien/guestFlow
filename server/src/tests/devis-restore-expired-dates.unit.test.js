@@ -38,15 +38,41 @@ test.beforeEach(() => {
   propertiesModel.update(1, { balanceDaysBefore: 30 });
 });
 
-test('an expired devis stored with the read amounts is never re-stored when only the moving date differs', () => {
-  const id = create(100, 3);
-  db.prepare('UPDATE reservations SET validUntil = ?, balanceDueDate = ? WHERE id = ?').run(inDays(-10), inDays(-10), id);
-  const history = historyCount(id);
-  for (const shift of [0, 1, 2]) {
-    atDay(shift, () => assert.deepEqual(devisModel.restoreSinglePayments(), []));
+const setGeneralDeposit = (on) => db.prepare('UPDATE app_settings SET directDepositEnabled = ? WHERE id = 1').run(on ? 1 : 0);
+
+test('an expired devis whose solde reads on today is never re-stored when only that moving date differs', () => {
+  setGeneralDeposit(false);
+  try {
+    const id = create(100, 3);
+    db.prepare('UPDATE reservations SET validUntil = ?, balanceDueDate = ? WHERE id = ?').run(inDays(-10), inDays(-10), id);
+    // The first boot after the fix may align the row once; every later day, only the moving date differs.
+    devisModel.restoreSinglePayments();
+    const history = historyCount(id);
+    const stored = rowOf(id).balanceDueDate;
+    for (const shift of [1, 2, 3]) {
+      atDay(shift, () => {
+        assert.equal(devisModel.findById(id).balanceDueDate, todayIso(), 'the read moves with the day');
+        assert.deepEqual(devisModel.restoreSinglePayments(), []);
+      });
+    }
+    assert.equal(historyCount(id), history, 'no history row');
+    assert.equal(rowOf(id).balanceDueDate, stored, 'stored date untouched');
+  } finally {
+    setGeneralDeposit(true);
   }
-  assert.equal(historyCount(id), history, 'no history row');
-  assert.equal(rowOf(id).balanceDueDate, inDays(-10), 'stored date untouched');
+});
+
+test('an expired devis keeping an acompte still follows a change of the solde delay (rule 25)', () => {
+  setGeneralDeposit(true);
+  const id = create(150, 1);
+  db.prepare('UPDATE reservations SET validUntil = ? WHERE id = ?').run(inDays(-5), id);
+  devisModel.restoreSinglePayments();
+  assert.ok(Number(rowOf(id).depositAmount) > 0, 'the devis holds an acompte');
+  const before = rowOf(id).balanceDueDate;
+  propertiesModel.update(1, { balanceDaysBefore: 40 });
+  devisModel.restoreSinglePayments({ propertyId: 1 });
+  assert.equal(rowOf(id).balanceDueDate, addDaysToIsoDate(before, -10));
+  assert.equal(rowOf(id).balanceDueDate, devisModel.findById(id).balanceDueDate, 'columns agree with the read');
 });
 
 test('an expired devis holding an acompte the read drops is re-stored once, then left alone', () => {

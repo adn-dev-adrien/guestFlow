@@ -285,10 +285,13 @@ booking is settled by the platform and carries no such promise.
     +100 days and a delay moved from 30 to 40 days: the row, the e-mail and the conversion said 18/01, the fiche and
     the PDF 08/01. A NULL-validity devis converted re-split into an acompte on the stay's first quote, or owed its
     payment in the past.
-    _Amended 2026-12-17:_ an EXPIRED devis (validity strictly before today) is compared on its amounts and its
-    acompte only; a difference of due dates alone is ignored. If the amounts differ it is re-stored once, dates
-    included. *Why:* a devis past its validity reads its solde on today, a date that moves daily; re-storing it
-    wrote one history entry per expired devis at every boot. The fiche, the PDF and the read are unchanged.
+    _Amended 2026-12-17:_ one date is not re-stored: the solde of an EXPIRED devis (validity strictly before
+    today) when its read falls on today (a direct devis with the general acompte off, `quote-full-or-installments.md`
+    resolved question 11). Its amounts, its acompte date and every fixed solde date (start minus the delay) are still
+    compared, so a change of « Solde dû … jours avant » still moves an expired devis holding an acompte. If the amounts
+    differ it is re-stored once, dates included. *Why:* that solde date moves daily; re-storing it wrote one history
+    entry per expired devis at every boot (8 on the production copy of 17/12). The fiche, the PDF and the read are
+    unchanged.
 
 26. **Only a devis that made a promise is kept for its stay** _(added 2026-11-10, audit R36-RES-L2)_. Rule 21 protects
     the promise the stay reads on the devis row; since rule 24 an OTA devis hands none, and a direct devis converted
@@ -498,9 +501,10 @@ summary needs no change: a 0 € acompte already renders as no acompte.
       a delay change moves the columns with the read (acompte and link kept, e-mail and conversion on the new date);
       a no-acompte devis keeps its validity deadline; devis the engine stored are never re-written; a legacy NULL
       validity is stamped and its converted stay keeps the single payment; an expired one converts due today.
-- [x] `tests/devis-restore-expired-dates.unit.test.js` (3, 2026-12-17) — rule 25 amendment: an expired devis with the read's
-      amounts is never re-stored (two other days, no history row); one holding an acompte the read drops is re-stored
-      once; a non-expired devis with a stale solde date is still re-stored.
+- [x] `tests/devis-restore-expired-dates.unit.test.js` (4, 2026-12-17) — rule 25 amendment: an expired devis whose solde
+      reads on today is never re-stored on later days (no history row); an expired devis holding an acompte still
+      follows a change of the solde delay; one holding an acompte the read drops is re-stored once; a non-expired
+      devis with a stale solde date is still re-stored.
 
 ### Client tests
 - [x] `pages/__tests__/ReservationPage.new-devis-quote-kind.test.jsx` (6, 2026-11-09) — rule 19: « Nouveau

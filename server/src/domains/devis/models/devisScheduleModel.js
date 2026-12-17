@@ -144,11 +144,13 @@ function buildDevisSchedule(ctx) {
       if (!property) continue;
       const stampValidUntil = row.validUntil ? null : validUntilOf(row);
       const read = scheduleReadOf(row, property);
-      // An expired devis reads its solde on today (#1330): a date that moves daily, so only its amounts are compared.
-      const expired = row.validUntil && row.validUntil < todayIso();
+      // An expired direct devis with the general acompte off reads its solde on today (#1330), a date that moves daily: that
+      // date alone is not re-stored. Every fixed date (acompte, solde before arrival) is still compared (rule 25).
+      const today = todayIso();
+      const movingSolde = Boolean(row.validUntil) && row.validUntil < today && read.balanceDueDate === today;
       const same = !stampValidUntil && row.depositAmount != null && row.balanceAmount != null
-        && roundMoney(Number(row.depositAmount)) === read.depositAmount && (expired || (row.depositDueDate || null) === (read.depositDueDate || null))
-        && roundMoney(Number(row.balanceAmount)) === read.balanceAmount && (expired || (row.balanceDueDate || null) === (read.balanceDueDate || null));
+        && roundMoney(Number(row.depositAmount)) === read.depositAmount && (row.depositDueDate || null) === (read.depositDueDate || null)
+        && roundMoney(Number(row.balanceAmount)) === read.balanceAmount && (movingSolde || (row.balanceDueDate || null) === (read.balanceDueDate || null));
       if (same) continue;
       database.transaction(() => {
         const before = ctx.snapshotFromDb(row.id);
