@@ -1428,6 +1428,9 @@ msgstr "Update refused: this archive is not newer than the installed version."
 msgid "Mise à jour refusée : l’empreinte de l’archive est introuvable dans la version publiée."
 msgstr "Update refused: the archive’s checksum was not found in the published release."
 
+msgid "Mise à jour refusée : la version publiée ne porte pas la signature de GuestFlow."
+msgstr "Update refused: the published release does not carry GuestFlow’s signature."
+
 #: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
 msgid "Mise à jour refusée : l’archive téléchargée ne correspond pas à la version publiée."
 msgstr "Update refused: the downloaded archive does not match the published release."
