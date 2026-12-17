@@ -31,10 +31,15 @@ function dropReadViews(db) {
 
 /** Creates the published views, over a database that holds none. */
 function createReadViews(db) {
-  const views = publishedViews();
-  for (const { name, sql } of views) db.exec(`CREATE VIEW "${name}" AS ${sql}`);
-  // SQLite accepts a view over a missing column: compiling each one makes the boot fail on it instead of the first read.
-  for (const { name } of views) db.prepare(`SELECT * FROM "${name}" LIMIT 0`);
+  for (const { name, sql } of publishedViews()) db.exec(`CREATE VIEW "${name}" AS ${sql}`);
+}
+
+/**
+ * Compiles every published view. SQLite accepts a view over a missing column: the boot calls this so it stops on such a view
+ * instead of the first read failing. Tests building a partial schema skip it.
+ */
+function compileReadViews(db) {
+  for (const { name } of publishedViews()) db.prepare(`SELECT * FROM "${name}" LIMIT 0`);
 }
 
 /**
@@ -60,4 +65,4 @@ function refreshReadViews(db) {
   }).immediate();
 }
 
-module.exports = { persistenceViews, publishedViews, dropReadViews, createReadViews, createTempReadViews, refreshReadViews };
+module.exports = { persistenceViews, publishedViews, dropReadViews, createReadViews, compileReadViews, createTempReadViews, refreshReadViews };

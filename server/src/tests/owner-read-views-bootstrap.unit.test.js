@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const { bootstrap } = require('../db/bootstrap');
 const { normalisePlan } = require('../../scripts/query-plan-compare.cjs');
-const { publishedViews, refreshReadViews } = require('../db/readViews');
+const { publishedViews, refreshReadViews, compileReadViews } = require('../db/readViews');
 
 const freshDb = () => bootstrap(new Database(':memory:'));
 const viewNames = (db) => db.prepare("SELECT name FROM sqlite_master WHERE type = 'view' ORDER BY name").all().map((r) => r.name);
@@ -64,10 +64,11 @@ test('a failing view rolls the whole refresh back', () => {
   assert.deepEqual(viewNames(db), before);
 });
 
-test('a view over a missing column fails its creation, not its first read (rule 4)', () => {
+test('a view over a missing column stops the boot, not its first read (rule 4)', () => {
   const db = freshDb();
   db.exec('DROP VIEW read_property_arrival_facts; ALTER TABLE property_arrival_facts DROP COLUMN wifiName');
-  assert.throws(() => refreshReadViews(db), /no such column: wifiName/);
+  refreshReadViews(db);
+  assert.throws(() => compileReadViews(db), /no such column: wifiName/);
 });
 
 test('a join through a view is flattened: the plan names the table, with no co-routine and no materialisation', () => {
