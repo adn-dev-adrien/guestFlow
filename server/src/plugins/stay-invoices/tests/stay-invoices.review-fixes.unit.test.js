@@ -1,6 +1,6 @@
 // specs/accounting/stay-invoices.md (review of 2026-12-17) — an undone payment cancels its invoice even mailed (rule 10), complements and notes are payments (2), the row says what the
 // document says (9), the internal cash part is left out (2), the Qonto lines name the kind (2, 6), the hourly job is bounded (9), « marquer payée » is retried (9), the confirmation
-// claims its invoice only once it left (12), « Envoyer par mail » records itself (13).
+// claims its invoice only once it left (12), « Envoyer par mail » records itself (14).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -24,7 +24,7 @@ test('a payment undone after its invoice was mailed is cancelled by the next pas
   assert.equal(t.model.activeOf(10, 'deposit'), null);
 });
 
-test('the hourly job leaves a stay alone once its payment and its invoices are older than 60 days', async () => {
+test('rule 9 — the hourly job leaves a stay alone once its payment and its invoices are older than 60 days', async () => {
   const t = setup({ mailAuto: true });
   payDeposit(t.db);
   await t.invoicing.syncStay(10);
@@ -93,7 +93,7 @@ test('the Qonto document names its kind and the accommodation line names the pro
   assert.ok(deposit.items.some((item) => item.title === 'Hébergement · Gîte Test · du 01/02 au 04/02'));
 });
 
-test('« marquer payée » that Qonto did not take at issue is retried by the hourly job, then forgotten', async () => {
+test('rule 9 — « marquer payée » that Qonto did not take at issue is retried by the hourly job, then forgotten', async () => {
   const t = setup();
   t.issuer.issue = async (request) => { t.issued.push(request); return { invoiceId: 'Q1', number: 'F-2026-001', clientId: 'QC1', markPending: true }; };
   const marks = [];
@@ -121,7 +121,7 @@ test('a link paid on the quote the stay was converted from joins the installment
   assert.ok(first.paymentLinkId);
 });
 
-test('« Envoyer par mail » records that the guest has the invoice; the confirmation claims it only when committed', async () => {
+test('rule 14 — « Envoyer par mail » records that the guest has the invoice; the confirmation claims it only when committed', async () => {
   const t = setup();
   payDeposit(t.db);
   await t.invoicing.syncStay(10);

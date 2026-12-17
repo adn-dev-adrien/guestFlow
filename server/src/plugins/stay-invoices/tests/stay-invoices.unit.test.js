@@ -10,7 +10,7 @@ const { createStayInvoicing } = require('../invoicing');
 const { buildModel: buildInstallmentsModel } = require('../../../domains/payments/models/installmentsModel');
 const { recordInstallmentPayment } = require('../../../domains/payments/utils/installmentPayment');
 
-test('a direct stay is invoiced; a platform stay never is', async () => {
+test('rule 1 — a direct stay is invoiced; a platform stay never is', async () => {
   const direct = setup();
   payDeposit(direct.db);
   await direct.invoicing.syncStay(10);
@@ -42,7 +42,7 @@ test('an acompte gets a « Facture d’acompte », the payment that settles the 
   assert.equal(full.issued[0].expectedTotalCents, 91400);
 });
 
-test('the lines add up to the payment, the tourist tax is outside VAT, the title carries the reservation number', async () => {
+test('rules 6, 8 — the lines add up to the payment, the tourist tax is outside VAT, the title carries the reservation number', async () => {
   const t = setup();
   payDeposit(t.db);
   await t.invoicing.syncStay(10);
@@ -69,7 +69,7 @@ test('a stay in a period not subject to VAT is invoiced at 0 % on every line', a
   assert.equal(total(t.issued[0]), 27400);
 });
 
-test('a payment before the start date gets no invoice, and the final one lists it as an acompte received with its date', async () => {
+test('rules 4, 7 — a payment before the start date gets no invoice, and the final one lists it as an acompte received with its date', async () => {
   assert.ok(day(-16) < START && day(13) >= START);
   const t = setup();
   payDeposit(t.db, day(-16));
@@ -81,7 +81,7 @@ test('a payment before the start date gets no invoice, and the final one lists i
   assert.equal(total(t.issued[0]), 64000);
 });
 
-test('the final invoice names the invoice number of an acompte already issued', async () => {
+test('rule 7 — the final invoice names the invoice number of an acompte already issued', async () => {
   const t = setup();
   payDeposit(t.db);
   await t.invoicing.syncStay(10);
@@ -90,7 +90,7 @@ test('the final invoice names the invoice number of an acompte already issued', 
   assert.match(t.issued[1].items[0].description, /acomptes reçus : F-2026-001 \(274,00 €\)/);
 });
 
-test('a missing address goes as it is (the « . » is Qonto client’s), the Qonto client is made once and reused', async () => {
+test('rule 5 — a missing address goes as it is (the « . » is Qonto client’s), the Qonto client is made once and reused', async () => {
   const t = setup();
   payDeposit(t.db);
   await t.invoicing.syncStay(10);
@@ -101,7 +101,7 @@ test('a missing address goes as it is (the « . » is Qonto client’s), the Qon
   assert.equal(t.issued[1].client.clientId, 'QC1');
 });
 
-test('one invoice per payment, never two: the same stay synced again issues nothing more', async () => {
+test('rule 9 — one invoice per payment, never two: the same stay synced again issues nothing more', async () => {
   const t = setup();
   payDeposit(t.db);
   await Promise.all([t.invoicing.syncStay(10), t.invoicing.syncStay(10)]);
@@ -124,7 +124,7 @@ test('a payment undone cancels its invoice in Qonto; marked again it gets a new 
   assert.equal(t.model.activeOf(10, 'deposit').number, 'F-2026-002');
 });
 
-test('a refused issue is recorded on the payment, never lost: a given-up refusal is « failed », a Qonto outage « pending » and retried', async () => {
+test('rule 9 — a refused issue is recorded on the payment, never lost: a given-up refusal is « failed », a Qonto outage « pending » and retried', async () => {
   const t = setup();
   payDeposit(t.db);
   const issue = async () => { throw Object.assign(new Error('Qonto a refusé la facture : adresse.'), { code: 'ISSUER_REFUSED' }); };
@@ -146,7 +146,7 @@ test('a refused issue is recorded on the payment, never lost: a given-up refusal
   assert.equal(down.model.activeOf(10, 'deposit').state, 'pending');
 });
 
-test('a transfer reconciled after the invoice exists is joined at the next pass', async () => {
+test('rule 11 — a transfer reconciled after the invoice exists is joined at the next pass', async () => {
   const t = setup();
   payDeposit(t.db);
   await t.invoicing.syncStay(10);
@@ -156,7 +156,7 @@ test('a transfer reconciled after the invoice exists is joined at the next pass'
   assert.equal(t.calls.attachToLedger, 1);
 });
 
-test('cash and cheque have nothing to join', async () => {
+test('rule 11 — cash and cheque have nothing to join', async () => {
   const t = setup();
   t.db.prepare('UPDATE reservations SET depositPaidCash = 1, depositPaid = 0, depositPaidDate = ? WHERE id = 10').run(day(1));
   await t.invoicing.syncStay(10);
