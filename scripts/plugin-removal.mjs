@@ -98,12 +98,15 @@ function dropFromClientArray(file, name) {
   fs.writeFileSync(file, next);
 }
 
-/** Rules 7, 14 — removes the plugin and its dependents from the tree; returns their ids. */
+/** Rules 7, 14 — removes the plugin, its `versions.d/` fragments and its dependents from the tree; returns their ids. */
 export function removePlugin(root, id) {
   const removed = removalSet(root, id);
   removed.forEach((p) => {
     fs.rmSync(path.join(serverPlugins(root), p), { recursive: true, force: true });
     fs.rmSync(path.join(clientPlugins(root), p), { recursive: true, force: true });
+    // A fragment naming a plugin no longer in the tree is refused by check-plugin-versions.
+    const fragments = path.join(root, 'versions.d');
+    if (fs.existsSync(fragments)) fs.readdirSync(fragments).filter((f) => f.startsWith(`${p}--`)).forEach((f) => fs.rmSync(path.join(fragments, f)));
     dropLine(path.join(serverPlugins(root), 'index.js'), new RegExp(`require\\('\\./${p}'\\)`));
     const clientIndex = path.join(clientPlugins(root), 'index.js');
     dropLine(clientIndex, new RegExp(`^import ${camel(p)} from '\\./${p}';`));

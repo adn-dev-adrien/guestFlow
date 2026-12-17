@@ -197,7 +197,8 @@ including the ones added later.
    its schedule, `--in-place` and its `CI=true` guard are gone; a cell runs on a copy of the tree, from `all` or alone.* A workflow `plugin-removal.yml` (`schedule` +
    `workflow_dispatch`, never a pull-request trigger — Resolved 2026-10-28, Q1) runs a matrix
    with one cell per plugin. A cell starts from the checkout, builds the **seeded database with every
-   plugin present** (rule 11), then removes the plugin `P` — its server and client folders and its
+   plugin present** (rule 11), then removes the plugin `P` — its server and client folders, its `versions.d/` fragments (a fragment
+   naming a plugin no longer in the tree is refused, 2026-12-17) and its
    lines in both module lists (`node scripts/plugin-removal.mjs remove P`) — and runs, in order:
    (a) the server suite (`npm test`, with P's tests gone and rule 4's files skipped); (b) the client
    production build and the plugin packages (`vite build`, `build-plugin-packages.mjs` — P has no
