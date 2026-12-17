@@ -224,6 +224,9 @@ no duplicate, no lost Booking reservation, no phantom — before the Lodgify sub
     alert left by the old UID is resolved in the same sync — exactly as an alert is resolved when the
     old UID itself comes back. Without it, the operator approving that alert would delete a live
     stay and free its nights until the next sync re-created it, without its notes or payments.
+    **Takeover _(added 2026-12-17, audit)_:** when the native feed takes over a stay the Lodgify relay had
+    dropped (alert pending), the previous owner source's alert is closed in the takeover itself: approving
+    it would otherwise delete the stay and the new source's mapping.
 
 16. **« Séjours en CLOSED » is a setting of the iCal source** _(fixed at the 2026-10-27 audit)_.
     `ical_sources.feedMarksStaysClosed` says that the feed names every stay « CLOSED - Not available »
@@ -419,6 +422,9 @@ tables, because its Booking source now goes through the Booking path.
   a Booking event wholly over a GreenGo stay, over a GreenGo + hand-entered stay back to back, over a
   fresh tombstone (owner other source or none) is created and flagged; past 72 h it is created unflagged;
   the recorded sync message and counts name the conflicts and no longer any echo.
+
+### Server unit tests — 2026-12-17 audit (rule 15, takeover)
+- [x] `ical-cancellation-alert-reclaimed-stay.unit.test.js` (1 test): the relay drops a stay, Booking takes it over, approving the old alert keeps the stay and its Booking mapping.
 
 ### Manual verification
 - [ ] On a prod copy (`DB_PATH`), point the Booking source at a recorded native feed fixture and run a sync: no duplicate, echoes counted.

@@ -126,6 +126,10 @@ edit is preserved).
     of a platform stay (`balanceDueDate` = new departure + the platform's `payoutDueDays`,
     `specs/platforms/platform-payout-due-date.md` rule 8). The price, capacity and payment fields stay untouched
     (rule 7).
+12. **A pending drift closes itself when the feed returns to the stored dates** _(added 2026-12-17, audit)_. On a
+    locked stay whose feed event no longer differs from the stay's dates, the stay's pending drift row is
+    acknowledged with `outcome = 'resolved'` (no schema change; the column is free text). Approving it later
+    would move the stay onto dates the platform no longer holds.
 
 **Edge cases:**
 - **Locked reservation, new UID alongside the date change** (Booking sometimes does this): the
@@ -219,7 +223,7 @@ CREATE TABLE IF NOT EXISTS ical_date_drift_alerts (
   newEndDate TEXT NOT NULL,
   detectedAt TEXT NOT NULL DEFAULT (datetime('now')),
   acknowledgedAt TEXT,
-  outcome TEXT  -- NULL when pending, 'approved' | 'rejected' once acknowledged
+  outcome TEXT  -- NULL when pending, 'approved' | 'rejected' | 'auto_approved' | 'resolved' once acknowledged
 );
 CREATE INDEX IF NOT EXISTS idx_ical_drift_unack
   ON ical_date_drift_alerts(acknowledgedAt)
@@ -296,6 +300,8 @@ No change to the Dashboard's action bar (`PageActionBar`) — the alert is a sta
 ## 7. Test plan
 
 ### Server unit tests
+
+- [x] `tests/ical-drift-resolved-when-feed-returns.unit.test.js` (1 test, rule 12): a refused change the feed takes back leaves no pending drift.
 
 - [ ] `tests/property-ical-sync.unit.test.js` (T) — extend with:
   - **Locked + dates change** → no reservation write; ONE drift row inserted with the right
