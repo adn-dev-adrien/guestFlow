@@ -1,0 +1,1 @@
+- An expired devis is no longer re-written at every boot: only its amounts are compared, so its daily-moving due date stops adding a history entry each time.
