@@ -4,7 +4,7 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
-## [4.31.0] - 2026-12-17
+## [4.31.1] - 2026-12-18
 
 ### Summary
 - Devis : paiement intégral ou en 2 à 6 fois, la dernière échéance nommée « Solde » ; un virement ou un lien payé qui cite le devis le confirme seul.
