@@ -19,7 +19,7 @@ const FIRST_MAIL_DELAY_MS = 10 * 60 * 1000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const refusal = (status, code, error) => ({ status, code, error });
-const euros = (cents) => `${(cents / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const euroText = (cents) => `${(cents / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 const WATCH_DAYS = 60;
 const MARK_GIVE_UP_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -68,9 +68,9 @@ function createStayInvoicing({
     if (gap !== 0 && parts.length > 0) parts[0][1] += gap;
     const earlier = all.filter((p) => p.number < payment.number);
     const note = payment.kind === 'final' && earlier.length > 0
-      ? `Total du séjour ${euros(all.reduce((sum, p) => sum + p.amountCents, 0))} · acomptes reçus : ${earlier.map((p) => {
+      ? `Total du séjour ${euroText(all.reduce((sum, p) => sum + p.amountCents, 0))} · acomptes reçus : ${earlier.map((p) => {
         const known = model.activeOf(stay.id, p.ledgerKey);
-        return `${(known && known.number) || dm(p.paidDate)} (${euros(p.amountCents)})`;
+        return `${(known && known.number) || dm(p.paidDate)} (${euroText(p.amountCents)})`;
       }).join(', ')}` : null;
     return {
       idempotencyKey: `stay-invoice:${row.paymentKey}`,
