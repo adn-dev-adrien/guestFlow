@@ -68,6 +68,16 @@ host.
     one (`hash_equals`). No listed checksum, an unreachable `SHA256SUMS` or a mismatch → a `WP_Error`
     with a French message, the temporary file deleted, nothing installed. Other plugins' packages pass
     through untouched.
+11. **The release's checksums carry GuestFlow's signature** (2026-12-17 audit). Before downloading the
+    archive, the plugin reads `SHA256SUMS.sig` of the same release (the base64 Ed25519 signature
+    `scripts/sign-release.mjs` uploads, the one the server's self-update requires) and verifies it over the
+    exact `SHA256SUMS` bytes with `sodium_crypto_sign_verify_detached` (WordPress ships `sodium_compat`)
+    and the release public key embedded in `class-gf-updater.php` (raw 32 bytes, the tail of
+    `GUESTFLOW_RELEASE_PUBLIC_KEY`). Missing, malformed or wrong signature → `WP_Error` « Mise à jour
+    refusée : la version publiée ne porte pas la signature de GuestFlow. », nothing downloaded. Without
+    it, whoever could replace a release's assets could replace the zip and its checksum together. A
+    release not yet signed is refused until it is; WordPress retries at its next check. A new signing key
+    needs a connector release carrying it, before the first release it signs.
 
 **Edge cases**
 
@@ -94,7 +104,7 @@ host.
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `integrations/wordpress/guestflow-booking/includes/class-gf-updater.php` | C | Hooks `pre_set_site_transient_update_plugins`, `plugins_api`, `upgrader_process_complete`, `upgrader_pre_download`; transient cache; host validation; version-in-name and SHA-256 checks (rules 9-10) |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-updater.php` | C | Hooks `pre_set_site_transient_update_plugins`, `plugins_api`, `upgrader_process_complete`, `upgrader_pre_download`; transient cache; host validation; version-in-name, SHA-256 and release-signature checks (rules 9-11) |
 | `integrations/wordpress/guestflow-booking/guestflow-booking.php` | T | Requires and boots the updater |
 | `integrations/wordpress/guestflow-booking/readme.txt` | T | Keeps the `Stable tag` in sync with the version |
 
@@ -132,6 +142,10 @@ responsive — it is WordPress's own admin.
       harness, so the updater's source is read: version in the file name, refusal of a version not
       newer, `SHA256SUMS` of the same release, `hash_equals`, deletion on mismatch, other packages
       untouched; the two patterns run on sample lines. **(4 tests)** `php -l` not run (no PHP here).
+- [x] `tests/wordpress-plugin-update-signature.unit.test.js` (2026-12-17, rule 11) — the embedded key is a raw
+      Ed25519 key, a signature in the sign-release format verifies with it over the exact bytes and fails on
+      any change, `SHA256SUMS.sig` is read and checked before any download. **(3 tests)** Checked by hand
+      once: the published v4.30.0 `SHA256SUMS.sig` verifies with the embedded key.
 
 ### Manual verification
 
@@ -139,6 +153,8 @@ responsive — it is WordPress's own admin.
       12 h (or immediately after clearing the transient) and installs it successfully.
 - [ ] The site keeps working after the update (blocks render, availability + quote calls succeed).
 - [ ] GuestFlow stopped → the WordPress plugins page still loads normally, no update offered.
+- [ ] Rule 11: a release whose `SHA256SUMS.sig` is missing is refused with « Mise à jour refusée : la version
+      publiée ne porte pas la signature de GuestFlow. »; once signed, it installs.
 - [ ] Rules 9-10: updating to the next release installs; an archive altered by hand on a test release
       (or a `SHA256SUMS` without its line) is refused with « Mise à jour refusée : … ».
 
