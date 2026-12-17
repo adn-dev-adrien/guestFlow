@@ -55,7 +55,8 @@ UI texts: French, short, impersonal, never internal mechanics; the same informat
 
 - A plugin reads core code ONLY through `sdk.coreModule('<module>')` names listed in `server/src/plugins/sdk/coreModules.json`
   (census test `plugins-sdk-core-names-census` rule 35). Need a core helper that is not there? Use the plugin's own helper or add the
-  name to the contract AND `coreModuleHistory.json` at a new SDK minor (bump `sdk/version.js`, raise the plugin floor). Never import
+  name to the contract AND `coreModuleHistory.json` under the version `"next"` and add a `versions.d/sdk--added--<slug>.md` fragment (never bump `sdk/version.js`: the
+  release does; the plugin may raise its `sdk` floor to the current SDK). Never import
   a core file by path from a plugin.
 
 ## Git

@@ -61,9 +61,12 @@ fragment; the release decides **which version** it carries, once per release, wi
    short and impersonal. An SDK fragment holds one English bullet naming the entry points added, changed or removed
    (it goes into the release report, not into a manifest). A WordPress fragment holds the French bullets of the
    connector's `readme.txt` changelog (`- …` lines, written as `* …` by the release).
-5. **A pull request never moves a version**: no change to a manifest's `version`, `sdk` range or `changelog`, to
+5. **A pull request never moves a version**: no change to a manifest's `version` or `changelog`, to
    `SDK_VERSION`, to the connector's `Version:`, `GF_BOOKING_VERSION`, `Stable tag` or `readme.txt` changelog, nor
    to the three core `package.json` versions (already the rule). Rule 28 of `plugins-phase-4-registry` is superseded by this rule.
+   > **2026-12-17 (review):** a plugin's `sdk` range is not frozen: a PR may raise its floor to the current SDK, to
+   > call an entry point already shipped (the floor tests ask for it); rule 62 of `check-plugin-versions` still
+   > refuses a range the SDK does not satisfy. The release then sets `^<new SDK>` anyway (rule 15).
 6. A core module or name added to `coreModules.json` is recorded in `coreModuleHistory.json` under the key
    `"next"` (the SDK number does not exist yet). The floor test treats `"next"` as the SDK under development.
 7. The English `plugin:<id>` bullet of `changelog.d/` (the core's CHANGELOG) is unchanged.
@@ -74,7 +77,8 @@ fragment; the release decides **which version** it carries, once per release, wi
 9. A changed SDK without a `versions.d/sdk--…` fragment fails; a changed WordPress connector without a
    `versions.d/wordpress--…` fragment fails.
 10. Any version field of rule 5 that moved in the branch fails (rule 5), except in
-    the release PR (detected as today by `check-release-tree`).
+    the release PR, recognised as the branch that moves the root `package.json` version: there the whole gate
+    (rules 8–10) is off, since the release applies and deletes the fragments it would otherwise ask for.
 11. Rule 35 (core modules lost without an SDK major) is satisfied by an `sdk--removed--…` fragment instead of a
     major bump in the branch.
 12. A fragment that does not parse (unknown plugin id, unknown category, empty, a heading) fails.
@@ -95,7 +99,8 @@ fragment; the release decides **which version** it carries, once per release, wi
 15. The SDK moves first; then **every plugin the release bumps declares `sdk: "^<new SDK>"`** and gets, under its
     new version, its fragments' French lines followed by « Demande le SDK <new SDK> de GuestFlow. ». Plugins are
     always shipped with the core they are built against, so a floor at the release's SDK refuses nothing that
-    can actually be installed.
+    can actually be installed. An SDK **major** (user's decision) bumps **every** plugin, a patch at least, with the
+    new floor and the SDK line only when it has no fragment: a plugin left at `^<old major>` would be refused at boot.
 15bis. The WordPress connector gets its new version in its three places (`Version:` header, `GF_BOOKING_VERSION`,
     `Stable tag`) and a `= x.y.z =` entry at the top of `readme.txt`'s `== Changelog ==` with its fragments' lines.
 16. `coreModuleHistory.json`'s `"next"` key is renamed to the new SDK version (merged into it if it exists).
@@ -104,7 +109,12 @@ fragment; the release decides **which version** it carries, once per release, wi
     gate was bypassed) stops the release, as `check-plugin-versions --core-version` does today.
 19. The release skill's step 0 prints **one plan for the whole release** (core, SDK, each plugin, WordPress
     connector → old version → new version, level, number of fragments) **before** anything is written; the list « plugins to publish » of the release queue
-    (`release-a-venir.md`) is derived from it, and the queue only keeps the post-install checks.
+    (`release-a-venir.md`) is derived from it, and the queue only keeps the post-install checks. The plan lists the
+    SDK fragments' bullets for the release report, and stops when `--sdk-version` / `--wordpress-version` is given
+    for a component no fragment moves. A late fragment re-applies from master's state, never on top of a first
+    `--apply` (release skill, step 6).
+19bis. The release pre-flight `check-plugin-versions --built` (a built package differing from the published one under
+    the same version) spares a plugin that carries a fragment: its version moves at step 4.
 20. The release PR's allowed content (release skill, `check-release-tree`) widens to: the plugin manifests, `sdk/version.js`,
     `coreModuleHistory.json`, the connector's `guestflow-booking.php` and `readme.txt` (already allowed) and the
     deleted `versions.d/` fragments, besides today's files.
@@ -130,7 +140,7 @@ No server or client runtime code changes: only repository tooling, the release s
 |---|---|---|---|
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/coreModuleHistory.json` | T | Accepts the `"next"` key (rule 6) |
 | tests | `server/src/tests/plugins-sdk-core-module-floor.unit.test.js` | T | Treats `"next"` as the SDK under development |
-| tests | `server/src/tests/release-versions-from-fragments.unit.test.js` | C | Fragment parsing, level deduction, bump, transition, SDK major stop, range and SDK line, `"next"` rename, gate (17 tests) |
+| tests | `server/src/tests/release-versions-from-fragments.unit.test.js` | C | Fragment parsing, level deduction, bump, transition, SDK major stop, range and SDK line, `"next"` rename, gate, release PR, SDK major, raised floor (27 tests) |
 | tests | `server/src/tests/check-plugin-versions-core-client.unit.test.js` | T | The core-client closure now asks for a fragment, not a version |
 | tests | `server/src/tests/plugin-packages-release.unit.test.js` | T | The release-mode check accepts a fragment in place of a bumped version; `bumpPatch` is gone |
 
@@ -166,7 +176,7 @@ instead of one per pull request.
 
 ## 7. Test plan
 
-- Unit (`release-versions-from-fragments.unit.test.js`): 17 tests (rules 3, 4, 5, 8–16, 19 and the edge cases).
+- Unit (`release-versions-from-fragments.unit.test.js`): 27 tests (rules 3, 4, 5, 8–16, 18, 19, 19bis-adjacent cases and the edge cases).
 - Updated: core-module floor (`"next"`, plus one test: a plugin using a `"next"` name carries a fragment), core-client closure, `plugin-packages-release`.
 - Dry run on today's master: `--plan` against `v4.30.0` with fragments written for the merged, unreleased work
   must give the versions the 4.31 queue already holds (transition rule 14: plugins already bumped, connector already

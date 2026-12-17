@@ -54,9 +54,18 @@ export function buildPlan({
     ...decideVersion({ kind, previous: versions.previous, current: versions.current, levels: levelsOf(kind, id), override }),
   });
   add(SDK, 'sdk', sdk, overrides.sdk);
-  Object.keys(plugins).sort().forEach((id) => add(id, 'plugin', plugins[id]));
+  // An SDK major refuses every plugin built against the old one: each plugin is bumped (a patch at least) and gets the
+  // new floor, or `check-plugin-versions --core-version` would stop the release with no way out (rule 15).
+  const sdkPlan = components[components.length - 1];
+  const sdkMajor = Boolean(sdkPlan.previous && sdkPlan.next && sdkPlan.next.split('.')[0] !== sdkPlan.previous.split('.')[0]);
+  Object.keys(plugins).sort().forEach((id) => {
+    if (sdkMajor && !(by[id] || []).length) {
+      components.push({ id, kind: 'plugin', fragments: 0, ...decideVersion({ kind: 'plugin', ...plugins[id], levels: ['patch'] }) });
+    } else add(id, 'plugin', plugins[id]);
+  });
   add(WORDPRESS, 'wordpress', wordpress, overrides.wordpress);
-  return { components, stops: components.filter((c) => c.stop).map((c) => `${c.id}: ${c.stop}`) };
+  const sdkNotes = (by[SDK] || []).flatMap((f) => f.lines);
+  return { components, sdkNotes, stops: components.filter((c) => c.stop).map((c) => `${c.id}: ${c.stop}`) };
 }
 
 /** The plan as the text the skill shows. */
@@ -69,6 +78,10 @@ export function formatPlan(plan, tag) {
     lines.push(`  ${c.id.padEnd(24)} ${move.padEnd(26)} ${(c.level || '-').padEnd(6)} ${String(c.fragments).padStart(2)} fragment(s) ${note}`.trimEnd());
   }
   if (!plan.components.some((c) => c.kind !== 'core' && c.fragments)) lines.push('  no SDK, plugin or connector fragment: nothing is bumped by the release, versions already bumped stay as they are');
+  if ((plan.sdkNotes || []).length) {
+    lines.push('SDK changes (rule 4, for the release report):');
+    plan.sdkNotes.forEach((note) => lines.push(`  - ${note}`));
+  }
   plan.stops.forEach((s) => lines.push(`STOP — ${s}`));
   return lines.join('\n');
 }
@@ -101,8 +114,9 @@ function apply(plan, { ids, fragments }) {
   const history = JSON.parse(read(HISTORY_FILE));
   const renamed = renameNext(history, sdk.next);
   if (renamed !== history) write(HISTORY_FILE, json(renamed));
-  for (const id of ids.filter((x) => (by[x] || []).length)) {
+  for (const id of ids) {
     const component = plan.components.find((c) => c.id === id);
+    if (!(by[id] || []).length && !(component.action === 'bump' && component.next !== component.current)) continue;
     const file = `${SERVER_PLUGINS}/${id}/manifest.json`;
     write(file, json(applyToManifest(JSON.parse(read(file)), { version: component.next, sdkVersion: sdk.next, lines: linesOf(id) })));
   }

@@ -89,7 +89,10 @@ export function bumpVersion(version, level) {
 export function decideVersion({ kind, previous, current, levels, override = null }) {
   const level = strongest(levels);
   if (!previous) return { previous, current, level, next: current, action: 'new', stop: null };
-  if (!level) return { previous, current, level, next: current, action: compareVersions(current, previous) > 0 ? 'keep' : 'none', stop: null };
+  if (!level) {
+    const stop = override ? `${override} was asked but no fragment asks for a new version: drop the option or add the fragment` : null;
+    return { previous, current, level, next: current, action: compareVersions(current, previous) > 0 ? 'keep' : 'none', stop };
+  }
   let candidate = bumpVersion(previous, level);
   let stop = null;
   if (override) {

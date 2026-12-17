@@ -329,3 +329,49 @@ test('rule 20: the release PR\'s allowed content names the versions the apply wr
     assert.match(text, /versions\.d\//, file);
   }
 });
+
+test('rule 10: the release PR (apply + core version) passes the gate although it rewrites manifests and deletes fragments', () => {
+  const dir = scratchRepo({ changePlugin: true, fragments: {
+    'demo-a--fixed--a.md': '- Un correctif.\n', 'sdk--added--b.md': '- Added ctx.bar.\n', 'wordpress--fixed--c.md': '- Un correctif.\n',
+  } });
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: dir, stdio: 'pipe' });
+  try {
+    git('tag', 'fake-master');
+    const applied = run('apply-version-fragments.mjs', dir, '--apply');
+    assert.equal(applied.status, 0, applied.stderr);
+    assert.match(applied.stdout, /SDK changes[\s\S]*- Added ctx\.bar\./, 'the plan lists the SDK bullets (rule 19)');
+    fs.writeFileSync(path.join(dir, 'package.json'), '{ "name": "x", "version": "1.1.0" }\n');
+    git('add', '-A'); git('commit', '-q', '-m', 'release');
+    const gate = run('check-plugin-versions.mjs', dir, '--base', 'fake-master');
+    assert.equal(gate.status, 0, gate.stderr);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('rule 15: an SDK major bumps every plugin, those without a fragment with the SDK line only', () => {
+  const dir = scratchRepo({ fragments: { 'sdk--removed--a.md': '- Removed ctx.old.\n' } });
+  try {
+    const done = run('apply-version-fragments.mjs', dir, '--apply', '--sdk-version', '3.0.0');
+    assert.equal(done.status, 0, done.stderr);
+    const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'server/src/plugins/demo-a/manifest.json'), 'utf8'));
+    assert.deepEqual([manifest.version, manifest.sdk], ['1.4.1', '^3.0.0']);
+    assert.deepEqual(manifest.changelog['1.4.1'], ['Demande le SDK 3.0.0 de GuestFlow.']);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('rule 5 (review): a PR may raise a plugin\'s sdk floor to the current SDK, not its version', () => {
+  const dir = scratchRepo({ changePlugin: true, fragments: { 'demo-a--changed--a.md': '- Nouveau calcul.\n' } });
+  try {
+    const manifestFile = path.join(dir, 'server/src/plugins/demo-a/manifest.json');
+    const m = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+    fs.writeFileSync(manifestFile, `${JSON.stringify({ ...m, sdk: '^2.80.0' }, null, 2)}\n`);
+    const gate = run('check-plugin-versions.mjs', dir, '--base', 'v1.0.0');
+    assert.equal(gate.status, 0, gate.stderr);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('rule 19: a version asked for a component no fragment moves stops the plan', async () => {
+  const { decideVersion } = await load('lib/versionFragments.mjs');
+  const out = decideVersion({ kind: 'wordpress', previous: '1.38.0', current: '1.38.0', levels: [], override: '2.0.0' });
+  assert.equal(out.next, '1.38.0');
+  assert.match(out.stop, /no fragment asks for a new version/);
+});

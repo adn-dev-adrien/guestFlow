@@ -363,7 +363,10 @@ If it prints fragments, bring them into the release PR before merging it — nev
 3. Fold each late fragment by hand into the `## [X.Y.Z]` section (English bullet, right category),
    `git rm` it, and give it a digest line if it changes something for the operator (6 lines max).
 4. Re-run `node scripts/check-plugin-versions.mjs --core-version X.Y.Z` and `--check-digest X.Y.Z`; a
-   late fragment of `versions.d/` (plugin, SDK or connector) means step 4's `--apply` runs again on the merged tree (`--plan` first).
+   late fragment of `versions.d/` (plugin, SDK or connector) means step 4's `--apply` runs again, **from master's
+   state, never on top of the first one** (a second pass would leave an unpublished version in a changelog):
+   `git checkout origin/master -- versions.d server/src/plugins/sdk/version.js server/src/plugins/sdk/coreModuleHistory.json integrations/wordpress/guestflow-booking/guestflow-booking.php integrations/wordpress/guestflow-booking/readme.txt $(git ls-files 'server/src/plugins/*/manifest.json')`,
+   then `--plan`, then `--apply`.
 5. Commit, push, wait for the PR's CI, then start this step again from the top.
 
 **Re-read the checks immediately before merging.** A green result from step 5 is a memory, not a

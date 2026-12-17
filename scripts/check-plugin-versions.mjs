@@ -330,7 +330,9 @@ export function movedFields({ baseManifests, headManifests, sdkBefore, sdkAfter,
   for (const id of Object.keys(headManifests).sort()) {
     const before = baseManifests[id];
     if (!before) continue;
-    const moved = ['version', 'sdk', 'changelog'].filter((field) => !sameJson(before[field], headManifests[id][field]));
+    // `sdk` is not frozen: a PR may raise a plugin's floor to the current SDK to call an entry point already shipped
+    // (rule 5 amended 2026-12-17); rule 62 still refuses a range the SDK does not satisfy.
+    const moved = ['version', 'changelog'].filter((field) => !sameJson(before[field], headManifests[id][field]));
     if (moved.length) out.push(`${id}: ${moved.join(', ')} of its manifest moved in this branch`);
   }
   if (sdkBefore && sdkAfter && sdkBefore !== sdkAfter) out.push(`SDK_VERSION moved ${sdkBefore} -> ${sdkAfter} in this branch`);
@@ -363,10 +365,13 @@ function main() {
   if (at('--built')) {
     const builtDir = path.resolve(ROOT, at('--built'));
     const previousDir = at('--previous') && path.resolve(ROOT, at('--previous'));
-    const violations = findContentViolations(packagesIn(builtDir), packagesIn(previousDir));
+    const built = packagesIn(builtDir);
+    // A plugin with a fragment gets its new version at the release's step 4: its content may differ before that.
+    const pending = new Set(readFragments(Object.keys(built)).filter((f) => f.ok).map((f) => f.component));
+    const violations = findContentViolations(built, packagesIn(previousDir)).filter((v) => !pending.has(v.id));
     for (const v of violations) process.stderr.write(`✗ ${v.id} ${v.version}: the package differs from the one already published under that version.\n`);
     if (violations.length) {
-      process.stderr.write('\nBump the version of these plugins in a pull request (with its changelog lines), then release.\n'
+      process.stderr.write(`\nThese plugins changed with no ${FRAGMENT_DIR}/<id>--<category>--<slug>.md fragment: add one in a pull request, then release.\n`
         + 'A published package is never reused: release assets are mutable, so nothing downloaded is shipped again.\n');
       return 1;
     }
@@ -450,18 +455,18 @@ function main() {
     return 1;
   }
   const problems = [];
-  if (baseArg) {
+  // Rule 10: the release PR (it moves the core version) applies and deletes the fragments, so the whole PR gate is off.
+  if (baseArg && !releaseTreeMoved(from)) {
     const everywhere = (list) => list.split('\n').filter(Boolean);
     const sdkFiles = everywhere(git(['diff', '--name-only', from, '--', 'server/src/plugins/sdk', 'client/src/plugins/sdk', HOST_JSON]))
       .filter((f) => countsForPackage(f) && f !== SDK_VERSION_FILE);
     const connectorFiles = everywhere(git(['diff', '--name-only', from, '--', CONNECTOR_DIR]));
-    const isRelease = releaseTreeMoved(from);
     problems.push(...gateProblems({
       changedPlugins: ids.filter((id) => baseVersions[id]),
       sdkChanged: sdkFiles.length > 0,
       connectorChanged: connectorFiles.length > 0,
       addedFragments: fragments.filter((f) => added.has(`${FRAGMENT_DIR}/${f.file}`)),
-      moved: isRelease ? [] : movedFields({
+      moved: movedFields({
         baseManifests: Object.fromEntries(pluginIds.map((id) => [id, manifestAt(from, id)])),
         headManifests: shipped, sdkBefore, sdkAfter,
         connectorBefore: connectorFields({ php: showOr(from, `${CONNECTOR_DIR}/guestflow-booking.php`), readme: showOr(from, `${CONNECTOR_DIR}/readme.txt`) }),
