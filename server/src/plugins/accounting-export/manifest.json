@@ -276,6 +276,9 @@
       "Lit les paiements du cœur par les vues publiées.",
       "Lit la finance du cœur par les vues publiées.",
       "Lit le calendrier du cœur par les vues publiées.",
+      "Le montant d'une ligne « Paiement unique » des encaissements du mois est calculé par le serveur.",
+      "Un mois déjà exporté ne bouge plus : un rapprochement bancaire fait après l'export ne déplace plus une vente dans le mois suivant.",
+      "Le journal Mollie accueille les remboursements comme des écritures à part, à leur date.",
       "Demande le SDK 2.90.0 de GuestFlow."
     ]
   }

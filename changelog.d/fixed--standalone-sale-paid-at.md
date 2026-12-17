@@ -1,1 +1,0 @@
-- **Standalone sale payment date** is validated by the payments domain itself (real day, not in the future, not older than 5 years: `PAID_AT_INVALID` / `PAID_AT_FUTURE` / `PAID_AT_TOO_OLD`); the outside-visit routes use that one rule. +3 server tests.

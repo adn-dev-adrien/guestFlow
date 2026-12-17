@@ -1,1 +1,0 @@
-- Journal comptable: l'acompte d'un devis payé par le lien Qonto « Payer l'acompte » (ou la totalité par le lien « Payer la totalité ») est daté du lendemain du paiement tant que le virement n'est pas rapproché, comme tout lien Qonto, au lieu du jour du paiement (il changeait de mois quand le virement passait la fin du mois).

@@ -1,1 +1,0 @@
-- **Plugin removal matrix**: a cell now removes the plugin's `versions.d/` fragments with its folders, so the plugin-versions check no longer goes red on a fragment naming a plugin that is gone; the job-interval test (rule 8) skips without the `stay-invoices` plugin, whose hourly pass it counts.

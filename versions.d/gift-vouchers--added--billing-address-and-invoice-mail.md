@@ -1,3 +1,0 @@
-- Le formulaire du site demande les coordonnées de facturation ; une coordonnée manquante n’empêche plus la facture.
-- La facture est jointe au mail du bon cadeau ; une facture plus tardive ne part pas seule : la fiche indique « Facture non envoyée au client » et « Envoyer par mail » l’envoie.
-- L’état « adresse demandée » disparaît de la fiche d’un bon.

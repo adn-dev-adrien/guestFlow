@@ -1,1 +1,0 @@
-- The WordPress connector installs an update only when the release's `SHA256SUMS` carries GuestFlow's Ed25519 signature, as the server's self-update already required.

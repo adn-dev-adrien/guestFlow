@@ -330,6 +330,12 @@
       "Lit les réservations du cœur par les vues publiées.",
       "Lit les paiements du cœur par les vues publiées.",
       "Lit le calendrier du cœur par les vues publiées.",
+      "Les factures de séjour sont jointes au virement rapproché du séjour ; le rapprochement bancaire sait aussi annuler une facture Qonto.",
+      "Rapprochement : un virement « SOLDE » sur un séjour en plusieurs fois est rattaché à la dernière échéance ; « ECHn » reste lu.",
+      "Une adresse de facturation manquante est remplacée par un point : Qonto n’arrête plus la facture.",
+      "Un remboursement Mollie est comptabilisé à sa propre date : le mois du paiement remboursé ne bouge plus et le compte d'attente se solde.",
+      "Un rapprochement bancaire confirmé à la main puis défait n'est plus reconfirmé automatiquement.",
+      "Deux lectures simultanées de la banque n'effacent plus le bandeau des rapprochements automatiques.",
       "Demande le SDK 2.90.0 de GuestFlow."
     ]
   }

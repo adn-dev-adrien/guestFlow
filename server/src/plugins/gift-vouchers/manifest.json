@@ -263,6 +263,11 @@
     ],
     "1.28.2": [
       "Lit le catalogue du cœur par les vues publiées.",
+      "Le formulaire du site demande les coordonnées de facturation ; une coordonnée manquante n’empêche plus la facture.",
+      "La facture est jointe au mail du bon cadeau ; une facture plus tardive ne part pas seule : la fiche indique « Facture non envoyée au client » et « Envoyer par mail » l’envoie.",
+      "L’état « adresse demandée » disparaît de la fiche d’un bon.",
+      "L'import d'une recette de campagne refuse une archive de plus de 10 Mo.",
+      "Un visuel fait 4,5 Mo au plus, pour que toute campagne exportée se réimporte.",
       "Demande le SDK 2.90.0 de GuestFlow."
     ]
   }

@@ -1,1 +1,0 @@
-- Les factures de séjour sont jointes au virement rapproché du séjour ; le rapprochement bancaire sait aussi annuler une facture Qonto.

@@ -88,6 +88,7 @@
     "1.4.11": [
       "Lit le catalogue du cœur par les vues publiées.",
       "Lit le calendrier du cœur par les vues publiées.",
+      "Les nuits du 29 au 31 décembre avant un 1er janvier lundi ou mardi prennent le pont (saison relevée, séjour minimum du pont).",
       "Demande le SDK 2.90.0 de GuestFlow."
     ]
   }
