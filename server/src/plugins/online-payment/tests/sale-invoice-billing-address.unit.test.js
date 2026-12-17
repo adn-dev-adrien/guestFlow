@@ -4,6 +4,9 @@ const assert = require('node:assert/strict');
 
 const { buildQontoClient } = require('../../../domains/payments/utils/qonto/qontoClient');
 const { createQontoInvoiceIssuer } = require('../invoiceIssuer');
+const { todayIso } = require('../../../shared/localDate');
+
+const TODAY = todayIso();
 
 test('rule 8 — a 422 about the address is ISSUER_REFUSED with Qonto\'s message, never a state of its own', async () => {
   const refusing = async () => ({ ok: false, status: 422, text: async () => JSON.stringify({ errors: [{ detail: 'billing_address must have a value' }] }), headers: { get: () => null } });
@@ -13,7 +16,7 @@ test('rule 8 — a 422 about the address is ISSUER_REFUSED with Qonto\'s message
   console.error = () => {}; console.warn = () => {};
   try {
     await assert.rejects(() => issuer.issue({
-      idempotencyKey: 'k', client: { firstName: '', lastName: '', clientId: null }, issueDate: '2026-12-12', performanceDate: '2026-12-12', items: [{ title: 'Bon', amountCents: 7000, vatRate: 20 }], discount: null, expectedTotalCents: 7000, paid: true,
+      idempotencyKey: 'k', client: { firstName: '', lastName: '', clientId: null }, issueDate: TODAY, performanceDate: TODAY, items: [{ title: 'Bon', amountCents: 7000, vatRate: 20 }], discount: null, expectedTotalCents: 7000, paid: true,
     }), (err) => err.code === 'ISSUER_REFUSED' && /billing_address/.test(err.message));
   } finally {
     console.error = error; console.warn = warn;

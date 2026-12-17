@@ -10,6 +10,8 @@ if (!requirePlugins(['hourly-resources'])) return;
 
 const fx = require('./outsideBookingFixture');
 const { createSessionOrdersModel } = require('../sessionOrdersModel');
+
+const SENT_AT = new Date().toISOString();
 const { createPublicSessionService } = require('../publicSessionService');
 const { migrationsFor } = require('../migrations');
 
@@ -105,13 +107,13 @@ test('rules 9-10 — the catch-up: bookings that waited for an address go back t
     CREATE TABLE email_log (id INTEGER PRIMARY KEY, mailKey TEXT, status TEXT, sentAt TEXT);
     CREATE VIEW read_email_log AS SELECT * FROM email_log;`);
   db.prepare("INSERT INTO resource_bookings VALUES (1, 'needs-address'), (2, 'failed'), (3, NULL)").run();
-  db.prepare("INSERT INTO email_log (mailKey, status, sentAt) VALUES ('bath-invoice:3', 'sent', '2026-12-01T10:00:00Z')").run();
+  db.prepare("INSERT INTO email_log (mailKey, status, sentAt) VALUES ('bath-invoice:3', 'sent', '" + SENT_AT + "')").run();
   const step = migrationsFor(() => 20).find((m) => m.name === 'resource_bookings_invoice_mailed_v26');
   step.up(db);
   step.up(db);
   assert.deepEqual(db.prepare('SELECT id, invoiceAutoState, invoiceMailedAt FROM resource_bookings ORDER BY id').all(), [
     { id: 1, invoiceAutoState: 'pending', invoiceMailedAt: null },
     { id: 2, invoiceAutoState: 'failed', invoiceMailedAt: null },
-    { id: 3, invoiceAutoState: null, invoiceMailedAt: '2026-12-01T10:00:00Z' },
+    { id: 3, invoiceAutoState: null, invoiceMailedAt: SENT_AT },
   ]);
 });

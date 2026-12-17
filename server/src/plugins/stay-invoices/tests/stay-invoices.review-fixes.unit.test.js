@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const {
-  setup, payDeposit, payBalance, paidPaymentsOf,
+  setup, payDeposit, payBalance, paidPaymentsOf, day, STAY_START, STAY_END,
 } = require('./stayInvoicesFixture');
 const { createStayInvoiceMail } = require('../invoiceMail');
 const { buildModel: buildInstallmentsModel } = require('../../../domains/payments/models/installmentsModel');
@@ -17,7 +17,7 @@ test('a payment undone after its invoice was mailed is cancelled by the next pas
   const t = setup({ mailAuto: true });
   payDeposit(t.db);
   await t.invoicing.syncStay(10);
-  t.model.set(t.model.activeOf(10, 'deposit').id, { mailedAt: '2026-12-14T11:00:00Z' });
+  t.model.set(t.model.activeOf(10, 'deposit').id, { mailedAt: `${day(13)}T11:00:00Z` });
   t.db.prepare('UPDATE reservations SET depositPaid = 0, depositPaidDate = NULL WHERE id = 10').run();
   assert.equal((await t.invoicing.watch()).checked, 1);
   assert.deepEqual(t.cancelled, ['Q1']);
@@ -28,7 +28,7 @@ test('the hourly job leaves a stay alone once its payment and its invoices are o
   const t = setup({ mailAuto: true });
   payDeposit(t.db);
   await t.invoicing.syncStay(10);
-  t.model.set(t.model.activeOf(10, 'deposit').id, { mailedAt: '2026-12-14T11:00:00Z' });
+  t.model.set(t.model.activeOf(10, 'deposit').id, { mailedAt: `${day(13)}T11:00:00Z` });
   t.clock.advance(100 * DAY);
   assert.equal((await t.invoicing.watch()).checked, 0);
 });
@@ -36,10 +36,10 @@ test('the hourly job leaves a stay alone once its payment and its invoices are o
 test('a complement and a mid-stay note are payments with their own invoice, and the stay total of the final invoice counts them', async () => {
   const t = setup();
   payDeposit(t.db);
-  payBalance(t.db, '2026-12-05');
-  t.db.prepare(`UPDATE reservations SET complementAmount = 50, complementPaid = 1, complementPaidDate = '2026-12-14',
+  payBalance(t.db, day(4));
+  t.db.prepare(`UPDATE reservations SET complementAmount = 50, complementPaid = 1, complementPaidDate = '${day(13)}',
     complementPaidSplit = '{"taxCents":0,"accommodationCents":2000,"optionsCents":3000,"resourcesCents":0}',
-    midStaySettledNotes = '[{"id":1,"paidDate":"2026-12-10","paidCash":0,"total":12,"lines":[]}]' WHERE id = 10`).run();
+    midStaySettledNotes = '[{"id":1,"paidDate":"${day(9)}","paidCash":0,"total":12,"lines":[]}]' WHERE id = 10`).run();
   const paid = paidPaymentsOf(10, t.db);
   assert.deepEqual(paid.map((p) => [p.ledgerKey, p.amountCents, p.kind]), [
     ['deposit', 27400, 'deposit'], ['balance', 64000, 'deposit'], ['note-1', 1200, 'deposit'], ['complement', 5000, 'final'],
@@ -68,7 +68,7 @@ test('the row records what the document says (amount, kind), so a later pass nev
 test('the part of a payment taken in internal cash is left out, amount and split alike; all internal gets no invoice', async () => {
   const t = setup();
   payDeposit(t.db);
-  const settlement = t.db.prepare("INSERT INTO payment_settlements (reservationId, targetKind, targetKey, paidDate, dueCents, parts) VALUES (10, 'bucket', 'deposit', '2026-12-02', 27400, '[]')").run().lastInsertRowid;
+  const settlement = t.db.prepare(`INSERT INTO payment_settlements (reservationId, targetKind, targetKey, paidDate, dueCents, parts) VALUES (10, 'bucket', 'deposit', '${day(1)}', 27400, '[]')`).run().lastInsertRowid;
   t.db.prepare("INSERT INTO payment_tenders (settlementId, position, method, amountCents, internal) VALUES (?, 0, 'cash', 7400, 1)").run(settlement);
   t.db.prepare("INSERT INTO payment_tenders (settlementId, position, method, amountCents) VALUES (?, 1, 'transfer', 20000)").run(settlement);
   const [payment] = paidPaymentsOf(10, t.db);
@@ -103,19 +103,19 @@ test('« marquer payée » that Qonto did not take at issue is retried by the ho
   await t.invoicing.syncStay(10);
   assert.equal(t.model.activeOf(10, 'deposit').markPending, 1);
   await t.invoicing.watch();
-  assert.deepEqual(marks.map((m) => [m.invoiceId, m.paidAt]), [['Q1', '2026-12-02']]);
+  assert.deepEqual(marks.map((m) => [m.invoiceId, m.paidAt]), [['Q1', day(1)]]);
   assert.equal(t.model.activeOf(10, 'deposit').markPending, 0);
 });
 
 test('a link paid on the quote the stay was converted from joins the installment 1 it paid', () => {
   const t = setup();
   t.db.prepare('UPDATE reservations SET depositAmount = 0, balanceAmount = 0, finalPrice = 1809, totalPrice = 1809, touristTaxTotal = 0 WHERE id = 10').run();
-  t.db.prepare("INSERT INTO reservations (id, kind, propertyId, clientId, startDate, endDate, platform, convertedReservationId) VALUES (9, 'devis', 1, 1, '2027-02-01', '2027-02-04', 'direct', 10)").run();
-  t.db.prepare("INSERT INTO payment_links (reservationId, type, providerLinkId, amountCents, status, paidAt) VALUES (9, 'installment-deposit', 'LQ', 60300, 'paid', '2026-12-14T10:00:00Z')").run();
+  t.db.prepare(`INSERT INTO reservations (id, kind, propertyId, clientId, startDate, endDate, platform, convertedReservationId) VALUES (9, 'devis', 1, 1, '${STAY_START}', '${STAY_END}', 'direct', 10)`).run();
+  t.db.prepare(`INSERT INTO payment_links (reservationId, type, providerLinkId, amountCents, status, paidAt) VALUES (9, 'installment-deposit', 'LQ', 60300, 'paid', '${day(13)}T10:00:00Z')`).run();
   const plan = buildInstallmentsModel(t.db).replacePlan(10, [
-    { number: 1, dueDate: '2026-12-01', amountCents: 60300 }, { number: 2, dueDate: '2027-01-01', amountCents: 60300 }, { number: 3, dueDate: '2027-02-01', amountCents: 60300 },
+    { number: 1, dueDate: day(0), amountCents: 60300 }, { number: 2, dueDate: day(31), amountCents: 60300 }, { number: 3, dueDate: day(62), amountCents: 60300 },
   ], 180900);
-  recordInstallmentPayment({ db: t.db }, { installmentId: plan[0].id, paidDate: '2026-12-14', method: 'transfer' });
+  recordInstallmentPayment({ db: t.db }, { installmentId: plan[0].id, paidDate: day(13), method: 'transfer' });
   const [first] = paidPaymentsOf(10, t.db);
   assert.deepEqual([first.ledgerKey, first.method], ['installment-1', 'link']);
   assert.ok(first.paymentLinkId);

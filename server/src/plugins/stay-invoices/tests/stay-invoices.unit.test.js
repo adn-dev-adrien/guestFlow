@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const {
-  setup, payDeposit, payBalance, total, START, quiet, paidPaymentsOf,
+  setup, payDeposit, payBalance, total, START, quiet, paidPaymentsOf, day, fr, STAY_START, STAY_END,
 } = require('./stayInvoicesFixture');
 const { createStayInvoicing } = require('../invoicing');
 const { buildModel: buildInstallmentsModel } = require('../../../domains/payments/models/installmentsModel');
@@ -34,8 +34,8 @@ test('an acompte gets a « Facture d’acompte », the payment that settles the 
 
   const full = setup();
   payDeposit(full.db);
-  payBalance(full.db, '2026-12-02');
-  full.db.prepare("INSERT INTO payment_links (reservationId, type, providerLinkId, amountCents, status, paidAt) VALUES (10, 'full', 'LF', 91400, 'paid', '2026-12-02T10:00:00Z')").run();
+  payBalance(full.db, day(1));
+  full.db.prepare(`INSERT INTO payment_links (reservationId, type, providerLinkId, amountCents, status, paidAt) VALUES (10, 'full', 'LF', 91400, 'paid', '${day(1)}T10:00:00Z')`).run();
   await full.invoicing.syncStay(10);
   assert.equal(full.issued.length, 1);
   assert.equal(full.invoicing.ledgerRows({ reservationId: 10 }).rows.deposit.kindLabel, 'Facture');
@@ -51,12 +51,12 @@ test('the lines add up to the payment, the tourist tax is outside VAT, the title
   assert.equal(request.expectedTotalCents, 27400);
   const tax = request.items.find((item) => item.title === 'Taxe de séjour');
   assert.deepEqual([tax.amountCents, tax.vatRate], [400, 0]);
-  const stay = request.items.find((item) => item.title === 'Hébergement · Gîte Test · du 01/02 au 04/02');
+  const stay = request.items.find((item) => item.title === `Hébergement · Gîte Test · du ${fr(STAY_START)} au ${fr(STAY_END)}`);
   assert.ok(stay.vatRate > 0);
   assert.ok(request.items.every((item) => item.description.includes('Séjour 202610002 · Gîte Test') && item.description.startsWith('Facture d’acompte')));
   assert.equal(request.paid, true);
-  assert.equal(request.performanceDate, '2027-02-01');
-  assert.equal(request.performanceEndDate, '2027-02-04');
+  assert.equal(request.performanceDate, STAY_START);
+  assert.equal(request.performanceEndDate, STAY_END);
 });
 
 test('a stay in a period not subject to VAT is invoiced at 0 % on every line', async () => {
@@ -70,14 +70,14 @@ test('a stay in a period not subject to VAT is invoiced at 0 % on every line', a
 });
 
 test('a payment before the start date gets no invoice, and the final one lists it as an acompte received with its date', async () => {
-  assert.equal(START, '2026-12-01');
+  assert.ok(day(-16) < START && day(13) >= START);
   const t = setup();
-  payDeposit(t.db, '2026-11-15');
-  payBalance(t.db, '2026-12-14');
+  payDeposit(t.db, day(-16));
+  payBalance(t.db, day(13));
   await t.invoicing.syncStay(10);
   assert.equal(t.issued.length, 1);
   const note = t.issued[0].items[0].description;
-  assert.match(note, /Total du séjour 914,00 € · acomptes reçus : 15\/11 \(274,00 €\)/);
+  assert.match(note, new RegExp(`Total du séjour 914,00 € · acomptes reçus : ${fr(day(-16))} \\(274,00 €\\)`));
   assert.equal(total(t.issued[0]), 64000);
 });
 
@@ -158,7 +158,7 @@ test('a transfer reconciled after the invoice exists is joined at the next pass'
 
 test('cash and cheque have nothing to join', async () => {
   const t = setup();
-  t.db.prepare('UPDATE reservations SET depositPaidCash = 1, depositPaid = 0, depositPaidDate = ? WHERE id = 10').run('2026-12-02');
+  t.db.prepare('UPDATE reservations SET depositPaidCash = 1, depositPaid = 0, depositPaidDate = ? WHERE id = 10').run(day(1));
   await t.invoicing.syncStay(10);
   assert.equal(t.issued.length, 1);
   assert.equal(t.calls.attachToLedger + t.calls.attachToCredits, 0);
@@ -212,17 +212,17 @@ test('the confirmation carries the first invoice and claims it, so no second mai
   assert.deepEqual((await t.invoicing.confirmationAttachments({ reservationId: 10, timeoutMs: 1000 })).files, []);
 });
 
-test('an installment plan: the installment paid on 2026-12-14 is invoiced as the final one, with the earlier installments in its note', async () => {
+test('an installment plan: the installment paid on or after the start date is invoiced as the final one, with the earlier installments in its note', async () => {
   const t = setup();
   t.db.prepare('UPDATE reservations SET depositAmount = 0, balanceAmount = 0, finalPrice = 1809, totalPrice = 1809, touristTaxTotal = 0 WHERE id = 10').run();
   const plan = buildInstallmentsModel(t.db).replacePlan(10, [
-    { number: 1, dueDate: '2026-11-01', amountCents: 60300 }, { number: 2, dueDate: '2026-12-01', amountCents: 60300 }, { number: 3, dueDate: '2027-01-01', amountCents: 60300 },
+    { number: 1, dueDate: day(-30), amountCents: 60300 }, { number: 2, dueDate: day(0), amountCents: 60300 }, { number: 3, dueDate: day(31), amountCents: 60300 },
   ], 180900);
-  recordInstallmentPayment({ db: t.db }, { installmentId: plan[0].id, paidDate: '2026-11-15', method: 'transfer' });
-  recordInstallmentPayment({ db: t.db }, { installmentId: plan[1].id, paidDate: '2026-12-05', method: 'transfer' });
-  recordInstallmentPayment({ db: t.db }, { installmentId: plan[2].id, paidDate: '2026-12-14', method: 'transfer' });
+  recordInstallmentPayment({ db: t.db }, { installmentId: plan[0].id, paidDate: day(-16), method: 'transfer' });
+  recordInstallmentPayment({ db: t.db }, { installmentId: plan[1].id, paidDate: day(4), method: 'transfer' });
+  recordInstallmentPayment({ db: t.db }, { installmentId: plan[2].id, paidDate: day(13), method: 'transfer' });
   await t.invoicing.syncStay(10);
   assert.equal(t.issued.length, 2);
   assert.equal(t.model.activeOf(10, 'installment-3').kind, 'final');
-  assert.match(t.issued[1].items[0].description, /Total du séjour 1\s?809,00 € · acomptes reçus : 15\/11 \(603,00 €\), F-2026-001 \(603,00 €\)/);
+  assert.match(t.issued[1].items[0].description, new RegExp(`Total du séjour 1\\s?809,00 € · acomptes reçus : ${fr(day(-16))} \\(603,00 €\\), F-2026-001 \\(603,00 €\\)`));
 });

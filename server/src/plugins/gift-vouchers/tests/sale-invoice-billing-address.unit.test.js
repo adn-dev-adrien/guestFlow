@@ -9,6 +9,8 @@ const { termsStub } = require('./termsFixture');
 const { readBilling } = require('../billing');
 const { MIGRATIONS } = require('../migrations');
 
+const SENT_AT = new Date().toISOString();
+
 const IP = '10.0.0.1';
 const BILLING = { name: 'Camille Durand', street: '3 rue des Lilas', postcode: '07000', city: 'Privas', country: 'FR' };
 
@@ -110,12 +112,12 @@ test('rules 5-6, 11 — a paid order copies its billing to the voucher; the invo
 
 test('rule 6 — the name is the billing name, else « De la part de », else nothing (the issuer\'s placeholder)', () => withShop(async ({ api, db }) => {
   const sold = (extra) => {
-    const id = Number(db.prepare("INSERT INTO gift_voucher_orders (amountCents, state, source, createdAt, contents) VALUES (15000, 'issued', 'site', '2026-11-15T10:00:00Z', '{}')").run().lastInsertRowid);
+    const id = Number(db.prepare("INSERT INTO gift_voucher_orders (amountCents, state, source, createdAt, contents) VALUES (15000, 'issued', 'site', '" + SENT_AT + "', '{}')").run().lastInsertRowid);
     return { id, extra };
   };
   const base = sold();
   const row = (billing, senderName) => ({
-    id: base.id, orderId: base.id, senderName, invoiceBilling: billing ? JSON.stringify(billing) : null, amountCents: 15000, issuedAt: '2026-11-15T10:00:00Z', contents: '{}', vatLines: null, number: 'BC-1', invoiceCancelledAt: null,
+    id: base.id, orderId: base.id, senderName, invoiceBilling: billing ? JSON.stringify(billing) : null, amountCents: 15000, issuedAt: SENT_AT, contents: '{}', vatLines: null, number: 'BC-1', invoiceCancelledAt: null,
   });
   const who = (v) => { const { client } = api.invoicing.requestOf(v); return [client.firstName, client.lastName]; };
   assert.deepEqual(who(row({ name: 'Camille Durand' }, 'Fabienne')), ['Camille', 'Durand']);
@@ -130,13 +132,13 @@ test('rules 9-10 — the catch-up: the vouchers that waited for an address go ba
     CREATE TABLE email_log (id INTEGER PRIMARY KEY, mailKey TEXT, status TEXT, sentAt TEXT);
     CREATE VIEW read_email_log AS SELECT * FROM email_log;`);
   db.prepare("INSERT INTO gift_vouchers VALUES (1, 'needs-address', '{\"street\":\"1 rue\"}'), (2, 'issued', NULL), (3, 'failed', NULL)").run();
-  db.prepare("INSERT INTO email_log (mailKey, status, sentAt) VALUES ('voucher-invoice:2', 'sent', '2026-12-01T10:00:00Z')").run();
+  db.prepare("INSERT INTO email_log (mailKey, status, sentAt) VALUES ('voucher-invoice:2', 'sent', '" + SENT_AT + "')").run();
   const step = MIGRATIONS.find((m) => m.name === 'gift_vouchers_billing_address_v12');
   step.up(db);
   step.up(db);
   assert.deepEqual(db.prepare('SELECT id, invoiceState, invoiceBilling, invoiceMailedAt FROM gift_vouchers ORDER BY id').all(), [
     { id: 1, invoiceState: 'pending', invoiceBilling: '{"street":"1 rue"}', invoiceMailedAt: null },
-    { id: 2, invoiceState: 'issued', invoiceBilling: null, invoiceMailedAt: '2026-12-01T10:00:00Z' },
+    { id: 2, invoiceState: 'issued', invoiceBilling: null, invoiceMailedAt: SENT_AT },
     { id: 3, invoiceState: 'failed', invoiceBilling: null, invoiceMailedAt: null },
   ]);
   assert.ok(db.prepare('PRAGMA table_info(gift_voucher_orders)').all().some((c) => c.name === 'billing'));
