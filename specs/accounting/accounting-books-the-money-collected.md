@@ -393,7 +393,9 @@ options and resources appear once, at their real amount, only when they were rea
     as 706 + VAT). The tourist tax is owed to the commune whatever paid it, so `scaleEntry` no longer scales it by that share: the collected part carries the tax first, up to what it collected
     (`taxTtc = min(tax, collected)`), and the revenue lines take the rest. 200 € balance with 10 € of tax, paid 100 € voucher + 100 € card: 4671 credited 10 € (not 5 €), revenue 90 € TTC, debit 100 €.
     When the collected part is smaller than the tax, it books the collected amount as tax and no revenue; the remainder of the tax is not booked (nothing was collected for it). A settlement without
-    prepaid line keeps the pro-rata. The CSV journal and the sales JSON read the same entries. Test: `tests/accounting-prepaid-tourist-tax`.
+    prepaid line keeps the pro-rata. A part settled in several goes (a first settlement leaving a reste due, then its collection) never books more than its whole tax: each settlement
+    carries at most what the earlier settlements of the same part left, in creation order, earlier months included. The CSV journal and the sales JSON read the same entries.
+    Tests: `tests/accounting-prepaid-tourist-tax`, `tests/accounting-tourist-tax-split-settlements`.
 
 ---
 
@@ -480,7 +482,7 @@ become the money that actually moved. No new string, no responsive impact, no ac
       reading); `tests/complement-split-removed-contribs-schema` (3, the columns, the trigger, the upgrade),
       `tests/complement-split-stamped-on-every-flip` (5, rule 16).
 
-- [x] Audit 2026-12-17: `tests/accounting-prepaid-tourist-tax` (1, rule 30).
+- [x] Audit 2026-12-17: `tests/accounting-prepaid-tourist-tax` (1, rule 30), `tests/accounting-tourist-tax-split-settlements` (1, rule 30).
 
 ### Coherence audit (the tool that found this)
 - [x] Re-run over the whole base (7 months, 40 entries): 0 unbalanced entry, 0 negative line, 0 entry

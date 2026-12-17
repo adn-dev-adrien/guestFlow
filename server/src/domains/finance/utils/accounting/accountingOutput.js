@@ -283,7 +283,9 @@ function createAccountingOutput({ accountPlan }) {
 
   // One entry scaled to a settlement's share: the export prorates every credit by `fraction` and absorbs the
   // rounding cent on the last one, so scaling the gross, the net, the tax and the fraction keeps it balanced.
-  function scaleEntry(entry, share, settlement) {
+  // `taxCarried`: the tourist tax the earlier settlements of the same part already booked — a part settled in several
+  // goes never books more than its whole tax (rule 30).
+  function scaleEntry(entry, share, settlement, taxCarried = 0) {
     let taxTtc = round2(Number(entry.taxTtc || 0) * share);
     let fraction = Number(entry.fraction == null ? 1 : entry.fraction) * share;
     const encaissementTtc = round2(Number(entry.encaissementTtc || 0) * share);
@@ -291,8 +293,11 @@ function createAccountingOutput({ accountPlan }) {
     // amount as revenue + VAT (its own sale): the tourist tax is owed on the stay whatever paid it, so the collected part carries it
     // first (up to what it collected) and the prepaid share reduces the revenue only.
     const revenueBefore = round2(Number(entry.encaissementTtc || 0) - Number(entry.taxTtc || 0));
-    if (settlement && Number(entry.taxTtc) > 0 && revenueBefore > 0 && settlementFigures(settlement).prepaidCents > 0) {
-      taxTtc = Math.min(round2(entry.taxTtc), encaissementTtc);
+    const taxLeft = Math.max(0, round2(Number(entry.taxTtc || 0) - taxCarried));
+    const prepaid = settlement && settlementFigures(settlement).prepaidCents > 0;
+    const carried = prepaid && Number(entry.taxTtc) > 0 ? Math.min(taxLeft, encaissementTtc) : Math.min(taxTtc, taxLeft);
+    if (carried !== taxTtc && revenueBefore > 0) {
+      taxTtc = carried;
       fraction = Number(entry.fraction == null ? 1 : entry.fraction) * ((encaissementTtc - taxTtc) / revenueBefore);
     }
     const scaled = {
@@ -870,15 +875,22 @@ function createAccountingOutput({ accountPlan }) {
         return null;
       };
       const targetOf = targetReader(settlements, row);
+      // Settlements come in creation order: the tax each part already booked, months before included (rule 30).
+      const taxCarried = new Map();
       for (const settlement of settlements) {
-        if (!inMonth(1, settlement.paidDate)) continue;
+        const shown = inMonth(1, settlement.paidDate);
         const { booksCents, bookedWaivedCents, share } = bookedFigures(settlement, targetOf(settlement));
         if (share > 0) {
           for (const part of settlement.parts) {
             const entry = partEntry(part, settlement);
-            if (entry) entries.push(scaleEntry(entry, share, settlement));
+            if (!entry) continue;
+            const key = `${part.kind}:${part.key == null ? '' : part.key}`;
+            const scaled = scaleEntry(entry, share, settlement, taxCarried.get(key) || 0);
+            taxCarried.set(key, round2((taxCarried.get(key) || 0) + Number(scaled.taxTtc || 0)));
+            if (shown) entries.push(scaled);
           }
         }
+        if (!shown) continue;
         if (bookedWaivedCents > 0) entries.push(buildSettlementDiscountEntry(row, settlement, bookedWaivedCents / 100, rowContext.vatRate));
       }
       // Stamp the group on the entries it named, so the Comptabilité can render one card for one
