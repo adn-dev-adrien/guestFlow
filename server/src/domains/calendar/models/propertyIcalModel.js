@@ -475,9 +475,11 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
         // degenerate empty fetch swept every mapping), this lookup re-claims the reservation
         // directly and the mapping is rebuilt, instead of falling through to the summary
         // heuristics (useless for pre-`icalOriginalSummary` rows) and inserting a duplicate.
+        // A cancelled stay kept for its money keeps its source UID; it is never re-claimed (a live stay is created beside it).
+        const liveOnly = hasKind ? "AND kind = 'reservation'" : '';
         const getReservationBySourceUid = database.prepare(`
           SELECT id FROM read_reservations
-          WHERE sourceType = 'ical' AND sourceIcalSourceId = ? AND sourceIcalEventUid = ?
+          WHERE sourceType = 'ical' AND sourceIcalSourceId = ? AND sourceIcalEventUid = ? ${liveOnly}
           ORDER BY id DESC
           LIMIT 1
         `);
@@ -492,6 +494,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
             AND sourceIcalSourceId = ?
             AND startDate = ?
             AND endDate = ?
+            ${liveOnly}
           ORDER BY id DESC
         `);
         const markReservationUid = icalSyncWrites.markReservationUid(database);
