@@ -1,0 +1,1 @@
+- Tests: the 30-day purge test of the e-mails of no stay (`outside-stay-email-log`, rule 15) no longer depends on the hour or the server's time zone — it failed between midnight and 01:00 in Paris.

@@ -262,6 +262,7 @@ See the interactive mock-up. « Historique des emails » keeps its `PageActionBa
 
 ### Server unit tests
 - [x] `tests/outside-stay-email-log.unit.test.js` (13) — record sent/failed (1, 2), dedup of automatic retries only (4), the stay guard and the stay picker (24), fiche line (5), history includes out-of-stay rows + caption + filters (6, 7), resend dispatch, refusal, no owner (9–11), the resend endpoint, purge at 30 days (15)
+  - 2026-12-17: the purge test (15) passes its own « today », taken from the same UTC clock that writes `sentAt`; left to the server's local day it failed between midnight and 01:00 in Paris.
 - [x] `tests/email-log-purge-sale-rows.unit.test.js` (1, amended) — a sale's row is kept 30 days after its send (15)
 - [x] `tests/sdk-mail-record.unit.test.js` (11) — facts built for the used side (19), a recording that throws, a plugin's `record` constrained (2), `ctx.mail.send` with/without `record`, `sendTemplate` (renders, disabled → skipped, foreign key refused, French fallback or refusal), `onResend` registry
 - [x] `tests/outside-stay-email-templates.unit.test.js` (12) — seeds (16), modes and the cron never armed (16, 22), the « Modèles » group (21), scoped chips + unknown refused, names a template does not receive refused (18), preview on sample facts and on a draft (21), locked modes, hint and switch (16, 20)
