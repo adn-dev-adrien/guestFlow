@@ -45,7 +45,8 @@ the bank credit that carries the money, and the guest receives it.
    - the payment that settles the stay gets the **« Facture de solde »**;
    - a stay paid in full at once gets a single **« Facture »**.
 
-   A payment split across several methods (`payment_settlements`) is still one payment, so it gets one invoice.
+   A payment split across several methods (`payment_settlements`) is still one payment, so it gets one invoice. The acompte and the solde of a stay with no plan, paid
+   the same day, are one payment (one « Facture »); a payment taken only in cash kept out of the books (« caisse interne ») gets none.
 3. **Every method gets its invoice**: transfer, payment link, card, cash and cheque. Only the attachment depends
    on the method (rule 11).
 4. **Start**: payments recorded from **2026-12-01** onward (Q1, Adrien 2026-12-17), so the Veillas installment of
@@ -75,7 +76,8 @@ the bank credit that carries the money, and the guest receives it.
    start, its date: « Total du séjour 1 809,00 € · acomptes reçus : F-2026-041 (603,00 €), 15/11 (603,00 €) ». Each
    credit is therefore covered by exactly one invoice, whose amount is that credit.
 8. **Dates**: the issue date is the day the invoice is made. The performance date is the stay's dates. The title is
-   « Séjour 202610002 · <property> », the reservation number and never its id.
+   « Séjour 202610002 · <property> », the reservation number and never its id. The Qonto client has no header field: the title is the description of each line, and the
+   acomptes note of rule 7 is added to the first line's description.
 
 ### 3.C When it is issued
 
@@ -138,19 +140,28 @@ the bank credit that carries the money, and the guest receives it.
 | plugin `stay-invoices` | `server/src/plugins/stay-invoices/invoiceMail.js` | C | `stay_invoice` mail (rule 13), « Envoyer par mail » (rule 14). |
 | plugin `stay-invoices` | `server/src/plugins/stay-invoices/routes.js` | C | Fiche endpoints (4.3). |
 | domains/payments utils | `server/src/domains/payments/utils/stayPaymentsRead.js` | C | `paidPaymentsOf(reservationId)`: each paid payment of a stay with its `ledgerKey`, date, method, payment link, frozen split, and whether it settled the stay. Published to the plugins through `coreServices`. |
-| plugin `sdk` | `server/src/plugins/sdk/coreServices.js`, `server/src/plugins/sdk/createContext.js` | T | Exposes `core.payments.paidPaymentsOf` and the invoice issuer to `stay-invoices` (fragment `versions.d/sdk--minor--stay-invoices.md`). |
-| plugin `online-payment` | `server/src/plugins/online-payment/reconciliation/saleInvoiceAttachments.js` | T | Accepts a stay invoice (`source` `stay:<reservationId>:<ledgerKey>`), with its credit read from `bank_reconciliation_lines`. |
-| domains/reservations | `server/src/domains/reservations/utils/reservationEmailSender.js` | T | The confirmation waits up to 30 s for the first invoice and joins it (rule 12), through a port the plugin fills. |
-| domains/emails | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | `stay_invoice` template, `auto`. |
-| architecture | `docs/architecture/model.mjs` | T | The new plugin's files and the table owner. |
+| plugin `sdk` | `server/src/plugins/sdk/coreServices.js`, `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js` | T | Exposes `core.payments.paidPaymentsOf` / `attachToLedger` / `ledgerAttachmentView`, `core.clients.setQontoClientId`, and the seams `ctx.ledgerInvoices`, `ctx.confirmationAttachments` and `ctx.mail.autoSends` (fragment `versions.d/sdk--added--stay-invoices.md`). |
+| domains/payments models | `server/src/domains/payments/models/stayPaymentsReadModel.js` | C | The SQL of `paidPaymentsOf`: installments, settlements and tenders, paid links, the stay through `read_reservations`. |
+| domains/payments utils | `server/src/domains/payments/utils/basketPayments.js`, `server/src/domains/payments/utils/pluginLedgerTranches.js` | T | Routes `attachToLedger` / `ledgerAttachmentView` to the payment provider; `decorateLedger` gives a paid row its `invoice` from `ctx.ledgerInvoices`. |
+| domains/clients | `server/src/domains/clients/models/clientsWritesModel.js`, `server/src/domains/clients/models/readViews.js` | T | `setQontoClientId` (the only writer of `clients.qontoClientId`), the column in `read_clients`. |
+| db | `server/src/schema.sql`, `server/src/migrations/steps/sinceV4300.js` | T | `clients.qontoClientId` (`server/src/schema.sql`), added on boot to an existing database. |
+| plugin `online-payment` | `server/src/plugins/online-payment/reconciliation/saleInvoiceAttachments.js`, `server/src/plugins/online-payment/reconciliation/index.js`, `server/src/plugins/online-payment/invoiceIssuer.js` | T | `attachToLedger` joins a stay invoice to the credits `bank_reconciliation_lines` tie to its ledger rows (a transfer never turns « failed »); the issuer gets `cancel` and a `performanceEndDate`. |
+| domains/finance utils | `server/src/domains/finance/utils/invoiceIssuers.js` | T | Contract of the issuer: `cancel`, `performanceEndDate`. |
+| domains/reservations | `server/src/domains/reservations/utils/reservationEmailSender.js`, `server/src/domains/reservations/utils/confirmationInvoice.js` | T/C | The confirmation waits up to 30 s for the first invoice and joins it (rule 12), through the live plugins' `confirmationAttachments`. |
+| domains/emails | `server/src/domains/emails/utils/guestEmailSequenceRunner.js`, `server/src/domains/emails/utils/invoiceMail.js`, `server/src/domains/reservations/ports/emails.js`, `server/src/db/bootstrap.js` | T | `sendSequenceMail` takes the attachments; `createMailer` takes a `stableKey`. |
+| domains/emails | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js`, `server/src/domains/emails/utils/templateTokens.js`, `server/src/domains/emails/utils/templateWhen.js`, `server/src/domains/emails/utils/emailTimeline.js`, `server/src/domains/emails/utils/outsideMailTemplates.js`, `server/src/domains/emails/utils/outsideMailSamples.js` | T | `stay_invoice` template, `auto`, its tokens, its place in the timeline. |
+| plugin host | `server/src/plugins/index.js`, `server/src/domains/settings/utils/pluginCatalogue.js` | T | The plugin joins the built-in list and the catalogue. |
+| architecture | `docs/architecture/model.mjs` | T | The new plugin's component. `stay_invoices` is a plugin table: it is not in `server/src/schema.sql`, so it has no entry in `tableOwners`. |
+
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| components | `client/src/components/InvoiceAttachmentBlock.jsx` | T | Reused as is; the kind label (« Facture d'acompte », « Facture de solde ») comes from the server. |
-| components/fiche | `client/src/components/fiche/PaymentLedger.jsx` | T | Draws `row.invoice` under a paid row through a slot. |
-| plugin `stay-invoices` | `client/src/plugins/stay-invoices/StayInvoiceSlot.jsx` | C | Fills the slot for a reservation fiche, with the plugin's endpoints. |
+| components | `client/src/components/InvoiceAttachmentBlock.jsx` | T | Reused; gains `kindLabel` (« Facture d'acompte », « Facture de solde », from the server) and the transfer wording (`attachment.transfer`). |
+| components/fiche | `client/src/components/fiche/PaymentLedger.jsx` | T | Draws `row.invoice` under a paid row through the `ledger.invoice` slot. |
+| plugin `stay-invoices` | `client/src/plugins/stay-invoices/StayInvoiceSlot.jsx`, `client/src/plugins/stay-invoices/index.js` | C | Fills the `ledger.invoice` slot with `row.invoice` and the plugin's endpoints. |
+| plugin host | `client/src/plugins/index.js`, `client/src/constants/plugins.js` | T | The module joins the built-in list. |
 
 ### 4.3 API contract
 
@@ -160,7 +171,8 @@ the bank credit that carries the money, and the guest receives it.
 | POST | `/api/stay-invoices/:reservationId/:ledgerKey/issue` | — | `{ ok, invoice }` or `{ error, code }` — « Réessayer » / « Créer la facture ». |
 | GET | `/api/stay-invoices/:reservationId/:ledgerKey/pdf` | — | The PDF. |
 | GET | `/api/stay-invoices/:reservationId/:ledgerKey/app-url` | — | The Qonto address. |
-| POST | `/api/stay-invoices/:reservationId/:ledgerKey/mail` | `{ to? }` | `{ ok }`. |
+| POST | `/api/stay-invoices/:reservationId/:ledgerKey/attach` | — | `{ ok, attachment }` — « Réessayer » of the attachment. |
+| POST | `/api/stay-invoices/:reservationId/:ledgerKey/mail/preview`, `.../mail` | `{ to?, lang? }` | The mail dialog's preview, then `{ sent }`. |
 
 ## 5. Data model
 
@@ -171,7 +183,9 @@ the bank credit that carries the money, and the guest receives it.
 | `id` | PK |
 | `reservationId` | — |
 | `ledgerKey` | — |
-| `paymentKey` | Unique: the ledger key plus the payment's version, so a payment marked again gets a new invoice. |
+| `ledgerKeys` | JSON: every row a merged payment covers (acompte and solde of a stay paid at once: `deposit`, `balance`). |
+| `paymentKey` | Unique: the stay, the ledger key and a sequence, so a payment marked again gets a new invoice. |
+| `paymentLinkId` | The payment link that carried the money, when it was a link. |
 | `kind` | `deposit`, `final` or `full` |
 | `qontoInvoiceId`, `number` | Qonto's |
 | `amountCents` | — |
@@ -190,7 +204,7 @@ with three payments in different states, on desktop and on mobile, plus the mail
 
 ### Server unit tests
 
-- `stay-invoices.unit.test.js`:
+- `server/src/plugins/stay-invoices/tests/stay-invoices.unit.test.js` (16 tests):
   - direct versus platform stay;
   - acompte, final and full invoices;
   - a split invoice that adds up to the payment;
@@ -202,7 +216,8 @@ with three payments in different states, on desktop and on mobile, plus the mail
   - undo → cancel;
   - the transfer reconciled later → joined;
   - the mail sent once, and only when the template is `auto`.
-- `stay-payments-read.unit.test.js`: an installment, a deposit or balance bucket, and a mixed settlement.
+- `stay-payments-read.unit.test.js` (4 tests): an installment plan, a deposit or balance bucket (and the two paid at once), and a mixed settlement.
+- Client: `client/src/plugins/stay-invoices/__tests__/StayInvoiceSlot.states.test.jsx` (6 tests): every state of the block.
 
 ### Manual UI verification
 

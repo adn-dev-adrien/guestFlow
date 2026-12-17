@@ -122,7 +122,7 @@ function planWindow({ database, ledger, from, to, startDate }) {
  * Render and send ONE sequence email through the ledger.
  * @param {object} deps { database, ledger, templatesModel, logModel, settingsModel, emailServiceFactory, preferences }
  * @param {object} plan { stableKey, dedupKey, reservationId, clientId, seasonKey, sendDate }
- * @param {object} [opts] { to } — operator-typed recipient (send dialog); { lang } — forced language
+ * @param {object} [opts] { to } — operator-typed recipient (send dialog); { lang } — forced language; { attachments } — files sent with the mail ([{ filename, content, contentType }])
  * @returns {Promise<{ sent: boolean, reason?: string, emailLogId?: number, recipientEmail?: string, subject?, body? }>}
  */
 async function sendSequenceMail(deps, plan, opts = {}) {
@@ -179,7 +179,7 @@ async function sendSequenceMail(deps, plan, opts = {}) {
   try {
     const service = emailServiceFactory(settingsModel.decryptedSmtpSettings());
     const icalEvent = stayCalendarPartFor({ database, logModel, stableKey: plan.stableKey, reservationId: graph.reservation.id, lang, vars: context.vars, settings, to });
-    await service.send(await guestEmailMessage({ to, subject, text: body, settings, lang, icalEvent }));
+    await service.send(await guestEmailMessage({ to, subject, text: body, settings, lang, icalEvent, attachments: opts.attachments || [] }));
     const row = logModel.insert({
       templateId: template.id, reservationId: graph.reservation.id, status: 'sent', channel: 'smtp',
       errorMessage: '', renderedSubject: subject, renderedBody: body, recipientEmail: to,

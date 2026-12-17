@@ -116,6 +116,7 @@ function sampleFacts(stableKey, lang = 'fr', { today = todayIso() } = {}) {
         flags: { hasPaymentLink: true, hasPaymentLinkValidUntil: true },
       };
     case 'outside_invoice':
+    case 'stay_invoice':
       return {
         vars: {
           clientFirstName: 'Marie', invoiceNumber: 'F-2026-0231', saleLabel: en ? 'Nordic bath session on 12/12' : 'Séance de bain nordique du 12/12', invoiceAmount: money(64),

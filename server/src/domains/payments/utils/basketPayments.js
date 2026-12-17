@@ -113,7 +113,10 @@ function invoiceOf(paymentLinkId) {
 const attachmentView = (args) => { const provider = creditsProvider(); return provider ? provider.attachmentView(args) : null; };
 const attachToCredits = async (args) => { const provider = creditsProvider(); return provider ? provider.attachToCredits(args) : { attached: 0 }; };
 const attachInvoice = async (args) => { const provider = creditsProvider(); if (!provider) throw new Error('NO_PAYMENT_PROVIDER'); return provider.attachInvoice(args); };
+// specs/accounting/stay-invoices.md rule 11 — the credits a bank reconciliation tied to rows of a stay (a transfer), and the stay invoice joined to them.
+const attachToLedger = async (args) => { const provider = creditsProvider(); return provider && provider.attachToLedger ? provider.attachToLedger(args) : { attached: 0 }; };
+const ledgerAttachmentView = (args) => { const provider = creditsProvider(); return provider && provider.ledgerAttachmentView ? provider.ledgerAttachmentView(args) : null; };
 
 module.exports = {
-  basketLink, saleLink, refreshBasketLink, withdrawBasketLink, creditsOf, invoiceOf, attachmentView, attachToCredits, attachInvoice,
+  basketLink, saleLink, refreshBasketLink, withdrawBasketLink, creditsOf, invoiceOf, attachmentView, attachToCredits, attachInvoice, attachToLedger, ledgerAttachmentView,
 };

@@ -289,11 +289,11 @@ function wirePorts() {
     cancellationKeptForEmail: (db, reservation) => require('../domains/emails/utils/cancellationKeptForEmail').cancellationKeptForEmail(db, reservation),
     stableKeyAutoSends: (templatesModel, stableKey) => require('../domains/emails/utils/autoSendPolicy').stableKeyAutoSends(templatesModel, stableKey),
     autoSendExceptions: () => require('../domains/emails/utils/autoSendPolicy').autoSendExceptions(),
-    sendSequenceMail: (deps, plan) => require('../domains/emails/utils/guestEmailSequenceRunner').sendSequenceMail({
+    sendSequenceMail: (deps, plan, opts) => require('../domains/emails/utils/guestEmailSequenceRunner').sendSequenceMail({
       ...deps,
       ledger: deps.ledger || require('../domains/emails/models/guestEmailSendsModel'),
       preferences: deps.preferences || require('../domains/emails/models/emailPreferencesModel'),
-    }, plan),
+    }, plan, opts),
     sendReservationTemplateEmail: (args) => require('../domains/reservations/utils/reservationEmailSender').sendReservationTemplateEmail({
       ...args,
       templatesModel: args.templatesModel || require('../domains/emails/models/emailTemplatesModel'),

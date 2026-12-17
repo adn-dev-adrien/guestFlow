@@ -6,9 +6,9 @@
  *   isValidEmail(value)                                  → boolean
  *   attachmentName(number)                               → « F-2026-0231.pdf »
  *   factsOf({ firstName, number, saleLabel, amountCents }) → `(usedLang) => { vars, flags }` — for `ctx.mail.sendTemplate`; `saleLabel` is a string or `(lang) => string`
- *   preview({ to, lang, firstName, number, saleLabel, amountCents }) → { to, lang, subject, text, attachmentName }, or throws `ENGLISH_VERSION_MISSING` (an operator's click never leaves in the wrong language)
+ *   preview({ to, lang, firstName, number, saleLabel, amountCents, stableKey? }) → { to, lang, subject, text, attachmentName }, or throws `ENGLISH_VERSION_MISSING` (an operator's click never leaves in the wrong language)
  *   settleWithin(promise, ms)                            → resolves when `promise` settles or after `ms`, whichever is first, never rejecting: how a mail waits for its invoice
- *   createMailer({ kind, label, sendTemplate, find, pdf, markMailed }) → { preview(id, body), send(id, body), sendAuto(id), resend({ mailKey, to }) } — the dialog, the send, the automatic send and the « Renvoyer » of a plugin's invoices.
+ *   createMailer({ kind, label, sendTemplate, find, pdf, markMailed, stableKey? }) → { preview(id, body), send(id, body), sendAuto(id), resend({ mailKey, to }) } — the dialog, the send, the automatic send and the « Renvoyer » of a plugin's invoices.
  *       `find(id)` → null (no invoice) or `{ cancelled, mailed, number, amountCents, firstName, to, lang, saleLabel, clientLabel, placeLabel, ficheUrl?, saleId? }`;
  *       `markMailed(id)` records that the invoice reached the customer (by this mail or by the one that carries it);
  *       `pdf(id)` → `{ bytes }` or `{ error, status, code }`. The mail is traced under `kind` (`<kind>:<id>` is its mail key) and resent with the PDF read again.
@@ -36,9 +36,9 @@ function factsOf({
 }
 
 function preview({
-  to = '', lang = 'fr', firstName, number, saleLabel, amountCents,
+  to = '', lang = 'fr', firstName, number, saleLabel, amountCents, stableKey = STABLE_KEY,
 }) {
-  const template = require('../models/emailTemplatesModel').findByStableKey(STABLE_KEY);
+  const template = require('../models/emailTemplatesModel').findByStableKey(stableKey);
   if (!template) throw Object.assign(new Error('NO_TEMPLATE'), { code: 'NO_TEMPLATE' });
   const rendered = require('./outsideMailTemplates').renderOutsideMail(template, {
     lang, vars: factsOf({ firstName, number, saleLabel, amountCents }), onEnglishMissing: 'refuse', settings: require('../../settings/models/settingsModel').read(),
@@ -60,8 +60,9 @@ function settleWithin(promise, ms) {
   return Promise.race([Promise.resolve(promise).catch(() => {}), limit]).finally(() => clearTimeout(timer));
 }
 
+// `stableKey` (default `outside_invoice`): the stay-invoices plugin sends its own template, `stay_invoice`.
 function createMailer({
-  kind, label, sendTemplate, find, pdf, markMailed = () => {},
+  kind, label, sendTemplate, find, pdf, markMailed = () => {}, stableKey = STABLE_KEY,
 }) {
   function checked(id, body = {}) {
     const facts = find(id);
@@ -80,7 +81,7 @@ function createMailer({
     const found = checked(id, body);
     if (found.refused) return found.refused;
     try {
-      return { status: 200, body: preview({ to: found.to, lang: found.lang, ...detailsOf(found.facts) }) };
+      return { status: 200, body: preview({ to: found.to, lang: found.lang, stableKey, ...detailsOf(found.facts) }) };
     } catch (err) {
       if (err && err.code === 'ENGLISH_VERSION_MISSING') return refusal(422, 'ENGLISH_MISSING', ENGLISH_MISSING);
       throw err;
@@ -92,7 +93,7 @@ function createMailer({
     if (file.error) throw Object.assign(new Error(file.error), { pdf: file });
     const mailKey = `${kind}:${id}`;
     return sendTemplate({
-      stableKey: STABLE_KEY,
+      stableKey,
       to,
       lang,
       vars: factsOf(detailsOf(facts)),
@@ -138,7 +139,7 @@ function createMailer({
       if (facts.mailed) return { skipped: 'already-mailed' };
       if (!isValidEmail(facts.to)) return { skipped: 'no-address' };
       const { stableKeyAutoSends } = require('./autoSendPolicy');
-      if (!stableKeyAutoSends(require('../models/emailTemplatesModel'), STABLE_KEY)) return { skipped: 'manual' };
+      if (!stableKeyAutoSends(require('../models/emailTemplatesModel'), stableKey)) return { skipped: 'manual' };
       const done = await deliver(id, { to: facts.to.trim(), lang: facts.lang, facts });
       if (done && done.skipped === 'disabled') return { skipped: 'disabled' };
       markMailed(id);

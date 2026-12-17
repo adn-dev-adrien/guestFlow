@@ -51,6 +51,8 @@ function mountReconciliation(ctx, {
     attachmentView: (args) => buildInvoiceAttachments().attachmentView(args),
     attachToCredits: (args) => buildInvoiceAttachments().attachToCredits(args),
     attachInvoice: (args) => buildInvoiceAttachments().attachInvoice(args),
+    attachToLedger: (args) => buildInvoiceAttachments().attachToLedger(args),
+    ledgerAttachmentView: (args) => buildInvoiceAttachments().ledgerAttachmentView(args),
   });
   const build = () => {
     if (controller) return controller;

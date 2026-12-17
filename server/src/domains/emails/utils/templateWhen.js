@@ -39,6 +39,7 @@ const FIXED = Object.freeze({
   visit_payment_request: 'à la demande',
   guest_app_link: 'à la demande',
   outside_invoice: 'dès que la facture existe',
+  stay_invoice: 'à l’émission de la facture d’un paiement',
 });
 
 // The words of each anchor, after « avant » / « après », and for the day itself.
