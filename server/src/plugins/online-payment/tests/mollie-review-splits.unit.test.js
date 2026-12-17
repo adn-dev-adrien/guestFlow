@@ -93,7 +93,7 @@ test('rule 1 — a Mollie payment that proves the card keeps the split even when
 test('rule 6 — the split the data builds carries the refund in the journal: the link keeps the gross, the refund is an entry of its own, dated the day it was first seen (rule 34)', () => {
   const stay = paidStay({ cents: 10000, daysAgo: 20 });
   const { controller } = build({ startDate: START });
-  createSplitsModel(db).setRefunded('link', String(stay.link.id), 1500);
+  createSplitsModel(db).setRefunded('link', String(stay.link.id), 1500, new Date(`${dayAt(0)}T10:00:00Z`));
   const link = controller.journal({ from: dayAt(-20), to: dayAt(-20) }).entries.find((e) => e.kind === 'link');
   assert.equal(link.amountCents, 10000);
   assert.deepEqual(controller.journal({ from: dayAt(-1), to: dayAt(0) }).entries.map((e) => [e.kind, e.date, e.amountCents]), [['refund', dayAt(0), 1500]]);

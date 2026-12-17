@@ -37,7 +37,7 @@ test('rule 5 — when the settlement states its costs they are booked once, neve
 test('rule 6 — a refund reduces what Mollie owes: the link keeps its gross, the refund is its own entry (rule 34) and the clearing account closes at zero', () => {
   const { reservationId, link } = paidStay({ cents: 10000, daysAgo: 20 });
   const { controller, transactions } = build({ startDate: START });
-  createSplitsModel(db).setRefunded('link', String(link.id), 1000);
+  createSplitsModel(db).setRefunded('link', String(link.id), 1000, new Date(`${dayAt(0)}T10:00:00Z`));
   transactions.upsertMany([mollieCredit('c1', 7000, 15, { reference: 'REF T19274230.2611.12' }), mollieCredit('c2', 2000, 1, { reference: 'REF T19274230.2611.13' })], { bankAccountId: 'acc-1' });
   controller.confirm({ transactionId: 'c1', allocations: [{ reservationId, ledgerKey: 'balance#immediat', amountCents: 7000 }], user: { id: 1 } });
   controller.confirm({ transactionId: 'c2', allocations: [{ reservationId, ledgerKey: 'balance#retenue', amountCents: 2000 }], user: { id: 1 } });
