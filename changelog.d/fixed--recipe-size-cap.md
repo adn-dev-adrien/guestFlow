@@ -1,0 +1,1 @@
+- **Gift-voucher recipe import** refuses an archive over 10 MB, or whose recipe entries declare more than 10 MB in total, with « Archive trop lourde : 10 Mo au plus. » (a small archive could make the server allocate gigabytes); entries other than `campaign.json` and `images/…` are not extracted. +3 server tests.

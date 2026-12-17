@@ -172,6 +172,9 @@ Rules are identities: a rule is never renumbered, new rules are appended
       library, or are picked afterwards.
     - A skill `.claude/skills/gift-voucher-campaign` lets an assistant draft a recipe, and its
       visuals, from a request.
+    - **Size cap** (2026-12-17): the archive is at most **10 MB** (`MAX_RECIPE_BYTES`, `recipe.js`; the largest recipe in production is 2.6 MB), and only `campaign.json` and the entries named `images/…` are
+      extracted, their declared sizes totalling at most 10 MB (fflate allocates each declared size up front, so a small archive could reserve gigabytes). Past either: « Archive trop lourde : 10 Mo au plus. »,
+      also the answer of the upload's own limit. Test: `gift-voucher-recipe.size-cap.unit.test.js` (3).
 
 ### 3.B Typed vouchers
 
@@ -1031,6 +1034,7 @@ forcing dialog of rule 54 uses `ConfirmDialog` with a mandatory reason.
 
 One file per subject:
 
+- `gift-voucher-recipe.size-cap.unit.test.js` (rule 10, 3 tests): declared total over 10 MB, archive over 10 MB, decoy entries never extracted.
 - `gift-voucher-add-ons-priced.unit.test.js` (rule 64, 9 tests): every add-on quantity and extra-time step priced exactly as the price request prices that choice; unit label and linearity by price family; steps the engine cannot price drop themselves and the following ones; an add-on the engine cannot sell outside a stay is not offered; `extrasCents` on the price answer and on the use recap; « Utiliser un bon » reads the offer's figures, keeps the extra time without a maximum up to closing time, `null`-priced past the band (one-shot and no-extra campaigns included), and answers `extraTimePrices` equal to the recap's extra line at the chosen start, an evening one included. Client: `wordpress-gift-voucher-use-extras-fold.test.js` (3 tests: the fold on « Utiliser un bon » with a step priced `null`, the extra-time row following `extraTimePrices`, no fall-back to the offer's prices while a quote is pending), `wordpress-gift-voucher-extras-fold.test.js` (8 tests: closed and inert by default, opens, prices looked up, « … » while pending, maximum, no fold when nothing is priced) and `NewVoucherPage.extras-fold.test.jsx` (5 tests, incl. extras forgotten on a campaign change and a refusal shown on the closed fold's head).
 
 - `gift-voucher-site-visual.unit.test.js` (rule 62, 5 tests): the offer names each front's version and web size; the web JPEG and its year-long cache at the version on sale; a new front is a new address and an old one is never kept; draft, unknown, frontless → 404 and `null`; the WordPress proxy route and the block read the front from the offer.

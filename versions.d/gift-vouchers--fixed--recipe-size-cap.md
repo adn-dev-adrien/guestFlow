@@ -1,0 +1,1 @@
+- L'import d'une recette de campagne refuse une archive de plus de 10 Mo.
