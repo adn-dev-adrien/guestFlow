@@ -13,6 +13,8 @@
 
 const { stayDiscountRateText, stayDiscountLabelOf } = require('../../pricing/utils/pricing/discounts');
 
+const INSTALMENT_WORDS = { 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six' };
+
 const FR = Object.freeze({
   // ── Header ────────────────────────────────────────────────────────────────
   documentTitle:   'DEVIS',
@@ -117,12 +119,12 @@ const FR = Object.freeze({
   // specs/payments/quote-full-or-installments.md rules 10-11 — the two numbered choices and the transfer reference of each payment.
   referenceLabel:          'Libellé du virement : ',
   optionFullHeading:       'Option 1 — Paiement intégral',
-  optionInstallmentsHeading: 'Option 2 — En 3 fois',
-  optionInstallmentsPlainHeading: 'Option — En 3 fois',
+  optionInstallmentsHeading: (count) => `Option 2 — En ${count} fois`,
+  optionInstallmentsPlainHeading: (count) => `Option — En ${count} fois`,
   optionFullSecuresDates:  'Ce règlement bloque vos dates.',
-  installmentLabel:        (number) => (Number(number) === 1 ? 'Acompte :' : `${number}e échéance :`),
+  installmentLabel:        (number, count) => (Number(number) === 1 ? 'Acompte :' : (Number(number) === Number(count) ? 'Solde :' : `${number}e échéance :`)),
   installmentsSecuresDates: 'Le règlement de l\'acompte bloque vos dates ; sans lui, elles restent ouvertes à la réservation.',
-  installmentsChoose:      'Pour choisir le paiement en 3 fois, réglez simplement l\'acompte avec son libellé, ou dites-le-nous.',
+  installmentsChoose:      'Pour choisir le paiement en plusieurs fois, réglez simplement l\'acompte avec son libellé, ou dites-le-nous.',
   fullPaymentSecuresDates: 'Le règlement du séjour bloque vos dates : tant qu\'il n\'est pas payé, elles restent disponibles et peuvent être réservées par un autre client.',
   cautionLabel:    'Caution :',
   cautionOnArrival: ' — à remettre le jour de votre arrivée',
@@ -230,12 +232,12 @@ const EN = Object.freeze({
   fullPaymentLabel:        'Full payment:',
   referenceLabel:          'Transfer reference: ',
   optionFullHeading:       'Option 1 — Full payment',
-  optionInstallmentsHeading: 'Option 2 — Three instalments',
-  optionInstallmentsPlainHeading: 'Option — Three instalments',
+  optionInstallmentsHeading: (count) => `Option 2 — ${INSTALMENT_WORDS[count] || count} instalments`,
+  optionInstallmentsPlainHeading: (count) => `Option — ${INSTALMENT_WORDS[count] || count} instalments`,
   optionFullSecuresDates:  'This payment secures your dates.',
-  installmentLabel:        (number) => ({ 1: 'Deposit:', 2: '2nd instalment:', 3: '3rd instalment:' }[Number(number)] || `${number}th instalment:`),
+  installmentLabel:        (number, count) => (Number(number) === Number(count) && Number(number) > 1 ? 'Balance:' : ({ 1: 'Deposit:', 2: '2nd instalment:', 3: '3rd instalment:' }[Number(number)] || `${number}th instalment:`)),
   installmentsSecuresDates: 'Paying the deposit secures your dates; without it, they remain open to booking.',
-  installmentsChoose:      'To choose the three-instalment plan, simply pay the deposit with its reference, or let us know.',
+  installmentsChoose:      'To choose the instalment plan, simply pay the deposit with its reference, or let us know.',
   fullPaymentSecuresDates: 'Paying for the stay secures your dates: until it is paid, they remain available and may be booked by another guest.',
   cautionLabel:    'Security deposit:',
   cautionOnArrival: ' — payable on arrival',

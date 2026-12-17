@@ -17,6 +17,7 @@ const paymentsPort = require('../ports/payments');
 const { remainingToPay, platformPenalty, round2 } = require('../../pricing/utils/reservationSettlement');
 const { isRetainedDeposit, isIndemnityLine, refundDeletionRefusal, COMMISSION_KEY } = require('../../pricing/utils/refunds');
 const { parseGroup } = require('../../pricing/utils/arrivalPaymentGroup');
+const { installmentLabel } = require('../../pricing/utils/installmentPlan');
 const { isComplementDeferred, endOfStaySettledApart } = require('./checkoutComplement');
 const { END_OF_STAY_BEFORE_CHECKOUT_CAPTION } = require('./endOfStayCheckout');
 const { saleChannel } = require('../../catalogue/utils/saleChannel');
@@ -390,7 +391,7 @@ function buildLedger({
       if (installment.status === 'paid') detail.warnings.push(...futureWarning(installment.paidDate));
       rows.push({
         key: `installment-${installment.number}`,
-        label: `Échéance ${installment.number}/${count}`,
+        label: installment.label || installmentLabel(installment.number, count, { stay: r }),
         amount: installment.amount,
         state: installment.status === 'paid' ? 'paid' : installment.status === 'late' ? 'late' : 'due',
         tone: TONES[installment.status] || 'due',

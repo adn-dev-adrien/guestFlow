@@ -39,17 +39,18 @@ test('rule 9 — first on the anchor (today), the k-th of N at today + round(k·
 
 test('rule 9 — a stay close to the arrival still gets one installment a day at most', () => {
   const context = { ...CONTEXT, startDate: '2026-11-10' };
-  assert.equal(plan.maxCountFor(context), 12, '14 days to go, capped at 12');
+  assert.equal(plan.maxCountFor(context), 6, '14 days to go, capped at 6');
   // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   const one = { ...CONTEXT, startDate: '2026-10-28' };
   assert.equal(plan.maxCountFor(one), 1, 'one day to go, one installment: no plan');
 });
 
-test('rule 3 — never more installments than days to the arrival, nor more than 12', () => {
-  assert.equal(plan.maxCountFor(CONTEXT), 12);
+test('rule 3 — never more installments than days to the arrival, nor more than 6', () => {
+  assert.equal(plan.maxCountFor(CONTEXT), 6);
   // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   const tight = { ...CONTEXT, startDate: '2026-11-04' };
-  assert.equal(plan.maxCountFor(tight), 8, '27/10 to 04/11 is 8 days');
+  assert.equal(plan.maxCountFor(tight), 6, '27/10 to 04/11 is 8 days, capped at 6');
+  assert.equal(plan.maxCountFor({ ...tight, startDate: '2026-10-30' }), 3, '27/10 to 30/10 is 3 days');
   // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   const dates = plan.defaultDates({ ...tight, startDate: '2026-10-31' }, 4);
   assert.deepEqual(dates, ['2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30'], 'a day each, no two on the same day');
@@ -193,7 +194,7 @@ test('rules 5, 6, 10, 23 — creating a plan stores the installments, the aggreg
   assert.deepEqual(installments.map((i) => i.amount), [334, 334, 333.5]);
   assert.deepEqual(installments.map((i) => i.status), ['toRequest', 'upcoming', 'upcoming']);
   assert.equal(body.installmentPlan.total, 1001.5);
-  assert.equal(body.installmentPlan.maxCount, 12);
+  assert.equal(body.installmentPlan.maxCount, 6);
   assert.equal(body.installmentPlan.countLocked, false);
   const stay = h.db.prepare('SELECT * FROM reservations WHERE id = ?').get(h.reservationId);
   assert.deepEqual([stay.installmentsPaidAmount, stay.installmentsUnpaidAmount, stay.installmentsTarget], [0, 1001.5, 1001.5]);
@@ -217,10 +218,10 @@ test('rule 12 — changing the count recomputes the default dates, edited dates 
 
 test('rule 3 — a count outside 2..max, or a total too low, is refused with 400', async () => {
   const h = createHarness();
-  for (const count of [1, 13, 'x']) {
+  for (const count of [1, 7, 'x']) {
     const refused = await createPlan(h, count);
     assert.equal(refused.status, 400, `count ${count}`);
-    assert.match(refused.body.message, /Entre 2 et 12 échéances/);
+    assert.match(refused.body.message, /Entre 2 et 6 échéances/);
   }
   const poor = createHarness({ preArrival: 2.5 });
   const refused = await createPlan(poor, 3);

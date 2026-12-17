@@ -6,6 +6,8 @@
  * - specs/payments/quote-full-or-installments.md § 5 (lot 2): `reservations.quoteOfferSnapshot`, the direct-stay payment policy
  *   (`app_settings.directDepositEnabled`, `quoteInstallmentsEnabled`), the `installment-deposit` payment-link type and the
  *   devis payment events.
+ * - specs/payments/quote-installments-switch.md § 5, rule 10: `reservations.quoteInstallmentsOffered` / `quoteInstallmentsCount`, and the quote
+ *   e-mail templates still holding the shipped 3-row block gain the `quoteInstallmentsSchedule` token.
  * - specs/options/option-day-evening-prices.md § 5: `options.momentPricing`, `momentPrices`, `momentClockResourceId` (off for every existing option).
  * - specs/accounting/stay-invoices.md § 5: `clients.qontoClientId`, the Qonto client made once for a guest and reused by every invoice.
  * - rules 12-13 of the same spec: the money templates gain the bank-transfer block, the site quote its two choices; only a
@@ -32,6 +34,7 @@ function run(db) {
   ]) {
     if (!optionColumns.includes(name)) db.exec(`ALTER TABLE options ADD COLUMN ${name} ${definition}`);
   }
+  require('../quoteInstallmentsSwitchMigration').runQuoteInstallmentsSwitchMigration(db);
   require('../directPaymentMigration').runDirectPaymentMigration(db);
   require('../devisPaymentsMigration').runDevisPaymentsMigration(db);
 

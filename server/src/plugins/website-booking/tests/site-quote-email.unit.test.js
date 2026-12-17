@@ -346,7 +346,7 @@ test('rule 14e (quote-full-or-installments rules 5, 10, 12): the two choices are
   await withProvider(null, () => flush(deps, afterWindow()));
   const offered = sent.find((m) => m.to === 'trois-fois@example.fr').text;
   assert.match(offered, /Deux façons de régler/);
-  assert.match(offered, /Option 2 — En 3 fois : acompte de/);
+  assert.match(offered, /Option 2 — En 3 fois :\n- Acompte : /);
   assert.match(offered, /libellé : \d{4}-\d{2}-\d{3} ACOMPTE/);
   assert.match(offered, /IBAN : FR7612345678901234567890123/);
   assert.doesNotMatch(offered, /Contactez-nous, nous mettons en place un échéancier/);

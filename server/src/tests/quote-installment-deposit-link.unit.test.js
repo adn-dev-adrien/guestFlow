@@ -153,13 +153,13 @@ test('§ 5 — the `payment_links` type CHECK is widened from its own definition
 });
 
 // specs/payments/online-payment-notices.md rule 4b — the Acompte of a devis paid in three installments is announced and listed like any online payment.
-test('rule 4b — a paid `installment-deposit` link is announced « Acompte reçu (en 3 fois) » and listed in « Paiements reçus »', async () => {
+test('rule 4b — a paid `installment-deposit` link is announced « Acompte reçu (en plusieurs fois) » and listed in « Paiements reçus »', async () => {
   const { paymentNotice } = require('../domains/payments/utils/paymentNotices');
   const { listReceived } = require('../domains/payments/utils/paymentsReceived');
   const id = sentDevis();
   const link = await ensureInstallmentDepositLink(depsOf(provider()), id);
   const notice = paymentNotice({ type: 'installment-deposit', amountCents: link.amountCents, stay: { id: 5, firstName: 'Camille', lastName: 'Registre', propertyName: 'Gîte', startDate: inDays(200), endDate: inDays(203) } });
-  assert.match(notice.title, /^Acompte reçu \(en 3 fois\) · /);
+  assert.match(notice.title, /^Acompte reçu \(en plusieurs fois\) · /);
   await processPaidLink({ database: db, devisModel, paymentLinksModel, link: paymentLinksModel.findById(link.id), paidPayment: { paid: true, paymentId: 'pay_4b', paidAt: new Date().toISOString() }, checkConflict: () => false });
-  assert.ok(listReceived(db).some((line) => line.bucketLabel === 'Acompte (en 3 fois)'));
+  assert.ok(listReceived(db).some((line) => line.bucketLabel === 'Acompte (en plusieurs fois)'));
 });

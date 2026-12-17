@@ -11,7 +11,7 @@ const { reasonText } = require('./quoteTransferMatching');
 const eventsOf = (db) => require('../models/devisPaymentEventsModel').buildModel(db);
 const devisPaymentsHomeModel = require('../models/devisPaymentsHomeModel');
 
-const CHOICE_LABELS = { full: 'Ce montant correspond au paiement intégral', installments: 'Ce montant correspond à l’acompte (3 fois)' };
+const CHOICE_LABELS = { full: 'Ce montant correspond au paiement intégral', installments: 'Ce montant correspond à l’acompte (paiement en plusieurs fois)' };
 const sqliteUtc = (value) => (value ? `${String(value).replace(' ', 'T')}Z` : null);
 
 function confirmedCard(db) {

@@ -10,6 +10,7 @@ const pluginIncoming = require('../utils/pluginIncomingPayments');
 const { platformPenalty } = require('../../pricing/utils/reservationSettlement');
 const { normalizePayoutDueDays, DEFAULT_PAYOUT_DUE_DAYS } = require('../../../shared/platformPayout');
 const { addDaysToIsoDate } = require('../../pricing/utils/devisHelpers');
+const { installmentLabel } = require('../../pricing/utils/installmentPlan');
 const { platformDisplayName } = require('../../../shared/attributionChannel');
 
 const RECENT_DAYS = 30;
@@ -40,6 +41,7 @@ function buildModel(database) {
     if (!hasTable('reservation_installments') || !hasColumns('reservations', STAY_COLUMNS)) return [];
     const rows = database.prepare(`
       SELECT i.id, i.reservationId, i.number, i.amountCents, i.dueDate, i.paid, i.paidDate, i.paidMethod,
+             r.depositPaid, r.depositPaidCash, r.depositAmount,
              (SELECT COUNT(*) FROM reservation_installments a WHERE a.reservationId = i.reservationId) AS count
         FROM reservation_installments i JOIN read_reservations r ON r.id = i.reservationId
        WHERE COALESCE(r.kind, 'reservation') = 'reservation' AND r.cancelledAt IS NULL
@@ -49,7 +51,7 @@ function buildModel(database) {
        ORDER BY i.reservationId, i.number`).all(...(recent ? [since, ...RECEIVED_BY_BANK] : []));
     return rows.map((i) => ({
       key: `installment:${i.id}`, kind: 'installment', kindLabel: 'Échéance', icon: 'calendar',
-      natureLabel: `Échéance ${i.number} sur ${i.count}`, natureDetail: 'Paiement en plusieurs fois',
+      natureLabel: installmentLabel(i.number, i.count, { stay: i }), natureDetail: 'Paiement en plusieurs fois',
       reservationId: i.reservationId, amountCents: Number(i.amountCents), expectedDate: i.dueDate,
       receivedDate: i.paid ? i.paidDate : null,
     }));

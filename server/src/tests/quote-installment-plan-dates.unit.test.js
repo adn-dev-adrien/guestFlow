@@ -19,10 +19,10 @@ test('rule 9 — the k-th of N is `round(k·T/N)` days after the anchor, whateve
   assert.equal(defaultDates(context, 2)[0], TODAY);
 });
 
-test('rule 9 — the count is editable from 2 to 12, and never above the days left before the arrival', () => {
+test('rule 9 — the count is editable from 2 to 6, and never above the days left before the arrival', () => {
   assert.equal(MIN_COUNT, 2);
-  assert.equal(MAX_COUNT, 12);
-  assert.equal(maxCountFor({ today: TODAY, startDate: plus(150) }), 12);
+  assert.equal(MAX_COUNT, 6);
+  assert.equal(maxCountFor({ today: TODAY, startDate: plus(150) }), 6);
   assert.equal(maxCountFor({ today: TODAY, startDate: plus(5) }), 5);
   assert.equal(maxCountFor({ today: TODAY, startDate: TODAY }), 0);
 });

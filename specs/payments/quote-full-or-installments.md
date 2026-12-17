@@ -82,8 +82,11 @@ needed, chases each remaining installment by itself.
    intention only: once the plan exists on the reservation, the operator adjusts amounts and dates with the
    existing installment card (`direct-installments` rules 11 and 53), and the notices of §3.7 follow the
    stored plan.
-8. The first installment is called **« Acompte »** everywhere (PDF, mails, fiche card, links), even with
-   the general acompte off. It is what holds the dates: the PDF and mails say « Le règlement de l'acompte
+8. The first installment is called **« Acompte »** and the **last** one **« Solde »** everywhere (PDF, mails and
+   their token labels, fiche card, expected receipts, home page, ledger, links), even with the general acompte off; the
+   ones between are « 2e échéance » … (EN: « Deposit », « Balance », « 2nd instalment » …). This holds for every plan,
+   2 to 12 installments, born from a devis or from the fiche. The name is derived from the installment's number and the
+   plan's count by one server helper, never stored. *(Amended 2026-12-17, Adrien: the last one was « 3e échéance ».)* It is what holds the dates: the PDF and mails say « Le règlement de l'acompte
    bloque vos dates ; sans lui, elles restent ouvertes à la réservation. »
 9. The same date rule replaces `direct-installments` rule 10 for a plan created from the fiche: anchor `A`
    = the creation day, the N−1 other installments at `A + round(k·T/N)`. Count still editable 2–12.
@@ -92,8 +95,8 @@ needed, chases each remaining installment by itself.
 
 10. The « MODALITÉS DE RÈGLEMENT » block shows, when installments are offered, **two numbered choices**:
     - « **Option 1 — Paiement intégral** : X € avant le <A>. Libellé du virement : `<n°> INTEGRAL` »;
-    - « **Option 2 — En 3 fois** » with three rows (Acompte / 2e échéance / 3e échéance: amount, date,
-      libellé `<n°> ACOMPTE`, `<n°> ECH2`, `<n°> ECH3`), the rule-8 sentence, then: « Pour choisir le
+    - « **Option 2 — En 3 fois** » with three rows (Acompte / 2e échéance / Solde: amount, date,
+      libellé `<n°> ACOMPTE`, `<n°> ECH2`, `<n°> SOLDE`), the rule-8 sentence, then: « Pour choisir le
       paiement en 3 fois, réglez simplement l'acompte avec son libellé, ou dites-le-nous. »
     Without installments, the block shows Option 1 alone (no « Option 1 » heading). The bank block keeps
     IBAN/BIC. `<n°>` is the devis number (`2026-12-004`).
@@ -110,7 +113,8 @@ needed, chases each remaining installment by itself.
 
 14. A reference is `<number> <SUFFIX>`, number = the devis number for a stay born from a devis (kept after
     conversion: the guest already has it), otherwise the reservation number. Suffixes: `INTEGRAL`,
-    `ACOMPTE`, `ECH2` … `ECHn`, `SOLDE`.
+    `ACOMPTE`, `ECH2` … `ECHn`, `SOLDE`. In a plan, installment 1 is `ACOMPTE`, the last one `SOLDE`, the
+    others `ECHn` *(amended 2026-12-17: the last one was `ECHn`)*.
 15. The matcher reads a reference **tolerantly**: case and accents ignored, the blocks of a **devis number**
     split by one or more separators (hyphen, space, dot, slash, underscore: `2026 12 004 ech 2` matches),
     anywhere in counterparty, label, reference or note. A devis number `AAAA-MM-###` restarts every month
@@ -159,11 +163,13 @@ needed, chases each remaining installment by itself.
     when its credit is reconciled). An **expired** devis whose dates are still free
     **is** converted (the guest paid what they were shown).
 20. Every automatic conversion adds a home row **« Devis confirmés »** (info, one per devis, 7 days):
-    « Devis 2026-12-004 — Martin — confirmé par l'acompte (3 fois) » / « … paiement intégral », opening
+    « Devis 2026-12-004 — Martin — confirmé par l'acompte (paiement en plusieurs fois) » / « … paiement intégral », opening
     the new reservation, plus a push and an operator e-mail on `stay-payments`. The confirmation mail to
     the guest follows `reservation_confirmation`'s send mode (unchanged).
 21. On a reservation with a plan, a credit carrying `ECHn` (or the amount of the next unpaid installment
-    and the guest's name) is matched to installment n; `ECHn` + exact amount is certain and auto-confirmed.
+    and the guest's name) is matched to installment n; `SOLDE` is matched to the plan's **last** installment;
+    `ECHn` or `SOLDE` + exact amount is certain and auto-confirmed. `ECHn` naming the last installment still
+    matches it (a devis printed before 2026-12-17 says `ECH3`).
     The stay keeps the number of its devis (rule 14): the matcher reads the reference of a converted stay with
     that number, tolerantly (rule 15).
 
@@ -348,6 +354,10 @@ None open.
 
 **Resolved (2026-12-14, Adrien):**
 29. Paiement échelonné only when the arrival is **more than 3 calendar months away** (`addMonths(anchor, 3) ≤ startDate`), otherwise paiement intégral only: the devis offer (rule 5, replacing the 30-day room) and the fiche's plan creation (`direct-installments` rule 3a). An existing plan stays and stays editable; a printed devis keeps its installments at conversion (rule 16).
+
+**Resolved (2026-12-17, Adrien):**
+30. The last installment of every plan is named « Solde » and its transfer reference ends in `SOLDE` (rules 8, 10, 14, 21);
+    `ECHn` on the last one keeps matching for the devis already sent. Token names (`quoteInstallment3…`) are kept, only their labels change.
 
 **Resolved (2026-12-13, Adrien, summary page):**
 1. General acompte: one switch; off hides the logement's acompte block and the fiche's « Sans acompte » (rules 1–2).

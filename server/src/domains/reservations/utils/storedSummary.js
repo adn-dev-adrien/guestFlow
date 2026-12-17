@@ -11,6 +11,7 @@
 
 const paymentsPort = require('../ports/payments');
 const { summaryCascade, storedWithheldTax } = require('../../pricing/utils/quoteHeadline');
+const { installmentLabel } = require('../../pricing/utils/installmentPlan');
 const { isPlatformCollectingTouristTax, isTouristTaxRemittedByOwner } = require('../../pricing/utils/pricing');
 const { saleChannel } = require('../../catalogue/utils/saleChannel');
 const { splitTtc } = require('../../pricing/utils/pricing/vat');
@@ -162,13 +163,14 @@ function paymentWords(db, row) {
   for (const r of storedSummaryReadsModel.listPaymentSettlementsByReservationId(db, row.id)) {
     settlements.set(String(r.id), [...(settlements.get(String(r.id)) || []), methodLabel(r.method)]);
   }
-  const plan = new Map(storedSummaryReadsModel.listReservationInstallmentsByReservationId(db, row.id).map((r) => [String(r.id), r.number]));
+  const planRows = storedSummaryReadsModel.listReservationInstallmentsByReservationId(db, row.id);
+  const plan = new Map(planRows.map((r) => [String(r.id), r.number]));
   return (key) => {
     if (PAYMENT_WORDS[key]) return PAYMENT_WORDS[key];
     const [kind, id] = key.split(':');
     if (kind === 'settlement') return [...new Set(settlements.get(id) || [])].join(' + ') || 'Règlement';
     if (kind === 'note') return 'Note du séjour';
-    if (kind === 'installment') return plan.size > 1 && plan.has(id) ? `Échéance ${plan.get(id)}` : 'Échéance';
+    if (kind === 'installment') return plan.size > 1 && plan.has(id) ? installmentLabel(plan.get(id), plan.size, { stay: row }) : 'Échéance';
     return 'Paiement';
   };
 }

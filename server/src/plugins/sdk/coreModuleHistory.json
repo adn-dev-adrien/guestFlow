@@ -711,6 +711,9 @@
       "version": "next",
       "modules": [],
       "names": {
+        "installmentPlan": [
+          "installmentLabel"
+        ],
         "invoiceMail": [
           "settleWithin"
         ]

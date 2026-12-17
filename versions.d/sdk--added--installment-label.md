@@ -1,0 +1,1 @@
+- `installmentPlan#installmentLabel` is now readable by plugins (the name of an installment from its number and the plan's count).

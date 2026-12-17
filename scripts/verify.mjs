@@ -6,14 +6,14 @@
  *
  *   npm run verify                       # against origin/master
  *   npm run verify -- --base origin/inte/plugins
- *   npm run verify -- --full-e2e         # the whole E2E suite even when a pull request is open
+ *   npm run verify -- --full-e2e         # the three E2E jobs whole (the release); without it, only the E2E the branch touches
  *   npm run verify -- --no-push          # run, publish only when the SHA is already on GitHub
  *   npm run verify -- --dry-run          # print the plan, run and publish nothing
  *
  * In order, fast first; every step runs even after a red one so the summary is complete:
  *   1. everything `npm run prepush` runs (gates, lockfile, meta tests, burn-in), minus its touched-E2E step
  *   2. the full server (2 shards), client (3 shards + bundle budget), guest app, studio and control-plane suites
- *   3. E2E, as e2e.yml ran it: smoke, bare install, production build (rule 2); the burn-in of the E2E specs the branch adds
+ *   3. E2E the branch touches (rule 2: whole only with --full-e2e, at the release); the burn-in of the E2E specs the branch adds
  * Then, green and HEAD different from the remote branch → push; the proof is published on the tested SHA, and a red
  * `ci lite` run is re-run once the proof is green (rule 6).
  *
@@ -58,12 +58,12 @@ const PROD_AREA = /^(?:e2e\/prod\/|playwright\.prod\.config\.js$|scripts\/build-
 
 /**
  * Rule 2: the three E2E jobs `e2e.yml` ran, all with `CI=true` (one worker, as on the runner).
- * No pull request yet (or `--full-e2e`) → the whole smoke suite, the bare install and the production build.
- * Otherwise smoke runs the specs the branch touches; bare and production-build run only when the branch touches what they exercise.
+ * `--full-e2e` (the release) → the whole smoke suite, the bare install and the production build.
+ * Otherwise, pull request or not, smoke runs the specs the branch touches; bare and production-build run only when the branch touches what they exercise.
  * `scope` is what the status description reports.
  */
-export function e2eSteps({ hasPr, fullE2e, changed }) {
-  const full = fullE2e || !hasPr;
+export function e2eSteps({ fullE2e, changed }) {
+  const full = Boolean(fullE2e);
   const specs = e2eSpecsOf(changed);
   let smoke;
   if (full) smoke = { name: 'E2E smoke, the whole suite', cmd: 'npm run test:e2e', e2e: true, scope: 'full', env: E2E_ENV };
@@ -80,9 +80,9 @@ export function e2eSteps({ hasPr, fullE2e, changed }) {
 }
 
 /** Rule 1: the ordered plan (prepush's steps, the full suites, then E2E and the burn-in of the added E2E specs). */
-export function buildVerifyPlan({ base, changed, metaTests, pluginTests = [], hasPr, fullE2e = false, added = [] }) {
+export function buildVerifyPlan({ base, changed, metaTests, pluginTests = [], fullE2e = false, added = [] }) {
   const fast = buildPlan({ base, changed: changed.filter((f) => !e2eSpecsOf([f]).length), metaTests, pluginTests, e2e: false });
-  const [smoke, ...rest] = e2eSteps({ hasPr, fullE2e, changed });
+  const [smoke, ...rest] = e2eSteps({ fullE2e, changed });
   const burnIn = classifyAdded(added).e2e.length
     ? [{ name: 'burn-in of the added E2E specs (rule 18)', cmd: `node scripts/test-runner/burn-in.mjs --base ${base} --suite e2e`, env: E2E_ENV }]
     : [];
@@ -225,9 +225,8 @@ async function main() {
   const repo = repoSlug(run('git', ['remote', 'get-url', 'origin']).stdout);
   const ghAuthenticated = run('gh', ['auth', 'status']).status === 0 && Boolean(repo);
   const prState = () => (ghAuthenticated && branch ? run('gh', ['pr', 'view', branch, '--repo', repo, '--json', 'state', '-q', '.state']).stdout.trim() : '');
-  const hasPr = prState() === 'OPEN';
   const changed = changedFiles(base);
-  const plan = buildVerifyPlan({ base, changed, added: addedFiles(base), metaTests: metaTestsFor(changed, readServerTests()), pluginTests: pluginTestsFor(changed, readPluginTests()), hasPr, fullE2e: argv.includes('--full-e2e') });
+  const plan = buildVerifyPlan({ base, changed, added: addedFiles(base), metaTests: metaTestsFor(changed, readServerTests()), pluginTests: pluginTestsFor(changed, readPluginTests()), fullE2e: argv.includes('--full-e2e') });
   const e2e = plan.find((s) => s.e2e);
   console.log(`verify ${sha.slice(0, 9)} against ${base}: ${changed.length} file(s) touched, ${plan.length} step(s), e2e ${e2e.scope}, Node ${process.version}.\n`);
 

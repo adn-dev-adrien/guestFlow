@@ -78,7 +78,7 @@ test('installments: one line per unpaid échéance, labelled n/N, on its due dat
     { number: 3, count: 4, dueDate: '2026-07-01', amountCents: 15000 },
   ] });
   assert.deepEqual(lines.map((l) => [l.label, l.date, l.amount, l.late]), [
-    ['Échéance 2/4', '2026-06-01', 150, true], ['Échéance 3/4', '2026-07-01', 150, false],
+    ['Échéance 2', '2026-06-01', 150, true], ['Échéance 3', '2026-07-01', 150, false],
   ]);
 });
 

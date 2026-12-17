@@ -16,7 +16,7 @@ function installmentDepositOf(db, devisId) {
   return { amountCents: shares[0], shares, totalCents: shares.reduce((sum, c) => sum + c, 0) };
 }
 
-function installmentDepositComponents(db, devisId, title = 'Acompte séjour (en 3 fois)') {
+function installmentDepositComponents(db, devisId, title = 'Acompte séjour (en plusieurs fois)') {
   const offer = installmentDepositOf(db, devisId);
   if (!offer) return null;
   const quote = require('../ports/devis').recomputeQuote(Number(devisId));

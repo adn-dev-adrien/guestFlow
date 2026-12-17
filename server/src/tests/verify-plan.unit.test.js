@@ -9,7 +9,7 @@ const ROOT = path.resolve(__dirname, '..', '..', '..');
 const load = () => import(pathToFileURL(path.join(ROOT, 'scripts', 'verify.mjs')).href);
 const plan = async (extra = {}) => {
   const { buildVerifyPlan } = await load();
-  return buildVerifyPlan({ base: 'origin/master', changed: [], metaTests: ['server/src/tests/a.unit.test.js'], hasPr: false, ...extra });
+  return buildVerifyPlan({ base: 'origin/master', changed: [], metaTests: ['server/src/tests/a.unit.test.js'], ...extra });
 };
 
 // specs/tech/ci-lite-local-proof.md rule 1
@@ -46,8 +46,8 @@ test('ci-lite-local-proof rule 1: the suites run as CI ran them (shards, budgets
 });
 
 // specs/tech/ci-lite-local-proof.md rule 2
-test('ci-lite-local-proof rule 2: no open pull request → smoke, bare and production build all run whole, with CI=true, as e2e.yml ran them', async () => {
-  const steps = (await plan({ hasPr: false, changed: ['e2e/specs/a/one.spec.js'] })).filter((s) => s.e2e);
+test('ci-lite-local-proof rule 2: --full-e2e (the release) → smoke, bare and production build all run whole, with CI=true, as e2e.yml ran them', async () => {
+  const steps = (await plan({ fullE2e: true, changed: ['e2e/specs/a/one.spec.js'] })).filter((s) => s.e2e);
   assert.deepEqual(steps.map((s) => s.cmd), [
     'npm run test:e2e',
     'npm run test:e2e:bare',
@@ -59,8 +59,8 @@ test('ci-lite-local-proof rule 2: no open pull request → smoke, bare and produ
 });
 
 // specs/tech/ci-lite-local-proof.md rule 2
-test('ci-lite-local-proof rule 2: a pull request is open → smoke runs the touched specs only (none is a green no-op); bare and production build run only when their area is touched', async () => {
-  const e2e = async (changed) => Object.fromEntries((await plan({ hasPr: true, changed })).filter((s) => s.e2e).map((s) => [s.name.split(/[ ,]+/).slice(0, 3).join(' '), s]));
+test('ci-lite-local-proof rule 2: without --full-e2e, pull request or not → smoke runs the touched specs only (none is a green no-op); bare and production build run only when their area is touched', async () => {
+  const e2e = async (changed) => Object.fromEntries((await plan({ changed })).filter((s) => s.e2e).map((s) => [s.name.split(/[ ,]+/).slice(0, 3).join(' '), s]));
   const touched = await e2e(['e2e/specs/a/one.spec.js', 'server/src/x.js']);
   assert.equal(touched['E2E smoke specs'].scope, 'touched');
   assert.equal(touched['E2E smoke specs'].cmd, 'node e2e/wipe-db.js && npx playwright test e2e/specs/a/one.spec.js');
@@ -78,21 +78,21 @@ test('ci-lite-local-proof rule 2: a pull request is open → smoke runs the touc
 });
 
 // specs/tech/ci-lite-local-proof.md rule 2
-test('ci-lite-local-proof rule 2: --full-e2e forces the three jobs whole even with a pull request open', async () => {
-  const e2e = (await plan({ hasPr: true, fullE2e: true, changed: [] })).filter((s) => s.e2e);
+test('ci-lite-local-proof rule 2: --full-e2e forces the three jobs whole even when the branch touches no E2E', async () => {
+  const e2e = (await plan({ fullE2e: true, changed: [] })).filter((s) => s.e2e);
   assert.equal(e2e.length, 3);
   assert.ok(e2e.every((s) => s.scope === 'full' && !s.noop));
 });
 
 // specs/tech/ci-lite-local-proof.md rule 1
 test('ci-lite-local-proof rule 1: the E2E burn-in runs right after smoke when the branch adds an E2E spec, and only then', async () => {
-  const withAdded = await plan({ hasPr: true, changed: ['e2e/specs/a/new.spec.js'], added: ['e2e/specs/a/new.spec.js', 'server/src/tests/x.unit.test.js'] });
+  const withAdded = await plan({ changed: ['e2e/specs/a/new.spec.js'], added: ['e2e/specs/a/new.spec.js', 'server/src/tests/x.unit.test.js'] });
   const names = withAdded.map((s) => s.name);
   const burn = withAdded.find((s) => /burn-in of the added E2E/.test(s.name));
   assert.equal(burn.cmd, 'node scripts/test-runner/burn-in.mjs --base origin/master --suite e2e');
   assert.equal(burn.env.CI, 'true');
   assert.equal(names.indexOf(burn.name), names.findIndex((n) => /^E2E smoke/.test(n)) + 1);
-  const without = await plan({ hasPr: true, changed: ['e2e/specs/a/old.spec.js'], added: ['server/src/tests/x.unit.test.js'] });
+  const without = await plan({ changed: ['e2e/specs/a/old.spec.js'], added: ['server/src/tests/x.unit.test.js'] });
   assert.ok(!without.some((s) => /burn-in of the added E2E/.test(s.name)));
 });
 

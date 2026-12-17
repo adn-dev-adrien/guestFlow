@@ -59,8 +59,8 @@ for the balance; a devis converted by hand confirms the stay like one converted 
 
 ### 3.A2 The Acompte of a devis paid in three installments (added 2026-12-13)
 
-4b. A paid `installment-deposit` link ([quote-full-or-installments.md](quote-full-or-installments.md) rule 17) is announced like any other payment: « Acompte reçu (en 3 fois) · amount »,
-    on `stay-payments`, and listed in « Paiements reçus » (« Acompte (en 3 fois) »). The devis it converts also adds its row to « Devis confirmés » (rule 20 of that spec).
+4b. A paid `installment-deposit` link ([quote-full-or-installments.md](quote-full-or-installments.md) rule 17) is announced like any other payment: « Acompte reçu (en plusieurs fois) · amount »,
+    on `stay-payments`, and listed in « Paiements reçus » (« Acompte (en plusieurs fois) »). The devis it converts also adds its row to « Devis confirmés » (rule 20 of that spec).
 
 ### 3.B The home subject
 

@@ -1206,7 +1206,7 @@ function __resolvePaymentBlock({ platform, depositAmount, balanceAmount } = {}) 
   };
 }
 
-// specs/payments/quote-full-or-installments.md rules 10-11 — what « MODALITÉS DE RÈGLEMENT » prints, as blocks of rows. A devis that offers three
+// specs/payments/quote-full-or-installments.md rules 10-11 — what « MODALITÉS DE RÈGLEMENT » prints, as blocks of rows. A devis that offers
 // installments shows two choices (numbered when the first one is the single payment, so « Option 1 » and « Option 2 »); one that does not shows
 // the usual rows alone, with no heading. Each payment of a direct quote carries its transfer reference; a platform quote none (the platform pays).
 function __resolvePaymentBlocks(full, L) {
@@ -1240,7 +1240,7 @@ function __resolvePaymentBlocks(full, L) {
 
   const choiceRows = isFullPayment ? rows.map((row) => ({ ...row, note: L.optionFullSecuresDates })) : rows;
   const installmentRows = installments.map((item, index) => ({
-    label: L.installmentLabel(item.number),
+    label: L.installmentLabel(item.number, installments.length),
     amount: item.amount,
     dueDate: item.dueDate,
     reference: item.reference,
@@ -1251,7 +1251,7 @@ function __resolvePaymentBlocks(full, L) {
   return [
     { heading: isFullPayment ? L.optionFullHeading : null, rows: choiceRows },
     {
-      heading: isFullPayment ? L.optionInstallmentsHeading : L.optionInstallmentsPlainHeading,
+      heading: (isFullPayment ? L.optionInstallmentsHeading : L.optionInstallmentsPlainHeading)(installments.length),
       rows: installmentRows,
       notes: [L.installmentsSecuresDates, L.installmentsChoose],
     },

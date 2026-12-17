@@ -111,7 +111,7 @@ its due date, after the operator validates it.
 
 10. ~~Default dates: first = today, last = J-30.~~ **Replaced by [quote-full-or-installments.md](quote-full-or-installments.md) rule 9 (2026-12-13):** installment 1 = the day the plan
     is created (the anchor A); installment k of N = `A + round(k·T/N)`, T being the days from A to the arrival. Rule 3's room is now « at most T installments, at most 12 »
-    (two installments never share a day); `maxCountFor` reads the arrival only. The first installment is named **« Acompte »** everywhere (rule 8 of that spec), and the card
+    (two installments never share a day); `maxCountFor` reads the arrival only. The first installment is named **« Acompte »** and the last **« Solde »** everywhere (rule 8 of that spec, amended 2026-12-17), and the card
     header reads « Règlement : Paiement intégral / En N fois » with each row's transfer reference (rules 22-23).
 11. The date of an **unpaid** installment is editable. The server refuses (`400`, French message
     naming the installment) a date in the past, a date after the arrival day, or a date that breaks

@@ -2,7 +2,7 @@
  * Bank-transfer references (specs/payments/quote-full-or-installments.md §3.4, rules 14-15).
  *
  * A reference is `<number> <SUFFIX>`: the number is the devis number for a stay born from a devis (kept after the conversion — the guest already
- * has it), the reservation number otherwise. Suffixes: `INTEGRAL`, `ACOMPTE`, `ECH2` … `ECHn`, `SOLDE`.
+ * has it), the reservation number otherwise. Suffixes: `INTEGRAL`, `ACOMPTE`, `ECH2` … `ECHn`, `SOLDE` (the last installment of a plan).
  *
  * The matcher reads a reference tolerantly: case and accents are ignored, a devis number may be split by any separators (never glued), and the reference may sit anywhere
  * in the counterparty, the label, the reference or the note of a bank credit. Pure: no DB, no clock.
@@ -10,10 +10,11 @@
 
 const KINDS = Object.freeze({ INTEGRAL: 'integral', ACOMPTE: 'acompte', SOLDE: 'solde', INSTALLMENT: 'installment' });
 
-/** `ACOMPTE` for the first installment, `ECH<n>` for the others. */
-function installmentSuffix(number) {
+/** `ACOMPTE` for the first installment, `SOLDE` for the last one of the plan (`count`), `ECH<n>` between. */
+function installmentSuffix(number, count) {
   const n = Number(number);
-  return n <= 1 ? 'ACOMPTE' : `ECH${n}`;
+  if (n <= 1) return 'ACOMPTE';
+  return n === Number(count) ? 'SOLDE' : `ECH${n}`;
 }
 
 /** The text the guest writes on the transfer: « 2026-12-004 ECH2 ». */

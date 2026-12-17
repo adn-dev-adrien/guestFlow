@@ -18,7 +18,7 @@ const devisRow = (n) => Number(db.prepare(`INSERT INTO reservations (kind, prope
 test.beforeEach(() => { db.prepare('DELETE FROM devis_payment_events').run(); });
 
 test('rule 20 — the words: devis number, guest, how it was confirmed', () => {
-  assert.equal(confirmedWords({ devisNumber: '2026-12-004', clientName: 'Martin', choice: 'installments' }).sentence, 'Devis 2026-12-004 — Martin — confirmé par l’acompte (3 fois)');
+  assert.equal(confirmedWords({ devisNumber: '2026-12-004', clientName: 'Martin', choice: 'installments' }).sentence, 'Devis 2026-12-004 — Martin — confirmé par l’acompte (paiement en plusieurs fois)');
   assert.equal(confirmedWords({ devisNumber: '2026-12-004', clientName: 'Martin', choice: 'full' }).sentence, 'Devis 2026-12-004 — Martin — confirmé par le paiement intégral');
   const notice = operatorNotice({ devisNumber: '2026-12-004', clientName: 'Martin', choice: 'full', reservationId: 812, amountCents: 123400 });
   assert.equal(notice.channel, 'stay-payments');

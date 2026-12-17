@@ -25,7 +25,7 @@ const { resolveEmailIdentity } = require('../../../shared/emailIdentity');
 const { isPlaceholderClient } = require('../../clients/utils/placeholderClient');
 const { roundMoneyOrZero, roundMoneyOrZero: round2c } = require('../../../shared/money');
 const { modeOf: publicPaymentModeOf } = require('../../payments/utils/publicPaymentMode');
-const { buildPaymentOffer } = require('../../pricing/utils/quoteInstallmentOffer');
+const { buildPaymentOffer, resolveQuoteInstallments } = require('../../pricing/utils/quoteInstallmentOffer');
 const { installmentSuffix, buildReference } = require('../../pricing/utils/transferReference');
 const reservationHelpers = require('../../pricing/utils/reservationHelpers');
 
@@ -464,10 +464,17 @@ function buildContext({ reservation, client, property, options = [], resources =
   const bankTransfer = bankIban.length > 0;
   const referenceNumber = referenceNumberOfRow(r);
   const asksDeposit = Number(r.depositAmount || 0) > 0 && Number(r.depositPaid || 0) !== 1;
-  const defaultSuffix = installment ? installmentSuffix(installment.number)
+  const defaultSuffix = installment ? installmentSuffix(installment.number, installment.count)
     : (asksDeposit ? 'ACOMPTE' : (Number(r.depositAmount || 0) > 0 ? 'SOLDE' : 'INTEGRAL'));
+  // specs/payments/quote-installments-switch.md rules 2-3 — the devis's own switch and count, else the general setting and 3.
+  const quoteChoice = resolveQuoteInstallments({
+    stored: r.quoteInstallmentsOffered == null ? null : Number(r.quoteInstallmentsOffered),
+    storedCount: r.quoteInstallmentsCount,
+    general: Number(settings.quoteInstallmentsEnabled) === 1,
+  });
   const offer = isQuote ? buildPaymentOffer({
-    enabled: Number(settings.quoteInstallmentsEnabled) === 1,
+    enabled: quoteChoice.enabled,
+    count: quoteChoice.count,
     direct: true, // a devis is read as a direct sale (devis-single-payment rule 23)
     open: !r.convertedReservationId && String(r.devisStatus || 'draft') !== 'converted',
     startDate: r.startDate,
@@ -482,6 +489,7 @@ function buildContext({ reservation, client, property, options = [], resources =
     quoteInstallment1Amount: '', quoteInstallment1DueDate: '', quoteInstallment1Reference: '',
     quoteInstallment2Amount: '', quoteInstallment2DueDate: '', quoteInstallment2Reference: '',
     quoteInstallment3Amount: '', quoteInstallment3DueDate: '', quoteInstallment3Reference: '',
+    quoteInstallmentsCount: '', quoteInstallmentsSchedule: '',
   };
   if (offer) {
     quoteOfferVars.quoteFullAmount = money(offer.full.amount);
@@ -492,6 +500,18 @@ function buildContext({ reservation, client, property, options = [], resources =
       quoteOfferVars[`quoteInstallment${item.number}DueDate`] = formatDateLong(item.dueDate, L);
       quoteOfferVars[`quoteInstallment${item.number}Reference`] = safeStr(item.reference);
     });
+    // Rule 10 — the whole schedule as one multi-line token (the template engine has no loop).
+    if (offer.installments) {
+      quoteOfferVars.quoteInstallmentsCount = String(offer.installments.length);
+      quoteOfferVars.quoteInstallmentsSchedule = offer.installments.map((item) => {
+        const last = item.number === offer.installments.length;
+        const name = isEn ? (item.number === 1 ? 'Deposit' : last ? 'Balance' : `Instalment ${item.number}`) : item.label;
+        const date = formatDateLong(item.dueDate, L);
+        return isEn
+          ? `- ${name}: ${money(item.amount)} before ${date} (reference: ${safeStr(item.reference)})`
+          : `- ${name} : ${money(item.amount)} avant le ${date} (libellé : ${safeStr(item.reference)})`;
+      }).join('\n');
+    }
   }
 
   return {
@@ -567,14 +587,16 @@ function buildContext({ reservation, client, property, options = [], resources =
       // Empty outside an installment request (the plan is read by the sender, never derived here).
       installmentNumber:   installment ? String(installment.number) : '',
       installmentCount:    installment ? String(installment.count) : '',
-      // specs/payments/quote-full-or-installments.md rule 8 — the first installment is the « acompte », the others « échéance N », in the guest's language.
-      installmentLabel:    installment ? (installment.number === 1 ? (isEn ? 'deposit' : 'acompte') : `${isEn ? 'instalment' : 'échéance'} ${installment.number}`) : '',
+      // specs/payments/quote-full-or-installments.md rule 8 — the first installment is the « acompte », the last the « solde », the others « échéance N », in the guest's language.
+      installmentLabel:    installment ? (installment.number === 1 ? (isEn ? 'deposit' : 'acompte') : (installment.number === installment.count ? (isEn ? 'balance' : 'solde') : `${isEn ? 'instalment' : 'échéance'} ${installment.number}`)) : '',
       installmentAmount:   installment ? money(installment.amount) : '',
       installmentDueDate:  installment ? formatDateLong(installment.dueDate, L) : '',
       installmentSchedule: installment ? installment.schedule.map((line) => {
         const state = line.paid ? (isEn ? 'paid' : 'réglée') : '';
-        // Rule 8 — the first installment is the « Acompte » that holds the dates.
-        const label = line.number === 1 ? (isEn ? 'Deposit' : 'Acompte') : `${isEn ? 'Instalment' : 'Échéance'} ${line.number}`;
+        // Rule 8 — the first installment is the « Acompte » that holds the dates, the last the « Solde ».
+        const label = line.number === 1 ? (isEn ? 'Deposit' : 'Acompte')
+          : line.number === installment.count ? (isEn ? 'Balance' : 'Solde')
+            : `${isEn ? 'Instalment' : 'Échéance'} ${line.number}`;
         return `${label} · ${formatDateLong(line.dueDate, L)} · ${money(line.amount)}${state ? ` · ${state}` : ''}`;
       }).join('\n') : '',
       // Lists

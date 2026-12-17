@@ -43,11 +43,11 @@ test('rule 7 — three equal whole-euro parts, the last absorbing the rest (cent
 });
 
 test('rule 8 — the first installment is the Acompte, then Échéance 2 and 3', () => {
-  assert.deepEqual(offerInstallments(facts()).installments.map((i) => i.label), ['Acompte', 'Échéance 2', 'Échéance 3']);
+  assert.deepEqual(offerInstallments(facts()).installments.map((i) => i.label), ['Acompte', 'Échéance 2', 'Solde']);
 });
 
 test('rule 14 — each installment carries its reference', () => {
-  assert.deepEqual(offerInstallments(facts()).installments.map((i) => i.reference), ['2026-12-004 ACOMPTE', '2026-12-004 ECH2', '2026-12-004 ECH3']);
+  assert.deepEqual(offerInstallments(facts()).installments.map((i) => i.reference), ['2026-12-004 ACOMPTE', '2026-12-004 ECH2', '2026-12-004 SOLDE']);
   assert.equal(offerInstallments(facts({ referenceNumber: '' })).installments[0].reference, null);
 });
 

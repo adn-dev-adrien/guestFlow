@@ -14,7 +14,7 @@ export function useFicheSave(ctx) {
   const {
     from, selectedProp, form, editingReservationId, setStoredLedger, setRefundedLoweredKeys, setRefundRegister,
     setPluginBlocks, setStoredHeadline, setStoredSummary, setStoredSaleDetail, setStoredDepositDisabledLockedReason,
-    setMidStayNoteLocks, setStoredTaxInComplementLockedReason, setConvertToDevisLockedReason, setInstallmentPlan,
+    setMidStayNoteLocks, setStoredTaxInComplementLockedReason, setConvertToDevisLockedReason, setInstallmentPlan, setQuotePaymentOffer,
     isDirtyRef, resnapshotAfterQuoteRef, pricingQuoteRef, setForm, setInitialSnapshot, setLoadedSnapshot,
     setRefundsVersion, setRefundDialogOpen, refuseSave, initialPricingContextRef, windowToday, pendingClient,
     reservationId, initialSnapshot, isDevisMode, getDateRangeConflictInfo, getTimeConflictState, availableResources,
@@ -360,6 +360,9 @@ export function useFicheSave(ctx) {
           // 2026-06-06 — bilingual devis PDF (specs/devis/devis-english-language.md §3 rule 1).
           // Defaults to 'fr' for new devis; persists whatever the operator picked.
           pdfLanguage: form.pdfLanguage || 'fr',
+          // specs/payments/quote-installments-switch.md rules 2-3 — null: follows the general setting / 3 installments.
+          quoteInstallmentsOffered: form.quoteInstallmentsOffered ?? null,
+          quoteInstallmentsCount: form.quoteInstallmentsCount ?? null,
         };
 
         if (editingDevisId) {
@@ -376,6 +379,7 @@ export function useFicheSave(ctx) {
           // specs/devis/devis-pdf-and-tourist-tax-fixes.md §3.2 rule 7 reading R32-RES-M1 — the chip shows the validity the save
           // wrote; a quote the save re-issued is re-read so its price lock follows the new promise.
           if (savedDevis) {
+            setQuotePaymentOffer(savedDevis.paymentOffer || null);
             setDevisValidity({
               validUntil: savedDevis.validUntil || null,
               expired: Boolean(savedDevis.expired),
