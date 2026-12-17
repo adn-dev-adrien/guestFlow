@@ -10,13 +10,13 @@ const { execFileSync, spawnSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 const load = (file) => import(pathToFileURL(path.join(ROOT, 'scripts', file)).href);
-const PLUGINS = ['linen', 'sas'];
+const PLUGINS = ['demo-a', 'demo-b'];
 const fragment = (file, content = '- Une ligne.\n') => ({ file, content, pluginIds: PLUGINS });
 
 test('rules 1-4, 12: a fragment names its component, category and French bullets', async () => {
   const { parseFragment } = await load('lib/versionFragments.mjs');
-  const ok = parseFragment(fragment('linen--fixed--towel-stock.md', '- Le stock est lu.\n- Une seconde ligne\n  sur deux lignes.\n'));
-  assert.deepEqual([ok.ok, ok.component, ok.kind, ok.category, ok.slug], [true, 'linen', 'plugin', 'fixed', 'towel-stock']);
+  const ok = parseFragment(fragment('demo-a--fixed--towel-stock.md', '- Le stock est lu.\n- Une seconde ligne\n  sur deux lignes.\n'));
+  assert.deepEqual([ok.ok, ok.component, ok.kind, ok.category, ok.slug], [true, 'demo-a', 'plugin', 'fixed', 'towel-stock']);
   assert.deepEqual(ok.lines, ['Le stock est lu.', 'Une seconde ligne sur deux lignes.']);
   assert.equal(parseFragment(fragment('sdk--added--x.md', '- Added `ctx.foo`.')).kind, 'sdk');
   assert.equal(parseFragment(fragment('wordpress--changed--x.md')).kind, 'wordpress');
@@ -26,11 +26,11 @@ test('rule 12: an unknown plugin or category, an empty file, a heading or a loos
   const { parseFragment } = await load('lib/versionFragments.mjs');
   const bad = [
     fragment('ghost--fixed--x.md'),
-    fragment('linen--tweaked--x.md'),
-    fragment('linen-fixed.md'),
-    fragment('linen--fixed--x.md', '\n'),
-    fragment('linen--fixed--x.md', '# Title\n- a\n'),
-    fragment('linen--fixed--x.md', 'a loose sentence\n'),
+    fragment('demo-a--tweaked--x.md'),
+    fragment('demo-a-fixed.md'),
+    fragment('demo-a--fixed--x.md', '\n'),
+    fragment('demo-a--fixed--x.md', '# Title\n- a\n'),
+    fragment('demo-a--fixed--x.md', 'a loose sentence\n'),
   ].map(parseFragment);
   bad.forEach((result) => assert.equal(result.ok, false, result.errors.join()));
   assert.match(bad[0].errors[0], /neither a plugin/);
@@ -85,7 +85,7 @@ test('rule 13: an SDK changed or removed stops the release; only an explicit maj
 
 test('rule 15: a bumped plugin declares the new SDK floor and ends its entry with the SDK line', async () => {
   const { applyToManifest } = await load('lib/versionFragments.mjs');
-  const manifest = { id: 'linen', version: '1.4.0', sdk: '^2.80.0', changelog: { '1.4.0': ['Old.', 'Demande le SDK 2.80.0 de GuestFlow.'] } };
+  const manifest = { id: 'demo-a', version: '1.4.0', sdk: '^2.80.0', changelog: { '1.4.0': ['Old.', 'Demande le SDK 2.80.0 de GuestFlow.'] } };
   const out = applyToManifest(manifest, { version: '1.5.0', sdkVersion: '2.91.0', lines: ['Alerte de manque.'] });
   assert.equal(out.version, '1.5.0');
   assert.equal(out.sdk, '^2.91.0');
@@ -130,11 +130,11 @@ test('rules 2ter, 19: one plan for the whole release; versions already bumped st
   // the core keeps deriving its version from the changelog.d categories (rule 2ter)
   const plan = buildPlan({
     core: '4.30.0', sdk: { previous: '2.79.0', current: '2.90.0' }, wordpress: { previous: '1.36.0', current: '1.38.0' },
-    plugins: { linen: { previous: '1.4.0', current: '1.4.4' }, sas: { previous: '1.0.0', current: '1.0.0' } },
+    plugins: { 'demo-a': { previous: '1.4.0', current: '1.4.4' }, 'demo-b': { previous: '1.0.0', current: '1.0.0' } },
     fragments: [], coreCategories: ['added', 'fixed'],
   });
   const next = Object.fromEntries(plan.components.map((c) => [c.id, c.next]));
-  assert.deepEqual(next, { core: '4.31.0', sdk: '2.90.0', linen: '1.4.4', sas: '1.0.0', wordpress: '1.38.0' });
+  assert.deepEqual(next, { core: '4.31.0', sdk: '2.90.0', 'demo-a': '1.4.4', 'demo-b': '1.0.0', wordpress: '1.38.0' });
   assert.deepEqual(plan.stops, []);
   assert.match(formatPlan(plan, 'v4.30.0'), /nothing is bumped by the release/);
 });
@@ -142,29 +142,29 @@ test('rules 2ter, 19: one plan for the whole release; versions already bumped st
 test('rule 19: the plan bumps what has fragments, from the previous tag, the SDK first', async () => {
   const { buildPlan, parseFragment } = await load('apply-version-fragments.mjs');
   const fragments = [
-    parseFragment(fragment('linen--fixed--a.md')), parseFragment(fragment('linen--added--b.md')),
+    parseFragment(fragment('demo-a--fixed--a.md')), parseFragment(fragment('demo-a--added--b.md')),
     parseFragment(fragment('sdk--added--c.md', '- Added x.')), parseFragment(fragment('wordpress--fixed--d.md')),
   ];
   const plan = buildPlan({
     core: '4.30.0', sdk: { previous: '2.90.0', current: '2.90.0' }, wordpress: { previous: '1.38.0', current: '1.38.0' },
-    plugins: { linen: { previous: '1.4.0', current: '1.4.0' }, sas: { previous: '1.0.0', current: '1.0.0' } },
+    plugins: { 'demo-a': { previous: '1.4.0', current: '1.4.0' }, 'demo-b': { previous: '1.0.0', current: '1.0.0' } },
     fragments, coreCategories: ['fixed'],
   });
   const by = Object.fromEntries(plan.components.map((c) => [c.id, [c.next, c.level, c.fragments]]));
-  assert.deepEqual(by, { core: ['4.30.1', 'patch', 1], sdk: ['2.91.0', 'minor', 1], linen: ['1.5.0', 'minor', 2], sas: ['1.0.0', null, 0], wordpress: ['1.38.1', 'patch', 1] });
+  assert.deepEqual(by, { core: ['4.30.1', 'patch', 1], sdk: ['2.91.0', 'minor', 1], 'demo-a': ['1.5.0', 'minor', 2], 'demo-b': ['1.0.0', null, 0], wordpress: ['1.38.1', 'patch', 1] });
 });
 
 test('rules 2, 2bis, 8, 9: a changed plugin, the SDK or the connector without a fragment of the branch fails, naming the file to create', async () => {
   const { gateProblems } = await load('check-plugin-versions.mjs');
   const { parseFragment } = await load('lib/versionFragments.mjs');
-  const added = [parseFragment(fragment('linen--fixed--a.md'))];
-  const none = { changedPlugins: ['linen', 'sas'], sdkChanged: true, connectorChanged: true, addedFragments: added, moved: [] };
+  const added = [parseFragment(fragment('demo-a--fixed--a.md'))];
+  const none = { changedPlugins: ['demo-a', 'demo-b'], sdkChanged: true, connectorChanged: true, addedFragments: added, moved: [] };
   const out = gateProblems(none);
   assert.equal(out.length, 3);
-  assert.match(out[0], /^sas changed .*versions\.d\/sas--<added\|changed\|fixed\|removed>--<branch-slug>\.md/);
+  assert.match(out[0], /^demo-b changed .*versions\.d\/demo-b--<added\|changed\|fixed\|removed>--<branch-slug>\.md/);
   assert.match(out[1], /SDK changed .*versions\.d\/sdk--/);
   assert.match(out[2], /WordPress connector changed .*versions\.d\/wordpress--/);
-  assert.deepEqual(gateProblems({ ...none, addedFragments: [...added, ...['sas--fixed--b.md', 'sdk--added--c.md', 'wordpress--fixed--d.md'].map((f) => parseFragment(fragment(f)))] }), []);
+  assert.deepEqual(gateProblems({ ...none, addedFragments: [...added, ...['demo-b--fixed--b.md', 'sdk--added--c.md', 'wordpress--fixed--d.md'].map((f) => parseFragment(fragment(f)))] }), []);
   assert.deepEqual(gateProblems({ ...none, changedPlugins: [], sdkChanged: false, connectorChanged: false }), []);
 });
 
@@ -173,12 +173,12 @@ test('rules 5, 10: a version field moved in the branch fails; the release PR is 
   const { connectorFields } = await load('lib/versionFragments.mjs');
   const before = connectorFields({ php: PHP, readme: README });
   const input = {
-    baseManifests: { linen: { version: '1.0.0', sdk: '^2.0.0', changelog: { '1.0.0': ['a'] } }, fresh: null },
-    headManifests: { linen: { version: '1.0.1', sdk: '^2.0.0', changelog: { '1.0.0': ['a'] } }, fresh: { version: '1.0.0' } },
+    baseManifests: { 'demo-a': { version: '1.0.0', sdk: '^2.0.0', changelog: { '1.0.0': ['a'] } }, fresh: null },
+    headManifests: { 'demo-a': { version: '1.0.1', sdk: '^2.0.0', changelog: { '1.0.0': ['a'] } }, fresh: { version: '1.0.0' } },
     sdkBefore: '2.90.0', sdkAfter: '2.91.0', connectorBefore: before, connectorAfter: connectorFields({ php: PHP.replace(/1\.38\.0/g, '1.39.0'), readme: README }),
   };
   const moved = movedFields(input);
-  assert.deepEqual(moved.map((m) => m.split(' ')[0]), ['linen:', 'SDK_VERSION', 'WordPress', 'WordPress']);
+  assert.deepEqual(moved.map((m) => m.split(' ')[0]), ['demo-a:', 'SDK_VERSION', 'WordPress', 'WordPress']);
   assert.match(moved[0], /version of its manifest moved/);
   const out = gateProblems({ changedPlugins: [], sdkChanged: false, connectorChanged: false, addedFragments: [], moved });
   assert.equal(out.length, 4);
@@ -190,7 +190,7 @@ test('rule 11: an sdk--removed fragment of the branch stands for the SDK major b
   const { coreRemovals } = await load('check-plugin-versions.mjs');
   const { declaresSdkRemoval } = await load('lib/versionFragments.mjs');
   assert.equal(declaresSdkRemoval(['versions.d/sdk--removed--drop-x.md']), true);
-  assert.equal(declaresSdkRemoval(['versions.d/sdk--added--x.md', 'versions.d/linen--removed--sdk.md']), false);
+  assert.equal(declaresSdkRemoval(['versions.d/sdk--added--x.md', 'versions.d/demo-a--removed--sdk.md']), false);
   assert.deepEqual(coreRemovals({ m: ['a', 'b'] }, { m: ['a'] }, { sdkBefore: '2.1.0', sdkAfter: '2.1.0' }), ['m#b']);
 });
 
@@ -203,16 +203,16 @@ test('rules 6, 12: "next" counts as recorded in the history; a fragment folder i
   try {
     fs.mkdirSync(path.join(dir, 'versions.d'));
     fs.writeFileSync(path.join(dir, 'versions.d', 'README.md'), '# not a fragment\n');
-    fs.writeFileSync(path.join(dir, 'versions.d', 'linen--fixed--a.md'), '- Ok.\n');
+    fs.writeFileSync(path.join(dir, 'versions.d', 'demo-a--fixed--a.md'), '- Ok.\n');
     fs.writeFileSync(path.join(dir, 'versions.d', 'gone--fixed--b.md'), '- Plugin deleted since.\n');
-    const read = readFragments(['linen'], dir);
-    assert.deepEqual(read.map((f) => [f.file, f.ok]), [['gone--fixed--b.md', false], ['linen--fixed--a.md', true]]);
+    const read = readFragments(['demo-a'], dir);
+    assert.deepEqual(read.map((f) => [f.file, f.ok]), [['demo-a--fixed--a.md', true], ['gone--fixed--b.md', false]]);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('rule 7: the English `plugin:<id>` bullet of changelog.d still names its plugin in the core section', async () => {
   const { extractPluginLines } = await load('build-changelog.mjs');
-  assert.deepEqual(extractPluginLines({ fixed: ['- plugin:linen The stock is read.'] }).byKey.fixed, ['- **Plugin `linen`** — The stock is read.']);
+  assert.deepEqual(extractPluginLines({ fixed: ['- plugin:demo-a The stock is read.'] }).byKey.fixed, ['- **Plugin `demo-a`** — The stock is read.']);
 });
 
 // A scratch repository tagged v1.0.0, then one commit of changes: the scripts run on it through GF_REPO_ROOT.
@@ -222,8 +222,8 @@ function scratchRepo({ changePlugin = false, fragments = {} } = {}) {
   const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: dir, stdio: 'pipe' });
   git('init', '-q');
   put('package.json', '{ "name": "x", "version": "1.0.0" }\n');
-  put('server/src/plugins/linen/manifest.json', `${JSON.stringify({ id: 'linen', version: '1.4.0', guestflow: '>=1.0.0', sdk: '^2.90.0', changelog: { '1.4.0': ['Ancienne.', 'Demande le SDK 2.90.0 de GuestFlow.'] } }, null, 2)}\n`);
-  put('server/src/plugins/linen/index.js', 'module.exports = {};\n');
+  put('server/src/plugins/demo-a/manifest.json', `${JSON.stringify({ id: 'demo-a', version: '1.4.0', guestflow: '>=1.0.0', sdk: '^2.90.0', changelog: { '1.4.0': ['Ancienne.', 'Demande le SDK 2.90.0 de GuestFlow.'] } }, null, 2)}\n`);
+  put('server/src/plugins/demo-a/index.js', 'module.exports = {};\n');
   put('server/src/plugins/sdk/version.js', "const SDK_VERSION = '2.90.0';\nmodule.exports = { SDK_VERSION };\n");
   put('server/src/plugins/sdk/coreModules.json', '{}\n');
   put('client/src/plugins/hostModules.json', '{}\n');
@@ -231,7 +231,7 @@ function scratchRepo({ changePlugin = false, fragments = {} } = {}) {
   put('integrations/wordpress/guestflow-booking/guestflow-booking.php', PHP);
   put('integrations/wordpress/guestflow-booking/readme.txt', README);
   git('add', '.'); git('commit', '-q', '-m', 'base'); git('tag', 'v1.0.0');
-  if (changePlugin) put('server/src/plugins/linen/index.js', 'module.exports = { changed: true };\n');
+  if (changePlugin) put('server/src/plugins/demo-a/index.js', 'module.exports = { changed: true };\n');
   put('changelog.d/added--x.md', '- A core change.\n');
   Object.entries(fragments).forEach(([name, content]) => put(`versions.d/${name}`, content));
   git('add', '.'); git('commit', '-q', '-m', 'changes');
@@ -241,8 +241,8 @@ const run = (script, dir, ...args) => spawnSync('node', [path.join(ROOT, 'script
 
 test('rules 13-17: --apply writes the SDK, the bumped plugin, the connector and "next", then deletes the fragments', () => {
   const dir = scratchRepo({ fragments: {
-    'linen--fixed--a.md': '- Le stock est lu.\n',
-    'linen--added--b.md': '- Une alerte.\n',
+    'demo-a--fixed--a.md': '- Le stock est lu.\n',
+    'demo-a--added--b.md': '- Une alerte.\n',
     'sdk--added--c.md': '- Added ctx.foo.\n',
     'wordpress--fixed--d.md': '- Un correctif.\n',
   } });
@@ -250,15 +250,15 @@ test('rules 13-17: --apply writes the SDK, the bumped plugin, the connector and 
     const plan = run('apply-version-fragments.mjs', dir, '--plan');
     assert.equal(plan.status, 0, plan.stderr);
     assert.match(plan.stdout, /core\s+1\.0\.0 -> 1\.1\.0\s+minor/);
-    assert.match(plan.stdout, /linen\s+1\.4\.0 -> 1\.5\.0\s+minor\s+2 fragment/);
+    assert.match(plan.stdout, /demo-a\s+1\.4\.0 -> 1\.5\.0\s+minor\s+2 fragment/);
     assert.match(plan.stdout, /sdk\s+2\.90\.0 -> 2\.91\.0/);
     assert.match(plan.stdout, /wordpress\s+1\.38\.0 -> 1\.38\.1\s+patch/);
-    assert.ok(fs.existsSync(path.join(dir, 'versions.d', 'linen--fixed--a.md')), '--plan writes nothing');
+    assert.ok(fs.existsSync(path.join(dir, 'versions.d', 'demo-a--fixed--a.md')), '--plan writes nothing');
     const applied = run('apply-version-fragments.mjs', dir, '--apply');
     assert.equal(applied.status, 0, applied.stderr);
     const read = (file) => fs.readFileSync(path.join(dir, file), 'utf8');
     assert.match(read('server/src/plugins/sdk/version.js'), /SDK_VERSION = '2\.91\.0'/);
-    const manifest = JSON.parse(read('server/src/plugins/linen/manifest.json'));
+    const manifest = JSON.parse(read('server/src/plugins/demo-a/manifest.json'));
     assert.deepEqual([manifest.version, manifest.sdk], ['1.5.0', '^2.91.0']);
     assert.deepEqual(manifest.changelog['1.5.0'], ['Une alerte.', 'Le stock est lu.', 'Demande le SDK 2.91.0 de GuestFlow.']);
     assert.deepEqual(JSON.parse(read('server/src/plugins/sdk/coreModuleHistory.json')).added.map((e) => e.version), ['2.91.0']);
@@ -269,26 +269,26 @@ test('rules 13-17: --apply writes the SDK, the bumped plugin, the connector and 
 });
 
 test('rule 13: an SDK `changed` fragment stops --apply before anything is written, until the major is given', () => {
-  const dir = scratchRepo({ fragments: { 'sdk--changed--a.md': '- Changed ctx.foo.\n', 'linen--fixed--b.md': '- Un correctif.\n' } });
+  const dir = scratchRepo({ fragments: { 'sdk--changed--a.md': '- Changed ctx.foo.\n', 'demo-a--fixed--b.md': '- Un correctif.\n' } });
   try {
     const stopped = run('apply-version-fragments.mjs', dir, '--apply');
     assert.equal(stopped.status, 1);
     assert.match(stopped.stdout, /STOP — sdk: SDK major.*--sdk-version 3\.0\.0/);
-    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'server/src/plugins/linen/manifest.json'), 'utf8')).version, '1.4.0');
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'server/src/plugins/demo-a/manifest.json'), 'utf8')).version, '1.4.0');
     const done = run('apply-version-fragments.mjs', dir, '--apply', '--sdk-version', '3.0.0');
     assert.equal(done.status, 0, done.stderr);
     assert.match(fs.readFileSync(path.join(dir, 'server/src/plugins/sdk/version.js'), 'utf8'), /'3\.0\.0'/);
-    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'server/src/plugins/linen/manifest.json'), 'utf8')).sdk, '^3.0.0');
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'server/src/plugins/demo-a/manifest.json'), 'utf8')).sdk, '^3.0.0');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('rule 18: a plugin that changed since the tag with neither a fragment nor a new version stops the release', () => {
   const without = scratchRepo({ changePlugin: true });
-  const covered = scratchRepo({ changePlugin: true, fragments: { 'linen--fixed--a.md': '- Un correctif.\n' } });
+  const covered = scratchRepo({ changePlugin: true, fragments: { 'demo-a--fixed--a.md': '- Un correctif.\n' } });
   try {
     const stopped = run('check-plugin-versions.mjs', without, '--core-version', '1.1.0');
     assert.equal(stopped.status, 1);
-    assert.match(stopped.stderr, /linen changed since v1\.0\.0 but is still 1\.4\.0/);
+    assert.match(stopped.stderr, /demo-a changed since v1\.0\.0 but is still 1\.4\.0/);
     assert.equal(run('check-plugin-versions.mjs', covered, '--core-version', '1.1.0').status, 0);
   } finally { [without, covered].forEach((dir) => fs.rmSync(dir, { recursive: true, force: true })); }
 });
@@ -298,17 +298,17 @@ test('rules 8, 10, 12 on a branch: a changed plugin without its fragment, a move
   try {
     const noFragment = run('check-plugin-versions.mjs', dir, '--base', 'v1.0.0');
     assert.equal(noFragment.status, 1);
-    assert.match(noFragment.stderr, /linen changed but the branch adds no fragment: create versions\.d\/linen--/);
+    assert.match(noFragment.stderr, /demo-a changed but the branch adds no fragment: create versions\.d\/demo-a--/);
     fs.mkdirSync(path.join(dir, 'versions.d'), { recursive: true });
-    fs.writeFileSync(path.join(dir, 'versions.d', 'linen--fixed--a.md'), '- Un correctif.\n');
+    fs.writeFileSync(path.join(dir, 'versions.d', 'demo-a--fixed--a.md'), '- Un correctif.\n');
     const covered = run('check-plugin-versions.mjs', dir, '--base', 'v1.0.0');
     assert.equal(covered.status, 0, covered.stderr);
-    const manifestFile = path.join(dir, 'server/src/plugins/linen/manifest.json');
+    const manifestFile = path.join(dir, 'server/src/plugins/demo-a/manifest.json');
     fs.writeFileSync(manifestFile, fs.readFileSync(manifestFile, 'utf8').replace('"1.4.0",', '"1.4.1",'));
     const moved = run('check-plugin-versions.mjs', dir, '--base', 'v1.0.0');
     assert.equal(moved.status, 1);
-    assert.match(moved.stderr, /linen: version of its manifest moved in this branch/);
-    fs.writeFileSync(path.join(dir, 'versions.d', 'linen--oops.md'), '- x\n');
+    assert.match(moved.stderr, /demo-a: version of its manifest moved in this branch/);
+    fs.writeFileSync(path.join(dir, 'versions.d', 'demo-a--oops.md'), '- x\n');
     assert.match(run('check-plugin-versions.mjs', dir, '--base', 'v1.0.0').stderr, /the name must be/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
