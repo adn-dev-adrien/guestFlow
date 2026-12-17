@@ -582,7 +582,7 @@ below was already shipped and already wrong; none of it could have been seen fro
 | `server/src/domains/payments/controllers/` | `server/src/domains/catalogue/utils/publicHttp.js` | T | `fail()` takes a language and looks the message up by code |
 | `server/src/domains/clients/models/` | `server/src/domains/clients/models/clientsModel.js` | T | Accepts an initial `emailLanguage` on creation; never overwrites an existing one |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Accepts `pdfLanguage` when the reservation is created from a request |
-| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | `carryOverColumns` also carries `requestOrigin` and the request's language to the reservation (rule 13) |
+| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js`, `server/src/domains/devis/models/devisConversionModel.js` | T | `carryOverColumns` also carries `requestOrigin` and the request's language to the reservation (rule 13) |
 | `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/emailsController.js` | — | **(unchanged)** — it already accepts a `lang` override; only the dialog was not sending it |
 | `server/src/domains/devis/utils/` | `server/src/domains/catalogue/utils/publicLabels.js` | **C** | The single FR/EN dictionary for public labels **and** error messages; loud failure on a missing key |
 | `server/src/domains/devis/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | Every projection takes `lang`: resolves `title`/`name`, calls `publicLabels`, empties `nameArticle` in English, drops the French `description` |

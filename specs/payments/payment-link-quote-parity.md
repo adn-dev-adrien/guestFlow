@@ -40,7 +40,7 @@ devis »). The payment path was simply never migrated — it kept its copy of th
 
 ### 1.2 The devis displayed an acompte that nobody else agreed with
 
-[`resolvePaymentSchedule`](../../server/src/domains/devis/models/devisModel.js) re-derived the acompte at read time as
+[`resolvePaymentSchedule`](../../server/src/domains/devis/models/devisScheduleModel.js) re-derived the acompte at read time as
 `depositPercent × (finalPrice + touristTaxTotal)` — the **tax-inclusive** total. But
 [tourist-tax-on-solde.md](../tourist-tax/tourist-tax-on-solde.md) rule 1 (2026-06-23) says the opposite, and the
 engine has applied it since: **the acompte is computed on the accommodation alone, the whole tourist
@@ -130,7 +130,7 @@ public `full` link charged the tax-inclusive total. *Resolved 2026-10-27 (paymen
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/domains/payments/controllers/` | `server/src/domains/payments/controllers/paymentsController.js` | T | `runDevisEngineQuote` delegates to `devisModel.recomputeQuote`; the inline engine input and the `calculateReservationQuote` import are removed; the two resolvers accept an injectable quote source and are exposed via `__test`. |
-| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | `resolvePaymentSchedule` returns the stored (engine) acompte/solde instead of re-deriving them from the tax-inclusive total; still resolves the due dates and `totalStayPrice`; guarded fallback for a legacy row with no stored split. |
+| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js`, `server/src/domains/devis/models/devisScheduleModel.js` | T | `resolvePaymentSchedule` returns the stored (engine) acompte/solde instead of re-deriving them from the tax-inclusive total; still resolves the due dates and `totalStayPrice`; guarded fallback for a legacy row with no stored split. |
 | `server/src/domains/pricing/utils/`, `server/src/domains/payments/routes/`, `server/src/database.js` | — | — | (none — no schema change, no migration) |
 
 ### 4.2 Client side (`client/src/`)

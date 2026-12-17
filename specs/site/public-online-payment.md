@@ -261,7 +261,7 @@ Let a website visitor **pay their full stay online** and have the reservation co
 | `server/src/middleware/` | raw-body capture | Capture the raw bytes for the webhook route so the HMAC matches Qonto's signature (the global JSON parser would discard them). |
 | _env_ | `.env.local` → `QONTO_WEBHOOK_SECRET` | App-level webhook secret (like the Qonto client secret / `PUBLIC_API_KEY`); read by the webhook controller. No DB column. |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/qonto/qontoClient.js` | **Change:** `createPaymentLink` accepts an optional `redirectUrl` and includes it in the Qonto payload (field name per §9). |
-| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | Reuse `convertToReservation`; add a guarded read for the public status (by id + origin). |
+| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js`, `server/src/domains/devis/models/devisConversionModel.js` | Reuse `convertToReservation`; add a guarded read for the public status (by id + origin). |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | Reuse availability/conflict helpers (the iCal anti-overbooking check) for the conversion-time re-check. |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/notificationService.js` | **Add** `notifyBookingConflict(reservationId)` — admin email when a paid online booking lands on now-unavailable dates. |
 | `server/src/database.js` | `server/src/database.js` | Migrations: `reservations.bookingConflictAt TEXT` (conflict flag) + **`reservations.publicToken TEXT`** (per-devis capability token). Both nullable, idempotent `ADD COLUMN`. |

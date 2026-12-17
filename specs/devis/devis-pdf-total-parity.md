@@ -172,7 +172,7 @@ and the TOTAL TTC always agree with the lines printed just above them, for the l
 |---|---|---|---|
 | `server/src/domains/devis/routes/` | — | — | (none — `GET /api/devis/:id/pdf` unchanged) |
 | `server/src/domains/devis/controllers/` | `server/src/domains/devis/controllers/devisController.js` | T | `pdf` delegates the re-quote to `model.recomputeQuote(id)`; drops the inline engine-input mapping and the `db` / `calculateReservationQuote` imports |
-| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | New `recomputeQuote(id)` + private `engineInputFromPersistedDevis(full)`; both reuse `computeQuote` / `resolveLockedPricing` (rules 1-4) |
+| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js`, `server/src/domains/devis/models/devisQuoteModel.js` | T | New `recomputeQuote(id)` + private `engineInputFromPersistedDevis(full)`; both reuse `computeQuote` / `resolveLockedPricing` (rules 1-4) |
 | `server/src/middleware/` | — | — | (none) |
 | `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisPdf.js` | T | `resolveLiveTaxTotals(full, quote, printedStayTtc)` implements rules 6-9; the totals block and the tax detail string consume it |
 | `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisQuote.js` | T | Comment only: point `recomputeDevisQuote` at the new model replay and state why the payment path (which reads only `touristTaxCollectedOnArrival`) is unaffected |
