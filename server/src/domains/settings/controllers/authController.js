@@ -21,12 +21,17 @@ const { ADMIN, userHasRole } = require('../constants/roles');
 const { sendError } = require('../../../shared/httpError');
 const deviceTrust = require('../utils/deviceTrust');
 const requireAuthMiddleware = require('../utils/requireAuth');
+const { createWindowCounter } = require('../utils/rateLimiter');
 
 const { isOpenSupportSession } = requireAuthMiddleware;
 const createRequireAuth = requireAuthMiddleware.create;
 
 // A password that was right waits this long for its second step.
 const PENDING_MS = 10 * 60 * 1000;
+
+// specs/hosting/hosting-h2-account-security.md rule 40 — attempts per account and hour, whatever the IP; a right password clears the count.
+const LOGIN_ATTEMPTS_PER_EMAIL = 20;
+const HOUR_MS = 60 * 60 * 1000;
 
 function createAuthController(users, {
   sessions = defaultSessionsModel,
@@ -39,7 +44,9 @@ function createAuthController(users, {
   passwordGuard = null,
   cookieOptions = {},
   now = () => new Date(),
+  loginAttemptsPerEmail = LOGIN_ATTEMPTS_PER_EMAIL,
 } = {}) {
+  const attempts = createWindowCounter({ windowMs: HOUR_MS, max: loginAttemptsPerEmail, now: () => now().getTime() });
   // `onboardingOpen` sends an admin to the start assistant (specs/plugins/plugins-phase-p-productisation.md
   // rule 20); the other roles never see it.
   const withPlugins = (user, session = {}) => ({
@@ -87,8 +94,11 @@ function createAuthController(users, {
     if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
       return res.status(400).json({ error: 'MISSING_CREDENTIALS' });
     }
-    const user = users.verifyCredentials(email, password);
+    const account = email.trim().toLowerCase();
+    // Over the limit the password is not even checked: the answer is the one a wrong password gets.
+    const user = attempts.hit(account) ? users.verifyCredentials(email, password) : null;
     if (!user) return res.status(401).json({ error: 'INVALID_CREDENTIALS' });
+    attempts.reset(account);
     // Regenerate the session id on login so a session id planted in the victim's browser BEFORE
     // authentication (cookie injection from a sibling host, or over plain HTTP) cannot be reused
     // once the victim logs in — session fixation. 2026-10-08 infrastructure audit, finding AUTH-2.
