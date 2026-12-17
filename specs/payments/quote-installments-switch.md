@@ -1,0 +1,157 @@
+# Quote: installments switched on per devis, 2 to 6 installments
+
+| Field | Value |
+|---|---|
+| **Status** | Draft |
+| **Branch** | `feature/quote-installments-switch` |
+| **Created** | 2026-12-17 |
+| **Author** | Adrien |
+| **Related PR** | (link once opened) |
+| **Summary** | [docs/specs/2026-12-17-quote-installments-switch.html](../../docs/specs/2026-12-17-quote-installments-switch.html) |
+
+Amends: `quote-full-or-installments` (rules 1, 5, 6, 7, 10, 12, 16), `direct-installments` (rule 3: count 2–6 instead of 2–12).
+
+---
+
+## 1. Context
+
+- Whether a devis offers installments is decided by one general switch (`app_settings.quoteInstallmentsEnabled`) and the
+  3-month rule (`quote-full-or-installments` rule 5). The devis fiche has no control and shows no schedule: the operator
+  sees the plan only on the PDF and in the mail.
+- The devis offer is always three installments; a plan created from the fiche may have 2 to 12.
+- What already works and does not change: the guest's payment of the Acompte (transfer with the devis number and the
+  exact amount, or the paid « Payer l'acompte » link) converts the devis, creates the plan, marks the Acompte paid, and
+  so blocks the dates (`quote-full-or-installments` rules 16–20).
+
+## 2. Goal
+
+On the devis itself, the operator switches the payment in installments on or off, chooses how many (2 to 6, 3 by
+default) and sees the schedule the guest will receive before sending it.
+
+## 3. Functional rules
+
+### 3.1 The devis
+
+1. The devis fiche's Finance section carries a **« Règlement »** block with the switch **« Proposer le paiement en
+   plusieurs fois »** and, when on, the field **« Nombre d'échéances »** (2 to 6, default 3).
+2. The switch's state is stored on the devis (`reservations.quoteInstallmentsOffered`): `NULL` = follows the general
+   setting (on if `quoteInstallmentsEnabled`, off otherwise), `1` / `0` = the operator's choice. With the general setting
+   off the switch is still available, off by default.
+3. The count is stored on the devis (`reservations.quoteInstallmentsCount`, `NULL` = 3). Outside 2–6 or not a whole
+   number, the field shows « Entre 2 et 6 échéances. » and the fiche cannot be saved (server refuses `400` too).
+4. The 3-month rule (`quote-full-or-installments` rule 5) holds whatever the switch: an arrival less than 3 calendar
+   months after the anchor greys the switch (focusable, `ariaDisabled`) with the note « Arrivée à moins de 3 mois de la
+   validité du devis : paiement intégral seulement. » and the devis offers the paiement intégral only.
+5. Switch on and eligible: the block shows the schedule computed **by the server** (the devis payload's
+   `paymentOffer.installments`): per row its name, due date, amount and transfer reference, then « Le règlement de
+   l'acompte bloque les dates ; sans lui, elles restent ouvertes à la réservation. » Switch off: one line « Paiement
+   intégral : X € avant le <date> » with its reference.
+6. A note under the switch says why it is in that state: « Suit le réglage général. », « Réglage général coupé : à
+   activer ici pour ce devis. », or, on a devis already sent whose switch or count was changed since (the saved offer
+   differs from `quoteOfferSnapshot`), « Le client a la version envoyée : renvoyer le devis. » Changing them after the
+   send is allowed: the printed offer stays the one recognised at payment (`quote-full-or-installments` rule 16).
+7. Converted devis: the block is read-only (the plan lives on the reservation's installment card).
+
+### 3.2 The schedule for N installments (replaces `quote-full-or-installments` rules 6–7 for N)
+
+8. Dates: installment k (1…N) on `A + round((k−1)·T/N)`, A the anchor, T the days from A to the arrival (rule 6 with N
+   instead of 3). Amounts: the pre-arrival amount in N equal whole-euro parts, the last absorbing the rest.
+9. Names and references follow `quote-full-or-installments` rules 8 and 14: 1 = « Acompte » / `ACOMPTE`, N = « Solde » /
+   `SOLDE`, the others « ke échéance » / `ECHk`.
+10. PDF « MODALITÉS DE RÈGLEMENT » (rule 10): « Option 2 — En N fois » with N rows. The quote mails (rule 12) carry the
+    schedule as one pre-rendered multi-line token **`quoteInstallmentsSchedule`** (one line per installment: name,
+    amount, date, libellé) — the template engine has no loop. The existing tokens `quoteInstallment2…`/`quoteInstallment3…`
+    stay filled for installments 2 and 3 (existing templates keep working). The default `site_quote` and devis mail
+    bodies use the new token; a boot step replaces, in stored templates whose body still holds the default 3-row block
+    verbatim, that block by the token; an edited body is left alone.
+11. Conversion on payment (rule 16) creates the plan with the printed rows, whatever N; when the printed Acompte date is
+    past, the dates are drawn again from the conversion day keeping at most as many installments as days left
+    (`direct-installments` rule 3), the dropped ones' amounts going to the last.
+
+### 3.3 Everywhere else: 2 to 6
+
+12. The general setting is renamed **« Proposer le paiement en plusieurs fois sur les devis »** (same column); a devis
+    following it offers 3 installments.
+13. A plan created from the fiche (`direct-installments` rule 3) takes 2 to 6 installments (was 12), default 3. An
+    existing plan with more than 6 is kept as is and stays editable; its count can only be lowered to 6 or less.
+
+**Edge cases:**
+- Count changed on a sent devis, guest pays the printed Acompte → converted with the printed plan (rule 16), not the new count.
+- Count 2 → Acompte + Solde, no middle row.
+- Arrival moved under 3 months after the switch was turned on → greyed, paiement intégral only; the stored `1` stays and
+  applies again if the arrival moves back.
+- Plan born from the fiche with 4 installments → Acompte, 2e, 3e échéance, Solde.
+
+---
+
+## 4. Architecture
+
+> Fat backend: eligibility, the schedule, names, references and the « renvoyer » state are computed on the server and
+> delivered in the devis payload; the client renders the block and holds the draft switch/count.
+
+### 4.1 Server side
+
+| Layer | File | T/C | Responsibility in this change |
+|---|---|---|---|
+| database | `server/src/schema.sql` | T | Two nullable columns on `reservations`: `quoteInstallmentsOffered`, `quoteInstallmentsCount` |
+| migrations | `server/src/migrations/steps/sinceV4300.js` (or the step that follows the 4.31.0 release, per the repo convention) | T | Adds the columns on existing rows (NULL); replaces the default 3-row block of stored quote templates by `{{quoteInstallmentsSchedule}}` when verbatim (rule 10) |
+| utils | `server/src/domains/pricing/utils/quoteInstallmentOffer.js` | T | `offerInstallments` takes `count` (2–6) and the per-devis choice; N-row dates and amounts (rule 8); `countAtConversion` generalised to N |
+| utils | `server/src/domains/pricing/utils/installmentPlan.js` | T | `MAX_COUNT` 6, default 3 (rule 13) |
+| models | `server/src/domains/devis/models/devisScheduleModel.js` | T | `paymentOfferOf` reads the devis's `quoteInstallmentsOffered` / `quoteInstallmentsCount` against the general setting; exposes `paymentOffer.control` (`{ on, followsGeneral, eligible, count, changedSinceSent, note }`) |
+| models | `server/src/domains/reservations/models/reservationsSaveModel.js` | T | Saves both fields on a devis; refuses a count outside 2–6 (`400`, French message) |
+| utils | `server/src/domains/devis/utils/devisPdf.js`, `server/src/domains/devis/utils/devisPdfLabels.js` | T | N rows in Option 2 (rule 10) |
+| utils | `server/src/domains/emails/utils/emailContextBuilder.js`, `server/src/domains/emails/utils/templateTokens.js`, `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | `quoteInstallmentsSchedule` token; default bodies use it |
+| settings | `server/src/domains/settings/utils/directPaymentPolicy.js` | T | Label of the renamed general setting if it holds it |
+
+### 4.2 Client side
+
+| Layer | File | T/C | Responsibility in this change |
+|---|---|---|---|
+| components | `client/src/components/reservation/FinanceSection.jsx` | T | Renders the « Règlement » block in devis mode (switch, `BoundedNumberField` 2–6, server schedule, `FieldNote`) |
+| components | `client/src/components/SettingsDirectPaymentSection.jsx` | T | Renamed switch label (rule 12) |
+| components | `client/src/components/reservation/InstallmentPlanCard.jsx` | T | Count bounded 2–6 (reads `maxCount` from the server) |
+| pages | `client/src/pages/reservation/useFicheSave.js`, `client/src/pages/reservation/useFicheLoad.js` | T | Carry `quoteInstallmentsOffered` / `quoteInstallmentsCount` in the draft and the save payload |
+
+No file is created or moved: `docs/architecture/model.mjs` unchanged unless the implementation adds a component.
+
+### 4.3 API
+
+- `GET /api/devis/:id` (and the fiche load of a devis): `paymentOffer.installments` holds N rows; new `paymentOffer.control`.
+- The devis save payload accepts `quoteInstallmentsOffered` (`null | 0 | 1`) and `quoteInstallmentsCount` (`null | 2…6`).
+
+## 5. Data model
+
+`reservations.quoteInstallmentsOffered INTEGER NULL`, `reservations.quoteInstallmentsCount INTEGER NULL` — meaningful on
+`kind = 'devis'` only; NULL on every existing row (= today's behaviour: follows the general setting, 3 installments).
+No data rewritten.
+
+## 6. UI / UX
+
+Interactive mock-up: [docs/specs/2026-12-17-quote-installments-switch.html](../../docs/specs/2026-12-17-quote-installments-switch.html).
+Mobile: the block stacks (switch, note, count field full width ≤ 220 px, schedule rows name / date / amount with the
+reference on its own line); no horizontal scroll.
+
+## 7. Test plan
+
+- Unit (`server/src/tests/quote-installments-switch.unit.test.js`): offer for N = 2, 3, 6 (dates, amounts, names,
+  references); NULL follows the general setting on/off; `1` with the general setting off; 3-month rule greys it; count 7
+  refused on save; `changedSinceSent`; `countAtConversion` for N = 5 with past dates; fiche plan max 6;
+  `quoteInstallmentsSchedule` rendering; the template boot step (verbatim block replaced, edited body untouched).
+- Client (`client/src/components/reservation/__tests__/FinanceSection.quote-installments.test.jsx`): switch, count field
+  refusal, schedule rendering from the payload, greyed state with its note.
+- E2E: one devis with the switch on, count 4, saved, PDF shows 4 rows.
+- Manual: devis fiche at ≤600, ~900, ≥1200.
+
+## 8. Out of scope
+
+- Editing dates or amounts on the devis (done on the reservation's card after conversion).
+- A general default count other than 3.
+- Plans of more than 6 installments already stored (kept).
+
+## 9. Open questions
+
+**Resolved (2026-12-17, Adrien, summary page):**
+1. General setting off → the devis switch stays available, off by default.
+2. Changing the switch or the count on a sent devis → allowed, with the note « Le client a la version envoyée : renvoyer le devis ».
+3. 3-month rule kept even when switched on by hand.
+4. 2 to 6 installments everywhere (devis and fiche), 3 by default.
