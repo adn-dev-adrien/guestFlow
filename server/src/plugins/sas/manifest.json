@@ -1,7 +1,7 @@
 {
   "id": "sas",
   "name": "Arrivée et départ guidés",
-  "version": "1.17.3",
+  "version": "1.17.2",
   "description": "Le sas pas à pas de l’accueil et du départ.",
   "icon": "door",
   "surfaces": [
@@ -278,10 +278,6 @@
     ],
     "1.17.2": [
       "Lit les réservations du cœur par les vues publiées.",
-      "Demande le SDK 2.90.0 de GuestFlow."
-    ],
-    "1.17.3": [
-      "Réorganisation interne du code du sas, sans changement visible.",
       "Demande le SDK 2.90.0 de GuestFlow."
     ]
   }
