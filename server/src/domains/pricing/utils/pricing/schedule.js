@@ -496,7 +496,9 @@ function planSchedule({
   // browser sends is still ignored on a frozen bucket (specs/sas/frozen-complement-trusts-client.md).
   if (complementAmountOverride !== null && complementAmountOverride !== undefined && complementAmountOverride !== '') {
     const overrideRaw = Number(complementAmountOverride);
-    if (Number.isFinite(overrideRaw)) resolvedComplementAmount = roundMoney(Math.max(0, overrideRaw));
+    // Rule 33: the floor is the tourist tax this quote routes to the complement — read from the quote itself, so a party that grew
+    // after the field was filled, or a caller that never saw the form, cannot bill below it.
+    if (Number.isFinite(overrideRaw)) resolvedComplementAmount = roundMoney(Math.max(0, roundMoney(taxInComplement), overrideRaw));
   }
 
   // The end-of-stay complement as it will be stored: what the departure SAS bills + what is STILL
