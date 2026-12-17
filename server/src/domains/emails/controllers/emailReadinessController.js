@@ -74,7 +74,6 @@ function buildController({ database, settingsModel }) {
     const addressUsed = uses('addressParagraph', 'hasAddressParagraph', 'propertyAddress');
     const addressNeeded = addressUsed && blank(settings.companyAddress);
     const accessNeeded = uses('accessParagraph', 'hasAccessParagraph');
-    const wifiNeeded = uses('arrivalWifiParagraph', 'hasArrivalWifiParagraph');
     const cautionUsed = uses('cautionNotReceived', 'cautionAmount');
     const cleaningUsed = uses('cleaningParagraph', 'hasCleaningParagraph');
     const towelsUsed = uses('bagList', 'hasBagList', 'hasTowelsIncluded');
@@ -110,9 +109,6 @@ function buildController({ database, settingsModel }) {
       }
       if (accessNeeded && blank(f.accessFr) && blank(f.accessCodeEncrypted)) {
         push({ id: `property.access:${p.id}`, check: 'arrival', label: `Accès — ${p.name}`, section: 'j2', propertyId: p.id, target: stayTab, soon: stay.soon });
-      }
-      if (wifiNeeded && Number(p.hasWifi == null ? 1 : p.hasWifi) !== 0 && blank(f.wifiName)) {
-        push({ id: `property.wifi:${p.id}`, check: 'arrival', label: `Wi-Fi — ${p.name}`, section: 'j2', propertyId: p.id, target: stayTab, soon: stay.soon });
       }
     }
 

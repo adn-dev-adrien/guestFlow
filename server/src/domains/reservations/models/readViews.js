@@ -105,7 +105,7 @@ const views = [
   {
     name: 'read_property_arrival_facts',
     sql: `SELECT
-      propertyId, address, accessFr, accessCodeEncrypted, wifiName
+      propertyId, address, accessFr, accessCodeEncrypted
       FROM property_arrival_facts`,
   },
 ];

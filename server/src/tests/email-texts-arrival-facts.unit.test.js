@@ -51,12 +51,11 @@ test('rule 3: three paragraphs composed from the facts, each omitted while its f
   const full = buildStayContent({ ...base, facts: { arrival: FACTS } });
   assert.match(full.vars.addressParagraph, /^- Adresse : 12 chemin des Prés, 42410 Pélussin\n {2}Itinéraire : https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=12%20chemin/);
   assert.equal(full.vars.accessParagraph, '- La clé est dans la boîte à côté de la porte.\n- Code de la boîte à clés : 4521');
-  assert.equal(full.vars.arrivalWifiParagraph, '- Wi-Fi : Gite-Invites, mot de passe : pres2026');
   const en = buildStayContent({ ...base, facts: { arrival: FACTS }, lang: 'en' });
   assert.equal(en.vars.accessParagraph, '- The key is in the box by the door.\n- Key box code: 4521');
 
   const empty = buildStayContent({ ...base, facts: { arrival: null } });
-  for (const name of ['addressParagraph', 'accessParagraph', 'arrivalWifiParagraph']) assert.equal(empty.vars[name], '');
+  for (const name of ['addressParagraph', 'accessParagraph']) assert.equal(empty.vars[name], '');
   assert.equal(empty.flags.hasAddressParagraph, false);
   const codeOnly = buildStayContent({ ...base, facts: { arrival: { accessCode: '12' } } });
   assert.equal(codeOnly.vars.accessParagraph, '- Code de la boîte à clés : 12');
@@ -80,7 +79,8 @@ test('rule 4: the neutral J-2 places the paragraphs; a template that does not na
   arrivalFactsModel.buildModel(db).save(1, FACTS);
   const after = render('arrival_reminder_1d');
   assert.match(after, /- Adresse : 12 chemin des Prés/);
-  assert.match(after, /- Code de la boîte à clés : 4521\n- Wi-Fi : Gite-Invites, mot de passe : pres2026\n- Pouvez-vous/);
+  assert.match(after, /- Code de la boîte à clés : 4521\n- Pouvez-vous/);
+  assert.doesNotMatch(after, /Wi-Fi|pres2026/);
   // A stored template written before (Solio's) knows nothing of them: same output with or without facts.
   db.prepare("UPDATE email_templates SET body = 'Bonjour {{clientFirstName}}.' WHERE stableKey = 'arrival_reminder_1d'").run();
   assert.equal(render('arrival_reminder_1d'), 'Bonjour Camille.');

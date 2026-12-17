@@ -1,0 +1,1 @@
+- **Stored e-mail templates and stay texts** (rule 40 of `specs/emails/guest-email-sequence.md`): a boot migration (`emails_without_wifi_v1`) strips the Wi-Fi blocks from every stored template and deletes the `noWifi` / `wifiParagraph` stay texts. Idempotent.

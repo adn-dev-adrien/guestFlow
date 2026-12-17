@@ -56,7 +56,7 @@ test('rule 2: a global save is what the emails say, and an empty text means no p
   assert.equal(content.vars.bagList, '- Vos serviettes de toilette', 'no item line, the towels line alone');
 });
 
-test('rule 3: a property overrides house, travelLight, parkingLine and noWifi; empty falls back', () => {
+test('rule 3: a property overrides house, travelLight, and parkingLine; empty falls back', () => {
   const { db, controller } = setup();
   call(controller.save, { params: { key: 'parkingLine' }, body: { fr: '- Parking à {{distance}} m.', en: '' } });
   call(controller.save, { params: { key: 'parkingLine' }, body: { fr: '- Garez-vous devant la grange.', en: '', propertyId: 1 } });
@@ -66,7 +66,7 @@ test('rule 3: a property overrides house, travelLight, parkingLine and noWifi; e
   assert.equal(renderStayText('parkingLine', 'en', { distance: 200 }, {}, facts.texts), '', 'the global EN text is empty, the override too');
   assert.equal(call(controller.save, { params: { key: 'cleaning.included' }, body: { fr: 'x', propertyId: 1 } }).status, 400);
   const own = call(controller.list, { query: { propertyId: '1' } }).body.texts;
-  assert.deepEqual(own.map((t) => t.key).sort(), ['house', 'noWifi', 'parkingLine', 'travelLight']);
+  assert.deepEqual(own.map((t) => t.key).sort(), ['house', 'parkingLine', 'travelLight']);
   assert.equal(own.find((t) => t.key === 'parkingLine').globalFr, '- Parking à {{distance}} m.');
 });
 

@@ -157,13 +157,11 @@ const VARIABLES = Object.freeze([
   { name: 'babyParagraph', label: 'Paragraphe lit bébé', in: ['j7'] },
   { name: 'bagList', label: 'Liste « À emporter »', in: ['j7'] },
   { name: 'travelLightParagraph', label: 'Paragraphe parking éloigné', in: ['j7'] },
-  { name: 'wifiParagraph', label: 'Paragraphe « pas de wifi »', in: ['j7'] },
   { name: 'localProductsParagraph', label: 'Paragraphe des propositions', in: ['j7'] },
   { name: 'kidsParagraph', label: 'Paragraphe enfants', in: ['j7'] },
   { name: 'parkingLine', label: 'Ligne parking', in: ['j2'] },
   { name: 'addressParagraph', label: 'Adresse et carte', in: ['j2'] },
   { name: 'accessParagraph', label: 'Accès au logement', in: ['j2'] },
-  { name: 'arrivalWifiParagraph', label: 'Wi-Fi', in: ['j2'] },
   { name: 'arrivalTimeParagraph', label: 'Heure d’arrivée, par réponse', in: ['j2'] },
   { name: 'arrivalTimeAppParagraph', label: 'Heure d’arrivée, dans l’application', in: ['j2'] },
   { name: 'routeAppParagraph', label: 'Itinéraire, dans l’application', in: ['j2'] },
@@ -252,13 +250,11 @@ const FLAGS = Object.freeze([
   { name: 'hasBabyParagraph', label: 'Si paragraphe lit bébé', in: ['j7'] },
   { name: 'hasBagList', label: 'Si liste « À emporter »', in: ['j7'] },
   { name: 'hasTravelLight', label: 'Si parking éloigné', in: ['j7'] },
-  { name: 'hasWifiParagraph', label: 'Si pas de wifi', in: ['j7'] },
   { name: 'hasLocalProducts', label: 'Si propositions', in: ['j7'] },
   { name: 'hasKidsParagraph', label: 'Si paragraphe enfants', in: ['j7'] },
   { name: 'hasParkingLine', label: 'Si ligne parking', in: ['j2'] },
   { name: 'hasAddressParagraph', label: 'Si adresse', in: ['j2'] },
   { name: 'hasAccessParagraph', label: 'Si accès', in: ['j2'] },
-  { name: 'hasArrivalWifiParagraph', label: 'Si Wi-Fi', in: ['j2'] },
   { name: 'hasArrivalTimeParagraph', label: 'Si heure d’arrivée par réponse', in: ['j2'] },
   { name: 'hasArrivalTimeAppParagraph', label: 'Si heure d’arrivée dans l’application', in: ['j2'] },
   { name: 'hasRouteAppParagraph', label: 'Si itinéraire dans l’application', in: ['j2'] },
@@ -295,8 +291,7 @@ const STAY_TOKEN_LABELS = Object.freeze({
   bedConfig: 'Lits', price: 'Prix', distance: 'Distance (m)', propertyFrom: 'Depuis le logement',
   propertyName: 'Logement', PropertyWith: 'Logement avec article (majuscule)', propertyWith: 'Logement avec article',
   list: 'Liste', date: 'Date', amount: 'Montant', link: 'Lien', platform: 'Plateforme', slots: 'Créneaux',
-  address: 'Adresse', mapUrl: 'Lien carte', access: 'Accès', code: 'Code', wifiName: 'Réseau Wi-Fi',
-  wifiPassword: 'Mot de passe Wi-Fi',
+  address: 'Adresse', mapUrl: 'Lien carte', access: 'Accès', code: 'Code',
 });
 
 // specs/emails/guest-email-texts-made-simple.md rule 11, reading of 2026-11-05 — own keys only: `constructor` or `__proto__`
@@ -315,11 +310,11 @@ const STAY_FLAG_LABELS = Object.freeze({
  */
 const VARIABLE_OF_TEXT = Object.freeze([
   ['beds.', 'bedsParagraph'], ['baby.', 'babyParagraph'], ['bag.', 'bagList'], ['travelLight', 'travelLightParagraph'],
-  ['noWifi', 'wifiParagraph'], ['offers.', 'localProductsParagraph'], ['parkingLine', 'parkingLine'], ['house', 'coffeeParagraph'],
+  ['offers.', 'localProductsParagraph'], ['parkingLine', 'parkingLine'], ['house', 'coffeeParagraph'],
   ['cleaning.', 'cleaningParagraph'], ['complement.', 'complementLine'], ['booked.', 'bookedOptionsParagraph'],
   ['review.', 'reviewParagraph'], ['instagram', 'instagramParagraph'], ['quietSinceDeparture', 'quietSinceDeparture'],
   ['gift.', 'giftVoucherOffer'], ['addressParagraph', 'addressParagraph'], ['accessParagraph', 'accessParagraph'],
-  ['wifiParagraph', 'arrivalWifiParagraph'], ['arrivalTimeParagraph', 'arrivalTimeParagraph'], ['arrivalTimeAppParagraph', 'arrivalTimeAppParagraph'], ['routeAppParagraph', 'routeAppParagraph'],
+  ['arrivalTimeParagraph', 'arrivalTimeParagraph'], ['arrivalTimeAppParagraph', 'arrivalTimeAppParagraph'], ['routeAppParagraph', 'routeAppParagraph'],
 ]);
 
 function variableOfStayText(key) {

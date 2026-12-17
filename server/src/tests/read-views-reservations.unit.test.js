@@ -24,7 +24,7 @@ const WHOLE_TABLE = ['reservations', 'reservation_nights', 'reservation_options'
 const NARROW = {
   cancellation_compensations: ['id', 'reservationId', 'status', 'expectedAmount', 'expectedDate', 'receivedAmount', 'receivedDate', 'origin'],
   refund_nettings: ['avoirId', 'refundId'],
-  property_arrival_facts: ['propertyId', 'address', 'accessFr', 'accessCodeEncrypted', 'wifiName'],
+  property_arrival_facts: ['propertyId', 'address', 'accessFr', 'accessCodeEncrypted'],
 };
 const NO_VIEW = ['repair_amounts', 'departure_line_deletes', 'line_id_sequence', 'reservation_number_retired'];
 
