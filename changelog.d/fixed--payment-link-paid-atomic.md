@@ -1,0 +1,1 @@
+- **A paid online link is flipped and booked in one transaction**: an error while booking no longer leaves the link `paid` with the stay unbooked; the next poll retries it. +1 server test.
