@@ -1,13 +1,16 @@
 /**
- * The e-mail of an invoice (specs/accounting/online-sale-invoices.md rules 26-28): the manual template `outside_invoice`, rendered from the facts a plugin hands it, with Qonto's PDF
- * attached by the plugin that sends it. The plugin states the facts; the core owns the words. Nothing here sends, and nothing leaves without the operator's click.
+ * The e-mail of an invoice (specs/accounting/online-sale-invoices.md rules 26-28, specs/accounting/sale-invoice-billing-address.md rule 13): the template `outside_invoice`, rendered from the facts a plugin
+ * hands it, with Qonto's PDF attached by the plugin that sends it. The plugin states the facts; the core owns the words. It leaves on the operator's click, or by itself — once per sale — when the
+ * template is in « auto » mode (`autoSendPolicy`, never bypassed).
  *
  *   isValidEmail(value)                                  → boolean
  *   attachmentName(number)                               → « F-2026-0231.pdf »
  *   factsOf({ firstName, number, saleLabel, amountCents }) → `(usedLang) => { vars, flags }` — for `ctx.mail.sendTemplate`; `saleLabel` is a string or `(lang) => string`
  *   preview({ to, lang, firstName, number, saleLabel, amountCents }) → { to, lang, subject, text, attachmentName }, or throws `ENGLISH_VERSION_MISSING` (an operator's click never leaves in the wrong language)
- *   createMailer({ kind, label, sendTemplate, find, pdf }) → { preview(id, body), send(id, body), resend({ mailKey, to }) } — the dialog, the send and the « Renvoyer » of a plugin's invoices.
- *       `find(id)` → null (no invoice) or `{ cancelled, number, amountCents, firstName, to, lang, saleLabel, clientLabel, placeLabel, ficheUrl?, saleId? }`;
+ *   settleWithin(promise, ms)                            → resolves when `promise` settles or after `ms`, whichever is first, never rejecting: how a mail waits for its invoice
+ *   createMailer({ kind, label, sendTemplate, find, pdf, markMailed }) → { preview(id, body), send(id, body), sendAuto(id), resend({ mailKey, to }) } — the dialog, the send, the automatic send and the « Renvoyer » of a plugin's invoices.
+ *       `find(id)` → null (no invoice) or `{ cancelled, mailed, number, amountCents, firstName, to, lang, saleLabel, clientLabel, placeLabel, ficheUrl?, saleId? }`;
+ *       `markMailed(id)` records that the invoice reached the customer (by this mail or by the one that carries it);
  *       `pdf(id)` → `{ bytes }` or `{ error, status, code }`. The mail is traced under `kind` (`<kind>:<id>` is its mail key) and resent with the PDF read again.
  */
 
@@ -50,8 +53,15 @@ const refusal = (status, code, error) => ({ status, body: { error, code } });
 const refusedByOwner = (message) => Object.assign(new Error(message), { refused: true });
 const ENGLISH_MISSING = 'Le modèle n’a pas de version anglaise.';
 
+/** Rule 12 of sale-invoice-billing-address — a mail waits for its invoice, at most `ms`: a slow or failing issuer never holds the voucher or the confirmation back. */
+function settleWithin(promise, ms) {
+  let timer;
+  const limit = new Promise((resolve) => { timer = setTimeout(resolve, ms); });
+  return Promise.race([Promise.resolve(promise).catch(() => {}), limit]).finally(() => clearTimeout(timer));
+}
+
 function createMailer({
-  kind, label, sendTemplate, find, pdf,
+  kind, label, sendTemplate, find, pdf, markMailed = () => {},
 }) {
   function checked(id, body = {}) {
     const facts = find(id);
@@ -103,11 +113,42 @@ function createMailer({
     try {
       const done = await deliver(id, { to, lang, facts });
       if (done && done.skipped === 'disabled') return refusal(409, 'TEMPLATE_DISABLED', 'Le modèle de l’e-mail est désactivé.');
+      markMailed(id);
       return { status: 200, body: { sent: true, to } };
     } catch (err) {
       if (err && err.pdf) return refusal(err.pdf.status, err.pdf.code, err.pdf.error);
       if (err && err.code === 'ENGLISH_VERSION_MISSING') return refusal(422, 'ENGLISH_MISSING', ENGLISH_MISSING);
       return refusal(502, 'MAIL_FAILED', 'L’e-mail n’a pas pu partir.');
+    }
+  }
+
+  const sending = new Set();
+
+  /**
+   * Rule 13 — the invoice of a sale issued after its mail left, sent to the customer alone: when the template sends by itself, the sale has an invoice nobody mailed yet and the customer an address.
+   * Never throws. → `{ sent: true }` | `{ skipped: <why> }`.
+   */
+  async function sendAuto(id) {
+    const key = String(id);
+    if (sending.has(key)) return { skipped: 'in-progress' };
+    sending.add(key);
+    try {
+      const facts = find(id);
+      if (!facts || facts.cancelled) return { skipped: 'no-invoice' };
+      if (facts.mailed) return { skipped: 'already-mailed' };
+      if (!isValidEmail(facts.to)) return { skipped: 'no-address' };
+      const { stableKeyAutoSends } = require('./autoSendPolicy');
+      if (!stableKeyAutoSends(require('../models/emailTemplatesModel'), STABLE_KEY)) return { skipped: 'manual' };
+      const done = await deliver(id, { to: facts.to.trim(), lang: facts.lang, facts });
+      if (done && done.skipped === 'disabled') return { skipped: 'disabled' };
+      markMailed(id);
+      return { sent: true };
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.warn(`[invoice-mail] ${kind}:${id} not sent by itself:`, err && err.message);
+      return { skipped: 'failed' };
+    } finally {
+      sending.delete(key);
     }
   }
 
@@ -126,9 +167,9 @@ function createMailer({
     }
   }
 
-  return { preview: previewOf, send, resend };
+  return { preview: previewOf, send, sendAuto, resend };
 }
 
 module.exports = {
-  STABLE_KEY, isValidEmail, attachmentName, factsOf, preview, createMailer,
+  STABLE_KEY, isValidEmail, attachmentName, factsOf, preview, settleWithin, createMailer,
 };

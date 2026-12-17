@@ -1,0 +1,2 @@
+- `gift_voucher_orders.billing` and `gift_vouchers.invoiceMailedAt` and `resource_bookings.invoiceMailedAt` (TEXT NULL) are added; a voucher or a booking in `needs-address` goes back to `pending` (the next hourly pass invoices it). The invoice mails already sent by hand are recorded in `invoiceMailedAt`.
+- The `outside_invoice` template ships in « auto » mode for new installations; an existing template keeps its stored mode (set it to « Auto » in the e-mail templates to send invoices by itself).

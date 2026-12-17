@@ -58,7 +58,9 @@ test('rule 14 — an individual client, an HT invoice whose lines add up to the 
   const [clientCall, invoiceCall, paidCall] = calls;
   assert.equal(clientCall.body.kind, 'individual');
   assert.equal(clientCall.body.last_name, 'Martin');
-  assert.equal('billing_address' in clientCall.body, false, 'rule 25 — no partial address is sent');
+  assert.deepEqual(clientCall.body.billing_address, {
+    street_address: '.', zip_code: '.', city: '.', country_code: 'FR',
+  }, 'sale-invoice-billing-address rule 7 — Qonto refuses no address: every missing field is the placeholder');
   assert.equal(clientCall.headers['X-Qonto-Idempotency-Key'], uuidKey('resource-booking:5:invoice:0', 'client', 'Martin', 'Claire', '', '', '', 'FR'));
   assert.deepEqual(invoiceCall.body.items.map((i) => i.unit_price.value), ['41.67', '58.33', '-20.83']);
   assert.equal(invoiceCall.body.payment_methods.iban, 'FR7600000000000000000000000');
@@ -85,11 +87,11 @@ test('rule 14 (Q3) — a refused negative line is folded into the lines, same to
   assert.ok(second.body.items.every((i) => Number(i.unit_price.value) > 0));
 });
 
-test('rules 14, 25 — Qonto\'s refusals become the codes the seller shows', async () => {
+test('rules 14, 25 — Qonto\'s refusals become the codes the seller shows; an address refusal is no longer a state of its own', async () => {
   const refuse = (status, body) => async (url) => (url.endsWith('/v2/clients')
     ? { ok: false, status, text: async () => JSON.stringify(body), headers: { get: () => null } }
     : { ok: true, status: 200, text: async () => '{}' });
-  await assert.rejects(quietly(() => issuerOn(clientOf(refuse(422, { errors: [{ source: 'billing_address.zip_code' }] }))).issue(REQUEST)), { code: 'ISSUER_NEEDS_ADDRESS' });
+  await assert.rejects(quietly(() => issuerOn(clientOf(refuse(422, { errors: [{ source: 'billing_address.zip_code' }] }))).issue(REQUEST)), { code: 'ISSUER_REFUSED' });
   await assert.rejects(quietly(() => issuerOn(clientOf(refuse(403, { error: 'insufficient_scope' }))).issue(REQUEST)), { code: 'ISSUER_REAUTH' });
 });
 

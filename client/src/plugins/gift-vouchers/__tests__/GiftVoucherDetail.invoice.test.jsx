@@ -19,7 +19,7 @@ const withInvoice = (invoice, over = {}) => detail({ invoice, ...over });
 const show = (voucher, onChange = vi.fn()) => renderWithShell(<GiftVoucherDetail voucher={voucher} onChange={onChange} />);
 const attachment = (over = {}) => ({ state: 'attached', creditLabel: 'Mollie', parts: [{ part: 'immediate', settledLabel: '12/11', state: 'attached' }], paidLabel: '08/11', ...over });
 const issued = (over = {}) => ({
-  number: 'F-2026-0232', state: 'issued', error: null, attachment: attachment(), creditNoteDue: false, mailable: true, canOpen: true, billing: null, ...over,
+  number: 'F-2026-0232', state: 'issued', error: null, attachment: attachment(), creditNoteDue: false, mailable: true, canOpen: true, ...over,
 });
 
 test('rule 21 — a voucher sold before the invoices shows no « Facture » row', () => {
@@ -48,27 +48,22 @@ test('rule 19 — waiting while Qonto is not connected or does not answer: « Fa
   show(withInvoice({ state: 'pending', number: null, error: 'Facturation Qonto non connectée.', attachment: null }), onChange);
   expect(screen.getByText('Facture en attente : Facturation Qonto non connectée.')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
-  await waitFor(() => expect(giftVouchersApi.issueInvoice).toHaveBeenCalledWith(1, {}));
+  await waitFor(() => expect(giftVouchersApi.issueInvoice).toHaveBeenCalledWith(1));
   await waitFor(() => expect(onChange).toHaveBeenCalled());
 });
 
-test('rule 19 — Qonto asks for an address: the three fields, each required, and the typed address goes with the issue', async () => {
+test('sale-invoice-billing-address rule 9 — no address is asked any more: a refused invoice shows Qonto\'s message and « Créer la facture » issues it again', async () => {
   giftVouchersApi.issueInvoice.mockResolvedValue({ ok: true });
   show(withInvoice({
-    state: 'needs-address', number: null, error: null, attachment: null, billing: { street: '', postcode: '', city: '' },
+    state: 'failed', number: null, error: 'Qonto a refusé la facture : billing_address.', attachment: null,
   }));
-  expect(screen.getByText('Qonto demande l’adresse de facturation pour émettre la facture.')).toBeInTheDocument();
+  expect(screen.getByText('Facture non créée : Qonto a refusé la facture : billing_address.')).toBeInTheDocument();
+  expect(screen.queryByLabelText('Code postal')).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: 'Créer la facture' }));
-  expect(screen.getAllByText('Requis par Qonto.')).toHaveLength(3);
-  expect(giftVouchersApi.issueInvoice).not.toHaveBeenCalled();
-  await userEvent.type(screen.getByLabelText('Adresse'), '1 rue du Lac');
-  await userEvent.type(screen.getByLabelText('Code postal'), '20100');
-  await userEvent.type(screen.getByLabelText('Ville'), 'Sartène');
-  await userEvent.click(screen.getByRole('button', { name: 'Créer la facture' }));
-  await waitFor(() => expect(giftVouchersApi.issueInvoice).toHaveBeenCalledWith(1, { billing: { street: '1 rue du Lac', postcode: '20100', city: 'Sartène' } }));
+  await waitFor(() => expect(giftVouchersApi.issueInvoice).toHaveBeenCalledWith(1));
 });
 
-test('rule 19 — a refused invoice (Qonto computed another total) is an error with Qonto\'s message and no retry', () => {
+test('rule 19 — a refused invoice (Qonto computed another total) is an error with Qonto\'s message, no « Réessayer »', () => {
   show(withInvoice({
     state: 'failed', number: null, error: 'Le total calculé par Qonto diffère : facture annulée.', attachment: null,
   }));

@@ -65,6 +65,7 @@ function createIssuance({
       visualVersions: visualVersionsOf(campaign),
       promoCode: order.promoCode || null,
       discountCents: Number(order.discountCents) || 0,
+      invoiceBilling: order.billing || null,
     });
     movements.append({
       voucherId, kind: 'issue', amountCents: order.amountCents, actor, idempotencyKey, note,

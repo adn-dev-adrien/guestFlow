@@ -10,7 +10,6 @@
  *   offered       boolean — rule 13 holds for the payment being typed
  *   checked       boolean — « Créer la facture » ticked
  *   onCheck       (bool) => void
- *   addressAsked  boolean — Qonto refused without an address: the client's own (specs/resources/outside-booking-client-record.md rule 20 — no address is typed here any more)
  *   internalCash  boolean — the server answers `INTERNAL_CASH` for the payment (typed or stored)
  *   reason        string | null — the server's refusal for the payment typed (`invoiceable.reason`, not `silent`); shown instead of the
  *                 « une fois le paiement saisi » caption, which stays for a payment not typed yet
@@ -26,8 +25,8 @@
  *   onPickTransaction (transactionId) => void
  *   busy          boolean
  *
- * A booking whose invoice was owed at payment and is not made yet carries `booking.invoiceAuto` (`pending | needs-address | failed`, online-sale-invoices rules 1-2):
- * « Facture en attente » + « Réessayer », the address fields + « Créer la facture », or Qonto's own message. A cancelled invoice keeps « Voir la facture » and
+ * A booking whose invoice was owed at payment and is not made yet carries `booking.invoiceAuto` (`pending | failed`, online-sale-invoices rules 1-2):
+ * « Facture en attente » + « Réessayer », or Qonto's own message (a billing detail the client record lacks goes to Qonto as a placeholder, sale-invoice-billing-address rule 7). A cancelled invoice keeps « Voir la facture » and
  * « Ouvrir dans Qonto » (no mail, rule 23) above whatever lets the operator issue a new one.
  */
 import React, { useLayoutEffect, useRef, useState } from 'react';
@@ -68,7 +67,7 @@ function InvoiceBlockContent(props) {
 }
 
 function InvoiceToMake({
-  booking = null, qontoReady, offered, checked, onCheck, addressAsked = false, internalCash = false, reason = null,
+  booking = null, qontoReady, offered, checked, onCheck, internalCash = false, reason = null,
   pending = false, cardDay = '', onIssue, onAttach, onPickTransaction, busy = false,
 }) {
   const invoice = booking && booking.invoice && !booking.invoice.cancelled ? booking.invoice : null;
@@ -103,14 +102,6 @@ function InvoiceToMake({
         </Alert>
       );
     }
-    if (auto.state === 'needs-address') {
-      return (
-        <Box sx={{ display: 'grid', gap: 1.25 }}>
-          <Alert severity="warning">Qonto demande l’adresse du client pour émettre la facture : complétez-la sur sa fiche (carte Client), puis créez la facture.</Alert>
-          <Box><Button variant="contained" onClick={onIssue} disabled={busy} sx={{ minHeight: 44, width: { xs: '100%', sm: 'auto' } }}>Créer la facture</Button></Box>
-        </Box>
-      );
-    }
     if (auto.state === 'failed') {
       return (
         <Box sx={{ display: 'grid', gap: 1.25 }}>
@@ -132,7 +123,6 @@ function InvoiceToMake({
   const stored = Boolean(booking && booking.payment);
   return (
     <Box sx={{ display: 'grid', gap: 1.25 }} aria-busy={pending || undefined} data-pending-block={pending ? '' : undefined}>
-      {addressAsked && <Alert severity="error">Paiement enregistré. La facture n'a pas été créée : Qonto demande l'adresse du client (à compléter sur sa fiche).</Alert>}
       {stored ? (
         <Box>
           <Button variant="outlined" onClick={onIssue} disabled={busy || pending} sx={{ minHeight: 44 }}>Créer la facture</Button>

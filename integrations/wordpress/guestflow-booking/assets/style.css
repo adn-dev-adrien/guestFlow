@@ -413,6 +413,12 @@ button.gf-cal-day.gf-shake { animation: gf-shake .32s cubic-bezier(.36, .07, .19
 .gf-gv-amt input.gf-gv-amount-input { font-size: max(16px, 1.75rem); font-weight: 600; min-height: 60px; padding-right: 2.75rem; font-variant-numeric: tabular-nums; }
 .gf-gv-amt span { position: absolute; right: .9rem; top: 50%; transform: translateY(-50%); font-size: 1.4rem; color: var(--gfb-muted); pointer-events: none; }
 .gf-gv-group-label { font-size: .9rem; font-weight: 600; margin-bottom: .35rem; }
+/* « Facturation »: the fields stack; from 480 px the postcode (⅓) and the city (⅔) share a row (sale-invoice-billing-address rule 4). */
+.gf-gv-billing { display: grid; gap: 1rem; }
+.gf-gv-billing > * { margin: 0; }
+.gf-gv-postcity { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+@container gf-host (min-width: 480px) { .gf-gv-postcity { grid-template-columns: 1fr 2fr; } }
+.gf-gv-field select { min-height: 48px; }
 /* « Personnes » of the purchase form: the label above its stepper, like the other groups. */
 .gf-gv-people { margin: .75rem 0; }
 .gf-gv-ideas { display: grid; gap: .25rem; }

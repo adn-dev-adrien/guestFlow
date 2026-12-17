@@ -18,16 +18,16 @@ const iso = (date) => (date instanceof Date ? date.toISOString() : date);
 function createOrdersModel(db, { now = () => new Date() } = {}) {
   /** → `{ id, token }`. */
   function create({
-    amountCents, recipientFirstName = '', recipientLastName = '', senderName = '', message = '', email = '', language = 'fr', visitorHash = null, source, paymentMethod = null, createdBy = 'public', campaignId = null, contents = { kind: 'lodging' }, vatLines = null, promoCode = null, discountCents = 0,
+    amountCents, recipientFirstName = '', recipientLastName = '', senderName = '', message = '', email = '', language = 'fr', visitorHash = null, source, paymentMethod = null, createdBy = 'public', campaignId = null, contents = { kind: 'lodging' }, vatLines = null, promoCode = null, discountCents = 0, billing = null,
   }) {
     const token = crypto.randomBytes(TOKEN_BYTES).toString('base64url');
     const { lastInsertRowid } = db.prepare(`
       INSERT INTO gift_voucher_orders (publicTokenHash, publicTokenEncrypted, amountCents, recipientName, recipientFirstName, recipientLastName, senderName, message, email,
-        language, visitorHash, source, paymentMethod, state, createdAt, createdBy, campaignId, contents, vatLines, promoCode, discountCents)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, COALESCE(?, (SELECT id FROM gift_voucher_campaigns WHERE kind = 'lodging' AND oneShot = 0 ORDER BY id LIMIT 1)), ?, ?, ?, ?)
+        language, visitorHash, source, paymentMethod, state, createdAt, createdBy, campaignId, contents, vatLines, promoCode, discountCents, billing)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, COALESCE(?, (SELECT id FROM gift_voucher_campaigns WHERE kind = 'lodging' AND oneShot = 0 ORDER BY id LIMIT 1)), ?, ?, ?, ?, ?)
     `).run(hashToken(token), encrypt(token), amountCents, recipientFirstName, recipientFirstName, recipientLastName, senderName, message, email, language,
       visitorHash, source, paymentMethod, iso(now()), String(createdBy), campaignId, JSON.stringify(contents),
-      vatLines ? JSON.stringify(vatLines) : null, promoCode, discountCents);
+      vatLines ? JSON.stringify(vatLines) : null, promoCode, discountCents, billing ? JSON.stringify(billing) : null);
     return { id: Number(lastInsertRowid), token };
   }
 

@@ -93,12 +93,18 @@ function register(ctx) {
   const scheduling = lazy(() => schedulingModel.create(ctx.db));
   const planningCards = lazy(() => planningCardsModel.buildModel(ctx.db));
   const reservations = sdk.coreModule('reservationsModel');
-  const invoicing = lazy(() => createInvoicing({ bookings, visits }));
+  const invoicing = lazy(() => createInvoicing({ bookings, visits, onIssued: (bookingId) => invoiceLater(bookingId) }));
   const calendarItems = lazy(() => createCalendarItemsModel(ctx.db));
   // specs/accounting/online-sale-invoices.md rules 26-28 — the invoice of a booking by e-mail, sent by GuestFlow with Qonto's PDF.
   const invoiceMail = lazy(() => createInvoiceMail({
     db: ctx.db, bookings, visits, invoicing, sendTemplate: (mail) => ctx.mail.sendTemplate(mail),
   }));
+  // Sale-invoice-billing-address rule 13 — an invoice issued after the confirmation left goes to the customer alone; a site session whose confirmation is still on its way carries it instead.
+  async function invoiceLater(bookingId) {
+    const order = ctx.db.prepare("SELECT ref FROM resource_session_orders WHERE bookingId = ? AND state = 'booked'").get(Number(bookingId));
+    if (order && ctx.mail.sentCount(`session-booking:${order.ref}`) === 0) return;
+    await invoiceMail().sendAuto(bookingId);
+  }
   const controller = lazy(() => createController({
     bookings, calendarItems, scheduling, planningCards, reservations, invoicing, invoiceMail, equipment: equipmentRules,
     cancellation: (bookingId) => publicSessions().cancellationOf(bookingId),
@@ -267,6 +273,9 @@ function register(ctx) {
     suggest: (resourceId) => sdk.coreModule('suggestedArticles').resolve({ context: { kind: 'resource', id: resourceId }, customerContext: 'external' }),
     notify,
     sendTemplate: (mail) => ctx.mail.sendTemplate(mail),
+    invoiceFile: (bookingId) => invoicing().invoiceFile(bookingId),
+    invoiceIssuing: (bookingId) => invoicing().issuingNow(bookingId),
+    invoiceMailed: (bookingId) => bookings().setInvoiceMailed(bookingId, new Date().toISOString()),
     address: () => sdk.core.settings.companyAddress(),
     companyName: () => String(settingsModel().read().companyName || '').trim() || 'GuestFlow',
     basketSource: SESSION_SOURCE,

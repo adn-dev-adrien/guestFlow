@@ -84,14 +84,14 @@ test('rule 16 — a failed issue leaves no number and no frozen booking', async 
   assert.equal(row.paid, true);
 });
 
-test('rule 25 — Qonto asks for the address: 422, the payment stays, the booking is not frozen', async () => {
-  const err = Object.assign(new Error("Qonto demande l'adresse de facturation pour émettre la facture."), { code: 'ISSUER_NEEDS_ADDRESS' });
+test('rule 25 — Qonto refuses the invoice: 422 with its message, the payment stays, the booking is not frozen', async () => {
+  const err = Object.assign(new Error('Qonto a refusé la facture.'), { code: 'ISSUER_REFUSED' });
   const { model, resourceId, invoicing } = setup({ async issue() { throw err; } });
   const id = book(model, resourceId);
   model.recordPayment(id, { tenders: card(12000) });
   const out = await invoicing.issue(id);
   assert.equal(out.status, 422);
-  assert.equal(out.code, 'QONTO_NEEDS_ADDRESS');
+  assert.equal(out.code, 'ISSUER_REFUSED');
   assert.equal(model.findById(id).paid, true);
   assert.equal(model.findById(id).frozen, false);
 });
