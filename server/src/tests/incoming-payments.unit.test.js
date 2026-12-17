@@ -134,7 +134,7 @@ test('rule 23 — the core\'s kinds: an unpaid instalment on its due date, a pla
   const out = buildModel(db).get({ today: TODAY });
   const lines = out.clients.flatMap((c) => c.stays.map((s) => ({ client: c.name, stay: s.reservationId, items: s.items })));
   const mine = lines.find((l) => l.stay === planned).items;
-  assert.deepEqual(mine.map((i) => [i.natureLabel, i.state]), [['Échéance 2 sur 3', 'late'], ['Échéance 1 sur 3', 'upcoming']]);
+  assert.deepEqual(mine.map((i) => [i.natureLabel, i.state]), [['Échéance 2', 'late'], ['Acompte', 'upcoming']]);
   assert.equal(mine[0].stateLabel, 'En retard de 6 j');
   assert.equal(mine[1].stateLabel, 'Dans 5 jours');
   const payout = lines.find((l) => l.stay === booking).items[0];
@@ -160,7 +160,7 @@ test('rule 24 — recently received instalments by transfer or cheque, a platfor
   instalment(planned, 3, at(-50), { paid: true, paidDate: at(-45), paidMethod: 'transfer' });
   const out = buildModel(db).get({ today: TODAY, recent: true });
   const items = out.clients.flatMap((c) => c.stays.flatMap((s) => s.items));
-  assert.deepEqual(items.map((i) => i.natureLabel), ['Échéance 1 sur 3']);
+  assert.deepEqual(items.map((i) => i.natureLabel), ['Acompte']);
   assert.equal(items[0].stateLabel, `Reçu le ${at(-4).slice(8, 10)}/${at(-4).slice(5, 7)}`);
 });
 

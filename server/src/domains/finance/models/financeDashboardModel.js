@@ -21,6 +21,7 @@ const { curveAxis, dayOffset } = require('../utils/financeCurveAxis');
 const { bookingChannelOf } = require('../../../shared/attributionChannel');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { round2 } = require('../../pricing/utils/paymentStatus');
+const { installmentLabel } = require('../../pricing/utils/installmentPlan');
 const { parseNotes } = require('../../pricing/utils/midStayExtras');
 const { parseGroup } = require('../../pricing/utils/arrivalPaymentGroup');
 const { arrivalPaymentAdjustment, platformPenalty, remainingToPay, soldeCommissionOnBooks } = require('../../pricing/utils/reservationSettlement');
@@ -818,7 +819,7 @@ function createDashboardModel(database, finance) {
       if (r.complementPaid && !r.complementPaidCash && !splitBuckets.has('complement')) add(r.complementPaidDate, 'complement', 'Complément', Number(r.complementAmount || 0));
       if (r.endOfStayComplementPaid && !r.endOfStayComplementPaidCash && !splitBuckets.has('endOfStayComplement')) add(r.endOfStayComplementPaidDate, 'endOfStay', 'Complément fin de séjour', Number(r.endOfStayComplementAmount || 0));
       for (const i of installments.filter((x) => x.reservationId === r.id && !splitInstallments.has(String(x.id)))) {
-        add(i.paidDate, 'installment', `Échéance ${i.number}/${i.count}`, Number(i.amountCents || 0) / 100);
+        add(i.paidDate, 'installment', installmentLabel(i.number, i.count), Number(i.amountCents || 0) / 100);
       }
       for (const n of parseNotes(r.midStaySettledNotes)) {
         if (Number(n.paidCash || 0) === 0 && !splitNotes.has(String(n.id))) add(n.paidDate, 'note', 'Note en séjour', Number(n.total) || 0);

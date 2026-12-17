@@ -16,7 +16,7 @@ const INSTALLMENTS = [
   // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   { number: 2, label: 'Échéance 2', amount: 413, dueDate: '2027-01-12', suffix: 'ECH2', reference: '2026-12-004 ECH2' },
   // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
-  { number: 3, label: 'Échéance 3', amount: 414, dueDate: '2027-02-11', suffix: 'ECH3', reference: '2026-12-004 ECH3' },
+  { number: 3, label: 'Solde', amount: 414, dueDate: '2027-02-11', suffix: 'SOLDE', reference: '2026-12-004 SOLDE' },
 ];
 // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
 const OFFER = { full: { amount: 1240, dueDate: '2026-12-13', reference: '2026-12-004 INTEGRAL' }, installments: INSTALLMENTS };
@@ -51,7 +51,7 @@ test('installments offered, no acompte: Option 1 — Paiement intégral, then Op
     // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
     ['2e échéance :', 413, '2027-01-12', '2026-12-004 ECH2'],
     // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
-    ['3e échéance :', 414, '2027-02-11', '2026-12-004 ECH3'],
+    ['Solde :', 414, '2027-02-11', '2026-12-004 SOLDE'],
   ]);
   assert.deepEqual(blocks[1].notes, [
     'Le règlement de l\'acompte bloque vos dates ; sans lui, elles restent ouvertes à la réservation.',
@@ -87,7 +87,7 @@ test('the English labels read the same two choices', () => {
   const blocks = resolvePaymentBlocks(devis({ pdfLanguage: 'en' }), EN);
   assert.equal(blocks[0].heading, 'Option 1 — Full payment');
   assert.equal(blocks[1].heading, 'Option 2 — Three instalments');
-  assert.deepEqual(blocks[1].rows.map((r) => r.label), ['Deposit:', '2nd instalment:', '3rd instalment:']);
+  assert.deepEqual(blocks[1].rows.map((r) => r.label), ['Deposit:', '2nd instalment:', 'Balance:']);
 });
 
 async function drawnTexts(full) {
@@ -105,7 +105,7 @@ async function drawnTexts(full) {
 
 test('rendering: the two choices, the references and the bank block are all drawn', async () => {
   const texts = await drawnTexts(devis());
-  for (const expected of ['Option 1 — Paiement intégral', 'Option 2 — En 3 fois', 'Libellé du virement : 2026-12-004 INTEGRAL', 'Libellé du virement : 2026-12-004 ECH3', 'COORDONNÉES BANCAIRES']) {
+  for (const expected of ['Option 1 — Paiement intégral', 'Option 2 — En 3 fois', 'Libellé du virement : 2026-12-004 INTEGRAL', 'Libellé du virement : 2026-12-004 SOLDE', 'COORDONNÉES BANCAIRES']) {
     assert.ok(texts.some((t) => t.includes(expected)), expected);
   }
 });

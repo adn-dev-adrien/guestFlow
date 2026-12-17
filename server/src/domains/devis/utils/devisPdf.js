@@ -1240,7 +1240,7 @@ function __resolvePaymentBlocks(full, L) {
 
   const choiceRows = isFullPayment ? rows.map((row) => ({ ...row, note: L.optionFullSecuresDates })) : rows;
   const installmentRows = installments.map((item, index) => ({
-    label: L.installmentLabel(item.number),
+    label: L.installmentLabel(item.number, installments.length),
     amount: item.amount,
     dueDate: item.dueDate,
     reference: item.reference,

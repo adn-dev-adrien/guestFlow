@@ -172,7 +172,7 @@ test('rule 5 — the ledger shows one row per installment instead of the acompte
   const keys = ledger.rows.map((r) => r.key);
   assert.deepEqual(keys.slice(0, 3), ['installment-1', 'installment-2', 'installment-3']);
   assert.ok(!keys.includes('deposit') && !keys.includes('balance'));
-  assert.deepEqual(ledger.rows.slice(0, 3).map((r) => r.label), ['Échéance 1/3', 'Échéance 2/3', 'Échéance 3/3']);
+  assert.deepEqual(ledger.rows.slice(0, 3).map((r) => r.label), ['Acompte', 'Échéance 2', 'Solde']);
   assert.deepEqual(ledger.rows.slice(0, 3).map((r) => r.amount), [334, 334, 333.5]);
   assert.equal(ledger.rows[0].state, 'paid');
   assert.equal(ledger.rows[0].paidDate, '2026-10-27');

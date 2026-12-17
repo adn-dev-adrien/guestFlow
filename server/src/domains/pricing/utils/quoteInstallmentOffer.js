@@ -12,7 +12,7 @@
  */
 const { daysBetween } = require('./paymentSchedule');
 const { addDaysToIsoDate } = require('./devisHelpers');
-const { splitEuros, installmentsAllowedFor } = require('./installmentPlan');
+const { splitEuros, installmentsAllowedFor, installmentLabel } = require('./installmentPlan');
 const { buildReference, installmentSuffix } = require('./transferReference');
 const { roundMoney } = require('../../../shared/money');
 
@@ -55,10 +55,10 @@ function offerInstallments({ enabled, direct, open, startDate, validUntil, today
     daysToArrival: span,
     installments: shares.map((share, index) => {
       const number = index + 1;
-      const suffix = installmentSuffix(number);
+      const suffix = installmentSuffix(number, COUNT);
       return {
         number,
-        label: number === 1 ? 'Acompte' : `Échéance ${number}`,
+        label: installmentLabel(number, COUNT),
         amount: share / 100,
         dueDate: addDaysToIsoDate(anchor, offsets[index]),
         suffix,

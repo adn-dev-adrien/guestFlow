@@ -20,9 +20,9 @@ test('rule 22 — without a plan the stay is settled in full; with one, « En N 
 });
 
 test('rule 8 — the first installment is the Acompte, the others Échéance n', () => {
-  assert.deepEqual([1, 2, 3].map((n) => installmentLabel(n)), ['Acompte', 'Échéance 2', 'Échéance 3']);
+  assert.deepEqual([1, 2, 3].map((n) => installmentLabel(n, 3)), ['Acompte', 'Échéance 2', 'Solde']);
   const rows = payload([row(1, 41300), row(2, 41300), row(3, 41400)]).installments;
-  assert.deepEqual(rows.map((r) => r.label), ['Acompte', 'Échéance 2', 'Échéance 3']);
+  assert.deepEqual(rows.map((r) => r.label), ['Acompte', 'Échéance 2', 'Solde']);
 });
 
 test('rule 8 — an acompte collected before the plan keeps the name for itself: the plan\'s first row is an Échéance', () => {
@@ -33,7 +33,7 @@ test('rule 8 — an acompte collected before the plan keeps the name for itself:
 
 test('rule 23 — each row carries its reference when the stay has a number', () => {
   const rows = payload([row(1, 41300), row(2, 41300), row(3, 41400)], { referenceNumber: '2026-12-004' }).installments;
-  assert.deepEqual(rows.map((r) => r.reference), ['2026-12-004 ACOMPTE', '2026-12-004 ECH2', '2026-12-004 ECH3']);
+  assert.deepEqual(rows.map((r) => r.reference), ['2026-12-004 ACOMPTE', '2026-12-004 ECH2', '2026-12-004 SOLDE']);
   assert.deepEqual(payload([row(1, 124000)]).installments.map((r) => r.reference), [null]);
 });
 

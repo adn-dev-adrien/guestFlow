@@ -10,6 +10,7 @@ const pluginIncoming = require('../utils/pluginIncomingPayments');
 const { platformPenalty } = require('../../pricing/utils/reservationSettlement');
 const { normalizePayoutDueDays, DEFAULT_PAYOUT_DUE_DAYS } = require('../../../shared/platformPayout');
 const { addDaysToIsoDate } = require('../../pricing/utils/devisHelpers');
+const { installmentLabel } = require('../../pricing/utils/installmentPlan');
 const { platformDisplayName } = require('../../../shared/attributionChannel');
 
 const RECENT_DAYS = 30;
@@ -49,7 +50,7 @@ function buildModel(database) {
        ORDER BY i.reservationId, i.number`).all(...(recent ? [since, ...RECEIVED_BY_BANK] : []));
     return rows.map((i) => ({
       key: `installment:${i.id}`, kind: 'installment', kindLabel: 'Échéance', icon: 'calendar',
-      natureLabel: `Échéance ${i.number} sur ${i.count}`, natureDetail: 'Paiement en plusieurs fois',
+      natureLabel: installmentLabel(i.number, i.count), natureDetail: 'Paiement en plusieurs fois',
       reservationId: i.reservationId, amountCents: Number(i.amountCents), expectedDate: i.dueDate,
       receivedDate: i.paid ? i.paidDate : null,
     }));

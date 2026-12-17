@@ -37,7 +37,7 @@ test('rule 13 — the default reference follows what is asked: acompte, solde, p
   assert.equal(build({ ...stay, depositAmount: 0, balanceAmount: 1240 }, BANK).vars.transferReference, '202612007 INTEGRAL');
   // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   const installment = { number: 3, count: 3, amount: 414, dueDate: '2027-02-18', schedule: [{ number: 3, dueDate: '2027-02-18', amount: 414, paid: false }] };
-  assert.equal(build(stay, BANK, { installment }).vars.transferReference, '202612007 ECH3');
+  assert.equal(build(stay, BANK, { installment }).vars.transferReference, '202612007 SOLDE');
 });
 
 test('rule 13 — without an IBAN there is no block: the flag is off and the reference empty', () => {
@@ -64,7 +64,7 @@ test('rules 6-8, 12 — a devis that offers installments carries the two choices
   assert.equal(offered.flags.offersInstallments, true);
   assert.equal(offered.vars.quoteFullReference, '2026-12-004 INTEGRAL');
   assert.equal(offered.vars.quoteInstallment1Reference, '2026-12-004 ACOMPTE');
-  assert.equal(offered.vars.quoteInstallment3Reference, '2026-12-004 ECH3');
+  assert.equal(offered.vars.quoteInstallment3Reference, '2026-12-004 SOLDE');
   assert.match(offered.vars.quoteInstallment1Amount, /413/);
   assert.equal(offered.vars.transferReference, '2026-12-004 INTEGRAL', 'the block\'s own libellé is the full payment\'s');
   const text = render('site_quote', offered);

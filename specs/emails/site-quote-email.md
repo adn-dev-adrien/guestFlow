@@ -177,7 +177,7 @@ question or extra request.
 14e. **Two ways to pay** *(replaced 2026-12-13 by [quote-full-or-installments.md](../payments/quote-full-or-installments.md) rules 5-13; the « Contactez-nous » line is gone)*: when the
     devis offers three instalments (`offersInstallments`: setting on, direct channel, devis open, at least 30 days from `max(validUntil, today)` to the arrival — decided by
     `utils/quoteInstallmentOffer.js`), the mail prints **Option 1 — Paiement intégral** and **Option 2 — En 3 fois** (the first instalment, « Acompte », holds the dates),
-    each with its due date and its transfer reference (`<devis n°> INTEGRAL | ACOMPTE | ECH2 | ECH3`); the two Qonto link slots (`fullPaymentLink`, `depositInstallmentLink`,
+    each with its due date and its transfer reference (`<devis n°> INTEGRAL | ACOMPTE | ECH2 | SOLDE`); the two Qonto link slots (`fullPaymentLink`, `depositInstallmentLink`,
     flags `hasFullPaymentLink`, `hasDepositInstallmentLink`) are filled by the send (lot 2). Every site quote also carries the bank-transfer block (`bankTransfer`:
     IBAN, BIC, reference), absent without an IBAN in Établissement. The flag `canOfferInstallments` no longer exists.
 14e-bis. **The two links of the choices** *(added 2026-12-13, [quote-full-or-installments.md](../payments/quote-full-or-installments.md) rules 12, 17)*: when the devis offers the three installments, the send mints (or reuses) the

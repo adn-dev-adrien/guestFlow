@@ -825,6 +825,7 @@
     "defaultPortionQuantity"
   ],
   "installmentPlan": [
+    "installmentLabel",
     "taxShares"
   ],
   "installmentsModel": [

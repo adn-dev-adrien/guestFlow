@@ -66,7 +66,7 @@ test('rule 13 — two installments filed on the whole stay read « Échéance 1 
   const second = insert.run(id, 2, TODAY).lastInsertRowid;
   file(id, `installment:${first}`, null, 2500);
   file(id, `installment:${second}`, null, 2500);
-  assert.deepEqual(summaryOf(id).payments.map((p) => [p.label, p.scope]), [['Échéance 1', 'Séjour entier'], ['Échéance 2', 'Séjour entier']]);
+  assert.deepEqual(summaryOf(id).payments.map((p) => [p.label, p.scope]), [['Acompte', 'Séjour entier'], ['Solde', 'Séjour entier']]);
 });
 
 test('rule 13 — a payment carried only by the tourist-tax line keeps its own name and says « Taxe de séjour » as its scope', () => {

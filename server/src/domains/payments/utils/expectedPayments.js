@@ -11,6 +11,7 @@
 const { remainingToPay, platformPenalty } = require('../../pricing/utils/reservationSettlement');
 const { netOfCommission } = require('../../pricing/utils/pricing/platformPayment');
 const { addDaysToIsoDate } = require('../../pricing/utils/devisHelpers');
+const { installmentLabel } = require('../../pricing/utils/installmentPlan');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { platformDisplayName } = require('../../../shared/attributionChannel');
 const { normalizePayoutDueDays } = require('../../../shared/platformPayout');
@@ -65,7 +66,7 @@ function expectedPayments(r, { today, installments = [], payoutDueDays } = {}) {
   if (r.kind !== 'cancelled') {
     for (const i of installments) {
       const due = day(i.dueDate) || departure;
-      add('installment', `Échéance ${i.number}/${i.count}`, due, Number(i.amountCents || 0) / 100, today >= addDaysToIsoDate(due, LATE_AFTER_DAYS) || arrival <= today);
+      add('installment', installmentLabel(i.number, i.count), due, Number(i.amountCents || 0) / 100, today >= addDaysToIsoDate(due, LATE_AFTER_DAYS) || arrival <= today);
     }
   }
   const due = round2(r.splitShortfallDue);

@@ -63,8 +63,8 @@ test('installments on: three whole-euro parts, A / A+T/3 / A+2T/3, each with its
   const anchor = read.validUntil;
   const span = Math.round((Date.parse(`${read.startDate}T00:00:00Z`) - Date.parse(`${anchor}T00:00:00Z`)) / 86400000);
   assert.deepEqual(offer.installments.map((i) => i.dueDate), [anchor, addDaysToIsoDate(anchor, Math.round(span / 3)), addDaysToIsoDate(anchor, Math.round((2 * span) / 3))]);
-  assert.deepEqual(offer.installments.map((i) => i.label), ['Acompte', 'Échéance 2', 'Échéance 3']);
-  assert.deepEqual(offer.installments.map((i) => i.reference), [`${read.devisNumber} ACOMPTE`, `${read.devisNumber} ECH2`, `${read.devisNumber} ECH3`]);
+  assert.deepEqual(offer.installments.map((i) => i.label), ['Acompte', 'Échéance 2', 'Solde']);
+  assert.deepEqual(offer.installments.map((i) => i.reference), [`${read.devisNumber} ACOMPTE`, `${read.devisNumber} ECH2`, `${read.devisNumber} SOLDE`]);
   const sum = offer.installments.reduce((total, i) => total + i.amount, 0);
   assert.ok(Math.abs(sum - offer.full.amount) < 0.005, 'the three parts make the whole');
   assert.ok(offer.installments.slice(0, 2).every((i) => Number.isInteger(i.amount)), 'whole euros but the last');

@@ -401,8 +401,8 @@ function buildPlanPayload({ eligibility, rows = [], targetCents = 0, today, star
       return {
         id: row.id,
         number: row.number,
-        label: installmentLabel(row.number, { depositBesidePlan: Boolean(deposit) }),
-        reference: referenceNumber ? buildReference(referenceNumber, installmentSuffix(row.number)) : null,
+        label: installmentLabel(row.number, rows.length, { depositBesidePlan: Boolean(deposit) }),
+        reference: referenceNumber ? buildReference(referenceNumber, installmentSuffix(row.number, rows.length)) : null,
         dueDate: row.dueDate,
         amount: Number(row.amountCents) / 100,
         status,
@@ -424,9 +424,11 @@ function buildPlanPayload({ eligibility, rows = [], targetCents = 0, today, star
 }
 
 // specs/payments/quote-full-or-installments.md rule 8 — the first installment is the « Acompte » that holds the dates, even with the general acompte off;
-// an acompte collected before the plan (rule 60) keeps that name for itself.
-function installmentLabel(number, { depositBesidePlan = false } = {}) {
-  return Number(number) === 1 && !depositBesidePlan ? 'Acompte' : `Échéance ${number}`;
+// an acompte collected before the plan (rule 60) keeps that name for itself. The last one is the « Solde » (amended 2026-12-17).
+function installmentLabel(number, count, { depositBesidePlan = false } = {}) {
+  const n = Number(number);
+  if (n === 1 && !depositBesidePlan) return 'Acompte';
+  return n === Number(count) && n > 1 ? 'Solde' : `Échéance ${n}`;
 }
 
 // Rule 21 — what the request email says of the installment it asks for and of the whole plan.

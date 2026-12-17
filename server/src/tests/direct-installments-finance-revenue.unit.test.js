@@ -72,7 +72,7 @@ test('« Encaissé » lists one row per collected installment, dated, adding up 
   assert.equal(totals.amount, 400);
   assert.equal(sum(rows, 'amount'), 400);
   assert.deepEqual(rows.map((r) => [r.date, r.kind, r.label, r.amount]), [
-    [`${Y}-03-12`, 'installment', 'Échéance 2/3', 200],
-    [`${Y}-01-10`, 'installment', 'Échéance 1/3', 200],
+    [`${Y}-03-12`, 'installment', 'Échéance 2', 200],
+    [`${Y}-01-10`, 'installment', 'Acompte', 200],
   ]);
 });

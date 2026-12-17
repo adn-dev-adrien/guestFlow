@@ -44,8 +44,8 @@ test('F3 — late installments make the stay late, each one an element of its ow
   assert.equal(overdue.totalAmount, 344);
   const [row] = overdue.reservations;
   assert.deepEqual(row.overdueItems.map((i) => [i.label, i.amount, i.installmentId, i.paidField]), [
-    ['Échéance 1/3', 172, 1, null],
-    ['Échéance 2/3', 172, 2, null],
+    ['Acompte', 172, 1, null],
+    ['Échéance 2', 172, 2, null],
   ]);
   assert.equal(row.oldestDueDate, addDaysToIsoDate(todayIso(), -10));
 });
@@ -54,7 +54,7 @@ test('F3 — an installment not yet three days past due is not late (the fiche�
   const db = seed();
   db.prepare('UPDATE reservation_installments SET dueDate = ? WHERE number = 2').run(addDaysToIsoDate(todayIso(), -1));
   const { overdue } = financeModel.buildModel(db).getOperational();
-  assert.deepEqual(overdue.reservations[0].overdueItems.map((i) => i.label), ['Échéance 1/3']);
+  assert.deepEqual(overdue.reservations[0].overdueItems.map((i) => i.label), ['Acompte']);
 });
 
 test('F3 — a plan covered by what it collected owes nothing, so nothing is late', () => {

@@ -10,6 +10,7 @@ const flag = (v) => Number(v || 0) === 1 || v === true;
 const sdk = require('../../sdk');
 const { toCentsOrZero: cents } = sdk.coreModule('money');
 const { day } = require('./dates');
+const installmentLabel = (...args) => sdk.coreModule('installmentPlan').installmentLabel(...args);
 const {
   afterRefund, datedRefundsOf, expectedDates, addDays, trancheKey, splitIdOf, reservePercentOf, immediatePercentOf, LATE_AFTER_DAYS, saleLinkLedgerKey,
 } = require('./molliePaymentSplits');
@@ -181,12 +182,12 @@ function receiptsOfReservation(row, { buildLedger, parseGroup, links, installmen
     // Rule 1 (second half) — an instalment recorded paid by card without a link went through Mollie as well.
     const split = paidLink ? splitFor(paidLink) : (paid && i.paidMethod === 'card' ? sourceSplit('tender', `installment:${i.id}`) : null);
     if (split) {
-      out.push(...trancheReceipts({ split, ledgerKey: `installment-${i.number}`, label: `Échéance ${i.number}/${installments.length}`, brief, platform }));
+      out.push(...trancheReceipts({ split, ledgerKey: `installment-${i.number}`, label: installmentLabel(i.number, installments.length), brief, platform }));
       return;
     }
     out.push({
-      reservationId: row.id, ledgerKey: `installment-${i.number}`, installmentId: i.id,
-      label: `Échéance ${i.number}/${installments.length}`,
+      reservationId: row.id, ledgerKey: `installment-${i.number}`, installmentId: i.id, installmentCount: installments.length,
+      label: installmentLabel(i.number, installments.length),
       channel: paidLink ? 'link' : 'direct', platform,
       expectedCents: Number(i.amountCents), grossCents: Number(i.amountCents), payoutRecorded: true,
       expectedDate: paid ? day(i.paidDate) : day(i.dueDate),

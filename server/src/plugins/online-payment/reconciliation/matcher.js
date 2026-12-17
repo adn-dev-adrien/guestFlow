@@ -466,10 +466,13 @@ function directProposals(tx, receipts) {
     const first = list[0];
     const number = normalize(first.reservation.reservationNumber);
     // specs/payments/quote-full-or-installments.md rules 14-15, 21 — the number the guest holds (the devis's, kept after the conversion) read tolerantly,
-    // with the installment its suffix names: `ECHn` points at the n-th row of the plan.
+    // with the installment its suffix names: `ECHn` points at the n-th row of the plan, `SOLDE` at its last one.
     const reference = first.reservation.devisNumber ? parseReference([tx.counterpartyName, tx.label, tx.reference, tx.note], first.reservation.devisNumber) : null;
     if ((number.length >= 4 && text.includes(` ${number} `)) || reference) {
-      const named = reference && reference.installment ? list.find((r) => r.ledgerKey === `installment-${reference.installment}`) : null;
+      // `SOLDE` on a stay with a plan names its last installment (amended 2026-12-17).
+      const named = !reference ? null
+        : reference.installment ? list.find((r) => r.ledgerKey === `installment-${reference.installment}`)
+          : reference.kind === 'solde' ? list.find((r) => r.installmentCount && r.ledgerKey === `installment-${r.installmentCount}`) : null;
       const match = named || earliestPerAmount(list.filter((r) => Math.abs(r.openCents - tx.remainingCents) <= 1))[0] || list[0];
       out.push(proposal(tx, [{ receipt: match, allocCents: Math.min(match.openCents, tx.remainingCents) }],
         Math.abs(match.openCents - tx.remainingCents) <= 1 ? 'sur' : 'probable', 'identifier', 'Numéro de réservation dans le virement',
