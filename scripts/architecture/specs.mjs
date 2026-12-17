@@ -12,7 +12,7 @@ import path from 'node:path';
  */
 export const CODE_EXT = '(?:js|jsx|mjs|cjs|ts|tsx|json|md|php|sql|yml|yaml|html|css|svg|webmanifest|sh|txt|toml|py)';
 /** First path segments that make a backticked token with a slash a repository path. */
-const REPO_ROOTS = new Set(['server', 'client', 'scripts', 'specs', 'docs', 'e2e', 'integrations', 'control-plane', 'deploy', 'changelog.d', '.github', '.claude', 'src']);
+const REPO_ROOTS = new Set(['server', 'client', 'scripts', 'specs', 'docs', 'e2e', 'integrations', 'control-plane', 'deploy', 'changelog.d', 'versions.d', '.github', '.claude', 'src']);
 /** Folders a spec may cite relative to a layer (`domains/clients/routes/clients.js` means `server/src/domains/clients/routes/clients.js`). */
 export const RELATIVE_BASES = ['', 'server/src/', 'client/src/', 'server/', 'client/', 'control-plane/server/src/', 'control-plane/client/src/', 'server/src/plugins/', 'server/src/plugins/guest-app/apps/', 'integrations/wordpress/guestflow-booking/', 'e2e/', 'e2e/specs/'];
 /** A clause that mentions a file only to say it is gone is not a citation of live code. Bare « was », « replaces » or « migrated » say nothing of the sort. */

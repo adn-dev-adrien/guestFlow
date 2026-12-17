@@ -194,11 +194,13 @@ below are the recommended ones; each is reversible in a later spec.
     release. The `verify` job runs `scripts/check-plugin-versions.mjs`: a plugin folder changed since
     the previous tag with the same manifest version fails the release.
    > **2026-10-08 (implementation):** `release.sh` builds the packages when `plugins-dist/` is missing and copies the directory into the archive; the release workflow builds them after the client and attaches every `<id>-<version>.tgz` to the GitHub release (they are listed in the release's `SHA256SUMS` like every asset). `scripts/check-plugin-versions.mjs --bump` is the release skill's step that patch-bumps every changed plugin; tests-only changes do not count.
+   > **2026-12-17:** Superseded by `specs/plugins/release-versions-from-fragments.md` (2026-12-17) in part: `--bump` is gone; a changed plugin carries a `versions.d/` fragment (or a version bumped before the fragments) instead of a version moved by its pull request, and the release writes the version.
    > **2026-10-17 (review of PR #692):** The release PR no longer bumps plugins (rule 28); the `verify` job's check now passes or stops the release. The package job also compares each package's content hash with the package published under the same version in the previous release (rule 27).
 24. Plugin changelog lines live in `changelog.d/` like the core's, with a `plugin:<id>` prefix on the
     bullet; the release fold writes them into the core section and into the manifest's `changelog`
     entry for that version.
    > **2026-10-08 (implementation):** The `plugin:<id>` bullet is written in **French**, like the operator digest: it is read inside the application, in the update dialog. In the core section it becomes « **Plugin `<id>`** — <text> ». The fold runs after the bump (P26), so the lines land under the version this release ships.
+   > **2026-12-17:** Superseded by `specs/plugins/release-versions-from-fragments.md` (2026-12-17): the French lines are a `versions.d/<plugin-id>--<category>--<slug>.md` fragment, written into the manifest by the release.
    > **2026-10-17 (review of PR #692):** Superseded by rule 28: the release fold no longer edits manifests. A `plugin:<id>` bullet still names its plugin in the core section; the French lines the update dialog shows are written in the manifest by the PR that bumps the plugin.
 
 **Edge cases:**
@@ -247,6 +249,7 @@ below are the recommended ones; each is reversible in a later spec.
     `check-plugin-versions.mjs`): its package carries that build, so a change to `StatusBadge` reached guest-app's
     package under an unchanged version and only the release's `package` job (rule 27) saw it, after the tag. The release
     skill's pre-flight builds the plugins' web apps before it builds and judges the packages, as that job does.
+    > **2026-12-17:** Superseded by `specs/plugins/release-versions-from-fragments.md` (2026-12-17): a pull request no longer bumps a plugin, it adds a `versions.d/` fragment (the closure above still decides which plugins changed); the release sets the version and the manifest `changelog` entry.
 29. **One plugin operation at a time, all or nothing.** An install takes the same lock as an update
     (409 « Mise à jour déjà en cours. »); a requirement installed for a plugin whose own install then
     fails is uninstalled again; an install that needs a restart (another version still loaded) is
@@ -297,6 +300,7 @@ below are the recommended ones; each is reversible in a later spec.
     the host modules of rule 33. *(Clarified 2026-10-18, second review: the list holds names only. It
     catches a module or an export removed or renamed; a changed signature behind the same name is not
     detected, and stays a matter of review and of the SDK major version.)*
+    > **2026-12-17:** the SDK major bump that satisfies this rule is replaced by an `sdk--removed--<slug>.md` fragment in the branch (the release then stops for the user's decision on the major); see `specs/plugins/release-versions-from-fragments.md` rule 11.
     *Reading of 2026-11-05 (audit R24-P2):* the list holds every name a plugin reads, not only the modules it
     reaches. A test reads each plugin's `coreModule('m')` destructuring, `coreModule('m').x` and the names taken
     through a variable holding the module, and fails on a name missing from the list (a second-level read such as

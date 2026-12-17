@@ -157,8 +157,8 @@ test('rule 5: a chunk that re-exports a host name hands the host module on, neve
   assert.deepEqual([...usage['@mui/material/SvgIcon']], ['createSvgIcon']);
 });
 
-test('rule 23, P26: a plugin that changed since the previous tag must carry a new version', async () => {
-  const { findViolations, pluginsOf, bumpPatch } = await load('check-plugin-versions.mjs');
+test('rule 23, P26 (rule 18 of release-versions-from-fragments): a plugin that changed since the previous tag carries a new version or a fragment', async () => {
+  const { findViolations, pluginsOf } = await load('check-plugin-versions.mjs');
   const changed = pluginsOf([
     'server/src/plugins/linen/routes.js',
     'client/src/plugins/neat/SettingsNeatSection.jsx',
@@ -171,7 +171,7 @@ test('rule 23, P26: a plugin that changed since the previous tag must carry a ne
     changed, baseVersions: { linen: '1.0.0', neat: null }, headVersions: { linen: '1.0.0', neat: '1.0.0' },
   }), [{ id: 'linen', version: '1.0.0' }]);
   assert.deepEqual(findViolations({ changed, baseVersions: { linen: '1.0.0' }, headVersions: { linen: '1.0.1' } }), []);
-  assert.equal(bumpPatch('1.2.9'), '1.2.10');
+  assert.deepEqual(findViolations({ changed, baseVersions: { linen: '1.0.0' }, headVersions: { linen: '1.0.0' }, fragmentIds: new Set(['linen']) }), []);
 });
 
 test('rules 24, 28: `plugin:<id>` bullets name the plugin in the core section; the fold edits no manifest', async () => {

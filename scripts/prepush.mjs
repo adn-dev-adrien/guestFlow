@@ -88,7 +88,7 @@ export function pluginTestsFor(changed, pluginTests) {
 export function buildPlan({ base, changed, metaTests, pluginTests = [], e2e = true }) {
   const plan = [
     { name: 'spec coverage (rules added by the branch are cited)', cmd: `node scripts/check-spec-coverage.mjs --changed --base ${base}` },
-    { name: 'plugin versions (a changed plugin is bumped)', cmd: `node scripts/check-plugin-versions.mjs --base ${base}` },
+    { name: 'plugin versions (a changed plugin, the SDK or the connector has its versions.d fragment; no version moved)', cmd: `node scripts/check-plugin-versions.mjs --base ${base}` },
     { name: 'test dates (no hard-coded date added)', cmd: `node scripts/check-test-dates.mjs --base ${base} --known ${[...new Set([base, 'origin/master', 'origin/inte/plugins'])].join(',')} --strict` },
   ];
   plan.push({ name: 'architecture docs (every analysed file in one component, no dead spec path, sequences true)', cmd: 'node scripts/architecture/build.mjs --check' });

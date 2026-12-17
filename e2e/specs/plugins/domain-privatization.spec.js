@@ -38,8 +38,27 @@ const EVENT_OFFSET = (() => {
 const START = iso(EVENT_OFFSET);
 const END = iso(EVENT_OFFSET + 3);
 
+// Both tests book the one window above, and a privatization closes every property on it: a stay left confirmed there by a test that stopped
+// half-way (or by the multi test, which never cancels) makes every later run of this file refused « Privatisation impossible : … pris par une
+// autre réservation » on a reused base. Each test lists the stays it converted; whatever is still confirmed after it, passed or failed, is deleted.
+const converted = [];
+test.afterEach(async ({ request }) => {
+  while (converted.length) {
+    const id = converted.pop();
+    const stay = await request.get(`/api/reservations/${id}`);
+    if (stay.ok() && (await stay.json()).kind === 'reservation') {
+      const gone = await request.delete(`/api/reservations/${id}`);
+      expect(gone.ok(), await gone.text()).toBeTruthy();
+    }
+  }
+});
+
 const tileOf = (page, name) => page.getByTestId('privatization-property-tile').filter({ hasText: name });
 const counter = (page) => page.getByTestId('sleeping-counter');
+// A gesture that moves the party, a bed or a switch asks the server twice before the card follows: the placement (debounced), then the
+// preview that prices every property of the E2E database (a dozen and more on a reused base). Every wait behind that chain gets this budget,
+// never the 5 s default: what the next step acts on (a counter, a bed field) only exists once the answer is in.
+const SERVER_CHAIN = 20_000;
 
 async function createLodging(request, name, maxGuests) {
   const res = await request.post('/api/properties', {
@@ -98,18 +117,20 @@ test('a privatization: placed band by band, accepted, it closes every property t
 
   // Rules 4, 5, 24 — the server occupies the fewest properties and places the party; the strip reads its sentence.
   // The first answer prices every property of the E2E database (a dozen by now, two engine runs each): slow on a CI runner.
-  await expect(counter(page)).toContainText('5 personnes, toutes couchées · 1 logement occupé', { timeout: 20_000 });
+  await expect(counter(page)).toContainText('5 personnes, toutes couchées · 1 logement occupé', { timeout: SERVER_CHAIN });
   await expect(tileOf(page, leadName).getByRole('switch', { name: 'Occupé' })).toBeChecked();
   await expect(tileOf(page, blockedName).getByText('Bloqué · personne, pas de ménage')).toBeVisible();
 
   // Composed-stay-shared-options rule 21 — the beds typed in the lead's card bound what it holds: three single beds hold three of the four people, so the server takes the
   // second property too (the lead's card is the group named after it, in the options). « Répartir automatiquement » puts the beds back and the lead alone sleeps the party.
   const leadCard = page.getByRole('group', { name: leadName });
-  await leadCard.getByLabel('Lits simples').fill('3');
+  const leadSingles = leadCard.getByLabel('Lits simples');
+  await expect(leadSingles).toBeVisible({ timeout: SERVER_CHAIN });
+  await leadSingles.fill('3');
   await page.keyboard.press('Tab');
-  await expect(counter(page)).toContainText('5 personnes, toutes couchées · 2 logements occupés', { timeout: 20_000 });
+  await expect(counter(page)).toContainText('5 personnes, toutes couchées · 2 logements occupés', { timeout: SERVER_CHAIN });
   await page.getByRole('button', { name: 'Répartir automatiquement' }).click();
-  await expect(counter(page)).toContainText('5 personnes, toutes couchées · 1 logement occupé');
+  await expect(counter(page)).toContainText('5 personnes, toutes couchées · 1 logement occupé', { timeout: SERVER_CHAIN });
   await expect(tileOf(page, blockedName).getByText('Bloqué · personne, pas de ménage')).toBeVisible();
 
   // Composed-stay-party-per-property rules 7, 8, 13, 14 — the operator opens the second property and moves one adult there by hand: the surplus shows until the lead
@@ -117,17 +138,20 @@ test('a privatization: placed band by band, accepted, it closes every property t
   const lead = tileOf(page, leadName);
   const second = tileOf(page, blockedName);
   await second.getByRole('switch', { name: 'Bloqué seulement' }).click();
-  await second.getByLabel(`Adultes · ${blockedName}`, { exact: true }).fill('1');
+  // The switch flips at once; the tile's counters come with the server's answer that occupies it.
+  const secondAdults = second.getByLabel(`Adultes · ${blockedName}`, { exact: true });
+  await expect(secondAdults).toBeVisible({ timeout: SERVER_CHAIN });
+  await secondAdults.fill('1');
   await page.keyboard.press('Tab');
-  await expect(page.getByTestId('remaining-to-place')).toHaveText('1 adulte de trop', { timeout: 20_000 });
+  await expect(page.getByTestId('remaining-to-place')).toHaveText('1 adulte de trop', { timeout: SERVER_CHAIN });
   await lead.getByLabel(`Adultes · ${leadName}`, { exact: true }).fill('2');
   await page.keyboard.press('Tab');
-  await expect(page.getByTestId('remaining-to-place')).toHaveText('Tout le groupe est placé', { timeout: 20_000 });
-  await expect(counter(page)).toContainText('5 personnes, toutes couchées · 2 logements occupés', { timeout: 20_000 });
+  await expect(page.getByTestId('remaining-to-place')).toHaveText('Tout le groupe est placé', { timeout: SERVER_CHAIN });
+  await expect(counter(page)).toContainText('5 personnes, toutes couchées · 2 logements occupés', { timeout: SERVER_CHAIN });
 
   await page.getByRole('button', { name: 'Enregistrer le devis' }).click();
   await expect(page.getByRole('heading', { name: 'Modifier le devis' })).toBeVisible({ timeout: 15_000 });
-  await expect(tileOf(page, leadName).getByLabel(`Adultes · ${leadName}`, { exact: true })).toHaveValue('2', { timeout: 20_000 });
+  await expect(tileOf(page, leadName).getByLabel(`Adultes · ${leadName}`, { exact: true })).toHaveValue('2', { timeout: SERVER_CHAIN });
   await expect(tileOf(page, blockedName).getByLabel(`Adultes · ${blockedName}`, { exact: true })).toHaveValue('1');
   await expect(page.getByTestId('remaining-to-place')).toHaveText('Tout le groupe est placé');
   const devisId = new URL(page.url()).searchParams.get('devisId');
@@ -142,6 +166,7 @@ test('a privatization: placed band by band, accepted, it closes every property t
   await page.getByRole('button', { name: 'Convertir en réservation' }).click();
   await expect(page.getByRole('heading', { name: 'Modifier la réservation' })).toBeVisible({ timeout: 15_000 });
   const reservationId = Number(new URL(page.url()).pathname.split('/').pop());
+  converted.push(reservationId);
   expect((await (await request.get(`/api/devis/${devisId}`)).json()).status).toBe('converted');
   // Multi-property-stays rule 13 — the mandatory « Forfait privatisation » rode along on the stay.
   const stored = await (await request.get(`/api/reservations/${reservationId}`)).json();
@@ -199,8 +224,9 @@ test('several properties: a multi stay blocks its chosen properties and leaves t
   // Rule 11 — a devis blocks nothing.
   expect(await blockedNights(request, key, secondId)).toEqual([]);
 
-  const converted = await request.post(`/api/devis/${devisId}/convert-to-reservation`);
-  expect(converted.ok(), await converted.text()).toBeTruthy();
+  const conversion = await request.post(`/api/devis/${devisId}/convert-to-reservation`);
+  expect(conversion.ok(), await conversion.text()).toBeTruthy();
+  converted.push((await conversion.json()).reservationId);
 
   expect(await blockedNights(request, key, secondId)).toEqual(nights);
   expect(await blockedNights(request, key, thirdId)).toEqual([]);

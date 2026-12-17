@@ -1,7 +1,7 @@
 // specs/plugins/plugins-phase-4-registry.md rule 28, reading of 2026-11-10 (audit R36-CON-L1) — a core client file a plugin's
 // web app builds in (the studio's `@guestflow/…` imports and what they import) counts as a change of that plugin: its
 // package carries the build, so a core change reaching it under an unchanged version was only seen by the release's
-// `package` job, after the tag. The PR gate now asks for the bump; the release skill's pre-flight builds the apps first.
+// `package` job, after the tag. The PR gate now asks for the plugin's fragment (specs/plugins/release-versions-from-fragments.md rule 8); the release skill's pre-flight builds the apps first.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -23,7 +23,7 @@ test('rule 28 reading: the studio’s core components, and what they import, are
   assert.equal(files.has('client/src/pages/ReservationPage.jsx'), false);
 });
 
-test('rule 28 reading: a change to such a file asks for that plugin’s bump; a test or an unrelated file does not', async () => {
+test('rule 28 reading: a change to such a file asks for that plugin’s fragment; a test or an unrelated file does not', async () => {
   const { pluginsOf } = await load();
   const coreClient = { 'demo-app': new Set(['client/src/components/StatusBadge.jsx', 'client/src/theme.js']) };
   assert.deepEqual([...pluginsOf(['client/src/components/StatusBadge.jsx'], { coreClient })], ['demo-app']);
