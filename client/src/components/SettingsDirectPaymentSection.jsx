@@ -5,7 +5,7 @@
  * Two switches, each with the one-line consequence of its position:
  *   « Acompte »                                  — off: no stay, devis or website booking carries an acompte, the whole amount is one
  *                                                  paiement intégral; on: the logement's own switch and percentage apply.
- *   « Proposer le paiement en 3 fois sur les devis » — the devis offers a second way to pay, in three installments.
+ *   « Proposer le paiement en plusieurs fois sur les devis » — the devis offers a second way to pay, in installments (3 by default, a devis can switch it and change the count itself).
  * The rules (dates, amounts, what the switches do to the quotes) are the server's; this card only edits the two booleans.
  *
  * Props:
@@ -55,12 +55,12 @@ export default function SettingsDirectPaymentSection({ values, onChange, disable
                   disabled={disabled}
                 />
               )}
-              label="Proposer le paiement en 3 fois sur les devis"
+              label="Proposer le paiement en plusieurs fois sur les devis"
               sx={{ minHeight: 44, m: 0 }}
             />
             <FieldNote flush>
               {installmentsOn
-                ? 'Le devis propose deux façons de régler : en une fois, ou en 3 fois quand l’arrivée est à 3 mois ou plus.'
+                ? 'Le devis propose deux façons de régler : en une fois, ou en plusieurs fois (3 par défaut) quand l’arrivée est à 3 mois ou plus.'
                 : 'Le devis ne propose que le paiement intégral.'}
             </FieldNote>
           </Box>
