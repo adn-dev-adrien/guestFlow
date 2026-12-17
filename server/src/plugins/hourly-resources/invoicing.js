@@ -20,7 +20,6 @@ const RETRIED_CODES = new Set(['ISSUER_FAILED', 'ISSUER_UNAVAILABLE', 'ISSUER_RE
 // A 4xx validation answer (`ISSUER_REFUSED`) carries Qonto's own message and would be refused again: shown, not retried.
 const GIVEN_UP_CODES = new Set(['ISSUER_AMOUNT_MISMATCH', 'ISSUER_AMOUNT_UNREACHABLE', 'ISSUER_REFUSED']);
 const AUTO_RETRY_DAYS = 60;
-const MAIL_RETRY_DAYS = 2;
 const PDF_PENDING_MESSAGE = 'PDF pas encore prêt chez Qonto. Réessayer dans un instant.';
 const { toCents: cents } = sdk.coreModule('money');
 const dayMs = 86400000;
@@ -82,7 +81,7 @@ function documentInvoiceRefusal(row, money, issuer, { basis = null } = {}) {
 }
 
 function createInvoicing({
-  bookings, visits = null, issuers = () => sdk.coreModule('invoiceIssuers').current(), now = () => new Date(), logger = console, onIssued = async () => {},
+  bookings, visits = null, issuers = () => sdk.coreModule('invoiceIssuers').current(), now = () => new Date(), logger = console,
 }) {
   // Rule 14 — one item per money line of the breakdown; the deductions go as one discount.
   // Loop t5 B5-2 (pricing-components rule 62, outside-visit rule 56 e) — the journal books the booking as ONE line, its HT the net of its TTC: every item
@@ -193,7 +192,6 @@ function createInvoicing({
       markPending: Boolean(issued.markPending),
     });
     await joinAfterIssue(id);
-    invoiceLater(id);
     return { ok: true, invoice: bookings().findById(id).invoice };
   }
 
@@ -301,13 +299,7 @@ function createInvoicing({
       markPending: Boolean(issued.markPending),
     });
     await joinAfterIssue(id);
-    invoiceLater(id);
     return { ok: true, invoice: bookings().findById(id).invoice };
-  }
-
-  /** Sale-invoice-billing-address rule 13 — the customer's copy of an invoice just issued, never able to fail the issue. */
-  function invoiceLater(id) {
-    Promise.resolve().then(() => onIssued(id)).catch((err) => logger.warn(`[hourly-resources] invoice mail of booking ${id}:`, err && err.message));
   }
 
   /**
@@ -555,10 +547,6 @@ function createInvoicing({
         // Rule 47 (R36-EXT-1) — the attachment never waits on the mark: a mark Qonto keeps refusing stops nothing else.
         // eslint-disable-next-line no-await-in-loop
         if (row.payment && row.payment.hasCard && row.invoice.attachment.state === 'pending') await attach(row.id);
-        // Sale-invoice-billing-address rule 13 — a customer's copy that could not leave when the invoice was issued (its PDF not rendered yet) is tried again for two days.
-        const issuedAt = Date.parse(`${String(row.invoiceIssuedAt || '').replace(' ', 'T')}Z`);
-        // eslint-disable-next-line no-await-in-loop
-        if (!row.invoiceMailedAt && now().getTime() - issuedAt < MAIL_RETRY_DAYS * dayMs) await onIssued(row.id);
       } catch (err) {
         logger.warn(`[hourly-resources] invoice watch of booking ${row.id}:`, err && err.message);
       }

@@ -17,6 +17,9 @@ const { createEquipment } = require('./equipment');
 const visitBuckets = require('./visitBuckets');
 const { bookingCardState } = require('./planningCardsModel');
 
+// Sale-invoice-billing-address rule 13 — an invoice nothing sent to the customer yet.
+const UNSENT_INVOICE_NOTICE = 'Facture non envoyée au client';
+
 // A slot a plugin holds before it reaches the planning, when its source names it in no words of its own.
 const HELD_SLOT = 'Créneau réservé, en attente';
 
@@ -110,6 +113,7 @@ function enrichBooking(b) {
       issuedAt: b.invoiceIssuedAt || null,
       cancelled: Boolean(b.invoiceCancelledAt),
       markedPaid: Number(b.invoiceMarkedPaid) === 1,
+      notice: b.invoiceMailedAt || b.invoiceCancelledAt ? null : UNSENT_INVOICE_NOTICE,
       attachment: { state: b.attachmentState || null, attempts: Number(b.attachmentAttempts || 0), error: b.attachmentLastError || null },
     }
     : null;

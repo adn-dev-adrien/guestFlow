@@ -1,76 +1,14 @@
 // specs/accounting/stay-invoices.md — one Qonto invoice per payment of a direct stay: which stays and payments, what the invoice says, when it is issued, cancelled,
 // joined to its credit and mailed.
-process.env.DB_PATH = ':memory:';
-
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const Database = require('better-sqlite3');
 
-require('../../../db/bootstrap').wirePorts();
-const { paidPaymentsOf } = require('../../../domains/payments/utils/stayPaymentsRead');
-const { refreshReadViews } = require('../../../db/readViews');
-const { MIGRATIONS } = require('../migrations');
-const { create: createModel } = require('../stayInvoicesModel');
-const { createStayInvoicing, START } = require('../invoicing');
+const {
+  setup, payDeposit, payBalance, total, START, quiet, paidPaymentsOf,
+} = require('./stayInvoicesFixture');
+const { createStayInvoicing } = require('../invoicing');
 const { buildModel: buildInstallmentsModel } = require('../../../domains/payments/models/installmentsModel');
 const { recordInstallmentPayment } = require('../../../domains/payments/utils/installmentPayment');
-
-const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
-const quiet = { log() {}, warn() {}, error() {} };
-
-function setup({ platform = 'direct', client = { firstName: 'Camille', lastName: 'Test', email: 'camille@example.fr' }, mailAuto = false } = {}) {
-  const db = new Database(':memory:');
-  db.exec(SCHEMA);
-  refreshReadViews(db);
-  MIGRATIONS[0].up(db);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte Test')").run();
-  db.prepare('INSERT INTO clients (id, firstName, lastName, email, street, postalCode, city) VALUES (1, ?, ?, ?, ?, ?, ?)')
-    .run(client.firstName, client.lastName, client.email, client.street || '', client.postalCode || '', client.city || '');
-  db.prepare(`INSERT INTO reservations (id, kind, propertyId, clientId, startDate, endDate, platform, reservationNumber, finalPrice, totalPrice, touristTaxTotal,
-      depositAmount, balanceAmount, touristTaxAcompteContribTtc, touristTaxSoldeContribTtc)
-    VALUES (10, 'reservation', 1, 1, '2027-02-01', '2027-02-04', ?, '202610002', 914, 914, 12, 274, 640, 4, 8)`).run(platform);
-  const model = createModel(db);
-  const issued = [];
-  const cancelled = [];
-  const mailed = [];
-  let now = new Date('2026-12-14T10:00:00Z');
-  const clock = { advance: (ms) => { now = new Date(now.getTime() + ms); } };
-  const state = { transferState: 'pending', mailAuto };
-  const calls = { attachToLedger: 0, attachToCredits: 0 };
-  const issuer = {
-    isReady: () => true,
-    issue: async (request) => { issued.push(request); return { invoiceId: `Q${issued.length}`, number: `F-2026-00${issued.length}`, clientId: 'QC1' }; },
-    cancel: async (invoiceId) => { cancelled.push(invoiceId); },
-    invoicePdf: async () => ({ bytes: Buffer.from('%PDF') }),
-    findCardBatch: async () => null,
-  };
-  const invoicing = createStayInvoicing({
-    db,
-    model,
-    issuers: () => issuer,
-    payments: () => ({
-      paidPaymentsOf: (id) => paidPaymentsOf(id, db),
-      attachToCredits: async () => { calls.attachToCredits += 1; },
-      attachToLedger: async () => { calls.attachToLedger += 1; state.transferState = 'attached'; },
-      attachInvoice: async () => {},
-      attachmentView: () => ({ state: 'pending', creditLabel: 'Mollie', parts: [] }),
-      ledgerAttachmentView: () => ({ state: state.transferState, creditLabel: '', transfer: true, parts: [] }),
-    }),
-    setQontoClientId: (database, clientId, qontoClientId) => database.prepare('UPDATE clients SET qontoClientId = ? WHERE id = ?').run(qontoClientId, clientId),
-    refunds: () => [],
-    mailAuto: () => state.mailAuto,
-    sendMail: async (rowId) => { mailed.push(rowId); return { sent: true }; },
-    now: () => now,
-    logger: quiet,
-  });
-  return { db, model, invoicing, issued, cancelled, mailed, calls, state, clock };
-}
-
-const payDeposit = (db, date = '2026-12-02') => db.prepare('UPDATE reservations SET depositPaid = 1, depositPaidDate = ? WHERE id = 10').run(date);
-const payBalance = (db, date = '2027-01-10') => db.prepare('UPDATE reservations SET balancePaid = 1, balancePaidDate = ? WHERE id = 10').run(date);
-const total = (request) => request.items.reduce((sum, item) => sum + item.amountCents, 0);
 
 test('a direct stay is invoiced; a platform stay never is', async () => {
   const direct = setup();
@@ -97,6 +35,7 @@ test('an acompte gets a « Facture d’acompte », the payment that settles the 
   const full = setup();
   payDeposit(full.db);
   payBalance(full.db, '2026-12-02');
+  full.db.prepare("INSERT INTO payment_links (reservationId, type, providerLinkId, amountCents, status, paidAt) VALUES (10, 'full', 'LF', 91400, 'paid', '2026-12-02T10:00:00Z')").run();
   await full.invoicing.syncStay(10);
   assert.equal(full.issued.length, 1);
   assert.equal(full.invoicing.ledgerRows({ reservationId: 10 }).rows.deposit.kindLabel, 'Facture');
@@ -112,9 +51,9 @@ test('the lines add up to the payment, the tourist tax is outside VAT, the title
   assert.equal(request.expectedTotalCents, 27400);
   const tax = request.items.find((item) => item.title === 'Taxe de séjour');
   assert.deepEqual([tax.amountCents, tax.vatRate], [400, 0]);
-  const stay = request.items.find((item) => item.title.startsWith('Hébergement · du 01/02 au 04/02'));
+  const stay = request.items.find((item) => item.title === 'Hébergement · Gîte Test · du 01/02 au 04/02');
   assert.ok(stay.vatRate > 0);
-  assert.ok(request.items.every((item) => item.description.includes('Séjour 202610002 · Gîte Test')));
+  assert.ok(request.items.every((item) => item.description.includes('Séjour 202610002 · Gîte Test') && item.description.startsWith('Facture d’acompte')));
   assert.equal(request.paid, true);
   assert.equal(request.performanceDate, '2027-02-01');
   assert.equal(request.performanceEndDate, '2027-02-04');
@@ -261,14 +200,16 @@ test('no e-mail on the client: nothing is sent', async () => {
 test('the confirmation carries the first invoice and claims it, so no second mail does', async () => {
   const t = setup({ mailAuto: true });
   payDeposit(t.db);
-  const files = await t.invoicing.confirmationAttachments({ reservationId: 10, timeoutMs: 1000 });
+  const { files, commit } = await t.invoicing.confirmationAttachments({ reservationId: 10, timeoutMs: 1000 });
   assert.equal(files.length, 1);
   assert.equal(files[0].filename, 'F-2026-001.pdf');
+  assert.equal(t.model.activeOf(10, 'deposit').mailedAt, null, 'claimed only once the confirmation really left');
+  commit();
   assert.ok(t.model.activeOf(10, 'deposit').mailedAt);
   t.clock.advance(3600 * 1000);
   await t.invoicing.syncStay(10);
   assert.equal(t.mailed.length, 0);
-  assert.deepEqual(await t.invoicing.confirmationAttachments({ reservationId: 10, timeoutMs: 1000 }), []);
+  assert.deepEqual((await t.invoicing.confirmationAttachments({ reservationId: 10, timeoutMs: 1000 })).files, []);
 });
 
 test('an installment plan: the installment paid on 2026-12-14 is invoiced as the final one, with the earlier installments in its note', async () => {

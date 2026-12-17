@@ -601,7 +601,7 @@ function createContext(id, {
       if (record.ledgerInvoices) throw new Error(`${prefix} ledgerInvoices is already declared`);
       record.ledgerInvoices = provider;
     },
-    // specs/accounting/stay-invoices.md rule 12 — `async ({ reservationId, timeoutMs }) → [{ filename, content, contentType }]`: the invoice the stay's confirmation e-mail carries, waited for at most `timeoutMs`.
+    // specs/accounting/stay-invoices.md rule 12 — `async ({ reservationId, timeoutMs }) → { files: [{ filename, content, contentType }], commit() }`: the invoice the stay's confirmation e-mail carries, waited for at most `timeoutMs`; `commit()` is called once the confirmation really left.
     confirmationAttachments(provider) {
       if (typeof provider !== 'function') throw new Error(`${prefix} confirmationAttachments needs a function`);
       if (record.confirmationAttachments) throw new Error(`${prefix} confirmationAttachments is already declared`);

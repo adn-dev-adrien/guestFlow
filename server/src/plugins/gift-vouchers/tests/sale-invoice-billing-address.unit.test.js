@@ -156,10 +156,9 @@ test('rules 11-12 — the voucher mail carries <number>.pdf of the invoice when 
   assert.equal(invoiceMails().length, 0, 'no second mail');
 }));
 
-test('rule 12 — a slow Qonto: the voucher mail leaves without the invoice after the wait; the invoice is issued later and never mailed twice', () => withShop(async ({
-  placed, paid, voucherOf, receiptMails, invoiceMails, qonto, api, db,
+test('rules 12-13 — a slow Qonto: the voucher mail leaves without the invoice after the wait; the invoice is issued later, no mail goes by itself, the sale says it was not sent', () => withShop(async ({
+  placed, paid, voucherOf, receiptMails, invoiceMails, qonto, api,
 }) => {
-  db.exec('CREATE TABLE IF NOT EXISTS email_templates (id INTEGER PRIMARY KEY, stableKey TEXT, sendMode TEXT, enabled INTEGER)');
   qonto.hang = true;
   const { orderId } = await placed();
   paid(orderId);
@@ -170,37 +169,48 @@ test('rule 12 — a slow Qonto: the voucher mail leaves without the invoice afte
   qonto.release();
   await new Promise((resolve) => { setTimeout(resolve, 50); });
   assert.equal(voucherOf(orderId).invoiceState, 'issued');
-  assert.equal(invoiceMails().length <= 1, true, 'never twice');
+  await api.invoicing.watch();
+  await new Promise((resolve) => { setTimeout(resolve, 30); });
+  assert.equal(invoiceMails().length, 0, 'nothing leaves by itself');
+  assert.equal(voucherOf(orderId).invoiceMailedAt, null);
+  assert.equal(api.invoicing.view(voucherOf(orderId)).notice, 'Facture non envoyée au client');
 }, { invoiceWaitMs: 20 }));
 
-test('rule 13 — a voucher sold at the desk: the invoice goes to the buyer alone as soon as it exists, once, and never again at the next passes', () => withShop(async ({
+test('rule 13 — a voucher sold at the desk: its invoice sends no mail; « Envoyer par mail » records it and the notice goes', () => withShop(async ({
   server, invoiceMails, api, db,
 }) => {
-  const templates = require('../../../domains/emails/models/emailTemplatesModel');
-  const row = templates.findByStableKey('outside_invoice');
-  templates.update(row.id, { sendMode: 'auto', enabled: 1 });
-  try {
-    const sold = await server.call('POST', '/api/gift-vouchers', {
-      amountCents: 15000, recipientFirstName: 'Marie', recipientLastName: 'Durand', senderName: 'Paul Martin', email: 'paul@example.test', paymentMethod: 'transfer',
-    });
-    assert.equal(sold.status, 201, JSON.stringify(sold.body));
-    await settleSoon();
-    assert.equal(invoiceMails().length, 1);
-    assert.equal(invoiceMails()[0].to, 'paul@example.test');
-    assert.ok(db.prepare('SELECT invoiceMailedAt FROM gift_vouchers WHERE id = ?').get(sold.body.id).invoiceMailedAt);
-    await api.invoicing.watch();
-    await settleSoon();
-    assert.equal(invoiceMails().length, 1, 'once per sale');
-    templates.update(row.id, { sendMode: 'manual' });
-    const second = await server.call('POST', '/api/gift-vouchers', {
-      amountCents: 15000, recipientFirstName: 'Marie', recipientLastName: 'Durand', senderName: 'Paul Martin', email: 'paul@example.test', paymentMethod: 'transfer',
-    });
-    await settleSoon();
-    assert.equal(second.status, 201);
-    assert.equal(invoiceMails().length, 1, 'a template in « Manuel » proposes nothing by itself');
-  } finally {
-    templates.update(row.id, { sendMode: row.sendMode });
-  }
+  const sold = await server.call('POST', '/api/gift-vouchers', {
+    amountCents: 15000, recipientFirstName: 'Marie', recipientLastName: 'Durand', senderName: 'Paul Martin', email: 'paul@example.test', paymentMethod: 'transfer',
+  });
+  assert.equal(sold.status, 201, JSON.stringify(sold.body));
+  await settleSoon();
+  await api.invoicing.watch();
+  await settleSoon();
+  assert.equal(invoiceMails().length, 0, 'the template is manual: nothing leaves by itself');
+  const voucher = () => db.prepare('SELECT * FROM gift_vouchers WHERE id = ?').get(sold.body.id);
+  assert.equal(voucher().invoiceMailedAt, null);
+  assert.equal(api.invoicing.view(voucher()).notice, 'Facture non envoyée au client');
+  assert.equal((await api.invoiceMail.send(sold.body.id, {})).status, 200);
+  assert.ok(voucher().invoiceMailedAt);
+  assert.equal(api.invoicing.view(voucher()).notice, null);
+}));
+
+test('rule 13 — a voucher mail resent: it joins the invoice only to the buyer and only while the buyer has not had it', () => withShop(async ({
+  server, receiptMails, db,
+}) => {
+  const sold = await server.call('POST', '/api/gift-vouchers', {
+    amountCents: 15000, recipientFirstName: 'Marie', recipientLastName: 'Durand', senderName: 'Paul Martin', email: 'paul@example.test', paymentMethod: 'transfer',
+  });
+  await settleSoon();
+  const resend = (body) => server.call('POST', `/api/gift-vouchers/${sold.body.id}/resend`, body);
+  assert.equal((await resend({ email: 'other@example.test' })).status, 200);
+  assert.equal(receiptMails().at(-1).attachments.length, 1, 'another address: the voucher only');
+  assert.equal(db.prepare('SELECT invoiceMailedAt FROM gift_vouchers WHERE id = ?').get(sold.body.id).invoiceMailedAt, null);
+  assert.equal((await resend({})).status, 200);
+  assert.equal(receiptMails().at(-1).attachments.length, 2, 'the buyer: the voucher and the invoice');
+  assert.ok(db.prepare('SELECT invoiceMailedAt FROM gift_vouchers WHERE id = ?').get(sold.body.id).invoiceMailedAt);
+  assert.equal((await resend({})).status, 200);
+  assert.equal(receiptMails().at(-1).attachments.length, 1, 'the buyer already has it');
 }));
 
 function settleSoon() { return new Promise((resolve) => { setTimeout(resolve, 60); }); }

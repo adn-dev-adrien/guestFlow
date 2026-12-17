@@ -88,6 +88,17 @@ test('rule 12 — the confirmation waits for the invoice being issued, then carr
   assert.equal(marked.length, 0, 'the invoice is still to be sent alone');
 });
 
+test('rule 13 — a confirmation resent to another address never carries the invoice', async () => {
+  reset();
+  const order = await orderPaid();
+  await settle();
+  const before = sent.length;
+  await service.resendConfirmation({ mailKey: `session-booking:${order.ref}`, to: 'other@example.test' });
+  assert.equal(sent.length, before + 1);
+  assert.equal(sent.at(-1).to, 'other@example.test');
+  assert.equal(sent.at(-1).attachments, undefined);
+});
+
 test('rules 9-10 — the catch-up: bookings that waited for an address go back to « pending »; the invoice mails already sent by hand are recorded', () => {
   const db = new Database(':memory:');
   db.exec(`CREATE TABLE resource_bookings (id INTEGER PRIMARY KEY, invoiceAutoState TEXT);

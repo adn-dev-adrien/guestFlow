@@ -53,8 +53,9 @@ function createReceipt({
     const plain = decrypt(voucher.codeEncrypted);
     if (!plain.ok) throw refused('CODE_UNREADABLE');
     const pdf = await documents.voucherPdf(voucher);
-    // Sale-invoice-billing-address rule 11 — the invoice travels with the voucher when it exists now; a failure to read it never holds the voucher back.
-    const invoice = await invoiceFile(voucher).catch(() => null);
+    // Sale-invoice-billing-address rules 11, 13 — the invoice travels with the voucher while the customer has not had it and the mail goes to the buyer, never to another address; a failure to read it never holds the voucher back.
+    const toBuyer = String(address).trim().toLowerCase() === String(voucher.email || '').trim().toLowerCase();
+    const invoice = !voucher.invoiceMailedAt && toBuyer ? await invoiceFile(voucher).catch(() => null) : null;
     const title = titleOf(voucher);
     const link = linkOf(voucher);
     // Rule 19 — the facts are built for the side the core really uses (a template without English leaves in French, facts included).
@@ -93,7 +94,7 @@ function createReceipt({
     if (done && done.skipped === 'disabled') return { sent: false };
     transaction(() => {
       vouchers.setMail(voucher.id, { sentAt: now().toISOString() });
-      if (invoice && !voucher.invoiceMailedAt) vouchers.setInvoiceMailed(voucher.id, now().toISOString());
+      if (invoice) vouchers.setInvoiceMailed(voucher.id, now().toISOString());
       movements.append({
         voucherId: voucher.id, kind: 'mail', actor, idempotencyKey, note: to && to !== voucher.email ? `Renvoyé à ${to}` : null,
       });

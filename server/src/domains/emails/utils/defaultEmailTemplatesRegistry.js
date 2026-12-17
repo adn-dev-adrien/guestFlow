@@ -1131,8 +1131,8 @@ const DEFAULT_TEMPLATES = Object.freeze([
     subjectEn: 'Your invoice {{invoiceNumber}}',
     bodyEn:    OUTSIDE_INVOICE_BODY_EN,
     anchor:    'outsideStay',
-    dayOffset: 0,             // sentinel — event-triggered (EVENT_TRIGGERED_STABLE_KEYS): sent when the invoice exists, or on the operator's click
-    sendMode:  'auto',        // the invoice goes to the customer as soon as it exists (sale-invoice-billing-address rule 13); the operator can set it « Manuel »
+    dayOffset: 0,             // sentinel — sent on the operator's click only
+    sendMode:  'manual',      // an invoice never leaves by itself (online-sale-invoices rule 26)
     enabled:   true,
   }),
   Object.freeze({

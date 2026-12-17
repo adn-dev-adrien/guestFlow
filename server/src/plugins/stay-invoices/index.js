@@ -39,7 +39,10 @@ function register(ctx) {
   ctx.mail.onResend(MAIL_KIND, (args) => api().mailer.resend(args));
 
   // Rule 9 — at the payment, then every hour for a missed or failed issue, a transfer reconciled since and a mail still to send.
-  ctx.events.on('reservation.paid', ({ reservationId }) => (hasTable(ctx.db) ? api().invoicing.syncStay(reservationId) : null));
+  // `reservation.updated` carries a payment undone: its invoice is cancelled even when the guest already has it (rule 10).
+  const sync = ({ reservationId }) => (hasTable(ctx.db) ? api().invoicing.syncStay(reservationId) : null);
+  ctx.events.on('reservation.paid', sync);
+  ctx.events.on('reservation.updated', sync);
   ctx.jobs.every({
     name: 'stay-invoices-watch', intervalMs: HOURLY, bootDelayMs: 330 * 1000, run: async () => { await api().invoicing.watch(); },
   });

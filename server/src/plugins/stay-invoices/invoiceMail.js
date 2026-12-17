@@ -32,6 +32,7 @@ function createStayInvoiceMail({ model, invoicing, sendTemplate }) {
 
   return sdk.coreModule('invoiceMail').createMailer({
     kind: KIND, label: 'Facture', stableKey: 'stay_invoice', sendTemplate, find, pdf: (id) => invoicing.pdfOf(model.find(Number(id))),
+    markMailed: (id) => { if (!model.find(Number(id)).mailedAt) model.set(Number(id), { mailedAt: new Date().toISOString() }); },
   });
 }
 

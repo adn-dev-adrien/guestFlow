@@ -17,7 +17,6 @@ function createVoucherInvoiceMail({ vouchers, campaigns, invoicing, sendTemplate
     const buyer = String(v.senderName || '').trim();
     return {
       cancelled: v.invoiceState === 'cancelled',
-      mailed: Boolean(v.invoiceMailedAt),
       number: v.invoiceNumber,
       amountCents: rules.paidCentsOf(v),
       firstName: buyer.split(/\s+/)[0] || '',

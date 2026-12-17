@@ -335,8 +335,8 @@ module.exports = Object.freeze({
     attachmentView: (args) => basketPayments().attachmentView(args),
     attachToCredits: (args) => basketPayments().attachToCredits(args),
     attachInvoice: (args) => basketPayments().attachInvoice(args),
-    // specs/accounting/stay-invoices.md rules 2-3, 6 — the payments a stay has received, one entry each, with the money split as it was frozen: `[{ ledgerKey, ledgerKeys, amountCents, paidDate, method, paymentLinkId, split, kind, number }]`.
-    paidPaymentsOf: (reservationId, db) => require('../../domains/payments/utils/stayPaymentsRead').paidPaymentsOf(reservationId, db || database()),
+    // specs/accounting/stay-invoices.md rules 2-3, 6 — the payments a stay has received, one entry each, with the money split as it was frozen: `[{ ledgerKey, ledgerKeys, amountCents, paidDate, method, paymentLinkId, split, kind, number }]`; `options.keepApart` lists the ledger keys that already have an invoice, never merged into a payment.
+    paidPaymentsOf: (reservationId, db, options) => require('../../domains/payments/utils/stayPaymentsRead').paidPaymentsOf(reservationId, db || database(), options),
     // `attachToLedger({ invoiceId, reservationId, ledgerKeys })` joins a stay invoice to the credits reconciled to those rows of the stay; `ledgerAttachmentView({ invoiceId, reservationId, ledgerKeys })` says where it stands.
     attachToLedger: (args) => basketPayments().attachToLedger(args),
     ledgerAttachmentView: (args) => basketPayments().ledgerAttachmentView(args),

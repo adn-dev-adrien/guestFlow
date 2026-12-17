@@ -13,7 +13,6 @@ const rules = require('./voucherRules');
 const LINK_ISSUE_KEY = /^issue:link:(\d+)$/;
 const WATCH_DAYS = 60;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const MAIL_RETRY_MS = 2 * DAY_MS;
 const PDF_PENDING_MESSAGE = 'PDF pas encore prêt chez Qonto. Réessayer dans un instant.';
 const NOT_CONNECTED = 'Facturation Qonto non connectée.';
 const RETRIED_CODES = new Set(['ISSUER_FAILED', 'ISSUER_UNAVAILABLE', 'ISSUER_REAUTH']);
@@ -23,7 +22,7 @@ const GIVEN_UP_CODES = new Set(['ISSUER_AMOUNT_MISMATCH', 'ISSUER_AMOUNT_UNREACH
 const refusal = (status, code, error) => ({ status, code, error });
 
 function createVoucherInvoicing({
-  db, vouchers, movements, campaigns, issuers = () => sdk.coreModule('invoiceIssuers').current(), payments = () => sdk.core.payments, now = () => new Date(), logger = console, onIssued = async () => {},
+  db, vouchers, movements, campaigns, issuers = () => sdk.coreModule('invoiceIssuers').current(), payments = () => sdk.core.payments, now = () => new Date(), logger = console,
 }) {
   /** Rules 5, 7 — why this voucher gets no invoice, or null. */
   function refusalOf(v) {
@@ -130,8 +129,6 @@ function createVoucherInvoicing({
         state: 'issued', error: null, invoiceId: issued.invoiceId, number: issued.number, issuedAt: now().toISOString(), cancelledAt: null,
       });
       await join(vouchers.find(v.id));
-      // Sale-invoice-billing-address rule 13 — the customer's copy, never able to fail the issue.
-      Promise.resolve().then(() => onIssued(vouchers.find(v.id))).catch((err) => logger.warn(`[gift-vouchers] invoice mail of voucher ${v.id}:`, err && err.message));
       return { ok: true, invoice: view(vouchers.find(v.id)) };
     } finally {
       issuing.delete(v.id);
@@ -246,6 +243,8 @@ function createVoucherInvoicing({
       // Rule 11 — a cancelled voucher keeps its invoice: the credit note is the operator's, in Qonto.
       creditNoteDue: Boolean(v.cancelledAt && v.qontoInvoiceId && v.invoiceState === 'issued'),
       mailable: Boolean(v.qontoInvoiceId && v.invoiceState === 'issued'),
+      // Sale-invoice-billing-address rule 13 — nothing sends a late invoice by itself: the sale says it has not reached the customer.
+      notice: issued && !v.invoiceMailedAt ? 'Facture non envoyée au client' : null,
       canOpen: Boolean(v.qontoInvoiceId),
     };
   }
@@ -267,8 +266,6 @@ function createVoucherInvoicing({
           const status = await issuer.invoiceStatus(v.qontoInvoiceId);
           if (status === 'canceled' || status === 'cancelled') vouchers.setInvoice(v.id, { state: 'cancelled', cancelledAt: now().toISOString() });
           else if (routeOf(v).kind === 'batch' && attachmentOf(v).state === 'pending') await join(v); // eslint-disable-line no-await-in-loop
-          // Sale-invoice-billing-address rule 13 — a customer's copy that could not leave when the invoice was issued (its PDF not rendered yet) is tried again for two days.
-          if (v.invoiceState === 'issued' && !v.invoiceMailedAt && now().getTime() - Date.parse(v.invoiceIssuedAt || 0) < MAIL_RETRY_MS) await onIssued(v); // eslint-disable-line no-await-in-loop
         }
       } catch (err) {
         logger.warn(`[gift-vouchers] invoice watch of voucher ${v.id}:`, err && err.message);

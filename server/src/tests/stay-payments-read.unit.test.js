@@ -59,7 +59,7 @@ test('an installment plan: each installment paid is a payment, the last one sett
   paid.forEach((p) => assert.equal(sum(p.split), p.amountCents));
 });
 
-test('an acompte alone is a « deposit »; the acompte and the solde of one day, with no plan, are ONE « full » payment', () => {
+test('an acompte alone is a « deposit »; the acompte and the solde recorded together (one full link), with no plan, are ONE « full » payment', () => {
   const db = baseDb();
   seedStay(db, { deposit: 274, balance: 640, depositPaidDate: '2026-12-02', tax: 10 });
   let paid = paidPaymentsOf(10, db);
@@ -69,8 +69,11 @@ test('an acompte alone is a « deposit »; the acompte and the solde of one day,
   assert.equal(sum(paid[0].split), 27400);
 
   db.prepare("UPDATE reservations SET balancePaid = 1, balancePaidDate = '2026-12-02' WHERE id = 10").run();
+  assert.equal(paidPaymentsOf(10, db).length, 2, 'paid the same day but recorded apart: two payments');
+  db.prepare("INSERT INTO payment_links (reservationId, type, providerLinkId, amountCents, status, paidAt) VALUES (10, 'full', 'LF', 91400, 'paid', '2026-12-02T10:00:00Z')").run();
   paid = paidPaymentsOf(10, db);
   assert.equal(paid.length, 1);
+  assert.equal(paidPaymentsOf(10, db, { keepApart: ['deposit'] }).length, 2, 'an acompte that already has its invoice is never merged');
   assert.deepEqual([paid[0].ledgerKeys, paid[0].kind, paid[0].amountCents], [['deposit', 'balance'], 'full', 91400]);
   assert.equal(sum(paid[0].split), 91400);
 });

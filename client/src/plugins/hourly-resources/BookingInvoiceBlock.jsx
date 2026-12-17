@@ -83,6 +83,7 @@ function InvoiceToMake({
         onPickTransaction={onPickTransaction}
         busy={busy}
         invoicePath={`/resource-bookings/${booking.id}/invoice`}
+        notice={invoice.notice}
       >
         <Alert severity="info">Facturée, donc à annuler dans Qonto avant de la modifier. Seule la note reste modifiable.</Alert>
       </InvoiceAttachmentBlock>

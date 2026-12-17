@@ -38,11 +38,11 @@ const mailer = invoiceMail.createMailer({
 });
 test.beforeEach(() => { sent.length = 0; pdfs.calls = 0; pdfs.answer = { bytes: Buffer.from('%PDF-1.4 test') }; facts.cancelled = false; });
 
-test('rule 26 — the template ships « auto » (sale-invoice-billing-address rule 13): event-triggered, in the section « Bain et bons cadeaux », and in none of the locked automatic ones', () => {
+test('rule 26 — the template is manual: stored « manual », event-triggered, in the section « Bain et bons cadeaux », and in none of the automatic ones', () => {
   const template = DEFAULT_TEMPLATES.find((t) => t.stableKey === 'outside_invoice');
-  assert.deepEqual([template.sendMode, template.anchor, Boolean(template.bodyEn && template.subjectEn)], ['auto', 'outsideStay', true]);
+  assert.deepEqual([template.sendMode, template.anchor, Boolean(template.bodyEn && template.subjectEn)], ['manual', 'outsideStay', true]);
   assert.ok(OUTSIDE_STAY_TEMPLATE_KEYS.includes('outside_invoice'));
-  assert.equal(AUTOMATIC_KEYS.includes('outside_invoice'), false, 'the operator can still set it « Manuel »');
+  assert.equal(AUTOMATIC_KEYS.includes('outside_invoice'), false, 'no invoice mail ever leaves without the operator\'s click');
   assert.ok(EVENT_TRIGGERED_STABLE_KEYS.includes('outside_invoice'), 'never in the date-driven queue');
   assert.deepEqual(pluginsOfTemplate('outside_invoice'), ['hourly-resources', 'gift-vouchers']);
 });

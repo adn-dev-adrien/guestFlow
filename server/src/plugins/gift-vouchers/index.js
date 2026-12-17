@@ -156,14 +156,9 @@ function buildGiftVouchersApi({
   const books = createBooks({ vouchers, refunds });
   // specs/accounting/online-sale-invoices.md — the Qonto invoice of each voucher sold, and its e-mail.
   const invoicing = createVoucherInvoicing({
-    db, vouchers, movements, campaigns, now, issuers, payments: corePayments && (() => corePayments), onIssued: (voucher) => invoiceLater(voucher),
+    db, vouchers, movements, campaigns, now, issuers, payments: corePayments && (() => corePayments),
   });
   const invoiceMail = createVoucherInvoiceMail({ vouchers, campaigns, invoicing, sendTemplate });
-  // Sale-invoice-billing-address rule 13 — an invoice issued after the voucher's mail left goes to the buyer alone; a site voucher whose mail is still on its way carries it instead.
-  async function invoiceLater(voucher) {
-    if (voucher.source === 'site' && !voucher.mailSentAt && !voucher.cancelledAt) await receipt.deliverReceipt(voucher.id);
-    await invoiceMail.sendAuto(voucher.id);
-  }
   const proof = createProof({ pow, secret: powSecret });
   const check = buildPublicCheckController({
     vouchers, checks, limits: checkLimits, pepper, proof, ipOf, now, respond,

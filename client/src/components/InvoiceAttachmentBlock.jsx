@@ -14,6 +14,7 @@
  * phone), « Ouvrir dans Qonto » (a new tab) and « Envoyer par mail » (hidden for a cancelled invoice, `mailable` false).
  *
  * Props:
+ *   notice        string | null — the server's line under the invoice (« Facture non envoyée au client »)
  *   number        the invoice number
  *   attachment    { state: 'pending' | 'attached' | 'failed' | null, creditLabel, parts: [{ part, settledLabel, state }], error }
  *   batch         boolean — a desk card payment (default: the attachment has a state and no credit label)
@@ -144,7 +145,7 @@ function onlineLine(number, attachment, kindLabel) {
 }
 
 export default function InvoiceAttachmentBlock({
-  number, attachment, batch, cardDay = '', onAttach, onPickTransaction, busy = false, invoicePath = null, mailable = true, kindLabel = 'Facture', children = null,
+  number, attachment, batch, cardDay = '', onAttach, onPickTransaction, busy = false, invoicePath = null, mailable = true, kindLabel = 'Facture', notice = null, children = null,
 }) {
   const online = Boolean(attachment && (attachment.creditLabel || attachment.transfer));
   const desk = !online && (batch === undefined ? Boolean(attachment && attachment.state) : batch);
@@ -187,6 +188,7 @@ export default function InvoiceAttachmentBlock({
   return (
     <Box sx={{ display: 'grid', gap: 1 }} data-testid="invoice-attachment">
       {line}
+      {notice && <Alert severity="warning">{notice}</Alert>}
       {invoicePath && <InvoiceActions number={number} path={invoicePath} mailable={mailable} />}
       {children}
     </Box>

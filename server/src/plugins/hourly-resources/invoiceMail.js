@@ -26,7 +26,6 @@ function createInvoiceMail({
     const resourceName = (resource && resource.name) || 'Séance';
     return {
       cancelled: Boolean(raw.invoiceCancelledAt),
-      mailed: Boolean(raw.invoiceMailedAt),
       number: raw.invoiceNumber,
       amountCents: Math.round(Number(raw.invoiceTotal || 0) * 100),
       // A stored placeholder name (clientNames.isPlaceholderName) greets nobody.

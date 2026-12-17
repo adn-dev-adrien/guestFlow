@@ -20,6 +20,9 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const refusal = (status, code, error) => ({ status, code, error });
 const euros = (cents) => `${(cents / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const WATCH_DAYS = 60;
+const MARK_GIVE_UP_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const dm = (iso) => `${String(iso).slice(8, 10)}/${String(iso).slice(5, 7)}`;
 const parisDay = (date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(date);
 
@@ -36,7 +39,12 @@ function createStayInvoicing({
   const invoiceable = (stay) => Boolean(stay) && stay.kind === 'reservation' && isDirectChannel(stay.platform);
 
   /** Every payment of the stay (rule 2), and those that get an invoice: recorded from the start date (rule 4). */
-  const allPaymentsOf = (id) => payments().paidPaymentsOf(id, db);
+  // An acompte that already has its own invoice is never merged into a « full » payment afterwards (rule 2).
+  const allPaymentsOf = (id) => {
+    const deposit = model.activeOf(id, 'deposit');
+    const apart = deposit && !JSON.parse(deposit.ledgerKeys || '[]').includes('balance');
+    return payments().paidPaymentsOf(id, db, { keepApart: apart ? ['deposit'] : [] });
+  };
   const invoicedFrom = (list) => list.filter((p) => p.paidDate && p.paidDate >= START);
 
   // Rule 6 — the VAT rate of the stay's period; 0 % when the period is not subject to VAT (Qonto's legal mention then applies).
@@ -51,9 +59,9 @@ function createStayInvoicing({
     const property = propertyName(stay);
     const rate = rateOf(stay);
     const s = payment.split;
-    const heading = `Séjour ${stay.reservationNumber || stay.id} · ${property}`;
+    const heading = `${KIND_LABELS[payment.kind]} · Séjour ${stay.reservationNumber || stay.id} · ${property}`;
     const parts = [
-      [`Hébergement · du ${dm(stay.startDate)} au ${dm(stay.endDate)}`, s.accommodationCents, rate], ['Options', s.optionsCents, rate],
+      [`Hébergement · ${property} · du ${dm(stay.startDate)} au ${dm(stay.endDate)}`, s.accommodationCents, rate], ['Options', s.optionsCents, rate],
       ['Prestations', s.resourcesCents, rate], ['Taxe de séjour', s.taxCents, 0],
     ].filter(([, cents]) => cents > 0);
     const gap = payment.amountCents - parts.reduce((sum, [, cents]) => sum + cents, 0);
@@ -123,7 +131,11 @@ function createStayInvoicing({
         return model.set(row.id, { state: stateOf(failure), error: failure.error, attempts: row.attempts + 1 });
       }
       if (issued.clientId && stay.clientId && clientOf(stay).qontoClientId !== issued.clientId) setQontoClientId(db, stay.clientId, issued.clientId);
-      const done = model.set(row.id, { state: 'issued', error: null, qontoInvoiceId: issued.invoiceId, number: issued.number, issuedAt: now().toISOString(), attempts: row.attempts + 1 });
+      // The row says what the document says: a later sync compares it to the payment and never cancels a correct invoice.
+      const done = model.set(row.id, {
+        state: 'issued', error: null, qontoInvoiceId: issued.invoiceId, number: issued.number, issuedAt: now().toISOString(), attempts: row.attempts + 1,
+        amountCents: payment.amountCents, kind: payment.kind, markPending: issued.markPending ? 1 : 0,
+      });
       await join(done, payment);
       return done;
     } finally {
@@ -242,20 +254,26 @@ function createStayInvoicing({
     }
   }
 
-  /** Rule 12 — the invoice of the payment that confirms the stay, for the confirmation e-mail: waits at most `timeoutMs` for it, claims it so no second mail carries it. */
+  /**
+   * Rule 12 — the invoice of the payment that confirms the stay, for the confirmation e-mail: waits at most `timeoutMs` for it. `commit()` claims it once the confirmation really left,
+   * so no second mail carries it; a confirmation that did not leave leaves the invoice to its own mail (rule 13).
+   */
   async function confirmationAttachments({ reservationId, timeoutMs }) {
     let timer;
     await Promise.race([syncStay(reservationId), new Promise((resolve) => { timer = setTimeout(resolve, timeoutMs); })]);
     clearTimeout(timer);
     const stay = stayRow(reservationId);
-    if (!invoiceable(stay) || !EMAIL.test(emailOf(stay))) return [];
+    const none = { files: [], commit: () => {} };
+    if (!invoiceable(stay) || !EMAIL.test(emailOf(stay))) return none;
     const first = allPaymentsOf(reservationId)[0];
     const row = first ? model.activeOf(reservationId, first.ledgerKey) : null;
-    if (!row || row.state !== 'issued' || row.mailedAt) return [];
+    if (!row || row.state !== 'issued' || row.mailedAt) return none;
     const file = await pdfOf(row);
-    if (!file.bytes) return [];
-    model.set(row.id, { mailedAt: now().toISOString() });
-    return [{ filename: `${String(row.number).replace(/[^\w.-]+/g, '-')}.pdf`, content: Buffer.from(file.bytes), contentType: 'application/pdf' }];
+    if (!file.bytes) return none;
+    return {
+      files: [{ filename: `${String(row.number).replace(/[^\w.-]+/g, '-')}.pdf`, content: Buffer.from(file.bytes), contentType: 'application/pdf' }],
+      commit: () => { if (!model.find(row.id).mailedAt) model.set(row.id, { mailedAt: now().toISOString() }); },
+    };
   }
 
   async function pdfOf(row) {
@@ -283,10 +301,11 @@ function createStayInvoicing({
   function view(row, payment) {
     const issued = row && row.state === 'issued' && row.qontoInvoiceId;
     const refunded = issued && refunds(row.reservationId).length > 0;
+    const kind = (issued && row.kind) || payment.kind;
     return {
       number: (row && row.number) || null,
-      kind: payment.kind,
-      kindLabel: KIND_LABELS[payment.kind],
+      kind,
+      kindLabel: KIND_LABELS[kind],
       state: row ? row.state : 'pending',
       error: (row && row.error) || null,
       attachment: issued ? attachmentOf(row, payment) : null,
@@ -331,12 +350,36 @@ function createStayInvoicing({
     return { ok: true, attachment: attachmentOf(row, payment) };
   }
 
-  /** The hourly job (rule 9): every direct stay paid since the start date — a payment whose event was missed, a failed issue, a transfer reconciled since, a mail still to send. */
+  /** Rule 9 — « marquer payée » that Qonto did not take at issue, tried again until it is paid there, then given up after a month. */
+  async function retryMarks() {
+    const issuer = issuers();
+    if (!issuer || typeof issuer.markPaid !== 'function') return;
+    for (const row of model.markPending()) {
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        const status = await issuer.invoiceStatus(row.qontoInvoiceId);
+        if (status === 'paid') { model.set(row.id, { markPending: 0 }); continue; }
+        const payment = allPaymentsOf(row.reservationId).find((p) => p.ledgerKey === row.ledgerKey);
+        // eslint-disable-next-line no-await-in-loop
+        await issuer.markPaid({ invoiceId: row.qontoInvoiceId, paidAt: payment ? payment.paidDate : null });
+        model.set(row.id, { markPending: 0 });
+      } catch (err) {
+        if (now().getTime() - Date.parse(row.issuedAt) > MARK_GIVE_UP_DAYS * DAY_MS) model.set(row.id, { markPending: 0 });
+        logger.warn(`[stay-invoices] mark of invoice ${row.number}:`, err && err.message);
+      }
+    }
+  }
+
+  /** The hourly job (rule 9): the direct stays with a payment or an active invoice in the last 60 days — a payment whose event was missed, a failed issue, a payment undone, a transfer reconciled since, a mail still to send. */
   async function watch() {
+    const since = new Date(now().getTime() - WATCH_DAYS * DAY_MS);
+    const from = parisDay(since) > START ? parisDay(since) : START;
     const stays = db.prepare(`SELECT id FROM read_reservations WHERE kind = 'reservation' AND (depositPaidDate >= ? OR balancePaidDate >= ?
-      OR id IN (SELECT reservationId FROM read_reservation_installments WHERE paid = 1 AND paidDate >= ?))`).all(START, START, START).map((r) => r.id);
-    const open = new Set([...stays, ...model.openStays()]);
+      OR complementPaidDate >= ? OR endOfStayComplementPaidDate >= ? OR (midStaySettledNotes IS NOT NULL AND substr(updatedAt, 1, 10) >= ?)
+      OR id IN (SELECT reservationId FROM read_reservation_installments WHERE paid = 1 AND paidDate >= ?))`).all(from, from, from, from, from, from).map((r) => r.id);
+    const open = new Set([...stays, ...model.openStays(since.toISOString())]);
     for (const id of open) await syncStay(id); // eslint-disable-line no-await-in-loop
+    await retryMarks();
     return { checked: open.size };
   }
 

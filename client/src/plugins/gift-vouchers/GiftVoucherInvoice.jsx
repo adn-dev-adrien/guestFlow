@@ -68,6 +68,7 @@ export default function GiftVoucherInvoice({ voucher, onChange }) {
         busy={busy}
         invoicePath={`/gift-vouchers/${voucher.id}/invoice`}
         mailable={invoice.mailable}
+        notice={invoice.notice}
       >
         {invoice.creditNoteDue ? <Alert severity="warning">{T.creditNoteDue(invoice.number)}</Alert> : null}
       </InvoiceAttachmentBlock>

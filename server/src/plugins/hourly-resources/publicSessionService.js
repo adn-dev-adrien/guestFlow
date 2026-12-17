@@ -547,8 +547,9 @@ function createPublicSessionService({
    */
   async function deliverConfirmation(stored, view, { to = stored.email } = {}) {
     const order = live(stored);
-    // Sale-invoice-billing-address rule 11 — the invoice travels with the confirmation when it exists now; a failure to read it never holds the confirmation back.
-    const invoice = order.bookingId ? await invoiceFile(order.bookingId).catch(() => null) : null;
+    // Sale-invoice-billing-address rule 11 — the invoice travels with the confirmation when it exists now, has not reached the customer yet and the mail goes to the customer's own address; a failure to read it never holds the confirmation back.
+    const toCustomer = String(to || '').trim().toLowerCase() === String(order.email || '').trim().toLowerCase();
+    const invoice = order.bookingId && toCustomer ? await invoiceFile(order.bookingId).catch(() => null) : null;
     const sent = await sendTemplate({
       stableKey: 'session_booking_confirmation',
       to,

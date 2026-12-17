@@ -2,25 +2,30 @@
  * The payments a direct stay has received, one entry per payment (specs/accounting/stay-invoices.md rules 2-3, 6): what the invoices of a stay are made from.
  * Published to the plugins as `core.payments.paidPaymentsOf`. Read only, it writes nothing.
  *
- * An acompte, a solde and each installment is one payment; a stay paid in full at once (acompte and solde the same day, no plan) is ONE payment. A payment
- * split across several methods is still one payment.
+ * An acompte, a solde, each installment, each complement and each mid-stay note is one payment; a stay paid in full at once (acompte and solde recorded together, no plan) is ONE payment.
+ * A payment split across several methods is still one payment. The part taken in internal cash (« caisse interne ») is left out, amount and split alike.
  *
- *   paidPaymentsOf(reservationId, db?) → [{ ledgerKey, ledgerKeys, amountCents, paidDate, method, paymentLinkId, split, kind, number }], oldest first
- *     ledgerKey   `deposit` | `balance` | `installment-<n>` — the key of the row in the ledger and of a bank reconciliation line; `ledgerKeys` lists every key a merged payment covers
+ *   paidPaymentsOf(reservationId, db?, { keepApart? }) → [{ ledgerKey, ledgerKeys, amountCents, paidDate, method, paymentLinkId, split, kind, number }], oldest first
+ *     ledgerKey   `deposit` | `balance` | `installment-<n>` | `complement` | `endOfStayComplement` | `note-<id>` — the key of the row in the ledger and of a bank reconciliation line; `ledgerKeys` lists every key a merged payment covers
  *     method      `link` | `transfer` | `card` | `cash` | `cheque` | `other`
  *     split       { taxCents, accommodationCents, optionsCents, resourcesCents }, adding up to `amountCents`
+ *     keepApart   ledger keys that already have an invoice: an acompte listed there is never merged with the solde
  *     kind        `deposit` (more is due), `final` (settles the stay after earlier payments) or `full` (the only payment, settles the stay)
  */
 
 const { toCents } = require('../../../shared/money');
 const { storedMoneyBuckets } = require('../../reservations/utils/storedMoneySplit');
 const { parsePaidSplit } = require('./installmentPaidSplit');
+const { readComplementPaidSplit } = require('../../pricing/utils/storedComplementSplit');
+const { parseNotes } = require('../../pricing/utils/midStayExtras');
 const stayPaymentsReadModel = require('../models/stayPaymentsReadModel');
 
 const flag = (v) => Number(v || 0) === 1;
 const day = (iso) => (iso ? String(iso).slice(0, 10) : null);
 const METHODS = { card: 'card', cash: 'cash', cheque: 'cheque', transfer: 'transfer', link: 'link' };
-const LINK_TYPES = { deposit: ['deposit', 'full', 'installment-deposit'], balance: ['balance', 'full'] };
+const LINK_TYPES = {
+  deposit: ['deposit', 'full', 'installment-deposit'], balance: ['balance', 'full'], complement: ['complement'], endOfStayComplement: [],
+};
 
 /** The method a payment was made with, and the payment link that carried it when it was a link. */
 function methodOf({ links, tenders, fallback }) {
@@ -46,7 +51,20 @@ function bucketSplit(db, stay, kind, amountCents) {
 
 const addSplit = (a, b) => Object.fromEntries(Object.keys(a).map((k) => [k, a[k] + b[k]]));
 
-function paidPaymentsOf(reservationId, db = require('../../../database')) {
+/** The payment without its internal-cash part: the amount and each poste scaled down, the cents that rounding leaves on the largest poste. */
+function withoutInternal(payment, internalCents) {
+  const left = payment.amountCents - Math.min(internalCents, payment.amountCents);
+  if (internalCents <= 0 || left === payment.amountCents) return payment;
+  if (left <= 0) return { ...payment, amountCents: 0, internalOnly: true };
+  const split = Object.fromEntries(Object.entries(payment.split).map(([k, v]) => [k, Math.floor((v * left) / payment.amountCents)]));
+  const biggest = Object.keys(split).reduce((a, b) => (payment.split[b] > payment.split[a] ? b : a));
+  split[biggest] += left - Object.values(split).reduce((sum, v) => sum + v, 0);
+  return { ...payment, amountCents: left, split };
+}
+
+const internalOf = (tenders) => tenders.filter((t) => flag(t.internal)).reduce((sum, t) => sum + Number(t.amountCents), 0);
+
+function paidPaymentsOf(reservationId, db = require('../../../database'), { keepApart = [] } = {}) {
   const read = stayPaymentsReadModel.create(db);
   const stay = read.stay(reservationId);
   if (!stay) return [];
@@ -56,6 +74,8 @@ function paidPaymentsOf(reservationId, db = require('../../../database')) {
   const hasPlan = installments.length > 0;
   const obligations = [];
   const paid = [];
+  const tendersOf = (kind, key) => tenders.filter((t) => t.targetKind === kind && t.targetKey === String(key));
+  const add = (payment, mine) => paid.push(withoutInternal(payment, internalOf(mine)));
 
   const bucket = (kind) => {
     const amountCents = toCents(stay[`${kind}Amount`]);
@@ -64,16 +84,15 @@ function paidPaymentsOf(reservationId, db = require('../../../database')) {
     obligations.push(kind);
     const cash = flag(stay[`${kind}PaidCash`]);
     if (!flag(stay[`${kind}Paid`]) && !cash) return;
-    const mine = tenders.filter((t) => t.targetKind === 'bucket' && t.targetKey === kind);
-    if (mine.length > 0 && mine.every((t) => flag(t.internal))) return;
-    paid.push({
+    const mine = tendersOf('bucket', kind);
+    add({
       ledgerKey: kind,
       ledgerKeys: [kind],
       amountCents,
       paidDate: day(stay[`${kind}PaidDate`]),
       ...methodOf({ links: links.filter((l) => LINK_TYPES[kind].includes(l.type)), tenders: mine, fallback: cash ? 'cash' : null }),
       split: bucketSplit(db, stay, kind, amountCents),
-    });
+    }, mine);
   };
   bucket('deposit');
   bucket('balance');
@@ -81,37 +100,85 @@ function paidPaymentsOf(reservationId, db = require('../../../database')) {
   installments.forEach((row) => {
     obligations.push(`installment-${row.number}`);
     if (!flag(row.paid)) return;
-    const mine = tenders.filter((t) => t.targetKind === 'installment' && t.targetKey === String(row.id));
-    if (mine.length > 0 && mine.every((t) => flag(t.internal))) return;
+    const mine = tendersOf('installment', row.id);
     const frozen = parsePaidSplit(row.paidSplit);
-    paid.push({
+    // The « Payer l'acompte » link of a quote carries no installment id: it paid installment 1.
+    const mineLinks = links.filter((l) => Number(l.installmentId) === Number(row.id) || (row.number === 1 && l.type === 'installment-deposit' && l.installmentId == null));
+    add({
       ledgerKey: `installment-${row.number}`,
       ledgerKeys: [`installment-${row.number}`],
       amountCents: Number(row.amountCents),
       paidDate: day(row.paidDate),
-      ...methodOf({ links: links.filter((l) => Number(l.installmentId) === Number(row.id)), tenders: mine, fallback: row.paidMethod }),
+      ...methodOf({ links: mineLinks, tenders: mine, fallback: row.paidMethod }),
       split: frozen || { taxCents: 0, accommodationCents: Number(row.amountCents), optionsCents: 0, resourcesCents: 0 },
-    });
+    }, mine);
   });
 
-  // A stay paid in full at once: the acompte and the solde of one day, with no plan, are one payment.
+  // The complements and the notes of the stay (rule 2): payments of their own, their split frozen when they were collected.
+  const complement = (key, amountField, paidField, cashField, dateField, split) => {
+    const amountCents = toCents(stay[amountField]);
+    if (amountCents <= 0) return;
+    obligations.push(key);
+    const cash = flag(stay[cashField]);
+    if (!flag(stay[paidField]) && !cash) return;
+    const mine = tendersOf('bucket', key);
+    add({
+      ledgerKey: key,
+      ledgerKeys: [key],
+      amountCents,
+      paidDate: day(stay[dateField]),
+      ...methodOf({ links: links.filter((l) => LINK_TYPES[key].includes(l.type)), tenders: mine, fallback: cash ? 'cash' : null }),
+      split: split || { taxCents: 0, accommodationCents: amountCents, optionsCents: 0, resourcesCents: 0 },
+    }, mine);
+  };
+  const arrival = readComplementPaidSplit(stay);
+  complement('complement', 'complementAmount', 'complementPaid', 'complementPaidCash', 'complementPaidDate',
+    arrival && { taxCents: arrival.taxCents, accommodationCents: arrival.accommodationCents, optionsCents: arrival.optionsCents, resourcesCents: arrival.resourcesCents });
+  complement('endOfStayComplement', 'endOfStayComplementAmount', 'endOfStayComplementPaid', 'endOfStayComplementPaidCash', 'endOfStayComplementPaidDate', null);
+  parseNotes(stay.midStaySettledNotes).forEach((note) => {
+    const amountCents = toCents(note.total);
+    if (amountCents <= 0) return;
+    const key = `note-${note.id}`;
+    const mine = tendersOf('midStayNote', note.id);
+    const cash = flag(note.paidCash);
+    add({
+      ledgerKey: key,
+      ledgerKeys: [key],
+      amountCents,
+      paidDate: day(note.paidDate),
+      ...methodOf({ links: [], tenders: mine, fallback: cash ? 'cash' : null }),
+      split: { taxCents: 0, accommodationCents: 0, optionsCents: amountCents, resourcesCents: 0 },
+    }, mine);
+  });
+
+  // A stay paid in full at once — one payment link for the full amount, or one settlement covering both — is ONE payment; an acompte that already has its invoice stays apart.
   const [first, second] = [paid.find((p) => p.ledgerKey === 'deposit'), paid.find((p) => p.ledgerKey === 'balance')];
-  if (first && second && first.paidDate === second.paidDate) {
+  const together = first && second && (
+    (first.paymentLinkId != null && first.paymentLinkId === second.paymentLinkId)
+    || tendersOf('bucket', 'deposit').reduce((sum, t) => sum + Number(t.amountCents), 0) >= toCents(stay.depositAmount) + toCents(stay.balanceAmount));
+  if (together && first.paidDate === second.paidDate && !keepApart.includes('deposit')) {
     first.amountCents += second.amountCents;
     first.ledgerKeys = ['deposit', 'balance'];
     first.split = addSplit(first.split, second.split);
+    first.internalOnly = first.internalOnly && second.internalOnly;
     paid.splice(paid.indexOf(second), 1);
   }
 
-  const order = (p) => (p.ledgerKey === 'deposit' ? 0 : p.ledgerKey === 'balance' ? 1 : 2 + Number(p.ledgerKey.split('-')[1]));
+  const order = (p) => {
+    const [head, n] = p.ledgerKey.split('-');
+    return { deposit: 0, balance: 1, complement: 100, endOfStayComplement: 101, installment: 2 + Number(n), note: 200 + Number(n) }[head];
+  };
   paid.sort((a, b) => String(a.paidDate).localeCompare(String(b.paidDate)) || order(a) - order(b));
   const covered = new Set(paid.flatMap((p) => p.ledgerKeys));
   const settled = obligations.every((key) => covered.has(key));
-  return paid.map((p, i) => ({
-    ...p,
-    number: i + 1,
-    kind: settled && i === paid.length - 1 ? (paid.length === 1 ? 'full' : 'final') : 'deposit',
-  }));
+  return paid.filter((p) => !p.internalOnly).map((p, i, list) => {
+    const { internalOnly, ...rest } = p;
+    return {
+      ...rest,
+      number: i + 1,
+      kind: settled && i === list.length - 1 ? (list.length === 1 ? 'full' : 'final') : 'deposit',
+    };
+  });
 }
 
 module.exports = { paidPaymentsOf };

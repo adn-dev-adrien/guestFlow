@@ -5,7 +5,7 @@
 
 function create(db) {
   const find = (id) => db.prepare('SELECT * FROM stay_invoices WHERE id = ?').get(Number(id)) || null;
-  const COLUMNS = ['qontoInvoiceId', 'number', 'state', 'error', 'attempts', 'mailedAt', 'issuedAt', 'cancelledAt', 'amountCents', 'kind'];
+  const COLUMNS = ['qontoInvoiceId', 'number', 'state', 'error', 'attempts', 'mailedAt', 'issuedAt', 'cancelledAt', 'amountCents', 'kind', 'markPending'];
   return {
     find,
     /** The invoice of a payment now: the latest one that is not cancelled. */
@@ -25,8 +25,11 @@ function create(db) {
       if (keys.length > 0) db.prepare(`UPDATE stay_invoices SET ${keys.map((key) => `${key} = ?`).join(', ')} WHERE id = ?`).run(...keys.map((key) => fields[key]), Number(id));
       return find(id);
     },
-    /** Every stay with a payment still to invoice, to mail or to watch: what the hourly job walks. */
-    openStays: () => db.prepare("SELECT DISTINCT reservationId FROM stay_invoices WHERE state IN ('pending', 'failed') OR (state = 'issued' AND mailedAt IS NULL)").all().map((r) => r.reservationId),
+    /** Every stay with a payment still to invoice, to mail or to watch, and every stay with an active invoice issued since `since` (an undone payment cancels it, mailed or not): what the hourly job walks. */
+    openStays: (since) => db.prepare(`SELECT DISTINCT reservationId FROM stay_invoices
+      WHERE (state IN ('pending', 'failed') AND substr(createdAt, 1, 10) >= substr(@since, 1, 10)) OR (state = 'issued' AND substr(issuedAt, 1, 10) >= substr(@since, 1, 10))`).all({ since: String(since) }).map((r) => r.reservationId),
+    /** The issued invoices whose « marquer payée » Qonto did not take yet. */
+    markPending: () => db.prepare("SELECT * FROM stay_invoices WHERE state = 'issued' AND markPending = 1 AND qontoInvoiceId IS NOT NULL").all(),
     linkInvoice: (paymentLinkId) => db.prepare("SELECT * FROM stay_invoices WHERE paymentLinkId = ? AND state = 'issued' ORDER BY id DESC").get(String(paymentLinkId)) || null,
     count: () => db.prepare('SELECT COUNT(*) AS n FROM stay_invoices').get().n,
   };

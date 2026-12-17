@@ -22,6 +22,7 @@ const MIGRATIONS = [{
         state          TEXT NOT NULL CHECK (state IN ('pending', 'issued', 'failed', 'cancelled')),
         error          TEXT,
         attempts       INTEGER NOT NULL DEFAULT 0,
+        markPending    INTEGER NOT NULL DEFAULT 0,
         mailedAt       TEXT,
         issuedAt       TEXT,
         cancelledAt    TEXT,
