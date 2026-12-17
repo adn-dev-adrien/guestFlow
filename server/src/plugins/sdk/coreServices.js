@@ -277,6 +277,8 @@ module.exports = Object.freeze({
     findOrCreate: findOrCreateClient,
     update: updateClient,
     insertDemoClient: (db, client) => clientWrites(db).insertDemoClient(client),
+    // stay-invoices: the Qonto client made for a guest, written once by the owner of `clients`.
+    setQontoClientId: (db, clientId, qontoClientId) => clientWrites(db).setQontoClientId(clientId, qontoClientId),
   }),
   // SDK 2.81.0 — `(db, ...)`: what a plugin that owns a catalogue column or a tagged option asks of the catalogue's owner.
   catalogue: Object.freeze({
@@ -333,6 +335,11 @@ module.exports = Object.freeze({
     attachmentView: (args) => basketPayments().attachmentView(args),
     attachToCredits: (args) => basketPayments().attachToCredits(args),
     attachInvoice: (args) => basketPayments().attachInvoice(args),
+    // specs/accounting/stay-invoices.md rules 2-3, 6 — the payments a stay has received, one entry each, with the money split as it was frozen: `[{ ledgerKey, ledgerKeys, amountCents, paidDate, method, paymentLinkId, split, kind, number }]`.
+    paidPaymentsOf: (reservationId, db) => require('../../domains/payments/utils/stayPaymentsRead').paidPaymentsOf(reservationId, db || database()),
+    // `attachToLedger({ invoiceId, reservationId, ledgerKeys })` joins a stay invoice to the credits reconciled to those rows of the stay; `ledgerAttachmentView({ invoiceId, reservationId, ledgerKeys })` says where it stands.
+    attachToLedger: (args) => basketPayments().attachToLedger(args),
+    ledgerAttachmentView: (args) => basketPayments().ledgerAttachmentView(args),
   }),
 });
 require('../../domains/settings/ports/pluginHost').wire({ dayEvents });

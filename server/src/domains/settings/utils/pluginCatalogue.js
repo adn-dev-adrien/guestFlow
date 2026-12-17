@@ -24,6 +24,7 @@ const GUEST_APP = 'guest-app';
 const GIFT_VOUCHERS = 'gift-vouchers';
 const DOMAIN_PRIVATIZATION = 'domain-privatization';
 const PROMO_CODES = 'promo-codes';
+const STAY_INVOICES = 'stay-invoices';
 
 // specs/plugins/plugins-phase-4-registry.md rule 2 — each plugin's manifest is its single description; this
 // list only fixes the order the Plugins page shows them in. A version installed from the registry
@@ -32,7 +33,7 @@ const CATALOG_ORDER = [
   HOURLY_RESOURCES, LINEN, WEBSITE_BOOKING, GATE_ACCESS, NEAT, ONLINE_PAYMENT,
   GOOGLE_CALENDAR, ACCOUNTING_EXPORT, SAS, TARIFF_RECIPES, SCHOOL_HOLIDAYS, WEATHER_ALERTS,
   GITES_DE_FRANCE_INTAKE, BOOKING_INTAKE, AIRBNB_INTAKE, GOOGLE_VACATION_RENTALS, GUEST_APP, GIFT_VOUCHERS,
-  DOMAIN_PRIVATIZATION, PROMO_CODES,
+  DOMAIN_PRIVATIZATION, PROMO_CODES, STAY_INVOICES,
 ];
 
 // specs/plugins/plugin-removal-resilience.md rule 1 — the catalogue is the manifests that exist: a plugin whose
@@ -129,6 +130,7 @@ const PLUGIN_DISPLAY_NAMES = Object.freeze({
   neat: 'Assurance annulation Neat',
   'online-payment': 'Paiement en ligne (Qonto)',
   'promo-codes': 'Codes promo',
+  'stay-invoices': 'Factures de séjour',
   sas: 'Arrivée et départ guidés',
   'school-holidays': 'Vacances scolaires',
   'tariff-recipes': 'Recettes tarifaires',

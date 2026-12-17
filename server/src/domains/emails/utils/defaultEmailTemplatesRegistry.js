@@ -532,6 +532,29 @@ const OUTSIDE_INVOICE_BODY_EN = [
   '{{senderName}}',
 ].join('\n');
 
+// specs/accounting/stay-invoices.md rule 13 — the invoice of a payment of a direct stay, sent by the stay-invoices plugin in the first person.
+const STAY_INVOICE_BODY = [
+  'Bonjour {{clientFirstName}},',
+  '',
+  'Je vous envoie ci-joint la facture {{invoiceNumber}} pour {{saleLabel}} : {{invoiceAmount}} bien reçus.',
+  '',
+  'Pour toute question, répondez simplement à cet email{{#if hasCompanyPhone}} ou appelez-moi au {{companyPhone}}{{/if}}.',
+  '',
+  'À bientôt,',
+  '{{senderName}}',
+].join('\n');
+
+const STAY_INVOICE_BODY_EN = [
+  'Hello {{clientFirstName}},',
+  '',
+  'Please find attached invoice {{invoiceNumber}} for {{saleLabel}}: {{invoiceAmount}} received, thank you.',
+  '',
+  'For any question, simply reply to this email{{#if hasCompanyPhone}} or call me at {{companyPhone}}{{/if}}.',
+  '',
+  'See you soon,',
+  '{{senderName}}',
+].join('\n');
+
 // specs/emails/stay-confirmation-calendar-invitation.md rule 9 — the notice a visitor gets when the operator deletes a confirmed session and ticks « Prévenir le client par email ».
 // It says nothing of the calendar: the cancellation of the invitation travels with it (Gmail shows the event cancelled, the others remove it).
 const SESSION_CANCELLATION_SUBJECT = 'Votre {{resourceNameLower}} du {{sessionDayLabel}} est annulé';
@@ -1113,6 +1136,18 @@ const DEFAULT_TEMPLATES = Object.freeze([
     enabled:   true,
   }),
   Object.freeze({
+    stableKey: 'stay_invoice',
+    name:      'Facture d’un paiement du séjour',
+    subject:   'Votre facture {{invoiceNumber}}',
+    body:      STAY_INVOICE_BODY,
+    subjectEn: 'Your invoice {{invoiceNumber}}',
+    bodyEn:    STAY_INVOICE_BODY_EN,
+    anchor:    'outsideStay',
+    dayOffset: 0,             // sentinel — sent by the stay-invoices plugin when the invoice is issued (EVENT_TRIGGERED_STABLE_KEYS)
+    sendMode:  'auto',        // a receipt for money already received asks for nothing (stay-invoices rule 13); the operator can set it « Manuel »
+    enabled:   true,
+  }),
+  Object.freeze({
     stableKey: 'balance_received',
     name:      'Solde reçu',
     subject:   'Nous avons bien reçu le solde de votre séjour {{propertyWithArticle}}',
@@ -1171,7 +1206,7 @@ const DEFAULT_TEMPLATES = Object.freeze([
 // Templates sent programmatically (on a payment event) or by an explicit host action — NOT by the
 // date-driven manual queue (emailLogModel.listPending) nor the `auto` cron. Single source of truth so
 // the model's exclusion and the senders stay in sync.
-const EVENT_TRIGGERED_STABLE_KEYS = Object.freeze(['reservation_confirmation', 'deposit_request', 'balance_request', 'full_request', 'installment_request', 'installment_upcoming', 'installment_overdue', 'cancellation_notice', 'dates_unavailable_notice', 'visit_payment_request', 'guest_app_link', 'balance_received', 'site_quote', 'session_booking_confirmation', 'voucher_use_confirmation', 'session_cancellation_notice', 'voucher_receipt', 'voucher_payment_link', 'outside_invoice']);
+const EVENT_TRIGGERED_STABLE_KEYS = Object.freeze(['reservation_confirmation', 'deposit_request', 'balance_request', 'full_request', 'installment_request', 'installment_upcoming', 'installment_overdue', 'cancellation_notice', 'dates_unavailable_notice', 'visit_payment_request', 'guest_app_link', 'balance_received', 'site_quote', 'session_booking_confirmation', 'voucher_use_confirmation', 'session_cancellation_notice', 'voucher_receipt', 'voucher_payment_link', 'outside_invoice', 'stay_invoice']);
 
 // Every template that asks a guest for money (specs/payments/payment-schedule-and-cancellation.md §1 amendment,
 // rule 44). None of them may ever carry `sendMode: 'auto'`: a dunning email is a commercial act the
@@ -1187,6 +1222,7 @@ const INSTALLMENT_NOTICE_KEYS = Object.freeze(['installment_upcoming', 'installm
 // The templates only a plugin can send: without it, the editor does not list them. A value may name several plugins (a template two plugins send): it is listed while any is live.
 const PLUGIN_OF_TEMPLATE = Object.freeze({
   outside_invoice: Object.freeze(['hourly-resources', 'gift-vouchers']),
+  stay_invoice: 'stay-invoices',
   site_quote: 'website-booking',
   guest_app_link: Object.freeze(['guest-app', 'hourly-resources']),
   deposit_request: 'online-payment', balance_request: 'online-payment', full_request: 'online-payment', installment_request: 'online-payment', installment_upcoming: 'online-payment', installment_overdue: 'online-payment', visit_payment_request: 'online-payment',

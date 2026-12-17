@@ -288,7 +288,7 @@ function createQontoInvoiceIssuer({
   }
 
   async function issue(request) {
-    const { idempotencyKey, client: who, issueDate, performanceDate, items, discount, expectedTotalCents, paid } = request;
+    const { idempotencyKey, client: who, issueDate, performanceDate, performanceEndDate, items, discount, expectedTotalCents, paid } = request;
     const wired = wireItems(items, discount, expectedTotalCents);
     if (!wired) throw refusal('ISSUER_AMOUNT_UNREACHABLE', 'Total impossible à facturer au centime près : facture à établir dans Qonto.');
     try {
@@ -305,7 +305,7 @@ function createQontoInvoiceIssuer({
         })).id;
         const base = {
           accessToken, clientId, issueDate, dueDate: issueDate,
-          performanceStart: performanceDate, performanceEnd: performanceDate,
+          performanceStart: performanceDate, performanceEnd: performanceEndDate || performanceDate,
           iban: iban(), expectedTotalCents,
         };
         let invoice;
@@ -426,6 +426,16 @@ function createQontoInvoiceIssuer({
     return `${QONTO_APP_ORIGIN}/organizations/${encodeURIComponent(slug)}/receivable-invoices/${encodeURIComponent(invoiceId)}`;
   }
 
+  // specs/accounting/stay-invoices.md rule 10 — a payment undone: its invoice is cancelled in Qonto (never deleted: the number stays used).
+  async function cancel(invoiceId) {
+    try {
+      await call('invoicing', (client, accessToken) => client.cancelClientInvoice({ accessToken, id: invoiceId }));
+    } catch (err) {
+      if (isScopeRefusal(err)) throw refusal('ISSUER_REAUTH', 'Reconnecter Qonto dans Paramètres › Paiements en ligne pour facturer.', err);
+      throw err;
+    }
+  }
+
   async function invoiceStatus(invoiceId) {
     const inv = await call('invoicing', (client, accessToken) => client.getClientInvoice({ accessToken, id: invoiceId }));
     return String(inv.status || '').toLowerCase();
@@ -439,6 +449,7 @@ function createQontoInvoiceIssuer({
     attach,
     attachPdf,
     markPaid,
+    cancel,
     invoiceStatus,
     invoicePdf,
     invoiceAppUrl,
