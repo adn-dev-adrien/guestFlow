@@ -95,8 +95,11 @@ function createAuthController(users, {
       return res.status(400).json({ error: 'MISSING_CREDENTIALS' });
     }
     const account = email.trim().toLowerCase();
-    // Over the limit the password is not even checked: the answer is the one a wrong password gets.
-    const user = attempts.hit(account) ? users.verifyCredentials(email, password) : null;
+    const underLimit = attempts.hit(account);
+    const checked = users.verifyCredentials(email, password);
+    // Over the limit a right password still opens from a device that already passed the second step, so
+    // guesses from elsewhere cannot lock the owner out; any other attempt gets the wrong-password answer.
+    const user = checked && (underLimit || (twoFactor && twoFactor.isTrustedDevice(checked, trustTokenOf(req, checked.id)))) ? checked : null;
     if (!user) return res.status(401).json({ error: 'INVALID_CREDENTIALS' });
     attempts.reset(account);
     // Regenerate the session id on login so a session id planted in the victim's browser BEFORE
