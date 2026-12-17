@@ -29,4 +29,5 @@ export const EMAIL_DISPLAY_NAMES = Object.freeze({
   visit_payment_request: 'Lien de paiement d’un passage',
   guest_app_link: 'Lien de l’application',
   outside_invoice: 'Facture',
+  stay_invoice: 'Facture du séjour',
 });

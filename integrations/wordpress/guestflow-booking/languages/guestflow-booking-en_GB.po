@@ -774,6 +774,86 @@ msgstr "E-mail to receive the voucher"
 msgid "Indiquer l’adresse où recevoir le bon."
 msgstr "Enter the address to receive the voucher."
 
+#: blocks/gift-voucher, includes/class-gf-blocks.php (specs/accounting/sale-invoice-billing-address.md)
+msgid "Facturation"
+msgstr "Billing"
+
+#: blocks/gift-voucher, includes/class-gf-blocks.php (specs/accounting/sale-invoice-billing-address.md)
+msgid "Pour la facture de votre achat."
+msgstr "For the invoice of your purchase."
+
+#: blocks/gift-voucher, includes/class-gf-blocks.php (specs/accounting/sale-invoice-billing-address.md)
+msgid "Nom et prénom"
+msgstr "Full name"
+
+#: blocks/gift-voucher, includes/class-gf-blocks.php (specs/accounting/sale-invoice-billing-address.md)
+msgid "Adresse"
+msgstr "Address"
+
+#: blocks/gift-voucher, includes/class-gf-blocks.php (specs/accounting/sale-invoice-billing-address.md)
+msgid "Code postal"
+msgstr "Postcode"
+
+#: blocks/gift-voucher, includes/class-gf-blocks.php (specs/accounting/sale-invoice-billing-address.md)
+msgid "Ville"
+msgstr "City"
+
+#: blocks/gift-voucher, includes/class-gf-blocks.php (specs/accounting/sale-invoice-billing-address.md)
+msgid "Pays"
+msgstr "Country"
+
+#: blocks/gift-voucher, includes/class-gf-blocks.php (specs/accounting/sale-invoice-billing-address.md)
+msgid "Champ requis pour la facture."
+msgstr "Required for the invoice."
+
+#: blocks/gift-voucher, includes/class-gf-blocks.php (specs/accounting/sale-invoice-billing-address.md)
+msgid "200 caractères au plus."
+msgstr "200 characters at most."
+
+#: blocks/gift-voucher, includes/class-gf-blocks.php (specs/accounting/sale-invoice-billing-address.md)
+msgid "Code postal : 5 chiffres."
+msgstr "Postcode: 5 digits."
+
+#: blocks/gift-voucher, includes/class-gf-blocks.php (specs/accounting/sale-invoice-billing-address.md)
+msgid "Code postal : 20 caractères au plus."
+msgstr "Postcode: 20 characters at most."
+
+#: blocks/gift-voucher, includes/class-gf-blocks.php (specs/accounting/sale-invoice-billing-address.md)
+msgid "France"
+msgstr "France"
+
+#: blocks/gift-voucher, includes/class-gf-blocks.php (specs/accounting/sale-invoice-billing-address.md)
+msgid "Belgique"
+msgstr "Belgium"
+
+#: blocks/gift-voucher, includes/class-gf-blocks.php (specs/accounting/sale-invoice-billing-address.md)
+msgid "Suisse"
+msgstr "Switzerland"
+
+#: blocks/gift-voucher, includes/class-gf-blocks.php (specs/accounting/sale-invoice-billing-address.md)
+msgid "Luxembourg"
+msgstr "Luxembourg"
+
+#: blocks/gift-voucher, includes/class-gf-blocks.php (specs/accounting/sale-invoice-billing-address.md)
+msgid "Allemagne"
+msgstr "Germany"
+
+#: blocks/gift-voucher, includes/class-gf-blocks.php (specs/accounting/sale-invoice-billing-address.md)
+msgid "Pays-Bas"
+msgstr "Netherlands"
+
+#: blocks/gift-voucher, includes/class-gf-blocks.php (specs/accounting/sale-invoice-billing-address.md)
+msgid "Royaume-Uni"
+msgstr "United Kingdom"
+
+#: blocks/gift-voucher, includes/class-gf-blocks.php (specs/accounting/sale-invoice-billing-address.md)
+msgid "Espagne"
+msgstr "Spain"
+
+#: blocks/gift-voucher, includes/class-gf-blocks.php (specs/accounting/sale-invoice-billing-address.md)
+msgid "Italie"
+msgstr "Italy"
+
 #: blocks/gift-voucher, includes/class-gf-blocks.php (specs/gift-vouchers/gift-vouchers.md)
 msgid "J’accepte les "
 msgstr "I accept the "

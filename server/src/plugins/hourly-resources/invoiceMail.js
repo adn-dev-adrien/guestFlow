@@ -1,5 +1,5 @@
 /**
- * « Envoyer par mail » of a bath booking's invoice (specs/accounting/online-sale-invoices.md rules 26-28): the manual template `outside_invoice` sent by GuestFlow with Qonto's PDF
+ * « Envoyer par mail » of a bath booking's invoice (specs/accounting/online-sale-invoices.md rules 26-28): the template `outside_invoice` sent by GuestFlow with Qonto's PDF
  * attached, recorded in the outside-stay mail history (kind `bath-invoice`) and sent again from there. This file states the facts; the core's `invoiceMail` does the rest.
  */
 
@@ -42,6 +42,7 @@ function createInvoiceMail({
 
   return sdk.coreModule('invoiceMail').createMailer({
     kind: KIND, label: 'Facture', sendTemplate, find, pdf: (id) => invoicing().invoicePdf(Number(id)),
+    markMailed: (id) => bookings().setInvoiceMailed(Number(id), new Date().toISOString()),
   });
 }
 

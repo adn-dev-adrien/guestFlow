@@ -25,12 +25,12 @@ function createVouchersModel(db) {
   }
 
   const insert = ({
-    orderId, number, codeHash, codeEncrypted, amountCents, issuedAt, expiresOn, vatRatePercent, campaignId = null, contents = { kind: 'lodging' }, vatLines = null, visualVersions = null, promoCode = null, discountCents = 0,
+    orderId, number, codeHash, codeEncrypted, amountCents, issuedAt, expiresOn, vatRatePercent, campaignId = null, contents = { kind: 'lodging' }, vatLines = null, visualVersions = null, promoCode = null, discountCents = 0, invoiceBilling = null,
   }) => Number(db.prepare(`
-    INSERT INTO gift_vouchers (orderId, number, codeHash, codeEncrypted, amountCents, issuedAt, expiresOn, vatRatePercent, campaignId, contents, vatLines, visualVersions, promoCode, discountCents)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO gift_vouchers (orderId, number, codeHash, codeEncrypted, amountCents, issuedAt, expiresOn, vatRatePercent, campaignId, contents, vatLines, visualVersions, promoCode, discountCents, invoiceBilling)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(orderId, number, codeHash, codeEncrypted, amountCents, issuedAt, expiresOn, vatRatePercent, campaignId, JSON.stringify(contents),
-    vatLines ? JSON.stringify(vatLines) : null, visualVersions ? JSON.stringify(visualVersions) : null, promoCode, discountCents).lastInsertRowid);
+    vatLines ? JSON.stringify(vatLines) : null, visualVersions ? JSON.stringify(visualVersions) : null, promoCode, discountCents, invoiceBilling).lastInsertRowid);
 
   const find = (id) => db.prepare(`${SELECT} WHERE v.id = ?`).get(Number(id)) || null;
   const findByCodeHash = (hash) => db.prepare(`${SELECT} WHERE v.codeHash = ?`).get(String(hash)) || null;
@@ -61,6 +61,9 @@ function createVouchersModel(db) {
   const setMail = (id, { sentAt = null, error = null }) => db.prepare('UPDATE gift_vouchers SET mailSentAt = ?, mailError = ? WHERE id = ?').run(sentAt, error, Number(id));
 
   /** Online-sale-invoices rules 7-8 — a cash sale kept in the caisse interne: fixed when the voucher is sold, never changed after. */
+  /** Sale-invoice-billing-address rule 13 — when the invoice reached the buyer, by either mail: never sent twice. */
+  const setInvoiceMailed = (id, at) => db.prepare('UPDATE gift_vouchers SET invoiceMailedAt = COALESCE(invoiceMailedAt, ?) WHERE id = ?').run(at, Number(id));
+
   const setInternalCash = (id) => db.prepare('UPDATE gift_vouchers SET internalCash = 1 WHERE id = ?').run(Number(id));
 
   /** Rules 1-2, 6 — what became of the voucher's invoice: `state`, the Qonto invoice once there is one, the error shown, the billing address typed. Only the fields given move. */
@@ -75,14 +78,14 @@ function createVouchersModel(db) {
   }
 
   /** The vouchers whose invoice the hourly job looks after: to issue again, to check at Qonto (cancelled by hand?), or a desk card payment waiting for its batch. */
-  const invoicesToWatch = ({ since }) => db.prepare(`${SELECT} WHERE v.invoiceState IN ('pending', 'needs-address', 'issued') AND v.issuedAt >= ? ORDER BY v.id`).all(since);
+  const invoicesToWatch = ({ since }) => db.prepare(`${SELECT} WHERE v.invoiceState IN ('pending', 'issued') AND v.issuedAt >= ? ORDER BY v.id`).all(since);
   const findByInvoiceId = (invoiceId) => db.prepare(`${SELECT} WHERE v.qontoInvoiceId = ?`).get(String(invoiceId)) || null;
 
   const count = () => db.prepare('SELECT COUNT(*) AS n FROM gift_vouchers').get().n;
   const withBalance = () => db.prepare(`SELECT COUNT(*) AS n FROM (${SELECT}) WHERE balanceCents > 0`).get().n;
 
   return {
-    nextNumber, insert, find, findByNumber, findByOrderId, awaitingMail, mailWindowClosed, setMailGaveUp, findByCodeHash, issuedBetween, listAll, setDeleted, setCancelled, setExpiry, setMail, setMailError, setInternalCash, setInvoice, invoicesToWatch, findByInvoiceId, count, withBalance,
+    nextNumber, insert, find, findByNumber, findByOrderId, awaitingMail, mailWindowClosed, setMailGaveUp, findByCodeHash, issuedBetween, listAll, setDeleted, setCancelled, setExpiry, setMail, setMailError, setInternalCash, setInvoiceMailed, setInvoice, invoicesToWatch, findByInvoiceId, count, withBalance,
   };
 }
 

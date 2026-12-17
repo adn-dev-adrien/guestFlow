@@ -7,6 +7,7 @@
  *   (`app_settings.directDepositEnabled`, `quoteInstallmentsEnabled`), the `installment-deposit` payment-link type and the
  *   devis payment events.
  * - specs/options/option-day-evening-prices.md § 5: `options.momentPricing`, `momentPrices`, `momentClockResourceId` (off for every existing option).
+ * - specs/accounting/stay-invoices.md § 5: `clients.qontoClientId`, the Qonto client made once for a guest and reused by every invoice.
  * - rules 12-13 of the same spec: the money templates gain the bank-transfer block, the site quote its two choices; only a
  *   stored body still equal to the previous shipped copy is rewritten (the template seed is insert-only).
  * - specs/emails/guest-email-sequence.md rule 40: the Wi-Fi blocks leave every stored e-mail template and the `noWifi` /
@@ -21,6 +22,9 @@ const withoutWifi = (text) => (typeof text === 'string' ? text.replace(WIFI_BLOC
 function run(db) {
   if (!db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'quoteOfferSnapshot')) {
     db.exec('ALTER TABLE reservations ADD COLUMN quoteOfferSnapshot TEXT');
+  }
+  if (!db.prepare('PRAGMA table_info(clients)').all().some((c) => c.name === 'qontoClientId')) {
+    db.exec('ALTER TABLE clients ADD COLUMN qontoClientId TEXT');
   }
   const optionColumns = db.prepare('PRAGMA table_info(options)').all().map((c) => c.name);
   for (const [name, definition] of [

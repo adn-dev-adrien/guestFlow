@@ -9,7 +9,7 @@ const views = [
     name: 'read_clients',
     sql: `SELECT
       id, lastName, firstName, streetNumber, street, postalCode, city, address, phone, email, notes, createdAt, updatedAt,
-      emailLanguage, postStayEmailsDisabled, marketingUnsubscribedAt, emailPreferencesToken, isPassage
+      emailLanguage, postStayEmailsDisabled, marketingUnsubscribedAt, emailPreferencesToken, isPassage, qontoClientId
       FROM clients`,
   },
 ];

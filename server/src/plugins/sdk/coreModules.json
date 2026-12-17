@@ -1269,7 +1269,8 @@
     "createMailer",
     "factsOf",
     "isValidEmail",
-    "preview"
+    "preview",
+    "settleWithin"
   ],
   "sessionMailFacts": [
     "clockLabel",

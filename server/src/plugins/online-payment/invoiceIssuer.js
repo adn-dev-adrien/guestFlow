@@ -4,12 +4,11 @@
  * Qonto numbers, renders and keeps the invoice; GuestFlow never numbers one (rule 16). Every call goes through
  * `withQonto`, so a token is refreshed and a failure is recorded where the operator reads it. Refusals the seller
  * shows are thrown with a `code`:
- *   ISSUER_NEEDS_ADDRESS  — Qonto wants a billing address it was not given (rule 25)
  *   ISSUER_REAUTH         — the connection predates the invoicing scopes (Q6): reconnect Qonto
  *   ISSUER_AMOUNT_MISMATCH — Qonto computed another total; the invoice it made is cancelled (rule 14)
  *   ISSUER_AMOUNT_UNREACHABLE — no set of lines excluding VAT adds up to the total charged: refused before any call (rule 40)
  *   ISSUER_TRANSACTION_UNKNOWN — the bank credit cannot be found at Qonto to get its UUID (qonto-online-payouts rule 18): a wait, never a verdict
- *   ISSUER_REFUSED        — Qonto answered a 4xx validation refusal (not a scope, address, timeout or rate-limit one): it will refuse again, the message is Qonto's own
+ *   ISSUER_REFUSED        — Qonto answered a 4xx validation refusal (not a scope, timeout or rate-limit one): it will refuse again, the message is Qonto's own
  */
 
 const crypto = require('crypto');
@@ -39,7 +38,6 @@ const refusal = (code, message, cause) => {
 
 const bodyText = (err) => JSON.stringify((err && err.body) || '').toLowerCase();
 const isScopeRefusal = (err) => Number(err && err.status) === 403 || /insufficient_scope/.test(bodyText(err));
-const isAddressRefusal = (err) => Number(err && err.status) === 422 && /address|zip|city|street/.test(bodyText(err));
 // A 4xx answer that is neither a timeout (408) nor a rate limit (429) is Qonto's verdict on the request itself: sending it again changes nothing.
 const isValidationRefusal = (err) => { const status = Number(err && err.status); return status >= 400 && status < 500 && status !== 408 && status !== 429; };
 const refusalDetail = (err) => {
@@ -288,7 +286,7 @@ function createQontoInvoiceIssuer({
   }
 
   async function issue(request) {
-    const { idempotencyKey, client: who, issueDate, performanceDate, items, discount, expectedTotalCents, paid } = request;
+    const { idempotencyKey, client: who, issueDate, performanceDate, performanceEndDate, items, discount, expectedTotalCents, paid } = request;
     const wired = wireItems(items, discount, expectedTotalCents);
     if (!wired) throw refusal('ISSUER_AMOUNT_UNREACHABLE', 'Total impossible à facturer au centime près : facture à établir dans Qonto.');
     try {
@@ -305,7 +303,7 @@ function createQontoInvoiceIssuer({
         })).id;
         const base = {
           accessToken, clientId, issueDate, dueDate: issueDate,
-          performanceStart: performanceDate, performanceEnd: performanceDate,
+          performanceStart: performanceDate, performanceEnd: performanceEndDate || performanceDate,
           iban: iban(), expectedTotalCents,
         };
         let invoice;
@@ -340,7 +338,6 @@ function createQontoInvoiceIssuer({
         }
         throw refusal('ISSUER_AMOUNT_MISMATCH', 'Le total calculé par Qonto diffère : facture annulée.', err);
       }
-      if (isAddressRefusal(err)) throw refusal('ISSUER_NEEDS_ADDRESS', "Qonto demande l'adresse de facturation pour émettre la facture.", err);
       if (isScopeRefusal(err)) throw refusal('ISSUER_REAUTH', 'Reconnecter Qonto dans Paramètres › Paiements en ligne pour facturer.', err);
       if (isValidationRefusal(err)) {
         const detail = refusalDetail(err);
@@ -426,6 +423,16 @@ function createQontoInvoiceIssuer({
     return `${QONTO_APP_ORIGIN}/organizations/${encodeURIComponent(slug)}/receivable-invoices/${encodeURIComponent(invoiceId)}`;
   }
 
+  // specs/accounting/stay-invoices.md rule 10 — a payment undone: its invoice is cancelled in Qonto (never deleted: the number stays used).
+  async function cancel(invoiceId) {
+    try {
+      await call('invoicing', (client, accessToken) => client.cancelClientInvoice({ accessToken, id: invoiceId }));
+    } catch (err) {
+      if (isScopeRefusal(err)) throw refusal('ISSUER_REAUTH', 'Reconnecter Qonto dans Paramètres › Paiements en ligne pour facturer.', err);
+      throw err;
+    }
+  }
+
   async function invoiceStatus(invoiceId) {
     const inv = await call('invoicing', (client, accessToken) => client.getClientInvoice({ accessToken, id: invoiceId }));
     return String(inv.status || '').toLowerCase();
@@ -439,6 +446,7 @@ function createQontoInvoiceIssuer({
     attach,
     attachPdf,
     markPaid,
+    cancel,
     invoiceStatus,
     invoicePdf,
     invoiceAppUrl,

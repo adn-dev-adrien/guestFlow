@@ -355,7 +355,7 @@ const vouchersWeekendWindow = (db) => {
 
 /**
  * specs/accounting/online-sale-invoices.md §5 — the voucher's invoice: `internalCash` (a cash sale kept in the caisse interne, out of the books), the Qonto invoice and its state
- * (`pending` | `needs-address` | `failed` | `issued` | `cancelled`, null for a voucher sold before the invoices), and the billing address typed when Qonto asked for one. Nothing is backfilled.
+ * (`pending` | `failed` | `issued` | `cancelled`, null for a voucher sold before the invoices), and the billing address typed when Qonto asked for one. Nothing is backfilled.
  */
 const vouchersInvoice = (db) => {
   addColumn(db, 'gift_vouchers', 'internalCash', 'INTEGER NOT NULL DEFAULT 0');
@@ -371,6 +371,21 @@ const vouchersPromo = (db) => {
     addColumn(db, table, 'promoCode', 'TEXT');
     addColumn(db, table, 'discountCents', 'INTEGER NOT NULL DEFAULT 0');
   });
+};
+
+/**
+ * specs/accounting/sale-invoice-billing-address.md §5 — the billing details typed on the site (`gift_voucher_orders.billing`), when the invoice reached the buyer (`invoiceMailedAt`, copied from the
+ * mails sent by hand) and the end of `needs-address`: the vouchers that waited for an address go back to `pending`, the next hourly pass invoices them (the placeholder covers what is missing).
+ */
+const vouchersBillingAddress = (db) => {
+  addColumn(db, 'gift_voucher_orders', 'billing', 'TEXT');
+  addColumn(db, 'gift_vouchers', 'invoiceMailedAt', 'TEXT');
+  if (hasColumn(db, 'email_log', 'mailKey')) {
+    db.exec(`UPDATE gift_vouchers SET invoiceMailedAt = (
+        SELECT MAX(l.sentAt) FROM read_email_log l WHERE l.mailKey = 'voucher-invoice:' || gift_vouchers.id AND l.status = 'sent'
+      ) WHERE invoiceMailedAt IS NULL`);
+  }
+  db.exec("UPDATE gift_vouchers SET invoiceState = 'pending' WHERE invoiceState = 'needs-address'");
 };
 
 const MIGRATIONS = Object.freeze([
@@ -390,6 +405,7 @@ const MIGRATIONS = Object.freeze([
   { name: 'gift_vouchers_invoice_v9', up: vouchersInvoice },
   { name: 'gift_voucher_uses_names_v10', up: usesNames },
   { name: 'gift_vouchers_promo_v11', up: vouchersPromo },
+  { name: 'gift_vouchers_billing_address_v12', up: vouchersBillingAddress },
 ]);
 
 module.exports = { MIGRATIONS, TABLES: Object.freeze([...TABLES, 'gift_voucher_campaigns', 'gift_voucher_visuals', 'gift_voucher_visual_versions', 'gift_voucher_refunds', 'gift_voucher_uses', 'gift_voucher_unused']) };

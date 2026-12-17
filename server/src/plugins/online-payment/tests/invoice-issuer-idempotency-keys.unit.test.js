@@ -64,9 +64,9 @@ test('rule 39 — the client, invoice and attachment keys are UUIDs', async () =
   keys.forEach((k) => assert.match(k, UUID));
 });
 
-test('rule 39 — the address typed after Qonto asked for it reaches Qonto: a new client, a new invoice key', async () => {
+test('rule 39 — an address that changes reaches Qonto: a new client, a new invoice key', async () => {
   const { issuer, calls } = replayingQonto();
-  await assert.rejects(quietly(() => issuer.issue(request({}))), { code: 'ISSUER_NEEDS_ADDRESS' });
+  await quietly(() => issuer.issue(request({})));
   const out = await quietly(() => issuer.issue(request({ street: '3 rue des Lilas', postcode: '07000', city: 'Privas' })));
   assert.equal(out.number, `F-${Y}-0007`);
   const clientKeys = calls.filter((c) => c.url.endsWith('/v2/clients')).map((c) => c.key);

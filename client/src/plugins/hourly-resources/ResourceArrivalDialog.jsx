@@ -724,14 +724,13 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
         {!reception && !invoiceReason && (invoiceAsked || invoiceOffered || invoiced || invoiceOutcome || invoiceStored || draftInternalCash || draftRefusal) && (
           <Box sx={{ display: 'grid', gap: 1, ...(invoiceSilenced ? { visibility: 'hidden' } : {}) }} aria-hidden={invoiceSilenced || undefined} data-testid="invoice-section">
             <Typography variant="subtitle2">{TEXTS.invoice}</Typography>
-            {invoiceOutcome && invoiceOutcome.code !== 'QONTO_NEEDS_ADDRESS' && <Alert severity="error">{invoiceOutcome.message}</Alert>}
+            {invoiceOutcome && <Alert severity="error">{invoiceOutcome.message}</Alert>}
             <BookingInvoiceBlock
               booking={booking}
               qontoReady={qontoReady}
               offered={invoiceOffered || Boolean(invoiceOutcome) || invoiceStored}
               checked={invoiceChecked || invoiceStored || Boolean(invoiceOutcome) || (invoicePending && !payment)}
               onCheck={setInvoiceChecked}
-              addressAsked={Boolean(invoiceOutcome && invoiceOutcome.code === 'QONTO_NEEDS_ADDRESS')}
               internalCash={draftInternalCash || Boolean(booking.payment && !booking.payment.onTheBooks)}
               reason={draftRefusal}
               pending={invoicePending}

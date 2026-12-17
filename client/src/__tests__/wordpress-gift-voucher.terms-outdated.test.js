@@ -1,7 +1,7 @@
 // specs/site/site-outside-resource-booking.md rule 39 — the purchase block adopts the current terms version a TERMS_OUTDATED refusal names: the box is unticked, the server's sentence stays,
 // the link points at the new version and the second order carries the new id.
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { loadBlock } from './wordpressBookingFixtures';
+import { loadBlock, fillBilling } from './wordpressBookingFixtures';
 
 const ASSETS = ['assets/voucher-code.js', 'assets/voucher-parts.js', 'assets/voucher-card.js'];
 const OFFER = {
@@ -47,6 +47,7 @@ afterEach(() => { document.body.innerHTML = ''; delete window.GFBooking; window.
 
 const fillRest = () => {
   fireEvent.change(document.querySelector('input[type="email"]'), { target: { value: 'paul@example.test' } });
+  fillBilling();
   fireEvent.click(document.querySelector('.gf-cgv-accept input'));
 };
 

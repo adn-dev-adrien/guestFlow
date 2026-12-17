@@ -33,6 +33,8 @@
  *   onModifySettlement?(settlementId, values, closeSplit), onCollectRemainder?(remainder, values, closeSplit)
  *                           split settlements; the host calls `closeSplit()` once its write is done
  *   renderBefore?           node drawn above the list (échéancier summary)
+ *
+ * A paid row of a direct stay carries `row.invoice` (the server's, stay-invoices rule 15): the `ledger.invoice` slot draws it under the row.
  */
 import React, { useState } from 'react';
 import { Box, Button, Typography } from '@mui/material';
@@ -41,6 +43,7 @@ import LedgerAmountEditor from '../LedgerAmountEditor';
 import StatusBadge from '../StatusBadge';
 import PaymentMarkForm from '../reservation/PaymentMarkForm';
 import { BankTranches } from '../reservation/BankTranches';
+import Slot from '../../plugins/sdk/Slot';
 import { TENDER_TEXTS } from '../../constants/tenderMethods';
 import { formatAmountInput } from '../../utils/formatters';
 
@@ -209,7 +212,7 @@ export default function PaymentLedger({
     const groupFirst = row.state === 'paid-group' && rows.find((r) => r.state === 'paid-group')?.key === row.key;
     const foldableRow = Boolean(d.slot) || row.state === 'paid-group';
     const hasFold = foldable(row, { groupFirst });
-    if (bits.length === 0 && warnings.length === 0 && lines.length === 0 && !penalties && !d.reconciliation && !d.note && !row.bankTranches && !hasFold && !d.link?.resend && !d.link?.withdraw && !d.link?.settle && otherLinks.length === 0) return null;
+    if (bits.length === 0 && warnings.length === 0 && lines.length === 0 && !penalties && !d.reconciliation && !d.note && !row.bankTranches && !row.invoice && !hasFold && !d.link?.resend && !d.link?.withdraw && !d.link?.settle && otherLinks.length === 0) return null;
     const open = folds.has(row.key);
     return (
       <Box sx={{ mt: 0.5 }}>
@@ -239,6 +242,7 @@ export default function PaymentLedger({
         {penalties}
         {d.note && <Typography variant="caption" color="text.secondary" sx={{ fontStyle: 'italic' }}>{d.note}</Typography>}
         <BankTranches row={row} />
+        {row.invoice && <Slot name="ledger.invoice" row={row} />}
         {open && renderFold(row, { groupFirst })}
       </Box>
     );

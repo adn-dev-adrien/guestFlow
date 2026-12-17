@@ -138,18 +138,15 @@ test('rule 2 — Qonto not connected at payment: no attempt, « Facturation Qont
   assert.ok(fx.bookings.rawById(id).qontoInvoiceId);
 });
 
-test('rule 2 — a Qonto that asks for an address is not retried: the booking asks for it, and the job resumes once the address of the client record is filled', async () => {
+test('rule 2 — a Qonto that refuses the invoice (an address included) turns the booking « failed » and is not retried', async () => {
   const { id } = bookPaid({ linkId: 14 });
-  qonto.failWith = Object.assign(new Error('adresse'), { code: 'ISSUER_NEEDS_ADDRESS' });
+  qonto.failWith = Object.assign(new Error('adresse'), { code: 'ISSUER_REFUSED' });
   await invoicing.issueAtPayment(id);
-  assert.equal(fx.bookings.rawById(id).invoiceAutoState, 'needs-address');
+  assert.equal(fx.bookings.rawById(id).invoiceAutoState, 'failed');
   qonto.failWith = null;
   const before = qonto.issued.length;
   await invoicing.watch();
-  assert.equal(qonto.issued.length, before, 'not retried without an address');
-  fx.db.prepare("UPDATE clients SET street = '1 rue du Lac', postalCode = '20100', city = 'Sartène' WHERE id = ?").run(fx.bookings.rawById(id).clientId);
-  await invoicing.watch();
-  assert.ok(fx.bookings.rawById(id).qontoInvoiceId);
+  assert.equal(qonto.issued.length, before, 'not retried');
 });
 
 test('rule 3 — a session paid partly with a gift voucher is invoiced for the card part only; one paid entirely with a voucher gets no invoice', async () => {

@@ -42,20 +42,20 @@ test('rule 9 — the mini SAS asks nothing of the client: no name, phone, e-mail
   expect(screen.queryByLabelText('Code postal')).toBeNull();
 });
 
-test('rule 25 — Qonto asks for the address: the commit stays, the client’s address is asked on his card, « Créer la facture » retries', async () => {
+test('rule 25 — Qonto refuses the invoice: the commit stays, its message is shown, « Créer la facture » retries', async () => {
   const onDone = vi.fn();
   const paid = visitPayload({
     booking: { ...BOOKING, arrived: true, paid: true, payment: { paidAt: '2099-02-13', label: 'CB', onTheBooks: true, hasCard: true, tenders: [] } },
     totals: { totalCents: 12000, paidCents: 12000, remainingCents: 0, refundOwedCents: 0, optionsCents: 0 },
   });
-  reservationsApi.commitResourceVisit.mockResolvedValue({ visit: paid, invoice: { ok: false, code: 'QONTO_NEEDS_ADDRESS', error: 'adresse' } });
+  reservationsApi.commitResourceVisit.mockResolvedValue({ visit: paid, invoice: { ok: false, code: 'ISSUER_REFUSED', error: 'Qonto a refusé la facture.' } });
   reservationsApi.issueResourceBookingInvoice.mockResolvedValue({});
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={onDone} />);
   await goToStep('Récapitulatif');
   fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
   await waitFor(() => expect(finish()).toBeEnabled());
   fireEvent.click(finish());
-  expect(await screen.findByText('Paiement enregistré. La facture n\'a pas été créée : Qonto demande l\'adresse du client (à compléter sur sa fiche).')).toBeInTheDocument();
+  expect(await screen.findByText(/Qonto a refusé la facture/)).toBeInTheDocument();
   expect(onDone).not.toHaveBeenCalled();
   fireEvent.click(screen.getAllByRole('button', { name: 'Créer la facture' }).pop());
   await waitFor(() => expect(reservationsApi.issueResourceBookingInvoice).toHaveBeenCalledWith(5));

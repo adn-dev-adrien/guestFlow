@@ -129,10 +129,14 @@ function buildConfirmationSender({ database, templatesModel, logModel, settingsM
     const startDate = settingsModel.read().guestSequenceStartDate || null;
     const plan = planStayMails({ reservation, client, startDate }).find((p) => p.stableKey === MAIL.CONFIRMATION);
     if (plan.blocked) return { sent: false, reason: plan.blocked };
-    return emails.sendSequenceMail({
+    // specs/accounting/stay-invoices.md rule 12 — the invoice of the payment that confirms the stay rides with the confirmation, waited for at most 30 s.
+    const invoice = await require('./confirmationInvoice').confirmationAttachments(reservationId);
+    const result = await emails.sendSequenceMail({
       database, templatesModel, logModel, settingsModel, emailServiceFactory,
       ledger, preferences,
-    }, plan);
+    }, plan, { attachments: invoice.files });
+    if (result && result.sent) invoice.commit();
+    return result;
   };
 }
 

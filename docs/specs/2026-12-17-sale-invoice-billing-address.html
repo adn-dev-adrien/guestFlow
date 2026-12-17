@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adresse de facturation des ventes — résumé de spec</title>
+<style>
+  :root {
+    --accent: #2F5D46; --fill: #26493A; --ink: #27251F; --muted: #6E6A5E; --border: #E4E0D6;
+    --surface: #F6F5F2; --ok: #356B48; --ok-soft: #E6EFE7; --warn: #73551A; --warn-soft: #F6EDD7;
+    --err: #9B2C2C; --err-soft: #FBEAEA; --page: #FBFAF7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--page); -webkit-text-size-adjust: 100%; }
+  main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 .3rem; letter-spacing: -.01em; }
+  h2 { font-size: 1.15rem; margin: 2rem 0 .6rem; }
+  .lede { color: var(--muted); margin: 0 0 1.2rem; }
+  .facts { display: grid; gap: 12px; grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .facts { grid-template-columns: 1fr 1fr; } }
+  .fact { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .fact h3 { margin: 0 0 .35rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .fact p, .fact ul { margin: 0; font-size: .95rem; }
+  .fact ul { padding-left: 1.1rem; }
+
+  .stage { display: grid; gap: 20px; grid-template-columns: 1fr; align-items: start; }
+  @media (min-width: 900px) { .stage { grid-template-columns: minmax(0, 1fr) 360px; } }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff; margin-bottom: 12px; }
+  .seg button { min-height: 44px; padding: 0 18px; border: 0; background: none; font: inherit; cursor: pointer; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .frame { background: #fff; border: 1px solid var(--border); border-radius: 18px; padding: 18px; transition: max-width .25s ease; max-width: 640px; }
+  .frame.is-mobile { max-width: 390px; }
+  .note { font-size: .82rem; color: var(--muted); margin: .5rem 0 0; }
+
+  /* the connector's look (assets/style.css) */
+  .gf-field { display: flex; flex-direction: column; gap: .3rem; margin-bottom: .8rem; }
+  .gf-field label { font-size: .9rem; font-weight: 600; }
+  .gf-opt { font-weight: 400; color: var(--muted); }
+  .gf-field input, .gf-field select { min-height: 48px; font: inherit; padding: 0 .75rem; border: 1px solid var(--border); border-radius: 10px; background: #fff; color: inherit; width: 100%; }
+  .gf-field input:focus, .gf-field select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .gf-field.has-error input, .gf-field.has-error select { border-color: var(--err); }
+  .gf-error { font-size: .82rem; color: var(--err); }
+  .gf-error:empty { display: none; }
+  .gf-group-label { font-weight: 700; font-size: 1.05rem; margin: 1.2rem 0 .2rem; }
+  .gf-group-sub { font-size: .85rem; color: var(--muted); margin: 0 0 .7rem; }
+  .gf-row { display: grid; gap: 0 .75rem; grid-template-columns: 1fr; }
+  .frame:not(.is-mobile) .gf-row { grid-template-columns: 1fr 2fr; }
+  .muted-block { opacity: .55; pointer-events: none; }
+  .pay { width: 100%; min-height: 52px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font: inherit; font-weight: 700; cursor: pointer; margin-top: .6rem; }
+  .paid { margin-top: .6rem; font-size: .9rem; color: var(--ok); background: var(--ok-soft); border-radius: 8px; padding: .5rem .7rem; }
+  .paid:empty { display: none; }
+
+  /* invoice preview */
+  .invoice { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 16px; font-size: .9rem; }
+  .invoice h3 { margin: 0 0 .6rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .inv-to { border-left: 3px solid var(--border); padding-left: .7rem; margin: .4rem 0 .8rem; min-height: 5.6em; }
+  .inv-to div { white-space: pre; }
+  .ph { color: #B9B5AA; }
+  .inv-line { display: flex; justify-content: space-between; border-top: 1px solid var(--border); padding-top: .4rem; }
+  .state { margin-top: .8rem; border-radius: 8px; padding: .45rem .6rem; font-size: .85rem; }
+  .state.ok { background: var(--ok-soft); color: var(--ok); }
+  .state.before { background: var(--warn-soft); color: var(--warn); }
+  .legend { font-size: .78rem; color: var(--muted); margin-top: .5rem; }
+
+  /* questions */
+  .q { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+  .q h3 { margin: 0 0 .5rem; font-size: 1rem; }
+  .q label { display: flex; gap: .6rem; align-items: flex-start; min-height: 44px; padding: .45rem .2rem; cursor: pointer; border-radius: 8px; }
+  .q label:hover { background: var(--surface); }
+  .q input { margin-top: .3rem; accent-color: var(--accent); width: 18px; height: 18px; flex: 0 0 auto; }
+  .q small { display: block; color: var(--muted); }
+  .rec { font-size: .75rem; font-weight: 700; color: var(--ok); background: var(--ok-soft); border-radius: 6px; padding: 0 .35rem; margin-left: .3rem; }
+  .copy { position: sticky; bottom: 0; background: var(--page); padding: 12px 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .copy button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .copy pre { flex: 1 1 100%; margin: 0; white-space: pre-wrap; font-size: .82rem; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .okmsg { color: var(--ok); font-weight: 600; }
+  @media (prefers-reduced-motion: reduce) { .frame { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Adresse de facturation des ventes</h1>
+  <p class="lede">Spec <code>specs/accounting/sale-invoice-billing-address.md</code> — brouillon du 17/12/2026.</p>
+
+  <div class="facts">
+    <div class="fact"><h3>Le constat</h3>
+      <p>Le bon BC-2026-0004 (70 €, payé le 12/12) n'a pas de facture : Qonto exige une adresse, le site n'en demande pas. GuestFlow l'a mis « en attente d'adresse » sans rien signaler.</p></div>
+    <div class="fact"><h3>Ce qu'on propose</h3>
+      <ul><li>Un groupe « Facturation » dans le formulaire bon cadeau du site.</li>
+        <li>Une info manquante part chez Qonto sous forme d'un caractère discret : plus aucune facture bloquée, bains et ventes au comptoir compris.</li>
+        <li>L'état « en attente d'adresse » disparaît ; BC-2026-0004 est facturé à la 1re passe horaire après l'installation.</li></ul></div>
+    <div class="fact"><h3>Ce qu'on ne fait pas</h3>
+      <p>Pas d'adresse demandée dans le formulaire de bain du site (le caractère discret le couvre). Les séjours : spec à part.</p></div>
+    <div class="fact"><h3>Le risque</h3>
+      <p>Une facture à un particulier avec « . » à la place de l'adresse est incomplète au sens strict ; elle reste émise et rattachée. Si Qonto refusait le « . », la facture passerait « non créée » avec son message, visible sur la fiche.</p></div>
+  </div>
+
+  <h2>Le formulaire du site</h2>
+  <div class="seg" role="group" aria-label="Largeur">
+    <button type="button" data-w="desk" aria-pressed="true">Ordinateur</button>
+    <button type="button" data-w="mob" aria-pressed="false">Téléphone</button>
+  </div>
+
+  <div class="stage">
+    <div>
+      <form class="frame" id="frame" novalidate>
+        <div class="muted-block">
+          <div class="gf-field"><label>Prénom</label><input value="Emmy" tabindex="-1"></div>
+          <div class="gf-field"><label>E-mail de réception du bon</label><input value="acheteuse@exemple.fr" tabindex="-1"></div>
+        </div>
+        <div class="gf-group-label">Facturation</div>
+        <p class="gf-group-sub">Pour la facture de votre achat.</p>
+        <div class="gf-field" data-f="name"><label for="f-name">Nom et prénom <span class="gf-opt"></span></label><input id="f-name" autocomplete="name"><span class="gf-error"></span></div>
+        <div class="gf-field" data-f="street"><label for="f-street">Adresse <span class="gf-opt"></span></label><input id="f-street" autocomplete="street-address"><span class="gf-error"></span></div>
+        <div class="gf-row">
+          <div class="gf-field" data-f="postcode"><label for="f-postcode">Code postal <span class="gf-opt"></span></label><input id="f-postcode" autocomplete="postal-code" inputmode="numeric"><span class="gf-error"></span></div>
+          <div class="gf-field" data-f="city"><label for="f-city">Ville <span class="gf-opt"></span></label><input id="f-city" autocomplete="address-level2"><span class="gf-error"></span></div>
+        </div>
+        <div class="gf-field" data-f="country"><label for="f-country">Pays</label>
+          <select id="f-country" autocomplete="country">
+            <option value="FR">France</option><option value="BE">Belgique</option><option value="CH">Suisse</option>
+            <option value="LU">Luxembourg</option><option value="DE">Allemagne</option><option value="NL">Pays-Bas</option>
+            <option value="GB">Royaume-Uni</option><option value="ES">Espagne</option><option value="IT">Italie</option>
+          </select><span class="gf-error"></span></div>
+        <button class="pay" type="submit">Payer 70,00 €</button>
+        <div class="paid" id="paid" role="status"></div>
+      </form>
+      <p class="note">Essayez : laisser un champ vide, taper « 750 » avec la France, puis choisir la Belgique avec « 1000 ».</p>
+    </div>
+
+    <div>
+      <div class="invoice" aria-live="polite">
+        <h3>Facture Qonto émise</h3>
+        <div>Facturé à :</div>
+        <div class="inv-to" id="inv-to"></div>
+        <div class="inv-line"><span>Bon cadeau BC-2026-0004 · Bain nordique</span><b>70,00 €</b></div>
+        <div class="state ok" id="inv-state">Émise automatiquement, puis jointe au crédit Qonto du paiement.</div>
+        <p class="legend"><span class="ph">en gris</span> : le caractère discret envoyé à la place d'une info manquante.</p>
+      </div>
+      <div class="invoice" style="margin-top:12px">
+        <h3>Aujourd'hui, pour comparaison</h3>
+        <div class="state before">« Qonto demande l'adresse de facturation pour émettre la facture. » La facture n'existe pas tant que personne ne tape d'adresse sur la fiche du bon.</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Les arbitrages</h2>
+  <div class="q">
+    <h3>Q1. Sur le site, les champs de facturation sont-ils obligatoires ?</h3>
+    <label><input type="radio" name="q1" value="obligatoires" checked><span>Obligatoires<span class="rec">Recommandé</span><small>On ne peut pas payer sans eux ; le caractère discret ne sert qu'aux autres ventes.</small></span></label>
+    <label><input type="radio" name="q1" value="facultatifs"><span>Facultatifs<small>Moins de friction à l'achat ; une facture sur « . » quand l'acheteur ne remplit pas.</small></span></label>
+  </div>
+  <div class="q">
+    <h3>Q2. Quel caractère remplace une info manquante ?</h3>
+    <label><input type="radio" name="q2" value="." checked><span>« . » (un point)<span class="rec">Recommandé</span><small>Le plus discret sur la facture.</small></span></label>
+    <label><input type="radio" name="q2" value="-"><span>« - » (un tiret)<small>Un peu plus lisible comme « non renseigné ».</small></span></label>
+  </div>
+
+  <div class="copy">
+    <button type="button" id="copy">Copier mes choix</button><span id="copied" class="okmsg" hidden>Copié</span>
+    <pre id="summary"></pre>
+  </div>
+</main>
+<script>
+(function () {
+  var frame = document.getElementById('frame');
+  var $ = function (id) { return document.getElementById(id); };
+  var fields = ['name', 'street', 'postcode', 'city'];
+  function choice(n) { return document.querySelector('input[name="' + n + '"]:checked').value; }
+  function required() { return choice('q1') === 'obligatoires'; }
+  function ph() { return choice('q2'); }
+  function val(f) { return $('f-' + f).value.trim(); }
+  function esc(s) { return s.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
+  function setError(f, msg) {
+    var box = document.querySelector('[data-f="' + f + '"]');
+    box.classList.toggle('has-error', !!msg);
+    box.querySelector('.gf-error').textContent = msg || '';
+  }
+  function errorOf(f) {
+    var v = val(f);
+    if (!v) return required() ? 'Champ requis pour la facture.' : '';
+    if (v.length > 200) return '200 caractères au plus.';
+    if (f === 'postcode') {
+      if ($('f-country').value === 'FR' && !/^\d{5}$/.test(v)) return 'Code postal : 5 chiffres.';
+      if (v.length > 20) return 'Code postal : 20 caractères au plus.';
+    }
+    return '';
+  }
+  function cell(v) { return v ? esc(v) : '<span class="ph">' + esc(ph()) + '</span>'; }
+  function render() {
+    document.querySelectorAll('.gf-opt').forEach(function (s) { s.textContent = required() ? '' : '(facultatif)'; });
+    var c = $('f-country');
+    $('inv-to').innerHTML =
+      '<div>' + cell(val('name')) + '</div>' +
+      '<div>' + cell(val('street')) + '</div>' +
+      '<div>' + cell(val('postcode')) + ' ' + cell(val('city')) + '</div>' +
+      '<div>' + esc(c.options[c.selectedIndex].text) + '</div>';
+    $('summary').textContent = 'Spec sale-invoice-billing-address — mes choix :\n' +
+      'Q1 champs de facturation sur le site : ' + choice('q1') + '\n' +
+      'Q2 caractère de remplacement : « ' + ph() + ' »';
+  }
+  fields.concat(['country']).forEach(function (f) {
+    $('f-' + f).addEventListener('input', function () { setError(f, ''); if (f === 'country') setError('postcode', ''); $('paid').textContent = ''; render(); });
+  });
+  frame.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var first = null;
+    fields.forEach(function (f) { var m = errorOf(f); setError(f, m); if (m && !first) first = $('f-' + f); });
+    if (first) { $('paid').textContent = ''; first.focus(); return; }
+    $('paid').textContent = 'Paiement accepté (simulation) : la facture à droite part chez Qonto.';
+  });
+  document.querySelectorAll('input[name="q1"], input[name="q2"]').forEach(function (r) {
+    r.addEventListener('change', function () { fields.forEach(function (f) { setError(f, ''); }); render(); });
+  });
+  document.querySelectorAll('.seg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.seg button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      frame.classList.toggle('is-mobile', b.dataset.w === 'mob');
+    });
+  });
+  $('copy').addEventListener('click', function () {
+    var text = $('summary').textContent;
+    var done = function () { $('copied').hidden = false; setTimeout(function () { $('copied').hidden = true; }, 1600); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+    function fallback() { var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); done(); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>
