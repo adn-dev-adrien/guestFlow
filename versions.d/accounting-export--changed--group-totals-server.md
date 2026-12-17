@@ -1,0 +1,1 @@
+- Le montant d'une ligne « Paiement unique » des encaissements du mois est calculé par le serveur.

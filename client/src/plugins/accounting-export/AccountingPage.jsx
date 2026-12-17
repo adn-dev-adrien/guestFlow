@@ -429,14 +429,15 @@ export default function AccountingPage() {
  * encaissé — le montant qu'on retrouve sur le relevé bancaire — une puce « Paiement unique », et se
  * déplie sur le détail par échéance. Sinon c'est la ligne d'avant, inchangée.
  */
-function EncaissementRow({ block, canOpenReservation, onOpen }) {
+export function EncaissementRow({ block, canOpenReservation, onOpen }) {
   const [open, setOpen] = useState(false);
   const first = block.rows[0];
   const clickable = canOpenReservation && first.reservationId != null;
   const grouped = Boolean(block.group);
-  // Sur un groupe, les colonnes d'argent somment les échéances : le mouvement bancaire est unique.
-  const sum = (key) => Math.round(block.rows.reduce((t, r) => t + (Number(r[key]) || 0), 0) * 100) / 100;
-  const commission = block.rows.every((r) => r.commission == null) ? null : sum('commission');
+  // Sur un groupe, les colonnes d'argent sont les totaux du serveur : le mouvement bancaire est unique.
+  const encaissement = grouped ? first.groupEncaissement : first.encaissement;
+  const commission = grouped ? first.groupCommission : first.commission;
+  const net = grouped ? first.groupNet : first.net;
   const openFiche = clickable ? () => onOpen(first.reservationId) : undefined;
 
   return (
@@ -465,13 +466,13 @@ function EncaissementRow({ block, canOpenReservation, onOpen }) {
           ) : <KindBadge kind={first.kind} />}
         </TableCell>
         <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-          {formatCurrency(grouped ? sum('encaissement') : first.encaissement)}
+          {formatCurrency(encaissement)}
         </TableCell>
         <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
           {commission == null ? '—' : `− ${formatCurrency(commission)}`}
         </TableCell>
         <TableCell align="right" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', bgcolor: (t) => alpha(t.palette.success.main, 0.08) }}>
-          {formatCurrency(grouped ? sum('net') : first.net)}
+          {formatCurrency(net)}
         </TableCell>
       </TableRow>
       {/* Le détail par échéance reste atteignable : la ventilation comptable, elle, n'a pas fusionné. */}

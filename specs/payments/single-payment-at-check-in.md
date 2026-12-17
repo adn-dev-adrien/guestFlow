@@ -146,6 +146,10 @@ commission) stays exactly as correct as it is today.
     > pour cela le `paymentGroup` de chaque écriture. Cliquer la ligne ouvre la fiche comme avant ;
     > seul le bouton de dépliage arrête la propagation.
     >
+    > _(Amended 2026-12-17, fat backend)_ La **somme** n'est plus faite par la page : `platformsPreview` (`withGroupTotals`) pose sur chaque ligne d'un
+    > groupe de deux ou plus `groupEncaissement`, `groupNet` et `groupCommission` (nul si aucune ligne n'a de commission), et la page les affiche.
+    > Tests : `accounting-preview-group-totals.unit.test.js` (4), `AccountingPage.group-totals.test.jsx` (1).
+    >
     > La « pastille combinée » annoncée ci-dessus est remplacée par le **bouton de dépliage**, dans la
     > même colonne de 32 px : sur une ligne repliée, l'affordance vaut mieux qu'une étiquette, et les
     > pastilles par échéance réapparaissent dans le détail — là où elles disent quelque chose.
