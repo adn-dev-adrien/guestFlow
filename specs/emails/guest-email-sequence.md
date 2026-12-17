@@ -189,6 +189,13 @@ The former J+7 satisfaction survey and the « season reminder, 8 weeks before th
 30. The emails are rendered in the client's language (FR/EN), as today. The EN copy is a translation
     of the FR copy of §6, reviewed by Adrien in the PR.
 
+40. **No wifi in the e-mails** (owner's request, 2026-12-17). The estate's wifi is now one open network (« DomaineSolio »,
+    no password) and the stay app shows it; the e-mails say nothing about wifi. The J-7 « pas de wifi » paragraph
+    (`wifiParagraph` / `hasWifiParagraph`, stay text `noWifi`) is removed from the shipped templates, the variable list and
+    the stay-text catalogue. A boot migration (`server/src/migrations/steps/sinceV4300.js`) strips its block from every stored template and
+    deletes the stored `noWifi` texts. The property switch « Wifi » (`properties.hasWifi`) stays, unused by the e-mails
+    (owner's choice: e-mails only). Same removal for the J-2 Wi-Fi line: `specs/emails/guest-email-texts-made-simple.md` rule 59.
+
 ### 3.6 Operator tools
 
 31. **Simulation** — a page tab and a CLI show, for a date range, every sequence mail that *would*

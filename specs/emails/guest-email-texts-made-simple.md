@@ -668,6 +668,14 @@ operator came from. Interactive summary:
     as the outside-stay mails' `routeUrlOf`. Test: `j2-address-one-line.unit.test.js`.
     *Review 2026-12-09 (loop 2 r2, emails-c1):* the fold is one core helper, `utils/oneLineAddress.js` — each line trimmed, its trailing « , » / « ; » dropped (a comma already typed is not doubled), empty lines dropped, joined with « , » — used by the J-2, the outside mails' route link, the calendar invitation's `LOCATION` and, through `sessionMailFacts.oneLineAddress` (SDK 2.71.0), the `{{companyAddress}}` of « Confirmation de séance » and « Confirmation Mon bain ». Test: `address-one-line.unit.test.js`.
 
+59. **No Wi-Fi line in the J-2** (owner's request, 2026-12-17; `specs/emails/guest-email-sequence.md` rule 40). The
+    arrival paragraph `arrivalWifiParagraph` / `hasArrivalWifiParagraph` (stay text `wifiParagraph`, tokens `wifiName`,
+    `wifiPassword`) is removed from the shipped J-2, the variable list, the stay-text catalogue and the e-mail context; the
+    readiness check « Wi-Fi — <property> » goes with it. The boot migration of rule 40 strips the block from every stored
+    template and deletes the stored `wifiParagraph` texts. Rules 1-3 and 6 keep their history, but the Wi-Fi network and
+    password of the arrival facts no longer reach any e-mail; the fields stay in the property form and the start assistant
+    (owner's choice: e-mails only).
+
 ---
 
 ## 4. Architecture
