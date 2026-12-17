@@ -163,7 +163,7 @@ needed, chases each remaining installment by itself.
     when its credit is reconciled). An **expired** devis whose dates are still free
     **is** converted (the guest paid what they were shown).
 20. Every automatic conversion adds a home row **« Devis confirmés »** (info, one per devis, 7 days):
-    « Devis 2026-12-004 — Martin — confirmé par l'acompte (3 fois) » / « … paiement intégral », opening
+    « Devis 2026-12-004 — Martin — confirmé par l'acompte (paiement en plusieurs fois) » / « … paiement intégral », opening
     the new reservation, plus a push and an operator e-mail on `stay-payments`. The confirmation mail to
     the guest follows `reservation_confirmation`'s send mode (unchanged).
 21. On a reservation with a plan, a credit carrying `ECHn` (or the amount of the next unpaid installment

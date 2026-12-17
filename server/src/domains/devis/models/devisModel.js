@@ -25,6 +25,7 @@ const { stayDiscountFields, hasStayDiscountFields, stayDiscountRefusal } = requi
 const propertyOptionDefaultsModel = require('../../catalogue/models/propertyOptionDefaultsModel');
 const bookingLinesModel = require('../../reservations/models/bookingLinesModel');
 const { computeValidUntil } = require('../../pricing/utils/devisValidity');
+const { installmentsInputRefusal, storedSwitchOf, storedCountOf } = require('../../pricing/utils/quoteInstallmentOffer');
 const { devisListRow } = require('../utils/devisListRow');
 const { todayIso } = require('../../../shared/localDate');
 const { carriesMoney } = require('../../clients/utils/deletionGuard');
@@ -285,6 +286,8 @@ function createModel(database) {
     const payload = judged.body;
     const channelRefusal = devisChannelRefusal(payload);
     if (channelRefusal) return channelRefusal;
+    const installmentsRefusal = installmentsInputRefusal(payload);
+    if (installmentsRefusal) return { error: installmentsRefusal, status: 400, code: 'INVALID_QUOTE_INSTALLMENTS' };
     if (!payload.propertyId || !payload.clientId || !payload.startDate || !payload.endDate) {
       return { error: 'propertyId, clientId, startDate et endDate sont requis', status: 400 };
     }
@@ -373,6 +376,8 @@ function createModel(database) {
         validUntil,
         createdAt,
         pdfLanguage: insertedPdfLanguage,
+        quoteInstallmentsOffered: storedSwitchOf(payloadWithDefaults.quoteInstallmentsOffered),
+        quoteInstallmentsCount: storedCountOf(payloadWithDefaults.quoteInstallmentsCount),
         // ── parity with a reservation row ──
         breakfastTime: payloadWithDefaults.breakfastTime || null,
         extraGuestSurchargeOffered: payloadWithDefaults.extraGuestSurchargeOffered ? 1 : 0,
@@ -426,6 +431,8 @@ function createModel(database) {
     const payload = judged.body;
     const channelRefusal = devisChannelRefusal(payload);
     if (channelRefusal) return channelRefusal;
+    const installmentsRefusal = installmentsInputRefusal(payload);
+    if (installmentsRefusal) return { error: installmentsRefusal, status: 400, code: 'INVALID_QUOTE_INSTALLMENTS' };
     // specs/design-system/ui-review-2026-10-19-operations.md rule 20 — a converted quote is a reservation now: saving
     // it would re-date it and, once expired, re-price it at today's tariffs. Its reservation is edited
     // instead.
@@ -573,6 +580,9 @@ function createModel(database) {
         notes: String(payload.notes ?? existing.notes ?? ''),
         validUntil: resolvedValidUntil,
         pdfLanguage: nextPdfLanguage,
+        // specs/payments/quote-installments-switch.md rules 2-3 — an absent field keeps the stored choice, a present one replaces it.
+        quoteInstallmentsOffered: payload.quoteInstallmentsOffered === undefined ? (existing.quoteInstallmentsOffered ?? null) : storedSwitchOf(payload.quoteInstallmentsOffered),
+        quoteInstallmentsCount: payload.quoteInstallmentsCount === undefined ? (existing.quoteInstallmentsCount ?? null) : storedCountOf(payload.quoteInstallmentsCount),
         // ── parity with a reservation row ──
         breakfastTime: payload.breakfastTime !== undefined ? (payload.breakfastTime || null) : (existing.breakfastTime || null),
         extraGuestSurchargeOffered: (payload.extraGuestSurchargeOffered !== undefined

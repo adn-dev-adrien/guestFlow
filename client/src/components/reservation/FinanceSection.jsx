@@ -19,6 +19,7 @@ import AdjustedPriceBlock from '../fiche/AdjustedPriceBlock';
 import PaymentLedger from '../fiche/PaymentLedger';
 import usePaymentLedgerPanels from '../../hooks/usePaymentLedgerPanels';
 import InstallmentPlanCard from './InstallmentPlanCard';
+import QuoteSettlementBlock from './QuoteSettlementBlock';
 import { BankScheduleSummary } from './BankTranches';
 import { useAppDialogs, useToast } from '../DialogProvider';
 import { useReservationForm } from './ReservationFormContext';
@@ -359,6 +360,8 @@ export default function FinanceSection() {
     ledger = null, checkLedgerEdit, applyLedgerPatch, markFromLedger, resendPaymentRequest, withdrawPaymentLink, settlePaymentLink, previewStatementDraft,
     // specs/payments/direct-installments.md — the plan of a direct reservation and its setter.
     installmentPlan = null, setInstallmentPlan, fichePristine = true,
+    // specs/payments/quote-installments-switch.md — the saved devis's offer (schedule + control), from the server.
+    quotePaymentOffer = null,
     // specs/payments/disable-deposit-per-reservation.md rule 13 — why « Sans acompte » cannot be ticked, from the server.
     depositDisabledLockedReason = null,
     // specs/payments/quote-full-or-installments.md rule 2 — the establishment asks no acompte (the server says so): « Sans acompte » has nothing to switch.
@@ -1094,6 +1097,17 @@ export default function FinanceSection() {
                     « Caisse interne » : encaissé hors comptabilité, comme un complément en liquide.
                   </Typography>
                 </FocusKeeper>
+              )}
+
+              {isDevisMode && (
+                <QuoteSettlementBlock
+                  offered={form.quoteInstallmentsOffered ?? null}
+                  count={form.quoteInstallmentsCount ?? null}
+                  onChange={updateForm}
+                  paymentOffer={pricingQuote?.paymentOffer || quotePaymentOffer}
+                  generalOn={Boolean(pricingQuote?.quoteInstallmentsGeneral)}
+                  disabled={formReadOnly || isReservationLocked}
+                />
               )}
 
               {editingReservationId && !isDevisMode && installmentPlan && installmentPlan.eligible && (

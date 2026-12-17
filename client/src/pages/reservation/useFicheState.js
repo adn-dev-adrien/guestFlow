@@ -395,6 +395,8 @@ export function useFicheState(ctx) {
   const [convertToDevisLockedReason, setConvertToDevisLockedReason] = useState(null);
   // specs/payments/direct-installments.md — the plan of a direct reservation, as the server last sent it.
   const [installmentPlan, setInstallmentPlan] = useState(null);
+  // specs/payments/quote-installments-switch.md — the saved devis's payment offer (schedule + control), as the server last sent it.
+  const [quotePaymentOffer, setQuotePaymentOffer] = useState(null);
   // specs/payments/reservation-payment-ledger.md rule 23 — the ledger edit the next save carries for the history.
   const ledgerEditMarkerRef = useRef(null);
 
@@ -412,7 +414,7 @@ export function useFicheState(ctx) {
     setExcludeReservationIdForDevis, setOfferedOptionIds, loadedUpdatedAtRef, setDatesTaken, setEditLock,
     setRefundedLoweredKeys, addFrozenOptions, setRefundRegister, setPluginBlocks, setCgvBlock, setOnlinePayment,
     setStoredLedger, setStoredHeadline, setStoredSummary, setStoredDepositDisabledLockedReason, setGeneralDepositOff,
-    setMidStayNoteLocks, setStoredTaxInComplementLockedReason, setConvertToDevisLockedReason, setInstallmentPlan,
+    setMidStayNoteLocks, setStoredTaxInComplementLockedReason, setConvertToDevisLockedReason, setInstallmentPlan, setQuotePaymentOffer,
     setIsIcalImportedBlankPrice, setIsIcalSource, setUseCurrentPricing, frozenOptionUnitByQuantityRef,
     savedCustomKeysRef, frozenResourceUnitByQuantityRef, setDevisValidity, setNightlyBreakdown,
     applyPropertyDefaultsAsync, setInitError, setRereading, reloadToken, beginResourcesRequest, availabilityKey,
@@ -430,7 +432,7 @@ export function useFicheState(ctx) {
     convertToDevisLockedReason, storedHeadline, storedSummary, editLock, refundedLoweredKeys, minNightsState,
     frozenResources, setMidStayNoteOpen, barActions, setBarDialogKey, setEmailSendOpen, setRestoring, setSettingAside,
     setConfirmSetAside, propertyOptionGroups, miniCalendarStart, refundHost, midStayNoteOpen, refundRegister,
-    refundDialogOpen, installmentPlan, storedDepositDisabledLockedReason, generalDepositOff,
+    refundDialogOpen, installmentPlan, quotePaymentOffer, storedDepositDisabledLockedReason, generalDepositOff,
     taxInComplementLockedReason, midStayNoteLocks, pluginBlocks, setPluginBlock, propertyChoices, nightlyBreakdown,
     isIcalSource, datesTaken, barDialogKey, stayRefusal, historyLoading, restoring, settingAside, confirmSetAside,
     compositionRequest, setClientSearch, cgvBlock, storedSaleDetail, setPanelWriting, setQuoteRetry, setRefundHost,

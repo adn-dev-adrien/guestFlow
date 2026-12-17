@@ -55,7 +55,7 @@ test('installments offered, no acompte: Option 1 — Paiement intégral, then Op
   ]);
   assert.deepEqual(blocks[1].notes, [
     'Le règlement de l\'acompte bloque vos dates ; sans lui, elles restent ouvertes à la réservation.',
-    'Pour choisir le paiement en 3 fois, réglez simplement l\'acompte avec son libellé, ou dites-le-nous.',
+    'Pour choisir le paiement en plusieurs fois, réglez simplement l\'acompte avec son libellé, ou dites-le-nous.',
   ]);
 });
 

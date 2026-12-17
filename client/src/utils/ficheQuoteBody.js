@@ -129,6 +129,9 @@ export function ficheQuoteBody(input, overrides = {}) {
     lockedResourceUnits: lockedResourceUnits || {},
     forceCurrentPricing: Boolean(forceCurrentPricing),
     platform: form.platform,
+    // specs/payments/quote-installments-switch.md rules 5-6 — a devis's schedule follows the draft before the save.
+    quoteInstallmentsOffered: form.quoteInstallmentsOffered ?? null,
+    quoteInstallmentsCount: form.quoteInstallmentsCount ?? null,
     touristTaxInComplement: form.touristTaxInComplement ? 1 : 0,
     autoOptionsInComplement: form.autoOptionsInComplement || [],
     refreshTouristTax,

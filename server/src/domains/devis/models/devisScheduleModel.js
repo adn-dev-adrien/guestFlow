@@ -6,8 +6,7 @@
 
 const vatRegimeModel = require('../../finance/models/vatRegimeModel');
 const { isGeneralDepositOff, areQuoteInstallmentsEnabled } = require('../../settings/utils/directPaymentPolicy');
-const { buildPaymentOffer } = require('../../pricing/utils/quoteInstallmentOffer');
-const { referenceNumberOf } = require('../../pricing/utils/transferReference');
+const { devisPaymentOffer } = require('../../pricing/utils/quoteInstallmentOffer');
 const { roundMoney } = require('../../pricing/utils/devisHelpers');
 const {
   resolveDepositDueDate, resolveBalanceDueDate, owesSinglePaymentByValidity, devisPromiseDueDate,
@@ -208,15 +207,18 @@ function buildDevisSchedule(ctx) {
   // specs/payments/quote-full-or-installments.md §4.3 — what the guest is offered to pay: the whole amount, or three installments. The facts
   // are read here (setting, channel, state, schedule); the rules are `quoteInstallmentOffer`'s.
   function paymentOfferOf(row, schedule, validUntil, today) {
-    return buildPaymentOffer({
-      enabled: areQuoteInstallmentsEnabled(database),
+    return devisPaymentOffer({
+      general: areQuoteInstallmentsEnabled(database),
+      stored: row.quoteInstallmentsOffered,
+      storedCount: row.quoteInstallmentsCount,
       direct: isDirectChannel(devisChannelOf(row.platform)),
       open: !row.convertedReservationId && (row.devisStatus || 'draft') !== 'converted',
       startDate: row.startDate,
       validUntil,
       today,
-      totalAmount: roundMoney(Number(schedule.depositAmount || 0) + Number(schedule.balanceAmount || 0)),
-      referenceNumber: referenceNumberOf({ devisNumber: row.devisNumber }),
+      totalAmount: Number(schedule.depositAmount || 0) + Number(schedule.balanceAmount || 0),
+      devisNumber: row.devisNumber,
+      snapshotJson: row.quoteOfferSnapshot,
     });
   }
 
@@ -225,7 +227,9 @@ function buildDevisSchedule(ctx) {
   function recordOfferSnapshot(id) {
     const devis = ctx.findById(id);
     if (!devis) return null;
-    const snapshot = { ...devis.paymentOffer, total: roundMoney(Number(devis.depositAmount || 0) + Number(devis.balanceAmount || 0)), printedAt: new Date().toISOString() };
+    const printed = { ...devis.paymentOffer };
+    delete printed.control;
+    const snapshot = { ...printed, total: roundMoney(Number(devis.depositAmount || 0) + Number(devis.balanceAmount || 0)), printedAt: new Date().toISOString() };
     reservationWrites.updateReservationsQuoteOfferSnapshot(database, JSON.stringify(snapshot), Number(id));
     return snapshot;
   }

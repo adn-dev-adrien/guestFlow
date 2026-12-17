@@ -69,9 +69,9 @@ test('rules 6-8, 12 — a devis that offers installments carries the two choices
   assert.equal(offered.vars.transferReference, '2026-12-004 INTEGRAL', 'the block\'s own libellé is the full payment\'s');
   const text = render('site_quote', offered);
   assert.match(text, /Option 1 — Paiement intégral/);
-  assert.match(text, /Option 2 — En 3 fois : acompte de/);
+  assert.match(text, /Option 2 — En 3 fois :\n- Acompte : .*\(libellé : 2026-12-004 ACOMPTE\)\n- /);
   assert.doesNotMatch(text, /Contactez-nous, nous mettons en place un échéancier/);
-  assert.match(render('site_quote', offered, 'en'), /Option 2 — Three instalments/);
+  assert.match(render('site_quote', offered, 'en'), /Option 2 — 3 instalments:/);
 
   const off = build(devis, { ...BANK, quoteInstallmentsEnabled: 0 });
   assert.equal(off.flags.offersInstallments, false);

@@ -25,7 +25,8 @@ const MIN_COUNT = 2;
 // Owner's rule of 2026-12-14 (quote-full-or-installments rule 5, direct-installments rule 3a): paying in installments is allowed only
 // when the arrival is at least this many calendar months after the anchor.
 const MIN_MONTHS_TO_ARRIVAL = 3;
-const MAX_COUNT = 12;
+// specs/payments/quote-installments-switch.md rule 13 — 2 to 6 everywhere; a stored plan above 6 is kept (see `maxCountFor`).
+const MAX_COUNT = 6;
 const LATE_AFTER_DAYS = 3;
 const MIN_SHARE_CENTS = 100;
 

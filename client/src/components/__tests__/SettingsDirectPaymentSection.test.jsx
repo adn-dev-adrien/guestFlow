@@ -21,7 +21,7 @@ test('the card is named and carries the two switches', () => {
   renderSection({ depositEnabled: false, quoteInstallmentsEnabled: false });
   expect(screen.getByText('Règlement des séjours directs')).toBeInTheDocument();
   expect(screen.getByRole('switch', { name: 'Acompte' })).toBeInTheDocument();
-  expect(screen.getByRole('switch', { name: 'Proposer le paiement en 3 fois sur les devis' })).toBeInTheDocument();
+  expect(screen.getByRole('switch', { name: 'Proposer le paiement en plusieurs fois sur les devis' })).toBeInTheDocument();
 });
 
 test('acompte off: the consequence says the stay is paid in one go, as soon as the dates are taken', () => {
@@ -55,18 +55,18 @@ test('a switch sends its own key and the new boolean', () => {
   const onChange = renderSection({ depositEnabled: false, quoteInstallmentsEnabled: false });
   fireEvent.click(screen.getByRole('switch', { name: 'Acompte' }));
   expect(onChange).toHaveBeenLastCalledWith('depositEnabled', true);
-  fireEvent.click(screen.getByRole('switch', { name: 'Proposer le paiement en 3 fois sur les devis' }));
+  fireEvent.click(screen.getByRole('switch', { name: 'Proposer le paiement en plusieurs fois sur les devis' }));
   expect(onChange).toHaveBeenLastCalledWith('quoteInstallmentsEnabled', true);
 });
 
 test('disabled while the page loads or saves', () => {
   renderSection({ depositEnabled: true, quoteInstallmentsEnabled: true }, { disabled: true });
   expect(screen.getByRole('switch', { name: 'Acompte' })).toBeDisabled();
-  expect(screen.getByRole('switch', { name: 'Proposer le paiement en 3 fois sur les devis' })).toBeDisabled();
+  expect(screen.getByRole('switch', { name: 'Proposer le paiement en plusieurs fois sur les devis' })).toBeDisabled();
 });
 
 test('without values both switches read off', () => {
   renderSection(undefined);
   expect(screen.getByRole('switch', { name: 'Acompte' })).not.toBeChecked();
-  expect(screen.getByRole('switch', { name: 'Proposer le paiement en 3 fois sur les devis' })).not.toBeChecked();
+  expect(screen.getByRole('switch', { name: 'Proposer le paiement en plusieurs fois sur les devis' })).not.toBeChecked();
 });

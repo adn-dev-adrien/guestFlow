@@ -49,7 +49,7 @@ function enrichStayComponent(database, id, type, components) {
 // The stored columns a link of each type charges. A full payment is the acompte plus the solde — what
 // its payment marks paid (specs/payments/deposit-blocks-the-dates.md rule 18).
 const LINK_TYPES   = { deposit: ['depositAmount'], balance: ['balanceAmount'], full: ['depositAmount', 'balanceAmount'] };
-const LINK_TITLES  = { deposit: 'Acompte séjour', balance: 'Solde séjour', full: 'Paiement séjour', installment: 'Échéance séjour', 'installment-deposit': 'Acompte séjour (en 3 fois)', complement: 'Prestations du séjour' };
+const LINK_TITLES  = { deposit: 'Acompte séjour', balance: 'Solde séjour', full: 'Paiement séjour', installment: 'Échéance séjour', 'installment-deposit': 'Acompte séjour (en plusieurs fois)', complement: 'Prestations du séjour' };
 // Template per request type. Deposit (use case 1), balance (online-deposit solde,
 // specs/site/public-online-deposit.md) and full (a last-minute stay owes one payment,
 // specs/payments/deposit-blocks-the-dates.md rule 11).
@@ -575,7 +575,7 @@ async function mintInstallmentDepositLink(deps, id) {
   if (refusal) throw refusal;
   assertNoUnsettledPayment(database, id);
   const offer = deps.installmentDepositOf(Number(id));
-  if (!offer || !(offer.amountCents > 0)) throw { httpStatus: 409, error: 'NO_INSTALLMENT_OFFER', message: 'Ce devis ne propose pas le paiement en 3 fois.' };
+  if (!offer || !(offer.amountCents > 0)) throw { httpStatus: 409, error: 'NO_INSTALLMENT_OFFER', message: 'Ce devis ne propose pas le paiement en plusieurs fois.' };
   const amountCents = Number(offer.amountCents);
 
   const now = mintClock(deps);

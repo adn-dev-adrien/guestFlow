@@ -28,7 +28,7 @@ export function buildFicheSections(ctx) {
     midStayNoteOpen, setMidStayNoteOpen, midStayNote, refundRegister, refundDialogOpen, setRefundDialogOpen,
     createRefund, deleteRefund, showLiveMoney, storedLedger, checkLedgerEdit, applyLedgerPatch, markFromLedger,
     resendPaymentRequest, withdrawPaymentLink, settlePaymentLink, previewStatementDraft, installmentPlan,
-    setInstallmentPlan, isDirty, storedDepositDisabledLockedReason, generalDepositOff, taxInComplementLockedReason,
+    quotePaymentOffer, setInstallmentPlan, isDirty, storedDepositDisabledLockedReason, generalDepositOff, taxInComplementLockedReason,
     midStayNoteLocks, pluginBlocks, setPluginBlock, stayComposed, heldQuote, propertyChoices, stayComposition,
     chooseStayComposition, departureNote, composedLeadId, composedGroups, groupCatalogues, composedStayCatalogue,
     setPropertyBeds, selectedClient, saveBlocked, setTouristTaxRefreshRequested, nightlyBreakdown, offeredOptionIds,
@@ -119,7 +119,7 @@ export function buildFicheSections(ctx) {
     // changed the fiche, never on a locked one; a fiche never saved has only the live one.
     ledger: showLiveMoney ? (shownQuote?.ledger || storedLedger) : storedLedger,
     checkLedgerEdit, applyLedgerPatch, markFromLedger, resendPaymentRequest, withdrawPaymentLink, settlePaymentLink, previewStatementDraft,
-    installmentPlan, setInstallmentPlan, fichePristine: !isDirty,
+    installmentPlan, setInstallmentPlan, quotePaymentOffer, fichePristine: !isDirty,
     // The live quote reads the stored payments afresh; the GET answers until it arrives.
     depositDisabledLockedReason: shownQuote && shownQuote.depositDisabledLockedReason !== undefined
       ? shownQuote.depositDisabledLockedReason : storedDepositDisabledLockedReason,

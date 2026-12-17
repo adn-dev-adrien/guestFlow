@@ -25,7 +25,7 @@ export function useFicheLoad(ctx) {
     setEditLock, setRefundedLoweredKeys, setPastUnlocked, addFrozenOptions, setRefundRegister, setPluginBlocks,
     setCgvBlock, setOnlinePayment, setStoredLedger, setStoredHeadline, setStoredSummary,
     setStoredDepositDisabledLockedReason, setGeneralDepositOff, setMidStayNoteLocks,
-    setStoredTaxInComplementLockedReason, setConvertToDevisLockedReason, setInstallmentPlan,
+    setStoredTaxInComplementLockedReason, setConvertToDevisLockedReason, setInstallmentPlan, setQuotePaymentOffer,
     setIsIcalImportedBlankPrice, setIsIcalSource, initialPricingContextRef, setUseCurrentPricing,
     frozenOptionUnitByQuantityRef, savedCustomKeysRef, frozenResourceUnitByQuantityRef, setDevisValidity, windowToday,
     isDevisMode, newDevisQuoteMarker, setNightlyBreakdown, applyQuoteMinNights, applyPropertyDefaultsAsync,
@@ -385,6 +385,9 @@ export function useFicheLoad(ctx) {
             propertyId: devis.propertyId,
             // 2026-06-06 — bilingual PDF (specs/devis/devis-english-language.md §3 rule 1).
             pdfLanguage: devis.pdfLanguage || 'fr',
+            // specs/payments/quote-installments-switch.md — the devis's own switch (null follows the general setting) and count (null = 3).
+            quoteInstallmentsOffered: devis.quoteInstallmentsOffered ?? null,
+            quoteInstallmentsCount: devis.quoteInstallmentsCount ?? null,
             depositPaid: false,
             depositPaidDate: '',
             balancePaid: false,
@@ -428,6 +431,7 @@ export function useFicheLoad(ctx) {
           setUseCurrentPricing(false);
           // The server replays the quoted prices while the devis is valid; the fiche mirrors that by
           // pinning the same unit prices in its live preview (§3 rule 13).
+          setQuotePaymentOffer(devis.paymentOffer || null);
           setDevisValidity({
             validUntil: devis.validUntil || null,
             expired: Boolean(devis.expired),

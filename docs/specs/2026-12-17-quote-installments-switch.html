@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Échéancier sur le devis — résumé de spec</title>
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --ink: #27251F; --muted: #6E6A5E; --paper: #F8F5EF; --white: #FFF;
+    --divider: rgba(60,54,36,.1); --border: #E4E0D6;
+    --ok: #3E7D54; --ok-soft: #E6EFE7; --ok-text: #2C5C3C;
+    --warn: #8F6A1D; --warn-soft: #F6EDD7; --warn-text: #6B4F14;
+    --err: #A8433A; --err-soft: #F8E7E4; --err-text: #8A342C;
+    --info: #31556E; --info-soft: #E6EDF2; --info-text: #2A4A60;
+    --neutral-soft: #EEEBE4;
+    --card-shadow: 0 3px 16px rgba(60,54,36,.09);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--paper); -webkit-text-size-adjust: 100%; }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font: 600 1.6rem/1.2 Georgia, "Source Serif 4", serif; margin: 0 0 .3rem; }
+  h2 { font: 600 1.25rem/1.25 Georgia, "Source Serif 4", serif; margin: 2.2rem 0 .7rem; }
+  .lede { color: var(--muted); margin: 0 0 1.2rem; max-width: 75ch; }
+  .facts { display: grid; gap: 12px; grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .facts { grid-template-columns: 1fr 1fr; } }
+  .fact { background: var(--white); border: 1px solid var(--divider); border-radius: 14px; padding: 14px 16px; }
+  .fact h3 { margin: 0 0 .35rem; font-size: .74rem; font-weight: 600; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
+  .fact p, .fact ul { margin: 0; font-size: .95rem; }
+  .fact ul { padding-left: 1.1rem; }
+
+  .controls { display: grid; gap: 12px; grid-template-columns: 1fr; background: var(--white); border: 1px solid var(--divider); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; }
+  @media (min-width: 760px) { .controls { grid-template-columns: repeat(4, 1fr); align-items: end; } }
+  .controls .cap { grid-column: 1 / -1; font-size: .74rem; font-weight: 600; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); margin: 0; }
+  label.f { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; color: var(--muted); }
+  label.f input, label.f select { min-height: 44px; font: inherit; font-size: 1rem; color: var(--ink); border: 1px solid #C9C4B6; border-radius: 10px; padding: 0 10px; background: var(--white); }
+  label.f input:focus-visible, label.f select:focus-visible, button:focus-visible, [role=switch]:focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+  label.f input[aria-invalid=true] { border-color: var(--err); }
+  .ferr { color: var(--err); font-size: .8rem; min-height: 1em; }
+
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--white); margin-bottom: 12px; }
+  .seg button { min-height: 44px; padding: 0 16px; border: 0; background: none; font: inherit; cursor: pointer; color: var(--muted); }
+  .seg button[aria-pressed=true] { background: var(--fir); color: #fff; font-weight: 600; }
+
+  .stage { display: grid; gap: 20px; grid-template-columns: 1fr; align-items: start; }
+  @media (min-width: 960px) { .stage { grid-template-columns: minmax(0,1fr) 320px; } }
+  .card { background: var(--white); border-radius: 14px; box-shadow: var(--card-shadow); padding: 16px; max-width: 700px; transition: max-width .2s ease-out; }
+  .card.is-mobile { max-width: 390px; padding: 12px; }
+  .card h3 { font: 600 1.3rem/1.25 Georgia, "Source Serif 4", serif; margin: 0 0 .8rem; }
+  .card h4 { font-size: 1rem; font-weight: 600; margin: 1rem 0 .4rem; }
+  .line { display: flex; justify-content: space-between; gap: 12px; padding: .35rem 0; font-variant-numeric: tabular-nums; }
+  .line .k { color: var(--muted); }
+  .rule { border-top: 1px solid var(--divider); margin: .6rem 0; }
+
+  .sw { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+  .sw[aria-disabled=true] { cursor: not-allowed; }
+  .track { flex: none; width: 44px; height: 26px; border-radius: 13px; background: #C9C4B6; position: relative; transition: background-color .15s ease-out; }
+  .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(39,37,31,.2); transition: transform .2s cubic-bezier(.2,0,0,1); }
+  .sw[aria-checked=true] .track { background: var(--fir); }
+  .sw[aria-checked=true] .track::after { transform: translateX(18px); }
+  .sw[aria-disabled=true] .track { background: #E4E0D6; }
+  .sw[aria-disabled=true] .swlabel { color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) { .track::after { transition: none; } }
+  .qty { position: relative; display: inline-flex; align-items: center; width: 180px; height: 56px; border: 1px solid #C9C4B6; border-radius: 14px; margin: 12px 0 2px 56px; background: var(--white); transition: border-color .15s ease-out; }
+  .qty:hover { border-color: var(--ink); }
+  .qty:focus-within { border: 2px solid var(--fir); }
+  .qty-label { position: absolute; top: -9px; left: 10px; padding: 0 4px; background: var(--white); font-size: .75rem; color: var(--muted); line-height: 1.2; }
+  .qty:focus-within .qty-label { color: var(--fir); }
+  .qty input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; text-align: center; font: inherit; font-size: 1rem; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .qty-btn { flex: none; width: 44px; height: 44px; margin: 0 4px; border: 0; border-radius: 50%; background: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; transition: background-color .15s ease-out; }
+  .qty-btn svg { width: 20px; height: 20px; fill: currentColor; }
+  .qty-btn:hover:not(:disabled) { background: rgba(39,37,31,.06); }
+  .qty-btn:active:not(:disabled) { background: rgba(39,37,31,.12); }
+  .qty-btn:disabled { color: #C9C4B6; cursor: default; }
+  .swrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; }
+  .swrow .qty { margin: 8px 0 0; }
+  .card.is-mobile .swrow { flex-direction: column; align-items: flex-start; gap: 0; }
+  .card.is-mobile .qty { margin: 14px 0 2px; }
+  @media (max-width: 599px) { .swrow { flex-direction: column; align-items: flex-start; gap: 0; } .swrow .qty { margin: 14px 0 2px; } }
+  #countErr { display: block; margin-left: 56px; }
+  .card.is-mobile #countErr { margin-left: 0; }
+  .note { font-size: .8rem; color: var(--muted); margin: .1rem 0 .4rem 56px; }
+  .card.is-mobile .note { margin-left: 0; }
+
+  .sched { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 14px; font-variant-numeric: tabular-nums; font-size: .92rem; margin-top: .4rem; }
+  .sched .h { font-size: .74rem; font-weight: 600; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
+  .sched .ref { grid-column: 1 / -1; color: var(--muted); font-size: .78rem; margin-top: -2px; padding-bottom: 6px; border-bottom: 1px solid var(--divider); overflow-wrap: anywhere; }
+  .sched .r { text-align: right; }
+  .hold { font-size: .85rem; margin: .6rem 0 0; color: var(--ink); }
+
+  .badge { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; }
+  .b-info { background: var(--info-soft); color: var(--info-text); }
+  .b-ok { background: var(--ok-soft); color: var(--ok-text); }
+  .b-warn { background: var(--warn-soft); color: var(--warn-text); }
+  .b-neutral { background: var(--neutral-soft); color: var(--muted); }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .btn { min-height: 44px; padding: 0 16px; border-radius: 10px; font: inherit; font-weight: 500; cursor: pointer; border: 1px solid #C9C4B6; background: var(--white); color: var(--ink); }
+  .btn.primary { background: var(--fir); border-color: var(--fir); color: #fff; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .card.is-mobile .actions { flex-direction: column; }
+  .card.is-mobile .actions .btn { width: 100%; }
+
+  .side { display: flex; flex-direction: column; gap: 12px; }
+  .panel { background: var(--white); border: 1px solid var(--divider); border-radius: 14px; padding: 12px 14px; font-size: .9rem; }
+  .panel .cap { font-size: .74rem; font-weight: 600; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); margin: 0 0 .5rem; }
+  .att { display: flex; gap: 10px; align-items: flex-start; }
+  .glyph { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; }
+  .g-ok { background: var(--ok-soft); color: var(--ok); }
+  .g-warn { background: var(--warn-soft); color: var(--warn); }
+  .muted { color: var(--muted); }
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: .4rem; }
+  .day { aspect-ratio: 1; border-radius: 6px; background: var(--paper); font-size: .7rem; display: grid; place-items: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .day.blk { background: var(--fir); color: #fff; }
+  .day.opt { background: repeating-linear-gradient(45deg, var(--paper), var(--paper) 4px, #E4E0D6 4px, #E4E0D6 8px); }
+
+  .q { background: var(--white); border: 1px solid var(--divider); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+  .q p { margin: 0 0 .5rem; font-weight: 600; }
+  .q .ctx { font-weight: 400; color: var(--muted); font-size: .9rem; }
+  .q label { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 6px 0; cursor: pointer; }
+  .q input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--fir); }
+  .q small { display: block; color: var(--muted); }
+  .copy { position: fixed; left: 0; right: 0; bottom: 0; background: var(--white); border-top: 1px solid var(--divider); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
+  .copy .in { max-width: 1080px; margin: 0 auto; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .copy pre { flex: 1 1 260px; margin: 0; white-space: pre-wrap; font-size: .8rem; color: var(--muted); max-height: 4.6em; overflow: auto; }
+  .okmsg { color: var(--ok); font-weight: 600; }
+  @media (max-width: 599px) { .copy .btn { width: 100%; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Échéancier sur le devis</h1>
+  <p class="lede">Choisir, devis par devis, de proposer le paiement en plusieurs fois (2 à 6 échéances, 3 par défaut), et voir l'échéancier (Acompte … Solde) sur la fiche avant l'envoi. Le reste (devis accepté au rapprochement de l'acompte, dates bloquées) existe déjà depuis la 4.31.0 et ne change pas.</p>
+
+  <div class="facts">
+    <div class="fact"><h3>Constat</h3><p>La fiche d'un devis n'a aucune commande pour le paiement en plusieurs fois. Seul le réglage général décide, et l'échéancier n'apparaît que sur le PDF et dans l'e-mail.</p></div>
+    <div class="fact"><h3>Ce qu'on propose</h3><ul>
+      <li>Sur la fiche du devis, bloc Finance : interrupteur « Proposer le paiement en plusieurs fois » et nombre d'échéances avec − et + (le même compteur que les voyageurs de la fiche), de 2 à 6, 3 par défaut.</li>
+      <li>Par défaut, il suit le réglage général ; réglage général coupé, il reste disponible, coupé. Ton choix est enregistré avec le devis.</li>
+      <li>De 2 à 6 partout : réglage général, devis (PDF, e-mail) et plan créé depuis la fiche (au lieu de 12).</li>
+      <li>Changé après l'envoi : note « Le client a la version envoyée : renvoyer le devis ».</li>
+      <li>Activé : l'échéancier calculé par le serveur s'affiche (date, montant, libellé de virement), avec la phrase sur l'acompte qui bloque les dates.</li>
+      <li>Arrivée à moins de 3 mois : interrupteur grisé, avec la raison.</li>
+    </ul></div>
+    <div class="fact"><h3>Ce qu'on ne fait pas</h3><ul>
+      <li>Pas de dates ni de montants modifiables sur le devis : ils sont calculés (on les ajuste sur la fiche après conversion, comme aujourd'hui).</li>
+      <li>Les plans existants de plus de 6 échéances ne sont pas touchés.</li>
+      <li>Pas de changement du rapprochement ni de la conversion : ils lisent déjà l'offre envoyée.</li>
+    </ul></div>
+    <div class="fact"><h3>Risque</h3><p>Faible. Une colonne de plus sur le devis (vide = suit le réglage général), aucune donnée réécrite. Un devis déjà envoyé garde l'offre que le client a reçue, même si l'interrupteur change ensuite.</p></div>
+  </div>
+
+  <h2>Essayer</h2>
+  <div class="controls" aria-label="Paramètres de la simulation">
+    <p class="cap">Simulation (aujourd'hui : 17/12/2026)</p>
+    <label class="f">Réglage général « plusieurs fois »
+      <select id="general"><option value="1">Activé</option><option value="0">Coupé</option></select></label>
+    <label class="f">Arrivée
+      <input id="start" type="date" value="2027-06-12"><span class="ferr" id="startErr"></span></label>
+    <label class="f">Valable jusqu'au
+      <input id="valid" type="date" value="2026-12-31"><span class="ferr" id="validErr"></span></label>
+    <label class="f">Total du séjour (€)
+      <input id="total" inputmode="decimal" value="1 850"><span class="ferr" id="totalErr"></span></label>
+  </div>
+
+  <div class="seg" role="group" aria-label="Largeur d'écran">
+    <button type="button" data-w="desk" aria-pressed="true">Ordinateur</button>
+    <button type="button" data-w="mob" aria-pressed="false">Téléphone</button>
+  </div>
+
+  <div class="stage">
+    <section class="card" id="card" aria-label="Fiche du devis, bloc Finance">
+      <h3>Finance</h3>
+      <div class="line"><span class="k">Devis</span><span>2026-12-004 · <span class="badge b-neutral" id="status">Brouillon</span></span></div>
+      <div class="line"><span class="k">Total</span><strong id="totalOut">1 850,00 €</strong></div>
+      <div class="rule"></div>
+      <h4>Règlement</h4>
+      <div class="swrow">
+      <div class="sw" id="sw" role="switch" tabindex="0" aria-checked="true" aria-describedby="swnote">
+        <span class="track" aria-hidden="true"></span><span class="swlabel">Proposer le paiement en plusieurs fois</span>
+      </div>
+      <div id="countWrap"><div class="qty">
+        <span class="qty-label" id="countLbl">Nombre d'échéances</span>
+        <button type="button" class="qty-btn" id="dec" aria-label="Une échéance de moins" title="Une échéance de moins"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H5v-2h14z"/></svg></button>
+        <input id="count" inputmode="numeric" value="3" aria-labelledby="countLbl">
+        <button type="button" class="qty-btn" id="inc" aria-label="Une échéance de plus" title="Une échéance de plus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg></button>
+      </div></div>
+      </div>
+      <span class="ferr" id="countErr"></span>
+      <p class="note" id="swnote"></p>
+      <div id="schedWrap"></div>
+      <div class="actions" id="actions"></div>
+    </section>
+
+    <aside class="side" aria-label="Ce qui se passe ailleurs">
+      <div class="panel" id="home"><p class="cap">Accueil</p><p class="muted" style="margin:0">Rien de nouveau.</p></div>
+      <div class="panel"><p class="cap">Planning — <span id="calTitle">juin 2027</span></p><div class="days" id="days"></div><p class="muted" style="margin:.5rem 0 0;font-size:.8rem" id="calNote">Dates libres tant que l'acompte n'est pas réglé.</p></div>
+    </aside>
+  </div>
+
+  <h2>Décisions prises</h2>
+  <div class="fact"><ul>
+    <li>Réglage général coupé : interrupteur du devis disponible, coupé par défaut.</li>
+    <li>Devis déjà envoyé : interrupteur modifiable, avec la note « renvoyer le devis ».</li>
+    <li>De 2 à 6 échéances partout, 3 par défaut ; la dernière s'appelle « Solde ».</li>
+  </ul></div>
+</main>
+
+
+<script>
+(function () {
+  var TODAY = '2026-12-17';
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { override: null, sent: false, converted: false, wrongAmount: false, count: 3 };
+
+  function parseIso(s) { var p = s.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2])); }
+  function iso(d) { return d.toISOString().slice(0, 10); }
+  function addDays(s, n) { var d = parseIso(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); }
+  function addMonths(s, n) { var d = parseIso(s), day = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + n); var last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate(); d.setUTCDate(Math.min(day, last)); return iso(d); }
+  function diff(a, b) { return Math.round((parseIso(b) - parseIso(a)) / 86400000); }
+  function fdate(s) { var p = s.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+  function eur(n) { return n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
+
+  function read() {
+    var start = $('start').value, valid = $('valid').value, total = Number(String($('total').value).replace(/\s| /g, '').replace(',', '.'));
+    var errs = {};
+    if (!start) errs.start = 'Date requise.'; else if (start <= TODAY) errs.start = "L'arrivée doit être après aujourd'hui.";
+    if (!valid) errs.valid = 'Date requise.'; else if (start && valid >= start) errs.valid = "La validité doit précéder l'arrivée.";
+    if (!(total > 0)) errs.total = 'Montant positif requis.';
+    return { start: start, valid: valid, total: total, errs: errs, general: $('general').value === '1' };
+  }
+
+  function offer(f, n) {
+    var anchor = f.valid > TODAY ? f.valid : TODAY;
+    if (addMonths(anchor, 3) > f.start) return { eligible: false, anchor: anchor };
+    var T = diff(anchor, f.start);
+    var whole = Math.floor(f.total / n), last = Math.round((f.total - (n - 1) * whole) * 100) / 100, rows = [];
+    for (var i = 0; i < n; i++) {
+      var name = i === 0 ? 'Acompte' : (i === n - 1 ? 'Solde' : (i + 1) + 'e échéance');
+      var sfx = i === 0 ? 'ACOMPTE' : (i === n - 1 ? 'SOLDE' : 'ECH' + (i + 1));
+      rows.push({ name: name, date: addDays(anchor, Math.round(i * T / n)), amount: i === n - 1 ? last : whole, ref: '2026-12-004 ' + sfx });
+    }
+    return { eligible: true, rows: rows };
+  }
+
+  function render() {
+    var f = read();
+    ['start', 'valid', 'total'].forEach(function (k) { $(k + 'Err').textContent = f.errs[k] || ''; $(k).setAttribute('aria-invalid', f.errs[k] ? 'true' : 'false'); });
+    $('totalOut').textContent = f.total > 0 ? eur(f.total) : '—';
+    var ok = !Object.keys(f.errs).length;
+    var n = state.count, countErr = '';
+    if (document.activeElement !== $('count')) $('count').value = n;
+    $('dec').disabled = n <= 2; $('inc').disabled = n >= 6;
+    var o = ok ? offer(f, countErr ? 3 : n) : { eligible: false };
+    var on = o.eligible && (state.override === null ? f.general : state.override);
+    $('countWrap').hidden = !on || state.converted;
+    $('countErr').textContent = state.clamped || '';
+    if (countErr && on) ok = false;
+    var sw = $('sw');
+    sw.setAttribute('aria-checked', on ? 'true' : 'false');
+    sw.setAttribute('aria-disabled', (!o.eligible || state.converted) ? 'true' : 'false');
+
+    var note = '';
+    if (!ok && !(countErr && on)) note = 'Compléter le devis pour calculer le règlement.';
+    else if (!o.eligible) note = 'Arrivée à moins de 3 mois de la validité du devis : paiement intégral seulement.';
+    else if (state.sent && state.changedAfterSend) note = 'Le client a la version envoyée : renvoyer le devis.';
+    else if (state.override === null) note = f.general ? 'Suit le réglage général.' : 'Réglage général coupé : à activer ici pour ce devis.';
+    $('swnote').textContent = note;
+
+    var w = $('schedWrap');
+    if (on && countErr) { w.innerHTML = ''; }
+    else if (on) {
+      var html = '<div class="sched"><span class="h">Échéance</span><span class="h r">Date</span><span class="h r">Montant</span>';
+      o.rows.forEach(function (r, i) {
+        var paid = state.converted && i === 0;
+        html += '<span>' + r.name + (paid ? ' <span class="badge b-ok">Payé</span>' : '') + '</span><span class="r">' + fdate(r.date) + '</span><span class="r">' + eur(r.amount) + '</span><span class="ref">Libellé du virement : ' + r.ref + '</span>';
+      });
+      html += '</div><p class="hold">Le règlement de l’acompte bloque les dates ; sans lui, elles restent ouvertes à la réservation.</p>';
+      w.innerHTML = html;
+    } else if (ok) {
+      w.innerHTML = '<div class="line"><span class="k">Paiement intégral</span><span>' + eur(f.total) + ' avant le ' + fdate(o.anchor || f.valid) + '</span></div><div class="ref muted" style="font-size:.78rem">Libellé du virement : 2026-12-004 INTEGRAL</div>';
+    } else w.innerHTML = '';
+
+    var st = $('status');
+    if (state.converted) { st.className = 'badge b-ok'; st.textContent = 'Converti en réservation'; }
+    else if (state.sent) { st.className = 'badge b-info'; st.textContent = 'Envoyé'; }
+    else { st.className = 'badge b-neutral'; st.textContent = 'Brouillon'; }
+
+    var a = $('actions');
+    if (state.converted) a.innerHTML = '<button type="button" class="btn" id="reset">Recommencer</button>';
+    else if (!state.sent) a.innerHTML = '<button type="button" class="btn primary" id="send"' + (ok ? '' : ' disabled') + '>Envoyer le devis</button>';
+    else a.innerHTML = '<button type="button" class="btn" id="wrong">Simuler un virement au mauvais montant</button><button type="button" class="btn primary" id="pay">Simuler ' + (on ? "l'acompte reçu" : 'le paiement intégral reçu') + '</button>';
+    if ($('send')) $('send').onclick = function () { state.sent = true; state.changedAfterSend = false; state.wrongAmount = false; render(); };
+    if ($('reset')) $('reset').onclick = function () { state = { override: null, sent: false, converted: false, wrongAmount: false, count: 3 }; render(); };
+    if ($('wrong')) $('wrong').onclick = function () { state.wrongAmount = true; render(); };
+    if ($('pay')) $('pay').onclick = function () { state.converted = true; state.wrongAmount = false; state.paidMode = on ? 'acompte (' + o.rows.length + ' fois)' : 'paiement intégral'; render(); };
+
+    var home = $('home');
+    if (state.converted) home.innerHTML = '<p class="cap">Accueil — Devis confirmés</p><div class="att"><span class="glyph g-ok" aria-hidden="true">✓</span><div><strong>Devis 2026-12-004 — Martin</strong><br><span class="muted">Confirmé par l’' + state.paidMode + '. Réservation créée, dates bloquées.</span></div></div>';
+    else if (state.wrongAmount) home.innerHTML = '<p class="cap">Accueil — Virement à rattacher à un devis</p><div class="att"><span class="glyph g-warn" aria-hidden="true">!</span><div><strong>412,00 € — VIR MARTIN 2026-12-004</strong><br><span class="muted">Montant différent de l’acompte et du total : devis non converti, dates toujours libres.</span><div class="actions"><button type="button" class="btn">Confirmer</button></div></div></div>';
+    else home.innerHTML = '<p class="cap">Accueil</p><p class="muted" style="margin:0">Rien de nouveau.</p>';
+
+    var days = $('days'), cells = '';
+    var startDay = ok ? Number(f.start.slice(8, 10)) : 0;
+    var monthStart = ok ? f.start.slice(0, 8) + '01' : TODAY;
+    var offset = (parseIso(monthStart).getUTCDay() + 6) % 7;
+    var len = new Date(Date.UTC(Number(monthStart.slice(0, 4)), Number(monthStart.slice(5, 7)), 0)).getUTCDate();
+    for (var i = 0; i < offset; i++) cells += '<span></span>';
+    for (var d = 1; d <= len; d++) {
+      var inStay = ok && d >= startDay && d < startDay + 7;
+      cells += '<span class="day' + (inStay ? (state.converted ? ' blk' : ' opt') : '') + '">' + d + '</span>';
+    }
+    days.innerHTML = cells;
+    $('calTitle').textContent = parseIso(monthStart).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    $('calNote').textContent = state.converted ? 'Dates bloquées : la réservation existe.' : 'Hachuré : dates du devis, encore libres tant que rien n’est réglé.';
+  }
+
+  function toggle() {
+    var sw = $('sw');
+    if (sw.getAttribute('aria-disabled') === 'true') return;
+    state.override = sw.getAttribute('aria-checked') !== 'true';
+    if (state.sent) state.changedAfterSend = true;
+    render();
+  }
+  $('sw').onclick = toggle;
+  $('sw').onkeydown = function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); } };
+  ['general', 'start', 'valid', 'total'].forEach(function (id) { $(id).addEventListener('input', render); });
+  function setCount(v, note) { state.count = Math.max(2, Math.min(6, v)); state.clamped = note || ''; if (state.sent) state.changedAfterSend = true; render(); }
+  $('dec').onclick = function () { setCount(state.count - 1); };
+  $('inc').onclick = function () { setCount(state.count + 1); };
+  $('count').addEventListener('focus', function (e) { e.target.select(); });
+  $('count').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setCount(state.count + 1); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); setCount(state.count - 1); }
+  });
+  $('count').addEventListener('blur', function (e) {
+    var raw = e.target.value.trim(), v = Number(raw);
+    if (raw === '' || !Number.isFinite(v)) { e.target.value = state.count; return; }
+    v = Math.round(v);
+    setCount(v, v < 2 || v > 6 ? 'Entre 2 et 6 échéances : ramené à ' + Math.max(2, Math.min(6, v)) + '.' : '');
+  });
+
+  document.querySelectorAll('.seg button').forEach(function (b) {
+    b.onclick = function () {
+      document.querySelectorAll('.seg button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      $('card').classList.toggle('is-mobile', b.dataset.w === 'mob');
+    };
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

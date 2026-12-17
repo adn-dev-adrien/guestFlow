@@ -45,7 +45,7 @@ const views = [
       extraGuestComplementSurcharge, extraGuestComplementCount, platformPaidAdults, touristTaxAddedGuestsAmount,
       touristTaxAddedGuestsDeclaredAt, platformPaidOccupants, touristTaxAddedGuestsAdults,
       touristTaxDeclaredWithAddedAmount, touristTaxDeclaredRow, touristTaxModeSnapshot, touristTaxSoldAdults,
-      touristTaxSoldOccupants, touristTaxSoldParty, quoteOfferSnapshot, vatPeriodId, discountTarget,
+      touristTaxSoldOccupants, touristTaxSoldParty, quoteOfferSnapshot, quoteInstallmentsOffered, quoteInstallmentsCount, vatPeriodId, discountTarget,
       discountAmountCents, cancellationKeptCents, cancellationIndemnityCents, readsSaleLines, storedExtraGuests,
       storedTouristTax
       FROM reservations`,
