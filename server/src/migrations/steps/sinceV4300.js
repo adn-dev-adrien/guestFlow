@@ -7,13 +7,24 @@
  *   (`app_settings.directDepositEnabled`, `quoteInstallmentsEnabled`), the `installment-deposit` payment-link type and the
  *   devis payment events.
  * - specs/options/option-day-evening-prices.md § 5: `options.momentPricing`, `momentPrices`, `momentClockResourceId` (off for every existing option).
+ * - specs/accounting/stay-invoices.md § 5: `clients.qontoClientId`, the Qonto client made once for a guest and reused by every invoice.
  * - rules 12-13 of the same spec: the money templates gain the bank-transfer block, the site quote its two choices; only a
  *   stored body still equal to the previous shipped copy is rewritten (the template seed is insert-only).
+ * - specs/emails/guest-email-sequence.md rule 40: the Wi-Fi blocks leave every stored e-mail template and the `noWifi` /
+ *   `wifiParagraph` stay texts are deleted.
  */
+
+// The shipped blocks hold no nested `{{#if}}`, so a lazy match up to the first `{{/if}}` takes exactly one block.
+const WIFI_BLOCK = /\{\{#if\s+(?:hasWifiParagraph|hasArrivalWifiParagraph)\s*\}\}[\s\S]*?\{\{\/if\}\}/g;
+const WIFI_VARIABLE = /\{\{(?:wifiParagraph|arrivalWifiParagraph)\}\}/g;
+const withoutWifi = (text) => (typeof text === 'string' ? text.replace(WIFI_BLOCK, '').replace(WIFI_VARIABLE, '') : text);
 
 function run(db) {
   if (!db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'quoteOfferSnapshot')) {
     db.exec('ALTER TABLE reservations ADD COLUMN quoteOfferSnapshot TEXT');
+  }
+  if (!db.prepare('PRAGMA table_info(clients)').all().some((c) => c.name === 'qontoClientId')) {
+    db.exec('ALTER TABLE clients ADD COLUMN qontoClientId TEXT');
   }
   const optionColumns = db.prepare('PRAGMA table_info(options)').all().map((c) => c.name);
   for (const [name, definition] of [
@@ -31,6 +42,17 @@ function run(db) {
       const { action, updated } = runTransferBlocksMigration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
       console.log(`[migration:quote-transfer-blocks] ${action} (${updated.join(', ') || 'none'})`);
+    })();
+  }
+
+  if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get('emails_without_wifi_v1')) {
+    db.transaction(() => {
+      const update = db.prepare('UPDATE email_templates SET subject = ?, body = ?, subjectEn = ?, bodyEn = ? WHERE id = ?');
+      for (const t of db.prepare('SELECT id, subject, body, subjectEn, bodyEn FROM email_templates').all()) {
+        update.run(withoutWifi(t.subject), withoutWifi(t.body), withoutWifi(t.subjectEn), withoutWifi(t.bodyEn), t.id);
+      }
+      db.prepare("DELETE FROM stay_texts WHERE key IN ('noWifi', 'wifiParagraph')").run();
+      db.prepare('INSERT INTO migrations (name) VALUES (?)').run('emails_without_wifi_v1');
     })();
   }
 }

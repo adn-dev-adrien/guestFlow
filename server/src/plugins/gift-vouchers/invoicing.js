@@ -3,8 +3,8 @@
  * name, one line per VAT rate the voucher carries, issued marked paid. A voucher given away (« Offert ») is no sale; a cash sale kept in the caisse interne is out of the books.
  * The plugin never requires the issuer's plugin: it asks the core for the live issuer, and the payment provider's credits through `core.payments`.
  *
- * A refusal or a failure never touches the voucher: it is recorded on it (`invoiceState`, `invoiceError`) and tried again by the hourly job. `ISSUER_NEEDS_ADDRESS` is not retried
- * until an address is typed (`billing`).
+ * A refusal or a failure never touches the voucher: it is recorded on it (`invoiceState`, `invoiceError`) and tried again by the hourly job. A billing detail the buyer did not give
+ * goes to Qonto as a placeholder (specs/accounting/sale-invoice-billing-address.md rule 7): the address never blocks an invoice.
  */
 
 const sdk = require('../sdk');
@@ -18,7 +18,6 @@ const NOT_CONNECTED = 'Facturation Qonto non connectée.';
 const RETRIED_CODES = new Set(['ISSUER_FAILED', 'ISSUER_UNAVAILABLE', 'ISSUER_REAUTH']);
 // A 4xx validation answer (`ISSUER_REFUSED`) carries Qonto's own message and would be refused again: shown, not retried.
 const GIVEN_UP_CODES = new Set(['ISSUER_AMOUNT_MISMATCH', 'ISSUER_AMOUNT_UNREACHABLE', 'ISSUER_REFUSED']);
-const POSTCODE = /^\d{5}$/;
 
 const refusal = (status, code, error) => ({ status, code, error });
 
@@ -36,7 +35,7 @@ function createVoucherInvoicing({
 
   /** Rules 5-7, 11 — a voucher that can no longer be invoiced (cancelled, offered, caisse interne) drops its « Facture en attente »: nothing shows, nothing is retried. */
   function dropWaiting(v) {
-    if (!v.qontoInvoiceId && (v.invoiceState === 'pending' || v.invoiceState === 'needs-address')) vouchers.setInvoice(v.id, { state: null, error: null });
+    if (!v.qontoInvoiceId && (v.invoiceState === 'pending')) vouchers.setInvoice(v.id, { state: null, error: null });
   }
 
   const paidOn = (v) => rules.parisDate(new Date(v.issuedAt));
@@ -51,9 +50,11 @@ function createVoucherInvoicing({
 
   const billingOf = (v) => rules.parseJson(v.invoiceBilling, null) || {};
 
+  /** Sale-invoice-billing-address rule 6 — the billing name, else « De la part de »; none → the issuer's placeholder. */
   const nameOf = (v) => {
-    const [first, ...rest] = String(v.senderName || '').trim().split(/\s+/).filter(Boolean);
-    return { firstName: rest.length ? first : '', lastName: rest.length ? rest.join(' ') : (first || 'Client') };
+    const typed = String(billingOf(v).name || '').trim() || String(v.senderName || '').trim();
+    const [first, ...rest] = typed.split(/\s+/).filter(Boolean);
+    return { firstName: rest.length ? first : '', lastName: rest.length ? rest.join(' ') : (first || '') };
   };
 
   /** Rule 9 — one item per VAT rate the voucher carries; the total is the voucher's amount, which the issuer's `expectedTotalCents` check holds to the cent. */
@@ -65,7 +66,7 @@ function createVoucherInvoicing({
     return {
       idempotencyKey: `gift-voucher:${v.id}:invoice:${v.invoiceCancelledAt ? Date.parse(v.invoiceCancelledAt) || 1 : 0}`,
       client: {
-        ...nameOf(v), street: billing.street || '', postcode: billing.postcode || '', city: billing.city || '', countryCode: 'FR', clientId: null,
+        ...nameOf(v), street: billing.street || '', postcode: billing.postcode || '', city: billing.city || '', countryCode: billing.country || 'FR', clientId: null,
       },
       issueDate: paidOn(v),
       performanceDate: paidOn(v),
@@ -82,14 +83,13 @@ function createVoucherInvoicing({
   }
 
   function failureOf(err) {
-    const known = { ISSUER_NEEDS_ADDRESS: 422, ISSUER_REAUTH: 409, ISSUER_AMOUNT_MISMATCH: 502, ISSUER_AMOUNT_UNREACHABLE: 422, ISSUER_REFUSED: 422 }[err && err.code];
-    if (known) return { status: known, code: err.code === 'ISSUER_NEEDS_ADDRESS' ? 'QONTO_NEEDS_ADDRESS' : err.code, error: err.message };
+    const known = { ISSUER_REAUTH: 409, ISSUER_AMOUNT_MISMATCH: 502, ISSUER_AMOUNT_UNREACHABLE: 422, ISSUER_REFUSED: 422 }[err && err.code];
+    if (known) return { status: known, code: err.code, error: err.message };
     logger.error('[gift-vouchers] voucher invoice failed:', err && err.message);
     return refusal(502, 'ISSUER_FAILED', 'Qonto n’a pas répondu : la facture n’est pas créée, le bon reste vendu.');
   }
 
   function stateOf(failure) {
-    if (failure.code === 'QONTO_NEEDS_ADDRESS') return 'needs-address';
     if (RETRIED_CODES.has(failure.code)) return 'pending';
     if (GIVEN_UP_CODES.has(failure.code)) return 'failed';
     return null;
@@ -99,9 +99,8 @@ function createVoucherInvoicing({
 
   /**
    * Rules 5-6 — issues the voucher's invoice now. `{ ok, invoice }` or `{ error, status, code }`; the state is recorded on the voucher either way (retried by the hourly job when it may be).
-   * `billing` is the address typed after Qonto asked for one.
    */
-  async function issue(id, { billing } = {}) {
+  async function issue(id) {
     const v = vouchers.find(id);
     if (!v) return refusal(404, 'VOUCHER_NOT_FOUND', 'Bon introuvable.');
     if (v.qontoInvoiceId && v.invoiceState === 'issued') return { ok: true, invoice: view(v) };
@@ -109,11 +108,6 @@ function createVoucherInvoicing({
     if (refused) {
       dropWaiting(v);
       return refused;
-    }
-    if (billing !== undefined) {
-      const bad = billingRefusal(billing);
-      if (bad) return bad;
-      vouchers.setInvoice(v.id, { billing: cleanBilling(billing) });
     }
     if (issuing.has(v.id)) return refusal(409, 'ISSUE_IN_PROGRESS', 'Facture en cours de création.');
     issuing.add(v.id);
@@ -214,6 +208,14 @@ function createVoucherInvoicing({
     }
   }
 
+  /** Sale-invoice-billing-address rule 11 — the invoice's PDF for the mail that carries the voucher: `{ bytes, fileName }`, or null while there is none (not issued, cancelled, not rendered yet). */
+  async function invoiceFile(id) {
+    const v = vouchers.find(id);
+    if (!v || !v.qontoInvoiceId || v.invoiceState !== 'issued') return null;
+    const pdf = await invoicePdf(id);
+    return pdf && pdf.bytes ? pdf : null;
+  }
+
   /** Rule 25 — where the operator opens the invoice in the Qonto web app. */
   async function invoiceAppUrl(id) {
     const v = vouchers.find(id);
@@ -241,22 +243,11 @@ function createVoucherInvoicing({
       // Rule 11 — a cancelled voucher keeps its invoice: the credit note is the operator's, in Qonto.
       creditNoteDue: Boolean(v.cancelledAt && v.qontoInvoiceId && v.invoiceState === 'issued'),
       mailable: Boolean(v.qontoInvoiceId && v.invoiceState === 'issued'),
+      // Sale-invoice-billing-address rule 13 — nothing sends a late invoice by itself: the sale says it has not reached the customer.
+      notice: issued && !v.invoiceMailedAt ? 'Facture non envoyée au client' : null,
       canOpen: Boolean(v.qontoInvoiceId),
-      billing: v.invoiceState === 'needs-address' ? { street: '', postcode: '', city: '', ...billingOf(v) } : null,
     };
   }
-
-  function billingRefusal(billing) {
-    if (billing === null || typeof billing !== 'object' || Array.isArray(billing)) return refusal(400, 'BILLING_INVALID', 'Adresse invalide.');
-    for (const field of ['street', 'postcode', 'city']) {
-      if (billing[field] !== undefined && typeof billing[field] !== 'string') return refusal(400, 'BILLING_INVALID', 'Texte attendu.');
-    }
-    const postcode = String(billing.postcode || '').trim();
-    if (postcode && !POSTCODE.test(postcode)) return refusal(400, 'BILLING_INVALID', 'Code postal : 5 chiffres.');
-    return null;
-  }
-
-  const cleanBilling = (billing) => Object.fromEntries(['street', 'postcode', 'city'].map((field) => [field, String(billing[field] || '').trim().slice(0, 200)]));
 
   /** The hourly job: the invoices still to issue (rule 6), a desk card payment waiting for its batch, and the invoices cancelled by hand in Qonto (rule 11). */
   async function watch() {
@@ -270,8 +261,6 @@ function createVoucherInvoicing({
         } else if (v.invoiceState === 'pending') {
           // eslint-disable-next-line no-await-in-loop
           await issue(v.id);
-        } else if (v.invoiceState === 'needs-address') {
-          if (['street', 'postcode', 'city'].every((field) => String(billingOf(v)[field] || '').trim())) await issue(v.id); // eslint-disable-line no-await-in-loop
         } else if (v.qontoInvoiceId) {
           // eslint-disable-next-line no-await-in-loop
           const status = await issuer.invoiceStatus(v.qontoInvoiceId);
@@ -293,7 +282,7 @@ function createVoucherInvoicing({
   }
 
   return {
-    issue, issueAtSale, attach, invoicePdf, invoiceAppUrl, view, watch, invoiceOfLink, routeOf, requestOf, refusalOf,
+    issue, issueAtSale, attach, invoicePdf, invoiceAppUrl, view, watch, invoiceOfLink, invoiceFile, routeOf, requestOf, refusalOf,
   };
 }
 

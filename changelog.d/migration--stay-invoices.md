@@ -1,0 +1,1 @@
+- `clients.qontoClientId` (nullable): the Qonto client made for a guest, reused by their next invoices. Existing rows stay empty; added on boot by `sinceV4300`. The `stay_invoices` table is created when the plugin is installed. No existing data is changed.

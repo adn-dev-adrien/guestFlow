@@ -27,6 +27,8 @@ const DECLARED_SAFE_FOR_FLOOR = Object.freeze({
   // and its automatic pass skips an anchor it has no query for (`skipped-unsupported-anchor`); they leave from the 08:00 pass's own runner.
   installment_upcoming: 'auto on an anchor neither the floor\'s queue nor its automatic pass reads',
   installment_overdue: 'auto on an anchor neither the floor\'s queue nor its automatic pass reads',
+  // specs/accounting/stay-invoices.md rule 13 — seeded `auto` on the anchor `outsideStay`, which neither reads: it only leaves from the stay-invoices plugin.
+  stay_invoice: 'auto on an anchor neither the floor\'s queue nor its automatic pass reads',
 });
 
 // The default templates new to the floor that its queue could still offer, each with the reason.

@@ -1,13 +1,16 @@
 /**
- * The e-mail of an invoice (specs/accounting/online-sale-invoices.md rules 26-28): the manual template `outside_invoice`, rendered from the facts a plugin hands it, with Qonto's PDF
- * attached by the plugin that sends it. The plugin states the facts; the core owns the words. Nothing here sends, and nothing leaves without the operator's click.
+ * The e-mail of an invoice (specs/accounting/online-sale-invoices.md rules 26-28, specs/accounting/sale-invoice-billing-address.md rule 13): the template `outside_invoice`, rendered from the facts a plugin
+ * hands it, with Qonto's PDF attached by the plugin that sends it. The plugin states the facts; the core owns the words. It leaves on the operator's click only (the invoice of a voucher or a bath
+ * travels with the voucher mail or the confirmation, which `settleWithin` lets wait for it).
  *
  *   isValidEmail(value)                                  → boolean
  *   attachmentName(number)                               → « F-2026-0231.pdf »
  *   factsOf({ firstName, number, saleLabel, amountCents }) → `(usedLang) => { vars, flags }` — for `ctx.mail.sendTemplate`; `saleLabel` is a string or `(lang) => string`
- *   preview({ to, lang, firstName, number, saleLabel, amountCents }) → { to, lang, subject, text, attachmentName }, or throws `ENGLISH_VERSION_MISSING` (an operator's click never leaves in the wrong language)
- *   createMailer({ kind, label, sendTemplate, find, pdf }) → { preview(id, body), send(id, body), resend({ mailKey, to }) } — the dialog, the send and the « Renvoyer » of a plugin's invoices.
+ *   preview({ to, lang, firstName, number, saleLabel, amountCents, stableKey? }) → { to, lang, subject, text, attachmentName }, or throws `ENGLISH_VERSION_MISSING` (an operator's click never leaves in the wrong language)
+ *   settleWithin(promise, ms)                            → resolves when `promise` settles or after `ms`, whichever is first, never rejecting: how a mail waits for its invoice
+ *   createMailer({ kind, label, sendTemplate, find, pdf, markMailed, stableKey? }) → { preview(id, body), send(id, body), resend({ mailKey, to }) } — the dialog, the send and the « Renvoyer » of a plugin's invoices.
  *       `find(id)` → null (no invoice) or `{ cancelled, number, amountCents, firstName, to, lang, saleLabel, clientLabel, placeLabel, ficheUrl?, saleId? }`;
+ *       `markMailed(id)` records that the invoice reached the customer (by this mail or by the one that carries it);
  *       `pdf(id)` → `{ bytes }` or `{ error, status, code }`. The mail is traced under `kind` (`<kind>:<id>` is its mail key) and resent with the PDF read again.
  */
 
@@ -33,9 +36,9 @@ function factsOf({
 }
 
 function preview({
-  to = '', lang = 'fr', firstName, number, saleLabel, amountCents,
+  to = '', lang = 'fr', firstName, number, saleLabel, amountCents, stableKey = STABLE_KEY,
 }) {
-  const template = require('../models/emailTemplatesModel').findByStableKey(STABLE_KEY);
+  const template = require('../models/emailTemplatesModel').findByStableKey(stableKey);
   if (!template) throw Object.assign(new Error('NO_TEMPLATE'), { code: 'NO_TEMPLATE' });
   const rendered = require('./outsideMailTemplates').renderOutsideMail(template, {
     lang, vars: factsOf({ firstName, number, saleLabel, amountCents }), onEnglishMissing: 'refuse', settings: require('../../settings/models/settingsModel').read(),
@@ -50,8 +53,16 @@ const refusal = (status, code, error) => ({ status, body: { error, code } });
 const refusedByOwner = (message) => Object.assign(new Error(message), { refused: true });
 const ENGLISH_MISSING = 'Le modèle n’a pas de version anglaise.';
 
+/** Rule 12 of sale-invoice-billing-address — a mail waits for its invoice, at most `ms`: a slow or failing issuer never holds the voucher or the confirmation back. */
+function settleWithin(promise, ms) {
+  let timer;
+  const limit = new Promise((resolve) => { timer = setTimeout(resolve, ms); });
+  return Promise.race([Promise.resolve(promise).catch(() => {}), limit]).finally(() => clearTimeout(timer));
+}
+
+// `stableKey` (default `outside_invoice`): the stay-invoices plugin sends its own template, `stay_invoice`.
 function createMailer({
-  kind, label, sendTemplate, find, pdf,
+  kind, label, sendTemplate, find, pdf, markMailed = () => {}, stableKey = STABLE_KEY,
 }) {
   function checked(id, body = {}) {
     const facts = find(id);
@@ -70,7 +81,7 @@ function createMailer({
     const found = checked(id, body);
     if (found.refused) return found.refused;
     try {
-      return { status: 200, body: preview({ to: found.to, lang: found.lang, ...detailsOf(found.facts) }) };
+      return { status: 200, body: preview({ to: found.to, lang: found.lang, stableKey, ...detailsOf(found.facts) }) };
     } catch (err) {
       if (err && err.code === 'ENGLISH_VERSION_MISSING') return refusal(422, 'ENGLISH_MISSING', ENGLISH_MISSING);
       throw err;
@@ -82,7 +93,7 @@ function createMailer({
     if (file.error) throw Object.assign(new Error(file.error), { pdf: file });
     const mailKey = `${kind}:${id}`;
     return sendTemplate({
-      stableKey: STABLE_KEY,
+      stableKey,
       to,
       lang,
       vars: factsOf(detailsOf(facts)),
@@ -103,6 +114,7 @@ function createMailer({
     try {
       const done = await deliver(id, { to, lang, facts });
       if (done && done.skipped === 'disabled') return refusal(409, 'TEMPLATE_DISABLED', 'Le modèle de l’e-mail est désactivé.');
+      markMailed(id);
       return { status: 200, body: { sent: true, to } };
     } catch (err) {
       if (err && err.pdf) return refusal(err.pdf.status, err.pdf.code, err.pdf.error);
@@ -130,5 +142,5 @@ function createMailer({
 }
 
 module.exports = {
-  STABLE_KEY, isValidEmail, attachmentName, factsOf, preview, createMailer,
+  STABLE_KEY, isValidEmail, attachmentName, factsOf, preview, settleWithin, createMailer,
 };

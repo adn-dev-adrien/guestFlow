@@ -247,14 +247,13 @@ export function FinanceCard({
             <Divider />
             <Box sx={{ display: 'grid', gap: 1.25 }}>
               <Typography variant="subsectionHeader">Facture</Typography>
-              {invoice.outcome && invoice.outcome.code !== 'QONTO_NEEDS_ADDRESS' && <Alert severity="error">{invoice.outcome.message}</Alert>}
+              {invoice.outcome && <Alert severity="error">{invoice.outcome.message}</Alert>}
               <BookingInvoiceBlock
                 booking={booking}
                 qontoReady={invoice.qontoReady}
                 offered={invoice.later || Boolean(invoice.outcome)}
                 checked={false}
                 onCheck={() => {}}
-                addressAsked={Boolean(invoice.outcome && invoice.outcome.code === 'QONTO_NEEDS_ADDRESS')}
                 cardDay={dayMonth(booking.payment && booking.payment.paidAt)}
                 onIssue={invoice.issue}
                 onAttach={invoice.attach}

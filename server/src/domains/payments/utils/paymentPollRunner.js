@@ -595,7 +595,8 @@ async function processPaidLink({ database, devisModel, paymentLinksModel, link, 
 
   if (CONFIRMING_TYPES.has(link.type) && CONFIRMING_EFFECTS.has(effect.effect)) {
     const confirmedId = effect.reservationId || link.reservationId;
-    if (sendConfirmation && !(quietOnConflict && effect.conflict) && !effect.closed) { try { await sendConfirmation(confirmedId); } catch (e) { /* logged inside the sender */ } }
+    // Never awaited (stay-invoices rule 12): the confirmation may wait for the stay's invoice, and neither the guest's return page nor the provider's webhook waits for a mail.
+    if (sendConfirmation && !(quietOnConflict && effect.conflict) && !effect.closed) Promise.resolve().then(() => sendConfirmation(confirmedId)).catch(() => { /* logged inside the sender */ });
     // Rule 55 (R10-1) — paid for closed nights: the admin moves or refunds it. A withdrawn link booked late is told by
     // its own caller (bookWithdrawnPaid, bookDatesTakenPaid).
     if (effect.closed && !retiredReason && notifyPaidAfterCancel) { try { await notifyPaidAfterCancel(link, { nightsUnavailable: 'closed', livePayment: true }); } catch { /* best effort */ } }

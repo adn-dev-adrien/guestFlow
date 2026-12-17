@@ -66,9 +66,9 @@ test('a failing view rolls the whole refresh back', () => {
 
 test('a view over a missing column stops the boot, not its first read (rule 4)', () => {
   const db = freshDb();
-  db.exec('DROP VIEW read_property_arrival_facts; ALTER TABLE property_arrival_facts DROP COLUMN wifiName');
+  db.exec('DROP VIEW read_property_arrival_facts; ALTER TABLE property_arrival_facts DROP COLUMN accessFr');
   refreshReadViews(db);
-  assert.throws(() => compileReadViews(db), /no such column: wifiName/);
+  assert.throws(() => compileReadViews(db), /no such column: accessFr/);
 });
 
 test('a join through a view is flattened: the plan names the table, with no co-routine and no materialisation', () => {

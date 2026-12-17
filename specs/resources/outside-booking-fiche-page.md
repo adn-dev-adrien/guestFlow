@@ -74,7 +74,7 @@ like a stay's SAS: the same icon on the planning card, the same day lock for rec
 7. The bar's back arrow and « Annuler » return to `from` (`navigateBackWithFrom`), whatever the fiche's state.
 8. « Enregistrer » saves, then returns to `from`. _(Q2, decided 2026-12-01.)_ It stays on the fiche only when the save
    leaves something to read or do: the stored price differs from the preview (the existing « Enregistré à … —
-   l'aperçu affichait … » warning), an invoice outcome to act on (`QONTO_NEEDS_ADDRESS`, refusal), a refused payment.
+   l'aperçu affichait … » warning), an invoice outcome to act on (a Qonto refusal, `ISSUER_REFUSED`), a refused payment.
    A created booking that stays is replaced in the URL by its id (`/passages/<id>`, `replace`).
 9. « Supprimer » (after its existing confirm) deletes and returns to `from`.
 10. Unsaved changes are guarded exactly as on the reservation fiche: back arrow, « Annuler », the browser's back and a

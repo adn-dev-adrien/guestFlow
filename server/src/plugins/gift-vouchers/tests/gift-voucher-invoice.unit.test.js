@@ -125,7 +125,7 @@ test('rule 11 — cancelling an invoiced voucher does not cancel its invoice: th
   assert.equal((await server.call('GET', `/api/gift-vouchers/${sold.body.id}`)).body.invoice.state, 'cancelled');
 }));
 
-test('rule 2, 6 — a Qonto that refuses leaves the voucher sold and « Facture en attente »; the hourly job issues it; an address is asked for, not retried', () => withShop(async ({ sell, qonto, api, row }) => {
+test('rule 2, 6 — a Qonto that refuses leaves the voucher sold and « Facture en attente »; the hourly job issues it; a refusal of Qonto is shown and not retried', () => withShop(async ({ sell, qonto, api, row }) => {
   qonto.failWith = Object.assign(new Error('boom'), { status: 500 });
   const sold = await sell({ paymentMethod: 'transfer' });
   assert.equal(sold.status, 201, 'the sale stands');
@@ -133,13 +133,13 @@ test('rule 2, 6 — a Qonto that refuses leaves the voucher sold and « Facture 
   qonto.failWith = null;
   await api.invoicing.watch();
   assert.equal(row(sold.body.id).invoiceState, 'issued');
-  qonto.failWith = Object.assign(new Error('adresse'), { code: 'ISSUER_NEEDS_ADDRESS' });
+  qonto.failWith = Object.assign(new Error('adresse'), { code: 'ISSUER_REFUSED' });
   const asking = await sell({ paymentMethod: 'transfer' });
-  assert.equal(asking.body.invoice.state, 'needs-address');
+  assert.equal(asking.body.invoice.state, 'failed');
   qonto.failWith = null;
   const count = qonto.issued.length;
   await api.invoicing.watch();
-  assert.equal(qonto.issued.length, count, 'not retried until an address is typed');
+  assert.equal(qonto.issued.length, count, 'a refusal is not retried');
 }));
 
 test('rule 6 — Qonto not connected: « Facturation Qonto non connectée », no attempt, issued once it is', () => withShop(async ({ sell, qonto, api }) => {
@@ -149,19 +149,6 @@ test('rule 6 — Qonto not connected: « Facturation Qonto non connectée », no
   qonto.ready = true;
   await api.invoicing.watch();
   assert.equal(api.vouchers.find(sold.body.id).invoiceState, 'issued');
-}));
-
-test('rule 19 — the detail asks for an address, then the typed one is sent with the retry and the invoice is made', () => withShop(async ({ sell, qonto, server }) => {
-  qonto.failWith = Object.assign(new Error('adresse'), { code: 'ISSUER_NEEDS_ADDRESS' });
-  const sold = await sell({ paymentMethod: 'transfer' });
-  assert.deepEqual(sold.body.invoice.billing, { street: '', postcode: '', city: '' });
-  qonto.failWith = null;
-  const bad = await server.call('POST', `/api/gift-vouchers/${sold.body.id}/invoice`, { billing: { postcode: '12' } });
-  assert.deepEqual([bad.status, bad.body.code], [400, 'BILLING_INVALID']);
-  const fixed = await server.call('POST', `/api/gift-vouchers/${sold.body.id}/invoice`, { billing: { street: '1 rue du Lac', postcode: '20100', city: 'Sartène' } });
-  assert.equal(fixed.status, 200);
-  assert.equal(fixed.body.invoice.state, 'issued');
-  assert.deepEqual([qonto.issued.at(-1).client.street, qonto.issued.at(-1).client.city], ['1 rue du Lac', 'Sartène']);
 }));
 
 test('rule 12 — a desk card payment is joined to the day\'s card batch; cash, cheque and transfer to nothing', () => withShop(async ({ sell, qonto, provider }) => {

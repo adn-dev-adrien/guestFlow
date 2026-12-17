@@ -93,7 +93,6 @@ Decisions taken on 2026-10-06:
    | `bag.items` | J-7 | always (empty = no line) | flag `stayOverlapsPool` |
    | `bag.towels` / `bag.towelsOffer` | J-7 | towels not covered | `price` (offer only) |
    | `travelLight` | J-7 | parking distance > 0 | `distance`, `propertyFrom`, `propertyName` |
-   | `noWifi` | J-7 | property without wifi | `PropertyWith`, `propertyName` |
    | `offers.localIntro` | J-7 | a « local » mention is proposable | `list` |
    | `offers.extrasIntro` / `offers.extrasAfterLocal` | J-7 | an « extras » mention is proposable | `list` |
    | `offers.deadline` | J-7 | a mention is proposable | `date` |
@@ -109,11 +108,14 @@ Decisions taken on 2026-10-06:
    | `gift.offer` / `gift.fallback` | November | per property with a price / none | `propertyWith`, `propertyName`, `price` |
    | `booked.babyBed` / `booked.towels` | J-2 | the option was booked | — |
 
+   _Removed 2026-12-17: `noWifi` and `wifiParagraph` (specs/emails/guest-email-sequence.md rule 40)._
+
    Every price-bearing text also gets the flag `hasPrice` (the amount is above zero), so a neutral
    default never shows « (0 €) ». Any token may also be read as a flag (`{{#if slots}}`).
 
 3. **A property may override `house`, `travelLight`, `parkingLine` and `noWifi`.** An empty override
    falls back to the global text.
+   _Removed 2026-12-17: `noWifi` (specs/emails/guest-email-sequence.md rule 40)._
 4. **An unknown token or flag is refused at save** (422, message « Variable inconnue : {{x}} »),
    never rendered as literal braces. An empty text is allowed and means « no paragraph ».
 5. **« Rétablir le texte par défaut »** puts the catalogue's neutral text back for one key and one

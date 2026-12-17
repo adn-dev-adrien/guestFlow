@@ -66,10 +66,10 @@ test('rule 31 — a caisse interne payment is no invoice; total 0 is no invoice'
 
 test('rule 31 — the invoice\'s refusal never undoes the arrival nor the payment', async () => {
   const id = f.book();
-  f.setIssuer({ ...issuer, async issue() { throw Object.assign(new Error('adresse'), { code: 'ISSUER_NEEDS_ADDRESS' }); } });
+  f.setIssuer({ ...issuer, async issue() { throw Object.assign(new Error('adresse'), { code: 'ISSUER_REFUSED' }); } });
   const res = await f.call('commit', { id, body: { payment: { tenders: f.card(5000) }, invoice: true } });
   f.setIssuer(issuer);
   assert.equal(res.code, 200);
-  assert.deepEqual(res.body.invoice, { ok: false, code: 'QONTO_NEEDS_ADDRESS', error: 'adresse' });
+  assert.deepEqual(res.body.invoice, { ok: false, code: 'ISSUER_REFUSED', error: 'adresse' });
   assert.deepEqual([res.body.visit.booking.arrived, res.body.visit.totals.remainingCents], [true, 0]);
 });

@@ -112,3 +112,12 @@ export function nextMonthDays(a = 10, b = 13) {
   const iso = (d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
   return { a: { label: label(a), iso: iso(a) }, b: { label: label(b), iso: iso(b) } };
 }
+
+/** The site gift voucher form's required « Facturation » group (specs/accounting/sale-invoice-billing-address.md rule 1), filled with a valid French address. */
+export function fillBilling(doc = document) {
+  const [name, street, postcode, city] = doc.querySelectorAll('.gf-gv-billing input');
+  [[name, 'Paul Martin'], [street, '1 rue des Lilas'], [postcode, '69003'], [city, 'Lyon']].forEach(([input, value]) => {
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}

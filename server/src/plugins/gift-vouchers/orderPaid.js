@@ -4,11 +4,14 @@
  * starts the receipt; it is idempotent on the link, and money it cannot honour is flagged « à rembourser » rather than lost.
  */
 
+const sdk = require('../sdk');
 const rules = require('./voucherRules');
 const { activityOfCampaign } = require('./offerService');
 const { soldNotice } = require('./voucherNotices');
 
 const SOURCE = 'giftVoucher';
+// Sale-invoice-billing-address rule 12 — the voucher's mail waits this long for its invoice, no longer.
+const INVOICE_WAIT_MS = 30 * 1000;
 // The remainder of a session a recipient books with a voucher (specs/gift-vouchers/gift-voucher-campaigns.md rule 29): its own basket, its own paid effect.
 const USE_SOURCE = 'giftVoucherUse';
 
@@ -20,7 +23,7 @@ function unhonoured(reason) {
 }
 
 function createOrderPaid({
-  orders, movements, issuance, receipt, terms, vouchers, campaigns, notify = () => {}, invoicing = null,
+  orders, movements, issuance, receipt, terms, vouchers, campaigns, notify = () => {}, invoicing = null, invoiceWaitMs = INVOICE_WAIT_MS,
 }) {
   /**
    * Rule 37 — a payment link sent by the operator carries the terms in its mail and its page: paying accepts them, and the acceptance is recorded now, channel « lien de paiement ».
@@ -44,10 +47,14 @@ function createOrderPaid({
     notify(soldNotice({ voucher, title: rules.contentsOf(voucher).title || (campaign && campaign.title) || 'Bon cadeau' }));
   }
 
-  /** What follows a voucher's issue whatever paid for it: the receipt leaves, the operator is told. A voucher a promo code made free (specs/site/promo-codes.md rule 13) comes here directly. */
+  /**
+   * What follows a voucher's issue whatever paid for it: the operator is told, the invoice is issued (online-sale-invoices rule 6 — never able to fail the payment, the hourly job retries), then the receipt
+   * leaves with the invoice when it is there within the wait (sale-invoice-billing-address rule 12). A voucher a promo code made free (specs/site/promo-codes.md rule 13) has no invoice and goes straight on.
+   */
   function afterIssued(voucherId) {
-    receipt.deliverReceipt(voucherId).catch(() => {});
     announce(voucherId);
+    const invoiced = invoicing ? sdk.coreModule('invoiceMail').settleWithin(invoicing.issueAtSale(voucherId), invoiceWaitMs) : Promise.resolve();
+    receipt.deliverReceipt(voucherId, { after: invoiced }).catch(() => {});
   }
 
   /** `{ ref, linkId, amountCents }` → `{ effect }`, or `{ refundOwed, reason }`. */
@@ -61,8 +68,6 @@ function createOrderPaid({
     const issued = issuance.issue({ orderId: order.id, actor: 'public', idempotencyKey });
     recordLinkAcceptance(order);
     afterIssued(issued.voucherId);
-    // Online-sale-invoices rule 6 — invoiced right after the voucher is issued; never awaited, never able to fail the payment (the hourly job retries).
-    if (invoicing) invoicing.issueAtSale(issued.voucherId).catch(() => {});
     return { effect: 'voucher-issued' };
   }
   paid.afterIssued = afterIssued;

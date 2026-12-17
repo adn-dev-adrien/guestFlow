@@ -20,7 +20,8 @@ import guestApp from './guest-app';
 import giftVouchers from './gift-vouchers';
 import domainPrivatization from './domain-privatization';
 import promoCodes from './promo-codes';
+import stayInvoices from './stay-invoices';
 
-const PLUGIN_MODULES = [weatherAlerts, schoolHolidays, googleCalendar, tariffRecipes, gateAccess, sas, websiteBooking, accountingExport, linen, onlinePayment, neat, hourlyResources, gitesDeFranceIntake, bookingIntake, airbnbIntake, googleVacationRentals, guestApp, giftVouchers, domainPrivatization, promoCodes];
+const PLUGIN_MODULES = [weatherAlerts, schoolHolidays, googleCalendar, tariffRecipes, gateAccess, sas, websiteBooking, accountingExport, linen, onlinePayment, neat, hourlyResources, gitesDeFranceIntake, bookingIntake, airbnbIntake, googleVacationRentals, guestApp, giftVouchers, domainPrivatization, promoCodes, stayInvoices];
 
 export default PLUGIN_MODULES;

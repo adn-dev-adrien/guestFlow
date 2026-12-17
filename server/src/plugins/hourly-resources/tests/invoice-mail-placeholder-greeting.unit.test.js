@@ -24,7 +24,7 @@ function mailer(client) {
   const raw = { id: 3, qontoInvoiceId: 'q', resourceId: 1, clientId: 7, date: '2027-02-02', invoiceNumber: 'F-1', invoiceTotal: 10 }; // date-literal-ok: a label, never compared with today
   const sent = [];
   const mail = createInvoiceMail({
-    db, bookings: () => ({ rawById: () => raw }), visits: null, invoicing: () => ({ invoicePdf: async () => ({ bytes: 'PDF' }) }), sendTemplate: async (message) => { sent.push(message); },
+    db, bookings: () => ({ rawById: () => raw, setInvoiceMailed: () => {} }), visits: null, invoicing: () => ({ invoicePdf: async () => ({ bytes: 'PDF' }) }), sendTemplate: async (message) => { sent.push(message); },
   });
   return async () => { assert.equal((await mail.send(3, {})).status, 200); return sent[0].vars('fr').vars.clientFirstName; };
 }

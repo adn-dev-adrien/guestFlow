@@ -189,6 +189,13 @@ The former J+7 satisfaction survey and the « season reminder, 8 weeks before th
 30. The emails are rendered in the client's language (FR/EN), as today. The EN copy is a translation
     of the FR copy of §6, reviewed by Adrien in the PR.
 
+40. **No wifi in the e-mails** (owner's request, 2026-12-17). The estate's wifi is now one open network (« DomaineSolio »,
+    no password) and the stay app shows it; the e-mails say nothing about wifi. The J-7 « pas de wifi » paragraph
+    (`wifiParagraph` / `hasWifiParagraph`, stay text `noWifi`) is removed from the shipped templates, the variable list and
+    the stay-text catalogue. A boot migration (`server/src/migrations/steps/sinceV4300.js`) strips its block from every stored template and
+    deletes the stored `noWifi` texts. The property switch « Wifi » (`properties.hasWifi`) stays, unused by the e-mails
+    (owner's choice: e-mails only). Same removal for the J-2 Wi-Fi line: `specs/emails/guest-email-texts-made-simple.md` rule 59.
+
 ### 3.6 Operator tools
 
 31. **Simulation** — a page tab and a CLI show, for a date range, every sequence mail that *would*
@@ -603,6 +610,7 @@ Responsive: every new field stacks full width on `xs`; the simulation swaps tabl
 - [x] `tests/email-preferences-public.unit.test.js` (6) — token; GET changes nothing; POST idempotent; unknown token neutral; language; link.
 - [x] `tests/emails-controller-sequence-ledger.unit.test.js` (5) — 409 `ALREADY_SENT`; confirmed resend; skip / mark-sent close the key; payment emails untouched; preview.
 - [x] `tests/guest-email-sequence-cli.unit.test.js` (2) — the simulation CLI run for real on a database
+- [x] `tests/emails-without-wifi.unit.test.js` (2) — rule 40: the J-7 and J-2 carry no Wi-Fi text; the migration strips the stored blocks, deletes the two stay texts, once.
   file: the target is byte-identical afterwards and leaves no `-wal` / `-journal` behind, even when
   `DB_PATH` names it; no `SIMULATION_DB_PATH`, no run.
 - [x] `tests/remove-lost-items.unit.test.js` (5, added 2026-09-28) — rule 33 removal: shipped J+1 bodies; token line stripped with its blank line; operator-edited template (CRLF, inline token, last line); template migration on body + bodyEn then no-op; column drop keeps the rows then no-op.

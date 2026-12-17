@@ -346,8 +346,7 @@ function buildAdminController({
 
   const issueInvoice = guarded(async (req, res) => {
     const v = find(req);
-    const body = isObject(req.body) ? req.body : {};
-    const result = await invoicing.issue(v.id, body.billing === undefined ? {} : { billing: body.billing });
+    const result = await invoicing.issue(v.id);
     if (result.error) return failInvoice(res, result);
     return res.json({ ok: true, invoice: result.invoice });
   });

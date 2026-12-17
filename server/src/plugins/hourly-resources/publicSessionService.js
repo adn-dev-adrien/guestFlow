@@ -65,6 +65,7 @@ const defaultAppUrlOf = (bookingId) => {
 
 function createPublicSessionService({
   db, offer, orders, terms, payments, engine, suggest, notify, sendTemplate, address, companyName, basketSource, appUrlOf = defaultAppUrlOf, names = (lang) => sdk.coreModule('translationResolver').forLang(lang), money = (cents) => sdk.coreModule('emailMoney').emailAmount(cents / 100, 'en'), now = () => new Date(), transaction = (fn) => db.transaction(fn)(),
+  invoiceFile = async () => null, invoiceIssuing = () => Promise.resolve(), invoiceMailed = () => {}, invoiceWaitMs = 30 * 1000,
   resendOwnerOf = (kind) => { const registry = require('../sdk/registry'); const found = registry.all().find((p) => p.resendHandlers && p.resendHandlers.has(kind) && registry.isLive(p.id)); return found ? found.resendHandlers.get(kind) : null; },
 }) {
   const addOnPricing = sdk.coreModule('addOnPricing').createAddOnPricing({ engine });
@@ -544,9 +545,12 @@ function createPublicSessionService({
    * Sends the confirmation of a booked order through the stored template and records it (the core writes the history row, the fiche line); the calendar invitation travels with it, on the first send
    * and on « Renvoyer », with the same `uid` so the calendar updates the event instead of duplicating it (rules 8-9 of specs/emails/session-confirmation-warm-and-calendar.md). → what `sendTemplate` answers.
    */
-  function deliverConfirmation(stored, view, { to = stored.email } = {}) {
+  async function deliverConfirmation(stored, view, { to = stored.email } = {}) {
     const order = live(stored);
-    return sendTemplate({
+    // Sale-invoice-billing-address rule 11 — the invoice travels with the confirmation when it exists now, has not reached the customer yet and the mail goes to the customer's own address; a failure to read it never holds the confirmation back.
+    const toCustomer = String(to || '').trim().toLowerCase() === String(order.email || '').trim().toLowerCase();
+    const invoice = order.bookingId && toCustomer ? await invoiceFile(order.bookingId).catch(() => null) : null;
+    const sent = await sendTemplate({
       stableKey: 'session_booking_confirmation',
       to,
       lang: order.language === 'en' ? 'en' : 'fr',
@@ -559,6 +563,7 @@ function createPublicSessionService({
         attendee: { name: nameOf(order), email: to },
         summaryName: resourceNameIn(order, usedLang),
       }),
+      ...(invoice ? { attachments: [{ filename: invoice.fileName, content: Buffer.from(invoice.bytes), contentType: 'application/pdf' }] } : {}),
       key: `${MAIL_KIND}:${order.ref}`,
       record: {
         kind: MAIL_KIND,
@@ -570,6 +575,8 @@ function createPublicSessionService({
         placeLabel: `Passage du ${frDate(order.date)}`,
       },
     });
+    if (invoice && !(sent && sent.skipped)) invoiceMailed(order.bookingId);
+    return sent;
   }
 
   const APP_LINK_KIND = 'guest-app-link';
@@ -616,7 +623,8 @@ function createPublicSessionService({
 
   /** Rule 13 of the outside-stay e-mail spec — no retry follows, so the failure itself is told to the operator. */
   const sendConfirmation = (order, view) => {
-    Promise.resolve().then(() => deliverConfirmation(order, view)).catch(() => {
+    // Rule 12 — the confirmation waits at most `invoiceWaitMs` for the invoice of the session just paid.
+    Promise.resolve().then(() => sdk.coreModule('invoiceMail').settleWithin(order.bookingId ? invoiceIssuing(order.bookingId) : null, invoiceWaitMs)).then(() => deliverConfirmation(order, view)).catch(() => {
       notify(mailFailedNotice({ label: MAIL_LABEL, name: nameOf(order), date: order.date }));
     });
   };

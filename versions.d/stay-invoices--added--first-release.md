@@ -1,0 +1,2 @@
+- Chaque paiement reçu d’un séjour direct (acompte, échéance, solde) reçoit sa facture Qonto, créée à l’encaissement, jointe au virement ou à l’encaissement en ligne et envoyée au client.
+- La facture apparaît sous la ligne du paiement dans la fiche, avec « Voir la facture », « Ouvrir dans Qonto » et « Envoyer par mail ».

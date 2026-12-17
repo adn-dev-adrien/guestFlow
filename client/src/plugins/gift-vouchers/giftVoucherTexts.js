@@ -22,7 +22,7 @@ export const TEXTS = Object.freeze({
   invoice: {
     title: 'Facture', offered: 'Offert : pas de facture.', internal: 'Caisse interne : pas de facture.', retry: 'Réessayer',
     pending: 'Facture en attente :', pendingDefault: 'Qonto n’a pas répondu. Nouvel essai dans l’heure.',
-    needsAddress: 'Qonto demande l’adresse de facturation pour émettre la facture.', street: 'Adresse', postcode: 'Code postal', city: 'Ville', required: 'Requis par Qonto.', issue: 'Créer la facture',
+    issue: 'Créer la facture',
     notCreated: 'Facture non créée :', failed: 'L’action n’a pas abouti.',
     creditNoteDue: (number) => `Facture ${number} : avoir à faire dans Qonto.`, cancelledInQonto: (number) => `Facture ${number} annulée dans Qonto.`,
   },

@@ -24,4 +24,5 @@ module.exports = [
   require('./gift-vouchers'),
   require('./domain-privatization'),
   require('./promo-codes'),
+  require('./stay-invoices'),
 ];

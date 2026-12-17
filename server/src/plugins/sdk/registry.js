@@ -108,6 +108,8 @@ function emptyRecord(id) {
     // specs/payments/mollie-rolling-reserve-and-incoming-payments.md rules 18, 23, 28 (SDK 2.29.0) — the bank tranches a plugin
     // adds to the payments ledger, the sums it expects on the bank, and the journal entries it books.
     ledgerBankTranches: null,
+    ledgerInvoices: null,
+    confirmationAttachments: null,
     incomingPayments: null,
     journalEntries: null,
     // specs/accounting/finance-internal-cash-and-plugin-activity.md rule 8 (SDK 2.60.0) — `({ from, to, today }) => [card]`: the activity cards a plugin adds beside the logements in the Suivi financier.

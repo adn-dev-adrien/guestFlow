@@ -22,7 +22,7 @@ test.describe.configure({ mode: 'serial' });
 
 test('the seeded database has every catalogue plugin installed and active', async ({ page }) => {
   await page.goto('/parametres/plugins');
-  await expect(page.getByRole('tab', { name: 'Installés (20)' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Installés (21)' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('tab', { name: 'Disponibles (0)' })).toBeVisible();
   await expect(googleCard(page).getByText(GOOGLE_STATE, { exact: true })).toBeVisible();
 });
@@ -61,11 +61,11 @@ test('uninstall asks in a dialog, moves the plugin to « Disponibles », and it 
   await dialog.getByRole('button', { name: 'Désinstaller' }).click();
 
   await expect(page.getByText(`${GOOGLE} désinstallé. Il reste disponible dans Disponibles.`)).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Installés (19)' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Installés (20)' })).toBeVisible();
   await page.getByRole('tab', { name: 'Disponibles (1)' }).click();
   await googleCard(page).getByRole('button', { name: 'Installer' }).click();
 
-  await expect(page.getByRole('tab', { name: 'Installés (20)' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Installés (21)' })).toHaveAttribute('aria-selected', 'true');
   await expect(googleCard(page).getByText(GOOGLE_STATE, { exact: true })).toBeVisible();
 });
 
@@ -74,7 +74,7 @@ test('uninstalling from the ⋯ menu shows a toast whose « Voir » opens Dispon
   await googleCard(page).getByRole('button', { name: /Plus d’actions/ }).click();
   await page.getByRole('menuitem', { name: 'Désinstaller…' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Garder' }).click();
-  await expect(page.getByRole('tab', { name: 'Installés (20)' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Installés (21)' })).toBeVisible();
 
   await googleCard(page).getByRole('button', { name: /Plus d’actions/ }).click();
   await page.getByRole('menuitem', { name: 'Désinstaller…' }).click();
@@ -83,7 +83,7 @@ test('uninstalling from the ⋯ menu shows a toast whose « Voir » opens Dispon
 
   await expect(page.getByRole('tab', { name: 'Disponibles (1)' })).toHaveAttribute('aria-selected', 'true');
   await googleCard(page).getByRole('button', { name: 'Installer' }).click();
-  await expect(page.getByRole('tab', { name: 'Installés (20)' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Installés (21)' })).toHaveAttribute('aria-selected', 'true');
   await expect(googleCard(page).getByText(GOOGLE_STATE, { exact: true })).toBeVisible();
 });
 
@@ -167,6 +167,6 @@ test('uninstalling Météo with « Effacer aussi ses données » erases its key;
 
   await page.getByRole('tab', { name: /^Disponibles/ }).click();
   await weather.getByRole('button', { name: 'Installer' }).click();
-  await expect(page.getByRole('tab', { name: 'Installés (20)' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Installés (21)' })).toHaveAttribute('aria-selected', 'true');
   expect(await (await request.get('/api/plugins/weather-alerts/settings')).json()).toEqual({ apiKeySet: false });
 });

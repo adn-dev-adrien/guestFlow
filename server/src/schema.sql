@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS clients (
     notes TEXT DEFAULT '',
     createdAt TEXT DEFAULT (datetime('now')),
     updatedAt TEXT DEFAULT (datetime('now'))
-  , emailLanguage TEXT NOT NULL DEFAULT 'fr', postStayEmailsDisabled INTEGER NOT NULL DEFAULT 0, marketingUnsubscribedAt TEXT, emailPreferencesToken TEXT, isPassage INTEGER NOT NULL DEFAULT 0);
+  , emailLanguage TEXT NOT NULL DEFAULT 'fr', postStayEmailsDisabled INTEGER NOT NULL DEFAULT 0, marketingUnsubscribedAt TEXT, emailPreferencesToken TEXT, isPassage INTEGER NOT NULL DEFAULT 0, qontoClientId TEXT);
 
 CREATE TABLE IF NOT EXISTS documents (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -277,6 +277,7 @@ const pluginDefs = [
   ['neat', 'Neat', 'Insurance cancellation offer integration.'],
   ['online-payment', 'Online payment', 'Qonto and Mollie payment links, webhook, poll job, reconciliation and invoices.'],
   ['promo-codes', 'Promo codes', 'Promotional codes and their rules.'],
+  ['stay-invoices', 'Stay invoices', 'One Qonto invoice per payment of a direct stay, joined to its bank credit and sent to the guest.'],
   ['sas', 'Arrival & departure SAS', 'Guided check-in / check-out wizard: recap, billables, commit through the core.'],
   ['school-holidays', 'School holidays', 'French school-holiday calendar used by pricing and closures.'],
   ['tariff-recipes', 'Tariff recipes', 'JSON tariff recipes: seasons, discounts, minimum stays, closures.'],

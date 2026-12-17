@@ -64,16 +64,15 @@ test('rule 45 — recording a payment, editing the booking and the hourly job ne
   assert.equal(f.bookings.findById(id).invoice, null);
 });
 
-test('rule 25 — a refused invoice keeps the arrival and the payment; the retry takes the address now on the record of the client, and an invoiced visit takes nothing more', async () => {
+test('rule 25 — a refused invoice keeps the arrival and the payment; the retry issues it, and an invoiced visit takes nothing more', async () => {
   const id = f.book();
-  f.setIssuer({ ...okIssuer, async issue() { throw Object.assign(new Error('adresse'), { code: 'ISSUER_NEEDS_ADDRESS' }); } });
+  f.setIssuer({ ...okIssuer, async issue() { throw Object.assign(new Error('adresse'), { code: 'ISSUER_REFUSED' }); } });
   const refused = await f.call('commit', { id, body: { payment: { tenders: f.card(5000) }, invoice: true } });
   assert.equal(refused.code, 200);
-  assert.deepEqual(refused.body.invoice, { ok: false, code: 'QONTO_NEEDS_ADDRESS', error: 'adresse' });
+  assert.deepEqual(refused.body.invoice, { ok: false, code: 'ISSUER_REFUSED', error: 'adresse' });
   assert.equal(refused.body.visit.booking.arrived, true);
   assert.equal(refused.body.visit.totals.remainingCents, 0);
   f.setIssuer(okIssuer);
-  f.db.prepare("UPDATE clients SET street = '1 rue', postalCode = '07000', city = 'Privas' WHERE id = ?").run(f.row(id).clientId);
   const retry = await f.call('commit', { id, body: { invoice: true } });
   assert.equal(retry.code, 200);
   assert.equal(retry.body.invoice.ok, true);

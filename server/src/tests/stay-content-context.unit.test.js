@@ -120,10 +120,9 @@ test('pool: mentioned only when the stay overlaps the season of the property', (
   assert.equal(content({ property: { poolSeasonStart: '', poolSeasonEnd: '' }, settings: { poolSeasonStart: '06-15', poolSeasonEnd: '08-31' } }).flags.stayOverlapsPool, false);
 });
 
-test('L\'Estiva facts: travel light (parking distance), no wifi; La Granja: family coffee maker', () => {
+test('L\'Estiva facts: travel light (parking distance); La Granja: family coffee maker', () => {
   const estiva = content({ property: { name: 'L\'Estiva', parkingDistanceMeters: 300, hasWifi: 0 }, facts: ESTIVA });
   assert.match(estiva.vars.travelLightParagraph, /Le parking se trouve à 300 mètres de L'Estiva/);
-  assert.match(estiva.vars.wifiParagraph, /^À L'Estiva, pas de wifi/);
   assert.match(estiva.vars.parkingLine, /à 300 mètres de L'Estiva/);
   const granja = content({ property: { hasFilterCoffeeMaker: 1 } });
   assert.equal(granja.vars.travelLightParagraph, '');

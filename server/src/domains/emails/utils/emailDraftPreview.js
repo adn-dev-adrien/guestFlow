@@ -12,7 +12,7 @@
  *   texts      { [textKey]: { fr?, en? } }               models/emailTextsModel.js keys
  *   template   { subject?, body?, subjectEn?, bodyEn? }  the full template being edited
  *   settings   { companyName?, companyPhone?, smtpFromName? }
- *   arrival    { [propertyId]: { address?, mapUrl?, accessFr?, accessEn?, accessCode?, wifiName?, wifiPassword? } }
+ *   arrival    { [propertyId]: { address?, mapUrl?, accessFr?, accessEn?, accessCode? } }
  *   properties { [propertyId]: { nameArticle?, caution?, cleaningIncluded?, towelsProvided?, bedLinenProvided? } }
  */
 

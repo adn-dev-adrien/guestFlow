@@ -171,7 +171,9 @@ function createContext(id, {
     record.resendHandlers.set(kind, handler);
   }
   const sentCount = (mailKey) => (typeof mailKey === 'string' && mailKey && typeof mailLogModule().sentCount === 'function' ? mailLogModule().sentCount(mailKey) : 0);
-  const mail = Object.freeze({ send, sendTemplate, onResend, sentCount });
+  // specs/accounting/stay-invoices.md rule 13 — whether the stored template sends by itself (enabled and « auto »); fails closed. A plugin never mails a guest on its own without asking.
+  const autoSends = (stableKey) => require('../../domains/emails/utils/autoSendPolicy').stableKeyAutoSends(templates ? templates() : require('../../domains/emails/models/emailTemplatesModel'), stableKey);
+  const mail = Object.freeze({ send, sendTemplate, onResend, sentCount, autoSends });
 
   return Object.freeze({
     id,
@@ -580,6 +582,10 @@ function createContext(id, {
       ['creditsOf', 'attachmentView', 'attachToCredits', 'attachInvoice'].forEach((m) => {
         if (!provider || typeof provider[m] !== 'function') throw new Error(`${prefix} paymentCredits lacks "${m}"`);
       });
+      // specs/accounting/stay-invoices.md rule 11 — optional: the credits a transfer reconciled to a stay (`attachToLedger`, `ledgerAttachmentView`).
+      ['attachToLedger', 'ledgerAttachmentView'].forEach((m) => {
+        if (provider[m] !== undefined && typeof provider[m] !== 'function') throw new Error(`${prefix} paymentCredits "${m}" must be a function`);
+      });
       if (record.paymentCredits) throw new Error(`${prefix} paymentCredits is already declared`);
       record.paymentCredits = provider;
     },
@@ -588,6 +594,18 @@ function createContext(id, {
       if (typeof find !== 'function') throw new Error(`${prefix} saleInvoices needs a function`);
       if (record.saleInvoices) throw new Error(`${prefix} saleInvoices is already declared`);
       record.saleInvoices = find;
+    },
+    // SDK specs/accounting/stay-invoices.md rule 15 — `({ reservationId }) → { rows: { <ledgerKey>: invoice } }`: the invoice of each paid row of a stay's payments ledger, drawn under it. A provider that throws costs a log line.
+    ledgerInvoices(provider) {
+      if (typeof provider !== 'function') throw new Error(`${prefix} ledgerInvoices needs a function`);
+      if (record.ledgerInvoices) throw new Error(`${prefix} ledgerInvoices is already declared`);
+      record.ledgerInvoices = provider;
+    },
+    // specs/accounting/stay-invoices.md rule 12 — `async ({ reservationId, timeoutMs }) → { files: [{ filename, content, contentType }], commit() }`: the invoice the stay's confirmation e-mail carries, waited for at most `timeoutMs`; `commit()` is called once the confirmation really left.
+    confirmationAttachments(provider) {
+      if (typeof provider !== 'function') throw new Error(`${prefix} confirmationAttachments needs a function`);
+      if (record.confirmationAttachments) throw new Error(`${prefix} confirmationAttachments is already declared`);
+      record.confirmationAttachments = provider;
     },
     // SDK 2.29.0 (rule 28) — ({ from, to }) → { entries, unattached, clearing }: the entries of a provider's own
     // journal for the accounting export, the bank credits it could not attach, and its clearing account's balance.

@@ -10,6 +10,8 @@
  *   attachInvoice({ invoiceId, transactionId, part }) → { state, error } joins it to one transaction (« Choisir la transaction », the day's card batch of a desk sale)
  *   attachmentView({ invoiceId, paymentLinkId, paidOn, route }) → { state, creditLabel, parts, error, attempts } — a `release` part carries `reservePercentLabel` (« 20 % »)
  *   joinPending()                                  the hourly pass: every paid link whose invoice exists
+ *   attachToLedger({ invoiceId, reservationId, ledgerKeys })   (specs/accounting/stay-invoices.md rule 11) joins the PDF of a stay invoice to the credits reconciled to those rows of the stay
+ *   ledgerAttachmentView({ invoiceId, paidOn })    what the invoice block says of a transfer: `transfer: true`, never « failed » (a transfer may be reconciled weeks later)
  */
 
 const { isMollieCredit, settlementReferenceOf, normalizeReference } = require('./mollieSettlements');
@@ -145,6 +147,27 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
     return { attached };
   }
 
+  // Stay-invoices rule 11 — the credits a reconciliation line ties to rows of a stay (a transfer, or what the operator matched by hand).
+  function ledgerCreditsOf({ reservationId, ledgerKeys }) {
+    const keys = [].concat(ledgerKeys || []).map(String);
+    if (keys.length === 0 || !hasTable(db, 'bank_reconciliation_lines') || !hasTable(db, 'bank_transactions')) return [];
+    return db.prepare(`SELECT DISTINCT t.id, t.settledAt FROM bank_reconciliation_lines l JOIN bank_transactions t ON t.id = l.transactionId
+      WHERE l.reservationId = ? AND l.ledgerKey IN (${keys.map(() => '?').join(',')}) ORDER BY t.settledAt, t.id`).all(Number(reservationId), ...keys)
+      .map((tx) => ({ part: 'immediate', transactionId: String(tx.id), settledOn: day(tx.settledAt) }));
+  }
+
+  async function attachToLedger({ invoiceId, reservationId, ledgerKeys }) {
+    let attached = 0;
+    for (const credit of ledgerCreditsOf({ reservationId, ledgerKeys })) {
+      const before = adopt(invoiceId, credit.transactionId);
+      if (before && before.state === STATES.attached) continue;
+      // eslint-disable-next-line no-await-in-loop
+      const row = await attachOne({ invoiceId, ...credit });
+      if (row.state === STATES.attached) attached += 1;
+    }
+    return { attached };
+  }
+
   async function attachInvoice({ invoiceId, transactionId, part = 'manual' }) {
     // Rule 19 — either identifier finds the credit (the day's card batch now comes back as Qonto's UUID); the row and the idempotency key
     // then carry GuestFlow's id of it, the one `creditsOf` answers, so a later pass never joins the same PDF twice.
@@ -156,6 +179,7 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
 
   // Rule 16 — what the invoice block says. Waiting is normal: only the first credit turns « failed », 10 days after the payment, and the release is never late.
   function attachmentView({ invoiceId, paymentLinkId = null, paidOn = null, route = 'link' }) {
+    const transfer = route === 'transfer';
     const rows = rowsOf(invoiceId);
     // Online-sale-invoices rule 16 — the release part says what share of the payment it carries: what Mollie really held, not a rate typed in the client.
     const held = paymentLinkId != null && hasTable(db, 'mollie_payment_splits')
@@ -175,11 +199,11 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
       const paid = Date.parse(`${day(paidOn) || ''}T00:00:00Z`);
       const today = Date.parse(`${day(now().toISOString())}T00:00:00Z`);
       const window = route === 'batch' ? BATCH_FAILED_AFTER_DAYS : FAILED_AFTER_DAYS;
-      if (Number.isFinite(paid) && today - paid > window * DAY_MS) state = STATES.failed;
+      if (!transfer && Number.isFinite(paid) && today - paid > window * DAY_MS) state = STATES.failed;
       error = (rows.find((row) => row.lastError) || {}).lastError || null;
     }
     return {
-      state, creditLabel: route === 'link' ? (qontoCarried(linkOf(paymentLinkId)) ? QONTO_CREDIT_LABEL : CREDIT_LABEL) : null, paidLabel: labelOf(paidOn), parts, error, attempts: rows.reduce((sum, row) => sum + row.attempts, 0), paymentLinkId: paymentLinkId == null ? null : String(paymentLinkId),
+      state, creditLabel: route === 'link' ? (qontoCarried(linkOf(paymentLinkId)) ? QONTO_CREDIT_LABEL : CREDIT_LABEL) : (transfer ? '' : null), ...(transfer ? { transfer: true } : {}), paidLabel: labelOf(paidOn), parts, error, attempts: rows.reduce((sum, row) => sum + row.attempts, 0), paymentLinkId: paymentLinkId == null ? null : String(paymentLinkId),
     };
   }
 
@@ -222,8 +246,10 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
     return { attached };
   }
 
+  const ledgerAttachmentView = ({ invoiceId, paidOn = null }) => attachmentView({ invoiceId, paidOn, route: 'transfer' });
+
   return {
-    creditsOf, attachToCredits, attachInvoice, attachmentView, joinPending,
+    creditsOf, attachToCredits, attachInvoice, attachmentView, joinPending, attachToLedger, ledgerAttachmentView,
   };
 }
 

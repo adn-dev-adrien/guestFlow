@@ -58,7 +58,7 @@ function hasEnglishStayBetween(database, clientLang, from, to) {
 }
 
 function arrivalFacts(database) {
-  return database.prepare('SELECT propertyId, address, accessFr, accessCodeEncrypted, wifiName FROM read_property_arrival_facts').all();
+  return database.prepare('SELECT propertyId, address, accessFr, accessCodeEncrypted FROM read_property_arrival_facts').all();
 }
 
 function latestLodgingTermsVersion(database) {

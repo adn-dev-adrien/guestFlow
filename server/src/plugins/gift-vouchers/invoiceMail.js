@@ -1,5 +1,5 @@
 /**
- * « Envoyer par mail » of a gift voucher's invoice (specs/accounting/online-sale-invoices.md rules 26-28): the manual template `outside_invoice` to the buyer, Qonto's PDF attached,
+ * « Envoyer par mail » of a gift voucher's invoice (specs/accounting/online-sale-invoices.md rules 26-28, sale-invoice-billing-address rule 13): the template `outside_invoice` to the buyer, Qonto's PDF attached,
  * traced in the outside-stay mail history (kind `voucher-invoice`) and sent again from there. This file states the facts; the core's `invoiceMail` does the rest.
  */
 
@@ -30,7 +30,7 @@ function createVoucherInvoiceMail({ vouchers, campaigns, invoicing, sendTemplate
   }
 
   return sdk.coreModule('invoiceMail').createMailer({
-    kind: KIND, label: 'Facture', sendTemplate, find, pdf: (id) => invoicing.invoicePdf(Number(id)),
+    kind: KIND, label: 'Facture', sendTemplate, find, pdf: (id) => invoicing.invoicePdf(Number(id)), markMailed: (id) => vouchers.setInvoiceMailed(Number(id), new Date().toISOString()),
   });
 }
 

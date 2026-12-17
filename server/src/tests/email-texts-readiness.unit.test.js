@@ -57,10 +57,8 @@ test('rule 6: an article never confirmed is listed, a confirmed one is not', () 
   assert.deepEqual(ids(readiness(db)), []);
 });
 
-test('rule 6: address, access and Wi-Fi are asked only of a property with a stay to come', () => {
+test('rule 6: address and access are asked only of a property with a stay to come, never the Wi-Fi', () => {
   const { db } = setup();
-  assert.deepEqual(ids(readiness(db)), ['property.address:1', 'property.access:1', 'property.wifi:1']);
-  db.prepare('UPDATE properties SET hasWifi = 0 WHERE id = 1').run();
   assert.deepEqual(ids(readiness(db)), ['property.address:1', 'property.access:1']);
   assert.deepEqual(readiness(db).items[0].target, { path: '/properties/1', search: 'tab=sejour' });
   db.prepare('UPDATE reservations SET startDate = ?, endDate = ?').run(isoDay(-20), isoDay(-15));
@@ -89,10 +87,10 @@ test('rule 6: a stored template naming an unknown variable is listed', () => {
 
 test('rule 7: the dashboard counts what concerns a stay within 14 days', () => {
   const { db } = setup();
-  assert.equal(readiness(db).soonCount, 3);
+  assert.equal(readiness(db).soonCount, 2);
   db.prepare('UPDATE reservations SET startDate = ?, endDate = ?').run(isoDay(30), isoDay(33));
   const later = readiness(db);
-  assert.equal(later.items.length, 3);
+  assert.equal(later.items.length, 2);
   assert.equal(later.soonCount, 0);
 });
 

@@ -176,7 +176,7 @@ test('rule 66: on a wide block the card turns to its back as the buyer types in 
 test('rule 66: the recipient\'s last name turns the card too, and the back prints the first name only, as the PDF does', async () => {
   setup();
   await screen.findByText('Le bon comprend');
-  type(/^Nom/, 'Durand');
+  type(/^Nom$/, 'Durand');
   expect(face()).toBe('back');
   expect(document.querySelector('.gf-card-flip .gf-v-subtitle').textContent).toBe('');
   type(/^Prénom/, 'Marie');
@@ -187,10 +187,10 @@ test('rule 66: the recipient\'s last name turns the card too, and the back print
 test('rule 66: each of the other fields turns the card by itself, and the control still turns it back', async () => {
   setup();
   await screen.findByText('Le bon comprend');
-  ['Un mot', 'De la part de', 'Nom'].forEach((label) => {
+  [/^Un mot/, /^De la part de/, /^Nom$/].forEach((label) => {
     fireEvent.click(screen.getByRole('button', { name: 'Recto' }));
     expect(face()).toBe('front');
-    type(new RegExp(`^${label}`), 'x');
+    type(label, 'x');
     expect(face()).toBe('back');
   });
   fireEvent.click(screen.getByRole('button', { name: 'Recto' }));

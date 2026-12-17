@@ -123,6 +123,7 @@ function buildGiftVouchersApi({
   // The outside bookings of the resource's plugin (free slots, a 15-minute hold, a booking), asked for each time: null while that plugin is off.
   resources = () => sdk.core.resourceBookingOffer(),
   address = () => '',
+  invoiceWaitMs = undefined,
 }) {
   const vouchers = createVouchersModel(db);
   const orders = createOrdersModel(db, { now });
@@ -150,7 +151,7 @@ function buildGiftVouchersApi({
   const ipOf = (req) => pow.ipKeyOf(req.visitor && req.visitor.ip ? req.visitor.ip : req.ip) || 'unknown';
 
   const receipt = createReceipt({
-    vouchers, orders, movements, campaigns, documents, decrypt, transaction, sendTemplate, pageUrl, notify, now,
+    vouchers, orders, movements, campaigns, documents, decrypt, transaction, sendTemplate, pageUrl, notify, now, invoiceFile: (voucher) => invoicing.invoiceFile(voucher.id),
   });
   const books = createBooks({ vouchers, refunds });
   // specs/accounting/online-sale-invoices.md — the Qonto invoice of each voucher sold, and its e-mail.
@@ -193,7 +194,7 @@ function buildGiftVouchersApi({
     vouchers, movements, redemption, pepper, transaction, stayOf, collectedCents, receipts, now,
   });
   const orderPaid = createOrderPaid({
-    orders, movements, issuance, receipt, terms, vouchers, campaigns, notify, invoicing,
+    orders, movements, issuance, receipt, terms, vouchers, campaigns, notify, invoicing, invoiceWaitMs,
   });
   const offer = buildPublicOrdersController({
     onFreeIssued: (voucherId) => orderPaid.afterIssued(voucherId),

@@ -1,0 +1,2 @@
+- La facture d’une séance est jointe à la confirmation ; une facture plus tardive ne part pas seule : la réservation indique « Facture non envoyée au client » et « Envoyer par mail » l’envoie.
+- L’état « adresse demandée » disparaît de la réservation : une coordonnée manquante n’empêche plus la facture.

@@ -532,7 +532,7 @@
    "type": "table",
    "name": "clients",
    "tbl_name": "clients",
-   "sql": "CREATE TABLE clients (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    lastName TEXT NOT NULL,\n    firstName TEXT NOT NULL,\n    streetNumber TEXT DEFAULT '',\n    street TEXT DEFAULT '',\n    postalCode TEXT DEFAULT '',\n    city TEXT DEFAULT '',\n    address TEXT DEFAULT '',\n    phone TEXT DEFAULT '',\n    email TEXT DEFAULT '',\n    notes TEXT DEFAULT '',\n    createdAt TEXT DEFAULT (datetime('now')),\n    updatedAt TEXT DEFAULT (datetime('now'))\n  , emailLanguage TEXT NOT NULL DEFAULT 'fr', postStayEmailsDisabled INTEGER NOT NULL DEFAULT 0, marketingUnsubscribedAt TEXT, emailPreferencesToken TEXT, isPassage INTEGER NOT NULL DEFAULT 0)"
+   "sql": "CREATE TABLE clients (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    lastName TEXT NOT NULL,\n    firstName TEXT NOT NULL,\n    streetNumber TEXT DEFAULT '',\n    street TEXT DEFAULT '',\n    postalCode TEXT DEFAULT '',\n    city TEXT DEFAULT '',\n    address TEXT DEFAULT '',\n    phone TEXT DEFAULT '',\n    email TEXT DEFAULT '',\n    notes TEXT DEFAULT '',\n    createdAt TEXT DEFAULT (datetime('now')),\n    updatedAt TEXT DEFAULT (datetime('now'))\n  , emailLanguage TEXT NOT NULL DEFAULT 'fr', postStayEmailsDisabled INTEGER NOT NULL DEFAULT 0, marketingUnsubscribedAt TEXT, emailPreferencesToken TEXT, isPassage INTEGER NOT NULL DEFAULT 0, qontoClientId TEXT)"
   },
   {
    "type": "table",
@@ -1362,6 +1362,7 @@
   "dates_unavailable_notice_anchor_v1",
   "deposit_reminder_anchor_v1",
   "email_log_outside_stay_v1",
+  "emails_without_wifi_v1",
   "force_extras_complement_on_platform_v1",
   "frozen_complement_midstay_repair_v1",
   "guest_email_sequence_v1",
@@ -1438,7 +1439,7 @@
   "email_manual_queue": 0,
   "email_mention_options": 1,
   "email_mentions": 1,
-  "email_templates": 26,
+  "email_templates": 27,
   "establishment_closures": 0,
   "guest_email_sends": 0,
   "ical_cancellation_alerts": 0,
