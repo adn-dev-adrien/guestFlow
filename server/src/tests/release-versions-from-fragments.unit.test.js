@@ -375,3 +375,25 @@ test('rule 19: a version asked for a component no fragment moves stops the plan'
   assert.equal(out.next, '1.38.0');
   assert.match(out.stop, /no fragment asks for a new version/);
 });
+
+test('rule 19bis: --built spares a plugin whose package changed under its published version when it carries a fragment', () => {
+  const dir = scratchRepo();
+  const pack = (sub, contentHash) => {
+    const stage = path.join(dir, `${sub}-stage`);
+    fs.mkdirSync(stage, { recursive: true });
+    fs.mkdirSync(path.join(dir, sub), { recursive: true });
+    fs.writeFileSync(path.join(stage, 'manifest.json'), JSON.stringify({ id: 'demo-a', version: '1.4.0', contentHash }));
+    execFileSync('tar', ['-czf', path.join(dir, sub, 'demo-a-1.4.0.tgz'), '-C', stage, 'manifest.json']);
+  };
+  try {
+    pack('prev', 'aaa');
+    pack('built', 'bbb');
+    const refused = run('check-plugin-versions.mjs', dir, '--built', 'built', '--previous', 'prev');
+    assert.equal(refused.status, 1);
+    assert.match(refused.stderr, /demo-a 1\.4\.0: the package differs/);
+    fs.mkdirSync(path.join(dir, 'versions.d'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'versions.d', 'demo-a--fixed--a.md'), '- Un correctif.\n');
+    const spared = run('check-plugin-versions.mjs', dir, '--built', 'built', '--previous', 'prev');
+    assert.equal(spared.status, 0, spared.stderr);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

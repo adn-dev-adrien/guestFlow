@@ -140,7 +140,7 @@ No server or client runtime code changes: only repository tooling, the release s
 |---|---|---|---|
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/coreModuleHistory.json` | T | Accepts the `"next"` key (rule 6) |
 | tests | `server/src/tests/plugins-sdk-core-module-floor.unit.test.js` | T | Treats `"next"` as the SDK under development |
-| tests | `server/src/tests/release-versions-from-fragments.unit.test.js` | C | Fragment parsing, level deduction, bump, transition, SDK major stop, range and SDK line, `"next"` rename, gate, release PR, SDK major, raised floor (27 tests) |
+| tests | `server/src/tests/release-versions-from-fragments.unit.test.js` | C | Fragment parsing, level deduction, bump, transition, SDK major stop, range and SDK line, `"next"` rename, gate, release PR, SDK major, raised floor (28 tests) |
 | tests | `server/src/tests/check-plugin-versions-core-client.unit.test.js` | T | The core-client closure now asks for a fragment, not a version |
 | tests | `server/src/tests/plugin-packages-release.unit.test.js` | T | The release-mode check accepts a fragment in place of a bumped version; `bumpPatch` is gone |
 
@@ -176,7 +176,7 @@ instead of one per pull request.
 
 ## 7. Test plan
 
-- Unit (`release-versions-from-fragments.unit.test.js`): 27 tests (rules 3, 4, 5, 8–16, 18, 19, 19bis-adjacent cases and the edge cases).
+- Unit (`release-versions-from-fragments.unit.test.js`): 28 tests (rules 3, 4, 5, 8–16, 18, 19, 19bis and the edge cases).
 - Updated: core-module floor (`"next"`, plus one test: a plugin using a `"next"` name carries a fragment), core-client closure, `plugin-packages-release`.
 - Dry run on today's master: `--plan` against `v4.30.0` with fragments written for the merged, unreleased work
   must give the versions the 4.31 queue already holds (transition rule 14: plugins already bumped, connector already
