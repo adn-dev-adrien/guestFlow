@@ -45,7 +45,7 @@ function createController({
 
   // Composed-stay-solo-parity rule 4, devis-discount-line rule 2 — a stay discount the body carries is judged by the core's own engine (the composed stay priced as the save prices it):
   // the accommodation the card totals and the percentage tourist tax follow what the save stores. Null without a discount, or when the engine refuses it (the save then refuses too).
-  function stayDiscountedDetail(body, detail, rows, kind, reservationDiscount, lockedNights) {
+  function stayDiscountedDetail(body, detail, rows, kind, lockedNights) {
     const raw = body.stayDiscountValue;
     if (raw === undefined || raw === null || String(raw).trim() === '' || Number(raw) === 0) return null;
     const lead = rows.find((row) => row.occupied) || rows[0];
@@ -65,8 +65,8 @@ function createController({
       kind,
       customPrice: body.customPrice,
       discountPercent: body.discountPercent,
-      discountTarget: reservationDiscount ? body.discountTarget : undefined,
-      discountFixedAmount: reservationDiscount ? sdk.coreModule('pricing').fixedDiscountEuros(body.discountAmountCents) : null,
+      discountTarget: body.discountTarget,
+      discountFixedAmount: sdk.coreModule('pricing').fixedDiscountEuros(body.discountAmountCents),
       bookingId: body.bookingId || null,
       lockedNightlyBreakdown: lockedNights,
       stayComposition: compositionOf(body.stayComposition || {}),
@@ -97,8 +97,7 @@ function createController({
     const refusal = stayDatesRefusal(body.startDate, body.endDate, { stored });
     if (refusal) return res.status(400).json(stayDatesRefusalBody(refusal));
     const kind = body.kind === 'reservation' ? 'reservation' : 'devis';
-    // Rule 16ter — a devis stores only a « Remise % » on the nights (`devisModel` keeps no target nor amount), so its quote reads the same.
-    const reservationDiscount = kind === 'reservation';
+    // Rule 16ter — a devis keeps its discount's target and fixed amount like a reservation (devis-extras-parity-and-price-lock rule 19): its quote reads them all.
     const composed = composer.compose({
       input: {
         db,
@@ -111,8 +110,8 @@ function createController({
         babies: body.babies,
         customPrice: body.customPrice,
         discountPercent: body.discountPercent,
-        discountTarget: reservationDiscount ? body.discountTarget : undefined,
-        discountFixedAmount: reservationDiscount ? sdk.coreModule('pricing').fixedDiscountEuros(body.discountAmountCents) : null,
+        discountTarget: body.discountTarget,
+        discountFixedAmount: sdk.coreModule('pricing').fixedDiscountEuros(body.discountAmountCents),
         bookingId: body.bookingId || null,
         lockedNightlyBreakdown: lockedNights,
         kind,
@@ -125,7 +124,7 @@ function createController({
     const nothingChosen = mode === 'multi' && rows.length === 0;
     if (!nothingChosen && (!composed || !composed.composition)) return invalid(res, 'Aucune nuit à tarifer sur ces dates.', 'NO_NIGHTS');
     const composedDetail = nothingChosen ? emptyDetail(mode, all, body) : composed.composition;
-    const discounted = nothingChosen ? null : stayDiscountedDetail(body, composedDetail, rows, kind, reservationDiscount, lockedNights);
+    const discounted = nothingChosen ? null : stayDiscountedDetail(body, composedDetail, rows, kind, lockedNights);
     const detail = discounted ? { ...composedDetail, ...discounted } : composedDetail;
     const extraBeds = composer.extraBedsOf(composition, all);
     // Multi rule 7 — what the dates leave of each property, judged as for a one-property stay; a chosen property that is taken is refused on its tile.
