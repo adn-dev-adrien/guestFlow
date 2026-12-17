@@ -29,7 +29,7 @@ function monthEntries(accountingModel, params, plan = {}, mollie = null) {
     .sort((a, b) => String(a.paidDate || '').localeCompare(String(b.paidDate || '')));
 }
 
-const MOLLIE_KINDS = new Set(['link', 'credit', 'cost']);
+const MOLLIE_KINDS = new Set(['link', 'refund', 'credit', 'cost']);
 
 /**
  * specs/payments/mollie-rolling-reserve-and-incoming-payments.md rules 28-31 — the Mollie facts of the month as journal entries

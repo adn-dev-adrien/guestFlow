@@ -1,0 +1,1 @@
+- **Accounting — tourist tax of a stay partly paid by a gift voucher** (spec `accounting-books-the-money-collected.md` rule 30, 2026-12-17). The voucher share reduced the tourist tax booked on 4671 as if it were revenue; the whole tax is now credited on the card part. +1 server test.

@@ -16,6 +16,7 @@ const { parseComplementAllocation } = require('../../../reservations/utils/compl
 const { isDirectChannel } = require('../../../catalogue/utils/platformNameFormat');
 const { commissionRegimeOf, periodAt } = require('../commissionRegime');
 const { targetReader, bookedFigures, bookedShareOf } = require('../../../pricing/utils/settlementBookShare');
+const { settlementFigures } = require('../../../pricing/utils/paymentTenders');
 const { soldeBooksShareOf } = require('../../../pricing/utils/touristTaxBooksHeld');
 const { riseSettledOf } = require('../../../pricing/utils/taxFall');
 const { endOfStayTaxCents, excessLineCents } = require('../../../pricing/utils/touristTaxEndOfStay');
@@ -154,12 +155,13 @@ function journalEntries(params, accountingModel) {
   const { windowFrom } = bankCreditDays.monthWindow(params);
   const reads = { ...params, windowFrom };
   const bankDb = typeof accountingModel.bankDatabase === 'function' ? accountingModel.bankDatabase() : require('../../../../database');
-  const sales = bankCreditDays.place(accountingModel.encaissementsByMonth(reads), params, bankDb);
+  const exported = typeof accountingModel.exportedMonths === 'function' ? accountingModel.exportedMonths() : {};
+  const sales = bankCreditDays.place(accountingModel.encaissementsByMonth(reads), params, bankDb, exported);
   const refunds = accountingModel.refundsByMonth ? accountingModel.refundsByMonth(params) : [];
   const compensations = accountingModel.compensationsByMonth ? accountingModel.compensationsByMonth(params) : [];
   const penalties = accountingModel.platformPenaltiesByMonth ? accountingModel.platformPenaltiesByMonth(params) : [];
   // specs/resources/resource-booking-pricing-and-invoicing.md rule 21 — the sales made outside any stay.
-  const standalone = bankCreditDays.place(accountingModel.standaloneSalesByMonth ? accountingModel.standaloneSalesByMonth(reads) : [], params, bankDb);
+  const standalone = bankCreditDays.place(accountingModel.standaloneSalesByMonth ? accountingModel.standaloneSalesByMonth(reads) : [], params, bankDb, exported);
   // Accounting-books-the-money-collected rule 19 (D-L2-12) — a tax that fell with no entry left to carry it: a zero-money entry, dated the day of the change.
   const taxFalls = accountingModel.taxFallsByMonth ? accountingModel.taxFallsByMonth(params) : [];
   return [...sales, ...refunds, ...compensations, ...penalties, ...standalone, ...taxFalls]
@@ -282,12 +284,23 @@ function createAccountingOutput({ accountPlan }) {
   // One entry scaled to a settlement's share: the export prorates every credit by `fraction` and absorbs the
   // rounding cent on the last one, so scaling the gross, the net, the tax and the fraction keeps it balanced.
   function scaleEntry(entry, share, settlement) {
+    let taxTtc = round2(Number(entry.taxTtc || 0) * share);
+    let fraction = Number(entry.fraction == null ? 1 : entry.fraction) * share;
+    const encaissementTtc = round2(Number(entry.encaissementTtc || 0) * share);
+    // specs/accounting/accounting-books-the-money-collected.md rule 30 — the money a prepaid line stood for already booked its whole
+    // amount as revenue + VAT (its own sale): the tourist tax is owed on the stay whatever paid it, so the collected part carries it
+    // first (up to what it collected) and the prepaid share reduces the revenue only.
+    const revenueBefore = round2(Number(entry.encaissementTtc || 0) - Number(entry.taxTtc || 0));
+    if (settlement && Number(entry.taxTtc) > 0 && revenueBefore > 0 && settlementFigures(settlement).prepaidCents > 0) {
+      taxTtc = Math.min(round2(entry.taxTtc), encaissementTtc);
+      fraction = Number(entry.fraction == null ? 1 : entry.fraction) * ((encaissementTtc - taxTtc) / revenueBefore);
+    }
     const scaled = {
       ...entry,
-      fraction: Number(entry.fraction == null ? 1 : entry.fraction) * share,
-      encaissementTtc: round2(Number(entry.encaissementTtc || 0) * share),
+      fraction,
+      encaissementTtc,
       encaissementNetTtc: round2(Number(entry.encaissementNetTtc == null ? entry.encaissementTtc : entry.encaissementNetTtc) * share),
-      taxTtc: round2(Number(entry.taxTtc || 0) * share),
+      taxTtc,
       commission: entry.commission ? {
         ...entry.commission,
         ttc: round2(Number(entry.commission.ttc || 0) * share),

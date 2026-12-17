@@ -106,7 +106,7 @@ function expectedDates({ paidAt, holdDays, immediateBankDate = null }) {
 }
 
 /**
- * The ledger row a paid link settles (the same keys the expected receipts and the core ledger use). Loop t10 D10-2 (rule 32): the link of a
+ * The ledger row a paid link settles (the same keys the expected receipts and the core ledger use). Loop t10 D10-2 (rule 34): the link of a
  * sale outside a stay (`saleRef`, no stay) is that sale's day — `sale:<sale key>:link-<id>`, the sale key being `<saleRef>:<Paris day paid>`.
  */
 function linkLedgerKey(link, installmentNumberOf = () => null) {
@@ -122,7 +122,7 @@ function linkLedgerKey(link, installmentNumberOf = () => null) {
   return null;
 }
 
-/** Rule 32 — the receipts of a sale's payment link: one ledger key per link, beside the sale's own card tranches (`sale:<key>`). */
+/** Rule 34 — the receipts of a sale's payment link: one ledger key per link, beside the sale's own card tranches (`sale:<key>`). */
 function saleLinkLedgerKey(saleKey, linkId) {
   return `sale:${saleKey}:link-${linkId}`;
 }
@@ -177,6 +177,16 @@ function keepsReserve(stored, newDay, since) {
   const before = day(stored.paidAt) >= since;
   const after = newDay >= since;
   return before === after ? null : after;
+}
+
+/** Rule 34 — the refunds of a stored split that carry their day: `[{ day, cents }]`, what `refundedCents` holds beyond them being a refund stored before they were dated. */
+function datedRefundsOf(split) {
+  try {
+    const list = JSON.parse((split && split.refundDays) || '[]');
+    return Array.isArray(list) ? list.filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(String(r.day)) && Number(r.cents) > 0).map((r) => ({ day: r.day, cents: Number(r.cents) })) : [];
+  } catch {
+    return [];
+  }
 }
 
 function createSplitsModel(db) {
@@ -394,9 +404,14 @@ function createSplitsModel(db) {
       db.prepare('UPDATE mollie_payment_splits SET refundCheckedAt = ? WHERE sourceType = ? AND sourceKey = ?').run(now.toISOString(), String(sourceType), String(sourceKey));
     },
     /** Rule 6 — what Mollie says was refunded of the payment. */
-    setRefunded(sourceType, sourceKey, refundedCents) {
-      db.prepare('UPDATE mollie_payment_splits SET refundedCents = ? WHERE sourceType = ? AND sourceKey = ?')
-        .run(Math.max(0, Math.round(refundedCents)), String(sourceType), String(sourceKey));
+    setRefunded(sourceType, sourceKey, refundedCents, now = new Date()) {
+      const stored = forSource(sourceType, sourceKey);
+      const next = Math.max(0, Math.round(refundedCents));
+      // Rule 34 — Mollie gives no day for a refund: the day it is first seen is kept, once, and never moved.
+      const days = datedRefundsOf(stored);
+      if (stored && next > Number(stored.refundedCents || 0)) days.push({ day: day(new Date(now).toISOString()), cents: next - Number(stored.refundedCents || 0) });
+      db.prepare('UPDATE mollie_payment_splits SET refundedCents = ?, refundDays = ? WHERE sourceType = ? AND sourceKey = ?')
+        .run(next, days.length ? JSON.stringify(days) : null, String(sourceType), String(sourceKey));
     },
   };
 }
@@ -404,5 +419,5 @@ function createSplitsModel(db) {
 module.exports = {
   PAID_LINK_FILTER, reservePercentOf, immediatePercentOf, DEFAULT_RATE_PERCENT, DEFAULT_HOLD_DAYS, IMMEDIATE_DELAY_DAYS, LATE_AFTER_DAYS, RESERVE_EARLY_DAYS, TRANCHES, SOURCE_TYPES, splitIdOf,
   rateMessage, holdMessage, sinceMessage, readReserveSettings, computeSplit, splitFromSettlement, afterRefund, expectedDates, linkLedgerKey, saleLinkLedgerKey, trancheKey,
-  createSplitsModel, addDays,
+  createSplitsModel, addDays, datedRefundsOf,
 };

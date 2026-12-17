@@ -1430,7 +1430,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
       const stamp = JSON.stringify(db.prepare(`SELECT
         (SELECT COUNT(*) || ':' || COALESCE(MAX(id), 0) FROM bank_reconciliation_lines) AS lines,
         (SELECT COUNT(*) || ':' || COALESCE(MAX(fetchedAt), '') FROM bank_transactions) AS credits,
-        (SELECT COUNT(*) || ':' || COALESCE(MAX(rowid), 0) FROM mollie_payment_splits) AS splits,
+        (SELECT COUNT(*) || ':' || COALESCE(MAX(rowid), 0) || ':' || COALESCE(SUM(refundedCents), 0) FROM mollie_payment_splits) AS splits,
         (SELECT COUNT(*) || ':' || COALESCE(MAX(fetchedAt), '') FROM mollie_settlements) AS settlements`).get());
       if (!journalCache || journalCache.stamp !== stamp || now - journalCache.at > JOURNAL_CACHE_MS) {
         journalCache = { at: now, stamp, data: compute(), settlements: mollieSettlements ? mollieSettlements.byReference() : new Map() };

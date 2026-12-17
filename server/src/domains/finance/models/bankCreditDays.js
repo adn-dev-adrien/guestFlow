@@ -2,7 +2,7 @@
  * The day a sales-journal entry is dated on once its money reached the bank (specs/accounting/journal-on-bank-credit-day.md).
  *
  *   monthWindow({ month, year }) → { from, nextMonth, windowFrom }   the month and the first payment day its reads must cover (rule 7)
- *   place(entries, params, db)   → entries                            the entries of the month, each dated on its bank day (rules 1-8)
+ *   place(entries, params, db, exportedMonths) → entries             the entries of the month, each dated on its bank day (rules 1-8), an exported month kept as exported (rule 13)
  *   parisDayOf(instant)          → 'YYYY-MM-DD' | null                the Europe/Paris day of an instant, whatever the process zone
  *   expectedPayoutDay(paidAt)    → 'YYYY-MM-DD' | null                the day after a Qonto-acquired link was paid (rule 5)
  *
@@ -54,6 +54,14 @@ const hasTable = (db, name) => {
   }
 };
 
+// Was a match made by `asOf` (epoch ms)? Without a bound, always; a match with no readable instant counts as made.
+const reconciledBy = (createdAt, asOf) => {
+  if (asOf == null) return true;
+  const text = String(createdAt == null ? '' : createdAt);
+  const at = new Date(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(text) ? `${text.replace(' ', 'T')}Z` : text).getTime();
+  return Number.isNaN(at) || at <= asOf;
+};
+
 const latest = (days) => days.filter(Boolean).sort().pop() || null;
 
 // The ledger key(s) of the receipt a stay entry's money arrives in; null for an entry no key ties to a credit (rule 4).
@@ -69,7 +77,7 @@ function stayKeysOf(entry) {
   }
 }
 
-function createReader(db) {
+function createReader(db, asOf = null) {
   const hasBank = hasTable(db, 'bank_transactions') && hasTable(db, 'bank_reconciliation_lines');
   const hasSalePayments = hasTable(db, 'bank_reconciliation_sale_payments') && hasTable(db, 'bank_transactions');
   const hasLinks = hasTable(db, 'payment_links');
@@ -80,12 +88,12 @@ function createReader(db) {
   const creditsOfKeys = (reservationId, keys) => {
     if (!hasBank || !keys.length) return [];
     const marks = keys.map(() => '?').join(',');
-    return db.prepare(`SELECT t.settledAt FROM bank_reconciliation_lines l JOIN bank_transactions t ON t.id = l.transactionId
-      WHERE l.reservationId = ? AND l.ledgerKey IN (${marks})`).all(reservationId, ...keys).map((r) => parisDayOf(r.settledAt));
+    return db.prepare(`SELECT t.settledAt, ${asOf == null ? 'NULL' : 'l.createdAt'} AS createdAt FROM bank_reconciliation_lines l JOIN bank_transactions t ON t.id = l.transactionId
+      WHERE l.reservationId = ? AND l.ledgerKey IN (${marks})`).all(reservationId, ...keys).filter((r) => reconciledBy(r.createdAt, asOf)).map((r) => parisDayOf(r.settledAt));
   };
   const creditsOfPayment = (paymentId) => (hasSalePayments
-    ? db.prepare(`SELECT t.settledAt FROM bank_reconciliation_sale_payments p JOIN bank_transactions t ON t.id = p.transactionId
-        WHERE p.salePaymentId = ?`).all(Number(paymentId)).map((r) => parisDayOf(r.settledAt))
+    ? db.prepare(`SELECT t.settledAt, ${asOf == null ? 'NULL' : 'p.createdAt'} AS createdAt FROM bank_reconciliation_sale_payments p JOIN bank_transactions t ON t.id = p.transactionId
+        WHERE p.salePaymentId = ?`).all(Number(paymentId)).filter((r) => reconciledBy(r.createdAt, asOf)).map((r) => parisDayOf(r.settledAt))
     : []);
 
   // The paid link Qonto acquired (no Mollie split), by its id → its expected payout day, null otherwise.
@@ -150,11 +158,30 @@ function createReader(db) {
  * day left the month — paid on the 30th, credited on the 1st — is dropped, one that arrived (paid in the previous month) is kept (rule 7).
  * The reads of a month before `START` are not widened and pass untouched.
  */
-function place(entries, params, db) {
+function place(entries, params, db, exportedMonths = {}) {
   const { from, nextMonth, windowFrom } = monthWindow(params);
   const widened = windowFrom < from;
   const reader = createReader(db);
+  const exported = Object.keys(exportedMonths || {}).sort();
+  const asOfReaders = new Map();
+  const asOfReader = (month) => {
+    if (!asOfReaders.has(month)) asOfReaders.set(month, createReader(db, exportedMonths[month]));
+    return asOfReaders.get(month);
+  };
+  // Rule 13 — the first exported month whose export, with the credits reconciled by then, held the entry: it stays there on that day.
+  const ownerOf = (entry) => {
+    if (!entry.paidDate || entry.paidDate < START) return null;
+    for (const month of exported) {
+      if (month < entry.paidDate.slice(0, 7)) continue;
+      const day = asOfReader(month).bankDayOf(entry) || entry.paidDate;
+      if (day.slice(0, 7) === month) return { month, day };
+    }
+    return null;
+  };
+  const target = from.slice(0, 7);
   return entries.flatMap((entry) => {
+    const owner = ownerOf(entry);
+    if (owner) return owner.month === target ? [{ ...entry, paidDate: owner.day }] : [];
     const day = reader.bankDayOf(entry);
     if (!day && !widened) return [entry];
     const dated = day ? { ...entry, paidDate: day } : entry;

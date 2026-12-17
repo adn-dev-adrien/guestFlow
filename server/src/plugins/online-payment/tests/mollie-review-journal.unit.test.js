@@ -34,7 +34,7 @@ test('rule 5 — when the settlement states its costs they are booked once, neve
   assert.deepEqual(costs.map((e) => [e.amountCents, e.libelle]), [[165, 'FRAIS MOLLIE']]);
 });
 
-test('rule 6 — a refund reduces what Mollie owes: the link is booked net of it and the clearing account closes at zero', () => {
+test('rule 6 — a refund reduces what Mollie owes: the link keeps its gross, the refund is its own entry (rule 34) and the clearing account closes at zero', () => {
   const { reservationId, link } = paidStay({ cents: 10000, daysAgo: 20 });
   const { controller, transactions } = build({ startDate: START });
   createSplitsModel(db).setRefunded('link', String(link.id), 1000);
@@ -42,7 +42,8 @@ test('rule 6 — a refund reduces what Mollie owes: the link is booked net of it
   controller.confirm({ transactionId: 'c1', allocations: [{ reservationId, ledgerKey: 'balance#immediat', amountCents: 7000 }], user: { id: 1 } });
   controller.confirm({ transactionId: 'c2', allocations: [{ reservationId, ledgerKey: 'balance#retenue', amountCents: 2000 }], user: { id: 1 } });
   const found = controller.journal(window(-20, 0));
-  assert.equal(found.entries.find((e) => e.kind === 'link').amountCents, 9000);
+  assert.equal(found.entries.find((e) => e.kind === 'link').amountCents, 10000);
+  assert.deepEqual(found.entries.filter((e) => e.kind === 'refund').map((e) => [e.date, e.amountCents]), [[dayAt(0), 1000]]);
   assert.equal(found.clearing.balanceCents, 0);
 });
 
