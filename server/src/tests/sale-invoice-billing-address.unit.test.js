@@ -1,4 +1,4 @@
-// specs/accounting/sale-invoice-billing-address.md — the core's side: Qonto always gets a whole billing address (rule 7), an address refusal is a plain refusal (8), the invoice mail goes to the
+// specs/accounting/sale-invoice-billing-address.md — the core's side: Qonto always gets a whole billing address (rule 7), the invoice mail goes to the
 // customer by itself once, only when its template sends by itself (11-14), and a mail waits for its invoice at most the time it is given (12).
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
@@ -10,7 +10,6 @@ const templates = require('../domains/emails/models/emailTemplatesModel');
 const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 const { stableKeyAutoSends } = require('../domains/emails/utils/autoSendPolicy');
 const { OPERATOR_ACT_TEMPLATE_KEYS } = require('../domains/emails/utils/emailTemplateLocks');
-const { createQontoInvoiceIssuer } = require('../plugins/online-payment/invoiceIssuer');
 
 function clientCalls() {
   const bodies = [];
@@ -37,21 +36,6 @@ test('rule 7 — the client is created with a whole address: « . » for every m
   assert.deepEqual(bodies[2].billing_address, {
     street_address: '3 rue des Lilas', zip_code: '07000', city: 'Privas', country_code: 'FR',
   });
-});
-
-test('rule 8 — a 422 about the address is ISSUER_REFUSED with Qonto\'s message, never a state of its own', async () => {
-  const refusing = async () => ({ ok: false, status: 422, text: async () => JSON.stringify({ errors: [{ detail: 'billing_address must have a value' }] }), headers: { get: () => null } });
-  const client = buildQontoClient({ sandbox: false, clientId: 'cid', clientSecret: 'sec', fetchImpl: refusing, retry: { maxAttempts: 1 } });
-  const issuer = createQontoInvoiceIssuer({ store: () => ({ qontoConnected: () => true }), iban: () => 'FR76', withQontoImpl: (_o, fn) => fn(client, 'at') });
-  const { error, warn } = console;
-  console.error = () => {}; console.warn = () => {};
-  try {
-    await assert.rejects(() => issuer.issue({
-      idempotencyKey: 'k', client: { firstName: '', lastName: '', clientId: null }, issueDate: '2026-12-12', performanceDate: '2026-12-12', items: [{ title: 'Bon', amountCents: 7000, vatRate: 20 }], discount: null, expectedTotalCents: 7000, paid: true,
-    }), (err) => err.code === 'ISSUER_REFUSED' && /billing_address/.test(err.message));
-  } finally {
-    console.error = error; console.warn = warn;
-  }
 });
 
 test('rule 12 — a mail waits for its invoice at most the time given, and a failing invoice never rejects', async () => {

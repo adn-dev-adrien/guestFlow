@@ -160,7 +160,7 @@ on desktop and on mobile, the refusals under the fields, and the resulting invoi
 
 ### Server unit tests
 
-Three files, one per owner (17 tests): `server/src/tests/sale-invoice-billing-address.unit.test.js` (6: placeholder client, address refusal, `settleWithin`, template default, `sendAuto` once / manual / no address),
+Four files, one per owner (17 tests): `server/src/tests/sale-invoice-billing-address.unit.test.js` (5: placeholder client, `settleWithin`, template default, `sendAuto` once / manual / no address, the operator's send recorded), `server/src/plugins/online-payment/tests/sale-invoice-billing-address.unit.test.js` (1: address refusal),
 `server/src/plugins/gift-vouchers/tests/sale-invoice-billing-address.unit.test.js` (8), `server/src/plugins/hourly-resources/tests/sale-invoice-billing-address.unit.test.js` (3). They cover:
 
 - between them:
