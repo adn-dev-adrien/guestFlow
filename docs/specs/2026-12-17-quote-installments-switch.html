@@ -71,7 +71,11 @@
   .qty-btn:hover:not(:disabled) { background: rgba(39,37,31,.06); }
   .qty-btn:active:not(:disabled) { background: rgba(39,37,31,.12); }
   .qty-btn:disabled { color: #C9C4B6; cursor: default; }
-  .card.is-mobile .qty { margin-left: 0; }
+  .swrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+  .swrow .qty { margin: 8px 0 0; }
+  .card.is-mobile .swrow { flex-direction: column; align-items: flex-start; gap: 0; }
+  .card.is-mobile .qty { margin: 14px 0 2px; }
+  @media (max-width: 599px) { .swrow { flex-direction: column; align-items: flex-start; gap: 0; } .swrow .qty { margin: 14px 0 2px; } }
   #countErr { display: block; margin-left: 56px; }
   .card.is-mobile #countErr { margin-left: 0; }
   .note { font-size: .8rem; color: var(--muted); margin: .1rem 0 .4rem 56px; }
@@ -170,16 +174,19 @@
       <div class="line"><span class="k">Total</span><strong id="totalOut">1 850,00 €</strong></div>
       <div class="rule"></div>
       <h4>Règlement</h4>
+      <div class="swrow">
       <div class="sw" id="sw" role="switch" tabindex="0" aria-checked="true" aria-describedby="swnote">
         <span class="track" aria-hidden="true"></span><span class="swlabel">Proposer le paiement en plusieurs fois</span>
       </div>
-      <p class="note" id="swnote"></p>
       <div id="countWrap"><div class="qty">
         <span class="qty-label" id="countLbl">Nombre d'échéances</span>
         <button type="button" class="qty-btn" id="dec" aria-label="Une échéance de moins" title="Une échéance de moins"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H5v-2h14z"/></svg></button>
         <input id="count" inputmode="numeric" value="3" aria-labelledby="countLbl">
         <button type="button" class="qty-btn" id="inc" aria-label="Une échéance de plus" title="Une échéance de plus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg></button>
-      </div><span class="ferr" id="countErr"></span></div>
+      </div></div>
+      </div>
+      <span class="ferr" id="countErr"></span>
+      <p class="note" id="swnote"></p>
       <div id="schedWrap"></div>
       <div class="actions" id="actions"></div>
     </section>

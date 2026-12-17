@@ -131,7 +131,8 @@ No data rewritten.
 ## 6. UI / UX
 
 Interactive mock-up: [docs/specs/2026-12-17-quote-installments-switch.html](../../docs/specs/2026-12-17-quote-installments-switch.html).
-Mobile: the block stacks (switch, note, count stepper 180 px wide with 44 px `−`/`+`, schedule rows name / date / amount with the
+Desktop (≥ sm): the count stepper sits on the switch's line, right after it; the note and the schedule follow below.
+Mobile: the block stacks (switch, count stepper 180 px wide with 44 px `−`/`+` under it, note, schedule rows name / date / amount with the
 reference on its own line); no horizontal scroll.
 
 ## 7. Test plan
