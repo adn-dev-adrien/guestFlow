@@ -56,8 +56,8 @@ test('rule 43 — a cancellation notice mode change is refused with its own mess
 
 // Loop 2 r4, emails-e2 — rule 43 (list of locked modes), stay-confirmation-calendar-invitation rule 10, guest-app-link-email rule 1:
 // the emails that leave only on an operator act are shown with a fixed mode, never offered « Envoi automatique… ».
-test('rule 43 — the session cancellation notice, the app link and the invoice are locked; PUT auto answers 409 SEND_MODE_LOCKED', () => {
-  const rows = ['session_cancellation_notice', 'guest_app_link', 'outside_invoice'].map((stableKey, i) => ({ id: i + 1, stableKey, name: stableKey, subject: 'S', body: 'B', dayOffset: 0, sendMode: 'manual', enabled: 1 }));
+test('rule 43 — the session cancellation notice and the app link are locked; PUT auto answers 409 SEND_MODE_LOCKED', () => {
+  const rows = ['session_cancellation_notice', 'guest_app_link'].map((stableKey, i) => ({ id: i + 1, stableKey, name: stableKey, subject: 'S', body: 'B', dayOffset: 0, sendMode: 'manual', enabled: 1 }));
   const model = {
     list: () => rows,
     findById: (id) => rows.find((r) => r.id === Number(id)),
@@ -66,7 +66,7 @@ test('rule 43 — the session cancellation notice, the app link and the invoice 
   const ctl = buildController(model, { read: () => ({}), upsert: () => {} }, { isLive: () => true, editorTokens: () => ({ variables: [], conditions: [] }) });
   const listed = res();
   ctl.list({ query: {} }, listed);
-  const labels = { session_cancellation_notice: 'Sur ma confirmation', guest_app_link: 'Manuel', outside_invoice: 'Manuel' };
+  const labels = { session_cancellation_notice: 'Sur ma confirmation', guest_app_link: 'Manuel' };
   for (const row of rows) {
     const shown = listed.body.find((t) => t.stableKey === row.stableKey);
     assert.equal(shown.sendModeLocked, true, row.stableKey);
@@ -83,7 +83,7 @@ test('rule 43 — the session cancellation notice, the app link and the invoice 
 });
 
 test('rule 43 — a locked operator-act email stored « auto » before the lock can be put back to « manual », and only to that', () => {
-  const rows = ['session_cancellation_notice', 'guest_app_link', 'outside_invoice'].map((stableKey, i) => ({ id: i + 1, stableKey, name: stableKey, subject: 'S', body: 'B', dayOffset: 0, sendMode: 'auto', enabled: 1 }));
+  const rows = ['session_cancellation_notice', 'guest_app_link'].map((stableKey, i) => ({ id: i + 1, stableKey, name: stableKey, subject: 'S', body: 'B', dayOffset: 0, sendMode: 'auto', enabled: 1 }));
   const model = {
     list: () => rows,
     findById: (id) => rows.find((r) => r.id === Number(id)),

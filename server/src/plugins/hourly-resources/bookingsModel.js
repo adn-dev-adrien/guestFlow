@@ -920,12 +920,16 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     database.prepare('UPDATE resource_bookings SET invoiceAutoState = ?, invoiceAutoError = ? WHERE id = ?').run(auto ? auto.state : null, auto ? auto.error || null : null, id);
   }
 
-  // The bookings whose invoice at payment is still to make: `pending` ones, and the ones that asked for an address once a whole one is on the booking.
+  // The bookings whose invoice at payment is still to make: the `pending` ones.
   // `since` (ISO day) bounds it to the sessions of the last 60 days, the window `invoicedToWatch` keeps.
   function autoInvoicesToRetry({ since = null } = {}) {
-    return database.prepare(`SELECT rb.id FROM resource_bookings rb LEFT JOIN read_clients c ON c.id = rb.clientId
-      WHERE rb.qontoInvoiceId IS NULL AND rb.date >= COALESCE(?, date('now', '-60 days')) AND (rb.invoiceAutoState = 'pending'
-      OR (rb.invoiceAutoState = 'needs-address' AND COALESCE(NULLIF(c.street, ''), NULLIF(c.address, '')) IS NOT NULL AND COALESCE(c.postalCode, '') <> '' AND COALESCE(c.city, '') <> '')) ORDER BY rb.id`).all(since).map((r) => r.id);
+    return database.prepare(`SELECT rb.id FROM resource_bookings rb
+      WHERE rb.qontoInvoiceId IS NULL AND rb.date >= COALESCE(?, date('now', '-60 days')) AND rb.invoiceAutoState = 'pending' ORDER BY rb.id`).all(since).map((r) => r.id);
+  }
+
+  // Sale-invoice-billing-address rule 13 — when the invoice reached the customer, by either mail: never sent twice.
+  function setInvoiceMailed(id, at) {
+    database.prepare('UPDATE resource_bookings SET invoiceMailedAt = COALESCE(invoiceMailedAt, ?) WHERE id = ?').run(at, Number(id));
   }
 
   function markInvoiceCancelled(id) {
@@ -979,6 +983,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     setAttachment,
     markInvoiceCancelled,
     setAutoInvoice,
+    setInvoiceMailed,
     autoInvoicesToRetry,
     invoicedToWatch,
     standaloneSales,

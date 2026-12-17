@@ -131,7 +131,7 @@ const BOOKING_COLUMNS_V2 = [
   ['attachmentLastError', 'TEXT'],
 ];
 
-// specs/accounting/online-sale-invoices.md §5 — the state of an invoice issued at payment: `pending` (retried hourly), `needs-address` (Qonto asked for one), `failed` (refused, not retried).
+// specs/accounting/online-sale-invoices.md §5 — the state of an invoice issued at payment: `pending` (retried hourly), `failed` (refused, not retried).
 // They sit with the invoice columns above: every place that creates the table for the invoice reads them.
 const AUTO_INVOICE_COLUMNS = [['invoiceAutoState', 'TEXT'], ['invoiceAutoError', 'TEXT']];
 
@@ -505,6 +505,19 @@ function bookingsInvitationSent(db) {
     ) WHERE invitationSentAt IS NULL`);
 }
 
+// specs/accounting/sale-invoice-billing-address.md §5 — when the invoice reached the customer (`invoiceMailedAt`, copied from the mails sent by hand), and the end of `needs-address`:
+// the bookings that waited for an address go back to `pending`, the next hourly pass invoices them (the placeholder covers what is missing).
+function bookingsInvoiceMailed(db) {
+  if (!hasTable(db, 'resource_bookings')) return;
+  if (!hasColumn(db, 'resource_bookings', 'invoiceMailedAt')) db.exec('ALTER TABLE resource_bookings ADD COLUMN invoiceMailedAt TEXT');
+  if (hasColumn(db, 'email_log', 'mailKey')) {
+    db.exec(`UPDATE resource_bookings SET invoiceMailedAt = (
+        SELECT MAX(l.sentAt) FROM read_email_log l WHERE l.mailKey = 'bath-invoice:' || resource_bookings.id AND l.status = 'sent'
+      ) WHERE invoiceMailedAt IS NULL`);
+  }
+  if (hasColumn(db, 'resource_bookings', 'invoiceAutoState')) db.exec("UPDATE resource_bookings SET invoiceAutoState = 'pending' WHERE invoiceAutoState = 'needs-address'");
+}
+
 function migrationsFor(rateOf) {
   return [
     { name: 'tables_v1', up: createTables },
@@ -533,6 +546,7 @@ function migrationsFor(rateOf) {
     { name: 'resource_bookings_invitation_sent_v23', up: bookingsInvitationSent },
     { name: 'hourly_resource_push_log_v24', up: createPushLogTable },
     { name: 'resource_session_orders_promo_v25', up: sessionOrdersPromo },
+    { name: 'resource_bookings_invoice_mailed_v26', up: bookingsInvoiceMailed },
   ];
 }
 

@@ -20,7 +20,7 @@ const SYSTEM = 'system';
 const refused = (code) => Object.assign(new Error(code), { code });
 
 function createReceipt({
-  vouchers, orders, movements, campaigns, documents, decrypt, transaction, sendTemplate, pageUrl, notify = () => {}, now = () => new Date(),
+  vouchers, orders, movements, campaigns, documents, decrypt, transaction, sendTemplate, pageUrl, notify = () => {}, now = () => new Date(), invoiceFile = async () => null,
 }) {
   const inflight = new Map();
 
@@ -53,6 +53,8 @@ function createReceipt({
     const plain = decrypt(voucher.codeEncrypted);
     if (!plain.ok) throw refused('CODE_UNREADABLE');
     const pdf = await documents.voucherPdf(voucher);
+    // Sale-invoice-billing-address rule 11 — the invoice travels with the voucher when it exists now; a failure to read it never holds the voucher back.
+    const invoice = await invoiceFile(voucher).catch(() => null);
     const title = titleOf(voucher);
     const link = linkOf(voucher);
     // Rule 19 — the facts are built for the side the core really uses (a template without English leaves in French, facts included).
@@ -66,7 +68,10 @@ function createReceipt({
         to: address,
         lang: voucher.language === 'en' ? 'en' : 'fr',
         vars: factsIn,
-        attachments: [{ filename: `${voucher.number}.pdf`, content: pdf, contentType: 'application/pdf' }],
+        attachments: [
+          { filename: `${voucher.number}.pdf`, content: pdf, contentType: 'application/pdf' },
+          ...(invoice ? [{ filename: invoice.fileName, content: Buffer.from(invoice.bytes), contentType: 'application/pdf' }] : []),
+        ],
         key: `gift-voucher:${voucher.id}`,
         record: {
           automatic: actor === SYSTEM,
@@ -88,6 +93,7 @@ function createReceipt({
     if (done && done.skipped === 'disabled') return { sent: false };
     transaction(() => {
       vouchers.setMail(voucher.id, { sentAt: now().toISOString() });
+      if (invoice && !voucher.invoiceMailedAt) vouchers.setInvoiceMailed(voucher.id, now().toISOString());
       movements.append({
         voucherId: voucher.id, kind: 'mail', actor, idempotencyKey, note: to && to !== voucher.email ? `Renvoyé à ${to}` : null,
       });
@@ -96,9 +102,11 @@ function createReceipt({
   }
 
   /** The receipt of a voucher sold on the site: at most one at a time per voucher, never twice once it has left. */
-  function deliverReceipt(voucherId) {
+  function deliverReceipt(voucherId, { after = null } = {}) {
     if (inflight.has(voucherId)) return inflight.get(voucherId);
     const run = (async () => {
+      // Sale-invoice-billing-address rule 12 — `after` is what the mail waits for (the voucher's invoice, at most 30 s): it counts as in flight from now on.
+      if (after) await after;
       const voucher = vouchers.find(voucherId);
       if (!voucher || voucher.source !== 'site' || voucher.mailSentAt || voucher.cancelledAt) return;
       try {

@@ -21,6 +21,7 @@ const sdk = require('../sdk');
 const rules = require('./voucherRules');
 const campaignRules = require('./campaignRules');
 const { createIdeas } = require('./ideas');
+const { readBilling } = require('./billing');
 const { createExtrasPricing } = require('./extrasPricing');
 const { OFFERED_NOTE } = require('./issuance');
 
@@ -518,9 +519,9 @@ function createOfferService({
 
   /**
    * Rules 18, 41 and site-outside-resource-booking rule 32 — who the voucher is for (first and last name, both required) and from, the message and the e-mail. `emailRequired` for a site order and a payment link; `legacyName` (public orders only) still takes the single `recipientName` of a connector before 1.24.0 as the first name, optional as it was.
-   * → `{ ok, value }` | `{ ok: false, code, field? }`.
+   * `billing` (site orders) also reads the buyer's billing details (`billing.js`). → `{ ok, value }` | `{ ok: false, code, field?, message? }`.
    */
-  function partiesOf(rawBody, { emailRequired, legacyName = false }) {
+  function partiesOf(rawBody, { emailRequired, legacyName = false, billing = false }) {
     const legacy = legacyName && rawBody.recipientFirstName === undefined && rawBody.recipientLastName === undefined && rawBody.recipientName !== undefined && rawBody.recipientName !== null;
     const body = legacy ? { ...rawBody, recipientFirstName: rawBody.recipientName, recipientLastName: '' } : rawBody;
     const names = [['recipientFirstName', 'RECIPIENT_FIRST_NAME_REQUIRED'], ['recipientLastName', 'RECIPIENT_LAST_NAME_REQUIRED']];
@@ -536,9 +537,16 @@ function createOfferService({
     if (body.email !== undefined && body.email !== null && typeof body.email !== 'string') return { ok: false, code: 'EMAIL_INVALID' };
     const email = typeof body.email === 'string' ? body.email.trim() : '';
     if (email.length > MAX_EMAIL || (emailRequired && !email) || (email && !EMAIL.test(email))) return { ok: false, code: 'EMAIL_INVALID' };
+    // Sale-invoice-billing-address rules 1-2 — a site order carries its billing details, judged here; a connector older than the « Facturation » group sends none, and the placeholder covers it.
+    let billed = null;
+    if (billing && body.billing !== undefined) {
+      billed = readBilling(body.billing);
+      if (!billed.ok) return { ok: false, code: 'BILLING_INVALID', field: billed.field, message: billed.message };
+    }
     return {
       ok: true,
       value: {
+        ...(billed ? { billing: billed.value } : {}),
         recipientFirstName: clean(body.recipientFirstName), recipientLastName: clean(body.recipientLastName), senderName: clean(body.senderName), message: clean(body.message), email, language: body.language === 'en' ? 'en' : 'fr',
       },
     };

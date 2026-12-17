@@ -20,6 +20,7 @@ const RETRIED_CODES = new Set(['ISSUER_FAILED', 'ISSUER_UNAVAILABLE', 'ISSUER_RE
 // A 4xx validation answer (`ISSUER_REFUSED`) carries Qonto's own message and would be refused again: shown, not retried.
 const GIVEN_UP_CODES = new Set(['ISSUER_AMOUNT_MISMATCH', 'ISSUER_AMOUNT_UNREACHABLE', 'ISSUER_REFUSED']);
 const AUTO_RETRY_DAYS = 60;
+const MAIL_RETRY_DAYS = 2;
 const PDF_PENDING_MESSAGE = 'PDF pas encore prêt chez Qonto. Réessayer dans un instant.';
 const { toCents: cents } = sdk.coreModule('money');
 const dayMs = 86400000;
@@ -80,7 +81,9 @@ function documentInvoiceRefusal(row, money, issuer, { basis = null } = {}) {
   return null;
 }
 
-function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModule('invoiceIssuers').current(), now = () => new Date(), logger = console }) {
+function createInvoicing({
+  bookings, visits = null, issuers = () => sdk.coreModule('invoiceIssuers').current(), now = () => new Date(), logger = console, onIssued = async () => {},
+}) {
   // Rule 14 — one item per money line of the breakdown; the deductions go as one discount.
   // Loop t5 B5-2 (pricing-components rule 62, outside-visit rule 56 e) — the journal books the booking as ONE line, its HT the net of its TTC: every item
   // and the discount name the `booking:` group, so the issuer sends them with that VAT (20 € − 15 € at 10 % → 0,45, not Qonto's per-line 0,46).
@@ -190,6 +193,7 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
       markPending: Boolean(issued.markPending),
     });
     await joinAfterIssue(id);
+    invoiceLater(id);
     return { ok: true, invoice: bookings().findById(id).invoice };
   }
 
@@ -197,9 +201,9 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
 
   function issueFailure(id, err) {
     const known = {
-      ISSUER_NEEDS_ADDRESS: 422, ISSUER_REAUTH: 409, ISSUER_AMOUNT_MISMATCH: 502, ISSUER_AMOUNT_UNREACHABLE: 422, ISSUER_REFUSED: 422,
+      ISSUER_REAUTH: 409, ISSUER_AMOUNT_MISMATCH: 502, ISSUER_AMOUNT_UNREACHABLE: 422, ISSUER_REFUSED: 422,
     }[err && err.code];
-    if (known) return { error: err.message, status: known, code: err.code === 'ISSUER_NEEDS_ADDRESS' ? 'QONTO_NEEDS_ADDRESS' : err.code };
+    if (known) return { error: err.message, status: known, code: err.code };
     logger.error(`[hourly-resources] invoice of booking ${id} failed:`, err && err.message);
     return { error: 'Qonto n’a pas répondu : la facture n’est pas créée, le paiement reste enregistré.', status: 502, code: 'ISSUER_FAILED' };
   }
@@ -297,7 +301,13 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
       markPending: Boolean(issued.markPending),
     });
     await joinAfterIssue(id);
+    invoiceLater(id);
     return { ok: true, invoice: bookings().findById(id).invoice };
+  }
+
+  /** Sale-invoice-billing-address rule 13 — the customer's copy of an invoice just issued, never able to fail the issue. */
+  function invoiceLater(id) {
+    Promise.resolve().then(() => onIssued(id)).catch((err) => logger.warn(`[hourly-resources] invoice mail of booking ${id}:`, err && err.message));
   }
 
   /**
@@ -377,7 +387,10 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
   }
 
   // Rules 1-2 — one issue at a time per booking: the payment's own call, the hourly retry and the operator's click may overlap.
-  const issuing = new Set();
+  const issuing = new Map();
+
+  /** Sale-invoice-billing-address rule 12 — the invoice being issued for this booking right now, or nothing: what the confirmation of a session waits for. */
+  const issuingNow = (id) => issuing.get(Number(id)) || Promise.resolve();
 
   /**
    * Rule 1 — a session paid online is invoiced right after its booking commits. Never throws, never touches the booking or its payment: what Qonto refuses is recorded on the
@@ -385,7 +398,16 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
    */
   async function issueAtPayment(id) {
     if (issuing.has(id)) return { skipped: true };
-    issuing.add(id);
+    const run = issueAtPaymentNow(id);
+    issuing.set(id, run);
+    try {
+      return await run;
+    } finally {
+      issuing.delete(id);
+    }
+  }
+
+  async function issueAtPaymentNow(id) {
     try {
       const raw = bookings().rawById(id);
       if (!raw || (raw.qontoInvoiceId && !raw.invoiceCancelledAt)) return { skipped: true };
@@ -406,14 +428,11 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
       logger.error(`[hourly-resources] invoice at payment of booking ${id} failed:`, err && err.message);
       bookings().setAutoInvoice(id, { state: 'pending', error: 'Qonto n’a pas répondu : nouvel essai dans l’heure.' });
       return { pending: true };
-    } finally {
-      issuing.delete(id);
     }
   }
 
-  // Rule 2 — `ISSUER_NEEDS_ADDRESS` is not retried: the booking asks for the address. A refusal of the rule-13 kind (nothing to invoice, a stay's session…) leaves nothing to show.
+  // Rule 2 — a refusal of the rule-13 kind (nothing to invoice, a stay's session…) leaves nothing to show.
   function autoStateOf(result) {
-    if (result.code === 'QONTO_NEEDS_ADDRESS') return { state: 'needs-address', error: result.error };
     if (RETRIED_CODES.has(result.code)) return { state: 'pending', error: result.error };
     if (GIVEN_UP_CODES.has(result.code)) return { state: 'failed', error: result.error };
     return null;
@@ -497,6 +516,14 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
     }
   }
 
+  /** Sale-invoice-billing-address rule 11 — the invoice's PDF for the mail that carries the confirmation: `{ bytes, fileName }`, or null while there is none (not issued, cancelled, not rendered yet). */
+  async function invoiceFile(id) {
+    const raw = bookings().rawById(id);
+    if (!raw || !raw.qontoInvoiceId || raw.invoiceCancelledAt) return null;
+    const pdf = await invoicePdf(id);
+    return pdf && pdf.bytes ? pdf : null;
+  }
+
   /** Rule 25 — where the operator opens the invoice in Qonto's web app. */
   async function invoiceAppUrl(id) {
     const raw = bookings().rawById(id);
@@ -528,6 +555,10 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
         // Rule 47 (R36-EXT-1) — the attachment never waits on the mark: a mark Qonto keeps refusing stops nothing else.
         // eslint-disable-next-line no-await-in-loop
         if (row.payment && row.payment.hasCard && row.invoice.attachment.state === 'pending') await attach(row.id);
+        // Sale-invoice-billing-address rule 13 — a customer's copy that could not leave when the invoice was issued (its PDF not rendered yet) is tried again for two days.
+        const issuedAt = Date.parse(`${String(row.invoiceIssuedAt || '').replace(' ', 'T')}Z`);
+        // eslint-disable-next-line no-await-in-loop
+        if (!row.invoiceMailedAt && now().getTime() - issuedAt < MAIL_RETRY_DAYS * dayMs) await onIssued(row.id);
       } catch (err) {
         logger.warn(`[hourly-resources] invoice watch of booking ${row.id}:`, err && err.message);
       }
@@ -551,7 +582,7 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
   }
 
   return {
-    issue, issueAtPayment, invoiceability, draftInvoiceability, attach, watch, requestOf, documentRequestOf, routeOf, decorate, invoicePdf, invoiceAppUrl,
+    issue, issueAtPayment, issuingNow, invoiceFile, invoiceability, draftInvoiceability, attach, watch, requestOf, documentRequestOf, routeOf, decorate, invoicePdf, invoiceAppUrl,
   };
 }
 

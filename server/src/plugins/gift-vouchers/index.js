@@ -123,6 +123,7 @@ function buildGiftVouchersApi({
   // The outside bookings of the resource's plugin (free slots, a 15-minute hold, a booking), asked for each time: null while that plugin is off.
   resources = () => sdk.core.resourceBookingOffer(),
   address = () => '',
+  invoiceWaitMs = undefined,
 }) {
   const vouchers = createVouchersModel(db);
   const orders = createOrdersModel(db, { now });
@@ -150,14 +151,19 @@ function buildGiftVouchersApi({
   const ipOf = (req) => pow.ipKeyOf(req.visitor && req.visitor.ip ? req.visitor.ip : req.ip) || 'unknown';
 
   const receipt = createReceipt({
-    vouchers, orders, movements, campaigns, documents, decrypt, transaction, sendTemplate, pageUrl, notify, now,
+    vouchers, orders, movements, campaigns, documents, decrypt, transaction, sendTemplate, pageUrl, notify, now, invoiceFile: (voucher) => invoicing.invoiceFile(voucher.id),
   });
   const books = createBooks({ vouchers, refunds });
   // specs/accounting/online-sale-invoices.md — the Qonto invoice of each voucher sold, and its e-mail.
   const invoicing = createVoucherInvoicing({
-    db, vouchers, movements, campaigns, now, issuers, payments: corePayments && (() => corePayments),
+    db, vouchers, movements, campaigns, now, issuers, payments: corePayments && (() => corePayments), onIssued: (voucher) => invoiceLater(voucher),
   });
   const invoiceMail = createVoucherInvoiceMail({ vouchers, campaigns, invoicing, sendTemplate });
+  // Sale-invoice-billing-address rule 13 — an invoice issued after the voucher's mail left goes to the buyer alone; a site voucher whose mail is still on its way carries it instead.
+  async function invoiceLater(voucher) {
+    if (voucher.source === 'site' && !voucher.mailSentAt && !voucher.cancelledAt) await receipt.deliverReceipt(voucher.id);
+    await invoiceMail.sendAuto(voucher.id);
+  }
   const proof = createProof({ pow, secret: powSecret });
   const check = buildPublicCheckController({
     vouchers, checks, limits: checkLimits, pepper, proof, ipOf, now, respond,
@@ -193,7 +199,7 @@ function buildGiftVouchersApi({
     vouchers, movements, redemption, pepper, transaction, stayOf, collectedCents, receipts, now,
   });
   const orderPaid = createOrderPaid({
-    orders, movements, issuance, receipt, terms, vouchers, campaigns, notify, invoicing,
+    orders, movements, issuance, receipt, terms, vouchers, campaigns, notify, invoicing, invoiceWaitMs,
   });
   const offer = buildPublicOrdersController({
     onFreeIssued: (voucherId) => orderPaid.afterIssued(voucherId),

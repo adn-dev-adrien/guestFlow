@@ -21,6 +21,9 @@
 const { randomUUID } = require('crypto');
 const { withRetry, resolveRetryOptions } = require('./httpRetry');
 
+// Stands in for a billing detail the buyer did not give (specs/accounting/sale-invoice-billing-address.md rule 7).
+const BILLING_PLACEHOLDER = '.';
+
 const SANDBOX_HOSTS = { oauth: 'https://oauth-sandbox.staging.qonto.co', api: 'https://thirdparty-sandbox.staging.qonto.co' };
 const PROD_HOSTS = { oauth: 'https://oauth.qonto.com', api: 'https://thirdparty.qonto.com' };
 
@@ -410,18 +413,19 @@ function buildQontoClient(config = {}) {
     // ----- Invoices of sales outside a stay (specs/resources/resource-booking-pricing-and-invoicing.md rules 14, 17) -----
     // Scopes: `client.write`, `client_invoices.read`, `client_invoice.write`, `attachment.write` (INVOICING_SCOPES).
 
-    // A private person. The billing address goes only when it is whole: Qonto refuses a partial one, and whether it
-    // accepts none at all is measured, not assumed (rule 25, Q2) — the caller reads the refusal.
-    async createIndividualClient({ accessToken, firstName, lastName, email, street, postcode, city, countryCode = 'FR', idempotencyKey }) {
-      const whole = [street, postcode, city].every((v) => String(v || '').trim() !== '');
+    // A private person. Qonto refuses an invoice without a whole billing address (422, measured on BC-2026-0004), so
+    // every missing field is sent as a discreet placeholder (specs/accounting/sale-invoice-billing-address.md rule 7).
+    async createIndividualClient({ accessToken, firstName, lastName, email, street, postcode, city, countryCode, idempotencyKey }) {
+      const filled = (v) => String(v || '').trim() || BILLING_PLACEHOLDER;
+      const last = filled(lastName);
       const payload = {
         kind: 'individual',
-        first_name: String(firstName || '').trim() || String(lastName),
-        last_name: String(lastName),
+        first_name: String(firstName || '').trim() || last,
+        last_name: last,
         currency: 'EUR',
         locale: 'fr',
         ...(email ? { email: String(email) } : {}),
-        ...(whole ? { billing_address: { street_address: String(street), zip_code: String(postcode), city: String(city), country_code: String(countryCode) } } : {}),
+        billing_address: { street_address: filled(street), zip_code: filled(postcode), city: filled(city), country_code: String(countryCode || '').trim() || 'FR' },
       };
       const headers = { ...apiHeaders(accessToken), 'X-Qonto-Idempotency-Key': idempotencyKey || randomUUID() };
       const json = await send(`${apiBase}/v2/clients`, { method: 'POST', headers, body: JSON.stringify(payload) }, 'create individual client');
