@@ -59,18 +59,19 @@ function optionsPricedByMoment(db) {
 }
 
 // Rule 4 of specs/options/option-day-evening-prices.md — an option priced by moment ignores the lodging's own price (`byMoment`; its free units stay).
+// A subquery, not a JOIN: with bound parameters the JOIN picked a slow plan (measured 10x on a hot path).
 function findOptionPriceWithFreeUnits(db, optionId, propertyId) {
   if (optionsPricedByMoment(db)) {
-    return rowOrUndefined(db, `SELECT p.price, p.freeUnits, o.momentPricing = 1 AS byMoment
-      FROM read_property_option_prices p JOIN read_options o ON o.id = p.optionId WHERE p.optionId = ? AND p.propertyId = ?`, optionId, propertyId);
+    return rowOrUndefined(db, `SELECT p.price, p.freeUnits, (SELECT o.momentPricing = 1 FROM read_options o WHERE o.id = p.optionId) AS byMoment
+      FROM read_property_option_prices p WHERE p.optionId = ? AND p.propertyId = ?`, optionId, propertyId);
   }
   return rowOrUndefined(db, 'SELECT price, freeUnits FROM read_property_option_prices WHERE optionId = ? AND propertyId = ?', optionId, propertyId);
 }
 
 function findOptionPrice(db, optionId, propertyId) {
   if (optionsPricedByMoment(db)) {
-    return rowOrUndefined(db, `SELECT p.price, o.momentPricing = 1 AS byMoment
-      FROM read_property_option_prices p JOIN read_options o ON o.id = p.optionId WHERE p.optionId = ? AND p.propertyId = ?`, optionId, propertyId);
+    return rowOrUndefined(db, `SELECT p.price, (SELECT o.momentPricing = 1 FROM read_options o WHERE o.id = p.optionId) AS byMoment
+      FROM read_property_option_prices p WHERE p.optionId = ? AND p.propertyId = ?`, optionId, propertyId);
   }
   return rowOrUndefined(db, 'SELECT price FROM read_property_option_prices WHERE optionId = ? AND propertyId = ?', optionId, propertyId);
 }
