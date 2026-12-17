@@ -8,16 +8,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Database = require('better-sqlite3');
 
-require('../db/bootstrap').wirePorts();
-const { paidPaymentsOf } = require('../domains/payments/utils/stayPaymentsRead');
-const { refreshReadViews } = require('../db/readViews');
-const { MIGRATIONS } = require('../plugins/stay-invoices/migrations');
-const { create: createModel } = require('../plugins/stay-invoices/stayInvoicesModel');
-const { createStayInvoicing, START } = require('../plugins/stay-invoices/invoicing');
-const { buildModel: buildInstallmentsModel } = require('../domains/payments/models/installmentsModel');
-const { recordInstallmentPayment } = require('../domains/payments/utils/installmentPayment');
+require('../../../db/bootstrap').wirePorts();
+const { paidPaymentsOf } = require('../../../domains/payments/utils/stayPaymentsRead');
+const { refreshReadViews } = require('../../../db/readViews');
+const { MIGRATIONS } = require('../migrations');
+const { create: createModel } = require('../stayInvoicesModel');
+const { createStayInvoicing, START } = require('../invoicing');
+const { buildModel: buildInstallmentsModel } = require('../../../domains/payments/models/installmentsModel');
+const { recordInstallmentPayment } = require('../../../domains/payments/utils/installmentPayment');
 
-const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
+const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
 const quiet = { log() {}, warn() {}, error() {} };
 
 function setup({ platform = 'direct', client = { firstName: 'Camille', lastName: 'Test', email: 'camille@example.fr' }, mailAuto = false } = {}) {

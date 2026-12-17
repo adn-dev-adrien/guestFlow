@@ -109,6 +109,7 @@ const PLUGIN_SETTINGS_PLACES = Object.freeze({
   [GIFT_VOUCHERS]: '/parametres/bons-cadeaux',
   [DOMAIN_PRIVATIZATION]: `${INTEGRATIONS}?tab=${DOMAIN_PRIVATIZATION}`,
   [PROMO_CODES]: '/codes-promo',
+  [STAY_INVOICES]: null,
 });
 
 // specs/plugins/plugin-removal-resilience.md rule 1 — what a page says of the plugin it depends on when this

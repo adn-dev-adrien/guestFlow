@@ -13,7 +13,8 @@
   "sdk": "^2.90.0",
   "changelog": {
     "1.0.0": [
-      "Première version : chaque paiement reçu d’un séjour direct reçoit sa facture Qonto, jointe au virement ou à l’encaissement en ligne et envoyée au client."
+      "Première version : chaque paiement reçu d’un séjour direct reçoit sa facture Qonto, jointe au virement ou à l’encaissement en ligne et envoyée au client.",
+      "Demande le SDK 2.90.0 de GuestFlow."
     ]
   }
 }
