@@ -22,7 +22,7 @@ function receive(req, res, next) {
   upload.single('file')(req, res, (error) => {
     if (!error) return next();
     const message = error.code === 'LIMIT_FILE_SIZE'
-      ? `Image trop volumineuse (${images.MAX_UPLOAD_BYTES / 1024 / 1024} Mo au plus).`
+      ? 'Image trop volumineuse (4,5 Mo au plus).'
       : 'Une seule image à la fois, avec son nom et son usage.';
     return res.status(400).json({ error: message, code: 'UPLOAD_INVALID' });
   });

@@ -211,4 +211,6 @@ function createRecipe({
   return { exportCampaign, importArchive };
 }
 
-module.exports = { createRecipe, FORMAT, VERSION, MAX_RECIPE_BYTES, TOO_HEAVY };
+module.exports = {
+  createRecipe, FORMAT, VERSION, MAX_RECIPE_BYTES, MAX_JSON_BYTES, TOO_HEAVY,
+};

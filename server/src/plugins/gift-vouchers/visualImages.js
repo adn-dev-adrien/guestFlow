@@ -13,7 +13,8 @@ const MIN_HEIGHT = 1748;
 const A6_RATIO = 105 / 148;
 const RATIO_TOLERANCE = 0.02;
 const MAX_PIXELS = 100 * 1000 * 1000;
-const MAX_UPLOAD_BYTES = 30 * 1024 * 1024;
+// Two visuals and the JSON fit a recipe (MAX_RECIPE_BYTES, 10 MB): a campaign always exports into a recipe the import takes back.
+const MAX_UPLOAD_BYTES = 4.5 * 1024 * 1024;
 const EXTENSIONS = Object.freeze({ jpeg: '.jpg', png: '.png' });
 const THUMBNAIL_WIDTH = 480;
 
