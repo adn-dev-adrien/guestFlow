@@ -3,7 +3,6 @@
 // created since and not sold outside, and — for a lodging with no stay — after a later change of the guests' rates.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 const { requirePlugins } = require('../../sdk/testing');
 
 if (!requirePlugins(['hourly-resources'])) return;
@@ -11,13 +10,11 @@ if (!requirePlugins(['hourly-resources'])) return;
 const head = require('../bookingPricing');
 const master = require('./masterBookingPricing.oracle');
 const { explicitHourlyRates } = require('../migrations');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, insertRow } = require('../../../tests/testDb');
 
 const COLUMNS = ['id', 'name', 'price', 'priceType', 'showsPlanningCard', 'sellableExternally', 'slotDuration', 'openTime', 'closeTime', 'minimumUsageMinutes', 'hourlyEveningStart', 'hourlyEveningRate',
   'hourlyNextDayRate', 'hourlyNextEveningRate', 'hourlyExternalDayRate', 'hourlyExternalEveningRate', 'hourlyExternalNextDayRate', 'hourlyExternalNextEveningRate',
   'hourlyExternalWeekendDayRate', 'hourlyExternalWeekendEveningRate', 'hourlyExternalWeekendNextDayRate', 'hourlyExternalWeekendNextEveningRate'];
-const INTEGERS = ['id', 'showsPlanningCard', 'sellableExternally', 'slotDuration', 'minimumUsageMinutes'];
-const TEXTS = ['name', 'priceType', 'openTime', 'closeTime', 'hourlyEveningStart'];
 const base = { priceType: 'per_hour', showsPlanningCard: 1, sellableExternally: 1, minimumUsageMinutes: 60, openTime: '08:00', closeTime: '23:00' };
 const ROWS = [
   { ...base, id: 1, name: 'production bath', price: 30, slotDuration: 60, openTime: '11:00', closeTime: '22:00', hourlyEveningStart: '20:00', hourlyEveningRate: 50, hourlyExternalDayRate: 50, hourlyExternalEveningRate: 70 },
@@ -30,11 +27,8 @@ const ROWS = [
   { ...base, id: 8, name: 'not sold outside, outside unset', sellableExternally: 0, price: 30, slotDuration: 30, hourlyEveningStart: '20:00', hourlyEveningRate: 50, hourlyNextDayRate: 30, hourlyNextEveningRate: 50, hourlyExternalDayRate: 0, hourlyExternalEveningRate: 0 },
   { ...base, id: 9, name: 'not sold outside, outside set', sellableExternally: 0, price: 30, slotDuration: 60, hourlyEveningStart: '20:00', hourlyEveningRate: 50, hourlyExternalDayRate: 50, hourlyExternalEveningRate: 70 },
 ];
-const db = new Database(':memory:');
-shimReadViews(db);
-db.exec(`CREATE TABLE resources (${COLUMNS.map((c) => `${c} ${INTEGERS.includes(c) ? 'INTEGER' : (TEXTS.includes(c) ? 'TEXT' : 'REAL')}`).join(', ')})`);
-const insert = db.prepare(`INSERT INTO resources (${COLUMNS.join(',')}) VALUES (${COLUMNS.map((c) => `@${c}`).join(',')})`);
-ROWS.forEach((row) => insert.run(Object.fromEntries(COLUMNS.map((c) => [c, row[c] === undefined ? null : row[c]]))));
+const db = testDb();
+ROWS.forEach((row) => insertRow(db, 'resources', Object.fromEntries(COLUMNS.map((c) => [c, row[c] === undefined ? null : row[c]]))));
 explicitHourlyRates(db);
 const MIGRATED = Object.fromEntries(db.prepare('SELECT * FROM resources').all().map((row) => [row.id, row]));
 
@@ -107,11 +101,8 @@ test('the migration fills an outside first hour only for a resource sold outside
   assert.equal(MIGRATED[9].hourlyExternalDayRate, 50, 'and keeps its week columns as they are');
   assert.equal(MIGRATED[4].hourlyExternalDayRate, 30);
   assert.equal(MIGRATED[1].hourlyExternalWeekendDayRate, 50);
-  const again = new Database(':memory:');
-  shimReadViews(again);
-  again.exec(`CREATE TABLE resources (${COLUMNS.map((c) => `${c} ${INTEGERS.includes(c) ? 'INTEGER' : (TEXTS.includes(c) ? 'TEXT' : 'REAL')}`).join(', ')})`);
-  again.prepare(`INSERT INTO resources (${COLUMNS.join(',')}) VALUES (${COLUMNS.map((c) => `@${c}`).join(',')})`)
-    .run(Object.fromEntries(COLUMNS.map((c) => [c, { ...ROWS[0], hourlyExternalWeekendDayRate: 99 }[c] ?? null])));
+  const again = testDb();
+  insertRow(again, 'resources', Object.fromEntries(COLUMNS.map((c) => [c, { ...ROWS[0], hourlyExternalWeekendDayRate: 99 }[c] ?? null])));
   explicitHourlyRates(again);
   assert.equal(again.prepare('SELECT hourlyExternalWeekendDayRate AS d FROM resources').get().d, 99, 'a captured weekend value is never overwritten');
   const once = again.prepare('SELECT * FROM resources').all();
