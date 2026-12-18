@@ -59,7 +59,7 @@ followed at the laundry and in the stock.
    ([non-card-option-served-persons.md](../options/non-card-option-served-persons.md)), is opened to the
    website, the guest app and the arrival SAS. Same bounds, same follow rule.
 7. The count is editable on the reservation fiche (create, edit, quote, mid-stay note), in the arrival SAS,
-   on the website and in the guest app. Prices and bounds come from the server.
+   and in the guest app (the website: bath linen only, rule 20). Prices and bounds come from the server.
 7bis. The fiche's row holds stay bathrobes + the sessions' managed bathrobes (per-person-equipment rule
    20). Rules 4-5 govern the stay part only; the field shows the stay part, with the sessions' part beside
    it (« + 3 pour le bain »). A session's counter still starts at 0, even if the stay has bathrobes.
@@ -68,7 +68,11 @@ followed at the laundry and in the stock.
 
 20. Website (booking drawer, quote), guest-app shop, reservation fiche, devis PDF, invoice and reports read
    the catalogue: the option appears once its properties are set (and « Vendu dans l’app » for the app).
-   No code names the bathrobe there. Tests pin the site projection and the shop.
+   No code names the bathrobe there. Tests pin the site projection and the shop. **Exception (2026-12-18):
+   the lodging tunnel of the website never offers the bathrobe** — it is sold with the bath, at the arrival SAS
+   and in the guest app. `publicSelectableOptions` leaves out every `countsAsBathrobe` option: not listed by
+   `GET /properties/:id/options`, refused by `POST /quote` and `POST /booking-requests` (422), absent from
+   the quote's `optionCounts`.
 8. **Arrival SAS** — the « Linge de toilette » step becomes « Linge de toilette et peignoirs » when both are
    offerable. One page, one row per article: price, add toggle and, once added, a − n + count; then
    « Continuer ». Only one offerable: that article alone, same row. None offerable: no step.
@@ -201,7 +205,7 @@ price, the bath's base price stays as is); sessions counted at the laundry; J-2 
 - **Price (rule 2).** The stay's row is priced by the engine at the property's price; the session editor's `GET /api/resources/:id/equipment-price` takes `propertyId` for the same figure; an outside customer's line is the base price.
 - **Laundry.** A stay's bathrobes = its rows minus the units its sessions manage (the hook's hosted rows name the stay), or adults + teens for an internal property default; a session is out on its date and dirty at its end, so it reaches the laundry window of the next day. Windows and the engine read the same code (`plugins/linen/bathrobeUnits.js`). With the hourly-resources plugin off, the sessions' units are read from the stored sessions (core module `sessionEquipment.storedTotal`), so a row's session units are still not the stay's.
 - **Emails.** The row is not confirmed when its units are all the sessions' (`facts.bathrobeSessionUnits`).
-- **Site and app.** Public option line: optional `persons` (1..999, else 422 on `options[i].persons`); on the bathrobe the connector's `quantity` is not read. The quote answers `optionCounts: [{ optionId, kind: 'persons' | 'bathrobes', selected, default, min, max }]`. The guest shop item carries `count: { kind, default, min, max }`; the order's `quantity` is that count.
+- **Site and app.** Public option line: optional `persons` (1..999, else 422 on `options[i].persons`); the bathrobe is refused on the site (rule 20). The quote answers `optionCounts: [{ optionId, kind: 'persons', selected, default, min, max }]` (`bathrobes` only in the guest app). The guest shop item carries `count: { kind, default, min, max }`; the order's `quantity` is that count.
 - **Connector 1.31.0 (the drawer).** The booking drawer shows a « Nombre de peignoirs » / « Nombre de personnes servies » − / + under a taken option the quote announces in `optionCounts` (default, min and max read from the quote). An untouched count sends no `persons`; a touched one sends `persons`, and what the server clamps comes back as `selected` and replaces the typed value. Removing the option forgets the count. On a counted option the row's own stepper is a 0/1 toggle (the quote's `quantity` is the count there, not the « taken » flag). Against a GuestFlow with no `optionCounts` the row stays a plain option. The PHP proxy forwards the body whole, so `persons` passes. Strings `countBathrobes`, `countPersons` (FR, EN).
 - **Guest app 1.11.0 (the shop).** An item with `count` adds its default on « + », its sheet opens on the default (or the cart's count) with − / + from `min` to `max` (and the stock left), and replaces the cart line instead of adding to it. The order's `quantity` is that count; a per-person item (bath linen) sold by count is billed for that many persons, never count × party (`guest-app-order-counts.unit.test.js`).
 - **Mid-stay note.** The note's bathrobe field is the fiche's `TypedCountField`: a stale typed count is flagged by `typedCountAlerts` with the arrows applying the default, and « Revenir à N » puts a typed count back on the party.

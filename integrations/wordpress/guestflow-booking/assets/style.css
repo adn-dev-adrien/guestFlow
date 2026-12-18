@@ -231,8 +231,10 @@ button.gf-cal-day.gf-shake { animation: gf-shake .32s cubic-bezier(.36, .07, .19
 .gf-voucher { margin: 1rem 0; }
 .gf-voucher[hidden] { display: none; }
 .gf-voucher-row { display: flex; gap: .5rem; align-items: stretch; flex-wrap: wrap; }
-.gf-voucher-row .gf-input { flex: 1 1 14rem; min-width: 0; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
-.gf-voucher-row .gf-voucher-apply { min-height: 44px; }
+/* The field is drawn like the contact fields beside it (`.gf-field input`), so every box on the summary step has the same height. */
+.gf-voucher-row .gf-voucher-input { flex: 1 1 14rem; min-width: 0; min-height: 44px; padding: .55rem; border: 1px solid var(--gfb-border); border-radius: 8px; font: inherit; font-size: max(16px, 1em); background: #fff; color: inherit; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.gf-voucher-row .gf-voucher-input:focus { outline: 2px solid transparent; outline-offset: 1px; border-color: var(--gfb-accent); box-shadow: 0 0 0 3px var(--gfb-focus); }
+.gf-voucher .gf-voucher-apply { background: #fff; color: inherit; border: 1.5px solid currentColor; border-radius: 8px; padding: .55rem 1.2rem; font: inherit; font-weight: 600; cursor: pointer; min-height: 44px; }
 .gf-voucher-remove { background: none; border: 0; padding: .5rem; min-height: 44px; cursor: pointer; color: inherit; text-decoration: underline; }
 .gf-voucher-remove[hidden] { display: none; }
 .gf-summary-voucher span:last-child { color: var(--gfb-fill); }

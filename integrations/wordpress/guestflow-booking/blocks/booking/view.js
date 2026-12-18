@@ -1060,7 +1060,7 @@
       voucher.kind = kinds[0].kind;
       voucher.label = kinds[0].label;
       voucherInput = GF.el('input', {
-        type: 'text', class: 'gf-input', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '24', id: 'gf-voucher-code',
+        type: 'text', class: 'gf-voucher-input', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '24', id: 'gf-voucher-code',
         onInput: function () { voucherInput.value = VC.format(VC.normalise(voucherInput.value)); },
         onKeydown: function (e) { if (e.key === 'Enter') { e.preventDefault(); applyVoucher(); } },
       });
@@ -1068,7 +1068,8 @@
       voucherBox.appendChild(GF.el('label', { for: 'gf-voucher-code', class: 'gf-label' }, voucher.label));
       voucherBox.appendChild(GF.el('div', { class: 'gf-voucher-row' },
         voucherInput,
-        GF.el('button', { type: 'button', class: 'gf-btn gf-btn-alt gf-voucher-apply', onClick: applyVoucher }, GF.t('voucherApply')),
+        // Never `.gf-btn`: the drawer hides it and reads `.gf-btn-alt` as « send a request without paying ».
+        GF.el('button', { type: 'button', class: 'gf-voucher-apply', onClick: applyVoucher }, GF.t('voucherApply')),
         GF.el('button', { type: 'button', class: 'gf-link gf-voucher-remove', hidden: 'hidden', onClick: clearVoucher }, GF.t('voucherRemove'))));
       voucherBox.appendChild(voucherNotice);
       if (voucherFromUrl) {
