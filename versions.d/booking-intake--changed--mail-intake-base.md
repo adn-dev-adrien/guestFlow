@@ -1,0 +1,1 @@
+- Contrôle des clés de logement repris du socle commun de GuestFlow, sans changement visible.

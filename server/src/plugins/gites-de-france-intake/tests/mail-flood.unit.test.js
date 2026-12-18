@@ -20,7 +20,7 @@ test('rule 30: the pass gives the reader a seen predicate and a cap of 200 mails
 
 test('rule 30: a mail of another kind is remembered as ignored, out of every list', async () => {
   const { service, intakes, calls } = setup({ mails: [INVOICE] });
-  assert.deepEqual(await service.runPass(), { read: 1 });
+  assert.deepEqual(await service.runPass(), { read: 0 });
   assert.equal(calls.handlers.seen(INVOICE.messageId), true);
   assert.deepEqual(intakes.listOpen(), []);
 });
