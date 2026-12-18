@@ -22,8 +22,6 @@ const frDate = (iso) => { const d = new Date(iso); return `${String(d.getDate())
 
 const localDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-const MAX_MAILS_PER_PASS = 200;
-const SINCE_DAYS = 30;
 
 function createIntakeService(deps) {
   const { intakes, settings, readMails, findReservations, commissionPercent, propertyOptions, getReservation, core, parserVersion = null, now = () => new Date(), log = () => {} } = deps;
@@ -182,7 +180,7 @@ function createIntakeService(deps) {
   }
 
   function process(intake) {
-    if (intakes.dossierAlreadyHandled(intake.dossierNumber, intake.id)) {
+    if (intakes.refAlreadyHandled(intake.dossierNumber, intake.id)) {
       intakes.setStatus(intake.id, { status: 'ignored', error: 'Dossier déjà traité par un mail précédent' });
       return 'ignored';
     }
@@ -206,81 +204,20 @@ function createIntakeService(deps) {
     return apply(intake, m.reservation).status;
   }
 
-  // Rule 31 — one pass at a time: a second call (job tick + « Lire maintenant ») joins the one running.
-  let running = null;
-  function runPass() {
-    if (!running) running = readPass().finally(() => { running = null; });
-    return running;
+  // Another kind of mail from the centrale (invoice, newsletter) is not an intake at all; rule 25 — a mail that does
+  // not parse is `error` for a verified sender, `ignored` otherwise.
+  function classify(mail) {
+    const parsed = parseGitesDeFranceMail(mail.text);
+    if (parsed.ok) return { booking: parsed.booking, ref: parsed.booking.dossierNumber };
+    if (!/nouvelle réservation/i.test(`${mail.subject || ''} ${mail.text}`)) return { ignored: 'Autre type de mail', counted: true };
+    return { error: parsed.error };
   }
 
-  async function readPass() {
-    const mailbox = settings.mailbox();
-    if (!mailbox.host || !mailbox.user || !mailbox.password) return { skipped: 'Boîte mail non configurée' };
-    // Installed with every plugin on an existing base: nothing is read until a property is tied to a gîte.
-    if (Object.values(settings.giteNumbers()).every((g) => !String(g || '').trim())) {
-      return { skipped: 'Aucun logement relié à un numéro de gîte' };
-    }
-    intakes.purgeIgnored(new Date(now().getTime() - (SINCE_DAYS + 1) * 24 * 3600 * 1000).toISOString());
-    let read = 0;
-    let unread = 0;
-    // Rule 30 — mails arrive one by one: known ones are never downloaded, the others are all remembered
-    // (an intake, or `ignored`), and a pass reads at most MAX_MAILS_PER_PASS of them, newest first.
-    const take = (mail) => {
-      const senderVerified = mail.authenticated === true;
-      // A pass counts the rows it really wrote: a mail another pass stored first is not read twice.
-      const add = (row, counts = true) => { if (intakes.insert(row) !== null && counts) read += 1; };
-      const remember = (error, counts = false) => add({ messageId: mail.messageId, receivedAt: mail.receivedAt, status: 'ignored', error, senderVerified, parserVersion }, counts);
-      if (mail.skipped) { remember('Mail trop volumineux'); return; }
-      const parsed = parseGitesDeFranceMail(mail.text);
-      if (!parsed.ok) {
-        // Another kind of mail from the centrale (invoice, newsletter) is not an intake at all.
-        if (!/nouvelle réservation/i.test(`${mail.subject || ''} ${mail.text}`)) { remember('Autre type de mail', true); return; }
-        // Rule 25 — an unauthenticated mail that does not parse is remembered (`ignored`, out of every list)
-        // so the next pass does not parse it again.
-        add({ messageId: mail.messageId, receivedAt: mail.receivedAt, status: senderVerified ? 'error' : 'ignored', error: parsed.error, senderVerified, parserVersion });
-        return;
-      }
-      add({ messageId: mail.messageId, receivedAt: mail.receivedAt, dossierNumber: parsed.booking.dossierNumber, parsed: parsed.booking, status: 'pending', senderVerified });
-    };
-    // One mail that makes the intake step throw never stops the pass. A database error (SQLITE_BUSY…) is transient:
-    // nothing is stored, so the next pass reads the mail again. Any other error is remembered like a mail that does not
-    // parse (rule 26 / 25): `error` for a verified mail, which shows on the home and is read again after a parser fix,
-    // `ignored` otherwise.
-    const isolate = (fn) => (mail) => {
-      try {
-        fn(mail);
-      } catch (err) {
-        if (String(err && err.code).startsWith('SQLITE_')) {
-          log(`mail intake: ${mail.messageId} not stored (${err.code}), retried on the next pass`);
-          return;
-        }
-        const verified = mail.authenticated === true;
-        try {
-          intakes.insert({ messageId: mail.messageId, receivedAt: mail.receivedAt, status: verified ? 'error' : 'ignored', error: `Erreur de lecture : ${err.message}`, senderVerified: verified, parserVersion });
-        } catch (storeErr) {
-          log(`mail intake: ${mail.messageId} not stored (${storeErr.message})`);
-        }
-      }
-    };
-    await readMails(
-      { ...mailbox, sender: settings.sender(), ...(settings.authentication ? settings.authentication() : {}) },
-      { seen: (messageId) => intakes.has(messageId, parserVersion), onMail: isolate(take), limit: MAX_MAILS_PER_PASS, onCap: ({ notRead }) => { unread = notRead; } },
-    );
-    const outcome = {};
-    for (const intake of intakes.listOpen()) {
-      // One intake that throws is recorded and left behind: it stays `pending` otherwise, first in
-      // listOpen, and stops every later pass before the intakes behind it.
-      let status;
-      try {
-        status = process(intake);
-      } catch (err) {
-        intakes.setStatus(intake.id, { status: 'error', error: `Erreur inattendue : ${err.message}` });
-        status = 'error';
-      }
-      outcome[status] = (outcome[status] || 0) + 1;
-    }
-    return { read, ...(unread ? { unread } : {}), ...outcome };
-  }
+  // Rules 30–34 live in the SDK base; installed with every plugin on an existing base: nothing is read until a property is tied to a gîte.
+  const runPass = () => sdk.mailIntake.readPass({
+    intakes, settings, readMails, parserVersion, now, log, classify, process,
+    skipReason: () => (Object.values(settings.giteNumbers()).every((g) => !String(g || '').trim()) ? 'Aucun logement relié à un numéro de gîte' : null),
+  });
 
   // What the fiche's banner renders (rule 12) — ready to display, nothing to compute client-side.
   function blockFor(reservationId) {
