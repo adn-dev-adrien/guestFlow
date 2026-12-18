@@ -47,7 +47,7 @@ and refuses a pull request whose last commit carries no green local proof. Actio
    first, and every step runs even after a red one so the summary is complete. Every `gh` call carries
    `--repo <owner/repo>` taken from `git remote get-url origin`:
    1. everything `npm run prepush` runs today (gates, lockfile, burn-in of added tests), except its meta-test and touched-plugin-test steps: those files all sit under the globs of the server suite (`server/src/tests/**/*.test.js`, `server/src/plugins/**/tests/*.test.js`), which step 2 runs whole;
-   2. the full server suite (both shards, as CI ran them), the full client suite (the three shards), the guest app
+   2. the full server suite (one run of every file, 8 at a time — `GUESTFLOW_TEST_CONCURRENCY=8 node ../scripts/test-runner/run-test-shard.mjs 1/1`; the two shards stay for GitHub's weekly run, server-test-isolation rules 19 and 24; amended 2026-12-18), the full client suite (the three shards), the guest app
       (Vitest + bundle budget), the studio app (Vitest + build), the control-plane server and client;
    3. the E2E the branch touches (rule 2; the three jobs whole only with `--full-e2e`, at the release), then the burn-in of the E2E specs
       the branch adds (`node scripts/test-runner/burn-in.mjs --base <base> --suite e2e`, only when it adds some).

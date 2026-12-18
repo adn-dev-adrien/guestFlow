@@ -25,8 +25,8 @@ test('ci-lite-local-proof rule 1: the plan runs prepush\'s steps first, then eve
   const names = steps.map((s) => s.name);
   const at = (re) => names.findIndex((n) => re.test(n));
   assert.ok(at(/spec coverage/) < at(/plugin versions/) && at(/plugin versions/) < at(/test dates/));
-  assert.ok(at(/burn-in/) < at(/server suite, shard 1\/2/));
-  for (const re of [/server suite, shard 1\/2/, /server suite, shard 2\/2/, /client suite, shard 1\/3/, /client suite, shard 3\/3/, /client build/, /guest app suite/, /guest app build/, /studio app suite/, /studio app build/, /control-plane server/, /control-plane client suite/]) {
+  assert.ok(at(/burn-in/) < at(/^server suite$/));
+  for (const re of [/^server suite$/, /client suite, shard 1\/3/, /client suite, shard 3\/3/, /client build/, /guest app suite/, /guest app build/, /studio app suite/, /studio app build/, /control-plane server/, /control-plane client suite/]) {
     assert.ok(at(re) !== -1, String(re));
     assert.ok(at(re) < at(/^E2E/), `${re} runs before E2E`);
   }
@@ -44,11 +44,12 @@ test('ci-lite-local-proof rule 1: no meta-test or touched-plugin step, the full 
 test('ci-lite-local-proof rule 1: the suites run as CI ran them (shards, budgets), the test totals are read from the suites only', async () => {
   const steps = await plan();
   const cmd = (re) => steps.find((s) => re.test(s.name)).cmd;
-  assert.equal(cmd(/server suite, shard 2\/2/), 'node ../scripts/test-runner/run-test-shard.mjs 2/2');
+  assert.equal(cmd(/^server suite$/), 'node ../scripts/test-runner/run-test-shard.mjs 1/1');
+  assert.deepEqual(steps.find((s) => /^server suite$/.test(s.name)).env, { GUESTFLOW_TEST_CONCURRENCY: '8' });
   assert.equal(cmd(/client suite, shard 3\/3/), 'npm test -- --shard=3/3');
   assert.match(cmd(/client build/), /check-bundle-budget\.mjs$/);
   assert.match(cmd(/guest app build/), /--budget 200000/);
-  assert.deepEqual(steps.filter((s) => s.counts).length, 2 + 3 + 1 + 1 + 1 + 1);
+  assert.deepEqual(steps.filter((s) => s.counts).length, 1 + 3 + 1 + 1 + 1 + 1);
 });
 
 // specs/tech/ci-lite-local-proof.md rule 2
