@@ -56,8 +56,10 @@ uploads, and authoritative money validation at every write boundary.
 
 **CORS**
 1. CORS is a strict allowlist with `credentials: true`, driven by `CORS_ORIGINS` (comma-separated). Dev
-   default `http://localhost:3000`. In production the app is same-origin (Express serves the SPA), so
-   cross-origin requests are rejected unless explicitly allowlisted.
+   default `http://localhost:3000` outside production only: a production instance without `CORS_ORIGINS`
+   trusts no origin at all (2026-12-18, audit). In production the app is same-origin (Express serves the SPA), so
+   cross-origin requests are rejected unless explicitly allowlisted; same-origin writes compare the request's own
+   host, so an empty list changes nothing for the app itself.
 
 **Security headers (helmet + adapted CSP)**
 2. `helmet()` is enabled (`X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Referrer-Policy`, etc.).
