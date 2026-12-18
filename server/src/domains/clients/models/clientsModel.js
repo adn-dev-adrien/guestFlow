@@ -76,20 +76,10 @@ function buildClientFields(payload) {
 }
 
 function createModel(database) {
-  // emailLanguage is optional in minimal/legacy schemas — include it in writes only when present.
-  const HAS_EMAIL_LANGUAGE = (() => {
-    try { return database.prepare('PRAGMA table_info(clients)').all().some((c) => c.name === 'emailLanguage'); }
-    catch { return false; }
-  })();
-  // specs/emails/guest-email-sequence.md rule 10 — optional in minimal schemas, like emailLanguage.
-  const HAS_POST_STAY_FLAG = (() => {
-    try { return database.prepare('PRAGMA table_info(clients)').all().some((c) => c.name === 'postStayEmailsDisabled'); }
-    catch { return false; }
-  })();
-  // Written only when the payload carries the field: an older form that doesn't send it keeps the
+  // specs/emails/guest-email-sequence.md rule 10. Written only when the payload carries the field: an older form that doesn't send it keeps the
   // stored value.
   function writePostStayFlag(id, payload) {
-    if (!HAS_POST_STAY_FLAG || !payload || !Object.prototype.hasOwnProperty.call(payload, 'postStayEmailsDisabled')) return;
+    if (!payload || !Object.prototype.hasOwnProperty.call(payload, 'postStayEmailsDisabled')) return;
     const value = payload.postStayEmailsDisabled === true || payload.postStayEmailsDisabled === 1 || payload.postStayEmailsDisabled === '1' ? 1 : 0;
     database.prepare('UPDATE clients SET postStayEmailsDisabled = ? WHERE id = ?').run(value, Number(id));
   }
@@ -352,20 +342,13 @@ function createModel(database) {
   }
 
   // specs/resources/outside-booking-client-record.md rule 17 — every write leaves its line in `client_history`, in the
-  // same transaction as the write. A write that changes nothing leaves none. The table is optional in minimal schemas.
-  const HAS_HISTORY = (() => {
-    try { return database.prepare('PRAGMA table_info(client_history)').all().length > 0; }
-    catch { return false; }
-  })();
-
+  // same transaction as the write. A write that changes nothing leaves none.
   function logChange(clientId, before, after, eventType, source = {}) {
-    if (!HAS_HISTORY) return;
     clientHistory.record(database, clientId, before, after, eventType, source);
   }
 
   // The entries of a client, newest first, ready to print (rule 18).
   function historyOf(id) {
-    if (!HAS_HISTORY) return [];
     return database.prepare('SELECT id, eventType, source, createdAt, changesJson FROM client_history WHERE clientId = ? ORDER BY id DESC').all(Number(id))
       .map(({ changesJson, ...row }) => {
         let changes = [];
@@ -378,11 +361,8 @@ function createModel(database) {
   function insert(payload, { source = { type: 'manual' } } = {}) {
     return database.transaction(() => {
       const fields = buildClientFields(payload);
-      const cols = 'lastName, firstName, streetNumber, street, postalCode, city, address, phone, email, notes'
-        + (HAS_EMAIL_LANGUAGE ? ', emailLanguage' : '');
-      const vals = '@lastName, @firstName, @streetNumber, @street, @postalCode, @city, @address, @phone, @email, @notes'
-        + (HAS_EMAIL_LANGUAGE ? ', @emailLanguage' : '');
-      const result = database.prepare(`INSERT INTO clients (${cols}) VALUES (${vals})`).run(fields);
+      const result = database.prepare(`INSERT INTO clients (lastName, firstName, streetNumber, street, postalCode, city, address, phone, email, notes, emailLanguage)
+        VALUES (@lastName, @firstName, @streetNumber, @street, @postalCode, @city, @address, @phone, @email, @notes, @emailLanguage)`).run(fields);
       writePostStayFlag(result.lastInsertRowid, payload);
       const created = findById(result.lastInsertRowid);
       logChange(created.id, null, created, source.type === 'migration' ? 'migration' : 'create', source);
@@ -406,7 +386,7 @@ function createModel(database) {
     return database.transaction(() => {
       const before = findById(id);
       const fields = buildClientFields(payload);
-      const setsLanguage = HAS_EMAIL_LANGUAGE && writesEmailLanguage(payload);
+      const setsLanguage = writesEmailLanguage(payload);
       database.prepare(`
         UPDATE clients
         SET lastName=@lastName, firstName=@firstName, streetNumber=@streetNumber, street=@street,
@@ -443,7 +423,7 @@ function createModel(database) {
       const sets = {};
       const phone = String(fields.phone || '').trim();
       if (phone && !String(before.phone || '').trim()) sets.phone = phone;
-      if (HAS_EMAIL_LANGUAGE && fields.emailLanguage && !String(before.emailLanguage || '').trim()) {
+      if (fields.emailLanguage && !String(before.emailLanguage || '').trim()) {
         sets.emailLanguage = String(fields.emailLanguage).toLowerCase() === 'en' ? 'en' : 'fr';
       }
       if (rename) {
