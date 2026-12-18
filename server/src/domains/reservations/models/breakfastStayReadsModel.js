@@ -7,37 +7,12 @@
  * @param {import('better-sqlite3').Database} database
  */
 function prepareBreakfastReads(database) {
-  // Breakfast now carries the generic per-day occurrence selection (specs/breakfast-option-planning-
-  // card.md): when the reservation's breakfast option has `cardOccurrences`, the card is driven by the
-  // CHECKED days × their hour (not the automatic morning window). Guarded so minimal test schemas
-  // without the column fall back to the window. The subquery picks the breakfast option's stored
-  // occurrences for the reservation.
-  const HAS_CARD_OCCURRENCES = (() => {
-    try { return database.prepare('PRAGMA table_info(reservation_options)').all().some((c) => c.name === 'cardOccurrences'); }
-    catch { return false; }
-  })();
-  const occSelect = HAS_CARD_OCCURRENCES
-    ? `, (SELECT group_concat(ro3.cardOccurrences, char(30)) FROM reservation_options ro3 JOIN read_options o3 ON o3.id = ro3.optionId
+  // Breakfast carries the generic per-day occurrence selection (specs/breakfast-option-planning-card.md): when the reservation's
+  // breakfast option has `cardOccurrences`, the card is driven by the CHECKED days × their hour (not the automatic morning window).
+  // The subquery picks the breakfast option's stored occurrences for the reservation.
+  const occSelect = `, (SELECT group_concat(ro3.cardOccurrences, char(30)) FROM reservation_options ro3 JOIN read_options o3 ON o3.id = ro3.optionId
          WHERE ro3.reservationId = res.id AND o3.autoOptionType = 'breakfast'
-           AND ro3.cardOccurrences IS NOT NULL AND TRIM(ro3.cardOccurrences) != '') AS breakfastCardOccurrences`
-    : ', NULL AS breakfastCardOccurrences';
-
-  // Is the breakfast option occurrence-driven? Decides how `quantity` must be read (see the head
-  // comment, rule 5). Guarded so a minimal test schema without the column reads as legacy.
-  const HAS_SHOWS_PLANNING_CARD = (() => {
-    try { return database.prepare('PRAGMA table_info(options)').all().some((c) => c.name === 'showsPlanningCard'); }
-    catch { return false; }
-  })();
-  const cardDrivenExpr = HAS_SHOWS_PLANNING_CARD ? 'COALESCE(o.showsPlanningCard, 0)' : '0';
-
-  // How many breakfasts are served each morning when the guests did not all take it
-  // (specs/options/card-option-served-persons.md §3.4 rule 16). NULL = the whole party. Guarded like the
-  // rest: a minimal schema without the column simply keeps serving the party.
-  const HAS_CARD_PERSONS = (() => {
-    try { return database.prepare('PRAGMA table_info(reservation_options)').all().some((c) => c.name === 'cardPersons'); }
-    catch { return false; }
-  })();
-  const cardPersonsExpr = HAS_CARD_PERSONS ? 'ro.cardPersons' : 'NULL';
+           AND ro3.cardOccurrences IS NOT NULL AND TRIM(ro3.cardOccurrences) != '') AS breakfastCardOccurrences`;
 
   // Eligibility sub-query, shared by the windowed and the single-reservation statements: source 1 =
   // explicit reservation_options entry, source 2 = property default fallback when no explicit row
@@ -49,8 +24,8 @@ function prepareBreakfastReads(database) {
     FROM (
       SELECT ro.reservationId,
              COALESCE(ro.quantity, 0) AS qtySum,
-             ${cardDrivenExpr} AS cardDriven,
-             ${cardPersonsExpr} AS cardPersons
+             COALESCE(o.showsPlanningCard, 0) AS cardDriven,
+             ro.cardPersons AS cardPersons
         FROM reservation_options ro
         JOIN read_options o ON o.id = ro.optionId
        WHERE o.autoOptionType = 'breakfast'
@@ -113,7 +88,6 @@ function prepareBreakfastReads(database) {
   // Single-reservation variant of `stmt` (no date window) — drives the breakfast SAS page.
   // INNER JOIN on the eligibility sub-query: no row ⇒ breakfast not applicable to this reservation.
   // The column is new (arrival-sas-rework rule 27): a minimal test schema may predate it.
-  const composedAtSelect = database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'breakfastComposedAt') ? 'res.breakfastComposedAt' : 'NULL';
   const forReservationStmt = database.prepare(`
     SELECT
       res.id AS reservationId,
@@ -127,7 +101,7 @@ function prepareBreakfastReads(database) {
       res.breakfastCereals AS cereals,
       res.breakfastBread AS bread,
       res.arrivalSasDoneAt AS arrivalSasDoneAt,
-      ${composedAtSelect} AS composedAt,
+      res.breakfastComposedAt AS composedAt,
       res.breakfastNote AS note,
       sub.qtySum AS qtySum,
       sub.cardDriven AS cardDriven,
