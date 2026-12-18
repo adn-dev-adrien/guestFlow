@@ -20,6 +20,8 @@ final class GF_Rest_Proxy
     // copy, like the terms.
     private const VOUCHER_OFFER_TTL = 60;
     private const SESSION_RESOURCES_TTL = 60;
+    // The catalogue reads (no price, no availability, language in the URL) the browser may keep for five minutes.
+    private const CATALOGUE_BROWSER_AGE = 300;
     private static ?GF_Rest_Proxy $instance = null;
 
     public static function instance(): GF_Rest_Proxy
@@ -237,25 +239,25 @@ final class GF_Rest_Proxy
 
     public function get_properties(WP_REST_Request $request): WP_REST_Response
     {
-        return $this->proxy_get('/properties', [], (int) GF_Settings::instance()->get('cache_ttl', 600));
+        return $this->proxy_get('/properties', [], (int) GF_Settings::instance()->get('cache_ttl', 600), self::CATALOGUE_BROWSER_AGE);
     }
 
     public function get_property(WP_REST_Request $request): WP_REST_Response
     {
         $id = (int) $request['id'];
-        return $this->proxy_get("/properties/{$id}", [], (int) GF_Settings::instance()->get('cache_ttl', 600));
+        return $this->proxy_get("/properties/{$id}", [], (int) GF_Settings::instance()->get('cache_ttl', 600), self::CATALOGUE_BROWSER_AGE);
     }
 
     public function get_options(WP_REST_Request $request): WP_REST_Response
     {
         $id = (int) $request['id'];
-        return $this->proxy_get("/properties/{$id}/options", [], (int) GF_Settings::instance()->get('cache_ttl', 600));
+        return $this->proxy_get("/properties/{$id}/options", [], (int) GF_Settings::instance()->get('cache_ttl', 600), self::CATALOGUE_BROWSER_AGE);
     }
 
     public function get_resources(WP_REST_Request $request): WP_REST_Response
     {
         $id = (int) $request['id'];
-        return $this->proxy_get("/properties/{$id}/resources", [], (int) GF_Settings::instance()->get('cache_ttl', 600));
+        return $this->proxy_get("/properties/{$id}/resources", [], (int) GF_Settings::instance()->get('cache_ttl', 600), self::CATALOGUE_BROWSER_AGE);
     }
 
     public function get_availability(WP_REST_Request $request): WP_REST_Response
@@ -673,19 +675,29 @@ final class GF_Rest_Proxy
 
     // ----- helpers -----
 
-    private function proxy_get(string $path, array $query, int $ttl): WP_REST_Response
+    /** A cached read; `$browserAge` > 0 lets the visitor's browser keep it that many seconds (never a stale or failed answer). */
+    private function read_response($body, int $status, int $browserAge): WP_REST_Response
+    {
+        $response = new WP_REST_Response($body, $status);
+        if ($browserAge > 0) {
+            $response->header('Cache-Control', 'private, max-age=' . $browserAge);
+        }
+        return $response;
+    }
+
+    private function proxy_get(string $path, array $query, int $ttl, int $browserAge = 0): WP_REST_Response
     {
         $key = GF_Cache::key($path, $query);
 
         $cached = GF_Cache::get($key);
         if ($cached !== false) {
-            return new WP_REST_Response($cached, 200);
+            return $this->read_response($cached, 200, $browserAge);
         }
 
         $res = GF_Api_Client::instance()->get($path, $query);
         if ($res['status'] >= 200 && $res['status'] < 300) {
             GF_Cache::set($key, $res['body'], $ttl);
-            return new WP_REST_Response($res['body'], $res['status']);
+            return $this->read_response($res['body'], $res['status'], $browserAge);
         }
 
         // Upstream failed — serve the last good value if still within the grace window.
