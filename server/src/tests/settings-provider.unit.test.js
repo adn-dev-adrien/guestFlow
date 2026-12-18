@@ -27,7 +27,7 @@ function seeded() {
   return db;
 }
 
-// legacy schema: the adapter reads `properties.extraGuestTiers`, a column the real table does not have (tiers are always []); a NULL commissionPercent and a NULL option override price cannot exist either
+// legacy schema: a NULL commissionPercent and a NULL option override price cannot exist either
 function legacySeeded() {
   const db = new Database(':memory:');
   shimReadViews(db);
@@ -35,12 +35,12 @@ function legacySeeded() {
     CREATE TABLE properties (
       id INTEGER PRIMARY KEY, name TEXT, defaultCheckIn TEXT, defaultCheckOut TEXT,
       touristTaxMode TEXT, touristTaxPerDayPerPerson REAL, touristTaxPercentage REAL, touristTaxDepartmentPercentage REAL,
-      touristTaxFixedAmount REAL, basePriceIncludedGuests INTEGER, extraGuestPrice REAL, extraGuestPriceUnit TEXT, extraGuestTiers TEXT
+      touristTaxFixedAmount REAL, basePriceIncludedGuests INTEGER, extraGuestPrice REAL, extraGuestPriceUnit TEXT
     );
     CREATE TABLE pricing_rules (id INTEGER PRIMARY KEY, propertyId INTEGER, startDate TEXT, endDate TEXT, pricePerNight REAL);
     CREATE TABLE platforms (name TEXT, collectsTouristTax INTEGER, touristTaxRemittedByPlatform INTEGER);
   `);
-  db.prepare(`INSERT INTO properties VALUES (1, 'A', '16:00', '11:00', 'percentage_and_fixed', 1.5, 5, 10, 0.4, 2, 12.5, 'per_night', '[{"from":3,"price":9}]')`).run();
+  db.prepare(`INSERT INTO properties VALUES (1, 'A', '16:00', '11:00', 'percentage_and_fixed', 1.5, 5, 10, 0.4, 2, 12.5, 'per_night')`).run();
   db.prepare(`INSERT INTO properties (id, name) VALUES (2, 'B')`).run();
   db.prepare("INSERT INTO pricing_rules VALUES (11, 1, '2027-07-01', '2027-07-31', 140)").run(); // date-literal-ok: seeded tariff row, nothing compares with today
   db.prepare("INSERT INTO pricing_rules VALUES (10, 1, '2027-01-01', '2027-06-30', 90)").run(); // date-literal-ok: seeded tariff row, nothing compares with today
@@ -55,7 +55,7 @@ test('rule 50 — the adapter returns today\'s property columns, key by key', ()
     cap: null, exemptions: [], collector: null,
   });
   assert.deepEqual(provider.for('extraGuests', { propertyId: 1 }), {
-    includedGuests: 2, extraGuestPrice: 12.5, extraGuestPriceUnit: 'per_night', tiers: [{ from: 3, price: 9 }],
+    includedGuests: 2, extraGuestPrice: 12.5, extraGuestPriceUnit: 'per_night',
   });
   assert.deepEqual(provider.for('stayClock', { propertyId: 1 }), { defaultCheckIn: '16:00', defaultCheckOut: '11:00' });
 });
@@ -123,7 +123,7 @@ test('rule 50 — an unknown component is refused', () => {
 
 test('rule 50 — every moved unit exports a schema whose defaults validate and whose bad values are refused', () => {
   const units = { nights, extraGuests, touristTax, stayClock };
-  const bad = { tariff: 'x', includedGuests: -1, extraGuestPrice: 'abc', extraGuestPriceUnit: 'per_week', tiers: 'x', mode: 'free', perPersonNight: -2, percentage: 'x', departmentPercentage: -1, fixedAmount: 'x', cap: -3, exemptions: 'x', collector: { chargedByPlatform: 1 }, defaultCheckIn: '9h', defaultCheckOut: '25:00' };
+  const bad = { tariff: 'x', includedGuests: -1, extraGuestPrice: 'abc', extraGuestPriceUnit: 'per_week', mode: 'free', perPersonNight: -2, percentage: 'x', departmentPercentage: -1, fixedAmount: 'x', cap: -3, exemptions: 'x', collector: { chargedByPlatform: 1 }, defaultCheckIn: '9h', defaultCheckOut: '25:00' };
   for (const [id, unit] of Object.entries(units)) {
     assert.ok(Array.isArray(unit.settingsSchema) && unit.settingsSchema.length > 0, id);
     for (const entry of unit.settingsSchema) {

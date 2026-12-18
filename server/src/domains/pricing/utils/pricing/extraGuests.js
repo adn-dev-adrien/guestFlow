@@ -108,7 +108,6 @@ const settingsSchema = [
     key: 'extraGuestPriceUnit', type: 'string', default: 'per_stay', scope: 'property',
     validate: (value) => (['per_stay', 'per_night'].includes(value) ? null : 'Choix invalide.'),
   },
-  { key: 'tiers', type: 'array', default: [], scope: 'property', validate: (value) => (Array.isArray(value) ? null : 'Une liste est attendue.') },
 ];
 
 module.exports = {
