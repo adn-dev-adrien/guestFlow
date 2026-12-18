@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GuestFlow — étude d'ergonomie (planning, plugins, réglages)</title>
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --fir-tint: rgba(47,93,70,.08); --honey: #C99038;
+    --ink: #27251F; --muted: #6E6A5E; --paper: #F8F5EF; --white: #FFF; --divider: rgba(60,54,36,.1);
+    --ok: #3E7D54; --ok-soft: #E6EFE7; --ok-text: #2C5C3C;
+    --warn: #8F6A1D; --warn-soft: #F6EDD7; --warn-text: #6B4F14;
+    --err: #A8433A; --err-soft: #F6E3E0; --err-text: #7E2F28;
+    --info: #31556E; --info-soft: #E2EBF1; --info-text: #254256;
+    --neutral-soft: #EFECE4;
+    --shadow-card: 0 3px 16px rgba(60,54,36,.09); --shadow-panel: 0 1px 2px rgba(39,37,31,.04);
+    --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1rem/1.5 var(--sans); }
+  h1, h2 { font-family: var(--serif); font-weight: 600; margin: 0; }
+  h1 { font-size: 1.6rem; line-height: 1.2; }
+  h2 { font-size: 1.3rem; line-height: 1.25; }
+  h3 { font: 600 1rem/1.35 var(--sans); margin: 0; }
+  p { margin: 0; max-width: 75ch; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 16px 12px 96px; }
+  @media (min-width: 900px) { .wrap { padding: 24px 24px 96px; } }
+  .lead { color: var(--muted); margin-top: 8px; }
+  .toc { position: sticky; top: 0; z-index: 5; background: var(--white); border-bottom: 1px solid var(--divider); }
+  .toc div { max-width: 1240px; margin: 0 auto; display: flex; gap: 4px; overflow-x: auto; padding: 0 8px; }
+  .toc a { flex: none; padding: 13px 12px; color: var(--muted); text-decoration: none; font-weight: 500; font-size: .9rem; white-space: nowrap; }
+  .toc a:hover, .toc a:focus-visible { color: var(--fir); }
+  section { margin-top: 40px; scroll-margin-top: 56px; }
+  .card { background: var(--white); border-radius: 14px; box-shadow: var(--shadow-card); padding: 16px; margin-top: 16px; }
+  .panel { background: var(--white); border: 1px solid var(--divider); border-radius: 14px; box-shadow: var(--shadow-panel); padding: 12px 16px; }
+  .stack > * + * { margin-top: 12px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: 1fr; margin-top: 16px; }
+  .grid > *, .ld > * { min-width: 0; }
+  @media (min-width: 900px) { .grid.two { grid-template-columns: 1fr 1fr; } .grid.four { grid-template-columns: repeat(4, 1fr); } }
+  .kpi b { display: block; font: 700 1.6rem/1.2 var(--sans); font-variant-numeric: tabular-nums; }
+  .kpi span { font: 600 .78rem/1.3 var(--sans); color: var(--muted); }
+  ul.plain { margin: 8px 0 0; padding-left: 20px; } ul.plain li { margin-top: 4px; max-width: 75ch; }
+  .muted { color: var(--muted); } .small { font-size: .875rem; } .num { font-variant-numeric: tabular-nums; }
+  .badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 10px; font: 600 .78rem/1.5 var(--sans); white-space: nowrap; }
+  .b-ok { background: var(--ok-soft); color: var(--ok-text); } .b-warn { background: var(--warn-soft); color: var(--warn-text); }
+  .b-err { background: var(--err-soft); color: var(--err-text); } .b-info { background: var(--info-soft); color: var(--info-text); }
+  .b-neutral { background: var(--neutral-soft); color: var(--muted); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .btn { border: 1px solid var(--divider); background: var(--white); border-radius: 999px; padding: 8px 16px; font-weight: 500; min-height: 44px; }
+  .btn.primary { background: var(--fir); border-color: var(--fir); color: #fff; }
+  .btn.text { border-color: transparent; background: none; color: var(--fir); padding: 8px 10px; }
+  .btn:focus-visible, .seg button:focus-visible, .row:focus-visible, .tick:focus-visible, .opt:focus-within, a:focus-visible, .cell:focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+  .seg { display: inline-flex; background: var(--neutral-soft); border-radius: 999px; padding: 3px; }
+  .seg button { border: 0; background: none; border-radius: 999px; padding: 8px 14px; min-height: 38px; color: var(--muted); font-weight: 500; font-size: .9rem; }
+  .seg button[aria-pressed="true"] { background: var(--white); color: var(--fir); font-weight: 600; box-shadow: var(--shadow-panel); }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin-top: 16px; }
+  .controls label { font: 600 .78rem/1 var(--sans); color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+
+  /* device frame for the mock-ups */
+  .device { margin: 16px auto 0; background: var(--paper); border: 1px solid var(--divider); border-radius: 18px; overflow: hidden; transition: max-width .22s cubic-bezier(.2,0,0,1); max-width: 100%; }
+  .device.phone { max-width: 390px; }
+  .appbar { background: var(--white); border-bottom: 1px solid var(--divider); padding: 10px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .appbar .title { font: 600 1.2rem/1.2 var(--serif); margin-right: auto; }
+  .screen { padding: 12px; min-height: 380px; }
+  @media (min-width: 700px) { .device:not(.phone) .screen { padding: 20px; } }
+
+  /* planning mock-up */
+  .dayhead { display: flex; align-items: baseline; gap: 10px; padding: 14px 2px 6px; }
+  .dayhead h4 { font: 600 1.15rem/1.25 var(--serif); margin: 0; }
+  .dayhead.today h4 { color: var(--fir); }
+  .row { display: grid; grid-template-columns: 52px 32px 1fr auto; gap: 10px; align-items: center; background: var(--white); border: 1px solid var(--divider); border-radius: 14px; padding: 8px 10px; margin-top: 8px; width: 100%; text-align: left; }
+  .row.done { background: transparent; }
+  .row.done .what { color: var(--muted); }
+  .row .time { font: 600 .95rem/1 var(--sans); font-variant-numeric: tabular-nums; }
+  .glyph { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; }
+  .glyph svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .g-in { background: var(--ok-soft); color: var(--ok); } .g-out { background: var(--neutral-soft); color: var(--muted); }
+  .g-task { background: var(--info-soft); color: var(--info); } .g-bath { background: var(--warn-soft); color: var(--warn); }
+  .what b { font-weight: 600; } .what .meta { display: block; color: var(--muted); font-size: .875rem; }
+  .what .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .tick { width: 44px; height: 44px; border: 0; background: none; border-radius: 50%; display: grid; place-items: center; }
+  .tick i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--muted); display: grid; place-items: center; transition: background-color .15s ease-out, border-color .15s ease-out; }
+  .tick[aria-checked="true"] i { background: var(--fir); border-color: var(--fir); }
+  .tick[aria-checked="true"] i::after { content: ""; width: 9px; height: 5px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg) translateY(-1px); }
+  .details { grid-column: 3 / -1; font-size: .875rem; color: var(--ink); border-top: 1px solid var(--divider); padding-top: 8px; margin-top: 2px; }
+  .details dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; } .details dt { color: var(--muted); } .details dd { margin: 0; }
+  .fold { color: var(--muted); font-size: .875rem; padding: 10px 2px; }
+  .month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
+  .month .dow { font: 600 .72rem/1 var(--sans); color: var(--muted); text-align: center; padding: 4px 0; }
+  .cell { border: 1px solid var(--divider); background: var(--white); border-radius: 10px; min-height: 58px; padding: 4px; text-align: left; position: relative; }
+  .cell .d { font: 600 .8rem/1 var(--sans); font-variant-numeric: tabular-nums; }
+  .cell.today .d { color: var(--fir); } .cell.today { border-color: var(--fir); }
+  .cell .bar { display: block; height: 6px; border-radius: 3px; margin-top: 4px; }
+  .cell .n { position: absolute; right: 4px; top: 4px; font: 600 .68rem/1 var(--sans); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: .8rem; color: var(--muted); }
+  .legend i { display: inline-block; width: 14px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+  .before { border: 1px dashed var(--divider); border-radius: 14px; padding: 12px; background: #fff; }
+  .before .oldhead { background: #2F5D46; color: #fff; padding: 8px 12px; border-radius: 6px; font-weight: 700; font-size: 1.05rem; }
+  .before .oldcard { border: 1px solid #c9c9c9; border-radius: 28px; padding: 10px 14px; margin-top: 8px; background: #ede7f6; font-size: 13px; }
+  .before .oldcard.blue { background: rgba(33,150,243,.08); } .before .oldcard.grey { background: #f5f5f5; }
+  .before .oldchip { display: inline-block; background: #4caf50; color: #fff; border-radius: 16px; padding: 1px 8px; font-size: 11px; font-weight: 700; }
+
+  /* plugins mock-up */
+  .ld { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  .device:not(.phone) .ld { grid-template-columns: 300px 1fr; }
+  @media (max-width: 760px) { .device:not(.phone) .ld { grid-template-columns: 1fr; } }
+  .plist { background: var(--white); border: 1px solid var(--divider); border-radius: 14px; padding: 6px; align-self: start; }
+  .plist h5 { font: 600 .74rem/1 var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 12px 10px 4px; }
+  .pitem { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; text-align: left; padding: 9px 10px; border-radius: 28px; min-height: 44px; }
+  .pitem:hover { background: var(--fir-tint); } .pitem[aria-current="true"] { background: var(--fir-tint); color: var(--fir); font-weight: 600; }
+  .pitem span.n { margin-right: auto; }
+  .pitem:focus-visible { outline: 2px solid var(--fir); outline-offset: -2px; }
+  .pdetail { background: var(--white); border-radius: 14px; box-shadow: var(--shadow-card); padding: 16px; align-self: start; }
+  .pdetail header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pdetail header h4 { font: 600 1.3rem/1.25 var(--serif); margin: 0 auto 0 0; }
+  .field { border: 1px solid var(--divider); border-radius: 10px; padding: 8px 12px; display: block; width: 100%; font: inherit; min-height: 44px; background: #fff; }
+  .flabel { font: 600 .78rem/1.2 var(--sans); color: var(--muted); display: block; margin-bottom: 4px; }
+  .steps { list-style: none; padding: 0; margin: 8px 0 0; } .steps li { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--divider); }
+  .steps li:first-child { border-top: 0; }
+  .where a { color: var(--fir); }
+  .hidden { display: none !important; }
+  .back { display: none; } .device.phone .back { display: inline-flex; }
+  .device.phone .ld.detail-open .plist { display: none; } .device.phone .ld:not(.detail-open) .pdetail { display: none; }
+  .strip { display: flex; gap: 0; overflow-x: auto; border-bottom: 1px solid var(--divider); background: #fff; }
+  .strip span { flex: none; padding: 12px 14px; font-size: .9rem; color: var(--muted); white-space: nowrap; }
+  .strip span.on { color: var(--fir); font-weight: 600; box-shadow: inset 0 -2px 0 var(--fir); }
+
+  /* decisions */
+  fieldset { border: 0; padding: 0; margin: 16px 0 0; } legend { font: 600 1rem/1.35 var(--sans); padding: 0; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--divider); background: var(--white); border-radius: 14px; padding: 10px 12px; margin-top: 8px; cursor: pointer; }
+  .opt input { margin-top: 4px; accent-color: var(--fir); width: 18px; height: 18px; flex: none; }
+  .opt:has(input:checked) { border-color: var(--fir); background: var(--fir-tint); }
+  .opt small { display: block; color: var(--muted); font-size: .875rem; }
+  table { width: 100%; border-collapse: collapse; } th { text-align: left; font: 600 .78rem/1.2 var(--sans); color: var(--muted); padding: 8px; }
+  td { padding: 8px; border-top: 1px solid var(--divider); vertical-align: top; font-size: .92rem; }
+  .tablewrap { overflow-x: auto; }
+  td input[type=checkbox] { accent-color: var(--fir); width: 18px; height: 18px; }
+  pre#out { white-space: pre-wrap; background: var(--white); border: 1px solid var(--divider); border-radius: 14px; padding: 12px; font: .85rem/1.5 ui-monospace, Menlo, monospace; margin: 12px 0 0; }
+  .copybar { position: sticky; bottom: 0; background: var(--white); border-top: 1px solid var(--divider); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 12px; align-items: center; justify-content: flex-end; }
+  .copybar span { margin-right: auto; color: var(--muted); font-size: .875rem; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<nav class="toc" aria-label="Sections"><div>
+  <a href="#constat">Constat</a><a href="#planning">Planning</a><a href="#plugins">Plugins</a>
+  <a href="#reglages">Réglages</a><a href="#visuel">Visuel</a><a href="#decisions">Décisions</a>
+</div></nav>
+
+<div class="wrap">
+  <h1>Étude d'ergonomie de GuestFlow</h1>
+  <p class="lead">Planning, plugins, réglages. Établie le 18 décembre 2026 à partir du code de l'application et de <code>DESIGN.md</code> ; les maquettes ci-dessous se manipulent. Rien n'est codé : les choix en bas de page décident de la suite.</p>
+
+  <section id="constat">
+    <h2>Constat</h2>
+    <div class="grid four">
+      <div class="panel kpi"><b>≈ 275</b><span>champs de configuration, dont 75 dans les plugins</span></div>
+      <div class="panel kpi"><b>13</b><span>onglets dans la bande d'Intégrations, qui défile</span></div>
+      <div class="panel kpi"><b>3</b><span>dessins différents pour « un séjour qui arrive ou part »</span></div>
+      <div class="panel kpi"><b>4</b><span>clics pour régler un plugin depuis le menu</span></div>
+    </div>
+    <div class="card stack">
+      <p><b>L'application est cohérente, sauf à trois endroits.</b> Le Planning a la bonne barre de page mais des cartes dessinées à part (couleurs et tailles en dur). Les plugins se règlent derrière une bande d'onglets trop longue, et parfois à trois ou quatre endroits. Les réglages redemandent certaines informations ou les nomment différemment d'un écran à l'autre.</p>
+      <p><b>Ce qui marche et qu'on garde :</b> la barre de page commune, l'accueil des Paramètres avec sa recherche et ses lignes d'état, les valeurs déjà déduites (serveur d'envoi, adresse de réception, lien carte), l'assistant de démarrage.</p>
+      <p class="muted small">Limite de l'étude : inventaires faits à la lecture du code. Les comptages de champs sont approximatifs.</p>
+    </div>
+  </section>
+
+  <section id="planning">
+    <h2>Planning et calendrier</h2>
+    <div class="grid two">
+      <div class="card stack">
+        <h3>Ce qui ne va pas aujourd'hui</h3>
+        <ul class="plain">
+          <li>Chaque type de carte a sa palette : violet pour les options, ambre pour le petit-déjeuner, cyan pour le linge, bleu et rouge pour les départs. Le reste de l'application n'a qu'un vert d'action.</li>
+          <li>En-tête de jour rempli en vert, étiquettes en majuscules (« ARRIVÉE », « DÉPART »), pastilles pleines, onze tailles de police.</li>
+          <li>Une carte d'arrivée empile jusqu'à huit lignes : tout est au même niveau, rien ne se replie.</li>
+          <li>Le même séjour est dessiné autrement sur l'accueil et sur « Réservations à venir ».</li>
+          <li>Planning et Calendrier sont deux entrées de menu sans passerelle : depuis un jour du calendrier, impossible d'ouvrir ce jour dans le planning.</li>
+          <li>Sur ordinateur, la note d'un jour du calendrier ne s'ouvre que par un clic droit.</li>
+        </ul>
+      </div>
+      <div class="card stack">
+        <h3>Ce que font les autres</h3>
+        <p>Les logiciels de location (Guesty, Lodgify, Cloudbeds, Guestway) séparent deux lectures et les relient : une <b>vue du jour</b> (arrivées, départs, ménage) et un <b>calendrier d'occupation</b>, avec un bouton « Aujourd'hui » commun et un filtre par logement.</p>
+        <p>Les deux écrans de GuestFlow ne répondent pas à la même question : le Planning dit <i>quoi préparer</i>, le Calendrier dit <i>quelles dates sont libres</i>. Les fondre en une seule vue chargerait la réception d'un calendrier dont elle n'a pas l'usage.</p>
+        <p><b>Proposition : un seul écran « Planning », deux vues.</b> « À faire » pour la journée, « Occupation » pour le mois. Un jour cliqué dans le mois ouvre ce jour dans « À faire ». La réception ne voit que « À faire ».</p>
+      </div>
+    </div>
+
+    <div class="controls" aria-label="Réglages de la maquette">
+      <label>Vue<span class="seg" data-seg="view"><button aria-pressed="true" data-v="todo">À faire</button><button aria-pressed="false" data-v="month">Occupation</button></span></label>
+      <label>Logement<span class="seg" data-seg="prop"><button aria-pressed="true" data-v="all">Tous</button><button aria-pressed="false" data-v="Le Chêne">Le Chêne</button><button aria-pressed="false" data-v="La Source">La Source</button></span></label>
+      <label>Rôle<span class="seg" data-seg="role"><button aria-pressed="true" data-v="admin">Admin</button><button aria-pressed="false" data-v="reception">Réception</button></span></label>
+      <label>Écran<span class="seg" data-seg="size"><button aria-pressed="true" data-v="desk">Ordinateur</button><button aria-pressed="false" data-v="phone">Téléphone</button></span></label>
+    </div>
+
+    <div class="device" id="plan-device" data-size>
+      <div class="appbar">
+        <span class="title">Planning</span>
+        <span class="seg" id="plan-viewseg" data-seg="view"><button aria-pressed="true" data-v="todo">À faire</button><button aria-pressed="false" data-v="month">Occupation</button></span>
+        <button class="btn" id="plan-today">Aujourd'hui</button>
+      </div>
+      <div class="screen">
+        <div id="plan-todo"></div>
+        <div id="plan-month" class="hidden"></div>
+      </div>
+    </div>
+    <p class="muted small" style="margin-top:8px">À essayer : cocher une ligne (le compteur du jour suit), ouvrir une arrivée pour voir lits, options et note, passer en « Occupation » puis cliquer un jour, passer en rôle Réception.</p>
+
+    <div class="grid two">
+      <div class="card stack">
+        <h3>Une seule recette de ligne</h3>
+        <p>Heure à gauche en chiffres alignés, un pictogramme sur fond doux pour le type (arrivée, départ, à préparer, bain), le nom, une ligne grise (logement, plateforme, composition), la coche à droite sur 44 px. Les alertes sont des pastilles douces. Le détail (lits, options, note, caution) s'ouvre au clic : le courant d'abord, le reste un niveau plus bas.</p>
+        <p>La même ligne sert à l'accueil et à « Réservations à venir » : trois dessins deviennent un.</p>
+      </div>
+      <div class="card stack">
+        <h3>Ce qui ne change pas</h3>
+        <ul class="plain">
+          <li>Défilement continu des jours, bouton « Aujourd'hui », quinzaines vides repliées.</li>
+          <li>Cartes des plugins (linge, bain, commandes) : même contenu, habillées par la recette commune.</li>
+          <li>Liens des notifications (arrivée, départ, petit-déjeuner) ; celui de l'allumage du bain, qui n'ouvre pas le bon jour aujourd'hui, est corrigé au passage.</li>
+          <li>La création d'une réservation en glissant sur le calendrier, les fermetures, fériés, vacances, devis.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="plugins">
+    <h2>Plugins : réglage et installation</h2>
+    <div class="grid two">
+      <div class="card stack">
+        <h3>Ce qui ne va pas aujourd'hui</h3>
+        <div class="strip" aria-hidden="true"><span class="on">Site</span><span>Google Agenda</span><span>Neat</span><span>Meetch</span><span>Météo-France</span><span>Portail</span><span>Gîtes de France</span><span>Booking</span><span>Airbnb</span><span>Ressources à l'heure</span><span>Privatisation</span><span>Google Vacation Rentals</span><span>Application clients</span></div>
+        <ul class="plain">
+          <li>Treize onglets sur une ligne qui défile, dans un ordre ni thématique ni alphabétique. Sur téléphone, rien ne dit qu'il y en a d'autres.</li>
+          <li>Deux pages pour un même objet : « Plugins » (installer) et « Intégrations » (régler). Après « Installer », rien ne mène au réglage.</li>
+          <li>Un même plugin se règle à plusieurs endroits : trois pour les ressources à l'heure, quatre pour l'application clients.</li>
+          <li>Un bouton Enregistrer commun, mais trois onglets (Site, Google Agenda, Portail) agissent tout de suite sans le dire.</li>
+          <li>Plusieurs onglets ne sont pas des intégrations : Privatisation (échéancier), Ressources à l'heure (TVA, rappel).</li>
+        </ul>
+      </div>
+      <div class="card stack">
+        <h3>Ce que font les autres</h3>
+        <p>HubSpot, Klaviyo, Vimeo, Okta : une <b>liste</b> des applications installées avec leur état (« Configuration incomplète », « Désactivée »), et <b>une page par application</b> pour la régler ou la retirer. Les règles de Chromium et d'Apple vont dans le même sens : au-delà de trois ou quatre rubriques, une liste verticale groupée remplace les onglets.</p>
+        <p><b>Proposition : une seule page « Plugins » en liste et détail.</b> À gauche, les plugins installés, groupés par thème, avec leur état. À droite, la page du plugin : état, réglages, où le retrouver dans l'application. Le catalogue (« Ajouter un plugin ») est dans la même page, et une installation ouvre directement la page du plugin avec ce qu'il reste à faire.</p>
+        <p class="muted small">Portée : seule la page Intégrations change. Le composant d'onglets commun, utilisé par une quinzaine d'autres pages (Logement, Clients, Comptabilité, Bons cadeaux…), n'est pas touché.</p>
+      </div>
+    </div>
+
+    <div class="controls">
+      <label>Écran<span class="seg" data-seg="psize"><button aria-pressed="true" data-v="desk">Ordinateur</button><button aria-pressed="false" data-v="phone">Téléphone</button></span></label>
+      <label>Scénario<span class="seg" data-seg="pscen"><button aria-pressed="true" data-v="browse">Régler un plugin</button><button aria-pressed="false" data-v="install">Installer Meetch</button></span></label>
+    </div>
+    <div class="device" id="plug-device">
+      <div class="appbar"><button class="btn text back" id="plug-back">← Plugins</button><span class="title" id="plug-title">Plugins</span><button class="btn" id="plug-add">Ajouter un plugin</button></div>
+      <div class="screen"><div class="ld" id="plug-ld"><div class="plist" id="plug-list"></div><div class="pdetail" id="plug-detail"></div></div></div>
+    </div>
+    <p class="muted small" style="margin-top:8px">À essayer : choisir un plugin, enregistrer un réglage, « Ajouter un plugin » puis « Installer » ; sur téléphone la liste et la page se suivent.</p>
+  </section>
+
+  <section id="reglages">
+    <h2>Réglages : ce qu'on peut simplifier</h2>
+    <p class="lead">Chaque ligne est une simplification indépendante. Les cases cochées sont celles que je recommande ; décocher retire la ligne du lot.</p>
+    <div class="card"><div class="tablewrap"><table id="simpl">
+      <thead><tr><th></th><th>Aujourd'hui</th><th>Proposition</th><th>Effet</th></tr></thead><tbody></tbody>
+    </table></div></div>
+  </section>
+
+  <section id="visuel">
+    <h2>Visuel et présentation</h2>
+    <div class="grid two">
+      <div class="card stack">
+        <h3>Avant (reconstitution)</h3>
+        <div class="before" aria-label="Reconstitution du planning actuel">
+          <div class="oldhead">vendredi 18 décembre &nbsp; 1/3</div>
+          <div class="oldcard blue"><span class="oldchip" style="background:#2196f3">DÉPART</span> <b>Martin Dubois</b> · La Source · 10:00</div>
+          <div class="oldcard"><span class="oldchip">ARRIVÉE</span> <b>Claire Morel</b> · Le Chêne · 16:00<br>2 adultes · 1 enfant · 1 BÉBÉ<br>Lit double ×1 · Lit simple ×1 · Lit bébé ×1<br>Petit-déjeuner ×3 · Bain nordique<br>Caution 300 € · Complément 45 €</div>
+          <div class="oldcard grey" style="background:#fff8e1"><span class="oldchip" style="background:#ff8f00">08:30</span> Petit-déjeuner · Le Chêne <span class="oldchip">Fait</span></div>
+        </div>
+      </div>
+      <div class="card stack">
+        <h3>Après</h3>
+        <ul class="plain">
+          <li><b>Jour</b> : un titre serif, « Aujourd'hui » en vert, un compteur discret. Plus de bloc de couleur.</li>
+          <li><b>Type</b> : un pictogramme sur fond doux, jamais une étiquette en majuscules.</li>
+          <li><b>État</b> : pastilles douces (« Caution à recevoir », « Linge à vérifier ») ; une ligne faite s'efface au lieu de verdir.</li>
+          <li><b>Chiffres</b> : heures et quantités alignées, mêmes tailles que partout ailleurs.</li>
+          <li><b>Calendrier</b> : le bouton « Ménage » rouge devient une légende neutre, le rouge reste réservé aux alertes ; la note de jour gagne un bouton visible.</li>
+        </ul>
+        <p class="muted small">La maquette du Planning plus haut montre le résultat.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="decisions">
+    <h2>Décisions</h2>
+    <div class="card">
+      <fieldset><legend>1. Planning et calendrier</legend>
+        <label class="opt"><input type="radio" name="q1" value="Un écran Planning à deux vues (À faire / Occupation), reliées par le jour" checked><span>Un écran, deux vues (recommandé)<small>« À faire » et « Occupation » dans la même page ; l'entrée « Calendrier » du menu disparaît, la réception ne voit que « À faire ».</small></span></label>
+        <label class="opt"><input type="radio" name="q1" value="Garder deux écrans, refaire seulement les cartes du Planning et relier les deux par le jour"><span>Deux écrans, cartes refaites<small>Le menu ne bouge pas. Les cartes passent à la recette commune et un jour du calendrier ouvre ce jour dans le planning.</small></span></label>
+        <label class="opt"><input type="radio" name="q1" value="Fusion complète : le calendrier avec le détail du jour dans un panneau latéral"><span>Fusion complète<small>Le mois à gauche, la journée sélectionnée à droite. Plus dense ; sur téléphone la journée passe sous le mois.</small></span></label>
+      </fieldset>
+      <fieldset><legend>2. Plugins</legend>
+        <label class="opt"><input type="radio" name="q2" value="Une seule page Plugins en liste et détail (Intégrations et Plugins réunies)" checked><span>Une page, liste et détail (recommandé)<small>« Intégrations » et « Plugins » fusionnent. Chaque plugin a sa page : état, réglages, où le retrouver.</small></span></label>
+        <label class="opt"><input type="radio" name="q2" value="Garder Intégrations et Plugins séparées, remplacer la bande d'onglets par une liste groupée"><span>Deux pages, liste à la place de la bande<small>Moins de changement : la bande devient une liste verticale groupée dans Intégrations ; l'installation reste dans Plugins.</small></span></label>
+        <label class="opt"><input type="radio" name="q2" value="Garder la bande d'onglets, la réduire à quatre onglets thématiques"><span>Quatre onglets thématiques<small>Canaux, Paiement et assurance, Séjour, Calendrier ; les plugins sont des cartes empilées dans chaque onglet.</small></span></label>
+      </fieldset>
+      <fieldset><legend>3. Identifiants par logement (n° Booking, annonce Airbnb, gîte, code Google)</legend>
+        <label class="opt"><input type="radio" name="q3" value="Identifiants par logement saisis dans la fiche du logement, onglet Plateformes" checked><span>Dans la fiche du logement (recommandé)<small>Tout ce qui rattache un logement à une plateforme au même endroit que son iCal ; la page du plugin en montre le récapitulatif.</small></span></label>
+        <label class="opt"><input type="radio" name="q3" value="Identifiants par logement laissés dans la page de chaque plugin"><span>Dans la page du plugin<small>Comme aujourd'hui, avec un lien depuis la fiche du logement.</small></span></label>
+      </fieldset>
+      <fieldset><legend>4. Par quoi commencer</legend>
+        <label class="opt"><input type="radio" name="q4" value="Ordre : Planning, puis Plugins, puis réglages" checked><span>Planning, puis Plugins, puis réglages (recommandé)<small>Le Planning est l'écran ouvert tous les jours ; chaque lot a sa spec, sa maquette détaillée et sa PR.</small></span></label>
+        <label class="opt"><input type="radio" name="q4" value="Ordre : Plugins, puis Planning, puis réglages"><span>Plugins d'abord</span></label>
+        <label class="opt"><input type="radio" name="q4" value="Ordre : réglages (simplifications rapides), puis Planning, puis Plugins"><span>Réglages d'abord<small>Les simplifications sont petites et sans risque visuel.</small></span></label>
+      </fieldset>
+      <h3 style="margin-top:20px">Résumé des choix</h3>
+      <pre id="out" aria-live="polite"></pre>
+    </div>
+    <p class="muted small" style="margin-top:16px">Sources consultées :
+      <a href="https://knowledge.hubspot.com/integrations/manage-your-connected-apps">HubSpot, applications connectées</a> ·
+      <a href="https://help.klaviyo.com/hc/en-us/articles/16741902158491">Klaviyo, intégrations installées</a> ·
+      <a href="https://help.vimeo.com/hc/en-us/articles/39725393959569-How-to-use-the-Integrations-Center">Vimeo, Integrations Center</a> ·
+      <a href="https://help.okta.com/oie/en-us/content/Topics/apps/apps-configure-settings.htm">Okta, réglages d'application</a> ·
+      <a href="https://www.saasframe.io/blog/saas-integration-ux-examples">SaaSFrame, exemples d'intégrations</a> ·
+      <a href="https://ztnkv.github.io/chromium-ui-react/styleguide/navigation">Chromium, navigation des réglages</a> ·
+      <a href="https://developer.apple.com/design/human-interface-guidelines/sidebars">Apple, barres latérales</a> ·
+      <a href="https://www.drupal.org/docs/develop/user-interface-standards/tabs">Drupal, onglets</a> ·
+      <a href="https://www.guesty.com/features/multi-calendar">Guesty, multi-calendrier</a> ·
+      <a href="https://encyclopedia.lodgify.com/multi-calendar">Lodgify, multi-calendrier</a> ·
+      <a href="https://docs.guestway.io/guestway-platform/multi-calendar.md">Guestway, multi-calendrier</a> ·
+      <a href="https://myfrontdesk.cloudbeds.com/hc/en-us/articles/48372183498907-Getting-Started-with-the-New-Cloudbeds-Calendar">Cloudbeds, calendrier</a>
+    </p>
+  </section>
+</div>
+
+<div class="copybar"><span id="copied">Les choix se copient pour être collés dans la conversation.</span><button class="btn primary" id="copy">Copier</button></div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const el = (tag, attrs = {}, html = '') => { const n = document.createElement(tag); Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v)); n.innerHTML = html; return n; };
+  const ICON = {
+    in: '<svg viewBox="0 0 24 24"><path d="M14 4h5v16h-5M4 12h11M11 8l4 4-4 4"/></svg>',
+    out: '<svg viewBox="0 0 24 24"><path d="M10 4H5v16h5M9 12h11M16 8l4 4-4 4"/></svg>',
+    task: '<svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></svg>',
+    bath: '<svg viewBox="0 0 24 24"><path d="M4 12h16v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM7 12V6a2 2 0 0 1 4 0"/></svg>',
+  };
+  const state = { view: 'todo', prop: 'all', role: 'admin', size: 'desk', psize: 'desk', pscen: 'browse', open: null, plugin: 'booking', catalogue: false, installed: false };
+
+  /* ---------- planning ---------- */
+  const DAYS = [
+    { key: 18, label: "Aujourd'hui · vendredi 18 décembre", today: true, rows: [
+      { id: 'a', t: '08:30', k: 'task', who: 'Petit-déjeuner', prop: 'Le Chêne', meta: '3 formules', done: true },
+      { id: 'b', t: '10:00', k: 'out', who: 'Martin Dubois', prop: 'La Source', meta: 'Booking', done: false, chips: [['Rotation serrée', 'warn']] },
+      { id: 'c', t: '16:00', k: 'in', who: 'Claire Morel', prop: 'Le Chêne', meta: 'Direct · 2 adultes, 1 enfant, 1 bébé', done: false, chips: [['Caution à recevoir', 'warn'], ['Complément 45 €', 'info']],
+        detail: { Lits: '1 double, 1 simple, 1 bébé', Options: 'Petit-déjeuner × 3, bain nordique', Caution: '300 €, non reçue', Note: 'Arrivée par le train de 15 h 12.' } },
+      { id: 'd', t: '18:00', k: 'bath', who: 'Bain nordique', prop: 'Le Chêne', meta: 'Claire Morel · 1 h 30 · allumage à 15:30', done: false },
+    ] },
+    { key: 19, label: 'samedi 19 décembre', rows: [
+      { id: 'e', t: '11:00', k: 'out', who: 'Claire Morel', prop: 'Le Chêne', meta: 'Direct', done: false },
+      { id: 'f', t: '17:00', k: 'in', who: 'Famille Lefèvre-Castellan de Montségur', prop: 'La Source', meta: 'Airbnb · 4 adultes', done: false,
+        detail: { Lits: '2 doubles', Options: 'Linge de lit', Caution: '—', Note: '—' } },
+      { id: 'g', t: '—', k: 'task', who: 'Tournée de linge', prop: 'La Source', meta: '4 draps, 8 serviettes', done: false },
+    ] },
+    { fold: 'Rien de prévu · du 20 au 23 décembre' },
+    { key: 24, label: 'jeudi 24 décembre', rows: [
+      { id: 'h', t: '16:00', k: 'in', who: 'Julien Perrot', prop: 'Le Chêne', meta: 'Gîtes de France · 2 adultes', done: false, detail: { Lits: '1 double', Options: '—', Caution: '300 €, reçue', Note: '—' } },
+    ] },
+  ];
+  const visible = (r) => state.prop === 'all' || r.prop === state.prop;
+  function renderTodo() {
+    const root = $('#plan-todo'); root.innerHTML = '';
+    DAYS.forEach((day) => {
+      if (day.fold) { root.append(el('div', { class: 'fold' }, day.fold)); return; }
+      const rows = day.rows.filter(visible);
+      const done = rows.filter((r) => r.done).length;
+      const head = el('div', { class: 'dayhead' + (day.today ? ' today' : ''), id: 'day-' + day.key },
+        `<h4>${day.label}</h4><span class="badge ${rows.length && done === rows.length ? 'b-ok' : 'b-neutral'} num">${done}/${rows.length}</span>`);
+      root.append(head);
+      if (!rows.length) root.append(el('div', { class: 'fold' }, 'Rien de prévu pour ce logement.'));
+      rows.forEach((r) => {
+        const g = { in: 'g-in', out: 'g-out', task: 'g-task', bath: 'g-bath' }[r.k];
+        const chips = (r.chips || []).map(([t, s]) => `<span class="badge b-${s}">${t}</span>`).join('');
+        const meta = (state.prop === 'all' ? r.prop + ' · ' : '') + r.meta;
+        const row = el('div', { class: 'row' + (r.done ? ' done' : ''), role: r.detail ? 'button' : 'group', tabindex: r.detail ? '0' : '-1', 'aria-expanded': String(state.open === r.id) },
+          `<span class="time">${r.t}</span><span class="glyph ${g}" aria-hidden="true">${ICON[r.k]}</span>
+           <span class="what"><b>${r.who}</b><span class="meta">${meta}</span>${chips ? `<span class="chips">${chips}</span>` : ''}</span>
+           <button class="tick" role="checkbox" aria-checked="${r.done}" aria-label="${r.done ? 'Fait' : 'Marquer comme fait'} : ${r.who}"><i></i></button>`);
+        if (r.detail && state.open === r.id) {
+          const d = state.role === 'reception' ? Object.entries(r.detail).filter(([k]) => k !== 'Caution') : Object.entries(r.detail);
+          row.append(el('div', { class: 'details' }, `<dl>${d.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>${state.role === 'admin' ? '<button class="btn text" style="margin-top:4px">Ouvrir la fiche</button>' : ''}`));
+        }
+        $('.tick', row).addEventListener('click', (e) => { e.stopPropagation(); r.done = !r.done; renderTodo(); });
+        if (r.detail) {
+          const toggle = () => { state.open = state.open === r.id ? null : r.id; renderTodo(); };
+          row.addEventListener('click', toggle);
+          row.addEventListener('keydown', (e) => { if (e.target === row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(); } });
+        }
+        root.append(row);
+      });
+    });
+  }
+  const STAYS = [
+    { prop: 'Le Chêne', from: 12, to: 15, c: '#31556E' }, { prop: 'Le Chêne', from: 18, to: 19, c: '#2F5D46' }, { prop: 'Le Chêne', from: 24, to: 28, c: '#8F6A1D' },
+    { prop: 'La Source', from: 14, to: 18, c: '#31556E' }, { prop: 'La Source', from: 19, to: 22, c: '#A8433A' }, { prop: 'La Source', from: 27, to: 31, c: '#2F5D46' },
+  ];
+  function renderMonth() {
+    const root = $('#plan-month'); root.innerHTML = '<div class="dayhead"><h4>Décembre 2026</h4></div>';
+    const grid = el('div', { class: 'month' });
+    ['L', 'M', 'M', 'J', 'V', 'S', 'D'].forEach((d) => grid.append(el('div', { class: 'dow' }, d)));
+    grid.append(el('div')); // 1 December 2026 is a Tuesday
+    for (let d = 1; d <= 31; d++) {
+      const day = DAYS.find((x) => x.key === d);
+      const n = day ? day.rows.filter(visible).length : 0;
+      const bars = STAYS.filter((s) => visible(s) && d >= s.from && d < s.to).map((s) => `<span class="bar" style="background:${s.c}"></span>`).join('');
+      const cell = el('button', { class: 'cell' + (d === 18 ? ' today' : ''), 'aria-label': `${d} décembre${n ? `, ${n} à faire` : ''}` }, `<span class="d">${d}</span>${n ? `<span class="n">${n}</span>` : ''}${bars}`);
+      cell.addEventListener('click', () => { set('view', 'todo'); const t = $('#day-' + d) || $('#day-18'); t.scrollIntoView({ block: 'center' }); });
+      grid.append(cell);
+    }
+    root.append(grid);
+    root.append(el('div', { class: 'legend' }, '<span><i style="background:#31556E"></i>Booking</span><span><i style="background:#2F5D46"></i>Direct</span><span><i style="background:#A8433A"></i>Airbnb</span><span><i style="background:#8F6A1D"></i>Gîtes de France</span><span>Le chiffre en haut à droite : lignes à faire ce jour-là.</span>'));
+  }
+  function renderPlanning() {
+    const reception = state.role === 'reception';
+    if (reception && state.view === 'month') state.view = 'todo';
+    $$('[data-seg="view"] button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === state.view)));
+    $('#plan-viewseg').classList.toggle('hidden', reception);
+    $$('[data-seg="view"] [data-v="month"]').forEach((b) => { b.disabled = reception; b.style.opacity = reception ? .4 : 1; });
+    $('#plan-device').classList.toggle('phone', state.size === 'phone');
+    $('#plan-todo').classList.toggle('hidden', state.view !== 'todo');
+    $('#plan-month').classList.toggle('hidden', state.view !== 'month');
+    renderTodo(); renderMonth();
+  }
+  $('#plan-today').addEventListener('click', () => { set('view', 'todo'); $('#day-18').scrollIntoView({ block: 'center' }); });
+
+  /* ---------- plugins ---------- */
+  const GROUPS = [
+    ['Plateformes et site', [['booking', 'Booking', 'ok'], ['airbnb', 'Airbnb', 'ok'], ['gdf', 'Gîtes de France', 'warn'], ['site', 'Réservation depuis le site', 'ok']]],
+    ['Paiement et assurance', [['pay', 'Paiement en ligne', 'ok'], ['neat', 'Assurance Neat', 'ok'], ['meetch', 'Assurance Meetch', 'new']]],
+    ['Séjour', [['hourly', "Ressources à l'heure", 'ok'], ['linen', 'Linge et blanchisserie', 'ok'], ['guest', 'Application clients', 'ok'], ['gate', 'Accès au portail', 'ok']]],
+    ['Calendrier', [['gcal', 'Google Agenda', 'ok'], ['school', 'Vacances scolaires', 'ok']]],
+  ];
+  const DETAIL = {
+    booking: { desc: 'Complète la fiche à l’arrivée d’une réservation Booking.', fields: [['Secret du script', 'Créé le 2 décembre', 'ro']], where: ['Fiche du logement › Plateformes : n° d’établissement Booking', 'Fiche de réservation : bandeau « Saisie Booking »', 'Accueil : alertes de saisie'] },
+    gdf: { desc: 'Complète la fiche à l’arrivée d’une réservation Gîtes de France.', todo: ['N° de gîte manquant pour La Source'], fields: [], where: ['Fiche du logement › Plateformes : n° de gîte'] },
+    hourly: { desc: 'Bain nordique et autres ressources réservables à l’heure.', fields: [['TVA des ventes hors séjour (%)', '20'], ['Heure du rappel d’allumage la veille', '18:00']], where: ['Paramètres › Options et ressources : horaires et prix de chaque ressource', 'Planning : cartes des séances', 'Calendrier › Ressources'] },
+    neat: { desc: 'Assurance annulation proposée sur les devis.', fields: [['Environnement', 'Production'], ['Identifiant', '••••••••'], ['Clé secrète', '••••••••'], ['Marge sur la prime (%)', '10']], where: ['Fiche de réservation : ligne d’assurance'] },
+    meetch: { desc: 'Assurance annulation Meetch Premium, souscrite automatiquement.', todo: ['Saisir la clé d’accès', 'Choisir la formule'], fields: [['Clé d’accès', ''], ['Marge de revente (points)', '5']], where: ['Fiche de réservation : tuile d’assurance'] },
+    gate: { desc: 'Ouvre le portail aux voyageurs via Sowel.', immediate: true, fields: [['Adresse de GuestFlow', 'https://…', 'ro'], ['Clé d’accès', '••••••••', 'ro']], where: ['Accueil : alerte du portail', 'Arrivée guidée : étape portail'] },
+  };
+  const nameOf = (id) => GROUPS.flatMap(([, l]) => l).find(([i]) => i === id)[1];
+  const stateOf = (id, s) => (id === 'meetch' ? (state.installed ? 'warn' : 'new') : s);
+  function renderPlugins() {
+    const dev = $('#plug-device'); dev.classList.toggle('phone', state.psize === 'phone');
+    const list = $('#plug-list'); list.innerHTML = '';
+    if (state.catalogue) {
+      list.append(el('h5', {}, 'Disponibles'));
+      const item = el('div', { style: 'padding:8px 10px' }, `<b>Assurance Meetch</b><div class="muted small">Assurance annulation Meetch Premium.</div><button class="btn primary" style="margin-top:8px" id="do-install">Installer</button>`);
+      list.append(item);
+      list.append(el('div', { class: 'muted small', style: 'padding:8px 10px' }, 'Les autres plugins sont déjà installés.'));
+      $('#do-install', list).addEventListener('click', () => { state.installed = true; state.catalogue = false; state.plugin = 'meetch'; $('#plug-ld').classList.add('detail-open'); renderPlugins(); });
+    } else {
+      GROUPS.forEach(([title, items]) => {
+        const shown = items.filter(([id, , s]) => stateOf(id, s) !== 'new');
+        if (!shown.length) return;
+        list.append(el('h5', {}, title));
+        shown.forEach(([id, name, s]) => {
+          const st = stateOf(id, s);
+          const b = el('button', { class: 'pitem', 'aria-current': String(state.plugin === id) }, `<span class="n">${name}</span>${st === 'warn' ? '<span class="badge b-warn">À configurer</span>' : ''}`);
+          b.addEventListener('click', () => { state.plugin = id; $('#plug-ld').classList.add('detail-open'); renderPlugins(); });
+          list.append(b);
+        });
+      });
+    }
+    const d = DETAIL[state.plugin] || { desc: 'Réglages du plugin.', fields: [], where: ['Voir la maquette des plugins détaillés.'] };
+    const st = stateOf(state.plugin, 'ok');
+    const todo = d.todo && (state.plugin !== 'meetch' || state.installed) ? d.todo : null;
+    const det = $('#plug-detail');
+    det.innerHTML = `<header><h4>${nameOf(state.plugin)}</h4>${todo ? '<span class="badge b-warn">À configurer</span>' : '<span class="badge b-ok">Actif</span>'}<button class="btn text" aria-label="Autres actions">Désactiver…</button></header>
+      <p class="muted" style="margin-top:4px">${d.desc}</p>
+      ${todo ? `<div class="panel" style="margin-top:12px"><b>Reste à faire</b><ul class="steps">${todo.map((t) => `<li><span class="badge b-warn">À faire</span><span>${t}</span></li>`).join('')}</ul></div>` : ''}
+      ${d.fields.length ? `<h3 style="margin-top:16px">Réglages</h3><div class="grid two" style="margin-top:8px">${d.fields.map(([l, v, ro]) => `<label><span class="flabel">${l}</span><input class="field" value="${v}" ${ro ? 'readonly' : ''}></label>`).join('')}</div>
+        ${d.immediate ? '<p class="muted small" style="margin-top:8px">Valeurs à copier dans Sowel. Rien à enregistrer.</p>' : '<div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end"><span class="muted small" id="saved" style="margin-right:auto;align-self:center"></span><button class="btn primary" id="save">Enregistrer</button></div>'}` : ''}
+      <h3 style="margin-top:16px">Où le retrouver</h3><ul class="plain where">${d.where.map((w) => `<li><a href="#plugins" onclick="return false">${w}</a></li>`).join('')}</ul>`;
+    const save = $('#save', det); if (save) save.addEventListener('click', () => { $('#saved', det).textContent = 'Réglages enregistrés.'; });
+    $('#plug-title').textContent = state.catalogue ? 'Ajouter un plugin' : 'Plugins';
+    $('#plug-add').classList.toggle('hidden', state.catalogue || state.installed);
+  }
+  $('#plug-add').addEventListener('click', () => { state.catalogue = true; $('#plug-ld').classList.remove('detail-open'); renderPlugins(); });
+  $('#plug-back').addEventListener('click', () => { state.catalogue = false; $('#plug-ld').classList.remove('detail-open'); renderPlugins(); });
+
+  /* ---------- simplifications ---------- */
+  const SIMPL = [
+    ['Téléphone de l’entreprise', 'Demandé deux fois dans l’assistant de démarrage, plus une fois dans Établissement.', 'Une seule question dans l’assistant ; l’étape Emails le reprend.', 'Un champ de moins au démarrage', 1],
+    ['Nom d’expéditeur', '« Nom d’expéditeur » dans l’assistant, « Nom affiché » dans l’envoi : une seule valeur.', 'Un seul libellé : « Nom d’expéditeur ».', 'Vocabulaire', 1],
+    ['Adresses web', 'Cinq libellés : URL publique, Adresse de l’application, Adresse du site public, Page du bon, Site web.', 'Une carte « Adresses » dans Système ; les pages qui en dépendent l’affichent en lecture.', 'Cinq endroits ramenés à un', 1],
+    ['Horizon de réservation', 'Saisi trois fois dans trois unités (mois, mois, jours) et affiché même sans le plugin du site.', 'Un horizon général en mois, affiché avec le plugin du site ; ressources et Google le reprennent, modifiable dans les détails avancés.', 'Deux champs de moins', 1],
+    ['Compte bancaire', 'Demandé deux fois dans Paiements en ligne, en plus de l’IBAN d’Établissement.', 'Un seul choix de compte pour les liens et le rapprochement.', 'Un champ de moins', 1],
+    ['Champs sans leur plugin', '« Venir au domaine » et « Contacts des clients » s’affichent sans l’application clients qui les lit.', 'Ces deux cartes rejoignent la page du plugin Application clients.', 'Établissement passe de 6 cartes à 4', 1],
+    ['Plateformes : champs déductibles', '« Sans corvées » et « Adresse e-mail relais » saisis pour chaque plateforme.', 'Préremplis selon la plateforme (Airbnb, Booking), modifiables.', 'Moins de saisie à l’ajout d’une plateforme', 1],
+    ['Taxe de séjour', 'Libellés « Plateforme → commune », « Plateforme → établissement », « À l’arrivée ».', '« Reversée par la plateforme », « Encaissée par la plateforme, reversée par vous », « Encaissée à l’arrivée ».', 'Vocabulaire', 1],
+    ['Acompte', 'Quatre niveaux (général, logement, plateforme, privatisation) sans vue d’ensemble.', 'Sous chaque réglage, une ligne dit lequel s’applique (« Acompte désactivé en général : ce logement est réglé en une fois »).', 'Aucun champ retiré, règle lisible', 1],
+    ['E-mail', '« Email », « E-mail », « mail », « Mails » selon l’écran.', '« E-mail » partout.', 'Vocabulaire', 1],
+    ['Identifiants de connexion', 'Cinq noms : clientId, Secret client, Jeton d’accès, Client ID, Clé API ; « provider ».', '« Identifiant » et « Clé secrète » partout ; « prestataire ».', 'Vocabulaire', 1],
+    ['Frais fixes du rapprochement', 'Seul champ saisi en centimes.', 'En euros, comme les autres.', 'Cohérence', 1],
+    ['Note de jour du calendrier', 'Ne s’ouvre que par clic droit sur ordinateur.', 'Un bouton visible au survol et au focus du jour.', 'Fonction enfin trouvable', 1],
+    ['Neat et Meetch', 'Deux assurances, deux vocabulaires (« Marge (%) », « Marge de revente (points) »).', 'Mêmes libellés et même ordre de champs dans les deux pages.', 'Cohérence', 0],
+  ];
+  const tb = $('#simpl tbody');
+  SIMPL.forEach(([t, a, p, e, on], i) => tb.append(el('tr', {}, `<td><input type="checkbox" id="s${i}" ${on ? 'checked' : ''} aria-label="Retenir : ${t}"></td><td><label for="s${i}"><b>${t}</b></label><br><span class="muted">${a}</span></td><td>${p}</td><td class="muted">${e}</td>`)));
+
+  /* ---------- wiring ---------- */
+  function set(key, value) {
+    state[key] = value;
+    $$(`[data-seg="${key}"] button`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === value)));
+    if (key === 'pscen') { state.catalogue = false; state.installed = false; state.plugin = value === 'install' ? 'neat' : 'booking'; $('#plug-ld').classList.remove('detail-open'); if (value === 'install') state.catalogue = true; }
+    if (['psize', 'pscen'].includes(key)) renderPlugins(); else renderPlanning();
+  }
+  $$('[data-seg]').forEach((seg) => seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) set(seg.dataset.seg, b.dataset.v); }));
+  function summary() {
+    const pick = (n) => $(`input[name="${n}"]:checked`).value;
+    const kept = SIMPL.filter((_, i) => $('#s' + i).checked).map(([t]) => t), dropped = SIMPL.filter((_, i) => !$('#s' + i).checked).map(([t]) => t);
+    return ['Étude d’ergonomie GuestFlow — mes choix', `1. Planning : ${pick('q1')}`, `2. Plugins : ${pick('q2')}`, `3. Identifiants par logement : ${pick('q3')}`, `4. ${pick('q4')}`,
+      `5. Simplifications retenues (${kept.length}) : ${kept.join(' ; ') || 'aucune'}`, dropped.length ? `   Écartées : ${dropped.join(' ; ')}` : ''].filter(Boolean).join('\n');
+  }
+  const refresh = () => { $('#out').textContent = summary(); };
+  document.addEventListener('change', refresh);
+  $('#copy').addEventListener('click', async () => {
+    const text = summary();
+    try { await navigator.clipboard.writeText(text); } catch { const ta = el('textarea'); ta.value = text; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+    $('#copied').textContent = 'Choix copiés. À coller dans la conversation.';
+  });
+  renderPlanning(); renderPlugins(); refresh();
+})();
+</script>
+</body>
+</html>
