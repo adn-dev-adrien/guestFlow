@@ -1,1 +1,0 @@
-- A limited promo code is no longer kept out of reach by unpaid website quotes: a quote nobody touched and nobody paid gives its use back 72 hours after its creation.
