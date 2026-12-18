@@ -446,7 +446,7 @@ test('payment-schedule rule 55 — a paid solde absorbed part of a bucket: VAT a
 });
 
 test('payment-schedule rule 55 — what is kept is the acompte minus what earlier refunds took, never the sum of off-by-a-cent lines', () => {
-  const { buildCancellationRequalification } = require('../domains/reservations/utils/cancellationRequalification');
+  const { buildCancellationRequalification } = require('../domains/pricing/utils/pricing/refunds/cancellation');
   const row = { id: 1, depositPaid: 1, depositAmount: 274, platform: 'direct' };
   for (const options of [73.99, 74.01]) {
     const out = buildCancellationRequalification({ reservation: row, depositBuckets: { accommodation: 200, options, resources: 0 }, cancellationDate: TODAY, vatRate: 10 });
@@ -520,7 +520,7 @@ test('payment-schedule rule 55 — a refund the cancellation deducted is never d
 });
 
 test('payment-schedule rule 55 — contribs a cent or two off snap onto the largest bucket: never more kept than collected', () => {
-  const { buildCancellationRequalification } = require('../domains/reservations/utils/cancellationRequalification');
+  const { buildCancellationRequalification } = require('../domains/pricing/utils/pricing/refunds/cancellation');
   const row = { id: 1, depositPaid: 1, depositAmount: 274, platform: 'direct' };
   const out = buildCancellationRequalification({ reservation: row, depositBuckets: { accommodation: 274.01, options: 0.01, resources: 0 }, cancellationDate: TODAY, vatRate: 10 });
   assert.equal(out.retainedTtc, 274);
