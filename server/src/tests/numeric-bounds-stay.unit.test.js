@@ -8,7 +8,7 @@ const f = require('./reservationSaveFixture');
 const devis = require('../domains/devis/models/devisModel');
 const devisController = require('../domains/devis/controllers/devisController');
 const { lineInputRefusal, usableNumber, readNumber, numberRefused } = require('../domains/catalogue/utils/lineInputBounds');
-const { validateMoneyAmount, validatePercentage, validateStayFinance, validateClientGrossAmount } = require('../domains/pricing/utils/financeValidation');
+const { validateMoneyAmount, validatePercentage, validateStayFinance } = require('../domains/pricing/utils/financeValidation');
 
 const OPTION = 70;
 const RESOURCE = 71;
@@ -108,10 +108,6 @@ test('reservations-backend-mvc rule 19: validateMoneyAmount and validatePercenta
   for (const value of ['', '  ', null, undefined, 0, 100, '50', 12.5]) assert.equal(validatePercentage(value), null, String(value));
   assert.equal(validateMoneyAmount(-1), 'NEGATIVE_AMOUNT');
   assert.equal(validatePercentage(101), 'INVALID_PERCENTAGE');
-  assert.equal(validateClientGrossAmount(1e308, 10), 'NOT_A_NUMBER');
-  assert.equal(validateClientGrossAmount('100', 10), null);
-  assert.equal(validateClientGrossAmount('', 10), null);
-  assert.equal(validateClientGrossAmount(5, 10), 'GROSS_BELOW_NET');
   assert.equal(usableNumber(Number.MAX_SAFE_INTEGER), true);
   assert.equal(usableNumber(-Number.MAX_SAFE_INTEGER - 2), false);
   assert.equal(readNumber(''), undefined);
@@ -211,7 +207,6 @@ test('reservations-backend-mvc rule 19: text of spaces alone on a money field or
   for (const value of SPACES) {
     assert.equal(validateMoneyAmount(value), null);
     assert.equal(validatePercentage(value), null);
-    assert.equal(validateClientGrossAmount(value, 10), null);
     assert.equal(validateStayFinance({ cautionAmount: value, discountPercent: value }), null);
   }
   const quoted = await preview({ cautionAmount: '  ', platformGrossAmount: '  ', discountPercent: '  ' });

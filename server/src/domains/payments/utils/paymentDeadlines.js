@@ -333,7 +333,6 @@ function buildPaymentDeadlineRows(rows = [], today, lateInstallments = []) {
 module.exports = {
   buildPaymentDeadlineRow,
   buildPaymentDeadlineRows,
-  buildInstallmentDeadlineRows,
   SEVERITY_BY_STATE,
   STATE_RANK,
 };

@@ -66,25 +66,6 @@ export const TAX_COLUMNS = {
   personsLong: 'Personnes',
 };
 
-export const TAX_TOTALS = {
-  barLabel: 'Totaux de la sélection',
-  more: 'Détail des totaux',
-  less: 'Masquer le détail',
-  stays: 'Séjours',
-  platformStays: (n) => `+ ${n} reversé${n > 1 ? 's' : ''} par plateforme`,
-  persons: 'Personnes',
-  taxedExempt: 'Taxées · exonérées',
-  minorsExempt: 'mineurs exonérés',
-  nights: 'Nuits',
-  taxedNights: 'Nuitées taxées',
-  exemptNights: (n) => `${n} exonérée${n > 1 ? 's' : ''}`,
-  declared: 'Déjà déclaré',
-  platformAmount: (amount) => `${amount} reversés par les plateformes`,
-  toRemit: 'À reverser',
-  remaining: (amount) => `reste ${amount}`,
-  allDeclared: 'tout est déclaré',
-};
-
 // specs/tourist-tax/tourist-tax-report-v2.md rules 56-58 — the per-logement sections and the redesigned bottom banner.
 export const TAX_PROPERTY = {
   declareError: 'Impossible de marquer ce logement déclaré.',

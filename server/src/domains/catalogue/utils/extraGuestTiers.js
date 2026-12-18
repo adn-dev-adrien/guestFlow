@@ -73,17 +73,6 @@ function resolveTierPrice(tiers, nightIndex) {
   return price;
 }
 
-/** Total for `count` extra guests over `nights` nights. Used by the channel grid and the tests. */
-function totalForNights(tiers, nights, count = 1) {
-  const normalized = normalizeExtraGuestTiers(tiers);
-  if (!normalized) return null;
-  let total = 0;
-  for (let i = 1; i <= Math.max(0, Number(nights) || 0); i += 1) {
-    total += resolveTierPrice(normalized, i);
-  }
-  return total * Math.max(0, Number(count) || 0);
-}
-
 const ORDINALS = ['', '1ʳᵉ', '2ᵉ', '3ᵉ', '4ᵉ', '5ᵉ', '6ᵉ', '7ᵉ'];
 
 function money(value) {
@@ -115,5 +104,5 @@ function describeExtraGuestTiers(tiers) {
 }
 
 module.exports = {
-  normalizeExtraGuestTiers, resolveTierPrice, totalForNights, describeExtraGuestTiers,
+  normalizeExtraGuestTiers, resolveTierPrice, describeExtraGuestTiers,
 };

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const {
-  normalizeExtraGuestTiers, resolveTierPrice, totalForNights, describeExtraGuestTiers,
+  normalizeExtraGuestTiers, resolveTierPrice, describeExtraGuestTiers,
 } = require('../domains/catalogue/utils/extraGuestTiers');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 const { shimReadViews } = require('./readViewsFixture');
@@ -27,13 +27,6 @@ test('the last tier carries forward — night 12 costs what night 2 costs', () =
 test('a three-tier table applies each band', () => {
   const tiers = [{ fromNight: 1, price: 20 }, { fromNight: 3, price: 12 }, { fromNight: 6, price: 5 }];
   assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map((n) => resolveTierPrice(tiers, n)), [20, 20, 12, 12, 12, 5, 5]);
-});
-
-test('totals: 1 night 15 €, 2 nights 23 €, 7 nights 63 € per guest', () => {
-  assert.equal(totalForNights(AVENTURA, 1), 15);
-  assert.equal(totalForNights(AVENTURA, 2), 23);
-  assert.equal(totalForNights(AVENTURA, 7), 63);
-  assert.equal(totalForNights(AVENTURA, 7, 3), 189, 'three extra guests on a week');
 });
 
 test('no tiers, empty list, or garbage → null, so the single price keeps applying', () => {

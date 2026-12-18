@@ -23,7 +23,6 @@ const MAIL = Object.freeze({
 });
 
 const SEQUENCE_STABLE_KEYS = Object.freeze(Object.values(MAIL));
-const STAY_STABLE_KEYS = Object.freeze([MAIL.CONFIRMATION, MAIL.J7, MAIL.J2, MAIL.J1]);
 const SEASON_STABLE_KEYS = Object.freeze([MAIL.NOVEMBER, MAIL.JANUARY]);
 // Rule 8 — what counts toward the « 3 contacts a year after the stay » cap.
 const POST_STAY_STABLE_KEYS = Object.freeze([MAIL.J1, MAIL.NOVEMBER, MAIL.JANUARY]);
@@ -237,7 +236,6 @@ module.exports = {
   MAIL_LABELS,
   REASONS,
   SEQUENCE_STABLE_KEYS,
-  STAY_STABLE_KEYS,
   SEASON_STABLE_KEYS,
   POST_STAY_STABLE_KEYS,
   POST_STAY_CAP,

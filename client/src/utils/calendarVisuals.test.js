@@ -8,7 +8,6 @@ import {
   getBlockedNightInfo,
   DAY_START,
   DAY_END,
-  MONTH_SHORT_NAMES,
 } from './calendarVisuals';
 
 describe('calendarVisuals', () => {
@@ -72,15 +71,6 @@ describe('calendarVisuals', () => {
       expect(info?.type).toBe('early-arrival');
       expect(info.endPct).toBe(100);
       expect(info.client.id).toBe(1);
-    });
-  });
-
-  describe('MONTH_SHORT_NAMES', () => {
-    // specs/tech/calendar-page-decomposition.md rule 10 — the month badge reads the French abbreviation.
-    it('reads the French abbreviation, and June is not July', () => {
-      expect(MONTH_SHORT_NAMES[9]).toBe('Oct.');
-      expect(MONTH_SHORT_NAMES[10]).toBe('Nov.');
-      expect(MONTH_SHORT_NAMES[5]).not.toBe(MONTH_SHORT_NAMES[6]);
     });
   });
 });

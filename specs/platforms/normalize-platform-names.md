@@ -421,9 +421,6 @@ Two structural holes made it survivable:
 20. **Display rule — one platform, one entry, one leading capital.** `formatPlatformLabel` capitalises
     the first character of any stored value; a mixed-case name keeps its inner capitals
     (`GitesDeFrance` stays), an all-caps one has its tail lowercased (`BOOKING` → `Booking`).
-    `mergePlatformVariants(platforms)` groups raw values by slug and returns one
-    `{ platform, label, color }` per platform, preferring the canonical mixed-case spelling and
-    sorted by label so the legend does not reshuffle as more months load.
 21. **Every place that writes a platform name goes through `formatPlatformLabel`** (added 2026-10-22,
     found by the bare-install run of `plugins-phase-0-foundation.md` rule 28). The reservation fiche's
     « Plateforme » menu and the arrival / departure lines of the calendar's week view printed the stored
@@ -437,8 +434,7 @@ Two structural holes made it survivable:
 | `models/` | `models/propertyIcalModel.js` | T | Derives `platformName` once per source; the 2 INSERT branches + the drift UPDATE write it (rule 18). |
 | `utils/` | `migrations/platformSlugDedupMigration.js` | T | Second pass normalising name-based references, catalogue spelling preferred (rule 19). |
 | `database.js` | `database.js` | T | Boot log carries the new `normalisedRefs` counter. |
-| `constants/` | `client/src/constants/platforms.js` | T | `formatPlatformLabel` capitalises; NEW `mergePlatformVariants` (rule 20). |
-| `components/` | `client/src/components/CumulativeMonthCalendar.jsx` | T | The legend consumes `mergePlatformVariants` instead of a raw-string `Map`. |
+| `constants/` | `client/src/constants/platforms.js` | T | `formatPlatformLabel` capitalises (rule 20). |
 | `components/` | `client/src/components/PlatformChip.jsx` | T | Renders its label through `formatPlatformLabel`, so the badge cannot contradict the legend. |
 
 ### UI / UX

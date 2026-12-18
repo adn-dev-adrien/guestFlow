@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { rotateBackups, listBackups } = require('../db/dbBackup');
+const { rotateBackups } = require('../db/dbBackup');
 
 // specs/hosting/self-update-and-releases.md §3.D rule 26: order by timestamp, not by version string.
 function seed() {
@@ -19,9 +19,4 @@ test('rotation keeps the newest backup even when its version sorts lowest', () =
   const deleted = rotateBackups(dir, 5);
   assert.deepEqual(deleted, [names[0]]);
   assert.ok(fs.existsSync(path.join(dir, names[5])));
-});
-
-test('listBackups is newest first', () => {
-  const { dir, names } = seed();
-  assert.deepEqual(listBackups(dir).map((b) => b.name), [...names].reverse());
 });

@@ -96,7 +96,7 @@ function runUpdate({ storedDeadline, startDate = inDays(-109) }) {
         return quoteFor(RECOMPUTED_DEADLINE);
       },
     },
-    '../../pricing/utils/financeValidation': { validateFinanceInputs: () => null, validateStayFinance: () => null, validateClientGrossAmount: () => null },
+    '../../pricing/utils/financeValidation': { validateFinanceInputs: () => null, validateStayFinance: () => null },
     '../utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
     '../utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => inDays(-39) },
     '../utils/bedDistribution': { suggestBedDistribution: () => null },

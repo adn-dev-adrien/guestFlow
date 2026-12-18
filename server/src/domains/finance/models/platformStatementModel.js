@@ -193,4 +193,4 @@ function createPlatformStatementModel(database) {
   return { correct };
 }
 
-module.exports = { ...createPlatformStatementModel(db), createPlatformStatementModel };
+module.exports = createPlatformStatementModel(db);

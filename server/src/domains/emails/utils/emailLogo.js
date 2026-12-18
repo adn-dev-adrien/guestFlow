@@ -57,4 +57,4 @@ function warmEmailLogos(settings) {
   return cold.length ? Promise.all(cold.map(emailLogoPng)) : null;
 }
 
-module.exports = { emailLogoPng, cachedEmailLogo, warmEmailLogos, LOGO_HEIGHT: HEIGHT };
+module.exports = { emailLogoPng, cachedEmailLogo, warmEmailLogos };

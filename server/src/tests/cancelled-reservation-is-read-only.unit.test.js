@@ -42,7 +42,7 @@ function buildController(captures, { kind = 'cancelled' } = {}) {
         depositDueDate: null, balanceDueDate: null, nights: 1, error: null,
       }),
     },
-    '../../pricing/utils/financeValidation': { validateFinanceInputs: () => null, validateStayFinance: () => null, validateClientGrossAmount: () => null },
+    '../../pricing/utils/financeValidation': { validateFinanceInputs: () => null, validateStayFinance: () => null },
     '../utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
     '../utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-08-31' },
     '../utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
