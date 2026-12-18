@@ -79,14 +79,7 @@ function freshController({ laundryWeekday = 2, skipped = [] } = {}) {
   return { ctrl, trips, manual };
 }
 
-function makeRes() {
-  return {
-    statusCode: 200,
-    body: undefined,
-    status(code) { this.statusCode = code; return this; },
-    json(payload) { this.body = payload; return this; },
-  };
-}
+const { fakeRes: makeRes } = require('../../../tests/fakeRes');
 
 
 test('GET /extra-trips returns the persisted list', () => {

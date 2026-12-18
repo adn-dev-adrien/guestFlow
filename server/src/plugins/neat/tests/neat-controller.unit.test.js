@@ -15,14 +15,7 @@ const {
   CONTRACT_FIELDS, MAPPING,
 } = require('./neatFixtures');
 
-function fakeRes() {
-  return {
-    statusCode: 200,
-    body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(payload) { this.body = payload; return this; },
-  };
-}
+const { fakeRes } = require('../../../tests/fakeRes');
 
 // A settingsModel double that records upserts and reflects them back through neatConfig.
 function recordingSettings(initialOverrides = {}) {

@@ -25,14 +25,7 @@ const SCHEMA = fs.readFileSync(path.join(SRC, 'schema.sql'), 'utf8');
 const TODAY = '2026-06-10';
 const STOCK = { bedLinenStockSingle: 12, bedLinenStockDouble: 12, bedLinenStockBaby: 0, towelStockLarge: 0, towelStockMedium: 0, towelStockSmall: 0, towelStockBathMat: 0 };
 
-function makeRes() {
-  return {
-    statusCode: 200,
-    body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(body) { this.body = body; return this; },
-  };
-}
+const { fakeRes: makeRes } = require('../../../tests/fakeRes');
 
 function fresh({ today = TODAY, stock = STOCK } = {}) {
   const db = new Database(':memory:');

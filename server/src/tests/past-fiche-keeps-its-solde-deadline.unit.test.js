@@ -34,14 +34,7 @@ function withMocks(modules, fn) {
   try { return fn(); } finally { Module.prototype.require = origRequire; }
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200,
-    body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(body) { this.body = body; return this; },
-  };
-}
+const { fakeRes } = require('./fakeRes');
 
 // What the engine derives TODAY for a Booking stay ending on 19/07 with a 10-day payout delay.
 const RECOMPUTED_DEADLINE = inDays(-97);

@@ -5,9 +5,7 @@ const assert = require('node:assert/strict');
 
 const { buildController } = require('../shortageController');
 
-function makeRes() {
-  return { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
-}
+const { fakeRes: makeRes } = require('../../../tests/fakeRes');
 
 const short = (firstDate, maxMissing, lastShortageDate, ids = [], laterShortage = false) => ({
   firstDate, maxMissing, lastShortageDate, laterShortage, impactedReservationIds: ids,

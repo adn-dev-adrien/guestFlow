@@ -89,14 +89,7 @@ function load(mod) {
   });
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200,
-    body: null,
-    status(c) { this.statusCode = c; return this; },
-    json(p) { this.body = p; return this; },
-  };
-}
+const { fakeRes } = require('../../../tests/fakeRes');
 
 const guest = { firstName: 'Jo', lastName: 'Martin', email: 'jo@example.com', phone: '0612' };
 

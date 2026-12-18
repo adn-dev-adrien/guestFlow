@@ -11,14 +11,7 @@ const assert = require('node:assert/strict');
 
 const { buildController } = require('../domains/dashboard/controllers/dashboardController');
 
-function fakeRes() {
-  return {
-    statusCode: 200,
-    body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(payload) { this.body = payload; return this; },
-  };
-}
+const { fakeRes } = require('./fakeRes');
 
 function controllerFor(platform, sent) {
   return buildController({

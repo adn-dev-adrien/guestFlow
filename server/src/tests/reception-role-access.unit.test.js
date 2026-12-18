@@ -11,14 +11,7 @@ require('../plugins/sdk/registry').configure({ isActive: () => true, allows: () 
 // specs/sas/reception-role-checkin-only.md §3.6 rule 11 — pins the exact reachable set for the
 // `reception` role, plus the combined-role edge cases.
 
-function fakeRes() {
-  return {
-    statusCode: 200,
-    body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(payload) { this.body = payload; return this; },
-  };
-}
+const { fakeRes } = require('./fakeRes');
 
 function call({ roles, method = 'GET', path }) {
   const req = { user: roles ? { roles } : null, method, path };

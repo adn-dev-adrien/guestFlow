@@ -25,13 +25,7 @@ const DAY_AND_EVENING = [
   { date: '2026-09-12', start: '20:00', end: '21:00' },
 ];
 
-function fakeRes() {
-  return {
-    statusCode: 200, body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(body) { this.body = body; return this; },
-  };
-}
+const { fakeRes } = require('../../../tests/fakeRes');
 
 function preview(ctx, body, t) {
   t.mock.timers.enable({ apis: ['Date'], now: NOW });

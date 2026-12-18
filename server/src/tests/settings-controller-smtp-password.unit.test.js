@@ -26,14 +26,7 @@ require.cache[require.resolve('../domains/settings/utils/settingsResponse')] = {
 
 const { updateSettings } = require('../domains/settings/controllers/settingsController');
 
-function fakeRes() {
-  return {
-    statusCode: 200,
-    body: null,
-    status(c) { this.statusCode = c; return this; },
-    json(p) { this.body = p; return this; },
-  };
-}
+const { fakeRes } = require('./fakeRes');
 
 async function call(body) {
   upserted = null;

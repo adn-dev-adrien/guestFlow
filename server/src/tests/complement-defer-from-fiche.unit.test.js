@@ -75,13 +75,7 @@ test('règle 18 — reportée ou non, la même réservation produit les mêmes �
 
 // ── l'écriture du marqueur par la fiche ─────────────────────────────────────
 
-function fakeRes() {
-  return {
-    statusCode: 200, body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(body) { this.body = body; return this; },
-  };
-}
+const { fakeRes } = require('./fakeRes');
 
 function buildController({ captures, prev = {} }) {
   const origRequire = Module.prototype.require;

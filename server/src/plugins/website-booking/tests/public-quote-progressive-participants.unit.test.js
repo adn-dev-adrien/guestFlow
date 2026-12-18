@@ -33,13 +33,7 @@ function withMocks(modules, fn) {
   try { return fn(); } finally { Module.prototype.require = origRequire; }
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200, body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(payload) { this.body = payload; return this; },
-  };
-}
+const { fakeRes } = require('../../../tests/fakeRes');
 
 // In-memory DB with exactly the tables the pricing engine reads. Seeds one property, one fixed
 // nightly rule, and the two progressive options that exist on the real Gîte.

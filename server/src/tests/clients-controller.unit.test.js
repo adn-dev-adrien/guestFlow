@@ -34,14 +34,7 @@ function fakeModel(overrides = {}) {
   return { ...base, ...overrides, _store: store };
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200,
-    body: undefined,
-    status(c) { this.statusCode = c; return this; },
-    json(p) { this.body = p; return this; },
-  };
-}
+const { fakeRes } = require('./fakeRes');
 
 test('create: invalid email → 400', () => {
   const c = clientsController.buildController(fakeModel());

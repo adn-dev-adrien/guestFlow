@@ -80,9 +80,7 @@ async function request(app, method, url) {
   }
 }
 
-function fakeRes() {
-  return { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
-}
+const { fakeRes } = require('../../../tests/fakeRes');
 
 test.afterEach(() => registry.reset());
 

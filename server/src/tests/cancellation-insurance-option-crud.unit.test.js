@@ -104,13 +104,7 @@ function buildController(calls) {
   } finally { Module.prototype.require = origRequire; }
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200, body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(payload) { this.body = payload; return this; },
-  };
-}
+const { fakeRes } = require('./fakeRes');
 
 test('a percentage outside 0-100 is refused — the client input is a hint, this is the guard', () => {
   for (const price of [-1, 101, 'abc']) {

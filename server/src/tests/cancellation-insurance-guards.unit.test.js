@@ -49,13 +49,7 @@ function buildController(calls) {
   } finally { Module.prototype.require = origRequire; }
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200, body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(payload) { this.body = payload; return this; },
-  };
-}
+const { fakeRes } = require('./fakeRes');
 
 test('rule 14 — DELETE on the insurance is refused like a typed seed, and nothing is archived', () => {
   const db = new Database(':memory:');

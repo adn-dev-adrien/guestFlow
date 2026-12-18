@@ -194,9 +194,7 @@ function reservationsControllerWith(stored, captures) {
   }
 }
 
-function fakeRes() {
-  return { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
-}
+const { fakeRes } = require('./fakeRes');
 
 const ENDED = { id: 9, endDate: '2020-01-05', kind: 'reservation' };
 const admin = { roles: ['admin'] };
