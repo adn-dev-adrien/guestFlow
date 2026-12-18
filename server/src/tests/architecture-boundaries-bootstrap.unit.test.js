@@ -186,6 +186,7 @@ test('a database holding every migration of v4.32.0 boots', () => {
 
 test('a database with core tables and no ledger at all is refused too, and an empty file boots', () => {
   const old = openHandle(tempDb());
+  // legacy schema: a database with core tables and no ledger is the older-database case the boot must refuse
   old.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY)');
   assert.throws(() => bootstrap(old), (err) => err.message.startsWith(OLDER_DATABASE_MESSAGE));
   old.close();

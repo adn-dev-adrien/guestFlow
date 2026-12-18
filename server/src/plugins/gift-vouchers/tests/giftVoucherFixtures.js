@@ -4,12 +4,11 @@
 const { renderLikeCore } = require('../../../tests/outsideMailFixtures');
 const crypto = require('crypto');
 const express = require('express');
-const Database = require('better-sqlite3');
 
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || Buffer.alloc(32, 7).toString('base64');
 
 const sdk = require('../../sdk');
-const { applyPluginSchema } = require('../../sdk/testing');
+const { testDb, insertRow } = require('../../../tests/testDb');
 const { filesDir } = require('./visualFilesFixture');
 const { buildGiftVouchersApi, memorySettings } = require('..');
 
@@ -28,10 +27,8 @@ const COMPANY = async () => ({
 });
 
 function freshDb() {
-  const db = new Database(':memory:');
-  db.exec('CREATE TABLE users (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT, isActive INTEGER, isSupportAccount INTEGER)');
-  applyPluginSchema(db, 'gift-vouchers');
-  db.prepare('INSERT INTO users (id, firstName, lastName, email) VALUES (7, ?, ?, ?)').run('Adrien', 'Test', 'adrien@example.test');
+  const db = testDb({ plugins: ['gift-vouchers'] });
+  insertRow(db, 'users', { id: 7, firstName: 'Adrien', lastName: 'Test', email: 'adrien@example.test', passwordHash: 'x' });
   return db;
 }
 

@@ -1,10 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { createTariffRecipeModel } = require('../model');
 const { validateRecipe } = require('../store');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb } = require('../../../tests/testDb');
 
 // specs/pricing/tariff-recipes.md §3 rule 64 — spec review 2026-10-27 (M1). The recipe's
 // `extraGuest.unit` and `appliesAbove` were validated and then never written: applying the Lodge
@@ -12,28 +11,7 @@ const { shimReadViews } = require('../../../tests/readViewsFixture');
 // reads a tier table), and nothing in the preview said so.
 
 function createDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, basePriceIncludedGuests INTEGER DEFAULT 0,
-      tariffRecipeId TEXT DEFAULT '', tariffRecipeVersion TEXT DEFAULT '',
-      extraGuestPrice REAL DEFAULT 0, extraGuestPriceUnit TEXT DEFAULT 'per_stay', welcomePackCost REAL DEFAULT 0, platformCleaningFees TEXT DEFAULT '[]',
-      updatedAt TEXT);
-    CREATE TABLE pricing_rules (id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, label TEXT,
-      pricePerNight REAL DEFAULT 100, pricingMode TEXT DEFAULT 'fixed', progressiveTiers TEXT DEFAULT '[]',
-      dateRanges TEXT DEFAULT '[]', color TEXT DEFAULT '#1976d2', startDate TEXT, endDate TEXT, minNights INTEGER DEFAULT 1,
-      seasonKey TEXT, seasonRank INTEGER, netTargetPerNight REAL, extraGuestPrice REAL, extraGuestNetTarget REAL, maxNights INTEGER,
-      changeoverArrival INTEGER, changeoverDeparture INTEGER, extraGuestTiers TEXT);
-    CREATE TABLE establishment_closures (id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER,
-      label TEXT NOT NULL DEFAULT 'Fermeture établissement', startDate TEXT NOT NULL, endDate TEXT NOT NULL,
-      createdAt TEXT, updatedAt TEXT);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, propertyId INTEGER, startDate TEXT, endDate TEXT,
-      checkInTime TEXT, checkOutTime TEXT, kind TEXT NOT NULL DEFAULT 'reservation');
-    CREATE TABLE tariff_recipe_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER NOT NULL,
-      recipeId TEXT NOT NULL, recipeVersion TEXT NOT NULL DEFAULT '', generatedYear INTEGER,
-      note TEXT NOT NULL DEFAULT '', blocking INTEGER NOT NULL DEFAULT 0,
-      createdAt TEXT DEFAULT (datetime('now')), dismissedAt TEXT);
-  `);
+  const db = testDb({ plugins: ['tariff-recipes'] });
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Aventura Lodge'), (2, 'Gite')").run();
   return db;
 }
