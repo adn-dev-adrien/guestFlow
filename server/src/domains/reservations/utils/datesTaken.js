@@ -29,7 +29,7 @@ const reservationUrl = (id) => `/reservations/${Number(id)}`;
 function heldOverlaps(database, { propertyId, startDate, endDate, excludeIds = [] }) {
   if (propertyId == null || !startDate || !endDate) return [];
   const excluded = excludeIds.filter((id) => id != null).map(Number);
-  const columns = ['id', 'kind', 'platform', 'propertyId', 'startDate', 'endDate', ...timeColumnsOf(database)];
+  const columns = ['id', 'kind', 'platform', 'propertyId', 'startDate', 'endDate', ...timeColumnsOf()];
   const rows = datesTakenModel.listReservationsByKindAndPropertyId(database, columns.join(', '), excluded.length ? `AND id NOT IN (${excluded.map(() => '?').join(', ')})` : '', Number(propertyId), addIsoDays(startDate, -1), addIsoDays(endDate, 1), ...excluded);
   const own = rows.filter((row) => holdsDates(database, row)
     && rangeHasBlockedNight(startDate, endDate, buildOccupiedDatesFromReservations([row])));

@@ -46,7 +46,7 @@ function htAmount(r, ttcPortion, vatRate) {
 }
 
 function createFinanceModel(database) {
-  const TAX_ON_ARRIVAL = taxOnArrivalSql(database);
+  const TAX_ON_ARRIVAL = taxOnArrivalSql();
 
   // specs/sas/collect-stay-payment-at-check-in.md §3.4 — the caisse-interne flags of the stay buckets.
   const STAY_CASH_COLS = 'depositPaidCash, balancePaidCash';

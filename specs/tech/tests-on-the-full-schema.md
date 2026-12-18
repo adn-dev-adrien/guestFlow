@@ -209,10 +209,15 @@ pattern cannot come back. No production behaviour changes and the server suite d
     the probe's code stays listed by the report without holding the probe: it is run after the deletion as the proof.
     > **State on 2026-12-18**: the shared fixtures (`financeDashboardFixture`, `vatFranchiseFixture`,
     > `hourlySchedulingFixture`, `standaloneBookingFixture`, `pluginPackagesFixture`) are on `testDb()` and 200 of the 257
-    > probes are deleted. The 57 left are kept on purpose: a table or column name that is a parameter, a plugin-owned
-    > table read from outside the plugin, plugin migration code, the legacy `app_settings` columns production drops after
-    > boot, `create-first-admin`, and three `hourly-resources` models (`holdsModel`, `lineMarksModel`, `ficheModel`) whose
-    > ~42 plugin tests still hand-build partial plugin tables.
+    > probes are deleted. Most of the 57 left are kept on purpose: a table or column name that is a parameter, a
+    > plugin-owned table read from outside the plugin, plugin migration code, the legacy `app_settings` columns production
+    > drops after boot, `create-first-admin`. **Still to delete** (core tables the schema guarantees): the `HAS_*` flags of
+    > `bookingLinesModel`, `sasLineKey` in `sasCommitHooks`, `ready()` of `refundObligationsModel` (exposed through two
+    > ports), `taxAbsorbedCents` in `touristTaxFall`, the table checks of `paymentAllocationsSync`, three
+    > `hourly-resources` models (`holdsModel`, `lineMarksModel`, `ficheModel`: ~42 plugin tests still hand-build partial
+    > plugin tables), and the tolerance `catch`es four tests keep alive by dropping a column or a table from `testDb()`
+    > (`platform-counts-as-direct`, `platform-payout-due-days-reader`, `pricing-tourist-tax-platform-collection`,
+    > `data-access-ports`).
 
 11. **The lots run in the order of §10**, each one PR, each ending green: a lot migrates the test files that hand-build
     the tables it frees, then deletes the probes those tables unlock. The order follows the tables, not the domains

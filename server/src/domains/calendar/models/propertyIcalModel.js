@@ -656,7 +656,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
           bookingCover = [
             // The nights each stay really takes (early check-in / late check-out), as the export publishes them.
             ...database.prepare(`
-              SELECT ${['startDate', 'endDate', ...timeColumnsOf(database)].join(', ')} FROM read_reservations
+              SELECT ${['startDate', 'endDate', ...timeColumnsOf()].join(', ')} FROM read_reservations
               WHERE propertyId = ? AND kind = 'reservation' AND ifnull(sourceIcalSourceId, -1) != ?
             `).all(source.propertyId, source.id).map((r) => effectiveRange(r)),
             // specs/reservations/domain-privatization.md rules 9, 12 — what a stay of another property holds here is held like a stay of the property.
@@ -672,7 +672,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
         // new or moved stay is checked. Outside Booking an overlap never skips the event (there is no
         // echo to recognise), it only stamps `bookingConflictAt`.
         const otherStays = database.prepare(`
-          SELECT ${['id', 'startDate', 'endDate', ...timeColumnsOf(database)].join(', ')} FROM read_reservations
+          SELECT ${['id', 'startDate', 'endDate', ...timeColumnsOf()].join(', ')} FROM read_reservations
           WHERE propertyId = ? AND kind = 'reservation' AND ifnull(sourceIcalSourceId, -1) != ?
         `).all(source.propertyId, source.id).map((r) => ({ id: r.id, ...effectiveRange(r) }));
         otherStays.push(...heldStays({ propertyId: source.propertyId, ...EVER }).map((r) => ({ id: r.id, ...effectiveRange(r) })));

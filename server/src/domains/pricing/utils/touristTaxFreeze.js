@@ -34,7 +34,7 @@ const { resolveGlobalPlatformTaxRow, modeRowOfSnapshot } = require('../../catalo
 // rides the balance.
 // specs/tourist-tax/per-platform-tourist-tax-three-way.md rule 6 (D-L2-9, 2026-12-10) — a stay keeps the mode under which its tax was collected:
 // `reservations.touristTaxModeSnapshot` ('owner' | 'platform' | 'platform_reversed'), frozen when its solde or complement is marked paid (or its tax is
-// frozen), read before the platform's live mode. The fragments below are the platform's live mode only; `taxOnArrivalSql(db)` / `weRemitSql(db)` put the
+// frozen), read before the platform's live mode. The fragments below are the platform's live mode only; `taxOnArrivalSql()` / `weRemitSql()` put the
 // snapshot first.
 // The platform predicates read the platforms and the iCal sources, which the calendar owns (above the pricing): it hands its text back
 // through the `calendar` port (specs/tech/owner-read-views.md, rule 6), and the fragments are built on first use, once the port is wired.

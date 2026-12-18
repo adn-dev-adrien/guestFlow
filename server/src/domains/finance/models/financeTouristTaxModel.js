@@ -20,7 +20,7 @@ const { TAX_FACTS_CHUNK } = require('./financeReadHelpers');
 function buildFinanceTouristTax(ctx) {
   const { TAX_ON_ARRIVAL, database } = ctx;
   // D-L2-9 — the snapshot of the mode a stay was collected under comes first on a database that has the column.
-  const WE_REMIT = weRemitSql(database);
+  const WE_REMIT = weRemitSql();
   // specs/payments/reservation-refunds.md §3.5 — the tourist tax given back to the guest, in euros and in
   // nights. EVERY means counts here (caisse interne included): « hors comptabilité » excludes money
   // from the turnover, never from what is owed to the commune.

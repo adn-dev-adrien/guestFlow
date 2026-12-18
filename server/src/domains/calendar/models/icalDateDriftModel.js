@@ -167,7 +167,7 @@ function buildModel(database) {
   // judges a moved stay (specs/platforms/ical-import-hardening.md rule 3).
   function overlapsTakenNights(reservation, startDate, endDate) {
     const stay = { startDate, endDate };
-    const others = database.prepare(`SELECT ${['startDate', 'endDate', ...timeColumnsOf(database)].join(', ')} FROM read_reservations WHERE propertyId = ? AND kind = 'reservation' AND id != ?`)
+    const others = database.prepare(`SELECT ${['startDate', 'endDate', ...timeColumnsOf()].join(', ')} FROM read_reservations WHERE propertyId = ? AND kind = 'reservation' AND id != ?`)
       .all(reservation.propertyId, reservation.id).map((r) => effectiveRange(r));
     // A privatization's non-lead properties are held for its nights: they are stays of the property too (domain-privatization rule 12).
     others.push(...heldStays({ propertyId: reservation.propertyId, ...EVER, excludeIds: [reservation.id] }).map((h) => effectiveRange(h)));
