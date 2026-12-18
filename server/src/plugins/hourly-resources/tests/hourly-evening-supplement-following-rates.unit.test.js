@@ -3,30 +3,26 @@
 // the line carrying its own evening is never billed again, and the offered minutes' evening is owed once (specs/resources/hourly-resource-quantity-and-sas-scheduling.md rule 37).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
-const { DDL } = require('./hourlySchedulingFixture');
+const { openDb } = require('./hourlySchedulingFixture');
 const { createScheduler } = require('../scheduler');
 const { createHourlyContributor } = require('../pricing');
 const { priceSessions } = require('../hourlyPricing');
 const schedulingModel = require('../schedulingModel');
 const { rateGridOf } = require('../bookingPricing');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { client } = require('../../../tests/testDb');
 
 const DAY = '2099-07-13';
 const PRICES = { price: 30, next: 20, evening: 50, nextEvening: 40 };
 
 function seed(free) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.exec('ALTER TABLE resources ADD COLUMN hourlyNextDayRate REAL; ALTER TABLE resources ADD COLUMN hourlyNextEveningRate REAL;');
+  const db = openDb();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja')").run();
   db.prepare(`INSERT INTO resources (id, name, price, turnoverMinutes, minimumUsageMinutes, slotDuration, openTime, closeTime, hourlyEveningStart,
     hourlyEveningRate, hourlyNextDayRate, hourlyNextEveningRate, heatUpMinutes, heatRetentionMinutes, quantity, priceType, showsPlanningCard)
     VALUES (1, 'Bain nordique', ?, 0, 60, 60, '11:00', '22:00', '20:00', ?, ?, ?, 0, 0, 1, 'per_hour', 1)`).run(PRICES.price, PRICES.evening, PRICES.next, PRICES.nextEvening);
   db.prepare('INSERT INTO property_resource_prices (propertyId, resourceId, price, freeMinutes) VALUES (1, 1, ?, ?)').run(PRICES.price, free);
-  db.prepare(`INSERT INTO reservations (id, propertyId, startDate, endDate, checkInTime, checkOutTime) VALUES (500, 1, '${DAY}', '2099-07-15', '16:00', '10:00')`).run();
+  db.prepare(`INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, checkInTime, checkOutTime) VALUES (500, 1, ${client(db)}, '${DAY}', '2099-07-15', '16:00', '10:00')`).run();
   return db;
 }
 

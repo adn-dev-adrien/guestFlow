@@ -4,16 +4,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { DDL } = require('./hourlySchedulingFixture');
+const { openDb } = require('./hourlySchedulingFixture');
 const { createScheduler } = require('../scheduler');
 const schedulingModel = require('../schedulingModel');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { client } = require('../../../tests/testDb');
 
 function seed() {
-  const Database = require('better-sqlite3');
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
+  const db = openDb();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja')").run();
   db.prepare(`INSERT INTO resources (id, name, price, turnoverMinutes, minimumUsageMinutes, slotDuration, openTime, closeTime, hourlyEveningStart,
     hourlyEveningRate, heatUpMinutes, heatRetentionMinutes, quantity, openDays, closedDays, priceType, showsPlanningCard)
@@ -25,10 +22,9 @@ const evening = (start, end) => ({ date: '2099-07-13', start, end });
 const WORDS = 'Bain nordique — supplément soirée';
 
 function stayWithOfferedEvening(db, id, sessions) {
-  db.prepare(`INSERT INTO reservations (id, propertyId, startDate, endDate, checkInTime, checkOutTime) VALUES (${id}, 1, '2099-07-13', '2099-07-15', '16:00', '10:00')`).run();
+  db.prepare(`INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, checkInTime, checkOutTime) VALUES (${id}, 1, ${client(db)}, '2099-07-13', '2099-07-15', '16:00', '10:00')`).run();
   db.prepare(`INSERT INTO reservation_resources (reservationId, resourceId, quantity, priceType, offered, unitPrice, billedUnits, totalPrice, sessions)
               VALUES (?, 1, ?, 'per_hour', 1, 25, 0, 0, ?)`).run(id, sessions.length, JSON.stringify(sessions));
-  if (!db.prepare('PRAGMA table_info(reservation_custom_options)').all().some((c) => c.name === 'orderRef')) db.exec('ALTER TABLE reservation_custom_options ADD COLUMN orderRef TEXT');
   return { id, propertyId: 1, startDate: '2099-07-13', endDate: '2099-07-15' };
 }
 const charge = (db, reservationId, description, amount, orderRef, offered = 0) => db.prepare(

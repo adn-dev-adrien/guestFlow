@@ -3,9 +3,9 @@
 // make it, and a confirm that runs inside a rolled-back transaction writes nothing. The plugin declares both interfaces and the core hands them out while it is live.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { client } = require('../../../tests/testDb');
 
-const { DDL } = require('./hourlySchedulingFixture');
+const { openDb } = require('./hourlySchedulingFixture');
 const { createScheduler } = require('../scheduler');
 const { createSlotAvailability } = require('../slotAvailability');
 const { createBathFulfilment } = require('../bathFulfilment');
@@ -18,17 +18,13 @@ const STAY = { startDate: '2099-07-06', endDate: '2099-07-09', checkInTime: '16:
 const NOW = new Date('2099-07-07T10:00:00+02:00');
 
 function seed(resource = {}) {
-  const Database = require('better-sqlite3');
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  require('../migrations').createTables(db);
+  const db = openDb();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja')").run();
   const r = { name: 'Bain nordique', price: 30, openTime: '11:00', closeTime: '22:00', heatUpMinutes: 0, heatRetentionMinutes: 0, ...resource };
   const resourceId = Number(db.prepare(`INSERT INTO resources (name, price, turnoverMinutes, minimumUsageMinutes, slotDuration, openTime, closeTime, hourlyEveningStart,
-    hourlyEveningRate, heatUpMinutes, heatRetentionMinutes, quantity) VALUES (@name, @price, 15, 60, 60, @openTime, @closeTime, '20:00', 50, @heatUpMinutes, @heatRetentionMinutes, 1)`).run(r).lastInsertRowid);
+    hourlyEveningRate, heatUpMinutes, heatRetentionMinutes, quantity, isComplex, priceType) VALUES (@name, @price, 15, 60, 60, @openTime, @closeTime, '20:00', 50, @heatUpMinutes, @heatRetentionMinutes, 1, 1, 'per_hour')`).run(r).lastInsertRowid);
   db.prepare('INSERT INTO property_resource_prices (propertyId, resourceId, price) VALUES (1, ?, 36)').run(resourceId);
-  db.prepare('INSERT INTO reservations (id, propertyId, startDate, endDate, checkInTime, checkOutTime) VALUES (500, 1, ?, ?, ?, ?)').run(STAY.startDate, STAY.endDate, STAY.checkInTime, STAY.checkOutTime);
+  db.prepare('INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, checkInTime, checkOutTime) VALUES (500, 1, ?, ?, ?, ?, ?)').run(client(db), STAY.startDate, STAY.endDate, STAY.checkInTime, STAY.checkOutTime);
   const scheduler = createScheduler(db);
   const adapter = createBathFulfilment({ slotAvailability: createSlotAvailability(() => scheduler) });
   const draft = (sessions) => ({ resourceId, propertyId: 1, stay: STAY, sessions, now: NOW });

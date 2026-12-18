@@ -119,7 +119,6 @@ test('rules 2, 6 — a hold on a customer channel is refused within the notice; 
 
 const scheduled = (over = {}, settings = {}) => {
   const ctx = seed({ hoursSold: 3, sessions: [], resource: { openTime: '08:00', closeTime: '22:00', ...settings } });
-  ctx.db.exec('ALTER TABLE resources ADD COLUMN bookingNoticeHours INTEGER DEFAULT 0');
   ctx.db.prepare('UPDATE resources SET bookingNoticeHours = 5 WHERE id = ?').run(ctx.resourceId);
   const scheduler = createScheduler(ctx.db);
   const stay = { id: 500, ...ctx.reservation };
