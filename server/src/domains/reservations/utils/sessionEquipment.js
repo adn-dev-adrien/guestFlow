@@ -55,15 +55,12 @@ function storedTotal(db, reservationId, optionId) {
 /** The SAS-origin rows of the stay, each with `sessionUnits`: the units of the row that belong to the sessions (NULL marker = all of its units). */
 function sasRowsOf(db, reservationId) {
   if (!reservationId) return [];
-  const columns = (() => { try { return new Set(sessionEquipmentModel.pragmaTableInfo(db).map((c) => c.name)); } catch { return new Set(); } })();
-  try {
-    return sessionEquipmentModel.listReservationOptionsByReservationId(db, columns.has('sasSessionUnits') ? 'sasSessionUnits' : 'NULL AS sasSessionUnits', Number(reservationId))
-      .map((r) => {
-        const quantity = Number(r.quantity) || 0;
-        const marker = r.sasSessionUnits === null || r.sasSessionUnits === undefined ? quantity : Math.max(0, Math.floor(Number(r.sasSessionUnits)) || 0);
-        return { ...r, quantity, sessionUnits: Math.min(quantity, marker) };
-      });
-  } catch { return []; }
+  return sessionEquipmentModel.listReservationOptionsByReservationId(db, Number(reservationId))
+    .map((r) => {
+      const quantity = Number(r.quantity) || 0;
+      const marker = r.sasSessionUnits === null || r.sasSessionUnits === undefined ? quantity : Math.max(0, Math.floor(Number(r.sasSessionUnits)) || 0);
+      return { ...r, quantity, sessionUnits: Math.min(quantity, marker) };
+    });
 }
 
 function sasSoldUnits(db, reservationId, optionId) {
