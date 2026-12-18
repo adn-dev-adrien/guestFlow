@@ -46,6 +46,7 @@ test('rule 18 — a number outside the generated shape retires nothing, and a mo
 test('rule 18 — the migration is idempotent and a minimal schema without the table still generates', () => {
   const Database = require('better-sqlite3');
   const bare = new Database(':memory:');
+  // legacy schema: the subject is the code coping with a database without reservation_number_retired
   bare.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, reservationNumber TEXT)');
   assert.equal(nextNumberForPrefix(bare, '203105'), '203105001');
 });

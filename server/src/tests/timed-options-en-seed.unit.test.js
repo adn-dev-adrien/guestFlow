@@ -55,6 +55,7 @@ function seedTimedDefaults(db, propertyId) {
 
 function freshDb() {
   const db = new Database(':memory:');
+  // legacy schema: the whole subject is `options.titleEn`, a column the real schema no longer has (translations live in translation_values)
   db.exec(`
     CREATE TABLE options (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

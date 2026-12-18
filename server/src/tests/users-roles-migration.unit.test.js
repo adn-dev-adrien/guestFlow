@@ -44,6 +44,7 @@ function applyMigration(db) {
 
 function createPreSpecDb() {
   const db = new Database(':memory:');
+  // legacy schema: the subject is replaying the migration of a pre-roles users table (single `role` column)
   db.exec(`
     CREATE TABLE users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -107,6 +108,7 @@ test('migration on a fresh-shape DB (no `role` column already) leaves the join t
   // Simulates the situation where a fresh install never had the legacy `role` column. The seed in
   // database.js inserts directly into user_roles in that case; the migration block must not wipe it.
   const db = new Database(':memory:');
+  // legacy schema: the subject is replaying the roles migration on a hand-shaped users table, with and without the legacy `role` column
   db.exec(`
     CREATE TABLE users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

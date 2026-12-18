@@ -30,6 +30,7 @@ setDirectChannels(['Lodgify']);
 
 function legacyDb(names) {
   const mem = new Database(':memory:');
+  // legacy schema: the subject is the one-shot migration of a pre-existing platforms table without the guest-contact columns
   mem.exec('CREATE TABLE migrations (name TEXT PRIMARY KEY); CREATE TABLE platforms (id INTEGER PRIMARY KEY, name TEXT UNIQUE)');
   names.forEach((name) => mem.prepare('INSERT INTO platforms (name) VALUES (?)').run(name));
   applyPlatformGuestContactSchema(mem);

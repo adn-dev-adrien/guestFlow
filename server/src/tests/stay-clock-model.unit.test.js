@@ -2,27 +2,18 @@
 // property's `defaultCheckIn` / `defaultCheckOut`, then 15:00 / 10:00, and answers through `phaseOf`.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 const stayClockModel = require('../domains/reservations/models/stayClockModel');
 const { phaseOf } = require('../domains/pricing/utils/pricing/stayClock');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, reservation, client } = require('./testDb');
 
 const START = '2027-06-10'; // date-literal-ok: pure function input, nothing compares with today
 const END = '2027-06-12'; // date-literal-ok: pure function input, nothing compares with today
 
-function fresh() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, defaultCheckIn TEXT, defaultCheckOut TEXT);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, propertyId INTEGER, startDate TEXT, endDate TEXT, checkInTime TEXT, checkOutTime TEXT);
-  `);
-  return db;
-}
-const stay = (db, id, propertyId, checkIn, checkOut) => db
-  .prepare('INSERT INTO reservations (id, propertyId, startDate, endDate, checkInTime, checkOutTime) VALUES (?, ?, ?, ?, ?, ?)')
-  .run(id, propertyId, START, END, checkIn, checkOut);
-const property = (db, id, checkIn, checkOut) => db.prepare('INSERT INTO properties (id, defaultCheckIn, defaultCheckOut) VALUES (?, ?, ?)').run(id, checkIn, checkOut);
+const fresh = () => testDb();
+const stay = (db, id, propertyId, checkIn, checkOut) => reservation(db, {
+  id, propertyId, clientId: client(db), startDate: START, endDate: END, checkInTime: checkIn, checkOutTime: checkOut,
+});
+const property = (db, id, checkIn, checkOut) => insertRow(db, 'properties', { id, name: `Logement ${id}`, defaultCheckIn: checkIn, defaultCheckOut: checkOut });
 const at = (iso) => new Date(iso);
 
 test('rule 44 — the reservation\'s own times win over the property\'s', () => {
@@ -41,6 +32,7 @@ test('rule 44 — a missing reservation time reads the property default, then 15
   property(db, 2, null, '');
   stay(db, 1, 1, null, '');
   stay(db, 2, 2, null, null);
+  property(db, 99, null, null);
   stay(db, 3, 99, '  ', null);
   const model = stayClockModel.create(db);
   assert.deepEqual(model.phaseInputsFor(1), { arrivalDate: START, departureDate: END, checkInTime: '16:00', checkOutTime: '11:00' });

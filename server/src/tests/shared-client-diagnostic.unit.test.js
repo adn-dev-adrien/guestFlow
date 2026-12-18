@@ -6,40 +6,39 @@ const path = require('path');
 const os = require('os');
 const fs = require('fs');
 const { execFileSync } = require('child_process');
-const Database = require('better-sqlite3');
 const { requirePlugins } = require('../plugins/sdk/testing');
 
 if (!requirePlugins(['booking-intake'])) return;
 
 const { findOverwrittenClients, formatReport } = require('../../scripts/diagnose-shared-clients');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property, client } = require('./testDb');
 
-function fixtureDb(file = ':memory:') {
-  const db = new Database(file);
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT, phone TEXT);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT DEFAULT 'reservation', propertyId INTEGER, clientId INTEGER,
-      startDate TEXT, endDate TEXT, platform TEXT, sourceType TEXT, reservationNumber TEXT, platformGrossAmount REAL);
-    CREATE TABLE booking_intakes (id INTEGER PRIMARY KEY, resId TEXT, hotelId TEXT, reservationId INTEGER, status TEXT,
-      error TEXT, parsed TEXT, createdAt TEXT);
-    INSERT INTO properties VALUES (1, 'La Granja');
-    INSERT INTO clients VALUES (140, 'Emma', 'Leroy', 'emma.5@guest.booking.com', NULL),
-                               (141, 'Reserved', 'Ical', NULL, NULL),
-                               (300, 'Jean', 'Fidèle', 'jean@exemple.fr', NULL);
-    INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, platform, sourceType, reservationNumber, platformGrossAmount) VALUES
-      (22307, 1, 140, '2027-02-05', '2027-02-07', 'Booking', 'ical', '4444444444', 300),
-      (22308, 1, 140, '2027-02-26', '2027-02-28', 'Booking', 'ical', '5555555555', 400),
-      (22309, 1, 140, '2027-03-05', '2027-03-07', 'Booking', 'ical', '202610001', NULL),
-      (22400, 1, 141, '2027-04-01', '2027-04-03', 'Airbnb', 'ical', NULL, NULL),
-      (22401, 1, 141, '2027-04-10', '2027-04-12', 'Airbnb', 'ical', NULL, NULL),
-      (21000, 1, 300, '2025-07-01', '2025-07-04', 'Direct', 'manual', NULL, 900),
-      (21001, 1, 300, '2026-07-01', '2026-07-04', 'Direct', 'manual', NULL, 900);
-    INSERT INTO booking_intakes (resId, hotelId, reservationId, status, parsed, createdAt) VALUES
-      ('4444444444', '1', 22307, 'applied', '{"booking":{"guest":{"firstName":"David","lastName":"Roux","email":"david.4@guest.booking.com"}}}', '2026-10-18 02:09'),
-      ('5555555555', '1', 22308, 'applied', '{"booking":{"guest":{"firstName":"Emma","lastName":"Leroy","email":"emma.5@guest.booking.com"}}}', '2026-10-18 02:10');
-  `);
+function fixtureDb(file = null) {
+  const db = testDb({ plugins: ['booking-intake'] });
+  property(db, { id: 1, name: 'La Granja' });
+  client(db, { id: 140, firstName: 'Emma', lastName: 'Leroy', email: 'emma.5@guest.booking.com' });
+  client(db, { id: 141, firstName: 'Reserved', lastName: 'Ical' });
+  client(db, { id: 300, firstName: 'Jean', lastName: 'Fidèle', email: 'jean@exemple.fr' });
+  [
+    [22307, 140, '2027-02-05', '2027-02-07', 'Booking', 'ical', '4444444444', 300],
+    [22308, 140, '2027-02-26', '2027-02-28', 'Booking', 'ical', '5555555555', 400],
+    [22309, 140, '2027-03-05', '2027-03-07', 'Booking', 'ical', '202610001', null],
+    [22400, 141, '2027-04-01', '2027-04-03', 'Airbnb', 'ical', null, null],
+    [22401, 141, '2027-04-10', '2027-04-12', 'Airbnb', 'ical', null, null],
+    [21000, 300, '2025-07-01', '2025-07-04', 'Direct', 'manual', null, 900],
+    [21001, 300, '2026-07-01', '2026-07-04', 'Direct', 'manual', null, 900],
+  ].forEach(([id, clientId, startDate, endDate, platform, sourceType, reservationNumber, platformGrossAmount]) => insertRow(db, 'reservations', {
+    id, propertyId: 1, clientId, startDate, endDate, platform, sourceType, reservationNumber, platformGrossAmount,
+  }));
+  insertRow(db, 'booking_intakes', {
+    resId: '4444444444', hotelId: '1', reservationId: 22307, status: 'applied', createdAt: '2026-10-18 02:09',
+    parsed: '{"booking":{"guest":{"firstName":"David","lastName":"Roux","email":"david.4@guest.booking.com"}}}',
+  });
+  insertRow(db, 'booking_intakes', {
+    resId: '5555555555', hotelId: '1', reservationId: 22308, status: 'applied', createdAt: '2026-10-18 02:10',
+    parsed: '{"booking":{"guest":{"firstName":"Emma","lastName":"Leroy","email":"emma.5@guest.booking.com"}}}',
+  });
+  if (file) fs.writeFileSync(file, db.serialize());
   return db;
 }
 
