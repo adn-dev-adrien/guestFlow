@@ -66,7 +66,7 @@ test('rule 3 — unconfigured: no call, nothing enqueued', async () => {
   const model = buildModel(db);
   insertReservation(db);
   const clientFactory = fakeMeetchClientFactory();
-  const { summary } = await pass(db, model, { settings: fakeMeetchSettings({ marginPoints: null }), clientFactory });
+  const { summary } = await pass(db, model, { settings: fakeMeetchSettings({ apiKey: '' }), clientFactory });
   assert.deepEqual(summary, { skipped: 'unconfigured' });
   assert.equal(clientFactory.calls.computePricing.length, 0);
   db.close();

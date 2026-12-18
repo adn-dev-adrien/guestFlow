@@ -8,7 +8,7 @@
  */
 
 const sdk = require('../sdk');
-const { pricingReady, round2 } = require('./pricing');
+const { connectionReady, round2 } = require('./pricing');
 const { buildSubscriptionBody, buildItem, DataRefusal } = require('./subscriptionPayload');
 
 const isDirectChannel = (platform) => sdk.coreModule('platformNameFormat').isDirectChannel(platform);
@@ -71,7 +71,8 @@ async function subscribeJob(deps, cfg, job) {
   } catch (err) {
     // A retry never creates a second policy: a duplicate order reference (a 4xx) is looked up and adopted (rule 16).
     if (!(err.status >= 400 && err.status < 500)) throw err;
-    const existing = await meetch.findByOrderReference(body.order_reference);
+    // A lookup that fails or finds nothing leaves the create call's own error (message and kind) standing.
+    const existing = await meetch.findByOrderReference(body.order_reference).catch(() => null);
     if (!existing) throw err;
     created = existing;
   }
@@ -110,8 +111,8 @@ async function syncDates(deps, cfg, job) {
 async function runMeetchSubscriptionPass(deps, reason = 'tick') {
   const { db, settingsModel, model, pushService, now = () => new Date(), logger = console } = deps;
   const cfg = settingsModel.config();
-  // Rule 3: unconfigured → silent no-op, existing jobs untouched.
-  if (!pricingReady(cfg)) return { skipped: 'unconfigured' };
+  // Rule 3: no connection → silent no-op, existing jobs untouched. Margin and notice link are pricing's, not the pass's.
+  if (!connectionReady(cfg)) return { skipped: 'unconfigured' };
   const runDeps = { ...deps, now, logger };
 
   const envName = cfg.environment;

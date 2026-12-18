@@ -162,9 +162,9 @@ test('rule 22 — the fiche block carries the figures; rules 19-20 — its warni
   assert.equal(controller.buildFicheBlock(reservation()).warning, 'line_removed_active');
 });
 
-test('rule 22 — no job: no block; a platform stay: no block', () => {
+test('rule 22 — no insurance line: no block; a platform stay: no block', () => {
   const { db, controller } = setup({ settings: CONFIGURED });
-  const id = insertReservation(db);
+  const id = insertReservation(db, { insured: false });
   assert.equal(controller.buildFicheBlock(db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(id)), null);
   const platform = insertReservation(db, { platform: 'booking' });
   assert.equal(controller.buildFicheBlock(db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(platform)), null);

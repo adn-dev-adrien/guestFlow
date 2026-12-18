@@ -100,7 +100,7 @@ function buildMeetchClient(config = {}) {
 
     // The live subscription already holding this order reference, or null.
     async findByOrderReference(orderReference) {
-      const json = await request('GET', '/subscriptions', { query: { order_reference: orderReference }, context: 'find subscription' });
+      const json = await request('GET', '/subscriptions', { query: { order_reference: orderReference, status: 'active,waiting_payment' }, context: 'find subscription' });
       const found = (json.subscriptions || []).filter((s) => s && s.order_reference === orderReference && s.status !== 'archived');
       return found[0] || null;
     },

@@ -8,7 +8,7 @@ const sdk = require('../sdk');
 const { buildMeetchClient, resolveBase } = require('./client');
 const { runMeetchSubscriptionPass, buildStaySnapshot } = require('./subscriptionRunner');
 const {
-  round2, totalPercent, workedExample, validMargin, pricingReady,
+  round2, totalPercent, workedExample, validMargin, pricingReady, connectionReady,
 } = require('./pricing');
 
 const isDirectChannel = (platform) => sdk.coreModule('platformNameFormat').isDirectChannel(platform);
@@ -249,12 +249,23 @@ function createMeetchController({
       if (!model || typeof model.getByReservationId !== 'function') return null;
       const cfg = currentConfig();
       const job = model.getByReservationId(reservation.id, cfg.environment);
-      if (!job) return null;
-      const hasInsuranceLine = Boolean(db.prepare(`
-        SELECT 1 FROM read_reservation_options ro
+      const line = db.prepare(`
+        SELECT ro.totalPrice, ro.offered FROM read_reservation_options ro
         JOIN read_options o ON o.id = ro.optionId
         WHERE ro.reservationId = ? AND o.isCancellationInsurance = 1
-      `).get(reservation.id));
+      `).get(reservation.id);
+      const hasInsuranceLine = Boolean(line);
+      if (!job) {
+        if (!line || !connectionReady(cfg) || reservation.kind !== 'reservation' || isLocked(reservation)) return null;
+        const bare = {
+          reference: null, premiumAmount: null, billedAmount: null, marginAmount: null, totalPercent: null,
+          insuredAmount: null, currentInsuredAmount: null, lastError: null,
+        };
+        if (!Number(line.offered) && !(Number(line.totalPrice) > 0)) {
+          return { ...bare, status: 'not_subscribed', warning: 'zero_amount', caption: null };
+        }
+        return { ...bare, status: 'pending', warning: null, caption: 'Souscription au premier paiement reçu.' };
+      }
       let warning = null;
       let currentInsured = null;
       if (job.status === 'active') {
@@ -283,6 +294,7 @@ function createMeetchController({
         insuredAmount: job.insuredAmount ?? null,
         currentInsuredAmount: currentInsured,
         lastError: job.lastError || null,
+        caption: null,
         warning,
       };
     },

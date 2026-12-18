@@ -19,6 +19,7 @@ const isOutage = (err) => !err || err.status === undefined || err.status === 429
 function resetPriceBreaker() { breakerOpenUntil.clear(); }
 
 const sdk = require('../sdk');
+const { resolveBase } = require('./client');
 
 const { roundMoney: round2, toCents: cents } = sdk.coreModule('money');
 
@@ -47,6 +48,11 @@ function workedExample(ratePercent, marginPoints, accommodation = 1000) {
   const premium = round2((accommodation * ratePercent) / 100);
   const margin = round2((accommodation * marginPoints) / 100);
   return { accommodation, billed: round2(premium + margin), premium, margin };
+}
+
+// Subscribing policies already sold needs the connection only (rule 3), not the pricing settings.
+function connectionReady(cfg) {
+  return Boolean(cfg && cfg.apiKey && cfg.productId && resolveBase(cfg));
 }
 
 // Guest pricing needs the whole connection AND a measured rate AND a margin AND the notice link.
@@ -115,6 +121,6 @@ function createInsuranceProcessor({ settings, cacheModel, buildClient, now = () 
 }
 
 module.exports = {
-  round2, guestPrice, totalPercent, workedExample, validMargin, pricingReady, createInsuranceProcessor,
+  round2, guestPrice, totalPercent, workedExample, validMargin, pricingReady, connectionReady, createInsuranceProcessor,
   CACHE_FRESH_MS, BREAKER_MS, resetPriceBreaker,
 };

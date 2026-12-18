@@ -121,9 +121,10 @@ is subscribed at Meetch without any manual step once the stay is paid.
 13. **One job per (reservation, environment)** in `meetch_subscriptions`, statuses `pending`, `active`,
     `failed`, `cancelled`. A pass runs every 5 minutes and right after `reservation.created`,
     `reservation.updated` and `reservation.paid`; one pass at a time.
-14. **A stay qualifies** when all hold: it is a reservation (not a devis), not cancelled, it carries the
-    insurance line (not offered at 0 by « offert »: an offered line is still subscribed, the operator pays the
-    premium), its arrival is in the future, and it is **engaged** — its first payment is received (deposit
+14. **A stay qualifies** when all hold: it is a **direct-channel** reservation (`platformNameFormat.isDirectChannel`:
+    a platform stay is never subscribed), not a devis, not cancelled, it carries the insurance line (an
+    **« offert » line at 0 € is still subscribed**, the operator pays the premium; a line priced 0 € WITHOUT « offert »,
+    left by a pricing fallback — Meetch down, cold cache — is not a sale and is not subscribed), its arrival is in the future, and it is **engaged** — its first payment is received (deposit
     paid, or balance paid when no deposit is due; same definition as `neat` 1.3.7).
 15. **The subscription sent** (`POST /subscriptions`):
 
@@ -145,7 +146,8 @@ is subscribed at Meetch without any manual step once the stay is paid.
 16. **Outcome.** 200 → `active`, with Meetch's `reference`, the premium and the billed amount stored. A missing
     client e-mail or name → `failed` with kind `data` (« E-mail du client manquant. ») without any call. A
     duplicate `order_reference` → the job looks the subscription up (`GET /subscriptions?order_reference=`) and
-    adopts it: a retry never creates a second policy. Timeout, network, 429, 5xx → `failed` kind `transient`,
+    adopts it (looked up with `status=active,waiting_payment`): a retry never creates a second policy; a lookup that
+    fails or finds nothing leaves the create call's own error (message and kind). Timeout, network, 429, 5xx → `failed` kind `transient`,
     retried with the Neat back-off (5 min, 30 min, 2 h, then every 6 h); other 4xx → kind `refused`, no
     automatic retry (« Réessayer maintenant » runs it again), Meetch's message kept. A `data` failure is retried on
     the same ladder (no call is made; the operator may have fixed the client). A failed job whose stay no longer qualifies is abandoned.
@@ -168,6 +170,10 @@ is subscribed at Meetch without any manual step once the stay is paid.
 22. **The fiche's insurance tile** is the core's; under it the plugin draws its status: a badge (« Meetch :
     souscrite » / « en attente » / « en échec » / « annulée »), the line « Prime Meetch 50,00 € · marge
     15,00 € · 6,5 % de l'hébergement », Meetch's reference when active, and the actions of rules 16, 18, 21.
+    The block exists for **direct-channel stays only** (rule 14). A direct stay that carries the line but has no
+    job yet (connection configured, stay not started) shows `pending` with « Souscription au premier paiement
+    reçu. »; a line priced 0 € without « offert » shows « Assurance à 0 € : non souscrite » (warning `zero_amount`,
+    status `not_subscribed`).
 23. **Taken on the website = selected on the fiche.** Already guaranteed by core rule 20 (the answer « Oui »
     is an option line of the booking request); this spec adds the test that proves it with the Meetch processor
     live, and nothing else.
@@ -281,8 +287,10 @@ Public API: `cancellationInsurance` (options and quote) gains `documentsUrl` (st
 offer, `priceType: "percent_of_stay"`, `percent` and the percentage `priceLabel`.
 
 Fiche block `pluginBlocks.meetch`: `{ status, reference, premiumAmount, billedAmount, marginAmount,
-totalPercent, insuredAmount, currentInsuredAmount, lastError, warning }` (`warning` ∈ `line_removed_active`, `amount_changed`, `dates_not_sent`,
-null), or null when the stay carries no insurance line and no job.
+totalPercent, insuredAmount, currentInsuredAmount, lastError, caption, warning }` (`status` ∈ `pending`, `active`, `failed`,
+`cancelled`, `not_subscribed`; `warning` ∈ `line_removed_active`, `amount_changed`, `dates_not_sent`, `zero_amount`, null;
+`caption` is the server's text of a pending stay without a job), or null for a platform stay, or when the stay carries no
+insurance line and no job (or the connection is not configured).
 
 ---
 

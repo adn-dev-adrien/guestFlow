@@ -62,7 +62,7 @@ test('findByOrderReference returns the live match only; update and cancel hit th
   ] }));
   const client = buildMeetchClient({ apiKey: 'k', fetchImpl: find.fetchImpl, env: {} });
   assert.equal((await client.findByOrderReference('R1')).reference, 'B');
-  assert.match(find.calls[0].url, /\/subscriptions\?order_reference=R1$/);
+  assert.match(find.calls[0].url, /\/subscriptions\?order_reference=R1&status=active%2Cwaiting_payment$/);
   const put = stub(reply(200, {}));
   await buildMeetchClient({ apiKey: 'k', fetchImpl: put.fetchImpl, env: {} }).updateSubscription('B', { items: [] });
   assert.equal(put.calls[0].init.method, 'PUT');
