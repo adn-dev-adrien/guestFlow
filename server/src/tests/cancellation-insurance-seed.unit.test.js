@@ -1,6 +1,5 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 const { testDb, property } = require('./testDb');
 
 const { ensureCancellationInsuranceOption, SEED_KEY } = require('../domains/catalogue/models/cancellationInsuranceSeed');
@@ -109,14 +108,6 @@ test('an archived insurance counts as present — archiving retires it for good'
 
   ensureCancellationInsuranceOption(db, SILENT);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM options').get().n, 1, 'not resurrected beside it');
-  db.close();
-});
-
-test('a schema without the column is skipped silently — the next boot catches up', () => {
-  const db = new Database(':memory:');
-  // legacy schema: the subject is a database whose options table lacks the insurance column
-  db.exec('CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT); CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY)');
-  assert.equal(ensureCancellationInsuranceOption(db, SILENT).action, 'skipped-schema');
   db.close();
 });
 

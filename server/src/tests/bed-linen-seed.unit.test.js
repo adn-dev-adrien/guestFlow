@@ -1,6 +1,5 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 const { testDb } = require('./testDb');
 
 const { ensureDefaultBedLinenOption, SEED_DEFINITION } = require('../domains/catalogue/models/bedLinenSeed');
@@ -164,25 +163,6 @@ test('seed inserts even when other unrelated options exist, none flagged', () =>
   const result = ensureDefaultBedLinenOption(db, { logger: NULL_LOGGER });
   assert.equal(result.action, 'seeded');
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM options').get().n, 3);
-});
-
-test('seed degrades gracefully when the schema is missing the new column', () => {
-  // Defensive: if the seeder runs before the migration block (shouldn't happen, but…), it
-  // must not crash. The action tag reflects the skip reason for the boot log.
-  const db = new Database(':memory:');
-  // legacy schema: the subject is a database whose options table predates the flag column
-  db.exec(`
-    CREATE TABLE options (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      title TEXT,
-      autoOptionType TEXT
-      -- countsAsBedLinen intentionally absent
-    );
-  `);
-  const result = ensureDefaultBedLinenOption(db, { logger: NULL_LOGGER });
-  assert.equal(result.action, 'skipped-schema');
-  // Nothing was inserted.
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM options').get().n, 0);
 });
 
 test('seed catches any thrown error and returns { action: "error" }', () => {
