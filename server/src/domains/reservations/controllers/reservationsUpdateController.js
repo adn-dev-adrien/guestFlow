@@ -992,7 +992,7 @@ function publishCancelledLines(reservationId, before) {
   const extraSalesModel = require('../models/extraSalesModel');
   const after = extraSalesModel.lineIds(reservationId);
   const refs = [...before].filter((ref) => !after.has(ref));
-  if (refs.length) require('../ports/eventPublisher').publish('extraSale.lineCancelled', { reservationId: Number(reservationId), refs });
+  if (refs.length) require('../../settings/ports/pluginHost').emit('extraSale.lineCancelled', { reservationId: Number(reservationId), refs });
 }
 
 module.exports = { formatEurosFr, ledgerAmountRefusal, performUpdate, staleFicheRefusal, update };

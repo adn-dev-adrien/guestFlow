@@ -892,7 +892,7 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     | `SettingsProvider` | `for(componentId, scope)` | `models/ports/settingsProvider.js` (today's columns, rule 50) | every parameterised component |
     | `SlotAvailabilityProvider` | `slots(resourceId, range)`, `validate(sessions)` | plugin `hourly-resources/slotAvailability.js` | `hourly` family (`validate`), bath FULFILMENT adapter, guest-app slot picker |
     | `PaymentGateway` | `link(basket)`, `withdraw(link)`, `refund(link, cents)` | `utils/basketPayments.js` + `paymentProvider` registry (online-payment plugin) | `extraSale` (card), external sale |
-    | `EventPublisher` | `publish(name, payload)` | `plugins/sdk/eventBus.js` `emit` | `extraSale`, external sale (rule 55) |
+    | `EventPublisher` | `emit(name, payload)` | `plugins/sdk/eventBus.js` `emit`, through `settings/ports/pluginHost.js` (no port of its own) | `extraSale`, external sale (rule 55) |
 
     Pure units take values, never ports; ports are called by the composer (pipeline `load*` steps) and the
     sale services only. _(Delivered by PR A: `StayRepository`, `CatalogueProvider`, `PaymentLedger` (installments, split
@@ -903,7 +903,7 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     is not kept). Proof: `data-access-ports`, `settings-provider`, `settings-provider-statements`,
     `pricing-settings-wiring`.)_
     > **Delivered by PR B** (pass 5): `SlotAvailabilityProvider` (declared by hourly-resources through `ctx.slotAvailability`, handed out as `ctx.core.slotAvailability()`) and `EventPublisher`
-    > (`models/ports/eventPublisher.js`, rule 55). **Pending** — PR-later: `StayRepository.stay` / `storedStayPrice` (the sale path of rules 8-9: PR B sells through the fiche's own save, which re-reads the stay), and `PaymentGateway` (the card link is the
+    > (`settings/ports/pluginHost.js` `emit`, rule 55). **Pending** — PR-later: `StayRepository.stay` / `storedStayPrice` (the sale path of rules 8-9: PR B sells through the fiche's own save, which re-reads the stay), and `PaymentGateway` (the card link is the
     > online-payment plugin's and stays so until the shop's card order, PR C).
     > **Delivered by PR C** (2026-11-15, owner: everything in 4.2.0): `PaymentLedger.receipts(id)` is the one read of what a stay received — `{ splitReceived, settlements, allocations }`: the split
     > each bucket received, read on the handle the port is bound to (`readSplitReceived`: no model, no default database, so the engine runs on any handle), and the settlements and the

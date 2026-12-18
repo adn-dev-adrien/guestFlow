@@ -62,7 +62,7 @@ const { PAID_LINE_REMOVED } = require('./paidLineMessages');
 const database = () => require('../../../database');
 const extraSalesModel = () => require('../models/extraSalesModel');
 const stayClock = () => require('../models/stayClockModel');
-const events = () => require('../ports/eventPublisher');
+const pluginHost = require('../../settings/ports/pluginHost');
 
 const ROLLBACK = Symbol('extra-sale-rollback');
 const SOURCES = ['fiche', 'shop', 'sas', 'intake', 'devis'];
@@ -423,7 +423,7 @@ function sellAt(reservationId, requests, {
     const sold = new Set(soldLines.map((line) => line.label));
     const lines = outcome.saleDetail.lines.filter((line) => sold.has(line.label))
       .map((line) => ({ ref: line.ref, label: line.label, totalCents: line.totalCents, collectAt: line.collectAt }));
-    events().publish('extraSale.sold', {
+    pluginHost.emit('extraSale.sold', {
       reservationId: id, source, lines, ...(outcome.orderRef ? { orderRef: outcome.orderRef } : {}),
     });
   }
@@ -678,8 +678,8 @@ function changeLineAt(reservationId, ref, patch, { now = new Date(), forceOverpa
     if (err !== ROLLBACK) throw err;
   }
   if (outcome && outcome.status === 200) {
-    if (movedTo) events().publish('extraSale.lineMoved', { reservationId: id, ref, from: line.collectAt || null, to: movedTo });
-    if (owedCents > 0) events().publish('extraSale.refundOwed', { reservationId: id, ref, cents: owedCents });
+    if (movedTo) pluginHost.emit('extraSale.lineMoved', { reservationId: id, ref, from: line.collectAt || null, to: movedTo });
+    if (owedCents > 0) pluginHost.emit('extraSale.refundOwed', { reservationId: id, ref, cents: owedCents });
   }
   return outcome;
 }

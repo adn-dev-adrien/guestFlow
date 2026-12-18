@@ -67,7 +67,7 @@ withStay('rule 40 — a fiche save that grows the arrival complement withdraws t
   sasPending(stayId);
   assert.equal((await call('POST', '/public/v1/guest/note/pay')).status, 200);
   db.prepare('UPDATE reservations SET complementAmount = complementAmount + 10 WHERE id = ?').run(stayId);
-  require('../../../domains/reservations/ports/eventPublisher').publish('reservation.updated', { reservationId: stayId });
+  require('../../../domains/settings/ports/pluginHost').emit('reservation.updated', { reservationId: stayId });
   await settleTick();
   assert.deepEqual(noteStatuses(stayId), ['failed']);
 });
@@ -76,7 +76,7 @@ withStay('rule 40 — a save that leaves the amount due as it is keeps the open 
   await place(call, [{ kind: 'option', id: CIDER, quantity: 1 }]);
   sasPending(stayId);
   assert.equal((await call('POST', '/public/v1/guest/note/pay')).status, 200);
-  require('../../../domains/reservations/ports/eventPublisher').publish('reservation.updated', { reservationId: stayId });
+  require('../../../domains/settings/ports/pluginHost').emit('reservation.updated', { reservationId: stayId });
   await settleTick();
   assert.deepEqual(noteStatuses(stayId), ['open']);
 });
