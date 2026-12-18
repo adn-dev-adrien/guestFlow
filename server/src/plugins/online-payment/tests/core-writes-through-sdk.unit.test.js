@@ -1,13 +1,10 @@
-// specs/tech/architecture-boundaries.md rule 7 (and rule 5) — the bank reconciliation puts a platform payout back, and the erasure resets
-// its legacy `app_settings` columns, through SDK services: the same columns the raw SQL wrote, in the caller's transaction.
+// specs/tech/architecture-boundaries.md rule 7 (and rule 5) — the bank reconciliation puts a platform payout back, through SDK services: the same columns the raw SQL wrote, in the caller's transaction.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const { shimReadViews } = require('../../../tests/readViewsFixture');
 const sdk = require('../../sdk');
-const { KEYS } = require('../settingsStore');
-const { copySettingsFromAppSettings, resetLegacyColumns } = require('../migrations');
 
 function database() {
   const db = new Database(':memory:');
@@ -15,9 +12,6 @@ function database() {
   db.exec(`
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, platformPayoutAmount REAL, platformCommissionAmount REAL, updatedAt TEXT);
     INSERT INTO reservations VALUES (1, 100, 15, '2026-01-01 00:00:00'); -- date-literal-ok: fixture data written and read back, never compared with today
-    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, ${KEYS.map((k) => `${k} TEXT`).join(', ')});
-    INSERT INTO app_settings (id, ${KEYS.join(', ')}) VALUES (1, ${KEYS.map(() => "'x'").join(', ')});
-    CREATE TABLE plugin_settings (plugin_id TEXT, key TEXT, value TEXT, PRIMARY KEY (plugin_id, key));
   `);
   return db;
 }
@@ -40,11 +34,3 @@ test('rule 7: setPlatformPayout is undone by the caller\'s rollback', () => {
   assert.equal(db.prepare('SELECT platformPayoutAmount FROM reservations WHERE id = 1').get().platformPayoutAmount, 100);
 });
 
-test('rule 7: the copy migration reads the legacy columns, the erasure blanks every one of them through the core', () => {
-  const db = database();
-  copySettingsFromAppSettings(db);
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM plugin_settings WHERE plugin_id = 'online-payment'").get().n, KEYS.length);
-  resetLegacyColumns(db);
-  const row = db.prepare('SELECT * FROM app_settings WHERE id = 1').get();
-  KEYS.forEach((key) => assert.equal(row[key], '', key));
-});

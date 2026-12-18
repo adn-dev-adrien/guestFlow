@@ -1,1 +1,1 @@
-Migrations des versions passées retirées ; une base antérieure est refusée.
+- Migrations des versions passées retirées ; une base antérieure est refusée.

@@ -162,7 +162,7 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 25 — the pending website req
   assert.deepEqual(on.body, { alerts: [], requestsLastHour: 0 });
 }));
 
-test('specs/plugins/plugins-phase-2-hosts.md rule 25 — the enforcement reads and writes plugin_settings, not app_settings', () => withSecretsSpy(async () => {
+test('specs/plugins/plugins-phase-2-hosts.md rule 25 — the enforcement reads and writes plugin_settings', () => withSecretsSpy(async () => {
   db.prepare("DELETE FROM plugin_settings WHERE plugin_id = 'website-booking'").run();
   let app = boot({ installed: [] });
   assert.deepEqual((await call(app, 'PUT', '/api/terms/enforcement', { body: { requireTermsAcceptance: false } })).body, inactive(ID));
@@ -177,36 +177,15 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 25 — the enforcement reads a
   assert.equal(read.body.outdatedPluginBlocks, false);
   assert.equal(checkTermsAcceptance(undefined).error, undefined, 'the booking request reads the same switch');
 
-  const before = db.prepare('SELECT requireTermsAcceptance FROM app_settings WHERE id = 1').get();
   const put = await call(app, 'PUT', '/api/terms/enforcement', { body: { requireTermsAcceptance: true } });
   assert.equal(put.body.requireTermsAcceptance, true);
   assert.equal(settingsModel.get(ID, 'requireTermsAcceptance'), '1');
-  assert.deepEqual(db.prepare('SELECT requireTermsAcceptance FROM app_settings WHERE id = 1').get(), before, 'the old column is not written');
   assert.equal(checkTermsAcceptance(undefined).code, 'TERMS_NOT_CONFIGURED');
 
   const overview = await call(app, 'GET', '/api/terms');
   for (const gone of ['requireTermsAcceptance', 'lastSeenPluginVersion', 'pluginOutdated', 'minPluginVersion']) {
     assert.equal(Object.prototype.hasOwnProperty.call(overview.body, gone), false, `the CGV overview no longer carries ${gone}`);
   }
-}));
-
-test('specs/plugins/plugins-phase-2-hosts.md rule 28 — the plugin copies its two app_settings once, skipping empty values', () => withSecretsSpy(async () => {
-  db.prepare("DELETE FROM plugin_settings WHERE plugin_id = 'website-booking'").run();
-  db.prepare("DELETE FROM migrations WHERE name LIKE 'plugin:website-booking:%'").run();
-  db.prepare("UPDATE app_settings SET requireTermsAcceptance = 0, lastSeenPluginVersion = '' WHERE id = 1").run();
-  boot({ installed: [] });
-  // The copy, then the request tables of specs/site/public-request-abuse-and-grouping.md §5 (v1, v2, and
-  // v3 dropping the issued-challenge log, rule 29), then the table of the quote e-mails (specs/emails/site-quote-email.md §5),
-  // then the contact form's per-e-mail log (specs/site/site-welcome-badges-groups-contact.md §5).
-  assert.equal(loader.migrate(db, ID), 6);
-  assert.equal(settingsModel.raw(ID, 'requireTermsAcceptance'), '0');
-  assert.equal(settingsModel.raw(ID, 'lastSeenPluginVersion'), '', 'an empty value is not copied');
-
-  db.prepare("UPDATE app_settings SET requireTermsAcceptance = 1, lastSeenPluginVersion = '1.9.0' WHERE id = 1").run();
-  assert.equal(loader.migrate(db, ID), 0, 'runs once');
-  assert.equal(settingsModel.raw(ID, 'requireTermsAcceptance'), '0');
-  assert.equal(settingsModel.raw(ID, 'lastSeenPluginVersion'), '');
-  db.prepare("UPDATE app_settings SET requireTermsAcceptance = 1, lastSeenPluginVersion = '' WHERE id = 1").run();
 }));
 
 test('specs/plugins/plugins-phase-2-hosts.md rule 27 — the erasure lists and resets the two settings and keeps devis, acceptances and the key', () => withSecretsSpy(async (calls) => {
@@ -223,7 +202,6 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 27 — the erasure lists and r
 
   settingsModel.set(ID, 'requireTermsAcceptance', '0');
   settingsModel.set(ID, 'lastSeenPluginVersion', '1.8.0');
-  db.prepare("UPDATE app_settings SET requireTermsAcceptance = 0, lastSeenPluginVersion = '1.8.0' WHERE id = 1").run();
   assert.deepEqual(listed().data.map((l) => l.label), ['le réglage d’exigence des CGV', 'la dernière version du plugin WordPress vue']);
 
   const clientId = db.prepare("INSERT INTO clients (firstName, lastName) VALUES ('Marie', 'Durand')").run().lastInsertRowid;
@@ -241,8 +219,6 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 27 — the erasure lists and r
   assert.equal(res.statusCode, 200);
   assert.equal(settingsModel.raw(ID, 'requireTermsAcceptance'), '');
   assert.equal(settingsModel.raw(ID, 'lastSeenPluginVersion'), '');
-  assert.deepEqual(db.prepare('SELECT requireTermsAcceptance, lastSeenPluginVersion FROM app_settings WHERE id = 1').get(),
-    { requireTermsAcceptance: 1, lastSeenPluginVersion: '' }, 'a reinstall copies nothing back');
   assert.equal(db.prepare('SELECT publicToken FROM reservations WHERE id = ?').get(reservationId).publicToken, 'tok', 'the devis and its token stay');
   assert.ok(termsModel.findAcceptanceByReservation(reservationId), 'the acceptance stays');
   assert.deepEqual(calls, [], 'the API key is not rotated');

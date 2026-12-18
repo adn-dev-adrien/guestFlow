@@ -1,6 +1,6 @@
 // specs/plugins/plugins-phase-2-hosts.md §3.B, §3.D, §3.G — linen & laundry as a plugin module: its planning
 // endpoints and the shortage alert behind the plugin, the bed-linen alert computed only while it is
-// live, its erasure, and its settings copied from app_settings once.
+// live, its erasure.
 const { listenLocal } = require('../../../tests/listenLocal');
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const Database = require('better-sqlite3');
-const { refreshReadViews, publishedViews } = require('../../../db/readViews');
+const { refreshReadViews } = require('../../../db/readViews');
 const express = require('express');
 
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || crypto.randomBytes(32).toString('base64');
@@ -18,7 +18,6 @@ const registry = require('../../sdk/registry');
 const loader = require('../../loader');
 const linenModule = require('..');
 const { applyPluginSchema } = require('../../sdk/testing');
-const { SETTINGS_COPY_MARKER } = require('../migrations');
 const { buildModel: buildPluginSettingsModel } = require(path.join(SRC, 'domains/settings/models/pluginSettingsModel'));
 const { buildModel: buildPluginsModel } = require(path.join(SRC, 'domains/settings/models/pluginsModel'));
 const { createController } = require(path.join(SRC, 'plugins/hostSupport/pluginsController'));
@@ -128,7 +127,7 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 15: the stock is read and writ
   assert.equal(res.statusCode, 400);
   assert.equal(res.body.error, 'INVALID_SETTING');
   assert.deepEqual(Object.keys(res.body.errors).sort(), ['bedLinenStockDouble', 'laundryWeekday']);
-  assert.equal(settingsModel.raw('linen', 'bedLinenStockDouble'), '0', 'the refused write left the copied value');
+  assert.equal(settingsModel.raw('linen', 'bedLinenStockDouble'), '', 'the refused write stored nothing');
 
   res = fakeRes();
   controller.saveSettings({ params: { id: 'linen' }, body: { bedLinenStockDouble: 12, laundryWeekday: 4 } }, res);
@@ -165,17 +164,17 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 18: describe() lists what an e
   const db = freshDb();
   const { plugins, settingsModel } = boot(db, { installed: ['linen'] });
   const controller = createController(plugins, { registry, db: () => db, settingsModel: () => settingsModel });
-  // A new database: the copy wrote the column defaults, so only the settings line and the schedule's
-  // first version show (specs/linen/linen-laundry-days.md rule 24).
+  // A new database stores no setting yet, so only the schedule's first version shows (specs/linen/linen-laundry-days.md rule 24).
   let res = fakeRes();
   controller.list({}, res);
   let linen = res.body.find((p) => p.id === 'linen');
   assert.equal(linen.erasable, true);
-  assert.deepEqual(linen.data.map((l) => l.label), ['le stock de linge', 'le rythme de blanchisserie']);
+  assert.deepEqual(linen.data.map((l) => l.label), ['le rythme de blanchisserie']);
 
   ['2026-10-06', '2026-10-13', '2026-10-20'].forEach((d) => db.prepare('INSERT INTO laundry_trip_skips (tripDate) VALUES (?)').run(d));
   db.prepare("INSERT INTO laundry_trip_manual_additions (tripDate, singleBeds) VALUES ('2026-10-06', 1), ('2026-10-13', 2)").run();
   db.prepare("INSERT INTO laundry_extra_trips (tripDate) VALUES ('2026-10-09')").run();
+  settingsModel.set('linen', 'bedLinenStockSingle', '5');
   res = fakeRes();
   controller.list({}, res);
   linen = res.body.find((p) => p.id === 'linen');
@@ -198,7 +197,6 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 18: the purge empties the laun
   db.prepare("INSERT INTO laundry_trip_skips (tripDate) VALUES ('2026-10-06')").run();
   db.prepare("INSERT INTO laundry_trip_manual_additions (tripDate, singleBeds) VALUES ('2026-10-06', 1)").run();
   db.prepare("INSERT INTO laundry_extra_trips (tripDate) VALUES ('2026-10-09')").run();
-  db.prepare('UPDATE app_settings SET bedLinenStockDouble = 14 WHERE id = 1').run();
   settingsModel.set('linen', 'bedLinenStockDouble', '14');
   settingsModel.set('linen', 'laundryWeekday', '4');
 
@@ -211,7 +209,7 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 18: the purge empties the laun
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM options WHERE id = 7').get().n, 1);
 
   // Reinstalled: empty tables, a schedule back to { Tuesday, 1 day } (the purged weekday 4 is gone),
-  // and the stock reads 0 — the frozen column is not copied back.
+  // and the stock reads 0 — the settings read their defaults.
   await controller.install({ params: { id: 'linen' } }, fakeRes());
   LAUNDRY_TABLES.forEach((t) => assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n, 0, t));
   assert.deepEqual(db.prepare(`SELECT effectiveFrom, weekdays, turnaroundDays FROM ${SCHEDULE_TABLE}`).all(), [{ effectiveFrom: '0001-01-01', weekdays: '2', turnaroundDays: 1 }]);
@@ -219,40 +217,6 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 18: the purge empties the laun
   controller.getSettings({ params: { id: 'linen' } }, view);
   assert.equal(view.body.bedLinenStockDouble, '0');
   assert.equal(view.body.laundryWeekday, '2');
-});
-
-test('specs/plugins/plugins-phase-2-hosts.md rule 28: the eight settings are copied from app_settings once, byte for byte, empty values skipped', () => {
-  const db = freshDb();
-  db.prepare(`UPDATE app_settings SET laundryWeekday = 4, bedLinenStockSingle = 6, bedLinenStockDouble = 14,
-    bedLinenStockBaby = 0, towelStockLarge = 20, towelStockMedium = 10, towelStockSmall = 12, towelStockBathMat = 3 WHERE id = 1`).run();
-  const settingsModel = buildPluginSettingsModel(db);
-  settingsModel.set('linen', 'towelStockSmall', '99');
-
-  applyPluginSchema(db, 'linen');
-  const stored = Object.fromEntries(db.prepare("SELECT key, value FROM plugin_settings WHERE plugin_id = 'linen'").all().map((r) => [r.key, r.value]));
-  assert.deepEqual(stored, {
-    laundryWeekday: '4', bedLinenStockSingle: '6', bedLinenStockDouble: '14', bedLinenStockBaby: '0',
-    towelStockLarge: '20', towelStockMedium: '10', towelStockSmall: '99', towelStockBathMat: '3', towelStockBathrobe: '0',
-  });
-  assert.ok(db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(SETTINGS_COPY_MARKER));
-  // The old columns stay in place, unread.
-  assert.equal(db.prepare('SELECT bedLinenStockDouble FROM app_settings WHERE id = 1').get().bedLinenStockDouble, 14);
-
-  // Once: a second run (after the ledger of the plugin is forgotten) copies nothing.
-  db.prepare("DELETE FROM migrations WHERE name LIKE 'plugin:linen:%'").run();
-  db.prepare("DELETE FROM plugin_settings WHERE plugin_id = 'linen'").run();
-  applyPluginSchema(db, 'linen');
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM plugin_settings WHERE plugin_id = 'linen'").get().n, 0);
-
-  // Empty values are skipped (an empty string or NULL in a column that lost its NOT NULL elsewhere).
-  const legacy = new Database(':memory:');
-  legacy.exec("CREATE TABLE migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
-  const exposed = publishedViews().find((v) => v.name === 'read_app_settings').sql.replace(/\s+/g, ' ').match(/^SELECT (.*) FROM app_settings$/)[1].split(', ').filter((c) => c !== 'id');
-  legacy.exec(`CREATE TABLE app_settings (id INTEGER PRIMARY KEY, ${exposed.map((c) => `${c} TEXT`).join(', ')})`);
-  legacy.prepare("INSERT INTO app_settings (id, laundryWeekday, bedLinenStockSingle) VALUES (1, '', NULL)").run();
-  ensurePluginSettingsTable(legacy);
-  applyPluginSchema(legacy, 'linen');
-  assert.equal(legacy.prepare("SELECT COUNT(*) AS n FROM plugin_settings WHERE plugin_id = 'linen'").get().n, 0);
 });
 
 test('specs/plugins/plugins-phase-2-hosts.md rule 29: a new database has no laundry table before linen is installed', () => {

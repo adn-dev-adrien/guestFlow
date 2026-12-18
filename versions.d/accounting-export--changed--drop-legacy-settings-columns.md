@@ -1,0 +1,1 @@
+- Copie des réglages depuis l'ancienne table retirée ; les réglages restent dans le plugin.

@@ -192,7 +192,7 @@ the first migration). Tag = first `v4.*` tag containing the commit that introduc
 12. Exports used only by the pruned code or its tests leave each `migrations.js`; `hourly-resources/index.js` passes
     `MIGRATIONS` (no `rateOf`). The test fixtures that build tables by calling `bookingsV2`, `bookingsV5`… call
     `createTables` instead.
-13. `explicitHourlyRates` moves to `scripts/price-gate/legacyBackfills/hourlyExplicitRates.js` (planned), the pattern of
+13. `explicitHourlyRates` moves to `scripts/price-gate/legacyBackfills/hourlyExplicitRates.js`, the pattern of
     the other legacy backfills, and `scripts/price-gate/recompute.js:94` requires it there: the gate's fixture is older
     than v4.8.0 and must keep replaying that move on the loaded rows. Nothing else in the price gate changes.
 14. Rules of other specs whose only subject is a pruned migration are retired (`specs/README.md` format, citing this
@@ -234,7 +234,7 @@ because a package built against `^2` is refused at boot and stays installed but 
        (<its tables>)` — tables left by a removal without erasure would be refused by the guard at a reinstall: report
        them before deciding;
     5. the schema dump `SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'` plus the
-       ledger names, committed as `server/src/tests/fixtures/production-schema-v4.32.0.json` (planned) — structure and
+       ledger names, committed as `server/src/tests/fixtures/production-schema-v4.32.0.json` — structure and
        names only, never a row;
     6. for C only: the names (never the values) of the non-empty legacy columns
        (`SELECT 'qontoAccessTokenEncrypted' FROM app_settings WHERE COALESCE(qontoAccessTokenEncrypted, '') <> '' UNION …`),
@@ -274,11 +274,11 @@ No client change, no API change. `docs/architecture/model.mjs` is updated for ev
 | B | plugin | `server/src/plugins/guest-app/migrations.js` | T | Complete `TABLES_SQL`, counter floor kept, guard |
 | B | plugin | `server/src/plugins/gift-vouchers/migrations.js` | T | Complete `CREATE`, lodging campaign seed kept, guard |
 | B | plugin | `server/src/plugins/domain-privatization/migrations.js` | T | Complete `CREATE`, guard |
-| B | scripts | `scripts/price-gate/legacyBackfills/hourlyExplicitRates.js` (planned), `scripts/price-gate/recompute.js` | C/T | Rule 13 |
+| B | scripts | `scripts/price-gate/legacyBackfills/hourlyExplicitRates.js`, `scripts/price-gate/recompute.js` | C/T | Rule 13 |
 | C1 | plugin host | `server/src/plugins/hostSupport/pluginsSchema.js`, `server/src/db/bootstrap.js` | T | Copy, resync, `legacy_settings_seen` out |
-| C1 | plugin | `server/src/plugins/online-payment/migrations.js`, `server/src/plugins/accounting-export/migrations.js`, `server/src/plugins/website-booking/migrations.js` | D | Whole files: only the copy and the reset lived there |
+| C1 | plugin | ~~`server/src/plugins/online-payment/migrations.js`~~, ~~`server/src/plugins/accounting-export/migrations.js`~~, ~~`server/src/plugins/website-booking/migrations.js`~~ | D | Whole files: only the copy and the reset lived there |
 | C1 | plugin | `server/src/plugins/online-payment/index.js`, `server/src/plugins/accounting-export/index.js`, `server/src/plugins/website-booking/index.js`, `server/src/plugins/neat/index.js`, `server/src/plugins/neat/migrations.js`, `server/src/plugins/linen/migrations.js` | T | Copy migration entries and erasure resets out |
-| C1 | `migrations` | `server/src/migrations/dropLegacySettingsColumns.js` (planned) | C | Rules 15-17, called from the step file |
+| C1 | `migrations` | `server/src/migrations/dropLegacySettingsColumns.js` | C | Rules 15-17, called from the step file |
 | C1 | `database` | `server/src/schema.sql`, `server/src/domains/settings/models/readViews.js` | T | 56 columns and `legacy_settings_seen` out of the schema and the view |
 | C2 | SDK | `server/src/plugins/sdk/coreServices.js`, ~~`server/src/domains/settings/models/settingsLegacyColumnsModel.js`~~ | T/D | The SDK entry (major) |
 
@@ -329,7 +329,7 @@ Counts measured from the test titles on `b3b5b9743`; the PR body states the exac
 - [ ] `architecture-docs-mapping.unit.test.js` — paths updated.
 
 ### Lot B
-- [ ] Added `server/src/tests/plugin-schema-folds.unit.test.js` (planned), 4 plugins × 4 = 16 tests: fresh install ≡
+- [ ] Added `server/src/tests/plugin-schema-folds.unit.test.js`, 4 plugins × 4 = 16 tests: fresh install ≡
       production fixture (rule 21); the production fixture boots with only `release_floor_v4_32_0` running; the fixture
       without the newest pruned effect leaves the plugin off with the message (rule 10); no current migration name is a
       pruned one (rule 3).
@@ -345,7 +345,7 @@ Counts measured from the test titles on `b3b5b9743`; the PR body states the exac
 - [ ] `server/src/tests/price-gate*.unit.test.js` stay green with the moved backfill — rule 13.
 
 ### Lot C
-- [ ] Added `server/src/tests/drop-legacy-settings-columns.unit.test.js` (planned), 4 tests: columns and table dropped
+- [ ] Added `server/src/tests/drop-legacy-settings-columns.unit.test.js`, 4 tests: columns and table dropped
       once, floor raised; a value without its copy stops the drop; a fresh install reads every plugin's settings as
       before (rule 18); a second boot does nothing.
 - [ ] Deleted ≈ 5 (C1): the copy and resync cases of `plugins-phase-1-sdk.unit.test.js`, the copy cases of the three

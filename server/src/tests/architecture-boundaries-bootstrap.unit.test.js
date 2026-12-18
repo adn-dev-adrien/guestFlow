@@ -2,7 +2,7 @@
  * specs/tech/architecture-boundaries.md rule 8, specs/tech/migrations-baseline.md, specs/tech/prune-run-migrations.md rules 7-8 —
  * `database.js` opens the handle, `db/bootstrap.js` replays `schema.sql` (the whole schema) and runs the seeds and the boot migrations
  * of the changes since v4.32.0, once: a fresh database ends with the schema, the rows and the schema floor of the installed release,
- * a second boot runs nothing, a v4.32.0 database receives nothing, and a database older than v4.32.0 is refused.
+ * a second boot runs nothing, a v4.32.0 database receives only the drop of the legacy settings columns, and a database older than v4.32.0 is refused.
  *
  * `fixtures/production-schema-v4.32.0.json` is the sqlite_master (structure only, never a row) and the ledger of the production
  * database at v4.32.0, read-only on 2026-12-18; it also holds the tables of the plugins installed there.
@@ -15,6 +15,8 @@ const path = require('path');
 const Database = require('better-sqlite3');
 const { bootstrap, STEPS, OLDER_DATABASE_MESSAGE } = require('../db/bootstrap');
 const { RELEASE_MIGRATIONS } = require('../db/releaseFloor');
+const { LEGACY_COLUMNS } = require('../migrations/dropLegacySettingsColumns');
+const { getAppVersion } = require('../domains/settings/utils/appVersion');
 
 const PRODUCTION = require('./fixtures/production-schema-v4.32.0.json');
 const { shimReadViews } = require('./readViewsFixture');
@@ -134,7 +136,7 @@ test('a second boot of the same file records and announces no migration', () => 
   assert.deepEqual(dumped.schema, firstDump.schema);
 });
 
-test('the production database of v4.32.0 runs no migration when it boots, keeps its rows and its ledger', () => {
+test('the production database of v4.32.0 runs the one drop of the legacy settings columns when it boots, keeps its rows and its ledger', () => {
   const db = openHandle(tempDb());
   rebuild(db, PRODUCTION.schema, PRODUCTION.migrations);
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Martin')").run();
@@ -144,10 +146,14 @@ test('the production database of v4.32.0 runs no migration when it boots, keeps 
   const lines = captureLogs(() => bootstrap(db));
   const dumped = dump(db);
   const stay = db.prepare('SELECT finalPrice, quoteOfferSnapshot FROM reservations WHERE id = 1').get();
-  assert.deepEqual(structure(db), before);
+  const after = structure(db);
   db.close();
-  assert.deepEqual(migrationLines(lines), []);
-  assert.deepEqual(dumped.migrations, [...PRODUCTION.migrations].sort());
+  const legacy = new Set(LEGACY_COLUMNS.map(([column]) => column));
+  delete before.tables.legacy_settings_seen;
+  before.tables.app_settings = before.tables.app_settings.filter((c) => !legacy.has(c.split(':')[0]));
+  assert.deepEqual(after, before, 'only the legacy settings columns and their resync table are gone');
+  assert.deepEqual(migrationLines(lines), ['[migration:legacy-settings] 56 app_settings columns dropped']);
+  assert.deepEqual(dumped.migrations, [...PRODUCTION.migrations, 'legacy_settings_columns_dropped_v1', `schema_floor:${getAppVersion()}`].sort());
   assert.deepEqual({ ...stay }, { finalPrice: 700, quoteOfferSnapshot: null });
 });
 

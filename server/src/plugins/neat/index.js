@@ -8,7 +8,7 @@
 
 const sdk = require('../sdk');
 const { DECLARED, createSettingsStore } = require('./settingsStore');
-const { MIGRATIONS, resetLegacyColumns, hasTable } = require('./migrations');
+const { MIGRATIONS, hasTable } = require('./migrations');
 const { buildModel } = require('./subscriptionsModel');
 const { createNeatController } = require('./controller');
 const { buildRouter } = require('./routes');
@@ -105,7 +105,6 @@ function register(ctx) {
       return lines;
     },
     purge: (db) => {
-      resetLegacyColumns(db);
       model = null;
       built = null;
     },

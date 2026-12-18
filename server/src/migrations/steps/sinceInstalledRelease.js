@@ -4,10 +4,12 @@
  * database runs them as no-ops. Pruned (entry here, file, tests) once production has run them; the next prune changes this file's
  * content, not its name.
  *
+ * - specs/tech/prune-run-migrations.md rule 15: the legacy `app_settings` columns the plugins moved are dropped, once, with a schema floor.
  * - specs/devis/devis-send-by-email.md rule 6a: the quote template's default choices block puts each link under its option; the template is named « Devis ».
  */
 
 function run(db) {
+  require('../dropLegacySettingsColumns').dropLegacySettingsColumns(db);
   if (require('../quoteChoicesLinkPlacementMigration').runQuoteChoicesLinkPlacementMigration(db).updated) console.log('[migration:quote-choices-link-placement] site_quote updated');
 }
 

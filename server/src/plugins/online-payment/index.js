@@ -9,7 +9,6 @@
 const express = require('express');
 const sdk = require('../sdk');
 const { DECLARED, reconciliationDeclared, mollieDeclared, createSettingsStore, bind } = require('./settingsStore');
-const { MIGRATIONS, copySettingsFromAppSettings, resetLegacyColumns } = require('./migrations');
 const { mountReconciliation } = require('./reconciliation');
 const { buildReceiptsConnector } = require('./reconciliation/connectorRoutes');
 const { createQontoProvider } = require('./provider');
@@ -33,7 +32,6 @@ function register(ctx) {
   ctx.settings.declare(DECLARED);
   ctx.settings.declare(reconciliationDeclared(ctx.settings));
   ctx.settings.declare(mollieDeclared());
-  ctx.migrations(MIGRATIONS);
 
   // The core settings of the plugin's own database (the app's in production, a test's in a suite).
   let core = null;
@@ -108,8 +106,7 @@ function register(ctx) {
         : []),
       ...reconciliation.describe(),
     ],
-    purge: resetLegacyColumns,
   });
 }
 
-module.exports = { id, register, __test: { copySettingsFromAppSettings, resetLegacyColumns } };
+module.exports = { id, register };

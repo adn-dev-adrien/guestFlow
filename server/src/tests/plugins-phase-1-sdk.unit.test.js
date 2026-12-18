@@ -22,7 +22,7 @@ const { buildModel: buildPluginSettingsModel } = require('../domains/settings/mo
 const { buildModel: buildPluginsModel } = require('../domains/settings/models/pluginsModel');
 const { createController } = require('../plugins/hostSupport/pluginsController');
 const {
-  ensurePluginsTable, ensurePluginSettingsTable, copyAppSettingsToPlugins, resyncAfterRollback, SETTINGS_COPY_MIGRATION,
+  ensurePluginsTable, ensurePluginSettingsTable,
 } = require('../plugins/hostSupport/pluginsSchema');
 const { isEncrypted } = require('../domains/settings/utils/encryption');
 
@@ -282,58 +282,6 @@ test('rule 7: a secret is encrypted at rest and only reads back as <key>Set over
   assert.equal(res.statusCode, 400);
   assert.deepEqual(res.body, { error: 'UNKNOWN_SETTING', keys: ['other'] });
 });
-
-test('rules 7, 25: the copy migration moves the Météo key and the Google fields byte for byte, once', () => {
-  const db = freshDb();
-  db.exec("CREATE TABLE IF NOT EXISTS app_settings_probe (x)");
-  const cols = new Set(db.prepare('PRAGMA table_info(app_settings)').all().map((c) => c.name));
-  for (const col of ['meteoFranceApiKeyEncrypted', 'googleOAuthRefreshTokenEncrypted', 'googleCalendarId', 'googleOAuthConnectedEmail', 'googleLastSyncOk']) {
-    if (!cols.has(col)) db.exec(`ALTER TABLE app_settings ADD COLUMN ${col} TEXT DEFAULT ''`);
-  }
-  db.prepare('INSERT OR IGNORE INTO app_settings (id) VALUES (1)').run();
-  db.prepare(`UPDATE app_settings SET meteoFranceApiKeyEncrypted = 'enc:v1:aaa', googleOAuthRefreshTokenEncrypted = 'enc:v1:bbb',
-    googleCalendarId = 'enc:v1:ccc', googleOAuthConnectedEmail = 'a@b.fr', googleLastSyncOk = '1' WHERE id = 1`).run();
-  assert.equal(copyAppSettingsToPlugins(db), 5);
-  const rows = Object.fromEntries(db.prepare("SELECT plugin_id || ':' || key AS k, value FROM plugin_settings").all().map((r) => [r.k, r.value]));
-  assert.equal(rows['weather-alerts:apiKey'], 'enc:v1:aaa');
-  assert.equal(rows['google-calendar:refreshToken'], 'enc:v1:bbb');
-  assert.equal(rows['google-calendar:calendarId'], 'enc:v1:ccc');
-  assert.equal(rows['google-calendar:connectedEmail'], 'a@b.fr');
-  assert.equal(rows['google-calendar:lastSyncOk'], '1');
-  assert.ok(db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(SETTINGS_COPY_MIGRATION));
-  db.prepare("UPDATE app_settings SET googleOAuthConnectedEmail = 'changed@b.fr' WHERE id = 1").run();
-  assert.equal(copyAppSettingsToPlugins(db), 0);
-});
-
-test('rule 25: a value a rollback wrote in the old columns is carried forward; an erased plugin stays erased', () => {
-  const db = freshDb();
-  const cols = new Set(db.prepare('PRAGMA table_info(app_settings)').all().map((c) => c.name));
-  for (const col of ['googleOAuthRefreshTokenEncrypted', 'googleOAuthConnectedEmail', 'meteoFranceApiKeyEncrypted']) {
-    if (!cols.has(col)) db.exec(`ALTER TABLE app_settings ADD COLUMN ${col} TEXT DEFAULT ''`);
-  }
-  db.prepare('INSERT OR IGNORE INTO app_settings (id) VALUES (1)').run();
-  db.prepare("UPDATE app_settings SET googleOAuthRefreshTokenEncrypted = 'enc:v1:old', meteoFranceApiKeyEncrypted = 'enc:v1:m' WHERE id = 1").run();
-  copyAppSettingsToPlugins(db);
-  const value = (plugin, key) => (db.prepare('SELECT value FROM plugin_settings WHERE plugin_id = ? AND key = ?').get(plugin, key) || {}).value;
-  assert.equal(resyncAfterRollback(db), 0, 'nothing changed since the copy');
-
-  db.prepare("UPDATE plugin_settings SET value = 'enc:v1:forward' WHERE plugin_id = 'google-calendar' AND key = 'refreshToken'").run();
-  assert.equal(resyncAfterRollback(db), 0);
-  assert.equal(value('google-calendar', 'refreshToken'), 'enc:v1:forward', 'a forward write is never overwritten by the stale column');
-
-  // Rollback to v3.5: reconnecting Google writes the old column.
-  db.prepare("UPDATE app_settings SET googleOAuthRefreshTokenEncrypted = 'enc:v1:rollback', googleOAuthConnectedEmail = 'new@b.fr' WHERE id = 1").run();
-  assert.equal(resyncAfterRollback(db), 2);
-  assert.equal(value('google-calendar', 'refreshToken'), 'enc:v1:rollback');
-  assert.equal(value('google-calendar', 'connectedEmail'), 'new@b.fr');
-  assert.equal(resyncAfterRollback(db), 0, 'carried once');
-
-  db.prepare("DELETE FROM plugin_settings WHERE plugin_id = 'weather-alerts'").run();
-  assert.equal(resyncAfterRollback(db), 0);
-  assert.equal(value('weather-alerts', 'apiKey'), undefined, 'the erasure is not undone by the unchanged column');
-});
-
-// ---------- jobs (rule 8) ----------
 
 test('rule 8: the jobs keep today’s intervals and boot delays, and skip their tick while inactive', { skip: skipWithout(['airbnb-intake', 'gate-access', 'gites-de-france-intake', 'google-calendar', 'gift-vouchers', 'google-vacation-rentals', 'guest-app', 'hourly-resources', 'meetch', 'neat', 'online-payment', 'school-holidays', 'stay-invoices', 'tariff-recipes', 'website-booking']) }, async () => {
   const db = freshDb();
