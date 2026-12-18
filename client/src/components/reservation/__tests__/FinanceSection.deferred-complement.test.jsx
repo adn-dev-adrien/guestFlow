@@ -46,9 +46,9 @@ test('deferred: a single « Complément de fin de séjour » row with every line
   expect(within(row).getByText('Complément de fin de séjour')).toBeInTheDocument();
   expect(within(row).getByText(/78,00/)).toBeInTheDocument();
   await user.click(within(row).getByRole('button', { name: 'Détail' }));
-  expect(screen.getByText(/Linge de toilette : 32,00 €/)).toBeInTheDocument();
-  expect(screen.getByText(/Taxe de séjour : 6,00 €/)).toBeInTheDocument();
-  expect(screen.getByText(/Ménage de fin de séjour : 40,00 €/)).toBeInTheDocument();
+  expect(screen.getByText(/Linge de toilette/).parentElement).toHaveTextContent(/32,00 €/);
+  expect(screen.getByText(/Taxe de séjour/).parentElement).toHaveTextContent(/6,00 €/);
+  expect(screen.getByText(/Ménage de fin de séjour/).parentElement).toHaveTextContent(/40,00 €/);
   expect(screen.queryByText("Complément d'arrivée")).not.toBeInTheDocument();
 });
 

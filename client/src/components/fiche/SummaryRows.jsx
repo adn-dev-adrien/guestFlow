@@ -11,7 +11,8 @@
  *                        coverage? (the server's `{ lineId, state, settledCents, totalCents, payments }` of the line: see `CoverageFrame`)
  * - `CoverageFrame`      wraps any line of a summary with what paid it (specs/payments/fiche-payment-coverage.md rules 7-9): a paid line on `success.soft`, its amount in
  *                        `success.text` (the amount carries `className="coverage-amount"`), a muted caption naming its payments (« CB · 12/12 »), « 20,00 € sur 35,00 € » when only
- *                        part is paid; with a payment picked in `PaymentCoverageChips` the lines it paid are outlined, the others muted. coverage? (null → children as they are), children
+ *                        part is paid; with a payment picked in `PaymentCoverageChips` the lines it paid are outlined, the others muted. coverage? (null → children as they are), captionPrefix? (words that open the one caption line, « 2 nuits » → « 2 nuits · 20,00 € sur 35,00 € · CB · 12/12 »;
+ *                        alone when nothing covers the line), children
  * - `CoverageContext`    `{ selected: { paymentKey, lineIds } | null, select(payment) }` — provided by `SummaryCard`, read by `CoverageFrame` and `PaymentCoverageChips`
  * - `SummaryGroupLabel`  the small upper-case caption of a group (« Options »)
  * - `OfferButton`        the « Offrir » / « ✓ Offert » toggle of a line. offered, onClick, label? (e.g. « Comprise »),
@@ -35,9 +36,11 @@ export const paymentWords = (payment) => [payment.label, dayMonth(payment.paidAt
 
 const MOTION = { transition: 'background-color 150ms ease-out, opacity 150ms ease-out, outline-color 150ms ease-out', '@media (prefers-reduced-motion: reduce)': { transition: 'none' } };
 
-export function CoverageFrame({ coverage, children }) {
+export function CoverageFrame({ coverage, captionPrefix = null, children }) {
   const { selected } = useContext(CoverageContext);
-  if (!coverage) return children;
+  if (!coverage) {
+    return captionPrefix ? (<>{children}<Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{captionPrefix}</Typography></>) : children;
+  }
   const paid = coverage.state === 'paid';
   const partial = coverage.state === 'partial';
   const picked = Boolean(selected) && selected.lineIds.includes(coverage.lineId);
@@ -61,8 +64,10 @@ export function CoverageFrame({ coverage, children }) {
       })}
     >
       {children}
-      {(paid || partial) && (
+      {(paid || partial || captionPrefix) && (
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>
+          {captionPrefix}
+          {captionPrefix && (paid || partial) ? ' · ' : null}
           {partial ? `${formatCurrency(coverage.settledCents / 100)} sur ${formatCurrency(coverage.totalCents / 100)}` : null}
           {partial && words ? ' · ' : null}
           {words}

@@ -181,7 +181,7 @@ function ArrivalPaymentCard({ payment, busy, error, readOnly, onCommitTotal, onU
  * Marking it perceived is the row's own action now. Shared by the arrival, end-of-stay and merged
  * complements (specs/sas/defer-arrival-complement-to-checkout.md §3.2), so they can never drift apart.
  *
- * Props: `lines` ([{ label, amount, detail? }] — `detail` is the server's arithmetic of an itemised gap line, « 1 × 25 € × 2 nuits »), the adjustment (`overrideValue`, `onOverrideCommit`,
+ * Props: `lines` ([{ label, amount, detail? }] — `detail` is the server's arithmetic of an itemised gap line, « 1 × 25 € × 2 nuits »; one row each: label and detail left, amount right, rule 14 of the gap-lines spec), the adjustment (`overrideValue`, `onOverrideCommit`,
  * `autoAmount`, `allocation`, `floor`, `adjustDisabledReason`) and `extra`.
  */
 function ComplementDetail({
@@ -203,9 +203,12 @@ function ComplementDetail({
       {lines.length > 0 && (
         <Box>
           {lines.map((line, i) => (
-            <Typography key={i} variant="body2" sx={{ color: 'text.secondary' }}>
-              {line.detail ? `${line.label} · ${line.detail}` : line.label} : {formatCurrency(line.amount || 0)}
-            </Typography>
+            <Box key={i} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 1 }}>
+              <Typography variant="body2" sx={{ color: 'text.secondary', minWidth: 0, overflowWrap: 'anywhere' }}>
+                {line.detail ? `${line.label} · ${line.detail}` : line.label}
+              </Typography>
+              <Typography variant="body2" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>{formatCurrency(line.amount || 0)}</Typography>
+            </Box>
           ))}
         </Box>
       )}

@@ -28,13 +28,13 @@ test('the live quote\'s gap lines show their label, their arithmetic and their a
     pricingQuote: { complementAmountAuto: 65.4, complementDetailLines: GAP_LINES },
     form: { startDate: '2099-06-01', endDate: '2099-06-03', arrivalComplementLines: [] },
   });
-  expect(screen.getByText('Voyageur supplémentaire · 1 × 25 € × 2 nuits : 50,00 €')).toBeInTheDocument();
-  expect(screen.getByText('Linge de toilette · 1 × 8 € : 8,00 €')).toBeInTheDocument();
-  expect(screen.getByText('Complément de taxe de séjour · 1,20 € × 1 adulte × 2 nuits : 2,40 €')).toBeInTheDocument();
-  expect(screen.getByText("Complément d'arrivée : 5,00 €")).toBeInTheDocument();
+  expect(screen.getByText('Voyageur supplémentaire · 1 × 25 € × 2 nuits').parentElement).toHaveTextContent('50,00 €');
+  expect(screen.getByText('Linge de toilette · 1 × 8 €').parentElement).toHaveTextContent('8,00 €');
+  expect(screen.getByText('Complément de taxe de séjour · 1,20 € × 1 adulte × 2 nuits').parentElement).toHaveTextContent('2,40 €');
+  expect(screen.getAllByText("Complément d'arrivée").some((el) => /5,00 €/.test(el.parentElement.textContent))).toBe(true);
 });
 
 test('the stored payload\'s gap lines read the same', async () => {
   await open({ form: { startDate: '2099-06-01', endDate: '2099-06-03', arrivalComplementLines: GAP_LINES } });
-  expect(screen.getByText('Voyageur supplémentaire · 1 × 25 € × 2 nuits : 50,00 €')).toBeInTheDocument();
+  expect(screen.getByText('Voyageur supplémentaire · 1 × 25 € × 2 nuits').parentElement).toHaveTextContent('50,00 €');
 });

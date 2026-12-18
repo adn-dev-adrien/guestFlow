@@ -34,7 +34,7 @@ test('rule 1 — with the server\'s night count, it shows', () => {
     quote: { nights: 3, finalPrice: 300, totalStayPrice: 300, optionLines: [], resourceLines: [] },
     form: { startDate: '2099-03-08', endDate: '2099-03-11' },
   });
-  expect(screen.getByText('(3 nuits)')).toBeInTheDocument();
+  expect(screen.getByText('3 nuits')).toBeInTheDocument();
 });
 
 test('rule 5 — a line counting mornings reads « · 3 matins »', () => {

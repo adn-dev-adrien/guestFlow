@@ -1,6 +1,7 @@
 import React, { useContext, useState } from 'react';
 import { Box, Stack, Typography, Divider, Button, Chip, IconButton, Tooltip } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import StatusBadge from './StatusBadge';
 import { HeldContext, SummaryCard, SummaryRow, SummaryGroupLabel, OfferButton, OfferedAmount, CoverageFrame } from './fiche/SummaryRows';
 import PaymentCoverageChips from './fiche/PaymentCoverageChips';
@@ -73,9 +74,9 @@ function getLineSplit(line, totalPrice) {
  * Owns its three display-detail toggles internally; lifts the "Offrir" interactions to the page.
  *
  * Props:
- *   quote                          server pricing quote (may be null before first calc)
+ *   quote                          server pricing quote (may be null before first calc); its `accommodationDetail` { lines, total } feeds the « Prix hébergement › » fold
+ *                                  (rules 78-79 of the payment ledger spec: the label is the toggle, « N nuits » + the coverage words are one caption)
  *   form                           the form fields read for display (dates, amounts, paid flags, platform)
- *   nightlyBreakdown               array of { date, nightNumber, price } for the per-night detail
  *   offeredOptionIds               Set of option ids currently offered
  *   propertyOptions, availableResources   catalogs used for titles/hints
  *   isIcalSource                   whether the reservation came from an iCal import
@@ -112,7 +113,6 @@ function getLineSplit(line, totalPrice) {
 export default function PricingSummary({
   quote,
   form,
-  nightlyBreakdown = [],
   offeredOptionIds,
   propertyOptions = [],
   availableResources = [],
@@ -259,6 +259,8 @@ export default function PricingSummary({
   // specs/plugins/plugins-phase-p-productisation.md rule 45 — the server says whether the stay is a platform
   // SALE: a channel « Compté comme vente directe » reads as a direct one.
   const isPlatformReservation = Boolean(quote?.platformSale);
+  // specs/payments/reservation-payment-ledger.md rules 78-79 — the server's lines (nights, extra-guest surcharge) and its total: rendered, never summed here.
+  const accommodationLines = quote?.accommodationDetail?.lines || [];
   const unpricedNights = Array.isArray(quote?.unpricedNights) ? quote.unpricedNights : [];
 
   return (
@@ -270,38 +272,35 @@ export default function PricingSummary({
     >
         <Stack spacing={1.5}>
           {/* Prix hébergement */}
-          <CoverageFrame coverage={covered({ coverage: quote?.accommodationCoverage })}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
-              <Typography variant="body2" color="text.secondary">Prix hébergement</Typography>
+          <CoverageFrame coverage={covered({ coverage: quote?.accommodationCoverage })} captionPrefix={nights > 0 ? `${nights} nuit${nights > 1 ? 's' : ''}` : null}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+              {accommodationLines.length > 0 ? (
+                <Button
+                  size="small"
+                  variant="text"
+                  color="inherit"
+                  aria-expanded={showNightlyBreakdown}
+                  onClick={() => setShowNightlyBreakdown((prev) => !prev)}
+                  endIcon={<ChevronRightIcon sx={{ transform: showNightlyBreakdown ? 'rotate(90deg)' : 'none', transition: 'transform 150ms ease-out', '@media (prefers-reduced-motion: reduce)': { transition: 'none' } }} />}
+                  sx={{ textTransform: 'none', p: 0, minWidth: 0, color: 'text.secondary', fontWeight: 400, fontSize: 'body2.fontSize', '& .MuiButton-endIcon': { ml: 0.25 }, ...touchHitArea }}
+                >
+                  Prix hébergement
+                </Button>
+              ) : (
+                <Typography variant="body2" color="text.secondary">Prix hébergement</Typography>
+              )}
               <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.25 }}>
                 {discountAmount > 0 && parsedTotalPrice !== null && (
                   <Typography
                     variant="caption"
-                    sx={{ fontWeight: 600, textDecoration: 'line-through', color: 'text.secondary' }}
+                    sx={{ fontWeight: 600, textDecoration: 'line-through', color: 'text.secondary', whiteSpace: 'nowrap' }}
                   >
                     {formatCurrency(parsedTotalPrice)}
                   </Typography>
                 )}
-                <Typography className="coverage-amount" variant="body2" sx={{ fontWeight: 600, color: (discountAmount > 0 || form.customPrice !== '') ? 'success.main' : 'inherit' }}>
+                <Typography className="coverage-amount" variant="body2" sx={{ fontWeight: 600, whiteSpace: 'nowrap', color: (discountAmount > 0 || form.customPrice !== '') ? 'success.main' : 'inherit' }}>
                   {accommodationDiscountedPriceDisplay != null ? formatCurrency(accommodationDiscountedPriceDisplay) : '—'}
                 </Typography>
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 1 }}>
-                  {nightlyBreakdown.length > 0 ? (
-                    <Button
-                      size="small"
-                      variant="text"
-                      onClick={() => setShowNightlyBreakdown((prev) => !prev)}
-                      sx={{ textTransform: 'none', p: 0, minWidth: 0, fontSize: 12, ...touchHitArea }}
-                    >
-                      {showNightlyBreakdown ? 'Masquer détail' : 'Détail'}
-                    </Button>
-                  ) : (
-                    <Box />
-                  )}
-                  {nights > 0 && (
-                    <Typography variant="caption" color="text.secondary">({nights} nuit{nights > 1 ? 's' : ''})</Typography>
-                  )}
-                </Box>
               </Box>
             </Box>
           </CoverageFrame>
@@ -315,35 +314,20 @@ export default function PricingSummary({
             </Typography>
           )}
 
-          {nightlyBreakdown.length > 0 && showNightlyBreakdown && (
-            <Box
-              sx={{
-                border: '1px solid',
-                borderColor: 'divider',
-                borderRadius: 1,
-                px: 1,
-                py: 1,
-                bgcolor: 'grey.50',
-                maxHeight: 160,
-                overflowY: 'auto',
-              }}
-            >
-              <Typography variant="caption" sx={{ display: 'block', fontWeight: 700, color: 'text.secondary', mb: 0.5 }}>
-                Détail prix par nuit
-              </Typography>
-              {nightlyBreakdown.map((night) => (
-                <Box
-                  key={`${night.date}-${night.nightNumber}`}
-                  sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.25 }}
-                >
-                  <Typography variant="caption" color="text.secondary">
-                    Nuit {night.nightNumber} • {displayDate(night.date)}
+          {accommodationLines.length > 0 && showNightlyBreakdown && (
+            <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1, px: 1, py: 1, bgcolor: 'grey.50' }}>
+              {accommodationLines.map((line, index) => (
+                <Box key={`${line.kind}-${index}`} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 1, py: 0.25 }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                    {line.detail ? `${line.label} · ${line.detail}` : line.label}
                   </Typography>
-                  <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                    {formatCurrency(Number(night.price || 0))}
-                  </Typography>
+                  <Typography variant="caption" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{formatCurrency(Number(line.amount || 0))}</Typography>
                 </Box>
               ))}
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, mt: 0.5, pt: 0.5, borderTop: '1px solid', borderColor: 'divider' }}>
+                <Typography variant="caption" sx={{ fontWeight: 700 }}>Total</Typography>
+                <Typography variant="caption" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{formatCurrency(Number(quote.accommodationDetail.total || 0))}</Typography>
+              </Box>
             </Box>
           )}
 

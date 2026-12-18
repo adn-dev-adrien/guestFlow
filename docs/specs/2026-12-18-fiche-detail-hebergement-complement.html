@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiche 202611001 — « Détail » du prix hébergement et du complément</title>
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --paper: #F8F5EF; --white: #FFF; --ink: #27251F; --muted: #6E6A5E;
+    --success: #3E7D54; --success-soft: #E4EFE6; --warning: #8F6A1D; --warning-soft: #F5ECD9; --error: #A8433A; --divider: #E6E1D6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font: 600 24px/1.25 ui-serif, Georgia, serif; margin: 0 0 4px; }
+  h2 { font: 600 18px/1.3 ui-serif, Georgia, serif; margin: 32px 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  .card { background: var(--white); border-radius: 12px; padding: 16px; box-shadow: 0 1px 2px rgba(39,37,31,.06); }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--warning-soft); color: var(--warning); margin-bottom: 8px; }
+  .tag.ok { background: var(--success-soft); color: var(--success); }
+  ul.plain { margin: 0; padding-left: 18px; }
+  ul.plain li { margin: 4px 0; }
+
+  /* Résumé tarifaire mock */
+  .summary { background: var(--white); border-radius: 12px; padding: 16px; width: 100%; max-width: 330px; }
+  .summary h3 { font: 600 18px/1.3 ui-serif, Georgia, serif; margin: 0 0 4px; }
+  .summary .prop { font-size: 14px; margin-bottom: 12px; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .lbl { font-size: 14px; color: var(--muted); }
+  .amt { font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .cap { font-size: 12px; color: var(--muted); }
+  .col-end { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .link { background: none; border: 0; padding: 0; color: var(--fir); font: inherit; font-size: 12px; cursor: pointer; min-height: 24px; }
+  .link:focus-visible, .toggle:focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; border-radius: 4px; }
+  .toggle { background: none; border: 0; padding: 0; font: inherit; font-size: 14px; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; }
+  .chev { display: inline-block; transition: transform .2s cubic-bezier(.2,.8,.2,1); color: var(--fir); }
+  .open .chev { transform: rotate(90deg); }
+  @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+  .nights { border: 1px solid var(--divider); border-radius: 8px; background: #FAF8F3; padding: 8px; margin-top: 6px; }
+  .nights .h { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .nights .row { font-size: 12px; padding: 2px 0; }
+  .nights .row span:last-child { font-weight: 600; white-space: nowrap; }
+  .nights .total { border-top: 1px solid var(--divider); margin-top: 4px; padding-top: 4px; }
+  .hidden { display: none; }
+  .sep { border: 0; border-top: 1px solid var(--divider); margin: 12px 0; }
+  .eg { margin-top: 8px; }
+
+  /* Ledger mock */
+  .ledger { background: var(--white); border-radius: 12px; padding: 16px; max-width: 420px; }
+  .ledger .row { align-items: center; }
+  .pill { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--warning-soft); color: var(--warning); }
+  .fold { margin-top: 8px; padding-left: 12px; border-left: 2px solid var(--divider); font-size: 14px; color: var(--muted); }
+  .fold div { margin: 2px 0; }
+
+  /* Questions */
+  fieldset { border: 0; padding: 0; margin: 0 0 20px; }
+  legend { font-weight: 600; margin-bottom: 8px; }
+  label.opt { display: block; background: var(--white); border: 1px solid var(--divider); border-radius: 10px; padding: 10px 12px; margin: 6px 0; cursor: pointer; }
+  label.opt:has(input:checked) { border-color: var(--fir); box-shadow: 0 0 0 1px var(--fir); }
+  label.opt small { display: block; color: var(--muted); }
+  .copy { background: var(--fir); color: #fff; border: 0; border-radius: 999px; padding: 10px 20px; font: inherit; font-weight: 600; cursor: pointer; min-height: 44px; }
+  pre { background: var(--white); border-radius: 10px; padding: 12px; white-space: pre-wrap; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fiche 202611001 — les deux « Détail »</h1>
+  <p class="sub">Granja, 24 → 26/12/2026, 11 voyageurs (10 inclus). Solde de 1 732,20 € payé le 03/11 ; depuis, un voyageur et un linge de toilette ont été ajoutés.</p>
+
+  <div class="grid">
+    <div class="card">
+      <span class="tag">Constat 1 — Finance › Complément d'arrivée › Détail</span>
+      <p style="margin:0">Le détail ne dit que « Complément d'arrivée : 60,40 € ». Il devrait lister <b>1 voyageur supplémentaire 50 €</b>, <b>linge de toilette 8 €</b>, <b>complément de taxe 2,40 €</b>.</p>
+      <p class="cap">Cause : l'aperçu de la fiche oublie que l'« Option chambre supplémentaire » (130 €) est déjà payée dans le solde ; la ventilation trouve 190,40 € pour un écart de 60,40 € et abandonne. Correction serveur, aucun changement d'écran.</p>
+    </div>
+    <div class="card">
+      <span class="tag">Constat 2 — Résumé tarifaire › Prix hébergement › Détail</span>
+      <p style="margin:0">Les nuits affichées font 972 + 451 = <b>1 423 €</b> alors que le prix annoncé est <b>1 473 €</b> : les 50 € du voyageur supplémentaire n'apparaissent nulle part. Et le bloc s'étale sur deux lignes (« Détail (2 nuits) » puis « 1 423 € sur 1 473 € · Solde · 03/11 »).</p>
+      <p class="cap">Cause : la fiche modifiée depuis l'enregistrement affiche le résumé enregistré, qui n'envoie pas la ligne « Surcoût voyageurs » du calcul en direct.</p>
+    </div>
+  </div>
+
+  <h2>Le complément d'arrivée, une fois corrigé</h2>
+  <div class="ledger">
+    <div class="row"><b>Complément d'arrivée</b><span class="amt">60,40 €</span></div>
+    <div class="row" style="margin-top:6px"><span class="pill">À percevoir à l'arrivée</span><button class="link" id="ledgerBtn" aria-expanded="false">Détail</button></div>
+    <div class="fold hidden" id="ledgerFold">
+      <div>Voyageur supplémentaire · 1 × 25 € × 2 nuits : 50,00 €</div>
+      <div>Linge de toilette · 1 × 8 € : 8,00 €</div>
+      <div>Complément de taxe de séjour · 1,20 € × 1 adulte × 2 nuits : 2,40 €</div>
+    </div>
+  </div>
+
+  <h2>« Prix hébergement » dans le résumé — cliquez sur « Détail »</h2>
+  <div class="grid" id="variants"></div>
+
+  <h2>À trancher</h2>
+  <form id="q">
+    <fieldset>
+      <legend>1. Mise en page de « Prix hébergement »</legend>
+      <label class="opt"><input type="radio" name="layout" value="A — libellé cliquable, une ligne" checked> A — le libellé s'ouvre (Recommandé)<small>« Prix hébergement › » + montant sur une ligne ; dessous, une seule légende « 2 nuits · 1 423 € sur 1 473 € réglés au solde le 03/11 ».</small></label>
+      <label class="opt"><input type="radio" name="layout" value="B — « 2 nuits · Détail » sous le libellé"> B — « 2 nuits · Détail » sous le libellé<small>Le montant reste seul à droite ; le lien passe à gauche, sous le libellé, la couverture juste après.</small></label>
+      <label class="opt"><input type="radio" name="layout" value="Garder l'actuel"> Garder l'actuel<small>On corrige seulement les montants.</small></label>
+    </fieldset>
+    <fieldset>
+      <legend>2. Où montrer les 50 € du voyageur supplémentaire</legend>
+      <label class="opt"><input type="radio" name="eg" value="Dans le détail des nuits, total = prix affiché" checked> Dans le détail, avec un total (Recommandé)<small>Le détail additionne ses lignes au prix affiché : 972 + 451 + 50 = 1 473 €.</small></label>
+      <label class="opt"><input type="radio" name="eg" value="Ligne « Surcoût voyageurs » sous le prix, comme le calcul en direct"> Ligne « Surcoût voyageurs » sous le prix<small>Comme le calcul en direct aujourd'hui ; le détail reste les nuits seules.</small></label>
+    </fieldset>
+    <button type="button" class="copy" id="copy">Copier</button>
+    <pre id="out"></pre>
+  </form>
+  <p class="cap">Hors périmètre : la colonne « Ventes du séjour » et le reste de la fiche ne bougent pas. Risque faible : la correction du complément touche l'aperçu seulement (l'enregistrement rattachait déjà ces montants).</p>
+</main>
+<script>
+const NIGHTS = [['Nuit 1 · jeu. 24/12 · Noël', '972,00 €'], ['Nuit 2 · ven. 25/12 · Très haute', '451,00 €']];
+const EXTRA = ['Voyageur supplémentaire · 1 × 25 € × 2 nuits', '50,00 €'];
+function detail(withExtra) {
+  const rows = NIGHTS.map(([a, b]) => `<div class="row"><span>${a}</span><span>${b}</span></div>`).join('')
+    + (withExtra ? `<div class="row"><span>${EXTRA[0]}</span><span>${EXTRA[1]}</span></div><div class="row total"><span>Total</span><span>1 473,00 €</span></div>` : '');
+  return `<div class="nights hidden"><div class="h">${withExtra ? "Détail du prix" : "Détail prix par nuit"}</div>${rows}</div>`;
+}
+function variant(kind, withExtra) {
+  const head = '<h3>Résumé tarifaire</h3><div class="prop">Granja</div>';
+  const eg = withExtra ? '' : '<div class="row eg"><span class="lbl">Surcoût voyageurs<br><span class="cap">1 pers. au-delà de 10 incluses × 25 €/nuit × 2 nuits</span></span><span class="amt">50,00 €</span></div>';
+  if (kind === 'now') return head + `<div class="row" style="align-items:flex-start"><span class="lbl">Prix hébergement</span><div class="col-end"><span class="amt">1 473,00 €</span><span><button class="link js-t">Détail</button> <span class="cap">(2 nuits)</span></span></div></div><div class="cap">1 423,00 € sur 1 473,00 € · Solde · 03/11</div>${detail(false)}`;
+  if (kind === 'A') return head + `<div class="row"><button class="toggle js-t" aria-expanded="false"><span>Prix hébergement</span><span class="chev">›</span></button><span class="amt">1 473,00 €</span></div><div class="cap">2 nuits · 1 423 € sur 1 473 € réglés au solde le 03/11</div>${detail(withExtra)}${eg}`;
+  return head + `<div class="row"><span class="lbl">Prix hébergement</span><span class="amt">1 473,00 €</span></div><div class="cap">2 nuits · <button class="link js-t" aria-expanded="false">Détail</button></div><div class="cap">1 423 € sur 1 473 € · Solde · 03/11</div>${detail(withExtra)}${eg}`;
+}
+function render() {
+  const withExtra = document.querySelector('input[name=eg]:checked').value.startsWith('Dans');
+  const boxes = [['Aujourd\'hui', 'now', false], ['Proposition A', 'A', withExtra], ['Proposition B', 'B', withExtra]];
+  const host = document.getElementById('variants');
+  host.innerHTML = boxes.map(([t, k, e]) => `<div><span class="tag ${k === 'now' ? '' : 'ok'}">${t}</span><div class="summary">${variant(k, e)}</div></div>`).join('');
+  host.querySelectorAll('.summary').forEach((box) => {
+    const btn = box.querySelector('.js-t'); const nights = box.querySelector('.nights');
+    btn.addEventListener('click', () => {
+      const open = nights.classList.toggle('hidden') === false;
+      btn.setAttribute('aria-expanded', String(open)); box.classList.toggle('open', open);
+      if (btn.classList.contains('link')) btn.textContent = open ? 'Masquer détail' : 'Détail';
+    });
+  });
+  summary();
+}
+function summary() {
+  const v = (n) => document.querySelector(`input[name=${n}]:checked`).value;
+  document.getElementById('out').textContent = `Fiche 202611001 — choix :\n1. Mise en page : ${v('layout')}\n2. Voyageur supplémentaire : ${v('eg')}\n+ correction du détail du complément d'arrivée (serveur).`;
+}
+document.querySelectorAll('#q input').forEach((i) => i.addEventListener('change', render));
+document.getElementById('copy').addEventListener('click', async () => {
+  const text = document.getElementById('out').textContent;
+  try { await navigator.clipboard.writeText(text); } catch { const r = document.createRange(); r.selectNode(document.getElementById('out')); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand('copy'); }
+  const b = document.getElementById('copy'); b.textContent = 'Copié'; setTimeout(() => { b.textContent = 'Copier'; }, 1500);
+});
+const lb = document.getElementById('ledgerBtn');
+lb.addEventListener('click', () => { const f = document.getElementById('ledgerFold'); const open = f.classList.toggle('hidden') === false; lb.setAttribute('aria-expanded', String(open)); lb.textContent = open ? 'Masquer le détail' : 'Détail'; });
+render();
+</script>
+</body>
+</html>

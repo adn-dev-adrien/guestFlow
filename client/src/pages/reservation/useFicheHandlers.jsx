@@ -21,7 +21,7 @@ export function useFicheHandlers(ctx) {
     applyQuoteMinNights, setUseCurrentPricing, pricingQuoteRequestRef, loadResourcesAvailability,
     loadBabyBedAvailability, applyPropertyDefaultsAsync, selectedProperty, reservations, selectedProp, isClosedFiche,
     excludeReservationIdForDevis, occupiedDates, isReservationLocked, isDevisMode, buildFicheQuoteBody,
-    setNightlyBreakdown, applyQuoteToForm, alert, downSm,
+    applyQuoteToForm, alert, downSm,
   } = ctx;
 
   // ==================== CLIENT CREATE / EDIT ====================
@@ -256,7 +256,6 @@ export function useFicheHandlers(ctx) {
       }));
       setPricingQuote(calc);
       applyQuoteMinNights(calc);
-      setNightlyBreakdown(calc.nightlyBreakdown || []);
       setUseCurrentPricing(true);
       // Reverting to current pricing also clears any manual price override.
       setForm((prev) => applyQuoteToForm({ ...prev, customPrice: '' }, calc));

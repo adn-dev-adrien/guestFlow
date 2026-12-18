@@ -19,7 +19,7 @@ export function useFicheQuoteEffects(ctx) {
     propertyOptions, shouldLockExistingPricing, frozenOptionUnitByQuantityRef, frozenResourceUnitByQuantityRef,
     useCurrentPricing, refreshTouristTax, editingDevisId, newDevisQuoteMarker, pastUnlocked, savedCustomKeysRef,
     stayComposition, quoteRetryRef, quoteRetry, setQuoteFailure, setQuotePending, setMinNightsState,
-    pricingQuoteRequestRef, lastQuoteAskedLinesRef, setPricingQuote, setNightlyBreakdown, applyQuoteMinNights,
+    pricingQuoteRequestRef, lastQuoteAskedLinesRef, setPricingQuote, applyQuoteMinNights,
     isIcalImportedBlankPrice, applyQuoteToForm, pricingQuoteRef, pricingQuoteSignature, refundsVersion, quoteFailure,
     pricingQuote, minNightsPropertyIds, arrivalToCompleteRef, proposeDeparture, isReservationLocked, formReadOnly,
     clearDepartureNote, composedLeadId, composedGroups, composedGroupsKey, stayComposed, setPropertyOptions,
@@ -177,7 +177,6 @@ export function useFicheQuoteEffects(ctx) {
         if (!calc.manualPriceReview) {
           settledPlacementRef.current = { propertyId: Number(selectedProp), startDate: form.startDate, endDate: form.endDate };
         }
-        setNightlyBreakdown(calc.nightlyBreakdown || []);
         applyQuoteMinNights(calc);
 
         const preserveBlankPrice = isIcalImportedBlankPrice && form.customPrice === '' && form.totalPrice === '';

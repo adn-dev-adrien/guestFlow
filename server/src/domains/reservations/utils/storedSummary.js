@@ -18,6 +18,9 @@ const { splitTtc } = require('../../pricing/utils/pricing/vat');
 const { vatByRateOfSingleRate } = require('../../pricing/utils/vatRecap');
 const { totalCommission: platformTotalCommission } = require('../../pricing/utils/pricing/platformPayment');
 const { displayCountOf } = require('./typedCounts');
+const { parseTariff } = require('./complementGapBasis');
+const { extraGuestFactsOf } = require('../../catalogue/utils/complementGapLines');
+const { accommodationDetailOf } = require('../../pricing/utils/accommodationDetail');
 const { isComplementDeferred } = require('./checkoutComplement');
 const { storedStayDiscount, netStayDiscountLines } = require('../../pricing/utils/stayDiscountStored');
 const { stayDiscountOf } = require('../../pricing/utils/stayDiscountInput');
@@ -454,9 +457,14 @@ function buildStoredSummary({ row, db, vatRegime, headline, refundsTotal = 0, mi
     db, row, optionLines, resourceLines, accommodationCents: Math.round(accommodation * 100),
   });
   const withCoverage = (line) => ({ ...line, coverage: line.lineRef ? covered.byRef.get(line.lineRef) || null : null });
+  const nightlyBreakdown = storedNightlyBreakdown(db, row, row.totalPrice == null ? accommodation : round2(row.totalPrice));
+  const persons = (Number(row.adults || 1) || 1) + (Number(row.children || 0) || 0) + (Number(row.teens || 0) || 0);
   const summary = {
     nights: nightsBetween(row.startDate, row.endDate),
-    nightlyBreakdown: storedNightlyBreakdown(db, row, row.totalPrice == null ? accommodation : round2(row.totalPrice)),
+    nightlyBreakdown,
+    accommodationDetail: accommodationDetailOf({
+      nights: nightlyBreakdown, shown: accommodation, extraGuest: extraGuestFactsOf({ tariff: parseTariff(row.tariffSnapshot), persons }),
+    }),
     optionLines: optionLines.map(withCoverage),
     resourceLines: resourceLines.map(withCoverage),
     accommodation,

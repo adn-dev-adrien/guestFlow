@@ -444,8 +444,8 @@ const step = {
     // Custom option lines never have a persisted locked row keyed by optionId (their id rolls each
     // save), so the only source of `inComplement` / contribs is this input: a stored stay's replay
     // reads them from its rows (`buildReservationEngineInput`), a save carries them onto the posted
-    // lines (`carryStoredCustomContribs`, specs/reservations/reservation-save-keeps-pricing.md rule 19). A preview
-    // has none and needs none: they move no figure of the quote.
+    // lines (`carryStoredCustomContribs`, specs/reservations/reservation-save-keeps-pricing.md rule 19). The fiche's
+    // preview of a stored stay carries them too (arrival-complement-gap-lines rule 13): the gap reads them.
     const customOptionLines = (Array.isArray(customOptions) ? customOptions : [])
       .map((line, index) => {
         if (!isPricedCustomLine(line)) return null;

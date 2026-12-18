@@ -28,7 +28,7 @@ export function useFicheLoad(ctx) {
     setStoredTaxInComplementLockedReason, setConvertToDevisLockedReason, setInstallmentPlan, setQuotePaymentOffer,
     setIsIcalImportedBlankPrice, setIsIcalSource, initialPricingContextRef, setUseCurrentPricing,
     frozenOptionUnitByQuantityRef, savedCustomKeysRef, frozenResourceUnitByQuantityRef, setDevisValidity, windowToday,
-    isDevisMode, newDevisQuoteMarker, setNightlyBreakdown, applyQuoteMinNights, applyPropertyDefaultsAsync,
+    isDevisMode, newDevisQuoteMarker, applyQuoteMinNights, applyPropertyDefaultsAsync,
     setInitError, setRereading, reloadToken, loading, selectedProp, form, editingReservationId,
     excludeReservationIdForDevis, beginClientSearch, setClients,
   } = ctx;
@@ -484,7 +484,6 @@ export function useFicheLoad(ctx) {
           current();
           if (calc) {
             setPricingQuote(calc);
-            setNightlyBreakdown(calc.nightlyBreakdown || []);
             applyQuoteMinNights(calc);
           }
 

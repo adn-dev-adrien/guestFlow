@@ -21,7 +21,7 @@ async function open(overrides) {
 
 test('the stored lines of the payload are listed under « Détail »', async () => {
   await open({ form: { startDate: '2099-06-01', endDate: '2099-06-05', arrivalComplementLines: [LATE_CHECKOUT] } });
-  expect(screen.getByText(/Départ tardif : 63,80 €/)).toBeInTheDocument();
+  expect(screen.getByText(/Départ tardif/).parentElement).toHaveTextContent(/63,80 €/);
 });
 
 test('the live quote lines win while the fiche is being edited', async () => {
@@ -29,7 +29,7 @@ test('the live quote lines win while the fiche is being edited', async () => {
     pricingQuote: { complementAmountAuto: 70, complementDetailLines: [{ ...LATE_CHECKOUT, label: 'Ménage', amount: 70 }] },
     form: { startDate: '2099-06-01', endDate: '2099-06-05', arrivalComplementLines: [LATE_CHECKOUT] },
   });
-  expect(screen.getByText(/Ménage : 70,00 €/)).toBeInTheDocument();
+  expect(screen.getByText(/Ménage/).parentElement).toHaveTextContent(/70,00 €/);
   expect(screen.queryByText(/Départ tardif/)).not.toBeInTheDocument();
 });
 
