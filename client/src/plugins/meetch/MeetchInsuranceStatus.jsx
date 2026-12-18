@@ -27,6 +27,7 @@ const LABEL = {
 const WARNING = {
   line_removed_active: () => 'Ligne retirée, police Meetch toujours active.',
   dates_not_sent: () => 'Dates non transmises à Meetch.',
+  zero_amount: () => 'Assurance à 0 € : non souscrite',
   amount_changed: (b) => `Montant du séjour modifié depuis la souscription (${formatCurrency(b.insuredAmount)} → ${formatCurrency(b.currentInsuredAmount)}) : à ajuster chez Meetch.`,
 };
 
@@ -67,17 +68,17 @@ export default function MeetchInsuranceStatus({ block, onBlockChange, reservatio
 
   const active = block.status === 'active';
   const canRetry = block.status === 'failed' || block.warning === 'dates_not_sent';
-  const caption = block.premiumAmount != null
+  const caption = block.caption || (block.premiumAmount != null
     ? [
       `Prime Meetch ${formatCurrency(block.premiumAmount)}`,
       block.marginAmount != null ? `marge ${formatCurrency(block.marginAmount)}` : null,
       block.totalPercent != null ? `${percentText(block.totalPercent)} de l’hébergement` : null,
     ].filter(Boolean).join(' · ')
-    : null;
+    : null);
 
   return (
     <Box sx={{ mt: 1 }}>
-      {block.status === 'failed' ? (
+      {block.status === 'not_subscribed' ? null : block.status === 'failed' ? (
         <Tooltip title={block.lastError || ''} arrow>
           <span><StatusBadge status="error" label={LABEL.failed} /></span>
         </Tooltip>

@@ -46,6 +46,7 @@ function SettingsMeetchSection({ onDirtyChange }, ref) {
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
+  const [productError, setProductError] = useState('');
 
   const applySettings = useCallback((data) => {
     setSettings(data);
@@ -95,6 +96,10 @@ function SettingsMeetchSection({ onDirtyChange }, ref) {
 
   const save = async () => {
     setResult(null);
+    setProductError('');
+    // The server forgets the product when the connection changes: the operator's choice is applied after it.
+    const chosen = productDraft;
+    let current = settings;
     if (connectionDirty) {
       const payload = {
         environment,
@@ -104,17 +109,21 @@ function SettingsMeetchSection({ onDirtyChange }, ref) {
       };
       if (keyDraft !== undefined) payload.apiKey = keyDraft;
       try {
-        applySettings(await api.updateMeetchSettings(payload));
+        current = await api.updateMeetchSettings(payload);
+        applySettings(current);
+        setProductDraft(chosen);
       } catch (e) {
         if (e.field) setFieldErrors({ [e.field]: e.message });
         throw new Error(e.message || 'Réglages Meetch : enregistrement impossible.');
       }
     }
-    if (productDirty && productDraft) {
+    if (chosen && chosen !== (current.productId || '')) {
       try {
-        applySettings(await api.selectMeetchProduct(productDraft));
+        applySettings(await api.selectMeetchProduct(chosen));
       } catch (e) {
-        throw new Error(e.message || 'Meetch : choix du produit impossible.');
+        const message = e.message || 'Meetch : choix du produit impossible.';
+        setProductError(message);
+        throw new Error(message);
       }
     }
   };
@@ -191,7 +200,7 @@ function SettingsMeetchSection({ onDirtyChange }, ref) {
               {shownProducts.length > 0 && (
                 <>
                   <Typography variant="subtitle2" component="h3">Formule</Typography>
-                  <RadioGroup aria-label="Formule" value={productDraft} onChange={(e) => setProductDraft(e.target.value)}>
+                  <RadioGroup aria-label="Formule" value={productDraft} onChange={(e) => { setProductDraft(e.target.value); setProductError(''); }}>
                     {shownProducts.map((p) => (
                       <FormControlLabel
                         key={p.id}
@@ -202,6 +211,7 @@ function SettingsMeetchSection({ onDirtyChange }, ref) {
                       />
                     ))}
                   </RadioGroup>
+                  {productError && <Alert severity="error">{productError}</Alert>}
                 </>
               )}
 

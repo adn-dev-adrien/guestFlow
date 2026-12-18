@@ -342,7 +342,8 @@ One card, top to bottom:
    connexion. »
 4. **Documents** — « Lien de la notice d'information ».
 
-Errors sit under their field. Saving goes through the page's `PageActionBar` Save, as for the other
+Errors sit under their field; a refused product choice (no key, key refused, Meetch down, unknown product) keeps
+the operator's radio and shows the server's message in an alert under « Formule ». Saving goes through the page's `PageActionBar` Save, as for the other
 integration tabs. **Mobile (`xs`)**: fields stack full width, the read-out wraps on two lines, buttons full
 width; no horizontal scroll.
 
@@ -363,7 +364,7 @@ No new page: the Meetch tab lives in the Intégrations page and uses its existin
 
 ## 7. Test plan
 
-### Server unit tests (new files under `server/src/plugins/meetch/tests/`) — 45 tests
+### Server unit tests (new files under `server/src/plugins/meetch/tests/`) — 57 tests
 
 - `meetch-guest-pricing.unit.test.js` (8) — rule 9 (cents, margin 0, amount 0, absent margin), rules 5–6
   (`totalPercent`, example), rule 10 (fresh cache, live, stale cache, breaker only on outage).
@@ -373,17 +374,26 @@ No new page: the Meetch tab lives in the Intégrations page and uses its existin
 - `meetch-subscription-runner.unit.test.js` (11) — rules 13–14, 16 (adoption on duplicate, back-off, abandon),
   17, 18, 19, 20.
 - `meetch-controller.unit.test.js` (10) — rules 2, 4, 21, the 409 on a locked fiche, the key never returned.
+- `meetch-controller-guards.unit.test.js` (5) — the connection test (https address, stored key only to its own
+  address, support session), a new connection forgets the product, the comma margin.
+- `meetch-subscription-runner-guards.unit.test.js` (5) — rule 3 (connection only), rule 14 (0 € line), rule 16
+  (failed lookup keeps the error), rule 22 (pending and « non souscrite » blocks).
+- `meetch-registry-coexistence.unit.test.js` (2) — real loader: Meetch prices next to a registered but not installed
+  Neat; both live, the first wins.
 - `meetch-offer-public.unit.test.js` (3) — rule 12 on the public projection and the real public quote; rule 23 at
   quote level: the amount previewed beside « Oui / Non » is the line the fiche carries (the booking request sends
   the same option line through the same engine, core rule 20).
 - `tests/removalSeed.js` + the plugin removal matrix (`npm run removal:all`) — rule 25.
 - Core: `server/src/tests/quote-post-processor-offer.unit.test.js` (4) — `insuranceOffer()`: passed on, absent, unready, malformed, throwing.
 
-### Client tests (vitest) — 19 tests
+### Client tests (vitest) — 23 tests
 
 - `SettingsMeetchSection.test.jsx` (9) — read-out and example from the server payload, live preview while typing,
   field errors, production base shown only for Production.
 - `MeetchInsuranceStatus.test.jsx` (10) — each status and warning, actions disabled on a locked fiche.
+- `MeetchInsuranceStatus.pending.test.jsx` (2) — the pending block with its caption, the 0 € line not subscribed.
+- `SettingsMeetchSection.product-failure.test.jsx` (2) — a refused product keeps the radio and shows the message;
+  a connection saved with the choice still applies it.
 
 ### Manual UI verification (`npm run dev`, against a local stand-in of the Meetch API)
 
