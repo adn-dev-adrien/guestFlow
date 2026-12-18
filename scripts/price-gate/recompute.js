@@ -37,6 +37,8 @@ function tableColumns(db, table) {
  * Replaces the rows of every table of `inputs.tables` (the tables `database.js` seeds are emptied first),
  * then gives each `clientId` a placeholder client — `clients` is never part of the fixture.
  */
+const droppedSettingsColumns = new Set(require(path.join(serverSrc, 'migrations', 'dropLegacySettingsColumns.js')).LEGACY_COLUMNS.map(([column]) => column));
+
 function loadInputs(db, inputs) {
   // The columns a plugin adds to `reservations` (payment methods, commissions) exist in the copy; a fresh
   // database gets them from the plugins' own migrations, for the plugins the copy had.
@@ -51,7 +53,8 @@ function loadInputs(db, inputs) {
       if (table === 'app_settings') db.prepare('DELETE FROM app_settings WHERE id != 1').run();
       else db.prepare(`DELETE FROM ${table}`).run();
       for (const row of rows) {
-        const columns = Object.keys(row);
+        // A copy captured before the legacy settings columns were dropped still names them: they price nothing.
+        const columns = Object.keys(row).filter((c) => table !== 'app_settings' || !droppedSettingsColumns.has(c));
         const missing = columns.filter((c) => !known.has(c));
         if (missing.length) throw new Error(`price-gate fixture names columns ${table} lacks: ${missing.join(', ')}`);
         if (table === 'app_settings' && db.prepare('SELECT 1 FROM app_settings WHERE id = 1').get()) {

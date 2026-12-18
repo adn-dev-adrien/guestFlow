@@ -1,5 +1,5 @@
 /**
- * Assurance annulation Neat — module per specs/plugins-phase-3b-neat.md §3.C.
+ * Assurance annulation Neat — module per specs/plugins/plugins-phase-3b-neat.md §3.C.
  *
  * Neat prices the cancellation insurance through the core's quote post-processor (rule 1) and
  * subscribes the insured stays once their deposit is paid (feature spec §3.2). Its presence is what
@@ -23,7 +23,7 @@ function register(ctx) {
   ctx.migrations(MIGRATIONS);
   ctx.settings.declare(DECLARED);
   const store = createSettingsStore({ settings: ctx.settings });
-  // specs/plugins-phase-0-foundation.md rule 25 — nothing is priced nor subscribed without the client credentials.
+  // specs/plugins/plugins-phase-0-foundation.md rule 25 — nothing is priced nor subscribed without the client credentials.
   ctx.setupStatus(() => {
     const cfg = store.neatConfig();
     return cfg.clientId && cfg.clientSecret ? null : 'identifiants manquants';
@@ -59,7 +59,7 @@ function register(ctx) {
   }));
 
   // Rule 13 — its push toggle in « Notifications push », declared here so the core never names it
-  // (specs/platform-settings-relay-and-review.md rule 8).
+  // (specs/platforms/platform-settings-relay-and-review.md rule 8).
   ctx.pushChannel({ key: 'neat', label: 'Souscriptions Neat' });
 
   // Rule 8 — the Réglages card and the fiche actions, at their current URLs.

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/prune-run-migrations` |
 | **Created** | 2026-12-18 |
 | **Author** | Adrien |
@@ -45,6 +45,7 @@ guard so that a database older than what was pruned refuses to boot instead of b
    in production's `migrations` ledger (core: the bare name; plugin: `plugin:<id>:<name>`). A migration that records no
    name (an idempotent check-and-fix) is proved by (a) alone. The three are read before implementation (§3.6) and
    written in the PR body.
+   > **Sans test** — the proof of a pruning (tag, plugin version, ledger) is gathered by hand before the change; its result is the fixture and the ledger checks of rules 2, 7 and 21.
 2. **Ledger names stay.** Nothing deletes a ledger row. Core names are read only by `isRecorded(name)` for a migration
    still in the code, by the release floor (set membership) and by `readSchemaFloor` (prefix `schema_floor:`); a plugin
    name `plugin:<id>:<name>` is looked up only for the names of the plugin's current list, and an erasure removes it
@@ -56,10 +57,13 @@ guard so that a database older than what was pruned refuses to boot instead of b
 4. Every block of `sinceV4300.js` first shipped in v4.31.0 or v4.32.0 is deleted with its file and its tests
    (inventory §3.3). `quoteChoicesLinkPlacementMigration` (merged after v4.32.0, #1375) stays, with
    `QUOTE_CHOICES_PREVIOUS`.
+   > **Sans test** — a deletion: what is checked is that the blocks are gone, which the production-database boot of rules 7-8 shows by running no migration of them.
 5. The step file is renamed once to `server/src/migrations/steps/sinceInstalledRelease.js` so the next prune
    changes its content, not its name; `server/src/db/bootstrap.js` lists it.
+   > **Sans test** — a file rename; nothing observable beyond the step list the bootstrap test reads.
 6. `QUOTE_SCHEDULE_OLD`, `QUOTE_SCHEDULE_PREVIOUS`, `SITE_QUOTE_OLD_CHOICES` and `PRE_TRANSFER_BODIES` leave the
    registry; their only readers are the pruned migrations and their tests. `QUOTE_SCHEDULE_NEW` stays (current copy).
+   > **Sans test** — four exports deleted from the registry; the tests that used them were deleted with them.
 7. **The release floor moves to v4.32.0.** `server/src/db/releaseFloor.js` holds `RELEASE_FLOOR_VERSION = '4.32.0'`
    and `RELEASE_FLOOR_MIGRATIONS` = the 77 current names + `quote_transfer_blocks_v1` + `emails_without_wifi_v1`
    (79), the names a v4.32.0 database holds. A fresh database records them at birth, as today. The refusal reads
@@ -192,11 +196,14 @@ the first migration). Tag = first `v4.*` tag containing the commit that introduc
 12. Exports used only by the pruned code or its tests leave each `migrations.js`; `hourly-resources/index.js` passes
     `MIGRATIONS` (no `rateOf`). The test fixtures that build tables by calling `bookingsV2`, `bookingsV5`… call
     `createTables` instead.
+   > **Sans test** — exports deleted with the code they served; a require of a missing export fails every suite that loaded it.
 13. `explicitHourlyRates` moves to `scripts/price-gate/legacyBackfills/hourlyExplicitRates.js`, the pattern of
     the other legacy backfills, and `scripts/price-gate/recompute.js:94` requires it there: the gate's fixture is older
     than v4.8.0 and must keep replaying that move on the loaded rows. Nothing else in the price gate changes.
+   > **Sans test** — a move of the one-off backfill; the price-gate suites (price-gate*.unit.test.js) stay green.
 14. Rules of other specs whose only subject is a pruned migration are retired (`specs/README.md` format, citing this
     spec); the rules of current behaviour they sit next to stay.
+   > **Sans test** — the retirement of rules of other specs follows the format of specs/README.md; the spec-coverage gate checks it.
 
 ### 3.5 Legacy settings bridge (lot C)
 
@@ -213,6 +220,7 @@ the first migration). Tag = first `v4.*` tag containing the commit that introduc
     install without the copy reads the same settings.
 19. **C2, SDK major**: `sdk.core.settings.resetLegacyColumns` and `settingsLegacyColumnsModel.js` go with the next SDK
     major. Until then the entry is harmless: it already skips a column the table lacks, so after C1 it writes nothing.
+   > **Sans test** — the SDK major is a later lot (C2); nothing changes here.
 
 **Why C2 waits.** `server/src/plugins/sdk/version.js`: removing an entry point of `ctx` / `guestflow/sdk` is a MAJOR.
 `versions.d/sdk--removed--…` makes `apply-version-fragments.mjs --plan` stop the release for Adrien's decision; the
@@ -241,6 +249,7 @@ because a package built against `^2` is refused at boot and stays installed but 
        `SELECT plugin_id, key FROM plugin_settings` (keys only), and `SELECT name, sql FROM sqlite_master WHERE sql LIKE
        '%app_settings%' AND type IN ('trigger', 'index')`.
     Any gap stops the lot and is reported; nothing is worked around.
+   > **Sans test** — the collection of the production facts, done once and read-only by the implementing session.
 
 ### 3.7 Delivery
 
@@ -252,6 +261,7 @@ because a package built against `^2` is refused at boot and stays installed but 
     column list into these tables.
 22. Lots ship in order and each alone: **A** (core), **B** (one commit per plugin), **C1**, then **C2** with the next
     SDK major. No lot changes behaviour.
+   > **Sans test** — the order of the lots and of the commits is a delivery rule, not a behaviour.
 
 ---
 
@@ -317,42 +327,43 @@ will meet.
 Counts measured from the test titles on `b3b5b9743`; the PR body states the exact ones.
 
 ### Lot A
-- [ ] `server/src/tests/architecture-boundaries-bootstrap.unit.test.js` (11 tests) — on `release-v4.32.0-schema.json`
+- [x] `server/src/tests/architecture-boundaries-bootstrap.unit.test.js` (11 tests) — on `release-v4.32.0-schema.json`
       (planned, fresh database of the tag) and the regenerated golden dump: a fresh database equals v4.32.0's schema; a
       v4.32.0 database runs no pruned step; one missing floor name is refused with the v4.32.0 message — rules 7, 8.
       `bootstrap-schema-v4.30.0.json` and `release-v4.30.0-schema.json` are replaced.
-- [ ] Production fixture: the core tables of `production-schema-v4.32.0.json` equal a fresh database's — rule 7.
-- [ ] Deleted (14): `transfer-blocks-migration.unit.test.js` (4); in `payment-due-until-wording` 3, `settings-direct-payment`
+- [x] Production fixture: the core tables of `production-schema-v4.32.0.json` equal a fresh database's — rule 7.
+- [x] Deleted (14): `transfer-blocks-migration.unit.test.js` (4); in `payment-due-until-wording` 3, `settings-direct-payment`
       3, `quote-installments-switch` 1, `quote-installment-deposit-link` 1, `emails-without-wifi` 1,
       `option-moment-pricing-sales` 1. The kept link-placement step stays covered by
       `devis-send-by-email.link-placement.unit.test.js`.
-- [ ] `architecture-docs-mapping.unit.test.js` — paths updated.
+- [x] `architecture-docs-mapping.unit.test.js` — paths updated.
 
 ### Lot B
-- [ ] Added `server/src/tests/plugin-schema-folds.unit.test.js`, 4 plugins × 4 = 16 tests: fresh install ≡
+- [x] Added `server/src/tests/plugin-schema-folds.unit.test.js`, 4 plugins × 4 = 16 tests: fresh install ≡
       production fixture (rule 21); the production fixture boots with only `release_floor_v4_32_0` running; the fixture
       without the newest pruned effect leaves the plugin off with the message (rule 10); no current migration name is a
       pruned one (rule 3).
-- [ ] Kept and adapted: gift-vouchers « a plugin never set up starts the campaign as a draft » and « a new database
+- [x] Kept and adapted: gift-vouchers « a plugin never set up starts the campaign as a draft » and « a new database
       gets the campaign too »; both counter-floor suites — rule 11.
-- [ ] Deleted, about 64: hourly-resources ≈ 20 (`hourly-lodging-priced-as-master` and `hourly-migration-planning-scope`
+- [x] Deleted, about 64: hourly-resources ≈ 20 (`hourly-lodging-priced-as-master` and `hourly-migration-planning-scope`
       whole; visitor-migration cases of the client-record suites; `nextHourRates`, `explicitHourlyRates`, weekend-window
       v20, buckets, invitation, tagging cases); guest-app ≈ 33 (`establishment-shared-facts.migration`,
       `guest-orders-rebuild`, `guest-home-grid-migration`, `guest-app-orders-migrations`,
       `studio-subject-values-migration` whole, demo-mode rebuild case); gift-vouchers ≈ 10
       (`gift-voucher-validity-migration` whole, 4 campaign-migration cases, order terms 2, mail gave up, recipient names,
       vouchers weekend window); domain-privatization 1.
-- [ ] `server/src/tests/price-gate*.unit.test.js` stay green with the moved backfill — rule 13.
+- [x] `server/src/tests/price-gate*.unit.test.js` stay green with the moved backfill — rule 13.
 
 ### Lot C
-- [ ] Added `server/src/tests/drop-legacy-settings-columns.unit.test.js`, 4 tests: columns and table dropped
-      once, floor raised; a value without its copy stops the drop; a fresh install reads every plugin's settings as
-      before (rule 18); a second boot does nothing.
-- [ ] Deleted ≈ 5 (C1): the copy and resync cases of `plugins-phase-1-sdk.unit.test.js`, the copy cases of the three
+- [x] Added `server/src/tests/drop-legacy-settings-columns.unit.test.js`, 5 tests: columns and table dropped
+      once, floor raised; a value without its copy stops the drop; a column holding its default is no data; a second boot
+      does nothing; the production boot runs the drop and a fresh install has none of the columns (rule 18: each plugin's
+      own default is covered by its own suite).
+- [x] Deleted ≈ 5 (C1): the copy and resync cases of `plugins-phase-1-sdk.unit.test.js`, the copy cases of the three
       `core-writes-through-sdk` suites; the linen marker assertion goes. C2: the accounting-export reset case.
 
 ### Whole suites
-- [ ] `npm run verify` through `verify-lock.sh` per lot; lot B and C also `npm run removal:all` (plugin removal
+- [x] `npm run verify` through `verify-lock.sh` per lot; lot B and C also `npm run removal:all` (plugin removal
       matrix), since they change install and erasure paths.
 
 ### Fragments

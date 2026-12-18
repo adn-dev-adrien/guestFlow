@@ -1,5 +1,5 @@
 /**
- * specs/tech/architecture-boundaries.md rule 8, specs/tech/migrations-baseline.md, specs/tech/prune-run-migrations.md rules 7-8 —
+ * specs/tech/architecture-boundaries.md rule 8, specs/tech/migrations-baseline.md, specs/tech/prune-run-migrations.md rules 2, 7-8 —
  * `database.js` opens the handle, `db/bootstrap.js` replays `schema.sql` (the whole schema) and runs the seeds and the boot migrations
  * of the changes since v4.32.0, once: a fresh database ends with the schema, the rows and the schema floor of the installed release,
  * a second boot runs nothing, a v4.32.0 database receives only the drop of the legacy settings columns, and a database older than v4.32.0 is refused.
