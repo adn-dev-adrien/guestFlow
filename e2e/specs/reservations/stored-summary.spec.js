@@ -30,7 +30,7 @@ test('a drifted direct stay opens with the usual summary: no notice about the ca
   await expect(page.getByText('Résumé tarifaire').first()).toBeVisible({ timeout: 15_000 });
   const card = page.locator('.MuiCard-root').filter({ hasText: 'Résumé tarifaire' }).last();
   await expect(card.getByText('Prix hébergement', { exact: true })).toBeVisible();
-  await expect(card.getByText('(3 nuits)')).toBeVisible();
+  await expect(card.getByText('3 nuits', { exact: true })).toBeVisible();
   await expect(card.getByText('333,00 €').first()).toBeVisible();
   await expect(page.getByText(/Montants enregistrés|calcul actuel/)).toHaveCount(0);
   await expect(page.getByTestId('platform-price-alert')).toHaveCount(0);
