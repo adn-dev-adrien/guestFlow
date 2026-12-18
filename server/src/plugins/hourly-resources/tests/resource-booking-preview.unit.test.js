@@ -5,9 +5,7 @@
 // external 30 / 40 €/h; logement 2 offers 60 min.
 
 const test = require('node:test');
-const { bookingsV2, bookingsV5 } = require('../migrations');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
@@ -15,50 +13,20 @@ const plugin = require('..');
 const bookingsModel = require('../bookingsModel');
 const { createController } = require('../controller');
 const { farDay } = require('../../../tests/farYearFixture');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
-
-const DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, email TEXT);
-  INSERT INTO clients (id, firstName, lastName, email) VALUES (900, 'Alex', 'Passant', 'alex.passant@example.test');
-  CREATE TABLE resources (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, quantity INTEGER DEFAULT 1, price REAL DEFAULT 0,
-    priceType TEXT DEFAULT 'per_stay', turnoverMinutes INTEGER DEFAULT 0, minimumUsageMinutes INTEGER DEFAULT 0,
-    slotDuration INTEGER DEFAULT 60, isComplex INTEGER DEFAULT 0, openTime TEXT DEFAULT '08:00',
-    closeTime TEXT DEFAULT '22:00', openDays TEXT DEFAULT '[0,1,2,3,4,5,6]',
-    showsPlanningCard INTEGER DEFAULT 0, hourlyEveningStart TEXT, hourlyEveningRate REAL DEFAULT 0,
-    hourlyExternalDayRate REAL DEFAULT 0, hourlyExternalEveningRate REAL DEFAULT 0
-  );
-  CREATE TABLE property_resource_prices (
-    propertyId INTEGER NOT NULL, resourceId INTEGER NOT NULL, price REAL DEFAULT 0, freeMinutes INTEGER DEFAULT 0,
-    PRIMARY KEY (propertyId, resourceId)
-  );
-  CREATE TABLE resource_bookings (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, resourceId INTEGER NOT NULL, reservationId INTEGER, clientId INTEGER,
-    clientName TEXT, clientPhone TEXT, propertyId INTEGER, date TEXT, startTime TEXT, endTime TEXT,
-    notes TEXT DEFAULT '', totalPrice REAL DEFAULT 0, paid INTEGER DEFAULT 0,
-    createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT DEFAULT (datetime('now'))
-  );
-`;
+const { testDb, client, property, reservation, insertRow } = require('../../../tests/testDb');
 
 function seed(overrides = {}) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  bookingsV2(db);
-  bookingsV5(db);
+  const db = testDb({ plugins: ['hourly-resources'] });
+  client(db, { id: 900, firstName: 'Alex', lastName: 'Passant', email: 'alex.passant@example.test' });
   const r = {
     name: 'Bain fictif', quantity: 1, price: 25, priceType: 'per_hour', turnoverMinutes: 0,
     minimumUsageMinutes: 60, slotDuration: 30, isComplex: 1, openTime: '10:00', closeTime: '22:00',
     showsPlanningCard: 1, hourlyEveningStart: '19:00', hourlyEveningRate: 35,
     hourlyExternalDayRate: 30, hourlyExternalEveningRate: 40, ...overrides,
   };
-  const info = db.prepare(`
-    INSERT INTO resources (name, quantity, price, priceType, turnoverMinutes, minimumUsageMinutes, slotDuration, isComplex, openTime, closeTime, showsPlanningCard, hourlyEveningStart, hourlyEveningRate, hourlyExternalDayRate, hourlyExternalEveningRate)
-    VALUES (@name, @quantity, @price, @priceType, @turnoverMinutes, @minimumUsageMinutes, @slotDuration, @isComplex, @openTime, @closeTime, @showsPlanningCard, @hourlyEveningStart, @hourlyEveningRate, @hourlyExternalDayRate, @hourlyExternalEveningRate)
-  `).run(r);
-  const resourceId = Number(info.lastInsertRowid);
-  db.prepare("INSERT INTO properties (id, name) VALUES (2, 'Cabane fictive')").run();
+  // The opening days the old hand table defaulted to, written out: the real default is not this.
+  const resourceId = insertRow(db, 'resources', { openDays: '[0,1,2,3,4,5,6]', ...r });
+  property(db, { id: 2, name: 'Cabane fictive' });
   db.prepare('INSERT INTO property_resource_prices (propertyId, resourceId, price, freeMinutes) VALUES (2, ?, 25, 60)').run(resourceId);
   return { db, model: bookingsModel.create(db), resourceId };
 }
@@ -128,6 +96,7 @@ test('finding 2 — a fixed-price resource booked 2 h costs its flat price', () 
 
 test('finding 3 — a booking tied to a reservation is priced on the guest grid', () => {
   const { model, db, resourceId } = seed();
+  reservation(db, { id: 7 });
   const id = Number(db.prepare(
     `INSERT INTO resource_bookings (resourceId, reservationId, date, startTime, endTime) VALUES (?, 7, '${farDay(-1)}', '10:00', '11:00')`,
   ).run(resourceId).lastInsertRowid);
@@ -243,7 +212,7 @@ test('rules 4, 7 — the controller maps refusals, and reception never reaches t
 
 test('a bookingId of another resource is refused', () => {
   const { model, db, resourceId } = seed();
-  const other = Number(db.prepare("INSERT INTO resources (name, priceType) VALUES ('Autre fictif', 'per_stay')").run().lastInsertRowid);
+  const other = insertRow(db, 'resources', { name: 'Autre fictif', priceType: 'per_stay' });
   const id = Number(db.prepare(
     `INSERT INTO resource_bookings (resourceId, date, startTime, endTime) VALUES (?, '${farDay(-1)}', '10:00', '11:00')`,
   ).run(other).lastInsertRowid);
