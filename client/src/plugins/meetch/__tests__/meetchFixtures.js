@@ -24,7 +24,7 @@ export const CONFIGURED_SETTINGS = {
   productId: 'prod_1',
   productLabel: 'Premium',
   meetchRatePercent: 5,
-  meetchRateCheckedAt: '2026-12-18T10:00:00.000Z',
+  meetchRateCheckedAt: '2026-12-18T10:00:00.000Z', // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
   marginPoints: 1.5,
   totalPercent: 6.5,
   example: { accommodation: 1000, billed: 65, premium: 50, margin: 15 },

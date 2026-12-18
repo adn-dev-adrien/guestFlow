@@ -1,5 +1,5 @@
 require('../../website-booking/tests/isolatedDb');
-// specs/plugins/meetch-cancellation-insurance.md rule 12 (the public offer: percentage label before the dates, notice
+// specs/plugins/meetch-cancellation-insurance.md rules 11-12, 24 (the public offer: percentage label before the dates, notice
 // link) and rule 23 (taken on the site = the same line on the fiche, at the Meetch-derived price). The REAL engine and
 // the REAL options model run on an in-memory database; only Meetch's answer is a warmed cache.
 
@@ -9,7 +9,7 @@ const Module = require('module');
 const Database = require('better-sqlite3');
 
 // The public boundary refuses a stay starting before today and these fixtures' dates are fixed.
-require('../../../domains/pricing/utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
+require('../../../domains/pricing/utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01'; // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
 
 const { buildModel } = require('../../../domains/catalogue/models/optionsModel');
 const { shimReadViews } = require('../../../tests/readViewsFixture');
@@ -73,7 +73,7 @@ function quoteDb({ percent = 4 } = {}) {
   db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Aventura Lodge')").run();
   db.prepare(`INSERT INTO pricing_rules (id, propertyId, pricePerNight, dateRanges)
-    VALUES (1, 1, 100, '[{"startDate":"2026-01-01","endDate":"2026-12-31"}]')`).run();
+    VALUES (1, 1, 100, '[{"startDate":"2026-01-01","endDate":"2026-12-31"}]')`).run(); // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
   if (percent > 0) {
     db.prepare(`INSERT INTO options (id, title, description, priceType, price, isCancellationInsurance)
       VALUES (42, 'Assurance annulation', 'Garantie annulation.', 'percent_of_stay', ?, 1)`).run(percent);
@@ -116,7 +116,7 @@ function offerMeetch(db, cfg = {}) {
 test.afterEach(() => registry.reset());
 
 const STAY = {
-  propertyId: 1, startDate: '2026-05-01', endDate: '2026-05-04', // 3 nights × 100 €
+  propertyId: 1, startDate: '2026-05-01', endDate: '2026-05-04', // 3 nights × 100 € // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
   adults: 2, children: 0, teens: 0, babies: 0,
 };
 

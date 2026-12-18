@@ -5,8 +5,8 @@ const assert = require('node:assert/strict');
 const { buildSubscriptionBody, buildItem, parisIso, DataRefusal } = require('../subscriptionPayload');
 
 const reservation = {
-  id: 7, reservationNumber: 'R-2027-007', startDate: '2027-07-01', endDate: '2027-07-04', checkInTime: '16:00', checkOutTime: '10:00',
-  createdAt: '2026-12-01 09:30:00',
+  id: 7, reservationNumber: 'R-2027-007', startDate: '2027-07-01', endDate: '2027-07-04', checkInTime: '16:00', checkOutTime: '10:00', // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
+  createdAt: '2026-12-01 09:30:00', // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
 };
 const client = {
   firstName: 'Jeanne', lastName: 'Durand', email: 'jeanne@x.fr', phone: '0601020304',
@@ -19,7 +19,7 @@ test('every documented field is filled from the stay and the client', () => {
   assert.deepEqual(body, {
     product_id: 'prod_1',
     order_reference: 'R-2027-007',
-    order_date: '2026-12-01T09:30:00+00:00',
+    order_date: '2026-12-01T09:30:00+00:00', // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
     currency: 'EUR',
     preferred_locale: 'fr_FR',
     order_amount: 1000,
@@ -33,7 +33,7 @@ test('every documented field is filled from the stay and the client', () => {
     buyer_city: 'Bourges',
     items: [{
       number: 'R-2027-007', label: 'Aventura Lodge', event_name: 'Aventura Lodge', price: 1000, insurance_amount: 50,
-      event_date_start: '2027-07-01T16:00:00+02:00', event_date_end: '2027-07-04T10:00:00+02:00',
+      event_date_start: '2027-07-01T16:00:00+02:00', event_date_end: '2027-07-04T10:00:00+02:00', // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
       event_country: 'FR', holder_name: 'Jeanne Durand', quantity: 1,
     }],
   });
@@ -50,8 +50,8 @@ test('the premium is Meetch\'s, never anything else: insurance_amount equals the
 });
 
 test('winter dates carry +01:00', () => {
-  assert.equal(parisIso('2027-01-10', '16:00'), '2027-01-10T16:00:00+01:00');
-  assert.equal(buildItem({ reservation: { ...reservation, startDate: '2027-01-10' }, client, propertyName: 'X', insuredAmount: 1, premium: 1 }).event_date_start, '2027-01-10T16:00:00+01:00');
+  assert.equal(parisIso('2027-01-10', '16:00'), '2027-01-10T16:00:00+01:00'); // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
+  assert.equal(buildItem({ reservation: { ...reservation, startDate: '2027-01-10' }, client, propertyName: 'X', insuredAmount: 1, premium: 1 }).event_date_start, '2027-01-10T16:00:00+01:00'); // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
 });
 
 test('data refusals: no e-mail, no name — without any call', () => {

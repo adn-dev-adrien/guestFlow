@@ -97,7 +97,7 @@ function fakeMeetchSettings(overrides = {}) {
   return {
     config: () => ({
       environment: 'preprod', apiKey: 'key', productionApiBase: '', productId: 'prod_1', productLabel: 'Premium',
-      ratePercent: 5, rateCheckedAt: '2026-12-18T10:00:00.000Z', marginPoints: 1.5,
+      ratePercent: 5, rateCheckedAt: '2026-12-18T10:00:00.000Z', marginPoints: 1.5, // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
       documentsUrl: 'https://meetch.example/notice.pdf',
       ...overrides,
     }),
@@ -110,7 +110,7 @@ function fakeMeetchSettings(overrides = {}) {
  * stay, deposit paid — i.e. qualifying for the scan (rule 14).
  */
 function insertReservation(db, {
-  kind = 'reservation', platform = 'direct', startDate = '2027-07-01', endDate = '2027-07-04',
+  kind = 'reservation', platform = 'direct', startDate = '2027-07-01', endDate = '2027-07-04', // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
   depositPaid = 1, depositDisabled = 0, balancePaid = 0, insured = true, insuranceOffered = 0, clientId = 1,
 } = {}) {
   const { lastInsertRowid } = db.prepare(`

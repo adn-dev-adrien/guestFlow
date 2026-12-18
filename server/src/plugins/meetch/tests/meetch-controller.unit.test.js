@@ -36,7 +36,7 @@ function setup({ settings = {}, clientFactory = fakeMeetchClientFactory(), produ
 
 const CONFIGURED = {
   environment: 'preprod', apiKey: 'secret-key', productId: 'prod_1', productLabel: 'Premium',
-  meetchRatePercent: '5', meetchRateCheckedAt: '2027-05-01T00:00:00.000Z', marginPoints: '1.5', documentsUrl: 'https://meetch.example/n.pdf',
+  meetchRatePercent: '5', meetchRateCheckedAt: '2027-05-01T00:00:00.000Z', marginPoints: '1.5', documentsUrl: 'https://meetch.example/n.pdf', // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
 };
 
 test('rules 2, 6 — GET returns the server\'s total percentage and example, never the key', () => {
@@ -136,7 +136,7 @@ function activeJob(db, model, extra = {}) {
   model.enqueue(id, 'preprod');
   const job = model.getByReservationId(id, 'preprod');
   model.markActive(job.id, {
-    reference: 'MT1', insuredAmount: 300, premiumAmount: 15, billedAmount: 19.5, startDate: '2027-07-01', endDate: '2027-07-04', ...extra,
+    reference: 'MT1', insuredAmount: 300, premiumAmount: 15, billedAmount: 19.5, startDate: '2027-07-01', endDate: '2027-07-04', ...extra, // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
   });
   return { id, job };
 }
@@ -183,7 +183,7 @@ test('rule 21 — cancelling at Meetch: DELETE, job cancelled; refused on a lock
   assert.equal(job.id, model.getByReservationId(id, 'preprod').id);
 
   const locked = activeJob(db, model);
-  db.prepare("UPDATE reservations SET startDate = '2027-05-30' WHERE id = ?").run(locked.id);
+  db.prepare("UPDATE reservations SET startDate = '2027-05-30' WHERE id = ?").run(locked.id); // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
   const rl = res();
   await controller.cancel({ params: { id: String(locked.id) } }, rl);
   assert.equal(rl.statusCode, 409);
@@ -210,7 +210,7 @@ test('rule 21 — retry: 404 without job, 409 on an active or locked one, and a 
   assert.equal(r.body.meetch.status, 'active');
   assert.equal(clientFactory.calls.createSubscription.length, 1);
 
-  const lockedId = insertReservation(db, { startDate: '2027-05-30', endDate: '2027-06-03' });
+  const lockedId = insertReservation(db, { startDate: '2027-05-30', endDate: '2027-06-03' }); // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
   model.enqueue(lockedId, 'preprod');
   const rl = res();
   await controller.retry({ params: { id: String(lockedId) } }, rl);

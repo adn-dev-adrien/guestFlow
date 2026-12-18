@@ -54,6 +54,8 @@ is subscribed at Meetch without any manual step once the stay is paid.
 1. **A new plugin `meetch`**, independent of `neat`. It declares the quote post-processor, so its being live is
    what offers the insurance (core rule 16 amendment). It stores everything in its own plugin settings and
    tables.
+
+   > **Sans test** — structural: the plugin's registration is exercised by the route census and the plugin removal matrix.
 2. **Settings**, all written through the plugin's own card (the generic plugin-settings endpoint refuses them):
 
    | Key | Meaning | Validation |
@@ -168,6 +170,8 @@ is subscribed at Meetch without any manual step once the stay is paid.
 
 25. **Uninstalling warns before erasing**: active subscriptions stay in force at Meetch; the connection, the
     pending or failed jobs and the price cache are erased.
+
+    > **Sans test** — the warning and the purge are exercised by the plugin removal matrix (`removalSeed.js`).
 
 **Edge cases:**
 

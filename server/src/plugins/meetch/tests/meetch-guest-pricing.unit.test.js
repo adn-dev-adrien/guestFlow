@@ -1,4 +1,4 @@
-// specs/plugins/meetch-cancellation-insurance.md rules 5-6, 9-10, 12 — the guest price, the total percentage, the
+// specs/plugins/meetch-cancellation-insurance.md rules 5-6, 8-10, 12 — the guest price, the total percentage, the
 // resolution ladder (fresh cache → live → stale cache → null) and the offer.
 const test = require('node:test');
 const assert = require('node:assert/strict');

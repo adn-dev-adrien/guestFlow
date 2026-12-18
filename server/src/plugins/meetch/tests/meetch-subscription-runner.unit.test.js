@@ -1,5 +1,5 @@
 /**
- * specs/plugins/meetch-cancellation-insurance.md rules 13-14, 16-20 — the subscription pass: scan and qualification,
+ * specs/plugins/meetch-cancellation-insurance.md rules 7, 13-14, 16-20 — the subscription pass: scan and qualification,
  * the live premium, adoption on a duplicate order reference, the back-off, the single push, the date update.
  */
 const test = require('node:test');
@@ -39,7 +39,7 @@ test('rule 15 — premium computed live on the accommodation, then POST with Mee
   assert.equal(job.insuredAmount, 300);
   assert.equal(job.premiumAmount, 15);
   assert.equal(job.billedAmount, 9, 'the sold line rides along');
-  assert.equal(job.sentStartDate, '2027-07-01');
+  assert.equal(job.sentStartDate, '2027-07-01'); // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
   db.close();
 });
 
@@ -50,7 +50,7 @@ test('rule 14 — qualification: engaged, future, insured, a reservation; an off
   const offered = insertReservation(db, { insuranceOffered: 1 });
   const noDeposit = insertReservation(db, { depositPaid: 0 });
   const uninsured = insertReservation(db, { insured: false });
-  const started = insertReservation(db, { startDate: '2027-05-30', endDate: '2027-06-03' });
+  const started = insertReservation(db, { startDate: '2027-05-30', endDate: '2027-06-03' }); // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
   const devis = insertReservation(db, { kind: 'devis' });
   const cancelled = insertReservation(db, { kind: 'cancelled' });
   const platform = insertReservation(db, { platform: 'booking' });
@@ -165,7 +165,7 @@ test('rule 18 — dates changed on an active policy: a PUT with the full item; a
   const model = buildModel(db);
   const id = insertReservation(db);
   await pass(db, model);
-  db.prepare("UPDATE reservations SET startDate = '2027-07-02', endDate = '2027-07-05' WHERE id = ?").run(id);
+  db.prepare("UPDATE reservations SET startDate = '2027-07-02', endDate = '2027-07-05' WHERE id = ?").run(id); // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
   const failing = fakeMeetchClientFactory({ updateError: Object.assign(new Error('down'), { status: 503 }) });
   await pass(db, model, { clientFactory: failing });
   let job = model.getByReservationId(id, 'preprod');
@@ -175,7 +175,7 @@ test('rule 18 — dates changed on an active policy: a PUT with the full item; a
   const put = ok.calls.updateSubscription[0];
   assert.equal(put.ref, 'MT123456');
   assert.equal(put.body.items.length, 1);
-  assert.equal(put.body.items[0].event_date_start.slice(0, 10), '2027-07-02');
+  assert.equal(put.body.items[0].event_date_start.slice(0, 10), '2027-07-02'); // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
   job = model.getByReservationId(id, 'preprod');
   assert.equal([job.sentStartDate, job.sentEndDate, job.errorKind].join('|'), '2027-07-02|2027-07-05|');
   db.close();
