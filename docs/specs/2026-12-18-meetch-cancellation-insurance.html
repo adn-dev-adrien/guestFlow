@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assurance annulation Meetch — résumé de spec</title>
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --ink: #27251F; --muted: #6E6A5E; --paper: #F8F5EF; --white: #FFF;
+    --divider: rgba(60,54,36,.1); --border: #E4E0D6;
+    --ok: #3E7D54; --ok-soft: #E6EFE7; --ok-text: #2C5C3C;
+    --warn: #8F6A1D; --warn-soft: #F6EDD7; --warn-text: #6B4F14;
+    --err: #A8433A; --err-soft: #F8E7E4; --err-text: #8A342C;
+    --neutral-soft: #EEEBE4;
+    --card-shadow: 0 3px 16px rgba(60,54,36,.09);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--paper); -webkit-text-size-adjust: 100%; }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font: 600 1.6rem/1.2 Georgia, serif; margin: 0 0 .3rem; }
+  h2 { font: 600 1.25rem/1.25 Georgia, serif; margin: 2.2rem 0 .7rem; }
+  .lede { color: var(--muted); margin: 0 0 1.2rem; max-width: 75ch; }
+  .facts { display: grid; gap: 12px; grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .facts { grid-template-columns: 1fr 1fr; } }
+  .fact, .card { background: var(--white); border: 1px solid var(--divider); border-radius: 14px; padding: 14px 16px; }
+  .card { box-shadow: var(--card-shadow); border: 0; max-width: 640px; }
+  .cap { margin: 0 0 .35rem; font-size: .74rem; font-weight: 600; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
+  .fact p, .fact ul { margin: 0; font-size: .95rem; }
+  .fact ul { padding-left: 1.1rem; }
+  .card h3 { font-size: 1rem; font-weight: 600; margin: 1.1rem 0 .5rem; }
+  .card h3:first-child { margin-top: 0; }
+  label.f { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; color: var(--muted); margin-bottom: 10px; }
+  input[type=text], input[type=password], input[type=number], textarea { min-height: 44px; width: 100%; font: inherit; font-size: 1rem; color: var(--ink); border: 1px solid #C9C4B6; border-radius: 10px; padding: 8px 10px; background: var(--white); }
+  :focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+  input[aria-invalid=true] { border-color: var(--err); }
+  .ferr { color: var(--err); font-size: .8rem; min-height: 1.1em; }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--white); margin-bottom: 12px; }
+  .seg button { min-height: 44px; padding: 8px 16px; border: 0; background: none; font: inherit; cursor: pointer; color: var(--muted); }
+  .seg button[aria-pressed=true] { background: var(--fir); color: #fff; font-weight: 600; }
+  .btn { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--fir); background: var(--white); color: var(--fir); font: inherit; font-weight: 600; cursor: pointer; }
+  .btn.primary { background: var(--fir); color: #fff; }
+  .btn.danger { border-color: var(--err); color: var(--err); }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  @media (max-width: 600px) { .row .btn { width: 100%; } }
+  .badge { display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: .8rem; font-weight: 600; background: var(--neutral-soft); color: var(--ink); }
+  .badge.ok { background: var(--ok-soft); color: var(--ok-text); }
+  .badge.err { background: var(--err-soft); color: var(--err-text); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn-text); }
+  .small { font-size: .85rem; color: var(--muted); margin: .35rem 0; }
+  .warnline { font-size: .85rem; color: var(--warn-text); margin: .35rem 0; }
+  .readout { background: var(--ok-soft); border-radius: 12px; padding: 12px 14px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .readout strong { font-size: 1.25rem; color: var(--ok-text); }
+  .radio { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 8px 0; cursor: pointer; }
+  .radio input { margin-top: 5px; accent-color: var(--fir); width: 18px; height: 18px; flex: none; }
+  .line { display: flex; justify-content: space-between; gap: 12px; padding: .35rem 0; font-variant-numeric: tabular-nums; }
+  .rule { border-top: 1px solid var(--divider); margin: .7rem 0; }
+  .q { background: var(--white); border: 1px solid var(--divider); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+  .q h3 { margin: 0 0 .2rem; font-size: 1rem; }
+  .q .small { margin-top: 0; }
+  pre { background: var(--white); border: 1px solid var(--border); border-radius: 10px; padding: 12px; white-space: pre-wrap; font: .85rem/1.45 ui-monospace, Menlo, monospace; }
+  a { color: var(--fir); }
+  @media (prefers-reduced-motion: no-preference) { .badge, .readout { transition: background-color .15s ease-out; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Assurance annulation Meetch</h1>
+  <p class="lede">Un plugin <code>meetch</code> : le client prend l'assurance sur le site ou depuis la fiche, le prix est la prime Meetch plus la marge de revente, et la police est souscrite chez Meetch dès que le séjour est payé. Spec : <code>specs/plugins/meetch-cancellation-insurance.md</code>.</p>
+
+  <div class="facts">
+    <div class="fact"><p class="cap">Constat</p><p>Le site et la fiche savent déjà vendre l'assurance, et un « Oui » sur le site arrive coché sur la fiche. Il manque l'assureur : Neat est désinstallé, rien ne fixe le prix.</p></div>
+    <div class="fact"><p class="cap">Ce qui est proposé</p><ul><li>Réglages : clé, formule, marge en points, total facturé affiché.</li><li>Prix = prime calculée par Meetch + marge, au centime.</li><li>Souscription automatique au premier paiement reçu.</li><li>État de la police sous la ligne d'assurance de la fiche.</li></ul></div>
+    <div class="fact"><p class="cap">Ce qui n'est pas fait</p><ul><li>Sinistres et remboursements : entre le client et Meetch.</li><li>Changement de montant après souscription : signalé, à régulariser à la main.</li><li>Une seule formule vendue (Premium).</li></ul></div>
+    <div class="fact"><p class="cap">Risque</p><ul><li>Aucun accès Meetch : tout est bâti sur leur documentation, sans essai réel. Le plugin reste inerte tant que la clé n'est pas saisie.</li><li>Leur documentation ne dit pas si une revente au-dessus de la prime est admise : à faire confirmer par Meetch à la signature.</li><li>Le taux de 5 % ci-dessous est un exemple, le vrai sera lu chez Meetch.</li></ul></div>
+  </div>
+
+  <h2>1. Réglages du plugin</h2>
+  <div class="card" id="settings">
+    <h3>Connexion</h3>
+    <div class="seg" role="group" aria-label="Environnement">
+      <button type="button" data-env="preprod" aria-pressed="true">Pré-production</button>
+      <button type="button" data-env="production" aria-pressed="false">Production</button>
+    </div>
+    <label class="f">Clé API<input type="password" id="key" autocomplete="off" placeholder="Clé fournie par Meetch"></label>
+    <label class="f" id="baseWrap" hidden>Adresse de l'API de production<input type="text" id="base" placeholder="https://…"><span class="ferr" id="baseErr"></span></label>
+    <div class="row"><button class="btn" type="button" id="test">Tester la connexion</button></div>
+    <p class="small" id="testMsg" aria-live="polite"></p>
+
+    <div id="formule" hidden>
+      <h3>Formule</h3>
+      <label class="radio"><input type="radio" name="prod" value="5" checked><span>Annulation Premium<br><span class="small">Remboursement à 100 % sans justificatif · police 10542</span></span></label>
+      <label class="radio"><input type="radio" name="prod" value="3.5"><span>Annulation Multirisque<br><span class="small">Sur justificatif · police 10541</span></span></label>
+    </div>
+
+    <h3>Prix facturé au client</h3>
+    <label class="f">Marge de revente (points)<input type="text" inputmode="decimal" id="margin" value="1,5" aria-describedby="marginErr"><span class="ferr" id="marginErr" aria-live="polite"></span></label>
+    <div class="readout" id="readout" aria-live="polite"></div>
+
+    <h3>Documents</h3>
+    <label class="f">Lien de la notice d'information<input type="text" id="doc" placeholder="https://…"></label>
+  </div>
+
+  <h2>2. Fiche de réservation</h2>
+  <div class="seg" role="group" aria-label="État de la police" id="ficheStates">
+    <button type="button" data-st="pending" aria-pressed="false">En attente</button>
+    <button type="button" data-st="active" aria-pressed="true">Souscrite</button>
+    <button type="button" data-st="failed" aria-pressed="false">En échec</button>
+    <button type="button" data-st="amount" aria-pressed="false">Montant modifié</button>
+    <button type="button" data-st="removed" aria-pressed="false">Ligne retirée</button>
+    <button type="button" data-st="cancelled" aria-pressed="false">Annulée</button>
+  </div>
+  <div class="card">
+    <div class="line"><strong>Assurance annulation</strong><span id="ficheAmount"></span></div>
+    <div id="ficheBody" aria-live="polite"></div>
+  </div>
+  <p class="small">Une assurance prise sur le site arrive déjà cochée sur la fiche : comportement existant, verrouillé par un test.</p>
+
+  <h2>3. Site internet</h2>
+  <div class="card">
+    <label class="f">Montant du séjour (vide = dates pas encore choisies)<input type="text" inputmode="decimal" id="stay" value="840"></label>
+    <div class="rule"></div>
+    <p class="cap">Assurance annulation</p>
+    <p style="margin:.2rem 0">Garantie annulation : en cas d'annulation de votre séjour, les sommes déjà versées vous sont remboursées. <a href="#" onclick="return false">Notice d'information</a></p>
+    <p style="margin:.4rem 0;font-weight:600" id="sitePrice"></p>
+    <div class="row">
+      <button class="btn" type="button" id="yes" aria-pressed="false">Oui, j'assure mon séjour</button>
+      <button class="btn" type="button" id="no" aria-pressed="false">Non merci</button>
+    </div>
+    <div class="rule"></div>
+    <div id="siteLines"></div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="book">Réserver</button></div>
+    <p class="ferr" id="siteErr" aria-live="polite"></p>
+  </div>
+
+  <h2>4. Arbitrages</h2>
+  <div class="q" data-q="Libellé du site avant le choix des dates">
+    <h3>Sur le site, avant le choix des dates, le bloc affiche…</h3>
+    <label class="radio"><input type="radio" name="q1" value="Le pourcentage total (« 6,5 % du montant du séjour »)" checked><span>Le pourcentage total (« 6,5 % du montant du séjour ») — recommandé</span></label>
+    <label class="radio"><input type="radio" name="q1" value="« Tarif calculé pour vos dates de séjour », sans pourcentage"><span>« Tarif calculé pour vos dates de séjour », sans pourcentage</span></label>
+  </div>
+  <div class="q" data-q="Montant assuré">
+    <h3>Le pourcentage s'applique à…</h3>
+    <p class="small">Meetch demande que la prime corresponde à la valeur de la commande.</p>
+    <label class="radio"><input type="radio" name="q2" value="Tout le séjour (hébergement, options, taxe de séjour)" checked><span>Tout le séjour : hébergement, options, taxe de séjour — recommandé</span></label>
+    <label class="radio"><input type="radio" name="q2" value="L'hébergement seul"><span>L'hébergement seul</span></label>
+  </div>
+  <div class="q" data-q="Moment de la souscription">
+    <h3>La police est souscrite chez Meetch…</h3>
+    <label class="radio"><input type="radio" name="q3" value="Automatiquement au premier paiement reçu" checked><span>Automatiquement, au premier paiement reçu — recommandé</span></label>
+    <label class="radio"><input type="radio" name="q3" value="À la main, par un bouton sur la fiche"><span>À la main, par un bouton sur la fiche</span></label>
+  </div>
+  <div class="q" data-q="Remarques">
+    <h3>Remarques</h3>
+    <textarea id="notes" rows="3" aria-label="Remarques"></textarea>
+  </div>
+  <div class="row"><button class="btn primary" type="button" id="copy">Copier</button><span class="small" id="copied" aria-live="polite"></span></div>
+  <pre id="summary"></pre>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var eur = function (n) { return n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; };
+  var pct = function (n) { return n.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' %'; };
+  var num = function (s) { s = String(s).trim().replace(',', '.'); return /^\d+(\.\d{1,2})?$/.test(s) ? Number(s) : NaN; };
+  var round2 = function (n) { return Math.round(n * 100) / 100; };
+  var state = { connected: false, rate: 5, margin: 1.5, fiche: 'active', answer: null };
+
+  function total() { return round2(state.rate + state.margin); }
+
+  function renderSettings() {
+    var m = num($('margin').value), bad = isNaN(m) || m > 20;
+    $('margin').setAttribute('aria-invalid', bad);
+    $('marginErr').textContent = bad ? 'Marge entre 0 et 20 points, deux décimales au plus.' : '';
+    if (!bad) state.margin = m;
+    if (!state.connected) { $('readout').innerHTML = 'Taux Meetch inconnu : tester la connexion.'; return; }
+    var billed = round2(1000 * total() / 100), premium = round2(1000 * state.rate / 100);
+    $('readout').innerHTML = 'Meetch ' + pct(state.rate) + ' + marge ' + state.margin.toLocaleString('fr-FR') + ' = <strong>' + pct(total()) + ' du séjour</strong>'
+      + '<br><span class="small">Séjour de 1 000 € : ' + eur(billed) + ' facturés, ' + eur(premium) + ' reversés à Meetch, ' + eur(round2(billed - premium)) + ' de marge</span>';
+  }
+
+  var FICHE = {
+    pending: { b: ['', 'Meetch : en attente'], t: 'Souscription au premier paiement reçu.' },
+    active: { b: ['ok', 'Meetch : souscrite'], ref: true, a: ['cancel'] },
+    failed: { b: ['err', 'Meetch : en échec'], t: 'E-mail du client manquant.', a: ['retry'] },
+    amount: { b: ['ok', 'Meetch : souscrite'], ref: true, w: 'Montant du séjour modifié depuis la souscription : 840,00 € assurés, 910,00 € aujourd’hui.', a: ['cancel'] },
+    removed: { b: ['warn', 'Ligne retirée, police active'], ref: true, w: 'Ligne retirée, police Meetch toujours active : rétablir la ligne ou annuler chez Meetch.', a: ['cancel'] },
+    cancelled: { b: ['', 'Meetch : annulée'] }
+  };
+  function renderFiche() {
+    var f = FICHE[state.fiche], stay = 840, billed = round2(stay * total() / 100), premium = round2(stay * state.rate / 100);
+    $('ficheAmount').textContent = eur(billed);
+    var h = '<span class="badge ' + f.b[0] + '">' + f.b[1] + '</span>';
+    h += '<p class="small">Prime Meetch ' + eur(premium) + ' · marge ' + eur(round2(billed - premium)) + ' · ' + pct(total()) + ' du séjour' + (f.ref ? ' · réf. MTCH48K2' : '') + '</p>';
+    if (f.t) h += '<p class="small">' + f.t + '</p>';
+    if (f.w) h += '<p class="warnline">' + f.w + '</p>';
+    if (f.a) h += '<div class="row">' + f.a.map(function (a) {
+      return a === 'retry' ? '<button class="btn" data-act="retry">Réessayer maintenant</button>' : '<button class="btn danger" data-act="cancel">Annuler chez Meetch</button>';
+    }).join('') + '</div>';
+    $('ficheBody').innerHTML = h;
+  }
+
+  function renderSite() {
+    var raw = $('stay').value.trim(), stay = num(raw), has = raw !== '' && !isNaN(stay);
+    var ins = has ? round2(stay * total() / 100) : 0;
+    $('sitePrice').textContent = has ? eur(ins) + ' pour ce séjour' : pct(total()) + ' du montant du séjour';
+    $('yes').setAttribute('aria-pressed', state.answer === 'yes'); $('no').setAttribute('aria-pressed', state.answer === 'no');
+    $('yes').className = 'btn' + (state.answer === 'yes' ? ' primary' : ''); $('no').className = 'btn' + (state.answer === 'no' ? ' primary' : '');
+    var h = '';
+    if (has) {
+      h += '<div class="line"><span>Séjour</span><span>' + eur(stay) + '</span></div>';
+      if (state.answer === 'yes') h += '<div class="line"><span>Assurance annulation</span><span>' + eur(ins) + '</span></div>';
+      h += '<div class="line"><strong>Total</strong><strong>' + eur(stay + (state.answer === 'yes' ? ins : 0)) + '</strong></div>';
+    }
+    $('siteLines').innerHTML = h;
+  }
+
+  function renderSummary() {
+    var out = ['Assurance annulation Meetch — mes choix'];
+    document.querySelectorAll('.q').forEach(function (q) {
+      var c = q.querySelector('input:checked'), n = q.querySelector('textarea');
+      if (c) out.push('- ' + q.dataset.q + ' : ' + c.value);
+      if (n && n.value.trim()) out.push('- Remarques : ' + n.value.trim());
+    });
+    $('summary').textContent = out.join('\n');
+  }
+  function all() { renderSettings(); renderFiche(); renderSite(); renderSummary(); }
+
+  document.querySelectorAll('[data-env]').forEach(function (b) {
+    b.onclick = function () {
+      document.querySelectorAll('[data-env]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+      $('baseWrap').hidden = b.dataset.env !== 'production';
+    };
+  });
+  $('test').onclick = function () {
+    var prod = !$('baseWrap').hidden;
+    $('baseErr').textContent = '';
+    if (!$('key').value.trim()) { state.connected = false; $('formule').hidden = true; $('testMsg').textContent = 'Clé refusée par Meetch.'; return all(); }
+    if (prod && !/^https:\/\/\S+$/.test($('base').value.trim())) { $('baseErr').textContent = 'Adresse en https:// requise pour la production.'; return; }
+    state.connected = true; $('formule').hidden = false; $('testMsg').textContent = 'Connexion réussie : 2 formules sur ce compte.'; all();
+  };
+  document.querySelectorAll('input[name=prod]').forEach(function (r) { r.onchange = function () { state.rate = Number(r.value); all(); }; });
+  $('margin').oninput = all; $('stay').oninput = all;
+  document.querySelectorAll('[data-st]').forEach(function (b) {
+    b.onclick = function () { state.fiche = b.dataset.st; document.querySelectorAll('[data-st]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); renderFiche(); };
+  });
+  $('ficheBody').onclick = function (e) {
+    var act = e.target.dataset && e.target.dataset.act;
+    if (act === 'retry') state.fiche = 'active';
+    if (act === 'cancel' && confirm('Annuler la police Meetch de Camille Martin ? Le client ne sera plus couvert.')) state.fiche = 'cancelled';
+    if (act) { document.querySelectorAll('[data-st]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.st === state.fiche); }); renderFiche(); }
+  };
+  $('yes').onclick = function () { state.answer = 'yes'; $('siteErr').textContent = ''; renderSite(); };
+  $('no').onclick = function () { state.answer = 'no'; $('siteErr').textContent = ''; renderSite(); };
+  $('book').onclick = function () { $('siteErr').textContent = state.answer ? '' : 'Merci d’indiquer si vous souhaitez l’assurance annulation.'; };
+  document.querySelectorAll('.q input, .q textarea').forEach(function (i) { i.oninput = renderSummary; i.onchange = renderSummary; });
+  $('copy').onclick = function () {
+    var t = $('summary').textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { $('copied').textContent = 'Copié.'; }, function () {
+      var r = document.createRange(); r.selectNodeContents($('summary')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); $('copied').textContent = 'Texte sélectionné : Cmd+C.';
+    });
+  };
+  all();
+})();
+</script>
+</body>
+</html>
