@@ -46,7 +46,8 @@ test('rule 44: the list answers the name and the moment, the timeline view group
   assert.equal(j2.shipped, true);
   const view = await call(controller.list, { query: { view: 'timeline' } });
   assert.equal(view.body.groups[0].label, 'À la réservation');
-  assert.equal(view.body.groups[0].templates[0].displayName, 'Confirmation');
+  // The quote is a core template (specs/devis/devis-send-by-email.md rule 10a): it opens the group with no plugin live.
+  assert.equal(view.body.groups[0].templates[0].displayName, 'Devis');
 
   const texts = await call(buildTexts({ database: db, translator: { isAvailable: () => false } }).list, { query: {} });
   const section = texts.body.sections.find((s) => s.id === 'j2');

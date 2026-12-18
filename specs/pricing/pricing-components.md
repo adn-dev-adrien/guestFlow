@@ -2224,7 +2224,7 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     without it. Vitest `ReservationPage.quiet-reread`.
     _Reading 2026-11-17 (loop t14, UI14-1/UI14-2):_ a refused save is shown, never silent. One flag (`saveBlocked` = re-read in flight, re-read
     failed, logement being switched) refuses the save and disables every bar action that saves first: « Nouvelle note (encaissement en séjour) »,
-    « Télécharger PDF », the devis « Statut » select (« Accepté » saves then converts), « Envoyer la demande de paiement » and « Envoyer la
+    « Télécharger PDF », the devis « Statut » select (« Accepté » saves then converts), « Envoyer le devis par e-mail » (*amended 2026-12-18*, was « Envoyer la demande de paiement ») and « Envoyer la
     demande de solde ». Their tooltip, and on a phone the line beneath the item in « Plus d'actions », reads « Fiche à relire. »; they come back
     when the re-read lands or « Réessayer » succeeds. And the note dialog treats a refused save as a failure: « CB / Chèque », « Caisse interne », the split
     collection and « En fin de séjour » keep it open on what was ticked, nothing recorded, its opening kept so « Annuler » still puts the form back

@@ -845,7 +845,7 @@ Rules are numbered for identity; new ones are appended at the end, never inserte
     of the devis then re-reads the money it shows, after the refusal is displayed: « Renvoyer la demande »
     (ledger) and « Envoyer la demande de solde » (action bar) re-read the fiche's finance
     (`reloadReservationFinance`), the installment card's « Envoyer la demande » calls `onMoneyChanged`, the
-    devis « Envoyer la demande de paiement » re-reads the devis, and a request template sent from the fiche's
+    devis « Envoyer la demande de paiement » re-reads the devis _(removed 2026-12-18, see [devis-send-by-email](../devis/devis-send-by-email.md))_, and a request template sent from the fiche's
     e-mail dialog (`EmailManualSendDialog`, rule 26) keeps the refusal on screen and calls the page's
     `onMoneyChanged` (`reloadReservationFinance`); `onSent` stays for a mail that left. The home
     « Échéances de paiement » card is a sender too (audit R9-C1, 2026-10-31): its « Relancer » / « Envoyer la

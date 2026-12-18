@@ -31,7 +31,7 @@ const NAMES = Object.freeze({
   cancellation_notice: 'Avis d’annulation',
   dates_unavailable_notice: 'Dates plus disponibles',
   balance_received: 'Solde reçu',
-  site_quote: 'Devis du site',
+  site_quote: 'Devis',
   session_booking_confirmation: 'Confirmation de séance',
   voucher_use_confirmation: 'Confirmation Mon bain',
   voucher_receipt: 'Bon cadeau',

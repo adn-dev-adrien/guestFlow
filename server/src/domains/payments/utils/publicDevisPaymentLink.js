@@ -7,7 +7,10 @@
  *
  *   returnUrlFor(path)               the site's own URL for a same-origin path, or ''
  *   payRefusal(row)                  [code, messageKey, ...args] when the stay can no longer be paid, else null
+ *   availabilityRefusal(row)         the availability half of payRefusal (no stay rule)
  *   planFor(row)                     { mode, linkType, prepaidReduction, covered }
+ *   planForType(row, linkType)       the same plan for a link type the caller chose
+ *   planOfRow(row)                   planFor for a website devis, the fiche's request type for one typed in the app
  *   amountCentsFor(row, plan)        what a link of that plan charges for the saved devis, in cents
  *   retireOtherPublicLink(id, type)  retires an open link of the other public type (the mode flipped)
  *   ensureLink({ row, plan, provider, redirectUrl }) → the stay's link (reused while it has 24 h left)
@@ -19,7 +22,7 @@ const paymentLinksModel = require('../models/paymentLinksModel');
 const settingsModel = require('../../settings/models/settingsModel');
 const finance = require('../ports/finance');
 const { retireOpenLink } = require('./paymentLinkDeactivation');
-const { ensurePaymentLink } = require('./paymentRequestService');
+const { ensurePaymentLink, resolveRequestType } = require('./paymentRequestService');
 const { resolvePublicPaymentMode, depositPaymentCents, depositPaymentComponents } = require('./publicPaymentMode');
 const { calculateReservationQuote, calculateBaseStayPrice } = require('../../pricing/utils/pricing');
 const { checkChangeover } = require('../../pricing/utils/changeover');
@@ -44,7 +47,7 @@ function returnUrlFor(returnPath) {
  * The stay rule the saved devis breaks today, as `[code, messageKey, ...args]` for `failT`, or null.
  * Same order and wording as the booking request (website-booking publicProjections.stayRuleBreach):
  * the rules may have changed since the request, and nothing is paid yet (fixed at the 2026-10-27
- * audit). An exception the operator grants is sent as a payment link from the fiche, never through
+ * audit). An exception the operator grants is the devis mail sent from the fiche (devis-send-by-email rule 10), never
  * the public route.
  */
 function stayRuleRefusal(row) {
@@ -61,16 +64,18 @@ function stayRuleRefusal(row) {
   return null;
 }
 
-// Re-check availability — nothing is paid yet, so a link can still be refused cleanly.
-function payRefusal(row) {
+// Re-check availability — nothing is paid yet, so a link can still be refused cleanly. The stay rules are apart (devis-send-by-email rule 10).
+function availabilityRefusal(row) {
   const blocked = computeBlockedDates(row.propertyId, row.startDate, row.endDate);
   if (rangeHasBlockedNight(row.startDate, row.endDate, blocked)) return ['DATES_UNAVAILABLE', 'datesUnavailable'];
   // Rule 10bis of domain-privatization — the money is never taken over a conflict the plugin would refuse at the conversion.
   if (staySeams.conversionRefusal(row)) return ['DATES_UNAVAILABLE', 'datesUnavailable'];
   // Rule 17 — the devis's own times against the stays booked since (public-api.md rule 24).
   if (stayTimesRefused(row)) return ['STAY_TIMES_UNAVAILABLE', 'stayTimesUnavailable'];
-  return stayRuleRefusal(row);
+  return null;
 }
+
+const payRefusal = (row) => availabilityRefusal(row) || stayRuleRefusal(row);
 
 const fullCents = (id, row) => devis.fullPaymentCents({ database: db, calc: calculateReservationQuote }, id, row);
 
@@ -79,8 +84,24 @@ const fullCents = (id, row) => devis.fullPaymentCents({ database: db, calc: calc
 // SDK 2.33.0 (specs/gift-vouchers/gift-vouchers.md rule 38) — prepaid money held for this quote pays the earliest amounts first:
 // the link is for what the mode still asks; `covered` says that is nothing.
 function planFor(row) {
+  return planWithMode(row, resolvePublicPaymentMode(db, row.propertyId, depositPaymentCents(db, row.id, row)));
+}
+
+// The plan of a link type chosen by the caller, not by the property's website payment mode (a devis typed in the app).
+function planForType(row, linkType) {
+  return planWithMode(row, linkType === 'deposit' ? 'deposit' : 'full');
+}
+
+// The plan a link of this devis follows: the website's for a website devis; for one typed in the app, the fiche's request type (acompte when it
+// carries one) — but the whole stay when it offers installments: « Payer la totalité » then sits beside « Payer l'acompte » (devis-send-by-email rule 8).
+function planOfRow(row) {
+  if (row.requestOrigin === 'public') return planFor(row);
+  const offersInstallments = Boolean(require('../../pricing/utils/quoteInstallmentDeposit').installmentDepositOf(db, Number(row.id)));
+  return planForType(row, offersInstallments ? 'full' : resolveRequestType(row));
+}
+
+function planWithMode(row, mode) {
   const depositCents = depositPaymentCents(db, row.id, row);
-  const mode = resolvePublicPaymentMode(db, row.propertyId, depositCents);
   let prepaidReduction = 0;
   let covered = false;
   if (finance.heldPrepaidCents(row.id) > 0) {
@@ -111,7 +132,7 @@ const isPublicLink = (link) => Boolean(link) && PUBLIC_ORIGINS.includes(link.ori
 
 // The open public links that « Payer » would no longer mint as they are: the plan's own type at another amount, or the other type.
 function mismatchedPublicLinks(row, openLinks) {
-  const plan = planFor(row);
+  const plan = planOfRow(row);
   const expected = amountCentsFor(row, plan);
   return (openLinks || []).filter((l) => l.status === 'open' && isPublicLink(l)
     && (l.type !== plan.linkType || Number(l.amountCents) !== expected));
@@ -151,4 +172,4 @@ function ensureInstallmentDepositLink({ row, provider, redirectUrl }) {
   }, Number(row.id));
 }
 
-module.exports = { returnUrlFor, payRefusal, planFor, amountCentsFor, retireOtherPublicLink, isPublicLink, mismatchedPublicLinks, ensureLink, ensureInstallmentDepositLink };
+module.exports = { returnUrlFor, availabilityRefusal, payRefusal, planFor, planForType, planOfRow, amountCentsFor, retireOtherPublicLink, isPublicLink, mismatchedPublicLinks, ensureLink, ensureInstallmentDepositLink };

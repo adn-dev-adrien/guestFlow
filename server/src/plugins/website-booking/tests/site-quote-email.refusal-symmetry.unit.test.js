@@ -1,6 +1,8 @@
 require('./isolatedDb');
 // specs/emails/site-quote-email.md rule 5 (loop r3, RL3-5) — the preview, the manual send and the automatic dispatch share ONE
 // refusal (`siteQuoteMail.siteQuoteRefusal`): a mail that cannot leave shows why in the preview, and the send answers the same.
+// A sent or app-typed devis is no longer refused to the operator's hand (devis-send-by-email rule 13); the automatic mail keeps both
+// (devis-send-by-email.eligibility.unit.test.js).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./siteQuoteFixtures');
@@ -16,23 +18,17 @@ function closedCases() {
 
   const converted = f.siteDevis('sym-converted').id;
   f.db.prepare("UPDATE reservations SET devisStatus = 'converted', convertedReservationId = 99999 WHERE id = ?").run(converted);
-  const handled = f.siteDevis('sym-handled').id;
-  f.db.prepare("UPDATE reservations SET devisStatus = 'sent' WHERE id = ?").run(handled);
-  const operator = f.siteDevis('sym-operator').id;
-  f.db.prepare('UPDATE reservations SET requestOrigin = NULL WHERE id = ?').run(operator);
   // date-literal-ok: a stay far in the future, nothing compares it with today
   const reservation = Number(f.db.prepare("INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults, finalPrice, platform) VALUES ('reservation', ?, ?, '2029-05-01', '2029-05-03', 2, 300, 'direct')")
     .run(f.pid, other).lastInsertRowid);
   return [
     ['dates taken', taken, /Ces dates ne sont plus disponibles/],
     ['converted', converted, /devenu une réservation/],
-    ['handled', handled, /déjà été envoyé ou accepté/],
-    ['operator devis', operator, /ne vient pas du site/],
     ['reservation', reservation, /ne part que pour un devis du site/],
   ];
 }
 
-test('rule 5: preview refusal = send answer, over a reservation, a converted devis, an operator devis, a handled devis and taken dates; no mail goes', async () => {
+test('rule 5: preview refusal = send answer, over a reservation, a converted devis and taken dates; no mail goes', async () => {
   f.setMode('manual');
   const { deps } = f.senderDeps();
   const { controller, mails } = f.manualController(deps);

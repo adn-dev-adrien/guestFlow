@@ -257,7 +257,7 @@ Other facts the design rests on:
       the plugin registry, so the console renders the page without loading the instance's plugins.
     - The card loses its « Origine publique du site » field (rule 15).
 18. **The fiche buttons are core and follow the server.**
-    - « Envoyer la demande de paiement » (devis) and « Envoyer la demande de solde » (direct
+    - « Envoyer la demande de paiement » (devis; *amended 2026-12-18*: replaced by « Envoyer le devis par e-mail », shown with or without a provider, see [devis-send-by-email](../devis/devis-send-by-email.md)) and « Envoyer la demande de solde » (direct
       reservation with a positive unpaid balance) show when `onlinePayment` is non-null. They no longer
       ask `usePlugin(ONLINE_PAYMENT)`. `GET /api/devis/:id` carries `onlinePayment` too.
     - Their messages name the provider label instead of hard-coding Qonto.

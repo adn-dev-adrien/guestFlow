@@ -127,7 +127,7 @@ const BAR_POLICY = {
   Statut: 'held',
   'Langue du devis': 'free', // a typed field of the devis, kept by the switch's own setForm(prev => …)
   'Télécharger PDF': 'held',
-  'Envoyer la demande de paiement': 'held',
+  'Envoyer le devis par e-mail': 'held',
   'Envoyer la demande de solde': 'held',
   'Annuler le séjour': 'held',
   Supprimer: 'held',
@@ -167,7 +167,7 @@ const OUTSIDE_POLICY = [
   [/onClose=\{closeCreateClient\}|onSubmit=\{handleSaveClient\}/, 'client dialog (opened from inside the fieldset only)'],
   [/onStay=|onDiscard=/, 'leave dialog'],
   [/onSaveAndQuit=/, 'held (saveDisabledReason while saveBlocked)'],
-  [/onClose=\{\(\) => setEmailSendOpen|onMoneyChanged=/, 'email dialog (no stay write)'],
+  [/onClose=\{\(\) => setEmailSendOpen|onMoneyChanged=|onSent=/, 'email dialog (no stay write)'],
   [/onClose=\{\(\) => setBarDialogKey/, 'plugin bar dialog (no stay write)'],
   [/onClose=\{\(\) => setCancelDialogOpen|onConfirm=\{handleCancelReservation\}/, 'cancel dialog (opener held)'],
   // specs/reservations/manual-price-on-placement-change.md rules 12-13 — sets the draft's manual price or puts its placement back; no stay write.

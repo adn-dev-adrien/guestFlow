@@ -116,7 +116,7 @@ booking is settled by the platform and carries no such promise.
     régler : {{finalPrice}} », the Qonto link (`{{paymentLink}}` / `{{#if hasPaymentLink}}`), and the
     same dates-are-not-held sentence. Registered as event-triggered (host action) and as a payment
     template, so no cron may ever auto-send it — money is never chased automatically.
-12. **The fiche's button reads « Envoyer la demande de paiement »** and reports what was actually sent
+12. _(Amended 2026-12-18: the devis button is now « Envoyer le devis par e-mail », see [devis-send-by-email](../devis/devis-send-by-email.md); « Envoyer la demande de paiement » no longer exists on a devis.)_ **The fiche's button reads « Envoyer la demande de paiement »** and reports what was actually sent
     (acompte or paiement intégral). It no longer promises an acompte a last-minute devis does not have.
 13. **The email announces what the link charges.** _(Amended 2026-08-20, during implementation: the
     guard first written here was unnecessary — the acompte reminder is anchored on `depositDueDate`,

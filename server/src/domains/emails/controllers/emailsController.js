@@ -319,16 +319,16 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     if (template.stableKey === SITE_QUOTE_KEY) {
       const siteQuote = require('../utils/siteQuoteMail');
       // Rule 5 — preview and send judge the same: a mail that cannot leave shows why, and « Envoyer » is off.
-      siteQuoteRefusal = siteQuote.siteQuoteRefusal(graph.reservation, graph.client, localTodayIso());
+      siteQuoteRefusal = siteQuote.siteQuoteRefusal(graph.reservation, graph.client, localTodayIso(), { manual: true });
       const stored = extra.paymentLink || null;
       // Rule 14f — nothing is minted by a preview: the link only the send will create is shown as a placeholder.
-      const type = stored ? stored.type : (extra.atSend ? null : siteQuote.canMint(reservationId));
+      const type = stored ? stored.type : (extra.atSend ? null : siteQuote.canMint(reservationId, { manual: true }));
       const shown = stored ? { url: stored.url, expiresAt: stored.expiresAt, amountCents: stored.amountCents, type, installmentDeposit: stored.installmentDeposit || null } : null;
       const placeholder = !stored && !extra.atSend && type ? {
         url: LINK_AT_SEND, validUntil: VALID_UNTIL_AT_SEND, type,
-        installmentDeposit: siteQuote.canMintInstallmentDeposit(reservationId) ? { url: DEPOSIT_LINK_AT_SEND } : null,
+        installmentDeposit: siteQuote.canMintInstallmentDeposit(reservationId, { manual: true }) ? { url: DEPOSIT_LINK_AT_SEND } : null,
       } : null;
-      const added = siteQuote.contextExtras({ devisId: reservationId, lang: useLang, link: shown, placeholder });
+      const added = siteQuote.contextExtras({ devisId: reservationId, lang: useLang, link: shown, placeholder, manual: true });
       Object.assign(context.vars, added.vars);
       Object.assign(context.flags, added.flags);
     }
@@ -449,7 +449,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     const siteQuote = isSiteQuote ? require('../utils/siteQuoteMail') : null;
     if (isSiteQuote) {
       const row = siteQuote.loadRow(reservationId);
-      const closed = siteQuote.siteQuoteRefusal(row, siteQuote.loadClient(row), localTodayIso());
+      const closed = siteQuote.siteQuoteRefusal(row, siteQuote.loadClient(row), localTodayIso(), { manual: true });
       if (closed) return res.status(closed.httpStatus).json({ error: closed.error, message: closed.message });
     }
 
@@ -502,7 +502,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       } else if (isSiteQuote) {
         // Rule 14f — minted now, at the operator's click, never when the row was queued, and only when the text that
         // leaves carries the link: one the operator took out is neither minted nor recorded as a request sent.
-        if (quoteTextCarriesLink(wanted, overrides, stayLinks, mailLangOf(wanted, wantedGraph, lang))) paymentLink = await siteQuote.resolveLink(Number(reservationId));
+        if (quoteTextCarriesLink(wanted, overrides, stayLinks, mailLangOf(wanted, wantedGraph, lang))) paymentLink = await siteQuote.resolveLink(Number(reservationId), { manual: true });
       }
     } catch (err) {
       return res.status(err.httpStatus || 502).json({ error: err.error || 'PAYMENT_LINK_FAILED', message: err.message || 'Lien de paiement impossible.' });
@@ -602,7 +602,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       // Rule 14d — a quote the operator sent is an operator act: the request is no longer « untouched » (not rewritten by a later request, not purged).
       if (isSiteQuote) {
         require('../ports/devis').markOperatorSeen(Number(reservationId));
-        siteQuote.recordSent(Number(reservationId));
+        siteQuote.markSent(Number(reservationId));
       }
       return res.json({ ok: true, emailLogId: row.id, sentAt: row.sentAt });
     } catch (err) {

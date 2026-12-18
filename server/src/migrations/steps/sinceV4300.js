@@ -14,6 +14,7 @@
  *   stored body still equal to the previous shipped copy is rewritten (the template seed is insert-only).
  * - specs/payments/deposit-blocks-the-dates.md rules 28-29: the payment e-mail templates still holding a shipped « avant le » date or the old
  *   « dates bloquées » sentence get « jusqu'au » and the single dates sentence (an edited template is left alone and named in the log).
+ * - specs/devis/devis-send-by-email.md rule 6a: the quote template's default choices block puts each link under its option; the template is named « Devis ».
  * - specs/emails/guest-email-sequence.md rule 40: the Wi-Fi blocks leave every stored e-mail template and the `noWifi` /
  *   `wifiParagraph` stay texts are deleted.
  */
@@ -63,6 +64,8 @@ function run(db) {
 
   const { updated } = require('../paymentDueUntilWordingMigration').runPaymentDueUntilWordingMigration(db);
   if (updated.length) console.log(`[migration:payment-due-until-wording] templates updated (${updated.join(', ')})`);
+
+  if (require('../quoteChoicesLinkPlacementMigration').runQuoteChoicesLinkPlacementMigration(db).updated) console.log('[migration:quote-choices-link-placement] site_quote updated');
 }
 
 module.exports = { run };

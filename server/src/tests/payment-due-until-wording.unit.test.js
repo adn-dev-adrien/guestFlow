@@ -4,9 +4,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { DEFAULT_TEMPLATES, QUOTE_SCHEDULE_OLD, QUOTE_SCHEDULE_PREVIOUS } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const { DEFAULT_TEMPLATES, QUOTE_SCHEDULE_OLD, QUOTE_SCHEDULE_PREVIOUS, QUOTE_SCHEDULE_NEW, QUOTE_CHOICES_FR, QUOTE_CHOICES_EN, QUOTE_CHOICES_PREVIOUS } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 const { datesNotHeldSentence } = require('../domains/emails/utils/datesNotHeldSentence');
 const { runPaymentDueUntilWordingMigration } = require('../migrations/paymentDueUntilWordingMigration');
+const { runQuoteChoicesLinkPlacementMigration } = require('../migrations/quoteChoicesLinkPlacementMigration');
 
 const byKey = (key) => DEFAULT_TEMPLATES.find((t) => t.stableKey === key);
 
@@ -34,7 +35,7 @@ test('no shipped payment template says « avant le » / « before » a payment d
 
 function seed(rows) {
   const db = new Database(':memory:');
-  db.exec('CREATE TABLE email_templates (id INTEGER PRIMARY KEY, stableKey TEXT, subject TEXT, subjectEn TEXT, body TEXT, bodyEn TEXT)');
+  db.exec('CREATE TABLE email_templates (id INTEGER PRIMARY KEY, stableKey TEXT, name TEXT, subject TEXT, subjectEn TEXT, body TEXT, bodyEn TEXT)');
   const insert = db.prepare('INSERT INTO email_templates (stableKey, subject, subjectEn, body, bodyEn) VALUES (?, ?, ?, ?, ?)');
   for (const r of rows) insert.run(r.stableKey, r.subject, r.subjectEn, r.body, r.bodyEn);
   return db;
@@ -60,10 +61,10 @@ const OLD = {
   site_quote: (t) => ({
     body: t.body.replace('{{datesNotHeldNotice}}', 'Vos dates ne sont pas encore bloquées : elles le seront {{#if isSinglePayment}}au règlement du séjour{{else}}au règlement de l\'acompte{{/if}}.')
       .replace('jusqu\'au {{quoteFullDueDate}}', 'avant le {{quoteFullDueDate}}')
-      .replace(/Pour choisir le paiement en plusieurs fois[^\n]*/, QUOTE_SCHEDULE_PREVIOUS.fr.split('\n')[2]),
+      .replace(QUOTE_CHOICES_FR, QUOTE_CHOICES_PREVIOUS.fr.replace(QUOTE_SCHEDULE_NEW.fr, QUOTE_SCHEDULE_PREVIOUS.fr)),
     bodyEn: t.bodyEn.replace('{{datesNotHeldNotice}}', 'Your dates are not held yet: they will be once {{#if isSinglePayment}}the stay is paid{{else}}the deposit is paid{{/if}}.')
       .replace('due by {{quoteFullDueDate}}', 'before {{quoteFullDueDate}}')
-      .replace(/To choose the instalments[^\n]*/, QUOTE_SCHEDULE_PREVIOUS.en.split('\n')[2]),
+      .replace(QUOTE_CHOICES_EN, QUOTE_CHOICES_PREVIOUS.en.replace(QUOTE_SCHEDULE_NEW.en, QUOTE_SCHEDULE_PREVIOUS.en)),
   }),
   full_request: (t) => ({
     body: t.body.replace(datesNotHeldSentence('stay', 'fr'), 'Important : le règlement bloque vos dates. Tant qu\'il n\'est pas payé, les dates restent disponibles et peuvent être réservées par un autre client.'),
@@ -82,6 +83,7 @@ test('the boot step brings every old shipped template to the current default, an
   const first = runPaymentDueUntilWordingMigration(db);
   assert.equal(first.updated.length, rows.length);
   assert.deepEqual(first.edited, []);
+  runQuoteChoicesLinkPlacementMigration(db); // the quote's choices block moves after the wording swap, as at boot
   for (const { stableKey } of rows) {
     const t = byKey(stableKey);
     assert.deepEqual(db.prepare('SELECT subject, subjectEn, body, bodyEn FROM email_templates WHERE stableKey = ?').get(stableKey),

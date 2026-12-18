@@ -130,15 +130,6 @@ test('rule 50 — the solde request of the action bar refused as already paid re
   await waitFor(() => expect(api.getReservation.mock.calls.length).toBeGreaterThan(reads));
 });
 
-test('rule 50 — the devis payment request refused as already paid re-reads the devis', async () => {
-  let reads = null;
-  api.sendPaymentRequestEmail.mockImplementation(async () => { reads = api.getDevisById.mock.calls.length; throw paidBooked(); });
-  openAt('/reservations/new?mode=devis&devisId=77', '/reservations/new');
-  fireEvent.click(await screen.findByRole('button', { name: 'Envoyer la demande de paiement' }));
-  await waitFor(() => expect(dialogs.alert).toHaveBeenCalledWith(expect.objectContaining({ message: PAID_BOOKED })));
-  await waitFor(() => expect(api.getDevisById.mock.calls.length).toBeGreaterThan(reads));
-});
-
 test('rule 50 — a request e-mail sent from the fiche dialog and refused as already paid re-reads the fiche finance', async () => {
   api.getEmailTemplates.mockResolvedValue([{ id: 30, name: 'Demande de solde', enabled: 1 }]);
   api.previewEmail.mockResolvedValue({ to: 'guest@example.test', subject: 'Votre solde', body: 'Bonjour', missingVariables: [] });
