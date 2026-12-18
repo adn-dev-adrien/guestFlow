@@ -2,30 +2,24 @@
 // de-duplication (rule 20: French numbers compared by their national form), the validation of every copied row (rule 20), the cap of 20, fill-empty-only, the position conflict, a second run that does nothing, the old keys kept.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
-const fs = require('fs');
-const path = require('path');
 
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || Buffer.alloc(32, 7).toString('base64');
 
 const { MIGRATIONS, shareEstateFacts, unionOfContacts } = require('../migrations');
 const { runPluginMigrations } = require('../../sdk/pluginMigrations');
-const { refreshReadViews } = require('../../../db/readViews');
+const { testDb, settings: seedSettings, property, insertRow } = require('../../../tests/testDb');
 
-const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
 const ID = 'establishment_shared_facts_v1';
 
 /** Production before this release: the core columns exist (database.js), the Studio's values sit in the plugin's tables. */
 function legacyDb({ lodgings = [], baths = [], settings = {} } = {}) {
-  const db = new Database(':memory:');
-  db.exec(SCHEMA);
-  refreshReadViews(db);
-  db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
-  db.exec('INSERT INTO app_settings (id) VALUES (1)');
-  db.exec('CREATE TABLE IF NOT EXISTS resources (id INTEGER PRIMARY KEY, name TEXT, priceType TEXT, price REAL, quantity INTEGER)');
+  const db = testDb();
+  seedSettings(db);
   db.exec('CREATE TABLE IF NOT EXISTS plugin_settings (plugin_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT, PRIMARY KEY (plugin_id, key))');
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja'), (2, 'L''Estiva'), (3, 'Anemone')").run();
-  db.prepare("INSERT INTO resources (id, name, priceType, price, quantity) VALUES (5, 'Bain nordique', 'per_hour', 30, 1)").run();
+  property(db, { id: 1, name: 'La Granja' });
+  property(db, { id: 2, name: 'L\'Estiva' });
+  property(db, { id: 3, name: 'Anemone' });
+  insertRow(db, 'resources', { id: 5, name: 'Bain nordique', priceType: 'per_hour', price: 30, quantity: 1 });
   runPluginMigrations(db, 'guest-app', MIGRATIONS.filter((m) => m.name !== ID));
   const put = db.prepare('INSERT INTO guest_app_subject_values (type, instanceId, valuesJson) VALUES (?, ?, ?)');
   lodgings.forEach(([id, contacts]) => put.run('lodging', String(id), JSON.stringify({ enabled: true, contacts })));

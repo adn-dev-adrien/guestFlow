@@ -2,9 +2,6 @@
 // idempotent, run once by migration id, the old columns kept, `lodgingCode` and `bookletSeededAt` staying where they are.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs');
-const path = require('path');
-const Database = require('better-sqlite3');
 
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || Buffer.alloc(32, 7).toString('base64');
 
@@ -13,30 +10,19 @@ const { runPluginMigrations } = require('../../sdk/pluginMigrations');
 const createLodgingsModel = require('../models/lodgingsModel');
 const createBathSpacesModel = require('../models/bathSpacesModel');
 const createSubjectValuesModel = require('../models/subjectValuesModel');
-const { refreshReadViews } = require('../../../db/readViews');
+const { testDb, property, insertRow } = require('../../../tests/testDb');
 
-const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
 const NEW = 'guest_app_subject_values_v12';
 // specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 18 — the migration after the copy, which reads this table: left for the suites of its own.
 const LATER = 'establishment_shared_facts_v1';
 
-/** What database.js adds to app_settings before any plugin migration runs. */
-function addCoreColumns(db) {
-  const have = db.prepare('PRAGMA table_info(app_settings)').all().map((c) => c.name);
-  ['guestContactsJson TEXT NOT NULL DEFAULT \'[]\'', "arrivalName TEXT NOT NULL DEFAULT ''", "arrivalGooglePlaceId TEXT NOT NULL DEFAULT ''", "companyPosition TEXT NOT NULL DEFAULT ''"]
-    .filter((column) => !have.includes(column.split(' ')[0])).forEach((column) => db.exec(`ALTER TABLE app_settings ADD COLUMN ${column}`));
-}
-
 /** A database as production holds it before this release: every migration but the copy has run, and the old tables hold rows. */
 function legacyDb() {
-  const db = new Database(':memory:');
-  db.exec(SCHEMA);
-  refreshReadViews(db);
-  db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
-  addCoreColumns(db);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja'), (2, 'L''Estiva'), (3, 'Vide')").run();
-  db.exec("CREATE TABLE IF NOT EXISTS resources (id INTEGER PRIMARY KEY, name TEXT, priceType TEXT, price REAL, quantity INTEGER)");
-  db.prepare("INSERT INTO resources (id, name, priceType, price, quantity) VALUES (5, 'Bain nordique', 'per_hour', 30, 1)").run();
+  const db = testDb();
+  property(db, { id: 1, name: 'La Granja' });
+  property(db, { id: 2, name: 'L\'Estiva' });
+  property(db, { id: 3, name: 'Vide' });
+  insertRow(db, 'resources', { id: 5, name: 'Bain nordique', priceType: 'per_hour', price: 30, quantity: 1 });
   runPluginMigrations(db, 'guest-app', MIGRATIONS.filter((m) => m.name !== NEW && m.name !== LATER));
   db.prepare(`INSERT INTO guest_app_lodgings (propertyId, enabled, lodgingCode, heroMediaId, modulesJson, wifiAvailable, wifiNetwork, wifiPasswordEncrypted, wifiNote, contactsJson, bookletSeededAt)
     VALUES (1, 1, 'CODE-ONE', 7, ?, 1, 'Granja', 'enc:v1:AAAA:BBBB:CCCC', 'Salon', ?, '2026-01-01T00:00:00.000Z')`) // date-literal-ok: a stamp copied as it is, never compared with today
@@ -107,11 +93,7 @@ test('rule 25: the copy is idempotent, and never overwrites what the new store a
 });
 
 test('rule 25: a database with nothing to copy — a fresh install — migrates to an empty store', () => {
-  const db = new Database(':memory:');
-  db.exec(SCHEMA);
-  refreshReadViews(db);
-  db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
-  addCoreColumns(db);
+  const db = testDb();
   migrate(db);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM guest_app_subject_values').get().n, 0);
 });
