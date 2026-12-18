@@ -8,6 +8,36 @@ export const DEVIS_STATUS_OPTIONS = [
   { value: 'accepted', label: 'Accepté' },
 ];
 
+// What a devis or a brand-new stay starts with: nothing paid, nothing collected.
+export const UNPAID_STAY_FORM_FIELDS = {
+  depositPaid: false,
+  depositPaidDate: '',
+  balancePaid: false,
+  balancePaidDate: '',
+  complementPaid: false,
+  complementPaidDate: '',
+  complementPaidCash: false,
+  endOfStayComplementAmount: 0,
+  endOfStayComplementPaid: false,
+  endOfStayComplementPaidDate: '',
+  endOfStayComplementPaidCash: false,
+  endOfStayComplementDetail: null,
+  midStaySettledNotes: null,
+  arrivalPayment: null,
+  complementDeferredToCheckout: false,
+  checkoutComplement: null,
+  complementAmountOverride: '',
+  endOfStayComplementAmountOverride: '',
+  endOfStayComplementAmountAuto: 0,
+  complementAdjustment: null,
+  platformCommissionAmount: '',
+  acompteCommissionAmount: '',
+  platformGrossAmount: '',
+  platformPayoutAmount: '',
+  platformTouristTaxAmount: '',
+  platformOptionsAmount: '',
+};
+
 export function formatDate(y, m, d) {
   return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
