@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/session-booking-billing-address` |
 | **Created** | 2026-12-18 |
 | **Author** | Adrien |

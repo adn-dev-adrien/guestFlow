@@ -107,7 +107,7 @@ if (requirePlugins(['hourly-resources'])) {
     return fx.db.prepare('SELECT bookingId FROM resource_session_orders WHERE ref = ?').get(ref).bookingId;
   }
 
-  test('rule 7 — the invoice request sends the booking\'s country as Qonto\'s `country_code`, FR without one', async () => {
+  test('rules 7, 8 — the invoice request sends the booking\'s country as Qonto\'s `country_code`, FR without one; a client with no address still goes with empty fields (the issuer\'s « . » covers them)', async () => {
     const { seed, book, card } = require('../plugins/hourly-resources/tests/standaloneBookingFixture');
     const { createInvoicing } = require('../plugins/hourly-resources/invoicing');
     const countryOf = async (country) => {
@@ -121,8 +121,8 @@ if (requirePlugins(['hourly-resources'])) {
       if (country) db.prepare('UPDATE resource_bookings SET billingCountry = ? WHERE id = ?').run(country, id);
       model.recordPayment(id, { tenders: card(12000) });
       await invoicing.issue(id);
-      return calls.map((request) => request.client.countryCode);
+      return calls.map((request) => [request.client.countryCode, request.client.street]);
     };
-    assert.deepEqual([await countryOf('BE'), await countryOf(null)], [['BE'], ['FR']]);
+    assert.deepEqual([await countryOf('BE'), await countryOf(null)], [[['BE', '']], [['FR', '']]]);
   });
 }
