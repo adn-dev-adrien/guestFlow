@@ -754,6 +754,41 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
             eventList.map((event) => ({ sourceId: source.id, eventUid: event.uid })),
           );
 
+          // Resolve the iCal client only where it is actually persisted (insert branches);
+          // updates never relink clientId, so resolving it elsewhere would orphan clients.
+          const importNewStay = (event, eventHash, summaryNormalized, notes) => {
+            const clientId = getOrCreateIcalClient(parseGuestName(event.summary, event.description), source.platformLabel || source.name);
+            const result = insertReservation.run(
+              source.propertyId,
+              clientId,
+              event.startDate,
+              event.endDate,
+              event.adults,
+              property.defaultCheckIn || '15:00',
+              property.defaultCheckOut || '10:00',
+              platformName,
+              payoutDueDateFor(event.endDate),
+              source.platformKey,
+              source.id,
+              event.uid,
+              notes,
+              property.defaultCautionAmount || 0,
+              event.summary,
+            );
+            const reservationId = Number(result.lastInsertRowid);
+            markReadsSaleLines(database, reservationId);
+            applyPropertyOptionDefaults(reservationId, source.propertyId, {
+              startDate: event.startDate,
+              endDate: event.endDate,
+              checkInTime: property.defaultCheckIn || '15:00',
+              checkOutTime: property.defaultCheckOut || '10:00',
+              adults: event.adults,
+            });
+            assignReservationNumberIfMissing(database, reservationId);
+            upsertMapping.run(source.id, event.uid, reservationId, eventHash, event.startDate, event.endDate, summaryNormalized);
+            return reservationId;
+          };
+
           for (const event of eventList) {
             // A stay this source used to relay, now owned by the channel's native feed (rule 2):
             // never re-import it while this (retired) source is still active.
@@ -917,37 +952,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
             }
 
             if (!mapping) {
-              // Resolve the iCal client only where it is actually persisted (insert branches);
-              // updates never relink clientId, so resolving it elsewhere would orphan clients.
-              const clientId = getOrCreateIcalClient(parseGuestName(event.summary, event.description), source.platformLabel || source.name);
-              const result = insertReservation.run(
-                source.propertyId,
-                clientId,
-                event.startDate,
-                event.endDate,
-                event.adults,
-                property.defaultCheckIn || '15:00',
-                property.defaultCheckOut || '10:00',
-                platformName,
-                payoutDueDateFor(event.endDate),
-                source.platformKey,
-                source.id,
-                event.uid,
-                notes,
-                property.defaultCautionAmount || 0,
-                event.summary,
-              );
-              const reservationId = Number(result.lastInsertRowid);
-              markReadsSaleLines(database, reservationId);
-              applyPropertyOptionDefaults(reservationId, source.propertyId, {
-                startDate: event.startDate,
-                endDate: event.endDate,
-                checkInTime: property.defaultCheckIn || '15:00',
-                checkOutTime: property.defaultCheckOut || '10:00',
-                adults: event.adults,
-              });
-              assignReservationNumberIfMissing(database, reservationId);
-              upsertMapping.run(source.id, event.uid, reservationId, eventHash, event.startDate, event.endDate, summaryNormalized);
+              const reservationId = importNewStay(event, eventHash, summaryNormalized, notes);
               addReservationHistoryEntry(reservationId, 'create', buildIcalCreationHistoryChanges(source, event.uid));
               if (bookingConflict && markConflict) {
                 markConflict.run(new Date().toISOString(), reservationId);
@@ -967,35 +972,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
               continue;
             }
             if (!mappedReservation) {
-              const clientId = getOrCreateIcalClient(parseGuestName(event.summary, event.description), source.platformLabel || source.name);
-              const result = insertReservation.run(
-                source.propertyId,
-                clientId,
-                event.startDate,
-                event.endDate,
-                event.adults,
-                property.defaultCheckIn || '15:00',
-                property.defaultCheckOut || '10:00',
-                platformName,
-                payoutDueDateFor(event.endDate),
-                source.platformKey,
-                source.id,
-                event.uid,
-                notes,
-                property.defaultCautionAmount || 0,
-                event.summary,
-              );
-              const reservationId = Number(result.lastInsertRowid);
-              markReadsSaleLines(database, reservationId);
-              applyPropertyOptionDefaults(reservationId, source.propertyId, {
-                startDate: event.startDate,
-                endDate: event.endDate,
-                checkInTime: property.defaultCheckIn || '15:00',
-                checkOutTime: property.defaultCheckOut || '10:00',
-                adults: event.adults,
-              });
-              assignReservationNumberIfMissing(database, reservationId);
-              upsertMapping.run(source.id, event.uid, reservationId, eventHash, event.startDate, event.endDate, summaryNormalized);
+              const reservationId = importNewStay(event, eventHash, summaryNormalized, notes);
               if (previousUid && previousUid !== event.uid) {
                 deleteMapping.run(source.id, previousUid);
               }
