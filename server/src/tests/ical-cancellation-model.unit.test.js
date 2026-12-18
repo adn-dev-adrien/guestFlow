@@ -1,45 +1,17 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const icalCancellationModel = require('../domains/calendar/models/icalCancellationModel');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property, client } = require('./testDb');
 
 // Pins the contract of the iCal cancellation approval model
 // (specs/platforms/ical-cancellation-approval.md §3, §4, §5).
 
-const DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT);
-  CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, name TEXT, emptyFeedStreak INTEGER NOT NULL DEFAULT 0);
-  CREATE TABLE ical_import_events (
-    sourceId INTEGER, eventUid TEXT, reservationId INTEGER, eventHash TEXT,
-    startDate TEXT, endDate TEXT, summaryNormalized TEXT, lastSeenAt TEXT,
-    UNIQUE(sourceId, eventUid)
-  );
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, clientId INTEGER,
-    startDate TEXT, endDate TEXT, sourceType TEXT, icalSyncLocked INTEGER
-  );
-  CREATE TABLE reservation_history (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, eventType TEXT, changedFields TEXT);
-  CREATE TABLE ical_cancellation_alerts (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    reservationId INTEGER NOT NULL,
-    sourceId INTEGER NOT NULL,
-    eventUid TEXT NOT NULL,
-    detectedAt TEXT NOT NULL DEFAULT (datetime('now')),
-    acknowledgedAt TEXT,
-    outcome TEXT
-  );
-`;
-
 function freshModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte du moulin')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
-  db.prepare("INSERT INTO ical_sources (id, name) VALUES (1, 'Airbnb')").run();
+  const db = testDb();
+  property(db, { id: 1, name: 'Gîte du moulin' });
+  client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' });
+  insertRow(db, 'ical_sources', { id: 1, propertyId: 1, name: 'Airbnb', url: 'http://airbnb.test/ical', platformKey: 'airbnb', platformLabel: 'Airbnb' });
   db.prepare(`
     INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, sourceType, icalSyncLocked)
     VALUES (10, 1, 1, '2026-07-10', '2026-07-13', 'ical', 0)
@@ -66,7 +38,7 @@ test('recordPending: inserts a new row when no pending row exists for the reserv
 
 test('recordPending: UPDATES the existing pending row when another source drops the same reservation', () => {
   const { db, model } = freshModel();
-  db.prepare("INSERT INTO ical_sources (id, name) VALUES (2, 'Booking')").run();
+  insertRow(db, 'ical_sources', { id: 2, propertyId: 1, name: 'Booking', url: 'http://booking.test/ical', platformKey: 'booking', platformLabel: 'Booking' });
   model.recordPending({ reservationId: 10, sourceId: 1, eventUid: 'E1' });
   const r2 = model.recordPending({ reservationId: 10, sourceId: 2, eventUid: 'X42' });
   assert.ok(r2.updated);

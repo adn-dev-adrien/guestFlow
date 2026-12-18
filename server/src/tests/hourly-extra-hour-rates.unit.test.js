@@ -17,7 +17,7 @@ const NEEDS_PLUGIN = { skip: skipWithout(['hourly-resources']) };
 const resourcesController = require('../domains/catalogue/controllers/resourcesController');
 const resourcesModel = require('../domains/catalogue/models/resourcesModel');
 const db = require('../database');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property } = require('./testDb');
 
 const session = (start, end) => [{ date: '2030-01-01', start, end }]; // date-literal-ok: the suite runs on its own clock, never the real today
 const OUTSIDE = {

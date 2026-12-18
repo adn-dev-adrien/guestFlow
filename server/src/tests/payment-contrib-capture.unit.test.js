@@ -1,82 +1,21 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { captureContribsOnFlip, clearContribsOnUnflip } = require('../domains/payments/utils/forceItemContribsCapture');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, settings, property, client, option } = require('./testDb');
 
 // Per-line per-bucket contribution capture (spec force-item-to-complement.md).
 // Drives `captureContribsOnFlip` directly with a minimal in-memory schema; verifies the
 // distribution rules + the conservation invariant.
 
 function createDb({ withTax = false } = {}) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
-      id INTEGER PRIMARY KEY, name TEXT NOT NULL,
-      depositPercent REAL DEFAULT 30, depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,
-      defaultCheckIn TEXT DEFAULT '15:00', defaultCheckOut TEXT DEFAULT '10:00',
-      touristTaxPerDayPerPerson REAL DEFAULT 0, touristTaxMode TEXT DEFAULT 'per_day_per_person',
-      touristTaxPercentage REAL DEFAULT 0, touristTaxDepartmentPercentage REAL DEFAULT 0, touristTaxFixedAmount REAL DEFAULT 0,
-      basePriceIncludedGuests INTEGER DEFAULT 0, extraGuestPrice REAL DEFAULT 0
-    );
-    CREATE TABLE pricing_rules (
-      id INTEGER PRIMARY KEY, propertyId INTEGER NOT NULL, label TEXT DEFAULT 'Standard',
-      pricePerNight REAL NOT NULL DEFAULT 100, pricingMode TEXT NOT NULL DEFAULT 'fixed',
-      progressiveTiers TEXT NOT NULL DEFAULT '[]', dateRanges TEXT NOT NULL DEFAULT '[]',
-      color TEXT NOT NULL DEFAULT '#1976d2', startDate TEXT, endDate TEXT, minNights INTEGER DEFAULT 1
-    );
-    CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT NOT NULL, priceType TEXT DEFAULT 'per_stay', price REAL DEFAULT 0, optionProgressiveTiers TEXT DEFAULT '[]', autoOptionType TEXT, autoEnabled INTEGER DEFAULT 0, autoPricingMode TEXT DEFAULT 'fixed', autoFullNightThreshold TEXT);
-    CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, quantity INTEGER DEFAULT 0, price REAL DEFAULT 0, priceType TEXT DEFAULT 'per_stay', isComplex INTEGER DEFAULT 0, propertyIds TEXT DEFAULT '[]');
-    CREATE TABLE property_resource_prices (propertyId INTEGER, resourceId INTEGER, price REAL, freeMinutes INTEGER DEFAULT 0, PRIMARY KEY (propertyId, resourceId));
-    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL NOT NULL DEFAULT 10);
-    CREATE TABLE reservations (
-      id INTEGER PRIMARY KEY, propertyId INTEGER, clientId INTEGER,
-      startDate TEXT, endDate TEXT, checkInTime TEXT DEFAULT '15:00', checkOutTime TEXT DEFAULT '10:00',
-      adults INTEGER, children INTEGER DEFAULT 0, teens INTEGER DEFAULT 0, babies INTEGER DEFAULT 0,
-      discountPercent REAL DEFAULT 0, customPrice REAL, finalPrice REAL, totalPrice REAL,
-      depositAmount REAL DEFAULT 0, balanceAmount REAL DEFAULT 0, complementAmount REAL DEFAULT 0,
-      depositPaid INTEGER DEFAULT 0, balancePaid INTEGER DEFAULT 0, complementPaid INTEGER DEFAULT 0,
-      depositPaidDate TEXT, balancePaidDate TEXT, complementPaidDate TEXT,
-      touristTaxTotal REAL DEFAULT 0, touristTaxRate REAL DEFAULT 0, platform TEXT DEFAULT 'direct',
-      extraGuestSurchargeOffered INTEGER DEFAULT 0,
-      touristTaxInComplement INTEGER NOT NULL DEFAULT 0,
-      accommodationAcompteContribTtc REAL, accommodationSoldeContribTtc REAL,
-      touristTaxAcompteContribTtc REAL, touristTaxSoldeContribTtc REAL
-    );
-    CREATE TABLE reservation_options (
-      reservationId INTEGER, optionId INTEGER, quantity REAL, unitPrice REAL DEFAULT 0,
-      billedUnits REAL DEFAULT 0, priceType TEXT DEFAULT 'per_stay', totalPrice REAL DEFAULT 0,
-      offered INTEGER DEFAULT 0, inComplement INTEGER NOT NULL DEFAULT 0,
-      acompteContribTtc REAL, soldeContribTtc REAL,
-      PRIMARY KEY (reservationId, optionId)
-    );
-    CREATE TABLE reservation_custom_options (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER,
-      description TEXT, amount REAL, offered INTEGER DEFAULT 0, sortOrder INTEGER DEFAULT 0,
-      inComplement INTEGER NOT NULL DEFAULT 0,
-      acompteContribTtc REAL, soldeContribTtc REAL
-    );
-    CREATE TABLE reservation_resources (
-      reservationId INTEGER, resourceId INTEGER, quantity REAL DEFAULT 0, unitPrice REAL DEFAULT 0,
-      billedUnits REAL DEFAULT 0, priceType TEXT DEFAULT 'per_stay', totalPrice REAL DEFAULT 0,
-      offered INTEGER DEFAULT 0, inComplement INTEGER NOT NULL DEFAULT 0,
-      acompteContribTtc REAL, soldeContribTtc REAL,
-      PRIMARY KEY (reservationId, resourceId)
-    );
-    CREATE TABLE reservation_nights (
-      reservationId INTEGER, date TEXT, seasonLabel TEXT DEFAULT 'Standard',
-      pricingMode TEXT DEFAULT 'fixed', price REAL DEFAULT 0,
-      PRIMARY KEY (reservationId, date)
-    );
-    CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, propertyId INTEGER, platformKey TEXT, collectsTouristTax INTEGER DEFAULT 1);
-  `);
-  db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
-  db.prepare('INSERT INTO properties (id, name, touristTaxPerDayPerPerson) VALUES (1, ?, ?)')
-    .run('Logement', withTax ? 1 : 0);
-  db.prepare('INSERT INTO pricing_rules (id, propertyId, pricePerNight, minNights) VALUES (1, 1, 100, 1)').run();
+  const db = testDb();
+  settings(db, { vatRate: 10 });
+  property(db, { id: 1, name: 'Logement', touristTaxPerDayPerPerson: withTax ? 1 : 0 });
+  client(db, { id: 1 });
+  // The line-number triggers of a first boot (a bare testDb holds no sequence row, so no line gets a lineId).
+  ['reservation_options', 'reservation_resources', 'reservation_custom_options'].forEach((tbl) => insertRow(db, 'line_id_sequence', { tbl, last: 0 }));
+  insertRow(db, 'pricing_rules', { id: 1, propertyId: 1, pricePerNight: 100, minNights: 1 });
   return db;
 }
 
@@ -114,8 +53,8 @@ test('deposit flip: pure accommodation, no options → all to accommodation cont
 // specs/sas/force-item-to-complement.md rule 8
 test('deposit flip + option → both share pro-rata at depositPercent', () => {
   const db = createDb();
-  db.prepare("INSERT INTO options (id, title, priceType, price) VALUES (10, 'Lit', 'per_stay', 100)").run();
-  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 10)').run();
+  option(db, { id: 10, title: 'Lit', priceType: 'per_stay', price: 100 });
+  insertRow(db, 'property_options', { propertyId: 1, optionId: 10 });
   // Stay 200 + 100 = 300. deposit 90 (30%), balance 210.
   const id = seedReservation(db, { finalPrice: 300, totalPrice: 200, depositAmount: 90, balanceAmount: 210 });
   db.prepare('INSERT INTO reservation_options (reservationId, optionId, quantity, unitPrice, billedUnits, totalPrice) VALUES (?, 10, 1, 100, 1, 100)').run(id);
@@ -131,8 +70,8 @@ test('deposit flip + option → both share pro-rata at depositPercent', () => {
 // specs/sas/force-item-to-complement.md rule 10
 test('deposit flip: forced option gets NULL contrib (lives 100 % in complement)', () => {
   const db = createDb();
-  db.prepare("INSERT INTO options (id, title, priceType, price) VALUES (10, 'Lit', 'per_stay', 100)").run();
-  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 10)').run();
+  option(db, { id: 10, title: 'Lit', priceType: 'per_stay', price: 100 });
+  insertRow(db, 'property_options', { propertyId: 1, optionId: 10 });
   // Forced option dropped from preArrival → deposit = 30% of 200 = 60.
   const id = seedReservation(db, { finalPrice: 300, totalPrice: 200, depositAmount: 60, balanceAmount: 140 });
   db.prepare('INSERT INTO reservation_options (reservationId, optionId, quantity, unitPrice, billedUnits, totalPrice, inComplement) VALUES (?, 10, 1, 100, 1, 100, 1)').run(id);
@@ -148,8 +87,8 @@ test('deposit flip: forced option gets NULL contrib (lives 100 % in complement)'
 // specs/sas/force-item-to-complement.md rule 16
 test('deposit + balance flips sum exactly to depositAmount + balanceAmount (conservation)', () => {
   const db = createDb();
-  db.prepare("INSERT INTO options (id, title, priceType, price) VALUES (10, 'Lit', 'per_stay', 100)").run();
-  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 10)').run();
+  option(db, { id: 10, title: 'Lit', priceType: 'per_stay', price: 100 });
+  insertRow(db, 'property_options', { propertyId: 1, optionId: 10 });
   const id = seedReservation(db, { finalPrice: 300, totalPrice: 200, depositAmount: 90, balanceAmount: 210 });
   db.prepare('INSERT INTO reservation_options (reservationId, optionId, quantity, unitPrice, billedUnits, totalPrice) VALUES (?, 10, 1, 100, 1, 100)').run(id);
 
@@ -170,7 +109,7 @@ test('deposit + balance flips sum exactly to depositAmount + balanceAmount (cons
 // specs/sas/force-item-to-complement.md rule 8
 test('option added between deposit-paid and balance flip → 100 % in solde', () => {
   const db = createDb();
-  db.prepare("INSERT INTO options (id, title, priceType, price) VALUES (10, 'Lit', 'per_stay', 100)").run();
+  option(db, { id: 10, title: 'Lit', priceType: 'per_stay', price: 100 });
   db.prepare("INSERT INTO options (id, title, priceType, price) VALUES (11, 'Spa', 'per_stay', 50)").run();
   db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 10), (1, 11)').run();
   const id = seedReservation(db, { finalPrice: 300, totalPrice: 200, depositAmount: 90, balanceAmount: 210 });
@@ -193,8 +132,8 @@ test('option added between deposit-paid and balance flip → 100 % in solde', ()
 // specs/sas/force-item-to-complement.md rule 9
 test('un-flip clears acompte contribs back to NULL across all child + reservation rows', () => {
   const db = createDb();
-  db.prepare("INSERT INTO options (id, title, priceType, price) VALUES (10, 'Lit', 'per_stay', 100)").run();
-  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 10)').run();
+  option(db, { id: 10, title: 'Lit', priceType: 'per_stay', price: 100 });
+  insertRow(db, 'property_options', { propertyId: 1, optionId: 10 });
   const id = seedReservation(db, { finalPrice: 300, totalPrice: 200, depositAmount: 90, balanceAmount: 210 });
   db.prepare('INSERT INTO reservation_options (reservationId, optionId, quantity, unitPrice, billedUnits, totalPrice) VALUES (?, 10, 1, 100, 1, 100)').run(id);
   captureContribsOnFlip({ db, reservation: getRow(db, id), bucket: 'deposit' });
@@ -211,7 +150,7 @@ test('un-flip clears acompte contribs back to NULL across all child + reservatio
 test('tax-on-arrival → tourist tax contrib stays 0 on the deposit flip (tax in complement)', () => {
   const db = createDb({ withTax: true });
   // Airbnb-style platform that doesn't collect tax → tax-on-arrival path.
-  db.prepare('INSERT INTO ical_sources (id, propertyId, platformKey, collectsTouristTax) VALUES (1, 1, ?, 0)').run('airbnb');
+  insertRow(db, 'ical_sources', { id: 1, propertyId: 1, name: 'Airbnb', url: 'http://airbnb.test/ical', platformKey: 'airbnb', platformLabel: 'Airbnb', collectsTouristTax: 0 });
   // Stay 200 + tax 4 = 204. tax-on-arrival → preArrival = 200, deposit = 60, balance = 140, complement = 4.
   const id = seedReservation(db, {
     finalPrice: 200, totalPrice: 200, touristTaxTotal: 4, complementAmount: 4,
@@ -281,7 +220,7 @@ test('custom option included in capture (keyed by customOptionId)', () => {
 test('offered option contributes 0 (totalPrice 0 already)', () => {
   const db = createDb();
   db.prepare("INSERT INTO options (id, title, priceType, price) VALUES (10, 'Free wifi', 'per_stay', 0)").run();
-  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 10)').run();
+  insertRow(db, 'property_options', { propertyId: 1, optionId: 10 });
   const id = seedReservation(db);
   db.prepare('INSERT INTO reservation_options (reservationId, optionId, quantity, unitPrice, billedUnits, totalPrice, offered) VALUES (?, 10, 1, 0, 1, 0, 1)').run(id);
   captureContribsOnFlip({ db, reservation: getRow(db, id), bucket: 'deposit' });

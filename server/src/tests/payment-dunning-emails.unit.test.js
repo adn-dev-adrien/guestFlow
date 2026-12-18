@@ -6,89 +6,44 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { performAutoEmailPass } = require('../domains/emails/utils/emailAutoSendRunner');
 const { buildModel: buildTemplatesModel } = require('../domains/emails/models/emailTemplatesModel');
 const { buildModel: buildLogModel } = require('../domains/emails/models/emailLogModel');
-const { shimReadViews } = require('./readViewsFixture');
-
-const DDL = `
-  CREATE TABLE email_templates (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, stableKey TEXT UNIQUE, name TEXT NOT NULL,
-    subject TEXT NOT NULL, body TEXT NOT NULL, dayOffset INTEGER NOT NULL,
-    anchor TEXT NOT NULL DEFAULT 'start',
-    sendMode TEXT NOT NULL DEFAULT 'manual', enabled INTEGER NOT NULL DEFAULT 1,
-    createdAt TEXT NOT NULL DEFAULT (datetime('now')), updatedAt TEXT NOT NULL DEFAULT (datetime('now'))
-  );
-  CREATE TABLE email_log (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, templateId INTEGER, reservationId INTEGER NOT NULL,
-    sentAt TEXT NOT NULL DEFAULT (datetime('now')), status TEXT NOT NULL, channel TEXT NOT NULL DEFAULT 'smtp',
-    errorMessage TEXT DEFAULT '', renderedSubject TEXT NOT NULL, renderedBody TEXT NOT NULL,
-    recipientEmail TEXT NOT NULL DEFAULT '', occurrenceKey TEXT NOT NULL DEFAULT ''
-  );
-  CREATE TABLE reservation_installments (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, number INTEGER NOT NULL, dueDate TEXT NOT NULL,
-    amountCents INTEGER NOT NULL, paid INTEGER NOT NULL DEFAULT 0, paidDate TEXT, paidMethod TEXT, requestedAt TEXT,
-    dateEdited INTEGER NOT NULL DEFAULT 0, amountEdited INTEGER NOT NULL DEFAULT 0
-  );
-  CREATE TABLE reservations (
-    installmentsTarget REAL NOT NULL DEFAULT 0, installmentsPaidAmount REAL NOT NULL DEFAULT 0,
-    id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-    clientId INTEGER, propertyId INTEGER, startDate TEXT, endDate TEXT,
-    checkInTime TEXT, checkOutTime TEXT,
-    adults INTEGER DEFAULT 0, teens INTEGER DEFAULT 0, children INTEGER DEFAULT 0, babies INTEGER DEFAULT 0,
-    singleBeds INTEGER, doubleBeds INTEGER, babyBeds INTEGER,
-    finalPrice REAL, depositAmount REAL, depositDueDate TEXT, depositPaid INTEGER DEFAULT 0,
-    balanceAmount REAL, balanceDueDate TEXT, balancePaid INTEGER DEFAULT 0,
-    cautionAmount REAL, validUntil TEXT, devisStatus TEXT, convertedReservationId INTEGER,
-    platform TEXT NOT NULL DEFAULT 'direct'
-  );
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, email TEXT);
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, defaultCheckIn TEXT, defaultCheckOut TEXT);
-  CREATE TABLE reservation_options (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, optionId INTEGER);
-  CREATE TABLE options (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, titleEn TEXT, autoOptionType TEXT, displayToClient INTEGER DEFAULT 1);
-  CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER);
-  CREATE TABLE resources (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, nameEn TEXT);
-  CREATE TABLE property_option_defaults (propertyId INTEGER, optionId INTEGER, offered INTEGER DEFAULT 0, PRIMARY KEY (propertyId, optionId));
-  CREATE TABLE reservation_custom_options (reservationId INTEGER, description TEXT, amount REAL, inComplement INTEGER DEFAULT 0, offered INTEGER DEFAULT 0, sortOrder INTEGER);
-`;
+const { testDb, insertRow, property, client, reservation } = require('./testDb');
 
 const TODAY = '2026-08-19';
 
 function fixture({ sendMode = 'auto' } = {}) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Le Lodge')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Marie', 'Dupont', 'marie@example.com')").run();
-  db.prepare(`INSERT INTO email_templates (id, stableKey, name, subject, body, anchor, dayOffset, sendMode)
-              VALUES (10, 'deposit_reminder', 'Relance acompte', 'S', 'B', 'depositDueDate', 0, ?)`).run(sendMode);
-  db.prepare(`INSERT INTO email_templates (id, stableKey, name, subject, body, anchor, dayOffset, sendMode)
-              VALUES (11, 'balance_reminder', 'Relance solde', 'S', 'B', 'balanceDueDate', 3, ?)`).run(sendMode);
+  const db = testDb();
+  property(db, { id: 1, name: 'Le Lodge' });
+  property(db, { id: 2, name: 'Autre' });
+  client(db, { id: 1, firstName: 'Marie', lastName: 'Dupont', email: 'marie@example.com' });
+  const template = (id, stableKey, name, anchor, dayOffset, mode) => insertRow(db, 'email_templates', {
+    id, stableKey, name, subject: 'S', body: 'B', anchor, dayOffset, sendMode: mode,
+  });
+  template(10, 'deposit_reminder', 'Relance acompte', 'depositDueDate', 0, sendMode);
+  template(11, 'balance_reminder', 'Relance solde', 'balanceDueDate', 3, sendMode);
   // The two REQUESTS. They never surface themselves (EVENT_TRIGGERED_STABLE_KEYS), but a reminder is
   // only queued once its request has actually left (rule 40bis), so tests need them to exist.
-  db.prepare(`INSERT INTO email_templates (id, stableKey, name, subject, body, anchor, dayOffset, sendMode)
-              VALUES (20, 'deposit_request', 'Demande acompte', 'S', 'B', 'start', 0, 'manual')`).run();
-  db.prepare(`INSERT INTO email_templates (id, stableKey, name, subject, body, anchor, dayOffset, sendMode)
-              VALUES (21, 'balance_request', 'Demande solde', 'S', 'B', 'start', 0, 'manual')`).run();
+  template(20, 'deposit_request', 'Demande acompte', 'start', 0, 'manual');
+  template(21, 'balance_request', 'Demande solde', 'start', 0, 'manual');
   return db;
 }
 
 // Record that the operator actually asked this reservation for that money.
 function markRequestSent(db, reservationId, type) {
-  db.prepare(`INSERT INTO email_log (templateId, reservationId, status, renderedSubject, renderedBody)
-              VALUES (?, ?, 'sent', 'S', 'B')`)
-    .run(type === 'deposit' ? 20 : 21, reservationId);
+  insertRow(db, 'email_log', {
+    templateId: type === 'deposit' ? 20 : 21, reservationId, status: 'sent', renderedSubject: 'S', renderedBody: 'B',
+  });
 }
 
 function addReservation(db, { id, depositDueDate = null, depositPaid = 0, depositAmount = 274,
   balanceDueDate = null, balancePaid = 0, balanceAmount = 640, kind = 'reservation', platform = 'direct', propertyId = 1 }) {
-  db.prepare(`INSERT INTO reservations
-    (id, kind, clientId, propertyId, startDate, endDate, finalPrice,
-     depositAmount, depositDueDate, depositPaid, balanceAmount, balanceDueDate, balancePaid, platform)
-    VALUES (?, ?, 1, ?, '2026-09-18', '2026-09-25', 914, ?, ?, ?, ?, ?, ?, ?)`)
-    .run(id, kind, propertyId, depositAmount, depositDueDate, depositPaid, balanceAmount, balanceDueDate, balancePaid, platform);
+  reservation(db, {
+    id, kind, clientId: 1, propertyId, startDate: '2026-09-18', endDate: '2026-09-25', finalPrice: 914,
+    depositAmount, depositDueDate, depositPaid, balanceAmount, balanceDueDate, balancePaid, platform,
+  });
 }
 
 const emailServiceFactory = (sent) => () => ({

@@ -3,21 +3,19 @@
 // read, and the second caller reports what the first one did.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const registry = require('../plugins/sdk/registry');
 const settingsModel = require('../domains/settings/models/settingsModel');
 const mailboxReader = require('../plugins/sdk/mailboxReader');
 const { createContext } = require('../plugins/sdk/createContext');
-const { applyPluginSchema, skipWithout } = require('../plugins/sdk/testing');
+const { skipWithout } = require('../plugins/sdk/testing');
+const { testDb } = require('./testDb');
 
 const SETTINGS = { 'gites-de-france-intake': { giteNumbers: '{"1":"309700"}' }, 'airbnb-intake': { listings: '{"1":"1234567890123456789"}' } };
 
 for (const id of Object.keys(SETTINGS)) {
   test(`rule 31(c): ${id} — the job and the route share one pass`, { skip: skipWithout([id]) }, async () => {
-    const db = new Database(':memory:');
-    db.exec('CREATE TABLE ical_sources (id INTEGER, propertyId INTEGER, url TEXT, platformKey TEXT, isActive INTEGER, disabled INTEGER)');
-    applyPluginSchema(db, id);
+    const db = testDb({ plugins: [id] });
     const originalSmtp = settingsModel.decryptedSmtpSettings;
     const originalRead = mailboxReader.readMailsFrom;
     let reads = 0;

@@ -2,24 +2,13 @@
 // `autoOptionType = 'bathrobe'` follows it.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { buildModel } = require('../domains/catalogue/models/optionsModel');
+const { testDb } = require('./testDb');
 const { validateOptionPayload } = require('../domains/catalogue/utils/optionValidation');
 
 function freshModel() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE options (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, description TEXT,
-      priceType TEXT DEFAULT 'per_stay', price REAL DEFAULT 0, optionProgressiveTiers TEXT DEFAULT '[]',
-      autoOptionType TEXT, autoEnabled INTEGER DEFAULT 0, autoPricingMode TEXT DEFAULT 'fixed', autoFullNightThreshold TEXT,
-      countsAsBedLinen INTEGER DEFAULT 0, countsAsBathroomLinen INTEGER DEFAULT 0, countsAsBathrobe INTEGER NOT NULL DEFAULT 0,
-      linenIncludesSingle INTEGER DEFAULT 1, linenIncludesDouble INTEGER DEFAULT 1, linenIncludesBaby INTEGER DEFAULT 1,
-      towelLargePerPerson INTEGER DEFAULT 1, towelMediumPerPerson INTEGER DEFAULT 0, towelSmallPerPerson INTEGER DEFAULT 1
-    );
-    CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-  `);
+  const db = testDb();
   return buildModel(db);
 }
 

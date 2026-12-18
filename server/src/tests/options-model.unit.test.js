@@ -1,31 +1,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb, property } = require('./testDb');
 
 const optionsModel = require('../domains/catalogue/models/optionsModel');
 
-const DDL = `
-  CREATE TABLE options (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, description TEXT, priceType TEXT, price REAL,
-    optionProgressiveTiers TEXT DEFAULT '[]', autoOptionType TEXT, autoEnabled INTEGER DEFAULT 0,
-    autoPricingMode TEXT DEFAULT 'fixed', autoFullNightThreshold TEXT,
-    countsAsBedLinen INTEGER NOT NULL DEFAULT 0,
-    countsAsBathroomLinen INTEGER NOT NULL DEFAULT 0,
-    linenIncludesSingle INTEGER NOT NULL DEFAULT 1,
-    linenIncludesDouble INTEGER NOT NULL DEFAULT 1,
-    linenIncludesBaby INTEGER NOT NULL DEFAULT 1,
-    towelLargePerPerson INTEGER NOT NULL DEFAULT 1,
-    towelMediumPerPerson INTEGER NOT NULL DEFAULT 0,
-    towelSmallPerPerson INTEGER NOT NULL DEFAULT 1,
-    archivedAt TEXT
-  );
-  CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-  CREATE TABLE property_option_defaults (propertyId INTEGER, optionId INTEGER, offered INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (propertyId, optionId));
-`;
-
 function freshModel() {
-  const db = new Database(':memory:');
-  db.exec(DDL);
+  const db = testDb();
+  [1, 2, 3, 5].forEach((id) => property(db, { id }));
   return { db, model: optionsModel.buildModel(db) };
 }
 

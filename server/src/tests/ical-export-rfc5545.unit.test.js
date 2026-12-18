@@ -3,30 +3,17 @@
 // and DTSTAMP is a UTC date-time. Our own importer reads its feed back to the same nights.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const icalModel = require('../domains/calendar/models/icalModel');
 const { parseIcsEvents } = require('../shared/icalParser');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property, client, reservation } = require('./testDb');
 
 function feed() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT, phone TEXT);
-    CREATE TABLE reservations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation', propertyId INTEGER, clientId INTEGER,
-      startDate TEXT, endDate TEXT, platform TEXT, adults INTEGER, children INTEGER, notes TEXT
-    );
-    CREATE TABLE ical_tokens (propertyId INTEGER, token TEXT);
-    CREATE TABLE establishment_closures (id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, label TEXT,
-      startDate TEXT, endDate TEXT, createdAt TEXT, updatedAt TEXT);
-    INSERT INTO properties (id, name) VALUES (1, 'La Granja');
-    INSERT INTO clients VALUES (1, 'Marie', 'Vasseur', NULL, NULL);
-    INSERT INTO reservations (propertyId, clientId, startDate, endDate, platform) VALUES (1, 1, '2099-07-10', '2099-07-13', 'Airbnb');
-    INSERT INTO establishment_closures (propertyId, label, startDate, endDate) VALUES (1, 'Hiver', '2099-11-01', '2100-03-01');
-  `);
+  const db = testDb();
+  property(db, { id: 1, name: 'La Granja' });
+  client(db, { id: 1, firstName: 'Marie', lastName: 'Vasseur', email: '', phone: '' });
+  reservation(db, { propertyId: 1, clientId: 1, startDate: '2099-07-10', endDate: '2099-07-13', platform: 'Airbnb' });
+  insertRow(db, 'establishment_closures', { propertyId: 1, label: 'Hiver', startDate: '2099-11-01', endDate: '2100-03-01' });
   return icalModel.buildModel(db).exportProperty(1);
 }
 

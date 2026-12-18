@@ -3,22 +3,15 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { testDb, option } = require('./testDb');
 
 const { runOptionCategoriesMigration, runBreakfastCategoryMigration } = require('../domains/catalogue/models/optionCategoriesMigration');
 
 function freshDb(titles = []) {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE options (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      title TEXT,
-      category TEXT NOT NULL DEFAULT ''
-    );
-  `);
-  const insert = db.prepare('INSERT INTO options (title, category) VALUES (?, ?)');
+  const db = testDb();
   for (const t of titles) {
-    if (typeof t === 'string') insert.run(t, '');
-    else insert.run(t.title, t.category || '');
+    if (typeof t === 'string') option(db, { title: t, category: '' });
+    else option(db, { title: t.title, category: t.category || '' });
   }
   return db;
 }
@@ -89,6 +82,7 @@ test('a second run touches 0 rows', () => {
 });
 
 test('unmigrated schema: no-op rather than a crash', () => {
+  // legacy schema: the migration must be a no-op on an options table that has no category column yet.
   const db = new Database(':memory:');
   db.exec('CREATE TABLE options (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT);');
   const result = runOptionCategoriesMigration(db);
@@ -98,18 +92,8 @@ test('unmigrated schema: no-op rather than a crash', () => {
 // ---- §5.3bis: the breakfast option joins Restauration but stays pinned ----
 
 function breakfastDb(rows) {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE options (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      title TEXT,
-      autoOptionType TEXT,
-      category TEXT NOT NULL DEFAULT '',
-      alwaysVisible INTEGER NOT NULL DEFAULT 0
-    );
-  `);
-  const insert = db.prepare('INSERT INTO options (title, autoOptionType, category) VALUES (?, ?, ?)');
-  for (const r of rows) insert.run(r.title, r.autoOptionType || null, r.category || '');
+  const db = testDb();
+  for (const r of rows) option(db, { title: r.title, autoOptionType: r.autoOptionType || null, category: r.category || '' });
   return db;
 }
 
@@ -147,6 +131,7 @@ test('a second breakfast run touches 0 rows', () => {
 });
 
 test('breakfast migration on an unmigrated schema is a no-op', () => {
+  // legacy schema: same, on a table that has no category column yet.
   const db = new Database(':memory:');
   db.exec('CREATE TABLE options (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT);');
   assert.equal(runBreakfastCategoryMigration(db).skipped, 'schema');

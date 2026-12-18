@@ -4,7 +4,6 @@ process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const sdk = require('../plugins/sdk');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
@@ -16,7 +15,7 @@ const {
 const { priceSessions } = optionalPlugin(() => require('../plugins/hourly-resources/hourlyPricing'));
 const { rateConfigOf } = optionalPlugin(() => require('../plugins/hourly-resources/bookingPricing'));
 const { validateHourlyRates } = optionalPlugin(() => require('../plugins/hourly-resources/resourceRates'));
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property } = require('./testDb');
 
 const BATH_WINDOW = {
   startDay: 5, startTime: '17:00', endDay: 0, endTime: '24:00', holidays: true,

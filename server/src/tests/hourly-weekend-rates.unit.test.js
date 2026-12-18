@@ -11,7 +11,7 @@ const { periodOf, legacyWindow } = optionalPlugin(() => require('../plugins/hour
 const { rateGridOf, rateConfigOf, priceBookingLines } = optionalPlugin(() => require('../plugins/hourly-resources/bookingPricing'));
 const { validateHourlyRates } = optionalPlugin(() => require('../plugins/hourly-resources/resourceRates'));
 const { buildCatalogueLines } = optionalPlugin(() => require('../plugins/hourly-resources/catalogueLines'));
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property } = require('./testDb');
 const NEEDS_PLUGIN = { skip: skipWithout(['hourly-resources']) };
 
 const BATH = {

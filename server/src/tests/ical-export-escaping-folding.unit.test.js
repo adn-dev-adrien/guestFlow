@@ -3,11 +3,10 @@
 // multi-byte character (audit 2026-10-28). The feed still reads back to the same label.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const icalModel = require('../domains/calendar/models/icalModel');
 const { parseIcsEvents } = require('../shared/icalParser');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property } = require('./testDb');
 
 const { escapeIcalText, foldLine } = icalModel.__test;
 
@@ -48,17 +47,10 @@ test('folding never cuts a multi-byte character', () => {
 });
 
 test('the exported feed of a closure with a hostile label is well formed and reads back', () => {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT DEFAULT 'reservation', propertyId INTEGER, startDate TEXT, endDate TEXT);
-    CREATE TABLE ical_tokens (propertyId INTEGER, token TEXT);
-    CREATE TABLE establishment_closures (id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, label TEXT, startDate TEXT, endDate TEXT, createdAt TEXT, updatedAt TEXT);
-    INSERT INTO properties (id, name) VALUES (1, 'La Granja; Gîte, "n°1"\\ test');
-  `);
+  const db = testDb();
+  property(db, { id: 1, name: 'La Granja; Gîte, "n°1"\\ test' });
   const label = `Travaux\r\nBEGIN:VEVENT, \\ ; ${'très long '.repeat(20)}`;
-  db.prepare("INSERT INTO establishment_closures (propertyId, label, startDate, endDate) VALUES (1, ?, '2099-11-01', '2099-11-08')").run(label);
+  insertRow(db, 'establishment_closures', { propertyId: 1, label, startDate: '2099-11-01', endDate: '2099-11-08' });
   const ics = icalModel.buildModel(db).exportProperty(1);
   ics.split('\r\n').forEach((l) => assert.ok(Buffer.byteLength(l, 'utf8') <= 75, l));
   assert.equal(ics.split('\r\n').filter((l) => l === 'BEGIN:VEVENT').length, 1, 'a CR/LF in a label cannot open another event');
@@ -67,15 +59,8 @@ test('the exported feed of a closure with a hostile label is well formed and rea
 });
 
 test('rule 13 — the feed ends with a CRLF after END:VCALENDAR', () => {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT DEFAULT 'reservation', propertyId INTEGER, startDate TEXT, endDate TEXT);
-    CREATE TABLE ical_tokens (propertyId INTEGER, token TEXT);
-    CREATE TABLE establishment_closures (id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, label TEXT, startDate TEXT, endDate TEXT, createdAt TEXT, updatedAt TEXT);
-    INSERT INTO properties (id, name) VALUES (1, 'La Granja');
-  `);
+  const db = testDb();
+  property(db, { id: 1, name: 'La Granja' });
   const ics = icalModel.buildModel(db).exportProperty(1);
   assert.ok(ics.endsWith('END:VCALENDAR\r\n'));
   assert.equal(ics.endsWith('\r\n\r\n'), false);

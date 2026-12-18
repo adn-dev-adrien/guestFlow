@@ -2,38 +2,13 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { buildModel } = require('../domains/payments/models/paymentLinksModel');
-
-const DDL = `
-  CREATE TABLE payment_links (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    reservationId INTEGER NOT NULL,
-    type TEXT NOT NULL,
-    provider TEXT NOT NULL DEFAULT 'qonto',
-    providerLinkId TEXT,
-    url TEXT NOT NULL DEFAULT '',
-    amountCents INTEGER NOT NULL DEFAULT 0,
-    currency TEXT NOT NULL DEFAULT 'EUR',
-    status TEXT NOT NULL DEFAULT 'open',
-    providerPaymentId TEXT,
-    remoteCancelPendingAt TEXT,
-    cancelReason TEXT, installmentId INTEGER,
-    createdAt TEXT NOT NULL DEFAULT (datetime('now')),
-    paidAt TEXT,
-    expiresAt TEXT,
-    lastPolledAt TEXT,
-    lastLookAt TEXT,
-    deactivationAlertedAt TEXT,
-    CHECK (type IN ('deposit', 'balance', 'full', 'complement')),
-    CHECK (status IN ('open', 'paid', 'expired', 'cancelled'))
-  );
-`;
+const { testDb, reservation } = require('./testDb');
 
 function fresh() {
-  const db = new Database(':memory:');
-  db.exec(DDL);
+  const db = testDb();
+  [1, 2, 7, 9, 100].forEach((id) => reservation(db, { id }));
   return { db, model: buildModel(db) };
 }
 

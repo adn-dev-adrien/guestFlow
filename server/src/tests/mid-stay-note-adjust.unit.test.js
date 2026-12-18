@@ -6,7 +6,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb, reservation } = require('./testDb');
 
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
 const { MID_STAY_SOURCE } = require('../domains/pricing/utils/midStayExtras');
@@ -14,20 +14,8 @@ const { MID_STAY_SOURCE } = require('../domains/pricing/utils/midStayExtras');
 const round2 = (n) => Math.round(n * 100) / 100;
 
 function makeDb() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE reservations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-      propertyId INTEGER, startDate TEXT, endDate TEXT,
-      complementAmount REAL NOT NULL DEFAULT 0, complementPaid INTEGER NOT NULL DEFAULT 0,
-      complementAmountOverride REAL, endOfStayComplementAmountOverride REAL, complementAllocation TEXT,
-      endOfStayComplementAmount REAL NOT NULL DEFAULT 0, endOfStayComplementPaid INTEGER NOT NULL DEFAULT 0,
-      endOfStayComplementPaidCash INTEGER NOT NULL DEFAULT 0, endOfStayComplementDetail TEXT,
-      arrivalExtrasBaseline TEXT DEFAULT NULL, midStaySettledNotes TEXT DEFAULT NULL,
-      updatedAt TEXT
-    );
-  `);
-  db.prepare("INSERT INTO reservations (id, startDate, endDate) VALUES (1, '2026-07-10', '2026-07-15')").run();
+  const db = testDb();
+  reservation(db, { id: 1, startDate: '2026-07-10', endDate: '2026-07-15' });
   const model = createReservationsModel(db);
   // Deux prestations vendues en séjour : 26 € de linge + 13 € de bière.
   model.syncMidStayComplement(1, [

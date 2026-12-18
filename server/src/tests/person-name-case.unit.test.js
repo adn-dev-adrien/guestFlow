@@ -5,14 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { personNameCase } = require('../shared/textFormatters');
-const Database = require('better-sqlite3');
-
-const CLIENTS = `CREATE TABLE clients (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, lastName TEXT NOT NULL, firstName TEXT NOT NULL,
-  streetNumber TEXT DEFAULT '', street TEXT DEFAULT '', postalCode TEXT DEFAULT '', city TEXT DEFAULT '',
-  address TEXT DEFAULT '', phone TEXT DEFAULT '', email TEXT DEFAULT '', notes TEXT DEFAULT '',
-  emailLanguage TEXT NOT NULL DEFAULT 'fr', createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT DEFAULT (datetime('now'))
-);`;
+const { testDb } = require('./testDb');
 
 test('rule 5: one case → each part capitalised', () => {
   assert.equal(personNameCase('jean-pierre'), 'Jean-Pierre');
@@ -36,8 +29,7 @@ test('rule 5: blank and spacing', () => {
 });
 
 test('rule 5: the client record stores names that way', () => {
-  const db = new Database(':memory:');
-  db.exec(CLIENTS);
+  const db = testDb();
   const model = require('../domains/clients/models/clientsModel').create(db);
   const c = model.insert({ firstName: 'jean-pierre', lastName: 'Le Goff', email: 'jp@example.com' });
   assert.equal(c.firstName, 'Jean-Pierre');
