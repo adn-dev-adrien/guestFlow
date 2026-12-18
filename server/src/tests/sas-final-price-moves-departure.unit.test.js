@@ -20,7 +20,7 @@ function withLines() {
   const made = makeDb();
   option(made.db, { id: 40, title: 'Bois', price: 30 });
   option(made.db, { id: 41, title: 'Panier', price: 50 });
-  // a stored line always carries its lineId (rule 85); the raw seeder leaves it NULL
+  // a stored line always carries its lineId; the raw seeder leaves it NULL
   insertRow(made.db, 'reservation_options', { reservationId: 1, lineId: 1, optionId: 40, unitPrice: 30, billedUnits: 1, totalPrice: 30, inComplement: 1 });
   insertRow(made.db, 'reservation_options', { reservationId: 1, lineId: 2, optionId: 41, unitPrice: 50, billedUnits: 1, totalPrice: 50, inComplement: 1 });
   return made;

@@ -205,6 +205,10 @@ pattern cannot come back. No production behaviour changes and the server suite d
     the branch production took (`cond ? 'r.col' : '0 AS col'` → `'r.col'`; a guarded write → the write; a `catch`
     fallback → no `try`). The full server suite green (`npm run verify`) is the proof; the report is the plan. A test that
     proves only that a probe tolerates a missing column is deleted with that probe.
+    > **State on 2026-12-18**: about 365 of the 413 files are on `testDb()`. The report frees 10 probe files out of 126; the
+    > others wait for the shared fixture modules still hand-built (`financeDashboardFixture`, `hourlySchedulingFixture`,
+    > `standaloneBookingFixture`) and the tests marked `// legacy schema:`. No probe is deleted yet: that pass comes once
+    > those fixtures are moved.
 
 11. **The lots run in the order of §10**, each one PR, each ending green: a lot migrates the test files that hand-build
     the tables it frees, then deletes the probes those tables unlock. The order follows the tables, not the domains
