@@ -1,27 +1,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const propertyOptionDefaultsModel = require('../domains/catalogue/models/propertyOptionDefaultsModel');
+const { testDb } = require('./testDb');
 
 // In-memory schema mirrors the production tables for the affected slice.
 function makeDb() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL);
-    CREATE TABLE options (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL);
-    CREATE TABLE property_option_defaults (
-      propertyId INTEGER NOT NULL,
-      optionId   INTEGER NOT NULL,
-      offered    INTEGER NOT NULL DEFAULT 0,
-      PRIMARY KEY (propertyId, optionId),
-      FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE,
-      FOREIGN KEY (optionId)   REFERENCES options(id)    ON DELETE CASCADE
-    );
-    CREATE TABLE property_options (
-      propertyId INTEGER NOT NULL, optionId INTEGER NOT NULL, PRIMARY KEY (propertyId, optionId)
-    );
-  `);
+  const db = testDb();
   db.pragma('foreign_keys = ON');
   // Seed a small, deterministic fixture: two properties + two linen options.
   db.prepare("INSERT INTO properties (id, name) VALUES (10, 'Gite'), (11, 'Tente')").run();

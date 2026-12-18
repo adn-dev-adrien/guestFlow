@@ -6,21 +6,16 @@ const assert = require('node:assert/strict');
 const crypto = require('crypto');
 const net = require('net');
 const nodeUrl = require('url');
-const Database = require('better-sqlite3');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow } = require('./testDb');
 const webpush = require('web-push');
 
 const { create } = require('../domains/emails/models/pushSubscriptionsModel');
 const { buildPushService } = require('../domains/emails/utils/pushService');
 
 function fresh() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`CREATE TABLE push_subscriptions (id INTEGER PRIMARY KEY AUTOINCREMENT, userId INTEGER, endpoint TEXT UNIQUE, p256dh TEXT, auth TEXT);
-    CREATE TABLE user_push_prefs (userId INTEGER PRIMARY KEY, newReservation INT, arrivals INT, departures INT, breakfast INT);
-    CREATE TABLE users (id INTEGER PRIMARY KEY, isActive INT, isSupportAccount INT);
-    CREATE TABLE user_roles (userId INT, role TEXT);
-    INSERT INTO users VALUES (1,1,0); INSERT INTO user_roles VALUES (1,'admin');`);
+  const db = testDb();
+  insertRow(db, 'users', { id: 1, email: 'admin@test.fr', passwordHash: 'x', isActive: 1, isSupportAccount: 0 });
+  insertRow(db, 'user_roles', { userId: 1, role: 'admin' });
   return { db, model: create(db), rows: () => db.prepare('SELECT endpoint FROM push_subscriptions').all().map((r) => r.endpoint) };
 }
 
@@ -193,7 +188,7 @@ test('rule 15 — a refused endpoint is never dialled by the fan-out; a stored r
   assert.equal((await service.sendToUser(1, { title: 't' })).skipped, 'no_subscription');
   assert.equal(hits.length, 0);
 
-  db.prepare('INSERT INTO push_subscriptions (userId, endpoint, p256dh, auth) VALUES (1, ?, ?, ?)').run(stored, P256DH, AUTH);
+  insertRow(db, 'push_subscriptions', { userId: 1, endpoint: stored, p256dh: P256DH, auth: AUTH });
   const result = await service.sendToUser(1, { title: 't' });
   assert.equal(result.failed, 1);
   assert.equal(hits.length, 1, 'a row already stored still goes out');

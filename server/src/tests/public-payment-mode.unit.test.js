@@ -7,18 +7,13 @@ const Database = require('better-sqlite3');
 
 const { resolvePublicPaymentMode, depositPaymentCents, depositPaymentComponents } = require('../domains/payments/utils/publicPaymentMode');
 const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, reservation } = require('./testDb');
 
 function seed({ enabled = 0, depositAmount = 90 } = {}) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositEnabled INTEGER NOT NULL DEFAULT 0);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, propertyId INTEGER, depositAmount REAL);
-    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL);
-  `);
-  db.prepare('INSERT INTO properties (id, name, depositEnabled) VALUES (1, ?, ?)').run('Gite', enabled);
-  db.prepare('INSERT INTO reservations (id, propertyId, depositAmount) VALUES (10, 1, ?)').run(depositAmount);
-  db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
+  const db = testDb();
+  insertRow(db, 'properties', { id: 1, name: 'Gite', depositEnabled: enabled });
+  reservation(db, { id: 10, propertyId: 1, depositAmount });
+  insertRow(db, 'app_settings', { id: 1, vatRate: 10, directDepositEnabled: 1 }); // the hand table lacked the general switch (read as on); the real default is 0
   return db;
 }
 
@@ -39,6 +34,7 @@ test('a last-minute devis (no acompte) makes the website ask for the whole stay'
 });
 
 test('mode is defensive: a missing column / unknown property → full (never throws)', () => {
+  // legacy schema: the subject is a properties table without the depositEnabled column
   const db = new Database(':memory:');
   shimReadViews(db);
   db.exec('CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT)'); // no depositEnabled column

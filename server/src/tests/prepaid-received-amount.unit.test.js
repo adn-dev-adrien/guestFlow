@@ -21,6 +21,7 @@ const { budget: refundBudget } = require('../domains/pricing/utils/pricing/refun
 const { createController: createRefundsController } = require('../domains/finance/controllers/refundsController');
 const { create: createAccountingOutput } = require('../domains/finance/utils/accounting/accountingOutput');
 const { refreshReadViews } = require('../db/readViews');
+const { testDb, insertRow } = require('./testDb');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
@@ -34,6 +35,7 @@ const OLD_TENDERS = `
     internal INTEGER NOT NULL DEFAULT 0 CHECK (internal IN (0,1) AND (internal = 0 OR method = 'cash'))
   )`;
 
+// legacy schema: the subject is the migration that widens the CHECK of an older payment_tenders table
 function oldDatabase() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
@@ -133,13 +135,10 @@ function liveSource(overrides = {}) {
 }
 
 function quoteDatabase({ deposit = 80.4, balance = 187.6 } = {}) {
-  const db = new Database(':memory:');
-  db.exec(SCHEMA);
-  refreshReadViews(db);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Jean', 'Dupont', 'jean@x.fr')").run();
-  const id = Number(db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults, finalPrice, depositAmount, balanceAmount, devisStatus)
-    VALUES ('devis', 1, 1, '2027-05-10', '2027-05-14', 2, ?, ?, ?, 'draft')`).run(deposit + balance, deposit, balance).lastInsertRowid); // date-literal-ok: the suite runs on its own clock, never the real today
+  const db = testDb();
+  insertRow(db, 'properties', { id: 1, name: 'Gite' });
+  insertRow(db, 'clients', { id: 1, firstName: 'Jean', lastName: 'Dupont', email: 'jean@x.fr' });
+  const id = insertRow(db, 'reservations', { kind: 'devis', propertyId: 1, clientId: 1, startDate: '2027-05-10', endDate: '2027-05-14', adults: 2, finalPrice: deposit + balance, depositAmount: deposit, balanceAmount: balance, devisStatus: 'draft' }); // date-literal-ok: the suite runs on its own clock, never the real today
   return { db, id };
 }
 
@@ -286,13 +285,10 @@ test('refund budget — a stay paid only by prepaid money owes no money back', (
 });
 
 test('refund register — a cancelled stay paid by a prepaid line and a card offers only the card money', () => {
-  const db = new Database(':memory:');
-  db.exec(SCHEMA);
-  refreshReadViews(db);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
-  db.prepare(`INSERT INTO reservations (id, kind, propertyId, clientId, startDate, endDate, platform, finalPrice, totalPrice, depositAmount, depositPaid, depositPaidDate, balanceAmount, balancePaid, balancePaidDate)
-    VALUES (10, 'cancelled', 1, 1, '2027-05-10', '2027-05-14', 'direct', 268, 268, 100, 1, '2027-01-02', 168, 1, '2027-01-02')`).run(); // date-literal-ok: the suite runs on its own clock, never the real today
+  const db = testDb();
+  insertRow(db, 'properties', { id: 1, name: 'Gite' });
+  insertRow(db, 'clients', { id: 1, firstName: 'Jean', lastName: 'Dupont' });
+  insertRow(db, 'reservations', { id: 10, kind: 'cancelled', propertyId: 1, clientId: 1, startDate: '2027-05-10', endDate: '2027-05-14', platform: 'direct', finalPrice: 268, totalPrice: 268, depositAmount: 100, depositPaid: 1, depositPaidDate: '2027-01-02', balanceAmount: 168, balancePaid: 1, balancePaidDate: '2027-01-02' }); // date-literal-ok: the suite runs on its own clock, never the real today
   const settlements = settlementModelOf(db);
   settlements.insert({
     reservationId: 10, targetKind: 'bucket', targetKey: 'deposit', paidDate: '2027-01-02', dueCents: 10000, parts: [{ kind: 'deposit', amountCents: 10000 }], // date-literal-ok: the suite runs on its own clock, never the real today

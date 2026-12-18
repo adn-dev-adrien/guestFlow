@@ -1,37 +1,17 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const propertiesModel = require('../domains/catalogue/models/propertiesModel');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
+const { testDb, insertRow, option } = require('./testDb');
 
 /** `YYYY-MM-DD`, `days` after today: the dates of this suite hang on it (specs/tech/server-test-isolation.md rule 6). */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 
-const DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
-  CREATE TABLE pricing_rules (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, label TEXT, pricePerNight REAL,
-    pricingMode TEXT, progressiveTiers TEXT, dateRanges TEXT, color TEXT, startDate TEXT, endDate TEXT, minNights INTEGER,
-    seasonKey TEXT, seasonRank INTEGER, netTargetPerNight REAL, extraGuestPrice REAL, extraGuestNetTarget REAL, maxNights INTEGER,
-    changeoverArrival INTEGER, changeoverDeparture INTEGER, extraGuestTiers TEXT
-  );
-  CREATE TABLE documents (id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, type TEXT, name TEXT, filePath TEXT);
-  CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-  CREATE TABLE ical_sources (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, name TEXT, url TEXT, platformKey TEXT,
-    platformLabel TEXT, platformColor TEXT, isActive INTEGER,
-    collectsTouristTax INTEGER NOT NULL DEFAULT 1,
-    touristTaxRemittedByPlatform INTEGER NOT NULL DEFAULT 1,
-    lastSyncAt TEXT, lastSyncStatus TEXT,
-    lastSyncMessage TEXT, lastImportedCount INTEGER, createdAt TEXT, updatedAt TEXT
-  );
-`;
 
 function freshModel() {
-  const db = new Database(':memory:');
-  db.exec(DDL);
+  const db = testDb();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite'), (2, 'Tente')").run();
   return { db, model: propertiesModel.buildModel(db) };
 }
@@ -94,7 +74,9 @@ test('applyPricingTo validates source/target', () => {
 test('getByIdWithDetails returns enriched payload; setOptions links options', () => {
   const { db, model } = freshModel();
   model.addPricingRule(1, { label: 'Été', pricePerNight: 120, dateRanges: range(inDays(-125), inDays(-95)) });
-  db.prepare("INSERT INTO documents (propertyId, type, name, filePath) VALUES (1, 'other', 'Guide', '/uploads/g.pdf')").run();
+  insertRow(db, 'documents', { propertyId: 1, type: 'other', name: 'Guide', filePath: '/uploads/g.pdf' });
+  option(db, { id: 7 });
+  option(db, { id: 9 });
   model.setOptions(1, [7, 9]);
 
   const detail = model.getByIdWithDetails(1);
