@@ -149,7 +149,9 @@ is subscribed at Meetch without any manual step once the stay is paid.
     adopts it (looked up with `status=active,waiting_payment`): a retry never creates a second policy; a lookup that
     fails or finds nothing leaves the create call's own error (message and kind). Timeout, network, 429, 5xx → `failed` kind `transient`,
     retried with the Neat back-off (5 min, 30 min, 2 h, then every 6 h); other 4xx → kind `refused`, no
-    automatic retry (« Réessayer maintenant » runs it again), Meetch's message kept. A `data` failure is retried on
+    automatic retry (« Réessayer maintenant » runs it again), Meetch's message kept. **On the fiche a failure reads in
+    French**: « Refus de Meetch : <Meetch's message> » for a refusal, « Meetch ne répond pas. Nouvelle tentative
+    automatique. » for a transient one, the data message as it is (`failureMessage`). A `data` failure is retried on
     the same ladder (no call is made; the operator may have fixed the client). A failed job whose stay no longer qualifies is abandoned.
 17. **Failure is told once**: a push on the plugin's channel « Souscriptions Meetch » at the first failure of a
     job, not at each retry.
@@ -364,7 +366,7 @@ No new page: the Meetch tab lives in the Intégrations page and uses its existin
 
 ## 7. Test plan
 
-### Server unit tests (new files under `server/src/plugins/meetch/tests/`) — 57 tests
+### Server unit tests (new files under `server/src/plugins/meetch/tests/`) — 60 tests
 
 - `meetch-guest-pricing.unit.test.js` (8) — rule 9 (cents, margin 0, amount 0, absent margin), rules 5–6
   (`totalPercent`, example), rule 10 (fresh cache, live, stale cache, breaker only on outage).
@@ -385,6 +387,7 @@ No new page: the Meetch tab lives in the Intégrations page and uses its existin
   the same option line through the same engine, core rule 20).
 - `tests/removalSeed.js` + the plugin removal matrix (`npm run removal:all`) — rule 25.
 - Core: `server/src/tests/quote-post-processor-offer.unit.test.js` (4) — `insuranceOffer()`: passed on, absent, unready, malformed, throwing.
+- `meetch-failure-message.unit.test.js` — rule 16: the French failure message of the fiche (refusal, outage, data).
 
 ### Client tests (vitest) — 23 tests
 

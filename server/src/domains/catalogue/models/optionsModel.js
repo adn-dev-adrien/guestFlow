@@ -5,7 +5,7 @@ const db = require('../../../database');
 const { sentenceCase, capitalizeFirst } = require('../../../shared/textFormatters');
 const { formatTimeShort } = require('../../../shared/dateFr');
 const { normalizeCategory, pinCancellationInsurance } = require('../utils/optionGrouping');
-const { insuranceOffered } = require('../utils/quotePostProcessors');
+const { insuranceOffered, insuranceCaption } = require('../utils/quotePostProcessors');
 const { archiveBlockedReason } = require('../utils/optionArchiveGuard');
 const { scopePayload, withStoredScope } = require('../utils/optionPayloadScope');
 const { CELLS, parseMomentPrices } = require('../utils/optionMoment');
@@ -13,6 +13,11 @@ const { CELLS, parseMomentPrices } = require('../utils/optionMoment');
 // specs/plugins/plugins-phase-3b-neat.md rule 21 — the catalogue hides the cancellation insurance while no plugin
 // offers it. The row and its settings stay; they come back with the plugin.
 const hiddenInsurance = (o) => Number(o && o.isCancellationInsurance ? 1 : 0) === 1 && !insuranceOffered();
+// The fiche's tile caption of a plugin-priced insurance (specs/payments/cancellation-insurance.md §6.2).
+const withInsuranceCaption = (o) => {
+  const caption = Number(o.isCancellationInsurance || 0) === 1 ? insuranceCaption() : null;
+  return caption ? { ...o, priceCaption: caption } : o;
+};
 
 function normalizeProgressiveOptionTiers(raw) {
   let parsed = [];
@@ -412,12 +417,12 @@ function createOptionsModel(database) {
       const english = englishTitles();
       return rows.filter((o) => !hiddenInsurance(o)).map((o) => {
         const { __propertyPrice, ...rest } = o;
-        return attachEnglish(decoratePlanningCard({
+        return withInsuranceCaption(attachEnglish(decoratePlanningCard({
           ...rest,
           // Rule 4: with the switch on, the four prices apply on every property — a stored per-property price is kept, unused.
           price: __propertyPrice != null && Number(rest.momentPricing || 0) !== 1 ? Number(__propertyPrice) : Number(rest.price || 0),
           optionProgressiveTiers: normalizeProgressiveOptionTiers(rest.optionProgressiveTiers),
-        }), english);
+        }), english));
       });
     },
 

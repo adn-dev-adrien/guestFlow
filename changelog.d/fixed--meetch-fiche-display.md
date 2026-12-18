@@ -1,0 +1,2 @@
+- La fiche d’une assurance tarifée par un plugin lit « 6,5 % de l’hébergement » au lieu de « 0,00 € par jour ».
+- Un échec de souscription Meetch s’affiche en français sur la fiche.

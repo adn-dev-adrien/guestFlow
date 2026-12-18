@@ -64,6 +64,14 @@ function insuranceOffer() {
   }
 }
 
+// The fiche's caption of the insurance tile while a ready processor prices it: its static tariff (often 0)
+// is not what the stay is billed (specs/payments/cancellation-insurance.md §6.2). Null otherwise.
+function insuranceCaption() {
+  if (!active()) return null;
+  const offer = insuranceOffer();
+  return offer ? `${String(offer.percent).replace('.', ',')} % de l’hébergement` : 'Tarif calculé pour le séjour';
+}
+
 /**
  * The stay snapshot of a quote that is not (yet) a stored reservation. `totalAmount` EXCLUDES the
  * insurance line itself, so the premium never depends on whether the guest already ticked « Oui ».
@@ -165,5 +173,5 @@ async function applyLive({ engineInput, quote, calculate, logger = console }) {
 }
 
 module.exports = {
-  declared, active, anotherLive, insuranceOffered, dynamicInsurance, insuranceOffer, livePrice, syncPrice, applySync, applyLive, buildQuoteSnapshot, snapshotFor,
+  declared, active, anotherLive, insuranceOffered, dynamicInsurance, insuranceOffer, insuranceCaption, livePrice, syncPrice, applySync, applyLive, buildQuoteSnapshot, snapshotFor,
 };

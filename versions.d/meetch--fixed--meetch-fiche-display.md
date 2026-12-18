@@ -1,0 +1,1 @@
+- Un échec de souscription s’affiche en français sur la fiche : « Refus de Meetch : … » ou « Meetch ne répond pas. Nouvelle tentative automatique. ».
