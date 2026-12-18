@@ -1,9 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { grossFromNet } = require('../domains/pricing/utils/pricing');
 const { create: createPlatformsModel } = require('../domains/calendar/models/platformsModel');
+const { testDb, insertRow } = require('./testDb');
 const { buildModel: buildPropertiesModel } = require('../domains/catalogue/models/propertiesModel');
 
 // specs/platforms/platform-price-from-commission.md — gross-up of a season net price by a platform commission %,
@@ -60,15 +60,8 @@ test('grossFromNet reproduces the whole tariff-recipes item 34 grid', () => {
 // ── platformsModel commissionPercent ─────────────────────────────────────────
 
 function platformsDb() {
-  const db = new Database(':memory:');
-  db.exec(`CREATE TABLE platforms (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL,
-    commissionAccountNumber TEXT, hasVatOnCommission INTEGER NOT NULL DEFAULT 0,
-    commissionPercent REAL NOT NULL DEFAULT 0, color TEXT
-  );
-  CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, platformLabel TEXT);
-  CREATE TABLE reservations (id INTEGER PRIMARY KEY, platform TEXT);`);
-  db.prepare("INSERT INTO platforms (name) VALUES ('direct'), ('Airbnb'), ('Booking')").run();
+  const db = testDb();
+  for (const name of ['direct', 'Airbnb', 'Booking']) insertRow(db, 'platforms', { name });
   return db;
 }
 
@@ -93,14 +86,6 @@ test('setCommissionPercent stores the validated rate; direct is editable (bookin
 
 function gridDb() {
   const db = platformsDb();
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, extraGuestPrice REAL DEFAULT 0,
-      extraGuestPriceUnit TEXT DEFAULT 'per_stay', welcomePackCost REAL DEFAULT 0, platformCleaningFees TEXT DEFAULT '[]');
-    CREATE TABLE pricing_rules (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER NOT NULL, label TEXT,
-      pricePerNight REAL NOT NULL DEFAULT 0, startDate TEXT,
-      seasonKey TEXT, seasonRank INTEGER, netTargetPerNight REAL, extraGuestPrice REAL, extraGuestNetTarget REAL, extraGuestTiers TEXT
-    );`);
   return db;
 }
 
@@ -109,7 +94,7 @@ test('platformPrices: direct row first with the pack-covered price + extra-guest
   db.prepare("UPDATE platforms SET commissionPercent = 5 WHERE name = 'direct'").run();
   db.prepare("UPDATE platforms SET commissionPercent = 15.5 WHERE name = 'Airbnb'").run();
   db.prepare("UPDATE platforms SET commissionPercent = 15 WHERE name = 'Booking'").run();
-  db.prepare("INSERT INTO properties (id, name, extraGuestPrice, extraGuestPriceUnit, welcomePackCost) VALUES (1, 'Lodge', 27, 'per_night', 9.32)").run();
+  insertRow(db, 'properties', { id: 1, name: 'Lodge', extraGuestPrice: 27, extraGuestPriceUnit: 'per_night', welcomePackCost: 9.32 });
   db.prepare(`INSERT INTO pricing_rules (propertyId, label, pricePerNight, startDate, netTargetPerNight, extraGuestPrice, extraGuestNetTarget)
     VALUES (1, 'Basse', 179, '2026-01-01', 160, 27, 25), (1, 'Haute', 247, '2026-07-11', 225, 27, 25)`).run();
 
@@ -135,8 +120,8 @@ test('platformPrices: direct row first with the pack-covered price + extra-guest
 test('platformPrices: legacy property (NULL net columns) grosses up the season price, euro-up', () => {
   const db = gridDb();
   db.prepare("UPDATE platforms SET commissionPercent = 20 WHERE name = 'Airbnb'").run();
-  db.prepare("INSERT INTO properties (id, name, extraGuestPrice) VALUES (1, 'Gite', 15)").run();
-  db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight, startDate) VALUES (1, 'Basse', 100, '2026-01-01')").run();
+  insertRow(db, 'properties', { id: 1, name: 'Gite', extraGuestPrice: 15 });
+  insertRow(db, 'pricing_rules', { propertyId: 1, label: 'Basse', pricePerNight: 100, startDate: '2026-01-01' });
 
   const out = buildPropertiesModel(db).platformPrices(1);
   const airbnb = out.platforms.find((p) => p.name === 'Airbnb');
@@ -152,7 +137,7 @@ test('platformPrices: legacy property (NULL net columns) grosses up the season p
 
 test('platformPrices: empty seasons → empty grid (direct + platforms still listed)', () => {
   const db = gridDb();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
+  insertRow(db, 'properties', { id: 1, name: 'Gite' });
   const out = buildPropertiesModel(db).platformPrices(1);
   assert.equal(out.seasons.length, 0);
   assert.equal(out.platforms.length, 3); // direct + Airbnb + Booking
@@ -164,13 +149,10 @@ test('platformPrices grosses up a tiered supplement from each band NET pivot, no
   const db = gridDb();
   db.prepare("UPDATE platforms SET commissionPercent = 5 WHERE name = 'direct'").run();
   db.prepare("UPDATE platforms SET commissionPercent = 15.5 WHERE name = 'Airbnb'").run();
-  db.prepare("INSERT INTO properties (id, name, extraGuestPrice, extraGuestPriceUnit) VALUES (1, 'Lodge', 15, 'per_night')").run();
+  insertRow(db, 'properties', { id: 1, name: 'Lodge', extraGuestPrice: 15, extraGuestPriceUnit: 'per_night' });
   // The Aventura bands: displayed 15/8, net 14/7. Grossing up the DISPLAYED price was the review
   // finding this test pins: direct would show 16/9 — a grid nobody configured anywhere.
-  db.prepare(`INSERT INTO pricing_rules (propertyId, label, pricePerNight, startDate, extraGuestTiers)
-    VALUES (1, 'Haute', 247, '2026-07-11', ?)`).run(
-    JSON.stringify([{ fromNight: 1, price: 15, netPrice: 14 }, { fromNight: 2, price: 8, netPrice: 7 }]),
-  );
+  insertRow(db, 'pricing_rules', { propertyId: 1, label: 'Haute', pricePerNight: 247, startDate: '2026-07-11', extraGuestTiers: JSON.stringify([{ fromNight: 1, price: 15, netPrice: 14 }, { fromNight: 2, price: 8, netPrice: 7 }]) });
   const grid = buildPropertiesModel(db).platformPrices(1);
   const direct = grid.platforms.find((p) => p.isDirect);
   const season = grid.seasons[0];
@@ -198,10 +180,10 @@ test('Lodgify is not listed on its own — the Direct row IS that channel', () =
   // Its « moteur Lodgify » caption says so and its commission is the engine fee. Two rows would ask
   // the operator to configure the same channel twice, with two rates that must never disagree.
   const db = gridDb();
-  db.prepare("INSERT INTO platforms (name) VALUES ('Lodgify')").run();
+  insertRow(db, 'platforms', { name: 'Lodgify' });
   db.prepare("UPDATE platforms SET commissionPercent = 5 WHERE name IN ('direct', 'Lodgify')").run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Lodge')").run();
-  db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight, startDate) VALUES (1, 'Basse', 179, '2026-01-01')").run();
+  insertRow(db, 'properties', { id: 1, name: 'Lodge' });
+  insertRow(db, 'pricing_rules', { propertyId: 1, label: 'Basse', pricePerNight: 179, startDate: '2026-01-01' });
 
   const names = buildPropertiesModel(db).platformPrices(1).platforms.map((p) => p.name);
   assert.equal(names[0].toLowerCase(), 'direct', 'the own channel leads the grid');

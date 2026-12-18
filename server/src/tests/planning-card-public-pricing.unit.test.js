@@ -6,52 +6,24 @@
 const test = require('node:test');
 const { skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { liveHourlyResources } = require('./hourlyResourcesFixture');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow } = require('./testDb');
 
 // `per_hour` lines are priced by the `hourly-resources` plugin (specs/plugins/plugins-phase-3c-hourly-resources.md rule 11).
 liveHourlyResources();
 
 function seedDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
-      id INTEGER PRIMARY KEY, name TEXT NOT NULL,
-      depositPercent REAL DEFAULT 30, depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,
-      defaultCheckIn TEXT DEFAULT '15:00', defaultCheckOut TEXT DEFAULT '10:00',
-      touristTaxPerDayPerPerson REAL DEFAULT 0, touristTaxMode TEXT DEFAULT 'per_day_per_person',
-      touristTaxPercentage REAL DEFAULT 0, touristTaxDepartmentPercentage REAL DEFAULT 0, touristTaxFixedAmount REAL DEFAULT 0,
-      basePriceIncludedGuests INTEGER DEFAULT 0, extraGuestPrice REAL DEFAULT 0
-    );
-    CREATE TABLE pricing_rules (
-      id INTEGER PRIMARY KEY, propertyId INTEGER NOT NULL, label TEXT DEFAULT 'Standard',
-      pricePerNight REAL NOT NULL DEFAULT 100, pricingMode TEXT NOT NULL DEFAULT 'fixed',
-      progressiveTiers TEXT NOT NULL DEFAULT '[]', dateRanges TEXT NOT NULL DEFAULT '[]',
-      color TEXT NOT NULL DEFAULT '#1976d2', startDate TEXT, endDate TEXT, minNights INTEGER DEFAULT 1
-    );
-    CREATE TABLE options (
-      id INTEGER PRIMARY KEY, title TEXT NOT NULL, description TEXT DEFAULT '',
-      priceType TEXT NOT NULL DEFAULT 'per_stay', price REAL NOT NULL DEFAULT 0,
-      optionProgressiveTiers TEXT NOT NULL DEFAULT '[]', autoOptionType TEXT,
-      autoEnabled INTEGER NOT NULL DEFAULT 0, autoPricingMode TEXT NOT NULL DEFAULT 'fixed', autoFullNightThreshold TEXT,
-      showsPlanningCard INTEGER NOT NULL DEFAULT 0, cardRepeat TEXT DEFAULT 'once_per_day', planningCardTimes TEXT DEFAULT '[]'
-    );
-    CREATE TABLE property_options ( propertyId INTEGER NOT NULL, optionId INTEGER NOT NULL, PRIMARY KEY (propertyId, optionId) );
-    CREATE TABLE resources ( id INTEGER PRIMARY KEY, name TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 0, price REAL NOT NULL DEFAULT 0, priceType TEXT NOT NULL DEFAULT 'per_stay', isComplex INTEGER NOT NULL DEFAULT 0, propertyIds TEXT DEFAULT '[]', showsPlanningCard INTEGER NOT NULL DEFAULT 0, slotDuration INTEGER NOT NULL DEFAULT 30, hourlyEveningStart TEXT, hourlyEveningRate REAL NOT NULL DEFAULT 0, openTime TEXT DEFAULT '12:00', closeTime TEXT DEFAULT '22:00', minimumUsageMinutes INTEGER DEFAULT 60 );
-    CREATE TABLE property_resource_prices ( propertyId INTEGER NOT NULL, resourceId INTEGER NOT NULL, price REAL, freeMinutes INTEGER DEFAULT 0, PRIMARY KEY (propertyId, resourceId) );
-  `);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte test')").run();
-  db.prepare("INSERT INTO pricing_rules (id, propertyId, pricePerNight, minNights) VALUES (1, 1, 120, 1)").run();
+  const db = testDb();
+  insertRow(db, 'properties', { id: 1, name: 'Gîte test' });
+  insertRow(db, 'pricing_rules', { id: 1, propertyId: 1, pricePerNight: 120, minNights: 1 });
   // Planning-card option « Petit déjeuner » 8 €, per_person_per_night (perPerson = true).
-  db.prepare("INSERT INTO options (id, title, priceType, price, showsPlanningCard) VALUES (6, 'Petit déjeuner', 'per_person_per_night', 8, 1)").run();
-  db.prepare("INSERT INTO property_options (propertyId, optionId) VALUES (1, 6)").run();
+  insertRow(db, 'options', { id: 6, title: 'Petit déjeuner', priceType: 'per_person_per_night', price: 8, showsPlanningCard: 1 });
+  insertRow(db, 'property_options', { propertyId: 1, optionId: 6 });
   // Planning-card option « Location salle » 45 €, per_stay (per group, perPerson = false).
-  db.prepare("INSERT INTO options (id, title, priceType, price, showsPlanningCard) VALUES (7, 'Location salle', 'per_stay', 45, 1)").run();
-  db.prepare("INSERT INTO property_options (propertyId, optionId) VALUES (1, 7)").run();
+  insertRow(db, 'options', { id: 7, title: 'Location salle', priceType: 'per_stay', price: 45, showsPlanningCard: 1 });
+  insertRow(db, 'property_options', { propertyId: 1, optionId: 7 });
   return db;
 }
 
@@ -113,7 +85,7 @@ test('admin flow (flag off): a planning-card option WITH occurrences prices by o
 // gates the resource branch. Sessions, when present and valid, still win.
 
 function seedHourlyResource(db) {
-  db.prepare("INSERT INTO resources (id, name, quantity, price, priceType, showsPlanningCard, propertyIds, hourlyEveningStart, hourlyEveningRate) VALUES (3, 'Bain nordique', 1, 30, 'per_hour', 1, '[1]', '20:00', 50)").run();
+  insertRow(db, 'resources', { id: 3, name: 'Bain nordique', quantity: 1, price: 30, priceType: 'per_hour', showsPlanningCard: 1, hourlyEveningStart: '20:00', hourlyEveningRate: 50 });
   return db;
 }
 

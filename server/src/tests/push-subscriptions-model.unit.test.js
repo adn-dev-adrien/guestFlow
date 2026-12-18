@@ -1,38 +1,17 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow } = require('./testDb');
 
 const { create: createModel } = require('../domains/emails/models/pushSubscriptionsModel');
 
 // specs/guest-app/pwa-push-notifications.md §5 — per-(user,device) subscriptions + per-user prefs (default ON).
 
 function freshModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE push_subscriptions (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, userId INTEGER NOT NULL, endpoint TEXT NOT NULL UNIQUE,
-      p256dh TEXT NOT NULL, auth TEXT NOT NULL, createdAt TEXT DEFAULT (datetime('now'))
-    );
-    CREATE TABLE user_push_prefs (
-      userId INTEGER PRIMARY KEY, newReservation INTEGER NOT NULL DEFAULT 1,
-      arrivals INTEGER NOT NULL DEFAULT 1, departures INTEGER NOT NULL DEFAULT 1,
-      breakfast INTEGER NOT NULL DEFAULT 1,
-      neat INTEGER NOT NULL DEFAULT 1
-    );
-    CREATE TABLE user_push_channel_prefs (
-      userId INTEGER NOT NULL,
-      channel TEXT NOT NULL,
-      enabled INTEGER NOT NULL DEFAULT 1,
-      PRIMARY KEY (userId, channel),
-      FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
-    );
-  `);
-  db.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY, isActive INTEGER NOT NULL DEFAULT 1, isSupportAccount INTEGER NOT NULL DEFAULT 0);
-    CREATE TABLE user_roles (userId INTEGER NOT NULL, role TEXT NOT NULL);
-    INSERT INTO users (id) VALUES (1), (2);
-    INSERT INTO user_roles (userId, role) VALUES (1, 'admin'), (2, 'admin');`);
+  const db = testDb();
+  for (const id of [1, 2]) {
+    insertRow(db, 'users', { id, email: `user${id}@test.fr`, passwordHash: 'x' });
+    insertRow(db, 'user_roles', { userId: id, role: 'admin' });
+  }
   return { db, model: createModel(db) };
 }
 

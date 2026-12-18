@@ -10,6 +10,7 @@ const net = require('net');
 const http = require('http');
 const { spawn } = require('child_process');
 const Database = require('better-sqlite3');
+const { testDb, insertRow, property } = require('./testDb');
 
 const SERVER_DIR = path.resolve(__dirname, '..', '..');
 const EXIT_WITH_PARENT = path.join(__dirname, 'setup', 'exitWithParent.js');
@@ -143,10 +144,10 @@ test('rule 32 - the move at boot: missing file logged, no overwrite, a retry rec
     const files = require('../domains/catalogue/utils/propertyDocumentFiles');
     const uploads = path.join(dir, 'uploads');
     fs.mkdirSync(uploads, { recursive: true });
-    const db = new Database(':memory:');
-    db.exec('CREATE TABLE documents (id INTEGER PRIMARY KEY, propertyId INTEGER, type TEXT, name TEXT, filePath TEXT)');
-    const add = db.prepare('INSERT INTO documents (id, propertyId, filePath) VALUES (?, 1, ?)');
-    add.run(1, '/uploads/a.pdf'); add.run(2, '/uploads/gone.pdf'); add.run(3, '/uploads/same.pdf'); add.run(4, '/uploads/done.pdf');
+    const db = testDb();
+    property(db, { id: 1 });
+    const add = (id, filePath) => insertRow(db, 'documents', { id, propertyId: 1, name: `Document ${id}`, filePath });
+    add(1, '/uploads/a.pdf'); add(2, '/uploads/gone.pdf'); add(3, '/uploads/same.pdf'); add(4, '/uploads/done.pdf');
     fs.writeFileSync(path.join(uploads, 'a.pdf'), 'A');
     fs.writeFileSync(path.join(uploads, 'same.pdf'), 'legacy');
     const priv = files.ensurePrivateDir();
@@ -178,9 +179,10 @@ test('rule 32 - a crash between deleting the original and updating the row leave
     const files = require('../domains/catalogue/utils/propertyDocumentFiles');
     const uploads = path.join(dir, 'uploads');
     fs.mkdirSync(uploads, { recursive: true });
-    const real = new Database(':memory:');
-    real.exec('CREATE TABLE documents (id INTEGER PRIMARY KEY, propertyId INTEGER, filePath TEXT)');
-    real.prepare("INSERT INTO documents (id, propertyId, filePath) VALUES (1, 1, '/uploads/a.pdf'), (2, 1, '/uploads/b.pdf')").run();
+    const real = testDb();
+    property(real, { id: 1 });
+    insertRow(real, 'documents', { id: 1, propertyId: 1, name: 'a', filePath: '/uploads/a.pdf' });
+    insertRow(real, 'documents', { id: 2, propertyId: 1, name: 'b', filePath: '/uploads/b.pdf' });
     fs.writeFileSync(path.join(uploads, 'a.pdf'), 'A');
     fs.writeFileSync(path.join(uploads, 'b.pdf'), 'B');
     const priv = files.ensurePrivateDir();
@@ -196,9 +198,9 @@ test('rule 32 - a crash between deleting the original and updating the row leave
     assert.equal(stored(1), 'private/a.pdf');
     assert.equal(stored(2), 'private/2-b.pdf');
     // Crash after the aliased copy and the delete: the retry must not adopt the other document's b.pdf.
-    const real2 = new Database(':memory:');
-    real2.exec('CREATE TABLE documents (id INTEGER PRIMARY KEY, propertyId INTEGER, filePath TEXT)');
-    real2.prepare("INSERT INTO documents (id, propertyId, filePath) VALUES (3, 1, '/uploads/b.pdf')").run();
+    const real2 = testDb();
+    property(real2, { id: 1 });
+    insertRow(real2, 'documents', { id: 3, propertyId: 1, name: 'b', filePath: '/uploads/b.pdf' });
     fs.writeFileSync(path.join(priv, '3-b.pdf'), 'B3');
     assert.equal(files.moveLegacyDocumentsToPrivate(real2, { warn() {} }), 1);
     assert.equal(real2.prepare('SELECT filePath FROM documents WHERE id = 3').get().filePath, 'private/3-b.pdf');

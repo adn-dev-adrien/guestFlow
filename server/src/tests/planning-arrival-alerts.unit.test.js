@@ -1,33 +1,20 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { buildModel } = require('../domains/calendar/models/planningAlertsModel');
 const { computePlanningAlerts } = require('../domains/calendar/utils/planningArrivalAlerts');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property, client } = require('./testDb');
 
 // specs/planning/planning-arrival-alerts.md §3 rules 1–3 and 7–10 — the planning cleaning alerts, computed on
 // the server from real check-in / check-out times and each logement's cleaning hours, keyed by card
 // kind. Reproduces the 2026-10-27 spec-review findings F1–F4.
 
-const DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, cleaningHours REAL DEFAULT 3, defaultCheckIn TEXT, defaultCheckOut TEXT);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'reservation', propertyId INTEGER, clientId INTEGER,
-    startDate TEXT, endDate TEXT, checkInTime TEXT DEFAULT '15:00', checkOutTime TEXT DEFAULT '10:00',
-    icalOriginalSummary TEXT
-  );
-`;
-
 const GITE = 1; const TENTE = 2; const STUDIO = 3; const CABANE = 4;
 
 function freshDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  const p = db.prepare('INSERT INTO properties (id, name, cleaningHours) VALUES (?, ?, ?)');
-  p.run(GITE, 'Gîte', 4); p.run(TENTE, 'Tente', 2); p.run(STUDIO, 'Studio', 1); p.run(CABANE, 'Cabane', 1);
+  const db = testDb();
+  property(db, { id: GITE, name: 'Gîte', cleaningHours: 4 }); property(db, { id: TENTE, name: 'Tente', cleaningHours: 2 });
+  property(db, { id: STUDIO, name: 'Studio', cleaningHours: 1 }); property(db, { id: CABANE, name: 'Cabane', cleaningHours: 1 });
   return db;
 }
 
@@ -35,9 +22,8 @@ let clientSeq = 0;
 function stay(db, { id, propertyId, start, end, inTime = '15:00', outTime = '10:00', name = `Client ${id}`, kind = 'reservation' }) {
   clientSeq += 1;
   const [firstName, lastName] = name.split(' ');
-  db.prepare('INSERT INTO clients (id, firstName, lastName) VALUES (?, ?, ?)').run(clientSeq, firstName, lastName || '');
-  db.prepare(`INSERT INTO reservations (id, kind, propertyId, clientId, startDate, endDate, checkInTime, checkOutTime)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(id, kind, propertyId, clientSeq, start, end, inTime, outTime);
+  client(db, { id: clientSeq, firstName, lastName: lastName || '' });
+  insertRow(db, 'reservations', { id, kind, propertyId, clientId: clientSeq, startDate: start, endDate: end, checkInTime: inTime, checkOutTime: outTime });
 }
 
 const WINDOW = { from: '2026-10-27', to: '2026-11-09' };
@@ -110,8 +96,8 @@ test('rule 1 — exact fit is fine, an overrun is red; days apart never conflict
 test('rule 1 — half hours read « 1h30 » (rule 11); cancelled stays and devis are ignored; a stay with no client uses its iCal summary', () => {
   const db = freshDb();
   db.prepare('UPDATE properties SET cleaningHours = 1.5 WHERE id = ?').run(STUDIO);
-  db.prepare(`INSERT INTO reservations (id, kind, propertyId, startDate, endDate, checkInTime, checkOutTime, icalOriginalSummary)
-              VALUES (10, 'reservation', ?, '2026-10-26', '2026-10-30', '15:00', '10:00', 'Airbnb (Not available)')`).run(STUDIO);
+  const nameless = client(db, { firstName: '', lastName: '' });
+  insertRow(db, 'reservations', { id: 10, propertyId: STUDIO, clientId: nameless, startDate: '2026-10-26', endDate: '2026-10-30', checkInTime: '15:00', checkOutTime: '10:00', icalOriginalSummary: 'Airbnb (Not available)' });
   stay(db, { id: 11, propertyId: STUDIO, start: '2026-10-30', end: '2026-11-01', inTime: '11:00' });
   stay(db, { id: 12, propertyId: TENTE, start: '2026-10-26', end: '2026-10-30', kind: 'cancelled' });
   stay(db, { id: 13, propertyId: TENTE, start: '2026-10-30', end: '2026-11-01', inTime: '11:45' });

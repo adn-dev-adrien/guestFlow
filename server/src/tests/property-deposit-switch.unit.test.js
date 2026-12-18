@@ -6,22 +6,30 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const devisModel = require('../domains/devis/models/devisModel');
+const Database = require('better-sqlite3');
 const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow } = require('./testDb');
 
-// `withColumn: false` reproduces a property row read without the flag (a minimal test DB): the
-// engine must then behave as if the switch were ON, so a suite that never heard of it is untouched.
-function freshDb({ depositEnabled = 0, depositPercent = 30, withColumn = true } = {}) {
+function freshDb({ depositEnabled = 0, depositPercent = 30 } = {}) {
+  const db = testDb();
+  insertRow(db, 'app_settings', { id: 1, vatRate: 10, directDepositEnabled: 1 }); // the hand table lacked the general switch (read as on); the real default is 0
+  insertRow(db, 'properties', { id: 1, name: 'Maison test', depositPercent, depositEnabled });
+  insertRow(db, 'pricing_rules', { id: 1, propertyId: 1, pricePerNight: 100, minNights: 1 });
+  return db;
+}
+
+// legacy schema: a property row read without the flag (a minimal test DB): the engine must then behave as if the switch
+// were ON, so a suite that never heard of it is untouched.
+function legacyDb({ depositPercent = 30 } = {}) {
   const db = new Database(':memory:');
   shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,
       depositPercent REAL DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,
-      ${withColumn ? 'depositEnabled INTEGER NOT NULL DEFAULT 0,' : ''}
       defaultCheckIn TEXT DEFAULT '15:00', defaultCheckOut TEXT DEFAULT '10:00',
       touristTaxPerDayPerPerson REAL DEFAULT 0, touristTaxMode TEXT DEFAULT 'per_day_per_person',
       touristTaxPercentage REAL DEFAULT 0, touristTaxDepartmentPercentage REAL DEFAULT 0, touristTaxFixedAmount REAL DEFAULT 0,
@@ -49,16 +57,12 @@ function freshDb({ depositEnabled = 0, depositPercent = 30, withColumn = true } 
     CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL NOT NULL DEFAULT 10);
   `);
   db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
-  if (withColumn) {
-    db.prepare('INSERT INTO properties (id, name, depositPercent, depositEnabled) VALUES (1, ?, ?, ?)')
-      .run('Maison test', depositPercent, depositEnabled);
-  } else {
-    db.prepare('INSERT INTO properties (id, name, depositPercent) VALUES (1, ?, ?)')
-      .run('Maison test', depositPercent);
-  }
+  db.prepare('INSERT INTO properties (id, name, depositPercent) VALUES (1, ?, ?)')
+    .run('Maison test', depositPercent);
   db.prepare('INSERT INTO pricing_rules (id, propertyId, pricePerNight, minNights) VALUES (1, 1, 100, 1)').run();
   return db;
 }
+
 
 const BASE = {
   propertyId: 1,
@@ -146,7 +150,7 @@ test('switch ON keeps the platform rules intact — regression', () => {
 });
 
 test('a property row read without the column counts as ON — no suite changes behaviour', () => {
-  const db = freshDb({ withColumn: false, depositPercent: 30 });
+  const db = legacyDb({ depositPercent: 30 });
   const q = calculateReservationQuote({ ...BASE, db });
   assert.equal(q.depositAmount, 90);
   assert.equal(q.balanceAmount, 210);
@@ -156,7 +160,7 @@ test('a property row read without the column counts as ON — no suite changes b
 // Rule 8 — the legacy devis derivation, the one that re-invents a split for an old row storing
 // neither depositAmount nor balanceAmount, must not resurrect an acompte the property does not have.
 test('the legacy devis derivation returns no acompte when the property is disabled', () => {
-  const model = devisModel.buildModel(new Database(':memory:'));
+  const model = devisModel.buildModel(testDb());
   const row = {
     finalPrice: 300, touristTaxTotal: 0, depositAmount: null, balanceAmount: null,
     startDate: '2026-07-10', createdAt: '2026-03-01', validUntil: '2026-03-31',

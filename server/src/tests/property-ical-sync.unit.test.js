@@ -1,73 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
 const { globalFetch } = require('./icalFetchFixture');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow } = require('./testDb');
 
 // Guards the iCal anti-overbooking contract: create / update / locked-skip / stale-removal /
 // unavailable-filter. The sync engine was moved verbatim from routes/properties.js — this locks it in.
 
-const DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, defaultCheckIn TEXT, defaultCheckOut TEXT, defaultCautionAmount REAL);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, notes TEXT);
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, clientId INTEGER,
-    startDate TEXT, endDate TEXT, adults INTEGER, children INTEGER, teens INTEGER, babies INTEGER,
-    singleBeds INTEGER, doubleBeds INTEGER, babyBeds INTEGER, checkInTime TEXT, checkOutTime TEXT,
-    platform TEXT, totalPrice REAL, discountPercent REAL, finalPrice REAL,
-    depositAmount REAL, depositDueDate TEXT, depositPaid INTEGER,
-    balanceAmount REAL, balanceDueDate TEXT, balancePaid INTEGER,
-    sourceType TEXT, sourcePlatformKey TEXT, sourceIcalSourceId INTEGER, sourceIcalEventUid TEXT, icalSyncLocked INTEGER,
-    notes TEXT, cautionAmount REAL, icalOriginalSummary TEXT, updatedAt TEXT
-  );
-  CREATE TABLE ical_sources (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, name TEXT, url TEXT, platformKey TEXT,
-    platformLabel TEXT, platformColor TEXT, isActive INTEGER DEFAULT 1,
-    lastSyncAt TEXT, lastSyncStatus TEXT, lastSyncMessage TEXT, lastSyncCounts TEXT, lastImportedCount INTEGER, emptyFeedStreak INTEGER NOT NULL DEFAULT 0, createdAt TEXT, updatedAt TEXT
-  );
-  CREATE TABLE ical_import_events (
-    sourceId INTEGER, eventUid TEXT, reservationId INTEGER, eventHash TEXT,
-    startDate TEXT, endDate TEXT, summaryNormalized TEXT, lastSeenAt TEXT,
-    UNIQUE(sourceId, eventUid)
-  );
-  CREATE TABLE reservation_history (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, eventType TEXT, changedFields TEXT);
-  CREATE TABLE ical_date_drift_alerts (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    reservationId INTEGER NOT NULL,
-    previousStartDate TEXT NOT NULL,
-    previousEndDate TEXT NOT NULL,
-    newStartDate TEXT NOT NULL,
-    newEndDate TEXT NOT NULL,
-    detectedAt TEXT NOT NULL DEFAULT (datetime('now')),
-    acknowledgedAt TEXT,
-    outcome TEXT
-  );
-  CREATE TABLE ical_cancellation_alerts (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    reservationId INTEGER NOT NULL,
-    sourceId INTEGER NOT NULL,
-    eventUid TEXT NOT NULL,
-    detectedAt TEXT NOT NULL DEFAULT (datetime('now')),
-    acknowledgedAt TEXT,
-    outcome TEXT
-  );
-  /* establishment_closures was added 2026-06-06 — the sync engine now consults it via
-     the closure guard in propertyIcalModel. Pre-existing sync tests don't seed closures
-     so the table is just empty in this fixture (the guard finds no row → no skip). */
-  CREATE TABLE establishment_closures (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER,
-    label TEXT NOT NULL DEFAULT 'Fermeture établissement',
-    startDate TEXT NOT NULL, endDate TEXT NOT NULL,
-    createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT DEFAULT (datetime('now'))
-  );
-  /* Property option defaults + their target tables — the sync now applies them to a freshly
-     created iCal reservation (specs/linen/bed-config-in-linen-card.md §10 follow-up 2026-06-08). */
-  CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, priceType TEXT, price REAL, countsAsBedLinen INTEGER DEFAULT 0);
-  CREATE TABLE property_option_defaults (propertyId INTEGER, optionId INTEGER, offered INTEGER DEFAULT 0, PRIMARY KEY (propertyId, optionId));
-  CREATE TABLE reservation_options (reservationId INTEGER, optionId INTEGER, quantity INTEGER, unitPrice REAL, billedUnits REAL, priceType TEXT, totalPrice REAL, offered INTEGER);
-`;
 
 function icsFeed(events) {
   const lines = ['BEGIN:VCALENDAR'];
@@ -83,12 +23,10 @@ function stubFetch(events) {
 }
 
 function freshModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare("INSERT INTO properties (id, defaultCheckIn, defaultCheckOut, defaultCautionAmount) VALUES (1, '15:00', '10:00', 500)").run();
+  const db = testDb();
+  insertRow(db, 'properties', { id: 1, name: 'Gîte', defaultCheckIn: '15:00', defaultCheckOut: '10:00', defaultCautionAmount: 500 });
   // The empty-feed guard persists its streak on the ical_sources row — the source must exist in DB.
-  db.prepare("INSERT INTO ical_sources (id, propertyId, name, url, platformKey, platformLabel) VALUES (1, 1, 'Airbnb', 'http://feed.test/ical', 'airbnb', 'Airbnb')").run();
+  insertRow(db, 'ical_sources', { id: 1, propertyId: 1, name: 'Airbnb', url: 'http://feed.test/ical', platformKey: 'airbnb', platformLabel: 'Airbnb' });
   const model = propertyIcalModel.buildModel(db, { fetchImpl: globalFetch });
   const source = { id: 1, propertyId: 1, url: 'http://feed.test/ical', platformKey: 'airbnb', platformLabel: 'Airbnb', name: 'Airbnb' };
   return { db, model, source };
@@ -495,8 +433,8 @@ test('create: an iCal reservation gets the property bed-linen default, marked of
   // property default flagged offered; a freshly-arrived iCal booking must carry that option
   // (offered=1) so it shows on the reservation immediately, free of charge.
   const { db, model, source } = freshModel();
-  db.prepare("INSERT INTO options (id, title, priceType, price, countsAsBedLinen) VALUES (7, 'Linge de lit', 'per_stay', 0, 1)").run();
-  db.prepare('INSERT INTO property_option_defaults (propertyId, optionId, offered) VALUES (1, 7, 1)').run();
+  insertRow(db, 'options', { id: 7, title: 'Linge de lit', priceType: 'per_stay', price: 0, countsAsBedLinen: 1 });
+  insertRow(db, 'property_option_defaults', { propertyId: 1, optionId: 7, offered: 1 });
   stubFetch([{ uid: 'E1', start: '20260710', end: '20260713', summary: 'Jean Dupont' }]);
   await model.syncSource(source);
   const opt = db.prepare('SELECT * FROM reservation_options').get();
@@ -508,8 +446,8 @@ test('create: an iCal reservation gets the property bed-linen default, marked of
 
 test('create: a non-offered property default lands on the iCal reservation as not-offered', async () => {
   const { db, model, source } = freshModel();
-  db.prepare("INSERT INTO options (id, title, priceType, price, countsAsBedLinen) VALUES (8, 'Ménage', 'per_stay', 50, 0)").run();
-  db.prepare('INSERT INTO property_option_defaults (propertyId, optionId, offered) VALUES (1, 8, 0)').run();
+  insertRow(db, 'options', { id: 8, title: 'Ménage', priceType: 'per_stay', price: 50, countsAsBedLinen: 0 });
+  insertRow(db, 'property_option_defaults', { propertyId: 1, optionId: 8, offered: 0 });
   stubFetch([{ uid: 'E2', start: '20260801', end: '20260804', summary: 'Marie Durand' }]);
   await model.syncSource(source);
   const opt = db.prepare('SELECT * FROM reservation_options WHERE optionId = 8').get();
@@ -534,15 +472,7 @@ test('create: the import stamps the platform payout deadline — departure + 10 
 
 test('create: the platform\'s own delay is used when the catalogue has one', () => {
   const { db, model, source } = freshModel();
-  // The catalogue as the platforms model expects it (it prepares its statements eagerly, so a
-  // half-shaped table degrades to the default delay instead of being read).
-  db.exec(`CREATE TABLE platforms (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL,
-    commissionAccountNumber TEXT, hasVatOnCommission INTEGER NOT NULL DEFAULT 0,
-    commissionPercent REAL NOT NULL DEFAULT 0, color TEXT,
-    payoutDueDays INTEGER NOT NULL DEFAULT 10
-  )`);
-  db.prepare("INSERT INTO platforms (name, payoutDueDays) VALUES ('Airbnb', 3)").run();
+  insertRow(db, 'platforms', { name: 'Airbnb', payoutDueDays: 3 });
   stubFetch([{ uid: 'E1', start: '20260710', end: '20260713', summary: 'Jean Dupont' }]);
   return model.syncSource(source).then(() => {
     assert.equal(db.prepare('SELECT balanceDueDate FROM reservations').get().balanceDueDate, '2026-07-16');

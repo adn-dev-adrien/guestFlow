@@ -1,69 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
 const { globalFetch } = require('./icalFetchFixture');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow } = require('./testDb');
 
 // iCal import de-duplication / no-overwrite guards. A re-import — same UID, a renamed UID, or the SAME
 // booking arriving from another platform — must map to the EXISTING reservation, never duplicate it, and
 // never overwrite a reservation the user has modified (icalSyncLocked).
-const DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, defaultCheckIn TEXT, defaultCheckOut TEXT, defaultCautionAmount REAL);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, notes TEXT);
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, clientId INTEGER,
-    startDate TEXT, endDate TEXT, adults INTEGER, children INTEGER, teens INTEGER, babies INTEGER,
-    singleBeds INTEGER, doubleBeds INTEGER, babyBeds INTEGER, checkInTime TEXT, checkOutTime TEXT,
-    platform TEXT, totalPrice REAL, discountPercent REAL, finalPrice REAL,
-    depositAmount REAL, depositDueDate TEXT, depositPaid INTEGER,
-    balanceAmount REAL, balanceDueDate TEXT, balancePaid INTEGER,
-    sourceType TEXT, sourcePlatformKey TEXT, sourceIcalSourceId INTEGER, sourceIcalEventUid TEXT, icalSyncLocked INTEGER,
-    notes TEXT, cautionAmount REAL, icalOriginalSummary TEXT, updatedAt TEXT,
-    kind TEXT NOT NULL DEFAULT 'reservation', bookingConflictAt TEXT
-  );
-  /* specs/platforms/lodgify-decommission.md — a Booking source now consults the export snapshot, its
-     tombstones and the superseded UIDs of a retired relay. */
-  CREATE TABLE ical_export_ranges (propertyId INTEGER, startDate TEXT, endDate TEXT, sourceIcalSourceId INTEGER, PRIMARY KEY (propertyId, startDate, endDate));
-  CREATE TABLE ical_export_tombstones (id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, startDate TEXT, endDate TEXT, removedAt TEXT NOT NULL DEFAULT (datetime('now')), sourceIcalSourceId INTEGER);
-  CREATE TABLE ical_superseded_events (sourceId INTEGER, eventUid TEXT, reservationId INTEGER, supersededBySourceId INTEGER, createdAt TEXT DEFAULT (datetime('now')), PRIMARY KEY (sourceId, eventUid));
-  CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, propertyId INTEGER, name TEXT, url TEXT, isActive INTEGER DEFAULT 1, platformKey TEXT, platformLabel TEXT, emptyFeedStreak INTEGER NOT NULL DEFAULT 0);
-  CREATE TABLE ical_import_events (
-    sourceId INTEGER, eventUid TEXT, reservationId INTEGER, eventHash TEXT,
-    startDate TEXT, endDate TEXT, summaryNormalized TEXT, lastSeenAt TEXT,
-    UNIQUE(sourceId, eventUid)
-  );
-  CREATE TABLE reservation_history (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, eventType TEXT, changedFields TEXT);
-  CREATE TABLE ical_date_drift_alerts (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    reservationId INTEGER NOT NULL,
-    previousStartDate TEXT NOT NULL,
-    previousEndDate TEXT NOT NULL,
-    newStartDate TEXT NOT NULL,
-    newEndDate TEXT NOT NULL,
-    detectedAt TEXT NOT NULL DEFAULT (datetime('now')),
-    acknowledgedAt TEXT,
-    outcome TEXT
-  );
-  CREATE TABLE ical_cancellation_alerts (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    reservationId INTEGER NOT NULL,
-    sourceId INTEGER NOT NULL,
-    eventUid TEXT NOT NULL,
-    detectedAt TEXT NOT NULL DEFAULT (datetime('now')),
-    acknowledgedAt TEXT,
-    outcome TEXT
-  );
-  /* establishment_closures was added 2026-06-06 — sync engine consults it via the
-     closure guard. Empty fixture in this dedup test (no closures seeded). */
-  CREATE TABLE establishment_closures (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER,
-    label TEXT NOT NULL DEFAULT 'Fermeture établissement',
-    startDate TEXT NOT NULL, endDate TEXT NOT NULL,
-    createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT DEFAULT (datetime('now'))
-  );
-`;
 
 function icsFeed(events) {
   const lines = ['BEGIN:VCALENDAR'];
@@ -81,11 +25,9 @@ const SOURCE_A = { id: 1, propertyId: 1, url: 'http://airbnb/ical', platformKey:
 const SOURCE_B = { id: 2, propertyId: 1, url: 'http://booking/ical', platformKey: 'booking', platformLabel: 'Booking', name: 'Booking' };
 
 function fresh() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare("INSERT INTO properties (id, defaultCheckIn, defaultCheckOut, defaultCautionAmount) VALUES (1, '15:00', '10:00', 500)").run();
-  db.prepare("INSERT INTO ical_sources (id, propertyId, name, url, platformKey, platformLabel) VALUES (1, 1, 'Airbnb', 'http://airbnb/ical', 'airbnb', 'Airbnb'), (2, 1, 'Booking', 'http://booking/ical', 'booking', 'Booking')").run();
+  const db = testDb();
+  insertRow(db, 'properties', { id: 1, name: 'Gîte', defaultCheckIn: '15:00', defaultCheckOut: '10:00', defaultCautionAmount: 500 });
+  for (const s of [SOURCE_A, SOURCE_B]) insertRow(db, 'ical_sources', s);
   return { db, model: propertyIcalModel.buildModel(db, { fetchImpl: globalFetch }) };
 }
 const resCount = (db) => db.prepare('SELECT COUNT(*) c FROM reservations').get().c;

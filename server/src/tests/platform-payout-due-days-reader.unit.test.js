@@ -6,16 +6,15 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const { bootstrap } = require('../db/bootstrap');
+const { testDb, insertRow } = require('./testDb');
 const platformsModel = require('../domains/calendar/models/platformsModel');
 const { DEFAULT_PAYOUT_DUE_DAYS } = require('../shared/platformPayout');
 
 const { readPayoutDueDaysIn } = platformsModel;
 
 const dbWith = (rows) => {
-  const db = new Database(':memory:');
-  db.exec('CREATE TABLE platforms (id INTEGER PRIMARY KEY, name TEXT NOT NULL, payoutDueDays INTEGER)');
-  const insert = db.prepare('INSERT INTO platforms (name, payoutDueDays) VALUES (?, ?)');
-  for (const [name, days] of rows) insert.run(name, days);
+  const db = testDb();
+  for (const [name, days] of rows) insertRow(db, 'platforms', { name, payoutDueDays: days });
   return db;
 };
 
@@ -41,6 +40,7 @@ test('an unknown platform and an empty name get the default', () => {
 test('a missing table or column gets the default', () => {
   assert.equal(readPayoutDueDaysIn(new Database(':memory:'), 'Booking'), DEFAULT_PAYOUT_DUE_DAYS);
   const noColumn = new Database(':memory:');
+  // legacy schema: the subject is a platforms table without the payoutDueDays column
   noColumn.exec('CREATE TABLE platforms (id INTEGER PRIMARY KEY, name TEXT)');
   assert.equal(readPayoutDueDaysIn(noColumn, 'Booking'), DEFAULT_PAYOUT_DUE_DAYS);
 });

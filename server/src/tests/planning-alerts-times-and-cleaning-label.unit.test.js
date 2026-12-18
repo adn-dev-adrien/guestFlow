@@ -3,10 +3,9 @@
 // 10:00 instead of its property's default check-in / check-out.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { computePlanningAlerts, cleaningLabel } = require('../domains/calendar/utils/planningArrivalAlerts');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, property, reservation } = require('./testDb');
 
 test('a cleaning duration reads hours and minutes', () => {
   assert.equal(cleaningLabel(1.5), '1h30');
@@ -50,17 +49,10 @@ test('without property defaults the app-wide 15:00 / 10:00 still apply', () => {
 });
 
 test('the model hands the properties default times to the computation', () => {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, cleaningHours REAL, defaultCheckIn TEXT, defaultCheckOut TEXT);
-    CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, propertyId INTEGER, clientId INTEGER, startDate TEXT, endDate TEXT,
-      checkInTime TEXT, checkOutTime TEXT, icalOriginalSummary TEXT);
-    INSERT INTO properties VALUES (9, 3, '14:00', '12:00');
-    INSERT INTO reservations VALUES (1, 'reservation', 9, NULL, '2027-07-01', '2027-07-05', NULL, NULL, 'A');
-    INSERT INTO reservations VALUES (2, 'reservation', 9, NULL, '2027-07-05', '2027-07-08', NULL, NULL, 'B');
-  `);
+  const db = testDb();
+  property(db, { id: 9, cleaningHours: 3, defaultCheckIn: '14:00', defaultCheckOut: '12:00' });
+  reservation(db, { id: 1, propertyId: 9, startDate: '2027-07-01', endDate: '2027-07-05', checkInTime: null, checkOutTime: null, icalOriginalSummary: 'A' });
+  reservation(db, { id: 2, propertyId: 9, startDate: '2027-07-05', endDate: '2027-07-08', checkInTime: null, checkOutTime: null, icalOriginalSummary: 'B' });
   const model = require('../domains/calendar/models/planningAlertsModel').buildModel(db);
   const out = model.alertsInRange({ from: '2027-07-01', to: '2027-07-10' });
   assert.equal(out.arrivals[2].type, 'red');

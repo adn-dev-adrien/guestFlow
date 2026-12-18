@@ -1,7 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow } = require('./testDb');
 
 const pricingUtils = require('../domains/pricing/utils/pricing');
 
@@ -13,101 +12,17 @@ const {
 } = pricingUtils.__test;
 
 function createPricingTestDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
+  const db = testDb();
 
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
-      id INTEGER PRIMARY KEY,
-      name TEXT NOT NULL,
-      depositPercent REAL DEFAULT 30,
-      depositDaysBefore INTEGER DEFAULT 30,
-      balanceDaysBefore INTEGER DEFAULT 7,
-      defaultCheckIn TEXT DEFAULT '15:00',
-      defaultCheckOut TEXT DEFAULT '10:00',
-      touristTaxPerDayPerPerson REAL DEFAULT 0,
-      touristTaxMode TEXT DEFAULT 'per_day_per_person',
-      touristTaxPercentage REAL DEFAULT 0,
-      touristTaxDepartmentPercentage REAL DEFAULT 0,
-      touristTaxFixedAmount REAL DEFAULT 0,
-      basePriceIncludedGuests INTEGER DEFAULT 0,
-      extraGuestPrice REAL DEFAULT 0
-    );
-
-    CREATE TABLE pricing_rules (
-      id INTEGER PRIMARY KEY,
-      propertyId INTEGER NOT NULL,
-      label TEXT DEFAULT 'Standard',
-      pricePerNight REAL NOT NULL DEFAULT 100,
-      pricingMode TEXT NOT NULL DEFAULT 'fixed',
-      progressiveTiers TEXT NOT NULL DEFAULT '[]',
-      dateRanges TEXT NOT NULL DEFAULT '[]',
-      color TEXT NOT NULL DEFAULT '#1976d2',
-      startDate TEXT,
-      endDate TEXT,
-      minNights INTEGER DEFAULT 1
-    );
-
-    CREATE TABLE options (
-      id INTEGER PRIMARY KEY,
-      title TEXT NOT NULL,
-      description TEXT DEFAULT '',
-      priceType TEXT NOT NULL DEFAULT 'per_stay',
-      price REAL NOT NULL DEFAULT 0,
-      optionProgressiveTiers TEXT NOT NULL DEFAULT '[]',
-      autoOptionType TEXT,
-      autoEnabled INTEGER NOT NULL DEFAULT 0,
-      autoPricingMode TEXT NOT NULL DEFAULT 'fixed',
-      autoFullNightThreshold TEXT
-    );
-
-    CREATE TABLE property_options (
-      propertyId INTEGER NOT NULL,
-      optionId INTEGER NOT NULL,
-      PRIMARY KEY (propertyId, optionId)
-    );
-
-    CREATE TABLE resources (
-      id INTEGER PRIMARY KEY,
-      name TEXT NOT NULL,
-      quantity INTEGER NOT NULL DEFAULT 0,
-      price REAL NOT NULL DEFAULT 0,
-      priceType TEXT NOT NULL DEFAULT 'per_stay',
-      isComplex INTEGER NOT NULL DEFAULT 0,
-      propertyIds TEXT DEFAULT '[]'
-    );
-
-    CREATE TABLE property_resource_prices (
-      propertyId INTEGER NOT NULL,
-      resourceId INTEGER NOT NULL,
-      price REAL,
-      freeMinutes INTEGER DEFAULT 0,
-      PRIMARY KEY (propertyId, resourceId)
-    );
-
-    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL NOT NULL DEFAULT 10);
-  `);
 
   // Global VAT now drives the engine — single-rate model (specs/accounting/single-vat-rate.md). These tests
   // predate the collapse and assume 20% everywhere, so seed the single global rate to 20 to keep
   // their (VAT-derived) expectations valid.
-  db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 20)').run();
+  insertRow(db, 'app_settings', { id: 1, vatRate: 20 });
 
-  db.prepare(`
-    INSERT INTO properties (
-      id, name, depositPercent, depositDaysBefore, balanceDaysBefore,
-      defaultCheckIn, defaultCheckOut,
-      touristTaxPerDayPerPerson, touristTaxMode, touristTaxPercentage,
-      touristTaxDepartmentPercentage, touristTaxFixedAmount,
-      basePriceIncludedGuests, extraGuestPrice
-    )
-    VALUES (1, 'Maison test', 30, 30, 7, '15:00', '10:00', 0, 'per_day_per_person', 0, 0, 0, 0, 0)
-  `).run();
+  insertRow(db, 'properties', { id: 1, name: 'Maison test', depositPercent: 30, balanceDaysBefore: 7, defaultCheckIn: '15:00', defaultCheckOut: '10:00', touristTaxPerDayPerPerson: 0, touristTaxMode: 'per_day_per_person', touristTaxPercentage: 0, touristTaxDepartmentPercentage: 0, touristTaxFixedAmount: 0, basePriceIncludedGuests: 0, extraGuestPrice: 0 });
 
-  db.prepare(`
-    INSERT INTO pricing_rules (id, propertyId, label, pricePerNight, pricingMode, progressiveTiers, dateRanges, color, startDate, endDate, minNights)
-    VALUES (1, 1, 'Standard', 120, 'fixed', '[]', '[]', '#1976d2', NULL, NULL, 1)
-  `).run();
+  insertRow(db, 'pricing_rules', { id: 1, propertyId: 1, label: 'Standard', pricePerNight: 120, pricingMode: 'fixed', progressiveTiers: '[]', dateRanges: '[]', color: '#1976d2', startDate: null, endDate: null, minNights: 1 });
 
   return db;
 }
@@ -333,15 +248,12 @@ test('calculateProgressiveParticipantOptionTotal applies last tier as fallback f
 
 test('calculateReservationQuote supports progressive participant options', () => {
   const db = createPricingTestDb();
-  db.prepare(`
-    INSERT INTO options (id, title, priceType, price, optionProgressiveTiers)
-    VALUES (30, 'Activite famille', 'per_participant_progressive', 20, ?)
-  `).run(JSON.stringify([
+  insertRow(db, 'options', { id: 30, title: 'Activite famille', priceType: 'per_participant_progressive', price: 20, optionProgressiveTiers: JSON.stringify([
     { participantNumber: 1, unitPrice: 20 },
     { participantNumber: 2, unitPrice: 20 },
     { participantNumber: 3, unitPrice: 5 },
-  ]));
-  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 30)').run();
+  ]) });
+  insertRow(db, 'property_options', { propertyId: 1, optionId: 30 });
 
   const quote = calculateReservationQuote({
     db,
@@ -374,11 +286,8 @@ test('calculateReservationQuote supports progressive participant options', () =>
 
 test('calculateReservationQuote auto-adds proportional early check-in option with extra hours', () => {
   const db = createPricingTestDb();
-  db.prepare(`
-    INSERT INTO options (id, title, priceType, price, autoOptionType, autoEnabled, autoPricingMode, autoFullNightThreshold)
-    VALUES (10, 'Arrivee anticipee', 'per_stay', 0, 'early_check_in', 1, 'proportional', '10:00')
-  `).run();
-  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 10)').run();
+  insertRow(db, 'options', { id: 10, title: 'Arrivee anticipee', priceType: 'per_stay', price: 0, autoOptionType: 'early_check_in', autoEnabled: 1, autoPricingMode: 'proportional', autoFullNightThreshold: '10:00' });
+  insertRow(db, 'property_options', { propertyId: 1, optionId: 10 });
 
   const quote = calculateReservationQuote({
     db,
@@ -414,11 +323,8 @@ test('calculateReservationQuote reprices a proportional early check-in when the 
   // auto-timed option — it used to stay frozen at the locked amount (the bug Adrien reported:
   // arrival moved 10:00 → 11:30 but the early-check-in price never changed).
   const db = createPricingTestDb();
-  db.prepare(`
-    INSERT INTO options (id, title, priceType, price, autoOptionType, autoEnabled, autoPricingMode, autoFullNightThreshold)
-    VALUES (10, 'Arrivee anticipee', 'per_stay', 0, 'early_check_in', 1, 'proportional', '10:00')
-  `).run();
-  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 10)').run();
+  insertRow(db, 'options', { id: 10, title: 'Arrivee anticipee', priceType: 'per_stay', price: 0, autoOptionType: 'early_check_in', autoEnabled: 1, autoPricingMode: 'proportional', autoFullNightThreshold: '10:00' });
+  insertRow(db, 'property_options', { propertyId: 1, optionId: 10 });
 
   const base = {
     db, propertyId: 1, startDate: '2026-07-10', endDate: '2026-07-12', checkOutTime: '10:00',
@@ -460,11 +366,8 @@ test('calculateReservationQuote reprices an OFFERED early check-in (originalTota
   // Adrien's exact case: the early arrival was OFFERED (one full night offered). Changing the time
   // must update the underlying real price (originalTotalPrice) even though the billed total stays 0.
   const db = createPricingTestDb();
-  db.prepare(`
-    INSERT INTO options (id, title, priceType, price, autoOptionType, autoEnabled, autoPricingMode, autoFullNightThreshold)
-    VALUES (10, 'Arrivee anticipee', 'per_stay', 0, 'early_check_in', 1, 'proportional', '10:00')
-  `).run();
-  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 10)').run();
+  insertRow(db, 'options', { id: 10, title: 'Arrivee anticipee', priceType: 'per_stay', price: 0, autoOptionType: 'early_check_in', autoEnabled: 1, autoPricingMode: 'proportional', autoFullNightThreshold: '10:00' });
+  insertRow(db, 'property_options', { propertyId: 1, optionId: 10 });
 
   const base = {
     db, propertyId: 1, startDate: '2026-07-10', endDate: '2026-07-12', checkOutTime: '10:00',
@@ -503,16 +406,10 @@ test('calculateReservationQuote reprices an OFFERED early check-in (originalTota
 
 test('calculateReservationQuote does not add timed options when reservation uses default hours', () => {
   const db = createPricingTestDb();
-  db.prepare(`
-    INSERT INTO options (id, title, priceType, price, autoOptionType, autoEnabled, autoPricingMode, autoFullNightThreshold)
-    VALUES (10, 'Arrivee anticipee', 'per_stay', 0, 'early_check_in', 1, 'proportional', '10:00')
-  `).run();
-  db.prepare(`
-    INSERT INTO options (id, title, priceType, price, autoOptionType, autoEnabled, autoPricingMode, autoFullNightThreshold)
-    VALUES (11, 'Depart tardif', 'per_stay', 0, 'late_check_out', 1, 'proportional', '17:00')
-  `).run();
-  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 10)').run();
-  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 11)').run();
+  insertRow(db, 'options', { id: 10, title: 'Arrivee anticipee', priceType: 'per_stay', price: 0, autoOptionType: 'early_check_in', autoEnabled: 1, autoPricingMode: 'proportional', autoFullNightThreshold: '10:00' });
+  insertRow(db, 'options', { id: 11, title: 'Depart tardif', priceType: 'per_stay', price: 0, autoOptionType: 'late_check_out', autoEnabled: 1, autoPricingMode: 'proportional', autoFullNightThreshold: '17:00' });
+  insertRow(db, 'property_options', { propertyId: 1, optionId: 10 });
+  insertRow(db, 'property_options', { propertyId: 1, optionId: 11 });
 
   const quote = calculateReservationQuote({
     db,
@@ -545,11 +442,8 @@ test('calculateReservationQuote late check-out uses progressive extra-night pric
     SET pricingMode = 'progressive', progressiveTiers = '[]'
     WHERE id = 1
   `).run();
-  db.prepare(`
-    INSERT INTO options (id, title, priceType, price, autoOptionType, autoEnabled, autoPricingMode, autoFullNightThreshold)
-    VALUES (12, 'Depart tardif', 'per_stay', 0, 'late_check_out', 1, 'proportional', '17:00')
-  `).run();
-  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 12)').run();
+  insertRow(db, 'options', { id: 12, title: 'Depart tardif', priceType: 'per_stay', price: 0, autoOptionType: 'late_check_out', autoEnabled: 1, autoPricingMode: 'proportional', autoFullNightThreshold: '17:00' });
+  insertRow(db, 'property_options', { propertyId: 1, optionId: 12 });
 
   const quote = calculateReservationQuote({
     db,
@@ -582,14 +476,8 @@ test('calculateReservationQuote late check-out uses progressive extra-night pric
 
 test('calculateReservationQuote prices a per_hour resource by the hour and applies free minutes', () => {
   const db = createPricingTestDb();
-  db.prepare(`
-    INSERT INTO resources (id, name, quantity, price, priceType, isComplex, propertyIds)
-    VALUES (20, 'Bain nordique', 1, 50, 'per_hour', 1, '[1]')
-  `).run();
-  db.prepare(`
-    INSERT INTO property_resource_prices (propertyId, resourceId, price, freeMinutes)
-    VALUES (1, 20, 50, 60)
-  `).run();
+  insertRow(db, 'resources', { id: 20, name: 'Bain nordique', quantity: 1, price: 50, priceType: 'per_hour', isComplex: 1 });
+  insertRow(db, 'property_resource_prices', { propertyId: 1, resourceId: 20, price: 50, freeMinutes: 60 });
 
   const quote = calculateReservationQuote({
     db,
@@ -621,14 +509,8 @@ test('calculateReservationQuote prices a per_hour resource by the hour and appli
 
 test('calculateReservationQuote keeps an offered per_hour resource at zero while preserving its original price', () => {
   const db = createPricingTestDb();
-  db.prepare(`
-    INSERT INTO resources (id, name, quantity, price, priceType, isComplex, propertyIds)
-    VALUES (21, 'Bain nordique offert', 1, 50, 'per_hour', 1, '[1]')
-  `).run();
-  db.prepare(`
-    INSERT INTO property_resource_prices (propertyId, resourceId, price, freeMinutes)
-    VALUES (1, 21, 50, 60)
-  `).run();
+  insertRow(db, 'resources', { id: 21, name: 'Bain nordique offert', quantity: 1, price: 50, priceType: 'per_hour', isComplex: 1 });
+  insertRow(db, 'property_resource_prices', { propertyId: 1, resourceId: 21, price: 50, freeMinutes: 60 });
 
   const quote = calculateReservationQuote({
     db,
@@ -661,14 +543,8 @@ test('calculateReservationQuote keeps an offered per_hour resource at zero while
 
 test('calculateReservationQuote lets a previously offered per_hour resource be unoffered and reapplies free first hour', () => {
   const db = createPricingTestDb();
-  db.prepare(`
-    INSERT INTO resources (id, name, quantity, price, priceType, isComplex, propertyIds)
-    VALUES (22, 'Bain nordique toggle', 1, 50, 'per_hour', 1, '[1]')
-  `).run();
-  db.prepare(`
-    INSERT INTO property_resource_prices (propertyId, resourceId, price, freeMinutes)
-    VALUES (1, 22, 50, 60)
-  `).run();
+  insertRow(db, 'resources', { id: 22, name: 'Bain nordique toggle', quantity: 1, price: 50, priceType: 'per_hour', isComplex: 1 });
+  insertRow(db, 'property_resource_prices', { propertyId: 1, resourceId: 22, price: 50, freeMinutes: 60 });
 
   const quote = calculateReservationQuote({
     db,
@@ -709,14 +585,8 @@ test('calculateReservationQuote lets a previously offered per_hour resource be u
 
 test('calculateReservationQuote keeps an offered per_hour resource original total aligned with free first hour when locked snapshot was zeroed', () => {
   const db = createPricingTestDb();
-  db.prepare(`
-    INSERT INTO resources (id, name, quantity, price, priceType, isComplex, propertyIds)
-    VALUES (23, 'Bain nordique locked offered', 1, 50, 'per_hour', 1, '[1]')
-  `).run();
-  db.prepare(`
-    INSERT INTO property_resource_prices (propertyId, resourceId, price, freeMinutes)
-    VALUES (1, 23, 50, 60)
-  `).run();
+  insertRow(db, 'resources', { id: 23, name: 'Bain nordique locked offered', quantity: 1, price: 50, priceType: 'per_hour', isComplex: 1 });
+  insertRow(db, 'property_resource_prices', { propertyId: 1, resourceId: 23, price: 50, freeMinutes: 60 });
 
   const quote = calculateReservationQuote({
     db,
@@ -759,14 +629,8 @@ test('calculateReservationQuote keeps an offered per_hour resource original tota
 // type no longer turn it into an hourly line: it keeps its multiplier.
 test('calculateReservationQuote prices a slotted per_person_per_night resource by its type, free minutes ignored', () => {
   const db = createPricingTestDb();
-  db.prepare(`
-    INSERT INTO resources (id, name, quantity, price, priceType, isComplex, propertyIds)
-    VALUES (26, 'Bain nordique complex multiplier guard', 1, 30, 'per_person_per_night', 1, '[1]')
-  `).run();
-  db.prepare(`
-    INSERT INTO property_resource_prices (propertyId, resourceId, price, freeMinutes)
-    VALUES (1, 26, 30, 60)
-  `).run();
+  insertRow(db, 'resources', { id: 26, name: 'Bain nordique complex multiplier guard', quantity: 1, price: 30, priceType: 'per_person_per_night', isComplex: 1 });
+  insertRow(db, 'property_resource_prices', { propertyId: 1, resourceId: 26, price: 30, freeMinutes: 60 });
 
   const quote = calculateReservationQuote({
     db,

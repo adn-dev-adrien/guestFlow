@@ -8,8 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const Database = require('better-sqlite3');
-const { refreshReadViews } = require('../db/readViews');
+const { testDb } = require('./testDb');
 const express = require('express');
 
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || crypto.randomBytes(32).toString('base64');
@@ -33,10 +32,8 @@ const SCHEMA = fs.readFileSync(path.join(SRC, 'schema.sql'), 'utf8');
 const MODULE_IDS = ['weather-alerts', 'school-holidays', 'google-calendar', 'tariff-recipes', 'gate-access'];
 
 function freshDb() {
-  const db = new Database(':memory:');
-  db.exec(SCHEMA);
-  refreshReadViews(db);
-  db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
+  const db = testDb();
+  db.exec('DELETE FROM migrations'); // the template carries the ledger of a booted app; these tests start from an empty one
   ensurePluginsTable(db);
   ensurePluginSettingsTable(db);
   return db;
