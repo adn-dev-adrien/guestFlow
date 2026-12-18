@@ -31,8 +31,8 @@ test('end-of-stay complement row renders its amount and, folded, its breakdown',
   });
   expect(screen.getByText('Complément de fin de séjour')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Détail' }));
-  expect(screen.getByText(/Ménage : 40,00 €/)).toBeInTheDocument();
-  expect(screen.getByText(/Serviette : 8,00 €/)).toBeInTheDocument();
+  expect(screen.getByText(/Ménage/).parentElement).toHaveTextContent(/40,00 €/);
+  expect(screen.getByText(/Serviette/).parentElement).toHaveTextContent(/8,00 €/);
   expect(screen.getByRole('button', { name: /^Marquer perçu/ })).toBeInTheDocument();
 });
 

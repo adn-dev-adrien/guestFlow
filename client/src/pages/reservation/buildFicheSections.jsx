@@ -31,7 +31,7 @@ export function buildFicheSections(ctx) {
     quotePaymentOffer, setInstallmentPlan, isDirty, storedDepositDisabledLockedReason, generalDepositOff, taxInComplementLockedReason,
     midStayNoteLocks, pluginBlocks, setPluginBlock, stayComposed, heldQuote, propertyChoices, stayComposition,
     chooseStayComposition, departureNote, composedLeadId, composedGroups, groupCatalogues, composedStayCatalogue,
-    setPropertyBeds, selectedClient, saveBlocked, setTouristTaxRefreshRequested, nightlyBreakdown, offeredOptionIds,
+    setPropertyBeds, selectedClient, saveBlocked, setTouristTaxRefreshRequested, offeredOptionIds,
     availableResources, frozenResources, isIcalSource, selectedProperty, parsedTotalPrice,
     accommodationDiscountedPriceDisplay, setPropertySurchargeOffered, lineIs, setForm, setOfferedOptionIds,
     setResourceOffered, setOptionInComplementFromSummary, setCustomOptionInComplementFromSummary, isFrozenArrivalLine,
@@ -191,7 +191,6 @@ export function buildFicheSections(ctx) {
         depositDueDate: storedSummary.depositDueDate,
         balanceDueDate: storedSummary.balanceDueDate,
       } : form}
-      nightlyBreakdown={showStoredSummary ? storedSummary.nightlyBreakdown : nightlyBreakdown}
       offeredOptionIds={offeredOptionIds}
       propertyOptions={propertyOptions}
       availableResources={[...availableResources, ...frozenResources]}

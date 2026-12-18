@@ -21,10 +21,13 @@ const OPTION_LINES = [
   { optionId: 12, title: 'Parking', quantity: 1, offered: true, totalPrice: 0, originalTotalPrice: 15, inComplement: 0 },
   { isCustom: true, customKey: 'custom_1', title: 'Bouquet', quantity: 1, offered: false, totalPrice: 25, originalTotalPrice: 25, inComplement: 1 },
 ];
-const NIGHTS = [
-  { date: '2099-09-15', nightNumber: 1, price: 75 },
-  { date: '2099-09-16', nightNumber: 2, price: 75 },
-];
+const DETAIL = {
+  lines: [
+    { kind: 'night', label: 'Nuit 1 · mar. 15/09', amount: 75 },
+    { kind: 'night', label: 'Nuit 2 · mer. 16/09', amount: 75 },
+  ],
+  total: 150,
+};
 
 const QUOTE = {
   nights: 2, finalPrice: 200, totalStayPrice: 204.8, touristTaxTotal: 4.8, touristTaxOriginalTotal: 4.8, vatPercentageAccommodation: 10,
@@ -42,9 +45,8 @@ function renderSummary(mode, extra = {}) {
   const view = render(
     <PricingSummary
       mode={mode}
-      quote={{ ...QUOTE, ...extra }}
+      quote={{ ...QUOTE, accommodationDetail: DETAIL, ...extra }}
       form={FORM}
-      nightlyBreakdown={NIGHTS}
       selectedProperty={{ name: 'La Granja' }}
       offeredOptionIds={new Set([11, 12])}
       propertyOptions={PROPERTY_OPTIONS}
@@ -64,8 +66,8 @@ test('rule 50 — the stored mode renders the OPTIONS section, each line by name
   for (const name of ['Petit-déjeuner ×2', 'Linge de lit', 'Parking', 'Bouquet', 'Bain nordique']) {
     expect(screen.getByText(name)).toBeInTheDocument();
   }
-  expect(screen.getByRole('button', { name: 'Détail' })).toBeInTheDocument();
-  expect(screen.getByText('(2 nuits)')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Prix hébergement' })).toBeInTheDocument();
+  expect(screen.getByText('2 nuits')).toBeInTheDocument();
 });
 
 test('rule 50 — an offered line keeps its state word and its real price struck through; « Comprise » for a rate-included one', () => {
