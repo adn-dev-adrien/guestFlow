@@ -29,7 +29,7 @@ test('rule 1: the three migrations carry the historical names and create the tab
 test('rule 1: the sender-verified migration keeps applied rows trusted and distrusts open ones', () => {
   const db = new Database(':memory:');
   db.exec('CREATE TABLE fake_intakes (id INTEGER PRIMARY KEY, messageId TEXT, status TEXT, appliedAt TEXT, ref TEXT)');
-  db.exec("INSERT INTO fake_intakes (messageId, status, appliedAt) VALUES ('a', 'applied', '2026-01-01'), ('b', 'pending', NULL)");
+  db.exec("INSERT INTO fake_intakes (messageId, status, appliedAt) VALUES ('a', 'applied', '2026-01-01'), ('b', 'pending', NULL)"); // date-literal-ok: a stored stamp, never compared with today
   const t = table();
   t.addSenderVerifiedColumn(db);
   t.addSenderVerifiedColumn(db);
@@ -42,7 +42,7 @@ test('rule 1: waitingStatuses enter refAlreadyHandled and listAttention; without
     const first = model.insert(row(1, { status: 'needs_x' }));
     const second = model.insert(row(2, { ref: 'R1' }));
     assert.equal(model.refAlreadyHandled('R1', second), waiting.length === 1);
-    assert.equal(model.listAttention('2026-12-01T00:00:00.000Z').some((i) => i.id === first), waiting.length === 1);
+    assert.equal(model.listAttention('2026-12-01T00:00:00.000Z').some((i) => i.id === first), waiting.length === 1); // date-literal-ok: the clock is passed in
     assert.equal(model.get(first).parsed.n, 1);
   }
 });
@@ -58,8 +58,8 @@ test('rule 1: insert reads the reference under the column name, a duplicate mess
 
 test('rule 1: has forgets a parse failure of another parser version, never a dismissed one', () => {
   const { model } = modelOf();
-  const a = model.insert({ messageId: 'a', receivedAt: '2026-12-01T00:00:00Z', status: 'error', error: 'x', parserVersion: '1' });
-  const b = model.insert({ messageId: 'b', receivedAt: '2026-12-01T00:00:00Z', status: 'error', error: 'x', parserVersion: '1' });
+  const a = model.insert({ messageId: 'a', receivedAt: '2026-12-01T00:00:00Z', status: 'error', error: 'x', parserVersion: '1' }); // date-literal-ok: a stored stamp, never compared with today
+  const b = model.insert({ messageId: 'b', receivedAt: '2026-12-01T00:00:00Z', status: 'error', error: 'x', parserVersion: '1' }); // date-literal-ok: a stored stamp, never compared with today
   model.dismiss(b);
   assert.equal(model.has('a', '1'), true);
   assert.equal(model.has('a', '2'), false);
@@ -73,9 +73,9 @@ function pass(mails, overrides = {}) {
   const deps = {
     intakes: model,
     settings: { mailbox: () => ({ host: 'imap.test', user: 'u', password: 'p' }), sender: () => 'x@test' },
-    readMails: async (cfg, h) => { seen.push(cfg); for (const m of mails) h.onMail({ receivedAt: '2026-12-01T10:00:00.000Z', authenticated: true, ...m }); if (overrides.cap) h.onCap(overrides.cap); },
+    readMails: async (cfg, h) => { seen.push(cfg); for (const m of mails) h.onMail({ receivedAt: '2026-12-01T10:00:00.000Z', authenticated: true, ...m }); if (overrides.cap) h.onCap(overrides.cap); }, // date-literal-ok: read against the injected clock below
     parserVersion: '9',
-    now: () => new Date('2026-12-10T00:00:00.000Z'),
+    now: () => new Date('2026-12-10T00:00:00.000Z'), // date-literal-ok: the injected clock
     skipReason: () => null,
     classify: (mail) => (mail.kind === 'booking' ? { booking: { n: 1 }, ref: mail.ref } : mail.kind === 'broken' ? { error: 'illisible' } : { ignored: 'Autre type de mail' }),
     process: () => 'pending',
@@ -138,8 +138,8 @@ test('rule 2: a pass that hit the cap reports the mails left unread; under the c
 
 test('rule 2: ignored rows older than 31 days are purged before the read', async () => {
   const p = pass([]);
-  p.model.insert({ messageId: 'old', receivedAt: '2026-10-01T00:00:00Z', status: 'ignored' });
-  p.model.insert({ messageId: 'recent', receivedAt: '2026-12-05T00:00:00Z', status: 'ignored' });
+  p.model.insert({ messageId: 'old', receivedAt: '2026-10-01T00:00:00Z', status: 'ignored' }); // date-literal-ok: read against the injected clock
+  p.model.insert({ messageId: 'recent', receivedAt: '2026-12-05T00:00:00Z', status: 'ignored' }); // date-literal-ok: read against the injected clock
   await p.run();
   assert.equal(p.model.has('old'), false);
   assert.equal(p.model.has('recent'), true);

@@ -242,7 +242,7 @@ test('rule 21 — the plain client list used by the pickers is unchanged: a bare
       devisNumber TEXT, devisStatus TEXT
     );
     INSERT INTO properties (id, name) VALUES (1, 'La Granja');
-    INSERT INTO clients (lastName, firstName, email, phone, city, createdAt) VALUES ('Venant', 'X', '', '', '', '2026-09-11 09:00:00');
+    INSERT INTO clients (lastName, firstName, email, phone, city, createdAt) VALUES ('Venant', 'X', '', '', '', '2026-09-11 09:00:00'); -- date-literal-ok: a stored creation stamp, never compared with today
     INSERT INTO reservations (kind, clientId, propertyId, platform, startDate, endDate) VALUES ('reservation', 1, 1, 'Booking', '${shift(5)}', '${shift(6)}');
   `);
   const list = clientsModel.create(db).list();

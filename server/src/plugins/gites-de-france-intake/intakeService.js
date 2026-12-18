@@ -179,7 +179,7 @@ function createIntakeService(deps) {
     return { status: 'applied' };
   }
 
-  function process(intake) {
+  function processIntake(intake) {
     if (intakes.refAlreadyHandled(intake.dossierNumber, intake.id)) {
       intakes.setStatus(intake.id, { status: 'ignored', error: 'Dossier déjà traité par un mail précédent' });
       return 'ignored';
@@ -215,7 +215,7 @@ function createIntakeService(deps) {
 
   // Rules 30–34 live in the SDK base; installed with every plugin on an existing base: nothing is read until a property is tied to a gîte.
   const runPass = () => sdk.mailIntake.readPass({
-    intakes, settings, readMails, parserVersion, now, log, classify, process,
+    intakes, settings, readMails, parserVersion, now, log, classify, process: processIntake,
     skipReason: () => (Object.values(settings.giteNumbers()).every((g) => !String(g || '').trim()) ? 'Aucun logement relié à un numéro de gîte' : null),
   });
 

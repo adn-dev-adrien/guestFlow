@@ -13,9 +13,9 @@ const line = (key, label, unitPrice, refundableTtc, availableTtc) => ({
 const LINES = [line('a', 'Petit-déjeuner', 9.99, 100, 100), line('b', 'Bain', 3, 50, 50), line('c', 'Hébergement', null, 600, 0)];
 
 function ask(lines, body, { method = 'transfer', collectedTtc = 1000, refundableLines = LINES } = {}) {
-  const full = { refundDate: '2026-12-18', method, lines, ...body };
+  const full = { refundDate: '2026-12-18', method, lines, ...body }; // date-literal-ok: the request carries its own date
   const judged = validateRefundPayload(full, {
-    refundableLines, finalPrice: 100000, touristTaxTotal: 0, vatRate: 0, today: '2026-12-18', liveCollectedTtc: collectedTtc,
+    refundableLines, finalPrice: 100000, touristTaxTotal: 0, vatRate: 0, today: '2026-12-18', liveCollectedTtc: collectedTtc, // date-literal-ok: the judge is given its own today
   });
   const answer = previewRefund({ body: full, refundableLines, collectedTtc, cancelled: null, judged: judged.error ? { refusal: judged } : judged });
   return { answer, judged, text: answer.refusal && nbsp(answer.refusal.text) };

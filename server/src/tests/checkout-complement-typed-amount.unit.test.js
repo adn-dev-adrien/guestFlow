@@ -61,7 +61,7 @@ test('(6) not deferred: the stored adjustment is the typed amount, never under t
 });
 
 test('(7) end of stay settled apart (specs/sas/defer-arrival-complement-to-checkout.md rule 22): the merged card holds the arrival part alone', () => {
-  const row = { ...DEFERRED, endOfStayComplementPaid: 1, endOfStayComplementPaidDate: '2026-12-01' };
+  const row = { ...DEFERRED, endOfStayComplementPaid: 1, endOfStayComplementPaidDate: '2026-12-01' }; // date-literal-ok: a stored payment date, never compared with today
   const { block, derived } = ask({ row, auto: 50, eos: 30, floor: 12, typed: 40 });
   assert.equal(block.endOfStayAmount, 0);
   assert.deepEqual(card(block), { autoAmount: 50, floor: 12, overrideTotal: null });

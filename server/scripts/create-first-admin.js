@@ -67,6 +67,9 @@ function pendingChanges(dbPath) {
     const probe = spawnSync(process.execPath, [__filename, '--probe'], {
       env: { ...process.env, DB_PATH: copy }, encoding: 'utf8', timeout: 60000,
     });
+    // The bootstrap refuses a base below the release floor: that is a database of another version too, not a failed probe.
+    const older = /Database older than [^\n]*Missing migrations: ([^\n]*)/.exec(String(probe.stderr));
+    if (older) return { added: older[1].split(', '), changed: false };
     if (probe.status !== 0) throw new Error(`migration probe failed: ${String(probe.stderr).trim().split('\n').pop()}`);
     const after = schemaOf(copy);
     const added = after.migrations.filter((m) => !before.migrations.includes(m));

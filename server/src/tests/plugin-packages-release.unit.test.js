@@ -223,20 +223,20 @@ test('rule 49 (withdraws the reuse of rule 27): a rebuild that differs from the 
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-reuse-'));
   const pack = (dir, contentHash, file = 'index.js') => {
     const src = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-reuse-src-'));
-    fs.writeFileSync(path.join(src, 'manifest.json'), JSON.stringify({ id: 'linen', version: '1.0.0', contentHash }));
+    fs.writeFileSync(path.join(src, 'manifest.json'), JSON.stringify({ id: 'fx-reuse', version: '1.0.0', contentHash }));
     fs.writeFileSync(path.join(src, file), contentHash === 'a'.repeat(64) ? 'EVIL' : 'GOOD');
     fs.mkdirSync(dir, { recursive: true });
-    execFileSync('tar', ['-czf', path.join(dir, 'linen-1.0.0.tgz'), '-C', src, 'manifest.json', file], { env: { ...process.env, COPYFILE_DISABLE: '1' } });
+    execFileSync('tar', ['-czf', path.join(dir, 'fx-reuse-1.0.0.tgz'), '-C', src, 'manifest.json', file], { env: { ...process.env, COPYFILE_DISABLE: '1' } });
   };
   pack(path.join(work, 'built'), 'b'.repeat(64));
   pack(path.join(work, 'prev'), 'a'.repeat(64));
-  const before = fs.readFileSync(path.join(work, 'built', 'linen-1.0.0.tgz'));
+  const before = fs.readFileSync(path.join(work, 'built', 'fx-reuse-1.0.0.tgz'));
   for (const extra of [[], ['--previous-tag', 'HEAD']]) {
     const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'check-plugin-versions.mjs'), '--built', path.join(work, 'built'), '--previous', path.join(work, 'prev'), ...extra], { cwd: ROOT, encoding: 'utf8' });
     assert.equal(r.status, 1, r.stdout);
-    assert.match(r.stderr, /linen 1\.0\.0: the package differs/);
+    assert.match(r.stderr, /fx-reuse 1\.0\.0: the package differs/);
   }
-  assert.ok(fs.readFileSync(path.join(work, 'built', 'linen-1.0.0.tgz')).equals(before), 'the built package is untouched');
+  assert.ok(fs.readFileSync(path.join(work, 'built', 'fx-reuse-1.0.0.tgz')).equals(before), 'the built package is untouched');
   assert.equal(fs.existsSync(path.join(work, 'built', 'SHA256SUMS')), false);
 });
 

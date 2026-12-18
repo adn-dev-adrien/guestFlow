@@ -26,7 +26,7 @@ function engineDb() {
     id: 1, name: 'Gîte', defaultCheckIn: '16:00', touristTaxPerDayPerPerson: 1,
     basePriceIncludedGuests: 2, extraGuestPrice: 20, extraGuestPriceUnit: 'per_night',
   });
-  insertRow(db, 'pricing_rules', { propertyId: 1, pricePerNight: 100, dateRanges: '[{"startDate":"2026-01-01","endDate":"2026-12-31"}]' });
+  insertRow(db, 'pricing_rules', { propertyId: 1, pricePerNight: 100, dateRanges: '[{"startDate":"2026-01-01","endDate":"2026-12-31"}]' }); // date-literal-ok: a tariff window of the fixture, the test passes its own dates
   option(db, { id: CLEANING, title: 'Ménage', price: 80 });
   insertRow(db, 'property_options', { propertyId: 1, optionId: CLEANING });
   return db;

@@ -6,6 +6,8 @@ const serverTimezone = applyServerTimezone().timezone;
 
 // Before any module that prepares a statement at load time (specs/tech/architecture-boundaries.md rule 8).
 require('./db/bootstrap').bootstrap(require('./database'));
+// The legacy settings columns go once the update helper has verified this release (a rollback still needs them).
+require('./migrations/dropLegacySettingsColumns').dropWhenVerified(require('./database'));
 
 const express = require('express');
 const cors = require('cors');

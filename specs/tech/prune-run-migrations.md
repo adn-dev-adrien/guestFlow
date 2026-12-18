@@ -213,6 +213,11 @@ the first migration). Tag = first `v4.*` tag containing the commit that introduc
     (`bootstrap` already drops them first), and records `legacy_settings_columns_dropped_v1`.
 16. That step **raises the schema floor** to the running core version in the same transaction (self-update rule 57):
     an older release's `read_app_settings` view names the dropped columns and could not boot.
+16bis. **The drop waits for the update helper's verdict** (self-update rules 31, 39, 57; added 2026-12-18). A boot the
+    helper may still roll back (`thisReleaseAwaitsVerification`) leaves the columns and the floor alone, so the previous
+    release still boots on the database; the live process runs the drop, and raises the floor, as soon as the verdict is
+    in (`dropWhenVerified`, checked every 3 s from `server/src/index.js`). A fresh install or a development tree has no
+    update in flight and nothing to drop.
 17. Before dropping, the step checks that every non-empty legacy column has its key in `plugin_settings`, or that its
     plugin's copy is in the ledger (the key was then erased since, e.g. a disconnected Google account); a column
     holding a value with no copy aborts the step (nothing dropped, error logged, boot goes on) rather than lose it.

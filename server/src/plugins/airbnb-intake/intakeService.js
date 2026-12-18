@@ -133,7 +133,7 @@ function createIntakeService(deps) {
     return { status: 'applied' };
   }
 
-  function process(intake) {
+  function processIntake(intake) {
     if (intakes.refAlreadyHandled(intake.confirmationCode, intake.id)) {
       intakes.setStatus(intake.id, { status: 'ignored', error: 'Réservation déjà traitée par un mail précédent' });
       return 'ignored';
@@ -159,7 +159,7 @@ function createIntakeService(deps) {
 
   // Rules 30–34 live in the SDK base; rule 17 — installed with every plugin: nothing is read until a property is tied to a listing.
   const runPass = () => sdk.mailIntake.readPass({
-    intakes, settings, readMails, parserVersion, now, log, classify, process,
+    intakes, settings, readMails, parserVersion, now, log, classify, process: processIntake,
     skipReason: () => (settings.listings().length === 0 ? 'Aucun logement relié à une annonce Airbnb' : null),
   });
 

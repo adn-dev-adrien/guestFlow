@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const { bootstrap } = require('../db/bootstrap');
 const { readSchemaFloor } = require('../db/schemaFloor');
-const { dropLegacySettingsColumns, LEGACY_COLUMNS, NAME } = require('../migrations/dropLegacySettingsColumns');
+const { dropLegacySettingsColumns, dropWhenVerified, LEGACY_COLUMNS, NAME } = require('../migrations/dropLegacySettingsColumns');
 const { getAppVersion } = require('../domains/settings/utils/appVersion');
 const { shimReadViews } = require('./readViewsFixture');
 
@@ -107,4 +107,27 @@ test('rules 15-16: the bootstrap of the production database runs the drop; a fre
   assert.equal(hasTable(fresh, 'legacy_settings_seen'), false);
   assert.equal(fresh.prepare('SELECT 1 FROM migrations WHERE name = ?').get(NAME), undefined);
   assert.equal(readSchemaFloor(fresh), '4.2.0');
+});
+
+test('rule 16bis: a release the helper may still roll back keeps the columns; the live process drops them once the verdict is in, read views in place', async () => {
+  const db = productionDb();
+  let awaiting = true;
+  assert.deepEqual(dropLegacySettingsColumns(db, { awaiting: () => awaiting }), { dropped: 0, deferred: true });
+  assert.ok(columnsOf(db).has('googleCalendarId'), 'the previous release still boots on this database');
+  assert.equal(readSchemaFloor(db) === getAppVersion(), false, 'the floor is not raised before the drop');
+
+  // The read views of this release, as its boot leaves them.
+  require('../db/readViews').refreshReadViews(db);
+  assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'view' AND name = 'read_app_settings'").get());
+  const timer = quiet(() => dropWhenVerified(db, { awaiting: () => awaiting, everyMs: 5 })).value;
+  assert.ok(timer, 'a deferred drop is watched');
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.ok(columnsOf(db).has('googleCalendarId'), 'still waiting');
+  awaiting = false;
+  const log = console.log;
+  console.log = () => {};
+  try { await new Promise((resolve) => setTimeout(resolve, 40)); } finally { console.log = log; }
+  assert.equal(columnsOf(db).has('googleCalendarId'), false);
+  assert.ok(db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(NAME));
+  assert.equal(dropWhenVerified(db, { awaiting: () => false }), null, 'nothing left to watch');
 });

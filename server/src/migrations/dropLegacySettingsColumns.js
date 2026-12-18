@@ -3,11 +3,16 @@
  * `legacy_settings_seen` table of the rollback resync. Runs once on a database that still has them; a fresh one never does.
  *
  * Refuses (nothing dropped, error logged, boot goes on) when a column holds a value its plugin never took over: that value would be lost.
+ *
+ * Waits for the update helper's verdict (specs/hosting/self-update-and-releases.md rules 31, 39, 57): the previous release names these
+ * columns in its `read_app_settings` view, so a release the helper still may roll back leaves them alone, and `dropWhenVerified` runs the
+ * drop in the live process once the verdict is in.
  */
 const migrationLedger = require('../db/migrationLedger');
 const { raiseSchemaFloor } = require('../db/schemaFloor');
 const { getAppVersion } = require('../domains/settings/utils/appVersion');
 const { isValidVersion } = require('../shared/semver');
+const { thisReleaseAwaitsVerification } = require('../domains/settings/utils/updateVerification');
 
 const NAME = 'legacy_settings_columns_dropped_v1';
 
@@ -61,12 +66,14 @@ function columnsWithoutCopy(db, present) {
   }).map(([column]) => column);
 }
 
-function dropLegacySettingsColumns(db) {
+function dropLegacySettingsColumns(db, { awaiting = thisReleaseAwaitsVerification } = {}) {
   if (migrationLedger.isRecorded(db, NAME) || !hasTable(db, 'app_settings')) return { dropped: 0 };
   const present = new Map(db.prepare('PRAGMA table_info(app_settings)').all().map((c) => [c.name, c]));
   const legacy = LEGACY_COLUMNS.filter(([column]) => present.has(column)).map(([column]) => column);
   const hasSeen = hasTable(db, 'legacy_settings_seen');
   if (legacy.length === 0 && !hasSeen) return { dropped: 0 };
+
+  if (awaiting()) return { dropped: 0, deferred: true };
 
   const lost = columnsWithoutCopy(db, present);
   if (lost.length > 0) {
@@ -84,4 +91,19 @@ function dropLegacySettingsColumns(db) {
   return { dropped: legacy.length };
 }
 
-module.exports = { dropLegacySettingsColumns, LEGACY_COLUMNS, NAME };
+/** After the boot: runs the deferred drop once the helper has verified this release. A release rolled back is stopped before that. */
+function dropWhenVerified(db, { awaiting = thisReleaseAwaitsVerification, everyMs = 3000 } = {}) {
+  if (!dropLegacySettingsColumns(db, { awaiting }).deferred) return null;
+  const timer = setInterval(() => {
+    try {
+      if (!dropLegacySettingsColumns(db, { awaiting }).deferred) clearInterval(timer);
+    } catch (err) {
+      clearInterval(timer);
+      console.error(`[migration:legacy-settings] nothing dropped: ${err.message}`);
+    }
+  }, everyMs);
+  timer.unref();
+  return timer;
+}
+
+module.exports = { dropLegacySettingsColumns, dropWhenVerified, LEGACY_COLUMNS, NAME };
