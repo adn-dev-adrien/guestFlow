@@ -86,7 +86,8 @@ question or extra request.
 
 ### Who decides that it leaves
 
-7. The mail is a new template, `site_quote` (« Devis envoyé suite à une demande du site »), listed
+7. The mail is a new template, `site_quote` (« Devis envoyé suite à une demande du site »; *amended 2026-12-18:
+   named « Devis » and core, no longer the plugin's — see devis-send-by-email rules 7, 10a*), listed
    with the others in Emails › modèles, editable in « Textes des emails », in French and English.
 8. Its send mode goes through `utils/autoSendPolicy` like every guest mail:
    - **`auto`** → it leaves at the time set by rules 2–4;
@@ -309,7 +310,7 @@ question or extra request.
 | `utils/` | `server/src/domains/payments/utils/publicPaymentMode.js` | T | `modeOf(depositEnabled, depositCents)`: the decision, for a caller that holds the property row (the e-mail context). |
 | `utils/` | `server/src/domains/pricing/utils/quoteInstallmentOffer.js` | C | The offer of rule 14e: anchor, room rule (30 days), three dates and whole-euro parts, references (replaces `installmentPlan.canOfferInstallments`). |
 | `utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | `quoteNumber`, `partyLabel`, the flags `isSinglePayment`, `offersInstallments`, `bankTransfer` and the quote offer variables for a devis row (`hasPaymentLink` already existed; `hasDepositLink`, `hasFullLink`, `isQuoteUpdate` and the link itself come with the send). |
-| `utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js`, `server/src/domains/emails/utils/templateTokens.js`, `server/src/domains/emails/utils/templateWhen.js`, `server/src/domains/emails/utils/emailTimeline.js` | T | Template `site_quote` FR + EN (`sendMode: 'auto'`, `EVENT_TRIGGERED_STABLE_KEYS`, `PLUGIN_OF_TEMPLATE` = website-booking), the section « Devis du site » of « Textes des emails » with its names, its « Quand » and its place in the timeline. |
+| `utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js`, `server/src/domains/emails/utils/templateTokens.js`, `server/src/domains/emails/utils/templateWhen.js`, `server/src/domains/emails/utils/emailTimeline.js` | T | Template `site_quote` FR + EN (`sendMode: 'auto'`, `EVENT_TRIGGERED_STABLE_KEYS`, `PLUGIN_OF_TEMPLATE` = website-booking), the section « Devis du site » (« Devis » since devis-send-by-email rule 7) of « Textes des emails » with its names, its « Quand » and its place in the timeline. |
 | `utils/` | `server/src/domains/reservations/utils/reservationEmailSender.js`, `server/src/domains/emails/utils/guestEmailHtml.js` | T | `sendReservationTemplateEmail` and `guestEmailMessage` carry `attachments` (after the logos). |
 | `utils/` | `server/src/domains/emails/utils/autoSendPolicy.js` | T | Doc comment only: the fourth named exception. Behaviour unchanged (`site_quote` is a real `auto` mode, like `balance_received`). |
 | `controllers/` | `server/src/domains/emails/controllers/emailsController.js` | T | Preview of `site_quote` (placeholder instead of a link, attachment named, nothing minted) and manual send (resolves the link at the click, attaches the PDF, refuses a devis that is converted or expired). |

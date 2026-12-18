@@ -39,6 +39,17 @@ test('rule 8 — with installments offered the mail carries « Payer l\'acompte 
   });
 });
 
+test('rule 8 — a devis with an acompte AND installments: one full link beside « Payer l\'acompte », never two acompte links', async () => {
+  const id = appTyped('dsl-dep-inst', 100, far(200));
+  await f.withProvider(f.fakeProvider(), async () => {
+    assert.equal(f.siteQuote.canMint(id), 'full');
+    const link = await f.siteQuote.resolveLink(id);
+    assert.equal(link.type, 'full');
+    const { flags } = f.siteQuote.contextExtras({ devisId: id, lang: 'fr', link });
+    assert.deepEqual([flags.hasDepositLink, flags.hasFullPaymentLink, flags.hasDepositInstallmentLink], [false, true, true]);
+  });
+});
+
 test('rule 9 — without a provider no link is minted and the mail asks to reply', async () => {
   const id = appTyped('dsl-none', 100);
   await f.withProvider(null, async () => {
@@ -48,7 +59,7 @@ test('rule 9 — without a provider no link is minted and the mail asks to reply
   });
 });
 
-test('rule 10 — a devis under the minimum nights is sent by hand with its link; the website one is not', async () => {
+test('rule 10 — a devis under the minimum nights is sent by hand with its link; the automatic website mail still gets none', async () => {
   const app = appTyped('dsl-min-app', 100);
   const site = f.siteDevis('dsl-min-site', { deposit: 100 }).id;
   f.db.prepare('UPDATE pricing_rules SET minNights = 10 WHERE propertyId = ?').run(f.pid);
@@ -57,7 +68,8 @@ test('rule 10 — a devis under the minimum nights is sent by hand with its link
     assert.equal(f.siteQuote.siteQuoteRefusal(f.devisRow(app), f.siteQuote.loadClient(f.devisRow(app)), todayIso(), { manual: true }), null);
     await f.withProvider(f.fakeProvider(), async () => {
       assert.ok(await f.siteQuote.resolveLink(app), 'the app-typed devis gets its link');
-      assert.equal(f.siteQuote.canMint(site), null, 'the website devis keeps its refusal');
+      assert.equal(f.siteQuote.canMint(site), null, 'the automatic website mail keeps its refusal');
+      assert.ok(f.siteQuote.canMint(site, { manual: true }), 'sent by hand, the website devis gets its link too');
     });
   } finally {
     f.db.prepare('UPDATE pricing_rules SET minNights = 1 WHERE propertyId = ?').run(f.pid);

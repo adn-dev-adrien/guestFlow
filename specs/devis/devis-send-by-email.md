@@ -72,14 +72,20 @@ takes the place of the payment-request button.
    send from the fiche is the operator's own act and leaves in every mode.
 8. **Links, with a provider connected** — minted at the send, never by the preview (site-quote rule 14f):
    - the stay link: the acompte when the devis carries one, the whole stay otherwise — what the replaced button
-     asked for (`paymentRequestService.resolveRequestType`), not the property's website payment mode;
+     asked for (`paymentRequestService.resolveRequestType`), not the property's website payment mode; a devis that
+     offers installments always gets the **whole-stay** link, so the mail never carries two acompte links;
    - « Payer l'acompte » (`installment-deposit`) beside « Payer la totalité » when the devis offers installments.
    A link that cannot be created is no reason to hold the mail back: it leaves with the sentence « répondez
    simplement à ce mail » (site-quote rule 14c).
 9. **Without a provider** the mail leaves with the PDF and the transfer block, no link.
 10. **The operator's send does not check the stay rules** (minimum and maximum nights, changeover days): a devis
     typed against them is an exception the operator grants, and its link is created as the replaced button
-    created it. Availability is still checked (rule 12).
+    created it. Availability is still checked (rule 12). This holds for a website devis sent by hand too (its
+    stay rule may have changed since the request); the website's automatic mail and its « Payer » keep judging
+    the stay rules.
+10a. **The quote template is core**: `site_quote` no longer belongs to the `website-booking` plugin
+    (`PLUGIN_OF_TEMPLATE`), so the button, the send and the text in « Textes des emails » work with that plugin
+    off. Only the automatic mail after a website request stays the plugin's.
 
 ### 3.3 What the send does to the devis
 
@@ -89,7 +95,9 @@ takes the place of the payment-request button.
       (quote-full-or-installments rule 16) and closes the « modifiée après envoi » flag;
     - the mail is logged in the stay's e-mail history with its text;
     - the fiche shows « Devis envoyé à <adresse>. » and its status select reads « Envoyé ».
-    A failed send changes nothing and is logged `failed`.
+    A failed send changes nothing and is logged `failed`. A devis already « Accepté » keeps that status: the
+    send records the offer and closes the flag, nothing else. The same holds for a website quote sent from
+    « Emails à envoyer »: every send by hand marks the devis sent.
 12. The send is refused, in the preview (« Envoyer » off, the reason shown) and at the send (`409
     SITE_QUOTE_CLOSED`), when the devis: is converted; is expired; has nights another stay took, a privatization
     conflict or stay times that are no longer free (« Ces dates ne sont plus disponibles : le mail n'est pas
@@ -105,7 +113,7 @@ takes the place of the payment-request button.
 
 **Edge cases:**
 - Website devis opened in the app → same button, same mail; the stay link keeps the website's plan (its « Payer »
-  must charge the same amount as the mail).
+  must charge the same amount as the mail), without the stay-rule check (rule 10).
 - English guest, English text of the template empty → refused with the existing « texte anglais manquant »
   message.
 - Devis re-priced after a send → the open links are retired on the save (existing); the next send mints new ones.

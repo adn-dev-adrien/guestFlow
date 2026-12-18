@@ -47,7 +47,7 @@ function returnUrlFor(returnPath) {
  * The stay rule the saved devis breaks today, as `[code, messageKey, ...args]` for `failT`, or null.
  * Same order and wording as the booking request (website-booking publicProjections.stayRuleBreach):
  * the rules may have changed since the request, and nothing is paid yet (fixed at the 2026-10-27
- * audit). An exception the operator grants is sent as a payment link from the fiche, never through
+ * audit). An exception the operator grants is the devis mail sent from the fiche (devis-send-by-email rule 10), never
  * the public route.
  */
 function stayRuleRefusal(row) {
@@ -92,9 +92,12 @@ function planForType(row, linkType) {
   return planWithMode(row, linkType === 'deposit' ? 'deposit' : 'full');
 }
 
-// The plan a link of this devis follows: the website's for a website devis, the fiche's request type (acompte when it carries one) for one typed in the app.
+// The plan a link of this devis follows: the website's for a website devis; for one typed in the app, the fiche's request type (acompte when it
+// carries one) — but the whole stay when it offers installments: « Payer la totalité » then sits beside « Payer l'acompte » (devis-send-by-email rule 8).
 function planOfRow(row) {
-  return row.requestOrigin === 'public' ? planFor(row) : planForType(row, resolveRequestType(row));
+  if (row.requestOrigin === 'public') return planFor(row);
+  const offersInstallments = Boolean(require('../../pricing/utils/quoteInstallmentDeposit').installmentDepositOf(db, Number(row.id)));
+  return planForType(row, offersInstallments ? 'full' : resolveRequestType(row));
 }
 
 function planWithMode(row, mode) {

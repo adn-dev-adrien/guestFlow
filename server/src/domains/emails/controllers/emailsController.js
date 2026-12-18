@@ -322,13 +322,13 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       siteQuoteRefusal = siteQuote.siteQuoteRefusal(graph.reservation, graph.client, localTodayIso(), { manual: true });
       const stored = extra.paymentLink || null;
       // Rule 14f — nothing is minted by a preview: the link only the send will create is shown as a placeholder.
-      const type = stored ? stored.type : (extra.atSend ? null : siteQuote.canMint(reservationId));
+      const type = stored ? stored.type : (extra.atSend ? null : siteQuote.canMint(reservationId, { manual: true }));
       const shown = stored ? { url: stored.url, expiresAt: stored.expiresAt, amountCents: stored.amountCents, type, installmentDeposit: stored.installmentDeposit || null } : null;
       const placeholder = !stored && !extra.atSend && type ? {
         url: LINK_AT_SEND, validUntil: VALID_UNTIL_AT_SEND, type,
-        installmentDeposit: siteQuote.canMintInstallmentDeposit(reservationId) ? { url: DEPOSIT_LINK_AT_SEND } : null,
+        installmentDeposit: siteQuote.canMintInstallmentDeposit(reservationId, { manual: true }) ? { url: DEPOSIT_LINK_AT_SEND } : null,
       } : null;
-      const added = siteQuote.contextExtras({ devisId: reservationId, lang: useLang, link: shown, placeholder });
+      const added = siteQuote.contextExtras({ devisId: reservationId, lang: useLang, link: shown, placeholder, manual: true });
       Object.assign(context.vars, added.vars);
       Object.assign(context.flags, added.flags);
     }
@@ -502,7 +502,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       } else if (isSiteQuote) {
         // Rule 14f — minted now, at the operator's click, never when the row was queued, and only when the text that
         // leaves carries the link: one the operator took out is neither minted nor recorded as a request sent.
-        if (quoteTextCarriesLink(wanted, overrides, stayLinks, mailLangOf(wanted, wantedGraph, lang))) paymentLink = await siteQuote.resolveLink(Number(reservationId));
+        if (quoteTextCarriesLink(wanted, overrides, stayLinks, mailLangOf(wanted, wantedGraph, lang))) paymentLink = await siteQuote.resolveLink(Number(reservationId), { manual: true });
       }
     } catch (err) {
       return res.status(err.httpStatus || 502).json({ error: err.error || 'PAYMENT_LINK_FAILED', message: err.message || 'Lien de paiement impossible.' });

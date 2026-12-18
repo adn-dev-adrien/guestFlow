@@ -205,7 +205,7 @@ function wirePorts() {
     recordOfferSnapshot: (devisId) => require('../domains/devis/models/devisModel').recordOfferSnapshot(devisId),
     retireLinks: (devisId, links) => require('../domains/devis/models/devisModel').retireLinks(devisId, links),
     markOperatorSeen: (reservationId) => require('../domains/devis/models/devisModel').markOperatorSeen(reservationId),
-    markSent: (devisId) => require('../domains/devis/models/devisModel').updateStatus(devisId, 'sent'),
+    markSent: (devisId, status = 'sent') => require('../domains/devis/models/devisModel').updateStatus(devisId, status),
   });
   require('../domains/devis/ports/calendar').wire({
     findCoveringClosureOn: (db, propertyId, start, end) => require('../domains/calendar/models/establishmentClosuresModel').create(db).findCoveringClosure(propertyId, start, end),

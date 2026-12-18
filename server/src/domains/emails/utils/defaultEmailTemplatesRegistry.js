@@ -1287,7 +1287,6 @@ const INSTALLMENT_NOTICE_KEYS = Object.freeze(['installment_upcoming', 'installm
 const PLUGIN_OF_TEMPLATE = Object.freeze({
   outside_invoice: Object.freeze(['hourly-resources', 'gift-vouchers']),
   stay_invoice: 'stay-invoices',
-  site_quote: 'website-booking',
   guest_app_link: Object.freeze(['guest-app', 'hourly-resources']),
   deposit_request: 'online-payment', balance_request: 'online-payment', full_request: 'online-payment', installment_request: 'online-payment', installment_upcoming: 'online-payment', installment_overdue: 'online-payment', visit_payment_request: 'online-payment',
   session_cancellation_notice: Object.freeze(['hourly-resources', 'gift-vouchers']),

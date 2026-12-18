@@ -69,7 +69,7 @@ beforeEach(() => {
   api.updateDevis.mockResolvedValue(DEVIS);
   api.getEmailTemplates.mockResolvedValue([OTHER, QUOTE]);
   api.previewEmail.mockResolvedValue({
-    to: 'jean@example.test', subject: 'Votre devis', body: 'Bonjour', missingVariables: [], attachmentNames: ['Devis-2099-001.pdf'], refusal: null,
+    to: 'jean@example.test', subject: 'Votre devis', body: 'Bonjour', missingVariables: [], attachments: ['Devis-2099-001.pdf'], refusal: null,
   });
   api.sendEmail.mockResolvedValue({ ok: true });
 });
@@ -115,7 +115,7 @@ test('rules 3-4, 11 — the dialog opens on the quote template without a selecto
 
 test('rule 12 — a refused preview shows its reason and keeps « Envoyer » off', async () => {
   api.previewEmail.mockResolvedValue({
-    to: 'jean@example.test', subject: 'Votre devis', body: 'Bonjour', missingVariables: [], attachmentNames: [],
+    to: 'jean@example.test', subject: 'Votre devis', body: 'Bonjour', missingVariables: [], attachments: [],
     refusal: { error: 'SITE_QUOTE_CLOSED', message: 'Ces dates ne sont plus disponibles : le mail n\'est pas envoyé.' },
   });
   openDevis();

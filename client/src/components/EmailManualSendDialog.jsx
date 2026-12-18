@@ -145,7 +145,7 @@ function EmailManualSendForm({
       setLangFromRequest(Boolean(res.langFromRequest));
       setEnglishMissing(Boolean(res.englishMissing));
       setRefusal(res.refusal || null);
-      setAttachmentNames(res.attachmentNames || []);
+      setAttachmentNames(res.attachments || []);
       setMissingVariables(res.missingVariables || []);
     } catch (e) {
       if (!current()) return;
