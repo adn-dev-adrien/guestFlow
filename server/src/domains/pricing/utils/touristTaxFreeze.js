@@ -35,22 +35,17 @@ const { resolveGlobalPlatformTaxRow, modeRowOfSnapshot } = require('../../catalo
 // specs/tourist-tax/per-platform-tourist-tax-three-way.md rule 6 (D-L2-9, 2026-12-10) — a stay keeps the mode under which its tax was collected:
 // `reservations.touristTaxModeSnapshot` ('owner' | 'platform' | 'platform_reversed'), frozen when its solde or complement is marked paid (or its tax is
 // frozen), read before the platform's live mode. The fragments below are the platform's live mode only; `taxOnArrivalSql(db)` / `weRemitSql(db)` put the
-// snapshot first on a database that has the column (a minimal test schema may not).
+// snapshot first.
 // The platform predicates read the platforms and the iCal sources, which the calendar owns (above the pricing): it hands its text back
 // through the `calendar` port (specs/tech/owner-read-views.md, rule 6), and the fragments are built on first use, once the port is wired.
 const calendarPort = require('../ports/calendar');
 const WE_REMIT_PLATFORM_SQL = () => calendarPort.weRemitPlatformSql();
-const WE_REMIT_SQL = () => `(
-  lower(COALESCE(NULLIF(TRIM(r.platform), ''), 'direct')) = 'direct'
-  OR ${WE_REMIT_PLATFORM_SQL()}
-)`;
 const TAX_ON_ARRIVAL_PLATFORM_SQL = () => calendarPort.taxOnArrivalPlatformSql();
 const TAX_ON_ARRIVAL_SQL = () => `(
   r.touristTaxInComplement = 1
   OR ${TAX_ON_ARRIVAL_PLATFORM_SQL()}
 )`;
-function taxOnArrivalSql(database) {
-  if (!hasModeSnapshot(database)) return TAX_ON_ARRIVAL_SQL();
+function taxOnArrivalSql() {
   return `(
   r.touristTaxInComplement = 1
   OR COALESCE(r.touristTaxModeSnapshot, '') = 'owner'
@@ -58,40 +53,13 @@ function taxOnArrivalSql(database) {
 )`;
 }
 
-const modeColumnByDb = new WeakMap();
-function hasModeSnapshot(database) {
-  if (modeColumnByDb.has(database)) return modeColumnByDb.get(database);
-  let present = false;
-  try {
-    present = freezeModel.reservationColumns(database).some((column) => column.name === 'touristTaxModeSnapshot');
-  } catch { present = false; }
-  modeColumnByDb.set(database, present);
-  return present;
-}
-function weRemitSql(database) {
-  if (!hasModeSnapshot(database)) return WE_REMIT_SQL();
+function weRemitSql() {
   return `(
   lower(COALESCE(NULLIF(TRIM(r.platform), ''), 'direct')) = 'direct'
   OR COALESCE(r.touristTaxModeSnapshot, '') IN ('owner', 'platform_reversed')
   OR (r.touristTaxModeSnapshot IS NULL AND (${WE_REMIT_PLATFORM_SQL()}))
 )`;
 }
-// Memoised per database handle: the answer cannot change while the process lives (the columns are
-// added by the startup migration, before anything here runs).
-const freezeColumnsByDb = new WeakMap();
-function hasFreezeColumns(database) {
-  if (freezeColumnsByDb.has(database)) return freezeColumnsByDb.get(database);
-  let present = false;
-  try {
-    present = freezeModel.reservationColumns(database)
-      .some((column) => column.name === 'touristTaxFrozenAt');
-  } catch {
-    present = false;
-  }
-  freezeColumnsByDb.set(database, present);
-  return present;
-}
-
 /**
  * Does this reservation's tax ride the arrival complement rather than the balance?
  * Guarded for the minimal test schemas that have no `platforms` / `ical_sources` table.
@@ -100,7 +68,7 @@ function taxRidesTheComplement(db, reservation) {
   if (!reservation) return false;
   if (Number(reservation.touristTaxInComplement || 0)) return true;
   try {
-    const row = freezeModel.taxOnArrivalOfStay(db, taxOnArrivalSql(db), reservation.id);
+    const row = freezeModel.taxOnArrivalOfStay(db, taxOnArrivalSql(), reservation.id);
     return Boolean(row && Number(row.onArrival));
   } catch {
     return false;
@@ -178,7 +146,6 @@ function taxBucketPaid(db, reservation) {
  */
 function isTouristTaxFrozenAsidePlan(db, reservation) {
   if (!reservation) return false;
-  if (!hasFreezeColumns(db)) return false;
   if (reservation.touristTaxFrozenAt) return true;
   if (reservation.touristTaxDeclaredAt) return true;
   return taxBucketPaid(db, reservation);
@@ -196,7 +163,7 @@ function isTouristTaxFrozenAsidePlan(db, reservation) {
  */
 function isTouristTaxFrozen(db, reservation) {
   if (isTouristTaxFrozenAsidePlan(db, reservation)) return true;
-  if (!reservation || !hasFreezeColumns(db)) return false;
+  if (!reservation) return false;
   const plan = installmentPlanState(db, reservation.id);
   return plan.allPaid || plan.paidTaxShare;
 }
@@ -257,9 +224,6 @@ function taxInComplementLockedReason(db, reservation) {
  * the platform stores a 0 base and never freezes: there is nothing to declare.
  */
 function writeTouristTaxSnapshot(database, reservationId, quote) {
-  // A minimal test schema — and only that — lacks the freeze columns. Checked rather than caught, so
-  // a genuine SQL failure in production still surfaces instead of being swallowed as « no columns ».
-  if (!hasFreezeColumns(database)) return { frozen: false };
   const stored = freezeModel.storedFreezeRow(database, reservationId);
   if (!stored) return { frozen: false };
 
@@ -278,7 +242,6 @@ function writeTouristTaxSnapshot(database, reservationId, quote) {
 module.exports = {
   taxOnArrivalSql,
   weRemitSql,
-  hasModeSnapshot,
   taxRidesTheComplement,
   platformTakesTaxOnArrival,
   platformRemitsTax,
