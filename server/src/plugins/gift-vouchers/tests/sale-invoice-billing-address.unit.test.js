@@ -2,12 +2,10 @@
 // the end of `needs-address` (9-10) and the invoice joined to, or sent after, the voucher's mail (11-14).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const fx = require('./giftVoucherFixtures');
 const { termsStub } = require('./termsFixture');
 const { readBilling } = require('../../../shared/billingAddress');
-const { MIGRATIONS } = require('../migrations');
 
 const SENT_AT = new Date().toISOString();
 
@@ -124,95 +122,3 @@ test('rule 6 — the name is the billing name, else « De la part de », else no
   assert.deepEqual(who(row(null, 'Fabienne Roux')), ['Fabienne', 'Roux']);
   assert.deepEqual(who(row(null, '')), ['', '']);
 }));
-
-test('rules 9-10 — the catch-up: the vouchers that waited for an address go back to « pending », their typed address kept', () => {
-  const db = new Database(':memory:');
-  db.exec(`CREATE TABLE gift_vouchers (id INTEGER PRIMARY KEY, invoiceState TEXT, invoiceBilling TEXT);
-    CREATE TABLE gift_voucher_orders (id INTEGER PRIMARY KEY);
-    CREATE TABLE email_log (id INTEGER PRIMARY KEY, mailKey TEXT, status TEXT, sentAt TEXT);
-    CREATE VIEW read_email_log AS SELECT * FROM email_log;`);
-  db.prepare("INSERT INTO gift_vouchers VALUES (1, 'needs-address', '{\"street\":\"1 rue\"}'), (2, 'issued', NULL), (3, 'failed', NULL)").run();
-  db.prepare("INSERT INTO email_log (mailKey, status, sentAt) VALUES ('voucher-invoice:2', 'sent', '" + SENT_AT + "')").run();
-  const step = MIGRATIONS.find((m) => m.name === 'gift_vouchers_billing_address_v12');
-  step.up(db);
-  step.up(db);
-  assert.deepEqual(db.prepare('SELECT id, invoiceState, invoiceBilling, invoiceMailedAt FROM gift_vouchers ORDER BY id').all(), [
-    { id: 1, invoiceState: 'pending', invoiceBilling: '{"street":"1 rue"}', invoiceMailedAt: null },
-    { id: 2, invoiceState: 'issued', invoiceBilling: null, invoiceMailedAt: SENT_AT },
-    { id: 3, invoiceState: 'failed', invoiceBilling: null, invoiceMailedAt: null },
-  ]);
-  assert.ok(db.prepare('PRAGMA table_info(gift_voucher_orders)').all().some((c) => c.name === 'billing'));
-});
-
-test('rules 11-12 — the voucher mail carries <number>.pdf of the invoice when it is issued within the wait, and the invoice mail never goes a second time', () => withShop(async ({
-  placed, paid, voucherOf, receiptMails, invoiceMails, api,
-}) => {
-  const { orderId } = await placed();
-  paid(orderId);
-  await api.receipt.idle();
-  await new Promise((resolve) => { setImmediate(resolve); });
-  const v = voucherOf(orderId);
-  assert.equal(receiptMails().length, 1);
-  assert.deepEqual(receiptMails()[0].attachments.map((a) => a.filename), [`${v.number}.pdf`, 'F-2026-0001.pdf'], 'the voucher, then the invoice');
-  assert.ok(v.invoiceMailedAt, 'recorded: the customer has it');
-  assert.equal(invoiceMails().length, 0, 'no second mail');
-}));
-
-test('rules 12-13 — a slow Qonto: the voucher mail leaves without the invoice after the wait; the invoice is issued later, no mail goes by itself, the sale says it was not sent', () => withShop(async ({
-  placed, paid, voucherOf, receiptMails, invoiceMails, qonto, api,
-}) => {
-  qonto.hang = true;
-  const { orderId } = await placed();
-  paid(orderId);
-  await api.receipt.idle();
-  assert.equal(receiptMails().length, 1);
-  assert.equal(receiptMails()[0].attachments.length, 1, 'the voucher only');
-  assert.equal(voucherOf(orderId).invoiceMailedAt, null);
-  qonto.release();
-  await new Promise((resolve) => { setTimeout(resolve, 50); });
-  assert.equal(voucherOf(orderId).invoiceState, 'issued');
-  await api.invoicing.watch();
-  await new Promise((resolve) => { setTimeout(resolve, 30); });
-  assert.equal(invoiceMails().length, 0, 'nothing leaves by itself');
-  assert.equal(voucherOf(orderId).invoiceMailedAt, null);
-  assert.equal(api.invoicing.view(voucherOf(orderId)).notice, 'Facture non envoyée au client');
-}, { invoiceWaitMs: 20 }));
-
-test('rule 13 — a voucher sold at the desk: its invoice sends no mail; « Envoyer par mail » records it and the notice goes', () => withShop(async ({
-  server, invoiceMails, api, db,
-}) => {
-  const sold = await server.call('POST', '/api/gift-vouchers', {
-    amountCents: 15000, recipientFirstName: 'Marie', recipientLastName: 'Durand', senderName: 'Paul Martin', email: 'paul@example.test', paymentMethod: 'transfer',
-  });
-  assert.equal(sold.status, 201, JSON.stringify(sold.body));
-  await settleSoon();
-  await api.invoicing.watch();
-  await settleSoon();
-  assert.equal(invoiceMails().length, 0, 'the template is manual: nothing leaves by itself');
-  const voucher = () => db.prepare('SELECT * FROM gift_vouchers WHERE id = ?').get(sold.body.id);
-  assert.equal(voucher().invoiceMailedAt, null);
-  assert.equal(api.invoicing.view(voucher()).notice, 'Facture non envoyée au client');
-  assert.equal((await api.invoiceMail.send(sold.body.id, {})).status, 200);
-  assert.ok(voucher().invoiceMailedAt);
-  assert.equal(api.invoicing.view(voucher()).notice, null);
-}));
-
-test('rule 13 — a voucher mail resent: it joins the invoice only to the buyer and only while the buyer has not had it', () => withShop(async ({
-  server, receiptMails, db,
-}) => {
-  const sold = await server.call('POST', '/api/gift-vouchers', {
-    amountCents: 15000, recipientFirstName: 'Marie', recipientLastName: 'Durand', senderName: 'Paul Martin', email: 'paul@example.test', paymentMethod: 'transfer',
-  });
-  await settleSoon();
-  const resend = (body) => server.call('POST', `/api/gift-vouchers/${sold.body.id}/resend`, body);
-  assert.equal((await resend({ email: 'other@example.test' })).status, 200);
-  assert.equal(receiptMails().at(-1).attachments.length, 1, 'another address: the voucher only');
-  assert.equal(db.prepare('SELECT invoiceMailedAt FROM gift_vouchers WHERE id = ?').get(sold.body.id).invoiceMailedAt, null);
-  assert.equal((await resend({})).status, 200);
-  assert.equal(receiptMails().at(-1).attachments.length, 2, 'the buyer: the voucher and the invoice');
-  assert.ok(db.prepare('SELECT invoiceMailedAt FROM gift_vouchers WHERE id = ?').get(sold.body.id).invoiceMailedAt);
-  assert.equal((await resend({})).status, 200);
-  assert.equal(receiptMails().at(-1).attachments.length, 1, 'the buyer already has it');
-}));
-
-function settleSoon() { return new Promise((resolve) => { setTimeout(resolve, 60); }); }

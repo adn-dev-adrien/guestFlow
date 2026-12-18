@@ -341,18 +341,3 @@ test('rule 10 — « Renvoyer » of « Mon bain » is refused once the passage i
   await assert.rejects(api.useService.resendConfirmation({ mailKey: `gift-voucher-use:${row.id}`, to: 'x@example.test' }), { refused: true, message: 'La séance est annulée.' });
   assert.equal(shop.sent.length, 1);
 });
-
-test('rule 12 — the migration closes only the receipts whose three days of retry are over: the others keep being retried', () => {
-  const Database = require('better-sqlite3');
-  const { MIGRATIONS } = require('../migrations');
-  const old = new Database(':memory:');
-  old.exec('CREATE TABLE gift_vouchers (id INTEGER PRIMARY KEY, issuedAt TEXT NOT NULL, mailSentAt TEXT)');
-  const ago = (days) => new Date(Date.now() - days * DAY_MS).toISOString();
-  const insert = old.prepare('INSERT INTO gift_vouchers (id, issuedAt, mailSentAt) VALUES (?, ?, ?)');
-  insert.run(1, ago(10), null);
-  insert.run(2, ago(1), null);
-  insert.run(3, ago(10), ago(9));
-  MIGRATIONS.find((m) => m.name === 'gift_vouchers_mail_gave_up_v7').up(old);
-  const closed = Object.fromEntries(old.prepare('SELECT id, mailGaveUpAt FROM gift_vouchers').all().map((r) => [r.id, Boolean(r.mailGaveUpAt)]));
-  assert.deepEqual(closed, { 1: true, 2: false, 3: false });
-});
