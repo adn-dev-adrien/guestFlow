@@ -11,6 +11,8 @@ export { default as PageActionBar } from '../../components/PageActionBar';
 export { default as FormDialog } from '../../components/FormDialog';
 // « Imprimer… » of a two-sided A6 document (gift-voucher-week-weekend-and-print spec rules 22-23, SDK 2.38.0).
 export { default as PrintSheetsDialog } from './PrintSheetsDialogOnDemand';
+// The settings card of a plugin that reads booking mails (specs/plugins/sdk-mail-intake-base.md §4.2).
+export { default as MailIntakeSettings } from './MailIntakeSettings';
 export { default as ConfirmDialog } from '../../components/ConfirmDialog';
 export { default as LoadingState } from '../../components/LoadingState';
 export { default as ErrorAlert } from '../../components/ErrorAlert';

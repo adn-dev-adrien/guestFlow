@@ -150,7 +150,7 @@ reader is made once — with no change the operator can see, and no change to an
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin SDK | `server/src/plugins/sdk/mailIntake.js` (planned) | C | `intakesTable`, `readPass`, `mount`, `summarizeMails` (rules 1–9). Names no plugin, table or path (the three plugins' isolation tests scan the whole tree). ~270 lines. |
+| plugin SDK | `server/src/plugins/sdk/mailIntake.js` | C | `intakesTable`, `readPass`, `mount`, `summarizeMails` (rules 1–9). Names no plugin, table or path (the three plugins' isolation tests scan the whole tree). ~270 lines. |
 | plugin SDK | `server/src/plugins/sdk/index.js` | T | Exposes `mailIntake` (lazy `require`, like `mailbox`) and `unknownLogementKey` (rule 10). |
 | plugin SDK | `server/src/plugins/sdk/version.js` | — | Untouched: the release sets the number (rule 17). |
 | plugin | `server/src/plugins/airbnb-intake/intakesModel.js` | T | One binding: `intakesTable({ table: 'airbnb_intakes', refColumn: 'confirmationCode' })`, re-exported under today's names (`buildModel`, `TABLE_SQL`, `addSenderVerifiedColumn`, `addParserVersionColumn`) for the 46 test references. |
@@ -162,7 +162,7 @@ reader is made once — with no change the operator can see, and no change to an
 | plugin | `server/src/plugins/gites-de-france-intake/index.js` | T | As Airbnb, `bootDelayMs: 2 min`, no `mailboxInfo`; `sdk.unknownLogementKey(ctx, 'giteNumbers')`. |
 | plugin | `server/src/plugins/gites-de-france-intake/attention.js` | T | `summarizeMails('Gîtes de France')`. |
 | plugin | `server/src/plugins/booking-intake/index.js` | T | Only if Open question 2 says yes: `sdk.unknownLogementKey(ctx, 'hotelIds')` replaces its copy. Nothing else of booking-intake moves. |
-| tests | `server/src/tests/sdk-mail-intake-base.unit.test.js` (planned) | C | The base with a fake plugin (§7). |
+| tests | `server/src/tests/sdk-mail-intake-base.unit.test.js` | C | The base with a fake plugin (§7). |
 | docs | `specs/platforms/airbnb-mail-intake.md`, `specs/platforms/gites-de-france-mail-intake.md` | T | Rule 31(c) sentence and §4.2 tables (rule 16). |
 | docs | `docs/architecture/model.mjs` | — | Unchanged on the server: `server/src/plugins/sdk/**` already maps the new file; no component added. |
 
@@ -203,11 +203,11 @@ and no wording changes here. The `{ rent }` of the apply route is no parameter (
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin SDK | `client/src/plugins/sdk/MailIntakeSettings.jsx` (planned) | C | The mail-intake settings card: loads and saves the plugin settings, the dirty state and the `save` / `reset` / `isDirty` ref, sender, frequency, IMAP host and port, « Avancé », the auto-apply switch, « Tester la connexion », « Relever maintenant », the last-pass line. ~130 lines. |
+| plugin SDK | `client/src/plugins/sdk/MailIntakeSettings.jsx` | C | The mail-intake settings card: loads and saves the plugin settings, the dirty state and the `save` / `reset` / `isDirty` ref, sender, frequency, IMAP host and port, « Avancé », the auto-apply switch, « Tester la connexion », « Relever maintenant », the last-pass line. ~130 lines. |
 | plugin SDK | `client/src/plugins/sdk/index.js` | T | Exports `MailIntakeSettings`. |
 | plugin | `client/src/plugins/airbnb-intake/SettingsSection.jsx` | T | `forwardRef` wrapper: title, intro, `mappingKey: 'listings'`, its three API calls, and its listing field (placeholder « Reconnue : … », trimmed value) as `renderMapping`. ~40 lines. |
 | plugin | `client/src/plugins/gites-de-france-intake/SettingsSection.jsx` | T | Same: `giteNumbers`, digits only, `inputMode: 'numeric'`. ~40 lines. |
-| tests | `client/src/plugins/sdk/__tests__/MailIntakeSettings.test.jsx` (planned) | C | §7. |
+| tests | `client/src/plugins/sdk/__tests__/MailIntakeSettings.test.jsx` | C | §7. |
 | docs | `docs/architecture/model.mjs` | T | Adds `client/src/plugins/sdk/MailIntakeSettings.jsx` next to `client/src/plugins/sdk/PrintSheetsDialogOnDemand.jsx`. |
 
 The card lives in the **client plugin SDK**, not in the kit (`client/src/components/`): it calls `api` (the
