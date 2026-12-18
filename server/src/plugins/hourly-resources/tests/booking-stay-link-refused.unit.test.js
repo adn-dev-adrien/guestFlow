@@ -5,6 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { seed, book, clientOf, DAY } = require('./standaloneBookingFixture');
+const { reservation } = require('../../../tests/testDb');
 
 const draft = (db, resourceId, extra = {}) => ({ resourceId, date: DAY, startTime: '18:00', endTime: '20:00', clientId: clientOf(db), ...extra });
 const count = (db) => db.prepare('SELECT COUNT(*) c FROM resource_bookings').get().c;
@@ -12,7 +13,7 @@ const card = (cents) => [{ method: 'card', amountCents: cents, internal: false }
 
 test('rule 46 — a create naming a stay is refused 400, nothing stored', () => {
   const { db, model, resourceId } = seed();
-  db.prepare('INSERT INTO reservations (id) VALUES (7)').run();
+  reservation(db, { id: 7 });
   for (const reservationId of [7, '7', 999]) {
     const res = model.createBooking(draft(db, resourceId, { reservationId }));
     assert.equal(res.status, 400, JSON.stringify(reservationId));
