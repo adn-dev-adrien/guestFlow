@@ -3,10 +3,8 @@
 // schema: the point is that the Planning cards and the engine tell the same story day by day.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs');
 const path = require('path');
-const Database = require('better-sqlite3');
-const { refreshReadViews } = require('../../../db/readViews');
+const { testDb, settings } = require('../../../tests/testDb');
 
 const SRC = path.join(__dirname, '..', '..', '..');
 const { applyPluginSchema } = require('../../sdk/testing');
@@ -19,7 +17,6 @@ const extraTripsModel = require('../extraTripsModel');
 const laundryScheduleModel = require('../laundryScheduleModel');
 const { ensurePluginsTable, ensurePluginSettingsTable } = require(path.join(SRC, 'plugins/hostSupport/pluginsSchema'));
 
-const SCHEMA = fs.readFileSync(path.join(SRC, 'schema.sql'), 'utf8');
 
 // Calendar (June 2026): Tuesdays 02, 09, 16, 23, 30 — Thursdays 04, 11, 18, 25.
 const TODAY = '2026-06-10';
@@ -28,11 +25,8 @@ const STOCK = { bedLinenStockSingle: 12, bedLinenStockDouble: 12, bedLinenStockB
 const { fakeRes: makeRes } = require('../../../tests/fakeRes');
 
 function fresh({ today = TODAY, stock = STOCK } = {}) {
-  const db = new Database(':memory:');
-  db.exec(SCHEMA);
-  db.exec('INSERT INTO app_settings (id) VALUES (1)');
-  db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
-  refreshReadViews(db);
+  const db = testDb();
+  settings(db);
   ensurePluginsTable(db);
   ensurePluginSettingsTable(db);
   db.prepare("INSERT INTO plugins (id) VALUES ('linen')").run();
@@ -145,7 +139,6 @@ test('specs/linen/linen-laundry-days.md §3.2 rule 13: a day that only collects 
 function seedMatsOnlyStay({ db, setSchedule, property, client }) {
   setSchedule('0001-01-01', [2], 1);
   const mat = Number(db.prepare("INSERT INTO options (title, countsAsBathMat) VALUES ('Tapis de bain', 1)").run().lastInsertRowid);
-  db.exec('CREATE TABLE IF NOT EXISTS property_option_bath_mats (propertyId INTEGER NOT NULL, optionId INTEGER NOT NULL, quantity INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (propertyId, optionId))');
   db.prepare('INSERT INTO property_option_bath_mats (propertyId, optionId, quantity) VALUES (?, ?, 2)').run(property, mat);
   const stayId = Number(db.prepare("INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults) VALUES ('reservation', ?, ?, '2026-06-05', '2026-06-09', 2)").run(property, client).lastInsertRowid);
   db.prepare('INSERT INTO reservation_options (reservationId, optionId, quantity) VALUES (?, ?, 1)').run(stayId, mat);

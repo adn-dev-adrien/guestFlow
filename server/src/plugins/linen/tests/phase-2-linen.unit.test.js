@@ -8,7 +8,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const Database = require('better-sqlite3');
-const { refreshReadViews, publishedViews } = require('../../../db/readViews');
+const { publishedViews } = require('../../../db/readViews');
+const { testDb, settings } = require('../../../tests/testDb');
 const express = require('express');
 
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || crypto.randomBytes(32).toString('base64');
@@ -33,11 +34,8 @@ const SETTING_KEYS = [
 ];
 
 function freshDb() {
-  const db = new Database(':memory:');
-  db.exec(SCHEMA);
-  db.exec('INSERT INTO app_settings (id) VALUES (1)');
-  db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
-  refreshReadViews(db);
+  const db = testDb();
+  settings(db);
   ensurePluginsTable(db);
   ensurePluginSettingsTable(db);
   return db;
@@ -245,6 +243,7 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 28: the eight settings are cop
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM plugin_settings WHERE plugin_id = 'linen'").get().n, 0);
 
   // Empty values are skipped (an empty string or NULL in a column that lost its NOT NULL elsewhere).
+  // legacy schema: an app_settings whose exposed columns lost their NOT NULL, the case this assertion is about
   const legacy = new Database(':memory:');
   legacy.exec("CREATE TABLE migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
   const exposed = publishedViews().find((v) => v.name === 'read_app_settings').sql.replace(/\s+/g, ' ').match(/^SELECT (.*) FROM app_settings$/)[1].split(', ').filter((c) => c !== 'id');
