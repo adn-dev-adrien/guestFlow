@@ -286,7 +286,7 @@ function createQontoInvoiceIssuer({
   }
 
   async function issue(request) {
-    const { idempotencyKey, client: who, issueDate, performanceDate, performanceEndDate, items, discount, expectedTotalCents, paid } = request;
+    const { idempotencyKey, client: who, issueDate, performanceDate, performanceEndDate, header, items, discount, expectedTotalCents, paid } = request;
     const wired = wireItems(items, discount, expectedTotalCents);
     if (!wired) throw refusal('ISSUER_AMOUNT_UNREACHABLE', 'Total impossible à facturer au centime près : facture à établir dans Qonto.');
     try {
@@ -304,7 +304,7 @@ function createQontoInvoiceIssuer({
         const base = {
           accessToken, clientId, issueDate, dueDate: issueDate,
           performanceStart: performanceDate, performanceEnd: performanceEndDate || performanceDate,
-          iban: iban(), expectedTotalCents,
+          iban: iban(), expectedTotalCents, header,
         };
         let invoice;
         try {

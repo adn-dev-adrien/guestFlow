@@ -340,6 +340,8 @@ module.exports = Object.freeze({
     // `attachToLedger({ invoiceId, reservationId, ledgerKeys })` joins a stay invoice to the credits reconciled to those rows of the stay; `ledgerAttachmentView({ invoiceId, reservationId, ledgerKeys })` says where it stands.
     attachToLedger: (args) => basketPayments().attachToLedger(args),
     ledgerAttachmentView: (args) => basketPayments().ledgerAttachmentView(args),
+    // specs/accounting/stay-invoices.md rule 18 — `ledgerInvoiceNumbers(reservationId)` → `{ [ledgerKey]: invoiceNumber }`: the live invoices of the stay's rows (`{}` while `stay-invoices` is off).
+    ledgerInvoiceNumbers: (reservationId) => require('../../domains/payments/utils/pluginLedgerTranches').ledgerInvoiceNumbers(reservationId),
   }),
 });
 require('../../domains/settings/ports/pluginHost').wire({ dayEvents });

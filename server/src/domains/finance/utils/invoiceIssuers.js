@@ -8,7 +8,7 @@
  *   isReady()                          → true when an invoice can be issued now (connected, with the scopes)
  *   issue(request)                     → { invoiceId, number, totalCents, clientId } — request: { idempotencyKey,
  *                                        client: { lastName, firstName, street, postcode, city, countryCode, clientId },
- *                                        issueDate, performanceDate, performanceEndDate?, items: [{ title, amountCents, vatRate }],
+ *                                        issueDate, performanceDate, performanceEndDate?, header?, items: [{ title, amountCents, vatRate }],
  *                                        discount: { title, amountCents, vatRate } | null, expectedTotalCents, paid }
  *   findCardBatch(date)                → { transactionId, settledAt } | null — the day's on-site card credit
  *   attach({ invoiceId, transactionId, idempotencyKey }) → { attachmentId }  (transactionId: the bank's readable id or its UUID, both accepted)

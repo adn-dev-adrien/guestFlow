@@ -178,8 +178,8 @@ function createCsvJournal({ accountPlan }) {
     // The Mollie journal is its own journal code (rule 28), outside the sales journal's.
     const journal = isMollie ? String((entry.mollieAccounts && entry.mollieAccounts.journal) || '') : SALES_JOURNAL_CODE;
     const clientAccount = buildClientAccount(entry.client?.lastName);
-    // « Pièce » is empty until a numbering scheme is decided (spec §3.4 rule 13b), but for the invoice number of a sale made outside any stay.
-    const piece = entry.direction === 'standalone' ? entry.piece || '' : '';
+    // « Pièce » is the invoice number of the entry's document (a sale outside a stay, a stay payment with a live invoice); empty otherwise.
+    const piece = entry.piece || '';
     return entryLines(entry, { splitFrom }).map((line) => {
       const debit = line.side === 'debit' ? line.amountCents / 100 : '';
       const credit = line.side === 'credit' ? line.amountCents / 100 : '';

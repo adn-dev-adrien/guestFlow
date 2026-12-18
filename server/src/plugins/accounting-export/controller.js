@@ -24,8 +24,25 @@ function parseMonthYear(query) {
 // Sales + refunds + cancellation compensations of the month (the core's `journalEntries`), and the entries a live plugin books
 // in its own journal (the Mollie journal, specs/payments/mollie-rolling-reserve-and-incoming-payments.md rules 28-31), in one
 // chronological stream: the CSV, the JSON preview and the synthesis can never drift apart.
+const STAY_PAYMENT_KEYS = (entry) => ({
+  deposit: ['deposit'], balance: ['balance'], installment: [`installment-${entry.installment && entry.installment.number}`],
+  complement: ['complement', 'checkoutComplement'], endOfStayComplement: ['endOfStayComplement'], midStayComplement: [`note-${entry.noteId}`],
+}[entry.kind] || []);
+
+// stay-invoices rules 16-17 — a stay payment entry carries the number of its ledger row's live invoice (« Pièce »); none when the plugin is off or the row has none.
+function withStayPieces(entries) {
+  const numbers = new Map();
+  return entries.map((entry) => {
+    if (entry.piece || !(entry.reservationId > 0) || (entry.direction && entry.direction !== 'sale')) return entry;
+    if (!numbers.has(entry.reservationId)) numbers.set(entry.reservationId, sdk.core.payments.ledgerInvoiceNumbers(entry.reservationId));
+    const found = numbers.get(entry.reservationId);
+    const key = STAY_PAYMENT_KEYS(entry).find((k) => found[k]);
+    return key ? { ...entry, piece: found[key] } : entry;
+  });
+}
+
 function monthEntries(accountingModel, params, plan = {}, mollie = null) {
-  return [...journalEntries(params, accountingModel), ...(mollie || mollieEntries(accountingModel, params, plan)).entries]
+  return [...withStayPieces(journalEntries(params, accountingModel)), ...(mollie || mollieEntries(accountingModel, params, plan)).entries]
     .sort((a, b) => String(a.paidDate || '').localeCompare(String(b.paidDate || '')));
 }
 
@@ -172,5 +189,5 @@ function createAccountingController(accountingModel, { plan = () => undefined, o
 module.exports = {
   create: createAccountingController,
   monthEntries,
-  __test: { withGroupTotals, parseMonthYear, monthEntries, mollieEntries, taxOnlyEntries: salesJson.__test.taxOnlyEntries },
+  __test: { withStayPieces, withGroupTotals, parseMonthYear, monthEntries, mollieEntries, taxOnlyEntries: salesJson.__test.taxOnlyEntries },
 };

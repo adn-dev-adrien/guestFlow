@@ -1,0 +1,1 @@
+- Le numéro de la facture de séjour figure dans la colonne Pièce du journal, l'aperçu Comptabilité et l'export des ventes.

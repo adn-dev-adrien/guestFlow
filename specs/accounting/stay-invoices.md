@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved (amendment 2026-12-18: rules 8b, 16-18) |
+| **Status** | Implemented (amendment 2026-12-18: rules 8b, 16-18) |
 | **Branch** | `feature/stay-invoices` |
 | **Created** | 2026-12-17 |
 | **Author** | Adrien |
