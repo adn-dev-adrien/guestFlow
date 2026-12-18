@@ -44,14 +44,6 @@ function createModel(database) {
   const resources = resourcesModel.create(database);
   const occupancy = resourceOccupancyModel.create(database);
 
-  const hasColumn = (table, column) => {
-    try { return database.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column); }
-    catch { return false; }
-  };
-  const HAS_SESSIONS = hasColumn('reservation_resources', 'sessions');
-  const HAS_RANK = hasColumn('reservation_resources', 'rankAfterMinutes');
-  const HAS_LINE_ID = hasColumn('reservation_resources', 'lineId');
-  const HAS_COMPONENTS = hasColumn('reservation_resources', 'components');
   // specs/pricing/pricing-components.md rule 90.3 — the evening a session line already carries as its component, in euros.
   const eveningComponentOf = (raw) => {
     let list = [];
@@ -90,16 +82,13 @@ function createModel(database) {
   }
 
   function soldLines(reservation, { scheduledOnly = true } = {}) {
-    let rows;
-    try {
-      rows = database.prepare(`
-        SELECT ${HAS_LINE_ID ? 'rr.lineId' : 'NULL AS lineId'}, rr.resourceId, rr.quantity, rr.unitPrice, rr.billedUnits, rr.totalPrice, rr.offered,
-          ${HAS_RANK ? 'rr.rankAfterMinutes' : 'NULL AS rankAfterMinutes'}, ${HAS_SESSIONS ? 'rr.sessions' : 'NULL AS sessions'}, ${HAS_COMPONENTS ? 'rr.components' : 'NULL AS components'}
-        FROM read_reservation_resources rr
-        JOIN read_resources r ON r.id = rr.resourceId
-        WHERE rr.reservationId = ? ${scheduledOnly ? 'AND r.showsPlanningCard = 1' : ''} AND r.priceType = 'per_hour'
-      `).all(Number(reservation.id));
-    } catch { return []; }
+    const rows = database.prepare(`
+      SELECT rr.lineId, rr.resourceId, rr.quantity, rr.unitPrice, rr.billedUnits, rr.totalPrice, rr.offered,
+        rr.rankAfterMinutes, rr.sessions, rr.components
+      FROM read_reservation_resources rr
+      JOIN read_resources r ON r.id = rr.resourceId
+      WHERE rr.reservationId = ? ${scheduledOnly ? 'AND r.showsPlanningCard = 1' : ''} AND r.priceType = 'per_hour'
+    `).all(Number(reservation.id));
 
     const freeTaken = new Set();
     return rows.map((row) => {
@@ -168,22 +157,14 @@ function createModel(database) {
    * bill that evening again.
    */
   function orderChargedFor(reservationId, resource) {
-    if (!hasColumn('reservation_custom_options', 'orderRef')) return 0;
     // A bath the guest moves on the note sells the same keyed line with no order (specs/guest-app/guest-bath-session-move.md rule 11): the key alone is enough.
     // Loop t2 N-6 — by the stable key the order gave the line (`evening:resource:<id>`), never by its label: a second supplement of the stay
     // is numbered « … (2) » (pricing-components rule 94). A line written before the key existed is still read by its words.
-    const keyed = hasColumn('reservation_custom_options', 'fulfilmentRef');
     const label = `${resource.name} — supplément soirée`;
-    try {
-      const rows = keyed
-        ? database.prepare(`SELECT amount FROM read_reservation_custom_options
-                             WHERE reservationId = ? AND (fulfilmentRef = ? OR (orderRef LIKE 'order:%' AND fulfilmentRef IS NULL AND description = ?))`)
-          .all(Number(reservationId), `evening:resource:${Number(resource.id)}`, label)
-        : database.prepare(`SELECT amount FROM read_reservation_custom_options
-                             WHERE reservationId = ? AND orderRef LIKE 'order:%' AND description = ?`)
-          .all(Number(reservationId), label);
-      return round2(rows.reduce((sum, r) => sum + (Number(r.amount) || 0), 0));
-    } catch { return 0; }
+    const rows = database.prepare(`SELECT amount FROM read_reservation_custom_options
+                                    WHERE reservationId = ? AND (fulfilmentRef = ? OR (orderRef LIKE 'order:%' AND fulfilmentRef IS NULL AND description = ?))`)
+      .all(Number(reservationId), `evening:resource:${Number(resource.id)}`, label);
+    return round2(rows.reduce((sum, r) => sum + (Number(r.amount) || 0), 0));
   }
 
   const supplementLabel = (entry) => `${entry.resource.name} — supplément soirée`;
@@ -370,7 +351,6 @@ function createModel(database) {
    * replaces those.
    */
   function lockedMove({ reservation, blocks = [], resourceIds = [], now = new Date() }) {
-    if (!HAS_SESSIONS) return null;
     const byResource = new Map(resourceIds.map((id) => [Number(id), []]));
     for (const block of blocks) {
       const id = Number(block && block.resourceId);

@@ -32,22 +32,15 @@ const { formatTimeShort } = sdk.coreModule('dateFr');
 
 function buildModel(database) {
   const sessionList = createSessionList(database);
-  const reservationResourceColumns = (() => {
-    try { return database.prepare('PRAGMA table_info(reservation_resources)').all().map((c) => c.name); }
-    catch { return []; }
-  })();
-  const HAS_SESSIONS = reservationResourceColumns.includes('sessions');
-  const HAS_LINE_ID = reservationResourceColumns.includes('lineId');
 
   // Toggle one session's « préparé » flag, matched by (reservationId, resourceId, date, start).
   // `kind: 'ignition'` ticks the « démarrer » task instead of the session's own « préparé » — two
   // distinct gestures on the same session (specs/resources/resource-ignition-task.md §3 rule 6).
   function setSessionDone({ reservationId, resourceId, lineId, date, start, done, kind } = {}) {
     const field = kind === 'ignition' ? 'ignitionDone' : 'done';
-    if (!HAS_SESSIONS) return { error: 'NO_COLUMN' };
     // Rule 85: with a `lineId` the tick lands on that line; without one, on the first line of the resource that holds the session.
-    const byLine = HAS_LINE_ID && lineId != null;
-    const rows = database.prepare(`SELECT ${HAS_LINE_ID ? 'lineId, ' : ''}sessions FROM read_reservation_resources WHERE reservationId = ? AND resourceId = ?${byLine ? ' AND lineId = ?' : ''}${HAS_LINE_ID ? ' ORDER BY lineId' : ''}`)
+    const byLine = lineId != null;
+    const rows = database.prepare(`SELECT lineId, sessions FROM read_reservation_resources WHERE reservationId = ? AND resourceId = ?${byLine ? ' AND lineId = ?' : ''} ORDER BY lineId`)
       .all(...[Number(reservationId), Number(resourceId), ...(byLine ? [Number(lineId)] : [])]);
     if (rows.length === 0) return { error: 'NOT_FOUND' };
     const wantStart = formatTimeShort(start) || String(start || '');
@@ -72,9 +65,6 @@ function buildModel(database) {
 
   // Tick the « démarrer » task of an outside booking (`resource_bookings.ignitionDoneAt`, NULL = not done).
   function setBookingIgnitionDone({ bookingId, done } = {}) {
-    let cols;
-    try { cols = database.prepare('PRAGMA table_info(resource_bookings)').all().map((c) => c.name); } catch { cols = []; }
-    if (!cols.includes('ignitionDoneAt')) return { error: 'NO_COLUMN' };
     const info = database.prepare('UPDATE resource_bookings SET ignitionDoneAt = ? WHERE id = ?')
       .run(done ? new Date().toISOString() : null, Number(bookingId));
     if (info.changes === 0) return { error: 'NOT_FOUND' };

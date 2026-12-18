@@ -11,7 +11,7 @@ const { testDb, client, property, reservation, insertRow } = require('../../../t
 const HOT_TUB = 2;
 
 function makeModel({ heatUpMinutes = 480, heatRetentionMinutes = 0, sessions = [] } = {}) {
-  const db = testDb();
+  const db = testDb({ plugins: ['hourly-resources'] });
   insertRow(db, 'resources', { id: HOT_TUB, name: 'Bain nordique', showsPlanningCard: 1, heatUpMinutes, heatRetentionMinutes });
   reservation(db, { id: 1, clientId: client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' }), propertyId: property(db, { id: 1, name: 'Aventura lodge' }) });
   db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, sessions) VALUES (1, ?, ?)')
