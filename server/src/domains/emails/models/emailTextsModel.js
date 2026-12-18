@@ -80,8 +80,6 @@ function buildModel(database) {
     try { return database.prepare('SELECT key, language FROM stay_text_flags WHERE autoTranslated = 1').all(); } catch { return []; }
   };
 
-  const hasEnglishColumns = () => database.prepare('PRAGMA table_info(email_templates)').all().some((c) => c.name === 'subjectEn');
-
   const defaultSubject = (stableKey) => {
     const def = DEFAULT_TEMPLATES.find((d) => d.stableKey === stableKey);
     return def ? { fr: def.subject || '', en: def.subjectEn || '' } : { fr: '', en: '' };
@@ -356,7 +354,7 @@ function buildModel(database) {
       const own = rest.startsWith('#');
       const params = own ? { id: Number(rest.slice(1)) } : { stableKey: rest };
       if (fr !== undefined) { sets.push('subject = @fr'); params.fr = fr; }
-      if (en !== undefined && hasEnglishColumns()) { sets.push('subjectEn = @en'); params.en = en; }
+      if (en !== undefined) { sets.push('subjectEn = @en'); params.en = en; }
       // `#<id>` names only an email of no fixed section: `find` resolves no other (rule 55).
       const where = own ? 'id = @id' : 'stableKey = @stableKey';
       if (sets.length) database.prepare(`UPDATE email_templates SET ${sets.join(', ')}, updatedAt = datetime('now') WHERE ${where}`).run(params);
