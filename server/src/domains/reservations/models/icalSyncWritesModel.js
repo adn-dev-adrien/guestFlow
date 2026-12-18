@@ -32,10 +32,10 @@ function insertImported(database) {
         `);
 }
 
-function insertOption(database, hasFollowsColumn) {
+function insertOption(database) {
   return database.prepare(`
-            INSERT INTO reservation_options (reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered${hasFollowsColumn ? ', countFollowsParty' : ''})
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?${hasFollowsColumn ? ', ?' : ''})
+            INSERT INTO reservation_options (reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered, countFollowsParty)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
           `);
 }
 
