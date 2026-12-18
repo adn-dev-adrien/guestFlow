@@ -6,7 +6,6 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const Database = require('better-sqlite3');
 
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || crypto.randomBytes(32).toString('base64');
 
@@ -19,15 +18,12 @@ const { buildModel: buildPluginSettingsModel } = require('../../../domains/setti
 const { ensurePluginsTable, ensurePluginSettingsTable } = require('../../hostSupport/pluginsSchema');
 const { seedBuiltinPlugins } = require('../../../migrations/steps/builtinPluginsSeed');
 const { validateManifest } = require('../../../shared/pluginManifest');
-const { refreshReadViews } = require('../../../db/readViews');
-
-const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
+const { testDb } = require('../../../tests/testDb');
 
 function freshDb() {
-  const db = new Database(':memory:');
-  db.exec(SCHEMA);
-  refreshReadViews(db);
-  db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
+  const db = testDb();
+  // The bootstrap has already run the built-in seed; these tests drive it themselves, from a database that never ran it.
+  db.prepare("DELETE FROM migrations WHERE name = 'plugins_builtin_seed_v1'").run();
   ensurePluginsTable(db);
   ensurePluginSettingsTable(db);
   return db;

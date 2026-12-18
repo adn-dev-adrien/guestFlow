@@ -2,7 +2,6 @@
 // in the extranet, else the search on its arrival date), and a page identical to the fiche closes « Montants à mettre à jour ».
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { requirePlugins } = require('../../sdk/testing');
 if (!requirePlugins(['booking-intake'])) return;
@@ -10,11 +9,10 @@ if (!requirePlugins(['booking-intake'])) return;
 const { buildModel, TABLE_SQL } = require('../intakesModel');
 const { createIntakeService } = require('../intakeService');
 const { PAGE_6300000001 } = require('./fixtures');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, property, reservation, insertRow } = require('../../../tests/testDb');
 
 function registered({ hotelIds = { 1: '14407976' } } = {}) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
+  const db = testDb();
   const captured = [];
   const noop = new Proxy(function noop() {}, { get: () => noop, apply: () => noop });
   const ctx = new Proxy({}, {
@@ -63,8 +61,7 @@ test('rule 7: a logement tied to no establishment and never read has no link', (
 });
 
 test('rule 12: a page identical to the fiche answers « Déjà à jour » and tells the core the amounts were checked', () => {
-  const db = new Database(':memory:');
-  shimReadViews(db);
+  const db = testDb();
   db.exec(TABLE_SQL);
   const checked = [];
   const FILLED = {
@@ -97,8 +94,7 @@ test('rule 12: a page identical to the fiche answers « Déjà à jour » and te
 });
 
 test('rule 12: a page that differs proposes and checks nothing, until its proposal is applied', () => {
-  const db = new Database(':memory:');
-  shimReadViews(db);
+  const db = testDb();
   db.exec(TABLE_SQL);
   const checked = [];
   const service = createIntakeService({
@@ -127,18 +123,13 @@ test('rule 12: a page that differs proposes and checks nothing, until its propos
 
 test('rule 13: « À compléter » still lists only the fiches never filled — a filled fiche whose dates changed is not there', () => {
   const { listPending } = require('../pendingFiches');
-  const db = new Database(':memory:');
-  shimReadViews(db);
+  const db = testDb();
   db.exec(TABLE_SQL);
-  db.exec(`CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, platformKey TEXT, isActive INTEGER);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, propertyId INTEGER, kind TEXT, startDate TEXT, endDate TEXT, platform TEXT,
-      sourceType TEXT, sourceIcalSourceId INTEGER, platformGrossAmount REAL);
-    INSERT INTO properties VALUES (1, 'La Granja');
-    INSERT INTO ical_sources VALUES (1, 'booking', 1);
-    INSERT INTO reservations VALUES (10, 1, 'reservation', '2026-11-06', '2026-11-09', 'Booking', 'ical', 1, 701.8); -- date-literal-ok: compared with the injected today below
-    INSERT INTO reservations VALUES (11, 1, 'reservation', '2026-11-20', '2026-11-22', 'Booking', 'ical', 1, NULL);  -- date-literal-ok: compared with the injected today below
-  `);
+  property(db, { id: 1, name: 'La Granja' });
+  const sourceId = insertRow(db, 'ical_sources', { id: 1, propertyId: 1, name: 'booking', url: 'https://example.test/booking.ics', platformKey: 'booking', platformLabel: 'Booking', isActive: 1 });
+  // date-literal-ok: compared with the injected today below
+  reservation(db, { id: 10, propertyId: 1, startDate: '2026-11-06', endDate: '2026-11-09', platform: 'Booking', sourceType: 'ical', sourceIcalSourceId: sourceId, platformGrossAmount: 701.8 });
+  reservation(db, { id: 11, propertyId: 1, startDate: '2026-11-20', endDate: '2026-11-22', platform: 'Booking', sourceType: 'ical', sourceIcalSourceId: sourceId, platformGrossAmount: null });
   const rows = listPending({ db, hotelIds: { 1: '14407976' }, today: '2026-10-16' }); // date-literal-ok: injected today
   assert.deepEqual(rows.map((r) => r.reservationId), [11]);
 });
