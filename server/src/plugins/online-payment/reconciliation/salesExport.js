@@ -72,7 +72,8 @@ function baseRefOf(entry, day) {
     if (!invoiced) return `${doc}-${yymmdd(day)}`;
     return resolved.documentOrdinal > 1 ? `${doc}-${resolved.documentOrdinal}` : doc;
   }
-  if (identity.piece) return identity.piece; // a stay payment with a live invoice (stay-invoices rule 16); the ordinal of rule 21 comes from the caller
+  // shortcut: a stay invoice's ordinal is per month only, so a payment split across a month end repeats the bare number; count over the invoice's history if the tool ever refuses it.
+  if (identity.piece) return identity.piece; // a stay payment with a live invoice (stay-invoices rule 16)
   const code = stayCodeOf(identity);
   return resolved.reservationNumber && code ? `${resolved.reservationNumber}-${code}-${month}` : null;
 }

@@ -98,7 +98,7 @@ the bank credit that carries the money, and the guest receives it.
     | `note-<id>` | « Note de séjour » |
 
     A payment covering several rows joins their ranks with « et » (« Acompte et solde »). A rank that repeats the
-    kind is left out (« Facture de solde » followed by « Solde »). The heading reads
+    kind is left out (« Solde » after « Facture de solde », « Acompte » after « Facture d'acompte »). The heading reads
     « Facture d'acompte · Échéance 3/4 · Séjour 202610002 · Les Veillas »: the legal kind stays first.
     The heading is sent twice: as the line description of rule 8 (unchanged place) and as the Qonto invoice's
     `header`, which Qonto prints at the top of the document.
@@ -278,7 +278,7 @@ with three payments in different states, on desktop and on mobile, plus the mail
 - `stay-payments-read.unit.test.js` (4 tests): an installment plan, a deposit or balance bucket (and the two recorded together, never when the acompte has its invoice), and a mixed settlement.
 - Client: `client/src/plugins/stay-invoices/__tests__/StayInvoiceSlot.states.test.jsx` (6 tests): every state of the block.
 
-- Amendment 2026-12-18, `server/src/plugins/stay-invoices/tests/stay-invoices.rank-and-pieces.unit.test.js`: the rank of each row (acompte, échéance n/N, solde, complement, note, « Acompte et solde », rank left out after « Facture de solde »), `header` equal to the line heading; a stay entry's `Pièce` in the CSV, `invoiceNumber` in the JSON, `invoice` and `pieceRef` in the connector; a cancelled invoice and a plugin switched off → today's output.
+- Amendment 2026-12-18, `server/src/plugins/stay-invoices/tests/stay-invoices.rank-and-pieces.unit.test.js` (9 tests): the rank of each row (acompte, échéance n/N, solde, complement, note, « Acompte et solde », rank left out after « Facture de solde »), `header` equal to the line heading; a stay entry's `Pièce` in the CSV, `invoiceNumber` in the JSON, `invoice` and `pieceRef` in the connector; a cancelled invoice and a plugin switched off → today's output; a stay cancelled after its invoice keeps the number.
 
 ### Manual UI verification
 

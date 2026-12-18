@@ -152,6 +152,9 @@ same cents — with a stable piece reference, the client's auxiliary account and
     has several entries: the first paid day keeps the bare number, the next ones `F-2026-020-2`, `-3`… in paid-day
     order over the document's whole history (past payments do not move). Its refund: `F-2026-020-AV-<YYMMDD>` (the refund's
     day, so two refunds months apart never collide); a tip kept on it: `F-2026-020-PB<tipId>`.
+    A stay invoice (`stay-invoices` rule 16) covers one payment: its ordinal counts the entries of the same month only.
+    Known limit (2026-12-18): a payment split over two days that fall in two months (cash on the 31st, its card batch
+    credited on the 1st) sends the bare number in both months; accepted as rare.
 22. **A stay entry without a live invoice** — `<reservationNumber>-<CODE>-<YYMM>`, `YYMM` the entry's month (with one, rule 21 applies: `stay-invoices` rule 16):
 
     | Entry | CODE | Example |

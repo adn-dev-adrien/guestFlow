@@ -335,15 +335,17 @@ function createStayInvoicing({
 
   /** `ctx.ledgerInvoices` — the invoice of each paid row of the stay's ledger. */
   function ledgerRows({ reservationId }) {
-    const stay = stayRow(reservationId);
-    if (!invoiceable(stay)) return { rows: {} };
-    const rows = {};
+    // Rule 16 — the exports read every live invoice, a stay cancelled since included: its kept payments stay in the journal.
     const numbers = {};
+    model.activeFor(reservationId).filter((r) => r.state === 'issued' && r.number).forEach((r) => {
+      const keys = (() => { try { return JSON.parse(r.ledgerKeys || 'null'); } catch { return null; } })();
+      (Array.isArray(keys) && keys.length ? keys : [r.ledgerKey]).forEach((key) => { numbers[key] = r.number; });
+    });
+    const stay = stayRow(reservationId);
+    if (!invoiceable(stay)) return { rows: {}, numbers };
+    const rows = {};
     for (const payment of invoicedFrom(allPaymentsOf(reservationId))) {
-      const row = model.activeOf(reservationId, payment.ledgerKey);
-      rows[payment.ledgerKey] = view(row, { ...payment, reservationId: Number(reservationId) });
-      // Rule 16 — every row a merged payment covers answers with the invoice's number, for the exports.
-      if (row && row.state === 'issued' && row.number) (payment.ledgerKeys || [payment.ledgerKey]).forEach((key) => { numbers[key] = row.number; });
+      rows[payment.ledgerKey] = view(model.activeOf(reservationId, payment.ledgerKey), { ...payment, reservationId: Number(reservationId) });
     }
     return { rows, numbers };
   }
@@ -411,7 +413,7 @@ function createStayInvoicing({
   }
 
   return {
-    syncStay, confirmationAttachments, ledgerRows, issue, attach, pdfOf, appUrlOf, watch, invoiceOfLink, view, requestOf, allPaymentsOf, clientOf, stayRow, propertyName,
+    syncStay, confirmationAttachments, ledgerRows, issue, attach, pdfOf, appUrlOf, watch, invoiceOfLink, view, requestOf, rankOf, allPaymentsOf, clientOf, stayRow, propertyName,
   };
 }
 

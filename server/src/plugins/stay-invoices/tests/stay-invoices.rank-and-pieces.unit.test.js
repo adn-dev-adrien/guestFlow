@@ -50,6 +50,16 @@ test('rule 8b — a rank that repeats the kind is left out; an acompte and a sol
   assert.deepEqual(full.invoicing.ledgerRows({ reservationId: 10 }).numbers, { deposit: 'F-2026-001', balance: 'F-2026-001' });
 });
 
+test('rule 16 — a stay cancelled after its acompte was invoiced keeps the number in the exports', async () => {
+  const t = setup();
+  payDeposit(t.db);
+  await t.invoicing.syncStay(10);
+  t.db.prepare("UPDATE reservations SET kind = 'cancelled' WHERE id = 10").run();
+  const answer = t.invoicing.ledgerRows({ reservationId: 10 });
+  assert.deepEqual(answer.rows, {});
+  assert.deepEqual(answer.numbers, { deposit: 'F-2026-001' });
+});
+
 test('the Qonto client sends `header` only when given', async () => {
   const bodies = [];
   const client = buildQontoClient({
@@ -126,4 +136,15 @@ test('rule 16 — the connector: invoice and pieceRef of an invoiced stay entry 
   }).entries;
   assert.deepEqual(built.map((e) => e.pieceRef), ['F-2026-001', 'F-2026-001-2', '202610002-ECH2-2612', '202610002-PB-2612']);
   assert.deepEqual(built.map((e) => e.invoice), [{ number: 'F-2026-001', hasPdf: false }, { number: 'F-2026-001', hasPdf: false }, null, null]);
+});
+
+test('rule 8b — complements and notes have their own rank', () => {
+  const { invoicing } = setup();
+  const rank = (ledgerKey, kind = 'deposit', ledgerKeys) => invoicing.rankOf({ kind, ledgerKey, ledgerKeys }, 10);
+  assert.equal(rank('complement'), 'Complément');
+  assert.equal(rank('checkoutComplement'), 'Complément');
+  assert.equal(rank('endOfStayComplement', 'final'), 'Complément de fin de séjour');
+  assert.equal(rank('note-7'), 'Note de séjour');
+  assert.equal(rank('balance', 'final'), '');
+  assert.equal(rank('deposit'), '');
 });
