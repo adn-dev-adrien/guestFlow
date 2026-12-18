@@ -1,0 +1,2 @@
+- **Website lodging tunnel: no bathrobe among the options** (spec `bathrobe-stay-option.md` rule 20, 2026-12-18). The bathrobe stays sold with the bath, at the arrival SAS and in the guest app; the public API no longer lists it for a stay, refuses it on a quote or booking request and leaves it out of the quote's adjustable counts.
+- **Website lodging tunnel: the « Bon cadeau » field has the height of the other fields and its « Appliquer » button shows.** The field had no style (about 20 px high) and the button carried the engine's submit class, which the Solio drawer hides.

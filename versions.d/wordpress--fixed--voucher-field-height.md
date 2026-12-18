@@ -1,0 +1,1 @@
+- Le champ « Bon cadeau » du tunnel de réservation a la même hauteur que les autres champs, et son bouton « Appliquer » s'affiche dans le tiroir du site.

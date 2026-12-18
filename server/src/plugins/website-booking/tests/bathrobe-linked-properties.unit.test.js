@@ -2,8 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-// specs/linen/bathrobe-stay-option.md rules 3, 20 — the bathrobe is a catalogue article like any other: the site shows it on the
-// properties it is linked to, at the property's price, and nowhere else (the shop's projection: guest-app-shop-counts.unit.test.js).
+// specs/linen/bathrobe-stay-option.md rules 3, 20 — the bathrobe is a catalogue article like any other: offered on the
+// properties it is linked to, at the property's price, and nowhere else (the shop's projection: guest-app-shop-counts.unit.test.js;
+// the lodging tunnel leaves it out: public-option-counts.unit.test.js).
 const { buildModel } = require('../../../domains/catalogue/models/optionsModel');
 const { toPublicOption } = require('../publicProjections');
 

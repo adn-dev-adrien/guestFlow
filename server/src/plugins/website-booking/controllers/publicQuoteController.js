@@ -248,7 +248,7 @@ async function quote(req, res) {
     onlinePaymentReady: Boolean(paymentProviders.active()),
     cancellationInsurance: buildCancellationInsurance(v.value, engineQuote, insurancePrice, { lang, translate }),
     optionLimits: buildOptionLimits(v.value, engineQuote, lang),
-    optionCounts: optionCounts({ options: optionsModel.listForProperty(Number(v.value.propertyId)), quote: engineQuote }),
+    optionCounts: optionCounts({ options: publicSelectableOptions(v.value.propertyId, { db, optionsModel }), quote: engineQuote }),
     lang,
     translate,
   });

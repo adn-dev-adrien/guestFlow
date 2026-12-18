@@ -1,0 +1,1 @@
+- Tunnel de réservation d'un logement : le peignoir n'est plus proposé parmi les options (il reste vendu avec le bain, au SAS d'arrivée et dans l'appli séjour).

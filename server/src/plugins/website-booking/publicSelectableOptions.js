@@ -36,7 +36,10 @@ function publicSelectableOptions(propertyId, { db, optionsModel }) {
     // (specs/options/option-categories.md §3 rule 14).
     .filter(isClientVisibleOption)
     // A visitor never picks a price reduction.
-    .filter((opt) => !(Number(opt.price) < 0));
+    .filter((opt) => !(Number(opt.price) < 0))
+    // The bathrobe is sold with the bath, at the arrival SAS and in the guest app, never in the lodging tunnel
+    // (specs/linen/bathrobe-stay-option.md rule 20).
+    .filter((opt) => Number(opt.countsAsBathrobe || 0) !== 1);
 }
 
 module.exports = { publicSelectableOptions };
