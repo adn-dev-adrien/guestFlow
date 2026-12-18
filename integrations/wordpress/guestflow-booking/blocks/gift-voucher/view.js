@@ -398,50 +398,9 @@
     var messageField = field('message', GF.t('gvWord'), true, messageInput, null, [counter]);
     var emailField = field('email', GF.t('gvEmail'), false, emailInput);
 
-    // « Facturation » (specs/accounting/sale-invoice-billing-address.md rules 1-4): the five details of the invoice, all required. The page only hints; GuestFlow judges them again (`BILLING_INVALID`).
-    var BILL_MAX = 200;
-    var COUNTRIES = [['FR', 'gvCountryFR'], ['BE', 'gvCountryBE'], ['CH', 'gvCountryCH'], ['LU', 'gvCountryLU'], ['DE', 'gvCountryDE'], ['NL', 'gvCountryNL'], ['GB', 'gvCountryGB'], ['ES', 'gvCountryES'], ['IT', 'gvCountryIT']];
-    var billNameInput = GF.el('input', { type: 'text', maxlength: BILL_MAX, autocomplete: 'name' });
-    var billStreetInput = GF.el('input', { type: 'text', maxlength: BILL_MAX, autocomplete: 'street-address' });
-    var billPostcodeInput = GF.el('input', { type: 'text', maxlength: BILL_MAX, autocomplete: 'postal-code', inputmode: 'numeric' });
-    var billCityInput = GF.el('input', { type: 'text', maxlength: BILL_MAX, autocomplete: 'address-level2' });
-    var billCountrySelect = GF.el('select', { autocomplete: 'country' }, COUNTRIES.map(function (c) {
-      return GF.el('option', { value: c[0] }, GF.t(c[1]));
-    }));
-    var billingFields = {
-      name: field('billName', GF.t('gvBillName'), false, billNameInput),
-      street: field('billStreet', GF.t('gvBillStreet'), false, billStreetInput),
-      postcode: field('billPostcode', GF.t('gvBillPostcode'), false, billPostcodeInput),
-      city: field('billCity', GF.t('gvBillCity'), false, billCityInput),
-      country: field('billCountry', GF.t('gvBillCountry'), false, billCountrySelect),
-    };
-    var billingGroup = GF.el('div', { class: 'gf-gv-billing' },
-      GF.el('div', { class: 'gf-gv-group-label' }, GF.t('gvBilling')),
-      GF.el('p', { class: 'gf-gv-hint' }, GF.t('gvBillingSub')),
-      billingFields.name, billingFields.street,
-      GF.el('div', { class: 'gf-gv-postcity' }, billingFields.postcode, billingFields.city),
-      billingFields.country);
-    var BILLING_KEYS = { name: 'billName', street: 'billStreet', postcode: 'billPostcode', city: 'billCity', country: 'billCountry' };
-    var BILLING_INPUTS = { name: billNameInput, street: billStreetInput, postcode: billPostcodeInput, city: billCityInput, country: billCountrySelect };
-    Object.keys(BILLING_KEYS).forEach(function (k) {
-      BILLING_INPUTS[k].addEventListener('input', function () { setError(BILLING_KEYS[k], ''); if (k === 'country') setError('billPostcode', ''); });
-    });
-    function billingProblem(k) {
-      var v = BILLING_INPUTS[k].value.trim();
-      if (k === 'country') return '';
-      if (!v) return GF.t('gvBillRequired');
-      if (v.length > BILL_MAX) return GF.t('gvBillTooLong');
-      if (k === 'postcode') {
-        if (billCountrySelect.value === 'FR' && !/^\d{5}$/.test(v)) return GF.t('gvBillPostcodeFr');
-        if (v.length > 20) return GF.t('gvBillPostcodeLong');
-      }
-      return '';
-    }
-    function billingBody() {
-      var out = {};
-      Object.keys(BILLING_INPUTS).forEach(function (k) { out[k] = BILLING_INPUTS[k].value.trim(); });
-      return out;
-    }
+    // « Facturation » (specs/accounting/sale-invoice-billing-address.md rules 1-4): the details of the invoice, all required, shared with the session form (`assets/billing-parts.js`). The page only hints; GuestFlow judges them again (`BILLING_INVALID`).
+    var billing = GF.billingGroup({ field: function (key, label, input) { return field(key, label, false, input); }, setError: setError, withName: true });
+    var billingGroup = billing.node;
 
     // Terms (rule 13): the version GuestFlow offers, read on the page the booking checkbox also links to.
     var termsInput = GF.el('input', { 'data-gf-field': 'terms', type: 'checkbox' });
@@ -740,9 +699,9 @@
         setError('email', mail ? GF.t('emailInvalid') : GF.t('gvEmailEmpty'));
         first = first || emailInput;
       }
-      ['name', 'street', 'postcode', 'city'].forEach(function (k) {
-        var problem = billingProblem(k);
-        if (problem) { setError(BILLING_KEYS[k], problem); first = first || BILLING_INPUTS[k]; }
+      [['name', 'billName'], ['street', 'billStreet'], ['postcode', 'billPostcode'], ['city', 'billCity']].forEach(function (k) {
+        var problem = billing.problem(k[0]);
+        if (problem) { setError(k[1], problem); first = first || billing.inputs[k[0]]; }
       });
       if (!termsInput.checked) { setError('terms', GF.t('gvTermsRequired')); first = first || termsInput; }
       if (first) {
@@ -789,11 +748,7 @@
       if (code === 'RECIPIENT_FIRST_NAME_REQUIRED') { setError('recipient', text); recipientInput.focus(); return; }
       if (code === 'RECIPIENT_LAST_NAME_REQUIRED') { setError('recipientLast', text); recipientLastInput.focus(); return; }
       if (code === 'EMAIL_INVALID') { setError('email', text); emailInput.focus(); return; }
-      if (code === 'BILLING_INVALID') {
-        var detail = err && Array.isArray(err.details) ? err.details.filter(function (d) { return d && /^billing\./.test(d.field || ''); })[0] : null;
-        var which = detail ? detail.field.slice('billing.'.length) : 'name';
-        if (BILLING_KEYS[which]) { setError(BILLING_KEYS[which], text); BILLING_INPUTS[which].focus(); return; }
-      }
+      if (code === 'BILLING_INVALID' && billing.refuse(err, text)) return;
       if (code === 'TERMS_REQUIRED' || code === 'TERMS_NOT_ACCEPTED' || code === 'TERMS_OUTDATED') { setError('terms', text); termsInput.focus(); return; }
       showAlert(res.status === 429 ? (text || GF.t('gvTooMany')) : text);
     }
@@ -857,7 +812,7 @@
       body.senderName = senderInput.value.trim();
       body.message = messageInput.value.trim();
       body.email = emailInput.value.trim();
-      body.billing = billingBody();
+      body.billing = billing.body();
       body.termsVersionId = termsVersionId;
       body.language = GF.lang || 'fr';
       var fingerprint = JSON.stringify(body);
