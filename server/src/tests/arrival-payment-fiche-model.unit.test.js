@@ -14,6 +14,7 @@ const Database = require('better-sqlite3');
 
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
 const { shimReadViews } = require('./readViewsFixture');
+const stayRepositoryModel = require('../domains/reservations/models/stayRepositoryModel');
 
 const TODAY = localTodayIso();
 
@@ -347,13 +348,17 @@ test('encaisser le solde depuis la fiche capture sa contribution', () => {
 
 // specs/payments/single-payment-from-the-fiche.md rule 7 — « au mieux » : une capture qui LÈVE ne coûte pas
 // l'encaissement. En production le cas est une réservation plateforme dont le solde stocké est le
-// chiffre de la plateforme ; ici on provoque la levée à la racine, parce que c'est la garde
-// elle-même — le `try` autour de la capture, à l'intérieur de la transaction — qui doit tenir.
-test('une capture qui échoue ne fait pas perdre le paiement', () => {
+// chiffre de la plateforme ; ici on provoque la levée à la racine — la lecture des lignes libres que la
+// capture rejoue —, parce que c'est la garde elle-même (`captureBucketSplit`, à l'intérieur de la
+// transaction) qui doit tenir.
+// specs/tech/tests-on-the-full-schema.md rule 12 — un mock qui lève, plus un DROP TABLE sur la poignée vivante ; prouvé par mutation (la garde ôtée, le test rougit).
+test('une capture qui échoue ne fait pas perdre le paiement', (t) => {
   const db = makeDb();
   const model = createReservationsModel(db);
   const id = seedBoth(db);
-  db.exec('DROP TABLE reservation_custom_options');
+  t.mock.method(stayRepositoryModel, 'listReservationCustomOptionsByReservationId', () => {
+    throw new Error('no such table: reservation_custom_options');
+  });
 
   const res = model.settleArrivalBuckets(id, { mode: 'card', date: TODAY });
 

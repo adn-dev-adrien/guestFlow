@@ -8,11 +8,8 @@ const { listenLocal } = require('../../../tests/listenLocal');
 const test = require('node:test');
 const { skipWithout } = require('../../sdk/testing');
 const assert = require('node:assert/strict');
-const fs = require('fs');
-const path = require('path');
 const crypto = require('crypto');
-const Database = require('better-sqlite3');
-const { refreshReadViews } = require('../../../db/readViews');
+const { testDb, settings, property, client } = require('../../../tests/testDb');
 const express = require('express');
 
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || crypto.randomBytes(32).toString('base64');
@@ -28,19 +25,15 @@ const { createController } = require('../../hostSupport/pluginsController');
 const { ensurePluginsTable, ensurePluginSettingsTable } = require('../../hostSupport/pluginsSchema');
 const enforceRoleAccess = require('../../../middleware/enforceRoleAccess');
 
-const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
 const ID = 'accounting-export';
 
 function freshDb() {
-  const db = new Database(':memory:');
-  db.exec(SCHEMA);
-  refreshReadViews(db);
-  db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
+  const db = testDb();
   ensurePluginsTable(db);
   ensurePluginSettingsTable(db);
-  db.prepare('INSERT OR IGNORE INTO app_settings (id) VALUES (1)').run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Le Lodge')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Marie', 'Dupont', 'marie@example.com')").run();
+  settings(db);
+  property(db, { id: 1, name: 'Le Lodge' });
+  client(db, { id: 1, firstName: 'Marie', lastName: 'Dupont', email: 'marie@example.com' });
   db.prepare(`
     INSERT INTO reservations
       (id, kind, propertyId, clientId, startDate, endDate, platform,

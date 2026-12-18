@@ -560,7 +560,7 @@ being on the preload's lists fails the run once the suite executes the read (rul
    locally) and `fiche-preview-save-matrix` (one seed per platform × moment instead of per gesture: the same 298 saved
    and 120 refused cells, 13.0 → 6.7 s). The same round found the larger cause in the application, not in the tests:
    one fiche save prepared `SELECT * FROM reservations WHERE id = ?` dozens of times, fixed by the handle-wide
-   statement cache of specs/pricing/pricing-components.md rule 48 (reading of 2026-11-18).
+   statement cache of specs/pricing/pricing-components.md rule 48 (reading of 2026-11-18). Amended 2026-12-18 (specs/tech/tests-on-the-full-schema.md rule 6): « build once, open a copy per case » is what `server/src/tests/testDb.js` does for every file (a template cached on disk by content hash, a private in-memory copy per call); a file following this rule by hand moves to `testDb()` when its lot comes.
 23. **A client test acts only on a dialog that is ready; the code a dialog waits for arrives late in every suite** (added
    2026-11-18, loop t22 A22-1). `ResourceArrivalDialog.invoiceable` failed once in a shuffled run: it clicked the footer's
    « Créer la facture » as soon as it was drawn, while the dialog still waited for the four SDK sale blocks' code
@@ -603,6 +603,7 @@ being on the preload's lists fails the run once the suite executes the read (rul
    root (none did on 2026-11-23). Deleting the 491 files whose coverage another file already holds was measured and
    refused: it saves 184 s and loses rule checks (`options-negative-price` is the only test that a negative price is
    refused, although every line it runs is run elsewhere).
+   Amended 2026-12-18 (specs/tech/tests-on-the-full-schema.md rule 6): « write a fixed path outside its own temp root » has one exception, the template cache `server/node_modules/.cache/guestflow-test-db/` (content-keyed file names, written to a temp name then `rename`d, identical bytes for every writer).
 25. **A test's premise never rests on the real date** (loop r2 RR2-2, 2026-11-28). A suite on a fixture clock asks for dates derived from
     that clock (`shop.clock.at`), never `Date.now()` (the English-answers voucher test turned red for ever after 2027-02-02); two stays meant to
     fall in different months are anchored on a month (`first of the month of today + 480`, then +5 and +45 days), not on `today + N` (the

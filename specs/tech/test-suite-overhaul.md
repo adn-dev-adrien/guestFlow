@@ -115,6 +115,7 @@ reach `master` before it has proven it is stable.
    ≈ −30 % boot per file (≈ 0.6 s of ≈ 2 s). `database.js` gains one branch, active only under the test runner
    (`GUESTFLOW_TEST_TEMPLATE` set) and refused when `NODE_ENV=production`: open the given template copy and skip migrations.
    Migration tests keep migrating a real file (they are the tests of `database.js`, isolation rule 4 stays).
+   Amended 2026-12-18 (specs/tech/tests-on-the-full-schema.md rule 5): the default handle starts from a bootstrapped seeded template copied by the preload `server/src/tests/setup/isolateDefaultDb.js` before `database.js` opens, with no branch in `database.js` (the `GUESTFLOW_TEST_TEMPLATE` branch of this rule is not built); files that build a database by hand use `testDb()` of that spec.
     > **Sans test** — planned: delivered by phase 2 of §10; that phase's PR replaces this marker by the citing test.
 
 8. **Fixtures go through the write path.** `w.property()`, `w.client()`, `w.stay({ nights: 3, adults: 2 })`,
