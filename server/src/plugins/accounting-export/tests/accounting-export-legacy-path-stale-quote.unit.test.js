@@ -36,8 +36,8 @@ const { testDb, settings, property, client, option, insertRow } = require('../..
 
 function createDb() {
   const db = testDb();
-  // Settings: VAT 10 %, commission VAT 20 %.
-  settings(db, { vatRate: 10, defaultCommissionAccountNumber: '622600', vatRateCommission: 20 });
+  // Settings: VAT 10 %; the commission account (622600) and its VAT (20 %) are the plugin's own defaults.
+  settings(db, { vatRate: 10 });
   // Property "Gite" with night price = 314.50 € (gives 629 € accommodation for 2 nights;
   // matches the guest's history "Prix hébergement: 0 → 629").
   property(db, { id: 1, name: 'Gite' });
@@ -102,7 +102,7 @@ test('Stale-quote scenario — legacy path with offered options + customPrice pr
 
   // Commission line: 61 € TTC. The account-resolution path uses platformsModel's default
   // module export (bound to its own DB instance), so a unit test against an in-memory DB
-  // sees `defaultAccount = '622600'` from the test's app_settings. The platform-account
+  // sees `defaultAccount = '622600'` from the plugin's defaults. The platform-account
   // override (`62260500` for Gitedefrance) is exercised by the integration test on the
   // real Pi data. Here we focus on the MATH bug, not the lookup wiring.
   assert.ok(entry.commission, 'commission must be present on a non-direct platform reservation');

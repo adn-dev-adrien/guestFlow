@@ -5,7 +5,7 @@ const linenInventoryModel = require('../linenInventoryModel');
 const laundryTripSkipsModel = require('../skipsModel');
 const laundryExtraTripsModel = require('../extraTripsModel');
 const { fakeScheduleModel } = require('./laundry-schedule-fixtures');
-const { testDb, settings, property, option, reservation } = require('../../../tests/testDb');
+const { testDb, property, option, reservation } = require('../../../tests/testDb');
 
 // specs/linen/skip-laundry-trip.md §4.1 — wiring test that pins the propagation chain:
 // `laundry_trip_skips` DB rows → `laundryTripSkipsModel.listAll()` →
@@ -15,14 +15,9 @@ const { testDb, settings, property, option, reservation } = require('../../../te
 // The "+1 touched case" the spec planned. Kept as its own file so the file name signals
 // what's pinned (no risk of being mistaken for a tweak to an existing test).
 
-// Tiny fake settings model with the read() shape linenInventoryModel expects.
-function makeSettingsModel(db) {
-  return {
-    read() {
-      return db.prepare('SELECT * FROM app_settings WHERE id = 1').get();
-    },
-  };
-}
+// The linen settings in the read() shape linenInventoryModel expects; a test changes a stock by writing the object.
+const stock = {};
+const makeSettingsModel = () => ({ read: () => stock });
 
 function freshScenario({ today = '2026-06-15' } = {}) {
   // Stock big enough to never naturally shortage. Insert a single short reservation
@@ -30,7 +25,7 @@ function freshScenario({ today = '2026-06-15' } = {}) {
   // reservation extending the horizon so `findHorizon` returns a date ≥ `today` and the
   // simulation actually runs.
   const db = testDb({ plugins: ['linen'] });
-  settings(db, { bedLinenStockSingle: 10, bedLinenStockDouble: 10, bedLinenStockBaby: 10, laundryWeekday: 2 });
+  Object.assign(stock, { bedLinenStockSingle: 10, bedLinenStockDouble: 10, bedLinenStockBaby: 10, laundryWeekday: 2 });
   option(db, { id: 100, countsAsBedLinen: 1, linenIncludesSingle: 1, linenIncludesDouble: 1, linenIncludesBaby: 1, towelLargePerPerson: 0, towelMediumPerPerson: 0, towelSmallPerPerson: 0 });
   property(db, { id: 1 });
   // date-literal-ok: window scenario passed to the model, never the real clock
@@ -43,7 +38,7 @@ function freshScenario({ today = '2026-06-15' } = {}) {
   // the production one).
   const skips = laundryTripSkipsModel.create(db);
   const model = linenInventoryModel.buildModel(db, {
-    settingsModel: makeSettingsModel(db),
+    settingsModel: makeSettingsModel(),
     laundryScheduleModel: fakeScheduleModel(2),
     laundryTripSkipsModel: skips,
   });
@@ -92,7 +87,7 @@ test('skipping a Tuesday pushes the shortage threshold forward by a week — `sh
   // initial state doesn't double-count the reservation as both inCirc-from-init AND
   // arrived-on-day-0 (the loop adds it on the arrival day).
   const { db, model, skips } = freshScenario({ today: '2026-06-01' });
-  db.prepare(`UPDATE app_settings SET bedLinenStockSingle = 2 WHERE id = 1`).run();
+  stock.bedLinenStockSingle = 2;
   reservation(db, { id: 2, kind: 'reservation', propertyId: 1, startDate: '2026-06-17', endDate: '2026-06-19', singleBeds: 2, doubleBeds: 0, babyBeds: 0, adults: 2 }); // date-literal-ok: window scenario
   db.prepare('INSERT INTO reservation_options (reservationId, optionId, quantity) VALUES (2, 100, 1)').run();
 

@@ -27,9 +27,8 @@ test('the core settings model no longer reads the accounting rates and accounts'
 test('the core settings model no longer writes them; GET /settings does not carry them', () => {
   const { model, db } = freshModel();
   model.upsert({ vatRate: 5.5, vatRateCommission: 19.6, defaultCommissionAccountNumber: '62260001' });
-  const stored = db.prepare('SELECT vatRateCommission, defaultCommissionAccountNumber FROM app_settings WHERE id = 1').get();
-  assert.equal(stored.vatRateCommission, 20, 'the old column keeps its value, unread');
-  assert.equal(stored.defaultCommissionAccountNumber, '622600');
+  const columns = db.prepare('PRAGMA table_info(app_settings)').all().map((c) => c.name);
+  assert.equal(columns.includes('vatRateCommission') || columns.includes('defaultCommissionAccountNumber'), false, 'the columns are gone');
   const shaped = shapeResponse(model.read());
   assert.equal(shaped.vat.rate, 5.5);
   assert.equal('rateCommission' in shaped.vat, false);
