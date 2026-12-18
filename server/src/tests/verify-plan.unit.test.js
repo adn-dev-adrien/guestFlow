@@ -9,7 +9,7 @@ const ROOT = path.resolve(__dirname, '..', '..', '..');
 const load = () => import(pathToFileURL(path.join(ROOT, 'scripts', 'verify.mjs')).href);
 const plan = async (extra = {}) => {
   const { buildVerifyPlan } = await load();
-  return buildVerifyPlan({ base: 'origin/master', changed: [], metaTests: ['server/src/tests/a.unit.test.js'], ...extra });
+  return buildVerifyPlan({ base: 'origin/master', changed: [], ...extra });
 };
 
 // specs/tech/ci-lite-local-proof.md rule 1
@@ -32,6 +32,12 @@ test('ci-lite-local-proof rule 1: the plan runs prepush\'s steps first, then eve
   }
   assert.equal(at(/^E2E production build/), names.length - 1);
   assert.equal(steps.filter((s) => s.e2e).length, 3, 'smoke, bare, production build: prepush\'s touched-spec step is replaced, not duplicated');
+});
+
+// specs/tech/ci-lite-local-proof.md rule 1
+test('ci-lite-local-proof rule 1: no meta-test or touched-plugin step, the full server suite runs those files', async () => {
+  const names = (await plan({ changed: ['scripts/verify.mjs', 'server/src/plugins/x/index.js'] })).map((s) => s.name);
+  assert.deepEqual(names.filter((n) => /^meta tests|^tests of the touched plugins/.test(n)), []);
 });
 
 // specs/tech/ci-lite-local-proof.md rule 1

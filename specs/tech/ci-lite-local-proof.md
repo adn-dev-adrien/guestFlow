@@ -46,7 +46,7 @@ and refuses a pull request whose last commit carries no green local proof. Actio
    (`git fetch --no-tags origin <base-branch>`) so the changed files are computed against it, then runs, in order, fast
    first, and every step runs even after a red one so the summary is complete. Every `gh` call carries
    `--repo <owner/repo>` taken from `git remote get-url origin`:
-   1. everything `npm run prepush` runs today (gates, lockfile, meta tests, burn-in of added tests);
+   1. everything `npm run prepush` runs today (gates, lockfile, burn-in of added tests), except its meta-test and touched-plugin-test steps: those files all sit under the globs of the server suite (`server/src/tests/**/*.test.js`, `server/src/plugins/**/tests/*.test.js`), which step 2 runs whole;
    2. the full server suite (both shards, as CI ran them), the full client suite (the three shards), the guest app
       (Vitest + bundle budget), the studio app (Vitest + build), the control-plane server and client;
    3. the E2E the branch touches (rule 2; the three jobs whole only with `--full-e2e`, at the release), then the burn-in of the E2E specs
