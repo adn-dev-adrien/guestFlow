@@ -46,7 +46,7 @@ function textFiles() {
   const list = /private const BLOCKS = \[([^\]]*)\]/.exec(blocksPhp)[1].match(/'([a-z-]+)'/g).map((q) => q.slice(1, -1));
   const alias = Object.fromEntries([...(/private const VIEW_OF = \[([^\]]*)\]/.exec(blocksPhp) || [, ''])[1].matchAll(/'([a-z-]+)'\s*=>\s*'([a-z-]+)'/g)].map((m) => [m[1], m[2]]));
   const views = list.map((name) => path.join('blocks', alias[name] || name, 'view.js'));
-  return [...new Set([...views, path.join('assets', 'voucher-parts.js'), path.join('assets', 'voucher-card.js'), path.join('assets', 'runtime.js')])];
+  return [...new Set([...views, path.join('assets', 'voucher-parts.js'), path.join('assets', 'voucher-card.js'), path.join('assets', 'billing-parts.js'), path.join('assets', 'runtime.js')])];
 }
 
 test('rule 59 — the block list is read from GF_Blocks::BLOCKS and every view exists', () => {

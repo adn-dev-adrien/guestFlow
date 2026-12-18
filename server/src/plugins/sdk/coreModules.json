@@ -1285,6 +1285,10 @@
   "emailAddress": [
     "isValidEmailAddress"
   ],
+  "billingAddress": [
+    "COUNTRIES",
+    "readBilling"
+  ],
   "scheduledPushPass": [
     "runScheduledPushPass"
   ],

@@ -416,6 +416,7 @@ button.gf-cal-day.gf-shake { animation: gf-shake .32s cubic-bezier(.36, .07, .19
 /* « Facturation »: the fields stack; from 480 px the postcode (⅓) and the city (⅔) share a row (sale-invoice-billing-address rule 4). */
 .gf-gv-billing { display: grid; gap: 1rem; }
 .gf-gv-billing > * { margin: 0; }
+.gf-gv-billing[hidden] { display: none; }
 .gf-gv-postcity { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 @container gf-host (min-width: 480px) { .gf-gv-postcity { grid-template-columns: 1fr 2fr; } }
 .gf-gv-field select { min-height: 48px; }

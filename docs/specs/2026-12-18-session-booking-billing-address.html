@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adresse de facturation de la séance réservée sur le site — résumé de spec</title>
+<meta name="claude:search" content="Résumé de spec interactif : le formulaire de réservation d'une séance de bain nordique sur le site demande l'adresse de facturation. On remplit le formulaire simulé, on voit les refus et l'aperçu de facture, puis on tranche deux arbitrages à choix et on copie ses choix.">
+
+<style>
+  :root {
+    --accent: #2F5D46; --fill: #26493A; --ink: #27251F; --muted: #6E6A5E; --border: #E4E0D6;
+    --surface: #F6F5F2; --ok: #356B48; --ok-soft: #E6EFE7; --warn: #73551A; --warn-soft: #F6EDD7;
+    --err: #9B2C2C; --err-soft: #FBEAEA; --page: #FBFAF7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--page); -webkit-text-size-adjust: 100%; }
+  main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 .3rem; letter-spacing: -.01em; }
+  h2 { font-size: 1.15rem; margin: 2rem 0 .6rem; }
+  .lede { color: var(--muted); margin: 0 0 1.2rem; }
+  .facts { display: grid; gap: 12px; grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .facts { grid-template-columns: 1fr 1fr; } }
+  .fact { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .fact h3 { margin: 0 0 .35rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .fact p, .fact ul { margin: 0; font-size: .95rem; }
+  .fact ul { padding-left: 1.1rem; }
+
+  .stage { display: grid; gap: 20px; grid-template-columns: 1fr; align-items: start; }
+  @media (min-width: 900px) { .stage { grid-template-columns: minmax(0, 1fr) 360px; } }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff; margin-bottom: 12px; }
+  .seg button { min-height: 44px; padding: 0 18px; border: 0; background: none; font: inherit; cursor: pointer; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .frame { background: #fff; border: 1px solid var(--border); border-radius: 18px; padding: 18px; transition: max-width .25s ease; max-width: 640px; }
+  .frame.is-mobile { max-width: 390px; }
+  .note { font-size: .82rem; color: var(--muted); margin: .5rem 0 0; }
+
+  /* the connector's look (assets/style.css) */
+  .gf-field { display: flex; flex-direction: column; gap: .3rem; margin-bottom: .8rem; }
+  .gf-field label { font-size: .9rem; font-weight: 600; }
+  .gf-opt { font-weight: 400; color: var(--muted); }
+  .gf-field input, .gf-field select { min-height: 48px; font: inherit; padding: 0 .75rem; border: 1px solid var(--border); border-radius: 10px; background: #fff; color: inherit; width: 100%; }
+  .gf-field input:focus, .gf-field select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .gf-field.has-error input, .gf-field.has-error select { border-color: var(--err); }
+  .gf-error { font-size: .82rem; color: var(--err); }
+  .gf-error:empty { display: none; }
+  .gf-group-label { font-weight: 700; font-size: 1.05rem; margin: 1.2rem 0 .2rem; }
+  .gf-group-sub { font-size: .85rem; color: var(--muted); margin: 0 0 .7rem; }
+  .gf-row { display: grid; gap: 0 .75rem; grid-template-columns: 1fr; }
+  .frame:not(.is-mobile) .gf-row { grid-template-columns: 1fr 2fr; }
+  .muted-block { opacity: .55; pointer-events: none; }
+  .pay { width: 100%; min-height: 52px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font: inherit; font-weight: 700; cursor: pointer; margin-top: .6rem; }
+  .paid { margin-top: .6rem; font-size: .9rem; color: var(--ok); background: var(--ok-soft); border-radius: 8px; padding: .5rem .7rem; }
+  .paid:empty { display: none; }
+
+  /* invoice preview */
+  .invoice { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 16px; font-size: .9rem; }
+  .invoice h3 { margin: 0 0 .6rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .inv-to { border-left: 3px solid var(--border); padding-left: .7rem; margin: .4rem 0 .8rem; min-height: 5.6em; }
+  .inv-to div { white-space: pre; }
+  .ph { color: #B9B5AA; }
+  .inv-line { display: flex; justify-content: space-between; border-top: 1px solid var(--border); padding-top: .4rem; }
+  .state { margin-top: .8rem; border-radius: 8px; padding: .45rem .6rem; font-size: .85rem; }
+  .state.ok { background: var(--ok-soft); color: var(--ok); }
+  .state.before { background: var(--warn-soft); color: var(--warn); }
+  .legend { font-size: .78rem; color: var(--muted); margin-top: .5rem; }
+
+  /* questions */
+  .q { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+  .q h3 { margin: 0 0 .5rem; font-size: 1rem; }
+  .q label { display: flex; gap: .6rem; align-items: flex-start; min-height: 44px; padding: .45rem .2rem; cursor: pointer; border-radius: 8px; }
+  .q label:hover { background: var(--surface); }
+  .q input { margin-top: .3rem; accent-color: var(--accent); width: 18px; height: 18px; flex: 0 0 auto; }
+  .q small { display: block; color: var(--muted); }
+  .rec { font-size: .75rem; font-weight: 700; color: var(--ok); background: var(--ok-soft); border-radius: 6px; padding: 0 .35rem; margin-left: .3rem; }
+  .copy { position: sticky; bottom: 0; background: var(--page); padding: 12px 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .copy button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .copy pre { flex: 1 1 100%; margin: 0; white-space: pre-wrap; font-size: .82rem; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .okmsg { color: var(--ok); font-weight: 600; }
+  @media (prefers-reduced-motion: reduce) { .frame { transition: none; } }
+  [hidden] { display: none !important; }
+  .gf-row2 { display: grid; gap: 0 .75rem; grid-template-columns: 1fr; }
+  .frame:not(.is-mobile) .gf-row2 { grid-template-columns: 1fr 1fr; }
+  .section-title { font-weight: 700; font-size: 1.05rem; margin: 0 0 .6rem; }
+  .voucher { display: flex; gap: .6rem; align-items: center; min-height: 44px; font-size: .9rem; background: var(--surface); border-radius: 10px; padding: .4rem .7rem; margin-bottom: 1rem; cursor: pointer; }
+  .voucher input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .due { display: flex; justify-content: space-between; font-weight: 700; border-top: 1px solid var(--border); padding-top: .6rem; margin-top: .4rem; }
+  .client { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 16px; font-size: .9rem; margin-top: 12px; }
+  .client h3 { margin: 0 0 .6rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .old { text-decoration: line-through; color: var(--muted); }
+  .hidden-note { font-size: .88rem; color: var(--muted); background: var(--surface); border-radius: 10px; padding: .6rem .8rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Adresse de facturation de la séance réservée sur le site</h1>
+  <p class="lede">Spec <code>specs/resources/session-booking-billing-address.md</code> — brouillon du 18/12/2026.</p>
+
+  <div class="facts">
+    <div class="fact"><h3>Le constat</h3>
+      <p>Une séance de bain payée sur le site est facturée au nom de la fiche client, mais le formulaire ne demande aucune adresse : la facture part chez Qonto avec « . » à la place de la rue, du code postal et de la ville. Le bon cadeau, lui, demande déjà la facturation depuis le 17/12.</p></div>
+    <div class="fact"><h3>Ce qu'on propose</h3>
+      <ul><li>Le groupe « Facturation » du bon cadeau, sans le nom (déjà saisi) : adresse, code postal, ville, pays.</li>
+        <li>Obligatoire dès qu'il y a quelque chose à payer ; caché quand un bon cadeau couvre toute la séance.</li>
+        <li>L'adresse va sur la fiche client (visible dans GuestFlow), le pays part chez Qonto au lieu du « FR » fixe.</li></ul></div>
+    <div class="fact"><h3>Ce qu'on ne fait pas</h3>
+      <p>Rien au comptoir ni dans « Mon bain » / l'appli séjour (les voyageurs ont déjà leur fiche). Pas de nom de facturation distinct du contact. Pas de colonne pays sur la fiche client.</p></div>
+    <div class="fact"><h3>Le risque</h3>
+      <p>Faible : même contrôle que le bon cadeau (déjà en production). Un champ de plus avant de payer. Un ancien connecteur WordPress continue de fonctionner (le « . » couvre).</p></div>
+  </div>
+
+  <h2>Le formulaire du site — essayez</h2>
+  <div class="seg" role="group" aria-label="Largeur">
+    <button type="button" data-w="desk" aria-pressed="true">Ordinateur</button>
+    <button type="button" data-w="mob" aria-pressed="false">Mobile 390 px</button>
+  </div>
+  <div class="stage">
+    <form class="frame" id="frame" novalidate>
+      <label class="voucher"><input type="checkbox" id="covered"> Simuler : un bon cadeau couvre toute la séance (0 € à payer)</label>
+      <div class="section-title">Vos coordonnées</div>
+      <div class="gf-row2">
+        <div class="gf-field"><label for="f-first">Prénom</label><input id="f-first" value="Claire" autocomplete="given-name"></div>
+        <div class="gf-field"><label for="f-last">Nom</label><input id="f-last" value="Martin" autocomplete="family-name"></div>
+      </div>
+      <div class="gf-row2">
+        <div class="gf-field"><label for="f-email">E-mail</label><input id="f-email" type="email" value="claire.martin@example.fr"></div>
+        <div class="gf-field"><label for="f-phone">Téléphone</label><input id="f-phone" type="tel" value="06 12 34 56 78"></div>
+      </div>
+      <div id="billing">
+        <div class="gf-group-label">Facturation</div>
+        <p class="gf-group-sub">Pour la facture jointe à votre confirmation.</p>
+        <div class="gf-field" data-f="street"><label for="f-street">Adresse</label><input id="f-street" autocomplete="street-address"><p class="gf-error"></p></div>
+        <div class="gf-row">
+          <div class="gf-field" data-f="postcode"><label for="f-postcode">Code postal</label><input id="f-postcode" inputmode="text" autocomplete="postal-code"><p class="gf-error"></p></div>
+          <div class="gf-field" data-f="city"><label for="f-city">Ville</label><input id="f-city" autocomplete="address-level2"><p class="gf-error"></p></div>
+        </div>
+        <div class="gf-field" data-f="country"><label for="f-country">Pays</label>
+          <select id="f-country" autocomplete="country">
+            <option value="FR">France</option><option value="BE">Belgique</option><option value="CH">Suisse</option><option value="LU">Luxembourg</option><option value="DE">Allemagne</option><option value="NL">Pays-Bas</option><option value="GB">Royaume-Uni</option><option value="ES">Espagne</option><option value="IT">Italie</option>
+          </select><p class="gf-error"></p></div>
+      </div>
+      <p class="hidden-note" id="hiddenNote" hidden>Rien à payer : pas de facture pour cette séance, le groupe « Facturation » n'apparaît pas.</p>
+      <div class="due"><span>À payer</span><span id="due">95,00 €</span></div>
+      <button class="pay" type="submit" id="payBtn">Payer 95,00 €</button>
+      <p class="paid" id="paid"></p>
+      <p class="note">Essayez : envoyer vide, « 7500 » avec France, puis Belgique + « 1000 ».</p>
+    </form>
+    <div>
+      <div class="invoice">
+        <h3>Facture Qonto</h3>
+        <div class="inv-to" id="inv-to"></div>
+        <div class="inv-line"><span>Bain nordique · 2 h</span><span id="inv-amount">95,00 €</span></div>
+        <p class="legend">En gris : ce qui partirait en « . » si rien n'était saisi (aujourd'hui, toujours le cas).</p>
+      </div>
+      <div class="client">
+        <h3>Fiche client dans GuestFlow</h3>
+        <div><b>Claire Martin</b> · claire.martin@example.fr</div>
+        <div id="client-addr"></div>
+        <p class="legend" id="client-legend"></p>
+      </div>
+    </div>
+  </div>
+
+  <h2>Les arbitrages</h2>
+  <div class="q">
+    <h3>A. Claire est déjà cliente (séjour 2025) avec une autre adresse. Que devient la fiche ?</h3>
+    <label><input type="radio" name="qa" value="remplacer" checked><span>L'adresse saisie remplace l'ancienne<span class="rec">Recommandé</span><small>La facture porte ce qu'elle vient de taper ; le changement est tracé dans l'historique client, comme le renommage.</small></span></label>
+    <label><input type="radio" name="qa" value="completer"><span>On ne remplit que si la fiche n'a pas d'adresse<small>La fiche n'est jamais modifiée ; la facture part à l'ancienne adresse, pas celle qu'elle vient de saisir.</small></span></label>
+  </div>
+  <div class="q">
+    <h3>B. Le champ « Pays »</h3>
+    <label><input type="radio" name="qb" value="demande" checked><span>Demandé, comme sur le bon cadeau<span class="rec">Recommandé</span><small>9 pays, France par défaut ; un Belge peut saisir « 1000 » et sa facture porte BE.</small></span></label>
+    <label><input type="radio" name="qb" value="france"><span>France seulement<small>Un champ de moins ; un client étranger ne peut pas saisir son code postal (5 chiffres exigés).</small></span></label>
+  </div>
+
+  <div class="copy">
+    <button type="button" id="copy">Copier mes choix</button><span id="copied" class="okmsg" hidden>Copié</span>
+    <pre id="summary"></pre>
+  </div>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var frame = $('frame');
+  var fields = ['street', 'postcode', 'city'];
+  var OLD = { street: '4 rue des Lilas', postcode: '69003', city: 'Lyon' };
+  function choice(n) { return document.querySelector('input[name="' + n + '"]:checked').value; }
+  function covered() { return $('covered').checked; }
+  function val(f) { return $('f-' + f).value.trim(); }
+  function esc(s) { return s.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
+  function country() { return choice('qb') === 'france' ? 'FR' : $('f-country').value; }
+  function countryName() { var c = $('f-country'); return choice('qb') === 'france' ? 'France' : c.options[c.selectedIndex].text; }
+  function setError(f, msg) {
+    var box = document.querySelector('[data-f="' + f + '"]');
+    box.classList.toggle('has-error', !!msg);
+    box.querySelector('.gf-error').textContent = msg || '';
+  }
+  function errorOf(f) {
+    var v = val(f);
+    if (!v) return 'Champ requis pour la facture.';
+    if (v.length > 200) return '200 caractères au plus.';
+    if (f === 'postcode') {
+      if (country() === 'FR' && !/^\d{5}$/.test(v)) return 'Code postal : 5 chiffres.';
+      if (v.length > 20) return 'Code postal : 20 caractères au plus.';
+    }
+    return '';
+  }
+  function cell(v) { return v ? esc(v) : '<span class="ph">.</span>'; }
+  function render() {
+    var c = covered();
+    $('billing').hidden = c; $('hiddenNote').hidden = !c;
+    $('f-country').closest('.gf-field').hidden = choice('qb') === 'france';
+    $('due').textContent = c ? '0,00 €' : '95,00 €';
+    $('payBtn').textContent = c ? 'Réserver' : 'Payer 95,00 €';
+    $('inv-to').innerHTML = c ? '<div class="ph">Pas de facture : rien à payer.</div>' :
+      '<div>Claire Martin</div><div>' + cell(val('street')) + '</div><div>' + cell(val('postcode')) + ' ' + cell(val('city')) + '</div><div>' + esc(countryName()) + ' (' + country() + ')</div>';
+    $('inv-amount').textContent = c ? '0,00 €' : '95,00 €';
+    var typed = fields.every(function (f) { return val(f); });
+    var replace = choice('qa') === 'remplacer';
+    if (c || !typed) {
+      $('client-addr').innerHTML = esc(OLD.street) + '<br>' + OLD.postcode + ' ' + OLD.city;
+      $('client-legend').textContent = 'Adresse actuelle de la fiche (séjour 2025).';
+    } else if (replace) {
+      $('client-addr').innerHTML = '<span class="old">' + esc(OLD.street + ', ' + OLD.postcode + ' ' + OLD.city) + '</span><br>' + esc(val('street')) + '<br>' + esc(val('postcode') + ' ' + val('city'));
+      $('client-legend').textContent = 'Remplacée ; historique : « Adresse modifiée — Site · bain nordique ». La facture porte la nouvelle adresse.';
+    } else {
+      $('client-addr').innerHTML = esc(OLD.street) + '<br>' + OLD.postcode + ' ' + OLD.city;
+      $('client-legend').textContent = 'Fiche inchangée : la facture part à Lyon, pas à l\'adresse saisie.';
+      $('inv-to').innerHTML = '<div>Claire Martin</div><div>' + esc(OLD.street) + '</div><div>' + OLD.postcode + ' ' + OLD.city + '</div><div>France (FR)</div>';
+    }
+    $('summary').textContent = 'Spec session-booking-billing-address — mes choix :\n' +
+      'A. client connu avec une autre adresse : ' + (replace ? 'l\'adresse saisie remplace' : 'compléter seulement si vide') + '\n' +
+      'B. champ Pays : ' + (choice('qb') === 'france' ? 'France seulement' : 'demandé comme le bon cadeau');
+  }
+  fields.concat(['country']).forEach(function (f) {
+    $('f-' + f).addEventListener('input', function () { setError(f, ''); if (f === 'country') setError('postcode', ''); $('paid').textContent = ''; render(); });
+  });
+  $('covered').addEventListener('change', function () { $('paid').textContent = ''; render(); });
+  frame.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var first = null;
+    if (!covered()) fields.forEach(function (f) { var m = errorOf(f); setError(f, m); if (m && !first) first = $('f-' + f); });
+    if (first) { $('paid').textContent = ''; first.focus(); return; }
+    $('paid').textContent = covered() ? 'Réservée (simulation), sans facture.' : 'Paiement accepté (simulation) : la facture à droite part chez Qonto et rejoint la confirmation.';
+  });
+  document.querySelectorAll('input[name="qa"], input[name="qb"]').forEach(function (r) {
+    r.addEventListener('change', function () { fields.forEach(function (f) { setError(f, ''); }); render(); });
+  });
+  document.querySelectorAll('.seg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.seg button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      frame.classList.toggle('is-mobile', b.dataset.w === 'mob');
+    });
+  });
+  $('copy').addEventListener('click', function () {
+    var text = $('summary').textContent;
+    var done = function () { $('copied').hidden = false; setTimeout(function () { $('copied').hidden = true; }, 1600); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+    function fallback() { var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); done(); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

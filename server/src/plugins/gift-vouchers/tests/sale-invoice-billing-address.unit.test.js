@@ -6,7 +6,7 @@ const Database = require('better-sqlite3');
 
 const fx = require('./giftVoucherFixtures');
 const { termsStub } = require('./termsFixture');
-const { readBilling } = require('../billing');
+const { readBilling } = require('../../../shared/billingAddress');
 const { MIGRATIONS } = require('../migrations');
 
 const SENT_AT = new Date().toISOString();

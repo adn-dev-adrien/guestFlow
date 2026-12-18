@@ -1,0 +1,1 @@
+- L’adresse de facturation saisie sur le site est enregistrée sur la fiche client (elle remplace l’ancienne) et son pays part sur la facture.

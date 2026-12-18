@@ -73,6 +73,10 @@ final class GF_Blocks
         // What the two gift voucher blocks share: the proof of work, the stepper, amounts and durations.
         wp_register_script('gf-voucher-parts', GF_BOOKING_URL . 'assets/voucher-parts.js', ['gf-runtime'], $this->asset_ver('assets/voucher-parts.js'), true);
 
+        // The « Facturation » group of the two forms that sell (gift voucher purchase, session booking) and the city suggestions from the postcode
+        // (GuestFlow specs/resources/session-booking-billing-address.md rules 1-4a).
+        wp_register_script('gf-billing-parts', GF_BOOKING_URL . 'assets/billing-parts.js', ['gf-runtime'], $this->asset_ver('assets/billing-parts.js'), true);
+
         // The card that turns, front and back, of the purchase page and of the page after payment (specs/gift-vouchers/gift-voucher-campaigns.md rule 66).
         wp_register_script('gf-voucher-card', GF_BOOKING_URL . 'assets/voucher-card.js', ['gf-runtime'], $this->asset_ver('assets/voucher-card.js'), true);
 
@@ -88,6 +92,9 @@ final class GF_Blocks
             $deps = $name === 'booking' ? ['gf-runtime', 'gf-voucher-code', 'gf-pow'] : (strpos($name, 'gift-voucher') === 0 || $view === 'session-booking' ? ['gf-runtime', 'gf-voucher-code', 'gf-voucher-parts', 'gf-pow'] : ['gf-runtime']);
             if ($name === 'booking' || strpos($name, 'gift-voucher') === 0) {
                 $deps[] = 'gf-funnel'; // the finer audience events (the session booking view does not report them)
+            }
+            if ($name === 'gift-voucher' || $view === 'session-booking') {
+                $deps[] = 'gf-billing-parts';
             }
             if ($name === 'gift-voucher') {
                 $deps[] = 'gf-voucher-card'; // only the purchase block draws the card

@@ -1,0 +1,1 @@
+- Core module `billingAddress` (`readBilling(raw, { name })`, `COUNTRIES`), and `clients.findOrCreate(payload, { address })` which writes the typed billing address on a new client or replaces a reused one's.

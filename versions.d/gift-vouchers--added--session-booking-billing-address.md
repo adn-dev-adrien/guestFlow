@@ -1,0 +1,1 @@
+- Le bain réservé avec un bon cadeau et un reste à payer demande l’adresse de facturation du reste à payer.

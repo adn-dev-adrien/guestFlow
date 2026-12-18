@@ -114,7 +114,7 @@ their bath; one that comes too late is sent by hand from the sale.
 | domains/payments utils | `server/src/domains/payments/utils/qonto/qontoClient.js` | T | `createIndividualClient` always sends a whole address, missing fields as the placeholder (rule 7). |
 | plugin `online-payment` | `server/src/plugins/online-payment/invoiceIssuer.js` | T | Removes `isAddressRefusal` / `ISSUER_NEEDS_ADDRESS`; an address refusal becomes `ISSUER_REFUSED` (rule 8). |
 | domains/finance utils | `server/src/domains/finance/utils/invoiceIssuers.js` | T | Contract comment: `ISSUER_NEEDS_ADDRESS` removed. |
-| plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/billing.js` | C | `readBilling`: the five fields judged (rule 2), the country list. |
+| shared | `server/src/shared/billingAddress.js` | C | `readBilling`: the five fields judged (rule 2), the country list; moved here from the plugin by `session-booking-billing-address` (core module `billingAddress`). |
 | plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/controllers/publicOrdersController.js`, `server/src/plugins/gift-vouchers/offerService.js` | T | `partiesOf` reads `billing` (rule 2); the controller refuses with `BILLING_INVALID` + the field. |
 | plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/models/ordersModel.js` | T | Column `billing`. |
 | plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/issuance.js`, `server/src/plugins/gift-vouchers/models/vouchersModel.js` | T | Copies the order's `billing` to `invoiceBilling` at issue (rule 5); `setInvoiceMailed`. |

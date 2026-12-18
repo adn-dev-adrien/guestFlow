@@ -562,6 +562,16 @@
     }
     whoSection.appendChild(GF.el('div', { class: 'gf-sb-who' }, field('firstName', GF.t('firstName'), firstInput), field('lastName', GF.t('lastName'), lastInput)));
     whoSection.appendChild(GF.el('div', { class: 'gf-sb-who' }, field('email', GF.t('email'), emailInput), field('phone', GF.t('phone'), phoneInput)));
+    // « Facturation » (specs/resources/session-booking-billing-address.md rules 1-3): asked only while the session costs something; the name is the contact's.
+    var billing = GF.billingGroup({ field: field, setError: setError, withName: false });
+    billing.node.hidden = true;
+    whoSection.appendChild(billing.node);
+    function billingAsked() { return !billing.node.hidden; }
+    // Kept as it is while a new price is awaited, so the group does not blink at each add-on.
+    function paintBilling() {
+      if (!st.slot) billing.node.hidden = true;
+      else if (st.quote) billing.node.hidden = !(dueOf(st.quote) > 0);
+    }
     whoSection.appendChild(termsLabel);
     whoSection.appendChild(termsErr);
     whoSection.appendChild(alertBox);
@@ -607,6 +617,7 @@
     function paintSummary(failure) {
       summary.innerHTML = '';
       var q = st.quote;
+      paintBilling();
       summary.appendChild(GF.el('div', { class: 'gf-summary-head' }, st.res ? st.res.name : ''));
       var when = st.day && st.slot && q ? longDay(q.date) + ' · ' + q.start + ' – ' + q.end + ' · ' + GF.t('sbPeopleShort', st.people) : GF.t('sbSummaryEmpty');
       var missing = !failure && !(st.day && st.slot && q) && st.missing;
@@ -670,6 +681,12 @@
       var mail = emailInput.value.trim();
       if (!EMAIL_RE.test(mail)) need('email', emailInput, mail ? GF.t('emailInvalid') : GF.t('fieldRequired'));
       if (!phoneInput.value.trim()) need('phone', phoneInput, GF.t('fieldRequired'));
+      if (billingAsked()) {
+        [['street', 'billStreet'], ['postcode', 'billPostcode'], ['city', 'billCity']].forEach(function (k) {
+          var problem = billing.problem(k[0]);
+          if (problem) need(k[1], billing.inputs[k[0]], problem);
+        });
+      }
       if (!termsInput.checked) need('terms', termsInput, GF.t('sbTermsRequired'));
       if (first) { showAlert(GF.t('sbFix')); first.focus(); return false; }
       return true;
@@ -699,6 +716,7 @@
       var code = err && err.code;
       var text = refusalText(res);
       if (code === 'TERMS_OUTDATED') adoptTerms(err);
+      if (code === 'BILLING_INVALID' && billing.refuse(err, text)) return;
       var key = fieldOf(res);
       if (key && fields[key]) { setError(key, text); fields[key].input.focus(); return; }
       if (code === 'EMAIL_INVALID') { setError('email', text); emailInput.focus(); return; }
@@ -728,6 +746,7 @@
         termsVersionId: termsVersion() || 0, returnPath: window.location.pathname,
       };
       if (!st.voucher && promo.code()) body.promoCode = promo.code();
+      if (billingAsked()) body.billing = billing.body();
       proof.attach(body, {
         solving: function () { setBusy(true, GF.t('verifying')); },
         sending: function () { setBusy(true, GF.t('sending')); },

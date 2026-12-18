@@ -82,6 +82,7 @@ function buildPublicSessionController({
       email: body.email,
       phone: body.phone,
       termsVersionId: body.termsVersionId,
+      billing: body.billing,
       returnUrl: returnUrlOf(body.returnPath),
       language: texts.languageOf(req),
       visitor: req.visitor || {},

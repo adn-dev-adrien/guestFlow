@@ -718,6 +718,13 @@
           "settleWithin"
         ]
       }
+    },
+    {
+      "version": "next",
+      "modules": [
+        "billingAddress"
+      ],
+      "names": {}
     }
   ]
 }

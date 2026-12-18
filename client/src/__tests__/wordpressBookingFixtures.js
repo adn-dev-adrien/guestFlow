@@ -67,6 +67,8 @@ export function loadBlock(view, {
     return Promise.resolve(routes(method, p.split('?')[0], body));
   };
   assets.forEach(run);
+  // As the plugin's blocks.php does: the two forms that ask for a billing address depend on the shared group.
+  if (/gift-voucher|session-booking/.test(view)) run('assets/billing-parts.js');
   run(view);
   return { calls, GF: window.GFBooking };
 }

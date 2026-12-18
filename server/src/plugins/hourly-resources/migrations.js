@@ -392,6 +392,11 @@ const sessionOrdersPromo = (db) => {
   if (!hasColumn(db, 'resource_session_orders', 'discountCents')) db.exec('ALTER TABLE resource_session_orders ADD COLUMN discountCents INTEGER NOT NULL DEFAULT 0');
 };
 
+// specs/resources/session-booking-billing-address.md §5 — the billing address typed on the site's session form (JSON); NULL for every existing order.
+const sessionOrdersBilling = (db) => {
+  if (hasTable(db, 'resource_session_orders') && !hasColumn(db, 'resource_session_orders', 'billing')) db.exec('ALTER TABLE resource_session_orders ADD COLUMN billing TEXT');
+};
+
 // specs/resources/outside-booking-fiche-page.md rule 27 — what the operator typed on the fiche's Finance: the adjusted session price, the reduction and the ledger's frozen amount. NULL for every existing row.
 const BOOKING_PRICING_COLUMNS = [['sessionAdjustCents', 'INTEGER'], ['sessionReductionPercent', 'REAL'], ['ledgerAmountCents', 'INTEGER']];
 const bookingsFichePricing = (db) => {
@@ -547,6 +552,7 @@ function migrationsFor(rateOf) {
     { name: 'hourly_resource_push_log_v24', up: createPushLogTable },
     { name: 'resource_session_orders_promo_v25', up: sessionOrdersPromo },
     { name: 'resource_bookings_invoice_mailed_v26', up: bookingsInvoiceMailed },
+    { name: 'resource_session_orders_billing_v27', up: sessionOrdersBilling },
   ];
 }
 

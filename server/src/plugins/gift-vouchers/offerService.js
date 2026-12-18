@@ -21,7 +21,7 @@ const sdk = require('../sdk');
 const rules = require('./voucherRules');
 const campaignRules = require('./campaignRules');
 const { createIdeas } = require('./ideas');
-const { readBilling } = require('./billing');
+const { readBilling } = sdk.coreModule('billingAddress');
 const { createExtrasPricing } = require('./extrasPricing');
 const { OFFERED_NOTE } = require('./issuance');
 

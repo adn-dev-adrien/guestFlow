@@ -411,6 +411,7 @@ final class GF_Rest_Proxy
             'termsVersionId'  => 'int',
             'language'        => 'string',
             'promoCode'       => 'string',
+            'billing'         => 'billing',
         ]);
         return $this->relay(GF_Api_Client::instance()->post('/gift-vouchers/orders', $forward));
     }
@@ -450,6 +451,7 @@ final class GF_Rest_Proxy
         return $this->relay(GF_Api_Client::instance()->post('/gift-vouchers/use/confirm', $this->voucher_fields($body, [
             'code' => 'string', 'start' => 'string', 'end' => 'string', 'extraMinutes' => 'int', 'addOns' => 'addons', 'email' => 'string', 'phone' => 'string',
             'name' => 'string', 'firstName' => 'string', 'lastName' => 'string', 'people' => 'int', 'termsVersionId' => 'int', 'returnPath' => 'path',
+            'billing' => 'billing',
         ])));
     }
 
@@ -482,6 +484,7 @@ final class GF_Rest_Proxy
         return $this->relay(GF_Api_Client::instance()->post('/sessions/confirm', $this->voucher_fields($body, [
             'resourceId' => 'int', 'start' => 'string', 'minutes' => 'int', 'addOns' => 'addons', 'people' => 'int',
             'firstName' => 'string', 'lastName' => 'string', 'email' => 'string', 'phone' => 'string', 'termsVersionId' => 'int', 'returnPath' => 'path', 'promoCode' => 'string',
+            'billing' => 'billing',
         ])));
     }
 
@@ -644,6 +647,9 @@ final class GF_Rest_Proxy
                 $out[$name] = $body[$name];
             } elseif ($type === 'addons' && is_array($body[$name])) {
                 $out[$name] = $this->voucher_add_ons($body[$name]);
+            } elseif ($type === 'billing' && is_array($body[$name])) {
+                // specs/accounting/sale-invoice-billing-address.md rule 2: the billing details, strings only, judged by GuestFlow.
+                $out[$name] = array_intersect_key(array_filter($body[$name], 'is_string'), array_flip(['name', 'street', 'postcode', 'city', 'country']));
             }
         }
         // The proof of work of the request, relayed untouched: GuestFlow verifies it.

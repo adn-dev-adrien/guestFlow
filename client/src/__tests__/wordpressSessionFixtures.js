@@ -128,7 +128,7 @@ export async function pickSlot(start = '10:00') {
 }
 
 export function fillWho({
-  first = 'Marie', last = 'Dupont', email = 'marie@example.test', phone = '06 12 34 56 78', terms = true,
+  first = 'Marie', last = 'Dupont', email = 'marie@example.test', phone = '06 12 34 56 78', terms = true, billing = { street: '3 rue des Lilas', postcode: '07000', city: 'Privas' },
 } = {}) {
   const inputs = [...document.querySelectorAll('.gf-sb-who input')];
   const [firstInput, lastInput, emailInput, phoneInput] = inputs;
@@ -137,6 +137,14 @@ export function fillWho({
   fireEvent.change(emailInput, { target: { value: email } });
   fireEvent.change(phoneInput, { target: { value: phone } });
   if (terms) fireEvent.click(document.querySelector('.gf-cgv-accept input'));
+  // The « Facturation » group (session-booking-billing-address rule 2) is shown while something is due: a session that costs fills it too.
+  const group = document.querySelector('.gf-gv-billing');
+  if (billing && group && !group.hidden) {
+    const [street, postcode, city] = group.querySelectorAll('input');
+    fireEvent.change(street, { target: { value: billing.street } });
+    fireEvent.change(postcode, { target: { value: billing.postcode } });
+    fireEvent.change(city, { target: { value: billing.city } });
+  }
 }
 
 export const bar = () => document.querySelector('.gf-sb > .gf-bar');

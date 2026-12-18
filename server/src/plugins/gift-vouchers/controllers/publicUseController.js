@@ -83,6 +83,7 @@ function buildPublicUseController({
       lastName: body.lastName,
       people: body.people,
       termsVersionId: body.termsVersionId,
+      billing: body.billing,
       returnUrl: returnUrlOf(body.returnPath),
       language: texts.languageOf(req),
       visitor: req.visitor || {},

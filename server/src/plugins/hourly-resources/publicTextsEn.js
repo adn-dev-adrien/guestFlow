@@ -78,6 +78,7 @@ const PATTERNS = Object.freeze([
 
 /** The sentence of a refusal in the asked language: the table by exact French sentence, then the patterns that carry a figure, then the code's generic words, else what the service wrote. */
 function messageOf(result, lang) {
+  if (result && result.message && typeof result.message === 'object') return result.message[lang] || result.message.fr;
   if (lang !== 'en' || !result) return result && result.message;
   const written = typeof result.message === 'string' ? result.message : '';
   if (SENTENCES[written]) return SENTENCES[written];
