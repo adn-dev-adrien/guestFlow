@@ -1011,6 +1011,10 @@
       insuranceBox = GF.el('div', { class: 'gf-section gf-insurance' },
         GF.el('div', { class: 'gf-section-title' }, insurance.title || GF.t('insuranceTitle')),
         insurance.description ? GF.el('div', { class: 'gf-line-sub' }, insurance.description) : null,
+        // The information notice of the insurer, when the server gives one (specs/plugins/meetch-cancellation-insurance.md rule 12).
+        /^https:\/\//i.test(insurance.documentsUrl || '')
+          ? GF.el('a', { class: 'gf-line-sub gf-insurance-notice', href: insurance.documentsUrl, target: '_blank', rel: 'noopener' }, GF.t('insuranceNotice'))
+          : null,
         GF.el('div', { class: 'gf-insurance-price' }, insuranceAmount),
         GF.el('div', { class: 'gf-choices' }, insuranceYes, insuranceNo),
         insuranceNotice

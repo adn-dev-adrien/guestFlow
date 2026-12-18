@@ -9,6 +9,7 @@ export const LINEN = 'linen';
 export const WEBSITE_BOOKING = 'website-booking';
 export const GATE_ACCESS = 'gate-access';
 export const NEAT = 'neat';
+export const MEETCH = 'meetch';
 export const ONLINE_PAYMENT = 'online-payment';
 export const GOOGLE_CALENDAR = 'google-calendar';
 export const ACCOUNTING_EXPORT = 'accounting-export';
@@ -30,7 +31,7 @@ export const PLUGIN_IDS = Object.freeze([
   HOURLY_RESOURCES, LINEN, WEBSITE_BOOKING, GATE_ACCESS, NEAT, ONLINE_PAYMENT,
   GOOGLE_CALENDAR, ACCOUNTING_EXPORT, SAS, TARIFF_RECIPES, SCHOOL_HOLIDAYS, WEATHER_ALERTS,
   GITES_DE_FRANCE_INTAKE, BOOKING_INTAKE, AIRBNB_INTAKE, GOOGLE_VACATION_RENTALS, GUEST_APP, GIFT_VOUCHERS, DOMAIN_PRIVATIZATION,
-  PROMO_CODES, STAY_INVOICES,
+  PROMO_CODES, STAY_INVOICES, MEETCH,
 ]);
 
 // The pages plugin modules contribute, with the roles that may open them (rule 15). Read live:

@@ -149,6 +149,13 @@ const PLUGIN_ROUTES = {
     'PUT /api/laundry/extra-trips/:date',
     'PUT /api/laundry/schedule',
   ],
+  'meetch': [
+    'POST /api/meetch/reservations/:id/cancel',
+    'POST /api/meetch/reservations/:id/retry',
+    'POST /api/meetch/test-connection',
+    'PUT /api/meetch/product',
+    'PUT /api/meetch/settings',
+  ],
   'neat': [
     'POST /api/neat/reservations/:id/retry',
     'POST /api/neat/reservations/:id/void',

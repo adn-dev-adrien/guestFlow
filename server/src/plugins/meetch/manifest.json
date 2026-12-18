@@ -1,0 +1,19 @@
+{
+  "id": "meetch",
+  "name": "Assurance annulation Meetch",
+  "version": "1.0.0",
+  "description": "Assurance annulation Meetch Premium, tarifée avec une marge de revente et souscrite une fois le séjour payé.",
+  "icon": "umbrella",
+  "surfaces": [
+    "Intégrations › Meetch",
+    "La puce Meetch et ses actions sur la ligne d’assurance"
+  ],
+  "requires": [],
+  "guestflow": ">=4.32.0",
+  "sdk": "^2.91.0",
+  "changelog": {
+    "1.0.0": [
+      "Première version : assurance annulation Meetch Premium, prix du client = prime Meetch + marge de revente, souscription automatique au premier paiement reçu."
+    ]
+  }
+}

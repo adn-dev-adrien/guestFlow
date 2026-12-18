@@ -1,0 +1,162 @@
+/**
+ * Meetch subscription jobs + premium cache (specs/plugins/meetch-cancellation-insurance.md §5).
+ *
+ * One job per (reservation, environment); statuses pending | active | failed | cancelled. `failed` means « the last
+ * attempt failed »: a transient failure keeps being retried on the back-off ladder, a refused one waits for the
+ * operator. An `active` job whose dates changed after the subscription carries its own date-sync failure in
+ * `lastError` / `errorKind = 'dates'`. Core data is read through the published `read_*` views only.
+ */
+
+// Back-off after a failed attempt № n: 5 min, 30 min, 2 h, then every 6 h (rule 16).
+const RETRY_DELAYS_MS = [5 * 60 * 1000, 30 * 60 * 1000, 2 * 60 * 60 * 1000];
+const RETRY_STEADY_MS = 6 * 60 * 60 * 1000;
+
+const retryDelayMs = (attempts) => RETRY_DELAYS_MS[attempts - 1] || RETRY_STEADY_MS;
+
+// The stay money is engaged: an acompte collected, or no acompte to collect (switched off on the stay, or a 0 € acompte) and the solde paid.
+const MONEY_ENGAGED = '(r.depositPaid = 1 OR (r.balancePaid = 1 AND (r.depositDisabled = 1 OR COALESCE(r.depositAmount, 0) <= 0)))';
+
+const HAS_INSURANCE_LINE = `EXISTS (
+  SELECT 1 FROM read_reservation_options ro
+  JOIN read_options o ON o.id = ro.optionId
+  WHERE ro.reservationId = r.id AND o.isCancellationInsurance = 1
+)`;
+
+function buildModel(database) {
+  const findByReservation = database.prepare('SELECT * FROM meetch_subscriptions WHERE reservationId = ? AND environment = ?');
+
+  return {
+    getByReservationId(reservationId, environment) {
+      return findByReservation.get(Number(reservationId), String(environment)) || null;
+    },
+
+    // Direct, live, not-started, insured reservations with the stay money engaged and no job yet. The platform
+    // filter (isDirectChannel) is applied by the caller in JS.
+    findEligibleWithoutJob(environment, today) {
+      return database.prepare(`
+        SELECT r.id, r.platform FROM read_reservations r
+        WHERE r.kind = 'reservation' AND r.startDate > ? AND ${MONEY_ENGAGED} AND ${HAS_INSURANCE_LINE}
+          AND NOT EXISTS (SELECT 1 FROM meetch_subscriptions ms WHERE ms.reservationId = r.id AND ms.environment = ?)
+        ORDER BY r.id
+      `).all(String(today), String(environment));
+    },
+
+    // Not-yet-active jobs whose stay no longer qualifies: dropped, so a retry never subscribes a paid policy.
+    listPendingDisqualified(environment, today) {
+      return database.prepare(`
+        SELECT ms.id, ms.reservationId FROM meetch_subscriptions ms
+        JOIN read_reservations r ON r.id = ms.reservationId
+        WHERE ms.environment = ? AND ms.status IN ('pending', 'failed')
+          AND (r.kind != 'reservation' OR r.startDate <= ? OR NOT ${MONEY_ENGAGED} OR NOT ${HAS_INSURANCE_LINE})
+      `).all(String(environment), String(today));
+    },
+
+    // A `refused` job waits for the operator: only pending and transient failures are due.
+    listDue(environment, nowIso) {
+      return database.prepare(`
+        SELECT * FROM meetch_subscriptions
+        WHERE environment = ? AND (status = 'pending' OR (status = 'failed' AND COALESCE(errorKind, '') != 'refused'))
+          AND (nextAttemptAt IS NULL OR nextAttemptAt <= ?)
+        ORDER BY id
+      `).all(String(environment), String(nowIso));
+    },
+
+    // Active policies whose dates differ from the stay's (rule 18), due for a PUT.
+    listDatesOutOfSync(environment, nowIso) {
+      return database.prepare(`
+        SELECT ms.*, r.startDate AS stayStart, r.endDate AS stayEnd FROM meetch_subscriptions ms
+        JOIN read_reservations r ON r.id = ms.reservationId
+        WHERE ms.environment = ? AND ms.status = 'active' AND r.kind = 'reservation' AND ms.meetchReference IS NOT NULL
+          AND (ms.sentStartDate IS NOT r.startDate OR ms.sentEndDate IS NOT r.endDate)
+          AND (ms.nextAttemptAt IS NULL OR ms.nextAttemptAt <= ?)
+        ORDER BY ms.id
+      `).all(String(environment), String(nowIso));
+    },
+
+    enqueue(reservationId, environment) {
+      database.prepare(`
+        INSERT INTO meetch_subscriptions (reservationId, environment) VALUES (?, ?)
+        ON CONFLICT(reservationId, environment) DO NOTHING
+      `).run(Number(reservationId), String(environment));
+      return this.getByReservationId(reservationId, environment);
+    },
+
+    markActive(id, { reference, insuredAmount, premiumAmount, billedAmount, startDate, endDate }) {
+      database.prepare(`
+        UPDATE meetch_subscriptions
+        SET status = 'active', meetchReference = ?, insuredAmount = ?, premiumAmount = ?, billedAmount = ?,
+            sentStartDate = ?, sentEndDate = ?, attempts = 0, lastError = NULL, errorKind = NULL, nextAttemptAt = NULL,
+            updatedAt = datetime('now')
+        WHERE id = ?
+      `).run(String(reference), insuredAmount ?? null, premiumAmount ?? null, billedAmount ?? null, startDate ?? null, endDate ?? null, Number(id));
+    },
+
+    markDatesSent(id, { startDate, endDate }) {
+      database.prepare(`
+        UPDATE meetch_subscriptions
+        SET sentStartDate = ?, sentEndDate = ?, attempts = 0, lastError = NULL, errorKind = NULL, nextAttemptAt = NULL,
+            updatedAt = datetime('now')
+        WHERE id = ?
+      `).run(startDate, endDate, Number(id));
+    },
+
+    // A failed attempt: `failed` with a next attempt on the ladder, except a refusal (operator act) which has none.
+    // On an active job (date sync) the status stays `active`.
+    markFailedAttempt(id, { error, errorKind, nowMs }) {
+      const row = database.prepare('SELECT attempts, status FROM meetch_subscriptions WHERE id = ?').get(Number(id));
+      const attempts = (row ? Number(row.attempts) : 0) + 1;
+      const next = errorKind === 'refused' ? null : new Date(nowMs + retryDelayMs(attempts)).toISOString();
+      const status = row && row.status === 'active' ? 'active' : 'failed';
+      database.prepare(`
+        UPDATE meetch_subscriptions
+        SET status = ?, attempts = ?, nextAttemptAt = ?, lastError = ?, errorKind = ?, updatedAt = datetime('now')
+        WHERE id = ?
+      `).run(status, attempts, next, String(error || ''), errorKind || null, Number(id));
+      return { attempts, nextAttemptAt: next };
+    },
+
+    markCancelled(id) {
+      database.prepare("UPDATE meetch_subscriptions SET status = 'cancelled', nextAttemptAt = NULL, updatedAt = datetime('now') WHERE id = ?").run(Number(id));
+    },
+
+    dropPending(id) {
+      database.prepare("DELETE FROM meetch_subscriptions WHERE id = ? AND status IN ('pending', 'failed')").run(Number(id));
+    },
+
+    // « Réessayer maintenant »: due now, and a refused job is retried too.
+    makeDue(id) {
+      database.prepare(`
+        UPDATE meetch_subscriptions SET nextAttemptAt = NULL, errorKind = CASE WHEN errorKind = 'refused' THEN 'transient' ELSE errorKind END,
+          updatedAt = datetime('now')
+        WHERE id = ? AND status IN ('pending', 'failed', 'active')
+      `).run(Number(id));
+    },
+
+    touchNotifiedAt(id, iso) {
+      database.prepare('UPDATE meetch_subscriptions SET lastNotifiedAt = ? WHERE id = ?').run(String(iso), Number(id));
+    },
+
+    counters(environment) {
+      const rows = database.prepare('SELECT status, COUNT(*) AS n FROM meetch_subscriptions WHERE environment = ? GROUP BY status').all(String(environment));
+      const by = Object.fromEntries(rows.map((r) => [r.status, Number(r.n)]));
+      return { pending: by.pending || 0, failed: by.failed || 0, active: by.active || 0, cancelled: by.cancelled || 0 };
+    },
+
+    // ----- premium cache -----
+
+    getCachedPremium(environment, productId, amountCents) {
+      return database.prepare(
+        'SELECT premium, fetchedAt FROM meetch_price_cache WHERE environment = ? AND productId = ? AND amountCents = ?'
+      ).get(String(environment), String(productId), Number(amountCents)) || null;
+    },
+
+    storePremium(environment, productId, amountCents, premium, fetchedAtIso) {
+      database.prepare(`
+        INSERT INTO meetch_price_cache (environment, productId, amountCents, premium, fetchedAt) VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(environment, productId, amountCents) DO UPDATE SET premium = excluded.premium, fetchedAt = excluded.fetchedAt
+      `).run(String(environment), String(productId), Number(amountCents), Number(premium), String(fetchedAtIso));
+    },
+  };
+}
+
+module.exports = { buildModel, retryDelayMs, RETRY_STEADY_MS };

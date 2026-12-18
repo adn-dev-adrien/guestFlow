@@ -9,6 +9,7 @@ const LINEN = 'linen';
 const WEBSITE_BOOKING = 'website-booking';
 const GATE_ACCESS = 'gate-access';
 const NEAT = 'neat';
+const MEETCH = 'meetch';
 const ONLINE_PAYMENT = 'online-payment';
 const GOOGLE_CALENDAR = 'google-calendar';
 const ACCOUNTING_EXPORT = 'accounting-export';
@@ -33,7 +34,7 @@ const CATALOG_ORDER = [
   HOURLY_RESOURCES, LINEN, WEBSITE_BOOKING, GATE_ACCESS, NEAT, ONLINE_PAYMENT,
   GOOGLE_CALENDAR, ACCOUNTING_EXPORT, SAS, TARIFF_RECIPES, SCHOOL_HOLIDAYS, WEATHER_ALERTS,
   GITES_DE_FRANCE_INTAKE, BOOKING_INTAKE, AIRBNB_INTAKE, GOOGLE_VACATION_RENTALS, GUEST_APP, GIFT_VOUCHERS,
-  DOMAIN_PRIVATIZATION, PROMO_CODES, STAY_INVOICES,
+  DOMAIN_PRIVATIZATION, PROMO_CODES, STAY_INVOICES, MEETCH,
 ];
 
 // specs/plugins/plugin-removal-resilience.md rule 1 — the catalogue is the manifests that exist: a plugin whose
@@ -78,7 +79,7 @@ const PLUGIN_PAGES = Object.freeze({
   '/bons-cadeaux': [GIFT_VOUCHERS],
   '/parametres/bons-cadeaux': [GIFT_VOUCHERS],
   '/codes-promo': [PROMO_CODES],
-  '/settings/integrations': [WEBSITE_BOOKING, GOOGLE_CALENDAR, NEAT, WEATHER_ALERTS, GATE_ACCESS, GITES_DE_FRANCE_INTAKE, BOOKING_INTAKE, AIRBNB_INTAKE, GOOGLE_VACATION_RENTALS, GUEST_APP, DOMAIN_PRIVATIZATION],
+  '/settings/integrations': [WEBSITE_BOOKING, GOOGLE_CALENDAR, NEAT, MEETCH, WEATHER_ALERTS, GATE_ACCESS, GITES_DE_FRANCE_INTAKE, BOOKING_INTAKE, AIRBNB_INTAKE, GOOGLE_VACATION_RENTALS, GUEST_APP, DOMAIN_PRIVATIZATION],
 });
 
 // specs/plugins/plugins-phase-0-foundation.md rule 25 — where each plugin is set up: the page its card's
@@ -92,6 +93,7 @@ const PLUGIN_SETTINGS_PLACES = Object.freeze({
   [WEBSITE_BOOKING]: `${INTEGRATIONS}?tab=${WEBSITE_BOOKING}`,
   [GATE_ACCESS]: `${INTEGRATIONS}?tab=${GATE_ACCESS}`,
   [NEAT]: `${INTEGRATIONS}?tab=${NEAT}`,
+  [MEETCH]: `${INTEGRATIONS}?tab=${MEETCH}`,
   [ONLINE_PAYMENT]: '/parametres/paiements',
   [GOOGLE_CALENDAR]: `${INTEGRATIONS}?tab=${GOOGLE_CALENDAR}`,
   [ACCOUNTING_EXPORT]: '/comptabilite/plateformes',
@@ -128,6 +130,7 @@ const PLUGIN_DISPLAY_NAMES = Object.freeze({
   'guest-app': 'Application clients',
   'hourly-resources': 'Ressources à l’heure',
   linen: 'Linge et blanchisserie',
+  meetch: 'Assurance annulation Meetch',
   neat: 'Assurance annulation Neat',
   'online-payment': 'Paiement en ligne (Qonto)',
   'promo-codes': 'Codes promo',
@@ -160,6 +163,7 @@ module.exports = {
   WEBSITE_BOOKING,
   GATE_ACCESS,
   NEAT,
+  MEETCH,
   ONLINE_PAYMENT,
   GOOGLE_CALENDAR,
   ACCOUNTING_EXPORT,

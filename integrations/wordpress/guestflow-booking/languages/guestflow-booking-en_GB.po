@@ -1720,3 +1720,7 @@ msgstr "Choose a photo"
 #: blocks/gift-voucher/editor.js
 msgid "Changer la photo"
 msgstr "Change the photo"
+
+#: includes/class-gf-blocks.php:256
+msgid "Notice d’information"
+msgstr "Information notice"

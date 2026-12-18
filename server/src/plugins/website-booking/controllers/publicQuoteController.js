@@ -130,7 +130,7 @@ function buildCancellationInsurance(input, engineQuote, insurancePrice, { lang =
         ? computePercentOfStayAmount(option.price, engineQuote.cancellationInsuranceBase)
         : fixedInsuranceAmount(option, engineQuote)));
   return toPublicCancellationInsurance(option, {
-    amount, selected, dynamicPrice, lang, translate,
+    amount, selected, dynamicPrice, offer: quotePostProcessors.insuranceOffer(), lang, translate,
   });
 }
 

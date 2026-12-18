@@ -82,20 +82,22 @@ function frNumber(value) {
  * yet (catalogue call), in which case the site falls back to `priceLabel`.
  */
 function toPublicCancellationInsurance(option, {
-  amount = null, selected = false, dynamicPrice = false, lang = 'fr', translate = null,
+  amount = null, selected = false, dynamicPrice = false, offer = null, lang = 'fr', translate = null,
 } = {}) {
   if (!option) return null;
   const tr = isResolver(translate) ? translate : null;
-  const priceType = String(option.priceType || 'per_stay');
+  // A processor's offer (specs/plugins/meetch-cancellation-insurance.md rule 12) states the insurance as a
+  // percentage of the stay, whatever the static tariff is.
+  const priceType = offer ? 'percent_of_stay' : String(option.priceType || 'per_stay');
   const isPercent = priceType === 'percent_of_stay';
-  const price = Number(option.price || 0);
+  const price = offer ? Number(offer.percent) : Number(option.price || 0);
   // Neat-derived pricing (specs/plugins/neat-cancellation-insurance-subscription.md rule 13): the static
   // tariff is only a fallback, so a 0 no longer hides the block — and there is no per-unit label
   // to print before the dates are picked, the premium being per-stay on the Neat side.
-  if (price <= 0 && !dynamicPrice) return null;
+  if (price <= 0 && !dynamicPrice && !offer) return null;
   const labels = optionPriceLabels(priceType, false, null, lang);
   const L = labelsFor(lang);
-  const priceLabel = dynamicPrice
+  const priceLabel = dynamicPrice && !offer
     ? L.computedForYourDates
     : (isPercent
       ? `${frNumber(price)} % ${L.priceUnit.percent_of_stay}`
@@ -112,6 +114,7 @@ function toPublicCancellationInsurance(option, {
     percent: isPercent ? price : null,
     price,
     priceLabel,
+    documentsUrl: offer && offer.documentsUrl ? offer.documentsUrl : null,
     amount: amount == null ? null : Number(amount),
     selected: Boolean(selected),
   };

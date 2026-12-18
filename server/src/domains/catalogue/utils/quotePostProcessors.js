@@ -8,6 +8,8 @@
  *   isReady()            → configured and usable
  *   priceSync(snapshot)  → { cancellationInsurancePrice } | null — cache only, no network
  *   priceLive(snapshot)  → Promise<{ cancellationInsurancePrice } | null> — may call out
+ *   offer()              → { percent, documentsUrl } | null — optional: what the public block shows before the dates
+ *                          (the insurance as a percentage of the stay, and the link to its information notice)
  *
  * The output is closed: the core reads `cancellationInsurancePrice` and nothing else.
  */
@@ -41,6 +43,20 @@ function insuranceOffered() {
 // Rule 2 — a live, ready processor prices the insurance: the public label says « calculé pour vos dates ».
 function dynamicInsurance() {
   return Boolean(active());
+}
+
+// Optional `offer()` of the ready processor: `{ percent, documentsUrl }` or null. Never throws.
+function insuranceOffer() {
+  const processor = active();
+  if (!processor || typeof processor.offer !== 'function') return null;
+  try {
+    const offer = processor.offer();
+    const percent = offer ? Number(offer.percent) : NaN;
+    if (!Number.isFinite(percent) || percent < 0) return null;
+    return { percent, documentsUrl: offer.documentsUrl ? String(offer.documentsUrl) : null };
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -144,5 +160,5 @@ async function applyLive({ engineInput, quote, calculate, logger = console }) {
 }
 
 module.exports = {
-  declared, active, insuranceOffered, dynamicInsurance, livePrice, syncPrice, applySync, applyLive, buildQuoteSnapshot, snapshotFor,
+  declared, active, insuranceOffered, dynamicInsurance, insuranceOffer, livePrice, syncPrice, applySync, applyLive, buildQuoteSnapshot, snapshotFor,
 };
