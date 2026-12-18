@@ -19,23 +19,15 @@ const { todayIso, nightsBetween, totalSejour, getFiscalYearEndMonth, TAX_FACTS_C
 const { buildFinanceTouristTax } = require('./financeTouristTaxModel');
 const { buildFinanceOutlook } = require('./financeOutlookModel');
 
-// The column of the platform penalties (specs/accounting/reconciliation-assisted-matching.md rule 27). Named in an
-// explicit column list, so a hand-built reservations table of a unit suite without it still reads 0.
-const penaltyColumn = (database) => (database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'platformPenaltyAmount')
-  ? 'r.platformPenaltyAmount' : '0 AS platformPenaltyAmount');
-
 // specs/accounting/fiscal-year-and-nights-sold.md §3.2 — SQL twin of reservationSettlement's `attributionDate`:
 // the date a stay is attached to for accounting = when its SOLDE was collected, falling back to the
 // departure date when it never was (unpaid stay, or no solde at all). Every money window of this file
 // filters and sorts on it instead of `r.endDate`, because the books are kept on a cash basis.
 // `DATE(...)` normalises a legacy 'YYYY-MM-DD HH:MM:SS' value to a plain day.
 // Pinned against the JS helper by tests/finance-attribution-date.unit.test.js.
-//
-// Guarded at factory level like the refund columns below: a minimal test schema without
-// `balancePaidDate` degrades to the plain departure date rather than failing every query.
-const attributionDateSql = ({ withPlan }) => `(
-  CASE${withPlan ? `
-    WHEN TRIM(COALESCE(r.installmentsLastPaidDate, '')) <> '' THEN DATE(r.installmentsLastPaidDate)` : ''}
+const ATTRIBUTION_DATE_SQL = `(
+  CASE
+    WHEN TRIM(COALESCE(r.installmentsLastPaidDate, '')) <> '' THEN DATE(r.installmentsLastPaidDate)
     WHEN r.balancePaid = 1 AND TRIM(COALESCE(r.balancePaidDate, '')) <> ''
       THEN DATE(r.balancePaidDate)
     ELSE r.endDate
@@ -55,49 +47,20 @@ function htAmount(r, ttcPortion, vatRate) {
 
 function createFinanceModel(database) {
   const TAX_ON_ARRIVAL = taxOnArrivalSql(database);
-  const hasReservationColumn = (name) => {
-    try { return database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === name); }
-    catch { return false; }
-  };
-  // The window key of every money query (see attributionDateSql above).
-  // A plan fully collected attaches the stay to the day its last installment was (rule 37).
-  const ATTRIBUTION_DATE_SQL = hasReservationColumn('balancePaidDate')
-    ? attributionDateSql({ withPlan: hasReservationColumn('installmentsLastPaidDate') })
-    : 'r.endDate';
 
   // specs/sas/collect-stay-payment-at-check-in.md §3.4 — the caisse-interne flags of the stay buckets.
-  // Guarded like every other late column: a minimal test schema without them reads 0 = « nothing was
-  // collected in cash », i.e. the pre-spec behaviour.
-  const STAY_CASH_COLS = [
-    hasReservationColumn('depositPaidCash') ? 'depositPaidCash' : '0 AS depositPaidCash',
-    hasReservationColumn('balancePaidCash') ? 'balancePaidCash' : '0 AS balancePaidCash',
-  ].join(', ');
+  const STAY_CASH_COLS = 'depositPaidCash, balancePaidCash';
 
   // specs/sas/arrival-payment-detail-and-adjustment.md rule 21 — the réduction / pourboire of the single
-  // arrival payment, and the group that says whether it is on the books at all. Guarded like every
-  // other late column: without them a row reads « rien d'ajusté », i.e. the pre-spec behaviour.
-  const ARRIVAL_ADJUSTMENT_COLS = [
-    hasReservationColumn('arrivalPaymentGroup') ? 'r.arrivalPaymentGroup' : 'NULL AS arrivalPaymentGroup',
-    hasReservationColumn('arrivalPaymentReduction') ? 'r.arrivalPaymentReduction' : 'NULL AS arrivalPaymentReduction',
-    hasReservationColumn('arrivalPaymentTip') ? 'r.arrivalPaymentTip' : 'NULL AS arrivalPaymentTip',
-  ].join(', ');
+  // arrival payment, and the group that says whether it is on the books at all.
+  const ARRIVAL_ADJUSTMENT_COLS = 'r.arrivalPaymentGroup, r.arrivalPaymentReduction, r.arrivalPaymentTip';
   // specs/payments/mixed-method-payments.md rule 27 — the split payments' aggregates, read by the settlement rules.
-  const SPLIT_COLS = ['splitOffBooksAmount', 'splitWaivedAmount', 'splitWaivedCashAmount', 'splitShortfallDue']
-    .map((c) => (hasReservationColumn(c) ? `r.${c}` : `0 AS ${c}`))
-    .concat(hasReservationColumn('splitSoldeBooksShare') ? 'r.splitSoldeBooksShare' : 'NULL AS splitSoldeBooksShare').join(', ');
+  const SPLIT_COLS = 'r.splitOffBooksAmount, r.splitWaivedAmount, r.splitWaivedCashAmount, r.splitShortfallDue, r.splitSoldeBooksShare';
 
   // specs/payments/reservation-refunds.md §3.3 — per-reservation refund totals, injected into every query that
-  // feeds totalSejour/comptaCollected. Guarded like the mid-stay columns: a minimal test schema without
-  // the refund tables degrades to 0 (no refund) instead of failing the query.
-  const hasRefundTables = (() => {
-    try {
-      return database.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'reservation_refunds'").get() != null;
-    } catch { return false; }
-  })();
-  const REFUND_COLS = hasRefundTables
-    ? `${refundsTotalSql('turnover', 'book')} AS refundsBookTtc,
-       ${refundsTotalSql('turnover', 'withCash')} AS refundsWithCashTtc`
-    : '0 AS refundsBookTtc, 0 AS refundsWithCashTtc';
+  // feeds totalSejour/comptaCollected.
+  const REFUND_COLS = `${refundsTotalSql('turnover', 'book')} AS refundsBookTtc,
+       ${refundsTotalSql('turnover', 'withCash')} AS refundsWithCashTtc`;
   // specs/accounting/finance-dashboard-redesign.md §4.1 — optional scoping of the money queries: one logement
   // (rule 3), and the books « as they stood » at a past date for the year-over-year reading (rule 21).
   const scopeSql = ({ propertyId, knownAt } = {}, alias = 'r') => {
@@ -121,7 +84,7 @@ function createFinanceModel(database) {
     try { return fn.apply(this, args); } finally { saleReader = previous; }
   };
 
-  const ctx = { database, TAX_ON_ARRIVAL, hasRefundTables, hasReservationColumn, ATTRIBUTION_DATE_SQL, REFUND_COLS, scopeSql };
+  const ctx = { database, TAX_ON_ARRIVAL, ATTRIBUTION_DATE_SQL, REFUND_COLS, scopeSql };
   const model = {
     ...buildFinanceTouristTax(ctx),
     ...buildFinanceOutlook(ctx),
@@ -134,16 +97,9 @@ function createFinanceModel(database) {
       const ids = reservations.map((r) => r.id).filter((id) => id != null);
       const facts = new Map();
       if (ids.length) {
-        const tableExists = (name) => database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name) != null;
-        const onArrival = tableExists('platforms') && tableExists('ical_sources') && hasReservationColumn('touristTaxInComplement')
-          ? TAX_ON_ARRIVAL
-          : (hasReservationColumn('touristTaxInComplement') ? '(r.touristTaxInComplement = 1)' : '(0)');
-        const plan = tableExists('reservation_installments')
-          ? '(EXISTS (SELECT 1 FROM read_reservation_installments i WHERE i.reservationId = r.id))'
-          : '(0)';
-        const refunded = tableExists('reservation_refund_lines') && tableExists('reservation_refunds')
-          ? refundLinesTotalSql('journal', 'book', "rl.lineKey = 'touristTax'")
-          : '0';
+        const onArrival = TAX_ON_ARRIVAL;
+        const plan = '(EXISTS (SELECT 1 FROM read_reservation_installments i WHERE i.reservationId = r.id))';
+        const refunded = refundLinesTotalSql('journal', 'book', "rl.lineKey = 'touristTax'");
         // In chunks: SQLite caps the bound parameters of one statement (32 766), a large book must not 500.
         for (let i = 0; i < ids.length; i += TAX_FACTS_CHUNK) {
           const chunk = ids.slice(i, i + TAX_FACTS_CHUNK);
@@ -349,7 +305,7 @@ function createFinanceModel(database) {
                endOfStayComplementAmount, endOfStayComplementPaidCash, midStaySettledNotes,
                r.startDate, r.endDate,
                ${ATTRIBUTION_DATE_SQL} AS attributionDate,
-               finalPrice, touristTaxTotal, platformCommissionAmount, acompteCommissionAmount, ${penaltyColumn(database)},
+               finalPrice, touristTaxTotal, platformCommissionAmount, acompteCommissionAmount, r.platformPenaltyAmount,
                r.propertyId, p.name AS propertyName,
                r.platform, r.requestOrigin, r.attributionChannel,
                ${ARRIVAL_ADJUSTMENT_COLS},

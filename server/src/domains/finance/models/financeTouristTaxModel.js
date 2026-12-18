@@ -18,27 +18,18 @@ const { freedReading, wholeNightsFreed, nightsOf } = require('../../pricing/util
 const { TAX_FACTS_CHUNK } = require('./financeReadHelpers');
 
 function buildFinanceTouristTax(ctx) {
-  const { TAX_ON_ARRIVAL, hasRefundTables, database } = ctx;
+  const { TAX_ON_ARRIVAL, database } = ctx;
   // D-L2-9 — the snapshot of the mode a stay was collected under comes first on a database that has the column.
   const WE_REMIT = weRemitSql(database);
   // specs/payments/reservation-refunds.md §3.5 — the tourist tax given back to the guest, in euros and in
   // nights. EVERY means counts here (caisse interne included): « hors comptabilité » excludes money
   // from the turnover, never from what is owed to the commune.
-  const hasAddedGuestsTax = (() => {
-    try { return database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'touristTaxDeclaredWithAddedAmount'); }
-    catch { return false; }
-  })();
   // Same condition as the SQL of the added-guests rows (specs/tourist-tax/platform-added-guests-tourist-tax.md rules
   // 12, 20, 29): declared, collected, and an addition above what the declared row held. A row ticked
   // before the stamp existed has only the dates to go by. A stamp above the addition stays silent.
-  // Rule 26 — a column a minimal test schema may not have.
-  const hasDeclaredRowColumn = (() => {
-    try { return database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'touristTaxDeclaredRow'); }
-    catch { return false; }
-  })();
   // A platform stay with a brut carries its added guests on rows of their own (rule 12): the tick's row is kept for the other stays.
   const declaredRowOf = (stored) => {
-    if (!hasDeclaredRowColumn || !stored.touristTaxDeclaredRow || Number(stored.touristTaxAddedGuestsAmount || 0) > 0) return null;
+    if (!stored.touristTaxDeclaredRow || Number(stored.touristTaxAddedGuestsAmount || 0) > 0) return null;
     // D-L2-9 — the mode the tax was collected under, not today's.
     const mode = modeRowOfSnapshot(stored.touristTaxModeSnapshot) ? stored.touristTaxModeSnapshot : touristTaxModeOf(database, stored.platform);
     if (stored.platformPaidAdults != null && mode !== 'owner') return null;
@@ -62,34 +53,22 @@ function buildFinanceTouristTax(ctx) {
     ? Number(stored.touristTaxAddedGuestsAdults)
     : Math.max(0, Number(rowAdults || 0) - Number(stored.platformPaidAdults || 0)));
   // specs/tourist-tax/tourist-tax-declaration-month-stay-end.md rule 7 — read from the plan itself: paying an
-  // installment leaves balancePaid at 0. A minimal test schema without the table holds no plan.
-  const HAS_PLAN_SQL = (() => {
-    try {
-      database.prepare('SELECT 1 FROM read_reservation_installments LIMIT 1').get();
-      return '(EXISTS (SELECT 1 FROM read_reservation_installments i WHERE i.reservationId = r.id))';
-    } catch { return '(0)'; }
-  })();
+  // installment leaves balancePaid at 0.
+  const HAS_PLAN_SQL = '(EXISTS (SELECT 1 FROM read_reservation_installments i WHERE i.reservationId = r.id))';
   // Platform-added-guests-tourist-tax rule 3 (amended 2026-12-09) — a stay a platform remits itself still owes the tax of the guests added since, collected in the complement:
   // once collected, the stay joins the declaration for that addition alone (the platform's own part is not ours).
-  const REMITTED_ADDED_SQL = hasAddedGuestsTax
-    ? `(NOT ${WE_REMIT} AND COALESCE(r.touristTaxAddedGuestsAmount, 0) > 0 AND r.complementPaid = 1)`
-    : '(0)';
-  const remittedAddedOnly = (stored) => hasAddedGuestsTax && Number(stored.touristTaxAddedGuestsAmount || 0) > 0
+  const REMITTED_ADDED_SQL = `(NOT ${WE_REMIT} AND COALESCE(r.touristTaxAddedGuestsAmount, 0) > 0 AND r.complementPaid = 1)`;
+  const remittedAddedOnly = (stored) => Number(stored.touristTaxAddedGuestsAmount || 0) > 0
     && Number(stored.complementPaid || 0) === 1 && remittedByPlatform(stored.id);
   // Rule 9 of tourist-tax-declared-checkbox — the negation of WE_REMIT_SQL for one stay. A minimal test schema
-  // without the platform tables has no platform to remit anything: the stay is ours.
-  const remittedByPlatform = (id) => {
-    try {
-      return Boolean(database.prepare(`SELECT NOT ${WE_REMIT} AS theirs FROM read_reservations r WHERE r.id = ?`).get(id).theirs);
-    } catch { return false; }
-  };
+  const remittedByPlatform = (id) => Boolean(database.prepare(`SELECT NOT ${WE_REMIT} AS theirs FROM read_reservations r WHERE r.id = ?`).get(id).theirs);
   // specs/tourist-tax/tourist-tax-declared-checkbox.md rule 10 — the same « frozen at 0 € » reading as the extraction (D-HC10).
   const frozenAtZeroStay = (stored) => {
     if (!isTouristTaxFrozen(database, stored)) return false;
     const quote = quoteStoredReservation(database, stored) || {};
     return round2(Number(quote.touristTaxTotal || 0)) === 0;
   };
-  const planOfStay = HAS_PLAN_SQL === '(0)' ? null : database.prepare('SELECT 1 FROM read_reservation_installments WHERE reservationId = ? LIMIT 1');
+  const planOfStay = database.prepare('SELECT 1 FROM read_reservation_installments WHERE reservationId = ? LIMIT 1');
   // Rule 19 (accounting-books-the-money-collected, D-L2-12) — the nights a refunded tax frees: the refund lines' own reading, less what each gave back of
   // the over-collection (utils/touristTaxFall, the ONE definition the journal reads too).
   const freedNightsOf = (reservationId, nights) => {
@@ -104,7 +83,7 @@ function buildFinanceTouristTax(ctx) {
   };
   // The refund made since the tick, as a negative figure: only a refund moves it (a rate that fell keeps its declared row, rule 11).
   const refundedSinceTick = (stored, quote, snap) => round2(-(refundedTaxNow(stored, quote) - Number((snap.row || {}).refundedTaxAmount || 0)));
-  const stayHasPlan = (id) => Boolean(planOfStay && planOfStay.get(id));
+  const stayHasPlan = (id) => Boolean(planOfStay.get(id));
 
   return {
     // Tourist-tax extraction up to and including the current month (direct bookings only).
@@ -285,7 +264,7 @@ function buildFinanceTouristTax(ctx) {
 
       // specs/tourist-tax/platform-added-guests-tourist-tax.md rule 12 — an added tax collected once the stay's row
       // was declared is told to the commune on a row of its own, in the month it was collected.
-      const addedGuestsRows = !hasAddedGuestsTax ? [] : database.prepare(`
+      const addedGuestsRows = database.prepare(`
         ${selectRows}
         WHERE r.kind = 'reservation'
           AND COALESCE(r.touristTaxAddedGuestsAmount, 0) > 0
@@ -310,11 +289,11 @@ function buildFinanceTouristTax(ctx) {
             THEN COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day'))
         END)`;
       // Round 4 tourist-tax-e6 — a tax refund made on or after the tick is a change of the tax too: its day attaches the signed row.
-      const refundedSinceDay = hasRefundTables ? `(SELECT MAX(DATE(rf.refundDate)) FROM reservation_refunds rf JOIN reservation_refund_lines rl ON rl.refundId = rf.id
-          WHERE rf.reservationId = r.id AND rl.bucket = 'touristTax' AND DATE(rf.refundDate) >= DATE(r.touristTaxDeclaredAt))` : 'NULL';
+      const refundedSinceDay = `(SELECT MAX(DATE(rf.refundDate)) FROM reservation_refunds rf JOIN reservation_refund_lines rl ON rl.refundId = rf.id
+          WHERE rf.reservationId = r.id AND rl.bucket = 'touristTax' AND DATE(rf.refundDate) >= DATE(r.touristTaxDeclaredAt))`;
       const changeCollectedDay = `(CASE WHEN ${refundedSinceDay} IS NOT NULL AND (${collectedSinceDay} IS NULL OR ${refundedSinceDay} > ${collectedSinceDay})
           THEN ${refundedSinceDay} ELSE ${collectedSinceDay} END)`;
-      const changedRows = !hasDeclaredRowColumn ? [] : database.prepare(`
+      const changedRows = database.prepare(`
         ${selectRows}
         WHERE r.kind = 'reservation'
           ${onlyStay}
@@ -649,7 +628,6 @@ function buildFinanceTouristTax(ctx) {
         return { ok: true, data: { declaredAt: markSplitDeclared(id, propertyId, declared) } };
       }
       if (addedGuests) {
-        if (!hasAddedGuestsTax) return { ok: false, status: 400, error: 'Réservation invalide.' };
         // Rule 22 — a screen left open can show a row the server no longer lists.
         // Round 4 tourist-tax-e6 — signed: a rise collected since the tick (> 0), or a refund made since (< 0).
         const changeDiff = () => {
@@ -680,7 +658,7 @@ function buildFinanceTouristTax(ctx) {
         if (!stored.touristTaxDeclaredAt && !isTouristTaxDeclarable(database, stored)) return notDeclarable;
         // Rules 20, 25 — what this tick told the commune, once: a tick repeated from a stale tab changes nothing.
         financeWrites.stampDeclaredAt(database, id);
-        if (hasDeclaredRowColumn && !stored.touristTaxDeclaredAt) {
+        if (!stored.touristTaxDeclaredAt) {
           // Rule 26 — the row this tick tells the commune, kept: the stay's tax may move afterwards, the declared part never does.
           const main = ctx.model.getTouristTaxRows({ start: '0000-01-01', endExclusive: '9999-12-31', onlyReservationId: id }).find((r) => !r.addedGuestsRow);
           if (main) {
@@ -693,16 +671,14 @@ function buildFinanceTouristTax(ctx) {
             }), id);
           }
         }
-        if (hasAddedGuestsTax && !stored.touristTaxDeclaredAt) {
+        if (!stored.touristTaxDeclaredAt) {
           const heldAddition = Number(stored.complementPaid || 0) ? round2(Number(stored.touristTaxAddedGuestsAmount || 0)) : 0;
           financeWrites.setDeclaredWithAddedAmount(database, heldAddition, id);
         }
       } else {
         financeWrites.clearDeclaredAt(database, id);
-        if (hasDeclaredRowColumn) financeWrites.clearDeclaredRow(database, id);
-        if (hasAddedGuestsTax) {
-          financeWrites.clearDeclaredWithAddedAmount(database, id);
-        }
+        financeWrites.clearDeclaredRow(database, id);
+        financeWrites.clearDeclaredWithAddedAmount(database, id);
       }
       const declaredAt = database.prepare('SELECT touristTaxDeclaredAt FROM read_reservations WHERE id = ?').get(id).touristTaxDeclaredAt || null;
       return { ok: true, data: { declaredAt } };
