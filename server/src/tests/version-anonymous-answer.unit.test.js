@@ -24,3 +24,10 @@ test('rule 34 — a signed-in session or the console\'s secret header gets the c
   assert.equal(console_.commitSha, 'abc123');
   assert.equal(console_.startedAt, 't');
 });
+
+test('rule 34 — a caller on the loopback (the reverse proxy on the same host) is anonymous like any other', () => {
+  let body;
+  const loopback = { query: {}, headers: {}, ip: '127.0.0.1', socket: { remoteAddress: '127.0.0.1' } };
+  buildVersionHandler({ ...deps, isSignedIn: () => false })(loopback, { json: (b) => { body = b; } });
+  assert.deepEqual(body, { version: '3.10.1' });
+});
