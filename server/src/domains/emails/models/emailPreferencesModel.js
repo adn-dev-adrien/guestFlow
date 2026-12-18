@@ -14,6 +14,7 @@
 
 const emailPreferencesWrites = require('../../clients/models/emailPreferencesWritesModel');
 const { generateToken, tokensMatch } = require('../../../shared/publicDevisToken');
+const { exportDefaultModel } = require('../../../shared/exportDefaultModel');
 
 function buildModel(database) {
   function ensureToken(clientId) {
@@ -49,18 +50,4 @@ function unsubscribeUrl(publicUrl, token) {
   return `${base}/preferences/emails?t=${encodeURIComponent(token)}`;
 }
 
-const defaultModel = (() => {
-  try {
-    return buildModel(require('../../../database'));
-  } catch {
-    return null;
-  }
-})();
-
-if (defaultModel) {
-  defaultModel.buildModel = buildModel;
-  defaultModel.unsubscribeUrl = unsubscribeUrl;
-  module.exports = defaultModel;
-} else {
-  module.exports = { buildModel, unsubscribeUrl };
-}
+exportDefaultModel(module, buildModel, () => require('../../../database'), { unsubscribeUrl });

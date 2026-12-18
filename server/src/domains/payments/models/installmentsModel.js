@@ -26,6 +26,7 @@
 const { parsePaidSplit } = require('../utils/installmentPaidSplit');
 const { syncStay: syncAllocations } = require('../utils/paymentAllocationsSync');
 const stayInstallmentWritesModel = require('../../reservations/models/stayInstallmentWritesModel');
+const { exportDefaultModel } = require('../../../shared/exportDefaultModel');
 
 function buildModel(database) {
   const COLS = 'id, reservationId, number, dueDate, amountCents, paid, paidDate, paidMethod, requestedAt, dateEdited, amountEdited, addedCents';
@@ -190,17 +191,4 @@ function buildModel(database) {
   };
 }
 
-const defaultModel = (() => {
-  try {
-    return buildModel(require('../../../database'));
-  } catch {
-    return null;
-  }
-})();
-
-if (defaultModel) {
-  defaultModel.buildModel = buildModel;
-  module.exports = defaultModel;
-} else {
-  module.exports = { buildModel };
-}
+exportDefaultModel(module, buildModel, () => require('../../../database'));

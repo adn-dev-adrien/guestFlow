@@ -14,6 +14,7 @@
  */
 
 const { encrypt, safeDecrypt } = require('../utils/encryption');
+const { exportDefaultModel } = require('../../../shared/exportDefaultModel');
 
 function buildModel(database) {
   const getStmt = database.prepare('SELECT value FROM plugin_settings WHERE plugin_id = ? AND key = ?');
@@ -76,13 +77,4 @@ function buildModel(database) {
   };
 }
 
-const defaultModel = (() => {
-  try { return buildModel(require('../../../database')); } catch { return null; }
-})();
-
-if (defaultModel) {
-  defaultModel.buildModel = buildModel;
-  module.exports = defaultModel;
-} else {
-  module.exports = { buildModel };
-}
+exportDefaultModel(module, buildModel, () => require('../../../database'));

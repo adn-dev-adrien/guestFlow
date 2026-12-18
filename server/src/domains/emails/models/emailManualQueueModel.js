@@ -18,6 +18,7 @@
  *                                       plus the most recent `sent` `lastSentAt` per pair
  */
 
+const { exportDefaultModel } = require('../../../shared/exportDefaultModel');
 function buildModel(database) {
   // INSERT OR IGNORE → idempotent on the (templateId, reservationId, occurrenceKey) primary key.
   const addStmt = database.prepare(`
@@ -86,17 +87,4 @@ function buildModel(database) {
   return { add, remove, has, listEnriched };
 }
 
-const defaultModel = (() => {
-  try {
-    return buildModel(require('../../../database'));
-  } catch {
-    return null;
-  }
-})();
-
-if (defaultModel) {
-  defaultModel.buildModel = buildModel;
-  module.exports = defaultModel;
-} else {
-  module.exports = { buildModel };
-}
+exportDefaultModel(module, buildModel, () => require('../../../database'));

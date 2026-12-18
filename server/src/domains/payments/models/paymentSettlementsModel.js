@@ -33,6 +33,7 @@ const { parseGroup } = require('../../pricing/utils/arrivalPaymentGroup');
 const { soldeBooksShareOf } = require('../../pricing/utils/touristTaxBooksHeld');
 const { parseNotes } = require('../../pricing/utils/midStayExtras');
 const stayPaymentWritesModel = require('../../reservations/models/stayPaymentWritesModel');
+const { exportDefaultModel } = require('../../../shared/exportDefaultModel');
 
 const PAID_FLAG = {
   deposit: ['depositPaid', 'depositPaidCash'],
@@ -234,17 +235,4 @@ function buildModel(database) {
   return { listFor, findById, listForTarget, insert, replace, removeForTarget, sync, syncAll, projectedAggregates, droppedBy };
 }
 
-const defaultModel = (() => {
-  try {
-    return buildModel(require('../../../database'));
-  } catch {
-    return null;
-  }
-})();
-
-if (defaultModel) {
-  defaultModel.buildModel = buildModel;
-  module.exports = defaultModel;
-} else {
-  module.exports = { buildModel };
-}
+exportDefaultModel(module, buildModel, () => require('../../../database'));

@@ -27,6 +27,7 @@ const { todayIso: localTodayIso } = require('../../../shared/localDate');
 const { EVENT_TRIGGERED_STABLE_KEYS } = require('../utils/defaultEmailTemplatesRegistry');
 const { registerDirectChannelSql } = require('../../catalogue/utils/platformNameFormat');
 const { installmentLabel } = require('../../pricing/utils/installmentPlan');
+const { exportDefaultModel } = require('../../../shared/exportDefaultModel');
 
 const INSTALLMENT_STABLE_KEY = 'installment_request';
 
@@ -459,17 +460,4 @@ function buildModel(database) {
 buildModel.STAY_RETENTION_DAYS = STAY_RETENTION_DAYS;
 buildModel.OUTSIDE_STAY_RETENTION_DAYS = OUTSIDE_STAY_RETENTION_DAYS;
 
-const defaultModel = (() => {
-  try {
-    return buildModel(require('../../../database'));
-  } catch {
-    return null;
-  }
-})();
-
-if (defaultModel) {
-  defaultModel.buildModel = buildModel;
-  module.exports = defaultModel;
-} else {
-  module.exports = { buildModel };
-}
+exportDefaultModel(module, buildModel, () => require('../../../database'));

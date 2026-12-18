@@ -23,6 +23,7 @@
  */
 
 const { POST_STAY_STABLE_KEYS } = require('../../reservations/utils/guestEmailSequence');
+const { exportDefaultModel } = require('../../../shared/exportDefaultModel');
 
 const RESEND_MARK = ':resend:';
 
@@ -124,17 +125,4 @@ function buildModel(database) {
   return { claim, markSent, markFailed, recordOutsideSend, findByKey, findByKeys, nextResendKey, countPostStayContacts, listStaleClaims };
 }
 
-const defaultModel = (() => {
-  try {
-    return buildModel(require('../../../database'));
-  } catch {
-    return null;
-  }
-})();
-
-if (defaultModel) {
-  defaultModel.buildModel = buildModel;
-  module.exports = defaultModel;
-} else {
-  module.exports = { buildModel };
-}
+exportDefaultModel(module, buildModel, () => require('../../../database'));
