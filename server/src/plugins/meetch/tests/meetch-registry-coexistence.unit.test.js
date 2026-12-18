@@ -2,6 +2,11 @@
 // bundled plugin registers, installed or not: Meetch must price next to a Neat that is registered but not installed,
 // and the core uses the first LIVE processor when both are.
 const test = require('node:test');
+const { requirePlugins } = require('../../sdk/testing');
+
+// Reads the neat plugin (plugin removal matrix, rules 3-4).
+if (!requirePlugins(['neat'])) return;
+
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
