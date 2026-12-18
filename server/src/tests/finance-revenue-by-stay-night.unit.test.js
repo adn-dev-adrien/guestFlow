@@ -63,7 +63,6 @@ test('rule 13 — the pace\'s night split is the weighted one', () => {
 });
 
 function withNights(db, id, startDate, prices) {
-  db.exec('CREATE TABLE IF NOT EXISTS reservation_nights (reservationId INTEGER, date TEXT, price REAL DEFAULT 0)');
   weights(startDate, prices).forEach((n) => db.prepare('INSERT INTO reservation_nights (reservationId, date, price) VALUES (?, ?, ?)').run(id, n.date, n.price));
 }
 
