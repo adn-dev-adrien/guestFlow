@@ -1,4 +1,4 @@
-// specs/devis/devis-send-by-email.md rules 6, 6a, 7 — the mail is the site_quote template named « Devis »; each link sits under the choice it pays in the default quote text (FR and EN, with and
+// specs/devis/devis-send-by-email.md rules 6, 6a, 7, 10a — the mail is the site_quote template named « Devis »; each link sits under the choice it pays in the default quote text (FR and EN, with and
 // without provider), and the boot step swaps a verbatim previous block, leaves an edited body, runs twice without change.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
@@ -69,4 +69,8 @@ test('rule 6a — an edited body and an edited name are left alone', () => {
 test('rules 6, 7 — the quote template is the one named « Devis », with its when line', () => {
   assert.equal(quote.name, 'Devis');
   assert.match(require('../domains/emails/utils/templateWhen').templateWhenLabel(quote), /ou depuis la fiche d'un devis/);
+});
+
+test('rule 10a — the quote template is core: no plugin owns it, so it is listed and sendable with website-booking off', () => {
+  assert.deepEqual(require('../domains/emails/utils/defaultEmailTemplatesRegistry').pluginsOfTemplate('site_quote'), []);
 });
