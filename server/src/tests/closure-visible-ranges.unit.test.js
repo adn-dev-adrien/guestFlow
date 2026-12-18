@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb, property } = require('./testDb');
 
 const propertiesModel = require('../domains/catalogue/models/propertiesModel');
 
@@ -36,24 +36,8 @@ test('subtractClosuresFromRanges: trims, splits, drops — and keeps per-range o
 });
 
 function createDb() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
-    CREATE TABLE pricing_rules (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, label TEXT, pricePerNight REAL,
-      pricingMode TEXT, progressiveTiers TEXT, dateRanges TEXT, color TEXT, startDate TEXT, endDate TEXT,
-      minNights INTEGER, seasonKey TEXT, seasonRank INTEGER, netTargetPerNight REAL, extraGuestPrice REAL,
-      extraGuestNetTarget REAL, maxNights INTEGER, changeoverArrival INTEGER, changeoverDeparture INTEGER);
-    CREATE TABLE establishment_closures (id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER,
-      label TEXT NOT NULL DEFAULT '', startDate TEXT NOT NULL, endDate TEXT NOT NULL);
-    CREATE TABLE documents (id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, type TEXT, name TEXT, filePath TEXT);
-    CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE ical_sources (id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, name TEXT, url TEXT,
-      platformKey TEXT, platformLabel TEXT, platformColor TEXT, isActive INTEGER,
-      collectsTouristTax INTEGER NOT NULL DEFAULT 1, touristTaxRemittedByPlatform INTEGER NOT NULL DEFAULT 1,
-      lastSyncAt TEXT, lastSyncStatus TEXT, lastSyncMessage TEXT, lastImportedCount INTEGER, createdAt TEXT, updatedAt TEXT);
-  `);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Lodge')").run();
+  const db = testDb();
+  property(db, { id: 1, name: 'Lodge' });
   return db;
 }
 

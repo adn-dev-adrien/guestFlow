@@ -7,7 +7,7 @@ const reservationsModel = require('../domains/reservations/models/reservationsMo
 const { buildController } = require('../domains/dashboard/controllers/dashboardController');
 const { createContext } = require('../plugins/sdk/createContext');
 const { SDK_VERSION } = require('../plugins/sdk/version');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, reservation } = require('./testDb');
 
 // specs/planning/dashboard-ical-new-reservations.md (amendment 2026-12-01) — rules 12, 14, 15: the contributors of the live plugins
 // (`ctx.newBookings`, SDK 2.52.0), merged with the stays into one list, newest first, every row carrying its own path.
@@ -82,15 +82,8 @@ test('rule 12 — the controller asks the contributors for the last 24 hours', (
 });
 
 test('rule 14 — a stay row carries kind, key and the path of its fiche', () => {
-  const Database = require('better-sqlite3');
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, propertyId INTEGER, clientId INTEGER, startDate TEXT, endDate TEXT, platform TEXT,
-      sourceType TEXT, sourcePlatformKey TEXT, sourceIcalSourceId INTEGER, requestOrigin TEXT, convertedReservationId INTEGER, createdAt TEXT);`);
-  db.prepare("INSERT INTO reservations (id, kind, sourceType, platform, createdAt) VALUES (5, 'reservation', 'manual', 'direct', datetime('now'))").run();
+  const db = testDb();
+  reservation(db, { id: 5, kind: 'reservation', sourceType: 'manual', platform: 'direct', createdAt: new Date().toISOString().slice(0, 19).replace('T', ' ') });
   const [row] = reservationsModel.create(db).listNewReservations();
   assert.equal(row.kind, 'stay');
   assert.equal(row.key, 'reservation:5');

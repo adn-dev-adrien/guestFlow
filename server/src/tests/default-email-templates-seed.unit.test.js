@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { testDb } = require('./testDb');
 
 const { ensureDefaultEmailTemplates } = require('../domains/emails/models/defaultEmailTemplatesSeed');
 const { DEFAULT_TEMPLATES, PAYMENT_STABLE_KEYS } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
@@ -10,21 +11,7 @@ const { DEFAULT_TEMPLATES, PAYMENT_STABLE_KEYS } = require('../domains/emails/ut
 const SILENT = { log() {} };
 
 function freshDb() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE email_templates (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      stableKey TEXT UNIQUE,
-      name TEXT NOT NULL,
-      subject TEXT NOT NULL,
-      body TEXT NOT NULL,
-      dayOffset INTEGER NOT NULL,
-      sendMode TEXT NOT NULL DEFAULT 'manual',
-      enabled INTEGER NOT NULL DEFAULT 1,
-      createdAt TEXT DEFAULT (datetime('now')),
-      updatedAt TEXT DEFAULT (datetime('now'))
-    );
-  `);
+  const db = testDb();
   return db;
 }
 
@@ -77,6 +64,7 @@ test('a deleted seeded row is re-inserted on the next boot', () => {
 
 test('missing schema (no stableKey column) → silent skip, no crash', () => {
   const db = new Database(':memory:');
+  // legacy schema: the subject is an email_templates table that lacks the stableKey column
   db.exec('CREATE TABLE email_templates (id INTEGER PRIMARY KEY)');
   const result = ensureDefaultEmailTemplates(db, { logger: SILENT });
   assert.equal(result.action, 'skipped-schema');
