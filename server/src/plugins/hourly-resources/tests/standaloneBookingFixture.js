@@ -10,6 +10,7 @@ const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const { createTables } = require('../migrations');
 const DDL = `
+  -- legacy schema: session-move-lock-*-booking tests (not migrated here) ALTER this hand-built resources table and cannot run on the real one
   CREATE TABLE IF NOT EXISTS reservations (id INTEGER PRIMARY KEY);
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
   CREATE TABLE clients (
