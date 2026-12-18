@@ -194,8 +194,9 @@ arrives.
 
    A listener runs the pass in the background and never on the request path.
 10. **Settings.**
-    - The 13 `neat*` columns of `app_settings` are copied once into `plugin_settings` by the migration
-      `settings_from_app_settings_v1`, under the same names. The secret is copied as its stored blob.
+    - The 13 `neat*` settings live in `plugin_settings`, the secret as its stored blob. *(The one-time copy
+      from the `app_settings` columns, `settings_from_app_settings_v1`, has run in production and was
+      deleted with the columns, 2026-12-18; specs/tech/prune-run-migrations.md.)*
     - The secret `neatClientSecretEncrypted` is declared secret.
     - The generic `PUT /api/plugins/neat/settings` refuses every key: the Neat card and its
       discovery/selection/mapping flow write them, with their validation (feature spec §4.3).
@@ -412,7 +413,7 @@ specific (one plugin, one line). The slot is generic. `client/src/services/plugi
 - **`plugin_settings`** (`neat`): the 13 Neat keys, one of them secret.
 - **`neat_subscriptions`, `neat_price_cache`**: unchanged columns. They are now created by the plugin
   migration `tables_v1`, and dropped on erase.
-- **`app_settings`**: the 13 `neat*` columns stay, unread, and are emptied on erase.
+- **`app_settings`**: the 13 `neat*` columns are dropped (2026-12-18).
 - **`user_push_prefs.neat`**: unchanged, core.
 - **Migration note** in `changelog.d/migration--plugins-phase-3b-neat.md`.
 

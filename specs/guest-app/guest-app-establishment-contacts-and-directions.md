@@ -117,21 +117,10 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
 15. **Core columns** (`database.js`, `tryAddAppSettingsCol`): `guestContactsJson TEXT NOT NULL DEFAULT '[]'`,
     `arrivalName TEXT NOT NULL DEFAULT ''`, `arrivalGooglePlaceId TEXT NOT NULL DEFAULT ''`. Nothing secret, no
     encryption.
-16. **Copy, one-shot** — guest-app migration `establishment_shared_facts_v1`, recorded by id, through
-    `sdk.coreModule('settingsModel')`, **filling only an empty target** (an operator who typed in Réglages first is
-    never overwritten):
-    - contacts: every `lodging` instance's `contacts` (properties in their display order), then every `bath`
-      instance's, read from `guest_app_subject_values`; duplicates (same trimmed lower-case name and same phone
-      digits, a French number compared by its international digits (phoneDigits.internationalDigits), rule 20) collapse into the first, whose empty fields take the later ones' values; more than 20 distinct → the
-      first 20, the rest named in the update log;
-    - `arrivalName`, `arrivalGooglePlaceId` copied as they are;
-    - position: `arrivalPosition`, normalised to « lat, lng », goes to `companyPosition` when that is empty; when both
-      are set and differ, **the arrival point wins** (pending Q4) and the former `companyPosition` is written to the
-      update log;
-    - modules: nothing to write — `readModules` inserts `comeToEstate`, on, after its nearest neighbour.
-17. **Nothing is deleted.** The `contacts` key of the subject values and the plugin settings `arrival*` and
-    `estatePosition` stay, unread: going back to 4.23.x reads exactly what it read. They are removed by a later
-    release, on their own line of the changelog.
+16. *(Retired 2026-12-18 — the one-shot copy `establishment_shared_facts_v1` has run in production and was deleted; specs/tech/prune-run-migrations.md.)*
+    > **Sans test** — retired rule
+17. *(Retired 2026-12-18 — it described what that copy left in place; the copy is gone; specs/tech/prune-run-migrations.md.)*
+    > **Sans test** — retired rule
 18. **Independent of the drop of subject-interface rule 25.** This spec reads only `guest_app_subject_values`, never
     `guest_app_lodgings.contactsJson` or `guest_app_bath_spaces`; the release that drops those can ship before, with
     or after this one. Rule 25's save mirror no longer carries contacts the Studio no longer writes: the mirror keeps
@@ -141,19 +130,15 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
     and « Mon bain » shows « Appeler », « WhatsApp » and « E-mail » for each contact that has the field, not only the call
     button. The links are built **on the server**, once, in `establishmentFacts.guestContactsOf` through the booklet's
     `contactView` (same shapes as the booklet's `contact` block): `telUrl` (`tel:` + digits), `whatsappUrl`
-    (`https://wa.me/<international digits>`: _loop December R2, 2026-12-09_ — `+` and `00` dropped, a 10-digit number starting with 0 read as French → `33` + the 9 digits, `+44 …` kept; _loop r3, 2026-12-09_ — a bracketed trunk 0 (« +33 (0)6 12 34 56 78 ») is dropped before the digits are read, only behind a country prefix (« (0)6 12 34 56 78 » stays French → 33612345678), so it gives the same `wa.me/33612345678` and the same duplicate key as « 06 12 34 56 78 »; one helper, `phoneDigits.internationalDigits`, shared with rule 20's duplicate key), `mailto` (`mailto:<address>`), each absent when its field is empty. The guest app builds
+    (`https://wa.me/<international digits>`: _loop December R2, 2026-12-09_ — `+` and `00` dropped, a 10-digit number starting with 0 read as French → `33` + the 9 digits, `+44 …` kept; _loop r3, 2026-12-09_ — a bracketed trunk 0 (« +33 (0)6 12 34 56 78 ») is dropped before the digits are read, only behind a country prefix (« (0)6 12 34 56 78 » stays French → 33612345678), so it gives the same `wa.me/33612345678` and the same duplicate key as « 06 12 34 56 78 »; one helper, `phoneDigits.internationalDigits`, shared with `contactView`'s links), `mailto` (`mailto:<address>`), each absent when its field is empty. The guest app builds
     no URL: `LodgingContacts` hands the list to `ContactBlock` as it is. The pinned guest payloads
     (`guest-payloads-studio-refactor`) were recorded again for exactly this (a contact gains its links), and nothing else.
-20. **The migration copies only what Réglages would accept.** Each copied row goes through `validateGuestContacts`: a
-    refused field (e-mail that is not an address, a value over its limit) is emptied; a row whose name is refused is not
-    copied; both are counted in the migration's log line. A phone stored as a number is kept, as its string. When the
-    core columns are missing the migration **throws** instead of returning: the runner then does not record it and the copy
-    runs again at the next start (the plugin stays off until then, as for any failed migration).
+20. *(Retired 2026-12-18 — the validation belonged to the deleted copy `establishment_shared_facts_v1`; specs/tech/prune-run-migrations.md.)*
+    > **Sans test** — retired rule
 21. **One helper for every `tel:` and `wa.me` link of the guest app** _(2026-12-09, loop December 2, guest-app-stay-b1 / -b4, maps-sw-b0; extends rule 19)_.
     `phoneDigits.telDigits` builds the `tel:` link of a contact (`booklet.contactView`) and of a Pratique place (`places`): `+` and digits as typed, the trunk 0
     dropped behind a country code, bracketed (« +33 (0)6 … », « 0033 (0)6 … ») or not (« +33 06 … », « 0033 06 … » — a French number: `33` then 0 then 9 digits),
-    a bare « (0)6 … » read as national, a short number (« 15 », « 112 ») left as it is (never turned into `tel:+15`). `internationalDigits` (the `wa.me` link and rule 20's
-    duplicate key) applies the same unbracketed rule, so « +33 06 12 34 56 78 » opens `wa.me/33612345678`. Tests: `guest-app-phone-links.unit.test.js` (5).
+    a bare « (0)6 … » read as national, a short number (« 15 », « 112 ») left as it is (never turned into `tel:+15`). `internationalDigits` (the `wa.me` link) applies the same unbracketed rule, so « +33 06 12 34 56 78 » opens `wa.me/33612345678`. Tests: `guest-app-phone-links.unit.test.js` (5).
 22. **The « appelez-nous » sheets are not the tile** _(owner decision, 2026-12-09, loop December 2, guest-app-stay-b3; refines rule 4)_. The arrival-hour and bath-move sheets
     say « appelez-nous » and open « Nous contacter »: `GET /lodging` carries the shared contacts list for a **stay or pre-arrival session** whatever the lodging's
     « Urgences & contacts » switch says (the tile itself stays gated by the switch and the list's prerequisite, rule 4; a visitor or a bath session keeps the
@@ -198,7 +183,6 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
 | guest-app | `server/src/plugins/guest-app/controllers/lodgingsController.js`, `server/src/plugins/guest-app/controllers/bathAdminController.js` | T | `contacts` refused (rule 6) |
 | guest-app | `server/src/plugins/guest-app/studio/establishmentSubject.js`, `server/src/plugins/guest-app/controllers/studioSettingsController.js` | T | Pratique: no « Venir au domaine » section; `estatePosition` / `arrival*` out of `KEYS` (rules 9-10) |
 | guest-app | `server/src/plugins/guest-app/controllers/placesController.js`, `server/src/plugins/guest-app/places.js` | T | Centre = `companyPosition`, else `DEFAULT_ESTATE` (rule 10) |
-| guest-app | `server/src/plugins/guest-app/migrations.js` | T | `establishment_shared_facts_v1` (rules 16-17, 20): validation, French phone key, throws without the core columns |
 | guest-app | `server/src/plugins/guest-app/manifest.json` | T | MINOR bump (1.23.0), French changelog, « Demande le SDK 2.70.0 de GuestFlow. » |
 | sdk | `server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/coreModuleHistory.json` | T | `settingsValidation#validateGuestContacts` joins the contract (rule 20, the migration calls it): an added name is an SDK MINOR, SDK 2.70.0 (`server/src/plugins/sdk/version.js`) |
 

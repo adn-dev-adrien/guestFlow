@@ -113,23 +113,10 @@ data already stored.
 
 ### 3.4 The data already stored
 
-14. **A one-time migration gives every outside visitor a client.** Idempotent, in the plugin's
-    `migrations.js`, inside one transaction. For each booking with `reservationId IS NULL AND clientId
-    IS NULL`:
-    - the client of its sale (`saleRef = 'standalone:<id>'`), when it is a real client (not « Passage »), is linked first — a sale on a client already says who the guest is, even when two clients share an e-mail;
-    - otherwise e-mail = the `customerEmail` of that sale when there is one;
-    - an existing, non-« Passage » client with that e-mail (exactly one) → linked;
-    - otherwise a client is created: name split as rule 11 (an empty name gives the last name
-      « Client séance n° <id> »), `clientPhone`, the e-mail when known;
-    - the booking's sale, when it is still on « Passage » and **not invoiced**, moves to that client;
-      an issued invoice is never touched (accounting);
-    - a history line on the sale: « Fiche client créée à partir de la séance (ancien client sans
-      fiche) ».
-    Two visitor bookings with the same e-mail end on the same client. Two with the same name and no
-    e-mail end on two clients (no guess on a name: homonyms).
-14b. **A visitor without e-mail is matched by phone.** When the sale gives no e-mail, an existing
-    non-« Passage » client whose phone (digits, `+33` read as `0`) and last name both equal the
-    visitor's — exactly one — is linked instead of creating a second record. A name alone never links.
+14. *(Retired 2026-12-18 — the one-time migration that gave every stored outside visitor a client has run in production and was deleted with the plugin's past migrations; specs/tech/prune-run-migrations.md.)*
+    > **Sans test** — retired rule
+14b. *(Retired 2026-12-18 — the phone match belonged to the deleted visitor migration of rule 14; specs/tech/prune-run-migrations.md.)*
+    > **Sans test** — retired rule
 15. _(Production one-off, not a feature: not built here — done by hand after installation.)_ **One known duplicate is merged after installation** _(Adrien, 2026-12-10)_. Charlotte K. holds a
     devis in progress and a bath session: if, once rule 14 has run, she has two client records, they are
     merged into the **devis's record**. Every booking, reservation, sale and document of the other
@@ -185,8 +172,8 @@ data already stored.
     of the labels (`calendarItemsModel`, `planningCardsModel`, `newBookings`, `sessionAccess`,
     `invoiceMail`, `ficheModel`, `bookingsModel`).
 21. **A client named by an outside session cannot be deleted** _(2026-12-10, loop 2 r4, hourly-resources-e1)_. `resource_bookings.clientId` is `ON DELETE SET NULL` and rule 1 refuses every later write of a session without a client, so the guarded delete of the Clients page (`clientsModel.deletionBlocker`, through `utils/deletionGuard.outsideSessionClientBlocker`) refuses a client any session outside a stay names, paid or not, on any date: « Ce client a une séance hors séjour : changez d’abord son client. ». The booking keeps its `clientId`. The other client cleanups already keep such clients (`noResourceBookingSql`).
-22. **One e-mail check for the session** _(2026-12-10, loop 2 r4, hourly-resources-e2)_. « A valid e-mail » in rule 3 and in the migration of rule 14 is the core check of rule 11a (`emailAddress.isValidEmailAddress`, SDK 2.72.0): `a@b.c` is accepted everywhere, `a<b@x.fr` or an address with a comma refused everywhere; the plugin holds no pattern of its own.
-23. **A single word is the first name** _(2026-12-10, loop 2 r4, hourly-resources-e5)_. `namesOf` (migration of rule 14, `bookOutside`) reads a one-word name as the first name, last name empty (rule 11's « single word is the last name » is amended): « Léa » → Léa / ''. The phone match of rule 14b compares the word with the candidate's last or first name. A client with no first name is greeted by its last name (`sessionAccess.sessionOf().firstName`, read by « Mon bain », the gate-key alert and the link mail), never by a stored placeholder: « Client séance n° <id> » or the gift voucher use's « Bénéficiaire du bon cadeau » (`clientNames.isPlaceholderName`, one list; _2026-12-10, round 4 pass 4, hourly-resources-e5 regression_). Rows already migrated are not rewritten.
+22. **One e-mail check for the session** _(2026-12-10, loop 2 r4, hourly-resources-e2)_. « A valid e-mail » in rule 3 is the core check of rule 11a (`emailAddress.isValidEmailAddress`, SDK 2.72.0): `a@b.c` is accepted everywhere, `a<b@x.fr` or an address with a comma refused everywhere; the plugin holds no pattern of its own.
+23. **A single word is the first name** _(2026-12-10, loop 2 r4, hourly-resources-e5)_. `namesOf` (`bookOutside`) reads a one-word name as the first name, last name empty (rule 11's « single word is the last name » is amended): « Léa » → Léa / ''. A client with no first name is greeted by its last name (`sessionAccess.sessionOf().firstName`, read by « Mon bain », the gate-key alert and the link mail), never by a stored placeholder: « Client séance n° <id> » or the gift voucher use's « Bénéficiaire du bon cadeau » (`clientNames.isPlaceholderName`, one list; _2026-12-10, round 4 pass 4, hourly-resources-e5 regression_).
 
 24. **A bath invoice's e-mail greets nobody for a placeholder client** _(2026-12-10, loop 2 r4, misc-e0; reads rule 23)_. `invoiceMail.find` greeted by the first word of the client's full name when he had no first name, so « Bénéficiaire du bon cadeau » and « Client séance n° 12 » opened « Bonjour Bénéficiaire » / « Bonjour Client ». A name `clientNames.isPlaceholderName` recognises greets nobody, as in « Mon bain », the key alert and the link e-mail (`sessionAccess`). Test: `plugins/hourly-resources/tests/invoice-mail-placeholder-greeting.unit.test.js`.
 
@@ -204,7 +191,6 @@ data already stored.
 | plugin model | `server/src/plugins/hourly-resources/visitModel.js` | T | Rule 20: `customerOf` = the booking's client; payment-link e-mail from the client |
 | plugin model | `server/src/plugins/hourly-resources/invoicing.js` | T | Rule 20: billing from the client record only |
 | plugin readers | `server/src/plugins/hourly-resources/ficheModel.js`, `server/src/plugins/hourly-resources/calendarItemsModel.js`, `server/src/plugins/hourly-resources/planningCardsModel.js`, `server/src/plugins/hourly-resources/newBookings.js`, `server/src/plugins/hourly-resources/sessionAccess.js`, `server/src/plugins/hourly-resources/invoiceMail.js`, `server/src/plugins/hourly-resources/dayEvents.js` | T | Rule 20: name, phone and e-mail from the client |
-| plugin migration | `server/src/plugins/hourly-resources/migrations.js` | T | Rule 14: the one-time visitor → client migration |
 | SDK | `server/src/plugins/sdk/coreServices.js` | T | Rule 12: `clients.findOrCreate(payload, { reuseByEmail, fillEmpty: true, rename, source })` completes empty fields of a reused record, replaces its name when `rename` and another is typed (SDK 2.72.0) |
 | `server/src/domains/clients/models/` | `server/src/domains/clients/models/clientsModel.js` | T | `fillEmpty(id, fields)` — writes only the columns that are empty |
 | `server/src/domains/clients/utils/` | `server/src/domains/clients/utils/clientValidation.js` | — | Unchanged (e-mail format) |
@@ -261,10 +247,8 @@ helper sit in the normal field order, no new row.
 - **Server** (`server/src/plugins/hourly-resources/tests/outside-booking-client-record.unit.test.js`):
   rules 1-3 refusals (no client, client without e-mail, invalid e-mail), stay session unaffected (4);
   `bookOutside` creates / reuses by e-mail case-insensitively / fills only empty fields / sells to the
-  client (11-13); migration: sale e-mail reused, created client, name split and empty name, uninvoiced
-  sale moved, invoiced sale untouched, idempotent second run, two bookings same e-mail → one client
-  (14); rename + its history line in one transaction, same name ignoring case and accents → no line
-  (12); past session saved without e-mail, today refused (3); phone + last name match, name alone never links (14b).
+  client (11-13); rename + its history line in one transaction, same name ignoring case and accents → no line
+  (12); past session saved without e-mail, today refused (3).
 - **SDK** (`server/src/tests/clients-find-or-create-fill-empty.unit.test.js`): `fillEmpty`.
 - **Client history** (`server/src/tests/client-history.unit.test.js`): each writer leaves one entry with its source; no-op write → no entry; rows built by `clientAudit`; endpoint newest first.
 - **Vitest**: `HistoryPanel.generic.test.jsx` (title, empty text, entry title/source, inline variant), `ClientDialog.history.test.jsx` (edit mode only, folded, fetch on open); existing `HistoryPanel.test.jsx` and the reservation suites unchanged.

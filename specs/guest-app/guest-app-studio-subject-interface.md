@@ -199,13 +199,7 @@ phone preview from the information GuestFlow returns. The Studio holds no subjec
     `guest_app_subject_values` with a JSON object keyed by field key, written only through the engine after
     validation. Composite types keep their own tables (booklet, items, places, media, home blocks, service hours):
     their field handler reads and writes them.
-25. **Migration** (idempotent, in the plugin's `migrations.js`): every `guest_app_lodgings` row becomes
-    `('lodging', propertyId)` with `enabled, heroMediaId, modules, wifi, contacts`; every `guest_app_bath_spaces`
-    row becomes `('bath', resourceId)` with `enabled, heroMediaId, modules, contacts, giftUrl, bookUrl`. Values
-    are copied as they are; the old columns are no longer read and are dropped one release later (`Migration`
-    changelog entry). `lodgingCode` and `bookletSeededAt` are not Studio values and stay in
-    `guest_app_lodgings`. The booklet's `propertyId = -resourceId` scope of a bath is kept, derived by the engine
-    from `(type, id)`.
+25. **The former columns.** *(The one-time copy of `guest_app_lodgings` and `guest_app_bath_spaces` into `guest_app_subject_values` has run in production and was deleted 2026-12-18; specs/tech/prune-run-migrations.md.)* The old columns are no longer read and are dropped one release later (`Migration` changelog entry); until then a save mirrors the values into them. `lodgingCode` and `bookletSeededAt` are not Studio values and stay in `guest_app_lodgings`. The booklet's `propertyId = -resourceId` scope of a bath is kept, derived by the engine from `(type, id)`.
 26. **The establishment keeps its storage** (plugin settings `appName, guestHost, soliomapUrl, soliomapEmbed,
     maxOrderTotal, fulfilment, pickupPlace, estatePosition, arrival*`; tables of service hours, places, media,
     demo links) through its `store`: no data moves.

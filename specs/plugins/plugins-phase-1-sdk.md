@@ -388,9 +388,7 @@ Optional: a plugin that declares nothing reads « Actif ».
 
 25. **Existing database (Solio):**
     - Tables are unchanged. The plugins' migrations only find tables that already exist.
-    - The one-shot migration `plugin_settings_from_app_settings_v1` copies the Météo-France key and the
-      eight Google fields into `plugin_settings`. Secret values are copied as they are, still encrypted.
-    - The old `app_settings` columns stay in place and unread, and are dropped in a later release.
+    - *(Retired 2026-12-18 — the one-shot copy `plugin_settings_from_app_settings_v1` of the Météo-France key and the eight Google fields has run in production, and the old `app_settings` columns are dropped; specs/tech/prune-run-migrations.md.)*
     - Nothing is visible to the user; Google stays connected and weather keeps its key.
 26. **New database:** the five plugins' tables no longer come from `schema.sql` or `database.js`. They
     appear when the plugin is installed.
