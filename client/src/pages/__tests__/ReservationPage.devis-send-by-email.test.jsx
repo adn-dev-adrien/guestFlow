@@ -1,4 +1,4 @@
-// specs/devis/devis-send-by-email.md rules 1-4, 11 — « Envoyer le devis par e-mail » replaces the payment-request button: it saves the fiche,
+// specs/devis/devis-send-by-email.md rules 1-5, 11, 14 — « Envoyer le devis par e-mail » replaces the payment-request button: it saves the fiche,
 // opens the send dialog locked on the quote template (no selector), and after the send shows the toast and re-reads the devis.
 import React from 'react';
 import { vi } from 'vitest';
@@ -88,6 +88,8 @@ test('rule 1 — the devis bar offers « Envoyer le devis par e-mail », not the
   openDevis();
   expect(await screen.findByRole('button', { name: 'Envoyer le devis par e-mail' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Envoyer la demande de paiement' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Envoyer un email' })).toBeNull(); // rule 5 — a devis gets no other template than its quote
+  expect(screen.queryByText('Vérifier le paiement')).toBeNull(); // rule 14
 });
 
 test('rule 1 — the button stays without a payment provider', async () => {

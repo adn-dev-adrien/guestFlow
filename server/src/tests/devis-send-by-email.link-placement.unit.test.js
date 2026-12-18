@@ -1,4 +1,4 @@
-// specs/devis/devis-send-by-email.md rule 6a — each link sits under the choice it pays in the default quote text (FR and EN, with and
+// specs/devis/devis-send-by-email.md rules 6, 6a, 7 — the mail is the site_quote template named « Devis »; each link sits under the choice it pays in the default quote text (FR and EN, with and
 // without provider), and the boot step swaps a verbatim previous block, leaves an edited body, runs twice without change.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
@@ -64,4 +64,9 @@ test('rule 6a — an edited body and an edited name are left alone', () => {
   const own = seed('Texte à moi', 'Mine', 'Mon devis');
   assert.equal(runQuoteChoicesLinkPlacementMigration(own).updated, false);
   assert.deepEqual(read(own), { name: 'Mon devis', body: 'Texte à moi', bodyEn: 'Mine' });
+});
+
+test('rules 6, 7 — the quote template is the one named « Devis », with its when line', () => {
+  assert.equal(quote.name, 'Devis');
+  assert.match(require('fs').readFileSync(require.resolve('../domains/emails/utils/templateWhen'), 'utf8'), /15 minutes après une demande du site, ou depuis la fiche d'un devis/);
 });
