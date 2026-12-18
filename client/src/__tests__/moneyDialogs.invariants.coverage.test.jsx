@@ -42,7 +42,7 @@ function filesOf(dir) {
 
 // Each member and the families whose generated runs drive it (a shared piece: every family that draws it).
 const TENDERS = ['counter', 'visit', 'departure', 'sas', 'note', 'fiche'];
-const PREVIEWS = ['counter', 'visit', 'departure', 'sas', 'note', 'penalty', 'reconciliation'];
+const PREVIEWS = ['counter', 'visit', 'departure', 'sas', 'note', 'penalty', 'refund', 'reconciliation'];
 const MEMBERS = {
   'components/StandaloneSaleDialog.jsx': ['counter'],
   'components/AddProductDialog.jsx': ['product'],
@@ -52,6 +52,7 @@ const MEMBERS = {
   'components/reservation/PaymentMarkForm.jsx': ['fiche'],
   'components/reservation/MidStayNoteDialog.jsx': ['note'],
   'components/reservation/PlatformPenaltyDialog.jsx': ['penalty'],
+  'components/reservation/RefundDialog.jsx': ['refund'],
   'hooks/useLatestPreview.js': PREVIEWS,
   'hooks/useMoneyCommit.jsx': [...new Set([...PREVIEWS, ...TENDERS])],
   'plugins/hourly-resources/BookingPaymentFields.jsx': ['visit'],
@@ -75,6 +76,7 @@ const RENDERS = {
   sas: ['renderDialog'],
   note: ['MidStayNoteDialog'],
   penalty: ['PlatformPenaltyDialog'],
+  refund: ['RefundDialog'],
   reconciliation: ['SplitSharesDialog', 'LinkTransactionDialog'],
   fiche: ['FinanceSection'],
   product: ['AddProductDialog'],

@@ -434,6 +434,7 @@ function wirePorts() {
     indemnityGivenBack: (...args) => require('../domains/finance/models/refundsModel').indemnityGivenBack(...args),
     vatRateForRow: (...args) => require('../domains/finance/models/vatRegimeModel').rateForRow(...args),
     createRefund: (...args) => require('../domains/finance/controllers/refundsController').create(...args),
+    previewRefund: (...args) => require('../domains/finance/controllers/refundsController').preview(...args),
     removeRefund: (...args) => require('../domains/finance/controllers/refundsController').remove(...args),
     sumOpenLoweredObligations: (...args) => require('../domains/finance/models/stayFinanceReadsModel').sumOpenLoweredObligations(...args),
   });

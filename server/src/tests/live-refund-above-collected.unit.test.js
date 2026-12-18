@@ -16,7 +16,7 @@ test('D10 — nothing collected on a direct stay: a refund is refused with what 
   const res = refund(stay.id, [{ key: ACCOMMODATION, amountTtc: 10 }]);
   assert.equal(res.statusCode, 409);
   assert.equal(res.body.code, 'REFUND_EXCEEDS_COLLECTED');
-  assert.match(res.body.error, /Dépasse l’encaissé \(0,00.€\)/);
+  assert.match(res.body.error, /^Dépasse l’encaissé de 10,00.€\.$/);
   assert.equal(register(stay.id).refunds.length, 0);
 });
 

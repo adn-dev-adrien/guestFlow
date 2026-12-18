@@ -95,6 +95,28 @@ function invalid(code, error, status = 400) {
 }
 
 /**
+ * Rule 51 — the ceiling a line answers to for a means: its refundable part on the caisse interne (or when no collected figure is
+ * known), else what a book refund can still take on it (`availableTtc`). The register ships it as `capByMethod`.
+ */
+function lineCapTtc(line, method) {
+  return isOffBooks(method) || line.availableTtc == null ? line.refundableTtc : line.availableTtc;
+}
+
+/** Rule 5 wording of a line over its ceiling: the excess, or « rien d’encaissé » when the ceiling is 0. */
+function lineExcessRefusal(label, asked, cap) {
+  return invalid('REFUND_EXCEEDS_LINE', cap > 0 ? `${label} : dépasse le remboursable de ${euros(round2(asked - cap))}.` : `${label} : rien d’encaissé sur cette ligne.`, 409);
+}
+
+/** A keyed line may carry a whole `quantity` instead of an amount: `quantity × unit price`, rounded (rule 4). */
+function amountOfRawLine(raw, byKey) {
+  if (!(raw && raw.key) || raw.amountTtc !== undefined || raw.quantity === undefined) return round2(raw && raw.amountTtc);
+  const quantity = Number(raw.quantity);
+  if (!Number.isInteger(quantity) || quantity < 0) return NaN;
+  const billed = byKey.get(String(raw.key));
+  return billed ? round2(quantity * (Number(billed.unitPrice) || 0)) : 0;
+}
+
+/**
  * A refund opened on the trop-perçu (rule 42) cannot exceed what is still over-collected: a double click, a stale tab or a renamed
  * label would otherwise give the same money back twice. `null` when the refund fits, else the refusal (409).
  * @param {{ remainingTtc: number, askedTtc: number, claimedTtc: number }} args  the stored trop-perçu, the free lines' total and the amount the client claimed
@@ -154,7 +176,8 @@ function validateRefundPayload(payload, context) {
   const lines = [];
 
   for (const raw of rawLines) {
-    const amountTtc = round2(raw && raw.amountTtc);
+    const amountTtc = amountOfRawLine(raw, byKey);
+    if (Number.isNaN(amountTtc)) return invalid('REFUND_INVALID_AMOUNT', 'La quantité remboursée doit être un nombre entier');
     if (!(amountTtc > 0)) {
       return invalid('REFUND_INVALID_AMOUNT', 'Chaque ligne remboursée doit porter un montant positif');
     }
@@ -167,11 +190,7 @@ function validateRefundPayload(payload, context) {
       }
       requestedByKey[key] = round2((requestedByKey[key] || 0) + amountTtc);
       if (requestedByKey[key] > billed.refundableTtc) {
-        return invalid(
-          'REFUND_EXCEEDS_LINE',
-          `« ${billed.label} » : le remboursement dépasse le montant restant remboursable (${euros(billed.refundableTtc)})`,
-          409,
-        );
+        return lineExcessRefusal(billed.label, requestedByKey[key], lineCapTtc(billed, method));
       }
       // Quantity is DERIVED from the amount, never trusted from the client: it is what the tourist-tax
       // declaration deducts in nights (spec §3.5 rule 28), so amount and quantity can never disagree.
@@ -213,7 +232,7 @@ function validateRefundPayload(payload, context) {
   if (cancelled) {
     const reachable = round2(cancelled.collectedTtc + Number(cancelled.cashLeftTtc || 0));
     if (totalTtc > reachable) {
-      return invalid('REFUND_EXCEEDS_COLLECTED', `Dépasse l’encaissé (${euros(reachable)}).`, 409);
+      return invalid('REFUND_EXCEEDS_COLLECTED', `Dépasse l’encaissé de ${euros(round2(totalTtc - reachable))}.`, 409);
     }
     const split = splitOnIndemnity(lines, byKey, cancelled, method === OFF_BOOKS_METHOD);
     if (split.error) return split;
@@ -224,15 +243,16 @@ function validateRefundPayload(payload, context) {
   }
   // Rule 50 (D10) — on a live stay too, a book refund never exceeds what was collected: money never received cannot go back.
   if (!cancelled && !isOffBooks(method) && liveCollectedTtc != null && totalTtc > round2(liveCollectedTtc)) {
-    return invalid('REFUND_EXCEEDS_COLLECTED', `Dépasse l’encaissé (${euros(Math.max(0, round2(liveCollectedTtc)))}).`, 409);
+    return invalid('REFUND_EXCEEDS_COLLECTED', `Dépasse l’encaissé de ${euros(round2(totalTtc - round2(liveCollectedTtc)))}.`, 409);
   }
   // Rule 51 (D15) — within that total, a line gives back what it collected. Free lines answer to the total alone.
   if (!cancelled && !isOffBooks(method)) {
     const refused = (left) => invalid('REFUND_EXCEEDS_LINE_COLLECTED', left > 0 ? `Disponible sur cette ligne : ${euros(left)}.` : 'Rien d’encaissé sur cette ligne.', 409);
+    const lineRefused = (line, asked) => ({ ...lineExcessRefusal(line.label, asked, lineCapTtc(line, method)), code: 'REFUND_EXCEEDS_LINE_COLLECTED' });
     const sharedAsked = {};
     for (const [key, asked] of Object.entries(requestedByKey)) {
       const line = byKey.get(key);
-      if (line.availableTtc != null && asked > line.availableTtc) return refused(line.availableTtc);
+      if (line.availableTtc != null && asked > line.availableTtc) return lineRefused(line, asked);
       if (line.sharedBucketTtc == null) continue;
       sharedAsked[line.bucket] = round2((sharedAsked[line.bucket] || 0) + asked);
       if (sharedAsked[line.bucket] > line.sharedBucketTtc) return refused(Math.max(0, round2(line.sharedBucketTtc - sharedAsked[line.bucket] + asked)));
@@ -388,6 +408,8 @@ function judge(request, context, { today }) {
 
 module.exports = {
   lastBookPaymentDateOf,
+  lineCapTtc,
+  amountOfRawLine,
   judge,
   validateRefundPayload,
   overpaymentRefusal,

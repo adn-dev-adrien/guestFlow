@@ -345,7 +345,7 @@ export default function FinanceSection() {
     isDevisMode, reservationId, editingReservationId, isReservationLocked, formReadOnly = false, refreshToCurrentPricing,
     saveThenRun, reloadReservationFinance,
     midStayNoteOpen, setMidStayNoteOpen, midStayNote,
-    refundableLines = [], refundCollectedTtc = 0,
+    refundableLines = [],
     refundOverpaymentTtc = 0,
     refundOverpaymentLines = [],
     refundDialogOpen, setRefundDialogOpen, createRefund, deleteRefund,
@@ -1235,8 +1235,8 @@ export default function FinanceSection() {
           <RefundDialog
             open={Boolean(refundDialogOpen)}
             onClose={() => setRefundDialogOpen(false)}
+            reservationId={editingReservationId}
             refundableLines={refundableLines}
-            collectedTtc={refundCollectedTtc}
             overpaymentTtc={refundDialogOpen && refundDialogOpen.overpaymentTtc ? refundDialogOpen.overpaymentTtc : 0}
             overpaymentLines={refundDialogOpen && refundDialogOpen.overpaymentLines ? refundDialogOpen.overpaymentLines : null}
             defaultMethod={(refundDialogOpen && refundDialogOpen.method) || 'transfer'}

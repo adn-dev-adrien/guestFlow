@@ -274,11 +274,11 @@ test('reservation-refunds rule 49 — a refusal names what is really left, never
   const tax = refund(controller, [{ key: 'accommodation', amountTtc: 12 }]);
   assert.equal(tax.statusCode, 409);
   assert.equal(tax.body.code, 'REFUND_EXCEEDS_LINE');
-  assert.match(tax.body.error, /\(10,00\u00a0€\)/, 'the 10 € left, not the 12 € asked');
+  assert.match(tax.body.error, /dépasse le remboursable de 2,00\u00a0€\./, 'the 2 € over the 10 € left');
   const overall = refund(controller, [{ key: 'accommodation', amountTtc: 6 }, { label: 'Geste', bucket: 'options', amountTtc: 5 }]);
   assert.equal(overall.statusCode, 409);
   assert.equal(overall.body.code, 'REFUND_EXCEEDS_COLLECTED');
-  assert.equal(overall.body.error, 'Dépasse l’encaissé (10,00\u00a0€).');
+  assert.equal(overall.body.error, 'Dépasse l’encaissé de 1,00\u00a0€.');
 });
 
 test('reservation-refunds rule 49 — a paid solde: the lines share the sale money, their sum stays what was collected', () => {

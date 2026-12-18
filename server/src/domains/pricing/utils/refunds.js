@@ -15,6 +15,7 @@ const register = require('./pricing/refunds/register');
 const collected = require('./pricing/refunds/collected');
 const refundable = require('./pricing/refunds/refundable');
 const judge = require('./pricing/refunds/judge');
+const preview = require('./pricing/refunds/preview');
 
 module.exports = {
   lastBookPaymentDateOf: judge.lastBookPaymentDateOf,
@@ -45,5 +46,7 @@ module.exports = {
   refundedByKey: register.refundedByKey,
   buildRefundableLines: refundable.refundable,
   validateRefundPayload: judge.validateRefundPayload,
+  lineCapTtc: judge.lineCapTtc,
+  previewRefund: preview.previewRefund,
   round2: register.round2,
 };

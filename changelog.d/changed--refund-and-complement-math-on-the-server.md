@@ -1,0 +1,1 @@
+- The « Nouveau remboursement » dialog now asks the server for its total, its ceilings and its refusals (a preview that runs the save's own judge), so it refuses before the click what the save would refuse. The refusals keep the dialog's wording (« dépasse le remboursable de X », « Dépasse l’encaissé de X »).

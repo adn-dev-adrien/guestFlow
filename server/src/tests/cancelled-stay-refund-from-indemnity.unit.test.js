@@ -241,8 +241,8 @@ test('rule 48 — the refusals write their amounts the French way', () => {
   const { deps } = seedPlan();
   cancel(deps);
   const controller = controllerOf(deps);
-  assert.equal(refund(controller, [{ label: 'Geste', bucket: 'options', amountTtc: 2060.01 }]).body.error, 'Dépasse l’encaissé (2\u00a0060,00\u00a0€).');
-  assert.match(refund(controller, [{ key: 'accommodation', amountTtc: 1348.97 }]).body.error, /\(1\u00a0348,96\u00a0€\)/);
+  assert.equal(refund(controller, [{ label: 'Geste', bucket: 'options', amountTtc: 2060.01 }]).body.error, 'Dépasse l’encaissé de 0,01\u00a0€.');
+  assert.match(refund(controller, [{ key: 'accommodation', amountTtc: 1348.97 }]).body.error, /dépasse le remboursable de 0,01\u00a0€\./);
 });
 
 // Review of #925, rule 48: the compensation card keeps what the cancellation kept; a refund reduces it in the

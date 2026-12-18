@@ -73,7 +73,7 @@ by the server.
    `overpaymentRefusal(…)` (`refundsController.js:156-184`) move into one controller function
    `judgeRefundRequest(id, register, body)` → `{ refund }` or `{ refusal: { status, code, error } }`. `create` calls it and
    keeps its write; `preview` calls it and shapes the answer with `previewRefund` (rule 6).
-3. **The ceiling by means lives on the server.** `lineCapTtc(line, method)` in `judge.js` returns `refundableTtc` for an
+3. **The ceiling by means lives on the server.** `lineCapTtc(line, method)` in `server/src/domains/pricing/utils/pricing/refunds/judge.js` returns `refundableTtc` for an
    off-books means (`isOffBooks`) or when `availableTtc` is absent, else `availableTtc` (rule 51 unchanged). The judge's rule-7
    and rule-51 checks use it. The register ships it per line: `refundableLines[].capByMethod` =
    `{ transfer, cash, card, internal }`. The dialog reads `line.capByMethod[method]` for « Max X », the pre-filled amount
@@ -161,7 +161,7 @@ by the server.
 
 ## 4. Architecture
 
-No new table, column or migration. `docs/architecture/model.mjs` maps the one new file (`preview.js`, refunds component).
+No new table, column or migration. `docs/architecture/model.mjs` maps the one new file (`server/src/domains/pricing/utils/pricing/refunds/preview.js`, refunds component).
 
 ### 4.1 Server side (`server/src/`)
 
@@ -172,7 +172,7 @@ No new table, column or migration. `docs/architecture/model.mjs` maps the one ne
 | composition root | `server/src/db/bootstrap.js` | T | wires `previewRefund` to the refunds controller |
 | controllers | `server/src/domains/finance/controllers/refundsController.js` | T | `judgeRefundRequest` extracted from `create` (rule 2); `preview` handler; `buildRegister` adds `capByMethod` |
 | utils | `server/src/domains/pricing/utils/pricing/refunds/judge.js` | T | `lineCapTtc`; quantity-only keyed lines (rule 4); refusal texts (rule 5) |
-| utils | `server/src/domains/pricing/utils/pricing/refunds/preview.js` (planned) | C | `previewRefund`: answer shape of rule 6, pure |
+| utils | `server/src/domains/pricing/utils/pricing/refunds/preview.js` | C | `previewRefund`: answer shape of rule 6, pure |
 | utils | `server/src/domains/pricing/utils/refunds.js` | T | re-exports `lineCapTtc`, `previewRefund` |
 | controllers | `server/src/domains/reservations/controllers/reservationsQuoteController.js` | T | reads `complementTypedAmount`, converts (rule 11), passes floor + arrival auto to the block |
 | utils | `server/src/domains/reservations/utils/checkoutComplement.js` | T | rule 9 fields; `arrivalOverrideFromTyped` (rule 12); `liveEndOfStayLines` named out of `buildLiveCheckoutComplement` |
@@ -194,10 +194,10 @@ No new table, column or migration. `docs/architecture/model.mjs` maps the one ne
 Components consumed: `PreviewFailure`, `MoneyActions` (from `useMoneyCommit`), `ComplementDetail` (unchanged props). Created: none.
 
 **Callers of the changed payloads (graphify `callers` + grep), all updated in the same PR:** `validateRefundPayload` ←
-`judge()` (`judge.js:386`), `refundsController.create`; refusal texts ← `RefundDialog`, server tests listed in §7;
+`judge()` (`server/src/domains/pricing/utils/pricing/refunds/judge.js`), `refundsController.create`; refusal texts ← `RefundDialog`, server tests listed in §7;
 `buildLiveCheckoutComplement` ← `calculatePrice` only; `buildCheckoutComplement` ← `reservationsDetailsModel`, the two
-`operational-collection*` tests; `checkoutComplement` readers on the client: `FinanceSection.jsx`, `PricingSummary.jsx`,
-`useFicheLoad.js`, `useFicheSave.js` (new fields are additive: no reader breaks). Server readers of
+`operational-collection*` tests; `checkoutComplement` readers on the client: `client/src/components/reservation/FinanceSection.jsx`, `client/src/components/PricingSummary.jsx`,
+`client/src/pages/reservation/useFicheLoad.js`, `client/src/pages/reservation/useFicheSave.js` (new fields are additive: no reader breaks). Server readers of
 `complementAmountOverride` (SAS plans, installments, ledger, audit, update controller) are untouched: the stored value and
 the save body do not change. The SAS plugin (`server/src/plugins/sas/controller.js`) reads `checkoutComplement` as a block
 and writes no override. The guest app reads neither.
