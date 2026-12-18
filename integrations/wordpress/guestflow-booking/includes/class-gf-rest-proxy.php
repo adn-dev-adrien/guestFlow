@@ -33,7 +33,7 @@ final class GF_Rest_Proxy
         ['GET', '/properties/(?P<id>\d+)', 'public', 'read', '/properties/{id}', ['ttl' => 'cache_ttl', 'age' => 300]],
         ['GET', '/properties/(?P<id>\d+)/options', 'public', 'read', '/properties/{id}/options', ['ttl' => 'cache_ttl', 'age' => 300]],
         ['GET', '/properties/(?P<id>\d+)/resources', 'public', 'read', '/properties/{id}/resources', ['ttl' => 'cache_ttl', 'age' => 300]],
-        ['GET', '/properties/(?P<id>\d+)/availability', 'public', 'read', '/properties/{id}/availability', ['ttl' => 'availability_cache_ttl', 'query' => ['from', 'to'], 'window' => true]],
+        ['GET', '/properties/(?P<id>\d+)/availability', 'public', 'read', '/properties/{id}/availability', ['ttl' => 'availability_cache_ttl', 'query' => ['from', 'to'], 'window' => 1]],
         ['GET', '/terms', 'public', 'read', '/terms', ['ttl' => 60]],
         ['POST', '/quote', 'public', 'post', '/quote', ['fields' => '*']],
         ['GET', '/booking-requests/challenge', 'public', 'live', '/booking-requests/challenge'],

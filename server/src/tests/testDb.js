@@ -11,6 +11,7 @@
  * decides a money column. A handle carries no `ensureDefault*` / `generateDevisNumber` helper (the first-boot step
  * attaches them to the app's handle): a test needing one defines it, as before.
  */
+const { execFileSync } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -126,8 +127,14 @@ function templateBuffer({ seeded = false, plugins = [] } = {}) {
   let buffer;
   try { buffer = fs.readFileSync(file); } catch { /* cold cache: build */ }
   if (!buffer) {
-    buffer = build({ seeded, plugins: sorted });
-    publish(file, buffer);
+    // Built in a child: the bootstrap re-reads module state (the direct channels…) a test may have set before its first testDb().
+    try {
+      execFileSync(process.execPath, ['--require', path.join(__dirname, 'setup', 'isolateDefaultDb.js'), '-e',
+        `const t = require(${JSON.stringify(__filename)}); t.publish(${JSON.stringify(file)}, t.build(${JSON.stringify({ seeded, plugins: sorted })}));`], { stdio: 'ignore' });
+      buffer = fs.readFileSync(file);
+    } catch {
+      buffer = build({ seeded, plugins: sorted }); // read-only checkout: no file to hand over
+    }
   }
   buffers.set(name, buffer);
   return buffer;
@@ -206,4 +213,4 @@ function reservation(db, over = {}) {
   });
 }
 
-module.exports = { testDb, insertRow, settings, property, client, reservation, option, templateBuffer, templateFileName, coreKey, pluginKey, publish, CACHE_DIR };
+module.exports = { build, testDb, insertRow, settings, property, client, reservation, option, templateBuffer, templateFileName, coreKey, pluginKey, publish, CACHE_DIR };

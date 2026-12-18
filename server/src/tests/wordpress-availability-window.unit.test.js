@@ -10,7 +10,7 @@ const proxy = fs.readFileSync(path.join(connector, 'includes', 'class-gf-rest-pr
 const calendar = fs.readFileSync(path.join(connector, 'blocks', 'calendar', 'view.js'), 'utf8');
 
 test('rule 5 — only the availability route is windowed, and the window is checked before the cache is read', () => {
-  const windowed = proxy.split('\n').filter((l) => l.includes("'window' => true"));
+  const windowed = proxy.split('\n').filter((l) => l.includes("'window' => 1"));
   assert.equal(windowed.length, 1);
   assert.match(windowed[0], /\/properties\/\{id\}\/availability/);
   const forward = proxy.slice(proxy.indexOf('private function forward'), proxy.indexOf('// ----- dedicated handlers'));

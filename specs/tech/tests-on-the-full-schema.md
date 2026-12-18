@@ -146,7 +146,8 @@ pattern cannot come back. No production behaviour changes and the server suite d
    Key: SHA-256 of `server/src/schema.sql`, every file under `server/src/db/` and `server/src/migrations/`, every
    non-test file under `server/src/domains/`, `server/src/shared/` and `server/src/plugins/hostSupport/` (the bootstrap reaches
    schema-shaping modules across the domains; about 35 ms), and every non-test file of each named plugin folder (plugin variant). File name `<key>-<bare|seeded|plugins-a+b>.db`. On a miss
-   the fixture builds the template in the process (`bootstrap()` on `:memory:`, rows emptied for the bare variant,
+   the fixture builds the template in a child process — the bootstrap re-reads module state (the direct channels) a test
+   may have set before its first `testDb()` — (`bootstrap()` on `:memory:`, rows emptied for the bare variant,
    `serialize()`), writes it to a temp name and `rename`s it (atomic; four processes racing write the same bytes), and
    removes the files of other keys. A template is only ever read into a `Buffer`: no test opens it as a database. A
    stale template cannot be used: any edit to an input changes the key. `node --test <file>` alone works (it builds on
