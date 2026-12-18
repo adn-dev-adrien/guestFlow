@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/sdk-mail-intake-base` _(user-managed)_ |
 | **Created** | 2026-12-18 |
 | **Author** | Adrien |
@@ -111,28 +111,35 @@ reader is made once — with no change the operator can see, and no change to an
 
 11. Settings declarations (`ctx.settings.declare`) stay in each `index.js`: defaults, validators and support locks
     are the plugin's contract, and `tests/internal-counters.unit.test.js` of each plugin reads them from that file.
+   > **Sans test** — structure: where the declarations live; each plugin's settings suite exercises them
 12. Each service keeps `match`, `isUntouched`, `process` (GdF's extra `hasContact` step, the `unmapped` reason),
     `apply`, GdF's `chooseRent` / `needs_rent`, Airbnb's notes and payment block, `blockFor`, `attention` (Airbnb
     shapes the text server-side, GdF returns rows — unchanged here), `applyFromBanner`, and the « nothing mapped »
     skip reason (handed to the pass as `skipReason()`).
+   > **Sans test** — structure: what stays in each service; the plugins' own suites exercise it
 13. Small helpers (`frDate`, `localDay`, `isCleaning`, `isUntouched`) stay duplicated: each would become an SDK entry
     point forever (removal = SDK major) to save under ten lines.
+   > **Sans test** — a decision not to share code, nothing to observe
 14. Airbnb's `ctx.platformLinks.provide('airbnb', …)` and GdF's `commissionPercent` stay in their `index.js`, using
     the `service()` the mount returns.
+   > **Sans test** — structure: what stays in each `index.js`
 
 ### 3.C No change
 
 15. Table and column names, indexes, migration names and row contents are unchanged (§5). The API paths, request
     and response bodies, French strings, job names, intervals and boot delays are unchanged.
+   > **Sans test** — no change is the rule; the plugins' unchanged suites are the proof
 16. Rules of `specs/platforms/airbnb-mail-intake.md` and `specs/platforms/gites-de-france-mail-intake.md` touched
     by this refactor — numbers are identities, none is renumbered: Airbnb 2, 11, 17, 19, 22, 26, 30, 31, 32, 33, 34,
     36, 37; GdF 2, 18, 25, 30, 31, 32, 33, 36. Their behaviour is unchanged. Only one sentence moves, in rule 31(c)
     of both: « the service keeps its own guard too » becomes « the guard lives in the SDK mount
     (`specs/plugins/sdk-mail-intake-base.md` rule 5) ». Their §4.2 tables say which file now holds what.
+   > **Sans test** — documentation rule
 17. The SDK change is additive: an SDK **minor** (`server/src/plugins/sdk/version.js` semver note). No version moves in
     the PR (`specs/plugins/release-versions-from-fragments.md` rule 5): an `sdk--added--…` fragment plus one
     `changed` fragment per plugin; the release then gives both plugins `sdk: "^<new SDK>"` (rule 15 there), so a new
     plugin package never loads on a core without the base, and the old packages keep working on the new core.
+   > **Sans test** — versioning rule, checked by `check-plugin-versions`
 
 **Edge cases:**
 - Mailbox not configured **and** nothing mapped → « Boîte mail non configurée » first, as today (the base checks the

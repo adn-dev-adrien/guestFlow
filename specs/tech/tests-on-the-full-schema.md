@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved (2026-12-18) |
+| **Status** | Implemented (2026-12-18) |
 | **Branch** | `feature/tests-on-the-full-schema-lot-<n>` (one branch and one PR per lot, §10) |
 | **Created** | 2026-12-18 |
 | **Author** | Adrien |

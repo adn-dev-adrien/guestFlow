@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/refund-and-complement-math-on-the-server` |
 | **Created** | 2026-12-18 |
 | **Author** | Adrien |
@@ -102,6 +102,7 @@ by the server.
    reach the server: « Montant illisible. » (a text that is not an amount) and « Libellé manquant. » (a free line with an
    amount and no label). While either shows, no preview is asked and the save is disabled, as today. Formatting the amount
    back into the field (`amountText`) stays too.
+   > **Sans test** — client-only input hints, covered by the dialog's Vitest suites (which the coverage script does not read as rule citations)
 8. **Latency.** The dialog asks through `useLatestPreview` (200 ms quiet time, the first request at once, only the latest
    answer counts) and commits through `useMoneyCommit` (`client/src/hooks/useMoneyCommit.jsx`), as
    `PlatformPenaltyDialog` does:
@@ -131,6 +132,7 @@ by the server.
    (`reservationsDetailsModel`) gains the same fields, the reservation payload `endOfStayComplementLines`.
 10. **The arrival floor is read once.** The `complementAdjustment` block of `reservationsDetailsModel.js:246-268` becomes a
     named model function `complementAdjustmentOf(reservation)`, unchanged; the details payload and the quote read it.
+   > **Sans test** — a refactor with no behaviour change; the details and quote suites exercise the function
 11. **A typed amount goes to the server as typed.** On the arrival card and on the merged card the fiche sends what the
     operator typed as `complementTypedAmount` in the `calculate-price` body. The quote converts it with
     `arrivalOverrideFromTyped({ typed, floor, endOfStayAmount, deferred })` (rule 12) and answers

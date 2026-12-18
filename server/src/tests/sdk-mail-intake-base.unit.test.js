@@ -91,7 +91,7 @@ test('rules 2-3: the mailbox gate comes first, then the plugin skip reason', asy
   assert.deepEqual(await pass([], { skipReason: () => 'nothing mapped' }).run(), { skipped: 'nothing mapped' });
 });
 
-test('rules 2-3: booking mails are read, other mails and oversized mails are remembered but not counted', async () => {
+test('rules 2-4: booking mails are read, other mails and oversized mails are remembered but not counted', async () => {
   const p = pass([{ messageId: 'a', kind: 'booking', ref: 'R1' }, { messageId: 'b', kind: 'other' }, { messageId: 'c', skipped: true }]);
   assert.deepEqual(await p.run(), { read: 1, pending: 1 });
   assert.equal(p.model.count(), 1);
