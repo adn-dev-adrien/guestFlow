@@ -2,10 +2,6 @@
  * SQL moved out of server/src/domains/payments/utils/paymentsReceived.js (specs/tech/architecture-boundaries.md rule 6): one function per statement, same text.
  */
 
-function pragmaTableInfo(db) {
-  return db.prepare('PRAGMA table_info(payment_links)').all();
-}
-
 function listPaymentLinksByStatusAndType(db, join, noteLinks, ...ANNOUNCED_TYPES) {
   return db.prepare(`
     SELECT id, reservationId, type, amountCents, paidAt FROM payment_links
@@ -33,7 +29,6 @@ function findStayById(db, id) {
 
 module.exports = {
   findStayById,
-  pragmaTableInfo,
   listPaymentLinksByStatusAndType,
   countReservationInstallmentsByReservationIdAndPaid,
   findReservationsById,

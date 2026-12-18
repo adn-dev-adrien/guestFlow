@@ -119,8 +119,6 @@ function unabsorbedCents(row) {
 }
 
 function loweredCents(db, reservationId, status, column = 'amountCents') {
-  const table = paidLineJudgmentModel.findSqliteMasterByTypeAndName(db);
-  if (!table) return 0;
   return Number(paidLineJudgmentModel.findRefundObligationsByReservationIdAndOrigin(db, column, Number(reservationId), status).cents);
 }
 const openLoweredCents = (db, reservationId) => loweredCents(db, reservationId, 'open');
@@ -242,10 +240,7 @@ function stayFreedLines(db, id, lineDiscounts = null) {
   }
   const out = [];
   for (const [table, short, total] of CONTRIB_TABLES) {
-    const columns = new Set(paidLineJudgmentModel.pragmaTableInfo(db, table).map((c) => c.name));
-    if (!columns.has('soldeContribTtc') || !columns.has('acompteContribTtc') || !columns.has('lineId')) continue;
-    const discount = columns.has('discountCents') ? 'discountCents' : '0 AS discountCents';
-    for (const line of paidLineJudgmentModel.listTableByReservationId(db, total, discount, table, id)) {
+    for (const line of paidLineJudgmentModel.listTableByReservationId(db, total, 'discountCents', table, id)) {
       const contrib = (Number(row.depositPaid || 0) === 1 ? toCents(line.acompteContribTtc) : 0) + (Number(row.balancePaid || 0) === 1 ? toCents(line.soldeContribTtc) : 0);
       const discount = carried.has(`${short}:${Number(line.lineId)}`) ? carried.get(`${short}:${Number(line.lineId)}`) : Math.max(0, Number(line.discountCents || 0));
       const net = Number(line.offered || 0) === 1 ? 0 : Math.max(0, toCents(line.total) - discount);
@@ -258,8 +253,6 @@ const stayFreedCents = (db, id, lineDiscounts = null) => stayFreedLines(db, id, 
 
 function stayRefundGuard(db, row) {
   if (!row || !isDirectChannel(row.platform)) return null;
-  const tables = paidLineJudgmentModel.countSqliteMasterByTypeAndName(db).n;
-  if (tables !== 2) return null;
   const finance = require('../ports/finance');
   const refundedStay = Math.round(finance.overpaymentRefundedTtcIn(db, row.id) * 100) - refundedLoweredCents(db, row.id);
   if (refundedStay <= 0) return null;

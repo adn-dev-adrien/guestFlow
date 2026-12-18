@@ -28,8 +28,7 @@ function noticeOf(database, link) {
 }
 
 function listReceived(database) {
-  const hasBasket = paymentsReceivedModel.pragmaTableInfo(database).some((c) => c.name === 'basketJson');
-  const noteLinks = hasBasket ? ` OR (type = 'complement' AND basketJson LIKE '%"source":"guestNote"%')` : '';
+  const noteLinks = ` OR (type = 'complement' AND basketJson LIKE '%"source":"guestNote"%')`;
   const links = paymentsReceivedModel.listPaymentLinksByStatusAndType(database, ANNOUNCED_TYPES.map(() => '?').join(', '), noteLinks, ...ANNOUNCED_TYPES);
   return links.flatMap((link) => {
     const stay = stayOfLink(database, link);
