@@ -7,21 +7,15 @@ const { skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const Database = require('better-sqlite3');
 
 const { PLUGIN_PAGES, pluginsOfPage, PLUGIN_IDS, CATALOG_ORDER } = require('../domains/settings/utils/pluginCatalogue');
 const { ensurePluginsTable } = require('../plugins/hostSupport/pluginsSchema');
 const pluginsModel = require('../domains/settings/models/pluginsModel');
 const { createController } = require('../plugins/hostSupport/pluginsController');
+const { testDb } = require('./testDb');
 
 function controller() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE migrations (name TEXT PRIMARY KEY, ran_at TEXT DEFAULT (datetime('now')));
-    CREATE TABLE payment_links (id INTEGER PRIMARY KEY, status TEXT NOT NULL);
-    CREATE TABLE users (id INTEGER PRIMARY KEY, isActive INTEGER DEFAULT 1);
-    CREATE TABLE user_roles (userId INTEGER, role TEXT, PRIMARY KEY (userId, role));
-  `);
+  const db = testDb();
   ensurePluginsTable(db);
   return { db, ctrl: createController(pluginsModel.buildModel(db)) };
 }

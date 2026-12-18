@@ -3,12 +3,12 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb } = require('./testDb');
 const { runPluginMigrations, forgetPluginMigrations } = require('../plugins/sdk/pluginMigrations');
 
 const database = () => {
-  const db = new Database(':memory:');
-  db.exec('CREATE TABLE migrations (name TEXT PRIMARY KEY, appliedAt TEXT DEFAULT CURRENT_TIMESTAMP); CREATE TABLE t (n INTEGER)');
+  const db = testDb();
+  db.exec('DELETE FROM migrations; CREATE TABLE t (n INTEGER)'); // the template carries the app's own ledger rows; these tests read the ledger whole
   return db;
 };
 

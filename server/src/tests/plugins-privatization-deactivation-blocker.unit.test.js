@@ -4,7 +4,6 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { ensurePluginsTable } = require('../plugins/hostSupport/pluginsSchema');
 const pluginsModel = require('../domains/settings/models/pluginsModel');
@@ -12,20 +11,13 @@ const { createController } = require('../plugins/hostSupport/pluginsController')
 const { skipWithout } = require('../plugins/sdk/testing');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
+const { testDb, insertRow, reservation } = require('./testDb');
 
 const ID = 'domain-privatization';
 const inDays = (d) => addDaysToIsoDate(todayIso(), d);
 
 function setup() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE migrations (name TEXT PRIMARY KEY, ran_at TEXT DEFAULT (datetime('now')));
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, startDate TEXT, endDate TEXT);
-    CREATE TABLE payment_links (id INTEGER PRIMARY KEY, status TEXT NOT NULL);
-    CREATE TABLE users (id INTEGER PRIMARY KEY, isActive INTEGER DEFAULT 1);
-    CREATE TABLE user_roles (userId INTEGER, role TEXT, PRIMARY KEY (userId, role));
-  `);
+  const db = testDb();
   ensurePluginsTable(db);
   const ctrl = createController(pluginsModel.buildModel(db));
   const call = (handler) => {
@@ -34,8 +26,8 @@ function setup() {
     return res;
   };
   const priv = (id, kind, startDate, endDate) => {
-    db.prepare('INSERT INTO reservations (id, kind, startDate, endDate) VALUES (?, ?, ?, ?)').run(id, kind, startDate, endDate);
-    db.prepare('INSERT INTO privatizations (reservationId) VALUES (?)').run(id);
+    reservation(db, { id, kind, startDate, endDate });
+    insertRow(db, 'privatizations', { reservationId: id });
   };
   return { db, call, priv };
 }
