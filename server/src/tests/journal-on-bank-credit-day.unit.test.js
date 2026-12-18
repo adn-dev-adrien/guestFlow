@@ -15,6 +15,7 @@ const { list } = require('../domains/payments/utils/standaloneSales');
 const { journalEntries, buildStandaloneEntry } = require('../domains/finance/utils/accounting/accountingOutput');
 const { place, monthWindow, parisDayOf } = require('../domains/finance/models/bankCreditDays');
 const { skipWithout } = require('../plugins/sdk/testing');
+const { testDb } = require('./testDb');
 
 const BANK_SQL = `
   CREATE TABLE IF NOT EXISTS bank_transactions (id TEXT PRIMARY KEY, settledAt TEXT, operationType TEXT, label TEXT, reference TEXT);
@@ -172,10 +173,8 @@ test('rule 4 — a mid-stay complement and an avoir are not tied to a credit: th
 
 // specs/accounting/journal-on-bank-credit-day.md rule 5
 test('rule 5 — a « full » link not yet reconciled pays the deposit and the balance on one credit: both move to the next day, together', () => {
-  const bank = new Database(':memory:');
+  const bank = testDb();
   bank.exec(BANK_SQL);
-  shimReadViews(bank);
-  bank.exec('CREATE TABLE payment_links (id INTEGER PRIMARY KEY, reservationId INTEGER, type TEXT, status TEXT, paidAt TEXT, saleRef TEXT, basketJson TEXT, installmentId INTEGER, amountCents INTEGER)');
   bank.prepare("INSERT INTO payment_links (id, reservationId, type, status, paidAt, amountCents) VALUES (90, 11, 'full', 'paid', '2026-11-30T19:00:00Z', 40000)").run(); // date-literal-ok — fixture day of the scenario, never compared with today
   const both = [
     { reservationId: 11, kind: 'deposit', paidDate: '2026-11-30' }, // date-literal-ok — fixture day of the scenario, never compared with today
