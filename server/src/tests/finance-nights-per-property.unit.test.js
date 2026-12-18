@@ -46,8 +46,8 @@ test('nights ignore a tourist-tax refund — that deduction belongs to the decla
   // specs/accounting/fiscal-year-and-nights-sold.md §3.3 rule 12 vs specs/payments/reservation-refunds.md §3.5.
   const { db, model } = freshModel();
   insertRes(db, { id: 1, clientId: 1, propertyId: 1, startDate: iso(-10), endDate: iso(-6), depositAmount: 400 }); // 4 nuits
-  insertRow(db, 'reservation_refunds', { id: 1, reservationId: 1, totalTtc: 60, method: 'transfer' });
-  insertRow(db, 'reservation_refund_lines', { id: 1, refundId: 1, lineKey: 'touristTax', amountTtc: 6, quantity: 2 });
+  insertRow(db, 'reservation_refunds', { id: 1, reservationId: 1, refundDate: iso(-5), totalTtc: 60, method: 'transfer' });
+  insertRow(db, 'reservation_refund_lines', { id: 1, refundId: 1, lineKey: 'touristTax', label: 'Taxe de séjour', bucket: 'touristTax', amountTtc: 6, quantity: 2 });
 
   const summary = model.getSummary({ from: iso(-30), to: iso(0) });
   const gite = summary.revenueByProperty.find((p) => p.propertyName === 'Gite');

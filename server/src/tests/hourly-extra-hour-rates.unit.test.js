@@ -18,7 +18,7 @@ const NEEDS_PLUGIN = { skip: skipWithout(['hourly-resources']) };
 const resourcesController = require('../domains/catalogue/controllers/resourcesController');
 const resourcesModel = require('../domains/catalogue/models/resourcesModel');
 const db = require('../database');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property } = require('./testDb');
 
 const session = (start, end) => [{ date: '2030-01-01', start, end }]; // date-literal-ok: the suite runs on its own clock, never the real today
 const OUTSIDE = {
@@ -223,11 +223,10 @@ test('rule 1, 5 — the four rates are stored as numbers or NULL, read back the 
 });
 
 const legacyDb = (rows) => {
-  const legacy = new Database(':memory:');
-  shimReadViews(legacy);
-  legacy.exec(`CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, price REAL, hourlyEveningRate REAL, hourlyExternalDayRate REAL, hourlyExternalEveningRate REAL, hourlyDegressiveTiers TEXT)`);
-  const insert = legacy.prepare('INSERT INTO resources (id, name, price, hourlyEveningRate, hourlyExternalDayRate, hourlyExternalEveningRate, hourlyDegressiveTiers) VALUES (?, ?, ?, ?, ?, ?, ?)');
-  rows.forEach((r) => insert.run(...r));
+  const legacy = testDb();
+  rows.forEach(([id, name, price, hourlyEveningRate, hourlyExternalDayRate, hourlyExternalEveningRate, hourlyDegressiveTiers]) => insertRow(
+    legacy, 'resources', { id, name, price, hourlyEveningRate, hourlyExternalDayRate, hourlyExternalEveningRate, hourlyDegressiveTiers },
+  ));
   return legacy;
 };
 const nextsOf = (legacy, id) => legacy.prepare('SELECT hourlyNextDayRate AS d, hourlyNextEveningRate AS e, hourlyExternalNextDayRate AS xd, hourlyExternalNextEveningRate AS xe FROM resources WHERE id = ?').get(id);
@@ -257,6 +256,7 @@ test('rule 7 — the migration is safe to run on a table already carrying the co
   nextHourRates(legacy);
   nextHourRates(legacy);
   assert.deepEqual(nextsOf(legacy, 1), { d: 45, e: 63, xd: 45, xe: 63 });
+  // legacy schema: a database with no resources table at all.
   assert.doesNotThrow(() => nextHourRates(new Database(':memory:')));
 });
 

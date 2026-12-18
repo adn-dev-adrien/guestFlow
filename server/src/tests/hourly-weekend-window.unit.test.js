@@ -4,7 +4,6 @@ process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const sdk = require('../plugins/sdk');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
@@ -17,7 +16,7 @@ const { priceSessions } = optionalPlugin(() => require('../plugins/hourly-resour
 const { rateConfigOf } = optionalPlugin(() => require('../plugins/hourly-resources/bookingPricing'));
 const { weekendWindowMigration } = optionalPlugin(() => require('../plugins/hourly-resources/migrations'));
 const { validateHourlyRates } = optionalPlugin(() => require('../plugins/hourly-resources/resourceRates'));
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property } = require('./testDb');
 
 const BATH_WINDOW = {
   startDay: 5, startTime: '17:00', endDay: 0, endTime: '24:00', holidays: true,
@@ -217,19 +216,19 @@ test('rules 11, 12 — the editor\'s route answers 400 to a body of the wrong sh
 // ── Nothing already sold moves: the migration (rules 6-10) ────────────────────────────────────────────────────────────────────────────────
 const tablesOf = (db) => {
   db.exec(`
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, priceType TEXT, showsPlanningCard INTEGER, hourlyEveningStart TEXT, hourlyWeekendWindow TEXT);
     CREATE TABLE resource_bookings (id INTEGER PRIMARY KEY, resourceId INTEGER, date TEXT);
     CREATE TABLE resource_session_orders (id INTEGER PRIMARY KEY, resourceId INTEGER);
-    INSERT INTO resources (id, name, priceType, showsPlanningCard, hourlyEveningStart) VALUES (1, 'Bain', 'per_hour', 1, '20:00'), (2, 'Sauna', 'per_hour', 1, NULL), (3, 'Vélo', 'per_stay', 0, NULL);
     INSERT INTO resource_session_orders (resourceId) VALUES (1);
   `);
+  insertRow(db, 'resources', { id: 1, name: 'Bain', priceType: 'per_hour', showsPlanningCard: 1, hourlyEveningStart: '20:00' });
+  insertRow(db, 'resources', { id: 2, name: 'Sauna', priceType: 'per_hour', showsPlanningCard: 1, hourlyEveningStart: null });
+  insertRow(db, 'resources', { id: 3, name: 'Vélo', priceType: 'per_stay', showsPlanningCard: 0, hourlyEveningStart: null });
   const insert = db.prepare('INSERT INTO resource_bookings (resourceId, date) VALUES (?, ?)');
   [[1, FRI], [2, SAT], [3, SUN]].forEach((row) => insert.run(...row));
 };
 
 test('rule 10 — migration v20 fills each hourly resource, its bookings and its unpaid orders with the legacy window, and a second run changes nothing', NEEDS_PLUGIN, () => {
-  const db = new Database(':memory:');
-  shimReadViews(db);
+  const db = testDb();
   tablesOf(db);
   weekendWindowMigration(db);
   const resource = (id) => JSON.parse(db.prepare('SELECT hourlyWeekendWindow FROM resources WHERE id = ?').get(id).hourlyWeekendWindow);
@@ -245,8 +244,7 @@ test('rule 10 — migration v20 fills each hourly resource, its bookings and its
 });
 
 test('rule 10 — a booking made before a window was set elsewhere is never rewritten by a later run', NEEDS_PLUGIN, () => {
-  const db = new Database(':memory:');
-  shimReadViews(db);
+  const db = testDb();
   tablesOf(db);
   weekendWindowMigration(db);
   db.prepare('UPDATE resources SET hourlyWeekendWindow = ? WHERE id = 1').run(JSON.stringify(BATH_WINDOW));

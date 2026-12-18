@@ -21,7 +21,7 @@ async function serve(handler) {
   return { db, base: `http://127.0.0.1:${server.address().port}/api/reservations`, close: () => { server.closeAllConnections(); server.close(); } };
 }
 
-const set = (db, id, at, note = '') => db.prepare('UPDATE reservations SET updatedAt = ?, note = ? WHERE id = ?').run(at, note, id);
+const set = (db, id, at, note = '') => db.prepare('UPDATE reservations SET updatedAt = ?, notes = ? WHERE id = ?').run(at, note, id);
 const deferred = () => { let resolve; const promise = new Promise((ok) => { resolve = ok; }); return { promise, resolve }; };
 
 test('rule 10 — a foreign write during an awaited provider call is not adopted: the next save is refused', async () => {

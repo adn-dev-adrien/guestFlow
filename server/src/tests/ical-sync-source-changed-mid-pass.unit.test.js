@@ -2,65 +2,9 @@
 // source the operator has stopped, deleted or re-pointed since the pass read its rows.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
 const { globalFetch } = require('./icalFetchFixture');
-const { shimReadViews } = require('./readViewsFixture');
-const DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, defaultCheckIn TEXT, defaultCheckOut TEXT, defaultCautionAmount REAL);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, notes TEXT);
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, clientId INTEGER,
-    startDate TEXT, endDate TEXT, adults INTEGER, children INTEGER, teens INTEGER, babies INTEGER,
-    singleBeds INTEGER, doubleBeds INTEGER, babyBeds INTEGER, checkInTime TEXT, checkOutTime TEXT,
-    platform TEXT, totalPrice REAL, discountPercent REAL, finalPrice REAL,
-    depositAmount REAL, depositDueDate TEXT, depositPaid INTEGER,
-    balanceAmount REAL, balanceDueDate TEXT, balancePaid INTEGER,
-    sourceType TEXT, sourcePlatformKey TEXT, sourceIcalSourceId INTEGER, sourceIcalEventUid TEXT, icalSyncLocked INTEGER,
-    notes TEXT, cautionAmount REAL, icalOriginalSummary TEXT, updatedAt TEXT
-  );
-  CREATE TABLE ical_sources (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, name TEXT, url TEXT, platformKey TEXT,
-    platformLabel TEXT, platformColor TEXT, isActive INTEGER DEFAULT 1,
-    lastSyncAt TEXT, lastSyncStatus TEXT, lastSyncMessage TEXT, lastSyncCounts TEXT, lastImportedCount INTEGER, emptyFeedStreak INTEGER NOT NULL DEFAULT 0, createdAt TEXT, updatedAt TEXT
-  );
-  CREATE TABLE ical_import_events (
-    sourceId INTEGER, eventUid TEXT, reservationId INTEGER, eventHash TEXT,
-    startDate TEXT, endDate TEXT, summaryNormalized TEXT, lastSeenAt TEXT,
-    UNIQUE(sourceId, eventUid)
-  );
-  CREATE TABLE reservation_history (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, eventType TEXT, changedFields TEXT);
-  CREATE TABLE ical_date_drift_alerts (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    reservationId INTEGER NOT NULL,
-    previousStartDate TEXT NOT NULL,
-    previousEndDate TEXT NOT NULL,
-    newStartDate TEXT NOT NULL,
-    newEndDate TEXT NOT NULL,
-    detectedAt TEXT NOT NULL DEFAULT (datetime('now')),
-    acknowledgedAt TEXT,
-    outcome TEXT
-  );
-  CREATE TABLE ical_cancellation_alerts (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    reservationId INTEGER NOT NULL,
-    sourceId INTEGER NOT NULL,
-    eventUid TEXT NOT NULL,
-    detectedAt TEXT NOT NULL DEFAULT (datetime('now')),
-    acknowledgedAt TEXT,
-    outcome TEXT
-  );
-  CREATE TABLE establishment_closures (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER,
-    label TEXT NOT NULL DEFAULT 'Fermeture établissement',
-    startDate TEXT NOT NULL, endDate TEXT NOT NULL,
-    createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT DEFAULT (datetime('now'))
-  );
-  CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, priceType TEXT, price REAL, countsAsBedLinen INTEGER DEFAULT 0);
-  CREATE TABLE property_option_defaults (propertyId INTEGER, optionId INTEGER, offered INTEGER DEFAULT 0, PRIMARY KEY (propertyId, optionId));
-  CREATE TABLE reservation_options (reservationId INTEGER, optionId INTEGER, quantity INTEGER, unitPrice REAL, billedUnits REAL, priceType TEXT, totalPrice REAL, offered INTEGER);
-`;
-
+const { testDb, insertRow, property } = require('./testDb');
 function icsFeed(events) {
   const lines = ['BEGIN:VCALENDAR'];
   for (const e of events) {
@@ -79,10 +23,8 @@ function stubFetchError() {
 }
 
 function freshModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare("INSERT INTO properties (id, defaultCheckIn, defaultCheckOut, defaultCautionAmount) VALUES (1, '15:00', '10:00', 500)").run();
+  const db = testDb();
+  property(db, { id: 1, defaultCheckIn: '15:00', defaultCheckOut: '10:00', defaultCautionAmount: 500 });
   db.prepare("INSERT INTO ical_sources (id, propertyId, name, url, platformKey, platformLabel) VALUES (1, 1, 'Slow', 'http://slow.test/ical', 'abritel', 'Slow')").run();
   db.prepare("INSERT INTO ical_sources (id, propertyId, name, url, platformKey, platformLabel) VALUES (2, 1, 'GitesDeFrance', 'http://feed.test/ical', 'gitesdefrance', 'GitesDeFrance')").run();
   const model = propertyIcalModel.buildModel(db, { fetchImpl: globalFetch });
@@ -197,7 +139,6 @@ test('rule 20: « Synchroniser » that joins a pass which skips the source runs 
 
 test('rule 20: changing a source URL resets its empty-feed streak but keeps the rule 8 start stamp', async () => {
   const { db, model } = freshModel();
-  db.exec('ALTER TABLE ical_sources ADD COLUMN collectsTouristTax INTEGER; ALTER TABLE ical_sources ADD COLUMN touristTaxRemittedByPlatform INTEGER; ALTER TABLE ical_sources ADD COLUMN disabled INTEGER DEFAULT 0;');
   const a = isoOffset(30), b = isoOffset(33);
   stubFetch([{ uid: 'A', start: a.compact, end: b.compact, summary: 'Alpha' }]);
   await model.syncSourceAndRecord(gdfSource(db));
@@ -215,7 +156,6 @@ test('rule 20: changing a source URL resets its empty-feed streak but keeps the 
 
 test('rule 20: an A to B to A URL edit does not let an older prefetch of A revert a newer sync', async () => {
   const { db, model } = freshModel();
-  db.exec('ALTER TABLE ical_sources ADD COLUMN collectsTouristTax INTEGER; ALTER TABLE ical_sources ADD COLUMN touristTaxRemittedByPlatform INTEGER; ALTER TABLE ical_sources ADD COLUMN disabled INTEGER DEFAULT 0;');
   const a = isoOffset(30), b = isoOffset(33);
   let feedCalls = 0;
   global.fetch = async (url) => {

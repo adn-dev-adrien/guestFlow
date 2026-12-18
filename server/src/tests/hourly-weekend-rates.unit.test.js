@@ -12,7 +12,7 @@ const { rateGridOf, rateConfigOf, priceBookingLines } = optionalPlugin(() => req
 const { validateHourlyRates } = optionalPlugin(() => require('../plugins/hourly-resources/resourceRates'));
 const { explicitHourlyRates } = optionalPlugin(() => require('../plugins/hourly-resources/migrations'));
 const { buildCatalogueLines } = optionalPlugin(() => require('../plugins/hourly-resources/catalogueLines'));
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property } = require('./testDb');
 const NEEDS_PLUGIN = { skip: skipWithout(['hourly-resources']) };
 
 const BATH = {
@@ -110,16 +110,17 @@ test('rule 2 — a stored value sent back unchanged is not judged again', NEEDS_
 });
 
 const legacyDb = () => {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, price REAL, priceType TEXT, showsPlanningCard INTEGER, sellableExternally INTEGER, hourlyEveningRate REAL, hourlyExternalDayRate REAL, hourlyExternalEveningRate REAL,
-      hourlyNextDayRate REAL, hourlyNextEveningRate REAL, hourlyExternalNextDayRate REAL, hourlyExternalNextEveningRate REAL);
-    CREATE TABLE property_resource_prices (propertyId INTEGER, resourceId INTEGER, price REAL, freeMinutes INTEGER DEFAULT 0, PRIMARY KEY (propertyId, resourceId));`);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Estiva'), (2, 'Granja')").run();
-  db.prepare("INSERT INTO resources (id, name, price, priceType, showsPlanningCard, sellableExternally, hourlyEveningRate, hourlyExternalDayRate, hourlyExternalEveningRate, hourlyNextDayRate) VALUES (1, 'Bain', 40, 'per_hour', 1, 1, 55, 0, 0, 35)").run();
-  db.prepare("INSERT INTO resources (id, name, price, priceType, showsPlanningCard) VALUES (2, 'Plancha', 12, 'per_stay', 0)").run();
-  db.prepare('INSERT INTO property_resource_prices (propertyId, resourceId, price, freeMinutes) VALUES (1, 1, 30, 60), (2, 1, NULL, 60), (1, 2, 9, 0)').run();
+  const db = testDb();
+  property(db, { id: 1, name: 'Estiva' });
+  property(db, { id: 2, name: 'Granja' });
+  insertRow(db, 'resources', {
+    id: 1, name: 'Bain', price: 40, priceType: 'per_hour', showsPlanningCard: 1, sellableExternally: 1,
+    hourlyEveningRate: 55, hourlyExternalDayRate: 0, hourlyExternalEveningRate: 0, hourlyNextDayRate: 35,
+  });
+  insertRow(db, 'resources', { id: 2, name: 'Plancha', price: 12, priceType: 'per_stay', showsPlanningCard: 0 });
+  insertRow(db, 'property_resource_prices', { propertyId: 1, resourceId: 1, price: 30, freeMinutes: 60 });
+  insertRow(db, 'property_resource_prices', { propertyId: 2, resourceId: 1, price: null, freeMinutes: 60 });
+  insertRow(db, 'property_resource_prices', { propertyId: 1, resourceId: 2, price: 9, freeMinutes: 0 });
   return db;
 };
 

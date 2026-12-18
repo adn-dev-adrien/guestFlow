@@ -1,47 +1,20 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const icalDateDriftModel = require('../domains/calendar/models/icalDateDriftModel');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, property, client } = require('./testDb');
 
 /** `YYYY-MM-DD`, `days` after today: the dates of this suite hang on it (specs/tech/server-test-isolation.md rule 6). */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 
 // Locks the contract of the iCal date-drift approval model (specs/platforms/ical-sync-override-locked-dates.md §3, §4, §5).
 
-const DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT);
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, clientId INTEGER,
-    startDate TEXT, endDate TEXT, adults INTEGER DEFAULT 0,
-    singleBeds INTEGER, doubleBeds INTEGER, babyBeds INTEGER,
-    totalPrice REAL, finalPrice REAL,
-    sourceType TEXT, icalSyncLocked INTEGER, updatedAt TEXT
-  );
-  CREATE TABLE reservation_history (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, eventType TEXT, changedFields TEXT);
-  CREATE TABLE ical_date_drift_alerts (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    reservationId INTEGER NOT NULL,
-    previousStartDate TEXT NOT NULL,
-    previousEndDate TEXT NOT NULL,
-    newStartDate TEXT NOT NULL,
-    newEndDate TEXT NOT NULL,
-    detectedAt TEXT NOT NULL DEFAULT (datetime('now')),
-    acknowledgedAt TEXT,
-    outcome TEXT
-  );
-`;
-
 function freshModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte du moulin')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
+  const db = testDb();
+  property(db, { id: 1, name: 'Gîte du moulin' });
+  client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' });
   db.prepare(`
     INSERT INTO reservations
       (id, propertyId, clientId, startDate, endDate, adults, singleBeds, doubleBeds, babyBeds,

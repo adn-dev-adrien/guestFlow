@@ -1,65 +1,18 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const icalCancellationModel = require('../domains/calendar/models/icalCancellationModel');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property, client } = require('./testDb');
 
 // Approving an iCal cancellation DELETES the reservation, so the compensation it may leave behind
 // has to be built from a snapshot taken before the delete, in the same transaction
 // (specs/payments/cancellation-compensation.md §3.2 rules 9-11).
 
-const DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT);
-  CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, name TEXT);
-  CREATE TABLE ical_import_events (
-    sourceId INTEGER, eventUid TEXT, reservationId INTEGER, eventHash TEXT,
-    startDate TEXT, endDate TEXT, summaryNormalized TEXT, lastSeenAt TEXT,
-    UNIQUE(sourceId, eventUid)
-  );
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, clientId INTEGER,
-    startDate TEXT, endDate TEXT, sourceType TEXT, icalSyncLocked INTEGER,
-    platform TEXT, finalPrice REAL
-  );
-  CREATE TABLE reservation_history (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, eventType TEXT, changedFields TEXT);
-  CREATE TABLE ical_cancellation_alerts (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    reservationId INTEGER NOT NULL, sourceId INTEGER NOT NULL, eventUid TEXT NOT NULL,
-    detectedAt TEXT NOT NULL DEFAULT (datetime('now')), acknowledgedAt TEXT, outcome TEXT
-  );
-  CREATE TABLE cancellation_compensations (
-    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
-    cancellationAlertId INTEGER UNIQUE,
-    reservationId       INTEGER,
-    propertyId          INTEGER,
-    propertyName        TEXT    NOT NULL DEFAULT '',
-    platform            TEXT    NOT NULL DEFAULT '',
-    clientFirstName     TEXT    NOT NULL DEFAULT '',
-    clientLastName      TEXT    NOT NULL DEFAULT '',
-    startDate           TEXT,
-    endDate             TEXT,
-    cancelledStayAmount REAL,
-    expectedAmount      REAL    NOT NULL DEFAULT 0,
-    expectedDate        TEXT,
-    receivedAmount      REAL,
-    receivedDate        TEXT,
-    status              TEXT    NOT NULL DEFAULT 'pending',
-    origin              TEXT    NOT NULL DEFAULT 'platform',
-    notes               TEXT    NOT NULL DEFAULT '',
-    createdAt           TEXT    NOT NULL DEFAULT (datetime('now')),
-    updatedAt           TEXT    NOT NULL DEFAULT (datetime('now'))
-  );
-`;
-
 function freshModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Le Lodge')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Claire', 'Notin')").run();
-  db.prepare("INSERT INTO ical_sources (id, name) VALUES (1, 'Airbnb')").run();
+  const db = testDb();
+  property(db, { id: 1, name: 'Le Lodge' });
+  client(db, { id: 1, firstName: 'Claire', lastName: 'Notin' });
+  insertRow(db, 'ical_sources', { id: 1, propertyId: 1, name: 'Airbnb', url: 'http://airbnb.test/ical', platformKey: 'airbnb', platformLabel: 'Airbnb' });
   db.prepare(`
     INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, sourceType, icalSyncLocked, platform, finalPrice)
     VALUES (10, 1, 1, '2026-09-04', '2026-09-07', 'ical', 0, 'Airbnb', 612.5)
