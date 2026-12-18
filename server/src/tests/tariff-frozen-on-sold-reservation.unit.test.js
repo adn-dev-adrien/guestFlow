@@ -1,9 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, settings, property, option } = require('./testDb');
 
 // specs/pricing/tariff-recipes.md §3.2 rule 12bis — A RESERVATION IS PRICED BY THE TARIFF IT WAS SOLD
 // UNDER. Changing a recipe must never re-price what is already in the database, even when the
@@ -15,36 +14,18 @@ const { shimReadViews } = require('./readViewsFixture');
 // 27 €. `lockedTariff` is that missing half.
 
 function createDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 0,
-      depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,
-      defaultCheckIn TEXT DEFAULT '16:00', defaultCheckOut TEXT DEFAULT '10:00',
-      touristTaxPerDayPerPerson REAL DEFAULT 0, touristTaxMode TEXT DEFAULT 'per_day_per_person',
-      touristTaxPercentage REAL DEFAULT 0, touristTaxDepartmentPercentage REAL DEFAULT 0, touristTaxFixedAmount REAL DEFAULT 0,
-      basePriceIncludedGuests INTEGER DEFAULT 2, extraGuestPrice REAL DEFAULT 27, extraGuestPriceUnit TEXT DEFAULT 'per_night');
-    CREATE TABLE pricing_rules (id INTEGER PRIMARY KEY, propertyId INTEGER, label TEXT, pricePerNight REAL DEFAULT 200,
-      pricingMode TEXT DEFAULT 'fixed', progressiveTiers TEXT DEFAULT '[]', dateRanges TEXT DEFAULT '[]',
-      color TEXT DEFAULT '#1976d2', startDate TEXT, endDate TEXT, minNights INTEGER DEFAULT 1, maxNights INTEGER,
-      extraGuestPrice REAL, extraGuestTiers TEXT);
-    CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, priceType TEXT DEFAULT 'per_stay', price REAL DEFAULT 0,
-      optionProgressiveTiers TEXT DEFAULT '[]', autoOptionType TEXT, autoEnabled INTEGER DEFAULT 0,
-      autoPricingMode TEXT DEFAULT 'fixed', autoFullNightThreshold TEXT, showsPlanningCard INTEGER DEFAULT 0, cardRepeat TEXT);
-    CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE property_option_prices (propertyId INTEGER, optionId INTEGER, price REAL DEFAULT 0,
-      freeUnits REAL NOT NULL DEFAULT 0, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, quantity INTEGER DEFAULT 0, price REAL DEFAULT 0,
-      priceType TEXT DEFAULT 'per_stay', isComplex INTEGER DEFAULT 0);
-    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL NOT NULL DEFAULT 10);
-  `);
-  db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Aventura Lodge')").run();
-  db.prepare(`INSERT INTO pricing_rules (id, propertyId, pricePerNight, dateRanges)
-    VALUES (1, 1, 200, '[{"startDate":"2026-01-01","endDate":"2027-12-31"}]')`).run();
-  db.prepare("INSERT INTO options (id, title, priceType, price) VALUES (6, 'Petit déjeuner', 'per_person_per_night', 10)").run();
-  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 6)').run();
-  db.prepare('INSERT INTO property_option_prices (propertyId, optionId, price, freeUnits) VALUES (1, 6, 10, 2)').run();
+  const db = testDb();
+  settings(db, { vatRate: 10 });
+  // the old hand-built columns read as these defaults; the real table's differ, so the test's own are written out
+  property(db, {
+    id: 1, name: 'Aventura Lodge', depositPercent: 0, balanceDaysBefore: 7, defaultCheckIn: '16:00', defaultCheckOut: '10:00',
+    touristTaxPerDayPerPerson: 0, touristTaxMode: 'per_day_per_person', touristTaxPercentage: 0, touristTaxDepartmentPercentage: 0,
+    touristTaxFixedAmount: 0, basePriceIncludedGuests: 2, extraGuestPrice: 27, extraGuestPriceUnit: 'per_night', depositEnabled: 1,
+  });
+  insertRow(db, 'pricing_rules', { id: 1, propertyId: 1, pricePerNight: 200, dateRanges: '[{"startDate":"2026-01-01","endDate":"2027-12-31"}]' });
+  option(db, { id: 6, title: 'Petit déjeuner', priceType: 'per_person_per_night', price: 10 });
+  insertRow(db, 'property_options', { propertyId: 1, optionId: 6 });
+  insertRow(db, 'property_option_prices', { propertyId: 1, optionId: 6, price: 10, freeUnits: 2 });
   return db;
 }
 

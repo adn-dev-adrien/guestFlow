@@ -3,73 +3,26 @@
 // bills BEYOND what the collected complement holds for its key rides the end-of-stay complement.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property, option, reservation: seedReservation } = require('./testDb');
 
 function makeDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE reservations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-      propertyId INTEGER, startDate TEXT, endDate TEXT, checkInTime TEXT, checkOutTime TEXT,
-      adults INTEGER NOT NULL DEFAULT 0, teens INTEGER NOT NULL DEFAULT 0, children INTEGER NOT NULL DEFAULT 0, babies INTEGER NOT NULL DEFAULT 0,
-      cautionAmount REAL DEFAULT 0, cautionReceived INTEGER DEFAULT 0, cautionWaived INTEGER NOT NULL DEFAULT 0, cautionReceivedDate TEXT,
-      complementAmount REAL NOT NULL DEFAULT 0, complementPaid INTEGER NOT NULL DEFAULT 0,
-      complementPaidDate TEXT, complementPaidCash INTEGER NOT NULL DEFAULT 0,
-      complementDeferredToCheckout INTEGER NOT NULL DEFAULT 0,
-      endOfStayComplementAmount REAL NOT NULL DEFAULT 0, endOfStayComplementPaid INTEGER NOT NULL DEFAULT 0,
-      endOfStayComplementPaidCash INTEGER NOT NULL DEFAULT 0, endOfStayComplementDetail TEXT,
-      arrivalExtrasBaseline TEXT, midStaySettledNotes TEXT,
-      arrivalSasDoneAt TEXT, checkInReady INTEGER DEFAULT 0, checkInDone INTEGER DEFAULT 0,
-      extinguisherSealOkAtArrival INTEGER, breakfastTime TEXT,
-      breakfastCoffee INTEGER NOT NULL DEFAULT 0, breakfastTea INTEGER NOT NULL DEFAULT 0,
-      breakfastChocolate INTEGER NOT NULL DEFAULT 0, breakfastMilk INTEGER NOT NULL DEFAULT 0,
-      breakfastPastries INTEGER NOT NULL DEFAULT 0, breakfastCereals INTEGER NOT NULL DEFAULT 0,
-      breakfastBread REAL NOT NULL DEFAULT 0, breakfastNote TEXT, departureHandoverNote TEXT,
-      updatedAt TEXT
-    );
-    CREATE TABLE options (
-      id INTEGER PRIMARY KEY, title TEXT, description TEXT DEFAULT '', autoOptionType TEXT,
-      price REAL DEFAULT 0, priceType TEXT DEFAULT 'per_stay', category TEXT DEFAULT '',
-      showsPlanningCard INTEGER NOT NULL DEFAULT 0, cardRepeat TEXT DEFAULT 'once',
-      planningCardTimes TEXT, displayToClient INTEGER NOT NULL DEFAULT 1, autoEnabled INTEGER NOT NULL DEFAULT 0
-    );
-    CREATE TABLE reservation_options (
-      reservationId INTEGER NOT NULL, optionId INTEGER NOT NULL,
-      quantity REAL DEFAULT 1, unitPrice REAL NOT NULL DEFAULT 0, billedUnits REAL NOT NULL DEFAULT 0,
-      priceType TEXT NOT NULL DEFAULT 'per_stay', totalPrice REAL DEFAULT 0, offered INTEGER NOT NULL DEFAULT 0,
-      inComplement INTEGER NOT NULL DEFAULT 0, sasArrivalOrigin INTEGER NOT NULL DEFAULT 0, cardOccurrences TEXT,
-      cardPersons REAL,
-      PRIMARY KEY (reservationId, optionId)
-    );
-    CREATE TABLE reservation_custom_options (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, description TEXT NOT NULL,
-      amount REAL NOT NULL DEFAULT 0, offered INTEGER NOT NULL DEFAULT 0, sortOrder INTEGER NOT NULL DEFAULT 0,
-      inComplement INTEGER NOT NULL DEFAULT 0, sasArrivalOrigin INTEGER NOT NULL DEFAULT 0
-    );
-    CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, totalPrice REAL DEFAULT 0, offered INTEGER DEFAULT 0);
-    CREATE TABLE reservation_nights (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, date TEXT);
-    CREATE TABLE property_option_prices (propertyId INTEGER, optionId INTEGER, price REAL, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, defaultCautionAmount REAL DEFAULT 0, maxGuests INTEGER DEFAULT 0);
-  `);
-  db.prepare('INSERT INTO properties (id, defaultCautionAmount, maxGuests) VALUES (7, 500, 6)').run();
+  const db = testDb();
+  property(db, { id: 7, defaultCautionAmount: 500, maxGuests: 6 });
   // date-literal-ok: stay days of the fixture, nothing compares them with today
   const STAY_DAYS = ['2026-08-18', '2026-08-21'];
-  db.prepare(`INSERT INTO reservations (id, propertyId, startDate, endDate, checkInTime, checkOutTime, adults, teens, babies, complementAmount)
-              VALUES (1, 7, ?, ?, '15:00', '10:00', 2, 1, 1, 30)`).run(...STAY_DAYS);
+  seedReservation(db, { id: 1, propertyId: 7, startDate: STAY_DAYS[0], endDate: STAY_DAYS[1], checkInTime: '15:00', checkOutTime: '10:00', adults: 2, teens: 1, babies: 1, complementAmount: 30 });
   // date-literal-ok: stay days of the fixture, nothing compares them with today
   for (const date of ['2026-08-18', '2026-08-19', '2026-08-20']) {
-    db.prepare('INSERT INTO reservation_nights (reservationId, date) VALUES (1, ?)').run(date);
+    insertRow(db, 'reservation_nights', { reservationId: 1, date });
   }
-  const insertOption = db.prepare(`INSERT INTO options (id, title, description, autoOptionType, price, priceType, category, showsPlanningCard, cardRepeat, planningCardTimes)
-                                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-  insertOption.run(6, 'Petit déjeuner', '', 'breakfast', 8, 'per_person_per_night', 'Restauration', 1, 'once_per_day', '["09:00"]');
-  insertOption.run(16, 'Le repas des trappeurs', 'Repas', null, 25, 'per_person_per_night', 'Restauration', 1, 'multiple_per_day', '["12:00","19:30"]');
-  insertOption.run(27, 'Planche S', 'Apéro', null, 17, 'per_stay', 'Restauration', 0, 'once', '[]');
-  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (7, 6), (7, 16), (7, 27)').run();
+  const insertOption = (id, title, description, autoOptionType, price, priceType, category, showsPlanningCard, cardRepeat, planningCardTimes) => option(db, {
+    id, title, description, autoOptionType, price, priceType, category, showsPlanningCard, cardRepeat, planningCardTimes,
+  });
+  insertOption(6, 'Petit déjeuner', '', 'breakfast', 8, 'per_person_per_night', 'Restauration', 1, 'once_per_day', '["09:00"]');
+  insertOption(16, 'Le repas des trappeurs', 'Repas', null, 25, 'per_person_per_night', 'Restauration', 1, 'multiple_per_day', '["12:00","19:30"]');
+  insertOption(27, 'Planche S', 'Apéro', null, 17, 'per_stay', 'Restauration', 0, 'once', '[]');
+  for (const optionId of [6, 16, 27]) insertRow(db, 'property_options', { propertyId: 7, optionId });
   return db;
 }
 
@@ -179,7 +132,6 @@ test('rule 35 — a custom item raised on the re-run bills only the difference',
 function collectedSaleWithEntry() {
   const { db, model } = collectedSale();
   const c = Math.round(eos(db).c * 100);
-  db.exec('ALTER TABLE reservations ADD COLUMN complementPaidSplit TEXT');
   db.prepare('UPDATE reservations SET complementPaidSplit = ? WHERE id = 1').run(JSON.stringify({
     taxCents: 0, accommodationCents: 0, optionsCents: c, resourcesCents: 0,
     lines: [{ key: 'opt:6', label: 'Petit déjeuner', bucket: 'options', cents: 4800 }],
@@ -208,7 +160,6 @@ test('rule 34 — a sale dropped then put back raised bills only beyond what the
 test('rule 36 — an end of stay collected at the departure SAS refuses growth and shrink from a reopened check-in', () => {
   const { db, model } = collectedSale();
   model.commitArrivalSas(1, sale(3));
-  db.exec('ALTER TABLE reservations ADD COLUMN endOfStayComplementPaidAtDeparture INTEGER NOT NULL DEFAULT 0');
   db.prepare('UPDATE reservations SET endOfStayComplementPaid = 1, endOfStayComplementPaidAtDeparture = 1 WHERE id = 1').run();
   const grow = model.planArrivalSas(1, { soldOptions: [{ optionId: 6, occurrences: MORNINGS(3) }, { optionId: 27, units: 1 }] }, { withExistingLines: false });
   assert.equal(grow.saleRaisesCollectedEndOfStay, true);

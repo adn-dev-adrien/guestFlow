@@ -2,16 +2,20 @@
 // asks the settings owner instead of an `EXISTS` on its table.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 const { hasTermsAcceptanceIn } = require('../domains/settings/models/termsAcceptancePresenceModel');
 const { findConvertedDevisWithTermsAcceptance } = require('../domains/clients/models/deletionGuardModel');
+const { testDb, insertRow, reservation } = require('./testDb');
 
 function db() {
-  const d = new Database(':memory:');
-  d.exec(`CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, convertedReservationId INTEGER);
-          CREATE TABLE terms_acceptances (id INTEGER PRIMARY KEY, reservationId INTEGER);
-          INSERT INTO reservations VALUES (1, 'devis', 10), (2, 'devis', NULL), (3, 'stay', NULL), (4, 'devis', 11);
-          INSERT INTO terms_acceptances (reservationId) VALUES (1), (2);`);
+  const d = testDb();
+  reservation(d, { id: 1, kind: 'devis', convertedReservationId: 10 });
+  reservation(d, { id: 2, kind: 'devis' });
+  reservation(d, { id: 3 });
+  reservation(d, { id: 4, kind: 'devis', convertedReservationId: 11 });
+  const termsVersionId = insertRow(d, 'terms_versions', {
+    version: 1, markdownFr: 'm', markdownEn: 'm', htmlFr: 'h', htmlEn: 'h', variablesJson: '{}', contentHash: 'x', publishedAt: '2026-01-01', // date-literal-ok: fixture row, nothing compares with today
+  });
+  for (const reservationId of [1, 2]) insertRow(d, 'terms_acceptances', { reservationId, termsVersionId, acceptedAt: '2026-01-01' }); // date-literal-ok: fixture row, nothing compares with today
   return d;
 }
 

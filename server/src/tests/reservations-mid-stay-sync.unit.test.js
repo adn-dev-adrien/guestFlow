@@ -3,75 +3,21 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
 const { MID_STAY_SOURCE } = require('../domains/pricing/utils/midStayExtras');
 const { withNow } = require('../shared/localDate');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property, option, reservation } = require('./testDb');
 
 // `checkedIn` — specs/sas/arrival-moment-is-the-check-in.md : c'est l'arrivée constatée (check-in ou
 // SAS d'arrivée), et non la date du calendrier, qui ouvre la fenêtre « vendu en cours de séjour ».
 // date-literal-ok: fixture rows written by raw SQL; the cases that ask the clock pin their moment (withNow)
 function makeDb({ startDate = '2026-07-10', endDate = '2026-07-15', checkedIn = true } = {}) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE reservations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-      clientId INTEGER, propertyId INTEGER, checkInTime TEXT, checkOutTime TEXT, startDate TEXT, endDate TEXT, platform TEXT DEFAULT 'direct',
-      adults INTEGER NOT NULL DEFAULT 0, teens INTEGER NOT NULL DEFAULT 0, children INTEGER NOT NULL DEFAULT 0, babies INTEGER NOT NULL DEFAULT 0,
-      cautionAmount REAL DEFAULT 0, cautionReceived INTEGER DEFAULT 0, cautionWaived INTEGER NOT NULL DEFAULT 0, cautionReceivedDate TEXT,
-      cautionReturned INTEGER DEFAULT 0, cautionReturnedDate TEXT,
-      complementAmount REAL NOT NULL DEFAULT 0, complementPaid INTEGER NOT NULL DEFAULT 0,
-      complementPaidDate TEXT, complementPaidCash INTEGER NOT NULL DEFAULT 0,
-      complementDeferredToCheckout INTEGER NOT NULL DEFAULT 0,
-      endOfStayComplementAmount REAL NOT NULL DEFAULT 0, endOfStayComplementPaid INTEGER NOT NULL DEFAULT 0,
-      endOfStayComplementPaidDate TEXT, endOfStayComplementPaidCash INTEGER NOT NULL DEFAULT 0, endOfStayComplementDetail TEXT,
-      arrivalExtrasBaseline TEXT DEFAULT NULL, midStaySettledNotes TEXT DEFAULT NULL,
-      arrivalSasDoneAt TEXT, departureSasDoneAt TEXT,
-      checkInReady INTEGER DEFAULT 0, checkInDone INTEGER DEFAULT 0, checkOutDone INTEGER DEFAULT 0,
-      extinguisherSealOkAtArrival INTEGER, extinguisherSealOkAtDeparture INTEGER,
-      breakfastTime TEXT,
-      breakfastCoffee INTEGER NOT NULL DEFAULT 0, breakfastTea INTEGER NOT NULL DEFAULT 0,
-      breakfastChocolate INTEGER NOT NULL DEFAULT 0, breakfastMilk INTEGER NOT NULL DEFAULT 0,
-      breakfastPastries INTEGER NOT NULL DEFAULT 0, breakfastCereals INTEGER NOT NULL DEFAULT 0,
-      breakfastBread REAL NOT NULL DEFAULT 0, breakfastNotifiedDate TEXT,
-      breakfastNote TEXT, departureHandoverNote TEXT,
-      updatedAt TEXT
-    );
-    CREATE TABLE reservation_custom_options (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, description TEXT NOT NULL,
-      amount REAL NOT NULL DEFAULT 0, offered INTEGER NOT NULL DEFAULT 0, sortOrder INTEGER NOT NULL DEFAULT 0,
-      inComplement INTEGER NOT NULL DEFAULT 0, acompteContribTtc REAL, soldeContribTtc REAL,
-      sasArrivalOrigin INTEGER NOT NULL DEFAULT 0
-    );
-    CREATE TABLE options (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, autoOptionType TEXT, price REAL DEFAULT 0, priceType TEXT DEFAULT 'per_stay');
-    CREATE TABLE reservation_options (
-      reservationId INTEGER NOT NULL, optionId INTEGER NOT NULL,
-      quantity REAL DEFAULT 1, unitPrice REAL NOT NULL DEFAULT 0, billedUnits REAL NOT NULL DEFAULT 0,
-      priceType TEXT NOT NULL DEFAULT 'per_stay', totalPrice REAL DEFAULT 0, offered INTEGER NOT NULL DEFAULT 0,
-      inComplement INTEGER NOT NULL DEFAULT 0, acompteContribTtc REAL, soldeContribTtc REAL,
-      sasArrivalOrigin INTEGER NOT NULL DEFAULT 0,
-      PRIMARY KEY (reservationId, optionId)
-    );
-    CREATE TABLE reservation_resources (
-      reservationId INTEGER NOT NULL, resourceId INTEGER NOT NULL, quantity INTEGER NOT NULL DEFAULT 1,
-      unitPrice REAL NOT NULL DEFAULT 0, billedUnits REAL NOT NULL DEFAULT 0, priceType TEXT NOT NULL DEFAULT 'per_stay',
-      totalPrice REAL NOT NULL DEFAULT 0, offered INTEGER NOT NULL DEFAULT 0, inComplement INTEGER NOT NULL DEFAULT 0,
-      acompteContribTtc REAL, soldeContribTtc REAL, PRIMARY KEY (reservationId, resourceId)
-    );
-    CREATE TABLE reservation_nights (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, date TEXT);
-    CREATE TABLE property_option_prices (propertyId INTEGER, optionId INTEGER, price REAL, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE linen_priced_items (id INTEGER PRIMARY KEY AUTOINCREMENT, label TEXT NOT NULL, price REAL NOT NULL DEFAULT 0, category TEXT NOT NULL DEFAULT 'bed', sortOrder INTEGER NOT NULL DEFAULT 0);
-    CREATE TABLE repair_amounts (id INTEGER PRIMARY KEY AUTOINCREMENT, repairKey TEXT, label TEXT NOT NULL, price REAL NOT NULL DEFAULT 0, sortOrder INTEGER NOT NULL DEFAULT 0);
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, defaultCautionAmount REAL DEFAULT 0);
-  `);
-  db.prepare('INSERT INTO properties (id, defaultCautionAmount) VALUES (7, 500)').run();
-  db.prepare("INSERT INTO reservations (id, propertyId, startDate, endDate, adults, complementAmount, checkInDone) VALUES (1, 7, ?, ?, 2, 30, ?)")
-    .run(startDate, endDate, checkedIn ? 1 : 0);
-  db.prepare("INSERT INTO options (id, title, price) VALUES (9, 'Petit-déjeuner', 12)").run();
-  db.prepare("INSERT INTO reservation_options (reservationId, optionId, quantity, unitPrice, billedUnits, totalPrice) VALUES (1, 9, 1, 12, 1, 12)").run();
+  const db = testDb();
+  property(db, { id: 7, defaultCautionAmount: 500 });
+  reservation(db, { id: 1, propertyId: 7, startDate, endDate, adults: 2, complementAmount: 30, checkInDone: checkedIn ? 1 : 0 });
+  option(db, { id: 9, title: 'Petit-déjeuner', price: 12 });
+  insertRow(db, 'reservation_options', { reservationId: 1, optionId: 9, quantity: 1, unitPrice: 12, billedUnits: 1, totalPrice: 12 });
   return db;
 }
 
@@ -80,9 +26,10 @@ const eosOf = (db) => db.prepare('SELECT endOfStayComplementAmount AS amount, en
 
 test('readExtraLines: options + ressources + lignes personnalisées, une offerte vaut 0', () => {
   const db = makeDb();
-  db.prepare("INSERT INTO reservation_resources (reservationId, resourceId, totalPrice) VALUES (1, 3, 30)").run();
-  db.prepare("INSERT INTO reservation_custom_options (reservationId, description, amount, offered) VALUES (1, 'Ménage', 60, 0)").run();
-  db.prepare("INSERT INTO reservation_custom_options (reservationId, description, amount, offered) VALUES (1, 'Cadeau', 20, 1)").run();
+  insertRow(db, 'resources', { id: 3, name: 'Ressource' });
+  insertRow(db, 'reservation_resources', { reservationId: 1, resourceId: 3, totalPrice: 30 });
+  insertRow(db, 'reservation_custom_options', { reservationId: 1, description: 'Ménage', amount: 60, offered: 0 });
+  insertRow(db, 'reservation_custom_options', { reservationId: 1, description: 'Cadeau', amount: 20, offered: 1 });
   const lines = createReservationsModel(db).readExtraLines(1);
   assert.deepEqual(lines.map((l) => l.totalPrice), [12, 30, 60, 0]);
 });

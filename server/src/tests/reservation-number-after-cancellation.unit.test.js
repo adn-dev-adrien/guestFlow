@@ -8,10 +8,7 @@ process.env.DB_PATH = ':memory:';
 const { isControllerPart } = require('./reservationsControllerParts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const Module = require('node:module');
-const Database = require('better-sqlite3');
 
 const {
   monthPrefix, nextNumberForPrefix,
@@ -22,29 +19,20 @@ const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel'
 const { globalFetch } = require('./icalFetchFixture');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
-const { refreshReadViews } = require('../db/readViews');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, property, client, reservation } = require('./testDb');
 
-const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const PREFIX = monthPrefix(new Date());
 /** `YYYY-MM-DD`, `days` after today: a stay the controller creates is never in the past (specs/tech/server-test-isolation.md rule 6). */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 
 function realSchemaDb() {
-  const db = new Database(':memory:');
-  db.exec(SCHEMA);
-  refreshReadViews(db);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
+  const db = testDb();
+  property(db, { id: 1, name: 'Gîte' });
+  client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' });
   return db;
 }
 
-function minimalDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec("CREATE TABLE reservations (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation', reservationNumber TEXT)");
-  return db;
-}
+const minimalDb = () => testDb();
 
 // The boot database (DB_PATH=:memory:, every migration applied), seeded once with a property and a
 // client — the iCal engine and the controller read columns the bare schema.sql does not carry.
@@ -79,15 +67,15 @@ test('rule 13 — the next number steps over a cancelled stay that holds the max
 
 test('rule 13 — the max is numeric: the 1000th stay of a month follows the 999th', () => {
   const db = minimalDb();
-  db.prepare("INSERT INTO reservations (kind, reservationNumber) VALUES ('reservation', '202603999')").run();
-  db.prepare("INSERT INTO reservations (kind, reservationNumber) VALUES ('reservation', '2026031000')").run();
+  reservation(db, { reservationNumber: '202603999' });
+  reservation(db, { reservationNumber: '2026031000' });
   assert.equal(nextNumberForPrefix(db, '202603'), '2026031001');
 });
 
 test('rule 13 — an operator number that is not prefix + digits is ignored', () => {
   const db = minimalDb();
-  db.prepare("INSERT INTO reservations (kind, reservationNumber) VALUES ('reservation', '202603-PERSO')").run();
-  db.prepare("INSERT INTO reservations (kind, reservationNumber) VALUES ('reservation', '202603004')").run();
+  reservation(db, { reservationNumber: '202603-PERSO' });
+  reservation(db, { reservationNumber: '202603004' });
   assert.equal(nextNumberForPrefix(db, '202603'), '202603005');
 });
 

@@ -8,37 +8,21 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { calculateReservationQuote, computeTouristTaxBreakdown } = require('../domains/pricing/utils/pricing').__test;
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, settings, property } = require('./testDb');
 
 function createDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 0,
-      depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,
-      defaultCheckIn TEXT DEFAULT '15:00', defaultCheckOut TEXT DEFAULT '10:00',
-      touristTaxPerDayPerPerson REAL DEFAULT 0, touristTaxMode TEXT DEFAULT 'percentage_accommodation',
-      touristTaxPercentage REAL DEFAULT 5, touristTaxDepartmentPercentage REAL DEFAULT 10, touristTaxFixedAmount REAL DEFAULT 0,
-      basePriceIncludedGuests INTEGER DEFAULT 0, extraGuestPrice REAL DEFAULT 0, extraGuestPriceUnit TEXT DEFAULT 'per_stay');
-    CREATE TABLE pricing_rules (id INTEGER PRIMARY KEY, propertyId INTEGER, label TEXT,
-      pricePerNight REAL DEFAULT 100, pricingMode TEXT DEFAULT 'fixed', progressiveTiers TEXT DEFAULT '[]',
-      dateRanges TEXT DEFAULT '[]', color TEXT DEFAULT '#1976d2', startDate TEXT, endDate TEXT, minNights INTEGER DEFAULT 1);
-    CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, priceType TEXT DEFAULT 'per_stay', price REAL DEFAULT 0,
-      optionProgressiveTiers TEXT DEFAULT '[]', autoOptionType TEXT, autoEnabled INTEGER DEFAULT 0,
-      autoPricingMode TEXT DEFAULT 'fixed', autoFullNightThreshold TEXT);
-    CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE property_option_defaults (propertyId INTEGER, optionId INTEGER, offered INTEGER DEFAULT 0, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, quantity INTEGER DEFAULT 0, price REAL DEFAULT 0,
-      priceType TEXT DEFAULT 'per_stay', isComplex INTEGER DEFAULT 0);
-    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL NOT NULL DEFAULT 10);
-  `);
-  db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Aventura lodge')").run();
-  db.prepare(`INSERT INTO pricing_rules (id, propertyId, pricePerNight, dateRanges)
-    VALUES (1, 1, 110, '[{"startDate":"2026-01-01","endDate":"2026-12-31"}]')`).run();
+  const db = testDb();
+  settings(db, { vatRate: 10 });
+  // the old hand-built columns read as these defaults; the real table's differ, so the test's own are written out
+  property(db, {
+    id: 1, depositPercent: 0, balanceDaysBefore: 7, defaultCheckIn: '15:00', defaultCheckOut: '10:00', touristTaxPerDayPerPerson: 0,
+    touristTaxMode: 'percentage_accommodation', touristTaxPercentage: 5, touristTaxDepartmentPercentage: 10, touristTaxFixedAmount: 0,
+    basePriceIncludedGuests: 0, extraGuestPrice: 0, extraGuestPriceUnit: 'per_stay', depositEnabled: 1,
+    name: 'Aventura lodge',
+  });
+  insertRow(db, 'pricing_rules', { id: 1, propertyId: 1, pricePerNight: 110, dateRanges: '[{"startDate":"2026-01-01","endDate":"2026-12-31"}]' });
   return db;
 }
 

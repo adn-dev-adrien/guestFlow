@@ -11,7 +11,6 @@ const assert = require('node:assert/strict');
 // The public boundary refuses a stay starting before today (specs/site/public-api.md rule 8) and these
 // fixtures' dates are fixed: today is pinned before all of them.
 require('../domains/pricing/utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
-const Database = require('better-sqlite3');
 
 const {
   isPerPersonCardOption, servingsFor, portionCap, clampPortions, portionWording,
@@ -19,7 +18,7 @@ const {
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { toPublicOptionLimits } = optionalPlugin(() => require('../plugins/website-booking/publicProjections'));
 const { mergePropertyDefaultsIntoPayload } = require('../domains/catalogue/utils/propertyDefaultOptions');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property, option } = require('./testDb');
 
 const BREAKFAST = { id: 6, title: 'Petit déjeuner', priceType: 'per_person_per_night', price: 8, showsPlanningCard: 1, autoOptionType: 'breakfast' };
 const TRAPPER = { id: 16, title: 'Le repas des trappeurs', priceType: 'per_person_per_night', price: 25, showsPlanningCard: 1 };
@@ -90,40 +89,18 @@ test('the cap is persons × servings, and clamping reports what was asked', () =
 // ---- the engine (rules 1-3) ----
 
 function seedDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
-      id INTEGER PRIMARY KEY, name TEXT NOT NULL,
-      depositPercent REAL DEFAULT 30, depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,
-      defaultCheckIn TEXT DEFAULT '16:00', defaultCheckOut TEXT DEFAULT '10:00',
-      touristTaxPerDayPerPerson REAL DEFAULT 0, touristTaxMode TEXT DEFAULT 'per_day_per_person',
-      touristTaxPercentage REAL DEFAULT 0, touristTaxDepartmentPercentage REAL DEFAULT 0, touristTaxFixedAmount REAL DEFAULT 0,
-      basePriceIncludedGuests INTEGER DEFAULT 0, extraGuestPrice REAL DEFAULT 0
-    );
-    CREATE TABLE pricing_rules (
-      id INTEGER PRIMARY KEY, propertyId INTEGER NOT NULL, label TEXT DEFAULT 'Standard',
-      pricePerNight REAL NOT NULL DEFAULT 100, pricingMode TEXT NOT NULL DEFAULT 'fixed',
-      progressiveTiers TEXT NOT NULL DEFAULT '[]', dateRanges TEXT NOT NULL DEFAULT '[]',
-      color TEXT NOT NULL DEFAULT '#1976d2', startDate TEXT, endDate TEXT, minNights INTEGER DEFAULT 1
-    );
-    CREATE TABLE options (
-      id INTEGER PRIMARY KEY, title TEXT NOT NULL, description TEXT DEFAULT '',
-      priceType TEXT NOT NULL DEFAULT 'per_stay', price REAL NOT NULL DEFAULT 0,
-      optionProgressiveTiers TEXT NOT NULL DEFAULT '[]', autoOptionType TEXT,
-      autoEnabled INTEGER NOT NULL DEFAULT 0, autoPricingMode TEXT NOT NULL DEFAULT 'fixed', autoFullNightThreshold TEXT,
-      showsPlanningCard INTEGER NOT NULL DEFAULT 0, cardRepeat TEXT DEFAULT 'once_per_day', planningCardTimes TEXT DEFAULT '[]'
-    );
-    CREATE TABLE property_options ( propertyId INTEGER NOT NULL, optionId INTEGER NOT NULL, PRIMARY KEY (propertyId, optionId) );
-    CREATE TABLE resources ( id INTEGER PRIMARY KEY, name TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 0, price REAL NOT NULL DEFAULT 0, priceType TEXT NOT NULL DEFAULT 'per_stay', isComplex INTEGER NOT NULL DEFAULT 0, propertyIds TEXT DEFAULT '[]', showsPlanningCard INTEGER NOT NULL DEFAULT 0, slotDuration INTEGER NOT NULL DEFAULT 30, hourlyEveningStart TEXT, hourlyEveningRate REAL NOT NULL DEFAULT 0, openTime TEXT DEFAULT '12:00', closeTime TEXT DEFAULT '22:00', minimumUsageMinutes INTEGER DEFAULT 60 );
-    CREATE TABLE property_resource_prices ( propertyId INTEGER NOT NULL, resourceId INTEGER NOT NULL, price REAL, freeMinutes INTEGER DEFAULT 0, PRIMARY KEY (propertyId, resourceId) );
-  `);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte test')").run();
-  db.prepare("INSERT INTO pricing_rules (id, propertyId, pricePerNight, minNights) VALUES (1, 1, 120, 1)").run();
-  db.prepare("INSERT INTO options (id, title, priceType, price, showsPlanningCard, autoOptionType) VALUES (6, 'Petit déjeuner', 'per_person_per_night', 8, 1, 'breakfast')").run();
-  db.prepare("INSERT INTO options (id, title, priceType, price, showsPlanningCard) VALUES (16, 'Le repas des trappeurs', 'per_person_per_night', 25, 1)").run();
-  db.prepare("INSERT INTO options (id, title, priceType, price, showsPlanningCard) VALUES (7, 'Location salle', 'per_stay', 45, 1)").run();
-  [6, 16, 7].forEach((id) => db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, ?)').run(id));
+  const db = testDb();
+  // the old hand-built columns read as these defaults; the real table's differ, so the test's own are written out
+  property(db, {
+    id: 1, name: 'Gîte test', depositPercent: 30, balanceDaysBefore: 7, defaultCheckIn: '16:00', defaultCheckOut: '10:00',
+    touristTaxPerDayPerPerson: 0, touristTaxMode: 'per_day_per_person', touristTaxPercentage: 0, touristTaxDepartmentPercentage: 0,
+    touristTaxFixedAmount: 0, basePriceIncludedGuests: 0, extraGuestPrice: 0, depositEnabled: 1,
+  });
+  insertRow(db, 'pricing_rules', { id: 1, propertyId: 1, pricePerNight: 120, minNights: 1 });
+  option(db, { id: 6, title: 'Petit déjeuner', priceType: 'per_person_per_night', price: 8, showsPlanningCard: 1, autoOptionType: 'breakfast', cardRepeat: 'once_per_day', planningCardTimes: '[]' });
+  option(db, { id: 16, title: 'Le repas des trappeurs', priceType: 'per_person_per_night', price: 25, showsPlanningCard: 1, cardRepeat: 'once_per_day', planningCardTimes: '[]' });
+  option(db, { id: 7, title: 'Location salle', priceType: 'per_stay', price: 45, showsPlanningCard: 1, cardRepeat: 'once_per_day', planningCardTimes: '[]' });
+  [6, 16, 7].forEach((optionId) => insertRow(db, 'property_options', { propertyId: 1, optionId }));
   return db;
 }
 
@@ -246,38 +223,6 @@ test('without a quantityFor, a default is still added with quantity 1', () => {
   assert.deepEqual(merged.selectedOptions, [{ optionId: 3, quantity: 1 }]);
   assert.deepEqual(merged.offeredOptionIds, [3]);
 });
-
-// ---- the migration of devis stored under the séance meaning (rule 11) ----
-
-function seedStoredDevis() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE options (
-      id INTEGER PRIMARY KEY, title TEXT NOT NULL, priceType TEXT NOT NULL DEFAULT 'per_stay',
-      showsPlanningCard INTEGER NOT NULL DEFAULT 0, isCancellationInsurance INTEGER NOT NULL DEFAULT 0
-    );
-    CREATE TABLE reservations ( id INTEGER PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'devis', requestOrigin TEXT );
-    CREATE TABLE reservation_options (
-      id INTEGER PRIMARY KEY, reservationId INTEGER NOT NULL, optionId INTEGER NOT NULL,
-      quantity REAL NOT NULL DEFAULT 0, billedUnits REAL, unitPrice REAL, totalPrice REAL, cardOccurrences TEXT
-    );
-  `);
-  db.prepare("INSERT INTO options (id, title, priceType, showsPlanningCard) VALUES (6, 'Petit déjeuner', 'per_person_per_night', 1)").run();
-  db.prepare("INSERT INTO options (id, title, priceType, showsPlanningCard) VALUES (7, 'Location salle', 'per_stay', 1)").run();
-  db.prepare("INSERT INTO reservations (id, kind, requestOrigin) VALUES (1, 'devis', 'public')").run();
-  db.prepare("INSERT INTO reservations (id, kind, requestOrigin) VALUES (2, 'devis', NULL)").run();
-  db.prepare("INSERT INTO reservations (id, kind, requestOrigin) VALUES (3, 'reservation', 'public')").run();
-  const line = db.prepare('INSERT INTO reservation_options (reservationId, optionId, quantity, billedUnits, unitPrice, totalPrice, cardOccurrences) VALUES (?, ?, ?, ?, ?, ?, ?)');
-  line.run(1, 6, 2, 8, 8, 64, null); // public devis, unscheduled: 2 séances × 4 personnes
-  line.run(1, 7, 3, 3, 45, 135, null); // per-group card: quantity already means what it bills
-  line.run(2, 6, 2, 8, 8, 64, null); // admin devis: not ours to touch
-  line.run(3, 6, 2, 8, 8, 64, null); // reservation: converted, frozen
-  line.run(1, 6, 2, 8, 8, 64, '[{"date":"2026-07-11","time":"09:00"}]'); // scheduled: occurrences rule
-  return db;
-}
-
-
 
 test('a migrated devis replays at the very same total', () => {
   const db = seedDb();

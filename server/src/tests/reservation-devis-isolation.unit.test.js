@@ -1,42 +1,25 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const reservationsModel = require('../domains/reservations/models/reservationsModel');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property, client, reservation } = require('./testDb');
 
 // Anti-overbooking regression guard for the devis↔reservation fusion: a devis (kind='devis') must NEVER
 // be seen by the reservation-side reads — list, occupancy, resource-reserved, baby-bed availability —
 // otherwise a tentative quote would block real bookings.
-const DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, defaultCautionAmount REAL DEFAULT 0);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT, phone TEXT);
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-    propertyId INTEGER, clientId INTEGER, startDate TEXT, endDate TEXT,
-    checkInTime TEXT DEFAULT '15:00', checkOutTime TEXT DEFAULT '10:00', babyBeds INTEGER DEFAULT 0,
-    customPrice REAL, finalPrice REAL DEFAULT 0
-  );
-  CREATE TABLE reservation_options (reservationId INTEGER, optionId INTEGER, totalPrice REAL);
-  CREATE TABLE reservation_custom_options (reservationId INTEGER, amount REAL, offered INTEGER DEFAULT 0);
-  CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, quantity REAL, totalPrice REAL);
-  CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, quantity INTEGER DEFAULT 0);
-  CREATE TABLE resource_properties (resourceId INTEGER, propertyId INTEGER);
-`;
-
 function fresh() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
-  db.prepare("INSERT INTO resources (id, name, quantity) VALUES (5, 'Vélo', 10), (9, 'Lit bébé', 2)").run();
+  const db = testDb();
+  property(db, { id: 1, name: 'Gite' });
+  client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' });
+  insertRow(db, 'resources', { id: 5, name: 'Vélo', quantity: 10 });
+  insertRow(db, 'resources', { id: 9, name: 'Lit bébé', quantity: 2 });
 
   // A real reservation and a devis on the SAME overlapping dates, both using a bike + a baby bed.
-  const resa = db.prepare("INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, babyBeds) VALUES ('reservation', 1, 1, '2026-07-10', '2026-07-13', 1)").run().lastInsertRowid;
-  const devis = db.prepare("INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, babyBeds) VALUES ('devis', 1, 1, '2026-07-10', '2026-07-13', 1)").run().lastInsertRowid;
-  db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, quantity, totalPrice) VALUES (?, 5, 1, 20)').run(resa);
-  db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, quantity, totalPrice) VALUES (?, 5, 2, 40)').run(devis);
+  const dates = { propertyId: 1, clientId: 1, startDate: '2026-07-10', endDate: '2026-07-13', babyBeds: 1 };
+  const resa = reservation(db, { kind: 'reservation', ...dates });
+  const devis = reservation(db, { kind: 'devis', ...dates });
+  insertRow(db, 'reservation_resources', { reservationId: resa, resourceId: 5, quantity: 1, totalPrice: 20 });
+  insertRow(db, 'reservation_resources', { reservationId: devis, resourceId: 5, quantity: 2, totalPrice: 40 });
   return { db, model: reservationsModel.create(db), resa, devis };
 }
 

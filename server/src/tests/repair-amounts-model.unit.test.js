@@ -1,21 +1,15 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { buildModel } = require('../domains/reservations/models/repairAmountsModel');
+const { testDb, insertRow } = require('./testDb');
 
 // specs/options/extinguisher-seal-and-repair-amounts.md — operator-managed « Tarifs facturables » repair list.
 // Keyed rows (repairKey) are protected; the extinguisher seal is always re-seeded on save.
 
 function freshModel({ seed = true } = {}) {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE repair_amounts (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      repairKey TEXT, label TEXT NOT NULL, price REAL NOT NULL DEFAULT 0, sortOrder INTEGER NOT NULL DEFAULT 0
-    );
-  `);
-  if (seed) db.prepare("INSERT INTO repair_amounts (repairKey, label, price, sortOrder) VALUES ('extinguisher_seal', 'Plomb extincteur', 0, 0)").run();
+  const db = testDb();
+  if (seed) insertRow(db, 'repair_amounts', { repairKey: 'extinguisher_seal', label: 'Plomb extincteur', price: 0, sortOrder: 0 });
   return buildModel(db);
 }
 

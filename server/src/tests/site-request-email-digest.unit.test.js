@@ -4,32 +4,17 @@
 // service (a restart) sends what was waiting.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { buildNotificationService } = require('../domains/emails/utils/notificationService');
 const { buildNotificationDigest } = require('../domains/emails/models/notificationDigest');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, property, client, reservation } = require('./testDb');
 
 function seedDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, devisNumber TEXT, clientId INTEGER, propertyId INTEGER,
-      startDate TEXT, endDate TEXT, adults INTEGER, children INTEGER, teens INTEGER, babies INTEGER, finalPrice REAL, touristTaxTotal REAL);
-    CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT, phone TEXT);
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, showsPlanningCard INTEGER DEFAULT 0);
-    CREATE TABLE reservation_options (reservationId INTEGER, optionId INTEGER, quantity REAL, totalPrice REAL, offered INTEGER);
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, quantity REAL, totalPrice REAL, offered INTEGER);
-    CREATE TABLE notification_digest_windows (digestKey TEXT PRIMARY KEY, windowStartedAt TEXT NOT NULL);
-    CREATE TABLE notification_digest_items (id INTEGER PRIMARY KEY AUTOINCREMENT, digestKey TEXT NOT NULL, refId INTEGER, kind TEXT NOT NULL, createdAt TEXT NOT NULL, takenAt TEXT);
-  `);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Marie', 'Durand', 'm@example.fr')").run();
+  const db = testDb();
+  property(db, { id: 1, name: 'Gîte' });
+  client(db, { id: 1, firstName: 'Marie', lastName: 'Durand', email: 'm@example.fr' });
   for (let i = 1; i <= 5; i += 1) {
-    db.prepare(`INSERT INTO reservations (id, kind, devisNumber, clientId, propertyId, startDate, endDate, adults, finalPrice)
-      VALUES (?, 'devis', ?, 1, 1, '2027-07-0${i}', '2027-07-1${i}', 2, 300)`).run(i, `2027-01-00${i}`);
+    reservation(db, { id: i, kind: 'devis', devisNumber: `2027-01-00${i}`, clientId: 1, propertyId: 1, startDate: `2027-07-0${i}`, endDate: `2027-07-1${i}`, adults: 2, finalPrice: 300 });
   }
   return db;
 }

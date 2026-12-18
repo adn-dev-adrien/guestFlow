@@ -1,9 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { buildWelcomePackLines } = require('../domains/reservations/utils/welcomePack');
 const propertiesModel = require('../domains/catalogue/models/propertiesModel');
+const { testDb, insertRow, property } = require('./testDb');
 
 // specs/options/welcome-pack-auto-options.md — the pack a brand-new own-channel reservation arrives with.
 // Two invariants are under test everywhere below: it comes from `freeUnits` (never from an option
@@ -12,23 +12,13 @@ const propertiesModel = require('../domains/catalogue/models/propertiesModel');
 // ── the pack query (rules 1-2) ───────────────────────────────────────────────────────────────
 
 function createDb() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, priceType TEXT DEFAULT 'per_stay',
-      price REAL DEFAULT 0, autoOptionType TEXT, autoEnabled INTEGER DEFAULT 0,
-      showsPlanningCard INTEGER DEFAULT 0, cardRepeat TEXT, planningCardTimes TEXT DEFAULT '[]',
-      breakfastTime TEXT DEFAULT '09:00', archivedAt TEXT, displayToClient INTEGER DEFAULT 1);
-    CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE property_option_prices (propertyId INTEGER, optionId INTEGER, price REAL DEFAULT 0,
-      freeUnits REAL NOT NULL DEFAULT 0, PRIMARY KEY (propertyId, optionId));
-  `);
+  const db = testDb();
+  property(db, { id: 1 });
+  property(db, { id: 2 });
   const addOption = (id, title, extra = {}) => {
-    db.prepare(`INSERT INTO options (id, title, priceType, price, autoOptionType, autoEnabled,
-      showsPlanningCard, cardRepeat, planningCardTimes, archivedAt, displayToClient)
-      VALUES (@id, @title, @priceType, @price, @autoOptionType, @autoEnabled, @showsPlanningCard,
-              @cardRepeat, @planningCardTimes, @archivedAt, @displayToClient)`).run({
+    insertRow(db, 'options', {
       id, title, priceType: 'per_stay', price: 5, autoOptionType: null, autoEnabled: 0,
-      showsPlanningCard: 0, cardRepeat: 'once', planningCardTimes: '[]', archivedAt: null,
+      showsPlanningCard: 0, cardRepeat: 'once', planningCardTimes: '[]', breakfastTime: '09:00', archivedAt: null,
       displayToClient: 1, ...extra,
     });
   };
@@ -46,16 +36,16 @@ function createDb() {
   addOption(32, 'Arrivée anticipée', { autoOptionType: 'early_check_in', autoEnabled: 1 });
   addOption(33, 'Option d’un autre logement');
   for (const optionId of [6, 21, 16, 30, 31, 32]) {
-    db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, ?)').run(optionId);
+    insertRow(db, 'property_options', { propertyId: 1, optionId });
   }
-  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (2, 33)').run();
-  db.prepare('INSERT INTO property_option_prices (propertyId, optionId, price, freeUnits) VALUES (1, 6, 10, 2)').run();
-  db.prepare('INSERT INTO property_option_prices (propertyId, optionId, price, freeUnits) VALUES (1, 21, 5, 1)').run();
-  db.prepare('INSERT INTO property_option_prices (propertyId, optionId, price, freeUnits) VALUES (1, 16, 25, 0)').run();
-  db.prepare('INSERT INTO property_option_prices (propertyId, optionId, price, freeUnits) VALUES (1, 30, 5, 1)').run();
-  db.prepare('INSERT INTO property_option_prices (propertyId, optionId, price, freeUnits) VALUES (1, 31, 5, 1)').run();
-  db.prepare('INSERT INTO property_option_prices (propertyId, optionId, price, freeUnits) VALUES (1, 32, 5, 1)').run();
-  db.prepare('INSERT INTO property_option_prices (propertyId, optionId, price, freeUnits) VALUES (2, 33, 5, 1)').run();
+  insertRow(db, 'property_options', { propertyId: 2, optionId: 33 });
+  insertRow(db, 'property_option_prices', { propertyId: 1, optionId: 6, price: 10, freeUnits: 2 });
+  insertRow(db, 'property_option_prices', { propertyId: 1, optionId: 21, price: 5, freeUnits: 1 });
+  insertRow(db, 'property_option_prices', { propertyId: 1, optionId: 16, price: 25, freeUnits: 0 });
+  insertRow(db, 'property_option_prices', { propertyId: 1, optionId: 30, price: 5, freeUnits: 1 });
+  insertRow(db, 'property_option_prices', { propertyId: 1, optionId: 31, price: 5, freeUnits: 1 });
+  insertRow(db, 'property_option_prices', { propertyId: 1, optionId: 32, price: 5, freeUnits: 1 });
+  insertRow(db, 'property_option_prices', { propertyId: 2, optionId: 33, price: 5, freeUnits: 1 });
   return db;
 }
 

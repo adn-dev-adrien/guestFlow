@@ -4,6 +4,7 @@ const Database = require('better-sqlite3');
 
 const settingsModel = require('../domains/settings/models/settingsModel');
 const { shapeResponse } = require('../domains/settings/utils/settingsResponse');
+const { testDb, settings } = require('./testDb');
 
 /**
  * Booking-notification settings (specs/site/site-booking-notifications.md §5). Non-secret columns
@@ -12,7 +13,13 @@ const { shapeResponse } = require('../domains/settings/utils/settingsResponse');
  */
 
 function freshModel({ withColumns = true } = {}) {
+  if (withColumns) {
+    const db = testDb();
+    settings(db);
+    return { model: settingsModel.create(db), db };
+  }
   const db = new Database(':memory:');
+  // legacy schema: a pre-migration DB without the notification columns, the subject of the last test.
   // companyLogoPath is required because settingsModel.create() eagerly prepares an updateLogoStmt
   // against it at build time.
   db.exec(`CREATE TABLE app_settings (
@@ -22,7 +29,6 @@ function freshModel({ withColumns = true } = {}) {
     smtpFromEmail TEXT DEFAULT '',
     publicUrl TEXT DEFAULT '',
     createdAt TEXT, updatedAt TEXT
-    ${withColumns ? ", notificationsEnabled INTEGER NOT NULL DEFAULT 1, notifyIcalReservationEnabled INTEGER NOT NULL DEFAULT 1, notificationRecipientEmail TEXT DEFAULT ''" : ''}
   )`);
   db.prepare('INSERT INTO app_settings (id) VALUES (1)').run();
   return { model: settingsModel.create(db), db };

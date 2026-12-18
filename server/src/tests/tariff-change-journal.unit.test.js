@@ -4,14 +4,13 @@ if (!requirePlugins(['tariff-recipes'])) return;
 const test = require('node:test');
 const { optionalPlugin } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const {
   createTariffChangeJournalModel, normalizeOccurredAt,
 } = require('../domains/pricing/models/tariffChangeJournalModel');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, property } = require('./testDb');
 
 /** `YYYY-MM-DD`, `days` after today: the dates of this suite hang on it (specs/tech/server-test-isolation.md rule 6). */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
@@ -20,29 +19,9 @@ const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 // anything; what these tests protect is that a date, once recorded, is exact and durable.
 
 function makeDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
-      id INTEGER PRIMARY KEY, name TEXT,
-      tariffRecipeId TEXT DEFAULT '', tariffRecipeVersion TEXT DEFAULT '',
-      updatedAt TEXT
-    );
-    CREATE TABLE tariff_change_events (
-      id            INTEGER PRIMARY KEY AUTOINCREMENT,
-      propertyId    INTEGER NOT NULL,
-      kind          TEXT    NOT NULL,
-      recipeId      TEXT    NOT NULL DEFAULT '',
-      recipeVersion TEXT    NOT NULL DEFAULT '',
-      occurredAt    TEXT    NOT NULL,
-      source        TEXT    NOT NULL DEFAULT 'manual',
-      note          TEXT    NOT NULL DEFAULT '',
-      createdAt     TEXT    DEFAULT (datetime('now')),
-      FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE
-    );
-  `);
-  db.prepare(`INSERT INTO properties (id, name, tariffRecipeId, tariffRecipeVersion, updatedAt) VALUES (1, 'Aventura lodge', 'aventura-lodge-2026', '1.1.0', '${inDays(-83)} 16:08:41')`).run();
-  db.prepare(`INSERT INTO properties (id, name, tariffRecipeId, tariffRecipeVersion, updatedAt) VALUES (2, 'Gite', '', '', '${inDays(-146)} 15:11:24')`).run();
+  const db = testDb({ plugins: ['tariff-recipes'] });
+  property(db, { id: 1, name: 'Aventura lodge', tariffRecipeId: 'aventura-lodge-2026', tariffRecipeVersion: '1.1.0', updatedAt: `${inDays(-83)} 16:08:41` });
+  property(db, { id: 2, name: 'Gite', tariffRecipeId: '', tariffRecipeVersion: '', updatedAt: `${inDays(-146)} 15:11:24` });
   return db;
 }
 
@@ -199,28 +178,12 @@ const RECIPE = (() => {
 })();
 
 function makeApplyDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 30,
-      basePriceIncludedGuests INTEGER DEFAULT 0, extraGuestPrice REAL DEFAULT 0,
-      extraGuestPriceUnit TEXT DEFAULT 'per_stay',
-      tariffRecipeId TEXT DEFAULT '', tariffRecipeVersion TEXT DEFAULT '', welcomePackCost REAL DEFAULT 0, platformCleaningFees TEXT DEFAULT '[]', updatedAt TEXT);
-    CREATE TABLE pricing_rules (id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, label TEXT,
-      pricePerNight REAL DEFAULT 100, pricingMode TEXT DEFAULT 'fixed', progressiveTiers TEXT DEFAULT '[]',
-      dateRanges TEXT DEFAULT '[]', color TEXT DEFAULT '#1976d2', startDate TEXT, endDate TEXT, minNights INTEGER DEFAULT 1,
-      seasonKey TEXT, seasonRank INTEGER, netTargetPerNight REAL, extraGuestPrice REAL, extraGuestNetTarget REAL, maxNights INTEGER,
-      changeoverArrival INTEGER, changeoverDeparture INTEGER, extraGuestTiers TEXT);
-    CREATE TABLE establishment_closures (id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER,
-      label TEXT NOT NULL DEFAULT '', startDate TEXT NOT NULL, endDate TEXT NOT NULL, createdAt TEXT, updatedAt TEXT);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, propertyId INTEGER, startDate TEXT, endDate TEXT, kind TEXT NOT NULL DEFAULT 'reservation');
-    CREATE TABLE tariff_change_events (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER NOT NULL, kind TEXT NOT NULL,
-      recipeId TEXT NOT NULL DEFAULT '', recipeVersion TEXT NOT NULL DEFAULT '', occurredAt TEXT NOT NULL,
-      source TEXT NOT NULL DEFAULT 'manual', note TEXT NOT NULL DEFAULT '',
-      createdAt TEXT DEFAULT (datetime('now')));
-  `);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Aventura lodge')").run();
+  const db = testDb({ plugins: ['tariff-recipes'] });
+  // the old hand-built columns read as these defaults; the real table's differ, so the test's own are written out
+  property(db, {
+    id: 1, name: 'Aventura lodge', depositPercent: 30, basePriceIncludedGuests: 0, extraGuestPrice: 0, extraGuestPriceUnit: 'per_stay',
+    tariffRecipeId: '', tariffRecipeVersion: '', welcomePackCost: 0, platformCleaningFees: '[]',
+  });
   return db;
 }
 

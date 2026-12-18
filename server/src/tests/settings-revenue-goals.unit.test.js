@@ -1,5 +1,5 @@
 const { todayIso: localTodayIso } = require('../shared/localDate');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, settings, reservation } = require('./testDb');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -76,31 +76,11 @@ test('rule 26 — the controller merges valid goals and the response exposes the
 });
 
 test('rules 26 + 28 — the goal context names the current and next exercise and carries the current revenue', () => {
-  const Database = require('better-sqlite3');
   const financeModel = require('../domains/finance/models/financeModel');
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL DEFAULT 10, fiscalYearEndMonth INTEGER NOT NULL DEFAULT 9);
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT NOT NULL);
-    CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT, phone TEXT);
-    CREATE TABLE reservations (
-      id INTEGER PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'reservation', clientId INTEGER, propertyId INTEGER,
-      startDate TEXT, endDate TEXT, platform TEXT DEFAULT 'direct', requestOrigin TEXT, attributionChannel TEXT,
-      devisStatus TEXT, createdAt TEXT DEFAULT (datetime('now')), finalPrice REAL DEFAULT 0, touristTaxTotal REAL DEFAULT 0,
-      depositAmount REAL DEFAULT 0, depositPaid INTEGER DEFAULT 0, depositDueDate TEXT, depositDisabled INTEGER DEFAULT 0,
-      balanceAmount REAL DEFAULT 0, balancePaid INTEGER DEFAULT 0, balanceDueDate TEXT,
-      complementAmount REAL DEFAULT 0, complementPaid INTEGER DEFAULT 0, complementPaidDate TEXT, complementPaidCash INTEGER DEFAULT 0,
-      endOfStayComplementAmount REAL DEFAULT 0, endOfStayComplementPaid INTEGER DEFAULT 0,
-      endOfStayComplementPaidDate TEXT, endOfStayComplementPaidCash INTEGER DEFAULT 0,
-      midStaySettledNotes TEXT, platformCommissionAmount REAL, acompteCommissionAmount REAL
-    );
-    INSERT INTO app_settings (id) VALUES (1);
-    INSERT INTO properties (id, name) VALUES (1, 'Gite');
-    INSERT INTO clients (id) VALUES (1);
-  `);
+  const db = testDb();
+  settings(db, { fiscalYearEndMonth: 9 });
   const today = localTodayIso();
-  db.prepare("INSERT INTO reservations (clientId, propertyId, startDate, endDate, balanceAmount) VALUES (1, 1, ?, ?, 400)").run(today, today);
+  reservation(db, { startDate: today, endDate: today, balanceAmount: 400 });
   const ctx = financeModel.buildModel(db).getGoalContext();
   const [y, m] = today.split('-').map(Number);
   const currentKey = m <= 9 ? y : y + 1;

@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const { testDb, insertRow, reservation, option } = require('./testDb');
 
 // specs/reservations/reservation-option-immutability.md — an existing reservation is frozen against later
 // changes to the `options` catalog. `reservation_options` snapshots the unit/total price, billed
@@ -15,65 +15,15 @@ const reservationsModel = require('../domains/reservations/models/reservationsMo
 // option label joins the live `options` row, so renaming follows on existing reservations — with
 // no amount change. Both facts are pinned below so the decision stays explicit.
 
-const DDL = `
-  CREATE TABLE options (
-    id INTEGER PRIMARY KEY,
-    title TEXT,
-    description TEXT,
-    price REAL NOT NULL DEFAULT 0,
-    priceType TEXT NOT NULL DEFAULT 'per_stay',
-    autoOptionType TEXT,
-    archivedAt TEXT
-  );
-  CREATE TABLE reservation_options (
-    reservationId INTEGER NOT NULL,
-    optionId INTEGER NOT NULL,
-    quantity REAL DEFAULT 1,
-    unitPrice REAL NOT NULL DEFAULT 0,
-    billedUnits REAL NOT NULL DEFAULT 0,
-    priceType TEXT NOT NULL DEFAULT 'per_stay',
-    totalPrice REAL DEFAULT 0,
-    offered INTEGER NOT NULL DEFAULT 0,
-    inComplement INTEGER NOT NULL DEFAULT 0,
-    acompteContribTtc REAL DEFAULT NULL,
-    soldeContribTtc REAL DEFAULT NULL,
-    PRIMARY KEY (reservationId, optionId)
-  );
-  CREATE TABLE reservation_resources (
-    reservationId INTEGER NOT NULL,
-    resourceId INTEGER NOT NULL,
-    quantity INTEGER NOT NULL DEFAULT 1,
-    unitPrice REAL NOT NULL DEFAULT 0,
-    billedUnits REAL NOT NULL DEFAULT 0,
-    priceType TEXT NOT NULL DEFAULT 'per_stay',
-    totalPrice REAL NOT NULL DEFAULT 0,
-    offered INTEGER NOT NULL DEFAULT 0,
-    inComplement INTEGER NOT NULL DEFAULT 0,
-    acompteContribTtc REAL DEFAULT NULL,
-    soldeContribTtc REAL DEFAULT NULL,
-    PRIMARY KEY (reservationId, resourceId)
-  );
-  CREATE TABLE reservation_nights (
-    reservationId INTEGER NOT NULL,
-    date TEXT NOT NULL,
-    seasonLabel TEXT,
-    pricingMode TEXT,
-    price REAL NOT NULL DEFAULT 0
-  );
-`;
-
 const RES_ID = 1;
 const OPT_ID = 8;
 
 function seed() {
-  const db = new Database(':memory:');
-  db.exec(DDL);
-  db.prepare("INSERT INTO options (id, title, description, price, priceType) VALUES (?, ?, ?, ?, ?)")
-    .run(OPT_ID, 'Ménage', 'Ménage de fin de séjour', 50, 'per_stay');
+  const db = testDb();
+  reservation(db, { id: RES_ID });
+  option(db, { id: OPT_ID, title: 'Ménage', description: 'Ménage de fin de séjour', price: 50, priceType: 'per_stay' });
   // Snapshot frozen at reservation-creation time: unit 50, total 50, billed, not offered.
-  db.prepare(`INSERT INTO reservation_options
-      (reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered)
-      VALUES (?, ?, 1, 50, 1, 'per_stay', 50, 0)`).run(RES_ID, OPT_ID);
+  insertRow(db, 'reservation_options', { reservationId: RES_ID, optionId: OPT_ID, quantity: 1, unitPrice: 50, billedUnits: 1, priceType: 'per_stay', totalPrice: 50, offered: 0 });
   return db;
 }
 

@@ -4,8 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { isPrivateAddress, assertPublicHost, FeedFetchError } = require('../shared/safeFeedFetch');
-const Database = require('better-sqlite3');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb } = require('./testDb');
 const { create } = require('../domains/emails/models/pushSubscriptionsModel');
 
 const RESERVED = [
@@ -40,12 +39,7 @@ test('rule 17: the dev switch still lifts the literal check for iCal', () => {
 
 test('pwa-push rule 15: a reserved literal is refused at the push door', () => {
   const keys = { p256dh: Buffer.alloc(65, 4).toString('base64url'), auth: Buffer.alloc(16, 1).toString('base64url') };
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`CREATE TABLE push_subscriptions (id INTEGER PRIMARY KEY AUTOINCREMENT, userId INTEGER, endpoint TEXT UNIQUE, p256dh TEXT, auth TEXT);
-    CREATE TABLE user_push_prefs (userId INTEGER PRIMARY KEY, newReservation INT, arrivals INT, departures INT, breakfast INT);
-    CREATE TABLE users (id INTEGER PRIMARY KEY, isActive INT, isSupportAccount INT);
-    CREATE TABLE user_roles (userId INT, role TEXT);`);
+  const db = testDb();
   const model = create(db);
   for (const host of ['198.18.0.1', '192.0.2.1', '[2001:db8::1]', '[fec0::1]']) {
     assert.deepEqual(model.subscribe(1, { endpoint: `https://${host}/x`, keys }), { error: 'INVALID_SUBSCRIPTION' }, host);
