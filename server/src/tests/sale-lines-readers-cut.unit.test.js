@@ -25,6 +25,7 @@ test('rule 91 (2026-11-15) — a stay the application books reads its sale lines
   const id = Number((result && (result.lastInsertRowid || result.id)) || db.prepare('SELECT MAX(id) AS id FROM reservations WHERE propertyId = 9771').get().id);
   assert.equal(db.prepare('SELECT readsSaleLines FROM reservations WHERE id = ?').get(id).readsSaleLines, 1);
   const bare = new Database(':memory:');
+  // legacy schema: the subject is a reservations table without readsSaleLines
   bare.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY)');
   assert.equal(markReadsSaleLines(bare, 1), false);
 });

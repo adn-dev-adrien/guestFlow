@@ -14,6 +14,7 @@ const stayWriteTrail = require('../domains/reservations/utils/stayWriteTrail');
 
 function fresh() {
   const db = new Database(':memory:');
+  // legacy schema: the subject is a handle's statement cache; the tests pin whole rows of a two-column table and ALTER it
   db.exec("CREATE TABLE reservations (id INTEGER PRIMARY KEY, updatedAt TEXT); INSERT INTO reservations VALUES (1, 'v0'), (2, 'w0')");
   stayWriteTrail.install(db);
   statementCache.install(db);

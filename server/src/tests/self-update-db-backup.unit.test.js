@@ -22,6 +22,7 @@ function seedWalDatabase(dir) {
   const dbFile = path.join(dir, 'guestflow.db');
   const db = new Database(dbFile);
   db.pragma('journal_mode = WAL');
+  // legacy schema: a throwaway file database; only the WAL content matters, not the GuestFlow tables
   db.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY, name TEXT)');
   const insert = db.prepare('INSERT INTO reservations (name) VALUES (?)');
   for (let i = 0; i < 25; i += 1) insert.run(`client ${i}`);
