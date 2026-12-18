@@ -10,12 +10,15 @@ const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const { createTables } = require('../migrations');
 const DDL = `
-  -- legacy schema: session-move-lock-*-booking tests (not migrated here) ALTER this hand-built resources table and cannot run on the real one
+  -- legacy schema: session-move-lock-*-booking tests ALTER this hand-built table
   CREATE TABLE IF NOT EXISTS reservations (id INTEGER PRIMARY KEY);
+  -- legacy schema: session-move-lock-*-booking tests ALTER this hand-built table
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
+  -- legacy schema: session-move-lock-*-booking tests ALTER this hand-built table
   CREATE TABLE clients (
     id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, email TEXT, phone TEXT, address TEXT, streetNumber TEXT, street TEXT, postalCode TEXT, city TEXT
   );
+  -- legacy schema: session-move-lock-*-booking tests ALTER this hand-built table
   CREATE TABLE resources (
     id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, quantity INTEGER DEFAULT 1, price REAL DEFAULT 0,
     priceType TEXT DEFAULT 'per_stay', turnoverMinutes INTEGER DEFAULT 0, minimumUsageMinutes INTEGER DEFAULT 0,
@@ -24,6 +27,7 @@ const DDL = `
     showsPlanningCard INTEGER DEFAULT 0, hourlyEveningStart TEXT, hourlyEveningRate REAL DEFAULT 0,
     hourlyExternalDayRate REAL DEFAULT 0, hourlyExternalEveningRate REAL DEFAULT 0
   );
+  -- legacy schema: session-move-lock-*-booking tests ALTER this hand-built table
   CREATE TABLE property_resource_prices (
     propertyId INTEGER NOT NULL, resourceId INTEGER NOT NULL, price REAL DEFAULT 0, freeMinutes INTEGER DEFAULT 0,
     PRIMARY KEY (propertyId, resourceId)

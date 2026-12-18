@@ -15,7 +15,9 @@ function freshDb() {
   const db = new Database(':memory:');
   up(db);
   upV2(db);
+  // legacy schema: a migration test replays an older core database (the pre-`reconciliation` state) that the real schema cannot reproduce
   db.exec(`CREATE TABLE payment_links (id INTEGER PRIMARY KEY, reservationId INTEGER, type TEXT, status TEXT, paidAt TEXT, amountCents INTEGER, installmentId INTEGER, basketJson TEXT);
+    -- legacy schema: same older core database
     CREATE TABLE reservation_installments (id INTEGER PRIMARY KEY, reservationId INTEGER, number INTEGER);`);
   shimReadViews(db);
   return db;
