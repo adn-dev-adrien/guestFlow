@@ -88,10 +88,10 @@ function loadInputs(db, inputs) {
   const figures = require('./legacyBackfills/pricingStoredFiguresMigration');
   figures.runPricingStoredFiguresMigration(db);
   figures.backfillSaleFiguresOnce(db, { force: true });
-  // The hourly plugin's own migration that makes every price of its resources explicit (the weekend grid copies the week grid where it is empty, a per-lodging price on a planning bath is
+  // The hourly plugin's former migration (v4.8.0, pruned from the plugin; kept here as a legacy backfill) that makes every price of its resources explicit (the weekend grid copies the week grid where it is empty, a per-lodging price on a planning bath is
   // dropped): a copy of the production database was captured before it and a real boot runs it, so the gate runs it with its real semantics. A figure it moves legitimately (D20) is recorded
   // in the allowlist, never hidden here.
-  if (shipped.has('hourly-resources')) app('plugins/hourly-resources/migrations.js').explicitHourlyRates(db);
+  if (shipped.has('hourly-resources')) require('./legacyBackfills/hourlyExplicitRates').explicitHourlyRates(db);
 }
 
 function ficheOf(id) {

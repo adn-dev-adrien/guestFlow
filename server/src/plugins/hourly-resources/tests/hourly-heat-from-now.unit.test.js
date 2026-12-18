@@ -59,6 +59,7 @@ test('rule 36: the scheduler counts the heat-up from the heatFrom instant it is 
   const db = new Database(':memory:');
   shimReadViews(db);
   db.exec(DDL);
+  require('../migrations').createTables(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja')").run();
   db.prepare(`INSERT INTO resources (id, name, price, turnoverMinutes, minimumUsageMinutes, slotDuration, openTime, closeTime, hourlyEveningStart,
     hourlyEveningRate, heatUpMinutes, heatRetentionMinutes, quantity, openDays, closedDays)

@@ -7,7 +7,6 @@ const { requirePlugins } = require('../../sdk/testing');
 if (!requirePlugins(['hourly-resources'])) return;
 
 const fx = require('./outsideBookingFixture');
-const { visitorsToClients } = require('../migrations');
 
 const { db } = fx;
 const bath = fx.newResource({});
@@ -28,18 +27,3 @@ test('rule 22 — the session save judges the client\'s e-mail with the core che
   assert.deepEqual([refused.status, refused.code], [400, 'CLIENT_EMAIL_REQUIRED']);
 });
 
-test('rule 22 — the visitor migration keeps a@b.c and drops a<b@x.fr as the sale\'s e-mail', () => {
-  let slot = 0;
-  const visit = (email, name) => {
-    slot += 1;
-    const sale = db.prepare("INSERT INTO standalone_sales (soldAt, customerName, customerEmail, status) VALUES (?, ?, ?, 'paid')").run(fx.NOW.toISOString(), name, email).lastInsertRowid;
-    return Number(db.prepare(`INSERT INTO resource_bookings (resourceId, clientName, date, startTime, endTime, saleRef)
-      VALUES (?, ?, ?, '09:00', '10:00', ?)`).run(bath, name, day(300 + slot), `standalone:${sale}`).lastInsertRowid);
-  };
-  const good = visit('a@b.c', 'Bonmail');
-  const bad = visit('a<b@x.fr', 'Mauvais');
-  visitorsToClients(db);
-  const emailOf = (id) => db.prepare('SELECT c.email FROM resource_bookings b JOIN clients c ON c.id = b.clientId WHERE b.id = ?').get(id).email;
-  assert.equal(emailOf(good), 'a@b.c');
-  assert.equal(emailOf(bad), '');
-});

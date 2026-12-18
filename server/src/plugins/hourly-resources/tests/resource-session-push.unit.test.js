@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const { migrationsFor } = require('../migrations');
+const { MIGRATIONS } = require('../migrations');
 const { buildModel } = require('../planningCardsModel');
 const { createSessionList } = require('../sessionList');
 const { createPushLogModel } = require('../pushLogModel');
@@ -31,14 +31,11 @@ function makeDb({ heatUpMinutes = 240, heatRetentionMinutes = 90 } = {}) {
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT DEFAULT 'reservation', clientId INTEGER, propertyId INTEGER, icalOriginalSummary TEXT);
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE resource_bookings (id INTEGER PRIMARY KEY AUTOINCREMENT, resourceId INTEGER NOT NULL, reservationId INTEGER,
-      clientId INTEGER, propertyId INTEGER, date TEXT NOT NULL, startTime TEXT NOT NULL, endTime TEXT NOT NULL, noShowAt TEXT);
     INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont'), (2, 'Alice', 'Martin');
     INSERT INTO properties (id, name) VALUES (1, 'Gîte');
     INSERT INTO reservations (id, clientId, propertyId) VALUES (1, 1, 1);
   `);
-  const wanted = ['resource_bookings_ignition_done_v15', 'hourly_resource_push_log_v24'];
-  migrationsFor(() => null).filter((m) => wanted.includes(m.name)).forEach((m) => m.up(db));
+  MIGRATIONS[0].up(db);
   db.prepare('INSERT INTO resources (id, name, showsPlanningCard, heatUpMinutes, heatRetentionMinutes) VALUES (?, ?, 1, ?, ?)')
     .run(BATH, 'Bain nordique', heatUpMinutes, heatRetentionMinutes);
   return db;

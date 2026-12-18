@@ -4,12 +4,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const { bookingsV2, bookingsV5 } = require('../migrations');
 const bookingsModel = require('../bookingsModel');
 const { FAR_YEAR } = require('../../../tests/farYearFixture');
 const { shimReadViews } = require('../../../tests/readViewsFixture');
 
+const { createTables } = require('../migrations');
 const DDL = `
+  CREATE TABLE IF NOT EXISTS reservations (id INTEGER PRIMARY KEY);
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
   CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, email TEXT);
   INSERT INTO clients (id, firstName, lastName, email) VALUES (900, 'Alex', 'Passant', 'alex.passant@example.test');
@@ -26,12 +27,6 @@ const DDL = `
     propertyId INTEGER NOT NULL, resourceId INTEGER NOT NULL, price REAL DEFAULT 0, freeMinutes INTEGER DEFAULT 0,
     PRIMARY KEY (propertyId, resourceId)
   );
-  CREATE TABLE resource_bookings (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, resourceId INTEGER NOT NULL, reservationId INTEGER, clientId INTEGER,
-    clientName TEXT, clientPhone TEXT, propertyId INTEGER, date TEXT, startTime TEXT, endTime TEXT,
-    notes TEXT DEFAULT '', totalPrice REAL DEFAULT 0, paid INTEGER DEFAULT 0,
-    createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT DEFAULT (datetime('now'))
-  );
 `;
 const DATE = `${FAR_YEAR}-06-01`;
 
@@ -39,8 +34,7 @@ function raised() {
   const db = new Database(':memory:');
   shimReadViews(db);
   db.exec(DDL);
-  bookingsV2(db);
-  bookingsV5(db);
+  createTables(db);
   const resourceId = Number(db.prepare("INSERT INTO resources (name, quantity, price, priceType, minimumUsageMinutes, slotDuration, hourlyExternalDayRate) VALUES ('Bain', 1, 30, 'per_hour', 60, 60, 30)").run().lastInsertRowid);
   const model = bookingsModel.create(db);
   const created = model.createBooking({ resourceId, date: DATE, startTime: '18:00', endTime: '19:00', clientId: 900 });

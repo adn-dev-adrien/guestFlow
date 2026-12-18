@@ -12,7 +12,6 @@ const card = (cents) => [{ method: 'card', amountCents: cents, internal: false }
 
 test('rule 46 — a create naming a stay is refused 400, nothing stored', () => {
   const { db, model, resourceId } = seed();
-  db.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY)');
   db.prepare('INSERT INTO reservations (id) VALUES (7)').run();
   for (const reservationId of [7, '7', 999]) {
     const res = model.createBooking(draft(db, resourceId, { reservationId }));

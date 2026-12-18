@@ -2,7 +2,6 @@
 // the create and the update take a real day from today − 5 years to today + 5 years (400, nothing written);
 // an edited booking keeps its stored day whatever it is.
 const test = require('node:test');
-const { bookingsV2, bookingsV5 } = require('../migrations');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
@@ -11,7 +10,9 @@ const { horizonStart, horizonEnd, PAST_HORIZON_MESSAGE, HORIZON_MESSAGE } = requ
 const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
 const { shimReadViews } = require('../../../tests/readViewsFixture');
 
+const { createTables } = require('../migrations');
 const DDL = `
+  CREATE TABLE IF NOT EXISTS reservations (id INTEGER PRIMARY KEY);
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
   CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, email TEXT);
   INSERT INTO clients (id, firstName, lastName, email) VALUES (900, 'Alex', 'Passant', 'alex.passant@example.test');
@@ -27,12 +28,6 @@ const DDL = `
     propertyId INTEGER NOT NULL, resourceId INTEGER NOT NULL, price REAL DEFAULT 0, freeMinutes INTEGER DEFAULT 0,
     PRIMARY KEY (propertyId, resourceId)
   );
-  CREATE TABLE resource_bookings (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, resourceId INTEGER NOT NULL, reservationId INTEGER, clientId INTEGER,
-    clientName TEXT, clientPhone TEXT, propertyId INTEGER, date TEXT, startTime TEXT, endTime TEXT,
-    notes TEXT DEFAULT '', totalPrice REAL DEFAULT 0, paid INTEGER DEFAULT 0,
-    createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT DEFAULT (datetime('now'))
-  );
 `;
 
 const S = horizonStart();
@@ -44,8 +39,7 @@ function fresh({ now } = {}) {
   const db = new Database(':memory:');
   shimReadViews(db);
   db.exec(DDL);
-  bookingsV2(db);
-  bookingsV5(db);
+  createTables(db);
   const resourceId = Number(db.prepare("INSERT INTO resources (name, price, priceType) VALUES ('Spa', 60, 'per_hour')").run().lastInsertRowid);
   return { db, model: resourceBookingsModel.create(db, now ? { now } : {}), resourceId };
 }

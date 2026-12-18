@@ -9,7 +9,7 @@
 
 const sdk = require('../sdk');
 const {
-  migrationsFor, resetHourlyColumns, countHourlySettings, hasTable, hasColumn,
+  MIGRATIONS, resetHourlyColumns, countHourlySettings, hasTable, hasColumn,
 } = require('./migrations');
 const bookingsModel = require('./bookingsModel');
 const { createNewBookings } = require('./newBookings');
@@ -65,7 +65,7 @@ function register(ctx) {
   // specs/resources/resource-booking-pricing-and-invoicing.md rule 5 (A1) — « TVA des ventes hors séjour ».
   ctx.settings.declare(SETTINGS);
   const standaloneVatRate = () => standaloneVatRateOf(ctx.settings);
-  ctx.migrations(migrationsFor((db, row) => bookingsModel.create(db, { standaloneVatRate }).vatFor(row).rate));
+  ctx.migrations(MIGRATIONS);
 
   // Built on first use: `resource_bookings` exists only once the plugin is installed, and an erasure
   // drops it.

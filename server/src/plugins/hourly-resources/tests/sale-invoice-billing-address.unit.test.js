@@ -13,7 +13,6 @@ const { createSessionOrdersModel } = require('../sessionOrdersModel');
 
 const SENT_AT = new Date().toISOString();
 const { createPublicSessionService } = require('../publicSessionService');
-const { migrationsFor } = require('../migrations');
 
 const bath = fx.newResource({ name: 'Bain nordique', hourlyEveningStart: '20:00', sessionMaxPeople: 8 });
 const version = fx.publishTerms();
@@ -99,21 +98,4 @@ test('rule 13 — a confirmation resent to another address never carries the inv
   assert.equal(sent.length, before + 1);
   assert.equal(sent.at(-1).to, 'other@example.test');
   assert.equal(sent.at(-1).attachments, undefined);
-});
-
-test('rules 9-10 — the catch-up: bookings that waited for an address go back to « pending »; the invoice mails already sent by hand are recorded', () => {
-  const db = new Database(':memory:');
-  db.exec(`CREATE TABLE resource_bookings (id INTEGER PRIMARY KEY, invoiceAutoState TEXT);
-    CREATE TABLE email_log (id INTEGER PRIMARY KEY, mailKey TEXT, status TEXT, sentAt TEXT);
-    CREATE VIEW read_email_log AS SELECT * FROM email_log;`);
-  db.prepare("INSERT INTO resource_bookings VALUES (1, 'needs-address'), (2, 'failed'), (3, NULL)").run();
-  db.prepare("INSERT INTO email_log (mailKey, status, sentAt) VALUES ('bath-invoice:3', 'sent', '" + SENT_AT + "')").run();
-  const step = migrationsFor(() => 20).find((m) => m.name === 'resource_bookings_invoice_mailed_v26');
-  step.up(db);
-  step.up(db);
-  assert.deepEqual(db.prepare('SELECT id, invoiceAutoState, invoiceMailedAt FROM resource_bookings ORDER BY id').all(), [
-    { id: 1, invoiceAutoState: 'pending', invoiceMailedAt: null },
-    { id: 2, invoiceAutoState: 'failed', invoiceMailedAt: null },
-    { id: 3, invoiceAutoState: null, invoiceMailedAt: SENT_AT },
-  ]);
 });

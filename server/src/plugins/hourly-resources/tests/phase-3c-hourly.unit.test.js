@@ -7,7 +7,7 @@ const Database = require('better-sqlite3');
 const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
 const plugin = require('..');
-const { createTables, tagEveningSupplements, resetHourlyColumns, bookingsV2, bookingsV5 } = require('../migrations');
+const { createTables, resetHourlyColumns } = require('../migrations');
 const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 test.afterEach(() => registry.reset());
@@ -58,35 +58,6 @@ test('rules 9–12: the module declares its pricing, URLs, reception entries and
   assert.ok(record.roleAccess.reception.some((m) => m.re.test('/resource-bookings/planning-events')));
   assert.equal(record.sasProviders.length, 1);
   assert.deepEqual(record.sasCommits.map((h) => h.step), ['resourceScheduling']);
-});
-
-test('rule 16: tables_v1 keeps every external booking of an existing database', () => {
-  const db = freshDb();
-  db.exec("CREATE TABLE resource_bookings (id INTEGER PRIMARY KEY AUTOINCREMENT, resourceId INTEGER NOT NULL, reservationId INTEGER, clientId INTEGER, clientName TEXT, clientPhone TEXT, propertyId INTEGER, date TEXT NOT NULL, startTime TEXT NOT NULL, endTime TEXT NOT NULL, notes TEXT DEFAULT '', totalPrice REAL DEFAULT 0, paid INTEGER DEFAULT 0, createdAt TEXT, updatedAt TEXT)");
-  bookingsV2(db);
-  bookingsV5(db);
-  db.prepare("INSERT INTO resource_bookings (resourceId, date, startTime, endTime, totalPrice, paid) VALUES (2, '2026-10-01', '18:00', '19:00', 50, 1)").run();
-  createTables(db);
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM resource_bookings').get().n, 1);
-});
-
-test('rule 7, §5: the evening supplements written before the phase are tagged, and only those', () => {
-  const db = freshDb();
-  db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, quantity) VALUES (7, 2, 2), (8, 1, 1)').run();
-  db.prepare(`INSERT INTO reservation_custom_options (reservationId, description, amount, sasArrivalOrigin) VALUES
-    (7, 'Bain nordique — supplément soirée', 20, 1),
-    (7, 'Drap housse', 15, 1),
-    (8, 'Bain nordique — supplément soirée', 20, 1),
-    (9, 'Bain nordique — supplément soirée', 20, 0)`).run();
-  tagEveningSupplements(db);
-  const tags = db.prepare('SELECT reservationId, description, sasLineKey FROM reservation_custom_options ORDER BY id').all()
-    .map((r) => [r.reservationId, r.description, r.sasLineKey]);
-  assert.deepEqual(tags, [
-    [7, 'Bain nordique — supplément soirée', 'hourly-resources:evening:2'],
-    [7, 'Drap housse', null],
-    [8, 'Bain nordique — supplément soirée', null], // that stay has no bath
-    [9, 'Bain nordique — supplément soirée', null], // not written by the SAS
-  ]);
 });
 
 test('rule 17 (P16): the erasure warns about the paid external bookings, then lists the rest', () => {

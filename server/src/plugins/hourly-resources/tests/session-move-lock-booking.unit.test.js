@@ -5,7 +5,6 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { seed, book, DAY } = require('./standaloneBookingFixture');
 const { farDay } = require('../../../tests/farYearFixture');
-const { migrationsFor } = require('../migrations');
 const { buildModel } = require('../planningCardsModel');
 const { createController } = require('../controller');
 
@@ -18,7 +17,6 @@ function fixture(clock) {
   const { db, model, resourceId } = seed({ now: () => state.now });
   db.exec('ALTER TABLE resources ADD COLUMN heatUpMinutes INTEGER DEFAULT 0');
   db.prepare('UPDATE resources SET heatUpMinutes = ? WHERE id = ?').run(HEAT, resourceId);
-  migrationsFor(() => null).find((m) => m.name === 'resource_bookings_ignition_done_v15').up(db);
   const id = book(model, resourceId);
   return { db, model, id, resourceId, state, tick: () => buildModel(db).setBookingIgnitionDone({ bookingId: id, done: true }) };
 }

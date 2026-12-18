@@ -25,6 +25,7 @@ function seed(resource = {}) {
   const db = new Database(':memory:');
   shimReadViews(db);
   db.exec(DDL);
+  require('../migrations').createTables(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja'), (2, 'L''Estiva')").run();
   const r = {
     name: 'Bain nordique', price: 30, turnoverMinutes: 15, minimumUsageMinutes: 60, slotDuration: 60, openTime: '11:00', closeTime: '22:00',

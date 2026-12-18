@@ -22,6 +22,7 @@ function seed(resource = {}) {
   const db = new Database(':memory:');
   shimReadViews(db);
   db.exec(DDL);
+  require('../migrations').createTables(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja')").run();
   const r = { name: 'Bain nordique', price: 30, openTime: '11:00', closeTime: '22:00', heatUpMinutes: 0, heatRetentionMinutes: 0, ...resource };
   const resourceId = Number(db.prepare(`INSERT INTO resources (name, price, turnoverMinutes, minimumUsageMinutes, slotDuration, openTime, closeTime, hourlyEveningStart,

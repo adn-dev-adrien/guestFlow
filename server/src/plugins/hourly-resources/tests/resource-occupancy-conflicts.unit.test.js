@@ -1,6 +1,5 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { bookingsV2, bookingsV5 } = require('../migrations');
 const Database = require('better-sqlite3');
 
 const resourceBookingsModel = require('../bookingsModel');
@@ -16,6 +15,7 @@ const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 // bookings AND by the sessions placed on reservations. `countConflicts` used to read only the former,
 // so a standalone booking could be created right on top of a guest's nordic-bath session (§1 defect 4).
 
+const { createTables } = require('../migrations');
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
   CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, email TEXT);
@@ -33,12 +33,6 @@ const DDL = `
     propertyId INTEGER NOT NULL, resourceId INTEGER NOT NULL, price REAL DEFAULT 0, freeMinutes INTEGER DEFAULT 0,
     PRIMARY KEY (propertyId, resourceId)
   );
-  CREATE TABLE resource_bookings (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, resourceId INTEGER NOT NULL, reservationId INTEGER, clientId INTEGER,
-    clientName TEXT, clientPhone TEXT, propertyId INTEGER, date TEXT, startTime TEXT, endTime TEXT,
-    notes TEXT DEFAULT '', totalPrice REAL DEFAULT 0, paid INTEGER DEFAULT 0,
-    createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT DEFAULT (datetime('now'))
-  );
   CREATE TABLE reservations (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT DEFAULT 'reservation', clientId INTEGER, propertyId INTEGER);
   CREATE TABLE reservation_resources (
     reservationId INTEGER NOT NULL, resourceId INTEGER NOT NULL, quantity REAL DEFAULT 0,
@@ -51,8 +45,7 @@ function seed({ resource = {}, sessions = [], kind = 'reservation' } = {}) {
   const db = new Database(':memory:');
   shimReadViews(db);
   db.exec(DDL);
-  bookingsV2(db);
-  bookingsV5(db);
+  createTables(db);
   db.exec("INSERT OR IGNORE INTO properties (id, name) VALUES (1, 'Ombre')");
   const r = {
     name: 'Bain nordique', quantity: 1, price: 30, turnoverMinutes: 15, minimumUsageMinutes: 60,

@@ -11,13 +11,15 @@ const Database = require('better-sqlite3');
 const { bootstrap } = require('../db/bootstrap');
 const { runPluginMigrations, ledgerName } = require('../plugins/sdk/pluginMigrations');
 const { shimReadViews } = require('./readViewsFixture');
+const { skipWithout } = require('../plugins/sdk/testing');
 
 const PRODUCTION = require('./fixtures/production-schema-v4.32.0.json');
 
 const GUARD = 'release_floor_v4_32_0';
+const SKIP = { skip: skipWithout(['hourly-resources', 'guest-app', 'gift-vouchers', 'domain-privatization']) };
 const PLUGINS = [
   {
-    id: 'hourly-resources', migrations: () => { const m = require('../plugins/hourly-resources/migrations'); return m.MIGRATIONS || m.migrationsFor(() => ({ rate: 0 })); },
+    id: 'hourly-resources', migrations: () => { const m = require('../plugins/hourly-resources/migrations'); return m.MIGRATIONS; },
     kept: ['tables_v1', 'resource_bookings_counter_floor_v7'], newest: { table: 'resource_session_orders', column: 'billing' },
   },
   {
@@ -106,7 +108,7 @@ function pluginTables(plugin) {
 }
 
 for (const plugin of PLUGINS) {
-  test(`${plugin.id}: a fresh install and the production database of v4.32.0 end with the same plugin schema (rule 21)`, () => {
+  test(`${plugin.id}: a fresh install and the production database of v4.32.0 end with the same plugin schema (rule 21)`, SKIP, () => {
     const tables = pluginTables(plugin);
     assert.ok(tables.length > 0);
     const fresh = freshWith(plugin);
@@ -117,7 +119,7 @@ for (const plugin of PLUGINS) {
     production.close();
   });
 
-  test(`${plugin.id}: the production database boots with ${GUARD} as the only migration to run (rule 10)`, () => {
+  test(`${plugin.id}: the production database boots with ${GUARD} as the only migration to run (rule 10)`, SKIP, () => {
     const production = productionDb();
     const ran = runPluginMigrations(production, plugin.id, plugin.migrations());
     assert.equal(ran, 1);
@@ -126,7 +128,7 @@ for (const plugin of PLUGINS) {
     production.close();
   });
 
-  test(`${plugin.id}: a database older than the newest pruned effect leaves the plugin off, naming the missing piece (rule 10)`, () => {
+  test(`${plugin.id}: a database older than the newest pruned effect leaves the plugin off, naming the missing piece (rule 10)`, SKIP, () => {
     const production = productionDb();
     const { table, column } = plugin.newest;
     production.pragma('foreign_keys = OFF');
@@ -139,7 +141,7 @@ for (const plugin of PLUGINS) {
     production.close();
   });
 
-  test(`${plugin.id}: the migrations left are the kept ones and the guard, none a pruned name (rule 3)`, () => {
+  test(`${plugin.id}: the migrations left are the kept ones and the guard, none a pruned name (rule 3)`, SKIP, () => {
     const names = plugin.migrations().map((m) => m.name);
     assert.deepEqual(names, [...plugin.kept, GUARD]);
     assert.ok(!PRODUCTION.migrations.includes(ledgerName(plugin.id, GUARD)), 'the guard name is new to production');
