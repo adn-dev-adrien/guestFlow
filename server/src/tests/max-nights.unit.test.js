@@ -1,42 +1,21 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, settings, property } = require('./testDb');
 
 // specs/pricing/tariff-recipes.md §3.4 rule 20bis — the maximum stay, mirror of the minimum: a per-range
 // override wins over the season default, the MOST RESTRICTIVE ceiling across the nights touched wins,
 // and absent/NULL means unlimited (what every existing property carries).
 
 function createDb({ seasons }) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 30,
-      depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,
-      defaultCheckIn TEXT DEFAULT '16:00', defaultCheckOut TEXT DEFAULT '10:00',
-      touristTaxPerDayPerPerson REAL DEFAULT 0, touristTaxMode TEXT DEFAULT 'per_day_per_person',
-      touristTaxPercentage REAL DEFAULT 0, touristTaxDepartmentPercentage REAL DEFAULT 0, touristTaxFixedAmount REAL DEFAULT 0,
-      basePriceIncludedGuests INTEGER DEFAULT 0, extraGuestPrice REAL DEFAULT 0, extraGuestPriceUnit TEXT DEFAULT 'per_stay');
-    CREATE TABLE pricing_rules (id INTEGER PRIMARY KEY, propertyId INTEGER, label TEXT,
-      pricePerNight REAL DEFAULT 100, pricingMode TEXT DEFAULT 'fixed', progressiveTiers TEXT DEFAULT '[]',
-      dateRanges TEXT DEFAULT '[]', color TEXT DEFAULT '#1976d2', startDate TEXT, endDate TEXT,
-      minNights INTEGER DEFAULT 1, maxNights INTEGER DEFAULT NULL);
-    CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, priceType TEXT DEFAULT 'per_stay', price REAL DEFAULT 0,
-      optionProgressiveTiers TEXT DEFAULT '[]', autoOptionType TEXT, autoEnabled INTEGER DEFAULT 0,
-      autoPricingMode TEXT DEFAULT 'fixed', autoFullNightThreshold TEXT);
-    CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, quantity INTEGER DEFAULT 0, price REAL DEFAULT 0,
-      priceType TEXT DEFAULT 'per_stay', isComplex INTEGER DEFAULT 0);
-    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL NOT NULL DEFAULT 10);
-  `);
-  db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Lodge')").run();
+  const db = testDb();
+  settings(db, { vatRate: 10 });
+  property(db, { id: 1, name: 'Lodge', defaultCheckIn: '16:00' });
   seasons.forEach((s, i) => {
-    db.prepare(`INSERT INTO pricing_rules (id, propertyId, label, pricePerNight, dateRanges, minNights, maxNights)
-      VALUES (?, 1, ?, 100, ?, ?, ?)`)
-      .run(i + 1, s.label, JSON.stringify(s.ranges), s.minNights ?? 1, s.maxNights ?? null);
+    insertRow(db, 'pricing_rules', {
+      id: i + 1, propertyId: 1, label: s.label, pricePerNight: 100, dateRanges: JSON.stringify(s.ranges), minNights: s.minNights ?? 1, maxNights: s.maxNights ?? null,
+    });
   });
   return db;
 }

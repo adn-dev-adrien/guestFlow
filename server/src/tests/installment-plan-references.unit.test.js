@@ -2,7 +2,7 @@
 // « Acompte », each row with its transfer reference (the number of the devis a stay was born from, the reservation's otherwise).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb, reservation } = require('./testDb');
 const { buildPlanPayload, installmentLabel } = require('../domains/pricing/utils/installmentPlan');
 const { referenceNumberOfStay, stayReference } = require('../domains/reservations/utils/stayTransferReference');
 
@@ -38,11 +38,10 @@ test('rule 23 — each row carries its reference when the stay has a number', ()
 });
 
 function db() {
-  const memory = new Database(':memory:');
-  memory.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, devisNumber TEXT, reservationNumber TEXT, convertedReservationId INTEGER)');
-  memory.prepare("INSERT INTO reservations (id, kind, devisNumber, convertedReservationId) VALUES (1, 'devis', '2026-12-004', 2)").run();
-  memory.prepare("INSERT INTO reservations (id, kind, reservationNumber) VALUES (2, 'reservation', '202612007')").run();
-  memory.prepare("INSERT INTO reservations (id, kind, reservationNumber) VALUES (3, 'reservation', '202612008')").run();
+  const memory = testDb();
+  reservation(memory, { id: 1, kind: 'devis', devisNumber: '2026-12-004', convertedReservationId: 2 });
+  reservation(memory, { id: 2, kind: 'reservation', reservationNumber: '202612007' });
+  reservation(memory, { id: 3, kind: 'reservation', reservationNumber: '202612008' });
   return memory;
 }
 
