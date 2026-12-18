@@ -4,25 +4,16 @@
 // SAS — starts the stay before its hour, for the baseline as for the fiche lock: one moment.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
 const { todayIso, withNow } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
+const { testDb, insertRow, reservation, option } = require('./testDb');
 
 function modelDb({ startDate, endDate, checkInTime = null, checkInDone = 0, arrivalSasDoneAt = null }) {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, propertyId INTEGER, checkInTime TEXT, checkOutTime TEXT, startDate TEXT, endDate TEXT,
-      arrivalExtrasBaseline TEXT, complementPaid INTEGER DEFAULT 0, complementPaidCash INTEGER DEFAULT 0, checkInDone INTEGER DEFAULT 0,
-      arrivalSasDoneAt TEXT, updatedAt TEXT);
-    CREATE TABLE reservation_options (reservationId INTEGER, optionId INTEGER, totalPrice REAL DEFAULT 0, offered INTEGER DEFAULT 0);
-    CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, totalPrice REAL DEFAULT 0, offered INTEGER DEFAULT 0);
-    CREATE TABLE reservation_custom_options (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, description TEXT, amount REAL DEFAULT 0, offered INTEGER DEFAULT 0);
-  `);
-  db.prepare('INSERT INTO reservations (id, startDate, endDate, checkInTime, checkInDone, arrivalSasDoneAt) VALUES (1, ?, ?, ?, ?, ?)')
-    .run(startDate, endDate, checkInTime, checkInDone, arrivalSasDoneAt);
-  db.prepare('INSERT INTO reservation_options (reservationId, optionId, totalPrice) VALUES (1, 9, 10)').run();
+  const db = testDb();
+  reservation(db, { id: 1, startDate, endDate, checkInTime, checkInDone, arrivalSasDoneAt });
+  insertRow(db, 'reservation_options', { reservationId: 1, optionId: option(db, { id: 9 }), totalPrice: 10 });
   return db;
 }
 const day = (n) => addDaysToIsoDate(todayIso(), n);

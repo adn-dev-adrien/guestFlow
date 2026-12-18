@@ -6,23 +6,16 @@ const Database = require('better-sqlite3');
 const settingsProvider = require('../domains/reservations/ports/settingsProvider');
 const catalogueProvider = require('../domains/reservations/ports/catalogueProvider');
 const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property } = require('./testDb');
 
 function counted() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, maxGuests INTEGER);
-    CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, price REAL);
-    CREATE TABLE property_options (optionId INTEGER, propertyId INTEGER);
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, price REAL);
-    CREATE TABLE property_option_prices (optionId INTEGER, propertyId INTEGER, price REAL, freeUnits REAL);
-    CREATE TABLE property_resource_prices (resourceId INTEGER, propertyId INTEGER, price REAL, freeMinutes REAL);
-    CREATE TABLE resource_properties (resourceId INTEGER, propertyId INTEGER);
-    INSERT INTO properties VALUES (1, 4);
-    INSERT INTO options VALUES (1, 'A', 10), (2, 'B', 20);
-    INSERT INTO property_options VALUES (1, 1), (2, 1);
-    INSERT INTO resources VALUES (1, 'R', 5);
-  `);
+  const db = testDb();
+  property(db, { id: 1, maxGuests: 4 });
+  for (const [id, title, price] of [[1, 'A', 10], [2, 'B', 20]]) {
+    insertRow(db, 'options', { id, title, price });
+    insertRow(db, 'property_options', { optionId: id, propertyId: 1 });
+  }
+  insertRow(db, 'resources', { id: 1, name: 'R', price: 5 });
   const prepared = [];
   const original = db.prepare.bind(db);
   db.prepare = (sql) => { prepared.push(sql); return original(sql); };
@@ -51,6 +44,7 @@ test('rule 48 — the statements belong to their handle: a second database prepa
   assert.equal(two.prepared.length, one.prepared.length);
 });
 
+// legacy schema: the subject is a table that does not exist yet when the first statement is prepared.
 test('rule 48 — a statement the schema cannot prepare is not kept: the layer says nothing, then answers once the table exists', () => {
   const db = new Database(':memory:');
   shimReadViews(db);

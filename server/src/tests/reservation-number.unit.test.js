@@ -2,24 +2,11 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { monthPrefix, nextNumberForPrefix, generateReservationNumber } = require('../domains/reservations/utils/reservationNumber');
+const { testDb, reservation } = require('./testDb');
 
-function freshDb() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE reservations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      kind TEXT NOT NULL DEFAULT 'reservation',
-      reservationNumber TEXT,
-      devisNumber TEXT,
-      createdAt TEXT,
-      updatedAt TEXT
-    );
-  `);
-  return db;
-}
+const freshDb = () => testDb();
 
 test('monthPrefix: slices a stored ISO/SQLite string, formats a Date locally (no separators)', () => {
   assert.equal(monthPrefix('2026-06-18 12:30:00'), '202606');
@@ -35,14 +22,14 @@ test('generateReservationNumber: first of the month → AAAAMM001', () => {
 
 test('generateReservationNumber: increments past the current max for the month', () => {
   const db = freshDb();
-  db.prepare("INSERT INTO reservations (kind, reservationNumber) VALUES ('reservation', '202606001')").run();
-  db.prepare("INSERT INTO reservations (kind, reservationNumber) VALUES ('reservation', '202606002')").run();
+  reservation(db, { reservationNumber: '202606001' });
+  reservation(db, { reservationNumber: '202606002' });
   assert.equal(generateReservationNumber(db, { now: new Date(2026, 5, 15) }), '202606003');
 });
 
 test('generateReservationNumber: resets the counter on a new month', () => {
   const db = freshDb();
-  db.prepare("INSERT INTO reservations (kind, reservationNumber) VALUES ('reservation', '202606009')").run();
+  reservation(db, { reservationNumber: '202606009' });
   assert.equal(generateReservationNumber(db, { now: new Date(2026, 6, 1) }), '202607001');
 });
 
@@ -50,15 +37,14 @@ test('generateReservationNumber: resets the counter on a new month', () => {
 test('generateReservationNumber: independent from devisNumber', () => {
   const db = freshDb();
   // A devis (still AAAA-MM-### in its own column) must NOT influence the reservation sequence.
-  db.prepare("INSERT INTO reservations (kind, devisNumber) VALUES ('devis', '2026-06-005')").run();
+  reservation(db, { kind: 'devis', devisNumber: '2026-06-005' });
   assert.equal(generateReservationNumber(db, { now: new Date(2026, 5, 1) }), '202606001');
 });
 
 test('nextNumberForPrefix: handles a >9 counter (zero-padded lexical sort holds)', () => {
   const db = freshDb();
   for (let i = 1; i <= 12; i += 1) {
-    db.prepare("INSERT INTO reservations (kind, reservationNumber) VALUES ('reservation', ?)")
-      .run(`202606${String(i).padStart(3, '0')}`);
+    reservation(db, { reservationNumber: `202606${String(i).padStart(3, '0')}` });
   }
   assert.equal(nextNumberForPrefix(db, '202606'), '202606013');
 });

@@ -1,30 +1,23 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const upcomingModel = require('../domains/reservations/models/upcomingReservationsModel');
 const { buildController } = require('../domains/reservations/controllers/upcomingReservationsController');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, property, client, reservation } = require('./testDb');
 
 // specs/planning/upcoming-reservations-cards.md rule 8 — after a « prêt » toggle the page refreshes that one
 // day (`?day=`), not the whole season: with 500 stays every click re-read 2.4 MB (review of PR #700).
 
 function freshModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE clients (id INTEGER PRIMARY KEY);
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, propertyId INTEGER, clientId INTEGER, startDate TEXT, checkInTime TEXT);
-    INSERT INTO clients (id) VALUES (1);
-    INSERT INTO properties (id) VALUES (1);
-  `);
-  const add = db.prepare("INSERT INTO reservations (id, kind, propertyId, clientId, startDate, checkInTime) VALUES (?, ?, 1, 1, ?, ?)");
-  add.run(1, 'reservation', '2026-10-20', '18:00');
-  add.run(2, 'reservation', '2026-10-20', '15:00');
-  add.run(3, 'reservation', '2026-10-21', null);
-  add.run(4, 'devis', '2026-10-20', null);
-  add.run(5, 'reservation', '2026-10-20', null);
+  const db = testDb();
+  property(db, { id: 1 });
+  client(db, { id: 1 });
+  const add = (id, kind, startDate, checkInTime) => reservation(db, { id, kind, propertyId: 1, clientId: 1, startDate, checkInTime });
+  add(1, 'reservation', '2026-10-20', '18:00');
+  add(2, 'reservation', '2026-10-20', '15:00');
+  add(3, 'reservation', '2026-10-21', null);
+  add(4, 'devis', '2026-10-20', null);
+  add(5, 'reservation', '2026-10-20', null);
   return upcomingModel.create(db);
 }
 

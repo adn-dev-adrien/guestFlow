@@ -1,37 +1,22 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const reservationsModel = require('../domains/reservations/models/reservationsModel');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, property, client, reservation } = require('./testDb');
 
 // specs/reservations/reservation-number-and-search.md §3 rules 8-9 — live "jump to a reservation" search.
 // Matching + shaping + cap are all server-side (fat backend).
 
-const DDL = `
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, email TEXT);
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-    reservationNumber TEXT, propertyId INTEGER, clientId INTEGER, startDate TEXT, endDate TEXT,
-    cancelledAt TEXT
-  );
-`;
-
 function freshModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte du Lac')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Jean', 'Dupont', 'jean.dupont@example.com')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (2, 'Marie', 'Martin', 'marie.martin@example.com')").run();
+  const db = testDb();
+  property(db, { id: 1, name: 'Gîte du Lac' });
+  client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont', email: 'jean.dupont@example.com' });
+  client(db, { id: 2, firstName: 'Marie', lastName: 'Martin', email: 'marie.martin@example.com' });
   return { db, model: reservationsModel.create(db) };
 }
 
 function addRes(db, { kind = 'reservation', reservationNumber = null, clientId = 1, startDate = '2026-07-10', endDate = '2026-07-13' }) {
-  return db.prepare(
-    "INSERT INTO reservations (kind, reservationNumber, propertyId, clientId, startDate, endDate) VALUES (?, ?, 1, ?, ?, ?)",
-  ).run(kind, reservationNumber, clientId, startDate, endDate).lastInsertRowid;
+  return reservation(db, { kind, reservationNumber, propertyId: 1, clientId, startDate, endDate });
 }
 
 // specs/reservations/reservation-number-and-search.md rule 11 — a blank query lists nothing.

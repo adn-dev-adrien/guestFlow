@@ -4,6 +4,7 @@ const Database = require('better-sqlite3');
 
 const settingsModel = require('../domains/settings/models/settingsModel');
 const { shapeResponse } = require('../domains/settings/utils/settingsResponse');
+const { testDb, settings } = require('./testDb');
 
 /**
  * Accounting closing month (specs/accounting/fiscal-year-and-nights-sold.md §3.1 + §5). Plain non-secret
@@ -12,14 +13,19 @@ const { shapeResponse } = require('../domains/settings/utils/settingsResponse');
  */
 
 function freshModel({ withColumn = true } = {}) {
+  if (withColumn) {
+    const db = testDb();
+    settings(db);
+    return { model: settingsModel.create(db), db };
+  }
   const db = new Database(':memory:');
+  // legacy schema: a pre-migration DB without fiscalYearEndMonth, the subject of the last test.
   // companyLogoPath is required because settingsModel.create() eagerly prepares an updateLogoStmt
   // against it at build time.
   db.exec(`CREATE TABLE app_settings (
     id INTEGER PRIMARY KEY,
     companyLogoPath TEXT DEFAULT '',
     createdAt TEXT, updatedAt TEXT
-    ${withColumn ? ', fiscalYearEndMonth INTEGER NOT NULL DEFAULT 12' : ''}
   )`);
   db.prepare('INSERT INTO app_settings (id) VALUES (1)').run();
   return { model: settingsModel.create(db), db };
