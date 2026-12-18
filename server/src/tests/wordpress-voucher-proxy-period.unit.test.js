@@ -19,15 +19,16 @@ const requestKeys = () => {
   return found[1].split(',').map((k) => k.trim().replace(/'/g, '')).filter(Boolean);
 };
 
-const methodBody = (name) => {
-  const start = proxy.indexOf(`function ${name}(`);
-  assert.ok(start > 0, `${name} not found`);
-  return proxy.slice(start, proxy.indexOf('\n    }\n', start));
+// The route table line of an upstream path: its whitelist is what the proxy forwards.
+const routeLine = (upstream) => {
+  const line = proxy.split('\n').find((l) => l.includes(`'POST', '${upstream}', `));
+  assert.ok(line, `${upstream} not found in ROUTES`);
+  return line;
 };
 
-for (const method of ['post_voucher_order', 'post_voucher_price']) {
-  test(`${method} forwards every key of the public request`, () => {
-    const body = methodBody(method);
-    for (const key of requestKeys()) assert.ok(new RegExp(`'${key}'\\s*=>`).test(body), `${method} drops « ${key} »`);
+for (const upstream of ['/gift-vouchers/orders', '/gift-vouchers/offer/price']) {
+  test(`${upstream} forwards every key of the public request`, () => {
+    const body = routeLine(upstream);
+    for (const key of requestKeys()) assert.ok(new RegExp(`'${key}'\\s*=>`).test(body), `${upstream} drops « ${key} »`);
   });
 }

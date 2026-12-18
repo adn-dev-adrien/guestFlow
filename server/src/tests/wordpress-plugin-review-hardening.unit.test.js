@@ -46,13 +46,14 @@ test('a fully trusted X-Forwarded-For chain falls back to the connecting address
 
 test('rule 2: the payment redirect only follows an https URL', () => {
   const src = read('blocks/booking/view.js');
-  const fn = src.match(/function isHttpsUrl\(url\) \{[\s\S]*?\n {4}\}/)[0];
-  const isHttpsUrl = new Function(`${fn}; return isHttpsUrl;`)();
+  const runtime = read('assets/runtime.js');
+  const fn = runtime.match(/GF\.httpsUrl = function \(url\) \{[\s\S]*?\n {2}\};/)[0];
+  const isHttpsUrl = new Function(`var GF = {}; ${fn}; return GF.httpsUrl;`)();
   assert.equal(isHttpsUrl('https://pay.qonto.com/abc'), true);
   for (const bad of ['javascript:alert(1)', 'http://pay.example.com', 'data:text/html,x', '//evil.example', '', null, 42]) {
     assert.equal(isHttpsUrl(bad), false, String(bad));
   }
-  assert.match(src, /isHttpsUrl\(res\.body\.data\.paymentUrl\)[\s\S]{0,400}window\.location\.href = res\.body\.data\.paymentUrl/);
+  assert.match(src, /GF\.httpsUrl\(due\.paymentUrl\)[\s\S]{0,400}window\.location\.href = due\.paymentUrl/);
 });
 
 test('INSTALL.md never tells the operator to switch off TLS verification', () => {

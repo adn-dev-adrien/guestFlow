@@ -6,7 +6,7 @@
  * blocks render, the locale the browser formats numbers and dates with. One answer, so the drawer
  * cannot end up half French and half English on the same page.
  *
- * Order (specs/site-english-version.md rule 22):
+ * Order (specs/site/site-english-version.md rule 22):
  *   1. Polylang's current language, when Polylang is active — it is what actually decides which
  *      page the visitor is reading;
  *   2. otherwise WordPress's own locale, reduced to its two-letter prefix;
@@ -89,7 +89,7 @@ class GF_Language
      * A REST request carries no page, so `pll_current_language()` has nothing to read and the
      * detection falls back to the site's own locale. The browser therefore has to say which language
      * the page it is on is written in, and this is where that answer lands — before any guess
-     * (specs/site-english-version.md rule 56).
+     * (specs/site/site-english-version.md rule 56).
      *
      * Normalised like everything else: an unknown value reads as French rather than failing.
      */

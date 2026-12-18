@@ -1,6 +1,6 @@
 <?php
 /**
- * Transient cache for the read proxy routes (specs/wordpress-plugin.md §3 rule 5). Keyed by
+ * Transient cache for the read proxy routes (specs/site/wordpress-plugin.md §3 rule 5). Keyed by
  * path + query so concurrent block instances on a page share one upstream call within the TTL.
  * Also keeps a copy with no expiry for the stale-while-error grace window (Q3).
  */
@@ -22,7 +22,7 @@ final class GF_Cache
      * `lang` upstream, the same path answers different labels, option titles and refusals per
      * language. Without it here, whichever visitor arrived first would decide what every later one
      * reads — a French drawer served to an English reader, cached for ten minutes
-     * (specs/site-english-version.md rule 22).
+     * (specs/site/site-english-version.md rule 22).
      */
     public static function key(string $path, array $query = []): string
     {

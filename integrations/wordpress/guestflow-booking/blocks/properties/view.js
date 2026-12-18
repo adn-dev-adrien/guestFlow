@@ -37,7 +37,7 @@
       var grid = GF.el('div', { class: 'gf-props' });
       grid.style.setProperty('--gf-cols', columns);
       list.forEach(function (p) {
-        // GuestFlow specs/property-capacity-single-total.md §3 rule 12 — the advertised capacity is
+        // GuestFlow specs/reservations/property-capacity-single-total.md §3 rule 12 — the advertised capacity is
         // the property's ONE guest total (over-2s); babies are a separate allowance, never added in.
         // `maxAdults` is the deprecated alias kept by the API for older consumers.
         var capacity = Number(p.maxGuests || p.maxAdults || 0);

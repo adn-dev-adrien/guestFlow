@@ -14,7 +14,7 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); delete window.GFBooking; });
 
 test('isoOf and addMonths: local dates, the first of the month, across December', () => {
-  expect(GF.isoOf(new Date(2026, 0, 5))).toBe('2026-01-05');
+  expect(GF.isoOf(new Date(2026, 0, 5))).toBe('2026-01-05'); // date-literal-ok: pure formatting of a given date
   expect(GF.addMonths(new Date(2026, 11, 18), 1).getTime()).toBe(new Date(2027, 0, 1).getTime());
   expect(GF.addMonths(new Date(2026, 0, 31), -1).getTime()).toBe(new Date(2025, 11, 1).getTime());
   expect(GF.addMonths(new Date(2026, 5, 9), 0).getTime()).toBe(new Date(2026, 5, 1).getTime());
@@ -43,7 +43,7 @@ test('monthGrid: Monday first, aria-hidden weekday headings, empty cells before 
   heads.forEach((h) => expect(h.getAttribute('aria-hidden')).toBe('true'));
   expect(dec.querySelectorAll('.gf-empty-cell')).toHaveLength(1);
   expect(dec.querySelectorAll('i')).toHaveLength(31);
-  expect(dec.querySelector('i').dataset.iso).toBe('2026-12-01');
+  expect(dec.querySelector('i').dataset.iso).toBe('2026-12-01'); // date-literal-ok: a given month's grid, compared with no clock
   expect(GF.monthGrid(2027, 0, cell).querySelectorAll('.gf-empty-cell')).toHaveLength(4);
   expect(GF.monthGrid(2027, 1, cell).querySelectorAll('.gf-empty-cell')).toHaveLength(0);
   expect(GF.monthGrid(2028, 1, cell).querySelectorAll('i')).toHaveLength(29);

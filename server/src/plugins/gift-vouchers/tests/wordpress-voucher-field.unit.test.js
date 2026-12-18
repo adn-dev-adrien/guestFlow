@@ -45,7 +45,7 @@ test('the amounts are the server’s: « − applied » and « À payer aujourd�
 
 test('nothing due: the button says « Confirmer la réservation » and a stay confirmed without a link goes to the confirmation view', () => {
   assert.match(view, /prepaid\.dueTodayCents === 0\) return GF\.t\('confirmBooking'\)/);
-  assert.match(view, /res\.body\.data\.confirmed === true\) \{\s*window\.location\.href = returnPath;/);
+  assert.match(view, /due\.confirmed === true\) \{\s*window\.location\.href = returnPath;/);
 });
 
 test('the QR’s #bon=<code> fragment fills the field and is applied once', () => {

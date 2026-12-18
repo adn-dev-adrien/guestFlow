@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/wordpress-connector-lean-pass` (one branch per lot, §7.4) |
 | **Created** | 2026-12-18 |
 | **Author** | Adrien |
@@ -150,9 +150,8 @@ Approved (`specs/tech/spec-rule-coverage.md`).
    visitor*, with one deliberate exception: the session calendar's weekday headings become `aria-hidden`, so a screen
    reader no longer reads seven abbreviations before the days — as the booking and calendar blocks already do. Nothing
    moves on screen.
-7. **(Struck, Q2 — lot 4 dropped) The availability state of the stay drawer becomes
-   `GF.stayAvailability(propertyId)`** in `runtime.js` (blocked nights, arrival windows, horizon, next-available
-   replies, `forget()`), tested with a fake `GF.api`. Struck before approval if Q2 keeps G out.
+7. **(Struck, Q2 — lot 4 dropped)** The availability state of the stay drawer stays in `view.js`.
+   > **Sans test** — struck: nothing built.
 8. **The proxy reads its routes from a table (lot 5, E — full rewrite, Q3).** A `ROUTES` constant in
    `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` lists the 31 routes, one per line: method,
    route pattern, permission (`public` or `nonce`), kind and target. `read` (cached GET: upstream path, TTL setting or
@@ -170,7 +169,7 @@ Approved (`specs/tech/spec-rule-coverage.md`).
 9. **(Q4) A PHP syntax check guards every connector change.** `ci lite` (`.github/workflows/ci-lite.yml`, `ubuntu-latest`
    ships PHP) runs `php -l` on every `integrations/wordpress/guestflow-booking/**/*.php`. A connector with a syntax error
    would otherwise reach the site through the self-update and take every page down.
-   > Proven by the step's own red on a deliberately broken file in the PR, and pinned by `server/src/tests/ci-lite-php-lint.unit.test.js`.
+   > **Sans test** — workflow configuration: proven by the step's own red on a deliberately broken file in the PR; `server/src/tests/ci-lite-php-lint.unit.test.js` pins the step's presence and place.
 
 **Edge cases:**
 - Two quotes in flight, the latest one fails (`5xx`, `409`) → the error shows; the older success is dropped (rule 1).

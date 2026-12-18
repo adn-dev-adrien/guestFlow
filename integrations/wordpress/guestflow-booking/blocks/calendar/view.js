@@ -24,7 +24,7 @@
       var today = isoOf(new Date());
       var grid = GF.monthGrid(year, month, function (iso, d) {
         // A past day is neither free nor taken: a muted figure, never struck through
-        // (specs/wp-booking-widget-redesign.md rule 31).
+        // (specs/site/wp-booking-widget-redesign.md rule 31).
         var isPast = iso < today;
         var isBlocked = !isPast && !!blocked[iso];
         return GF.el('div', {
@@ -34,7 +34,7 @@
           'aria-label': GF.dayLabel(year, month, d, isBlocked),
         }, String(d));
       });
-      // The month names follow the page's language (specs/site-english-version.md rule 24); the
+      // The month names follow the page's language (specs/site/site-english-version.md rule 24); the
       // prices beside them do not (rule 10).
       var label = monthDate.toLocaleDateString(GF.locale, { month: 'long', year: 'numeric' });
       return GF.el('div', { class: 'gf-cal-month' }, GF.el('div', { class: 'gf-cal-head' }, label), grid);
