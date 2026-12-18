@@ -68,5 +68,5 @@ test('rule 6a — an edited body and an edited name are left alone', () => {
 
 test('rules 6, 7 — the quote template is the one named « Devis », with its when line', () => {
   assert.equal(quote.name, 'Devis');
-  assert.match(require('fs').readFileSync(require.resolve('../domains/emails/utils/templateWhen'), 'utf8'), /15 minutes après une demande du site, ou depuis la fiche d'un devis/);
+  assert.match(require('../domains/emails/utils/templateWhen').templateWhenLabel(quote), /ou depuis la fiche d'un devis/);
 });
