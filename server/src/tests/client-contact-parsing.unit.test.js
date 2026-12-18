@@ -185,14 +185,7 @@ test('phone: nothing phone-shaped → empty string', () => {
 // Controller — POST /clients/parse-contact
 // ---------------------------------------------------------------------------------------------
 
-function fakeRes() {
-  return {
-    statusCode: 200,
-    body: undefined,
-    status(c) { this.statusCode = c; return this; },
-    json(p) { this.body = p; return this; },
-  };
-}
+const { fakeRes } = require('./fakeRes');
 
 test('parse-contact: returns only the requested keys', () => {
   const c = clientsController.buildController({});

@@ -43,9 +43,7 @@ function resourceAllTaken(priceType = 'per_stay') {
 const devis = (extra = {}) => addStay({ propertyId: freshProperty(), kind: 'devis', start: FROM, end: TO, extra });
 const setAside = (extra = {}) => addStay({ propertyId: freshProperty(), kind: 'superseded', start: FROM, end: TO, extra });
 
-function fakeRes() {
-  return { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
-}
+const { fakeRes } = require('./fakeRes');
 
 function convert(id) {
   const res = fakeRes();

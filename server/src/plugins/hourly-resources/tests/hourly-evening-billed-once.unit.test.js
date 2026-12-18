@@ -168,13 +168,7 @@ test('rule 26: the SAS payload hands the placed hours back with their supplement
 
 // ── The commit: one supplement, whatever the dialog carries back ───────────────────────────────────
 
-function fakeRes() {
-  return {
-    statusCode: 200, body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(body) { this.body = body; return this; },
-  };
-}
+const { fakeRes } = require('../../../tests/fakeRes');
 
 // The SAS controller, with this plugin's step declared: the commit contract runs it around the core
 // commit (specs/plugins/plugins-phase-3c-hourly-resources.md rule 6). It validates against the real clock:

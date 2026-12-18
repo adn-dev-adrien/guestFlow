@@ -23,7 +23,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { buildPlan, changedFiles, e2eSpecsOf, metaTestsFor, pluginTestsFor, readPluginTests, readServerTests } from './prepush.mjs';
+import { buildPlan, changedFiles, e2eSpecsOf } from './prepush.mjs';
 import { addedFiles, classifyAdded } from './test-runner/burn-in.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -62,12 +62,13 @@ const PROD_AREA = /^(?:e2e\/prod\/|playwright\.prod\.config\.js$|scripts\/build-
  * Otherwise, pull request or not, smoke runs the specs the branch touches; bare and production-build run only when the branch touches what they exercise.
  * `scope` is what the status description reports.
  */
-export function e2eSteps({ fullE2e, changed }) {
+export function e2eSteps({ fullE2e, changed, added = [] }) {
   const full = Boolean(fullE2e);
-  const specs = e2eSpecsOf(changed);
+  const replayed = new Set(classifyAdded(added).e2e);
+  const specs = e2eSpecsOf(changed).filter((f) => !replayed.has(f));
   let smoke;
   if (full) smoke = { name: 'E2E smoke, the whole suite', cmd: 'npm run test:e2e', e2e: true, scope: 'full', env: E2E_ENV };
-  else if (!specs.length) smoke = { name: 'E2E smoke, no spec touched by the branch', noop: true, e2e: true, scope: 'touched' };
+  else if (!specs.length) smoke = { name: 'E2E smoke, no spec touched by the branch (an added spec runs in its burn-in)', noop: true, e2e: true, scope: 'touched' };
   else smoke = { name: `E2E smoke, specs the branch touches (${specs.length})`, cmd: `node e2e/wipe-db.js && npx playwright test ${specs.join(' ')}`, e2e: true, scope: 'touched', env: E2E_ENV };
   const scope = full ? 'full' : 'touched';
   const bare = { name: 'E2E bare install (no plugin)', cmd: 'npm run test:e2e:bare', e2e: true, scope, env: E2E_ENV };
@@ -80,9 +81,10 @@ export function e2eSteps({ fullE2e, changed }) {
 }
 
 /** Rule 1: the ordered plan (prepush's steps, the full suites, then E2E and the burn-in of the added E2E specs). */
-export function buildVerifyPlan({ base, changed, metaTests, pluginTests = [], fullE2e = false, added = [] }) {
-  const fast = buildPlan({ base, changed: changed.filter((f) => !e2eSpecsOf([f]).length), metaTests, pluginTests, e2e: false });
-  const [smoke, ...rest] = e2eSteps({ fullE2e, changed });
+export function buildVerifyPlan({ base, changed, fullE2e = false, added = [] }) {
+  // No meta/plugin test steps: the full server suite below runs every one of those files (same glob as `server/package.json` test).
+  const fast = buildPlan({ base, changed: changed.filter((f) => !e2eSpecsOf([f]).length), metaTests: [], e2e: false });
+  const [smoke, ...rest] = e2eSteps({ fullE2e, changed, added });
   const burnIn = classifyAdded(added).e2e.length
     ? [{ name: 'burn-in of the added E2E specs (rule 18)', cmd: `node scripts/test-runner/burn-in.mjs --base ${base} --suite e2e`, env: E2E_ENV }]
     : [];
@@ -226,7 +228,7 @@ async function main() {
   const ghAuthenticated = run('gh', ['auth', 'status']).status === 0 && Boolean(repo);
   const prState = () => (ghAuthenticated && branch ? run('gh', ['pr', 'view', branch, '--repo', repo, '--json', 'state', '-q', '.state']).stdout.trim() : '');
   const changed = changedFiles(base);
-  const plan = buildVerifyPlan({ base, changed, added: addedFiles(base), metaTests: metaTestsFor(changed, readServerTests()), pluginTests: pluginTestsFor(changed, readPluginTests()), fullE2e: argv.includes('--full-e2e') });
+  const plan = buildVerifyPlan({ base, changed, added: addedFiles(base), fullE2e: argv.includes('--full-e2e') });
   const e2e = plan.find((s) => s.e2e);
   console.log(`verify ${sha.slice(0, 9)} against ${base}: ${changed.length} file(s) touched, ${plan.length} step(s), e2e ${e2e.scope}, Node ${process.version}.\n`);
 

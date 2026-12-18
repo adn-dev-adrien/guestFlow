@@ -12,14 +12,7 @@ const { addDays } = require('../laundryWindow');
 
 const MIGRATION = MIGRATIONS.find((m) => m.name === 'laundry_schedule_v1');
 
-function makeRes() {
-  return {
-    statusCode: 200,
-    body: undefined,
-    status(code) { this.statusCode = code; return this; },
-    json(payload) { this.body = payload; return this; },
-  };
-}
+const { fakeRes: makeRes } = require('../../../tests/fakeRes');
 
 // 2026-06-09 is a Tuesday: today = Tuesday, tomorrow = Wednesday 2026-06-10.
 function fresh({ today = '2026-06-09', weekday = '2' } = {}) {

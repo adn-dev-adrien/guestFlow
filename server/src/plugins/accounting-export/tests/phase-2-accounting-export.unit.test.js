@@ -105,14 +105,7 @@ async function request(app, method, url, body) {
   }
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200,
-    body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(body) { this.body = body; return this; },
-  };
-}
+const { fakeRes } = require('../../../tests/fakeRes');
 
 const EXPORT_ROUTES = [
   ['GET', '/api/accounting/sales.csv?month=9&year=2026'],

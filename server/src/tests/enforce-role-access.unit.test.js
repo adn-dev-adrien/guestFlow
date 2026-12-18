@@ -3,14 +3,7 @@ const assert = require('node:assert/strict');
 
 const enforceRoleAccess = require('../middleware/enforceRoleAccess');
 
-function fakeRes() {
-  return {
-    statusCode: 200,
-    body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(payload) { this.body = payload; return this; },
-  };
-}
+const { fakeRes } = require('./fakeRes');
 
 function call({ role, roles, method = 'GET', path }) {
   // Backwards-compat shim for the legacy single-role tests below: a `role` arg becomes a 1-item

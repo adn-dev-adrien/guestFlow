@@ -108,13 +108,7 @@ function withMocks(modules, fn) {
   try { return fn(); } finally { Module.prototype.require = origRequire; }
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200, body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(payload) { this.body = payload; return this; },
-  };
-}
+const { fakeRes } = require('../../../tests/fakeRes');
 
 function buildController(property, captures) {
   const dbMock = {

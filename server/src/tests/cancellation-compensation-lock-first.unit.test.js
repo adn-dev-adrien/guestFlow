@@ -7,13 +7,7 @@ const assert = require('node:assert/strict');
 
 const { createController } = require('../domains/reservations/controllers/cancellationCompensationsController');
 
-function fakeRes() {
-  return {
-    statusCode: 200, body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(body) { this.body = body; return this; },
-  };
-}
+const { fakeRes } = require('./fakeRes');
 
 function build(status) {
   const updates = [];

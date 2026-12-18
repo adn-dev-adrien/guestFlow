@@ -29,14 +29,7 @@ function missingOne(id) {
   };
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200,
-    body: undefined,
-    status(code) { this.statusCode = code; return this; },
-    json(payload) { this.body = payload; return this; },
-  };
-}
+const { fakeRes } = require('./fakeRes');
 
 function pluginsDb() {
   const db = new Database(':memory:');

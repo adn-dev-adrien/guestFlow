@@ -22,13 +22,7 @@ function makeFake({ simulate = null, reservations = new Map() } = {}) {
   };
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200, body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(body) { this.body = body; return this; },
-  };
-}
+const { fakeRes } = require('../../../tests/fakeRes');
 
 test('linenShortage: no horizon → empty shortagesByType, no recommendation', () => {
   const fakes = makeFake({ simulate: null });

@@ -30,14 +30,7 @@ function freshController() {
   return { ctrl, model, db };
 }
 
-function makeRes() {
-  return {
-    statusCode: 200,
-    body: undefined,
-    status(code) { this.statusCode = code; return this; },
-    json(payload) { this.body = payload; return this; },
-  };
-}
+const { fakeRes: makeRes } = require('../../../tests/fakeRes');
 
 test('GET /skips returns the persisted list', () => {
   const { ctrl, model } = freshController();

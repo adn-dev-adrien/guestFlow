@@ -78,14 +78,7 @@ function callDays(c, query, res) {
   if (res.statusCode === 200) res.body = { laundryDays: Object.entries(res.body.days).map(([date, card]) => ({ date, ...card })) };
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200,
-    body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(body) { this.body = body; return this; },
-  };
-}
+const { fakeRes } = require('../../../tests/fakeRes');
 
 test('laundryDays: 14-day range draws exactly the laundry days that carry linen', () => {
   const { settingsModel, laundryModel, laundryTripSkipsModel, laundryExtraTripsModel, linenInventoryModel } = makeFake({ laundryWeekday: 2, windowFn: SOME_LINEN });

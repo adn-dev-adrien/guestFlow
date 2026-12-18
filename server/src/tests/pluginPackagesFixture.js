@@ -95,13 +95,7 @@ function freshDb() {
   return db;
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200, body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(body) { this.body = body; return this; },
-  };
-}
+const { fakeRes } = require('./fakeRes');
 
 // The host of a release (packages mode) over a temporary data dir and dist.
 function fakeHost({ dist, dataDir = tmp(), registryClient, supervised = true, loaded = {}, hostExports = null }) {

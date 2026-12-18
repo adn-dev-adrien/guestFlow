@@ -26,13 +26,7 @@ function withMocks(modules, fn) {
   }
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200, body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(body) { this.body = body; return this; },
-  };
-}
+const { fakeRes } = require('./fakeRes');
 
 function buildController({ quoteFinalPrice = 100, quoteBalanceAmount, captures }) {
   const balanceAmount = quoteBalanceAmount === undefined ? quoteFinalPrice : quoteBalanceAmount;

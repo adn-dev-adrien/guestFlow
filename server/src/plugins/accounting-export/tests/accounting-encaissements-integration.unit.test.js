@@ -209,14 +209,7 @@ test('platform reservation: the balance entry encaissement is the stored (net) s
 
 // ── Bug 2 regression: direct bookings missing from platforms preview ─────────
 
-function mockRes() {
-  return {
-    statusCode: 200,
-    body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(body) { this.body = body; return this; },
-  };
-}
+const { fakeRes: mockRes } = require('../../../tests/fakeRes');
 
 test('platformsPreview includes direct bookings alongside platform ones', () => {
   const db = createDb();

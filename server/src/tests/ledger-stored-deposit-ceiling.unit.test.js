@@ -16,9 +16,7 @@ const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 const db = require('../database');
 const controller = require('../domains/reservations/controllers/reservationsController');
 
-function fakeRes() {
-  return { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
-}
+const { fakeRes } = require('./fakeRes');
 
 test('rule 16 — the stored acompte row carries max = the accommodation (500 € of a 515 € stay)', () => {
   db.prepare('UPDATE app_settings SET directDepositEnabled = 1 WHERE id = 1').run();

@@ -20,13 +20,7 @@ function withMocks(modules, fn) {
   try { return fn(); } finally { Module.prototype.require = origRequire; }
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200, body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(payload) { this.body = payload; return this; },
-  };
-}
+const { fakeRes } = require('../../../tests/fakeRes');
 
 // A transaction mock that behaves like better-sqlite3: a throw undoes what ran inside it.
 function buildController({ require: requireTerms = true, current = { id: 3, version: 2 }, devisError = null, captures }) {

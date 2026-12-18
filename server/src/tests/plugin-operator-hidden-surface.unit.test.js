@@ -171,9 +171,7 @@ test('rule 1: an unmanaged space lists everything exactly as before', { skip: sk
   assert.equal(out.find((p) => p.id === 'neat').state, 'available');
 });
 
-function fakeRes() {
-  return { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
-}
+const { fakeRes } = require('./fakeRes');
 
 function authFor(managed, roles = ['admin']) {
   const row = { id: 1, email: 'a@x.fr', roles };

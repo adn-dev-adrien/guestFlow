@@ -14,13 +14,7 @@ function withMocks(modules, fn) {
   try { return fn(); } finally { Module.prototype.require = origRequire; }
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200, body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(payload) { this.body = payload; return this; },
-  };
-}
+const { fakeRes } = require('../../../tests/fakeRes');
 
 const V1 = { id: 1, version: 1, publishedAt: '2026-09-01T08:00:00.000Z', htmlFr: '<p>v1</p>', htmlEn: '<p>v1 en</p>', markdownFr: 'brouillon ?' };
 const V2 = { id: 2, version: 2, publishedAt: '2026-09-20T08:00:00.000Z', htmlFr: '<p>v2</p>', htmlEn: '<p>v2 en</p>', markdownFr: 'x' };

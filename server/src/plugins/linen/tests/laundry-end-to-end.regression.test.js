@@ -98,13 +98,7 @@ function callDays(controller, from, to, res) {
   res.body = { laundryDays: Object.entries(res.body.days).map(([date, card]) => ({ date, ...card })) };
 }
 
-function makeRes() {
-  return {
-    statusCode: 200, body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(body) { this.body = body; return this; },
-  };
-}
+const { fakeRes: makeRes } = require('../../../tests/fakeRes');
 
 function seedSeeds(db, overrides = {}) {
   // Inserts the two typed seeds in the exact shape ensureDefaultBedLinenOption /
