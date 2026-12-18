@@ -24,3 +24,9 @@ test('rule 9 — a known origin keeps its label; an operator quote has none', ()
   assert.equal(internal.originLabel, null);
 });
 
+
+test('a list row carries no platform commission column', () => {
+  const row = devisListRow({ id: 1, finalPrice: 0, acompteCommissionAmount: null, platformCommissionAmount: null });
+  assert.equal('acompteCommissionAmount' in row, false);
+  assert.equal('platformCommissionAmount' in row, false);
+});

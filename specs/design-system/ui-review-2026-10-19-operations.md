@@ -487,7 +487,8 @@ devis, options), `SegmentedSelect` (every short exclusive filter). Page-specific
 - `POST /api/reservations/calculate-price` (and every quote): adds `headline: { label, amount,
   secondary: { label, amount } | null }`. Additive.
 - `GET /api/devis` rows: adds `totalTtc`, `expired`, `extendable`; `originLabel`/`originDetail` are null
-  for a website request with no attribution. `GET /api/devis/:id` adds `extendable`.
+  for a website request with no attribution; `acompteCommissionAmount` and `platformCommissionAmount` are
+  left out (a quote is direct-channel, nobody read them). `GET /api/devis/:id` adds `extendable`.
 - `GET /api/devis/:id/extension` (new): `{ validUntil, current: { validUntil, totalTtc, schedule[] },
   next: { totalTtc, schedule[] } }`, schedule lines `{ label, amount, dueDate }`; 409 when not extendable.
 - `POST /api/devis/:id/extend` (new): the re-issued quote (same shape as `GET /api/devis/:id`); 409 when
