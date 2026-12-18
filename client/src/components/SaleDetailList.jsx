@@ -10,10 +10,9 @@
  */
 import React, { useState } from 'react';
 import { Box, Button, Chip, Menu, MenuItem, Stack, Typography } from '@mui/material';
-import { formatCurrency } from '../utils/formatters';
+import { formatCents } from '../utils/formatters';
 import { MOMENT_LABELS } from '../constants/extraSale';
 
-const euros = (cents) => formatCurrency((Number(cents) || 0) / 100);
 const CREDIT_CHIP = 'Déjà réglé';
 const STATUS_COLOR = { paid: 'success', offered: 'default', platform: 'info', dueAtArrival: 'warning', dueAtDeparture: 'warning', inPlan: 'default' };
 
@@ -52,15 +51,15 @@ export default function SaleDetailList({ detail, onChangeMoment, heldReason = nu
           <Chip size="small" variant="outlined" label={line.sourceLabel} />
           <Chip size="small" color={STATUS_COLOR[line.status] || 'default'} variant="outlined" label={line.statusLabel} />
           {line.discountTotalCents > 0 && (
-            <Chip size="small" variant="outlined" label={`Remise ${euros(line.discountTotalCents)}`} />
+            <Chip size="small" variant="outlined" label={`Remise ${formatCents(line.discountTotalCents)}`} />
           )}
         </Stack>
       </Box>
       <Typography variant="body2" sx={{ fontWeight: 600, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
         {line.offered && line.grossCents > 0 && (
-          <Box component="del" sx={{ textDecoration: 'line-through', color: 'text.secondary', fontWeight: 400, mr: 0.75 }}>{euros(line.grossCents)}</Box>
+          <Box component="del" sx={{ textDecoration: 'line-through', color: 'text.secondary', fontWeight: 400, mr: 0.75 }}>{formatCents(line.grossCents)}</Box>
         )}
-        {euros(line.totalCents)}
+        {formatCents(line.totalCents)}
       </Typography>
       {movable(line) && (
         <Button
@@ -85,7 +84,7 @@ export default function SaleDetailList({ detail, onChangeMoment, heldReason = nu
           <Box component="li" key={block.group.id} sx={{ listStyle: 'none' }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, alignItems: 'baseline', pt: 1.25 }}>
               <Typography variant="body2" sx={{ fontWeight: 600, minWidth: 0, overflowWrap: 'anywhere' }}>{block.group.title}</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{euros(block.group.totalCents)}</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{formatCents(block.group.totalCents)}</Typography>
             </Box>
             <Box component="ul" aria-label={block.group.label} sx={{ listStyle: 'none', m: 0, p: 0 }}>{block.lines.map((line) => row(line, true))}</Box>
           </Box>
@@ -102,7 +101,7 @@ export default function SaleDetailList({ detail, onChangeMoment, heldReason = nu
                 <Chip size="small" variant="outlined" label={CREDIT_CHIP} />
               </Stack>
             </Box>
-            <Typography variant="body2" sx={{ fontWeight: 600, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{euros(credit.totalCents)}</Typography>
+            <Typography variant="body2" sx={{ fontWeight: 600, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{formatCents(credit.totalCents)}</Typography>
           </Box>
         ))}
       </Box>
@@ -120,7 +119,7 @@ export default function SaleDetailList({ detail, onChangeMoment, heldReason = nu
       </Menu>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', pt: 1.5 }}>
         <Typography variant="body2" color="text.secondary">Reste à payer</Typography>
-        <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{euros(detail.totals && detail.totals.dueCents)}</Typography>
+        <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{formatCents(detail.totals && detail.totals.dueCents)}</Typography>
       </Box>
     </Box>
   );

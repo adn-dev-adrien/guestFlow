@@ -25,6 +25,9 @@ export function formatCurrency(n) {
   return `${rounded < 0 ? '-' : ''}${grouped},${dec} €`;
 }
 
+/** An amount held in cents (absent or non-numeric reads as 0). */
+export const formatCents = (cents) => formatCurrency((Number(cents) || 0) / 100);
+
 // An amount inside an editable field: two decimals, a comma, no grouping and no « € », so the text
 // reads as money and still parses back (specs/reservations/reservation-price-arithmetic.md rule 10).
 export function formatAmountInput(n) {
