@@ -12,6 +12,7 @@ test('rule 4: each contributing plugin declares a short tab label', () => {
     'website-booking': 'Site',
     'google-calendar': 'Google Agenda',
     neat: 'Neat',
+    meetch: 'Meetch',
     'weather-alerts': 'Météo-France',
     'gate-access': 'Portail',
     'gites-de-france-intake': 'Gîtes de France',

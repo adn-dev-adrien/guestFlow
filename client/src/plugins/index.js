@@ -11,6 +11,7 @@ import accountingExport from './accounting-export';
 import linen from './linen';
 import onlinePayment from './online-payment';
 import neat from './neat';
+import meetch from './meetch';
 import hourlyResources from './hourly-resources';
 import gitesDeFranceIntake from './gites-de-france-intake';
 import bookingIntake from './booking-intake';
@@ -22,6 +23,6 @@ import domainPrivatization from './domain-privatization';
 import promoCodes from './promo-codes';
 import stayInvoices from './stay-invoices';
 
-const PLUGIN_MODULES = [weatherAlerts, schoolHolidays, googleCalendar, tariffRecipes, gateAccess, sas, websiteBooking, accountingExport, linen, onlinePayment, neat, hourlyResources, gitesDeFranceIntake, bookingIntake, airbnbIntake, googleVacationRentals, guestApp, giftVouchers, domainPrivatization, promoCodes, stayInvoices];
+const PLUGIN_MODULES = [weatherAlerts, schoolHolidays, googleCalendar, tariffRecipes, gateAccess, sas, websiteBooking, accountingExport, linen, onlinePayment, neat, meetch, hourlyResources, gitesDeFranceIntake, bookingIntake, airbnbIntake, googleVacationRentals, guestApp, giftVouchers, domainPrivatization, promoCodes, stayInvoices];
 
 export default PLUGIN_MODULES;

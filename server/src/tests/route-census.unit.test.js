@@ -14,7 +14,7 @@ const { listPlugins, skipWithoutAnyPlugin } = require('../plugins/sdk/testing');
 // the tree is neither stale nor missing, so its exemptions, baseline rows and samples are left out of every comparison.
 const SHIPPED = new Set(listPlugins());
 const shipped = (route) => { const owner = ownerOf(route); return !owner || SHIPPED.has(owner); };
-const PLUGINS = ['hourly-resources', 'school-holidays', 'tariff-recipes', 'accounting-export', 'neat', 'online-payment', 'sas', 'linen', 'website-booking']
+const PLUGINS = ['hourly-resources', 'school-holidays', 'tariff-recipes', 'accounting-export', 'neat', 'meetch', 'online-payment', 'sas', 'linen', 'website-booking']
   .filter((id) => SHIPPED.has(id));
 
 const asPattern = (route) => {

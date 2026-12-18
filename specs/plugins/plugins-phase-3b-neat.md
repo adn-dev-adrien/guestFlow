@@ -102,6 +102,7 @@ arrives.
    | `isReady()` | configured and usable; false = treated as no processor |
    | `priceSync(snapshot)` | `{ cancellationInsurancePrice } \| null`, synchronous, no network (cache only) |
    | `priceLive(snapshot)` | `Promise<{ cancellationInsurancePrice } \| null>`, may call the outside (and warm the cache) |
+   | `offer()` | optional: `{ percent, documentsUrl } \| null`, what the public block shows before the dates (the insurance as a percentage of the stay and the link to its information notice); read by `quotePostProcessors.insuranceOffer()`, only from a ready processor, never throws (`specs/plugins/meetch-cancellation-insurance.md` rule 12) |
 
    - `snapshot` is the stay snapshot the core builds today: `startDate`, `endDate`, `nights`, `guests`,
      `accommodationAmount`, `insuranceAmount` (0), `totalAmount` (insurance excluded), `propertyName`,
@@ -109,8 +110,9 @@ arrives.
    - **One output key, closed.** The core reads `cancellationInsurancePrice` (a finite number ≥ 0) and
      nothing else. Any other key, or a non-finite value, is ignored and logged. A future output is a new
      key added to this rule, not free-form engine input.
-   - At most one processor per output key per instance: a second declaration fails that plugin's
-     registration, as with the payment provider (3a rule 4).
+   - Every bundled plugin registers, installed or not, so a second declaration is kept (each record has its own
+     processor) and the core uses ONE: the first LIVE one in registration order (`declared()`). `anotherLive(id)`
+     tells a plugin's card that another live plugin declares a processor.
    - A processor that throws, or a live call that fails, leaves the quote as computed (static tariff).
      The error is logged with the plugin id. Pricing never fails because of a plugin.
 2. **The core applies it.** `server/src/domains/catalogue/utils/quotePostProcessors.js` exposes:

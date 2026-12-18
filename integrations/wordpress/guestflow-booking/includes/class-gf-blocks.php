@@ -252,6 +252,7 @@ final class GF_Blocks
                 'insuranceTitle'   => __('Assurance annulation', 'guestflow-booking'),
                 'insuranceYes'     => __('Oui, j’assure mon séjour', 'guestflow-booking'),
                 'insuranceNo'      => __('Non merci', 'guestflow-booking'),
+                'insuranceNotice'  => __('Notice d’information', 'guestflow-booking'),
                 'insuranceRequired' => __('Merci d’indiquer si vous souhaitez l’assurance annulation.', 'guestflow-booking'),
                 // CGV checkbox (specs/reservations/terms-acceptance-record.md rules 10-13).
                 'cgvAcceptBefore' => __('J’ai lu et j’accepte les ', 'guestflow-booking'),

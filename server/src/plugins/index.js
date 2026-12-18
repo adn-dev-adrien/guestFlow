@@ -15,6 +15,7 @@ module.exports = [
   require('./linen'),
   require('./online-payment'),
   require('./neat'),
+  require('./meetch'),
   require('./hourly-resources'),
   require('./gites-de-france-intake'),
   require('./booking-intake'),

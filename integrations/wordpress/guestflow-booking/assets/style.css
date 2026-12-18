@@ -196,6 +196,7 @@ button.gf-cal-day.gf-shake { animation: gf-shake .32s cubic-bezier(.36, .07, .19
    button stays inert until the visitor answers. */
 .gf-insurance { border: 1px solid var(--gfb-border); border-radius: 10px; padding: .9rem 1rem; background: var(--gfb-surface); }
 .gf-insurance .gf-line-sub { font-style: normal; margin-top: .2rem; }
+.gf-insurance a.gf-insurance-notice { display: inline-block; color: inherit; text-decoration: underline; padding: .35rem 0; }
 .gf-insurance-price { margin: .5rem 0 .1rem; font-size: 1.15rem; }
 .gf-insurance-price .gf-line-price { font-style: normal; color: inherit; font-weight: 700; white-space: normal; }
 .gf-choices { display: flex; gap: .6rem; margin-top: .6rem; }

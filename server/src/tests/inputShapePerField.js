@@ -10,7 +10,7 @@ const { baselines, fuzzRow, junkScanner } = require('./inputShapeBaselines');
 
 const T = JSON.parse('{"toString":1}');
 const VALUES = [['T', T], ['obj', { a: 1 }], ['true', true], ['huge', 1e308], ['null', null]];
-const PLUGINS = ['hourly-resources', 'school-holidays', 'tariff-recipes', 'accounting-export', 'neat', 'online-payment', 'sas', 'linen', 'website-booking'];
+const PLUGINS = ['hourly-resources', 'school-holidays', 'tariff-recipes', 'accounting-export', 'neat', 'meetch', 'online-payment', 'sas', 'linen', 'website-booking'];
 
 // The stays, their money and their logements in one file; everything else in the other.
 const STAY_PREFIXES = ['/api/reservations', '/api/devis', '/api/payments', '/api/resource-bookings', '/api/properties'];

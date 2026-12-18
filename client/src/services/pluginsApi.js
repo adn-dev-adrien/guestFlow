@@ -109,4 +109,11 @@ export const pluginsApi = {
   updateNeatMapping: (mapping) => request('/neat/mapping', { method: 'PUT', body: { mapping } }),
   retryNeatSubscription: (reservationId) => request(`/neat/reservations/${reservationId}/retry`, { method: 'POST' }),
   voidNeatSubscription: (reservationId) => request(`/neat/reservations/${reservationId}/void`, { method: 'POST' }),
+  // Meetch cancellation insurance (specs/plugins/meetch-cancellation-insurance.md §4.4).
+  getMeetchSettings: () => request('/meetch/settings'),
+  updateMeetchSettings: (payload) => request('/meetch/settings', { method: 'PUT', body: payload }),
+  testMeetchConnection: (payload) => request('/meetch/test-connection', { method: 'POST', body: payload || {} }),
+  selectMeetchProduct: (productId) => request('/meetch/product', { method: 'PUT', body: { productId } }),
+  retryMeetchSubscription: (reservationId) => request(`/meetch/reservations/${reservationId}/retry`, { method: 'POST' }),
+  cancelMeetchSubscription: (reservationId) => request(`/meetch/reservations/${reservationId}/cancel`, { method: 'POST' }),
 };

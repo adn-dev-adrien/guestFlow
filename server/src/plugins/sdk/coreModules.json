@@ -493,11 +493,13 @@
   ],
   "quotePostProcessors": [
     "active",
+    "anotherLive",
     "applyLive",
     "applySync",
     "buildQuoteSnapshot",
     "declared",
     "dynamicInsurance",
+    "insuranceOffer",
     "insuranceOffered",
     "livePrice",
     "snapshotFor",

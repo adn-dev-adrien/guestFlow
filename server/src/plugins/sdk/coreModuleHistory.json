@@ -725,6 +725,16 @@
         "billingAddress"
       ],
       "names": {}
+    },
+    {
+      "version": "next",
+      "modules": [],
+      "names": {
+        "quotePostProcessors": [
+          "anotherLive",
+          "insuranceOffer"
+        ]
+      }
     }
   ]
 }

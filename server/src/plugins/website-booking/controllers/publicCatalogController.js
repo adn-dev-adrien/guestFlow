@@ -83,6 +83,7 @@ function listOptions(req, res) {
     // it the block stays even at a static 0 and its label announces a per-stay tariff.
     cancellationInsurance: toPublicCancellationInsurance(insuranceOption, {
       dynamicPrice: quotePostProcessors.dynamicInsurance(),
+      offer: quotePostProcessors.insuranceOffer(),
       lang,
     }),
   });

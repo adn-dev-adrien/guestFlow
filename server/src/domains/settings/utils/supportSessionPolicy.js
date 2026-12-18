@@ -13,7 +13,7 @@
  *   password of a property (start assistant or property page), a plugin setting declared `secret`, or `supportLocked` and changed (where a credential is
  *   sent, or what vouches for a sender: the intake plugins' IMAP host and port, sender and signing domains),
  *   rolling a plugin back or updating it to a chosen older version, the Google and Qonto OAuth connections (any
- *   method), the Qonto and Neat credentials, and uninstalling or turning off a plugin;
+ *   method), the Qonto, Neat and Meetch credentials, and uninstalling or turning off a plugin;
  * - rule 18 (widened 2026-10-28, audit M3): changing the keypad code (`company.portalCode`), the bank details
  *   printed on a devis (`company.iban`, `bic`), and the resolved booking-notification recipient or sender —
  *   through `notifications.recipientEmail` or the company email, on `PUT /settings` and `PUT /onboarding/company`;
@@ -35,6 +35,7 @@ const under = (path, prefix) => path === prefix || path.startsWith(`${prefix}/`)
 const hasAnyKey = (obj, keys) => Boolean(obj && typeof obj === 'object' && keys.some((k) => Object.prototype.hasOwnProperty.call(obj, k)));
 
 const NEAT_CREDENTIAL_KEYS = ['clientId', 'clientSecret', 'environment'];
+const MEETCH_CREDENTIAL_KEYS = ['apiKey', 'environment', 'productionApiBase'];
 const ARRIVAL_SECRET_KEYS = ['accessCode', 'wifiPassword'];
 
 function defaultIsSecretRoute(method, path) {
@@ -152,6 +153,7 @@ function forbiddenReason(method, rawPath, body = {}, {
   if (path === '/google-calendar/calendar' && !read) return 'credentials';
   if ((path === '/payments/qonto/credentials' || path === '/payments/qonto/connect-provider') && !read) return 'credentials';
   if (path === '/neat/settings' && !read && hasAnyKey(body, NEAT_CREDENTIAL_KEYS)) return 'credentials';
+  if ((path === '/meetch/settings' || path === '/meetch/test-connection') && !read && hasAnyKey(body, MEETCH_CREDENTIAL_KEYS)) return 'credentials';
   return null;
 }
 
