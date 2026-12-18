@@ -16,6 +16,8 @@
  */
 
 const notificationReads = require('../models/notificationReadsModel');
+const { nightsBetween } = require('../../../shared/dateDays');
+const { formatDateNumeric: frDate } = require('../../../shared/dateFr');
 const realDb = require('../../../database');
 const realSettingsModel = require('../../settings/models/settingsModel');
 const { createEmailService } = require('../../settings/utils/emailService');
@@ -48,19 +50,6 @@ function oneLine(value) {
 
 function euro(n) {
   return `${roundMoneyOrZero(n).toFixed(2).replace('.', ',')} €`;
-}
-
-// ISO (YYYY-MM-DD) → DD/MM/YYYY for human-facing notification copy; pass through anything else.
-function frDate(iso) {
-  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso || '');
-}
-
-// Whole nights between two ISO dates (UTC midnight diff); 0 when either is missing/invalid.
-function nightsBetween(startDate, endDate) {
-  const ms = new Date(`${endDate}T00:00:00Z`) - new Date(`${startDate}T00:00:00Z`);
-  if (Number.isNaN(ms)) return 0;
-  return Math.max(0, Math.round(ms / 86400000));
 }
 
 // ISO → DD/MM, the short form of a date change line.
