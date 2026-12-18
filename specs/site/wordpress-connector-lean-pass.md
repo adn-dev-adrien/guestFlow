@@ -166,6 +166,10 @@ Approved (`specs/tech/spec-rule-coverage.md`).
    keeps its method, pattern, permission, upstream path, forwarded fields with their casts, TTL and headers — pinned by the
    route-table test of §7.1, which also fingerprints the dedicated handlers and the helpers that decide what a browser may
    send upstream (`voucher_fields`, `is_site_path`, `is_token`, `relay`, `verify_nonce`…).
+   `forward()` takes `{id}` and `{ref}` from the URL's own groups (`get_url_params()`), never from the merged request
+   parameters: a `?ref=` in the query string would otherwise win over the route pattern and reach the upstream path
+   (review of 2026-12-18; the two status relays did so before the table too).
+
 9. **(Q4) A PHP syntax check guards every connector change.** `ci lite` (`.github/workflows/ci-lite.yml`, `ubuntu-latest`
    ships PHP) runs `php -l` on every `integrations/wordpress/guestflow-booking/**/*.php`. A connector with a syntax error
    would otherwise reach the site through the self-update and take every page down.
