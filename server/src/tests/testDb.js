@@ -199,13 +199,13 @@ const option = (db, over = {}) => insertRow(db, 'options', { title: `Option ${ne
 function reservation(db, over = {}) {
   const { todayIso } = require('../shared/localDate');
   const { addDaysToIsoDate } = require('../shared/dateDays');
-  const startDate = over.startDate || addDaysToIsoDate(todayIso(), 30);
+  const { propertyId, clientId, startDate = addDaysToIsoDate(todayIso(), 30), ...rest } = over;
   return insertRow(db, 'reservations', {
-    propertyId: over.propertyId ?? property(db),
-    clientId: over.clientId ?? client(db),
+    propertyId: propertyId ?? property(db),
+    clientId: clientId ?? client(db),
     startDate,
     endDate: addDaysToIsoDate(startDate, 3),
-    ...over,
+    ...rest,
   });
 }
 

@@ -1,63 +1,24 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const laundryModel = require('../laundryModel');
+const { testDb, property, client, reservation } = require('../../../tests/testDb');
 const { shimReadViews } = require('../../../tests/readViewsFixture');
 const { dropReadViews } = require('../../../db/readViews');
 
 // In-memory DB tests for the bed-linen aggregation (specs/linen/weekly-bed-linen-tracking.md §3.1–3.3).
 
 function makeDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE reservations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      kind TEXT NOT NULL DEFAULT 'reservation',
-      propertyId INTEGER,
-      startDate TEXT NOT NULL,
-      endDate TEXT NOT NULL,
-      singleBeds INTEGER,
-      doubleBeds INTEGER,
-      babyBeds INTEGER,
-      adults INTEGER DEFAULT 0,
-      teens INTEGER DEFAULT 0,
-      children INTEGER DEFAULT 0,
-      babies INTEGER DEFAULT 0
-    );
-    CREATE TABLE options (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      title TEXT,
-      countsAsBedLinen INTEGER NOT NULL DEFAULT 0,
-      countsAsBathroomLinen INTEGER NOT NULL DEFAULT 0,
-      displayToClient INTEGER NOT NULL DEFAULT 1,
-      linenIncludesSingle INTEGER NOT NULL DEFAULT 1,
-      linenIncludesDouble INTEGER NOT NULL DEFAULT 1,
-      linenIncludesBaby INTEGER NOT NULL DEFAULT 1,
-      towelLargePerPerson INTEGER NOT NULL DEFAULT 1,
-      towelMediumPerPerson INTEGER NOT NULL DEFAULT 0,
-      towelSmallPerPerson INTEGER NOT NULL DEFAULT 1
-    );
-    CREATE TABLE reservation_options (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      reservationId INTEGER NOT NULL,
-      optionId INTEGER NOT NULL,
-      quantity REAL DEFAULT 1,
-      offered INTEGER DEFAULT 0
-    );
-    -- §3.7 — per-property option defaults (drives the laundry counter as a fallback source).
-    CREATE TABLE property_option_defaults (
-      propertyId INTEGER NOT NULL,
-      optionId   INTEGER NOT NULL,
-      offered    INTEGER NOT NULL DEFAULT 0,
-      PRIMARY KEY (propertyId, optionId)
-    );
-  `);
-  return db;
+  return testDb();
+}
+
+// A reservation's property must exist (foreign key): the first stay naming a property id creates it.
+function ensureProperty(db, id) {
+  if (id != null && !db.prepare('SELECT 1 FROM properties WHERE id = ?').get(id)) property(db, { id });
 }
 
 function makePropertyOptionDefault(db, propertyId, optionId, offered = 0) {
+  ensureProperty(db, propertyId);
   db.prepare(
     'INSERT INTO property_option_defaults (propertyId, optionId, offered) VALUES (?, ?, ?)'
   ).run(propertyId, optionId, offered);
@@ -90,14 +51,12 @@ function makeOption(db, {
 }
 
 function makeReservation(db, {
-  kind = 'reservation', propertyId = null, startDate, endDate,
+  kind = 'reservation', propertyId = null, clientId, startDate, endDate,
   singleBeds = 0, doubleBeds = 0, babyBeds = 0,
   adults = 0, teens = 0, children = 0, babies = 0,
 } = {}) {
-  const result = db.prepare(
-    'INSERT INTO reservations (kind, propertyId, startDate, endDate, singleBeds, doubleBeds, babyBeds, adults, teens, children, babies) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-  ).run(kind, propertyId, startDate, endDate, singleBeds, doubleBeds, babyBeds, adults, teens, children, babies);
-  return Number(result.lastInsertRowid);
+  ensureProperty(db, propertyId);
+  return reservation(db, { kind, propertyId, clientId, startDate, endDate, singleBeds, doubleBeds, babyBeds, adults, teens, children, babies });
 }
 
 function linkOption(db, reservationId, optionId, { quantity = 1, offered = 0 } = {}) {
@@ -219,9 +178,7 @@ test('dropOffForWindow: reservation with all bed counts = 0 (or NULL) contribute
   const opt = makeOption(db);
   const r1 = makeReservation(db, { startDate: '2026-05-30', endDate: '2026-06-02' }); // all zero
   // NULL singleBeds via raw insert
-  const r2 = Number(db.prepare(
-    "INSERT INTO reservations (kind, startDate, endDate, singleBeds, doubleBeds, babyBeds) VALUES ('reservation', '2026-05-31', '2026-06-01', NULL, NULL, NULL)"
-  ).run().lastInsertRowid);
+  const r2 = reservation(db, { startDate: '2026-05-31', endDate: '2026-06-01', singleBeds: null, doubleBeds: null, babyBeds: null }); // date-literal-ok: window scenario passed to the model, never the real clock
   linkOption(db, r1, opt);
   linkOption(db, r2, opt);
 
@@ -680,8 +637,9 @@ test('dropOffBathroomForWindow: property default DOES NOT cross properties', () 
 test('incompleteBedConfigForWindow: flags a ticked-option stay whose bed counts are all zero', () => {
   const db = makeDb();
   const opt = makeOption(db);
+  property(db, { id: 10, name: 'Le Gîte' });
   const r = makeReservation(db, {
-    propertyId: 10, startDate: '2026-05-30', endDate: '2026-06-02',
+    propertyId: 10, clientId: client(db, { firstName: 'Ada', lastName: 'Rossi' }), startDate: '2026-05-30', endDate: '2026-06-02',
     singleBeds: 0, doubleBeds: 0, babyBeds: 0,
   });
   linkOption(db, r, opt);
@@ -689,7 +647,7 @@ test('incompleteBedConfigForWindow: flags a ticked-option stay whose bed counts 
   const model = laundryModel.buildModel(db);
   assert.deepEqual(
     model.incompleteBedConfigForWindow('2026-05-26', '2026-06-02'),
-    [{ id: r, clientName: `#${r}`, propertyName: '', endDate: '2026-06-02' }],
+    [{ id: r, clientName: 'Ada Rossi', propertyName: 'Le Gîte', endDate: '2026-06-02' }],
   );
 });
 

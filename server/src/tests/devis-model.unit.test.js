@@ -1,50 +1,20 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const devisModel = require('../domains/devis/models/devisModel');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, settings, property, client, option, reservation } = require('./testDb');
 
 // Post-fusion: devis are reservations(kind='devis'); lines live in the reservation_* children.
-const DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
-    id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, defaultCheckIn TEXT DEFAULT '15:00', defaultCheckOut TEXT DEFAULT '10:00',
-    defaultCautionAmount REAL DEFAULT 0, cleaningHours REAL DEFAULT 3, depositPercent REAL DEFAULT 30, depositDaysBefore INTEGER DEFAULT 0, balanceDaysBefore INTEGER DEFAULT 0
-  );
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, phone TEXT, address TEXT, email TEXT);
-  CREATE TABLE options (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, priceType TEXT, price REAL, autoOptionType TEXT, autoFullNightThreshold TEXT);
-  CREATE TABLE resources (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, quantity INTEGER DEFAULT 1, priceType TEXT, price REAL);
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-    devisNumber TEXT, devisStatus TEXT, validUntil TEXT, convertedReservationId INTEGER,
-    propertyId INTEGER, clientId INTEGER, startDate TEXT, endDate TEXT,
-    adults INTEGER, children INTEGER, teens INTEGER, babies INTEGER, singleBeds INTEGER, doubleBeds INTEGER, babyBeds INTEGER,
-    checkInTime TEXT, checkOutTime TEXT, platform TEXT, totalPrice REAL, touristTaxRate REAL, touristTaxTotal REAL,
-    discountPercent REAL, customPrice REAL, finalPrice REAL, depositAmount REAL, depositDueDate TEXT, depositPaid INTEGER DEFAULT 0,
-    balanceAmount REAL, balanceDueDate TEXT, balancePaid INTEGER DEFAULT 0, cautionAmount REAL, notes TEXT, sourceType TEXT,
-    requestOrigin TEXT,
-    createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT DEFAULT (datetime('now'))
-  );
-  CREATE TABLE reservation_options (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, optionId INTEGER, quantity REAL, unitPrice REAL, billedUnits REAL, priceType TEXT, totalPrice REAL, offered INTEGER DEFAULT 0);
-  CREATE TABLE reservation_custom_options (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, description TEXT, amount REAL, offered INTEGER DEFAULT 0, sortOrder INTEGER DEFAULT 0);
-  CREATE TABLE reservation_resources (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, resourceId INTEGER, quantity REAL, unitPrice REAL, billedUnits REAL, priceType TEXT, totalPrice REAL, offered INTEGER DEFAULT 0);
-  CREATE TABLE reservation_nights (reservationId INTEGER, date TEXT, seasonLabel TEXT, pricingMode TEXT, price REAL);
-  CREATE TABLE reservation_history (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, eventType TEXT, changedFields TEXT, createdAt TEXT);
-  -- specs/devis/devis-pdf-and-tourist-tax-fixes.md §3.3 + §3.2 — devis create reads these.
-  CREATE TABLE property_option_defaults (propertyId INTEGER NOT NULL, optionId INTEGER NOT NULL, offered INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (propertyId, optionId));
-  CREATE TABLE app_settings (id INTEGER PRIMARY KEY, quoteValidityDays INTEGER NOT NULL DEFAULT 30);
-  INSERT INTO app_settings (id, quoteValidityDays) VALUES (1, 30);
-`;
-
 function freshModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
+  const db = testDb();
   db.generateDevisNumber = () => 'D-TEST-001';
-  db.prepare('INSERT INTO properties (id, name, depositPercent) VALUES (1, ?, 30)').run('Villa A');
-  db.prepare('INSERT INTO clients (id, firstName, lastName, phone) VALUES (1, ?, ?, ?)').run('Jean', 'Dupont', '0612345678');
-  db.prepare('INSERT INTO options (id, title, priceType, price) VALUES (1, ?, ?, ?)').run('Ménage', 'per_stay', 80);
-  db.prepare('INSERT INTO resources (id, name, priceType, price) VALUES (1, ?, ?, ?)').run('Vélo', 'per_stay', 10);
+  // directDepositEnabled: the establishment's « Acompte » switch ON — a column the old harness lacked reads as ON, the real default is not.
+  settings(db, { quoteValidityDays: 30, directDepositEnabled: 1 });
+  // depositEnabled: the deposit these figures assume (the real default is 0); balanceDaysBefore: due on the booking day (the old harness named a depositDaysBefore column the real table never had).
+  property(db, { id: 1, name: 'Villa A', depositPercent: 30, depositEnabled: 1, balanceDaysBefore: 0 });
+  client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont', phone: '0612345678' });
+  option(db, { id: 1, title: 'Ménage', priceType: 'per_stay', price: 80 });
+  insertRow(db, 'resources', { id: 1, name: 'Vélo', quantity: 1, priceType: 'per_stay', price: 10 }); // quantity 1: the old harness default; the real one is 0 (no stock)
   return { model: devisModel.buildModel(db), db };
 }
 
@@ -53,11 +23,8 @@ function insertDevis(db, overrides = {}) {
     devisNumber: 'D-1', propertyId: 1, clientId: 1, devisStatus: 'draft', startDate: '2099-06-01', endDate: '2099-06-04',
     finalPrice: 400, touristTaxTotal: 30, ...overrides,
   };
-  const info = db.prepare(`
-    INSERT INTO reservations (kind, devisNumber, propertyId, clientId, devisStatus, startDate, endDate, finalPrice, touristTaxTotal)
-    VALUES ('devis', @devisNumber, @propertyId, @clientId, @devisStatus, @startDate, @endDate, @finalPrice, @touristTaxTotal)
-  `).run(d);
-  return Number(info.lastInsertRowid);
+  // NULL split: a legacy row with no stored acompte/solde, read by the historic derivation (the real columns default to 0, a stored « no acompte »).
+  return reservation(db, { kind: 'devis', depositAmount: null, balanceAmount: null, ...d });
 }
 
 test('findById enriches with lines, client, property and payment schedule', () => {
@@ -141,9 +108,8 @@ test('convertFromReservation creates a devis copying the reservation lines', () 
 // requests created with requestOrigin='public'; internal = everything else).
 test('list filters by requestOrigin (public / internal)', () => {
   const { model, db } = freshModel();
-  const mk = (origin) => db.prepare(
-    "INSERT INTO reservations (kind, devisNumber, devisStatus, propertyId, clientId, startDate, endDate, finalPrice, requestOrigin) VALUES ('devis','D','draft',1,1,'2099-06-01','2099-06-04',300,?)",
-  ).run(origin).lastInsertRowid;
+  let n = 0; // devisNumber is UNIQUE on the real table
+  const mk = (origin) => insertDevis(db, { devisNumber: `D-${n += 1}`, finalPrice: 300, touristTaxTotal: 0, requestOrigin: origin });
   const pub = mk('public');
   const intA = mk(null);
   const intB = mk('internal-ish-nonpublic'); // any non-'public' value counts as internal
