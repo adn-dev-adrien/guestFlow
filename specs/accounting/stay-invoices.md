@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented |
+| **Status** | Implemented (amendment 2026-12-18: rules 8b, 16-18) |
 | **Branch** | `feature/stay-invoices` |
 | **Created** | 2026-12-17 |
 | **Author** | Adrien |
@@ -85,6 +85,24 @@ the bank credit that carries the money, and the guest receives it.
 8. **Dates**: the issue date is the day the invoice is made. The performance date is the stay's dates. The title is
    « Séjour 202610002 · <property> », the reservation number and never its id. The Qonto client has no header field: the title is the description of each line, and the
    acomptes note of rule 7 is added to the first line's description.
+8b. **The rank of the payment** (Adrien, 2026-12-18), so an invoice is found at a glance in Qonto. After the kind
+    of rule 2, the heading names the ledger row(s) the payment covers:
+
+    | Row | Rank |
+    |---|---|
+    | `deposit` | « Acompte » |
+    | `installment-<n>` | « Échéance n/N », N the number of installments of the stay's plan |
+    | `balance` | « Solde » |
+    | `complement`, `checkoutComplement` | « Complément » |
+    | `endOfStayComplement` | « Complément de fin de séjour » |
+    | `note-<id>` | « Note de séjour » |
+
+    A payment covering several rows joins their ranks with « et » (« Acompte et solde »). A rank that repeats the
+    kind is left out (« Solde » after « Facture de solde », « Acompte » after « Facture d'acompte »). The heading reads
+    « Facture d'acompte · Échéance 3/4 · Séjour 202610002 · Les Veillas »: the legal kind stays first.
+    The heading is sent twice: as the line description of rule 8 (unchanged place) and as the Qonto invoice's
+    `header`, which Qonto prints at the top of the document.
+    An invoice already issued keeps its heading: Qonto does not edit a finalised invoice.
 
 ### 3.C When it is issued
 
@@ -139,6 +157,23 @@ the bank credit that carries the money, and the guest receives it.
     A platform stay shows nothing. On a phone the block wraps under the row, and the three actions become
     full-width buttons, as on a bath booking.
 
+### 3.G The invoice number in the accounting exports (Adrien, 2026-12-18)
+
+16. **Every stay journal entry whose payment has a live invoice** (`state = 'issued'`) carries its number:
+    - the CSV journal: column `Pièce` (`accountant-accounting-export` rule 13);
+    - the Comptabilité page's JSON preview: the entry's `invoiceNumber`;
+    - the sales connector: `invoice: { number, hasPdf: false }` and the `pieceRef` of `accounting-sales-connector`
+      rule 21 (the bare number, then `-2`, `-3` when one invoice covers several entries).
+
+    The link is the payment's ledger rows: an entry of the deposit, the balance, installment *n*, a complement or a
+    note takes the invoice whose `ledgerKeys` holds that row.
+17. **No invoice, nothing changes**: a platform stay, a payment before 2026-12-01, a cancelled invoice, a stay
+    entry that is not a payment (discount, tip, penalty, refund, compensation, tax fall) keep today's empty `Pièce`
+    and today's `<reservationNumber>-<CODE>-<YYMM>` reference.
+18. **The plugins never depend on each other.** `accounting-export` and `online-payment` ask the core for the
+    invoice of a ledger row. The core answers from the live plugins' `ctx.ledgerInvoices` (rule 15's seam) and
+    answers nothing when `stay-invoices` is off or removed: the exports then read as today.
+
 ## 4. Architecture
 
 ### 4.1 Server side (`server/src/`)
@@ -164,6 +199,15 @@ the bank credit that carries the money, and the guest receives it.
 | domains/emails | `server/src/domains/emails/utils/guestEmailSequenceRunner.js`, `server/src/domains/emails/utils/invoiceMail.js`, `server/src/domains/reservations/ports/emails.js`, `server/src/db/bootstrap.js` | T | `sendSequenceMail` takes the attachments; `createMailer` takes a `stableKey`. |
 | domains/emails | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js`, `server/src/domains/emails/utils/templateTokens.js`, `server/src/domains/emails/utils/templateWhen.js`, `server/src/domains/emails/utils/emailTimeline.js`, `server/src/domains/emails/utils/outsideMailTemplates.js`, `server/src/domains/emails/utils/outsideMailSamples.js` | T | `stay_invoice` template, `auto`, its tokens, its place in the timeline. |
 | plugin host | `server/src/plugins/index.js`, `server/src/domains/settings/utils/pluginCatalogue.js` | T | The plugin joins the built-in list and the catalogue. |
+| plugin `stay-invoices` | `server/src/plugins/stay-invoices/invoicing.js` | T | Rule 8b: the rank of each ledger row (N from the stay's installments), the heading, `header` on the request; `ledgerRows` also answers the invoice number for the exports (rule 16). |
+| domains/payments utils | `server/src/domains/payments/utils/qonto/qontoClient.js` | T | `createClientInvoice` takes `header` and sends it as Qonto's `header`. |
+| plugin `online-payment` | `server/src/plugins/online-payment/invoiceIssuer.js` | T | The issuer passes `header` through. |
+| domains/finance utils | `server/src/domains/finance/utils/invoiceIssuers.js` | T | Contract of the issuer: `header` (optional). |
+| domains/payments utils | `server/src/domains/payments/utils/pluginLedgerTranches.js` | T | `ledgerInvoiceNumbers(reservationId)`: row → live invoice number, from the live plugins' `ctx.ledgerInvoices` (rule 18). |
+| plugin `sdk` | `server/src/plugins/sdk/coreServices.js` | T | Exposes `core.payments.ledgerInvoiceNumbers` (SDK minor bump through a `versions.d/` fragment). |
+| plugin `accounting-export` | `server/src/plugins/accounting-export/accountingModel.js`, `server/src/plugins/accounting-export/salesOfMonth.js` | T | Gives each stay payment entry its `piece` from `ledgerInvoiceNumbers` (rule 16); `salesOfMonth` hands it to the connector. |
+| domains/finance utils | `server/src/domains/finance/utils/accounting/exporters/csvJournal.js`, `server/src/domains/finance/utils/accounting/exporters/salesJson.js` | T | `Pièce` / `invoiceNumber` filled for a stay entry with a `piece`, no longer only for a standalone one. |
+| plugin `online-payment` | `server/src/plugins/online-payment/reconciliation/salesExport.js`, `server/src/plugins/online-payment/reconciliation/salesExportReader.js` | T | A stay entry with a `piece`: `invoice` filled and `pieceRef` per `accounting-sales-connector` rule 21. |
 | architecture | `docs/architecture/model.mjs` | T | The new plugin's component. `stay_invoices` is a plugin table: it is not in `server/src/schema.sql`, so it has no entry in `tableOwners`. |
 
 
@@ -234,6 +278,8 @@ with three payments in different states, on desktop and on mobile, plus the mail
 - `stay-payments-read.unit.test.js` (4 tests): an installment plan, a deposit or balance bucket (and the two recorded together, never when the acompte has its invoice), and a mixed settlement.
 - Client: `client/src/plugins/stay-invoices/__tests__/StayInvoiceSlot.states.test.jsx` (6 tests): every state of the block.
 
+- Amendment 2026-12-18, `server/src/plugins/stay-invoices/tests/stay-invoices.rank-and-pieces.unit.test.js` (9 tests): the rank of each row (acompte, échéance n/N, solde, complement, note, « Acompte et solde », rank left out after « Facture de solde »), `header` equal to the line heading; a stay entry's `Pièce` in the CSV, `invoiceNumber` in the JSON, `invoice` and `pieceRef` in the connector; a cancelled invoice and a plugin switched off → today's output; a stay cancelled after its invoice keeps the number.
+
 ### Manual UI verification
 
 - Fiche of a direct stay at 390 px and 1280 px: the three states, the three actions, nothing on a Booking stay.
@@ -245,11 +291,16 @@ with three payments in different states, on desktop and on mobile, plus the mail
 - Credit notes for refunds or cancellations: made by hand in Qonto (rule 10).
 - Platform stays.
 - Payments before the start date (rule 4).
-- Filling `Pièce` of the accounting export with the stay invoice number: a later step.
+- Rewriting invoices already issued (F-2026-023, F-2026-024): Qonto does not edit a finalised invoice.
+- The rank in the fiche's invoice block and in the `stay_invoice` mail: the fiche row already names the payment.
 
 ## 9. Open questions
 
 None.
+
+Resolved (Adrien, 2026-12-18):
+- The heading keeps the legal kind and adds the rank (« Facture d'acompte · Échéance 3/4 ») (rule 8b).
+- The invoice number goes to every export: CSV `Pièce`, the page's preview, the sales connector (rule 16).
 
 Resolved (Adrien, 2026-12-17):
 - Direct stays only (rule 1); one invoice per payment (rule 2).

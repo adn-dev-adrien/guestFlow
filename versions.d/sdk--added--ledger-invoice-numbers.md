@@ -1,0 +1,1 @@
+- core.payments.ledgerInvoiceNumbers(reservationId): the live invoice number of each ledger row of a stay, answered from the live plugins' ledgerInvoices providers.

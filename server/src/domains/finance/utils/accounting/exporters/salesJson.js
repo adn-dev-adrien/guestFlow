@@ -91,6 +91,7 @@ function createSalesJson({ accountPlan, csvJournal }) {
         : (isCompensation ? 'compensation'
           : (isDiscount ? 'discount' : (isTip ? 'tip' : (isPenalty ? 'penalty' : (isMollie ? 'mollie' : (isTaxFall ? 'taxFall' : 'sale')))))),
       // specs/resources/resource-booking-pricing-and-invoicing.md rule 22 — a sale made outside any stay, and its Qonto invoice.
+      ...(entry.direction !== 'standalone' && entry.piece ? { invoiceNumber: entry.piece } : {}),
       standalone: entry.direction === 'standalone' ? { label: entry.standaloneLabel || '', invoiceNumber: entry.piece || null } : null,
       compensationId: entry.compensationId != null ? entry.compensationId : null,
       // The cancelled stay window, so the card can say WHICH séjour the indemnity replaces.

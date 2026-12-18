@@ -1,0 +1,2 @@
+- Stay invoices in Qonto name the payment's rank after the legal kind (« Facture d'acompte · Échéance 3/4 · Séjour … ») and send that heading as the invoice header.
+- The stay invoice number is the `Pièce` of the accounting CSV journal, the `invoiceNumber` of the Comptabilité preview and the invoice of the sales connector entry, with a `pieceRef` that follows it.

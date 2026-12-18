@@ -164,7 +164,7 @@ function createSalesExportReader({ db, settings, core, journal }) {
     if (identity.direction === 'mollie') return identity.mollieKind === 'link' ? { ...out, ...resolveMollieLink(identity) } : out;
     if (identity.direction == null || identity.direction === 'sale') {
       const ledgerKey = stayKeyOf(identity);
-      if (ledgerKey && out.reservationId !== null) return { ...out, ledgerKey, paymentIds: uniq([stayPaymentId(identity.reservationId, ledgerKey)]) };
+      if (ledgerKey && out.reservationId !== null) return { ...out, invoiceNumber: identity.piece || null, ledgerKey, paymentIds: uniq([stayPaymentId(identity.reservationId, ledgerKey)]) };
     }
     return out;
   }

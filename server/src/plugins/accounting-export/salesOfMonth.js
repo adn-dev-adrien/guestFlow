@@ -30,7 +30,7 @@ function identityOf(entry) {
     compensationId: numberOrNull(entry.compensationId),
     standaloneKey: entry.standaloneKey || null,
     standaloneRole: entry.standaloneRole || null,
-    piece: entry.direction === 'standalone' ? latin1(entry.piece || '') : '',
+    piece: latin1(entry.piece || ''),
     mollieKind: entry.mollieKind || null,
     settlementReference: entry.settlementReference || '',
     qontoReference: entry.qontoReference || '',

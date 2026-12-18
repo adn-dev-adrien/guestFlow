@@ -367,7 +367,7 @@ function buildQontoClient(config = {}) {
     // An `unpaid` (finalised, numbered) invoice. `items` carry HT cents and a VAT rate in percent;
     // Qonto takes the rate as a decimal string ("0.2" for 20 %). Same money guard as the payment
     // links: the total Qonto computed must be the total we mean to charge.
-    async createClientInvoice({ accessToken, clientId, issueDate, dueDate, performanceStart, performanceEnd, items, iban, expectedTotalCents, currency = 'EUR', idempotencyKey }) {
+    async createClientInvoice({ accessToken, clientId, issueDate, dueDate, performanceStart, performanceEnd, items, iban, expectedTotalCents, header, currency = 'EUR', idempotencyKey }) {
       const wireItems = items.map((it) => ({
         title: String(it.title).slice(0, 40),
         ...(it.description ? { description: String(it.description) } : {}),
@@ -381,6 +381,7 @@ function buildQontoClient(config = {}) {
         due_date: dueDate,
         currency,
         status: 'unpaid',
+        ...(header ? { header: String(header) } : {}),
         performance_start_date: performanceStart,
         performance_end_date: performanceEnd,
         payment_methods: { iban: String(iban) },

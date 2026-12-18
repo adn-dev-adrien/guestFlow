@@ -20,7 +20,7 @@ test('rule 1 — a direct stay is invoiced; a platform stay never is', async () 
   payDeposit(platform.db);
   await platform.invoicing.syncStay(10);
   assert.equal(platform.issued.length, 0);
-  assert.deepEqual(platform.invoicing.ledgerRows({ reservationId: 10 }), { rows: {} });
+  assert.deepEqual(platform.invoicing.ledgerRows({ reservationId: 10 }), { rows: {}, numbers: {} });
 });
 
 test('an acompte gets a « Facture d’acompte », the payment that settles the stay a « Facture de solde », and a stay paid at once a « Facture »', async () => {

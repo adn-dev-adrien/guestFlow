@@ -72,6 +72,8 @@ function baseRefOf(entry, day) {
     if (!invoiced) return `${doc}-${yymmdd(day)}`;
     return resolved.documentOrdinal > 1 ? `${doc}-${resolved.documentOrdinal}` : doc;
   }
+  // shortcut: a stay invoice's ordinal is per month only, so a payment split across a month end repeats the bare number; count over the invoice's history if the tool ever refuses it.
+  if (identity.piece) return identity.piece; // a stay payment with a live invoice (stay-invoices rule 16)
   const code = stayCodeOf(identity);
   return resolved.reservationNumber && code ? `${resolved.reservationNumber}-${code}-${month}` : null;
 }
@@ -135,7 +137,7 @@ function buildSalesExport({ month, entries, log = () => {} }) {
       paymentIds: resolved.paymentIds || [],
       ledgerKey: resolved.ledgerKey || null,
       lines,
-      invoice: resolved.invoiceNumber && (identity.direction === 'standalone' || (identity.direction === 'mollie' && identity.mollieKind === 'link'))
+      invoice: resolved.invoiceNumber && (identity.direction === 'standalone' || identity.piece || (identity.direction === 'mollie' && identity.mollieKind === 'link'))
         ? { number: resolved.invoiceNumber, hasPdf: false } : null,
     });
     return undefined;

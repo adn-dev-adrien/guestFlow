@@ -15,6 +15,9 @@ const RETRIED_CODES = new Set(['ISSUER_FAILED', 'ISSUER_UNAVAILABLE', 'ISSUER_RE
 // A 4xx validation answer carries Qonto's own message and would be refused again: shown, not retried.
 const GIVEN_UP_CODES = new Set(['ISSUER_AMOUNT_MISMATCH', 'ISSUER_AMOUNT_UNREACHABLE', 'ISSUER_REFUSED']);
 const KIND_LABELS = { deposit: 'Facture d’acompte', final: 'Facture de solde', full: 'Facture' };
+const FIXED_RANKS = { deposit: 'Acompte', balance: 'Solde', complement: 'Complément', checkoutComplement: 'Complément', endOfStayComplement: 'Complément de fin de séjour' };
+// A rank that only says the kind again (« Facture de solde · Solde ») is left out.
+const REPEATS_KIND = { final: 'Solde', deposit: 'Acompte' };
 const FIRST_MAIL_DELAY_MS = 10 * 60 * 1000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -53,13 +56,26 @@ function createStayInvoicing({
     return regime.regime === 'subject' ? Number(regime.rate) : 0;
   }
 
+  /** Rule 8b — « Acompte », « Échéance 3/4 », « Solde et … » for the rows a payment covers; '' when it only repeats the kind. */
+  function rankOf(payment, stayId) {
+    const planSize = () => db.prepare('SELECT COUNT(*) AS n FROM read_reservation_installments WHERE reservationId = ?').get(Number(stayId)).n;
+    const ranks = (payment.ledgerKeys || [payment.ledgerKey]).map((key) => {
+      const plan = /^installment-(\d+)$/.exec(key);
+      if (plan) return `Échéance ${plan[1]}/${planSize()}`;
+      return FIXED_RANKS[key] || (key.startsWith('note-') ? 'Note de séjour' : '');
+    }).filter(Boolean);
+    const text = ranks.map((r, i) => (i === 0 ? r : r.charAt(0).toLowerCase() + r.slice(1))).join(' et ');
+    return text === REPEATS_KIND[payment.kind] ? '' : text;
+  }
+
   /** Rules 6-8 — the request of one payment's invoice: its lines by VAT rate, the title and the acomptes already received. */
   function requestOf(stay, payment, all, row) {
     const client = clientOf(stay);
     const property = propertyName(stay);
     const rate = rateOf(stay);
     const s = payment.split;
-    const heading = `${KIND_LABELS[payment.kind]} · Séjour ${stay.reservationNumber || stay.id} · ${property}`;
+    const rank = rankOf(payment, stay.id);
+    const heading = `${[KIND_LABELS[payment.kind], rank].filter(Boolean).join(' · ')} · Séjour ${stay.reservationNumber || stay.id} · ${property}`;
     const parts = [
       [`Hébergement · ${property} · du ${dm(stay.startDate)} au ${dm(stay.endDate)}`, s.accommodationCents, rate], ['Options', s.optionsCents, rate],
       ['Prestations', s.resourcesCents, rate], ['Taxe de séjour', s.taxCents, 0],
@@ -83,6 +99,7 @@ function createStayInvoicing({
         countryCode: 'FR',
         clientId: client.qontoClientId || null,
       },
+      header: heading,
       issueDate: parisDay(now()),
       performanceDate: stay.startDate,
       performanceEndDate: stay.endDate,
@@ -318,13 +335,19 @@ function createStayInvoicing({
 
   /** `ctx.ledgerInvoices` — the invoice of each paid row of the stay's ledger. */
   function ledgerRows({ reservationId }) {
+    // Rule 16 — the exports read every live invoice, a stay cancelled since included: its kept payments stay in the journal.
+    const numbers = {};
+    model.activeFor(reservationId).filter((r) => r.state === 'issued' && r.number).forEach((r) => {
+      const keys = (() => { try { return JSON.parse(r.ledgerKeys || 'null'); } catch { return null; } })();
+      (Array.isArray(keys) && keys.length ? keys : [r.ledgerKey]).forEach((key) => { numbers[key] = r.number; });
+    });
     const stay = stayRow(reservationId);
-    if (!invoiceable(stay)) return { rows: {} };
+    if (!invoiceable(stay)) return { rows: {}, numbers };
     const rows = {};
     for (const payment of invoicedFrom(allPaymentsOf(reservationId))) {
       rows[payment.ledgerKey] = view(model.activeOf(reservationId, payment.ledgerKey), { ...payment, reservationId: Number(reservationId) });
     }
-    return { rows };
+    return { rows, numbers };
   }
 
   /** « Réessayer » / « Créer la facture » (rule 15) — the failed or waiting invoice of a row is tried again now; `{ ok, invoice }` or a refusal. */
@@ -390,7 +413,7 @@ function createStayInvoicing({
   }
 
   return {
-    syncStay, confirmationAttachments, ledgerRows, issue, attach, pdfOf, appUrlOf, watch, invoiceOfLink, view, requestOf, allPaymentsOf, clientOf, stayRow, propertyName,
+    syncStay, confirmationAttachments, ledgerRows, issue, attach, pdfOf, appUrlOf, watch, invoiceOfLink, view, requestOf, rankOf, allPaymentsOf, clientOf, stayRow, propertyName,
   };
 }
 

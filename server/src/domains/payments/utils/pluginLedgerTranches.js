@@ -46,4 +46,19 @@ function decorateLedger(ledger, reservationId, logger = console) {
   };
 }
 
-module.exports = { decorateLedger };
+/** Rule 16-18 of stay-invoices — `{ [ledgerKey]: invoiceNumber }` of the stay's live invoices (issued, not cancelled), asked of the live plugins' `ctx.ledgerInvoices`; `{}` when none answers. */
+function ledgerInvoiceNumbers(reservationId, logger = console) {
+  const numbers = {};
+  if (!reservationId) return numbers;
+  registry.all().forEach((record) => {
+    if (!record.ledgerInvoices || !registry.isLive(record.id)) return;
+    try {
+      Object.assign(numbers, (record.ledgerInvoices({ reservationId: Number(reservationId) }) || {}).numbers || {});
+    } catch (err) {
+      logger.error(`[plugin:${record.id}] ledger invoice numbers failed: ${err.message}`);
+    }
+  });
+  return numbers;
+}
+
+module.exports = { decorateLedger, ledgerInvoiceNumbers };
