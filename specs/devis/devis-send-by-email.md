@@ -200,6 +200,11 @@ edited texts are untouched. `reservations.devisStatus` and `reservations.quoteOf
 - [x] `client/src/pages/__tests__/ReservationPage.devis-send-by-email.test.jsx` — the button replaces the old one,
       saves before opening, dialog without selector, toast and status after the send.
 
+### End-to-end
+- [x] `e2e/specs/reservations/devis-send-by-email.spec.js` — real app and API: the button replaces the old one, the dialog
+      opens on the quote template without selector and names the PDF; on a phone the entry sits in « Plus d'actions »
+      and nothing scrolls sideways (rules 1, 4).
+
 ### Manual UI verification
 - [ ] Devis with installments, provider connected: preview shows both choices, both links as placeholders; send;
       mail received with PDF.
