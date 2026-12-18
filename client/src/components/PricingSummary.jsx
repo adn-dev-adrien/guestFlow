@@ -282,7 +282,7 @@ export default function PricingSummary({
                   aria-expanded={showNightlyBreakdown}
                   onClick={() => setShowNightlyBreakdown((prev) => !prev)}
                   endIcon={<ChevronRightIcon sx={{ transform: showNightlyBreakdown ? 'rotate(90deg)' : 'none', transition: 'transform 150ms ease-out', '@media (prefers-reduced-motion: reduce)': { transition: 'none' } }} />}
-                  sx={{ textTransform: 'none', minHeight: 44, minWidth: 0, ml: -1, px: 1, color: 'text.secondary', fontWeight: 400, fontSize: 'body2.fontSize' }}
+                  sx={{ textTransform: 'none', p: 0, minWidth: 0, color: 'text.secondary', fontWeight: 400, fontSize: 'body2.fontSize', '& .MuiButton-endIcon': { ml: 0.25 }, ...touchHitArea }}
                 >
                   Prix hébergement
                 </Button>

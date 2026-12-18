@@ -463,7 +463,7 @@ function buildStoredSummary({ row, db, vatRegime, headline, refundsTotal = 0, mi
     nights: nightsBetween(row.startDate, row.endDate),
     nightlyBreakdown,
     accommodationDetail: accommodationDetailOf({
-      nights: nightlyBreakdown, accommodation, extraGuest: extraGuestFactsOf({ tariff: parseTariff(row.tariffSnapshot), persons }),
+      nights: nightlyBreakdown, shown: accommodation, extraGuest: extraGuestFactsOf({ tariff: parseTariff(row.tariffSnapshot), persons }),
     }),
     optionLines: optionLines.map(withCoverage),
     resourceLines: resourceLines.map(withCoverage),

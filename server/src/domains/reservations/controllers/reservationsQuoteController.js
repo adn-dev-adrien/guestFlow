@@ -344,7 +344,7 @@ async function calculatePrice(req, res) {
   // specs/pricing/pricing-components.md §3 rule 15 — the fiche prints one VAT line per rate, ready to render.
   quote.vatByRate = vatByRateOf(quote);
   // Rule 78 of the payment ledger spec — the « Prix hébergement » fold, served with the preview (not by the engine, whose quote stays key for key).
-  quote.accommodationDetail = accommodationDetailOf({ nights: quote.nightlyBreakdown });
+  quote.accommodationDetail = accommodationDetailOf({ nights: quote.nightlyBreakdown, shown: quote.accommodationAdjustedPrice });
   // specs/devis/devis-pdf-and-tourist-tax-fixes.md §3.2 rule 7 reading R32-RES-M1 — the validity date the save will write,
   // for the fiche's « Valide jusqu'au » chip while the edit is unsaved.
   if (!(reservationId > 0) && engineInput.kind === 'devis') quote.validUntil = engineInput.validUntil || null;

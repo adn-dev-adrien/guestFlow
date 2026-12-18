@@ -29,22 +29,33 @@ test('the season is omitted when absent', () => {
 });
 
 test('stored mode: the surcharge inside the accommodation is a line, with its facts, and the total is the price shown', () => {
-  const { lines, total } = accommodationDetailOf({ nights: NIGHTS, accommodation: 1473, extraGuest: { count: 1, unitCents: 2500 } });
+  const { lines, total } = accommodationDetailOf({ nights: NIGHTS, shown: 1473, extraGuest: { count: 1, unitCents: 2500 } });
   assert.deepEqual(lines[2], { kind: 'extraGuests', label: 'Voyageur supplémentaire', detail: '1 × 25 € × 2 nuits', amount: 50 });
   assert.equal(total, 1473);
 });
 
-test('two extra guests: plural label; facts that do not fit: label alone, amount = accommodation − nights', () => {
-  const two = accommodationDetailOf({ nights: NIGHTS, accommodation: 1523, extraGuest: { count: 2, unitCents: 2500 } });
+test('two extra guests: plural label and their arithmetic', () => {
+  const two = accommodationDetailOf({ nights: NIGHTS, shown: 1523, extraGuest: { count: 2, unitCents: 2500 } });
   assert.equal(two.lines[2].label, 'Voyageurs supplémentaires');
   assert.equal(two.lines[2].detail, '2 × 25 € × 2 nuits');
-  const odd = accommodationDetailOf({ nights: NIGHTS, accommodation: 1473, extraGuest: null });
-  assert.deepEqual(odd.lines[2], { kind: 'extraGuests', label: 'Voyageur supplémentaire', amount: 50 });
-  assert.equal(odd.total, 1473);
+  assert.equal(two.total, 1523);
+});
+
+test('a gap the tariff does not explain is never named an extra guest: « Ajustement du prix », the total stays the price shown', () => {
+  const above = accommodationDetailOf({ nights: NIGHTS, shown: 1600, extraGuest: null });
+  assert.deepEqual(above.lines.slice(2), [{ kind: 'adjustment', label: 'Ajustement du prix', amount: 177 }]);
+  assert.equal(above.total, 1600);
+  const below = accommodationDetailOf({ nights: NIGHTS, shown: 1300 });
+  assert.deepEqual(below.lines.slice(2), [{ kind: 'adjustment', label: 'Ajustement du prix', amount: -123 }]);
+  assert.equal(below.total, 1300);
+  const both = accommodationDetailOf({ nights: NIGHTS, shown: 1500, extraGuest: { count: 1, unitCents: 2500 } });
+  assert.deepEqual(both.lines.slice(2).map((l) => [l.kind, l.amount]), [['extraGuests', 50], ['adjustment', 27]]);
+  const tooSmall = accommodationDetailOf({ nights: NIGHTS, shown: 1440, extraGuest: { count: 1, unitCents: 2500 } });
+  assert.deepEqual(tooSmall.lines.slice(2).map((l) => [l.kind, l.amount]), [['adjustment', 17]]);
 });
 
 test('no night: no line, no total', () => {
-  assert.deepEqual(accommodationDetailOf({ nights: [], accommodation: 100 }), { lines: [], total: 0 });
+  assert.deepEqual(accommodationDetailOf({ nights: [], shown: 100 }), { lines: [], total: 0 });
 });
 
 test('a real stay with an extra guest: stored summary adds up to « Prix hébergement », the live quote lists nights only', async () => {
@@ -60,5 +71,18 @@ test('a real stay with an extra guest: stored summary adds up to « Prix héberg
   const quote = await liveQuote(id, { adults: 3 });
   assert.ok(quote.accommodationDetail.lines.length > 0);
   assert.ok(quote.accommodationDetail.lines.every((l) => l.kind === 'night'));
-  assert.equal(quote.accommodationDetail.total, quote.totalPrice);
+  assert.equal(quote.accommodationDetail.total, quote.accommodationAdjustedPrice);
+
+  const negotiated = await liveQuote(id, { adults: 3, customPrice: 100 });
+  assert.equal(negotiated.accommodationDetail.total, negotiated.accommodationAdjustedPrice);
+  assert.equal(negotiated.accommodationDetail.lines.at(-1).kind, 'adjustment');
+});
+
+test('stored nights that do not add up to the saved price: no detail (rule 51)', () => {
+  seed();
+  const id = createStay({ adults: 2 });
+  assert.ok(db.prepare('UPDATE reservation_nights SET price = price + 7 WHERE reservationId = ?').run(id).changes > 0);
+  const res = respond();
+  controller.getById({ params: { id }, query: {}, user: ADMIN }, res);
+  assert.deepEqual(res.body.storedSummary.accommodationDetail, { lines: [], total: 0 });
 });

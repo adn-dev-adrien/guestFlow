@@ -940,14 +940,17 @@ shown nowhere. The block also spread over two lines (« Détail (2 nuits) » und
     `accommodationDetail: { lines: [{ kind, label, detail?, amount }], total }`: one `night` line per night
     (« Nuit 1 · jeu. 24/12 · Noël »), then, when the extra-guest surcharge is inside the price « Prix hébergement » shows
     (the stored mode), one `extraGuests` line « Voyageur supplémentaire » with « k × 25 € × 2 nuits » (the extra-guest facts
-    of the stay's tariff snapshot, `extraGuestFactsOf`; « Voyageurs supplémentaires » for k > 1; without exact facts the
-    label alone, amount = accommodation − nights); `total` = Σ lines, computed by the server. The live mode keeps its
-    « Surcoût voyageurs » row (offer toggle) and lists no `extraGuests` line in the detail. The fold renders the lines
+    of the stay's tariff snapshot, `extraGuestFactsOf`; « Voyageurs supplémentaires » for k > 1), only when those facts
+    exist and k × unit × nights fits inside the gap — a gap is never named an extra guest by inference. Whatever is left
+    between the lines and the price shown (a negotiated, platform or discounted price, either sign) is one `adjustment`
+    line « Ajustement du prix ». `total` = the price « Prix hébergement » shows (stored: the saved accommodation; live:
+    `accommodationAdjustedPrice`), so the lines always sum to it. The live mode keeps its « Surcoût voyageurs » row
+    (offer toggle) and lists no `extraGuests` line in the detail. The fold renders the lines
     then a « Total » row, every amount aligned right; the client adds nothing. No detail (nights that do not add up,
     rule 51) → no toggle, as today.
 79. **One line, a label that opens** _(choice A of `docs/specs/2026-12-18-fiche-detail-hebergement-complement.html`)_.
-    « Prix hébergement › » is the toggle (a button holding label and chevron, `aria-expanded`, ≥ 44 px tall; the chevron
-    turns 90° when open, no motion under `prefers-reduced-motion`), the amount on the same row at the right. Below, one
+    « Prix hébergement › » is the toggle (a button holding label and chevron, `aria-expanded`; the chevron
+    turns 90° when open, no motion under `prefers-reduced-motion`; its 44 px touch target is the shared `touchHitArea`, so the row stays text-high), the amount on the same row at the right. Below, one
     caption: « 2 nuits » followed, when a payment covers the line, by the coverage words of `CoverageFrame`
     (« 2 nuits · 1 423,00 € sur 1 473,00 € · Solde · 03/11 »). The former « Détail (N nuits) » link is removed. Without
     a detail the label is plain text, the caption unchanged. Mobile: same layout; the caption wraps, the amount never does.
@@ -1169,7 +1172,7 @@ summary page (normal direct · normal platform · misconfigured platform, panel 
 
 ### Server unit tests (99)
 
-- `server/src/tests/accommodationDetail.unit.test.js` (C): rule 78 — stored 202611001-like stay (2 nights, 11 guests, 10 included, 25 €/night): lines 972 + 451 + « Voyageur supplémentaire · 1 × 25 € × 2 nuits » 50, total 1 473; live quote lists the nights only, total = Σ nights; nights that do not add up → no detail.
+- `server/src/tests/accommodationDetail.unit.test.js` (C): rule 78 — stored 202611001-like stay (2 nights, 11 guests, 10 included, 25 €/night): lines 972 + 451 + « Voyageur supplémentaire · 1 × 25 € × 2 nuits » 50, total 1 473; two extra guests; a gap the tariff does not explain → « Ajustement du prix » (above, below, beside an extra guest); live quote lists nights only, total = `accommodationAdjustedPrice`, a negotiated price ends on the adjustment; stored nights that do not add up → no detail (8 tests).
 - [x] **Audit R39 (2026-11-10)** `plugins/sas/tests/sas-caution-receipt-frozen.unit.test.js` (3) — rule 71: a caution received at 500 € keeps 500 € (and its dates, its return) when a stale arrival SAS answers « perçue » after the property's caution moved; the flip still freezes the property's caution of that moment, dated today. `plugins/sas/tests/sas-flag-input-shape.unit.test.js` (7) — rule 72: the auditor's two repros; every arrival and departure tick of another shape (`"false"`, `"true"`, `"0"`, `"1"`, `''`, `null`, 2, −1, `{}`, `[]`, `[true]`) refused with its field, preview and commit, nothing written; the lines' `offered`; reception held to it, its dropped `stayPaid` still dropped; `1` / `0` as `true` / `false`, an absent tick untouched. All but one red before the change.
 - [x] **Review of PR #939 (2026-11-03)** `tests/caution-return-before-undated-receipt.unit.test.js` (3) — rule 12, reading of 2026-11-03: received and returned in one PATCH without a receipt date, a return before today refused with nothing written (absent, `''` and `null` receipt dates); both stamped today when the return is today or undated; a dated or stored receipt still judged on its own date.
 - [x] **Audit R20-M1 (2026-11-03)** `tests/payment-mark-input-shape.unit.test.js` (10) — rule 66: a suffixed paid date stored as the judged day on the six marks; a non-string date refused with nothing written; a « caisse interne » complement's date judged; a date sent back as stored keeps the stored value; a date beside an unticked complement never re-dates it; a note re-dated with an array refused and kept in the journal; no return date without the return; string / null / out-of-range flags refused on the eight flags and the notes' `cash`; `1` / `0` behave as `true` / `false`.
