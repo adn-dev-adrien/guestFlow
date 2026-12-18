@@ -8,12 +8,11 @@ const plugin = require('..');
 const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
 const { SETTINGS } = require('../settings');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, insertRow } = require('../../../tests/testDb');
 
-const db = new Database(':memory:');
-shimReadViews(db);
-db.exec(`CREATE TABLE resources (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, priceType TEXT DEFAULT 'per_stay', showsPlanningCard INTEGER DEFAULT 0)`);
-db.prepare("INSERT INTO resources (name, priceType, showsPlanningCard) VALUES ('Sauna', 'per_hour', 1), ('Bain nordique', 'per_hour', 1), ('Vélo', 'per_stay', 0), ('Salle', 'per_hour', 0)").run();
+const db = testDb();
+[['Sauna', 'per_hour', 1], ['Bain nordique', 'per_hour', 1], ['Vélo', 'per_stay', 0], ['Salle', 'per_hour', 0]]
+  .forEach(([name, priceType, showsPlanningCard]) => insertRow(db, 'resources', { name, priceType, showsPlanningCard }));
 
 test('rule 37 — the resources sold by the hour and placed on a planning are the contexts of the kind « resource »', () => {
   registry.reset();

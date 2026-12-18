@@ -3,7 +3,7 @@
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb, insertRow } = require('../../../tests/testDb');
 const { requirePlugins } = require('../../sdk/testing');
 
 if (!requirePlugins(['hourly-resources'])) return;
@@ -102,12 +102,11 @@ test('rule 13 — a confirmation resent to another address never carries the inv
 });
 
 test('rules 9-10 — the catch-up: bookings that waited for an address go back to « pending »; the invoice mails already sent by hand are recorded', () => {
-  const db = new Database(':memory:');
-  db.exec(`CREATE TABLE resource_bookings (id INTEGER PRIMARY KEY, invoiceAutoState TEXT);
-    CREATE TABLE email_log (id INTEGER PRIMARY KEY, mailKey TEXT, status TEXT, sentAt TEXT);
-    CREATE VIEW read_email_log AS SELECT * FROM email_log;`);
+  const db = testDb();
+  // The plugin's own table, as the step found it before it ran.
+  db.exec('CREATE TABLE resource_bookings (id INTEGER PRIMARY KEY, invoiceAutoState TEXT)');
   db.prepare("INSERT INTO resource_bookings VALUES (1, 'needs-address'), (2, 'failed'), (3, NULL)").run();
-  db.prepare("INSERT INTO email_log (mailKey, status, sentAt) VALUES ('bath-invoice:3', 'sent', '" + SENT_AT + "')").run();
+  insertRow(db, 'email_log', { mailKey: 'bath-invoice:3', status: 'sent', renderedSubject: '', renderedBody: '', sentAt: SENT_AT });
   const step = migrationsFor(() => 20).find((m) => m.name === 'resource_bookings_invoice_mailed_v26');
   step.up(db);
   step.up(db);

@@ -4,31 +4,16 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { buildModel } = require('../planningCardsModel');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, client, property, reservation, insertRow } = require('../../../tests/testDb');
 
 const HOT_TUB = 2;
 
 function makeModel({ heatUpMinutes = 480, heatRetentionMinutes = 0, sessions = [] } = {}) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE resources (
-      id INTEGER PRIMARY KEY, name TEXT, showsPlanningCard INTEGER DEFAULT 0,
-      heatUpMinutes INTEGER NOT NULL DEFAULT 0, heatRetentionMinutes INTEGER NOT NULL DEFAULT 0
-    );
-    CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, sessions TEXT);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT DEFAULT 'reservation', clientId INTEGER, propertyId INTEGER, icalOriginalSummary TEXT);
-    CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-  `);
-  db.prepare('INSERT INTO resources (id, name, showsPlanningCard, heatUpMinutes, heatRetentionMinutes) VALUES (?, ?, 1, ?, ?)')
-    .run(HOT_TUB, 'Bain nordique', heatUpMinutes, heatRetentionMinutes);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Aventura lodge')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
-  db.prepare("INSERT INTO reservations (id, clientId, propertyId) VALUES (1, 1, 1)").run();
+  const db = testDb();
+  insertRow(db, 'resources', { id: HOT_TUB, name: 'Bain nordique', showsPlanningCard: 1, heatUpMinutes, heatRetentionMinutes });
+  reservation(db, { id: 1, clientId: client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' }), propertyId: property(db, { id: 1, name: 'Aventura lodge' }) });
   db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, sessions) VALUES (1, ?, ?)')
     .run(HOT_TUB, JSON.stringify(sessions));
   return { model: buildModel(db), db };

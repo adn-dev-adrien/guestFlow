@@ -3,7 +3,6 @@
 // screen, a route or a table of guest-app.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 const fs = require('fs');
 const path = require('path');
 
@@ -11,15 +10,14 @@ const { createBathSubject } = require('../studioSubject');
 const registry = require('../../sdk/registry');
 const studioSubjects = require('../../sdk/studioSubjects');
 const { createContext } = require('../../sdk/createContext');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, insertRow } = require('../../../tests/testDb');
 
 const SOURCE = fs.readFileSync(path.join(__dirname, '..', 'studioSubject.js'), 'utf8');
 
 function dbWith(rows) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec('CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, priceType TEXT, sellableExternally INTEGER DEFAULT 0)');
-  rows.forEach(([id, name, priceType, outside]) => db.prepare('INSERT INTO resources VALUES (?, ?, ?, ?)').run(id, name, priceType, outside));
+  const db = testDb();
+  // sellableExternally defaults to 0 in the old hand table; the real default is written out here too.
+  rows.forEach(([id, name, priceType, outside]) => insertRow(db, 'resources', { id, name, priceType, sellableExternally: outside }));
   return db;
 }
 

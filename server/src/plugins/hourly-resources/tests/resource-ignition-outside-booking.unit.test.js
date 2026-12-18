@@ -4,11 +4,10 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { buildModel } = require('../planningCardsModel');
 const { migrationsFor, hasColumn } = require('../migrations');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, client, reservation, insertRow } = require('../../../tests/testDb');
 
 const HOT_TUB = 2;
 // date-literal-ok: ignition arithmetic is pure wall-clock, nothing compares these days with today
@@ -17,26 +16,10 @@ const EVE = '2026-11-14'; // date-literal-ok: the evening before DAY
 const RANGE = { from: '2026-11-01', to: '2026-11-30' }; // date-literal-ok: a window around DAY
 
 function makeDb({ withBookings = true, heatUpMinutes = 360, heatRetentionMinutes = 90 } = {}) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, showsPlanningCard INTEGER DEFAULT 0,
-      heatUpMinutes INTEGER NOT NULL DEFAULT 0, heatRetentionMinutes INTEGER NOT NULL DEFAULT 0);
-    CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, sessions TEXT);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT DEFAULT 'reservation', clientId INTEGER, propertyId INTEGER, icalOriginalSummary TEXT);
-    CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-    INSERT INTO clients (id, firstName, lastName) VALUES (2, 'Alice', 'Martin');
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-  `);
-  if (withBookings) {
-    db.exec(`CREATE TABLE resource_bookings (id INTEGER PRIMARY KEY AUTOINCREMENT, resourceId INTEGER NOT NULL, reservationId INTEGER,
-      clientId INTEGER, propertyId INTEGER, date TEXT NOT NULL, startTime TEXT NOT NULL, endTime TEXT NOT NULL, noShowAt TEXT)`);
-    migrationsFor(() => null).find((m) => m.name === 'resource_bookings_ignition_done_v15').up(db);
-  }
-  db.prepare('INSERT INTO resources (id, name, showsPlanningCard, heatUpMinutes, heatRetentionMinutes) VALUES (?, ?, 1, ?, ?)')
-    .run(HOT_TUB, 'Bain nordique', heatUpMinutes, heatRetentionMinutes);
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
-  db.prepare("INSERT INTO reservations (id, clientId) VALUES (1, 1)").run();
+  const db = testDb(withBookings ? { plugins: ['hourly-resources'] } : {});
+  insertRow(db, 'resources', { id: HOT_TUB, name: 'Bain nordique', showsPlanningCard: 1, heatUpMinutes, heatRetentionMinutes });
+  client(db, { id: 2, firstName: 'Alice', lastName: 'Martin' });
+  reservation(db, { id: 1, clientId: client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' }) });
   return db;
 }
 const addBooking = (db, date, startTime, endTime, extra = {}) => db.prepare(
