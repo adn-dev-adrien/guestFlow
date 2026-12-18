@@ -5,11 +5,8 @@ const { listenLocal } = require('../../../tests/listenLocal');
 const test = require('node:test');
 const { skipWithout } = require('../../sdk/testing');
 const assert = require('node:assert/strict');
-const fs = require('fs');
-const path = require('path');
 const crypto = require('crypto');
-const Database = require('better-sqlite3');
-const { refreshReadViews } = require('../../../db/readViews');
+const { testDb } = require('../../../tests/testDb');
 const express = require('express');
 
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || crypto.randomBytes(32).toString('base64');
@@ -26,15 +23,11 @@ const { createController } = require('../../hostSupport/pluginsController');
 const { ensurePluginsTable, ensurePluginSettingsTable } = require('../../hostSupport/pluginsSchema');
 const { current: currentStore } = require('../settingsStore');
 
-const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
 const ID = 'online-payment';
 
 // A v3.8 database: the Qonto connection still in app_settings, the secrets encrypted there.
 function v38Db() {
-  const db = new Database(':memory:');
-  db.exec(SCHEMA);
-  refreshReadViews(db);
-  db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
+  const db = testDb();
   ensurePluginsTable(db);
   ensurePluginSettingsTable(db);
   db.prepare('INSERT OR IGNORE INTO app_settings (id) VALUES (1)').run();
