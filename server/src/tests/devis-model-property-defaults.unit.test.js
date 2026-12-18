@@ -1,11 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb, insertRow, property, client, option } = require('./testDb');
 
 const devisModel = require('../domains/devis/models/devisModel');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
-const { shimReadViews } = require('./readViewsFixture');
 
 /** `YYYY-MM-DD`, `days` after today: the dates of this suite hang on it (specs/tech/server-test-isolation.md rule 6). */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
@@ -15,48 +14,17 @@ const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 // dropped from new devis. The server now enforces the merge regardless of what the
 // client ships (specs/devis/devis-pdf-and-tourist-tax-fixes.md §3.3).
 
-const DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, defaultCheckIn TEXT, defaultCheckOut TEXT, defaultCautionAmount REAL, depositPercent REAL, depositDaysBefore INTEGER, balanceDaysBefore INTEGER, minNights INTEGER, basePrice REAL);
-  CREATE TABLE pricing_rules (id INTEGER PRIMARY KEY, propertyId INTEGER, pricePerNight REAL, minNights INTEGER, startDate TEXT, endDate TEXT);
-  CREATE TABLE options (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, priceType TEXT, price REAL, autoOptionType TEXT, autoFullNightThreshold TEXT);
-  CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY(propertyId, optionId));
-  CREATE TABLE resources (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, priceType TEXT, price REAL);
-  CREATE TABLE property_resource_prices (propertyId INTEGER, resourceId INTEGER, price REAL, freeMinutes INTEGER DEFAULT 0, PRIMARY KEY(propertyId, resourceId));
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, phone TEXT);
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, devisNumber TEXT, devisStatus TEXT, validUntil TEXT, convertedReservationId INTEGER,
-    propertyId INTEGER, clientId INTEGER, startDate TEXT, endDate TEXT,
-    adults INTEGER, children INTEGER, teens INTEGER, babies INTEGER,
-    singleBeds INTEGER, doubleBeds INTEGER, babyBeds INTEGER, checkInTime TEXT, checkOutTime TEXT,
-    platform TEXT, totalPrice REAL, touristTaxRate REAL, touristTaxTotal REAL, discountPercent REAL,
-    customPrice REAL, finalPrice REAL, depositAmount REAL, depositDueDate TEXT, depositPaid INTEGER DEFAULT 0,
-    balanceAmount REAL, balanceDueDate TEXT, balancePaid INTEGER DEFAULT 0,
-    cautionAmount REAL, notes TEXT, sourceType TEXT,
-    createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT
-  );
-  CREATE TABLE reservation_options (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, optionId INTEGER, quantity REAL, unitPrice REAL, billedUnits REAL, priceType TEXT, totalPrice REAL, offered INTEGER DEFAULT 0);
-  CREATE TABLE reservation_custom_options (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, description TEXT, amount REAL, offered INTEGER DEFAULT 0, sortOrder INTEGER DEFAULT 0);
-  CREATE TABLE reservation_resources (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, resourceId INTEGER, quantity REAL, unitPrice REAL, billedUnits REAL, priceType TEXT, totalPrice REAL, offered INTEGER DEFAULT 0);
-  CREATE TABLE reservation_nights (reservationId INTEGER, date TEXT, seasonLabel TEXT, pricingMode TEXT, price REAL);
-  CREATE TABLE reservation_history (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, eventType TEXT, changedFields TEXT, createdAt TEXT DEFAULT (datetime('now')));
-  CREATE TABLE property_option_defaults (propertyId INTEGER, optionId INTEGER, offered INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(propertyId, optionId));
-  CREATE TABLE app_settings (id INTEGER PRIMARY KEY, quoteValidityDays INTEGER NOT NULL DEFAULT 30);
-  INSERT INTO app_settings (id, quoteValidityDays) VALUES (1, 30);
-`;
-
 function freshModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
+  const db = testDb();
   db.generateDevisNumber = () => 'D-TEST-001';
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
-  db.prepare('INSERT INTO pricing_rules (id, propertyId, pricePerNight, minNights) VALUES (1, 1, 100, 1)').run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
-  db.prepare("INSERT INTO options (id, title, priceType, price) VALUES (10, 'Linge de lit', 'per_stay', 25)").run();
-  db.prepare("INSERT INTO options (id, title, priceType, price) VALUES (11, 'Linge de toilette', 'per_stay', 15)").run();
-  db.prepare("INSERT INTO options (id, title, priceType, price) VALUES (12, 'Petit dej', 'per_stay', 10)").run();
+  property(db, { id: 1, name: 'Gite' });
+  insertRow(db, 'pricing_rules', { id: 1, propertyId: 1, pricePerNight: 100, minNights: 1 });
+  client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' });
+  option(db, { id: 10, title: 'Linge de lit', priceType: 'per_stay', price: 25 });
+  option(db, { id: 11, title: 'Linge de toilette', priceType: 'per_stay', price: 15 });
+  option(db, { id: 12, title: 'Petit dej', priceType: 'per_stay', price: 10 });
   // specs/options/option-property-scope.md: options apply only where explicitly linked — link all to Gite.
-  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 10), (1, 11), (1, 12)').run();
+  for (const optionId of [10, 11, 12]) insertRow(db, 'property_options', { propertyId: 1, optionId });
   return { model: devisModel.buildModel(db), db };
 }
 

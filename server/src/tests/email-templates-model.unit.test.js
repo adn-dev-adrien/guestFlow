@@ -3,28 +3,12 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb } = require('./testDb');
 
 const { buildModel } = require('../domains/emails/models/emailTemplatesModel');
 
-const DDL = `
-  CREATE TABLE email_templates (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    stableKey TEXT UNIQUE,
-    name TEXT NOT NULL,
-    subject TEXT NOT NULL,
-    body TEXT NOT NULL,
-    dayOffset INTEGER NOT NULL,
-    sendMode TEXT NOT NULL DEFAULT 'manual',
-    enabled INTEGER NOT NULL DEFAULT 1,
-    createdAt TEXT NOT NULL DEFAULT (datetime('now')),
-    updatedAt TEXT NOT NULL DEFAULT (datetime('now'))
-  );
-`;
-
 function fresh() {
-  const db = new Database(':memory:');
-  db.exec(DDL);
+  const db = testDb();
   return { db, model: buildModel(db) };
 }
 

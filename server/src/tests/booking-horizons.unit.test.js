@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
+const { testDb, settings } = require('./testDb');
 
 const {
   addMonthsIso, horizonUntil, lodgingMonths, lodgingHorizonUntil, refusalSentence,
@@ -28,10 +29,8 @@ test.mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-18T12:00:00').g
 
 const NOON = (iso) => new Date(`${iso}T12:00:00`);
 const settingsDb = (months) => {
-  const db = new Database(':memory:');
-  db.exec('CREATE TABLE app_settings (id INTEGER PRIMARY KEY, bookingHorizonMonths INTEGER NOT NULL DEFAULT 12)');
-  db.prepare('INSERT INTO app_settings (id) VALUES (1)').run();
-  if (months !== undefined) db.prepare('UPDATE app_settings SET bookingHorizonMonths = ?').run(months);
+  const db = testDb();
+  settings(db, months === undefined ? {} : { bookingHorizonMonths: months });
   return db;
 };
 

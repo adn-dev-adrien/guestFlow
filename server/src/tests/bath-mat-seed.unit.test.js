@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { testDb } = require('./testDb');
 
 const { ensureDefaultBathMatOption, SEED_DEFINITION } = require('../domains/catalogue/models/bathMatSeed');
 
@@ -10,25 +11,7 @@ const { ensureDefaultBathMatOption, SEED_DEFINITION } = require('../domains/cata
 const NULL_LOGGER = { log() {} };
 
 function makeDb() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE options (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      title TEXT,
-      description TEXT,
-      priceType TEXT,
-      price REAL,
-      optionProgressiveTiers TEXT DEFAULT '[]',
-      autoOptionType TEXT,
-      autoEnabled INTEGER DEFAULT 0,
-      autoPricingMode TEXT DEFAULT 'fixed',
-      autoFullNightThreshold TEXT,
-      countsAsBedLinen INTEGER NOT NULL DEFAULT 0,
-      countsAsBathroomLinen INTEGER NOT NULL DEFAULT 0,
-      countsAsBathMat INTEGER NOT NULL DEFAULT 0,
-      displayToClient INTEGER NOT NULL DEFAULT 1
-    );
-  `);
+  const db = testDb();
   return db;
 }
 
@@ -114,6 +97,7 @@ test('seed does NOT conflict with bed/bathroom linen seeds: only checks its own 
 
 test('seed degrades gracefully when the schema is missing the new column', () => {
   const db = new Database(':memory:');
+  // legacy schema: the subject is a database whose options table predates the flag column
   db.exec(`
     CREATE TABLE options (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

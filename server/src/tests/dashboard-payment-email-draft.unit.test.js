@@ -5,6 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+const { testDb, reservation, insertRow } = require('./testDb');
 const { buildController } = require('../domains/dashboard/controllers/dashboardController');
 const { draftTemplateFor } = require('../domains/payments/utils/paymentRequestDraft');
 
@@ -52,14 +53,10 @@ test('rule 25: without a provider the row offers the email draft, with a short r
 });
 
 test('rule 25: a reminder sent by hand marks the solde as asked', () => {
-  const Database = require('better-sqlite3');
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE email_templates (id INTEGER PRIMARY KEY, stableKey TEXT);
-    CREATE TABLE email_log (id INTEGER PRIMARY KEY, reservationId INTEGER, templateId INTEGER, status TEXT);
-    INSERT INTO email_templates (id, stableKey) VALUES (1, 'balance_reminder');
-    INSERT INTO email_log (reservationId, templateId, status) VALUES (7, 1, 'sent');
-  `);
+  const db = testDb();
+  insertRow(db, 'email_templates', { id: 1, stableKey: 'balance_reminder', name: 'Relance du solde', subject: 'Relance', body: 'Relance', dayOffset: 0 });
+  reservation(db, { id: 7 });
+  insertRow(db, 'email_log', { reservationId: 7, templateId: 1, status: 'sent', renderedSubject: 'Relance', renderedBody: 'Relance' });
   const asked = db.prepare(`SELECT EXISTS (SELECT 1 FROM email_log l JOIN email_templates t ON t.id = l.templateId
     WHERE l.reservationId = 7 AND t.stableKey IN ('balance_request', 'balance_reminder') AND l.status = 'sent') AS v`).get().v;
   assert.equal(asked, 1);

@@ -1,12 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb, property } = require('./testDb');
 
 const calendarNotesModel = require('../domains/calendar/models/calendarNotesModel');
 
 function freshModel() {
-  const db = new Database(':memory:');
-  db.exec('CREATE TABLE calendar_notes (propertyId INTEGER, date TEXT, note TEXT, PRIMARY KEY (propertyId, date));');
+  const db = testDb();
+  property(db, { id: 1 });
+  property(db, { id: 2 });
   return { db, model: calendarNotesModel.buildModel(db) };
 }
 

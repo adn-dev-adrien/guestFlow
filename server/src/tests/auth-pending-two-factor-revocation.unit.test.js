@@ -4,14 +4,13 @@
 // regenerate the id leaves the login refused, with no user in the session.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb } = require('./testDb');
 const sessionsModelModule = require('../domains/settings/models/sessionsModel');
 const authController = require('../domains/settings/controllers/authController');
 const { setup, fakeRes, fakeSession, codeAt, enableTotp } = require('./accountSecurityFixture');
 
 function sessionsDb() {
-  const db = new Database(':memory:');
-  db.exec('CREATE TABLE sessions (sid TEXT NOT NULL PRIMARY KEY, sess JSON NOT NULL, expire TEXT NOT NULL)');
+  const db = testDb();
   const insert = db.prepare('INSERT INTO sessions (sid, sess, expire) VALUES (?, ?, ?)');
   const add = (sid, sess) => insert.run(sid, JSON.stringify({ cookie: { maxAge: 1000 }, ...sess }), '2099-01-01T00:00:00.000Z');
   const sids = () => db.prepare('SELECT sid FROM sessions ORDER BY sid').all().map((r) => r.sid);

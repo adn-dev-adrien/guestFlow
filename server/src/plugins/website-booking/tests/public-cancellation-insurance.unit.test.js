@@ -13,11 +13,10 @@ const assert = require('node:assert/strict');
 // fixtures' dates are fixed: today is pinned before all of them.
 require('../../../domains/pricing/utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
 const Module = require('module');
-const Database = require('better-sqlite3');
 
 const { buildModel } = require('../../../domains/catalogue/models/optionsModel');
 const { offerInsurance, withdrawInsurance } = require('../../../tests/insuranceOfferFixture');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, settings, property, option, insertRow } = require('../../../tests/testDb');
 
 // The insurance is offered while a plugin prices it (specs/plugins/plugins-phase-3b-neat.md rule 5).
 test.before(() => offerInsurance());
@@ -96,39 +95,13 @@ test('a flat-price insurance gets a euro label instead of a percentage', async (
 // -------------------------------------------------------------------- quote
 
 function quoteDb({ percent = 4 } = {}) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, maxBabies INTEGER DEFAULT 2, depositPercent REAL DEFAULT 0,
-      depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,
-      defaultCheckIn TEXT DEFAULT '16:00', defaultCheckOut TEXT DEFAULT '10:00',
-      touristTaxPerDayPerPerson REAL DEFAULT 0, touristTaxMode TEXT DEFAULT 'per_day_per_person',
-      touristTaxPercentage REAL DEFAULT 0, touristTaxDepartmentPercentage REAL DEFAULT 0, touristTaxFixedAmount REAL DEFAULT 0,
-      basePriceIncludedGuests INTEGER DEFAULT 0, extraGuestPrice REAL DEFAULT 0, extraGuestPriceUnit TEXT DEFAULT 'per_stay');
-    CREATE TABLE pricing_rules (id INTEGER PRIMARY KEY, propertyId INTEGER, label TEXT, pricePerNight REAL DEFAULT 100,
-      pricingMode TEXT DEFAULT 'fixed', progressiveTiers TEXT DEFAULT '[]', dateRanges TEXT DEFAULT '[]',
-      color TEXT DEFAULT '#1976d2', startDate TEXT, endDate TEXT, minNights INTEGER DEFAULT 1, maxNights INTEGER);
-    CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, titleEn TEXT DEFAULT '', description TEXT,
-      priceType TEXT DEFAULT 'per_stay', price REAL DEFAULT 0, optionProgressiveTiers TEXT DEFAULT '[]',
-      autoOptionType TEXT, autoEnabled INTEGER DEFAULT 0, autoPricingMode TEXT DEFAULT 'fixed',
-      autoFullNightThreshold TEXT, showsPlanningCard INTEGER DEFAULT 0, cardRepeat TEXT,
-      displayToClient INTEGER DEFAULT 1, isCancellationInsurance INTEGER DEFAULT 0);
-    CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE property_option_prices (propertyId INTEGER, optionId INTEGER, price REAL DEFAULT 0,
-      PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, quantity INTEGER DEFAULT 0, price REAL DEFAULT 0,
-      priceType TEXT DEFAULT 'per_stay', isComplex INTEGER DEFAULT 0);
-    CREATE TABLE resource_properties (propertyId INTEGER, resourceId INTEGER, PRIMARY KEY (propertyId, resourceId));
-    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL NOT NULL DEFAULT 10);
-  `);
-  db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Aventura Lodge')").run();
-  db.prepare(`INSERT INTO pricing_rules (id, propertyId, pricePerNight, dateRanges)
-    VALUES (1, 1, 100, '[{"startDate":"2026-01-01","endDate":"2026-12-31"}]')`).run();
+  const db = testDb();
+  settings(db, { vatRate: 10 });
+  property(db, { id: 1, name: 'Aventura Lodge' });
+  insertRow(db, 'pricing_rules', { id: 1, propertyId: 1, label: 'Tarif', pricePerNight: 100, dateRanges: '[{"startDate":"2026-01-01","endDate":"2026-12-31"}]' });
   if (percent > 0) {
-    db.prepare(`INSERT INTO options (id, title, description, priceType, price, isCancellationInsurance)
-      VALUES (42, 'Assurance annulation', 'Garantie annulation.', 'percent_of_stay', ?, 1)`).run(percent);
-    db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 42)').run();
+    option(db, { id: 42, title: 'Assurance annulation', description: 'Garantie annulation.', priceType: 'percent_of_stay', price: percent, isCancellationInsurance: 1 });
+    insertRow(db, 'property_options', { propertyId: 1, optionId: 42 });
   }
   return db;
 }

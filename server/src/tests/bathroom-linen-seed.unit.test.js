@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { testDb } = require('./testDb');
 
 const { ensureDefaultBathroomLinenOption, SEED_DEFINITION } = require('../domains/catalogue/models/bathroomLinenSeed');
 
@@ -9,23 +10,7 @@ const { ensureDefaultBathroomLinenOption, SEED_DEFINITION } = require('../domain
 const NULL_LOGGER = { log() {} };
 
 function makeDb() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE options (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      title TEXT,
-      description TEXT,
-      priceType TEXT,
-      price REAL,
-      optionProgressiveTiers TEXT DEFAULT '[]',
-      autoOptionType TEXT,
-      autoEnabled INTEGER DEFAULT 0,
-      autoPricingMode TEXT DEFAULT 'fixed',
-      autoFullNightThreshold TEXT,
-      countsAsBedLinen INTEGER NOT NULL DEFAULT 0,
-      countsAsBathroomLinen INTEGER NOT NULL DEFAULT 0
-    );
-  `);
+  const db = testDb();
   return db;
 }
 
@@ -133,6 +118,7 @@ test('seed inserts even when other unrelated options exist, none flagged for bat
 
 test('seed degrades gracefully when the schema is missing the new column', () => {
   const db = new Database(':memory:');
+  // legacy schema: the subject is a database whose options table predates the flag column
   db.exec(`
     CREATE TABLE options (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

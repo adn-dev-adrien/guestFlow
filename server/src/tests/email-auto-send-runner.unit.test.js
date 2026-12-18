@@ -4,66 +4,30 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { performAutoEmailPass } = require('../domains/emails/utils/emailAutoSendRunner');
 const { buildModel: buildTemplatesModel } = require('../domains/emails/models/emailTemplatesModel');
 const { buildModel: buildLogModel }       = require('../domains/emails/models/emailLogModel');
-const { shimReadViews } = require('./readViewsFixture');
-
-const DDL = `
-  CREATE TABLE email_templates (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, stableKey TEXT UNIQUE, name TEXT NOT NULL,
-    subject TEXT NOT NULL, body TEXT NOT NULL, dayOffset INTEGER NOT NULL,
-    sendMode TEXT NOT NULL DEFAULT 'manual', enabled INTEGER NOT NULL DEFAULT 1,
-    createdAt TEXT NOT NULL DEFAULT (datetime('now')),
-    updatedAt TEXT NOT NULL DEFAULT (datetime('now'))
-  );
-  CREATE TABLE email_log (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, templateId INTEGER, reservationId INTEGER NOT NULL,
-    sentAt TEXT NOT NULL DEFAULT (datetime('now')), status TEXT NOT NULL, channel TEXT NOT NULL DEFAULT 'smtp',
-    errorMessage TEXT DEFAULT '', renderedSubject TEXT NOT NULL, renderedBody TEXT NOT NULL,
-    recipientEmail TEXT NOT NULL DEFAULT '', occurrenceKey TEXT NOT NULL DEFAULT ''
-  );
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-    clientId INTEGER, propertyId INTEGER, startDate TEXT, endDate TEXT,
-    checkInTime TEXT, checkOutTime TEXT,
-    adults INTEGER DEFAULT 0, teens INTEGER DEFAULT 0, children INTEGER DEFAULT 0, babies INTEGER DEFAULT 0,
-    singleBeds INTEGER, doubleBeds INTEGER, babyBeds INTEGER,
-    finalPrice REAL, depositAmount REAL, depositDueDate TEXT,
-    balanceAmount REAL, balanceDueDate TEXT, cautionAmount REAL, depositPaid INTEGER, balancePaid INTEGER,
-    platform TEXT NOT NULL DEFAULT 'direct'
-  );
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, email TEXT);
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, defaultCheckIn TEXT, defaultCheckOut TEXT);
-  CREATE TABLE reservation_options (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, optionId INTEGER);
-  CREATE TABLE options (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, titleEn TEXT, autoOptionType TEXT, displayToClient INTEGER DEFAULT 1);
-  CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER);
-  CREATE TABLE resources (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, nameEn TEXT);
-  CREATE TABLE property_option_defaults (propertyId INTEGER, optionId INTEGER, offered INTEGER DEFAULT 0, PRIMARY KEY (propertyId, optionId));
-  CREATE TABLE reservation_custom_options (reservationId INTEGER, description TEXT, amount REAL, inComplement INTEGER DEFAULT 0, offered INTEGER DEFAULT 0, sortOrder INTEGER);
-`;
+const { testDb, insertRow, property, client, reservation } = require('./testDb');
 
 function fixture({ autoTemplate = true } = {}) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
+  const db = testDb();
 
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Villa A')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Jean', 'Dupont', 'jean@d.fr'), (2, 'Marc', 'Nul', '')").run();
+  property(db, { id: 1, name: 'Villa A' });
+  client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont', email: 'jean@d.fr' });
+  client(db, { id: 2, firstName: 'Marc', lastName: 'Nul', email: '' });
   // J-7 templates: ONE auto, ONE manual.
-  db.prepare("INSERT INTO email_templates (id, name, subject, body, dayOffset, sendMode, enabled) VALUES (10, 'Auto J-7',  'A', 'B', -7, ?,        1)").run(autoTemplate ? 'auto' : 'manual');
-  db.prepare("INSERT INTO email_templates (id, name, subject, body, dayOffset, sendMode, enabled) VALUES (11, 'Man  J-7',  'A', 'B', -7, 'manual', 1)").run();
-  db.prepare("INSERT INTO email_templates (id, name, subject, body, dayOffset, sendMode, enabled) VALUES (12, 'OffAuto',   'A', 'B', -7, 'auto',   0)").run();
+  insertRow(db, 'email_templates', { id: 10, name: 'Auto J-7', subject: 'A', body: 'B', dayOffset: -7, sendMode: autoTemplate ? 'auto' : 'manual', enabled: 1 });
+  insertRow(db, 'email_templates', { id: 11, name: 'Man  J-7', subject: 'A', body: 'B', dayOffset: -7, sendMode: 'manual', enabled: 1 });
+  insertRow(db, 'email_templates', { id: 12, name: 'OffAuto', subject: 'A', body: 'B', dayOffset: -7, sendMode: 'auto', enabled: 0 });
 
   // Reservations whose startDate + (-7) = today (2026-07-03 → +7 = 2026-07-10).
-  db.prepare("INSERT INTO reservations (id, kind, clientId, propertyId, startDate, endDate) VALUES (100, 'reservation', 1, 1, '2026-07-10', '2026-07-13')").run();
-  db.prepare("INSERT INTO reservations (id, kind, clientId, propertyId, startDate, endDate) VALUES (101, 'reservation', 2, 1, '2026-07-10', '2026-07-13')").run();
+  reservation(db, { id: 100, kind: 'reservation', clientId: 1, propertyId: 1, startDate: '2026-07-10', endDate: '2026-07-13' });
+  reservation(db, { id: 101, kind: 'reservation', clientId: 2, propertyId: 1, startDate: '2026-07-10', endDate: '2026-07-13' });
   // Devis - excluded by the runner's kind filter.
-  db.prepare("INSERT INTO reservations (id, kind, clientId, propertyId, startDate, endDate) VALUES (200, 'devis',       1, 1, '2026-07-10', '2026-07-13')").run();
+  reservation(db, { id: 200, kind: 'devis', clientId: 1, propertyId: 1, startDate: '2026-07-10', endDate: '2026-07-13' });
   // Doesn't match the offset today.
-  db.prepare("INSERT INTO reservations (id, kind, clientId, propertyId, startDate, endDate) VALUES (300, 'reservation', 1, 1, '2026-07-20', '2026-07-23')").run();
+  reservation(db, { id: 300, kind: 'reservation', clientId: 1, propertyId: 1, startDate: '2026-07-20', endDate: '2026-07-23' });
 
   return {
     db,

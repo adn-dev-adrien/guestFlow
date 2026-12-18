@@ -4,52 +4,22 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, reservation } = require('./testDb');
 
 const clientsModel = require('../domains/clients/models/clientsModel');
 const clientsController = require('../domains/clients/controllers/clientsController');
 
-const DDL = `
-  CREATE TABLE clients (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    lastName TEXT NOT NULL,
-    firstName TEXT NOT NULL,
-    streetNumber TEXT DEFAULT '',
-    street TEXT DEFAULT '',
-    postalCode TEXT DEFAULT '',
-    city TEXT DEFAULT '',
-    address TEXT DEFAULT '',
-    phone TEXT DEFAULT '',
-    email TEXT DEFAULT '',
-    notes TEXT DEFAULT '',
-    createdAt TEXT DEFAULT (datetime('now')),
-    updatedAt TEXT DEFAULT (datetime('now'))
-  );
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    kind TEXT NOT NULL DEFAULT 'reservation',
-    devisNumber TEXT, devisStatus TEXT,
-    clientId INTEGER,
-    startDate TEXT, endDate TEXT, finalPrice REAL
-  );
-`;
-
 function freshModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
+  const db = testDb();
   return { model: clientsModel.create(db), db };
 }
 
 function addReservation(db, clientId) {
-  db.prepare(`INSERT INTO reservations (kind, clientId, startDate, endDate, finalPrice)
-              VALUES ('reservation', ?, '2099-01-01', '2099-01-02', 0)`).run(clientId);
+  reservation(db, { kind: 'reservation', clientId, startDate: '2099-01-01', endDate: '2099-01-02', finalPrice: 0 });
 }
 
 function addDevis(db, clientId) {
-  db.prepare(`INSERT INTO reservations (kind, clientId, devisNumber, devisStatus, startDate, endDate, finalPrice)
-              VALUES ('devis', ?, 'D-1', 'draft', '2099-02-01', '2099-02-02', 0)`).run(clientId);
+  reservation(db, { kind: 'devis', clientId, devisNumber: 'D-1', devisStatus: 'draft', startDate: '2099-02-01', endDate: '2099-02-02', finalPrice: 0 });
 }
 
 // ---------- listOrphans ----------

@@ -13,6 +13,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { testDb } = require('./testDb');
 
 const sessionsModelModule = require('../domains/settings/models/sessionsModel');
 const authController = require('../domains/settings/controllers/authController');
@@ -21,8 +22,7 @@ const { buildController } = require('../domains/settings/controllers/usersContro
 // ---------- sessionsModel against a real in-memory SQLite, same shape as the store ----------
 
 function makeSessionsDb() {
-  const db = new Database(':memory:');
-  db.exec('CREATE TABLE sessions (sid TEXT NOT NULL PRIMARY KEY, sess JSON NOT NULL, expire TEXT NOT NULL)');
+  const db = testDb();
   const insert = db.prepare('INSERT INTO sessions (sid, sess, expire) VALUES (?, ?, ?)');
   const add = (sid, userId) =>
     insert.run(sid, JSON.stringify({ cookie: { maxAge: 1000 }, user: { id: userId, email: `u${userId}@x` } }), '2099-01-01T00:00:00.000Z');

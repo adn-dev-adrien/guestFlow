@@ -1,28 +1,17 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
 const { runArrivalDeparturePush } = require('../domains/emails/utils/arrivalDeparturePushRunner');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, property, client } = require('./testDb');
 
 // specs/guest-app/pwa-push-notifications.md §3.3 + §3.4 — due arrivals/departures detection, send + stamp once,
 // and the first-run back-stamp (no restart flood).
 
 function freshDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE reservations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-      clientId INTEGER, propertyId INTEGER, startDate TEXT, endDate TEXT,
-      checkInTime TEXT, checkOutTime TEXT, arrivalNotifiedAt TEXT, departureNotifiedAt TEXT
-    );
-    CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-  `);
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte')").run();
+  const db = testDb();
+  client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' });
+  property(db, { id: 1, name: 'Gîte' });
   return db;
 }
 

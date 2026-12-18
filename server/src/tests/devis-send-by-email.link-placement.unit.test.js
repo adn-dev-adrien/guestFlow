@@ -3,7 +3,7 @@
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb, insertRow } = require('./testDb');
 const { DEFAULT_TEMPLATES, QUOTE_CHOICES_PREVIOUS, QUOTE_CHOICES_FR, QUOTE_CHOICES_EN } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 const { renderTemplate } = require('../shared/emailTemplateRenderer');
 const { runQuoteChoicesLinkPlacementMigration } = require('../migrations/quoteChoicesLinkPlacementMigration');
@@ -38,9 +38,8 @@ for (const [lang, opt1, link1, opt2, link2, tail] of [
 }
 
 const seed = (body, bodyEn, name = 'Devis envoyé suite à une demande du site') => {
-  const db = new Database(':memory:');
-  db.exec('CREATE TABLE email_templates (id INTEGER PRIMARY KEY, stableKey TEXT, name TEXT, body TEXT, bodyEn TEXT)');
-  db.prepare("INSERT INTO email_templates (stableKey, name, body, bodyEn) VALUES ('site_quote', ?, ?, ?)").run(name, body, bodyEn);
+  const db = testDb();
+  insertRow(db, 'email_templates', { stableKey: 'site_quote', name, subject: 'Devis', body, bodyEn, dayOffset: 0 });
   return db;
 };
 const read = (db) => db.prepare('SELECT name, body, bodyEn FROM email_templates').get();

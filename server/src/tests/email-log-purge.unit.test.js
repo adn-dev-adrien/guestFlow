@@ -4,35 +4,17 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, reservation } = require('./testDb');
 
 const { buildModel } = require('../domains/emails/models/emailLogModel');
 
-const DDL = `
-  CREATE TABLE email_log (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    templateId INTEGER, reservationId INTEGER NOT NULL,
-    sentAt TEXT NOT NULL DEFAULT (datetime('now')),
-    status TEXT NOT NULL, channel TEXT NOT NULL DEFAULT 'smtp', errorMessage TEXT DEFAULT '',
-    renderedSubject TEXT NOT NULL, renderedBody TEXT NOT NULL, recipientEmail TEXT NOT NULL DEFAULT '', occurrenceKey TEXT NOT NULL DEFAULT ''
-  );
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-    clientId INTEGER, propertyId INTEGER, startDate TEXT, endDate TEXT
-  );
-`;
-
 function fresh() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
+  const db = testDb();
   return { db, model: buildModel(db) };
 }
 
 function addReservation(db, id, startDate) {
-  db.prepare("INSERT INTO reservations (id, kind, startDate, endDate) VALUES (?, 'reservation', ?, ?)")
-    .run(id, startDate, startDate);
+  reservation(db, { id, kind: 'reservation', startDate, endDate: startDate });
 }
 // Written before every arrival: the arrival is what the window counts from (rule 9).
 function addLog(db, model, reservationId) {

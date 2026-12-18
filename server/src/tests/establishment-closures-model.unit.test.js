@@ -1,45 +1,20 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const closuresModel = require('../domains/calendar/models/establishmentClosuresModel');
-const { shimReadViews } = require('./readViewsFixture');
-
-const DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    kind TEXT NOT NULL DEFAULT 'reservation',
-    propertyId INTEGER NOT NULL,
-    startDate TEXT NOT NULL,
-    endDate TEXT NOT NULL,
-    checkInTime TEXT DEFAULT '15:00',
-    checkOutTime TEXT DEFAULT '10:00'
-  );
-  CREATE TABLE establishment_closures (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    propertyId INTEGER,
-    label TEXT NOT NULL DEFAULT 'Fermeture établissement',
-    startDate TEXT NOT NULL,
-    endDate TEXT NOT NULL,
-    createdAt TEXT DEFAULT (datetime('now')),
-    updatedAt TEXT DEFAULT (datetime('now'))
-  );
-`;
+const { testDb, property, client } = require('./testDb');
 
 function freshModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  const ins = db.prepare('INSERT INTO properties (id, name) VALUES (?, ?)');
-  ins.run(1, 'Villa A');
-  ins.run(2, 'Villa B');
+  const db = testDb();
+  property(db, { id: 1, name: 'Villa A' });
+  property(db, { id: 2, name: 'Villa B' });
+  client(db, { id: 1 });
   return { model: closuresModel.create(db), db };
 }
 
 function insertReservation(db, propertyId, startDate, endDate, checkInTime = '15:00', checkOutTime = '10:00') {
   return db.prepare(
-    'INSERT INTO reservations (propertyId, startDate, endDate, checkInTime, checkOutTime) VALUES (?, ?, ?, ?, ?)'
+    'INSERT INTO reservations (clientId, propertyId, startDate, endDate, checkInTime, checkOutTime) VALUES (1, ?, ?, ?, ?, ?)'
   ).run(propertyId, startDate, endDate, checkInTime, checkOutTime);
 }
 

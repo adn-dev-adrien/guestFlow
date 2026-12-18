@@ -9,79 +9,24 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const devisModel = require('../domains/devis/models/devisModel');
 const { buildModel: buildBookingLines } = require('../domains/reservations/models/bookingLinesModel');
 const { isLineOffered } = require('../domains/pricing/utils/devisHelpers');
 const { __test: { lineAmounts } } = require('../domains/devis/utils/devisPdf');
-const { shimReadViews } = require('./readViewsFixture');
-
-const DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
-    id INTEGER PRIMARY KEY, name TEXT NOT NULL,
-    depositPercent REAL DEFAULT 30, depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,
-    defaultCheckIn TEXT DEFAULT '15:00', defaultCheckOut TEXT DEFAULT '10:00', defaultCautionAmount REAL DEFAULT 500,
-    touristTaxPerDayPerPerson REAL DEFAULT 0, touristTaxMode TEXT DEFAULT 'per_day_per_person',
-    touristTaxPercentage REAL DEFAULT 0, touristTaxDepartmentPercentage REAL DEFAULT 0, touristTaxFixedAmount REAL DEFAULT 0,
-    basePriceIncludedGuests INTEGER DEFAULT 0, extraGuestPrice REAL DEFAULT 0
-  );
-  CREATE TABLE pricing_rules (
-    id INTEGER PRIMARY KEY, propertyId INTEGER NOT NULL, label TEXT DEFAULT 'Standard',
-    pricePerNight REAL NOT NULL DEFAULT 100, pricingMode TEXT NOT NULL DEFAULT 'fixed',
-    progressiveTiers TEXT NOT NULL DEFAULT '[]', dateRanges TEXT NOT NULL DEFAULT '[]',
-    color TEXT NOT NULL DEFAULT '#1976d2', startDate TEXT, endDate TEXT, minNights INTEGER DEFAULT 1
-  );
-  CREATE TABLE options (
-    id INTEGER PRIMARY KEY, title TEXT NOT NULL, description TEXT DEFAULT '',
-    priceType TEXT NOT NULL DEFAULT 'per_stay', price REAL NOT NULL DEFAULT 0,
-    optionProgressiveTiers TEXT NOT NULL DEFAULT '[]', autoOptionType TEXT,
-    autoEnabled INTEGER NOT NULL DEFAULT 0, autoPricingMode TEXT NOT NULL DEFAULT 'fixed', autoFullNightThreshold TEXT,
-    showsPlanningCard INTEGER NOT NULL DEFAULT 0, displayToClient INTEGER NOT NULL DEFAULT 1
-  );
-  CREATE TABLE property_options ( propertyId INTEGER NOT NULL, optionId INTEGER NOT NULL, PRIMARY KEY (propertyId, optionId) );
-  CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT NOT NULL, quantity INTEGER DEFAULT 0, price REAL DEFAULT 0, priceType TEXT DEFAULT 'per_stay', isComplex INTEGER DEFAULT 0);
-  CREATE TABLE property_resource_prices ( propertyId INTEGER NOT NULL, resourceId INTEGER NOT NULL, price REAL, freeMinutes INTEGER DEFAULT 0, PRIMARY KEY (propertyId, resourceId) );
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, phone TEXT);
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-    devisNumber TEXT, devisStatus TEXT, validUntil TEXT, convertedReservationId INTEGER, pdfLanguage TEXT DEFAULT 'fr',
-    requestOrigin TEXT, publicToken TEXT,
-    propertyId INTEGER, clientId INTEGER, startDate TEXT, endDate TEXT,
-    adults INTEGER DEFAULT 1, children INTEGER DEFAULT 0, teens INTEGER DEFAULT 0, babies INTEGER DEFAULT 0,
-    singleBeds INTEGER, doubleBeds INTEGER, babyBeds INTEGER, checkInTime TEXT, checkOutTime TEXT, platform TEXT,
-    breakfastTime TEXT, extraGuestSurchargeOffered INTEGER DEFAULT 0, touristTaxInComplement INTEGER DEFAULT 0, tariffSnapshot TEXT,
-    totalPrice REAL DEFAULT 0, touristTaxRate REAL DEFAULT 0, touristTaxTotal REAL DEFAULT 0, discountPercent REAL DEFAULT 0,
-    customPrice REAL, finalPrice REAL DEFAULT 0, depositAmount REAL DEFAULT 0, depositDueDate TEXT, depositPaid INTEGER DEFAULT 0,
-    balanceAmount REAL DEFAULT 0, balanceDueDate TEXT, balancePaid INTEGER DEFAULT 0, cautionAmount REAL DEFAULT 0, notes TEXT, sourceType TEXT,
-    createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT DEFAULT (datetime('now'))
-  );
-  CREATE TABLE reservation_options (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, optionId INTEGER, quantity REAL, unitPrice REAL,
-    billedUnits REAL, priceType TEXT, totalPrice REAL, offered INTEGER DEFAULT 0,
-    inComplement INTEGER DEFAULT 0, acompteContribTtc REAL, soldeContribTtc REAL, cardOccurrences TEXT
-  );
-  CREATE TABLE reservation_custom_options (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, description TEXT, amount REAL, offered INTEGER DEFAULT 0, sortOrder INTEGER DEFAULT 0, inComplement INTEGER DEFAULT 0, acompteContribTtc REAL, soldeContribTtc REAL);
-  CREATE TABLE reservation_resources (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, resourceId INTEGER, quantity REAL, unitPrice REAL, billedUnits REAL, priceType TEXT, totalPrice REAL, offered INTEGER DEFAULT 0, inComplement INTEGER DEFAULT 0, acompteContribTtc REAL, soldeContribTtc REAL, sessions TEXT);
-  CREATE TABLE reservation_nights (reservationId INTEGER, date TEXT, seasonLabel TEXT, pricingMode TEXT, price REAL);
-  CREATE TABLE reservation_history (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, eventType TEXT, changedFields TEXT, createdAt TEXT DEFAULT (datetime('now')));
-  CREATE TABLE property_option_defaults (propertyId INTEGER NOT NULL, optionId INTEGER NOT NULL, offered INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (propertyId, optionId));
-  CREATE TABLE app_settings (id INTEGER PRIMARY KEY, quoteValidityDays INTEGER NOT NULL DEFAULT 30, vatRate REAL NOT NULL DEFAULT 10);
-  INSERT INTO app_settings (id, quoteValidityDays, vatRate) VALUES (1, 30, 10);
-`;
+const { testDb, insertRow, settings, property, client, reservation } = require('./testDb');
 
 const HOT_TUB = 2; // « Bain nordique », 50 € per stay
 
 function freshModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
+  const db = testDb();
+  settings(db, { quoteValidityDays: 30, vatRate: 10 });
   let serial = 0;
   db.generateDevisNumber = () => `D-OFFER-${++serial}`;
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Aventura Lodge')").run();
-  db.prepare('INSERT INTO pricing_rules (id, propertyId, pricePerNight, minNights) VALUES (1, 1, 100, 1)').run();
-  db.prepare(`INSERT INTO resources (id, name, quantity, price, priceType) VALUES (${HOT_TUB}, 'Bain nordique', 1, 50, 'per_stay')`).run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
+  property(db, { id: 1, name: 'Aventura Lodge' });
+  insertRow(db, 'pricing_rules', { id: 1, propertyId: 1, pricePerNight: 100, minNights: 1 });
+  insertRow(db, 'resources', { id: HOT_TUB, name: 'Bain nordique', quantity: 1, price: 50, priceType: 'per_stay' });
+  client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' });
   return { model: devisModel.buildModel(db), db };
 }
 
@@ -131,9 +76,9 @@ test('a billed resource is untouched: full price stored, subtracted from the acc
 });
 
 test('insertResourceLine: no total supplied → still falls back to unitPrice × quantity', () => {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
+  const db = testDb();
+  reservation(db, { id: 1 });
+  insertRow(db, 'resources', { id: HOT_TUB, name: 'Bain nordique', quantity: 1, price: 50, priceType: 'per_stay' });
   const lines = buildBookingLines(db);
   lines.insertResourceLine(1, { resourceId: HOT_TUB, billedUnits: 2 }, 30, 2, 'per_unit');
   const row = db.prepare('SELECT totalPrice, offered FROM reservation_resources WHERE reservationId = 1').get();

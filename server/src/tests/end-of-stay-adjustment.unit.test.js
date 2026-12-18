@@ -6,7 +6,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb, property, client } = require('./testDb');
 
 const { reconcileEndOfStayLines, isAdjustmentLine } = require('../domains/reservations/utils/endOfStayAdjustment');
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
@@ -62,20 +62,10 @@ test('un ajustement égal aux lignes ne pose aucune ligne', () => {
 // ── point d'écriture unique (couche modèle) ─────────────────────────────────
 
 function makeDb() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE reservations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-      propertyId INTEGER, startDate TEXT, endDate TEXT,
-      complementAmount REAL NOT NULL DEFAULT 0, complementPaid INTEGER NOT NULL DEFAULT 0,
-      complementAmountOverride REAL, endOfStayComplementAmountOverride REAL, complementAllocation TEXT,
-      endOfStayComplementAmount REAL NOT NULL DEFAULT 0, endOfStayComplementPaid INTEGER NOT NULL DEFAULT 0,
-      endOfStayComplementPaidCash INTEGER NOT NULL DEFAULT 0, endOfStayComplementDetail TEXT,
-      arrivalExtrasBaseline TEXT DEFAULT NULL, midStaySettledNotes TEXT DEFAULT NULL,
-      updatedAt TEXT
-    );
-  `);
-  db.prepare("INSERT INTO reservations (id, startDate, endDate, endOfStayComplementAmount, endOfStayComplementDetail) VALUES (1, '2026-07-10', '2026-07-15', 60, ?)")
+  const db = testDb();
+  property(db, { id: 1 });
+  client(db, { id: 1 });
+  db.prepare("INSERT INTO reservations (id, clientId, propertyId, startDate, endDate, endOfStayComplementAmount, endOfStayComplementDetail) VALUES (1, 1, 1, '2026-07-10', '2026-07-15', 60, ?)")
     .run(JSON.stringify([{ label: 'Ménage de fin de séjour', amount: 60 }]));
   return db;
 }

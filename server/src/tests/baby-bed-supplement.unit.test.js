@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { testDb, option, reservation, insertRow } = require('./testDb');
 
 const {
   findBabyBedOption,
@@ -98,16 +99,10 @@ test('findBabyBedOption picks the engine-managed row only', () => {
 // ── The exemption (§3.3) ─────────────────────────────────────────────────────
 
 function createBookingsDb() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT DEFAULT 'reservation', babyBeds INTEGER);
-    CREATE TABLE reservation_options (reservationId INTEGER, optionId INTEGER, quantity INTEGER, totalPrice REAL);
-  `);
-  const addBooking = (id, babyBeds, kind = 'reservation') => db
-    .prepare('INSERT INTO reservations (id, kind, babyBeds) VALUES (?, ?, ?)').run(id, kind, babyBeds);
-  const addLine = (reservationId, optionId) => db
-    .prepare('INSERT INTO reservation_options (reservationId, optionId, quantity, totalPrice) VALUES (?, ?, 1, 5)')
-    .run(reservationId, optionId);
+  const db = testDb();
+  option(db, { id: 42, title: 'Lit bébé' });
+  const addBooking = (id, babyBeds, kind = 'reservation') => reservation(db, { id, kind, babyBeds });
+  const addLine = (reservationId, optionId) => insertRow(db, 'reservation_options', { reservationId, optionId, quantity: 1, totalPrice: 5 });
   return { db, addBooking, addLine };
 }
 
