@@ -21,16 +21,6 @@ const {
 const { normalizeExtraGuestTiers } = require('../utils/extraGuestTiers');
 const { rangesWindowMessage } = require('../../../shared/stayDates');
 
-// Rule 4 of specs/options/option-day-evening-prices.md — an option priced by moment shows its Journée · Semaine price, never the lodging's. A minimal test schema has no such column.
-const MOMENT_COLUMN = new WeakMap();
-function pricedByMoment(handle) {
-  if (!MOMENT_COLUMN.has(handle)) {
-    let present = false;
-    try { present = handle.prepare('PRAGMA table_info(options)').all().some((column) => column.name === 'momentPricing'); } catch { present = false; }
-    MOMENT_COLUMN.set(handle, present);
-  }
-  return MOMENT_COLUMN.get(handle);
-}
 const { formatDateNumeric } = require('../../../shared/dateFr');
 const { isDirectChannel, formatPlatformName } = require('../utils/platformNameFormat');
 const { positiveId } = require('../../../shared/bodyText');
@@ -319,15 +309,10 @@ function computeDateRangeAssignment(rules, selection) {
 }
 
 function createPropertiesModel(database) {
-  const propertyCols = (() => {
-    try { return new Set(database.prepare('PRAGMA table_info(properties)').all().map((c) => c.name)); }
-    catch { return new Set(); }
-  })();
   // specs/emails/guest-email-texts-made-simple.md rule 30 — a name that starts with its own article
   // (« La Bergerie », « Le Fournil », « Les Pins », « L'Oustal ») sets that article, confirmed, whatever
   // the form sent; the property page and the start assistant agree (2026-10-27 spec review).
   function applyOwnArticle(id, name) {
-    if (!propertyCols.has('nameArticleConfirmed')) return;
     const own = propertyArticle.derive(name);
     if (!own.certain) return;
     database.prepare('UPDATE properties SET nameArticle = ?, nameArticleConfirmed = 1 WHERE id = ?').run(own.article, Number(id));
@@ -337,16 +322,16 @@ function createPropertiesModel(database) {
     // specs/settings/settings-input-guards.md rules 23-24 — the pool mode is mapped to the two stored bounds.
     const body = { ...payload, ...resolvePoolSeason(payload) };
     for (const { key, coerce } of EMAIL_FACT_FIELDS) {
-      if (!propertyCols.has(key) || !Object.prototype.hasOwnProperty.call(body, key)) continue;
+      if (!Object.prototype.hasOwnProperty.call(body, key)) continue;
       database.prepare(`UPDATE properties SET ${key} = ? WHERE id = ?`).run(coerce(body[key]), Number(id));
     }
     // specs/emails/guest-email-texts-made-simple.md rule 6 — an article sent by a form is a confirmed one.
-    if (propertyCols.has('nameArticleConfirmed') && sent(body, 'nameArticle')) {
+    if (sent(body, 'nameArticle')) {
       database.prepare('UPDATE properties SET nameArticleConfirmed = 1 WHERE id = ?').run(Number(id));
     }
     // Rule 28 — a fact the form sends is answered: its sentences come back in the emails.
     const answered = Object.keys(FACT_OF_FIELD).filter((field) => sent(body, field)).map((f) => FACT_OF_FIELD[f]);
-    if (propertyCols.has('pendingFacts') && answered.length) {
+    if (answered.length) {
       const row = database.prepare('SELECT pendingFacts FROM properties WHERE id = ?').get(Number(id));
       if (row && row.pendingFacts) {
         database.prepare('UPDATE properties SET pendingFacts = ? WHERE id = ?').run(withoutPending(row.pendingFacts, answered), Number(id));
@@ -394,7 +379,6 @@ function createPropertiesModel(database) {
     // J-7 hooks (specs/settings/settings-rationalization.md rule 17c) — edited from the J-7 template dialog,
     // one FR / EN pair per property. Written through writeEmailFacts so no other column moves.
     listEmailHooks() {
-      if (!propertyCols.has('emailHook')) return [];
       return database.prepare(`
         SELECT id AS propertyId, name, COALESCE(emailHook, '') AS emailHook, COALESCE(emailHookEn, '') AS emailHookEn
           FROM properties ${PROPERTY_ORDER_SQL}
@@ -511,7 +495,7 @@ function createPropertiesModel(database) {
       try {
         property.rateInclusions = database.prepare(`
           SELECT o.id AS optionId, o.title, o.priceType,
-                 ${pricedByMoment(database) ? 'CASE WHEN o.momentPricing = 1 THEN o.price ELSE COALESCE(pop.price, o.price) END' : 'COALESCE(pop.price, o.price)'} AS unitPrice,
+                 CASE WHEN o.momentPricing = 1 THEN o.price ELSE COALESCE(pop.price, o.price) END AS unitPrice,
                  COALESCE(d.offered, 0) AS offered,
                  COALESCE(pop.freeUnits, 0) AS freeUnits
           FROM options o
@@ -1187,7 +1171,7 @@ function createPropertiesModel(database) {
         return database.prepare(`
           SELECT o.id AS optionId, o.title, o.priceType, o.autoOptionType,
                  o.showsPlanningCard, o.cardRepeat, o.planningCardTimes, o.breakfastTime,
-                 ${pricedByMoment(database) ? 'CASE WHEN o.momentPricing = 1 THEN o.price ELSE COALESCE(pop.price, o.price) END' : 'COALESCE(pop.price, o.price)'} AS unitPrice,
+                 CASE WHEN o.momentPricing = 1 THEN o.price ELSE COALESCE(pop.price, o.price) END AS unitPrice,
                  COALESCE(pop.freeUnits, 0) AS freeUnits
           FROM options o
           JOIN property_options po ON po.optionId = o.id AND po.propertyId = ?
