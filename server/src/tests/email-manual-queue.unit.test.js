@@ -3,7 +3,6 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { buildController } = require('../domains/emails/controllers/emailsController');
 const { buildModel: buildTemplatesModel } = require('../domains/emails/models/emailTemplatesModel');
@@ -11,54 +10,10 @@ const { buildModel: buildLogModel }       = require('../domains/emails/models/em
 const { buildModel: buildManualQueueModel } = require('../domains/emails/models/emailManualQueueModel');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property, client, reservation } = require('./testDb');
 
 /** `YYYY-MM-DD`, `days` after today: the dates of this suite hang on it (specs/tech/server-test-isolation.md rule 6). */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
-
-const DDL = `
-  CREATE TABLE email_templates (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, stableKey TEXT UNIQUE, name TEXT NOT NULL,
-    subject TEXT NOT NULL, body TEXT NOT NULL, dayOffset INTEGER NOT NULL,
-    sendMode TEXT NOT NULL DEFAULT 'manual', enabled INTEGER NOT NULL DEFAULT 1,
-    anchor TEXT NOT NULL DEFAULT 'start',
-    createdAt TEXT NOT NULL DEFAULT (datetime('now')), updatedAt TEXT NOT NULL DEFAULT (datetime('now'))
-  );
-  CREATE TABLE email_log (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, templateId INTEGER, reservationId INTEGER NOT NULL,
-    sentAt TEXT NOT NULL DEFAULT (datetime('now')), status TEXT NOT NULL, channel TEXT NOT NULL DEFAULT 'smtp',
-    errorMessage TEXT DEFAULT '', renderedSubject TEXT NOT NULL, renderedBody TEXT NOT NULL,
-    recipientEmail TEXT NOT NULL DEFAULT '', occurrenceKey TEXT NOT NULL DEFAULT ''
-  );
-  CREATE TABLE reservation_installments (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, number INTEGER NOT NULL, dueDate TEXT NOT NULL,
-    amountCents INTEGER NOT NULL, paid INTEGER NOT NULL DEFAULT 0, paidDate TEXT, paidMethod TEXT, requestedAt TEXT,
-    dateEdited INTEGER NOT NULL DEFAULT 0, amountEdited INTEGER NOT NULL DEFAULT 0
-  );
-  CREATE TABLE email_manual_queue (
-    templateId INTEGER NOT NULL, reservationId INTEGER NOT NULL,
-    createdAt TEXT NOT NULL DEFAULT (datetime('now')), occurrenceKey TEXT NOT NULL DEFAULT '',
-    PRIMARY KEY (templateId, reservationId, occurrenceKey)
-  );
-  CREATE TABLE reservations (
-    installmentsTarget REAL NOT NULL DEFAULT 0, installmentsPaidAmount REAL NOT NULL DEFAULT 0,
-    id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-    platform TEXT,
-    clientId INTEGER, propertyId INTEGER, startDate TEXT, endDate TEXT,
-    checkInTime TEXT, checkOutTime TEXT, cautionAmount REAL, cautionReceived INTEGER, depositPaid INTEGER,
-    validUntil TEXT, devisStatus TEXT, convertedReservationId INTEGER,
-    depositAmount REAL DEFAULT 0, depositDueDate TEXT,
-    balanceAmount REAL DEFAULT 0, balancePaid INTEGER DEFAULT 0, balanceDueDate TEXT
-  );
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, email TEXT, updatedAt TEXT);
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, defaultCheckIn TEXT, defaultCheckOut TEXT);
-  CREATE TABLE reservation_options (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, optionId INTEGER);
-  CREATE TABLE options (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, titleEn TEXT, autoOptionType TEXT, displayToClient INTEGER DEFAULT 1);
-  CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER);
-  CREATE TABLE resources (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, nameEn TEXT);
-  CREATE TABLE property_option_defaults (propertyId INTEGER, optionId INTEGER, offered INTEGER DEFAULT 0, PRIMARY KEY (propertyId, optionId));
-  CREATE TABLE reservation_custom_options (reservationId INTEGER, description TEXT, amount REAL, inComplement INTEGER DEFAULT 0, offered INTEGER DEFAULT 0, sortOrder INTEGER);
-`;
 
 function fakeSettings() {
   return {
@@ -81,14 +36,12 @@ function res() {
 }
 
 function makeFixture() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare("INSERT INTO email_templates (id, name, subject, body, dayOffset, sendMode, enabled) VALUES (10, 'J-1', 'Sujet {{clientFirstName}}', 'Hello {{clientFirstName}}', -1, 'manual', 1)").run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Villa A')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Jean', 'Dupont', 'jean@dupont.fr')").run();
+  const db = testDb();
+  insertRow(db, 'email_templates', { id: 10, name: 'J-1', subject: 'Sujet {{clientFirstName}}', body: 'Hello {{clientFirstName}}', dayOffset: -1, sendMode: 'manual', enabled: 1 });
+  property(db, { id: 1, name: 'Villa A' });
+  client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont', email: 'jean@dupont.fr' });
   // startDate far in the future → never in the date-driven window (proves the manual queue bypasses it).
-  db.prepare("INSERT INTO reservations (id, kind, clientId, propertyId, startDate, endDate) VALUES (100, 'reservation', 1, 1, '2099-07-10', '2099-07-13')").run();
+  reservation(db, { id: 100, kind: 'reservation', clientId: 1, propertyId: 1, startDate: '2099-07-10', endDate: '2099-07-13' });
   const templatesModel = buildTemplatesModel(db);
   const logModel = buildLogModel(db);
   const manualQueueModel = buildManualQueueModel(db);
