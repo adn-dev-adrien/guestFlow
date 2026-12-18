@@ -63,10 +63,11 @@ const pluginKeys = new Map();
 function pluginKey(plugins, src = SRC) {
   const memo = `${src}|${plugins.join('+')}`;
   if (src === SRC && pluginKeys.has(memo)) return pluginKeys.get(memo);
+  const pluginsDir = path.join(src, 'plugins');
   const files = [
     ...listFiles(path.join(src, 'plugins', 'hostSupport'), (p) => !isTestFile(p)),
     ...['testing.js', 'pluginMigrations.js'].map((f) => path.join(src, 'plugins', 'sdk', f)).filter((f) => fs.existsSync(f)),
-    ...plugins.flatMap((id) => listFiles(path.join(src, 'plugins', id), (p) => !isTestFile(p))),
+    ...plugins.flatMap((id) => listFiles(path.join(pluginsDir, id), (p) => !isTestFile(p))),
   ];
   const key = hashFiles(files, src);
   if (src === SRC) pluginKeys.set(memo, key);

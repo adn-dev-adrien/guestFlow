@@ -22,7 +22,7 @@ function repoWith(baseFiles, branchFiles) {
   git('init', '-q', '-b', 'base');
   git('config', 'user.email', 't@t');
   git('config', 'user.name', 't');
-  write({ 'server/src/schema.sql': SCHEMA, 'server/src/plugins/hourly-resources/migrations.js': MIGRATIONS, ...baseFiles });
+  write({ 'server/src/schema.sql': SCHEMA, 'server/src/plugins/fx-hourly/migrations.js': MIGRATIONS, ...baseFiles });
   git('add', '-A');
   git('commit', '-qm', 'base');
   git('checkout', '-qb', 'branch');
@@ -50,7 +50,7 @@ test('rules 13-14: a probe in server/src/db/, a boot migration or a plugin migra
   assert.deepEqual(await run({}, {
     'server/src/db/hygiene2.js': probe,
     'server/src/migrations/steps/x.js': probe,
-    'server/src/plugins/hourly-resources/migrations.js': `${MIGRATIONS}${probe}`,
+    'server/src/plugins/fx-hourly/migrations.js': `${MIGRATIONS}${probe}`,
     'server/src/domains/catalogue/models/optionCategoriesMigration.js': probe,
   }), []);
 });
@@ -58,7 +58,7 @@ test('rules 13-14: a probe in server/src/db/, a boot migration or a plugin migra
 test('rule 14: a core probe of a plugin-owned table passes from outside the plugin, not from inside it', async () => {
   const sqlMaster = "const has = db.prepare(\"SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'resource_bookings'\").get();\n";
   assert.deepEqual(await run({}, { [MODEL]: sqlMaster }), []);
-  const own = await run({}, { 'server/src/plugins/hourly-resources/bookingsModel.js': sqlMaster });
+  const own = await run({}, { 'server/src/plugins/fx-hourly/bookingsModel.js': sqlMaster });
   assert.equal(own.length, 1);
   assert.deepEqual(await run({}, { [MODEL]: "db.prepare(\"SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'reservations'\")\n" }).then((v) => v.length), 1);
   assert.equal((await run({}, { [MODEL]: 'const c = tableColumns(db, name); db.prepare(`PRAGMA table_info(${name})`);\n' })).length, 1, 'a variable table is refused');
@@ -76,7 +76,7 @@ test('rule 13: an added hand-built core table fails; with the legacy comment it 
   assert.match(bad[0], /hand-built `reservations` table .*testDb\(\)/);
   assert.deepEqual(await run({}, { 'server/src/tests/a.unit.test.js': `// legacy schema: a v4.30 database\n${built}` }), []);
   assert.deepEqual(await run({}, { 'server/src/tests/a.unit.test.js': "db.exec('CREATE TABLE scratch (id INTEGER)');\n" }), []);
-  assert.equal((await run({}, { 'server/src/plugins/linen/tests/a.test.js': built })).length, 1, 'plugin tests too');
+  assert.equal((await run({}, { 'server/src/plugins/fx-linen/tests/a.test.js': built })).length, 1, 'plugin tests too');
 });
 
 test('rule 13: a template string CREATE TABLE with the legacy comment two lines above passes', async () => {

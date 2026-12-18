@@ -5,6 +5,9 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { testDb, insertRow, reservation } = require('./testDb');
+const { requirePlugins } = require('../plugins/sdk/testing');
+
+if (!requirePlugins(['hourly-resources', 'online-payment'])) return;
 const { place } = require('../domains/finance/models/bankCreditDays');
 
 const NOV = { month: 11, year: 2026 };

@@ -1,6 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { testDb, insertRow, property, reservation } = require('./testDb');
+const { requirePlugins } = require('../plugins/sdk/testing');
+
+if (!requirePlugins(['hourly-resources'])) return;
 
 const resourcesModel = require('../domains/catalogue/models/resourcesModel');
 

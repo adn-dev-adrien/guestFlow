@@ -10,6 +10,9 @@ const Database = require('better-sqlite3');
 const { firstSessionConflict, conflictError, sessionKey } = require('../domains/catalogue/utils/resourceSessionConflicts');
 const { buildModel } = require('../domains/catalogue/models/resourceOtherUsesModel');
 const { testDb, insertRow, reservation } = require('./testDb');
+const { requirePlugins } = require('../plugins/sdk/testing');
+
+if (!requirePlugins(['hourly-resources'])) return;
 
 const BATH = 2;
 
