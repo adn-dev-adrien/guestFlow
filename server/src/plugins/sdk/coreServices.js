@@ -120,14 +120,18 @@ function suggestBeds(propertyId, { adults, children, teens }) {
 
 // `fillEmpty` (SDK 2.72.0) — a reused record is completed from the payload: its empty phone and language are filled, and with `rename`
 // the first / last name typed replace the record's when they differ (case and accents ignored); nothing else is written. `source`
-// is the origin the client's history prints (`{ type: 'online', resource, channel }`).
+// is the origin the client's history prints (`{ type: 'online', resource, channel }`). `address` (`{ street, postcode, city }`, session-booking-billing-address
+// rule 6) is the billing address the guest typed: a new record carries it, a reused one (with `fillEmpty`) has its own REPLACED by it.
 function findOrCreateClient(payload, {
-  reuseByEmail = true, fillEmpty = false, rename = false, source,
+  reuseByEmail = true, fillEmpty = false, rename = false, source, address = null,
 } = {}) {
   assertValidClient(payload);
   const found = reuseByEmail && clients().findByEmail(payload.email);
-  if (!found) return clients().insert(payload, source ? { source } : undefined);
-  return fillEmpty ? clients().fillEmpty(found.id, payload, { source, rename }) : found;
+  if (!found) {
+    const typed = address ? { street: address.street, postalCode: address.postcode, city: address.city } : {};
+    return clients().insert({ ...payload, ...typed }, source ? { source } : undefined);
+  }
+  return fillEmpty ? clients().fillEmpty(found.id, payload, { source, rename, address }) : found;
 }
 
 // specs/platforms/booking-extranet-intake.md §4.1 — a patch on a client, through the same normalisation as the

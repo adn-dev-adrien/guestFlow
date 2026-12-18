@@ -319,6 +319,9 @@ const usesNames = (db) => {
   addColumn(db, 'gift_voucher_uses', 'lastName', "TEXT NOT NULL DEFAULT ''");
 };
 
+// specs/resources/session-booking-billing-address.md rule 5 — the billing address typed with a use that has a remainder to pay, kept (JSON) until the bank confirms and the session is booked. Null for every existing use.
+const usesBilling = (db) => addColumn(db, 'gift_voucher_uses', 'billing', 'TEXT');
+
 /** Delete-and-hide-finished spec rule 4 — a deleted voucher keeps its row: two columns say when and by whom, both null for every voucher issued before. */
 const vouchersDeleted = (db) => {
   addColumn(db, 'gift_vouchers', 'deletedAt', 'TEXT');
@@ -406,6 +409,7 @@ const MIGRATIONS = Object.freeze([
   { name: 'gift_voucher_uses_names_v10', up: usesNames },
   { name: 'gift_vouchers_promo_v11', up: vouchersPromo },
   { name: 'gift_vouchers_billing_address_v12', up: vouchersBillingAddress },
+  { name: 'gift_voucher_uses_billing_v13', up: usesBilling },
 ]);
 
 module.exports = { MIGRATIONS, TABLES: Object.freeze([...TABLES, 'gift_voucher_campaigns', 'gift_voucher_visuals', 'gift_voucher_visual_versions', 'gift_voucher_refunds', 'gift_voucher_uses', 'gift_voucher_unused']) };

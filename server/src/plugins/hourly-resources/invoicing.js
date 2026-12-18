@@ -98,7 +98,7 @@ function createInvoicing({
     const discountCents = negative.reduce((sum, l) => sum + cents(-l.amount), 0);
     return {
       idempotencyKey: `resource-booking:${row.id}:invoice:${row.invoiceCancelledAt ? Date.parse(row.invoiceCancelledAt) || 1 : 0}`,
-      client: { ...who, countryCode: 'FR' },
+      client: { ...who, countryCode: basis.countryCode || 'FR' },
       issueDate: row.payment.paidAt,
       performanceDate: row.date,
       items,
@@ -162,7 +162,7 @@ function createInvoicing({
     if (paidElsewhereLine(money) && row.payment && row.payment.paidAt) days.push(row.payment.paidAt);
     return {
       idempotencyKey: `resource-booking:${row.id}:invoice:${row.invoiceCancelledAt ? Date.parse(row.invoiceCancelledAt) || 1 : 0}`,
-      client: { ...who, countryCode: 'FR' },
+      client: { ...who, countryCode: basis.countryCode || 'FR' },
       issueDate: days.sort().pop(),
       performanceDate: row.date,
       items,

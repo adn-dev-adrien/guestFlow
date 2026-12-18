@@ -8,7 +8,7 @@
  *   slots({ code, from, to, extraMinutes?, visitor }) → `{ days: [{ date, slots: [{ start, end, tag: 'in' | 'supplement' | 'drink' | 'twoHoursDrink' | 'twoHours', supplementCents, supplementLabel, dueCents, evening }] }] }` (rules 25, 14-17 of the week-weekend spec; `dueCents` is what the start costs above the voucher, extra time included, and `evening` whether
  *                                                       part of it is in the evening band: specs/site/site-outside-resource-booking.md rule 10)
  *   quote({ code, start, extraMinutes?, addOns?, visitor }) → the recap: start, end (the doubled one when the offered hour applies), included, supplement, gifts, extras (and `extrasCents`, their sum, and `extraTimePrices`, the extra-time steps priced at that start, rule 64), what is still due, the VAT (rules 26-27)
- *   confirm({ code, start, extraMinutes?, addOns?, email, phone, firstName?, lastName?, name?, people?, termsVersionId, visitor, returnUrl? }) → `{ booked: true }` | `{ payUrl, heldUntil }` (rules 28-29)
+ *   confirm({ code, start, extraMinutes?, addOns?, email, phone, firstName?, lastName?, name?, people?, termsVersionId, billing?, visitor, returnUrl? }) → `{ booked: true }` | `{ payUrl, heldUntil }` (rules 28-29)
  *   paid({ ref, linkId, amountCents })                the bank confirmed the remainder: book exactly the composition that was confirmed (the offered hour decided then, rule 17) and settle in one transaction, or say the money is owed back (rule 29)
  *   lapseDue()                                        the job: 15 minutes ended unpaid, the slot and the voucher are free again
  *   lapseVoucher(voucherId)                           a voucher was cancelled: its pending uses end with it
@@ -21,6 +21,7 @@
 
 const sdk = require('../sdk');
 const { isValidEmailAddress } = sdk.coreModule('emailAddress');
+const { readBilling } = sdk.coreModule('billingAddress');
 const rules = require('./voucherRules');
 const campaignRules = require('./campaignRules');
 const { useFacts } = require('./useFacts');
@@ -571,6 +572,7 @@ function createUseService({
       channel,
       customerChannel: true,
       terms: use.termsVersionId ? { versionId: use.termsVersionId, ip: use.ip, userAgent: use.userAgent } : null,
+      billing: use.billing ? JSON.parse(use.billing) : null,
       acceptedTotalCents: composed.totalCents,
       atPayment: linkId !== null,
       actor: 'public',
@@ -852,6 +854,12 @@ function createUseService({
     if (typeof request.end === 'string' && request.end && request.end !== composed.endTime) {
       return refuse('RECAP_CHANGED', 'Le créneau a changé depuis le récapitulatif (heure offerte, durée) : relire le récapitulatif avant de confirmer.', 409);
     }
+    // Session-booking-billing-address rules 2-3 — the address of the invoice is asked only when something is left to pay; a connector older than the « Facturation » group sends none, and the placeholder covers it.
+    let billed = null;
+    if (composed.dueCents > 0 && request.billing !== undefined) {
+      billed = readBilling(request.billing, { name: false });
+      if (!billed.ok) return refuse('BILLING_INVALID', billed.message, 400, { field: billed.field });
+    }
     const visitor = request.visitor || {};
     const fields = {
       voucherId: voucher.id,
@@ -872,6 +880,7 @@ function createUseService({
       termsVersionId: terms.current('resource').id,
       userAgent: visitor.userAgent || null,
       ip: visitor.ip || null,
+      billing: billed ? billed.value : null,
     };
     return composed.dueCents === 0
       ? bookNow(voucher, contents, composed, fields)

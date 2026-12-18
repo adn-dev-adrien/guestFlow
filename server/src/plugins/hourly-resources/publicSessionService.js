@@ -22,6 +22,7 @@ const texts = require('./publicTextsEn');
 const { sessionModesOf, isOfferedOnline } = require('./sessionQuote');
 const { toMinutes } = require('./hourlyPricing');
 const { isValidEmailAddress } = require('../sdk').coreModule('emailAddress');
+const { readBilling } = require('../sdk').coreModule('billingAddress');
 const { horizonUntil } = require('./horizon');
 const { HOLD_MINUTES } = require('./holdsModel');
 const { refundNotice, mailFailedNotice } = require('./sessionNotices');
@@ -379,6 +380,12 @@ function createPublicSessionService({
       if (!answer.ok || !(answer.discountCents > 0)) return refuse(answer.code || 'PROMO_UNAVAILABLE', answer.message, answer.status || 422, { field: 'promoCode' });
       composed = discounted(gross, answer);
     }
+    // Session-booking-billing-address rules 2-3 — the invoice's address is asked only when something is due; a connector older than the « Facturation » group sends none, and the placeholder covers it.
+    let billed = null;
+    if (composed.dueCents > 0 && request.billing !== undefined) {
+      billed = readBilling(request.billing, { name: false });
+      if (!billed.ok) return refuse('BILLING_INVALID', billed.message, 400, { field: billed.field });
+    }
     const visitor = request.visitor || {};
     const heldUntil = new Date(now().getTime() + HOLD_MINUTES * 60 * 1000);
     let created;
@@ -407,6 +414,7 @@ function createPublicSessionService({
           heldUntil,
           promoCode: answer ? answer.code : null,
           discountCents: answer ? composed.discount.cents : 0,
+          billing: billed ? billed.value : null,
         });
         const slot = offer.hold({
           resourceId: resource.id, date: order.date, start: order.startTime, end: order.endTime, ref: holdRefOf(order), minutes: HOLD_MINUTES, customerChannel: true, now: now(),
@@ -774,6 +782,7 @@ function createPublicSessionService({
       channel: 'site',
       customerChannel: true,
       terms: order.termsVersionId ? { versionId: order.termsVersionId, ip: order.ip, userAgent: order.userAgent } : null,
+      billing: order.billing ? JSON.parse(order.billing) : null,
       acceptedTotalCents: composed.totalCents,
       ...(composed.discount ? { discount: { cents: composed.discount.cents, label: composed.discount.label } } : {}),
       weekendWindow: composed.weekendWindow,

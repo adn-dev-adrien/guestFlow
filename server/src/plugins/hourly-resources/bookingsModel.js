@@ -895,6 +895,8 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
       resource,
       breakdown,
       clientIdentity,
+      // Session-booking-billing-address rule 7 — the country the guest typed on the site; a booking without one is French.
+      countryCode: text(row.billingCountry) || 'FR',
       who: { ...person, clientId: sameIdentity || knownQontoClient || null, ...address },
     };
   }

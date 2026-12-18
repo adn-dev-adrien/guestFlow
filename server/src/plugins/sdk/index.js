@@ -133,6 +133,7 @@ const CORE_MODULES = Object.freeze({
   // hourly-resources — the resources, the stays and their sessions stay core tables (phase 3c rule 16)
   invoiceMail: '../../domains/emails/utils/invoiceMail', // `isValidEmail` / `attachmentName` / `factsOf` / `preview`: the manual `outside_invoice` e-mail of an invoice (online-sale-invoices rules 26-28, SDK 2.60.0)
   emailAddress: '../../shared/emailAddress', // `isValidEmailAddress`: the one e-mail check a client record is written with, so a front door refuses what `clients.findOrCreate` would throw on (outside-booking-client-record rule 11, SDK 2.72.0)
+  billingAddress: '../../shared/billingAddress', // `readBilling(raw, { name })` / `COUNTRIES`: the billing details a site form asks, judged once for every seller plugin (session-booking-billing-address rule 3)
   promoCodes: '../../domains/pricing/utils/promoCodes', // `judge` / `hold` / `confirm` / `release` / `targets`: what a seller plugin asks to discount a sale with a promo code, whichever plugin judges the codes (promo-codes rule 19, SDK 2.78.0)
   quoteTransferMatching: '../../domains/devis/utils/quoteTransferMatching', // `decide` / `confirm` / `recordPaid` / `announce`: what a bank credit says about an open devis and the one entry point that turns a devis paid by transfer into a reservation (quote-full-or-installments rules 16-20, SDK 2.80.0)
   localDate: '../../shared/localDate', // `localIsoDate` / `localHourMinute`: the day and the time of day on the server's clock, the operator's own (resource-ignition-and-session-push rule 10, SDK 2.76.0)

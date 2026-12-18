@@ -435,8 +435,8 @@ function createModel(database) {
   }
 
   // Rule 12 — what an online booking completes on a record it reuses: the phone and the language when the record has none,
-  // and the first / last name typed when they differ from the record's (case, accents and spacing ignored). Nothing else is written.
-  function fillEmpty(id, fields = {}, { source = { type: 'online' }, rename = false } = {}) {
+  // and the first / last name typed when they differ from the record's (case, accents and spacing ignored). The billing `address`, when given, replaces the record's. Nothing else is written.
+  function fillEmpty(id, fields = {}, { source = { type: 'online' }, rename = false, address = null } = {}) {
     return database.transaction(() => {
       const before = findById(id);
       if (!before) return null;
@@ -453,6 +453,15 @@ function createModel(database) {
           sets.firstName = firstName;
           sets.lastName = lastName;
         }
+      }
+      // Session-booking-billing-address rule 6 — the address the guest typed REPLACES the record's; the number and the legacy line are emptied so the invoice reads one street.
+      const street = address ? sentenceCase(address.street) : '';
+      const postalCode = address ? String(address.postcode || '').trim() : '';
+      const city = address ? sentenceCase(address.city) : '';
+      if (street && postalCode && city) {
+        const same = [['street', street], ['postalCode', postalCode], ['city', city]].every(([k, v]) => String(before[k] || '') === v)
+          && !String(before.streetNumber || '').trim() && !String(before.address || '').trim();
+        if (!same) Object.assign(sets, { street, postalCode, city, streetNumber: '', address: '' });
       }
       const columns = Object.keys(sets);
       if (columns.length === 0) return before;
