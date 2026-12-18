@@ -15,6 +15,7 @@
 const sdk = require('../../sdk');
 const labels = require('../orderLabels');
 const { parisDate } = require('../currentStay');
+const { isObject } = require('./inputShape');
 
 const { isReceptionOnly } = sdk.coreModule('roles');
 const { sasLockReason } = sdk.coreModule('sasEditWindow');
@@ -46,7 +47,6 @@ const fail = (res, status, code, error, extra = {}) => res.status(status).json({
 // One namespace per kind: a resource keyed by its id never meets an option of the same id (audit item 10).
 const KEY_PREFIX = Object.freeze({ resource: 'res', breakfast: 'brk' });
 const lineKeyOf = (line) => `${KEY_PREFIX[line.kind] || 'opt'}:${Number(line.id)}`;
-const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
 
 // « 2 × Petit déjeuner » for an article sold by the unit, the bare title for a bath (its hours are the delivery).
 const summaryOf = (line) => (line.kind === 'option' ? `${Number(line.quantity)} × ${line.title}` : line.title);
