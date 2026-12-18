@@ -28,9 +28,6 @@ export default function PropertiesPage() {
     reload,
   } = useCrudResource({
     listFn: () => catalogueApi.getProperties(),
-    createFn: (payload) => catalogueApi.createProperty(payload),
-    updateFn: (id, payload) => catalogueApi.updateProperty(id, payload),
-    deleteFn: (id) => catalogueApi.deleteProperty(id),
   });
   const { showError, showSuccess } = useToast();
   const [deleteTarget, setDeleteTarget] = useState(null);
