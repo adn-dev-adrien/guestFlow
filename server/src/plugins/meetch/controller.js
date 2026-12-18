@@ -5,7 +5,7 @@
  */
 
 const sdk = require('../sdk');
-const { buildMeetchClient } = require('./client');
+const { buildMeetchClient, resolveBase } = require('./client');
 const { runMeetchSubscriptionPass, buildStaySnapshot } = require('./subscriptionRunner');
 const {
   round2, totalPercent, workedExample, validMargin, pricingReady,
@@ -129,7 +129,8 @@ function createMeetchController({
         if (raw === null || raw === '') {
           payload.marginPoints = null;
         } else {
-          const n = typeof raw === 'number' || typeof raw === 'string' ? Number(raw) : NaN;
+          // A French comma is accepted: normalised here, at the trust boundary.
+          const n = typeof raw === 'number' ? raw : (typeof raw === 'string' ? Number(raw.trim().replace(',', '.')) : NaN);
           if (!validMargin(n) || round2(n) !== n) return invalid(res, 'marginPoints', 'Marge invalide (0 à 20 points, 2 décimales).');
           payload.marginPoints = n;
         }
@@ -139,7 +140,11 @@ function createMeetchController({
       if (envName === 'production' && !base && !process.env.MEETCH_API_BASE) {
         return invalid(res, 'productionApiBase', 'Adresse de l’API de production requise.');
       }
-      // A key or a base that changes leaves the measured rate stale: it is measured again at the next test.
+      // Another account, environment or address: the chosen product and its measured rate no longer apply.
+      const connectionChanged = (payload.environment !== undefined && payload.environment !== cfg.environment)
+        || (payload.apiKey !== undefined && payload.apiKey !== cfg.apiKey)
+        || (payload.productionApiBase !== undefined && payload.productionApiBase !== cfg.productionApiBase);
+      if (connectionChanged) Object.assign(payload, { productId: '', productLabel: '', meetchRatePercent: '', meetchRateCheckedAt: '' });
       settingsModel.upsert(payload);
       return res.json(settingsView());
     },
@@ -148,13 +153,18 @@ function createMeetchController({
     async testConnection(req, res) {
       const body = req.body || {};
       const stored = currentConfig();
-      const typed = (v, fallback) => (typeof v === 'string' && v.trim() !== '' ? v.trim() : fallback);
+      const refuse = (field, message) => res.status(422).json({ ok: false, code: 'VALIDATION_FAILED', field, message });
       const environment = body.environment === 'production' || body.environment === 'preprod' ? body.environment : stored.environment;
-      const cfg = {
-        environment,
-        apiKey: typed(body.apiKey, stored.apiKey),
-        productionApiBase: typeof body.productionApiBase === 'string' ? cleanUrl(body.productionApiBase) : stored.productionApiBase,
-      };
+      let productionApiBase = stored.productionApiBase;
+      if (typeof body.productionApiBase === 'string') {
+        productionApiBase = cleanUrl(body.productionApiBase);
+        if (productionApiBase && !isHttpsUrl(productionApiBase)) return refuse('productionApiBase', 'Adresse en https:// attendue.');
+      }
+      // The stored key goes only where it was saved for: a typed address never receives it.
+      const sameDestination = resolveBase({ environment, productionApiBase }) === resolveBase(stored);
+      const typedKey = typeof body.apiKey === 'string' ? body.apiKey.trim() : '';
+      if (!typedKey && stored.apiKey && !sameDestination) return refuse('apiKey', 'Clé API requise pour cette adresse.');
+      const cfg = { environment, apiKey: typedKey || stored.apiKey, productionApiBase };
       if (!cfg.apiKey) return res.status(400).json({ ok: false, message: 'Clé API manquante.' });
       try {
         const client = clientFor(cfg);

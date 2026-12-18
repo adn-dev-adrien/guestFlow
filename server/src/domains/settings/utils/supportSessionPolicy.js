@@ -153,7 +153,7 @@ function forbiddenReason(method, rawPath, body = {}, {
   if (path === '/google-calendar/calendar' && !read) return 'credentials';
   if ((path === '/payments/qonto/credentials' || path === '/payments/qonto/connect-provider') && !read) return 'credentials';
   if (path === '/neat/settings' && !read && hasAnyKey(body, NEAT_CREDENTIAL_KEYS)) return 'credentials';
-  if (path === '/meetch/settings' && !read && hasAnyKey(body, MEETCH_CREDENTIAL_KEYS)) return 'credentials';
+  if ((path === '/meetch/settings' || path === '/meetch/test-connection') && !read && hasAnyKey(body, MEETCH_CREDENTIAL_KEYS)) return 'credentials';
   return null;
 }
 

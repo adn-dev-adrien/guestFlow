@@ -65,7 +65,7 @@ is subscribed at Meetch without any manual step once the stay is paid.
    | `productionApiBase` | production base URL, as given by Meetch | `https://…`, no trailing slash stored; required to select `production` |
    | `productId` / `productLabel` | the product sold, picked from `GET /products` | must be in the list just fetched |
    | `meetchRatePercent` / `meetchRateCheckedAt` | Meetch's rate, **measured** (rule 5), not typed | read-only |
-   | `marginPoints` | resale margin, in **points of the insured amount** | number, 0 ≤ m ≤ 20, at most 2 decimals; empty = pricing inactive |
+   | `marginPoints` | resale margin, in **points of the insured amount** | number, 0 ≤ m ≤ 20, at most 2 decimals; a French comma (« 1,5 ») is normalised to a dot by the server; empty = pricing inactive |
    | `documentsUrl` | link to the information notice / IPID given by Meetch | `https://…`; required for the insurance to be offered on the website |
 
    The pre-production base is the documented constant; an environment variable `MEETCH_API_BASE` overrides both
@@ -74,9 +74,15 @@ is subscribed at Meetch without any manual step once the stay is paid.
    `marginPoints`. Until then: `isReady()` is false, no call leaves the server, nothing is subscribed, and the
    plugin card says « identifiants manquants » (setup status). The insurance option then behaves as it does
    today with an unready processor (static tariff of Réglages › Options, hidden while that tariff is 0).
+   Pricing and the offer need the margin and the notice link; **subscribing policies already sold needs only the
+   connection** (key, product, a resolvable base): a missing margin or link never stops the pass.
 4. **« Tester la connexion »** calls `GET /products` with the typed (or stored) key and environment and lists
    the products (title, insurer, policy number). 401/403 → « Clé refusée par Meetch. » (answered `422`, never `401`: the app logs the operator out on a `401` of its own API); timeout or network →
-   « Meetch ne répond pas. » (`502`). Deleted products (`deleted: true`) are not listed.
+   « Meetch ne répond pas. » (`502`). Deleted products (`deleted: true`) are not listed. A typed address passes the
+   same `https://` validation as on save (`422`), and **the stored key serves only the address it was saved for**:
+   a typed address (or environment) that resolves elsewhere needs a typed key (`422` « Clé API requise pour cette
+   adresse. »). Sending a typed key, environment or address to this route is a credential action, refused to a
+   support session like `PUT /meetch/settings`.
 5. **The rate is measured, never typed.** When a product is selected (and on every « Tester la connexion »
    while one is selected), the server calls `pricing/compute` for a reference amount of 1 000 € and stores
    `meetchRatePercent = price / 10` (2 decimals) with the date. It is the figure the card displays; the amount
@@ -87,7 +93,9 @@ is subscribed at Meetch without any manual step once the stay is paid.
    example for a 1 000 € accommodation (`billed`, `premium`, `margin`). While the operator types a margin, the card
    previews the sum locally; the saved figures are the server's.
 7. **Switching environment** keeps both environments' subscriptions apart (rule 13): a pre-production policy
-   never counts as cover in production.
+   never counts as cover in production. A save that changes the environment, the key or the production address
+   clears the product and its measured rate (`productId`, `productLabel`, `meetchRatePercent`,
+   `meetchRateCheckedAt`): the plugin is not ready until a product is picked again.
 
 ### 3.2 Guest price
 
@@ -219,7 +227,7 @@ client-side computation is the live preview of `meetchRatePercent + marginPoints
 | plugin | `server/src/plugins/website-booking/controllers/publicCatalogController.js` | T | Passes the offer to the projection |
 | plugin | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | Same |
 | `utils/` | `server/src/domains/settings/utils/pluginCatalogue.js` | T | Declares `meetch` in the catalogue, its Intégrations tab and display name |
-| `utils/` | `server/src/domains/settings/utils/supportSessionPolicy.js` | T | `PUT /meetch/settings` carrying the key, the environment or the production base is a credential write (support session refused) |
+| `utils/` | `server/src/domains/settings/utils/supportSessionPolicy.js` | T | `PUT /meetch/settings` carrying the key, the environment or the production base is a credential write (support session refused), and so does `POST /meetch/test-connection` carrying one of them |
 | plugin | `server/src/plugins/index.js` | T | Loads the module |
 | plugin | `server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/coreModuleHistory.json` | T | `quotePostProcessors.insuranceOffer` joins the core-module contract (read by website-booking), recorded under `next` |
 
