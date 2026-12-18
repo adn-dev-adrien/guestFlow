@@ -5,6 +5,7 @@
  */
 
 const express = require('express');
+const mailboxReader = require('./mailboxReader');
 
 const MAX_MAILS_PER_PASS = 200;
 const SINCE_DAYS = 30;
@@ -205,14 +206,13 @@ async function readPass({ intakes, settings, readMails, parserVersion = null, no
  * maintenant » share one pass: a second caller joins it), the job, the routes, the home attention and the data line.
  */
 function mount(ctx, { table, path, attention, bootDelayMs, dataLabel, createService, mailboxInfo }) {
-  const sdk = require('./index');
   ctx.migrations(table.migrations);
 
   let model = null;
   const intakes = () => { if (!model) model = table.buildModel(ctx.db); return model; };
   const mailboxConfig = () => {
     const core = ctx.core.settings.mailbox();
-    return { host: sdk.mailbox.resolveImapHost(core.host, ctx.settings.get('imapHost')), port: Number(ctx.settings.get('imapPort') || 993), user: core.user, password: core.password };
+    return { host: mailboxReader.resolveImapHost(core.host, ctx.settings.get('imapHost')), port: Number(ctx.settings.get('imapPort') || 993), user: core.user, password: core.password };
   };
   const service = () => createService({ intakes: intakes(), mailboxConfig });
 
@@ -269,10 +269,10 @@ function mount(ctx, { table, path, attention, bootDelayMs, dataLabel, createServ
   router.post('/run', async (req, res) => {
     try { res.json(await runPass()); } catch (err) { res.status(502).json({ error: err.message }); }
   });
-  router.post('/test-mailbox', async (req, res) => res.json(await sdk.mailbox.testConnection(mailboxConfig())));
+  router.post('/test-mailbox', async (req, res) => res.json(await mailboxReader.testConnection(mailboxConfig())));
   router.get('/mailbox', (req, res) => {
     const cfg = mailboxConfig();
-    res.json({ host: cfg.host, defaultHost: sdk.mailbox.imapHostFor(ctx.core.settings.mailbox().host), port: cfg.port, user: cfg.user, hasPassword: Boolean(cfg.password), lastRunAt: ctx.settings.get('lastRunAt') || null, ...(mailboxInfo ? mailboxInfo() : {}) });
+    res.json({ host: cfg.host, defaultHost: mailboxReader.imapHostFor(ctx.core.settings.mailbox().host), port: cfg.port, user: cfg.user, hasPassword: Boolean(cfg.password), lastRunAt: ctx.settings.get('lastRunAt') || null, ...(mailboxInfo ? mailboxInfo() : {}) });
   });
   // The banner of the fiche, ready to render.
   router.get('/reservation/:reservationId', (req, res) => res.json({ intake: service().blockFor(Number(req.params.reservationId)) }));
