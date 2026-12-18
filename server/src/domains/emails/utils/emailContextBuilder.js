@@ -492,7 +492,7 @@ function buildContext({ reservation, client, property, options = [], resources =
     quoteInstallment3Amount: '', quoteInstallment3DueDate: '', quoteInstallment3Reference: '',
     quoteInstallmentsCount: '', quoteInstallmentsSchedule: '',
     // The single « dates not held » sentence of the quote mail: the stay, the deposit, or either when both options are offered.
-    datesNotHeldNotice: datesNotHeldSentence(isSinglePayment ? 'stay' : offersInstallments ? 'both' : 'deposit', isEn ? 'en' : 'fr'),
+    datesNotHeldNotice: datesNotHeldSentence(offersInstallments ? 'both' : isSinglePayment ? 'stay' : 'deposit', isEn ? 'en' : 'fr'),
   };
   if (offer) {
     quoteOfferVars.quoteFullAmount = money(offer.full.amount);

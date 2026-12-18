@@ -105,3 +105,13 @@ test('an operator\'s own edit is left alone and named', () => {
   assert.deepEqual(result.edited, ['deposit_request']);
   assert.equal(db.prepare('SELECT body FROM email_templates').get().body, mine);
 });
+
+// Rule 28 — a single-payment devis (no acompte) that also offers the installments names both choices, as its PDF does.
+test('rule 28 — a devis without acompte offering installments says « le paiement intégral ou l\'acompte »', () => {
+  const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
+  // date-literal-ok: the clock is injected, fixed dates of a pure schedule computation
+  const devis = { id: 0, kind: 'devis', devisNumber: '2026-12-004', startDate: '2027-03-20', endDate: '2027-03-23', validUntil: '2026-12-20', depositAmount: 0, balanceAmount: 1240, finalPrice: 1240, platform: 'direct', adults: 2 };
+  const build = (settings) => buildContext({ reservation: devis, client: { firstName: 'Pierre' }, property: { name: 'La Granja', nameArticle: 'à', depositEnabled: 0 }, settings, today: '2026-12-13' }); // date-literal-ok: injected clock
+  assert.equal(build({ quoteInstallmentsEnabled: 1 }).vars.datesNotHeldNotice, datesNotHeldSentence('both', 'fr'));
+  assert.equal(build({ quoteInstallmentsEnabled: 0 }).vars.datesNotHeldNotice, datesNotHeldSentence('stay', 'fr'));
+});
