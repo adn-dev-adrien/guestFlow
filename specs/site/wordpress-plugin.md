@@ -243,7 +243,7 @@ remaining the single source of truth for prices, availability, and validation.
     CDN; slices on the page when no Worker starts). The button reads « Vérification… » only when the
     guest submits before it is solved; the request waits out GuestFlow's 3-second minimum, a challenge
     older than 14 minutes is re-fetched, a fresh one is prepared after every send, and a
-    `CHALLENGE_INVALID` other than « missing » is retried once on its own. An answer with
+    `CHALLENGE_INVALID` or `PROOF_INVALID` other than « missing » is retried once on its own. The one implementation is `GF.proof()` of `integrations/wordpress/guestflow-booking/assets/runtime.js`, shared by the booking drawer, the contact form, the gift voucher and the session tunnels ([wordpress-connector-lean-pass.md](wordpress-connector-lean-pass.md) rule 5). An answer with
     `updated: true` reads « Votre demande du <date> a été mise à jour. ». No challenge available (an
     older GuestFlow) → the request goes without one, as before. Review of PR #805
     ([public-request-abuse-and-grouping.md](public-request-abuse-and-grouping.md) rules 20-22): the
@@ -329,7 +329,7 @@ This is a standalone PHP/JS codebase, not part of GuestFlow's Node app. Layout:
 | `integrations/wordpress/guestflow-booking/blocks/calendar/` | C | `integrations/wordpress/guestflow-booking/blocks/calendar/block.json`, `integrations/wordpress/guestflow-booking/blocks/calendar/render.php`, `integrations/wordpress/guestflow-booking/blocks/calendar/editor.js`, `integrations/wordpress/guestflow-booking/blocks/calendar/view.js`, `integrations/wordpress/guestflow-booking/assets/style.css` — availability calendar (build-free, plain JS). |
 | `integrations/wordpress/guestflow-booking/blocks/booking/` | C | Same set — quote→request wizard (the core block). |
 | `integrations/wordpress/guestflow-booking/blocks/properties/` | C | Same set — property list. |
-| `integrations/wordpress/guestflow-booking/assets/runtime.js` | C | Shared helpers; since 2026-10-18 `GF.weekdays()` (rule 19), `GF.dayLabel()` and `GF.uid()` (rule 15), string-error → « unavailable » (rule 18). |
+| `integrations/wordpress/guestflow-booking/assets/runtime.js` | C | Shared helpers and `GF.proof()`, `GF.query`, `GF.isoOf`, `GF.addMonths`, `GF.ok`, `GF.httpsUrl`, `GF.EMAIL_RE`, `GF.scrollTo`, `GF.monthGrid`, `GF.poll` (lean-pass rules 5-6); since 2026-10-18 `GF.weekdays()` (rule 19), `GF.dayLabel()` and `GF.uid()` (rule 15), string-error → « unavailable » (rule 18). |
 | `integrations/wordpress/guestflow-booking/assets/style.css` | C | Shared styles; scoped `box-sizing` (rule 17), container query for narrow blocks (rule 23). Since 2026-10-19: the colour tokens (rule 29), field errors (rule 28), hover gated to fine pointers, day states, sticky bar and wide summary card (widget spec rules 29–33). |
 | `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T (2026-10-19) | `refuseMissing()` / `refuseFromServer()` / `contactField()` (rule 28); calendar states, next availability, sticky bar, summary card (widget spec rules 29–33). |
 | `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` + `languages/guestflow-booking-en_GB.po/.mo` | T (2026-10-19) | 9 strings added (`legendFree`, `legendTaken`, `nextAvailable`, `nextAvailableGo`, `fieldRequired`, `emailInvalid`, `barPickDates`, `barContinue`, `taxIncluded`), `requiredFields` removed. |

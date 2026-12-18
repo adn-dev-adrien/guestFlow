@@ -416,9 +416,7 @@
       print: function () { if (o.print) print(); },
       // Brings the card back into view (a phone: it sits above the form), without animation under reduced motion.
       reveal: function () {
-        if (!node.scrollIntoView) return;
-        var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        node.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+        GF.scrollTo(node);
       },
     };
     paint();

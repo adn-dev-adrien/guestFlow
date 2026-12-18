@@ -52,8 +52,9 @@
         grid.appendChild(card);
         // Enrich with the "from €X/night" teaser from the detail endpoint.
         GF.api('GET', '/properties/' + p.id).then(function (dr) {
-          if (dr.status >= 200 && dr.status < 300 && dr.body && dr.body.data && dr.body.data.fromPricePerNight) {
-            priceEl.textContent = GF.t('from') + ' ' + GF.euro(dr.body.data.fromPricePerNight) + ' ' + GF.t('perNight');
+          var detail = GF.ok(dr);
+          if (detail && detail.fromPricePerNight) {
+            priceEl.textContent = GF.t('from') + ' ' + GF.euro(detail.fromPricePerNight) + ' ' + GF.t('perNight');
           }
         });
       });

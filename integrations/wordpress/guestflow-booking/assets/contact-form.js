@@ -18,9 +18,6 @@
     firstName: 'contactErrFirstName', lastName: 'contactErrLastName', email: 'contactErrEmail', phone: 'contactErrPhone',
     arrival: 'contactErrPast', departure: 'contactErrDeparture', guests: 'contactErrGuests', message: 'contactErrMessage'
   };
-  // GuestFlow refuses a message sent less than 3 s after its challenge was issued, and one older than 15 min.
-  var CHALLENGE_MIN_MS = 3200;
-  var CHALLENGE_REFRESH_MS = 14 * 60 * 1000;
 
   // Today in Europe/Paris as YYYY-MM-DD, the clock the estate lives by (rule 21).
   function parisToday() {
@@ -131,62 +128,8 @@
       return first;
     }
 
-    // ── proof of work, the booking drawer's (rules 2, 29) ────────────────────────────────────────────
-    var proof = null;
-
-    function solveChallenge(c) {
-      return new Promise(function (resolve) {
-        var finished = false;
-        function finish(nonce) { if (!finished) { finished = true; resolve(nonce); } }
-        function onPage() {
-          if (!window.GFPow) { finish(null); return; }
-          var start = 0;
-          (function slice() {
-            var nonce = window.GFPow.search(String(c.salt), Number(c.difficulty), start, 4000);
-            if (nonce !== null) { finish(nonce); return; }
-            start += 4000;
-            setTimeout(slice, 0);
-          })();
-        }
-        try {
-          var worker = new Worker(GF.powWorkerUrl);
-          worker.onmessage = function (e) { worker.terminate(); finish(e.data && e.data.nonce); };
-          worker.onerror = function () { worker.terminate(); onPage(); };
-          worker.postMessage({ salt: c.salt, difficulty: c.difficulty });
-        } catch (e) {
-          onPage();
-        }
-      });
-    }
-
-    function prepareProof() {
-      var entry = { receivedAt: Date.now(), solved: false };
-      entry.promise = GF.api('GET', '/booking-requests/challenge').then(function (res) {
-        var c = res.status >= 200 && res.status < 300 && res.body && res.body.data;
-        if (!c || !c.salt) return null;
-        entry.receivedAt = Date.now();
-        return solveChallenge(c).then(function (nonce) { return nonce ? { challenge: c, nonce: nonce } : null; });
-      }).then(function (p) { entry.solved = true; return p; });
-      proof = entry;
-      return entry;
-    }
-
-    function currentProof() {
-      if (!proof || Date.now() - proof.receivedAt > CHALLENGE_REFRESH_MS) prepareProof();
-      return proof;
-    }
-
-    // The work starts when the form is in front of the visitor or touched, never on a mere page view.
-    function armProof() {
-      function wake() { if (!proof || Date.now() - proof.receivedAt > CHALLENGE_REFRESH_MS) prepareProof(); }
-      root.addEventListener('focusin', wake);
-      root.addEventListener('pointerdown', wake);
-      if (window.IntersectionObserver) {
-        new IntersectionObserver(function (entries) {
-          if (entries.some(function (en) { return en.isIntersecting; })) wake();
-        }).observe(root);
-      }
-    }
+    // The proof of work of the booking drawer (rules 2, 29), shared: GF.proof() in assets/runtime.js.
+    var proof = GF.proof();
 
     // ── sending (rule 25) ────────────────────────────────────────────────────────────────────────────
     function busy(on, label) {
@@ -231,28 +174,23 @@
     }
 
     function send(payload, values, retried) {
-      var entry = currentProof();
-      // « Vérification… » only when the visitor is faster than the worker.
-      if (!entry.solved) busy(true, GF.t('verifying'));
-      entry.promise.then(function (p) {
-        delete payload.challenge;
-        delete payload.nonce;
-        if (p) { payload.challenge = p.challenge; payload.nonce = p.nonce; }
-        busy(true, GF.t('sending'));
-        var wait = p ? Math.max(0, entry.receivedAt + CHALLENGE_MIN_MS - Date.now()) : 0;
-        return new Promise(function (resolve) { setTimeout(resolve, wait); });
+      proof.attach(payload, {
+        // « Vérification… » only when the visitor is faster than the worker.
+        solving: function () { busy(true, GF.t('verifying')); },
+        sending: function () { busy(true, GF.t('sending')); },
       }).then(function () {
         return GF.api('POST', '/contact-messages', payload);
       }).then(function (res) {
         // A challenge is spent whatever the answer: the next send gets a fresh one.
-        prepareProof();
+        proof.spend();
         var refusal = res.body && res.body.error;
-        if (!retried && refusal && refusal.code === 'CHALLENGE_INVALID' && refusal.details && refusal.details[0] && refusal.details[0].issue !== 'missing') {
+        if (!retried && proof.retryable(res)) {
           send(payload, values, true);
           return;
         }
         busy(false);
-        if (res.status >= 200 && res.status < 300 && res.body && res.body.data && res.body.data.received) {
+        var sent = GF.ok(res);
+        if (sent && sent.received) {
           succeeded(values.firstName, values.email);
           return;
         }
@@ -301,7 +239,7 @@
     if (wanted) form.querySelector('input[name="subject"][value="' + wanted + '"]').checked = true;
     syncSubject();
     syncHint();
-    armProof();
+    proof.observe(root);
     form.hidden = false;
   }
 

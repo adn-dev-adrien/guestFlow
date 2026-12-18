@@ -31,11 +31,8 @@
   var POLL_TRIES = 20;
   var PRICE_DEBOUNCE_MS = 300;
   var WIDE_BLOCK = 600;
-  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-  function queryParam(name) {
-    try { return new URLSearchParams(window.location.search).get(name); } catch (e) { return null; }
-  }
+  var EMAIL_RE = GF.EMAIL_RE;
+  var queryParam = GF.query;
 
   var money = GF.voucherMoney;
   var sentenceCase = function (text) { return text.charAt(0).toUpperCase() + text.slice(1); };
@@ -112,7 +109,7 @@
     container.appendChild(GF.el('div', { class: 'gf-loading' }, GF.t('loading')));
     GF.api('GET', '/gift-vouchers/offer').then(function (res) {
       if (GF.voucherInactive(res)) { GF.voucherHide(container); return; }
-      var offer = res.status >= 200 && res.status < 300 && res.body && res.body.data;
+      var offer = GF.ok(res);
       container.innerHTML = '';
       if (!offer) {
         container.appendChild(GF.el('div', { class: 'gf-error', role: 'status' }, GF.errorMessage(res)));
@@ -559,7 +556,7 @@
       var mine = priceSeq;
       GF.api('POST', '/gift-vouchers/offer/price', composeRequest()).then(function (res) {
         if (mine !== priceSeq) return;
-        var data = res.status >= 200 && res.status < 300 && res.body && res.body.data;
+        var data = GF.ok(res);
         priced = data || null;
         if (promo) promo.outcome({ promo: data && data.promo, promoRefusal: data && data.promoRefusal, promoCodeTargets: offer.promoCodeTargets });
         pricedError = data ? '' : (res.body && res.body.error && res.body.error.message) || GF.errorMessage(res);
@@ -714,7 +711,7 @@
     }
 
     // ── Proof of work: the same challenge the booking request solves (specs/gift-vouchers/gift-vouchers.md rule 15) ──
-    var proof = GF.voucherProof();
+    var proof = GF.proof();
     // The work starts when the form is in front of the visitor or touched, never on a mere page view.
     if (available) proof.observe(root);
 
@@ -759,10 +756,9 @@
         token: orderToken,
         returnPath: window.location.pathname,
       }).then(function (res) {
-        var url = res.status >= 200 && res.status < 300 && res.body && res.body.data && res.body.data.paymentUrl;
-        var safe = false;
-        try { safe = !!url && new URL(url).protocol === 'https:'; } catch (e) { safe = false; }
-        if (!safe) {
+        var paid = GF.ok(res);
+        var url = paid && paid.paymentUrl;
+        if (!GF.httpsUrl(url)) {
           setBusy(false);
           refuse(res.status >= 200 && res.status < 300 ? { status: 0, body: {} } : res);
           return;
@@ -784,8 +780,8 @@
       }).then(function (res) {
         proof.spend(); // a challenge is spent by one request, whatever the answer
         var err = res.body && res.body.error;
-        if (!retried && err && err.code === 'CHALLENGE_INVALID') { createOrder(body, fingerprint, true); return; }
-        var data = res.status >= 200 && res.status < 300 && res.body && res.body.data;
+        if (!retried && proof.retryable(res)) { createOrder(body, fingerprint, true); return; }
+        var data = GF.ok(res);
         if (!data || !data.orderId || !data.token) {
           setBusy(false);
           // A code refused with the order (its window closed since the price, its last use taken): said on the field, the price shown again without it.
@@ -828,7 +824,6 @@
     container.innerHTML = '';
     var box = GF.el('div', { class: 'gf-gv' });
     container.appendChild(box);
-    var tries = 0;
 
     function say(node) { box.innerHTML = ''; box.appendChild(node); }
     function waiting() { say(GF.el('div', { class: 'gf-loading', role: 'status' }, GF.t('gvConfirming'))); }
@@ -906,25 +901,25 @@
     }
 
     function poll() {
-      GF.api('GET', '/gift-vouchers/orders/' + orderId + '?token=' + encodeURIComponent(token)).then(function (res) {
-        if (res.status === 404) { stop('gf-inline-warn', 'gvNotFound'); return; }
-        var order = (res.body && res.body.data) || {};
-        if (order.voucher) {
-          trackReturn('voucher-paid');
-          if (!order.voucher.back) { voucherPage(order, null); return; }
-          GF.api('GET', '/gift-vouchers/offer').then(function (offerRes) {
-            var offer = offerRes.status >= 200 && offerRes.status < 300 && offerRes.body && offerRes.body.data;
-            voucherPage(order, offer && offer.back ? offer.back : null);
-          });
-          return;
-        }
-        if (order.state === 'link-expired') { expired(); return; }
-        if (order.state === 'cancelled' || order.state === 'expired' || order.state === 'failed') { stop('gf-inline-warn', 'gvPaymentFailed'); return; }
-        waiting();
-        tries += 1;
-        if (tries < POLL_TRIES) { setTimeout(poll, POLL_MS); return; }
-        stop('gf-inline-warn', 'gvStillPending');
-      });
+      GF.poll(function () {
+        return GF.api('GET', '/gift-vouchers/orders/' + orderId + '?token=' + encodeURIComponent(token)).then(function (res) {
+          if (res.status === 404) { stop('gf-inline-warn', 'gvNotFound'); return true; }
+          var order = (res.body && res.body.data) || {};
+          if (order.voucher) {
+            trackReturn('voucher-paid');
+            if (!order.voucher.back) { voucherPage(order, null); return true; }
+            GF.api('GET', '/gift-vouchers/offer').then(function (offerRes) {
+              var offer = GF.ok(offerRes);
+              voucherPage(order, offer && offer.back ? offer.back : null);
+            });
+            return true;
+          }
+          if (order.state === 'link-expired') { expired(); return true; }
+          if (order.state === 'cancelled' || order.state === 'expired' || order.state === 'failed') { stop('gf-inline-warn', 'gvPaymentFailed'); return true; }
+          waiting();
+          return false;
+        });
+      }, { every: POLL_MS, tries: POLL_TRIES, onGiveUp: function () { stop('gf-inline-warn', 'gvStillPending'); } });
     }
 
     waiting();
