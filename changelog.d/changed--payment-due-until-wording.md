@@ -1,0 +1,2 @@
+- Every payment date reads « jusqu'au » (EN « due by ») instead of « avant le » / « before »: payment e-mails, quote schedule, devis PDF, fiche and ledger labels, reconciliation line, WordPress connector.
+- The quote e-mail and the devis PDF say once that the dates are not held until the first payment is made (« Tant que l'acompte n'est pas réglé, vos dates ne sont pas bloquées… »), with « le séjour » or « le paiement intégral ou l'acompte » when it applies.

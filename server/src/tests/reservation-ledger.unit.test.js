@@ -63,9 +63,9 @@ test('rule 2 — rows follow the order money moves; complement/notes/refunds onl
 
 test('rule 4 — due, late, paid and single-payment labels, dates JJ/MM with the year only when it differs', () => {
   const due = buildLedger({ row: directRow(), quote: directQuote(), today: TODAY });
-  assert.equal(rowOf(due, 'deposit').stateLabel, 'À percevoir avant le 26/10/2026');
+  assert.equal(rowOf(due, 'deposit').stateLabel, 'À percevoir jusqu\'au 26/10/2026');
   assert.equal(rowOf(due, 'deposit').tone, 'due');
-  assert.equal(rowOf(due, 'balance').stateLabel, 'À percevoir avant le 22/06');
+  assert.equal(rowOf(due, 'balance').stateLabel, 'À percevoir jusqu\'au 22/06');
 
   const late = buildLedger({ row: directRow(), quote: directQuote(), today: '2026-11-02' });
   assert.equal(rowOf(late, 'deposit').state, 'late');

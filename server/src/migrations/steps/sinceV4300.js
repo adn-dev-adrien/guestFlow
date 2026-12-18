@@ -12,6 +12,8 @@
  * - specs/accounting/stay-invoices.md § 5: `clients.qontoClientId`, the Qonto client made once for a guest and reused by every invoice.
  * - rules 12-13 of the same spec: the money templates gain the bank-transfer block, the site quote its two choices; only a
  *   stored body still equal to the previous shipped copy is rewritten (the template seed is insert-only).
+ * - specs/payments/deposit-blocks-the-dates.md rules 28-29: the payment e-mail templates still holding a shipped « avant le » date or the old
+ *   « dates bloquées » sentence get « jusqu'au » and the single dates sentence (an edited template is left alone and named in the log).
  * - specs/emails/guest-email-sequence.md rule 40: the Wi-Fi blocks leave every stored e-mail template and the `noWifi` /
  *   `wifiParagraph` stay texts are deleted.
  */
@@ -58,6 +60,9 @@ function run(db) {
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run('emails_without_wifi_v1');
     })();
   }
+
+  const { updated } = require('../paymentDueUntilWordingMigration').runPaymentDueUntilWordingMigration(db);
+  if (updated.length) console.log(`[migration:payment-due-until-wording] templates updated (${updated.join(', ')})`);
 }
 
 module.exports = { run };

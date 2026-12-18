@@ -12,7 +12,7 @@ vi.mock('../../../services/paymentsApi', () => ({ __esModule: true, paymentsApi:
 import { paymentsApi } from '../../../services/paymentsApi';
 
 const receipt = (over = {}) => ({
-  key: '7|balance', reservationId: 7, ledgerKey: 'balance', label: 'Solde', expectedCents: 40000, openCents: 40000, anchorDateLabel: 'avant le 18/10', unbounded: false,
+  key: '7|balance', reservationId: 7, ledgerKey: 'balance', label: 'Solde', expectedCents: 40000, openCents: 40000, anchorDateLabel: 'jusqu\'au 18/10', unbounded: false,
   reservation: { id: 7, clientName: 'Luca Rossi', propertyName: 'Estiva', platform: 'direct' }, ...over,
 });
 const payload = (over = {}) => ({

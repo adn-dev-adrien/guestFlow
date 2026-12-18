@@ -75,7 +75,7 @@ test('deposit_request: injects extraContext.paymentLink + the deposit amount int
   assert.equal(r.recipientEmail, 'jean@x.fr');
   assert.match(sent[0].text, /https:\/\/pay\.qonto\/pl_abc/);  // {{paymentLink}} from extraContext
   assert.match(sent[0].text, /90/);                            // {{depositAmount}}
-  assert.match(sent[0].text, /bloque vos dates/i);             // the "blocks the dates" notice
+  assert.match(sent[0].text, /vos dates ne sont pas bloquées/i);             // the "blocks the dates" notice
 });
 
 test('no client email → does not send, returns no-email', async () => {

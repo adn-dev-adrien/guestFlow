@@ -24,6 +24,7 @@
 // The six emails of the guest email sequence live in their own module (specs/emails/guest-email-sequence.md
 // §6.1). The historical constant names stay exported: migrations and tests key on them.
 const SEQUENCE = require('./guestEmailSequenceTemplates');
+const { datesNotHeldSentence } = require('./datesNotHeldSentence');
 
 const ARRIVAL_REMINDER_7D_BODY = SEQUENCE.J7_BODY;
 const ARRIVAL_REMINDER_1D_BODY = SEQUENCE.J2_BODY;
@@ -67,7 +68,7 @@ const DEPOSIT_REQUEST_BODY = [
   '',
   `Payer l'acompte en ligne : {{paymentLink}}${VALID_UNTIL_BLOCK.fr}`,
   '',
-  'Important : le règlement de l\'acompte bloque vos dates. Tant qu\'il n\'est pas payé, les dates restent disponibles et peuvent être réservées par un autre client.',
+  datesNotHeldSentence('deposit', 'fr'),
   '',
   'Pour toute question, répondez simplement à cet email{{#if hasCompanyPhone}} ou appelez-nous au {{companyPhone}}{{/if}}.',
   '',
@@ -92,7 +93,7 @@ const DEPOSIT_REQUEST_BODY_EN = [
   '',
   `Pay the deposit online: {{paymentLink}}${VALID_UNTIL_BLOCK.en}`,
   '',
-  'Important: paying the deposit secures your dates. Until it is paid, the dates remain available and may be booked by another guest.',
+  datesNotHeldSentence('deposit', 'en'),
   '',
   'For any question, simply reply to this email{{#if hasCompanyPhone}} or call us at {{companyPhone}}{{/if}}.',
   '',
@@ -115,7 +116,7 @@ const BALANCE_REQUEST_BODY = [
   '- Montant total du séjour : {{finalPrice}}',
   '- Acompte déjà réglé : {{depositAmount}}',
   '',
-  'Solde à régler : {{balanceAmount}} (avant le {{balanceDueDate}})',
+  'Solde à régler : {{balanceAmount}} (jusqu\'au {{balanceDueDate}})',
   '',
   `Payer le solde en ligne : {{paymentLink}}${VALID_UNTIL_BLOCK.fr}`,
   '',
@@ -137,7 +138,7 @@ const BALANCE_REQUEST_BODY_EN = [
   '- Total stay amount: {{finalPrice}}',
   '- Deposit already paid: {{depositAmount}}',
   '',
-  'Balance to pay: {{balanceAmount}} (before {{balanceDueDate}})',
+  'Balance to pay: {{balanceAmount}} (due by {{balanceDueDate}})',
   '',
   `Pay the balance online: {{paymentLink}}${VALID_UNTIL_BLOCK.en}`,
   '',
@@ -392,7 +393,7 @@ const FULL_REQUEST_BODY = [
   '',
   `Payer en ligne : {{paymentLink}}${VALID_UNTIL_BLOCK.fr}`,
   '',
-  'Important : le règlement bloque vos dates. Tant qu\'il n\'est pas payé, les dates restent disponibles et peuvent être réservées par un autre client.',
+  datesNotHeldSentence('stay', 'fr'),
   '',
   'Pour toute question, répondez simplement à cet email{{#if hasCompanyPhone}} ou appelez-nous au {{companyPhone}}{{/if}}.',
   '',
@@ -416,7 +417,7 @@ const FULL_REQUEST_BODY_EN = [
   '',
   `Pay online: {{paymentLink}}${VALID_UNTIL_BLOCK.en}`,
   '',
-  'Important: paying secures your dates. Until it is paid, they remain available and may be booked by another guest.',
+  datesNotHeldSentence('stay', 'en'),
   '',
   'For any question, simply reply to this email{{#if hasCompanyPhone}} or call us at {{companyPhone}}{{/if}}.',
   '',
@@ -430,7 +431,7 @@ const FULL_REQUEST_BODY_EN = [
 const INSTALLMENT_REQUEST_BODY = [
   'Bonjour {{clientFirstName}},',
   '',
-  'Comme convenu, voici l\'échéance {{installmentNumber}} sur {{installmentCount}} de votre séjour {{propertyWithArticle}} : {{installmentAmount}}, à régler d\'ici le {{installmentDueDate}}.',
+  'Comme convenu, voici l\'échéance {{installmentNumber}} sur {{installmentCount}} de votre séjour {{propertyWithArticle}} : {{installmentAmount}}, à régler jusqu\'au {{installmentDueDate}}.',
   '',
   '{{installmentSchedule}}',
   '',
@@ -608,7 +609,8 @@ const QUOTE_SCHEDULE_OLD = Object.freeze({
     'Paying the deposit secures your dates; without it, they remain open to booking. To choose three instalments, simply pay the deposit with its reference, or let us know.',
   ].join('\n'),
 });
-const QUOTE_SCHEDULE_NEW = Object.freeze({
+// specs/payments/deposit-blocks-the-dates.md rule 28 — the block as shipped until the single dates sentence and « jusqu'au » (swapped by the boot step).
+const QUOTE_SCHEDULE_PREVIOUS = Object.freeze({
   fr: [
     '- Option 2 — En {{quoteInstallmentsCount}} fois :',
     '{{quoteInstallmentsSchedule}}',
@@ -620,10 +622,22 @@ const QUOTE_SCHEDULE_NEW = Object.freeze({
     'Paying the deposit secures your dates; without it, they remain open to booking. To choose the instalments, simply pay the deposit with its reference, or let us know.',
   ].join('\n'),
 });
+const QUOTE_SCHEDULE_NEW = Object.freeze({
+  fr: [
+    '- Option 2 — En {{quoteInstallmentsCount}} fois :',
+    '{{quoteInstallmentsSchedule}}',
+    'Pour choisir le paiement en plusieurs fois, réglez simplement l\'acompte avec son libellé, ou dites-le-nous.',
+  ].join('\n'),
+  en: [
+    '- Option 2 — {{quoteInstallmentsCount}} instalments:',
+    '{{quoteInstallmentsSchedule}}',
+    'To choose the instalments, simply pay the deposit with its reference, or let us know.',
+  ].join('\n'),
+});
 
 const QUOTE_CHOICES_FR = [
   '{{#if offersInstallments}}Deux façons de régler :',
-  '- Option 1 — Paiement intégral : {{quoteFullAmount}} avant le {{quoteFullDueDate}} (libellé du virement : {{quoteFullReference}})',
+  '- Option 1 — Paiement intégral : {{quoteFullAmount}} jusqu\'au {{quoteFullDueDate}} (libellé du virement : {{quoteFullReference}})',
   QUOTE_SCHEDULE_NEW.fr,
   '{{/if}}{{#if hasFullPaymentLink}}Payer la totalité en ligne : {{fullPaymentLink}}',
   '{{/if}}{{#if hasDepositInstallmentLink}}Payer l\'acompte en ligne : {{depositInstallmentLink}}',
@@ -632,7 +646,7 @@ const QUOTE_CHOICES_FR = [
 ].join('\n');
 const QUOTE_CHOICES_EN = [
   '{{#if offersInstallments}}Two ways to pay:',
-  '- Option 1 — Full payment: {{quoteFullAmount}} before {{quoteFullDueDate}} (transfer reference: {{quoteFullReference}})',
+  '- Option 1 — Full payment: {{quoteFullAmount}} due by {{quoteFullDueDate}} (transfer reference: {{quoteFullReference}})',
   QUOTE_SCHEDULE_NEW.en,
   '{{/if}}{{#if hasFullPaymentLink}}Pay in full online: {{fullPaymentLink}}',
   '{{/if}}{{#if hasDepositInstallmentLink}}Pay the deposit online: {{depositInstallmentLink}}',
@@ -658,7 +672,7 @@ const INSTALLMENT_UPCOMING_SUBJECT_EN = 'Your next instalment for your stay at {
 const INSTALLMENT_UPCOMING_BODY = [
   'Bonjour {{clientFirstName}},',
   '',
-  'Votre séjour approche à grands pas ! Comme convenu, votre {{installmentLabel}} de {{installmentAmount}} arrive le {{installmentDueDate}}.',
+  'Votre séjour approche à grands pas ! Comme convenu, votre {{installmentLabel}} de {{installmentAmount}} est à régler jusqu\'au {{installmentDueDate}}.',
   '',
   'Vous pouvez la régler comme vous préférez :',
   INSTALLMENT_WAYS_FR,
@@ -670,7 +684,7 @@ const INSTALLMENT_UPCOMING_BODY = [
 const INSTALLMENT_UPCOMING_BODY_EN = [
   'Hello {{clientFirstName}},',
   '',
-  'Your stay is getting close! As agreed, your {{installmentLabel}} of {{installmentAmount}} is due on {{installmentDueDate}}.',
+  'Your stay is getting close! As agreed, your {{installmentLabel}} of {{installmentAmount}} is due by {{installmentDueDate}}.',
   '',
   'You can pay it whichever way suits you:',
   INSTALLMENT_WAYS_EN,
@@ -680,12 +694,12 @@ const INSTALLMENT_UPCOMING_BODY_EN = [
   '{{senderName}}',
 ].join('\n');
 
-const INSTALLMENT_OVERDUE_SUBJECT = 'Rappel : votre {{installmentLabel}} du {{installmentDueDate}}';
-const INSTALLMENT_OVERDUE_SUBJECT_EN = 'Reminder: your {{installmentLabel}} due on {{installmentDueDate}}';
+const INSTALLMENT_OVERDUE_SUBJECT = 'Rappel : votre {{installmentLabel}} à régler jusqu\'au {{installmentDueDate}}';
+const INSTALLMENT_OVERDUE_SUBJECT_EN = 'Reminder: your {{installmentLabel}} due by {{installmentDueDate}}';
 const INSTALLMENT_OVERDUE_BODY = [
   'Bonjour {{clientFirstName}},',
   '',
-  'Sauf erreur de notre part, nous n\'avons pas encore reçu votre {{installmentLabel}} de {{installmentAmount}}, prévue le {{installmentDueDate}}.',
+  'Sauf erreur de notre part, nous n\'avons pas encore reçu votre {{installmentLabel}} de {{installmentAmount}}, à régler jusqu\'au {{installmentDueDate}}.',
   '',
   INSTALLMENT_WAYS_FR,
   'Si votre virement est parti entre-temps, ne tenez pas compte de ce message. Une question ? Répondez simplement à ce mail{{#if hasCompanyPhone}}, ou appelez-nous au {{companyPhone}}{{/if}}.',
@@ -696,7 +710,7 @@ const INSTALLMENT_OVERDUE_BODY = [
 const INSTALLMENT_OVERDUE_BODY_EN = [
   'Hello {{clientFirstName}},',
   '',
-  'Unless we have missed it, we have not yet received your {{installmentLabel}} of {{installmentAmount}}, due on {{installmentDueDate}}.',
+  'Unless we have missed it, we have not yet received your {{installmentLabel}} of {{installmentAmount}}, due by {{installmentDueDate}}.',
   '',
   INSTALLMENT_WAYS_EN,
   'If your transfer has already left, please disregard this message. Any question? Simply reply to this email{{#if hasCompanyPhone}}, or call us on {{companyPhone}}{{/if}}.',
@@ -728,7 +742,7 @@ const SITE_QUOTE_BODY = [
   '',
   'Ce devis est valable jusqu\'au {{validUntil}}.',
   '',
-  'Vos dates ne sont pas encore bloquées : elles le seront {{#if isSinglePayment}}au règlement du séjour{{else}}au règlement de l\'acompte{{/if}}.',
+  '{{datesNotHeldNotice}}',
   '',
   '{{#if hasDepositLink}}Pour confirmer, réglez l\'acompte en ligne ({{paymentLinkAmount}}) : {{paymentLink}}{{/if}}'
     + '{{#if hasFullLink}}Pour confirmer, réglez votre séjour en ligne ({{paymentLinkAmount}}) : {{paymentLink}}{{/if}}'
@@ -757,7 +771,7 @@ const SITE_QUOTE_BODY_EN = [
   '',
   'This quote is valid until {{validUntil}}.',
   '',
-  'Your dates are not held yet: they will be once {{#if isSinglePayment}}the stay is paid{{else}}the deposit is paid{{/if}}.',
+  '{{datesNotHeldNotice}}',
   '',
   '{{#if hasDepositLink}}To confirm, pay the deposit online ({{paymentLinkAmount}}): {{paymentLink}}{{/if}}'
     + '{{#if hasFullLink}}To confirm, pay for your stay online ({{paymentLinkAmount}}): {{paymentLink}}{{/if}}'
@@ -1277,6 +1291,7 @@ const PRE_TRANSFER_BODIES = Object.freeze({
 
 module.exports = {
   QUOTE_SCHEDULE_OLD,
+  QUOTE_SCHEDULE_PREVIOUS,
   QUOTE_SCHEDULE_NEW,
   PRE_TRANSFER_BODIES,
   withBankTransfer,

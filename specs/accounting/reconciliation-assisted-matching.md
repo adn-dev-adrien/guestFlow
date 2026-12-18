@@ -507,7 +507,7 @@ commission are not detected; declaring them (case « after ») moves the amount 
 The interactive mock-ups of the summary page are the reference.
 
 - **Fiche — « Rattacher un virement »** (`FormDialog`, title « Rattacher des virements », full screen on `xs`):
-  1. head: the fiche's open receipts as compact lines « Acompte · 300,00 € · avant le 14/03 »;
+  1. head: the fiche's open receipts as compact lines « Acompte · 300,00 € · jusqu'au 14/03 »;
   2. search field « Nom, date (12/03) ou montant (596,58) » — 16 px font on mobile (no zoom);
   3. « Correspondances probables » — rows: checkbox · amount (tabular) · date · counterparty + reference
      (wrapping, `overflow-wrap:anywhere`) · reason chips « montant exact » / « ±5 € » / « nom » ·

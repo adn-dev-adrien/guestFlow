@@ -115,7 +115,7 @@ function creditsOf(q) {
   const likely = CREDITS.slice(0, 1).filter(hit);
   const others = CREDITS.slice(1).filter(hit);
   return {
-    receipts: [{ key: '7|deposit', label: 'Acompte', openCents: 30000, anchorDateLabel: 'avant le 14/03' }],
+    receipts: [{ key: '7|deposit', label: 'Acompte', openCents: 30000, anchorDateLabel: 'jusqu\'au 14/03' }],
     likely, others: { total: others.length, offset: 0, items: others }, query: { tokens: query ? [query] : [] },
   };
 }

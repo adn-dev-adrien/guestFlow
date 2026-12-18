@@ -47,9 +47,9 @@ default) and sees the schedule the guest will receive before sending it.
    validité du devis : paiement intégral seulement. » and the devis offers the paiement intégral only.
 5. Switch on and eligible: the block shows the schedule computed **by the server from the draft** (the live quote's
    `paymentOffer.installments`, the saved devis's until the first quote answers — it follows the switch and the stepper
-   without a save; one helper, `devisPaymentOffer`, serves both): per row its name, due date, amount and transfer reference, then « Le règlement de
-   l'acompte bloque les dates ; sans lui, elles restent ouvertes à la réservation. » Switch off: one line « Paiement
-   intégral : X € avant le <date> » with its reference.
+   without a save; one helper, `devisPaymentOffer`, serves both): per row its name, due date, amount and transfer reference, then the dates sentence of
+   [deposit-blocks-the-dates.md](deposit-blocks-the-dates.md) rule 28 (« Tant que l'acompte n'est pas réglé, vos dates ne sont pas bloquées… »). Switch off: one line « Paiement
+   intégral : X € jusqu'au <date> » with its reference (rule 29).
 6. A note under the switch says why it is in that state: « Suit le réglage général. », « Réglage général coupé : à
    activer ici pour ce devis. », or, on a devis already sent whose switch or count was changed since (the saved offer
    differs from `quoteOfferSnapshot`), « Le client a la version envoyée : renvoyer le devis. » Changing them after the

@@ -122,7 +122,7 @@ async function pay(req, res) {
 
 // Minimal, non-PII recap of a confirmed booking. When only the acompte was collected online (deposit
 // mode: balancePaid=0 with a positive balance), a `payment` block surfaces the balance still due so the
-// success page can show « Acompte payé — solde à régler avant le … ».
+// success page can show « Acompte payé — solde à régler jusqu'au … ».
 function recap(reservationRow) {
   const propertyName = (publicPaymentControllerModel.findPropertiesById(db, reservationRow.propertyId) || {}).name || '';
   const finalPrice = Number(reservationRow.finalPrice || 0);

@@ -93,7 +93,7 @@ next to the field.
 
    | State | Label | Tone |
    |---|---|---|
-   | due, deadline ahead | « À percevoir avant le 23/08 » | `due` |
+   | due, deadline ahead | « À percevoir jusqu'au 23/08 » | `due` |
    | due, deadline passed | « En retard depuis le 23/08 » | `late` |
    | due, no deadline (complement) | « À percevoir à l'arrivée » / « … au départ » | `due` |
    | paid | « Perçu le 12/08 · <origine> » | `done` |
@@ -1054,7 +1054,7 @@ Row shape:
 
 ```json
 { "key": "balance", "label": "Solde", "amount": 614.4, "state": "due", "tone": "due",
-  "stateLabel": "À percevoir avant le 22/06", "action": { "kind": "mark", "label": "Marquer perçu" },
+  "stateLabel": "À percevoir jusqu'au 22/06", "action": { "kind": "mark", "label": "Marquer perçu" },
   "amountEdit": { "editable": true, "min": 26.4, "max": 866.4, "reason": null },
   "detail": { "link": { "status": "open", "label": "Lien envoyé le 15/10 · 614,40 €" } } }
 ```

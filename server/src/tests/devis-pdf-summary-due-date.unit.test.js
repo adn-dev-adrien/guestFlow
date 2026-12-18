@@ -20,7 +20,7 @@ async function sizesOfDueDates(lang, due) {
   const realText = PDFDocument.prototype.text;
   const sizes = [];
   PDFDocument.prototype.text = function patched(text, ...rest) {
-    if (/^(due by|avant le)/.test(String(text))) sizes.push({ size: this._fontSize, fits: this.widthOfString(String(text)) });
+    if (/^(due by|jusqu'au)/.test(String(text))) sizes.push({ size: this._fontSize, fits: this.widthOfString(String(text)) });
     return realText.call(this, text, ...rest);
   };
   try {

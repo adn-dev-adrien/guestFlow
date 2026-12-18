@@ -58,7 +58,7 @@ export const ficheCredit = (over = {}) => ({
 });
 
 export const ficheCreditsPayload = (over = {}) => ({
-  receipts: [{ key: '7|deposit', label: 'Acompte', openCents: 30000, anchorDateLabel: 'avant le 14/03' }],
+  receipts: [{ key: '7|deposit', label: 'Acompte', openCents: 30000, anchorDateLabel: 'jusqu\'au 14/03' }],
   likely: [ficheCredit()],
   others: { total: 1, offset: 0, items: [ficheCredit({ transactionId: 'tx-2', amountCents: 5000, remainingCents: 5000, dateLabel: '03/06', counterparty: 'Intérêts', reference: '', reasons: [] })] },
   query: { tokens: [] },

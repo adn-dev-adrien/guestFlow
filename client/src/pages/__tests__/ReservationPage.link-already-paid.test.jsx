@@ -59,7 +59,7 @@ const paidBooked = () => Object.assign(new Error(PAID_BOOKED), { error: 'LINK_AL
 const NONE = { editable: false, mode: 'none', min: null, max: null, reason: null };
 const LEDGER = {
   rows: [{
-    key: 'balance', label: 'Solde', amount: 210, state: 'due', tone: 'due', stateLabel: 'À percevoir avant le 26/10',
+    key: 'balance', label: 'Solde', amount: 210, state: 'due', tone: 'due', stateLabel: 'À percevoir jusqu\'au 26/10',
     action: { kind: 'mark', label: 'Marquer perçu' }, amountEdit: NONE,
     detail: { link: { label: 'Lien expiré le 28/10 à 10:00', resend: { type: 'balance', label: 'Renvoyer la demande' } } },
   }],

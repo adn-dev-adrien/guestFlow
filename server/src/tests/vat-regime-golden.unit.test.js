@@ -62,6 +62,8 @@
 // On 2026-12-15 for `finance/dashboard/2025..2028` and `finance/detail/2028/properties`: the comparison reads the months up to the
 // current one (specs/accounting/finance-channels-and-stays.md rule 1): `comparison.span` added (null on these windows), and the 2028
 // exercise, wholly to come on the fixture, compares nothing (`notStarted`, no change); no figure moved (checked key by key).
+// On 2026-12-18 for `pdf/201` and `pdf/202` (specs/payments/deposit-blocks-the-dates.md rules 28-29): the devis PDF says « jusqu'au » / « Due by » before a payment date and
+// prints the one « dates not held » sentence; only those lines moved (checked line by line).
 // `GOLDEN_UPDATE=1` rewrites the capture, which is only ever legitimate on that code (Lot 0).
 
 const test = require('node:test');

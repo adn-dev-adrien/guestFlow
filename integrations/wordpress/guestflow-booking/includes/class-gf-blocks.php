@@ -212,7 +212,7 @@ final class GF_Blocks
                 'payDeposit'      => __('Payer l’acompte', 'guestflow-booking'),
                 'depositNow'      => __('Acompte à payer maintenant', 'guestflow-booking'),
                 'depositPaid'     => __('Acompte réglé', 'guestflow-booking'),
-                'balanceDueBefore' => __('Solde à régler avant le %s', 'guestflow-booking'),
+                'balanceDueBefore' => __('Solde à régler jusqu’au %s', 'guestflow-booking'),
                 'balanceEmailFollows' => __('Un email vous sera envoyé pour régler le solde à l’échéance.', 'guestflow-booking'),
                 // Planning-card options (specs/site/public-planning-options.md)
                 'toBeScheduled'   => __('À planifier avec l’hôte.', 'guestflow-booking'),

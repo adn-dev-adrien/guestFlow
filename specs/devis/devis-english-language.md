@@ -80,8 +80,8 @@ switched.
    `(N extra hour(s))` in EN.
 9. **Translated tax line.** `${N} pers. × ${M} nuit${s} × ${rate} / pers./nuit` becomes
    `${N} guest(s) × ${M} night(s) × ${rate} / guest / night`.
-10. **Translated deposit/balance/caution rows.** `Acompte`, `À payer avant le DATE`, `Solde`,
-    `Caution`, ` — à remettre le jour de votre arrivée` → `Deposit`, `Due before DATE`,
+10. **Translated deposit/balance/caution rows.** `Acompte`, `À payer jusqu'au DATE`, `Solde`,
+    `Caution`, ` — à remettre le jour de votre arrivée` → `Deposit`, `Due by DATE`,
     `Balance`, `Security deposit`, ` — payable on arrival`.
 11. **Translated footer.** The settings-stored `quoteFooterText` is a single French string
     today. We add a second setting `quoteFooterTextEn` that the operator fills in

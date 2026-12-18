@@ -1,0 +1,1 @@
+- Le relevé des encaissements dit « jusqu'au » devant la date limite d'un règlement.

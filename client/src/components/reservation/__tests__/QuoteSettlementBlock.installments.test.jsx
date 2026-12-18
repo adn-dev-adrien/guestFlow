@@ -33,7 +33,7 @@ test('rules 1, 5 — the switch, the stepper and the server schedule with each t
   expect(screen.getByRole('textbox', { name: 'Nombre d’échéances' })).toHaveValue('3');
   expect(screen.getByText('Acompte')).toBeInTheDocument();
   expect(screen.getByText('Libellé du virement : 2026-12-004 REF3')).toBeInTheDocument();
-  expect(screen.getByText(/Le règlement de l’acompte bloque les dates/)).toBeInTheDocument();
+  expect(screen.getByText(/Tant que l’acompte n’est pas réglé, vos dates ne sont pas bloquées/)).toBeInTheDocument();
 });
 
 test('rule 1 — the stepper moves by one, disabled at 2 and at 6, with its tooltips', () => {
@@ -67,7 +67,7 @@ test('rule 2 — turning the switch off sends 0; the count field disappears with
 test('rule 5 — switch off: one line « Paiement intégral » with its reference, no stepper', () => {
   show({ offered: 0, paymentOffer: offer(0) });
   expect(screen.queryByRole('textbox', { name: 'Nombre d’échéances' })).toBeNull();
-  expect(screen.getByText(/Paiement intégral : .* avant le/)).toBeInTheDocument();
+  expect(screen.getByText(/Paiement intégral : .* jusqu'au/)).toBeInTheDocument();
   expect(screen.getByText('Libellé du virement : 2026-12-004 INTEGRAL')).toBeInTheDocument();
 });
 

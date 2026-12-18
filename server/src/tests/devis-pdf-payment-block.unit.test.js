@@ -43,7 +43,7 @@ test('installments offered, no acompte: Option 1 — Paiement intégral, then Op
   assert.equal(blocks[0].rows.length, 1);
   assert.equal(blocks[0].rows[0].amount, 1240);
   assert.equal(blocks[0].rows[0].reference, '2026-12-004 INTEGRAL');
-  assert.equal(blocks[0].rows[0].note, 'Ce règlement bloque vos dates.');
+  assert.equal(blocks[0].rows[0].note, undefined, 'the dates sentence is said once, under the last block');
   assert.equal(blocks[1].heading, 'Option 2 — En 3 fois');
   assert.deepEqual(blocks[1].rows.map((r) => [r.label, r.amount, r.dueDate, r.reference]), [
     // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
@@ -54,7 +54,7 @@ test('installments offered, no acompte: Option 1 — Paiement intégral, then Op
     ['Solde :', 414, '2027-02-11', '2026-12-004 SOLDE'],
   ]);
   assert.deepEqual(blocks[1].notes, [
-    'Le règlement de l\'acompte bloque vos dates ; sans lui, elles restent ouvertes à la réservation.',
+    'Tant que le paiement intégral ou l\'acompte n\'est pas réglé, vos dates ne sont pas bloquées : elles restent disponibles et d\'autres voyageurs peuvent les réserver.',
     'Pour choisir le paiement en plusieurs fois, réglez simplement l\'acompte avec son libellé, ou dites-le-nous.',
   ]);
 });
@@ -66,7 +66,7 @@ test('no installments offered: Option 1 alone, no heading, no mention of install
   assert.equal(blocks[0].rows.length, 1);
   assert.equal(blocks[0].rows[0].label, 'Paiement intégral :');
   assert.equal(blocks[0].rows[0].reference, '2026-12-004 INTEGRAL');
-  assert.equal(blocks[0].notes, undefined);
+  assert.deepEqual(blocks[0].notes, ['Tant que le séjour n\'est pas réglé, vos dates ne sont pas bloquées : elles restent disponibles et d\'autres voyageurs peuvent les réserver.']);
 });
 
 test('a devis with a stored acompte keeps its acompte and solde rows, each with its reference, and adds the installments as a plain option', () => {

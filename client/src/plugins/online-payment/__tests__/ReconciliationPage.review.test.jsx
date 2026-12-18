@@ -55,7 +55,7 @@ test('rule 14 — cancelling the credit → fiches dialog, then reopening it, ne
 
 test('rule 14 — a successful link closes the dialog and the page keeps drawing', async () => {
   paymentsApi.getReconciliationCandidates.mockResolvedValue({
-    likely: [{ key: '7|balance', reservationId: 7, ledgerKey: 'balance', label: 'Solde', openCents: 21450, expectedCents: 21450, anchorDateLabel: 'avant le 18/10', reservation: { id: 7, clientName: 'Luca Rossi', propertyName: 'Estiva', platform: 'direct' } }],
+    likely: [{ key: '7|balance', reservationId: 7, ledgerKey: 'balance', label: 'Solde', openCents: 21450, expectedCents: 21450, anchorDateLabel: 'jusqu\'au 18/10', reservation: { id: 7, clientName: 'Luca Rossi', propertyName: 'Estiva', platform: 'direct' } }],
     others: { total: 0, offset: 0, items: [] }, query: { tokens: [] },
   });
   paymentsApi.linkReconciliationBatch.mockResolvedValue({ ok: true, marked: [], notWritten: [] });

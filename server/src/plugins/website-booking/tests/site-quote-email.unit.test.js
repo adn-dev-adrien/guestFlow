@@ -275,7 +275,7 @@ test('rules 14, 14b: an acompte devis gets a deposit link at the acompte; an ope
   const mail = sent.find((m) => m.to === 'deposit@example.fr');
   assert.match(mail.text, /Pour confirmer, réglez l'acompte en ligne \(123 €\) : https:\/\/pay\.example\.test\/1/);
   assert.match(mail.text, /Ce lien est valable jusqu'au .+\. Passé ce délai, répondez simplement à ce mail/);
-  assert.match(mail.text, /Vos dates ne sont pas encore bloquées : elles le seront au règlement de l'acompte\./);
+  assert.match(mail.text, /Tant que l'acompte n'est pas réglé, vos dates ne sont pas bloquées/);
 
   const reused = await withProvider(provider, () => siteQuote.resolveLink(id));
   assert.equal(reused.url, link.url);
@@ -300,7 +300,7 @@ test('rule 14: acompte off → a full link and the single-payment sentences', as
   assert.equal(link.amountCents, Math.round(provider.calls[0]));
   const mail = sent.find((m) => m.to === 'single@example.fr');
   assert.match(mail.text, /Pour confirmer, réglez votre séjour en ligne \(\d+(,\d+)? €\) : https:\/\/pay\.example\.test\/1/);
-  assert.match(mail.text, /elles le seront au règlement du séjour\./);
+  assert.match(mail.text, /Tant que le séjour n'est pas réglé, vos dates ne sont pas bloquées/);
   assert.doesNotMatch(mail.text, /trois fois/);
 
   db.prepare('UPDATE properties SET depositEnabled = 0 WHERE id = ?').run(pid);
@@ -368,7 +368,7 @@ test('rule 13: the body follows the spec order, in French and in English', async
   const fr = sent.find((m) => m.to === 'order-fr@example.fr').text;
   const positions = [
     'Bonjour Marie,', 'Vous trouverez votre devis (référence', 'Récapitulatif :', '- Voyageurs : 2 adultes, 1 enfant', 'Ce devis est valable jusqu\'au',
-    'Vos dates ne sont pas encore bloquées', 'Pour confirmer, réglez l\'acompte en ligne', 'Une question, une demande particulière', 'appelez-nous au 04 95 00 00 00', 'À très bientôt,',
+    'vos dates ne sont pas bloquées', 'Pour confirmer, réglez l\'acompte en ligne', 'Une question, une demande particulière', 'appelez-nous au 04 95 00 00 00', 'À très bientôt,',
   ].map((s) => fr.indexOf(s));
   assert.ok(positions.every((p) => p >= 0), `every part is there: ${positions}`);
   assert.deepEqual([...positions].sort((a, b) => a - b), positions, 'in the spec order');
