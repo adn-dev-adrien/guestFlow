@@ -16,8 +16,7 @@ const { paymentsRoutes, qontoWebhook } = require('./routes/payments');
 const { publicRoutes } = require('./routes/public');
 const { registryPublicRoutes, registryRoutes } = require('./routes/registry');
 const { requireOperator } = require('./middleware/requireOperator');
-const { proxySecret, sameOriginWrites } = require('./utils/gf');
-const { sendRooted } = require('./utils/sendRooted');
+const { proxySecret, sameOriginWrites, sendRooted } = require('./utils/gf');
 
 const QONTO_WEBHOOK = '/api/payments/qonto/webhook';
 
