@@ -40,6 +40,7 @@ const { splitComplementBuckets } = require('../utils/complementBuckets');
 const { platformPriceCheck } = require('../../pricing/utils/platformPriceCheck');
 const { touristTaxStale, platformCommissionOdd } = require('../../pricing/utils/fichePricingNotices');
 const { attachLiveCoverage } = require('../utils/storedSummary');
+const { accommodationDetailOf } = require('../../pricing/utils/accommodationDetail');
 const { vatByRateOf } = require('../../pricing/utils/vatRecap');
 const propertiesModel = require('../../catalogue/models/propertiesModel');
 const { getDefaultModel: getTariffJournal } = require('../../pricing/models/tariffChangeJournalModel');
@@ -342,6 +343,8 @@ async function calculatePrice(req, res) {
   if (quote.error) return res.status(quote.status || 400).json({ error: quote.error });
   // specs/pricing/pricing-components.md §3 rule 15 — the fiche prints one VAT line per rate, ready to render.
   quote.vatByRate = vatByRateOf(quote);
+  // Rule 78 of the payment ledger spec — the « Prix hébergement » fold, served with the preview (not by the engine, whose quote stays key for key).
+  quote.accommodationDetail = accommodationDetailOf({ nights: quote.nightlyBreakdown });
   // specs/devis/devis-pdf-and-tourist-tax-fixes.md §3.2 rule 7 reading R32-RES-M1 — the validity date the save will write,
   // for the fiche's « Valide jusqu'au » chip while the edit is unsaved.
   if (!(reservationId > 0) && engineInput.kind === 'devis') quote.validUntil = engineInput.validUntil || null;

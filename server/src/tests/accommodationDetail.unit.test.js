@@ -10,8 +10,8 @@ const { db, controller, createStay, seed, liveQuote, respond, ADMIN } = require(
 const { accommodationDetailOf } = require('../domains/pricing/utils/accommodationDetail');
 
 const NIGHTS = [
-  { date: '2026-12-24', nightNumber: 1, seasonLabel: 'Noël', price: 972 },
-  { date: '2026-12-25', nightNumber: 2, seasonLabel: 'Noël', price: 451 },
+  { date: '2026-12-24', nightNumber: 1, seasonLabel: 'Noël', price: 972 }, // date-literal-ok: a label is a pure function of its date
+  { date: '2026-12-25', nightNumber: 2, seasonLabel: 'Noël', price: 451 }, // date-literal-ok: a label is a pure function of its date
 ];
 
 test('nights only: labelled « Nuit N · jeu. 24/12 · Noël », total = Σ', () => {
@@ -24,6 +24,7 @@ test('nights only: labelled « Nuit N · jeu. 24/12 · Noël », total = Σ', ()
 });
 
 test('the season is omitted when absent', () => {
+  // date-literal-ok: a label is a pure function of its date
   assert.equal(accommodationDetailOf({ nights: [{ date: '2026-12-24', price: 10 }] }).lines[0].label, 'Nuit 1 · jeu. 24/12');
 });
 

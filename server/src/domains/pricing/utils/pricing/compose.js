@@ -12,7 +12,6 @@
  */
 const { roundMoney } = require('../../../../shared/money');
 const { extraGuestNightSeason } = require('./extraGuests');
-const { accommodationDetailOf } = require('../accommodationDetail');
 const { quoteHeadline, summaryCascade } = require('../quoteHeadline');
 const { stayQuote, salePipelineOf, touristTaxFigure: touristTaxSlice } = require('./pipelines');
 const { cleaningSummaryOf } = require('../composedCleaning');
@@ -69,7 +68,6 @@ function shape(ctx) {
     property,
     nights,
     nightlyBreakdown,
-    accommodationDetail: accommodationDetailOf({ nights: nightlyBreakdown }),
     requiredMinNights,
     minNightsRules,
     minNightsBreached,
