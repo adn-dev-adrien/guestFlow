@@ -267,4 +267,19 @@ module.exports = Object.freeze({
     imapHostFor: (...args) => require('./mailboxReader').imapHostFor(...args),
     resolveImapHost: (...args) => require('./mailboxReader').resolveImapHost(...args),
   }),
+  // The shared base of the mail-reading intake plugins: `intakesTable`, `readPass`, `mount`, `summarizeMails`
+  // (specs/plugins/sdk-mail-intake-base.md).
+  get mailIntake() { return require('./mailIntake'); },
+  // A setting mapping logement ids to something names a logement of the core, or one already stored (a deleted
+  // logement's line never blocks a save): a phantom key would bypass a « nothing tied yet » skip and tie a logement
+  // created later to a value nobody chose. `validate: (v) => … || sdk.unknownLogementKey(ctx, 'key')(v)`.
+  unknownLogementKey: (ctx, settingKey) => (raw) => {
+    let map;
+    try { map = JSON.parse(raw || '{}'); } catch { return null; }
+    let stored = {};
+    try { stored = JSON.parse(ctx.settings.get(settingKey) || '{}') || {}; } catch { /* unreadable: nothing exempt */ }
+    const allowed = new Set([...ctx.db.prepare('SELECT id FROM read_properties').all().map((r) => String(r.id)), ...Object.keys(stored)]);
+    // The key as written, never its number: « 01 » is not logement 1 to every reader.
+    return Object.keys(map || {}).some((k) => !allowed.has(k)) ? 'Logement inconnu.' : null;
+  },
 });

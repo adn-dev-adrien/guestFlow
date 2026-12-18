@@ -150,7 +150,7 @@ reader is made once — with no change the operator can see, and no change to an
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin SDK | `server/src/plugins/sdk/mailIntake.js` (planned) | C | `intakesTable`, `readPass`, `mount`, `summarizeMails` (rules 1–9). Names no plugin, table or path (the plugins' `isolation.unit.test.js` scan the whole tree). ~270 lines. |
+| plugin SDK | `server/src/plugins/sdk/mailIntake.js` (planned) | C | `intakesTable`, `readPass`, `mount`, `summarizeMails` (rules 1–9). Names no plugin, table or path (the three plugins' isolation tests scan the whole tree). ~270 lines. |
 | plugin SDK | `server/src/plugins/sdk/index.js` | T | Exposes `mailIntake` (lazy `require`, like `mailbox`) and `unknownLogementKey` (rule 10). |
 | plugin SDK | `server/src/plugins/sdk/version.js` | — | Untouched: the release sets the number (rule 17). |
 | plugin | `server/src/plugins/airbnb-intake/intakesModel.js` | T | One binding: `intakesTable({ table: 'airbnb_intakes', refColumn: 'confirmationCode' })`, re-exported under today's names (`buildModel`, `TABLE_SQL`, `addSenderVerifiedColumn`, `addParserVersionColumn`) for the 46 test references. |
@@ -208,7 +208,7 @@ and no wording changes here. The `{ rent }` of the apply route is no parameter (
 | plugin | `client/src/plugins/airbnb-intake/SettingsSection.jsx` | T | `forwardRef` wrapper: title, intro, `mappingKey: 'listings'`, its three API calls, and its listing field (placeholder « Reconnue : … », trimmed value) as `renderMapping`. ~40 lines. |
 | plugin | `client/src/plugins/gites-de-france-intake/SettingsSection.jsx` | T | Same: `giteNumbers`, digits only, `inputMode: 'numeric'`. ~40 lines. |
 | tests | `client/src/plugins/sdk/__tests__/MailIntakeSettings.test.jsx` (planned) | C | §7. |
-| docs | `docs/architecture/model.mjs` | T | Adds `client/src/plugins/sdk/MailIntakeSettings.jsx` next to `PrintSheetsDialogOnDemand.jsx`. |
+| docs | `docs/architecture/model.mjs` | T | Adds `client/src/plugins/sdk/MailIntakeSettings.jsx` next to `client/src/plugins/sdk/PrintSheetsDialogOnDemand.jsx`. |
 
 The card lives in the **client plugin SDK**, not in the kit (`client/src/components/`): it calls `api` (the
 shell's services), which the kit may not import (`CLAUDE.md` §6.2). Plugin client files may import only their own
@@ -226,7 +226,7 @@ setEntry(propertyId, value), properties, mailbox, error })`, `onDirtyChange`; re
 |---|---|---|
 | **Consumed (existing generic)** | MUI `Card`, `TextField`, `Switch`, `Button`; `displayDate` | As today. |
 | **Created (new generic)** | `MailIntakeSettings` | Generic over any mail-reading intake plugin; two users at once. |
-| **Specific (kept feature-local)** | each `IntakeBanner.jsx`, `IntakeAlert.jsx`, the mapping field | Their frames are already shared (`IntakeBanner`, `AttentionCard`, `ReservationLinkLine`); what remains is per-platform content. |
+| **Specific (kept feature-local)** | each plugin's own banner and alert components, the mapping field | Their frames are already shared (`IntakeBanner`, `AttentionCard`, `ReservationLinkLine`); what remains is per-platform content. |
 
 `booking-intake`'s client parts do not join: its settings are a userscript and a secret, not a mailbox.
 
