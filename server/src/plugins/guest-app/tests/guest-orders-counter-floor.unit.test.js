@@ -6,7 +6,7 @@ const { MIGRATIONS } = require('../migrations');
 
 const citedViews = (db) => ['reservation_options', 'reservation_resources', 'reservation_custom_options'].forEach((t) => db.exec(`CREATE VIEW read_${t} AS SELECT * FROM ${t}`));
 
-const run = (db) => MIGRATIONS.filter((m) => m.name !== 'establishment_shared_facts_v1').forEach((m) => m.up(db));
+const run = (db) => MIGRATIONS.forEach((m) => m.up(db));
 
 test('after a reinstall the first order id is above the highest `order:<id>:<n>` a line still cites', () => {
   const db = new Database(':memory:');

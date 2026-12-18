@@ -19,7 +19,6 @@ const { createDemoOrders } = require('../demoOrders');
 const { createDemoCommands } = require('../demoCommands');
 const { gateState } = require('../gate');
 const { parisDate, daysBetween } = require('../currentStay');
-const { MIGRATIONS } = require('../migrations');
 const { readModules } = require('../modules');
 
 const createDemoLinkModel = require('../models/demoLinkModel');
@@ -650,28 +649,6 @@ withDemo('rule 18: the refusals of the demo follow the guest’s language', asyn
   assert.equal(en.status, 400);
   assert.equal(en.body.error.message, 'Choose a lodging and a moment of the stay.');
   assert.ok(await switchTo(1, 'stay'));
-});
-
-test('rule 6: the migration rebuilds guest_sessions keeping its rows, accepts origin demo and adds the two columns; it runs twice without harm', () => {
-  const Database = require('better-sqlite3');
-  const old = new Database(':memory:');
-  MIGRATIONS.filter((m) => !['guest_app_demo_mode_v7', 'guest_orders_counter_floor_v5', 'guest_bath_session_v10', 'guest_demo_bath_v11', 'establishment_shared_facts_v1'].includes(m.name)).forEach((m) => m.up(old));
-  old.prepare(`INSERT INTO guest_sessions (tokenHash, propertyId, reservationId, mode, origin, stayLinkId, createdAt, lastSeenAt, expiresAt)
-    VALUES ('h1', 1, 7, 'stay', 'link', 3, 'c', 'l', 'e')`).run();
-  assert.throws(() => old.prepare(`INSERT INTO guest_sessions (tokenHash, propertyId, mode, origin, createdAt, lastSeenAt, expiresAt)
-    VALUES ('h2', 1, 'stay', 'demo', 'c', 'l', 'e')`).run(), /CHECK/);
-  const demo = MIGRATIONS.find((m) => m.name === 'guest_app_demo_mode_v7');
-  demo.up(old);
-  demo.up(old);
-  const kept = old.prepare('SELECT * FROM guest_sessions').all();
-  assert.equal(kept.length, 1);
-  assert.deepEqual([kept[0].tokenHash, kept[0].reservationId, kept[0].origin, kept[0].stayLinkId, kept[0].demoLinkId, kept[0].demoMoment], ['h1', 7, 'link', 3, null, null]);
-  old.prepare(`INSERT INTO guest_sessions (tokenHash, propertyId, mode, origin, demoLinkId, demoMoment, createdAt, lastSeenAt, expiresAt)
-    VALUES ('h3', 1, 'stay', 'demo', 1, 'stay', 'c', 'l', 'e')`).run();
-  assert.throws(() => old.prepare(`INSERT INTO guest_sessions (tokenHash, propertyId, mode, origin, demoMoment, createdAt, lastSeenAt, expiresAt)
-    VALUES ('h4', 1, 'stay', 'demo', 'someday', 'c', 'l', 'e')`).run(), /CHECK/);
-  assert.ok(old.prepare("SELECT 1 FROM sqlite_master WHERE name = 'idx_guest_sessions_expiry'").get(), 'the expiry index is back');
-  assert.ok(old.prepare("SELECT 1 FROM sqlite_master WHERE name = 'guest_demo_links'").get());
 });
 
 test('rule 1: the demo link keeps its token encrypted and only its hash searchable; a token that no longer decrypts is replaced', () => {

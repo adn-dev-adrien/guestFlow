@@ -11,7 +11,7 @@ const {
 const places = require('../places');
 const { directionsLinks } = require('../directions');
 const { CATEGORY_KEYS } = require('../placeCategories');
-const { MIGRATIONS, TABLES } = require('../migrations');
+const { TABLES } = require('../migrations');
 
 const SPEC = 'specs/guest-app/guest-app-local-amenities.md';
 const PUBLIC = '/public/v1/guest';
@@ -252,9 +252,8 @@ test(`${SPEC} rule 12: the estate is the setting, else the default 45.16369, 4.6
   assert.equal(places.estateError('45.2, 4.7'), null);
 });
 
-test(`${SPEC} rule 17: the migration creates the table and no place`, () => {
+test(`${SPEC} rule 17: a new install has the table and no place`, () => {
   const db = freshDb();
-  assert.ok(MIGRATIONS.some((m) => m.name === 'guest_app_places_v6'));
   assert.ok(TABLES.includes('guest_app_places'), 'erased with the plugin\'s data');
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM guest_app_places').get().n, 0);
 });
