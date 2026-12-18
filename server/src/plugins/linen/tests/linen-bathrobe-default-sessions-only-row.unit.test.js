@@ -3,29 +3,22 @@
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const handoutsModule = require('../../../domains/reservations/utils/equipmentHandouts');
 const { createBathrobeUnits } = require('../bathrobeUnits');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, property, option, reservation } = require('../../../tests/testDb');
 
 const ROBE = 70;
 
 function makeDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, propertyId INTEGER, startDate TEXT, endDate TEXT, adults INTEGER DEFAULT 0, teens INTEGER DEFAULT 0);
-    CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, countsAsBathrobe INTEGER DEFAULT 0, displayToClient INTEGER DEFAULT 1);
-    CREATE TABLE reservation_options (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, optionId INTEGER, quantity REAL DEFAULT 1, offered INTEGER DEFAULT 0);
-    CREATE TABLE property_option_defaults (propertyId INTEGER, optionId INTEGER, offered INTEGER DEFAULT 0);
-  `);
-  db.prepare("INSERT INTO options (id, title, countsAsBathrobe, displayToClient) VALUES (?, 'Peignoir', 1, 0)").run(ROBE);
+  const db = testDb();
+  property(db, { id: 10 });
+  option(db, { id: ROBE, title: 'Peignoir', countsAsBathrobe: 1, displayToClient: 0 });
   db.prepare('INSERT INTO property_option_defaults (propertyId, optionId) VALUES (10, ?)').run(ROBE);
   return db;
 }
 const addStay = (db, id, rows) => {
-  db.prepare("INSERT INTO reservations (id, kind, propertyId, startDate, endDate, adults, teens) VALUES (?, 'reservation', 10, '2026-06-01', '2026-06-04', 2, 1)").run(id); // date-literal-ok: nothing compares it with today
+  reservation(db, { id, kind: 'reservation', propertyId: 10, startDate: '2026-06-01', endDate: '2026-06-04', adults: 2, teens: 1 }); // date-literal-ok: nothing compares it with today
   if (rows !== null) db.prepare('INSERT INTO reservation_options (reservationId, optionId, quantity) VALUES (?, ?, ?)').run(id, ROBE, rows);
 };
 

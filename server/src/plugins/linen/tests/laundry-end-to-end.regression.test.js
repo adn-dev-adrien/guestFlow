@@ -20,56 +20,18 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const laundryModel = require('../laundryModel');
 const { buildController } = require('../planningController');
 const { constantSchedule, fakeScheduleModel } = require('./laundry-schedule-fixtures');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, property, reservation } = require('../../../tests/testDb');
 
 // The pick-up also names the drop dates it comes from (specs/linen/linen-laundry-days.md rule 11); these
 // pre-feature assertions are about the quantities.
 const counts = ({ fromTrips, ...quantities }) => quantities;
 
-const DDL = `
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    kind TEXT NOT NULL DEFAULT 'reservation',
-    propertyId INTEGER,
-    startDate TEXT NOT NULL,
-    endDate TEXT NOT NULL,
-    singleBeds INTEGER, doubleBeds INTEGER, babyBeds INTEGER,
-    adults INTEGER DEFAULT 0, teens INTEGER DEFAULT 0,
-    children INTEGER DEFAULT 0, babies INTEGER DEFAULT 0
-  );
-  CREATE TABLE options (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    title TEXT, autoOptionType TEXT,
-    countsAsBedLinen INTEGER NOT NULL DEFAULT 0,
-    countsAsBathroomLinen INTEGER NOT NULL DEFAULT 0,
-    linenIncludesSingle INTEGER NOT NULL DEFAULT 1,
-    linenIncludesDouble INTEGER NOT NULL DEFAULT 1,
-    linenIncludesBaby INTEGER NOT NULL DEFAULT 1,
-    towelLargePerPerson INTEGER NOT NULL DEFAULT 1,
-    towelMediumPerPerson INTEGER NOT NULL DEFAULT 0,
-    towelSmallPerPerson INTEGER NOT NULL DEFAULT 1
-  );
-  CREATE TABLE reservation_options (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    reservationId INTEGER NOT NULL, optionId INTEGER NOT NULL,
-    quantity REAL DEFAULT 1, offered INTEGER DEFAULT 0
-  );
-  CREATE TABLE property_option_defaults (
-    propertyId INTEGER NOT NULL, optionId INTEGER NOT NULL,
-    offered INTEGER NOT NULL DEFAULT 0,
-    PRIMARY KEY (propertyId, optionId)
-  );
-`;
-
 function makeStack({ laundryWeekday = 2, skippedDates = [], extraTrips = [] } = {}) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
+  const db = testDb();
   const model = laundryModel.buildModel(db);
   const laundryScheduleModel = fakeScheduleModel(laundryWeekday);
   // No `laundry_trip_skips` table in this fixture — inject an in-memory stub. Defaults to
@@ -119,13 +81,17 @@ function seedSeeds(db, overrides = {}) {
   return { bedId: Number(bedId), bathId: Number(bathId) };
 }
 
+// A stay needs a property (foreign key); every stay of a scenario shares the first one unless the test names another.
+function ensureProperty(db, id) {
+  if (!db.prepare('SELECT 1 FROM properties WHERE id = ?').get(id)) property(db, { id });
+  return id;
+}
+
 function makeReservation(db, props) {
   const cols = ['kind', 'startDate', 'endDate', 'singleBeds', 'doubleBeds', 'babyBeds', 'adults', 'teens', 'children', 'babies'];
-  const values = cols.map((c) => (props[c] !== undefined ? props[c] : (c === 'kind' ? 'reservation' : 0)));
-  const result = db.prepare(
-    `INSERT INTO reservations (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`
-  ).run(...values);
-  return Number(result.lastInsertRowid);
+  const values = Object.fromEntries(cols.map((c) => [c, props[c] !== undefined ? props[c] : (c === 'kind' ? 'reservation' : 0)]));
+  const first = db.prepare('SELECT MIN(id) AS id FROM properties').get().id;
+  return reservation(db, { ...values, propertyId: first ?? property(db) });
 }
 
 function linkOption(db, reservationId, optionId, quantity = 1) {
@@ -333,6 +299,7 @@ test('END-TO-END: property default of a VISIBLE option does NOT lift an unticked
   });
   // Set the property default. The makeReservation above didn't set propertyId — patch the row
   // directly so the JOIN finds it.
+  ensureProperty(db, 10);
   db.prepare("UPDATE reservations SET propertyId = 10 WHERE startDate = '2026-06-02'").run();
   db.prepare(
     "INSERT INTO property_option_defaults (propertyId, optionId, offered) VALUES (?, ?, 1)"
@@ -362,6 +329,7 @@ test('END-TO-END: explicit reservation_options row STILL wins over the property 
     startDate: '2026-06-02', endDate: '2026-06-04',
     singleBeds: 2, doubleBeds: 1, babyBeds: 3,
   });
+  ensureProperty(db, 10);
   db.prepare("UPDATE reservations SET propertyId = 10 WHERE id = ?").run(r);
   db.prepare(
     "INSERT INTO reservation_options (reservationId, optionId, quantity) VALUES (?, ?, 1)"

@@ -1,17 +1,15 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 // specs/linen/laundry-bath-mat.md rule 13 — the manual line of a laundry trip counts bath mats too: the
 // column is migrated onto existing installs (rows read 0), stored signed, summed over a window like the
 // other types (mega review #5, M4).
 const { MIGRATIONS } = require('../migrations');
 const model = require('../manualAdditionsModel');
+const { testDb } = require('../../../tests/testDb');
 
 function migratedDb() {
-  const db = new Database(':memory:');
-  db.exec("CREATE TABLE migrations (name TEXT PRIMARY KEY, appliedAt TEXT DEFAULT (datetime('now')))");
-  db.exec("CREATE TABLE app_settings (id INTEGER PRIMARY KEY)");
+  const db = testDb();
   for (const m of MIGRATIONS.filter((x) => x.name !== 'manual_additions_bath_mats_v1')) {
     try { m.up(db); } catch { /* the settings copy needs the core table: irrelevant here */ }
   }
