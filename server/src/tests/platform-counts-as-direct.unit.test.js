@@ -8,13 +8,11 @@ const Database = require('better-sqlite3');
 const {
   isDirectChannel, setDirectChannels, refreshDirectChannels, registerDirectChannelSql,
 } = require('../domains/catalogue/utils/platformNameFormat');
-const { applyProductisationSchema } = require('./helpers/solioProductisation');
+const { testDb, insertRow } = require('./testDb');
 
 function db() {
-  const d = new Database(':memory:');
-  d.exec("CREATE TABLE platforms (id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL); CREATE TABLE app_settings (id INTEGER PRIMARY KEY)");
-  applyProductisationSchema(d);
-  d.prepare("INSERT INTO platforms (name) VALUES ('direct'), ('lodgify'), ('airbnb')").run();
+  const d = testDb();
+  for (const name of ['direct', 'lodgify', 'airbnb']) insertRow(d, 'platforms', { name });
   return d;
 }
 
@@ -51,6 +49,7 @@ test('the SQL reads follow the same set, read at query time', () => {
 
 test('a database without the column counts `direct` alone', () => {
   const d = new Database(':memory:');
+  // legacy schema: the subject is a platforms table that lacks the countsAsDirect column
   d.exec('CREATE TABLE platforms (id INTEGER PRIMARY KEY, name TEXT)');
   setDirectChannels(['lodgify']);
   refreshDirectChannels(d);

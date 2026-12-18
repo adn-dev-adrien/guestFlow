@@ -1,33 +1,18 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property, reservation } = require('./testDb');
 
 const platformsModel = require('../domains/calendar/models/platformsModel');
 
 // accounting-platform-commission-and-no-deposit.md §3.1 + §7.1.
 // Plain :memory: fixture for the per-platform commission config.
 
-const DDL = `
-  CREATE TABLE ical_sources (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    platformLabel TEXT NOT NULL DEFAULT ''
-  );
-  CREATE TABLE platforms (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT UNIQUE NOT NULL,
-    commissionAccountNumber TEXT,
-    hasVatOnCommission INTEGER NOT NULL DEFAULT 0, commissionPercent REAL NOT NULL DEFAULT 0, color TEXT,
-    payoutDueDays INTEGER NOT NULL DEFAULT 10
-  );
-`;
 
 function freshModel({ seedIcal = [] } = {}) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  for (const label of seedIcal) {
-    db.prepare('INSERT INTO ical_sources (platformLabel) VALUES (?)').run(label);
+  const db = testDb();
+  const propertyId = seedIcal.length ? property(db) : null;
+  for (const [i, label] of seedIcal.entries()) {
+    insertRow(db, 'ical_sources', { propertyId, name: `${label} ${i}`, url: `https://ical.test/${i}`, platformKey: `${label}-${i}`, platformLabel: label });
   }
   // Mirror what database.js does at boot: 'direct' row + seed from iCal labels.
   db.prepare("INSERT OR IGNORE INTO platforms (name) VALUES ('direct')").run();
@@ -101,26 +86,17 @@ test('listAll order: Direct first, then platforms sorted case-insensitively', ()
 });
 
 test('rescan unions ical_sources + reservations.platform (idempotent, returns inserted count)', () => {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE ical_sources (id INTEGER PRIMARY KEY AUTOINCREMENT, platformLabel TEXT NOT NULL DEFAULT '');
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY AUTOINCREMENT, platform TEXT);
-    CREATE TABLE platforms (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT UNIQUE NOT NULL,
-      commissionAccountNumber TEXT,
-      hasVatOnCommission INTEGER NOT NULL DEFAULT 0, commissionPercent REAL NOT NULL DEFAULT 0, color TEXT
-    );
-  `);
-  db.prepare('INSERT INTO ical_sources (platformLabel) VALUES (?)').run('Airbnb');
-  db.prepare('INSERT INTO ical_sources (platformLabel) VALUES (?)').run('Booking');
-  db.prepare('INSERT INTO reservations (platform) VALUES (?)').run('Airbnb');     // duplicate of iCal label
-  db.prepare('INSERT INTO reservations (platform) VALUES (?)').run('Greengo');    // new platform via manual reservation
-  db.prepare('INSERT INTO reservations (platform) VALUES (?)').run('direct');     // excluded (case-insensitive)
-  db.prepare('INSERT INTO reservations (platform) VALUES (?)').run('Direct');     // excluded
-  db.prepare('INSERT INTO reservations (platform) VALUES (?)').run('');           // excluded (empty)
-  db.prepare("INSERT INTO platforms (name) VALUES ('direct')").run();
+  const db = testDb();
+  const propertyId = property(db);
+  for (const label of ['Airbnb', 'Booking']) {
+    insertRow(db, 'ical_sources', { propertyId, name: label, url: `https://ical.test/${label}`, platformKey: label, platformLabel: label });
+  }
+  reservation(db, { platform: 'Airbnb' });     // duplicate of iCal label
+  reservation(db, { platform: 'Greengo' });    // new platform via manual reservation
+  reservation(db, { platform: 'direct' });     // excluded (case-insensitive)
+  reservation(db, { platform: 'Direct' });     // excluded
+  reservation(db, { platform: '' });           // excluded (empty)
+  insertRow(db, 'platforms', { name: 'direct' });
   const model = platformsModel.create(db);
 
   const inserted = model.rescan();

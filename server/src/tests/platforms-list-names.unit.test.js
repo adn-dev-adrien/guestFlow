@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const platformsModel = require('../domains/calendar/models/platformsModel');
+const { testDb, insertRow } = require('./testDb');
 
 // specs/platforms/ical-platforms-in-dropdowns.md — `listNames()` is the single source the UI dropdowns read.
 // It must:
@@ -14,16 +14,8 @@ const platformsModel = require('../domains/calendar/models/platformsModel');
 //   - put 'direct' first, then alphabetical
 
 function freshModel() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE platforms (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT UNIQUE NOT NULL,
-      commissionAccountNumber TEXT,
-      hasVatOnCommission INTEGER NOT NULL DEFAULT 0, commissionPercent REAL NOT NULL DEFAULT 0, color TEXT
-    );
-  `);
-  db.prepare("INSERT INTO platforms (name) VALUES ('direct')").run();
+  const db = testDb();
+  insertRow(db, 'platforms', { name: 'direct' });
   return { db, model: platformsModel.create(db) };
 }
 

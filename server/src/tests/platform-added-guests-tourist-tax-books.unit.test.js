@@ -4,16 +4,12 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs');
-const path = require('path');
-const Database = require('better-sqlite3');
 
 const financeModel = require('../domains/finance/models/financeModel');
 const { localIsoDate } = require('../shared/localDate');
 const { __test: { arrivalComplementDetailFromReservation } } = require('../domains/reservations/models/reservationsModel');
-const { refreshReadViews } = require('../db/readViews');
+const { testDb, insertRow, settings } = require('./testDb');
 
-const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const pad2 = (n) => String(n).padStart(2, '0');
 // The stays live in the PREVIOUS month: D16 lets a tick through only once the stay is over, so a stay on days 1-3 of the
 // current month would be refused on the 1st, 2nd and 3rd (audit R24-S2).
@@ -23,32 +19,12 @@ const m = stayMonth.getMonth() + 1;
 const month = `${year}-${pad2(m)}`;
 const day = (d) => `${year}-${pad2(m)}-${pad2(d)}`;
 
-function ensureColumn(db, table, column, type) {
-  const columns = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
-  if (!columns.includes(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
-}
-
 function seed(stay = {}) {
-  const db = new Database(':memory:');
-  db.exec(SCHEMA);
-  refreshReadViews(db);
-  db.exec(`CREATE TABLE IF NOT EXISTS platforms (id INTEGER PRIMARY KEY, name TEXT)`);
-  for (const [table, column, type] of [
-    ['platforms', 'collectsTouristTax', 'INTEGER'], ['platforms', 'touristTaxRemittedByPlatform', 'INTEGER'],
-    ['reservations', 'platformGrossAmount', 'REAL'], ['reservations', 'platformPaidGuests', 'INTEGER'],
-    ['reservations', 'platformPaidAdults', 'INTEGER'], ['reservations', 'touristTaxDeclaredAt', 'TEXT'],
-    ['reservations', 'touristTaxAddedGuestsAmount', 'REAL NOT NULL DEFAULT 0'],
-    ['reservations', 'touristTaxAddedGuestsDeclaredAt', 'TEXT'], ['reservations', 'touristTaxAddedGuestsAdults', 'INTEGER'],
-    ['reservations', 'touristTaxDeclaredWithAddedAmount', 'REAL'], ['reservations', 'platformPaidOccupants', 'INTEGER'],
-    ['reservations', 'touristTaxFrozenAt', 'TEXT'],
-    ['reservations', 'touristTaxFrozenBaseHt', 'REAL'], ['reservations', 'touristTaxFrozenOccupants', 'INTEGER'],
-    ['reservations', 'touristTaxFrozenUnitAmount', 'REAL'],
-  ]) ensureColumn(db, table, column, type);
-  db.prepare('INSERT OR REPLACE INTO app_settings (id, vatRate) VALUES (1, 10)').run();
-  db.prepare(`INSERT INTO properties (id, name, touristTaxMode, touristTaxPerDayPerPerson, basePriceIncludedGuests, extraGuestPrice)
-              VALUES (1, 'Gite', 'per_day_per_person', 1.2, 4, 0)`).run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
-  db.prepare("INSERT INTO platforms (name, collectsTouristTax, touristTaxRemittedByPlatform) VALUES ('Canal', 1, 0)").run();
+  const db = testDb();
+  settings(db, { vatRate: 10 });
+  insertRow(db, 'properties', { id: 1, name: 'Gite', touristTaxMode: 'per_day_per_person', touristTaxPerDayPerPerson: 1.2, basePriceIncludedGuests: 4, extraGuestPrice: 0 });
+  insertRow(db, 'clients', { id: 1, firstName: 'Jean', lastName: 'Dupont' });
+  insertRow(db, 'platforms', { name: 'Canal', collectsTouristTax: 1, touristTaxRemittedByPlatform: 0 });
   const row = {
     id: 1, kind: 'reservation', clientId: 1, propertyId: 1, startDate: day(1), endDate: day(3), platform: 'Canal',
     adults: 3, touristTaxRate: 1.2, touristTaxTotal: 7.2, finalPrice: 595.2, totalPrice: 595.2,
@@ -57,8 +33,7 @@ function seed(stay = {}) {
     platformGrossAmount: 600, platformPaidGuests: 2, platformPaidAdults: 2, touristTaxAddedGuestsAmount: 2.4,
     ...stay,
   };
-  const keys = Object.keys(row);
-  db.prepare(`INSERT INTO reservations (${keys.join(', ')}) VALUES (${keys.map(() => '?').join(', ')})`).run(...keys.map((k) => row[k]));
+  insertRow(db, 'reservations', row);
   return { db, model: financeModel.buildModel(db) };
 }
 

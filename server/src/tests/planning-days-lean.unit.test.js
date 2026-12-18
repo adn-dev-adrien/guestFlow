@@ -1,11 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const planningDaysModel = require('../domains/calendar/models/planningDaysModel');
 const { buildController } = require('../domains/calendar/controllers/planningController');
 const { toArrivalCard, toDepartureRow, toOccupancyRow, CARD_FIELDS, DEPARTURE_FIELDS, OCCUPANCY_FIELDS } = require('../domains/reservations/utils/upcomingArrivals');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow } = require('./testDb');
 
 // specs/tech/inte-performance.md rules 20 and 22 — what the Planning page and the fiche read of a stay, not
 // the whole fiche (about 5.8 kB per stay, 60 columns and three joined lists).
@@ -20,14 +19,11 @@ const FICHE = {
 };
 
 function days() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'reservation', propertyId INTEGER, clientId INTEGER, startDate TEXT, endDate TEXT, checkInTime TEXT, checkOutTime TEXT);`);
-  db.prepare("INSERT INTO clients VALUES (1, 'Jean', 'Dupont')").run();
-  db.prepare("INSERT INTO properties VALUES (1, 'Gite')").run();
-  db.prepare("INSERT INTO reservations (id, propertyId, clientId, startDate, endDate) VALUES (7, 1, 1, '2026-10-28', '2026-10-30'), (8, 1, 1, '2026-10-26', '2026-10-28')").run();
+  const db = testDb();
+  insertRow(db, 'clients', { id: 1, firstName: 'Jean', lastName: 'Dupont' });
+  insertRow(db, 'properties', { id: 1, name: 'Gite' });
+  insertRow(db, 'reservations', { id: 7, propertyId: 1, clientId: 1, startDate: '2026-10-28', endDate: '2026-10-30' });
+  insertRow(db, 'reservations', { id: 8, propertyId: 1, clientId: 1, startDate: '2026-10-26', endDate: '2026-10-28' });
   const controller = buildController({
     planningDaysModel: planningDaysModel.create(db),
     detailOf: (id) => ({ ...FICHE, id }),
