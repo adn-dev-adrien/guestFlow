@@ -1,0 +1,1 @@
+- Generated promo codes are drawn with the system's cryptographic generator instead of `Math.random`.

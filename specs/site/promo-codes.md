@@ -43,7 +43,7 @@ to pay less. Adding a property, a resource or, later, a new thing sold on the si
 1. **A code** is `{ code, mode: 'percent' | 'amount', value, startsAt, endsAt, maxUses?, targets, note? }`.
    - `code`: 3–20 characters, letters A–Z, digits and `-`, stored upper-case, **unique** among all codes (deleted ones
      included while they have uses); typed case-insensitively on the site, spaces around ignored. « Générer » proposes
-     8 random characters without look-alikes (0/O, 1/I).
+     8 characters without look-alikes (0/O, 1/I), drawn with the system's cryptographic generator (never `Math.random`).
    - `percent`: `0 < value ≤ 90`, at most two decimals. `amount`: `0 < value ≤ 10 000 €`, to the cent.
    - `startsAt < endsAt`, both a **Paris wall-clock** date and time (`YYYY-MM-DD HH:MM`), compared with
      `utils/localDate.js` `localNow()` (server-timezone spec). Start may be in the past (immediate), end may not be.
