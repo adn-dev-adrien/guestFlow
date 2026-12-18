@@ -11,7 +11,7 @@ const NONE = { editable: false, mode: 'none', min: null, max: null, reason: null
 
 export function dueRow(key, label, amount, extra = {}) {
   return {
-    key, label, amount, state: 'due', tone: 'due', stateLabel: 'À percevoir avant le 26/10',
+    key, label, amount, state: 'due', tone: 'due', stateLabel: 'À percevoir jusqu\'au 26/10',
     action: { kind: 'mark', label: 'Marquer perçu' }, amountEdit: NONE, detail: null, ...extra,
   };
 }

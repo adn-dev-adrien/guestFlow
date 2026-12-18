@@ -120,8 +120,11 @@ question or extra request.
     3. Recap: lodging, arrival (date + check-in time), departure (date + check-out time), party,
        options and equipment when there are some, total.
     4. Validity: « Ce devis est valable jusqu'au {{validUntil}}. »
-    5. Dates not held: « Vos dates ne sont pas encore bloquées : elles le seront au règlement de
-       l'acompte. » (single-payment devis: « au règlement du séjour »).
+    5. Dates not held, ONCE in the whole mail (the « Option 2 » block no longer repeats it): the server token
+       `{{datesNotHeldNotice}}` — « Tant que l'acompte n'est pas réglé, vos dates ne sont pas bloquées : elles restent
+       disponibles et d'autres voyageurs peuvent les réserver. » (single-payment devis: « le séjour »; both options
+       offered: « le paiement intégral ou l'acompte »). See [deposit-blocks-the-dates.md](../payments/deposit-blocks-the-dates.md) rule 28.
+       Every payment date of the mail reads « jusqu'au » (rule 29).
     6. How to confirm: the payment link — rules 14–14d.
     6b. Payment in three instalments, only when possible — rule 14e.
     7. Contact: « Une question, une demande particulière (heure d'arrivée, lit bébé, repas…) ?

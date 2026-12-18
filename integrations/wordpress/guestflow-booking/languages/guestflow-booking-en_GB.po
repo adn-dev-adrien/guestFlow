@@ -378,8 +378,8 @@ msgid "Solde"
 msgstr "Balance"
 
 #: includes/class-gf-blocks.php:134
-msgid "Solde à régler avant le %s"
-msgstr "Balance due before %s"
+msgid "Solde à régler jusqu’au %s"
+msgstr "Balance due by %s"
 
 #: includes/class-gf-blocks.php:107
 msgid "Séjour trop court (minimum %d nuits)."

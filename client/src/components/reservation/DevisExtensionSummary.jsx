@@ -24,7 +24,7 @@ function Column({ title, block }) {
       {block.schedule.map((line) => (
         <Box component="span" key={`${line.label}-${line.dueDate}`} sx={{ display: 'block', color: 'text.secondary', fontSize: '0.9em' }}>
           {line.label} <Box component="span" sx={AMOUNT}>{formatCurrency(line.amount)}</Box>
-          {line.dueDate ? ` avant le ${displayDate(line.dueDate)}` : ''}
+          {line.dueDate ? ` jusqu'au ${displayDate(line.dueDate)}` : ''}
         </Box>
       ))}
     </Box>

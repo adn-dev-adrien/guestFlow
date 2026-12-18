@@ -148,7 +148,7 @@ const withdrawnRow = {
 };
 const planLedger = () => ledgerOf([
   dueRow('installment-1', 'Échéance 1/2', 500, { action: null, stateLabel: 'À demander' }),
-  dueRow('installment-2', 'Échéance 2/2', 501.5, { action: null, stateLabel: 'À percevoir avant le 15/05' }),
+  dueRow('installment-2', 'Échéance 2/2', 501.5, { action: null, stateLabel: 'À percevoir jusqu\'au 15/05' }),
   withdrawnRow,
 ]);
 

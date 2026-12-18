@@ -52,12 +52,12 @@ booking is settled by the platform and carries no such promise.
 
 1. **The acompte line carries a mention.** When a direct-channel quote shows an acompte, the PDF prints,
    under the acompte box, in the document's language:
-   - FR — *« Le règlement de l'acompte bloque vos dates : tant qu'il n'est pas payé, elles restent
-     disponibles et peuvent être réservées par un autre client. »*
-   - EN — *« Paying the deposit secures your dates: until it is paid, they remain available and may be
-     booked by another guest. »*
+   - FR — *« Tant que l'acompte n'est pas réglé, vos dates ne sont pas bloquées : elles restent disponibles et
+     d'autres voyageurs peuvent les réserver. »*
+   - EN — *« Until the deposit is paid, your dates are not held: they remain available and other guests may book
+     them. »*
 
-   Wording deliberately mirrors the `deposit_request` email so a guest reads the same sentence twice.
+   _(Wording replaced 2026-12-18, rule 28: the sentence is the same in every e-mail and PDF.)_
 2. **Fixed copy, not a setting.** Both strings live in
    [devisPdfLabels.js](../../server/src/domains/devis/utils/devisPdfLabels.js) like every other PDF literal — no new
    `app_settings` column, no operator input. The existing free-text quote footer is unaffected.
@@ -99,8 +99,8 @@ booking is settled by the platform and carries no such promise.
    balanceDaysBefore`, clamped to the booking day).
 8. **PDF, last-minute case.** With no acompte and a positive balance on a direct channel, the payment
    block prints **one** line — FR « Paiement intégral : », EN « Full payment: » — with the amount, the
-   deadline, and the matching mention (FR *« Le règlement du séjour bloque vos dates : … »* / EN
-   *« Paying for the stay secures your dates: … »*). Calling 100 % of a stay a « solde » when no acompte
+   deadline, and the matching mention (FR *« Tant que le séjour n'est pas réglé, vos dates ne sont pas bloquées : … »* / EN
+   *« Until the stay is paid, your dates are not held: … »*, rule 28). Calling 100 % of a stay a « solde » when no acompte
    ever existed describes nothing.
 9. **Caution row.** Same copy as before in both cases, with one fix found while rendering the English
    quote: its amount was printed at a fixed offset that overprinted the end of a long label
@@ -320,6 +320,28 @@ booking is settled by the platform and carries no such promise.
     the link. *Why:* a direct devis with an acompte outside the window, its acompte link sent, converted before the
     guest paid, then « Supprimer… »: the link was withdrawn and the stay still asked for its acompte, with no link and
     nothing said.
+28. **One sentence about the dates, said once** _(added 2026-12-18, owner decision)_. A payment e-mail or a devis PDF
+    says that the dates are **not held** until the first payment, in ONE sentence, never twice (the site quote mail
+    used to say it in its body and again in its « Option 2 » block; the PDF printed it under the acompte box, again
+    under each choice). FR *« Tant que {l'acompte | le séjour | le paiement intégral ou l'acompte} n'est pas réglé,
+    vos dates ne sont pas bloquées : elles restent disponibles et d'autres voyageurs peuvent les réserver. »*, EN
+    *« Until {the deposit | the stay | the full payment or the deposit} is paid, your dates are not held: they remain
+    available and other guests may book them. »* The subject is the stay for a single-payment quote, both for a quote
+    offering the full payment and the installments, the deposit otherwise. One source: `datesNotHeldSentence(what,
+    lang)` (`server/src/domains/emails/utils/datesNotHeldSentence.js`), read by the PDF labels, the fixed templates
+    (`deposit_request`, `full_request`) and the server token `{{datesNotHeldNotice}}` of the site quote mail (the
+    template engine is single level: three variants stay out of the template). The PDF prints it once, under the
+    last block of « MODALITÉS DE RÈGLEMENT ». *Why:* « bloque vos dates » read as a promise the app did not keep
+    until paid; the guest must know the dates stay on sale.
+29. **A payment date reads « jusqu'au »** _(added 2026-12-18, owner decision)_. A payment is late the day AFTER its due
+    date, so « avant le <date> » was wrong: every payment date shown to the guest or the operator reads « jusqu'au
+    <date> » (« à régler jusqu'au 12 mars 2027 », EN « due by 12 March 2027 ») — e-mails (`balance_request`, the quote
+    choices and schedule lines, `installment_request`, `installment_upcoming`, `installment_overdue`), the devis PDF
+    (« À payer jusqu'au », « Due by », the page-1 summary), the fiche (« À payer jusqu'au », « À percevoir jusqu'au »,
+    the reconciliation line), the quote settlement block and the connector's « Solde à régler jusqu'au ». Past-tense
+    reminders (« dont l'échéance était fixée au », « devait nous parvenir le ») and « En retard depuis le » are left as
+    they are. The boot migration `server/src/migrations/paymentDueUntilWordingMigration.js` swaps each shipped fragment in the
+    stored templates, verbatim only; a template the operator edited is left alone and its `stableKey` is logged.
 
 ---
 
@@ -332,13 +354,15 @@ booking is settled by the platform and carries no such promise.
 | `server/src/domains/payments/utils/` | `server/src/domains/pricing/utils/paymentSchedule.js` | T | New pure `isLastMinuteStay({ bookingDate, startDate, balanceDaysBefore })` (rule 4, threshold inclusive); `resolveBalanceDueDate` gains a caller-set `dueOnValidUntil` flag (rule 7) — the caller decides, because only it knows the channel. |
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | The switch itself: one branch in the direct deposit chain, placed after the override branch (rule 6). |
 | `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisPdf.js` | T | Payment block: mention under the acompte, « Paiement intégral » line + mention when there is no acompte, both gated on `isDirectChannel(full.platform)`. Row drawing factored into one geometry (label-relative amount column, rule 9); the direct/full decision extracted as the pure `__resolvePaymentBlock` for testing. |
-| `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisPdfLabels.js` | T | 3 new keys × FR/EN: `depositSecuresDates`, `fullPaymentLabel`, `fullPaymentSecuresDates`. |
+| `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisPdfLabels.js` | T | `fullPaymentLabel`, and (rule 28) `datesNotHeld(what)` replacing the per-row mentions; `payBefore` / `summaryBefore` read « jusqu'au » / « Due by » (rule 29). |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentRequestService.js` | T | `REQUEST_TEMPLATES.full = 'full_request'`; new pure `resolveRequestType(row, requested)` (rule 10). |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | `full_request` FR/EN + its two key lists (`EVENT_TRIGGERED_STABLE_KEYS`, `PAYMENT_STABLE_KEYS`). |
 | `server/src/domains/payments/controllers/` | `server/src/domains/payments/controllers/paymentsController.js` | T | Stops assuming `deposit` when the request names no type; injects `{{paymentAmount}}` from the link into the email context. Rule 18: `resolveAmountCents('full')` = acompte + solde, `resolveVatComponents('full')` splits the tax like the solde. |
 | `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/ledgerLinks.js`, `server/src/domains/reservations/utils/storedLinkComponents.js`, `server/src/domains/devis/utils/devisQuote.js` | T | Rule 18: the `full` amount (stale-link check, reservation basket, public full payment) = stored acompte + solde. |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentPollRunner.js` | T | Rule 18: a paid `full` link on a reservation records the acompte too when there is one; the amount-changed check reads acompte + solde. |
-| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | New `{{paymentAmount}}` variable, overridden per-send by the sender (rule 13). |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | New `{{paymentAmount}}` variable, overridden per-send by the sender (rule 13); `{{datesNotHeldNotice}}` (rule 28); schedule lines read « jusqu'au » / « due by » (rule 29). |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/datesNotHeldSentence.js` | C | Rule 28: the one « dates not held » sentence, FR/EN, for the deposit, the stay or both. |
+| `server/src/migrations/` | `server/src/migrations/paymentDueUntilWordingMigration.js` | C | Rule 29: boot step swapping the shipped fragments of the stored templates, verbatim only; wired in `server/src/migrations/steps/sinceV4300.js`. |
 | `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js`, `server/src/domains/devis/models/devisScheduleModel.js` | T | `resolvePaymentSchedule` mirrors rule 7 for a stored deposit-less **direct** devis (the enriched fiche and the PDF must not disagree with the engine). |
 | `server/src/domains/payments/utils/` | `server/src/domains/pricing/utils/paymentSchedule.js` | T | Rule 19: pure `owesSinglePaymentByValidity({ startDate, validUntil, balanceDaysBefore })` (the D23 condition) and `devisPromiseDueDate` (the converted single payment's deadline, never before the booking day). |
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Rule 19: the devis branch at the head of the deposit chain; the converted reservation keeps the devis's single payment (`devisPromise`) next to the last-minute switch. |
@@ -408,11 +432,11 @@ precedence.
 ```
 MODALITÉS DE RÈGLEMENT
 ──────────────────────────────────────────────────────────
-▌ Acompte : 129,00 €    À payer avant le 03/09/2026        (amber box, unchanged)
-  Le règlement de l'acompte bloque vos dates : tant qu'il    (8 pt italic, grey)
-  n'est pas payé, elles restent disponibles et peuvent
-  être réservées par un autre client.
-▌ Solde :   307,00 €    À payer avant le 05/10/2026        (grey box, unchanged)
+▌ Acompte : 129,00 €    À payer jusqu'au 03/09/2026        (amber box)
+▌ Solde :   307,00 €    À payer jusqu'au 05/10/2026        (grey box)
+  Tant que l'acompte n'est pas réglé, vos dates ne sont     (8 pt italic, grey, once for the block)
+  pas bloquées : elles restent disponibles et d'autres
+  voyageurs peuvent les réserver.
 ▌ Caution : 500,00 € — à remettre le jour de votre arrivée  (green box, unchanged)
 ```
 
@@ -421,10 +445,10 @@ MODALITÉS DE RÈGLEMENT
 ```
 MODALITÉS DE RÈGLEMENT
 ──────────────────────────────────────────────────────────
-▌ Paiement intégral : 436,00 €   À payer avant le 27/08/2026   (amber box)
-  Le règlement du séjour bloque vos dates : tant qu'il
-  n'est pas payé, elles restent disponibles et peuvent
-  être réservées par un autre client.
+▌ Paiement intégral : 436,00 €   À payer jusqu'au 27/08/2026   (amber box)
+  Tant que le séjour n'est pas réglé, vos dates ne sont pas
+  bloquées : elles restent disponibles et d'autres
+  voyageurs peuvent les réserver.
 ▌ Caution : 500,00 € — à remettre le jour de votre arrivée
 ```
 

@@ -234,7 +234,7 @@ function dueState(deadline, today, stayYear, { platformPayout = false } = {}) {
   return {
     state: 'due',
     tone: 'due',
-    stateLabel: platformPayout ? `Attendu le ${shortDate(d, stayYear)}` : `À percevoir avant le ${shortDate(d, stayYear)}`,
+    stateLabel: platformPayout ? `Attendu le ${shortDate(d, stayYear)}` : `À percevoir jusqu'au ${shortDate(d, stayYear)}`,
   };
 }
 
@@ -396,7 +396,7 @@ function buildLedger({
         state: installment.status === 'paid' ? 'paid' : installment.status === 'late' ? 'late' : 'due',
         tone: TONES[installment.status] || 'due',
         stateLabel: installment.status === 'upcoming'
-          ? `À percevoir avant le ${shortDate(installment.dueDate, stayYear)}`
+          ? `À percevoir jusqu'au ${shortDate(installment.dueDate, stayYear)}`
           : installment.status === 'late'
             ? `En retard depuis le ${shortDate(installment.dueDate, stayYear)}`
             : installment.statusLabel,

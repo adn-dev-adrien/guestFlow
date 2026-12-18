@@ -64,7 +64,7 @@ When the mode is « paiement unique », the site no longer displays Acompte/Sold
    `mode='deposit'`** — in `full` mode they are omitted entirely, so the site cannot display Acompte /
    Solde lines that no longer mean anything (fat backend: display shaping is server-side).
 4. **Site display** (plugin): in `deposit` mode the summary shows « Total », then « Acompte à payer
-   maintenant » and « Solde à régler avant le {balance.dueDate} » ; the submit button reads
+   maintenant » and « Solde à régler jusqu'au {balance.dueDate} » ; the submit button reads
    **« Payer l'acompte »**. In `full` mode: current display (Total only, button « Payer en ligne »).
 5. **`POST /booking-requests/:id/pay`**: the server resolves the mode from the devis's property **at
    pay time**. In `deposit` mode it creates/reuses a **`type='deposit'`** Qonto link whose amount is
@@ -80,7 +80,7 @@ When the mode is « paiement unique », the site no longer displays Acompte/Sold
    link of the devis's mode (`deposit` first, then `full` fallback so an in-flight devis created
    before a toggle flip still resolves). The `confirmed` recap gains, when the reservation's balance
    is not settled: `payment: { mode:'deposit', depositAmount, balanceAmount, balanceDueDate }` so the
-   success page can display « Acompte de X € payé — solde de Y € à régler avant le {date} ».
+   success page can display « Acompte de X € payé — solde de Y € à régler jusqu'au {date} ».
 8. **Balance collection — automatic email + manual button** (decision 2026-07-03):
    - New email template **`balance_request`** (FR/EN), seeded like `deposit_request`: stay recap,
      « Solde à régler : {{balanceAmount}} », the Qonto payment link URL (`{{paymentLink}}`,
@@ -204,9 +204,9 @@ into the `<container>` container (see memory `wp-plugin-deploy-gap`, incident 20
   when not applicable. Confirmation dialog before sending (existing pattern). On `xs` it collapses
   into the existing "…" overflow like other secondary actions.
 - **Site (plugin):** deposit mode summary —
-  « Total 266,05 € / **Acompte à payer maintenant : 76,88 €** / Solde à régler avant le 07/09/2026 :
+  « Total 266,05 € / **Acompte à payer maintenant : 76,88 €** / Solde à régler jusqu'au 07/09/2026 :
   189,17 € » ; bouton « Payer l'acompte ». Success page: « Paiement confirmé — votre réservation est
-  validée ! Acompte de 76,88 € payé. Solde de 189,17 € à régler avant le 07/09/2026 (un email vous
+  validée ! Acompte de 76,88 € payé. Solde de 189,17 € à régler jusqu'au 07/09/2026 (un email vous
   sera envoyé). » Full mode: current copy, no Acompte/Solde lines. The block is already responsive
   (single column on `xs`).
 - **Email `balance_request` (FR):** sujet « Votre solde pour {{propertyName}} » ; corps = récap séjour
@@ -246,5 +246,5 @@ into the `<container>` container (see memory `wp-plugin-deploy-gap`, incident 20
   - A (2026-07-03, proposed): no — the paid-deposit-link condition keeps the automation scoped to
     online-collected deposits; offline flows keep today's manual handling. Revisit if Adrien wants it.
 - Q: `reservation_confirmation` email wording in deposit mode (it currently implies the stay is paid)?
-  - A (proposed): add `{{#if balanceDue}}` block « Solde de {{balanceAmount}} à régler avant le
+  - A (proposed): add `{{#if balanceDue}}` block « Solde de {{balanceAmount}} à régler jusqu'au
     {{balanceDueDate}} » — confirmed at implementation.

@@ -88,7 +88,7 @@ function anchorLabel(receipt) {
   const a = anchorOf(receipt);
   if (!a) return '';
   const short = `${a.slice(8, 10)}/${a.slice(5, 7)}`;
-  return day(receipt.dueDate) && !receipt.paid ? `avant le ${short}` : `attendu le ${short}`;
+  return day(receipt.dueDate) && !receipt.paid ? `jusqu'au ${short}` : `attendu le ${short}`;
 }
 
 /**

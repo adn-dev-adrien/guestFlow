@@ -177,7 +177,7 @@ test('rule 5 — the ledger shows one row per installment instead of the acompte
   assert.equal(ledger.rows[0].state, 'paid');
   assert.equal(ledger.rows[0].paidDate, '2026-10-27');
   assert.match(ledger.rows[0].stateLabel, /Payée le 27\/10 · lien/);
-  assert.match(ledger.rows[1].stateLabel, /^À percevoir avant le 04\/02$/);
+  assert.match(ledger.rows[1].stateLabel, /^À percevoir jusqu'au 04\/02$/);
   assert.equal(ledger.remaining, 667.5, 'reservationSettlement.remainingToPay, no arithmetic of its own');
   assert.equal(ledger.settled, false);
 });

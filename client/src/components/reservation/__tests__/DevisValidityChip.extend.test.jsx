@@ -47,7 +47,7 @@ test('rule 20 — the confirmation shows the new validity, the total and the sch
   );
   expect(screen.getByText(/Valable jusqu'au 03\/11\/2026/)).toBeInTheDocument();
   expect(screen.getByText('Après prolongation')).toBeInTheDocument();
-  expect(screen.getByText(/Paiement intégral/)).toHaveTextContent(/560,00\s?€ avant le 03\/11\/2026/);
+  expect(screen.getByText(/Paiement intégral/)).toHaveTextContent(/560,00\s?€ jusqu'au 03\/11\/2026/);
   expect(screen.getByText(/Solde/)).toHaveTextContent(/377,39/);
   expect(screen.getByText(/non enregistrées/)).toBeInTheDocument();
 });

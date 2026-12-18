@@ -1006,7 +1006,7 @@ export default function PricingSummary({
           </Box>
           {!form.depositDisabled && form.depositDueDate && (
             <Typography variant="caption" color="text.secondary">
-              À payer avant : {displayDate(form.depositDueDate)}
+              À payer jusqu'au : {displayDate(form.depositDueDate)}
             </Typography>
           )}
           {!form.depositDisabled && form.depositPaid && paidBadge('deposit', 'Acompte payé')}
@@ -1034,7 +1034,7 @@ export default function PricingSummary({
           </Box>
           {form.balanceDueDate && (
             <Typography variant="caption" color="text.secondary">
-              À payer avant : {displayDate(form.balanceDueDate)}
+              À payer jusqu'au : {displayDate(form.balanceDueDate)}
             </Typography>
           )}
           {form.balancePaid && paidBadge('balance', 'Solde payé')}

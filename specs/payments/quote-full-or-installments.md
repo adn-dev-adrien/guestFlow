@@ -86,17 +86,17 @@ needed, chases each remaining installment by itself.
    their token labels, fiche card, expected receipts, home page, ledger, links), even with the general acompte off; the
    ones between are « 2e échéance » … (EN: « Deposit », « Balance », « 2nd instalment » …). This holds for every plan,
    2 to 12 installments, born from a devis or from the fiche. The name is derived from the installment's number and the
-   plan's count by one server helper, never stored. *(Amended 2026-12-17, Adrien: the last one was « 3e échéance ».)* It is what holds the dates: the PDF and mails say « Le règlement de l'acompte
-   bloque vos dates ; sans lui, elles restent ouvertes à la réservation. »
+   plan's count by one server helper, never stored. *(Amended 2026-12-17, Adrien: the last one was « 3e échéance ».)* It is what holds the dates: the PDF and mails say it once, in the one sentence of
+   [deposit-blocks-the-dates.md](deposit-blocks-the-dates.md) rule 28 (« Tant que l'acompte n'est pas réglé, vos dates ne sont pas bloquées… »).
 9. The same date rule replaces `direct-installments` rule 10 for a plan created from the fiche: anchor `A`
    = the creation day, the N−1 other installments at `A + round(k·T/N)`. Count still editable 2–12.
 
 ### 3.3 The devis PDF and the quote mail
 
 10. The « MODALITÉS DE RÈGLEMENT » block shows, when installments are offered, **two numbered choices**:
-    - « **Option 1 — Paiement intégral** : X € avant le <A>. Libellé du virement : `<n°> INTEGRAL` »;
+    - « **Option 1 — Paiement intégral** : X € jusqu'au <A> (rule 29 of deposit-blocks-the-dates). Libellé du virement : `<n°> INTEGRAL` »;
     - « **Option 2 — En 3 fois** » with three rows (Acompte / 2e échéance / Solde: amount, date,
-      libellé `<n°> ACOMPTE`, `<n°> ECH2`, `<n°> SOLDE`), the rule-8 sentence, then: « Pour choisir le
+      libellé `<n°> ACOMPTE`, `<n°> ECH2`, `<n°> SOLDE`), the rows' dates read « jusqu'au <date> »; the dates sentence of rule 8 is said once for the whole block (not under each choice), then: « Pour choisir le
       paiement en 3 fois, réglez simplement l'acompte avec son libellé, ou dites-le-nous. »
     Without installments, the block shows Option 1 alone (no « Option 1 » heading). The bank block keeps
     IBAN/BIC. `<n°>` is the devis number (`2026-12-004`).

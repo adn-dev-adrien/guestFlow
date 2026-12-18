@@ -2182,7 +2182,7 @@
       "amount": 604.8,
       "state": "due",
       "tone": "due",
-      "stateLabel": "À percevoir avant le 30/12/2027",
+      "stateLabel": "À percevoir jusqu'au 30/12/2027",
       "action": {
        "kind": "mark",
        "label": "Marquer perçu",

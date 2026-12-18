@@ -24,7 +24,7 @@ const MIN = 2;
 const MAX = 6;
 const DEFAULT = 3;
 const NOTE_ID = 'quote-settlement-note';
-const HOLD_SENTENCE = 'Le règlement de l’acompte bloque les dates ; sans lui, elles restent ouvertes à la réservation.';
+const HOLD_SENTENCE = 'Tant que l’acompte n’est pas réglé, vos dates ne sont pas bloquées : elles restent disponibles et d’autres voyageurs peuvent les réserver.';
 
 function ScheduleRows({ rows }) {
   return (
@@ -71,7 +71,7 @@ export default function QuoteSettlementBlock({ offered = null, count = null, onC
   const schedule = paymentOffer && paymentOffer.installments;
   const fullLine = paymentOffer && paymentOffer.full ? (
     <Box sx={{ mt: 1 }}>
-      <Typography variant="body2">Paiement intégral : {formatCurrency(paymentOffer.full.amount)} avant le {displayDate(paymentOffer.full.dueDate)}</Typography>
+      <Typography variant="body2">Paiement intégral : {formatCurrency(paymentOffer.full.amount)} jusqu'au {displayDate(paymentOffer.full.dueDate)}</Typography>
       {paymentOffer.full.reference && <Typography variant="caption" color="text.secondary">Libellé du virement : {paymentOffer.full.reference}</Typography>}
     </Box>
   ) : null;
