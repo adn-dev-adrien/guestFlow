@@ -68,6 +68,37 @@ function findOptionPriceWithFreeUnits(db, optionId, propertyId) {
   return rowOrUndefined(db, 'SELECT price, freeUnits FROM read_property_option_prices WHERE optionId = ? AND propertyId = ?', optionId, propertyId);
 }
 
+// The lodging's own price rows of every option, by option id — `findOptionPriceWithFreeUnits` for a whole lodging in one read
+// (the first row per option wins, as `.get` returns it). A schema without the freeUnits column falls back to the price-only read.
+function listOptionPricesWithFreeUnits(db, propertyId) {
+  const byOption = new Map();
+  const collect = (rows) => { for (const row of rows) if (!byOption.has(Number(row.optionId))) byOption.set(Number(row.optionId), row); };
+  try {
+    collect(prepared(db, optionsPricedByMoment(db)
+      ? `SELECT p.optionId, p.price, p.freeUnits, (SELECT o.momentPricing = 1 FROM read_options o WHERE o.id = p.optionId) AS byMoment
+        FROM read_property_option_prices p WHERE p.propertyId = ?`
+      : 'SELECT optionId, price, freeUnits FROM read_property_option_prices WHERE propertyId = ?').all(propertyId));
+    return byOption;
+  } catch { /* no freeUnits column or no table: the price-only read below */ }
+  try {
+    collect(prepared(db, optionsPricedByMoment(db)
+      ? `SELECT p.optionId, p.price, (SELECT o.momentPricing = 1 FROM read_options o WHERE o.id = p.optionId) AS byMoment
+        FROM read_property_option_prices p WHERE p.propertyId = ?`
+      : 'SELECT optionId, price FROM read_property_option_prices WHERE propertyId = ?').all(propertyId));
+  } catch { /* no table: no override */ }
+  return byOption;
+}
+
+function listPropertyIdsByOption(db) {
+  const byOption = new Map();
+  for (const row of prepared(db, 'SELECT optionId, propertyId FROM read_property_options ORDER BY propertyId').all()) {
+    const key = Number(row.optionId);
+    if (!byOption.has(key)) byOption.set(key, []);
+    byOption.get(key).push(Number(row.propertyId));
+  }
+  return byOption;
+}
+
 function findOptionPrice(db, optionId, propertyId) {
   if (optionsPricedByMoment(db)) {
     return rowOrUndefined(db, `SELECT p.price, (SELECT o.momentPricing = 1 FROM read_options o WHERE o.id = p.optionId) AS byMoment
@@ -100,6 +131,8 @@ module.exports = {
   findPlatformCommission,
   findOptionPriceWithFreeUnits,
   findOptionPrice,
+  listOptionPricesWithFreeUnits,
+  listPropertyIdsByOption,
   findResourcePriceWithFreeMinutes,
   findPropertyMaxGuests,
   findArticlePrice,

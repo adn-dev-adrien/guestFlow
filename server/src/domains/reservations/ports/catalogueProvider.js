@@ -21,20 +21,21 @@ const { prepared } = settingsProvider;
 function getApplicableOptions(db, propertyId, { keep = null } = {}) {
   const pid = Number(propertyId);
   const options = prepared(db, 'SELECT * FROM read_options ORDER BY title').all();
-  const propStmt = prepared(db, 'SELECT propertyId FROM read_property_options WHERE optionId = ? ORDER BY propertyId');
-  const provider = settingsProvider.create(db);
+  const linkedProperties = settingsProviderModel.listPropertyIdsByOption(db);
+  const overrides = pid > 0 ? settingsProviderModel.listOptionPricesWithFreeUnits(db, pid) : new Map();
   return options
     .map((option) => {
       // Per-property price override (specs/options/per-property-option-prices.md): the effective unit price for
       // this property is the override row when present, else the option's base price. A schema without the
-      // table keeps the base price. A row with price 0 is an explicit free.
-      const settings = provider.for('articles', { propertyId: pid, articleRef: { kind: 'option', id: option.id } });
+      // table keeps the base price. A row with price 0 is an explicit free. Same layering as the `articles` settings
+      // (global = the option's own price, article = the lodging's row), read for the whole lodging at once.
+      const override = settingsProvider.optionOverrideValues(overrides.get(Number(option.id)));
       return {
         ...option,
-        price: Number(settings.price || 0),
+        price: Number((override?.price !== undefined ? override.price : option.price) || 0),
         // specs/pricing/tariff-recipes.md §3.9 rule 52bis — units included in the rate for this property.
-        freeUnits: Math.max(0, Number(settings.freeUnits || 0)),
-        propertyIds: propStmt.all(option.id).map((row) => Number(row.propertyId)),
+        freeUnits: Math.max(0, Number(override?.freeUnits || 0)),
+        propertyIds: linkedProperties.get(Number(option.id)) || [],
       };
     })
     // specs/options/option-property-scope.md §3.3: an option is applicable ONLY to the properties it's explicitly
