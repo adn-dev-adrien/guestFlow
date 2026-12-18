@@ -10,10 +10,6 @@ function findReservationNumberRetiredByPrefix(db, prefix) {
   return db.prepare('SELECT lastIncrement FROM reservation_number_retired WHERE prefix = ?').get(prefix);
 }
 
-function pragmaTableInfo(db) {
-  return db.prepare('PRAGMA table_info(reservations)').all();
-}
-
 function findReservationsById(db, reservationId) {
   return db.prepare('SELECT reservationNumber, kind FROM reservations WHERE id = ?').get(reservationId);
 }
@@ -25,7 +21,6 @@ function updateReservationsReservationNumber(db, generateReservationNumber, rese
 module.exports = {
   listReservationsByReservationNumber,
   findReservationNumberRetiredByPrefix,
-  pragmaTableInfo,
   findReservationsById,
   updateReservationsReservationNumber,
 };

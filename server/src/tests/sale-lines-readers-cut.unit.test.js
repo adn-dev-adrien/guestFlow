@@ -4,15 +4,13 @@
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const db = require('../database');
-const { readsSaleLines, markReadsSaleLines } = require('../domains/reservations/utils/saleLinesReaders');
 const reservationsModel = require('../domains/reservations/models/reservationsModel');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
-test('rule 91 (2026-11-15) — a stay the application books reads its sale lines; a hand-built schema is left as it is', () => {
+test('rule 91 (2026-11-15) — a stay the application books reads its sale lines', () => {
   db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled) VALUES (9771, 'Coupure', 6, 0)").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (9771, 'Alex', 'Coupure')").run();
   db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight, minNights) VALUES (9771, 'Standard', 90, 1)").run();
@@ -24,8 +22,4 @@ test('rule 91 (2026-11-15) — a stay the application books reads its sale lines
   );
   const id = Number((result && (result.lastInsertRowid || result.id)) || db.prepare('SELECT MAX(id) AS id FROM reservations WHERE propertyId = 9771').get().id);
   assert.equal(db.prepare('SELECT readsSaleLines FROM reservations WHERE id = ?').get(id).readsSaleLines, 1);
-  const bare = new Database(':memory:');
-  // legacy schema: the subject is a reservations table without readsSaleLines
-  bare.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY)');
-  assert.equal(markReadsSaleLines(bare, 1), false);
 });

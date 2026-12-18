@@ -17,25 +17,16 @@ const { notDepartureCharge } = require('./departureChargeLines');
 const { parseRemovedLineContribs } = require('../../pricing/utils/removedLineContribsParse');
 const removedLineContribsModel = require('../models/removedLineContribsModel');
 
-const hasColumn = (db) => {
-  try {
-    return removedLineContribsModel.pragmaTableInfo(db).some((column) => column.name === 'removedLineContribs');
-  } catch {
-    return false;
-  }
-};
-
 // The lines of a stay as the contribs see them: key, label, bucket and what each paid bucket holds on it.
 function contribLinesOf(db, reservationId) {
   // Rule 85: an article's first line is keyed `opt:<id>` / `res:<id>` (what the stored contribs were written with), a later sale by its ref.
-  const lineId = (table, alias) => (removedLineContribsModel.tableColumns(db, table).some((c) => c.name === 'lineId') ? `${alias}.lineId, ` : '');
   const keyed = (table, rows) => keyLines(table, rows).map(({ row, key }) => ({ ...row, key }));
   return [
-    ...keyed('reservation_options', removedLineContribsModel.listReservationOptionLines(db, lineId('reservation_options', 'ro'), reservationId))
+    ...keyed('reservation_options', removedLineContribsModel.listReservationOptionLines(db, reservationId))
       .map((line) => ({ ...line, bucket: 'options' })),
     ...removedLineContribsModel.listReservationCustomOptionLines(db, notDepartureCharge(db), reservationId)
       .map((line) => ({ ...line, bucket: 'options', key: extraLineKey({ ...line, title: line.label, isCustom: true }) })),
-    ...keyed('reservation_resources', removedLineContribsModel.listReservationResourceLines(db, lineId('reservation_resources', 'rr'), reservationId))
+    ...keyed('reservation_resources', removedLineContribsModel.listReservationResourceLines(db, reservationId))
       .map((line) => ({ ...line, bucket: 'resources' })),
   ].filter((line) => line.key);
 }
@@ -57,7 +48,6 @@ function byKey(lines) {
  * written, what the lines lost. Inside the save's transaction.
  */
 function recordRemovedLineContribs(db, reservationId, before) {
-  if (!hasColumn(db)) return;
   const was = byKey(before);
   const now = byKey(contribLinesOf(db, reservationId));
   const lost = [];
@@ -95,7 +85,6 @@ function recordRemovedLineContribs(db, reservationId, before) {
 
 /** An un-ticked acompte or solde gives its bucket back: what the removed lines held of it goes with it. */
 function clearRemovedLineContribs(db, reservationId, bucket) {
-  if (!hasColumn(db)) return;
   const field = bucket === 'deposit' ? 'acompteContribTtc' : 'soldeContribTtc';
   const stored = parseRemovedLineContribs(removedLineContribsModel.findReservationsById(db, reservationId)?.raw);
   if (stored.length === 0) return;
