@@ -4,25 +4,17 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { buildNotificationService } = require('../domains/emails/utils/notificationService');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, property, reservation } = require('./testDb');
 
 function seed(platform) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, devisNumber TEXT, clientId INTEGER, propertyId INTEGER,
-      startDate TEXT, endDate TEXT, adults INTEGER, children INTEGER, teens INTEGER, babies INTEGER,
-      finalPrice REAL, touristTaxTotal REAL, icalOriginalSummary TEXT, platform TEXT, sourcePlatformKey TEXT, sourceIcalSourceId INTEGER);
-    CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT, phone TEXT);
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, name TEXT);
-  `);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja')").run();
-  db.prepare(`INSERT INTO reservations (id, kind, propertyId, startDate, endDate, icalOriginalSummary, platform, sourcePlatformKey)
-    VALUES (200, 'reservation', 1, '2027-10-01', '2027-10-05', 'Jean', ?, ?)`).run(platform, platform);
+  const db = testDb();
+  property(db, { id: 1, name: 'La Granja' });
+  reservation(db, {
+    id: 200, kind: 'reservation', propertyId: 1, startDate: '2027-10-01', endDate: '2027-10-05', icalOriginalSummary: 'Jean',
+    platform, sourcePlatformKey: platform,
+  });
   return db;
 }
 

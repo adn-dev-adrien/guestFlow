@@ -3,24 +3,11 @@
 // is turned off. The occurrences' own prices must survive both.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb, option, reservation } = require('./testDb');
 const articles = require('../domains/pricing/utils/pricing/articles');
 const bookingLinesModel = require('../domains/reservations/models/bookingLinesModel');
 const { setMomentClock } = require('../domains/catalogue/ports/momentClockProvider');
 const { STAY, optionRow } = require('./articlesFixtures');
-
-const DDL = `
-  CREATE TABLE reservations (id INTEGER PRIMARY KEY AUTOINCREMENT, tariffSnapshot TEXT);
-  CREATE TABLE reservation_options (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, optionId INTEGER, quantity REAL, unitPrice REAL,
-    billedUnits REAL, priceType TEXT, totalPrice REAL, offered INTEGER DEFAULT 0,
-    inComplement INTEGER DEFAULT 0, acompteContribTtc REAL, soldeContribTtc REAL,
-    cardOccurrences TEXT, cardPersons REAL, sasArrivalOrigin INTEGER DEFAULT 0
-  );
-  CREATE TABLE reservation_custom_options (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, description TEXT, amount REAL, offered INTEGER DEFAULT 0, sortOrder INTEGER DEFAULT 0);
-  CREATE TABLE reservation_resources (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, resourceId INTEGER, quantity REAL, unitPrice REAL, billedUnits REAL, priceType TEXT, totalPrice REAL, offered INTEGER DEFAULT 0, sessions TEXT);
-  CREATE TABLE reservation_nights (reservationId INTEGER, date TEXT, seasonLabel TEXT, pricingMode TEXT, price REAL);
-`;
 
 const GRID = { weekDay: 12, weekEvening: 15, weekendDay: 14, weekendEvening: 18 };
 const RAISED = { weekDay: 20, weekEvening: 25, weekendDay: 30, weekendEvening: 40 };
@@ -43,9 +30,9 @@ test.before(() => setMomentClock({
 test.after(() => setMomentClock(null));
 
 function storedLock() {
-  const db = new Database(':memory:');
-  db.exec(DDL);
-  db.prepare('INSERT INTO reservations DEFAULT VALUES').run();
+  const db = testDb();
+  option(db, { id: 6, title: 'Repas' });
+  reservation(db, { id: 1 });
   const store = bookingLinesModel.buildModel(db);
   const sold = price(row(), null);
   assert.equal(sold.offeredFigures.totalPrice, 44);
