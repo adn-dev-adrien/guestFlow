@@ -54,7 +54,7 @@ const sales = require('../models/standaloneSalesModel');
 const payments = require('../models/standalonePaymentsModel');
 
 const database = () => require('../../../database');
-const events = () => require('../../reservations/ports/eventPublisher');
+const pluginHost = require('../../settings/ports/pluginHost');
 
 const MAX_QUANTITY = 99;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -611,7 +611,7 @@ function retireStaleLink(saleId, remainingCents) {
 }
 
 function publishSold(document) {
-  events().publish('standaloneSale.sold', {
+  pluginHost.emit('standaloneSale.sold', {
     saleId: document.document.id,
     ref: document.document.ref,
     clientId: document.document.client.id,

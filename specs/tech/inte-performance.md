@@ -489,6 +489,16 @@ their own: they are UI refactors, not measurable payload or bundle gains.
 Tests: server 6 874 + 2 (`hashed-assets`) green; client 2 287; spec coverage green. The three
 statement/budget/shadow suites run inside `npm test` of the server.
 
+### Lean server reads (2026-12-18, branch `feature/lean-server-perf`)
+
+Same responses and figures, fewer statements (counted by wrapping `db.prepare` on a freshly bootstrapped database: 2 properties, 40 options, 30 stays; the production copy was too old to open with the current code):
+
+- `getApplicableOptions` (`domains/reservations/ports/catalogueProvider.js`): 229 → 3 statements per call (the lodging's price rows and the option links are read once and mapped in memory; the override rule stays the `articles` layer's, `optionOverrideValues`). The tourist-tax year report of the real base ran this about 5 200 times.
+- `financeModel.getSummary`: the VAT periods are read once instead of once per `forRow` (60 calls for 30 stays): 63 → 3 reads of `vat_periods`.
+- `GET /api/plugins` (status, list, views): `model.list()` 4 → 1 on a 5-plugin fixture (one read per request instead of one per catalogue entry, ~46 on the shipped catalogue).
+- Stays list: the two `SUM` subqueries per row (`optionsTotal`, `resourcesTotal`, stripped before the response) are gone; `?view=occupancy` also skips the per-row caution and payment status it never returns (reception users keep the full list).
+- Not done: memoising the schema probes (`sqlite_master` / `table_info`) per handle: tests drop and rebuild tables on a live handle, a memo would answer from the old schema.
+
 ### Measured (same Mac, production build, headless Chromium, `measure-pages.mjs`)
 
 The machine was heavily loaded by parallel agents during every measurement (load average 40 to 125),

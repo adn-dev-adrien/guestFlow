@@ -22,13 +22,10 @@ function build(ctx) {
 
   return {
     // ── Reads ────────────────────────────────────────────────────────────
-    list({ propertyId, clientId, from, to } = {}) {
+    list({ propertyId, clientId, from, to, occupancyOnly = false } = {}) {
       let sql = `
         SELECT r.*, c.lastName, c.firstName, c.email, c.phone, p.name as propertyName,
-          p.defaultCautionAmount as propertyDefaultCautionAmount,
-          COALESCE((SELECT SUM(ro.totalPrice) FROM reservation_options ro WHERE ro.reservationId = r.id), 0)
-          + COALESCE((SELECT SUM(CASE WHEN COALESCE(rco.offered, 0) = 1 THEN 0 ELSE rco.amount END) FROM reservation_custom_options rco WHERE rco.reservationId = r.id${notDepartureCharge(database, 'rco')}), 0) as optionsTotal,
-          COALESCE((SELECT SUM(rr.totalPrice) FROM reservation_resources rr WHERE rr.reservationId = r.id), 0) as resourcesTotal
+          p.defaultCautionAmount as propertyDefaultCautionAmount
         FROM reservations r
         JOIN read_clients c ON r.clientId = c.id
         JOIN read_properties p ON r.propertyId = p.id
@@ -48,12 +45,11 @@ function build(ctx) {
       // still yesterday (specs/planning/upcoming-reservations-cards.md rule 7).
       const today = localTodayIso();
       return database.prepare(sql).all(...params).map((rawRow) => {
-        const composedCaution = cautionDefaultOf(database, rawRow.id);
+        // `occupancyOnly`: the occupancy view keeps nine fields, none of them the caution or the payment status.
+        const composedCaution = occupancyOnly ? null : cautionDefaultOf(database, rawRow.id);
         const row = composedCaution == null ? rawRow : { ...rawRow, propertyDefaultCautionAmount: composedCaution };
-        // optionsTotal/resourcesTotal are only used by the SQL aggregation; they are not part of the
-        // response (preserves the former route behavior, which stripped them).
-        const { optionsTotal: _o, resourcesTotal: _r, propertyDefaultCautionAmount: _c, ...reservation } = row;
-        const payment = computePaymentStatus(row, today);
+        const { propertyDefaultCautionAmount: _c, ...reservation } = row;
+        const payment = occupancyOnly ? {} : computePaymentStatus(row, today);
         return {
           ...reservation,
           // specs/payments/caution-live-from-property.md §3 — live from property until received, then frozen.

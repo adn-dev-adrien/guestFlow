@@ -34,14 +34,8 @@ function todayIso() {
   return localTodayIso();
 }
 
-// Nights of the stay — the unit the tourist tax is refunded in (spec §3.5 rule 27). Same UTC-midnight
-// arithmetic as the other call sites (financeModel, notificationService): no timezone drift.
-function nightsBetween(startDate, endDate) {
-  const ms = new Date(`${endDate}T00:00:00Z`) - new Date(`${startDate}T00:00:00Z`);
-  if (Number.isNaN(ms)) return 0;
-  return Math.max(0, Math.round(ms / 86400000));
-}
-
+// Nights of the stay are the unit the tourist tax is refunded in (spec §3.5 rule 27).
+const { nightsBetween } = require('../../../shared/dateDays');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 
 const METHOD_LABELS = { transfer: 'virement', cash: 'espèces', internal: 'caisse interne', card: 'carte', retained: 'indemnité' };

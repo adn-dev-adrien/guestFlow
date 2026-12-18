@@ -18,6 +18,7 @@
 const { scopeSql, refundLinesTotalSql } = require('./pricing/refunds/register');
 const taxReads = require('../models/touristTaxReadsModel');
 const { toCents: cents } = require('../../../shared/money');
+const { nightsBetween: nightsOf } = require('../../../shared/dateDays');
 
 const columnMemo = new WeakMap();
 function hasColumn(db, table, column) {
@@ -49,11 +50,6 @@ function wholeNightsFreed(freedQuantity, freedAmount, nights, slack = 0) {
   const tolerance = amount > 0 ? (nights * 0.005 * quantity + Number(slack || 0) * quantity) / amount : 0;
   return Math.min(nights, Math.floor(quantity + tolerance + 1e-9));
 }
-
-const nightsOf = (start, end) => {
-  const ms = new Date(`${end}T00:00:00Z`) - new Date(`${start}T00:00:00Z`);
-  return Number.isNaN(ms) ? 0 : Math.max(0, Math.round(ms / 86400000));
-};
 
 /**
  * The refund lines « Taxe de séjour » of a stay that FREE nights, the declaration's scope (cash refunds included): their quantity and amount

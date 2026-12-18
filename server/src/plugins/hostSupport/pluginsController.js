@@ -149,12 +149,20 @@ function createController(model = defaultModel, deps = {}) {
     const row = model.get(id);
     return row ? orphanEntry(row) : null;
   };
+  // A read-only pass over every plugin (the status, the list) reads the installed rows once: each view asks for them again.
+  let snapshot = null;
+  const rowsNow = () => snapshot || model.list();
+  const readingOnce = (fn) => {
+    if (snapshot) return fn();
+    snapshot = model.list();
+    try { return fn(); } finally { snapshot = null; }
+  };
   const catalogue = () => {
     const shipped = new Set(PLUGIN_CATALOG.map((p) => p.id));
-    return [...PLUGIN_CATALOG, ...model.list().filter((r) => !shipped.has(r.id)).map(orphanEntry)];
+    return [...PLUGIN_CATALOG, ...rowsNow().filter((r) => !shipped.has(r.id)).map(orphanEntry)];
   };
   const nameOf = (id) => (entryFor(id) || {}).name || id;
-  const installedVersions = () => Object.fromEntries(model.list().map((r) => [r.id, r.version || (host().runningCopy(r.id) || { manifest: {} }).manifest.version]));
+  const installedVersions = () => Object.fromEntries(rowsNow().map((r) => [r.id, r.version || (host().runningCopy(r.id) || { manifest: {} }).manifest.version]));
   const allows = (id) => licence().allowsPlugin(id);
   const manifestOfInstalled = (id) => {
     const row = model.get(id);
@@ -165,7 +173,7 @@ function createController(model = defaultModel, deps = {}) {
     sources: sources(),
     env: env(),
     installed: { ...installedVersions(), ...Object.fromEntries(Object.entries(substitute).map(([id, m]) => [id, m.version])) },
-    inactive: model.list().filter((r) => !r.enabled).map((r) => r.id),
+    inactive: rowsNow().filter((r) => !r.enabled).map((r) => r.id),
     installedManifest: manifestOfInstalled,
     nameOf,
     allows,
@@ -175,7 +183,7 @@ function createController(model = defaultModel, deps = {}) {
   // by its own row's manifest (a registry version may have changed its `requires`), the others by the
   // catalogue's.
   function graph(substitute = {}) {
-    const rows = model.list();
+    const rows = rowsNow();
     const manifests = Object.fromEntries(catalogue().map((entry) => [entry.id, entry]));
     rows.forEach((r) => { manifests[r.id] = r.manifest || manifests[r.id] || bareEntry(r.id); });
     Object.assign(manifests, substitute);
@@ -494,7 +502,9 @@ function createController(model = defaultModel, deps = {}) {
     return null;
   }
 
-  function statusView() {
+  const statusView = () => readingOnce(statusViewOnce);
+
+  function statusViewOnce() {
     const g = graph();
     const views = catalogue().map((entry) => view(entry, g));
     const updates = views.filter((p) => p.update && !p.update.refusal && !p.outOfPlan);
@@ -928,19 +938,23 @@ function createController(model = defaultModel, deps = {}) {
     // GET /api/plugins — on an operator-managed space only what a feature needs: the live plugins,
     // each as { id, name, icon, setup } (specs/plugins/plugin-operator-provisioning.md rule 5).
     list(req, res) {
-      const g = graph();
-      if (!operatorManaged()) return res.json(catalogue().map((entry) => view(entry, g)));
-      const live = catalogue().filter((entry) => {
-        const row = model.get(entry.id);
-        return Boolean(row && row.enabled && reg.isLive(entry.id));
+      return readingOnce(() => {
+        const g = graph();
+        if (!operatorManaged()) return res.json(catalogue().map((entry) => view(entry, g)));
+        const live = catalogue().filter((entry) => {
+          const row = model.get(entry.id);
+          return Boolean(row && row.enabled && reg.isLive(entry.id));
+        });
+        return res.json(live.map((entry) => view(entry, g)).map(({ id, name, icon, setup }) => ({ id, name, icon, setup })));
       });
-      return res.json(live.map((entry) => view(entry, g)).map(({ id, name, icon, setup }) => ({ id, name, icon, setup })));
     },
 
     /** The same views, for the core's own readers (the Paramètres summary, rule 25). */
     views() {
-      const g = graph();
-      return catalogue().map((entry) => view(entry, g));
+      return readingOnce(() => {
+        const g = graph();
+        return catalogue().map((entry) => view(entry, g));
+      });
     },
 
     // POST /api/plugins/:id/install — rule 4: installed and active in one step. A module's tables are
