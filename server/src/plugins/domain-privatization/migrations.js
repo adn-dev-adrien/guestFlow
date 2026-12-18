@@ -8,7 +8,9 @@ const MIGRATIONS = [{
     db.exec(`
       CREATE TABLE IF NOT EXISTS privatizations (
         reservationId INTEGER PRIMARY KEY REFERENCES reservations(id) ON DELETE CASCADE,
-        createdAt TEXT NOT NULL DEFAULT (datetime('now'))
+        createdAt TEXT NOT NULL DEFAULT (datetime('now')),
+        mode TEXT NOT NULL DEFAULT 'privatization',
+        placementByHand INTEGER NOT NULL DEFAULT 0
       );
       CREATE TABLE IF NOT EXISTS privatization_properties (
         reservationId INTEGER NOT NULL REFERENCES reservations(id) ON DELETE CASCADE,
@@ -21,6 +23,11 @@ const MIGRATIONS = [{
         touristTax REAL NOT NULL DEFAULT 0,
         tariffSnapshot TEXT,
         touristTaxDeclaredAt TEXT,
+        babyBeds INTEGER,
+        doubleBeds INTEGER,
+        singleBeds INTEGER,
+        extraGuestSurchargeOffered INTEGER NOT NULL DEFAULT 0,
+        touristTaxDeclaredRow TEXT,
         PRIMARY KEY (reservationId, propertyId)
       );
       CREATE TABLE IF NOT EXISTS privatization_property_nights (
@@ -46,47 +53,13 @@ const MIGRATIONS = [{
     `);
   },
 }, {
-  // specs/reservations/multi-property-stays.md §5 — `'multi'`: several ordinary rentals gathered on one fiche (its rows are the chosen properties only).
-  name: 'mode_v1',
+  // specs/tech/prune-run-migrations.md rule 10 — the earlier entries (mode, baby beds, linen beds, party by hand, surcharge offered, declared row) are folded into the CREATE above;
+  // a database older than the newest of them is refused: the plugin stays off until GuestFlow v4.32.0 has been installed.
+  name: 'release_floor_v4_32_0',
   up: (db) => {
-    const columns = db.prepare('PRAGMA table_info(privatizations)').all().map((c) => c.name);
-    if (!columns.includes('mode')) db.exec("ALTER TABLE privatizations ADD COLUMN mode TEXT NOT NULL DEFAULT 'privatization'");
-  },
-}, {
-  // specs/reservations/multi-property-stays.md rule 32 — the baby beds typed on a property's tile; NULL = one per baby placed there (every stored row).
-  name: 'baby_beds_v1',
-  up: (db) => {
-    const columns = db.prepare('PRAGMA table_info(privatization_properties)').all().map((c) => c.name);
-    if (!columns.includes('babyBeds')) db.exec('ALTER TABLE privatization_properties ADD COLUMN babyBeds INTEGER');
-  },
-}, {
-  // specs/reservations/composed-stay-shared-options.md rule 14 — the doubles and singles typed for each property; NULL = the server's suggestion.
-  name: 'linen_beds_v1',
-  up: (db) => {
-    const columns = db.prepare('PRAGMA table_info(privatization_properties)').all().map((c) => c.name);
-    if (!columns.includes('doubleBeds')) db.exec('ALTER TABLE privatization_properties ADD COLUMN doubleBeds INTEGER');
-    if (!columns.includes('singleBeds')) db.exec('ALTER TABLE privatization_properties ADD COLUMN singleBeds INTEGER');
-  },
-}, {
-  // specs/reservations/composed-stay-party-per-property.md rule 14 — 1 when the operator placed the party by hand: the server then never re-places it; 0 = the server places (every stored row).
-  name: 'party_by_hand_v1',
-  up: (db) => {
-    const columns = db.prepare('PRAGMA table_info(privatizations)').all().map((c) => c.name);
-    if (!columns.includes('placementByHand')) db.exec('ALTER TABLE privatizations ADD COLUMN placementByHand INTEGER NOT NULL DEFAULT 0');
-  },
-}, {
-  // specs/reservations/composed-stay-solo-parity.md rule 5quater — 1 when the extra-guest surcharge of this property is offered; 0 = billed (every stored row).
-  name: 'extra_guest_surcharge_offered_v1',
-  up: (db) => {
-    const columns = db.prepare('PRAGMA table_info(privatization_properties)').all().map((c) => c.name);
-    if (!columns.includes('extraGuestSurchargeOffered')) db.exec('ALTER TABLE privatization_properties ADD COLUMN extraGuestSurchargeOffered INTEGER NOT NULL DEFAULT 0');
-  },
-}, {
-  // specs/reservations/domain-privatization.md rule 19bis — what a property row's « Déclaré » tick told the commune (its share of the tax and its people, JSON); NULL = ticked before this column or never ticked.
-  name: 'declared_row_v1',
-  up: (db) => {
-    const columns = db.prepare('PRAGMA table_info(privatization_properties)').all().map((c) => c.name);
-    if (!columns.includes('touristTaxDeclaredRow')) db.exec('ALTER TABLE privatization_properties ADD COLUMN touristTaxDeclaredRow TEXT');
+    if (!db.prepare('PRAGMA table_info(privatization_properties)').all().some((c) => c.name === 'touristTaxDeclaredRow')) {
+      throw new Error('domain-privatization : base antérieure à domain-privatization 1.6.12 (privatization_properties.touristTaxDeclaredRow) — installer d\'abord GuestFlow v4.32.0');
+    }
   },
 }];
 

@@ -1,6 +1,6 @@
 // specs/reservations/composed-stay-solo-parity.md rules 5bis, 5ter, 5quater — the extra-guest surcharge of a composed fiche reads like a one-property devis's, one row per
 // property (caption from the server, no « dont X € pers. sup. » on the property's line), printed in the PDF in French and English, offered per property (stored in
-// `privatization_properties.extraGuestSurchargeOffered`, idempotent migration).
+// `privatization_properties.extraGuestSurchargeOffered`).
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -10,7 +10,6 @@ if (requirePlugins(['domain-privatization'])) {
   const fx = require('./composedStayFixture');
   const { generateDevisPdf } = require('../../../domains/devis/utils/devisPdf');
   const { compositionRows } = require('../../../domains/devis/utils/devisPdf').__test;
-  const { MIGRATIONS } = require('../migrations');
 
   test.afterEach(fx.unregister);
 
@@ -68,19 +67,6 @@ if (requirePlugins(['domain-privatization'])) {
     assert.equal(quote.composition.accommodationTotal, 300 + 300 + 62);
     const other = quote.composition.lines.find((l) => l.kind === 'extraGuests' && l.propertyId === fx.AVENTURA);
     assert.equal(other.offered, false, 'offered property by property');
-  });
-
-  test('rule 5quater — the migration is idempotent and existing rows read 0', () => {
-    const db = seed();
-    const migration = MIGRATIONS.find((m) => m.name === 'extra_guest_surcharge_offered_v1');
-    assert.ok(migration);
-    db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jo', 'Ng')").run();
-    db.prepare("INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, kind) VALUES (1, ?, 1, ?, ?, 'devis')").run(fx.GRANJA, fx.D0, fx.D3);
-    db.prepare('INSERT INTO privatization_properties (reservationId, propertyId) VALUES (1, ?)').run(fx.GRANJA);
-    migration.up(db);
-    migration.up(db);
-    assert.equal(db.prepare('SELECT extraGuestSurchargeOffered AS v FROM privatization_properties').get().v, 0);
-    assert.equal(db.prepare('PRAGMA table_info(privatization_properties)').all().filter((c) => c.name === 'extraGuestSurchargeOffered').length, 1);
   });
 
   const COMPOSITION = {
