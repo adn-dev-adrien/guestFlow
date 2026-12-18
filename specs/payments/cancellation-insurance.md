@@ -410,6 +410,10 @@ defaults to « Par jour » and an unpriced `percent_of_stay` insurance is retype
 - A per-night insurance reads « 3,00 € par jour • ×7 j. » and carries **no « Qté » field** — it
   covers the stay, and the server bills `3 € × 7` (rule 5bis). A `percent_of_stay` one keeps its
   « 4 % du séjour • du montant hébergement » line, also without a quantity.
+- **Priced by a plugin** (2026-12-18): while a ready processor prices the insurance, the tile's caption is the
+  server's `priceCaption` — « 6,5 % de l'hébergement » when the processor states an offer, « Tarif calculé pour le
+  séjour » otherwise — instead of the static tariff (« 0,00 € par jour • ×4 j. » beside a 26,00 € line contradicted
+  it). `quotePostProcessors.insuranceCaption`, set by `optionsModel.listForProperty`, rendered as-is by `OptionRow`.
 - The « Compl. » toggle, the « offert » path and the Total chip are unchanged.
 - No layout change; nothing to restyle.
 

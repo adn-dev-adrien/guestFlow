@@ -374,6 +374,8 @@ export default function OptionRow({ opt }) {
             <Typography variant="body2" color="text.secondary">
               {readOnly
                 ? `Prix figé : ${formatCurrency(selected?.totalPrice || 0)}`
+                : opt.priceCaption
+                ? opt.priceCaption
                 : isBabyBedOption
                 ? `${formatCurrency(opt.price)} par lit bébé, pour le séjour`
                 : isAutoTimedOption

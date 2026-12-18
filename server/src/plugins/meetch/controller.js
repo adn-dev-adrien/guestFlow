@@ -11,6 +11,13 @@ const {
   round2, totalPercent, workedExample, validMargin, pricingReady, connectionReady,
 } = require('./pricing');
 
+// What the fiche says of a failed job: Meetch's own text is English, so it follows a French lead (rule 16).
+function failureMessage(job) {
+  if (job.errorKind === 'data') return job.lastError || null;
+  if (job.errorKind === 'transient') return 'Meetch ne répond pas. Nouvelle tentative automatique.';
+  return job.lastError ? `Refus de Meetch : ${job.lastError}` : 'Refus de Meetch.';
+}
+
 const isDirectChannel = (platform) => sdk.coreModule('platformNameFormat').isDirectChannel(platform);
 
 const EMPTY_CFG = {
@@ -293,7 +300,7 @@ function createMeetchController({
         totalPercent: job.insuredAmount && job.billedAmount != null ? round2((job.billedAmount / job.insuredAmount) * 100) : null,
         insuredAmount: job.insuredAmount ?? null,
         currentInsuredAmount: currentInsured,
-        lastError: job.lastError || null,
+        lastError: job.status === 'failed' ? failureMessage(job) : null,
         caption: null,
         warning,
       };
@@ -301,4 +308,4 @@ function createMeetchController({
   };
 }
 
-module.exports = { createMeetchController };
+module.exports = { failureMessage, createMeetchController };
