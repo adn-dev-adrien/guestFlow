@@ -2,8 +2,6 @@
 
 const TABLE = 'receipt_line_splits';
 
-const hasTable = (db) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(TABLE));
-
 function storedByDay(db, stayId) {
   return new Map(db.prepare(`SELECT paidDate, linesJson FROM ${TABLE} WHERE reservationId = ?`).all(stayId).map((row) => [row.paidDate, row.linesJson]));
 }
@@ -17,4 +15,4 @@ function writeStatement(db) {
     ON CONFLICT (reservationId, paidDate) DO UPDATE SET linesJson = excluded.linesJson, frozenAt = excluded.frozenAt`);
 }
 
-module.exports = { TABLE, hasTable, storedByDay, deleteDay, writeStatement };
+module.exports = { TABLE, storedByDay, deleteDay, writeStatement };

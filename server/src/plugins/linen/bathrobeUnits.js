@@ -21,12 +21,7 @@ function addDays(iso, n) {
 }
 
 function createBathrobeUnits(database) {
-  const hasColumn = (table, column) => {
-    try { return database.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column); } catch { return false; }
-  };
-  const HAS_FLAG = hasColumn('options', 'countsAsBathrobe');
-  const HAS_DISPLAY = hasColumn('options', 'displayToClient');
-  const bathrobeIds = () => (HAS_FLAG ? database.prepare('SELECT id FROM read_options WHERE countsAsBathrobe = 1').all().map((r) => Number(r.id)) : []);
+  const bathrobeIds = () => database.prepare('SELECT id FROM read_options WHERE countsAsBathrobe = 1').all().map((r) => Number(r.id));
 
   /** Every handout of the sessions of the live plugins (all dates: a stay's managed units are subtracted from its rows whatever the day). */
   const handouts = () => {
@@ -48,7 +43,6 @@ function createBathrobeUnits(database) {
 
   /** The stay's bathrobes: `Map<reservationId, { endDate, units }>` (reservations with none are absent). */
   function stayUnits(given = handouts()) {
-    if (!HAS_FLAG) return new Map();
     const managed = new Map();
     for (const h of given) if (h.reservationId != null) managed.set(h.reservationId, (managed.get(h.reservationId) || 0) + h.units);
     const out = new Map();
@@ -66,17 +60,15 @@ function createBathrobeUnits(database) {
       if (units > 0) out.set(Number(row.reservationId), { endDate: row.endDate, units });
     }
     // An internal property default counts adults + teens when no row holds the article (rule 13).
-    if (HAS_DISPLAY && hasColumn('reservations', 'adults')) {
-      const defaults = database.prepare(`
-        SELECT res.id AS reservationId, res.endDate AS endDate, COALESCE(res.adults, 0) AS adults, COALESCE(res.teens, 0) AS teens
-          FROM read_reservations res
-          JOIN read_property_option_defaults pod ON pod.propertyId = res.propertyId
-          JOIN read_options o ON o.id = pod.optionId
-         WHERE o.countsAsBathrobe = 1 AND COALESCE(o.displayToClient, 1) = 0 AND res.kind = 'reservation'
-      `).all();
-      // The default stands unless the rows hold stay bathrobes of their own: a row that only holds the sessions' units is no stay bathrobe.
-      for (const row of defaults.filter((d) => !out.has(Number(d.reservationId)))) out.set(Number(row.reservationId), { endDate: row.endDate, units: Math.max(1, Number(row.adults) + Number(row.teens)) });
-    }
+    const defaults = database.prepare(`
+      SELECT res.id AS reservationId, res.endDate AS endDate, COALESCE(res.adults, 0) AS adults, COALESCE(res.teens, 0) AS teens
+        FROM read_reservations res
+        JOIN read_property_option_defaults pod ON pod.propertyId = res.propertyId
+        JOIN read_options o ON o.id = pod.optionId
+       WHERE o.countsAsBathrobe = 1 AND COALESCE(o.displayToClient, 1) = 0 AND res.kind = 'reservation'
+    `).all();
+    // The default stands unless the rows hold stay bathrobes of their own: a row that only holds the sessions' units is no stay bathrobe.
+    for (const row of defaults.filter((d) => !out.has(Number(d.reservationId)))) out.set(Number(row.reservationId), { endDate: row.endDate, units: Math.max(1, Number(row.adults) + Number(row.teens)) });
     return out;
   }
 

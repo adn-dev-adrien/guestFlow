@@ -8,10 +8,6 @@ function pluginSettingRows(db, pluginId) {
   return db.prepare('SELECT key, value FROM plugin_settings WHERE plugin_id = ?').all(pluginId);
 }
 
-function refundTablesReady(db) {
-  return db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name IN ('refund_obligations', 'reservation_refunds')").get().n === 2;
-}
-
 function cashReturned(db, column, reservationId) {
   return Number(db.prepare(`SELECT COALESCE(SUM(${column}), 0) AS cents FROM refund_obligations o
     JOIN reservation_refunds r ON o.settledBy = 'refund:' || r.id
@@ -27,5 +23,5 @@ function customLineRows(database, reservationId, like) {
 }
 
 module.exports = {
-  stayRow, pluginSettingRows, refundTablesReady, cashReturned, articleLineRows, customLineRows,
+  stayRow, pluginSettingRows, cashReturned, articleLineRows, customLineRows,
 };

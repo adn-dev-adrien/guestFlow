@@ -245,8 +245,6 @@ function settlePrepaidOf({ database, link, stayId, paidDate }) {
 }
 
 function basketOfLink(database, link) {
-  const hasColumn = paymentPollRunnerModel.pragmaTableInfo(database).some((c) => c.name === 'basketJson');
-  if (!hasColumn) return null;
   const row = paymentPollRunnerModel.findPaymentLinksBasketJsonById(database, Number(link.id));
   try {
     const basket = row && row.basketJson ? JSON.parse(row.basketJson) : null;
@@ -306,11 +304,8 @@ function settleBasket({ database, link, basket, paidDate, paidAt, stayExists = t
   return { effect: String(outcome.effect || 'basket-settled'), reservationId: stayId };
 }
 
-// A minimal schema (a unit suite's) without closures or logements has no closed nights.
 function closedNightsOf(database, stayId) {
-  const hasClosures = paymentPollRunnerModel.findSqliteMasterByTypeAndName(database);
-  const hasProperty = paymentPollRunnerModel.reservationsColumns(database).some((c) => c.name === 'propertyId');
-  return Boolean(hasClosures && hasProperty && require('../../reservations/utils/closedStayDates').closedDatesRefusal(database, stayId));
+  return Boolean(require('../../reservations/utils/closedStayDates').closedDatesRefusal(database, stayId));
 }
 
 // Rule 39 — the bucket a link pays was already collected another way (the arrival payment, a tick by hand):

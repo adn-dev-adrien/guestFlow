@@ -59,15 +59,12 @@ const withdrawStatement = (database) => paymentLinkLifecycleModel.prepareUpdateP
 
 function withdrawGoneOrCancelled(database, links, now) {
   // A link of an outside sale bills a document, not a stay: its NULL reservation is no orphan (pricing-components rule 86).
-  const ofSale = paymentLinkLifecycleModel.pragmaTableInfo(database).some((c) => c.name === 'saleRef') ? ' AND l.saleRef IS NULL' : '';
-  const rows = paymentLinkLifecycleModel.listPaymentLinksByStatusAndId(database, ofSale, LINK_REASONS.ORPHAN, LINK_REASONS.SUPERSEDED);
+  const rows = paymentLinkLifecycleModel.listPaymentLinksByStatusAndId(database, LINK_REASONS.ORPHAN, LINK_REASONS.SUPERSEDED);
   const withdraw = withdrawStatement(database);
   return rows
     .filter((row) => Number(withdraw.run(row.reason, now.toISOString(), row.id).changes) > 0)
     .map((row) => links.findById(row.id));
 }
-
-const hasTable = (database, name) => Boolean(paymentLinkLifecycleModel.findSqliteMasterByTypeAndName(database, name));
 
 // The boot one-shots (rules 12, 61) run while database.js is still evaluated: no model may load then, so the
 // withdrawn rows are read with a plain SELECT (review of #907, B1).
@@ -75,7 +72,6 @@ const linkRow = (database, id) => paymentLinkLifecycleModel.findPaymentLinksById
 
 // Rule 12 — `supersededDuplicates` sets a stay aside: its open links go with it, the deactivation owed (marker).
 function withdrawSupersededLinks(database, stayId, { now = new Date() } = {}) {
-  if (!hasTable(database, 'payment_links')) return [];
   const withdraw = withdrawStatement(database);
   return paymentLinkLifecycleModel.listPaymentLinksByReservationIdAndStatus(database, Number(stayId))
     .filter((row) => Number(withdraw.run(LINK_REASONS.SUPERSEDED, now.toISOString(), row.id).changes) > 0)
@@ -86,15 +82,7 @@ function withdrawSupersededLinks(database, stayId, { now = new Date() } = {}) {
 // (rule 37) now covers is withdrawn (`dates-taken`), the deactivation owed. SQL picks the open links of the stays
 // near the window (one day wider each side, for a neighbour's late check-out or early check-in); the overlap
 // itself is the public `pay`'s, read in JS. Without a window, every open link is examined (the lifecycle pass).
-// A minimal schema (a unit suite's) without links or without the columns the overlap reads has nothing to withdraw.
-function overlapSchemaReady(database) {
-  if (!hasTable(database, 'payment_links')) return false;
-  const columns = new Set(paymentLinkLifecycleModel.reservationsColumns(database).map((c) => c.name));
-  return ['kind', 'platform', 'convertedReservationId'].every((name) => columns.has(name));
-}
-
 function withdrawLinksOverlapping(database, { propertyId = null, startDate = null, endDate = null, causeId = null, now = new Date() } = {}) {
-  if (!overlapSchemaReady(database)) return [];
   const { heldOverlaps, answeringStay } = require('../../reservations/utils/datesTaken');
   const { carriesMoney } = require('../../reservations/utils/stayMoney');
   const { addIsoDays } = require('../../reservations/utils/occupancy');
@@ -106,13 +94,10 @@ function withdrawLinksOverlapping(database, { propertyId = null, startDate = nul
   for (const { linkId, rowId } of candidates) byRow.set(rowId, [...(byRow.get(rowId) || []), linkId]);
   const withdraw = withdrawStatement(database);
   // Review of #912 (B1) — the notice (rule 43) answers this withdrawal only: it remembers the stay that took the nights.
-  const recordTaker = paymentLinkLifecycleModel.pragmaTableInfo(database).some((c) => c.name === 'takenByReservationId')
-    ? paymentLinkLifecycleModel.prepareUpdatePaymentLinksTakenByReservationId(database) : null;
-  const history = hasTable(database, 'reservation_history')
-    ? stayPaymentWritesModel.prepareInsertReservationHistory(database) : null;
-  const numbered = paymentLinkLifecycleModel.reservationsColumns(database).some((c) => c.name === 'reservationNumber');
+  const recordTaker = paymentLinkLifecycleModel.prepareUpdatePaymentLinksTakenByReservationId(database);
+  const history = stayPaymentWritesModel.prepareInsertReservationHistory(database);
   const numberOf = (id) => {
-    const row = numbered ? paymentLinkLifecycleModel.findReservationsById(database, Number(id)) : null;
+    const row = paymentLinkLifecycleModel.findReservationsById(database, Number(id));
     return (row && row.reservationNumber) || `#${id}`;
   };
   const withdrawn = [];
@@ -128,8 +113,8 @@ function withdrawLinksOverlapping(database, { propertyId = null, startDate = nul
       : (holders.find((h) => causeId != null && Number(h.id) === Number(causeId)) || holders[0]).id;
     const moved = linkIds.filter((id) => Number(withdraw.run(LINK_REASONS.DATES_TAKEN, now.toISOString(), id).changes) > 0);
     if (moved.length === 0) continue;
-    if (recordTaker) moved.forEach((id) => recordTaker.run(takenBy == null ? null : Number(takenBy), now.toISOString(), id));
-    if (history) history.run(Number(rowId), JSON.stringify([{
+    moved.forEach((id) => recordTaker.run(takenBy == null ? null : Number(takenBy), now.toISOString(), id));
+    history.run(Number(rowId), JSON.stringify([{
       field: 'paymentLinkRetired', label: 'Lien de paiement', from: null, to: takenBy == null ? 'retiré : dates plus libres' : `retiré : dates prises par la réservation ${numberOf(takenBy)}`,
     }]));
     withdrawn.push(...moved.map((id) => ({ ...linkRow(database, id), stayId: Number(found.stay.id), takenByReservationId: takenBy == null ? null : Number(takenBy) })));

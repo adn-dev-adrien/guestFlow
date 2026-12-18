@@ -15,8 +15,8 @@ const DAY = '2026-11-15'; // date-literal-ok: pure wall-clock arithmetic
 const EVE = '2026-11-14'; // date-literal-ok: the evening before DAY
 const RANGE = { from: '2026-11-01', to: '2026-11-30' }; // date-literal-ok: a window around DAY
 
-function makeDb({ withBookings = true, heatUpMinutes = 360, heatRetentionMinutes = 90 } = {}) {
-  const db = testDb(withBookings ? { plugins: ['hourly-resources'] } : {});
+function makeDb({ heatUpMinutes = 360, heatRetentionMinutes = 90 } = {}) {
+  const db = testDb({ plugins: ['hourly-resources'] });
   insertRow(db, 'resources', { id: HOT_TUB, name: 'Bain nordique', showsPlanningCard: 1, heatUpMinutes, heatRetentionMinutes });
   client(db, { id: 2, firstName: 'Alice', lastName: 'Martin' });
   reservation(db, { id: 1, clientId: client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' }) });
@@ -91,12 +91,4 @@ test('ticking the booking ignition sets ignitionDoneAt, and the card reads it ba
   model.setBookingIgnitionDone({ bookingId: id, done: false });
   assert.equal(ignitionsOn(model.cardsInRange(RANGE), EVE)[0].done, false);
   assert.deepEqual(model.setBookingIgnitionDone({ bookingId: 999, done: true }), { error: 'NOT_FOUND' });
-});
-
-test('a database without resource_bookings (or without the column) yields stay cards only', () => {
-  const db = makeDb({ withBookings: false });
-  addStay(db, [{ date: DAY, start: '13:00', end: '14:00' }]);
-  const model = buildModel(db);
-  assert.equal(ignitionsOn(model.cardsInRange(RANGE), EVE).length, 1);
-  assert.deepEqual(model.setBookingIgnitionDone({ bookingId: 1, done: true }), { error: 'NO_COLUMN' });
 });

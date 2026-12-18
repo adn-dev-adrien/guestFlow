@@ -37,9 +37,7 @@ function buildModel(database) {
 
   const findById = (id) => database.prepare(`SELECT ${COLS} FROM reservation_installments WHERE id = ?`).get(Number(id));
 
-  // A database that predates the column (a bare test schema) has no closed flag to keep.
   function keepClosedFlag(reservationId, closed) {
-    if (!database.prepare('PRAGMA table_info(reservations)').all().some((column) => column.name === 'installmentsClosed')) return;
     stayInstallmentWritesModel.updateReservationsInstallmentsClosed(database, closed ? 1 : 0, Number(reservationId));
   }
 

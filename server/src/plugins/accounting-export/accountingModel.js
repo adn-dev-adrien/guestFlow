@@ -53,111 +53,64 @@ const { DEFAULT_COMMISSION_ACCOUNT, PLATFORM_PENALTY_ACCOUNT } = accountPlan;
 
 // `settings` — the export's account and VAT settings (./settings), bound to `database` by default.
 function createAccountingModel(database, { settings = createAccountSettings(database) } = {}) {
-  // Mid-stay columns (specs/sas/mid-stay-extras-to-end-of-stay-complement.md). Guarded like the
-  // reservationsModel ones so a minimal test schema without them degrades to the legacy attribution
-  // (nothing sold mid-stay) instead of failing the query.
-  const hasReservationColumn = (name) => {
-    try { return database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === name); }
-    catch { return false; }
-  };
-  const midStayCols = [
-    hasReservationColumn('endOfStayComplementDetail') ? 'r.endOfStayComplementDetail' : "NULL AS endOfStayComplementDetail",
-    hasReservationColumn('arrivalExtrasBaseline') ? 'r.arrivalExtrasBaseline' : 'NULL AS arrivalExtrasBaseline',
-    hasReservationColumn('midStaySettledNotes') ? 'r.midStaySettledNotes' : 'NULL AS midStaySettledNotes',
-    // specs/sas/adjustable-complement-amounts.md §3.6 — the ventilation the fiche stored for an adjusted
-    // complement. Absent (or NULL) → the postes are derived exactly as before.
-    hasReservationColumn('complementAllocation') ? 'r.complementAllocation' : 'NULL AS complementAllocation',
-  ].join(', ');
+  // Mid-stay columns (specs/sas/mid-stay-extras-to-end-of-stay-complement.md).
+  // specs/sas/adjustable-complement-amounts.md §3.6 — `complementAllocation` is the ventilation the fiche stored for an adjusted
+  // complement. NULL → the postes are derived exactly as before.
+  const midStayCols = 'r.endOfStayComplementDetail, r.arrivalExtrasBaseline, r.midStaySettledNotes, r.complementAllocation';
   // specs/sas/collect-stay-payment-at-check-in.md §3.4 rule 17 — a stay collected at the door in the
-  // caisse interne is off the books, exactly like a cash complement. Guarded the same way: a schema
-  // without the columns reads 0 = « nothing was collected in cash », i.e. the legacy behaviour.
-  const stayCashCols = [
-    hasReservationColumn('depositPaidCash') ? 'COALESCE(r.depositPaidCash, 0) AS depositPaidCash' : '0 AS depositPaidCash',
-    hasReservationColumn('balancePaidCash') ? 'COALESCE(r.balancePaidCash, 0) AS balancePaidCash' : '0 AS balancePaidCash',
-  ].join(', ');
+  // caisse interne is off the books, exactly like a cash complement.
+  const stayCashCols = 'COALESCE(r.depositPaidCash, 0) AS depositPaidCash, COALESCE(r.balancePaidCash, 0) AS balancePaidCash';
   // specs/payments/single-payment-at-check-in.md §3.3 rule 12 — the collection this entry belonged to. It
   // changes nothing about WHICH entries are emitted nor what they contain: the ventilation stays per
   // bucket (different revenue accounts, different VAT rates). It only lets the reading side say
   // « these two were one payment ».
-  const paymentGroupCol = hasReservationColumn('arrivalPaymentGroup')
-    ? 'r.arrivalPaymentGroup' : 'NULL AS arrivalPaymentGroup';
+  const paymentGroupCol = 'r.arrivalPaymentGroup';
   // specs/sas/arrival-payment-detail-and-adjustment.md §3.4 — what the guest actually handed over for that
   // one payment, when it differs from the buckets: a réduction accordée, or a pourboire. Each gets its
   // own entry, stamped with the same group, so the card reads « voilà ce qui a été encaissé ».
-  const addedGuestsTaxCol = hasReservationColumn('touristTaxAddedGuestsAmount')
-    ? 'r.touristTaxAddedGuestsAmount'
-    : '0 AS touristTaxAddedGuestsAmount';
+  const addedGuestsTaxCol = 'r.touristTaxAddedGuestsAmount';
   // specs/tourist-tax/per-platform-tourist-tax-three-way.md rule 6 (D-L2-9) — the mode a platform stay's tax was collected under.
-  const taxModeCol = hasReservationColumn('touristTaxModeSnapshot')
-    ? 'r.touristTaxModeSnapshot'
-    : 'NULL AS touristTaxModeSnapshot';
-  const platformGrossCol = hasReservationColumn('platformGrossAmount')
-    ? 'r.platformGrossAmount'
-    : 'NULL AS platformGrossAmount';
+  const taxModeCol = 'r.touristTaxModeSnapshot';
+  const platformGrossCol = 'r.platformGrossAmount';
   // pricing-components rules 61-63 (owner 2026-11-15) — the stays booked once 4.2.0 is installed cut their receipts over their sale lines.
-  const readsSaleLinesCol = hasReservationColumn('readsSaleLines') ? 'r.readsSaleLines' : '0 AS readsSaleLines';
+  const readsSaleLinesCol = 'r.readsSaleLines';
   const saleLinesOf = (row) => {
     try { return (extraSale.saleDetailOf(row.id) || {}).lines || []; } catch { return []; }
   };
   // Rule 99 (loop t1 B-4) — the lines each payment day of the stay was frozen with (`receipt_line_splits`, written by the core when the money
-  // is taken), read from the injected database; a core without the table, or a day without a row, reads none.
-  const hasFrozenSplits = hasTable(database, 'receipt_line_splits');
+  // is taken), read from the injected database; a day without a row reads none.
   const frozenSplitsOf = (row) => {
-    if (!hasFrozenSplits) return new Map();
     const parsed = (raw) => { try { const lines = JSON.parse(raw); return Array.isArray(lines) ? lines : null; } catch { return null; } };
     return new Map(database.prepare('SELECT paidDate, linesJson FROM read_receipt_line_splits WHERE reservationId = ?').all(Number(row.id))
       .map((split) => [split.paidDate, parsed(split.linesJson)]).filter(([, lines]) => lines));
   };
-  const surchargeCol = hasReservationColumn('extraGuestComplementSurcharge')
-    ? 'r.extraGuestComplementSurcharge'
-    : '0 AS extraGuestComplementSurcharge';
-  // specs/accounting/accounting-books-the-money-collected.md rules 16-17 — on a core older than these columns: « nothing stored ».
-  const bookedEntryCols = [
-    hasReservationColumn('complementPaidSplit') ? 'r.complementPaidSplit' : 'NULL AS complementPaidSplit',
-    hasReservationColumn('removedLineContribs') ? 'r.removedLineContribs' : 'NULL AS removedLineContribs',
-  ].join(', ');
-  const arrivalAdjustmentCols = [
-    hasReservationColumn('arrivalPaymentReduction') ? 'r.arrivalPaymentReduction' : 'NULL AS arrivalPaymentReduction',
-    hasReservationColumn('arrivalPaymentTip') ? 'r.arrivalPaymentTip' : 'NULL AS arrivalPaymentTip',
-  ].join(', ');
-  const depositCashFilter = hasReservationColumn('depositPaidCash') ? 'AND COALESCE(r.depositPaidCash, 0) = 0' : '';
-  const balanceCashFilter = hasReservationColumn('balancePaidCash') ? 'AND COALESCE(r.balancePaidCash, 0) = 0' : '';
+  const surchargeCol = 'r.extraGuestComplementSurcharge';
+  // specs/accounting/accounting-books-the-money-collected.md rules 16-17.
+  const bookedEntryCols = 'r.complementPaidSplit, r.removedLineContribs';
+  const arrivalAdjustmentCols = 'r.arrivalPaymentReduction, r.arrivalPaymentTip';
+  const depositCashFilter = 'AND COALESCE(r.depositPaidCash, 0) = 0';
+  const balanceCashFilter = 'AND COALESCE(r.balancePaidCash, 0) = 0';
   // A stay whose ONLY collection of the month is a « note en séjour » must still be selected — its
   // buckets may all be paid in another month, or not at all yet (specs/sas/mid-stay-notes.md §3.4).
   // Month prefix match on the serialised `paidDate`; `inMonth` below stays the authoritative filter.
-  const hasNotesColumn = hasReservationColumn('midStaySettledNotes');
-  const midStayNotesClause = hasNotesColumn ? 'OR (r.midStaySettledNotes LIKE ?)' : '';
-  const midStayNotesParams = (from) => (hasNotesColumn ? [`%"paidDate":"${String(from).slice(0, 8)}%`] : []);
-  // specs/payments/direct-installments.md — an installment is an encaissement of its own, at its paid date. A schema
-  // without the table (a minimal test one) simply has none.
-  const hasInstallments = hasTable(database, 'reservation_installments');
-  const installmentClause = hasInstallments
-    ? `OR EXISTS (SELECT 1 FROM read_reservation_installments i WHERE i.reservationId = r.id AND i.paid = 1 AND i.paidDate >= ? AND i.paidDate < ?)`
-    : '';
-  // specs/accounting/accounting-books-the-money-collected.md rule 14 — the split frozen when the installment was
-  // collected. A schema without the column (older test fixtures) reads NULL: the live split.
-  const paidSplitCol = hasInstallments && (() => {
-    try { return database.prepare('PRAGMA table_info(reservation_installments)').all().some((c) => c.name === 'paidSplit'); }
-    catch { return false; }
-  })() ? 'paidSplit' : 'NULL AS paidSplit';
-  const installmentCols = hasReservationColumn('installmentsPaidAmount')
-    ? 'r.installmentsPaidAmount, r.installmentsUnpaidAmount, r.installmentsTarget'
-    : '0 AS installmentsPaidAmount, 0 AS installmentsUnpaidAmount, 0 AS installmentsTarget';
+  const midStayNotesClause = 'OR (r.midStaySettledNotes LIKE ?)';
+  const midStayNotesParams = (from) => [`%"paidDate":"${String(from).slice(0, 8)}%`];
+  // specs/payments/direct-installments.md — an installment is an encaissement of its own, at its paid date.
+  const installmentClause = 'OR EXISTS (SELECT 1 FROM read_reservation_installments i WHERE i.reservationId = r.id AND i.paid = 1 AND i.paidDate >= ? AND i.paidDate < ?)';
+  // specs/accounting/accounting-books-the-money-collected.md rule 14 — the split frozen when the installment was collected.
+  const paidSplitCol = 'paidSplit';
+  const installmentCols = 'r.installmentsPaidAmount, r.installmentsUnpaidAmount, r.installmentsTarget';
   // Refunds live in their own tables, so the month filter is a plain range predicate (no LIKE scan
   // like the notes register needs). Bound to the same database so the test factory covers both.
   const refunds = createRefundsModel(database);
-  // Cancellation compensations (specs/payments/cancellation-compensation.md §3.3): same lazy-statement
-  // discipline as the refunds model, so a minimal test schema without the table stays buildable.
+  // Cancellation compensations (specs/payments/cancellation-compensation.md §3.3): same lazy-statement discipline as the refunds model.
   const compensations = buildCompensationsModel(database);
   // Platform penalties (specs/accounting/reconciliation-assisted-matching.md rule 28), same lazy discipline.
   const penalties = buildPenaltiesModel(database);
   // specs/payments/mixed-method-payments.md rule 26 — a payment split over several methods is booked settlement by
-  // settlement, at each one's date, for its share on the books. A schema without the table has none.
+  // settlement, at each one's date, for its share on the books.
   const settlementsStore = buildSettlementsModel(database);
-  const hasSettlements = hasTable(database, 'payment_settlements');
-  const settlementClause = hasSettlements
-    ? 'OR EXISTS (SELECT 1 FROM read_payment_settlements s WHERE s.reservationId = r.id AND s.paidDate >= ? AND s.paidDate < ?)'
-    : '';
+  const settlementClause = 'OR EXISTS (SELECT 1 FROM read_payment_settlements s WHERE s.reservationId = r.id AND s.paidDate >= ? AND s.paidDate < ?)';
   // Tax collected at check-in (→ complement) only when WE charge the guest directly, i.e. a non-direct platform that
   // does NOT collect the tax from the guest (case 3 « owner » of specs/tourist-tax/per-platform-tourist-tax-three-way.md).
   // Mirrors the pricing engine's `isTouristTaxCollectedOnArrival` without recomputing a full quote.
@@ -198,8 +151,6 @@ function createAccountingModel(database, { settings = createAccountSettings(data
 
   // Every encaissement paid in [from, nextMonth): of the month, or (`reservationId`) of one stay over any window — the
   // books a closing refund settles (specs/payments/mixed-method-payments.md rule 56).
-  // A minimal test schema has no refund register: no tax was given back there.
-  const hasRefundLines = hasTable(database, 'reservation_refund_lines');
   const encaissementsIn = (from, nextMonth, reservationId = null, monthFrom = from) => {
       const oneStay = reservationId != null;
       return saleEntries({ from, nextMonth }, {
@@ -252,9 +203,9 @@ function createAccountingModel(database, { settings = createAccountSettings(data
             )`}
           ORDER BY COALESCE(r.depositPaidDate, r.balancePaidDate, r.complementPaidDate, r.endOfStayComplementPaidDate), r.id
         `).all(...(oneStay ? [Number(reservationId)]
-          : [from, nextMonth, from, nextMonth, from, nextMonth, from, nextMonth, ...(hasInstallments ? [from, nextMonth] : []), ...midStayNotesParams(monthFrom), ...(hasSettlements ? [from, nextMonth] : [])]))
+          : [from, nextMonth, from, nextMonth, from, nextMonth, from, nextMonth, from, nextMonth, ...midStayNotesParams(monthFrom), from, nextMonth]))
           // Rule 19 — the fall the next entry books is net of what a refund already gave back and of what a zero-money entry settled: one reading.
-          .map((stay) => (hasRefundLines && refunds.touristTaxReading ? { ...stay, taxReading: refunds.touristTaxReading(stay.id) } : stay))
+          .map((stay) => (refunds.touristTaxReading ? { ...stay, taxReading: refunds.touristTaxReading(stay.id) } : stay))
           // Round 4 tourist-tax-e3 — and counts, of the tax a paid solde captured, only the share of it the books hold (utils/touristTaxBooksHeld).
           .map((stay) => (Number(stay.balancePaid || 0) === 1 ? { ...stay, soldeBooksShare: soldeBooksShareOf(stay, settlementsStore.listFor(stay.id)) } : stay)),
         commissionContext: () => buildCommissionContext(settings.read(), database),
@@ -265,9 +216,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
         frozenSplitsOf,
         taxContextOf,
         settlementsOf: (id) => settlementsStore.listFor(id),
-        installmentsOf: (id) => (hasInstallments
-          ? database.prepare(`SELECT id, number, amountCents, paidDate, paid, ${paidSplitCol} FROM read_reservation_installments WHERE reservationId = ? ORDER BY number`).all(id)
-          : []),
+        installmentsOf: (id) => database.prepare(`SELECT id, number, amountCents, paidDate, paid, ${paidSplitCol} FROM read_reservation_installments WHERE reservationId = ? ORDER BY number`).all(id),
       });
   };
 
@@ -360,7 +309,6 @@ function createAccountingModel(database, { settings = createAccountSettings(data
     return entry && stayReadsSaleLines(row.reservationId) ? cutRefund(entry, { regime: vatRegimeModel.forRow(database, { id: row.reservationId }) }) : entry;
   };
   const stayReadsSaleLines = (reservationId) => {
-    if (!hasReservationColumn('readsSaleLines')) return false;
     const stay = database.prepare('SELECT readsSaleLines FROM read_reservations WHERE id = ?').get(Number(reservationId));
     return Boolean(stay && Number(stay.readsSaleLines) === 1);
   };
@@ -379,7 +327,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
     const memo = new Map();
     const closingFrom = readStayClosingFrom(database);
     const closes = (row) => String(row.refundDate || '') >= closingFrom
-      || (hasSettlements && settlementsStore.listFor(row.reservationId).length > 0);
+      || settlementsStore.listFor(row.reservationId).length > 0;
     const stayEntries = new Map();
     const entriesOfStay = (reservationId) => {
       // A tax fall settled by a zero-money entry (rule 19) is part of the stay's books a closing refund closes.
@@ -434,8 +382,6 @@ function createAccountingModel(database, { settings = createAccountSettings(data
     // Pénalités plateforme du mois (specs/accounting/reconciliation-assisted-matching.md rule 28): one entry per
     // penalty, dated on the penalty's own date — never folded into the balance entry of the stay.
     platformPenaltiesByMonth({ month, year }) {
-      // A minimal test schema has no penalties table: nothing to report there.
-      if (!hasTable(database, 'reservation_platform_penalties')) return [];
       const mm = String(month).padStart(2, '0');
       const yyyy = String(year);
       const from = `${yyyy}-${mm}-01`;
@@ -465,9 +411,6 @@ function createAccountingModel(database, { settings = createAccountSettings(data
     // compensation is NOT accounting — no money moved yet, so it never reaches this list.
     // The account + VAT rate are read once here so `accountingExport` stays pure.
     compensationsByMonth({ month, year }) {
-      // A minimal test schema (several accounting suites build one by hand) has no compensations
-      // table; an export run there simply has no indemnity to report.
-      if (!hasTable(database, 'cancellation_compensations')) return [];
       const mm = String(month).padStart(2, '0');
       const yyyy = String(year);
       const from = `${yyyy}-${mm}-01`;
@@ -508,14 +451,6 @@ function createAccountingModel(database, { settings = createAccountSettings(data
       return sdk.coreModule('journalEntries').list({ from: `${yyyy}-${mm}-01`, to: `${yyyy}-${mm}-${String(last).padStart(2, '0')}` });
     },
   };
-}
-
-function hasTable(database, name) {
-  try {
-    return database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name) != null;
-  } catch {
-    return false;
-  }
 }
 
 // The compensation half of the export's settings (75880000 / 0 % unless the operator changed them).

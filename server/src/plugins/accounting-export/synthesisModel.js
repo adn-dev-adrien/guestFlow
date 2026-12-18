@@ -19,11 +19,6 @@ const firstOfNextMonth = (ym) => {
 const vatRegimeModel = sdk.coreModule('vatRegimeModel');
 const { isDirectChannel } = sdk.coreModule('platformNameFormat');
 
-const hasTable = (database, name) => {
-  try { return Boolean(database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name)); }
-  catch { return false; }
-};
-
 // Rule 13 — which link types settle which entry of the journal.
 const LINK_TYPES_OF = {
   deposit: ['deposit', 'full'],
@@ -52,7 +47,7 @@ function createSynthesisModel(database, deps = {}) {
       // Rule 10 (R2-1) — a compensation says where its money comes from (`origin`, core data): a retained acompte is
       // money already booked. Read here, beside the journal's entries, so the export's own entries stay as they are.
       const ids = entries.filter((e) => e.direction === 'compensation' && e.compensationId != null).map((e) => Number(e.compensationId));
-      if (ids.length === 0 || !hasTable(database, 'cancellation_compensations')) return entries;
+      if (ids.length === 0) return entries;
       const origins = new Map(database.prepare(`SELECT id, origin FROM read_cancellation_compensations WHERE id IN (${ids.map(() => '?').join(', ')})`)
         .all(...ids).map((r) => [Number(r.id), r.origin || 'platform']));
       return entries.map((e) => (e.direction === 'compensation' ? { ...e, origin: origins.get(Number(e.compensationId)) || 'platform' } : e));
@@ -66,14 +61,11 @@ function createSynthesisModel(database, deps = {}) {
     meansResolver() {
       const byStay = new Map();
       const installmentNumbers = new Map();
-      const hasLinks = hasTable(database, 'payment_links');
-      const hasInstallments = hasTable(database, 'reservation_installments');
       const paidLinksOf = (id) => {
-        if (!byStay.has(id)) byStay.set(id, hasLinks ? links.listForStay(id).filter((l) => l.status === 'paid') : []);
+        if (!byStay.has(id)) byStay.set(id, links.listForStay(id).filter((l) => l.status === 'paid'));
         return byStay.get(id);
       };
       const installmentIdOf = (reservationId, number) => {
-        if (!hasInstallments) return null;
         if (!installmentNumbers.has(reservationId)) {
           installmentNumbers.set(reservationId, new Map(database.prepare('SELECT id, number FROM read_reservation_installments WHERE reservationId = ?')
             .all(reservationId).map((r) => [Number(r.number), Number(r.id)])));

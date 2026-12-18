@@ -3,6 +3,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stayWithTwoSales } = require('../../../tests/trueLinesFixture');
+const { applyPluginSchema } = require('../../sdk/testing');
+
+applyPluginSchema(db, 'hourly-resources');
 
 test('rule 85 (LINE: hourly planning cards, SAS step) — sessions are ticked on their own line and replaced as one set on the first line', () => {
   const resourceId = Number(db.prepare("INSERT INTO resources (name, priceType, price, showsPlanningCard) VALUES ('Sauna', 'per_hour', 20, 1)").run().lastInsertRowid);

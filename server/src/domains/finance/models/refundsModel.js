@@ -18,7 +18,7 @@ const { syncStay: syncAllocations, lineRefsByKey } = require('../../payments/uti
 
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { isResourceKey } = require('../../pricing/utils/pricing/lineKeys');
-const { hasColumn, hasFallTable, readingOf } = require('../../pricing/utils/touristTaxFall');
+const { hasFallTable, readingOf } = require('../../pricing/utils/touristTaxFall');
 const { absorbedOnRefund, settleTaxFall } = require('../../pricing/utils/touristTaxFallBooking');
 
 // S3 — what a line is and which revenue bucket it lands on (the same reading the migration backfills).
@@ -53,42 +53,26 @@ function createRefundsModel(database) {
     WHERE refundId = ?
     ORDER BY id
   `);
-  // The columns of the refund tables PR B added (rule 72): a minimal test schema predates them.
-  let wide = null;
-  const hasWideSchema = () => {
-    if (wide == null) {
-      const header = new Set(database.prepare('PRAGMA table_info(reservation_refunds)').all().map((c) => c.name));
-      wide = header.has('kind') && header.has('origin') && header.has('amountCents') && header.has('providerRefundRef');
-    }
-    return wide;
-  };
-  const insertHeader = () => (hasWideSchema() ? prep(`
+  const insertHeader = () => prep(`
     INSERT INTO reservation_refunds (reservationId, refundDate, method, totalTtc, reason, afterCancellation, kind, origin, amountCents, providerRefundRef)
     VALUES (@reservationId, @refundDate, @method, @totalTtc, @reason,
             (SELECT CASE WHEN kind = 'cancelled' THEN 1 ELSE 0 END FROM read_reservations WHERE id = @reservationId),
             @kind, @origin, @amountCents, @providerRefundRef)
-  `) : prep(`
-    INSERT INTO reservation_refunds (reservationId, refundDate, method, totalTtc, reason, afterCancellation)
-    VALUES (@reservationId, @refundDate, @method, @totalTtc, @reason,
-            (SELECT CASE WHEN kind = 'cancelled' THEN 1 ELSE 0 END FROM read_reservations WHERE id = @reservationId))
-  `));
-  const insertLine = () => (hasWideSchema() ? prep(`
+  `);
+  const insertLine = () => prep(`
     INSERT INTO reservation_refund_lines (refundId, lineKey, label, bucket, quantity, unitPrice, amountTtc, vatRate, amountCents, source, revenueBucket, lineRef)
     VALUES (@refundId, @lineKey, @label, @bucket, @quantity, @unitPrice, @amountTtc, @vatRate, @amountCents, @source, @revenueBucket, @lineRef)
-  `) : prep(`
-    INSERT INTO reservation_refund_lines (refundId, lineKey, label, bucket, quantity, unitPrice, amountTtc, vatRate)
-    VALUES (@refundId, @lineKey, @label, @bucket, @quantity, @unitPrice, @amountTtc, @vatRate)
-  `));
+  `);
 
   let createTx = null;
   function insertRefund(reservationId, refund) {
     const requalification = isRetainedDeposit(refund.method);
-    const wideHeader = hasWideSchema() ? {
+    const wideHeader = {
       kind: requalification ? 'requalification' : 'refund',
       origin: refund.origin || (requalification ? 'cancellation' : 'operator'),
       amountCents: Math.round(round2(refund.totalTtc) * 100),
       providerRefundRef: refund.providerRefundRef || null,
-    } : {};
+    };
     const info = insertHeader().run({
       reservationId,
       refundDate: refund.refundDate,
@@ -98,13 +82,13 @@ function createRefundsModel(database) {
       ...wideHeader,
     });
     const refundId = Number(info.lastInsertRowid);
-    const refs = hasWideSchema() ? lineRefsByKey(database, reservationId) : null;
+    const refs = lineRefsByKey(database, reservationId);
     for (const line of refund.lines) {
-      const wideLine = refs ? {
+      const wideLine = {
         amountCents: Math.round(round2(line.amountTtc) * 100),
         ...refundLineColumns(line),
         lineRef: (line.lineKey && refs.get(line.lineKey)) || null,
-      } : {};
+      };
       // Rule 19 — a « Taxe de séjour » line first gives back what the stay's entries hold above the tax it declares: only the rest frees nights.
       const absorbedCents = line.lineKey === 'touristTax' && line.bucket === 'touristTax' && !isRetainedDeposit(refund.method)
         ? absorbedOnRefund(database, reservationId, Math.round(round2(line.amountTtc) * 100)) : 0;
@@ -119,7 +103,7 @@ function createRefundsModel(database) {
         vatRate: Number(line.vatRate || 0),
         ...wideLine,
       });
-      if (absorbedCents > 0 && hasColumn(database, 'reservation_refund_lines', 'taxAbsorbedCents')) {
+      if (absorbedCents > 0) {
         database.prepare('UPDATE reservation_refund_lines SET taxAbsorbedCents = ? WHERE id = ?').run(absorbedCents, Number(lineInfo.lastInsertRowid));
       }
     }
@@ -184,8 +168,7 @@ function createRefundsModel(database) {
     // What was given back through FREE lines of a refund opened on the trop-perçu (origin `overpayment`, owner O-6): the only
     // refunds that lower it. A gesture, a sold line's refund and a retained avoir lower nothing (rule 76).
     overpaymentRefundedTtc(reservationId) {
-      const wide = hasWideSchema();
-      const row = prep(stayRefundLinesSumSql(`l.lineKey IS NULL AND ${refundScopeSql('given', 'withCash', 'r.method')} ${wide ? "AND r.origin = 'overpayment'" : ''}`)).get(reservationId);
+      const row = prep(stayRefundLinesSumSql(`l.lineKey IS NULL AND ${refundScopeSql('given', 'withCash', 'r.method')} AND r.origin = 'overpayment'`)).get(reservationId);
       return round2(row.total);
     },
 
