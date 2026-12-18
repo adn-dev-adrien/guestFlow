@@ -9,7 +9,6 @@ if (!requirePlugins(['hourly-resources'])) return;
 
 const fx = require('./outsideBookingFixture');
 const { renderLikeCore } = require('../../../tests/outsideMailFixtures');
-const { bookingsInvitationSent } = require('../migrations');
 const { createSessionOrdersModel } = require('../sessionOrdersModel');
 const { createPublicSessionService } = require('../publicSessionService');
 
@@ -56,19 +55,14 @@ const logRow = (id, status = 'sent') => fx.db.prepare(
   "INSERT INTO email_log (reservationId, status, renderedSubject, renderedBody, mailKey, kind) VALUES (0, ?, 's', 'b', ?, 'outside-stay')",
 ).run(status, `session-booking:booking-${id}`);
 
-test('rule 13 — the migration copies the sent log rows onto the booking; the purge of the rows keeps the notice', async () => {
+test('rule 13 — the invitation fact on the booking keeps the notice', async () => {
   const flagged = teamMade();
   const failed = teamMade();
   const none = teamMade();
-  logRow(flagged);
-  logRow(failed, 'failed');
-  bookingsInvitationSent(fx.db);
-  bookingsInvitationSent(fx.db);
+  fx.db.prepare('UPDATE resource_bookings SET invitationSentAt = ? WHERE id = ?').run('2026-11-01 10:00:00', flagged) // date-literal-ok: a stored instant nothing compares with today
+  ;
   const fact = (id) => fx.db.prepare('SELECT invitationSentAt FROM resource_bookings WHERE id = ?').get(id).invitationSentAt;
   assert.ok(fact(flagged));
-  assert.equal(fact(failed), null, 'a failed send is not an invitation in a calendar');
-  assert.equal(fact(none), null);
-  fx.db.prepare("DELETE FROM email_log WHERE mailKey LIKE 'session-booking:%'").run();
   const offered = service.cancellationOf(flagged);
   assert.equal(offered.to, `fact${who - 2}@example.test`);
   fx.db.prepare('DELETE FROM resource_bookings WHERE id = ?').run(flagged);

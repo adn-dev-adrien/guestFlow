@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { buildModel } = require('../planningCardsModel');
-const { migrationsFor, hasColumn } = require('../migrations');
+const { createTables } = require('../migrations');
 const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const HOT_TUB = 2;
@@ -29,9 +29,7 @@ function makeDb({ withBookings = true, heatUpMinutes = 360, heatRetentionMinutes
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
   `);
   if (withBookings) {
-    db.exec(`CREATE TABLE resource_bookings (id INTEGER PRIMARY KEY AUTOINCREMENT, resourceId INTEGER NOT NULL, reservationId INTEGER,
-      clientId INTEGER, propertyId INTEGER, date TEXT NOT NULL, startTime TEXT NOT NULL, endTime TEXT NOT NULL, noShowAt TEXT)`);
-    migrationsFor(() => null).find((m) => m.name === 'resource_bookings_ignition_done_v15').up(db);
+    createTables(db);
   }
   db.prepare('INSERT INTO resources (id, name, showsPlanningCard, heatUpMinutes, heatRetentionMinutes) VALUES (?, ?, 1, ?, ?)')
     .run(HOT_TUB, 'Bain nordique', heatUpMinutes, heatRetentionMinutes);
@@ -45,15 +43,6 @@ const addBooking = (db, date, startTime, endTime, extra = {}) => db.prepare(
 const addStay = (db, sessions) => db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, sessions) VALUES (1, ?, ?)')
   .run(HOT_TUB, JSON.stringify(sessions));
 const ignitionsOn = (cards, date) => (cards[date]?.items || []).filter((i) => i.kind === 'ignition');
-
-test('the migration adds a nullable ignitionDoneAt, twice without harm', () => {
-  const db = makeDb();
-  const up = migrationsFor(() => null).find((m) => m.name === 'resource_bookings_ignition_done_v15').up;
-  up(db);
-  assert.ok(hasColumn(db, 'resource_bookings', 'ignitionDoneAt'));
-  const id = addBooking(db, DAY, '13:00', '15:00');
-  assert.equal(db.prepare('SELECT ignitionDoneAt AS v FROM resource_bookings WHERE id = ?').get(id).v, null);
-});
 
 test('an outside booking at 13:00 with 6 h of heat-up is lit at 07:00 the day before', () => {
   const db = makeDb();

@@ -3,26 +3,12 @@
  * projection of one table each, the columns the readers use. Created at the end of `bootstrap` by `db/readViews.js`.
  */
 
-/** `read_app_settings` also exposes the legacy columns the plugins copy into their own settings once, at install. */
 const views = [
   {
     name: 'read_app_settings',
     sql: `SELECT
       id, companyName, quoteValidityDays, vatRate, directDepositEnabled, bookedConfirmationOrder, revenueGoals,
-      fiscalYearEndMonth, vatFranchiseThreshold, vatFranchiseThresholdSetAt, requireTermsAcceptance,
-      lastSeenPluginVersion, laundryWeekday, bedLinenStockSingle, bedLinenStockDouble, bedLinenStockBaby,
-      towelStockLarge, towelStockMedium, towelStockSmall, towelStockBathMat, towelStockBathrobe,
-      defaultCommissionAccountNumber, vatRateCommission, cancellationCompensationAccount,
-      vatRateCancellationCompensation, meteoFranceApiKeyEncrypted, googleCalendarId,
-      googleOAuthRefreshTokenEncrypted, googleOAuthConnectedEmail, googleOAuthConnectedAt, googleCalendarSummary,
-      googleLastSyncAt, googleLastSyncOk, googleLastSyncDetail, neatEnvironment, neatClientId,
-      neatClientSecretEncrypted, neatSalesChannelId, neatSalesChannelLabel, neatContractId, neatContractLabel,
-      neatPaymentMethodId, neatPaymentMethodKind, neatPaymentMethodLabel, neatFieldMappingJson,
-      neatContractFieldsJson, neatMarginPercent, qontoAccessTokenEncrypted, qontoRefreshTokenEncrypted,
-      qontoTokenExpiresAt, qontoConnectionId, qontoConnectionStatus, qontoConnectedAt, qontoEnvironment,
-      qontoClientId, qontoClientSecretEncrypted, qontoStagingTokenEncrypted, qontoWebhookSecretEncrypted,
-      qontoLastCheckAt, qontoLastSuccessAt, qontoLastErrorAt, qontoLastErrorCode, qontoLastErrorMessage,
-      qontoLastErrorOrigin, qontoWebhookSubscriptionId, qontoWebhookCallbackUrl
+      fiscalYearEndMonth, vatFranchiseThreshold, vatFranchiseThresholdSetAt
       FROM app_settings`,
   },
   { name: 'read_users', sql: 'SELECT id, email, firstName, lastName, isActive, isSupportAccount FROM users' },

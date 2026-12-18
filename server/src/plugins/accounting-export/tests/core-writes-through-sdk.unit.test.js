@@ -1,13 +1,11 @@
-// specs/tech/architecture-boundaries.md rule 7 (and rule 5) — the erasure of the accounting export puts the platform accounts and the legacy
-// `app_settings` columns back through SDK services; the copy migration lives in the plugin's migrations.js.
+// specs/tech/architecture-boundaries.md rule 7 (and rule 5) — the erasure of the accounting export puts the platform accounts back through an SDK service, and the SDK service that resets the legacy columns still skips a column the table lacks.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const { shimReadViews } = require('../../../tests/readViewsFixture');
 const sdk = require('../../sdk');
-const { DEFAULTS, KEYS, PLUGIN_ID } = require('../settings');
-const { copySettingsFromAppSettings } = require('../migrations');
+const { DEFAULTS, KEYS } = require('../settings');
 
 function database() {
   const db = new Database(':memory:');
@@ -36,9 +34,3 @@ test('rule 7: the legacy columns go back to the shipped defaults through the cor
   KEYS.forEach((key) => assert.equal(String(row[key]), String(DEFAULTS[key]), key));
 });
 
-test('rule 7: the copy migration moved to migrations.js still copies the non-empty legacy values once', () => {
-  const db = database();
-  copySettingsFromAppSettings(db);
-  copySettingsFromAppSettings(db);
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM plugin_settings WHERE plugin_id = ?').get(PLUGIN_ID).n, KEYS.length);
-});

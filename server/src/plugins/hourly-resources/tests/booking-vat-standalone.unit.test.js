@@ -16,11 +16,6 @@ const Y = new Date().getFullYear() + 1;
 let setting = 20;
 const model = bookingsModel.create(db, { standaloneVatRate: () => setting });
 migrations.createTables(db);
-migrations.bookingsV2(db);
-migrations.bookingsV3(db, (d, row) => model.vatFor(row).rate);
-migrations.bookingsV4(db);
-migrations.bookingsV5(db);
-migrations.bookingsV6(db);
 const resourceId = Number(db.prepare(`INSERT INTO resources (name, quantity, price, priceType, slotDuration, openTime, closeTime,
   showsPlanningCard, hourlyEveningStart, hourlyEveningRate, hourlyExternalDayRate, hourlyExternalEveningRate)
   VALUES ('Bain fictif', 3, 25, 'per_hour', 30, '10:00', '22:00', 1, '19:00', 35, 50, 70)`).run().lastInsertRowid);
@@ -104,14 +99,3 @@ test('rules 21, 35 — a split payment (caisse interne + CB) journals its part o
   assert.equal(sale.cardCents, 3000);
 });
 
-test('rule 35 — the migration freezes a booking paid before it at the rate in force, an invoiced one at its invoice\'s', () => {
-  setting = 20;
-  const paid = book({ startTime: '10:30', endTime: '11:30' });
-  const invoiced = book({ startTime: '11:30', endTime: '12:30' });
-  db.prepare("UPDATE resource_bookings SET paid = 1, paidAt = ?, paymentRecordedAt = datetime('now'), paymentTenders = ?, paidVatRate = NULL WHERE id IN (?, ?)")
-    .run(DAY, JSON.stringify(card(5000)), paid, invoiced);
-  db.prepare("UPDATE resource_bookings SET qontoInvoiceId = 'q', invoiceVatRate = 5.5 WHERE id = ?").run(invoiced);
-  migrations.bookingsV3(db, (d, row) => model.vatFor(row).rate);
-  assert.equal(model.rawById(paid).paidVatRate, 20);
-  assert.equal(model.rawById(invoiced).paidVatRate, 5.5);
-});

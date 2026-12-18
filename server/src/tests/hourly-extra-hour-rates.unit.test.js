@@ -13,7 +13,6 @@ const {
 const { priceBookingLines, rateGridOf } = optionalPlugin(() => require('../plugins/hourly-resources/bookingPricing'));
 const { sessionModesOf, quoteSession } = optionalPlugin(() => require('../plugins/hourly-resources/sessionQuote'));
 const { buildCatalogueLines } = optionalPlugin(() => require('../plugins/hourly-resources/catalogueLines'));
-const { nextHourRates } = optionalPlugin(() => require('../plugins/hourly-resources/migrations'));
 const NEEDS_PLUGIN = { skip: skipWithout(['hourly-resources']) };
 const resourcesController = require('../domains/catalogue/controllers/resourcesController');
 const resourcesModel = require('../domains/catalogue/models/resourcesModel');
@@ -220,44 +219,6 @@ test('rule 1, 5 — the four rates are stored as numbers or NULL, read back the 
   });
   model.update(id, { ...BASE, name: 'Bain stocké', hourlyNextDayRate: null });
   assert.equal(read().hourlyNextDayRate, null, 'null empties the rate');
-});
-
-const legacyDb = (rows) => {
-  const legacy = new Database(':memory:');
-  shimReadViews(legacy);
-  legacy.exec(`CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, price REAL, hourlyEveningRate REAL, hourlyExternalDayRate REAL, hourlyExternalEveningRate REAL, hourlyDegressiveTiers TEXT)`);
-  const insert = legacy.prepare('INSERT INTO resources (id, name, price, hourlyEveningRate, hourlyExternalDayRate, hourlyExternalEveningRate, hourlyDegressiveTiers) VALUES (?, ?, ?, ?, ?, ?, ?)');
-  rows.forEach((r) => insert.run(...r));
-  return legacy;
-};
-const nextsOf = (legacy, id) => legacy.prepare('SELECT hourlyNextDayRate AS d, hourlyNextEveningRate AS e, hourlyExternalNextDayRate AS xd, hourlyExternalNextEveningRate AS xe FROM resources WHERE id = ?').get(id);
-
-test('rule 7 — a resource with a percent table gets following rates = first-hour rates discounted by the percent of rank 2, rounded to the cent; later rows are dropped', NEEDS_PLUGIN, () => {
-  const legacy = legacyDb([
-    [1, 'Bain', 50, 70, 0, 0, JSON.stringify([{ fromHour: 2, percent: 10 }, { fromHour: 3, percent: 20 }])],
-    [2, 'Linéaire', 50, 70, 0, 0, '[]'],
-    [3, 'Arrondi', 33.33, 0, 47.77, 0, JSON.stringify([{ fromHour: 2, percent: 7 }])],
-    [4, 'Seulement dès la 3e', 40, 0, 0, 0, JSON.stringify([{ fromHour: 3, percent: 50 }])],
-  ]);
-  const logged = [];
-  const log = console.log;
-  console.log = (line) => logged.push(line);
-  try { nextHourRates(legacy); } finally { console.log = log; }
-  assert.deepEqual(nextsOf(legacy, 1), { d: 45, e: 63, xd: 45, xe: 63 }, 'guests 50/70 and the outside fallback to them, both −10 %');
-  assert.deepEqual(nextsOf(legacy, 2), { d: null, e: null, xd: null, xe: null }, 'no table, nothing written: same as the first hour');
-  assert.deepEqual(nextsOf(legacy, 3), { d: 31.0, e: 31.0, xd: 44.43, xe: 44.43 }, 'the effective first-hour rates, the outside fallback included, −7 % to the cent');
-  assert.deepEqual(nextsOf(legacy, 4), { d: 40, e: 40, xd: 40, xe: 40 }, 'a table that starts at rank 3 discounts nothing at rank 2');
-  assert.equal(logged.length, 1);
-  assert.match(logged[0], /3 resource\(s\)/);
-  assert.match(logged[0], /dropped/);
-});
-
-test('rule 7 — the migration is safe to run on a table already carrying the columns, and on a database with no resources table', NEEDS_PLUGIN, () => {
-  const legacy = legacyDb([[1, 'Bain', 50, 70, 0, 0, JSON.stringify([{ fromHour: 2, percent: 10 }])]]);
-  nextHourRates(legacy);
-  nextHourRates(legacy);
-  assert.deepEqual(nextsOf(legacy, 1), { d: 45, e: 63, xd: 45, xe: 63 });
-  assert.doesNotThrow(() => nextHourRates(new Database(':memory:')));
 });
 
 test('rule 7 — the stored table is no longer read: a priced resource ignores hourlyDegressiveTiers', NEEDS_PLUGIN, () => {

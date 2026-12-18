@@ -1,0 +1,2655 @@
+{
+ "schema": [
+  {
+   "type": "index",
+   "name": "idx_airbnb_intakes_reservation",
+   "tbl_name": "airbnb_intakes",
+   "sql": "CREATE INDEX idx_airbnb_intakes_reservation ON airbnb_intakes(reservationId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_bank_reconciliation_lines_res",
+   "tbl_name": "bank_reconciliation_lines",
+   "sql": "CREATE INDEX idx_bank_reconciliation_lines_res ON bank_reconciliation_lines (reservationId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_bank_reconciliation_lines_tx",
+   "tbl_name": "bank_reconciliation_lines",
+   "sql": "CREATE INDEX idx_bank_reconciliation_lines_tx ON bank_reconciliation_lines (transactionId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_bank_reconciliation_sale_payments_pay",
+   "tbl_name": "bank_reconciliation_sale_payments",
+   "sql": "CREATE INDEX idx_bank_reconciliation_sale_payments_pay ON bank_reconciliation_sale_payments (salePaymentId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_bank_reconciliation_writes_res",
+   "tbl_name": "bank_reconciliation_fiche_writes",
+   "sql": "CREATE INDEX idx_bank_reconciliation_writes_res ON bank_reconciliation_fiche_writes (reservationId, ledgerKey)"
+  },
+  {
+   "type": "index",
+   "name": "idx_bank_transactions_settled",
+   "tbl_name": "bank_transactions",
+   "sql": "CREATE INDEX idx_bank_transactions_settled ON bank_transactions (settledAt)"
+  },
+  {
+   "type": "index",
+   "name": "idx_booking_intakes_resId",
+   "tbl_name": "booking_intakes",
+   "sql": "CREATE INDEX idx_booking_intakes_resId ON booking_intakes(resId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_booking_intakes_reservation",
+   "tbl_name": "booking_intakes",
+   "sql": "CREATE INDEX idx_booking_intakes_reservation ON booking_intakes(reservationId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_booking_pace_cancellations_property",
+   "tbl_name": "booking_pace_cancellations",
+   "sql": "CREATE INDEX idx_booking_pace_cancellations_property ON booking_pace_cancellations(propertyId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_calendar_notes_propertyId_date",
+   "tbl_name": "calendar_notes",
+   "sql": "CREATE INDEX idx_calendar_notes_propertyId_date ON calendar_notes(propertyId, date)"
+  },
+  {
+   "type": "index",
+   "name": "idx_cancellation_comp_received",
+   "tbl_name": "cancellation_compensations",
+   "sql": "CREATE INDEX idx_cancellation_comp_received\n    ON cancellation_compensations(receivedDate)"
+  },
+  {
+   "type": "index",
+   "name": "idx_cancellation_comp_status",
+   "tbl_name": "cancellation_compensations",
+   "sql": "CREATE INDEX idx_cancellation_comp_status\n    ON cancellation_compensations(status)"
+  },
+  {
+   "type": "index",
+   "name": "idx_client_history_client",
+   "tbl_name": "client_history",
+   "sql": "CREATE INDEX idx_client_history_client ON client_history(clientId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_devis_payment_events_open",
+   "tbl_name": "devis_payment_events",
+   "sql": "CREATE INDEX idx_devis_payment_events_open ON devis_payment_events(kind, resolvedAt)"
+  },
+  {
+   "type": "index",
+   "name": "idx_documents_propertyId",
+   "tbl_name": "documents",
+   "sql": "CREATE INDEX idx_documents_propertyId ON documents(propertyId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_email_log_mail_key",
+   "tbl_name": "email_log",
+   "sql": "CREATE INDEX idx_email_log_mail_key ON email_log(mailKey)"
+  },
+  {
+   "type": "index",
+   "name": "idx_email_log_reservation",
+   "tbl_name": "email_log",
+   "sql": "CREATE INDEX idx_email_log_reservation ON email_log(reservationId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_email_log_status_sent",
+   "tbl_name": "email_log",
+   "sql": "CREATE INDEX idx_email_log_status_sent ON email_log(status, sentAt DESC)"
+  },
+  {
+   "type": "index",
+   "name": "idx_email_log_template_res",
+   "tbl_name": "email_log",
+   "sql": "CREATE INDEX idx_email_log_template_res ON email_log(templateId, reservationId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_email_templates_enabled_offset",
+   "tbl_name": "email_templates",
+   "sql": "CREATE INDEX idx_email_templates_enabled_offset\n    ON email_templates(enabled, dayOffset)"
+  },
+  {
+   "type": "index",
+   "name": "idx_establishment_closures_propertyId_dates",
+   "tbl_name": "establishment_closures",
+   "sql": "CREATE INDEX idx_establishment_closures_propertyId_dates ON establishment_closures(propertyId, startDate, endDate)"
+  },
+  {
+   "type": "index",
+   "name": "idx_gdf_intakes_reservation",
+   "tbl_name": "gdf_intakes",
+   "sql": "CREATE INDEX idx_gdf_intakes_reservation ON gdf_intakes(reservationId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_gift_voucher_checks_at",
+   "tbl_name": "gift_voucher_checks",
+   "sql": "CREATE INDEX idx_gift_voucher_checks_at ON gift_voucher_checks(createdAt)"
+  },
+  {
+   "type": "index",
+   "name": "idx_gift_voucher_checks_visitor",
+   "tbl_name": "gift_voucher_checks",
+   "sql": "CREATE INDEX idx_gift_voucher_checks_visitor ON gift_voucher_checks(visitorHash, createdAt)"
+  },
+  {
+   "type": "index",
+   "name": "idx_gift_voucher_movements_voucher",
+   "tbl_name": "gift_voucher_movements",
+   "sql": "CREATE INDEX idx_gift_voucher_movements_voucher ON gift_voucher_movements(voucherId, id)"
+  },
+  {
+   "type": "index",
+   "name": "idx_gift_voucher_orders_state",
+   "tbl_name": "gift_voucher_orders",
+   "sql": "CREATE INDEX idx_gift_voucher_orders_state ON gift_voucher_orders(state, createdAt)"
+  },
+  {
+   "type": "index",
+   "name": "idx_gift_voucher_refunds_voucher",
+   "tbl_name": "gift_voucher_refunds",
+   "sql": "CREATE INDEX idx_gift_voucher_refunds_voucher ON gift_voucher_refunds(voucherId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_gift_voucher_unused_voucher",
+   "tbl_name": "gift_voucher_unused",
+   "sql": "CREATE INDEX idx_gift_voucher_unused_voucher ON gift_voucher_unused(voucherId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_gift_voucher_uses_held",
+   "tbl_name": "gift_voucher_uses",
+   "sql": "CREATE INDEX idx_gift_voucher_uses_held ON gift_voucher_uses(state, heldUntil)"
+  },
+  {
+   "type": "index",
+   "name": "idx_gift_voucher_uses_ref",
+   "tbl_name": "gift_voucher_uses",
+   "sql": "CREATE UNIQUE INDEX idx_gift_voucher_uses_ref ON gift_voucher_uses(ref)"
+  },
+  {
+   "type": "index",
+   "name": "idx_gift_voucher_uses_voucher",
+   "tbl_name": "gift_voucher_uses",
+   "sql": "CREATE INDEX idx_gift_voucher_uses_voucher ON gift_voucher_uses(voucherId, state)"
+  },
+  {
+   "type": "index",
+   "name": "idx_gift_voucher_visual_versions_visual",
+   "tbl_name": "gift_voucher_visual_versions",
+   "sql": "CREATE INDEX idx_gift_voucher_visual_versions_visual ON gift_voucher_visual_versions(visualId, id)"
+  },
+  {
+   "type": "index",
+   "name": "idx_guest_app_places_published",
+   "tbl_name": "guest_app_places",
+   "sql": "CREATE INDEX idx_guest_app_places_published ON guest_app_places(published, category)"
+  },
+  {
+   "type": "index",
+   "name": "idx_guest_booklet_blocks_page",
+   "tbl_name": "guest_booklet_blocks",
+   "sql": "CREATE INDEX idx_guest_booklet_blocks_page ON guest_booklet_blocks(pageId, sortOrder)"
+  },
+  {
+   "type": "index",
+   "name": "idx_guest_booklet_placements_property",
+   "tbl_name": "guest_booklet_placements",
+   "sql": "CREATE INDEX idx_guest_booklet_placements_property ON guest_booklet_placements(propertyId, sortOrder)"
+  },
+  {
+   "type": "index",
+   "name": "idx_guest_booklet_versions_property",
+   "tbl_name": "guest_booklet_versions",
+   "sql": "CREATE INDEX idx_guest_booklet_versions_property ON guest_booklet_versions(propertyId, id)"
+  },
+  {
+   "type": "index",
+   "name": "idx_guest_email_sends_client",
+   "tbl_name": "guest_email_sends",
+   "sql": "CREATE INDEX idx_guest_email_sends_client ON guest_email_sends(clientId, sentAt)"
+  },
+  {
+   "type": "index",
+   "name": "idx_guest_note_payments_reservation",
+   "tbl_name": "guest_note_payments",
+   "sql": "CREATE INDEX idx_guest_note_payments_reservation ON guest_note_payments(reservationId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_guest_orders_booking",
+   "tbl_name": "guest_orders",
+   "sql": "CREATE INDEX idx_guest_orders_booking ON guest_orders(resourceBookingId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_guest_orders_client_key",
+   "tbl_name": "guest_orders",
+   "sql": "CREATE UNIQUE INDEX idx_guest_orders_client_key ON guest_orders(sessionId, clientKey) WHERE clientKey IS NOT NULL"
+  },
+  {
+   "type": "index",
+   "name": "idx_guest_orders_held",
+   "tbl_name": "guest_orders",
+   "sql": "CREATE INDEX idx_guest_orders_held ON guest_orders(heldUntil)"
+  },
+  {
+   "type": "index",
+   "name": "idx_guest_orders_reservation",
+   "tbl_name": "guest_orders",
+   "sql": "CREATE INDEX idx_guest_orders_reservation ON guest_orders(reservationId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_guest_orders_status",
+   "tbl_name": "guest_orders",
+   "sql": "CREATE INDEX idx_guest_orders_status ON guest_orders(status, deliverAt)"
+  },
+  {
+   "type": "index",
+   "name": "idx_guest_session_links_live",
+   "tbl_name": "guest_session_links",
+   "sql": "CREATE UNIQUE INDEX idx_guest_session_links_live ON guest_session_links(resourceBookingId) WHERE revokedAt IS NULL"
+  },
+  {
+   "type": "index",
+   "name": "idx_guest_sessions_expiry",
+   "tbl_name": "guest_sessions",
+   "sql": "CREATE INDEX idx_guest_sessions_expiry ON guest_sessions(expiresAt)"
+  },
+  {
+   "type": "index",
+   "name": "idx_guest_stay_links_live",
+   "tbl_name": "guest_stay_links",
+   "sql": "CREATE UNIQUE INDEX idx_guest_stay_links_live ON guest_stay_links(reservationId) WHERE revokedAt IS NULL"
+  },
+  {
+   "type": "index",
+   "name": "idx_home_commands_state",
+   "tbl_name": "home_commands",
+   "sql": "CREATE INDEX idx_home_commands_state ON home_commands(state, issuedAt)"
+  },
+  {
+   "type": "index",
+   "name": "idx_ical_cancel_unack",
+   "tbl_name": "ical_cancellation_alerts",
+   "sql": "CREATE INDEX idx_ical_cancel_unack\n    ON ical_cancellation_alerts(acknowledgedAt)\n    WHERE acknowledgedAt IS NULL\n"
+  },
+  {
+   "type": "index",
+   "name": "idx_ical_cancel_unack_event",
+   "tbl_name": "ical_cancellation_alerts",
+   "sql": "CREATE INDEX idx_ical_cancel_unack_event\n    ON ical_cancellation_alerts(sourceId, eventUid)\n    WHERE acknowledgedAt IS NULL\n"
+  },
+  {
+   "type": "index",
+   "name": "idx_ical_cancel_unack_reservation",
+   "tbl_name": "ical_cancellation_alerts",
+   "sql": "CREATE INDEX idx_ical_cancel_unack_reservation\n    ON ical_cancellation_alerts(reservationId)\n    WHERE acknowledgedAt IS NULL\n"
+  },
+  {
+   "type": "index",
+   "name": "idx_ical_drift_unack",
+   "tbl_name": "ical_date_drift_alerts",
+   "sql": "CREATE INDEX idx_ical_drift_unack\n    ON ical_date_drift_alerts(acknowledgedAt)\n    WHERE acknowledgedAt IS NULL\n"
+  },
+  {
+   "type": "index",
+   "name": "idx_ical_drift_unack_reservation",
+   "tbl_name": "ical_date_drift_alerts",
+   "sql": "CREATE INDEX idx_ical_drift_unack_reservation\n    ON ical_date_drift_alerts(reservationId)\n    WHERE acknowledgedAt IS NULL\n"
+  },
+  {
+   "type": "index",
+   "name": "idx_ical_export_tombstones_property",
+   "tbl_name": "ical_export_tombstones",
+   "sql": "CREATE INDEX idx_ical_export_tombstones_property ON ical_export_tombstones(propertyId, removedAt)"
+  },
+  {
+   "type": "index",
+   "name": "idx_ical_import_events_fallback",
+   "tbl_name": "ical_import_events",
+   "sql": "CREATE INDEX idx_ical_import_events_fallback\n    ON ical_import_events (sourceId, startDate, endDate, summaryNormalized)\n  "
+  },
+  {
+   "type": "index",
+   "name": "idx_ical_import_events_reservationId",
+   "tbl_name": "ical_import_events",
+   "sql": "CREATE INDEX idx_ical_import_events_reservationId ON ical_import_events(reservationId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_ical_sources_propertyId",
+   "tbl_name": "ical_sources",
+   "sql": "CREATE INDEX idx_ical_sources_propertyId ON ical_sources(propertyId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_ical_tokens_propertyId",
+   "tbl_name": "ical_tokens",
+   "sql": "CREATE INDEX idx_ical_tokens_propertyId ON ical_tokens(propertyId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_mollie_balance_transactions_at",
+   "tbl_name": "mollie_balance_transactions",
+   "sql": "CREATE INDEX idx_mollie_balance_transactions_at ON mollie_balance_transactions (createdAt)"
+  },
+  {
+   "type": "index",
+   "name": "idx_mollie_payment_splits_res",
+   "tbl_name": "mollie_payment_splits",
+   "sql": "CREATE INDEX idx_mollie_payment_splits_res ON mollie_payment_splits (reservationId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_mollie_settlements_ref",
+   "tbl_name": "mollie_settlements",
+   "sql": "CREATE INDEX idx_mollie_settlements_ref ON mollie_settlements (reference)"
+  },
+  {
+   "type": "index",
+   "name": "idx_neat_subscriptions_due",
+   "tbl_name": "neat_subscriptions",
+   "sql": "CREATE INDEX idx_neat_subscriptions_due ON neat_subscriptions (status, nextAttemptAt)"
+  },
+  {
+   "type": "index",
+   "name": "idx_notification_digest_items_key",
+   "tbl_name": "notification_digest_items",
+   "sql": "CREATE INDEX idx_notification_digest_items_key ON notification_digest_items (digestKey, id)"
+  },
+  {
+   "type": "index",
+   "name": "idx_password_reset_tokens_user",
+   "tbl_name": "password_reset_tokens",
+   "sql": "CREATE INDEX idx_password_reset_tokens_user ON password_reset_tokens(userId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_payment_allocations_document",
+   "tbl_name": "payment_allocations",
+   "sql": "CREATE INDEX idx_payment_allocations_document ON payment_allocations (documentRef)"
+  },
+  {
+   "type": "index",
+   "name": "idx_payment_allocations_key",
+   "tbl_name": "payment_allocations",
+   "sql": "CREATE UNIQUE INDEX idx_payment_allocations_key\n    ON payment_allocations (COALESCE(paymentRef, ''), documentRef, COALESCE(lineRef, ''), kind, COALESCE(refundId, 0))"
+  },
+  {
+   "type": "index",
+   "name": "idx_payment_links_installment",
+   "tbl_name": "payment_links",
+   "sql": "CREATE INDEX idx_payment_links_installment ON payment_links(installmentId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_payment_links_provider",
+   "tbl_name": "payment_links",
+   "sql": "CREATE INDEX idx_payment_links_provider ON payment_links(provider, providerLinkId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_payment_links_reservation",
+   "tbl_name": "payment_links",
+   "sql": "CREATE INDEX idx_payment_links_reservation ON payment_links(reservationId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_payment_links_status",
+   "tbl_name": "payment_links",
+   "sql": "CREATE INDEX idx_payment_links_status ON payment_links(status)"
+  },
+  {
+   "type": "index",
+   "name": "idx_payment_settlements_target",
+   "tbl_name": "payment_settlements",
+   "sql": "CREATE INDEX idx_payment_settlements_target ON payment_settlements(reservationId, targetKind, targetKey)"
+  },
+  {
+   "type": "index",
+   "name": "idx_payment_tenders_settlement",
+   "tbl_name": "payment_tenders",
+   "sql": "CREATE INDEX idx_payment_tenders_settlement ON payment_tenders(settlementId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_platform_penalties_res",
+   "tbl_name": "reservation_platform_penalties",
+   "sql": "CREATE INDEX idx_platform_penalties_res ON reservation_platform_penalties (reservationId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_pricing_rules_propertyId",
+   "tbl_name": "pricing_rules",
+   "sql": "CREATE INDEX idx_pricing_rules_propertyId ON pricing_rules(propertyId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_privatization_extra_beds_reservation",
+   "tbl_name": "privatization_extra_beds",
+   "sql": "CREATE INDEX idx_privatization_extra_beds_reservation ON privatization_extra_beds (reservationId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_promo_code_targets_code",
+   "tbl_name": "promo_code_targets",
+   "sql": "CREATE INDEX idx_promo_code_targets_code ON promo_code_targets(codeId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_promo_code_uses_code",
+   "tbl_name": "promo_code_uses",
+   "sql": "CREATE INDEX idx_promo_code_uses_code ON promo_code_uses(codeId, state)"
+  },
+  {
+   "type": "index",
+   "name": "idx_promo_code_uses_live_ref",
+   "tbl_name": "promo_code_uses",
+   "sql": "CREATE UNIQUE INDEX idx_promo_code_uses_live_ref ON promo_code_uses(ref) WHERE state != 'released'"
+  },
+  {
+   "type": "index",
+   "name": "idx_property_option_prices_option",
+   "tbl_name": "property_option_prices",
+   "sql": "CREATE INDEX idx_property_option_prices_option ON property_option_prices(optionId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_property_options_optionId",
+   "tbl_name": "property_options",
+   "sql": "CREATE INDEX idx_property_options_optionId ON property_options(optionId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_property_options_propertyId",
+   "tbl_name": "property_options",
+   "sql": "CREATE INDEX idx_property_options_propertyId ON property_options(propertyId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_property_resource_prices_resource",
+   "tbl_name": "property_resource_prices",
+   "sql": "CREATE INDEX idx_property_resource_prices_resource ON property_resource_prices(resourceId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_public_contact_log_email",
+   "tbl_name": "public_contact_log",
+   "sql": "CREATE INDEX idx_public_contact_log_email ON public_contact_log (emailKey, at)"
+  },
+  {
+   "type": "index",
+   "name": "idx_public_request_log_at",
+   "tbl_name": "public_request_log",
+   "sql": "CREATE INDEX idx_public_request_log_at ON public_request_log (at)"
+  },
+  {
+   "type": "index",
+   "name": "idx_public_request_log_ip",
+   "tbl_name": "public_request_log",
+   "sql": "CREATE INDEX idx_public_request_log_ip ON public_request_log (ipKey, at)"
+  },
+  {
+   "type": "index",
+   "name": "idx_refund_obligations_reservation",
+   "tbl_name": "refund_obligations",
+   "sql": "CREATE INDEX idx_refund_obligations_reservation ON refund_obligations (reservationId, status)"
+  },
+  {
+   "type": "index",
+   "name": "idx_refunds_date",
+   "tbl_name": "reservation_refunds",
+   "sql": "CREATE INDEX idx_refunds_date ON reservation_refunds(refundDate)"
+  },
+  {
+   "type": "index",
+   "name": "idx_refunds_reservation",
+   "tbl_name": "reservation_refunds",
+   "sql": "CREATE INDEX idx_refunds_reservation ON reservation_refunds(reservationId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_reservation_custom_options_line_id",
+   "tbl_name": "reservation_custom_options",
+   "sql": "CREATE UNIQUE INDEX idx_reservation_custom_options_line_id ON reservation_custom_options (lineId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_reservation_custom_options_reservationId",
+   "tbl_name": "reservation_custom_options",
+   "sql": "CREATE INDEX idx_reservation_custom_options_reservationId ON reservation_custom_options(reservationId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_reservation_history_reservationId",
+   "tbl_name": "reservation_history",
+   "sql": "CREATE INDEX idx_reservation_history_reservationId ON reservation_history(reservationId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_reservation_nights_reservationId",
+   "tbl_name": "reservation_nights",
+   "sql": "CREATE INDEX idx_reservation_nights_reservationId ON reservation_nights(reservationId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_reservation_options_article",
+   "tbl_name": "reservation_options",
+   "sql": "CREATE INDEX idx_reservation_options_article ON reservation_options (reservationId, optionId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_reservation_options_line_id",
+   "tbl_name": "reservation_options",
+   "sql": "CREATE UNIQUE INDEX idx_reservation_options_line_id ON reservation_options (lineId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_reservation_options_optionId",
+   "tbl_name": "reservation_options",
+   "sql": "CREATE INDEX idx_reservation_options_optionId ON reservation_options(optionId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_reservation_options_reservationId",
+   "tbl_name": "reservation_options",
+   "sql": "CREATE INDEX idx_reservation_options_reservationId ON reservation_options(reservationId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_reservation_resources_article",
+   "tbl_name": "reservation_resources",
+   "sql": "CREATE INDEX idx_reservation_resources_article ON reservation_resources (reservationId, resourceId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_reservation_resources_line_id",
+   "tbl_name": "reservation_resources",
+   "sql": "CREATE UNIQUE INDEX idx_reservation_resources_line_id ON reservation_resources (lineId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_reservation_resources_reservationId",
+   "tbl_name": "reservation_resources",
+   "sql": "CREATE INDEX idx_reservation_resources_reservationId ON reservation_resources(reservationId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_reservation_resources_resourceId",
+   "tbl_name": "reservation_resources",
+   "sql": "CREATE INDEX idx_reservation_resources_resourceId ON reservation_resources(resourceId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_reservations_attribution_channel",
+   "tbl_name": "reservations",
+   "sql": "CREATE INDEX idx_reservations_attribution_channel ON reservations(attributionChannel)"
+  },
+  {
+   "type": "index",
+   "name": "idx_reservations_cancelled",
+   "tbl_name": "reservations",
+   "sql": "CREATE INDEX idx_reservations_cancelled\n    ON reservations(cancelledAt)"
+  },
+  {
+   "type": "index",
+   "name": "idx_reservations_clientId",
+   "tbl_name": "reservations",
+   "sql": "CREATE INDEX idx_reservations_clientId ON reservations(clientId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_reservations_createdAt",
+   "tbl_name": "reservations",
+   "sql": "CREATE INDEX idx_reservations_createdAt ON reservations(createdAt)"
+  },
+  {
+   "type": "index",
+   "name": "idx_reservations_ical_source",
+   "tbl_name": "reservations",
+   "sql": "CREATE INDEX idx_reservations_ical_source ON reservations(sourceIcalSourceId, sourceIcalEventUid)"
+  },
+  {
+   "type": "index",
+   "name": "idx_reservations_kind",
+   "tbl_name": "reservations",
+   "sql": "CREATE INDEX idx_reservations_kind ON reservations(kind)"
+  },
+  {
+   "type": "index",
+   "name": "idx_reservations_propertyId",
+   "tbl_name": "reservations",
+   "sql": "CREATE INDEX idx_reservations_propertyId ON reservations(propertyId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_reservations_startDate",
+   "tbl_name": "reservations",
+   "sql": "CREATE INDEX idx_reservations_startDate ON reservations(startDate)"
+  },
+  {
+   "type": "index",
+   "name": "idx_resource_booking_holds_ref",
+   "tbl_name": "resource_booking_holds",
+   "sql": "CREATE INDEX idx_resource_booking_holds_ref ON resource_booking_holds(ref)"
+  },
+  {
+   "type": "index",
+   "name": "idx_resource_booking_holds_slot",
+   "tbl_name": "resource_booking_holds",
+   "sql": "CREATE INDEX idx_resource_booking_holds_slot ON resource_booking_holds(resourceId, date)"
+  },
+  {
+   "type": "index",
+   "name": "idx_resource_bookings_date",
+   "tbl_name": "resource_bookings",
+   "sql": "CREATE INDEX idx_resource_bookings_date ON resource_bookings(date)"
+  },
+  {
+   "type": "index",
+   "name": "idx_resource_bookings_propertyId",
+   "tbl_name": "resource_bookings",
+   "sql": "CREATE INDEX idx_resource_bookings_propertyId ON resource_bookings(propertyId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_resource_bookings_reservationId",
+   "tbl_name": "resource_bookings",
+   "sql": "CREATE INDEX idx_resource_bookings_reservationId ON resource_bookings(reservationId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_resource_bookings_resourceId",
+   "tbl_name": "resource_bookings",
+   "sql": "CREATE INDEX idx_resource_bookings_resourceId ON resource_bookings(resourceId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_resource_properties_resourceId",
+   "tbl_name": "resource_properties",
+   "sql": "CREATE INDEX idx_resource_properties_resourceId ON resource_properties(resourceId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_resource_session_orders_held",
+   "tbl_name": "resource_session_orders",
+   "sql": "CREATE INDEX idx_resource_session_orders_held ON resource_session_orders(state, heldUntil)"
+  },
+  {
+   "type": "index",
+   "name": "idx_school_holidays_externalRef",
+   "tbl_name": "school_holidays",
+   "sql": "CREATE INDEX idx_school_holidays_externalRef ON school_holidays(externalRef)"
+  },
+  {
+   "type": "index",
+   "name": "idx_standalone_sale_history_sale",
+   "tbl_name": "standalone_sale_history",
+   "sql": "CREATE INDEX idx_standalone_sale_history_sale ON standalone_sale_history(saleId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_standalone_sale_lines_sale",
+   "tbl_name": "standalone_sale_lines",
+   "sql": "CREATE INDEX idx_standalone_sale_lines_sale ON standalone_sale_lines(saleId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_standalone_sale_obligations_sale",
+   "tbl_name": "standalone_sale_obligations",
+   "sql": "CREATE INDEX idx_standalone_sale_obligations_sale ON standalone_sale_obligations(saleId, status)"
+  },
+  {
+   "type": "index",
+   "name": "idx_standalone_sale_payments_sale",
+   "tbl_name": "standalone_sale_payments",
+   "sql": "CREATE INDEX idx_standalone_sale_payments_sale ON standalone_sale_payments(saleId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_standalone_sales_sold",
+   "tbl_name": "standalone_sales",
+   "sql": "CREATE INDEX idx_standalone_sales_sold ON standalone_sales(soldAt)"
+  },
+  {
+   "type": "index",
+   "name": "idx_stay_invoices_stay",
+   "tbl_name": "stay_invoices",
+   "sql": "CREATE INDEX idx_stay_invoices_stay ON stay_invoices(reservationId, ledgerKey)"
+  },
+  {
+   "type": "index",
+   "name": "idx_support_access_log_access",
+   "tbl_name": "support_access_log",
+   "sql": "CREATE INDEX idx_support_access_log_access ON support_access_log(accessId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_tariff_change_events_property",
+   "tbl_name": "tariff_change_events",
+   "sql": "CREATE INDEX idx_tariff_change_events_property ON tariff_change_events(propertyId, occurredAt)"
+  },
+  {
+   "type": "index",
+   "name": "idx_tariff_recipe_runs_propertyId",
+   "tbl_name": "tariff_recipe_runs",
+   "sql": "CREATE INDEX idx_tariff_recipe_runs_propertyId ON tariff_recipe_runs(propertyId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_terms_acceptances_reservation",
+   "tbl_name": "terms_acceptances",
+   "sql": "CREATE INDEX idx_terms_acceptances_reservation ON terms_acceptances (reservationId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_terms_acceptances_subject",
+   "tbl_name": "terms_acceptances",
+   "sql": "CREATE INDEX idx_terms_acceptances_subject ON terms_acceptances (activity, subjectType, subjectRef)"
+  },
+  {
+   "type": "index",
+   "name": "idx_tourist_tax_fall_date",
+   "tbl_name": "tourist_tax_fall_entries",
+   "sql": "CREATE INDEX idx_tourist_tax_fall_date ON tourist_tax_fall_entries(entryDate)"
+  },
+  {
+   "type": "index",
+   "name": "idx_tourist_tax_fall_stay",
+   "tbl_name": "tourist_tax_fall_entries",
+   "sql": "CREATE INDEX idx_tourist_tax_fall_stay ON tourist_tax_fall_entries(reservationId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_translation_values_lang",
+   "tbl_name": "translation_values",
+   "sql": "CREATE INDEX idx_translation_values_lang ON translation_values(lang)"
+  },
+  {
+   "type": "index",
+   "name": "idx_user_backup_codes_user",
+   "tbl_name": "user_backup_codes",
+   "sql": "CREATE INDEX idx_user_backup_codes_user ON user_backup_codes(userId)"
+  },
+  {
+   "type": "index",
+   "name": "idx_user_security_events_user",
+   "tbl_name": "user_security_events",
+   "sql": "CREATE INDEX idx_user_security_events_user ON user_security_events(userId)"
+  },
+  {
+   "type": "index",
+   "name": "uniq_ical_sources_property_platform",
+   "tbl_name": "ical_sources",
+   "sql": "CREATE UNIQUE INDEX uniq_ical_sources_property_platform ON ical_sources(propertyId, platformKey)"
+  },
+  {
+   "type": "index",
+   "name": "uniq_resource_bookings_slot",
+   "tbl_name": "resource_bookings",
+   "sql": "CREATE UNIQUE INDEX uniq_resource_bookings_slot ON resource_bookings(resourceId, date, startTime, endTime)"
+  },
+  {
+   "type": "index",
+   "name": "uniq_users_email",
+   "tbl_name": "users",
+   "sql": "CREATE UNIQUE INDEX uniq_users_email ON users(email)"
+  },
+  {
+   "type": "index",
+   "name": "ux_reservations_devisNumber",
+   "tbl_name": "reservations",
+   "sql": "CREATE UNIQUE INDEX ux_reservations_devisNumber ON reservations(devisNumber) WHERE devisNumber IS NOT NULL"
+  },
+  {
+   "type": "index",
+   "name": "ux_reservations_reservationNumber",
+   "tbl_name": "reservations",
+   "sql": "CREATE UNIQUE INDEX ux_reservations_reservationNumber ON reservations(reservationNumber) WHERE reservationNumber IS NOT NULL"
+  },
+  {
+   "type": "table",
+   "name": "airbnb_intakes",
+   "tbl_name": "airbnb_intakes",
+   "sql": "CREATE TABLE airbnb_intakes (\n    id            INTEGER PRIMARY KEY,\n    messageId     TEXT NOT NULL UNIQUE,\n    receivedAt    TEXT NOT NULL,\n    confirmationCode TEXT,\n    parsed        TEXT,\n    status        TEXT NOT NULL,\n    error         TEXT,\n    reservationId INTEGER,\n    appliedAt     TEXT,\n    dismissedAt   TEXT,\n    createdAt     TEXT DEFAULT CURRENT_TIMESTAMP\n  , senderVerified INTEGER NOT NULL DEFAULT 0, parserVersion TEXT)"
+  },
+  {
+   "type": "table",
+   "name": "app_settings",
+   "tbl_name": "app_settings",
+   "sql": "CREATE TABLE app_settings (\n    id INTEGER PRIMARY KEY CHECK (id = 1),\n    googleCalendarId TEXT DEFAULT '',\n    createdAt TEXT DEFAULT (datetime('now')),\n    updatedAt TEXT DEFAULT (datetime('now'))\n  , companyName TEXT DEFAULT '', companyAddress TEXT DEFAULT '', companySiret TEXT DEFAULT '', companyTva TEXT DEFAULT '', companyIban TEXT DEFAULT '', companyBic TEXT DEFAULT '', companyBankName TEXT DEFAULT '', quoteFooterText TEXT DEFAULT '', quoteValidityDays INTEGER DEFAULT 30, companyLogoPath TEXT DEFAULT '', companyEmail TEXT DEFAULT '', companyPhone TEXT DEFAULT '', smtpHost TEXT DEFAULT '', smtpSecure INTEGER NOT NULL DEFAULT 0, smtpUsername TEXT DEFAULT '', smtpPasswordEncrypted TEXT DEFAULT '', smtpFromEmail TEXT DEFAULT '', smtpFromName TEXT DEFAULT 'GuestFlow', publicUrl TEXT DEFAULT '', laundryWeekday INTEGER NOT NULL DEFAULT 2, bedLinenStockSingle INTEGER NOT NULL DEFAULT 0, bedLinenStockDouble INTEGER NOT NULL DEFAULT 0, bedLinenStockBaby   INTEGER NOT NULL DEFAULT 0, towelStockLarge     INTEGER NOT NULL DEFAULT 0, towelStockMedium    INTEGER NOT NULL DEFAULT 0, towelStockSmall     INTEGER NOT NULL DEFAULT 0, vatRate REAL NOT NULL DEFAULT 10, defaultCommissionAccountNumber TEXT NOT NULL DEFAULT '622600', vatRateCommission REAL NOT NULL DEFAULT 20, quoteFooterTextEn TEXT DEFAULT '', notificationsEnabled INTEGER NOT NULL DEFAULT 1, notificationRecipientEmail TEXT DEFAULT '', qontoAccessTokenEncrypted  TEXT DEFAULT '', qontoRefreshTokenEncrypted TEXT DEFAULT '', qontoTokenExpiresAt        TEXT DEFAULT '', qontoConnectionId          TEXT DEFAULT '', qontoConnectionStatus      TEXT DEFAULT 'not_connected', qontoConnectedAt           TEXT DEFAULT '', portalCode TEXT DEFAULT '', notifyIcalReservationEnabled INTEGER NOT NULL DEFAULT 1, towelStockBathMat   INTEGER NOT NULL DEFAULT 0, meteoFranceApiKeyEncrypted TEXT DEFAULT '', googleOAuthRefreshTokenEncrypted TEXT DEFAULT '', googleOAuthConnectedEmail        TEXT DEFAULT '', googleOAuthConnectedAt           TEXT DEFAULT '', googleCalendarSummary            TEXT DEFAULT '', googleLastSyncAt                 TEXT DEFAULT '', googleLastSyncOk                 INTEGER DEFAULT NULL, googleLastSyncDetail             TEXT DEFAULT '', fiscalYearEndMonth INTEGER NOT NULL DEFAULT 12, cancellationCompensationAccount TEXT NOT NULL DEFAULT '75880000', vatRateCancellationCompensation REAL NOT NULL DEFAULT 0, qontoEnvironment            TEXT DEFAULT '', qontoClientId               TEXT DEFAULT '', qontoClientSecretEncrypted  TEXT DEFAULT '', qontoStagingTokenEncrypted  TEXT DEFAULT '', qontoWebhookSecretEncrypted TEXT DEFAULT '', publicSiteOrigin            TEXT DEFAULT '', qontoLastCheckAt            TEXT DEFAULT '', qontoLastSuccessAt          TEXT DEFAULT '', qontoLastErrorAt            TEXT DEFAULT '', qontoLastErrorCode          TEXT DEFAULT '', qontoLastErrorMessage       TEXT DEFAULT '', qontoLastErrorOrigin        TEXT DEFAULT '', neatEnvironment TEXT NOT NULL DEFAULT 'staging', neatClientId TEXT DEFAULT '', neatClientSecretEncrypted TEXT DEFAULT '', neatSalesChannelId TEXT DEFAULT '', neatSalesChannelLabel TEXT DEFAULT '', neatContractId TEXT DEFAULT '', neatContractLabel TEXT DEFAULT '', neatPaymentMethodId TEXT DEFAULT '', neatPaymentMethodKind TEXT DEFAULT '', neatPaymentMethodLabel TEXT DEFAULT '', neatFieldMappingJson TEXT DEFAULT '', neatContractFieldsJson TEXT DEFAULT '', neatMarginPercent REAL DEFAULT NULL, qontoWebhookSubscriptionId  TEXT DEFAULT '', qontoWebhookCallbackUrl     TEXT DEFAULT '', guestSequenceStartDate TEXT, googleReviewUrl TEXT DEFAULT '', instagramUrl TEXT DEFAULT '', poolSeasonStart TEXT DEFAULT '06-15', poolSeasonEnd TEXT DEFAULT '08-31', requireTermsAcceptance INTEGER NOT NULL DEFAULT 1, lastSeenPluginVersion TEXT DEFAULT '', revenueGoals TEXT, vatFranchiseThreshold REAL, vatFranchiseThresholdSetAt TEXT, socialLinks TEXT NOT NULL DEFAULT '[]', bookedConfirmationOrder TEXT NOT NULL DEFAULT '[]', onboardingPropertyId INTEGER, onboardingCompletedAt TEXT, vapidSubject TEXT NOT NULL DEFAULT '', bookingHorizonMonths INTEGER NOT NULL DEFAULT 12, companyLogoDarkPath TEXT, emailColorPage TEXT, emailColorAccent TEXT, emailColorLink TEXT, towelStockBathrobe  INTEGER NOT NULL DEFAULT 0, companyPosition TEXT NOT NULL DEFAULT '', guestContactsJson TEXT NOT NULL DEFAULT '[]', arrivalName TEXT NOT NULL DEFAULT '', arrivalGooglePlaceId TEXT NOT NULL DEFAULT '', directDepositEnabled INTEGER NOT NULL DEFAULT 0, quoteInstallmentsEnabled INTEGER NOT NULL DEFAULT 0)"
+  },
+  {
+   "type": "table",
+   "name": "bank_reconciliation_discards",
+   "tbl_name": "bank_reconciliation_discards",
+   "sql": "CREATE TABLE bank_reconciliation_discards (\n      transactionId TEXT NOT NULL, reservationId INTEGER NOT NULL, ledgerKey TEXT NOT NULL,\n      createdAt TEXT NOT NULL, PRIMARY KEY (transactionId, reservationId, ledgerKey)\n    )"
+  },
+  {
+   "type": "table",
+   "name": "bank_reconciliation_fiche_writes",
+   "tbl_name": "bank_reconciliation_fiche_writes",
+   "sql": "CREATE TABLE bank_reconciliation_fiche_writes (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      reservationId INTEGER NOT NULL, ledgerKey TEXT NOT NULL,\n      transactionIds TEXT NOT NULL,\n      priorJson TEXT NOT NULL,\n      writtenJson TEXT NOT NULL,\n      createdAt TEXT NOT NULL, createdBy INTEGER\n    )"
+  },
+  {
+   "type": "table",
+   "name": "bank_reconciliation_lines",
+   "tbl_name": "bank_reconciliation_lines",
+   "sql": "CREATE TABLE bank_reconciliation_lines (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      transactionId TEXT NOT NULL, reservationId INTEGER NOT NULL, ledgerKey TEXT NOT NULL,\n      amountCents INTEGER NOT NULL, createdAt TEXT NOT NULL, createdBy INTEGER\n    , auto INTEGER NOT NULL DEFAULT 0, groupId TEXT)"
+  },
+  {
+   "type": "table",
+   "name": "bank_reconciliation_sale_payments",
+   "tbl_name": "bank_reconciliation_sale_payments",
+   "sql": "CREATE TABLE bank_reconciliation_sale_payments (\n      transactionId TEXT NOT NULL, salePaymentId INTEGER NOT NULL, amountCents INTEGER NOT NULL,\n      groupId TEXT, createdAt TEXT NOT NULL, createdBy INTEGER,\n      PRIMARY KEY (transactionId, salePaymentId)\n    )"
+  },
+  {
+   "type": "table",
+   "name": "bank_transactions",
+   "tbl_name": "bank_transactions",
+   "sql": "CREATE TABLE bank_transactions (\n      id TEXT PRIMARY KEY,\n      bankAccountId TEXT NOT NULL,\n      amountCents INTEGER NOT NULL,\n      currency TEXT NOT NULL,\n      settledAt TEXT, emittedAt TEXT, updatedAt TEXT,\n      operationType TEXT, label TEXT, counterpartyName TEXT, reference TEXT, note TEXT,\n      source TEXT NOT NULL DEFAULT 'qonto',\n      fetchedAt TEXT NOT NULL\n    , qontoReference TEXT, qontoId TEXT)"
+  },
+  {
+   "type": "table",
+   "name": "bank_transactions_outside",
+   "tbl_name": "bank_transactions_outside",
+   "sql": "CREATE TABLE bank_transactions_outside (\n      transactionId TEXT PRIMARY KEY, createdAt TEXT NOT NULL, createdBy INTEGER\n    )"
+  },
+  {
+   "type": "table",
+   "name": "booking_dismissals",
+   "tbl_name": "booking_dismissals",
+   "sql": "CREATE TABLE booking_dismissals (\n    reservationId INTEGER PRIMARY KEY,\n    createdAt     TEXT DEFAULT CURRENT_TIMESTAMP\n  )"
+  },
+  {
+   "type": "table",
+   "name": "booking_intakes",
+   "tbl_name": "booking_intakes",
+   "sql": "CREATE TABLE booking_intakes (\n    id                  INTEGER PRIMARY KEY,\n    resId               TEXT NOT NULL,\n    hotelId             TEXT NOT NULL,\n    reservationId       INTEGER,\n    status              TEXT NOT NULL,\n    error               TEXT,\n    parsed              TEXT,\n    guestMessagePending INTEGER NOT NULL DEFAULT 0,\n    dismissedAt         TEXT,\n    createdAt           TEXT DEFAULT CURRENT_TIMESTAMP\n  )"
+  },
+  {
+   "type": "table",
+   "name": "booking_pace_cancellations",
+   "tbl_name": "booking_pace_cancellations",
+   "sql": "CREATE TABLE booking_pace_cancellations (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    reservationId INTEGER NOT NULL,\n    propertyId INTEGER,\n    startDate TEXT NOT NULL,\n    endDate TEXT NOT NULL,\n    totalSejour REAL NOT NULL DEFAULT 0,\n    reservationCreatedAt TEXT,\n    cancelledAt TEXT NOT NULL DEFAULT (datetime('now')),\n    createdAt TEXT NOT NULL DEFAULT (datetime('now'))\n  )"
+  },
+  {
+   "type": "table",
+   "name": "breakfast_fallback_done",
+   "tbl_name": "breakfast_fallback_done",
+   "sql": "CREATE TABLE breakfast_fallback_done (\n    reservationId INTEGER NOT NULL REFERENCES reservations(id) ON DELETE CASCADE,\n    date TEXT NOT NULL,\n    createdAt TEXT NOT NULL DEFAULT (datetime('now')),\n    PRIMARY KEY (reservationId, date)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "calendar_notes",
+   "tbl_name": "calendar_notes",
+   "sql": "CREATE TABLE calendar_notes (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    propertyId INTEGER NOT NULL,\n    date TEXT NOT NULL,\n    note TEXT NOT NULL DEFAULT '',\n    FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE,\n    UNIQUE(propertyId, date)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "cancellation_compensations",
+   "tbl_name": "cancellation_compensations",
+   "sql": "CREATE TABLE cancellation_compensations (\n    id                  INTEGER PRIMARY KEY AUTOINCREMENT,\n    cancellationAlertId INTEGER UNIQUE,\n    reservationId       INTEGER,\n    propertyId          INTEGER,\n    propertyName        TEXT    NOT NULL DEFAULT '',\n    platform            TEXT    NOT NULL DEFAULT '',\n    clientFirstName     TEXT    NOT NULL DEFAULT '',\n    clientLastName      TEXT    NOT NULL DEFAULT '',\n    startDate           TEXT,\n    endDate             TEXT,\n    cancelledStayAmount REAL,\n    expectedAmount      REAL    NOT NULL DEFAULT 0,\n    expectedDate        TEXT,\n    receivedAmount      REAL,\n    receivedDate        TEXT,\n    status              TEXT    NOT NULL DEFAULT 'pending',\n    origin              TEXT    NOT NULL DEFAULT 'platform',\n    notes               TEXT    NOT NULL DEFAULT '',\n    createdAt           TEXT    NOT NULL DEFAULT (datetime('now')),\n    updatedAt           TEXT    NOT NULL DEFAULT (datetime('now'))\n  , refundId INTEGER)"
+  },
+  {
+   "type": "table",
+   "name": "client_history",
+   "tbl_name": "client_history",
+   "sql": "CREATE TABLE client_history (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    clientId INTEGER NOT NULL,\n    eventType TEXT NOT NULL DEFAULT 'update',\n    source TEXT NOT NULL DEFAULT '',\n    actor TEXT,\n    changesJson TEXT NOT NULL DEFAULT '[]',\n    createdAt TEXT DEFAULT (datetime('now'))\n  )"
+  },
+  {
+   "type": "table",
+   "name": "clients",
+   "tbl_name": "clients",
+   "sql": "CREATE TABLE clients (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    lastName TEXT NOT NULL,\n    firstName TEXT NOT NULL,\n    streetNumber TEXT DEFAULT '',\n    street TEXT DEFAULT '',\n    postalCode TEXT DEFAULT '',\n    city TEXT DEFAULT '',\n    address TEXT DEFAULT '',\n    phone TEXT DEFAULT '',\n    email TEXT DEFAULT '',\n    notes TEXT DEFAULT '',\n    createdAt TEXT DEFAULT (datetime('now')),\n    updatedAt TEXT DEFAULT (datetime('now'))\n  , emailLanguage TEXT NOT NULL DEFAULT 'fr', postStayEmailsDisabled INTEGER NOT NULL DEFAULT 0, marketingUnsubscribedAt TEXT, emailPreferencesToken TEXT, isPassage INTEGER NOT NULL DEFAULT 0, qontoClientId TEXT)"
+  },
+  {
+   "type": "table",
+   "name": "dates_taken_notices",
+   "tbl_name": "dates_taken_notices",
+   "sql": "CREATE TABLE dates_taken_notices (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    reservationId INTEGER NOT NULL UNIQUE,\n    takenByReservationId INTEGER,\n    emailLogId INTEGER,\n    noticeStatus TEXT NOT NULL CHECK (noticeStatus IN ('sending', 'sent', 'not-sent')),\n    noticeReason TEXT,\n    createdAt TEXT NOT NULL DEFAULT (datetime('now')),\n    acknowledgedAt TEXT\n  )"
+  },
+  {
+   "type": "table",
+   "name": "departure_line_deletes",
+   "tbl_name": "departure_line_deletes",
+   "sql": "CREATE TABLE departure_line_deletes (id INTEGER PRIMARY KEY)"
+  },
+  {
+   "type": "table",
+   "name": "devis_number_retired",
+   "tbl_name": "devis_number_retired",
+   "sql": "CREATE TABLE devis_number_retired (\n    prefix        TEXT PRIMARY KEY,\n    lastIncrement INTEGER NOT NULL\n  )"
+  },
+  {
+   "type": "table",
+   "name": "devis_payment_events",
+   "tbl_name": "devis_payment_events",
+   "sql": "CREATE TABLE devis_payment_events (\n      id            INTEGER PRIMARY KEY AUTOINCREMENT,\n      devisId       INTEGER NOT NULL,\n      kind          TEXT NOT NULL CHECK (kind IN ('confirmed', 'transfer-to-link')),\n      reservationId INTEGER,\n      creditId      TEXT NOT NULL DEFAULT '',\n      choice        TEXT,\n      amountCents   INTEGER,\n      reason        TEXT,\n      detail        TEXT,\n      createdAt     TEXT NOT NULL DEFAULT (datetime('now')),\n      resolvedAt    TEXT,\n      UNIQUE (kind, devisId, creditId)\n    )"
+  },
+  {
+   "type": "table",
+   "name": "documents",
+   "tbl_name": "documents",
+   "sql": "CREATE TABLE documents (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    propertyId INTEGER NOT NULL,\n    type TEXT NOT NULL DEFAULT 'other',\n    name TEXT NOT NULL,\n    filePath TEXT NOT NULL,\n    createdAt TEXT DEFAULT (datetime('now')),\n    FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "email_log",
+   "tbl_name": "email_log",
+   "sql": "CREATE TABLE \"email_log\" (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    templateId INTEGER,\n    reservationId INTEGER,\n    sentAt TEXT NOT NULL DEFAULT (datetime('now')),\n    status TEXT NOT NULL,\n    errorMessage TEXT DEFAULT '',\n    renderedSubject TEXT NOT NULL,\n    renderedBody TEXT NOT NULL,\n    recipientEmail TEXT NOT NULL DEFAULT '', channel TEXT NOT NULL DEFAULT 'smtp', occurrenceKey TEXT NOT NULL DEFAULT '', saleRef TEXT, kind TEXT, label TEXT, mailKey TEXT, ownerPluginId TEXT, clientLabel TEXT, placeLabel TEXT, ficheUrl TEXT,\n    CHECK (status IN ('sent', 'failed', 'acknowledged-skip'))\n  )"
+  },
+  {
+   "type": "table",
+   "name": "email_manual_queue",
+   "tbl_name": "email_manual_queue",
+   "sql": "CREATE TABLE \"email_manual_queue\" (\n    templateId    INTEGER NOT NULL,\n    reservationId INTEGER NOT NULL,\n    createdAt     TEXT NOT NULL DEFAULT (datetime('now')),\n    occurrenceKey TEXT NOT NULL DEFAULT '',\n    PRIMARY KEY (templateId, reservationId, occurrenceKey),\n    FOREIGN KEY (templateId)    REFERENCES email_templates(id) ON DELETE CASCADE,\n    FOREIGN KEY (reservationId) REFERENCES reservations(id)    ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "email_mention_options",
+   "tbl_name": "email_mention_options",
+   "sql": "CREATE TABLE email_mention_options (\n      mentionId INTEGER NOT NULL REFERENCES email_mentions(id) ON DELETE CASCADE,\n      optionId  INTEGER NOT NULL REFERENCES options(id) ON DELETE CASCADE,\n      PRIMARY KEY (mentionId, optionId)\n    )"
+  },
+  {
+   "type": "table",
+   "name": "email_mentions",
+   "tbl_name": "email_mentions",
+   "sql": "CREATE TABLE email_mentions (\n      id            INTEGER PRIMARY KEY AUTOINCREMENT,\n      section       TEXT    NOT NULL CHECK (section IN ('local', 'extras', 'kids')),\n      offerFr       TEXT    NOT NULL DEFAULT '',\n      offerEn       TEXT    NOT NULL DEFAULT '',\n      bookedFr      TEXT    NOT NULL DEFAULT '',\n      bookedEn      TEXT    NOT NULL DEFAULT '',\n      priceSource   TEXT    NOT NULL DEFAULT 'min' CHECK (priceSource IN ('min', 'option')),\n      priceOptionId INTEGER,\n      sortOrder     INTEGER NOT NULL DEFAULT 0\n    )"
+  },
+  {
+   "type": "table",
+   "name": "email_templates",
+   "tbl_name": "email_templates",
+   "sql": "CREATE TABLE email_templates (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    stableKey TEXT UNIQUE,\n    name TEXT NOT NULL,\n    subject TEXT NOT NULL,\n    body TEXT NOT NULL,\n    dayOffset INTEGER NOT NULL,\n    sendMode TEXT NOT NULL DEFAULT 'manual',\n    enabled INTEGER NOT NULL DEFAULT 1,\n    createdAt TEXT DEFAULT (datetime('now')),\n    updatedAt TEXT DEFAULT (datetime('now')), subjectEn TEXT, bodyEn TEXT, anchor TEXT NOT NULL DEFAULT 'start',\n    CHECK (sendMode IN ('auto', 'manual'))\n  )"
+  },
+  {
+   "type": "table",
+   "name": "establishment_closures",
+   "tbl_name": "establishment_closures",
+   "sql": "CREATE TABLE establishment_closures (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    propertyId INTEGER,\n    label TEXT NOT NULL DEFAULT 'Fermeture établissement',\n    startDate TEXT NOT NULL,\n    endDate TEXT NOT NULL,\n    createdAt TEXT DEFAULT (datetime('now')),\n    updatedAt TEXT DEFAULT (datetime('now')),\n    FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "gate_connector_state",
+   "tbl_name": "gate_connector_state",
+   "sql": "CREATE TABLE gate_connector_state (\n    id             INTEGER PRIMARY KEY CHECK (id = 1),\n    lastReadAt     TEXT,\n    staleAlertedAt TEXT\n)"
+  },
+  {
+   "type": "table",
+   "name": "gate_key_results",
+   "tbl_name": "gate_key_results",
+   "sql": "CREATE TABLE \"gate_key_results\" (\n      reservationId TEXT PRIMARY KEY,\n      action        TEXT NOT NULL,\n      ok            INTEGER NOT NULL,\n      state         TEXT,\n      code          TEXT,\n      url           TEXT,\n      error         TEXT,\n      message       TEXT,\n      label         TEXT,\n      startsAt      TEXT,\n      endsAt        TEXT,\n      receivedAt    TEXT NOT NULL,\n      alertedError  TEXT,\n      propertyId    INTEGER\n    )"
+  },
+  {
+   "type": "table",
+   "name": "gdf_intakes",
+   "tbl_name": "gdf_intakes",
+   "sql": "CREATE TABLE gdf_intakes (\n    id            INTEGER PRIMARY KEY,\n    messageId     TEXT NOT NULL UNIQUE,\n    receivedAt    TEXT NOT NULL,\n    dossierNumber TEXT,\n    parsed        TEXT,\n    status        TEXT NOT NULL,\n    error         TEXT,\n    reservationId INTEGER,\n    appliedAt     TEXT,\n    dismissedAt   TEXT,\n    createdAt     TEXT DEFAULT CURRENT_TIMESTAMP\n  , senderVerified INTEGER NOT NULL DEFAULT 0, parserVersion TEXT)"
+  },
+  {
+   "type": "table",
+   "name": "gift_voucher_campaigns",
+   "tbl_name": "gift_voucher_campaigns",
+   "sql": "CREATE TABLE gift_voucher_campaigns (\n    id                  INTEGER PRIMARY KEY AUTOINCREMENT,\n    name                TEXT NOT NULL,\n    title               TEXT NOT NULL,\n    kind                TEXT NOT NULL CHECK (kind IN ('lodging', 'resource')),\n    state               TEXT NOT NULL DEFAULT 'draft' CHECK (state IN ('draft', 'on_sale', 'closed')),\n    oneShot             INTEGER NOT NULL DEFAULT 0,\n    slug                TEXT UNIQUE,\n    slugLockedAt        TEXT,\n    validityMonths      INTEGER NOT NULL,\n    composition         TEXT,\n    addOns              TEXT NOT NULL DEFAULT '[]',\n    extraTimeMaxMinutes INTEGER NOT NULL DEFAULT 0,\n    minAmountCents      INTEGER,\n    maxAmountCents      INTEGER,\n    ideas               TEXT NOT NULL DEFAULT '[]',\n    vatRatePercent      REAL,\n    voucherVisualId     INTEGER,\n    merchantVisualId    INTEGER,\n    createdAt           TEXT NOT NULL,\n    updatedAt           TEXT NOT NULL\n  , periods TEXT NOT NULL DEFAULT '[\"week\",\"weekend\"]', frontPricePosition TEXT NOT NULL DEFAULT 'bottom-right')"
+  },
+  {
+   "type": "table",
+   "name": "gift_voucher_checks",
+   "tbl_name": "gift_voucher_checks",
+   "sql": "CREATE TABLE gift_voucher_checks (\n    id          INTEGER PRIMARY KEY AUTOINCREMENT,\n    visitorHash TEXT NOT NULL,\n    outcome     TEXT NOT NULL CHECK (outcome IN ('usable', 'expired', 'exhausted', 'unknown', 'mistyped')),\n    createdAt   TEXT NOT NULL\n  )"
+  },
+  {
+   "type": "table",
+   "name": "gift_voucher_movements",
+   "tbl_name": "gift_voucher_movements",
+   "sql": "CREATE TABLE gift_voucher_movements (\n    id             INTEGER PRIMARY KEY AUTOINCREMENT,\n    voucherId      INTEGER NOT NULL,\n    kind           TEXT NOT NULL CHECK (kind IN ('issue', 'hold', 'release', 'redeem', 'refund', 'adjust', 'cancel', 'extend', 'reveal', 'mail')),\n    amountCents    INTEGER NOT NULL DEFAULT 0,\n    reservationId  INTEGER,\n    devisId        INTEGER,\n    actor          TEXT NOT NULL,\n    note           TEXT,\n    idempotencyKey TEXT NOT NULL UNIQUE,\n    createdAt      TEXT NOT NULL\n  )"
+  },
+  {
+   "type": "table",
+   "name": "gift_voucher_orders",
+   "tbl_name": "gift_voucher_orders",
+   "sql": "CREATE TABLE gift_voucher_orders (\n    id                   INTEGER PRIMARY KEY AUTOINCREMENT,\n    publicTokenHash      TEXT UNIQUE,\n    publicTokenEncrypted TEXT,\n    amountCents          INTEGER NOT NULL CHECK (amountCents > 0),\n    recipientName        TEXT NOT NULL DEFAULT '',\n    senderName           TEXT NOT NULL DEFAULT '',\n    message              TEXT NOT NULL DEFAULT '',\n    email                TEXT NOT NULL DEFAULT '',\n    language             TEXT NOT NULL DEFAULT 'fr' CHECK (language IN ('fr', 'en')),\n    termsVersionId       INTEGER,\n    termsAcceptedAt      TEXT,\n    visitorHash          TEXT,\n    source               TEXT NOT NULL CHECK (source IN ('site', 'manual')),\n    paymentMethod        TEXT,\n    linkId               INTEGER,\n    state                TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'issued')),\n    createdAt            TEXT NOT NULL,\n    createdBy            TEXT NOT NULL DEFAULT 'public'\n  , campaignId INTEGER, contents TEXT NOT NULL DEFAULT '{\"kind\":\"lodging\"}', vatLines TEXT, recipientFirstName TEXT NOT NULL DEFAULT '', recipientLastName TEXT NOT NULL DEFAULT '', promoCode TEXT, discountCents INTEGER NOT NULL DEFAULT 0, billing TEXT)"
+  },
+  {
+   "type": "table",
+   "name": "gift_voucher_refunds",
+   "tbl_name": "gift_voucher_refunds",
+   "sql": "CREATE TABLE gift_voucher_refunds (\n    id          INTEGER PRIMARY KEY AUTOINCREMENT,\n    voucherId   INTEGER NOT NULL,\n    amountCents INTEGER NOT NULL CHECK (amountCents > 0),\n    openedAt    TEXT NOT NULL,\n    settledAt   TEXT,\n    settledBy   TEXT\n  )"
+  },
+  {
+   "type": "table",
+   "name": "gift_voucher_unused",
+   "tbl_name": "gift_voucher_unused",
+   "sql": "CREATE TABLE gift_voucher_unused (\n    id         INTEGER PRIMARY KEY AUTOINCREMENT,\n    voucherId  INTEGER NOT NULL,\n    label      TEXT NOT NULL,\n    valueCents INTEGER NOT NULL,\n    at         TEXT NOT NULL\n  )"
+  },
+  {
+   "type": "table",
+   "name": "gift_voucher_uses",
+   "tbl_name": "gift_voucher_uses",
+   "sql": "CREATE TABLE gift_voucher_uses (\n    id             INTEGER PRIMARY KEY AUTOINCREMENT,\n    voucherId      INTEGER NOT NULL,\n    state          TEXT NOT NULL CHECK (state IN ('held', 'booked', 'lapsed', 'refund_owed')),\n    resourceId     INTEGER NOT NULL,\n    date           TEXT NOT NULL,\n    startTime      TEXT NOT NULL,\n    endTime        TEXT NOT NULL,\n    extraMinutes   INTEGER NOT NULL DEFAULT 0,\n    addOns         TEXT NOT NULL DEFAULT '[]',\n    name           TEXT NOT NULL DEFAULT '',\n    email          TEXT NOT NULL,\n    phone          TEXT NOT NULL DEFAULT '',\n    termsVersionId INTEGER,\n    userAgent      TEXT,\n    ip             TEXT,\n    holdRef        TEXT NOT NULL,\n    dueCents       INTEGER NOT NULL DEFAULT 0,\n    linkId         INTEGER,\n    heldUntil      TEXT NOT NULL,\n    bookingId      INTEGER,\n    saleId         INTEGER,\n    note           TEXT,\n    createdAt      TEXT NOT NULL,\n    settledAt      TEXT\n  , people INTEGER, ref TEXT, recap TEXT, language TEXT NOT NULL DEFAULT 'fr' CHECK (language IN ('fr', 'en')), firstName TEXT NOT NULL DEFAULT '', lastName TEXT NOT NULL DEFAULT '', billing TEXT)"
+  },
+  {
+   "type": "table",
+   "name": "gift_voucher_visual_versions",
+   "tbl_name": "gift_voucher_visual_versions",
+   "sql": "CREATE TABLE gift_voucher_visual_versions (\n    id        INTEGER PRIMARY KEY AUTOINCREMENT,\n    visualId  INTEGER NOT NULL,\n    path      TEXT NOT NULL,\n    width     INTEGER NOT NULL,\n    height    INTEGER NOT NULL,\n    createdAt TEXT NOT NULL,\n    purgedAt  TEXT\n  )"
+  },
+  {
+   "type": "table",
+   "name": "gift_voucher_visuals",
+   "tbl_name": "gift_voucher_visuals",
+   "sql": "CREATE TABLE gift_voucher_visuals (\n    id        INTEGER PRIMARY KEY AUTOINCREMENT,\n    name      TEXT NOT NULL,\n    use       TEXT NOT NULL CHECK (use IN ('voucher', 'merchant', 'both')),\n    deletedAt TEXT,\n    createdAt TEXT NOT NULL\n  )"
+  },
+  {
+   "type": "table",
+   "name": "gift_vouchers",
+   "tbl_name": "gift_vouchers",
+   "sql": "CREATE TABLE gift_vouchers (\n    id            INTEGER PRIMARY KEY AUTOINCREMENT,\n    orderId       INTEGER NOT NULL UNIQUE,\n    number        TEXT NOT NULL UNIQUE,\n    codeHash      TEXT NOT NULL UNIQUE,\n    codeEncrypted TEXT NOT NULL,\n    amountCents   INTEGER NOT NULL CHECK (amountCents > 0),\n    issuedAt      TEXT NOT NULL,\n    expiresOn     TEXT NOT NULL,\n    cancelledAt   TEXT,\n    mailSentAt    TEXT,\n    mailError     TEXT\n  , vatRatePercent REAL NOT NULL DEFAULT 10, campaignId INTEGER, contents TEXT NOT NULL DEFAULT '{\"kind\":\"lodging\"}', vatLines TEXT, visualVersions TEXT, cancelReason TEXT, cancelForced INTEGER NOT NULL DEFAULT 0, mailGaveUpAt TEXT, deletedAt TEXT, deletedBy TEXT, internalCash INTEGER NOT NULL DEFAULT 0, qontoInvoiceId TEXT, invoiceNumber TEXT, invoiceIssuedAt TEXT, invoiceState TEXT, invoiceError TEXT, invoiceCancelledAt TEXT, invoiceBilling TEXT, promoCode TEXT, discountCents INTEGER NOT NULL DEFAULT 0, invoiceMailedAt TEXT)"
+  },
+  {
+   "type": "table",
+   "name": "guest_app_bath_spaces",
+   "tbl_name": "guest_app_bath_spaces",
+   "sql": "CREATE TABLE guest_app_bath_spaces (\n    resourceId   INTEGER PRIMARY KEY,\n    enabled      INTEGER NOT NULL DEFAULT 0,\n    modulesJson  TEXT,\n    heroMediaId  INTEGER,\n    giftUrl      TEXT,\n    bookUrl      TEXT,\n    contactsJson TEXT,\n    updatedAt    TEXT\n  )"
+  },
+  {
+   "type": "table",
+   "name": "guest_app_items",
+   "tbl_name": "guest_app_items",
+   "sql": "CREATE TABLE guest_app_items (\n    kind               TEXT NOT NULL CHECK (kind IN ('option', 'resource')),\n    itemId             INTEGER NOT NULL,\n    sold               INTEGER NOT NULL DEFAULT 0,\n    mediaId            INTEGER,\n    shortDescriptionFr TEXT,\n    shortDescriptionEn TEXT,\n    maxQuantity        INTEGER NOT NULL DEFAULT 10,\n    needsStaff         INTEGER NOT NULL DEFAULT 0,\n    leadMinutes        INTEGER NOT NULL DEFAULT 30,\n    sortOrder          INTEGER,\n    stockTracked       INTEGER NOT NULL DEFAULT 0,\n    stockQuantity      INTEGER,\n    stockSetAt         TEXT,\n    stockSetBy         TEXT,\n    stockSetQuantity   INTEGER,\n    stockAlertBelow    INTEGER,\n    soldOut            INTEGER NOT NULL DEFAULT 0,\n    stockLowPushedAt   TEXT,\n    stockOutPushedAt   TEXT, offeredInPlace INTEGER CHECK (offeredInPlace IN (0, 1)),\n    PRIMARY KEY (kind, itemId)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "guest_app_lodgings",
+   "tbl_name": "guest_app_lodgings",
+   "sql": "CREATE TABLE guest_app_lodgings (\n    propertyId            INTEGER PRIMARY KEY,\n    enabled               INTEGER NOT NULL DEFAULT 0,\n    lodgingCode           TEXT UNIQUE,\n    heroMediaId           INTEGER,\n    modulesJson           TEXT,\n    wifiAvailable         INTEGER NOT NULL DEFAULT 0,\n    wifiNetwork           TEXT,\n    wifiPasswordEncrypted TEXT,\n    wifiNote              TEXT,\n    contactsJson          TEXT,\n    bookletSeededAt       TEXT\n  )"
+  },
+  {
+   "type": "table",
+   "name": "guest_app_places",
+   "tbl_name": "guest_app_places",
+   "sql": "CREATE TABLE guest_app_places (\n    id             INTEGER PRIMARY KEY AUTOINCREMENT,\n    category       TEXT NOT NULL,\n    name_fr        TEXT NOT NULL,\n    name_en        TEXT,\n    commune        TEXT NOT NULL,\n    lat            REAL NOT NULL,\n    lng            REAL NOT NULL,\n    drive_minutes  INTEGER NOT NULL,\n    waste_kind     TEXT,\n    accepts        TEXT,\n    energies       TEXT,\n    phone          TEXT,\n    note_fr        TEXT,\n    note_en        TEXT,\n    hours          TEXT,\n    published      INTEGER NOT NULL DEFAULT 1,\n    verified_on    TEXT NOT NULL,\n    created_at     TEXT NOT NULL,\n    updated_at     TEXT NOT NULL\n  )"
+  },
+  {
+   "type": "table",
+   "name": "guest_app_service_exceptions",
+   "tbl_name": "guest_app_service_exceptions",
+   "sql": "CREATE TABLE guest_app_service_exceptions (\n    id         INTEGER PRIMARY KEY AUTOINCREMENT,\n    date       TEXT NOT NULL,\n    propertyId INTEGER,\n    closed     INTEGER NOT NULL DEFAULT 0,\n    rangesJson TEXT\n  )"
+  },
+  {
+   "type": "table",
+   "name": "guest_app_service_hours",
+   "tbl_name": "guest_app_service_hours",
+   "sql": "CREATE TABLE guest_app_service_hours (\n    id         INTEGER PRIMARY KEY AUTOINCREMENT,\n    weekday    INTEGER NOT NULL CHECK (weekday BETWEEN 0 AND 6),\n    fromTime   TEXT NOT NULL,\n    toTime     TEXT NOT NULL,\n    propertyId INTEGER\n  )"
+  },
+  {
+   "type": "table",
+   "name": "guest_app_stock_counts",
+   "tbl_name": "guest_app_stock_counts",
+   "sql": "CREATE TABLE guest_app_stock_counts (\n    reservationId INTEGER NOT NULL,\n    kind          TEXT NOT NULL CHECK (kind IN ('option', 'resource')),\n    itemId        INTEGER NOT NULL,\n    quantity      INTEGER NOT NULL DEFAULT 0,\n    PRIMARY KEY (reservationId, kind, itemId)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "guest_app_subject_values",
+   "tbl_name": "guest_app_subject_values",
+   "sql": "CREATE TABLE guest_app_subject_values (\n    type       TEXT NOT NULL,\n    instanceId TEXT NOT NULL,\n    valuesJson TEXT NOT NULL,\n    updatedAt  TEXT,\n    PRIMARY KEY (type, instanceId)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "guest_arrival_saves",
+   "tbl_name": "guest_arrival_saves",
+   "sql": "CREATE TABLE guest_arrival_saves (\n    sessionId  INTEGER NOT NULL,\n    clientKey  TEXT NOT NULL,\n    answerJson TEXT NOT NULL,\n    createdAt  TEXT NOT NULL,\n    PRIMARY KEY (sessionId, clientKey)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "guest_arrival_signals",
+   "tbl_name": "guest_arrival_signals",
+   "sql": "CREATE TABLE guest_arrival_signals (\n    id                INTEGER PRIMARY KEY AUTOINCREMENT,\n    reservationId     INTEGER UNIQUE REFERENCES reservations(id) ON DELETE CASCADE,\n    resourceBookingId INTEGER UNIQUE,\n    signalledAt       TEXT NOT NULL,\n    createdAt         TEXT NOT NULL,\n    CHECK ((reservationId IS NULL) <> (resourceBookingId IS NULL))\n  )"
+  },
+  {
+   "type": "table",
+   "name": "guest_arrival_times",
+   "tbl_name": "guest_arrival_times",
+   "sql": "CREATE TABLE guest_arrival_times (\n    reservationId INTEGER PRIMARY KEY,\n    startDate     TEXT NOT NULL,\n    time          TEXT NOT NULL,\n    answeredAt    TEXT NOT NULL\n  )"
+  },
+  {
+   "type": "table",
+   "name": "guest_bath_shifts",
+   "tbl_name": "guest_bath_shifts",
+   "sql": "CREATE TABLE guest_bath_shifts (\n    reservationId INTEGER NOT NULL,\n    resourceId    INTEGER NOT NULL,\n    date          TEXT NOT NULL,\n    originalStart TEXT NOT NULL,\n    currentStart  TEXT NOT NULL,\n    PRIMARY KEY (reservationId, resourceId, date, originalStart)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "guest_booklet_blocks",
+   "tbl_name": "guest_booklet_blocks",
+   "sql": "CREATE TABLE guest_booklet_blocks (\n    id                     INTEGER PRIMARY KEY AUTOINCREMENT,\n    pageId                 INTEGER NOT NULL,\n    sortOrder              INTEGER NOT NULL DEFAULT 0,\n    onlyForPropertyIdsJson TEXT,\n    type                   TEXT NOT NULL,\n    dataJson               TEXT NOT NULL DEFAULT '{}',\n    updatedAt              TEXT\n  )"
+  },
+  {
+   "type": "table",
+   "name": "guest_booklet_pages",
+   "tbl_name": "guest_booklet_pages",
+   "sql": "CREATE TABLE guest_booklet_pages (\n    id           INTEGER PRIMARY KEY AUTOINCREMENT,\n    slug         TEXT NOT NULL,\n    icon         TEXT,\n    coverMediaId INTEGER,\n    titleFr      TEXT NOT NULL DEFAULT '',\n    titleEn      TEXT,\n    placeholder  INTEGER NOT NULL DEFAULT 0,\n    updatedAt    TEXT\n  )"
+  },
+  {
+   "type": "table",
+   "name": "guest_booklet_placements",
+   "tbl_name": "guest_booklet_placements",
+   "sql": "CREATE TABLE guest_booklet_placements (\n    pageId     INTEGER NOT NULL,\n    propertyId INTEGER NOT NULL,\n    sortOrder  INTEGER NOT NULL DEFAULT 0,\n    published  INTEGER NOT NULL DEFAULT 0,\n    PRIMARY KEY (pageId, propertyId)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "guest_booklet_versions",
+   "tbl_name": "guest_booklet_versions",
+   "sql": "CREATE TABLE guest_booklet_versions (\n    id           INTEGER PRIMARY KEY AUTOINCREMENT,\n    propertyId   INTEGER NOT NULL,\n    publishedAt  TEXT NOT NULL,\n    publishedBy  INTEGER,\n    snapshotJson TEXT NOT NULL\n  )"
+  },
+  {
+   "type": "table",
+   "name": "guest_demo_links",
+   "tbl_name": "guest_demo_links",
+   "sql": "CREATE TABLE guest_demo_links (\n      id             INTEGER PRIMARY KEY AUTOINCREMENT,\n      tokenEncrypted TEXT NOT NULL,\n      tokenHash      TEXT NOT NULL UNIQUE,\n      createdAt      TEXT NOT NULL,\n      revokedAt      TEXT\n    )"
+  },
+  {
+   "type": "table",
+   "name": "guest_email_sends",
+   "tbl_name": "guest_email_sends",
+   "sql": "CREATE TABLE guest_email_sends (\n      id             INTEGER PRIMARY KEY AUTOINCREMENT,\n      dedupKey       TEXT    NOT NULL UNIQUE,\n      stableKey      TEXT    NOT NULL,\n      reservationId  INTEGER,\n      clientId       INTEGER,\n      seasonKey      TEXT,\n      status         TEXT    NOT NULL,\n      claimedAt      TEXT    NOT NULL DEFAULT (datetime('now')),\n      sentAt         TEXT,\n      recipientEmail TEXT    NOT NULL DEFAULT '',\n      errorMessage   TEXT    NOT NULL DEFAULT '',\n      emailLogId     INTEGER,\n      CHECK (status IN ('claimed', 'sent', 'failed', 'skipped'))\n    )"
+  },
+  {
+   "type": "table",
+   "name": "guest_home_blocks",
+   "tbl_name": "guest_home_blocks",
+   "sql": "CREATE TABLE \"guest_home_blocks\" (\n    propertyId  INTEGER NOT NULL,\n    kind        TEXT NOT NULL CHECK (kind IN ('outdoor', 'rooms', 'lights', 'rain', 'energy', 'grid')),\n    position    INTEGER NOT NULL,\n    \"on\"        INTEGER NOT NULL DEFAULT 0,\n    equipmentId TEXT,\n    itemsJson   TEXT NOT NULL DEFAULT '[]',\n    updatedAt   TEXT NOT NULL,\n    PRIMARY KEY (propertyId, kind)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "guest_media",
+   "tbl_name": "guest_media",
+   "sql": "CREATE TABLE guest_media (\n    id        INTEGER PRIMARY KEY AUTOINCREMENT,\n    path      TEXT NOT NULL,\n    width     INTEGER,\n    height    INTEGER,\n    altFr     TEXT,\n    altEn     TEXT,\n    createdAt TEXT NOT NULL\n  )"
+  },
+  {
+   "type": "table",
+   "name": "guest_note_payments",
+   "tbl_name": "guest_note_payments",
+   "sql": "CREATE TABLE guest_note_payments (\n    id            INTEGER PRIMARY KEY AUTOINCREMENT,\n    reservationId INTEGER NOT NULL,\n    amountCents   INTEGER NOT NULL,\n    snapshotJson  TEXT NOT NULL,\n    paymentLinkId INTEGER,\n    paymentUrl    TEXT,\n    status        TEXT NOT NULL DEFAULT 'open',\n    createdAt     TEXT NOT NULL,\n    paidAt        TEXT\n  )"
+  },
+  {
+   "type": "table",
+   "name": "guest_orders",
+   "tbl_name": "guest_orders",
+   "sql": "CREATE TABLE \"guest_orders\" (\n    id                INTEGER PRIMARY KEY AUTOINCREMENT,\n    reservationId     INTEGER,\n    resourceBookingId INTEGER,\n    sessionId         INTEGER,\n    payment           TEXT NOT NULL CHECK (payment IN ('card', 'note', 'none')),\n    status            TEXT NOT NULL CHECK (status IN ('awaiting_payment', 'confirmed', 'paid', 'delivered', 'expired', 'paid_conflict', 'abandoned', 'cancelled')),\n    linesJson         TEXT NOT NULL,\n    total             REAL NOT NULL DEFAULT 0,\n    deliverAt         TEXT,\n    deliverMoved      INTEGER NOT NULL DEFAULT 0,\n    fulfilment        TEXT NOT NULL DEFAULT 'delivery' CHECK (fulfilment IN ('delivery', 'pickup')),\n    pickupPlace       TEXT,\n    heldUntil         TEXT,\n    paymentLinkId     INTEGER,\n    paymentUrl        TEXT,\n    createdAt         TEXT NOT NULL,\n    confirmedAt       TEXT,\n    paidAt            TEXT,\n    closedAt          TEXT,\n    deliveredAt       TEXT,\n    deliveredBy       INTEGER,\n    deferredCents     INTEGER NOT NULL DEFAULT 0,\n    clientKey         TEXT,\n    collectAt         TEXT NOT NULL DEFAULT 'departure' CHECK (collectAt IN ('arrival', 'departure')),\n    cancelledAt       TEXT,\n    cancelReason      TEXT,\n    amendmentsJson    TEXT\n  )"
+  },
+  {
+   "type": "table",
+   "name": "guest_session_links",
+   "tbl_name": "guest_session_links",
+   "sql": "CREATE TABLE guest_session_links (\n    id                 INTEGER PRIMARY KEY AUTOINCREMENT,\n    resourceBookingId  INTEGER NOT NULL,\n    tokenEnc           TEXT NOT NULL,\n    tokenHash          TEXT NOT NULL UNIQUE,\n    createdAt          TEXT NOT NULL,\n    revokedAt          TEXT\n  )"
+  },
+  {
+   "type": "table",
+   "name": "guest_sessions",
+   "tbl_name": "guest_sessions",
+   "sql": "CREATE TABLE \"guest_sessions\" (\n    id                INTEGER PRIMARY KEY AUTOINCREMENT,\n    tokenHash         TEXT NOT NULL UNIQUE,\n    propertyId        INTEGER,\n    reservationId     INTEGER,\n    resourceBookingId INTEGER,\n    mode              TEXT NOT NULL CHECK (mode IN ('stay', 'preArrival', 'visitor', 'before', 'session', 'ended')),\n    origin            TEXT NOT NULL CHECK (origin IN ('link', 'poster', 'lookup', 'demo')),\n    stayLinkId        INTEGER,\n    createdAt         TEXT NOT NULL,\n    lastSeenAt        TEXT NOT NULL,\n    expiresAt         TEXT NOT NULL,\n    demoLinkId        INTEGER,\n    demoMoment        TEXT CHECK (demoMoment IN ('preArrival', 'stay', 'ended'))\n  , demoResourceId INTEGER)"
+  },
+  {
+   "type": "table",
+   "name": "guest_stay_links",
+   "tbl_name": "guest_stay_links",
+   "sql": "CREATE TABLE guest_stay_links (\n    id             INTEGER PRIMARY KEY AUTOINCREMENT,\n    reservationId  INTEGER NOT NULL,\n    tokenEncrypted TEXT NOT NULL,\n    tokenHash      TEXT NOT NULL UNIQUE,\n    createdAt      TEXT NOT NULL,\n    revokedAt      TEXT\n  )"
+  },
+  {
+   "type": "table",
+   "name": "home_catalog",
+   "tbl_name": "home_catalog",
+   "sql": "CREATE TABLE home_catalog (\n    equipmentId     TEXT PRIMARY KEY,\n    name            TEXT NOT NULL,\n    zonePath        TEXT NOT NULL DEFAULT '',\n    type            TEXT NOT NULL,\n    guestSwitchable INTEGER NOT NULL DEFAULT 0,\n    readingsJson    TEXT NOT NULL DEFAULT '[]',\n    lastSeenAt      TEXT NOT NULL,\n    goneAt          TEXT\n  , guestHeatable INTEGER NOT NULL DEFAULT 0)"
+  },
+  {
+   "type": "table",
+   "name": "home_commands",
+   "tbl_name": "home_commands",
+   "sql": "CREATE TABLE home_commands (\n    id          INTEGER PRIMARY KEY AUTOINCREMENT,\n    stayId      INTEGER NOT NULL,\n    propertyId  INTEGER NOT NULL,\n    equipmentId TEXT NOT NULL,\n    lightId     TEXT NOT NULL,\n    value       TEXT NOT NULL CHECK (value IN ('on', 'off')),\n    issuedAt    TEXT NOT NULL,\n    collectedAt TEXT,\n    state       TEXT NOT NULL DEFAULT 'pending',\n    reason      TEXT,\n    answeredAt  TEXT\n  , kind TEXT NOT NULL DEFAULT 'light', payloadJson TEXT)"
+  },
+  {
+   "type": "table",
+   "name": "home_connector_state",
+   "tbl_name": "home_connector_state",
+   "sql": "CREATE TABLE home_connector_state (\n    id             INTEGER PRIMARY KEY CHECK (id = 1),\n    lastCatalogAt  TEXT,\n    lastReadingsAt TEXT,\n    lastSeriesAt   TEXT,\n    lastPollAt     TEXT\n  )"
+  },
+  {
+   "type": "table",
+   "name": "home_readings",
+   "tbl_name": "home_readings",
+   "sql": "CREATE TABLE home_readings (\n    equipmentId TEXT NOT NULL,\n    alias       TEXT NOT NULL,\n    valueJson   TEXT,\n    unit        TEXT,\n    measuredAt  TEXT NOT NULL,\n    receivedAt  TEXT NOT NULL,\n    samplesJson TEXT NOT NULL DEFAULT '[]',\n    PRIMARY KEY (equipmentId, alias)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "home_series",
+   "tbl_name": "home_series",
+   "sql": "CREATE TABLE home_series (\n    equipmentId TEXT NOT NULL,\n    alias       TEXT NOT NULL,\n    bucketsJson TEXT NOT NULL,\n    updatedAt   TEXT NOT NULL,\n    PRIMARY KEY (equipmentId, alias)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "hourly_resource_push_log",
+   "tbl_name": "hourly_resource_push_log",
+   "sql": "CREATE TABLE hourly_resource_push_log (\n    kind TEXT NOT NULL CHECK (kind IN ('ignition', 'start')),\n    source TEXT NOT NULL CHECK (source IN ('stay', 'outside')),\n    sourceId INTEGER NOT NULL,\n    resourceId INTEGER NOT NULL,\n    date TEXT NOT NULL,\n    start TEXT NOT NULL,\n    sentAt TEXT NOT NULL,\n    delivered INTEGER NOT NULL DEFAULT 1,\n    UNIQUE (kind, source, sourceId, resourceId, date, start)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "ical_cancellation_alerts",
+   "tbl_name": "ical_cancellation_alerts",
+   "sql": "CREATE TABLE ical_cancellation_alerts (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    reservationId INTEGER NOT NULL,\n    sourceId INTEGER NOT NULL,\n    eventUid TEXT NOT NULL,\n    detectedAt TEXT NOT NULL DEFAULT (datetime('now')),\n    acknowledgedAt TEXT,\n    outcome TEXT\n  )"
+  },
+  {
+   "type": "table",
+   "name": "ical_date_drift_alerts",
+   "tbl_name": "ical_date_drift_alerts",
+   "sql": "CREATE TABLE ical_date_drift_alerts (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    reservationId INTEGER NOT NULL,\n    previousStartDate TEXT NOT NULL,\n    previousEndDate TEXT NOT NULL,\n    newStartDate TEXT NOT NULL,\n    newEndDate TEXT NOT NULL,\n    detectedAt TEXT NOT NULL DEFAULT (datetime('now')),\n    acknowledgedAt TEXT,\n    outcome TEXT\n  , amountsUpdatedAt TEXT)"
+  },
+  {
+   "type": "table",
+   "name": "ical_export_ranges",
+   "tbl_name": "ical_export_ranges",
+   "sql": "CREATE TABLE ical_export_ranges (\n    propertyId INTEGER NOT NULL,\n    startDate TEXT NOT NULL,\n    endDate TEXT NOT NULL, sourceIcalSourceId INTEGER,\n    PRIMARY KEY (propertyId, startDate, endDate)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "ical_export_tombstones",
+   "tbl_name": "ical_export_tombstones",
+   "sql": "CREATE TABLE ical_export_tombstones (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    propertyId INTEGER NOT NULL,\n    startDate TEXT NOT NULL,\n    endDate TEXT NOT NULL,\n    removedAt TEXT NOT NULL DEFAULT (datetime('now'))\n  , sourceIcalSourceId INTEGER)"
+  },
+  {
+   "type": "table",
+   "name": "ical_import_events",
+   "tbl_name": "ical_import_events",
+   "sql": "CREATE TABLE ical_import_events (\n    sourceId INTEGER NOT NULL,\n    eventUid TEXT NOT NULL,\n    reservationId INTEGER NOT NULL,\n    eventHash TEXT NOT NULL,\n    lastSeenAt TEXT DEFAULT (datetime('now')), startDate TEXT NOT NULL DEFAULT '', endDate TEXT NOT NULL DEFAULT '', summaryNormalized TEXT NOT NULL DEFAULT '',\n    PRIMARY KEY (sourceId, eventUid),\n    FOREIGN KEY (sourceId) REFERENCES ical_sources(id) ON DELETE CASCADE,\n    FOREIGN KEY (reservationId) REFERENCES reservations(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "ical_sources",
+   "tbl_name": "ical_sources",
+   "sql": "CREATE TABLE ical_sources (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    propertyId INTEGER NOT NULL,\n    name TEXT NOT NULL,\n    url TEXT NOT NULL,\n    platformKey TEXT NOT NULL,\n    platformLabel TEXT NOT NULL,\n    platformColor TEXT NOT NULL DEFAULT '#757575',\n    isActive INTEGER NOT NULL DEFAULT 1,\n    lastSyncAt TEXT,\n    lastSyncStatus TEXT,\n    lastSyncMessage TEXT,\n    lastImportedCount INTEGER NOT NULL DEFAULT 0,\n    createdAt TEXT DEFAULT (datetime('now')),\n    updatedAt TEXT DEFAULT (datetime('now')), collectsTouristTax INTEGER NOT NULL DEFAULT 1, disabled INTEGER NOT NULL DEFAULT 0, lastSyncCounts TEXT, touristTaxRemittedByPlatform INTEGER NOT NULL DEFAULT 1, emptyFeedStreak INTEGER NOT NULL DEFAULT 0, feedMarksStaysClosed INTEGER,\n    FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "ical_superseded_events",
+   "tbl_name": "ical_superseded_events",
+   "sql": "CREATE TABLE ical_superseded_events (\n    sourceId INTEGER NOT NULL,\n    eventUid TEXT NOT NULL,\n    reservationId INTEGER NOT NULL,\n    supersededBySourceId INTEGER NOT NULL,\n    createdAt TEXT NOT NULL DEFAULT (datetime('now')),\n    PRIMARY KEY (sourceId, eventUid)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "ical_tokens",
+   "tbl_name": "ical_tokens",
+   "sql": "CREATE TABLE ical_tokens (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    propertyId INTEGER NOT NULL UNIQUE,\n    token TEXT NOT NULL UNIQUE,\n    createdAt TEXT DEFAULT (datetime('now')),\n    updatedAt TEXT DEFAULT (datetime('now')),\n    FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "laundry_extra_trips",
+   "tbl_name": "laundry_extra_trips",
+   "sql": "CREATE TABLE laundry_extra_trips (\n    tripDate     TEXT PRIMARY KEY NOT NULL CHECK (length(tripDate) = 10),\n    pickUpAll    INTEGER NOT NULL DEFAULT 1,\n    singleBeds   INTEGER NOT NULL DEFAULT 0,\n    doubleBeds   INTEGER NOT NULL DEFAULT 0,\n    babyBeds     INTEGER NOT NULL DEFAULT 0,\n    largeTowels  INTEGER NOT NULL DEFAULT 0,\n    mediumTowels INTEGER NOT NULL DEFAULT 0,\n    smallTowels  INTEGER NOT NULL DEFAULT 0,\n    bathMats     INTEGER NOT NULL DEFAULT 0,\n    createdAt    TEXT NOT NULL DEFAULT (datetime('now')),\n    updatedAt    TEXT NOT NULL DEFAULT (datetime('now'))\n  , bathrobes INTEGER NOT NULL DEFAULT 0)"
+  },
+  {
+   "type": "table",
+   "name": "laundry_schedule_versions",
+   "tbl_name": "laundry_schedule_versions",
+   "sql": "CREATE TABLE laundry_schedule_versions (\n      effectiveFrom  TEXT PRIMARY KEY NOT NULL CHECK (length(effectiveFrom) = 10),\n      weekdays       TEXT NOT NULL,\n      turnaroundDays INTEGER NOT NULL DEFAULT 1 CHECK (turnaroundDays BETWEEN 1 AND 14),\n      createdAt      TEXT NOT NULL DEFAULT (datetime('now')),\n      updatedAt      TEXT NOT NULL DEFAULT (datetime('now'))\n    )"
+  },
+  {
+   "type": "table",
+   "name": "laundry_trip_manual_additions",
+   "tbl_name": "laundry_trip_manual_additions",
+   "sql": "CREATE TABLE laundry_trip_manual_additions (\n    tripDate     TEXT PRIMARY KEY NOT NULL CHECK (length(tripDate) = 10),\n    singleBeds   INTEGER NOT NULL DEFAULT 0,\n    doubleBeds   INTEGER NOT NULL DEFAULT 0,\n    babyBeds     INTEGER NOT NULL DEFAULT 0,\n    largeTowels  INTEGER NOT NULL DEFAULT 0,\n    mediumTowels INTEGER NOT NULL DEFAULT 0,\n    smallTowels  INTEGER NOT NULL DEFAULT 0,\n    updatedAt    TEXT NOT NULL DEFAULT (datetime('now'))\n  , bathMats INTEGER NOT NULL DEFAULT 0, bathrobes INTEGER NOT NULL DEFAULT 0)"
+  },
+  {
+   "type": "table",
+   "name": "laundry_trip_skips",
+   "tbl_name": "laundry_trip_skips",
+   "sql": "CREATE TABLE laundry_trip_skips (\n    tripDate TEXT PRIMARY KEY NOT NULL CHECK (length(tripDate) = 10),\n    createdAt TEXT NOT NULL DEFAULT (datetime('now'))\n  )"
+  },
+  {
+   "type": "table",
+   "name": "legacy_settings_seen",
+   "tbl_name": "legacy_settings_seen",
+   "sql": "CREATE TABLE legacy_settings_seen (col TEXT PRIMARY KEY, value TEXT NOT NULL)"
+  },
+  {
+   "type": "table",
+   "name": "line_id_sequence",
+   "tbl_name": "line_id_sequence",
+   "sql": "CREATE TABLE line_id_sequence (tbl TEXT PRIMARY KEY, last INTEGER NOT NULL DEFAULT 0)"
+  },
+  {
+   "type": "table",
+   "name": "linen_priced_items",
+   "tbl_name": "linen_priced_items",
+   "sql": "CREATE TABLE linen_priced_items (\n    id        INTEGER PRIMARY KEY AUTOINCREMENT,\n    label     TEXT NOT NULL,\n    price     REAL NOT NULL DEFAULT 0,\n    category  TEXT NOT NULL DEFAULT 'bed',\n    sortOrder INTEGER NOT NULL DEFAULT 0\n  )"
+  },
+  {
+   "type": "table",
+   "name": "migrations",
+   "tbl_name": "migrations",
+   "sql": "CREATE TABLE migrations (\n    name TEXT PRIMARY KEY,\n    ran_at TEXT NOT NULL DEFAULT (datetime('now'))\n  )"
+  },
+  {
+   "type": "table",
+   "name": "mollie_balance_transactions",
+   "tbl_name": "mollie_balance_transactions",
+   "sql": "CREATE TABLE mollie_balance_transactions (\n    id TEXT PRIMARY KEY, type TEXT NOT NULL, createdAt TEXT NOT NULL,\n    resultCents INTEGER NOT NULL, initialCents INTEGER NOT NULL, deductionsCents INTEGER NOT NULL DEFAULT 0,\n    settlementId TEXT, paymentId TEXT, description TEXT\n  )"
+  },
+  {
+   "type": "table",
+   "name": "mollie_payment_splits",
+   "tbl_name": "mollie_payment_splits",
+   "sql": "CREATE TABLE mollie_payment_splits (\n    sourceType TEXT NOT NULL, sourceKey TEXT NOT NULL,\n    reservationId INTEGER, ledgerKey TEXT,\n    grossCents INTEGER NOT NULL, immediateCents INTEGER NOT NULL, reserveCents INTEGER NOT NULL,\n    ratePercent REAL NOT NULL, holdDays INTEGER NOT NULL,\n    paidAt TEXT NOT NULL, molliePaymentId TEXT, refundedCents INTEGER NOT NULL DEFAULT 0, refundCheckedAt TEXT,\n    createdAt TEXT NOT NULL, refundDays TEXT,\n    PRIMARY KEY (sourceType, sourceKey)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "mollie_settlement_failures",
+   "tbl_name": "mollie_settlement_failures",
+   "sql": "CREATE TABLE mollie_settlement_failures (\n    reference TEXT PRIMARY KEY, failedAt TEXT NOT NULL, retryAt TEXT NOT NULL, message TEXT NOT NULL\n  )"
+  },
+  {
+   "type": "table",
+   "name": "mollie_settlement_payments",
+   "tbl_name": "mollie_settlement_payments",
+   "sql": "CREATE TABLE mollie_settlement_payments (\n    settlementId TEXT NOT NULL, molliePaymentId TEXT NOT NULL,\n    amountCents INTEGER NOT NULL, paidAt TEXT, description TEXT, splitId TEXT,\n    kind TEXT NOT NULL DEFAULT 'immediate', grossCents INTEGER, reserveCents INTEGER, feeCents INTEGER,\n    PRIMARY KEY (settlementId, molliePaymentId, kind)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "mollie_settlement_statements",
+   "tbl_name": "mollie_settlement_statements",
+   "sql": "CREATE TABLE mollie_settlement_statements (\n      transactionId TEXT PRIMARY KEY,\n      settlementId TEXT NOT NULL,\n      state TEXT NOT NULL,\n      attempts INTEGER NOT NULL DEFAULT 0,\n      lastError TEXT,\n      attachmentId TEXT, attachedAt TEXT,\n      firstAttemptAt TEXT,\n      updatedAt TEXT NOT NULL\n    )"
+  },
+  {
+   "type": "table",
+   "name": "mollie_settlements",
+   "tbl_name": "mollie_settlements",
+   "sql": "CREATE TABLE mollie_settlements (\n    id TEXT PRIMARY KEY, reference TEXT NOT NULL, settledAt TEXT,\n    amountCents INTEGER NOT NULL DEFAULT 0, costsCents INTEGER NOT NULL DEFAULT 0,\n    reserveHeldCents INTEGER NOT NULL DEFAULT 0, reserveReleasedCents INTEGER NOT NULL DEFAULT 0,\n    source TEXT NOT NULL DEFAULT 'payments',\n    fetchedAt TEXT NOT NULL\n  )"
+  },
+  {
+   "type": "table",
+   "name": "neat_price_cache",
+   "tbl_name": "neat_price_cache",
+   "sql": "CREATE TABLE neat_price_cache (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    environment TEXT NOT NULL,\n    contractId TEXT NOT NULL,\n    fieldsHash TEXT NOT NULL,\n    premium REAL NOT NULL,\n    fetchedAt TEXT NOT NULL,\n    UNIQUE (environment, contractId, fieldsHash)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "neat_subscriptions",
+   "tbl_name": "neat_subscriptions",
+   "sql": "CREATE TABLE neat_subscriptions (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    reservationId INTEGER NOT NULL,\n    environment TEXT NOT NULL,\n    externalId TEXT NOT NULL,\n    status TEXT NOT NULL DEFAULT 'pending',\n    neatSubscriptionId TEXT,\n    premiumAmount REAL,\n    billedAmount REAL,\n    attempts INTEGER NOT NULL DEFAULT 0,\n    nextAttemptAt TEXT,\n    lastError TEXT,\n    errorKind TEXT,\n    lastNotifiedAt TEXT,\n    createdAt TEXT NOT NULL DEFAULT (datetime('now')),\n    updatedAt TEXT NOT NULL DEFAULT (datetime('now')),\n    CHECK (environment IN ('production', 'staging')),\n    CHECK (status IN ('pending', 'active', 'failed', 'voided')),\n    UNIQUE (reservationId, environment),\n    FOREIGN KEY (reservationId) REFERENCES reservations(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "notification_digest_items",
+   "tbl_name": "notification_digest_items",
+   "sql": "CREATE TABLE notification_digest_items (\n    id        INTEGER PRIMARY KEY AUTOINCREMENT,\n    digestKey TEXT NOT NULL,\n    refId     INTEGER,\n    kind      TEXT NOT NULL,\n    createdAt TEXT NOT NULL,\n    takenAt   TEXT\n  )"
+  },
+  {
+   "type": "table",
+   "name": "notification_digest_windows",
+   "tbl_name": "notification_digest_windows",
+   "sql": "CREATE TABLE notification_digest_windows (\n    digestKey       TEXT PRIMARY KEY,\n    windowStartedAt TEXT NOT NULL\n  )"
+  },
+  {
+   "type": "table",
+   "name": "options",
+   "tbl_name": "options",
+   "sql": "CREATE TABLE options (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    title TEXT NOT NULL,\n    description TEXT DEFAULT '',\n    priceType TEXT NOT NULL DEFAULT 'per_stay',\n    price REAL NOT NULL DEFAULT 0,\n    createdAt TEXT DEFAULT (datetime('now'))\n  , autoOptionType TEXT, autoEnabled INTEGER NOT NULL DEFAULT 0, autoPricingMode TEXT NOT NULL DEFAULT 'fixed', autoFullNightThreshold TEXT, optionProgressiveTiers TEXT NOT NULL DEFAULT '[]', countsAsBedLinen INTEGER NOT NULL DEFAULT 0, countsAsBathroomLinen INTEGER NOT NULL DEFAULT 0, linenIncludesSingle INTEGER NOT NULL DEFAULT 1, linenIncludesDouble INTEGER NOT NULL DEFAULT 1, linenIncludesBaby INTEGER NOT NULL DEFAULT 1, towelLargePerPerson INTEGER NOT NULL DEFAULT 1, towelMediumPerPerson INTEGER NOT NULL DEFAULT 0, towelSmallPerPerson INTEGER NOT NULL DEFAULT 1, breakfastTime TEXT DEFAULT '09:00', archivedAt TEXT, showsPlanningCard INTEGER NOT NULL DEFAULT 0, cardRepeat TEXT NOT NULL DEFAULT 'once', planningCardDate TEXT, planningCardTimes TEXT, scopeMigratedV2 INTEGER NOT NULL DEFAULT 0, countsAsBathMat INTEGER NOT NULL DEFAULT 0, displayToClient INTEGER NOT NULL DEFAULT 1, breakfastNotifyLeadMinutes INTEGER NOT NULL DEFAULT 30, category TEXT NOT NULL DEFAULT '', seedKey TEXT NOT NULL DEFAULT '', alwaysVisible INTEGER NOT NULL DEFAULT 0, isCancellationInsurance INTEGER NOT NULL DEFAULT 0, vatClass TEXT, sellableExternally INTEGER NOT NULL DEFAULT 0, stayWide INTEGER NOT NULL DEFAULT 0, countsAsBathrobe INTEGER NOT NULL DEFAULT 0, momentPricing INTEGER NOT NULL DEFAULT 0, momentPrices TEXT, momentClockResourceId INTEGER)"
+  },
+  {
+   "type": "table",
+   "name": "password_reset_tokens",
+   "tbl_name": "password_reset_tokens",
+   "sql": "CREATE TABLE password_reset_tokens (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      userId INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n      tokenHash TEXT NOT NULL UNIQUE,\n      expiresAt TEXT NOT NULL,\n      usedAt TEXT,\n      createdAt TEXT NOT NULL\n    )"
+  },
+  {
+   "type": "table",
+   "name": "payment_allocations",
+   "tbl_name": "payment_allocations",
+   "sql": "CREATE TABLE payment_allocations (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    paymentRef TEXT,\n    documentRef TEXT NOT NULL,\n    lineRef TEXT,\n    amountCents INTEGER NOT NULL,\n    kind TEXT NOT NULL CHECK (kind IN ('payment', 'refund')),\n    at TEXT,\n    refundId INTEGER,\n    books INTEGER NOT NULL DEFAULT 1 CHECK (books IN (0, 1)),\n    origin TEXT NOT NULL DEFAULT 'live' CHECK (origin IN ('backfill', 'live'))\n  )"
+  },
+  {
+   "type": "table",
+   "name": "payment_allocations_dirty",
+   "tbl_name": "payment_allocations_dirty",
+   "sql": "CREATE TABLE payment_allocations_dirty (reservationId INTEGER PRIMARY KEY)"
+  },
+  {
+   "type": "table",
+   "name": "payment_links",
+   "tbl_name": "payment_links",
+   "sql": "CREATE TABLE \"payment_links\" (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    reservationId INTEGER,\n    type TEXT NOT NULL,\n    providerLinkId TEXT,\n    url TEXT NOT NULL DEFAULT '',\n    amountCents INTEGER NOT NULL DEFAULT 0,\n    currency TEXT NOT NULL DEFAULT 'EUR',\n    status TEXT NOT NULL DEFAULT 'open',\n    providerPaymentId TEXT,\n    createdAt TEXT NOT NULL DEFAULT (datetime('now')),\n    paidAt TEXT,\n    expiresAt TEXT,\n    lastPolledAt TEXT,\n    provider TEXT NOT NULL DEFAULT 'qonto',\n    remoteCancelPendingAt TEXT,\n    cancelReason TEXT,\n    installmentId INTEGER, qontoPaymentLinkId TEXT, qontoPaymentId TEXT, lastLookAt TEXT, deactivationAlertedAt TEXT, takenByReservationId INTEGER, unpaidReadAt TEXT, noticeJudgedAt TEXT, withdrawnAt TEXT, noticeClosedReason TEXT, basketJson TEXT, saleRef TEXT, origin TEXT,\n    CHECK (type IN ('deposit', 'balance', 'full', 'complement', 'installment', 'installment-deposit')),\n    CHECK (status IN ('open', 'paid', 'expired', 'cancelled'))\n  )"
+  },
+  {
+   "type": "table",
+   "name": "payment_settlements",
+   "tbl_name": "payment_settlements",
+   "sql": "CREATE TABLE payment_settlements (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    reservationId INTEGER NOT NULL REFERENCES reservations(id) ON DELETE CASCADE,\n    targetKind TEXT NOT NULL CHECK (targetKind IN ('bucket','arrivalGroup','midStayNote','installment')),\n    targetKey TEXT NOT NULL,\n    paidDate TEXT NOT NULL,\n    dueCents INTEGER NOT NULL CHECK (dueCents > 0),\n    shortfallCents INTEGER NOT NULL DEFAULT 0 CHECK (shortfallCents >= 0),\n    shortfallKind TEXT CHECK (shortfallKind IN ('due','waived')),\n    parts TEXT NOT NULL DEFAULT '[]',\n    createdAt TEXT NOT NULL DEFAULT (datetime('now')),\n    updatedAt TEXT,\n    CHECK ((shortfallCents = 0) = (shortfallKind IS NULL))\n  )"
+  },
+  {
+   "type": "table",
+   "name": "payment_tenders",
+   "tbl_name": "payment_tenders",
+   "sql": "CREATE TABLE \"payment_tenders\" (\n    id           INTEGER PRIMARY KEY AUTOINCREMENT,\n    settlementId INTEGER NOT NULL REFERENCES payment_settlements(id) ON DELETE CASCADE,\n    position     INTEGER NOT NULL,\n    method       TEXT NOT NULL CHECK (method IN ('card','cash','cheque','transfer','holidayVoucher','other','prepaid')),\n    amountCents  INTEGER NOT NULL CHECK (amountCents > 0),\n    internal     INTEGER NOT NULL DEFAULT 0 CHECK (internal IN (0,1) AND (internal = 0 OR method = 'cash')),\n    source       TEXT,\n    ref          TEXT,\n    label        TEXT\n  )"
+  },
+  {
+   "type": "table",
+   "name": "platforms",
+   "tbl_name": "platforms",
+   "sql": "CREATE TABLE platforms (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    name TEXT UNIQUE NOT NULL,\n    commissionAccountNumber TEXT,\n    hasVatOnCommission INTEGER NOT NULL DEFAULT 0\n  , commissionPercent REAL NOT NULL DEFAULT 0, color TEXT, collectsTouristTax INTEGER NOT NULL DEFAULT 1, touristTaxRemittedByPlatform INTEGER NOT NULL DEFAULT 1, platformTakesDeposit INTEGER NOT NULL DEFAULT 0, payoutDueDays INTEGER NOT NULL DEFAULT 10, countsAsDirect INTEGER NOT NULL DEFAULT 0, forbidsGuestChores INTEGER NOT NULL DEFAULT 0, relaysGuestEmail INTEGER NOT NULL DEFAULT 0, reviewWhereFr TEXT, reviewWhereEn TEXT, commissionVatRegime TEXT NOT NULL DEFAULT 'no_vat')"
+  },
+  {
+   "type": "table",
+   "name": "plugin_provisioning",
+   "tbl_name": "plugin_provisioning",
+   "sql": "CREATE TABLE plugin_provisioning (\n      pluginId        TEXT PRIMARY KEY,\n      desired         TEXT NOT NULL CHECK (desired IN ('active', 'inactive')),\n      outcome         TEXT NOT NULL CHECK (outcome IN ('applied', 'failed', 'blocked')),\n      code            TEXT,\n      message         TEXT,\n      licenceIssuedAt TEXT NOT NULL,\n      eraseOrder      TEXT,\n      at              TEXT NOT NULL\n    )"
+  },
+  {
+   "type": "table",
+   "name": "plugin_provisioning_meta",
+   "tbl_name": "plugin_provisioning_meta",
+   "sql": "CREATE TABLE plugin_provisioning_meta (\n      key   TEXT PRIMARY KEY,\n      value TEXT NOT NULL\n    )"
+  },
+  {
+   "type": "table",
+   "name": "plugin_settings",
+   "tbl_name": "plugin_settings",
+   "sql": "CREATE TABLE plugin_settings (\n      plugin_id  TEXT NOT NULL,\n      key        TEXT NOT NULL,\n      value      TEXT,\n      updated_at TEXT NOT NULL DEFAULT (datetime('now')),\n      PRIMARY KEY (plugin_id, key)\n    )"
+  },
+  {
+   "type": "table",
+   "name": "plugins",
+   "tbl_name": "plugins",
+   "sql": "CREATE TABLE plugins (\n      id           TEXT PRIMARY KEY,\n      enabled      INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),\n      source       TEXT NOT NULL DEFAULT 'builtin',\n      version      TEXT,\n      installed_at TEXT NOT NULL DEFAULT (datetime('now')),\n      updated_at   TEXT NOT NULL DEFAULT (datetime('now'))\n    , manifest TEXT, pinned_sha256 TEXT, previous_version TEXT, previous_source TEXT, previous_sha256 TEXT, rollback_until TEXT, hooks_pending INTEGER NOT NULL DEFAULT 0, off_reason TEXT, off_at TEXT)"
+  },
+  {
+   "type": "table",
+   "name": "pricing_rules",
+   "tbl_name": "pricing_rules",
+   "sql": "CREATE TABLE pricing_rules (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    propertyId INTEGER NOT NULL,\n    label TEXT DEFAULT 'Standard',\n    pricePerNight REAL NOT NULL DEFAULT 100,\n    pricingMode TEXT NOT NULL DEFAULT 'fixed',\n    progressiveTiers TEXT NOT NULL DEFAULT '[]',\n    dateRanges TEXT NOT NULL DEFAULT '[]',\n    color TEXT NOT NULL DEFAULT '#1976d2',\n    startDate TEXT,\n    endDate TEXT,\n    minNights INTEGER DEFAULT 1, seasonKey TEXT DEFAULT NULL, seasonRank INTEGER DEFAULT NULL, netTargetPerNight REAL DEFAULT NULL, extraGuestPrice REAL DEFAULT NULL, extraGuestNetTarget REAL DEFAULT NULL, maxNights INTEGER DEFAULT NULL, changeoverArrival INTEGER DEFAULT NULL, changeoverDeparture INTEGER DEFAULT NULL, extraGuestTiers TEXT DEFAULT NULL,\n    FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "privatization_extra_beds",
+   "tbl_name": "privatization_extra_beds",
+   "sql": "CREATE TABLE privatization_extra_beds (\n        id INTEGER PRIMARY KEY AUTOINCREMENT,\n        reservationId INTEGER NOT NULL REFERENCES reservations(id) ON DELETE CASCADE,\n        propertyId INTEGER NOT NULL,\n        label TEXT NOT NULL DEFAULT '',\n        beds INTEGER NOT NULL DEFAULT 1,\n        adults INTEGER NOT NULL DEFAULT 0,\n        children INTEGER NOT NULL DEFAULT 0,\n        pricePerPersonNight REAL NOT NULL DEFAULT 0\n      )"
+  },
+  {
+   "type": "table",
+   "name": "privatization_properties",
+   "tbl_name": "privatization_properties",
+   "sql": "CREATE TABLE privatization_properties (\n        reservationId INTEGER NOT NULL REFERENCES reservations(id) ON DELETE CASCADE,\n        propertyId INTEGER NOT NULL,\n        occupied INTEGER NOT NULL DEFAULT 1,\n        adults INTEGER NOT NULL DEFAULT 0,\n        children INTEGER NOT NULL DEFAULT 0,\n        babies INTEGER NOT NULL DEFAULT 0,\n        price REAL NOT NULL DEFAULT 0,\n        touristTax REAL NOT NULL DEFAULT 0,\n        tariffSnapshot TEXT,\n        touristTaxDeclaredAt TEXT, babyBeds INTEGER, doubleBeds INTEGER, singleBeds INTEGER, extraGuestSurchargeOffered INTEGER NOT NULL DEFAULT 0, touristTaxDeclaredRow TEXT,\n        PRIMARY KEY (reservationId, propertyId)\n      )"
+  },
+  {
+   "type": "table",
+   "name": "privatization_property_nights",
+   "tbl_name": "privatization_property_nights",
+   "sql": "CREATE TABLE privatization_property_nights (\n        reservationId INTEGER NOT NULL REFERENCES reservations(id) ON DELETE CASCADE,\n        propertyId INTEGER NOT NULL,\n        date TEXT NOT NULL,\n        seasonLabel TEXT,\n        pricingMode TEXT,\n        price REAL NOT NULL DEFAULT 0,\n        PRIMARY KEY (reservationId, propertyId, date)\n      )"
+  },
+  {
+   "type": "table",
+   "name": "privatizations",
+   "tbl_name": "privatizations",
+   "sql": "CREATE TABLE privatizations (\n        reservationId INTEGER PRIMARY KEY REFERENCES reservations(id) ON DELETE CASCADE,\n        createdAt TEXT NOT NULL DEFAULT (datetime('now'))\n      , mode TEXT NOT NULL DEFAULT 'privatization', placementByHand INTEGER NOT NULL DEFAULT 0)"
+  },
+  {
+   "type": "table",
+   "name": "promo_code_targets",
+   "tbl_name": "promo_code_targets",
+   "sql": "CREATE TABLE promo_code_targets (\n        id     INTEGER PRIMARY KEY AUTOINCREMENT,\n        codeId INTEGER NOT NULL REFERENCES promo_codes(id) ON DELETE CASCADE,\n        kind   TEXT NOT NULL,\n        itemId INTEGER\n      )"
+  },
+  {
+   "type": "table",
+   "name": "promo_code_uses",
+   "tbl_name": "promo_code_uses",
+   "sql": "CREATE TABLE promo_code_uses (\n        id            INTEGER PRIMARY KEY AUTOINCREMENT,\n        codeId        INTEGER NOT NULL REFERENCES promo_codes(id) ON DELETE CASCADE,\n        kind          TEXT NOT NULL,\n        ref           TEXT NOT NULL,\n        discountCents INTEGER NOT NULL CHECK (discountCents >= 0),\n        state         TEXT NOT NULL CHECK (state IN ('held', 'confirmed', 'released')),\n        subject       TEXT,\n        at            TEXT NOT NULL,\n        settledAt     TEXT\n      )"
+  },
+  {
+   "type": "table",
+   "name": "promo_codes",
+   "tbl_name": "promo_codes",
+   "sql": "CREATE TABLE promo_codes (\n        id        INTEGER PRIMARY KEY AUTOINCREMENT,\n        code      TEXT NOT NULL UNIQUE,\n        mode      TEXT NOT NULL CHECK (mode IN ('percent', 'amount')),\n        value     REAL NOT NULL CHECK (value > 0),\n        startsAt  TEXT NOT NULL,\n        endsAt    TEXT NOT NULL,\n        maxUses   INTEGER CHECK (maxUses IS NULL OR maxUses >= 1),\n        note      TEXT NOT NULL DEFAULT '',\n        disabled  INTEGER NOT NULL DEFAULT 0,\n        createdAt TEXT NOT NULL DEFAULT (datetime('now'))\n      )"
+  },
+  {
+   "type": "table",
+   "name": "properties",
+   "tbl_name": "properties",
+   "sql": "CREATE TABLE properties (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    name TEXT NOT NULL,\n    photo TEXT DEFAULT '',\n    maxBabies INTEGER DEFAULT 0,\n    singleBeds INTEGER DEFAULT 0,\n    doubleBeds INTEGER DEFAULT 0,\n    depositPercent REAL DEFAULT 30,\n    balanceDaysBefore INTEGER DEFAULT 7,\n    defaultCheckIn TEXT DEFAULT '15:00',\n    defaultCheckOut TEXT DEFAULT '10:00',\n    cleaningHours REAL DEFAULT 3,\n    defaultCautionAmount REAL DEFAULT 500,\n    touristTaxPerDayPerPerson REAL DEFAULT 0,\n    createdAt TEXT DEFAULT (datetime('now')),\n    updatedAt TEXT DEFAULT (datetime('now'))\n  , touristTaxMode TEXT DEFAULT 'per_day_per_person', touristTaxPercentage REAL DEFAULT 0, touristTaxFixedAmount REAL DEFAULT 0, touristTaxDepartmentPercentage REAL DEFAULT 0, basePriceIncludedGuests INTEGER DEFAULT 0, extraGuestPrice REAL DEFAULT 0, nameArticle TEXT DEFAULT 'au', depositEnabled INTEGER NOT NULL DEFAULT 0, tariffRecipeId TEXT DEFAULT '', tariffRecipeVersion TEXT DEFAULT '', extraGuestPriceUnit TEXT DEFAULT 'per_stay', welcomePackCost REAL DEFAULT 0, maxGuests INTEGER DEFAULT 2, depositDueDays INTEGER NOT NULL DEFAULT 7, cancelAfterBalanceDueDays INTEGER NOT NULL DEFAULT 7, emailHook TEXT NOT NULL DEFAULT '', emailHookEn TEXT NOT NULL DEFAULT '', parkingDistanceMeters INTEGER NOT NULL DEFAULT 0, hasWifi INTEGER NOT NULL DEFAULT 1, hasFilterCoffeeMaker INTEGER NOT NULL DEFAULT 0, platformCleaningFees TEXT DEFAULT '[]', nameArticleConfirmed INTEGER NOT NULL DEFAULT 0, pendingFacts TEXT NOT NULL DEFAULT '', cleaningIncluded INTEGER, towelsProvided INTEGER, bedLinenProvided INTEGER, poolSeasonStart TEXT NOT NULL DEFAULT '', poolSeasonEnd TEXT NOT NULL DEFAULT '', latestCheckIn TEXT DEFAULT '17:00', sortOrder INTEGER NOT NULL DEFAULT 0)"
+  },
+  {
+   "type": "table",
+   "name": "property_arrival_facts",
+   "tbl_name": "property_arrival_facts",
+   "sql": "CREATE TABLE property_arrival_facts (\n      propertyId            INTEGER PRIMARY KEY REFERENCES properties(id) ON DELETE CASCADE,\n      address               TEXT NOT NULL DEFAULT '',\n      mapUrl                TEXT NOT NULL DEFAULT '',\n      accessFr              TEXT NOT NULL DEFAULT '',\n      accessEn              TEXT NOT NULL DEFAULT '',\n      accessCodeEncrypted   TEXT NOT NULL DEFAULT '',\n      wifiName              TEXT NOT NULL DEFAULT '',\n      wifiPasswordEncrypted TEXT NOT NULL DEFAULT '',\n      updatedAt             TEXT NOT NULL DEFAULT (datetime('now'))\n    )"
+  },
+  {
+   "type": "table",
+   "name": "property_option_bath_mats",
+   "tbl_name": "property_option_bath_mats",
+   "sql": "CREATE TABLE property_option_bath_mats (\n    propertyId INTEGER NOT NULL,\n    optionId   INTEGER NOT NULL,\n    quantity   INTEGER NOT NULL DEFAULT 0,\n    PRIMARY KEY (propertyId, optionId),\n    FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE,\n    FOREIGN KEY (optionId)   REFERENCES options(id)    ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "property_option_defaults",
+   "tbl_name": "property_option_defaults",
+   "sql": "CREATE TABLE property_option_defaults (\n    propertyId INTEGER NOT NULL,\n    optionId   INTEGER NOT NULL,\n    offered    INTEGER NOT NULL DEFAULT 0,\n    PRIMARY KEY (propertyId, optionId),\n    FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE,\n    FOREIGN KEY (optionId)   REFERENCES options(id)    ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "property_option_prices",
+   "tbl_name": "property_option_prices",
+   "sql": "CREATE TABLE property_option_prices (\n    propertyId INTEGER NOT NULL,\n    optionId INTEGER NOT NULL,\n    price REAL NOT NULL DEFAULT 0, freeUnits REAL NOT NULL DEFAULT 0,\n    PRIMARY KEY (propertyId, optionId),\n    FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE,\n    FOREIGN KEY (optionId) REFERENCES options(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "property_options",
+   "tbl_name": "property_options",
+   "sql": "CREATE TABLE property_options (\n    propertyId INTEGER NOT NULL,\n    optionId INTEGER NOT NULL,\n    PRIMARY KEY (propertyId, optionId),\n    FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE,\n    FOREIGN KEY (optionId) REFERENCES options(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "property_resource_prices",
+   "tbl_name": "property_resource_prices",
+   "sql": "CREATE TABLE \"property_resource_prices\" (\n    propertyId INTEGER NOT NULL,\n    resourceId INTEGER NOT NULL,\n    price REAL,\n    freeMinutes INTEGER NOT NULL DEFAULT 0,\n    PRIMARY KEY (propertyId, resourceId),\n    FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE,\n    FOREIGN KEY (resourceId) REFERENCES resources(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "public_contact_log",
+   "tbl_name": "public_contact_log",
+   "sql": "CREATE TABLE public_contact_log (\n    id       INTEGER PRIMARY KEY,\n    at       TEXT NOT NULL,\n    emailKey TEXT NOT NULL\n  )"
+  },
+  {
+   "type": "table",
+   "name": "public_request_challenges_used",
+   "tbl_name": "public_request_challenges_used",
+   "sql": "CREATE TABLE public_request_challenges_used (\n    challengeId TEXT PRIMARY KEY,\n    expiresAt   TEXT NOT NULL\n  )"
+  },
+  {
+   "type": "table",
+   "name": "public_request_log",
+   "tbl_name": "public_request_log",
+   "sql": "CREATE TABLE public_request_log (\n    id    INTEGER PRIMARY KEY AUTOINCREMENT,\n    at    TEXT NOT NULL,\n    ipKey TEXT NOT NULL\n  )"
+  },
+  {
+   "type": "table",
+   "name": "public_request_stays",
+   "tbl_name": "public_request_stays",
+   "sql": "CREATE TABLE public_request_stays (\n    reservationId   INTEGER PRIMARY KEY,\n    fingerprint     TEXT NOT NULL,\n    createdClientId INTEGER\n  , appendCount INTEGER NOT NULL DEFAULT 0, lastRequestAt TEXT)"
+  },
+  {
+   "type": "table",
+   "name": "push_subscriptions",
+   "tbl_name": "push_subscriptions",
+   "sql": "CREATE TABLE push_subscriptions (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    userId INTEGER NOT NULL,\n    endpoint TEXT NOT NULL UNIQUE,\n    p256dh TEXT NOT NULL,\n    auth TEXT NOT NULL,\n    createdAt TEXT DEFAULT (datetime('now')),\n    FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "receipt_line_splits",
+   "tbl_name": "receipt_line_splits",
+   "sql": "CREATE TABLE receipt_line_splits (\n    reservationId INTEGER NOT NULL REFERENCES reservations(id) ON DELETE CASCADE,\n    paidDate      TEXT NOT NULL,\n    linesJson     TEXT NOT NULL,\n    frozenAt      TEXT NOT NULL,\n    PRIMARY KEY (reservationId, paidDate)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "refund_nettings",
+   "tbl_name": "refund_nettings",
+   "sql": "CREATE TABLE refund_nettings (\n    avoirId INTEGER NOT NULL REFERENCES reservation_refunds(id) ON DELETE CASCADE,\n    refundId INTEGER NOT NULL REFERENCES reservation_refunds(id) ON DELETE CASCADE,\n    PRIMARY KEY (avoirId, refundId)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "refund_obligations",
+   "tbl_name": "refund_obligations",
+   "sql": "CREATE TABLE refund_obligations (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    reservationId INTEGER NOT NULL REFERENCES reservations(id) ON DELETE CASCADE,\n    origin TEXT NOT NULL CHECK (origin IN ('basket', 'duplicatePayment', 'withdrawnLink', 'lineLowered', 'orderConflict', 'neverBooked')),\n    paymentLinkId INTEGER,\n    lineRef TEXT,\n    amountCents INTEGER NOT NULL CHECK (amountCents > 0),\n    reason TEXT,\n    createdAt TEXT NOT NULL DEFAULT (datetime('now')),\n    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'settled', 'cancelled')),\n    settledAt TEXT,\n    settledBy TEXT,\n    noteCents INTEGER NOT NULL DEFAULT 0\n  )"
+  },
+  {
+   "type": "table",
+   "name": "repair_amounts",
+   "tbl_name": "repair_amounts",
+   "sql": "CREATE TABLE repair_amounts (\n    id        INTEGER PRIMARY KEY AUTOINCREMENT,\n    repairKey TEXT,\n    label     TEXT NOT NULL,\n    price     REAL NOT NULL DEFAULT 0,\n    sortOrder INTEGER NOT NULL DEFAULT 0\n  )"
+  },
+  {
+   "type": "table",
+   "name": "reservation_custom_options",
+   "tbl_name": "reservation_custom_options",
+   "sql": "CREATE TABLE reservation_custom_options (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    reservationId INTEGER NOT NULL,\n    description TEXT NOT NULL,\n    amount REAL NOT NULL DEFAULT 0,\n    offered INTEGER NOT NULL DEFAULT 0,\n    sortOrder INTEGER NOT NULL DEFAULT 0,\n    createdAt TEXT DEFAULT (datetime('now')),\n    updatedAt TEXT DEFAULT (datetime('now')), inComplement INTEGER NOT NULL DEFAULT 0, acompteContribTtc REAL DEFAULT NULL, soldeContribTtc REAL DEFAULT NULL, sasArrivalOrigin INTEGER NOT NULL DEFAULT 0, sasLineKey TEXT, quantity INTEGER NOT NULL DEFAULT 1, lineId INTEGER, source TEXT NOT NULL DEFAULT 'fiche', collectAt TEXT, collectAtDefault TEXT, soldAt TEXT, settlementRef TEXT, discountCents INTEGER NOT NULL DEFAULT 0, allowanceUsed TEXT, orderRef TEXT, vatRate REAL, vatClass TEXT, fulfilmentRef TEXT, articleRef TEXT, family TEXT, label TEXT, components TEXT, addedOnReopen INTEGER NOT NULL DEFAULT 0, stayDiscountShareCents INTEGER NOT NULL DEFAULT 0,\n    FOREIGN KEY (reservationId) REFERENCES reservations(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "reservation_history",
+   "tbl_name": "reservation_history",
+   "sql": "CREATE TABLE \"reservation_history\" (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    reservationId INTEGER NOT NULL,\n    eventType TEXT NOT NULL DEFAULT 'update',\n    changedFields TEXT NOT NULL DEFAULT '[]',\n    createdAt TEXT DEFAULT (datetime('now'))\n  )"
+  },
+  {
+   "type": "table",
+   "name": "reservation_installments",
+   "tbl_name": "reservation_installments",
+   "sql": "CREATE TABLE reservation_installments (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    reservationId INTEGER NOT NULL REFERENCES reservations(id) ON DELETE CASCADE,\n    number INTEGER NOT NULL,\n    dueDate TEXT NOT NULL,\n    amountCents INTEGER NOT NULL,\n    paid INTEGER NOT NULL DEFAULT 0,\n    paidDate TEXT,\n    paidMethod TEXT,\n    requestedAt TEXT,\n    dateEdited INTEGER NOT NULL DEFAULT 0,\n    amountEdited INTEGER NOT NULL DEFAULT 0,\n    addedCents INTEGER NOT NULL DEFAULT 0,\n    createdAt TEXT NOT NULL DEFAULT (datetime('now')),\n    paidSplit TEXT,\n    UNIQUE (reservationId, number)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "reservation_nights",
+   "tbl_name": "reservation_nights",
+   "sql": "CREATE TABLE reservation_nights (\n    reservationId INTEGER NOT NULL,\n    date TEXT NOT NULL,\n    seasonLabel TEXT DEFAULT 'Standard',\n    pricingMode TEXT DEFAULT 'fixed',\n    price REAL NOT NULL DEFAULT 0,\n    PRIMARY KEY (reservationId, date),\n    FOREIGN KEY (reservationId) REFERENCES reservations(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "reservation_number_retired",
+   "tbl_name": "reservation_number_retired",
+   "sql": "CREATE TABLE reservation_number_retired (\n    prefix        TEXT PRIMARY KEY,\n    lastIncrement INTEGER NOT NULL\n  )"
+  },
+  {
+   "type": "table",
+   "name": "reservation_options",
+   "tbl_name": "reservation_options",
+   "sql": "CREATE TABLE \"reservation_options\" (\n    reservationId INTEGER NOT NULL,\n    optionId INTEGER NOT NULL,\n    quantity REAL DEFAULT 1,\n    unitPrice REAL NOT NULL DEFAULT 0,\n    billedUnits REAL NOT NULL DEFAULT 0,\n    priceType TEXT NOT NULL DEFAULT 'per_stay',\n    totalPrice REAL DEFAULT 0, offered INTEGER NOT NULL DEFAULT 0, inComplement INTEGER NOT NULL DEFAULT 0, acompteContribTtc REAL DEFAULT NULL, soldeContribTtc REAL DEFAULT NULL, cardOccurrences TEXT, sasArrivalOrigin INTEGER NOT NULL DEFAULT 0, cardPersons REAL, cardNights REAL, lineId INTEGER, source TEXT NOT NULL DEFAULT 'fiche', collectAt TEXT, collectAtDefault TEXT, soldAt TEXT, settlementRef TEXT, discountCents INTEGER NOT NULL DEFAULT 0, allowanceUsed TEXT, orderRef TEXT, vatRate REAL, vatClass TEXT, fulfilmentRef TEXT, articleRef TEXT, family TEXT, label TEXT, components TEXT, addedOnReopen INTEGER NOT NULL DEFAULT 0, propertyId INTEGER, stayWide INTEGER NOT NULL DEFAULT 0, sasSessionUnits INTEGER, countFollowsParty INTEGER NOT NULL DEFAULT 0, stayDiscountShareCents INTEGER NOT NULL DEFAULT 0,\n    FOREIGN KEY (reservationId) REFERENCES reservations(id) ON DELETE CASCADE,\n    FOREIGN KEY (optionId) REFERENCES options(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "reservation_platform_penalties",
+   "tbl_name": "reservation_platform_penalties",
+   "sql": "CREATE TABLE reservation_platform_penalties (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      reservationId INTEGER NOT NULL REFERENCES reservations(id) ON DELETE CASCADE,\n      amountCents INTEGER NOT NULL CHECK (amountCents > 0),\n      reason TEXT NOT NULL,\n      penaltyDate TEXT NOT NULL,\n      source TEXT NOT NULL DEFAULT 'fiche',\n      payoutAdjustedFrom REAL,\n      payoutAdjustedTo REAL,\n      commissionAdjustedFrom REAL,\n      commissionAdjustedTo REAL,\n      createdAt TEXT NOT NULL DEFAULT (datetime('now')),\n      createdBy INTEGER\n    )"
+  },
+  {
+   "type": "table",
+   "name": "reservation_refund_lines",
+   "tbl_name": "reservation_refund_lines",
+   "sql": "CREATE TABLE reservation_refund_lines (\n    id        INTEGER PRIMARY KEY AUTOINCREMENT,\n    refundId  INTEGER NOT NULL,\n    lineKey   TEXT,                                 -- 'accommodation' | 'opt:<id>' | 'res:<id>' | 'custom:<label>' | 'touristTax' | NULL (free line)\n    label     TEXT NOT NULL,\n    bucket    TEXT NOT NULL,                        -- 'accommodation' | 'options' | 'resources' | 'touristTax'\n    quantity  REAL,\n    unitPrice REAL,\n    amountTtc REAL NOT NULL,\n    vatRate   REAL NOT NULL DEFAULT 0, amountCents INTEGER, source TEXT, revenueBucket TEXT, lineRef TEXT, vatClass TEXT, taxAbsorbedCents INTEGER NOT NULL DEFAULT 0,\n    FOREIGN KEY (refundId) REFERENCES reservation_refunds(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "reservation_refunds",
+   "tbl_name": "reservation_refunds",
+   "sql": "CREATE TABLE reservation_refunds (\n    id            INTEGER PRIMARY KEY AUTOINCREMENT,\n    reservationId INTEGER NOT NULL,\n    refundDate    TEXT NOT NULL,                    -- YYYY-MM-DD, real money-out date\n    method        TEXT NOT NULL DEFAULT 'transfer', -- 'transfer' | 'cash' | 'internal'\n    totalTtc      REAL NOT NULL DEFAULT 0,          -- server-computed sum of the lines\n    reason        TEXT DEFAULT '',\n    createdAt     TEXT DEFAULT (datetime('now')), afterCancellation INTEGER, kind TEXT, amountCents INTEGER, origin TEXT, providerRefundRef TEXT,\n    FOREIGN KEY (reservationId) REFERENCES reservations(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "reservation_resources",
+   "tbl_name": "reservation_resources",
+   "sql": "CREATE TABLE \"reservation_resources\" (\n    reservationId INTEGER NOT NULL,\n    resourceId INTEGER NOT NULL,\n    quantity INTEGER NOT NULL DEFAULT 1,\n    unitPrice REAL NOT NULL DEFAULT 0,\n    billedUnits REAL NOT NULL DEFAULT 0,\n    priceType TEXT NOT NULL DEFAULT 'per_stay',\n    totalPrice REAL NOT NULL DEFAULT 0, offered INTEGER NOT NULL DEFAULT 0, inComplement INTEGER NOT NULL DEFAULT 0, acompteContribTtc REAL DEFAULT NULL, soldeContribTtc REAL DEFAULT NULL, sessions TEXT, lineId INTEGER, source TEXT NOT NULL DEFAULT 'fiche', collectAt TEXT, collectAtDefault TEXT, soldAt TEXT, settlementRef TEXT, discountCents INTEGER NOT NULL DEFAULT 0, allowanceUsed TEXT, orderRef TEXT, vatRate REAL, vatClass TEXT, fulfilmentRef TEXT, articleRef TEXT, family TEXT, label TEXT, components TEXT, addedOnReopen INTEGER NOT NULL DEFAULT 0, rankAfterMinutes INTEGER, stayDiscountShareCents INTEGER NOT NULL DEFAULT 0,\n    FOREIGN KEY (reservationId) REFERENCES reservations(id) ON DELETE CASCADE,\n    FOREIGN KEY (resourceId) REFERENCES resources(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "reservation_stay_lines",
+   "tbl_name": "reservation_stay_lines",
+   "sql": "CREATE TABLE reservation_stay_lines (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    reservationId INTEGER NOT NULL REFERENCES reservations(id) ON DELETE CASCADE,\n    kind TEXT NOT NULL CHECK (kind IN ('accommodation', 'touristTax')),\n    label TEXT NOT NULL,\n    totalCents INTEGER NOT NULL,\n    vatClass TEXT NOT NULL,\n    vatRate REAL,\n    components TEXT,\n    soldAt TEXT,\n    amendedAt TEXT,\n    UNIQUE (reservationId, kind)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "reservations",
+   "tbl_name": "reservations",
+   "sql": "CREATE TABLE reservations (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    propertyId INTEGER NOT NULL,\n    clientId INTEGER NOT NULL,\n    startDate TEXT NOT NULL,\n    endDate TEXT NOT NULL,\n    adults INTEGER DEFAULT 1,\n    children INTEGER DEFAULT 0,\n    teens INTEGER DEFAULT 0,\n    babies INTEGER DEFAULT 0,\n    singleBeds INTEGER,\n    doubleBeds INTEGER,\n    babyBeds INTEGER,\n    checkInTime TEXT DEFAULT '15:00',\n    checkOutTime TEXT DEFAULT '10:00',\n    platform TEXT DEFAULT 'direct',\n    totalPrice REAL NOT NULL DEFAULT 0,\n    discountPercent REAL DEFAULT 0,\n    finalPrice REAL NOT NULL DEFAULT 0,\n    depositAmount REAL DEFAULT 0,\n    depositDueDate TEXT,\n    depositPaid INTEGER DEFAULT 0,\n    balanceAmount REAL DEFAULT 0,\n    balanceDueDate TEXT,\n    balancePaid INTEGER DEFAULT 0,\n    notes TEXT DEFAULT '',\n    createdAt TEXT DEFAULT (datetime('now')),\n    updatedAt TEXT DEFAULT (datetime('now')), cautionAmount REAL DEFAULT 0, cautionReceived INTEGER DEFAULT 0, cautionReceivedDate TEXT, cautionReturned INTEGER DEFAULT 0, cautionReturnedDate TEXT, sourceType TEXT NOT NULL DEFAULT 'manual', sourcePlatformKey TEXT, sourceIcalSourceId INTEGER, sourceIcalEventUid TEXT, icalSyncLocked INTEGER NOT NULL DEFAULT 0, checkInReady INTEGER DEFAULT 0, checkInDone INTEGER DEFAULT 0, checkOutDone INTEGER DEFAULT 0, blocksPreviousNight INTEGER NOT NULL DEFAULT 0, blocksNextNight INTEGER NOT NULL DEFAULT 0, touristTaxRate REAL DEFAULT 0, touristTaxTotal REAL DEFAULT 0, customPrice REAL, extraGuestSurchargeOffered INTEGER NOT NULL DEFAULT 0, icalOriginalSummary TEXT, depositPaidDate TEXT, balancePaidDate TEXT, complementAmount REAL NOT NULL DEFAULT 0, complementPaid INTEGER NOT NULL DEFAULT 0, complementPaidDate TEXT, clientGrossAmount REAL, kind TEXT NOT NULL DEFAULT 'reservation', devisNumber TEXT, devisStatus TEXT, validUntil TEXT, convertedReservationId INTEGER, depositDisabled INTEGER NOT NULL DEFAULT 0, touristTaxInComplement INTEGER NOT NULL DEFAULT 0, accommodationAcompteContribTtc REAL DEFAULT NULL, accommodationSoldeContribTtc REAL DEFAULT NULL, touristTaxAcompteContribTtc REAL DEFAULT NULL, touristTaxSoldeContribTtc REAL DEFAULT NULL, pdfLanguage TEXT NOT NULL DEFAULT 'fr', breakfastTime TEXT, requestOrigin TEXT, depositAmountOverride REAL, endOfStayComplementAmount REAL NOT NULL DEFAULT 0, endOfStayComplementPaid INTEGER NOT NULL DEFAULT 0, endOfStayComplementPaidDate TEXT, endOfStayComplementDetail TEXT, arrivalSasDoneAt TEXT, departureSasDoneAt TEXT, breakfastCoffee INTEGER NOT NULL DEFAULT 0, breakfastTea INTEGER NOT NULL DEFAULT 0, breakfastChocolate INTEGER NOT NULL DEFAULT 0, breakfastNote TEXT, departureHandoverNote TEXT, complementPaidCash INTEGER NOT NULL DEFAULT 0, endOfStayComplementPaidCash INTEGER NOT NULL DEFAULT 0, arrivalNotifiedAt TEXT, departureNotifiedAt TEXT, extinguisherSealOkAtArrival INTEGER, extinguisherSealOkAtDeparture INTEGER, reservationNumber TEXT, emailLanguage TEXT NOT NULL DEFAULT 'fr', platformCommissionAmount REAL, platformGrossAmount REAL, platformPayoutAmount REAL, depositPaymentMethodId INTEGER, balancePaymentMethodId INTEGER, complementPaymentMethodId INTEGER, depositCommissionAmount REAL NOT NULL DEFAULT 0, balanceCommissionAmount REAL NOT NULL DEFAULT 0, complementCommissionAmount REAL NOT NULL DEFAULT 0, acompteCommissionAmount REAL, bookingConflictAt TEXT, touristTaxDeclaredAt TEXT, publicToken TEXT, breakfastMilk INTEGER NOT NULL DEFAULT 0, breakfastPastries INTEGER NOT NULL DEFAULT 0, breakfastCereals INTEGER NOT NULL DEFAULT 0, breakfastBread REAL NOT NULL DEFAULT 0, breakfastNotifiedDate TEXT, complementDeferredToCheckout INTEGER NOT NULL DEFAULT 0, arrivalExtrasBaseline TEXT DEFAULT NULL, midStaySettledNotes TEXT DEFAULT NULL, tariffSnapshot TEXT DEFAULT NULL, cancelledAt TEXT, cancellationReason TEXT, cancelledBy INTEGER, paymentAlertSnoozedUntil TEXT, complementAmountOverride REAL, endOfStayComplementAmountOverride REAL, complementAllocation TEXT, depositPaidCash INTEGER NOT NULL DEFAULT 0, balancePaidCash INTEGER NOT NULL DEFAULT 0, depositPaidAtArrival INTEGER NOT NULL DEFAULT 0, balancePaidAtArrival INTEGER NOT NULL DEFAULT 0, arrivalPaymentGroup TEXT, complementPaidAtArrival INTEGER NOT NULL DEFAULT 0, arrivalPaymentReduction REAL, arrivalPaymentTip REAL, endOfStayComplementPaidAtDeparture INTEGER NOT NULL DEFAULT 0, touristTaxFrozenAt TEXT, touristTaxFrozenBaseHt REAL, touristTaxFrozenOccupants INTEGER, touristTaxFrozenUnitAmount REAL, platformTouristTaxAmount REAL, attributionChannel TEXT, attributionLabel TEXT, attribution TEXT, attributionAt TEXT, numberRepairedAt TEXT, platformPaidGuests INTEGER, extraGuestComplementSurcharge REAL NOT NULL DEFAULT 0, extraGuestComplementCount INTEGER NOT NULL DEFAULT 0, platformPaidAdults INTEGER, touristTaxAddedGuestsAmount REAL NOT NULL DEFAULT 0, touristTaxAddedGuestsDeclaredAt TEXT, complementCollectedTax REAL, complementPaidSplit TEXT, removedLineContribs TEXT, cautionWaived INTEGER NOT NULL DEFAULT 0, supersededAt TEXT, supersededByReservationId INTEGER, supersededReason TEXT, installmentsPaidAmount REAL NOT NULL DEFAULT 0, installmentsUnpaidAmount REAL NOT NULL DEFAULT 0, installmentsTarget REAL NOT NULL DEFAULT 0, installmentsLastPaidDate TEXT, splitOffBooksAmount REAL NOT NULL DEFAULT 0, splitWaivedAmount REAL NOT NULL DEFAULT 0, splitWaivedCashAmount REAL NOT NULL DEFAULT 0, splitShortfallDue REAL NOT NULL DEFAULT 0, platformPenaltyAmount REAL NOT NULL DEFAULT 0, publicUpdatedAfterSendAt TEXT, operatorSeenAt TEXT, platformPaidOccupants INTEGER, touristTaxAddedGuestsAdults INTEGER, touristTaxDeclaredWithAddedAmount REAL, vatPeriodId INTEGER REFERENCES vat_periods(id), discountTarget TEXT NOT NULL DEFAULT 'nights', discountAmountCents INTEGER, cancellationKeptCents INTEGER, cancellationIndemnityCents INTEGER, readsSaleLines INTEGER NOT NULL DEFAULT 0, storedExtraGuests TEXT, storedTouristTax TEXT, platformOptionsAmount REAL, installmentsClosed INTEGER NOT NULL DEFAULT 0, touristTaxMissingAcknowledgedAt TEXT, earlyArrivalDueTime TEXT, breakfastComposedAt TEXT, stayDiscountMode TEXT, stayDiscountValue REAL, stayDiscountLabel TEXT, stayDiscountAmount REAL, stayDiscountShares TEXT, splitSoldeBooksShare REAL, touristTaxDeclaredRow TEXT, touristTaxModeSnapshot TEXT, touristTaxSoldAdults INTEGER, touristTaxSoldOccupants INTEGER, touristTaxSoldParty TEXT, quoteOfferSnapshot TEXT, quoteInstallmentsOffered INTEGER, quoteInstallmentsCount INTEGER,\n    FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE,\n    FOREIGN KEY (clientId) REFERENCES clients(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "resource_booking_holds",
+   "tbl_name": "resource_booking_holds",
+   "sql": "CREATE TABLE resource_booking_holds (\n    id         INTEGER PRIMARY KEY AUTOINCREMENT,\n    resourceId INTEGER NOT NULL,\n    date       TEXT NOT NULL,\n    startTime  TEXT NOT NULL,\n    endTime    TEXT NOT NULL,\n    ref        TEXT NOT NULL,\n    expiresAt  TEXT NOT NULL,\n    releasedAt TEXT,\n    createdAt  TEXT NOT NULL\n  )"
+  },
+  {
+   "type": "table",
+   "name": "resource_bookings",
+   "tbl_name": "resource_bookings",
+   "sql": "CREATE TABLE resource_bookings (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    resourceId INTEGER NOT NULL,\n    reservationId INTEGER,\n    clientId INTEGER,\n    clientName TEXT,\n    clientPhone TEXT,\n    propertyId INTEGER,\n    date TEXT NOT NULL,\n    startTime TEXT NOT NULL,\n    endTime TEXT NOT NULL,\n    notes TEXT DEFAULT '',\n    totalPrice REAL DEFAULT 0,\n    paid INTEGER DEFAULT 0,\n    createdAt TEXT DEFAULT (datetime('now')),\n    updatedAt TEXT DEFAULT (datetime('now')), offeredMinutes INTEGER NOT NULL DEFAULT 0, paymentTenders TEXT, paidAt TEXT, paymentRecordedAt TEXT, arrivedAt TEXT, billingStreet TEXT, billingPostcode TEXT, billingCity TEXT, billingCountry TEXT, qontoClientId TEXT, qontoInvoiceId TEXT, invoiceNumber TEXT, invoiceIssuedAt TEXT, invoiceVatRate REAL, invoiceTotal REAL, invoiceMarkedPaid INTEGER NOT NULL DEFAULT 0, invoiceCancelledAt TEXT, attachmentState TEXT, attachmentTransactionId TEXT, attachmentId TEXT, attachmentAttempts INTEGER NOT NULL DEFAULT 0, attachmentLastError TEXT, paidVatRate REAL, invoiceMarkPending INTEGER NOT NULL DEFAULT 0, qontoClientIdentity TEXT, freeHourAtDayRate INTEGER, saleRef TEXT, noShowAt TEXT, people INTEGER, engineRated INTEGER, ignitionDoneAt TEXT, peopleLocked INTEGER NOT NULL DEFAULT 0, sessionAdjustCents INTEGER, sessionReductionPercent REAL, ledgerAmountCents INTEGER, ledgerSeanceCents INTEGER, ledgerArrivalCents INTEGER, ledgerEndCents INTEGER, arrivalDeferred INTEGER NOT NULL DEFAULT 0, departedAt TEXT, weekendWindow TEXT, invoiceAutoState TEXT, invoiceAutoError TEXT, invitationSentAt TEXT, invoiceMailedAt TEXT,\n    FOREIGN KEY (resourceId) REFERENCES resources(id) ON DELETE CASCADE,\n    FOREIGN KEY (reservationId) REFERENCES reservations(id) ON DELETE SET NULL,\n    FOREIGN KEY (clientId) REFERENCES clients(id) ON DELETE SET NULL,\n    FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE SET NULL\n  )"
+  },
+  {
+   "type": "table",
+   "name": "resource_properties",
+   "tbl_name": "resource_properties",
+   "sql": "CREATE TABLE resource_properties (\n    resourceId INTEGER NOT NULL,\n    propertyId INTEGER NOT NULL,\n    PRIMARY KEY (resourceId, propertyId),\n    FOREIGN KEY (resourceId) REFERENCES resources(id) ON DELETE CASCADE,\n    FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "resource_session_orders",
+   "tbl_name": "resource_session_orders",
+   "sql": "CREATE TABLE resource_session_orders (\n    id             INTEGER PRIMARY KEY AUTOINCREMENT,\n    ref            TEXT NOT NULL UNIQUE,\n    state          TEXT NOT NULL CHECK (state IN ('held', 'booked', 'lapsed', 'refund_owed')),\n    resourceId     INTEGER NOT NULL,\n    date           TEXT NOT NULL,\n    startTime      TEXT NOT NULL,\n    endTime        TEXT NOT NULL,\n    minutes        INTEGER NOT NULL,\n    people         INTEGER NOT NULL,\n    addOns         TEXT NOT NULL DEFAULT '[]',\n    recap          TEXT NOT NULL DEFAULT '{}',\n    firstName      TEXT NOT NULL,\n    lastName       TEXT NOT NULL,\n    email          TEXT NOT NULL,\n    phone          TEXT NOT NULL,\n    termsVersionId INTEGER,\n    userAgent      TEXT,\n    ip             TEXT,\n    dueCents       INTEGER NOT NULL,\n    linkId         INTEGER,\n    heldUntil      TEXT NOT NULL,\n    bookingId      INTEGER,\n    saleId         INTEGER,\n    note           TEXT,\n    createdAt      TEXT NOT NULL,\n    settledAt      TEXT\n  , language TEXT NOT NULL DEFAULT 'fr' CHECK (language IN ('fr', 'en')), weekendWindow TEXT, promoCode TEXT, discountCents INTEGER NOT NULL DEFAULT 0, billing TEXT)"
+  },
+  {
+   "type": "table",
+   "name": "resource_visit_line_marks",
+   "tbl_name": "resource_visit_line_marks",
+   "sql": "CREATE TABLE resource_visit_line_marks (\n    id         INTEGER PRIMARY KEY AUTOINCREMENT,\n    bookingId  INTEGER NOT NULL,\n    lineRef    TEXT NOT NULL,\n    mark       TEXT NOT NULL CHECK (mark IN ('notTaken')),\n    label      TEXT NOT NULL,\n    valueCents INTEGER NOT NULL,\n    source     TEXT,\n    ref        TEXT,\n    markedAt   TEXT NOT NULL,\n    markedBy   TEXT,\n    UNIQUE (bookingId, lineRef, mark)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "resources",
+   "tbl_name": "resources",
+   "sql": "CREATE TABLE resources (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    name TEXT NOT NULL,\n    quantity INTEGER NOT NULL DEFAULT 0,\n    price REAL NOT NULL DEFAULT 0,\n    priceType TEXT NOT NULL DEFAULT 'per_stay',\n    propertyId INTEGER,\n    note TEXT DEFAULT '',\n    createdAt TEXT DEFAULT (datetime('now')),\n    updatedAt TEXT DEFAULT (datetime('now')), isComplex INTEGER NOT NULL DEFAULT 0, slotDuration INTEGER NOT NULL DEFAULT 60, openTime TEXT NOT NULL DEFAULT '08:00', closeTime TEXT NOT NULL DEFAULT '22:00', closedDays TEXT NOT NULL DEFAULT '[]', openDays TEXT NOT NULL DEFAULT '[0,1,2,3,4,5,6]', turnoverMinutes INTEGER NOT NULL DEFAULT 0, minimumUsageMinutes INTEGER NOT NULL DEFAULT 0, showsPlanningCard INTEGER NOT NULL DEFAULT 0, hourlyEveningStart TEXT, hourlyEveningRate REAL NOT NULL DEFAULT 0, hourlyExternalDayRate REAL NOT NULL DEFAULT 0, hourlyExternalEveningRate REAL NOT NULL DEFAULT 0, heatUpMinutes INTEGER NOT NULL DEFAULT 0, heatRetentionMinutes INTEGER NOT NULL DEFAULT 0, emailBookedText TEXT NOT NULL DEFAULT '', emailBookedTextEn TEXT NOT NULL DEFAULT '', hourlyDegressiveTiers TEXT NOT NULL DEFAULT '[]', bookingHorizonMonths INTEGER NOT NULL DEFAULT 3, vatClass TEXT, sellableExternally INTEGER NOT NULL DEFAULT 0, hourlyNextDayRate REAL, hourlyNextEveningRate REAL, hourlyExternalNextDayRate REAL, hourlyExternalNextEveningRate REAL, sessionMaxPeople INTEGER, hourlyExternalWeekendDayRate REAL, hourlyExternalWeekendEveningRate REAL, hourlyExternalWeekendNextDayRate REAL, hourlyExternalWeekendNextEveningRate REAL, equipmentArticleRef TEXT, equipmentIncludedExternal INTEGER NOT NULL DEFAULT 0, hourlyWeekendWindow TEXT, bookingNoticeHours INTEGER NOT NULL DEFAULT 0,\n    FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE SET NULL\n  )"
+  },
+  {
+   "type": "table",
+   "name": "sale_invoice_attachments",
+   "tbl_name": "sale_invoice_attachments",
+   "sql": "CREATE TABLE sale_invoice_attachments (\n      qontoInvoiceId TEXT NOT NULL, transactionId TEXT NOT NULL,\n      part TEXT NOT NULL, state TEXT NOT NULL,\n      attachmentId TEXT, attempts INTEGER NOT NULL DEFAULT 0, lastError TEXT,\n      settledOn TEXT, attachedAt TEXT, updatedAt TEXT NOT NULL,\n      PRIMARY KEY (qontoInvoiceId, transactionId)\n    )"
+  },
+  {
+   "type": "table",
+   "name": "school_holidays",
+   "tbl_name": "school_holidays",
+   "sql": "CREATE TABLE school_holidays (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    label TEXT NOT NULL,\n    zoneA_start TEXT,\n    zoneA_end TEXT,\n    zoneB_start TEXT,\n    zoneB_end TEXT,\n    zoneC_start TEXT,\n    zoneC_end TEXT\n  , externalRef TEXT, isLocked INTEGER NOT NULL DEFAULT 0, lastSyncedAt TEXT)"
+  },
+  {
+   "type": "table",
+   "name": "school_holidays_sync_state",
+   "tbl_name": "school_holidays_sync_state",
+   "sql": "CREATE TABLE school_holidays_sync_state (\n    id INTEGER PRIMARY KEY CHECK (id = 1),\n    syncIntervalDays INTEGER NOT NULL DEFAULT 60,\n    syncHorizonMonths INTEGER NOT NULL DEFAULT 24,\n    lastSyncAt TEXT,\n    lastSyncStatus TEXT DEFAULT 'never',\n    lastSyncMessage TEXT DEFAULT '',\n    lastImportedCount INTEGER DEFAULT 0,\n    updatedAt TEXT DEFAULT (datetime('now'))\n  )"
+  },
+  {
+   "type": "table",
+   "name": "sessions",
+   "tbl_name": "sessions",
+   "sql": "CREATE TABLE sessions\n  (\n    sid TEXT NOT NULL PRIMARY KEY,\n    sess JSON NOT NULL,\n    expire TEXT NOT NULL\n  )"
+  },
+  {
+   "type": "table",
+   "name": "site_quote_mails",
+   "tbl_name": "site_quote_mails",
+   "sql": "CREATE TABLE site_quote_mails (\n    reservationId INTEGER PRIMARY KEY REFERENCES reservations(id) ON DELETE CASCADE,\n    dueAt         TEXT NOT NULL,\n    attempts      INTEGER NOT NULL DEFAULT 0,\n    lastError     TEXT,\n    sentAt        TEXT\n  )"
+  },
+  {
+   "type": "table",
+   "name": "standalone_sale_history",
+   "tbl_name": "standalone_sale_history",
+   "sql": "CREATE TABLE standalone_sale_history (\n    id     INTEGER PRIMARY KEY AUTOINCREMENT,\n    saleId INTEGER NOT NULL,\n    at     TEXT NOT NULL,\n    text   TEXT NOT NULL,\n    actor  TEXT,\n    FOREIGN KEY (saleId) REFERENCES standalone_sales(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "standalone_sale_lines",
+   "tbl_name": "standalone_sale_lines",
+   "sql": "CREATE TABLE standalone_sale_lines (\n    id            INTEGER PRIMARY KEY AUTOINCREMENT,\n    saleId        INTEGER NOT NULL,\n    lineId        INTEGER,\n    articleRef    TEXT,\n    kind          TEXT,\n    family        TEXT,\n    label         TEXT NOT NULL DEFAULT '',\n    quantity      REAL NOT NULL DEFAULT 1,\n    unitPrice     REAL NOT NULL DEFAULT 0,\n    totalCents    INTEGER NOT NULL DEFAULT 0,\n    catalogueCents INTEGER,\n    offered       INTEGER NOT NULL DEFAULT 0,\n    discountCents INTEGER NOT NULL DEFAULT 0,\n    vatClass      TEXT,\n    vatRate       REAL,\n    components    TEXT,\n    fulfilmentRef TEXT,\n    soldAt        TEXT,\n    source        TEXT,\n    cancelledAt   TEXT,\n    FOREIGN KEY (saleId) REFERENCES standalone_sales(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "standalone_sale_obligations",
+   "tbl_name": "standalone_sale_obligations",
+   "sql": "CREATE TABLE standalone_sale_obligations (\n    id            INTEGER PRIMARY KEY AUTOINCREMENT,\n    saleId        INTEGER NOT NULL,\n    origin        TEXT NOT NULL CHECK (origin IN ('linkSurplus', 'lineLowered')),\n    paymentLinkId INTEGER UNIQUE,\n    amountCents   INTEGER NOT NULL CHECK (amountCents > 0),\n    reason        TEXT,\n    lineRef       TEXT,\n    createdAt     TEXT NOT NULL DEFAULT (datetime('now')),\n    status        TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'settled', 'cancelled')),\n    settledAt     TEXT,\n    settledBy     TEXT,\n    FOREIGN KEY (saleId) REFERENCES standalone_sales(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "standalone_sale_payments",
+   "tbl_name": "standalone_sale_payments",
+   "sql": "CREATE TABLE standalone_sale_payments (\n    id             INTEGER PRIMARY KEY AUTOINCREMENT,\n    saleId         INTEGER NOT NULL,\n    paidAt         TEXT NOT NULL,\n    tendersJson    TEXT,\n    receivedCents  INTEGER NOT NULL DEFAULT 0,\n    shortfallCents INTEGER NOT NULL DEFAULT 0,\n    shortfallKind  TEXT,\n    source         TEXT,\n    recordedAt     TEXT,\n    createdBy      TEXT,\n    FOREIGN KEY (saleId) REFERENCES standalone_sales(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "standalone_sales",
+   "tbl_name": "standalone_sales",
+   "sql": "CREATE TABLE standalone_sales (\n    id                INTEGER PRIMARY KEY AUTOINCREMENT,\n    soldAt            TEXT NOT NULL,\n    clientId          INTEGER,\n    customerName      TEXT,\n    customerEmail     TEXT,\n    totalCents        INTEGER NOT NULL DEFAULT 0,\n    vatJson           TEXT,\n    status            TEXT NOT NULL DEFAULT 'due' CHECK (status IN ('paid', 'due', 'cancelled')),\n    settlementRef     TEXT,\n    originRef         TEXT,\n    version           INTEGER NOT NULL DEFAULT 0,\n    createdBy         TEXT,\n    cancelledAt       TEXT,\n    noShowAt          TEXT,\n    billingStreet     TEXT, billingPostcode TEXT, billingCity TEXT, billingCountry TEXT,\n    invoiceNumber     TEXT, invoiceIssuedAt TEXT, invoiceVatRate REAL, invoiceTotal REAL,\n    invoiceMarkedPaid INTEGER NOT NULL DEFAULT 0, invoiceMarkPending INTEGER NOT NULL DEFAULT 0, invoiceCancelledAt TEXT,\n    attachmentState   TEXT, attachmentTransactionId TEXT, attachmentId TEXT,\n    attachmentAttempts INTEGER NOT NULL DEFAULT 0, attachmentLastError TEXT\n  )"
+  },
+  {
+   "type": "table",
+   "name": "stay_invoices",
+   "tbl_name": "stay_invoices",
+   "sql": "CREATE TABLE stay_invoices (\n        id             INTEGER PRIMARY KEY AUTOINCREMENT,\n        reservationId  INTEGER NOT NULL,\n        ledgerKey      TEXT NOT NULL,\n        ledgerKeys     TEXT NOT NULL,\n        paymentKey     TEXT NOT NULL UNIQUE,\n        paymentLinkId  TEXT,\n        kind           TEXT NOT NULL CHECK (kind IN ('deposit', 'final', 'full')),\n        qontoInvoiceId TEXT,\n        number         TEXT,\n        amountCents    INTEGER NOT NULL,\n        state          TEXT NOT NULL CHECK (state IN ('pending', 'issued', 'failed', 'cancelled')),\n        error          TEXT,\n        attempts       INTEGER NOT NULL DEFAULT 0,\n        markPending    INTEGER NOT NULL DEFAULT 0,\n        mailedAt       TEXT,\n        issuedAt       TEXT,\n        cancelledAt    TEXT,\n        createdAt      TEXT NOT NULL DEFAULT (datetime('now'))\n      )"
+  },
+  {
+   "type": "table",
+   "name": "stay_text_flags",
+   "tbl_name": "stay_text_flags",
+   "sql": "CREATE TABLE stay_text_flags (\n      key            TEXT    NOT NULL,\n      language       TEXT    NOT NULL,\n      autoTranslated INTEGER NOT NULL DEFAULT 1,\n      PRIMARY KEY (key, language)\n    )"
+  },
+  {
+   "type": "table",
+   "name": "stay_texts",
+   "tbl_name": "stay_texts",
+   "sql": "CREATE TABLE stay_texts (\n      key        TEXT    NOT NULL,\n      propertyId INTEGER NOT NULL DEFAULT 0,\n      fr         TEXT,\n      en         TEXT,\n      updatedAt  TEXT    NOT NULL DEFAULT (datetime('now')),\n      PRIMARY KEY (key, propertyId)\n    )"
+  },
+  {
+   "type": "table",
+   "name": "suggested_articles",
+   "tbl_name": "suggested_articles",
+   "sql": "CREATE TABLE suggested_articles (\n    id          INTEGER PRIMARY KEY AUTOINCREMENT,\n    contextKind TEXT NOT NULL,\n    contextId   TEXT NOT NULL,\n    articleRef  TEXT NOT NULL,\n    position    INTEGER NOT NULL DEFAULT 0,\n    UNIQUE (contextKind, contextId, articleRef)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "support_access",
+   "tbl_name": "support_access",
+   "sql": "CREATE TABLE support_access (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      requestId TEXT NOT NULL UNIQUE,\n      reason TEXT NOT NULL,\n      requestedAt TEXT NOT NULL,\n      decision TEXT,\n      decidedBy INTEGER REFERENCES users(id) ON DELETE SET NULL,\n      decidedAt TEXT,\n      expiresAt TEXT,\n      revokedAt TEXT,\n      revokedBy INTEGER REFERENCES users(id) ON DELETE SET NULL\n    )"
+  },
+  {
+   "type": "table",
+   "name": "support_access_links",
+   "tbl_name": "support_access_links",
+   "sql": "CREATE TABLE support_access_links (\n      jti TEXT PRIMARY KEY,\n      accessId INTEGER NOT NULL REFERENCES support_access(id) ON DELETE CASCADE,\n      usedAt TEXT NOT NULL\n    )"
+  },
+  {
+   "type": "table",
+   "name": "support_access_log",
+   "tbl_name": "support_access_log",
+   "sql": "CREATE TABLE support_access_log (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      accessId INTEGER NOT NULL REFERENCES support_access(id) ON DELETE CASCADE,\n      at TEXT NOT NULL,\n      method TEXT NOT NULL,\n      path TEXT NOT NULL,\n      summary TEXT NOT NULL DEFAULT ''\n    )"
+  },
+  {
+   "type": "table",
+   "name": "tariff_change_events",
+   "tbl_name": "tariff_change_events",
+   "sql": "CREATE TABLE tariff_change_events (\n      id            INTEGER PRIMARY KEY AUTOINCREMENT,\n      propertyId    INTEGER NOT NULL,\n      kind          TEXT    NOT NULL,\n      recipeId      TEXT    NOT NULL DEFAULT '',\n      recipeVersion TEXT    NOT NULL DEFAULT '',\n      occurredAt    TEXT    NOT NULL,\n      source        TEXT    NOT NULL DEFAULT 'manual',\n      note          TEXT    NOT NULL DEFAULT '',\n      createdAt     TEXT    DEFAULT (datetime('now')),\n      FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE\n    )"
+  },
+  {
+   "type": "table",
+   "name": "tariff_recipe_runs",
+   "tbl_name": "tariff_recipe_runs",
+   "sql": "CREATE TABLE tariff_recipe_runs (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    propertyId INTEGER NOT NULL,\n    recipeId TEXT NOT NULL,\n    recipeVersion TEXT NOT NULL DEFAULT '',\n    generatedYear INTEGER,\n    note TEXT NOT NULL DEFAULT '',\n    blocking INTEGER NOT NULL DEFAULT 0,\n    createdAt TEXT DEFAULT (datetime('now')),\n    dismissedAt TEXT,\n    FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "terms_acceptances",
+   "tbl_name": "terms_acceptances",
+   "sql": "CREATE TABLE \"terms_acceptances\" (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      reservationId INTEGER,\n      termsVersionId INTEGER NOT NULL,\n      acceptedAt TEXT NOT NULL,\n      ip TEXT,\n      userAgent TEXT,\n      pluginVersion TEXT,\n      activity TEXT NOT NULL DEFAULT 'lodging',\n      subjectType TEXT NOT NULL DEFAULT 'reservation',\n      subjectRef TEXT,\n      channel TEXT NOT NULL DEFAULT 'site',\n      FOREIGN KEY (reservationId) REFERENCES reservations(id) ON DELETE CASCADE,\n      FOREIGN KEY (termsVersionId) REFERENCES terms_versions(id)\n    )"
+  },
+  {
+   "type": "table",
+   "name": "terms_draft",
+   "tbl_name": "terms_draft",
+   "sql": "CREATE TABLE \"terms_draft\" (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      activity TEXT NOT NULL UNIQUE DEFAULT 'lodging',\n      markdownFr TEXT NOT NULL DEFAULT '',\n      markdownEn TEXT NOT NULL DEFAULT '',\n      updatedAt TEXT\n    )"
+  },
+  {
+   "type": "table",
+   "name": "terms_versions",
+   "tbl_name": "terms_versions",
+   "sql": "CREATE TABLE \"terms_versions\" (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      activity TEXT NOT NULL DEFAULT 'lodging',\n      version INTEGER NOT NULL,\n      markdownFr TEXT NOT NULL,\n      markdownEn TEXT NOT NULL,\n      htmlFr TEXT NOT NULL,\n      htmlEn TEXT NOT NULL,\n      variablesJson TEXT NOT NULL,\n      contentHash TEXT NOT NULL,\n      publishedAt TEXT NOT NULL,\n      publishedBy INTEGER REFERENCES users(id) ON DELETE SET NULL,\n      UNIQUE (activity, version)\n    )"
+  },
+  {
+   "type": "table",
+   "name": "tourist_tax_fall_entries",
+   "tbl_name": "tourist_tax_fall_entries",
+   "sql": "CREATE TABLE tourist_tax_fall_entries (\n    id            INTEGER PRIMARY KEY AUTOINCREMENT,\n    reservationId INTEGER NOT NULL,\n    entryDate     TEXT NOT NULL,\n    amountCents   INTEGER NOT NULL,\n    FOREIGN KEY (reservationId) REFERENCES reservations(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "translation_entries",
+   "tbl_name": "translation_entries",
+   "sql": "CREATE TABLE translation_entries (\n    entryKey   TEXT PRIMARY KEY,\n    kind       TEXT NOT NULL,\n    sourceId   INTEGER,\n    sourceText TEXT NOT NULL,\n    seenAt     TEXT NOT NULL\n)"
+  },
+  {
+   "type": "table",
+   "name": "translation_values",
+   "tbl_name": "translation_values",
+   "sql": "CREATE TABLE translation_values (\n    entryKey     TEXT NOT NULL,\n    lang         TEXT NOT NULL,\n    text         TEXT NOT NULL,\n    sourceAtTime TEXT NOT NULL,\n    PRIMARY KEY (entryKey, lang),\n    FOREIGN KEY (entryKey) REFERENCES translation_entries(entryKey) ON DELETE CASCADE\n)"
+  },
+  {
+   "type": "table",
+   "name": "user_backup_codes",
+   "tbl_name": "user_backup_codes",
+   "sql": "CREATE TABLE user_backup_codes (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      userId INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n      codeHash TEXT NOT NULL,\n      usedAt TEXT\n    )"
+  },
+  {
+   "type": "table",
+   "name": "user_push_channel_prefs",
+   "tbl_name": "user_push_channel_prefs",
+   "sql": "CREATE TABLE user_push_channel_prefs (\n      userId INTEGER NOT NULL,\n      channel TEXT NOT NULL,\n      enabled INTEGER NOT NULL DEFAULT 1,\n      PRIMARY KEY (userId, channel),\n      FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE\n    )"
+  },
+  {
+   "type": "table",
+   "name": "user_push_prefs",
+   "tbl_name": "user_push_prefs",
+   "sql": "CREATE TABLE user_push_prefs (\n    userId INTEGER PRIMARY KEY,\n    newReservation INTEGER NOT NULL DEFAULT 1,\n    arrivals INTEGER NOT NULL DEFAULT 1,\n    departures INTEGER NOT NULL DEFAULT 1, breakfast INTEGER NOT NULL DEFAULT 1, neat INTEGER NOT NULL DEFAULT 1,\n    FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "user_roles",
+   "tbl_name": "user_roles",
+   "sql": "CREATE TABLE user_roles (\n    userId INTEGER NOT NULL,\n    role TEXT NOT NULL,\n    PRIMARY KEY (userId, role),\n    FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE\n  )"
+  },
+  {
+   "type": "table",
+   "name": "user_security_events",
+   "tbl_name": "user_security_events",
+   "sql": "CREATE TABLE user_security_events (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      userId INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n      at TEXT NOT NULL,\n      event TEXT NOT NULL,\n      actor TEXT NOT NULL DEFAULT ''\n    )"
+  },
+  {
+   "type": "table",
+   "name": "user_two_factor",
+   "tbl_name": "user_two_factor",
+   "sql": "CREATE TABLE user_two_factor (\n      userId INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n      method TEXT,\n      secretEncrypted TEXT,\n      enabledAt TEXT,\n      pendingMethod TEXT,\n      pendingSecretEncrypted TEXT,\n      pendingFailures INTEGER NOT NULL DEFAULT 0,\n      emailCodeHash TEXT,\n      emailCodeExpiresAt TEXT,\n      failedCount INTEGER NOT NULL DEFAULT 0,\n      lockedUntil TEXT,\n      lastTotpStep INTEGER\n    , pendingStartedAt TEXT, pendingSends INTEGER NOT NULL DEFAULT 0, lastCodeSentAt TEXT, pendingTokenHash TEXT, actionCodeHash TEXT, actionCodeExpiresAt TEXT, mailsSent INTEGER NOT NULL DEFAULT 0, loginMailsSent INTEGER NOT NULL DEFAULT 0, loginMailsSince TEXT, mailsSince TEXT)"
+  },
+  {
+   "type": "table",
+   "name": "users",
+   "tbl_name": "users",
+   "sql": "CREATE TABLE users (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    email TEXT NOT NULL,\n    passwordHash TEXT NOT NULL,\n    mustChangePassword INTEGER NOT NULL DEFAULT 0,\n    isActive INTEGER NOT NULL DEFAULT 1,\n    createdAt TEXT DEFAULT (datetime('now')),\n    updatedAt TEXT DEFAULT (datetime('now'))\n  , firstName TEXT NOT NULL DEFAULT '', lastName TEXT NOT NULL DEFAULT '', companyName TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', lastLoginAt TEXT, emailChangedAt TEXT, twoFactorSnoozedUntil TEXT, isSupportAccount INTEGER NOT NULL DEFAULT 0)"
+  },
+  {
+   "type": "table",
+   "name": "vat_external_rates",
+   "tbl_name": "vat_external_rates",
+   "sql": "CREATE TABLE vat_external_rates (\n    vatClass TEXT PRIMARY KEY,\n    rate     REAL NOT NULL CHECK (rate >= 0 AND rate < 100)\n  )"
+  },
+  {
+   "type": "table",
+   "name": "vat_periods",
+   "tbl_name": "vat_periods",
+   "sql": "CREATE TABLE vat_periods (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      regime TEXT NOT NULL CHECK (regime IN ('subject', 'not_subject')),\n      rate REAL NOT NULL DEFAULT 0 CHECK (rate >= 0 AND rate <= 100),\n      legalMention TEXT CHECK (legalMention IS NULL OR legalMention IN ('art_293_b', 'art_261_d_4')),\n      basis TEXT NOT NULL CHECK (basis IN ('all', 'booking', 'arrival')),\n      effectiveFrom TEXT,\n      createdAt TEXT NOT NULL DEFAULT (datetime('now')),\n      createdBy INTEGER REFERENCES users(id),\n      note TEXT,\n      movedFrom TEXT,\n      repriced TEXT,\n      CHECK ((regime = 'subject' AND legalMention IS NULL) OR (regime = 'not_subject' AND rate = 0 AND legalMention IS NOT NULL)),\n      CHECK ((basis = 'all') = (effectiveFrom IS NULL))\n    )"
+  },
+  {
+   "type": "table",
+   "name": "weather_vigilance_cache",
+   "tbl_name": "weather_vigilance_cache",
+   "sql": "CREATE TABLE weather_vigilance_cache (\n    departmentCode TEXT PRIMARY KEY,\n    payload        TEXT NOT NULL,\n    fetchedAt      TEXT NOT NULL\n  )"
+  },
+  {
+   "type": "trigger",
+   "name": "client_history_goes_with_client",
+   "tbl_name": "clients",
+   "sql": "CREATE TRIGGER client_history_goes_with_client AFTER DELETE ON clients\n  BEGIN\n    DELETE FROM client_history WHERE clientId = OLD.id;\n  END"
+  },
+  {
+   "type": "trigger",
+   "name": "devis_number_retire_on_delete",
+   "tbl_name": "reservations",
+   "sql": "CREATE TRIGGER devis_number_retire_on_delete\n  AFTER DELETE ON reservations\n  WHEN OLD.kind = 'devis' AND OLD.devisNumber GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9]*'\n  BEGIN\n    INSERT INTO devis_number_retired (prefix, lastIncrement)\n      VALUES (substr(OLD.devisNumber, 1, 8), CAST(substr(OLD.devisNumber, 9) AS INTEGER))\n      ON CONFLICT(prefix) DO UPDATE SET lastIncrement = MAX(lastIncrement, excluded.lastIncrement);\n  END"
+  },
+  {
+   "type": "trigger",
+   "name": "gift_voucher_movements_no_delete",
+   "tbl_name": "gift_voucher_movements",
+   "sql": "CREATE TRIGGER gift_voucher_movements_no_delete BEFORE DELETE ON gift_voucher_movements\n    BEGIN SELECT RAISE(ABORT, 'gift_voucher_movements is append-only'); END"
+  },
+  {
+   "type": "trigger",
+   "name": "gift_voucher_movements_no_update",
+   "tbl_name": "gift_voucher_movements",
+   "sql": "CREATE TRIGGER gift_voucher_movements_no_update BEFORE UPDATE ON gift_voucher_movements\n    BEGIN SELECT RAISE(ABORT, 'gift_voucher_movements is append-only'); END"
+  },
+  {
+   "type": "trigger",
+   "name": "reservation_number_retire_on_delete",
+   "tbl_name": "reservations",
+   "sql": "CREATE TRIGGER reservation_number_retire_on_delete\n  AFTER DELETE ON reservations\n  WHEN OLD.reservationNumber GLOB '[0-9][0-9][0-9][0-9][0-9][0-9][0-9]*'\n    AND substr(OLD.reservationNumber, 7) NOT GLOB '*[^0-9]*'\n  BEGIN\n    INSERT INTO reservation_number_retired (prefix, lastIncrement)\n      VALUES (substr(OLD.reservationNumber, 1, 6), CAST(substr(OLD.reservationNumber, 7) AS INTEGER))\n      ON CONFLICT(prefix) DO UPDATE SET lastIncrement = MAX(lastIncrement, excluded.lastIncrement);\n  END"
+  },
+  {
+   "type": "trigger",
+   "name": "reservations_clear_added_guests_declared",
+   "tbl_name": "reservations",
+   "sql": "CREATE TRIGGER reservations_clear_added_guests_declared\n    AFTER UPDATE OF complementPaid ON reservations\n    WHEN COALESCE(NEW.complementPaid, 0) = 0 AND OLD.complementPaid = 1\n    BEGIN UPDATE reservations SET touristTaxAddedGuestsDeclaredAt = NULL WHERE id = NEW.id; END"
+  },
+  {
+   "type": "trigger",
+   "name": "reservations_clear_complement_collected_tax",
+   "tbl_name": "reservations",
+   "sql": "CREATE TRIGGER reservations_clear_complement_collected_tax\nAFTER UPDATE OF complementPaid ON reservations\nWHEN COALESCE(NEW.complementPaid, 0) = 0 AND OLD.complementPaid = 1\nBEGIN UPDATE reservations SET complementCollectedTax = NULL WHERE id = NEW.id; END"
+  },
+  {
+   "type": "trigger",
+   "name": "reservations_clear_complement_paid_split",
+   "tbl_name": "reservations",
+   "sql": "CREATE TRIGGER reservations_clear_complement_paid_split\nAFTER UPDATE OF complementPaid ON reservations\nWHEN COALESCE(NEW.complementPaid, 0) = 0 AND OLD.complementPaid = 1\nBEGIN UPDATE reservations SET complementPaidSplit = NULL WHERE id = NEW.id; END"
+  },
+  {
+   "type": "trigger",
+   "name": "reservations_stamp_complement_collected_tax",
+   "tbl_name": "reservations",
+   "sql": "CREATE TRIGGER reservations_stamp_complement_collected_tax\nAFTER UPDATE OF complementPaid ON reservations\nWHEN NEW.complementPaid = 1 AND COALESCE(OLD.complementPaid, 0) = 0\nBEGIN UPDATE reservations SET complementCollectedTax = NEW.touristTaxTotal WHERE id = NEW.id; END"
+  },
+  {
+   "type": "trigger",
+   "name": "reservations_stamp_complement_collected_tax_insert",
+   "tbl_name": "reservations",
+   "sql": "CREATE TRIGGER reservations_stamp_complement_collected_tax_insert\nAFTER INSERT ON reservations\nWHEN NEW.complementPaid = 1 AND NEW.complementCollectedTax IS NULL\nBEGIN UPDATE reservations SET complementCollectedTax = NEW.touristTaxTotal WHERE id = NEW.id; END"
+  },
+  {
+   "type": "trigger",
+   "name": "reservations_tax_mode_snapshot_clear",
+   "tbl_name": "reservations",
+   "sql": "CREATE TRIGGER reservations_tax_mode_snapshot_clear\n      AFTER UPDATE OF balancePaid, complementPaid, touristTaxFrozenAt, touristTaxDeclaredAt ON reservations\n      WHEN NEW.touristTaxModeSnapshot IS NOT NULL AND COALESCE(NEW.balancePaid, 0) = 0 AND COALESCE(NEW.complementPaid, 0) = 0\n        AND NEW.touristTaxFrozenAt IS NULL AND NEW.touristTaxDeclaredAt IS NULL\n      BEGIN UPDATE reservations SET touristTaxModeSnapshot = NULL WHERE id = NEW.id; END"
+  },
+  {
+   "type": "trigger",
+   "name": "reservations_tax_mode_snapshot_insert",
+   "tbl_name": "reservations",
+   "sql": "CREATE TRIGGER reservations_tax_mode_snapshot_insert\n        AFTER INSERT ON reservations\n        WHEN NEW.kind = 'reservation' AND NEW.touristTaxModeSnapshot IS NULL\n      AND lower(COALESCE(NULLIF(TRIM(NEW.platform), ''), 'direct')) <> 'direct'\n      AND (COALESCE(NEW.balancePaid, 0) = 1 OR COALESCE(NEW.complementPaid, 0) = 1 OR NEW.touristTaxFrozenAt IS NOT NULL OR NEW.touristTaxDeclaredAt IS NOT NULL)\n        BEGIN UPDATE reservations SET touristTaxModeSnapshot = COALESCE(\n      (SELECT CASE WHEN pl.collectsTouristTax = 0 THEN 'owner' WHEN pl.touristTaxRemittedByPlatform = 0 THEN 'platform_reversed' ELSE 'platform' END\n         FROM platforms pl WHERE lower(pl.name) = lower(NEW.platform) LIMIT 1),\n      (SELECT CASE WHEN pl.collectsTouristTax = 0 THEN 'owner' WHEN pl.touristTaxRemittedByPlatform = 0 THEN 'platform_reversed' ELSE 'platform' END\n         FROM ical_sources s JOIN platforms pl ON lower(pl.name) = lower(s.platformLabel)\n        WHERE lower(s.platformKey) = lower(NEW.platform) OR lower(s.platformLabel) = lower(NEW.platform) LIMIT 1),\n      'platform') WHERE id = NEW.id; END"
+  },
+  {
+   "type": "trigger",
+   "name": "reservations_tax_mode_snapshot_update",
+   "tbl_name": "reservations",
+   "sql": "CREATE TRIGGER reservations_tax_mode_snapshot_update\n        AFTER UPDATE OF balancePaid, complementPaid, touristTaxFrozenAt, touristTaxDeclaredAt ON reservations\n        WHEN NEW.kind = 'reservation' AND NEW.touristTaxModeSnapshot IS NULL\n      AND lower(COALESCE(NULLIF(TRIM(NEW.platform), ''), 'direct')) <> 'direct'\n      AND (COALESCE(NEW.balancePaid, 0) = 1 OR COALESCE(NEW.complementPaid, 0) = 1 OR NEW.touristTaxFrozenAt IS NOT NULL OR NEW.touristTaxDeclaredAt IS NOT NULL)\n        BEGIN UPDATE reservations SET touristTaxModeSnapshot = COALESCE(\n      (SELECT CASE WHEN pl.collectsTouristTax = 0 THEN 'owner' WHEN pl.touristTaxRemittedByPlatform = 0 THEN 'platform_reversed' ELSE 'platform' END\n         FROM platforms pl WHERE lower(pl.name) = lower(NEW.platform) LIMIT 1),\n      (SELECT CASE WHEN pl.collectsTouristTax = 0 THEN 'owner' WHEN pl.touristTaxRemittedByPlatform = 0 THEN 'platform_reversed' ELSE 'platform' END\n         FROM ical_sources s JOIN platforms pl ON lower(pl.name) = lower(s.platformLabel)\n        WHERE lower(s.platformKey) = lower(NEW.platform) OR lower(s.platformLabel) = lower(NEW.platform) LIMIT 1),\n      'platform') WHERE id = NEW.id; END"
+  },
+  {
+   "type": "trigger",
+   "name": "reservations_tax_sold_party_clear",
+   "tbl_name": "reservations",
+   "sql": "CREATE TRIGGER reservations_tax_sold_party_clear\n      AFTER UPDATE OF balancePaid ON reservations\n      WHEN NEW.touristTaxSoldAdults IS NOT NULL AND COALESCE(NEW.balancePaid, 0) = 0\n      BEGIN UPDATE reservations SET touristTaxSoldAdults = NULL, touristTaxSoldOccupants = NULL WHERE id = NEW.id; END"
+  },
+  {
+   "type": "trigger",
+   "name": "reservations_tax_sold_party_insert",
+   "tbl_name": "reservations",
+   "sql": "CREATE TRIGGER reservations_tax_sold_party_insert\n        AFTER INSERT ON reservations\n        WHEN NEW.kind = 'reservation' AND NEW.touristTaxSoldAdults IS NULL\n      AND lower(COALESCE(NULLIF(TRIM(NEW.platform), ''), 'direct')) <> 'direct' AND COALESCE(NEW.balancePaid, 0) = 1\n        BEGIN UPDATE reservations SET touristTaxSoldAdults = COALESCE(NEW.adults, 1), touristTaxSoldOccupants = COALESCE(NEW.adults, 1) + COALESCE(NEW.teens, 0) + COALESCE(NEW.children, 0) WHERE id = NEW.id; END"
+  },
+  {
+   "type": "trigger",
+   "name": "reservations_tax_sold_party_update",
+   "tbl_name": "reservations",
+   "sql": "CREATE TRIGGER reservations_tax_sold_party_update\n        AFTER UPDATE OF balancePaid ON reservations\n        WHEN NEW.kind = 'reservation' AND NEW.touristTaxSoldAdults IS NULL\n      AND lower(COALESCE(NULLIF(TRIM(NEW.platform), ''), 'direct')) <> 'direct' AND COALESCE(NEW.balancePaid, 0) = 1\n        BEGIN UPDATE reservations SET touristTaxSoldAdults = COALESCE(NEW.adults, 1), touristTaxSoldOccupants = COALESCE(NEW.adults, 1) + COALESCE(NEW.teens, 0) + COALESCE(NEW.children, 0) WHERE id = NEW.id; END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_alloc_dirty_payment_settlements_delete",
+   "tbl_name": "payment_settlements",
+   "sql": "CREATE TRIGGER trg_alloc_dirty_payment_settlements_delete AFTER DELETE ON payment_settlements\n        BEGIN INSERT OR IGNORE INTO payment_allocations_dirty (reservationId) VALUES (OLD.reservationId); END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_alloc_dirty_payment_settlements_insert",
+   "tbl_name": "payment_settlements",
+   "sql": "CREATE TRIGGER trg_alloc_dirty_payment_settlements_insert AFTER INSERT ON payment_settlements\n        BEGIN INSERT OR IGNORE INTO payment_allocations_dirty (reservationId) VALUES (NEW.reservationId); END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_alloc_dirty_payment_settlements_update",
+   "tbl_name": "payment_settlements",
+   "sql": "CREATE TRIGGER trg_alloc_dirty_payment_settlements_update AFTER UPDATE ON payment_settlements\n        BEGIN INSERT OR IGNORE INTO payment_allocations_dirty (reservationId) VALUES (NEW.reservationId); END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_alloc_dirty_reservation_custom_options_delete",
+   "tbl_name": "reservation_custom_options",
+   "sql": "CREATE TRIGGER trg_alloc_dirty_reservation_custom_options_delete AFTER DELETE ON reservation_custom_options\n        BEGIN INSERT OR IGNORE INTO payment_allocations_dirty (reservationId) VALUES (OLD.reservationId); END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_alloc_dirty_reservation_custom_options_insert",
+   "tbl_name": "reservation_custom_options",
+   "sql": "CREATE TRIGGER trg_alloc_dirty_reservation_custom_options_insert AFTER INSERT ON reservation_custom_options\n        BEGIN INSERT OR IGNORE INTO payment_allocations_dirty (reservationId) VALUES (NEW.reservationId); END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_alloc_dirty_reservation_installments_delete",
+   "tbl_name": "reservation_installments",
+   "sql": "CREATE TRIGGER trg_alloc_dirty_reservation_installments_delete AFTER DELETE ON reservation_installments\n        BEGIN INSERT OR IGNORE INTO payment_allocations_dirty (reservationId) VALUES (OLD.reservationId); END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_alloc_dirty_reservation_installments_insert",
+   "tbl_name": "reservation_installments",
+   "sql": "CREATE TRIGGER trg_alloc_dirty_reservation_installments_insert AFTER INSERT ON reservation_installments\n        BEGIN INSERT OR IGNORE INTO payment_allocations_dirty (reservationId) VALUES (NEW.reservationId); END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_alloc_dirty_reservation_installments_update",
+   "tbl_name": "reservation_installments",
+   "sql": "CREATE TRIGGER trg_alloc_dirty_reservation_installments_update AFTER UPDATE ON reservation_installments\n        BEGIN INSERT OR IGNORE INTO payment_allocations_dirty (reservationId) VALUES (NEW.reservationId); END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_alloc_dirty_reservation_options_delete",
+   "tbl_name": "reservation_options",
+   "sql": "CREATE TRIGGER trg_alloc_dirty_reservation_options_delete AFTER DELETE ON reservation_options\n        BEGIN INSERT OR IGNORE INTO payment_allocations_dirty (reservationId) VALUES (OLD.reservationId); END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_alloc_dirty_reservation_options_insert",
+   "tbl_name": "reservation_options",
+   "sql": "CREATE TRIGGER trg_alloc_dirty_reservation_options_insert AFTER INSERT ON reservation_options\n        BEGIN INSERT OR IGNORE INTO payment_allocations_dirty (reservationId) VALUES (NEW.reservationId); END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_alloc_dirty_reservation_refunds_delete",
+   "tbl_name": "reservation_refunds",
+   "sql": "CREATE TRIGGER trg_alloc_dirty_reservation_refunds_delete AFTER DELETE ON reservation_refunds\n        BEGIN INSERT OR IGNORE INTO payment_allocations_dirty (reservationId) VALUES (OLD.reservationId); END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_alloc_dirty_reservation_refunds_insert",
+   "tbl_name": "reservation_refunds",
+   "sql": "CREATE TRIGGER trg_alloc_dirty_reservation_refunds_insert AFTER INSERT ON reservation_refunds\n        BEGIN INSERT OR IGNORE INTO payment_allocations_dirty (reservationId) VALUES (NEW.reservationId); END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_alloc_dirty_reservation_refunds_update",
+   "tbl_name": "reservation_refunds",
+   "sql": "CREATE TRIGGER trg_alloc_dirty_reservation_refunds_update AFTER UPDATE ON reservation_refunds\n        BEGIN INSERT OR IGNORE INTO payment_allocations_dirty (reservationId) VALUES (NEW.reservationId); END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_alloc_dirty_reservation_resources_delete",
+   "tbl_name": "reservation_resources",
+   "sql": "CREATE TRIGGER trg_alloc_dirty_reservation_resources_delete AFTER DELETE ON reservation_resources\n        BEGIN INSERT OR IGNORE INTO payment_allocations_dirty (reservationId) VALUES (OLD.reservationId); END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_alloc_dirty_reservation_resources_insert",
+   "tbl_name": "reservation_resources",
+   "sql": "CREATE TRIGGER trg_alloc_dirty_reservation_resources_insert AFTER INSERT ON reservation_resources\n        BEGIN INSERT OR IGNORE INTO payment_allocations_dirty (reservationId) VALUES (NEW.reservationId); END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_alloc_dirty_stay_updated",
+   "tbl_name": "reservations",
+   "sql": "CREATE TRIGGER trg_alloc_dirty_stay_updated AFTER UPDATE OF depositPaid, depositPaidCash, depositPaidDate, depositAmount, balancePaid, balancePaidCash, balancePaidDate, balanceAmount, complementPaid, complementPaidCash, complementPaidDate, complementAmount, complementPaidSplit, endOfStayComplementPaid, endOfStayComplementPaidCash, endOfStayComplementPaidDate, endOfStayComplementAmount, endOfStayComplementDetail, midStaySettledNotes, removedLineContribs, accommodationAcompteContribTtc, accommodationSoldeContribTtc, touristTaxAcompteContribTtc, touristTaxSoldeContribTtc ON reservations\n      BEGIN INSERT OR IGNORE INTO payment_allocations_dirty (reservationId) VALUES (NEW.id); END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_departure_line_guard",
+   "tbl_name": "reservation_custom_options",
+   "sql": "CREATE TRIGGER trg_departure_line_guard BEFORE DELETE ON reservation_custom_options\n    WHEN COALESCE(OLD.sasLineKey, '') LIKE 'departure:%'\n      AND EXISTS (SELECT 1 FROM reservations WHERE id = OLD.reservationId)\n      AND NOT EXISTS (SELECT 1 FROM departure_line_deletes WHERE id = OLD.id)\n    BEGIN SELECT RAISE(ABORT, 'Lignes de départ enregistrées par GuestFlow 4.2.0 : réinstaller 4.2.0 ou plus récent pour modifier cette fiche.'); END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_payment_allocations_stay_deleted",
+   "tbl_name": "reservations",
+   "sql": "CREATE TRIGGER trg_payment_allocations_stay_deleted AFTER DELETE ON reservations\n    BEGIN DELETE FROM payment_allocations WHERE documentRef = 'reservation:' || OLD.id; END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_payment_links_legacy_insert",
+   "tbl_name": "payment_links",
+   "sql": "CREATE TRIGGER trg_payment_links_legacy_insert AFTER INSERT ON payment_links\n    WHEN NEW.qontoPaymentLinkId IS NOT NEW.providerLinkId OR NEW.qontoPaymentId IS NOT NEW.providerPaymentId\n    BEGIN UPDATE payment_links SET qontoPaymentLinkId = COALESCE(NEW.providerLinkId, NEW.qontoPaymentLinkId), providerLinkId = COALESCE(NEW.providerLinkId, NEW.qontoPaymentLinkId), qontoPaymentId = COALESCE(NEW.providerPaymentId, NEW.qontoPaymentId), providerPaymentId = COALESCE(NEW.providerPaymentId, NEW.qontoPaymentId) WHERE id = NEW.id; END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_payment_links_providerLinkId_to_qontoPaymentLinkId",
+   "tbl_name": "payment_links",
+   "sql": "CREATE TRIGGER trg_payment_links_providerLinkId_to_qontoPaymentLinkId AFTER UPDATE OF providerLinkId ON payment_links\n      WHEN NEW.providerLinkId IS NOT OLD.providerLinkId AND NEW.qontoPaymentLinkId IS NOT NEW.providerLinkId\n      BEGIN UPDATE payment_links SET qontoPaymentLinkId = NEW.providerLinkId WHERE id = NEW.id; END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_payment_links_providerPaymentId_to_qontoPaymentId",
+   "tbl_name": "payment_links",
+   "sql": "CREATE TRIGGER trg_payment_links_providerPaymentId_to_qontoPaymentId AFTER UPDATE OF providerPaymentId ON payment_links\n      WHEN NEW.providerPaymentId IS NOT OLD.providerPaymentId AND NEW.qontoPaymentId IS NOT NEW.providerPaymentId\n      BEGIN UPDATE payment_links SET qontoPaymentId = NEW.providerPaymentId WHERE id = NEW.id; END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_payment_links_qontoPaymentId_to_providerPaymentId",
+   "tbl_name": "payment_links",
+   "sql": "CREATE TRIGGER trg_payment_links_qontoPaymentId_to_providerPaymentId AFTER UPDATE OF qontoPaymentId ON payment_links\n      WHEN NEW.qontoPaymentId IS NOT OLD.qontoPaymentId AND NEW.providerPaymentId IS OLD.providerPaymentId AND NEW.providerPaymentId IS NOT NEW.qontoPaymentId\n      BEGIN UPDATE payment_links SET providerPaymentId = NEW.qontoPaymentId WHERE id = NEW.id; END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_payment_links_qontoPaymentLinkId_to_providerLinkId",
+   "tbl_name": "payment_links",
+   "sql": "CREATE TRIGGER trg_payment_links_qontoPaymentLinkId_to_providerLinkId AFTER UPDATE OF qontoPaymentLinkId ON payment_links\n      WHEN NEW.qontoPaymentLinkId IS NOT OLD.qontoPaymentLinkId AND NEW.providerLinkId IS OLD.providerLinkId AND NEW.providerLinkId IS NOT NEW.qontoPaymentLinkId\n      BEGIN UPDATE payment_links SET providerLinkId = NEW.qontoPaymentLinkId WHERE id = NEW.id; END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_reservation_custom_options_line_id",
+   "tbl_name": "reservation_custom_options",
+   "sql": "CREATE TRIGGER trg_reservation_custom_options_line_id AFTER INSERT ON reservation_custom_options WHEN NEW.lineId IS NULL\n      BEGIN\n        UPDATE line_id_sequence SET last = last + 1 WHERE tbl = 'reservation_custom_options';\n        UPDATE reservation_custom_options SET lineId = (SELECT last FROM line_id_sequence WHERE tbl = 'reservation_custom_options') WHERE rowid = NEW.rowid;\n      END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_reservation_options_line_id",
+   "tbl_name": "reservation_options",
+   "sql": "CREATE TRIGGER trg_reservation_options_line_id AFTER INSERT ON reservation_options WHEN NEW.lineId IS NULL\n      BEGIN\n        UPDATE line_id_sequence SET last = last + 1 WHERE tbl = 'reservation_options';\n        UPDATE reservation_options SET lineId = (SELECT last FROM line_id_sequence WHERE tbl = 'reservation_options') WHERE rowid = NEW.rowid;\n      END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_reservation_resources_line_id",
+   "tbl_name": "reservation_resources",
+   "sql": "CREATE TRIGGER trg_reservation_resources_line_id AFTER INSERT ON reservation_resources WHEN NEW.lineId IS NULL\n      BEGIN\n        UPDATE line_id_sequence SET last = last + 1 WHERE tbl = 'reservation_resources';\n        UPDATE reservation_resources SET lineId = (SELECT last FROM line_id_sequence WHERE tbl = 'reservation_resources') WHERE rowid = NEW.rowid;\n      END"
+  },
+  {
+   "type": "trigger",
+   "name": "trg_reservations_vat_period",
+   "tbl_name": "reservations",
+   "sql": "CREATE TRIGGER trg_reservations_vat_period AFTER INSERT ON reservations\n    WHEN NEW.vatPeriodId IS NULL\n    BEGIN\n      UPDATE reservations SET vatPeriodId = COALESCE((\n        SELECT p.id FROM vat_periods p\n        WHERE p.basis = 'all'\n           OR (p.basis = 'booking' AND date(NEW.createdAt, 'localtime') >= p.effectiveFrom)\n           OR (p.basis = 'arrival' AND NEW.startDate >= p.effectiveFrom)\n        ORDER BY p.id DESC LIMIT 1), (SELECT MIN(id) FROM vat_periods))\n      WHERE id = NEW.id;\n    END"
+  },
+  {
+   "type": "trigger",
+   "name": "users_support_account_inert",
+   "tbl_name": "users",
+   "sql": "CREATE TRIGGER users_support_account_inert\n    BEFORE UPDATE ON users\n    WHEN OLD.isSupportAccount = 1\n      AND (NEW.isActive IS NOT OLD.isActive OR NEW.passwordHash IS NOT OLD.passwordHash\n           OR NEW.isSupportAccount IS NOT 1)\n    BEGIN\n      SELECT RAISE(ABORT, 'SUPPORT_ACCOUNT_LOCKED');\n    END"
+  },
+  {
+   "type": "view",
+   "name": "read_app_settings",
+   "tbl_name": "read_app_settings",
+   "sql": "CREATE VIEW \"read_app_settings\" AS SELECT\n      id, companyName, quoteValidityDays, vatRate, directDepositEnabled, bookedConfirmationOrder, revenueGoals,\n      fiscalYearEndMonth, vatFranchiseThreshold, vatFranchiseThresholdSetAt, requireTermsAcceptance,\n      lastSeenPluginVersion, laundryWeekday, bedLinenStockSingle, bedLinenStockDouble, bedLinenStockBaby,\n      towelStockLarge, towelStockMedium, towelStockSmall, towelStockBathMat, towelStockBathrobe,\n      defaultCommissionAccountNumber, vatRateCommission, cancellationCompensationAccount,\n      vatRateCancellationCompensation, meteoFranceApiKeyEncrypted, googleCalendarId,\n      googleOAuthRefreshTokenEncrypted, googleOAuthConnectedEmail, googleOAuthConnectedAt, googleCalendarSummary,\n      googleLastSyncAt, googleLastSyncOk, googleLastSyncDetail, neatEnvironment, neatClientId,\n      neatClientSecretEncrypted, neatSalesChannelId, neatSalesChannelLabel, neatContractId, neatContractLabel,\n      neatPaymentMethodId, neatPaymentMethodKind, neatPaymentMethodLabel, neatFieldMappingJson,\n      neatContractFieldsJson, neatMarginPercent, qontoAccessTokenEncrypted, qontoRefreshTokenEncrypted,\n      qontoTokenExpiresAt, qontoConnectionId, qontoConnectionStatus, qontoConnectedAt, qontoEnvironment,\n      qontoClientId, qontoClientSecretEncrypted, qontoStagingTokenEncrypted, qontoWebhookSecretEncrypted,\n      qontoLastCheckAt, qontoLastSuccessAt, qontoLastErrorAt, qontoLastErrorCode, qontoLastErrorMessage,\n      qontoLastErrorOrigin, qontoWebhookSubscriptionId, qontoWebhookCallbackUrl\n      FROM app_settings"
+  },
+  {
+   "type": "view",
+   "name": "read_cancellation_compensations",
+   "tbl_name": "read_cancellation_compensations",
+   "sql": "CREATE VIEW \"read_cancellation_compensations\" AS SELECT\n      id, reservationId, status, expectedAmount, expectedDate, receivedAmount, receivedDate, origin\n      FROM cancellation_compensations"
+  },
+  {
+   "type": "view",
+   "name": "read_clients",
+   "tbl_name": "read_clients",
+   "sql": "CREATE VIEW \"read_clients\" AS SELECT\n      id, lastName, firstName, streetNumber, street, postalCode, city, address, phone, email, notes, createdAt, updatedAt,\n      emailLanguage, postStayEmailsDisabled, marketingUnsubscribedAt, emailPreferencesToken, isPassage, qontoClientId\n      FROM clients"
+  },
+  {
+   "type": "view",
+   "name": "read_email_log",
+   "tbl_name": "read_email_log",
+   "sql": "CREATE VIEW \"read_email_log\" AS SELECT\n      id, templateId, reservationId, sentAt, status, occurrenceKey, mailKey\n      FROM email_log"
+  },
+  {
+   "type": "view",
+   "name": "read_email_manual_queue",
+   "tbl_name": "read_email_manual_queue",
+   "sql": "CREATE VIEW \"read_email_manual_queue\" AS SELECT\n      templateId, reservationId, occurrenceKey\n      FROM email_manual_queue"
+  },
+  {
+   "type": "view",
+   "name": "read_email_templates",
+   "tbl_name": "read_email_templates",
+   "sql": "CREATE VIEW \"read_email_templates\" AS SELECT\n      id, stableKey\n      FROM email_templates"
+  },
+  {
+   "type": "view",
+   "name": "read_establishment_closures",
+   "tbl_name": "read_establishment_closures",
+   "sql": "CREATE VIEW \"read_establishment_closures\" AS SELECT\n      id, propertyId, label, startDate, endDate\n      FROM establishment_closures"
+  },
+  {
+   "type": "view",
+   "name": "read_ical_sources",
+   "tbl_name": "read_ical_sources",
+   "sql": "CREATE VIEW \"read_ical_sources\" AS SELECT\n      id, propertyId, url, platformKey, isActive, disabled\n      FROM ical_sources"
+  },
+  {
+   "type": "view",
+   "name": "read_linen_priced_items",
+   "tbl_name": "read_linen_priced_items",
+   "sql": "CREATE VIEW \"read_linen_priced_items\" AS SELECT\n      id, label, price\n      FROM linen_priced_items"
+  },
+  {
+   "type": "view",
+   "name": "read_migrations",
+   "tbl_name": "read_migrations",
+   "sql": "CREATE VIEW \"read_migrations\" AS SELECT name FROM migrations"
+  },
+  {
+   "type": "view",
+   "name": "read_options",
+   "tbl_name": "read_options",
+   "sql": "CREATE VIEW \"read_options\" AS SELECT\n      id, title, description, priceType, price, createdAt, autoOptionType, autoEnabled, autoPricingMode,\n      autoFullNightThreshold, optionProgressiveTiers, countsAsBedLinen, countsAsBathroomLinen, linenIncludesSingle,\n      linenIncludesDouble, linenIncludesBaby, towelLargePerPerson, towelMediumPerPerson, towelSmallPerPerson,\n      breakfastTime, archivedAt, showsPlanningCard, cardRepeat, planningCardDate, planningCardTimes, scopeMigratedV2,\n      countsAsBathMat, displayToClient, breakfastNotifyLeadMinutes, category, seedKey, alwaysVisible,\n      isCancellationInsurance, countsAsBathrobe, stayWide, vatClass, sellableExternally, momentPricing, momentPrices,\n      momentClockResourceId\n      FROM options"
+  },
+  {
+   "type": "view",
+   "name": "read_payment_links",
+   "tbl_name": "read_payment_links",
+   "sql": "CREATE VIEW \"read_payment_links\" AS SELECT\n      id, reservationId, type, providerLinkId, url, amountCents, currency, status, providerPaymentId, createdAt, paidAt,\n      expiresAt, lastPolledAt, provider, remoteCancelPendingAt, cancelReason, installmentId, lastLookAt, deactivationAlertedAt,\n      takenByReservationId, unpaidReadAt, noticeJudgedAt, withdrawnAt, noticeClosedReason, basketJson, origin,\n      qontoPaymentLinkId, qontoPaymentId, saleRef\n      FROM payment_links"
+  },
+  {
+   "type": "view",
+   "name": "read_payment_settlements",
+   "tbl_name": "read_payment_settlements",
+   "sql": "CREATE VIEW \"read_payment_settlements\" AS SELECT\n      id, reservationId, paidDate, parts\n      FROM payment_settlements"
+  },
+  {
+   "type": "view",
+   "name": "read_payment_tenders",
+   "tbl_name": "read_payment_tenders",
+   "sql": "CREATE VIEW \"read_payment_tenders\" AS SELECT\n      settlementId, method, amountCents, internal, source\n      FROM payment_tenders"
+  },
+  {
+   "type": "view",
+   "name": "read_platforms",
+   "tbl_name": "read_platforms",
+   "sql": "CREATE VIEW \"read_platforms\" AS SELECT\n      name, commissionPercent, commissionAccountNumber, hasVatOnCommission, commissionVatRegime\n      FROM platforms"
+  },
+  {
+   "type": "view",
+   "name": "read_pricing_rules",
+   "tbl_name": "read_pricing_rules",
+   "sql": "CREATE VIEW \"read_pricing_rules\" AS SELECT\n      id, propertyId, label, pricePerNight, pricingMode, progressiveTiers, dateRanges, color, startDate, endDate,\n      minNights, seasonKey, seasonRank, netTargetPerNight, extraGuestPrice, extraGuestNetTarget, maxNights,\n      changeoverArrival, changeoverDeparture, extraGuestTiers\n      FROM pricing_rules"
+  },
+  {
+   "type": "view",
+   "name": "read_properties",
+   "tbl_name": "read_properties",
+   "sql": "CREATE VIEW \"read_properties\" AS SELECT\n      id, name, sortOrder, photo, maxGuests, maxBabies, singleBeds, doubleBeds, depositPercent, depositDueDays,\n      balanceDaysBefore, cancelAfterBalanceDueDays, defaultCheckIn, defaultCheckOut, latestCheckIn, cleaningHours,\n      defaultCautionAmount, touristTaxPerDayPerPerson, createdAt, updatedAt, touristTaxMode, touristTaxPercentage,\n      touristTaxFixedAmount, touristTaxDepartmentPercentage, basePriceIncludedGuests, extraGuestPrice, nameArticle,\n      depositEnabled, tariffRecipeId, tariffRecipeVersion, extraGuestPriceUnit, welcomePackCost, platformCleaningFees,\n      emailHook, emailHookEn, parkingDistanceMeters, hasWifi, hasFilterCoffeeMaker, nameArticleConfirmed,\n      pendingFacts, cleaningIncluded, towelsProvided, bedLinenProvided, poolSeasonStart, poolSeasonEnd\n      FROM properties"
+  },
+  {
+   "type": "view",
+   "name": "read_property_arrival_facts",
+   "tbl_name": "read_property_arrival_facts",
+   "sql": "CREATE VIEW \"read_property_arrival_facts\" AS SELECT\n      propertyId, address, accessFr, accessCodeEncrypted\n      FROM property_arrival_facts"
+  },
+  {
+   "type": "view",
+   "name": "read_property_option_bath_mats",
+   "tbl_name": "read_property_option_bath_mats",
+   "sql": "CREATE VIEW \"read_property_option_bath_mats\" AS SELECT\n      propertyId, optionId, quantity\n      FROM property_option_bath_mats"
+  },
+  {
+   "type": "view",
+   "name": "read_property_option_defaults",
+   "tbl_name": "read_property_option_defaults",
+   "sql": "CREATE VIEW \"read_property_option_defaults\" AS SELECT\n      propertyId, optionId, offered\n      FROM property_option_defaults"
+  },
+  {
+   "type": "view",
+   "name": "read_property_option_prices",
+   "tbl_name": "read_property_option_prices",
+   "sql": "CREATE VIEW \"read_property_option_prices\" AS SELECT\n      propertyId, optionId, price, freeUnits\n      FROM property_option_prices"
+  },
+  {
+   "type": "view",
+   "name": "read_property_options",
+   "tbl_name": "read_property_options",
+   "sql": "CREATE VIEW \"read_property_options\" AS SELECT\n      propertyId, optionId\n      FROM property_options"
+  },
+  {
+   "type": "view",
+   "name": "read_property_resource_prices",
+   "tbl_name": "read_property_resource_prices",
+   "sql": "CREATE VIEW \"read_property_resource_prices\" AS SELECT\n      propertyId, resourceId, price, freeMinutes\n      FROM property_resource_prices"
+  },
+  {
+   "type": "view",
+   "name": "read_receipt_line_splits",
+   "tbl_name": "read_receipt_line_splits",
+   "sql": "CREATE VIEW \"read_receipt_line_splits\" AS SELECT\n      reservationId, paidDate, linesJson\n      FROM receipt_line_splits"
+  },
+  {
+   "type": "view",
+   "name": "read_refund_nettings",
+   "tbl_name": "read_refund_nettings",
+   "sql": "CREATE VIEW \"read_refund_nettings\" AS SELECT\n      avoirId, refundId\n      FROM refund_nettings"
+  },
+  {
+   "type": "view",
+   "name": "read_reservation_custom_options",
+   "tbl_name": "read_reservation_custom_options",
+   "sql": "CREATE VIEW \"read_reservation_custom_options\" AS SELECT\n      id, reservationId, description, amount, offered, sortOrder, createdAt, updatedAt, inComplement,\n      acompteContribTtc, soldeContribTtc, sasArrivalOrigin, sasLineKey, quantity, lineId, source, collectAt,\n      collectAtDefault, soldAt, settlementRef, discountCents, stayDiscountShareCents, allowanceUsed, orderRef, vatRate,\n      vatClass, fulfilmentRef, articleRef, family, label, components, addedOnReopen\n      FROM reservation_custom_options"
+  },
+  {
+   "type": "view",
+   "name": "read_reservation_history",
+   "tbl_name": "read_reservation_history",
+   "sql": "CREATE VIEW \"read_reservation_history\" AS SELECT\n      id, reservationId, eventType, changedFields, createdAt\n      FROM reservation_history"
+  },
+  {
+   "type": "view",
+   "name": "read_reservation_installments",
+   "tbl_name": "read_reservation_installments",
+   "sql": "CREATE VIEW \"read_reservation_installments\" AS SELECT\n      id, reservationId, number, dueDate, amountCents, paid, paidDate, requestedAt, paidSplit\n      FROM reservation_installments"
+  },
+  {
+   "type": "view",
+   "name": "read_reservation_nights",
+   "tbl_name": "read_reservation_nights",
+   "sql": "CREATE VIEW \"read_reservation_nights\" AS SELECT\n      reservationId, date, seasonLabel, pricingMode, price\n      FROM reservation_nights"
+  },
+  {
+   "type": "view",
+   "name": "read_reservation_options",
+   "tbl_name": "read_reservation_options",
+   "sql": "CREATE VIEW \"read_reservation_options\" AS SELECT\n      reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered, inComplement,\n      acompteContribTtc, soldeContribTtc, cardOccurrences, cardPersons, sasArrivalOrigin, sasSessionUnits, cardNights,\n      propertyId, stayWide, countFollowsParty, lineId, source, collectAt, collectAtDefault, soldAt, settlementRef,\n      discountCents, stayDiscountShareCents, allowanceUsed, orderRef, vatRate, vatClass, fulfilmentRef, articleRef,\n      family, label, components, addedOnReopen\n      FROM reservation_options"
+  },
+  {
+   "type": "view",
+   "name": "read_reservation_resources",
+   "tbl_name": "read_reservation_resources",
+   "sql": "CREATE VIEW \"read_reservation_resources\" AS SELECT\n      reservationId, resourceId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered, inComplement,\n      acompteContribTtc, soldeContribTtc, sessions, rankAfterMinutes, lineId, source, collectAt, collectAtDefault,\n      soldAt, settlementRef, discountCents, stayDiscountShareCents, allowanceUsed, orderRef, vatRate, vatClass,\n      fulfilmentRef, articleRef, family, label, components, addedOnReopen\n      FROM reservation_resources"
+  },
+  {
+   "type": "view",
+   "name": "read_reservation_stay_lines",
+   "tbl_name": "read_reservation_stay_lines",
+   "sql": "CREATE VIEW \"read_reservation_stay_lines\" AS SELECT\n      id, reservationId, kind\n      FROM reservation_stay_lines"
+  },
+  {
+   "type": "view",
+   "name": "read_reservations",
+   "tbl_name": "read_reservations",
+   "sql": "CREATE VIEW \"read_reservations\" AS SELECT\n      id, propertyId, clientId, startDate, endDate, adults, children, teens, babies, singleBeds, doubleBeds, babyBeds,\n      checkInTime, checkOutTime, platform, tariffSnapshot, totalPrice, discountPercent, finalPrice, depositAmount,\n      depositDueDate, depositPaid, balanceAmount, balanceDueDate, balancePaid, notes, createdAt, updatedAt,\n      cautionAmount, cautionReceived, cautionReceivedDate, cautionReturned, cautionReturnedDate, sourceType,\n      sourcePlatformKey, sourceIcalSourceId, sourceIcalEventUid, icalSyncLocked, checkInReady, checkInDone,\n      checkOutDone, blocksPreviousNight, blocksNextNight, touristTaxRate, touristTaxTotal, customPrice,\n      extraGuestSurchargeOffered, icalOriginalSummary, depositPaidDate, balancePaidDate, complementAmount,\n      complementPaid, complementPaidDate, clientGrossAmount, platformCommissionAmount, acompteCommissionAmount,\n      platformGrossAmount, platformPayoutAmount, platformTouristTaxAmount, kind, devisNumber, devisStatus, validUntil,\n      convertedReservationId, depositDisabled, touristTaxInComplement, accommodationAcompteContribTtc,\n      accommodationSoldeContribTtc, touristTaxAcompteContribTtc, touristTaxSoldeContribTtc, pdfLanguage, breakfastTime,\n      requestOrigin, depositAmountOverride, endOfStayComplementAmount, endOfStayComplementPaid,\n      endOfStayComplementPaidDate, endOfStayComplementDetail, arrivalSasDoneAt, departureSasDoneAt, breakfastCoffee,\n      breakfastTea, breakfastChocolate, breakfastMilk, breakfastPastries, breakfastCereals, breakfastBread,\n      breakfastNotifiedDate, breakfastNote, departureHandoverNote, complementPaidCash, endOfStayComplementPaidCash,\n      arrivalNotifiedAt, departureNotifiedAt, extinguisherSealOkAtArrival, extinguisherSealOkAtDeparture,\n      bookingConflictAt, touristTaxDeclaredAt, publicToken, attributionChannel, attributionLabel, attribution,\n      attributionAt, cancelledAt, cancellationReason, cancelledBy, paymentAlertSnoozedUntil, depositPaidCash,\n      balancePaidCash, depositPaidAtArrival, balancePaidAtArrival, arrivalPaymentGroup, complementPaidAtArrival,\n      arrivalPaymentReduction, arrivalPaymentTip, endOfStayComplementPaidAtDeparture, touristTaxFrozenAt,\n      touristTaxFrozenBaseHt, touristTaxFrozenOccupants, touristTaxFrozenUnitAmount, supersededAt,\n      supersededByReservationId, supersededReason, complementCollectedTax, complementPaidSplit, removedLineContribs,\n      cautionWaived, earlyArrivalDueTime, stayDiscountMode, stayDiscountValue, stayDiscountLabel, stayDiscountAmount,\n      stayDiscountShares, reservationNumber, emailLanguage, installmentsPaidAmount, installmentsUnpaidAmount,\n      installmentsTarget, installmentsLastPaidDate, installmentsClosed, splitOffBooksAmount, splitWaivedAmount,\n      splitWaivedCashAmount, splitShortfallDue, splitSoldeBooksShare, numberRepairedAt, complementDeferredToCheckout,\n      complementAmountOverride, endOfStayComplementAmountOverride, complementAllocation, arrivalExtrasBaseline,\n      midStaySettledNotes, touristTaxMissingAcknowledgedAt, breakfastComposedAt, platformOptionsAmount,\n      platformPenaltyAmount, publicUpdatedAfterSendAt, operatorSeenAt, platformPaidGuests,\n      extraGuestComplementSurcharge, extraGuestComplementCount, platformPaidAdults, touristTaxAddedGuestsAmount,\n      touristTaxAddedGuestsDeclaredAt, platformPaidOccupants, touristTaxAddedGuestsAdults,\n      touristTaxDeclaredWithAddedAmount, touristTaxDeclaredRow, touristTaxModeSnapshot, touristTaxSoldAdults,\n      touristTaxSoldOccupants, touristTaxSoldParty, quoteOfferSnapshot, quoteInstallmentsOffered, quoteInstallmentsCount, vatPeriodId, discountTarget,\n      discountAmountCents, cancellationKeptCents, cancellationIndemnityCents, readsSaleLines, storedExtraGuests,\n      storedTouristTax\n      FROM reservations"
+  },
+  {
+   "type": "view",
+   "name": "read_resource_properties",
+   "tbl_name": "read_resource_properties",
+   "sql": "CREATE VIEW \"read_resource_properties\" AS SELECT\n      resourceId, propertyId\n      FROM resource_properties"
+  },
+  {
+   "type": "view",
+   "name": "read_resources",
+   "tbl_name": "read_resources",
+   "sql": "CREATE VIEW \"read_resources\" AS SELECT\n      id, name, quantity, price, priceType, propertyId, note, createdAt, updatedAt, isComplex, slotDuration, openTime,\n      closeTime, closedDays, openDays, turnoverMinutes, minimumUsageMinutes, showsPlanningCard, hourlyEveningStart,\n      hourlyEveningRate, hourlyExternalDayRate, hourlyExternalEveningRate, hourlyDegressiveTiers, hourlyNextDayRate,\n      hourlyNextEveningRate, hourlyExternalNextDayRate, hourlyExternalNextEveningRate, hourlyExternalWeekendDayRate,\n      hourlyExternalWeekendEveningRate, hourlyExternalWeekendNextDayRate, hourlyExternalWeekendNextEveningRate,\n      bookingHorizonMonths, sessionMaxPeople, equipmentArticleRef, equipmentIncludedExternal, hourlyWeekendWindow,\n      heatUpMinutes, heatRetentionMinutes, bookingNoticeHours, emailBookedText, emailBookedTextEn, vatClass,\n      sellableExternally\n      FROM resources"
+  },
+  {
+   "type": "view",
+   "name": "read_terms_acceptances",
+   "tbl_name": "read_terms_acceptances",
+   "sql": "CREATE VIEW \"read_terms_acceptances\" AS SELECT id, reservationId, termsVersionId, acceptedAt, ip, userAgent, pluginVersion, activity, subjectType, subjectRef, channel FROM terms_acceptances"
+  },
+  {
+   "type": "view",
+   "name": "read_terms_versions",
+   "tbl_name": "read_terms_versions",
+   "sql": "CREATE VIEW \"read_terms_versions\" AS SELECT id, activity, version, contentHash, publishedAt FROM terms_versions"
+  },
+  {
+   "type": "view",
+   "name": "read_tourist_tax_fall_entries",
+   "tbl_name": "read_tourist_tax_fall_entries",
+   "sql": "CREATE VIEW \"read_tourist_tax_fall_entries\" AS SELECT\n      id, reservationId, entryDate, amountCents\n      FROM tourist_tax_fall_entries"
+  },
+  {
+   "type": "view",
+   "name": "read_user_roles",
+   "tbl_name": "read_user_roles",
+   "sql": "CREATE VIEW \"read_user_roles\" AS SELECT userId, role FROM user_roles"
+  },
+  {
+   "type": "view",
+   "name": "read_users",
+   "tbl_name": "read_users",
+   "sql": "CREATE VIEW \"read_users\" AS SELECT id, email, firstName, lastName, isActive, isSupportAccount FROM users"
+  },
+  {
+   "type": "view",
+   "name": "read_vat_external_rates",
+   "tbl_name": "read_vat_external_rates",
+   "sql": "CREATE VIEW \"read_vat_external_rates\" AS SELECT\n      vatClass, rate\n      FROM vat_external_rates"
+  }
+ ],
+ "migrations": [
+  "arrival_reminder_j2_overwrite_v1",
+  "arrival_reminder_j2_overwrite_v2",
+  "backfill_property_default_options_v1",
+  "balance_days_before_30_v1",
+  "balance_received_amount_v1",
+  "breakfast_card_occurrences_v1",
+  "calendar_parity_superseded_v1",
+  "cancellation_notice_kept_sum_v1",
+  "cancellation_notice_neutral_opening_v1",
+  "cgv_link_condition_v1",
+  "chore_free_channels_v1",
+  "created_complement_amount_repaired_v1",
+  "dates_taken_links_withdrawn_v1",
+  "dates_taken_notice_backlog_v1",
+  "dates_unavailable_notice_anchor_v1",
+  "deposit_reminder_anchor_v1",
+  "email_log_outside_stay_v1",
+  "emails_without_wifi_v1",
+  "force_extras_complement_on_platform_v1",
+  "frozen_complement_midstay_repair_v1",
+  "guest_email_sequence_v1",
+  "ical_feed_marks_stays_closed_v1",
+  "installment_template_anchor_v1",
+  "j2_arrival_time_line_v1",
+  "j2_custom_arrival_time_line_v1",
+  "j2_route_line_v1",
+  "j7_stay_app_line_v1",
+  "legacy_net_solde_schedule_repair_v1",
+  "meal_portion_quantities_v1",
+  "non_card_served_persons_v1",
+  "offered_resource_totals_zeroed_v1",
+  "operator_act_templates_manual_v1",
+  "option_breakfast_restauration_v1",
+  "option_categories_v1",
+  "option_stay_wide_v1",
+  "orphan_payment_links_withdrawn_v1",
+  "payment_link_valid_until_sentence_v1",
+  "payment_link_valid_until_sentence_v2",
+  "payment_link_validity_backfill_v1",
+  "payment_templates_manual_v1",
+  "platform_empty_to_direct_v1",
+  "platform_guest_contact_v1",
+  "platform_host_statement_brut_v1",
+  "platform_names_normalized_v1",
+  "platform_no_deposit_v1",
+  "plugin:accounting-export:settings_from_app_settings_v1",
+  "plugin:accounting-export:stay_closing_from_v1",
+  "plugin:accounting-export:ttc_split_from_v1",
+  "plugin:airbnb-intake:intakes_parser_version_v3",
+  "plugin:airbnb-intake:intakes_sender_verified_v2",
+  "plugin:airbnb-intake:intakes_table_v1",
+  "plugin:booking-intake:booking_intakes_tables_v1",
+  "plugin:domain-privatization:baby_beds_v1",
+  "plugin:domain-privatization:declared_row_v1",
+  "plugin:domain-privatization:extra_guest_surcharge_offered_v1",
+  "plugin:domain-privatization:linen_beds_v1",
+  "plugin:domain-privatization:mode_v1",
+  "plugin:domain-privatization:party_by_hand_v1",
+  "plugin:domain-privatization:tables_v1",
+  "plugin:gate-access:home_commands_kind_v1",
+  "plugin:gate-access:home_tables_v1",
+  "plugin:gate-access:key_results_text_id_v2",
+  "plugin:gate-access:stay_property_v1",
+  "plugin:gate-access:tables_v1",
+  "plugin:gift-vouchers:gift_voucher_campaigns_v1",
+  "plugin:gift-vouchers:gift_voucher_recipient_names_v4",
+  "plugin:gift-vouchers:gift_voucher_uses_billing_v13",
+  "plugin:gift-vouchers:gift_voucher_uses_language_v6",
+  "plugin:gift-vouchers:gift_voucher_uses_names_v10",
+  "plugin:gift-vouchers:gift_voucher_uses_people_v2",
+  "plugin:gift-vouchers:gift_voucher_uses_ref_v3",
+  "plugin:gift-vouchers:gift_voucher_uses_v1",
+  "plugin:gift-vouchers:gift_voucher_visuals_v1",
+  "plugin:gift-vouchers:gift_voucher_week_weekend_v5",
+  "plugin:gift-vouchers:gift_vouchers_billing_address_v12",
+  "plugin:gift-vouchers:gift_vouchers_deleted_v1",
+  "plugin:gift-vouchers:gift_vouchers_invoice_v9",
+  "plugin:gift-vouchers:gift_vouchers_mail_gave_up_v7",
+  "plugin:gift-vouchers:gift_vouchers_promo_v11",
+  "plugin:gift-vouchers:gift_vouchers_tables_v1",
+  "plugin:gift-vouchers:gift_vouchers_vat_v1",
+  "plugin:gift-vouchers:gift_vouchers_weekend_window_v8",
+  "plugin:gites-de-france-intake:intakes_parser_version_v3",
+  "plugin:gites-de-france-intake:intakes_sender_verified_v2",
+  "plugin:gites-de-france-intake:intakes_table_v1",
+  "plugin:guest-app:establishment_shared_facts_v1",
+  "plugin:guest-app:guest_app_demo_mode_v7",
+  "plugin:guest-app:guest_app_items_offered_in_place_v4",
+  "plugin:guest-app:guest_app_orders_collect_at_v2",
+  "plugin:guest-app:guest_app_orders_status_v3",
+  "plugin:guest-app:guest_app_places_v6",
+  "plugin:guest-app:guest_app_subject_values_v12",
+  "plugin:guest-app:guest_app_tables_v1",
+  "plugin:guest-app:guest_arrival_saves_v9",
+  "plugin:guest-app:guest_arrival_signals_v2",
+  "plugin:guest-app:guest_arrival_times_v8",
+  "plugin:guest-app:guest_bath_session_v10",
+  "plugin:guest-app:guest_demo_bath_v11",
+  "plugin:guest-app:guest_home_blocks_grid_v1",
+  "plugin:guest-app:guest_home_blocks_v1",
+  "plugin:guest-app:guest_note_payments_v1",
+  "plugin:guest-app:guest_orders_counter_floor_v5",
+  "plugin:hourly-resources:explicit_hourly_rates_v13",
+  "plugin:hourly-resources:hourly_resource_push_log_v24",
+  "plugin:hourly-resources:hourly_weekend_window_v20",
+  "plugin:hourly-resources:next_hour_rates_v10",
+  "plugin:hourly-resources:resource_booking_holds_v8",
+  "plugin:hourly-resources:resource_bookings_auto_invoice_v21",
+  "plugin:hourly-resources:resource_bookings_buckets_v19",
+  "plugin:hourly-resources:resource_bookings_client_record_v22",
+  "plugin:hourly-resources:resource_bookings_counter_floor_v7",
+  "plugin:hourly-resources:resource_bookings_engine_rated_v14",
+  "plugin:hourly-resources:resource_bookings_fiche_pricing_v18",
+  "plugin:hourly-resources:resource_bookings_ignition_done_v15",
+  "plugin:hourly-resources:resource_bookings_invitation_sent_v23",
+  "plugin:hourly-resources:resource_bookings_invoice_mailed_v26",
+  "plugin:hourly-resources:resource_bookings_people_locked_v16",
+  "plugin:hourly-resources:resource_bookings_people_v11",
+  "plugin:hourly-resources:resource_bookings_v2",
+  "plugin:hourly-resources:resource_bookings_v3",
+  "plugin:hourly-resources:resource_bookings_v4",
+  "plugin:hourly-resources:resource_bookings_v5",
+  "plugin:hourly-resources:resource_bookings_v6",
+  "plugin:hourly-resources:resource_session_orders_billing_v27",
+  "plugin:hourly-resources:resource_session_orders_language_v17",
+  "plugin:hourly-resources:resource_session_orders_promo_v25",
+  "plugin:hourly-resources:resource_session_orders_v12",
+  "plugin:hourly-resources:resource_visit_line_marks_v9",
+  "plugin:hourly-resources:tables_v1",
+  "plugin:hourly-resources:tag_evening_supplements_v1",
+  "plugin:linen:bathrobes_v1",
+  "plugin:linen:laundry_schedule_v1",
+  "plugin:linen:laundry_tables_v1",
+  "plugin:linen:manual_additions_bath_mats_v1",
+  "plugin:linen:settings_from_app_settings_v1",
+  "plugin:neat:settings_from_app_settings_v1",
+  "plugin:neat:tables_v1",
+  "plugin:online-payment:reconciliation_v1",
+  "plugin:online-payment:reconciliation_v10",
+  "plugin:online-payment:reconciliation_v11",
+  "plugin:online-payment:reconciliation_v2",
+  "plugin:online-payment:reconciliation_v3",
+  "plugin:online-payment:reconciliation_v3b",
+  "plugin:online-payment:reconciliation_v4",
+  "plugin:online-payment:reconciliation_v5",
+  "plugin:online-payment:reconciliation_v6",
+  "plugin:online-payment:reconciliation_v7",
+  "plugin:online-payment:reconciliation_v8",
+  "plugin:online-payment:reconciliation_v9",
+  "plugin:online-payment:settings_from_app_settings_v1",
+  "plugin:promo-codes:tables_v1",
+  "plugin:school-holidays:tables_v1",
+  "plugin:stay-invoices:tables_v1",
+  "plugin:tariff-recipes:runs_table_v1",
+  "plugin:weather-alerts:cache_table_v1",
+  "plugin:website-booking:contact_log_v1",
+  "plugin:website-booking:public_request_tables_v1",
+  "plugin:website-booking:public_request_tables_v2",
+  "plugin:website-booking:public_request_tables_v3",
+  "plugin:website-booking:settings_from_app_settings_v1",
+  "plugin:website-booking:site_quote_mails_v1",
+  "plugin_settings_copied_from_app_settings:linen",
+  "plugin_settings_from_app_settings_v1",
+  "plugins_backport_seed_v1",
+  "plugins_backport_seed_v2",
+  "plugins_backport_seed_v3",
+  "plugins_builtin_seed_v1",
+  "pricing_obligations_s9_v1",
+  "pricing_order_refs_v1",
+  "pricing_refund_nettings_v1",
+  "pricing_sales_email_log_v1",
+  "pricing_sales_links_v1",
+  "pricing_sales_true_lines_v1",
+  "pricing_stored_sale_figures_v1",
+  "productisation_v1",
+  "property_defaults_imply_applicability_v1",
+  "property_own_article_v1",
+  "push_channel_prefs_v1",
+  "quote_transfer_blocks_v1",
+  "remove_lost_items_token_v1",
+  "reservation_history_outlives_reservation_v1",
+  "reservation_number_backfill_v1",
+  "reservation_number_drop_hyphens_v1",
+  "reservation_number_repair_numberless_v1",
+  "resource_property_price_nullable_v1",
+  "sas_custom_line_quantity_v1",
+  "sas_upsell_custom_to_option_v1",
+  "schema_floor:4.2.0",
+  "session_app_link_v1",
+  "session_confirmation_warm_text_v1",
+  "session_paid_line_v1",
+  "settings_auto_send_per_template_v1",
+  "settings_email_identity_v1",
+  "social_links_from_instagram_v1",
+  "solde_tax_recapture_v1",
+  "stale_links_of_converted_devis_retired_v1",
+  "terms_cgv_url_confirmation_v1",
+  "tourist_tax_freeze_backfill_v1",
+  "translation_catalogue_v1",
+  "zero_beds_when_no_bed_linen_option_v1",
+  "zero_deposit_deadline_cleared_v1"
+ ]
+}

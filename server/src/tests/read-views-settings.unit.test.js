@@ -27,12 +27,12 @@ test('read_users never exposes a credential or a note', () => {
   assert.deepEqual(columnsOf(freshDb(), 'read_users').sort(), ['email', 'firstName', 'id', 'isActive', 'isSupportAccount', 'lastName']);
 });
 
-// owner-read-views rule 9c: the legacy secrets stay in the view only for the plugins' one-time copy.
-test('read_app_settings carries the legacy columns the plugins copy at install', () => {
-  const exposed = columnsOf(freshDb(), 'read_app_settings');
-  for (const column of ['googleCalendarId', 'neatClientId', 'qontoClientId', 'laundryWeekday', 'requireTermsAcceptance', 'vatRateCommission']) {
-    assert.ok(exposed.includes(column), column);
-  }
+// specs/tech/prune-run-migrations.md rule 15 — the legacy columns the plugins moved into their own settings are gone from the view.
+test('read_app_settings carries the core settings only', () => {
+  assert.deepEqual(columnsOf(freshDb(), 'read_app_settings').sort(), [
+    'bookedConfirmationOrder', 'companyName', 'directDepositEnabled', 'fiscalYearEndMonth', 'id', 'quoteValidityDays', 'revenueGoals',
+    'vatFranchiseThreshold', 'vatFranchiseThresholdSetAt', 'vatRate',
+  ]);
 });
 
 test('a join through the settings views has the plan of the join on the tables', () => {

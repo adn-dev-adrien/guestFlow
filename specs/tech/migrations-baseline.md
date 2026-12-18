@@ -68,7 +68,7 @@ Done against a **read-only copy of the live production DB** pulled to dev:
   receives the seeds of `server/src/migrations/steps/baselineSeeds.js` (default admin and support account, default options and
   e-mail templates, the `direct` channel…).
 - A **new column / table** → add it to `schema.sql` (and to the relevant model/queries). If **existing rows** must be transformed, add a
-  **guarded** boot migration in `server/src/migrations/` (a file of its own, called from `server/src/migrations/steps/sinceV4300.js` or a
+  **guarded** boot migration in `server/src/migrations/` (a file of its own, called from `server/src/migrations/steps/sinceInstalledRelease.js` or a
   later step file, listed in `server/src/db/bootstrap.js`; idempotent) **in addition** to the schema.sql change.
 - **Boot migrations are pruned once production has run them** (decision 2026-12-14: the only GuestFlow database that exists is the
   one installed at the owner's). When a release is installed and verified, the migrations of the changes it carried are deleted (file, entry in
@@ -78,11 +78,11 @@ Done against a **read-only copy of the live production DB** pulled to dev:
   stay, the inert support-account trigger, the shared iCal placeholder clients) and in `server/src/index.js` (the stay-level payment
   allocations). They are idempotent, cheap and carry no marker, so they are never pruned with a release.
 - **Guard**: `server/src/db/bootstrap.js` refuses a database that has core tables (`reservations`) but whose `migrations` ledger lacks
-  any of the 77 names of `server/src/db/releaseFloor.js` — every migration a production v4.30.0 database has recorded (the 72 of a
-  fresh v4.30.0 ledger, `server/src/tests/fixtures/release-v4.30.0-schema.json`, plus the 5 its `index.js` recorded after the boot:
-  `pricing_order_refs_v1`, `pricing_refund_nettings_v1`, `pricing_stored_sale_figures_v1`, `platform_host_statement_brut_v1`,
-  `solde_tax_recapture_v1`); a database born on a later version records them all at creation. The message names the missing ones:
-  « Database older than v4.30.0: install v4.30.0 first, then this version. Missing migrations: … ». An empty file takes the normal path.
+  any of the 79 names of `server/src/db/releaseFloor.js` — every migration a production v4.32.0 database has recorded (the 72 of a
+  fresh v4.30.0 ledger, plus the 5 its `index.js` recorded after the boot: `pricing_order_refs_v1`, `pricing_refund_nettings_v1`,
+  `pricing_stored_sale_figures_v1`, `platform_host_statement_brut_v1`, `solde_tax_recapture_v1`, plus the 2 of v4.31.0:
+  `quote_transfer_blocks_v1`, `emails_without_wifi_v1`; v4.32.0 added none, so a v4.31.x ledger is not told apart); a database born on a later version records them all at creation. The message names the missing ones:
+  « Database older than v4.32.0: install v4.32.0 first, then this version. Missing migrations: … ». An empty file takes the normal path.
 - Never rely on "no link / empty = …" implicit schema; `schema.sql` is the contract.
 
 ## 6. Out of scope
@@ -94,10 +94,10 @@ Done against a **read-only copy of the live production DB** pulled to dev:
 
 `specs/tech/architecture-boundaries.md` rule 8: `server/src/database.js` only opens the handle; `server/src/db/bootstrap.js` replays
 `schema.sql`, then the two steps of `server/src/migrations/steps/` once per handle: `baselineSeeds.js` (seeds, helpers on the handle) and
-`sinceV4300.js` (the changes made after v4.30.0: `reservations.quoteOfferSnapshot`, `app_settings.directDepositEnabled` and
-`quoteInstallmentsEnabled`, the `installment-deposit` link type and `devis_payment_events`, the bank-transfer blocks of the money templates).
-Test: `server/src/tests/architecture-boundaries-bootstrap.unit.test.js` (a fresh schema equals a dump of v4.30.0 plus the changes since,
-a database at v4.30.0 boots with no old migration, a database older than v4.30.0 is refused).
+`sinceInstalledRelease.js` (the changes made after v4.32.0: only the quote's link placement; the v4.31 and v4.32 steps are pruned,
+`specs/tech/prune-run-migrations.md`).
+Test: `server/src/tests/architecture-boundaries-bootstrap.unit.test.js` (a fresh schema is contained in production's v4.32.0 dump
+`server/src/tests/fixtures/production-schema-v4.32.0.json`, a database at v4.32.0 boots with no migration, a database older than v4.32.0 is refused).
 
 ## 8. History
 
@@ -108,3 +108,5 @@ a database at v4.30.0 boots with no old migration, a database older than v4.30.0
 - 2026-12-14 (review): the guard requires every migration name a production v4.30.0 database holds (`server/src/db/releaseFloor.js`),
   not one marker; the marker-less every-boot repairs are restored; the exports and the tests of the pruned code are deleted with it, the
   tests of current behaviour that only imported a pruned module are back.
+- 2026-12-18: the release floor moves to v4.32.0 (79 names); the steps of v4.31.0 and v4.32.0 and their registry texts are pruned, the step file
+  is renamed `sinceInstalledRelease.js` (`specs/tech/prune-run-migrations.md`).

@@ -2,10 +2,8 @@
 // and the finished vouchers (exhausted, expired, cancelled) are hidden from the list unless asked for.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const rules = require('../voucherRules');
-const { MIGRATIONS } = require('../migrations');
 const fx = require('./giftVoucherFixtures');
 
 async function withAdmin(fn) {
@@ -169,20 +167,4 @@ test('rule 9: the finished states are exhausted, expired and cancelled — nothi
   assert.equal(rules.deleteRefusal({ state: 'cancelled', refunds: [{ settledAt: 'x' }] }), null);
   assert.equal(rules.deleteRefusal({ state: 'cancelled', refunds: [{ settledAt: 'x' }, { settledAt: null }] }), 'REFUND_STILL_OWED');
   assert.equal(rules.deleteRefusal({ state: 'expired', refunds: [] }), 'VOUCHER_NOT_CANCELLED');
-});
-
-test('rule 4: the migration adds the two columns once, and no existing voucher is deleted', () => {
-  const db = fx.freshDb();
-  const sold = db.prepare('SELECT COUNT(*) AS n FROM gift_vouchers WHERE deletedAt IS NOT NULL OR deletedBy IS NOT NULL').get();
-  assert.equal(sold.n, 0);
-  const columns = () => db.prepare('PRAGMA table_info(gift_vouchers)').all().map((c) => c.name);
-  assert.ok(columns().includes('deletedAt') && columns().includes('deletedBy'));
-  const migration = MIGRATIONS.find((m) => m.name === 'gift_vouchers_deleted_v1');
-  assert.doesNotThrow(() => migration.up(db), 'a second run changes nothing');
-  assert.equal(columns().filter((c) => c === 'deletedAt').length, 1);
-  const legacy = new Database(':memory:');
-  legacy.exec('CREATE TABLE gift_vouchers (id INTEGER PRIMARY KEY, number TEXT)');
-  legacy.prepare('INSERT INTO gift_vouchers (number) VALUES (?)').run('BC-0000-0001');
-  migration.up(legacy);
-  assert.deepEqual(legacy.prepare('SELECT deletedAt, deletedBy FROM gift_vouchers').get(), { deletedAt: null, deletedBy: null });
 });

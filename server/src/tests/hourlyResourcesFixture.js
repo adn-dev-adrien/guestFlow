@@ -36,7 +36,6 @@ function registerHourlySlotFulfilment(db) {
   const { createSlotAvailability } = optionalPlugin(() => require('../plugins/hourly-resources/slotAvailability'));
   const { createBathFulfilment } = optionalPlugin(() => require('../plugins/hourly-resources/bathFulfilment'));
   migrations.createTables(db);
-  ['bookingsV2', 'bookingsV3', 'bookingsV4', 'bookingsV5', 'bookingsV6', 'bookingsV7', 'bookingsFichePricing', 'bookingsBuckets'].forEach((step) => migrations[step](db, () => 0));
   const scheduler = createScheduler(db);
   createContext('hourly-resources', {}).articleFulfilment('hourly-slot', createBathFulfilment({ slotAvailability: createSlotAvailability(() => scheduler) }));
 }

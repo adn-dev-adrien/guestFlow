@@ -1,12 +1,10 @@
 // specs/gift-vouchers/gift-voucher-campaigns.md rule 37 — a voucher order accepts the CURRENT terms of its campaign's activity (the lodging terms for a lodging campaign, the resource's for
 // a composed one) through the core's record, with the visitor's address and agent; a bath cannot be sold before its terms are published; the operator's payment link records
-// the acceptance at the payment, channel « lien de paiement »; the acceptances an order recorded in its own columns move into the core's record.
+// the acceptance at the payment, channel « lien de paiement »; 
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
 const { requirePlugins } = require('../../sdk/testing');
 
 if (!requirePlugins(['hourly-resources'])) return;
@@ -15,7 +13,6 @@ const fx = require('./campaignFixtures');
 const sale = require('./giftVoucherFixtures');
 const { termsStub } = require('./termsFixture');
 const campaignRules = require('../campaignRules');
-const { MIGRATIONS } = require('../migrations');
 
 const ids = fx.seedCatalogue();
 const published = {};
@@ -112,43 +109,3 @@ test('the operator’s payment link records the acceptance at the payment, chann
   api.orderPaid({ ref: String(site.orderId), linkId: 92, amountCents: sent.body.totalCents });
   assert.deepEqual(terms.accepted, [], 'a site order recorded its own when it was placed');
 }));
-
-function legacyDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  MIGRATIONS.slice(0, 3).forEach((m) => m.up(db));
-  db.exec(`CREATE TABLE terms_acceptances (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, termsVersionId INTEGER NOT NULL, acceptedAt TEXT NOT NULL, ip TEXT, userAgent TEXT, pluginVersion TEXT,
-    activity TEXT NOT NULL DEFAULT 'lodging', subjectType TEXT NOT NULL DEFAULT 'reservation', subjectRef TEXT, channel TEXT NOT NULL DEFAULT 'site')`);
-  const order = db.prepare("INSERT INTO gift_voucher_orders (amountCents, source, state, createdAt, termsVersionId, termsAcceptedAt) VALUES (5000, 'site', 'issued', '2026-11-01T10:00:00Z', ?, ?)"); // date-literal-ok: the suite runs on its own clock, never the real today
-  order.run(3, '2026-11-01T10:00:00.000Z'); // date-literal-ok: the suite runs on its own clock, never the real today
-  order.run(null, null);
-  order.run(4, '2026-11-02T10:00:00.000Z'); // date-literal-ok: the suite runs on its own clock, never the real today
-  return db;
-}
-
-test('migration: the acceptances an order recorded move into the core’s record as lodging, subject the order, channel site — once, the old columns kept', () => {
-  const db = legacyDb();
-  const visuals = MIGRATIONS.find((m) => m.name === 'gift_voucher_visuals_v1');
-  visuals.up(db);
-  const moved = () => db.prepare('SELECT termsVersionId, acceptedAt, activity, subjectType, subjectRef, channel, reservationId FROM terms_acceptances ORDER BY id').all();
-  assert.deepEqual(moved(), [
-    {
-      termsVersionId: 3, acceptedAt: '2026-11-01T10:00:00.000Z', activity: 'lodging', subjectType: 'voucherOrder', subjectRef: '1', channel: 'site', reservationId: null, // date-literal-ok: the suite runs on its own clock, never the real today
-    },
-    {
-      termsVersionId: 4, acceptedAt: '2026-11-02T10:00:00.000Z', activity: 'lodging', subjectType: 'voucherOrder', subjectRef: '3', channel: 'site', reservationId: null, // date-literal-ok: the suite runs on its own clock, never the real today
-    },
-  ]);
-  assert.equal(db.prepare('SELECT termsVersionId FROM gift_voucher_orders WHERE id = 1').get().termsVersionId, 3, 'the columns stay');
-  visuals.up(db);
-  assert.equal(moved().length, 2, 'a second run carries over nothing twice');
-});
-
-test('migration: a host with no record of acceptances has nothing to carry over', () => {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  MIGRATIONS.slice(0, 3).forEach((m) => m.up(db));
-  db.prepare("INSERT INTO gift_voucher_orders (amountCents, source, createdAt, termsVersionId, termsAcceptedAt) VALUES (5000, 'site', '2026-11-01T10:00:00Z', 3, '2026-11-01T10:00:00.000Z')").run(); // date-literal-ok: the suite runs on its own clock, never the real today
-  assert.doesNotThrow(() => MIGRATIONS.find((m) => m.name === 'gift_voucher_visuals_v1').up(db));
-});

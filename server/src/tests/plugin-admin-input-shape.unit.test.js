@@ -107,7 +107,6 @@ test('neat — credentials are text: nothing stored, the margin refused', async 
     assert.equal(res.json.code, 'SETTINGS_INVALID', JSON.stringify(body));
     assert.ok(res.json.errors[field], field);
   }
-  const [row] = app.readDb('SELECT neatClientId, neatClientSecretEncrypted FROM app_settings LIMIT 1');
-  assert.ok(!row.neatClientId, 'no client id stored');
-  assert.ok(!row.neatClientSecretEncrypted, 'no secret stored');
+  const stored = app.readDb("SELECT key FROM plugin_settings WHERE plugin_id = 'neat' AND key IN ('neatClientId', 'neatClientSecretEncrypted') AND value <> ''");
+  assert.deepEqual(stored, [], 'no client id and no secret stored');
 });

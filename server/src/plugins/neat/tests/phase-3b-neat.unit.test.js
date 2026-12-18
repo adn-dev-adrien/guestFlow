@@ -30,7 +30,7 @@ const { createTables } = require('../migrations');
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
 const ID = 'neat';
 
-// A v3.8 database: Neat configured in app_settings, its two tables already holding rows.
+// A configured database: Neat in plugin_settings, its two tables already holding rows.
 function v38Db() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
@@ -39,10 +39,11 @@ function v38Db() {
   ensurePluginsTable(db);
   ensurePluginSettingsTable(db);
   createTables(db);
-  db.prepare('INSERT OR IGNORE INTO app_settings (id) VALUES (1)').run();
-  db.prepare(`UPDATE app_settings SET neatEnvironment = 'production', neatClientId = 'cid', neatClientSecretEncrypted = ?,
-    neatSalesChannelId = 'ch-1', neatContractId = 'c-1', neatPaymentMethodId = 'pm-1', neatMarginPercent = 30 WHERE id = 1`)
-    .run(encrypt('sec'));
+  const put = db.prepare('INSERT INTO plugin_settings (plugin_id, key, value) VALUES (?, ?, ?)');
+  Object.entries({
+    neatEnvironment: 'production', neatClientId: 'cid', neatClientSecretEncrypted: encrypt('sec'), neatSalesChannelId: 'ch-1',
+    neatContractId: 'c-1', neatPaymentMethodId: 'pm-1', neatMarginPercent: '30',
+  }).forEach(([key, value]) => put.run(ID, key, value));
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Jean', 'Dupont', 'jean@x.fr')").run();
   db.prepare(`INSERT INTO reservations (id, kind, propertyId, clientId, startDate, endDate, adults, platform)
@@ -110,7 +111,7 @@ test('rule 8 — /api/neat answers at its URLs only while the plugin is live', a
   assert.equal(settings.body.marginPercent, 30);
 });
 
-test('rules 10, 11, 19 — the 13 settings are copied once, the secret still encrypted; the tables keep their rows', () => {
+test('rules 10, 11, 19 — the settings live in plugin_settings, the secret encrypted; the tables keep their rows', () => {
   const db = v38Db();
   const { settingsModel } = boot(db);
   assert.notEqual(settingsModel.raw(ID, 'neatClientSecretEncrypted'), 'sec');
@@ -190,8 +191,6 @@ test('rule 14 — erasing warns about the active subscriptions first, then erase
   assert.equal(res.statusCode, 200, 'warned, not refused (P12)');
   assert.equal(db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'neat_subscriptions'").get(), undefined);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM plugin_settings WHERE plugin_id = ?').get(ID).n, 0);
-  const legacy = db.prepare('SELECT neatClientId, neatEnvironment, neatMarginPercent FROM app_settings WHERE id = 1').get();
-  assert.deepEqual({ ...legacy }, { neatClientId: '', neatEnvironment: 'staging', neatMarginPercent: null });
 
   await controller.install({ params: { id: ID } }, fakeRes());
   boot(db);

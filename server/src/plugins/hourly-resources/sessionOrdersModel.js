@@ -2,9 +2,9 @@
  * `resource_session_orders` — a session ordered on the website and paid online in full (specs/site/site-outside-resource-booking.md rule 12): the slot, the party, the contact, the terms
  * version, and where the 15 minutes stand. An order is `held` while its payment is awaited, `booked` once the bank confirmed and the session exists, `lapsed` when the 15 minutes ended
  * unpaid, `refund_owed` when money came after the lapse and the slot could not be booked. `ref` is the unguessable token the sale link, the slot hold and the return page share.
- * `language` (`fr` | `en`, added by `resource_session_orders_language_v17`) is the page's language: the confirmation e-mail leaves in it.
- * `billing` (JSON, `resource_session_orders_billing_v27`) is the billing address typed on the form, `{ street, postcode, city, country }`, null when nothing was due or the connector is older (specs/resources/session-booking-billing-address.md).
- * `weekendWindow` (JSON, `hourly_weekend_window_v20`) is the weekend window the order was priced with: the payment books it at that price whatever the resource's window is by then (specs/resources/hourly-weekend-window.md rule 8).
+ * `language` (`fr` | `en`) is the page's language: the confirmation e-mail leaves in it.
+ * `billing` (JSON) is the billing address typed on the form, `{ street, postcode, city, country }`, null when nothing was due or the connector is older (specs/resources/session-booking-billing-address.md).
+ * `weekendWindow` (JSON) is the weekend window the order was priced with: the payment books it at that price whatever the resource's window is by then (specs/resources/hourly-weekend-window.md rule 8).
  */
 
 const crypto = require('crypto');
@@ -40,7 +40,10 @@ const CREATE_SQL = `
     createdAt      TEXT NOT NULL,
     settledAt      TEXT,
     weekendWindow  TEXT,
-    billing        TEXT
+    billing        TEXT,
+    language       TEXT NOT NULL DEFAULT 'fr' CHECK (language IN ('fr', 'en')),
+    promoCode      TEXT,
+    discountCents  INTEGER NOT NULL DEFAULT 0
   );
   CREATE INDEX IF NOT EXISTS idx_resource_session_orders_held ON resource_session_orders(state, heldUntil);
 `;
