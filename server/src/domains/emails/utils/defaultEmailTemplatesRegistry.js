@@ -635,21 +635,48 @@ const QUOTE_SCHEDULE_NEW = Object.freeze({
   ].join('\n'),
 });
 
+// The choices block as shipped until each link moved under its own option (specs/devis/devis-send-by-email.md rule 6a): the boot step swaps it, verbatim only, for QUOTE_CHOICES_*.
+const QUOTE_CHOICES_PREVIOUS = Object.freeze({
+  fr: [
+    '{{#if offersInstallments}}Deux façons de régler :',
+    '- Option 1 — Paiement intégral : {{quoteFullAmount}} jusqu\'au {{quoteFullDueDate}} (libellé du virement : {{quoteFullReference}})',
+    QUOTE_SCHEDULE_NEW.fr,
+    '{{/if}}{{#if hasFullPaymentLink}}Payer la totalité en ligne : {{fullPaymentLink}}',
+    '{{/if}}{{#if hasDepositInstallmentLink}}Payer l\'acompte en ligne : {{depositInstallmentLink}}',
+    '{{/if}}',
+    BANK_TRANSFER_BLOCK.fr.replace(/\n\n\{\{\/if\}\}$/, '\n{{/if}}'),
+  ].join('\n'),
+  en: [
+    '{{#if offersInstallments}}Two ways to pay:',
+    '- Option 1 — Full payment: {{quoteFullAmount}} due by {{quoteFullDueDate}} (transfer reference: {{quoteFullReference}})',
+    QUOTE_SCHEDULE_NEW.en,
+    '{{/if}}{{#if hasFullPaymentLink}}Pay in full online: {{fullPaymentLink}}',
+    '{{/if}}{{#if hasDepositInstallmentLink}}Pay the deposit online: {{depositInstallmentLink}}',
+    '{{/if}}',
+    BANK_TRANSFER_BLOCK.en.replace(/\n\n\{\{\/if\}\}$/, '\n{{/if}}'),
+  ].join('\n'),
+});
+
+// Each link sits under the option it pays. The template engine has no nested block: consecutive single-level blocks.
 const QUOTE_CHOICES_FR = [
   '{{#if offersInstallments}}Deux façons de régler :',
   '- Option 1 — Paiement intégral : {{quoteFullAmount}} jusqu\'au {{quoteFullDueDate}} (libellé du virement : {{quoteFullReference}})',
-  QUOTE_SCHEDULE_NEW.fr,
   '{{/if}}{{#if hasFullPaymentLink}}Payer la totalité en ligne : {{fullPaymentLink}}',
+  '{{/if}}{{#if offersInstallments}}- Option 2 — En {{quoteInstallmentsCount}} fois :',
+  '{{quoteInstallmentsSchedule}}',
   '{{/if}}{{#if hasDepositInstallmentLink}}Payer l\'acompte en ligne : {{depositInstallmentLink}}',
+  '{{/if}}{{#if offersInstallments}}Pour choisir le paiement en plusieurs fois, réglez simplement l\'acompte avec son libellé, ou dites-le-nous.',
   '{{/if}}',
   BANK_TRANSFER_BLOCK.fr.replace(/\n\n\{\{\/if\}\}$/, '\n{{/if}}'),
 ].join('\n');
 const QUOTE_CHOICES_EN = [
   '{{#if offersInstallments}}Two ways to pay:',
   '- Option 1 — Full payment: {{quoteFullAmount}} due by {{quoteFullDueDate}} (transfer reference: {{quoteFullReference}})',
-  QUOTE_SCHEDULE_NEW.en,
   '{{/if}}{{#if hasFullPaymentLink}}Pay in full online: {{fullPaymentLink}}',
+  '{{/if}}{{#if offersInstallments}}- Option 2 — {{quoteInstallmentsCount}} instalments:',
+  '{{quoteInstallmentsSchedule}}',
   '{{/if}}{{#if hasDepositInstallmentLink}}Pay the deposit online: {{depositInstallmentLink}}',
+  '{{/if}}{{#if offersInstallments}}To choose the instalments, simply pay the deposit with its reference, or let us know.',
   '{{/if}}',
   BANK_TRANSFER_BLOCK.en.replace(/\n\n\{\{\/if\}\}$/, '\n{{/if}}'),
 ].join('\n');
@@ -1198,7 +1225,7 @@ const DEFAULT_TEMPLATES = Object.freeze([
   }),
   Object.freeze({
     stableKey: 'site_quote',
-    name:      'Devis envoyé suite à une demande du site',
+    name:      'Devis',
     subject:   SITE_QUOTE_SUBJECT,
     body:      SITE_QUOTE_BODY,
     subjectEn: SITE_QUOTE_SUBJECT_EN,
@@ -1290,6 +1317,9 @@ const PRE_TRANSFER_BODIES = Object.freeze({
 });
 
 module.exports = {
+  QUOTE_CHOICES_PREVIOUS,
+  QUOTE_CHOICES_FR,
+  QUOTE_CHOICES_EN,
   QUOTE_SCHEDULE_OLD,
   QUOTE_SCHEDULE_PREVIOUS,
   QUOTE_SCHEDULE_NEW,

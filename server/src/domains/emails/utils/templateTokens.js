@@ -19,7 +19,7 @@ const { OUTSIDE_STAY_TEMPLATE_KEYS } = require('./outsideMailTemplates');
  * named by what it is for, with its « Quand » (rule 44, UI/UX review 2026-10-18 decision 12).
  */
 const SECTIONS = Object.freeze([
-  { id: 'quote', title: 'Devis du site', when: 'Envoyé 15 minutes après une demande faite sur le site', stableKeys: ['site_quote'] },
+  { id: 'quote', title: 'Devis', when: 'Envoyé 15 minutes après une demande faite sur le site, ou depuis la fiche d’un devis', stableKeys: ['site_quote'] },
   { id: 'confirmation', title: 'Confirmation', when: 'Envoyé à la réservation', stableKeys: ['reservation_confirmation'] },
   { id: 'payment', title: 'Demandes de paiement', when: 'Envoyées à la demande et aux échéances', stableKeys: ['deposit_request', 'deposit_reminder', 'full_request', 'balance_request', 'balance_reminder', 'installment_request', 'installment_upcoming', 'installment_overdue'] },
   { id: 'dates-taken', title: 'Dates plus disponibles', when: 'Envoyé quand les dates sont prises', stableKeys: ['dates_unavailable_notice'] },

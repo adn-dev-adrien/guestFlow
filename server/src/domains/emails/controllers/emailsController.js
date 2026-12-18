@@ -319,7 +319,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     if (template.stableKey === SITE_QUOTE_KEY) {
       const siteQuote = require('../utils/siteQuoteMail');
       // Rule 5 — preview and send judge the same: a mail that cannot leave shows why, and « Envoyer » is off.
-      siteQuoteRefusal = siteQuote.siteQuoteRefusal(graph.reservation, graph.client, localTodayIso());
+      siteQuoteRefusal = siteQuote.siteQuoteRefusal(graph.reservation, graph.client, localTodayIso(), { manual: true });
       const stored = extra.paymentLink || null;
       // Rule 14f — nothing is minted by a preview: the link only the send will create is shown as a placeholder.
       const type = stored ? stored.type : (extra.atSend ? null : siteQuote.canMint(reservationId));
@@ -449,7 +449,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     const siteQuote = isSiteQuote ? require('../utils/siteQuoteMail') : null;
     if (isSiteQuote) {
       const row = siteQuote.loadRow(reservationId);
-      const closed = siteQuote.siteQuoteRefusal(row, siteQuote.loadClient(row), localTodayIso());
+      const closed = siteQuote.siteQuoteRefusal(row, siteQuote.loadClient(row), localTodayIso(), { manual: true });
       if (closed) return res.status(closed.httpStatus).json({ error: closed.error, message: closed.message });
     }
 
@@ -602,7 +602,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       // Rule 14d — a quote the operator sent is an operator act: the request is no longer « untouched » (not rewritten by a later request, not purged).
       if (isSiteQuote) {
         require('../ports/devis').markOperatorSeen(Number(reservationId));
-        siteQuote.recordSent(Number(reservationId));
+        siteQuote.markSent(Number(reservationId));
       }
       return res.json({ ok: true, emailLogId: row.id, sentAt: row.sentAt });
     } catch (err) {

@@ -27,13 +27,14 @@ const { emailAmount } = require('../../../shared/emailMoney');
 const STABLE_KEY = 'site_quote';
 
 // The open states of a devis a visitor can still act on: a converted one is a stay now (rule 5).
-function ineligibleReason({ row, client, todayIso }) {
+// `manual`: the operator sends it from the fiche (devis-send-by-email rules 12-13): a devis typed in the app, or already sent, is theirs to mail.
+function ineligibleReason({ row, client, todayIso, manual = false }) {
   if (!row) return 'missing';
   if (row.kind !== 'devis') return 'not-devis';
-  if (row.requestOrigin !== 'public') return 'not-public';
+  if (!manual && row.requestOrigin !== 'public') return 'not-public';
   if (row.convertedReservationId || row.devisStatus === 'converted') return 'converted';
   // Rule 5 — the operator already handled it (sent or accepted it by hand): the visitor is no longer waiting for this mail.
-  if (row.devisStatus === 'sent' || row.devisStatus === 'accepted') return 'handled';
+  if (!manual && (row.devisStatus === 'sent' || row.devisStatus === 'accepted')) return 'handled';
   if (isDevisExpired(row.validUntil, todayIso)) return 'expired';
   if (!client || !String(client.email || '').trim()) return 'no-email';
   return null;
@@ -56,10 +57,12 @@ const REFUSAL_MESSAGES = {
  * another stay took. `needsAddress` is the automatic mode's (the manual send lets the operator type an address).
  * → { reason, httpStatus: 409, error: 'SITE_QUOTE_CLOSED', message } or null.
  */
-function siteQuoteRefusal(row, client, todayIso, { needsAddress = false } = {}) {
-  let reason = ineligibleReason({ row, client, todayIso });
+function siteQuoteRefusal(row, client, todayIso, { needsAddress = false, manual = false } = {}) {
+  let reason = ineligibleReason({ row, client, todayIso, manual });
   if (reason === 'no-email' && !needsAddress) reason = null;
-  if (!reason && require('../../payments/utils/publicDevisPaymentLink').payRefusal(row)) reason = 'dates-unavailable';
+  // A send by hand grants the stay-rule exceptions (devis-send-by-email rule 10): only availability is judged.
+  const pay = require('../../payments/utils/publicDevisPaymentLink');
+  if (!reason && (manual ? pay.availabilityRefusal(row) : pay.payRefusal(row))) reason = 'dates-unavailable';
   return reason ? { reason, httpStatus: 409, error: 'SITE_QUOTE_CLOSED', message: REFUSAL_MESSAGES[reason] } : null;
 }
 
@@ -111,15 +114,25 @@ function recordSent(devisId) {
   return require('../ports/devis').recordOfferSnapshot(Number(devisId));
 }
 
+/** devis-send-by-email rule 11 — the operator's mail left: the devis is « Envoyé » (and its offer recorded). An accepted devis keeps its status. */
+function markSent(devisId) {
+  const row = loadRow(devisId);
+  if (row && row.devisStatus === 'accepted') return recordSent(devisId);
+  return require('../ports/devis').markSent(Number(devisId));
+}
+
 // The plan of the site's « Payer » for this devis, or null when no link can be had right now: no provider, a stay that can
 // no longer be paid, or a quote the prepaid money already covers (that one is confirmed on the site, never by a mail).
+// A devis typed in the app (devis-send-by-email rules 8, 10): the link is the one the fiche's request asks for (acompte when the
+// devis carries one), and the stay rules are not judged. A website devis keeps the website's plan.
 function planOf(row) {
   const paymentProviders = require('../../payments/utils/paymentProviders');
   const provider = paymentProviders.declared();
   if (!provider || !row || row.kind !== 'devis') return null;
   const pay = require('../../payments/utils/publicDevisPaymentLink');
-  if (pay.payRefusal(row)) return null;
-  const plan = pay.planFor(row);
+  const appTyped = row.requestOrigin !== 'public';
+  if (appTyped ? pay.availabilityRefusal(row) : pay.payRefusal(row)) return null;
+  const plan = pay.planOfRow(row);
   return plan.covered ? null : { plan, provider, pay };
 }
 
@@ -209,7 +222,7 @@ function alreadySent(devisId, { templatesModel, logModel } = {}) {
 // promises no link and asks for no reply.
 function coveredByPrepaid(devisId) {
   const row = loadRow(devisId);
-  return Boolean(row && row.kind === 'devis' && require('../../payments/utils/publicDevisPaymentLink').planFor(row).covered);
+  return Boolean(row && row.kind === 'devis' && require('../../payments/utils/publicDevisPaymentLink').planOfRow(row).covered);
 }
 
 // What the link the mail shows charges, in euros: the minted one's, else what the send would mint (a preview's placeholder).
@@ -372,5 +385,5 @@ function pruneQueue(deps = {}) {
 }
 
 module.exports = {
-  STABLE_KEY, AUTO_MAILS_PER_ADDRESS_PER_DAY, ineligibleReason, siteQuoteRefusal, textCarriesLink, loadRow, loadClient, languageOf, langOf, pdfOf, recordSent, canMint, canMintInstallmentDeposit, resolveLink, retireMismatchedLinks, alreadySent, contextExtras, deliver, defaultDeps, dispatch, pruneQueue, sendable, autoSends,
+  STABLE_KEY, AUTO_MAILS_PER_ADDRESS_PER_DAY, ineligibleReason, siteQuoteRefusal, textCarriesLink, loadRow, loadClient, languageOf, langOf, pdfOf, recordSent, markSent, canMint, canMintInstallmentDeposit, resolveLink, retireMismatchedLinks, alreadySent, contextExtras, deliver, defaultDeps, dispatch, pruneQueue, sendable, autoSends,
 };

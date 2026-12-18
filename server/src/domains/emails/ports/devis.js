@@ -5,6 +5,8 @@
  *       `devis/models/devisModel.js`: the stored quote and its priced figures
  *   generateDevisPdf(devis, settings, quote)
  *       `devis/utils/devisPdf.js`: the quote's PDF
+ *   markSent(devisId)
+ *       `devis/models/devisModel.js` updateStatus(id, 'sent'): the quote the operator mailed is « Envoyé », its offer recorded
  *   recordOfferSnapshot(devisId) / retireLinks(devisId, links) / markOperatorSeen(reservationId)
  *       `devis/models/devisModel.js`: the offer the guest now holds, the payment links withdrawn, the operator having seen the quote
  * `db/bootstrap.js` (a composition root) wires it, lazily: nothing of the domain above is loaded until a function is called, and an
@@ -28,5 +30,6 @@ module.exports = {
   generateDevisPdf: (...args) => wired().generateDevisPdf(...args),
   recordOfferSnapshot: (...args) => wired().recordOfferSnapshot(...args),
   retireLinks: (...args) => wired().retireLinks(...args),
+  markSent: (...args) => wired().markSent(...args),
   markOperatorSeen: (...args) => wired().markOperatorSeen(...args),
 };
