@@ -71,7 +71,7 @@ if (requirePlugins(['hourly-resources'])) {
     assert.equal(orderOf('guest1@example.test').billing, null);
   });
 
-  test('rule 6 — a new client carries the typed address; a known client with another address has it replaced, the number and the legacy line emptied, and the change is traced', async () => {
+  test('rule 6 — a new client carries the typed address; a known client with another address has it replaced (number emptied, the one-line address set to the street), the change traced, and the same address again writes nothing', async () => {
     await confirm({ billing: ADDRESS });
     const order = fx.db.prepare('SELECT * FROM resource_session_orders ORDER BY id DESC').get();
     assert.equal(service.paid({ ref: order.ref, linkId: 1, amountCents: order.dueCents }).effect, 'session-booked');
@@ -84,10 +84,17 @@ if (requirePlugins(['hourly-resources'])) {
     const second = fx.db.prepare('SELECT * FROM resource_session_orders ORDER BY id DESC').get();
     service.paid({ ref: second.ref, linkId: 2, amountCents: second.dueCents });
     const replaced = clientOf('known@example.test');
-    assert.deepEqual([replaced.streetNumber, replaced.street, replaced.postalCode, replaced.city, replaced.address], ['', '12 Chemin du lac', '1000', 'Bruxelles', '']);
+    assert.deepEqual([replaced.streetNumber, replaced.street, replaced.postalCode, replaced.city, replaced.address], ['', '12 Chemin du lac', '1000', 'Bruxelles', '12 Chemin du lac']);
     const history = fx.db.prepare('SELECT source, changesJson FROM client_history WHERE clientId = ? ORDER BY id DESC').get(replaced.id);
     assert.match(history.changesJson, /Bruxelles/);
+    assert.match(history.changesJson, /12 Chemin du lac/);
     assert.match(history.source, /Réservation en ligne/);
+    const lines = () => fx.db.prepare('SELECT COUNT(*) AS n FROM client_history WHERE clientId = ?').get(replaced.id).n;
+    const before = lines();
+    await confirm({ email: 'known@example.test', firstName: 'Paul', lastName: 'Martin', billing: { ...ADDRESS, street: '12 chemin du Lac', country: 'BE', postcode: '1000', city: 'Bruxelles' } });
+    const third = fx.db.prepare('SELECT * FROM resource_session_orders ORDER BY id DESC').get();
+    service.paid({ ref: third.ref, linkId: 5, amountCents: third.dueCents });
+    assert.equal(lines(), before);
   });
 
   test('rule 7 — the country is stored on the booking; a booking without one has none (the invoice then says FR)', async () => {
@@ -124,5 +131,16 @@ if (requirePlugins(['hourly-resources'])) {
       return calls.map((request) => [request.client.countryCode, request.client.street]);
     };
     assert.deepEqual([await countryOf('BE'), await countryOf(null)], [[['BE', '']], [['FR', '']]]);
+  });
+
+  test('rule 7 — the country is part of the Qonto client identity: a Belgian booking never reuses the French client of the same address; a French one keeps the digest it had', () => {
+    const { seed, book } = require('../plugins/hourly-resources/tests/standaloneBookingFixture');
+    const { model, resourceId, db } = seed();
+    const id = book(model, resourceId);
+    const french = model.invoiceBasis(id).clientIdentity;
+    db.prepare("UPDATE resource_bookings SET billingCountry = 'FR' WHERE id = ?").run(id);
+    assert.equal(model.invoiceBasis(id).clientIdentity, french);
+    db.prepare("UPDATE resource_bookings SET billingCountry = 'BE' WHERE id = ?").run(id);
+    assert.notEqual(model.invoiceBasis(id).clientIdentity, french);
   });
 }

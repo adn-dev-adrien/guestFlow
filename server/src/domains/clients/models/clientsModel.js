@@ -454,14 +454,15 @@ function createModel(database) {
           sets.lastName = lastName;
         }
       }
-      // Session-booking-billing-address rule 6 — the address the guest typed REPLACES the record's; the number and the legacy line are emptied so the invoice reads one street.
+      // Session-booking-billing-address rule 6 — the address the guest typed REPLACES the record's: the number emptied, the one-line `address` set to the street
+      // (the client form's convention, and the column the client history traces).
       const street = address ? sentenceCase(address.street) : '';
       const postalCode = address ? String(address.postcode || '').trim() : '';
       const city = address ? sentenceCase(address.city) : '';
       if (street && postalCode && city) {
         const same = [['street', street], ['postalCode', postalCode], ['city', city]].every(([k, v]) => String(before[k] || '') === v)
-          && !String(before.streetNumber || '').trim() && !String(before.address || '').trim();
-        if (!same) Object.assign(sets, { street, postalCode, city, streetNumber: '', address: '' });
+          && !String(before.streetNumber || '').trim() && String(before.address || '') === street;
+        if (!same) Object.assign(sets, { street, postalCode, city, streetNumber: '', address: street });
       }
       const columns = Object.keys(sets);
       if (columns.length === 0) return before;

@@ -147,9 +147,9 @@ const FROZEN_FIELDS = ['date', 'startTime', 'endTime', 'offeredMinutes', 'client
 const FROZEN_MESSAGE = 'Facturée : à annuler dans Qonto avant de modifier.';
 const isFrozen = (row) => Boolean(row && row.qontoInvoiceId) && !row.invoiceCancelledAt;
 
-/** Rule 50 — what a Qonto client was created with (name, billing address), as one comparable digest. */
+/** Rule 50 — what a Qonto client was created with (name, billing address, country: session-booking-billing-address rule 7; a French one keeps its digest), as one comparable digest. */
 const qontoClientIdentity = (who) => crypto.createHash('sha256')
-  .update(JSON.stringify([who.lastName, who.firstName, who.street, who.postcode, who.city, 'FR']))
+  .update(JSON.stringify([who.lastName, who.firstName, who.street, who.postcode, who.city, who.countryCode || 'FR']))
   .digest('hex');
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -884,7 +884,8 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     const person = { firstName: (client && client.firstName) || '', lastName: (client && (client.lastName || client.firstName)) || 'Client' };
     // Rule 50 — a Qonto client is reused only for the identity it was created with: this booking's own (a re-issue),
     // else, for a guest of the clients directory, the one an earlier invoice of his made.
-    const clientIdentity = qontoClientIdentity({ ...person, ...address });
+    const countryCode = text(row.billingCountry) || 'FR';
+    const clientIdentity = qontoClientIdentity({ ...person, ...address, countryCode });
     const sameIdentity = row.qontoClientId && row.qontoClientIdentity === clientIdentity ? row.qontoClientId : null;
     const knownQontoClient = !sameIdentity && row.clientId
       ? (database.prepare(`SELECT qontoClientId FROM resource_bookings WHERE clientId = ? AND qontoClientId IS NOT NULL
@@ -896,7 +897,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
       breakdown,
       clientIdentity,
       // Session-booking-billing-address rule 7 — the country the guest typed on the site; a booking without one is French.
-      countryCode: text(row.billingCountry) || 'FR',
+      countryCode,
       who: { ...person, clientId: sameIdentity || knownQontoClient || null, ...address },
     };
   }

@@ -114,6 +114,24 @@ test('rule 4a — a French postcode fills an empty city with its only commune, o
   expect(fetchMock).toHaveBeenCalledTimes(4);
 });
 
+test('rule 4a — a city the page suggested goes when the country or the postcode no longer gives it; another country asks nothing', async () => {
+  const fetchMock = lookup({ 75001: [{ nom: 'Paris' }] });
+  vi.stubGlobal('fetch', fetchMock);
+  setup();
+  await screen.findByText('Réserver une séance');
+  await pickSlot('10:00');
+  const [, postcode, city] = groupInputs();
+  fireEvent.input(postcode, { target: { value: '75001' } });
+  await waitFor(() => expect(city.value).toBe('Paris'));
+  fireEvent.change(group().querySelector('select'), { target: { value: 'BE' } });
+  expect(city.value).toBe('');
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  fireEvent.change(group().querySelector('select'), { target: { value: 'FR' } });
+  await waitFor(() => expect(city.value).toBe('Paris'));
+  fireEvent.input(postcode, { target: { value: '7500' } });
+  expect(city.value).toBe('');
+});
+
 test('rule 4a — the gift voucher form shares the group and its city lookup', async () => {
   vi.stubGlobal('fetch', lookup({ 75001: [{ nom: 'Paris' }] }));
   document.body.innerHTML = '<div data-gf-gift-voucher></div>';

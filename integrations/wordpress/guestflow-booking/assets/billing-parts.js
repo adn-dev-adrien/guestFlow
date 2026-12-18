@@ -63,11 +63,16 @@
       names.innerHTML = '';
       cities.forEach(function (c) { names.appendChild(GF.el('option', { value: c })); });
     }
+    // A city the page wrote for a postcode or a country no longer typed goes; one typed by hand stays.
+    function dropSuggested() {
+      if (suggested && inputs.city.value.trim() === suggested) inputs.city.value = '';
+      suggested = '';
+    }
     function lookup() {
       seq += 1;
       var mine = seq;
       var code = inputs.postcode.value.trim();
-      if (inputs.country.value !== 'FR' || !/^\d{5}$/.test(code) || typeof window.fetch !== 'function') { offer([]); return; }
+      if (inputs.country.value !== 'FR' || !/^\d{5}$/.test(code) || typeof window.fetch !== 'function') { offer([]); dropSuggested(); return; }
       var ctl = typeof AbortController === 'function' ? new AbortController() : null;
       var timer = setTimeout(function () { if (ctl) ctl.abort(); }, LOOKUP_TIMEOUT_MS);
       window.fetch(LOOKUP_URL + code, ctl ? { signal: ctl.signal } : {}).then(function (res) {
@@ -80,7 +85,7 @@
         var typed = inputs.city.value.trim();
         var mayWrite = !typed || typed === suggested;
         if (found.length === 1 && mayWrite) { inputs.city.value = found[0]; suggested = found[0]; opts.setError(KEYS.city, ''); }
-        else if (found.length > 1 && typed === suggested && found.indexOf(typed) === -1) { inputs.city.value = ''; suggested = ''; }
+        else if (typed === suggested && found.indexOf(typed) === -1) dropSuggested();
       }).catch(function () { clearTimeout(timer); });
     }
     inputs.postcode.addEventListener('input', lookup);

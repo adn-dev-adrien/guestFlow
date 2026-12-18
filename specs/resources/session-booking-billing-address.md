@@ -59,11 +59,17 @@ look as the voucher form. Name and first name are not asked again: the contact f
    gift voucher plus a paid part (`POST /gift-vouchers/use/confirm`).
 6. **The client record carries the address** _(arbitrage A, Adrien 2026-12-18: replace)_. When the booking finds or makes
    its client (`outside-booking-client-record` rules 11-12), the typed street, postcode and city replace the record's
-   (`street`, `postalCode`, `city`; `streetNumber` and the legacy `address` emptied so the invoice reads one street).
-   The change is traced in the client history like the rename (« Site · bain nordique »).
+   (`street`, `postalCode`, `city`; `streetNumber` emptied and the one-line `address` set to the street, the client
+   form's convention, so the invoice reads one street). The change is traced in the client history like the rename,
+   the new street included; the same address typed again writes nothing.
 7. **The country** _(arbitrage B, Adrien 2026-12-18: asked)_ is stored on the booking (`resource_bookings.billingCountry`,
    existing column) and the invoice sends it as Qonto's `country_code` instead of the fixed `FR`. A booking without
-   one stays `FR`.
+   one stays `FR`. The country is part of the identity a Qonto client is reused for (`resource-booking-pricing-and-invoicing`
+   rule 50): a Belgian booking never reuses the French client of the same address; a French identity keeps its digest.
+7a. **The WordPress proxy relays `billing`** (`class-gf-rest-proxy.php` `voucher_fields`, type `billing`: strings of
+   the five known keys only) on the session confirm, the voucher use confirm **and the gift voucher order**. Found in
+   review (2026-12-18): the proxy dropped it, so since `sale-invoice-billing-address` the vouchers bought on the site
+   reached GuestFlow without their address too.
 8. The rest is unchanged: the invoice is issued at payment and joins the confirmation within 30 s
    (`sale-invoice-billing-address` rules 11-13); a missing field still goes as « . ».
 
@@ -98,6 +104,7 @@ look as the voucher form. Name and first name are not asked again: the contact f
 | WordPress connector | `integrations/wordpress/guestflow-booking/blocks/gift-voucher/view.js` | T | Builds its group from `integrations/wordpress/guestflow-booking/assets/billing-parts.js` (keeps its name field); gains the city lookup. |
 | WordPress connector | `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | T | Registers `integrations/wordpress/guestflow-booking/assets/billing-parts.js` as a dependency of both blocks. |
 | WordPress connector | `integrations/wordpress/guestflow-booking/blocks/session-booking/view.js` | T | « Facturation » group, shown when due > 0, hints, `BILLING_INVALID` under its field, `billing` in both bodies. |
+| WordPress connector | `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` | T | Relays `billing` to the three routes (rule 7a). |
 | WordPress connector | `integrations/wordpress/guestflow-booking/assets/style.css` | T | Reuses the voucher's `.gf-gv-billing` / postcode-city row. |
 
 No GuestFlow screen changes: the address shows in the client card as any address.
@@ -106,7 +113,7 @@ No GuestFlow screen changes: the address shows in the client card as any address
 
 | Method | Path | Change |
 |---|---|---|
-| POST | `/sessions/confirm` (public) | Body gets `billing: { street, postcode, city, country }`; `400 { error: { code: 'BILLING_INVALID', details: [{ field: 'billing.postcode' }] } }`. |
+| POST | `/sessions/confirm` (public) | Body gets `billing: { street, postcode, city, country }`; `422 { error: { code: 'BILLING_INVALID', details: [{ field: 'billing.postcode' }] } }`. |
 | POST | `/gift-vouchers/use/confirm` (public) | Same, when the part to pay is positive. |
 
 ## 5. Data model
@@ -128,13 +135,14 @@ refusals, the group hidden when a voucher covers everything, desktop and 390 px.
 - `readBilling` with `name: false`: France postcode refused at 4 digits, Belgique « 1000 » accepted, 201 characters refused.
 - `/sessions/confirm` with due > 0 and no `billing` field at all → accepted (old connector); with an incomplete one → `BILLING_INVALID` + field.
 - A voucher covering everything: `billing` not required.
-- New client → address stored; known client with another address → replaced and traced.
+- New client → address stored; known client with another address → replaced, the new street in the history; the same address again → no history line.
+- The country changes the Qonto client identity; FR keeps the old digest.
 - Invoice request: `countryCode` = `BE` for a Belgian booking, `FR` without one.
 - The voucher form's existing tests still pass on the moved module.
 
 ### Manual UI verification
 
-- Connector tests (`client/src/__tests__/wordpress-session-booking.billing-address.test.js`): group shown / hidden, hints, refusal, voucher covering everything, city lookup on both forms.
+- Connector tests (`client/src/__tests__/wordpress-session-booking.billing-address.test.js`): group shown / hidden, hints, refusal, voucher covering everything, city lookup on both forms, a suggested city withdrawn when the country or the postcode changes; `client/src/__tests__/wordpress-proxy.billing.test.js`: the proxy relays `billing` (rule 7a).
 - Site form at 390 px and 1280 px, FR and EN: group visible, postcode refused with France, accepted with Belgique.
 - Voucher code covering everything: group hidden; add a paid add-on: group shown.
 - Postcode 74300 (several communes): suggestions offered; 75001: « Paris » filled; a city typed first is kept; Belgique: no lookup; API unreachable (offline): free typing, no error. Same on the gift voucher form.
