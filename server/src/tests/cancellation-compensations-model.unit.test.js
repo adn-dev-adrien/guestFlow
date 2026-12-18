@@ -1,36 +1,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb } = require('./testDb');
 
 const compensationsModel = require('../domains/reservations/models/cancellationCompensationsModel');
 
 // Pins the lifecycle of a cancellation compensation (specs/payments/cancellation-compensation.md §3.1, §5):
 // pending is editable and invisible to accounting, received is frozen and booked at its date.
-
-const DDL = `
-  CREATE TABLE cancellation_compensations (
-    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
-    cancellationAlertId INTEGER UNIQUE,
-    reservationId       INTEGER,
-    propertyId          INTEGER,
-    propertyName        TEXT    NOT NULL DEFAULT '',
-    platform            TEXT    NOT NULL DEFAULT '',
-    clientFirstName     TEXT    NOT NULL DEFAULT '',
-    clientLastName      TEXT    NOT NULL DEFAULT '',
-    startDate           TEXT,
-    endDate             TEXT,
-    cancelledStayAmount REAL,
-    expectedAmount      REAL    NOT NULL DEFAULT 0,
-    expectedDate        TEXT,
-    receivedAmount      REAL,
-    receivedDate        TEXT,
-    status              TEXT    NOT NULL DEFAULT 'pending',
-    origin              TEXT    NOT NULL DEFAULT 'platform',
-    notes               TEXT    NOT NULL DEFAULT '',
-    createdAt           TEXT    NOT NULL DEFAULT (datetime('now')),
-    updatedAt           TEXT    NOT NULL DEFAULT (datetime('now'))
-  );
-`;
 
 const DRAFT = {
   propertyName: 'Le Lodge',
@@ -46,8 +21,7 @@ const DRAFT = {
 };
 
 function freshModel() {
-  const db = new Database(':memory:');
-  db.exec(DDL);
+  const db = testDb();
   return { db, model: compensationsModel.buildModel(db) };
 }
 

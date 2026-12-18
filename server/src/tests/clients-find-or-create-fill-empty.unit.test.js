@@ -2,20 +2,11 @@
 // are filled from the payload, the first / last name typed replace the record's when they differ (case, accents and spacing ignored), nothing else is written; without `fillEmpty` the record is returned as it is.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb } = require('./testDb');
 const clientsModel = require('../domains/clients/models/clientsModel');
 
 function fresh() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE clients (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, lastName TEXT NOT NULL, firstName TEXT NOT NULL, streetNumber TEXT DEFAULT '', street TEXT DEFAULT '', postalCode TEXT DEFAULT '', city TEXT DEFAULT '',
-      address TEXT DEFAULT '', phone TEXT DEFAULT '', email TEXT DEFAULT '', notes TEXT DEFAULT '', emailLanguage TEXT NOT NULL DEFAULT 'fr', postStayEmailsDisabled INTEGER NOT NULL DEFAULT 0,
-      createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT DEFAULT (datetime('now'))
-    );
-    CREATE TABLE client_history (id INTEGER PRIMARY KEY AUTOINCREMENT, clientId INTEGER NOT NULL, eventType TEXT NOT NULL DEFAULT 'update', source TEXT NOT NULL DEFAULT '', actor TEXT,
-      changesJson TEXT NOT NULL DEFAULT '[]', createdAt TEXT DEFAULT (datetime('now')));
-  `);
+  const db = testDb();
   return clientsModel.create(db);
 }
 const base = { firstName: 'Anne', lastName: 'Durand', email: 'anne@example.test' };
