@@ -43,10 +43,13 @@ test('rule 1 — a processor lacking a member fails the registration', () => {
   assert.throws(() => createContext('neat', {}).quotePostProcessor(processor({ priceLive: undefined })), /lacks "priceLive"/);
 });
 
-test('rule 1 — one processor per output key', () => {
+test('rule 1 — a second declaration is kept: the first LIVE processor is the one used', () => {
   live(['neat', 'other-insurer']);
   createContext('neat', {}).quotePostProcessor(processor());
-  assert.throws(() => createContext('other-insurer', {}).quotePostProcessor(processor({ id: 'other' })), /already declared by neat/);
+  createContext('other-insurer', {}).quotePostProcessor(processor({ id: 'other' }));
+  assert.equal(quotePostProcessors.declared().id, 'neat');
+  registry.configure({ isActive: (id) => id === 'other-insurer' });
+  assert.equal(quotePostProcessors.declared().id, 'other');
 });
 
 test('rule 2 — saves read the sync price, previews the live one; the engine re-runs with it', async () => {

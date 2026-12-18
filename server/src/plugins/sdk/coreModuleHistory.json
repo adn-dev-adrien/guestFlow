@@ -731,6 +731,7 @@
       "modules": [],
       "names": {
         "quotePostProcessors": [
+          "anotherLive",
           "insuranceOffer"
         ]
       }

@@ -1,1 +1,2 @@
 - `coreModule('quotePostProcessors').insuranceOffer` added (the ready processor's optional `offer()`: percentage and notice link of the public insurance block), and an optional `offer()` member on the object passed to `ctx.quotePostProcessor`.
+- `coreModule('quotePostProcessors').anotherLive(id)` added, and `ctx.quotePostProcessor` no longer refuses a second declaration: each record keeps its own processor and the core uses the first live one.

@@ -493,6 +493,7 @@
   ],
   "quotePostProcessors": [
     "active",
+    "anotherLive",
     "applyLive",
     "applySync",
     "buildQuoteSnapshot",

@@ -48,22 +48,15 @@ function register(ctx) {
         logger: { log: ctx.log.info, warn: ctx.log.warn, error: ctx.log.error },
         pluginActive: ctx.isLive,
         passLock,
-        otherInsurancePlugin: () => !processorDeclared,
+        otherInsurancePlugin: () => sdk.coreModule('quotePostProcessors').anotherLive(id),
       });
     }
     return built;
   };
 
   // Rules 8-12 — the insurance unit price of a quote, and the offer the site shows before the dates.
-  // The core keeps one processor: with another insurance plugin live (Neat), Meetch still registers its card and its
-  // routes, never prices, and the card says so.
-  let processorDeclared = true;
-  try {
-    ctx.quotePostProcessor(createInsuranceProcessor({ settings: store, cacheModel: subscriptions, buildClient: buildMeetchClient }));
-  } catch (err) {
-    processorDeclared = false;
-    ctx.log.warn(`[meetch] ${err.message}`);
-  }
+  // The core prices with the first LIVE processor: next to a live Neat, whichever registered first wins.
+  ctx.quotePostProcessor(createInsuranceProcessor({ settings: store, cacheModel: subscriptions, buildClient: buildMeetchClient }));
 
   ctx.pushChannel({ key: 'meetch', label: 'Souscriptions Meetch' });
   ctx.mount('/api/meetch', buildRouter(controller));

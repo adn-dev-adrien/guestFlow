@@ -25,6 +25,11 @@ function declared() {
   return record ? record.quotePostProcessor : null;
 }
 
+// A live plugin other than `id` that declares a processor (Meetch's card warns about it).
+function anotherLive(id) {
+  return registry.all().some((r) => r.id !== id && r.quotePostProcessor && registry.isLive(r.id));
+}
+
 function active() {
   const processor = declared();
   if (!processor) return null;
@@ -160,5 +165,5 @@ async function applyLive({ engineInput, quote, calculate, logger = console }) {
 }
 
 module.exports = {
-  declared, active, insuranceOffered, dynamicInsurance, insuranceOffer, livePrice, syncPrice, applySync, applyLive, buildQuoteSnapshot, snapshotFor,
+  declared, active, anotherLive, insuranceOffered, dynamicInsurance, insuranceOffer, livePrice, syncPrice, applySync, applyLive, buildQuoteSnapshot, snapshotFor,
 };

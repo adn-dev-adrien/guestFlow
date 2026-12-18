@@ -237,13 +237,12 @@ function createContext(id, {
       record.paymentProvider = provider;
     },
     // The quote post-processor (specs/plugins/plugins-phase-3b-neat.md rule 1): its single output is the
-    // cancellation insurance unit price, so at most one per instance.
+    // cancellation insurance unit price. Every bundled plugin registers, installed or not: each record keeps its own
+    // processor and the core uses the first LIVE one (`quotePostProcessors.declared`).
     quotePostProcessor(processor) {
       PROCESSOR_MEMBERS.forEach((m) => {
         if (processor == null || processor[m] == null) throw new Error(`${prefix} quote post-processor lacks "${m}"`);
       });
-      const other = registry.all().find((r) => r.id !== id && r.quotePostProcessor);
-      if (other) throw new Error(`${prefix} the cancellation insurance price is already declared by ${other.id}`);
       record.quotePostProcessor = processor;
     },
     // The price-line contributor (specs/plugins/plugins-phase-3c-hourly-resources.md rule 1): it prices the

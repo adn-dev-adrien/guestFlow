@@ -184,9 +184,10 @@ is subscribed at Meetch without any manual step once the stay is paid.
   ahead.
 - Environment switched with jobs pending → the pending jobs of the other environment are left as they are and
   never run.
-- `neat` and `meetch` both live → not supported: the SDK refuses a second declaration of the quote post-processor
-  (« already declared by neat »). `meetch` catches it, stays registered (card, routes, job) without pricing, and the
-  card warns « Un autre plugin d'assurance est actif. » (`otherInsurancePlugin`).
+- `neat` and `meetch` both live → the core uses the first LIVE processor in registration order (`neat`); Meetch
+  keeps its card, routes and job, and the card warns « Un autre plugin d'assurance est actif. »
+  (`otherInsurancePlugin` = another plugin with a processor is live right now). A `neat` registered but not
+  installed never blocks Meetch: every bundled plugin registers, so the SDK no longer refuses a second declaration.
 
 ---
 
