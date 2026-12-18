@@ -7,7 +7,7 @@
  * @param {import('better-sqlite3').Database} database
  */
 function prepareBreakfastReads(database) {
-  // Breakfast carries the generic per-day occurrence selection (specs/breakfast-option-planning-card.md): when the reservation's
+  // Breakfast carries the generic per-day occurrence selection (specs/options/breakfast-option-planning-card.md): when the reservation's
   // breakfast option has `cardOccurrences`, the card is driven by the CHECKED days × their hour (not the automatic morning window).
   // The subquery picks the breakfast option's stored occurrences for the reservation.
   const occSelect = `, (SELECT group_concat(ro3.cardOccurrences, char(30)) FROM reservation_options ro3 JOIN read_options o3 ON o3.id = ro3.optionId

@@ -362,10 +362,8 @@ function buildModel(database) {
     if (templateId    != null) { where.push('l.templateId    = ?'); params.push(Number(templateId)); }
     if (status        != null) { where.push('l.status        = ?'); params.push(String(status)); }
     const whereClause = `WHERE ${where.join(' AND ')}`;
-    // `standalone_sales` is created by a boot step, not by `schema.sql` (standaloneSalesSchema.js).
-    const HAS_SALES = Boolean(database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'standalone_sales'").get());
-    const saleJoin = HAS_SALES ? "LEFT JOIN standalone_sales s ON l.saleRef = 'standalone:' || s.id" : '';
-    const outsideColumns = `, l.kind, l.label, l.mailKey, l.ownerPluginId, l.clientLabel, l.placeLabel, l.ficheUrl, l.saleRef${HAS_SALES ? ', s.customerName AS saleCustomerName, s.soldAt AS saleSoldAt' : ''}`;
+    const saleJoin = "LEFT JOIN standalone_sales s ON l.saleRef = 'standalone:' || s.id";
+    const outsideColumns = ', l.kind, l.label, l.mailKey, l.ownerPluginId, l.clientLabel, l.placeLabel, l.ficheUrl, l.saleRef, s.customerName AS saleCustomerName, s.soldAt AS saleSoldAt';
 
     const total = database.prepare(`
       SELECT COUNT(*) AS n
