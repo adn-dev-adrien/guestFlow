@@ -7,6 +7,7 @@ const { applyHygiene, FK_INDEXES, UNIQUE_INDEXES } = require('../db/dbHygiene');
 // Minimal DDL — only the tables touched by the hygiene pass need to exist.
 // Mirrors the columns/types from server/src/database.js so unique constraints
 // + drop column behave identically against an in-memory DB.
+// legacy schema: the hygiene pass is proven on bare tables that lack the indexes it adds; the real schema already holds them.
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
   CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT);
