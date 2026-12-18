@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const { testDb, insertRow, reservation, option } = require('./testDb');
 
 // specs/sas/force-extras-complement-on-platform.md §3 + §7.1.
 // The write-time contract changed (update 2026-06-20): the pricing engine is the single authority for
@@ -11,57 +11,11 @@ const reservationsModel = require('../domains/reservations/models/reservationsMo
 // re-forces by platform. This suite locks that: whatever `inComplement` the line carries is what
 // lands in the DB (contribs nulled when in Complément), on direct AND platform reservations alike.
 
-const DDL = `
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    platform TEXT
-  );
-  CREATE TABLE reservation_options (
-    reservationId INTEGER NOT NULL,
-    optionId INTEGER NOT NULL,
-    quantity REAL DEFAULT 1,
-    unitPrice REAL NOT NULL DEFAULT 0,
-    billedUnits REAL NOT NULL DEFAULT 0,
-    priceType TEXT NOT NULL DEFAULT 'per_stay',
-    totalPrice REAL DEFAULT 0,
-    offered INTEGER NOT NULL DEFAULT 0,
-    inComplement INTEGER NOT NULL DEFAULT 0,
-    acompteContribTtc REAL DEFAULT NULL,
-    soldeContribTtc REAL DEFAULT NULL,
-    PRIMARY KEY (reservationId, optionId)
-  );
-  CREATE TABLE reservation_custom_options (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    reservationId INTEGER NOT NULL,
-    description TEXT NOT NULL,
-    amount REAL NOT NULL DEFAULT 0,
-    offered INTEGER NOT NULL DEFAULT 0,
-    sortOrder INTEGER NOT NULL DEFAULT 0,
-    inComplement INTEGER NOT NULL DEFAULT 0,
-    acompteContribTtc REAL DEFAULT NULL,
-    soldeContribTtc REAL DEFAULT NULL
-  );
-  CREATE TABLE reservation_resources (
-    reservationId INTEGER NOT NULL,
-    resourceId INTEGER NOT NULL,
-    quantity INTEGER NOT NULL DEFAULT 1,
-    unitPrice REAL NOT NULL DEFAULT 0,
-    billedUnits REAL NOT NULL DEFAULT 0,
-    priceType TEXT NOT NULL DEFAULT 'per_stay',
-    totalPrice REAL NOT NULL DEFAULT 0,
-    offered INTEGER NOT NULL DEFAULT 0,
-    inComplement INTEGER NOT NULL DEFAULT 0,
-    acompteContribTtc REAL DEFAULT NULL,
-    soldeContribTtc REAL DEFAULT NULL,
-    PRIMARY KEY (reservationId, resourceId)
-  );
-`;
-
 function freshModel({ platform } = {}) {
-  const db = new Database(':memory:');
-  db.exec(DDL);
-  const stmt = db.prepare('INSERT INTO reservations (id, platform) VALUES (?, ?)');
-  stmt.run(1, platform === undefined ? 'direct' : platform);
+  const db = testDb();
+  reservation(db, { id: 1, platform: platform === undefined ? 'direct' : platform });
+  option(db, { id: 10 });
+  insertRow(db, 'resources', { id: 30, name: 'Ressource' });
   const model = reservationsModel.create(db);
   return { model, db };
 }
