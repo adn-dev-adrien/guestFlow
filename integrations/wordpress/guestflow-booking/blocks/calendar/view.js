@@ -43,7 +43,7 @@
     function draw(blocked) {
       container.innerHTML = '';
       var nav = GF.el('div', { class: 'gf-cal-head' },
-        GF.el('button', { class: 'gf-cal-nav', type: 'button', 'aria-label': GF.t('calPrevMonth'), onClick: function () { base = addMonths(base, -1); load(); } }, '‹'),
+        GF.el('button', { class: 'gf-cal-nav', type: 'button', 'aria-label': GF.t('calPrevMonth'), onClick: function () { var prev = addMonths(base, -1); if (prev >= addMonths(new Date(), 0)) { base = prev; load(); } } }, '‹'),
         GF.el('button', { class: 'gf-cal-nav', type: 'button', 'aria-label': GF.t('calNextMonth'), onClick: function () { base = addMonths(base, 1); load(); } }, '›')
       );
       container.appendChild(nav);
