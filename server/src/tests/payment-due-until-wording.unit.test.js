@@ -2,7 +2,7 @@
 // brings the stored templates to the new wording while leaving an operator's own edit alone.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb, insertRow } = require('./testDb');
 
 const { DEFAULT_TEMPLATES, QUOTE_SCHEDULE_OLD, QUOTE_SCHEDULE_PREVIOUS, QUOTE_SCHEDULE_NEW, QUOTE_CHOICES_FR, QUOTE_CHOICES_EN, QUOTE_CHOICES_PREVIOUS } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 const { datesNotHeldSentence } = require('../domains/emails/utils/datesNotHeldSentence');
@@ -34,10 +34,12 @@ test('no shipped payment template says « avant le » / « before » a payment d
 });
 
 function seed(rows) {
-  const db = new Database(':memory:');
-  db.exec('CREATE TABLE email_templates (id INTEGER PRIMARY KEY, stableKey TEXT, name TEXT, subject TEXT, subjectEn TEXT, body TEXT, bodyEn TEXT)');
-  const insert = db.prepare('INSERT INTO email_templates (stableKey, subject, subjectEn, body, bodyEn) VALUES (?, ?, ?, ?, ?)');
-  for (const r of rows) insert.run(r.stableKey, r.subject, r.subjectEn, r.body, r.bodyEn);
+  const db = testDb();
+  for (const r of rows) {
+    insertRow(db, 'email_templates', {
+      stableKey: r.stableKey, name: r.stableKey, subject: r.subject, subjectEn: r.subjectEn, body: r.body, bodyEn: r.bodyEn, dayOffset: 0,
+    });
+  }
   return db;
 }
 

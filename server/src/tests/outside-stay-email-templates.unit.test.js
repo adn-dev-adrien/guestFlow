@@ -3,7 +3,6 @@
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const registry = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 const { ensureDefaultEmailTemplates } = require('../domains/emails/models/defaultEmailTemplatesSeed');
@@ -13,16 +12,13 @@ const { OUTSIDE_STAY_TEMPLATE_KEYS, AUTOMATIC_KEYS, renderOutsideMail } = requir
 const { displayNameOf, timeline } = require('../domains/emails/utils/emailTimeline');
 const { templateAutoSends, anyTemplateAutoSends } = require('../domains/emails/utils/autoSendPolicy');
 const { renderLikeCore } = require('./outsideMailFixtures');
+const { testDb } = require('./testDb');
 
 const ADDED = ['session_booking_confirmation', 'voucher_use_confirmation', 'voucher_receipt', 'voucher_payment_link'];
 const template = (key) => registry.DEFAULT_TEMPLATES.find((t) => t.stableKey === key);
 
 function seeded() {
-  const db = new Database(':memory:');
-  db.exec(`CREATE TABLE email_templates (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, stableKey TEXT UNIQUE, name TEXT NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL, dayOffset INTEGER NOT NULL,
-    sendMode TEXT NOT NULL DEFAULT 'manual', enabled INTEGER NOT NULL DEFAULT 1, anchor TEXT NOT NULL DEFAULT 'start', subjectEn TEXT NOT NULL DEFAULT '', bodyEn TEXT NOT NULL DEFAULT '',
-    createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT DEFAULT (datetime('now')))`);
+  const db = testDb();
   ensureDefaultEmailTemplates(db, { logger: { log() {} } });
   return db;
 }
