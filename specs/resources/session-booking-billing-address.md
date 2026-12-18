@@ -74,15 +74,21 @@ look as the voucher form. Name and first name are not asked again: the contact f
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | shared | `server/src/shared/billingAddress.js` | C | `readBilling(raw, { name })` moved from `server/src/plugins/gift-vouchers/billing.js`; `name: false` skips the name (session form). |
-| plugin SDK | `server/src/plugins/sdk/index.js` | T | Core module `billingAddress` (SDK minor, `versions.d/` fragment). |
-| plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/billing.js` | T | Deleted; its callers read the core module. |
-| plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/controllers/publicOrdersController.js` (voucher use confirm) | T | Passes `billing` to the session booking; `BILLING_INVALID` refusal. |
-| plugin `hourly-resources` | `server/src/plugins/hourly-resources/publicSessionService.js` | T | `confirm` reads `billing` when `dueCents > 0` (rules 2-3), stores it on the order. |
+| plugin SDK | `server/src/plugins/sdk/index.js` · `server/src/plugins/sdk/coreModules.json` · `server/src/plugins/sdk/coreModuleHistory.json` | T | Core module `billingAddress` (SDK minor, `versions.d/` fragment; recorded under `next`). |
+| plugin `gift-vouchers` | ~~`server/src/plugins/gift-vouchers/billing.js`~~ | T | Deleted; `server/src/plugins/gift-vouchers/offerService.js` reads the core module. |
+| plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/controllers/publicUseController.js` | T | `confirm` passes `billing` on (the `POST /gift-vouchers/use/confirm` controller; `publicOrdersController.js` is the purchase one and is unchanged). |
+| plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/useService.js` | T | `confirm` judges `billing` when the part to pay is positive (`BILLING_INVALID`), keeps it on the use until the bank confirms, hands it to `bookOutside` (rules 2, 3, 5). |
+| plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/models/usesModel.js` · `server/src/plugins/gift-vouchers/migrations.js` | T | `gift_voucher_uses.billing TEXT NULL` (JSON), migration `gift_voucher_uses_billing_v13`: the use is booked later, on the bank's word, so the address must wait on its row. |
+| plugin `gift-vouchers` / `hourly-resources` | `server/src/plugins/gift-vouchers/publicTextsEn.js` · `server/src/plugins/hourly-resources/publicTextsEn.js` | T | `messageOf` accepts a bilingual `{ fr, en }` message (the shared module's refusal). |
+| plugin `hourly-resources` | `server/src/plugins/hourly-resources/publicSessionController.js` | T | `confirm` passes `billing` on. |
+| plugin `hourly-resources` | `server/src/plugins/hourly-resources/publicSessionService.js` | T | `confirm` reads `billing` when `dueCents > 0` (rules 2-3), stores it on the order, hands it to `bookOutside`. |
+| plugin `hourly-resources` | `server/src/plugins/hourly-resources/sessionOrdersModel.js` | T | Stores the order's `billing` (JSON). |
 | plugin `hourly-resources` | `server/src/plugins/hourly-resources/outsideOffer.js` | T | `bookOutside` hands the address to `findOrCreate` and the country to the booking (rules 6-7). |
 | plugin `hourly-resources` | `server/src/plugins/hourly-resources/bookingsModel.js` | T | Invoice basis: `countryCode` from `billingCountry`, else `FR`. |
 | plugin `hourly-resources` | `server/src/plugins/hourly-resources/invoicing.js` | T | `requestOf` / `documentRequestOf` use the basis' country instead of the fixed `FR`. |
-| plugin `hourly-resources` | `server/src/plugins/hourly-resources/migrations.js` | T | Order table column `billing TEXT NULL` (JSON). |
-| domains/clients models | `server/src/domains/clients/models/clientsModel.js` | T | `findOrCreate` / `fillEmpty` accept `address: { street, postcode, city }` (rule 6). |
+| plugin `hourly-resources` | `server/src/plugins/hourly-resources/migrations.js` | T | Order table column `billing TEXT NULL` (JSON), migration `resource_session_orders_billing_v27`. |
+| plugin SDK | `server/src/plugins/sdk/coreServices.js` | T | `clients.findOrCreate(payload, { address })`: a new record carries the address, a reused one has it replaced. |
+| domains/clients models | `server/src/domains/clients/models/clientsModel.js` | T | `fillEmpty` accepts `address: { street, postcode, city }` and replaces the record's (rule 6). |
 
 ### 4.2 Client side and the WordPress connector
 
@@ -106,6 +112,7 @@ No GuestFlow screen changes: the address shows in the client card as any address
 ## 5. Data model
 
 - Session order table: `billing TEXT NULL` (JSON). Existing orders `NULL`.
+- `gift_voucher_uses.billing TEXT NULL` (JSON), same shape; a use is booked on the bank's word, after the confirmation.
 - `clients.street` / `postalCode` / `city` written from the site (rule 6). No new client column.
 - `resource_bookings.billingCountry` written again (existing, nullable).
 
@@ -116,7 +123,7 @@ refusals, the group hidden when a voucher covers everything, desktop and 390 px.
 
 ## 7. Test plan
 
-### Server unit tests (`server/src/tests/session-booking-billing-address.unit.test.js`)
+### Server unit tests (`server/src/tests/session-booking-billing-address.unit.test.js`, and `server/src/plugins/gift-vouchers/tests/voucher-use-billing-address.unit.test.js` for the voucher-use path)
 
 - `readBilling` with `name: false`: France postcode refused at 4 digits, Belgique « 1000 » accepted, 201 characters refused.
 - `/sessions/confirm` with due > 0 and no `billing` field at all → accepted (old connector); with an incomplete one → `BILLING_INVALID` + field.
@@ -127,6 +134,7 @@ refusals, the group hidden when a voucher covers everything, desktop and 390 px.
 
 ### Manual UI verification
 
+- Connector tests (`client/src/__tests__/wordpress-session-booking.billing-address.test.js`): group shown / hidden, hints, refusal, voucher covering everything, city lookup on both forms.
 - Site form at 390 px and 1280 px, FR and EN: group visible, postcode refused with France, accepted with Belgique.
 - Voucher code covering everything: group hidden; add a paid add-on: group shown.
 - Postcode 74300 (several communes): suggestions offered; 75001: « Paris » filled; a city typed first is kept; Belgique: no lookup; API unreachable (offline): free typing, no error. Same on the gift voucher form.
