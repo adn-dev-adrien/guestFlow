@@ -24,12 +24,12 @@ const { roundMoneyStrict } = require('../../../shared/money');
 const { SAS_UPSELL_NAMES, upsellIdsOf, upsellLabelOf } = require('./reservationsModelShared');
 
 function build(ctx) {
-  const { HAS_EXTRA_GUEST_COMPLEMENT, HAS_EXTRA_GUEST_OFFERED, HAS_RCO_LINE_ID, HAS_RCO_QUANTITY, HAS_RCO_SAS_LINE_KEY, HAS_RO_CARD_NIGHTS, HAS_RO_CARD_OCCURRENCES, HAS_RO_CARD_PERSONS, HAS_RO_SAS_ARRIVAL_ORIGIN, HAS_RO_SAS_SESSION_UNITS, HAS_RR_COMPONENTS, applyOfferedComplementExtras, arrivalComplementEngine, bookingLines, catalogue, database, hasTable, model, reapplyComplementOverride } = ctx;
+  const { applyOfferedComplementExtras, arrivalComplementEngine, bookingLines, catalogue, database, model, reapplyComplementOverride } = ctx;
   // specs/pricing/pricing-components.md rule 41 — the free units an arrival SAS sale may spend: the grant the stay was sold with (its tariff
   // snapshot), else the lodging's catalogue, on an own-channel stay only — the very grant the fiche's engine reads. The SAS sells an
   // article no fiche line holds (its own earlier line is replaced), so the whole grant is left for it.
   const sasFreeUnitsGrant = (reservationId, res) => {
-    if (!Number(res.hasPlatform) || !isDirectChannel(res.platform)) return () => 0;
+    if (!isDirectChannel(res.platform)) return () => 0;
     const snapshot = bookingLines.getPricingSnapshot(reservationId) || {};
     const lockedOptionsById = new Map((snapshot.lockedOptionLines || []).filter((l) => l && l.optionId != null).map((l) => [Number(l.optionId), l]));
     const ledger = createFreeUnitsLedger({
@@ -55,36 +55,29 @@ function build(ctx) {
   // such a row meant before the arrival SAS could sell stay bathrobes) or the STAY's bathrobes (the upsell's row, `sasSessionUnits = 0`). An article of no resource has no session row.
   // The upsell writes and reads the row that is not the sessions'; the sold-options writer the row that is not the stay's.
   const sasRowsOfArticle = (reservationId, optionId) => {
-    if (!HAS_RO_SAS_ARRIVAL_ORIGIN) return [];
     const equipment = require('../utils/sessionEquipment').equipmentArticles(database, reservationId);
-    return database.prepare(`SELECT rowid AS rid, optionId, ${HAS_RO_SAS_SESSION_UNITS ? 'sasSessionUnits' : 'NULL AS sasSessionUnits'} FROM reservation_options
+    return database.prepare(`SELECT rowid AS rid, optionId, sasSessionUnits FROM reservation_options
       WHERE reservationId = ? AND optionId = ? AND COALESCE(sasArrivalOrigin, 0) = 1 ORDER BY rowid`).all(reservationId, optionId)
       .map((row) => ({ ...row, session: row.sasSessionUnits == null ? equipment.has(Number(row.optionId)) : Number(row.sasSessionUnits) > 0, stay: row.sasSessionUnits != null && Number(row.sasSessionUnits) === 0 }));
   };
   const sasStayRowOf = (reservationId, optionId) => sasRowsOfArticle(reservationId, optionId).find((row) => !row.session) || null;
   const sasSoldRowOf = (reservationId, optionId) => sasRowsOfArticle(reservationId, optionId).find((row) => !row.stay) || null;
-  // A custom line keeps its count (specs/sas/arrival-departure-sas.md rule 29); minimal test schemas lack it.
   // Loop t3 T3-3 — a custom line carries its moment and its own discount like an option row (`ro.*`), so the readers of the detail (the arrival SAS
-  // recap) judge it the same way. Read when asked: the columns are added by the pricing-lines migration.
-  const customLineFacts = () => {
-    const columns = new Set(database.prepare('PRAGMA table_info(reservation_custom_options)').all().map((c) => c.name));
-    return ['collectAt', 'discountCents'].filter((name) => columns.has(name)).map((name) => `\n          rco.${name} as ${name},`).join('');
-  };
+  // recap) judge it the same way.
+  const customLineFacts = () => '\n          rco.collectAt as collectAt,\n          rco.discountCents as discountCents,';
   // specs/accounting/accounting-books-the-money-collected.md rule 17 — the contribs of paid lines since removed, as the contrib
-  // readers below want them. Guarded: a minimal schema has no such column.
+  // readers below want them.
   const removedContribsOf = (reservationId) => {
-    let raw = null;
-    try { raw = database.prepare('SELECT removedLineContribs AS raw FROM reservations WHERE id = ?').get(reservationId)?.raw; } catch { return []; }
+    const raw = database.prepare('SELECT removedLineContribs AS raw FROM reservations WHERE id = ?').get(reservationId)?.raw;
     return parseRemovedLineContribs(raw).map((entry) => ({ a: entry.acompteContribTtc, s: entry.soldeContribTtc, bucket: entry.bucket }));
   };
   const removedOf = (removed, bucket, field) => removed.filter((entry) => entry.bucket === bucket).reduce((sum, entry) => sum + Number(entry[field] || 0), 0);
   const billedLinesOf = (reservationId) => {
-    if (!database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'finalPrice')) return null;
     let t = Number(database.prepare('SELECT COALESCE(SUM(totalPrice), 0) AS t FROM reservation_options WHERE reservationId = ?').get(reservationId).t || 0);
-    if (hasTable('reservation_resources')) t += Number(database.prepare('SELECT COALESCE(SUM(totalPrice), 0) AS t FROM reservation_resources WHERE reservationId = ?').get(reservationId).t || 0);
-    if (hasTable('reservation_custom_options')) t += Number(database.prepare(`SELECT COALESCE(SUM(CASE WHEN COALESCE(offered, 0) = 1 THEN 0 ELSE amount END), 0) AS t FROM reservation_custom_options WHERE reservationId = ?${notDepartureCharge(database)}`).get(reservationId).t || 0);
+    t += Number(database.prepare('SELECT COALESCE(SUM(totalPrice), 0) AS t FROM reservation_resources WHERE reservationId = ?').get(reservationId).t || 0);
+    t += Number(database.prepare(`SELECT COALESCE(SUM(CASE WHEN COALESCE(offered, 0) = 1 THEN 0 ELSE amount END), 0) AS t FROM reservation_custom_options WHERE reservationId = ?${notDepartureCharge(database)}`).get(reservationId).t || 0);
     // The added guests' surcharge is billed like a line: « Offrir » on it (check-in or check-out) takes it out of the total.
-    if (HAS_EXTRA_GUEST_COMPLEMENT && HAS_EXTRA_GUEST_OFFERED) t += Number(database.prepare('SELECT CASE WHEN COALESCE(extraGuestSurchargeOffered, 0) = 1 THEN 0 ELSE COALESCE(extraGuestComplementSurcharge, 0) END AS t FROM reservations WHERE id = ?').get(reservationId).t || 0);
+    t += Number(database.prepare('SELECT CASE WHEN COALESCE(extraGuestSurchargeOffered, 0) = 1 THEN 0 ELSE COALESCE(extraGuestComplementSurcharge, 0) END AS t FROM reservations WHERE id = ?').get(reservationId).t || 0);
     return t;
   };
   const moveFinalPriceBy = (reservationId, before) => {
@@ -100,10 +93,9 @@ function build(ctx) {
   // Rule 85: the SAS-written option lines with the key the engine gives them — `opt:<id>` when it is the article's first line, its
   // `lineRef` when it is a later one — so the routing of the end-of-stay detail finds them under the key it was written with.
   const sasOptionRowsOf = (reservationId) => {
-    if (!HAS_RO_SAS_ARRIVAL_ORIGIN) return [];
     const equipment = require('../utils/sessionEquipment').equipmentArticles(database, reservationId);
     const rows = database.prepare(`SELECT ${hasLineId(database, 'reservation_options') ? 'ro.lineId, ' : ''}ro.optionId, ro.totalPrice, ro.unitPrice, COALESCE(ro.sasArrivalOrigin, 0) AS sasArrivalOrigin, o.title,
-      ${HAS_RO_SAS_SESSION_UNITS ? 'ro.sasSessionUnits' : 'NULL AS sasSessionUnits'} FROM reservation_options ro LEFT JOIN read_options o ON o.id = ro.optionId WHERE ro.reservationId = ?`).all(reservationId);
+      ro.sasSessionUnits FROM reservation_options ro LEFT JOIN read_options o ON o.id = ro.optionId WHERE ro.reservationId = ?`).all(reservationId);
     return keyLines('reservation_options', rows).filter(({ row }) => Number(row.sasArrivalOrigin) === 1).map(({ row, key }) => ({
       ...row,
       key,
@@ -203,30 +195,26 @@ function build(ctx) {
   };
   // The arrival SAS's row writers, shared by the commit and by the plan's rolled-back run (pricing-components.md rule 90.1).
   const writeSoldOptions = (reservationId, lines, upsellOptionIds) => {
-    if (!HAS_RO_SAS_ARRIVAL_ORIGIN || !lines) return;
+    if (!lines) return;
     const keep = new Set(lines.map((l) => Number(l.optionId)));
     const drop = database.prepare('DELETE FROM reservation_options WHERE rowid = ?');
     const equipment = require('../utils/sessionEquipment').equipmentArticles(database, reservationId);
-    for (const row of database.prepare(`SELECT rowid AS rid, optionId, ${HAS_RO_SAS_SESSION_UNITS ? 'sasSessionUnits' : 'NULL AS sasSessionUnits'} FROM reservation_options WHERE reservationId = ? AND COALESCE(sasArrivalOrigin, 0) = 1`).all(reservationId)) {
+    for (const row of database.prepare(`SELECT rowid AS rid, optionId, sasSessionUnits FROM reservation_options WHERE reservationId = ? AND COALESCE(sasArrivalOrigin, 0) = 1`).all(reservationId)) {
       const id = Number(row.optionId);
       if (keep.has(id)) continue;
       // The upsell's own row (the stay's bathrobes) is its answer to give: only the sessions' units of that article leave with the sale.
       if (!upsellOptionIds.has(id) || (row.sasSessionUnits == null ? equipment.has(id) : Number(row.sasSessionUnits) > 0)) drop.run(row.rid);
     }
-    const occColumn = HAS_RO_CARD_OCCURRENCES;
-    const perColumn = HAS_RO_CARD_PERSONS;
-    const nightsColumn = HAS_RO_CARD_NIGHTS;
     // Update-then-insert, not ON CONFLICT: the article is no longer a key of the line tables (rule 85), so there is no conflict target.
-    const unitsColumn = HAS_RO_SAS_SESSION_UNITS;
     const insert = database.prepare(`
       INSERT INTO reservation_options
-        (reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered, inComplement, sasArrivalOrigin${occColumn ? ', cardOccurrences' : ''}${perColumn ? ', cardPersons' : ''}${nightsColumn ? ', cardNights' : ''}${unitsColumn ? ', sasSessionUnits' : ''})
-      VALUES (?, ?, ?, ?, ?, ?, ?, 0, 1, 1${occColumn ? ', ?' : ''}${perColumn ? ', ?' : ''}${nightsColumn ? ', ?' : ''}${unitsColumn ? ', ?' : ''})
+        (reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered, inComplement, sasArrivalOrigin, cardOccurrences, cardPersons, cardNights, sasSessionUnits)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 0, 1, 1, ?, ?, ?, ?)
     `);
     const update = database.prepare(`
       UPDATE reservation_options SET
         quantity = ?, unitPrice = ?, billedUnits = ?, priceType = ?, totalPrice = ?,
-        inComplement = 1, sasArrivalOrigin = 1${occColumn ? ', cardOccurrences = ?' : ''}${perColumn ? ', cardPersons = ?' : ''}${nightsColumn ? ', cardNights = ?' : ''}${unitsColumn ? ', sasSessionUnits = ?' : ''}
+        inComplement = 1, sasArrivalOrigin = 1, cardOccurrences = ?, cardPersons = ?, cardNights = ?, sasSessionUnits = ?
       WHERE rowid = ?
     `);
     // The row a sale writes is the article's SAS row that is not the upsell's (the stay's bathrobes); it returns that row.
@@ -238,21 +226,20 @@ function build(ctx) {
       },
     };
     // Rule 26 — the free units the sale spent stay with its line (`{ freeUnits, amount }`, NULL when none), as the fiche's writer stores them.
-    const hasAllowanceUsed = database.prepare('PRAGMA table_info(reservation_options)').all().some((c) => c.name === 'allowanceUsed');
-    const storeAllowance = hasAllowanceUsed ? database.prepare('UPDATE reservation_options SET allowanceUsed = ? WHERE rowid = ?') : null;
+    const storeAllowance = database.prepare('UPDATE reservation_options SET allowanceUsed = ? WHERE rowid = ?');
     for (const l of lines) {
-      const params = [reservationId, l.optionId, l.quantity, l.unitPrice, l.billedUnits, l.priceType, l.totalPrice];
-      if (occColumn) params.push(l.cardOccurrences && l.cardOccurrences.length ? JSON.stringify(l.cardOccurrences) : null);
-      // Only a deliberately reduced (or raised) number of covers is stored; NULL keeps the line
-      // following the party (specs/options/card-option-served-persons.md §3.1 rule 4).
-      if (perColumn) params.push(l.cardPersons != null ? Number(l.cardPersons) : null);
-      if (nightsColumn) params.push(l.cardNights != null ? Number(l.cardNights) : null);
-      // What the sessions' sale says of itself: every unit of the row is the sessions' (an article of no resource stores nothing).
-      if (unitsColumn) params.push(equipment.has(Number(l.optionId)) ? Number(l.quantity) : null);
+      const params = [
+        reservationId, l.optionId, l.quantity, l.unitPrice, l.billedUnits, l.priceType, l.totalPrice,
+        l.cardOccurrences && l.cardOccurrences.length ? JSON.stringify(l.cardOccurrences) : null,
+        // Only a deliberately reduced (or raised) number of covers is stored; NULL keeps the line
+        // following the party (specs/options/card-option-served-persons.md §3.1 rule 4).
+        l.cardPersons != null ? Number(l.cardPersons) : null,
+        l.cardNights != null ? Number(l.cardNights) : null,
+        // What the sessions' sale says of itself: every unit of the row is the sessions' (an article of no resource stores nothing).
+        equipment.has(Number(l.optionId)) ? Number(l.quantity) : null,
+      ];
       const rid = upsert.run(...params);
-      if (storeAllowance) {
-        storeAllowance.run(Number(l.freeUnits) > 0 ? JSON.stringify({ freeUnits: Number(l.freeUnits), amount: Number(l.freeUnitsAmount || 0) }) : null, rid);
-      }
+      storeAllowance.run(Number(l.freeUnits) > 0 ? JSON.stringify({ freeUnits: Number(l.freeUnits), amount: Number(l.freeUnitsAmount || 0) }) : null, rid);
     }
   };
   // A SAS line numbered because its label was taken (« Bière locale (2) ») is the line of « Bière locale ».
@@ -261,7 +248,7 @@ function build(ctx) {
   // already wrote in place (same row, same identity: rule 14, reopen-completed-sas rule 4), appends a new one, and removes only the one
   // the selection no longer holds; a line is matched by the key its plugin gave it, else by its label.
   const rewriteSasCustomItems = (reservationId, items) => {
-    const rows = database.prepare(`SELECT id, description${HAS_RCO_SAS_LINE_KEY ? ', sasLineKey' : ''} FROM reservation_custom_options
+    const rows = database.prepare(`SELECT id, description, sasLineKey FROM reservation_custom_options
       WHERE reservationId = ? AND sasArrivalOrigin = 1 ORDER BY sortOrder, id`).all(reservationId);
     // Loop t3 T3-7 — a line is found by its own label first: two items whose labels differ only by a « (n) » of their own (« Drap-housse (140) »,
     // « Drap-housse (160) », operator-editable) are two lines. Only a row this SAS numbered itself (« Bière locale (2) ») is found by its base label.
@@ -271,19 +258,17 @@ function build(ctx) {
     const identity = (key, label) => (key ? `key:${key}` : `label:${labelKey(label)}`);
     const held = new Map();
     for (const row of rows) {
-      const k = identity(HAS_RCO_SAS_LINE_KEY ? row.sasLineKey : null, row.description);
+      const k = identity(row.sasLineKey, row.description);
       if (!held.has(k)) held.set(k, []);
       held.get(k).push(row.id);
     }
     const kept = new Set();
     let sort = Number(database.prepare('SELECT COALESCE(MAX(sortOrder), -1) AS m FROM reservation_custom_options WHERE reservationId = ?').get(reservationId).m) + 1;
-    const update = database.prepare(`UPDATE reservation_custom_options SET description = ?, amount = ?, offered = ?, inComplement = 1${HAS_RCO_QUANTITY ? ', quantity = ?' : ''} WHERE id = ?`);
+    const update = database.prepare(`UPDATE reservation_custom_options SET description = ?, amount = ?, offered = ?, inComplement = 1, quantity = ? WHERE id = ?`);
     // A line a plugin bills carries its key (rule 7), so the dialog never takes it for its own.
-    const insert = HAS_RCO_SAS_LINE_KEY
-      ? database.prepare('INSERT INTO reservation_custom_options (reservationId, description, amount, offered, sortOrder, inComplement, sasArrivalOrigin, sasLineKey) VALUES (?, ?, ?, ?, ?, 1, 1, ?)')
-      : database.prepare('INSERT INTO reservation_custom_options (reservationId, description, amount, offered, sortOrder, inComplement, sasArrivalOrigin) VALUES (?, ?, ?, ?, ?, 1, 1)');
-    // The count rides along (« Taie d'oreiller ×2 », rule 29), written apart so the guarded statements above stay valid on a schema without the column.
-    const setQuantity = HAS_RCO_QUANTITY ? database.prepare('UPDATE reservation_custom_options SET quantity = ? WHERE id = ?') : null;
+    const insert = database.prepare('INSERT INTO reservation_custom_options (reservationId, description, amount, offered, sortOrder, inComplement, sasArrivalOrigin, sasLineKey) VALUES (?, ?, ?, ?, ?, 1, 1, ?)');
+    // The count rides along (« Taie d'oreiller ×2 », rule 29).
+    const setQuantity = database.prepare('UPDATE reservation_custom_options SET quantity = ? WHERE id = ?');
     // Rule 94 (loop t2 N-4) — a new SAS line whose label the stay already holds (a sale of the shop, a line of the fiche) is numbered, as a
     // sale's is; a line this SAS wrote keeps the label it was given, so a re-run finds it again.
     const description = new Map(rows.map((row) => [row.id, row.description]));
@@ -314,13 +299,13 @@ function build(ctx) {
         // A row this SAS numbered (« Bière locale (2) ») keeps its number; any other row takes the item's text (a case change included).
         const stored = description.get(id);
         const keeps = stored !== sasBaseLabel(stored) && labelKey(sasBaseLabel(stored)) === labelKey(label) ? stored : label;
-        update.run(keeps, amount, it.offered ? 1 : 0, ...(HAS_RCO_QUANTITY ? [qty] : []), id);
+        update.run(keeps, amount, it.offered ? 1 : 0, qty, id);
         kept.add(id);
       } else {
         const numbered = numberedLabel(label, taken);
         taken.add(keyOfLabel(numbered));
-        const inserted = insert.run(reservationId, numbered, amount, it.offered ? 1 : 0, sort, ...(HAS_RCO_SAS_LINE_KEY ? [it.sasLineKey || null] : []));
-        if (setQuantity && qty > 1) setQuantity.run(qty, inserted.lastInsertRowid);
+        const inserted = insert.run(reservationId, numbered, amount, it.offered ? 1 : 0, sort, it.sasLineKey || null);
+        if (qty > 1) setQuantity.run(qty, inserted.lastInsertRowid);
         sort += 1;
       }
     }
@@ -338,7 +323,7 @@ function build(ctx) {
   // offered upsell stays activated (the laundry + the linen stock count it) but is stored at
   // `totalPrice = 0`, so it costs the guest nothing and drops out of the complement.
   const applyUpsell = (reservationId, offer, wanted, offered) => {
-    if (!HAS_RO_SAS_ARRIVAL_ORIGIN || wanted === undefined || !offer || !offer.optionId) return;
+    if (wanted === undefined || !offer || !offer.optionId) return;
     if (offer.present && !offer.sasOrigin) return;
     if (wanted) {
       if (offer.totalPrice <= 0) return;
@@ -348,9 +333,9 @@ function build(ctx) {
       // (`cardPersons`, NULL = the whole party). A line sold at arrival never follows the party (rule 5), so the follow flag is 0.
       const quantity = Number(offer.quantity) > 0 ? Number(offer.quantity) : 1;
       const typed = [];
-      if (HAS_RO_CARD_PERSONS && offer.cardPersons !== undefined) typed.push(['cardPersons', offer.cardPersons]);
+      if (offer.cardPersons !== undefined) typed.push(['cardPersons', offer.cardPersons]);
       // The upsell's units are the STAY's: the row says none of them belongs to the sessions, and the row the sessions' sale wrote (same article) is left alone.
-      if (HAS_RO_SAS_SESSION_UNITS) typed.push(['sasSessionUnits', 0]);
+      typed.push(['sasSessionUnits', 0]);
       const extra = typed.map(([column]) => `, ${column} = ?`).join('');
       const target = sasStayRowOf(reservationId, offer.optionId);
       if (target) {
@@ -374,14 +359,14 @@ function build(ctx) {
   };
   const parseComponents = (raw) => { try { const list = raw ? JSON.parse(raw) : null; return Array.isArray(list) ? list : []; } catch { return []; } };
   const eveningCentsOf = (raw) => parseComponents(raw).filter((c) => c && c.kind === 'evening').reduce((sum, c) => sum + (Number(c.cents) || 0), 0);
-  const sessionLineOf = (reservationId, resourceId) => (HAS_RR_COMPONENTS && HAS_RCO_LINE_ID ? database.prepare(`SELECT lineId, quantity, unitPrice, billedUnits,
+  const sessionLineOf = (reservationId, resourceId) => database.prepare(`SELECT lineId, quantity, unitPrice, billedUnits,
       totalPrice, offered, COALESCE(inComplement, 0) AS inComplement, settlementRef, components FROM reservation_resources
-      WHERE reservationId = ? AND resourceId = ? AND COALESCE(quantity, 0) > 0 ORDER BY lineId LIMIT 1`).get(reservationId, resourceId) || null : null);
+      WHERE reservationId = ? AND resourceId = ? AND COALESCE(quantity, 0) > 0 ORDER BY lineId LIMIT 1`).get(reservationId, resourceId) || null;
   // The resource's line that holds only an evening (no hours, written by the SAS), when the stay has one.
-  const eveningLineOf = (reservationId, resourceId) => (HAS_RR_COMPONENTS && HAS_RCO_LINE_ID ? database.prepare(`SELECT lineId, components FROM reservation_resources
+  const eveningLineOf = (reservationId, resourceId) => database.prepare(`SELECT lineId, components FROM reservation_resources
       WHERE reservationId = ? AND resourceId = ? AND COALESCE(billedUnits, 0) = 0 AND components LIKE '%"evening"%' ORDER BY lineId DESC LIMIT 1`)
-    .get(reservationId, resourceId) || null : null);
-  const holdsLegacyLine = (reservationId, sasLineKey) => Boolean(HAS_RCO_SAS_LINE_KEY && database.prepare(
+    .get(reservationId, resourceId) || null;
+  const holdsLegacyLine = (reservationId, sasLineKey) => Boolean(database.prepare(
     'SELECT 1 FROM reservation_custom_options WHERE reservationId = ? AND sasLineKey = ?',
   ).get(reservationId, sasLineKey));
   // `open`: the arrival complement is not collected. Returns the items to write as SAS lines and the components to put on a session line.
@@ -441,12 +426,9 @@ function build(ctx) {
       return;
     }
     if (cents <= 0) return;
-    const has = new Set(database.prepare('PRAGMA table_info(reservation_resources)').all().map((c) => c.name));
     const values = {
       reservationId, resourceId, quantity: 0, unitPrice: 0, billedUnits: 0, priceType: 'per_hour', totalPrice: cents / 100, offered: 0, inComplement: 1, components,
-      ...(has.has('source') ? { source: 'sas' } : {}),
-      ...(has.has('collectAt') ? { collectAt: 'arrival', collectAtDefault: 'arrival' } : {}),
-      ...(has.has('soldAt') ? { soldAt: localTodayIso() } : {}),
+      source: 'sas', collectAt: 'arrival', collectAtDefault: 'arrival', soldAt: localTodayIso(),
     };
     const names = Object.keys(values);
     database.prepare(`INSERT INTO reservation_resources (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`).run(...names.map((n) => values[n]));

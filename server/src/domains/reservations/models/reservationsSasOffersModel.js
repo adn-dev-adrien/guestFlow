@@ -19,7 +19,7 @@ const { roundMoneyStrict } = require('../../../shared/money');
 const { BATHROBE_LABEL, BATH_LINEN_LABEL, parseDetailLines, upsellIdsOf } = require('./reservationsModelShared');
 
 function build(ctx) {
-  const { HAS_PROPERTY_MAX_GUESTS, HAS_RCO_QUANTITY, HAS_RCO_SAS_LINE_KEY, HAS_RESERVATION_CHECK_TIMES, HAS_RESERVATION_PLATFORM, HAS_RO_CARD_OCCURRENCES, HAS_RO_CARD_PERSONS, HAS_RO_SAS_ARRIVAL_ORIGIN, HAS_RO_SAS_SESSION_UNITS, catalogue, database, detailRefKeyOf, model, sasFreeUnitsGrant, writeEndOfStayDetail } = ctx;
+  const { catalogue, database, detailRefKeyOf, model, sasFreeUnitsGrant, writeEndOfStayDetail } = ctx;
 
   return {
     // ── Arrival / Departure SAS (specs/sas/arrival-departure-sas.md §4.1) ──────────────
@@ -33,7 +33,7 @@ function build(ctx) {
     getSasUpsellOptions(reservationId, counts = {}) {
       const res = database.prepare(`
         SELECT id, propertyId, adults, teens, children,
-               ${HAS_PROPERTY_MAX_GUESTS ? '(SELECT COALESCE(p.maxGuests, 0) FROM read_properties p WHERE p.id = reservations.propertyId)' : '0'} AS maxGuests,
+               (SELECT COALESCE(p.maxGuests, 0) FROM read_properties p WHERE p.id = reservations.propertyId) AS maxGuests,
                (SELECT COUNT(*) FROM reservation_nights rn WHERE rn.reservationId = reservations.id) AS nights
           FROM reservations WHERE id = ?
       `).get(reservationId);
@@ -43,8 +43,8 @@ function build(ctx) {
       const persons = (Number(res.adults) || 0) + (Number(res.teens) || 0) + (Number(res.children) || 0);
       const nights = Number(res.nights) || 0;
       const linked = database.prepare(
-        `SELECT optionId, quantity, ${HAS_RO_CARD_PERSONS ? 'cardPersons' : 'NULL AS cardPersons'}, ${HAS_RO_SAS_ARRIVAL_ORIGIN ? 'COALESCE(sasArrivalOrigin, 0)' : '0'} AS sasArrivalOrigin,
-          ${HAS_RO_SAS_SESSION_UNITS ? 'sasSessionUnits' : 'NULL AS sasSessionUnits'} FROM reservation_options WHERE reservationId = ?`,
+        `SELECT optionId, quantity, cardPersons, COALESCE(sasArrivalOrigin, 0) AS sasArrivalOrigin,
+          sasSessionUnits FROM reservation_options WHERE reservationId = ?`,
       ).all(reservationId);
       const equipmentArticles = require('../utils/sessionEquipment').equipmentArticles(database, reservationId);
       // The sessions' units the arrival SAS sold are not on the fiche: they never hide the upsell, and are not its row.
@@ -110,13 +110,12 @@ function build(ctx) {
     // units and amount for the history snapshot (specs/sas/sas-breakfast-and-catering-upsell.md §3.5).
     // The ménage and the linge de toilette carry their own history field, so they are excluded here.
     listSasArrivalOptionLines(reservationId) {
-      if (!HAS_RO_SAS_ARRIVAL_ORIGIN) return [];
       const upsells = model.getSasUpsellOptions(reservationId);
       const excluded = upsellIdsOf(upsells);
       const equipmentArticles = require('../utils/sessionEquipment').equipmentArticles(database, reservationId);
       return database.prepare(`
         SELECT ro.optionId AS optionId, o.title AS label, ro.billedUnits AS qty, ro.totalPrice AS amount,
-               ro.quantity AS moments${HAS_RO_CARD_PERSONS ? ', ro.cardPersons AS cardPersons' : ', NULL AS cardPersons'}, ${HAS_RO_SAS_SESSION_UNITS ? 'ro.sasSessionUnits' : 'NULL AS sasSessionUnits'}
+               ro.quantity AS moments, ro.cardPersons AS cardPersons, ro.sasSessionUnits
           FROM reservation_options ro JOIN read_options o ON o.id = ro.optionId
          WHERE ro.reservationId = ? AND COALESCE(ro.sasArrivalOrigin, 0) = 1
          ORDER BY o.title
@@ -230,12 +229,12 @@ function build(ctx) {
     resolveSasOptionSales(reservationId, sales) {
       if (!Array.isArray(sales) || sales.length === 0) return [];
       const res = database.prepare(`
-        SELECT reservations.id AS id, propertyId, ${HAS_RESERVATION_PLATFORM ? 'platform' : 'NULL AS platform'}, ${HAS_RESERVATION_PLATFORM ? 1 : 0} AS hasPlatform, adults, teens, children, startDate, endDate,
-               ${HAS_RESERVATION_CHECK_TIMES ? 'checkInTime, checkOutTime,' : "'15:00' AS checkInTime, '10:00' AS checkOutTime,"}
-               ${HAS_PROPERTY_MAX_GUESTS ? 'COALESCE(p.maxGuests, 0)' : '0'} AS maxGuests,
+        SELECT reservations.id AS id, propertyId, platform, adults, teens, children, startDate, endDate,
+               checkInTime, checkOutTime,
+               COALESCE(p.maxGuests, 0) AS maxGuests,
                (SELECT COUNT(*) FROM reservation_nights rn WHERE rn.reservationId = reservations.id) AS nights
           FROM reservations
-          ${HAS_PROPERTY_MAX_GUESTS ? 'LEFT JOIN read_properties p ON p.id = reservations.propertyId' : ''}
+          LEFT JOIN read_properties p ON p.id = reservations.propertyId
          WHERE reservations.id = ?
       `).get(reservationId);
       if (!res) return [];
@@ -247,7 +246,7 @@ function build(ctx) {
         checkOutTime: res.checkOutTime || '10:00',
       };
       const held = database
-        .prepare(`SELECT optionId, ${HAS_RO_SAS_ARRIVAL_ORIGIN ? 'COALESCE(sasArrivalOrigin, 0)' : '0'} AS sasArrivalOrigin
+        .prepare(`SELECT optionId, COALESCE(sasArrivalOrigin, 0) AS sasArrivalOrigin
                   FROM reservation_options WHERE reservationId = ?`)
         .all(reservationId);
       // specs/resources/per-person-equipment.md rule 20 — the equipment article of a resource the stay holds is sold at arrival whatever the fiche carries of it (its managed row is not a sale).
@@ -291,10 +290,9 @@ function build(ctx) {
     },
     // The prestations this SAS already sold, as the intent that sells them again (what a plugin's step re-sends when the dialog's sale steps never ran, so its run drops none of them).
     storedSasSaleIntents(reservationId) {
-      if (!HAS_RO_SAS_ARRIVAL_ORIGIN) return [];
       const upsells = model.getSasUpsellOptions(reservationId);
       const upsellIds = upsellIdsOf(upsells);
-      return database.prepare(`SELECT optionId, billedUnits, quantity${HAS_RO_CARD_OCCURRENCES ? ', cardOccurrences' : ''}${HAS_RO_CARD_PERSONS ? ', cardPersons' : ''} FROM reservation_options
+      return database.prepare(`SELECT optionId, billedUnits, quantity, cardOccurrences, cardPersons FROM reservation_options
         WHERE reservationId = ? AND COALESCE(sasArrivalOrigin, 0) = 1 ORDER BY optionId`).all(reservationId)
         .filter((r) => !upsellIds.has(Number(r.optionId)))
         .map((r) => {
@@ -327,8 +325,8 @@ function build(ctx) {
           key: `bed:${Number(item.id)}`, label: String(item.label).trim(), qty, unitPrice, amount, offered: Boolean(line.offered),
         });
       }
-      const ownRow = database.prepare(`SELECT id, description, amount, ${HAS_RCO_QUANTITY ? 'quantity' : '1 AS quantity'} FROM reservation_custom_options
-        WHERE id = ? AND reservationId = ? AND sasArrivalOrigin = 1${HAS_RCO_SAS_LINE_KEY ? ' AND sasLineKey IS NULL' : ''}`);
+      const ownRow = database.prepare(`SELECT id, description, amount, quantity FROM reservation_custom_options
+        WHERE id = ? AND reservationId = ? AND sasArrivalOrigin = 1 AND sasLineKey IS NULL`);
       const seen = new Set();
       for (const line of (Array.isArray(keptLines) ? keptLines : [])) {
         const id = Number(line && line.customOptionId);
@@ -461,7 +459,7 @@ function build(ctx) {
       // The SAS's own upsell rows are seeded on their own keys (`cleaning`, `bathLinen`, `bed:`, `kept:`), never as a complement line.
       const ownRows = new Set([
         ...database.prepare(`SELECT ${hasLineId(database, 'reservation_options') ? 'lineId, ' : ''}optionId FROM reservation_options
-          WHERE reservationId = ? AND ${HAS_RO_SAS_ARRIVAL_ORIGIN ? 'COALESCE(sasArrivalOrigin, 0) = 1' : '0'}`)
+          WHERE reservationId = ? AND COALESCE(sasArrivalOrigin, 0) = 1`)
           .all(reservationId).map((x) => keyOf({ kind: 'option', id: x.optionId, lineId: x.lineId })),
         ...database.prepare('SELECT id FROM reservation_custom_options WHERE reservationId = ? AND COALESCE(sasArrivalOrigin, 0) = 1')
           .all(reservationId).map((x) => `custom:${Number(x.id)}`),
