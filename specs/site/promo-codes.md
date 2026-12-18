@@ -81,7 +81,7 @@ to pay less. Adding a property, a resource or, later, a new thing sold on the si
    visitors cannot both take the last use), and **released** when that devis is refused, deleted or lapses unpaid, or
    the order is abandoned or expires unpaid. A held use becomes **confirmed** when the stay is converted, the voucher
    issued or the session paid. The counter shows confirmed + held (decision A2, 2026-12-12). Before counting, each held use
-   is checked with its seller (`stillHeld`, rule 19): a devis deleted or past its validity and not converted, a voucher order
+   is checked with its seller (`stillHeld`, rule 19): a devis deleted or past its validity and not converted — or a public devis nobody touched (no operator action, `operatorTouched` of site-booking rule 21) and nobody paid, 72 h after its creation, the gift vouchers' hold lifetime, so unpaid quotes cannot exhaust a limited code —, a voucher order
    gone (unpaid orders are purged after 7 days), a session order lapsed or owed back gives its use back — this also covers what
    happened while the plugin was off. A use given back and then converted, issued or paid late is counted again, confirmed,
    with its original discount.
