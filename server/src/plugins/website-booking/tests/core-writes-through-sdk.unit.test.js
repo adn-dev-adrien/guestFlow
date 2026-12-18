@@ -3,21 +3,14 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, insertRow, settings, property, client } = require('../../../tests/testDb');
 const sdk = require('../../sdk');
 const { copyFromAppSettings, resetLegacyColumns } = require('../migrations');
 
 function database() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, requestOrigin TEXT, publicToken TEXT, attributionChannel TEXT, attributionLabel TEXT, attribution TEXT, attributionAt TEXT);
-    INSERT INTO reservations (id) VALUES (1);
-    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, requireTermsAcceptance INTEGER, lastSeenPluginVersion TEXT);
-    INSERT INTO app_settings VALUES (1, 0, '1.2.3');
-    CREATE TABLE plugin_settings (plugin_id TEXT, key TEXT, value TEXT, PRIMARY KEY (plugin_id, key));
-  `);
+  const db = testDb();
+  insertRow(db, 'reservations', { id: 1, propertyId: property(db), clientId: client(db), startDate: '2030-01-01', endDate: '2030-01-04' }); // date-literal-ok: fixture data, never compared with today
+  settings(db, { requireTermsAcceptance: 0, lastSeenPluginVersion: '1.2.3' });
   return db;
 }
 
