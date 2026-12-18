@@ -25,10 +25,11 @@ test('rule 3 (D1) — a named platform reads its stored mode; an unmatched one k
 });
 
 test('rule 70 — the stored platform mode is resolved only for a named channel', () => {
-  const Database = require('better-sqlite3');
+  const { testDb, insertRow } = require('./testDb');
   const { resolveGlobalPlatformTaxRow } = require('../domains/reservations/models/pricingInputModel');
-  const db = new Database(':memory:');
-  db.exec("CREATE TABLE platforms (name TEXT, collectsTouristTax INTEGER, touristTaxRemittedByPlatform INTEGER); INSERT INTO platforms VALUES ('direct', 1, 1), ('Booking.com', 1, 0);");
+  const db = testDb();
+  insertRow(db, 'platforms', { name: 'direct', collectsTouristTax: 1, touristTaxRemittedByPlatform: 1 });
+  insertRow(db, 'platforms', { name: 'Booking.com', collectsTouristTax: 1, touristTaxRemittedByPlatform: 0 });
   assert.equal(resolveGlobalPlatformTaxRow(db, 'direct'), null);
   assert.equal(resolveGlobalPlatformTaxRow(db, 'Direct'), null);
   assert.deepEqual({ ...resolveGlobalPlatformTaxRow(db, 'booking.com') }, { c: 1, r: 0 });

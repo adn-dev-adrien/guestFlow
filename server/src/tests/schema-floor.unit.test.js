@@ -7,10 +7,12 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const { readSchemaFloor, raiseSchemaFloor, isBelowSchemaFloor, BELOW_FLOOR_MESSAGE } = require('../db/schemaFloor');
 const controller = require('../domains/settings/controllers/systemController');
+const { testDb } = require('./testDb');
 
+// The bootstrapped ledger already holds the floor its own migrations raised; the premise of these tests is a database that has none yet.
 const fresh = () => {
-  const db = new Database(':memory:');
-  db.exec("CREATE TABLE migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
+  const db = testDb();
+  db.prepare("DELETE FROM migrations WHERE name LIKE 'schema_floor:%'").run();
   return db;
 };
 

@@ -1,41 +1,16 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const usersModelFactory = require('../domains/settings/models/usersModel').buildModel;
 const { verifyPassword } = require('../domains/settings/utils/passwordHash');
+const { testDb } = require('./testDb');
 
 // Admin-side user management: createUser / list / updateUser / setRoles / resetUserPassword /
 // softDelete / hardDelete / findActiveAdminCount. Schema mirrors the post-migration shape (no
 // `role` column on users — roles live in user_roles).
 
 function freshModel() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      email TEXT NOT NULL UNIQUE,
-      passwordHash TEXT NOT NULL,
-      firstName TEXT NOT NULL DEFAULT '',
-      lastName TEXT NOT NULL DEFAULT '',
-      companyName TEXT NOT NULL DEFAULT '',
-      notes TEXT NOT NULL DEFAULT '',
-      isActive INTEGER NOT NULL DEFAULT 1,
-      mustChangePassword INTEGER NOT NULL DEFAULT 0,
-      lastLoginAt TEXT,
-      emailChangedAt TEXT,
-      isSupportAccount INTEGER NOT NULL DEFAULT 0,
-      createdAt TEXT DEFAULT (datetime('now')),
-      updatedAt TEXT DEFAULT (datetime('now'))
-    );
-    CREATE TABLE user_roles (
-      userId INTEGER NOT NULL,
-      role TEXT NOT NULL,
-      PRIMARY KEY (userId, role),
-      FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
-    );
-  `);
-  db.pragma('foreign_keys = ON');
+  const db = testDb();
   return { model: usersModelFactory(db), db };
 }
 

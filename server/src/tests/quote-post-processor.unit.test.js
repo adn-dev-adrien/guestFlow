@@ -4,11 +4,11 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
 const quotePostProcessors = require('../domains/catalogue/utils/quotePostProcessors');
+const { testDb, insertRow, property, option } = require('./testDb');
 
 const processor = (over = {}) => ({
   id: 'neat',
@@ -24,10 +24,10 @@ function live(ids) {
 }
 
 function engineDb() {
-  const db = new Database(':memory:');
-  db.exec(`CREATE TABLE options (id INTEGER PRIMARY KEY, isCancellationInsurance INTEGER DEFAULT 0);
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
-    INSERT INTO options VALUES (10, 1); INSERT INTO properties VALUES (1, 'Gîte');`);
+  const db = testDb();
+  option(db, { id: 10, isCancellationInsurance: 1 });
+  property(db, { id: 1, name: 'Gîte' });
+  insertRow(db, 'property_options', { propertyId: 1, optionId: 10 }); // the old minimal schema had no property_options: every property sold it
   return db;
 }
 

@@ -5,13 +5,10 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const { DEFAULT_TEMPLATES, PRE_TRANSFER_BODIES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 const { runTransferBlocksMigration } = require('../migrations/migrateTransferBlocks');
+const { testDb, insertRow } = require('./testDb');
 
-function db() {
-  const memory = new Database(':memory:');
-  memory.exec('CREATE TABLE email_templates (id INTEGER PRIMARY KEY, stableKey TEXT UNIQUE, name TEXT, subject TEXT, body TEXT, subjectEn TEXT, bodyEn TEXT, updatedAt TEXT)');
-  return memory;
-}
-const seed = (memory, key, body, bodyEn) => memory.prepare('INSERT INTO email_templates (stableKey, name, subject, body, bodyEn) VALUES (?, ?, ?, ?, ?)').run(key, key, 's', body, bodyEn);
+const db = () => testDb();
+const seed = (memory, key, body, bodyEn) => insertRow(memory, 'email_templates', { stableKey: key, name: key, subject: 's', body, bodyEn, dayOffset: 0 });
 const rowOf = (memory, key) => memory.prepare('SELECT body, bodyEn FROM email_templates WHERE stableKey = ?').get(key);
 const current = (key) => DEFAULT_TEMPLATES.find((t) => t.stableKey === key);
 
