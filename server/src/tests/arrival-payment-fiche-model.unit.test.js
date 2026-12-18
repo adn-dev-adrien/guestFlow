@@ -351,6 +351,7 @@ test('encaisser le solde depuis la fiche capture sa contribution', () => {
 // chiffre de la plateforme ; ici on provoque la levée à la racine — la lecture des lignes libres que la
 // capture rejoue —, parce que c'est la garde elle-même (`captureBucketSplit`, à l'intérieur de la
 // transaction) qui doit tenir.
+// specs/tech/tests-on-the-full-schema.md rule 12 — un mock qui lève, plus un DROP TABLE sur la poignée vivante ; prouvé par mutation (la garde ôtée, le test rougit).
 test('une capture qui échoue ne fait pas perdre le paiement', (t) => {
   const db = makeDb();
   const model = createReservationsModel(db);

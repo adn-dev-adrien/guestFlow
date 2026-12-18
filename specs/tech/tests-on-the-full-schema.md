@@ -125,24 +125,21 @@ pattern cannot come back. No production behaviour changes and the server suite d
 
 **A. The fixture**
 
-1. **One fixture builds a test database: `server/src/tests/testDb.js` (planned).** `testDb()` returns a new better-sqlite3 handle
+1. **One fixture builds a test database: `server/src/tests/testDb.js`.** `testDb()` returns a new better-sqlite3 handle
    on a private in-memory copy of the **bare template**: every table, index, trigger and read view `bootstrap()` creates,
    no row outside the migration ledger (`migrations`) and the schema floor. The handle-level installs `bootstrap()` makes
    (`server/src/domains/reservations/utils/stayWriteTrail.js`, `server/src/shared/statementCache.js`) run on each copy.
    Cost per call after the first in a process: ≈ 1.6 ms (§1.2). A test file that hand-builds tables today calls
    `testDb()` instead and keeps only the rows it means.
-   > **Sans test** — planned: delivered by lot 0 of §10; that lot's PR replaces this marker by the citing test.
 
 2. **`testDb({ seeded: true })` gives what a first boot leaves**: the `app_settings` row, the default admin and the
    support account, the seeded options, email templates and mentions — for a test whose subject reads them. The seeded
    template pays the two `scrypt` hashes once per template key, never per process.
-   > **Sans test** — planned: lot 0.
 
 3. **`testDb({ plugins: ['linen', …] })` adds those plugins' tables** (`applyPluginSchema` of
    `server/src/plugins/sdk/testing.js`, unchanged) to the copy. Each distinct sorted plugin set is its own cached
    template, so a plugin test file opens a copy (≈ 15 ms) instead of paying 420-570 ms of `applyPluginSchema`. A set
    holds only the plugins named: a core probe of another plugin's table keeps seeing it absent.
-   > **Sans test** — planned: lot 0.
 
 4. **The templates are cached on disk by content hash.** Location: `.cache/guestflow-test-db/` inside the server's `node_modules`
    (per checkout and per worktree, git-ignored, outside the per-process temp root of isolation rule 4 on purpose).
@@ -154,7 +151,6 @@ pattern cannot come back. No production behaviour changes and the server suite d
    removes the files of other keys. A template is only ever read into a `Buffer`: no test opens it as a database. A
    stale template cannot be used: any edit to an input changes the key. `node --test <file>` alone works (it builds on
    a miss).
-   > **Sans test** — planned: lot 0.
 
 5. **The default handle starts from the seeded template too.** The preload `server/src/tests/setup/isolateDefaultDb.js`
    copies the seeded template to the process's private `DB_PATH` before `server/src/database.js` opens it; its load hook
@@ -162,7 +158,6 @@ pattern cannot come back. No production behaviour changes and the server suite d
    that loads `server/src/database.js`. No branch is added to `server/src/database.js` or `server/src/db/bootstrap.js`:
    the change is test-only. A file that asserts first-boot behaviour (migration and floor tests) keeps opening its own
    path, as today.
-   > **Sans test** — planned: lot 0.
 
 6. **Isolation holds.** Rule 1 of the isolation spec: each process still owns its database (an in-memory copy, or its
    private `DB_PATH` file for the default handle). Rule 2: the template directory is not the checkout's database, and
@@ -171,7 +166,6 @@ pattern cannot come back. No production behaviour changes and the server suite d
    template cache of rule 4 (content-keyed, atomic rename, identical bytes for every writer). Rule 22 is **amended**: its
    « build once, open a copy per case » is what `testDb()` does for every file; a file following rule 22 by hand moves
    to `testDb()` when its lot comes.
-   > **Sans test** — planned: lot 0.
 
 7. **Row seeders live in the same module and fill only what the schema requires.** `insertRow(db, table, row)` → id
    (the generic object → `INSERT` the 31-42 files each redefine). `settings(db, over)` writes the `app_settings` row 1.
@@ -180,7 +174,6 @@ pattern cannot come back. No production behaviour changes and the server suite d
    default to today + 30 and + 33 nights through the existing date helpers (isolation rules 6, 25: never a literal).
    `option(db, over)` → id (`title`). Every other column takes the schema's default: a seeder never decides a money
    column. Seeders write raw rows, as the tests do today (relation to the overhaul's rule 8: §9 question 2).
-   > **Sans test** — planned: lot 0.
 
 **B. Migrating a test file (the recipe)**
 
@@ -194,7 +187,7 @@ pattern cannot come back. No production behaviour changes and the server suite d
      `depositPercent`, `reservations.platform`…), written explicitly with a one-line why;
    - no hard-coded id that a seed or an autoincrement could hold (use the returned id);
    - an assertion about the harness itself (« this schema has no override column ») is deleted with a line in the PR.
-   > **Sans test** — planned: lot 0 (the pilot files apply it).
+   > **Sans test** — a recipe: the pilot files of lot 0 and every later lot apply it (recipe in `docs/agent/testing.md`).
 
 9. **A figure that changes is investigated, never re-pinned.** When a migrated test asserts a different number, the
    lot classifies it: *harness artefact* (the hand table lacked a column whose real default changes the answer: seed
@@ -207,12 +200,11 @@ pattern cannot come back. No production behaviour changes and the server suite d
 **C. Deleting the probes**
 
 10. **A probe is deleted only when no remaining test builds its table by hand without its column.**
-    `scripts/check-schema-probes.mjs` (planned) `--report` lists, for every probe in production code, the test files whose
+    `scripts/check-schema-probes.mjs` `--report` lists, for every probe in production code, the test files whose
     hand-built table lacks the probed column (or the table); a lot deletes exactly the probes whose list is empty, keeping
     the branch production took (`cond ? 'r.col' : '0 AS col'` → `'r.col'`; a guarded write → the write; a `catch`
     fallback → no `try`). The full server suite green (`npm run verify`) is the proof; the report is the plan. A test that
     proves only that a probe tolerates a missing column is deleted with that probe.
-    > **Sans test** — planned: lot 0 (script) and every lot.
 
 11. **The lots run in the order of §10**, each one PR, each ending green: a lot migrates the test files that hand-build
     the tables it frees, then deletes the probes those tables unlock. The order follows the tables, not the domains
@@ -231,17 +223,16 @@ pattern cannot come back. No production behaviour changes and the server suite d
       assertions, and is proved by mutation (removing the guard turns it red) — lot 0.
     After them no test mutates the schema of a live handle outside migration tests, so a per-handle cache of schema
     facts is never needed again.
-    > **Sans test** — planned: lots 0 and 5.
+    > **Sans test** — the first half (the throwing mock) is cited by `server/src/tests/arrival-payment-fiche-model.unit.test.js`; the second half is delivered by lot 5.
 
 **D. The ratchet**
 
-13. **The pattern cannot return.** `scripts/check-schema-probes.mjs` (planned) `--base <ref>`, run by
+13. **The pattern cannot return.** `scripts/check-schema-probes.mjs` `--base <ref>`, run by
     `scripts/prepush.mjs` and `.github/workflows/ci-lite.yml` beside `check-test-dates`, fails a branch that **adds**:
     (a) a probe statement (`PRAGMA table_info`, `pragma_table_info`, `sqlite_master`, `PRAGMA index_list`) in
     `server/src/` outside the allow-list of rule 14 and outside tests; (b) a `CREATE TABLE <table of schema.sql>` in a
     test file without a `// legacy schema: <why>` comment on the line above. Diff-based like `check-test-dates`: what
     exists is not refused, so no baseline is seeded; what the lots delete cannot come back.
-    > **Sans test** — planned: lot 0.
 
 14. **The allow-list holds the probes that answer a real runtime question:**
     - `server/src/db/**` (`bootstrap.js` fresh-database test, `schemaFloor.js`, `releaseFloor.js`, `readViews.js`,
@@ -255,7 +246,6 @@ pattern cannot come back. No production behaviour changes and the server suite d
       own table is not allowed: its migrations ran before its code.
     The script derives the last item from `schema.sql` and the plugins' `migrations.js`; the others are a list in the
     script, each with its reason.
-    > **Sans test** — planned: lot 0.
 
 **E. Measurement and coexistence**
 
@@ -298,8 +288,8 @@ outside the architecture analysis (`scripts/architecture/extract.mjs` `EXCLUDED_
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| tests (fixture) | `server/src/tests/testDb.js` (planned) | C | `testDb({ seeded, plugins })`, template cache (rule 4), seeders `insertRow`, `settings`, `property`, `client`, `reservation`, `option` (rules 1-3, 7) |
-| tests (setup) | `server/src/tests/setup/isolateDefaultDb.js` | T | Copies the seeded template to the private `DB_PATH` before `database.js` opens (rule 5) |
+| tests (fixture) | `server/src/tests/testDb.js` | C | `testDb({ seeded, plugins })`, template cache (rule 4), seeders `insertRow`, `settings`, `property`, `client`, `reservation`, `option` (rules 1-3, 7) |
+| tests (setup) | `server/src/tests/setup/isolateDefaultDb.js` | T | Copies the seeded template to the private `DB_PATH` before `server/src/database.js` opens (rule 5) |
 | tests (fixture) | `server/src/tests/readViewsFixture.js` | T | `shimReadViews` loses its callers lot by lot; deleted in lot 5 if no legacy-schema test still needs it |
 | tests (fixture) | `server/src/plugins/sdk/testing.js` | — | `applyPluginSchema` unchanged, called by `testDb({ plugins })` |
 | tests | the ≈ 443 test files of §10 | T | Hand-built schema → `testDb()` + seeders (rule 8) |
@@ -310,7 +300,7 @@ outside the architecture analysis (`scripts/architecture/extract.mjs` `EXCLUDED_
 | `models/` (lot 3) | `server/src/domains/settings/models/settingsModel.js`, `server/src/domains/settings/models/settingsLegacyColumnsModel.js`, `server/src/domains/settings/models/usersModel.js`, `server/src/domains/settings/models/supportAccessModel.js`, `server/src/domains/settings/models/passwordResetModel.js` | T | Probes of `app_settings` and user tables deleted |
 | `models/` (lot 4) | `server/src/domains/catalogue/models/optionsModel.js`, `server/src/domains/catalogue/models/resourcesModel.js`, `server/src/domains/catalogue/models/propertiesModel.js`, `server/src/domains/catalogue/models/propertyOptionDefaultsModel.js`, `server/src/domains/catalogue/models/breakfastModel.js`, the six `server/src/domains/catalogue/models/*Seed.js`, `server/src/domains/reservations/models/planningOptionCardsModel.js`, `server/src/domains/reservations/models/settingsProviderModel.js`, `server/src/plugins/linen/laundryModel.js`, `server/src/plugins/linen/linenInventoryModel.js` | T | Probes of the catalogue and pricing tables deleted |
 | `models/` (lot 5) | `server/src/domains/reservations/models/reservationsModelContext.js` (≈ 179 → ≈ 30 lines) and the ≈ 45 other files of §10 lot 5, among them `server/src/domains/finance/models/financeModel.js`, `server/src/domains/finance/models/financeDashboardModel.js`, `server/src/domains/reservations/models/stayRepositoryModel.js`, `server/src/domains/reservations/models/reservationsExtrasModel.js`, `server/src/domains/reservations/models/departureChargeLinesModel.js`, `server/src/plugins/accounting-export/accountingModel.js`, `server/src/plugins/hourly-resources/schedulingModel.js`, `server/src/plugins/guest-app/models/stayLinesModel.js` | T | Probes of `reservations`, `properties`, `clients` and the stay lines deleted; `HAS_*` readers simplified |
-| `database.js`, `db/` | — | — | Unchanged (rule 5) |
+| `server/src/database.js`, `server/src/db/` | — | — | Unchanged (rule 5) |
 
 ### 4.2 Client side
 
@@ -324,7 +314,7 @@ None.
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `scripts/check-schema-probes.mjs` (planned) | C | `--base <ref>`: the diff gate of rule 13; `--report`: probes × hand-built tables lacking the column (rule 10) |
+| `scripts/check-schema-probes.mjs` | C | `--base <ref>`: the diff gate of rule 13; `--report`: probes × hand-built tables lacking the column (rule 10) |
 | `scripts/prepush.mjs` | T | Runs the gate beside `check-test-dates` |
 | `.github/workflows/ci-lite.yml` | T | Same gate in `ci lite` |
 
@@ -338,14 +328,14 @@ None.
 
 ## 7. Test plan
 
-- `server/src/tests/test-db-fixture.unit.test.js` (planned), lot 0: two `testDb()` handles share no row; a bare copy
+- `server/src/tests/test-db-fixture.unit.test.js`, lot 0: two `testDb()` handles share no row; a bare copy
   holds every table of a bootstrapped database (same `sqlite_master` names and `PRAGMA table_info` of each table) and
   no row outside the ledger; the seeded copy holds the first-boot rows; a plugin set holds that plugin's tables and not
   another's; editing an input of the key (a temp copy of `schema.sql` through an injected path) changes the key; a
   stale file under another key is removed; a write through a copy never reaches the template file.
-- `server/src/tests/test-db-seeders.unit.test.js` (planned), lot 0: each seeder inserts a row the real schema accepts
+- `server/src/tests/test-db-seeders.unit.test.js`, lot 0: each seeder inserts a row the real schema accepts
   (NOT NULL, foreign keys), `reservation()` without parents creates them, dates follow today, overrides win.
-- Self-test of `scripts/check-schema-probes.mjs` (planned), lot 0, beside the tests of `scripts/check-test-dates.mjs`):
+- `server/src/tests/check-schema-probes.unit.test.js`, lot 0 (self-test of `scripts/check-schema-probes.mjs`, beside the tests of `scripts/check-test-dates.mjs`):
   an added probe in a model fails; one in `server/src/db/` or a plugin `migrations.js` passes; an added hand-built core
   table fails, the same with `// legacy schema:` passes; a removed probe passes.
 - Every lot: the full server suite (`npm run verify`) green, the timing of rule 15 in the PR body, and the report of

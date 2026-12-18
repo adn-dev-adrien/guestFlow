@@ -1,4 +1,4 @@
-// specs/tech/tests-on-the-full-schema.md rules 1-4, 6
+// specs/tech/tests-on-the-full-schema.md rules 1-6
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('crypto');
@@ -134,4 +134,26 @@ test('rule 1: a copy carries the handle-level installs of bootstrap()', () => {
   const db = testDb();
   assert.equal(db.__stayWriteTrail, true);
   assert.equal(db.__statementCache, true);
+});
+
+// What a child process under the preload reads of its first user: the seeded template's admin hash is the same bytes in every
+// process (copied), a first boot hashes a random password each time.
+function adminHashSeenBy(ownDbPath) {
+  const code = `${ownDbPath ? `process.env.DB_PATH = ${JSON.stringify(ownDbPath)};` : ''}
+    const db = require(${JSON.stringify(path.join(SRC, 'database.js'))}); process.stdout.write(db.prepare('SELECT passwordHash FROM users ORDER BY id LIMIT 1').pluck().get());`;
+  const out = require('child_process').spawnSync(process.execPath, ['--require', path.join(SRC, 'tests', 'setup', 'isolateDefaultDb.js'), '-e', code], {
+    cwd: path.join(SRC, '..'), encoding: 'utf8', env: { ...process.env, NODE_TEST_CONTEXT: 'child' },
+  });
+  assert.equal(out.status, 0, out.stderr);
+  return out.stdout;
+}
+
+test('rule 5: the default handle starts from the seeded template (same admin bytes); a test that sets its own DB_PATH keeps its first boot', () => {
+  const template = new Database(templateBuffer({ seeded: true }));
+  const seededHash = template.prepare('SELECT passwordHash FROM users ORDER BY id LIMIT 1').pluck().get();
+  assert.equal(adminHashSeenBy(), seededHash);
+  const own = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-own-'));
+  try {
+    assert.notEqual(adminHashSeenBy(path.join(own, 'own.db')), seededHash);
+  } finally { fs.rmSync(own, { recursive: true, force: true }); }
 });
