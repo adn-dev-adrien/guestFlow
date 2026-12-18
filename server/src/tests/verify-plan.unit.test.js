@@ -84,6 +84,16 @@ test('ci-lite-local-proof rule 2: without --full-e2e, pull request or not → sm
 });
 
 // specs/tech/ci-lite-local-proof.md rule 2
+test('ci-lite-local-proof rule 2: an added E2E spec runs in its burn-in only, a modified one stays in the smoke step', async () => {
+  const changed = ['e2e/specs/a/new.spec.js', 'e2e/specs/a/old.spec.js'];
+  const steps = await plan({ changed, added: ['e2e/specs/a/new.spec.js'] });
+  assert.equal(steps.find((s) => /^E2E smoke/.test(s.name)).cmd, 'node e2e/wipe-db.js && npx playwright test e2e/specs/a/old.spec.js');
+  assert.ok(steps.some((s) => /^burn-in of the added E2E specs/.test(s.name)));
+  const onlyAdded = await plan({ changed: [changed[0]], added: [changed[0]] });
+  assert.equal(onlyAdded.find((s) => /^E2E smoke/.test(s.name)).noop, true);
+});
+
+// specs/tech/ci-lite-local-proof.md rule 2
 test('ci-lite-local-proof rule 2: --full-e2e forces the three jobs whole even when the branch touches no E2E', async () => {
   const e2e = (await plan({ fullE2e: true, changed: [] })).filter((s) => s.e2e);
   assert.equal(e2e.length, 3);
