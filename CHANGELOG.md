@@ -4,6 +4,39 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.32.0] - 2026-12-18
+
+### Summary
+- Une séance payée sur le site demande l'adresse de facturation : elle va sur la fiche client et sur la facture Qonto, avec le bon pays.
+- Les dates de paiement se lisent « jusqu'au » partout ; les gabarits de mail non retouchés sont mis à jour au démarrage, les autres sont listés.
+- Le devis et son PDF disent une seule fois que les dates ne sont pas bloquées tant que l'acompte n'est pas réglé.
+- Les mails d'échéancier disent « échéance 1 » au lieu d'« acompte » ; la facture Qonto du séjour indique le rang de l'échéance.
+- Le numéro de facture du séjour remplit la colonne Pièce de l'export comptable ; la fiche détaille clairement le prix hébergement.
+- Site (connecteur à déployer) : plus de peignoir dans le tunnel logement, champ « Bon cadeau » réparé, adresse des bons cadeaux transmise.
+
+### Added
+- **Billing address on the site's session booking** (spec `session-booking-billing-address.md`, 2026-12-18). A session paid on the website (card, or a gift voucher plus a paid part) now asks the « Facturation » group (address, postcode, city, country) when something is due; the name is the contact's. The address replaces the client record's and is traced in its history; the country goes to Qonto instead of the fixed `FR`. The group and a French postcode → city suggestion (geo.api.gouv.fr, from the browser) are shared with the gift voucher form. Core module `billingAddress` for the plugins; +13 server tests, +9 connector tests.
+
+### Changed
+- The installment mails (installment request, upcoming notice, overdue reminder) name a plan's first installment « échéance 1 » instead of « acompte », in the text and the schedule; the last one stays « solde ».
+- Every payment date reads « jusqu'au » (EN « due by ») instead of « avant le » / « before »: payment e-mails, quote schedule, devis PDF, fiche and ledger labels, reconciliation line, WordPress connector.
+- The quote e-mail and the devis PDF say once that the dates are not held until the first payment is made (« Tant que l'acompte n'est pas réglé, vos dates ne sont pas bloquées… »), with « le séjour » or « le paiement intégral ou l'acompte » when it applies.
+- Stay invoices in Qonto name the payment's rank after the legal kind (« Facture d'acompte · Échéance 3/4 · Séjour … ») and send that heading as the invoice header.
+- The stay invoice number is the `Pièce` of the accounting CSV journal, the `invoiceNumber` of the Comptabilité preview and the invoice of the sales connector entry, with a `pieceRef` that follows it.
+
+### Fixed
+- **Fiche: « Prix hébergement » and the arrival complement detail read clearly** (specs `arrival-complement-gap-lines.md` rules 13-14, `reservation-payment-ledger.md` rules 78-79, 2026-12-18). The « Prix hébergement › » label opens the nights on one line with « N nuits » and the payment words in one caption; the detail lists the nights, the extra-guest surcharge saved inside the price and a Total that adds up; amounts are aligned right in this fold and in the complement's. The fiche's preview of a stored stay keeps its custom lines' contributions, so the arrival complement is itemised again instead of one « Complément d'arrivée » line.
+- **Website lodging tunnel: no bathrobe among the options** (spec `bathrobe-stay-option.md` rule 20, 2026-12-18). The bathrobe stays sold with the bath, at the arrival SAS and in the guest app; the public API no longer lists it for a stay, refuses it on a quote or booking request and leaves it out of the quote's adjustable counts.
+- **Website lodging tunnel: the « Bon cadeau » field has the height of the other fields and its « Appliquer » button shows.** The field had no style (about 20 px high) and the button carried the engine's submit class, which the Solio drawer hides.
+- **Gift vouchers bought on the website reach GuestFlow with their billing details again.** The WordPress connector's proxy dropped the « Facturation » group of the voucher order, so those invoices left with « . » in place of the address. It now relays it (spec `session-booking-billing-address.md` rule 7a).
+
+### Removed
+- `GET /api/devis` rows no longer carry `acompteCommissionAmount` and `platformCommissionAmount`: a quote is direct-channel and no reader used them.
+
+### Migration
+- Boot step `paymentDueUntilWordingMigration`: the stored e-mail templates still holding a shipped « avant le » date or the old « dates bloquées » sentence get the new wording (verbatim copies only). A template edited by hand is left alone and its `stableKey` is logged at boot.
+- Two nullable `billing` columns (JSON): `resource_session_orders.billing` (hourly-resources, `resource_session_orders_billing_v27`) and `gift_voucher_uses.billing` (gift-vouchers, `gift_voucher_uses_billing_v13`). Existing rows stay `NULL`; nothing is rewritten.
+
 ## [4.31.1] - 2026-12-18
 
 ### Summary

@@ -1,1 +1,0 @@
-- Boot step `paymentDueUntilWordingMigration`: the stored e-mail templates still holding a shipped « avant le » date or the old « dates bloquées » sentence get the new wording (verbatim copies only). A template edited by hand is left alone and its `stableKey` is logged at boot.

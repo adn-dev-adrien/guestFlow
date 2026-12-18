@@ -1,3 +1,0 @@
-- La séance réservée sur le site demande l’adresse de facturation (adresse, code postal, ville, pays) quand il reste quelque chose à payer.
-- Une fois un code postal français saisi, la ville est proposée automatiquement, sur la séance comme sur le bon cadeau.
-- Le bon cadeau acheté sur le site transmet de nouveau son adresse de facturation à GuestFlow (le relais du connecteur la perdait).

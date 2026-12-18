@@ -1,7 +1,7 @@
 {
   "id": "accounting-export",
   "name": "Export comptable",
-  "version": "1.6.5",
+  "version": "1.7.0",
   "description": "Écritures, plan comptable et export pour le cabinet comptable.",
   "icon": "book",
   "surfaces": [
@@ -10,7 +10,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.90.0",
+  "sdk": "^2.91.0",
   "changelog": {
     "1.6.2": [
       "Les échéances d’un paiement en plusieurs fois encaissées à partir de maintenant portent d’abord le séjour, puis la taxe de séjour dans les dernières : le journal lit ces parts. Les échéances déjà encaissées gardent leur ventilation.",
@@ -280,6 +280,10 @@
       "Un mois déjà exporté ne bouge plus : un rapprochement bancaire fait après l'export ne déplace plus une vente dans le mois suivant.",
       "Le journal Mollie accueille les remboursements comme des écritures à part, à leur date.",
       "Demande le SDK 2.90.0 de GuestFlow."
+    ],
+    "1.7.0": [
+      "Le numéro de la facture de séjour figure dans la colonne Pièce du journal, l'aperçu Comptabilité et l'export des ventes.",
+      "Demande le SDK 2.91.0 de GuestFlow."
     ]
   }
 }

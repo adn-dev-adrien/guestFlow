@@ -1,1 +1,0 @@
-- The installment mails (installment request, upcoming notice, overdue reminder) name a plan's first installment « échéance 1 » instead of « acompte », in the text and the schedule; the last one stays « solde ».

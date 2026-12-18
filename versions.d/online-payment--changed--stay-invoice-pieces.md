@@ -1,1 +1,0 @@
-- L'export des ventes reprend le numéro de la facture de séjour et s'en sert de référence de pièce.
