@@ -73,10 +73,10 @@ look as the voucher form. Name and first name are not asked again: the contact f
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| shared | `server/src/shared/billingAddress.js` | C | `readBilling(raw, { name })` moved from `server/src/plugins/gift-vouchers/billing.js`; `name: false` skips the name (session form). |
+| shared | `server/src/shared/billingAddress.js` | C | `readBilling(raw, { name })` moved from the gift-vouchers plugin; `name: false` skips the name (session form). |
 | plugin SDK | `server/src/plugins/sdk/index.js` · `server/src/plugins/sdk/coreModules.json` · `server/src/plugins/sdk/coreModuleHistory.json` | T | Core module `billingAddress` (SDK minor, `versions.d/` fragment; recorded under `next`). |
 | plugin `gift-vouchers` | ~~`server/src/plugins/gift-vouchers/billing.js`~~ | T | Deleted; `server/src/plugins/gift-vouchers/offerService.js` reads the core module. |
-| plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/controllers/publicUseController.js` | T | `confirm` passes `billing` on (the `POST /gift-vouchers/use/confirm` controller; `publicOrdersController.js` is the purchase one and is unchanged). |
+| plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/controllers/publicUseController.js` | T | `confirm` passes `billing` on (the `POST /gift-vouchers/use/confirm` controller; `server/src/plugins/gift-vouchers/controllers/publicOrdersController.js` is the purchase one and is unchanged). |
 | plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/useService.js` | T | `confirm` judges `billing` when the part to pay is positive (`BILLING_INVALID`), keeps it on the use until the bank confirms, hands it to `bookOutside` (rules 2, 3, 5). |
 | plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/models/usesModel.js` · `server/src/plugins/gift-vouchers/migrations.js` | T | `gift_voucher_uses.billing TEXT NULL` (JSON), migration `gift_voucher_uses_billing_v13`: the use is booked later, on the bank's word, so the address must wait on its row. |
 | plugin `gift-vouchers` / `hourly-resources` | `server/src/plugins/gift-vouchers/publicTextsEn.js` · `server/src/plugins/hourly-resources/publicTextsEn.js` | T | `messageOf` accepts a bilingual `{ fr, en }` message (the shared module's refusal). |
@@ -95,8 +95,8 @@ look as the voucher form. Name and first name are not asked again: the contact f
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | WordPress connector | `integrations/wordpress/guestflow-booking/assets/billing-parts.js` | C | The « Facturation » group (fields, hints, `BILLING_INVALID` display, `billing` body) and the city lookup of rule 4a, shared by both blocks. |
-| WordPress connector | `integrations/wordpress/guestflow-booking/blocks/gift-voucher/view.js` | T | Builds its group from `billing-parts.js` (keeps its name field); gains the city lookup. |
-| WordPress connector | `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | T | Registers `billing-parts.js` as a dependency of both blocks. |
+| WordPress connector | `integrations/wordpress/guestflow-booking/blocks/gift-voucher/view.js` | T | Builds its group from `integrations/wordpress/guestflow-booking/assets/billing-parts.js` (keeps its name field); gains the city lookup. |
+| WordPress connector | `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | T | Registers `integrations/wordpress/guestflow-booking/assets/billing-parts.js` as a dependency of both blocks. |
 | WordPress connector | `integrations/wordpress/guestflow-booking/blocks/session-booking/view.js` | T | « Facturation » group, shown when due > 0, hints, `BILLING_INVALID` under its field, `billing` in both bodies. |
 | WordPress connector | `integrations/wordpress/guestflow-booking/assets/style.css` | T | Reuses the voucher's `.gf-gv-billing` / postcode-city row. |
 
