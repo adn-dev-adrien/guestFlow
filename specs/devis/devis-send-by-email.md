@@ -176,15 +176,16 @@ edited texts are untouched. `reservations.devisStatus` and `reservations.quoteOf
 ## 7. Test plan
 
 ### Server unit tests
-- [x] `server/src/tests/devis-send-by-email.eligibility.unit.test.js` — a non-website devis and a `sent` devis are
+(the three that use the website's quote fixtures live in that plugin's test folder, where the plugin-folder guard allows it)
+- [x] `server/src/plugins/website-booking/tests/devis-send-by-email.eligibility.unit.test.js` — a non-website devis and a `sent` devis are
       sendable by hand, still refused for the automatic mail; converted, expired and taken dates refused (rules 12, 13).
-- [x] `server/src/tests/devis-send-by-email.links.unit.test.js` — stay link type from the devis (acompte / full),
+- [x] `server/src/plugins/website-booking/tests/devis-send-by-email.links.unit.test.js` — stay link type from the devis (acompte / full),
       « Payer l'acompte » with installments, none without provider, a devis under the minimum nights still gets its
       link (rules 8–10).
 - [x] `server/src/tests/devis-send-by-email.link-placement.unit.test.js` — rendered default text: each link under
       its option, with and without provider, FR and EN; the boot step swaps a verbatim old block, leaves an edited
       body, runs twice without change (rule 6a).
-- [x] `server/src/tests/devis-send-by-email.after-send.unit.test.js` — accepted send → status `sent`, snapshot
+- [x] `server/src/plugins/website-booking/tests/devis-send-by-email.after-send.unit.test.js` — accepted send → status `sent`, snapshot
       recorded; failed send → nothing; second send → « Votre devis mis à jour » (rules 11, 13).
 
 ### Client tests

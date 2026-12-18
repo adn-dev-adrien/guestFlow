@@ -2,9 +2,9 @@
 // the automatic website mail keeps its refusals; converted, expired and taken dates are refused to both.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const f = require('../plugins/website-booking/tests/siteQuoteFixtures');
+const f = require('./siteQuoteFixtures');
 const { siteQuoteRefusal, ineligibleReason } = f.siteQuote;
-const { todayIso } = require('../shared/localDate');
+const { todayIso } = require('../../../shared/localDate');
 
 const judge = (id, opts) => siteQuoteRefusal(f.siteQuote.loadRow(id), f.siteQuote.loadClient(f.siteQuote.loadRow(id)), todayIso(), opts);
 const set = (id, sql, ...args) => f.db.prepare(`UPDATE reservations SET ${sql} WHERE id = ?`).run(...args, id);

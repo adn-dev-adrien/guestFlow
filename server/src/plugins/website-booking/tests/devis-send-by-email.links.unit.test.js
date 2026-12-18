@@ -3,9 +3,9 @@
 // gets its link; a website devis keeps the website's plan.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const f = require('../plugins/website-booking/tests/siteQuoteFixtures');
-const pay = require('../domains/payments/utils/publicDevisPaymentLink');
-const { todayIso } = require('../shared/localDate');
+const f = require('./siteQuoteFixtures');
+const pay = require('../../../domains/payments/utils/publicDevisPaymentLink');
+const { todayIso } = require('../../../shared/localDate');
 
 f.db.prepare('UPDATE app_settings SET quoteInstallmentsEnabled = 1 WHERE id = 1').run();
 const appTyped = (label, deposit, stay) => {
@@ -28,7 +28,7 @@ test('rule 8 — the link type comes from the devis: acompte when it carries one
 
 test('rule 8 — with installments offered the mail carries « Payer l\'acompte » beside the full link', async () => {
   const id = appTyped('dsl-inst', 0, far(200));
-  assert.ok(require('../domains/pricing/utils/quoteInstallmentDeposit').installmentDepositOf(f.db, id), 'the offer exists');
+  assert.ok(require('../../../domains/pricing/utils/quoteInstallmentDeposit').installmentDepositOf(f.db, id), 'the offer exists');
   await f.withProvider(f.fakeProvider(), async () => {
     const link = await f.siteQuote.resolveLink(id);
     assert.equal(link.type, 'full');

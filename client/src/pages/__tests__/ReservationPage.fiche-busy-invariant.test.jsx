@@ -167,7 +167,7 @@ const OUTSIDE_POLICY = [
   [/onClose=\{closeCreateClient\}|onSubmit=\{handleSaveClient\}/, 'client dialog (opened from inside the fieldset only)'],
   [/onStay=|onDiscard=/, 'leave dialog'],
   [/onSaveAndQuit=/, 'held (saveDisabledReason while saveBlocked)'],
-  [/onClose=\{\(\) => setEmailSendOpen|onMoneyChanged=/, 'email dialog (no stay write)'],
+  [/onClose=\{\(\) => setEmailSendOpen|onMoneyChanged=|onSent=/, 'email dialog (no stay write)'],
   [/onClose=\{\(\) => setBarDialogKey/, 'plugin bar dialog (no stay write)'],
   [/onClose=\{\(\) => setCancelDialogOpen|onConfirm=\{handleCancelReservation\}/, 'cancel dialog (opener held)'],
   // specs/reservations/manual-price-on-placement-change.md rules 12-13 — sets the draft's manual price or puts its placement back; no stay write.

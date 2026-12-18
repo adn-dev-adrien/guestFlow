@@ -2,7 +2,7 @@
 // nothing; the second send is « Votre devis mis à jour ».
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const f = require('../plugins/website-booking/tests/siteQuoteFixtures');
+const f = require('./siteQuoteFixtures');
 
 f.db.prepare('UPDATE app_settings SET quoteInstallmentsEnabled = 1 WHERE id = 1').run();
 const appTyped = (label, stay) => {
@@ -32,8 +32,8 @@ test('rule 11 — accepted send: status sent, offer snapshot recorded, mail logg
 test('rule 11 — failed send: status and snapshot untouched, logged failed', async () => {
   const id = appTyped('dsa-fail');
   const before = f.devisRow(id);
-  const failing = require('../domains/emails/controllers/emailsController').buildController({
-    database: f.db, templatesModel: f.emailTemplatesModel, logModel: require('../domains/emails/models/emailLogModel'),
+  const failing = require('../../../domains/emails/controllers/emailsController').buildController({
+    database: f.db, templatesModel: f.emailTemplatesModel, logModel: require('../../../domains/emails/models/emailLogModel'),
     settingsModel: f.senderDeps().deps.settingsModel, emailServiceFactory: () => ({ async send() { throw new Error('SMTP down'); } }),
     manualQueueModel: f.emailManualQueueModel, paymentLinksModel: f.paymentLinksModel,
   });
