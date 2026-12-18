@@ -93,7 +93,7 @@ and refuses a pull request whose last commit carries no green local proof. Actio
 10. A new workflow `ci-lite.yml` runs on `pull_request` to `master` and `inte/**`: **one** job `ci lite` on
     `ubuntu-latest`, timeout 20 minutes (the 10-minute proof wait, the 3-minute usage step of rule 18 and the checkout plus gates must fit), which:
     1. runs the spec-rules gate (`check-spec-coverage --changed`, against the base, as the current `spec rules` job);
-    2. runs `check-plugin-versions`, `check-test-dates --strict` and the release lockfile test;
+    2. runs `check-plugin-versions`, `check-test-dates --strict`, `check-schema-probes` (specs/tech/tests-on-the-full-schema.md rule 13) and the release lockfile test;
     3. checks the local proof: reads the combined statuses of the pull request's head SHA and passes only when
        `local/verify` is `success`. Because `verify` publishes right after pushing, the step waits for the status:
        it polls every 20 s for at most 10 minutes, fails at once on `failure`, and fails on timeout with the message
