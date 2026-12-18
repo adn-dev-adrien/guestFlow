@@ -34,6 +34,7 @@ export const ALLOW_LIST = [
   { test: (f) => /^server\/src\/plugins\/[^/]+\/migrations\.js$/.test(f), why: 'plugin migrations' },
   { test: (f) => f === 'server/src/plugins/hostSupport/pluginsSchema.js', why: 'the plugins\' schema host' },
   { test: (f) => f === 'server/src/plugins/sdk/citedIdCounterFloor.js', why: 'counters over whatever plugin tables exist' },
+  { test: (f) => f === 'server/src/plugins/sdk/mailIntake.js', why: 'the mail-intake plugins\' shared migration, moved out of their migrations.js' },
   { test: (f) => f === 'server/src/domains/catalogue/models/optionCategoriesMigration.js', why: 'boot migration still living in its domain' },
   { test: (f) => f === 'server/src/domains/calendar/models/icalPlaceholderClientsMigration.js', why: 'boot migration still living in its domain' },
 ];

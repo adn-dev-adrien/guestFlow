@@ -39,12 +39,12 @@ test('rule 7: overrides win; the end date follows an overridden start', () => {
 
 test('rule 7: settings() inserts the row on a bare copy and updates it on a seeded one', () => {
   const bare = testDb();
-  settings(bare, { googleCalendarId: 'cal-1' });
-  assert.equal(bare.prepare('SELECT googleCalendarId FROM app_settings WHERE id = 1').pluck().get(), 'cal-1');
+  settings(bare, { companyName: 'cal-1' });
+  assert.equal(bare.prepare('SELECT companyName FROM app_settings WHERE id = 1').pluck().get(), 'cal-1');
   const seeded = testDb({ seeded: true });
-  settings(seeded, { googleCalendarId: 'cal-2' });
+  settings(seeded, { companyName: 'cal-2' });
   assert.equal(seeded.prepare('SELECT COUNT(*) FROM app_settings').pluck().get(), 1);
-  assert.equal(seeded.prepare('SELECT googleCalendarId FROM app_settings WHERE id = 1').pluck().get(), 'cal-2');
+  assert.equal(seeded.prepare('SELECT companyName FROM app_settings WHERE id = 1').pluck().get(), 'cal-2');
 });
 
 test('rule 7: insertRow returns the id and refuses a row the schema refuses', () => {
