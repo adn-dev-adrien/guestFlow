@@ -16,42 +16,17 @@ const DEFAULT_OPEN_DAYS = '[0,1,2,3,4,5,6]';
 const DEFAULT_RESOURCE_HORIZON_MONTHS = 3;
 
 function createModel(database) {
-  // Hourly scheduling + time-banded grid (specs/resources/resource-hourly-scheduling.md). Guarded so minimal
-  // test schemas without these columns gracefully drop them from the write.
+  // Hourly scheduling + time-banded grid (specs/resources/resource-hourly-scheduling.md).
   const HOURLY_COLUMNS = ['showsPlanningCard', 'hourlyEveningStart', 'hourlyEveningRate', 'hourlyExternalDayRate', 'hourlyExternalEveningRate'];
-  const HAS_HOURLY_COLUMNS = (() => {
-    try {
-      const cols = database.prepare('PRAGMA table_info(resources)').all().map((c) => c.name);
-      return HOURLY_COLUMNS.every((c) => cols.includes(c));
-    } catch { return false; }
-  })();
 
-  // The price of the following hours (specs/resources/hourly-extra-hour-rates.md rule 1). Its own group, guarded like the others.
+  // The price of the following hours (specs/resources/hourly-extra-hour-rates.md rule 1).
   const NEXT_RATE_COLUMNS = ['hourlyNextDayRate', 'hourlyNextEveningRate', 'hourlyExternalNextDayRate', 'hourlyExternalNextEveningRate'];
-  const HAS_NEXT_RATE_COLUMNS = (() => {
-    try {
-      const cols = database.prepare('PRAGMA table_info(resources)').all().map((c) => c.name);
-      return NEXT_RATE_COLUMNS.every((c) => cols.includes(c));
-    } catch { return false; }
-  })();
 
-  // The outside customer's weekend grid (specs/gift-vouchers/gift-voucher-week-weekend-and-print.md rule 1). Its own group, guarded like the others.
+  // The outside customer's weekend grid (specs/gift-vouchers/gift-voucher-week-weekend-and-print.md rule 1).
   const WEEKEND_COLUMNS = ['hourlyExternalWeekendDayRate', 'hourlyExternalWeekendEveningRate', 'hourlyExternalWeekendNextDayRate', 'hourlyExternalWeekendNextEveningRate'];
-  const HAS_WEEKEND_COLUMNS = (() => {
-    try {
-      const cols = database.prepare('PRAGMA table_info(resources)').all().map((c) => c.name);
-      return WEEKEND_COLUMNS.every((c) => cols.includes(c));
-    } catch { return false; }
-  })();
 
-  // The weekend of an hourly resource (specs/resources/hourly-weekend-window.md rule 1), a JSON window. Its own group, guarded like the others.
+  // The weekend of an hourly resource (specs/resources/hourly-weekend-window.md rule 1), a JSON window.
   const WEEKEND_WINDOW_COLUMNS = ['hourlyWeekendWindow'];
-  const HAS_WEEKEND_WINDOW_COLUMNS = (() => {
-    try {
-      const cols = database.prepare('PRAGMA table_info(resources)').all().map((c) => c.name);
-      return WEEKEND_WINDOW_COLUMNS.every((c) => cols.includes(c));
-    } catch { return false; }
-  })();
   const WINDOW_FIELDS = ['startDay', 'startTime', 'endDay', 'endTime', 'holidays'];
   // The window as stored: only its five fields, in JSON; nothing sent (or something that is no window) is NULL. The plugin's validator has judged it before the save.
   const windowJsonOf = (value) => {
@@ -67,62 +42,23 @@ function createModel(database) {
     try { return JSON.parse(value); } catch { return null; }
   };
 
-  // Thermal model (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.3). Guarded as its OWN
-  // group rather than appended to HOURLY_COLUMNS, so a test schema carrying the hourly columns but
-  // not these two keeps writing the hourly ones instead of silently dropping all of them.
+  // Thermal model (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.3).
   const THERMAL_COLUMNS = ['heatUpMinutes', 'heatRetentionMinutes'];
-  const HAS_THERMAL_COLUMNS = (() => {
-    try {
-      const cols = database.prepare('PRAGMA table_info(resources)').all().map((c) => c.name);
-      return THERMAL_COLUMNS.every((c) => cols.includes(c));
-    } catch { return false; }
-  })();
 
-  // specs/resources/hourly-resource-booking-notice.md rule 1 — the customer's booking notice in whole hours. Its own group, guarded like the others.
+  // specs/resources/hourly-resource-booking-notice.md rule 1 — the customer's booking notice in whole hours.
   const NOTICE_COLUMNS = ['bookingNoticeHours'];
-  const HAS_NOTICE_COLUMNS = (() => {
-    try {
-      const cols = database.prepare('PRAGMA table_info(resources)').all().map((c) => c.name);
-      return NOTICE_COLUMNS.every((c) => cols.includes(c));
-    } catch { return false; }
-  })();
 
-  // How far ahead the public may book a resource, in months (specs/gift-vouchers/gift-voucher-campaigns.md rule 51). Its own group,
-  // guarded like the others.
+  // How far ahead the public may book a resource, in months (specs/gift-vouchers/gift-voucher-campaigns.md rule 51).
   const HORIZON_COLUMNS = ['bookingHorizonMonths'];
-  const HAS_HORIZON_COLUMNS = (() => {
-    try {
-      const cols = database.prepare('PRAGMA table_info(resources)').all().map((c) => c.name);
-      return HORIZON_COLUMNS.every((c) => cols.includes(c));
-    } catch { return false; }
-  })();
 
-  // The most people in one session booked from the website (specs/site/site-outside-resource-booking.md rule 25); NULL = no limit set. Its own group, guarded like the others.
+  // The most people in one session booked from the website (specs/site/site-outside-resource-booking.md rule 25); NULL = no limit set.
   const PEOPLE_COLUMNS = ['sessionMaxPeople'];
-  // specs/resources/per-person-equipment.md rule 1 — the equipment per person of an hourly resource, its own group guarded like the others.
+  // specs/resources/per-person-equipment.md rule 1 — the equipment per person of an hourly resource.
   const EQUIPMENT_COLUMNS = ['equipmentArticleRef', 'equipmentIncludedExternal'];
-  const HAS_EQUIPMENT_COLUMNS = (() => {
-    try {
-      const cols = database.prepare('PRAGMA table_info(resources)').all().map((c) => c.name);
-      return EQUIPMENT_COLUMNS.every((c) => cols.includes(c));
-    } catch { return false; }
-  })();
-  const HAS_PEOPLE_COLUMNS = (() => {
-    try {
-      const cols = database.prepare('PRAGMA table_info(resources)').all().map((c) => c.name);
-      return PEOPLE_COLUMNS.every((c) => cols.includes(c));
-    } catch { return false; }
-  })();
 
   // The sentence a booked resource carries into the guest emails (specs/plugins/plugins-phase-p-productisation.md
-  // rule 11). Its own group, guarded like the two above.
+  // rule 11).
   const SENTENCE_COLUMNS = ['emailBookedText', 'emailBookedTextEn'];
-  const HAS_SENTENCE_COLUMNS = (() => {
-    try {
-      const cols = database.prepare('PRAGMA table_info(resources)').all().map((c) => c.name);
-      return SENTENCE_COLUMNS.every((c) => cols.includes(c));
-    } catch { return false; }
-  })();
 
   function getPropertyIds(resourceId) {
     return database.prepare('SELECT propertyId FROM resource_properties WHERE resourceId = ? ORDER BY propertyId')
@@ -368,32 +304,13 @@ function createModel(database) {
     };
   }
 
-  // Column/placeholder fragments shared by insert + update, appending each optional group when present.
-  const optionalSet = (has, cols) => (has ? cols.map((c) => `${c}=@${c}`).join(', ') : '');
-  const HOURLY_SET = optionalSet(HAS_HOURLY_COLUMNS, HOURLY_COLUMNS);
-  const NEXT_RATE_SET = optionalSet(HAS_NEXT_RATE_COLUMNS, NEXT_RATE_COLUMNS);
-  const WEEKEND_SET = optionalSet(HAS_WEEKEND_COLUMNS, WEEKEND_COLUMNS);
-  const WEEKEND_WINDOW_SET = optionalSet(HAS_WEEKEND_WINDOW_COLUMNS, WEEKEND_WINDOW_COLUMNS);
-  const THERMAL_SET = optionalSet(HAS_THERMAL_COLUMNS, THERMAL_COLUMNS);
-  const SENTENCE_SET = optionalSet(HAS_SENTENCE_COLUMNS, SENTENCE_COLUMNS);
-  const NOTICE_SET = optionalSet(HAS_NOTICE_COLUMNS, NOTICE_COLUMNS);
-  const HORIZON_SET = optionalSet(HAS_HORIZON_COLUMNS, HORIZON_COLUMNS);
-  const PEOPLE_SET = optionalSet(HAS_PEOPLE_COLUMNS, PEOPLE_COLUMNS);
-  const EQUIPMENT_SET = optionalSet(HAS_EQUIPMENT_COLUMNS, EQUIPMENT_COLUMNS);
+  // The columns of the hourly groups, written by insert and update alike.
   const OPTIONAL_COLUMNS = [
-    ...(HAS_HOURLY_COLUMNS ? HOURLY_COLUMNS : []),
-    ...(HAS_NEXT_RATE_COLUMNS ? NEXT_RATE_COLUMNS : []),
-    ...(HAS_WEEKEND_COLUMNS ? WEEKEND_COLUMNS : []),
-    ...(HAS_WEEKEND_WINDOW_COLUMNS ? WEEKEND_WINDOW_COLUMNS : []),
-    ...(HAS_THERMAL_COLUMNS ? THERMAL_COLUMNS : []),
-    ...(HAS_SENTENCE_COLUMNS ? SENTENCE_COLUMNS : []),
-    ...(HAS_NOTICE_COLUMNS ? NOTICE_COLUMNS : []),
-    ...(HAS_HORIZON_COLUMNS ? HORIZON_COLUMNS : []),
-    ...(HAS_PEOPLE_COLUMNS ? PEOPLE_COLUMNS : []),
-    ...(HAS_EQUIPMENT_COLUMNS ? EQUIPMENT_COLUMNS : []),
+    ...HOURLY_COLUMNS, ...NEXT_RATE_COLUMNS, ...WEEKEND_COLUMNS, ...WEEKEND_WINDOW_COLUMNS, ...THERMAL_COLUMNS,
+    ...SENTENCE_COLUMNS, ...NOTICE_COLUMNS, ...HORIZON_COLUMNS, ...PEOPLE_COLUMNS, ...EQUIPMENT_COLUMNS,
   ];
-  const HOURLY_INSERT_COLS = OPTIONAL_COLUMNS.length ? `, ${OPTIONAL_COLUMNS.join(', ')}` : '';
-  const HOURLY_INSERT_VALS = OPTIONAL_COLUMNS.length ? `, ${OPTIONAL_COLUMNS.map((c) => `@${c}`).join(', ')}` : '';
+  const HOURLY_INSERT_COLS = `, ${OPTIONAL_COLUMNS.join(', ')}`;
+  const HOURLY_INSERT_VALS = `, ${OPTIONAL_COLUMNS.map((c) => `@${c}`).join(', ')}`;
 
   function insert(payload) {
     const cols = columnsFromPayload(payload);
@@ -420,7 +337,7 @@ function createModel(database) {
     const propertyIds = payload.propertyIds === undefined ? null : normalizePropertyIds(payload);
     const pricing = payload.propertyPricing === undefined && payload.propertyPrices === undefined ? null : normalizePricing(payload);
     const tx = database.transaction(() => {
-      const hourlySet = [HOURLY_SET, NEXT_RATE_SET, WEEKEND_SET, WEEKEND_WINDOW_SET, THERMAL_SET, SENTENCE_SET, NOTICE_SET, HORIZON_SET, PEOPLE_SET, EQUIPMENT_SET].filter(Boolean).map((s) => `, ${s}`).join('');
+      const hourlySet = OPTIONAL_COLUMNS.map((c) => `, ${c}=@${c}`).join('');
       const updateSql = `UPDATE resources
            SET name=@name, quantity=@quantity, price=@price, priceType=@priceType, note=@note,
                isComplex=@isComplex, slotDuration=@slotDuration, minimumUsageMinutes=@minimumUsageMinutes,
