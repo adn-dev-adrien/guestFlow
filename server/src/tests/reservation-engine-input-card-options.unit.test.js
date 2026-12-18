@@ -12,9 +12,7 @@ const assert = require('node:assert/strict');
 
 const { buildReservationEngineInput } = require('../domains/reservations/utils/reservationEngineInput');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
-const { shimReadViews } = require('./readViewsFixture');
 const { testDb, insertRow, property, option, reservation } = require('./testDb');
-const { dropReadViews } = require('../db/readViews');
 
 function seedDb() {
   const db = testDb();
@@ -100,26 +98,5 @@ test('an UNSCHEDULED card option replays on the portions it was sold at', () => 
   assert.equal(line.toBeScheduled, true);
   assert.equal(line.totalPrice, 48);
   assert.equal(q.finalPrice, 348);
-  db.close();
-});
-
-test('a schema without the two columns still builds an input', () => {
-  // legacy schema: minimal test schemas predate `cardOccurrences` / `cardPersons`; the SELECT must not fail on them.
-  const db = seedDb();
-  dropReadViews(db);
-  db.exec(`
-    CREATE TABLE ro_min (lineId INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, optionId INTEGER, quantity REAL, unitPrice REAL,
-      billedUnits REAL, priceType TEXT, totalPrice REAL, offered INTEGER DEFAULT 0, inComplement INTEGER DEFAULT 0,
-      acompteContribTtc REAL, soldeContribTtc REAL);
-    DROP TABLE reservation_options;
-    ALTER TABLE ro_min RENAME TO reservation_options;
-  `);
-  shimReadViews(db);
-  db.prepare(`INSERT INTO reservation_options
-    (reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice)
-    VALUES (1, 6, 6, 8, 6, 'per_person_per_night', 48)`).run();
-  const input = buildReservationEngineInput(db, db.prepare('SELECT * FROM reservations WHERE id = 1').get());
-  assert.equal(input.selectedOptions[0].cardOccurrences, undefined);
-  assert.equal(calculateReservationQuote(input).finalPrice, 348);
   db.close();
 });

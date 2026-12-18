@@ -2,14 +2,6 @@
  * SQL moved out of server/src/domains/reservations/ports/stayRepository.js (specs/tech/architecture-boundaries.md rule 6): one function per statement, same text.
  */
 
-function pragmaTableInfo(db) {
-  return db.prepare('PRAGMA table_info(reservation_options)').all();
-}
-
-function tableColumns(db, table) {
-  return db.prepare(`PRAGMA table_info(${table})`).all();
-}
-
 function findReservationsById(db, id) {
   return db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
 }
@@ -28,30 +20,26 @@ function listReservationCustomOptionsByReservationId(db, notDepartureCharge, id)
   `).all(id);
 }
 
-function reservationResourcesColumns(db) {
-  return db.prepare('PRAGMA table_info(reservation_resources)').all();
-}
-
-function listReservationResourcesByReservationId(db, join, ph1, id) {
+function listReservationResourcesByReservationId(db, id) {
   return db.prepare(`
-    SELECT ${join}, quantity, COALESCE(offered, 0) as offered, COALESCE(inComplement, 0) as inComplement,
-      ${ph1}
+    SELECT lineId, resourceId, quantity, COALESCE(offered, 0) as offered, COALESCE(inComplement, 0) as inComplement,
+      sessions
     FROM reservation_resources WHERE reservationId = ?
   `).all(id);
 }
 
-function listOptionLineMoneyByStay(db, join, ph1, id) {
+function listOptionLineMoneyByStay(db, id) {
   return db.prepare(`
-    SELECT ${join}, quantity, unitPrice, billedUnits, priceType, totalPrice, offered,
-      COALESCE(inComplement, 0) as inComplement, acompteContribTtc, soldeContribTtc${ph1}
+    SELECT lineId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered,
+      COALESCE(inComplement, 0) as inComplement, acompteContribTtc, soldeContribTtc, allowanceUsed
     FROM reservation_options WHERE reservationId = ?
   `).all(id);
 }
 
-function listResourceLineMoneyByStay(db, join, components, id) {
+function listResourceLineMoneyByStay(db, id) {
   return db.prepare(`
-    SELECT ${join}, quantity, unitPrice, billedUnits, priceType, totalPrice, offered,
-      COALESCE(inComplement, 0) as inComplement, acompteContribTtc, soldeContribTtc${components}
+    SELECT lineId, resourceId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered,
+      COALESCE(inComplement, 0) as inComplement, acompteContribTtc, soldeContribTtc, components
     FROM reservation_resources WHERE reservationId = ?
   `).all(id);
 }
@@ -65,10 +53,6 @@ function listReservationNightsByReservationId(db, id) {
 
 function findReservationsTariffSnapshotById(db, id) {
   return db.prepare('SELECT tariffSnapshot FROM reservations WHERE id = ?').get(id);
-}
-
-function findSqliteMasterByTypeAndName(db) {
-  return db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'payment_allocations'").get();
 }
 
 function listPaymentAllocationsByDocumentRefAndLineRef(db, pa0) {
@@ -95,18 +79,14 @@ module.exports = {
   sumReservationOptionsCents,
   sumReservationResourcesCents,
   sumReservationCustomOptionsCents,
-  pragmaTableInfo,
-  tableColumns,
   findReservationsById,
   listReservationOptionsByReservationId,
   listReservationCustomOptionsByReservationId,
-  reservationResourcesColumns,
   listReservationResourcesByReservationId,
   listOptionLineMoneyByStay,
   listResourceLineMoneyByStay,
   listReservationNightsByReservationId,
   findReservationsTariffSnapshotById,
-  findSqliteMasterByTypeAndName,
   listPaymentAllocationsByDocumentRefAndLineRef,
   listTableByReservationId,
 };
