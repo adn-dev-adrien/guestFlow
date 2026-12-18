@@ -587,16 +587,15 @@ function buildContext({ reservation, client, property, options = [], resources =
       // Empty outside an installment request (the plan is read by the sender, never derived here).
       installmentNumber:   installment ? String(installment.number) : '',
       installmentCount:    installment ? String(installment.count) : '',
-      // specs/payments/quote-full-or-installments.md rule 8 — the first installment is the « acompte », the last the « solde », the others « échéance N », in the guest's language.
-      installmentLabel:    installment ? (installment.number === 1 ? (isEn ? 'deposit' : 'acompte') : (installment.number === installment.count ? (isEn ? 'balance' : 'solde') : `${isEn ? 'instalment' : 'échéance'} ${installment.number}`)) : '',
+      // specs/payments/quote-full-or-installments.md rule 8 — in the installment mails the last one is the « solde », every other one « échéance N » (the first included), in the guest's language.
+      installmentLabel:    installment ? (installment.number === installment.count ? (isEn ? 'balance' : 'solde') : `${isEn ? 'instalment' : 'échéance'} ${installment.number}`) : '',
       installmentAmount:   installment ? money(installment.amount) : '',
       installmentDueDate:  installment ? formatDateLong(installment.dueDate, L) : '',
       installmentSchedule: installment ? installment.schedule.map((line) => {
         const state = line.paid ? (isEn ? 'paid' : 'réglée') : '';
-        // Rule 8 — the first installment is the « Acompte » that holds the dates, the last the « Solde ».
-        const label = line.number === 1 ? (isEn ? 'Deposit' : 'Acompte')
-          : line.number === installment.count ? (isEn ? 'Balance' : 'Solde')
-            : `${isEn ? 'Instalment' : 'Échéance'} ${line.number}`;
+        // Rule 8 — the last installment is the « Solde », every other one « Échéance N ».
+        const label = line.number === installment.count ? (isEn ? 'Balance' : 'Solde')
+          : `${isEn ? 'Instalment' : 'Échéance'} ${line.number}`;
         return `${label} · ${formatDateLong(line.dueDate, L)} · ${money(line.amount)}${state ? ` · ${state}` : ''}`;
       }).join('\n') : '',
       // Lists
