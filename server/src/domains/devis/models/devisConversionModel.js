@@ -20,7 +20,7 @@ const reservationWrites = require('../../reservations/models/devisWritesModel');
 const { sqliteNow, devisChannelOf } = require('../utils/devisRowHelpers');
 
 function buildDevisConversion(ctx) {
-  const { database, hasReservationColumn, bookingLines } = ctx;
+  const { database, bookingLines } = ctx;
   // Copy a booking's line graph from one reservations row to another (used by both convert flows).
   // Delegated to the shared store so what was quoted is what gets booked, column for column:
   // scheduled occurrences, hourly sessions and Complément routing included
@@ -50,7 +50,7 @@ function buildDevisConversion(ctx) {
       discountAmountCents: sourceRow.discountAmountCents == null ? null : sourceRow.discountAmountCents,
       ...extra,
     };
-    const names = Object.keys(values).filter(hasReservationColumn);
+    const names = Object.keys(values);
     if (names.length === 0) return;
     reservationWrites.updateReservationFields(database, names.map((n) => `${n} = ?`).join(', '), ...names.map((name) => values[name]), targetId);
   }
@@ -179,11 +179,9 @@ function buildDevisConversion(ctx) {
       // specs/sas/force-item-to-complement.md rule 19 — the arrival complement travels with the lines it is
       // made of (written after the routing columns above). A devis stored before it kept that amount
       // is given the one its own totals prove.
-      if (hasReservationColumn('complementAmount')) {
-        const stored = roundMoney(devisRow.complementAmount || 0);
-        const proven = stored > 0 ? stored : provenComplementOf(reservationId);
-        if (proven > 0) reservationWrites.updateReservationsComplementAmount(database, proven, reservationId);
-      }
+      const stored = roundMoney(devisRow.complementAmount || 0);
+      const proven = stored > 0 ? stored : provenComplementOf(reservationId);
+      if (proven > 0) reservationWrites.updateReservationsComplementAmount(database, proven, reservationId);
       // Newly-real reservation → give it a number (specs/reservations/reservation-number-and-search.md §3 rule 5).
       assignReservationNumberIfMissing(database, reservationId);
 
@@ -201,7 +199,7 @@ function buildDevisConversion(ctx) {
     });
     const reservationId = tx();
     // specs/site/promo-codes.md rule 9 — the quote became a stay: the promo code's held use becomes a confirmed one, now naming the reservation.
-    const stayNumber = hasReservationColumn('reservationNumber') ? (database.prepare('SELECT reservationNumber FROM read_reservations WHERE id = ?').get(reservationId) || {}).reservationNumber : null;
+    const stayNumber = (database.prepare('SELECT reservationNumber FROM read_reservations WHERE id = ?').get(reservationId) || {}).reservationNumber;
     require('../../pricing/utils/promoCodes').confirm(`lodging:${numId}`, { label: `Réservation ${stayNumber || reservationId}`, path: `/reservations/${reservationId}` });
     return { ok: true, data: { success: true, reservationId } };
   }

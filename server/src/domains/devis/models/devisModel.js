@@ -46,39 +46,11 @@ const { buildDevisPublicRequest } = require('./devisPublicRequestModel');
 const { buildDevisConversion } = require('./devisConversionModel');
 
 function createModel(database) {
-  // Whether the `reservations` table carries the bilingual-PDF language column at model build
-  // time. Pre-existing test DBs that build their own minimal schema may omit it — when absent
-  // the SQL drops the column ref so those tests keep passing. Production / dev DBs always have
-  // it (the column migration runs at boot in `database.js`).
-  const HAS_PDF_LANGUAGE_COL = (() => {
-    try {
-      return database.prepare("PRAGMA table_info(reservations)").all().some((c) => c.name === 'pdfLanguage');
-    } catch { return false; }
-  })();
-  // Internal-only options (specs/linen/laundry-bath-mat.md §3 rule 11) are excluded from the devis (a
-  // client document). Guarded so minimal schemas without the column keep every option.
-  // The minimal schemas of the unit tests may lack the « Compl. » column of the custom lines.
-  const HAS_CUSTOM_IN_COMPLEMENT = (() => {
-    try { return database.prepare('PRAGMA table_info(reservation_custom_options)').all().some((c) => c.name === 'inComplement'); }
-    catch { return false; }
-  })();
-  const HAS_OPTION_DISPLAY_TO_CLIENT = (() => {
-    try { return database.prepare("PRAGMA table_info(options)").all().some((c) => c.name === 'displayToClient'); }
-    catch { return false; }
-  })();
-  // Columns a devis row shares with a reservation row but never used to write
-  // (specs/devis/devis-extras-parity-and-price-lock.md §3 rules 8-11). Probed once so a minimal test
-  // schema silently drops what it doesn't have instead of throwing on the INSERT.
-  const RESERVATION_COLUMNS = (() => {
-    try { return new Set(database.prepare('PRAGMA table_info(reservations)').all().map((c) => c.name)); }
-    catch { return new Set(); }
-  })();
-  const hasReservationColumn = (name) => RESERVATION_COLUMNS.has(name);
   // The lines of a devis live in the `reservation_*` children, written by the same store as a
   // reservation's — the whole point of §4.1.
   const bookingLines = bookingLinesModel.buildModel(database);
   const ctx = {
-    database, HAS_PDF_LANGUAGE_COL, HAS_CUSTOM_IN_COMPLEMENT, HAS_OPTION_DISPLAY_TO_CLIENT, RESERVATION_COLUMNS, hasReservationColumn, bookingLines,
+    database, bookingLines,
   };
 
   // ---- persist lines (shared by create/update) — into the reservation_* children ----
@@ -123,9 +95,8 @@ function createModel(database) {
 
   // specs/payments/payment-link-lifecycle.md rule 55 (audit R10-1, decided 2026-10-31) — a devis is never written on nights a
   // closure covers: its link could be paid there and confirm the guest on closed nights. The closure to open rides
-  // the refusal, ConflictList-shaped. A minimal schema without closures has none.
+  // the refusal, ConflictList-shaped.
   function closedDatesRefusal({ propertyId, startDate, endDate }) {
-    if (!database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'establishment_closures'").get()) return null;
     const closure = require('../ports/calendar').findCoveringClosureOn(database, propertyId, startDate, endDate);
     if (!closure) return null;
     const { shortDate } = require('../../reservations/utils/reservationLedger');
@@ -208,11 +179,9 @@ function createModel(database) {
     reservationWrites.updateReservationsDevisStatus(database, next, Number(id));
     // Re-sending is what the « modifiée après envoi » flag asks for (rule 14): a status set by the
     // operator closes it, like a save.
-    if (hasReservationColumn('publicUpdatedAfterSendAt')) {
-      reservationWrites.updateReservationsPublicUpdatedAfterSendAt(database, Number(id));
-    }
+    reservationWrites.updateReservationsPublicUpdatedAfterSendAt(database, Number(id));
     // The operator marking a devis « sent » is the sending the guest's offer is frozen at.
-    if (next === 'sent' && hasReservationColumn('quoteOfferSnapshot')) recordOfferSnapshot(id);
+    if (next === 'sent') recordOfferSnapshot(id);
     const after = snapshotFromDb(Number(id));
     const changes = computeAuditChanges(before, after);
     if (changes.length > 0) addHistoryEntry(Number(id), 'update', changes);
@@ -390,7 +359,7 @@ function createModel(database) {
         // pricing-components rules 31, 61, 63, 91 (owner 2026-11-15) — a devis quoted from now on is served by the sale-line readers.
         readsSaleLines: 1,
       };
-      const names = Object.keys(columns).filter(hasReservationColumn);
+      const names = Object.keys(columns);
       const info = reservationWrites.insertReservations(database, names.join(', '), names.map(() => '?').join(', '), ...names.map((name) => columns[name]));
       const devisId = info.lastInsertRowid;
       persistLines(devisId, quote);
@@ -597,7 +566,7 @@ function createModel(database) {
           ? (flagAfterSend ? sqliteNow() : (existing.publicUpdatedAfterSendAt || null))
           : null,
       };
-      const names = Object.keys(columns).filter(hasReservationColumn);
+      const names = Object.keys(columns);
       reservationWrites.updateDevisFields(database, names.map((n) => `${n} = ?`).join(', '), ...names.map((name) => columns[name]), numId);
       persistLines(numId, quote);
       staySeams.persist(numId, payload, quote, database);
@@ -657,7 +626,6 @@ function createModel(database) {
   }
 
   function stayLinkOnDevis(devisId) {
-    if (!database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'payment_links'").get()) return false;
     const links = require('../../payments/models/paymentLinksModel').buildModel(database);
     return Boolean(links.liveLinkReasonForStay(devisId, [...PRE_ARRIVAL_TYPES, 'complement'], { openToo: true }));
   }
