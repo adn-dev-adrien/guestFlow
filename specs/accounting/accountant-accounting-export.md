@@ -144,7 +144,8 @@ standard).
     - `Journal` is constant `VT` (Ventes).
     - `Pièce` is **empty** for now — left blank until Adrien settles a numbering scheme with the
       accountant (see §9 / §10), except for a sale made outside any stay, which carries its invoice number
-      (`resource-booking-pricing-and-invoicing.md` rule 22). The column stays in the header so the structure is stable.
+      (`resource-booking-pricing-and-invoicing.md` rule 22), and for a stay payment that has its Qonto invoice
+      (`stay-invoices.md` rule 16, 2026-12-18). The column stays in the header so the structure is stable.
     - `Libellé de l'écriture` = "FIRSTNAME LASTNAME" uppercased (matches the example style:
       `CLAIRE NOTIN`, `RELAIS PETITE ENFANCE TOURNON`). Falls back to `RÉSERVATION #ID` if names are empty.
     - `Débit` / `Crédit`: counter-side cells render as literal `0` (not empty) — accountant's

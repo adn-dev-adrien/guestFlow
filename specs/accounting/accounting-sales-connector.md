@@ -137,7 +137,7 @@ same cents — with a stable piece reference, the client's auxiliary account and
     and fees, a note settled at the desk) and for a gift voucher (`/receipts` has no allocation for a voucher).
 18b. **`invoice`** — `{ number, hasPdf: false }` when the entry belongs to a document with a live invoice (sales
     outside a stay: bath sessions, gift vouchers, standalone documents — the CSV's `Pièce` for them); `null`
-    otherwise. Stays have no invoice in GuestFlow. `hasPdf` is always `false`: see §3.F.
+    otherwise. A stay payment with a live stay invoice has one too (`stay-invoices` rule 16, 2026-12-18). `hasPdf` is always `false`: see §3.F.
 19. **What the tool rejects, the route never sends.** Every entry has a `pieceRef`, a `date` matching `AAAA-MM-JJ`,
     and lines that all carry an `account` with integer cents ≥ 0. An entry that would break this (it cannot with the
     engine's data; the test proves it) is left out and the server logs it, rather than sent and silently rejected.
@@ -152,7 +152,7 @@ same cents — with a stable piece reference, the client's auxiliary account and
     has several entries: the first paid day keeps the bare number, the next ones `F-2026-020-2`, `-3`… in paid-day
     order over the document's whole history (past payments do not move). Its refund: `F-2026-020-AV-<YYMMDD>` (the refund's
     day, so two refunds months apart never collide); a tip kept on it: `F-2026-020-PB<tipId>`.
-22. **A stay entry** — `<reservationNumber>-<CODE>-<YYMM>`, `YYMM` the entry's month:
+22. **A stay entry without a live invoice** — `<reservationNumber>-<CODE>-<YYMM>`, `YYMM` the entry's month (with one, rule 21 applies: `stay-invoices` rule 16):
 
     | Entry | CODE | Example |
     |---|---|---|
