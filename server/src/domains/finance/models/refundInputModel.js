@@ -20,8 +20,6 @@ const { readComplementPaidSplit } = require('../../reservations/utils/complement
 const { parseRemovedLineContribs } = require('../../reservations/utils/removedLineContribs');
 const { notDepartureCharge } = require('../../reservations/utils/departureChargeLines');
 
-const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
-
 // The paid complement the operator adjusted is left out of both sides (adjustable-complement-amounts): the allocations that
 // paid it — the complement bucket, and a settlement that paid nothing else.
 function adjustedComplementCents(db, row, allocations) {
@@ -29,11 +27,9 @@ function adjustedComplementCents(db, row, allocations) {
   const paid = Number(row.complementPaid || 0) === 1 || Number(row.complementPaidCash || 0) === 1;
   if (!adjusted || !paid) return 0;
   const complementSettlements = new Set();
-  if (hasTable(db, 'payment_settlements')) {
-    for (const s of db.prepare('SELECT id, parts FROM read_payment_settlements WHERE reservationId = ?').all(row.id)) {
-      const kinds = parseParts(s.parts).map((p) => p.kind);
-      if (kinds.length > 0 && kinds.every((kind) => kind === 'complement')) complementSettlements.add(String(s.id));
-    }
+  for (const s of db.prepare('SELECT id, parts FROM read_payment_settlements WHERE reservationId = ?').all(row.id)) {
+    const kinds = parseParts(s.parts).map((p) => p.kind);
+    if (kinds.length > 0 && kinds.every((kind) => kind === 'complement')) complementSettlements.add(String(s.id));
   }
   return allocations.filter((a) => a.kind === 'payment' && (a.paymentRef === 'bucket:complement'
     || [...complementSettlements].some((id) => a.paymentRef === `settlement:${id}` || a.paymentRef === `settlement:${id}:caisse`)))
@@ -79,27 +75,23 @@ function lineAllocationsContext(db, reservationId) {
     .filter((a) => a.kind === 'payment')
     .map((a) => ({ lineRef: a.lineRef, amountCents: Number(a.amountCents), books: Number(a.books) }));
   const stayLineRefs = { accommodation: null, touristTax: null };
-  const present = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'reservation_stay_lines'").get();
-  if (present) {
-    for (const row of db.prepare('SELECT id, kind FROM read_reservation_stay_lines WHERE reservationId = ?').all(reservationId)) stayLineRefs[row.kind] = `line:reservation_stay_lines:${row.id}`;
-  }
+  for (const row of db.prepare('SELECT id, kind FROM read_reservation_stay_lines WHERE reservationId = ?').all(reservationId)) stayLineRefs[row.kind] = `line:reservation_stay_lines:${row.id}`;
   return { allocations, stayLineRefs };
 }
 
 // The stored lines of a stay with the ref a payment allocation names them by (rule 74). `totalPrice` is what the line charges: its stored
 // amount less its own discount (rule 39 — loop t8 B8-1: a discounted note line leaves its money on its own poste, as an offered one does).
 function storedLinesOf(db, reservationId) {
-  const read = (table, sql, make) => (hasTable(db, table) ? db.prepare(sql).all(reservationId).map(make) : []);
-  const discount = (table) => (hasTable(db, table) && db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === 'discountCents') ? ', discountCents' : '');
+  const read = (sql, make) => db.prepare(sql).all(reservationId).map(make);
   const net = (amount, r) => Math.max(0, toCents(amount) - Math.max(0, Number(r.discountCents || 0))) / 100;
   // Rule 85: an article's first line keeps `opt:<id>` / `res:<id>`, a later sale is named by its ref.
   const keyed = (table, rows, make) => keyLines(table, rows).map(({ row, key }) => make(row, key));
   return [
-    ...keyed('reservation_options', read('reservation_options', `SELECT lineId, optionId, totalPrice, offered${discount('reservation_options')} FROM read_reservation_options WHERE reservationId = ?`, (r) => r),
+    ...keyed('reservation_options', read(`SELECT lineId, optionId, totalPrice, offered, discountCents FROM read_reservation_options WHERE reservationId = ?`, (r) => r),
       (r, key) => ({ ref: lineRef('reservation_options', r.lineId), key, poste: 'options', totalPrice: net(r.totalPrice, r), offered: r.offered })),
-    ...keyed('reservation_resources', read('reservation_resources', `SELECT lineId, resourceId, totalPrice, offered${discount('reservation_resources')} FROM read_reservation_resources WHERE reservationId = ?`, (r) => r),
+    ...keyed('reservation_resources', read(`SELECT lineId, resourceId, totalPrice, offered, discountCents FROM read_reservation_resources WHERE reservationId = ?`, (r) => r),
       (r, key) => ({ ref: lineRef('reservation_resources', r.lineId), key, poste: 'resources', totalPrice: net(r.totalPrice, r), offered: r.offered })),
-    ...read('reservation_custom_options', `SELECT lineId, description, amount, offered${discount('reservation_custom_options')} FROM read_reservation_custom_options WHERE reservationId = ?${notDepartureCharge(db)}`,
+    ...read(`SELECT lineId, description, amount, offered, discountCents FROM read_reservation_custom_options WHERE reservationId = ?${notDepartureCharge(db)}`,
       (r) => ({ ref: `line:reservation_custom_options:${r.lineId}`, key: extraLineKey({ isCustom: true, description: r.description }), poste: 'options', totalPrice: net(r.amount, r), offered: r.offered })),
   ];
 }
@@ -124,11 +116,9 @@ function postesLeft(db, reservationId, { scope, quote = null }) {
   const posteOfRef = new Map(lines.map((line) => [line.ref, line]));
   const stayLineRefs = lineAllocationsContext(db, reservationId).stayLineRefs;
   const complementSettlements = new Set();
-  if (hasTable(db, 'payment_settlements')) {
-    for (const s of db.prepare('SELECT id, parts FROM read_payment_settlements WHERE reservationId = ?').all(reservationId)) {
-      const kinds = parseParts(s.parts).map((p) => p.kind);
-      if (kinds.length > 0 && kinds.every((kind) => kind === 'complement')) complementSettlements.add(String(s.id));
-    }
+  for (const s of db.prepare('SELECT id, parts FROM read_payment_settlements WHERE reservationId = ?').all(reservationId)) {
+    const kinds = parseParts(s.parts).map((p) => p.kind);
+    if (kinds.length > 0 && kinds.every((kind) => kind === 'complement')) complementSettlements.add(String(s.id));
   }
   const inScope = (paymentRef) => (scope === 'complement') === isComplementRef(paymentRef, complementSettlements)
     && (scope === 'complement' || !/^(bucket:endOfStay|note:)/.test(String(paymentRef)));
