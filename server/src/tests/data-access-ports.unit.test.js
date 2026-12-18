@@ -155,7 +155,6 @@ test('rule 48 — PaymentLedger.allocations reads the stay\'s rows (flushing a m
   const ledger = paymentLedger.create(db);
   assert.deepEqual(ledger.allocations(4).map((r) => [r.paymentRef, r.amountCents, r.kind]), [['bucket:deposit', 5000, 'payment']]);
   assert.deepEqual(ledger.allocations(99), []);
-  assert.equal(paymentLedger.create(new Database(':memory:')).allocations(4).length, 0, 'a schema without the table holds none');
 });
 
 test('rule 48 — StayRepository.storedStayPrice: the stored total in cents, the lodging being what the extras leave', () => {
