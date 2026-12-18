@@ -2,7 +2,7 @@
 // the end of `needs-address` (9-10) and the invoice joined to, or sent after, the voucher's mail (11-14).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb, insertRow } = require('../../../tests/testDb');
 
 const fx = require('./giftVoucherFixtures');
 const { termsStub } = require('./termsFixture');
@@ -126,13 +126,12 @@ test('rule 6 — the name is the billing name, else « De la part de », else no
 }));
 
 test('rules 9-10 — the catch-up: the vouchers that waited for an address go back to « pending », their typed address kept', () => {
-  const db = new Database(':memory:');
+  const db = testDb();
+  // The plugin's own tables, as the step found them before it ran.
   db.exec(`CREATE TABLE gift_vouchers (id INTEGER PRIMARY KEY, invoiceState TEXT, invoiceBilling TEXT);
-    CREATE TABLE gift_voucher_orders (id INTEGER PRIMARY KEY);
-    CREATE TABLE email_log (id INTEGER PRIMARY KEY, mailKey TEXT, status TEXT, sentAt TEXT);
-    CREATE VIEW read_email_log AS SELECT * FROM email_log;`);
+    CREATE TABLE gift_voucher_orders (id INTEGER PRIMARY KEY);`);
   db.prepare("INSERT INTO gift_vouchers VALUES (1, 'needs-address', '{\"street\":\"1 rue\"}'), (2, 'issued', NULL), (3, 'failed', NULL)").run();
-  db.prepare("INSERT INTO email_log (mailKey, status, sentAt) VALUES ('voucher-invoice:2', 'sent', '" + SENT_AT + "')").run();
+  insertRow(db, 'email_log', { mailKey: 'voucher-invoice:2', status: 'sent', renderedSubject: '', renderedBody: '', sentAt: SENT_AT });
   const step = MIGRATIONS.find((m) => m.name === 'gift_vouchers_billing_address_v12');
   step.up(db);
   step.up(db);

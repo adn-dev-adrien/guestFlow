@@ -7,6 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, insertRow } = require('../../../tests/testDb');
 const { requirePlugins } = require('../../sdk/testing');
 
 if (!requirePlugins(['hourly-resources'])) return;
@@ -114,12 +115,12 @@ test('the operator’s payment link records the acceptance at the payment, chann
 }));
 
 function legacyDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
+  const db = testDb();
+  // The acceptances the migration writes point at the versions the orders were placed under (foreign key).
+  [3, 4].forEach((id) => insertRow(db, 'terms_versions', {
+    id, version: id, markdownFr: '', markdownEn: '', htmlFr: '', htmlEn: '', variablesJson: '{}', contentHash: `h${id}`, publishedAt: '2026-10-01T00:00:00Z', // date-literal-ok: the suite runs on its own clock
+  }));
   MIGRATIONS.slice(0, 3).forEach((m) => m.up(db));
-  db.exec(`CREATE TABLE terms_acceptances (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, termsVersionId INTEGER NOT NULL, acceptedAt TEXT NOT NULL, ip TEXT, userAgent TEXT, pluginVersion TEXT,
-    activity TEXT NOT NULL DEFAULT 'lodging', subjectType TEXT NOT NULL DEFAULT 'reservation', subjectRef TEXT, channel TEXT NOT NULL DEFAULT 'site')`);
   const order = db.prepare("INSERT INTO gift_voucher_orders (amountCents, source, state, createdAt, termsVersionId, termsAcceptedAt) VALUES (5000, 'site', 'issued', '2026-11-01T10:00:00Z', ?, ?)"); // date-literal-ok: the suite runs on its own clock, never the real today
   order.run(3, '2026-11-01T10:00:00.000Z'); // date-literal-ok: the suite runs on its own clock, never the real today
   order.run(null, null);
@@ -146,6 +147,7 @@ test('migration: the acceptances an order recorded move into the core’s record
 });
 
 test('migration: a host with no record of acceptances has nothing to carry over', () => {
+  // legacy schema: the host this test is about holds no terms_acceptances table at all
   const db = new Database(':memory:');
   shimReadViews(db);
   MIGRATIONS.slice(0, 3).forEach((m) => m.up(db));

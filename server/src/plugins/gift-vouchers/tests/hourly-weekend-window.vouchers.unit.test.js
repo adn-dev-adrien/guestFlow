@@ -4,7 +4,6 @@ process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 const { requirePlugins } = require('../../sdk/testing');
 
 if (!requirePlugins(['hourly-resources'])) return;
@@ -14,7 +13,7 @@ const { legacyWindow } = require('../../hourly-resources/weekendWindow');
 const { memorySettings } = require('..');
 const fx = require('./campaignFixtures');
 const useFx = require('./useFixture');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, insertRow } = require('../../../tests/testDb');
 
 const BATH_WINDOW = {
   startDay: 5, startTime: '17:00', endDay: 0, endTime: '24:00', holidays: true,
@@ -117,13 +116,13 @@ test('rules 6, 7, 9 — a booking and a voucher sold under the legacy window kee
 test('rules 9, 10 — the vouchers migration gives every sold bath voucher and unpaid order the legacy window, once', () => {
   const { MIGRATIONS } = require('../migrations');
   const step = MIGRATIONS.find((m) => m.name === 'gift_vouchers_weekend_window_v8');
-  const db = new Database(':memory:');
-  shimReadViews(db);
+  const db = testDb();
+  insertRow(db, 'resources', { id: 7, name: 'Bain', hourlyEveningStart: '20:00' });
+  insertRow(db, 'resources', { id: 8, name: 'Sauna', hourlyEveningStart: null });
+  // The plugin's own tables, as the step found them before it ran.
   db.exec(`
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, hourlyEveningStart TEXT);
     CREATE TABLE gift_vouchers (id INTEGER PRIMARY KEY, contents TEXT);
     CREATE TABLE gift_voucher_orders (id INTEGER PRIMARY KEY, contents TEXT);
-    INSERT INTO resources VALUES (7, '20:00'), (8, NULL);
   `);
   const insert = db.prepare('INSERT INTO gift_vouchers (contents) VALUES (?)');
   insert.run(JSON.stringify({ kind: 'resource', resource: { id: 7, period: 'week' } }));
