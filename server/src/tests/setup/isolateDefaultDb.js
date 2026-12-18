@@ -56,7 +56,22 @@ require('../../db/bootstrap');
 
 const DATABASE_JS = require.resolve('../../database');
 const originalLoad = Module._load;
+// specs/tech/tests-on-the-full-schema.md rule 5: the process's own private file starts as a copy of the bootstrapped seeded
+// template, so the `bootstrap()` below takes its idempotent path (≈ 12 ms instead of ≈ 140 ms). Only the path this preload chose:
+// a test that set its own `DB_PATH` keeps a fresh file and its first boot.
+const PRIVATE_DB_PATH = process.env.DB_PATH;
+const fs = require('fs');
+let seededTemplate = false;
+const seedPrivateFile = () => {
+  if (seededTemplate) return;
+  seededTemplate = true;
+  if (process.env.DB_PATH !== PRIVATE_DB_PATH) return;
+  const template = require('../testDb').templateBuffer({ seeded: true });
+  if (!fs.existsSync(PRIVATE_DB_PATH)) fs.writeFileSync(PRIVATE_DB_PATH, template);
+};
 Module._load = function bootstrapDatabaseOnLoad(request, parent, ...rest) {
+  if (!seededTemplate && typeof request === 'string' && /(?:^|\/)database(?:\.js)?$/.test(request)
+      && Module._resolveFilename(request, parent) === DATABASE_JS) seedPrivateFile();
   const exported = originalLoad.call(this, request, parent, ...rest);
   if (typeof request === 'string' && /(?:^|\/)database(?:\.js)?$/.test(request)
       && exported && typeof exported.prepare === 'function' && exported.dbPath
