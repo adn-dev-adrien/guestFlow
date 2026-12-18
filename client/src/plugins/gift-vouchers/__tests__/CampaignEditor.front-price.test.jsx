@@ -39,7 +39,7 @@ test('rule 21 — the position is a menu of the four corners and « Aucun », th
   expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['En bas à droite', 'En bas à gauche', 'En haut à droite', 'En haut à gauche', 'Aucun']);
   await userEvent.click(screen.getByRole('option', { name: 'En haut à gauche' }));
   expect(preview.querySelector('[data-corner="top-left"]')).not.toBeNull();
-  await userEvent.click(screen.getByLabelText('Position du prix'));
+  await userEvent.click(screen.getByRole('combobox', { name: 'Position du prix' }));
   await userEvent.click(screen.getByRole('option', { name: 'Aucun' }));
   expect(preview.querySelector('[data-corner]')).toBeNull();
 });
