@@ -8,7 +8,6 @@ const { skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 const crypto = require('crypto');
 const express = require('express');
-const Database = require('better-sqlite3');
 
 const { createLicenceReader, signLicence, FILE_NAME } = require('../domains/settings/utils/licence');
 const { enforceSubscription, closedWhenReadOnly, isAllowedWrite } = require('../middleware/enforceSubscription');
@@ -17,6 +16,7 @@ const { ensurePluginsTable } = require('../plugins/hostSupport/pluginsSchema');
 const pluginsModel = require('../domains/settings/models/pluginsModel');
 const { createController } = require('../plugins/hostSupport/pluginsController');
 const registry = require('../plugins/sdk/registry');
+const { testDb } = require('./testDb');
 const { buildController: buildUsersController } = require('../domains/settings/controllers/usersController');
 const { buildSessionCookieOptions } = require('../domains/settings/utils/securityConfig');
 
@@ -219,13 +219,7 @@ test('an untrusted licence shows the read-only banner without dates', () => {
 // ---------- plugins outside the plan (rules 11, 12) ----------
 
 function pluginsSetup(licence) {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE migrations (name TEXT PRIMARY KEY, ran_at TEXT DEFAULT (datetime('now')));
-    CREATE TABLE payment_links (id INTEGER PRIMARY KEY, status TEXT NOT NULL);
-    CREATE TABLE users (id INTEGER PRIMARY KEY, isActive INTEGER DEFAULT 1);
-    CREATE TABLE user_roles (userId INTEGER, role TEXT, PRIMARY KEY (userId, role));
-  `);
+  const db = testDb();
   ensurePluginsTable(db);
   const model = pluginsModel.buildModel(db);
   const ctrl = createController(model, { licence: () => licence, registry: { get: () => null } });
