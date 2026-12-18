@@ -8,7 +8,6 @@
 // asked for the 80 € ménage again on arrival.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { __test: { resolveAmountCents, resolveVatComponents } } = require('../domains/payments/controllers/paymentsController');
@@ -16,34 +15,20 @@ const { storedLinkComponents } = require('../domains/reservations/utils/storedLi
 const { linkAmountCents } = require('../domains/finance/utils/ledgerLinks');
 const { processPaidLink } = require('../domains/payments/utils/paymentPollRunner');
 const { LINK_TITLES } = require('../domains/payments/utils/paymentRequestService');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, settings, property, option, reservation } = require('./testDb');
 
 const CLEANING = 20;
 
 function engineDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 30,
-      defaultCheckIn TEXT DEFAULT '16:00', defaultCheckOut TEXT DEFAULT '10:00', touristTaxPerDayPerPerson REAL DEFAULT 1,
-      touristTaxMode TEXT DEFAULT 'per_day_per_person', touristTaxPercentage REAL DEFAULT 0, touristTaxDepartmentPercentage REAL DEFAULT 0,
-      touristTaxFixedAmount REAL DEFAULT 0, basePriceIncludedGuests INTEGER DEFAULT 2, extraGuestPrice REAL DEFAULT 20,
-      extraGuestPriceUnit TEXT DEFAULT 'per_night');
-    CREATE TABLE pricing_rules (id INTEGER PRIMARY KEY, propertyId INTEGER, label TEXT, pricePerNight REAL DEFAULT 100,
-      pricingMode TEXT DEFAULT 'fixed', progressiveTiers TEXT DEFAULT '[]', dateRanges TEXT DEFAULT '[]', startDate TEXT, endDate TEXT,
-      minNights INTEGER DEFAULT 1, maxNights INTEGER, extraGuestPrice REAL, extraGuestTiers TEXT);
-    CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, priceType TEXT DEFAULT 'per_stay', price REAL DEFAULT 0,
-      optionProgressiveTiers TEXT DEFAULT '[]', autoOptionType TEXT, autoEnabled INTEGER DEFAULT 0, autoPricingMode TEXT DEFAULT 'fixed',
-      autoFullNightThreshold TEXT, showsPlanningCard INTEGER DEFAULT 0, cardRepeat TEXT, isCancellationInsurance INTEGER DEFAULT 0);
-    CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER);
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, price REAL DEFAULT 0, priceType TEXT DEFAULT 'per_stay');
-    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL NOT NULL DEFAULT 10);
-  `);
-  db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte')").run();
-  db.prepare("INSERT INTO pricing_rules (propertyId, pricePerNight, dateRanges) VALUES (1, 100, '[{\"startDate\":\"2026-01-01\",\"endDate\":\"2026-12-31\"}]')").run();
-  db.prepare(`INSERT INTO options (id, title, price) VALUES (${CLEANING}, 'Ménage', 80)`).run();
-  db.prepare(`INSERT INTO property_options VALUES (1, ${CLEANING})`).run();
+  const db = testDb();
+  settings(db, { vatRate: 10 });
+  property(db, {
+    id: 1, name: 'Gîte', defaultCheckIn: '16:00', touristTaxPerDayPerPerson: 1,
+    basePriceIncludedGuests: 2, extraGuestPrice: 20, extraGuestPriceUnit: 'per_night',
+  });
+  insertRow(db, 'pricing_rules', { propertyId: 1, pricePerNight: 100, dateRanges: '[{"startDate":"2026-01-01","endDate":"2026-12-31"}]' });
+  option(db, { id: CLEANING, title: 'Ménage', price: 80 });
+  insertRow(db, 'property_options', { propertyId: 1, optionId: CLEANING });
   return db;
 }
 
@@ -96,14 +81,8 @@ test('a reservation (stored columns): full = acompte + solde, basket split like 
 // ── What the paid link records ────────────────────────────────────────────────────────────────
 
 function pollDb(row) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, convertedReservationId INTEGER,
-    depositAmount REAL, balanceAmount REAL, finalPrice REAL, depositPaid INTEGER DEFAULT 0, balancePaid INTEGER DEFAULT 0,
-    complementAmount REAL DEFAULT 0, platform TEXT DEFAULT 'direct')`);
-  db.exec('CREATE TABLE payment_links (id INTEGER PRIMARY KEY, reservationId INTEGER, type TEXT, amountCents INTEGER, status TEXT)');
-  db.prepare(`INSERT INTO reservations (id, kind, depositAmount, balanceAmount, finalPrice)
-    VALUES (1, 'reservation', @depositAmount, @balanceAmount, @finalPrice)`).run(row);
+  const db = testDb();
+  reservation(db, { id: 1, kind: 'reservation', ...row });
   return db;
 }
 

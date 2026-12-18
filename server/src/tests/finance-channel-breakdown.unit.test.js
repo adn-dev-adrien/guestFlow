@@ -1,31 +1,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 // specs/site/site-traffic-analytics.md rules 21-23 — « Canaux de réservation »: one row per platform, the
 // website split by source, and « Direct (saisie) »; website rows carry requests + conversion; and the
 // card's total is the per-logement chart's total for the same window (rule 22).
 const financeModel = require('../domains/finance/models/financeModel');
-const { shimReadViews } = require('./readViewsFixture');
-
-const DDL = `
-  CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL DEFAULT 10);
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT NOT NULL);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT, phone TEXT);
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'reservation', clientId INTEGER, propertyId INTEGER,
-    startDate TEXT, endDate TEXT, platform TEXT DEFAULT 'direct',
-    requestOrigin TEXT, attributionChannel TEXT, devisStatus TEXT, createdAt TEXT DEFAULT (datetime('now')),
-    finalPrice REAL DEFAULT 0, touristTaxTotal REAL DEFAULT 0,
-    depositAmount REAL DEFAULT 0, depositPaid INTEGER DEFAULT 0, depositDueDate TEXT, depositDisabled INTEGER DEFAULT 0,
-    balanceAmount REAL DEFAULT 0, balancePaid INTEGER DEFAULT 0, balanceDueDate TEXT,
-    complementAmount REAL DEFAULT 0, complementPaid INTEGER DEFAULT 0, complementPaidDate TEXT, complementPaidCash INTEGER DEFAULT 0,
-    endOfStayComplementAmount REAL DEFAULT 0, endOfStayComplementPaid INTEGER DEFAULT 0,
-    endOfStayComplementPaidDate TEXT, endOfStayComplementPaidCash INTEGER DEFAULT 0,
-    midStaySettledNotes TEXT,
-    platformCommissionAmount REAL, acompteCommissionAmount REAL
-  );
-`;
+const { testDb, insertRow, settings, property, client } = require('./testDb');
 
 function iso(daysFromToday) {
   const d = new Date();
@@ -34,12 +14,11 @@ function iso(daysFromToday) {
 }
 
 function freshModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite'), (2, 'Tente')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
+  const db = testDb();
+  settings(db, { vatRate: 10 });
+  property(db, { id: 1, name: 'Gite' });
+  property(db, { id: 2, name: 'Tente' });
+  client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' });
   return { db, model: financeModel.buildModel(db) };
 }
 
@@ -50,8 +29,7 @@ function insert(db, r) {
     requestOrigin: null, attributionChannel: null, devisStatus: null,
     startDate: iso(1), endDate: iso(3), depositAmount: 0, balanceAmount: 0, ...r,
   };
-  const cols = Object.keys(row);
-  db.prepare(`INSERT INTO reservations (${cols.join(', ')}) VALUES (${cols.map((c) => `@${c}`).join(', ')})`).run(row);
+  insertRow(db, 'reservations', row);
 }
 
 function seed(db) {

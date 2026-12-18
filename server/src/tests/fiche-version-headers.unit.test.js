@@ -2,13 +2,13 @@
 // after, so the open fiche can tell its own writes from a foreign one.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb, reservation } = require('./testDb');
 
 const { ficheVersionHeaders, BEFORE, AFTER } = require('../domains/reservations/utils/ficheVersionHeaders');
 
 function fresh() {
-  const db = new Database(':memory:');
-  db.exec("CREATE TABLE reservations (id INTEGER PRIMARY KEY, updatedAt TEXT); INSERT INTO reservations VALUES (7, '2099-01-01 10:00:00')");
+  const db = testDb();
+  reservation(db, { id: 7, updatedAt: '2099-01-01 10:00:00' });
   return db;
 }
 

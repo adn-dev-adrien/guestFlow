@@ -1,11 +1,8 @@
 // specs/reservations/free-text-keeps-case.md — free text (notes, descriptions) is stored as typed; only its first
 // letter is raised. Labels and names keep `sentenceCase`.
 const test = require('node:test');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, property, client } = require('./testDb');
 const assert = require('node:assert/strict');
-const fs = require('fs');
-const path = require('path');
-const Database = require('better-sqlite3');
 
 const { capitalizeFirst, sentenceCase } = require('../shared/textFormatters');
 const reservationsModel = require('../domains/reservations/models/reservationsModel');
@@ -13,15 +10,12 @@ const clientsModel = require('../domains/clients/models/clientsModel');
 const calendarNotesModel = require('../domains/calendar/models/calendarNotesModel');
 const { buildAuditSnapshotFromPayload, computeAuditChanges } = require('../domains/reservations/utils/reservationAudit');
 
-const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const TYPED = "Arrivée annoncée entre 20:00 et 21:00 (acceptée sur Booking).\nDemande 2 lits d'appoint — voir le SAS.";
 
 function freshDb() {
-  const db = new Database(':memory:');
-  db.exec(SCHEMA);
-  shimReadViews(db);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Granja')").run();
-  db.prepare("INSERT INTO clients (id, lastName, firstName) VALUES (1, 'Garnier', 'Camille')").run();
+  const db = testDb();
+  property(db, { id: 1, name: 'Granja' });
+  client(db, { id: 1, lastName: 'Garnier', firstName: 'Camille' });
   return db;
 }
 
@@ -67,8 +61,8 @@ test('specs/reservations/free-text-keeps-case.md rule 2 + specs/reservations/fre
 });
 
 test('specs/reservations/free-text-keeps-case.md rule 2 — calendar notes keep their capitals', () => {
-  const db = new Database(':memory:');
-  db.exec('CREATE TABLE calendar_notes (propertyId INTEGER, date TEXT, note TEXT, PRIMARY KEY (propertyId, date));');
+  const db = testDb();
+  property(db, { id: 1, name: 'Granja' });
   const model = calendarNotesModel.buildModel(db);
   assert.equal(model.upsert(1, '2026-11-06', 'arrivée Booking tardive').note, 'Arrivée Booking tardive');
 });

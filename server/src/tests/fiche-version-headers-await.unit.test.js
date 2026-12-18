@@ -4,13 +4,14 @@ const { listenLocal } = require('./listenLocal');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
-const Database = require('better-sqlite3');
+const { testDb, reservation } = require('./testDb');
 
 const { ficheVersionHeaders, BEFORE, AFTER } = require('../domains/reservations/utils/ficheVersionHeaders');
 
 async function serve(handler) {
-  const db = new Database(':memory:');
-  db.exec("CREATE TABLE reservations (id INTEGER PRIMARY KEY, updatedAt TEXT, note TEXT); INSERT INTO reservations VALUES (1, 'v0', ''), (2, 'w0', '')");
+  const db = testDb();
+  reservation(db, { id: 1, updatedAt: 'v0' });
+  reservation(db, { id: 2, updatedAt: 'w0' });
   const app = express();
   const router = express.Router();
   router.use('/:id', ficheVersionHeaders(db));

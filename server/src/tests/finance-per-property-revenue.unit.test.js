@@ -1,34 +1,13 @@
 const { todayIso: localTodayIso, localIsoDate } = require('../shared/localDate');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 // specs/accounting/finance-per-property-revenue-chart.md — per-logement chart windows: `yearToDateByProperty`
 // (Σ total de séjour, Jan 1 → today, filtered by property) plus `revenueByProperty` enriched with
 // `revenueHt`. Both are seeded from the properties table (a logement with no reservation appears at
 // 0 in the payload) and sorted revenue desc, ties broken by name.
 const financeModel = require('../domains/finance/models/financeModel');
-const { shimReadViews } = require('./readViewsFixture');
-
-const DDL = `
-  CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL DEFAULT 10);
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT NOT NULL);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT, phone TEXT);
-  CREATE TABLE reservations (
-    -- specs/site/site-traffic-analytics.md — read by the « Canaux de réservation » breakdown.
-    requestOrigin TEXT, attributionChannel TEXT, devisStatus TEXT, createdAt TEXT,
-    id INTEGER PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'reservation', clientId INTEGER, propertyId INTEGER,
-    startDate TEXT, endDate TEXT, platform TEXT DEFAULT 'direct',
-    finalPrice REAL DEFAULT 0, touristTaxTotal REAL DEFAULT 0,
-    depositAmount REAL DEFAULT 0, depositPaid INTEGER DEFAULT 0, depositDueDate TEXT, depositDisabled INTEGER DEFAULT 0,
-    balanceAmount REAL DEFAULT 0, balancePaid INTEGER DEFAULT 0, balanceDueDate TEXT,
-    complementAmount REAL DEFAULT 0, complementPaid INTEGER DEFAULT 0, complementPaidDate TEXT, complementPaidCash INTEGER DEFAULT 0,
-    endOfStayComplementAmount REAL DEFAULT 0, endOfStayComplementPaid INTEGER DEFAULT 0,
-    endOfStayComplementPaidDate TEXT, endOfStayComplementPaidCash INTEGER DEFAULT 0,
-    midStaySettledNotes TEXT,
-    platformCommissionAmount REAL, acompteCommissionAmount REAL
-  );
-`;
+const { testDb, insertRow, settings, property, client } = require('./testDb');
 
 function iso(daysFromToday) {
   const d = new Date();
@@ -39,26 +18,16 @@ const TODAY = localTodayIso();
 const round2 = (n) => Math.round(n * 100) / 100;
 
 function freshModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite'), (2, 'Tente')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont'), (2, 'Marie', 'Martin')").run();
+  const db = testDb();
+  settings(db, { vatRate: 10 });
+  property(db, { id: 1, name: 'Gite' });
+  property(db, { id: 2, name: 'Tente' });
+  client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' });
+  client(db, { id: 2, firstName: 'Marie', lastName: 'Martin' });
   return { db, model: financeModel.buildModel(db) };
 }
 
-const COLS = [
-  'id', 'clientId', 'propertyId', 'startDate', 'endDate', 'platform', 'finalPrice', 'touristTaxTotal',
-  'depositAmount', 'depositPaid', 'depositDueDate', 'depositDisabled',
-  'balanceAmount', 'balancePaid', 'balanceDueDate',
-  'complementAmount', 'complementPaid', 'complementPaidCash',
-  'endOfStayComplementAmount', 'endOfStayComplementPaid', 'endOfStayComplementPaidCash',
-  'platformCommissionAmount', 'acompteCommissionAmount',
-];
-const insertRes = (db, r) => db.prepare(
-  `INSERT INTO reservations (${COLS.join(', ')}) VALUES (${COLS.map((c) => `@${c}`).join(', ')})`,
-).run({
+const insertRes = (db, r) => insertRow(db, 'reservations', {
   platform: 'direct', finalPrice: 0, touristTaxTotal: 0,
   depositAmount: 0, depositPaid: 0, depositDueDate: null, depositDisabled: 0,
   balanceAmount: 0, balancePaid: 0, balanceDueDate: null,
@@ -108,7 +77,7 @@ test('revenueByProperty: net of commission, caisse interne excluded, tourist tax
 
 test('revenueByProperty: sorted revenue desc, ties broken by name asc', () => {
   const { db, model } = freshModel();
-  db.prepare("INSERT INTO properties (id, name) VALUES (3, 'Cabane')").run();
+  property(db, { id: 3, name: 'Cabane' });
   // Tente and Cabane tie at 100 → alphabetical (Cabane first); Gite at 0 → last.
   insertRes(db, { id: 1, clientId: 1, propertyId: 2, startDate: iso(1), endDate: iso(4), balanceAmount: 100 });
   insertRes(db, { id: 2, clientId: 2, propertyId: 3, startDate: iso(1), endDate: iso(4), balanceAmount: 100 });

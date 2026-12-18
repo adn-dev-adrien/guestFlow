@@ -5,14 +5,13 @@ const { listenLocal } = require('./listenLocal');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
-const Database = require('better-sqlite3');
+const { testDb, reservation } = require('./testDb');
 
 const { stayVersionsTrail, HEADER } = require('../middleware/stayVersionsTrail');
 
 function fresh() {
-  const db = new Database(':memory:');
-  db.exec(`CREATE TABLE reservations (id INTEGER PRIMARY KEY, updatedAt TEXT);
-    INSERT INTO reservations VALUES (1, 'v0'), (2, 'w0'), (3, 'x0')`);
+  const db = testDb();
+  [[1, 'v0'], [2, 'w0'], [3, 'x0']].forEach(([id, updatedAt]) => reservation(db, { id, updatedAt }));
   return db;
 }
 

@@ -3,7 +3,7 @@
 // is occupied for the fiche save too: no plugin declares it through `resourceHolds`, so the core reads the plugin's own table.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb, insertRow, reservation } = require('./testDb');
 
 const { firstSessionConflict, sessionKey } = require('../domains/catalogue/utils/resourceSessionConflicts');
 const { buildModel } = require('../domains/catalogue/models/resourceOtherUsesModel');
@@ -14,15 +14,13 @@ const DAY = new Date(NOW.getTime() + 9 * 86400000).toISOString().slice(0, 10);
 const inMinutes = (n) => new Date(NOW.getTime() + n * 60000).toISOString();
 
 function freshDb() {
-  const db = new Database(':memory:');
+  const db = testDb();
+  // The plugin's own table (hourly-resources), not a core one.
   db.exec(`
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'reservation');
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, quantity INTEGER DEFAULT 1, turnoverMinutes INTEGER DEFAULT 0);
-    CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, sessions TEXT, PRIMARY KEY (reservationId, resourceId));
     CREATE TABLE resource_booking_holds (id INTEGER PRIMARY KEY, resourceId INTEGER, date TEXT, startTime TEXT, endTime TEXT, ref TEXT,
       expiresAt TEXT, releasedAt TEXT, createdAt TEXT);
   `);
-  db.prepare('INSERT INTO resources (id, quantity) VALUES (?, 1)').run(BATH);
+  insertRow(db, 'resources', { id: BATH, name: 'Bain', quantity: 1 });
   return db;
 }
 const hold = (db, { expiresAt = inMinutes(10), releasedAt = null } = {}) => db.prepare(
@@ -55,14 +53,13 @@ test('an expired or released hold blocks nothing', () => {
 
 test('a stored session overlapping a later hold stays exempt', () => {
   const db = freshDb();
-  db.prepare('INSERT INTO reservations (id) VALUES (7)').run();
-  db.prepare('INSERT INTO reservation_resources VALUES (7, ?, ?)').run(BATH, JSON.stringify(SESSION));
+  reservation(db, { id: 7 });
+  insertRow(db, 'reservation_resources', { reservationId: 7, resourceId: BATH, sessions: JSON.stringify(SESSION) });
   hold(db);
   assert.equal(check(db, SESSION, 7), null);
 });
 
 test('without the plugin table nothing is read', () => {
-  const db = new Database(':memory:');
-  db.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT)');
+  const db = testDb();
   assert.deepEqual(buildModel(db, { holds: () => [], now: () => NOW }).occupiedOn({ resourceId: BATH, date: DAY }), []);
 });
