@@ -97,6 +97,12 @@ test('a refused margin lands under its field and the save throws', async () => {
   expect(pluginsApi.updateMeetchSettings).toHaveBeenCalledWith(expect.objectContaining({ marginPoints: '25' }));
 });
 
+test('another insurance plugin live: the card warns', async () => {
+  pluginsApi.getMeetchSettings.mockResolvedValue({ ...CONFIGURED_SETTINGS, otherInsurancePlugin: true });
+  renderSection();
+  expect(await screen.findByText('Un autre plugin d’assurance est actif.')).toBeInTheDocument();
+});
+
 test('reset reverts the drafts', async () => {
   pluginsApi.getMeetchSettings.mockResolvedValue(CONFIGURED_SETTINGS);
   const ref = React.createRef();

@@ -14,6 +14,7 @@ export const BASE_SETTINGS = {
   example: null,
   documentsUrl: '',
   ready: false,
+  otherInsurancePlugin: false,
   counters: { pending: 0, failed: 0, active: 0, cancelled: 0 },
 };
 

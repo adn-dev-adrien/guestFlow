@@ -181,7 +181,8 @@ is subscribed at Meetch without any manual step once the stay is paid.
 - Environment switched with jobs pending → the pending jobs of the other environment are left as they are and
   never run.
 - `neat` and `meetch` both live → not supported: the SDK refuses a second declaration of the quote post-processor
-  (« already declared by neat »), so the second plugin does not register.
+  (« already declared by neat »). `meetch` catches it, stays registered (card, routes, job) without pricing, and the
+  card warns « Un autre plugin d'assurance est actif. » (`otherInsurancePlugin`).
 
 ---
 
@@ -256,7 +257,7 @@ Admin, session auth, admin role (deny-by-default guard).
 
 | Method | Endpoint | Request body | Response | Notes |
 |---|---|---|---|---|
-| GET | `/api/meetch/settings` | — | `{ environment, hasApiKey, productionApiBase, productId, productLabel, meetchRatePercent, meetchRateCheckedAt, marginPoints, totalPercent, example: { accommodation, billed, premium, margin }, documentsUrl, ready, counters }` | never the key |
+| GET | `/api/meetch/settings` | — | `{ environment, hasApiKey, productionApiBase, productId, productLabel, meetchRatePercent, meetchRateCheckedAt, marginPoints, totalPercent, example: { accommodation, billed, premium, margin }, documentsUrl, ready, otherInsurancePlugin, counters }` | never the key |
 | PUT | `/api/meetch/settings` | `{ environment?, apiKey?, productionApiBase?, marginPoints?, documentsUrl? }` | same as GET | 422 `VALIDATION_FAILED` with `field` |
 | POST | `/api/meetch/test-connection` | `{ apiKey?, environment?, productionApiBase? }` | `{ ok, products: [{ id, title, insurer, policyNumber }], message? }` | typed values win over stored ones; refreshes the rate when a product is selected; `422` key refused, `502` no answer |
 | PUT | `/api/meetch/product` | `{ productId }` | same as GET settings | measures the rate (rule 5); 422 when unknown |
@@ -357,9 +358,9 @@ No new page: the Meetch tab lives in the Intégrations page and uses its existin
 - `tests/removalSeed.js` + the plugin removal matrix (`npm run removal:all`) — rule 25.
 - Core: `server/src/tests/quote-post-processor-offer.unit.test.js` (4) — `insuranceOffer()`: passed on, absent, unready, malformed, throwing.
 
-### Client tests (vitest) — 18 tests
+### Client tests (vitest) — 19 tests
 
-- `SettingsMeetchSection.test.jsx` (8) — read-out and example from the server payload, live preview while typing,
+- `SettingsMeetchSection.test.jsx` (9) — read-out and example from the server payload, live preview while typing,
   field errors, production base shown only for Production.
 - `MeetchInsuranceStatus.test.jsx` (10) — each status and warning, actions disabled on a locked fiche.
 

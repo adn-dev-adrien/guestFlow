@@ -160,6 +160,7 @@ function SettingsMeetchSection({ onDirtyChange }, ref) {
 
           {settings && (
             <>
+              {settings.otherInsurancePlugin && <Alert severity="warning">Un autre plugin d’assurance est actif.</Alert>}
               <Typography variant="subtitle2" component="h3">Connexion</Typography>
               <FormControl fullWidth size="small">
                 <InputLabel id="meetch-env-label">Environnement</InputLabel>

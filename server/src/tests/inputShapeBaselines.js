@@ -170,6 +170,8 @@ async function baselines(app, admin, active) {
     ['PUT', '/api/payments/qonto/credentials', { environment: 'sandbox', clientId: 'id', clientSecret: 'secret', stagingToken: 'token', webhookSecret: 'hook', publicSiteOrigin: 'https://example.invalid' }, { plugin: 'online-payment' }],
     ['PUT', '/api/neat/settings', { environment: 'staging', clientId: 'id', clientSecret: 'secret', marginPercent: 1 }, { plugin: 'neat' }],
     ['PUT', '/api/neat/selection', { salesChannelId: 'c', contractId: 'k', paymentMethodId: 'p' }, { plugin: 'neat', ok: [502] }],
+    ['PUT', '/api/meetch/settings', { environment: 'preprod', apiKey: 'key', marginPoints: 1.5, documentsUrl: 'https://example.invalid/notice.pdf' }, { plugin: 'meetch' }],
+    ['PUT', '/api/meetch/product', { productId: 'prod' }, { plugin: 'meetch', ok: [422, 502] }],
     ['PUT', '/api/neat/mapping', { mapping: { f1: { source: 'constant', constant: 'x' } } }, { plugin: 'neat' }],
     ['POST', '/api/settings/vat-regime/preview', { regime: 'subject', basis: 'all', effectiveFrom: dayAt(0), rate: 20, legalMention: '' }],
     ['POST', '/api/tariff-recipes/journal', { propertyId: s.property, kind: 'platforms', note: 'Note', occurredAt: dayAt(0) }, { plugin: 'tariff-recipes' }],

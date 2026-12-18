@@ -38,6 +38,8 @@ function createMeetchController({
   pluginActive = () => true,
   // Outlives the controller: a purge rebuilds it while a pass may still be running.
   passLock = { held: false },
+  // Another insurance plugin already declared the quote processor: Meetch does not price.
+  otherInsurancePlugin = () => false,
 } = {}) {
   const currentConfig = () => (settingsModel && typeof settingsModel.config === 'function' ? settingsModel.config() : EMPTY_CFG);
   const clientFor = (cfg) => buildClient({ environment: cfg.environment, apiKey: cfg.apiKey, productionApiBase: cfg.productionApiBase });
@@ -57,6 +59,7 @@ function createMeetchController({
       example: workedExample(cfg.ratePercent, cfg.marginPoints),
       documentsUrl: cfg.documentsUrl,
       ready: pricingReady(cfg),
+      otherInsurancePlugin: Boolean(otherInsurancePlugin()),
       counters: model && typeof model.counters === 'function' ? model.counters(cfg.environment) : { pending: 0, failed: 0, active: 0, cancelled: 0 },
     };
   };
