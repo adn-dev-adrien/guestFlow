@@ -127,7 +127,7 @@ const BAR_POLICY = {
   Statut: 'held',
   'Langue du devis': 'free', // a typed field of the devis, kept by the switch's own setForm(prev => …)
   'Télécharger PDF': 'held',
-  'Envoyer la demande de paiement': 'held',
+  'Envoyer le devis par e-mail': 'held',
   'Envoyer la demande de solde': 'held',
   'Annuler le séjour': 'held',
   Supprimer: 'held',

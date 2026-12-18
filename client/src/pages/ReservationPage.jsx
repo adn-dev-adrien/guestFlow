@@ -121,7 +121,7 @@ export default function ReservationPage() {
     lockedSectionSx, setRefundHost, createClientOpen, clientDialogMode, newClient, setNewClient, closeCreateClient,
     handleSaveClient, manualPriceReview, miniSelectionAnchor, handleManualPriceReviewConfirm,
     handleManualPriceReviewCancel, unsavedDialog, emailSendOpen, setEmailSendOpen, cancelDialogOpen, cancelBusy,
-    pricingQuote, heldQuote, setCancelDialogOpen, handleCancelReservation,
+    pricingQuote, heldQuote, setCancelDialogOpen, handleCancelReservation, showSuccess,
   } = ctx;
 
 
@@ -466,10 +466,12 @@ export default function ReservationPage() {
 
       <EmailManualSendDialog
         open={emailSendOpen}
-        reservationId={editingReservationId || null}
+        reservationId={(isDevisMode ? editingDevisId : editingReservationId) || null}
         reservationStartDate={form.startDate || null}
+        onlyStableKey={isDevisMode ? 'site_quote' : undefined}
         onClose={() => setEmailSendOpen(false)}
         onMoneyChanged={reloadReservationFinance}
+        onSent={isDevisMode ? (res, recipient) => { showSuccess(`Devis envoyé à ${recipient}.`); setReloadToken((token) => token + 1); } : undefined}
       />
 
       <ReservationCancelDialog

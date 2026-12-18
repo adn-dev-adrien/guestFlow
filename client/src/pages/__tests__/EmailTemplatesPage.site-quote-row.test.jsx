@@ -34,7 +34,7 @@ beforeEach(() => {
   emailsApi.getEmailTemplateVariables.mockResolvedValue({ variables: [], conditions: [] });
   emailsApi.getPendingEmails.mockResolvedValue([
     // date-literal-ok: display-only start dates, nothing compares them with today
-    { templateId: 20, templateName: 'Devis du site', reservationId: 77, kind: 'devis', startDate: '2027-05-10', clientId: 3, clientFullName: 'Alex Devis', clientEmail: 'a@example.fr', propertyName: 'Gîte', occurrenceKey: '' },
+    { templateId: 20, templateName: 'Devis', reservationId: 77, kind: 'devis', startDate: '2027-05-10', clientId: 3, clientFullName: 'Alex Devis', clientEmail: 'a@example.fr', propertyName: 'Gîte', occurrenceKey: '' },
     { templateId: 1, templateName: 'Préparation', reservationId: 501, kind: 'reservation', startDate: '2027-05-12', clientId: 4, clientFullName: 'Bea Séjour', clientEmail: 'b@example.fr', propertyName: 'Gîte', occurrenceKey: '' }, // date-literal-ok: display-only
   ]);
 });

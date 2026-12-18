@@ -54,8 +54,8 @@ question or extra request.
 
 ### Which devis, when
 
-1. The mail concerns a devis created by the website booking request (`requestOrigin='public'`).
-   A devis typed in the app is out of scope (§8).
+1. The AUTOMATIC mail concerns a devis created by the website booking request (`requestOrigin='public'`).
+   The operator can also send it by hand for a devis typed in the app. *(Amended 2026-12-18: the operator's send from the fiche is not limited to a website devis — see [devis-send-by-email](../devis/devis-send-by-email.md).)*
 2. **The mail leaves at the end of the request's 15-minute window**, the same window as the
    operator's grouped notification — not at the instant of the request. One reason: most visitors
    who pay do it within minutes, and a paid request is already answered by the « Confirmation de
@@ -72,7 +72,7 @@ question or extra request.
    - was deleted;
    - has expired (`validUntil` before today, Paris time);
    - has no client e-mail (cannot happen from the site; guarded anyway);
-   - was already handled by the operator (`devisStatus` `sent` or `accepted`);
+   - was already handled by the operator (`devisStatus` `sent` or `accepted`) — for the automatic mail only; a send by hand is allowed, and the stay rules are not judged for it *(Amended 2026-12-18: manual send — see [devis-send-by-email](../devis/devis-send-by-email.md).)*
    - can no longer be booked: the site's pay checks refuse it (dates taken, stay times, stay rules) — nothing is sent and no link is minted.
    The pending entry is dropped and nothing is logged as sent.
    *(2026-11-29, loop r3 RL3-5)* The operator's manual send is judged by the very same rule as the automatic one
@@ -394,7 +394,7 @@ Manual checks:
 
 - A follow-up mail before the quote expires (« votre devis expire dans 2 jours »). The sources
   recommend one; it would be a second spec, probably `manual` in the queue.
-- « Envoyer le devis par e-mail » for a devis typed in the app.
+- ~~« Envoyer le devis par e-mail » for a devis typed in the app.~~ Done: [devis-send-by-email](../devis/devis-send-by-email.md).
 - Creating the échéancier from the mail (the guest asks, the operator creates it).
 - Any change to the site or the WordPress connector (A4).
 - A public page to resume a request from the mail.

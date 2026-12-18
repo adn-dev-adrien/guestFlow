@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved _(2026-12-18)_ |
+| **Status** | Implemented _(2026-12-18)_ |
 | **Branch** | `feature/devis-send-by-email` |
 | **Created** | 2026-12-18 |
 | **Author** | Adrien |
@@ -121,13 +121,13 @@ takes the place of the payment-request button.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `server/src/domains/emails/utils/siteQuoteMail.js` | T | `ineligibleReason` / `siteQuoteRefusal` take `{ manual }`: no `not-public`, no `handled` for a send by hand (rule 13); `planOf` builds the plan of a non-website devis from the fiche's request type and skips the stay rules (rules 8, 10). |
-| `utils/` | `server/src/domains/payments/utils/publicDevisPaymentLink.js` | T | Exports the availability half of `payRefusal` (blocked nights, privatization conflict, stay times) apart from `stayRuleRefusal`; a plan built from a given link type. |
-| `controllers/` | `server/src/domains/emails/controllers/emailsController.js` | T | Preview and send of `site_quote` judge with `manual: true`; after an accepted send, marks the devis sent through the devis port (rule 11). |
-| `ports/` | `server/src/domains/emails/ports/devis.js` | T | Adds `markSent(devisId)` (wired to `devisModel.updateStatus(id, 'sent')`). |
-| `utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js`, `server/src/domains/emails/utils/emailTimeline.js`, `server/src/domains/emails/utils/templateWhen.js` | T | Name « Devis » and the « when » line (rule 7). |
-| `utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | `QUOTE_CHOICES_FR` / `QUOTE_CHOICES_EN` reordered (rule 6a); the previous block kept as the constant the boot step looks for. |
-| `migrations/` | `server/src/migrations/quoteChoicesLinkPlacementMigration.js` | C | Idempotent boot step of rule 6a, listed in `server/src/db/bootstrap.js`. |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/siteQuoteMail.js` | T | `ineligibleReason` / `siteQuoteRefusal` take `{ manual }`: no `not-public`, no `handled` for a send by hand (rule 13), availability only (no stay rule); `planOf` follows `planOfRow`; `markSent` marks the devis sent (an accepted devis keeps its status) (rules 8, 10, 11). |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/publicDevisPaymentLink.js` | T | Exports `availabilityRefusal` (blocked nights, privatization conflict, stay times) apart from the stay rules (`payRefusal` = both); `planForType` / `planOfRow`: the plan of a given link type, the fiche's request type for a devis typed in the app (also what retires a stale link). |
+| `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/emailsController.js` | T | Preview and send of `site_quote` judge with `manual: true`; after an accepted send, marks the devis sent through the devis port (rule 11). |
+| `server/src/domains/emails/ports/` | `server/src/domains/emails/ports/devis.js`, `server/src/db/bootstrap.js` | T | Adds `markSent(devisId)` (wired to `devisModel.updateStatus(id, 'sent')`). |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js`, `server/src/domains/emails/utils/emailTimeline.js`, `server/src/domains/emails/utils/templateWhen.js`, `server/src/domains/emails/utils/templateTokens.js` | T | Name « Devis » and the « when » line (rule 7). |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | `QUOTE_CHOICES_FR` / `QUOTE_CHOICES_EN` reordered (rule 6a); the previous block kept as the constant the boot step looks for. |
+| `server/src/migrations/` | `server/src/migrations/quoteChoicesLinkPlacementMigration.js` | C | Idempotent boot step of rule 6a (also renames the template while it bears its shipped name), run by `server/src/migrations/steps/sinceV4300.js`, which `server/src/db/bootstrap.js` lists. |
 
 `POST /payments/reservations/:id/payment-emails` stays: reservations (balance, installments, reminders) use it.
 
@@ -135,10 +135,11 @@ takes the place of the payment-request button.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `client/src/pages/reservation/deriveFicheView.jsx` | T | Replaces the bar action; removes `handleSendPaymentRequest` and `handleCheckDepositPayment`; the new handler saves then opens the dialog. |
-| `pages/` | `client/src/pages/ReservationPage.jsx` | T | Feeds the dialog the devis id and the quote template; on `onSent`, re-reads the fiche and shows the toast. |
-| `components/` | `client/src/components/EmailManualSendDialog.jsx` | T | Prop `onlyStableKey`: opens on that template and hides the selector. |
-| `constants/` | `client/src/constants/emailNames.js` | T | « Devis ». |
+| `client/src/pages/reservation/` | `client/src/pages/reservation/deriveFicheView.jsx` | T | Replaces the bar action; removes `handleSendPaymentRequest` and `handleCheckDepositPayment`; the new handler saves then opens the dialog. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Feeds the dialog the devis id and the quote template; on `onSent`, re-reads the fiche and shows the toast. |
+| `client/src/components/` | `client/src/components/EmailManualSendDialog.jsx` | T | Prop `onlyStableKey`: opens on that template (enabled or not) and hides the selector; names the attachment; `onSent(res, recipient)`. |
+| `client/src/constants/` | `client/src/constants/emailNames.js` | T | « Devis ». |
+| `client/src/services/` | `client/src/services/paymentsApi.js` | T | `sendPaymentRequestEmail` and `pollPayments` removed: the replaced button was their only caller. |
 
 **Component reuse declaration:**
 
@@ -175,19 +176,19 @@ edited texts are untouched. `reservations.devisStatus` and `reservations.quoteOf
 ## 7. Test plan
 
 ### Server unit tests
-- [ ] `server/src/tests/devis-send-by-email.eligibility.unit.test.js` — a non-website devis and a `sent` devis are
+- [x] `server/src/tests/devis-send-by-email.eligibility.unit.test.js` — a non-website devis and a `sent` devis are
       sendable by hand, still refused for the automatic mail; converted, expired and taken dates refused (rules 12, 13).
-- [ ] `server/src/tests/devis-send-by-email.links.unit.test.js` — stay link type from the devis (acompte / full),
+- [x] `server/src/tests/devis-send-by-email.links.unit.test.js` — stay link type from the devis (acompte / full),
       « Payer l'acompte » with installments, none without provider, a devis under the minimum nights still gets its
       link (rules 8–10).
-- [ ] `server/src/tests/devis-send-by-email.link-placement.unit.test.js` — rendered default text: each link under
+- [x] `server/src/tests/devis-send-by-email.link-placement.unit.test.js` — rendered default text: each link under
       its option, with and without provider, FR and EN; the boot step swaps a verbatim old block, leaves an edited
       body, runs twice without change (rule 6a).
-- [ ] `server/src/tests/devis-send-by-email.after-send.unit.test.js` — accepted send → status `sent`, snapshot
+- [x] `server/src/tests/devis-send-by-email.after-send.unit.test.js` — accepted send → status `sent`, snapshot
       recorded; failed send → nothing; second send → « Votre devis mis à jour » (rules 11, 13).
 
 ### Client tests
-- [ ] `client/src/pages/__tests__/ReservationPage.devis-send-by-email.test.jsx` — the button replaces the old one,
+- [x] `client/src/pages/__tests__/ReservationPage.devis-send-by-email.test.jsx` — the button replaces the old one,
       saves before opening, dialog without selector, toast and status after the send.
 
 ### Manual UI verification

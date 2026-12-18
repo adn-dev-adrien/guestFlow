@@ -4,7 +4,6 @@ import EventBusyIcon from '@mui/icons-material/EventBusy';
 import DescriptionIcon from '@mui/icons-material/Description';
 import MailOutlineIcon from '@mui/icons-material/MailOutlined';
 import PointOfSaleIcon from '@mui/icons-material/PointOfSale';
-import PaymentsIcon from '@mui/icons-material/Payments';
 import RequestQuoteIcon from '@mui/icons-material/RequestQuote';
 import { ficheSectionCardSx, ficheSectionContentSx } from '../../components/fiche/FicheSectionCard';
 import DevisValidityChip from '../../components/reservation/DevisValidityChip';
@@ -146,56 +145,11 @@ export function deriveFicheView(ctx) {
     updateForm({ status: nextStatus });
   };
 
-  const handleCheckDepositPayment = async () => {
-    try {
-      const summary = await paymentsApi.pollPayments();
-      const conv = (summary.results || []).find((x) => Number(x.reservationId) === Number(editingDevisId) && x.status === 'paid');
-      // The link type says what was actually collected — an acompte, or the whole stay on a
-      // last-minute devis (specs/payments/deposit-blocks-the-dates.md rule 12).
-      const paidTitle = conv && conv.type === 'deposit' ? 'Acompte reçu ✓' : 'Paiement reçu ✓';
-      if (conv && (conv.effect === 'converted' || conv.effect === 'already-converted')) {
-        await alert({ title: paidTitle, message: 'Le devis a été converti en réservation (dates bloquées).' });
-        navigate(`/reservations/${conv.reservationId}?from=${encodeURIComponent('/calendar')}`);
-      } else if (conv) {
-        await alert({ title: paidTitle, message: 'Le paiement est enregistré.' });
-      } else {
-        await alert({ title: 'Pas encore payé', message: 'Aucun paiement détecté pour ce devis. Lien pas encore réglé.' });
-      }
-    } catch (e) {
-      await alert({ title: 'Erreur', message: e.message || 'Vérification impossible.' });
-    }
-  };
-
-  // Online payments (specs/payments/online-payments-qonto.md §3.4): create + open the payment link for this
-  // devis, then offer to poll for the payment (which converts the devis on success). What is asked
-  // for — acompte or paiement intégral — is decided by the server and echoed back
-  // (specs/payments/deposit-blocks-the-dates.md rules 10 + 12).
-  const handleSendPaymentRequest = async () => {
-    if (!editingDevisId) {
-      await alert({ title: 'Devis à enregistrer', message: 'Enregistrement requis avant la demande de paiement.' });
-      return;
-    }
-    try {
-      // Persist current edits first so the link amount matches what the fiche shows
-      // (the server recomputes from the SAVED devis).
-      const saved = await handleSaveReservation(() => {});
-      if (!saved) return;
-      // The server creates/reuses the provider's link AND emails it to the client in one action.
-      const r = await paymentsApi.sendPaymentRequestEmail(editingDevisId);
-      const euros = formatCurrency(Number(r.amountCents || 0) / 100);
-      const isDeposit = r.type === 'deposit';
-      const check = await confirm({
-        title: isDeposit ? 'Demande d’acompte envoyée ✓' : 'Demande de paiement envoyée ✓',
-        message: `Un email avec le lien de paiement ${isDeposit ? 'de l’acompte' : 'du séjour'} (${euros}) a été envoyé à ${r.recipientEmail}. Le règlement bloquera les dates. Une fois payé : « Vérifier le paiement ».`,
-        confirmLabel: 'Vérifier le paiement',
-        cancelLabel: 'Fermer',
-        confirmColor: 'primary',
-      });
-      if (check) await handleCheckDepositPayment();
-    } catch (e) {
-      await alert({ title: 'Erreur', message: e.message || `Impossible d’envoyer la demande de paiement (${onlinePayment?.label || 'paiement en ligne'} connecté ? email client renseigné ?).` });
-      if (isLinkAlreadyPaid(e)) setReloadToken((token) => token + 1);
-    }
+  // specs/devis/devis-send-by-email.md rule 3 — the mail and its links are computed from the SAVED devis: save first, then open the send dialog.
+  const handleSendDevisByEmail = async () => {
+    if (!editingDevisId) return;
+    const saved = await handleSaveReservation(() => {});
+    if (saved) setEmailSendOpen(true);
   };
 
   // Online-deposit flow (specs/site/public-online-deposit.md §3 rule 8): manually send / re-send the balance
@@ -464,10 +418,16 @@ export function deriveFicheView(ctx) {
     }] : []),
     ...(isDevisMode
       ? [heldWhileRereading({ icon: <DescriptionIcon />, label: 'Télécharger PDF', onClick: handleOpenDevisPdf, color: 'info', disabled: !editingDevisId })] : []),
-    // specs/payments/online-payments-qonto.md §3.4 — generate + send the deposit payment link for this devis,
-    // while a payment provider is ready (specs/plugins/plugins-phase-3a-online-payment.md rule 18).
-    ...(onlinePayment && isDevisMode && editingDevisId
-      ? [heldWhileRereading({ icon: <PaymentsIcon />, label: 'Envoyer la demande de paiement', onClick: handleSendPaymentRequest, color: 'success' })] : []),
+    // specs/devis/devis-send-by-email.md rule 1 — the devis itself (PDF, recap, every way to pay) leaves by e-mail, with or without a payment provider.
+    ...(isDevisMode && editingDevisId && form.status !== 'converted'
+      ? [heldWhileRereading({
+          icon: <MailOutlineIcon />,
+          label: 'Envoyer le devis par e-mail',
+          tooltip: form.clientId ? 'Envoyer le devis par e-mail' : 'Pas de client lié',
+          onClick: handleSendDevisByEmail,
+          color: 'info',
+          disabled: !form.clientId,
+        })] : []),
     // specs/site/public-online-deposit.md §3 rule 8 — send/re-send the balance link when the deposit was
     // collected online but the solde is still due (reservation, positive balance, not yet paid).
     // Réservation PLATEFORME exclue : le solde est encaissé par la plateforme et nous est reversé,

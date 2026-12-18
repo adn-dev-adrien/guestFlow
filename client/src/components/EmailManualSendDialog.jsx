@@ -46,6 +46,8 @@ function formatTargetDate(startDateIso, dayOffset) {
  * specs/payments/payment-link-lifecycle.md rule 50): the page re-reads its money; `onSent` stays for a mail that left.
  * A preview that carries the server's `refusal` (rule 60: platform stay, closed nights, payment to settle) shows
  * its message and keeps « Envoyer » disabled.
+ * `onlyStableKey` (optional): the dialog is locked on that template — found among all of them, enabled or not — and shows no selector
+ * (the devis' « Envoyer le devis par e-mail », specs/devis/devis-send-by-email.md rule 4).
  */
 export default function EmailManualSendDialog(props) {
   const [wasOpen, setWasOpen] = useState(Boolean(props.open));
@@ -58,7 +60,7 @@ export default function EmailManualSendDialog(props) {
 }
 
 function EmailManualSendForm({
-  open, reservationId, reservationStartDate, defaultTemplateId, occurrenceKey, onClose, onSent, onMoneyChanged,
+  open, reservationId, reservationStartDate, defaultTemplateId, onlyStableKey, occurrenceKey, onClose, onSent, onMoneyChanged,
 }) {
   // Full screen on a phone, like every dialog (specs/design-system/ds-components.md rule 22).
   const theme = useTheme();
@@ -92,6 +94,7 @@ function EmailManualSendForm({
   // an English-speaking guest: it is shown, never sent.
   const [englishMissing, setEnglishMissing] = useState(false);
   const [refusal, setRefusal] = useState(null);
+  const [attachmentNames, setAttachmentNames] = useState([]);
 
   // Load template list once when the dialog opens.
   useEffect(() => {
@@ -101,6 +104,13 @@ function EmailManualSendForm({
     setLangOverride(null);
     emailsApi.getEmailTemplates('stay-picker')
       .then((rows) => {
+        if (onlyStableKey) {
+          const only = rows.find((r) => r.stableKey === onlyStableKey);
+          if (!only) { setError('Modèle introuvable.'); return; }
+          setTemplates([only]);
+          setTemplateId(only.id);
+          return;
+        }
         const enabled = rows.filter((r) => r.enabled !== 0);
         // When resending from the history, the original template may be disabled: keep it
         // selectable so the resend uses the exact template it was sent with, never a silent
@@ -135,12 +145,13 @@ function EmailManualSendForm({
       setLangFromRequest(Boolean(res.langFromRequest));
       setEnglishMissing(Boolean(res.englishMissing));
       setRefusal(res.refusal || null);
+      setAttachmentNames(res.attachmentNames || []);
       setMissingVariables(res.missingVariables || []);
     } catch (e) {
       if (!current()) return;
       setPreviewFailed(true);
       setError(e?.message || 'Impossible de générer l\'aperçu.');
-      setSubject(''); setBody(''); setTo(''); setMissingVariables([]); setEnglishMissing(false); setRefusal(null);
+      setSubject(''); setBody(''); setTo(''); setMissingVariables([]); setEnglishMissing(false); setRefusal(null); setAttachmentNames([]);
     } finally {
       if (current()) setLoading(false);
     }
@@ -173,7 +184,7 @@ function EmailManualSendForm({
         lang: langOverride || undefined,
         occurrenceKey,
       });
-      if (onSent) onSent(res);
+      if (onSent) onSent(res, recipient);
       if (onClose) onClose();
     } catch (e) {
       if (e?.error === 'ALREADY_SENT' || e?.message === 'ALREADY_SENT') {
@@ -256,19 +267,21 @@ function EmailManualSendForm({
             </Stack>
           </Box>
 
-          <FormControl fullWidth size="small">
-            <InputLabel>Modèle</InputLabel>
-            <Select label="Modèle" value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
-              {templates.map((t) => (
-                <MenuItem key={t.id} value={t.id}>
-                  {t.displayName || t.name} ({t.whenLabel || offsetLabel(t.dayOffset)})
-                  {resolvedLang === 'en' && t.hasEnglish === false ? ` — ${ENGLISH_MISSING_TAG}` : ''}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+          {onlyStableKey ? null : (
+            <FormControl fullWidth size="small">
+              <InputLabel>Modèle</InputLabel>
+              <Select label="Modèle" value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
+                {templates.map((t) => (
+                  <MenuItem key={t.id} value={t.id}>
+                    {t.displayName || t.name} ({t.whenLabel || offsetLabel(t.dayOffset)})
+                    {resolvedLang === 'en' && t.hasEnglish === false ? ` — ${ENGLISH_MISSING_TAG}` : ''}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          )}
 
-          {selected && reservationStartDate ? (
+          {selected && reservationStartDate && !onlyStableKey ? (
             <Typography variant="caption" color="text.secondary">
               Date d'envoi prévue : {formatTargetDate(reservationStartDate, selected.dayOffset)}
             </Typography>
@@ -298,6 +311,10 @@ function EmailManualSendForm({
               />
             </>
           )}
+
+          {attachmentNames.length > 0 && !loading ? (
+            <Typography variant="body2" color="text.secondary">Pièce jointe : {attachmentNames.join(', ')}</Typography>
+          ) : null}
 
           {missingVariables.length > 0 ? (
             <Box>

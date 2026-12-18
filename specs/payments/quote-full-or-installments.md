@@ -104,6 +104,7 @@ needed, chases each remaining installment by itself.
 12. The quote mails (`site_quote`, and the operator's devis mail) carry the same two choices, each with a
     Qonto link (« Payer la totalité », « Payer l'acompte ») and a **bank-transfer block** (IBAN, BIC, the
     libellé to write). `site-quote-email` rule 14e's « Contactez-nous » line is replaced by this block.
+    *(Amended 2026-12-18: each link now sits under the option it pays, rule 6a — see [devis-send-by-email](../devis/devis-send-by-email.md).)*
 13. **Every mail that asks for money** (`deposit_request`, `full_request`, `balance_request`,
     `installment_request`, the reminders, the two new mails of §3.6) offers both ways: the Qonto link
     when the plugin is connected, and the bank-transfer block with the libellé of that very payment

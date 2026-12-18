@@ -1,0 +1,2 @@
+- A devis now has an « Envoyer le devis par e-mail » button in place of « Envoyer la demande de paiement »: the guest gets the devis PDF, the recap and every way to pay it (full payment, installments, transfer), and the devis becomes « Envoyé ». It works for a devis typed in the app, with or without a payment provider, and again after a first send.
+- The quote e-mail puts each payment link under the option it pays (« Payer la totalité en ligne » under the full payment, « Payer l'acompte en ligne » under the installments); the template is now named « Devis ».

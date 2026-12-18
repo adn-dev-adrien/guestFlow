@@ -42,10 +42,7 @@ export const paymentsApi = {
   getQontoBankAccounts: () => request('/payments/qonto/bank-accounts'),
   connectQontoProvider: (payload) => request('/payments/qonto/connect-provider', { method: 'POST', body: payload }),
   refreshQontoConnection: () => request('/payments/qonto/refresh-connection'),
-  // Payment links on a reservation/devis + manual poll (specs/payments/online-payments-qonto.md §3.4/§7).
-  // specs/payments/deposit-blocks-the-dates.md rule 10 — no type: the server asks for the acompte when there
-  // is one, for the whole stay otherwise, and says which in its response.
-  sendPaymentRequestEmail: (id) => request(`/payments/reservations/${id}/payment-emails`, { method: 'POST', body: {} }),
+  // Payment links on a reservation/devis (specs/payments/online-payments-qonto.md §3.4/§7).
   // specs/resources/outside-booking-fiche-page.md rule 34 — mints (or reuses) the stay's link of `type` ('balance' | 'full' | 'deposit') WITHOUT any e-mail: answers
   // `{ id, type, amountCents, url, status, expiresAt, reused }`; the e-mail leaves only on the explicit `sendPaymentRequestOfType(id, type)` that follows, which reuses that same link.
   createStayPaymentLink: (id, type) => request(`/payments/reservations/${id}/payment-links`, { method: 'POST', body: { type } }),
@@ -57,6 +54,5 @@ export const paymentsApi = {
   // Rule 56 — a payment received after a withdrawal by hand: `outcome` 'stay' or 'refunded'; answers `{ link }`.
   settlePaymentLink: (linkId, outcome) => request(`/payments/links/${linkId}/settle`, { method: 'POST', body: { outcome } }),
   sendInstallmentRequest: (id, installmentId) => request(`/payments/reservations/${id}/payment-emails`, { method: 'POST', body: { type: 'installment', installmentId } }),
-  pollPayments: () => request('/payments/poll', { method: 'POST' }),
   confirmDevisTransfer: (creditId, payload) => request(`/payments/reconciliation/devis-match/${encodeURIComponent(creditId)}/confirm`, { method: 'POST', body: payload }),
 };
