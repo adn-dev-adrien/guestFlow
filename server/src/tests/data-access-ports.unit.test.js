@@ -13,8 +13,12 @@ const { shimReadViews } = require('./readViewsFixture');
 const { testDb, insertRow, property, option, reservation } = require('./testDb');
 
 function catalogueDb({ withOverrides = true } = {}) {
-  if (!withOverrides) return legacyCatalogueDb();
   const db = testDb();
+  if (!withOverrides) {
+    // The catalogue as it stood before the override tables existed: the port answers `undefined` instead of failing.
+    db.exec('DROP TABLE property_option_prices');
+    return db;
+  }
   property(db, { id: 7 });
   property(db, { id: 8 });
   option(db, { id: 1, title: 'Linge', price: 10, priceType: 'per_person' });
@@ -24,22 +28,6 @@ function catalogueDb({ withOverrides = true } = {}) {
   insertRow(db, 'resources', { id: 1, name: 'Bain', price: 30, priceType: 'per_hour' });
   insertRow(db, 'property_option_prices', { propertyId: 7, optionId: 1, price: 12, freeUnits: 2 });
   insertRow(db, 'property_resource_prices', { propertyId: 7, resourceId: 1, price: 35, freeMinutes: 60 });
-  return db;
-}
-
-// The catalogue as it stood before the override tables existed: the port answers `undefined` instead of failing.
-function legacyCatalogueDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  // legacy schema: the test proves the port copes with a schema that has no property_option_prices table
-  db.exec(`
-    CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, price REAL, priceType TEXT);
-    CREATE TABLE property_options (optionId INTEGER, propertyId INTEGER);
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, price REAL, priceType TEXT);
-    INSERT INTO options VALUES (1, 'Linge', 10, 'per_person'), (2, 'Bois', 5, 'per_stay');
-    INSERT INTO property_options VALUES (1, 7), (2, 8);
-    INSERT INTO resources VALUES (1, 'Bain', 30, 'per_hour');
-  `);
   return db;
 }
 
