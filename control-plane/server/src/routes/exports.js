@@ -2,7 +2,7 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const { parisDay } = require('../utils/days');
-const { sendRooted } = require('../utils/sendRooted');
+const { sendRooted } = require('../utils/gf');
 
 // Rule 20: the export link emailed to a deprovisioned customer, valid 30 days. Public by design:
 // the unguessable token is the credential, as in the email.

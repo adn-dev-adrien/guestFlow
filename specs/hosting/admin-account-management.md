@@ -618,7 +618,7 @@ SMTP fields start empty — the new account-creation endpoint returns
 Stack: Jest + React Testing Library (CRA built-in).
 
 - [x] `client/src/constants/__tests__/roles.test.js` (new, 2026-05-30, 14 cases) — `ROLES` frozen
-      taxonomy; `roleLabel` returns French labels or echoes unknowns; `userHasRole` matches the
+      taxonomy; `ROLE_LABELS` holds the French labels; `userHasRole` matches the
       post-M2 array, falls back to the legacy `role` string (back-compat shim), array takes
       precedence over the string, returns false for null/empty payloads. **Follow-up #5:**
       `canSeeRoute` admits every registered route for admin, accountant sees ONLY

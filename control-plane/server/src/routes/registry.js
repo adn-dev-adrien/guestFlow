@@ -1,6 +1,6 @@
 const express = require('express');
 const { httpError } = require('../utils/httpError');
-const { sendRooted } = require('../utils/sendRooted');
+const { sendRooted } = require('../utils/gf');
 
 /**
  * specs/plugins/plugins-phase-4-registry.md rules 7–8.

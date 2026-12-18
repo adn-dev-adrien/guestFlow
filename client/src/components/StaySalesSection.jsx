@@ -18,10 +18,9 @@
  */
 import React, { useId, useState } from 'react';
 import { Box, Button, Stack, Typography } from '@mui/material';
-import { formatCurrency } from '../utils/formatters';
+import { formatCents, formatCurrency } from '../utils/formatters';
 import FocusKeeper from './FocusKeeper';
 
-const euros = (cents) => formatCurrency((Number(cents) || 0) / 100);
 const TEXTS = Object.freeze({
   reopenChip: 'Ajoutée à la réouverture',
   collect: 'Percevoir maintenant',
@@ -96,7 +95,7 @@ export default function StaySalesSection({ section, onCollectNow = null, onOffer
         )}
       </Typography>
       <Stack direction="row" sx={{ alignItems: 'center', justifyContent: { xs: 'space-between', sm: 'flex-end' }, gap: 1, flexShrink: 0 }}>
-        <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{euros(line.totalCents)}</Typography>
+        <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatCents(line.totalCents)}</Typography>
         {onCollectNow && blockOf(line) === 'due' && (
           <Button size="small" variant="outlined" disabled={busy} aria-describedby={`${uid}-${line.ref}`} onClick={() => collect([line.ref])} sx={{ minHeight: 44, whiteSpace: 'nowrap' }}>
             {TEXTS.collect}
@@ -127,7 +126,7 @@ export default function StaySalesSection({ section, onCollectNow = null, onOffer
     <Box component="li" key={entry.group.id} sx={{ listStyle: 'none', pt: 0.5 }}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 1 }}>
         <Typography variant="body2" sx={{ fontWeight: 600, minWidth: 0, overflowWrap: 'anywhere' }}>{entry.group.title}</Typography>
-        <Typography variant="body2" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{euros(entry.group.totalCents)}</Typography>
+        <Typography variant="body2" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{formatCents(entry.group.totalCents)}</Typography>
       </Stack>
       <Box component="ul" aria-label={entry.group.label} sx={{ listStyle: 'none', m: 0, p: 0 }}>{entry.lines.map((line) => lineRow(line, true))}</Box>
     </Box>
@@ -140,11 +139,11 @@ export default function StaySalesSection({ section, onCollectNow = null, onOffer
     <FocusKeeper component="section" aria-label={section.title} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1, p: { xs: 1.25, sm: 1.5 } }}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 1, flexWrap: 'wrap' }}>
         <Typography variant="body2" sx={{ fontWeight: 600 }}>{section.title}</Typography>
-        <Typography variant="body2" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{section.lines.length > 0 ? euros(dueLines.length > 0 ? section.dueCents : section.totalCents) : ''}</Typography>
+        <Typography variant="body2" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{section.lines.length > 0 ? formatCents(dueLines.length > 0 ? section.dueCents : section.totalCents) : ''}</Typography>
       </Stack>
       {refundOwed > 0 && (
         <Typography variant="body2" color="error" sx={{ mt: 0.5, fontVariantNumeric: 'tabular-nums' }}>
-          {TEXTS.refundOwed(euros(refundOwed))}
+          {TEXTS.refundOwed(formatCents(refundOwed))}
         </Typography>
       )}
       {onCollectNow && dueRefs.length > 1 && (

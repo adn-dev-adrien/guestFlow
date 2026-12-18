@@ -28,7 +28,8 @@ const paymentProviders = sdk.coreModule('paymentProviders');
 const moveLock = sdk.coreModule('sessionMoveLock');
 const termsModel = sdk.coreModule('termsModel');
 const termsActivities = sdk.coreModule('termsActivities');
-const { requireAccepted } = sdk.coreModule('termsAcceptance');
+const { acceptTerms } = require('./guestTerms');
+const { isObject, positiveInt, invalid } = require('./inputShape');
 const { isReceptionOnly } = sdk.coreModule('roles');
 const { sasLockReason } = sdk.coreModule('sasEditWindow');
 const change = () => sdk.coreModule('arrivalTimeChange');
@@ -48,9 +49,6 @@ const OFF_REASONS = Object.freeze({
   taken: 'Réservé', staff: 'Réservé', heating: 'Chauffe', closed: 'Fermé', past: 'Passé', other: 'Indisponible',
 });
 
-const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
-const invalid = (key) => refusal(400, 'INVALID_INPUT', key);
-const positiveInt = (v) => Number.isInteger(v) && v > 0;
 
 // The core's refusals of an hour change, in the guest app's words (the codes never move: the app branches on them).
 const CORE_REFUSALS = Object.freeze({
@@ -366,32 +364,6 @@ function buildArrivalTimeController({
       activity: HOURLY_ACTIVITY, label: activity.label, version: current.version, versionId: current.id, url: `/terms/${HOURLY_ACTIVITY}`,
     });
     return out;
-  }
-
-  function acceptTerms({ acceptedTerms, ip, userAgent }, stay, terms, at) {
-    const sent = Array.isArray(acceptedTerms) ? acceptedTerms : [];
-    for (const owed of terms.required) {
-      const given = sent.find((t) => t.activity === owed.activity);
-      const code = requireAccepted({
-        activity: owed.activity, versionId: given ? given.versionId : null, subjectType: 'reservation', subjectRef: stay.id,
-      });
-      if (code === 'TERMS_NOT_ACCEPTED') return refusal(422, code, 'termsNotAccepted');
-      if (code) return refusal(409, code, 'termsOutdated');
-      if (stay.demo) continue;
-      termsModel.insertAcceptance({
-        activity: owed.activity,
-        subjectType: 'reservation',
-        reservationId: stay.id,
-        termsVersionId: owed.versionId,
-        version: owed.version,
-        acceptedAt: at.toISOString(),
-        ip: ip || null,
-        userAgent: String(userAgent || '').slice(0, 300) || null,
-        channel: 'guest-app',
-        historyLabel: `Conditions générales — ${owed.label}`,
-      });
-    }
-    return null;
   }
 
   // The core's service, on the stored stay or — for a demo session — on the transient copy the demo pricing writes and rolls back.

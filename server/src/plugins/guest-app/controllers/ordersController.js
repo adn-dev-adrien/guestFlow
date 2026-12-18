@@ -42,7 +42,8 @@ const { notHonoured, partlyOwed } = sdk.coreModule('basketRefundOutcome');
 const breakfastComposition = sdk.coreModule('breakfastComposition');
 const termsModel = sdk.coreModule('termsModel');
 const termsActivities = sdk.coreModule('termsActivities');
-const { requireAccepted } = sdk.coreModule('termsAcceptance');
+const { acceptTerms } = require('./guestTerms');
+const { isObject, positiveInt } = require('./inputShape');
 
 const MAX_LINES = 20;
 const MAX_SESSIONS = 20;
@@ -75,8 +76,6 @@ const invalid = (key, params) => refusal(400, 'INVALID_INPUT', key, params);
 const compositionRefused = () => refusal(422, 'BREAKFAST_COMPOSITION_INVALID', 'breakfastComposition');
 const limit = (key, params) => refusal(400, 'ORDER_LIMIT', key, params);
 
-const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
-const positiveInt = (v) => Number.isInteger(v) && v > 0;
 const keyOf = (line) => `${line.kind === 'resource' ? 'res' : 'opt'}:${Number(line.id)}`;
 
 /** The most equipment per session the resource takes (its people maximum, 20 when none): what a count above is refused as. */
@@ -508,37 +507,6 @@ function buildOrdersController({
     return out;
   }
 
-  /**
-   * Rule 38 — the order's acceptance of what the cart owes: a refusal (`TERMS_NOT_ACCEPTED`, `TERMS_OUTDATED`) or null, and the acceptance
-   * recorded on the stay with the channel `guest-app`.
-   */
-  function acceptTerms(req, stay, terms, at) {
-    const sent = Array.isArray(req.body.acceptedTerms) ? req.body.acceptedTerms : [];
-    for (const owed of terms.required) {
-      const given = sent.find((t) => t.activity === owed.activity);
-      const code = requireAccepted({
-        activity: owed.activity, versionId: given ? given.versionId : null, subjectType: 'reservation', subjectRef: stay.id,
-      });
-      if (code === 'TERMS_NOT_ACCEPTED') return refusal(422, code, 'termsNotAccepted');
-      if (code) return refusal(409, code, 'termsOutdated');
-      // Demo mode rule 10 — the acceptance is judged like a real one and written nowhere.
-      if (stay.demo) continue;
-      termsModel.insertAcceptance({
-        activity: owed.activity,
-        subjectType: 'reservation',
-        reservationId: stay.id,
-        termsVersionId: owed.versionId,
-        version: owed.version,
-        acceptedAt: at.toISOString(),
-        ip: req.ip || null,
-        userAgent: String(req.get('user-agent') || '').slice(0, 300) || null,
-        channel: 'guest-app',
-        historyLabel: `Conditions générales — ${owed.label}`,
-      });
-    }
-    return null;
-  }
-
   /** `GET /terms/:activity` — rule 37: the text of the current version of an activity's terms, in the request's language. */
   function termsText(req, res) {
     const activity = termsActivities.find(req.params.activity);
@@ -705,7 +673,7 @@ function buildOrdersController({
     const lines = snapshot(judged, priced.byKey, lang);
     const free = priced.total <= 0;
     if (!free && req.body.payment === 'none') return fail(res, invalid('choosePayment'));
-    const termsRefusal = acceptTerms(req, stay, out.terms, at);
+    const termsRefusal = acceptTerms({ acceptedTerms: req.body.acceptedTerms, ip: req.ip, userAgent: req.get('user-agent') }, stay, out.terms, at);
     if (termsRefusal) return fail(res, termsRefusal, { quote: answer });
     const mode = fulfilment();
     const delivery = { fulfilment: mode.mode, pickupPlace: mode.place };

@@ -30,17 +30,6 @@ function updateReservationsDepositAmount(db, depositAmount, balanceAmount, pa2, 
        WHERE id = ?`).run(depositAmount, balanceAmount, pa2, pa3, id);
 }
 
-function updateReservationsDepositDueDate(db) {
-  return db.prepare(`
-    UPDATE reservations SET depositDueDate = NULL
-     WHERE COALESCE(kind, 'reservation') = 'reservation'
-       AND depositDueDate IS NOT NULL
-       AND ROUND(COALESCE(depositAmount, 0) * 100) = 0
-       AND COALESCE(depositPaid, 0) = 0
-       AND depositPaidDate IS NULL
-  `).run();
-}
-
 module.exports = {
   updateReservationsComplementAmountOverride,
   updateReservationsComplementAmount,
@@ -48,5 +37,4 @@ module.exports = {
   updateReservationsInstallmentsPaidAmount,
   writeInstallmentsPaidTotals,
   updateReservationsDepositAmount,
-  updateReservationsDepositDueDate,
 };

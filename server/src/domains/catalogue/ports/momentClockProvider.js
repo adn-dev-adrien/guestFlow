@@ -26,6 +26,4 @@ function momentAt({ resourceId = null, date, time }) {
   } catch { return null; }
 }
 
-const isDeclared = () => Boolean(declared && declared.isLive());
-
-module.exports = { setMomentClock, momentAt, isDeclared };
+module.exports = { setMomentClock, momentAt };

@@ -15,6 +15,7 @@ const labels = require('../orderLabels');
 const { isNight } = require('../sun');
 const { languageOf } = require('../language');
 const { fail, refusal } = require('../refusals');
+const { isObject, positiveInt, invalid } = require('./inputShape');
 const { cardOn, shownModules, tilesOf } = require('../bathModules');
 const { resolveVisit } = require('../visitResolver');
 const { sessionLinkUrl } = require('../qrPoster');
@@ -34,9 +35,6 @@ const DEFAULT_APP_NAME = 'Domaine Solio';
 const EXTENSION_KIND = 'extension';
 const REFRESH_MS = 10 * 1000;
 
-const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
-const positiveInt = (v) => Number.isInteger(v) && v > 0;
-const invalid = (key) => refusal(400, 'INVALID_INPUT', key);
 const isText = (v) => typeof v === 'string' && v.trim() !== '' && v.length <= 120;
 
 const clock = (hhmm, lang) => labels.timeLabel(hhmm, lang);

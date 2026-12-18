@@ -9,8 +9,6 @@
 
 const crypto = require('crypto');
 
-const SIGNATURE_ASSET_NAME = 'SHA256SUMS.sig';
-
 function toKey(publicKey) {
   if (!publicKey) return null;
   try {
@@ -53,4 +51,4 @@ async function assertSumsSigned({ sums, signature, publicKey, fetchSignature }) 
   return true;
 }
 
-module.exports = { SIGNATURE_ASSET_NAME, toKey, releasePublicKeyFromEnv, signSums, assertSumsSigned };
+module.exports = { toKey, releasePublicKeyFromEnv, signSums, assertSumsSigned };

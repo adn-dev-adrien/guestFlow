@@ -17,8 +17,8 @@ const { MISSING: MISSING_APP_ADDRESS } = require('../appAddress');
 const {
   answers, sendFailed, isTransportFailure, shareTextOf,
 } = require('../appLinkSend');
+const { isObject } = require('./inputShape');
 
-const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const idOf = (value) => (/^\d+$/.test(String(value)) && Number(value) > 0 ? Number(value) : null);
 
 /** → an error message or null. Only the keys present are judged: a screen saves its own. */

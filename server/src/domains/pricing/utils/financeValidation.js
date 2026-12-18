@@ -14,7 +14,6 @@ const { STAY_DISCOUNT_LABEL_MAX } = require('./pricing/discounts');
 const ERROR_NOT_A_NUMBER = 'NOT_A_NUMBER';
 const ERROR_NEGATIVE_AMOUNT = 'NEGATIVE_AMOUNT';
 const ERROR_INVALID_PERCENTAGE = 'INVALID_PERCENTAGE';
-const ERROR_GROSS_BELOW_NET = 'GROSS_BELOW_NET';
 const ERROR_STAY_DISCOUNT_LABEL = 'STAY_DISCOUNT_LABEL_TOO_LONG';
 const ERROR_STAY_DISCOUNT_SHAPE = 'STAY_DISCOUNT_INVALID_SHAPE';
 
@@ -41,23 +40,6 @@ function validatePercentage(value) {
   if (n === undefined) return null;
   if (!usableNumber(n)) return ERROR_NOT_A_NUMBER;
   if (n < 0 || n > 100) return ERROR_INVALID_PERCENTAGE;
-  return null;
-}
-
-/**
- * Platform gross (what the guest paid the platform) must be ≥ the `reference` the caller passes —
- * the **balance** (solde), i.e. what the platform actually covers (the extras/complément are
- * collected on arrival, not via the platform). Below-reference implies a negative platform
- * commission, which is nonsensical. Both null/empty/undefined → "not provided" → valid.
- * (Param kept named `net` for back-compat; callers now pass `quote.balanceAmount`.)
- */
-function validateClientGrossAmount(gross, net) {
-  const grossError = validateMoneyAmount(gross);
-  if (grossError || readOptionalNumber(gross) === undefined) return grossError;
-  const g = readOptionalNumber(gross);
-  if (net === '' || net === null || net === undefined) return null;
-  const n = Number(net);
-  if (Number.isFinite(n) && g < n) return ERROR_GROSS_BELOW_NET;
   return null;
 }
 
@@ -116,7 +98,6 @@ const FINANCE_ERROR_MESSAGES = {
   [ERROR_NOT_A_NUMBER]: 'Montant invalide : saisir un nombre.',
   [ERROR_NEGATIVE_AMOUNT]: 'Un montant ne peut pas être négatif.',
   [ERROR_INVALID_PERCENTAGE]: 'Pourcentage invalide : entre 0 et 100.',
-  [ERROR_GROSS_BELOW_NET]: 'Le brut ne peut pas être inférieur au solde.',
   [ERROR_STAY_DISCOUNT_SHAPE]: 'Réduction sur le séjour invalide.',
   [ERROR_STAY_DISCOUNT_LABEL]: `Le libellé de la réduction fait ${STAY_DISCOUNT_LABEL_MAX} caractères au plus.`,
 };
@@ -129,11 +110,9 @@ module.exports = {
   financeErrorBody,
   validateMoneyAmount,
   validatePercentage,
-  validateClientGrossAmount,
   validateFinanceInputs,
   validateStayFinance,
   ERROR_NOT_A_NUMBER,
   ERROR_NEGATIVE_AMOUNT,
   ERROR_INVALID_PERCENTAGE,
-  ERROR_GROSS_BELOW_NET,
 };

@@ -28,10 +28,6 @@ export function userHasRole(user, role) {
   return false;
 }
 
-export function roleLabel(role) {
-  return ROLE_LABELS[role] || role;
-}
-
 // Mirror of the server helper (server/src/domains/settings/constants/roles.js). Every reception restriction — the
 // reduced home page, the inert client/reservation links, the SAS re-edit lock — keys on the same
 // predicate: holds `reception` and NOT `admin` (a combined account is a full admin).

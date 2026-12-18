@@ -71,7 +71,7 @@ function buildController({ captures, storedRow = SETTLED_ROW }) {
 
   return withMocks({
     '../../pricing/utils/pricing': pricingMock,
-    '../../pricing/utils/financeValidation': { validateFinanceInputs: () => null, validateStayFinance: () => null, validateClientGrossAmount: () => null },
+    '../../pricing/utils/financeValidation': { validateFinanceInputs: () => null, validateStayFinance: () => null },
     '../utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
     '../utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => inDays(-64) },
     '../utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },

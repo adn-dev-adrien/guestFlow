@@ -41,14 +41,9 @@ function getAppVersion() {
   return cached;
 }
 
-/** True when the running tree has no published version (dev checkout). */
-function isDevVersion() {
-  return getAppVersion() === DEV_VERSION;
-}
-
 /** Test seam — forget the memoised value. */
 function resetCache() {
   cached = null;
 }
 
-module.exports = { getAppVersion, isDevVersion, DEV_VERSION, resetCache };
+module.exports = { getAppVersion, DEV_VERSION, resetCache };

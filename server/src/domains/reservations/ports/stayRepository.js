@@ -190,4 +190,4 @@ function create(db) {
   };
 }
 
-module.exports = { create, cardColumns };
+module.exports = { create };

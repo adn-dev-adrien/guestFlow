@@ -302,7 +302,7 @@ Nothing the guest has already paid moves. What is still to be collected is corre
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | `computeTouristTaxBreakdown`: occupants exclude babies; returns the base it used. `calculateReservationQuote`: base per rules 1-7 (brut minus non-complement extras, minus inclusions, minus surcharge); accepts the frozen base/occupants and returns them verbatim when frozen; emits the rule-16 inconsistency flag. |
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | 2026-10-27 (rule 18) — `frenchEuros` / `frenchPercent`; the caption follows rule 15's shape with French figures. |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationEngineInput.js` | T | Carries `platformGrossAmount` and the three frozen columns, so the declaration and the contrib capture replay exactly what the fiche shows. |
-| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/touristTaxFreeze.js` | C | Pure helpers: `carriesTaxInBalance(routing)`, `shouldFreeze(reservation, routing)` (rules 10-11), `reconstructFrozenBase(stored, property)` (rule 14). Unit-testable, and shared by the save path, the declaration and the migration so the three can never disagree. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/touristTaxFreeze.js` | C | Pure helpers: `carriesTaxInBalance(routing)`, `shouldFreeze(reservation, routing)` (rules 10-11). Unit-testable, and shared by the save path and the declaration so they can never disagree. |
 | `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `calculatePrice` / `create` / `update`: pass the frozen inputs; on save, freeze when rule 10's instalment flips to paid. |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Writes `touristTaxFrozenAt` + base + occupants + unit amount at the freeze; never clears them on un-collect. |
 | `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js`, `server/src/domains/finance/models/financeTouristTaxModel.js` | T | `getTouristTaxExtraction`: `accommodationAmount` and `nightPricePerOccupantHt` come from the frozen columns when set, from the quote otherwise. The row becomes self-consistent again. |
@@ -391,9 +391,6 @@ Checked at `xs` / `md` / `lg`.
 - [x] `tests/tourist-tax-freeze-on-collection.unit.test.js` — rules 10-12: the right instalment per
       routing, « Déclarée », no thaw on un-collect, the stamp that never moves, an offered tax that
       never freezes. 8 tests.
-- [x] `tests/tourist-tax-legacy-base-reconstruction.unit.test.js` — rules 13-14: the 13 production
-      amounts round-trip, the two operator-checked stays rebuild the base he typed by hand, the
-      migration freezes only the collected/declared, and it is idempotent. 6 tests.
 - [x] `tests/tourist-tax-declaration-mirrors-the-fiche.unit.test.js` — renamed from
       `tourist-tax-declaration-included-services`: the declaration reports the fiche's amount and a
       base that reproduces it, and a re-priced property moves neither. 6 tests.
