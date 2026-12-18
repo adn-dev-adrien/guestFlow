@@ -12,20 +12,8 @@ const { comptaCollected, remainingToPay } = require('../domains/pricing/utils/re
 
 const Y = THIS_YEAR - 1;
 
-// The fixture's books schema, plus the plan's table and the three aggregates the stay row carries.
 function plannedBooks() {
   const books = freshDb();
-  books.db.exec(`
-    ALTER TABLE reservations ADD COLUMN installmentsPaidAmount REAL NOT NULL DEFAULT 0;
-    ALTER TABLE reservations ADD COLUMN installmentsUnpaidAmount REAL NOT NULL DEFAULT 0;
-    ALTER TABLE reservations ADD COLUMN installmentsTarget REAL NOT NULL DEFAULT 0;
-    ALTER TABLE reservations ADD COLUMN installmentsLastPaidDate TEXT;
-    CREATE TABLE reservation_installments (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, number INTEGER NOT NULL, dueDate TEXT NOT NULL,
-      amountCents INTEGER NOT NULL, paid INTEGER NOT NULL DEFAULT 0, paidDate TEXT, paidMethod TEXT, requestedAt TEXT,
-      dateEdited INTEGER NOT NULL DEFAULT 0, amountEdited INTEGER NOT NULL DEFAULT 0, addedCents INTEGER NOT NULL DEFAULT 0
-    );
-  `);
   // 600 € in 3 × 200 €, the first two collected. The engine zeroed the acompte and the solde (rule 5).
   const id = insert(books.db, { startDate: `${Y}-06-14`, endDate: `${Y}-06-17`, finalPrice: 600, depositAmount: 0, balanceAmount: 0 });
   const installments = buildInstallmentsModel(books.db);

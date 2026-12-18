@@ -237,10 +237,8 @@ test('rule 12 — the tables of a card selected list its entries: date, label, n
 // logement's figures are unchanged) and the voucher's card counted it at its sale: « Tout le domaine » takes the share back once.
 test('rule 11b — a voucher spent on a stay is counted once under « Tout le domaine »: the stay keeps it, the domain takes it back on the stay\'s attribution date', () => {
   const { dashboard, db } = pinnedDashboard();
-  db.exec(`CREATE TABLE IF NOT EXISTS payment_settlements (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, targetKind TEXT, targetKey TEXT, paidDate TEXT);
-    CREATE TABLE IF NOT EXISTS payment_tenders (id INTEGER PRIMARY KEY AUTOINCREMENT, settlementId INTEGER NOT NULL, position INTEGER, method TEXT, amountCents INTEGER, internal INTEGER DEFAULT 0, source TEXT, ref TEXT, label TEXT);`);
   insert(db, { id: 951, propertyId: 1, startDate: '2024-08-20', endDate: '2024-08-25', balanceAmount: 1000, balancePaid: 1, balancePaidDate: '2024-08-25' }); // date-literal-ok
-  const settlement = db.prepare("INSERT INTO payment_settlements (reservationId, targetKind, targetKey, paidDate) VALUES (951, 'bucket', 'balance', '2024-08-25')").run(); // date-literal-ok
+  const settlement = db.prepare("INSERT INTO payment_settlements (reservationId, targetKind, targetKey, paidDate, dueCents) VALUES (951, 'bucket', 'balance', '2024-08-25', 100000)").run(); // date-literal-ok
   db.prepare("INSERT INTO payment_tenders (settlementId, position, method, amountCents, source) VALUES (?, 0, 'prepaid', 30000, 'fakeVoucher')").run(settlement.lastInsertRowid);
   const before = dashboard.getDashboard({ fiscalYear: Y }).data;
   const ctx = plugin('fake-vouchers');

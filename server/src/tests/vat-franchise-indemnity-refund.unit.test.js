@@ -13,9 +13,6 @@ const collected = (model) => model.getFollowUp({ today: TODAY }).collected;
 function cancelledStayWithKeptAcompte() {
   const fixture = franchiseDb();
   const { db } = fixture;
-  db.exec(`CREATE TABLE reservation_refund_lines (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, refundId INTEGER, lineKey TEXT, label TEXT, bucket TEXT, amountTtc REAL, vatRate REAL
-  )`);
   const id = insert(db, { kind: 'cancelled', startDate: '2026-09-01', endDate: '2026-09-04', finalPrice: 800, touristTaxTotal: 100, depositAmount: 300, depositPaid: 1, depositPaidDate: '2026-03-01' });
   addRefund(db, id, '2026-05-30', 300, 'retained');
   db.prepare("INSERT INTO cancellation_compensations (reservationId, receivedAmount, receivedDate, status, origin) VALUES (?, 300, '2026-05-30', 'received', 'retained_deposit')").run(id);
