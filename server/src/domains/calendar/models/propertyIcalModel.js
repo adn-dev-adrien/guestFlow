@@ -199,18 +199,12 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
     return { url, normalizedPlatformKey: platformKey, platformLabel, name: platformLabel, platformColor, disabled, feedMarksStaysClosed };
   }
 
-  // Rule 16 — written apart from the main INSERT/UPDATE so a minimal schema without the column keeps working.
-  const hasClosedFlagColumn = (() => {
-    try {
-      return database.prepare('PRAGMA table_info(ical_sources)').all().some((c) => c.name === 'feedMarksStaysClosed');
-    } catch { return false; }
-  })();
+  // Rule 16 — written apart from the main INSERT/UPDATE.
   function writeClosedFlag(sourceId, value) {
-    if (!hasClosedFlagColumn) return;
     database.prepare('UPDATE ical_sources SET feedMarksStaysClosed = ? WHERE id = ?').run(value, sourceId);
   }
   function sourceMarksStaysClosed(source) {
-    if (hasClosedFlagColumn && source && source.id != null) {
+    if (source && source.id != null) {
       const row = database.prepare('SELECT feedMarksStaysClosed FROM ical_sources WHERE id = ?').get(source.id);
       if (row && row.feedMarksStaysClosed !== null) return Number(row.feedMarksStaysClosed) === 1;
     }
@@ -467,9 +461,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
         // startDate/endDate are needed so the locked date-drift detector
         // (isLockedDateDrift / icalDateDriftModel) can compare the persisted dates against the
         // ones proposed by the source feed — see specs/platforms/ical-sync-override-locked-dates.md §3.
-        // A minimal test schema without `kind` has no stay set aside (specs/planning/calendar-property-parity.md rule 22).
-        const hasKind = database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'kind');
-        const getReservationById = database.prepare(`SELECT id, ${hasKind ? 'kind' : "'reservation' AS kind"}, sourceType, icalSyncLocked, startDate, endDate FROM read_reservations WHERE id = ?`);
+        const getReservationById = database.prepare(`SELECT id, kind, sourceType, icalSyncLocked, startDate, endDate FROM read_reservations WHERE id = ?`);
         // Step ①bis (specs/platforms/ical-sync-mapping-resilience.md §3 rule 1) — the reservation row itself
         // stores the feed UID. If the mapping table lost its memory (2026-07-21 incident: one
         // degenerate empty fetch swept every mapping), this lookup re-claims the reservation
@@ -477,7 +469,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
         // heuristics (useless for pre-`icalOriginalSummary` rows) and inserting a duplicate.
         // A cancelled stay kept for its money keeps its source UID; it is never re-claimed (a live stay is created beside it).
         // A stay set aside (`superseded`) is still found, so the sync leaves it alone instead of re-importing it (calendar-parity rule 22).
-        const liveOnly = hasKind ? "AND kind <> 'cancelled'" : '';
+        const liveOnly = "AND kind <> 'cancelled'";
         const getReservationBySourceUid = database.prepare(`
           SELECT id FROM read_reservations
           WHERE sourceType = 'ical' AND sourceIcalSourceId = ? AND sourceIcalEventUid = ? ${liveOnly}
@@ -543,32 +535,23 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
           // Internal LINEN options (specs/linen/laundry-bath-mat.md §3 rule 11, e.g. the bath-mat option)
           // are NOT materialised onto the booking — they're counted via the laundry/stock
           // property-default fallback and never shown client-side. Scoped to linen: a non-linen
-          // internal option still materialises (so it keeps its planning card). Guarded so a schema
-          // without the columns degrades to "materialise everything" (prior behaviour).
-          const optCols = database.prepare('PRAGMA table_info(options)').all().map((c) => c.name);
-          const hasDisplayToClient = optCols.includes('displayToClient');
-          const linenCols = ['countsAsBedLinen', 'countsAsBathroomLinen', 'countsAsBathMat'].filter((c) => optCols.includes(c));
-          const skipScopeSelect = hasDisplayToClient
-            ? `, o.displayToClient${linenCols.length ? `, ${linenCols.map((c) => `o.${c}`).join(', ')}` : ''}`
-            : '';
+          // internal option still materialises (so it keeps its planning card).
+          const linenCols = ['countsAsBedLinen', 'countsAsBathroomLinen', 'countsAsBathMat'];
           // The bathrobe follows the party (specs/linen/bathrobe-stay-option.md rule 5): a default never goes in as a typed 1.
-          const hasBathrobe = optCols.includes('countsAsBathrobe');
-          const hasFollowsColumn = database.prepare('PRAGMA table_info(reservation_options)').all().some((c) => c.name === 'countFollowsParty');
           const listPropertyOptionDefaults = database.prepare(`
-            SELECT d.optionId, d.offered, o.priceType${skipScopeSelect}${hasBathrobe ? ', o.countsAsBathrobe' : ''}
+            SELECT d.optionId, d.offered, o.priceType, o.displayToClient, ${linenCols.map((c) => `o.${c}`).join(', ')}, o.countsAsBathrobe
             FROM read_property_option_defaults d
             JOIN read_options o ON o.id = d.optionId
             WHERE d.propertyId = ?
           `);
-          const insertReservationOption = icalSyncWrites.insertOption(database, hasFollowsColumn);
+          const insertReservationOption = icalSyncWrites.insertOption(database);
           // Rule 85: each stored line is repriced on its own row, never the article's rows together.
           const optionRowsHaveLineId = hasLineId(database, 'reservation_options');
           // `quantity` and the bathrobe flag ride along: a stored bathrobe row that does not follow the party is re-priced at its own count, never at a typed 1.
-          const listReservationOptionRows = database.prepare(`SELECT ${optionRowsHaveLineId ? 'ro.lineId, ' : ''}ro.optionId, ro.offered, ro.quantity${hasFollowsColumn ? ', ro.countFollowsParty' : ''}${hasBathrobe ? ', o.countsAsBathrobe' : ''}
+          const listReservationOptionRows = database.prepare(`SELECT ${optionRowsHaveLineId ? 'ro.lineId, ' : ''}ro.optionId, ro.offered, ro.quantity, ro.countFollowsParty, o.countsAsBathrobe
             FROM read_reservation_options ro JOIN read_options o ON o.id = ro.optionId WHERE ro.reservationId = ?`);
           const updateReservationOptionAmount = icalSyncWrites.updateOptionAmount(database, optionRowsHaveLineId);
-          const isInternalLinen = (d) => hasDisplayToClient
-            && Number(d.displayToClient) === 0
+          const isInternalLinen = (d) => Number(d.displayToClient) === 0
             && linenCols.some((c) => Number(d[c]) === 1);
           // Price a set of option rows ({ optionId, offered }) through the authoritative engine for the
           // given stay → Map(optionId → priced line). offered=1 rows keep totalPrice 0 (the engine zeroes
@@ -590,9 +573,9 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
                 teens: 0,
                 babies: 0,
                 selectedOptions: optionRows.map((r) => {
-                  const bathrobe = hasBathrobe && Number(r.countsAsBathrobe) === 1;
+                  const bathrobe = Number(r.countsAsBathrobe) === 1;
                   // A bathrobe row stored as typed keeps its count; one that follows (or a default not stored yet) follows.
-                  if (bathrobe && r.quantity != null && hasFollowsColumn && Number(r.countFollowsParty) !== 1) return { optionId: r.optionId, quantity: Number(r.quantity) };
+                  if (bathrobe && r.quantity != null && Number(r.countFollowsParty) !== 1) return { optionId: r.optionId, quantity: Number(r.quantity) };
                   return { optionId: r.optionId, quantity: 1, ...(Number(r.countFollowsParty) === 1 || bathrobe ? { countFollowsParty: 1 } : {}) };
                 }),
                 offeredOptionIds: optionRows.filter((r) => r.offered).map((r) => r.optionId),
@@ -616,7 +599,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
                 d.priceType || 'per_stay',
                 line ? Number(line.totalPrice || 0) : 0,
                 d.offered ? 1 : 0,
-                ...(hasFollowsColumn ? [line && line.countFollowsParty != null ? Number(line.countFollowsParty) : 0] : []),
+                line && line.countFollowsParty != null ? Number(line.countFollowsParty) : 0,
               );
             }
           };
@@ -687,32 +670,21 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
         // specs/platforms/ical-import-hardening.md rule 3 — an overbooking that already happened on a platform is
         // flagged whatever the feed: the stays GuestFlow holds from any other origin, against which a
         // new or moved stay is checked. Outside Booking an overlap never skips the event (there is no
-        // echo to recognise), it only stamps `bookingConflictAt`. Guarded: a minimal test schema without
-        // `kind` or the conflict column simply has no check.
-        let otherStays = null;
-        let markConflict = null;
-        let clearConflict = null;
-        let isFlagged = null;
-        try {
-          const cols = database.prepare('PRAGMA table_info(reservations)').all().map((c) => c.name);
-          if (cols.includes('bookingConflictAt') && cols.includes('kind')) {
-            otherStays = database.prepare(`
-              SELECT ${['id', 'startDate', 'endDate', ...timeColumnsOf(database)].join(', ')} FROM read_reservations
-              WHERE propertyId = ? AND kind = 'reservation' AND ifnull(sourceIcalSourceId, -1) != ?
-            `).all(source.propertyId, source.id).map((r) => ({ id: r.id, ...effectiveRange(r) }));
-            otherStays.push(...heldStays({ propertyId: source.propertyId, ...EVER }).map((r) => ({ id: r.id, ...effectiveRange(r) })));
-            markConflict = icalSyncWrites.markConflict(database);
-            clearConflict = icalSyncWrites.clearConflict(database);
-            isFlagged = database.prepare("SELECT 1 FROM read_reservations WHERE id = ? AND ifnull(bookingConflictAt, '') != ''");
-          }
-        } catch { otherStays = null; }
+        // echo to recognise), it only stamps `bookingConflictAt`.
+        const otherStays = database.prepare(`
+          SELECT ${['id', 'startDate', 'endDate', ...timeColumnsOf(database)].join(', ')} FROM read_reservations
+          WHERE propertyId = ? AND kind = 'reservation' AND ifnull(sourceIcalSourceId, -1) != ?
+        `).all(source.propertyId, source.id).map((r) => ({ id: r.id, ...effectiveRange(r) }));
+        otherStays.push(...heldStays({ propertyId: source.propertyId, ...EVER }).map((r) => ({ id: r.id, ...effectiveRange(r) })));
+        const markConflict = icalSyncWrites.markConflict(database);
+        const clearConflict = icalSyncWrites.clearConflict(database);
+        const isFlagged = database.prepare("SELECT 1 FROM read_reservations WHERE id = ? AND ifnull(bookingConflictAt, '') != ''");
         // specs/platforms/lodgify-decommission.md §3 rule 17 — a closure is a taken range too: a stay that lands on
         // one, new or moved, is flagged like an overlap with another stay.
         const propertyClosures = database.prepare(`
           SELECT startDate, endDate FROM establishment_closures WHERE propertyId IS NULL OR propertyId = ?
         `).all(source.propertyId);
-        const overlapsOtherStay = (stay, ownId = null) => (Boolean(otherStays)
-          && classifyBookingEvent(stay, otherStays.filter((r) => Number(r.id) !== Number(ownId))) !== 'free')
+        const overlapsOtherStay = (stay, ownId = null) => (classifyBookingEvent(stay, otherStays.filter((r) => Number(r.id) !== Number(ownId))) !== 'free')
           || classifyBookingEvent(stay, propertyClosures) !== 'free';
 
         let createdCount = 0;
@@ -954,7 +926,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
             if (!mapping) {
               const reservationId = importNewStay(event, eventHash, summaryNormalized, notes);
               addReservationHistoryEntry(reservationId, 'create', buildIcalCreationHistoryChanges(source, event.uid));
-              if (bookingConflict && markConflict) {
+              if (bookingConflict) {
                 markConflict.run(new Date().toISOString(), reservationId);
                 conflictReservationIds.push(reservationId);
               }
@@ -1058,7 +1030,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
             // Rule 3 — a date change that lands on nights another stay holds is flagged once.
             const datesMoved = String(mappedReservation.startDate) !== event.startDate || String(mappedReservation.endDate) !== event.endDate;
             if (datesMoved) redatedReservationIds.push(Number(mapping.reservationId));
-            if (datesMoved && markConflict) {
+            if (datesMoved) {
               const overlaps = overlapsOtherStay(event, mapping.reservationId);
               const flagged = Boolean(isFlagged.get(mapping.reservationId));
               if (overlaps && !flagged) {

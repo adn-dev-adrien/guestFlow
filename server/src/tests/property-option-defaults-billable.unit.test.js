@@ -1,6 +1,5 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const propertyOptionDefaultsModel = require('../domains/catalogue/models/propertyOptionDefaultsModel');
 const { testDb, insertRow, property } = require('./testDb');
@@ -50,22 +49,5 @@ test('a duplicate title where one row is archived yields a single default', () =
   const menage = model.listForProperty(2).filter((d) => [1, 2].includes(d.optionId));
   assert.equal(menage.length, 1);
   assert.equal(menage[0].optionId, 1);
-  db.close();
-});
-
-test('a minimal schema without archivedAt / displayToClient still lists every default', () => {
-  // legacy schema: the subject is a catalogue without the archivedAt / displayToClient columns
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT);
-    CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE property_option_defaults (propertyId INTEGER, optionId INTEGER, offered INTEGER DEFAULT 0,
-      PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-  `);
-  db.prepare("INSERT INTO options (id, title) VALUES (1, 'Ménage'), (2, 'Linge')").run();
-  db.prepare('INSERT INTO property_option_defaults (propertyId, optionId, offered) VALUES (2, 1, 1), (2, 2, 0)').run();
-  const model = propertyOptionDefaultsModel.buildModel(db);
-  assert.deepEqual(model.listForProperty(2).map((d) => d.optionId), [1, 2]);
   db.close();
 });

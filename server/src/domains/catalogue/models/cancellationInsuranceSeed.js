@@ -47,12 +47,6 @@ const KNOWN_TITLE_ALIASES = Object.freeze([
 
 function ensureCancellationInsuranceOption(database, { logger = console } = {}) {
   try {
-    const cols = database.prepare('PRAGMA table_info(options)').all().map((c) => c.name);
-    if (!cols.includes('seedKey') || !cols.includes('isCancellationInsurance')) {
-      // Schema not migrated yet — the next boot, after the columns are added, will seed.
-      return { action: 'skipped-schema' };
-    }
-
     const findBySeedKey = database.prepare('SELECT id FROM options WHERE seedKey = ? LIMIT 1');
     const findFlagged = database.prepare('SELECT id FROM options WHERE isCancellationInsurance = 1 ORDER BY id');
     // Adoption lookup — deliberately excludes rows that already carry a seedKey so two seeds can
@@ -79,12 +73,7 @@ function ensureCancellationInsuranceOption(database, { logger = console } = {}) 
     const unflag = database.prepare('UPDATE options SET isCancellationInsurance = 0 WHERE id = ?');
     // Retype (rule 13bis). `price <= 0` AND no per-property override = the operator never priced
     // this insurance, so nothing of his is rewritten by moving it to the per-night default.
-    const hasPropertyPrices = database
-      .prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'property_option_prices'")
-      .get().n > 0;
-    const countPropertyPrices = hasPropertyPrices
-      ? database.prepare('SELECT COUNT(*) AS n FROM property_option_prices WHERE optionId = ? AND price > 0')
-      : null;
+    const countPropertyPrices = database.prepare('SELECT COUNT(*) AS n FROM property_option_prices WHERE optionId = ? AND price > 0');
     const readPricing = database.prepare('SELECT priceType, price FROM options WHERE id = ?');
     const retype = database.prepare("UPDATE options SET priceType = 'per_night' WHERE id = ?");
 
@@ -119,7 +108,7 @@ function ensureCancellationInsuranceOption(database, { logger = console } = {}) 
       }
 
       const pricing = readPricing.get(row.id) || {};
-      const pricedPerProperty = countPropertyPrices ? countPropertyPrices.get(row.id).n > 0 : false;
+      const pricedPerProperty = countPropertyPrices.get(row.id).n > 0;
       if (String(pricing.priceType) === 'percent_of_stay' && Number(pricing.price || 0) <= 0 && !pricedPerProperty) {
         retype.run(row.id);
         retyped = true;

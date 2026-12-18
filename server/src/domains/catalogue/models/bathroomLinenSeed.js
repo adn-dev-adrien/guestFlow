@@ -34,11 +34,6 @@ const KNOWN_TITLE_ALIASES = Object.freeze(['linge de toilette']);
 
 function ensureDefaultBathroomLinenOption(database, { logger = console } = {}) {
   try {
-    const cols = database.prepare('PRAGMA table_info(options)').all().map((c) => c.name);
-    if (!cols.includes('autoOptionType') || !cols.includes('countsAsBathroomLinen')) {
-      // Schema not migrated yet — silent return (the next boot, after columns are added, will seed).
-      return { action: 'skipped-schema' };
-    }
     // PROMOTION PATH — unconditional + idempotent (2026-06-03 follow-up; see utils/bedLinenSeed.js
     // for the rationale). The WHERE clause only touches rows missing `autoOptionType`, so this
     // is safe to run on every boot even when a typed seed already exists.

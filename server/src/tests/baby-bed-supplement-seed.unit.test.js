@@ -1,6 +1,5 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 const { testDb, property } = require('./testDb');
 
 const { ensureBabyBedSupplementOption, SEED_KEY, DEFAULT_PRICE } = require('../domains/catalogue/models/babyBedSupplementSeed');
@@ -97,14 +96,6 @@ test('an operator-made « Lit bébé » option is reported, never hijacked', () 
   const manual = db.prepare('SELECT * FROM options WHERE id = 99').get();
   assert.equal(manual.autoEnabled, 0, 'the operator keeps their own option exactly as it was');
   assert.equal(manual.price, 12);
-  db.close();
-});
-
-test('an unmigrated schema is skipped, not crashed', () => {
-  const db = new Database(':memory:');
-  // legacy schema: the subject is a database whose options table predates the seed columns
-  db.exec('CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT)');
-  assert.equal(ensureBabyBedSupplementOption(db, SILENT).action, 'skipped-schema');
   db.close();
 });
 

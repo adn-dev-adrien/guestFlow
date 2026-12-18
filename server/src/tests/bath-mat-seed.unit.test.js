@@ -1,6 +1,5 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 const { testDb } = require('./testDb');
 
 const { ensureDefaultBathMatOption, SEED_DEFINITION } = require('../domains/catalogue/models/bathMatSeed');
@@ -93,22 +92,6 @@ test('seed does NOT conflict with bed/bathroom linen seeds: only checks its own 
   const result = ensureDefaultBathMatOption(db, { logger: NULL_LOGGER });
   assert.equal(result.action, 'seeded');
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM options').get().n, 2);
-});
-
-test('seed degrades gracefully when the schema is missing the new column', () => {
-  const db = new Database(':memory:');
-  // legacy schema: the subject is a database whose options table predates the flag column
-  db.exec(`
-    CREATE TABLE options (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      title TEXT,
-      autoOptionType TEXT
-      -- countsAsBathMat intentionally absent
-    );
-  `);
-  const result = ensureDefaultBathMatOption(db, { logger: NULL_LOGGER });
-  assert.equal(result.action, 'skipped-schema');
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM options').get().n, 0);
 });
 
 test('seed catches any thrown error and returns { action: "error" }', () => {

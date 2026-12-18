@@ -1,10 +1,6 @@
 // The statements behind the tourist-tax freeze decision (utils/touristTaxFreeze.js): run on the handle they are given, never
 // opened or wrapped here. The SQL routing fragments (`taxOnArrivalSql`) are built by the util and passed in.
 
-function reservationColumns(database) {
-  return database.prepare('PRAGMA table_info(reservations)').all();
-}
-
 function taxOnArrivalOfStay(db, taxOnArrivalFragment, reservationId) {
   return require('../ports/reservations').taxOnArrivalOfStay(db, taxOnArrivalFragment, reservationId);
 }
@@ -21,4 +17,4 @@ function storedFreezeRow(database, reservationId) {
   return require('../ports/reservations').storedFreezeRow(database, reservationId);
 }
 
-module.exports = { reservationColumns, taxOnArrivalOfStay, taxOnArrivalOfPlatform, installmentPlanOf, storedFreezeRow };
+module.exports = { taxOnArrivalOfStay, taxOnArrivalOfPlatform, installmentPlanOf, storedFreezeRow };
