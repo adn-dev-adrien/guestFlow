@@ -509,3 +509,13 @@ so absolute times are 2 to 4 times those of §1.2 and only interleaved compariso
 - Email texts page: idle 670 ms (§1.2, quiet machine) → 480 ms under load, 40 inputs mounted at open
   (136 before), first preview requested at once (rule 50).
 - `/emails`, `/settings/plateformes` unchanged in code: any change in their figures is noise.
+
+### Lean client pass (2026-12-18, branch `feature/lean-client`)
+
+- Initial JavaScript (gzip): 314.9 kB on master (budget 315.3 kB, so master was not over it) → **311.5 kB** once `dayjs`
+  and its French locale load with the closures page instead of at boot (the pages that use dayjs pass `adapterLocale="fr"`).
+- The fiche load starts the stay (or devis), its property's occupancy and both availability reads while the properties
+  and the property context are still being read; each answer is applied where and in the order it was before, so the
+  availability still overwrites the resources the property context seeds. Round trips in series on a stay: 6 → 3.
+  Nothing was timed in a browser.
+- Already in place, so unchanged: identical concurrent GETs (`/today`, `/properties`) are one request (rule 8, `services/http.js`).
