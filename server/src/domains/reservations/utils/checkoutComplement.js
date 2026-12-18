@@ -66,13 +66,38 @@ function deferralRefusal(row, deferred) {
   return { status: 409, body: { error: DEFERRAL_END_OF_STAY_SETTLED_MESSAGE, code: DEFERRAL_END_OF_STAY_SETTLED } };
 }
 
+// specs/sas/adjustable-complement-amounts.md §3.6 rule 34 — a complement made of accommodation alone has nothing to break down.
+const ACCOMMODATION_ONLY_REASON = 'Ce complément ne contient que de l\'hébergement. Pour le réduire, utilisez « Prix hébergement ajusté ».';
+
+/**
+ * The words that disable the adjustment field, or '' (rule 34). `adjustment` is the stored floor and tax (`complementAdjustmentOf`).
+ * @param {{ adjusted: boolean, autoAmount: number, adjustment: { floor?: number, tax?: number }|null }} args
+ */
+function adjustDisabledReasonOf({ adjusted, autoAmount, adjustment }) {
+  const a = adjustment || {};
+  return !adjusted && autoAmount > 0 && Number(a.tax || 0) === 0 && Number(a.floor || 0) >= autoAmount - 0.005 ? ACCOMMODATION_ONLY_REASON : '';
+}
+
+/**
+ * specs/payments/refund-and-complement-math-on-the-server.md rule 12 — the arrival adjustment a TYPED total stands for. On the merged card
+ * (`deferred`) the operator types the total, the floor and the typed amount are read with the end of stay, and what is stored is the
+ * arrival part, never under 0; on the arrival card alone it is the typed amount, never under the floor.
+ */
+function arrivalOverrideFromTyped({ typed, floor, endOfStayAmount, deferred }) {
+  if (!deferred) return round2(Math.max(Number(floor || 0), Number(typed)));
+  const eos = Number(endOfStayAmount || 0);
+  return Math.max(0, round2(Math.max(round2(Number(floor || 0) + eos), Number(typed)) - eos));
+}
+
 /**
  * @param {object} reservation      row/payload carrying the complement columns.
  * @param {object} arrivalDetail    `{ amount, paid, detail[] }` from `buildArrivalComplementDetail`.
+ * @param {{ arrivalAuto: number, adjustment: object|null, override: number|string|null }} [card]  what the card draws besides the
+ *   amounts (rule 9): the arrival auto amount, the stored floor, the adjustment of the draft. Absent: the card fields are left out.
  * @returns {{ deferred: boolean, amount: number, arrivalAmount: number, endOfStayAmount: number,
  *            paid: boolean, paidCash: boolean, paidDate: string|null, lines: object[] }}
  */
-function buildCheckoutComplement(reservation, arrivalDetail) {
+function buildCheckoutComplement(reservation, arrivalDetail, card = null) {
   const r = reservation || {};
   const arrivalAmount = round2(arrivalDetail ? arrivalDetail.amount : r.complementAmount);
   // Deferred while the arrival complement is still to collect, or both were settled by the merged card's one
@@ -101,8 +126,16 @@ function buildCheckoutComplement(reservation, arrivalDetail) {
     })),
   ].filter((l) => l.amount > 0);
 
+  const adjusted = Boolean(card) && card.override !== '' && card.override != null;
   return {
     deferred,
+    // Rule 9 — the merged card's figures: the auto amount, the floor and the adjusted total all read the end of stay too.
+    ...(card ? {
+      autoAmount: round2(Number(card.arrivalAuto || 0) + endOfStayAmount),
+      floor: round2(Number((card.adjustment || {}).floor || 0) + endOfStayAmount),
+      overrideTotal: adjusted ? round2(Number(card.override) + endOfStayAmount) : null,
+      adjustDisabledReason: adjustDisabledReasonOf({ adjusted, autoAmount: Number(card.arrivalAuto || 0), adjustment: card.adjustment }),
+    } : {}),
     amount: round2(arrivalAmount + endOfStayAmount),
     arrivalAmount,
     endOfStayAmount,
@@ -113,6 +146,14 @@ function buildCheckoutComplement(reservation, arrivalDetail) {
     paidDate: r.complementPaidDate || r.endOfStayComplementPaidDate || null,
     lines,
   };
+}
+
+/** The end-of-stay lines of the live quote: the stored detail without its mid-stay extras, plus the engine's recomputed ones. */
+function liveEndOfStayLines(row, quote) {
+  return [
+    ...parseDetail(row && row.endOfStayComplementDetail).filter((l) => l && l.source !== 'midStayExtra'),
+    ...((quote && quote.midStayExtrasLines) || []),
+  ];
 }
 
 /**
@@ -130,13 +171,10 @@ function buildCheckoutComplement(reservation, arrivalDetail) {
  * @param {object} params.quote fresh engine quote (`complementAmount`, `complementDetailLines`,
  *                              `endOfStayComplementTotal`, `midStayExtrasLines`).
  */
-function buildLiveCheckoutComplement({ row, quote } = {}) {
+function buildLiveCheckoutComplement({ row, quote, adjustment = null, override = null } = {}) {
   const r = row || {};
   const q = quote || {};
-  const endOfStayLines = [
-    ...parseDetail(r.endOfStayComplementDetail).filter((l) => l && l.source !== 'midStayExtra'),
-    ...(q.midStayExtrasLines || []),
-  ];
+  const endOfStayLines = liveEndOfStayLines(r, q);
   return buildCheckoutComplement(
     {
       ...r,
@@ -144,11 +182,12 @@ function buildLiveCheckoutComplement({ row, quote } = {}) {
       endOfStayComplementDetail: endOfStayLines,
     },
     { amount: q.complementAmount, paid: r.complementPaid, detail: q.complementDetailLines || [] },
+    { arrivalAuto: q.complementAmountAuto, adjustment, override },
   );
 }
 
 module.exports = {
-  buildCheckoutComplement, buildLiveCheckoutComplement, isComplementDeferred, mergedEndOfStayAmount, markCarriesEndOfStay,
+  buildCheckoutComplement, buildLiveCheckoutComplement, liveEndOfStayLines, adjustDisabledReasonOf, arrivalOverrideFromTyped, isComplementDeferred, mergedEndOfStayAmount, markCarriesEndOfStay,
   endOfStaySettledApart, deferralRefusal, endOfStayAloneRefusal,
   DEFERRAL_END_OF_STAY_SETTLED, DEFERRAL_END_OF_STAY_SETTLED_MESSAGE,
   END_OF_STAY_WITH_ARRIVAL_COMPLEMENT, END_OF_STAY_WITH_ARRIVAL_COMPLEMENT_MESSAGE,

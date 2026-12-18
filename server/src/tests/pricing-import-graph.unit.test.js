@@ -67,6 +67,7 @@ test('rule 2 — the rank table has no unit without a file (a removed unit leave
 
 // A unit that is not the subject of a test of its own, with the test that covers it.
 const INTERNAL = {
+  'refunds/preview': 'refund-preview-parity',
   'articles/index': 'articles-head-contract',
   'articles/registry': 'articles-head-contract',
   'articles/lineSnapshot': 'articles-head-contract',

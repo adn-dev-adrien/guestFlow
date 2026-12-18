@@ -25,7 +25,7 @@ test('end-of-stay complement row renders its amount and, folded, its breakdown',
     editingReservationId: 7, reservationId: 7,
     form: {
       endOfStayComplementAmount: 88,
-      endOfStayComplementDetail: JSON.stringify([{ label: 'Ménage', amount: 40 }, { label: 'Serviette', amount: 8 }]),
+      endOfStayComplementLines: [{ label: 'Ménage', amount: 40 }, { label: 'Serviette', amount: 8 }],
     },
     ledger: ledgerOf([complement('endOfStayComplement', 'Complément de fin de séjour', 88)]),
   });

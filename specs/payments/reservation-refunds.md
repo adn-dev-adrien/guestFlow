@@ -384,6 +384,11 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
     every ceiling. *Why: the final review of 2026-10-18 (UI #1) typed 45 on « Linge de lit » 28 € and
     the stepper read « 6.43 », the refusal sat in body text far from a greyed button, and a French
     « 12,5 » typed on desktop was silently dropped by the `type="number"` field.*
+    > **Reading of 2026-12-18** ([refund-and-complement-math-on-the-server](refund-and-complement-math-on-the-server.md) rules 1-8).
+    > The dialog no longer decides any of this: it asks `POST /api/reservations/:id/refunds/preview` (the post's own judge) and renders
+    > the answer — the total, the amounts, the lines over their ceiling and the refusal (the texts above are the server's now). The stepper
+    > sends `{ key, quantity }`; the save waits for a fresh answer that allows it. Only « Montant illisible. » and « Libellé manquant. »
+    > stay local.
 38. **A platform stay has no trop-perçu (2026-10-19).** Rules 34–36 apply to the operator's own
     channels only (`isDirectChannel`). On a platform stay the guest paid the platform, which refunds
     them itself: a paid solde follows the platform amount the operator corrects, the save is never
@@ -499,7 +504,7 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
       then exact; the indemnity is reduced by what went back.
     - **Refusals (409):** a keyed line beyond its share → `REFUND_EXCEEDS_LINE` (the per-line cap of rule 10), or,
       when the line's share is used up by an earlier line of the same refund, « « <ligne> » : dépasse l'encaissé restant (X €). »;
-      a refund beyond what is left → `REFUND_EXCEEDS_COLLECTED` « Dépasse l'encaissé (X €). », and a free line that runs out
+      a refund beyond what is left → `REFUND_EXCEEDS_COLLECTED` « Dépasse l'encaissé de X €. » (X the excess, 2026-12-18), and a free line that runs out
       after earlier lines « Dépasse l'encaissé restant (X €). » (wording since rule 49, 2026-11-02); an indemnity share in caisse interne
       (`internal`, off the books, so it could not reduce the indemnity) → `REFUND_INDEMNITY_OFF_BOOKS`
       « Pris sur l'indemnité : virement ou espèces seulement. »
@@ -529,12 +534,13 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
     >   indemnity line is not a sale, it stays at 0 % (the export reads the compensation settings anyway).
     > - The refusals write their amounts with `formatEuros` (« Dépasse l'encaissé (2 060,00 €). »,
     >   « … dépasse le montant restant remboursable (1 333,24 €) »).
+    >   *Reworded 2026-12-18: « Dépasse l'encaissé de 0,01 € », « Hébergement : dépasse le remboursable de 0,01 € » (the excess).*
 49. **A cancelled stay never offers more than it can give back** _(added 2026-11-02, round 15)_. On a cancelled
     stay the lines share two sums, the indemnity left and the sale money left (rule 48), so
     `buildRefundableLines` caps each sum over the lines: the excess comes off the first lines (accommodation, then
     the extras, the tourist tax last), and Σ `refundableTtc` never exceeds `collectedTtc`. Asking for every line at
     its offered amount is accepted. A refund above what is left is refused with what is left: the whole refund
-    first, `REFUND_EXCEEDS_COLLECTED` « Dépasse l'encaissé (X €). » with X = `collectedTtc`; then a line that runs
+    first, `REFUND_EXCEEDS_COLLECTED` « Dépasse l'encaissé de X €. » with X the excess over `collectedTtc` (2026-12-18); then a line that runs
     out after the earlier lines of the same refund, « « <ligne> » : dépasse l'encaissé restant (X €). » with X what
     was still left for it. A stay that is not cancelled is unchanged. *Why:* on stay #22326, after a 10 € free
     line the lines offered 1 547,45 € against 1 537,45 € left, and asking for all of them was refused with
@@ -670,23 +676,26 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
     > `refund-note-overpayment-poste`.
 50. **A live stay refuses a book refund above what it collected** _(D10, Adrien, 2026-11-05; audit R22-7)_. The total of a
     refund made by transfer or in cash (`Espèces`) on a stay that is not cancelled cannot exceed `collectedTtc`, net of the
-    refunds already made: 409 `REFUND_EXCEEDS_COLLECTED` « Dépasse l'encaissé (X €). », the same refusal as a cancelled
-    stay. Only the total is judged, the per-line reading is unchanged. A caisse-interne refund is off the books and not
+    refunds already made: 409 `REFUND_EXCEEDS_COLLECTED` « Dépasse l'encaissé de X €. » with X the excess *(wording of the refund
+    dialog since 2026-12-18)*, the same refusal as a cancelled stay. Only the total is judged, the per-line reading is unchanged. A caisse-interne refund is off the books and not
     judged by this rule. This reverses the earlier « allowed, warning only » (§3.4 edge case, §6 item 7). *Why:* a bank
     refund of money never received is not a real event, and rule 48 refused it on cancelled stays for that reason. On a
     direct stay nothing collected accepted 704,80 € and showed `collected −704,80`; on a reversed platform with a guest
     added, solde 600 € collected, 642,40 € was offered and accepted. Rule 44 (« + Nouveau remboursement » only warns about a
     trop-perçu) is a different case and does not change. The dialog disables the save with « Dépasse l'encaissé de X. » on a
-    book means, and keeps the warning on the caisse interne. Test: `live-refund-above-collected`, `RefundDialog.test`.
+    book means, and keeps the warning on the caisse interne (both texts are the preview's answer, 2026-12-18). Test: `live-refund-above-collected`, `RefundDialog.test`.
     > **Reading of 2026-11-05 (D15).** « Only the total is judged » now reads « the total is judged first »: rule 51 judges the
     > lines within it. The refusal and the codes of this rule do not move.
 51. **A live stay refuses a line refund above what that line collected** _(D15, Adrien, 2026-11-05; audit R23 N9)_. On a stay
     that is not cancelled, a book refund on a keyed line cannot exceed what that line collected (`collectedByLine`) net of the
-    book refunds already made on it: 409 `REFUND_EXCEEDS_LINE_COLLECTED`, « Rien d'encaissé sur cette ligne. » at 0, otherwise
-    « Disponible sur cette ligne : X €. ». Rule 7's own refusal comes first, then rule 50's total, then this one.
+    book refunds already made on it: 409 `REFUND_EXCEEDS_LINE_COLLECTED`, « <ligne> : rien d'encaissé sur cette ligne. » at 0,
+    otherwise « <ligne> : dépasse le remboursable de X €. » with X the excess *(wording of the refund dialog since 2026-12-18; it
+    read « Rien d'encaissé sur cette ligne. » / « Disponible sur cette ligne : X €. »; a line sharing a bucket figure keeps those)*.
+    Rule 7's own refusal comes first, then rule 50's total, then this one.
     - The server ships the figure: `refundableLines[].availableTtc`, never above `refundableTtc`. The dialog disables a line at
       0 and says why, pre-fills and caps a line at the figure on « Virement » and « Espèces », and does no math. Absent (a
-      cancelled stay, money no contrib describes), it falls back to `refundableTtc`.
+      cancelled stay, money no contrib describes), it falls back to `refundableTtc`. Since 2026-12-18 the register ships the
+      ceiling for each means, `refundableLines[].capByMethod = { transfer, cash, card, internal }`, and the dialog only looks it up.
     - Free lines are judged on the total only, so a trop-perçu refund (rules 34, 42) is unchanged.
     - The caisse interne is not judged, and its refunds take nothing from a line's figure beyond `refundableTtc` itself.
     - A plan's installments know the bucket, not the line (N5): the lines no reading names share the bucket's booked money plus
@@ -860,6 +869,7 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
 | Method | Endpoint | Request body | Response | Notes |
 |---|---|---|---|---|
 | GET | `/api/reservations/:id/refunds` | — | `{ refunds, refundableLines, refundTotals: { book, withCash }, collectedTtc }` | Admin only. Also inlined in `GET /api/reservations/:id` so the fiche needs no extra round-trip — hence the `refund*` prefixes (a bare `totals` would collide in the reservation payload). `collectedTtc` feeds the dialog's over-refund caption. |
+| POST | `/api/reservations/:id/refunds/preview` | the body of the POST below, a keyed line may carry `{ key, quantity }` (whole ≥ 0) instead of an amount | `200 { totalTtc, lines: [{ key, amountTtc, quantity, refused }], refusal: null \| { tone, code, text }, canSubmit }` | The post's own judge, writes nothing; a refusal is a 200 answer (specs/payments/refund-and-complement-math-on-the-server.md). |
 | POST | `/api/reservations/:id/refunds` | `{ refundDate, method, reason?, lines: [{ key?, label, bucket, quantity?, unitPrice?, amountTtc }] }` | `201 { refund, refunds, refundableLines, refundTotals, collectedTtc }` | Server recomputes `totalTtc` and freezes `vatRate` per line. 400 `REFUND_BEFORE_PAYMENT` on a book refund dated before the last book payment (rule 53). |
 | DELETE | `/api/reservations/:id/refunds/:refundId` | — | `200 { refunds, refundableLines, refundTotals, collectedTtc }` | 404 when the refund doesn't belong to `:id`. |
 
@@ -957,7 +967,7 @@ Empty state: the block renders with the button only, no total chip, no history l
 4. **Moyen** — radio: « Virement » (default) / « Espèces » / « Caisse interne », the last one with the
    caption « hors comptabilité » (same wording as the existing caisse-interne choices).
 5. **Motif** (optionnel) — free text, e.g. « Départ anticipé — petits-déjeuners non pris ».
-6. **Total remboursé : −24,00 €** at the bottom, live.
+6. **Total remboursé : −24,00 €** at the bottom, the server's total for the draft on screen *(2026-12-18)*.
 7. Caption warning (not a block) when the total exceeds what has actually been collected so far:
    « Ce remboursement dépasse le montant encaissé à ce jour. » *(2026-10-18, rule 37: it now reads
    « Dépasse l'encaissé de X € » on one line right above the save button, where a blocking refusal —

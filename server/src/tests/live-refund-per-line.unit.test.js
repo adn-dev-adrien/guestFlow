@@ -13,7 +13,7 @@ const installmentsController = require('../domains/payments/controllers/installm
 const ACCOMMODATION = 'accommodation';
 const TAX = 'touristTax';
 const CODE = 'REFUND_EXCEEDS_LINE_COLLECTED';
-const NOTHING = 'Rien d’encaissé sur cette ligne.';
+const nothing = (label) => `${label} : rien d’encaissé sur cette ligne.`;
 const line = (id, key) => register(id).refundableLines.find((l) => l.key === key);
 
 async function plan(stay, paidCount = 2) {
@@ -36,7 +36,7 @@ test('a line added after the solde collected nothing: 409 with its own code and 
   const res = refund(stay.id, [{ key: 'custom:ajout', amountTtc: 16 }]);
   assert.equal(res.statusCode, 409);
   assert.equal(res.body.code, CODE);
-  assert.equal(res.body.error, NOTHING);
+  assert.equal(res.body.error, nothing('Ajout'));
   assert.equal(register(stay.id).refunds.length, 0);
 });
 
@@ -49,7 +49,7 @@ test('a tax raised after the solde: the amount available, 4,80 €', async () =>
   const res = refund(stay.id, [{ key: TAX, amountTtc: 7.2 }]);
   assert.equal(res.statusCode, 409);
   assert.equal(res.body.code, CODE);
-  assert.match(res.body.error, /^Disponible sur cette ligne : 4,80.€\.$/);
+  assert.match(res.body.error, /^Taxe de séjour : dépasse le remboursable de 2,40.€\.$/);
   assert.equal(refund(stay.id, [{ key: TAX, amountTtc: 4.8 }]).statusCode, 201);
 });
 
@@ -66,7 +66,7 @@ test('net of what the line already gave back', () => {
 test('the acompte holds no tax yet: the tax line collected nothing, the accommodation holds the money', () => {
   const stay = fiche(WITH_ACOMPTE, 'direct');
   pay(stay.id, D);
-  assert.equal(refund(stay.id, [{ key: TAX, amountTtc: 4.8 }]).body.error, NOTHING);
+  assert.equal(refund(stay.id, [{ key: TAX, amountTtc: 4.8 }]).body.error, nothing('Taxe de séjour'));
   assert.equal(refund(stay.id, [{ key: ACCOMMODATION, amountTtc: rowOf(stay.id).depositAmount }]).statusCode, 201);
 });
 
@@ -174,7 +174,7 @@ test('a plan: a line’s share is known by its bucket; a line in a bucket that h
   await plan(other);
   await put(other, { customOptions: [], resources: [{ resourceId: 77, quantity: 1 }] });
   assert.equal(line(other.id, 'res:77').availableTtc, 0);
-  assert.equal(refund(other.id, [{ key: 'res:77', amountTtc: 10 }]).body.error, NOTHING);
+  assert.equal(refund(other.id, [{ key: 'res:77', amountTtc: 10 }]).body.error, nothing('Bain'));
 });
 
 test('a plan: two lines of one bucket share its money', async () => {

@@ -12,7 +12,7 @@ afterEach(() => { vi.useRealTimers(); });
 test('rule 7 — the refund date defaults to the calendar day, not UTC\'s', () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   vi.setSystemTime(new Date('2026-10-17T23:54:00Z'));
-  render(<RefundDialog open onClose={() => {}} refundableLines={[]} collectedTtc={0} onSubmit={() => {}} />);
+  render(<RefundDialog open onClose={() => {}} reservationId={7} refundableLines={[]} onSubmit={() => {}} />);
   if (process.env.TZ === 'Europe/Paris') expect(localIsoToday()).toBe('2026-10-18');
   const field = screen.getByLabelText('Date du remboursement');
   expect(field).toHaveValue(localIsoToday());

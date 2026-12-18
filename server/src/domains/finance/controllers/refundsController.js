@@ -20,7 +20,7 @@ const { collectedAfterArrival } = require('../../pricing/utils/pricing/refunds/c
 const paidLineJudgment = require('../../payments/utils/paidLineJudgment');
 const { noteExcessByKey, noteExcessCents, reopenedCredit } = paidLineJudgment;
 const {
-  buildRefundableLines, validateRefundPayload, cancelledRefundBudget, collectedByLine, collectedLinesGone, refundDeletionRefusal, lastBookPaymentDateOf, capCashToLines, overpaymentRefusal,
+  buildRefundableLines, validateRefundPayload, cancelledRefundBudget, collectedByLine, collectedLinesGone, refundDeletionRefusal, lastBookPaymentDateOf, capCashToLines, overpaymentRefusal, lineCapTtc, previewRefund, SELECTABLE_REFUND_METHODS,
 } = require('../../pricing/utils/refunds');
 const { comptaCollected, cashCollected } = require('../../pricing/utils/reservationSettlement');
 const { bookedStayBuckets } = require('../../reservations/utils/cancelReservation');
@@ -116,6 +116,8 @@ function createRefundsController(deps = {}) {
     });
     // Rule 48 reading of 2026-11-02 (review of PR #929, F4) — the caisse interne gives back only what its lines carry.
     if (cancelled) capCashToLines(cancelled, refundableLines);
+    // Rule 51 — the ceiling of each line for each means, so the dialog only looks it up.
+    for (const line of refundableLines) line.capByMethod = Object.fromEntries(SELECTABLE_REFUND_METHODS.map((m) => [m, lineCapTtc(line, m)]));
     return {
       reservation,
       vatRate,
@@ -132,8 +134,42 @@ function createRefundsController(deps = {}) {
     };
   }
 
+  // The judgment of `create`, up to the write: the preview asks it too, so the two cannot disagree (rule 1).
+  // → `{ refund }` or `{ refusal: { status, code, error } }`.
+  function judgeRefundRequest(id, register, body) {
+    const { reservation, vatRate, payload, cancelled } = register;
+    const validated = validateRefundPayload(body, {
+      refundableLines: payload.refundableLines,
+      finalPrice: reservation.finalPrice,
+      touristTaxTotal: reservation.touristTaxTotal,
+      alreadyRefundedTotal: payload.refundTotals.withCash,
+      vatRate,
+      today: todayIso(),
+      cancelled,
+      // Rule 50 (D10) — already net of the refunds made so far.
+      liveCollectedTtc: payload.collectedTtc,
+      // Reservation-refunds rule 53 (verification R35b, finding 5).
+      lastBookPaymentDate: lastBookPaymentDateOf(reservation, {
+        installments: installmentsModel ? installmentsModel.listFor(id) : [],
+        settlements: stayDatabase ? paymentSettlementsModel.buildModel(stayDatabase).listFor(id) : [],
+      }),
+    });
+    if (validated.error) return { refusal: { status: validated.status || 400, error: validated.error, code: validated.code } };
+
+    // A refund opened on the trop-perçu (rule 42) cannot exceed what is still over-collected: a double click, a
+    // stale tab or a renamed label would otherwise give the same money back twice.
+    if (body && body.fromOverpayment === true) {
+      const remaining = storedOverpaymentTtc(id);
+      const asked = validated.refund.lines.filter((l) => !l.lineKey).reduce((sum, l) => sum + l.amountTtc, 0);
+      const refused = overpaymentRefusal({ remainingTtc: remaining, askedTtc: asked, claimedTtc: Number(body.overpaymentTtc) });
+      if (refused) return { refusal: refused };
+    }
+    return validated;
+  }
+
   return {
     buildRegister,
+    judgeRefundRequest,
 
     list(req, res) {
       const id = Number(req.params.id);
@@ -142,40 +178,23 @@ function createRefundsController(deps = {}) {
       return res.json(register.payload);
     },
 
+    preview(req, res) {
+      const id = Number(req.params.id);
+      const register = buildRegister(id);
+      if (!register) return res.status(404).json({ error: 'Réservation non trouvée' });
+      return res.json(previewRefund({
+        body: req.body, refundableLines: register.payload.refundableLines, collectedTtc: register.payload.collectedTtc, cancelled: register.cancelled, judged: judgeRefundRequest(id, register, req.body),
+      }));
+    },
+
     create(req, res) {
       const id = Number(req.params.id);
       const register = buildRegister(id);
       if (!register) return res.status(404).json({ error: 'Réservation non trouvée' });
 
-      const { reservation, vatRate, payload, cancelled } = register;
-      const validated = validateRefundPayload(req.body, {
-        refundableLines: payload.refundableLines,
-        finalPrice: reservation.finalPrice,
-        touristTaxTotal: reservation.touristTaxTotal,
-        alreadyRefundedTotal: payload.refundTotals.withCash,
-        vatRate,
-        today: todayIso(),
-        cancelled,
-        // Rule 50 (D10) — already net of the refunds made so far.
-        liveCollectedTtc: payload.collectedTtc,
-        // Reservation-refunds rule 53 (verification R35b, finding 5).
-        lastBookPaymentDate: lastBookPaymentDateOf(reservation, {
-          installments: installmentsModel ? installmentsModel.listFor(id) : [],
-          settlements: stayDatabase ? paymentSettlementsModel.buildModel(stayDatabase).listFor(id) : [],
-        }),
-      });
-      if (validated.error) {
-        return res.status(validated.status || 400).json({ error: validated.error, code: validated.code });
-      }
-
-      // A refund opened on the trop-perçu (rule 42) cannot exceed what is still over-collected: a double click, a
-      // stale tab or a renamed label would otherwise give the same money back twice.
-      if (req.body && req.body.fromOverpayment === true) {
-        const remaining = storedOverpaymentTtc(id);
-        const asked = validated.refund.lines.filter((l) => !l.lineKey).reduce((sum, l) => sum + l.amountTtc, 0);
-        const refused = overpaymentRefusal({ remainingTtc: remaining, askedTtc: asked, claimedTtc: Number(req.body.overpaymentTtc) });
-        if (refused) return res.status(refused.status).json({ error: refused.error, code: refused.code });
-      }
+      const validated = judgeRefundRequest(id, register, req.body);
+      if (validated.refusal) return res.status(validated.refusal.status).json({ error: validated.refusal.error, code: validated.refusal.code });
+      const { reservation, cancelled } = register;
 
       // Owner O-6 — only a refund opened on the trop-perçu lowers it; the origin is what says so.
       if (req.body && req.body.fromOverpayment === true) validated.refund.origin = 'overpayment';

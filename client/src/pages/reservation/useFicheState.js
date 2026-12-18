@@ -217,6 +217,7 @@ export function useFicheState(ctx) {
     // Operator-set complement amounts (specs/sas/adjustable-complement-amounts.md §3.1). '' = automatic;
     // a number freezes the bucket at what was announced to the guest.
     complementAmountOverride: '',
+    complementTypedAmount: null,
     endOfStayComplementAmountOverride: '',
     endOfStayComplementAmountAuto: 0,
     complementAdjustment: null,

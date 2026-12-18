@@ -11,7 +11,7 @@
      "step": "above the refundable",
      "status": 409,
      "body": {
-      "error": "« Hébergement » : le remboursement dépasse le montant restant remboursable (600,00 €)",
+      "error": "Hébergement : dépasse le remboursable de 1,00 €.",
       "code": "REFUND_EXCEEDS_LINE"
      }
     },
@@ -118,7 +118,7 @@
      "step": "the rest of the line plus a cent",
      "status": 409,
      "body": {
-      "error": "« Hébergement » : le remboursement dépasse le montant restant remboursable (300,00 €)",
+      "error": "Hébergement : dépasse le remboursable de 0,01 €.",
       "code": "REFUND_EXCEEDS_LINE"
      }
     },
@@ -1518,7 +1518,7 @@
      "step": "above what the cancelled stay offers",
      "status": 409,
      "body": {
-      "error": "« Hébergement » : le remboursement dépasse le montant restant remboursable (300,00 €)",
+      "error": "Hébergement : dépasse le remboursable de 305,00 €.",
       "code": "REFUND_EXCEEDS_LINE"
      }
     },
@@ -3165,7 +3165,7 @@
      "step": "refund the end-of-stay line before it is collected",
      "status": 409,
      "body": {
-      "error": "Rien d’encaissé sur cette ligne.",
+      "error": "Ajout : rien d’encaissé sur cette ligne.",
       "code": "REFUND_EXCEEDS_LINE_COLLECTED"
      }
     },
@@ -3285,7 +3285,7 @@
      "step": "refund more than the rest",
      "status": 409,
      "body": {
-      "error": "« Ajout » : le remboursement dépasse le montant restant remboursable (15,00 €)",
+      "error": "Ajout : dépasse le remboursable de 5,00 €.",
       "code": "REFUND_EXCEEDS_LINE"
      }
     },

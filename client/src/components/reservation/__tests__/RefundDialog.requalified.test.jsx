@@ -2,6 +2,7 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import RefundDialog from '../RefundDialog';
 import { vi } from 'vitest';
+import { withCaps } from './refundDialogFake';
 
 // specs/payments/reservation-refunds.md rule 46 — l'argent qu'une annulation a requalifié en indemnité n'a jamais été
 // rendu : la ligne l'annonce « requalifié », pas « déjà remboursé ».
@@ -13,7 +14,7 @@ const LINES = [
 ];
 
 function renderDialog() {
-  render(<RefundDialog open onClose={vi.fn()} refundableLines={LINES} collectedTtc={668} onSubmit={vi.fn()} />);
+  render(<RefundDialog open onClose={vi.fn()} reservationId={7} refundableLines={withCaps(LINES)} onSubmit={vi.fn()} />);
 }
 
 test('une ligne requalifiée par l’annulation le dit, sans « déjà remboursé »', () => {

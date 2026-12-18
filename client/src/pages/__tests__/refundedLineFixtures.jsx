@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
 import ReservationPage from '../ReservationPage';
+import { echoPreview } from '../../components/reservation/__tests__/refundDialogFake';
 
 // The label the server keyed differs from the title on purpose: the fiche reads the key, it never rebuilds it from a label.
 export const SERVER_KEY = 'custom:bière pression';
@@ -30,6 +31,7 @@ export function mockFiche(api) {
   api.getProperties.mockResolvedValue([{ id: 1, name: 'Granja', singleBeds: 2, doubleBeds: 2 }]);
   api.getClients.mockResolvedValue([{ id: 1, firstName: 'Jean', lastName: 'Dupont' }]);
   api.getReservations.mockResolvedValue([]);
+  api.previewReservationRefund.mockImplementation(echoPreview([]));
 }
 
 export function openFiche() {

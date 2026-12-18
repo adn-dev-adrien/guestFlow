@@ -5,10 +5,18 @@ import React from 'react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import RefundDialog from '../RefundDialog';
+import { withCaps, answer, echoPreview } from './refundDialogFake';
+
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { previewReservationRefund: vi.fn() } }));
+import { reservationsApi } from '../../../services/reservationsApi';
 
 const LINES = [{ key: 'opt:1', label: 'Linge', bucket: 'options', billedTtc: 40, refundedTtc: 0, refundableTtc: 40, unitPrice: null, vatRate: 10 }];
+beforeEach(() => {
+  vi.clearAllMocks();
+  reservationsApi.previewReservationRefund.mockImplementation(echoPreview(LINES));
+});
 const open = (onSubmit = vi.fn().mockResolvedValue(undefined)) => {
-  render(<RefundDialog open onClose={() => {}} refundableLines={LINES} collectedTtc={100} onSubmit={onSubmit} />);
+  render(<RefundDialog open onClose={() => {}} reservationId={7} refundableLines={withCaps(LINES)} onSubmit={onSubmit} />);
   return onSubmit;
 };
 
@@ -28,6 +36,7 @@ test('rule 72 — a card refund carries the trimmed reference; without one the p
   await user.click(screen.getByRole('radio', { name: /Carte/ }));
   await user.type(screen.getByLabelText('Référence du remboursement'), '  re_42 ');
   await user.click(screen.getByRole('checkbox', { name: /Linge/ }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer le remboursement' })).toBeEnabled());
   await user.click(screen.getByRole('button', { name: 'Enregistrer le remboursement' }));
   await waitFor(() => expect(onSubmit).toHaveBeenCalled());
   expect(onSubmit.mock.calls[0][0]).toMatchObject({ method: 'card', providerRefundRef: 're_42' });

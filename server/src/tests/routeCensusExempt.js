@@ -124,6 +124,9 @@ const EXEMPT = {
   'Judged by finance-data-checks.accepted-tax (the one field is a boolean, anything else is refused 400; an unknown stay is 404).': [
     'PATCH /api/finance/data-checks/tourist-tax-missing/:reservationId',
   ],
+  'Judged by refund-preview and refund-preview-parity (the preview runs the refund POST\'s own judge, which refuses a body field by field, and stores nothing).': [
+    'POST /api/reservations/:id/refunds/preview',
+  ],
   'Judged by its own suite: sas-quantity-bounds and sas-flag-input-shape, push-subscribe-validation, plugin-settings-input-shape.': [
     'POST /api/push/subscribe',
     'POST /api/reservations/:id/pending/settle',
