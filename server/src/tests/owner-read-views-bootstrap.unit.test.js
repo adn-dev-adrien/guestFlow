@@ -8,7 +8,7 @@ const path = require('path');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const { bootstrap } = require('../db/bootstrap');
+const { bootstrap, STEPS } = require('../db/bootstrap');
 const { normalisePlan } = require('../../scripts/query-plan-compare.cjs');
 const { publishedViews, refreshReadViews, compileReadViews } = require('../db/readViews');
 
@@ -88,15 +88,15 @@ test('a view over a table a boot step rebuilds does not block it: the views are 
   try {
     const first = bootstrap(new Database(file));
     const stored = first.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'payment_links'").get().sql;
-    const previous = stored.replace(", 'installment-deposit'", '');
-    assert.notEqual(previous, stored);
-    first.pragma('foreign_keys = OFF');
-    first.exec(`ALTER TABLE payment_links RENAME TO payment_links_old; ${previous.replace(/CREATE TABLE\s+"?payment_links"?/i, 'CREATE TABLE payment_links')}; DROP TABLE payment_links_old`);
     first.exec('CREATE VIEW read_payment_links_probe AS SELECT id, type FROM payment_links');
     first.close();
 
-    const second = bootstrap(new Database(file));
-    assert.match(second.prepare("SELECT sql FROM sqlite_master WHERE name = 'payment_links'").get().sql, /installment-deposit/);
+    // A boot step that rebuilds the table the view reads, as the table-rebuilding migrations do.
+    const rebuild = { run(db) { db.pragma('foreign_keys = OFF'); db.exec(`ALTER TABLE payment_links RENAME TO payment_links_old; ${stored}; DROP TABLE payment_links_old`); db.pragma('foreign_keys = ON'); } };
+    STEPS.push(rebuild);
+    let second;
+    try { second = bootstrap(new Database(file)); } finally { STEPS.splice(STEPS.indexOf(rebuild), 1); }
+    assert.equal(second.prepare("SELECT sql FROM sqlite_master WHERE name = 'payment_links'").get().sql, stored);
     assert.deepEqual(viewNames(second), publishedViews().map((v) => v.name).sort());
     second.close();
   } finally {

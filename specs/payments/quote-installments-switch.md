@@ -100,7 +100,7 @@ default) and sees the schedule the guest will receive before sending it.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | database | `server/src/schema.sql` | T | Two nullable columns on `reservations`: `quoteInstallmentsOffered`, `quoteInstallmentsCount` |
-| migrations | `server/src/migrations/quoteInstallmentsSwitchMigration.js`, called from `server/src/migrations/steps/sinceV4300.js` (the repo's step for what follows the last release production has installed) | C | Adds the columns on existing rows (NULL); replaces the default 3-row block of stored quote templates by `{{quoteInstallmentsSchedule}}` when verbatim (rule 10) |
+| migrations | ~~`server/src/migrations/quoteInstallmentsSwitchMigration.js`~~, called from ~~`server/src/migrations/steps/sinceV4300.js`~~ (the repo's step for what follows the last release production has installed) | C | Adds the columns on existing rows (NULL); replaces the default 3-row block of stored quote templates by `{{quoteInstallmentsSchedule}}` when verbatim (rule 10) |
 | utils | `server/src/domains/pricing/utils/quoteInstallmentOffer.js` | T | `offerInstallments` takes `count` (2–6) and the per-devis choice; N-row dates and amounts (rule 8); `countAtConversion` generalised to N |
 | utils | `server/src/domains/pricing/utils/installmentPlan.js` | T | `MAX_COUNT` 6, default 3 (rule 13) |
 | models | `server/src/domains/devis/models/devisScheduleModel.js` | T | `paymentOfferOf` reads the devis's `quoteInstallmentsOffered` / `quoteInstallmentsCount` against the general setting; exposes `paymentOffer.control` (`{ on, followsGeneral, eligible, count, changedSinceSent, note }`) |

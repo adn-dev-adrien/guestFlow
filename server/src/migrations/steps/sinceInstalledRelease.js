@@ -1,0 +1,14 @@
+/**
+ * The boot migrations of the changes made after v4.32.0, the last release the only instance (production) has installed
+ * (specs/tech/migrations-baseline.md, specs/tech/prune-run-migrations.md). `schema.sql` already holds their end state, so a fresh
+ * database runs them as no-ops. Pruned (entry here, file, tests) once production has run them; the next prune changes this file's
+ * content, not its name.
+ *
+ * - specs/devis/devis-send-by-email.md rule 6a: the quote template's default choices block puts each link under its option; the template is named « Devis ».
+ */
+
+function run(db) {
+  if (require('../quoteChoicesLinkPlacementMigration').runQuoteChoicesLinkPlacementMigration(db).updated) console.log('[migration:quote-choices-link-placement] site_quote updated');
+}
+
+module.exports = { run };

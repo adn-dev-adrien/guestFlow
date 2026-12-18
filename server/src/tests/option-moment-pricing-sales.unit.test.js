@@ -1,5 +1,5 @@
 // specs/options/option-day-evening-prices.md rules 1-5, 9 and § 5 — the catalogue write (API shape, validation, the plain price following the Journée · Semaine cell), the per-property prices ignored
-// while the switch is on (and kept), an option sold outside a stay at the moment the server names, and the boot migration.
+// while the switch is on (and kept), an option sold outside a stay at the moment the server names.
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
@@ -12,8 +12,6 @@ const sales = require('../domains/payments/models/standaloneSalesModel');
 const standaloneSale = require('../domains/payments/utils/standaloneSale');
 const settingsProvider = require('../domains/reservations/ports/settingsProvider');
 const catalogueProvider = require('../domains/reservations/ports/catalogueProvider');
-const sinceV4300 = require('../migrations/steps/sinceV4300');
-const { dropReadViews, refreshReadViews } = require('../db/readViews');
 
 const GRID = { weekDay: 12, weekEvening: 15, weekendDay: 14, weekendEvening: 18 };
 const res = () => ({ statusCode: 200, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } });
@@ -95,17 +93,4 @@ test('switch off — an option sold with a moment is priced exactly as without o
   const cents = (moment) => standaloneSale.quote({ lines: [{ articleRef: `option:${body.id}`, quantity: 1, ...(moment ? { moment } : {}) }] }).document.lines[0].totalCents;
   assert.equal(cents({ band: 'evening', period: 'weekend' }), cents(null));
   assert.equal(cents(null), 900);
-});
-
-test('§ 5 — the boot migration adds the three columns once, every existing option off', () => {
-  const { body } = create({ price: 7 });
-  dropReadViews(db);
-  for (const column of ['momentPricing', 'momentPrices', 'momentClockResourceId']) db.exec(`ALTER TABLE options DROP COLUMN ${column}`);
-  assert.ok(!db.prepare('PRAGMA table_info(options)').all().some((c) => c.name === 'momentPricing'));
-  sinceV4300.run(db);
-  sinceV4300.run(db);
-  refreshReadViews(db);
-  assert.deepEqual(db.prepare('SELECT price, momentPricing, momentPrices, momentClockResourceId FROM options WHERE id = ?').get(body.id), {
-    price: 7, momentPricing: 0, momentPrices: null, momentClockResourceId: null,
-  });
 });

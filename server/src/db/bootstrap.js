@@ -6,26 +6,26 @@
  * statement at load time finds its tables.
  *
  * The only GuestFlow database that exists is production, so a boot migration is pruned once production has run it: this
- * version carries none of the releases up to v4.30.0, and refuses a database that has not recorded every migration of that release (`db/releaseFloor.js`, `refuseOlderDatabase`).
+ * version carries none of the releases up to v4.32.0, and refuses a database that has not recorded every migration of that release (`db/releaseFloor.js`, `refuseOlderDatabase`).
  */
 const fs = require('fs');
 const path = require('path');
 const { raiseSchemaFloor } = require('./schemaFloor');
-const { RELEASE_V4_30_0_MIGRATIONS, missingReleaseMigrations } = require('./releaseFloor');
+const { RELEASE_MIGRATIONS, missingReleaseMigrations } = require('./releaseFloor');
 
 const baselineSeeds = require('../migrations/steps/baselineSeeds');
-const sinceV4300 = require('../migrations/steps/sinceV4300');
+const sinceInstalledRelease = require('../migrations/steps/sinceInstalledRelease');
 const everyBootRepairs = require('../migrations/steps/everyBootRepairs');
 
 /**
  * The seeds first (they make the rows the migrations of the later releases read), then those migrations, oldest first, then the
  * repairs that run at every boot.
  */
-const STEPS = [baselineSeeds, sinceV4300, everyBootRepairs];
+const STEPS = [baselineSeeds, sinceInstalledRelease, everyBootRepairs];
 
 const SCHEMA_SQL = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
-const OLDER_DATABASE_MESSAGE = 'Database older than v4.30.0: install v4.30.0 first, then this version.';
+const OLDER_DATABASE_MESSAGE = 'Database older than v4.32.0: install v4.32.0 first, then this version.';
 
 const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
 
@@ -33,7 +33,7 @@ const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master W
 const isFreshDatabase = (db) => !hasTable(db, 'reservations');
 
 /**
- * A database that has core tables but lacks a migration v4.30.0 recorded was left by an older release: none of the migrations that
+ * A database that has core tables but lacks a migration v4.32.0 recorded was left by an older release: none of the migrations that
  * would bring it up to date ships any more, so booting it would run on a schema this code does not expect. The refusal lists
  * the missing names (`db/releaseFloor.js`).
  */
@@ -61,9 +61,9 @@ function bootstrap(db) {
     require('./readViews').dropReadViews(db);
     db.exec(SCHEMA_SQL);
     if (fresh) {
-      // A database born here starts at the schema floor and the v4.30.0 names of the releases it never ran.
+      // A database born here starts at the schema floor and the v4.32.0 names of the releases it never ran.
       const record = db.prepare('INSERT OR IGNORE INTO migrations (name) VALUES (?)');
-      for (const name of RELEASE_V4_30_0_MIGRATIONS) record.run(name);
+      for (const name of RELEASE_MIGRATIONS) record.run(name);
       raiseSchemaFloor(db, '4.2.0');
     }
     for (const step of STEPS) step.run(db, { fresh });

@@ -597,31 +597,6 @@ function withBankTransfer(body, lang) {
 
 // The two choices of a devis (rules 10, 12): paiement intégral or three installments, each with its transfer reference; the two links are the
 // send's (`hasFullPaymentLink`, `hasDepositInstallmentLink`). Shown only while the devis offers the installments (`offersInstallments`).
-// specs/payments/quote-installments-switch.md rule 10 — the 3-row block the shipped quote templates held before the schedule token: the boot step swaps it,
-// verbatim only, for the lines below (an operator's own edit is left alone).
-const QUOTE_SCHEDULE_OLD = Object.freeze({
-  fr: [
-    '- Option 2 — En 3 fois : acompte de {{quoteInstallment1Amount}} avant le {{quoteInstallment1DueDate}} (libellé : {{quoteInstallment1Reference}}), puis {{quoteInstallment2Amount}} avant le {{quoteInstallment2DueDate}} (libellé : {{quoteInstallment2Reference}}) et {{quoteInstallment3Amount}} avant le {{quoteInstallment3DueDate}} (libellé : {{quoteInstallment3Reference}})',
-    'Le règlement de l\'acompte bloque vos dates ; sans lui, elles restent ouvertes à la réservation. Pour choisir le paiement en 3 fois, réglez simplement l\'acompte avec son libellé, ou dites-le-nous.',
-  ].join('\n'),
-  en: [
-    '- Option 2 — Three instalments: a deposit of {{quoteInstallment1Amount}} before {{quoteInstallment1DueDate}} (reference: {{quoteInstallment1Reference}}), then {{quoteInstallment2Amount}} before {{quoteInstallment2DueDate}} (reference: {{quoteInstallment2Reference}}) and {{quoteInstallment3Amount}} before {{quoteInstallment3DueDate}} (reference: {{quoteInstallment3Reference}})',
-    'Paying the deposit secures your dates; without it, they remain open to booking. To choose three instalments, simply pay the deposit with its reference, or let us know.',
-  ].join('\n'),
-});
-// specs/payments/deposit-blocks-the-dates.md rule 28 — the block as shipped until the single dates sentence and « jusqu'au » (swapped by the boot step).
-const QUOTE_SCHEDULE_PREVIOUS = Object.freeze({
-  fr: [
-    '- Option 2 — En {{quoteInstallmentsCount}} fois :',
-    '{{quoteInstallmentsSchedule}}',
-    'Le règlement de l\'acompte bloque vos dates ; sans lui, elles restent ouvertes à la réservation. Pour choisir le paiement en plusieurs fois, réglez simplement l\'acompte avec son libellé, ou dites-le-nous.',
-  ].join('\n'),
-  en: [
-    '- Option 2 — {{quoteInstallmentsCount}} instalments:',
-    '{{quoteInstallmentsSchedule}}',
-    'Paying the deposit secures your dates; without it, they remain open to booking. To choose the instalments, simply pay the deposit with its reference, or let us know.',
-  ].join('\n'),
-});
 const QUOTE_SCHEDULE_NEW = Object.freeze({
   fr: [
     '- Option 2 — En {{quoteInstallmentsCount}} fois :',
@@ -1296,33 +1271,11 @@ const PLUGIN_OF_TEMPLATE = Object.freeze({
 /** The plugins that send a template, `[]` for a core one. */
 const pluginsOfTemplate = (stableKey) => [].concat(PLUGIN_OF_TEMPLATE[stableKey] || []);
 
-// The copy the shipped templates had before the transfer block and the two choices (specs/payments/quote-full-or-installments.md rules 12-13): the boot
-// migration rewrites a stored template only while it still reads exactly this — an operator's own edit is never overwritten.
-const SITE_QUOTE_OLD_CHOICES = Object.freeze({
-  fr: '{{#if canOfferInstallments}}\nVous préférez régler en trois fois ? Contactez-nous, nous mettons en place un échéancier.\n{{/if}}',
-  en: '{{#if canOfferInstallments}}\nWould you rather pay in three instalments? Get in touch and we will set up a payment schedule.\n{{/if}}',
-});
-const PRE_TRANSFER_BODIES = Object.freeze({
-  deposit_request: { fr: DEPOSIT_REQUEST_BODY, en: DEPOSIT_REQUEST_BODY_EN },
-  deposit_reminder: { fr: DEPOSIT_REMINDER_BODY, en: DEPOSIT_REMINDER_BODY_EN },
-  balance_reminder: { fr: BALANCE_REMINDER_BODY, en: BALANCE_REMINDER_BODY_EN },
-  balance_request: { fr: BALANCE_REQUEST_BODY, en: BALANCE_REQUEST_BODY_EN },
-  full_request: { fr: FULL_REQUEST_BODY, en: FULL_REQUEST_BODY_EN },
-  installment_request: { fr: INSTALLMENT_REQUEST_BODY, en: INSTALLMENT_REQUEST_BODY_EN },
-  site_quote: {
-    fr: SITE_QUOTE_BODY.replace(QUOTE_CHOICES_FR, SITE_QUOTE_OLD_CHOICES.fr),
-    en: SITE_QUOTE_BODY_EN.replace(QUOTE_CHOICES_EN, SITE_QUOTE_OLD_CHOICES.en),
-  },
-});
-
 module.exports = {
   QUOTE_CHOICES_PREVIOUS,
   QUOTE_CHOICES_FR,
   QUOTE_CHOICES_EN,
-  QUOTE_SCHEDULE_OLD,
-  QUOTE_SCHEDULE_PREVIOUS,
   QUOTE_SCHEDULE_NEW,
-  PRE_TRANSFER_BODIES,
   withBankTransfer,
   DEFAULT_TEMPLATES,
   sessionConfirmationBody,

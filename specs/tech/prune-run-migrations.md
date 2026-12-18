@@ -56,7 +56,7 @@ guard so that a database older than what was pruned refuses to boot instead of b
 4. Every block of `sinceV4300.js` first shipped in v4.31.0 or v4.32.0 is deleted with its file and its tests
    (inventory §3.3). `quoteChoicesLinkPlacementMigration` (merged after v4.32.0, #1375) stays, with
    `QUOTE_CHOICES_PREVIOUS`.
-5. The step file is renamed once to `server/src/migrations/steps/sinceInstalledRelease.js` (planned) so the next prune
+5. The step file is renamed once to `server/src/migrations/steps/sinceInstalledRelease.js` so the next prune
    changes its content, not its name; `server/src/db/bootstrap.js` lists it.
 6. `QUOTE_SCHEDULE_OLD`, `QUOTE_SCHEDULE_PREVIOUS`, `SITE_QUOTE_OLD_CHOICES` and `PRE_TRANSFER_BODIES` leave the
    registry; their only readers are the pruned migrations and their tests. `QUOTE_SCHEDULE_NEW` stays (current copy).
@@ -264,12 +264,12 @@ No client change, no API change. `docs/architecture/model.mjs` is updated for ev
 
 | Lot | Layer | File | T/C/D | Responsibility in this change |
 |---|---|---|---|---|
-| A | `migrations/` | ~~`server/src/migrations/quoteInstallmentsSwitchMigration.js`~~, ~~`server/src/migrations/directPaymentMigration.js`~~, ~~`server/src/migrations/devisPaymentsMigration.js`~~, ~~`server/src/migrations/migrateTransferBlocks.js`~~, ~~`server/src/migrations/paymentDueUntilWordingMigration.js`~~ | D | Pruned (rule 4) |
-| A | `migrations/` | ~~`server/src/migrations/steps/sinceV4300.js`~~ → `server/src/migrations/steps/sinceInstalledRelease.js` (planned) | D/C | Only the unreleased link-placement step remains (rule 5) |
-| A | `migrations/` | `server/src/migrations/quoteChoicesLinkPlacementMigration.js` | — | Kept |
-| A | `db/` | `server/src/db/bootstrap.js` | T | Lists the renamed step, floor message at v4.32.0 |
-| A | `db/` | `server/src/db/releaseFloor.js` | T | `RELEASE_FLOOR_VERSION`, 79 names (rule 7) |
-| A | `utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | Four frozen old texts out (rule 6) |
+| A | `migrations` | ~~`server/src/migrations/quoteInstallmentsSwitchMigration.js`~~, ~~`server/src/migrations/directPaymentMigration.js`~~, ~~`server/src/migrations/devisPaymentsMigration.js`~~, ~~`server/src/migrations/migrateTransferBlocks.js`~~, ~~`server/src/migrations/paymentDueUntilWordingMigration.js`~~ | D | Pruned (rule 4) |
+| A | `migrations` | ~~`server/src/migrations/steps/sinceV4300.js`~~ → `server/src/migrations/steps/sinceInstalledRelease.js` | D/C | Only the unreleased link-placement step remains (rule 5) |
+| A | `migrations` | `server/src/migrations/quoteChoicesLinkPlacementMigration.js` | — | Kept |
+| A | `db` | `server/src/db/bootstrap.js` | T | Lists the renamed step, floor message at v4.32.0 |
+| A | `db` | `server/src/db/releaseFloor.js` | T | `RELEASE_FLOOR_VERSION`, 79 names (rule 7) |
+| A | `utils` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | Four frozen old texts out (rule 6) |
 | B | plugin | `server/src/plugins/hourly-resources/migrations.js`, `server/src/plugins/hourly-resources/index.js` | T | Complete `tables_v1`, counter floor kept, guard, `MIGRATIONS` without `rateOf` |
 | B | plugin | `server/src/plugins/guest-app/migrations.js` | T | Complete `TABLES_SQL`, counter floor kept, guard |
 | B | plugin | `server/src/plugins/gift-vouchers/migrations.js` | T | Complete `CREATE`, lodging campaign seed kept, guard |
@@ -278,7 +278,7 @@ No client change, no API change. `docs/architecture/model.mjs` is updated for ev
 | C1 | plugin host | `server/src/plugins/hostSupport/pluginsSchema.js`, `server/src/db/bootstrap.js` | T | Copy, resync, `legacy_settings_seen` out |
 | C1 | plugin | `server/src/plugins/online-payment/migrations.js`, `server/src/plugins/accounting-export/migrations.js`, `server/src/plugins/website-booking/migrations.js` | D | Whole files: only the copy and the reset lived there |
 | C1 | plugin | `server/src/plugins/online-payment/index.js`, `server/src/plugins/accounting-export/index.js`, `server/src/plugins/website-booking/index.js`, `server/src/plugins/neat/index.js`, `server/src/plugins/neat/migrations.js`, `server/src/plugins/linen/migrations.js` | T | Copy migration entries and erasure resets out |
-| C1 | `migrations/` | `server/src/migrations/dropLegacySettingsColumns.js` (planned) | C | Rules 15-17, called from the step file |
+| C1 | `migrations` | `server/src/migrations/dropLegacySettingsColumns.js` (planned) | C | Rules 15-17, called from the step file |
 | C1 | `database` | `server/src/schema.sql`, `server/src/domains/settings/models/readViews.js` | T | 56 columns and `legacy_settings_seen` out of the schema and the view |
 | C2 | SDK | `server/src/plugins/sdk/coreServices.js`, ~~`server/src/domains/settings/models/settingsLegacyColumnsModel.js`~~ | T/D | The SDK entry (major) |
 
