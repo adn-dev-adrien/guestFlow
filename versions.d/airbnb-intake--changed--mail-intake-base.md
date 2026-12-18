@@ -1,0 +1,1 @@
+- Lecture des mails sur le socle commun de GuestFlow, sans changement visible.
