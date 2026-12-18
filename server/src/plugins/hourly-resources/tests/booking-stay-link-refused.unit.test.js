@@ -34,6 +34,7 @@ test('rule 46 — an update linking a booking to a stay is refused, a stored lin
   assert.equal(res.status, 400);
   assert.equal(res.code, 'BOOKING_STAY_LINK');
   assert.equal(db.prepare('SELECT reservationId FROM resource_bookings WHERE id = ?').get(id).reservationId, null);
+  reservation(db, { id: 7 });
   db.prepare('UPDATE resource_bookings SET reservationId = 7 WHERE id = ?').run(id);
   assert.equal(model.update(id, { reservationId: 7, notes: 'Note' }).ok, true);
 });
@@ -41,6 +42,7 @@ test('rule 46 — an update linking a booking to a stay is refused, a stored lin
 test('rule 46 — a row stored with a stay link takes no payment: 409 BOOKING_HAS_STAY, nothing recorded', () => {
   const { db, model, resourceId } = seed();
   const id = book(model, resourceId);
+  reservation(db, { id: 7 });
   db.prepare('UPDATE resource_bookings SET reservationId = 7 WHERE id = ?').run(id);
   const res = model.recordPayment(id, { tenders: card(12000), paidAt: DAY });
   assert.equal(res.status, 409);
