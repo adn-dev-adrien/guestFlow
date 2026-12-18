@@ -45,91 +45,50 @@ function normalizeProgressiveOptionTiers(raw) {
 }
 
 function createOptionsModel(database) {
-  // Breakfast default time (specs/options/breakfast-time.md). Persisted via a dedicated guarded write so the
-  // big INSERT/UPDATE stays untouched; absent in minimal test schemas → no-op.
-  const HAS_OPTION_BREAKFAST_TIME = (() => {
-    try { return database.prepare("PRAGMA table_info(options)").all().some((c) => c.name === 'breakfastTime'); }
-    catch { return false; }
-  })();
-  // Soft-delete (specs/options/option-soft-delete.md). Guarded so minimal test schemas without the column
-  // simply skip the "active only" filter. `ACTIVE_FILTER`/`ACTIVE_AND` are spliced into the offering
-  // queries (list / listForProperty) so archived options stop being offered for new reservations.
-  const HAS_OPTION_ARCHIVED = (() => {
-    try { return database.prepare("PRAGMA table_info(options)").all().some((c) => c.name === 'archivedAt'); }
-    catch { return false; }
-  })();
-  const ACTIVE_WHERE = HAS_OPTION_ARCHIVED ? 'WHERE archivedAt IS NULL ' : '';
-  const ACTIVE_AND_O = HAS_OPTION_ARCHIVED ? 'AND o.archivedAt IS NULL ' : '';
+  // Breakfast default time (specs/options/breakfast-time.md). Persisted via a dedicated write so the big INSERT/UPDATE stays untouched.
   function persistBreakfastTime(optionId, payload) {
-    if (!HAS_OPTION_BREAKFAST_TIME || payload.breakfastTime === undefined) return;
+    if (payload.breakfastTime === undefined) return;
     const t = formatTimeShort(payload.breakfastTime) || '09:00';
     database.prepare('UPDATE options SET breakfastTime = ? WHERE id = ?').run(t, optionId);
   }
-  // Breakfast push notice in minutes (specs/sas/sas-breakfast-bread-and-push.md rule 7). Same guarded
-  // idiom; clamped to [0, 240], default 30 on invalid input.
-  const HAS_OPTION_BREAKFAST_LEAD = (() => {
-    try { return database.prepare("PRAGMA table_info(options)").all().some((c) => c.name === 'breakfastNotifyLeadMinutes'); }
-    catch { return false; }
-  })();
+  // Breakfast push notice in minutes (specs/sas/sas-breakfast-bread-and-push.md rule 7). Clamped to [0, 240], default 30 on invalid input.
   function persistBreakfastNotifyLeadMinutes(optionId, payload) {
-    if (!HAS_OPTION_BREAKFAST_LEAD || payload.breakfastNotifyLeadMinutes === undefined) return;
+    if (payload.breakfastNotifyLeadMinutes === undefined) return;
     const n = Number(payload.breakfastNotifyLeadMinutes);
     const lead = Number.isFinite(n) ? Math.min(240, Math.max(0, Math.round(n))) : 30;
     database.prepare('UPDATE options SET breakfastNotifyLeadMinutes = ? WHERE id = ?').run(lead, optionId);
   }
   // Client-visibility flag (specs/linen/laundry-bath-mat.md §3 rule 11). Generic per-option switch,
-  // persisted via a guarded write so the big INSERT/UPDATE (and minimal test schemas) stay
+  // persisted via a dedicated write so the big INSERT/UPDATE stays
   // untouched. `undefined` payload → leave as-is (back-compat); the column defaults to 1 = visible.
-  const HAS_OPTION_DISPLAY_TO_CLIENT = (() => {
-    try { return database.prepare("PRAGMA table_info(options)").all().some((c) => c.name === 'displayToClient'); }
-    catch { return false; }
-  })();
   function persistDisplayToClient(optionId, payload) {
-    if (!HAS_OPTION_DISPLAY_TO_CLIENT || payload.displayToClient === undefined) return;
+    if (payload.displayToClient === undefined) return;
     database.prepare('UPDATE options SET displayToClient = ? WHERE id = ?').run(payload.displayToClient ? 1 : 0, optionId);
   }
-  // Grouping label (specs/options/option-categories.md §3 rules 1, 6). Same guarded-write pattern.
+  // Grouping label (specs/options/option-categories.md §3 rules 1, 6).
   // `undefined` payload → leave as-is, so a caller that doesn't know about categories (the SAS
   // upsell path, an older client) can't silently un-group an option.
-  const HAS_OPTION_CATEGORY = (() => {
-    try { return database.prepare("PRAGMA table_info(options)").all().some((c) => c.name === 'category'); }
-    catch { return false; }
-  })();
   function persistCategory(optionId, payload) {
-    if (!HAS_OPTION_CATEGORY || payload.category === undefined) return;
+    if (payload.category === undefined) return;
     database.prepare('UPDATE options SET category = ? WHERE id = ?')
       .run(normalizeCategory(payload.category), optionId);
   }
-  // Pin outside the category collapse (specs/options/option-categories.md §3 rule 9bis). Same guarded
-  // write; `undefined` leaves it as-is so a caller unaware of the field can't silently unpin.
-  const HAS_OPTION_ALWAYS_VISIBLE = (() => {
-    try { return database.prepare("PRAGMA table_info(options)").all().some((c) => c.name === 'alwaysVisible'); }
-    catch { return false; }
-  })();
+  // Pin outside the category collapse (specs/options/option-categories.md §3 rule 9bis). `undefined` leaves it as-is so a caller unaware of the field can't silently unpin.
   function persistAlwaysVisible(optionId, payload) {
-    if (!HAS_OPTION_ALWAYS_VISIBLE || payload.alwaysVisible === undefined) return;
+    if (payload.alwaysVisible === undefined) return;
     database.prepare('UPDATE options SET alwaysVisible = ? WHERE id = ?')
       .run(payload.alwaysVisible ? 1 : 0, optionId);
   }
-  // « Commune à tout le séjour » (specs/reservations/composed-stay-shared-options.md rule 1). Same guarded write; `undefined` leaves it as-is.
-  const HAS_OPTION_STAY_WIDE = (() => {
-    try { return database.prepare("PRAGMA table_info(options)").all().some((c) => c.name === 'stayWide'); }
-    catch { return false; }
-  })();
+  // « Commune à tout le séjour » (specs/reservations/composed-stay-shared-options.md rule 1). `undefined` leaves it as-is.
   function persistStayWide(optionId, payload) {
-    if (!HAS_OPTION_STAY_WIDE || payload.stayWide === undefined) return;
+    if (payload.stayWide === undefined) return;
     database.prepare('UPDATE options SET stayWide = ? WHERE id = ?').run(payload.stayWide ? 1 : 0, optionId);
   }
-  // THE cancellation insurance (specs/payments/cancellation-insurance.md §3.2 rules 11-12). Same guarded
-  // write; `undefined` leaves it as-is so a caller unaware of the flag can't silently clear it.
+  // THE cancellation insurance (specs/payments/cancellation-insurance.md §3.2 rules 11-12). `undefined` leaves it as-is so a caller unaware of the flag can't silently clear it.
   // Setting it clears every other row: the flag is exclusive, and the public API resolves it by
   // reading « the flagged option », not « a flagged option ».
-  const HAS_OPTION_CANCELLATION_INSURANCE = (() => {
-    try { return database.prepare("PRAGMA table_info(options)").all().some((c) => c.name === 'isCancellationInsurance'); }
-    catch { return false; }
-  })();
   function persistCancellationInsurance(optionId, payload) {
-    if (!HAS_OPTION_CANCELLATION_INSURANCE || payload.isCancellationInsurance === undefined) return;
+    if (payload.isCancellationInsurance === undefined) return;
     if (payload.isCancellationInsurance) {
       database.prepare('UPDATE options SET isCancellationInsurance = 0 WHERE id != ?').run(optionId);
       database.prepare('UPDATE options SET isCancellationInsurance = 1 WHERE id = ?').run(optionId);
@@ -139,12 +98,7 @@ function createOptionsModel(database) {
   }
   // THE bathrobe (specs/linen/bathrobe-stay-option.md rule 1): `autoOptionType = 'bathrobe'` follows the switch.
   // Exclusivity is refused by the controller before any write; this only keeps the two columns in step.
-  const HAS_OPTION_BATHROBE = (() => {
-    try { return database.prepare("PRAGMA table_info(options)").all().some((c) => c.name === 'countsAsBathrobe'); }
-    catch { return false; }
-  })();
   function persistBathrobe(optionId, payload) {
-    if (!HAS_OPTION_BATHROBE) return;
     if (payload.countsAsBathrobe !== undefined) {
       database.prepare('UPDATE options SET countsAsBathrobe = ? WHERE id = ?').run(payload.countsAsBathrobe ? 1 : 0, optionId);
     }
@@ -153,22 +107,16 @@ function createOptionsModel(database) {
   }
   // The other article that already is the bathrobe, or null (the refusal of a second one).
   function bathrobeHolder(exceptId = null) {
-    if (!HAS_OPTION_BATHROBE) return null;
     return database.prepare('SELECT id, title FROM options WHERE countsAsBathrobe = 1 AND id != ? ORDER BY id LIMIT 1').get(exceptId == null ? -1 : Number(exceptId)) || null;
   }
   // Prices by moment (specs/options/option-day-evening-prices.md §5): the switch, the four prices and the clock's resource. The plain `price`
   // follows the Journée · Semaine cell while the switch is on, so every reader of the plain price reads the rule-7 fallback. The four prices
   // and the per-property rows stay stored when the switch goes off. `undefined` leaves the columns as they are.
-  const HAS_OPTION_MOMENT = (() => {
-    try { return database.prepare('PRAGMA table_info(options)').all().some((c) => c.name === 'momentPricing'); }
-    catch { return false; }
-  })();
   const hourlyResourceIds = () => {
     try { return database.prepare("SELECT id FROM resources WHERE priceType = 'per_hour' ORDER BY id").all().map((r) => Number(r.id)); }
     catch { return []; }
   };
   function persistMomentPricing(optionId, payload) {
-    if (!HAS_OPTION_MOMENT) return;
     if (payload.momentPrices !== undefined && payload.momentPrices !== null) {
       const prices = Object.fromEntries(CELLS.map((cell) => [cell, Number(String(payload.momentPrices[cell]).replace(',', '.'))]));
       if (CELLS.every((cell) => Number.isFinite(prices[cell]))) {
@@ -188,20 +136,16 @@ function createOptionsModel(database) {
   }
   // The API shape of the three columns: a boolean, the four prices as an object (null before the first grid).
   function decorateMoment(option) {
-    if (!HAS_OPTION_MOMENT || !option) return option;
+    if (!option) return option;
     option.momentPricing = Number(option.momentPricing || 0) === 1;
     option.momentPrices = parseMomentPrices(option.momentPrices);
     option.momentClockResourceId = option.momentClockResourceId == null ? null : Number(option.momentClockResourceId);
     return option;
   }
   // Option-driven planning cards (specs/options/option-planning-card.md §3.1). Persisted via a dedicated
-  // guarded write so the big INSERT/UPDATE stays untouched; absent in minimal test schemas → no-op.
-  const HAS_OPTION_PLANNING_CARD = (() => {
-    try { return database.prepare("PRAGMA table_info(options)").all().some((c) => c.name === 'showsPlanningCard'); }
-    catch { return false; }
-  })();
+  // write so the big INSERT/UPDATE stays untouched.
   function persistPlanningCard(optionId, payload) {
-    if (!HAS_OPTION_PLANNING_CARD || payload.showsPlanningCard === undefined) return;
+    if (payload.showsPlanningCard === undefined) return;
     const shows = payload.showsPlanningCard ? 1 : 0;
     // Two day-based modes (specs/options/option-planning-card.md §3.1): « une fois par jour » (one slot) or
     // « plusieurs fois par jour » (N slots). Legacy 'daily' maps to multiple. No fixed-date mode.
@@ -240,7 +184,7 @@ function createOptionsModel(database) {
 
   function decoratePlanningCard(option) {
     decorateMoment(option);
-    if (!HAS_OPTION_PLANNING_CARD || !option) return option;
+    if (!option) return option;
     let times = [];
     try { const parsed = JSON.parse(option.planningCardTimes || '[]'); if (Array.isArray(parsed)) times = parsed; }
     catch { times = []; }
@@ -254,28 +198,16 @@ function createOptionsModel(database) {
     .map((r) => r.propertyId);
 
   // Per-property price overrides (specs/options/per-property-option-prices.md). Returns { [propertyId]: price }
-  // for the rows that exist; an absent property inherits the option's base price. Guarded so a
-  // minimal test schema without the table degrades to "no overrides".
-  const HAS_OPTION_PROPERTY_PRICES = (() => {
-    try { database.prepare('SELECT 1 FROM property_option_prices LIMIT 1').get(); return true; }
-    catch { return false; }
-  })();
+  // for the rows that exist; an absent property inherits the option's base price.
   const propertyPricesFor = (optionId) => {
-    if (!HAS_OPTION_PROPERTY_PRICES) return {};
     return database
       .prepare('SELECT propertyId, price FROM property_option_prices WHERE optionId = ? ORDER BY propertyId')
       .all(optionId)
       .reduce((acc, row) => { acc[String(row.propertyId)] = Number(row.price || 0); return acc; }, {});
   };
   // Per-property « inclus par défaut » (specs/options/per-property-default-options.md). Returns
-  // { [propertyId]: { offered: bool } } for the properties where this option is a default. Guarded so a
-  // minimal test schema without the table degrades to "no defaults".
-  const HAS_PROPERTY_OPTION_DEFAULTS = (() => {
-    try { database.prepare('SELECT 1 FROM property_option_defaults LIMIT 1').get(); return true; }
-    catch { return false; }
-  })();
+  // { [propertyId]: { offered: bool } } for the properties where this option is a default.
   const propertyDefaultsFor = (optionId) => {
-    if (!HAS_PROPERTY_OPTION_DEFAULTS) return {};
     return database
       .prepare('SELECT propertyId, offered FROM property_option_defaults WHERE optionId = ? ORDER BY propertyId')
       .all(optionId)
@@ -285,7 +217,7 @@ function createOptionsModel(database) {
   // `undefined` payload → leave untouched. Auto-timed options (autoEnabled) are engine-derived and can
   // never be defaults → their default rows are cleared. Setting a default implies applicability.
   function persistPropertyDefaults(optionId, payload) {
-    if (!HAS_PROPERTY_OPTION_DEFAULTS || payload.propertyDefaults === undefined) return;
+    if (payload.propertyDefaults === undefined) return;
     database.prepare('DELETE FROM property_option_defaults WHERE optionId = ?').run(optionId);
     if (payload.autoEnabled) return; // auto-timed → never a default
     const ensureApplicable = database.prepare('INSERT OR IGNORE INTO property_options (propertyId, optionId) VALUES (?, ?)');
@@ -301,13 +233,7 @@ function createOptionsModel(database) {
 
   // Per-property bath-mat quantity (specs/linen/laundry-bath-mat.md §4). Returns { [propertyId]: qty }
   // for the rows that exist; an absent property means 0. Strict mirror of propertyPricesFor.
-  // Guarded so a minimal test schema without the table degrades to "no quantities".
-  const HAS_OPTION_PROPERTY_BATH_MATS = (() => {
-    try { database.prepare('SELECT 1 FROM property_option_bath_mats LIMIT 1').get(); return true; }
-    catch { return false; }
-  })();
   const propertyBathMatsFor = (optionId) => {
-    if (!HAS_OPTION_PROPERTY_BATH_MATS) return {};
     return database
       .prepare('SELECT propertyId, quantity FROM property_option_bath_mats WHERE optionId = ? ORDER BY propertyId')
       .all(optionId)
@@ -316,7 +242,7 @@ function createOptionsModel(database) {
   // Replace the per-property bath-mat quantity rows. A blank/empty value or 0 means "no bath mat
   // for that property" (no row). `undefined` payload → leave untouched. Mirror of persistPropertyPrices.
   function persistPropertyBathMats(optionId, payload) {
-    if (!HAS_OPTION_PROPERTY_BATH_MATS || payload.propertyBathMats === undefined) return;
+    if (payload.propertyBathMats === undefined) return;
     database.prepare('DELETE FROM property_option_bath_mats WHERE optionId = ?').run(optionId);
     const insert = database.prepare('INSERT INTO property_option_bath_mats (propertyId, optionId, quantity) VALUES (?, ?, ?)');
     for (const [pid, raw] of Object.entries(payload.propertyBathMats || {})) {
@@ -329,11 +255,8 @@ function createOptionsModel(database) {
   }
 
   // The free units a recipe wrote on each property's row (specs/pricing/tariff-recipes.md rules 51, 69): { [propertyId]: n } for
-  // the rows that hold some. The editor never sends them. Guarded: several minimal test schemas have no such column.
-  const HAS_FREE_UNITS = HAS_OPTION_PROPERTY_PRICES
-    && database.prepare('PRAGMA table_info(property_option_prices)').all().some((c) => c.name === 'freeUnits');
+  // the rows that hold some. The editor never sends them.
   const freeUnitsFor = (optionId) => {
-    if (!HAS_FREE_UNITS) return {};
     return Object.fromEntries(database
       .prepare('SELECT propertyId, freeUnits FROM property_option_prices WHERE optionId = ? AND freeUnits > 0')
       .all(optionId)
@@ -343,12 +266,10 @@ function createOptionsModel(database) {
   // row); an explicit number (incl. 0 = free) is persisted, with the free units its row already held.
   // `undefined` payload → leave untouched.
   function persistPropertyPrices(optionId, payload) {
-    if (!HAS_OPTION_PROPERTY_PRICES || payload.propertyPrices === undefined) return;
+    if (payload.propertyPrices === undefined) return;
     const freeUnits = freeUnitsFor(optionId);
     database.prepare('DELETE FROM property_option_prices WHERE optionId = ?').run(optionId);
-    const insert = HAS_FREE_UNITS
-      ? database.prepare('INSERT INTO property_option_prices (propertyId, optionId, price, freeUnits) VALUES (?, ?, ?, ?)')
-      : database.prepare('INSERT INTO property_option_prices (propertyId, optionId, price) VALUES (?, ?, ?)');
+    const insert = database.prepare('INSERT INTO property_option_prices (propertyId, optionId, price, freeUnits) VALUES (?, ?, ?, ?)');
     for (const [pid, raw] of Object.entries(payload.propertyPrices || {})) {
       if (raw === null || raw === undefined || raw === '') continue; // blank = inherit
       const price = Number(raw);
@@ -356,7 +277,7 @@ function createOptionsModel(database) {
       if (!Number.isFinite(price) || price < 0 || !Number.isInteger(propertyId) || propertyId <= 0) {
         throw new Error(`Invalid per-property price for property ${pid}: ${JSON.stringify(raw)}`);
       }
-      insert.run(propertyId, optionId, price, ...(HAS_FREE_UNITS ? [freeUnits[String(propertyId)] || 0] : []));
+      insert.run(propertyId, optionId, price, freeUnits[String(propertyId)] || 0);
     }
   }
 
@@ -365,8 +286,8 @@ function createOptionsModel(database) {
     list() {
       // Ungrouped options ('') come first, then the categories alphabetically — the same reading
       // order the fiche and the public widget render (specs/options/option-categories.md §3 rule 3).
-      const order = HAS_OPTION_CATEGORY ? 'ORDER BY category, title' : 'ORDER BY title';
-      const rows = database.prepare(`SELECT * FROM options ${ACTIVE_WHERE}${order}`).all();
+      const order = 'ORDER BY category, title';
+      const rows = database.prepare(`SELECT * FROM options WHERE archivedAt IS NULL ${order}`).all();
       const english = englishTitles();
       // Same reading order as the fiche: the cancellation insurance sits just after « Départ
       // tardif » instead of under « A » (specs/payments/cancellation-insurance.md §3.2 rule 17bis).
@@ -400,20 +321,16 @@ function createOptionsModel(database) {
       // available nowhere. Mirrors the pricing engine (getApplicableOptions: `propertyIds.includes(pid)`).
       // `price` is the EFFECTIVE price for this property: the per-property override
       // (property_option_prices) when present, else the option's base price
-      // (specs/options/per-property-option-prices.md). The LEFT JOIN is guarded by the table's existence at
-      // build time so minimal schemas degrade to the base price.
+      // (specs/options/per-property-option-prices.md).
       const pid = Number(propertyId);
-      const priceJoin = HAS_OPTION_PROPERTY_PRICES
-        ? 'LEFT JOIN property_option_prices pop ON pop.optionId = o.id AND pop.propertyId = ?'
-        : '';
       const rows = database.prepare(`
-        SELECT o.*${HAS_OPTION_PROPERTY_PRICES ? ', pop.price AS __propertyPrice' : ''}
+        SELECT o.*, pop.price AS __propertyPrice
         FROM options o
-        ${priceJoin}
+        LEFT JOIN property_option_prices pop ON pop.optionId = o.id AND pop.propertyId = ?
         WHERE EXISTS (SELECT 1 FROM property_options po WHERE po.optionId = o.id AND po.propertyId = ?)
-        ${ACTIVE_AND_O}
-        ORDER BY ${HAS_OPTION_CATEGORY ? 'o.category, ' : ''}o.title
-      `).all(...(HAS_OPTION_PROPERTY_PRICES ? [pid, pid] : [pid]));
+        AND o.archivedAt IS NULL
+        ORDER BY o.category, o.title
+      `).all(pid, pid);
       const english = englishTitles();
       return rows.filter((o) => !hiddenInsurance(o)).map((o) => {
         const { __propertyPrice, ...rest } = o;
@@ -438,7 +355,6 @@ function createOptionsModel(database) {
     // insurance is sellable even at a static price of 0 — the static tariff is then only the
     // fallback. Without it, unpriced = invisible (rule 15).
     getCancellationInsurance(propertyId, { dynamicPrice = false } = {}) {
-      if (!HAS_OPTION_CANCELLATION_INSURANCE) return null;
       const found = this.listForProperty(propertyId)
         .filter((o) => Number(o.isCancellationInsurance || 0) === 1)
         .sort((a, b) => Number(a.id) - Number(b.id))[0] || null;
@@ -567,28 +483,20 @@ function createOptionsModel(database) {
     // reservations) are kept; only the per-property DEFAULT rows are removed so the option stops being
     // auto-added to new reservations. Auto-options (autoOptionType) are non-deletable (UI + here).
     remove(id) {
-      const insuranceCol = HAS_OPTION_CANCELLATION_INSURANCE ? 'isCancellationInsurance' : '0 AS isCancellationInsurance';
-      const row = database.prepare(`SELECT autoOptionType, ${insuranceCol} FROM options WHERE id = ?`).get(id);
+      const row = database.prepare('SELECT autoOptionType, isCancellationInsurance FROM options WHERE id = ?').get(id);
       if (!row) return { error: 'OPTION_NOT_FOUND', status: 404 };
       // specs/payments/cancellation-insurance.md rule 14 — the insurance is not deletable, like the typed seeds.
       if (archiveBlockedReason(row)) return { error: 'AUTO_OPTION_NON_DELETABLE', status: 409 };
       database.transaction(() => {
-        if (HAS_OPTION_ARCHIVED) {
-          database.prepare("UPDATE options SET archivedAt = datetime('now') WHERE id = ?").run(id);
-        } else {
-          // Schema without the column (shouldn't happen in prod) → fall back to hard delete.
-          database.prepare('DELETE FROM property_options WHERE optionId = ?').run(id);
-          database.prepare('DELETE FROM options WHERE id = ?').run(id);
-        }
+        database.prepare("UPDATE options SET archivedAt = datetime('now') WHERE id = ?").run(id);
         // Stop auto-adding to NEW reservations (keep property_options applicability for re-pricing).
-        try { database.prepare('DELETE FROM property_option_defaults WHERE optionId = ?').run(id); } catch { /* table may be absent in minimal schemas */ }
+        database.prepare('DELETE FROM property_option_defaults WHERE optionId = ?').run(id);
       })();
-      return { ok: true, archived: HAS_OPTION_ARCHIVED };
+      return { ok: true, archived: true };
     },
 
     // specs/options/options-resources-ux.md rule 26 — the archived options, the latest archived first.
     listArchived() {
-      if (!HAS_OPTION_ARCHIVED) return [];
       return database.prepare('SELECT * FROM options WHERE archivedAt IS NOT NULL ORDER BY archivedAt DESC, id DESC').all()
         .map((o) => ({ ...o, propertyIds: propertyIdsFor(o.id) }));
     },
@@ -596,7 +504,6 @@ function createOptionsModel(database) {
     // Rule 27 — an archived option comes back to the catalogue. The per-property defaults the archive
     // dropped are not restored (specs/options/option-soft-delete.md rule 5): the operator decides again.
     restore(id) {
-      if (!HAS_OPTION_ARCHIVED) return { error: 'OPTION_NOT_FOUND', status: 404 };
       const row = database.prepare('SELECT archivedAt FROM options WHERE id = ?').get(id);
       if (!row) return { error: 'OPTION_NOT_FOUND', status: 404 };
       if (!row.archivedAt) return { error: 'OPTION_NOT_ARCHIVED', status: 409 };
