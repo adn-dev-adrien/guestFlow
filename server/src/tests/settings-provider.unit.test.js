@@ -170,27 +170,21 @@ test('rule 50 — for("platformPrice") answers the platform\'s commissionPercent
 });
 
 test('rule 50 — for("articles"): the article layer overrides the global catalogue price, else the catalogue price answers', () => {
-  const db = legacySeeded();
-  db.exec(`
-    CREATE TABLE options (id INTEGER PRIMARY KEY, price REAL);
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, price REAL);
-    CREATE TABLE property_option_prices (optionId INTEGER, propertyId INTEGER, price REAL, freeUnits INTEGER);
-    CREATE TABLE property_resource_prices (resourceId INTEGER, propertyId INTEGER, price REAL, freeMinutes INTEGER);
-    ALTER TABLE properties ADD COLUMN maxGuests INTEGER;
-  `);
-  db.exec(`
-    INSERT INTO options VALUES (1, 12), (2, 30);
-    INSERT INTO resources VALUES (5, 40), (6, 50);
-    INSERT INTO property_option_prices VALUES (1, 1, 9, 2), (2, 1, NULL, NULL);
-    INSERT INTO property_resource_prices VALUES (5, 1, 35, 30), (6, 1, NULL, NULL);
-    UPDATE properties SET maxGuests = 6 WHERE id = 1;
-  `);
+  const db = seeded();
+  db.prepare('UPDATE properties SET maxGuests = 6 WHERE id = 1').run();
+  insertRow(db, 'options', { id: 1, title: 'O1', price: 12 });
+  insertRow(db, 'options', { id: 2, title: 'O2', price: 30 });
+  insertRow(db, 'resources', { id: 5, name: 'R5', price: 40 });
+  insertRow(db, 'resources', { id: 6, name: 'R6', price: 50 });
+  insertRow(db, 'property_option_prices', { optionId: 1, propertyId: 1, price: 9, freeUnits: 2 });
+  insertRow(db, 'property_resource_prices', { resourceId: 5, propertyId: 1, price: 35, freeMinutes: 30 });
+  insertRow(db, 'property_resource_prices', { resourceId: 6, propertyId: 1, price: null, freeMinutes: 0 });
   const provider = settingsProvider.create(db);
   const forOption = (id, propertyId) => provider.for('articles', { propertyId, articleRef: { kind: 'option', id } });
   const forResource = (id, propertyId) => provider.for('articles', { propertyId, articleRef: { kind: 'resource', id } });
   assert.deepEqual(forOption(1, 1), { price: 9, freeUnits: 2, freeMinutes: 0, maxGuests: 6 });
   assert.deepEqual(forOption(1, 2), { price: 12, freeUnits: 0, freeMinutes: 0, maxGuests: null });
-  assert.equal(forOption(2, 1).price, null, 'an override row with a NULL price is a value, as the catalogue read it');
+  assert.equal(forOption(2, 1).price, 30, 'an option with no override row answers its catalogue price');
   assert.equal(forResource(5, 1).price, 35);
   assert.equal(forResource(5, 1).freeMinutes, 30);
   assert.equal(forResource(6, 1).price, 50, 'a NULL resource override column is no override');
