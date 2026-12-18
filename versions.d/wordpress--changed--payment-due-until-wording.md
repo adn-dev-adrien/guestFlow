@@ -1,1 +1,0 @@
-- Le solde à régler s'affiche « jusqu'au » sa date limite.

@@ -1,1 +1,0 @@
-- Le rang du paiement (acompte, échéance 3/4, solde) figure dans le titre de la facture Qonto et dans son en-tête.

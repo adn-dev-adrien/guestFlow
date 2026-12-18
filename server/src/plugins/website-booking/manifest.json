@@ -1,7 +1,7 @@
 {
   "id": "website-booking",
   "name": "Réservation depuis le site",
-  "version": "1.14.4",
+  "version": "1.14.5",
   "description": "Le moteur de réservation du site WordPress.",
   "icon": "language",
   "surfaces": [
@@ -13,7 +13,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.90.0",
+  "sdk": "^2.91.0",
   "changelog": {
     "1.14.1": [
       "Aucun changement visible : les écritures passent par le cœur.",
@@ -239,6 +239,10 @@
       "Lit les paiements du cœur par les vues publiées.",
       "Lit les e-mails du cœur par les vues publiées.",
       "Demande le SDK 2.90.0 de GuestFlow."
+    ],
+    "1.14.5": [
+      "Tunnel de réservation d'un logement : le peignoir n'est plus proposé parmi les options (il reste vendu avec le bain, au SAS d'arrivée et dans l'appli séjour).",
+      "Demande le SDK 2.91.0 de GuestFlow."
     ]
   }
 }

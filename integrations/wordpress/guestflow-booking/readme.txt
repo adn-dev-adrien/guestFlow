@@ -3,7 +3,7 @@ Contributors: adrien
 Tags: booking, availability, quote, gutenberg
 Requires at least: 6.4
 Requires PHP: 8.0
-Stable tag: 1.38.0
+Stable tag: 1.39.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,6 +37,13 @@ Non. Elle est lue uniquement côté serveur (constante `wp-config` ou option mas
 Non. Elle crée un devis « brouillon » côté GuestFlow, que l'administrateur revoit puis convertit éventuellement en réservation.
 
 == Changelog ==
+
+= 1.39.0 =
+* La séance réservée sur le site demande l’adresse de facturation (adresse, code postal, ville, pays) quand il reste quelque chose à payer.
+* Une fois un code postal français saisi, la ville est proposée automatiquement, sur la séance comme sur le bon cadeau.
+* Le bon cadeau acheté sur le site transmet de nouveau son adresse de facturation à GuestFlow (le relais du connecteur la perdait).
+* Le solde à régler s'affiche « jusqu'au » sa date limite.
+* Le champ « Bon cadeau » du tunnel de réservation a la même hauteur que les autres champs, et son bouton « Appliquer » s'affiche dans le tiroir du site.
 
 = 1.38.0 =
 * Bon cadeau : un groupe « Facturation » (nom, adresse, code postal, ville, pays) est demandé avant le paiement, en français et en anglais.

@@ -1,1 +1,0 @@
-- **Gift vouchers bought on the website reach GuestFlow with their billing details again.** The WordPress connector's proxy dropped the « Facturation » group of the voucher order, so those invoices left with « . » in place of the address. It now relays it (spec `session-booking-billing-address.md` rule 7a).

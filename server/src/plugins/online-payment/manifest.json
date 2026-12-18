@@ -1,7 +1,7 @@
 {
   "id": "online-payment",
   "name": "Paiement en ligne (Qonto)",
-  "version": "1.18.3",
+  "version": "1.19.0",
   "description": "Liens de paiement envoyés aux voyageurs, et rapprochement des virements du compte Qonto avec les fiches, retenue Mollie comprise.",
   "icon": "payments",
   "surfaces": [
@@ -17,7 +17,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.90.0",
+  "sdk": "^2.91.0",
   "changelog": {
     "1.18.0": [
       "L’outil Qonto du cabinet lit le journal des ventes du mois : chaque écriture du CSV comptable en lignes équilibrées au centime, avec une référence de pièce stable, les identifiants des paiements Mollie ou lien Qonto qui l’ont réglée et la clé de ligne des crédits sans identifiant.",
@@ -337,6 +337,11 @@
       "Un rapprochement bancaire confirmé à la main puis défait n'est plus reconfirmé automatiquement.",
       "Deux lectures simultanées de la banque n'effacent plus le bandeau des rapprochements automatiques.",
       "Demande le SDK 2.90.0 de GuestFlow."
+    ],
+    "1.19.0": [
+      "Le relevé des encaissements dit « jusqu'au » devant la date limite d'un règlement.",
+      "L'export des ventes reprend le numéro de la facture de séjour et s'en sert de référence de pièce.",
+      "Demande le SDK 2.91.0 de GuestFlow."
     ]
   }
 }

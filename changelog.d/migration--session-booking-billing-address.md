@@ -1,1 +1,0 @@
-- Two nullable `billing` columns (JSON): `resource_session_orders.billing` (hourly-resources, `resource_session_orders_billing_v27`) and `gift_voucher_uses.billing` (gift-vouchers, `gift_voucher_uses_billing_v13`). Existing rows stay `NULL`; nothing is rewritten.
