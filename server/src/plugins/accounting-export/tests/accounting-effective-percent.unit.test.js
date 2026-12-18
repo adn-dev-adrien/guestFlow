@@ -3,11 +3,10 @@ process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { create: createAccountingModel, __test: { buildEntry } } = require('../accountingModel');
 const { entryToRows, buildStructuredEntries } = require('../accountingExport');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, settings, property, client, option, insertRow } = require('../../../tests/testDb');
 
 const round2 = (n) => Math.round(Number(n) * 100) / 100;
 
@@ -24,42 +23,16 @@ const round2 = (n) => Math.round(Number(n) * 100) / 100;
 // Expected balance entry:  CA 67,13 · net 65,20 · credits 38,33 + 19,99 + 5,83 + taxe 2,98.
 
 function createDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT NOT NULL, depositPercent REAL DEFAULT 30);
-    CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL NOT NULL DEFAULT 10);
-    CREATE TABLE pricing_rules (id INTEGER PRIMARY KEY, propertyId INTEGER NOT NULL, pricePerNight REAL NOT NULL DEFAULT 100);
-    CREATE TABLE platforms (id INTEGER PRIMARY KEY, name TEXT, collectsTouristTax INTEGER DEFAULT 1, touristTaxRemittedByPlatform INTEGER DEFAULT 1);
-    CREATE TABLE reservations (
-      id INTEGER PRIMARY KEY, propertyId INTEGER, clientId INTEGER, kind TEXT DEFAULT 'reservation',
-      startDate TEXT, endDate TEXT, checkInTime TEXT DEFAULT '15:00', checkOutTime TEXT DEFAULT '10:00',
-      adults INTEGER DEFAULT 2, children INTEGER DEFAULT 0, teens INTEGER DEFAULT 0, babies INTEGER DEFAULT 0,
-      platform TEXT DEFAULT 'direct', discountPercent REAL DEFAULT 0, customPrice REAL,
-      depositAmount REAL DEFAULT 0, depositPaid INTEGER DEFAULT 0, depositPaidDate TEXT,
-      balanceAmount REAL DEFAULT 0, balancePaid INTEGER DEFAULT 0, balancePaidDate TEXT,
-      complementAmount REAL DEFAULT 0, complementPaid INTEGER DEFAULT 0, complementPaidDate TEXT,
-      complementPaidCash INTEGER DEFAULT 0,
-      endOfStayComplementAmount REAL DEFAULT 0, endOfStayComplementPaid INTEGER DEFAULT 0,
-      endOfStayComplementPaidDate TEXT, endOfStayComplementPaidCash INTEGER DEFAULT 0,
-      finalPrice REAL DEFAULT 0, clientGrossAmount REAL, platformCommissionAmount REAL, acompteCommissionAmount REAL,
-      totalPrice REAL DEFAULT 0, touristTaxTotal REAL DEFAULT 0, touristTaxInComplement INTEGER DEFAULT 0,
-      accommodationAcompteContribTtc REAL, accommodationSoldeContribTtc REAL,
-      touristTaxAcompteContribTtc REAL, touristTaxSoldeContribTtc REAL
-    );
-    CREATE TABLE reservation_options (reservationId INTEGER, optionId INTEGER, quantity REAL, totalPrice REAL DEFAULT 0, offered INTEGER DEFAULT 0, inComplement INTEGER DEFAULT 0, acompteContribTtc REAL, soldeContribTtc REAL, PRIMARY KEY (reservationId, optionId));
-    CREATE TABLE reservation_custom_options (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, description TEXT, amount REAL, offered INTEGER DEFAULT 0, sortOrder INTEGER DEFAULT 0, inComplement INTEGER DEFAULT 0, acompteContribTtc REAL, soldeContribTtc REAL);
-    CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, quantity REAL, totalPrice REAL DEFAULT 0, offered INTEGER DEFAULT 0, inComplement INTEGER DEFAULT 0, acompteContribTtc REAL, soldeContribTtc REAL, PRIMARY KEY (reservationId, resourceId));
-    CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, propertyId INTEGER, platformKey TEXT, platformLabel TEXT);
-  `);
-  db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
-  db.prepare("INSERT INTO properties (id, name, depositPercent) VALUES (1, 'Aventura lodge', 30)").run();
-  db.prepare('INSERT INTO pricing_rules (id, propertyId, pricePerNight) VALUES (1, 1, 110)').run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Psi', 'Bravo')").run();
+  const db = testDb();
+  settings(db, { vatRate: 10 });
+  property(db, { id: 1, name: 'Aventura lodge', depositPercent: 30 });
+  insertRow(db, 'pricing_rules', { id: 1, propertyId: 1, pricePerNight: 110 });
+  option(db, { id: 8 });
+  option(db, { id: 6 });
+  client(db, { id: 1, firstName: 'Psi', lastName: 'Bravo' });
   // Lodgify collects the tax from the guest and reverses it to us → the tax is a real charge
   // in the schedule (rides the solde), never a check-in complement.
-  db.prepare("INSERT INTO platforms (name, collectsTouristTax, touristTaxRemittedByPlatform) VALUES ('Lodgify', 1, 0)").run();
+  insertRow(db, 'platforms', { name: 'Lodgify', collectsTouristTax: 1, touristTaxRemittedByPlatform: 0 });
   return db;
 }
 

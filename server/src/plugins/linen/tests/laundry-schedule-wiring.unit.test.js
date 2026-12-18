@@ -3,11 +3,9 @@
 const { listenLocal } = require('../../../tests/listenLocal');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const Database = require('better-sqlite3');
-const { refreshReadViews } = require('../../../db/readViews');
+const { testDb, settings } = require('../../../tests/testDb');
 const express = require('express');
 
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || crypto.randomBytes(32).toString('base64');
@@ -21,14 +19,9 @@ const { buildModel: buildPluginSettingsModel } = require(path.join(SRC, 'domains
 const { buildModel: buildPluginsModel } = require(path.join(SRC, 'domains/settings/models/pluginsModel'));
 const { ensurePluginsTable, ensurePluginSettingsTable } = require(path.join(SRC, 'plugins/hostSupport/pluginsSchema'));
 
-const SCHEMA = fs.readFileSync(path.join(SRC, 'schema.sql'), 'utf8');
-
 function boot({ installed }) {
-  const db = new Database(':memory:');
-  db.exec(SCHEMA);
-  db.exec('INSERT INTO app_settings (id) VALUES (1)');
-  db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
-  refreshReadViews(db);
+  const db = testDb();
+  settings(db);
   ensurePluginsTable(db);
   ensurePluginSettingsTable(db);
   registry.reset();

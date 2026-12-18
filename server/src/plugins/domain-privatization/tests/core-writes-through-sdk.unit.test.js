@@ -3,19 +3,13 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 const sdk = require('../../sdk');
 const { ensureFeeOption, FEE_TAG, FEE_TITLE } = require('../feeOption');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, reservation } = require('../../../tests/testDb');
 
 function database() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE options (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, priceType TEXT, price REAL NOT NULL DEFAULT 0, autoOptionType TEXT, archivedAt TEXT);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, doubleBeds INTEGER, singleBeds INTEGER);
-    INSERT INTO reservations VALUES (1, 0, 0);
-  `);
+  const db = testDb();
+  reservation(db, { id: 1, doubleBeds: 0, singleBeds: 0 });
   return db;
 }
 

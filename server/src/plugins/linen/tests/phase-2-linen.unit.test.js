@@ -9,6 +9,8 @@ const path = require('path');
 const crypto = require('crypto');
 const Database = require('better-sqlite3');
 const { refreshReadViews } = require('../../../db/readViews');
+const { publishedViews } = require('../../../db/readViews');
+const { testDb, settings } = require('../../../tests/testDb');
 const express = require('express');
 
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || crypto.randomBytes(32).toString('base64');
@@ -32,11 +34,8 @@ const SETTING_KEYS = [
 ];
 
 function freshDb() {
-  const db = new Database(':memory:');
-  db.exec(SCHEMA);
-  db.exec('INSERT INTO app_settings (id) VALUES (1)');
-  db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
-  refreshReadViews(db);
+  const db = testDb();
+  settings(db);
   ensurePluginsTable(db);
   ensurePluginSettingsTable(db);
   return db;

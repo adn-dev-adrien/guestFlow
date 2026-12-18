@@ -3,7 +3,7 @@
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb, insertRow } = require('../../../tests/testDb');
 const { requirePlugins } = require('../../sdk/testing');
 
 if (!requirePlugins(['hourly-resources'])) return;

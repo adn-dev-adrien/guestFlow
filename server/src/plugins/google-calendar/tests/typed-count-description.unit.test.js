@@ -3,43 +3,24 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { buildEventDescription, optionDisplayCount } = require('../events');
 const { buildModel } = require('../model');
 const { displayCountOf } = require('../../../domains/reservations/utils/typedCounts');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
-
+const { testDb, property, client, reservation, option, insertRow } = require('../../../tests/testDb');
 
 function seededDb(start, end) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, propertyId INTEGER, clientId INTEGER, kind TEXT, startDate TEXT, endDate TEXT,
-      checkInTime TEXT, checkOutTime TEXT, adults INTEGER, children INTEGER, teens INTEGER, babies INTEGER,
-      singleBeds INTEGER, doubleBeds INTEGER, babyBeds INTEGER);
-    CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, showsPlanningCard INTEGER, isCancellationInsurance INTEGER);
-    CREATE TABLE reservation_options (reservationId INTEGER, optionId INTEGER, quantity REAL, billedUnits REAL, priceType TEXT);
-    INSERT INTO properties VALUES (1, 'Gîte');
-    INSERT INTO clients VALUES (1, 'Test', 'Client');
-  `);
-  db.prepare("INSERT INTO reservations VALUES (1, 1, 1, 'reservation', ?, ?, '15:00', '10:00', 4, 0, 0, 0, 0, 0, 0)").run(start, end);
-  const option = db.prepare('INSERT INTO options VALUES (?, ?, ?, ?)');
-  option.run(1, 'Bois', 0, 0);
-  option.run(2, 'Linge de bain', 0, 0);
-  option.run(3, 'Repas', 0, 0);
-  option.run(4, 'Ménage', 0, 0);
-  option.run(5, 'Dîner', 1, 0);
-  option.run(6, 'Assurance', 0, 1);
-  const line = db.prepare('INSERT INTO reservation_options VALUES (1, ?, ?, ?, ?)');
-  line.run(1, 1, 2, 'per_night');
-  line.run(2, 1, 3, 'per_person');
-  line.run(3, 1, 10, 'per_person_per_night');
-  line.run(4, 2, 2, 'per_stay');
-  line.run(5, 3, 9, 'per_person');
-  line.run(6, 1, 5, 'per_night');
+  const db = testDb();
+  const propertyId = property(db, { id: 1, name: 'Gîte' });
+  const clientId = client(db, { id: 1, firstName: 'Test', lastName: 'Client' });
+  reservation(db, {
+    id: 1, propertyId, clientId, kind: 'reservation', startDate: start, endDate: end, checkInTime: '15:00', checkOutTime: '10:00',
+    adults: 4, children: 0, teens: 0, babies: 0, singleBeds: 0, doubleBeds: 0, babyBeds: 0,
+  });
+  [[1, 'Bois', 0, 0], [2, 'Linge de bain', 0, 0], [3, 'Repas', 0, 0], [4, 'Ménage', 0, 0], [5, 'Dîner', 1, 0], [6, 'Assurance', 0, 1]]
+    .forEach(([id, title, showsPlanningCard, isCancellationInsurance]) => option(db, { id, title, showsPlanningCard, isCancellationInsurance }));
+  [[1, 1, 2, 'per_night'], [2, 1, 3, 'per_person'], [3, 1, 10, 'per_person_per_night'], [4, 2, 2, 'per_stay'], [5, 3, 9, 'per_person'], [6, 1, 5, 'per_night']]
+    .forEach(([optionId, quantity, billedUnits, priceType]) => insertRow(db, 'reservation_options', { reservationId: 1, optionId, quantity, billedUnits, priceType }));
   return db;
 }
 

@@ -2,38 +2,21 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
 const plugin = require('..');
-const { createTables, resetHourlyColumns } = require('../migrations');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { createTables, tagEveningSupplements, resetHourlyColumns, bookingsV2, bookingsV5 } = require('../migrations');
+const { testDb, property, reservation, insertRow } = require('../../../tests/testDb');
 
 test.afterEach(() => registry.reset());
 
 function freshDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY);
-    CREATE TABLE clients (id INTEGER PRIMARY KEY);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY);
-    CREATE TABLE resources (
-      id INTEGER PRIMARY KEY, name TEXT, priceType TEXT, price REAL DEFAULT 0, quantity INTEGER DEFAULT 1,
-      isComplex INTEGER DEFAULT 0, showsPlanningCard INTEGER DEFAULT 0, turnoverMinutes INTEGER DEFAULT 0,
-      hourlyEveningStart TEXT, hourlyEveningRate REAL DEFAULT 0, hourlyExternalDayRate REAL DEFAULT 0,
-      hourlyExternalEveningRate REAL DEFAULT 0, heatUpMinutes INTEGER DEFAULT 0, heatRetentionMinutes INTEGER DEFAULT 0
-    );
-    CREATE TABLE property_resource_prices (propertyId INTEGER, resourceId INTEGER, price REAL, freeMinutes INTEGER DEFAULT 0);
-    CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, quantity REAL, sessions TEXT);
-    CREATE TABLE reservation_custom_options (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, description TEXT, amount REAL,
-      sasArrivalOrigin INTEGER DEFAULT 0, sasLineKey TEXT
-    );
-  `);
-  db.prepare(`INSERT INTO resources (id, name, priceType, price, isComplex, showsPlanningCard, turnoverMinutes, hourlyEveningStart, hourlyEveningRate, heatUpMinutes)
-    VALUES (2, 'Bain nordique', 'per_hour', 30, 1, 1, 15, '20:00', 50, 240), (1, 'Lit bébé', 'per_stay', 0, 0, 0, 0, NULL, 0, 0)`).run();
+  const db = testDb();
+  // Every column the old hand table defaulted is written out: the real defaults are not those (quantity 0, for one).
+  const rest = { price: 0, quantity: 1, isComplex: 0, showsPlanningCard: 0, turnoverMinutes: 0, hourlyEveningStart: null, hourlyEveningRate: 0, hourlyExternalDayRate: 0, hourlyExternalEveningRate: 0, heatUpMinutes: 0, heatRetentionMinutes: 0 };
+  insertRow(db, 'resources', { ...rest, id: 2, name: 'Bain nordique', priceType: 'per_hour', price: 30, isComplex: 1, showsPlanningCard: 1, turnoverMinutes: 15, hourlyEveningStart: '20:00', hourlyEveningRate: 50, heatUpMinutes: 240 });
+  insertRow(db, 'resources', { ...rest, id: 1, name: 'Lit bébé', priceType: 'per_stay' });
   return db;
 }
 
@@ -76,6 +59,7 @@ test('rule 17 (P16): the erasure warns about the paid external bookings, then li
 
 test('rule 17: the erasure empties the slot settings; prices and free minutes stay', () => {
   const db = freshDb();
+  property(db, { id: 1 });
   db.prepare('INSERT INTO property_resource_prices (propertyId, resourceId, price, freeMinutes) VALUES (1, 2, 30, 60)').run();
   resetHourlyColumns(db);
   const bath = db.prepare('SELECT * FROM resources WHERE id = 2').get();

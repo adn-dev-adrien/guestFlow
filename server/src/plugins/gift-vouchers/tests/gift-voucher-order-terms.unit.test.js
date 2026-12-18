@@ -5,6 +5,9 @@ process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const Database = require('better-sqlite3');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, insertRow } = require('../../../tests/testDb');
 const { requirePlugins } = require('../../sdk/testing');
 
 if (!requirePlugins(['hourly-resources'])) return;

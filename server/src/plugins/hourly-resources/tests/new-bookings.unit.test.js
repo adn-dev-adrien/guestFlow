@@ -3,36 +3,26 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, client, reservation, insertRow } = require('../../../tests/testDb');
 const { createNewBookings } = require('../newBookings');
 
-const DDL = `
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT);
-  CREATE TABLE resources (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
-  CREATE TABLE resource_bookings (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, resourceId INTEGER NOT NULL, reservationId INTEGER, clientId INTEGER,
-    date TEXT NOT NULL, startTime TEXT NOT NULL, endTime TEXT NOT NULL, people INTEGER, createdAt TEXT
-  );
-  CREATE TABLE resource_session_orders (id INTEGER PRIMARY KEY AUTOINCREMENT, state TEXT NOT NULL, bookingId INTEGER);
-  CREATE TABLE terms_acceptances (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, subjectType TEXT NOT NULL DEFAULT 'reservation', subjectRef TEXT, channel TEXT NOT NULL DEFAULT 'site'
-  );
-`;
 const since = () => new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
 const day = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
 
 function fresh() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare("INSERT INTO resources (id, name) VALUES (1, 'Bain nordique')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Claire', 'Martin')").run();
+  const db = testDb({ plugins: ['hourly-resources'] });
+  insertRow(db, 'resources', { id: 1, name: 'Bain nordique' });
+  client(db, { id: 1, firstName: 'Claire', lastName: 'Martin' });
   return db;
 }
 
 function add(db, { age = '+0 seconds', reservationId = null, clientId = 1, people = 2 } = {}) {
+  if (reservationId != null && !db.prepare('SELECT 1 FROM reservations WHERE id = ?').get(reservationId)) reservation(db, { id: reservationId });
+  // The real table keeps a resource's slot unique: the first row is 18:00-20:00, the next ones sit earlier in the day.
+  const n = db.prepare('SELECT COUNT(*) AS n FROM resource_bookings').get().n;
+  const [startTime, endTime] = n === 0 ? ['18:00', '20:00'] : [`${String(8 + n).padStart(2, '0')}:00`, `${String(8 + n).padStart(2, '0')}:30`];
   return Number(db.prepare(`INSERT INTO resource_bookings (resourceId, reservationId, clientId, date, startTime, endTime, people, createdAt)
-    VALUES (1, ?, ?, ?, '18:00', '20:00', ?, datetime('now', ?))`).run(reservationId, clientId, day, people, age).lastInsertRowid);
+    VALUES (1, ?, ?, ?, ?, ?, ?, datetime('now', ?))`).run(reservationId, clientId, day, startTime, endTime, people, age).lastInsertRowid);
 }
 
 test('rule 11 — lists an outside-stay session of the window, shaped for the card', () => {
@@ -63,7 +53,9 @@ test('rule 13 — « Site » when a booked website order produced it, « Direct 
   const site = add(db, { age: '-1 hours' });
   const held = add(db, { age: '-2 hours' });
   const entered = add(db, { age: '-3 hours' });
-  db.prepare("INSERT INTO resource_session_orders (state, bookingId) VALUES ('booked', ?), ('held', ?)").run(site, held);
+  [['booked', site], ['held', held]].forEach(([state, bookingId]) => insertRow(db, 'resource_session_orders', {
+    ref: `order-${bookingId}`, state, bookingId, resourceId: 1, date: day, startTime: '18:00', endTime: '20:00', minutes: 120, people: 2, firstName: 'Claire', lastName: 'Martin', email: 'c@example.test', phone: '', dueCents: 0, heldUntil: '', createdAt: '', // the order's own fields: only state and bookingId matter here
+  }));
   const labels = Object.fromEntries(createNewBookings(db).list({ since: since() }).map((r) => [r.key, r.platformLabel]));
   assert.deepEqual(labels, { [`hourly-resources:${site}`]: 'Site', [`hourly-resources:${held}`]: 'Direct', [`hourly-resources:${entered}`]: 'Direct' });
 });
@@ -73,7 +65,9 @@ test('rule 13 — a session booked with a voucher reads its origin from the chan
   const site = add(db, { age: '-1 hours' });
   const monBain = add(db, { age: '-2 hours' });
   const appli = add(db, { age: '-3 hours' });
-  const insert = db.prepare("INSERT INTO terms_acceptances (subjectType, subjectRef, channel) VALUES (?, ?, ?)");
+  // An acceptance names the terms version it accepted (foreign key).
+  const termsVersionId = insertRow(db, 'terms_versions', { version: 1, markdownFr: '', markdownEn: '', htmlFr: '', htmlEn: '', variablesJson: '{}', contentHash: 'h1', publishedAt: '2026-01-01T00:00:00Z' }); // date-literal-ok: a label, never compared with today
+  const insert = { run: (subjectType, subjectRef, channel) => insertRow(db, 'terms_acceptances', { subjectType, subjectRef, channel, termsVersionId, acceptedAt: '2026-01-01T00:00:00Z' }) }; // date-literal-ok: a label, never compared with today
   insert.run('outsideBooking', site, 'site');
   insert.run('outsideBooking', monBain, 'mon-bain');
   insert.run('outsideBooking', appli, 'guest-app');

@@ -13,6 +13,7 @@ const { legacyWindow } = require('../../hourly-resources/weekendWindow');
 const { memorySettings } = require('..');
 const fx = require('./campaignFixtures');
 const useFx = require('./useFixture');
+const { testDb, insertRow } = require('../../../tests/testDb');
 
 const BATH_WINDOW = {
   startDay: 5, startTime: '17:00', endDay: 0, endTime: '24:00', holidays: true,

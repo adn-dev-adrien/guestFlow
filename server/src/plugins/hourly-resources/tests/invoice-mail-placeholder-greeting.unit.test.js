@@ -3,24 +3,17 @@ process.env.DB_PATH = ':memory:';
 // invoice greets by the client's first name; a placeholder client (« Bénéficiaire du bon cadeau », « Client séance n° 12 ») has none, and the mail used to start « Bonjour Bénéficiaire » / « Bonjour Client ».
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 const { requirePlugins } = require('../../sdk/testing');
 
 if (!requirePlugins(['hourly-resources'])) return;
 
 const { createInvoiceMail } = require('../invoiceMail');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, insertRow } = require('../../../tests/testDb');
 
 function mailer(client) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT);
-    CREATE TABLE resource_session_orders (bookingId INTEGER, firstName TEXT, lastName TEXT, email TEXT, language TEXT, state TEXT);
-  `);
-  db.prepare("INSERT INTO resources VALUES (1, 'Bain')").run();
-  db.prepare('INSERT INTO clients VALUES (7, ?, ?, ?)').run(client.firstName, client.lastName, 'a@b.fr');
+  const db = testDb({ plugins: ['hourly-resources'] });
+  insertRow(db, 'resources', { id: 1, name: 'Bain' });
+  insertRow(db, 'clients', { id: 7, firstName: client.firstName, lastName: client.lastName, email: 'a@b.fr' });
   const raw = { id: 3, qontoInvoiceId: 'q', resourceId: 1, clientId: 7, date: '2027-02-02', invoiceNumber: 'F-1', invoiceTotal: 10 }; // date-literal-ok: a label, never compared with today
   const sent = [];
   const mail = createInvoiceMail({

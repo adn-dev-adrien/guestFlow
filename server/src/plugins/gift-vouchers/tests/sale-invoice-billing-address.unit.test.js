@@ -2,6 +2,7 @@
 // the end of `needs-address` (9-10) and the invoice joined to, or sent after, the voucher's mail (11-14).
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { testDb, insertRow } = require('../../../tests/testDb');
 
 const fx = require('./giftVoucherFixtures');
 const { termsStub } = require('./termsFixture');

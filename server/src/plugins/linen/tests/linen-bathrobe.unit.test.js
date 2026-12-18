@@ -3,35 +3,25 @@
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const handoutsModule = require('../../../domains/reservations/utils/equipmentHandouts');
 const { createBathrobeUnits } = require('../bathrobeUnits');
 const laundryModel = require('../laundryModel');
 const { simulateInventory, ALL_TYPES } = require('../linenInventory');
 const { constantSchedule } = require('./laundry-schedule-fixtures');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, property, option, reservation } = require('../../../tests/testDb');
 
 const ROBE = 70;
 
 function makeDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, propertyId INTEGER, startDate TEXT, endDate TEXT,
-      singleBeds INTEGER DEFAULT 0, doubleBeds INTEGER DEFAULT 0, babyBeds INTEGER DEFAULT 0, adults INTEGER DEFAULT 0, teens INTEGER DEFAULT 0, children INTEGER DEFAULT 0, babies INTEGER DEFAULT 0);
-    CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, countsAsBedLinen INTEGER DEFAULT 0, countsAsBathroomLinen INTEGER DEFAULT 0, countsAsBathMat INTEGER DEFAULT 0,
-      countsAsBathrobe INTEGER DEFAULT 0, displayToClient INTEGER DEFAULT 1,
-      linenIncludesSingle INTEGER DEFAULT 1, linenIncludesDouble INTEGER DEFAULT 1, linenIncludesBaby INTEGER DEFAULT 1,
-      towelLargePerPerson INTEGER DEFAULT 1, towelMediumPerPerson INTEGER DEFAULT 0, towelSmallPerPerson INTEGER DEFAULT 1);
-    CREATE TABLE reservation_options (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, optionId INTEGER, quantity REAL DEFAULT 1, offered INTEGER DEFAULT 0, cardPersons REAL);
-    CREATE TABLE property_option_defaults (propertyId INTEGER, optionId INTEGER, offered INTEGER DEFAULT 0);
-  `);
-  db.prepare("INSERT INTO options (id, title, countsAsBathrobe) VALUES (?, 'Peignoir', 1)").run(ROBE);
+  const db = testDb();
+  property(db, { id: 10 });
+  // displayToClient defaults to 1 on the old hand table; written out here.
+  option(db, { id: ROBE, title: 'Peignoir', countsAsBathrobe: 1, displayToClient: 1 });
   return db;
 }
 const addStay = (db, id, endDate, { adults = 2, teens = 1, rows = null, offered = 0, startDate = '2026-06-01' } = {}) => { // date-literal-ok: nothing compares it with today
-  db.prepare("INSERT INTO reservations (id, kind, propertyId, startDate, endDate, adults, teens) VALUES (?, 'reservation', 10, ?, ?, ?, ?)").run(id, startDate, endDate, adults, teens);
+  reservation(db, { id, kind: 'reservation', propertyId: 10, startDate, endDate, adults, teens, singleBeds: 0, doubleBeds: 0, babyBeds: 0, children: 0, babies: 0 });
   if (rows !== null) db.prepare('INSERT INTO reservation_options (reservationId, optionId, quantity, offered) VALUES (?, ?, ?, ?)').run(id, ROBE, rows, offered);
 };
 

@@ -7,8 +7,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
-const Database = require('better-sqlite3');
+const { testDb, property, reservation } = require('../../../tests/testDb');
 
 const { freshDb, addStay, fakePush, silent } = require('./gateKeysFixtures');
 const { buildKeyList } = require('../keys');
@@ -148,19 +147,18 @@ test('a later result that carries no property does not erase the stored one', ()
 });
 
 test('the migration adds propertyId to an older table and backfills it from live reservations only', () => {
-  const db = new Database(':memory:');
+  const db = testDb();
+  property(db, { id: 2 });
+  reservation(db, { id: 1, propertyId: 2 });
   db.exec(`
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, propertyId INTEGER NOT NULL);
     CREATE TABLE gate_key_results (
       reservationId INTEGER PRIMARY KEY, action TEXT NOT NULL, ok INTEGER NOT NULL, state TEXT, code TEXT,
       url TEXT, error TEXT, message TEXT, label TEXT, startsAt TEXT, endsAt TEXT,
       receivedAt TEXT NOT NULL, alertedError TEXT
     );
-    INSERT INTO reservations (id, propertyId) VALUES (1, 2);
     INSERT INTO gate_key_results (reservationId, action, ok, receivedAt) VALUES (1, 'create', 1, 'x'), (2, 'create', 1, 'x');
   `);
 
-  shimReadViews(db);
   assert.equal(migratePropertyId(db), 1);
   const rows = db.prepare('SELECT reservationId, propertyId FROM gate_key_results ORDER BY reservationId').all();
   assert.deepEqual(rows.map((r) => ({ ...r })), [{ reservationId: 1, propertyId: 2 }, { reservationId: 2, propertyId: null }]);

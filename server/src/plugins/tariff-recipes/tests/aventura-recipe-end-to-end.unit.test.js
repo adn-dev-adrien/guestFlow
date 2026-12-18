@@ -2,13 +2,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const Database = require('better-sqlite3');
 
 const { validateRecipe } = require('../store');
 const { buildYearPlan, materializeClosures, missingEventYears } = require('../seasonPlan');
 const { createTariffRecipeModel } = require('../model');
 const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing').__test;
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, settings, property, insertRow } = require('../../../tests/testDb');
 
 // specs/pricing/tariff-recipes.md (former plan step 43) — THE SHIPPED RECIPE FILE, end to end: the recipe is data,
 // and data can be wrong. Load server/src/recipes/aventura-lodge-2026.json, derive 2026 (spec §3.7
@@ -63,43 +62,16 @@ test('the shipped recipe refuses a single night on a holiday block, allows the f
 });
 
 test('applied to a property, the shipped recipe quotes the six D-cases to the cent', () => {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE platforms (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, commissionPercent REAL DEFAULT 0);
-    INSERT INTO platforms (name, commissionPercent) VALUES ('Airbnb', 15.5);
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 30,
-      depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,
-      defaultCheckIn TEXT DEFAULT '16:00', defaultCheckOut TEXT DEFAULT '10:00',
-      touristTaxPerDayPerPerson REAL DEFAULT 0, touristTaxMode TEXT DEFAULT 'per_day_per_person',
-      touristTaxPercentage REAL DEFAULT 0, touristTaxDepartmentPercentage REAL DEFAULT 0, touristTaxFixedAmount REAL DEFAULT 0,
-      basePriceIncludedGuests INTEGER DEFAULT 0, extraGuestPrice REAL DEFAULT 0, extraGuestPriceUnit TEXT DEFAULT 'per_stay',
-      tariffRecipeId TEXT DEFAULT '', tariffRecipeVersion TEXT DEFAULT '', welcomePackCost REAL DEFAULT 0, platformCleaningFees TEXT DEFAULT '[]', updatedAt TEXT);
-    CREATE TABLE pricing_rules (id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, label TEXT,
-      pricePerNight REAL DEFAULT 100, pricingMode TEXT DEFAULT 'fixed', progressiveTiers TEXT DEFAULT '[]',
-      dateRanges TEXT DEFAULT '[]', color TEXT DEFAULT '#1976d2', startDate TEXT, endDate TEXT, minNights INTEGER DEFAULT 1,
-      seasonKey TEXT, seasonRank INTEGER, netTargetPerNight REAL, extraGuestPrice REAL, extraGuestNetTarget REAL, maxNights INTEGER,
-      changeoverArrival INTEGER, changeoverDeparture INTEGER, extraGuestTiers TEXT);
-    CREATE TABLE establishment_closures (id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER,
-      label TEXT NOT NULL DEFAULT '', startDate TEXT NOT NULL, endDate TEXT NOT NULL, createdAt TEXT, updatedAt TEXT);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, propertyId INTEGER, startDate TEXT, endDate TEXT,
-      checkInTime TEXT, checkOutTime TEXT, kind TEXT NOT NULL DEFAULT 'reservation');
-    CREATE TABLE tariff_recipe_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER NOT NULL,
-      recipeId TEXT NOT NULL, recipeVersion TEXT NOT NULL DEFAULT '', generatedYear INTEGER,
-      note TEXT NOT NULL DEFAULT '', blocking INTEGER NOT NULL DEFAULT 0,
-      createdAt TEXT DEFAULT (datetime('now')), dismissedAt TEXT);
-    CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, priceType TEXT DEFAULT 'per_stay', price REAL DEFAULT 0,
-      optionProgressiveTiers TEXT DEFAULT '[]', autoOptionType TEXT, autoEnabled INTEGER DEFAULT 0,
-      autoPricingMode TEXT DEFAULT 'fixed', autoFullNightThreshold TEXT);
-    CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, quantity INTEGER DEFAULT 0, price REAL DEFAULT 0,
-      priceType TEXT DEFAULT 'per_stay', isComplex INTEGER DEFAULT 0);
-    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL NOT NULL DEFAULT 10);
-  `);
-  db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
-  // The property config a recipe deliberately does NOT cover (spec rule 6) — set as the script would.
-  db.prepare(`INSERT INTO properties (id, name, basePriceIncludedGuests, extraGuestPrice, extraGuestPriceUnit, welcomePackCost)
-    VALUES (1, 'Aventura Lodge', 2, 27, 'per_night', 9.32)`).run();
+  const db = testDb({ plugins: ['tariff-recipes'] });
+  insertRow(db, 'platforms', { name: 'Airbnb', commissionPercent: 15.5 });
+  settings(db, { vatRate: 10 });
+  // The property config a recipe deliberately does NOT cover (spec rule 6) — set as the script would. The values the old
+  // hand table defaulted to are written out: the real defaults are not these.
+  property(db, {
+    id: 1, name: 'Aventura Lodge', depositPercent: 30, balanceDaysBefore: 7, defaultCheckIn: '16:00', defaultCheckOut: '10:00',
+    touristTaxPerDayPerPerson: 0, touristTaxMode: 'per_day_per_person', touristTaxPercentage: 0, touristTaxDepartmentPercentage: 0, touristTaxFixedAmount: 0,
+    basePriceIncludedGuests: 2, extraGuestPrice: 27, extraGuestPriceUnit: 'per_night', welcomePackCost: 9.32,
+  });
 
   const recipe = loadShippedRecipe();
   const model = createTariffRecipeModel(db, { getRecipe: (id) => (id === recipe.id ? recipe : null) });

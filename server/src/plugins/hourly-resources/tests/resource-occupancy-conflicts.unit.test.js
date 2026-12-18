@@ -1,12 +1,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const resourceBookingsModel = require('../bookingsModel');
 const resourceOccupancyModel = require('../occupancyModel');
 const { todayIso } = require('../../../shared/localDate');
 const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, client, property, reservation, insertRow } = require('../../../tests/testDb');
 
 /** `YYYY-MM-DD`, `days` after today: the dates of this suite hang on it, so the date window never drops them. */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
@@ -15,50 +14,19 @@ const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 // bookings AND by the sessions placed on reservations. `countConflicts` used to read only the former,
 // so a standalone booking could be created right on top of a guest's nordic-bath session (§1 defect 4).
 
-const { createTables } = require('../migrations');
-const DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, email TEXT);
-  INSERT INTO clients (id, firstName, lastName, email) VALUES (900, 'Alex', 'Passant', 'alex.passant@example.test');
-  CREATE TABLE resources (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, quantity INTEGER DEFAULT 1, price REAL DEFAULT 0,
-    priceType TEXT DEFAULT 'per_hour', turnoverMinutes INTEGER DEFAULT 0, minimumUsageMinutes INTEGER DEFAULT 0,
-    slotDuration INTEGER DEFAULT 60, isComplex INTEGER DEFAULT 0, openTime TEXT DEFAULT '08:00',
-    closeTime TEXT DEFAULT '22:00', openDays TEXT DEFAULT '[0,1,2,3,4,5,6]',
-    showsPlanningCard INTEGER DEFAULT 1, hourlyEveningStart TEXT, hourlyEveningRate REAL DEFAULT 0,
-    hourlyExternalDayRate REAL DEFAULT 0, hourlyExternalEveningRate REAL DEFAULT 0,
-    hourlyExternalWeekendDayRate REAL DEFAULT 0, hourlyExternalWeekendEveningRate REAL DEFAULT 0
-  );
-  CREATE TABLE property_resource_prices (
-    propertyId INTEGER NOT NULL, resourceId INTEGER NOT NULL, price REAL DEFAULT 0, freeMinutes INTEGER DEFAULT 0,
-    PRIMARY KEY (propertyId, resourceId)
-  );
-  CREATE TABLE reservations (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT DEFAULT 'reservation', clientId INTEGER, propertyId INTEGER);
-  CREATE TABLE reservation_resources (
-    reservationId INTEGER NOT NULL, resourceId INTEGER NOT NULL, quantity REAL DEFAULT 0,
-    unitPrice REAL DEFAULT 0, billedUnits REAL DEFAULT 0, priceType TEXT, totalPrice REAL DEFAULT 0,
-    offered INTEGER DEFAULT 0, inComplement INTEGER DEFAULT 0, sessions TEXT
-  );
-`;
-
 function seed({ resource = {}, sessions = [], kind = 'reservation' } = {}) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  createTables(db);
-  db.exec("INSERT OR IGNORE INTO properties (id, name) VALUES (1, 'Ombre')");
-  const r = {
-    name: 'Bain nordique', quantity: 1, price: 30, turnoverMinutes: 15, minimumUsageMinutes: 60,
-    slotDuration: 60, ...resource,
-  };
-  const info = db.prepare(`
-    INSERT INTO resources (name, quantity, price, turnoverMinutes, minimumUsageMinutes, slotDuration, hourlyExternalDayRate, hourlyExternalEveningRate,
-      hourlyExternalWeekendDayRate, hourlyExternalWeekendEveningRate)
-    VALUES (@name, @quantity, @price, @turnoverMinutes, @minimumUsageMinutes, @slotDuration, 30, 30, 30, 30)
-  `).run(r);
-  const resourceId = Number(info.lastInsertRowid);
+  const db = testDb({ plugins: ['hourly-resources'] });
+  client(db, { id: 900, firstName: 'Alex', lastName: 'Passant', email: 'alex.passant@example.test' });
+  const propertyId = property(db, { id: 1, name: 'Ombre' });
+  const clientId = client(db, { id: 1, firstName: 'Camille', lastName: 'Dupont' });
+  // What the old hand table defaulted to, written out: the real defaults are not these.
+  const resourceId = insertRow(db, 'resources', {
+    priceType: 'per_hour', showsPlanningCard: 1, openTime: '08:00', closeTime: '22:00', openDays: '[0,1,2,3,4,5,6]', minimumUsageMinutes: 60,
+    hourlyExternalDayRate: 30, hourlyExternalEveningRate: 30, hourlyExternalWeekendDayRate: 30, hourlyExternalWeekendEveningRate: 30,
+    name: 'Bain nordique', quantity: 1, price: 30, turnoverMinutes: 15, slotDuration: 60, ...resource,
+  });
 
-  db.prepare("INSERT INTO reservations (id, kind, clientId, propertyId) VALUES (700, ?, 1, 1)").run(kind);
+  reservation(db, { id: 700, kind, clientId, propertyId });
   if (sessions.length) {
     db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, quantity, sessions) VALUES (700, ?, ?, ?)')
       .run(resourceId, sessions.length, JSON.stringify(sessions));
@@ -138,7 +106,6 @@ test('listRange: returns bookings and sessions together, each tagged by kind', (
 
 test('listRange: carries no client identity', () => {
   const { db, model, occupancy, resourceId } = seed({ sessions: GUEST_SESSION });
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Dupont')").run();
   model.createBooking({ resourceId, date: inDays(-52), startTime: '17:00', endTime: '18:00', clientId: 900 });
 
   const serialized = JSON.stringify(occupancy.listRange({ resourceId, from: inDays(-52), to: inDays(-52) }));
@@ -173,8 +140,7 @@ test('listRange: malformed session JSON is ignored, never thrown', () => {
 
 test('listForResource merges bookings and sessions, tagged, ordered, for the planning page', () => {
   const { db, model, resourceId } = seed({ sessions: GUEST_SESSION });
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Dupont')").run();
-  db.prepare("INSERT OR REPLACE INTO properties (id, name) VALUES (1, 'Aventura lodge')").run();
+  db.prepare("UPDATE properties SET name = 'Aventura lodge' WHERE id = 1").run();
   model.createBooking({ resourceId, date: inDays(-52), startTime: '17:00', endTime: '18:00', clientId: 900 });
 
   const rows = model.listForResource({ resourceId, date: inDays(-52) });

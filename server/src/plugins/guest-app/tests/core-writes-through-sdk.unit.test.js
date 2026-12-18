@@ -3,27 +3,14 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 const sdk = require('../../sdk');
 const { buildDemoPricing } = require('../demoPricing');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, property, insertRow } = require('../../../tests/testDb');
 
 function database() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, email TEXT);
-    CREATE TABLE pricing_rules (id INTEGER PRIMARY KEY, propertyId INTEGER, pricePerNight REAL);
-    INSERT INTO pricing_rules VALUES (1, 7, 120);
-    CREATE TABLE reservations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, clientId INTEGER, startDate TEXT, endDate TEXT, adults INTEGER, children INTEGER, teens INTEGER,
-      babies INTEGER, platform TEXT, totalPrice REAL, discountPercent REAL, finalPrice REAL, depositAmount REAL, balanceAmount REAL, depositDisabled INTEGER,
-      touristTaxTotal REAL, kind TEXT, checkInDone INTEGER, checkInTime TEXT, checkOutTime TEXT, singleBeds INTEGER, doubleBeds INTEGER, babyBeds INTEGER,
-      endOfStayComplementPaid INTEGER, cautionAmount REAL, balanceDueDate TEXT, balancePaid INTEGER, reservationNumber TEXT
-    );
-    CREATE TABLE reservation_nights (reservationId INTEGER, date TEXT, seasonLabel TEXT, pricingMode TEXT, price REAL);
-    CREATE TABLE reservation_history (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, eventType TEXT, changedFields TEXT);
-  `);
+  const db = testDb();
+  property(db, { id: 7 });
+  insertRow(db, 'pricing_rules', { id: 1, propertyId: 7, pricePerNight: 120 });
   return db;
 }
 

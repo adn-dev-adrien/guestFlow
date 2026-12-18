@@ -4,9 +4,17 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, reservation } = require('../../../tests/testDb');
 const sdk = require('../../sdk');
 
 function database() {
+  const db = testDb();
+  reservation(db, { id: 1, platformPayoutAmount: 100, platformCommissionAmount: 15, updatedAt: '2026-01-01 00:00:00' }); // date-literal-ok: fixture data written and read back, never compared with today
+  return db;
+}
+
+// legacy schema: the erasure and the copy migration work on the legacy `app_settings` columns, which the real table no longer carries in full (`qontoOrganizationSlug` is gone)
+function legacyDatabase() {
   const db = new Database(':memory:');
   shimReadViews(db);
   db.exec(`

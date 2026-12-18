@@ -1,25 +1,16 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { buildModel } = require('../planningCardsModel');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, property, client, reservation, insertRow } = require('../../../tests/testDb');
 
 // specs/resources/resource-hourly-scheduling.md §3.4 — one planning card per session of a showsPlanningCard resource.
 function makeDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, showsPlanningCard INTEGER DEFAULT 0);
-    CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT DEFAULT 'reservation', clientId INTEGER, propertyId INTEGER, icalOriginalSummary TEXT);
-    CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, sessions TEXT, PRIMARY KEY (reservationId, resourceId));
-  `);
-  db.prepare("INSERT INTO resources (id, name, showsPlanningCard) VALUES (1, 'Bain nordique', 1)").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte')").run();
-  db.prepare("INSERT INTO reservations (id, clientId, propertyId) VALUES (1, 1, 1)").run();
+  const db = testDb();
+  insertRow(db, 'resources', { id: 1, name: 'Bain nordique', showsPlanningCard: 1 });
+  const clientId = client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' });
+  const propertyId = property(db, { id: 1, name: 'Gîte' });
+  reservation(db, { id: 1, clientId, propertyId });
   return db;
 }
 

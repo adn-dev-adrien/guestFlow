@@ -7,22 +7,13 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { resetHourlyColumns, countHourlySettings } = require('../migrations');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, insertRow } = require('../../../tests/testDb');
 
 function db(rows) {
-  const d = new Database(':memory:');
-  shimReadViews(d);
-  d.exec(`CREATE TABLE resources (
-    id INTEGER PRIMARY KEY, name TEXT,
-    isComplex INTEGER DEFAULT 0, showsPlanningCard INTEGER DEFAULT 0, turnoverMinutes INTEGER DEFAULT 0,
-    hourlyEveningStart TEXT, hourlyEveningRate REAL DEFAULT 0, hourlyExternalDayRate REAL DEFAULT 0,
-    hourlyExternalEveningRate REAL DEFAULT 0, heatUpMinutes INTEGER DEFAULT 0, heatRetentionMinutes INTEGER DEFAULT 0
-  )`);
-  const insert = d.prepare('INSERT INTO resources (id, name) VALUES (?, ?)');
-  rows.forEach(([id, columns]) => {
-    insert.run(id, `r${id}`);
-    for (const [column, value] of Object.entries(columns)) d.prepare(`UPDATE resources SET ${column} = ? WHERE id = ?`).run(value, id);
-  });
+  const d = testDb();
+  // The resting state the purge resets to, written out: the real column defaults are not these.
+  const rest = { isComplex: 0, showsPlanningCard: 0, turnoverMinutes: 0, hourlyEveningStart: null, hourlyEveningRate: 0, hourlyExternalDayRate: 0, hourlyExternalEveningRate: 0, heatUpMinutes: 0, heatRetentionMinutes: 0 };
+  rows.forEach(([id, columns]) => insertRow(d, 'resources', { id, name: `r${id}`, ...rest, ...columns }));
   return d;
 }
 
