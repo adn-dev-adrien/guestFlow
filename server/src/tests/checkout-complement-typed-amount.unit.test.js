@@ -60,7 +60,7 @@ test('(6) not deferred: the stored adjustment is the typed amount, never under t
   assert.equal(ask({ row, auto: 50, eos: 30, floor: 12, typed: 10 }).derived, 12);
 });
 
-test('(7) end of stay settled apart (rule 22): the merged card holds the arrival part alone', () => {
+test('(7) end of stay settled apart (specs/sas/defer-arrival-complement-to-checkout.md rule 22): the merged card holds the arrival part alone', () => {
   const row = { ...DEFERRED, endOfStayComplementPaid: 1, endOfStayComplementPaidDate: '2026-12-01' };
   const { block, derived } = ask({ row, auto: 50, eos: 30, floor: 12, typed: 40 });
   assert.equal(block.endOfStayAmount, 0);
@@ -74,7 +74,7 @@ test('(8) cents: 99,99 typed on 7,77 of end of stay with a 12,34 floor stores 92
   assert.deepEqual(card(block), { autoAmount: 57.78, floor: 20.11, overrideTotal: 87.77 });
 });
 
-test('rule 34 — « only accommodation » refuses the adjustment while nothing is adjusted, with a 0,005 tolerance', () => {
+test('specs/sas/adjustable-complement-amounts.md rule 34 — « only accommodation » refuses the adjustment while nothing is adjusted, with a 0,005 tolerance', () => {
   const reason = (args) => adjustDisabledReasonOf(args);
   assert.equal(reason({ adjusted: false, autoAmount: 10, adjustment: { floor: 12, tax: 0 } }), ONLY_ACCOMMODATION);
   assert.equal(reason({ adjusted: false, autoAmount: 10, adjustment: { floor: 9.996, tax: 0 } }), ONLY_ACCOMMODATION);

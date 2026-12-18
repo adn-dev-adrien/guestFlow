@@ -44,7 +44,7 @@ const run = (dir, shard, env = {}) => {
   return spawnSync(process.execPath, [RUNNER, shard], { cwd: dir, encoding: 'utf8', env: e, timeout: 60000 });
 };
 
-test('rule 24: GUESTFLOW_TEST_CONCURRENCY replaces the package\'s concurrency', () => {
+test('specs/tech/server-test-isolation.md rule 24: GUESTFLOW_TEST_CONCURRENCY replaces the package\'s concurrency', () => {
   withBarrierPackage((dir) => {
     // The package pins 1: the barrier is crossed only if the override reached the runner.
     const wide = run(dir, '1/1', { GUESTFLOW_TEST_CONCURRENCY: '3' });
@@ -53,7 +53,7 @@ test('rule 24: GUESTFLOW_TEST_CONCURRENCY replaces the package\'s concurrency', 
   });
 });
 
-test('rule 24: a concurrency that is not a positive integer is refused before anything runs', () => {
+test('specs/tech/server-test-isolation.md rule 24: a concurrency that is not a positive integer is refused before anything runs', () => {
   withBarrierPackage((dir) => {
     for (const bad of ['0', '-2', 'x', '4 --test-only', '']) assert.equal(run(dir, '1/1', { GUESTFLOW_TEST_CONCURRENCY: bad }).status, 2, JSON.stringify(bad));
   });
