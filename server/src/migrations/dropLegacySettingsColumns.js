@@ -2,7 +2,7 @@
  * Drops the `app_settings` columns the plugins moved into their own settings (specs/tech/prune-run-migrations.md rules 15-17) and the
  * `legacy_settings_seen` table of the rollback resync. Runs once on a database that still has them; a fresh one never does.
  *
- * Refuses (nothing dropped, error logged, boot goes on) when a column holds a value its plugin has no key for: that value would be lost.
+ * Refuses (nothing dropped, error logged, boot goes on) when a column holds a value its plugin never took over: that value would be lost.
  */
 const migrationLedger = require('../db/migrationLedger');
 const { raiseSchemaFloor } = require('../db/schemaFloor');
@@ -38,12 +38,17 @@ const LEGACY_COLUMNS = [
     'qontoLastErrorCode', 'qontoLastErrorMessage', 'qontoLastErrorOrigin', 'qontoWebhookSubscriptionId', 'qontoWebhookCallbackUrl']),
 ];
 
+// The ledger name of the copy that moved a plugin's columns into its settings. Once it ran, the plugin's settings are the truth and a
+// missing key is a value the operator erased since (a disconnected Google account), not one that was never copied.
+const copyMarker = (pluginId) => (pluginId === 'google-calendar' || pluginId === 'weather-alerts'
+  ? 'plugin_settings_from_app_settings_v1' : `plugin:${pluginId}:settings_from_app_settings_v1`);
+
 const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
 
 // What the column holds when nobody ever wrote it: its DEFAULT, read from the table itself.
 const unwrittenValue = (dflt) => (dflt === null || dflt === 'NULL' ? '' : String(dflt).replace(/^'(.*)'$/, '$1'));
 
-/** The legacy columns this database still has whose value is not the default and has no key in its plugin's settings. */
+/** The legacy columns this database still has whose value is not the default, has no key in its plugin's settings and was never copied. */
 function columnsWithoutCopy(db, present) {
   const copied = hasTable(db, 'plugin_settings') ? db.prepare('SELECT 1 FROM plugin_settings WHERE plugin_id = ? AND key = ?') : null;
   const row = db.prepare('SELECT * FROM app_settings WHERE id = 1').get() || {};
@@ -52,7 +57,7 @@ function columnsWithoutCopy(db, present) {
     if (!info) return false;
     const value = row[column];
     if (value === null || value === undefined || String(value) === '' || String(value) === unwrittenValue(info.dflt_value)) return false;
-    return !(copied && copied.get(pluginId, key));
+    return !(copied && copied.get(pluginId, key)) && !migrationLedger.isRecorded(db, copyMarker(pluginId));
   }).map(([column]) => column);
 }
 

@@ -58,6 +58,7 @@ test('rule 17: a column holding a value with no copy in its plugin settings stop
   const db = productionDb();
   db.prepare("UPDATE app_settings SET googleCalendarId = 'cal-1', qontoClientId = 'cid' WHERE id = 1").run();
   db.prepare("INSERT INTO plugin_settings (plugin_id, key, value) VALUES ('google-calendar', 'calendarId', 'cal-1')").run();
+  db.prepare("DELETE FROM migrations WHERE name = 'plugin:online-payment:settings_from_app_settings_v1'").run();
 
   const { value, errors } = quiet(() => dropLegacySettingsColumns(db));
 
@@ -69,6 +70,13 @@ test('rule 17: a column holding a value with no copy in its plugin settings stop
 
   db.prepare("INSERT INTO plugin_settings (plugin_id, key, value) VALUES ('online-payment', 'qontoClientId', 'cid')").run();
   assert.equal(quiet(() => dropLegacySettingsColumns(db)).value.dropped, 56, 'once every value has its copy, the drop goes through');
+});
+
+test('rule 17: a key erased after the copy ran is no lost value — the copy marker in the ledger lets the drop through', () => {
+  const db = productionDb();
+  db.prepare("UPDATE app_settings SET googleOAuthRefreshTokenEncrypted = 'old-blob', qontoStagingTokenEncrypted = 'old' WHERE id = 1").run();
+  db.prepare("DELETE FROM plugin_settings WHERE (plugin_id = 'google-calendar' AND key = 'refreshToken') OR (plugin_id = 'online-payment' AND key = 'qontoStagingTokenEncrypted')").run();
+  assert.equal(quiet(() => dropLegacySettingsColumns(db)).value.dropped, 56);
 });
 
 test('rule 17: a column that holds its own default is no data, even without a key in the plugin settings', () => {

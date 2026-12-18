@@ -34,12 +34,6 @@ const listFiles = (dir, keep) => {
 
 const isTestFile = (p) => /\.test\.js$/.test(p) || p.split(path.sep).includes('tests');
 
-const domainFiles = (src, pattern) => {
-  const domains = path.join(src, 'domains');
-  if (!fs.existsSync(domains)) return [];
-  return fs.readdirSync(domains).flatMap((d) => listFiles(path.join(domains, d, 'models'), (p) => pattern.test(path.basename(p))));
-};
-
 const hashFiles = (files, src) => {
   const h = crypto.createHash('sha256');
   for (const f of [...new Set(files)].sort()) h.update(path.relative(src, f)).update('\0').update(fs.readFileSync(f)).update('\0');
@@ -54,8 +48,10 @@ function coreKey(src = SRC) {
     path.join(src, 'schema.sql'),
     ...listFiles(path.join(src, 'db'), () => true),
     ...listFiles(path.join(src, 'migrations'), () => true),
-    ...domainFiles(src, /^readViews\.js$/),
-    ...domainFiles(src, /Seed.*\.js$/),
+    // bootstrap reaches schema-shaping modules all over the domains (standalone sales tables, triggers, default templates): hash them all.
+    ...listFiles(path.join(src, 'domains'), (p) => !isTestFile(p)),
+    ...listFiles(path.join(src, 'shared'), (p) => !isTestFile(p)),
+    ...listFiles(path.join(src, 'plugins', 'hostSupport'), (p) => !isTestFile(p)),
     path.join(src, 'tests', 'testDb.js'),
   ].filter((f) => fs.existsSync(f));
   const key = hashFiles(files, src);

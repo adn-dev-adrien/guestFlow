@@ -213,7 +213,8 @@ the first migration). Tag = first `v4.*` tag containing the commit that introduc
     (`bootstrap` already drops them first), and records `legacy_settings_columns_dropped_v1`.
 16. That step **raises the schema floor** to the running core version in the same transaction (self-update rule 57):
     an older release's `read_app_settings` view names the dropped columns and could not boot.
-17. Before dropping, the step checks that every non-empty legacy column has its key in `plugin_settings`; a column
+17. Before dropping, the step checks that every non-empty legacy column has its key in `plugin_settings`, or that its
+    plugin's copy is in the ledger (the key was then erased since, e.g. a disconnected Google account); a column
     holding a value with no copy aborts the step (nothing dropped, error logged, boot goes on) rather than lose it.
 18. Each plugin's own default equals the value its erasure used to write back (website-booking
     `requireTermsAcceptance` `'1'`, neat `staging`, accounting-export `DEFAULTS`, online-payment empty): a fresh
@@ -355,7 +356,7 @@ Counts measured from the test titles on `b3b5b9743`; the PR body states the exac
 - [x] `server/src/tests/price-gate*.unit.test.js` stay green with the moved backfill — rule 13.
 
 ### Lot C
-- [x] Added `server/src/tests/drop-legacy-settings-columns.unit.test.js`, 5 tests: columns and table dropped
+- [x] Added `server/src/tests/drop-legacy-settings-columns.unit.test.js`, 6 tests: columns and table dropped
       once, floor raised; a value without its copy stops the drop; a column holding its default is no data; a second boot
       does nothing; the production boot runs the drop and a fresh install has none of the columns (rule 18: each plugin's
       own default is covered by its own suite).
