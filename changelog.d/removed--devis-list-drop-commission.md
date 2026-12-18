@@ -1,0 +1,1 @@
+- `GET /api/devis` rows no longer carry `acompteCommissionAmount` and `platformCommissionAmount`: a quote is direct-channel and no reader used them.

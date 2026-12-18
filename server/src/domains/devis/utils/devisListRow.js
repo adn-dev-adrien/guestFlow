@@ -9,6 +9,7 @@
  *     it; the quote fiche keeps the full origin (specs/site/site-traffic-analytics.md rule 19).
  *   - `expired` / `extendable` — a quote past its validity reads « Périmé » in the list, and its PDF
  *     is only downloaded after a confirmation (rule 21).
+ *   - no platform commission — a quote is direct-channel: the two commission columns are dropped.
  *
  * Pure.
  */
@@ -18,8 +19,9 @@ const { isDevisExpired, isDevisExtendable } = require('../../pricing/utils/devis
 
 function devisListRow(row, todayIso) {
   const origin = row && row.attributionChannel ? originDisplay(row) : { originLabel: null, originDetail: null };
+  const { acompteCommissionAmount, platformCommissionAmount, ...rest } = row || {};
   return {
-    ...row,
+    ...rest,
     ...origin,
     totalTtc: roundMoney(Number(row?.finalPrice || 0) + Number(row?.touristTaxTotal || 0)),
     // A converted quote is a reservation now: never « Périmé ».
