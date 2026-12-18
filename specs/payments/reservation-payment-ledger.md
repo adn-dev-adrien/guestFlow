@@ -572,8 +572,8 @@ captions and the platform cascade labels the live card has.
 
 50. **One summary, two sources.** When rule 45 shows the stored figures they render through the same
     `PricingSummary` component as the live quote — same sections in the same order, same labels, same
-    row components and typography: « Prix hébergement » (with « Détail (N nuits) » when the stored
-    nightly lines add up), « OPTIONS » with each stored option, custom option and resource line by name
+    row components and typography: « Prix hébergement » (opening its detail when the stored
+    nightly lines add up, rules 78-79), « OPTIONS » with each stored option, custom option and resource line by name
     (quantity caption, « Comprise » / « Offert » state, struck amount when offered), « Taxe de séjour »
     with its collection caption, Total HT / TVA, « Total du séjour », the platform cascade (« Commission
     acompte / solde », « Versement plateforme »), « Total perçu sur le séjour », the échéances with
@@ -593,8 +593,8 @@ captions and the platform cascade labels the live card has.
     specified a separate `lines[]` shape and a `lines` field on the live quote; the live rows need the ids,
     the split between what was paid and what was added since and the scheduling captions that `lines`
     does not carry, so the stored rows are shaped as `optionLines` instead and the live quote is
-    unchanged. Not itemised in the stored mode: the extra-guest surcharge (saved inside the
-    accommodation)._
+    unchanged. The extra-guest surcharge saved inside the accommodation is itemised in the accommodation
+    detail since 2026-12-18 (rule 78)._
 52. **Read-only while stored.** In stored mode the per-line controls (« Offrir », « compl. », « Recalculer
     la taxe de séjour », « Afficher détail » of the tax) are not rendered — a value shown as stored is
     never edited in place. Any change to the fiche brings the live summary back (rule 45 unchanged).
@@ -930,6 +930,31 @@ tariff would fire on every platform stay (the brut is grossed up by the commissi
     percent or half the sale (stay #22201: payout typed 103,94 instead of 1 103,94 booked 1 118,06 of commission). Test:
     `server/src/tests/platform-duplicate-set-aside.unit.test.js`.
 
+### 3.14 Owner, 2026-12-18 (stay 202611001) — the accommodation detail adds up to the price shown
+
+The stored summary of 202611001 printed « Prix hébergement 1 473,00 € » and its « Détail » listed 972 + 451 = 1 423 €: the
+50 € of the 11th guest (10 included, 25 €/night × 2 nights) are saved inside the accommodation (rule 51's note) and were
+shown nowhere. The block also spread over two lines (« Détail (2 nuits) » under the amount, then the coverage caption).
+
+78. **The accommodation detail adds up.** The server sends, with the live quote and with the stored summary,
+    `accommodationDetail: { lines: [{ kind, label, detail?, amount }], total }`: one `night` line per night
+    (« Nuit 1 · jeu. 24/12 · Noël »), then, when the extra-guest surcharge is inside the price « Prix hébergement » shows
+    (the stored mode), one `extraGuests` line « Voyageur supplémentaire » with « k × 25 € × 2 nuits » (the extra-guest facts
+    of the stay's tariff snapshot, `extraGuestFactsOf`; « Voyageurs supplémentaires » for k > 1), only when those facts
+    exist and k × unit × nights fits inside the gap — a gap is never named an extra guest by inference. Whatever is left
+    between the lines and the price shown (a negotiated, platform or discounted price, either sign) is one `adjustment`
+    line « Ajustement du prix ». `total` = the price « Prix hébergement » shows (stored: the saved accommodation; live:
+    `accommodationAdjustedPrice`), so the lines always sum to it. The live mode keeps its « Surcoût voyageurs » row
+    (offer toggle) and lists no `extraGuests` line in the detail. The fold renders the lines
+    then a « Total » row, every amount aligned right; the client adds nothing. No detail (nights that do not add up,
+    rule 51) → no toggle, as today.
+79. **One line, a label that opens** _(choice A of `docs/specs/2026-12-18-fiche-detail-hebergement-complement.html`)_.
+    « Prix hébergement › » is the toggle (a button holding label and chevron, `aria-expanded`; the chevron
+    turns 90° when open, no motion under `prefers-reduced-motion`; its 44 px touch target is the shared `touchHitArea`, so the row stays text-high), the amount on the same row at the right. Below, one
+    caption: « 2 nuits » followed, when a payment covers the line, by the coverage words of `CoverageFrame`
+    (« 2 nuits · 1 423,00 € sur 1 473,00 € · Solde · 03/11 »). The former « Détail (N nuits) » link is removed. Without
+    a detail the label is plain text, the caption unchanged. Mobile: same layout; the caption wraps, the amount never does.
+
 ## 4. Architecture
 
 > **Fat backend, thin frontend.** The rows, their states, the editable ranges, the refusals, the
@@ -1146,6 +1171,8 @@ summary page (normal direct · normal platform · misconfigured platform, panel 
 ## 7. Test plan
 
 ### Server unit tests (99)
+
+- `server/src/tests/accommodationDetail.unit.test.js` (C): rule 78 — stored 202611001-like stay (2 nights, 11 guests, 10 included, 25 €/night): lines 972 + 451 + « Voyageur supplémentaire · 1 × 25 € × 2 nuits » 50, total 1 473; two extra guests; a gap the tariff does not explain → « Ajustement du prix » (above, below, beside an extra guest); live quote lists nights only, total = `accommodationAdjustedPrice`, a negotiated price ends on the adjustment; stored nights that do not add up → no detail (8 tests).
 - [x] **Audit R39 (2026-11-10)** `plugins/sas/tests/sas-caution-receipt-frozen.unit.test.js` (3) — rule 71: a caution received at 500 € keeps 500 € (and its dates, its return) when a stale arrival SAS answers « perçue » after the property's caution moved; the flip still freezes the property's caution of that moment, dated today. `plugins/sas/tests/sas-flag-input-shape.unit.test.js` (7) — rule 72: the auditor's two repros; every arrival and departure tick of another shape (`"false"`, `"true"`, `"0"`, `"1"`, `''`, `null`, 2, −1, `{}`, `[]`, `[true]`) refused with its field, preview and commit, nothing written; the lines' `offered`; reception held to it, its dropped `stayPaid` still dropped; `1` / `0` as `true` / `false`, an absent tick untouched. All but one red before the change.
 - [x] **Review of PR #939 (2026-11-03)** `tests/caution-return-before-undated-receipt.unit.test.js` (3) — rule 12, reading of 2026-11-03: received and returned in one PATCH without a receipt date, a return before today refused with nothing written (absent, `''` and `null` receipt dates); both stamped today when the return is today or undated; a dated or stored receipt still judged on its own date.
 - [x] **Audit R20-M1 (2026-11-03)** `tests/payment-mark-input-shape.unit.test.js` (10) — rule 66: a suffixed paid date stored as the judged day on the six marks; a non-string date refused with nothing written; a « caisse interne » complement's date judged; a date sent back as stored keeps the stored value; a date beside an unticked complement never re-dates it; a note re-dated with an array refused and kept in the journal; no return date without the return; string / null / out-of-range flags refused on the eight flags and the notes' `cash`; `1` / `0` behave as `true` / `false`.
@@ -1204,6 +1231,8 @@ summary page (normal direct · normal platform · misconfigured platform, panel 
   that day still raise the alert, a manual change at 00:10 the next day still silences it.
 
 ### Client (Vitest)
+
+- `client/src/components/__tests__/PricingSummary.accommodation-detail.test.jsx` (C): rule 79 — the label is the toggle (`aria-expanded`), one caption « 2 nuits · <coverage> », the fold lists the server lines and « Total » with amounts in their own right-aligned cell; no detail → plain label.
 - [x] `LedgerList.rendering.test.jsx` (8), `LedgerAmountEditor.refusals.test.jsx` (6),
   `FinanceSection.ledger.test.jsx` (19: locked amounts, confirmation per row type, stored-amount line,
   form-level refusal, server date label, focus return).

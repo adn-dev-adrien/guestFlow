@@ -139,7 +139,6 @@ export function useFicheState(ctx) {
   // specs/plugins/plugins-phase-3c-hourly-resources.md rule 18 — the resources this stay carries that the
   // catalogue now hides (sold by the hour, plugin off), drawn read-only beside the others.
   const [frozenResources, setFrozenResources] = useState([]);
-  const [nightlyBreakdown, setNightlyBreakdown] = useState([]);
   const [pricingQuote, setPricingQuote] = useState(null);
   const pricingQuoteRef = useRef(null);
   // Loop t24 S24-3 (specs/plugins/plugins-phase-1-sdk.md rule 54 reading) — a live quote that fails: its reason with « Réessayer », the finance
@@ -416,7 +415,7 @@ export function useFicheState(ctx) {
     setStoredLedger, setStoredHeadline, setStoredSummary, setStoredDepositDisabledLockedReason, setGeneralDepositOff,
     setMidStayNoteLocks, setStoredTaxInComplementLockedReason, setConvertToDevisLockedReason, setInstallmentPlan, setQuotePaymentOffer,
     setIsIcalImportedBlankPrice, setIsIcalSource, setUseCurrentPricing, frozenOptionUnitByQuantityRef,
-    savedCustomKeysRef, frozenResourceUnitByQuantityRef, setDevisValidity, setNightlyBreakdown,
+    savedCustomKeysRef, frozenResourceUnitByQuantityRef, setDevisValidity,
     applyPropertyDefaultsAsync, setInitError, setRereading, reloadToken, beginResourcesRequest, availabilityKey,
     setAvailableResources, excludeReservationIdForDevis, beginBabyBedRequest, babyBedKey, setBabyBedAvailability,
     beginClientSearch, setClients, selectedClient, clientSearchOpen, clientSearch, setSelectedClient, clients,
@@ -433,7 +432,7 @@ export function useFicheState(ctx) {
     frozenResources, setMidStayNoteOpen, barActions, setBarDialogKey, setEmailSendOpen, setRestoring, setSettingAside,
     setConfirmSetAside, propertyOptionGroups, miniCalendarStart, refundHost, midStayNoteOpen, refundRegister,
     refundDialogOpen, installmentPlan, quotePaymentOffer, storedDepositDisabledLockedReason, generalDepositOff,
-    taxInComplementLockedReason, midStayNoteLocks, pluginBlocks, setPluginBlock, propertyChoices, nightlyBreakdown,
+    taxInComplementLockedReason, midStayNoteLocks, pluginBlocks, setPluginBlock, propertyChoices,
     isIcalSource, datesTaken, barDialogKey, stayRefusal, historyLoading, restoring, settingAside, confirmSetAside,
     compositionRequest, setClientSearch, cgvBlock, storedSaleDetail, setPanelWriting, setQuoteRetry, setRefundHost,
     createClientOpen, newClient, emailSendOpen, cancelDialogOpen, cancelBusy,

@@ -140,7 +140,7 @@ test('la carte de fin de séjour rend le devis live, pas seulement le montant st
     },
     form: { ...FUTURE, complementPaid: true, endOfStayComplementAmount: 0, endOfStayComplementAmountAuto: 0 },
   });
-  expect(screen.getByText(/Petit déjeuner : 30,00 €/)).toBeInTheDocument();
+  expect(screen.getByText(/Petit déjeuner/).parentElement).toHaveTextContent(/30,00 €/);
   expect(screen.getByText(/Calcul auto \(30,00 €\)/)).toBeInTheDocument();
 });
 
@@ -173,8 +173,8 @@ test('la carte fusionnée préfère le bloc live du devis au bloc stocké', asyn
       },
     },
   });
-  expect(screen.getByText(/Le repas des trappeurs : 75,00 €/)).toBeInTheDocument();
-  expect(screen.queryByText(/Le repas des trappeurs : 100,00 €/)).not.toBeInTheDocument();
+  expect(screen.getByText(/Le repas des trappeurs/).parentElement).toHaveTextContent(/75,00 €/);
+  expect(screen.getByText(/Le repas des trappeurs/).parentElement).not.toHaveTextContent(/100,00/);
 });
 
 // specs/sas/adjustable-complement-amounts.md rule 29 — complément d'arrivée reporté au check-out : la
@@ -247,6 +247,6 @@ test('règle 19 — la ligne d’ajustement se lit dans les lignes de la carte, 
     },
   });
 
-  expect(screen.getByText(/Ménage de fin de séjour : 80,00 €/)).toBeInTheDocument();
-  expect(screen.getByText(/Ajustement : -10,00 €/)).toBeInTheDocument();
+  expect(screen.getByText(/Ménage de fin de séjour/).parentElement).toHaveTextContent(/80,00 €/);
+  expect(screen.getByText('Ajustement').parentElement).toHaveTextContent(/-10,00 €/);
 });

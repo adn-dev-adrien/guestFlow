@@ -86,7 +86,7 @@ needed, chases each remaining installment by itself.
    their token labels, fiche card, expected receipts, home page, ledger, links), even with the general acompte off; the
    ones between are « 2e échéance » … (EN: « Deposit », « Balance », « 2nd instalment » …). This holds for every plan,
    2 to 12 installments, born from a devis or from the fiche. The name is derived from the installment's number and the
-   plan's count by one server helper, never stored. *(Amended 2026-12-17, Adrien: the last one was « 3e échéance ».)* It is what holds the dates: the PDF and mails say it once, in the one sentence of
+   plan's count by one server helper, never stored. *(Amended 2026-12-17, Adrien: the last one was « 3e échéance ».)* **Exception — the installment mails** (installment request, upcoming notice, overdue reminder: `installmentLabel` and `installmentSchedule`) name the first one « échéance 1 » (EN « instalment 1 »), never « acompte »; the last stays « solde ». *(Amended 2026-12-18, Adrien.)* It is what holds the dates: the PDF and mails say it once, in the one sentence of
    [deposit-blocks-the-dates.md](deposit-blocks-the-dates.md) rule 28 (« Tant que l'acompte n'est pas réglé, vos dates ne sont pas bloquées… »).
 9. The same date rule replaces `direct-installments` rule 10 for a plan created from the fiche: anchor `A`
    = the creation day, the N−1 other installments at `A + round(k·T/N)`. Count still editable 2–12.

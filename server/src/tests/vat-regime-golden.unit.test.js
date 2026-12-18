@@ -28,6 +28,8 @@
 // nothing else moved: checked key by key).
 // On 2026-11-13 for `pdf/201` and `pdf/202`: the devis gains its « Récapitulatif TVA » table (pricing-components.md rule 15,
 // D12, approved by Adrien), no amount moved.
+// On 2026-12-18 for `fiche/101..109`: the stored summary gains `accommodationDetail` (specs/payments/reservation-payment-ledger.md rule 78,
+// additive, nothing else moved: checked key by key with that field removed).
 // On 2026-11-15 for the 13 captures that carry a stay row: the row gains `readsSaleLines: 0` (pricing-components.md rules 31, 61, 63, 91,
 // owner reading of 2026-11-15, approved by Adrien), additive, no amount moved: checked key by key.
 // On 2026-11-26 for `finance/summary/*`: the summary loses `totalPending` and `totalPendingHt` (computed, read by no client;

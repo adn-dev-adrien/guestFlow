@@ -66,4 +66,4 @@ function complementGapBasisOf(db, reservation) {
   });
 }
 
-module.exports = { complementGapBasisOf };
+module.exports = { complementGapBasisOf, parseTariff };

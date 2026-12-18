@@ -122,6 +122,19 @@ inchangée ».
     of its own kind so it is never taken for the auto-gap (`gapTax`, « Complément de taxe de séjour »): the sale detail's e-mail path lists it with the rest, once, and the gap lines never carry it; its `bucket` is the books' poste, or `postes` (`{ tax, accommodation }`) when
     the books split that one line (a plan partly frozen under the proportional rule).
 
+### 3.2 The fiche's preview reads the custom lines' contributions _(owner, 2026-12-18, stay 202611001)_
+
+13. **A stored stay's preview prices its custom lines with their contributions.** The fiche's quote
+    (`POST /reservations/calculate-price` with a `reservationId`) carries onto the posted custom lines the acompte
+    and solde contributions their stored rows hold (`carryStoredCustomContribs`, the save's own function, after the
+    numbering of repeated labels), whatever the request says. Without them a custom line paid in the solde read as
+    wholly due, the parts exceeded the gap (rule 2) and the fiche showed one « Complément d'arrivée » line: on
+    202611001 the « Option chambre supplémentaire » (130 €, paid on 03/11) turned 60,40 € into 190,40 € of parts.
+    A new stay (no `reservationId`) has no stored line: nothing is carried.
+14. **Amounts aligned right.** In the complement row's « Détail » fold (`ComplementDetail`) each line is
+    label (with its `detail`) on the left and amount on the right, on one row; on `xs` the label wraps and the amount
+    stays on the right, never under it.
+
 **Edge cases:**
 - Gap and lines forced to the complement together → the forced lines are listed as today, then the gap lines.
 - Closed installment plan (« Reste de l'échéancier », rule 58) → split by rules 11-12 (tax part, stay part); not mixed with the auto-gap lines.
@@ -157,6 +170,7 @@ consumers, so `pricing`, `reservations` and `emails` import it downward.
 | `models/` | `server/src/domains/reservations/models/reservationsDetailsModel.js` | T | Attaches `complementGapBasis` and, for a closed plan that carries tax, `installmentsBookedTaxCents` (through the payment ledger port) to the loaded stay; `complementAdjustment` floor and ventilation follow the itemised lines (rule 7) |
 | `models/` | `server/src/domains/reservations/models/reservationsExtrasModel.js` | T | `syncComplementAllocation` and `complementAdjustmentFloor` itemise against the auto amount (rule 7) |
 | `utils/` | `server/src/domains/reservations/utils/checkoutComplement.js` | T | The merged check-out complement keeps the gap lines' `kind` and `detail` |
+| `controllers/` | `server/src/domains/reservations/controllers/reservationsQuoteController.js` | T | The preview of a stored stay carries the stored custom lines' contributions (rule 13) |
 | `utils/` | `server/src/domains/reservations/utils/complementAllocation.js` | T | `POSTE_BY_KIND` knows the gap line kinds (`gapAccommodation`, `gapOption`, `gapResource`, `gapTax`) |
 | `utils/` | `server/src/domains/reservations/utils/complementPaidSplit.js` | T | `contribSplit` delegates to the pure function — output unchanged (rule 8) |
 | `utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | Localised labels/detail of the new kinds |
@@ -227,18 +241,19 @@ Complément d'arrivée                          60,40 €
   Complément de taxe de séjour · 1,20 € × 1 adulte × 2 nuits   2,40 €
 ```
 
-Mobile: one line per item, label wraps above the amount as `ComplementDetail` already does on `xs`; no new control.
+Each line is label left, amount right (rule 14). Mobile: the label wraps on its side, the amount stays right; no new control.
 Interactive summary: `docs/specs/arrival-complement-gap-lines.html`.
 
 ## 7. Test plan
 
 ### Server unit tests
+- `server/src/tests/quotePreviewCustomContribs.unit.test.js` (C): rule 13 — a stored stay whose solde paid a custom line, a guest and a linen added since: the preview's `complementDetailLines` are the gap lines (50 + 8 + 2,40), not one « Complément d'arrivée » line; a new stay posts no contribution.
 - `server/src/tests/complementGapLines.unit.test.js` (C, 17 tests): case 202611001 (50 + 8 + 2,40); unexplained rest kept as
   « Complément d'arrivée »; gap below the lines → single line; offered line ignored; line routed to complement not
   counted twice; mid-stay part excluded; label rules 3-5 (exact and non-exact divisions).
 - `server/src/tests/arrivalComplementGapReaders.unit.test.js` (C, 13 tests, on the real schema: acompte and solde paid, a 3rd guest, linen and tax): engine `complementDetailLines`, `saleDetail`,
   `arrivalComplementDetailFromReservation` and `complementAdjustment` give the same lines and the floor of rule 7.
-- Client: `FinanceSection.gap-lines.test.jsx` (2), `SaleDetailList.gap-detail.test.jsx` (2), `ReservationSasDialog.gap-lines.test.jsx` (1).
+- Client: `FinanceSection.gap-lines.test.jsx` (2), `FinanceSection.complement-detail-amounts.test.jsx` (rule 14: label and amount in two cells of one row), `SaleDetailList.gap-detail.test.jsx` (2), `ReservationSasDialog.gap-lines.test.jsx` (1).
 - Proof on a fresh prod copy: `computeComplementPaidSplit` identical for every stay before/after (rule 8); list of
   stays whose display changes.
 
@@ -275,4 +290,5 @@ None.
 - Q1 — accommodation label: « Voyageur supplémentaire · k × prix × nuits » when exact, else « Hébergement · écart avec le solde réglé » (rule 3).
 - Q2 — every stay whose complement is not collected yet, old stays included (rule 9).
 - Q3 — units shown when the division is exact (rules 4-5).
+- 2026-12-18 — the fiche's preview lost the custom lines' contributions (rule 13); amounts aligned right in the fold (rule 14).
 - Remark — the detail shows in the fiche's « Détail » fold and in the arrival SAS complement detail (rule 6).
