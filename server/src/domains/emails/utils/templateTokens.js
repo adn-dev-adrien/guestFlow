@@ -138,7 +138,7 @@ const VARIABLES = Object.freeze([
   { name: 'quoteInstallmentsSchedule', label: 'Paiement en plusieurs fois : toutes les échéances (une ligne chacune)', in: ['quote'] },
   { name: 'paymentAmount', label: 'Montant demandé', in: ['payment', 'outside'], templates: ['visit_payment_request'] },
   { name: 'installmentNumber', label: 'N° de l’échéance', in: ['payment'] },
-  { name: 'installmentLabel', label: 'Nom de l’échéance (« acompte », « échéance 2 »)', in: ['payment'] },
+  { name: 'installmentLabel', label: 'Nom de l’échéance (« échéance 1 », « solde »)', in: ['payment'] },
   { name: 'installmentCount', label: 'Nombre d’échéances', in: ['payment'] },
   { name: 'installmentAmount', label: 'Montant de l’échéance', in: ['payment'] },
   { name: 'installmentDueDate', label: 'Date de l’échéance', in: ['payment'] },
