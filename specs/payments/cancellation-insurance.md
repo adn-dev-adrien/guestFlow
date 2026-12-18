@@ -222,7 +222,8 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
         "priceType": "percent_of_stay",
         "percent": 4,                        // null for a fixed-price insurance
         "price": 4,
-        "priceLabel": "4 % du montant du séjour"   // server-computed, rendered as-is
+        "priceLabel": "4 % du montant du séjour",  // server-computed, rendered as-is
+        "documentsUrl": null                  // the insurer's information notice, when the pricing plugin's offer carries one
       }
     }
     ```
@@ -237,7 +238,7 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
       "selected": false      // is it in the quoted options?
     }
     ```
-    `null` when unconfigured. The amount comes from the same engine helper as the billed line — the
+    `null` when unconfigured. With a processor's `offer()` (`specs/plugins/meetch-cancellation-insurance.md` rule 12), the blocks of rules 18 and 19 state `priceType: "percent_of_stay"`, the offer's total `percent`, the percentage `priceLabel` (« 6,5 % du montant du séjour ») instead of « Tarif calculé pour vos dates de séjour », and `documentsUrl`; the site links it as « Notice d'information ». The amount comes from the same engine helper as the billed line — the
     preview and the invoice can never diverge.
 20. `POST /public/v1/booking-requests` is **unchanged**: the insurance travels as a normal
     `options: [{ optionId, quantity: 1 }]` entry and is priced by the engine server-side. No new

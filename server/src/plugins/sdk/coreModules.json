@@ -498,6 +498,7 @@
     "buildQuoteSnapshot",
     "declared",
     "dynamicInsurance",
+    "insuranceOffer",
     "insuranceOffered",
     "livePrice",
     "snapshotFor",

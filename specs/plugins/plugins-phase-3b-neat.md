@@ -102,6 +102,7 @@ arrives.
    | `isReady()` | configured and usable; false = treated as no processor |
    | `priceSync(snapshot)` | `{ cancellationInsurancePrice } \| null`, synchronous, no network (cache only) |
    | `priceLive(snapshot)` | `Promise<{ cancellationInsurancePrice } \| null>`, may call the outside (and warm the cache) |
+   | `offer()` | optional: `{ percent, documentsUrl } \| null`, what the public block shows before the dates (the insurance as a percentage of the stay and the link to its information notice); read by `quotePostProcessors.insuranceOffer()`, only from a ready processor, never throws (`specs/plugins/meetch-cancellation-insurance.md` rule 12) |
 
    - `snapshot` is the stay snapshot the core builds today: `startDate`, `endDate`, `nights`, `guests`,
      `accommodationAmount`, `insuranceAmount` (0), `totalAmount` (insurance excluded), `propertyName`,

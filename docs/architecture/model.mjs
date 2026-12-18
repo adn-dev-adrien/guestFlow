@@ -274,6 +274,7 @@ const pluginDefs = [
   ['guest-app', 'Guest app server', 'Server side of the guest stay app and the studio: booklet, bath, heating, orders, gate, media.'],
   ['hourly-resources', 'Hourly resources', 'Bookable sessions (hot tub): availability, sessions, pricing, SAS steps, push reminders.'],
   ['linen', 'Linen & laundry', 'Linen stock, laundry weekday, bed linen adequacy.'],
+  ['meetch', 'Meetch', 'Meetch Premium cancellation insurance: guest price from Meetch\'s premium plus a resale margin, subscription once the stay is paid.'],
   ['neat', 'Neat', 'Insurance cancellation offer integration.'],
   ['online-payment', 'Online payment', 'Qonto and Mollie payment links, webhook, poll job, reconciliation and invoices.'],
   ['promo-codes', 'Promo codes', 'Promotional codes and their rules.'],

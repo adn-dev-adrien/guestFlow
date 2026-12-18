@@ -131,7 +131,7 @@ test('the dropped columns are no longer what a line is resolved from (rule 21)',
 function buildController({ captures, insurance = null, options = [{ id: 7 }] }) {
   return withMocks({
     '../../database': { prepare: () => ({ get: () => ({ name: 'La Granja' }) }) },
-    '../../domains/catalogue/utils/quotePostProcessors': { dynamicInsurance: () => false, livePrice: async () => null },
+    '../../domains/catalogue/utils/quotePostProcessors': { dynamicInsurance: () => false, insuranceOffer: () => null, livePrice: async () => null },
     '../../domains/pricing/utils/pricing': {
       calculateReservationQuote: () => engineQuote(),
       computePercentOfStayAmount: () => 0,

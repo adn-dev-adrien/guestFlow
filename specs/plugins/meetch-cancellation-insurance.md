@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/meetch-cancellation-insurance` _(Claude-managed)_ |
 | **Created** | 2026-12-18 |
 | **Author** | Adrien |
@@ -73,8 +73,8 @@ is subscribed at Meetch without any manual step once the stay is paid.
    plugin card says « identifiants manquants » (setup status). The insurance option then behaves as it does
    today with an unready processor (static tariff of Réglages › Options, hidden while that tariff is 0).
 4. **« Tester la connexion »** calls `GET /products` with the typed (or stored) key and environment and lists
-   the products (title, insurer, policy number). 401/403 → « Clé refusée par Meetch. »; timeout or network →
-   « Meetch ne répond pas. ». Deleted products (`deleted: true`) are not listed.
+   the products (title, insurer, policy number). 401/403 → « Clé refusée par Meetch. » (answered `422`, never `401`: the app logs the operator out on a `401` of its own API); timeout or network →
+   « Meetch ne répond pas. » (`502`). Deleted products (`deleted: true`) are not listed.
 5. **The rate is measured, never typed.** When a product is selected (and on every « Tester la connexion »
    while one is selected), the server calls `pricing/compute` for a reference amount of 1 000 € and stores
    `meetchRatePercent = price / 10` (2 decimals) with the date. It is the figure the card displays; the amount
@@ -127,7 +127,7 @@ is subscribed at Meetch without any manual step once the stay is paid.
     | `order_amount` | insured amount (rule 8) at subscription time |
     | `insurance_amount` | Meetch's premium for that amount (`pricing/compute`, live — never the cache) |
     | `buyer_firstname`, `buyer_lastname`, `buyer_email` | the client's (required) |
-    | `buyer_phone`, `buyer_address`, `buyer_zipcode`, `buyer_city`, `buyer_country` | the client's when known |
+    | `buyer_phone`, `buyer_address`, `buyer_zipcode`, `buyer_city` | the client's when known (the client has no country: `buyer_country` is not sent) |
     | `items[0]` | `number` = reservation number, `label` and `event_name` = property name, `price` = insured amount, `insurance_amount` = premium, `event_date_start` / `event_date_end` = arrival / departure, `event_country` = `FR`, `holder_name` = client name, `quantity` = 1 |
 
     `insurance_amount` is **Meetch's premium, not the guest price**: the margin is the operator's and Meetch
@@ -137,7 +137,8 @@ is subscribed at Meetch without any manual step once the stay is paid.
     duplicate `order_reference` → the job looks the subscription up (`GET /subscriptions?order_reference=`) and
     adopts it: a retry never creates a second policy. Timeout, network, 429, 5xx → `failed` kind `transient`,
     retried with the Neat back-off (5 min, 30 min, 2 h, then every 6 h); other 4xx → kind `refused`, no
-    automatic retry, Meetch's message kept. A failed job whose stay no longer qualifies is abandoned.
+    automatic retry (« Réessayer maintenant » runs it again), Meetch's message kept. A `data` failure is retried on
+    the same ladder (no call is made; the operator may have fixed the client). A failed job whose stay no longer qualifies is abandoned.
 17. **Failure is told once**: a push on the plugin's channel « Souscriptions Meetch » at the first failure of a
     job, not at each retry.
 18. **Dates changed on an active subscription** → `PUT /subscriptions/{reference}` with the full item and its
@@ -150,7 +151,7 @@ is subscribed at Meetch without any manual step once the stay is paid.
     while `active`** → the fiche warns « Ligne retirée, police Meetch toujours active ».
 21. **« Annuler chez Meetch »** is a confirmed manual act (`DELETE /subscriptions/{reference}`), for a booking
     error or a full refund by the operator; → `cancelled`. Disabled on a locked fiche, like « Réessayer
-    maintenant ».
+    maintenant »: server side, a stay whose arrival is today or past answers `409`.
 
 ### 3.4 Reservation fiche and website
 
@@ -179,8 +180,8 @@ is subscribed at Meetch without any manual step once the stay is paid.
   ahead.
 - Environment switched with jobs pending → the pending jobs of the other environment are left as they are and
   never run.
-- `neat` and `meetch` both live → the core keeps a single processor (the first declared); not supported, the
-  Meetch card warns « Un autre plugin d'assurance est actif. ».
+- `neat` and `meetch` both live → not supported: the SDK refuses a second declaration of the quote post-processor
+  (« already declared by neat »), so the second plugin does not register.
 
 ---
 
@@ -196,33 +197,41 @@ client-side computation is the live preview of `meetchRatePercent + marginPoints
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin | `server/src/plugins/meetch/manifest.json` (planned) | C | Identity, surfaces, changelog |
-| plugin | `server/src/plugins/meetch/index.js` (planned) | C | `register`: migrations, settings, setup status, post-processor, push channel, mount, fiche block, job, events, data purge |
-| plugin | `server/src/plugins/meetch/settingsStore.js` (planned) | C | Declared keys, `config()`, `upsert()` |
-| plugin | `server/src/plugins/meetch/migrations.js` (planned) | C | `meetch_subscriptions`, `meetch_price_cache` |
-| plugin | `server/src/plugins/meetch/client.js` (planned) | C | HTTP client: bearer auth, base per environment, 5 s timeout, `listProducts`, `computePricing`, `createSubscription`, `findByOrderReference`, `updateSubscription`, `cancelSubscription`; errors carry `status` and Meetch's code |
-| plugin | `server/src/plugins/meetch/pricing.js` (planned) | C | `guestPrice`, `totalPercent`, cache ladder, breaker, the processor (`isReady`, `priceSync`, `priceLive`, `offer`) |
-| plugin | `server/src/plugins/meetch/subscriptionPayload.js` (planned) | C | Pure: reservation + client → Meetch subscription body; data refusals |
-| plugin | `server/src/plugins/meetch/subscriptionRunner.js` (planned) | C | Scan, qualify, subscribe, adopt, back-off, date update |
-| plugin | `server/src/plugins/meetch/subscriptionsModel.js` (planned) | C | SQL of the two tables; reads of core data through the published read views |
-| plugin | `server/src/plugins/meetch/controller.js` (planned) | C | Settings, test connection, product selection, fiche block, retry, cancel |
-| plugin | `server/src/plugins/meetch/routes.js` (planned) | C | Thin router under `/api/meetch` |
+| plugin | `server/src/plugins/meetch/manifest.json` | C | Identity, surfaces, changelog |
+| plugin | `server/src/plugins/meetch/index.js` | C | `register`: migrations, settings, setup status, post-processor, push channel, mount, fiche block, job, events, data purge |
+| plugin | `server/src/plugins/meetch/settingsStore.js` | C | Declared keys, `config()`, `upsert()` |
+| plugin | `server/src/plugins/meetch/migrations.js` | C | `meetch_subscriptions`, `meetch_price_cache` |
+| plugin | `server/src/plugins/meetch/client.js` | C | HTTP client: bearer auth, base per environment, 5 s timeout, `listProducts`, `computePricing`, `createSubscription`, `findByOrderReference`, `updateSubscription`, `cancelSubscription`; errors carry `status` and Meetch's code |
+| plugin | `server/src/plugins/meetch/pricing.js` | C | `guestPrice`, `totalPercent`, cache ladder, breaker, the processor (`isReady`, `priceSync`, `priceLive`, `offer`) |
+| plugin | `server/src/plugins/meetch/subscriptionPayload.js` | C | Pure: reservation + client → Meetch subscription body; data refusals |
+| plugin | `server/src/plugins/meetch/subscriptionRunner.js` | C | Scan, qualify, subscribe, adopt, back-off, date update |
+| plugin | `server/src/plugins/meetch/subscriptionsModel.js` | C | SQL of the two tables; reads of core data through the published read views |
+| plugin | `server/src/plugins/meetch/controller.js` | C | Settings, test connection, product selection, fiche block, retry, cancel |
+| plugin | `server/src/plugins/meetch/routes.js` | C | Thin router under `/api/meetch` |
 | `utils/` | `server/src/domains/catalogue/utils/quotePostProcessors.js` | T | Optional `offer()` of the processor → `insuranceOffer()` (`{ percent, documentsUrl }` or null), guarded like the other calls |
 | plugin | `server/src/plugins/website-booking/publicProjections.js` | T | `toPublicCancellationInsurance`: percentage label and `documentsUrl` from the offer |
 | plugin | `server/src/plugins/website-booking/controllers/publicCatalogController.js` | T | Passes the offer to the projection |
 | plugin | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | Same |
-| `utils/` | `server/src/domains/catalogue/utils/publicLabels.js` | T | « Notice d'information » / « Information notice » |
+| `utils/` | `server/src/domains/settings/utils/pluginCatalogue.js` | T | Declares `meetch` in the catalogue, its Intégrations tab and display name |
+| `utils/` | `server/src/domains/settings/utils/supportSessionPolicy.js` | T | `PUT /meetch/settings` carrying the key, the environment or the production base is a credential write (support session refused) |
+| plugin | `server/src/plugins/index.js` | T | Loads the module |
+| plugin | `server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/coreModuleHistory.json` | T | `quotePostProcessors.insuranceOffer` joins the core-module contract (read by website-booking), recorded under `next` |
 
-No new dependency (Node's `fetch`). No change to `schema.sql`.
+The « Notice d'information » label is not a server label: it lives in the WordPress i18n table (§4.3), like the other
+static strings of the insurance block, so `server/src/domains/catalogue/utils/publicLabels.js` is untouched.
+
+No new dependency (Node's `fetch`). No change to `server/src/schema.sql`.
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin | `client/src/plugins/meetch/index.js` (planned) | C | Contributes `settings.integrations` (tab « Meetch ») and `reservation.optionLine` |
-| plugin | `client/src/plugins/meetch/SettingsMeetchSection.jsx` (planned) | C | The settings card of §6.1 |
-| plugin | `client/src/plugins/meetch/MeetchInsuranceStatus.jsx` (planned) | C | The status under the fiche's insurance line (§6.2) |
-| plugin | `client/src/plugins/hostModules.json` | T | Registers the module |
+| plugin | `client/src/plugins/meetch/index.js` | C | Contributes `settings.integrations` (tab « Meetch ») and `reservation.optionLine` |
+| plugin | `client/src/plugins/meetch/SettingsMeetchSection.jsx` | C | The settings card of §6.1 |
+| plugin | `client/src/plugins/meetch/MeetchInsuranceStatus.jsx` | C | The status under the fiche's insurance line (§6.2) |
+| plugin | `client/src/plugins/index.js` | T | Registers the module |
+| constants | `client/src/constants/plugins.js` | T | The plugin id |
+| service | `client/src/services/pluginsApi.js` | T | `getMeetchSettings`, `updateMeetchSettings`, `testMeetchConnection`, `selectMeetchProduct`, `retryMeetchSubscription`, `cancelMeetchSubscription` (the plugin SDK `api` object merges this service) |
 
 **Component reuse declaration:**
 
@@ -237,7 +246,9 @@ No new dependency (Node's `fetch`). No change to `schema.sql`.
 | File | T/C | Responsibility |
 |---|---|---|
 | `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T | Renders the « Notice d'information » link when `cancellationInsurance.documentsUrl` is present |
-| `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | T | The link label in the i18n table (FR/EN) |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | T | The link label in the i18n table |
+| `integrations/wordpress/guestflow-booking/languages/guestflow-booking-en_GB.po` | T | English label, `.mo` rebuilt |
+| `integrations/wordpress/guestflow-booking/assets/style.css` | T | One rule for the link |
 
 ### 4.4 API contract
 
@@ -245,9 +256,9 @@ Admin, session auth, admin role (deny-by-default guard).
 
 | Method | Endpoint | Request body | Response | Notes |
 |---|---|---|---|---|
-| GET | `/api/meetch/settings` | — | `{ environment, hasApiKey, productionApiBase, productId, productLabel, meetchRatePercent, meetchRateCheckedAt, marginPoints, totalPercent, example: { accommodation, billed, premium, margin }, documentsUrl, ready, otherInsurancePlugin }` | never the key |
+| GET | `/api/meetch/settings` | — | `{ environment, hasApiKey, productionApiBase, productId, productLabel, meetchRatePercent, meetchRateCheckedAt, marginPoints, totalPercent, example: { accommodation, billed, premium, margin }, documentsUrl, ready, counters }` | never the key |
 | PUT | `/api/meetch/settings` | `{ environment?, apiKey?, productionApiBase?, marginPoints?, documentsUrl? }` | same as GET | 422 `VALIDATION_FAILED` with `field` |
-| POST | `/api/meetch/test-connection` | `{ apiKey?, environment?, productionApiBase? }` | `{ ok, products: [{ id, title, insurer, policyNumber }], message? }` | typed values win over stored ones; refreshes the rate when a product is selected |
+| POST | `/api/meetch/test-connection` | `{ apiKey?, environment?, productionApiBase? }` | `{ ok, products: [{ id, title, insurer, policyNumber }], message? }` | typed values win over stored ones; refreshes the rate when a product is selected; `422` key refused, `502` no answer |
 | PUT | `/api/meetch/product` | `{ productId }` | same as GET settings | measures the rate (rule 5); 422 when unknown |
 | POST | `/api/meetch/reservations/:id/retry` | — | `{ meetch: block }` | 409 on a locked fiche |
 | POST | `/api/meetch/reservations/:id/cancel` | — | `{ meetch: block }` | 409 on a locked fiche or when not `active` |
@@ -256,7 +267,7 @@ Public API: `cancellationInsurance` (options and quote) gains `documentsUrl` (st
 offer, `priceType: "percent_of_stay"`, `percent` and the percentage `priceLabel`.
 
 Fiche block `pluginBlocks.meetch`: `{ status, reference, premiumAmount, billedAmount, marginAmount,
-totalPercent, lastError, warning }` (`warning` ∈ `line_removed_active`, `amount_changed`, `dates_not_sent`,
+totalPercent, insuredAmount, currentInsuredAmount, lastError, warning }` (`warning` ∈ `line_removed_active`, `amount_changed`, `dates_not_sent`,
 null), or null when the stay carries no insurance line and no job.
 
 ---
@@ -330,25 +341,27 @@ No new page: the Meetch tab lives in the Intégrations page and uses its existin
 
 ## 7. Test plan
 
-### Server unit tests (new files under `server/src/plugins/meetch/tests/`)
+### Server unit tests (new files under `server/src/plugins/meetch/tests/`) — 45 tests
 
-- `meetch-guest-pricing.unit.test.js` — rule 9 (cents, margin 0, amount 0, absent margin), rules 5–6
+- `meetch-guest-pricing.unit.test.js` (8) — rule 9 (cents, margin 0, amount 0, absent margin), rules 5–6
   (`totalPercent`, example), rule 10 (fresh cache, live, stale cache, breaker only on outage).
-- `meetch-client.unit.test.js` — bearer header, base per environment and `MEETCH_API_BASE`, timeout, error
+- `meetch-client.unit.test.js` (7) — bearer header, base per environment and `MEETCH_API_BASE`, timeout, error
   mapping.
-- `meetch-subscription-payload.unit.test.js` — rule 15 field by field, locale, data refusals.
-- `meetch-subscription-runner.unit.test.js` — rules 13–14, 16 (adoption on duplicate, back-off, abandon),
+- `meetch-subscription-payload.unit.test.js` (6) — rule 15 field by field, locale, data refusals.
+- `meetch-subscription-runner.unit.test.js` (11) — rules 13–14, 16 (adoption on duplicate, back-off, abandon),
   17, 18, 19, 20.
-- `meetch-controller.unit.test.js` — rules 2, 4, 21, the 409 on a locked fiche, the key never returned.
-- `meetch-offer-public.unit.test.js` — rule 12 on the public projection, and rule 23: a booking request
-  answering « Oui » yields a reservation carrying the insurance line at the Meetch-derived price.
-- `removalSeed.js` + the plugin removal matrix — rule 25.
+- `meetch-controller.unit.test.js` (10) — rules 2, 4, 21, the 409 on a locked fiche, the key never returned.
+- `meetch-offer-public.unit.test.js` (3) — rule 12 on the public projection and the real public quote; rule 23 at
+  quote level: the amount previewed beside « Oui / Non » is the line the fiche carries (the booking request sends
+  the same option line through the same engine, core rule 20).
+- `tests/removalSeed.js` + the plugin removal matrix (`npm run removal:all`) — rule 25.
+- Core: `server/src/tests/quote-post-processor-offer.unit.test.js` (4) — `insuranceOffer()`: passed on, absent, unready, malformed, throwing.
 
-### Client tests (vitest)
+### Client tests (vitest) — 18 tests
 
-- `SettingsMeetchSection.test.jsx` — read-out and example from the server payload, live preview while typing,
+- `SettingsMeetchSection.test.jsx` (8) — read-out and example from the server payload, live preview while typing,
   field errors, production base shown only for Production.
-- `MeetchInsuranceStatus.test.jsx` — each status and warning, actions disabled on a locked fiche.
+- `MeetchInsuranceStatus.test.jsx` (10) — each status and warning, actions disabled on a locked fiche.
 
 ### Manual UI verification (`npm run dev`, against a local stand-in of the Meetch API)
 

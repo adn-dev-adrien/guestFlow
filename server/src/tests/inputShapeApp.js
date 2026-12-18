@@ -40,6 +40,7 @@ async function startApp() {
       QONTO_API_BASE: 'http://127.0.0.1:9',
       QONTO_OAUTH_BASE: 'http://127.0.0.1:9',
       NEAT_API_BASE: 'http://127.0.0.1:9',
+      MEETCH_API_BASE: 'http://127.0.0.1:9',
       API_RATELIMIT_MAX: '1000000',
       LOGIN_RATELIMIT_MAX: '1000000',
     },

@@ -28,7 +28,7 @@ test('rule 1: never NODE_ENV=production, no DNS lookup, Qonto and Neat on a dead
     const env = shadowEnv(await options(extra));
     assert.notEqual(env.NODE_ENV, 'production');
     assert.equal(env.GUESTFLOW_SMTP_DETECT, 'off');
-    for (const base of ['QONTO_API_BASE', 'QONTO_OAUTH_BASE', 'NEAT_API_BASE']) assert.equal(env[base], 'http://127.0.0.1:9');
+    for (const base of ['QONTO_API_BASE', 'QONTO_OAUTH_BASE', 'NEAT_API_BASE', 'MEETCH_API_BASE']) assert.equal(env[base], 'http://127.0.0.1:9');
   }
   assert.equal(shadowEnv(await options()).NODE_ENV, 'test');
 });

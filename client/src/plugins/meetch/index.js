@@ -6,7 +6,7 @@ export default {
   id: 'meetch',
   contributes: {
     'settings.integrations': [
-      { key: 'meetch', order: 21, tabLabel: 'Meetch', keywords: ['Meetch', 'Assurance annulation'], Component: lazy(() => import('./SettingsMeetchSection')) },
+      { key: 'meetch', order: 21, tabLabel: 'Meetch', keywords: ['Meetch', 'Assurance Meetch'], Component: lazy(() => import('./SettingsMeetchSection')) },
     ],
     'reservation.optionLine': [{
       key: 'meetch',

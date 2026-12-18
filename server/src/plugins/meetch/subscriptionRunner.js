@@ -114,23 +114,23 @@ async function runMeetchSubscriptionPass(deps, reason = 'tick') {
   if (!pricingReady(cfg)) return { skipped: 'unconfigured' };
   const runDeps = { ...deps, now, logger };
 
-  const env = cfg.environment;
+  const envName = cfg.environment;
   const nowDate = now();
   const nowIso = nowDate.toISOString();
   const today = nowIso.slice(0, 10);
 
   let enqueued = 0;
-  for (const row of model.findEligibleWithoutJob(env, today)) {
+  for (const row of model.findEligibleWithoutJob(envName, today)) {
     if (!isDirectChannel(row.platform)) continue;
-    model.enqueue(row.id, env);
+    model.enqueue(row.id, envName);
     enqueued += 1;
   }
-  const disqualified = model.listPendingDisqualified(env, today);
+  const disqualified = model.listPendingDisqualified(envName, today);
   disqualified.forEach((job) => model.dropPending(job.id));
 
   let subscribed = 0;
   let failed = 0;
-  for (const job of model.listDue(env, nowIso)) {
+  for (const job of model.listDue(envName, nowIso)) {
     try {
       if ((await subscribeJob(runDeps, cfg, job)) === 'subscribed') subscribed += 1;
     } catch (err) {
@@ -158,7 +158,7 @@ async function runMeetchSubscriptionPass(deps, reason = 'tick') {
   }
 
   let datesSent = 0;
-  for (const job of model.listDatesOutOfSync(env, nowIso)) {
+  for (const job of model.listDatesOutOfSync(envName, nowIso)) {
     try {
       await syncDates(runDeps, cfg, job);
       datesSent += 1;

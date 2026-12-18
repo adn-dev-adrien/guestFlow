@@ -127,13 +127,13 @@ function createMeetchController({
           payload.marginPoints = null;
         } else {
           const n = typeof raw === 'number' || typeof raw === 'string' ? Number(raw) : NaN;
-          if (!validMargin(n) || Math.round(n * 100) / 100 !== n) return invalid(res, 'marginPoints', 'Marge invalide (0 à 20 points, 2 décimales).');
+          if (!validMargin(n) || round2(n) !== n) return invalid(res, 'marginPoints', 'Marge invalide (0 à 20 points, 2 décimales).');
           payload.marginPoints = n;
         }
       }
-      const env = payload.environment || cfg.environment;
+      const envName = payload.environment || cfg.environment;
       const base = payload.productionApiBase !== undefined ? payload.productionApiBase : cfg.productionApiBase;
-      if (env === 'production' && !base && !process.env.MEETCH_API_BASE) {
+      if (envName === 'production' && !base && !process.env.MEETCH_API_BASE) {
         return invalid(res, 'productionApiBase', 'Adresse de l’API de production requise.');
       }
       // A key or a base that changes leaves the measured rate stale: it is measured again at the next test.

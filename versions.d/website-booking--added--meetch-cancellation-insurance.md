@@ -1,0 +1,1 @@
+- L’assurance annulation affiche son pourcentage total avant le choix des dates et le lien vers la notice d’information quand le plugin d’assurance les fournit.

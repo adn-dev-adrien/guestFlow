@@ -18,7 +18,9 @@ const isOutage = (err) => !err || err.status === undefined || err.status === 429
 
 function resetPriceBreaker() { breakerOpenUntil.clear(); }
 
-const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+const sdk = require('../sdk');
+
+const { roundMoney: round2, toCents: cents } = sdk.coreModule('money');
 
 function validMargin(m) {
   return m !== null && m !== undefined && m !== '' && Number.isFinite(Number(m)) && Number(m) >= 0 && Number(m) <= 20;
@@ -54,9 +56,7 @@ function pricingReady(cfg) {
     && (cfg.environment !== 'production' || cfg.productionApiBase || process.env.MEETCH_API_BASE));
 }
 
-const cents = (amount) => Math.round(Number(amount) * 100);
-
-async function resolveLive({ cfg, cacheModel, client, now, logger }, insured) {
+async function resolveLive({ cfg, cacheModel, getClient, now, logger }, insured) {
   const amountCents = cents(insured);
   const nowMs = now().getTime();
   const cached = cacheModel.getCachedPremium(cfg.environment, cfg.productId, amountCents);
@@ -67,7 +67,7 @@ async function resolveLive({ cfg, cacheModel, client, now, logger }, insured) {
   const breakerKey = `${cfg.environment}:${cfg.productId}`;
   if ((breakerOpenUntil.get(breakerKey) || 0) > nowMs) return cached ? finish(cached.premium) : null;
   try {
-    const { price } = await client.computePricing(cfg.productId, insured);
+    const { price } = await getClient().computePricing(cfg.productId, insured);
     breakerOpenUntil.delete(breakerKey);
     cacheModel.storePremium(cfg.environment, cfg.productId, amountCents, price, new Date(nowMs).toISOString());
     return finish(price);
@@ -102,8 +102,9 @@ function createInsuranceProcessor({ settings, cacheModel, buildClient, now = () 
       if (!pricingReady(cfg)) return null;
       const insured = insuredOf(snapshot);
       if (insured <= 0) return answer(0);
-      const client = buildClient({ environment: cfg.environment, apiKey: cfg.apiKey, productionApiBase: cfg.productionApiBase });
-      return answer(await resolveLive({ cfg, cacheModel: cacheModel(), client, now, logger }, insured));
+      // Built only when the cache cannot answer.
+      const getClient = () => buildClient({ environment: cfg.environment, apiKey: cfg.apiKey, productionApiBase: cfg.productionApiBase });
+      return answer(await resolveLive({ cfg, cacheModel: cacheModel(), getClient, now, logger }, insured));
     },
     offer() {
       const cfg = settings.config();

@@ -68,6 +68,7 @@ export function shadowEnv(options) {
     QONTO_API_BASE: DEAD_BASE,
     QONTO_OAUTH_BASE: DEAD_BASE,
     NEAT_API_BASE: DEAD_BASE,
+    MEETCH_API_BASE: DEAD_BASE,
     ...(options.dev
       ? { NODE_ENV: 'development', GUESTFLOW_DEV: '1', GUESTFLOW_PLUGINS: 'sources', API_RATELIMIT_MAX: '100000' }
       : {
