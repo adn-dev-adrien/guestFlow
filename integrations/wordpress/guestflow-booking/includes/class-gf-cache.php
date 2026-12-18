@@ -31,6 +31,29 @@ final class GF_Cache
         return self::PREFIX . md5($lang . '|' . $path . '?' . http_build_query($query));
     }
 
+    /**
+     * A read-through of one upstream GET: the fresh copy, else GuestFlow's answer (kept for `$ttl`), else the last good copy
+     * when GuestFlow fails. `source` says which (`cache`, `live`, `stale`, `error`); `body` is null on `error`, where `res` is GuestFlow's failed answer.
+     */
+    public static function remember(string $path, array $query, int $ttl): array
+    {
+        $key = self::key($path, $query);
+        $cached = self::get($key);
+        if ($cached !== false) {
+            return ['source' => 'cache', 'body' => $cached, 'status' => 200];
+        }
+        $res = GF_Api_Client::instance()->get($path, $query);
+        if ($res['status'] >= 200 && $res['status'] < 300) {
+            self::set($key, $res['body'], $ttl);
+            return ['source' => 'live', 'body' => $res['body'], 'status' => $res['status']];
+        }
+        $stale = self::get_stale($key);
+        if ($stale !== false) {
+            return ['source' => 'stale', 'body' => $stale, 'status' => 200];
+        }
+        return ['source' => 'error', 'body' => null, 'status' => $res['status'], 'res' => $res];
+    }
+
     /** Fresh cached value, or false on miss. */
     public static function get(string $key)
     {

@@ -1,0 +1,1 @@
+- Le proxy du connecteur lit ses routes dans une seule table, sans changer ce qu’il accepte ni ce qu’il renvoie.

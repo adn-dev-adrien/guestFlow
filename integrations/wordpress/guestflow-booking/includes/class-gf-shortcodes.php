@@ -242,17 +242,7 @@ final class GF_Shortcodes
     /** `data` of a successful public call, cached; null when GuestFlow has nothing to show. */
     private function fetch(string $path, int $ttl, array $query = []): ?array
     {
-        $key = GF_Cache::key($path, $query);
-        $cached = GF_Cache::get($key);
-        if ($cached === false) {
-            $res = GF_Api_Client::instance()->get($path, $query);
-            if ($res['status'] >= 200 && $res['status'] < 300) {
-                $cached = $res['body'];
-                GF_Cache::set($key, $cached, $ttl);
-            } else {
-                $cached = GF_Cache::get_stale($key);
-            }
-        }
+        $cached = GF_Cache::remember($path, $query, $ttl)['body'];
         return (is_array($cached) && isset($cached['data']) && is_array($cached['data'])) ? $cached['data'] : null;
     }
 

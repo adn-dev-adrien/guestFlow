@@ -1,0 +1,1 @@
+- WordPress connector: the REST proxy registers its 31 routes from one `ROUTES` table served by a single `forward()` (ten routes keep a dedicated handler), binary relays and the cached read-through are shared (`relay_binary()`, `GF_Cache::remember()`); the route table is pinned by a frozen list in the Vitest suite.

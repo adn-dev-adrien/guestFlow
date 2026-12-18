@@ -153,17 +153,20 @@ Approved (`specs/tech/spec-rule-coverage.md`).
 7. **(Struck, Q2 — lot 4 dropped) The availability state of the stay drawer becomes
    `GF.stayAvailability(propertyId)`** in `runtime.js` (blocked nights, arrival windows, horizon, next-available
    replies, `forget()`), tested with a fake `GF.api`. Struck before approval if Q2 keeps G out.
-8. **(lot 5, E — scope per Q3) The proxy reads its routes from a table.** A `ROUTES` constant in
-   `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` lists, one line per route, the method, the
-   route pattern, the permission (`public` or `nonce`), the upstream path and either the field whitelist (POST) or the
-   TTL (cached GET); one `forward()` handler serves them. `relay_binary($res, $type, $headers)` replaces the shared body of
-   the visual, logo, PDF and front handlers; `GF_Cache::remember($path, $query, $ttl)` replaces the read-through in
-   `proxy_get()` and `GF_Shortcodes::fetch()`. The routes with their own logic stay hand-written:
-   `/booking-requests` (drops `termsAcceptance` / `acceptedAt`), `/contact-messages` (raw `guests` / `website`, language),
-   both `/pay`, `/booking-requests/{id}/status`, `/properties/{id}/availability`, the three `no-store` statuses, the order
-   read, PDF, front, visual and logo. *Identical for the visitor and for GuestFlow:* every route keeps its method,
-   pattern, permission, upstream path, forwarded fields with their casts, TTL and headers — pinned by the route-table test
-   of §7.1.
+8. **The proxy reads its routes from a table (lot 5, E — full rewrite, Q3).** A `ROUTES` constant in
+   `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` lists the 31 routes, one per line: method,
+   route pattern, permission (`public` or `nonce`), kind and target. `read` (cached GET: upstream path, TTL setting or
+   seconds, browser age, forwarded query params), `live` (GET relayed at once, `no-store`), `post` (POST relayed with a
+   field whitelist and its casts, or `'*'` for `/quote`) are served by one `forward()`; `register_routes()` is one loop.
+   `relay_binary()` / `relay_image()` replace the shared body of the PDF, front, visual and logo handlers;
+   `GF_Cache::remember()` replaces the read-through of `proxy_get()` and `GF_Shortcodes::fetch()`. Ten routes keep a
+   dedicated handler (kind `own`), their text unchanged because the table cannot say what they do: `/booking-requests`
+   (drops `termsAcceptance` / `acceptedAt`), `/contact-messages` (raw `guests` / `website`, language), both `/pay`
+   (different token and `returnPath` rules), `/booking-requests/{id}/status` (token param, no `no-store`), the order read, the
+   PDF, the front, the visual and the logo (their own refusals). *Identical for the visitor and for GuestFlow:* every route
+   keeps its method, pattern, permission, upstream path, forwarded fields with their casts, TTL and headers — pinned by the
+   route-table test of §7.1, which also fingerprints the dedicated handlers and the helpers that decide what a browser may
+   send upstream (`voucher_fields`, `is_site_path`, `is_token`, `relay`, `verify_nonce`…).
 9. **(Q4) A PHP syntax check guards every connector change.** `ci lite` (`.github/workflows/ci-lite.yml`, `ubuntu-latest`
    ships PHP) runs `php -l` on every `integrations/wordpress/guestflow-booking/**/*.php`. A connector with a syntax error
    would otherwise reach the site through the self-update and take every page down.
@@ -206,7 +209,7 @@ Approved (`specs/tech/spec-rule-coverage.md`).
 | tests | `client/src/__tests__/wordpress-proxy.cache-control.test.js` (planned, lot 2) | C | Rule 4, parsed from the PHP source like `client/src/__tests__/wordpress-proxy.billing.test.js`. |
 | tests | `client/src/__tests__/wordpress-runtime.proof.test.js` (planned, lot 3) | C | Rule 5: `retryable()` table, one retry then stop, `spend` after each send, fallback without Worker. |
 | tests | `client/src/__tests__/wordpress-runtime.helpers.test.js` (planned, lot 3) | C | Rule 6: `isoOf`, `addMonths` across December, `httpsUrl`, `ok`, `monthGrid` lead cells + `aria-hidden`, `poll` stop / give up. |
-| tests | `client/src/__tests__/wordpress-proxy.routes.test.js` + `client/src/__tests__/wordpressProxyRoutes.frozen.json` (planned, lot 5) | C | Rule 8: the route table equals the frozen list (§7.1). |
+| tests | `client/src/__tests__/wordpress-proxy.routes.test.js` + `client/src/__tests__/wordpressProxyRoutes.frozen.json` + `client/src/__tests__/wordpressProxyRoutes.js` | C | Rule 8: the route table equals the frozen list (§7.1); the `.js` reads the PHP as text (table, method bodies). |
 | tests | `client/src/__tests__/wordpress-proxy.billing.test.js` | T (lot 5) | Reads `billing` from the `ROUTES` lines instead of named handler bodies. |
 | tests | `client/src/__tests__/wordpressBookingFixtures.js` | — | Unchanged: already loads `integrations/wordpress/guestflow-booking/assets/runtime.js` before every block (L64). |
 
