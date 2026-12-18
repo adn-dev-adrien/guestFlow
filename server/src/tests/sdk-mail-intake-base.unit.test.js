@@ -260,6 +260,13 @@ test('rule 9: summarizeMails words the home line with the platform label', () =>
   assert.equal(summarize({ items: [], unread: 0 }), null);
 });
 
+test('rule 9: the two platform labels read as the operator knows them', () => {
+  assert.equal(summarizeMails('Airbnb')({ items: [{ id: 1 }, { id: 2 }] }).title, 'Mails Airbnb à vérifier');
+  assert.equal(summarizeMails('Gîtes de France')({ items: [], unread: 340 }).title, 'Mails Gîtes de France non lus : 340 (afflux).');
+  assert.equal(summarizeMails('Airbnb')(null), null);
+  assert.equal(summarizeMails('Airbnb')({ items: [{ id: 1 }] }).detail, '1 mail');
+});
+
 test('rule 10: unknownLogementKey refuses a key that is neither a logement nor already stored, as written', () => {
   const db = new Database(':memory:');
   db.exec('CREATE TABLE read_properties (id INTEGER)');

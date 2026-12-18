@@ -279,7 +279,7 @@ choice in one click.
     (b) The envelopes and the authentication header are fetched in bulk, 500 UIDs per request, instead of one
     request per mail. (c) A pass is single-flight: the running promise lives at `register()` scope of the plugin's
     `index.js` (each call builds its own service), so the job tick and « Lire maintenant » share one IMAP pass and
-    one result; the service keeps its own guard too. `insert` is `ON CONFLICT(messageId) DO NOTHING`, returns
+    one result; the guard lives in the SDK mount (`specs/plugins/sdk-mail-intake-base.md` rule 5). `insert` is `ON CONFLICT(messageId) DO NOTHING`, returns
     `null` when nothing was written, and a pass counts as `read` only the intake rows it wrote: a mail of another
     kind (invoice, newsletter), remembered `ignored` as « Autre type de mail », is not counted (amended 2026-12-18,
     `specs/plugins/sdk-mail-intake-base.md` question 1: it used to be, unlike the Airbnb plugin). Test:
@@ -311,7 +311,7 @@ choice in one click.
     below it. An authserv-id preceded by a comment (RFC 8601 CFWS) is not found and fails closed. The batch loop
     gives the event loop a turn (`setImmediate`) every 25 mails, so 500 mails of 64 KB headers no longer block the
     server for a second. Gîtes de France 1.4.6 asks for `sdk ^2.16.0`. Tests: `tests/mail-reader-unverifiable.unit.test.js`,
-    `gites-de-france-intake/tests/mail-unread-attention.unit.test.js`.
+    `tests/sdk-mail-intake-base.unit.test.js`.
 33. **The reader keeps small records** (audit r5, N3, 2026-10-30): see `airbnb-mail-intake.md` rule 33; the
     counters `lastRunAt`, `unreadMails`, `unreadStreak` are `internal` settings (`plugins-phase-1-sdk.md` rule 34).
     Gîtes de France 1.4.7 asks for `sdk ^2.17.0`.
@@ -350,12 +350,12 @@ secret setting, a route, `ctx.data`, a settings section, tests).
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `server/src/plugins/gites-de-france-intake/index.js` | C | `register(ctx)`: migrations, settings, the 15-min job, the `/api/gdf-intake` router, data. |
+| `server/src/plugins/gites-de-france-intake/index.js` | C | `register(ctx)`: settings, the service wiring and `sdk.mailIntake.mount` (migrations, 15-min job, the `/api/gdf-intake` router, attention, data). |
 | `server/src/plugins/gites-de-france-intake/mailParser.js` | C | Pure: mail text → structured booking or typed parse error (rules 4–6). |
 | `server/src/plugins/gites-de-france-intake/rentFromNet.js` | C | Pure: `(net, ratePercent)` → candidate gross rents (rule 7). |
 | `server/src/plugins/sdk/mailboxReader.js` | C | `imapflow` wrapper: recent messages from the sender, text body, read-only. |
-| `server/src/plugins/gites-de-france-intake/intakesModel.js` | C | CRUD on the plugin table through `ctx.db`. |
-| `server/src/plugins/gites-de-france-intake/intakeService.js` | C | Pass: fetch → parse → match → `ctx.core.reservations.update` or proposal; apply / ignore / choose-rent. |
+| `server/src/plugins/gites-de-france-intake/intakesModel.js` | C | `sdk.mailIntake.intakesTable` bound to `gdf_intakes` with `needs_rent` as a waiting status (the CRUD lives in the SDK base). |
+| `server/src/plugins/gites-de-france-intake/intakeService.js` | C | `classify` and the match → `ctx.core.reservations.update` or proposal step, handed to the SDK `readPass`; apply / ignore / choose-rent. |
 | `server/src/tests/*.unit.test.js` | C | §7. |
 | `server/src/domains/settings/utils/pluginCatalogue.js` | T | `PLUGIN_CATALOG` entry. |
 | `server/src/plugins/index.js` | T | Registration. |
