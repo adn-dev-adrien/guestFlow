@@ -28,6 +28,9 @@ final class GF_Blocks
     public function boot(): void
     {
         add_action('init', [$this, 'register']);
+        // The config (319 strings, a nonce, page lookups) is built only for a page that prints gf-runtime; priority 1 runs before core prints at 10 / 20.
+        add_action('wp_print_scripts', [$this, 'localize_runtime'], 1);
+        add_action('wp_print_footer_scripts', [$this, 'localize_runtime'], 1);
         add_action('wp_enqueue_scripts', [$this, 'enqueue_attribution']);
     }
 
@@ -53,7 +56,6 @@ final class GF_Blocks
 
         // Runtime holder for the localized config; every block script depends on it.
         wp_register_script('gf-runtime', GF_BOOKING_URL . 'assets/runtime.js', [], $this->asset_ver('assets/runtime.js'), true);
-        wp_localize_script('gf-runtime', 'GFBooking', $this->runtime_config());
         // The proof of work of the booking request (GuestFlow specs/site/public-request-abuse-and-grouping.md
         // rule 2): solved in a Web Worker (assets/pow-worker.js), this copy only as the page's fallback.
         wp_register_script('gf-pow', GF_BOOKING_URL . 'assets/pow.js', [], $this->asset_ver('assets/pow.js'), true);
@@ -85,7 +87,7 @@ final class GF_Blocks
             wp_register_script(
                 "guestflow-{$name}-editor",
                 GF_BOOKING_URL . "blocks/{$name}/editor.js",
-                ['wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-i18n', 'wp-api-fetch', 'gf-runtime'],
+                ['wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-i18n', 'wp-api-fetch'],
                 $this->asset_ver("blocks/{$name}/editor.js"),
                 true
             );
@@ -108,6 +110,17 @@ final class GF_Blocks
             );
             register_block_type(GF_BOOKING_DIR . "blocks/{$name}");
         }
+    }
+
+    /** Attaches `GFBooking` to gf-runtime once, when something enqueued it (as a dependency too). */
+    public function localize_runtime(): void
+    {
+        static $done = false;
+        if ($done || !wp_script_is('gf-runtime', 'enqueued')) {
+            return;
+        }
+        $done = true;
+        wp_localize_script('gf-runtime', 'GFBooking', $this->runtime_config());
     }
 
     /** Cache-busting version for an asset = its file mtime (falls back to the plugin version). */

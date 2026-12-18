@@ -18,14 +18,12 @@
   var VC = GF.voucherCode;
   var money = GF.voucherMoney;
 
-  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  var EMAIL_RE = GF.EMAIL_RE;
   var MAX_MONTHS = 13;
   var POLL_MS = 3000;
   var POLL_TRIES = 40;
 
-  function queryParam(name) {
-    try { return new URLSearchParams(window.location.search).get(name); } catch (e) { return null; }
-  }
+  var queryParam = GF.query;
 
   // The QR code of a voucher PDF carries the code in the URL fragment, which browsers never send to a server.
   function codeFromHash() {
@@ -34,21 +32,16 @@
     try { return VC.normalise(decodeURIComponent(found[1])); } catch (e) { return ''; }
   }
 
-  function two(n) { return n < 10 ? '0' + n : String(n); }
+  var two = GF.pad;
   function longDay(iso) { return GF.date(new Date(iso + 'T00:00:00'), { weekday: 'long', day: 'numeric', month: 'long' }); }
 
   function error(res) { return res && res.body && res.body.error && typeof res.body.error === 'object' ? res.body.error : null; }
   function refusalText(res) { var err = error(res); return (err && typeof err.message === 'string' && err.message) || GF.errorMessage(res); }
-  function ok(res) { return res.status >= 200 && res.status < 300 && res.body && res.body.data; }
+  var ok = GF.ok;
   function fieldOf(res) {
     var err = error(res);
     var first = err && Array.isArray(err.details) ? err.details.filter(function (d) { return d && d.field; })[0] : null;
     return first ? first.field : '';
-  }
-
-  function scrollTo(node) {
-    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (node && node.scrollIntoView) node.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
   }
 
   function init(container) {
@@ -82,20 +75,19 @@
   function showReturn(container, ref, statusPath) {
     var box = GF.el('div', { class: 'gf-sb' });
     container.appendChild(box);
-    var tries = 0;
     function wait() { box.innerHTML = ''; box.appendChild(GF.el('div', { class: 'gf-loading', role: 'status' }, GF.t('sbWaiting'))); }
     function again() { box.appendChild(GF.el('a', { class: 'gf-btn', href: window.location.pathname }, GF.t('sbAgain'))); }
     function poll() {
-      tries += 1;
-      GF.api('GET', statusPath + ref).then(function (res) {
-        var data = ok(res);
-        if (!data) { box.innerHTML = ''; box.appendChild(GF.el('div', { class: 'gf-error', role: 'alert' }, refusalText(res))); return; }
-        if (data.state === 'booked') { paintBooked(box, data); box.appendChild(GF.el('a', { class: 'gf-btn', href: window.location.pathname }, GF.t('sbAgain'))); return; }
-        if (data.state === 'lapsed') { box.innerHTML = ''; box.appendChild(GF.el('div', { class: 'gf-inline-warn', role: 'status' }, GF.t('sbLapsed'))); again(); return; }
-        if (data.state === 'refundOwed') { box.innerHTML = ''; box.appendChild(GF.el('div', { class: 'gf-inline-warn', role: 'status' }, GF.t('sbRefund'))); again(); return; }
-        if (tries >= POLL_TRIES) { box.innerHTML = ''; box.appendChild(GF.el('div', { class: 'gf-inline-info', role: 'status' }, GF.t('gvStillPending'))); return; }
-        setTimeout(poll, POLL_MS);
-      });
+      GF.poll(function () {
+        return GF.api('GET', statusPath + ref).then(function (res) {
+          var data = ok(res);
+          if (!data) { box.innerHTML = ''; box.appendChild(GF.el('div', { class: 'gf-error', role: 'alert' }, refusalText(res))); return true; }
+          if (data.state === 'booked') { paintBooked(box, data); box.appendChild(GF.el('a', { class: 'gf-btn', href: window.location.pathname }, GF.t('sbAgain'))); return true; }
+          if (data.state === 'lapsed') { box.innerHTML = ''; box.appendChild(GF.el('div', { class: 'gf-inline-warn', role: 'status' }, GF.t('sbLapsed'))); again(); return true; }
+          if (data.state === 'refundOwed') { box.innerHTML = ''; box.appendChild(GF.el('div', { class: 'gf-inline-warn', role: 'status' }, GF.t('sbRefund'))); again(); return true; }
+          return false;
+        });
+      }, { every: POLL_MS, tries: POLL_TRIES, onGiveUp: function () { box.innerHTML = ''; box.appendChild(GF.el('div', { class: 'gf-inline-info', role: 'status' }, GF.t('gvStillPending'))); } });
     }
     wait();
     poll();
@@ -160,7 +152,7 @@
 
   // ── The tunnel ──────────────────────────────────────────────────────────────────────────────────
   function build(container, resources) {
-    var proof = GF.voucherProof();
+    var proof = GF.proof();
     var st = {
       resources: resources, res: null, minutes: 0, people: 2, month: '', days: {}, day: '', slot: null, qty: {}, quote: null,
       voucher: null, code: '', horizonUntil: null, busy: false, tried: false, missing: false, filled: { firstName: '', lastName: '' },
@@ -263,7 +255,7 @@
         proof.spend();
         applyBtn.disabled = false;
         var refused = error(res);
-        if (!retried && refused && (refused.code === 'CHALLENGE_INVALID' || refused.code === 'PROOF_INVALID')) { applyCode(raw, true); return; }
+        if (!retried && proof.retryable(res)) { applyCode(raw, true); return; }
         var data = ok(res);
         if (GF.voucherInactive(res)) { say('bad', GF.t('sbCodeUnknown')); return; }
         if (!data) { say('bad', error(res) && error(res).code === 'VOUCHER_UNKNOWN' ? GF.t('sbCodeUnknown') : refusalText(res)); return; }
@@ -384,27 +376,19 @@
       if (!st.month) return;
       var y = Number(st.month.slice(0, 4));
       var m = Number(st.month.slice(5, 7)) - 1;
-      var cells = GF.el('div', { class: 'gf-cal-grid' });
-      GF.weekdays().forEach(function (name) { cells.appendChild(GF.el('div', { class: 'gf-cal-dow' }, name)); });
-      var lead = (new Date(y, m, 1).getDay() + 6) % 7;
-      for (var i = 0; i < lead; i++) cells.appendChild(GF.el('div', { class: 'gf-cal-day gf-empty-cell' }));
-      var count = new Date(y, m + 1, 0).getDate();
-      for (var d = 1; d <= count; d++) {
-        (function (day) {
-          var iso = st.month + '-' + two(day);
-          var free = !!st.days[iso];
-          var btn = GF.el('button', {
-            type: 'button',
-            class: 'gf-cal-day' + (free ? ' gf-free' : ' gf-past') + (st.day === iso ? ' gf-edge' : ''),
-            'data-date': iso,
-            'aria-label': GF.dayLabel(y, m, day, !free),
-            'aria-pressed': st.day === iso ? 'true' : 'false',
-          }, String(day));
-          if (free) btn.addEventListener('click', function () { st.day = iso; st.slot = null; st.quote = null; paintGrid(); paintSlots(); paintAll(); });
-          else btn.disabled = true;
-          cells.appendChild(btn);
-        })(d);
-      }
+      var cells = GF.monthGrid(y, m, function (iso, day) {
+        var free = !!st.days[iso];
+        var btn = GF.el('button', {
+          type: 'button',
+          class: 'gf-cal-day' + (free ? ' gf-free' : ' gf-past') + (st.day === iso ? ' gf-edge' : ''),
+          'data-date': iso,
+          'aria-label': GF.dayLabel(y, m, day, !free),
+          'aria-pressed': st.day === iso ? 'true' : 'false',
+        }, String(day));
+        if (free) btn.addEventListener('click', function () { st.day = iso; st.slot = null; st.quote = null; paintGrid(); paintSlots(); paintAll(); });
+        else btn.disabled = true;
+        return btn;
+      });
       grid.appendChild(cells);
     }
 
@@ -755,7 +739,7 @@
       }).then(function (res) {
         proof.spend();
         var err = error(res);
-        if (!retried && err && (err.code === 'CHALLENGE_INVALID' || err.code === 'PROOF_INVALID')) { confirm(true); return; }
+        if (!retried && proof.retryable(res)) { confirm(true); return; }
         var data = ok(res);
         if (!data) {
           setBusy(false);
@@ -765,9 +749,7 @@
           return;
         }
         if (data.booked) { bookedHere(data); return; }
-        var safe = false;
-        try { safe = !!data.payUrl && new URL(data.payUrl).protocol === 'https:'; } catch (e) { safe = false; }
-        if (!safe) { setBusy(false); refuse({ status: 0, body: {} }); return; }
+        if (!GF.httpsUrl(data.payUrl)) { setBusy(false); refuse({ status: 0, body: {} }); return; }
         setBusy(true, GF.t('redirectingPayment'));
         showAlert('');
         GF.voucherGo(data.payUrl);
@@ -778,7 +760,7 @@
       if (st.busy) return;
       if (!st.slot || !st.quote) {
         if (!st.slot) { st.missing = true; paintSummary(); }
-        scrollTo(dateSection);
+        GF.scrollTo(dateSection);
         return;
       }
       showAlert('');

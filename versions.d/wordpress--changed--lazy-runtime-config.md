@@ -1,0 +1,1 @@
+- Les pages et les appels du connecteur ne préparent plus la configuration quand ils ne l’affichent pas, et le navigateur garde cinq minutes les lectures du catalogue.

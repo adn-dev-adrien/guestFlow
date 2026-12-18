@@ -1,0 +1,1 @@
+- Deux routes internes inutilisées sont retirées.

@@ -1,0 +1,1 @@
+- WordPress connector: the stay drawer drops a late `/quote` answer that a newer one has replaced, so the price shown always matches the latest choices.

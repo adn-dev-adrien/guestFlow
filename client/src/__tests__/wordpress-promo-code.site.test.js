@@ -8,6 +8,7 @@ import {
   pickSlot, fillWho, setup, resetPage, barButton,
 } from './wordpressSessionFixtures';
 import { sessionQuote } from './wordpressSessionFixtures';
+import { phpFunction, proxySource, tableRoutes } from './wordpressProxyRoutes';
 
 const PLUGIN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../integrations/wordpress/guestflow-booking');
 const read = (rel) => fs.readFileSync(path.join(PLUGIN, rel), 'utf8');
@@ -105,11 +106,13 @@ test('rule 14 — the code travels with the confirmation; a code refused there i
 });
 
 test('the proxy forwards promoCode to the voucher price and order and to the session quote and confirm; the stay\'s quote and request relay the whole body', () => {
-  const proxy = read('includes/class-gf-rest-proxy.php');
-  const body = (name) => proxy.slice(proxy.indexOf(`function ${name}(`), proxy.indexOf('\n    }\n', proxy.indexOf(`function ${name}(`)));
-  ['post_voucher_price', 'post_voucher_order', 'post_session_quote', 'post_session_confirm'].forEach((name) => expect(body(name)).toMatch(/'promoCode'\s*=> 'string'/));
-  expect(body('post_quote')).not.toContain('voucher_fields');
-  expect(body('post_booking_request')).not.toContain('voucher_fields');
+  const proxy = proxySource();
+  const routes = tableRoutes(proxy);
+  ['/gift-vouchers/offer/price', '/gift-vouchers/orders', '/sessions/quote', '/sessions/confirm'].forEach((upstream) => {
+    expect(routes.find((e) => e.upstream === upstream && e.method === 'POST').fields.promoCode, upstream).toBe('string');
+  });
+  expect(routes.find((e) => e.upstream === '/quote').fields).toBe('*');
+  expect(phpFunction(proxy, 'post_booking_request')).not.toContain('voucher_fields');
 });
 
 test('the strings of the field are in the plugin, and in English', () => {

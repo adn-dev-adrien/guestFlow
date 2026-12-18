@@ -51,7 +51,7 @@ test('rule 34: neutral gf-contact-form__ classes, no colour of its own beyond th
 });
 
 test('rules 28-29, 34: a nonce-checked proxy route forwards only the form\'s fields, and the page\'s language', () => {
-  assert.match(proxy, /register_rest_route\(self::NS, '\/contact-messages', \[\s*'methods'\s*=> 'POST',\s*'permission_callback' => \[\$this, 'verify_nonce'\]/);
+  assert.match(proxy, /\['POST', '\/contact-messages', 'nonce', 'own', 'post_contact_message'\]/);
   const handler = /public function post_contact_message[\s\S]*?\n    }\n/.exec(proxy)[0];
   for (const f of ['subject', 'firstName', 'lastName', 'email', 'phone', 'arrival', 'departure', 'guests', 'message', 'website']) {
     assert.ok(handler.includes(`'${f}'`), f);
@@ -168,6 +168,11 @@ function page({ search = '', capacity = 26, email = 'contact@domaine.test', resp
   vm.createContext(context);
   vm.runInContext(read('assets', 'pow.js'), context);
   context.window.GFPow = context.GFPow;
+  // The shared runtime brings GF.proof() and the helpers the form calls; the stand-in keeps its own strings and its own api.
+  const { t, api } = GF;
+  vm.runInContext(read('assets', 'runtime.js'), context);
+  GF.t = t;
+  GF.api = api;
   vm.runInContext(source, context);
   const tick = async () => { for (let i = 0; i < 12; i += 1) await new Promise((r) => setImmediate(r)); };
   return { form, subjects, moreInner, more, boxes, submit, done, hint, status, again, calls, tick, root, GF };

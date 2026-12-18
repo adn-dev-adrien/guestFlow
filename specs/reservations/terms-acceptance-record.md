@@ -285,7 +285,7 @@ exact version accepted.
 | File | T/C | Responsibility |
 |---|---|---|
 | `integrations/wordpress/guestflow-booking/includes/class-gf-api-client.php` | T | `X-GuestFlow-Plugin`, `X-GuestFlow-Visitor-IP` (REMOTE_ADDR, or the right-most untrusted `X-Forwarded-For` hop behind a trusted proxy), `X-GuestFlow-Visitor-UA` on every call. |
-| `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` | T | `GET /terms` (60 s) and `/terms/{n}` routes; booking body: drops `termsAcceptance` / `acceptedAt`. |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` | T | `GET /terms` (60 s) route; booking body: drops `termsAcceptance` / `acceptedAt`. |
 | `integrations/wordpress/guestflow-booking/includes/class-gf-settings.php` | T | « Page des conditions générales » (URL) and « Proxys de confiance ». |
 | `integrations/wordpress/guestflow-booking/includes/class-gf-shortcodes.php` | C | `[guestflow_cgv]` (rule 8), output through `wp_kses_post`. |
 | `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php`, `integrations/wordpress/guestflow-booking/assets/style.css` | T | `cgvPageUrl` + i18n strings; checkbox style. |

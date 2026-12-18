@@ -1,0 +1,1 @@
+- WordPress connector: the unused proxy routes `POST /gift-vouchers/check` and `GET /terms/{n}`, and `GF_Language::is_multilingual()`, are removed; `ci lite` runs `php -l` on the connector's PHP.

@@ -53,22 +53,23 @@ test('rule 2: the worker solves with the same file, served beside it', () => {
 
 test('rule 2: the challenge is relayed on a fixed path, never cached', () => {
   const proxy = read('includes', 'class-gf-rest-proxy.php');
-  assert.match(proxy, /register_rest_route\(self::NS, '\/booking-requests\/challenge', \[\s*'methods'\s*=> 'GET'/);
-  assert.match(proxy, /->get\('\/booking-requests\/challenge'\)/);
-  assert.match(proxy, /header\('Cache-Control', 'no-store'\)/);
+  assert.match(proxy, /\['GET', '\/booking-requests\/challenge', 'public', 'live', '\/booking-requests\/challenge'\]/);
+  assert.match(proxy, /if \(\$kind === 'live'\) \{[\s\S]*?->get\(\$path\)[\s\S]*?header\('Cache-Control', 'no-store'\)/);
 });
 
 test('rules 2 + 29: the drawer starts the work when the contact form is in view or touched — never at page load — and says « Vérification… » only if it is not done', () => {
   const view = read('blocks', 'booking', 'view.js');
-  assert.match(view, /recompute\(\);\n\s*armProof\(\);\n {2}\}/);
-  const arm = view.slice(view.indexOf('function armProof()'), view.indexOf('function currentProof()'));
-  assert.match(arm, /contact\.addEventListener\('focusin', wake\);/);
-  assert.match(arm, /\.observe\(contact\);/);
-  assert.match(arm, /Date\.now\(\) - proof\.receivedAt > CHALLENGE_REFRESH_MS\) prepareProof\(\);/, 'an expired one is fetched afresh');
-  assert.equal((view.match(/^\s*prepareProof\(\);$/gm) || []).length, 1, 'only after a send, never on its own at init');
-  assert.match(view, /if \(!entry\.solved\) busy\(GF\.t\('verifying'\)\);/);
-  assert.match(view, /new Worker\(GF\.powWorkerUrl\)/);
-  assert.match(view, /body\.challenge = p\.challenge;/);
+  // The proof is the shared GF.proof() of assets/runtime.js (specs/site/wordpress-connector-lean-pass.md rule 5).
+  assert.match(view, /recompute\(\);\n\s*proof\.observe\(contact\);\n {2}\}/);
+  const runtime = read('assets', 'runtime.js');
+  assert.match(runtime, /root\.addEventListener\('focusin', wake\);/);
+  assert.match(runtime, /new IntersectionObserver\([\s\S]*?\.observe\(root\);/);
+  assert.match(runtime, /Date\.now\(\) - proof\.receivedAt > CHALLENGE_REFRESH_MS\) prepare\(\);/, 'an expired one is fetched afresh');
+  assert.equal((view.match(/proof\.spend\(\);/g) || []).length, 1, 'only after a send, never on its own at init');
+  assert.match(view, /solving: function \(\) \{ busy\(GF\.t\('verifying'\)\); \}/);
+  assert.match(runtime, /if \(!entry\.solved && hooks && hooks\.solving\) hooks\.solving\(\);/);
+  assert.match(runtime, /new Worker\(GF\.powWorkerUrl\)/);
+  assert.match(runtime, /body\.challenge = p\.challenge;/);
 });
 
 test('rule 13: an update says « Votre demande du <date> a été mise à jour. »', () => {
