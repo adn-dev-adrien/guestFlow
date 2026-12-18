@@ -10,6 +10,7 @@ const { pathToFileURL } = require('url');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const load = () => import(pathToFileURL(path.join(ROOT, 'scripts', 'check-schema-probes.mjs')).href);
 
+// legacy schema: fixture text the gate under test reads, never executed
 const SCHEMA = 'CREATE TABLE IF NOT EXISTS reservations (id INTEGER PRIMARY KEY, propertyId INTEGER NOT NULL, depositPaidCash REAL);\n';
 const MIGRATIONS = "db.exec(`CREATE TABLE IF NOT EXISTS resource_bookings (id INTEGER PRIMARY KEY)`);\n";
 
@@ -68,6 +69,7 @@ test('rule 13: a comment naming a probe, or a probe in a test file, is not a pro
 });
 
 test('rule 13: an added hand-built core table fails; with the legacy comment it passes; a non-core table passes', async () => {
+// legacy schema: fixture text the gate under test reads, never executed
   const built = "db.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY)');\n";
   const bad = await run({}, { 'server/src/tests/a.unit.test.js': built });
   assert.equal(bad.length, 1);
@@ -110,6 +112,7 @@ test('rule 10: the report names, per probe file, the test files whose hand-built
     w('server/src/schema.sql', SCHEMA);
     w(MODEL, "const has = db.pragma('table_info(reservations)').some((c) => c.name === 'depositPaidCash');\n");
     w('server/src/domains/reservations/models/otherModel.js', "const has = db.pragma('table_info(reservations)').some((c) => c.name === 'propertyId');\n");
+// legacy schema: fixture text the gate under test reads, never executed
     w('server/src/tests/loose.unit.test.js', "db.exec('CREATE TABLE reservations (id INTEGER, propertyId INTEGER)');\n");
     w('server/src/tests/full.unit.test.js', "db.exec('CREATE TABLE reservations (id INTEGER, propertyId INTEGER); ALTER TABLE reservations ADD COLUMN depositPaidCash REAL');\n");
     const { report } = await load();
