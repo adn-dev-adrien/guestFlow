@@ -1,9 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, reservation } = require('./testDb');
 
 // specs/options/baby-bed-supplement.md — the engine derives ONE option line from `reservations.babyBeds`:
 // 5 € per cot, for the whole stay, on every channel. It inherits the offered / Complément / locked
@@ -13,42 +12,16 @@ const { shimReadViews } = require('./readViewsFixture');
 const BABY_BED_OPTION_ID = 30;
 
 function createDb({ price = 5, propertyPrice = null } = {}) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 0,
-      depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,
-      defaultCheckIn TEXT DEFAULT '15:00', defaultCheckOut TEXT DEFAULT '10:00',
-      touristTaxPerDayPerPerson REAL DEFAULT 0, touristTaxMode TEXT DEFAULT 'per_day_per_person',
-      touristTaxPercentage REAL DEFAULT 0, touristTaxDepartmentPercentage REAL DEFAULT 0, touristTaxFixedAmount REAL DEFAULT 0,
-      basePriceIncludedGuests INTEGER DEFAULT 0, extraGuestPrice REAL DEFAULT 0);
-    CREATE TABLE pricing_rules (id INTEGER PRIMARY KEY, propertyId INTEGER, label TEXT, pricePerNight REAL DEFAULT 100,
-      pricingMode TEXT DEFAULT 'fixed', progressiveTiers TEXT DEFAULT '[]', dateRanges TEXT DEFAULT '[]',
-      color TEXT DEFAULT '#1976d2', startDate TEXT, endDate TEXT, minNights INTEGER DEFAULT 1);
-    CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, priceType TEXT DEFAULT 'per_stay', price REAL DEFAULT 0,
-      optionProgressiveTiers TEXT DEFAULT '[]', autoOptionType TEXT, autoEnabled INTEGER DEFAULT 0,
-      autoPricingMode TEXT DEFAULT 'fixed', autoFullNightThreshold TEXT);
-    CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE property_option_prices (propertyId INTEGER, optionId INTEGER, price REAL DEFAULT 0,
-      freeUnits REAL NOT NULL DEFAULT 0, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, quantity INTEGER DEFAULT 0, price REAL DEFAULT 0,
-      priceType TEXT DEFAULT 'per_stay', isComplex INTEGER DEFAULT 0);
-    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL NOT NULL DEFAULT 10);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT DEFAULT 'reservation', babyBeds INTEGER);
-    CREATE TABLE reservation_options (reservationId INTEGER, optionId INTEGER, quantity INTEGER, totalPrice REAL);
-  `);
-  db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Aventura Lodge')").run();
-  db.prepare(`INSERT INTO pricing_rules (id, propertyId, pricePerNight, dateRanges)
-    VALUES (1, 1, 100, '[{"startDate":"2026-01-01","endDate":"2026-12-31"}]')`).run();
-  db.prepare(`INSERT INTO options (id, title, priceType, price, autoOptionType, autoEnabled)
-    VALUES (?, 'Lit bébé', 'per_stay', ?, 'baby_bed', 1)`).run(BABY_BED_OPTION_ID, price);
-  db.prepare("INSERT INTO options (id, title, priceType, price) VALUES (20, 'Ménage', 'per_stay', 80)").run();
-  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, ?)').run(BABY_BED_OPTION_ID);
-  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 20)').run();
+  const db = testDb();
+  insertRow(db, 'app_settings', { id: 1, vatRate: 10 });
+  insertRow(db, 'properties', { id: 1, name: 'Aventura Lodge' });
+  insertRow(db, 'pricing_rules', { id: 1, propertyId: 1, pricePerNight: 100, dateRanges: '[{"startDate":"2026-01-01","endDate":"2026-12-31"}]' });
+  insertRow(db, 'options', { id: BABY_BED_OPTION_ID, title: 'Lit bébé', priceType: 'per_stay', price: price, autoOptionType: 'baby_bed', autoEnabled: 1 });
+  insertRow(db, 'options', { id: 20, title: 'Ménage', priceType: 'per_stay', price: 80 });
+  insertRow(db, 'property_options', { propertyId: 1, optionId: BABY_BED_OPTION_ID });
+  insertRow(db, 'property_options', { propertyId: 1, optionId: 20 });
   if (propertyPrice != null) {
-    db.prepare('INSERT INTO property_option_prices (propertyId, optionId, price) VALUES (1, ?, ?)')
-      .run(BABY_BED_OPTION_ID, propertyPrice);
+    insertRow(db, 'property_option_prices', { propertyId: 1, optionId: BABY_BED_OPTION_ID, price: propertyPrice });
   }
   return db;
 }
@@ -141,7 +114,7 @@ test('« Offrir » zeroes the line while keeping its real price visible', () => 
 
 test('a booking sold before the supplement existed never gets the line (§3.3 rule 10)', () => {
   const db = createDb();
-  db.prepare('INSERT INTO reservations (id, babyBeds) VALUES (1, 2)').run(); // stored cots, no line
+  reservation(db, { id: 1, propertyId: 1, babyBeds: 2 }); // stored cots, no line
   const q = calculateReservationQuote({ ...BASE, db, babyBeds: 2, bookingId: 1 });
   assert.equal(cotLine(q), undefined);
   assert.equal(q.finalPrice, 300, 'the total the guest was quoted cannot move');
@@ -150,7 +123,7 @@ test('a booking sold before the supplement existed never gets the line (§3.3 ru
 
 test('…even when the operator raises the cot count on that booking (rule 10)', () => {
   const db = createDb();
-  db.prepare('INSERT INTO reservations (id, babyBeds) VALUES (1, 1)').run();
+  reservation(db, { id: 1, propertyId: 1, babyBeds: 1 });
   const q = calculateReservationQuote({ ...BASE, db, babyBeds: 3, bookingId: 1 });
   assert.equal(cotLine(q), undefined);
   db.close();
@@ -158,7 +131,7 @@ test('…even when the operator raises the cot count on that booking (rule 10)',
 
 test('a booking stored with NO cot bills the one added afterwards (rule 11)', () => {
   const db = createDb();
-  db.prepare('INSERT INTO reservations (id, babyBeds) VALUES (1, 0)').run();
+  reservation(db, { id: 1, propertyId: 1, babyBeds: 0 });
   const q = calculateReservationQuote({ ...BASE, db, babyBeds: 1, bookingId: 1 });
   assert.equal(cotLine(q).totalPrice, 5);
   db.close();
@@ -166,9 +139,8 @@ test('a booking stored with NO cot bills the one added afterwards (rule 11)', ()
 
 test('once the line exists it follows the current count (rule 12)', () => {
   const db = createDb();
-  db.prepare('INSERT INTO reservations (id, babyBeds) VALUES (1, 2)').run();
-  db.prepare('INSERT INTO reservation_options (reservationId, optionId, quantity, totalPrice) VALUES (1, ?, 2, 10)')
-    .run(BABY_BED_OPTION_ID);
+  reservation(db, { id: 1, propertyId: 1, babyBeds: 2 });
+  insertRow(db, 'reservation_options', { reservationId: 1, optionId: BABY_BED_OPTION_ID, quantity: 2, totalPrice: 10 });
   const q = calculateReservationQuote({ ...BASE, db, babyBeds: 3, bookingId: 1 });
   assert.equal(cotLine(q).quantity, 3);
   assert.equal(cotLine(q).totalPrice, 15);
