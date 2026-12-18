@@ -280,7 +280,9 @@ choice in one click.
     request per mail. (c) A pass is single-flight: the running promise lives at `register()` scope of the plugin's
     `index.js` (each call builds its own service), so the job tick and « Lire maintenant » share one IMAP pass and
     one result; the service keeps its own guard too. `insert` is `ON CONFLICT(messageId) DO NOTHING`, returns
-    `null` when nothing was written, and a pass counts as `read` only the rows it wrote. Test:
+    `null` when nothing was written, and a pass counts as `read` only the intake rows it wrote: a mail of another
+    kind (invoice, newsletter), remembered `ignored` as « Autre type de mail », is not counted (amended 2026-12-18,
+    `specs/plugins/sdk-mail-intake-base.md` question 1: it used to be, unlike the Airbnb plugin). Test:
     `tests/mail-intake-single-flight.unit.test.js`. (d) `count()` (« N mails … lus ») leaves out `ignored`
     rows, and an `ignored` row older than the 30-day window plus one day is purged at the start of a pass.
     Tests: `tests/mail-reader-flood.unit.test.js`, `gites-de-france-intake/tests/mail-flood.unit.test.js`.

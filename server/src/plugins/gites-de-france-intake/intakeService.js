@@ -209,7 +209,7 @@ function createIntakeService(deps) {
   function classify(mail) {
     const parsed = parseGitesDeFranceMail(mail.text);
     if (parsed.ok) return { booking: parsed.booking, ref: parsed.booking.dossierNumber };
-    if (!/nouvelle réservation/i.test(`${mail.subject || ''} ${mail.text}`)) return { ignored: 'Autre type de mail', counted: true };
+    if (!/nouvelle réservation/i.test(`${mail.subject || ''} ${mail.text}`)) return { ignored: 'Autre type de mail' };
     return { error: parsed.error };
   }
 

@@ -152,10 +152,10 @@ async function readPass({ intakes, settings, readMails, parserVersion = null, no
     const row = { messageId: mail.messageId, receivedAt: mail.receivedAt, senderVerified };
     // A pass counts the rows it really wrote: a mail another pass stored first is not read twice.
     const add = (extra, counts = true) => { if (intakes.insert({ ...row, ...extra }) !== null && counts) read += 1; };
-    const remember = (error, counts = false) => add({ status: 'ignored', error, parserVersion }, counts);
+    const remember = (error) => add({ status: 'ignored', error, parserVersion }, false);
     if (mail.skipped) { remember('Mail trop volumineux'); return; }
     const c = classify(mail);
-    if (c.ignored) { remember(c.ignored, c.counted === true); return; }
+    if (c.ignored) { remember(c.ignored); return; }
     // A forged mail that does not parse is noise for the operator, but it is remembered (`ignored`, out of every
     // list) so the next pass does not read it again.
     if (c.error) { add({ status: senderVerified ? 'error' : 'ignored', error: c.error, parserVersion }); return; }
