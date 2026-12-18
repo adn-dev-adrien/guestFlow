@@ -164,6 +164,5 @@ test('rules 11, 33, 34 — /api/version answers the plugin only to the console: 
     assert.equal('plugin' in call(selfHosted, { remoteAddress }), false, `rule 34: a proxy on the machine makes every visitor ${remoteAddress}`);
   }
   assert.equal('plugin' in call(selfHosted, { headers: { 'x-guestflow-health': '' } }), false, 'an empty header matches no secret');
-  assert.equal(call(selfHosted, { remoteAddress: '::1' }).startedAt, 't', 'the restart probe still reads startedAt');
   assert.equal('plugin' in call(hosted, { plugin: '../x', headers: { 'x-guestflow-health': 's3cret' } }), false);
 });

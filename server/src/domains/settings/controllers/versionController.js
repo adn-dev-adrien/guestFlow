@@ -1,6 +1,7 @@
 /**
- * `GET /api/version` — public: the release that runs and when this process started. The console's
- * health check reads it to prove the expected release came up (specs/hosting/hosting-h1-fleet-runtime.md
+ * `GET /api/version` — public for the release number alone. The commit, the environment and when this
+ * process started go only to a signed-in session or to the console (the secret header below): an anonymous
+ * caller learns nothing that fingerprints the build. The console's health check reads it to prove the expected release came up (specs/hosting/hosting-h1-fleet-runtime.md
  * rule 10), and asks with `?plugin=<id>` whether a plugin it pushed loaded (rule 11).
  *
  * The plugin answer goes only to the console: a request that carries the instance's proxy secret in
@@ -16,10 +17,13 @@ function mayReadPluginHealth(req, secret) {
   return Boolean(secret) && sameSecret(req.headers[HEALTH_HEADER], secret);
 }
 
-function buildVersionHandler({ getVersion, pluginHealth, secret = null, env, commitSha, commitShaShort, startedAt }) {
+function buildVersionHandler({
+  getVersion, pluginHealth, isSignedIn = () => false, secret = null, env, commitSha, commitShaShort, startedAt,
+}) {
   return function version(req, res) {
+    if (!mayReadPluginHealth(req, secret) && !isSignedIn(req)) return res.json({ version: getVersion() });
     const asked = String(req.query.plugin || '');
-    res.json({
+    return res.json({
       version: getVersion(),
       env: env || 'development',
       commitSha: commitSha || null,

@@ -20,7 +20,7 @@ const SEEDED = ['hourly-resources', 'website-booking', 'gate-access', 'online-pa
   'accounting-export', 'sas', 'tariff-recipes', 'school-holidays', 'weather-alerts'];
 
 async function startedAt(ctx) {
-  try { return (await (await ctx.get(`${BASE}/api/version`)).json()).startedAt; } catch { return null; }
+  try { return (await (await ctx.get(`${BASE}/api/version`, { headers: { 'x-guestflow-health': 'e2e-health-secret' } })).json()).startedAt; } catch { return null; }
 }
 
 async function waitForRestart(ctx, before) {

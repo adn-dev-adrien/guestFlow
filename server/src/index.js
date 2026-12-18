@@ -339,6 +339,7 @@ const PROCESS_STARTED_AT = new Date().toISOString();
 app.get('/api/version', require('./domains/settings/controllers/versionController').buildVersionHandler({
   getVersion: () => require('./domains/settings/utils/appVersion').getAppVersion(),
   pluginHealth: (id) => require('./plugins/host').pluginHealth(id),
+  isSignedIn: (req) => Boolean(require('./domains/settings/utils/requireAuth').revalidate(req).user),
   secret: process.env.GUESTFLOW_PROXY_SECRET || null,
   env: process.env.NODE_ENV,
   commitSha,
