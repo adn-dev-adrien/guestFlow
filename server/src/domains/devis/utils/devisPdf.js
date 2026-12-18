@@ -1047,20 +1047,13 @@ function renderDevisPdf(storedFull, storedSettings, storedQuote, logoBytes) {
   const payTextColor = TEXT_DARK;
   const paymentBlocks = __resolvePaymentBlocks(full, L);
 
-  // One geometry for every schedule row, plus the mention that explains it. Rules bought here:
+  // One geometry for every schedule row. Rules bought here:
   //   • the amount column opens after the label instead of at a fixed offset, so a long label
   //     (« Paiement intégral : », « Security deposit: ») can't run into the figure it introduces;
-  //   • a row and its mention are measured and reserved TOGETHER, so a page break can never leave the
-  //     sentence stranded at the top of the next page, away from the amount it qualifies;
   //   • the transfer reference (specs/payments/quote-full-or-installments.md rule 10) sits at the right end of the row when it fits after the
   //     date, on a line of its own inside the same box when it does not: the box is as tall as what it holds.
   const REFERENCE_LINE_H = 13;
-  const drawScheduleRow = ({ label, amount, dueDate, fill, boxH, step, note = null, amountSuffix = '', labelColor = TEXT_LIGHT, reference = null }) => {
-    let noteH = 0;
-    if (note) {
-      doc.fontSize(8).font(F.italic);
-      noteH = doc.heightOfString(note, { width: PAGE_W - 16 }) + 6;
-    }
+  const drawScheduleRow = ({ label, amount, dueDate, fill, boxH, step, amountSuffix = '', labelColor = TEXT_LIGHT, reference = null }) => {
     doc.fontSize(9).font(F.regular);
     const amountX = LEFT + 8 + Math.max(62, doc.widthOfString(label) + 8);
     const amountText = `${formatCurrency(amount)}${amountSuffix}`;
@@ -1075,7 +1068,7 @@ function renderDevisPdf(storedFull, storedSettings, storedQuote, logoBytes) {
     const referenceW = referenceText ? doc.widthOfString(referenceText) : 0;
     const referenceFits = referenceText && LEFT + PAGE_W - 8 - referenceW >= dateEnd + 12;
     const extra = referenceText && !referenceFits ? REFERENCE_LINE_H : 0;
-    py = checkBreak(py, step + extra + noteH);
+    py = checkBreak(py, step + extra);
 
     doc.rect(LEFT, py, PAGE_W, boxH + extra).fill(fill);
     doc.fontSize(9).font(F.regular).fillColor(labelColor).text(label, LEFT + 8, py + 7);
@@ -1086,12 +1079,6 @@ function renderDevisPdf(storedFull, storedSettings, storedQuote, logoBytes) {
       doc.font(F.bold).fillColor(payTextColor).text(referenceText, referenceX, referenceFits ? py + 7 : py + 7 + REFERENCE_LINE_H, { lineBreak: false });
     }
     py += step + extra;
-
-    if (note) {
-      doc.fontSize(8).font(F.italic).fillColor(TEXT_LIGHT)
-        .text(note, LEFT + 8, py, { width: PAGE_W - 16 });
-      py += noteH;
-    }
   };
 
   // The heading of a numbered choice (« Option 2 — En 3 fois ») travels with the whole choice: it is reserved as one piece, so a choice is
@@ -1103,7 +1090,7 @@ function renderDevisPdf(storedFull, storedSettings, storedQuote, logoBytes) {
   };
 
   paymentBlocks.forEach((block, index) => {
-    if (block.heading) drawOptionHeading(block.heading, 24 + block.rows.reduce((sum, row) => sum + row.step + (row.note ? 22 : 0) + REFERENCE_LINE_H, 0) + (block.notes || []).length * 24);
+    if (block.heading) drawOptionHeading(block.heading, 24 + block.rows.reduce((sum, row) => sum + row.step + REFERENCE_LINE_H, 0) + (block.notes || []).length * 24);
     else if (index > 0) py += 4;
     block.rows.forEach((row) => drawScheduleRow(row));
     (block.notes || []).forEach((text) => {
@@ -1221,7 +1208,7 @@ function __resolvePaymentBlocks(full, L) {
   if (deposit > 0) {
     rows.push({
       label: L.depositLabel, amount: deposit, dueDate: full.depositDueDate, reference: reference('ACOMPTE'),
-      fill: PDF_PALETTE.honey, boxH: 28, step: 34, note: securesDates ? L.depositSecuresDates : null,
+      fill: PDF_PALETTE.honey, boxH: 28, step: 34,
     });
   }
   if (balance > 0) {
@@ -1233,12 +1220,12 @@ function __resolvePaymentBlocks(full, L) {
       fill: isFullPayment ? PDF_PALETTE.honey : PDF_PALETTE.paper,
       boxH: isFullPayment ? 28 : 24,
       step: isFullPayment ? 34 : 30,
-      note: isFullPayment ? L.fullPaymentSecuresDates : null,
     });
   }
-  if (!installments) return [{ heading: null, rows }];
+  // specs/payments/deposit-blocks-the-dates.md rule 28 — said once for the whole block, whatever the number of choices.
+  const datesNotHeld = securesDates ? [L.datesNotHeld(isFullPayment ? (installments ? 'both' : 'stay') : 'deposit')] : [];
+  if (!installments) return [datesNotHeld.length ? { heading: null, rows, notes: datesNotHeld } : { heading: null, rows }];
 
-  const choiceRows = isFullPayment ? rows.map((row) => ({ ...row, note: L.optionFullSecuresDates })) : rows;
   const installmentRows = installments.map((item, index) => ({
     label: L.installmentLabel(item.number, installments.length),
     amount: item.amount,
@@ -1249,11 +1236,11 @@ function __resolvePaymentBlocks(full, L) {
     step: 30,
   }));
   return [
-    { heading: isFullPayment ? L.optionFullHeading : null, rows: choiceRows },
+    { heading: isFullPayment ? L.optionFullHeading : null, rows },
     {
       heading: (isFullPayment ? L.optionInstallmentsHeading : L.optionInstallmentsPlainHeading)(installments.length),
       rows: installmentRows,
-      notes: [L.installmentsSecuresDates, L.installmentsChoose],
+      notes: [...datesNotHeld, L.installmentsChoose],
     },
   ];
 }

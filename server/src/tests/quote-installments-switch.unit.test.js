@@ -168,7 +168,7 @@ test('rule 10 — quoteInstallmentsSchedule is one line per installment; the 2nd
   assert.equal(context.vars.quoteInstallmentsCount, '4');
   const lines = context.vars.quoteInstallmentsSchedule.split('\n');
   assert.equal(lines.length, 4);
-  assert.match(lines[0], /^- Acompte : .*300.* avant le .* \(libellé : 2026-12-004 ACOMPTE\)$/);
+  assert.match(lines[0], /^- Acompte : .*300.* jusqu'au .* \(libellé : 2026-12-004 ACOMPTE\)$/);
   assert.match(lines[3], /\(libellé : 2026-12-004 ECH4\)$|\(libellé : 2026-12-004 [A-Z0-9]+\)$/);
   assert.match(context.vars.quoteInstallment2Reference, /2026-12-004/);
   assert.match(context.vars.quoteInstallment3Reference, /2026-12-004/);

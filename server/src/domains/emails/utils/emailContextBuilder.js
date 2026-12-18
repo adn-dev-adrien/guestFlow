@@ -20,6 +20,7 @@ const { isCleaningOption } = require('../../pricing/utils/cleaningOption');
 const { isChoreFreeChannel } = require('../../catalogue/utils/platformNameFormat');
 const { resolveCancelOn } = require('../../pricing/utils/paymentSchedule');
 const { buildStayContent } = require('./stayContentContext');
+const { datesNotHeldSentence } = require('./datesNotHeldSentence');
 const { displayOfStay, cautionOfStay } = require('../../catalogue/utils/stayComposers');
 const { resolveEmailIdentity } = require('../../../shared/emailIdentity');
 const { isPlaceholderClient } = require('../../clients/utils/placeholderClient');
@@ -490,6 +491,8 @@ function buildContext({ reservation, client, property, options = [], resources =
     quoteInstallment2Amount: '', quoteInstallment2DueDate: '', quoteInstallment2Reference: '',
     quoteInstallment3Amount: '', quoteInstallment3DueDate: '', quoteInstallment3Reference: '',
     quoteInstallmentsCount: '', quoteInstallmentsSchedule: '',
+    // The single « dates not held » sentence of the quote mail: the stay, the deposit, or either when both options are offered.
+    datesNotHeldNotice: datesNotHeldSentence(isSinglePayment ? 'stay' : offersInstallments ? 'both' : 'deposit', isEn ? 'en' : 'fr'),
   };
   if (offer) {
     quoteOfferVars.quoteFullAmount = money(offer.full.amount);
@@ -508,8 +511,8 @@ function buildContext({ reservation, client, property, options = [], resources =
         const name = isEn ? (item.number === 1 ? 'Deposit' : last ? 'Balance' : `Instalment ${item.number}`) : item.label;
         const date = formatDateLong(item.dueDate, L);
         return isEn
-          ? `- ${name}: ${money(item.amount)} before ${date} (reference: ${safeStr(item.reference)})`
-          : `- ${name} : ${money(item.amount)} avant le ${date} (libellé : ${safeStr(item.reference)})`;
+          ? `- ${name}: ${money(item.amount)} due by ${date} (reference: ${safeStr(item.reference)})`
+          : `- ${name} : ${money(item.amount)} jusqu'au ${date} (libellé : ${safeStr(item.reference)})`;
       }).join('\n');
     }
   }

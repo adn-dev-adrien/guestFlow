@@ -11,7 +11,7 @@ const { __test } = require('../domains/devis/utils/devisPdf');
 const { labels, FR, EN } = require('../domains/devis/utils/devisPdfLabels');
 
 const { resolvePaymentBlock } = __test;
-const NEW_KEYS = ['depositSecuresDates', 'fullPaymentLabel', 'fullPaymentSecuresDates'];
+const NEW_KEYS = ['fullPaymentLabel'];
 
 // Lodgify counted as a direct sale, as productisation_v1 sets it on Solio (specs/plugins/plugins-phase-p-productisation.md rule 19).
 require('../domains/catalogue/utils/platformNameFormat').setDirectChannels(['lodgify']);
@@ -54,8 +54,8 @@ test('the new copy exists in both languages and never leaks the other one', () =
     }
     assert.notEqual(labels('fr')[key], labels('en')[key], `${key} must actually be translated`);
   }
-  assert.match(labels('fr').depositSecuresDates, /bloque vos dates/);
-  assert.match(labels('en').depositSecuresDates, /secures your dates/);
+  assert.match(labels('fr').datesNotHeld('deposit'), /vos dates ne sont pas bloquées/);
+  assert.match(labels('en').datesNotHeld('deposit'), /your dates are not held/);
   assert.equal(labels('fr').fullPaymentLabel, 'Paiement intégral :');
   assert.equal(labels('en').fullPaymentLabel, 'Full payment:');
 });
@@ -63,7 +63,6 @@ test('the new copy exists in both languages and never leaks the other one', () =
 test('the mention says the same thing as the deposit-request email — one promise, one wording', () => {
   const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
   const depositRequest = DEFAULT_TEMPLATES.find((t) => t.stableKey === 'deposit_request');
-  assert.match(depositRequest.body, /bloque vos dates/);
-  assert.match(labels('fr').depositSecuresDates, /restent disponibles et peuvent être réservées par un autre client/);
-  assert.match(depositRequest.body, /restent disponibles et peuvent être réservées par un autre client/);
+  assert.ok(depositRequest.body.includes(labels('fr').datesNotHeld('deposit')));
+  assert.ok(depositRequest.bodyEn.includes(labels('en').datesNotHeld('deposit')));
 });

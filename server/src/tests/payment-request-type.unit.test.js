@@ -112,7 +112,7 @@ test('full_request is a real, bilingual, manual-only template', () => {
   }
   assert.match(t.body, /\{\{paymentAmount\}\}/, 'it must announce the amount the link charges');
   assert.match(t.body, /\{\{paymentLink\}\}/);
-  assert.match(t.body, /bloque vos dates/, 'same promise as the acompte email');
+  assert.match(t.body, /vos dates ne sont pas bloquées/, 'same promise as the acompte email');
   assert.ok(EVENT_TRIGGERED_STABLE_KEYS.includes('full_request'), 'action-triggered: never in the date-driven queue');
   assert.ok(PAYMENT_STABLE_KEYS.includes('full_request'), 'guarded by the no-auto-dunning rule');
 });
