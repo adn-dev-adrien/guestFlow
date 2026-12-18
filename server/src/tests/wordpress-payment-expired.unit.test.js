@@ -17,7 +17,7 @@ const EN = "This payment link has expired. Please book again from the accommodat
 test('rule 30 — the expiry message is localized under the key the view reads', () => {
   const blocks = read('includes/class-gf-blocks.php').toString('utf8');
   assert.ok(blocks.includes(`'paymentExpired'  => __('${FR}', 'guestflow-booking')`));
-  assert.match(read('blocks/booking/view.js').toString('utf8'), /d\.status === 'expired'[\s\S]{0,200}GF\.t\('paymentExpired'\)[\s\S]{0,40}return;/);
+  assert.match(read('blocks/booking/view.js').toString('utf8'), /d\.status === 'expired'[\s\S]{0,200}GF\.t\('paymentExpired'\)[\s\S]{0,40}return true;/);
 });
 
 test('rule 30 — the English translation is in the catalogue and in the compiled .mo', () => {

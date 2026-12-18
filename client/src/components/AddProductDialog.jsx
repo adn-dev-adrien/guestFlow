@@ -13,9 +13,8 @@ import FocusKeeper from './FocusKeeper';
 import { reservationsApi } from '../services/reservationsApi';
 import useLatestPreview from '../hooks/useLatestPreview';
 import useMoneyCommit, { PreviewFailure } from '../hooks/useMoneyCommit';
-import { formatCurrency } from '../utils/formatters';
+import { formatCents } from '../utils/formatters';
 
-const euros = (cents) => formatCurrency((Number(cents) || 0) / 100);
 
 export default function AddProductDialog({ open, onClose, reservationId, articles = [], onSold }) {
   const [articleRef, setArticleRef] = useState('');
@@ -72,7 +71,7 @@ export default function AddProductDialog({ open, onClose, reservationId, article
         />
         {quote && (
           <Stack spacing={0.5} aria-live="polite" sx={{ opacity: preview.pending ? 0.6 : 1, transition: 'opacity 120ms' }}>
-            <Typography variant="h6" sx={{ fontVariantNumeric: 'tabular-nums' }}>{euros(quote.totalCents)}</Typography>
+            <Typography variant="h6" sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatCents(quote.totalCents)}</Typography>
             <Typography variant="body2" color="text.secondary">{quote.lines[0] && quote.lines[0].momentLabel}</Typography>
             {quote.lines[0] && !quote.lines[0].merged && <Typography variant="caption" color="text.secondary">Nouvelle ligne</Typography>}
             {quote.lines[0] && quote.lines[0].note && <Typography variant="caption" color="text.secondary">{quote.lines[0].note}</Typography>}

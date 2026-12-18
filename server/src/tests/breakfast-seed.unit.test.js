@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb } = require('./testDb');
 
 const { ensureDefaultBreakfastOption } = require('../domains/catalogue/models/breakfastSeed');
 
@@ -8,33 +8,8 @@ const { ensureDefaultBreakfastOption } = require('../domains/catalogue/models/br
 // Plain :memory: fixture covering only the `options` table — the seed touches nothing
 // else. Mirrors the structure of `bed-linen-seed.unit.test.js`.
 
-const DDL = `
-  CREATE TABLE options (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    title TEXT NOT NULL,
-    description TEXT DEFAULT '',
-    priceType TEXT DEFAULT 'per_stay',
-    price REAL DEFAULT 0,
-    optionProgressiveTiers TEXT DEFAULT '[]',
-    autoOptionType TEXT,
-    autoEnabled INTEGER DEFAULT 0,
-    autoPricingMode TEXT DEFAULT 'fixed',
-    autoFullNightThreshold TEXT,
-    countsAsBedLinen INTEGER DEFAULT 0,
-    countsAsBathroomLinen INTEGER DEFAULT 0,
-    linenIncludesSingle INTEGER DEFAULT 1,
-    linenIncludesDouble INTEGER DEFAULT 1,
-    linenIncludesBaby INTEGER DEFAULT 1,
-    towelLargePerPerson INTEGER DEFAULT 1,
-    towelMediumPerPerson INTEGER DEFAULT 0,
-    towelSmallPerPerson INTEGER DEFAULT 1
-  );
-`;
-
 function freshDb() {
-  const db = new Database(':memory:');
-  db.exec(DDL);
-  return db;
+  return testDb();
 }
 
 const silentLogger = { log: () => null };

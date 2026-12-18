@@ -9,7 +9,7 @@ const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
 const express = require('express');
-const Database = require('better-sqlite3');
+const { testDb } = require('../../../tests/testDb');
 
 process.env.DB_PATH = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gf-bi-secret-')), 'core.db');
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || crypto.randomBytes(32).toString('base64');
@@ -26,12 +26,8 @@ const { buildModel: buildPluginsModel } = require('../../../domains/settings/mod
 const { buildModel: buildPluginSettingsModel } = require('../../../domains/settings/models/pluginSettingsModel');
 const { ensurePluginsTable, ensurePluginSettingsTable } = require('../../hostSupport/pluginsSchema');
 
-const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
-
 function boot() {
-  const db = new Database(':memory:');
-  db.exec(SCHEMA);
-  db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
+  const db = testDb();
   ensurePluginsTable(db);
   ensurePluginSettingsTable(db);
   registry.reset();

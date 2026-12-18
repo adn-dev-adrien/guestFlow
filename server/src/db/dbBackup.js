@@ -66,21 +66,6 @@ function rotateBackups(backupsDir, keep = DEFAULT_KEEP) {
   return deleted;
 }
 
-/** The pre-update backups on disk, newest first, with their size and date. */
-function listBackups(backupsDir) {
-  try {
-    return fs.readdirSync(backupsDir)
-      .filter((name) => name.startsWith(BACKUP_PREFIX) && name.endsWith('.db'))
-      .sort(byNewest)
-      .map((name) => {
-        const stat = fs.statSync(path.join(backupsDir, name));
-        return { name, size: stat.size, createdAt: stat.mtime.toISOString() };
-      });
-  } catch {
-    return [];
-  }
-}
-
 module.exports = {
   BACKUP_PREFIX,
   DEFAULT_KEEP,
@@ -88,5 +73,4 @@ module.exports = {
   backupFileName,
   createPreUpdateBackup,
   rotateBackups,
-  listBackups,
 };

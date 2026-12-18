@@ -18,15 +18,6 @@ export function expandClosuresToDates(closures) {
   return Array.from(set).sort();
 }
 
-export function getClosureForDate(dateStr, closures, selectedPropertyId) {
-  if (!dateStr || !Array.isArray(closures)) return null;
-  const pid = selectedPropertyId != null ? Number(selectedPropertyId) : null;
-  return closures.find((c) => {
-    const matchesProperty = c.propertyId == null || (pid != null && Number(c.propertyId) === pid);
-    return matchesProperty && String(c.startDate) <= dateStr && dateStr < String(c.endDate);
-  }) || null;
-}
-
 /**
  * How a closure touches a day on a logement's calendar (specs/planning/calendar-property-parity.md rule 12): the
  * closure's `startDate` is closed from the middle of the day, its reopening day (`endDate`) until the

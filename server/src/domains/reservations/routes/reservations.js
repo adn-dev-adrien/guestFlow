@@ -16,7 +16,7 @@ const { guardReadOnly, guardNotDevis } = require('../utils/reservationReadOnly')
 const { ficheVersionHeaders } = require('../utils/ficheVersionHeaders');
 
 // The handlers of the domains above are the port's functions, which reach them when a request arrives, not when the router is built.
-const refundsController = { list: financePort.listRefunds, create: financePort.createRefund, remove: financePort.removeRefund };
+const refundsController = { list: financePort.listRefunds, create: financePort.createRefund, preview: financePort.previewRefund, remove: financePort.removeRefund };
 const installmentsController = { put: paymentsPort.putInstallments, remove: paymentsPort.removeInstallments, markPaid: paymentsPort.markInstallmentPaid };
 const platformPenalties = {
   list: financePort.listPlatformPenalties,
@@ -62,6 +62,7 @@ router.get('/:id/history', readController.getHistory);
 // Remboursements (specs/payments/reservation-refunds.md §4.3). Admin-only through the standard role guard;
 // deliberately reachable on a past-locked reservation — an early departure is discovered after the stay.
 router.get('/:id/refunds', refundsController.list);
+router.post('/:id/refunds/preview', stayId, noWriteOnDuplicate, refundsController.preview);
 router.post('/:id/refunds', stayId, noWriteOnDuplicate, refundsController.create);
 router.delete('/:id/refunds/:refundId', stayId, noWriteOnDuplicate, refundsController.remove);
 // Vente d'un produit sur un séjour existant (specs/pricing/pricing-components.md §4.3, rules 27-31, 37, 39).

@@ -1,0 +1,1 @@
+- WordPress connector: the two status relays take `{ref}` from the route's own URL group; a `?ref=` query parameter can no longer replace it in the upstream path.

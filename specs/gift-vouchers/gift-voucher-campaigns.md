@@ -95,8 +95,8 @@ Rules are identities: a rule is never renumbered, new rules are appended
 3. **Kind `lodging`.**
    - The free amount of `specs/gift-vouchers/gift-vouchers.md`: its bounds, its price ideas and its VAT setting
      move from the plugin's settings into the campaign.
-   - The existing settings become the first `lodging` campaign at migration, so nothing changes for
-     the vouchers already sold.
+   - A new plugin starts with the one `lodging` campaign `sejour`, a draft at the defaults, made by the plugin's first
+     migration. *(The conversion of the former plugin settings into that campaign has run in production and was deleted, 2026-12-18; specs/tech/prune-run-migrations.md.)*
 4. **Kind `resource` — a composition from the catalogue** (revised 2026-11-18).
    - « Ajouter un élément » lists **every resource and every option of the database**, served by the
      server with, for each, its **tariff modes** read from its pricing configuration.
@@ -412,8 +412,8 @@ Rules are identities: a rule is never renumbered, new rules are appended
       - for a payment link sent by the operator (rule 41), the mail carries the link to the text and
         the payment page states that paying accepts it; the acceptance is recorded at the payment
         with the channel « lien de paiement ».
-    - The voucher orders' own `termsVersionId` / `termsAcceptedAt` columns move into
-      `terms_acceptances` at migration.
+    - *(The move of the voucher orders' own `termsVersionId` / `termsAcceptedAt` columns into
+      `terms_acceptances` has run in production and was deleted, 2026-12-18; specs/tech/prune-run-migrations.md.)*
 38. **The first `resource` text** is drafted with this spec, in French and English (owner's review of
     2026-11-18):
     - object; booking and payment; course of the session and late arrival (30 minutes tolerated);

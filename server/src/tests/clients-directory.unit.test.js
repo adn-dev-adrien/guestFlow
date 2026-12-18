@@ -4,10 +4,9 @@
 const { todayIso: localTodayIso } = require('../shared/localDate');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const clientsModel = require('../domains/clients/models/clientsModel');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, property } = require('./testDb');
 
 const today = localTodayIso();
 const shift = (days) => {
@@ -17,28 +16,14 @@ const shift = (days) => {
 };
 
 function makeModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE clients (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, lastName TEXT, firstName TEXT, streetNumber TEXT, street TEXT,
-      postalCode TEXT, city TEXT, address TEXT, phone TEXT, email TEXT, notes TEXT,
-      createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT DEFAULT (datetime('now'))
-    );
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE reservations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation', platform TEXT,
-      clientId INTEGER, propertyId INTEGER, startDate TEXT, endDate TEXT, finalPrice REAL DEFAULT 0,
-      adults INTEGER DEFAULT 0, children INTEGER DEFAULT 0, teens INTEGER DEFAULT 0, babies INTEGER DEFAULT 0,
-      devisNumber TEXT, devisStatus TEXT
-    );
-  `);
+  const db = testDb();
+  const propertyId = property(db, { name: 'Logement' });
   const addClient = (lastName, firstName, extra = {}) => db.prepare(
     'INSERT INTO clients (lastName, firstName, email, phone, city) VALUES (?, ?, ?, ?, ?)',
   ).run(lastName, firstName, extra.email || '', extra.phone || '', extra.city || '').lastInsertRowid;
   const addStay = (clientId, startDate, endDate, kind = 'reservation') => db.prepare(
-    'INSERT INTO reservations (kind, clientId, startDate, endDate) VALUES (?, ?, ?, ?)',
-  ).run(kind, clientId, startDate, endDate);
+    'INSERT INTO reservations (kind, clientId, propertyId, startDate, endDate) VALUES (?, ?, ?, ?, ?)',
+  ).run(kind, clientId, propertyId, startDate, endDate);
   return { model: clientsModel.create(db), addClient, addStay };
 }
 

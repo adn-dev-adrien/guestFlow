@@ -3,8 +3,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, reservation } = require('./testDb');
 
 const { resolveDepositDueDate } = require('../domains/pricing/utils/paymentSchedule');
 const { validatePropertyInput } = require('../domains/catalogue/utils/propertyValidation');
@@ -33,15 +32,13 @@ test('rule 21: a devis (« Envoyer une demande sans payer » included) never has
 });
 
 test('rule 21: the website « Payer » converts a devis on payment — the dates are held by the payment alone', () => {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, convertedReservationId INTEGER, depositAmount REAL)');
-  db.prepare("INSERT INTO reservations (id, kind, depositAmount) VALUES (1, 'devis', 200)").run();
+  const db = testDb();
+  const devisId = reservation(db, { kind: 'devis', depositAmount: 200 });
   const recorded = [];
   const devisModel = { convertToReservation: (id) => ({ data: { reservationId: id + 100 } }) };
   const out = applyPaidEffect({
-    database: db, devisModel, link: { reservationId: 1, type: 'deposit' }, recordPayment: (p) => recorded.push(p),
+    database: db, devisModel, link: { reservationId: devisId, type: 'deposit' }, recordPayment: (p) => recorded.push(p),
   });
   assert.equal(out.effect, 'converted');
-  assert.deepEqual(recorded, [{ reservationId: 101, bucket: 'deposit', paidDate: null }]);
+  assert.deepEqual(recorded, [{ reservationId: devisId + 100, bucket: 'deposit', paidDate: null }]);
 });

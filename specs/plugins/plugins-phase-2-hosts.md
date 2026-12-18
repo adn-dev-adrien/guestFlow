@@ -253,9 +253,7 @@ without the core knowing it.
 
     Nothing is stored as accounting: a reinstall shows the same journal for the same months.
     `describe()` lists « les comptes de 4 plateformes · les comptes et taux par défaut » (« d'une
-    plateforme » for one). The second line shows only when a setting differs from its default. The
-    erasure also resets the old `app_settings` columns, so a reinstall cannot copy the erased values
-    back. Phase 0 rule 8 still refuses an uninstall while an accountant-only account exists.
+    plateforme » for one). The second line shows only when a setting differs from its default. Phase 0 rule 8 still refuses an uninstall while an accountant-only account exists.
 
 ### 3.F Website booking (WordPress)
 
@@ -298,19 +296,15 @@ without the core knowing it.
 27. **Erasure:** the two settings (the CGV requirement back to « on », the last WordPress plugin version
     seen). `describe()` lists « le réglage d'exigence des CGV · la dernière version du plugin WordPress
     vue », leaving out a line already at its default (switch on, no version seen). The erasure also
-    resets the old `app_settings` columns, as in rule 22. Every devis, reservation, acceptance and token
+    Every devis, reservation, acceptance and token
     is kept. The API key is kept (rule 24).
 
 ### 3.G Existing databases, new customers
 
 28. **Existing database (Solio):**
     - the laundry tables exist; the migrations of `linen` find them;
-    - each of the three plugins copies its own settings into `plugin_settings` with a migration of its
-      own, `plugin:<id>:settings_from_app_settings_v1` (eight linen, four accounting, two website
-      settings). It runs once, at boot for an installed plugin or at install time, and only fills a key
-      that is still empty. Empty values are not copied;
-    - the old `app_settings` columns stay in place, unread, for one release, as in phase 1 rule 25.
-    - on a new database the copy brings the columns' defaults (laundry on Tuesday, stock 0), so the
+    - *(Retired 2026-12-18 — the per-plugin copies `plugin:<id>:settings_from_app_settings_v1` (eight linen, four accounting, two website settings) have run in production, and the old `app_settings` columns are dropped; specs/tech/prune-run-migrations.md.)*
+    - on a new database the settings read their defaults (laundry on Tuesday, stock 0), so the
       linen erasure lists « le stock et le jour de blanchisserie » from the first install.
 29. **New database:** the three laundry tables leave the baseline (`schema.sql`, `database.js`). They
     appear when `linen` is installed. A new customer who never installs `website-booking` has no public

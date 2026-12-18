@@ -19,14 +19,15 @@ function slice(from, to) {
   assert.ok(start >= 0 && end > start, `${from} … ${to} is in view.js`);
   return view.slice(start, end);
 }
-const helpers = slice('  function pad(n)', '  function addDaysIso');
-const readers = slice('  function queryParam(name)', '  function init(container)');
+const helpers = slice('  var pad = GF.pad', '  function addDaysIso');
+const readers = slice('  function frDateParam(name)', '  function init(container)');
+const runtime = fs.readFileSync(path.join(PLUGIN, 'assets', 'runtime.js'), 'utf8');
 
 /** stayFromUrl() as the block runs it, on `search`, with today pinned. */
 function stayFrom(search, today = '2026-10-26') {
   const sandbox = { window: { location: { search } }, URLSearchParams, Date };
   vm.createContext(sandbox);
-  vm.runInContext(`${helpers}\n${readers}\nfunction todayIso() { return ${JSON.stringify(today)}; }\nthis.result = stayFromUrl();`, sandbox);
+  vm.runInContext(`${runtime}\nvar GF = window.GFBooking;\n${helpers}\n${readers}\nfunction todayIso() { return ${JSON.stringify(today)}; }\nthis.result = stayFromUrl();`, sandbox);
   return { ...sandbox.result };
 }
 

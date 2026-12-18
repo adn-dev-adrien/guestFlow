@@ -4,7 +4,6 @@ process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const f = require('./ledgerFixture');
 const devisModel = require('../domains/devis/models/devisModel');
@@ -15,9 +14,8 @@ const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 const { installmentSuffix } = require('../domains/pricing/utils/transferReference');
 const { MAX_COUNT } = require('../domains/pricing/utils/installmentPlan');
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
-const { DEFAULT_TEMPLATES, QUOTE_SCHEDULE_OLD, QUOTE_SCHEDULE_NEW } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 const { renderTemplate } = require('../shared/emailTemplateRenderer');
-const { runQuoteInstallmentsSwitchMigration } = require('../migrations/quoteInstallmentsSwitchMigration');
 
 const { db, inDays } = f;
 f.seed();
@@ -175,24 +173,6 @@ test('rule 10 — quoteInstallmentsSchedule is one line per installment; the 2nd
   assert.match(text, /Option 2 — En 4 fois :\n- Acompte : /);
   assert.match(mailOf({ ...quote, quoteInstallmentsOffered: 1, quoteInstallmentsCount: 2 }, 'en').text, /Option 2 — 2 instalments:\n- Deposit: /);
   assert.equal(mailOf({ ...quote, quoteInstallmentsOffered: 0 }).context.vars.quoteInstallmentsSchedule, '');
-});
-
-test('rule 10 — the boot step adds the columns and swaps the verbatim 3-row block for the token; an edited body stays', () => {
-  const memory = new Database(':memory:');
-  memory.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY, quoteOfferSnapshot TEXT)');
-  memory.exec('CREATE TABLE email_templates (id INTEGER PRIMARY KEY, stableKey TEXT, body TEXT, bodyEn TEXT)');
-  const wrap = (block) => `Bonjour\n${block}\nMerci`;
-  memory.prepare('INSERT INTO email_templates (stableKey, body, bodyEn) VALUES (?, ?, ?)').run('verbatim', wrap(QUOTE_SCHEDULE_OLD.fr), wrap(QUOTE_SCHEDULE_OLD.en));
-  memory.prepare('INSERT INTO email_templates (stableKey, body, bodyEn) VALUES (?, ?, ?)').run('edited', wrap(`${QUOTE_SCHEDULE_OLD.fr} (ma version)`.replace('3 fois', '3 fois !')), 'Mine');
-  const edited = memory.prepare("SELECT body FROM email_templates WHERE stableKey = 'edited'").get().body;
-
-  assert.deepEqual(runQuoteInstallmentsSwitchMigration(memory).updated.length, 1);
-  assert.deepEqual(memory.prepare('PRAGMA table_info(reservations)').all().map((c) => c.name).slice(-2), ['quoteInstallmentsOffered', 'quoteInstallmentsCount']);
-  const row = memory.prepare("SELECT body, bodyEn FROM email_templates WHERE stableKey = 'verbatim'").get();
-  assert.equal(row.body, wrap(QUOTE_SCHEDULE_NEW.fr));
-  assert.equal(row.bodyEn, wrap(QUOTE_SCHEDULE_NEW.en));
-  assert.equal(memory.prepare("SELECT body FROM email_templates WHERE stableKey = 'edited'").get().body, edited);
-  assert.deepEqual(runQuoteInstallmentsSwitchMigration(memory).updated, [], 'a rerun changes nothing');
 });
 
 test('rule 10 — the shipped site_quote and its quote bodies hold the token, not the 3-row block', () => {

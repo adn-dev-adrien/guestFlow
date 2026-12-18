@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { testDb, property } = require('./testDb');
 
 const { ensureBabyBedSupplementOption, SEED_KEY, DEFAULT_PRICE } = require('../domains/catalogue/models/babyBedSupplementSeed');
 
@@ -11,22 +12,8 @@ const { ensureBabyBedSupplementOption, SEED_KEY, DEFAULT_PRICE } = require('../d
 const SILENT = { logger: { log() {}, warn() {} } };
 
 function freshDb({ properties = [1, 2] } = {}) {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE options (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      title TEXT, description TEXT,
-      priceType TEXT DEFAULT 'per_stay', price REAL DEFAULT 0,
-      optionProgressiveTiers TEXT NOT NULL DEFAULT '[]',
-      autoOptionType TEXT, autoEnabled INTEGER NOT NULL DEFAULT 0,
-      autoPricingMode TEXT NOT NULL DEFAULT 'fixed',
-      countsAsBedLinen INTEGER NOT NULL DEFAULT 0, countsAsBathroomLinen INTEGER NOT NULL DEFAULT 0,
-      displayToClient INTEGER NOT NULL DEFAULT 1, seedKey TEXT NOT NULL DEFAULT ''
-    );
-    CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-  `);
-  for (const id of properties) db.prepare('INSERT INTO properties (id, name) VALUES (?, ?)').run(id, `Gîte ${id}`);
+  const db = testDb();
+  for (const id of properties) property(db, { id, name: `Gîte ${id}` });
   return db;
 }
 
@@ -115,6 +102,7 @@ test('an operator-made « Lit bébé » option is reported, never hijacked', () 
 
 test('an unmigrated schema is skipped, not crashed', () => {
   const db = new Database(':memory:');
+  // legacy schema: the subject is a database whose options table predates the seed columns
   db.exec('CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT)');
   assert.equal(ensureBabyBedSupplementOption(db, SILENT).action, 'skipped-schema');
   db.close();
@@ -122,7 +110,6 @@ test('an unmigrated schema is skipped, not crashed', () => {
 
 test('an archived supplement stays retired — the seed does not resurrect it', () => {
   const db = freshDb();
-  db.exec('ALTER TABLE options ADD COLUMN archivedAt TEXT');
   ensureBabyBedSupplementOption(db, SILENT);
   const id = seeded(db).id;
   db.prepare("UPDATE options SET archivedAt = '2026-08-20' WHERE id = ?").run(id);

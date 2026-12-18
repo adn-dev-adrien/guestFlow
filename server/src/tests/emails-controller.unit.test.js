@@ -4,61 +4,12 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { buildController } = require('../domains/emails/controllers/emailsController');
 const registry = require('../plugins/sdk/registry');
 const { buildModel: buildTemplatesModel } = require('../domains/emails/models/emailTemplatesModel');
 const { buildModel: buildLogModel }       = require('../domains/emails/models/emailLogModel');
-const { shimReadViews } = require('./readViewsFixture');
-
-const DDL = `
-  CREATE TABLE email_templates (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, stableKey TEXT UNIQUE, name TEXT NOT NULL,
-    subject TEXT NOT NULL, body TEXT NOT NULL, dayOffset INTEGER NOT NULL,
-    sendMode TEXT NOT NULL DEFAULT 'manual', enabled INTEGER NOT NULL DEFAULT 1,
-    anchor TEXT NOT NULL DEFAULT 'start',
-    createdAt TEXT NOT NULL DEFAULT (datetime('now')),
-    updatedAt TEXT NOT NULL DEFAULT (datetime('now'))
-  );
-  CREATE TABLE email_log (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, templateId INTEGER, reservationId INTEGER NOT NULL,
-    sentAt TEXT NOT NULL DEFAULT (datetime('now')), status TEXT NOT NULL, channel TEXT NOT NULL DEFAULT 'smtp',
-    errorMessage TEXT DEFAULT '', renderedSubject TEXT NOT NULL, renderedBody TEXT NOT NULL,
-    recipientEmail TEXT NOT NULL DEFAULT '', occurrenceKey TEXT NOT NULL DEFAULT ''
-  );
-  CREATE TABLE reservation_installments (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, number INTEGER NOT NULL, dueDate TEXT NOT NULL,
-    amountCents INTEGER NOT NULL, paid INTEGER NOT NULL DEFAULT 0, paidDate TEXT, paidMethod TEXT, requestedAt TEXT,
-    dateEdited INTEGER NOT NULL DEFAULT 0, amountEdited INTEGER NOT NULL DEFAULT 0
-  );
-  CREATE TABLE reservations (
-    installmentsTarget REAL NOT NULL DEFAULT 0, installmentsPaidAmount REAL NOT NULL DEFAULT 0,
-    id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-    platform TEXT,
-    clientId INTEGER, propertyId INTEGER, startDate TEXT, endDate TEXT,
-    checkInTime TEXT, checkOutTime TEXT,
-    adults INTEGER DEFAULT 0, teens INTEGER DEFAULT 0, children INTEGER DEFAULT 0, babies INTEGER DEFAULT 0,
-    singleBeds INTEGER, doubleBeds INTEGER, babyBeds INTEGER,
-    finalPrice REAL, depositAmount REAL, depositDueDate TEXT,
-    balanceAmount REAL, balanceDueDate TEXT, cautionAmount REAL, depositPaid INTEGER, balancePaid INTEGER,
-    validUntil TEXT, devisStatus TEXT, convertedReservationId INTEGER
-  );
-  CREATE TABLE clients (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, email TEXT, phone TEXT,
-    streetNumber TEXT, street TEXT, postalCode TEXT, city TEXT,
-    updatedAt TEXT
-  );
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, defaultCheckIn TEXT, defaultCheckOut TEXT);
-  CREATE TABLE reservation_options (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, optionId INTEGER);
-  CREATE TABLE options (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, titleEn TEXT, autoOptionType TEXT, displayToClient INTEGER DEFAULT 1);
-  CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER);
-  CREATE TABLE resources (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, nameEn TEXT);
-  CREATE TABLE property_option_defaults (propertyId INTEGER, optionId INTEGER, offered INTEGER DEFAULT 0, PRIMARY KEY (propertyId, optionId));
-  CREATE TABLE reservation_custom_options (reservationId INTEGER, description TEXT, amount REAL, inComplement INTEGER DEFAULT 0, offered INTEGER DEFAULT 0, sortOrder INTEGER);
-  CREATE TABLE establishment_closures (id INTEGER PRIMARY KEY, propertyId INTEGER, label TEXT, startDate TEXT, endDate TEXT);
-  CREATE TABLE payment_links (id INTEGER PRIMARY KEY, reservationId INTEGER, status TEXT, cancelReason TEXT, paidAt TEXT);
-`;
+const { testDb, property, client, reservation } = require('./testDb');
 
 function fakeSettings(extra = {}) {
   const { ...rest } = extra;
@@ -79,15 +30,13 @@ function isoOffset(days) {
 }
 
 function makeFixture(over = {}) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
+  const db = testDb();
   db.prepare("INSERT INTO email_templates (id, name, subject, body, dayOffset, sendMode, enabled) VALUES (10, 'J-7', 'Sujet {{clientFirstName}}', 'Hello {{clientFirstName}}', -7, 'manual', 1)").run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Villa A')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Jean', 'Dupont', 'jean@dupont.fr')").run();
+  property(db, { id: 1, name: 'Villa A' });
+  client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont', email: 'jean@dupont.fr' });
   // Future-relative stay (J+7 → J+10): the history rolling window hides rows once
   // today > startDate + 3 days, so hardcoded July-2026 dates rotted after that month passed.
-  db.prepare("INSERT INTO reservations (id, kind, clientId, propertyId, startDate, endDate) VALUES (100, 'reservation', 1, 1, ?, ?)").run(isoOffset(7), isoOffset(10));
+  reservation(db, { id: 100, kind: 'reservation', clientId: 1, propertyId: 1, startDate: isoOffset(7), endDate: isoOffset(10) });
   return {
     db,
     templatesModel: buildTemplatesModel(db),

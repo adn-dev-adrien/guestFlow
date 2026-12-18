@@ -2,14 +2,13 @@
 // the platform reselling the same nights under the same UID creates a live stay beside it.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
 const { globalFetch } = require('./icalFetchFixture');
 const icalExportRangesModel = require('../domains/calendar/models/icalExportRangesModel');
 const icalCancellationModel = require('../domains/calendar/models/icalCancellationModel');
 const { localIsoDate } = require('../shared/localDate');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, property } = require('./testDb');
 
 // Every date is relative to the clock: a cancellation alert is only raised for a stay still to come,
 // so a literal date would turn this suite red the day it passes.
@@ -17,53 +16,6 @@ const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return
 const compact = (iso) => iso.replace(/-/g, '');
 const S = inDays(60);
 const E = inDays(62);
-
-const DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, defaultCheckIn TEXT, defaultCheckOut TEXT, defaultCautionAmount REAL);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, notes TEXT);
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, clientId INTEGER,
-    startDate TEXT, endDate TEXT, adults INTEGER, children INTEGER, teens INTEGER, babies INTEGER,
-    singleBeds INTEGER, doubleBeds INTEGER, babyBeds INTEGER, checkInTime TEXT, checkOutTime TEXT,
-    platform TEXT, totalPrice REAL, discountPercent REAL, finalPrice REAL,
-    depositAmount REAL, depositDueDate TEXT, depositPaid INTEGER,
-    balanceAmount REAL, balanceDueDate TEXT, balancePaid INTEGER,
-    sourceType TEXT, sourcePlatformKey TEXT, sourceIcalSourceId INTEGER, sourceIcalEventUid TEXT, icalSyncLocked INTEGER,
-    notes TEXT, cautionAmount REAL, icalOriginalSummary TEXT, updatedAt TEXT,
-    kind TEXT NOT NULL DEFAULT 'reservation', bookingConflictAt TEXT
-  );
-  CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, propertyId INTEGER, name TEXT, url TEXT, isActive INTEGER DEFAULT 1, platformKey TEXT, platformLabel TEXT, emptyFeedStreak INTEGER NOT NULL DEFAULT 0);
-  CREATE TABLE ical_import_events (
-    sourceId INTEGER, eventUid TEXT, reservationId INTEGER, eventHash TEXT,
-    startDate TEXT, endDate TEXT, summaryNormalized TEXT, lastSeenAt TEXT,
-    UNIQUE(sourceId, eventUid)
-  );
-  CREATE TABLE reservation_history (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, eventType TEXT, changedFields TEXT);
-  CREATE TABLE ical_date_drift_alerts (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL,
-    previousStartDate TEXT NOT NULL, previousEndDate TEXT NOT NULL, newStartDate TEXT NOT NULL, newEndDate TEXT NOT NULL,
-    detectedAt TEXT NOT NULL DEFAULT (datetime('now')), acknowledgedAt TEXT, outcome TEXT
-  );
-  CREATE TABLE ical_cancellation_alerts (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, sourceId INTEGER NOT NULL, eventUid TEXT NOT NULL,
-    detectedAt TEXT NOT NULL DEFAULT (datetime('now')), acknowledgedAt TEXT, outcome TEXT
-  );
-  CREATE TABLE establishment_closures (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER,
-    label TEXT NOT NULL DEFAULT 'Fermeture établissement',
-    startDate TEXT NOT NULL, endDate TEXT NOT NULL,
-    createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT DEFAULT (datetime('now'))
-  );
-  CREATE TABLE ical_export_ranges (propertyId INTEGER NOT NULL, startDate TEXT NOT NULL, endDate TEXT NOT NULL, sourceIcalSourceId INTEGER, PRIMARY KEY (propertyId, startDate, endDate));
-  CREATE TABLE ical_export_tombstones (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER NOT NULL, startDate TEXT NOT NULL, endDate TEXT NOT NULL,
-    removedAt TEXT NOT NULL DEFAULT (datetime('now')), sourceIcalSourceId INTEGER
-  );
-  CREATE TABLE ical_superseded_events (
-    sourceId INTEGER NOT NULL, eventUid TEXT NOT NULL, reservationId INTEGER NOT NULL, supersededBySourceId INTEGER NOT NULL,
-    createdAt TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (sourceId, eventUid)
-  );
-`;
 
 const BOOKING = { id: 12, propertyId: 1, url: 'http://booking/ical', platformKey: 'booking', platformLabel: 'Booking', name: 'Booking' };
 const GREENGO = { id: 7, propertyId: 1, url: 'http://greengo/ical', platformKey: 'greengo', platformLabel: 'Greengo', name: 'Greengo' };
@@ -86,10 +38,8 @@ const ANCHOR = closed('anchor@booking.com', compact(inDays(220)), compact(inDays
 const STAY = closed('7ab42760@booking.com', compact(S), compact(E));
 
 function fresh() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare("INSERT INTO properties (id, name, defaultCheckIn, defaultCheckOut, defaultCautionAmount) VALUES (1, 'Gite', '15:00', '10:00', 0)").run();
+  const db = testDb();
+  property(db, { id: 1, name: 'Gite', defaultCheckIn: '15:00', defaultCheckOut: '10:00', defaultCautionAmount: 0 });
   const insertSource = db.prepare('INSERT INTO ical_sources (id, propertyId, name, url, platformKey, platformLabel) VALUES (?, 1, ?, ?, ?, ?)');
   for (const s of [BOOKING, GREENGO, LODGIFY]) insertSource.run(s.id, s.name, s.url, s.platformKey, s.platformLabel);
   return { db, model: propertyIcalModel.buildModel(db, { fetchImpl: globalFetch }), ranges: icalExportRangesModel.create(db) };

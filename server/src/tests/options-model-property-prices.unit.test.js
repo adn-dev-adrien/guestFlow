@@ -1,6 +1,5 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { buildModel } = require('../domains/catalogue/models/optionsModel');
 
@@ -9,23 +8,13 @@ const { buildModel } = require('../domains/catalogue/models/optionsModel');
 // `propertyPrices` map, and resolve the EFFECTIVE price in listForProperty (override wins, base
 // fallback; blank = inherit = no row; explicit 0 = free). Global options can carry overrides too.
 
+const { testDb, property } = require('./testDb');
+
 function freshDb() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE options (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      title TEXT, description TEXT,
-      priceType TEXT DEFAULT 'per_stay', price REAL DEFAULT 0,
-      optionProgressiveTiers TEXT DEFAULT '[]',
-      autoOptionType TEXT, autoEnabled INTEGER DEFAULT 0, autoPricingMode TEXT DEFAULT 'fixed',
-      autoFullNightThreshold TEXT,
-      countsAsBedLinen INTEGER DEFAULT 0, countsAsBathroomLinen INTEGER DEFAULT 0,
-      linenIncludesSingle INTEGER DEFAULT 1, linenIncludesDouble INTEGER DEFAULT 1, linenIncludesBaby INTEGER DEFAULT 1,
-      towelLargePerPerson INTEGER DEFAULT 1, towelMediumPerPerson INTEGER DEFAULT 0, towelSmallPerPerson INTEGER DEFAULT 1
-    );
-    CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE property_option_prices (propertyId INTEGER, optionId INTEGER, price REAL NOT NULL DEFAULT 0, PRIMARY KEY (propertyId, optionId));
-  `);
+  const db = testDb();
+  property(db, { id: 10 });
+  property(db, { id: 20 });
+  property(db, { id: 99 });
   return buildModel(db);
 }
 

@@ -231,4 +231,152 @@
     if (res && res.body && res.body.error && res.body.error.message) return res.body.error.message;
     return GF.t('genericError');
   };
+  // ── Small helpers every block shares ───────────────────────────────────────────────────────────────
+
+  GF.query = function (name) {
+    try { return new URLSearchParams(window.location.search).get(name); } catch (e) { return null; }
+  };
+
+  GF.pad = function (n) { return n < 10 ? '0' + n : '' + n; };
+  GF.isoOf = function (d) { return d.getFullYear() + '-' + GF.pad(d.getMonth() + 1) + '-' + GF.pad(d.getDate()); };
+  // The first of the month `n` months after (or before) `d`'s.
+  GF.addMonths = function (d, n) { return new Date(d.getFullYear(), d.getMonth() + n, 1); };
+
+  // The answer's `data` on a 2xx, else null.
+  GF.ok = function (res) { return res && res.status >= 200 && res.status < 300 && res.body && res.body.data ? res.body.data : null; };
+
+  // Only an https page may receive the visitor after a payment call: javascript:, data: and http: are an error, never a navigation.
+  GF.httpsUrl = function (url) {
+    if (typeof url !== 'string' || url === '') return false;
+    try { return new URL(url).protocol === 'https:'; } catch (e) { return false; }
+  };
+
+  GF.EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+  GF.scrollTo = function (node) {
+    if (!node || !node.scrollIntoView) return;
+    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    node.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+  };
+
+  // One month, Monday first: the weekday headings (read by no screen reader), the empty cells before the 1st, then
+  // `dayCell(iso, day)` for each day, which returns the node to draw. Returns the grid.
+  GF.monthGrid = function (year, month, dayCell) {
+    var grid = GF.el('div', { class: 'gf-cal-grid' });
+    GF.weekdays().forEach(function (d) { grid.appendChild(GF.el('div', { class: 'gf-cal-dow', 'aria-hidden': 'true' }, d)); });
+    var lead = (new Date(year, month, 1).getDay() + 6) % 7;
+    for (var i = 0; i < lead; i++) grid.appendChild(GF.el('div', { class: 'gf-cal-day gf-empty-cell' }));
+    var days = new Date(year, month + 1, 0).getDate();
+    for (var d = 1; d <= days; d++) grid.appendChild(dayCell(year + '-' + GF.pad(month + 1) + '-' + GF.pad(d), d));
+    return grid;
+  };
+
+  // Runs `step()` now, then every `every` ms up to `tries` times in all, until its promise gives true; then `onGiveUp()`.
+  GF.poll = function (step, o) {
+    var n = 0;
+    (function run() {
+      n += 1;
+      step().then(function (stop) {
+        if (stop) return;
+        if (n < o.tries) { setTimeout(run, o.every); return; }
+        if (o.onGiveUp) o.onGiveUp();
+      });
+    })();
+  };
+
+  // ── The proof of work of the public requests ─────────────────────────────────────────────────────────
+  // (GuestFlow specs/site/public-request-abuse-and-grouping.md rules 1-5, 29; specs/gift-vouchers/gift-vouchers.md rule 15.)
+  // A challenge is fetched once the form is in view or touched and solved in a Web Worker (assets/pow-worker.js) while the visitor
+  // fills it in, the page being the fallback (assets/pow.js). GuestFlow refuses a request sent less than 3 s after its challenge
+  // was issued and one older than 15 min: the first is waited out, the second re-fetched. A challenge is spent by one request.
+  // Without a challenge (an older GuestFlow, a network error, no Worker nor GFPow) the request goes without one, and GuestFlow
+  // decides. GuestFlow verifies the proof; this only produces it. One holder per form:
+  //   wake()              start the work if none is ready
+  //   observe(root)       wake on first focus, touch or sight of `root`
+  //   attach(body, hooks) → Promise<body> with `challenge` + `nonce` set once solved; `hooks.solving()` runs when the visitor
+  //                       has to wait for the work, `hooks.sending()` just before the call
+  //   spend()             a challenge is spent by one request, whatever the answer: prepare the next one
+  //   retryable(res)      the refusal is a challenge expired while the tab slept, a network change…: retry once with a fresh one
+  var CHALLENGE_MIN_MS = 3200;
+  var CHALLENGE_REFRESH_MS = 14 * 60 * 1000;
+
+  function solveOnPage(c, finish) {
+    if (!window.GFPow) { finish(null); return; }
+    var start = 0;
+    (function slice() {
+      var nonce = window.GFPow.search(String(c.salt), Number(c.difficulty), start, 4000);
+      if (nonce !== null) { finish(nonce); return; }
+      start += 4000;
+      setTimeout(slice, 0);
+    })();
+  }
+
+  function solveChallenge(c) {
+    return new Promise(function (resolve) {
+      var done = false;
+      function finish(nonce) { if (!done) { done = true; resolve(nonce); } }
+      try {
+        var worker = new Worker(GF.powWorkerUrl);
+        worker.onmessage = function (e) { worker.terminate(); finish(e.data && e.data.nonce); };
+        worker.onerror = function () { worker.terminate(); solveOnPage(c, finish); };
+        worker.postMessage({ salt: c.salt, difficulty: c.difficulty });
+      } catch (e) {
+        solveOnPage(c, finish);
+      }
+    });
+  }
+
+  GF.proof = function () {
+    var proof = null;
+
+    function prepare() {
+      var entry = { receivedAt: Date.now(), solved: false };
+      entry.promise = GF.api('GET', '/booking-requests/challenge').then(function (res) {
+        var c = GF.ok(res);
+        if (!c || !c.salt) return null;
+        entry.receivedAt = Date.now();
+        return solveChallenge(c).then(function (nonce) { return nonce ? { challenge: c, nonce: nonce } : null; });
+      }).then(function (p) { entry.solved = true; return p; });
+      proof = entry;
+      return entry;
+    }
+
+    function current() {
+      if (!proof || Date.now() - proof.receivedAt > CHALLENGE_REFRESH_MS) prepare();
+      return proof;
+    }
+
+    return {
+      wake: function () { current(); },
+      observe: function (root) {
+        var wake = function () { current(); };
+        root.addEventListener('focusin', wake);
+        root.addEventListener('pointerdown', wake);
+        if (window.IntersectionObserver) {
+          new IntersectionObserver(function (entries) {
+            if (entries.some(function (en) { return en.isIntersecting; })) wake();
+          }).observe(root);
+        }
+      },
+      attach: function (body, hooks) {
+        var entry = current();
+        if (!entry.solved && hooks && hooks.solving) hooks.solving();
+        return entry.promise.then(function (p) {
+          delete body.challenge;
+          delete body.nonce;
+          if (p) { body.challenge = p.challenge; body.nonce = p.nonce; }
+          if (hooks && hooks.sending) hooks.sending();
+          var wait = p ? Math.max(0, entry.receivedAt + CHALLENGE_MIN_MS - Date.now()) : 0;
+          return new Promise(function (resolve) { setTimeout(resolve, wait); });
+        }).then(function () { return body; });
+      },
+      spend: function () { prepare(); },
+      // `missing` is a request that carried no proof at all: a fresh one would change nothing.
+      retryable: function (res) {
+        var err = res && res.body && res.body.error;
+        if (!err || (err.code !== 'CHALLENGE_INVALID' && err.code !== 'PROOF_INVALID')) return false;
+        return !(err.details && err.details[0] && err.details[0].issue === 'missing');
+      },
+    };
+  };
 })();

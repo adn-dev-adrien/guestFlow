@@ -7,7 +7,7 @@ const Database = require('better-sqlite3');
 const { planSchedule } = require('../domains/pricing/utils/pricing/schedule');
 const { isGeneralDepositOff, areQuoteInstallmentsEnabled } = require('../domains/settings/utils/directPaymentPolicy');
 const { resolvePublicPaymentMode } = require('../domains/payments/utils/publicPaymentMode');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, settings, property } = require('./testDb');
 
 const DATES = { booking: '2027-01-04', start: '2027-04-10', end: '2027-04-14' }; // date-literal-ok: pure date arithmetic, nothing compares with today
 const DIRECT = { platformSale: false, ownChannel: true, namedChannel: false };
@@ -114,16 +114,15 @@ test('rule 4 — an installment plan keeps its own dates: the solde is 0 and car
 });
 
 function settingsDb(row) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec('CREATE TABLE app_settings (id INTEGER PRIMARY KEY, directDepositEnabled INTEGER, quoteInstallmentsEnabled INTEGER)');
-  if (row) db.prepare('INSERT INTO app_settings (id, directDepositEnabled, quoteInstallmentsEnabled) VALUES (1, ?, ?)').run(row[0], row[1]);
+  const db = testDb();
+  if (row) settings(db, { directDepositEnabled: row[0], quoteInstallmentsEnabled: row[1] });
   return db;
 }
 
 test('rule 1 — the policy readers: a stored 0 is off, a stored 1 or a schema without the column is on', () => {
   assert.equal(isGeneralDepositOff(settingsDb([0, 0])), true);
   assert.equal(isGeneralDepositOff(settingsDb([1, 0])), false);
+  // legacy schema: the reader must answer on a database with no app_settings table at all.
   assert.equal(isGeneralDepositOff(new Database(':memory:')), false, 'no table: the engine\'s default, acompte on');
   assert.equal(areQuoteInstallmentsEnabled(settingsDb([0, 1])), true);
   assert.equal(areQuoteInstallmentsEnabled(settingsDb([1, 0])), false);
@@ -132,8 +131,7 @@ test('rule 1 — the policy readers: a stored 0 is off, a stored 1 or a schema w
 
 test('rule 3 — the website charges the whole stay while the general acompte is off, whatever the logement says', () => {
   const db = settingsDb([0, 0]);
-  db.exec('CREATE TABLE properties (id INTEGER PRIMARY KEY, depositEnabled INTEGER)');
-  db.prepare('INSERT INTO properties (id, depositEnabled) VALUES (1, 1)').run();
+  property(db, { id: 1, depositEnabled: 1 });
   assert.equal(resolvePublicPaymentMode(db, 1, 30000), 'full');
   db.prepare('UPDATE app_settings SET directDepositEnabled = 1').run();
   assert.equal(resolvePublicPaymentMode(db, 1, 30000), 'deposit');

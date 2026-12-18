@@ -429,6 +429,10 @@ signed-off releases over HTTPS, when the operator asks for it.
     `isActive`, `passwordHash` or the flag, whichever release issues it, so v3.21.0's « Réactiver » and password
     reset fail instead of opening an admin account. Triggers live in the database file, so they hold after a rollback.
     Test: `support-account-inert-in-database.unit.test.js`.
+    > _Amended 2026-12-18 (specs/tech/prune-run-migrations.md rules 15-16bis)._ One drop is allowed: the 56 `app_settings`
+    > columns the plugins moved to their own settings. It runs only once the helper has verified the release and raises
+    > the schema floor in the same transaction, so no rollback and no later install lands an older release on the
+    > database without them. The guard lists them by name; any other column still fails it.
 40. **A release's install runs no script and starts from a trusted lockfile** (audit 2026-10-28, H1).
     Before any `npm` runs, `server/package-lock.json` must exist and every entry must resolve from
     `https://registry.npmjs.org/` with an `integrity` hash: a git, file, link or http dependency, another

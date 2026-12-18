@@ -10,7 +10,6 @@
 const test = require('node:test');
 const { optionalPlugin, skipWithout } = require('../../sdk/testing');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const {
   computeGuestPrice, resolveInsurancePricing, resolveInsurancePricingSync,
@@ -21,7 +20,7 @@ const { createContext } = require('../../sdk/createContext');
 const quotePostProcessors = require('../../../domains/catalogue/utils/quotePostProcessors');
 const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing');
 const { toPublicCancellationInsurance } = optionalPlugin(() => require('../../website-booking/publicProjections'));
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, settings, property, option, insertRow } = require('../../../tests/testDb');
 
 // ---- fakes ----
 
@@ -146,37 +145,17 @@ test('the sync resolver is cache-only: warm (even stale) serves, cold yields nul
 // ---- the engine override, through a real engine run ----
 
 function engineDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 0,
-      depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,
-      defaultCheckIn TEXT DEFAULT '16:00', defaultCheckOut TEXT DEFAULT '10:00',
-      touristTaxPerDayPerPerson REAL DEFAULT 0, touristTaxMode TEXT DEFAULT 'per_day_per_person',
-      touristTaxPercentage REAL DEFAULT 0, touristTaxDepartmentPercentage REAL DEFAULT 0, touristTaxFixedAmount REAL DEFAULT 0,
-      basePriceIncludedGuests INTEGER DEFAULT 0, extraGuestPrice REAL DEFAULT 0, extraGuestPriceUnit TEXT DEFAULT 'per_stay');
-    CREATE TABLE pricing_rules (id INTEGER PRIMARY KEY, propertyId INTEGER, label TEXT, pricePerNight REAL DEFAULT 100,
-      pricingMode TEXT DEFAULT 'fixed', progressiveTiers TEXT DEFAULT '[]', dateRanges TEXT DEFAULT '[]',
-      color TEXT DEFAULT '#1976d2', startDate TEXT, endDate TEXT, minNights INTEGER DEFAULT 1, maxNights INTEGER);
-    CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, priceType TEXT DEFAULT 'per_stay', price REAL DEFAULT 0,
-      optionProgressiveTiers TEXT DEFAULT '[]', autoOptionType TEXT, autoEnabled INTEGER DEFAULT 0,
-      autoPricingMode TEXT DEFAULT 'fixed', autoFullNightThreshold TEXT,
-      showsPlanningCard INTEGER DEFAULT 0, cardRepeat TEXT, isCancellationInsurance INTEGER DEFAULT 0);
-    CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE property_option_prices (propertyId INTEGER, optionId INTEGER, price REAL DEFAULT 0,
-      freeUnits REAL NOT NULL DEFAULT 0, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, quantity INTEGER DEFAULT 0, price REAL DEFAULT 0,
-      priceType TEXT DEFAULT 'per_stay', isComplex INTEGER DEFAULT 0);
-    CREATE TABLE resource_properties (propertyId INTEGER, resourceId INTEGER, PRIMARY KEY (propertyId, resourceId));
-    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL NOT NULL DEFAULT 10);
-  `);
-  db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Aventura Lodge')").run();
-  db.prepare(`INSERT INTO pricing_rules (id, propertyId, pricePerNight, dateRanges)
-    VALUES (1, 1, 100, '[{"startDate":"2026-01-01","endDate":"2026-12-31"}]')`).run();
+  const db = testDb();
+  settings(db, { vatRate: 10 });
+  // The values the old hand table defaulted to, written out: the real defaults are not these.
+  property(db, {
+    id: 1, name: 'Aventura Lodge', depositPercent: 0, balanceDaysBefore: 7, defaultCheckIn: '16:00', defaultCheckOut: '10:00',
+    touristTaxPerDayPerPerson: 0, touristTaxMode: 'per_day_per_person', touristTaxPercentage: 0, touristTaxDepartmentPercentage: 0, touristTaxFixedAmount: 0,
+    basePriceIncludedGuests: 0, extraGuestPrice: 0, extraGuestPriceUnit: 'per_stay',
+  });
+  insertRow(db, 'pricing_rules', { id: 1, propertyId: 1, pricePerNight: 100, dateRanges: '[{"startDate":"2026-01-01","endDate":"2026-12-31"}]' }); // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
   // A per-night insurance at 3 €/night — the STATIC tariff the override must beat.
-  db.prepare(`INSERT INTO options (id, title, priceType, price, isCancellationInsurance)
-    VALUES (10, 'Assurance annulation', 'per_night', 3, 1)`).run();
+  option(db, { id: 10, title: 'Assurance annulation', priceType: 'per_night', price: 3, isCancellationInsurance: 1 });
   db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 10)').run();
   return db;
 }

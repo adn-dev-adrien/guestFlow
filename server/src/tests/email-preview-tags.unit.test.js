@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { setup, call } = require('./emailTextsFixture');
-const { tagText, split, strip, hasTag } = require('../domains/emails/utils/previewTags');
+const { tagText, split, strip } = require('../domains/emails/utils/previewTags');
 const { tokenError, templateAllowed } = require('../domains/emails/utils/templateTokens');
 
 const TAG = /[\uE000-\uE002]/;
@@ -17,7 +17,6 @@ test('rule 45: a tagged text renders the same words; the conditions and the spac
   assert.ok(tagged.startsWith('  \uE000text:house\uE001Café offert.\uE002{{#if hasPrice}} \uE000'));
   assert.equal(tagText('', 'text:house'), '');
   assert.equal(tagText('{{#if hasPrice}}{{price}}{{/if}}', 'text:x'), '{{#if hasPrice}}{{price}}{{/if}}', 'no words, no tag');
-  assert.equal(hasTag(tagged), true);
 });
 
 test('rule 45: split gives the plain email and its segments; a value inside a sentence belongs to it', () => {

@@ -4,7 +4,7 @@ const { isControllerPart } = require('./reservationsControllerParts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Module = require('module');
-const Database = require('better-sqlite3');
+const { testDb, reservation } = require('./testDb');
 
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
 const { todayIso } = require('../shared/localDate');
@@ -13,14 +13,8 @@ const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 const dayAt = (n) => addDaysToIsoDate(todayIso(), n);
 
 function modelDb(columns = {}, { start = dayAt(-2), end = dayAt(3) } = {}) {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, propertyId INTEGER, checkInTime TEXT, checkOutTime TEXT, startDate TEXT, endDate TEXT, arrivalExtrasBaseline TEXT, complementPaid INTEGER DEFAULT 0, complementPaidCash INTEGER DEFAULT 0, checkInDone INTEGER DEFAULT 0, arrivalSasDoneAt TEXT, updatedAt TEXT);
-    CREATE TABLE reservation_options (reservationId INTEGER, optionId INTEGER, totalPrice REAL DEFAULT 0, offered INTEGER DEFAULT 0);
-    CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, totalPrice REAL DEFAULT 0, offered INTEGER DEFAULT 0);
-    CREATE TABLE reservation_custom_options (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, description TEXT, amount REAL DEFAULT 0, offered INTEGER DEFAULT 0);
-  `);
-  db.prepare('INSERT INTO reservations (id, startDate, endDate) VALUES (1, ?, ?)').run(start, end);
+  const db = testDb();
+  reservation(db, { id: 1, startDate: start, endDate: end });
   Object.entries(columns).forEach(([name, value]) => db.prepare(`UPDATE reservations SET ${name} = ? WHERE id = 1`).run(value));
   return db;
 }

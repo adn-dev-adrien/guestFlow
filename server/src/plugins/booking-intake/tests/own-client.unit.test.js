@@ -3,38 +3,28 @@
 // fiche used to rename every other stay sharing it, e-mail included (review 2026-10-18, B1).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb, property, client, reservation } = require('../../../tests/testDb');
 
 const { buildModel, TABLE_SQL } = require('../intakesModel');
 const { createIntakeService } = require('../intakeService');
 const { PAGE_6300000001 } = require('./fixtures');
 
-const DAVID = { name: 'David Roux', email: 'droux.4444@guest.booking.com' };
-const MIKE = { name: 'Mike Leroy', email: 'eleroy.5555@guest.booking.com' };
+const DAVID = { name: 'David Roux', email: 'droux.4444@guest.booking.com', resId: '6300000001' };
+const MIKE = { name: 'Mike Leroy', email: 'eleroy.5555@guest.booking.com', resId: '6300000002' };
 
 const pageFor = (guest) => ({
   hotelId: '14407976',
-  resId: '6300000001',
-  text: PAGE_6300000001.split('Camille Sierra').join(guest.name).split('csierra.123456@guest.booking.com').join(guest.email),
+  resId: guest.resId, // the real schema keeps a booking number unique: each guest has their own
+  text: PAGE_6300000001.split('6300000001').join(guest.resId).split('Camille Sierra').join(guest.name).split('csierra.123456@guest.booking.com').join(guest.email),
 });
 
-// A database with the two tables the intake touches, and a core that writes them the way the real one does.
+// A database with the intake table and the stays it touches, and a core that writes them the way the real one does.
 function setup() {
-  const db = new Database(':memory:');
+  const db = testDb();
   db.exec(TABLE_SQL);
-  db.exec(`
-    CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT, phone TEXT, emailLanguage TEXT);
-    CREATE TABLE reservations (
-      id INTEGER PRIMARY KEY, kind TEXT DEFAULT 'reservation', propertyId INTEGER, clientId INTEGER,
-      startDate TEXT, endDate TEXT, platform TEXT, reservationNumber TEXT, adults INTEGER, children INTEGER,
-      teens INTEGER, babies INTEGER, checkInTime TEXT, notes TEXT, platformGrossAmount REAL,
-      platformTouristTaxAmount REAL, platformPayoutAmount REAL
-    );
-    INSERT INTO clients (id, firstName, lastName) VALUES (140, 'Closed', 'Not available');
-    INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, platform, adults, children, teens, babies, notes)
-      VALUES (22307, 1, 140, '2026-11-06', '2026-11-08', 'Booking', 1, 0, 0, 0, ''),
-             (22308, 1, 140, '2026-11-06', '2026-11-08', 'Booking', 1, 0, 0, 0, '');
-  `);
+  property(db, { id: 1 });
+  client(db, { id: 140, firstName: 'Closed', lastName: 'Not available', email: null }); // the placeholder has no e-mail (the column defaults to '')
+  [22307, 22308].forEach((id) => reservation(db, { id, propertyId: 1, clientId: 140, startDate: '2026-11-06', endDate: '2026-11-08', platform: 'Booking', adults: 1, children: 0, teens: 0, babies: 0, notes: '' })); // date-literal-ok: window scenario
   const RES_COLUMNS = ['clientId', 'platform', 'reservationNumber', 'adults', 'children', 'teens', 'babies', 'checkInTime', 'notes',
     'platformGrossAmount', 'platformTouristTaxAmount', 'platformPayoutAmount'];
   const target = { id: 22307 };

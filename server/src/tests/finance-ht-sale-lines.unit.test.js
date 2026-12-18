@@ -6,19 +6,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const { shimReadViews } = require('./readViewsFixture');
+const { testDb, reservation } = require('./testDb');
 
 const financeSaleLines = require('../domains/finance/utils/financeSaleLines');
 const { htOfLines, htOfPortion } = require('../domains/pricing/utils/pricing/vat');
 
 function database(rows) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, readsSaleLines INTEGER NOT NULL DEFAULT 0, depositAmount REAL, balanceAmount REAL,
-    complementAmount REAL, endOfStayComplementAmount REAL, installmentsPaidAmount REAL, installmentsUnpaidAmount REAL, midStaySettledNotes TEXT)`);
-  for (const r of rows) {
-    db.prepare(`INSERT INTO reservations (id, kind, readsSaleLines, depositAmount, balanceAmount, complementAmount, endOfStayComplementAmount)
-      VALUES (@id, @kind, @readsSaleLines, @depositAmount, @balanceAmount, @complementAmount, @endOfStayComplementAmount)`).run(r);
-  }
+  const db = testDb();
+  for (const r of rows) reservation(db, r);
   return db;
 }
 const LINES = [
@@ -54,6 +49,7 @@ test('rules 31, 67 (2026-11-15) — a stay booked before 4.2.0, a devis, a cance
   assert.equal(reader.ht({ id: 4 }, 100), null);
   assert.equal(reader.ht({ id: 1, kind: 'cancelled' }, 100), null);
   assert.equal(read, 0);
+  // legacy schema: the reader must cope with a reservations table that has no `readsSaleLines` column yet.
   const bare = new Database(':memory:');
   shimReadViews(bare);
   bare.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT)');

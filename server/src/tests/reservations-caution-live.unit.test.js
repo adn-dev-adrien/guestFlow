@@ -5,10 +5,9 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const reservationsModel = require('../domains/reservations/models/reservationsModel');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, property, client, reservation } = require('./testDb');
 const { resolveEffectiveCaution } = reservationsModel.__test;
 
 test('resolveEffectiveCaution: live from property while not received, frozen once received', () => {
@@ -21,32 +20,14 @@ test('resolveEffectiveCaution: live from property while not received, frozen onc
   assert.equal(resolveEffectiveCaution(null), 0);
 });
 
-const DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, defaultCautionAmount REAL DEFAULT 0);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT, phone TEXT);
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-    propertyId INTEGER, clientId INTEGER, startDate TEXT, endDate TEXT,
-    platform TEXT DEFAULT 'direct', finalPrice REAL DEFAULT 0, customPrice REAL,
-    cautionAmount REAL DEFAULT 0, cautionReceived INTEGER DEFAULT 0, cautionWaived INTEGER NOT NULL DEFAULT 0,
-    complementAmount REAL DEFAULT 0, complementPaid INTEGER DEFAULT 0, complementPaidDate TEXT,
-    clientGrossAmount REAL
-  );
-  CREATE TABLE reservation_options (reservationId INTEGER, optionId INTEGER, totalPrice REAL);
-  CREATE TABLE reservation_custom_options (reservationId INTEGER, amount REAL, offered INTEGER DEFAULT 0);
-  CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, quantity REAL, totalPrice REAL);
-`;
-
 function fresh() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare("INSERT INTO properties (id, name, defaultCautionAmount) VALUES (1, 'Gite', 700)").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
+  const db = testDb();
+  property(db, { id: 1, name: 'Gite', defaultCautionAmount: 700 });
+  client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' });
   // Two reservations on the same property, both carrying a STALE stored snapshot of 500.
   // #1 not received → should display the live property default (700). #2 received → frozen 500.
-  db.prepare("INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, cautionAmount, cautionReceived) VALUES (1, 1, 1, '2026-07-10', '2026-07-13', 500, 0)").run();
-  db.prepare("INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, cautionAmount, cautionReceived) VALUES (2, 1, 1, '2026-08-10', '2026-08-13', 500, 1)").run();
+  reservation(db, { id: 1, propertyId: 1, clientId: 1, startDate: '2026-07-10', endDate: '2026-07-13', cautionAmount: 500, cautionReceived: 0 });
+  reservation(db, { id: 2, propertyId: 1, clientId: 1, startDate: '2026-08-10', endDate: '2026-08-13', cautionAmount: 500, cautionReceived: 1 });
   return { db, model: reservationsModel.create(db) };
 }
 

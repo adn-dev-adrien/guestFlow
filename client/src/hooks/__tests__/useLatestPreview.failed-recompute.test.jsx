@@ -20,6 +20,8 @@ import useLatestPreview from '../useLatestPreview';
 import StandaloneSaleDialog from '../../components/StandaloneSaleDialog';
 import DialogProvider from '../../components/DialogProvider';
 import PlatformPenaltyDialog from '../../components/reservation/PlatformPenaltyDialog';
+import RefundDialog from '../../components/reservation/RefundDialog';
+import { echoPreview } from '../../components/reservation/__tests__/refundDialogFake';
 import ResourceArrivalDialog from '../../plugins/hourly-resources/ResourceArrivalDialog';
 import ResourceDepartureDialog from '../../plugins/hourly-resources/ResourceDepartureDialog';
 import { departurePayload, fakeDepartureQuote, goToStep as goToDepartureStep, stepTitle as departureStepTitle } from '../../plugins/hourly-resources/__tests__/departureFixtures';
@@ -79,6 +81,7 @@ vi.mock('../../services/reservationsApi', () => ({
     getReservationWeatherAlerts: vi.fn(() => Promise.resolve({ configured: false, resolved: false, department: null, alerts: [] })),
     listPlatformPenalties: vi.fn(() => Promise.resolve({ items: [], suggestions: [] })),
     previewPlatformPenalty: vi.fn(),
+    previewReservationRefund: vi.fn(),
     declarePlatformPenalty: vi.fn(),
     previewMidStayNote: vi.fn(),
     quoteExtraSale: vi.fn(),
@@ -338,6 +341,27 @@ const ROWS = {
     check() { expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled(); },
     beforeRetry(state) { state.commission = 179.98; },
     async recover() { await screen.findByText(/Commission 229,98 € → 179,98 €/); },
+  },
+  RefundDialog: {
+    async answer(state) {
+      const echo = echoPreview([]);
+      api.previewReservationRefund.mockImplementation(async (id, body) => { if (state.fail) throw offline(); return state.recovered ? echo(id, { ...body, lines: body.lines.map((l) => ({ ...l, amountTtc: l.amountTtc + 1 })) }) : echo(id, body); });
+      render(<RefundDialog open onClose={() => {}} reservationId={7} refundableLines={[]} overpaymentTtc={40} onSubmit={() => {}} />);
+      await screen.findByText('− 40,00 €');
+    },
+    async fail(state) {
+      state.fail = true;
+      const amount = screen.getByLabelText('Montant');
+      amount.focus();
+      fireEvent.change(amount, { target: { value: '25' } });
+      await screen.findByText('Service indisponible');
+    },
+    stale: /− 40,00 €/,
+    draftInputs: ['Montant'],
+    drafts: () => [screen.getByLabelText('Montant'), screen.getByLabelText('Libellé')],
+    check() { expect(screen.getByRole('button', { name: 'Enregistrer le remboursement' })).toBeDisabled(); },
+    beforeRetry(state) { state.recovered = true; },
+    async recover() { await screen.findByText('− 26,00 €'); },
   },
   SplitSharesDialog: {
     async answer(state) {

@@ -219,7 +219,8 @@ function pluginsNamedByIdentity(source, ids) {
       || new RegExp(`\\.find\\(\\s*\\(?(\\w+)\\)?\\s*=>\\s*\\1\\.id\\s*===?\\s*${q}\\s*\\)\\s*[.\\[]`).test(code)
       || new RegExp(`(?:const|let|var)\\s+\\w+\\s*=\\s*[\\w.]+\\.find\\(\\s*\\(?(\\w+)\\)?\\s*=>\\s*\\1\\.id\\s*===?\\s*${q}\\s*\\)`).test(code)
       || new RegExp(`\\bfindPlugin\\(\\s*${q}`).test(code)
-      || new RegExp(`\\bapplyPluginSchema\\(\\s*\\w+\\s*,\\s*${q}`).test(code)) named.add(id);
+      || new RegExp(`\\bapplyPluginSchema\\(\\s*\\w+\\s*,\\s*${q}`).test(code)
+      || new RegExp(`\\btestDb\\(\\{[^}]*\\bplugins:\\s*\\[[^\\]]*${q}`).test(code)) named.add(id);
   });
   // An id held in a constant and handed to a loader names that folder as much as the literal would (audit R1-R2b).
   [...code.matchAll(/\b(?:const|let)\s+(\w+)\s*=\s*['"`]([a-z][a-z-]*)['"`]/g)].filter((m) => ids.includes(m[2])).forEach((m) => {
@@ -276,6 +277,7 @@ test('rule 19: the identity guard sees fake packages, loops, lookups and variabl
   const ids = ['linen', 'sas', 'neat'];
   assert.deepEqual(pluginsNamedByIdentity("const h = require('./pluginPackagesFixture');\nconst D = { id: 'linen', serverCode: 'x' };", ids), ['linen']);
   assert.deepEqual(pluginsNamedByIdentity("const ROWS = [{ id: 'linen' }];", ids), []);
+  assert.deepEqual(pluginsNamedByIdentity("const db = testDb({ seeded: true, plugins: ['neat', 'linen'] });", ids), ['linen', 'neat']);
   assert.deepEqual(pluginsNamedByIdentity("const RELYING = ['linen', 'sas'];\nfor (const id of RELYING) readSourceManifest(id);", ids), ['linen', 'sas']);
   assert.deepEqual(pluginsNamedByIdentity("for (const fact of ['linen']) assert.ok(readiness(fact));", ids), []);
   assert.deepEqual(pluginsNamedByIdentity("const KEPT = ['linen'];\nassert.deepEqual(got, KEPT);", ids), []);

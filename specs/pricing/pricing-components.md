@@ -197,14 +197,13 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
    (`isPlatformCollectingTouristTax`, `isTouristTaxRemittedByOwner`). Its `base` input is the adjusted
    accommodation (percentage mode), so TOTALS calls it once, after PLATFORM PRICE and DISCOUNTS. The
    included-services deduction reads the services the **tariff declares** as included in the rate, never the
-   sold extra lines. The tourist-tax report and `financeCalcs.computeTouristTaxAmount` call this unit
+   sold extra lines. The tourist-tax report calls this unit
    instead of replaying the engine.
    _(Delivered by PR A: the unit holds the base (`resolveTaxBase`) and the included-services deduction
    (`sumIncludedServicesDeduction`), imports no extras, and runs in the pipeline after `platformGross` and before
    `platformPrice` and `discounts` (rule 52), because the engine computes it from the tariff's gross.)_
    > **Delivered by PR B** (commit `refactor(tourist-tax)`, 0 diff): the person × night arithmetic is the unit's own
-   > (`personNights`, `unitFromTotal`) and the report, the freeze, the finance view, the devis PDF and
-   > `financeCalcs.computeTouristTaxAmount` call it; the report of the tax a platform remits itself reads its two figures
+   > (`personNights`, `unitFromTotal`) and the report, the freeze, the finance view and the devis PDF call it; the report of the tax a platform remits itself reads its two figures
    > (`touristTaxOriginalTotal`, `platformTouristTaxWithheld`) from the TOURIST TAX slice of the pipeline
    > (`pipelines.touristTaxFigure`: the steps up to `touristTax`) instead of replaying the whole quote
    > (`pricing-tourist-tax-figures` compares the slice with the full quote on every gate stay); `vatDivisor` is retired, the

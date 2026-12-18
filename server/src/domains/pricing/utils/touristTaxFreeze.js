@@ -23,9 +23,8 @@ const reservationsPort = require('../ports/reservations');
 const paymentsPort = require('../ports/payments');
 const { parsePaidSplit } = require('./installmentPlan');
 const { todayIso } = require('../../../shared/localDate');
-const { unitFromTotal, platformCollectsTouristTax, touristTaxRemittedByOwner } = require('./pricing/touristTax');
+const { platformCollectsTouristTax, touristTaxRemittedByOwner } = require('./pricing/touristTax');
 const { resolveGlobalPlatformTaxRow, modeRowOfSnapshot } = require('../../catalogue/utils/platformTaxMode');
-const { roundMoneyEpsilon: round2 } = require('../../../shared/money');
 
 // Which instalment carries the tax, in SQL — the three-way platform routing of
 // specs/tourist-tax/per-platform-tourist-tax-three-way.md. Answered without pricing the stay, because the freeze
@@ -276,50 +275,6 @@ function writeTouristTaxSnapshot(database, reservationId, quote) {
   return { frozen: freezeDue };
 }
 
-/**
- * Rebuild the base a stored amount was computed on, by inverting the engine's arithmetic (rule 14).
- *
- * Used once, by the migration, for every reservation that predates the frozen columns: without it a
- * frozen stay would keep showing a base recomputed under today's rules, which is the very defect
- * this spec exists to remove.
- *
- * Returns `null` — and the caller leaves the columns NULL — whenever the inversion cannot apply:
- * a per-night property (no price enters its tax), a zero amount, no adults, no nights, no occupants,
- * or a commune rate of 0. Measured on the 13 Lodge stays carrying a tax in production: 13/13 return
- * a base that reproduces the stored amount exactly.
- */
-function reconstructFrozenBase({
-  touristTaxTotal,
-  nights,
-  adults,
-  occupants,
-  touristTaxPercentage,
-  touristTaxDepartmentPercentage,
-}) {
-  const total = Number(touristTaxTotal || 0);
-  const nightsCount = Number(nights || 0);
-  const adultsCount = Number(adults || 0);
-  const occupantsCount = Number(occupants || 0);
-  const communePercentage = Number(touristTaxPercentage || 0);
-  const departmentPercentage = Number(touristTaxDepartmentPercentage || 0);
-
-  if (!(total > 0) || !(nightsCount > 0) || !(adultsCount > 0)
-    || !(occupantsCount > 0) || !(communePercentage > 0)) {
-    return null;
-  }
-
-  const unitAmount = unitFromTotal(total, nightsCount, adultsCount);
-  const municipalUnitAmount = unitAmount / (1 + (departmentPercentage / 100));
-  const perOccupantNightPriceHt = municipalUnitAmount / (communePercentage / 100);
-  const baseHt = round2(perOccupantNightPriceHt * occupantsCount * nightsCount);
-
-  return {
-    touristTaxFrozenBaseHt: baseHt,
-    touristTaxFrozenOccupants: occupantsCount,
-    touristTaxFrozenUnitAmount: round2(unitAmount),
-  };
-}
-
 module.exports = {
   taxOnArrivalSql,
   weRemitSql,
@@ -333,5 +288,4 @@ module.exports = {
   isTouristTaxDeclarable,
   taxInComplementLockedReason,
   writeTouristTaxSnapshot,
-  reconstructFrozenBase,
 };

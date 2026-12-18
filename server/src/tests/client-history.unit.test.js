@@ -2,22 +2,13 @@
 // built by the server; a write that changes nothing leaves none; `GET /api/clients/:id/history` reads them newest first.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb } = require('./testDb');
 const clientsModel = require('../domains/clients/models/clientsModel');
 const { buildController } = require('../domains/clients/controllers/clientsController');
 const { diffClient, sourceLabel, titleOf, sameName } = require('../domains/clients/utils/clientAudit');
 
 function fresh() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE clients (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, lastName TEXT NOT NULL, firstName TEXT NOT NULL, streetNumber TEXT DEFAULT '', street TEXT DEFAULT '', postalCode TEXT DEFAULT '', city TEXT DEFAULT '',
-      address TEXT DEFAULT '', phone TEXT DEFAULT '', email TEXT DEFAULT '', notes TEXT DEFAULT '', emailLanguage TEXT NOT NULL DEFAULT 'fr', postStayEmailsDisabled INTEGER NOT NULL DEFAULT 0,
-      createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT DEFAULT (datetime('now'))
-    );
-    CREATE TABLE client_history (id INTEGER PRIMARY KEY AUTOINCREMENT, clientId INTEGER NOT NULL, eventType TEXT NOT NULL DEFAULT 'update', source TEXT NOT NULL DEFAULT '', actor TEXT,
-      changesJson TEXT NOT NULL DEFAULT '[]', createdAt TEXT DEFAULT (datetime('now')));
-  `);
+  const db = testDb();
   return { db, model: clientsModel.create(db) };
 }
 const payload = (over = {}) => ({ firstName: 'Anne', lastName: 'Durand', email: 'anne@example.test', phone: '0612345678', ...over });

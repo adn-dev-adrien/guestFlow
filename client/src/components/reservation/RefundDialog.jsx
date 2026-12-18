@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Dialog, DialogTitle, DialogContent, DialogActions, Box, Typography, Stack, Divider, Button,
+  Dialog, DialogTitle, DialogContent, Box, Typography, Stack, Divider, Button,
   Checkbox, FormControlLabel, TextField, MenuItem, RadioGroup, Radio, FormControl, FormLabel,
   IconButton, Alert, useMediaQuery,
 } from '@mui/material';
@@ -9,9 +9,13 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import DateField from '../DateField';
 import QuantityField from '../QuantityField';
 import ErrorAlert from '../ErrorAlert';
+import FocusKeeper from '../FocusKeeper';
 import { formatCurrency } from '../../utils/formatters';
 import { localIsoToday } from '../../utils/isoDay';
 import { evaluateArithmetic } from '../../utils/arithmetic';
+import { reservationsApi } from '../../services/reservationsApi';
+import useLatestPreview from '../../hooks/useLatestPreview';
+import useMoneyCommit, { MoneyActions, PreviewFailure } from '../../hooks/useMoneyCommit';
 
 /**
  * « Nouveau remboursement » — specs/payments/reservation-refunds.md §6.
@@ -20,15 +24,15 @@ import { evaluateArithmetic } from '../../utils/arithmetic';
  * included, in `refundableLines`), optionally adds a free line, and closes with a date + a means.
  * Feature-local by design — it reads a reservation's billed register and writes a reversed movement.
  *
- * The client never decides money: the caps shown here are UX hints, the server re-validates every
- * amount and returns 409 `REFUND_EXCEEDS_LINE` / `REFUND_EXCEEDS_STAY` when they are exceeded.
+ * The client never decides money (specs/payments/refund-and-complement-math-on-the-server.md): the draft is asked to
+ * `POST /refunds/preview` (the post's own judge, `useLatestPreview`), and the total, the amounts, the lines over their ceiling and the
+ * refusal are what the answer says. The save is enabled only on a fresh answer that allows it (`useMoneyCommit`); the post judges again.
  *
  * Props:
- *  - `open`, `onClose()`
+ *  - `open`, `onClose()`, `reservationId` — the stay the preview and the save are asked for
  *  - `refundableLines` — `[{ key, label, bucket, quantity, unitPrice, billedTtc, refundedTtc, requalifiedTtc, refundableTtc, availableTtc }]`
- *    (`requalifiedTtc`: what a cancellation kept as an indemnity, never given back; `availableTtc`: on a live stay, what a
- *    book refund can still take on the line, rule 51. The caisse interne answers to `refundableTtc`)
- *  - `collectedTtc` — what has actually been collected so far, for the over-refund caption.
+ *    (`requalifiedTtc`: what a cancellation kept as an indemnity, never given back; `capByMethod`: the ceiling of the line for each
+ *    means, rule 51 — « Max X » reads it)
  *  - `overpaymentTtc` — the server's trop-perçu (rule 34); when > 0 the dialog opens with a free line
  *    « Trop-perçu » set to it, which the operator may change.
  *  - `overpaymentLines` — the same amount split by poste by the server (rule 35,
@@ -45,10 +49,9 @@ import { evaluateArithmetic } from '../../utils/arithmetic';
  *    A refund of a sold line stays independent of it.
  *  - `onSubmit(payload)` — throws an Error carrying the server message when the API refuses.
  *
- * Amounts are typed as text (« 12,5 » accepted, rule 37): a typed amount that is a whole number of
- * units moves the stepper to that count, any other amount leaves the line in « Montant libre » —
- * never a fractional quantity. The ceiling shows under each amount, and a refused total says why
- * right above the save button.
+ * Amounts are typed as text (« 12,5 » accepted, rule 37) and sent as typed; the stepper sends a quantity. The answer says whether an
+ * amount is a whole number of units (the stepper) or « Montant libre » — never a fractional quantity. The ceiling shows under each
+ * amount, and a refused total says why right above the save button.
  */
 
 const METHODS = [
@@ -65,30 +68,24 @@ const FREE_LINE_BUCKETS = [
   { value: 'touristTax', label: 'Taxe de séjour' },
 ];
 
-const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 // NaN when the text is not an amount, so an unreadable entry blocks the save instead of counting 0.
 const parseAmount = (text) => {
   if (String(text ?? '').trim() === '') return 0;
   const v = evaluateArithmetic(text);
-  return v == null ? NaN : round2(v);
+  return v == null ? NaN : v;
 };
-const amountText = (n) => round2(n).toFixed(2).replace('.', ',');
-// A whole number of units, or null (« Montant libre »).
-const wholeUnits = (amount, unitPrice) => {
-  if (!(unitPrice > 0) || !Number.isFinite(amount)) return null;
-  const q = Math.round(amount / unitPrice);
-  return Math.abs(q * unitPrice - amount) < 0.005 ? q : null;
-};
+const amountText = (n) => Number(n || 0).toFixed(2).replace('.', ',');
 const DECIMAL_INPUT = { htmlInput: { inputMode: 'decimal' } };
 const NOTHING_COLLECTED = 'Rien d’encaissé sur cette ligne.';
 
 export default function RefundDialog({
-  open, onClose, refundableLines = [], collectedTtc = 0, overpaymentTtc = 0, overpaymentLines = null, defaultMethod = 'transfer', cashPart = null, openOverpaymentTtc = 0, onUseOverpayment, onSubmit,
+  open, onClose, reservationId, refundableLines = [], overpaymentTtc = 0, overpaymentLines = null, defaultMethod = 'transfer', cashPart = null, openOverpaymentTtc = 0, onUseOverpayment, onSubmit,
 }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
-  const [selected, setSelected] = useState({}); // key → { amount, quantity }
+  // key → { text } (an amount as typed) or { text, quantity } (driven by the stepper: the field shows the server's amount once answered)
+  const [selected, setSelected] = useState({});
   const [freeLines, setFreeLines] = useState([]);
   // The free lines the dialog opened on (rule 112): the cash-part announcement describes them, not what the operator typed since.
   const [openedLines, setOpenedLines] = useState([]);
@@ -116,89 +113,67 @@ export default function RefundDialog({
     setBusy(false);
   }, [open, overpaymentTtc, overpaymentLines, defaultMethod, cashPart]);
 
-  // Rule 51 (D15) — the server's figure on a book refund; the caisse interne is not judged by it.
-  const capOf = (line) => (method === 'internal' || line.availableTtc == null ? line.refundableTtc : line.availableTtc);
+  const capOf = (line) => line.capByMethod[method];
 
   const toggleLine = (line, checked) => {
     setSelected((prev) => {
       const next = { ...prev };
       if (!checked) delete next[line.key];
       // Ticking a line pre-fills the whole refundable part — the common case is « give it all back ».
-      else next[line.key] = { text: amountText(capOf(line)), amount: capOf(line), quantity: wholeUnits(capOf(line), line.unitPrice) };
+      else next[line.key] = { text: amountText(capOf(line)) };
       return next;
     });
   };
 
-  const setLineAmount = (line, text) => {
-    const amount = parseAmount(text);
-    setSelected((prev) => ({
-      ...prev,
-      [line.key]: { text, amount, quantity: wholeUnits(amount, line.unitPrice) },
-    }));
-  };
+  const setLineAmount = (line, text) => setSelected((prev) => ({ ...prev, [line.key]: { text } }));
 
   const setLineQuantity = (line, rawQuantity) => {
     const quantity = Math.max(0, Math.floor(Number(rawQuantity) || 0));
-    const amount = round2(quantity * (line.unitPrice || 0));
-    setSelected((prev) => ({
-      ...prev,
-      [line.key]: { text: amountText(amount), quantity, amount },
-    }));
+    setSelected((prev) => ({ ...prev, [line.key]: { text: prev[line.key].text, quantity } }));
   };
 
   const freeAmounts = freeLines.map((l) => parseAmount(l.amount));
-  const total = round2(
-    Object.values(selected).reduce((s, l) => s + (Number.isFinite(l.amount) ? l.amount : 0), 0)
-    + freeAmounts.reduce((s, v) => s + (Number.isFinite(v) ? v : 0), 0),
-  );
-
-  const overCollected = total > round2(collectedTtc);
-  const overCapLine = refundableLines.find((line) => {
-    const picked = selected[line.key];
-    return picked && picked.amount > capOf(line);
-  });
-  const unreadable = Object.values(selected).some((l) => !Number.isFinite(l.amount))
+  const unreadable = Object.values(selected).some((l) => l.quantity == null && !Number.isFinite(parseAmount(l.text)))
     || freeAmounts.some((v) => !Number.isFinite(v));
   // A free line with an amount but no label would be dropped by the server's own rule: refused here, never
   // counted in a total that is not the one recorded (specs/payments/reservation-refunds.md rule 41).
   const unlabeledFreeLine = (l, i) => Number.isFinite(freeAmounts[i]) && freeAmounts[i] > 0 && !String(l.label || '').trim();
   const missingLabel = freeLines.some(unlabeledFreeLine);
+  const lines = [
+    // In the register's order, so the same ticks always make the same draft.
+    ...refundableLines.filter((line) => selected[line.key]).map(({ key }) => (selected[key].quantity != null ? { key, quantity: selected[key].quantity } : { key, amountTtc: parseAmount(selected[key].text) })),
+    ...freeLines
+      .map((l, i) => ({ ...l, amountTtc: freeAmounts[i] }))
+      .filter((l) => String(l.label || '').trim() && l.amountTtc > 0)
+      .map((l) => ({ label: l.label.trim(), bucket: l.bucket, amountTtc: l.amountTtc })),
+  ];
+  // Opened on a trop-perçu: the server caps the refund at what is still over-collected (rule 42).
+  const draft = { refundDate, method, ...(overpaymentTtc > 0 ? { fromOverpayment: true, overpaymentTtc } : {}), lines };
+  const preview = useLatestPreview({
+    fetcher: (d) => reservationsApi.previewReservationRefund(reservationId, d.body),
+    draft: { body: draft },
+    enabled: open && Boolean(reservationId) && !unreadable && !missingLabel && lines.length > 0,
+    scope: reservationId,
+    resetKey: open ? String(reservationId) : 'closed',
+  });
+  const shown = preview.data;
+  const answerOf = (key) => (shown ? shown.lines.find((l) => l.key === key) : undefined);
+  const total = shown ? shown.totalTtc : 0;
   let refusal = null;
   if (unreadable) refusal = { tone: 'error', text: 'Montant illisible.' };
   else if (missingLabel) refusal = { tone: 'error', text: 'Libellé manquant.' };
-  else if (overCapLine) {
-    const excess = round2(selected[overCapLine.key].amount - capOf(overCapLine));
-    refusal = { tone: 'error', text: capOf(overCapLine) > 0 ? `${overCapLine.label} : dépasse le remboursable de ${formatCurrency(excess)}.` : `${overCapLine.label} : ${NOTHING_COLLECTED.toLowerCase()}` };
-  } else if (overCollected && total > 0) {
-    // specs/payments/reservation-refunds.md rule 50 (D10): the server refuses a book refund above what was collected; the caisse
-    // interne is off the books, so there it stays a warning.
-    refusal = { tone: method === 'internal' ? 'warning' : 'error', text: `Dépasse l’encaissé de ${formatCurrency(round2(total - collectedTtc))}.` };
-  }
-  const overCollectedBook = overCollected && total > 0 && method !== 'internal';
-  const blocked = unreadable || missingLabel || Boolean(overCapLine) || overCollectedBook;
+  else if (shown && shown.refusal) refusal = shown.refusal;
+  const commit = useMoneyCommit({ previews: [preview], questions: [Boolean(preview.fresh && shown && shown.canSubmit), !unreadable, !missingLabel] });
 
   const submit = async () => {
+    if (!commit.ready) return;
     setError('');
     setBusy(true);
     try {
       await onSubmit({
-        refundDate,
-        method,
+        ...draft,
         reason: reason.trim(),
         ...(method === 'card' && providerRefundRef.trim() ? { providerRefundRef: providerRefundRef.trim() } : {}),
-        // Opened on a trop-perçu: the server caps the refund at what is still over-collected (rule 42).
-        ...(overpaymentTtc > 0 ? { fromOverpayment: true, overpaymentTtc } : {}),
-        lines: [
-          ...Object.entries(selected).map(([key, value]) => ({
-            key,
-            amountTtc: value.amount,
-            quantity: value.quantity || undefined,
-          })),
-          ...freeLines
-            .map((l, i) => ({ ...l, amountTtc: freeAmounts[i] }))
-            .filter((l) => String(l.label || '').trim() && l.amountTtc > 0)
-            .map((l) => ({ label: l.label.trim(), bucket: l.bucket, amountTtc: l.amountTtc })),
-        ],
       });
       onClose();
     } catch (err) {
@@ -244,6 +219,10 @@ export default function RefundDialog({
               {refundableLines.map((line) => {
                 const picked = selected[line.key];
                 const cap = capOf(line);
+                const answered = answerOf(line.key);
+                // The server's amount shows in the field once it answered a stepper move; until then the previous text stays.
+                const fieldText = picked && picked.quantity != null && preview.fresh && answered ? amountText(answered.amountTtc) : picked && picked.text;
+                const quantity = picked && (picked.quantity != null ? picked.quantity : answered && answered.quantity);
                 return (
                   <Box
                     key={line.key}
@@ -273,9 +252,9 @@ export default function RefundDialog({
                     />
                     {picked && (
                       <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
-                        {line.unitPrice > 0 && (picked.quantity != null ? (
+                        {line.unitPrice > 0 && quantity !== undefined && (quantity != null ? (
                           <QuantityField
-                            value={picked.quantity}
+                            value={quantity}
                             min={0}
                             onCommit={(v) => setLineQuantity(line, v)}
                           />
@@ -287,9 +266,9 @@ export default function RefundDialog({
                         <TextField
                           size="small"
                           label="Montant"
-                          value={picked.text}
+                          value={fieldText}
                           onChange={(e) => setLineAmount(line, e.target.value)}
-                          error={!Number.isFinite(picked.amount) || picked.amount > cap}
+                          error={(picked.quantity == null && !Number.isFinite(parseAmount(picked.text))) || Boolean(answered && answered.refused)}
                           helperText={`Max ${formatCurrency(cap)}`}
                           slotProps={DECIMAL_INPUT}
                           sx={{ width: { xs: '100%', sm: 130 } }}
@@ -418,8 +397,9 @@ export default function RefundDialog({
             </Typography>
           </Box>
         </Stack>
+        <FocusKeeper><PreviewFailure error={preview.error} onRetry={preview.retry} fallback="Calcul impossible." sx={{ mt: 2 }} /></FocusKeeper>
       </DialogContent>
-      <DialogActions sx={{ flexDirection: { xs: 'column', sm: 'row' }, flexWrap: { sm: 'wrap' }, justifyContent: 'flex-end', gap: 1, '& > :not(style) ~ :not(style)': { ml: { xs: 0, sm: 1 } } }}>
+      <MoneyActions sx={{ flexDirection: { xs: 'column', sm: 'row' }, flexWrap: { sm: 'wrap' }, justifyContent: 'flex-end', gap: 1, '& > :not(style) ~ :not(style)': { ml: { xs: 0, sm: 1 } } }}>
         {refusal && (
           <Typography
             role={refusal.tone === 'error' ? 'alert' : 'status'}
@@ -433,12 +413,12 @@ export default function RefundDialog({
         <Button
           variant="contained"
           onClick={submit}
-          disabled={busy || total <= 0 || blocked}
+          disabled={busy || !commit.ready}
           fullWidth={isMobile}
         >
           Enregistrer le remboursement
         </Button>
-      </DialogActions>
+      </MoneyActions>
     </Dialog>
   );
 }

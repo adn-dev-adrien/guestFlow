@@ -11,6 +11,7 @@ const { shimReadViews } = require('./readViewsFixture');
 // the arrivals from today on, details each one and groups them by day, labelled and counted. The page
 // used to send one request per stay and could exhaust the API rate limit (review #8, m-9).
 
+// legacy schema: the test books a stay of a client that does not exist (orphan, clientId 99); the real schema's foreign key refuses that row
 const DDL = `
   CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);

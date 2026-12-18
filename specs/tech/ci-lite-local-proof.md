@@ -47,7 +47,7 @@ and refuses a pull request whose last commit carries no green local proof. Actio
    first, and every step runs even after a red one so the summary is complete. Every `gh` call carries
    `--repo <owner/repo>` taken from `git remote get-url origin`:
    1. everything `npm run prepush` runs today (gates, lockfile, burn-in of added tests), except its meta-test and touched-plugin-test steps: those files all sit under the globs of the server suite (`server/src/tests/**/*.test.js`, `server/src/plugins/**/tests/*.test.js`), which step 2 runs whole;
-   2. the full server suite (both shards, as CI ran them), the full client suite (the three shards), the guest app
+   2. the full server suite (one run of every file, 8 at a time — `GUESTFLOW_TEST_CONCURRENCY=8 node ../scripts/test-runner/run-test-shard.mjs 1/1`; the two shards stay for GitHub's weekly run, server-test-isolation rules 19 and 24; amended 2026-12-18), the full client suite (the three shards), the guest app
       (Vitest + bundle budget), the studio app (Vitest + build), the control-plane server and client;
    3. the E2E the branch touches (rule 2; the three jobs whole only with `--full-e2e`, at the release), then the burn-in of the E2E specs
       the branch adds (`node scripts/test-runner/burn-in.mjs --base <base> --suite e2e`, only when it adds some).
@@ -93,11 +93,13 @@ and refuses a pull request whose last commit carries no green local proof. Actio
 10. A new workflow `ci-lite.yml` runs on `pull_request` to `master` and `inte/**`: **one** job `ci lite` on
     `ubuntu-latest`, timeout 20 minutes (the 10-minute proof wait, the 3-minute usage step of rule 18 and the checkout plus gates must fit), which:
     1. runs the spec-rules gate (`check-spec-coverage --changed`, against the base, as the current `spec rules` job);
-    2. runs `check-plugin-versions`, `check-test-dates --strict` and the release lockfile test;
+    2. runs `check-plugin-versions`, `check-test-dates --strict`, `check-schema-probes` (specs/tech/tests-on-the-full-schema.md rule 13) and the release lockfile test;
     3. checks the local proof: reads the combined statuses of the pull request's head SHA and passes only when
        `local/verify` is `success`. Because `verify` publishes right after pushing, the step waits for the status:
        it polls every 20 s for at most 10 minutes, fails at once on `failure`, and fails on timeout with the message
        « Aucune preuve locale : lancer `npm run verify` sur <sha> ».
+    4. runs `php -l` on every `integrations/wordpress/**/*.php` (`ubuntu-latest` ships PHP; no PHP runs on the Mac), before the
+       proof check: a syntax error in the connector would reach the site through its self-update.
 11. `ci-lite.yml` installs only what those gates need (no client or E2E dependencies, no Playwright).
 12. `unit-tests.yml` and `e2e.yml` no longer run on `pull_request` nor on `push`. They run on `workflow_dispatch`
     (as today) and on a **weekly** schedule on `master` (Monday night), which catches what differs between the

@@ -3,12 +3,11 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
 const { buildSasSaleOffers, priceOptionSale } = require('../domains/reservations/utils/sasOptionSale');
 const { buildCandidateGrid } = require('../domains/reservations/utils/cardOccurrences');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property, option, reservation: seedReservation } = require('./testDb');
 
 // 2 adults + 1 teen + 1 baby = 3 billable persons; 3 nights (18 → 21 August).
 const STAY = {
@@ -166,65 +165,17 @@ test('candidate grid: an untimed card option is present on every stay day', () =
 // ---- commit ----
 
 function makeDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE reservations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-      propertyId INTEGER, startDate TEXT, endDate TEXT, checkInTime TEXT, checkOutTime TEXT,
-      adults INTEGER NOT NULL DEFAULT 0, teens INTEGER NOT NULL DEFAULT 0, children INTEGER NOT NULL DEFAULT 0, babies INTEGER NOT NULL DEFAULT 0,
-      cautionAmount REAL DEFAULT 0, cautionReceived INTEGER DEFAULT 0, cautionWaived INTEGER NOT NULL DEFAULT 0, cautionReceivedDate TEXT,
-      complementAmount REAL NOT NULL DEFAULT 0, complementPaid INTEGER NOT NULL DEFAULT 0,
-      complementPaidDate TEXT, complementPaidCash INTEGER NOT NULL DEFAULT 0,
-      complementDeferredToCheckout INTEGER NOT NULL DEFAULT 0,
-      endOfStayComplementAmount REAL NOT NULL DEFAULT 0, endOfStayComplementPaid INTEGER NOT NULL DEFAULT 0,
-      endOfStayComplementPaidCash INTEGER NOT NULL DEFAULT 0, endOfStayComplementDetail TEXT,
-      arrivalExtrasBaseline TEXT, midStaySettledNotes TEXT,
-      arrivalSasDoneAt TEXT, checkInReady INTEGER DEFAULT 0, checkInDone INTEGER DEFAULT 0,
-      extinguisherSealOkAtArrival INTEGER, breakfastTime TEXT,
-      breakfastCoffee INTEGER NOT NULL DEFAULT 0, breakfastTea INTEGER NOT NULL DEFAULT 0,
-      breakfastChocolate INTEGER NOT NULL DEFAULT 0, breakfastMilk INTEGER NOT NULL DEFAULT 0,
-      breakfastPastries INTEGER NOT NULL DEFAULT 0, breakfastCereals INTEGER NOT NULL DEFAULT 0,
-      breakfastBread REAL NOT NULL DEFAULT 0, breakfastNote TEXT, departureHandoverNote TEXT,
-      updatedAt TEXT
-    );
-    CREATE TABLE options (
-      id INTEGER PRIMARY KEY, title TEXT, description TEXT DEFAULT '', autoOptionType TEXT,
-      price REAL DEFAULT 0, priceType TEXT DEFAULT 'per_stay', category TEXT DEFAULT '',
-      showsPlanningCard INTEGER NOT NULL DEFAULT 0, cardRepeat TEXT DEFAULT 'once',
-      planningCardTimes TEXT, displayToClient INTEGER NOT NULL DEFAULT 1, autoEnabled INTEGER NOT NULL DEFAULT 0
-    );
-    CREATE TABLE reservation_options (
-      reservationId INTEGER NOT NULL, optionId INTEGER NOT NULL,
-      quantity REAL DEFAULT 1, unitPrice REAL NOT NULL DEFAULT 0, billedUnits REAL NOT NULL DEFAULT 0,
-      priceType TEXT NOT NULL DEFAULT 'per_stay', totalPrice REAL DEFAULT 0, offered INTEGER NOT NULL DEFAULT 0,
-      inComplement INTEGER NOT NULL DEFAULT 0, sasArrivalOrigin INTEGER NOT NULL DEFAULT 0, cardOccurrences TEXT,
-      cardPersons REAL,
-      PRIMARY KEY (reservationId, optionId)
-    );
-    CREATE TABLE reservation_custom_options (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, description TEXT NOT NULL,
-      amount REAL NOT NULL DEFAULT 0, offered INTEGER NOT NULL DEFAULT 0, sortOrder INTEGER NOT NULL DEFAULT 0,
-      inComplement INTEGER NOT NULL DEFAULT 0, sasArrivalOrigin INTEGER NOT NULL DEFAULT 0
-    );
-    CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, totalPrice REAL DEFAULT 0, offered INTEGER DEFAULT 0);
-    CREATE TABLE reservation_nights (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, date TEXT);
-    CREATE TABLE property_option_prices (propertyId INTEGER, optionId INTEGER, price REAL, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, defaultCautionAmount REAL DEFAULT 0, maxGuests INTEGER DEFAULT 0);
-  `);
-  db.prepare('INSERT INTO properties (id, defaultCautionAmount, maxGuests) VALUES (7, 500, 6)').run();
-  db.prepare(`INSERT INTO reservations (id, propertyId, startDate, endDate, checkInTime, checkOutTime, adults, teens, babies, complementAmount)
-              VALUES (1, 7, '2026-08-18', '2026-08-21', '15:00', '10:00', 2, 1, 1, 30)`).run();
-  for (const date of ['2026-08-18', '2026-08-19', '2026-08-20']) {
-    db.prepare('INSERT INTO reservation_nights (reservationId, date) VALUES (1, ?)').run(date);
-  }
-  const insertOption = db.prepare(`INSERT INTO options (id, title, description, autoOptionType, price, priceType, category, showsPlanningCard, cardRepeat, planningCardTimes)
-                                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-  insertOption.run(6, 'Petit déjeuner', '', 'breakfast', 8, 'per_person_per_night', 'Restauration', 1, 'once_per_day', '["09:00"]');
-  insertOption.run(16, 'Le repas des trappeurs', 'Repas', null, 25, 'per_person_per_night', 'Restauration', 1, 'multiple_per_day', '["12:00","19:30"]');
-  insertOption.run(27, 'Planche S', 'Apéro', null, 17, 'per_stay', 'Restauration', 0, 'once', '[]');
-  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (7, 6), (7, 16), (7, 27)').run();
+  const db = testDb();
+  property(db, { id: 7, defaultCautionAmount: 500, maxGuests: 6 });
+  seedReservation(db, { id: 1, propertyId: 7, startDate: '2026-08-18', endDate: '2026-08-21', checkInTime: '15:00', checkOutTime: '10:00', adults: 2, teens: 1, babies: 1, complementAmount: 30 });
+  for (const date of ['2026-08-18', '2026-08-19', '2026-08-20']) insertRow(db, 'reservation_nights', { reservationId: 1, date });
+  const insertOption = (id, title, description, autoOptionType, price, priceType, category, showsPlanningCard, cardRepeat, planningCardTimes) => option(db, {
+    id, title, description, autoOptionType, price, priceType, category, showsPlanningCard, cardRepeat, planningCardTimes,
+  });
+  insertOption(6, 'Petit déjeuner', '', 'breakfast', 8, 'per_person_per_night', 'Restauration', 1, 'once_per_day', '["09:00"]');
+  insertOption(16, 'Le repas des trappeurs', 'Repas', null, 25, 'per_person_per_night', 'Restauration', 1, 'multiple_per_day', '["12:00","19:30"]');
+  insertOption(27, 'Planche S', 'Apéro', null, 17, 'per_stay', 'Restauration', 0, 'once', '[]');
+  for (const optionId of [6, 16, 27]) insertRow(db, 'property_options', { propertyId: 7, optionId });
   return db;
 }
 
@@ -265,8 +216,7 @@ test('commit: « Non merci » on a re-run removes the sale and its money', () =>
 test('commit: the sale steps never touch an option sold on the fiche', () => {
   const db = makeDb();
   const model = createReservationsModel(db);
-  db.prepare(`INSERT INTO reservation_options (reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, inComplement, sasArrivalOrigin)
-              VALUES (1, 6, 3, 8, 9, 'per_person_per_night', 72, 0, 0)`).run();
+  insertRow(db, 'reservation_options', { reservationId: 1, optionId: 6, quantity: 3, unitPrice: 8, billedUnits: 9, priceType: 'per_person_per_night', totalPrice: 72, inComplement: 0, sasArrivalOrigin: 0 });
   const complement = model.commitArrivalSas(1, { soldOptions: [{ optionId: 6, occurrences: twoMornings }] });
   assert.equal(complement, 30);              // unchanged
   const row = db.prepare('SELECT totalPrice, inComplement, sasArrivalOrigin FROM reservation_options WHERE reservationId = 1 AND optionId = 6').get();
@@ -292,7 +242,7 @@ test('commit: a meal and a board sell together, each priced its own way', () => 
 test('commit: the per-property price override wins, like everywhere else', () => {
   const db = makeDb();
   const model = createReservationsModel(db);
-  db.prepare('INSERT INTO property_option_prices (propertyId, optionId, price) VALUES (7, 6, 10)').run();
+  insertRow(db, 'property_option_prices', { propertyId: 7, optionId: 6, price: 10 });
   model.commitArrivalSas(1, { soldOptions: [{ optionId: 6, occurrences: twoMornings }] });
   const row = db.prepare('SELECT unitPrice, totalPrice FROM reservation_options WHERE optionId = 6').get();
   assert.deepEqual(row, { unitPrice: 10, totalPrice: 60 });
@@ -344,7 +294,7 @@ test('commit: on a collected complement, un-selling takes the money back out of 
 test('history: the sold prestations are listed, ménage and linge de toilette excluded', () => {
   const db = makeDb();
   const model = createReservationsModel(db);
-  db.prepare("INSERT INTO options (id, title, autoOptionType, price, priceType) VALUES (50, 'Ménage', 'cleaning', 40, 'per_stay')").run();
+  option(db, { id: 50, title: 'Ménage', autoOptionType: 'cleaning', price: 40, priceType: 'per_stay' });
   model.commitArrivalSas(1, {
     cleaningAdded: true,
     soldOptions: [{ optionId: 27, units: 1 }],

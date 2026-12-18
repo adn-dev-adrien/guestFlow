@@ -3,18 +3,16 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb, insertRow } = require('../../../tests/testDb');
 const sdk = require('../../sdk');
 
 function database() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, tariffRecipeId TEXT NOT NULL DEFAULT '', tariffRecipeVersion TEXT NOT NULL DEFAULT '', platformCleaningFees TEXT NOT NULL DEFAULT '[]',
-      extraGuestPriceUnit TEXT, basePriceIncludedGuests INTEGER, updatedAt TEXT);
-    INSERT INTO properties VALUES (1, 'r', '3', '[{"a":1}]', 'per_stay', 2, '2026-01-01 00:00:00'), (2, 'r', '3', '[]', 'per_stay', 2, '2026-01-01 00:00:00'); -- date-literal-ok: fixture data written and read back, never compared with today
-    CREATE TABLE pricing_rules (id INTEGER PRIMARY KEY, propertyId INTEGER, seasonKey TEXT, dateRanges TEXT, startDate TEXT, endDate TEXT);
-    INSERT INTO pricing_rules VALUES (10, 1, 'HIGH', '[["2026-07-01","2026-08-31"]]', '2026-07-01', '2026-08-31'), (11, 2, 'LOW', '[["2026-01-01","2026-02-01"]]', '2026-01-01', '2026-02-01'); -- date-literal-ok: fixture data written and read back, never compared with today
-  `);
+  const db = testDb();
+  const fixture = { tariffRecipeId: 'r', tariffRecipeVersion: '3', extraGuestPriceUnit: 'per_stay', basePriceIncludedGuests: 2, updatedAt: '2026-01-01 00:00:00' }; // date-literal-ok: fixture data written and read back, never compared with today
+  insertRow(db, 'properties', { id: 1, name: 'Un', ...fixture, platformCleaningFees: '[{"a":1}]' });
+  insertRow(db, 'properties', { id: 2, name: 'Deux', ...fixture, platformCleaningFees: '[]' });
+  insertRow(db, 'pricing_rules', { id: 10, propertyId: 1, seasonKey: 'HIGH', dateRanges: '[["2026-07-01","2026-08-31"]]', startDate: '2026-07-01', endDate: '2026-08-31' }); // date-literal-ok: fixture data written and read back, never compared with today
+  insertRow(db, 'pricing_rules', { id: 11, propertyId: 2, seasonKey: 'LOW', dateRanges: '[["2026-01-01","2026-02-01"]]', startDate: '2026-01-01', endDate: '2026-02-01' }); // date-literal-ok: fixture data written and read back, never compared with today
   return db;
 }
 

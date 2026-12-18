@@ -13,7 +13,9 @@ const { runRequestPurge } = require('../requestPurge');
 test('rule 25 — the purge runs on a schema without client_history: no error, every old request and its client purged', () => {
   const db = new Database(':memory:');
   db.exec(`
+    -- legacy schema: the test proves the purge runs on a schema without client_history (an older core)
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT);
+    -- legacy schema: same older core
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, requestOrigin TEXT, devisStatus TEXT, convertedReservationId INTEGER, operatorSeenAt TEXT, createdAt TEXT, clientId INTEGER);
   `);
   shimReadViews(db);

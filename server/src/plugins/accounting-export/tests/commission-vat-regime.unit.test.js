@@ -126,19 +126,24 @@ test('rule 15 — the self-assessment accounts are plan roles: a renamed plan re
 // --- rules 13-14: the regime of a platform, and the account it proposes ------------------------------------------------------------------
 
 const Database = require('better-sqlite3');
+const { testDb } = require('../../../tests/testDb');
 const platformsModel = require('../../../domains/calendar/models/platformsModel');
 const platformAccountsModel = require('../platformAccountsModel');
 const { ensurePluginSettingsTable } = require('../../hostSupport/pluginsSchema');
 const { buildEntry } = require('../accountingModel').__test;
 
 function regimeModel({ withColumn = true } = {}) {
-  const own = new Database(':memory:');
-  own.exec(`
-    CREATE TABLE ical_sources (id INTEGER PRIMARY KEY AUTOINCREMENT, platformLabel TEXT NOT NULL DEFAULT '');
-    CREATE TABLE platforms (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL, commissionAccountNumber TEXT,
-      hasVatOnCommission INTEGER NOT NULL DEFAULT 0, commissionPercent REAL NOT NULL DEFAULT 0, color TEXT
-      ${withColumn ? ", commissionVatRegime TEXT NOT NULL DEFAULT 'no_vat'" : ''});
-  `);
+  let own;
+  if (withColumn) own = testDb();
+  else {
+    own = new Database(':memory:');
+    // legacy schema: the one test of the old-box fallback needs a platforms table that predates commissionVatRegime
+    own.exec(`
+      CREATE TABLE ical_sources (id INTEGER PRIMARY KEY AUTOINCREMENT, platformLabel TEXT NOT NULL DEFAULT '');
+      CREATE TABLE platforms (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL, commissionAccountNumber TEXT,
+        hasVatOnCommission INTEGER NOT NULL DEFAULT 0, commissionPercent REAL NOT NULL DEFAULT 0, color TEXT);
+    `);
+  }
   ensurePluginSettingsTable(own);
   own.prepare("INSERT INTO platforms (name) VALUES ('direct'), ('Airbnb'), ('Gîtes de France'), ('Booking')").run();
   const platforms = platformsModel.create(own);

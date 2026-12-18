@@ -1,39 +1,27 @@
 const { listenLocal } = require('./listenLocal');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 const express = require('express');
 const http = require('node:http');
 
 const planningDaysModel = require('../domains/calendar/models/planningDaysModel');
 const { buildController } = require('../domains/calendar/controllers/planningController');
 const { windowDays, checkWindow, MAX_WINDOW_DAYS } = require('../domains/reservations/utils/planningDays');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow } = require('./testDb');
 
 // specs/planning/dashboard-planning-scroll.md rules 8–10 — GET /api/planning/days: every day of a bounded
 // window with its stays, breakfast, option cards and alerts; the replaced reads are gone.
 
-const DDL = `
-  CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'reservation', propertyId INTEGER, clientId INTEGER,
-    startDate TEXT, endDate TEXT, checkInTime TEXT, checkOutTime TEXT
-  );
-`;
 
 function freshDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
+  const db = testDb();
+  insertRow(db, 'clients', { id: 1, firstName: 'Jean', lastName: 'Dupont' });
+  insertRow(db, 'properties', { id: 1, name: 'Gite' });
   return db;
 }
 
 function add(db, id, startDate, endDate, { kind = 'reservation', checkInTime = null, checkOutTime = null } = {}) {
-  db.prepare(`INSERT INTO reservations (id, kind, propertyId, clientId, startDate, endDate, checkInTime, checkOutTime)
-              VALUES (?, ?, 1, 1, ?, ?, ?, ?)`).run(id, kind, startDate, endDate, checkInTime, checkOutTime);
+  insertRow(db, 'reservations', { id: id, kind: kind, propertyId: 1, clientId: 1, startDate: startDate, endDate: endDate, checkInTime: checkInTime, checkOutTime: checkOutTime });
 }
 
 function build(db, overrides = {}) {

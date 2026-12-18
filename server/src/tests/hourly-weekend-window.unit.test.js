@@ -4,7 +4,6 @@ process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const sdk = require('../plugins/sdk');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
@@ -15,9 +14,8 @@ const {
 } = optionalPlugin(() => require('../plugins/hourly-resources/weekendWindow'));
 const { priceSessions } = optionalPlugin(() => require('../plugins/hourly-resources/hourlyPricing'));
 const { rateConfigOf } = optionalPlugin(() => require('../plugins/hourly-resources/bookingPricing'));
-const { weekendWindowMigration } = optionalPlugin(() => require('../plugins/hourly-resources/migrations'));
 const { validateHourlyRates } = optionalPlugin(() => require('../plugins/hourly-resources/resourceRates'));
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property } = require('./testDb');
 
 const BATH_WINDOW = {
   startDay: 5, startTime: '17:00', endDay: 0, endTime: '24:00', holidays: true,
@@ -212,48 +210,6 @@ test('rules 11, 12 — the editor\'s route answers 400 to a body of the wrong sh
   }
   assert.equal(describeRequest({}).status, 200);
   assert.equal(describeRequest({ hourlyWeekendWindow: { ...BATH_WINDOW, startDay: 'x' } }).body.error, BAD_TIME, 'a window of the right shape that is no window is a refusal sentence, not a failure');
-});
-
-// ── Nothing already sold moves: the migration (rules 6-10) ────────────────────────────────────────────────────────────────────────────────
-const tablesOf = (db) => {
-  db.exec(`
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, priceType TEXT, showsPlanningCard INTEGER, hourlyEveningStart TEXT, hourlyWeekendWindow TEXT);
-    CREATE TABLE resource_bookings (id INTEGER PRIMARY KEY, resourceId INTEGER, date TEXT);
-    CREATE TABLE resource_session_orders (id INTEGER PRIMARY KEY, resourceId INTEGER);
-    INSERT INTO resources (id, name, priceType, showsPlanningCard, hourlyEveningStart) VALUES (1, 'Bain', 'per_hour', 1, '20:00'), (2, 'Sauna', 'per_hour', 1, NULL), (3, 'Vélo', 'per_stay', 0, NULL);
-    INSERT INTO resource_session_orders (resourceId) VALUES (1);
-  `);
-  const insert = db.prepare('INSERT INTO resource_bookings (resourceId, date) VALUES (?, ?)');
-  [[1, FRI], [2, SAT], [3, SUN]].forEach((row) => insert.run(...row));
-};
-
-test('rule 10 — migration v20 fills each hourly resource, its bookings and its unpaid orders with the legacy window, and a second run changes nothing', NEEDS_PLUGIN, () => {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  tablesOf(db);
-  weekendWindowMigration(db);
-  const resource = (id) => JSON.parse(db.prepare('SELECT hourlyWeekendWindow FROM resources WHERE id = ?').get(id).hourlyWeekendWindow);
-  assert.deepEqual(resource(1), legacyWindow('20:00'));
-  assert.deepEqual(resource(2), legacyWindow(null), 'no evening switch: Saturday and Sunday');
-  assert.equal(db.prepare('SELECT hourlyWeekendWindow FROM resources WHERE id = 3').get().hourlyWeekendWindow, null, 'a resource that is not sold by the hour is left alone');
-  const bookings = db.prepare('SELECT resourceId, weekendWindow FROM resource_bookings ORDER BY id').all();
-  assert.deepEqual(bookings.map((b) => (b.weekendWindow ? JSON.parse(b.weekendWindow) : null)), [legacyWindow('20:00'), legacyWindow(null), null]);
-  assert.deepEqual(JSON.parse(db.prepare('SELECT weekendWindow FROM resource_session_orders').get().weekendWindow), legacyWindow('20:00'));
-  const before = JSON.stringify([db.prepare('SELECT * FROM resources').all(), db.prepare('SELECT * FROM resource_bookings').all(), db.prepare('SELECT * FROM resource_session_orders').all()]);
-  weekendWindowMigration(db);
-  assert.equal(JSON.stringify([db.prepare('SELECT * FROM resources').all(), db.prepare('SELECT * FROM resource_bookings').all(), db.prepare('SELECT * FROM resource_session_orders').all()]), before);
-});
-
-test('rule 10 — a booking made before a window was set elsewhere is never rewritten by a later run', NEEDS_PLUGIN, () => {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  tablesOf(db);
-  weekendWindowMigration(db);
-  db.prepare('UPDATE resources SET hourlyWeekendWindow = ? WHERE id = 1').run(JSON.stringify(BATH_WINDOW));
-  db.prepare('INSERT INTO resource_bookings (resourceId, date) VALUES (1, ?)').run(FRI);
-  weekendWindowMigration(db);
-  const rows = db.prepare('SELECT weekendWindow FROM resource_bookings WHERE resourceId = 1 ORDER BY id').all().map((r) => JSON.parse(r.weekendWindow));
-  assert.deepEqual(rows, [legacyWindow('20:00'), BATH_WINDOW], 'the old booking keeps the legacy window, the new row takes the window in force');
 });
 
 // specs/gift-vouchers/gift-voucher-week-weekend-and-print.md rule 11 (loop R12, 2026-11-28) — the week hint warns that a public holiday (and, in the evening, its eve) is priced as the week-end,

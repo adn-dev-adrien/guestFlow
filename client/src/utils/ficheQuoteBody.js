@@ -119,6 +119,8 @@ export function ficheQuoteBody(input, overrides = {}) {
     // specs/sas/adjustable-complement-amounts.md §3.2 — the operator's complement rides every quote and every save, so the preview, the
     // fiche total and the stored amount can never disagree.
     complementAmountOverride: form.complementAmountOverride === '' ? null : Number(form.complementAmountOverride),
+    // specs/payments/refund-and-complement-math-on-the-server.md rule 11 — the total typed on the complement card, converted by the quote.
+    ...(form.complementTypedAmount == null ? {} : { complementTypedAmount: Number(form.complementTypedAmount) }),
     balanceAmount: form.balanceAmount,
     depositDisabled: Boolean(form.depositDisabled),
     selectedOptions: selectedOptionsPayload(form, catalogue),

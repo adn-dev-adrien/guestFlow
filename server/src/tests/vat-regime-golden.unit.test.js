@@ -64,6 +64,8 @@
 // exercise, wholly to come on the fixture, compares nothing (`notStarted`, no change); no figure moved (checked key by key).
 // On 2026-12-18 for `pdf/201` and `pdf/202` (specs/payments/deposit-blocks-the-dates.md rules 28-29): the devis PDF says « jusqu'au » / « Due by » before a payment date and
 // prints the one « dates not held » sentence; only those lines moved (checked line by line).
+// On 2026-12-18 for `fiche/101..106` and `fiche/108` (specs/payments/refund-and-complement-math-on-the-server.md): each refundable line gains `capByMethod`, what it can give
+// back per means; the seven answers are byte-equal once that key is removed (checked by script), no figure moved.
 // `GOLDEN_UPDATE=1` rewrites the capture, which is only ever legitimate on that code (Lot 0).
 
 const test = require('node:test');

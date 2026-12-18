@@ -1,10 +1,9 @@
 // specs/resources/hourly-weekend-window.md rules 6, 7, 9, 10, 12 — a booking and a voucher sold under a weekend window keep it when the owner changes the window; a new one and a moved one take the
-// window in force; the hints a campaign shows are written from the window, in French and in English; the vouchers migration gives every sold bath voucher the window the bath had by code.
+// window in force; the hints a campaign shows are written from the window, in French and in English.
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 const { requirePlugins } = require('../../sdk/testing');
 
 if (!requirePlugins(['hourly-resources'])) return;
@@ -14,7 +13,7 @@ const { legacyWindow } = require('../../hourly-resources/weekendWindow');
 const { memorySettings } = require('..');
 const fx = require('./campaignFixtures');
 const useFx = require('./useFixture');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, insertRow } = require('../../../tests/testDb');
 
 const BATH_WINDOW = {
   startDay: 5, startTime: '17:00', endDay: 0, endTime: '24:00', holidays: true,
@@ -112,30 +111,4 @@ test('rules 6, 7, 9 — a booking and a voucher sold under the legacy window kee
   const english = require('../publicTextsEn').localize(view, 'en');
   assert.equal(english.periods[0].hint, 'Week: Monday to Friday before 17:00, public holidays and their eves excepted. Usable at the weekend with a supplement.');
   assert.equal(english.periods[1].hint, 'Weekend: from Friday 17:00 to Sunday evening and public holidays, during the day. Usable every day.');
-});
-
-test('rules 9, 10 — the vouchers migration gives every sold bath voucher and unpaid order the legacy window, once', () => {
-  const { MIGRATIONS } = require('../migrations');
-  const step = MIGRATIONS.find((m) => m.name === 'gift_vouchers_weekend_window_v8');
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, hourlyEveningStart TEXT);
-    CREATE TABLE gift_vouchers (id INTEGER PRIMARY KEY, contents TEXT);
-    CREATE TABLE gift_voucher_orders (id INTEGER PRIMARY KEY, contents TEXT);
-    INSERT INTO resources VALUES (7, '20:00'), (8, NULL);
-  `);
-  const insert = db.prepare('INSERT INTO gift_vouchers (contents) VALUES (?)');
-  insert.run(JSON.stringify({ kind: 'resource', resource: { id: 7, period: 'week' } }));
-  insert.run(JSON.stringify({ kind: 'resource', resource: { id: 8, period: 'weekend' } }));
-  insert.run(JSON.stringify({ kind: 'lodging' }));
-  insert.run(JSON.stringify({ kind: 'resource', resource: { id: 7, weekendWindow: BATH_WINDOW } }));
-  db.prepare('INSERT INTO gift_voucher_orders (contents) VALUES (?)').run(JSON.stringify({ kind: 'resource', resource: { id: 7, period: 'week' } }));
-  step.up(db);
-  const windows = db.prepare('SELECT contents FROM gift_vouchers ORDER BY id').all().map((r) => JSON.parse(r.contents)).map((c) => (c.resource ? c.resource.weekendWindow : null));
-  assert.deepEqual(windows, [legacyWindow('20:00'), legacyWindow(null), null, BATH_WINDOW]);
-  assert.deepEqual(JSON.parse(db.prepare('SELECT contents FROM gift_voucher_orders').get().contents).resource.weekendWindow, legacyWindow('20:00'));
-  const before = JSON.stringify(db.prepare('SELECT * FROM gift_vouchers').all());
-  step.up(db);
-  assert.equal(JSON.stringify(db.prepare('SELECT * FROM gift_vouchers').all()), before);
 });

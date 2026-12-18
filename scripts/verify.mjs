@@ -12,7 +12,7 @@
  *
  * In order, fast first; every step runs even after a red one so the summary is complete:
  *   1. everything `npm run prepush` runs (gates, lockfile, meta tests, burn-in), minus its touched-E2E step
- *   2. the full server (2 shards), client (3 shards + bundle budget), guest app, studio and control-plane suites
+ *   2. the full server (one run, 8 files at a time), client (3 shards + bundle budget), guest app, studio and control-plane suites
  *   3. E2E the branch touches (rule 2: whole only with --full-e2e, at the release); the burn-in of the E2E specs the branch adds
  * Then, green and HEAD different from the remote branch → push; the proof is published on the tested SHA, and a red
  * `ci lite` run is re-run once the proof is green (rule 6).
@@ -31,12 +31,15 @@ const GUEST = 'server/src/plugins/guest-app/apps/guest';
 const STUDIO = 'server/src/plugins/guest-app/apps/studio';
 export const CONTEXT = 'local/verify';
 export const DESCRIPTION_MAX = 140;
+/** Rule 1.2: test files the server suite runs at a time (server-test-isolation rule 24); `npm test` itself stays at 4. */
+export const SERVER_CONCURRENCY = '8';
 
 /** Rule 1.2: the full suites, as the `unit-tests.yml` jobs ran them. */
 export function fullSuiteSteps() {
   const shards = (n, make) => Array.from({ length: n }, (_, i) => make(i + 1));
   return [
-    ...shards(2, (n) => ({ name: `server suite, shard ${n}/2`, cmd: `node ../scripts/test-runner/run-test-shard.mjs ${n}/2`, cwd: 'server', counts: true })),
+    // One run, not two shards (the shards are for GitHub's 15-minute cap, rule 19), at 8 files at a time (rule 24): never more than 8 cores at once.
+    { name: 'server suite', cmd: 'node ../scripts/test-runner/run-test-shard.mjs 1/1', cwd: 'server', counts: true, env: { GUESTFLOW_TEST_CONCURRENCY: SERVER_CONCURRENCY } },
     ...shards(3, (n) => ({ name: `client suite, shard ${n}/3`, cmd: `npm test -- --shard=${n}/3`, cwd: 'client', counts: true })),
     { name: 'client build + initial JavaScript budget', cmd: 'npm run build && cd .. && node scripts/check-bundle-budget.mjs', cwd: 'client' },
     { name: 'guest app suite', cmd: 'npm test', cwd: GUEST, counts: true },
@@ -233,7 +236,7 @@ async function main() {
   console.log(`verify ${sha.slice(0, 9)} against ${base}: ${changed.length} file(s) touched, ${plan.length} step(s), e2e ${e2e.scope}, Node ${process.version}.\n`);
 
   if (dryRun) {
-    plan.forEach((s) => console.log(`── ${s.name}\n   ${s.noop ? '(nothing to run)' : `$ ${s.env ? `CI=true ` : ''}${s.cmd}${s.cwd ? `   [${s.cwd}]` : ''}`}`));
+    plan.forEach((s) => console.log(`── ${s.name}\n   ${s.noop ? '(nothing to run)' : `$ ${Object.entries(s.env || {}).map(([k, v]) => `${k}=${v} `).join('')}${s.cmd}${s.cwd ? `   [${s.cwd}]` : ''}`}`));
     console.log('\ndry run: nothing was run, nothing was published.');
     return 0;
   }

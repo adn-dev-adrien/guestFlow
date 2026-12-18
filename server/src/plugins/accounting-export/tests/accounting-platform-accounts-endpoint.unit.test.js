@@ -3,8 +3,7 @@ process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, insertRow, property, reservation } = require('../../../tests/testDb');
 
 const platformAccountsModel = require('../platformAccountsModel');
 const platformsModel = require('../../../domains/calendar/models/platformsModel');
@@ -13,24 +12,10 @@ const { ensurePluginSettingsTable } = require('../../hostSupport/pluginsSchema')
 // accounting-platform-commission-and-no-deposit.md §7.1 — model + endpoint behaviour. The four
 // account and VAT settings live in plugin_settings (specs/plugins/plugins-phase-2-hosts.md rule 19).
 
-const DDL = `
-  CREATE TABLE ical_sources (id INTEGER PRIMARY KEY AUTOINCREMENT, platformLabel TEXT NOT NULL DEFAULT '');
-  CREATE TABLE platforms (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT UNIQUE NOT NULL,
-    commissionAccountNumber TEXT,
-    hasVatOnCommission INTEGER NOT NULL DEFAULT 0, commissionPercent REAL NOT NULL DEFAULT 0, color TEXT
-  );
-`;
-
 function freshModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
+  const db = testDb();
   ensurePluginSettingsTable(db);
-  db.prepare("INSERT INTO platforms (name) VALUES ('direct')").run();
-  db.prepare("INSERT INTO platforms (name) VALUES ('Airbnb')").run();
-  db.prepare("INSERT INTO platforms (name) VALUES ('Gîtes de France')").run();
+  ['direct', 'Airbnb', 'Gîtes de France'].forEach((name) => insertRow(db, 'platforms', { name }));
   const platforms = platformsModel.create(db);
   return { model: platformAccountsModel.create(db, { platforms }), db, platforms };
 }
@@ -143,11 +128,10 @@ test('saveAll round-trips empty platforms (no-op on per-platform rows)', () => {
 
 test('refresh returns the updated list + newCount when the DB grows', () => {
   const { model, db, platforms } = freshModel();
-  // Add a `reservations` table after the fact + a fresh platform via a manual reservation.
-  db.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY AUTOINCREMENT, platform TEXT)');
-  db.prepare('INSERT INTO reservations (platform) VALUES (?)').run('Booking');
+  // A fresh platform via a manual reservation.
+  reservation(db, { platform: 'Booking' });
   // Also a new iCal source.
-  db.prepare('INSERT INTO ical_sources (platformLabel) VALUES (?)').run('Greengo');
+  insertRow(db, 'ical_sources', { propertyId: property(db), name: 'Greengo', url: 'https://example.test/greengo.ics', platformKey: 'greengo', platformLabel: 'Greengo' });
 
   const result = model.refresh();
   assert.equal(result.newCount, 2);

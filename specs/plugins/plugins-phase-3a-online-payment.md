@@ -212,9 +212,9 @@ Other facts the design rests on:
     - A webhook of an inactive plugin answers the 404 envelope.
     - The handler re-reads the payment at Qonto, then calls the core `processPaidLink`.
 13. **Settings.**
-    - The 19 `qonto*` columns of `app_settings` are copied once into `plugin_settings` by the plugin
-      migration `settings_from_app_settings_v1`, under the same names, the secrets as their stored
-      blobs.
+    - The 19 `qonto*` settings live in `plugin_settings`, the secrets as their stored blobs. *(The one-time
+      copy from the `app_settings` columns, `settings_from_app_settings_v1`, has run in production and was
+      deleted with the columns, 2026-12-18; specs/tech/prune-run-migrations.md.)*
     - The generic `PUT /api/plugins/online-payment/settings` refuses every key: these values come from
       the OAuth flow and the Paiements page only.
     - The five encrypted ones are declared secret: access token, refresh token, client secret,
@@ -243,7 +243,7 @@ Other facts the design rests on:
 16. **Uninstall.**
     - Deactivating keeps everything.
     - Deactivation is still refused while a link is open (`OPEN_PAYMENT_LINKS`, phase 0).
-    - « Effacer aussi ses données » erases the plugin settings and resets the old columns.
+    - « Effacer aussi ses données » erases the plugin settings.
     - `payment_links`, the bucket flags and the email log stay: they are payments, not plugin data.
 
 ### 3.D Client
@@ -581,7 +581,7 @@ the moved page. No behaviour change.
     added by `migrations/paymentLinksProviderMigration.js` and `schema.sql`);
   - `+ idx_payment_links_provider (provider, providerLinkId)`.
 - **`plugin_settings`** (`online-payment`): the 19 Qonto keys, five of them secret.
-- **`app_settings`**: the 19 `qonto*` columns stay, unread, and are emptied on erase. `publicSiteOrigin`
+- **`app_settings`**: the 19 `qonto*` columns are dropped (2026-12-18). `publicSiteOrigin`
   stays core.
 - **Migration note** in `changelog.d/migration--plugins-phase-3a-online-payment.md`.
 

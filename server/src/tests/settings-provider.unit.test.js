@@ -10,8 +10,25 @@ const extraGuests = require('../domains/pricing/utils/pricing/extraGuests');
 const touristTax = require('../domains/pricing/utils/pricing/touristTax');
 const stayClock = require('../domains/pricing/utils/pricing/stayClock');
 const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property } = require('./testDb');
 
 function seeded() {
+  const db = testDb();
+  // Property B: every column the adapter reads is NULL (the real columns default to values).
+  property(db, {
+    id: 1, name: 'A', defaultCheckIn: '16:00', defaultCheckOut: '11:00', touristTaxMode: 'percentage_and_fixed', touristTaxPerDayPerPerson: 1.5,
+    touristTaxPercentage: 5, touristTaxDepartmentPercentage: 10, touristTaxFixedAmount: 0.4, basePriceIncludedGuests: 2, extraGuestPrice: 12.5,
+    extraGuestPriceUnit: 'per_night',
+  });
+  property(db, { id: 2, name: 'B', defaultCheckIn: null, defaultCheckOut: null, extraGuestPriceUnit: null, maxGuests: null });
+  insertRow(db, 'pricing_rules', { id: 11, propertyId: 1, startDate: '2027-07-01', endDate: '2027-07-31', pricePerNight: 140 }); // date-literal-ok: seeded tariff row, nothing compares with today
+  insertRow(db, 'pricing_rules', { id: 10, propertyId: 1, startDate: '2027-01-01', endDate: '2027-06-30', pricePerNight: 90 }); // date-literal-ok: seeded tariff row, nothing compares with today
+  insertRow(db, 'platforms', { name: 'Booking.com', collectsTouristTax: 1, touristTaxRemittedByPlatform: 0 });
+  return db;
+}
+
+// legacy schema: the adapter reads `properties.extraGuestTiers`, a column the real table does not have (tiers are always []); a NULL commissionPercent and a NULL option override price cannot exist either
+function legacySeeded() {
   const db = new Database(':memory:');
   shimReadViews(db);
   db.exec(`
@@ -32,7 +49,7 @@ function seeded() {
 }
 
 test('rule 50 — the adapter returns today\'s property columns, key by key', () => {
-  const provider = settingsProvider.create(seeded());
+  const provider = settingsProvider.create(legacySeeded());
   assert.deepEqual(provider.for('touristTax', { propertyId: 1 }), {
     mode: 'percentage_and_fixed', perPersonNight: 1.5, percentage: 5, departmentPercentage: 10, fixedAmount: 0.4,
     cap: null, exemptions: [], collector: null,
@@ -140,7 +157,7 @@ test('rule 50 — for("vat") resolves the twelve rate keys at null (the regime\'
 });
 
 test('rule 50 — for("platformPrice") answers the platform\'s commissionPercent, raw, from the global layer', () => {
-  const db = seeded();
+  const db = legacySeeded();
   db.exec('ALTER TABLE platforms ADD COLUMN commissionPercent REAL');
   db.prepare("UPDATE platforms SET commissionPercent = 17.5 WHERE name = 'Booking.com'").run();
   db.prepare("INSERT INTO platforms (name) VALUES ('Airbnb')").run();
@@ -149,11 +166,11 @@ test('rule 50 — for("platformPrice") answers the platform\'s commissionPercent
   assert.deepEqual(provider.for('platformPrice', { platform: 'Airbnb' }), { commissionRate: null });
   assert.deepEqual(provider.for('platformPrice', { platform: 'Unknown' }), { commissionRate: 0 });
   assert.deepEqual(provider.for('platformPrice', {}), { commissionRate: 0 });
-  assert.deepEqual(settingsProvider.create(seeded()).for('platformPrice', { platform: 'Booking.com' }), { commissionRate: 0 });
+  assert.deepEqual(settingsProvider.create(legacySeeded()).for('platformPrice', { platform: 'Booking.com' }), { commissionRate: 0 });
 });
 
 test('rule 50 — for("articles"): the article layer overrides the global catalogue price, else the catalogue price answers', () => {
-  const db = seeded();
+  const db = legacySeeded();
   db.exec(`
     CREATE TABLE options (id INTEGER PRIMARY KEY, price REAL);
     CREATE TABLE resources (id INTEGER PRIMARY KEY, price REAL);
@@ -207,6 +224,7 @@ test('rule 50 — parity: a property row with every column NULL, or a schema wit
     defaultCheckIn: ['stayClock', 'defaultCheckIn'], defaultCheckOut: ['stayClock', 'defaultCheckOut'],
   };
   const names = [...new Set(Object.values(columns).map(([, column]) => column))];
+  // legacy schema: the subject is the code reading a properties table whose columns are all NULL, or absent
   const nullDb = new Database(':memory:');
   shimReadViews(nullDb);
   nullDb.exec(`CREATE TABLE properties (id INTEGER PRIMARY KEY, ${names.map((name) => `${name} ${name.includes('Mode') || name.includes('Unit') || name.includes('Check') ? 'TEXT' : 'REAL'}`).join(', ')})`);

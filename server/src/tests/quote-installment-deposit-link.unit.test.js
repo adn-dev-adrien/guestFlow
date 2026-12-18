@@ -5,7 +5,6 @@ process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const f = require('./ledgerFixture');
 const devisModel = require('../domains/devis/models/devisModel');
@@ -15,7 +14,6 @@ const { ensureInstallmentDepositLink } = require('../domains/payments/utils/paym
 const { installmentDepositOf, installmentDepositComponents } = require('../domains/pricing/utils/quoteInstallmentDeposit');
 const { processPaidLink } = require('../domains/payments/utils/paymentPollRunner');
 const { contextExtras } = require('../domains/emails/utils/siteQuoteMail');
-const { allowInstallmentDepositLinks } = require('../migrations/devisPaymentsMigration');
 
 const { db, inDays } = f;
 f.seed();
@@ -132,24 +130,6 @@ test('rule 12 — the quote mail fills the two link slots: the full link and the
   assert.equal(alone.flags.hasFullLink, true, 'without the installments the single sentence stays');
   assert.equal(alone.flags.hasDepositInstallmentLink, false);
   assert.equal(alone.vars.depositInstallmentLink, '');
-});
-
-test('§ 5 — the `payment_links` type CHECK is widened from its own definition: rows, indexes and later columns survive', () => {
-  const old = new Database(':memory:');
-  old.exec(`CREATE TABLE payment_links (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, type TEXT NOT NULL, amountCents INTEGER NOT NULL DEFAULT 0,
-    status TEXT NOT NULL DEFAULT 'open', CHECK (type IN ('deposit', 'balance', 'full', 'complement', 'installment')), CHECK (status IN ('open', 'paid', 'expired', 'cancelled')));
-    ALTER TABLE payment_links ADD COLUMN lastLookAt TEXT;
-    CREATE INDEX idx_payment_links_reservation ON payment_links(reservationId);`);
-  old.prepare("INSERT INTO payment_links (reservationId, type, amountCents, lastLookAt) VALUES (1, 'full', 500, 'x')").run();
-  assert.throws(() => old.prepare("INSERT INTO payment_links (reservationId, type) VALUES (1, 'installment-deposit')").run());
-  assert.equal(allowInstallmentDepositLinks(old), true);
-  old.prepare("INSERT INTO payment_links (reservationId, type) VALUES (1, 'installment-deposit')").run();
-  assert.deepEqual(old.prepare('SELECT type, amountCents, lastLookAt FROM payment_links ORDER BY id').all(), [
-    { type: 'full', amountCents: 500, lastLookAt: 'x' }, { type: 'installment-deposit', amountCents: 0, lastLookAt: null },
-  ]);
-  assert.ok(old.prepare("SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'idx_payment_links_reservation'").get());
-  assert.equal(allowInstallmentDepositLinks(old), false, 'idempotent');
 });
 
 // specs/payments/online-payment-notices.md rule 4b — the Acompte of a devis paid in three installments is announced and listed like any online payment.

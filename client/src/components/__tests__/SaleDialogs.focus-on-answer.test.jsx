@@ -22,6 +22,8 @@ import StaySalesSection from '../StaySalesSection';
 import SalePaymentLink from '../SalePaymentLink';
 import DialogProvider from '../DialogProvider';
 import PlatformPenaltyDialog from '../reservation/PlatformPenaltyDialog';
+import RefundDialog from '../reservation/RefundDialog';
+import { echoPreview } from '../reservation/__tests__/refundDialogFake';
 import SplitSharesDialog from '../../plugins/online-payment/SplitSharesDialog';
 import LinkTransactionDialog from '../../plugins/online-payment/LinkTransactionDialog';
 import MidStayNoteDialog from '../reservation/MidStayNoteDialog';
@@ -66,6 +68,7 @@ vi.mock('../../services/reservationsApi', () => ({
     getReservationWeatherAlerts: vi.fn(),
     listPlatformPenalties: vi.fn(),
     previewPlatformPenalty: vi.fn(),
+    previewReservationRefund: vi.fn(),
     declarePlatformPenalty: vi.fn(),
     previewMidStayNote: vi.fn(),
   },
@@ -301,6 +304,16 @@ const ROWS = [
       },
       render: () => render(<DialogProvider><PlatformPenaltyDialog open onClose={() => {}} reservationId={7} source="fiche" onDone={() => {}} initialAmount={40} /></DialogProvider>),
       after: () => screen.findByText(/Commission 229,98 € → 189,98 €/),
+    },
+    {
+      file: 'components/reservation/RefundDialog.jsx',
+      name: '« Réessayer » of a failed refund preview goes with the failure',
+      mock: () => {
+        reservationsApi.previewReservationRefund.mockRejectedValueOnce(Object.assign(new Error('Service indisponible'), { status: 503 }));
+        reservationsApi.previewReservationRefund.mockImplementation(echoPreview([]));
+      },
+      render: () => render(<RefundDialog open onClose={() => {}} reservationId={7} refundableLines={[]} overpaymentTtc={40} onSubmit={() => {}} />),
+      after: () => screen.findByText('− 40,00 €'),
     },
     {
       file: 'plugins/online-payment/SplitSharesDialog.jsx',

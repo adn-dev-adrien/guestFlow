@@ -10,9 +10,8 @@ const { priceSessions } = optionalPlugin(() => require('../plugins/hourly-resour
 const { periodOf, legacyWindow } = optionalPlugin(() => require('../plugins/hourly-resources/weekendWindow'));
 const { rateGridOf, rateConfigOf, priceBookingLines } = optionalPlugin(() => require('../plugins/hourly-resources/bookingPricing'));
 const { validateHourlyRates } = optionalPlugin(() => require('../plugins/hourly-resources/resourceRates'));
-const { explicitHourlyRates } = optionalPlugin(() => require('../plugins/hourly-resources/migrations'));
 const { buildCatalogueLines } = optionalPlugin(() => require('../plugins/hourly-resources/catalogueLines'));
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property } = require('./testDb');
 const NEEDS_PLUGIN = { skip: skipWithout(['hourly-resources']) };
 
 const BATH = {
@@ -107,41 +106,6 @@ test('rule 2 — a number from 0 to 10 000 with two decimals; 0 is explicit for 
 
 test('rule 2 — a stored value sent back unchanged is not judged again', NEEDS_PLUGIN, () => {
   assert.deepEqual(validateHourlyRates({ ...REQUIRED, hourlyExternalWeekendDayRate: 12.345 }, { hourlyExternalWeekendDayRate: 12.345 }), []);
-});
-
-const legacyDb = () => {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, price REAL, priceType TEXT, showsPlanningCard INTEGER, sellableExternally INTEGER, hourlyEveningRate REAL, hourlyExternalDayRate REAL, hourlyExternalEveningRate REAL,
-      hourlyNextDayRate REAL, hourlyNextEveningRate REAL, hourlyExternalNextDayRate REAL, hourlyExternalNextEveningRate REAL);
-    CREATE TABLE property_resource_prices (propertyId INTEGER, resourceId INTEGER, price REAL, freeMinutes INTEGER DEFAULT 0, PRIMARY KEY (propertyId, resourceId));`);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Estiva'), (2, 'Granja')").run();
-  db.prepare("INSERT INTO resources (id, name, price, priceType, showsPlanningCard, sellableExternally, hourlyEveningRate, hourlyExternalDayRate, hourlyExternalEveningRate, hourlyNextDayRate) VALUES (1, 'Bain', 40, 'per_hour', 1, 1, 55, 0, 0, 35)").run();
-  db.prepare("INSERT INTO resources (id, name, price, priceType, showsPlanningCard) VALUES (2, 'Plancha', 12, 'per_stay', 0)").run();
-  db.prepare('INSERT INTO property_resource_prices (propertyId, resourceId, price, freeMinutes) VALUES (1, 1, 30, 60), (2, 1, NULL, 60), (1, 2, 9, 0)').run();
-  return db;
-};
-
-test('rule 4 — the migration makes every price explicit: following hours, outside rates that fell back, weekend = week; a lodging price on the bath is dropped and logged', NEEDS_PLUGIN, (t) => {
-  const db = legacyDb();
-  const lines = [];
-  t.mock.method(console, 'log', (line) => lines.push(String(line)));
-  explicitHourlyRates(db);
-  const row = db.prepare('SELECT * FROM resources WHERE id = 1').get();
-  assert.deepEqual([row.hourlyNextDayRate, row.hourlyNextEveningRate], [35, 55]);
-  assert.deepEqual([row.hourlyExternalDayRate, row.hourlyExternalEveningRate], [40, 55], 'the guests\' rates the outside fields fell back to');
-  assert.deepEqual([row.hourlyExternalNextDayRate, row.hourlyExternalNextEveningRate], [40, 55]);
-  assert.deepEqual(
-    [row.hourlyExternalWeekendDayRate, row.hourlyExternalWeekendEveningRate, row.hourlyExternalWeekendNextDayRate, row.hourlyExternalWeekendNextEveningRate],
-    [40, 55, 40, 55],
-  );
-  const prices = db.prepare('SELECT propertyId, price, freeMinutes FROM property_resource_prices ORDER BY propertyId, resourceId').all();
-  assert.deepEqual(prices, [{ propertyId: 1, price: null, freeMinutes: 60 }, { propertyId: 1, price: 9, freeMinutes: 0 }, { propertyId: 2, price: null, freeMinutes: 60 }].sort((a, b) => a.propertyId - b.propertyId));
-  assert.ok(lines.some((line) => line.includes('Estiva') && line.includes('30') && line.includes('Bain')), 'the log names the lodging and the price dropped');
-  assert.equal(lines.filter((line) => line.includes('is dropped')).length, 1, 'nothing logged for a lodging with no price of its own');
-  const plancha = db.prepare('SELECT * FROM resources WHERE id = 2').get();
-  assert.equal(plancha.hourlyExternalWeekendDayRate, null, 'a resource that is not sold by the hour is left alone');
 });
 
 test('rule 9 — the card of the resource shows the week and the weekend outside grids, without a fallback', NEEDS_PLUGIN, () => {

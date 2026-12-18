@@ -1,0 +1,1 @@
+- Aucun changement visible : l'acceptation des conditions et les contrôles de saisie sont regroupés.

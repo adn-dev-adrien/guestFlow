@@ -4,13 +4,14 @@ const { listenLocal } = require('./listenLocal');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
-const Database = require('better-sqlite3');
+const { testDb, reservation } = require('./testDb');
 
 const { ficheVersionHeaders, BEFORE, AFTER } = require('../domains/reservations/utils/ficheVersionHeaders');
 
 async function serve(handler) {
-  const db = new Database(':memory:');
-  db.exec("CREATE TABLE reservations (id INTEGER PRIMARY KEY, updatedAt TEXT, note TEXT); INSERT INTO reservations VALUES (1, 'v0', ''), (2, 'w0', '')");
+  const db = testDb();
+  reservation(db, { id: 1, updatedAt: 'v0' });
+  reservation(db, { id: 2, updatedAt: 'w0' });
   const app = express();
   const router = express.Router();
   router.use('/:id', ficheVersionHeaders(db));
@@ -20,7 +21,7 @@ async function serve(handler) {
   return { db, base: `http://127.0.0.1:${server.address().port}/api/reservations`, close: () => { server.closeAllConnections(); server.close(); } };
 }
 
-const set = (db, id, at, note = '') => db.prepare('UPDATE reservations SET updatedAt = ?, note = ? WHERE id = ?').run(at, note, id);
+const set = (db, id, at, note = '') => db.prepare('UPDATE reservations SET updatedAt = ?, notes = ? WHERE id = ?').run(at, note, id);
 const deferred = () => { let resolve; const promise = new Promise((ok) => { resolve = ok; }); return { promise, resolve }; };
 
 test('rule 10 — a foreign write during an awaited provider call is not adopted: the next save is refused', async () => {

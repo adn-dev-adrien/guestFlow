@@ -3,7 +3,7 @@
 // the e-mail read on the page is one address.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, property, reservation } = require('../../../tests/testDb');
 const Database = require('better-sqlite3');
 
 const { findFiches } = require('../ficheFinder');
@@ -13,11 +13,12 @@ const { createIntakeService } = require('../intakeService');
 const { PAGE_6300000001, replaceOnce } = require('./fixtures');
 
 function fiches(rows) {
-  const db = new Database(':memory:');
-  db.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, propertyId INTEGER, startDate TEXT, endDate TEXT, platform TEXT, cancelledAt TEXT)');
-  shimReadViews(db);
-  const insert = db.prepare('INSERT INTO reservations (id, kind, propertyId, startDate, endDate, platform, cancelledAt) VALUES (?, ?, ?, ?, ?, ?, ?)');
-  rows.forEach((r) => insert.run(r.id, r.kind || 'reservation', r.propertyId || 1, r.startDate || '2026-11-06', r.endDate || '2026-11-08', r.platform === undefined ? 'Booking.com' : r.platform, r.cancelledAt || null));
+  const db = testDb();
+  property(db, { id: 1 });
+  rows.forEach((r) => reservation(db, {
+    id: r.id, kind: r.kind || 'reservation', propertyId: r.propertyId || 1, startDate: r.startDate || '2026-11-06', endDate: r.endDate || '2026-11-08', // date-literal-ok: window scenario
+    platform: r.platform === undefined ? 'Booking.com' : r.platform, cancelledAt: r.cancelledAt || null,
+  }));
   return findFiches(db)({ propertyId: 1, startDate: '2026-11-06', endDate: '2026-11-08' }).map((r) => r.id);
 }
 

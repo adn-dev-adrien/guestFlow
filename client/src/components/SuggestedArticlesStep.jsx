@@ -28,7 +28,7 @@ import { Box, Button, Chip, CircularProgress, IconButton, InputAdornment, TextFi
 import AddIcon from '@mui/icons-material/Add';
 import RemoveIcon from '@mui/icons-material/Remove';
 import SearchIcon from '@mui/icons-material/Search';
-import { formatCurrency } from '../utils/formatters';
+import { formatCents } from '../utils/formatters';
 import FocusKeeper from './FocusKeeper';
 
 const TEXTS = Object.freeze({
@@ -48,15 +48,14 @@ const TEXTS = Object.freeze({
   vatRate: (rate) => `TVA ${rate} %`,
 });
 
-const euros = (cents) => formatCurrency((Number(cents) || 0) / 100);
 const SEARCH_DELAY = 250;
 
 function Money({ line }) {
   const struck = line.offered && Number(line.catalogueCents) > 0;
   return (
     <Typography variant="body2" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', textAlign: 'right' }}>
-      {struck && <Box component="del" sx={{ color: 'text.secondary', fontWeight: 400, mr: 0.75 }}>{euros(line.catalogueCents)}</Box>}
-      {euros(line.totalCents)}
+      {struck && <Box component="del" sx={{ color: 'text.secondary', fontWeight: 400, mr: 0.75 }}>{formatCents(line.catalogueCents)}</Box>}
+      {formatCents(line.totalCents)}
     </Typography>
   );
 }
@@ -165,7 +164,7 @@ export default function SuggestedArticlesStep({
               clickable
               disabled={disabled}
               onClick={() => choose(s)}
-              label={<><span>{s.label}</span><Box component="b" sx={{ ml: 0.75, fontVariantNumeric: 'tabular-nums' }}>{euros(s.unitCents)}</Box></>}
+              label={<><span>{s.label}</span><Box component="b" sx={{ ml: 0.75, fontVariantNumeric: 'tabular-nums' }}>{formatCents(s.unitCents)}</Box></>}
               variant="outlined"
               sx={{ minHeight: 44, borderRadius: 22, px: 0.5, fontSize: '0.9rem' }}
             />
@@ -195,7 +194,7 @@ export default function SuggestedArticlesStep({
               {category && <Typography variant="caption" color="text.secondary" sx={{ textTransform: 'uppercase', letterSpacing: 0.4 }}>{category}</Typography>}
               {articles.map((item) => (
                 <Button key={item.articleRef} onClick={() => choose(item)} sx={{ justifyContent: 'space-between', textTransform: 'none', minHeight: 44, textAlign: 'left' }}>
-                  <span>{item.label}</span><Box component="b" sx={{ fontVariantNumeric: 'tabular-nums' }}>{euros(item.unitCents)}</Box>
+                  <span>{item.label}</span><Box component="b" sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatCents(item.unitCents)}</Box>
                 </Button>
               ))}
             </Box>
@@ -211,7 +210,7 @@ export default function SuggestedArticlesStep({
               {entry.group && (
                 <Box component="li" sx={{ listStyle: 'none', display: 'flex', justifyContent: 'space-between', gap: 1, alignItems: 'baseline', pt: 1.25 }}>
                   <Typography variant="body2" sx={{ fontWeight: 600, minWidth: 0, overflowWrap: 'anywhere' }}>{entry.group.title}</Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{euros(entry.group.totalCents)}</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{formatCents(entry.group.totalCents)}</Typography>
                 </Box>
               )}
               {entry.lines.map((line) => (

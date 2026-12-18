@@ -48,8 +48,9 @@ vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false, usePlugins: (
 
 import { settingsApi as api } from '../../services/settingsApi';
 import ReservationPage from '../ReservationPage';
+import { echoPreview, withCaps } from '../../components/reservation/__tests__/refundDialogFake';
 
-const line = (billedTtc, refundableTtc) => ({ key: 'accommodation', label: 'Hébergement', bucket: 'accommodation', quantity: null, unitPrice: null, billedTtc, refundedTtc: 0, refundableTtc, vatRate: 10 });
+const line = (billedTtc, refundableTtc) => withCaps([{ key: 'accommodation', label: 'Hébergement', bucket: 'accommodation', quantity: null, unitPrice: null, billedTtc, refundedTtc: 0, refundableTtc, vatRate: 10 }])[0];
 const FICHE = {
   id: 22306, kind: 'reservation', clientId: 1, propertyId: 1, startDate: '2099-11-13', endDate: '2099-11-17',
   platform: 'direct', adults: 2, reservationNumber: '202622306', singleBeds: 0, doubleBeds: 0, babyBeds: 0,
@@ -59,6 +60,7 @@ const FICHE = {
 
 test('rule 43 — the refund dialog opened after « Enregistrer et rembourser » lists the sold lines as saved', async () => {
   api.calculatePrice.mockResolvedValue({ optionLines: [], resourceLines: [] });
+  api.previewReservationRefund.mockImplementation(echoPreview([]));
   api.getReservation.mockResolvedValueOnce(FICHE).mockResolvedValue({ ...FICHE, refundableLines: [line(2011.7, 2011.7)] });
   api.getProperties.mockResolvedValue([{ id: 1, name: 'Granja', singleBeds: 2, doubleBeds: 2 }]);
   api.getClients.mockResolvedValue([{ id: 1, firstName: 'Jean', lastName: 'Dupont' }]);

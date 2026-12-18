@@ -8,8 +8,8 @@
 // comportement : elle rend le comportement lisible depuis l'application.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
+const { testDb, reservation } = require('./testDb');
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
 
 const GROUP = JSON.stringify({
@@ -17,21 +17,9 @@ const GROUP = JSON.stringify({
 });
 
 function makeDb({ withHistory = true } = {}) {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE reservations (
-      id INTEGER PRIMARY KEY, arrivalPaymentGroup TEXT,
-      arrivalPaymentReduction REAL, arrivalPaymentTip REAL,
-      complementPaidAtArrival INTEGER NOT NULL DEFAULT 0,
-      updatedAt TEXT
-    );
-    ${withHistory ? `CREATE TABLE reservation_history (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL,
-      eventType TEXT NOT NULL DEFAULT 'update', changedFields TEXT NOT NULL DEFAULT '[]',
-      createdAt TEXT DEFAULT (datetime('now'))
-    );` : ''}
-  `);
-  db.prepare('INSERT INTO reservations (id, arrivalPaymentGroup) VALUES (1, ?)').run(GROUP);
+  const db = testDb();
+  reservation(db, { id: 1, arrivalPaymentGroup: GROUP });
+  if (!withHistory) db.exec('DROP TABLE reservation_history'); // the probe-only test: a database that lacks the trace table
   return db;
 }
 

@@ -1,15 +1,13 @@
 // specs/gift-vouchers/gift-vouchers.md rules 43-44 — the VAT of a voucher: the setting and its refusals, the rate frozen on the voucher when it is sold
-// (by hand or on the site), HT / VAT cut from the TTC to the cent, the receipt's variable, nothing on the printed voucher, the existing
-// vouchers backfilled to 10 %, and the sale as the books read it (HT + VAT at the frozen rate).
+// (by hand or on the site), HT / VAT cut from the TTC to the cent,
+// the receipt's variable, nothing on the printed voucher, and the sale as the books read it (HT + VAT at the frozen rate).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const Database = require('better-sqlite3');
 
 const rules = require('../voucherRules');
 const settings = require('../settings');
-const { MIGRATIONS } = require('../migrations');
 const { skipWithout } = require('../../sdk/testing');
 const fx = require('./giftVoucherFixtures');
 
@@ -134,17 +132,6 @@ test('rule 43: the VAT is on the operator’s detail and the receipt, never on t
   assert.equal(/tva|\bvat\b|vatRate/i.test(pdf), false);
   const page = fs.readFileSync(path.join(__dirname, '..', 'controllers', 'publicOrdersController.js'), 'utf8');
   assert.equal(/vatRate|vatSplit/.test(page), false, 'the buyer’s voucher page does not carry it either');
-});
-
-test('rule 43: the migration adds the column and the vouchers sold before it are backfilled to 10 %', () => {
-  const db = new Database(':memory:');
-  MIGRATIONS[0].up(db);
-  db.prepare("INSERT INTO gift_voucher_orders (amountCents, source, createdAt) VALUES (5000, 'manual', '2026-11-01T10:00:00Z')").run(); // date-literal-ok: the suite runs on its own clock, never the real today
-  db.prepare("INSERT INTO gift_vouchers (orderId, number, codeHash, codeEncrypted, amountCents, issuedAt, expiresOn) VALUES (1, 'BC-2026-0001', 'h', 'e', 5000, '2026-11-01T10:00:00Z', '2028-05-01')").run(); // date-literal-ok: the suite runs on its own clock, never the real today
-  assert.equal(MIGRATIONS[1].name, 'gift_vouchers_vat_v1');
-  MIGRATIONS[1].up(db);
-  assert.equal(db.prepare('SELECT vatRatePercent FROM gift_vouchers').get().vatRatePercent, 10);
-  assert.throws(() => MIGRATIONS[1].up(db), /duplicate column/);
 });
 
 test('rule 44: each voucher is a sale of its collection day, at its frozen rate; a card taken by hand is a card sale, the site’s payment is not', () => withShop(async ({

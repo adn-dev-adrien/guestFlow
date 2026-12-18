@@ -174,5 +174,5 @@ test('reservation-refunds rule 48 reading (review of PR #929, F4) — cash no li
   const tooMuch = refund(controller, [{ key: 'accommodation', amountTtc: 914 }, { amountTtc: 30, label: 'Complément' }], 'internal');
   assert.equal(tooMuch.statusCode, 409);
   assert.equal(tooMuch.body.code, 'REFUND_EXCEEDS_COLLECTED');
-  assert.match(tooMuch.body.error, /914,00/);
+  assert.match(tooMuch.body.error, /Dépasse l’encaissé de 30,00/, 'the excess over what the lines can give back');
 });

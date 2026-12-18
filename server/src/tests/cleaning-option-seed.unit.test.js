@@ -2,21 +2,14 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb } = require('./testDb');
 
 const { ensureCleaningOptionTagged } = require('../domains/catalogue/models/cleaningOptionSeed');
 
 const SILENT = { log() {} };
 
 function freshDb() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE options (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      title TEXT NOT NULL,
-      autoOptionType TEXT
-    );
-  `);
+  const db = testDb();
   return db;
 }
 

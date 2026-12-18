@@ -6,13 +6,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
 const fs = require('fs');
-const Database = require('better-sqlite3');
 
 const { validateRecipe } = require('../store');
 const { resolvePlatformCleaningFees, diffPlatformCleaningFees } = require('../platformCleaningFee');
 const { createTariffRecipeModel } = require('../model');
 const { buildModel: buildPropertiesModel } = require('../../../domains/catalogue/models/propertiesModel');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb } = require('../../../tests/testDb');
 
 const shipped = (file) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'recipes', file), 'utf8'));
 
@@ -26,29 +25,7 @@ const withCleaning = (cleaning) => ({ ...BASE, cleaning });
 const errorOf = (json) => validateRecipe(json).error;
 
 function createDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE platforms (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL, commissionPercent REAL NOT NULL DEFAULT 0);
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, basePriceIncludedGuests INTEGER DEFAULT 0,
-      tariffRecipeId TEXT DEFAULT '', tariffRecipeVersion TEXT DEFAULT '',
-      extraGuestPrice REAL DEFAULT 0, extraGuestPriceUnit TEXT DEFAULT 'per_stay', welcomePackCost REAL DEFAULT 0,
-      platformCleaningFees TEXT DEFAULT '[]', updatedAt TEXT);
-    CREATE TABLE pricing_rules (id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, label TEXT,
-      pricePerNight REAL DEFAULT 100, pricingMode TEXT DEFAULT 'fixed', progressiveTiers TEXT DEFAULT '[]',
-      dateRanges TEXT DEFAULT '[]', color TEXT DEFAULT '#1976d2', startDate TEXT, endDate TEXT, minNights INTEGER DEFAULT 1,
-      seasonKey TEXT, seasonRank INTEGER, netTargetPerNight REAL, extraGuestPrice REAL, extraGuestNetTarget REAL, maxNights INTEGER,
-      changeoverArrival INTEGER, changeoverDeparture INTEGER, extraGuestTiers TEXT);
-    CREATE TABLE establishment_closures (id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER,
-      label TEXT NOT NULL DEFAULT 'Fermeture établissement', startDate TEXT NOT NULL, endDate TEXT NOT NULL,
-      createdAt TEXT, updatedAt TEXT);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, propertyId INTEGER, startDate TEXT, endDate TEXT,
-      checkInTime TEXT, checkOutTime TEXT, kind TEXT NOT NULL DEFAULT 'reservation');
-    CREATE TABLE tariff_recipe_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER NOT NULL,
-      recipeId TEXT NOT NULL, recipeVersion TEXT NOT NULL DEFAULT '', generatedYear INTEGER,
-      note TEXT NOT NULL DEFAULT '', blocking INTEGER NOT NULL DEFAULT 0,
-      createdAt TEXT DEFAULT (datetime('now')), dismissedAt TEXT);
-  `);
+  const db = testDb({ plugins: ['tariff-recipes'] });
   db.prepare("INSERT INTO platforms (name, commissionPercent) VALUES ('direct', 5), ('Airbnb', 15.5), ('Booking', 16.44)").run();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   return db;
@@ -162,11 +139,6 @@ test('the commission is read at request time: changing it moves the fee without 
 // specs/pricing/tariff-recipe-platform-cleaning-fee.md rule 11
 test('a cleaning-only change is reported, applied and journaled', () => {
   const db = createDb();
-  db.exec(`CREATE TABLE tariff_change_events (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER NOT NULL, kind TEXT NOT NULL,
-    recipeId TEXT NOT NULL DEFAULT '', recipeVersion TEXT NOT NULL DEFAULT '', occurredAt TEXT NOT NULL,
-    source TEXT NOT NULL DEFAULT 'manual', note TEXT NOT NULL DEFAULT '',
-    createdAt TEXT DEFAULT (datetime('now')))`);
   const plain = validateRecipe(BASE).recipe;
   createTariffRecipeModel(db, storeOf(plain)).apply(1, plain.id);
 

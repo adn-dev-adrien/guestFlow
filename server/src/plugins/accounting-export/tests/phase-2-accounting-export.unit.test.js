@@ -8,11 +8,8 @@ const { listenLocal } = require('../../../tests/listenLocal');
 const test = require('node:test');
 const { skipWithout } = require('../../sdk/testing');
 const assert = require('node:assert/strict');
-const fs = require('fs');
-const path = require('path');
 const crypto = require('crypto');
-const Database = require('better-sqlite3');
-const { refreshReadViews } = require('../../../db/readViews');
+const { testDb, settings, property, client } = require('../../../tests/testDb');
 const express = require('express');
 
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || crypto.randomBytes(32).toString('base64');
@@ -28,19 +25,15 @@ const { createController } = require('../../hostSupport/pluginsController');
 const { ensurePluginsTable, ensurePluginSettingsTable } = require('../../hostSupport/pluginsSchema');
 const enforceRoleAccess = require('../../../middleware/enforceRoleAccess');
 
-const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
 const ID = 'accounting-export';
 
 function freshDb() {
-  const db = new Database(':memory:');
-  db.exec(SCHEMA);
-  refreshReadViews(db);
-  db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
+  const db = testDb();
   ensurePluginsTable(db);
   ensurePluginSettingsTable(db);
-  db.prepare('INSERT OR IGNORE INTO app_settings (id) VALUES (1)').run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Le Lodge')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Marie', 'Dupont', 'marie@example.com')").run();
+  settings(db);
+  property(db, { id: 1, name: 'Le Lodge' });
+  client(db, { id: 1, firstName: 'Marie', lastName: 'Dupont', email: 'marie@example.com' });
   db.prepare(`
     INSERT INTO reservations
       (id, kind, propertyId, clientId, startDate, endDate, platform,
@@ -163,8 +156,6 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 3 — the accountant reaches t
 
 test('specs/plugins/plugins-phase-2-hosts.md rule 19 — the four account and VAT settings are read from and written to plugin_settings', async () => {
   const db = freshDb();
-  // The old columns hold other values: they are no longer read.
-  db.prepare("UPDATE app_settings SET defaultCommissionAccountNumber = '62269999', vatRateCommission = 5.5 WHERE id = 1").run();
   const { app } = boot(db, { installed: false });
   const settings = createAccountSettings(db);
   settings.write({ defaultCommissionAccountNumber: '62260001', vatRateCommission: 19.6, cancellationCompensationAccount: '75880100' });
@@ -184,8 +175,6 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 19 — the four account and VA
   const stored = Object.fromEntries(db.prepare('SELECT key, value FROM plugin_settings WHERE plugin_id = ?').all(ID).map((r) => [r.key, r.value]));
   assert.equal(stored.defaultCommissionAccountNumber, '62260002');
   assert.equal(stored.vatRateCancellationCompensation, '5.5');
-  const legacy = db.prepare('SELECT defaultCommissionAccountNumber, vatRateCancellationCompensation FROM app_settings WHERE id = 1').get();
-  assert.deepEqual(legacy, { defaultCommissionAccountNumber: '62269999', vatRateCancellationCompensation: 0 }, 'app_settings untouched');
 
   // The journal books the compensation on the plugin's account.
   bankCompensation(db);
@@ -219,34 +208,6 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 19 — the four account and VA
   controller.getSettings({ params: { id: ID } }, kept);
   assert.equal(kept.body.defaultCommissionAccountNumber, '62260002');
   controller.saveSettings({ params: { id: ID }, body: { vatRateCommission: '5,5' } }, fakeRes());
-  db.close();
-});
-
-test('specs/plugins/plugins-phase-2-hosts.md rule 28 — the app_settings values are copied once into plugin_settings; empty values are skipped', () => {
-  const db = freshDb();
-  db.prepare(`UPDATE app_settings SET defaultCommissionAccountNumber = '62260003', vatRateCommission = 19.6,
-    cancellationCompensationAccount = '', vatRateCancellationCompensation = 5.5 WHERE id = 1`).run();
-  boot(db, { installed: true });
-  // `ttcSplitFrom` is the cutoff of specs/accounting/accountant-accounting-export.md rule 35, `stayClosingFrom` that of
-  // specs/payments/mixed-method-payments.md rule 58: not copied settings.
-  const stored = Object.fromEntries(db.prepare("SELECT key, value FROM plugin_settings WHERE plugin_id = ? AND key NOT IN ('ttcSplitFrom', 'stayClosingFrom')").all(ID).map((r) => [r.key, r.value]));
-  assert.deepEqual(stored, { defaultCommissionAccountNumber: '62260003', vatRateCommission: '19.6', vatRateCancellationCompensation: '5.5' });
-  assert.equal(createAccountSettings(db).read().cancellationCompensationAccount, '75880000', 'an empty value is not copied: the default reads');
-  assert.ok(db.prepare(`SELECT 1 FROM migrations WHERE name = 'plugin:${ID}:settings_from_app_settings_v1'`).get());
-
-  // Once: a later change of the old column, or a second boot, copies nothing.
-  db.prepare("UPDATE app_settings SET defaultCommissionAccountNumber = '62260004' WHERE id = 1").run();
-  boot(db, { installed: true });
-  assert.equal(createAccountSettings(db).read().defaultCommissionAccountNumber, '62260003');
-  db.close();
-});
-
-test('specs/plugins/plugins-phase-2-hosts.md rule 28 — a value already in plugin_settings is never overwritten by the copy', () => {
-  const db = freshDb();
-  db.prepare("UPDATE app_settings SET defaultCommissionAccountNumber = '62260003' WHERE id = 1").run();
-  createAccountSettings(db).write({ defaultCommissionAccountNumber: '62260009' });
-  boot(db, { installed: true });
-  assert.equal(createAccountSettings(db).read().defaultCommissionAccountNumber, '62260009');
   db.close();
 });
 
@@ -289,13 +250,12 @@ test('specs/plugins/plugins-phase-2-hosts.md rules 20 + 22 — the plugin writes
   const reference = await journal(before.app);
   assert.equal(reference.totals.entriesCount, 2, 'the deposit and the indemnity');
 
-  // Customise everything the erasure covers, the old app_settings columns included.
+  // Customise everything the erasure covers.
   await request(before.app, 'PUT', '/api/accounting/platform-accounts', {
     defaultAccount: '62260001', cancellationCompensationAccount: '75880100', vatRateCommission: 19.6,
     vatRateCancellationCompensation: 5.5,
     platforms: [{ id: db.prepare("SELECT id FROM platforms WHERE name = 'Airbnb'").get().id, account: '62260300', regime: 'eu_reverse_charge' }],
   });
-  db.prepare("UPDATE app_settings SET defaultCommissionAccountNumber = '62260001', cancellationCompensationAccount = '75880100' WHERE id = 1").run();
   assert.notDeepEqual(await journal(before.app), reference, 'the custom produit account shows in the journal');
   const counts = () => ['reservations', 'cancellation_compensations', 'reservation_refunds', 'platforms']
     .map((t) => db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n);
@@ -317,7 +277,7 @@ test('specs/plugins/plugins-phase-2-hosts.md rules 20 + 22 — the plugin writes
     defaultCommissionAccountNumber: '622600', vatRateCommission: 20,
     cancellationCompensationAccount: '75880000', vatRateCancellationCompensation: 0,
     ...require('../accountPlan').PLAN_DEFAULTS, ...require('../settings').MOLLIE_DEFAULTS,
-  }, 'the reinstall does not bring the erased values back from app_settings');
+  }, 'the reinstall starts from the defaults');
   const after = boot(db, { installed: true });
   assert.deepEqual(await journal(after.app), reference);
   db.close();

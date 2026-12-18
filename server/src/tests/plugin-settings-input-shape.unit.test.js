@@ -3,7 +3,6 @@
 // secret as '' does; a secret is a string or null, and a boolean never reaches a validator.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const loader = require('../plugins/loader');
 const registry = require('../plugins/sdk/registry');
@@ -11,6 +10,7 @@ const { buildModel: buildPluginsModel } = require('../domains/settings/models/pl
 const { buildModel: buildPluginSettingsModel } = require('../domains/settings/models/pluginSettingsModel');
 const { createController } = require('../plugins/hostSupport/pluginsController');
 const { ensurePluginsTable, ensurePluginSettingsTable } = require('../plugins/hostSupport/pluginsSchema');
+const { testDb } = require('./testDb');
 
 const ID = 'settings-shape-fixture';
 const T = JSON.parse('{"toString":1}');
@@ -28,13 +28,7 @@ const fixture = {
 };
 
 function boot() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')));
-    CREATE TABLE payment_links (id INTEGER PRIMARY KEY, status TEXT NOT NULL);
-    CREATE TABLE users (id INTEGER PRIMARY KEY, isActive INTEGER DEFAULT 1);
-    CREATE TABLE user_roles (userId INTEGER, role TEXT, PRIMARY KEY (userId, role));
-  `);
+  const db = testDb();
   ensurePluginsTable(db);
   ensurePluginSettingsTable(db);
   const plugins = buildPluginsModel(db);

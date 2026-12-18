@@ -3,7 +3,7 @@
 // plugin answers 404; the admin routes hand out the script and rotate the secret.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, reservation } = require('../../../tests/testDb');
 const http = require('http');
 const express = require('express');
 
@@ -166,13 +166,10 @@ test('specs/platforms/booking-extranet-intake.md rule 37: a fiche number that na
 });
 
 test('specs/platforms/booking-extranet-intake.md rule 37: the model dismisses an existing stay only', () => {
-  const Database = require('better-sqlite3');
   const { buildModel, TABLE_SQL } = require('../intakesModel');
-  const db = new Database(':memory:');
-  db.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY AUTOINCREMENT)');
-  shimReadViews(db);
+  const db = testDb();
   db.exec(TABLE_SQL);
-  const id = Number(db.prepare('INSERT INTO reservations DEFAULT VALUES').run().lastInsertRowid);
+  const id = reservation(db);
   const model = buildModel(db);
   assert.equal(model.dismissFiche(id + 1), false, 'an id not yet given');
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM booking_dismissals').get().n, 0);

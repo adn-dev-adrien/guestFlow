@@ -37,6 +37,40 @@ function planBookedTaxCentsOf(database, reservation) {
   return books ? books.bookedTaxCents : null;
 }
 
+/**
+ * specs/sas/adjustable-complement-amounts.md §3.6 — the floor of the arrival complement's adjustment (the tourist tax + the accommodation
+ * auto-gap) and the ventilation the accounting will book. Read once per stay: the details payload carries it.
+ * @param {object} reservation the stay's details payload, already carrying `complementGapBasis`, `touristTaxInComplementAmount`…
+ * @param {{ detail: object[] }} arrivalDetail `arrivalComplementDetailFromReservation(reservation)`
+ */
+function complementAdjustmentOf(reservation, arrivalDetail) {
+  const storedAllocation = parseComplementAllocation(reservation.complementAllocation);
+  // specs/sas/arrival-complement-gap-lines.md rule 7 — an adjusted complement's postes are those of its auto amount.
+  const posteAuto = storedAllocation && storedAllocation.auto != null ? storedAllocation.auto : Number(reservation.complementAmount || 0);
+  const posteDetail = posteAuto === Number(reservation.complementAmount || 0)
+    ? arrivalDetail.detail
+    : arrivalComplementDetailFromReservation(reservation, { against: posteAuto }).detail;
+  const posteBase = splitComplementByPoste(posteDetail, posteAuto);
+  const accommodationShare = storedAllocation ? storedAllocation.accommodation : posteBase.accommodation;
+  return {
+    floor: round2(accommodationShare + posteBase.tax),
+    accommodation: accommodationShare,
+    tax: posteBase.tax,
+    allocation: storedAllocation
+      ? [
+        { label: 'Hébergement', amount: storedAllocation.accommodation, locked: true },
+        { label: 'Prestations', amount: storedAllocation.options },
+        { label: 'Activités', amount: storedAllocation.resources },
+        {
+          label: complementTaxIsAddition(reservation, posteBase.tax) ? ADDED_GUESTS_TAX_LABEL : 'Taxe de séjour',
+          amount: posteBase.tax,
+          locked: true,
+        },
+      ].filter((poste) => poste.amount > 0)
+      : null,
+  };
+}
+
 function build(ctx) {
   const { HAS_RCO_LINE_ID, HAS_RCO_QUANTITY, HAS_RCO_SAS_LINE_KEY, OPTION_DISPLAY_TO_CLIENT_SELECT, customLineFacts, database, sessionPlacementsOf } = ctx;
 
@@ -234,40 +268,24 @@ function build(ctx) {
       reservation.complementGapBasis = complementGapBasisOf(database, reservation);
       // Rule 11-12 — what the plan's installments booked of the tax: the books of the plan's rest follow it, the lines name the rest by the guest's arithmetic.
       reservation.installmentsBookedTaxCents = planBookedTaxCentsOf(database, reservation);
-      // specs/sas/defer-arrival-complement-to-checkout.md §3.2 rules 6-7 — the single « complément de fin
-      // de séjour » the fiche renders when the operator deferred the arrival complement to check-out.
-      // Server-built (amount + detail lines + paid state) so the client only renders it.
-      const arrivalDetail = arrivalComplementDetailFromReservation(reservation);
-      reservation.checkoutComplement = buildCheckoutComplement(reservation, arrivalDetail);
       // specs/sas/adjustable-complement-amounts.md §3.6 — everything the fiche needs to render the
       // adjustment field: the floor it may not go under (the tourist tax + the accommodation auto-gap,
       // neither of which an adjustment ever touches) and the ventilation the accounting will book,
       // ready to display. Decided here, rendered there.
+      const arrivalDetail = arrivalComplementDetailFromReservation(reservation);
+      reservation.complementAdjustment = complementAdjustmentOf(reservation, arrivalDetail);
+      // specs/sas/defer-arrival-complement-to-checkout.md §3.2 rules 6-7 — the single « complément de fin
+      // de séjour » the fiche renders when the operator deferred the arrival complement to check-out.
+      // Server-built (amount + detail lines + paid state) so the client only renders it. The arrival auto amount it
+      // draws is the stored one (an adjusted complement keeps the auto amount its postes were split from).
       const storedAllocation = parseComplementAllocation(reservation.complementAllocation);
-      // specs/sas/arrival-complement-gap-lines.md rule 7 — an adjusted complement's postes are those of its auto amount.
-      const posteAuto = storedAllocation && storedAllocation.auto != null ? storedAllocation.auto : Number(reservation.complementAmount || 0);
-      const posteDetail = posteAuto === Number(reservation.complementAmount || 0)
-        ? arrivalDetail.detail
-        : arrivalComplementDetailFromReservation(reservation, { against: posteAuto }).detail;
-      const posteBase = splitComplementByPoste(posteDetail, posteAuto);
-      const accommodationShare = storedAllocation ? storedAllocation.accommodation : posteBase.accommodation;
-      reservation.complementAdjustment = {
-        floor: round2(accommodationShare + posteBase.tax),
-        accommodation: accommodationShare,
-        tax: posteBase.tax,
-        allocation: storedAllocation
-          ? [
-            { label: 'Hébergement', amount: storedAllocation.accommodation, locked: true },
-            { label: 'Prestations', amount: storedAllocation.options },
-            { label: 'Activités', amount: storedAllocation.resources },
-            {
-              label: complementTaxIsAddition(reservation, posteBase.tax) ? ADDED_GUESTS_TAX_LABEL : 'Taxe de séjour',
-              amount: posteBase.tax,
-              locked: true,
-            },
-          ].filter((poste) => poste.amount > 0)
-          : null,
-      };
+      reservation.checkoutComplement = buildCheckoutComplement(reservation, arrivalDetail, {
+        arrivalAuto: storedAllocation && storedAllocation.auto != null ? storedAllocation.auto : reservation.complementAmount,
+        adjustment: reservation.complementAdjustment,
+        override: reservation.complementAmountOverride,
+      });
+      // The stored end-of-stay lines, for the card when no live quote has answered yet.
+      reservation.endOfStayComplementLines = parseDetailLines(reservation.endOfStayComplementDetail);
       // specs/planning/dashboard-collection-alert.md §4.3 — the day-of-operations « what's left to collect at
       // the door » block the Dashboard rows render. Deliberately NOT in the reception payload: the
       // receptionView whitelist drops it (it carries the acompte/solde states).

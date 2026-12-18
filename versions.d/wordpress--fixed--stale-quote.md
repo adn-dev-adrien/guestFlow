@@ -1,0 +1,1 @@
+- Le montant affiché suit toujours les derniers choix, même quand une réponse arrive en retard.

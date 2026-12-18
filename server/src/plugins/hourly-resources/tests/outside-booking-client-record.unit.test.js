@@ -8,7 +8,6 @@ const { requirePlugins } = require('../../sdk/testing');
 if (!requirePlugins(['hourly-resources'])) return;
 
 const fx = require('./outsideBookingFixture');
-const { visitorsToClients } = require('../migrations');
 
 const { db } = fx;
 const bath = fx.newResource({ hourlyExternalWeekendDayRate: 70, hourlyExternalWeekendEveningRate: 90 });
@@ -221,87 +220,6 @@ function legacy({ name = null, phone = null, email = null, billing = null, invoi
 }
 const bookingOf = (id) => db.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(id);
 const saleOf = (id) => db.prepare('SELECT * FROM standalone_sales WHERE id = ?').get(id);
-
-test('rule 14 — a visitor with the e-mail of his sale reuses the one client of that e-mail', () => {
-  const known = client({ firstName: 'Claire', lastName: 'Roux', email: 'claire.roux@example.test' });
-  const visit = legacy({ name: 'Claire R.', email: 'Claire.Roux@example.test' });
-  visitorsToClients(db);
-  assert.equal(bookingOf(visit.id).clientId, known);
-});
-
-test('rule 14 — the real client of the sale comes first, even when two clients share its e-mail: no third record', () => {
-  const own = client({ firstName: 'Marc', lastName: 'Duo', email: 'marc.duo@example.test' });
-  client({ firstName: 'Marc', lastName: 'Duo bis', email: 'marc.duo@example.test' });
-  const before = db.prepare('SELECT COUNT(*) AS n FROM clients').get().n;
-  const visit = legacy({ name: 'Marc D.', email: 'marc.duo@example.test', onClient: own });
-  visitorsToClients(db);
-  assert.equal(bookingOf(visit.id).clientId, own);
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM clients').get().n, before);
-});
-
-test('rule 14 — otherwise a client is created: name split, phone, e-mail; its sale leaves « Passage » and says why; the history says « migration »', () => {
-  const visit = legacy({ name: 'Nicolas Vidal', phone: '0699999999', email: 'nicolas.vidal@example.test', billing: ['3 rue des Lilas', '07000', 'Privas'] });
-  visitorsToClients(db);
-  const who = clientRow(bookingOf(visit.id).clientId);
-  assert.deepEqual([who.firstName, who.lastName, who.email, who.phone, who.street, who.postalCode, who.city], ['Nicolas', 'Vidal', 'nicolas.vidal@example.test', '0699999999', '3 Rue des lilas', '07000', 'Privas']);
-  assert.equal(saleOf(visit.saleId).clientId, who.id);
-  assert.deepEqual(db.prepare('SELECT text FROM standalone_sale_history WHERE saleId = ?').all(visit.saleId).map((row) => row.text), ['Fiche client créée à partir de la séance (ancien client sans fiche)']);
-  const [entry] = historyOf(who.id);
-  assert.deepEqual([entry.eventType, entry.source], ['migration', 'Migration des séances sans fiche']);
-});
-
-test('rule 14 — an empty name gives the last name « Client séance n° <id> »', () => {
-  const visit = legacy({ name: null, phone: null });
-  visitorsToClients(db);
-  assert.match(clientRow(bookingOf(visit.id).clientId).lastName, new RegExp(`^Client séance n° ${visit.id}$`, 'i'));
-});
-
-test('rule 14 — an issued invoice is never touched: its sale stays on « Passage »', () => {
-  const visit = legacy({ name: 'Eva Blanc', email: 'eva.blanc@example.test', invoiced: true });
-  const before = saleOf(visit.saleId).clientId;
-  visitorsToClients(db);
-  assert.equal(saleOf(visit.saleId).clientId, before);
-  assert.ok(bookingOf(visit.id).clientId, 'the booking has its client all the same');
-});
-
-test('rule 14 — two visitors with the same e-mail end on one client; two with the same name and no e-mail on two (homonyms)', () => {
-  const a = legacy({ name: 'Théo Marchand', email: 'theo.marchand@example.test' });
-  const b = legacy({ name: 'T. Marchand', email: 'theo.marchand@example.test' });
-  const c = legacy({ name: 'Sam Homonyme', phone: '0600000001' });
-  const d = legacy({ name: 'Sam Homonyme', phone: '0600000002' });
-  visitorsToClients(db);
-  assert.equal(bookingOf(a.id).clientId, bookingOf(b.id).clientId);
-  assert.notEqual(bookingOf(c.id).clientId, bookingOf(d.id).clientId);
-});
-
-test('rule 14 — a second run changes nothing', () => {
-  legacy({ name: 'Idem Potent', email: 'idem.potent@example.test' });
-  visitorsToClients(db);
-  const snapshot = JSON.stringify([db.prepare('SELECT COUNT(*) AS n FROM clients').get(), db.prepare('SELECT COUNT(*) AS n FROM client_history').get(), db.prepare('SELECT COUNT(*) AS n FROM standalone_sale_history').get()]);
-  visitorsToClients(db);
-  assert.equal(JSON.stringify([db.prepare('SELECT COUNT(*) AS n FROM clients').get(), db.prepare('SELECT COUNT(*) AS n FROM client_history').get(), db.prepare('SELECT COUNT(*) AS n FROM standalone_sale_history').get()]), snapshot);
-});
-
-test('rule 14b — with no e-mail, the phone (+33 read as 0) AND the last name link the one existing client; a name alone never does', () => {
-  const known = client({ firstName: 'Lucie', lastName: 'Fontaine', email: 'lucie.fontaine@example.test', phone: '06 12 34 56 78' });
-  const same = legacy({ name: 'Lucie Fontaine', phone: '+33 6 12 34 56 78' });
-  const nameOnly = legacy({ name: 'Lucie Fontaine', phone: null });
-  const otherPhone = legacy({ name: 'Lucie Fontaine', phone: '0700000000' });
-  visitorsToClients(db);
-  assert.equal(bookingOf(same.id).clientId, known);
-  assert.notEqual(bookingOf(nameOnly.id).clientId, known, 'a name alone never links');
-  assert.notEqual(bookingOf(otherPhone.id).clientId, known, 'the phone of another person does not either');
-});
-
-test('rule 14b — two clients with that phone and last name: no guess, a client is created', () => {
-  const first = client({ firstName: 'Ana', lastName: 'Jumeau', email: 'ana.jumeau@example.test', phone: '0655555555' });
-  const second = client({ firstName: 'Ben', lastName: 'Jumeau', email: 'ben.jumeau@example.test', phone: '0655555555' });
-  const visit = legacy({ name: 'Cléo Jumeau', phone: '0655555555' });
-  visitorsToClients(db);
-  assert.ok(![first, second].includes(bookingOf(visit.id).clientId));
-});
-
-// ── rule 20 : one path downstream ──────────────────────────────────────────────────────────────────────────────────────
 
 test('rule 20 — the visit\'s document belongs to the booking\'s client record, whatever e-mail a caller types at the SAS', () => {
   const made = fx.bookings.createBooking(draft());

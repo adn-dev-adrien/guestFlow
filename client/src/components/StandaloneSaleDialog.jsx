@@ -22,7 +22,7 @@ import SalePaymentLink from './SalePaymentLink';
 import TenderLines from './TenderLines';
 import useLatestPreview from '../hooks/useLatestPreview';
 import useMoneyCommit, { PreviewFailure, useTenderDraft } from '../hooks/useMoneyCommit';
-import { formatCurrency } from '../utils/formatters';
+import { formatCents } from '../utils/formatters';
 
 const TEXTS = Object.freeze({
   title: 'Vente hors séjour',
@@ -62,7 +62,6 @@ const TEXTS = Object.freeze({
 });
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const euros = (cents) => formatCurrency((Number(cents) || 0) / 100);
 const REFUSAL_STATUSES = [400, 409, 422];
 const NO_REFUSALS = [];
 
@@ -221,7 +220,7 @@ export default function StandaloneSaleDialog({ open, onClose, onSold, client = n
           {sale.lines.map((text) => <Typography key={text} variant="body2">{text}</Typography>)}
           <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
             <Typography variant="body1" sx={{ fontWeight: 700 }}>{TEXTS.total}</Typography>
-            <Typography variant="body1" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{euros(sale.totalCents)}</Typography>
+            <Typography variant="body1" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{formatCents(sale.totalCents)}</Typography>
           </Box>
           <Typography variant="body2" color="text.secondary">{sale.statusLabel}</Typography>
           <SalePaymentLink
@@ -242,8 +241,8 @@ export default function StandaloneSaleDialog({ open, onClose, onSold, client = n
   if (linkMode) submitLabel = TEXTS.saveAndLink;
   // The lines remount on a new due with one card line of the whole due (`key={remainingCents}`): until they report it, the label already
   // names that due, so it never flickers (loop t21 commit-label rule); the button waits for the report (`ready`).
-  else if (payNow && paymentNow && paymentNow.receivedCents > 0) submitLabel = TEXTS.saveAndCollect(euros(paymentNow.receivedCents));
-  else if (payNow && !paymentNow) submitLabel = TEXTS.saveAndCollect(euros(remainingCents));
+  else if (payNow && paymentNow && paymentNow.receivedCents > 0) submitLabel = TEXTS.saveAndCollect(formatCents(paymentNow.receivedCents));
+  else if (payNow && !paymentNow) submitLabel = TEXTS.saveAndCollect(formatCents(remainingCents));
 
   return (
     // Loop t22 UI22-2 — a sheet: the payment the first answer draws under the Total fills room already there, so neither the content
@@ -274,11 +273,11 @@ export default function StandaloneSaleDialog({ open, onClose, onSold, client = n
               <Box sx={{ display: 'grid', gap: 0.5, mt: 0.5 }} data-pending-block={document ? undefined : ''}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                   <Typography variant="body1" sx={{ fontWeight: 700 }}>{TEXTS.total}</Typography>
-                  <Typography data-testid="sale-total" variant="body1" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{document ? euros(document.totals.totalCents) : '—'}</Typography>
+                  <Typography data-testid="sale-total" variant="body1" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{document ? formatCents(document.totals.totalCents) : '—'}</Typography>
                 </Box>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 1.5, minHeight: (t) => `calc(${t.typography.caption.fontSize} * ${t.typography.caption.lineHeight})` }}>
                   {document && document.vatByRate.filter((row) => row.vatCents > 0).map((row) => (
-                    <Typography key={row.rate} variant="caption" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{TEXTS.vat(String(row.rate).replace('.', ','), euros(row.vatCents))}</Typography>
+                    <Typography key={row.rate} variant="caption" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{TEXTS.vat(String(row.rate).replace('.', ','), formatCents(row.vatCents))}</Typography>
                   ))}
                 </Box>
               </Box>

@@ -10,32 +10,26 @@ const { mock } = require('node:test');
 // The clock is pinned for the whole file (the model also gets `now` injected): the 2030 dates never meet the real today.
 mock.timers.enable({ apis: ['Date'], now: new Date('2030-03-04T12:00:00') });
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
 const { create: createModel } = optionalPlugin(() => require('../plugins/hourly-resources/calendarItemsModel'));
 const { createController } = optionalPlugin(() => require('../plugins/hourly-resources/controller'));
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, client, property, reservation, insertRow } = require('./testDb');
 
 const skip = { skip: skipWithout(['hourly-resources']) };
 
 function seed() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, showsPlanningCard INTEGER DEFAULT 0);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, clientId INTEGER, propertyId INTEGER, startDate TEXT, endDate TEXT);
-    CREATE TABLE reservation_resources (id INTEGER PRIMARY KEY, reservationId INTEGER, resourceId INTEGER, sessions TEXT);
-    CREATE TABLE resource_bookings (id INTEGER PRIMARY KEY, resourceId INTEGER, reservationId INTEGER, clientId INTEGER,
-      clientName TEXT, propertyId INTEGER, date TEXT, startTime TEXT, endTime TEXT);
-    INSERT INTO clients VALUES (1, 'Jean', 'Dupont'), (2, NULL, NULL), (3, 'Madame', 'Ext');
-    INSERT INTO properties VALUES (1, 'Estiva'), (2, 'Granja');
-    INSERT INTO resources VALUES (1, 'Bain nordique', 1), (2, 'Sauna', 0);
-    INSERT INTO reservations VALUES (10, 'reservation', 1, 1, '2030-03-01', '2030-03-08'), (11, 'quote', 1, 2, '2030-03-01', '2030-03-08'),
-      (12, 'reservation', NULL, 2, '2030-03-01', '2030-03-08');
-  `);
+  const db = testDb({ plugins: ['hourly-resources'] });
+  client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' });
+  client(db, { id: 2, firstName: '', lastName: '' }); // the stay of an unnamed guest (the old table held NULL names and a NULL client)
+  client(db, { id: 3, firstName: 'Madame', lastName: 'Ext' });
+  property(db, { id: 1, name: 'Estiva' });
+  property(db, { id: 2, name: 'Granja' });
+  insertRow(db, 'resources', { id: 1, name: 'Bain nordique', showsPlanningCard: 1 });
+  insertRow(db, 'resources', { id: 2, name: 'Sauna', showsPlanningCard: 0 });
+  reservation(db, { id: 10, kind: 'reservation', clientId: 1, propertyId: 1, startDate: '2030-03-01', endDate: '2030-03-08' });
+  reservation(db, { id: 11, kind: 'quote', clientId: 1, propertyId: 2, startDate: '2030-03-01', endDate: '2030-03-08' });
+  reservation(db, { id: 12, kind: 'reservation', clientId: 2, propertyId: 2, startDate: '2030-03-01', endDate: '2030-03-08' });
   return db;
 }
 const at = (iso) => () => new Date(iso);

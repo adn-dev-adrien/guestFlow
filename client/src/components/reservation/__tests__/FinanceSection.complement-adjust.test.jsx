@@ -49,10 +49,10 @@ test('saisir un montant remonte l\'ajustement au formulaire', async () => {
   const field = screen.getByLabelText(/Montant ajusté/i);
   await user.type(field, '85');
   await user.tab();
-  expect(ctx.updateForm).toHaveBeenCalledWith({ complementAmountOverride: 85 });
+  expect(ctx.updateForm).toHaveBeenCalledWith({ complementTypedAmount: 85 });
 });
 
-test('règle 33 — une valeur sous le plancher est ramenée au plancher', async () => {
+test('règle 33 — le champ remonte la valeur saisie, le serveur la ramène au plancher', async () => {
   const user = userEvent.setup();
   const ctx = await renderFinance({
     editingReservationId: 7, reservationId: 7,
@@ -61,7 +61,7 @@ test('règle 33 — une valeur sous le plancher est ramenée au plancher', async
   });
   await user.type(screen.getByLabelText(/Montant ajusté/i), '2');
   await user.tab();
-  expect(ctx.updateForm).toHaveBeenCalledWith({ complementAmountOverride: 9.6 });
+  expect(ctx.updateForm).toHaveBeenCalledWith({ complementTypedAmount: 2 });
 });
 
 test('§3.6 — la ventilation comptable est affichée quand un ajustement est posé', async () => {
@@ -136,7 +136,7 @@ test('la carte de fin de séjour rend le devis live, pas seulement le montant st
     pricingQuote: {
       complementAmount: 24, complementAmountAuto: 24,
       endOfStayComplementTotal: 30, endOfStayComplementAutoTotal: 30,
-      midStayExtrasLines: [{ label: 'Petit déjeuner', qty: 3, unitPrice: 10, amount: 30, source: 'midStayExtra', key: 'opt:6' }],
+      endOfStayComplementLines: [{ label: 'Petit déjeuner', qty: 3, unitPrice: 10, amount: 30, source: 'midStayExtra', key: 'opt:6' }],
     },
     form: { ...FUTURE, complementPaid: true, endOfStayComplementAmount: 0, endOfStayComplementAmountAuto: 0 },
   });
@@ -155,6 +155,7 @@ test('la carte fusionnée préfère le bloc live du devis au bloc stocké', asyn
       endOfStayComplementTotal: 30, endOfStayComplementAutoTotal: 30,
       checkoutComplement: {
         deferred: true, amount: 158.05, arrivalAmount: 128.05, endOfStayAmount: 30,
+        autoAmount: 158.05, floor: 39.6, overrideTotal: '',
         paid: false, paidCash: false, paidDate: null,
         lines: [
           { label: 'Le repas des trappeurs', amount: 75, origin: 'arrival' },
@@ -190,6 +191,7 @@ const MERGED = {
     endOfStayComplementTotal: 30, endOfStayComplementAutoTotal: 30,
     checkoutComplement: {
       deferred: true, amount: 158.05, arrivalAmount: 128.05, endOfStayAmount: 30,
+      autoAmount: 158.05, floor: 39.6, overrideTotal: '',
       paid: false, paidCash: false, paidDate: null,
       lines: [{ label: 'Le repas des trappeurs', amount: 128.05, origin: 'arrival' }],
     },
@@ -201,20 +203,20 @@ const MERGED = {
   },
 };
 
-test('règle 29 — ajuster la carte fusionnée écrit l’ajustement d’ARRIVÉE, net de la fin de séjour', async () => {
+test('règle 29 — la carte fusionnée remonte le TOTAL saisi, le serveur le convertit en ajustement d’ARRIVÉE', async () => {
   const user = userEvent.setup();
   const ctx = await renderFinance(MERGED);
 
   await user.type(screen.getByLabelText(/Montant ajusté/i), '150');
   await user.tab();
 
-  expect(ctx.updateForm).toHaveBeenCalledWith({ complementAmountOverride: 120 });
+  expect(ctx.updateForm).toHaveBeenCalledWith({ complementTypedAmount: 150 });
 });
 
 // specs/sas/adjustable-complement-amounts.md rule 30 — sous le montant de fin de séjour, l'ajustement
 // d'arrivée tombe à 0 : descendre plus bas demanderait de corriger les lignes de fin de séjour, qui
 // ont leur propre vérité (celles du SAS départ).
-test('règle 30 — une cible sous la fin de séjour bute sur le plancher', async () => {
+test('règle 30 — une cible sous la fin de séjour est remontée telle quelle, le serveur la ramène au plancher', async () => {
   const user = userEvent.setup();
   // Sans taxe de séjour dans le complément, le seul plancher qui reste est celui de la règle 30 :
   // la part de fin de séjour, que la carte fusionnée ne peut pas négocier.
@@ -226,7 +228,7 @@ test('règle 30 — une cible sous la fin de séjour bute sur le plancher', asyn
   await user.type(screen.getByLabelText(/Montant ajusté/i), '20');
   await user.tab();
 
-  expect(ctx.updateForm).toHaveBeenCalledWith({ complementAmountOverride: 0 });
+  expect(ctx.updateForm).toHaveBeenCalledWith({ complementTypedAmount: 20 });
 });
 
 // specs/sas/adjustable-complement-amounts.md rule 19 — la ligne « Ajustement » du complément de fin de
@@ -240,10 +242,10 @@ test('règle 19 — la ligne d’ajustement se lit dans les lignes de la carte, 
       ...FUTURE,
       endOfStayComplementAmount: 70,
       endOfStayComplementAmountOverride: 70,
-      endOfStayComplementDetail: JSON.stringify([
+      endOfStayComplementLines: [
         { label: 'Ménage de fin de séjour', amount: 80 },
         { label: 'Ajustement', amount: -10 },
-      ]),
+      ],
     },
   });
 

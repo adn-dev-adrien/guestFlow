@@ -40,22 +40,15 @@
     } catch (e) { return MONTHS; }
   })();
 
-  var DOW = GF.weekdays();
 
-  function pad(n) { return n < 10 ? '0' + n : '' + n; }
-  function isoOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  var pad = GF.pad, isoOf = GF.isoOf, addMonths = GF.addMonths, queryParam = GF.query;
   function todayIso() { return isoOf(new Date()); }
   function addDaysIso(s, n) { var d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return isoOf(d); }
-  function firstOfMonth(d) { return new Date(d.getFullYear(), d.getMonth(), 1); }
-  function addMonths(d, n) { return new Date(d.getFullYear(), d.getMonth() + n, 1); }
+  function firstOfMonth(d) { return addMonths(d, 0); }
   // Numeric month on purpose: the read-only date fields sit two-per-row in a narrow drawer, and
   // « 28 septembre 2026 » was clipped mid-word where « 28/09/2026 » fits whole. Day/month/year is
   // read the same way in French and in British English, so this one format serves both.
   function shortDate(s) { var d = new Date(s + 'T00:00:00'); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(); }
-
-  function queryParam(name) {
-    try { return new URLSearchParams(window.location.search).get(name); } catch (e) { return null; }
-  }
 
   // GuestFlow specs/site/google-vacation-rentals-feed.md rule 19 — the landing link Google builds carries
   // the stay: ?checkin=DD/MM/YYYY&checkout=DD/MM/YYYY&guests=N. A malformed, impossible or past value
@@ -122,7 +115,7 @@
         container.appendChild(GF.el('div', { class: 'gf-error', role: 'status' }, GF.t('bookingClosed')));
         return;
       }
-      var termsData = (r[3].status >= 200 && r[3].status < 300 && r[3].body && r[3].body.data) || null;
+      var termsData = GF.ok(r[3]);
       build(container, propertyId, r[0].body.data, (r[1].body && r[1].body.data) || {}, (r[2].body && r[2].body.data) || [], payOnline, termsData, offerRequest);
     });
   }
@@ -133,9 +126,6 @@
     container.innerHTML = '';
     var box = GF.el('div', { class: 'gf-booking' });
     container.appendChild(box);
-    var tries = 0;
-    var MAX_TRIES = 20;
-
     function waiting() {
       box.innerHTML = '';
       box.appendChild(GF.el('div', { class: 'gf-loading' }, GF.t('confirmingPayment')));
@@ -175,30 +165,35 @@
 
     function poll() {
       var qs = token ? ('?token=' + encodeURIComponent(token)) : '';
-      GF.api('GET', '/booking-requests/' + devisId + '/status' + qs).then(function (res) {
-        var d = (res.body && res.body.data) || {};
-        if (d.status === 'confirmed' || d.status === 'conflict') {
-          if (d.status === 'confirmed') trackPaidOnce(d);
-          recap(d);
-          return;
-        }
-        // The stay was cancelled after the request: nothing more will confirm, so the polling stops.
-        if (d.status === 'cancelled') {
+      GF.poll(function () {
+        return GF.api('GET', '/booking-requests/' + devisId + '/status' + qs).then(function (res) {
+          var d = (res.body && res.body.data) || {};
+          if (d.status === 'confirmed' || d.status === 'conflict') {
+            if (d.status === 'confirmed') trackPaidOnce(d);
+            recap(d);
+            return true;
+          }
+          // The stay was cancelled after the request: nothing more will confirm, so the polling stops.
+          if (d.status === 'cancelled') {
+            box.innerHTML = '';
+            box.appendChild(GF.el('div', { class: 'gf-inline-warn' }, GF.t('paymentCancelled')));
+            return true;
+          }
+          // The link lapsed unpaid and none replaced it: nothing more will confirm, so the polling stops.
+          if (d.status === 'expired') {
+            box.innerHTML = '';
+            box.appendChild(GF.el('div', { class: 'gf-inline-warn' }, GF.t('paymentExpired')));
+            return true;
+          }
+          waiting();
+          return false;
+        });
+      }, {
+        every: 3000, tries: 20,
+        onGiveUp: function () {
           box.innerHTML = '';
-          box.appendChild(GF.el('div', { class: 'gf-inline-warn' }, GF.t('paymentCancelled')));
-          return;
-        }
-        // The link lapsed unpaid and none replaced it: nothing more will confirm, so the polling stops.
-        if (d.status === 'expired') {
-          box.innerHTML = '';
-          box.appendChild(GF.el('div', { class: 'gf-inline-warn' }, GF.t('paymentExpired')));
-          return;
-        }
-        waiting();
-        tries++;
-        if (tries < MAX_TRIES) { setTimeout(poll, 3000); return; }
-        box.innerHTML = '';
-        box.appendChild(GF.el('div', { class: 'gf-inline-warn' }, GF.t('paymentPending')));
+          box.appendChild(GF.el('div', { class: 'gf-inline-warn' }, GF.t('paymentPending')));
+        },
       });
     }
 
@@ -325,7 +320,7 @@
       var known = knownNextFrom(startIso);
       if (known !== undefined) return Promise.resolve(known);
       return GF.api('GET', '/properties/' + propertyId + '/availability?from=' + startIso + '&to=' + untilIso).then(function (res) {
-        var data = res.status >= 200 && res.status < 300 && res.body && res.body.data;
+        var data = GF.ok(res);
         recordHorizon(data);
         recordNext(startIso, data);
         return (data && data.nextAvailableDate) || null;
@@ -352,8 +347,8 @@
       var from = loadedTo || todayIso();
       if (horizonUntil && from >= horizonUntil) return Promise.resolve();
       return GF.api('GET', '/properties/' + propertyId + '/availability?from=' + from + '&to=' + untilIso).then(function (res) {
-        if (res.status >= 200 && res.status < 300 && res.body && res.body.data) {
-          var data = res.body.data;
+        var data = GF.ok(res);
+        if (data) {
           recordHorizon(data);
           (data.blockedDates || []).forEach(function (x) { blocked[x] = true; });
           recordNext(from, data);
@@ -526,14 +521,8 @@
     function monthGrid(monthDate) {
       var year = monthDate.getFullYear();
       var month = monthDate.getMonth();
-      var grid = GF.el('div', { class: 'gf-cal-grid' });
-      DOW.forEach(function (d) { grid.appendChild(GF.el('div', { class: 'gf-cal-dow', 'aria-hidden': 'true' }, d)); });
-      var lead = (new Date(year, month, 1).getDay() + 6) % 7; // Monday-based
-      for (var i = 0; i < lead; i++) grid.appendChild(GF.el('div', { class: 'gf-cal-day gf-empty-cell' }));
-      var days = new Date(year, month + 1, 0).getDate();
       var today = todayIso();
-      for (var d = 1; d <= days; d++) {
-        var ds = year + '-' + pad(month + 1) + '-' + pad(d);
+      var grid = GF.monthGrid(year, month, function (ds, d) {
         // Only a night that is actually taken is closed. A date sitting before the arrival, or one
         // whose range would cross a taken night, stays clickable and lands a new arrival: closing
         // them killed half the calendar as soon as an arrival was picked.
@@ -565,8 +554,8 @@
           'data-gf-day': ds,
           onClick: (function (iso) { return function (ev) { onPick(iso, ev && ev.currentTarget); }; })(ds),
         }, String(d), under);
-        grid.appendChild(btn);
-      }
+        return btn;
+      });
       var label = MONTHS[month] + ' ' + year;
       return GF.el('div', { class: 'gf-cal-month' }, GF.el('div', { class: 'gf-cal-title' }, label), grid);
     }
@@ -1381,7 +1370,12 @@
       debounceTimer = setTimeout(recompute, 400);
     }
 
+    // Only the latest recompute() may draw its answer (a late older /quote would show a stale price).
+    var quoteSeq = 0;
+
     function recompute() {
+      clearTimeout(debounceTimer);
+      var seq = ++quoteSeq;
       var stay = gatherStay();
       if (!stay.startDate || !stay.endDate) {
         summary.innerHTML = '';
@@ -1398,6 +1392,7 @@
       summary.appendChild(GF.el('div', { class: 'gf-loading' }, GF.t('loading')));
       var asked = Object.assign({}, stay, voucherPrepaid() ? { prepaid: voucherPrepaid() } : {}, promo.code() ? { promoCode: promo.code() } : {});
       GF.api('POST', '/quote', asked).then(function (res) {
+        if (seq !== quoteSeq) return;
         var datesKey = stay.startDate + '|' + stay.endDate;
         if (res.status < 200 || res.status >= 300 || !res.body || !res.body.data) {
           trackOnce('booking-unavailable', datesKey + '|error', Object.assign({ reason: 'error' }, whenOf(stay.startDate)));
@@ -1648,75 +1643,10 @@
       return true;
     }
 
-    // ── Proof of work (GuestFlow specs/site/public-request-abuse-and-grouping.md rules 1-5, 29) ──────────
-    // A challenge is fetched once the contact form is in view (armProof) and solved in a Web Worker
-    // while the guest fills it in. A challenge is spent by one request, so a fresh one is prepared after every send.
-    // GuestFlow refuses a request sent less than 3 s after its challenge was issued, and one older than
-    // 15 min: the first is waited out, the second re-fetched. Without a challenge (an older GuestFlow,
-    // a network error) the request goes without one, and GuestFlow decides.
-    var CHALLENGE_MIN_MS = 3200;
-    var CHALLENGE_REFRESH_MS = 14 * 60 * 1000;
-    var proof = null;
-
-    function solveChallenge(c) {
-      return new Promise(function (resolve) {
-        var done = false;
-        function finish(nonce) { if (!done) { done = true; resolve(nonce); } }
-        try {
-          var worker = new Worker(GF.powWorkerUrl);
-          worker.onmessage = function (e) { worker.terminate(); finish(e.data && e.data.nonce); };
-          worker.onerror = function () { worker.terminate(); solveOnPage(c, finish); };
-          worker.postMessage({ salt: c.salt, difficulty: c.difficulty });
-        } catch (e) {
-          solveOnPage(c, finish);
-        }
-      });
-    }
-
-    // Fallback when no Worker can start (an asset host on another origin): small slices on the page.
-    function solveOnPage(c, finish) {
-      if (!window.GFPow) { finish(null); return; }
-      var start = 0;
-      (function slice() {
-        var nonce = window.GFPow.search(String(c.salt), Number(c.difficulty), start, 4000);
-        if (nonce !== null) { finish(nonce); return; }
-        start += 4000;
-        setTimeout(slice, 0);
-      })();
-    }
-
-    function prepareProof() {
-      var entry = { receivedAt: Date.now(), solved: false };
-      entry.promise = GF.api('GET', '/booking-requests/challenge').then(function (res) {
-        var c = res.status >= 200 && res.status < 300 && res.body && res.body.data;
-        if (!c || !c.salt) return null;
-        entry.receivedAt = Date.now();
-        return solveChallenge(c).then(function (nonce) { return nonce ? { challenge: c, nonce: nonce } : null; });
-      }).then(function (p) { entry.solved = true; return p; });
-      proof = entry;
-      return entry;
-    }
-
+    // Proof of work (GuestFlow specs/site/public-request-abuse-and-grouping.md rules 1-5, 29): GF.proof() in assets/runtime.js.
     // Rule 2 — the work starts when the contact form is in front of the guest (the drawer opened on
-    // it, the page scrolled to it) or touched, never on a mere page view; seen again once its 15
-    // minutes are over, it is fetched afresh. A send before any of that fetches it then (currentProof).
-    function armProof() {
-      function wake() {
-        if (!proof || Date.now() - proof.receivedAt > CHALLENGE_REFRESH_MS) prepareProof();
-      }
-      contact.addEventListener('focusin', wake);
-      contact.addEventListener('pointerdown', wake);
-      if (window.IntersectionObserver) {
-        new IntersectionObserver(function (entries) {
-          if (entries.some(function (en) { return en.isIntersecting; })) wake();
-        }).observe(contact);
-      }
-    }
-
-    function currentProof() {
-      if (!proof || Date.now() - proof.receivedAt > CHALLENGE_REFRESH_MS) prepareProof();
-      return proof;
-    }
+    // it, the page scrolled to it) or touched, never on a mere page view (observed below).
+    var proof = GF.proof();
 
     // `mode` is 'request' from the « sans payer » button; any other call (the button, the bar, the
     // summary card, which pass their click event) pays when a payment is possible.
@@ -1763,34 +1693,23 @@
           setSubmit(true, text);
         }
       }
-      var entry = currentProof();
-      // « Vérification… » only when the guest is faster than the worker.
-      if (!entry.solved) busy(GF.t('verifying'));
-      entry.promise.then(function (p) {
-        delete body.challenge;
-        delete body.nonce;
-        if (p) {
-          body.challenge = p.challenge;
-          body.nonce = p.nonce;
-        }
-        busy(paying ? GF.t('preparingPayment') : GF.t('sending'));
-        var wait = p ? Math.max(0, entry.receivedAt + CHALLENGE_MIN_MS - Date.now()) : 0;
-        return new Promise(function (resolve) { setTimeout(resolve, wait); });
+      proof.attach(body, {
+        // « Vérification… » only when the guest is faster than the worker.
+        solving: function () { busy(GF.t('verifying')); },
+        sending: function () { busy(paying ? GF.t('preparingPayment') : GF.t('sending')); },
       }).then(function () {
         return GF.api('POST', '/booking-requests', body);
       }).then(function (res) {
         // The challenge is spent whatever the answer: the next send gets a fresh one.
-        prepareProof();
-        var refusal = res.body && res.body.error;
+        proof.spend();
         // A challenge refused once (expired while the tab slept, a network change) is retried once
         // with a fresh one, without the guest doing anything.
-        if (!retried && refusal && refusal.code === 'CHALLENGE_INVALID' && refusal.details && refusal.details[0]
-          && refusal.details[0].issue !== 'missing') {
+        if (!retried && proof.retryable(res)) {
           send(body, mode, paying, requestKey, true);
           return;
         }
-        if (res.status >= 200 && res.status < 300 && res.body && res.body.data) {
-          var data = res.body.data;
+        var data = GF.ok(res);
+        if (data) {
           // Rules 20-21 — a request for a stay GuestFlow already has may come back without any quote:
           // no id, no token, so nothing to pay here. The guest reads what happened to their request.
           var noQuote = !data.publicToken;
@@ -1846,26 +1765,22 @@
     // server-side; the per-devis token authorises both the pay call and the return-page status poll.
     // Only an https page may receive the visitor: anything else (javascript:, data:, http:) is a
     // payment error, never a navigation.
-    function isHttpsUrl(url) {
-      if (typeof url !== 'string' || url === '') return false;
-      try { return new URL(url).protocol === 'https:'; } catch (e) { return false; }
-    }
-
     function startPayment(devisId, token) {
       if (!devisId || !token) { paymentError(); return; }
       // `property` comes back too: a generic booking page knows the lodging only from the address.
       var returnPath = window.location.pathname + '?property=' + propertyId + '&gf_payment=' + devisId + '&gf_token=' + encodeURIComponent(token);
       GF.api('POST', '/booking-requests/' + devisId + '/pay', { returnPath: returnPath, token: token }).then(function (res) {
-        if (res.status >= 200 && res.status < 300 && res.body && res.body.data && isHttpsUrl(res.body.data.paymentUrl)) {
+        var due = GF.ok(res);
+        if (due && GF.httpsUrl(due.paymentUrl)) {
           feedback.innerHTML = '';
           feedback.appendChild(GF.el('div', { class: 'gf-loading' }, GF.t('redirectingPayment')));
           GF.track('booking-pay', { lodging: lodging });
-          window.location.href = res.body.data.paymentUrl;
+          window.location.href = due.paymentUrl;
           return;
         }
         // Nothing due now (a voucher covered what was asked): no payment page, GuestFlow confirmed the stay at once. The same
         // page, with its return address, shows the confirmation the way it does after a payment.
-        if (res.status >= 200 && res.status < 300 && res.body && res.body.data && res.body.data.confirmed === true) {
+        if (due && due.confirmed === true) {
           window.location.href = returnPath;
           return;
         }
@@ -1897,7 +1812,7 @@
     renderSupplements();
     renderCal();
     recompute();
-    armProof();
+    proof.observe(contact);
   }
 
   document.querySelectorAll('[data-gf-booking]').forEach(init);

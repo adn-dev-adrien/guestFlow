@@ -1,30 +1,14 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const icalModel = require('../domains/calendar/models/icalModel');
-const { shimReadViews } = require('./readViewsFixture');
-
-const DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT);
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-    propertyId INTEGER, clientId INTEGER, startDate TEXT, endDate TEXT, platform TEXT, adults INTEGER, children INTEGER
-  );
-  CREATE TABLE ical_tokens (propertyId INTEGER, token TEXT);
-  CREATE TABLE establishment_closures (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, label TEXT, startDate TEXT, endDate TEXT,
-    createdAt TEXT, updatedAt TEXT
-  );
-`;
+const { testDb, property, client } = require('./testDb');
 
 function freshModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Real', 'Booking', 'real@x.fr'), (2, 'Quote', 'Devis', 'quote@x.fr')").run();
+  const db = testDb();
+  property(db, { name: 'Gite' });
+  client(db, { firstName: 'Real', lastName: 'Booking', email: 'real@x.fr' });
+  client(db, { firstName: 'Quote', lastName: 'Devis', email: 'quote@x.fr' });
   db.prepare("INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, platform, adults, children) VALUES ('reservation', 1, 1, '2026-07-10', '2026-07-13', 'airbnb', 2, 0)").run();
   db.prepare("INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, platform, adults, children) VALUES ('devis', 1, 2, '2026-07-20', '2026-07-25', 'direct', 2, 0)").run();
   return { db, model: icalModel.buildModel(db) };

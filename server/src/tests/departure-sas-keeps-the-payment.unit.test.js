@@ -17,13 +17,22 @@ const Database = require('better-sqlite3');
 
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
 const { shimReadViews } = require('./readViewsFixture');
+const { testDb, property, reservation } = require('./testDb');
 
 const GROUP = '{"at":"2026-08-30","cash":0,"total":184.95,"buckets":["balance","endOfStayComplement"]}';
 
-function makeDb({ withMarker = true } = {}) {
+function makeDb() {
+  const db = testDb();
+  property(db, { id: 7, defaultCautionAmount: 500 });
+  return db;
+}
+
+// The one test below that proves the behaviour on a table WITHOUT the marker column needs a hand-built `reservations`.
+function makeDbWithoutMarker() {
   const db = new Database(':memory:');
   shimReadViews(db);
   db.exec(`
+    -- legacy schema: the test proves the departure SAS still works on a reservations table lacking endOfStayComplementPaidAtDeparture
     CREATE TABLE reservations (
       id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
       clientId INTEGER, propertyId INTEGER, startDate TEXT, endDate TEXT, platform TEXT DEFAULT 'direct',
@@ -36,7 +45,6 @@ function makeDb({ withMarker = true } = {}) {
       complementAmountOverride REAL, endOfStayComplementAmountOverride REAL,
       endOfStayComplementAmount REAL NOT NULL DEFAULT 0, endOfStayComplementPaid INTEGER NOT NULL DEFAULT 0,
       endOfStayComplementPaidDate TEXT, endOfStayComplementPaidCash INTEGER NOT NULL DEFAULT 0, endOfStayComplementDetail TEXT,
-      ${withMarker ? 'endOfStayComplementPaidAtDeparture INTEGER NOT NULL DEFAULT 0,' : ''}
       balanceAmount REAL NOT NULL DEFAULT 0, balancePaid INTEGER NOT NULL DEFAULT 0, balancePaidDate TEXT,
       balancePaidCash INTEGER NOT NULL DEFAULT 0, balancePaidAtArrival INTEGER NOT NULL DEFAULT 0,
       depositAmount REAL NOT NULL DEFAULT 0, depositPaid INTEGER NOT NULL DEFAULT 0, depositPaidDate TEXT,
@@ -83,14 +91,12 @@ function makeDb({ withMarker = true } = {}) {
 // La forme exacte de la production : plateforme directe, acompte désactivé, aucun complément
 // d'arrivée, 50 € de complément de fin de séjour — le tout encaissé à la porte le 30/08.
 function seedPaidAtTheDoor(db) {
-  db.prepare(`INSERT INTO reservations
-    (id, propertyId, adults, startDate, endDate, balanceAmount, balancePaid, balancePaidDate,
-     endOfStayComplementAmount, endOfStayComplementPaid, endOfStayComplementPaidDate,
-     endOfStayComplementDetail, arrivalPaymentGroup, arrivalSasDoneAt)
-    VALUES (1, 7, 2, '2026-08-30', '2026-08-31', 134.95, 1, '2026-08-30',
-     50, 1, '2026-08-30',
-     '[{"label":"Le repas des trappeurs","qty":2,"unitPrice":25,"amount":50,"source":"midStayExtra","key":"opt:16"}]',
-     ?, '2026-08-30 16:30:00')`).run(GROUP);
+  reservation(db, {
+    id: 1, propertyId: 7, adults: 2, startDate: '2026-08-30', endDate: '2026-08-31', balanceAmount: 134.95, balancePaid: 1, balancePaidDate: '2026-08-30',
+    endOfStayComplementAmount: 50, endOfStayComplementPaid: 1, endOfStayComplementPaidDate: '2026-08-30',
+    endOfStayComplementDetail: '[{"label":"Le repas des trappeurs","qty":2,"unitPrice":25,"amount":50,"source":"midStayExtra","key":"opt:16"}]',
+    arrivalPaymentGroup: GROUP, arrivalSasDoneAt: '2026-08-30 16:30:00',
+  });
   return db;
 }
 
@@ -118,8 +124,7 @@ test('un complément encaissé À LA PORTE survit à un départ validé sans mod
 
 test('le SAS départ encaisse : il devient propriétaire, et peut donc se dédire', () => {
   const db = makeDb();
-  db.prepare(`INSERT INTO reservations (id, propertyId, adults, endOfStayComplementAmount, endOfStayComplementPaid)
-              VALUES (1, 7, 2, 50, 0)`).run();
+  reservation(db, { id: 1, propertyId: 7, adults: 2, endOfStayComplementAmount: 50, endOfStayComplementPaid: 0 });
   const model = createReservationsModel(db);
 
   model.commitDepartureSas(1, {
@@ -161,7 +166,7 @@ test('le montant du complément n’est pas re-daté par un départ qui ne l’e
 test('sans la colonne marqueur, le comportement d’avant la règle 9bis est conservé', () => {
   // Plusieurs suites construisent un schéma minimal : elles ne connaissent aucun autre encaisseur
   // que le SAS, et doivent continuer de passer.
-  const db = makeDb({ withMarker: false });
+  const db = makeDbWithoutMarker();
   db.prepare(`INSERT INTO reservations (id, propertyId, adults, endOfStayComplementAmount, endOfStayComplementPaid, endOfStayComplementPaidDate)
               VALUES (1, 7, 2, 50, 1, '2026-08-30')`).run();
   createReservationsModel(db).commitDepartureSas(1, VALIDATED_WITH_NO_MODE);
@@ -174,11 +179,10 @@ test('sans la colonne marqueur, le comportement d’avant la règle 9bis est con
 // qui le retire. Laissée derrière, elle minorerait la comptabilité au nom d'une collecte disparue.
 test('un SAS arrivée rejoué en « Plus tard » efface aussi la réduction', () => {
   const db = makeDb();
-  db.prepare(`INSERT INTO reservations
-    (id, propertyId, adults, balanceAmount, balancePaid, complementAmount, complementPaid,
-     arrivalPaymentGroup, arrivalPaymentReduction)
-    VALUES (1, 7, 2, 400, 1, 100, 1, ?, 50)`)
-    .run('{"at":"2026-08-30","cash":0,"total":450,"buckets":["balance","complement"]}');
+  reservation(db, {
+    id: 1, propertyId: 7, adults: 2, balanceAmount: 400, balancePaid: 1, complementAmount: 100, complementPaid: 1,
+    arrivalPaymentGroup: '{"at":"2026-08-30","cash":0,"total":450,"buckets":["balance","complement"]}', arrivalPaymentReduction: 50,
+  });
 
   createReservationsModel(db).commitArrivalSas(1, {
     stayPaid: false, complementSettled: false, groupArrivalPayment: false,

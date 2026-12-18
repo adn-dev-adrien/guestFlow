@@ -4,16 +4,21 @@
 // plugin's setting, passed in.
 
 const Database = require('better-sqlite3');
-const { bookingsV2, bookingsV5, bookingsV6, bookingsV3, bookingsV4 } = require('../migrations');
 const bookingsModel = require('../bookingsModel');
 const { farDay } = require('../../../tests/farYearFixture');
 const { shimReadViews } = require('../../../tests/readViewsFixture');
 
+const { createTables } = require('../migrations');
 const DDL = `
+  -- legacy schema: session-move-lock-*-booking tests ALTER this hand-built table
+  CREATE TABLE IF NOT EXISTS reservations (id INTEGER PRIMARY KEY);
+  -- legacy schema: session-move-lock-*-booking tests ALTER this hand-built table
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
+  -- legacy schema: session-move-lock-*-booking tests ALTER this hand-built table
   CREATE TABLE clients (
     id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, email TEXT, phone TEXT, address TEXT, streetNumber TEXT, street TEXT, postalCode TEXT, city TEXT
   );
+  -- legacy schema: session-move-lock-*-booking tests ALTER this hand-built table
   CREATE TABLE resources (
     id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, quantity INTEGER DEFAULT 1, price REAL DEFAULT 0,
     priceType TEXT DEFAULT 'per_stay', turnoverMinutes INTEGER DEFAULT 0, minimumUsageMinutes INTEGER DEFAULT 0,
@@ -22,15 +27,10 @@ const DDL = `
     showsPlanningCard INTEGER DEFAULT 0, hourlyEveningStart TEXT, hourlyEveningRate REAL DEFAULT 0,
     hourlyExternalDayRate REAL DEFAULT 0, hourlyExternalEveningRate REAL DEFAULT 0
   );
+  -- legacy schema: session-move-lock-*-booking tests ALTER this hand-built table
   CREATE TABLE property_resource_prices (
     propertyId INTEGER NOT NULL, resourceId INTEGER NOT NULL, price REAL DEFAULT 0, freeMinutes INTEGER DEFAULT 0,
     PRIMARY KEY (propertyId, resourceId)
-  );
-  CREATE TABLE resource_bookings (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, resourceId INTEGER NOT NULL, reservationId INTEGER, clientId INTEGER,
-    clientName TEXT, clientPhone TEXT, propertyId INTEGER, date TEXT, startTime TEXT, endTime TEXT,
-    notes TEXT DEFAULT '', totalPrice REAL DEFAULT 0, paid INTEGER DEFAULT 0,
-    createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT DEFAULT (datetime('now'))
   );
 `;
 
@@ -41,11 +41,8 @@ function seed({ resource = {}, vatRate = 20, now } = {}) {
   const db = new Database(':memory:');
   shimReadViews(db);
   db.exec(DDL);
-  bookingsV2(db);
-  bookingsV5(db);
-  bookingsV6(db);
-  bookingsV3(db, () => vatRate);
-  bookingsV4(db);
+  createTables(db);
+  db.pragma('foreign_keys = OFF'); // the tied bookings these suites build name a reservation that is not seeded
   const r = {
     name: 'Bain fictif', quantity: 1, price: 25, priceType: 'per_hour', turnoverMinutes: 0,
     minimumUsageMinutes: 60, slotDuration: 30, isComplex: 1, openTime: '10:00', closeTime: '22:00',

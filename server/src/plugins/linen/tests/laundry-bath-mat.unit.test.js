@@ -1,11 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { buildContractsByReservationId, simulateInventory, ALL_TYPES } = require('../linenInventory');
 const { constantSchedule } = require('./laundry-schedule-fixtures');
 const laundryModel = require('../laundryModel');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, property, option, reservation } = require('../../../tests/testDb');
 
 // specs/linen/laundry-bath-mat.md — bath mat as a 7th linen type, driven by the "Tapis de bain" option
 // (active = explicit selection OR property default), with a per-property flat per-stay quantity.
@@ -109,43 +108,14 @@ test('bath mat: conservation invariant holds for the bathMat type through a full
 // --- laundryModel.dropOffBathMatForWindow ---
 
 function makeLaundryDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE reservations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-      propertyId INTEGER, startDate TEXT NOT NULL, endDate TEXT NOT NULL,
-      singleBeds INTEGER, doubleBeds INTEGER, babyBeds INTEGER,
-      adults INTEGER DEFAULT 0, teens INTEGER DEFAULT 0, children INTEGER DEFAULT 0, babies INTEGER DEFAULT 0
-    );
-    CREATE TABLE options (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT,
-      countsAsBedLinen INTEGER NOT NULL DEFAULT 0, countsAsBathroomLinen INTEGER NOT NULL DEFAULT 0,
-      countsAsBathMat INTEGER NOT NULL DEFAULT 0,
-      linenIncludesSingle INTEGER NOT NULL DEFAULT 1, linenIncludesDouble INTEGER NOT NULL DEFAULT 1,
-      linenIncludesBaby INTEGER NOT NULL DEFAULT 1, towelLargePerPerson INTEGER NOT NULL DEFAULT 1,
-      towelMediumPerPerson INTEGER NOT NULL DEFAULT 0, towelSmallPerPerson INTEGER NOT NULL DEFAULT 1
-    );
-    CREATE TABLE reservation_options (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, optionId INTEGER NOT NULL,
-      quantity REAL DEFAULT 1, offered INTEGER DEFAULT 0
-    );
-    CREATE TABLE property_option_defaults (
-      propertyId INTEGER NOT NULL, optionId INTEGER NOT NULL, offered INTEGER NOT NULL DEFAULT 0,
-      PRIMARY KEY (propertyId, optionId)
-    );
-    CREATE TABLE property_option_bath_mats (
-      propertyId INTEGER NOT NULL, optionId INTEGER NOT NULL, quantity INTEGER NOT NULL DEFAULT 0,
-      PRIMARY KEY (propertyId, optionId)
-    );
-  `);
-  db.prepare("INSERT INTO options (id, title, countsAsBathMat) VALUES (50, 'Tapis de bain', 1)").run();
+  const db = testDb();
+  [10, 20].forEach((id) => property(db, { id }));
+  option(db, { id: 50, title: 'Tapis de bain', countsAsBathMat: 1 });
   return db;
 }
 
 function addRes(db, { id, propertyId = 10, endDate, adults = 2 }) {
-  db.prepare(`INSERT INTO reservations (id, kind, propertyId, startDate, endDate, singleBeds, doubleBeds, babyBeds, adults)
-    VALUES (?, 'reservation', ?, '2026-06-01', ?, 0, 0, 0, ?)`).run(id, propertyId, endDate, adults);
+  reservation(db, { id, kind: 'reservation', propertyId, startDate: '2026-06-01', endDate, singleBeds: 0, doubleBeds: 0, babyBeds: 0, adults }); // date-literal-ok: window scenario passed to the model, never the real clock
 }
 
 test('dropOffBathMatForWindow: explicit option row contributes the property quantity, half-open window', () => {
@@ -185,8 +155,7 @@ test('dropOffBathMatForWindow: sums per-property quantities across reservations;
   db.prepare('INSERT INTO reservation_options (reservationId, optionId, quantity) VALUES (1, 50, 1)').run();
   db.prepare('INSERT INTO reservation_options (reservationId, optionId, quantity) VALUES (2, 50, 1)').run();
   // A devis on property 10 with the option must NOT contribute.
-  db.prepare(`INSERT INTO reservations (id, kind, propertyId, startDate, endDate, adults)
-    VALUES (3, 'devis', 10, '2026-06-01', '2026-06-04', 2)`).run();
+  reservation(db, { id: 3, kind: 'devis', propertyId: 10, startDate: '2026-06-01', endDate: '2026-06-04', adults: 2 }); // date-literal-ok: window scenario passed to the model, never the real clock
   db.prepare('INSERT INTO reservation_options (reservationId, optionId, quantity) VALUES (3, 50, 1)').run();
   const model = laundryModel.buildModel(db);
   assert.deepEqual(model.dropOffBathMatForWindow('2026-06-02', '2026-06-09'), { bathMats: 7 });

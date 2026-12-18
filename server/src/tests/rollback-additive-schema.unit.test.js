@@ -9,13 +9,16 @@ const Database = require('better-sqlite3');
 
 const db = require('../database');
 const floor = require('./fixtures/rollback-floor-v3.18.0-schema.json');
+// The one drop rule 39 allows (amended 2026-12-18): it waits for the helper's verdict and raises the schema floor.
+const { LEGACY_COLUMNS } = require('../migrations/dropLegacySettingsColumns');
+const DROPPED_BEHIND_THE_FLOOR = new Set(LEGACY_COLUMNS.map(([column]) => `app_settings.${column}`));
 
 test('rule 39 - every column of the v3.18.0 schema survives on a current install', () => {
   const lost = [];
   for (const [table, columns] of Object.entries(floor)) {
     const have = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
     if (have.length === 0) lost.push(`${table} (table)`);
-    for (const column of columns) if (!have.includes(column)) lost.push(`${table}.${column}`);
+    for (const column of columns) if (!have.includes(column) && !DROPPED_BEHIND_THE_FLOOR.has(`${table}.${column}`)) lost.push(`${table}.${column}`);
   }
   assert.deepEqual(lost, []);
 });

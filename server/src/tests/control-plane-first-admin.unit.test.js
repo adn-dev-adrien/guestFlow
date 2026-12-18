@@ -67,7 +67,7 @@ test('rule 7 — a database at another version than the script is refused and le
   try {
     run(dbPath, 'claire@aulnes.fr', 'Claire Martin');
     let db = new Database(dbPath);
-    const last = db.prepare('SELECT name FROM migrations ORDER BY rowid DESC LIMIT 1').get().name;
+    const last = db.prepare("SELECT name FROM migrations WHERE name NOT LIKE 'schema_floor:%' ORDER BY rowid DESC LIMIT 1").get().name;
     db.prepare('DELETE FROM migrations WHERE name = ?').run(last);
     db.close();
     const refused = runRaw(dbPath, 'jo@aulnes.fr');

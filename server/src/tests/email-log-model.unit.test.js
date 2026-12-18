@@ -4,49 +4,12 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { buildModel } = require('../domains/emails/models/emailLogModel');
-const { shimReadViews } = require('./readViewsFixture');
-
-const DDL = `
-  CREATE TABLE email_templates (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, stableKey TEXT UNIQUE, name TEXT NOT NULL,
-    subject TEXT NOT NULL, body TEXT NOT NULL, dayOffset INTEGER NOT NULL,
-    sendMode TEXT NOT NULL DEFAULT 'manual', enabled INTEGER NOT NULL DEFAULT 1,
-    anchor TEXT NOT NULL DEFAULT 'start',
-    createdAt TEXT NOT NULL DEFAULT (datetime('now')),
-    updatedAt TEXT NOT NULL DEFAULT (datetime('now'))
-  );
-  CREATE TABLE email_log (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    templateId INTEGER, reservationId INTEGER NOT NULL,
-    sentAt TEXT NOT NULL DEFAULT (datetime('now')),
-    status TEXT NOT NULL, channel TEXT NOT NULL DEFAULT 'smtp', errorMessage TEXT DEFAULT '',
-    renderedSubject TEXT NOT NULL, renderedBody TEXT NOT NULL, recipientEmail TEXT NOT NULL DEFAULT '', occurrenceKey TEXT NOT NULL DEFAULT ''
-  );
-  CREATE TABLE reservation_installments (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, number INTEGER NOT NULL, dueDate TEXT NOT NULL,
-    amountCents INTEGER NOT NULL, paid INTEGER NOT NULL DEFAULT 0, paidDate TEXT, paidMethod TEXT, requestedAt TEXT,
-    dateEdited INTEGER NOT NULL DEFAULT 0, amountEdited INTEGER NOT NULL DEFAULT 0
-  );
-  CREATE TABLE reservations (
-    installmentsTarget REAL NOT NULL DEFAULT 0, installmentsPaidAmount REAL NOT NULL DEFAULT 0,
-    id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-    platform TEXT,
-    clientId INTEGER, propertyId INTEGER, startDate TEXT, endDate TEXT,
-    validUntil TEXT, devisStatus TEXT, convertedReservationId INTEGER, depositPaid INTEGER DEFAULT 0,
-    depositAmount REAL DEFAULT 0, depositDueDate TEXT,
-    balanceAmount REAL DEFAULT 0, balancePaid INTEGER DEFAULT 0, balanceDueDate TEXT
-  );
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, email TEXT);
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
-`;
+const { testDb, reservation } = require('./testDb');
 
 function fresh() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
+  const db = testDb();
   return { db, model: buildModel(db) };
 }
 
@@ -309,7 +272,8 @@ test('history: keeps in-window stays (incl. exactly arrival+3), drops past-windo
 // the same way) and the page's total counts only in-window rows.
 test('rule 5: sent, failed and acknowledged-skip rows are scoped and purged identically', () => {
   const { db, model } = fresh();
-  db.prepare("INSERT INTO reservations (id, kind, startDate, endDate) VALUES (301, 'reservation', '2026-06-15', '2026-06-16'), (302, 'reservation', '2026-06-14', '2026-06-15')").run();
+  reservation(db, { id: 301, startDate: '2026-06-15', endDate: '2026-06-16' }); // date-literal-ok: scenario day compared with the `today` passed below, never the real clock
+  reservation(db, { id: 302, startDate: '2026-06-14', endDate: '2026-06-15' }); // date-literal-ok: same scenario
   for (const rid of [301, 302]) {
     for (const status of ['sent', 'failed', 'acknowledged-skip']) {
       model.insert({ templateId: null, reservationId: rid, status, renderedSubject: 'S', renderedBody: 'B' });
@@ -325,7 +289,8 @@ test('rule 5: sent, failed and acknowledged-skip rows are scoped and purged iden
 
 test('rule 6: the total counts only in-window rows, whatever the page size', () => {
   const { db, model } = fresh();
-  db.prepare("INSERT INTO reservations (id, kind, startDate, endDate) VALUES (301, 'reservation', '2026-06-15', '2026-06-16'), (302, 'reservation', '2026-06-14', '2026-06-15')").run();
+  reservation(db, { id: 301, startDate: '2026-06-15', endDate: '2026-06-16' }); // date-literal-ok: scenario day compared with the `today` passed below, never the real clock
+  reservation(db, { id: 302, startDate: '2026-06-14', endDate: '2026-06-15' }); // date-literal-ok: same scenario
   for (const rid of [301, 301, 301, 302, 302]) {
     model.insert({ templateId: null, reservationId: rid, status: 'sent', renderedSubject: 'S', renderedBody: 'B' });
   }

@@ -1,5 +1,5 @@
 import {
-  ADMIN, ACCOUNTANT, RECEPTION, ROLES, ROLE_LABELS, userHasRole, roleLabel,
+  ADMIN, ACCOUNTANT, RECEPTION, ROLES, ROLE_LABELS, userHasRole,
   ROUTE_ROLES, canSeeRoute, canSeeAnyRoute, isReceptionOnly,
 } from '../roles';
 import { PLUGIN_IDS } from '../plugins';
@@ -14,12 +14,10 @@ describe('roles constants', () => {
     expect(() => ROLES.push('hacker')).toThrow();
   });
 
-  test('roleLabel returns the French label, or echoes back unknown roles', () => {
-    expect(roleLabel(ADMIN)).toBe('Admin');
-    expect(roleLabel(ACCOUNTANT)).toBe('Comptable');
-    expect(roleLabel(RECEPTION)).toBe('Accueil');
-    expect(roleLabel('unknown-role')).toBe('unknown-role');
+  test('ROLE_LABELS gives the French label of each role', () => {
     expect(ROLE_LABELS[ADMIN]).toBe('Admin');
+    expect(ROLE_LABELS[ACCOUNTANT]).toBe('Comptable');
+    expect(ROLE_LABELS[RECEPTION]).toBe('Accueil');
   });
 });
 

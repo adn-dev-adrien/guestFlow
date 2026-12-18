@@ -32,6 +32,7 @@ test('règle 22 — la carte fusionnée sans la fin de séjour déjà perçue : 
       checkoutComplement: {
         deferred: true, amount: 20, arrivalAmount: 20, endOfStayAmount: 0,
         paid: false, paidCash: false, paidDate: null,
+        autoAmount: 20, floor: 0, overrideTotal: '',
         lines: [{ label: 'Draps', amount: 20, origin: 'arrival' }],
       },
     },
@@ -47,5 +48,5 @@ test('règle 22 — la carte fusionnée sans la fin de séjour déjà perçue : 
   expect(screen.getByText(/Calcul auto \(20,00 €\)/)).toBeInTheDocument();
   await user.type(screen.getByLabelText(/Montant ajusté/i), '30');
   await user.tab();
-  expect(ctx.updateForm).toHaveBeenCalledWith({ complementAmountOverride: 30 });
+  expect(ctx.updateForm).toHaveBeenCalledWith({ complementTypedAmount: 30 });
 });

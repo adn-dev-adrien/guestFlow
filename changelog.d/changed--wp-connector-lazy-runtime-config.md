@@ -1,0 +1,1 @@
+- WordPress connector: the `GFBooking` runtime config is built only for a page that prints `gf-runtime` (once per request, on the print hooks), the block editor scripts no longer depend on it, and the four catalogue reads (`/properties`, `/properties/{id}`, `/options`, `/resources`) answer `Cache-Control: private, max-age=300`.

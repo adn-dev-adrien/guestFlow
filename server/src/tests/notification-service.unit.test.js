@@ -1,9 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { buildNotificationService } = require('../domains/emails/utils/notificationService');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property, client, option, reservation } = require('./testDb');
 
 /**
  * Booking-notification service (specs/site/site-booking-notifications.md §3 rules 6–12).
@@ -12,34 +11,26 @@ const { shimReadViews } = require('./readViewsFixture');
  */
 
 function seedDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, devisNumber TEXT, clientId INTEGER, propertyId INTEGER,
-      startDate TEXT, endDate TEXT, adults INTEGER, children INTEGER, teens INTEGER, babies INTEGER,
-      finalPrice REAL, touristTaxTotal REAL, icalOriginalSummary TEXT, platform TEXT, sourcePlatformKey TEXT, sourceIcalSourceId INTEGER);
-    CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT, phone TEXT);
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, showsPlanningCard INTEGER DEFAULT 0);
-    CREATE TABLE reservation_options (reservationId INTEGER, optionId INTEGER, quantity REAL, totalPrice REAL, offered INTEGER);
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, quantity REAL, totalPrice REAL, offered INTEGER);
-    CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, name TEXT);
-  `);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Le Gîte du Domaine')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName, email, phone) VALUES (1, 'Marie', 'Durand', 'marie@example.com', '+33612345678')").run();
-  db.prepare("INSERT INTO options (id, title) VALUES (6, 'Petit déjeuner'), (8, 'Linge de lit')").run();
-  db.prepare("INSERT INTO resources (id, name) VALUES (2, 'Bain nordique')").run();
-  db.prepare("INSERT INTO ical_sources (id, name) VALUES (5, 'Airbnb')").run();
+  const db = testDb();
+  property(db, { id: 1, name: 'Le Gîte du Domaine' });
+  client(db, { id: 1, firstName: 'Marie', lastName: 'Durand', email: 'marie@example.com', phone: '+33612345678' });
+  option(db, { id: 6, title: 'Petit déjeuner' });
+  option(db, { id: 8, title: 'Linge de lit' });
+  insertRow(db, 'resources', { id: 2, name: 'Bain nordique' });
+  insertRow(db, 'ical_sources', { id: 5, propertyId: 1, name: 'Airbnb', url: 'http://airbnb.test/ical', platformKey: 'airbnb', platformLabel: 'Airbnb' });
   // A site devis (id 99) + its lines.
-  db.prepare(`INSERT INTO reservations (id, kind, devisNumber, clientId, propertyId, startDate, endDate, adults, children, teens, babies, finalPrice, touristTaxTotal)
-    VALUES (99, 'devis', '2026-06-00042', 1, 1, '2026-09-11', '2026-09-14', 2, 0, 0, 0, 348, 12)`).run();
-  db.prepare('INSERT INTO reservation_options (reservationId, optionId, quantity, totalPrice, offered) VALUES (99, 6, 2, 48, 0)').run();
-  db.prepare('INSERT INTO reservation_options (reservationId, optionId, quantity, totalPrice, offered) VALUES (99, 8, 2, 0, 1)').run();
-  db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, quantity, totalPrice, offered) VALUES (99, 2, 1, 30, 0)').run();
+  reservation(db, {
+    id: 99, kind: 'devis', devisNumber: '2026-06-00042', clientId: 1, propertyId: 1, startDate: '2026-09-11', endDate: '2026-09-14',
+    adults: 2, children: 0, teens: 0, babies: 0, finalPrice: 348, touristTaxTotal: 12,
+  });
+  insertRow(db, 'reservation_options', { reservationId: 99, optionId: 6, quantity: 2, totalPrice: 48, offered: 0 });
+  insertRow(db, 'reservation_options', { reservationId: 99, optionId: 8, quantity: 2, totalPrice: 0, offered: 1 });
+  insertRow(db, 'reservation_resources', { reservationId: 99, resourceId: 2, quantity: 1, totalPrice: 30, offered: 0 });
   // An iCal reservation (id 200).
-  db.prepare(`INSERT INTO reservations (id, kind, clientId, propertyId, startDate, endDate, icalOriginalSummary, platform, sourcePlatformKey, sourceIcalSourceId)
-    VALUES (200, 'reservation', 1, 1, '2026-10-01', '2026-10-05', 'Jean (Airbnb)', 'airbnb', 'airbnb', 5)`).run();
+  reservation(db, {
+    id: 200, kind: 'reservation', clientId: 1, propertyId: 1, startDate: '2026-10-01', endDate: '2026-10-05', icalOriginalSummary: 'Jean (Airbnb)',
+    platform: 'airbnb', sourcePlatformKey: 'airbnb', sourceIcalSourceId: 5,
+  });
   return db;
 }
 

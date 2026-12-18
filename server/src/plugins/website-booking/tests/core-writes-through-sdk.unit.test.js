@@ -1,23 +1,14 @@
 // specs/tech/architecture-boundaries.md rule 7 (and rule 5) — the website-booking plugin writes the origin and the attribution of a
-// quote, and resets its legacy `app_settings` columns, through SDK services: the same columns the raw SQL wrote, in the caller's transaction.
+// quote through an SDK service: the same columns the raw SQL wrote, in the caller's transaction.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, insertRow, property, client } = require('../../../tests/testDb');
 const sdk = require('../../sdk');
-const { copyFromAppSettings, resetLegacyColumns } = require('../migrations');
 
 function database() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, requestOrigin TEXT, publicToken TEXT, attributionChannel TEXT, attributionLabel TEXT, attribution TEXT, attributionAt TEXT);
-    INSERT INTO reservations (id) VALUES (1);
-    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, requireTermsAcceptance INTEGER, lastSeenPluginVersion TEXT);
-    INSERT INTO app_settings VALUES (1, 0, '1.2.3');
-    CREATE TABLE plugin_settings (plugin_id TEXT, key TEXT, value TEXT, PRIMARY KEY (plugin_id, key));
-  `);
+  const db = testDb();
+  insertRow(db, 'reservations', { id: 1, propertyId: property(db), clientId: client(db), startDate: '2030-01-01', endDate: '2030-01-04' }); // date-literal-ok: fixture data, never compared with today
   return db;
 }
 
@@ -45,11 +36,3 @@ test('rule 7: the services run inside the caller transaction — a rollback undo
   assert.equal(db.prepare('SELECT requestOrigin FROM reservations WHERE id = 1').get().requestOrigin, null);
 });
 
-test('rule 7: the migration copies the legacy columns and the erasure puts them back through the core', () => {
-  const db = database();
-  copyFromAppSettings(db);
-  assert.deepEqual(db.prepare("SELECT key, value FROM plugin_settings WHERE plugin_id = 'website-booking' ORDER BY key").all(),
-    [{ key: 'lastSeenPluginVersion', value: '1.2.3' }, { key: 'requireTermsAcceptance', value: '0' }]);
-  resetLegacyColumns(db);
-  assert.deepEqual(db.prepare('SELECT requireTermsAcceptance, lastSeenPluginVersion FROM app_settings WHERE id = 1').get(), { requireTermsAcceptance: 1, lastSeenPluginVersion: '' });
-});

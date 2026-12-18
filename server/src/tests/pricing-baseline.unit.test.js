@@ -1,9 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow } = require('./testDb');
 
 // specs/pricing/tariff-recipes.md (former plan step 1) — the regression net for the whole tariff-recipes work.
 // These totals are recorded against the PRE-CHANGE engine and must stay green through every
@@ -17,41 +16,17 @@ const { shimReadViews } = require('./readViewsFixture');
 //    weekly-model fallback must survive for unconfigured seasons).
 
 function createDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 30,
-      depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,
-      defaultCheckIn TEXT DEFAULT '15:00', defaultCheckOut TEXT DEFAULT '10:00',
-      touristTaxPerDayPerPerson REAL DEFAULT 0, touristTaxMode TEXT DEFAULT 'per_day_per_person',
-      touristTaxPercentage REAL DEFAULT 0, touristTaxDepartmentPercentage REAL DEFAULT 0, touristTaxFixedAmount REAL DEFAULT 0,
-      basePriceIncludedGuests INTEGER DEFAULT 0, extraGuestPrice REAL DEFAULT 0);
-    CREATE TABLE pricing_rules (id INTEGER PRIMARY KEY, propertyId INTEGER, label TEXT,
-      pricePerNight REAL DEFAULT 100, pricingMode TEXT DEFAULT 'fixed', progressiveTiers TEXT DEFAULT '[]',
-      dateRanges TEXT DEFAULT '[]', color TEXT DEFAULT '#1976d2', startDate TEXT, endDate TEXT, minNights INTEGER DEFAULT 1);
-    CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, priceType TEXT DEFAULT 'per_stay', price REAL DEFAULT 0,
-      optionProgressiveTiers TEXT DEFAULT '[]', autoOptionType TEXT, autoEnabled INTEGER DEFAULT 0,
-      autoPricingMode TEXT DEFAULT 'fixed', autoFullNightThreshold TEXT);
-    CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, quantity INTEGER DEFAULT 0, price REAL DEFAULT 0,
-      priceType TEXT DEFAULT 'per_stay', isComplex INTEGER DEFAULT 0);
-    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL NOT NULL DEFAULT 10);
-  `);
-  db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
+  const db = testDb();
+  insertRow(db, 'app_settings', { id: 1, vatRate: 10, directDepositEnabled: 1 }); // the hand table lacked the switch (read as on); the real default is 0
   // Property 1 — fixed-mode season + legacy per-stay extra guest above 2.
-  db.prepare("INSERT INTO properties (id, name, basePriceIncludedGuests, extraGuestPrice) VALUES (1, 'Gite fixe', 2, 15)").run();
-  db.prepare(`INSERT INTO pricing_rules (id, propertyId, label, pricePerNight, dateRanges)
-    VALUES (1, 1, 'Annuel', 120, '[{"startDate":"2026-01-01","endDate":"2026-12-31"}]')`).run();
+  insertRow(db, 'properties', { depositEnabled: 1, id: 1, name: 'Gite fixe', basePriceIncludedGuests: 2, extraGuestPrice: 15 });
+  insertRow(db, 'pricing_rules', { id: 1, propertyId: 1, label: 'Annuel', pricePerNight: 120, dateRanges: '[{"startDate":"2026-01-01","endDate":"2026-12-31"}]' });
   // Property 2 — progressive season WITH provided tiers up to night 5.
-  db.prepare("INSERT INTO properties (id, name, basePriceIncludedGuests, extraGuestPrice) VALUES (2, 'Gite progressif', 2, 20)").run();
-  db.prepare(`INSERT INTO pricing_rules (id, propertyId, label, pricePerNight, pricingMode, progressiveTiers, dateRanges)
-    VALUES (2, 2, 'Annuel', 100, 'progressive',
-      '[{"nightNumber":2,"extraNightPrice":80},{"nightNumber":3,"extraNightPrice":70},{"nightNumber":4,"extraNightPrice":60},{"nightNumber":5,"extraNightPrice":50}]',
-      '[{"startDate":"2026-01-01","endDate":"2026-12-31"}]')`).run();
+  insertRow(db, 'properties', { depositEnabled: 1, id: 2, name: 'Gite progressif', basePriceIncludedGuests: 2, extraGuestPrice: 20 });
+  insertRow(db, 'pricing_rules', { id: 2, propertyId: 2, label: 'Annuel', pricePerNight: 100, pricingMode: 'progressive', progressiveTiers: '[{"nightNumber":2,"extraNightPrice":80},{"nightNumber":3,"extraNightPrice":70},{"nightNumber":4,"extraNightPrice":60},{"nightNumber":5,"extraNightPrice":50}]', dateRanges: '[{"startDate":"2026-01-01","endDate":"2026-12-31"}]' });
   // Property 3 — progressive season WITHOUT provided tiers (legacy weekly model at any length).
-  db.prepare("INSERT INTO properties (id, name) VALUES (3, 'Gite hebdo')").run();
-  db.prepare(`INSERT INTO pricing_rules (id, propertyId, label, pricePerNight, pricingMode, dateRanges)
-    VALUES (3, 3, 'Annuel', 100, 'progressive', '[{"startDate":"2026-01-01","endDate":"2026-12-31"}]')`).run();
+  insertRow(db, 'properties', { depositEnabled: 1, id: 3, name: 'Gite hebdo' });
+  insertRow(db, 'pricing_rules', { id: 3, propertyId: 3, label: 'Annuel', pricePerNight: 100, pricingMode: 'progressive', dateRanges: '[{"startDate":"2026-01-01","endDate":"2026-12-31"}]' });
   return db;
 }
 

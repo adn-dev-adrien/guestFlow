@@ -2,38 +2,12 @@
 // the create and the update take a real day from today − 5 years to today + 5 years (400, nothing written);
 // an edited booking keeps its stored day whatever it is.
 const test = require('node:test');
-const { bookingsV2, bookingsV5 } = require('../migrations');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const resourceBookingsModel = require('../bookingsModel');
 const { horizonStart, horizonEnd, PAST_HORIZON_MESSAGE, HORIZON_MESSAGE } = require('../../../shared/stayDates');
 const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
-
-const DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, email TEXT);
-  INSERT INTO clients (id, firstName, lastName, email) VALUES (900, 'Alex', 'Passant', 'alex.passant@example.test');
-  CREATE TABLE resources (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, quantity INTEGER DEFAULT 1, price REAL DEFAULT 0,
-    priceType TEXT DEFAULT 'per_stay', turnoverMinutes INTEGER DEFAULT 0, minimumUsageMinutes INTEGER DEFAULT 0,
-    slotDuration INTEGER DEFAULT 60, isComplex INTEGER DEFAULT 0, openTime TEXT DEFAULT '08:00',
-    closeTime TEXT DEFAULT '22:00', openDays TEXT DEFAULT '[0,1,2,3,4,5,6]',
-    showsPlanningCard INTEGER DEFAULT 0, hourlyEveningStart TEXT, hourlyEveningRate REAL DEFAULT 0,
-    hourlyExternalDayRate REAL DEFAULT 0, hourlyExternalEveningRate REAL DEFAULT 0
-  );
-  CREATE TABLE property_resource_prices (
-    propertyId INTEGER NOT NULL, resourceId INTEGER NOT NULL, price REAL DEFAULT 0, freeMinutes INTEGER DEFAULT 0,
-    PRIMARY KEY (propertyId, resourceId)
-  );
-  CREATE TABLE resource_bookings (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, resourceId INTEGER NOT NULL, reservationId INTEGER, clientId INTEGER,
-    clientName TEXT, clientPhone TEXT, propertyId INTEGER, date TEXT, startTime TEXT, endTime TEXT,
-    notes TEXT DEFAULT '', totalPrice REAL DEFAULT 0, paid INTEGER DEFAULT 0,
-    createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT DEFAULT (datetime('now'))
-  );
-`;
+const { testDb, client, insertRow } = require('../../../tests/testDb');
 
 const S = horizonStart();
 const H = horizonEnd();
@@ -41,12 +15,10 @@ const before = addDaysToIsoDate(S, -1);
 const after = addDaysToIsoDate(H, 1);
 
 function fresh({ now } = {}) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  bookingsV2(db);
-  bookingsV5(db);
-  const resourceId = Number(db.prepare("INSERT INTO resources (name, price, priceType) VALUES ('Spa', 60, 'per_hour')").run().lastInsertRowid);
+  const db = testDb({ plugins: ['hourly-resources'] });
+  client(db, { id: 900, firstName: 'Alex', lastName: 'Passant', email: 'alex.passant@example.test' });
+  // The opening hours the old hand table defaulted to, written out: the real defaults are not these.
+  const resourceId = insertRow(db, 'resources', { name: 'Spa', price: 60, priceType: 'per_hour', quantity: 1, turnoverMinutes: 0, minimumUsageMinutes: 0, slotDuration: 60, isComplex: 0, openTime: '08:00', closeTime: '22:00', openDays: '[0,1,2,3,4,5,6]', showsPlanningCard: 0, hourlyEveningRate: 0, hourlyExternalDayRate: 0, hourlyExternalEveningRate: 0 });
   return { db, model: resourceBookingsModel.create(db, now ? { now } : {}), resourceId };
 }
 

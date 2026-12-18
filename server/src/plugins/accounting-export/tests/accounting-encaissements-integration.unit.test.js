@@ -3,12 +3,11 @@ process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { create: createAccountingModel } = require('../accountingModel');
 const { create: createAccountingController } = require('../controller');
 const { entryToStructured } = require('../accountingExport');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, settings, property, client, option, insertRow } = require('../../../tests/testDb');
 
 const round2 = (n) => Math.round(Number(n) * 100) / 100;
 
@@ -24,62 +23,14 @@ const round2 = (n) => Math.round(Number(n) * 100) / 100;
 // exercise the end-to-end path the prod bug took.
 
 function createDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
-      id INTEGER PRIMARY KEY, name TEXT NOT NULL,
-      depositPercent REAL DEFAULT 30, depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,
-      defaultCheckIn TEXT DEFAULT '15:00', defaultCheckOut TEXT DEFAULT '10:00',
-      touristTaxPerDayPerPerson REAL DEFAULT 0, touristTaxMode TEXT DEFAULT 'per_day_per_person',
-      touristTaxPercentage REAL DEFAULT 0, touristTaxDepartmentPercentage REAL DEFAULT 0, touristTaxFixedAmount REAL DEFAULT 0,
-      basePriceIncludedGuests INTEGER DEFAULT 0, extraGuestPrice REAL DEFAULT 0
-    );
-    CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-    CREATE TABLE pricing_rules (
-      id INTEGER PRIMARY KEY, propertyId INTEGER NOT NULL, label TEXT DEFAULT 'Standard',
-      pricePerNight REAL NOT NULL DEFAULT 100, pricingMode TEXT NOT NULL DEFAULT 'fixed',
-      progressiveTiers TEXT NOT NULL DEFAULT '[]', dateRanges TEXT NOT NULL DEFAULT '[]',
-      color TEXT NOT NULL DEFAULT '#1976d2', startDate TEXT, endDate TEXT, minNights INTEGER DEFAULT 1
-    );
-    CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, priceType TEXT, price REAL, optionProgressiveTiers TEXT DEFAULT '[]', autoOptionType TEXT, autoEnabled INTEGER DEFAULT 0, autoPricingMode TEXT DEFAULT 'fixed', autoFullNightThreshold TEXT);
-    CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, quantity INTEGER, price REAL, priceType TEXT, isComplex INTEGER DEFAULT 0, propertyIds TEXT DEFAULT '[]');
-    CREATE TABLE property_resource_prices (propertyId INTEGER, resourceId INTEGER, price REAL, freeMinutes INTEGER DEFAULT 0, PRIMARY KEY (propertyId, resourceId));
-    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL NOT NULL DEFAULT 10);
-    CREATE TABLE reservations (
-      id INTEGER PRIMARY KEY, propertyId INTEGER, clientId INTEGER, kind TEXT DEFAULT 'reservation',
-      startDate TEXT, endDate TEXT, checkInTime TEXT DEFAULT '15:00', checkOutTime TEXT DEFAULT '10:00',
-      adults INTEGER DEFAULT 2, children INTEGER DEFAULT 0, teens INTEGER DEFAULT 0, babies INTEGER DEFAULT 0,
-      platform TEXT DEFAULT 'direct', discountPercent REAL DEFAULT 0, customPrice REAL,
-      depositAmount REAL DEFAULT 0, depositPaid INTEGER DEFAULT 0, depositPaidDate TEXT,
-      balanceAmount REAL DEFAULT 0, balancePaid INTEGER DEFAULT 0, balancePaidDate TEXT,
-      complementAmount REAL DEFAULT 0, complementPaid INTEGER DEFAULT 0, complementPaidDate TEXT,
-      complementPaidCash INTEGER DEFAULT 0,
-      depositPaidCash INTEGER NOT NULL DEFAULT 0, balancePaidCash INTEGER NOT NULL DEFAULT 0,
-      arrivalPaymentGroup TEXT,
-      endOfStayComplementAmount REAL DEFAULT 0, endOfStayComplementPaid INTEGER DEFAULT 0,
-      endOfStayComplementPaidDate TEXT, endOfStayComplementPaidCash INTEGER DEFAULT 0,
-      endOfStayComplementDetail TEXT, arrivalExtrasBaseline TEXT, midStaySettledNotes TEXT,
-      finalPrice REAL DEFAULT 0, clientGrossAmount REAL, platformCommissionAmount REAL, acompteCommissionAmount REAL,
-      totalPrice REAL DEFAULT 0, touristTaxTotal REAL DEFAULT 0, touristTaxRate REAL DEFAULT 0,
-      touristTaxInComplement INTEGER DEFAULT 0, extraGuestSurchargeOffered INTEGER DEFAULT 0,
-      accommodationAcompteContribTtc REAL, accommodationSoldeContribTtc REAL,
-      touristTaxAcompteContribTtc REAL, touristTaxSoldeContribTtc REAL
-    );
-    CREATE TABLE reservation_options (reservationId INTEGER, optionId INTEGER, quantity REAL, billedUnits REAL, unitPrice REAL, priceType TEXT, totalPrice REAL DEFAULT 0, offered INTEGER DEFAULT 0, inComplement INTEGER DEFAULT 0, acompteContribTtc REAL, soldeContribTtc REAL, PRIMARY KEY (reservationId, optionId));
-    CREATE TABLE reservation_custom_options (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, description TEXT, amount REAL, offered INTEGER DEFAULT 0, sortOrder INTEGER DEFAULT 0, inComplement INTEGER DEFAULT 0, acompteContribTtc REAL, soldeContribTtc REAL);
-    CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, quantity REAL, billedUnits REAL, unitPrice REAL, priceType TEXT, totalPrice REAL DEFAULT 0, offered INTEGER DEFAULT 0, inComplement INTEGER DEFAULT 0, acompteContribTtc REAL, soldeContribTtc REAL, PRIMARY KEY (reservationId, resourceId));
-    CREATE TABLE reservation_nights (reservationId INTEGER, date TEXT, seasonLabel TEXT, pricingMode TEXT, price REAL, PRIMARY KEY (reservationId, date));
-    CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, propertyId INTEGER, platformKey TEXT, collectsTouristTax INTEGER DEFAULT 1);
-  `);
-  db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Le Petit Gîte')").run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (2, 'La Maison du Lac')").run();
-  db.prepare('INSERT INTO pricing_rules (id, propertyId) VALUES (1, 1)').run();
-  db.prepare('INSERT INTO pricing_rules (id, propertyId) VALUES (2, 2)').run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (2, 'Alice', 'Martin')").run();
+  const db = testDb();
+  settings(db, { vatRate: 10 });
+  property(db, { id: 1, name: 'Le Petit Gîte' });
+  property(db, { id: 2, name: 'La Maison du Lac' });
+  insertRow(db, 'pricing_rules', { id: 1, propertyId: 1 });
+  insertRow(db, 'pricing_rules', { id: 2, propertyId: 2 });
+  client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' });
+  client(db, { id: 2, firstName: 'Alice', lastName: 'Martin' });
   return db;
 }
 
@@ -439,6 +390,7 @@ test('cash end-of-stay complement is excluded from accounting', () => {
 // Arrival complement = a « Ménage » line of 30 €, collected at check-in. During the stay the guest
 // takes a 12 € breakfast, billed in the end-of-stay complement.
 function insertMidStaySale(db) {
+  option(db, { id: 9 });
   const id = insertReservation(db, {
     finalPrice: 212, totalPrice: 212,
     depositAmount: 60, depositPaid: 1, depositPaidDate: '2026-08-15',

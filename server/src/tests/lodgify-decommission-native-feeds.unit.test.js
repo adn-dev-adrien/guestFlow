@@ -3,7 +3,6 @@
 // (rules 1-4, 2bis) and the export tombstones (rule 7).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
 const { globalFetch } = require('./icalFetchFixture');
@@ -12,60 +11,13 @@ const { classifyBookingEvent } = require('../domains/calendar/utils/icalBookingE
 const notificationService = require('../domains/emails/utils/notificationService');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, property, reservation } = require('./testDb');
 
 // Every stay hangs on a day 246 days out (specs/tech/server-test-isolation.md rule 6): `day(n)` is n days after it,
 // `compact(n)` the same day as an iCal DATE.
 const FIRST = addDaysToIsoDate(todayIso(), 246);
 const day = (n) => addDaysToIsoDate(FIRST, n);
 const compact = (n) => day(n).replace(/-/g, '');
-
-const DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, defaultCheckIn TEXT, defaultCheckOut TEXT, defaultCautionAmount REAL);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, notes TEXT);
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, clientId INTEGER,
-    startDate TEXT, endDate TEXT, adults INTEGER, children INTEGER, teens INTEGER, babies INTEGER,
-    singleBeds INTEGER, doubleBeds INTEGER, babyBeds INTEGER, checkInTime TEXT, checkOutTime TEXT,
-    platform TEXT, totalPrice REAL, discountPercent REAL, finalPrice REAL,
-    depositAmount REAL, depositDueDate TEXT, depositPaid INTEGER,
-    balanceAmount REAL, balanceDueDate TEXT, balancePaid INTEGER,
-    sourceType TEXT, sourcePlatformKey TEXT, sourceIcalSourceId INTEGER, sourceIcalEventUid TEXT, icalSyncLocked INTEGER,
-    notes TEXT, cautionAmount REAL, icalOriginalSummary TEXT, updatedAt TEXT,
-    kind TEXT NOT NULL DEFAULT 'reservation', bookingConflictAt TEXT
-  );
-  CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, propertyId INTEGER, name TEXT, url TEXT, isActive INTEGER DEFAULT 1, platformKey TEXT, platformLabel TEXT, emptyFeedStreak INTEGER NOT NULL DEFAULT 0);
-  CREATE TABLE ical_import_events (
-    sourceId INTEGER, eventUid TEXT, reservationId INTEGER, eventHash TEXT,
-    startDate TEXT, endDate TEXT, summaryNormalized TEXT, lastSeenAt TEXT,
-    UNIQUE(sourceId, eventUid)
-  );
-  CREATE TABLE reservation_history (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, eventType TEXT, changedFields TEXT);
-  CREATE TABLE ical_date_drift_alerts (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL,
-    previousStartDate TEXT NOT NULL, previousEndDate TEXT NOT NULL, newStartDate TEXT NOT NULL, newEndDate TEXT NOT NULL,
-    detectedAt TEXT NOT NULL DEFAULT (datetime('now')), acknowledgedAt TEXT, outcome TEXT
-  );
-  CREATE TABLE ical_cancellation_alerts (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, sourceId INTEGER NOT NULL, eventUid TEXT NOT NULL,
-    detectedAt TEXT NOT NULL DEFAULT (datetime('now')), acknowledgedAt TEXT, outcome TEXT
-  );
-  CREATE TABLE establishment_closures (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER,
-    label TEXT NOT NULL DEFAULT 'Fermeture établissement',
-    startDate TEXT NOT NULL, endDate TEXT NOT NULL,
-    createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT DEFAULT (datetime('now'))
-  );
-  CREATE TABLE ical_export_ranges (propertyId INTEGER NOT NULL, startDate TEXT NOT NULL, endDate TEXT NOT NULL, sourceIcalSourceId INTEGER, PRIMARY KEY (propertyId, startDate, endDate));
-  CREATE TABLE ical_export_tombstones (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER NOT NULL, startDate TEXT NOT NULL, endDate TEXT NOT NULL,
-    removedAt TEXT NOT NULL DEFAULT (datetime('now')), sourceIcalSourceId INTEGER
-  );
-  CREATE TABLE ical_superseded_events (
-    sourceId INTEGER NOT NULL, eventUid TEXT NOT NULL, reservationId INTEGER NOT NULL, supersededBySourceId INTEGER NOT NULL,
-    createdAt TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (sourceId, eventUid)
-  );
-`;
 
 const LODGIFY = { id: 1, propertyId: 1, url: 'http://lodgify/ical', platformKey: 'lodgify', platformLabel: 'Lodgify', name: 'Lodgify' };
 const BOOKING = { id: 2, propertyId: 1, url: 'http://booking/ical', platformKey: 'booking', platformLabel: 'Booking', name: 'Booking' };
@@ -84,10 +36,8 @@ function stubFetch(events) { global.fetch = async () => ({ ok: true, text: async
 const closed = (uid, start, end) => ({ uid, start, end, summary: 'CLOSED - Not available' });
 
 function fresh() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare("INSERT INTO properties (id, name, defaultCheckIn, defaultCheckOut, defaultCautionAmount) VALUES (1, 'Gite', '15:00', '10:00', 0)").run();
+  const db = testDb();
+  property(db, { id: 1, name: 'Gite', defaultCheckIn: '15:00', defaultCheckOut: '10:00', defaultCautionAmount: 0 });
   const insertSource = db.prepare('INSERT INTO ical_sources (id, propertyId, name, url, platformKey, platformLabel) VALUES (?, 1, ?, ?, ?, ?)');
   for (const s of [LODGIFY, BOOKING, GREENGO, AIRBNB]) insertSource.run(s.id, s.name, s.url, s.platformKey, s.platformLabel);
   return { db, model: propertyIcalModel.buildModel(db, { fetchImpl: globalFetch }) };
@@ -146,7 +96,7 @@ test('rule 6 (amended 2026-10-28) — a Booking block over a GreenGo stay and a 
   const { db, model } = fresh();
   stubFetch([{ uid: 'G1', start: compact(0), end: compact(2), summary: 'Jean Dupont' }]);
   await model.syncSource(GREENGO);
-  db.prepare("INSERT INTO reservations (propertyId, startDate, endDate, platform, sourceType) VALUES (1, ?, ?, 'direct', 'manual')").run(day(2), day(5));
+  reservation(db, { propertyId: 1, startDate: day(2), endDate: day(5), platform: 'direct', sourceType: 'manual' });
   stubFetch([closed('B-merged', compact(0), compact(5))]);
   const r = await model.syncSource(BOOKING);
   assert.equal(r.createdCount, 1);
@@ -204,7 +154,7 @@ test('rule 4bis — a cancelled Booking stay never hands its fiche to a new one 
 test('rule 7 — a stay that just left the export still covers the dates (conflict flag); after 72 h it does not', async () => {
   const { db, model } = fresh();
   const ranges = icalExportRangesModel.create(db);
-  db.prepare("INSERT INTO reservations (id, propertyId, startDate, endDate, platform, sourceType) VALUES (50, 1, ?, ?, 'Greengo', 'manual')").run(day(6), day(8));
+  reservation(db, { id: 50, propertyId: 1, startDate: day(6), endDate: day(8), platform: 'Greengo', sourceType: 'manual' });
   ranges.refresh(1); // the feed was served with this stay in it
   db.prepare('DELETE FROM reservations WHERE id = 50').run(); // cancelled in GuestFlow
 
@@ -224,7 +174,8 @@ test('rule 7 — a stay that just left the export still covers the dates (confli
 test('rule 7 — refresh writes one tombstone per range that left the export; purge drops them after 7 days', () => {
   const { db } = fresh();
   const ranges = icalExportRangesModel.create(db);
-  db.prepare("INSERT INTO reservations (id, propertyId, startDate, endDate, platform) VALUES (60, 1, ?, ?, 'Airbnb'), (61, 1, ?, ?, 'Airbnb')").run(day(29), day(32), day(38), day(40));
+  reservation(db, { id: 60, propertyId: 1, startDate: day(29), endDate: day(32), platform: 'Airbnb' });
+  reservation(db, { id: 61, propertyId: 1, startDate: day(38), endDate: day(40), platform: 'Airbnb' });
   assert.equal(ranges.refresh(1), 0);
   db.prepare('UPDATE reservations SET startDate = ? WHERE id = 60').run(day(30)); // moved
   db.prepare("UPDATE reservations SET kind = 'cancelled' WHERE id = 61").run(); // cancelled
@@ -308,8 +259,8 @@ test('rule 1 — a GreenGo stay on the same dates is never taken over by Booking
 
 test('rule 1 — two candidates on the same dates: no takeover, the data is already ambiguous', async () => {
   const { db, model } = fresh();
-  db.prepare(`INSERT INTO reservations (propertyId, startDate, endDate, platform, sourceType, sourceIcalSourceId)
-    VALUES (1, ?, ?, 'Airbnb', 'ical', 1), (1, ?, ?, 'Airbnb', 'ical', 3)`).run(day(0), day(3), day(0), day(3));
+  reservation(db, { propertyId: 1, startDate: day(0), endDate: day(3), platform: 'Airbnb', sourceType: 'ical', sourceIcalSourceId: 1 });
+  reservation(db, { propertyId: 1, startDate: day(0), endDate: day(3), platform: 'Airbnb', sourceType: 'ical', sourceIcalSourceId: 3 });
   stubFetch([{ uid: 'A-native', start: compact(0), end: compact(3), summary: 'Reserved' }]);
   const r = await model.syncSource(AIRBNB);
   assert.equal(r.takenOverCount, 0);
@@ -319,9 +270,6 @@ test('rule 1 — two candidates on the same dates: no takeover, the data is alre
 
 test('rule 13 — the recorded sync message and counts name the conflicts', async () => {
   const { db, model } = fresh();
-  db.exec(`ALTER TABLE ical_sources ADD COLUMN lastSyncAt TEXT; ALTER TABLE ical_sources ADD COLUMN lastSyncStatus TEXT;
-    ALTER TABLE ical_sources ADD COLUMN lastSyncMessage TEXT; ALTER TABLE ical_sources ADD COLUMN lastSyncCounts TEXT;
-    ALTER TABLE ical_sources ADD COLUMN lastImportedCount INTEGER; ALTER TABLE ical_sources ADD COLUMN updatedAt TEXT;`);
   stubFetch([{ uid: 'G1', start: compact(0), end: compact(3), summary: 'Jean Dupont' }]);
   await model.syncSource(GREENGO);
   stubFetch([closed('B-echo', compact(0), compact(3))]);

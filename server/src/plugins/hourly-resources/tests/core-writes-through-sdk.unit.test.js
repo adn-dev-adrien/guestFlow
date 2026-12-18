@@ -6,13 +6,22 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const sdk = require('../../sdk');
+const { testDb, reservation, insertRow } = require('../../../tests/testDb');
 
 function database({ lines = true } = {}) {
-  const db = new Database(':memory:');
-  db.exec(lines
-    ? "CREATE TABLE reservation_resources (lineId INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, resourceId INTEGER, sessions TEXT)"
-    : 'CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, sessions TEXT)');
-  const insert = db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, sessions) VALUES (?, ?, ?)');
+  let db;
+  if (lines) {
+    db = testDb();
+    reservation(db, { id: 1 });
+    [5, 6].forEach((id) => insertRow(db, 'resources', { id, name: `Ressource ${id}` }));
+  } else {
+    // legacy schema: the « without line ids » case is an older reservation_resources that has no lineId column
+    db = new Database(':memory:');
+    db.exec('CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, sessions TEXT)');
+  }
+  // The real table carries a stable `lineId` the writes order by (the old hand table numbered its rows itself).
+  let lineId = 0;
+  const insert = { run: (reservationId, resourceId, sessions) => insertRow(db, 'reservation_resources', { ...(lines ? { lineId: (lineId += 1) } : {}), reservationId, resourceId, sessions }) };
   insert.run(1, 5, '[{"date":"2026-12-20","start":"18:00"}]'); // date-literal-ok: fixture data written and read back, never compared with today
   insert.run(1, 5, '[{"date":"2026-12-21","start":"18:00"}]'); // date-literal-ok: fixture data written and read back, never compared with today
   insert.run(1, 6, '[{"date":"2026-12-22","start":"10:00"}]'); // date-literal-ok: fixture data written and read back, never compared with today

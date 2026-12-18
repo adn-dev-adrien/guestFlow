@@ -155,6 +155,7 @@ export function useFicheDerived(ctx) {
     // specs/sas/adjustable-complement-amounts.md §3.2 — the operator's complement rides every quote and
     // every save, so the preview, the fiche total and the stored amount can never disagree.
     complementAmountOverride: form.complementAmountOverride === '' ? null : Number(form.complementAmountOverride),
+    complementTypedAmount: form.complementTypedAmount ?? null,
     depositDisabled: Boolean(form.depositDisabled),
     // specs/sas/force-extras-complement-on-platform.md §3 rule 4: on non-direct platforms, every
     // extras line is routed to the Complément server-side at save. We mirror that bit here
@@ -217,7 +218,7 @@ export function useFicheDerived(ctx) {
     // specs/tourist-tax/tourist-tax-matches-the-office-calculation.md — `refreshTouristTax` MUST be a dependency:
     // « Recalculer » flips it (via `touristTaxRefreshRequested`), and without it here the memo
     // stays stale, the live-preview effect never re-fires, and the tax only recomputes after a save.
-  }), [selectedProp, form.startDate, form.endDate, form.checkInTime, form.checkOutTime, form.adults, form.children, form.teens, form.babies, form.babyBeds, form.extraGuestSurchargeOffered, form.discountPercent, form.discountTarget, form.stayDiscountMode, form.stayDiscountValue, form.stayDiscountLabel, form.customPrice, form.depositPaid, form.balancePaid, form.depositAmount, form.balanceAmount, form.depositAmountOverride, form.complementAmountOverride, form.selectedOptions, form.laterOptions, form.laterResources, form.customOptions, form.selectedResources, propertyOptions, offeredOptionIds, form.platform, form.depositDisabled, form.touristTaxInComplement, form.autoOptionsInComplement, form.platformCommissionAmount, form.acompteCommissionAmount, form.platformGrossAmount, form.platformOptionsAmount, form.platformTouristTaxAmount, form.quoteInstallmentsOffered, form.quoteInstallmentsCount, refreshTouristTax, pluginDrafts]);
+  }), [selectedProp, form.startDate, form.endDate, form.checkInTime, form.checkOutTime, form.adults, form.children, form.teens, form.babies, form.babyBeds, form.extraGuestSurchargeOffered, form.discountPercent, form.discountTarget, form.stayDiscountMode, form.stayDiscountValue, form.stayDiscountLabel, form.customPrice, form.depositPaid, form.balancePaid, form.depositAmount, form.balanceAmount, form.depositAmountOverride, form.complementAmountOverride, form.complementTypedAmount, form.selectedOptions, form.laterOptions, form.laterResources, form.customOptions, form.selectedResources, propertyOptions, offeredOptionIds, form.platform, form.depositDisabled, form.touristTaxInComplement, form.autoOptionsInComplement, form.platformCommissionAmount, form.acompteCommissionAmount, form.platformGrossAmount, form.platformOptionsAmount, form.platformTouristTaxAmount, form.quoteInstallmentsOffered, form.quoteInstallmentsCount, refreshTouristTax, pluginDrafts]);
   // The clean baseline of the unsaved-changes guard, derived in the render that needs it — never in an effect,
   // which would leave a render comparing the quoted form with no baseline (a flash of « modified »).
   // For an existing record it is the form AS LOADED, with what the quote writes into it once the quote is

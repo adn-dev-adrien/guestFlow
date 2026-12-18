@@ -560,7 +560,7 @@ being on the preload's lists fails the run once the suite executes the read (rul
    locally) and `fiche-preview-save-matrix` (one seed per platform × moment instead of per gesture: the same 298 saved
    and 120 refused cells, 13.0 → 6.7 s). The same round found the larger cause in the application, not in the tests:
    one fiche save prepared `SELECT * FROM reservations WHERE id = ?` dozens of times, fixed by the handle-wide
-   statement cache of specs/pricing/pricing-components.md rule 48 (reading of 2026-11-18).
+   statement cache of specs/pricing/pricing-components.md rule 48 (reading of 2026-11-18). Amended 2026-12-18 (specs/tech/tests-on-the-full-schema.md rule 6): « build once, open a copy per case » is what `server/src/tests/testDb.js` does for every file (a template cached on disk by content hash, a private in-memory copy per call); a file following this rule by hand moves to `testDb()` when its lot comes.
 23. **A client test acts only on a dialog that is ready; the code a dialog waits for arrives late in every suite** (added
    2026-11-18, loop t22 A22-1). `ResourceArrivalDialog.invoiceable` failed once in a shuffled run: it clicked the footer's
    « Créer la facture » as soon as it was drawn, while the dialog still waited for the four SDK sale blocks' code
@@ -598,11 +598,12 @@ being on the preload's lists fails the run once the suite executes the read (rul
    `DB_PATH=suite.db` no longer makes its files share one file (plugin-removal-resilience rule 18, amended). *Why four
    and not Node's default* (available cores − 1): a GitHub runner has 4 vCPU, and the developer's machine is shared with
    other sessions and services, so the number of test processes stays bounded and the same everywhere. The shards of
-   rule 19 and of the release (self-update rule 52) keep running `npm test`, each four files at a time. What a test file
+   rule 19 and of the release (self-update rule 52) keep running `npm test`, each four files at a time. **Amended 2026-12-18:** `npm run verify` (local proof) runs the whole suite as one run at **eight** files at a time (`GUESTFLOW_TEST_CONCURRENCY=8`, read by `run-test-shard.mjs`, which replaces the package's `--test-concurrency=4`; `npm test` and the GitHub shards keep four, pinned by `server-suite-concurrency.unit.test.js`). The Mac has 14 cores, not 4, and verify never uses more than 8 at once. Measured on the full suite (20 632 tests, 0 failures at every setting; the machine was shared, load 33-70, so the numbers are indicative): 4 → 287 s, 8 → 167 s and 241 s, 12 → 140 s and 176 s. Eight was kept over twelve to leave cores to the other sessions; no test failed or timed out at 8 or 12 while it passed at 4. The two sequential shards (two Node starts) became one run. What a test file
    may not do, since another file runs beside it: listen on a fixed port, or write a fixed path outside its own temp
    root (none did on 2026-11-23). Deleting the 491 files whose coverage another file already holds was measured and
    refused: it saves 184 s and loses rule checks (`options-negative-price` is the only test that a negative price is
    refused, although every line it runs is run elsewhere).
+   Amended 2026-12-18 (specs/tech/tests-on-the-full-schema.md rule 6): « write a fixed path outside its own temp root » has one exception, the template cache `server/node_modules/.cache/guestflow-test-db/` (content-keyed file names, written to a temp name then `rename`d, identical bytes for every writer).
 25. **A test's premise never rests on the real date** (loop r2 RR2-2, 2026-11-28). A suite on a fixture clock asks for dates derived from
     that clock (`shop.clock.at`), never `Date.now()` (the English-answers voucher test turned red for ever after 2027-02-02); two stays meant to
     fall in different months are anchored on a month (`first of the month of today + 480`, then +5 and +45 days), not on `today + N` (the

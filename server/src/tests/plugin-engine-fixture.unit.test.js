@@ -5,7 +5,6 @@ const { listenLocal } = require('./listenLocal');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
-const Database = require('better-sqlite3');
 
 const { skipWithoutAnyPlugin } = require('../plugins/sdk/testing');
 const loader = require('../plugins/loader');
@@ -15,6 +14,7 @@ const { buildModel: buildPluginSettingsModel } = require('../domains/settings/mo
 const { createController } = require('../plugins/hostSupport/pluginsController');
 const { ensurePluginsTable, ensurePluginSettingsTable } = require('../plugins/hostSupport/pluginsSchema');
 const { isEncrypted } = require('../domains/settings/utils/encryption');
+const { testDb, insertRow } = require('./testDb');
 
 const ID = 'engine-fixture';
 const ran = [];
@@ -35,13 +35,7 @@ const fixture = {
 };
 
 function boot({ active = true, installed = true } = {}) {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')));
-    CREATE TABLE payment_links (id INTEGER PRIMARY KEY, status TEXT NOT NULL);
-    CREATE TABLE users (id INTEGER PRIMARY KEY, isActive INTEGER DEFAULT 1);
-    CREATE TABLE user_roles (userId INTEGER, role TEXT, PRIMARY KEY (userId, role));
-  `);
+  const db = testDb();
   ensurePluginsTable(db);
   ensurePluginSettingsTable(db);
   const plugins = buildPluginsModel(db);
@@ -212,7 +206,7 @@ test('rule 5: a secret setting is encrypted at rest and only reads back as <key>
 
 test('rule 5: an erasure drops the module’s tables and settings, and the row goes', () => {
   const { plugins, settingsModel, db } = boot();
-  db.prepare("INSERT INTO engine_fixture_rows (x) VALUES ('a')").run();
+  insertRow(db, 'engine_fixture_rows', { x: 'a' });
   settingsModel.set(ID, 'label', 'kept until erased', { secret: false });
   const controller = createController(plugins, { registry, db: () => db, settingsModel: () => settingsModel });
   const res = fakeRes();

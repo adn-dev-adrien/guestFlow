@@ -9,24 +9,9 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const icalModel = require('../domains/calendar/models/icalModel');
-const { shimReadViews } = require('./readViewsFixture');
-
-const DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT);
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-    propertyId INTEGER, clientId INTEGER, startDate TEXT, endDate TEXT, platform TEXT, adults INTEGER, children INTEGER
-  );
-  CREATE TABLE ical_tokens (propertyId INTEGER, token TEXT);
-  CREATE TABLE establishment_closures (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, label TEXT, startDate TEXT, endDate TEXT,
-    createdAt TEXT, updatedAt TEXT
-  );
-`;
+const { testDb, property, client, reservation } = require('./testDb');
 
 const GRANJA = 1;
 const ESTIVA = 2;
@@ -42,15 +27,11 @@ function compact(isoDate) {
 }
 
 function freshModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare("INSERT INTO properties (id, name) VALUES (?, 'La Granja'), (?, 'L''Estiva')").run(GRANJA, ESTIVA);
-  db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Marie', 'Vasseur', 'm.vasseur@example.fr')").run();
-  db.prepare(`
-    INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, platform, adults, children)
-    VALUES ('reservation', ?, 1, ?, ?, 'booking', 2, 0)
-  `).run(GRANJA, day(20), day(24));
+  const db = testDb();
+  property(db, { id: GRANJA, name: 'La Granja' });
+  property(db, { id: ESTIVA, name: "L'Estiva" });
+  client(db, { id: 1, firstName: 'Marie', lastName: 'Vasseur', email: 'm.vasseur@example.fr' });
+  reservation(db, { kind: 'reservation', propertyId: GRANJA, clientId: 1, startDate: day(20), endDate: day(24), platform: 'booking', adults: 2, children: 0 });
   return { db, model: icalModel.buildModel(db) };
 }
 

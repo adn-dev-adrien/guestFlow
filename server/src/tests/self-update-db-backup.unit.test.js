@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const Database = require('better-sqlite3');
 
-const { createPreUpdateBackup, rotateBackups, listBackups, backupFileName } = require('../db/dbBackup');
+const { createPreUpdateBackup, rotateBackups, backupFileName } = require('../db/dbBackup');
 
 // specs/hosting/self-update-and-releases.md §3.D rule 26.
 //
@@ -22,6 +22,7 @@ function seedWalDatabase(dir) {
   const dbFile = path.join(dir, 'guestflow.db');
   const db = new Database(dbFile);
   db.pragma('journal_mode = WAL');
+  // legacy schema: a throwaway file database; only the WAL content matters, not the GuestFlow tables
   db.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY, name TEXT)');
   const insert = db.prepare('INSERT INTO reservations (name) VALUES (?)');
   for (let i = 0; i < 25; i += 1) insert.run(`client ${i}`);
@@ -100,19 +101,5 @@ test('rotation keeps the newest backups and never throws on a missing directory'
   ], 'files that are not pre-update backups are left alone');
 
   assert.deepEqual(rotateBackups(path.join(dir, 'nope'), 3), []);
-  fs.rmSync(dir, { recursive: true, force: true });
-});
-
-test('listBackups reports newest first with size and date', () => {
-  const dir = tmpDir();
-  const backupsDir = path.join(dir, 'backups');
-  fs.mkdirSync(backupsDir, { recursive: true });
-  fs.writeFileSync(path.join(backupsDir, 'guestflow-pre-v1.0.0-20260101-000000.db'), 'a');
-  fs.writeFileSync(path.join(backupsDir, 'guestflow-pre-v1.1.0-20260201-000000.db'), 'bb');
-  const listed = listBackups(backupsDir);
-  assert.equal(listed[0].name, 'guestflow-pre-v1.1.0-20260201-000000.db');
-  assert.equal(listed[0].size, 2);
-  assert.ok(listed[0].createdAt);
-  assert.deepEqual(listBackups(path.join(dir, 'nope')), []);
   fs.rmSync(dir, { recursive: true, force: true });
 });

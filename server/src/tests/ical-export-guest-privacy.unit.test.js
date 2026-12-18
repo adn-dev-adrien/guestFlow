@@ -2,31 +2,17 @@
 // dates and nothing about the guest: every platform subscribed to it reads it.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const icalModel = require('../domains/calendar/models/icalModel');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, property, client, reservation } = require('./testDb');
 
 function freshModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT, phone TEXT);
-    CREATE TABLE reservations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation', propertyId INTEGER, clientId INTEGER,
-      startDate TEXT, endDate TEXT, platform TEXT, adults INTEGER, children INTEGER, notes TEXT
-    );
-    CREATE TABLE ical_tokens (propertyId INTEGER, token TEXT);
-    CREATE TABLE establishment_closures (id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, label TEXT,
-      startDate TEXT, endDate TEXT, createdAt TEXT, updatedAt TEXT);
-    INSERT INTO properties (id, name) VALUES (1, 'La Granja');
-    INSERT INTO clients VALUES (1, 'Marie', 'Vasseur', 'm.vasseur@example.fr', '+33612345678'),
-                               (2, 'Hugo', 'Lambert', 'hugo.lambert@guest.booking.com', NULL);
-    INSERT INTO reservations (propertyId, clientId, startDate, endDate, platform, adults, children, notes) VALUES
-      (1, 1, '2027-07-10', '2027-07-13', 'Airbnb', 4, 2, 'Code portail 1234'),
-      (1, 2, '2027-08-01', '2027-08-05', 'Booking', 2, 0, '');
-  `);
+  const db = testDb();
+  property(db, { id: 1, name: 'La Granja' });
+  client(db, { id: 1, firstName: 'Marie', lastName: 'Vasseur', email: 'm.vasseur@example.fr', phone: '+33612345678' });
+  client(db, { id: 2, firstName: 'Hugo', lastName: 'Lambert', email: 'hugo.lambert@guest.booking.com', phone: null });
+  reservation(db, { propertyId: 1, clientId: 1, startDate: '2027-07-10', endDate: '2027-07-13', platform: 'Airbnb', adults: 4, children: 2, notes: 'Code portail 1234' });
+  reservation(db, { propertyId: 1, clientId: 2, startDate: '2027-08-01', endDate: '2027-08-05', platform: 'Booking', adults: 2, children: 0, notes: '' });
   return icalModel.buildModel(db);
 }
 

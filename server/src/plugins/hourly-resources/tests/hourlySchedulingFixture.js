@@ -3,12 +3,12 @@
 // evening-supplement suites.
 
 const Database = require('better-sqlite3');
-const { bookingsV2, bookingsV5 } = require('../migrations');
 
 const resourceSchedulingModel = require('../schedulingModel');
 const { create: createReservationsModel } = require('../../../domains/reservations/models/reservationsModel');
 const { shimReadViews } = require('../../../tests/readViewsFixture');
 
+const { createTables } = require('../migrations');
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, defaultCautionAmount REAL DEFAULT 0);
   CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT);
@@ -25,11 +25,6 @@ const DDL = `
   );
   CREATE TABLE resource_properties (resourceId INTEGER, propertyId INTEGER);
   CREATE TABLE property_resource_prices (propertyId INTEGER, resourceId INTEGER, price REAL DEFAULT 0, freeMinutes INTEGER DEFAULT 0, PRIMARY KEY (propertyId, resourceId));
-  CREATE TABLE resource_bookings (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, resourceId INTEGER NOT NULL, reservationId INTEGER, clientId INTEGER,
-    clientName TEXT, clientPhone TEXT, propertyId INTEGER, date TEXT, startTime TEXT, endTime TEXT,
-    notes TEXT DEFAULT '', totalPrice REAL DEFAULT 0, paid INTEGER DEFAULT 0
-  );
   CREATE TABLE reservations (
     id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
     clientId INTEGER, propertyId INTEGER, startDate TEXT, endDate TEXT, platform TEXT DEFAULT 'direct',
@@ -82,8 +77,7 @@ function seed({ hoursSold = 3, sessions = null, resource = {} } = {}) {
   const db = new Database(':memory:');
   shimReadViews(db);
   db.exec(DDL);
-  bookingsV2(db);
-  bookingsV5(db);
+  createTables(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Aventura lodge')").run();
   const r = {
     name: 'Bain nordique', price: 30, turnoverMinutes: 15, minimumUsageMinutes: 60, slotDuration: 60,

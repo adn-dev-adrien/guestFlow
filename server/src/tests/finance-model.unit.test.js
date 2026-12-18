@@ -1,35 +1,13 @@
 const { todayIso: localTodayIso, localIsoDate } = require('../shared/localDate');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 // specs/accounting/finance-overview-rework.md — every revenue figure is Σ « total de séjour » (acompte + solde +
 // complément + complément fin de séjour, the two complements EXCLUDED when caisse interne), a reservation
 // counted by its DEPARTURE date (endDate). « Encaissé » = the accounting total (paid, excl. caisse
 // interne). « En attente » = Σ total-séjour of PAST + non-settled reservations.
 const financeModel = require('../domains/finance/models/financeModel');
-const { shimReadViews } = require('./readViewsFixture');
-
-const DDL = `
-  CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL DEFAULT 10);
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT NOT NULL);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT, phone TEXT);
-  CREATE TABLE reservations (
-    -- specs/site/site-traffic-analytics.md — read by the « Canaux de réservation » breakdown.
-    requestOrigin TEXT, attributionChannel TEXT, devisStatus TEXT, createdAt TEXT,
-    id INTEGER PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'reservation', clientId INTEGER, propertyId INTEGER,
-    startDate TEXT, endDate TEXT, platform TEXT DEFAULT 'direct',
-    finalPrice REAL DEFAULT 0, touristTaxTotal REAL DEFAULT 0,
-    depositAmount REAL DEFAULT 0, depositPaid INTEGER DEFAULT 0, depositDueDate TEXT, depositDisabled INTEGER DEFAULT 0,
-    balanceAmount REAL DEFAULT 0, balancePaid INTEGER DEFAULT 0, balanceDueDate TEXT,
-    depositPaidCash INTEGER NOT NULL DEFAULT 0, balancePaidCash INTEGER NOT NULL DEFAULT 0,
-    complementAmount REAL DEFAULT 0, complementPaid INTEGER DEFAULT 0, complementPaidDate TEXT, complementPaidCash INTEGER DEFAULT 0,
-    endOfStayComplementAmount REAL DEFAULT 0, endOfStayComplementPaid INTEGER DEFAULT 0,
-    endOfStayComplementPaidDate TEXT, endOfStayComplementPaidCash INTEGER DEFAULT 0,
-    midStaySettledNotes TEXT,
-    platformCommissionAmount REAL, acompteCommissionAmount REAL
-  );
-`;
+const { testDb, settings, property, client } = require('./testDb');
 
 // The local day, like the model's « today » (`localDate.todayIso`): the UTC day of a local date is the next day in the evening
 // west of UTC, and a stay ending « yesterday » read as ending today (specs/tech/server-test-isolation.md rule 6, reading of 2026-11-19).
@@ -41,12 +19,12 @@ function iso(daysFromToday) {
 const TODAY = localTodayIso();
 
 function freshModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite'), (2, 'Tente')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont'), (2, 'Marie', 'Martin')").run();
+  const db = testDb();
+  settings(db, { vatRate: 10 });
+  property(db, { id: 1, name: 'Gite' });
+  property(db, { id: 2, name: 'Tente' });
+  client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' });
+  client(db, { id: 2, firstName: 'Marie', lastName: 'Martin' });
   return { db, model: financeModel.buildModel(db) };
 }
 
@@ -515,8 +493,7 @@ matrixCase('note + reste à percevoir au départ — seul le reste est « en att
 
 // specs/sas/adjustable-complement-amounts.md rule 40 — le suivi financier lit les montants STOCKÉS des
 // trois buckets : il suit l'ajustement sans une ligne de code. Ce test épingle ce « sans une ligne de
-// code » — la table de ce harnais ne porte AUCUNE colonne d'ajustement, donc un modèle qui se
-// mettrait à en consulter une échouerait ici au lieu de diverger en silence de la fiche.
+// code ».
 test('le suivi financier suit l’ajustement parce qu’il ne lit que le montant du bucket', () => {
   const { db, model } = freshModel();
   // Complément calculé à 24 €, annoncé au client à 14 € : c'est 14 € qui est stocké.
@@ -526,11 +503,6 @@ test('le suivi financier suit l’ajustement parce qu’il ne lit que le montant
   });
 
   assert.equal(model.getSummary({ from: iso(0), to: iso(10) }).revenueTotal, 514);
-  assert.equal(
-    db.prepare("SELECT COUNT(*) AS n FROM pragma_table_info('reservations') WHERE name LIKE '%Override%'").get().n,
-    0,
-    'aucune colonne d’ajustement dans ce schéma : le modèle n’en a pas besoin',
-  );
 });
 
 // specs/payments/payment-schedule-and-cancellation.md rule 35 — la page Finances est une vue OPÉRATIONNELLE :

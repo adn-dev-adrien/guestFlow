@@ -1,63 +1,16 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property, reservation } = require('./testDb');
+const { requirePlugins } = require('../plugins/sdk/testing');
+
+if (!requirePlugins(['hourly-resources'])) return;
 
 const resourcesModel = require('../domains/catalogue/models/resourcesModel');
 
-const DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
-  CREATE TABLE resources (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL,
-    quantity INTEGER NOT NULL DEFAULT 0,
-    price REAL NOT NULL DEFAULT 0,
-    priceType TEXT NOT NULL DEFAULT 'per_stay',
-    note TEXT DEFAULT '',
-    isComplex INTEGER NOT NULL DEFAULT 0,
-    slotDuration INTEGER NOT NULL DEFAULT 60,
-    minimumUsageMinutes INTEGER NOT NULL DEFAULT 0,
-    openTime TEXT NOT NULL DEFAULT '08:00',
-    closeTime TEXT NOT NULL DEFAULT '22:00',
-    openDays TEXT NOT NULL DEFAULT '[0,1,2,3,4,5,6]',
-    turnoverMinutes INTEGER NOT NULL DEFAULT 0,
-    createdAt TEXT DEFAULT (datetime('now')),
-    updatedAt TEXT DEFAULT (datetime('now'))
-  );
-  CREATE TABLE resource_properties (
-    resourceId INTEGER NOT NULL, propertyId INTEGER NOT NULL,
-    PRIMARY KEY (resourceId, propertyId),
-    FOREIGN KEY (resourceId) REFERENCES resources(id) ON DELETE CASCADE,
-    FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE
-  );
-  CREATE TABLE property_resource_prices (
-    propertyId INTEGER NOT NULL, resourceId INTEGER NOT NULL, price REAL NOT NULL DEFAULT 0, freeMinutes INTEGER NOT NULL DEFAULT 0,
-    PRIMARY KEY (propertyId, resourceId),
-    FOREIGN KEY (resourceId) REFERENCES resources(id) ON DELETE CASCADE
-  );
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation', propertyId INTEGER, startDate TEXT, endDate TEXT,
-    platform TEXT, finalPrice REAL, babyBeds INTEGER DEFAULT 0
-  );
-  CREATE TABLE reservation_resources (
-    reservationId INTEGER NOT NULL, resourceId INTEGER NOT NULL, quantity INTEGER NOT NULL DEFAULT 1,
-    FOREIGN KEY (reservationId) REFERENCES reservations(id) ON DELETE CASCADE,
-    FOREIGN KEY (resourceId) REFERENCES resources(id) ON DELETE CASCADE
-  );
-  CREATE TABLE resource_bookings (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, resourceId INTEGER NOT NULL, propertyId INTEGER,
-    clientName TEXT, date TEXT, startTime TEXT, endTime TEXT,
-    FOREIGN KEY (resourceId) REFERENCES resources(id) ON DELETE CASCADE
-  );
-`;
-
 function freshModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.pragma('foreign_keys = ON');
-  db.exec(DDL);
-  db.prepare('INSERT INTO properties (id, name) VALUES (1, ?)').run('Villa A');
-  db.prepare('INSERT INTO properties (id, name) VALUES (2, ?)').run('Villa B');
+  const db = testDb({ plugins: ['hourly-resources'] });
+  property(db, { id: 1, name: 'Villa A' });
+  property(db, { id: 2, name: 'Villa B' });
   return { model: resourcesModel.create(db), db };
 }
 
@@ -98,8 +51,8 @@ test('effective price uses the per-property override, base otherwise', () => {
 test('availability reflects overlapping reservation_resources', () => {
   const { model, db } = freshModel();
   const id = model.insert({ name: 'R', quantity: 3, price: 10 });
-  const resv = db.prepare('INSERT INTO reservations (propertyId, startDate, endDate) VALUES (1, ?, ?)').run('2099-06-01', '2099-06-05');
-  db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, quantity) VALUES (?, ?, ?)').run(resv.lastInsertRowid, id, 2);
+  const resv = reservation(db, { propertyId: 1, startDate: '2099-06-01', endDate: '2099-06-05' });
+  insertRow(db, 'reservation_resources', { reservationId: resv, resourceId: id, quantity: 2 });
 
   const avail = model.availability(1, '2099-06-02', '2099-06-03').find((r) => r.id === id);
   assert.equal(avail.reserved, 2);
@@ -120,9 +73,9 @@ test('update replaces applicability + pricing', () => {
 test('getDeleteImpact counts reservations and bookings using the resource', () => {
   const { model, db } = freshModel();
   const id = model.insert({ name: 'R', quantity: 5, price: 10 });
-  const resv = db.prepare('INSERT INTO reservations (propertyId, startDate, endDate) VALUES (1, ?, ?)').run('2099-06-01', '2099-06-05');
-  db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, quantity) VALUES (?, ?, 1)').run(resv.lastInsertRowid, id);
-  db.prepare('INSERT INTO resource_bookings (resourceId, propertyId, date, startTime, endTime) VALUES (?, 1, ?, ?, ?)').run(id, '2099-07-01', '10:00', '11:00');
+  const resv = reservation(db, { propertyId: 1, startDate: '2099-06-01', endDate: '2099-06-05' });
+  insertRow(db, 'reservation_resources', { reservationId: resv, resourceId: id, quantity: 1 });
+  insertRow(db, 'resource_bookings', { resourceId: id, propertyId: 1, date: '2099-07-01', startTime: '10:00', endTime: '11:00' });
 
   const impact = model.getDeleteImpact(id);
   assert.equal(impact.reservationsCount, 1);
@@ -135,11 +88,10 @@ test('getDeleteImpact counts reservations and bookings using the resource', () =
 // logic behind the reservation form's "Dispo restante" + the max on the Lits bébé input: once
 // other reservations have booked all the baby beds for the dates, none are available here.
 function seedBabyBed(db, quantity) {
-  db.prepare("INSERT INTO resources (name, quantity, price) VALUES ('Lit bébé', ?, 0)").run(quantity);
+  insertRow(db, 'resources', { name: 'Lit bébé', quantity, price: 0 });
 }
 function addReservation(db, { propertyId = 1, startDate, endDate, babyBeds }) {
-  return db.prepare("INSERT INTO reservations (kind, propertyId, startDate, endDate, babyBeds) VALUES ('reservation', ?, ?, ?, ?)")
-    .run(propertyId, startDate, endDate, babyBeds).lastInsertRowid;
+  return reservation(db, { kind: 'reservation', propertyId, startDate, endDate, babyBeds });
 }
 
 test('baby-bed availability: all free when nothing is reserved', () => {

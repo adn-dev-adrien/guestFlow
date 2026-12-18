@@ -1,0 +1,422 @@
+{
+ "routes": [
+  {
+   "method": "POST",
+   "route": "/booking-requests/(?P<id>\\d+)/pay",
+   "permission": "nonce",
+   "kind": "own",
+   "handler": "post_pay",
+   "sha": "0abecd6ae18c"
+  },
+  {
+   "method": "GET",
+   "route": "/booking-requests/(?P<id>\\d+)/status",
+   "permission": "public",
+   "kind": "own",
+   "handler": "get_payment_status",
+   "sha": "9d95bf9f9fa0"
+  },
+  {
+   "method": "GET",
+   "route": "/booking-requests/challenge",
+   "permission": "public",
+   "kind": "live",
+   "upstream": "/booking-requests/challenge",
+   "headers": {
+    "Cache-Control": "no-store"
+   }
+  },
+  {
+   "method": "POST",
+   "route": "/booking-requests",
+   "permission": "nonce",
+   "kind": "own",
+   "handler": "post_booking_request",
+   "sha": "581f891a081e"
+  },
+  {
+   "method": "POST",
+   "route": "/contact-messages",
+   "permission": "nonce",
+   "kind": "own",
+   "handler": "post_contact_message",
+   "sha": "a39edfed550b"
+  },
+  {
+   "method": "GET",
+   "route": "/gift-vouchers/campaigns/(?P<slug>[a-z0-9]+(?:-[a-z0-9]+)*)/visual",
+   "permission": "public",
+   "kind": "own",
+   "handler": "get_campaign_visual",
+   "contains": [
+    "'image/jpeg'",
+    "VISUAL_NOT_FOUND",
+    "^\\d{1,12}$",
+    "rawurlencode($slug)"
+   ]
+  },
+  {
+   "method": "GET",
+   "route": "/gift-vouchers/logo",
+   "permission": "public",
+   "kind": "own",
+   "handler": "get_voucher_logo",
+   "contains": [
+    "'image/png'",
+    "LOGO_NOT_FOUND",
+    "^[0-9a-f]{8,64}$"
+   ]
+  },
+  {
+   "method": "POST",
+   "route": "/gift-vouchers/offer/price",
+   "permission": "public",
+   "kind": "post",
+   "upstream": "/gift-vouchers/offer/price",
+   "fields": {
+    "slug": "string",
+    "period": "string",
+    "amountCents": "int",
+    "extraMinutes": "int",
+    "addOns": "addons",
+    "people": "int",
+    "promoCode": "string"
+   },
+   "relaysProof": true
+  },
+  {
+   "method": "GET",
+   "route": "/gift-vouchers/offer",
+   "permission": "public",
+   "kind": "read",
+   "upstream": "/gift-vouchers/offer",
+   "ttl": {
+    "seconds": 60
+   },
+   "browserAge": 0,
+   "query": []
+  },
+  {
+   "method": "GET",
+   "route": "/gift-vouchers/orders/(?P<id>\\d+)/front",
+   "permission": "public",
+   "kind": "own",
+   "handler": "get_voucher_front",
+   "contains": [
+    "'image/jpeg'",
+    "'Cache-Control' => 'private, no-store'",
+    "is_token(",
+    "/front",
+    "voucher_not_found()"
+   ]
+  },
+  {
+   "method": "POST",
+   "route": "/gift-vouchers/orders/(?P<id>\\d+)/pay",
+   "permission": "nonce",
+   "kind": "own",
+   "handler": "post_voucher_pay",
+   "sha": "384dd1c1771c"
+  },
+  {
+   "method": "GET",
+   "route": "/gift-vouchers/orders/(?P<id>\\d+)/pdf",
+   "permission": "public",
+   "kind": "own",
+   "handler": "get_voucher_pdf",
+   "contains": [
+    "'application/pdf'",
+    "inline; filename=\"bon-cadeau.pdf\"",
+    "'Cache-Control' => 'private, no-store'",
+    "is_token(",
+    "/pdf"
+   ]
+  },
+  {
+   "method": "GET",
+   "route": "/gift-vouchers/orders/(?P<id>\\d+)",
+   "permission": "public",
+   "kind": "own",
+   "handler": "get_voucher_order",
+   "sha": "ab366b3fcd5d"
+  },
+  {
+   "method": "POST",
+   "route": "/gift-vouchers/orders",
+   "permission": "nonce",
+   "kind": "post",
+   "upstream": "/gift-vouchers/orders",
+   "fields": {
+    "slug": "string",
+    "period": "string",
+    "extraMinutes": "int",
+    "addOns": "addons",
+    "amountCents": "int",
+    "people": "int",
+    "recipientFirstName": "string",
+    "recipientLastName": "string",
+    "senderName": "string",
+    "message": "string",
+    "email": "string",
+    "termsVersionId": "int",
+    "language": "string",
+    "promoCode": "string",
+    "billing": "billing"
+   },
+   "relaysProof": true
+  },
+  {
+   "method": "POST",
+   "route": "/gift-vouchers/use/confirm",
+   "permission": "nonce",
+   "kind": "post",
+   "upstream": "/gift-vouchers/use/confirm",
+   "fields": {
+    "code": "string",
+    "start": "string",
+    "end": "string",
+    "extraMinutes": "int",
+    "addOns": "addons",
+    "email": "string",
+    "phone": "string",
+    "name": "string",
+    "firstName": "string",
+    "lastName": "string",
+    "people": "int",
+    "termsVersionId": "int",
+    "returnPath": "path",
+    "billing": "billing"
+   },
+   "relaysProof": true
+  },
+  {
+   "method": "POST",
+   "route": "/gift-vouchers/use/quote",
+   "permission": "nonce",
+   "kind": "post",
+   "upstream": "/gift-vouchers/use/quote",
+   "fields": {
+    "code": "string",
+    "start": "string",
+    "extraMinutes": "int",
+    "addOns": "addons",
+    "people": "int"
+   },
+   "relaysProof": true
+  },
+  {
+   "method": "POST",
+   "route": "/gift-vouchers/use/slots",
+   "permission": "nonce",
+   "kind": "post",
+   "upstream": "/gift-vouchers/use/slots",
+   "fields": {
+    "code": "string",
+    "from": "string",
+    "to": "string",
+    "extraMinutes": "int"
+   },
+   "relaysProof": true
+  },
+  {
+   "method": "GET",
+   "route": "/gift-vouchers/use/status/(?P<ref>[0-9a-f]{32})",
+   "permission": "public",
+   "kind": "live",
+   "upstream": "/gift-vouchers/use/status/{ref}",
+   "headers": {
+    "Cache-Control": "no-store"
+   }
+  },
+  {
+   "method": "POST",
+   "route": "/gift-vouchers/use",
+   "permission": "nonce",
+   "kind": "post",
+   "upstream": "/gift-vouchers/use",
+   "fields": {
+    "code": "string"
+   },
+   "relaysProof": true
+  },
+  {
+   "method": "GET",
+   "route": "/properties/(?P<id>\\d+)/availability",
+   "permission": "public",
+   "kind": "read",
+   "upstream": "/properties/{id}/availability",
+   "ttl": {
+    "setting": "availability_cache_ttl",
+    "default": 300
+   },
+   "browserAge": 0,
+   "query": [
+    "from",
+    "to"
+   ]
+  },
+  {
+   "method": "GET",
+   "route": "/properties/(?P<id>\\d+)/options",
+   "permission": "public",
+   "kind": "read",
+   "upstream": "/properties/{id}/options",
+   "ttl": {
+    "setting": "cache_ttl",
+    "default": 600
+   },
+   "browserAge": 300,
+   "query": []
+  },
+  {
+   "method": "GET",
+   "route": "/properties/(?P<id>\\d+)/resources",
+   "permission": "public",
+   "kind": "read",
+   "upstream": "/properties/{id}/resources",
+   "ttl": {
+    "setting": "cache_ttl",
+    "default": 600
+   },
+   "browserAge": 300,
+   "query": []
+  },
+  {
+   "method": "GET",
+   "route": "/properties/(?P<id>\\d+)",
+   "permission": "public",
+   "kind": "read",
+   "upstream": "/properties/{id}",
+   "ttl": {
+    "setting": "cache_ttl",
+    "default": 600
+   },
+   "browserAge": 300,
+   "query": []
+  },
+  {
+   "method": "GET",
+   "route": "/properties",
+   "permission": "public",
+   "kind": "read",
+   "upstream": "/properties",
+   "ttl": {
+    "setting": "cache_ttl",
+    "default": 600
+   },
+   "browserAge": 300,
+   "query": []
+  },
+  {
+   "method": "POST",
+   "route": "/quote",
+   "permission": "public",
+   "kind": "post",
+   "upstream": "/quote",
+   "fields": "*"
+  },
+  {
+   "method": "POST",
+   "route": "/sessions/confirm",
+   "permission": "nonce",
+   "kind": "post",
+   "upstream": "/sessions/confirm",
+   "fields": {
+    "resourceId": "int",
+    "start": "string",
+    "minutes": "int",
+    "addOns": "addons",
+    "people": "int",
+    "firstName": "string",
+    "lastName": "string",
+    "email": "string",
+    "phone": "string",
+    "termsVersionId": "int",
+    "returnPath": "path",
+    "promoCode": "string",
+    "billing": "billing"
+   },
+   "relaysProof": true
+  },
+  {
+   "method": "POST",
+   "route": "/sessions/quote",
+   "permission": "nonce",
+   "kind": "post",
+   "upstream": "/sessions/quote",
+   "fields": {
+    "resourceId": "int",
+    "start": "string",
+    "minutes": "int",
+    "addOns": "addons",
+    "people": "int",
+    "promoCode": "string"
+   },
+   "relaysProof": true
+  },
+  {
+   "method": "GET",
+   "route": "/sessions/resources",
+   "permission": "public",
+   "kind": "read",
+   "upstream": "/sessions/resources",
+   "ttl": {
+    "seconds": 60
+   },
+   "browserAge": 0,
+   "query": []
+  },
+  {
+   "method": "POST",
+   "route": "/sessions/slots",
+   "permission": "nonce",
+   "kind": "post",
+   "upstream": "/sessions/slots",
+   "fields": {
+    "resourceId": "int",
+    "from": "string",
+    "to": "string",
+    "minutes": "int"
+   },
+   "relaysProof": true
+  },
+  {
+   "method": "GET",
+   "route": "/sessions/status/(?P<ref>[0-9a-f]{32})",
+   "permission": "public",
+   "kind": "live",
+   "upstream": "/sessions/status/{ref}",
+   "headers": {
+    "Cache-Control": "no-store"
+   }
+  },
+  {
+   "method": "GET",
+   "route": "/terms",
+   "permission": "public",
+   "kind": "read",
+   "upstream": "/terms",
+   "ttl": {
+    "seconds": 60
+   },
+   "browserAge": 0,
+   "query": []
+  }
+ ],
+ "helpers": {
+  "verify_nonce": "90369b526596",
+  "relay": "d7b8f238be4e",
+  "voucher_fields": "f36b423ed552",
+  "voucher_add_ons": "212983a4716e",
+  "is_site_path": "d9cce1a13bec",
+  "is_token": "fa1d31b3c234",
+  "voucher_not_found": "5ef011232395",
+  "serve_voucher_pdf": "ec3cd766b35f",
+  "adopt_request_language": "d4a59b2931f9"
+ },
+ "relayBinary": [
+  "'X-Content-Type-Options', 'nosniff'",
+  "'public, max-age=31536000, immutable' : 'no-store'",
+  "'Cache-Control', 'no-store'"
+ ]
+}

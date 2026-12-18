@@ -5,16 +5,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const Database = require('better-sqlite3');
 
-const { migrationsFor } = require('../migrations');
 const { buildModel } = require('../planningCardsModel');
 const { createSessionList } = require('../sessionList');
 const { createPushLogModel } = require('../pushLogModel');
 const { runSessionPush, createSessionPushJob, RESUME_GAP_MS } = require('../sessionPushRunner');
 const { ignitionPushAt } = require('../ignition');
 const { runScheduledPushPass } = require('../../../domains/emails/utils/scheduledPushPass');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, client, property, reservation, insertRow } = require('../../../tests/testDb');
 
 const BATH = 2;
 const DAY = '2026-12-11'; // date-literal-ok: pure wall-clock arithmetic, the clock is injected
@@ -22,25 +20,12 @@ const NEXT = '2026-12-12'; // date-literal-ok: the day after DAY
 const at = (hour, minute = 0, day = 11) => new Date(2026, 11, day, hour, minute); // date-literal-ok: an injected clock
 
 function makeDb({ heatUpMinutes = 240, heatRetentionMinutes = 90 } = {}) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, showsPlanningCard INTEGER DEFAULT 0,
-      heatUpMinutes INTEGER NOT NULL DEFAULT 0, heatRetentionMinutes INTEGER NOT NULL DEFAULT 0);
-    CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, sessions TEXT);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT DEFAULT 'reservation', clientId INTEGER, propertyId INTEGER, icalOriginalSummary TEXT);
-    CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE resource_bookings (id INTEGER PRIMARY KEY AUTOINCREMENT, resourceId INTEGER NOT NULL, reservationId INTEGER,
-      clientId INTEGER, propertyId INTEGER, date TEXT NOT NULL, startTime TEXT NOT NULL, endTime TEXT NOT NULL, noShowAt TEXT);
-    INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont'), (2, 'Alice', 'Martin');
-    INSERT INTO properties (id, name) VALUES (1, 'Gîte');
-    INSERT INTO reservations (id, clientId, propertyId) VALUES (1, 1, 1);
-  `);
-  const wanted = ['resource_bookings_ignition_done_v15', 'hourly_resource_push_log_v24'];
-  migrationsFor(() => null).filter((m) => wanted.includes(m.name)).forEach((m) => m.up(db));
-  db.prepare('INSERT INTO resources (id, name, showsPlanningCard, heatUpMinutes, heatRetentionMinutes) VALUES (?, ?, 1, ?, ?)')
-    .run(BATH, 'Bain nordique', heatUpMinutes, heatRetentionMinutes);
+  const db = testDb({ plugins: ['hourly-resources'] });
+  client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' });
+  client(db, { id: 2, firstName: 'Alice', lastName: 'Martin' });
+  property(db, { id: 1, name: 'Gîte' });
+  reservation(db, { id: 1, clientId: 1, propertyId: 1 });
+  insertRow(db, 'resources', { id: BATH, name: 'Bain nordique', showsPlanningCard: 1, heatUpMinutes, heatRetentionMinutes });
   return db;
 }
 const stay = (db, sessions) => db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, sessions) VALUES (1, ?, ?)').run(BATH, JSON.stringify(sessions));
@@ -203,7 +188,7 @@ test('rule 2 — one list of stay and outside sessions: a devis\'s session and a
   stay(db, [{ date: DAY, start: '18:00', end: '19:00' }]);
   const kept = outside(db, DAY, '10:00', '11:00');
   outside(db, DAY, '12:00', '13:00', { noShowAt: '2026-12-11T09:00:00.000Z' }); // date-literal-ok: a stored no-show
-  db.prepare("INSERT INTO reservations (id, kind, clientId) VALUES (9, 'devis', 1)").run();
+  reservation(db, { id: 9, kind: 'devis', clientId: 1 });
   db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, sessions) VALUES (9, ?, ?)').run(BATH, JSON.stringify([{ date: DAY, start: '15:00', end: '16:00' }]));
   const list = createSessionList(db).all();
   assert.deepEqual(list.map((s) => `${s.source}:${s.sourceId}:${s.start}`).sort(), ['outside:' + kept + ':10:00', 'stay:1:18:00']);

@@ -8,70 +8,27 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
 const breakfastModel = require('../domains/catalogue/models/breakfastModel');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property, client, option, reservation } = require('./testDb');
 
 const BREAKFAST_OPTION = 6;
 
 function makeDb({ occurrences } = {}) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE reservations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-      clientId INTEGER, propertyId INTEGER, startDate TEXT, endDate TEXT, platform TEXT DEFAULT 'direct',
-      adults INTEGER NOT NULL DEFAULT 0, teens INTEGER NOT NULL DEFAULT 0, children INTEGER NOT NULL DEFAULT 0, babies INTEGER NOT NULL DEFAULT 0,
-      cautionAmount REAL DEFAULT 0, cautionReceived INTEGER DEFAULT 0, cautionWaived INTEGER NOT NULL DEFAULT 0, cautionReceivedDate TEXT,
-      cautionReturned INTEGER DEFAULT 0, cautionReturnedDate TEXT,
-      complementAmount REAL NOT NULL DEFAULT 0, complementPaid INTEGER NOT NULL DEFAULT 0,
-      complementPaidDate TEXT, complementPaidCash INTEGER NOT NULL DEFAULT 0,
-      endOfStayComplementAmount REAL NOT NULL DEFAULT 0, endOfStayComplementPaid INTEGER NOT NULL DEFAULT 0,
-      endOfStayComplementPaidDate TEXT, endOfStayComplementPaidCash INTEGER NOT NULL DEFAULT 0, endOfStayComplementDetail TEXT,
-      arrivalSasDoneAt TEXT, departureSasDoneAt TEXT,
-      checkInReady INTEGER DEFAULT 0, checkInDone INTEGER DEFAULT 0, checkOutDone INTEGER DEFAULT 0,
-      extinguisherSealOkAtArrival INTEGER, extinguisherSealOkAtDeparture INTEGER,
-      breakfastTime TEXT,
-      breakfastCoffee INTEGER NOT NULL DEFAULT 0, breakfastTea INTEGER NOT NULL DEFAULT 0,
-      breakfastChocolate INTEGER NOT NULL DEFAULT 0, breakfastMilk INTEGER NOT NULL DEFAULT 0,
-      breakfastPastries INTEGER NOT NULL DEFAULT 0, breakfastCereals INTEGER NOT NULL DEFAULT 0,
-      breakfastBread REAL NOT NULL DEFAULT 0, breakfastNotifiedDate TEXT,
-      breakfastNote TEXT, departureHandoverNote TEXT,
-      updatedAt TEXT
-    );
-    CREATE TABLE options (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, autoOptionType TEXT, price REAL DEFAULT 0, priceType TEXT DEFAULT 'per_stay', breakfastTime TEXT, showsPlanningCard INTEGER DEFAULT 0);
-    CREATE TABLE reservation_options (
-      reservationId INTEGER NOT NULL, optionId INTEGER NOT NULL,
-      quantity REAL DEFAULT 1, unitPrice REAL NOT NULL DEFAULT 0, billedUnits REAL NOT NULL DEFAULT 0,
-      priceType TEXT NOT NULL DEFAULT 'per_stay', totalPrice REAL DEFAULT 0, offered INTEGER NOT NULL DEFAULT 0,
-      inComplement INTEGER NOT NULL DEFAULT 0, cardOccurrences TEXT, sasArrivalOrigin INTEGER NOT NULL DEFAULT 0,
-      PRIMARY KEY (reservationId, optionId)
-    );
-    CREATE TABLE reservation_custom_options (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, description TEXT NOT NULL,
-      amount REAL NOT NULL DEFAULT 0, offered INTEGER NOT NULL DEFAULT 0, sortOrder INTEGER NOT NULL DEFAULT 0,
-      inComplement INTEGER NOT NULL DEFAULT 0, sasArrivalOrigin INTEGER NOT NULL DEFAULT 0
-    );
-    CREATE TABLE reservation_nights (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, date TEXT);
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, defaultCautionAmount REAL DEFAULT 0, name TEXT);
-    CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT);
-    CREATE TABLE property_option_defaults (propertyId INTEGER NOT NULL, optionId INTEGER NOT NULL, offered INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (propertyId, optionId));
-  `);
-  db.prepare("INSERT INTO properties (id, name, defaultCautionAmount) VALUES (7, 'Gite', 500)").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
-  db.prepare(`INSERT INTO options (id, title, autoOptionType, breakfastTime, showsPlanningCard)
-              VALUES (${BREAKFAST_OPTION}, 'Petit déjeuner', 'breakfast', '09:00', 1)`).run();
-  db.prepare(`INSERT INTO reservations (id, clientId, propertyId, startDate, endDate, adults)
-              VALUES (1, 1, 7, '2026-07-10', '2026-07-13', 2)`).run();
-  db.prepare(`INSERT INTO reservation_options (reservationId, optionId, quantity, cardOccurrences)
-              VALUES (1, ${BREAKFAST_OPTION}, 1, ?)`)
-    .run(occurrences === undefined ? JSON.stringify([
+  const db = testDb();
+  property(db, { id: 7, name: 'Gite', defaultCautionAmount: 500 });
+  client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' });
+  option(db, { id: BREAKFAST_OPTION, title: 'Petit déjeuner', autoOptionType: 'breakfast', breakfastTime: '09:00', showsPlanningCard: 1 });
+  reservation(db, { id: 1, clientId: 1, propertyId: 7, startDate: '2026-07-10', endDate: '2026-07-13', adults: 2 });
+  insertRow(db, 'reservation_options', {
+    reservationId: 1, optionId: BREAKFAST_OPTION, quantity: 1,
+    cardOccurrences: occurrences === undefined ? JSON.stringify([
       { date: '2026-07-11', time: '09:00', done: false },
       { date: '2026-07-12', time: '09:00', done: true },
       { date: '2026-07-13', time: '09:00', done: false },
-    ]) : occurrences);
+    ]) : occurrences,
+  });
   return db;
 }
 

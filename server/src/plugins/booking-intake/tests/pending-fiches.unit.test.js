@@ -2,31 +2,26 @@
 // and nobody filled, computed on read.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { listPending } = require('../pendingFiches');
 const { TABLE_SQL } = require('../intakesModel');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, property, reservation, insertRow } = require('../../../tests/testDb');
 
 function build(rows) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
+  const db = testDb();
   db.exec(TABLE_SQL);
-  db.exec(`CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, platformKey TEXT, isActive INTEGER);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, propertyId INTEGER, kind TEXT, startDate TEXT, endDate TEXT, platform TEXT,
-      sourceType TEXT, sourcePlatformKey TEXT, sourceIcalSourceId INTEGER, platformGrossAmount REAL);
-    INSERT INTO properties VALUES (1, 'La Granja'), (2, 'L''Estiva');
-    INSERT INTO ical_sources VALUES (1, 'booking', 1), (2, 'lodgify', 1), (3, 'gitedefrance', 1), (4, 'airbnb', 1);`);
+  property(db, { id: 1, name: 'La Granja' });
+  property(db, { id: 2, name: 'L\'Estiva' });
   const sourceIdOf = { booking: 1, lodgify: 2, gitedefrance: 3, airbnb: 4 };
-  const insert = db.prepare(`INSERT INTO reservations (id, propertyId, kind, startDate, endDate, platform, sourceType, sourcePlatformKey, sourceIcalSourceId, platformGrossAmount)
-    VALUES (@id, @propertyId, @kind, @startDate, @endDate, @platform, @sourceType, @sourcePlatformKey, @sourceIcalSourceId, @platformGrossAmount)`);
+  Object.entries(sourceIdOf).forEach(([platformKey, id]) => insertRow(db, 'ical_sources', {
+    id, propertyId: 1, name: platformKey, url: `https://example.test/${platformKey}.ics`, platformKey, platformLabel: platformKey, isActive: 1,
+  }));
   rows.forEach((r, i) => {
     const row = {
       id: 100 + i, propertyId: 1, kind: 'reservation', startDate: '2026-11-06', endDate: '2026-11-08', platform: 'Lodgify',
       sourceType: 'ical', sourcePlatformKey: 'lodgify', platformGrossAmount: null, ...r,
     };
-    insert.run({ ...row, sourceIcalSourceId: sourceIdOf[row.sourcePlatformKey] || null });
+    reservation(db, { ...row, sourceIcalSourceId: sourceIdOf[row.sourcePlatformKey] || null });
   });
   return db;
 }

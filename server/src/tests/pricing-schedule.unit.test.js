@@ -5,6 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { planSchedule, settingsSchema } = require('../domains/pricing/utils/pricing/schedule');
 const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow } = require('./testDb');
 
 const DATES = { booking: '2027-01-04', start: '2027-04-10', end: '2027-04-14' }; // date-literal-ok: pure date arithmetic, nothing compares with today
 
@@ -198,6 +199,7 @@ test('rule 50 — settingsSchema: the percentage, the switch and the day counts 
 test('rule 50 — SettingsProvider.for("schedule") reads today\'s property columns, a NULL column stays NULL, an absent one takes the engine\'s default', () => {
   const Database = require('better-sqlite3');
   const settingsProvider = require('../domains/reservations/ports/settingsProvider');
+  // legacy schema: the subject is a properties table that lacks the settings columns and a database with no app_settings
   const db = new Database(':memory:');
   shimReadViews(db);
   db.exec('CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, depositPercent REAL, depositEnabled INTEGER, depositDueDays INTEGER, balanceDaysBefore INTEGER, cancelAfterBalanceDueDays INTEGER)');

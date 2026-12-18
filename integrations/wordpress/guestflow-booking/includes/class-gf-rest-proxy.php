@@ -13,13 +13,55 @@ if (!defined('ABSPATH')) {
 
 final class GF_Rest_Proxy
 {
-    private const TERMS_CURRENT_TTL = 60;
-
     private const NS = 'guestflow/v1';
-    // The public offer carries `available`, which flips when a payment provider is connected: a short
-    // copy, like the terms.
-    private const VOUCHER_OFFER_TTL = 60;
-    private const SESSION_RESOURCES_TTL = 60;
+    // The default of each TTL setting the table names.
+    private const TTL_DEFAULTS = ['cache_ttl' => 600, 'availability_cache_ttl' => 300];
+
+    // Every route, one per line: [method, pattern, permission, kind, target, options].
+    //   permission  public (no check) or nonce (the wp_rest nonce of the plugin's own frontend: every write).
+    //   read  a GET kept as a transient. target = the upstream path ({id}); options: ttl = a TTL setting's name or seconds,
+    //         age = seconds the browser may keep the answer (the catalogue: no price, no availability, the language is in the
+    //         URL), query = the params forwarded. Short TTLs (60 s) where a stale copy costs: the CGV (a stale version is
+    //         answered 409), the public offer (its `available` flips with the payment provider), the session resources.
+    //   live  a GET relayed at once, `no-store` (a challenge is single-use; a status is polled until it changes).
+    //         {ref} is 32 hex characters by the pattern.
+    //   post  a POST relayed with only the named fields, each cast (fields '*' = the body as received). A fixed list of
+    //         upstream paths: an id is an integer, a token base64url; nothing else the browser sends reaches an upstream URL.
+    //   own   a dedicated handler, a method of this class (target = its name): it reads or refuses something the table cannot say.
+    private const ROUTES = [
+        ['GET', '/properties', 'public', 'read', '/properties', ['ttl' => 'cache_ttl', 'age' => 300]],
+        ['GET', '/properties/(?P<id>\d+)', 'public', 'read', '/properties/{id}', ['ttl' => 'cache_ttl', 'age' => 300]],
+        ['GET', '/properties/(?P<id>\d+)/options', 'public', 'read', '/properties/{id}/options', ['ttl' => 'cache_ttl', 'age' => 300]],
+        ['GET', '/properties/(?P<id>\d+)/resources', 'public', 'read', '/properties/{id}/resources', ['ttl' => 'cache_ttl', 'age' => 300]],
+        ['GET', '/properties/(?P<id>\d+)/availability', 'public', 'read', '/properties/{id}/availability', ['ttl' => 'availability_cache_ttl', 'query' => ['from', 'to']]],
+        ['GET', '/terms', 'public', 'read', '/terms', ['ttl' => 60]],
+        ['POST', '/quote', 'public', 'post', '/quote', ['fields' => '*']],
+        ['GET', '/booking-requests/challenge', 'public', 'live', '/booking-requests/challenge'],
+        ['POST', '/booking-requests', 'nonce', 'own', 'post_booking_request'],
+        ['POST', '/contact-messages', 'nonce', 'own', 'post_contact_message'],
+        ['POST', '/booking-requests/(?P<id>\d+)/pay', 'nonce', 'own', 'post_pay'],
+        ['GET', '/booking-requests/(?P<id>\d+)/status', 'public', 'own', 'get_payment_status'],
+        ['GET', '/gift-vouchers/offer', 'public', 'read', '/gift-vouchers/offer', ['ttl' => 60]],
+        ['POST', '/gift-vouchers/offer/price', 'public', 'post', '/gift-vouchers/offer/price', ['fields' => ['slug' => 'string', 'period' => 'string', 'amountCents' => 'int', 'extraMinutes' => 'int', 'addOns' => 'addons', 'people' => 'int', 'promoCode' => 'string']]],
+        ['POST', '/gift-vouchers/use', 'nonce', 'post', '/gift-vouchers/use', ['fields' => ['code' => 'string']]],
+        ['POST', '/gift-vouchers/use/slots', 'nonce', 'post', '/gift-vouchers/use/slots', ['fields' => ['code' => 'string', 'from' => 'string', 'to' => 'string', 'extraMinutes' => 'int']]],
+        ['POST', '/gift-vouchers/use/quote', 'nonce', 'post', '/gift-vouchers/use/quote', ['fields' => ['code' => 'string', 'start' => 'string', 'extraMinutes' => 'int', 'addOns' => 'addons', 'people' => 'int']]],
+        ['POST', '/gift-vouchers/use/confirm', 'nonce', 'post', '/gift-vouchers/use/confirm', ['fields' => ['code' => 'string', 'start' => 'string', 'end' => 'string', 'extraMinutes' => 'int', 'addOns' => 'addons', 'email' => 'string', 'phone' => 'string', 'name' => 'string', 'firstName' => 'string', 'lastName' => 'string', 'people' => 'int', 'termsVersionId' => 'int', 'returnPath' => 'path', 'billing' => 'billing']]],
+        ['GET', '/gift-vouchers/use/status/(?P<ref>[0-9a-f]{32})', 'public', 'live', '/gift-vouchers/use/status/{ref}'],
+        ['POST', '/gift-vouchers/orders', 'nonce', 'post', '/gift-vouchers/orders', ['fields' => ['slug' => 'string', 'period' => 'string', 'extraMinutes' => 'int', 'addOns' => 'addons', 'amountCents' => 'int', 'people' => 'int', 'recipientFirstName' => 'string', 'recipientLastName' => 'string', 'senderName' => 'string', 'message' => 'string', 'email' => 'string', 'termsVersionId' => 'int', 'language' => 'string', 'promoCode' => 'string', 'billing' => 'billing']]],
+        ['POST', '/gift-vouchers/orders/(?P<id>\d+)/pay', 'nonce', 'own', 'post_voucher_pay'],
+        ['GET', '/gift-vouchers/orders/(?P<id>\d+)', 'public', 'own', 'get_voucher_order'],
+        ['GET', '/gift-vouchers/orders/(?P<id>\d+)/pdf', 'public', 'own', 'get_voucher_pdf'],
+        ['GET', '/gift-vouchers/orders/(?P<id>\d+)/front', 'public', 'own', 'get_voucher_front'],
+        ['GET', '/gift-vouchers/campaigns/(?P<slug>[a-z0-9]+(?:-[a-z0-9]+)*)/visual', 'public', 'own', 'get_campaign_visual'],
+        ['GET', '/gift-vouchers/logo', 'public', 'own', 'get_voucher_logo'],
+        ['GET', '/sessions/resources', 'public', 'read', '/sessions/resources', ['ttl' => 60]],
+        ['POST', '/sessions/slots', 'nonce', 'post', '/sessions/slots', ['fields' => ['resourceId' => 'int', 'from' => 'string', 'to' => 'string', 'minutes' => 'int']]],
+        ['POST', '/sessions/quote', 'nonce', 'post', '/sessions/quote', ['fields' => ['resourceId' => 'int', 'start' => 'string', 'minutes' => 'int', 'addOns' => 'addons', 'people' => 'int', 'promoCode' => 'string']]],
+        ['POST', '/sessions/confirm', 'nonce', 'post', '/sessions/confirm', ['fields' => ['resourceId' => 'int', 'start' => 'string', 'minutes' => 'int', 'addOns' => 'addons', 'people' => 'int', 'firstName' => 'string', 'lastName' => 'string', 'email' => 'string', 'phone' => 'string', 'termsVersionId' => 'int', 'returnPath' => 'path', 'promoCode' => 'string', 'billing' => 'billing']]],
+        ['GET', '/sessions/status/(?P<ref>[0-9a-f]{32})', 'public', 'live', '/sessions/status/{ref}'],
+    ];
+
     private static ?GF_Rest_Proxy $instance = null;
 
     public static function instance(): GF_Rest_Proxy
@@ -69,172 +111,14 @@ final class GF_Rest_Proxy
 
     public function register_routes(): void
     {
-        $public = '__return_true';
-
-        register_rest_route(self::NS, '/properties', [
-            'methods'             => 'GET',
-            'permission_callback' => $public,
-            'callback'            => [$this, 'get_properties'],
-        ]);
-        register_rest_route(self::NS, '/properties/(?P<id>\d+)', [
-            'methods'             => 'GET',
-            'permission_callback' => $public,
-            'callback'            => [$this, 'get_property'],
-        ]);
-        register_rest_route(self::NS, '/properties/(?P<id>\d+)/options', [
-            'methods'             => 'GET',
-            'permission_callback' => $public,
-            'callback'            => [$this, 'get_options'],
-        ]);
-        register_rest_route(self::NS, '/properties/(?P<id>\d+)/resources', [
-            'methods'             => 'GET',
-            'permission_callback' => $public,
-            'callback'            => [$this, 'get_resources'],
-        ]);
-        register_rest_route(self::NS, '/properties/(?P<id>\d+)/availability', [
-            'methods'             => 'GET',
-            'permission_callback' => $public,
-            'callback'            => [$this, 'get_availability'],
-        ]);
-        // CGV (specs/reservations/terms-acceptance-record.md §3.2): the current version the booking block offers,
-        // and a published version by number (immutable).
-        register_rest_route(self::NS, '/terms', [
-            'methods'             => 'GET',
-            'permission_callback' => $public,
-            'callback'            => [$this, 'get_terms'],
-        ]);
-        register_rest_route(self::NS, '/terms/(?P<version>\d+)', [
-            'methods'             => 'GET',
-            'permission_callback' => $public,
-            'callback'            => [$this, 'get_terms_version'],
-        ]);
-        register_rest_route(self::NS, '/quote', [
-            'methods'             => 'POST',
-            'permission_callback' => $public,
-            'callback'            => [$this, 'post_quote'],
-        ]);
-        // The proof-of-work challenge the drawer solves before sending (GuestFlow
-        // specs/site/public-request-abuse-and-grouping.md rule 2). A fixed upstream path: nothing the browser
-        // sends reaches the URL. Never cached — each challenge is single-use and bound to the visitor.
-        register_rest_route(self::NS, '/booking-requests/challenge', [
-            'methods'             => 'GET',
-            'permission_callback' => $public,
-            'callback'            => [$this, 'get_booking_challenge'],
-        ]);
-        register_rest_route(self::NS, '/booking-requests', [
-            'methods'             => 'POST',
-            'permission_callback' => [$this, 'verify_nonce'],
-            'callback'            => [$this, 'post_booking_request'],
-        ]);
-        // The contact form (GuestFlow specs/site/site-welcome-badges-groups-contact.md rules 28-29, 34): a write, so nonce-checked
-        // like the booking request; GuestFlow e-mails the message and judges the proof, the limits and every field.
-        register_rest_route(self::NS, '/contact-messages', [
-            'methods'             => 'POST',
-            'permission_callback' => [$this, 'verify_nonce'],
-            'callback'            => [$this, 'post_contact_message'],
-        ]);
-        // Online full-payment (specs/site/public-online-payment.md): create/reuse the Qonto link for a
-        // booking-request devis (nonce-protected write), then poll its status from the success page.
-        register_rest_route(self::NS, '/booking-requests/(?P<id>\d+)/pay', [
-            'methods'             => 'POST',
-            'permission_callback' => [$this, 'verify_nonce'],
-            'callback'            => [$this, 'post_pay'],
-        ]);
-        register_rest_route(self::NS, '/booking-requests/(?P<id>\d+)/status', [
-            'methods'             => 'GET',
-            'permission_callback' => $public,
-            'callback'            => [$this, 'get_payment_status'],
-        ]);
-
-        // Gift vouchers (specs/gift-vouchers/gift-vouchers.md §4.3): a fixed list of upstream paths. An id is an integer,
-        // a token base64url; nothing else the browser sends reaches an upstream URL. Reads of an order are
-        // never cached — they carry a capability token.
-        register_rest_route(self::NS, '/gift-vouchers/offer', [
-            'methods'             => 'GET',
-            'permission_callback' => $public,
-            'callback'            => [$this, 'get_voucher_offer'],
-        ]);
-        // The price of what the giver composed: the engine's lines, total and VAT. Computes, writes nothing.
-        register_rest_route(self::NS, '/gift-vouchers/offer/price', [
-            'methods'             => 'POST',
-            'permission_callback' => $public,
-            'callback'            => [$this, 'post_voucher_price'],
-        ]);
-        // « Utiliser un bon cadeau » (specs/gift-vouchers/gift-voucher-campaigns.md rules 23-32): the code is always in the body.
-        foreach (['use' => 'post_voucher_use', 'use/slots' => 'post_voucher_use_slots', 'use/quote' => 'post_voucher_use_quote', 'use/confirm' => 'post_voucher_use_confirm'] as $path => $callback) {
-            register_rest_route(self::NS, '/gift-vouchers/' . $path, [
-                'methods'             => 'POST',
-                'permission_callback' => [$this, 'verify_nonce'],
-                'callback'            => [$this, $callback],
+        foreach (self::ROUTES as $route) {
+            [$method, $pattern, $permission, $kind, $target] = $route;
+            register_rest_route(self::NS, $pattern, [
+                'methods'             => $method,
+                'permission_callback' => $permission === 'nonce' ? [$this, 'verify_nonce'] : '__return_true',
+                'callback'            => $kind === 'own' ? [$this, $target] : (fn (WP_REST_Request $request) => $this->forward($route, $request)),
             ]);
         }
-        // « Réserver une séance » (specs/site/site-outside-resource-booking.md §4.4): a fixed list of upstream paths; the reference of a payment is a 32-character hex token.
-        register_rest_route(self::NS, '/sessions/resources', [
-            'methods'             => 'GET',
-            'permission_callback' => $public,
-            'callback'            => [$this, 'get_session_resources'],
-        ]);
-        foreach (['slots' => 'post_session_slots', 'quote' => 'post_session_quote', 'confirm' => 'post_session_confirm'] as $path => $callback) {
-            register_rest_route(self::NS, '/sessions/' . $path, [
-                'methods'             => 'POST',
-                'permission_callback' => [$this, 'verify_nonce'],
-                'callback'            => [$this, $callback],
-            ]);
-        }
-        register_rest_route(self::NS, '/sessions/status/(?P<ref>[0-9a-f]{32})', [
-            'methods'             => 'GET',
-            'permission_callback' => $public,
-            'callback'            => [$this, 'get_session_status'],
-        ]);
-        // The return page of a voucher's remainder: by the use's own reference (32 hex characters), no code, no name.
-        register_rest_route(self::NS, '/gift-vouchers/use/status/(?P<ref>[0-9a-f]{32})', [
-            'methods'             => 'GET',
-            'permission_callback' => $public,
-            'callback'            => [$this, 'get_voucher_use_status'],
-        ]);
-        register_rest_route(self::NS, '/gift-vouchers/check', [
-            'methods'             => 'POST',
-            'permission_callback' => [$this, 'verify_nonce'],
-            'callback'            => [$this, 'post_voucher_check'],
-        ]);
-        register_rest_route(self::NS, '/gift-vouchers/orders', [
-            'methods'             => 'POST',
-            'permission_callback' => [$this, 'verify_nonce'],
-            'callback'            => [$this, 'post_voucher_order'],
-        ]);
-        register_rest_route(self::NS, '/gift-vouchers/orders/(?P<id>\d+)/pay', [
-            'methods'             => 'POST',
-            'permission_callback' => [$this, 'verify_nonce'],
-            'callback'            => [$this, 'post_voucher_pay'],
-        ]);
-        // specs/gift-vouchers/gift-voucher-campaigns.md rule 62 — the front a campaign sells, read from GuestFlow at its versioned address.
-        register_rest_route(self::NS, '/gift-vouchers/campaigns/(?P<slug>[a-z0-9]+(?:-[a-z0-9]+)*)/visual', [
-            'methods'             => 'GET',
-            'permission_callback' => $public,
-            'callback'            => [$this, 'get_campaign_visual'],
-        ]);
-        // Rule 66 — the company's logo for the back of the voucher card, at the address GuestFlow hashes.
-        register_rest_route(self::NS, '/gift-vouchers/logo', [
-            'methods'             => 'GET',
-            'permission_callback' => $public,
-            'callback'            => [$this, 'get_voucher_logo'],
-        ]);
-        register_rest_route(self::NS, '/gift-vouchers/orders/(?P<id>\d+)/pdf', [
-            'methods'             => 'GET',
-            'permission_callback' => $public,
-            'callback'            => [$this, 'get_voucher_pdf'],
-        ]);
-        // Rule 66 — the front frozen on the voucher (what the PDF prints), for the card shown after payment.
-        register_rest_route(self::NS, '/gift-vouchers/orders/(?P<id>\d+)/front', [
-            'methods'             => 'GET',
-            'permission_callback' => $public,
-            'callback'            => [$this, 'get_voucher_front'],
-        ]);
-        register_rest_route(self::NS, '/gift-vouchers/orders/(?P<id>\d+)', [
-            'methods'             => 'GET',
-            'permission_callback' => $public,
-            'callback'            => [$this, 'get_voucher_order'],
-        ]);
     }
 
     /** Write protection: only the plugin's own frontend (carrying the wp_rest nonce) may POST here. */
@@ -244,66 +128,41 @@ final class GF_Rest_Proxy
         return is_string($nonce) && $nonce !== '' && (bool) wp_verify_nonce($nonce, 'wp_rest');
     }
 
-    // ----- read handlers (cached) -----
+    // ----- the routes of the table -----
 
-    public function get_properties(WP_REST_Request $request): WP_REST_Response
+    /** One handler for every `read`, `live` and `post` route of the table. */
+    private function forward(array $route, WP_REST_Request $request): WP_REST_Response
     {
-        return $this->proxy_get('/properties', [], (int) GF_Settings::instance()->get('cache_ttl', 600));
-    }
+        [, , , $kind, $target] = $route;
+        $options = $route[5] ?? [];
+        // The URL's own groups, not the merged request parameters: a `?ref=` in the query would win over the route pattern and reach the upstream path.
+        $url = $request->get_url_params();
+        $path = preg_replace_callback('/\{(id|ref)\}/', fn (array $m) => $m[1] === 'id' ? (string) (int) ($url['id'] ?? 0) : (string) ($url['ref'] ?? ''), $target);
 
-    public function get_property(WP_REST_Request $request): WP_REST_Response
-    {
-        $id = (int) $request['id'];
-        return $this->proxy_get("/properties/{$id}", [], (int) GF_Settings::instance()->get('cache_ttl', 600));
-    }
-
-    public function get_options(WP_REST_Request $request): WP_REST_Response
-    {
-        $id = (int) $request['id'];
-        return $this->proxy_get("/properties/{$id}/options", [], (int) GF_Settings::instance()->get('cache_ttl', 600));
-    }
-
-    public function get_resources(WP_REST_Request $request): WP_REST_Response
-    {
-        $id = (int) $request['id'];
-        return $this->proxy_get("/properties/{$id}/resources", [], (int) GF_Settings::instance()->get('cache_ttl', 600));
-    }
-
-    public function get_availability(WP_REST_Request $request): WP_REST_Response
-    {
-        $id = (int) $request['id'];
-        $query = [];
-        $from = $request->get_param('from');
-        $to = $request->get_param('to');
-        if ($from) {
-            $query['from'] = sanitize_text_field((string) $from);
+        if ($kind === 'read') {
+            $query = [];
+            foreach ($options['query'] ?? [] as $name) {
+                $value = $request->get_param($name);
+                if ($value) {
+                    $query[$name] = sanitize_text_field((string) $value);
+                }
+            }
+            $ttl = $options['ttl'];
+            $seconds = is_int($ttl) ? $ttl : (int) GF_Settings::instance()->get($ttl, self::TTL_DEFAULTS[$ttl]);
+            return $this->proxy_get($path, $query, $seconds, $options['age'] ?? 0);
         }
-        if ($to) {
-            $query['to'] = sanitize_text_field((string) $to);
+
+        if ($kind === 'live') {
+            $response = $this->relay(GF_Api_Client::instance()->get($path));
+            $response->header('Cache-Control', 'no-store');
+            return $response;
         }
-        return $this->proxy_get("/properties/{$id}/availability", $query, (int) GF_Settings::instance()->get('availability_cache_ttl', 300));
-    }
 
-    /** Short TTL: a new publication must reach the form quickly (a stale one is answered 409 anyway). */
-    public function get_terms(WP_REST_Request $request): WP_REST_Response
-    {
-        return $this->proxy_get('/terms', [], self::TERMS_CURRENT_TTL);
-    }
-
-    public function get_terms_version(WP_REST_Request $request): WP_REST_Response
-    {
-        $version = (int) $request['version'];
-        return $this->proxy_get("/terms/{$version}", [], (int) GF_Settings::instance()->get('cache_ttl', 600));
-    }
-
-    // ----- write / compute handlers (no cache) -----
-
-    public function post_quote(WP_REST_Request $request): WP_REST_Response
-    {
         $body = (array) $request->get_json_params();
-        $res = GF_Api_Client::instance()->post('/quote', $body);
-        return $this->relay($res);
+        return $this->relay(GF_Api_Client::instance()->post($path, $options['fields'] === '*' ? $body : $this->voucher_fields($body, $options['fields'])));
     }
+
+    // ----- dedicated handlers -----
 
     public function post_booking_request(WP_REST_Request $request): WP_REST_Response
     {
@@ -341,14 +200,6 @@ final class GF_Rest_Proxy
         return $this->relay($res);
     }
 
-    public function get_booking_challenge(WP_REST_Request $request): WP_REST_Response
-    {
-        $res = GF_Api_Client::instance()->get('/booking-requests/challenge');
-        $response = $this->relay($res);
-        $response->header('Cache-Control', 'no-store');
-        return $response;
-    }
-
     public function post_pay(WP_REST_Request $request): WP_REST_Response
     {
         $id = (int) $request['id'];
@@ -378,130 +229,6 @@ final class GF_Rest_Proxy
         }
         $res = GF_Api_Client::instance()->get("/booking-requests/{$id}/status", $query);
         return $this->relay($res);
-    }
-
-    // ----- gift vouchers -----
-
-    public function get_voucher_offer(WP_REST_Request $request): WP_REST_Response
-    {
-        return $this->proxy_get('/gift-vouchers/offer', [], self::VOUCHER_OFFER_TTL);
-    }
-
-    public function post_voucher_check(WP_REST_Request $request): WP_REST_Response
-    {
-        $body = (array) $request->get_json_params();
-        return $this->relay(GF_Api_Client::instance()->post('/gift-vouchers/check', $this->voucher_fields($body, ['code' => 'string'])));
-    }
-
-    public function post_voucher_order(WP_REST_Request $request): WP_REST_Response
-    {
-        $body = (array) $request->get_json_params();
-        $forward = $this->voucher_fields($body, [
-            'slug'            => 'string',
-            'period'          => 'string',
-            'extraMinutes'    => 'int',
-            'addOns'          => 'addons',
-            'amountCents'     => 'int',
-            'people'          => 'int',
-            'recipientFirstName' => 'string',
-            'recipientLastName'  => 'string',
-            'senderName'      => 'string',
-            'message'         => 'string',
-            'email'           => 'string',
-            'termsVersionId'  => 'int',
-            'language'        => 'string',
-            'promoCode'       => 'string',
-            'billing'         => 'billing',
-        ]);
-        return $this->relay(GF_Api_Client::instance()->post('/gift-vouchers/orders', $forward));
-    }
-
-    public function post_voucher_price(WP_REST_Request $request): WP_REST_Response
-    {
-        $body = (array) $request->get_json_params();
-        $forward = $this->voucher_fields($body, ['slug' => 'string', 'period' => 'string', 'amountCents' => 'int', 'extraMinutes' => 'int', 'addOns' => 'addons', 'people' => 'int', 'promoCode' => 'string']);
-        return $this->relay(GF_Api_Client::instance()->post('/gift-vouchers/offer/price', $forward));
-    }
-
-    public function post_voucher_use(WP_REST_Request $request): WP_REST_Response
-    {
-        $body = (array) $request->get_json_params();
-        return $this->relay(GF_Api_Client::instance()->post('/gift-vouchers/use', $this->voucher_fields($body, ['code' => 'string'])));
-    }
-
-    public function post_voucher_use_slots(WP_REST_Request $request): WP_REST_Response
-    {
-        $body = (array) $request->get_json_params();
-        return $this->relay(GF_Api_Client::instance()->post('/gift-vouchers/use/slots', $this->voucher_fields($body, [
-            'code' => 'string', 'from' => 'string', 'to' => 'string', 'extraMinutes' => 'int',
-        ])));
-    }
-
-    public function post_voucher_use_quote(WP_REST_Request $request): WP_REST_Response
-    {
-        $body = (array) $request->get_json_params();
-        return $this->relay(GF_Api_Client::instance()->post('/gift-vouchers/use/quote', $this->voucher_fields($body, [
-            'code' => 'string', 'start' => 'string', 'extraMinutes' => 'int', 'addOns' => 'addons', 'people' => 'int',
-        ])));
-    }
-
-    public function post_voucher_use_confirm(WP_REST_Request $request): WP_REST_Response
-    {
-        $body = (array) $request->get_json_params();
-        return $this->relay(GF_Api_Client::instance()->post('/gift-vouchers/use/confirm', $this->voucher_fields($body, [
-            'code' => 'string', 'start' => 'string', 'end' => 'string', 'extraMinutes' => 'int', 'addOns' => 'addons', 'email' => 'string', 'phone' => 'string',
-            'name' => 'string', 'firstName' => 'string', 'lastName' => 'string', 'people' => 'int', 'termsVersionId' => 'int', 'returnPath' => 'path',
-            'billing' => 'billing',
-        ])));
-    }
-
-    // ----- sessions (specs/site/site-outside-resource-booking.md §4.4) -----
-
-    public function get_session_resources(WP_REST_Request $request): WP_REST_Response
-    {
-        return $this->proxy_get('/sessions/resources', [], self::SESSION_RESOURCES_TTL);
-    }
-
-    public function post_session_slots(WP_REST_Request $request): WP_REST_Response
-    {
-        $body = (array) $request->get_json_params();
-        return $this->relay(GF_Api_Client::instance()->post('/sessions/slots', $this->voucher_fields($body, [
-            'resourceId' => 'int', 'from' => 'string', 'to' => 'string', 'minutes' => 'int',
-        ])));
-    }
-
-    public function post_session_quote(WP_REST_Request $request): WP_REST_Response
-    {
-        $body = (array) $request->get_json_params();
-        return $this->relay(GF_Api_Client::instance()->post('/sessions/quote', $this->voucher_fields($body, [
-            'resourceId' => 'int', 'start' => 'string', 'minutes' => 'int', 'addOns' => 'addons', 'people' => 'int', 'promoCode' => 'string',
-        ])));
-    }
-
-    public function post_session_confirm(WP_REST_Request $request): WP_REST_Response
-    {
-        $body = (array) $request->get_json_params();
-        return $this->relay(GF_Api_Client::instance()->post('/sessions/confirm', $this->voucher_fields($body, [
-            'resourceId' => 'int', 'start' => 'string', 'minutes' => 'int', 'addOns' => 'addons', 'people' => 'int',
-            'firstName' => 'string', 'lastName' => 'string', 'email' => 'string', 'phone' => 'string', 'termsVersionId' => 'int', 'returnPath' => 'path', 'promoCode' => 'string',
-            'billing' => 'billing',
-        ])));
-    }
-
-    public function get_session_status(WP_REST_Request $request): WP_REST_Response
-    {
-        $ref = (string) $request['ref'];
-        $response = $this->relay(GF_Api_Client::instance()->get('/sessions/status/' . $ref));
-        $response->header('Cache-Control', 'no-store');
-        return $response;
-    }
-
-    public function get_voucher_use_status(WP_REST_Request $request): WP_REST_Response
-    {
-        $ref = (string) $request['ref'];
-        $response = $this->relay(GF_Api_Client::instance()->get('/gift-vouchers/use/status/' . $ref));
-        $response->header('Cache-Control', 'no-store');
-        return $response;
     }
 
     public function post_voucher_pay(WP_REST_Request $request): WP_REST_Response
@@ -543,12 +270,7 @@ final class GF_Rest_Proxy
         if (($res['type'] ?? '') !== 'application/pdf') {
             return $this->relay($res);
         }
-        $response = new WP_REST_Response($res['body'], 200);
-        $response->header('Content-Type', 'application/pdf');
-        $response->header('Content-Disposition', 'inline; filename="bon-cadeau.pdf"');
-        $response->header('Cache-Control', 'private, no-store');
-        $response->header('X-Content-Type-Options', 'nosniff');
-        return $response;
+        return $this->relay_binary($res, 'application/pdf', ['Content-Disposition' => 'inline; filename="bon-cadeau.pdf"', 'Cache-Control' => 'private, no-store']);
     }
 
     /** The voucher's frozen front (rule 66): a JPEG by order id and token, never kept; anything else is a 404 and the card draws a plain front. */
@@ -563,11 +285,7 @@ final class GF_Rest_Proxy
         if (($res['type'] ?? '') !== 'image/jpeg') {
             return $this->voucher_not_found();
         }
-        $response = new WP_REST_Response($res['body'], 200);
-        $response->header('Content-Type', 'image/jpeg');
-        $response->header('Cache-Control', 'private, no-store');
-        $response->header('X-Content-Type-Options', 'nosniff');
-        return $response;
+        return $this->relay_binary($res, 'image/jpeg', ['Cache-Control' => 'private, no-store']);
     }
 
     /**
@@ -579,18 +297,7 @@ final class GF_Rest_Proxy
         $slug = (string) $request['slug'];
         $version = (string) $request->get_param('v');
         $query = preg_match('/^\d{1,12}$/', $version) ? ['v' => $version] : [];
-        $res = GF_Api_Client::instance()->get_raw('/gift-vouchers/campaigns/' . rawurlencode($slug) . '/visual', $query);
-        if (($res['type'] ?? '') !== 'image/jpeg') {
-            $response = new WP_REST_Response(['error' => ['code' => 'VISUAL_NOT_FOUND']], 404);
-            $response->header('Cache-Control', 'no-store');
-            return $response;
-        }
-        $cache = (string) ($res['cache'] ?? '');
-        $response = new WP_REST_Response($res['body'], 200);
-        $response->header('Content-Type', 'image/jpeg');
-        $response->header('Cache-Control', strpos($cache, 'immutable') !== false ? 'public, max-age=31536000, immutable' : 'no-store');
-        $response->header('X-Content-Type-Options', 'nosniff');
-        return $response;
+        return $this->relay_image(GF_Api_Client::instance()->get_raw('/gift-vouchers/campaigns/' . rawurlencode($slug) . '/visual', $query), 'image/jpeg', 'VISUAL_NOT_FOUND');
     }
 
     /** The company's logo for the voucher's back (rule 66): the PNG and GuestFlow's cache header as they come; only hex reaches the hash parameter. */
@@ -598,18 +305,7 @@ final class GF_Rest_Proxy
     {
         $hash = (string) $request->get_param('v');
         $query = preg_match('/^[0-9a-f]{8,64}$/', $hash) ? ['v' => $hash] : [];
-        $res = GF_Api_Client::instance()->get_raw('/gift-vouchers/logo', $query);
-        if (($res['type'] ?? '') !== 'image/png') {
-            $response = new WP_REST_Response(['error' => ['code' => 'LOGO_NOT_FOUND']], 404);
-            $response->header('Cache-Control', 'no-store');
-            return $response;
-        }
-        $cache = (string) ($res['cache'] ?? '');
-        $response = new WP_REST_Response($res['body'], 200);
-        $response->header('Content-Type', 'image/png');
-        $response->header('Cache-Control', strpos($cache, 'immutable') !== false ? 'public, max-age=31536000, immutable' : 'no-store');
-        $response->header('X-Content-Type-Options', 'nosniff');
-        return $response;
+        return $this->relay_image(GF_Api_Client::instance()->get_raw('/gift-vouchers/logo', $query), 'image/png', 'LOGO_NOT_FOUND');
     }
 
     /** Sends the PDF and picture bytes as they are: the REST server would otherwise JSON-encode them. */
@@ -696,28 +392,24 @@ final class GF_Rest_Proxy
 
     // ----- helpers -----
 
-    private function proxy_get(string $path, array $query, int $ttl): WP_REST_Response
+    /** A cached read; `$browserAge` > 0 lets the visitor's browser keep it that many seconds (never a stale or failed answer). */
+    private function read_response($body, int $status, int $browserAge): WP_REST_Response
     {
-        $key = GF_Cache::key($path, $query);
-
-        $cached = GF_Cache::get($key);
-        if ($cached !== false) {
-            return new WP_REST_Response($cached, 200);
+        $response = new WP_REST_Response($body, $status);
+        if ($browserAge > 0) {
+            $response->header('Cache-Control', 'private, max-age=' . $browserAge);
         }
+        return $response;
+    }
 
-        $res = GF_Api_Client::instance()->get($path, $query);
-        if ($res['status'] >= 200 && $res['status'] < 300) {
-            GF_Cache::set($key, $res['body'], $ttl);
-            return new WP_REST_Response($res['body'], $res['status']);
+    private function proxy_get(string $path, array $query, int $ttl, int $browserAge = 0): WP_REST_Response
+    {
+        $read = GF_Cache::remember($path, $query, $ttl);
+        if ($read['source'] === 'error') {
+            return $this->relay($read['res']);
         }
-
-        // Upstream failed — serve the last good value if still within the grace window.
-        $stale = GF_Cache::get_stale($key);
-        if ($stale !== false) {
-            return new WP_REST_Response($stale, 200);
-        }
-
-        return $this->relay($res);
+        // A stale copy answers the visitor now, but the browser never keeps it.
+        return $this->read_response($read['body'], $read['status'], $read['source'] === 'stale' ? 0 : $browserAge);
     }
 
     /** Relay an upstream {status, body}; never expose that the key is wrong (401 → 503). */
@@ -730,5 +422,29 @@ final class GF_Rest_Proxy
             );
         }
         return new WP_REST_Response($res['body'], (int) $res['status']);
+    }
+
+    /** A file as it comes (PDF, JPEG, PNG), its headers named by the caller; the REST server's JSON encoding is bypassed by serve_voucher_pdf(). */
+    private function relay_binary(array $res, string $type, array $headers): WP_REST_Response
+    {
+        $response = new WP_REST_Response($res['body'], 200);
+        $response->header('Content-Type', $type);
+        foreach ($headers as $name => $value) {
+            $response->header($name, $value);
+        }
+        $response->header('X-Content-Type-Options', 'nosniff');
+        return $response;
+    }
+
+    /** A picture GuestFlow serves at a versioned address: a year in the cache only when GuestFlow says `immutable`; any other type is a 404. */
+    private function relay_image(array $res, string $type, string $missingCode): WP_REST_Response
+    {
+        if (($res['type'] ?? '') !== $type) {
+            $response = new WP_REST_Response(['error' => ['code' => $missingCode]], 404);
+            $response->header('Cache-Control', 'no-store');
+            return $response;
+        }
+        $immutable = strpos((string) ($res['cache'] ?? ''), 'immutable') !== false;
+        return $this->relay_binary($res, $type, ['Cache-Control' => $immutable ? 'public, max-age=31536000, immutable' : 'no-store']);
     }
 }

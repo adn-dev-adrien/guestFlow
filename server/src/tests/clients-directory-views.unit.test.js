@@ -4,10 +4,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-
 const clientsModel = require('../domains/clients/models/clientsModel');
 const clientsController = require('../domains/clients/controllers/clientsController');
 const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow, property, client } = require('./testDb');
 
 const TODAY = '2026-10-28';
 const shift = (days) => {
@@ -17,32 +17,18 @@ const shift = (days) => {
 };
 
 function makeModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE clients (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, lastName TEXT, firstName TEXT, streetNumber TEXT, street TEXT,
-      postalCode TEXT, city TEXT, address TEXT, phone TEXT, email TEXT, notes TEXT,
-      createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT DEFAULT (datetime('now'))
-    );
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE reservations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation', platform TEXT,
-      clientId INTEGER, propertyId INTEGER, startDate TEXT, endDate TEXT, finalPrice REAL DEFAULT 0,
-      adults INTEGER DEFAULT 0, children INTEGER DEFAULT 0, teens INTEGER DEFAULT 0, babies INTEGER DEFAULT 0,
-      devisNumber TEXT, devisStatus TEXT
-    );
-    INSERT INTO properties (id, name) VALUES (1, 'La Granja'), (2, 'L''Estiva');
-  `);
+  const db = testDb();
+  property(db, { id: 1, name: 'La Granja' });
+  property(db, { id: 2, name: "L'Estiva" });
   let created = 0;
-  const addClient = (lastName, firstName = 'X', extra = {}) => db.prepare(
-    'INSERT INTO clients (lastName, firstName, email, phone, city, createdAt) VALUES (?, ?, ?, ?, ?, ?)',
-  ).run(lastName, firstName, extra.email || '', extra.phone || '', extra.city || '',
-    extra.createdAt || `2026-09-${String(10 + (created += 1)).padStart(2, '0')} 09:00:00`).lastInsertRowid;
-  const addStay = (clientId, start, end, extra = {}) => db.prepare(
-    'INSERT INTO reservations (kind, clientId, propertyId, platform, startDate, endDate, devisNumber, devisStatus) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-  ).run(extra.kind || 'reservation', clientId, extra.propertyId || 1, extra.platform || 'Booking',
-    shift(start), shift(end), extra.devisNumber || null, extra.devisStatus || null).lastInsertRowid;
+  const addClient = (lastName, firstName = 'X', extra = {}) => client(db, {
+    lastName, firstName, email: extra.email || '', phone: extra.phone || '', city: extra.city || '',
+    createdAt: extra.createdAt || `2026-09-${String(10 + (created += 1)).padStart(2, '0')} 09:00:00`,
+  });
+  const addStay = (clientId, start, end, extra = {}) => insertRow(db, 'reservations', {
+    kind: extra.kind || 'reservation', clientId, propertyId: extra.propertyId || 1, platform: extra.platform || 'Booking',
+    startDate: shift(start), endDate: shift(end), devisNumber: extra.devisNumber || null, devisStatus: extra.devisStatus || null,
+  });
   const directory = (params = {}) => model.directory({ today: TODAY, ...params });
   const model = clientsModel.create(db);
   return { model, db, addClient, addStay, directory };
@@ -239,9 +225,27 @@ test('rule 19 — orphanCount equals the cleanup dialog’s set (no reservation 
 });
 
 test('rule 21 — the plain client list used by the pickers is unchanged: a bare array of clients', () => {
-  const { model, addClient, addStay } = makeModel();
-  addStay(addClient('Venant'), 5, 6);
-  const list = model.list();
+  const db = new Database(':memory:');
+  shimReadViews(db);
+  // legacy schema: the assertion pins the exact key list of a client row, which is the columns of the table; the real table carries more.
+  db.exec(`
+    CREATE TABLE clients (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, lastName TEXT, firstName TEXT, streetNumber TEXT, street TEXT,
+      postalCode TEXT, city TEXT, address TEXT, phone TEXT, email TEXT, notes TEXT,
+      createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE reservations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation', platform TEXT,
+      clientId INTEGER, propertyId INTEGER, startDate TEXT, endDate TEXT, finalPrice REAL DEFAULT 0,
+      adults INTEGER DEFAULT 0, children INTEGER DEFAULT 0, teens INTEGER DEFAULT 0, babies INTEGER DEFAULT 0,
+      devisNumber TEXT, devisStatus TEXT
+    );
+    INSERT INTO properties (id, name) VALUES (1, 'La Granja');
+    INSERT INTO clients (lastName, firstName, email, phone, city, createdAt) VALUES ('Venant', 'X', '', '', '', '2026-09-11 09:00:00'); -- date-literal-ok: a stored creation stamp, never compared with today
+    INSERT INTO reservations (kind, clientId, propertyId, platform, startDate, endDate) VALUES ('reservation', 1, 1, 'Booking', '${shift(5)}', '${shift(6)}');
+  `);
+  const list = clientsModel.create(db).list();
   assert.ok(Array.isArray(list));
   assert.deepEqual(Object.keys(list[0]).sort(), ['address', 'city', 'createdAt', 'email', 'firstName', 'id',
     'lastName', 'notes', 'phone', 'postalCode', 'street', 'streetNumber', 'updatedAt']);
@@ -273,7 +277,7 @@ test('rule 11 — a stay ending today is « upcoming », « Arrive aujourd’hui
 test('rule 13 — only a live devis puts a client in « Devis en cours »; abandoned, expired or converted ones do not', () => {
   const { addClient, addStay, directory } = makeModel();
   addStay(addClient('Vivant'), 3, 4, { kind: 'devis', devisNumber: 'D-1', devisStatus: 'sent' });
-  for (const status of ['abandoned', 'expired', 'converted']) addStay(addClient(`Mort${status}`), 3, 4, { kind: 'devis', devisNumber: 'D-2', devisStatus: status });
+  for (const status of ['abandoned', 'expired', 'converted']) addStay(addClient(`Mort${status}`), 3, 4, { kind: 'devis', devisNumber: `D-${status}`, devisStatus: status });
   const groups = directory({ view: 'none' }).groups;
   assert.deepEqual(groups.map((g) => [g.key, g.count]), [['devis', 1], ['nothing', 3]]);
 });

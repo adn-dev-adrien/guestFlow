@@ -7,7 +7,6 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
-const Database = require('better-sqlite3');
 
 const { PLUGIN_CATALOG, PLUGIN_IDS, SEEDED_ON_EXISTING_IDS, findPlugin } = require('../domains/settings/utils/pluginCatalogue');
 const { listPlugins, skipWithout } = require('../plugins/sdk/testing');
@@ -20,25 +19,23 @@ const { whenPluginActive } = require('../plugins/hostSupport/pluginScheduling');
 const authController = require('../domains/settings/controllers/authController');
 
 function freshDb() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE migrations (name TEXT PRIMARY KEY, ran_at TEXT DEFAULT (datetime('now')));
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY);
-    CREATE TABLE payment_links (id INTEGER PRIMARY KEY, status TEXT NOT NULL);
-    CREATE TABLE users (id INTEGER PRIMARY KEY, isActive INTEGER DEFAULT 1);
-    CREATE TABLE user_roles (userId INTEGER, role TEXT, PRIMARY KEY (userId, role));
-  `);
+  const db = testDb();
+  db.exec('DELETE FROM migrations'); // the template carries the ledger of a booted app; the seed tests start from an empty one
   ensurePluginsTable(db);
   return db;
 }
 
+function addLink(db, row) {
+  return insertRow(db, 'payment_links', { reservationId: row.reservationId ?? reservation(db), type: 'deposit', ...row });
+}
+
 function addUser(db, id, roles, isActive = 1) {
-  db.prepare('INSERT INTO users (id, isActive) VALUES (?, ?)').run(id, isActive);
-  roles.forEach((role) => db.prepare('INSERT INTO user_roles (userId, role) VALUES (?, ?)').run(id, role));
+  insertRow(db, 'users', { id, email: `user${id}@test.fr`, passwordHash: 'x', isActive });
+  roles.forEach((role) => insertRow(db, 'user_roles', { userId: id, role }));
 }
 
 const { fakeRes } = require('./fakeRes');
+const { testDb, insertRow, property, reservation } = require('./testDb');
 
 function setup() {
   const db = freshDb();
@@ -76,7 +73,7 @@ test('catalogue: one entry per shipped plugin, with unique ids and every field',
 
 test('seed: an existing database gets the twelve former core features installed and active, not the plugins added since', () => {
   const db = freshDb();
-  db.prepare('INSERT INTO properties (id) VALUES (1)').run();
+  property(db, { id: 1 });
   assert.equal(seedBuiltinPlugins(db), true);
   const model = pluginsModel.buildModel(db);
   assert.equal(SEEDED_ON_EXISTING_IDS.length, 12);
@@ -88,7 +85,7 @@ test('seed: an existing database gets the twelve former core features installed 
 
 test('seed: a database with only a reservation counts as existing', () => {
   const db = freshDb();
-  db.prepare('INSERT INTO reservations (id) VALUES (1)').run();
+  reservation(db, { id: 1 });
   seedBuiltinPlugins(db);
   assert.equal(pluginsModel.buildModel(db).listActiveIds().length, SEEDED_ON_EXISTING_IDS.length);
 });
@@ -102,7 +99,7 @@ test('seed: a fresh database gets no plugin, and the ledger is recorded', () => 
 
 test('seed: runs once — uninstalling everything is not undone at the next boot', () => {
   const db = freshDb();
-  db.prepare('INSERT INTO properties (id) VALUES (1)').run();
+  property(db, { id: 1 });
   seedBuiltinPlugins(db);
   db.exec('DELETE FROM plugins');
   assert.equal(seedBuiltinPlugins(db), false);
@@ -114,7 +111,7 @@ test('seed: runs once — uninstalling everything is not undone at the next boot
 test('model: a write from another connection is seen at once', () => {
   const { db, model } = setup();
   assert.equal(model.isActive('neat'), false);
-  db.prepare("INSERT INTO plugins (id, enabled) VALUES ('neat', 1)").run();
+  insertRow(db, 'plugins', { id: 'neat', enabled: 1 });
   assert.equal(model.isActive('neat'), true);
   assert.deepEqual(model.listActiveIds(), ['neat']);
 });
@@ -196,7 +193,7 @@ test('deactivate then activate; uninstall returns the plugin to available', { sk
 test('uninstall keeps every other table untouched', () => {
   const { db, call } = setup();
   call('install', 'online-payment');
-  db.prepare("INSERT INTO payment_links (status) VALUES ('paid')").run();
+  addLink(db, { status: 'paid' });
   call('uninstall', 'online-payment');
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM payment_links').get().n, 1);
 });
@@ -223,7 +220,8 @@ test('the plugins API is admin-only', () => {
 test('online payment: an open payment link blocks deactivate and uninstall', { skip: skipWithout(['online-payment']) }, () => {
   const { db, call } = setup();
   call('install', 'online-payment');
-  db.prepare("INSERT INTO payment_links (status) VALUES ('open'), ('paid')").run();
+  addLink(db, { status: 'open' });
+  addLink(db, { status: 'paid' });
   for (const handler of ['deactivate', 'uninstall']) {
     const res = call(handler, 'online-payment');
     assert.equal(res.statusCode, 409);
@@ -239,10 +237,9 @@ test('online payment: an open payment link blocks deactivate and uninstall', { s
 // provider: it blocks like a withdrawn one; once paid (markPaid clears the marker) it no longer does.
 test('online payment: a lapsed link still owed at the provider blocks deactivate and uninstall until it is paid', { skip: skipWithout(['online-payment']) }, () => {
   const { db, call } = setup();
-  const linksDdl = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8').match(/CREATE TABLE IF NOT EXISTS "?payment_links"?[\s\S]*?\n\s*\);/)[0];
-  db.exec(`DROP TABLE payment_links; ${linksDdl}`);
   call('install', 'online-payment');
-  db.prepare("INSERT INTO payment_links (id, reservationId, type, status, providerLinkId, remoteCancelPendingAt) VALUES (1, 5, 'deposit', 'expired', 'pl_1', '2026-11-03T20:00:00Z')").run();
+  reservation(db, { id: 5 });
+  insertRow(db, 'payment_links', { id: 1, reservationId: 5, type: 'deposit', status: 'expired', providerLinkId: 'pl_1', remoteCancelPendingAt: '2026-11-03T20:00:00Z' });
   for (const handler of ['deactivate', 'uninstall']) {
     const res = call(handler, 'online-payment');
     assert.equal(res.statusCode, 409);
@@ -258,10 +255,10 @@ test('online payment: a lapsed link still owed at the provider blocks deactivate
 // look blocks like the marker; once taken (lastLookAt cleared) nothing does.
 test('online payment: a pending last look blocks deactivate and uninstall until it is taken', { skip: skipWithout(['online-payment']) }, () => {
   const { db, call } = setup();
-  const linksDdl = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8').match(/CREATE TABLE IF NOT EXISTS "?payment_links"?[\s\S]*?\n\s*\);/)[0];
-  db.exec(`DROP TABLE payment_links; ${linksDdl}`);
   call('install', 'online-payment');
-  db.prepare("INSERT INTO payment_links (id, reservationId, type, status, providerLinkId, lastLookAt) VALUES (1, 5, 'deposit', 'expired', 'pl_1', '2026-11-03T21:00:00Z'), (2, 5, 'balance', 'expired', 'pl_2', '2026-11-03T21:05:00Z')").run();
+  reservation(db, { id: 5 });
+  insertRow(db, 'payment_links', { id: 1, reservationId: 5, type: 'deposit', status: 'expired', providerLinkId: 'pl_1', lastLookAt: '2026-11-03T21:00:00Z' });
+  insertRow(db, 'payment_links', { id: 2, reservationId: 5, type: 'balance', status: 'expired', providerLinkId: 'pl_2', lastLookAt: '2026-11-03T21:05:00Z' });
   for (const handler of ['deactivate', 'uninstall']) {
     const res = call(handler, 'online-payment');
     assert.equal(res.statusCode, 409);
@@ -278,11 +275,11 @@ test('online payment: a pending last look blocks deactivate and uninstall until 
 // after the deactivation too: it blocks until taken; a link withdrawn for another reason owes none.
 test('online payment: the last look of a link withdrawn for taken dates blocks too', { skip: skipWithout(['online-payment']) }, () => {
   const { db, call } = setup();
-  const linksDdl = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8').match(/CREATE TABLE IF NOT EXISTS "?payment_links"?[\s\S]*?\n\s*\);/)[0];
-  db.exec(`DROP TABLE payment_links; ${linksDdl}`);
   call('install', 'online-payment');
   // date-literal-ok: the guard only asks whether a last look is owed, never when
-  db.prepare("INSERT INTO payment_links (id, reservationId, type, status, cancelReason, providerLinkId, lastLookAt) VALUES (1, 5, 'deposit', 'cancelled', 'dates-taken', 'pl_1', '2026-11-03T21:00:00Z'), (2, 5, 'balance', 'cancelled', 'operator', 'pl_2', '2026-11-03T21:05:00Z')").run();
+  reservation(db, { id: 5 });
+  insertRow(db, 'payment_links', { id: 1, reservationId: 5, type: 'deposit', status: 'cancelled', cancelReason: 'dates-taken', providerLinkId: 'pl_1', lastLookAt: '2026-11-03T21:00:00Z' });
+  insertRow(db, 'payment_links', { id: 2, reservationId: 5, type: 'balance', status: 'cancelled', cancelReason: 'operator', providerLinkId: 'pl_2', lastLookAt: '2026-11-03T21:05:00Z' });
   const res = call('uninstall', 'online-payment');
   assert.equal(res.statusCode, 409);
   assert.equal(res.body.message, '1 lien retiré ou expiré dont le paiement reste à vérifier : réessayer plus tard.');
@@ -316,7 +313,7 @@ test('accounting export: an active accountant-only user blocks it', { skip: skip
 
 test('list shows the blocker before the click, only on installed plugins', { skip: skipWithout(['online-payment']) }, () => {
   const { db, model, ctrl } = setup();
-  db.prepare("INSERT INTO payment_links (status) VALUES ('open')").run();
+  addLink(db, { status: 'open' });
   let res = fakeRes();
   ctrl.list({}, res);
   assert.equal(res.body.find((p) => p.id === 'online-payment').blocker, null);

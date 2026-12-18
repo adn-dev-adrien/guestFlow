@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { testDb, property } = require('./testDb');
 
 const { ensureCancellationInsuranceOption, SEED_KEY } = require('../domains/catalogue/models/cancellationInsuranceSeed');
 
@@ -11,22 +12,8 @@ const { ensureCancellationInsuranceOption, SEED_KEY } = require('../domains/cata
 const SILENT = { logger: { log() {}, warn() {} } };
 
 function freshDb({ properties = [1, 2] } = {}) {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE options (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      title TEXT, description TEXT,
-      priceType TEXT DEFAULT 'per_stay', price REAL DEFAULT 0,
-      optionProgressiveTiers TEXT NOT NULL DEFAULT '[]',
-      autoEnabled INTEGER NOT NULL DEFAULT 0, autoPricingMode TEXT NOT NULL DEFAULT 'fixed',
-      countsAsBedLinen INTEGER NOT NULL DEFAULT 0, countsAsBathroomLinen INTEGER NOT NULL DEFAULT 0,
-      displayToClient INTEGER NOT NULL DEFAULT 1,
-      seedKey TEXT NOT NULL DEFAULT '', isCancellationInsurance INTEGER NOT NULL DEFAULT 0
-    );
-    CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-  `);
-  for (const id of properties) db.prepare('INSERT INTO properties (id, name) VALUES (?, ?)').run(id, `Gîte ${id}`);
+  const db = testDb();
+  for (const id of properties) property(db, { id, name: `Gîte ${id}` });
   return db;
 }
 
@@ -117,7 +104,6 @@ test('several flagged rows collapse onto the lowest id', () => {
 
 test('an archived insurance counts as present — archiving retires it for good', () => {
   const db = freshDb();
-  db.exec('ALTER TABLE options ADD COLUMN archivedAt TEXT');
   ensureCancellationInsuranceOption(db, SILENT);
   db.prepare("UPDATE options SET archivedAt = '2026-08-19' WHERE seedKey = ?").run(SEED_KEY);
 
@@ -128,6 +114,7 @@ test('an archived insurance counts as present — archiving retires it for good'
 
 test('a schema without the column is skipped silently — the next boot catches up', () => {
   const db = new Database(':memory:');
+  // legacy schema: the subject is a database whose options table lacks the insurance column
   db.exec('CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT); CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY)');
   assert.equal(ensureCancellationInsuranceOption(db, SILENT).action, 'skipped-schema');
   db.close();
@@ -163,7 +150,6 @@ test('a percentage the operator actually priced is left alone', () => {
 
 test('a per-property percentage blocks the retype too', () => {
   const db = freshDb();
-  db.exec('CREATE TABLE property_option_prices (propertyId INTEGER, optionId INTEGER, price REAL, PRIMARY KEY (propertyId, optionId))');
   ensureCancellationInsuranceOption(db, SILENT);
   const id = seeded(db).id;
   db.prepare("UPDATE options SET priceType = 'percent_of_stay', price = 0 WHERE id = ?").run(id);

@@ -1,0 +1,1 @@
+- `npm run verify` runs the whole server suite as one run, eight test files at a time instead of two sequential shards at four (measured 287 s → 167-241 s on the shared Mac); every test still runs. `npm test` and the GitHub shards are unchanged.

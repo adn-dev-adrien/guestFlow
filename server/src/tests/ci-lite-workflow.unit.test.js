@@ -26,12 +26,13 @@ test('ci-lite-local-proof rule 10: ci-lite.yml is one job, `ci lite`, on pull re
 });
 
 // specs/tech/ci-lite-local-proof.md rule 10
-test('ci-lite-local-proof rule 10: the job runs the three gates against the base, the lockfile test, then the proof check on the head SHA', () => {
+test('ci-lite-local-proof rule 10: the job runs the four gates against the base, the lockfile test, then the proof check on the head SHA', () => {
   const text = code('ci-lite.yml');
   const order = [
     /check-spec-coverage\.mjs --changed --base "origin\/\$\{\{ github\.base_ref \}\}"/,
     /check-plugin-versions\.mjs --base "origin\/\$\{\{ github\.base_ref \}\}"/,
     /check-test-dates\.mjs --base "origin\/\$\{\{ github\.base_ref \}\}" .* --strict/,
+    /check-schema-probes\.mjs --base "origin\/\$\{\{ github\.base_ref \}\}"/,
     /release-lockfile-root-versions\.unit\.test\.js/,
     /check-local-proof\.mjs "\$\{\{ github\.event\.pull_request\.head\.sha \}\}"/,
   ].map((re) => text.search(re));

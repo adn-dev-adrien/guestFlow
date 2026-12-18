@@ -3,7 +3,6 @@ process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const storedTouristTax = require('../domains/pricing/utils/pricing/steps/storedTouristTax');
 const { touristTaxBasis } = require('../domains/pricing/utils/pricing/storedSaleFigures');
@@ -16,7 +15,7 @@ const { calculateReservationQuote } = require('../domains/pricing/utils/pricing'
 const {
   createDb, addPlatform, DAUSQUE, TOUSSAINT, MENAGE_PAID,
 } = require('./platformHostStatementFixture');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow } = require('./testDb');
 
 test('item 1 — a sale on a stay whose record was written before the tax gap existed prices with no gap, never PIPELINE_MISSING_OUTPUT', () => {
   const ctx = { storedSaleFigures: { touristTax: { basis: touristTaxBasis({}), figures: { touristTaxTotal: 31.2, reversedTouristTaxInBrut: 24 } } } };
@@ -88,8 +87,7 @@ test('item 12 — a box that is not booked (tax frozen at 0) is not counted in t
 });
 
 test('item 13 — the commission is told as it is booked: France HT + VAT, UE self-assessed, sans TVA', () => {
-  const db = new Database(':memory:');
-  shimReadViews(db);
+  const db = testDb();
   const sentence = (regime, commission, account) => commissionBookingSentence({ db, platformRow: { commissionVatRegime: regime, commissionAccountNumber: account }, commission, live: true });
   assert.equal(sentence('fr_vat', 78, '62260500'), '78,00 € TTC = 65,00 € HT + 13,00 € de TVA déductible · compte 62260500');
   assert.equal(sentence('eu_reverse_charge', 124.78, '62260300'), '124,78 € · UE, TVA autoliquidée 24,96 € · compte 62260300');
@@ -110,16 +108,8 @@ test('rules 1, 8 — a quote of a Dausque-shaped stay still closes after the fix
 // the platform row a stay names came without its regime (rule 10 reads it from that row).
 test('rule 10: the platform row a stay names carries its commission VAT regime', () => {
   const { create: createPlatformsModel } = require('../domains/calendar/models/platformsModel');
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`CREATE TABLE platforms (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL,
-    commissionAccountNumber TEXT, hasVatOnCommission INTEGER NOT NULL DEFAULT 0,
-    commissionPercent REAL NOT NULL DEFAULT 0, color TEXT, commissionVatRegime TEXT NOT NULL DEFAULT 'no_vat'
-  );
-  CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, platformLabel TEXT);
-  CREATE TABLE reservations (id INTEGER PRIMARY KEY, platform TEXT);`);
-  db.prepare("INSERT INTO platforms (name, commissionAccountNumber, hasVatOnCommission, commissionVatRegime) VALUES ('GitesDeFrance', '62260500', 1, 'fr_vat')").run();
+  const db = testDb();
+  insertRow(db, 'platforms', { name: 'GitesDeFrance', commissionAccountNumber: '62260500', hasVatOnCommission: 1, commissionVatRegime: 'fr_vat' });
   const row = createPlatformsModel(db).findForStay('GitesDeFrance');
   assert.equal(row.commissionVatRegime, 'fr_vat');
   assert.equal(

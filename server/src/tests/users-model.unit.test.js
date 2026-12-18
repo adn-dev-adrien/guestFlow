@@ -1,40 +1,15 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const usersModel = require('../domains/settings/models/usersModel');
 const { hashPassword } = require('../domains/settings/utils/passwordHash');
+const { testDb } = require('./testDb');
 
 // Core authentication path (verify / find / updatePassword / resetAdminToDefault). Admin-side user
 // management is exercised in users-model-admin.unit.test.js.
 
 function makeDb() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      email TEXT NOT NULL,
-      passwordHash TEXT NOT NULL,
-      firstName TEXT NOT NULL DEFAULT '',
-      lastName TEXT NOT NULL DEFAULT '',
-      companyName TEXT NOT NULL DEFAULT '',
-      notes TEXT NOT NULL DEFAULT '',
-      mustChangePassword INTEGER NOT NULL DEFAULT 0,
-      isActive INTEGER NOT NULL DEFAULT 1,
-      lastLoginAt TEXT,
-      emailChangedAt TEXT,
-      isSupportAccount INTEGER NOT NULL DEFAULT 0,
-      createdAt TEXT, updatedAt TEXT
-    );
-    CREATE UNIQUE INDEX uniq_users_email ON users(email);
-    CREATE TABLE user_roles (
-      userId INTEGER NOT NULL,
-      role TEXT NOT NULL,
-      PRIMARY KEY (userId, role),
-      FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
-    );
-  `);
-  db.pragma('foreign_keys = ON');
+  const db = testDb();
   return db;
 }
 

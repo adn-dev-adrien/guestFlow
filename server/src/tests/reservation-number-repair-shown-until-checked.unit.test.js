@@ -64,6 +64,7 @@ test('rule 15 — a bad id is refused; a schema without the stamp lists nothing'
   assert.equal(bad.statusCode, 400);
   const Database = require('better-sqlite3');
   const bare = new Database(':memory:');
+  // legacy schema: the subject is a schema without the repaired-number stamp column
   bare.exec("CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, reservationNumber TEXT)");
   assert.deepEqual(reservationsModel.create(bare).listRepairedNumbers(), []);
   assert.equal(reservationsModel.create(bare).acknowledgeRepairedNumber(1), false);

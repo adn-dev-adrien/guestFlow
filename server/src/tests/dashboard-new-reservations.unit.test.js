@@ -1,35 +1,19 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const reservationsModel = require('../domains/reservations/models/reservationsModel');
 const { buildController } = require('../domains/dashboard/controllers/dashboardController');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, property, client, insertRow } = require('./testDb');
 
 // specs/planning/dashboard-ical-new-reservations.md (amended 2026-10-06) — the dashboard card lists every
 // reservation created during the last 24 hours, whatever its origin, fully shaped server-side.
 // These tests pin the rolling window, the origin label (rule 9), the ordering and the envelope.
 
-const DDL = `
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT);
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
-  CREATE TABLE ical_sources (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-    propertyId INTEGER, clientId INTEGER, startDate TEXT, endDate TEXT, platform TEXT,
-    sourceType TEXT NOT NULL DEFAULT 'manual', sourcePlatformKey TEXT, sourceIcalSourceId INTEGER,
-    requestOrigin TEXT, convertedReservationId INTEGER,
-    createdAt TEXT
-  );
-`;
-
 function freshModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
-  db.prepare("INSERT INTO ical_sources (id, name) VALUES (1, 'Airbnb')").run();
+  const db = testDb();
+  client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' });
+  property(db, { id: 1, name: 'Gite' });
+  insertRow(db, 'ical_sources', { id: 1, propertyId: 1, name: 'Airbnb', url: 'http://airbnb/ical', platformKey: 'airbnb', platformLabel: 'Airbnb' });
   return { db, model: reservationsModel.create(db) };
 }
 

@@ -5,7 +5,6 @@ process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 const { requirePlugins } = require('../../sdk/testing');
 
 if (!requirePlugins(['hourly-resources'])) return;
@@ -14,7 +13,6 @@ const fx = require('./campaignFixtures');
 const adminFx = require('./giftVoucherFixtures');
 const sdk = require('../../sdk');
 const campaignRules = require('../campaignRules');
-const { MIGRATIONS } = require('../migrations');
 const use = require('./useFixture');
 
 const ids = fx.seedCatalogue();
@@ -66,21 +64,6 @@ test('rule 31 — « Utiliser un bon » opens with the recipient’s first and l
   const { code } = issue({ recipientFirstName: 'Léa', recipientLastName: 'Martin' });
   const { data } = api.useService.open({ code, visitor: { ip: '10.0.0.9' } });
   assert.deepEqual([data.recipientFirstName, data.recipientLastName, data.recipientName], ['Léa', 'Martin', 'Léa']);
-});
-
-test('rule 33 — the migration gives an order sold before the split its name as the first name, leaves the last name empty and is safe to run again', () => {
-  const db = new Database(':memory:');
-  MIGRATIONS[0].up(db);
-  db.prepare("INSERT INTO gift_voucher_orders (amountCents, recipientName, source, state, createdAt) VALUES (5000, 'Marie', 'manual', 'issued', '2026-11-01T10:00:00Z')").run(); // date-literal-ok: the suite runs on its own clock, never the real today
-  db.prepare("INSERT INTO gift_voucher_orders (amountCents, source, state, createdAt) VALUES (7000, 'manual', 'issued', '2026-11-02T10:00:00Z')").run(); // date-literal-ok: the suite runs on its own clock, never the real today
-  const step = MIGRATIONS.find((m) => m.name === 'gift_voucher_recipient_names_v4');
-  step.up(db);
-  step.up(db);
-  const rows = db.prepare('SELECT recipientName, recipientFirstName, recipientLastName FROM gift_voucher_orders ORDER BY id').all();
-  assert.deepEqual(rows, [
-    { recipientName: 'Marie', recipientFirstName: 'Marie', recipientLastName: '' },
-    { recipientName: '', recipientFirstName: '', recipientLastName: '' },
-  ]);
 });
 
 async function withAdmin(fn) {

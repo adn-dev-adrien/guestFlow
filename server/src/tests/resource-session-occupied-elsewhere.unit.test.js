@@ -9,24 +9,21 @@ const Database = require('better-sqlite3');
 
 const { firstSessionConflict, conflictError, sessionKey } = require('../domains/catalogue/utils/resourceSessionConflicts');
 const { buildModel } = require('../domains/catalogue/models/resourceOtherUsesModel');
+const { testDb, insertRow, reservation } = require('./testDb');
+const { requirePlugins } = require('../plugins/sdk/testing');
 
-const DDL = `
-  CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'reservation');
-  CREATE TABLE resources (id INTEGER PRIMARY KEY, quantity INTEGER DEFAULT 1, turnoverMinutes INTEGER DEFAULT 0);
-  CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, sessions TEXT, PRIMARY KEY (reservationId, resourceId));
-  CREATE TABLE resource_bookings (id INTEGER PRIMARY KEY, resourceId INTEGER, date TEXT, startTime TEXT, endTime TEXT, reservationId INTEGER);
-`;
+if (!requirePlugins(['hourly-resources'])) return;
+
 const BATH = 2;
 
 function freshDb({ turnover = 0 } = {}) {
-  const db = new Database(':memory:');
-  db.exec(DDL);
-  db.prepare('INSERT INTO resources (id, quantity, turnoverMinutes) VALUES (?, 1, ?)').run(BATH, turnover);
-  db.prepare("INSERT INTO resource_bookings (resourceId, date, startTime, endTime) VALUES (?, '2026-11-07', '19:00', '21:00')").run(BATH);
-  db.prepare("INSERT INTO reservations (id) VALUES (5)").run();
-  db.prepare("INSERT INTO reservations (id, kind) VALUES (6, 'devis')").run();
-  db.prepare('INSERT INTO reservation_resources VALUES (5, ?, ?)').run(BATH, JSON.stringify([{ date: '2026-11-08', start: '10:00', end: '11:00' }]));
-  db.prepare('INSERT INTO reservation_resources VALUES (6, ?, ?)').run(BATH, JSON.stringify([{ date: '2026-11-08', start: '14:00', end: '15:00' }]));
+  const db = testDb({ plugins: ['hourly-resources'] });
+  insertRow(db, 'resources', { id: BATH, name: 'Bain', quantity: 1, turnoverMinutes: turnover });
+  insertRow(db, 'resource_bookings', { resourceId: BATH, date: '2026-11-07', startTime: '19:00', endTime: '21:00' });
+  reservation(db, { id: 5 });
+  reservation(db, { id: 6, kind: 'devis' });
+  insertRow(db, 'reservation_resources', { reservationId: 5, resourceId: BATH, sessions: JSON.stringify([{ date: '2026-11-08', start: '10:00', end: '11:00' }]) });
+  insertRow(db, 'reservation_resources', { reservationId: 6, resourceId: BATH, sessions: JSON.stringify([{ date: '2026-11-08', start: '14:00', end: '15:00' }]) });
   return db;
 }
 
@@ -67,13 +64,14 @@ test('the turnover keeps the reset time free around an external booking', () => 
 
 test('a session already stored unchanged is not re-judged: an old overlap never locks the fiche', () => {
   const db = freshDb();
-  db.prepare('INSERT INTO reservations (id) VALUES (7)').run();
-  db.prepare('INSERT INTO reservation_resources VALUES (7, ?, ?)').run(BATH, JSON.stringify([{ date: '2026-11-07', start: '20:00', end: '21:00' }]));
+  reservation(db, { id: 7 });
+  insertRow(db, 'reservation_resources', { reservationId: 7, resourceId: BATH, sessions: JSON.stringify([{ date: '2026-11-07', start: '20:00', end: '21:00' }]) });
   assert.equal(check(db, [{ date: '2026-11-07', start: '20:00', end: '21:00' }], 7), null);
   assert.ok(check(db, [{ date: '2026-11-07', start: '19:30', end: '20:30' }], 7), 'moving it onto the booking is judged');
 });
 
 test('without the plugin tables the check is the stay-only one', () => {
+  // legacy schema: the subject is a database that lacks the plugin's tables.
   const db = new Database(':memory:');
   db.exec(`CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT);
            CREATE TABLE resources (id INTEGER PRIMARY KEY, quantity INTEGER);

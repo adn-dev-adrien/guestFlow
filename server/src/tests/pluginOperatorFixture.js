@@ -1,7 +1,7 @@
 // Shared by the plugin-operator-* suites (specs/plugins/plugin-operator-provisioning.md): a space on an
 // in-memory database, a licence stand-in, and the real plugins controller / reconciler on top.
-const Database = require('better-sqlite3');
 
+const { testDb, insertRow } = require('./testDb');
 const { PLUGIN_CATALOG, findPlugin } = require('../domains/settings/utils/pluginCatalogue');
 const { ensurePluginsTable, ensureProvisioningTables } = require('../plugins/hostSupport/pluginsSchema');
 const pluginsModel = require('../domains/settings/models/pluginsModel');
@@ -23,14 +23,9 @@ function licenceReader({ plugins, active = null, eraseOrders = [], issuedAt = '2
 }
 
 function space({ installed = [], active = null, plugins, eraseOrders = [], data = {}, blockers = {}, setup = {}, managed = false, now = () => new Date('2026-10-28T08:00:00Z') } = {}) {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE migrations (name TEXT PRIMARY KEY, ran_at TEXT DEFAULT (datetime('now')));
-    CREATE TABLE payment_links (id INTEGER PRIMARY KEY, status TEXT NOT NULL);
-    CREATE TABLE users (id INTEGER PRIMARY KEY, isActive INTEGER DEFAULT 1);
-    CREATE TABLE user_roles (userId INTEGER, role TEXT, PRIMARY KEY (userId, role));
-    CREATE TABLE linen_stock (id INTEGER PRIMARY KEY, n INTEGER);
-  `);
+  const db = testDb();
+  // A scratch table of a plugin's own data, which the reconciler counts and erases (not a core table).
+  db.exec('CREATE TABLE linen_stock (id INTEGER PRIMARY KEY, n INTEGER)');
   ensurePluginsTable(db);
   ensureProvisioningTables(db);
   const model = pluginsModel.buildModel(db);
@@ -40,7 +35,7 @@ function space({ installed = [], active = null, plugins, eraseOrders = [], data 
     if (!enabled) model.setEnabled(id, false);
   });
   Object.entries(blockers).forEach(([id, n]) => {
-    if (id === 'online-payment') for (let i = 0; i < n; i += 1) db.prepare("INSERT INTO payment_links (status) VALUES ('open')").run();
+    if (id === 'online-payment') for (let i = 0; i < n; i += 1) insertRow(db, 'payment_links', { type: 'full', status: 'open' });
   });
   const licence = licenceReader({ plugins, active, eraseOrders });
   const registry = {

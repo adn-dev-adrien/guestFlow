@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb, insertRow, property, option } = require('./testDb');
 
 // specs/options/option-property-scope.md §3.4 — the one-time migration links every currently-UNLINKED option
 // (legacy « global ») to all current properties, preserving its availability under the new explicit
@@ -18,16 +18,12 @@ function runScopeBackfill(db) {
 }
 
 function freshDb() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT);
-    CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-  `);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite'), (2, 'Tente')").run();
-  db.prepare("INSERT INTO options (id, title) VALUES (10, 'Ménage'), (11, 'Linge'), (12, 'Spa')").run();
+  const db = testDb();
+  property(db, { id: 1, name: 'Gite' });
+  property(db, { id: 2, name: 'Tente' });
+  [[10, 'Ménage'], [11, 'Linge'], [12, 'Spa']].forEach(([id, title]) => option(db, { id, title }));
   // 11 is already linked to Gite only; 10 + 12 are legacy global (no link).
-  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 11)').run();
+  insertRow(db, 'property_options', { propertyId: 1, optionId: 11 });
   return db;
 }
 

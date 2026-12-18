@@ -1,14 +1,14 @@
 /**
- * The release floor: every migration a production database of v4.30.0 has recorded (specs/tech/architecture-boundaries.md rule 8,
- * specs/tech/migrations-baseline.md). The boot migrations of the releases up to v4.30.0 are pruned, so a database that lacks one
- * of these names was left by an older release, or by a v4.30.0 that never finished booting, and is refused. A database born
- * by this version records them all at creation.
+ * The release floor: every migration a production database of v4.32.0 has recorded (specs/tech/architecture-boundaries.md rule 8,
+ * specs/tech/migrations-baseline.md, specs/tech/prune-run-migrations.md rule 7). The boot migrations of the releases up to v4.32.0
+ * are pruned, so a database that lacks one of these names was left by an older release, or by a v4.32.0 that never finished
+ * booting, and is refused. A database born by this version records them all at creation.
  *
- * Source: the ledger of a fresh database of the tag v4.30.0 (`tests/fixtures/release-v4.30.0-schema.json`, 72 names, without the
- * schema floor row) plus the five names the v4.30.0 `index.js` recorded after the boot of the database module: the order refs,
- * the refund nettings, the stored sale figures, the platform host statement brut and the solde tax recapture.
+ * Source: the ledger of a fresh database of the tag v4.30.0 (72 names, without the schema floor row), the five names the v4.30.0
+ * `index.js` recorded after the boot of the database module, and the two names v4.31.0 added (`quote_transfer_blocks_v1`,
+ * `emails_without_wifi_v1`). v4.32.0 added none, so a v4.31.x database is not told apart from v4.32.0 by its ledger.
  */
-const RELEASE_V4_30_0_MIGRATIONS = Object.freeze([
+const RELEASE_MIGRATIONS = Object.freeze([
   'platform_no_deposit_v1',
   'balance_days_before_30_v1',
   'non_card_served_persons_v1',
@@ -86,14 +86,16 @@ const RELEASE_V4_30_0_MIGRATIONS = Object.freeze([
   'pricing_stored_sale_figures_v1',
   'platform_host_statement_brut_v1',
   'solde_tax_recapture_v1',
+  'quote_transfer_blocks_v1',
+  'emails_without_wifi_v1',
 ]);
 
-/** The names of `RELEASE_V4_30_0_MIGRATIONS` that `db` has not recorded (every name when it has no ledger). */
+/** The names of `RELEASE_MIGRATIONS` that `db` has not recorded (every name when it has no ledger). */
 function missingReleaseMigrations(db) {
   const hasLedger = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'migrations'").get();
-  if (!hasLedger) return [...RELEASE_V4_30_0_MIGRATIONS];
+  if (!hasLedger) return [...RELEASE_MIGRATIONS];
   const recorded = new Set(db.prepare('SELECT name FROM migrations').all().map((row) => row.name));
-  return RELEASE_V4_30_0_MIGRATIONS.filter((name) => !recorded.has(name));
+  return RELEASE_MIGRATIONS.filter((name) => !recorded.has(name));
 }
 
-module.exports = { RELEASE_V4_30_0_MIGRATIONS, missingReleaseMigrations };
+module.exports = { RELEASE_MIGRATIONS, missingReleaseMigrations };

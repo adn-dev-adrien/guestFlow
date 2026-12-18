@@ -3,12 +3,11 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const clientsModel = require('../domains/clients/models/clientsModel');
 const clientsController = require('../domains/clients/controllers/clientsController');
 const { normalizeSearchText } = require('../shared/searchText');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, property } = require('./testDb');
 
 // date-literal-ok: the model receives `today` as a parameter; nothing here reads the real clock.
 const TODAY = '2026-11-12';
@@ -19,20 +18,9 @@ const shift = (days, from = TODAY) => {
 };
 
 function makeModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE clients (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, lastName TEXT, firstName TEXT, phone TEXT, email TEXT,
-      createdAt TEXT DEFAULT (datetime('now'))
-    );
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE reservations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation', clientId INTEGER,
-      propertyId INTEGER, startDate TEXT, endDate TEXT
-    );
-    INSERT INTO properties (id, name) VALUES (1, 'La Granja'), (2, 'L''Estiva');
-  `);
+  const db = testDb();
+  property(db, { id: 1, name: 'La Granja' });
+  property(db, { id: 2, name: "L'Estiva" });
   const addClient = (lastName, firstName = 'X', extra = {}) => db.prepare(
     'INSERT INTO clients (lastName, firstName, email, phone) VALUES (?, ?, ?, ?)',
   ).run(lastName, firstName, extra.email ?? '', extra.phone ?? '').lastInsertRowid;

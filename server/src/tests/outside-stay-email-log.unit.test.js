@@ -3,35 +3,15 @@
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { buildModel } = require('../domains/emails/models/emailLogModel');
 const mailLog = require('../domains/emails/utils/outsideStayMailLog');
 const registry = require('../plugins/sdk/registry');
 const { buildController } = require('../domains/emails/controllers/emailsController');
-const { shimReadViews } = require('./readViewsFixture');
-
-const DDL = `
-  CREATE TABLE email_templates (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, stableKey TEXT UNIQUE, name TEXT NOT NULL, subject TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '',
-    dayOffset INTEGER NOT NULL DEFAULT 0, sendMode TEXT NOT NULL DEFAULT 'manual', enabled INTEGER NOT NULL DEFAULT 1, anchor TEXT NOT NULL DEFAULT 'start'
-  );
-  CREATE TABLE email_log (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, templateId INTEGER, reservationId INTEGER, sentAt TEXT NOT NULL DEFAULT (datetime('now')),
-    status TEXT NOT NULL, channel TEXT NOT NULL DEFAULT 'smtp', errorMessage TEXT DEFAULT '', renderedSubject TEXT NOT NULL, renderedBody TEXT NOT NULL,
-    recipientEmail TEXT NOT NULL DEFAULT '', occurrenceKey TEXT NOT NULL DEFAULT '', saleRef TEXT,
-    kind TEXT, label TEXT, mailKey TEXT, ownerPluginId TEXT, clientLabel TEXT, placeLabel TEXT, ficheUrl TEXT
-  );
-  CREATE TABLE reservations (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation', clientId INTEGER, propertyId INTEGER, startDate TEXT, endDate TEXT);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-  CREATE TABLE standalone_sales (id INTEGER PRIMARY KEY AUTOINCREMENT, soldAt TEXT NOT NULL, customerName TEXT);
-`;
+const { testDb, insertRow, property, client, reservation } = require('./testDb');
 
 function fresh() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
+  const db = testDb();
   const model = buildModel(db);
   const lines = [];
   const sales = { documentRef: (id) => `standalone:${id}`, addHistory: (id, text) => lines.push([id, text]) };
@@ -109,10 +89,11 @@ test('rule 5 — the link e-mail of a visit writes its own success line: the rec
 
 test('rules 6, 7 — the history lists the rows of no stay with the stays\' own, newest first, each named by its label and caption; the filters still apply', () => {
   const { db, model, deps } = fresh();
-  db.prepare("INSERT INTO email_templates (id, stableKey, name) VALUES (5, 'session_booking_confirmation', 'Confirmation de séance'), (6, 'arrival_reminder_7d', 'J-7')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Famille', 'Martin')").run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Granja')").run();
-  db.prepare('INSERT INTO reservations (id, clientId, propertyId, startDate, endDate) VALUES (40, 1, 1, ?, ?)').run(day(db, 5), day(db, 8));
+  insertRow(db, 'email_templates', { id: 5, stableKey: 'session_booking_confirmation', name: 'Confirmation de séance', subject: '', body: '', dayOffset: 0 });
+  insertRow(db, 'email_templates', { id: 6, stableKey: 'arrival_reminder_7d', name: 'J-7', subject: '', body: '', dayOffset: 0 });
+  client(db, { id: 1, firstName: 'Famille', lastName: 'Martin' });
+  property(db, { id: 1, name: 'Granja' });
+  reservation(db, { id: 40, clientId: 1, propertyId: 1, startDate: day(db, 5), endDate: day(db, 8) });
   model.insert({
     templateId: 6, reservationId: 40, status: 'sent', renderedSubject: 'J-7', renderedBody: 'B', recipientEmail: 'martin@example.test',
   });
@@ -134,8 +115,8 @@ test('rules 6, 7 — the history lists the rows of no stay with the stays\' own,
 
 test('rule 6 — a link e-mail written before the columns existed (saleRef, no kind) is listed through its sale and its template', () => {
   const { db, model } = fresh();
-  db.prepare("INSERT INTO email_templates (id, stableKey, name) VALUES (9, 'visit_payment_request', 'Lien')").run();
-  const sale = Number(db.prepare("INSERT INTO standalone_sales (soldAt, customerName) VALUES (?, 'Jean Petit')").run(`${day(db, 0)}T09:00:00.000Z`).lastInsertRowid);
+  insertRow(db, 'email_templates', { id: 9, stableKey: 'visit_payment_request', name: 'Lien', subject: '', body: '', dayOffset: 0 });
+  const sale = insertRow(db, 'standalone_sales', { soldAt: `${day(db, 0)}T09:00:00.000Z`, customerName: 'Jean Petit' });
   model.insert({
     templateId: 9, reservationId: null, saleRef: `standalone:${sale}`, status: 'sent', renderedSubject: 'S', renderedBody: 'B', recipientEmail: 'jean@example.test',
   });
@@ -241,7 +222,7 @@ test('API — POST /history/:id/resend answers 404, 409 (NOT_OUTSIDE_STAY, NO_OW
 
 test('rule 24 — preview, send and queue for a reservation refuse the five templates of no stay with 409 and a French sentence', async () => {
   const { db, model } = fresh();
-  db.prepare("INSERT INTO reservations (id) VALUES (40)").run();
+  reservation(db, { id: 40 });
   const rows = ['session_booking_confirmation', 'voucher_use_confirmation', 'voucher_receipt', 'voucher_payment_link', 'visit_payment_request', 'reservation_confirmation']
     .map((key, index) => ({ id: index + 1, stableKey: key, name: key }));
   const controller = buildController({

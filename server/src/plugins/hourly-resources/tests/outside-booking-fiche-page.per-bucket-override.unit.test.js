@@ -5,7 +5,6 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const f = require('./ficheFixture');
-const { bookingsBuckets } = require('../migrations');
 
 const { DAY } = f;
 const optionRef = (id) => `option:${id}`;
@@ -123,19 +122,4 @@ test('rule 37 — the body is judged: cents, integer, from 0, known buckets only
     const refused = await sale(id, { ledger });
     assert.deepEqual([refused.code, refused.body.code], [400, 'INVALID_PAYLOAD'], JSON.stringify(ledger));
   }
-});
-
-test('rule 37 — migration: the old single freeze moves to the Séance bucket, is emptied, and a second run changes nothing', () => {
-  const db = new Database(':memory:');
-  db.exec('CREATE TABLE resource_bookings (id INTEGER PRIMARY KEY, ledgerAmountCents INTEGER)');
-  db.prepare('INSERT INTO resource_bookings (id, ledgerAmountCents) VALUES (1, 6000), (2, NULL)').run();
-  bookingsBuckets(db);
-  const read = () => db.prepare('SELECT id, ledgerAmountCents AS old, ledgerSeanceCents AS seance, ledgerArrivalCents AS arrival, ledgerEndCents AS fin, arrivalDeferred, departedAt FROM resource_bookings ORDER BY id').all();
-  assert.deepEqual(read(), [
-    { id: 1, old: null, seance: 6000, arrival: null, fin: null, arrivalDeferred: 0, departedAt: null },
-    { id: 2, old: null, seance: null, arrival: null, fin: null, arrivalDeferred: 0, departedAt: null },
-  ]);
-  db.prepare('UPDATE resource_bookings SET ledgerSeanceCents = NULL WHERE id = 1').run();
-  bookingsBuckets(db);
-  assert.equal(read()[0].seance, null, 'a freeze cleared since is not brought back by a later start');
 });

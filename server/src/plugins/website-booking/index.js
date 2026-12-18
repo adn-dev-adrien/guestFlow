@@ -9,7 +9,6 @@
 const sdk = require('../sdk');
 const { PUBLIC_PREFIXES, buildPublicMounts } = require('./routes');
 const settings = require('./settings');
-const legacySettings = require('./migrations');
 const { buildEnforcementController } = require('./enforcementController');
 const { buildPendingController } = require('./pendingController');
 const { buildSiteConnectionController, KEY_NAME } = require('./siteConnectionController');
@@ -31,7 +30,6 @@ function register(ctx) {
   ctx.settings.declare(settings.DECLARED);
   settings.bindStore(ctx.settings);
   ctx.migrations([
-    { name: 'settings_from_app_settings_v1', up: legacySettings.copyFromAppSettings },
     // specs/site/public-request-abuse-and-grouping.md §5 — spent challenges, the request log, the stays.
     { name: 'public_request_tables_v1', up: (db) => db.exec(requestStore.TABLES_SQL) },
     // Review of PR #805 — issued challenges and the appended-message count.
@@ -146,7 +144,6 @@ function register(ctx) {
       if (settings.proofEnforcedSince()) lines.push({ label: ERASED_LABELS.proofEnforcedSince, count: 1 });
       return lines;
     },
-    purge: legacySettings.resetLegacyColumns,
   });
 }
 

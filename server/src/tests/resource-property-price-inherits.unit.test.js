@@ -2,37 +2,14 @@
 // hour only) is stored as NULL and inherits the base price; the migration that allows it keeps every row.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const resourcesModel = require('../domains/catalogue/models/resourcesModel');
-
-const BASE_DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
-  CREATE TABLE resources (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 0,
-    price REAL NOT NULL DEFAULT 0, priceType TEXT NOT NULL DEFAULT 'per_stay', note TEXT DEFAULT '',
-    isComplex INTEGER NOT NULL DEFAULT 0, slotDuration INTEGER NOT NULL DEFAULT 60,
-    minimumUsageMinutes INTEGER NOT NULL DEFAULT 0, openTime TEXT NOT NULL DEFAULT '08:00',
-    closeTime TEXT NOT NULL DEFAULT '22:00', openDays TEXT NOT NULL DEFAULT '[0,1,2,3,4,5,6]',
-    turnoverMinutes INTEGER NOT NULL DEFAULT 0, updatedAt TEXT
-  );
-  CREATE TABLE resource_properties (resourceId INTEGER NOT NULL, propertyId INTEGER NOT NULL, PRIMARY KEY (resourceId, propertyId));
-  CREATE TABLE property_resource_prices (
-    propertyId INTEGER NOT NULL, resourceId INTEGER NOT NULL, price REAL, freeMinutes INTEGER NOT NULL DEFAULT 0,
-    PRIMARY KEY (propertyId, resourceId),
-    FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE,
-    FOREIGN KEY (resourceId) REFERENCES resources(id) ON DELETE CASCADE
-  );
-  CREATE TABLE reservations (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, propertyId INTEGER, startDate TEXT, endDate TEXT, platform TEXT, finalPrice REAL, babyBeds INTEGER DEFAULT 0);
-  CREATE TABLE reservation_resources (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, resourceId INTEGER, quantity INTEGER);
-`;
+const { testDb, property } = require('./testDb');
 
 function legacyDb() {
-  const db = new Database(':memory:');
-  db.pragma('foreign_keys = ON');
-  db.exec(BASE_DDL);
-  db.exec("INSERT INTO properties (name) VALUES ('Granja'), ('Estiva')");
-  db.exec('CREATE INDEX idx_property_resource_prices_resource ON property_resource_prices(resourceId)');
+  const db = testDb();
+  property(db, { id: 1, name: 'Granja' });
+  property(db, { id: 2, name: 'Estiva' });
   return db;
 }
 

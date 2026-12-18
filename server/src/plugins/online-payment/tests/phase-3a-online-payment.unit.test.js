@@ -5,11 +5,8 @@ const { listenLocal } = require('../../../tests/listenLocal');
 const test = require('node:test');
 const { skipWithout } = require('../../sdk/testing');
 const assert = require('node:assert/strict');
-const fs = require('fs');
-const path = require('path');
 const crypto = require('crypto');
-const Database = require('better-sqlite3');
-const { refreshReadViews } = require('../../../db/readViews');
+const { testDb } = require('../../../tests/testDb');
 const express = require('express');
 
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || crypto.randomBytes(32).toString('base64');
@@ -26,22 +23,20 @@ const { createController } = require('../../hostSupport/pluginsController');
 const { ensurePluginsTable, ensurePluginSettingsTable } = require('../../hostSupport/pluginsSchema');
 const { current: currentStore } = require('../settingsStore');
 
-const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
 const ID = 'online-payment';
 
-// A v3.8 database: the Qonto connection still in app_settings, the secrets encrypted there.
+// A connected database: the Qonto connection in plugin_settings, the secrets encrypted there.
 function v38Db() {
-  const db = new Database(':memory:');
-  db.exec(SCHEMA);
-  refreshReadViews(db);
-  db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
+  const db = testDb();
   ensurePluginsTable(db);
   ensurePluginSettingsTable(db);
   db.prepare('INSERT OR IGNORE INTO app_settings (id) VALUES (1)').run();
-  db.prepare(`UPDATE app_settings SET qontoClientId = 'cid', qontoClientSecretEncrypted = ?, qontoRefreshTokenEncrypted = ?,
-    qontoAccessTokenEncrypted = ?, qontoWebhookSecretEncrypted = ?, qontoConnectionStatus = 'enabled',
-    qontoWebhookSubscriptionId = 'sub_1', publicSiteOrigin = 'https://www.domainesolio.com' WHERE id = 1`)
-    .run(encrypt('sec'), encrypt('rt'), encrypt('at'), encrypt('whsec'));
+  db.prepare("UPDATE app_settings SET publicSiteOrigin = 'https://www.domainesolio.com' WHERE id = 1").run();
+  const put = db.prepare('INSERT INTO plugin_settings (plugin_id, key, value) VALUES (?, ?, ?)');
+  Object.entries({
+    qontoClientId: 'cid', qontoClientSecretEncrypted: encrypt('sec'), qontoRefreshTokenEncrypted: encrypt('rt'), qontoAccessTokenEncrypted: encrypt('at'),
+    qontoWebhookSecretEncrypted: encrypt('whsec'), qontoConnectionStatus: 'enabled', qontoWebhookSubscriptionId: 'sub_1',
+  }).forEach(([key, value]) => put.run(ID, key, value));
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Jean', 'Dupont', 'jean@x.fr')").run();
   db.prepare(`INSERT INTO reservations (id, kind, propertyId, clientId, startDate, endDate, adults, finalPrice, depositAmount, balanceAmount)
@@ -115,7 +110,7 @@ test('rules 11, 12 — the routes and the webhook answer at the URLs Qonto and t
   assert.equal(settings.body.credentials.clientId, 'cid');
 });
 
-test('rule 13 — the 19 Qonto settings are copied once into plugin_settings, secrets still encrypted and readable', () => {
+test('rule 13 — the Qonto settings live in plugin_settings, secrets encrypted and readable', () => {
   const db = v38Db();
   boot(db);
   const raw = db.prepare("SELECT value FROM plugin_settings WHERE plugin_id = ? AND key = 'qontoRefreshTokenEncrypted'").get(ID).value;
@@ -131,7 +126,7 @@ test('rule 13 — the 19 Qonto settings are copied once into plugin_settings, se
 
 test('rule 14 — the poll is the module’s job: today’s cadence, and nothing while Qonto is not connected', async () => {
   const db = v38Db();
-  db.prepare("UPDATE app_settings SET qontoRefreshTokenEncrypted = '' WHERE id = 1").run();
+  db.prepare("DELETE FROM plugin_settings WHERE plugin_id = ? AND key = 'qontoRefreshTokenEncrypted'").run(ID);
   boot(db);
   const job = registry.get(ID).jobs.find((j) => j.name === 'payment-poll');
   assert.equal(job.intervalMs, 8 * 60 * 60 * 1000);
@@ -153,7 +148,6 @@ test('rule 16 — the erasure forgets the connection and keeps every payment; th
   controller.uninstall({ params: { id: ID }, query: { purge: '1' } }, res);
   assert.equal(res.statusCode, 200);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM plugin_settings WHERE plugin_id = ?').get(ID).n, 0);
-  assert.equal(db.prepare('SELECT qontoRefreshTokenEncrypted AS t FROM app_settings WHERE id = 1').get().t, '');
   assert.equal(db.prepare('SELECT publicSiteOrigin AS o FROM app_settings WHERE id = 1').get().o, 'https://www.domainesolio.com', 'core setting kept');
   assert.equal(links.findByProviderLinkId('qonto', 'ql_1').status, 'paid', 'the payment trace stays');
   assert.equal(db.prepare('SELECT depositPaid FROM reservations WHERE id = 5').get().depositPaid, 1);

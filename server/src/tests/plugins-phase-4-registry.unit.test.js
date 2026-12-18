@@ -12,6 +12,7 @@ const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
 const Database = require('better-sqlite3');
+const { testDb, property } = require('./testDb');
 const { execFileSync } = require('child_process');
 
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || crypto.randomBytes(32).toString('base64');
@@ -104,10 +105,8 @@ function indexOf(entries, generatedAt = '2026-10-08T10:00:00.000Z') {
 }
 
 function freshDb() {
-  const db = new Database(':memory:');
-  db.exec("CREATE TABLE migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
-  db.exec('CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY); CREATE TABLE reservations (id INTEGER PRIMARY KEY);');
-  db.exec("CREATE TABLE payment_links (id INTEGER PRIMARY KEY, status TEXT); CREATE TABLE users (id INTEGER PRIMARY KEY, isActive INTEGER); CREATE TABLE user_roles (userId INTEGER, role TEXT);");
+  const db = testDb();
+  db.exec('DELETE FROM migrations'); // the template carries the ledger of a booted app; the seed tests start from an empty one
   ensurePluginsTable(db);
   ensurePluginSettingsTable(db);
   return db;
@@ -652,6 +651,7 @@ test('rule 20: « Tout mettre à jour » verifies every package first, then swit
 // ---------- §5 data model: an existing install keeps everything ----------
 
 test('§5, rule 25: an existing install\'s `builtin` rows become `bundled` and follow the running copy', { skip: skipWithout(['linen']) }, () => {
+  // legacy schema: the subject is an install whose plugins table still carries the pre-phase-4 `builtin` source
   const db = new Database(':memory:');
   db.exec("CREATE TABLE migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
   db.exec(`CREATE TABLE plugins (id TEXT PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 1, source TEXT NOT NULL DEFAULT 'builtin',
@@ -670,7 +670,7 @@ test('§5, rule 25: an existing install\'s `builtin` rows become `bundled` and f
 // The seed installs the twelve former core features only (specs/plugins/plugins-phase-0-foundation.md rule 10).
 test('§5: a database seeded before phase 4 or after gets every seeded plugin as `bundled`', () => {
   const db = freshDb();
-  db.prepare('INSERT INTO properties (id) VALUES (1)').run();
+  property(db, { id: 1 });
   seedBuiltinPlugins(db);
   const rows = buildPluginsModel(db).list();
   assert.equal(rows.length, SEEDED_ON_EXISTING_IDS.length);

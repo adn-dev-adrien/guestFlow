@@ -1,48 +1,27 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { buildModel } = require('../domains/reservations/models/planningOptionCardsModel');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, insertRow } = require('./testDb');
 
 // specs/options/option-planning-card.md §3.3 + §4.1 — cardsInRange emits one card per stored occurrence
 // whose date ∈ [from, to], for showsPlanningCard options on real reservations (devis excluded).
 
-const DDL = `
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    kind TEXT NOT NULL DEFAULT 'reservation',
-    propertyId INTEGER, clientId INTEGER,
-    startDate TEXT, endDate TEXT, icalOriginalSummary TEXT,
-    adults INTEGER DEFAULT 0, children INTEGER DEFAULT 0, teens INTEGER DEFAULT 0, babies INTEGER DEFAULT 0
-  );
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT);
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
-  CREATE TABLE options (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, showsPlanningCard INTEGER DEFAULT 0);
-  CREATE TABLE reservation_options (
-    reservationId INTEGER NOT NULL, optionId INTEGER NOT NULL,
-    cardOccurrences TEXT, cardPersons REAL, PRIMARY KEY (reservationId, optionId)
-  );
-`;
 
 function freshDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Villa')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
-  db.prepare("INSERT INTO options (id, title, showsPlanningCard) VALUES (10, 'Repas', 1)").run();
-  db.prepare("INSERT INTO options (id, title, showsPlanningCard) VALUES (11, 'Ménage', 0)").run();
+  const db = testDb();
+  insertRow(db, 'properties', { id: 1, name: 'Villa' });
+  insertRow(db, 'clients', { id: 1, firstName: 'Jean', lastName: 'Dupont' });
+  insertRow(db, 'options', { id: 10, title: 'Repas', showsPlanningCard: 1 });
+  insertRow(db, 'options', { id: 11, title: 'Ménage', showsPlanningCard: 0 });
   return db;
 }
 
 function addReservation(db, { id, kind = 'reservation', summary = null } = {}) {
-  db.prepare("INSERT INTO reservations (id, kind, propertyId, clientId, startDate, endDate, icalOriginalSummary, adults, children, teens, babies) VALUES (?, ?, 1, 1, '2026-07-10', '2026-07-13', ?, 2, 1, 0, 0)")
-    .run(id, kind, summary);
+  insertRow(db, 'reservations', { id: id, kind: kind, propertyId: 1, clientId: 1, startDate: '2026-07-10', endDate: '2026-07-13', icalOriginalSummary: summary, adults: 2, children: 1, teens: 0, babies: 0 });
 }
 function addOption(db, reservationId, optionId, occurrences) {
-  db.prepare('INSERT INTO reservation_options (reservationId, optionId, cardOccurrences) VALUES (?, ?, ?)')
-    .run(reservationId, optionId, occurrences == null ? null : JSON.stringify(occurrences));
+  insertRow(db, 'reservation_options', { reservationId: reservationId, optionId: optionId, cardOccurrences: occurrences == null ? null : JSON.stringify(occurrences) });
 }
 
 test('emits one card per occurrence within the window, with client + property + title', () => {
@@ -94,7 +73,7 @@ test('non-card options and devis are excluded', () => {
 
 test('falls back to the iCal summary then a placeholder for the client name', () => {
   const db = freshDb();
-  db.prepare("INSERT INTO reservations (id, kind, propertyId, clientId, startDate, endDate, icalOriginalSummary) VALUES (3, 'reservation', 1, 999, '2026-07-10', '2026-07-13', 'Airbnb - John')").run();
+  insertRow(db, 'reservations', { id: 3, kind: 'reservation', propertyId: 1, clientId: insertRow(db, 'clients', { firstName: '', lastName: '' }), startDate: '2026-07-10', endDate: '2026-07-13', icalOriginalSummary: 'Airbnb - John' });
   addOption(db, 3, 10, [{ date: '2026-07-11', time: '09:00' }]);
   const cards = buildModel(db).cardsInRange({ from: '2026-07-10', to: '2026-07-13' });
   assert.equal(cards['2026-07-11'].items[0].clientName, 'Airbnb - John');

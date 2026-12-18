@@ -48,8 +48,6 @@ export const PLATFORM_TEXT_COLORS = {
   pitchup: '#27251F',
 };
 
-export const DEFAULT_PLATFORM_TEXT_COLOR = '#FFFFFF';
-
 /**
  * Reduce any platform-name shape to its slug form: lowercase, alphanumeric only.
  * Examples:
@@ -75,10 +73,6 @@ export function getPlatformColor(platform) {
   const key = normalizePlatformKey(platform);
   if (!key) return DEFAULT_PLATFORM_COLOR;
   return PLATFORM_COLORS[key] || DEFAULT_PLATFORM_COLOR;
-}
-
-export function getPlatformTextColor(platform) {
-  return PLATFORM_TEXT_COLORS[normalizePlatformKey(platform)] || DEFAULT_PLATFORM_TEXT_COLOR;
 }
 
 // specs/platforms/platform-settings-relay-and-review.md rule 12 — the display names the server serves with the
@@ -124,38 +118,3 @@ export function formatPlatformLabel(platform) {
   const tail = /[a-z]/.test(raw) ? raw.slice(1) : raw.slice(1).toLowerCase();
   return raw.charAt(0).toUpperCase() + tail;
 }
-
-/**
- * Merge platform-name variants that differ only by case or punctuation into ONE entry.
- *
- * The server stores a canonical name (specs/platforms/normalize-platform-names.md), but a value can drift
- * between two boots — an iCal sync writing the feed slug, a legacy row — and the operator must
- * never see the same platform listed twice ('Abracadaroom' + 'abracadaroom'). Groups by slug and
- * keeps the best-spelled variant — the canonical mixed-case one, the only spelling that carries the
- * inner word boundaries ('GitesDeFrance' over 'gites-de-france' or 'GITESDEFRANCE'). Sorted by label
- * so the list is stable as more data loads.
- *
- * @param {Array<string|null>} platforms raw stored platform values, duplicates allowed
- * @returns {Array<{ platform: string, label: string, color: string }>} one entry per platform
- */
-// How close a spelling is to the canonical form: mixed-case starting with a capital beats all-caps,
-// which beats anything starting lowercase. Ties keep the first value seen.
-function spellingScore(raw) {
-  if (!/^[A-Z]/.test(raw)) return 0;
-  return /[a-z]/.test(raw) ? 2 : 1;
-}
-
-export function mergePlatformVariants(platforms) {
-  const bySlug = new Map();
-  for (const platform of platforms || []) {
-    const key = normalizePlatformKey(platform);
-    if (!key) continue;
-    const raw = String(platform).trim();
-    const current = bySlug.get(key);
-    if (!current || spellingScore(raw) > spellingScore(current)) bySlug.set(key, raw);
-  }
-  return [...bySlug.entries()]
-    .map(([key, raw]) => ({ platform: key, label: formatPlatformLabel(raw), color: getPlatformColor(raw) }))
-    .sort((a, b) => a.label.localeCompare(b.label, 'fr'));
-}
-

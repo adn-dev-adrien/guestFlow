@@ -1,36 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 // specs/accounting/fiscal-year-and-nights-sold.md §3.3 — nights SOLD per logement, on the same windows and the
 // same attribution as the money, so « X € » and « N nuits » on a card always describe the same set.
 const financeModel = require('../domains/finance/models/financeModel');
-const { shimReadViews } = require('./readViewsFixture');
-
-const DDL = `
-  CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL DEFAULT 10, fiscalYearEndMonth INTEGER NOT NULL DEFAULT 12);
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT NOT NULL);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT, phone TEXT);
-  CREATE TABLE reservations (
-    -- specs/site/site-traffic-analytics.md — read by the « Canaux de réservation » breakdown.
-    requestOrigin TEXT, attributionChannel TEXT, devisStatus TEXT, createdAt TEXT,
-    id INTEGER PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'reservation', clientId INTEGER, propertyId INTEGER,
-    startDate TEXT, endDate TEXT, platform TEXT DEFAULT 'direct',
-    finalPrice REAL DEFAULT 0, touristTaxTotal REAL DEFAULT 0,
-    depositAmount REAL DEFAULT 0, depositPaid INTEGER DEFAULT 0, depositDueDate TEXT, depositDisabled INTEGER DEFAULT 0,
-    balanceAmount REAL DEFAULT 0, balancePaid INTEGER DEFAULT 0, balancePaidDate TEXT, balanceDueDate TEXT,
-    complementAmount REAL DEFAULT 0, complementPaid INTEGER DEFAULT 0, complementPaidCash INTEGER DEFAULT 0,
-    endOfStayComplementAmount REAL DEFAULT 0, endOfStayComplementPaid INTEGER DEFAULT 0, endOfStayComplementPaidCash INTEGER DEFAULT 0,
-    midStaySettledNotes TEXT,
-    platformCommissionAmount REAL, acompteCommissionAmount REAL
-  );
-  CREATE TABLE reservation_refunds (
-    id INTEGER PRIMARY KEY, reservationId INTEGER, totalTtc REAL DEFAULT 0, method TEXT DEFAULT 'transfer'
-  );
-  CREATE TABLE reservation_refund_lines (
-    id INTEGER PRIMARY KEY, refundId INTEGER, lineKey TEXT, amountTtc REAL DEFAULT 0, quantity REAL DEFAULT 0
-  );
-`;
+const { testDb, insertRow, settings, property, client } = require('./testDb');
 
 function iso(daysFromToday) {
   const d = new Date();
@@ -40,19 +14,17 @@ function iso(daysFromToday) {
 }
 
 function freshModel() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare('INSERT INTO app_settings (id, vatRate, fiscalYearEndMonth) VALUES (1, 10, 12)').run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite'), (2, 'Lodge'), (3, 'Cabane')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont'), (2, 'Marie', 'Martin')").run();
+  const db = testDb();
+  settings(db, { vatRate: 10, fiscalYearEndMonth: 12 });
+  property(db, { id: 1, name: 'Gite' });
+  property(db, { id: 2, name: 'Lodge' });
+  property(db, { id: 3, name: 'Cabane' });
+  client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' });
+  client(db, { id: 2, firstName: 'Marie', lastName: 'Martin' });
   return { db, model: financeModel.buildModel(db) };
 }
 
-const COLS = ['id', 'clientId', 'propertyId', 'startDate', 'endDate', 'finalPrice', 'depositAmount', 'depositPaid'];
-const insertRes = (db, r) => db.prepare(
-  `INSERT INTO reservations (${COLS.join(', ')}) VALUES (${COLS.map((c) => `@${c}`).join(', ')})`,
-).run({ finalPrice: 0, depositAmount: 0, depositPaid: 0, ...r });
+const insertRes = (db, r) => insertRow(db, 'reservations', { finalPrice: 0, depositAmount: 0, depositPaid: 0, ...r });
 
 test('nights are counted per logement over the period, zero-seeded and sorted like the revenue', () => {
   const { db, model } = freshModel();
@@ -74,8 +46,8 @@ test('nights ignore a tourist-tax refund — that deduction belongs to the decla
   // specs/accounting/fiscal-year-and-nights-sold.md §3.3 rule 12 vs specs/payments/reservation-refunds.md §3.5.
   const { db, model } = freshModel();
   insertRes(db, { id: 1, clientId: 1, propertyId: 1, startDate: iso(-10), endDate: iso(-6), depositAmount: 400 }); // 4 nuits
-  db.prepare("INSERT INTO reservation_refunds (id, reservationId, totalTtc, method) VALUES (1, 1, 60, 'transfer')").run();
-  db.prepare("INSERT INTO reservation_refund_lines (id, refundId, lineKey, amountTtc, quantity) VALUES (1, 1, 'touristTax', 6, 2)").run();
+  insertRow(db, 'reservation_refunds', { id: 1, reservationId: 1, refundDate: iso(-5), totalTtc: 60, method: 'transfer' });
+  insertRow(db, 'reservation_refund_lines', { id: 1, refundId: 1, lineKey: 'touristTax', label: 'Taxe de séjour', bucket: 'touristTax', amountTtc: 6, quantity: 2 });
 
   const summary = model.getSummary({ from: iso(-30), to: iso(0) });
   const gite = summary.revenueByProperty.find((p) => p.propertyName === 'Gite');

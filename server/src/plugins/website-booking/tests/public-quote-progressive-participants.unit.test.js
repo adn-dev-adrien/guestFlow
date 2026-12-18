@@ -5,9 +5,8 @@ const assert = require('node:assert/strict');
 // The public boundary refuses a stay starting before today (specs/site/public-api.md rule 8) and these
 // fixtures' dates are fixed: today is pinned before all of them.
 require('../../../domains/pricing/utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
-const Database = require('better-sqlite3');
 const Module = require('module');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { testDb, settings, property, option, insertRow } = require('../../../tests/testDb');
 
 /**
  * End-to-end regression guard for PROGRESSIVE-PER-PARTICIPANT options on the PUBLIC API
@@ -38,58 +37,25 @@ const { fakeRes } = require('../../../tests/fakeRes');
 // In-memory DB with exactly the tables the pricing engine reads. Seeds one property, one fixed
 // nightly rule, and the two progressive options that exist on the real Gîte.
 function createDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
-      id INTEGER PRIMARY KEY, name TEXT NOT NULL, maxGuests INTEGER DEFAULT 0, maxBabies INTEGER DEFAULT 0,
-      depositPercent REAL DEFAULT 30, depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,
-      defaultCheckIn TEXT DEFAULT '15:00', defaultCheckOut TEXT DEFAULT '10:00',
-      touristTaxPerDayPerPerson REAL DEFAULT 0, touristTaxMode TEXT DEFAULT 'per_day_per_person',
-      touristTaxPercentage REAL DEFAULT 0, touristTaxDepartmentPercentage REAL DEFAULT 0, touristTaxFixedAmount REAL DEFAULT 0,
-      basePriceIncludedGuests INTEGER DEFAULT 0, extraGuestPrice REAL DEFAULT 0
-    );
-    CREATE TABLE pricing_rules (
-      id INTEGER PRIMARY KEY, propertyId INTEGER NOT NULL, label TEXT DEFAULT 'Standard',
-      pricePerNight REAL NOT NULL DEFAULT 100, pricingMode TEXT NOT NULL DEFAULT 'fixed',
-      progressiveTiers TEXT NOT NULL DEFAULT '[]', dateRanges TEXT NOT NULL DEFAULT '[]',
-      color TEXT NOT NULL DEFAULT '#1976d2', startDate TEXT, endDate TEXT, minNights INTEGER DEFAULT 1
-    );
-    CREATE TABLE options (
-      id INTEGER PRIMARY KEY, title TEXT NOT NULL, description TEXT DEFAULT '',
-      priceType TEXT NOT NULL DEFAULT 'per_stay', price REAL NOT NULL DEFAULT 0,
-      optionProgressiveTiers TEXT NOT NULL DEFAULT '[]', autoOptionType TEXT,
-      autoEnabled INTEGER NOT NULL DEFAULT 0, autoPricingMode TEXT NOT NULL DEFAULT 'fixed', autoFullNightThreshold TEXT
-    );
-    CREATE TABLE property_options (propertyId INTEGER NOT NULL, optionId INTEGER NOT NULL, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE resources (
-      id INTEGER PRIMARY KEY, name TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 0,
-      price REAL NOT NULL DEFAULT 0, priceType TEXT NOT NULL DEFAULT 'per_stay',
-      isComplex INTEGER NOT NULL DEFAULT 0, propertyIds TEXT DEFAULT '[]'
-    );
-    CREATE TABLE property_resource_prices (propertyId INTEGER NOT NULL, resourceId INTEGER NOT NULL, price REAL, freeMinutes INTEGER DEFAULT 0, PRIMARY KEY (propertyId, resourceId));
-    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL NOT NULL DEFAULT 10);
-  `);
-  db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 20)').run();
+  const db = testDb();
+  settings(db, { vatRate: 20 });
   // Room for the four participants: the public quote checks the capacity (public-api rule 8).
-  db.prepare(`INSERT INTO properties (id, name, maxGuests) VALUES (1, 'Le Gite', 6)`).run();
-  db.prepare(`INSERT INTO pricing_rules (id, propertyId, pricePerNight, pricingMode, minNights) VALUES (1, 1, 120, 'fixed', 1)`).run();
+  property(db, { id: 1, name: 'Le Gite', maxGuests: 6, maxBabies: 0, depositPercent: 30, defaultCheckIn: '15:00' });
+  insertRow(db, 'pricing_rules', { id: 1, propertyId: 1, pricePerNight: 120, pricingMode: 'fixed', minNights: 1 });
 
   // "Animation enfants + bain nordique": 1->55, 2->100 (55+45), 3->135 (55+45+35), 4->170 (+35).
-  db.prepare(`INSERT INTO options (id, title, priceType, price, optionProgressiveTiers) VALUES (15, 'Animation enfants + bain nordique', 'per_participant_progressive', 55, ?)`)
-    .run(JSON.stringify([
+  option(db, { id: 15, title: 'Animation enfants + bain nordique', priceType: 'per_participant_progressive', price: 55, optionProgressiveTiers: JSON.stringify([
       { participantNumber: 1, unitPrice: 55 },
       { participantNumber: 2, unitPrice: 45 },
       { participantNumber: 3, unitPrice: 35 },
-    ]));
+    ]) });
   // "Anim-visite animaux": no tier for participant 1 -> falls back to base price 30. 1->30, 2->60 (30+30), 3->65 (30+30+5).
-  db.prepare(`INSERT INTO options (id, title, priceType, price, optionProgressiveTiers) VALUES (11, 'Anim-visite animaux', 'per_participant_progressive', 30, ?)`)
-    .run(JSON.stringify([
+  option(db, { id: 11, title: 'Anim-visite animaux', priceType: 'per_participant_progressive', price: 30, optionProgressiveTiers: JSON.stringify([
       { participantNumber: 2, unitPrice: 30 },
       { participantNumber: 3, unitPrice: 5 },
-    ]));
-  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 15)').run();
-  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 11)').run();
+    ]) });
+  insertRow(db, 'property_options', { propertyId: 1, optionId: 15 });
+  insertRow(db, 'property_options', { propertyId: 1, optionId: 11 });
   return db;
 }
 

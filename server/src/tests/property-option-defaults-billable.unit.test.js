@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const propertyOptionDefaultsModel = require('../domains/catalogue/models/propertyOptionDefaultsModel');
+const { testDb, insertRow, property } = require('./testDb');
 
 // A property default is a "auto-add this on every NEW reservation" instruction. Two families can
 // never actually be carried by a reservation, and listing them puts a phantom line on the fiche —
@@ -13,21 +14,14 @@ const propertyOptionDefaultsModel = require('../domains/catalogue/models/propert
 // The laundry counters read `property_option_defaults` directly in SQL, so they are unaffected.
 
 function createDb() {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, archivedAt TEXT, displayToClient INTEGER DEFAULT 1,
-      countsAsBathMat INTEGER DEFAULT 0);
-    CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE property_option_defaults (propertyId INTEGER, optionId INTEGER, offered INTEGER DEFAULT 0,
-      PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-  `);
-  db.prepare("INSERT INTO options (id, title) VALUES (1, 'Ménage')").run();
-  db.prepare("INSERT INTO options (id, title, archivedAt) VALUES (2, 'Ménage', '2026-06-15 19:48:47')").run();
-  db.prepare("INSERT INTO options (id, title, displayToClient, countsAsBathMat) VALUES (3, 'Tapis de bain', 0, 1)").run();
-  db.prepare("INSERT INTO options (id, title) VALUES (4, 'Linge de lit')").run();
+  const db = testDb();
+  property(db, { id: 2 });
+  insertRow(db, 'options', { id: 1, title: 'Ménage' });
+  insertRow(db, 'options', { id: 2, title: 'Ménage', archivedAt: '2026-06-15 19:48:47' });
+  insertRow(db, 'options', { id: 3, title: 'Tapis de bain', displayToClient: 0, countsAsBathMat: 1 });
+  insertRow(db, 'options', { id: 4, title: 'Linge de lit' });
   for (const id of [1, 2, 3, 4]) {
-    db.prepare('INSERT INTO property_option_defaults (propertyId, optionId, offered) VALUES (2, ?, 1)').run(id);
+    insertRow(db, 'property_option_defaults', { propertyId: 2, optionId: id, offered: 1 });
   }
   return db;
 }
@@ -60,6 +54,7 @@ test('a duplicate title where one row is archived yields a single default', () =
 });
 
 test('a minimal schema without archivedAt / displayToClient still lists every default', () => {
+  // legacy schema: the subject is a catalogue without the archivedAt / displayToClient columns
   const db = new Database(':memory:');
   db.exec(`
     CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT);

@@ -316,7 +316,7 @@ add the phone and e-mail from Airbnb. When the mail cannot be applied, the fiche
     (b) The envelopes and the authentication header are fetched in bulk, 500 UIDs per request, instead of one
     request per mail. (c) A pass is single-flight: the running promise lives at `register()` scope of the plugin's
     `index.js` (each call builds its own service), so the job tick and « Lire maintenant » share one IMAP pass and
-    one result; the service keeps its own guard too. `insert` is `ON CONFLICT(messageId) DO NOTHING`, returns
+    one result; the guard lives in the SDK mount (`specs/plugins/sdk-mail-intake-base.md` rule 5). `insert` is `ON CONFLICT(messageId) DO NOTHING`, returns
     `null` when nothing was written, and a pass counts as `read` only the rows it wrote. Test:
     `tests/mail-intake-single-flight.unit.test.js`. (d) `count()` (« N mails … lus ») leaves out `ignored`
     rows, and an `ignored` row older than the 30-day window plus one day is purged at the start of a pass.
@@ -346,7 +346,7 @@ add the phone and e-mail from Airbnb. When the mail cannot be applied, the fiche
     below it. An authserv-id preceded by a comment (RFC 8601 CFWS) is not found and fails closed. The batch loop
     gives the event loop a turn (`setImmediate`) every 25 mails, so 500 mails of 64 KB headers no longer block the
     server for a second. Airbnb 1.1.4 asks for `sdk ^2.16.0`. Tests: `tests/mail-reader-unverifiable.unit.test.js`,
-    `airbnb-intake/tests/mail-unread-attention.unit.test.js`.
+    `tests/sdk-mail-intake-base.unit.test.js`.
 33. **The reader keeps small records, never the envelopes** (audit r5, external N3, 2026-10-30). Rule 32 kept the
     whole envelope of every unseen unauthenticated mail until the cap was applied (+200 MB for 6 000 forged
     32 KB subjects). A pass now keeps per mail only the uid, the verdict, the part ids, the dates, a subject
@@ -398,12 +398,12 @@ Model: `gites-de-france-intake` (same mailbox, same banner states, same placehol
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `server/src/plugins/airbnb-intake/index.js` | C | `register(ctx)`: migration, settings, the 15-min job, `/api/airbnb-intake` router, data; reads the listings off `ical_sources`. |
+| `server/src/plugins/airbnb-intake/index.js` | C | `register(ctx)`: settings, the service wiring and `sdk.mailIntake.mount` (migrations, 15-min job, `/api/airbnb-intake` router, attention, data); reads the listings off `ical_sources`. |
 | `server/src/plugins/airbnb-intake/listings.js` | C | Pure: listing id from a link, ids detected from the iCal feed addresses, the effective `[propertyId, listingId]` pairs with overrides (rule 11). |
 | `server/src/plugins/airbnb-intake/mailParser.js` | C | Pure: mail text → booking or typed parse error (rules 5–8). |
 | `server/src/plugins/airbnb-intake/paymentBlock.js` | C | Pure: parsed money → the four « Paiement plateforme » fields + check (rules 9–10). |
-| `server/src/plugins/airbnb-intake/intakesModel.js` | C | CRUD on `airbnb_intakes`. |
-| `server/src/plugins/airbnb-intake/intakeService.js` | C | Pass: read → parse → match → apply or propose; apply / ignore. |
+| `server/src/plugins/airbnb-intake/intakesModel.js` | C | `sdk.mailIntake.intakesTable` bound to `airbnb_intakes` (the CRUD lives in the SDK base). |
+| `server/src/plugins/airbnb-intake/intakeService.js` | C | `classify` and the match → apply or propose step, handed to the SDK `readPass`; apply / ignore. |
 | `server/src/tests/*.unit.test.js` | C | §7. |
 | `server/src/plugins/gites-de-france-intake/index.js` | T | Calls `ctx.core.mailbox.readFrom` instead of its own reader (deleted). |
 | `server/src/domains/settings/utils/pluginCatalogue.js`, `server/src/plugins/index.js` | T | Catalogue, seed ledger v3, registration. |

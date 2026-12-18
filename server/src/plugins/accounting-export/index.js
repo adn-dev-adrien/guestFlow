@@ -17,9 +17,8 @@ const { create: createSynthesisController } = require('./synthesisController');
 const sdk = require('../sdk');
 const { csvJournal } = require('./accountingExport');
 const { createSalesOfMonth } = require('./salesOfMonth');
-const { copySettingsFromAppSettings } = require('./migrations');
 const {
-  PLUGIN_ID, DEFAULTS, declaredSettings, createAccountSettings, readTtcSplitFrom, storeTtcSplitFrom, storeLastCsvExport,
+  PLUGIN_ID, declaredSettings, createAccountSettings, readTtcSplitFrom, storeTtcSplitFrom, storeLastCsvExport,
   storeStayClosingFrom,
 } = require('./settings');
 
@@ -57,7 +56,6 @@ function configuredPlatformCount(db) {
 function register(ctx) {
   ctx.settings.declare(declaredSettings(ctx.db));
   ctx.migrations([
-    { name: 'settings_from_app_settings_v1', up: copySettingsFromAppSettings },
     // Rule 35 — the TTC-share split starts the month after this version is installed.
     { name: 'ttc_split_from_v1', up: (db) => { if (hasTable(db, 'plugin_settings')) storeTtcSplitFrom(db); } },
     // specs/payments/mixed-method-payments.md rule 58 — a one-method stay's closing refund starts the month after too.
@@ -158,13 +156,8 @@ function register(ctx) {
       if (customised > 0) lines.push({ label: 'les comptes et taux par défaut', count: customised });
       return lines;
     },
-    // The plugin settings themselves are deleted by the Plugins controller. The old app_settings
-    // columns go back to their defaults too: the copy migration is forgotten with the erasure and
-    // reruns at the next install, so it must not find the erased values there.
-    purge: (db) => {
-      sdk.core.platforms.clearCommissionAccounting(db);
-      sdk.core.settings.resetLegacyColumns(db, DEFAULTS);
-    },
+    // The plugin settings themselves are deleted by the Plugins controller.
+    purge: (db) => sdk.core.platforms.clearCommissionAccounting(db),
   });
 }
 

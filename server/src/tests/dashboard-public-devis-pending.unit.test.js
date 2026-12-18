@@ -1,9 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const reservationsModel = require('../domains/reservations/models/reservationsModel');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, client, property } = require('./testDb');
 
 /**
  * listPendingPublicDevis (specs/site/site-booking-notifications.md §3 rule 5) — the data source for the
@@ -15,17 +14,9 @@ const { shimReadViews } = require('./readViewsFixture');
 const TODAY = '2026-06-20'; // date-literal-ok: compared with the injected TODAY, never the clock
 
 function seedDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, devisNumber TEXT, devisStatus TEXT,
-      convertedReservationId INTEGER, requestOrigin TEXT DEFAULT '', clientId INTEGER, propertyId INTEGER,
-      startDate TEXT, endDate TEXT, finalPrice REAL, createdAt TEXT, validUntil TEXT);
-    CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-  `);
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Marie', 'Durand')").run();
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Le Gîte')").run();
+  const db = testDb();
+  client(db, { id: 1, firstName: 'Marie', lastName: 'Durand' });
+  property(db, { id: 1, name: 'Le Gîte' });
   const ins = db.prepare(`INSERT INTO reservations
     (id, kind, devisNumber, devisStatus, convertedReservationId, requestOrigin, clientId, propertyId, startDate, endDate, finalPrice, createdAt, validUntil)
     VALUES (?, ?, ?, ?, ?, ?, 1, 1, '2026-09-11', '2026-09-14', 300, ?, ?)`); // date-literal-ok: compared with the injected TODAY, never the clock
@@ -60,15 +51,7 @@ test('listPendingPublicDevis returns only public, draft, unconverted, unexpired 
 });
 
 test('empty when nothing pending', () => {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, devisNumber TEXT, devisStatus TEXT,
-      convertedReservationId INTEGER, requestOrigin TEXT DEFAULT '', clientId INTEGER, propertyId INTEGER,
-      startDate TEXT, endDate TEXT, finalPrice REAL, createdAt TEXT, validUntil TEXT);
-    CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
-  `);
+  const db = testDb();
   const model = reservationsModel.create(db);
   assert.deepEqual(model.listPendingPublicDevis(), []);
 });

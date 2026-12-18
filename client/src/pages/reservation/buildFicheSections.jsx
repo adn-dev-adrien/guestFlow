@@ -108,7 +108,6 @@ export function buildFicheSections(ctx) {
     refunds: refundRegister.refunds,
     refundableLines: refundRegister.refundableLines,
     refundTotals: refundRegister.refundTotals,
-    refundCollectedTtc: refundRegister.collectedTtc,
     // specs/payments/reservation-refunds.md rule 34 — the trop-perçu, computed by the server with the live quote.
     refundOverpaymentTtc: Number(shownQuote?.overpaymentTtc || 0),
     refundOverpaymentLines: Array.isArray(shownQuote?.overpaymentLines) ? shownQuote.overpaymentLines : [],

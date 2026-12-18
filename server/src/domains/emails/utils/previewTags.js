@@ -22,7 +22,6 @@
 const OPEN = '\uE000';
 const SEP = '\uE001';
 const CLOSE = '\uE002';
-const TAG_CHARS = /[\uE000-\uE002]/;
 const TAG_CHARS_ALL = /[\uE000-\uE002]/g;
 // A text key of the page (§4.3): `text:house@1`, `mention:4:booked`, `subject:arrival_reminder_1d`…
 const KEY_RE = /^[a-z]+:[^\s\uE000-\uE002]+$/;
@@ -43,7 +42,6 @@ function tagText(text, key) {
   }).join('');
 }
 
-const hasTag = (text) => TAG_CHARS.test(String(text || ''));
 const strip = (text) => String(text || '').replace(new RegExp(`${OPEN}[^${SEP}]*${SEP}`, 'g'), '').replace(TAG_CHARS_ALL, '');
 
 /**
@@ -92,4 +90,4 @@ function split(tagged) {
   return { plain: segments.map((s) => s.text).join(''), segments };
 }
 
-module.exports = { tagText, split, strip, hasTag, TAG_CHARS };
+module.exports = { tagText, split, strip };

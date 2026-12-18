@@ -51,11 +51,12 @@ vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false, usePlugins: (
 
 import { settingsApi as api } from '../../services/settingsApi';
 import ReservationPage from '../ReservationPage';
+import { echoPreview, withCaps } from '../../components/reservation/__tests__/refundDialogFake';
 
 const FICHE = {
   id: 22303, kind: 'cancelled', cancelledAt: '2026-10-01', clientId: 1, propertyId: 1, startDate: '2026-11-13', endDate: '2026-11-17',
   platform: 'direct', adults: 2, reservationNumber: '202622303', options: [], resources: [],
-  refundableLines: [{ key: 'accommodation', label: 'Hébergement', bucket: 'accommodation', quantity: null, unitPrice: null, billedTtc: 100, refundedTtc: 0, refundableTtc: 100, vatRate: 10 }],
+  refundableLines: withCaps([{ key: 'accommodation', label: 'Hébergement', bucket: 'accommodation', quantity: null, unitPrice: null, billedTtc: 100, refundedTtc: 0, refundableTtc: 100, vatRate: 10 }]),
   refunds: [{ id: 5, refundDate: '2026-10-02', method: 'transfer', totalTtc: 20, reason: '', lines: [] }],
   refundTotals: { book: 20, withCash: 20 }, collectedTtc: 100,
 };
@@ -66,6 +67,7 @@ beforeEach(() => {
   api.getProperties.mockResolvedValue([{ id: 1, name: 'Granja' }]);
   api.getClients.mockResolvedValue([{ id: 1, firstName: 'Jean', lastName: 'Dupont' }]);
   api.getReservations.mockResolvedValue([]);
+  api.previewReservationRefund.mockImplementation(echoPreview(FICHE.refundableLines));
   api.createReservationRefund.mockResolvedValue({ refunds: [], refundableLines: FICHE.refundableLines, refundTotals: { book: 0, withCash: 0 }, collectedTtc: 100 });
   api.deleteReservationRefund.mockResolvedValue({ refunds: [], refundableLines: FICHE.refundableLines, refundTotals: { book: 0, withCash: 0 }, collectedTtc: 100 });
 });
@@ -85,7 +87,9 @@ test('rule 42 — creating a refund re-reads the fiche finance', async () => {
   fireEvent.click(await screen.findByRole('button', { name: '+ Nouveau remboursement' }));
   fireEvent.click(await screen.findByRole('checkbox'));
   const reads = api.getReservation.mock.calls.length;
-  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer le remboursement' }));
+  const save = screen.getByRole('button', { name: 'Enregistrer le remboursement' });
+  await waitFor(() => expect(save).toBeEnabled());
+  fireEvent.click(save);
   await waitFor(() => expect(api.createReservationRefund).toHaveBeenCalled());
   await waitFor(() => expect(api.getReservation.mock.calls.length).toBeGreaterThan(reads));
 });
