@@ -1,14 +1,12 @@
 import { useCallback, useRef, useState } from 'react';
 
-export default function useCrudResource({ listFn, createFn, updateFn, deleteFn }) {
+export default function useCrudResource({ listFn, createFn, updateFn }) {
   const listRef = useRef(listFn);
   const createRef = useRef(createFn);
   const updateRef = useRef(updateFn);
-  const deleteRef = useRef(deleteFn);
   listRef.current = listFn;
   createRef.current = createFn;
   updateRef.current = updateFn;
-  deleteRef.current = deleteFn;
 
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -45,21 +43,12 @@ export default function useCrudResource({ listFn, createFn, updateFn, deleteFn }
     return updated;
   }, [reload]);
 
-  const removeItem = useCallback(async (id, ...reloadArgs) => {
-    setError('');
-    const deleted = await deleteRef.current(id);
-    await reload(...(reloadArgs.length ? reloadArgs : lastArgsRef.current));
-    return deleted;
-  }, [reload]);
-
   return {
     items,
-    setItems,
     loading,
     error,
     reload,
     createItem,
     updateItem,
-    removeItem,
   };
 }

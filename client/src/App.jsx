@@ -1,11 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BrowserRouter, Routes, Route, Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
-import dayjs from 'dayjs';
-import 'dayjs/locale/fr';
-
-// Set dayjs locale globally to French
-dayjs.locale('fr');
-
 import { ThemeProvider, CssBaseline } from '@mui/material';
 import {
   AppBar, Toolbar, Typography, Drawer, List, ListItemButton, ListItemIcon,

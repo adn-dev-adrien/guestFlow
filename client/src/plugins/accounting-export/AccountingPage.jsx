@@ -500,25 +500,27 @@ export function EncaissementRow({ block, canOpenReservation, onOpen }) {
  * a lone entry is an ordinary payment, and framing it would announce a grouping that isn't one.
  */
 export function groupEntries(entries) {
+  return foldPaymentGroups(entries, 'entries', (entry, position, groupId) => {
+    // A Mollie credit has no reservation: two of the same day would share a key without its position.
+    const plain = `${entry.reservationId}-${entry.kind}-${entry.refundId ?? entry.paidDate}${entry.direction === 'mollie' ? `-m${position}` : ''}`;
+    return { key: groupId ? `g-${groupId}` : plain };
+  });
+}
+
+// Group by `paymentGroup.id` in first-seen order; a group that ended up with a single item (the other bucket
+// fell in another month, or was dropped as a pure-tax entry) reads as an ordinary payment.
+function foldPaymentGroups(items, field, blockKey) {
   const blocks = [];
   const byGroup = new Map();
-  entries.forEach((entry, position) => {
-    // A Mollie credit has no reservation: two of the same day would share a key without its position.
-    const key = `${entry.reservationId}-${entry.kind}-${entry.refundId ?? entry.paidDate}${entry.direction === 'mollie' ? `-m${position}` : ''}`;
-    const id = entry.paymentGroup?.id;
-    if (!id) {
-      blocks.push({ key, group: null, entries: [entry] });
-      return;
-    }
-    const seen = byGroup.get(id);
-    if (seen) { seen.entries.push(entry); return; }
-    const block = { key: `g-${id}`, group: entry.paymentGroup, entries: [entry] };
-    byGroup.set(id, block);
+  items.forEach((item, position) => {
+    const id = item.paymentGroup?.id;
+    const seen = id && byGroup.get(id);
+    if (seen) { seen[field].push(item); return; }
+    const block = { ...blockKey(item, position, id), group: id ? item.paymentGroup : null, [field]: [item] };
+    if (id) byGroup.set(id, block);
     blocks.push(block);
   });
-  // A group that ended up with a single entry (the other bucket fell in another month, or was
-  // dropped as a pure-tax entry) reads as an ordinary payment.
-  return blocks.map((b) => (b.group && b.entries.length < 2 ? { ...b, group: null } : b));
+  return blocks.map((b) => (b.group && b[field].length < 2 ? { ...b, group: null } : b));
 }
 
 /**
@@ -534,18 +536,7 @@ export function groupEntries(entries) {
  * ordinaire — nommer « paiement unique » une collecte qui ne groupe rien serait un mensonge.
  */
 export function groupPreviewRows(rows) {
-  const blocks = [];
-  const byGroup = new Map();
-  for (const row of (rows || [])) {
-    const id = row.paymentGroup?.id;
-    if (!id) { blocks.push({ group: null, rows: [row] }); continue; }
-    const seen = byGroup.get(id);
-    if (seen) { seen.rows.push(row); continue; }
-    const block = { group: row.paymentGroup, rows: [row] };
-    byGroup.set(id, block);
-    blocks.push(block);
-  }
-  return blocks.map((b) => (b.group && b.rows.length < 2 ? { ...b, group: null } : b));
+  return foldPaymentGroups(rows || [], 'rows', () => ({}));
 }
 
 const KIND_LABELS = {

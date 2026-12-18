@@ -73,7 +73,7 @@ export default function ClientsPage() {
   const [sortKey, setSortKey] = useState('stayDate');
   const [directory, setDirectory] = useState(null);
   const [pending, setPending] = useState(0);
-  const latestRequest = useRef(0);
+  const beginList = useLatestRequest();
   const latestItems = useRef([]);
   const {
     items: clients,
@@ -84,18 +84,17 @@ export default function ClientsPage() {
     updateItem,
   } = useCrudResource({
     listFn: async (params) => {
-      latestRequest.current += 1;
-      const mine = latestRequest.current;
+      const current = beginList();
       setPending((n) => n + 1);
       try {
         const res = await clientsApi.getClientsDirectory(params);
-        if (mine !== latestRequest.current) return latestItems.current;
+        if (!current()) return latestItems.current;
         latestItems.current = (res?.groups || []).flatMap((g) => g.items);
         setDirectory(res);
         return latestItems.current;
       } catch (err) {
         // A superseded request's failure is nobody's business any more.
-        if (mine !== latestRequest.current) return latestItems.current;
+        if (!current()) return latestItems.current;
         throw err;
       } finally {
         setPending((n) => n - 1);
@@ -103,7 +102,6 @@ export default function ClientsPage() {
     },
     createFn: (payload) => clientsApi.createClient(payload),
     updateFn: (id, payload) => clientsApi.updateClient(id, payload),
-    deleteFn: (id) => clientsApi.deleteClient(id),
   });
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');

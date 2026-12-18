@@ -1,0 +1,1 @@
+- Regroupement des encaissements de la comptabilité simplifié, sans changement visible.

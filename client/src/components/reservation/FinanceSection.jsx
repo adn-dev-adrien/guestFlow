@@ -28,11 +28,6 @@ import { formatCurrency, displayDate } from '../../utils/formatters';
 import { complementDeferralAccess } from '../../utils/complementDeferralAccess';
 import { localIsoToday } from '../../utils/isoDay';
 
-function todayStr() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
 // The end-of-stay complement breakdown is stored as a JSON array string ([{ label, amount }]) by the
 // departure SAS. Parse defensively for read-only display (accepts an already-parsed array too).
 function parseEndOfStayDetail(detail) {
@@ -378,7 +373,7 @@ export default function FinanceSection() {
   const { confirm } = useAppDialogs();
   const { showError, showSuccess } = useToast();
   const [penaltyOpen, setPenaltyOpen] = useState(false);
-  const [arrivalPayDate, setArrivalPayDate] = useState(todayStr());
+  const [arrivalPayDate, setArrivalPayDate] = useState(localIsoToday());
   const [arrivalPayBusy, setArrivalPayBusy] = useState(false);
   const [arrivalPayError, setArrivalPayError] = useState('');
   // specs/payments/mixed-method-payments.md rules 21-22 — « Plusieurs moyens » on the single payment, closed by default.
@@ -1133,7 +1128,7 @@ export default function FinanceSection() {
                 formatAmount={formatCurrency}
                 footer={footer}
                 panels={panels}
-                today={todayStr()}
+                today={localIsoToday()}
                 locked={isReservationLocked}
                 lockedReason={LOCKED_AMOUNT_REASON}
                 onAction={onAction}

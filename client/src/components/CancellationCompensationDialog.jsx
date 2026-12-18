@@ -21,6 +21,7 @@ import FormDialog from './FormDialog';
 import ArithmeticTextField from './ArithmeticTextField';
 import DateField from './DateField';
 import { displayDateShort, formatCurrency } from '../utils/formatters';
+import { localIsoToday } from '../utils/isoDay';
 
 const TITLES = {
   ask: 'Annulation — indemnité attendue ?',
@@ -30,11 +31,6 @@ const TITLES = {
 };
 
 const SUBMIT_LABELS = { ask: 'Valider', edit: 'Enregistrer', receive: 'Encaisser', create: 'Ajouter' };
-
-const todayIso = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
 
 export default function CancellationCompensationDialog({
   open,
@@ -64,7 +60,7 @@ export default function CancellationCompensationDialog({
     setExpectedDate(context.expectedDate || '');
     setNotes(context.notes || '');
     setReceivedAmount(context.expectedAmount ?? '');
-    setReceivedDate(todayIso());
+    setReceivedDate(localIsoToday());
     setStay({
       propertyName: context.propertyName || '',
       platform: context.platform || '',

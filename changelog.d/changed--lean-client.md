@@ -1,0 +1,2 @@
+- Opening a reservation or a devis starts its independent reads together, so the fiche is ready sooner.
+- The French date locale loads with the closures page instead of at boot, and a few unused helpers and options are removed.
