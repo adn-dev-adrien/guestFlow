@@ -135,6 +135,6 @@ test('SDK 2.33.0: ctx.data accepts a refuse(db) and the core answers 409 ERASE_R
 
 test('SDK 2.33.0: core.payments.saleLink mints a link with no stay for a plugin’s basket — the paid effect is ctx.paymentBasket’s (src/tests/gift-voucher-sale-link.unit.test.js)', () => {
   assert.equal(typeof sdk.core.payments.saleLink, 'function');
-  assert.deepEqual(Object.keys(sdk.core.payments).sort(), ['attachInvoice', 'attachToCredits', 'attachToLedger', 'attachmentView', 'basketLink', 'creditsOf', 'invoiceOf', 'ledgerAttachmentView', 'paidPaymentsOf', 'refreshBasketLink', 'saleLink', 'withdrawBasketLink']);
+  assert.deepEqual(Object.keys(sdk.core.payments).sort(), ['attachInvoice', 'attachToCredits', 'attachToLedger', 'attachmentView', 'basketLink', 'creditsOf', 'invoiceOf', 'ledgerAttachmentView', 'ledgerInvoiceNumbers', 'paidPaymentsOf', 'refreshBasketLink', 'saleLink', 'withdrawBasketLink']);
   assert.equal(HISTORY.added.filter((a) => a.version === '2.33.0').length, 1, 'recorded in the 2.33.0 entry, not a new minor');
 });
