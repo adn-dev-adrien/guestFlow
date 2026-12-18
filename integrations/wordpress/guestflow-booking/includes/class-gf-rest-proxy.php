@@ -135,7 +135,7 @@ final class GF_Rest_Proxy
     {
         [, , , $kind, $target] = $route;
         $options = $route[5] ?? [];
-        // The URL's own groups, not `$request['ref']`: a `?ref=` in the query would win over the route pattern and reach the upstream path.
+        // The URL's own groups, not the merged request parameters: a `?ref=` in the query would win over the route pattern and reach the upstream path.
         $url = $request->get_url_params();
         $path = preg_replace_callback('/\{(id|ref)\}/', fn (array $m) => $m[1] === 'id' ? (string) (int) ($url['id'] ?? 0) : (string) ($url['ref'] ?? ''), $target);
 
