@@ -342,7 +342,7 @@ test('rule 25: a value a rollback wrote in the old columns is carried forward; a
 
 // ---------- jobs (rule 8) ----------
 
-test('rule 8: the jobs keep today’s intervals and boot delays, and skip their tick while inactive', { skip: skipWithout(['airbnb-intake', 'gate-access', 'gites-de-france-intake', 'google-calendar', 'gift-vouchers', 'google-vacation-rentals', 'guest-app', 'hourly-resources', 'neat', 'online-payment', 'school-holidays', 'stay-invoices', 'tariff-recipes', 'website-booking']) }, async () => {
+test('rule 8: the jobs keep today’s intervals and boot delays, and skip their tick while inactive', { skip: skipWithout(['airbnb-intake', 'gate-access', 'gites-de-france-intake', 'google-calendar', 'gift-vouchers', 'google-vacation-rentals', 'guest-app', 'hourly-resources', 'meetch', 'neat', 'online-payment', 'school-holidays', 'stay-invoices', 'tariff-recipes', 'website-booking']) }, async () => {
   const db = freshDb();
   boot(db, { installed: MODULE_IDS, active: [] });
   const intervals = [];
@@ -350,7 +350,7 @@ test('rule 8: the jobs keep today’s intervals and boot delays, and skip their 
   loader.startJobs({ setIntervalFn: (fn, ms) => intervals.push([fn, ms]), setTimeoutFn: (fn, ms) => timeouts.push(ms) });
   const HOUR = 60 * 60 * 1000;
   // The payment poll joined in phase 3a with its own cadence: 8 h, first pass at 110 s; the Neat pass
-  // in phase 3b: 5 min, first pass at 150 s; the Gîtes de France mail intake: a 15-min tick that reads
+  // in phase 3b: 5 min, first pass at 150 s; the Meetch pass, likewise (specs/plugins/meetch-cancellation-insurance.md rule 13); the Gîtes de France mail intake: a 15-min tick that reads
   // the mailbox every `pollEveryHours`, first tick at 120 s (specs/platforms/gites-de-france-mail-intake.md rule 2);
   // the bank reconciliation read: 8 h, first pass at 240 s (specs/accounting/qonto-bank-reconciliation.md rule 5);
   // the Airbnb mail intake: a 15-min tick, first tick at 180 s (specs/platforms/airbnb-mail-intake.md rule 2);
@@ -373,8 +373,8 @@ test('rule 8: the jobs keep today’s intervals and boot delays, and skip their 
   // the sessions ordered on the website whose 15 minutes ended unpaid lapse every minute, first at 95 s (specs/site/site-outside-resource-booking.md rule 12);
   // the quote e-mails of website requests whose 15 minutes ended: every minute, first at 50 s (specs/emails/site-quote-email.md rules 2, 19);
   // the ignition and session-start pushes of the resources: every minute, no boot pass — the first tick is the flagged first run (specs/resources/resource-ignition-and-session-push.md rules 10-11).
-  assert.deepEqual(intervals.map(([, ms]) => ms).sort((a, b) => a - b), [60 * 1000, 60 * 1000, 60 * 1000, 60 * 1000, 60 * 1000, 60 * 1000, 5 * 60 * 1000, 5 * 60 * 1000, 15 * 60 * 1000, 15 * 60 * 1000, 15 * 60 * 1000, 15 * 60 * 1000, 15 * 60 * 1000, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, 8 * HOUR, 8 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR]);
-  assert.deepEqual(timeouts.sort((a, b) => a - b), [30 * 1000, 45 * 1000, 50 * 1000, 60 * 1000, 90 * 1000, 95 * 1000, 100 * 1000, 110 * 1000, 120 * 1000, 130 * 1000, 140 * 1000, 150 * 1000, 150 * 1000, 160 * 1000, 170 * 1000, 180 * 1000, 200 * 1000, 240 * 1000, 240 * 1000, 270 * 1000, 300 * 1000, 300 * 1000, 310 * 1000, 330 * 1000, 330 * 1000, 360 * 1000, 420 * 1000, 540 * 1000, 600 * 1000, 900 * 1000]);
+  assert.deepEqual(intervals.map(([, ms]) => ms).sort((a, b) => a - b), [60 * 1000, 60 * 1000, 60 * 1000, 60 * 1000, 60 * 1000, 60 * 1000, 5 * 60 * 1000, 5 * 60 * 1000, 5 * 60 * 1000, 15 * 60 * 1000, 15 * 60 * 1000, 15 * 60 * 1000, 15 * 60 * 1000, 15 * 60 * 1000, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, 8 * HOUR, 8 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR]);
+  assert.deepEqual(timeouts.sort((a, b) => a - b), [30 * 1000, 45 * 1000, 50 * 1000, 60 * 1000, 90 * 1000, 95 * 1000, 100 * 1000, 110 * 1000, 120 * 1000, 130 * 1000, 140 * 1000, 150 * 1000, 150 * 1000, 150 * 1000, 160 * 1000, 170 * 1000, 180 * 1000, 200 * 1000, 240 * 1000, 240 * 1000, 270 * 1000, 300 * 1000, 300 * 1000, 310 * 1000, 330 * 1000, 330 * 1000, 360 * 1000, 420 * 1000, 540 * 1000, 600 * 1000, 900 * 1000]);
   const ran = [];
   const record = registry.get('school-holidays');
   record.jobs[0].run = () => { ran.push('tick'); };
