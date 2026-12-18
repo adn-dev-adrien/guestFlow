@@ -1,4 +1,4 @@
-// specs/accounting/sale-invoice-billing-address.md rule 2, specs/resources/session-booking-billing-address.md rule 5 — the WordPress proxy relays
+// specs/accounting/sale-invoice-billing-address.md rule 2, specs/resources/session-booking-billing-address.md rule 7a — the WordPress proxy relays
 // `billing` to the three routes that read it (voucher order, voucher use confirm, session confirm), strings of the five known keys only.
 import fs from 'node:fs';
 import path from 'node:path';
