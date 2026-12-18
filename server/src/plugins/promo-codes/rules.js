@@ -3,6 +3,8 @@
  * so a code is judged the same way for the quote the visitor reads and for the order it creates.
  */
 
+const { randomInt } = require('node:crypto');
+
 const CODE_PATTERN = /^[A-Z0-9-]{3,20}$/;
 const WALL_CLOCK = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/;
 const MODES = ['percent', 'amount'];
@@ -20,10 +22,10 @@ const rateText = (value, lang) => String(Number(value)).replace('.', lang === 'e
 /** Rule 1 — `' noel25 '` → `NOEL25`; anything that is not text reads as empty. */
 const normaliseCode = (typed) => (typeof typed === 'string' ? typed.trim().toUpperCase() : '');
 
-/** Rule 1 — « Générer »: `GENERATED_LENGTH` characters from `random()` (a float in [0, 1)). */
-function generateCode(random = Math.random) {
+/** Rule 1 — « Générer »: `GENERATED_LENGTH` characters drawn by `pick(n)` (an integer in [0, n), a CSPRNG by default: a code is a secret). */
+function generateCode(pick = randomInt) {
   let out = '';
-  for (let i = 0; i < GENERATED_LENGTH; i += 1) out += GENERATED_ALPHABET[Math.floor(random() * GENERATED_ALPHABET.length)];
+  for (let i = 0; i < GENERATED_LENGTH; i += 1) out += GENERATED_ALPHABET[pick(GENERATED_ALPHABET.length)];
   return out;
 }
 

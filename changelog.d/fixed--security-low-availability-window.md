@@ -1,0 +1,1 @@
+- The WordPress connector bounds the availability window (real dates, from the current month to today + 36 months) before keying its cache, so an anonymous visitor cannot fill `wp_options` without limit.

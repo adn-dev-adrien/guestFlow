@@ -1,0 +1,2 @@
+- Les codes générés sont tirés au hasard de façon non devinable.
+- Un devis du site non payé et jamais ouvert rend son usage de code promo après 72 h.

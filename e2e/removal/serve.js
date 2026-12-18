@@ -23,6 +23,8 @@ const serverEnv = {
   ...process.env,
   PORT: String(PORT),
   NODE_ENV: 'test',
+  // specs/hosting/hosting-h1-fleet-runtime.md rule 10 — only the console's secret header reads `startedAt` anonymously: the restart probes send it.
+  GUESTFLOW_PROXY_SECRET: 'e2e-health-secret',
   DB_PATH,
   GUESTFLOW_PLUGINS: 'packages',
   GUESTFLOW_PLUGINS_DIST: path.join(ROOT, 'plugins-dist'),

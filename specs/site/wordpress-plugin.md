@@ -57,6 +57,11 @@ remaining the single source of truth for prices, availability, and validation.
 5. **Read caching.** GET proxy routes (`properties`, `properties/:id`, `options`, `availability`)
    cache responses in WP transients with a configurable TTL (default 600 s; availability default
    300 s). Cache key includes the path + query. The booking-request POST is never cached.
+   The availability window is bounded before it becomes a key (2026-12-18, audit): `from` and `to` are real
+   `YYYY-MM-DD` dates (else 400 `VALIDATION_FAILED`), `from` no earlier than the first day of yesterday's
+   month (a visitor's clock may trail the site's) nor later than today + 36 months, `to` no earlier than
+   `from` and clamped to today + 36 months — so an anonymous visitor cannot grow `wp_options` without bound.
+   The calendar block's previous-month button stops at the current month.
 6. **Write protection.** `POST /wp-json/guestflow/v1/booking-requests` requires a valid WP REST nonce
    (`X-WP-Nonce`) emitted to the block script, so only the plugin's own frontend can trigger it.
    GuestFlow still enforces its own honeypot + rate limit (defense in depth). The plugin forwards the

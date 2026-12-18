@@ -1,0 +1,1 @@
+- Le calendrier de disponibilités n'accepte plus qu'une période réelle, du mois en cours à 36 mois, et le cache ne peut plus être rempli sans limite.

@@ -99,6 +99,15 @@ function buildHelmetOptions({ isProduction, httpsEnabled }) {
 }
 
 /**
+ * Origins trusted for CORS and for same-origin writes (specs/hosting/security-hardening.md, CORS rule 1): `CORS_ORIGINS`, or the Vite dev
+ * client outside production. A production instance without it trusts no other origin: the app is same-origin there.
+ */
+function corsOrigins(env = process.env) {
+  const fallback = env.NODE_ENV === 'production' ? '' : 'http://localhost:3000';
+  return (env.CORS_ORIGINS || fallback).split(',').map((s) => s.trim()).filter(Boolean);
+}
+
+/**
  * Session cookie options. The cookie is marked Secure only when HTTPS is actually available
  * at the network edge — over plain HTTP a Secure cookie is silently dropped by browsers,
  * which would make every login round-trip fail without an obvious error.
@@ -144,5 +153,6 @@ module.exports = {
   listenerUsesTls,
   buildHelmetOptions,
   buildSessionCookieOptions,
+  corsOrigins,
   PERMISSIONS_POLICY_VALUE,
 };

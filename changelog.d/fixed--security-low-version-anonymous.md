@@ -1,0 +1,1 @@
+- `GET /api/version` answers an anonymous caller with the release number only; the commit, the environment and the start time need a signed-in session or the console's secret header.

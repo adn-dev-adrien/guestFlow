@@ -1,0 +1,1 @@
+- Un devis du site non payé et jamais touché ne retient plus un code promo au-delà de 72 h.

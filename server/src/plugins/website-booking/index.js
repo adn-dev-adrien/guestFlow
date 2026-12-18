@@ -125,7 +125,7 @@ function register(ctx) {
     kind: 'lodging',
     label: 'Séjours',
     items: () => sdk.coreModule('propertiesModel').list().map((property) => ({ id: Number(property.id), label: String(property.name || `Logement ${property.id}`) })),
-    // Rule 9 — a stay's use is held while its devis lives: a devis deleted, or past its validity and not converted, gives it back (converting it later counts it again).
+    // Rule 9 — a stay's use is held while its devis lives: a devis deleted, past its validity and not converted, or untouched and unpaid for 72 h, gives it back (converting it later counts it again).
     stillHeld: (ref) => require('./publicPromo').stillHeld(ctx.db, ref, sdk.coreModule('localDate').localIsoDate(new Date())),
   });
 

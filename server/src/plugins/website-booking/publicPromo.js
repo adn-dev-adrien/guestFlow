@@ -48,11 +48,31 @@ function judge({
   return { answer, stayDiscount: discountOf(answer, baseCents), baseCents };
 }
 
-/** Rule 9 — whether the devis behind `lodging:<id>` still holds its use on `today`: gone, or past its validity and not converted, it does not. */
-function stillHeld(db, ref, today) {
-  const row = db.prepare('SELECT devisStatus, convertedReservationId, validUntil FROM read_reservations WHERE id = ?').get(Number(String(ref).replace(/^lodging:/, '')));
+/** Rule 9 — a public devis nobody touched and nobody paid gives its use back after this long (the gift vouchers' own 72 h hold: a plugin imports no other plugin). */
+const UNTOUCHED_HOLD_MS = 72 * 60 * 60 * 1000;
+
+/** `operatorTouched` (publicBookingRequestController, rule 21): the operator did anything with the devis `r` — a status other than draft, an opening, an edit, a guest e-mail. */
+const OPERATOR_TOUCHED_SQL = `CASE WHEN COALESCE(r.devisStatus, 'draft') <> 'draft'
+                  OR r.operatorSeenAt IS NOT NULL
+                  OR EXISTS (SELECT 1 FROM read_reservation_history h WHERE h.reservationId = r.id
+                              AND h.eventType NOT IN ('create', 'public_update', 'public_message', 'terms_accepted'))
+                  OR EXISTS (SELECT 1 FROM read_email_log l WHERE l.reservationId = r.id
+                              AND l.templateId NOT IN (SELECT id FROM read_email_templates WHERE stableKey = 'site_quote'))
+                THEN 1 ELSE 0 END`;
+
+/**
+ * Rule 9 — whether the devis behind `lodging:<id>` still holds its use on `today`: gone, or past its validity and not converted, it does not; neither does an untouched, unpaid
+ * public devis more than `UNTOUCHED_HOLD_MS` after its creation (`nowMs`): unpaid quotes cannot keep a limited code out of reach until they expire.
+ */
+function stillHeld(db, ref, today, nowMs = Date.now()) {
+  const row = db.prepare(`SELECT r.devisStatus, r.convertedReservationId, r.validUntil, r.createdAt, r.requestOrigin, ${OPERATOR_TOUCHED_SQL} AS operatorTouched,
+                                 EXISTS (SELECT 1 FROM read_payment_links p WHERE p.reservationId = r.id AND p.status = 'paid') AS paid
+                            FROM read_reservations r WHERE r.id = ?`).get(Number(String(ref).replace(/^lodging:/, '')));
   if (!row) return false;
-  if (row.convertedReservationId || row.devisStatus === 'converted' || !row.validUntil) return true;
+  if (row.convertedReservationId || row.devisStatus === 'converted') return true;
+  const untouchedUnpaid = row.requestOrigin === 'public' && !Number(row.operatorTouched) && !Number(row.paid);
+  if (untouchedUnpaid && Date.parse(`${row.createdAt.replace(' ', 'T')}Z`) + UNTOUCHED_HOLD_MS <= nowMs) return false;
+  if (!row.validUntil) return true;
   return String(row.validUntil).slice(0, 10) >= today;
 }
 
@@ -65,5 +85,5 @@ function projection(judged) {
 }
 
 module.exports = {
-  KIND, read, judge, projection, discountOf, stillHeld,
+  KIND, read, judge, projection, discountOf, stillHeld, OPERATOR_TOUCHED_SQL,
 };
