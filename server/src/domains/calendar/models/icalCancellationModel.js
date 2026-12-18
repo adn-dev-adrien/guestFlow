@@ -182,10 +182,7 @@ function buildModel(database) {
     } catch { return []; }
   };
   // specs/pricing/booking-pace.md §5 — the deleted stay keeps counting « on the books » on the dates it was.
-  // Lazy: a schema without the ledger (older test fixtures) skips it.
   const recordPaceCancellation = (reservationId) => {
-    const hasLedger = database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'booking_pace_cancellations'").get();
-    if (!hasLedger) return;
     const row = database.prepare('SELECT * FROM read_reservations WHERE id = ?').get(reservationId);
     if (!row || (row.kind || 'reservation') !== 'reservation') return;
     database.prepare(`

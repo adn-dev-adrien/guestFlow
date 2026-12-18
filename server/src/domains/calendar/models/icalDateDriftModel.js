@@ -38,25 +38,15 @@ const icalSyncWrites = require('../../reservations/models/icalSyncWritesModel');
 
 const APPLIED_OUTCOMES = "('approved', 'auto_approved')";
 
-// Rule 12 — the amounts of a platform stay were updated: its open entries close (also called by the reservation save). A minimal database without
-// the drift table has nothing to close.
+// Rule 12 — the amounts of a platform stay were updated: its open entries close (also called by the reservation save).
 function closeAmountsEntry(database, reservationId) {
-  try {
-    return database.prepare(`
-      UPDATE ical_date_drift_alerts SET amountsUpdatedAt = datetime('now')
-       WHERE reservationId = ? AND amountsUpdatedAt IS NULL AND outcome IN ${APPLIED_OUTCOMES}
-    `).run(Number(reservationId)).changes;
-  } catch (err) {
-    if (/no such (table|column)/.test(String(err && err.message))) return 0;
-    throw err;
-  }
+  return database.prepare(`
+    UPDATE ical_date_drift_alerts SET amountsUpdatedAt = datetime('now')
+     WHERE reservationId = ? AND amountsUpdatedAt IS NULL AND outcome IN ${APPLIED_OUTCOMES}
+  `).run(Number(reservationId)).changes;
 }
 
 function buildModel(database) {
-  const reservationColumns = new Set(database.prepare('PRAGMA table_info(reservations)').all().map((c) => c.name));
-  const has = (name) => reservationColumns.has(name);
-  // A database predating `amountsUpdatedAt` (the minimal schemas of unit suites) still applies and rejects drifts.
-  const hasAmountsColumn = database.prepare('PRAGMA table_info(ical_date_drift_alerts)').all().some((c) => c.name === 'amountsUpdatedAt');
   const selectPending = database.prepare(`
     SELECT id, reservationId, newStartDate, newEndDate
       FROM ical_date_drift_alerts
@@ -112,7 +102,7 @@ function buildModel(database) {
            d.detectedAt,
            r.id IS NOT NULL AS reservationExists,
            r.propertyId,
-           ${has('platform') ? 'r.platform' : 'NULL AS platform'},
+           r.platform,
            c.firstName,
            c.lastName,
            p.name AS propertyName
@@ -168,8 +158,7 @@ function buildModel(database) {
      WHERE id = ?
   `);
   const getReservationCore = database.prepare(`
-    SELECT ${['id', 'startDate', 'endDate', 'kind', 'propertyId', 'platform', 'bookingConflictAt', 'cancelledAt', 'babyBeds']
-    .filter((c) => c === 'id' || c === 'startDate' || c === 'endDate' || c === 'propertyId' || has(c)).join(', ')}
+    SELECT id, startDate, endDate, kind, propertyId, platform, bookingConflictAt, cancelledAt, babyBeds
       FROM read_reservations
      WHERE id = ?
   `);
@@ -178,10 +167,8 @@ function buildModel(database) {
   // judges a moved stay (specs/platforms/ical-import-hardening.md rule 3).
   function overlapsTakenNights(reservation, startDate, endDate) {
     const stay = { startDate, endDate };
-    const others = has('kind')
-      ? database.prepare(`SELECT ${['startDate', 'endDate', ...timeColumnsOf(database)].join(', ')} FROM read_reservations WHERE propertyId = ? AND kind = 'reservation' AND id != ?`)
-        .all(reservation.propertyId, reservation.id).map((r) => effectiveRange(r))
-      : [];
+    const others = database.prepare(`SELECT ${['startDate', 'endDate', ...timeColumnsOf(database)].join(', ')} FROM read_reservations WHERE propertyId = ? AND kind = 'reservation' AND id != ?`)
+      .all(reservation.propertyId, reservation.id).map((r) => effectiveRange(r));
     // A privatization's non-lead properties are held for its nights: they are stays of the property too (domain-privatization rule 12).
     others.push(...heldStays({ propertyId: reservation.propertyId, ...EVER, excludeIds: [reservation.id] }).map((h) => effectiveRange(h)));
     let closures = [];
@@ -215,7 +202,7 @@ function buildModel(database) {
 
   // A platform stay's balance date is the platform's payout deadline: it follows the departure.
   function payoutDeadlineFor(reservation, endDate) {
-    if (!has('balanceDueDate') || !reservation.platform || isDirectChannel(reservation.platform)) return undefined;
+    if (!reservation.platform || isDirectChannel(reservation.platform)) return undefined;
     try {
       const days = require('./platformsModel').create(database).getPayoutDueDays(reservation.platform);
       return addDaysToIsoDate(endDate, days);
@@ -227,7 +214,7 @@ function buildModel(database) {
   // `amountsUpdatedAt` stays NULL (« Montants à mettre à jour » is open) unless the stay has no platform amounts to update.
   const ackApplied = database.prepare(`
     UPDATE ical_date_drift_alerts
-       SET acknowledgedAt = datetime('now'), outcome = ?${hasAmountsColumn ? ", amountsUpdatedAt = CASE WHEN ? = 1 THEN datetime('now') ELSE NULL END" : ''}
+       SET acknowledgedAt = datetime('now'), outcome = ?, amountsUpdatedAt = CASE WHEN ? = 1 THEN datetime('now') ELSE NULL END
      WHERE id = ? AND acknowledgedAt IS NULL
   `);
   const ackRejected = database.prepare(`
@@ -261,10 +248,8 @@ function buildModel(database) {
     const deadline = payoutDeadlineFor(reservation, drift.newEndDate);
     if (deadline) icalSyncWrites.setBalanceDueDate(database, deadline, drift.reservationId);
     const conflict = overlapsTakenNights(reservation, drift.newStartDate, drift.newEndDate);
-    if (has('bookingConflictAt')) {
-      if (conflict) icalSyncWrites.flagBookingConflict(database, new Date().toISOString(), drift.reservationId);
-      else if (reservation.bookingConflictAt) icalSyncWrites.clearBookingConflict(database, drift.reservationId);
-    }
+    if (conflict) icalSyncWrites.flagBookingConflict(database, new Date().toISOString(), drift.reservationId);
+    else if (reservation.bookingConflictAt) icalSyncWrites.clearBookingConflict(database, drift.reservationId);
     // specs/payments/payment-link-lifecycle.md rule 32 — the platform stay moved onto nights: unpaid requests there lose their links.
     require('../../reservations/utils/datesTaken').withdrawForStay(database, drift.reservationId);
     const auto = outcome === 'auto_approved';
@@ -274,15 +259,14 @@ function buildModel(database) {
     ));
     const platformStay = Boolean(reservation.platform) && !isDirectChannel(reservation.platform);
     const nothingToUpdate = !platformStay || providers().updatesAmountsItself(reservation.platform);
-    if (hasAmountsColumn) ackApplied.run(outcome, nothingToUpdate ? 1 : 0, drift.id);
-    else ackApplied.run(outcome, drift.id);
+    ackApplied.run(outcome, nothingToUpdate ? 1 : 0, drift.id);
     // reservationId feeds the controller's Google Calendar push hook (additive, spec rule 20).
     return {
       ok: true,
       reservationId: drift.reservationId,
       previousStart: reservation.startDate,
       previousEnd: reservation.endDate,
-      ...(conflict && has('bookingConflictAt') && !reservation.bookingConflictAt ? { conflict: true } : {}),
+      ...(conflict && !reservation.bookingConflictAt ? { conflict: true } : {}),
     };
   }
 
@@ -296,7 +280,7 @@ function buildModel(database) {
       // row is left pending so the user can still Reject it from the alert.
       return { error: 'RESERVATION_SUPPRIMEE', status: 410 };
     }
-    if (has('kind') && reservation.kind !== 'reservation') {
+    if (reservation.kind !== 'reservation') {
       return { error: 'RESERVATION_NON_ACTIVE', status: 409 };
     }
     return applyDrift(drift, reservation, 'approved');
@@ -319,8 +303,8 @@ function buildModel(database) {
   const applyIfFreeTx = database.transaction(({ reservationId, newStart, newEnd, today }) => {
     const reservation = getReservationCore.get(reservationId);
     if (!reservation) return { applied: false };
-    if (has('kind') && reservation.kind !== 'reservation') return { applied: false };
-    if (has('cancelledAt') && reservation.cancelledAt) return { applied: false };
+    if (reservation.kind !== 'reservation') return { applied: false };
+    if (reservation.cancelledAt) return { applied: false };
     if (dayReached(reservation.startDate, today) || dayReached(newStart, today)) return { applied: false };
     if (stayDatesRefusal(newStart, newEnd, { stored: reservation, today })) return { applied: false };
     if (overlapsTakenNights(reservation, newStart, newEnd)) return { applied: false };
@@ -358,14 +342,14 @@ function buildModel(database) {
   const listAmountsSql = `
     SELECT d.id AS driftId, r.id AS id, d.reservationId, d.previousStartDate, d.previousEndDate, d.newStartDate, d.newEndDate,
            d.acknowledgedAt, d.outcome,
-           r.propertyId, r.platform, r.startDate, r.endDate, ${has('reservationNumber') ? 'r.reservationNumber' : 'NULL AS reservationNumber'},
+           r.propertyId, r.platform, r.startDate, r.endDate, r.reservationNumber,
            c.firstName, c.lastName, p.name AS propertyName
       FROM ical_date_drift_alerts d
       JOIN read_reservations r ON r.id = d.reservationId
       LEFT JOIN read_clients c ON c.id = r.clientId
       LEFT JOIN read_properties p ON p.id = r.propertyId
      WHERE d.amountsUpdatedAt IS NULL AND d.outcome IN ${APPLIED_OUTCOMES}
-       AND r.kind = 'reservation' ${has('cancelledAt') ? 'AND r.cancelledAt IS NULL' : ''}
+       AND r.kind = 'reservation' AND r.cancelledAt IS NULL
        AND r.endDate >= ?
      ORDER BY r.startDate, d.id
   `;
