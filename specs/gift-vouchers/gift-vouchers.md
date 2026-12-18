@@ -377,7 +377,7 @@ code types it while booking dates, and the voucher's balance pays for the stay, 
 | File | T/C | Responsibility |
 |---|---|---|
 | `integrations/wordpress/guestflow-booking/blocks/gift-voucher/{block.json,render.php,view.js}` | C | The purchase tunnel and the voucher page; its own state machine |
-| `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` | T | Proxy routes for `gift-vouchers/{offer,orders,orders/:id/pay,orders/:id,check}` and the PDF stream; the pay route forwards the token and a same-site `returnPath` only |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` | T | Proxy routes for `gift-vouchers/{offer,orders,orders/:id/pay,orders/:id}` and the PDF stream; the pay route forwards the token and a same-site `returnPath` only |
 | `integrations/wordpress/guestflow-booking/includes/class-gf-shortcodes.php`, `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | T | `[guestflow_gift_voucher]`, `[guestflow_gift_voucher_button]`, block registration |
 | `integrations/wordpress/guestflow-booking/assets/voucher-code.js` | C | Normalise, group and pre-check a code — used by both blocks |
 | `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T | One « Bon cadeau » field at the payment step (code normalised and check-verified by `GF.voucherCode`, `#bon=` of the QR prefilled), sent as `prepaid` with the quote and with a paying request; rendered only while the quote lists `payment.prepaidKinds`; shows the server's `− applied` and « À payer aujourd'hui » |

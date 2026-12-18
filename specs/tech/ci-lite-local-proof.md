@@ -98,6 +98,8 @@ and refuses a pull request whose last commit carries no green local proof. Actio
        `local/verify` is `success`. Because `verify` publishes right after pushing, the step waits for the status:
        it polls every 20 s for at most 10 minutes, fails at once on `failure`, and fails on timeout with the message
        « Aucune preuve locale : lancer `npm run verify` sur <sha> ».
+    4. runs `php -l` on every `integrations/wordpress/**/*.php` (`ubuntu-latest` ships PHP; no PHP runs on the Mac), before the
+       proof check: a syntax error in the connector would reach the site through its self-update.
 11. `ci-lite.yml` installs only what those gates need (no client or E2E dependencies, no Playwright).
 12. `unit-tests.yml` and `e2e.yml` no longer run on `pull_request` nor on `push`. They run on `workflow_dispatch`
     (as today) and on a **weekly** schedule on `master` (Monday night), which catches what differs between the

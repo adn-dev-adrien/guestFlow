@@ -64,6 +64,10 @@ jobs:
         # Implemented spec, sequences true to the code. Node only, nothing installed.
         run: node scripts/architecture/build.mjs --check
 
+      - name: 🐘 Le PHP du connecteur WordPress se lit-il ?
+        # specs/tech/ci-lite-local-proof.md rule 10.4 — no PHP runs on the Mac; a syntax error would reach the site through the self-update.
+        run: find integrations/wordpress -name '*.php' -print0 | xargs -0 -n1 php -l | { grep -v '^No syntax errors' || true; }
+
       - name: 🔒 Les versions du lockfile racine suivent la release
         # specs/hosting/self-update-and-releases.md rule 58.
         run: node --test --test-reporter=dot server/src/tests/release-lockfile-root-versions.unit.test.js

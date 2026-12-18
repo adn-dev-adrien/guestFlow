@@ -167,7 +167,7 @@ Approved (`specs/tech/spec-rule-coverage.md`).
 9. **(Q4) A PHP syntax check guards every connector change.** `ci lite` (`.github/workflows/ci-lite.yml`, `ubuntu-latest`
    ships PHP) runs `php -l` on every `integrations/wordpress/guestflow-booking/**/*.php`. A connector with a syntax error
    would otherwise reach the site through the self-update and take every page down.
-   > **Sans test** — workflow configuration; proven by the step's own red on a deliberately broken file in the PR.
+   > Proven by the step's own red on a deliberately broken file in the PR, and pinned by `server/src/tests/ci-lite-php-lint.unit.test.js`.
 
 **Edge cases:**
 - Two quotes in flight, the latest one fails (`5xx`, `409`) → the error shows; the older success is dropped (rule 1).
@@ -203,12 +203,12 @@ Approved (`specs/tech/spec-rule-coverage.md`).
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | tests | `client/src/__tests__/wordpress-booking-view.stale-quote.test.js` (planned, lot 1) | C | Rule 1. |
-| tests | `client/src/__tests__/wordpress-proxy.cache-control.test.js` (planned, lot 2) | C | Rule 4, parsed from the PHP source like `wordpress-proxy.billing.test.js`. |
+| tests | `client/src/__tests__/wordpress-proxy.cache-control.test.js` (planned, lot 2) | C | Rule 4, parsed from the PHP source like `client/src/__tests__/wordpress-proxy.billing.test.js`. |
 | tests | `client/src/__tests__/wordpress-runtime.proof.test.js` (planned, lot 3) | C | Rule 5: `retryable()` table, one retry then stop, `spend` after each send, fallback without Worker. |
 | tests | `client/src/__tests__/wordpress-runtime.helpers.test.js` (planned, lot 3) | C | Rule 6: `isoOf`, `addMonths` across December, `httpsUrl`, `ok`, `monthGrid` lead cells + `aria-hidden`, `poll` stop / give up. |
 | tests | `client/src/__tests__/wordpress-proxy.routes.test.js` + `client/src/__tests__/wordpressProxyRoutes.frozen.json` (planned, lot 5) | C | Rule 8: the route table equals the frozen list (§7.1). |
 | tests | `client/src/__tests__/wordpress-proxy.billing.test.js` | T (lot 5) | Reads `billing` from the `ROUTES` lines instead of named handler bodies. |
-| tests | `client/src/__tests__/wordpressBookingFixtures.js` | — | Unchanged: already loads `assets/runtime.js` before every block (L64). |
+| tests | `client/src/__tests__/wordpressBookingFixtures.js` | — | Unchanged: already loads `integrations/wordpress/guestflow-booking/assets/runtime.js` before every block (L64). |
 
 ### 4.3 Connector (`integrations/wordpress/guestflow-booking/`)
 
@@ -231,10 +231,10 @@ Approved (`specs/tech/spec-rule-coverage.md`).
 
 Script order is unchanged: `gf-runtime` stays the first dependency of every view script and of `gf-contact-form`;
 `gf-pow` stays a dependency of the booking, voucher, session and contact scripts (`GF.proof` reads `window.GFPow` and
-`GF.powWorkerUrl` at call time, not at load). `runtime.js` grows by ≈ 1.5 KB unminified for the calendar and properties
+`GF.powWorkerUrl` at call time, not at load). `integrations/wordpress/guestflow-booking/assets/runtime.js` grows by ≈ 1.5 KB unminified for the calendar and properties
 pages that do not need the proof — accepted over a new file, which would add a request on the pages that do.
 
-**Component reuse:** not applicable (no React component); the connector's shared layer is `runtime.js`, extended.
+**Component reuse:** not applicable (no React component); the connector's shared layer is `integrations/wordpress/guestflow-booking/assets/runtime.js`, extended.
 
 ### 4.4 API contract
 
@@ -260,7 +260,7 @@ reduced-motion behaviour of the two copies it replaces.
 
 Existing block suites that must stay green unchanged: the 13 `client/src/__tests__/wordpress-booking-view.*.test.js`,
 `wordpress-calendar-view.weekdays.test.js`, the 13 `wordpress-gift-voucher*.test.js`, the 11
-`wordpress-session-booking*.test.js`, `wordpress-promo-code.site.test.js`, `wordpress-proxy.billing.test.js`.
+`wordpress-session-booking*.test.js`, `wordpress-promo-code.site.test.js`, `client/src/__tests__/wordpress-proxy.billing.test.js`.
 
 - **Lot 1 — `client/src/__tests__/wordpress-booking-view.stale-quote.test.js`** (rule 1). Fake timers as in
   `wordpress-booking-view.fake-timers.test.js`; the `/quote` route returns promises the test resolves by hand

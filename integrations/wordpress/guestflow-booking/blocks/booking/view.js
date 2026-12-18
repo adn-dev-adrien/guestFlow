@@ -1381,7 +1381,12 @@
       debounceTimer = setTimeout(recompute, 400);
     }
 
+    // Only the latest recompute() may draw its answer (a late older /quote would show a stale price).
+    var quoteSeq = 0;
+
     function recompute() {
+      clearTimeout(debounceTimer);
+      var seq = ++quoteSeq;
       var stay = gatherStay();
       if (!stay.startDate || !stay.endDate) {
         summary.innerHTML = '';
@@ -1398,6 +1403,7 @@
       summary.appendChild(GF.el('div', { class: 'gf-loading' }, GF.t('loading')));
       var asked = Object.assign({}, stay, voucherPrepaid() ? { prepaid: voucherPrepaid() } : {}, promo.code() ? { promoCode: promo.code() } : {});
       GF.api('POST', '/quote', asked).then(function (res) {
+        if (seq !== quoteSeq) return;
         var datesKey = stay.startDate + '|' + stay.endDate;
         if (res.status < 200 || res.status >= 300 || !res.body || !res.body.data) {
           trackOnce('booking-unavailable', datesKey + '|error', Object.assign({ reason: 'error' }, whenOf(stay.startDate)));

@@ -96,17 +96,11 @@ final class GF_Rest_Proxy
             'permission_callback' => $public,
             'callback'            => [$this, 'get_availability'],
         ]);
-        // CGV (specs/reservations/terms-acceptance-record.md §3.2): the current version the booking block offers,
-        // and a published version by number (immutable).
+        // CGV (specs/reservations/terms-acceptance-record.md §3.2): the current version the booking block offers.
         register_rest_route(self::NS, '/terms', [
             'methods'             => 'GET',
             'permission_callback' => $public,
             'callback'            => [$this, 'get_terms'],
-        ]);
-        register_rest_route(self::NS, '/terms/(?P<version>\d+)', [
-            'methods'             => 'GET',
-            'permission_callback' => $public,
-            'callback'            => [$this, 'get_terms_version'],
         ]);
         register_rest_route(self::NS, '/quote', [
             'methods'             => 'POST',
@@ -191,11 +185,6 @@ final class GF_Rest_Proxy
             'methods'             => 'GET',
             'permission_callback' => $public,
             'callback'            => [$this, 'get_voucher_use_status'],
-        ]);
-        register_rest_route(self::NS, '/gift-vouchers/check', [
-            'methods'             => 'POST',
-            'permission_callback' => [$this, 'verify_nonce'],
-            'callback'            => [$this, 'post_voucher_check'],
         ]);
         register_rest_route(self::NS, '/gift-vouchers/orders', [
             'methods'             => 'POST',
@@ -290,12 +279,6 @@ final class GF_Rest_Proxy
         return $this->proxy_get('/terms', [], self::TERMS_CURRENT_TTL);
     }
 
-    public function get_terms_version(WP_REST_Request $request): WP_REST_Response
-    {
-        $version = (int) $request['version'];
-        return $this->proxy_get("/terms/{$version}", [], (int) GF_Settings::instance()->get('cache_ttl', 600));
-    }
-
     // ----- write / compute handlers (no cache) -----
 
     public function post_quote(WP_REST_Request $request): WP_REST_Response
@@ -385,12 +368,6 @@ final class GF_Rest_Proxy
     public function get_voucher_offer(WP_REST_Request $request): WP_REST_Response
     {
         return $this->proxy_get('/gift-vouchers/offer', [], self::VOUCHER_OFFER_TTL);
-    }
-
-    public function post_voucher_check(WP_REST_Request $request): WP_REST_Response
-    {
-        $body = (array) $request->get_json_params();
-        return $this->relay(GF_Api_Client::instance()->post('/gift-vouchers/check', $this->voucher_fields($body, ['code' => 'string'])));
     }
 
     public function post_voucher_order(WP_REST_Request $request): WP_REST_Response

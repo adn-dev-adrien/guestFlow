@@ -54,20 +54,6 @@ class GF_Language
     }
 
     /**
-     * True when the site really has something to switch to: Polylang present and declaring more
-     * than one language. The site's own switcher hangs on this (rule 27), and so does the decision
-     * not to advertise an English version that does not exist.
-     */
-    public static function is_multilingual(): bool
-    {
-        if (!function_exists('pll_languages_list')) {
-            return false;
-        }
-        $list = pll_languages_list(['fields' => 'slug']);
-        return is_array($list) && count($list) > 1;
-    }
-
-    /**
      * Reduce anything — a slug, a locale, a header fragment — to a supported code.
      *
      * `en_GB`, `en-GB`, `EN` and `en` all mean English; everything else means French. Deliberately
