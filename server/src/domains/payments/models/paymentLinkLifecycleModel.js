@@ -11,24 +11,16 @@ function prepareUpdatePaymentLinksStatus(db) {
   `);
 }
 
-function pragmaTableInfo(db) {
-  return db.prepare('PRAGMA table_info(payment_links)').all();
-}
-
-function listPaymentLinksByStatusAndId(db, ofSale, ORPHAN, SUPERSEDED) {
+function listPaymentLinksByStatusAndId(db, ORPHAN, SUPERSEDED) {
   return db.prepare(`
     SELECT l.id,
            CASE WHEN r.id IS NULL THEN ? WHEN r.kind = 'superseded' OR c.kind = 'superseded' THEN ? END AS reason
       FROM payment_links l
       LEFT JOIN read_reservations r ON r.id = l.reservationId
       LEFT JOIN read_reservations c ON c.id = r.convertedReservationId
-     WHERE l.status = 'open'${ofSale} AND (r.id IS NULL OR r.kind IN ('cancelled', 'superseded') OR c.kind IN ('cancelled', 'superseded'))
+     WHERE l.status = 'open' AND l.saleRef IS NULL AND (r.id IS NULL OR r.kind IN ('cancelled', 'superseded') OR c.kind IN ('cancelled', 'superseded'))
      ORDER BY l.id
   `).all(ORPHAN, SUPERSEDED);
-}
-
-function findSqliteMasterByTypeAndName(db, name) {
-  return db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name);
 }
 
 function findPaymentLinksById(db, id) {
@@ -37,10 +29,6 @@ function findPaymentLinksById(db, id) {
 
 function listPaymentLinksByReservationIdAndStatus(db, reservationId) {
   return db.prepare("SELECT id FROM payment_links WHERE reservationId = ? AND status = 'open' ORDER BY id").all(reservationId);
-}
-
-function reservationsColumns(db) {
-  return db.prepare('PRAGMA table_info(reservations)').all();
 }
 
 function listPaymentLinksByStatus(db, ph0, ...prest0) {
@@ -80,12 +68,9 @@ function listPaymentLinksByStatusAndCancelReason(db, DATES_TAKEN) {
 
 module.exports = {
   prepareUpdatePaymentLinksStatus,
-  pragmaTableInfo,
   listPaymentLinksByStatusAndId,
-  findSqliteMasterByTypeAndName,
   findPaymentLinksById,
   listPaymentLinksByReservationIdAndStatus,
-  reservationsColumns,
   listPaymentLinksByStatus,
   prepareUpdatePaymentLinksTakenByReservationId,
   findReservationsById,

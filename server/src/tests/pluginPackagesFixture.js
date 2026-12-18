@@ -5,11 +5,11 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
-const Database = require('better-sqlite3');
 const { execFileSync } = require('child_process');
 
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || crypto.randomBytes(32).toString('base64');
 
+const { testDb } = require('./testDb');
 const { createPackageStore } = require('../plugins/packageStore');
 const { createRegistryClient, signIndex } = require('../plugins/registryClient');
 const { ensurePluginsTable, ensurePluginSettingsTable } = require('../plugins/hostSupport/pluginsSchema');
@@ -86,10 +86,7 @@ function indexOf(entries, generatedAt = '2026-10-08T10:00:00.000Z') {
 }
 
 function freshDb() {
-  const db = new Database(':memory:');
-  db.exec("CREATE TABLE migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
-  db.exec('CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY); CREATE TABLE reservations (id INTEGER PRIMARY KEY);');
-  db.exec("CREATE TABLE payment_links (id INTEGER PRIMARY KEY, status TEXT); CREATE TABLE users (id INTEGER PRIMARY KEY, isActive INTEGER); CREATE TABLE user_roles (userId INTEGER, role TEXT);");
+  const db = testDb();
   ensurePluginsTable(db);
   ensurePluginSettingsTable(db);
   return db;

@@ -2,7 +2,6 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 const { testDb } = require('./testDb');
 
 const { ensureDefaultEmailTemplates } = require('../domains/emails/models/defaultEmailTemplatesSeed');
@@ -60,14 +59,6 @@ test('a deleted seeded row is re-inserted on the next boot', () => {
   assert.deepEqual(result.insertedKeys, ['arrival_reminder_7d']);
   const row = db.prepare("SELECT * FROM email_templates WHERE stableKey = 'arrival_reminder_7d'").get();
   assert.ok(row, 're-seeded after deletion');
-});
-
-test('missing schema (no stableKey column) → silent skip, no crash', () => {
-  const db = new Database(':memory:');
-  // legacy schema: the subject is an email_templates table that lacks the stableKey column
-  db.exec('CREATE TABLE email_templates (id INTEGER PRIMARY KEY)');
-  const result = ensureDefaultEmailTemplates(db, { logger: SILENT });
-  assert.equal(result.action, 'skipped-schema');
 });
 
 test('three consecutive runs: insert once, skip thereafter — idempotent', () => {

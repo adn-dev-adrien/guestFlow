@@ -116,7 +116,7 @@ test('rule 8: deactivate lists the active dependants it takes along; an inactive
 test('rule 8: deactivate is refused up front when a plugin it would take along has a business blocker', { skip: skipWithout([PAY]) }, async () => {
   const pay = h.manifest(PAY, '1.0.0', { requires: req('^1.7.1') });
   const { views, db } = release({ installed: [row(WB, '1.8.3', { manifest: site() }), row(PAY, '1.0.0', { manifest: pay })], bundled: [site(), pay] });
-  db.prepare("INSERT INTO payment_links (status) VALUES ('open')").run();
+  db.prepare("INSERT INTO payment_links (type, status) VALUES ('deposit', 'open')").run();
   const all = await views();
   assert.equal(all[WB].actions.deactivate.allowed, false);
   assert.equal(all[WB].actions.deactivate.blockedBy, `${nm(PAY)} ne peut pas être désactivé : 1 lien de paiement en attente : à payer ou annuler d’abord.`);
@@ -265,7 +265,7 @@ test('rule 12: withDependents switches the active dependants off first, deepest 
 test('rule 12: all or nothing — a business blocker on a dependant refuses the whole cascade and names it', { skip: skipWithout([PAY]) }, async () => {
   const pay = h.manifest(PAY, '1.0.0', { requires: req('^1.7.1') });
   const ctx = release({ installed: [row(WB, '1.8.3', { manifest: site() }), row(GVR, '1.0.2', { manifest: feed() }), row(PAY, '1.0.0', { manifest: pay })], bundled: [site(), feed(), pay] });
-  ctx.db.prepare("INSERT INTO payment_links (status) VALUES ('open'), ('open')").run();
+  ctx.db.prepare("INSERT INTO payment_links (type, status) VALUES ('deposit', 'open'), ('deposit', 'open')").run();
   const res = await h.call(ctx.ctrl.deactivate, { params: { id: WB }, body: { withDependents: [GVR, PAY] } });
   assert.equal(res.statusCode, 409);
   assert.equal(res.body.error, 'PLUGIN_BLOCKED');

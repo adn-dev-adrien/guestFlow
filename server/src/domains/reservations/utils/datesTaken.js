@@ -26,20 +26,10 @@ const DATES_UNAVAILABLE = Object.freeze({
 
 const reservationUrl = (id) => `/reservations/${Number(id)}`;
 
-const schemaReady = new WeakMap();
-// A minimal schema (a unit suite's) without the stay kind or its platform holds nothing.
-function readsHolds(database) {
-  if (!schemaReady.has(database)) {
-    const columns = new Set(datesTakenModel.pragmaTableInfo(database).map((c) => c.name));
-    schemaReady.set(database, ['kind', 'platform', 'propertyId'].every((name) => columns.has(name)));
-  }
-  return schemaReady.get(database);
-}
-
 function heldOverlaps(database, { propertyId, startDate, endDate, excludeIds = [] }) {
-  if (propertyId == null || !startDate || !endDate || !readsHolds(database)) return [];
+  if (propertyId == null || !startDate || !endDate) return [];
   const excluded = excludeIds.filter((id) => id != null).map(Number);
-  const columns = ['id', 'kind', 'platform', 'propertyId', 'startDate', 'endDate', ...timeColumnsOf(database)];
+  const columns = ['id', 'kind', 'platform', 'propertyId', 'startDate', 'endDate', ...timeColumnsOf()];
   const rows = datesTakenModel.listReservationsByKindAndPropertyId(database, columns.join(', '), excluded.length ? `AND id NOT IN (${excluded.map(() => '?').join(', ')})` : '', Number(propertyId), addIsoDays(startDate, -1), addIsoDays(endDate, 1), ...excluded);
   const own = rows.filter((row) => holdsDates(database, row)
     && rangeHasBlockedNight(startDate, endDate, buildOccupiedDatesFromReservations([row])));
@@ -83,8 +73,7 @@ function datesTakenRefusal(database, rowId) {
 function stayRefs(database, rows, year = null) {
   const { shortDate } = require('./reservationLedger');
   const { guestName } = require('../../../shared/paymentLinkLabel');
-  const columns = new Set(datesTakenModel.pragmaTableInfo(database).map((c) => c.name));
-  const read = datesTakenModel.prepareStayWithClientQuery(database, columns.has('reservationNumber') ? 'r.reservationNumber' : 'NULL AS reservationNumber');
+  const read = datesTakenModel.prepareStayWithClientQuery(database);
   return rows.map((row) => {
     const stay = read.get(Number(row.id)) || row;
     const span = `${shortDate(stay.startDate, year)} → ${shortDate(stay.endDate, year)}`;

@@ -21,8 +21,6 @@ const { DEFAULT_PAYOUT_DUE_DAYS } = require('../../../shared/platformPayout');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { roundMoney } = require('../../../shared/money');
 const reservationQuoteContextModel = require('../models/reservationQuoteContextModel');
-
-const refundLinesReady = (db) => reservationQuoteContextModel.countSqliteMasterByTypeAndName(db).n === 2;
 const { create: createStayRepository } = require('../ports/stayRepository');
 
 // specs/sas/mid-stay-extras-to-end-of-stay-complement.md — everything the engine needs to keep the
@@ -47,8 +45,8 @@ function midStayQuoteInputs(db, reservationId) {
     // specs/pricing/pricing-components.md rule 110 (loop t7 B7-1) — what a refund on the trop-perçu gave back of that money: no credit any more.
     refundedNoteCredit: paymentsPort.refundedLoweredCents(db, Number(reservationId)) / 100,
     // Rule 121 (loop t9 B9-2) — what the refunds on the trop-perçu gave back of the stay's OWN money (not a note's): no credit any more.
-    refundedStayCredit: refundLinesReady(db) ? Math.max(0, Math.round(financePort.overpaymentRefundedTtc(Number(reservationId)) * 100)
-      - paymentsPort.refundedLoweredCents(db, Number(reservationId))) / 100 : 0,
+    refundedStayCredit: Math.max(0, Math.round(financePort.overpaymentRefundedTtc(Number(reservationId)) * 100)
+      - paymentsPort.refundedLoweredCents(db, Number(reservationId))) / 100,
     // Rule 116 reading (loop t9 B9-3) — a platform stay's collected arrival complement claims its lines as a note does; on a platform stay every
     // settled cent of a `lineLowered` row is claimed money, its note part stamped (`noteCents`), the rest the complement's.
     complementClaims: paymentsPort.platformComplementClaims(row),

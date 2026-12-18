@@ -4,8 +4,6 @@ process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
-const { shimReadViews } = require('./readViewsFixture');
 
 const db = require('../database');
 const standaloneSale = require('../domains/payments/utils/standaloneSale');
@@ -15,6 +13,7 @@ const { list } = require('../domains/payments/utils/standaloneSales');
 const { journalEntries, buildStandaloneEntry } = require('../domains/finance/utils/accounting/accountingOutput');
 const { place, monthWindow, parisDayOf } = require('../domains/finance/models/bankCreditDays');
 const { skipWithout } = require('../plugins/sdk/testing');
+const { testDb } = require('./testDb');
 
 const BANK_SQL = `
   CREATE TABLE IF NOT EXISTS bank_transactions (id TEXT PRIMARY KEY, settledAt TEXT, operationType TEXT, label TEXT, reference TEXT);
@@ -95,9 +94,8 @@ test('3 — paid at 00:30 Paris on the 1st (23:30Z the 30th): the payment day is
 
 // specs/accounting/journal-on-bank-credit-day.md rules 1, 2, 7
 test('4 — a stay balance marked paid on 28/11 and credited on 02/12 is a December entry, on the 02/12', () => {
-  const bank = new Database(':memory:');
+  const bank = testDb();
   bank.exec(BANK_SQL);
-  shimReadViews(bank);
   bank.prepare("INSERT INTO bank_transactions (id, settledAt) VALUES ('tx-virement', '2026-12-02T08:15:00.000Z')").run(); // date-literal-ok — fixture day of the scenario, never compared with today
   bank.prepare("INSERT INTO bank_reconciliation_lines (transactionId, reservationId, ledgerKey, amountCents) VALUES ('tx-virement', 5, 'balance', 30000)").run();
   const entry = {
@@ -112,9 +110,8 @@ test('4 — a stay balance marked paid on 28/11 and credited on 02/12 is a Decem
 
 // specs/accounting/journal-on-bank-credit-day.md rule 1
 test('4 — several credits on one receipt: the latest wins; a credit earlier than the payment day moves nothing', () => {
-  const bank = new Database(':memory:');
+  const bank = testDb();
   bank.exec(BANK_SQL);
-  shimReadViews(bank);
   bank.prepare("INSERT INTO bank_transactions (id, settledAt) VALUES ('a', '2026-12-02T08:00:00.000Z'), ('b', '2026-12-09T08:00:00.000Z'), ('c', '2026-11-20T08:00:00.000Z')").run(); // date-literal-ok — fixture day of the scenario, never compared with today
   const lines = bank.prepare('INSERT INTO bank_reconciliation_lines (transactionId, reservationId, ledgerKey) VALUES (?, ?, ?)');
   lines.run('a', 7, 'installment-2'); lines.run('b', 7, 'installment-2'); lines.run('c', 8, 'deposit');
@@ -127,9 +124,8 @@ test('4 — several credits on one receipt: the latest wins; a credit earlier th
 
 // specs/accounting/journal-on-bank-credit-day.md rule 3
 test('5 — a receipt split by Mollie keeps the payment day: only its #immediat / #retenue lines exist, none is read', () => {
-  const bank = new Database(':memory:');
+  const bank = testDb();
   bank.exec(BANK_SQL);
-  shimReadViews(bank);
   bank.prepare("INSERT INTO bank_transactions (id, settledAt) VALUES ('m1', '2026-12-04T08:00:00.000Z')").run(); // date-literal-ok — fixture day of the scenario, never compared with today
   bank.prepare("INSERT INTO bank_reconciliation_lines (transactionId, reservationId, ledgerKey) VALUES ('m1', 9, 'balance#immediat')").run();
   const entry = { reservationId: 9, kind: 'balance', paidDate: '2026-11-25' }; // date-literal-ok — fixture day of the scenario, never compared with today
@@ -139,9 +135,8 @@ test('5 — a receipt split by Mollie keeps the payment day: only its #immediat 
 
 // specs/accounting/journal-on-bank-credit-day.md rule 6
 test('6 — paid on 31/10 and credited on 02/11: October is not rewritten, the entry stays in October', () => {
-  const bank = new Database(':memory:');
+  const bank = testDb();
   bank.exec(BANK_SQL);
-  shimReadViews(bank);
   bank.prepare("INSERT INTO bank_transactions (id, settledAt) VALUES ('o1', '2026-11-02T08:00:00.000Z')").run(); // date-literal-ok — fixture day of the scenario, never compared with today
   bank.prepare("INSERT INTO bank_reconciliation_lines (transactionId, reservationId, ledgerKey) VALUES ('o1', 3, 'balance')").run();
   const entry = { reservationId: 3, kind: 'balance', paidDate: '2026-10-31' }; // date-literal-ok — fixture day of the scenario, never compared with today
@@ -152,9 +147,8 @@ test('6 — paid on 31/10 and credited on 02/11: October is not rewritten, the e
 
 // specs/accounting/journal-on-bank-credit-day.md rule 4
 test('rule 4 — a mid-stay complement and an avoir are not tied to a credit: they keep their day; a settlement discount follows its settlement', () => {
-  const bank = new Database(':memory:');
+  const bank = testDb();
   bank.exec(BANK_SQL);
-  shimReadViews(bank);
   bank.prepare("INSERT INTO bank_transactions (id, settledAt) VALUES ('x', '2026-12-05T08:00:00.000Z')").run(); // date-literal-ok — fixture day of the scenario, never compared with today
   bank.prepare("INSERT INTO bank_reconciliation_lines (transactionId, reservationId, ledgerKey) VALUES ('x', 4, 'balance'), ('x', 4, 'settlement-12')").run();
   const kept = [
@@ -172,10 +166,8 @@ test('rule 4 — a mid-stay complement and an avoir are not tied to a credit: th
 
 // specs/accounting/journal-on-bank-credit-day.md rule 5
 test('rule 5 — a « full » link not yet reconciled pays the deposit and the balance on one credit: both move to the next day, together', () => {
-  const bank = new Database(':memory:');
+  const bank = testDb();
   bank.exec(BANK_SQL);
-  shimReadViews(bank);
-  bank.exec('CREATE TABLE payment_links (id INTEGER PRIMARY KEY, reservationId INTEGER, type TEXT, status TEXT, paidAt TEXT, saleRef TEXT, basketJson TEXT, installmentId INTEGER, amountCents INTEGER)');
   bank.prepare("INSERT INTO payment_links (id, reservationId, type, status, paidAt, amountCents) VALUES (90, 11, 'full', 'paid', '2026-11-30T19:00:00Z', 40000)").run(); // date-literal-ok — fixture day of the scenario, never compared with today
   const both = [
     { reservationId: 11, kind: 'deposit', paidDate: '2026-11-30' }, // date-literal-ok — fixture day of the scenario, never compared with today
@@ -187,9 +179,8 @@ test('rule 5 — a « full » link not yet reconciled pays the deposit and the b
 
 // specs/accounting/journal-on-bank-credit-day.md rule 7
 test('rule 7 — a credit so late its month no longer reads the payment day: the entry keeps its payment day rather than leave every month', () => {
-  const bank = new Database(':memory:');
+  const bank = testDb();
   bank.exec(BANK_SQL);
-  shimReadViews(bank);
   bank.prepare("INSERT INTO bank_transactions (id, settledAt) VALUES ('late', '2027-02-01T08:00:00.000Z')").run(); // date-literal-ok — fixture day of the scenario, never compared with today
   bank.prepare("INSERT INTO bank_reconciliation_lines (transactionId, reservationId, ledgerKey) VALUES ('late', 12, 'balance')").run();
   const entry = { reservationId: 12, kind: 'balance', paidDate: '2026-11-15' }; // date-literal-ok — fixture day of the scenario, never compared with today

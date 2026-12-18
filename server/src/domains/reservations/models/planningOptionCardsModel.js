@@ -19,55 +19,37 @@ const { formatTimeShort } = require('../../../shared/dateFr');
 const { hasLineId } = require('../utils/lineRowTarget');
 
 function buildModel(database) {
-  // Card-options on real reservations, with their stored occurrences. Guarded by the column's
-  // existence so a minimal test schema without `cardOccurrences` / `showsPlanningCard` degrades
-  // to "no cards" rather than throwing.
   // Breakfast (autoOptionType='breakfast') has its OWN dedicated planning card (breakfastModel) driven
   // by the same cardOccurrences — exclude it here so it never gets a second, generic card (§5).
-  const hasAutoOptionType = (() => {
-    try { return database.prepare('PRAGMA table_info(options)').all().some((c) => c.name === 'autoOptionType'); }
-    catch { return false; }
-  })();
-  const EXCLUDE_BREAKFAST = hasAutoOptionType ? "AND (o.autoOptionType IS NULL OR o.autoOptionType != 'breakfast')" : '';
-  // Covers actually served on each moment, when the operator reduced them
-  // (specs/options/card-option-served-persons.md §3.4 rule 18): the cook must read the real number, not the
-  // party. Guarded like every other optional column.
-  const HAS_CARD_PERSONS = (() => {
-    try { return database.prepare('PRAGMA table_info(reservation_options)').all().some((c) => c.name === 'cardPersons'); }
-    catch { return false; }
-  })();
+  const EXCLUDE_BREAKFAST = "AND (o.autoOptionType IS NULL OR o.autoOptionType != 'breakfast')";
   const HAS_LINE_ID = hasLineId(database, 'reservation_options');
-  const stmt = (() => {
-    try {
-      return database.prepare(`
-        SELECT
-          ro.reservationId AS reservationId,
-          ro.optionId AS optionId,
-          ${HAS_LINE_ID ? 'ro.lineId' : 'NULL'} AS lineId,
-          ro.cardOccurrences AS cardOccurrences,
-          ${HAS_CARD_PERSONS ? 'ro.cardPersons' : 'NULL'} AS cardPersons,
-          o.title AS title,
-          COALESCE(cli.firstName, '') AS firstName,
-          COALESCE(cli.lastName,  '') AS lastName,
-          res.icalOriginalSummary AS icalOriginalSummary,
-          COALESCE(prop.name, '') AS propertyName,
-          COALESCE(res.adults, 0)   AS adults,
-          COALESCE(res.children, 0) AS children,
-          COALESCE(res.teens, 0)    AS teens,
-          COALESCE(res.babies, 0)   AS babies
-        FROM reservation_options ro
-        JOIN read_options o ON o.id = ro.optionId
-        JOIN reservations res ON res.id = ro.reservationId
-        LEFT JOIN read_clients cli ON cli.id = res.clientId
-        LEFT JOIN read_properties prop ON prop.id = res.propertyId
-        WHERE o.showsPlanningCard = 1
-          AND res.kind = 'reservation'
-          AND ro.cardOccurrences IS NOT NULL
-          AND TRIM(ro.cardOccurrences) != ''
-          ${EXCLUDE_BREAKFAST}
-      `);
-    } catch { return null; }
-  })();
+  const stmt = database.prepare(`
+    SELECT
+      ro.reservationId AS reservationId,
+      ro.optionId AS optionId,
+      ${HAS_LINE_ID ? 'ro.lineId' : 'NULL'} AS lineId,
+      ro.cardOccurrences AS cardOccurrences,
+      ro.cardPersons AS cardPersons,
+      o.title AS title,
+      COALESCE(cli.firstName, '') AS firstName,
+      COALESCE(cli.lastName,  '') AS lastName,
+      res.icalOriginalSummary AS icalOriginalSummary,
+      COALESCE(prop.name, '') AS propertyName,
+      COALESCE(res.adults, 0)   AS adults,
+      COALESCE(res.children, 0) AS children,
+      COALESCE(res.teens, 0)    AS teens,
+      COALESCE(res.babies, 0)   AS babies
+    FROM reservation_options ro
+    JOIN read_options o ON o.id = ro.optionId
+    JOIN reservations res ON res.id = ro.reservationId
+    LEFT JOIN read_clients cli ON cli.id = res.clientId
+    LEFT JOIN read_properties prop ON prop.id = res.propertyId
+    WHERE o.showsPlanningCard = 1
+      AND res.kind = 'reservation'
+      AND ro.cardOccurrences IS NOT NULL
+      AND TRIM(ro.cardOccurrences) != ''
+      ${EXCLUDE_BREAKFAST}
+    `);
 
   function parseOccurrences(raw) {
     if (typeof raw !== 'string' || !raw.trim()) return [];
@@ -80,13 +62,8 @@ function buildModel(database) {
   }
 
   // Toggle the « préparé » flag of a single occurrence (specs/options/option-planning-card.md §3.5), matched by
-  // (reservationId, optionId, date, time). Returns { ok, done } or { error }. Guarded for minimal schemas.
-  const HAS_CARD_OCCURRENCES = (() => {
-    try { return database.prepare("PRAGMA table_info(reservation_options)").all().some((c) => c.name === 'cardOccurrences'); }
-    catch { return false; }
-  })();
+  // (reservationId, optionId, date, time). Returns { ok, done } or { error }.
   function setOccurrenceDone({ reservationId, optionId, lineId, date, time, done } = {}) {
-    if (!HAS_CARD_OCCURRENCES) return { error: 'NO_COLUMN' };
     // Rule 85: with a `lineId` the tick lands on that line; without one it lands on the first line of the article that holds the moment.
     const byLine = HAS_LINE_ID && lineId != null;
     const rows = database.prepare(`SELECT ${HAS_LINE_ID ? 'lineId, ' : ''}cardOccurrences FROM reservation_options WHERE reservationId = ? AND optionId = ?${byLine ? ' AND lineId = ?' : ''}${HAS_LINE_ID ? ' ORDER BY lineId' : ''}`)
@@ -119,7 +96,6 @@ function buildModel(database) {
      * falls in `[from, to]`. Empty object when nothing contributes.
      */
     cardsInRange({ from, to } = {}) {
-      if (!stmt) return {};
       const lo = String(from || '');
       const hi = String(to || '');
       const rows = stmt.all();

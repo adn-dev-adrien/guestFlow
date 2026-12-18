@@ -56,7 +56,7 @@ function planBaseCents(db, stay) {
 function computeInstallmentPaidSplit(db, installmentId) {
   const installment = installmentPaidSplitModel.findReservationInstallmentsById(db, Number(installmentId));
   if (!installment) return null;
-  const stay = installmentPaidSplitModel.findReservationsById(db, taxOnArrivalSql(db), installment.reservationId);
+  const stay = installmentPaidSplitModel.findReservationsById(db, taxOnArrivalSql(), installment.reservationId);
   if (!stay) return null;
   const plan = installmentPaidSplitModel.listReservationInstallmentsByReservationId(db, installment.reservationId);
   // specs/tourist-tax/platform-added-guests-tourist-tax.md rule 27 — the plan holds the tax without the added guests' share.

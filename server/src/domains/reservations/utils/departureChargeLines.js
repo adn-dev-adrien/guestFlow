@@ -23,18 +23,8 @@ const departureChargeLinesModel = require('../models/departureChargeLinesModel')
 
 const DEPARTURE_LINE_PREFIX = 'departure:';
 
-const present = new WeakMap();
-function hasSasLineKey(db) {
-  if (present.get(db)) return true;
-  let has = false;
-  try { has = departureChargeLinesModel.pragmaTableInfo(db).some((c) => c.name === 'sasLineKey'); } catch { has = false; }
-  if (has) present.set(db, true);
-  return has;
-}
-
-/** ` AND <alias.>sasLineKey is not a departure key`, or '' on a schema without the column (it can hold no departure line). */
+/** ` AND <alias.>sasLineKey is not a departure key`. */
 function notDepartureCharge(db, alias = '') {
-  if (!hasSasLineKey(db)) return '';
   const column = alias ? `${alias}.sasLineKey` : 'sasLineKey';
   return ` AND COALESCE(${column}, '') NOT LIKE '${DEPARTURE_LINE_PREFIX}%'`;
 }
@@ -52,22 +42,16 @@ function departureLineKeys(charges) {
   });
 }
 
-function columnsOf(db) {
-  try { return new Set(departureChargeLinesModel.pragmaTableInfo(db).map((c) => c.name)); } catch { return new Set(); }
-}
-
 // End review R1-1 — a departure line is deleted under the guard's permit (`departure_line_deletes`, pricingSalesMigration T12): a release that
 // does not know the permit (the previous one rewriting the fiche) is refused by the trigger instead of billing the charge twice.
 function deleteDepartureRow(db, id) {
-  const permitted = Boolean(departureChargeLinesModel.findSqliteMasterByTypeAndName(db));
-  if (permitted) departureChargeLinesModel.insertDepartureLineDeletes(db, Number(id));
+  departureChargeLinesModel.insertDepartureLineDeletes(db, Number(id));
   departureChargeLinesModel.deleteReservationCustomOptionsById(db, Number(id));
-  if (permitted) departureChargeLinesModel.deleteDepartureLineDeletesById(db, Number(id));
+  departureChargeLinesModel.deleteDepartureLineDeletesById(db, Number(id));
 }
 
 /** The departure lines of a stay, in sort order. */
 function departureChargeRows(db, reservationId) {
-  if (!hasSasLineKey(db)) return [];
   return departureChargeLinesModel.listReservationCustomOptionsByReservationIdAndSasLineKey(db, DEPARTURE_LINE_PREFIX, Number(reservationId));
 }
 
@@ -76,12 +60,10 @@ function departureChargeRows(db, reservationId) {
  * A line carries the charge's real amount, its `offered` flag and its count; an offered charge stays a line (0 € billed).
  */
 function syncDepartureChargeLines(db, reservationId, detail, { create = false } = {}) {
-  if (!hasSasLineKey(db)) return 0;
   const existing = departureChargeRows(db, reservationId);
   if (!create && existing.length === 0) return 0;
   const charges = endOfStayChargesOf(detail);
   const keys = departureLineKeys(charges);
-  const columns = columnsOf(db);
   const byKey = new Map(existing.map((row) => [row.sasLineKey, row]));
   let sortOrder = Number(departureChargeLinesModel.findReservationCustomOptionsByReservationId(db, Number(reservationId)).m) + 1;
   let changes = 0;
@@ -91,8 +73,8 @@ function syncDepartureChargeLines(db, reservationId, detail, { create = false } 
       description: String(line.label || '').trim(),
       amount: realOfStoredLine(line),
       offered: Number(line.offered || 0) === 1 ? 1 : 0,
-      ...(columns.has('quantity') ? { quantity: Math.max(1, Math.round(Number(line.qty) || 1)) } : {}),
-      ...(columns.has('label') ? { label: String(line.label || '').trim() } : {}),
+      quantity: Math.max(1, Math.round(Number(line.qty) || 1)),
+      label: String(line.label || '').trim(),
     };
     const row = byKey.get(key);
     if (row) {
@@ -105,12 +87,12 @@ function syncDepartureChargeLines(db, reservationId, detail, { create = false } 
     }
     const insert = {
       reservationId: Number(reservationId), ...fields, sortOrder, sasLineKey: key,
-      ...(columns.has('inComplement') ? { inComplement: 0 } : {}),
-      ...(columns.has('sasArrivalOrigin') ? { sasArrivalOrigin: 0 } : {}),
-      ...(columns.has('source') ? { source: 'sas' } : {}),
-      ...(columns.has('collectAt') ? { collectAt: 'departure' } : {}),
-      ...(columns.has('collectAtDefault') ? { collectAtDefault: 'departure' } : {}),
-      ...(columns.has('soldAt') ? { soldAt: todayIso() } : {}),
+      inComplement: 0,
+      sasArrivalOrigin: 0,
+      source: 'sas',
+      collectAt: 'departure',
+      collectAtDefault: 'departure',
+      soldAt: todayIso(),
     };
     sortOrder += 1;
     const names = Object.keys(insert);

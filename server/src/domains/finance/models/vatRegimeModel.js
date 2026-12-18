@@ -28,27 +28,12 @@ function stmt(db, sql) {
   return cache.get(sql);
 }
 
-const tableSeen = new WeakSet();
-function hasPeriods(db) {
-  if (tableSeen.has(db)) return true;
-  const found = Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'vat_periods'").get());
-  if (found) tableSeen.add(db);
-  return found;
-}
-
 function listPeriods(db) {
-  try {
-    return hasPeriods(db) ? stmt(db, `SELECT ${COLUMNS} FROM vat_periods ORDER BY id`).all() : [];
-  } catch {
-    return []; // a database whose periods cannot be read answers the historical default
-  }
+  return stmt(db, `SELECT ${COLUMNS} FROM vat_periods ORDER BY id`).all();
 }
 
 function appSettingsRate(db) {
-  let row = null;
-  try {
-    row = db.prepare('SELECT vatRate FROM read_app_settings WHERE id = 1').get();
-  } catch { /* column absent in a minimal test schema → the default */ }
+  const row = db.prepare('SELECT vatRate FROM read_app_settings WHERE id = 1').get();
   return row && row.vatRate != null ? Number(row.vatRate) : DEFAULT_RATE;
 }
 
@@ -61,21 +46,11 @@ function legacyRegime(db) {
   return rules.toRegime({ id: null, regime: rules.REGIMES.SUBJECT, rate: appSettingsRate(db), legalMention: null });
 }
 
-// A minimal test schema predates some of these columns: ask only for the ones the table has.
-const saleColumns = new WeakMap();
-function saleColumnsOf(db) {
-  if (!saleColumns.has(db)) {
-    const present = new Set(db.prepare('PRAGMA table_info(reservations)').all().map((c) => c.name));
-    saleColumns.set(db, SALE_FIELDS.filter((f) => present.has(f)));
-  }
-  return saleColumns.get(db);
-}
-
 function saleOf(db, row) {
   const sale = { ...(row || {}) };
   if (sale.id != null && Number(sale.id) > 0 && SALE_FIELDS.some((f) => sale[f] === undefined)) {
-    const stored = stmt(db, `SELECT ${saleColumnsOf(db).join(', ')} FROM read_reservations WHERE id = ?`).get(Number(sale.id));
-    if (stored) saleColumnsOf(db).forEach((f) => { if (sale[f] === undefined) sale[f] = stored[f]; });
+    const stored = stmt(db, `SELECT ${SALE_FIELDS.join(', ')} FROM read_reservations WHERE id = ?`).get(Number(sale.id));
+    if (stored) SALE_FIELDS.forEach((f) => { if (sale[f] === undefined) sale[f] = stored[f]; });
   }
   return sale;
 }

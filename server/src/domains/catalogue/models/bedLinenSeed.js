@@ -39,12 +39,6 @@ const KNOWN_TITLE_ALIASES = Object.freeze(['linge de lit', 'linge de lits']);
 
 function ensureDefaultBedLinenOption(database, { logger = console } = {}) {
   try {
-    const cols = database.prepare('PRAGMA table_info(options)').all().map((c) => c.name);
-    if (!cols.includes('autoOptionType') || !cols.includes('countsAsBedLinen')) {
-      // Schema not migrated yet — silent return; the column migrations above will fix it
-      // and the next boot will seed normally. No log line on every restart.
-      return { action: 'skipped-schema' };
-    }
     // PROMOTION PATH (runs UNCONDITIONALLY on every boot — 2026-06-03 follow-up).
     //
     // The WHERE clause is idempotent: it only touches rows that don't already carry an

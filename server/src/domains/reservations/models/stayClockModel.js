@@ -18,21 +18,10 @@ const settingsProvider = require('../ports/settingsProvider');
 const FALLBACK_CHECK_IN = '15:00';
 const FALLBACK_CHECK_OUT = '10:00';
 
-// Rule 102 — the arrival marks, on a schema that holds them (a test may drive a minimal one). Read once per database.
-const marksOf = new WeakMap();
-function markColumns(db) {
-  if (!marksOf.has(db)) {
-    const columns = new Set(db.prepare('PRAGMA table_info(reservations)').all().map((column) => column.name));
-    marksOf.set(db, ['checkInDone', 'arrivalSasDoneAt'].filter((name) => columns.has(name)).map((name) => `, r.${name}`).join(''));
-  }
-  return marksOf.get(db);
-}
-
 function create(db) {
-  const marks = markColumns(db);
   function phaseInputsFor(id) {
     const row = db.prepare(
-      `SELECT r.propertyId, r.startDate AS arrivalDate, r.endDate AS departureDate, r.checkInTime, r.checkOutTime${marks}
+      `SELECT r.propertyId, r.startDate AS arrivalDate, r.endDate AS departureDate, r.checkInTime, r.checkOutTime, r.checkInDone, r.arrivalSasDoneAt
          FROM reservations r
         WHERE r.id = ?`,
     ).get(Number(id));

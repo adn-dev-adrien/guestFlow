@@ -2,14 +2,6 @@
  * SQL moved out of server/src/domains/reservations/utils/departureChargeLines.js (specs/tech/architecture-boundaries.md rule 6): one function per statement, same text.
  */
 
-function pragmaTableInfo(db) {
-  return db.prepare('PRAGMA table_info(reservation_custom_options)').all();
-}
-
-function findSqliteMasterByTypeAndName(db) {
-  return db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'departure_line_deletes'").get();
-}
-
 function insertDepartureLineDeletes(db, value) {
   return db.prepare('INSERT OR IGNORE INTO departure_line_deletes (id) VALUES (?)').run(value);
 }
@@ -39,8 +31,6 @@ function insertReservationCustomOptions(db, names, join, ...names2) {
 }
 
 module.exports = {
-  pragmaTableInfo,
-  findSqliteMasterByTypeAndName,
   insertDepartureLineDeletes,
   deleteReservationCustomOptionsById,
   deleteDepartureLineDeletesById,

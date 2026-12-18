@@ -14,9 +14,8 @@ const { hasLineId } = require('../utils/lineRowTarget');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 
 function build(ctx) {
-  const { HAS_COMPLEMENT_OVERRIDES, HAS_EXTRA_GUEST_COMPLEMENT, HAS_MID_STAY_NOTES, HAS_RESOURCE_TABLES, HAS_RO_SAS_ARRIVAL_ORIGIN, database, reapplyComplementOverride } = ctx;
+  const { database, reapplyComplementOverride } = ctx;
   function readEndOfStayOverride(reservationId) {
-    if (!HAS_COMPLEMENT_OVERRIDES) return null;
     const row = database.prepare('SELECT endOfStayComplementAmountOverride FROM reservations WHERE id = ?').get(reservationId);
     return row && row.endOfStayComplementAmountOverride != null ? Number(row.endOfStayComplementAmountOverride) : null;
   }
@@ -58,11 +57,6 @@ function build(ctx) {
     const { lines, amount } = reconcileEndOfStayLines({ lines: real, override: readEndOfStayOverride(reservationId) });
     const detailJson = lines.length ? JSON.stringify(lines) : null;
     syncDepartureChargeLines(database, reservationId, lines, { create: asLines });
-    if (!HAS_MID_STAY_NOTES) {
-      database.prepare("UPDATE reservations SET endOfStayComplementAmount = ?, endOfStayComplementDetail = ?, updatedAt = datetime('now') WHERE id = ?")
-        .run(amount, detailJson, reservationId);
-      return amount;
-    }
     database.prepare(`UPDATE reservations SET endOfStayComplementAmount = ?, endOfStayComplementDetail = ?,
                              midStaySettledNotes = ?, updatedAt = datetime('now') WHERE id = ?`)
       .run(amount, detailJson, (notes && notes.length) ? JSON.stringify(notes) : null, reservationId);
@@ -169,9 +163,8 @@ function build(ctx) {
       return true;
     };
 
-    const sasOriginCol = HAS_RO_SAS_ARRIVAL_ORIGIN ? 'COALESCE(ro.sasArrivalOrigin, 0)' : '0';
     const options = database.prepare(`
-      SELECT ${hasLineId(database, 'reservation_options') ? 'ro.lineId, ' : ''}ro.optionId, COALESCE(ro.offered, 0) AS offered, ${sasOriginCol} AS sasArrivalOrigin,
+      SELECT ${hasLineId(database, 'reservation_options') ? 'ro.lineId, ' : ''}ro.optionId, COALESCE(ro.offered, 0) AS offered, COALESCE(ro.sasArrivalOrigin, 0) AS sasArrivalOrigin,
              COALESCE(
                NULLIF(ro.totalPrice, 0),
                NULLIF(round(COALESCE(ro.unitPrice, 0) * COALESCE(ro.billedUnits, ro.quantity, 0), 2), 0),
@@ -190,7 +183,7 @@ function build(ctx) {
       writes.push(() => setOption.run(want ? 1 : 0, want ? 0 : real, ...(o.lineId != null ? [o.lineId] : [reservationId, o.optionId])));
     }
 
-    const resources = !HAS_RESOURCE_TABLES ? [] : database.prepare(`
+    const resources = database.prepare(`
       SELECT ${hasLineId(database, 'reservation_resources') ? 'rr.lineId, ' : ''}rr.resourceId, COALESCE(rr.offered, 0) AS offered,
              COALESCE(
                NULLIF(rr.totalPrice, 0),
@@ -225,13 +218,11 @@ function build(ctx) {
 
     // specs/platforms/platform-extra-guest-complement.md rule 17 — the added guests are one line, offered through
     // the reservation's own flag (the in-brut part is never touched: the engine masks the arrival part only).
-    if (HAS_EXTRA_GUEST_COMPLEMENT) {
-      const eg = database.prepare('SELECT extraGuestComplementSurcharge AS real, COALESCE(extraGuestSurchargeOffered, 0) AS offered FROM reservations WHERE id = ?').get(reservationId);
-      const real = round2(eg && eg.real);
-      if (real > 0 && move(Number(eg.offered) === 1, wanted.has('extraGuests:0'), real)) {
-        writes.push(() => database.prepare('UPDATE reservations SET extraGuestSurchargeOffered = ? WHERE id = ?')
-          .run(Number(eg.offered) === 1 ? 0 : 1, reservationId));
-      }
+    const eg = database.prepare('SELECT extraGuestComplementSurcharge AS real, COALESCE(extraGuestSurchargeOffered, 0) AS offered FROM reservations WHERE id = ?').get(reservationId);
+    const real = round2(eg && eg.real);
+    if (real > 0 && move(Number(eg.offered) === 1, wanted.has('extraGuests:0'), real)) {
+      writes.push(() => database.prepare('UPDATE reservations SET extraGuestSurchargeOffered = ? WHERE id = ?')
+        .run(Number(eg.offered) === 1 ? 0 : 1, reservationId));
     }
     return { delta, writes, stored: Number(frozen.complementAmount || 0) };
   };

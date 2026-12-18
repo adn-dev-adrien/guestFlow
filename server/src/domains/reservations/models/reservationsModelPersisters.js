@@ -18,25 +18,23 @@ const { hasLineId } = require('../utils/lineRowTarget');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 
 function build(ctx) {
-  const { HAS_ADDED_GUESTS_TAX, HAS_COMPLEMENT_DEFERRED, HAS_COMPLEMENT_OVERRIDES, HAS_DISCOUNT_TARGET, HAS_EMAIL_LANGUAGE, HAS_EXTRA_GUEST_COMPLEMENT, HAS_RESERVATION_BREAKFAST_TIME, HAS_RESERVATION_NUMBER, HAS_SALE_FIGURES, HAS_STAY_DISCOUNT, database, model } = ctx;
+  const { database, model } = ctx;
   function persistExtraGuestComplement(reservationId, quote, { complementPaid = false } = {}) {
-    if (!HAS_EXTRA_GUEST_COMPLEMENT || !quote) return;
-    if (HAS_ADDED_GUESTS_TAX) {
-      const frozen = soldPartyOf(quote);
-      const soldParty = frozen == null ? null : JSON.stringify(frozen);
-      database.prepare(`UPDATE reservations SET platformPaidAdults = ?, platformPaidOccupants = ?,
-          touristTaxAddedGuestsAmount = ?, touristTaxAddedGuestsAdults = ?,
-          touristTaxSoldParty = CASE WHEN ? IS NULL THEN touristTaxSoldParty ELSE ? END WHERE id = ?`)
-        .run(
-          quote.platformPaidAdults ?? null,
-          quote.platformPaidOccupants ?? null,
-          Number(quote.touristTaxAddedGuestsAmount || 0),
-          Number(quote.touristTaxAddedGuestsAdults || 0),
-          soldParty,
-          soldParty,
-          reservationId,
-        );
-    }
+    if (!quote) return;
+    const frozen = soldPartyOf(quote);
+    const soldParty = frozen == null ? null : JSON.stringify(frozen);
+    database.prepare(`UPDATE reservations SET platformPaidAdults = ?, platformPaidOccupants = ?,
+        touristTaxAddedGuestsAmount = ?, touristTaxAddedGuestsAdults = ?,
+        touristTaxSoldParty = CASE WHEN ? IS NULL THEN touristTaxSoldParty ELSE ? END WHERE id = ?`)
+      .run(
+        quote.platformPaidAdults ?? null,
+        quote.platformPaidOccupants ?? null,
+        Number(quote.touristTaxAddedGuestsAmount || 0),
+        Number(quote.touristTaxAddedGuestsAdults || 0),
+        soldParty,
+        soldParty,
+        reservationId,
+      );
     if (complementPaid) {
       database.prepare('UPDATE reservations SET platformPaidGuests = ? WHERE id = ?')
         .run(quote.platformPaidGuests ?? null, reservationId);
@@ -53,7 +51,7 @@ function build(ctx) {
     );
   }
   function persistSaleFigures(reservationId, quote) {
-    if (!HAS_SALE_FIGURES || !quote) return;
+    if (!quote) return;
     const figures = saleFiguresOf(quote);
     const text = (record) => (record ? JSON.stringify(record) : null);
     database.prepare('UPDATE reservations SET storedExtraGuests = ?, storedTouristTax = ? WHERE id = ?')
@@ -61,7 +59,7 @@ function build(ctx) {
   }
   // Rule 16: a fixed amount of the stay discount, in cents; NULL when the discount is a percent.
   function persistDiscountTarget(reservationId, payload) {
-    if (!HAS_DISCOUNT_TARGET || !payload) return;
+    if (!payload) return;
     if (payload.discountTarget !== undefined) {
       const target = ['extras', 'all'].includes(payload.discountTarget) ? payload.discountTarget : 'nights';
       database.prepare('UPDATE reservations SET discountTarget = ? WHERE id = ?').run(target, reservationId);
@@ -71,7 +69,6 @@ function build(ctx) {
     }
   }
   function persistStayDiscount(reservationId, payload, quote = null) {
-    if (!HAS_STAY_DISCOUNT) return;
     if (hasStayDiscountFields(payload)) {
       const fields = stayDiscountFields(payload);
       database.prepare('UPDATE reservations SET stayDiscountMode = ?, stayDiscountValue = ?, stayDiscountLabel = ? WHERE id = ?')
@@ -83,7 +80,6 @@ function build(ctx) {
     }
   }
   function hadStayDiscount(reservationId) {
-    if (!HAS_STAY_DISCOUNT) return false;
     const stored = database.prepare('SELECT stayDiscountAmount FROM reservations WHERE id = ?').get(reservationId);
     return Boolean(stored && Number(stored.stayDiscountAmount || 0) > 0);
   }
@@ -102,7 +98,7 @@ function build(ctx) {
     }
   }
   function persistBreakfastTime(reservationId, payload) {
-    if (!HAS_RESERVATION_BREAKFAST_TIME || !payload || payload.breakfastTime === undefined) return;
+    if (!payload || payload.breakfastTime === undefined) return;
     const raw = String(payload.breakfastTime || '').trim();
     const value = raw === '' ? null : (formatTimeShort(raw) || null); // '' / invalid → NULL = use option default
     database.prepare('UPDATE reservations SET breakfastTime = ? WHERE id = ?').run(value, reservationId);
@@ -138,7 +134,7 @@ function build(ctx) {
     }
   }
   function persistEmailLanguage(reservationId, payload) {
-    if (!HAS_EMAIL_LANGUAGE || !payload || payload.emailLanguage === undefined) return;
+    if (!payload || payload.emailLanguage === undefined) return;
     const value = String(payload.emailLanguage || '').toLowerCase() === 'en' ? 'en' : 'fr';
     database.prepare('UPDATE reservations SET emailLanguage = ? WHERE id = ?').run(value, reservationId);
   }
@@ -148,7 +144,6 @@ function build(ctx) {
   const toOverride = (v) => (v === undefined ? undefined
     : (v === null || v === '' || !Number.isFinite(Number(v)) ? null : Math.max(0, Number(v))));
   function persistComplementOverrides(reservationId, { complementAmountOverride, endOfStayComplementAmountOverride } = {}) {
-    if (!HAS_COMPLEMENT_OVERRIDES) return;
     const arrival = toOverride(complementAmountOverride);
     const endOfStay = toOverride(endOfStayComplementAmountOverride);
     if (arrival !== undefined) {
@@ -172,7 +167,6 @@ function build(ctx) {
   // `autoAmount` = ce que le SAS vient d'écrire, c'est-à-dire le montant du moteur sans l'ajustement :
   // c'est la base sur laquelle la ventilation se recalcule.
   function reapplyComplementOverride(reservationId, autoAmount) {
-    if (!HAS_COMPLEMENT_OVERRIDES) return;
     const row = database.prepare('SELECT complementAmount, complementAmountOverride FROM reservations WHERE id = ?').get(reservationId);
     if (!row || row.complementAmountOverride == null) return;
     const target = Math.max(0, round2(row.complementAmountOverride));
@@ -183,7 +177,6 @@ function build(ctx) {
     model.syncComplementAllocation(reservationId, { autoAmount });
   }
   function persistComplementDeferred(reservationId, deferred) {
-    if (!HAS_COMPLEMENT_DEFERRED) return;
     database.prepare("UPDATE reservations SET complementDeferredToCheckout = ?, updatedAt = datetime('now') WHERE id = ?")
       .run(deferred ? 1 : 0, reservationId);
   }
@@ -195,7 +188,6 @@ function build(ctx) {
   //   - otherwise (undefined / blank) keep the existing number, and GENERATE one when missing — this
   //     covers creation AND devis→reservation conversion (kind just flipped, still numberless).
   function persistReservationNumber(reservationId, payload) {
-    if (!HAS_RESERVATION_NUMBER) return;
     const row = database.prepare('SELECT reservationNumber, kind FROM reservations WHERE id = ?').get(reservationId);
     if (!row || row.kind !== 'reservation') return;
     const override = payload && payload.reservationNumber != null ? String(payload.reservationNumber).trim() : '';

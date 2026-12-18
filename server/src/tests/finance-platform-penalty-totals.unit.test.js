@@ -15,7 +15,6 @@ const daysAgo = (n) => addDaysToIsoDate(TODAY, -n);
 
 function world(penalty) {
   const ctx = freshDb();
-  ctx.db.exec('ALTER TABLE reservations ADD COLUMN platformPenaltyAmount REAL NOT NULL DEFAULT 0');
   insert(ctx.db, {
     platform: 'Booking', startDate: daysAgo(40), endDate: daysAgo(35), finalPrice: 800, balanceAmount: 800, platformCommissionAmount: 190,
     balancePaid: 1, balancePaidDate: daysAgo(30), platformPenaltyAmount: penalty,

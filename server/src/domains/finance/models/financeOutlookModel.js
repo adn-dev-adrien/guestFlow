@@ -20,7 +20,7 @@ const { todayIso, nightsBetween, totalSejour } = require('./financeReadHelpers')
 const UPCOMING_PER_PROPERTY = 5;
 
 function buildFinanceOutlook(ctx) {
-  const { hasReservationColumn, ATTRIBUTION_DATE_SQL, REFUND_COLS, scopeSql, database } = ctx;
+  const { ATTRIBUTION_DATE_SQL, REFUND_COLS, scopeSql, database } = ctx;
   // The platform's payout delay, read once per channel and request (specs/platforms/platform-payout-due-date.md).
   const payoutDueDaysOf = (() => {
     const cache = new Map();
@@ -86,14 +86,11 @@ function buildFinanceOutlook(ctx) {
 
   // The installments the fiche and the payment deadlines call late (installmentsModel.listLate, the
   // collection alert's own read: due + LATE_AFTER_DAYS passed, or the guest has arrived; a plan covered
-  // by what it collected owes nothing), per stay. A schema without the table has none.
+  // by what it collected owes nothing), per stay.
   function lateInstallmentsOf(today) {
     const byStay = new Map();
-    let rows = [];
-    try {
-      rows = require('../../payments/models/installmentsModel').buildModel(database)
-        .listLate({ cutoff: addDaysToIsoDate(today, -installmentPlan.LATE_AFTER_DAYS), today });
-    } catch { rows = []; }
+    const rows = require('../../payments/models/installmentsModel').buildModel(database)
+      .listLate({ cutoff: addDaysToIsoDate(today, -installmentPlan.LATE_AFTER_DAYS), today });
     for (const row of rows) {
       const list = byStay.get(row.reservationId) || [];
       list.push(row);
@@ -130,28 +127,25 @@ function buildFinanceOutlook(ctx) {
     // out; the pace reads the stays without it, unchanged.
     getPaceStays({ propertyId, withTax = false } = {}) {
       const scope = scopeSql({ propertyId });
-      const hasCancelledAt = hasReservationColumn('cancelledAt');
       const rows = database.prepare(`
         SELECT r.*, ${REFUND_COLS}
         FROM read_reservations r
-        WHERE r.kind ${hasCancelledAt ? "IN ('reservation', 'cancelled')" : "= 'reservation'"}${scope.sql}
+        WHERE r.kind IN ('reservation', 'cancelled')${scope.sql}
       `).all(...scope.params);
       const taxed = withTax ? new Map(ctx.model.withTouristTaxInTotal(rows).map((r) => [r.id, r.taxInTotal])) : null;
       // The engine's price of each night, one grouped read (specs/accounting/finance-revenue-by-stay-night.md rule 2).
       const weights = new Map();
-      if (database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'reservation_nights'").get()) {
-        database.prepare(`
-          SELECT rn.reservationId AS id, rn.date AS date, rn.price AS price
-          FROM read_reservation_nights rn JOIN read_reservations r ON r.id = rn.reservationId
-          WHERE r.kind ${hasCancelledAt ? "IN ('reservation', 'cancelled')" : "= 'reservation'"}${scope.sql}
-          ORDER BY rn.reservationId, rn.date
-        `).all(...scope.params).forEach((n) => {
-          if (!weights.has(n.id)) weights.set(n.id, []);
-          weights.get(n.id).push({ date: n.date, price: n.price });
-        });
-      }
+      database.prepare(`
+        SELECT rn.reservationId AS id, rn.date AS date, rn.price AS price
+        FROM read_reservation_nights rn JOIN read_reservations r ON r.id = rn.reservationId
+        WHERE r.kind IN ('reservation', 'cancelled')${scope.sql}
+        ORDER BY rn.reservationId, rn.date
+      `).all(...scope.params).forEach((n) => {
+        if (!weights.has(n.id)) weights.set(n.id, []);
+        weights.get(n.id).push({ date: n.date, price: n.price });
+      });
       const stays = rows.map((r) => {
-        const cancelledOn = hasCancelledAt && r.kind === 'cancelled' ? bookingDayOf(r.cancelledAt) : null;
+        const cancelledOn = r.kind === 'cancelled' ? bookingDayOf(r.cancelledAt) : null;
         return {
           propertyId: r.propertyId,
           startDate: r.startDate,
@@ -163,18 +157,15 @@ function buildFinanceOutlook(ctx) {
           ...(taxed ? { taxInTotal: taxed.get(r.id) } : {}),
         };
       });
-      const hasLedger = database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'booking_pace_cancellations'").get();
-      if (hasLedger) {
-        require('../ports/calendar').listPaceCancellations(database, propertyId)
-          .forEach((l) => stays.push({
-            propertyId: l.propertyId,
-            startDate: l.startDate,
-            endDate: l.endDate,
-            totalSejour: Number(l.totalSejour || 0),
-            bookedOn: bookingDayOf(l.reservationCreatedAt),
-            cancelledOn: bookingDayOf(l.cancelledAt),
-          }));
-      }
+      require('../ports/calendar').listPaceCancellations(database, propertyId)
+        .forEach((l) => stays.push({
+          propertyId: l.propertyId,
+          startDate: l.startDate,
+          endDate: l.endDate,
+          totalSejour: Number(l.totalSejour || 0),
+          bookedOn: bookingDayOf(l.reservationCreatedAt),
+          cancelledOn: bookingDayOf(l.cancelledAt),
+        }));
       return stays;
     },
 
@@ -184,16 +175,12 @@ function buildFinanceOutlook(ctx) {
      */
     getPaceStart({ propertyId } = {}) {
       const scope = scopeSql({ propertyId });
-      const hasCancelledAt = hasReservationColumn('cancelledAt');
       const days = database.prepare(`
         SELECT r.createdAt AS createdAt FROM read_reservations r
-        WHERE r.kind ${hasCancelledAt ? "IN ('reservation', 'cancelled')" : "= 'reservation'"}${scope.sql}
+        WHERE r.kind IN ('reservation', 'cancelled')${scope.sql}
       `).all(...scope.params).map((r) => ({ bookedOn: bookingDayOf(r.createdAt) }));
-      const hasLedger = database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'booking_pace_cancellations'").get();
-      if (hasLedger) {
-        require('../ports/calendar').listPaceCancellationDays(database, propertyId)
-          .forEach((l) => days.push({ bookedOn: bookingDayOf(l.createdAt) }));
-      }
+      require('../ports/calendar').listPaceCancellationDays(database, propertyId)
+        .forEach((l) => days.push({ bookedOn: bookingDayOf(l.createdAt) }));
       return paceStartOf(days);
     },
 

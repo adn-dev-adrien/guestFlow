@@ -19,7 +19,7 @@ const { historyMoney } = require('../utils/arrivalPaymentHistoryText');
 const { arrivalComplementDetailFromReservation, midStayError, parseDetailLines } = require('./reservationsModelShared');
 
 function build(ctx) {
-  const { HAS_ARRIVAL_EXTRAS_BASELINE, HAS_COMPLEMENT_ALLOCATION, HAS_COMPLEMENT_OVERRIDES, HAS_MID_STAY_NOTES, arrivalExtrasBaselineIsDue, database, model, persistComplementDeferred, writeEndOfStayDetail } = ctx;
+  const { arrivalExtrasBaselineIsDue, database, model, persistComplementDeferred, writeEndOfStayDetail } = ctx;
 
   return {
     // ── Prestations vendues en cours de séjour ────────────────────────────────
@@ -165,7 +165,6 @@ function build(ctx) {
     // WOULD store (the extras currently stored), so the preview matches the post-save reality
     // without the read path ever writing (specs/sas/mid-stay-notes.md §4.1).
     resolveArrivalExtrasBaseline(reservationId) {
-      if (!HAS_ARRIVAL_EXTRAS_BASELINE) return null;
       const row = database.prepare('SELECT * FROM reservations WHERE id = ?').get(reservationId);
       if (!row) return null;
       if (row.arrivalExtrasBaseline) return row.arrivalExtrasBaseline;
@@ -179,27 +178,20 @@ function build(ctx) {
     extrasCarvedOut(reservationId) {
       const row = database.prepare('SELECT * FROM reservations WHERE id = ?').get(reservationId);
       if (!row) return false;
-      if (!HAS_ARRIVAL_EXTRAS_BASELINE) {
-        const phase = stayClockModel.create(database).phaseForReservation(row.id, stayClockModel.gestureNow());
-        return Boolean(phase && phase.started);
-      }
       return Boolean(row.arrivalExtrasBaseline) || arrivalExtrasBaselineIsDue(row);
     },
     // No baseline, and none due: what is sold now joins the ordinary balance (specs/sas/mid-stay-notes.md rule 23).
     arrivalBaselineNotDue(reservationId) {
-      if (!HAS_ARRIVAL_EXTRAS_BASELINE) return false;
       const row = database.prepare('SELECT * FROM reservations WHERE id = ?').get(reservationId);
       return Boolean(row) && !row.arrivalExtrasBaseline && !arrivalExtrasBaselineIsDue(row);
     },
     getArrivalExtrasBaseline(reservationId) {
-      if (!HAS_ARRIVAL_EXTRAS_BASELINE) return null;
       const row = database.prepare('SELECT arrivalExtrasBaseline FROM reservations WHERE id = ?').get(reservationId);
       return (row && row.arrivalExtrasBaseline) || null;
     },
     // Capture the baseline once, from the CURRENT lines, when the stay has started. Idempotent: an
     // already-captured baseline is never overwritten (that would swallow the mid-stay sales).
     captureArrivalExtrasBaselineIfDue(reservationId) {
-      if (!HAS_ARRIVAL_EXTRAS_BASELINE) return null;
       const row = database.prepare('SELECT * FROM reservations WHERE id = ?').get(reservationId);
       if (!row) return null;
       if (row.arrivalExtrasBaseline) return row.arrivalExtrasBaseline;
@@ -217,13 +209,11 @@ function build(ctx) {
     // What `captureArrivalExtrasBaseline` would store, without writing it: the stored baseline, else the
     // one the extras carried now would pin.
     peekArrivalExtrasBaseline(reservationId) {
-      if (!HAS_ARRIVAL_EXTRAS_BASELINE) return null;
       const row = database.prepare('SELECT * FROM reservations WHERE id = ?').get(reservationId);
       if (!row) return null;
       return row.arrivalExtrasBaseline || JSON.stringify(arrivalBaselineOf(model.readExtraLines(reservationId), row.midStaySettledNotes));
     },
     captureArrivalExtrasBaseline(reservationId) {
-      if (!HAS_ARRIVAL_EXTRAS_BASELINE) return null;
       const row = database.prepare('SELECT * FROM reservations WHERE id = ?').get(reservationId);
       if (!row) return null;
       if (row.arrivalExtrasBaseline) return row.arrivalExtrasBaseline;
@@ -236,7 +226,7 @@ function build(ctx) {
     // collected) a gesture touched: each holds in the baseline what its arrival lines now hold (0 → the key goes), so a line removed at the
     // door leaves nothing behind and a line re-sold there is never read as a sale of the stay.
     rebaseArrivalExtrasKeys(reservationId, keys) {
-      if (!HAS_ARRIVAL_EXTRAS_BASELINE || !keys || keys.length === 0) return;
+      if (!keys || keys.length === 0) return;
       const row = database.prepare('SELECT arrivalExtrasBaseline, midStaySettledNotes FROM reservations WHERE id = ?').get(reservationId);
       if (!row || !row.arrivalExtrasBaseline) return;
       const baseline = parseBaseline(row.arrivalExtrasBaseline) || {};
@@ -253,7 +243,7 @@ function build(ctx) {
     // lines it writes itself (§3.1 rule 4): they belong to the arrival complement by construction and
     // must never drift into the end-of-stay one, even when the SAS is re-run days later.
     addKeysToArrivalExtrasBaseline(reservationId, keys) {
-      if (!HAS_ARRIVAL_EXTRAS_BASELINE || !keys || keys.length === 0) return;
+      if (!keys || keys.length === 0) return;
       const stored = model.getArrivalExtrasBaseline(reservationId);
       if (!stored) return; // no baseline yet → the capture will include these lines anyway.
       const baseline = parseBaseline(stored) || {};
@@ -274,7 +264,6 @@ function build(ctx) {
     // re-priced here (the engine reconverges on the next save because remaining = midStay − settled).
 
     getMidStaySettledNotes(reservationId) {
-      if (!HAS_MID_STAY_NOTES) return [];
       const row = database.prepare('SELECT midStaySettledNotes FROM reservations WHERE id = ?').get(reservationId);
       return parseNotes(row && row.midStaySettledNotes);
     },
@@ -286,7 +275,6 @@ function build(ctx) {
      * @throws {Error} `code` = END_OF_STAY_SETTLED | NOTE_EMPTY | NOTE_AMOUNT_INVALID
      */
     settleMidStayNote(reservationId, { items = [], cash = false } = {}) {
-      if (!HAS_MID_STAY_NOTES) throw midStayError('NOTE_EMPTY', 'Notes en séjour indisponibles.');
       const tx = database.transaction(() => {
         const row = database.prepare(`SELECT endOfStayComplementDetail, endOfStayComplementPaid,
                                              endOfStayComplementPaidCash, midStaySettledNotes
@@ -358,7 +346,6 @@ function build(ctx) {
     // Inverse move: the note's lines go back to « à percevoir », merged into the remainder line of
     // their key. Cancelling an encaissement never un-sells the prestations (§3.1 rule 3).
     cancelMidStayNote(reservationId, noteId) {
-      if (!HAS_MID_STAY_NOTES) throw midStayError('NOTE_NOT_FOUND', 'Note introuvable.');
       const tx = database.transaction(() => {
         const row = database.prepare(`SELECT endOfStayComplementDetail, endOfStayComplementPaid,
                                              endOfStayComplementPaidCash, midStaySettledNotes
@@ -423,7 +410,6 @@ function build(ctx) {
      * @throws {Error} `code` = NOTE_NOT_FOUND | NOTE_AMOUNT_INVALID | END_OF_STAY_SETTLED | NOTE_PAID_ONLINE (amount or means of a note paid online)
      */
     adjustMidStayNote(reservationId, { id, total, paidDate, cash } = {}) {
-      if (!HAS_MID_STAY_NOTES) throw midStayError('NOTE_NOT_FOUND', 'Note introuvable.');
       const tx = database.transaction(() => {
         const row = database.prepare(`SELECT endOfStayComplementDetail, endOfStayComplementPaid,
                                              endOfStayComplementPaidCash, midStaySettledNotes
@@ -527,7 +513,6 @@ function build(ctx) {
     // adjustment: the postes are those of the auto complement, only their weights move.
     // No adjustment → the column is cleared and the export derives as it always has.
     syncComplementAllocation(reservationId, { autoAmount } = {}) {
-      if (!HAS_COMPLEMENT_ALLOCATION || !HAS_COMPLEMENT_OVERRIDES) return null;
       const row = database.prepare('SELECT complementAmountOverride, complementAmount FROM reservations WHERE id = ?').get(reservationId);
       if (!row) return null;
       if (row.complementAmountOverride == null) {
@@ -574,7 +559,6 @@ function build(ctx) {
     // complement is collected (§3.5 rule 18): an amount already in the till is never re-priced.
     // `midStayLines` = the REMAINDER computed by the engine (what the notes have not collected).
     syncMidStayComplement(reservationId, midStayLines) {
-      if (!HAS_ARRIVAL_EXTRAS_BASELINE) return;
       const row = database.prepare(`SELECT endOfStayComplementDetail, endOfStayComplementAmount,
                                            endOfStayComplementPaid, endOfStayComplementPaidCash
                                       FROM reservations WHERE id = ?`).get(reservationId);

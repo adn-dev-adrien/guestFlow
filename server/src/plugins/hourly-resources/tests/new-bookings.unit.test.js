@@ -2,7 +2,6 @@
 // dashboard's « Nouvelles réservations » card (SDK 2.52.0 `ctx.newBookings`).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 const { testDb, client, reservation, insertRow } = require('../../../tests/testDb');
 const { createNewBookings } = require('../newBookings');
 
@@ -85,13 +84,4 @@ test('rule 13 — the client name is the record\'s, a row stored with none reads
   assert.equal(rows[0].people, null);
   assert.equal(rows[1].clientName, `#${anonymous}`);
   assert.equal(named < anonymous, true);
-});
-
-test('rule 13 — without the order and terms tables the origin is « Direct »; without the bookings table nothing is listed', () => {
-  const db = fresh();
-  add(db);
-  db.exec('DROP TABLE resource_session_orders');
-  db.exec('DROP TABLE terms_acceptances');
-  assert.equal(createNewBookings(db).list({ since: since() })[0].platformLabel, 'Direct');
-  assert.deepEqual(createNewBookings(new Database(':memory:')).list({ since: since() }), []);
 });

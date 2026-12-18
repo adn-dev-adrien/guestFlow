@@ -42,12 +42,6 @@ const LOOK_ALIKE_TITLES = Object.freeze(['lit bébé', 'lit bebe', 'lits bébé'
 
 function ensureBabyBedSupplementOption(database, { logger = console } = {}) {
   try {
-    const cols = database.prepare('PRAGMA table_info(options)').all().map((c) => c.name);
-    if (!cols.includes('seedKey') || !cols.includes('autoOptionType') || !cols.includes('autoEnabled')) {
-      // Schema not migrated yet — the next boot, after the columns are added, will seed.
-      return { action: 'skipped-schema' };
-    }
-
     // Either key identifies the row: `seedKey` for anything this seed created, `autoOptionType` for
     // the engine contract itself — so a row whose seedKey was wiped by hand is still never doubled.
     const findSeeded = database.prepare(

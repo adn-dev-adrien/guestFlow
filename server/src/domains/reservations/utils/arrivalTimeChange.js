@@ -262,9 +262,7 @@ function eveningEntries(id, resourceId, evening) {
   const db = database();
   const stay = reservations().getRow(Number(id));
   if (!stay) return [];
-  const columns = new Set(arrivalTimeChangeModel.pragmaTableInfo(db).map((c) => c.name));
-  const keys = [['fulfilmentRef', `evening:resource:${Number(resourceId)}`], ['sasLineKey', `evening:${Number(resourceId)}`]].filter(([column]) => columns.has(column));
-  const rows = keys.length ? arrivalTimeChangeModel.listReservationCustomOptionsByReservationId(db, keys.map(([column]) => `${column} = ?`).join(' OR '), notDepartureCharge(db), Number(id), ...keys.map(([, key]) => key)) : [];
+  const rows = arrivalTimeChangeModel.listReservationCustomOptionsByReservationId(db, 'fulfilmentRef = ? OR sasLineKey = ?', notDepartureCharge(db), Number(id), `evening:resource:${Number(resourceId)}`, `evening:${Number(resourceId)}`);
   const collectedOf = (line) => line.offered || line.settledCents > 0 || line.paidCents > 0 || earlyLineCollected(stay, line.row);
   const custom = rows.map((row) => extraSalesModel().findLine(id, `custom:${row.lineId}`)).filter(Boolean)
     .map((line) => ({ kind: 'custom', line, amount: line.totalCents, collected: collectedOf(line) }));

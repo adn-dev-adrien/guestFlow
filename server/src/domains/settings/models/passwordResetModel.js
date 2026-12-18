@@ -12,8 +12,6 @@ function buildModel(db) {
   const findStmt = db.prepare('SELECT * FROM password_reset_tokens WHERE tokenHash = ?');
   const useStmt = db.prepare('UPDATE password_reset_tokens SET usedAt = ? WHERE id = ? AND usedAt IS NULL AND expiresAt > ?');
 
-  const hasSessions = () => Boolean(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'sessions'").get());
-
   return {
     // A new link voids every link not used yet.
     create: db.transaction((userId, tokenHash, expiresAt, nowIso) => {
@@ -35,7 +33,6 @@ function buildModel(db) {
 
     // Every session of the user — a logged-in one and one waiting for its second step.
     endSessionsOf(userId) {
-      if (!hasSessions()) return 0;
       return db.prepare(`
         DELETE FROM sessions
         WHERE json_extract(sess, '$.user.id') = ? OR json_extract(sess, '$.pendingTwoFactor.userId') = ?

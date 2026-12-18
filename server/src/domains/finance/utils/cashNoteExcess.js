@@ -40,8 +40,6 @@ function growthCents(charged, facts) {
 // Loop t9 D9-1 — read as `refundedClaimedCents` reads: on a platform stay no trop-perçu opens a lowered row, so every settled cent is claimed
 // money (a note or the arrival complement) and counts whole; there the note part alone would miss the complement's cash already given back.
 function cashReturnedCents(db, row) {
-  const ready = financeReadsModel.refundTablesReady(db);
-  if (!ready) return 0;
   const column = isDirectChannel(row.platform) ? 'o.noteCents' : 'o.amountCents';
   return financeReadsModel.cashReturned(db, column, row.id);
 }

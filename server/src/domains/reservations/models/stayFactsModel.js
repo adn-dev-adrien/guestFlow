@@ -12,7 +12,6 @@
 
 const emails = require('../ports/emails');
 const propertyArrivalFactsModel = require('./propertyArrivalFactsModel');
-const { optionsPricedByMoment: pricedByMoment } = require('./settingsProviderModel');
 
 function tryAll(fn, fallback) {
   try { return fn(); } catch { return fallback; }
@@ -40,7 +39,7 @@ function loadStayFacts(database, reservation) {
   // optionsModel.listForProperty (explicit link, per-property price override, archived excluded).
   const available = propertyId
     ? tryAll(() => database.prepare(`
-        SELECT o.*, ${pricedByMoment(database) ? 'CASE WHEN o.momentPricing = 1 THEN o.price ELSE COALESCE(pop.price, o.price) END' : 'COALESCE(pop.price, o.price)'} AS price
+        SELECT o.*, CASE WHEN o.momentPricing = 1 THEN o.price ELSE COALESCE(pop.price, o.price) END AS price
           FROM read_options o
           JOIN read_property_options po ON po.optionId = o.id AND po.propertyId = ?
           LEFT JOIN read_property_option_prices pop ON pop.optionId = o.id AND pop.propertyId = ?

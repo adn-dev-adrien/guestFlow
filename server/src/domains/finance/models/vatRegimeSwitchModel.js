@@ -24,7 +24,6 @@ const { todayIso, localIsoDate } = require('../../../shared/localDate');
 const { roundMoneyStrict: round2 } = require('../../../shared/money');
 const TAX_EPSILON = 0.004;
 
-const tableExists = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
 const placeholders = (ids) => ids.map(() => '?').join(', ');
 
 /** The reservations (stays and cancelled stays) a period would take, by rule 5's predicate. */
@@ -62,25 +61,17 @@ function monthsOfPayments(db, ids) {
       (JSON.parse(r.midStaySettledNotes || '[]') || []).forEach((n) => { if (n && !Number(n.paidCash)) dates.push(n.paidDate); });
     } catch { /* an unreadable register has no dated note */ }
   }
-  if (tableExists(db, 'reservation_installments')) {
-    db.prepare(`SELECT paidDate FROM read_reservation_installments WHERE paid = 1 AND amountCents > 0 AND reservationId IN (${placeholders(ids)})`).all(...ids)
-      .forEach((i) => dates.push(i.paidDate));
-  }
+  db.prepare(`SELECT paidDate FROM read_reservation_installments WHERE paid = 1 AND amountCents > 0 AND reservationId IN (${placeholders(ids)})`).all(...ids)
+    .forEach((i) => dates.push(i.paidDate));
   // specs/payments/mixed-method-payments.md rule 49 (audit R34-M-L1) — a split payment books each settlement in its own month (a reste
   // collected later included), for its lines on the books.
-  if (tableExists(db, 'payment_settlements')) {
-    db.prepare(`SELECT DISTINCT s.paidDate FROM read_payment_settlements s JOIN read_payment_tenders t ON t.settlementId = s.id AND t.internal = 0
-      WHERE s.reservationId IN (${placeholders(ids)})`).all(...ids)
-      .forEach((i) => dates.push(i.paidDate));
-  }
-  if (tableExists(db, 'reservation_refunds')) {
-    db.prepare(`SELECT refundDate FROM reservation_refunds WHERE totalTtc > 0 AND COALESCE(method, '') != 'internal' AND reservationId IN (${placeholders(ids)})`).all(...ids)
-      .forEach((i) => dates.push(i.refundDate));
-  }
-  if (tableExists(db, 'cancellation_compensations')) {
-    db.prepare(`SELECT receivedDate FROM read_cancellation_compensations WHERE receivedAmount > 0 AND reservationId IN (${placeholders(ids)}) AND status = 'received'`).all(...ids)
-      .forEach((i) => dates.push(i.receivedDate));
-  }
+  db.prepare(`SELECT DISTINCT s.paidDate FROM read_payment_settlements s JOIN read_payment_tenders t ON t.settlementId = s.id AND t.internal = 0
+    WHERE s.reservationId IN (${placeholders(ids)})`).all(...ids)
+    .forEach((i) => dates.push(i.paidDate));
+  db.prepare(`SELECT refundDate FROM reservation_refunds WHERE totalTtc > 0 AND COALESCE(method, '') != 'internal' AND reservationId IN (${placeholders(ids)})`).all(...ids)
+    .forEach((i) => dates.push(i.refundDate));
+  db.prepare(`SELECT receivedDate FROM read_cancellation_compensations WHERE receivedAmount > 0 AND reservationId IN (${placeholders(ids)}) AND status = 'received'`).all(...ids)
+    .forEach((i) => dates.push(i.receivedDate));
   return [...new Set(dates.filter(Boolean).map((d) => String(d).slice(0, 7)))].sort();
 }
 
@@ -106,8 +97,7 @@ const NON_TAX_FIGURES = ['finalPrice', 'totalPrice', 'depositAmount', 'discountA
 const ALLOWLIST = ['touristTaxTotal', 'balanceAmount', 'complementAmount'];
 const FIGURE_OF = { touristTaxTotal: 'touristTaxTotal', balanceAmount: 'balanceAmount', complementAmount: 'complementAmount' };
 
-const hasInstallmentPlan = (db, id) => tableExists(db, 'reservation_installments')
-  && Boolean(db.prepare('SELECT 1 FROM read_reservation_installments WHERE reservationId = ? LIMIT 1').get(id));
+const hasInstallmentPlan = (db, id) => Boolean(db.prepare('SELECT 1 FROM read_reservation_installments WHERE reservationId = ? LIMIT 1').get(id));
 
 const engineQuote = (db, row) => {
   const quote = quoteStoredReservation(db, row);
@@ -159,7 +149,7 @@ function writePlan(db, plan) {
  * written (or about to be). Pure read.
  */
 function linksOutOfDate(db, plans) {
-  if (!plans.length || !tableExists(db, 'payment_links')) return [];
+  if (!plans.length) return [];
   const out = [];
   for (const plan of plans.filter((p) => p.ok && Object.keys(p.after).length)) {
     const stored = db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(plan.id);
@@ -220,7 +210,7 @@ function editRateInForce(db, rate) {
 }
 
 function openLinksOf(db, ids) {
-  if (!ids.length || !tableExists(db, 'payment_links')) return 0;
+  if (!ids.length) return 0;
   return db.prepare(`SELECT COUNT(*) AS n FROM read_payment_links WHERE status = 'open' AND reservationId IN (${placeholders(ids)})`).get(...ids).n;
 }
 
@@ -350,7 +340,7 @@ function applySwitch(db, input, { userId = null, fingerprint, acknowledged = fal
       }]));
     }
 
-    if (preview.changedIds.length && tableExists(db, 'reservation_refund_lines')) {
+    if (preview.changedIds.length) {
       db.prepare(`UPDATE reservation_refund_lines SET vatRate = ? WHERE bucket NOT IN ('touristTax', 'indemnity')
         AND refundId IN (SELECT id FROM reservation_refunds WHERE reservationId IN (${placeholders(preview.changedIds)}))`)
         .run(candidate.rate, ...preview.changedIds);
@@ -464,10 +454,8 @@ function deletePeriod(db, id, { today = todayIso() } = {}) {
           fromText: rules.regimeLabel(target),
           toText: `${rules.regimeLabel(before)} (changement annulé du ${rules.frDate(localIsoDate(new Date()))})`,
         }]));
-        if (tableExists(db, 'reservation_refund_lines')) {
-          db.prepare(`UPDATE reservation_refund_lines SET vatRate = ? WHERE bucket NOT IN ('touristTax', 'indemnity')
-            AND refundId IN (SELECT id FROM reservation_refunds WHERE reservationId = ?)`).run(before.rate, row.id);
-        }
+        db.prepare(`UPDATE reservation_refund_lines SET vatRate = ? WHERE bucket NOT IN ('touristTax', 'indemnity')
+          AND refundId IN (SELECT id FROM reservation_refunds WHERE reservationId = ?)`).run(before.rate, row.id);
       }
     }
     const previous = remaining[remaining.length - 1];

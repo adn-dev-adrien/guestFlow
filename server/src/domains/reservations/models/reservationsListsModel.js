@@ -18,7 +18,7 @@ const { roundMoneyStrict, roundMoneyStrict: r2 } = require('../../../shared/mone
 const { deriveCommissionAmount, newReservationOriginLabel, resolveEffectiveCaution } = require('./reservationsModelShared');
 
 function build(ctx) {
-  const { HAS_RESERVATION_NUMBER, bookingLines, database, removedContribsOf, removedOf } = ctx;
+  const { bookingLines, database, removedContribsOf, removedOf } = ctx;
 
   return {
     // ── Reads ────────────────────────────────────────────────────────────
@@ -324,9 +324,8 @@ function build(ctx) {
       return { deposit: bucket(row.aa, row.ta, 'a'), balance: bucket(row.asol, row.tsol, 's') };
     },
     // The just-assigned/overridden number, returned to the client after create/update so the fiche
-    // field repopulates. Empty string when the column is absent (minimal schema) or unset.
+    // field repopulates. Empty string when unset.
     getReservationNumber(reservationId) {
-      if (!HAS_RESERVATION_NUMBER) return '';
       const row = database.prepare('SELECT reservationNumber FROM reservations WHERE id = ?').get(reservationId);
       return (row && row.reservationNumber) || '';
     },

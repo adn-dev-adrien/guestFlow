@@ -22,7 +22,7 @@ const { testDb, insertRow, property, option } = require('./testDb');
 // devisModel.findById returns the SAVED devis row (the amounts the guest saw); calc only feeds the
 // collectedOnArrival flag.
 const deps = ({ devis, onArrival = false, recomputeFinalPrice }) => ({
-  database: { prepare: () => ({ get: () => ({ vatRate: 10 }) }) },
+  database: { prepare: () => ({ get: () => ({ vatRate: 10 }), all: () => [] }) },
   devisModel: { findById: () => devis },
   calc: () => ({ finalPrice: recomputeFinalPrice != null ? recomputeFinalPrice : (devis && devis.finalPrice), touristTaxCollectedOnArrival: onArrival }),
 });

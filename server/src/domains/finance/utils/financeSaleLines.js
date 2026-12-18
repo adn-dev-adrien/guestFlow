@@ -8,15 +8,14 @@
  * The earnings themselves stay `totalSejour` (the buckets the money came in by, net of the ledger): read off the lines less the
  * ledger's deductions, a stay reduced after it was paid and refunded its trop-perçu would lose that refund twice — the lines
  * already bill the reduced sale, the refund takes it off again (reservation-refunds rule 36). Measured 2026-11-15 (pass C43).
- * Any other stay (booked before 4.2.0, a devis, a cancelled stay, a database without the flag) answers null, and the page keeps
+ * Any other stay (booked before 4.2.0, a devis, a cancelled stay) answers null, and the page keeps
  * today's figure. Memoised per instance: create one per page read.
  */
 const financeReadsModel = require('../models/financeReadsModel');
 const { htOfLines } = require('../../pricing/utils/pricing/vat');
-const { readsSaleLines, hasFlagColumn } = require('../../reservations/utils/saleLinesReaders');
+const { readsSaleLines } = require('../../reservations/utils/saleLinesReaders');
 
 function create(database, { detailOf = null } = {}) {
-  const enabled = hasFlagColumn(database);
   const stays = new Map();
   const stayOf = (id) => {
     if (!stays.has(id)) {
@@ -33,7 +32,7 @@ function create(database, { detailOf = null } = {}) {
   };
 
   function ht(r, portion) {
-    if (!enabled || !r || r.id == null || (r.kind && r.kind !== 'reservation')) return null;
+    if (!r || r.id == null || (r.kind && r.kind !== 'reservation')) return null;
     const view = stayOf(r.id);
     if (!view) return null;
     return htOfLines({ portion, lines: view.lines.filter((line) => line.kind !== 'adjustment') });

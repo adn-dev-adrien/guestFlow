@@ -42,22 +42,7 @@ const PAID_FLAG = {
   endOfStayComplement: ['endOfStayComplementPaid', 'endOfStayComplementPaidCash'],
 };
 
-function hasTable(database, name) {
-  try { return Boolean(database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name)); }
-  catch { return false; }
-}
-
 function buildModel(database) {
-  // A minimal test schema without the tables or the aggregates reads « no settlement » and writes nothing.
-  let isReady = false;
-  const ready = () => {
-    if (!isReady) {
-      isReady = hasTable(database, 'payment_settlements')
-        && database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'splitShortfallDue');
-    }
-    return isReady;
-  };
-
   const attachTenders = (rows) => {
     if (rows.length === 0) return rows;
     const ids = rows.map((r) => r.id);
@@ -71,12 +56,10 @@ function buildModel(database) {
   };
 
   const listFor = (reservationId) => {
-    if (!ready()) return [];
     return attachTenders(database.prepare('SELECT * FROM payment_settlements WHERE reservationId = ? ORDER BY id').all(Number(reservationId)));
   };
 
   const findById = (id) => {
-    if (!ready()) return null;
     const row = database.prepare('SELECT * FROM payment_settlements WHERE id = ?').get(Number(id));
     return row ? attachTenders([row])[0] : null;
   };
@@ -123,7 +106,6 @@ function buildModel(database) {
       return parseNotes(row.midStaySettledNotes).some((n) => String(n.id) === String(settlement.targetKey));
     }
     if (settlement.targetKind === 'installment') {
-      if (!hasTable(database, 'reservation_installments')) return false;
       const inst = database.prepare('SELECT paid FROM reservation_installments WHERE id = ? AND reservationId = ?')
         .get(Number(settlement.targetKey), Number(settlement.reservationId));
       return Boolean(inst && Number(inst.paid) === 1);
@@ -142,39 +124,30 @@ function buildModel(database) {
     return reservationAggregates([...byTarget.values()]);
   }
 
-  let soldeShareColumn = null;
-  const hasSoldeShareColumn = () => {
-    if (soldeShareColumn === null) soldeShareColumn = database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'splitSoldeBooksShare');
-    return soldeShareColumn;
-  };
-
   function refreshAggregates(reservationId, row, settlements) {
     const agg = aggregatesOf(row, settlements);
     stayPaymentWritesModel.updateReservationsSplitOffBooksAmount(database, agg.splitOffBooksAmount, agg.splitWaivedAmount, agg.splitWaivedCashAmount, agg.splitShortfallDue, Number(reservationId));
     // The solde's OWN share, as the journal reads it (`bookedShareOf(…, 'balance')`): a split complement never moves the solde's commission (accounting-books rule 26).
-    if (hasSoldeShareColumn()) {
-      stayPaymentWritesModel.updateReservationsSplitSoldeBooksShare(database, soldeBooksShareOf({ ...row, balancePaidCash: 0 }, settlements), Number(reservationId));
-    }
+    stayPaymentWritesModel.updateReservationsSplitSoldeBooksShare(database, soldeBooksShareOf({ ...row, balancePaidCash: 0 }, settlements), Number(reservationId));
     return agg;
   }
 
   // The aggregates the stay would carry once `row` (a hypothetical state: a mark taken back) is written: only the
-  // settlements whose target stays paid count. Null on a schema without settlements.
+  // settlements whose target stays paid count.
   function projectedAggregates(row) {
-    if (!ready() || !row || row.id == null) return null;
+    if (!row || row.id == null) return null;
     return aggregatesOf(row, listFor(row.id).filter((s) => targetStillPaid(row, s)));
   }
 
   // The settlements a written state (`row`, a hypothetical: a mark taken back, a group dissolved, a note cancelled)
   // would drop: their target no longer paid, or one of the buckets they paid no longer paid.
   function droppedBy(row) {
-    if (!ready() || !row || row.id == null) return [];
+    if (!row || row.id == null) return [];
     return listFor(row.id).filter((s) => !targetStillPaid(row, s) || parseParts(s.parts)
       .some((p) => PAID_FLAG[p.kind] && Number(row[PAID_FLAG[p.kind][0]] || 0) !== 1 && Number(row[PAID_FLAG[p.kind][1]] || 0) !== 1));
   }
 
   function sync(reservationId) {
-    if (!ready()) return { removed: 0 };
     let removed = 0;
     database.transaction(() => {
       const row = database.prepare('SELECT * FROM read_reservations WHERE id = ?').get(Number(reservationId));
@@ -196,7 +169,6 @@ function buildModel(database) {
 
   // Rule 48 — `sync` on every stay that holds a settlement (the boot's pass). Returns how many it dropped.
   function syncAll() {
-    if (!ready()) return 0;
     return database.prepare('SELECT DISTINCT reservationId FROM payment_settlements').all()
       .reduce((total, { reservationId }) => total + sync(reservationId).removed, 0);
   }
@@ -226,7 +198,6 @@ function buildModel(database) {
   }
 
   function removeForTarget(reservationId, kind, key) {
-    if (!ready()) return;
     database.prepare('DELETE FROM payment_settlements WHERE reservationId = ? AND targetKind = ? AND targetKey = ?')
       .run(Number(reservationId), kind, String(key));
     sync(reservationId);

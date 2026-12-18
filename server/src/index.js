@@ -26,6 +26,7 @@ const {
   listenerUsesTls,
   buildHelmetOptions,
   buildSessionCookieOptions,
+  corsOrigins,
   PERMISSIONS_POLICY_VALUE,
 } = require('./domains/settings/utils/securityConfig');
 const { buildServer } = require('./domains/settings/utils/httpsBootstrap');
@@ -111,8 +112,7 @@ app.use((req, res, next) => {
 
 // Strict CORS allowlist with credentials (session cookie). Cross-origin only matters in dev
 // (client :3000 → API :4000); prod is same-origin. Configure prod origins via CORS_ORIGINS.
-const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:3000')
-  .split(',').map((s) => s.trim()).filter(Boolean);
+const allowedOrigins = corsOrigins();
 app.use(cors({ origin: allowedOrigins, credentials: true }));
 // Explicit JSON body size cap. Default Express limit is 100 KB which is plenty for our CRUD
 // payloads (the biggest user-driven object is a reservation with options + notes, well under
@@ -339,6 +339,7 @@ const PROCESS_STARTED_AT = new Date().toISOString();
 app.get('/api/version', require('./domains/settings/controllers/versionController').buildVersionHandler({
   getVersion: () => require('./domains/settings/utils/appVersion').getAppVersion(),
   pluginHealth: (id) => require('./plugins/host').pluginHealth(id),
+  isSignedIn: (req) => Boolean(require('./domains/settings/utils/requireAuth').revalidate(req).user),
   secret: process.env.GUESTFLOW_PROXY_SECRET || null,
   env: process.env.NODE_ENV,
   commitSha,

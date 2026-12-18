@@ -122,11 +122,15 @@ test('rule 7 — the refusals are bilingual and say what is wrong', () => {
 });
 
 test('rule 1 — « Générer » proposes 8 characters without look-alikes', () => {
-  let seed = 0.123;
-  const random = () => { seed = (seed * 9301 + 49297) % 233280 / 233280; return seed; };
   for (let i = 0; i < 50; i += 1) {
-    const code = rules.generateCode(random);
+    const code = rules.generateCode();
     assert.match(code, /^[A-HJ-NP-Z2-9]{8}$/);
     assert.ok(rules.CODE_PATTERN.test(code));
   }
+});
+
+test('rule 1 — « Générer » never draws from Math.random (a code is unguessable)', () => {
+  const original = Math.random;
+  Math.random = () => { throw new Error('Math.random called'); };
+  try { assert.match(rules.generateCode(), /^[A-HJ-NP-Z2-9]{8}$/); } finally { Math.random = original; }
 });

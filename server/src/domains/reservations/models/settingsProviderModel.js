@@ -47,25 +47,11 @@ function findPlatformCommission(db, name) {
   return require('../ports/calendar').findPlatformCommission(db, name);
 }
 
-// Whether the handle's `options` table can be priced by moment (a minimal test schema cannot): asked once per handle.
-const MOMENT_COLUMN = new WeakMap();
-function optionsPricedByMoment(db) {
-  if (!MOMENT_COLUMN.has(db)) {
-    let present = false;
-    try { present = db.prepare('PRAGMA table_info(options)').all().some((column) => column.name === 'momentPricing'); } catch { present = false; }
-    MOMENT_COLUMN.set(db, present);
-  }
-  return MOMENT_COLUMN.get(db);
-}
-
 // Rule 4 of specs/options/option-day-evening-prices.md — an option priced by moment ignores the lodging's own price (`byMoment`; its free units stay).
 // A subquery, not a JOIN: with bound parameters the JOIN picked a slow plan (measured 10x on a hot path).
 function findOptionPriceWithFreeUnits(db, optionId, propertyId) {
-  if (optionsPricedByMoment(db)) {
-    return rowOrUndefined(db, `SELECT p.price, p.freeUnits, (SELECT o.momentPricing = 1 FROM read_options o WHERE o.id = p.optionId) AS byMoment
-      FROM read_property_option_prices p WHERE p.optionId = ? AND p.propertyId = ?`, optionId, propertyId);
-  }
-  return rowOrUndefined(db, 'SELECT price, freeUnits FROM read_property_option_prices WHERE optionId = ? AND propertyId = ?', optionId, propertyId);
+  return rowOrUndefined(db, `SELECT p.price, p.freeUnits, (SELECT o.momentPricing = 1 FROM read_options o WHERE o.id = p.optionId) AS byMoment
+    FROM read_property_option_prices p WHERE p.optionId = ? AND p.propertyId = ?`, optionId, propertyId);
 }
 
 // The lodging's own price rows of every option, by option id — `findOptionPriceWithFreeUnits` for a whole lodging in one read
@@ -74,17 +60,13 @@ function listOptionPricesWithFreeUnits(db, propertyId) {
   const byOption = new Map();
   const collect = (rows) => { for (const row of rows) if (!byOption.has(Number(row.optionId))) byOption.set(Number(row.optionId), row); };
   try {
-    collect(prepared(db, optionsPricedByMoment(db)
-      ? `SELECT p.optionId, p.price, p.freeUnits, (SELECT o.momentPricing = 1 FROM read_options o WHERE o.id = p.optionId) AS byMoment
-        FROM read_property_option_prices p WHERE p.propertyId = ?`
-      : 'SELECT optionId, price, freeUnits FROM read_property_option_prices WHERE propertyId = ?').all(propertyId));
+    collect(prepared(db, `SELECT p.optionId, p.price, p.freeUnits, (SELECT o.momentPricing = 1 FROM read_options o WHERE o.id = p.optionId) AS byMoment
+        FROM read_property_option_prices p WHERE p.propertyId = ?`).all(propertyId));
     return byOption;
   } catch { /* no freeUnits column or no table: the price-only read below */ }
   try {
-    collect(prepared(db, optionsPricedByMoment(db)
-      ? `SELECT p.optionId, p.price, (SELECT o.momentPricing = 1 FROM read_options o WHERE o.id = p.optionId) AS byMoment
-        FROM read_property_option_prices p WHERE p.propertyId = ?`
-      : 'SELECT optionId, price FROM read_property_option_prices WHERE propertyId = ?').all(propertyId));
+    collect(prepared(db, `SELECT p.optionId, p.price, (SELECT o.momentPricing = 1 FROM read_options o WHERE o.id = p.optionId) AS byMoment
+        FROM read_property_option_prices p WHERE p.propertyId = ?`).all(propertyId));
   } catch { /* no table: no override */ }
   return byOption;
 }
@@ -100,11 +82,8 @@ function listPropertyIdsByOption(db) {
 }
 
 function findOptionPrice(db, optionId, propertyId) {
-  if (optionsPricedByMoment(db)) {
-    return rowOrUndefined(db, `SELECT p.price, (SELECT o.momentPricing = 1 FROM read_options o WHERE o.id = p.optionId) AS byMoment
-      FROM read_property_option_prices p WHERE p.optionId = ? AND p.propertyId = ?`, optionId, propertyId);
-  }
-  return rowOrUndefined(db, 'SELECT price FROM read_property_option_prices WHERE optionId = ? AND propertyId = ?', optionId, propertyId);
+  return rowOrUndefined(db, `SELECT p.price, (SELECT o.momentPricing = 1 FROM read_options o WHERE o.id = p.optionId) AS byMoment
+    FROM read_property_option_prices p WHERE p.optionId = ? AND p.propertyId = ?`, optionId, propertyId);
 }
 
 function findResourcePriceWithFreeMinutes(db, resourceId, propertyId) {
@@ -121,7 +100,6 @@ function findArticlePrice(db, table, id) {
 
 module.exports = {
   prepared,
-  optionsPricedByMoment,
   findPropertyById,
   listPricingRulesByPropertyId,
   findDirectDepositEnabled,

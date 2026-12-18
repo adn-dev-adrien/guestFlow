@@ -4,17 +4,19 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const Database = require('better-sqlite3');
 const catalogueProvider = require('../domains/reservations/ports/catalogueProvider');
 const stayRepository = require('../domains/reservations/ports/stayRepository');
 const paymentLedger = require('../domains/reservations/ports/paymentLedger');
 const pricing = require('../domains/pricing/utils/pricing');
-const { shimReadViews } = require('./readViewsFixture');
 const { testDb, insertRow, property, option, reservation } = require('./testDb');
 
 function catalogueDb({ withOverrides = true } = {}) {
-  if (!withOverrides) return legacyCatalogueDb();
   const db = testDb();
+  if (!withOverrides) {
+    // The catalogue as it stood before the override tables existed: the port answers `undefined` instead of failing.
+    db.exec('DROP TABLE property_option_prices');
+    return db;
+  }
   property(db, { id: 7 });
   property(db, { id: 8 });
   option(db, { id: 1, title: 'Linge', price: 10, priceType: 'per_person' });
@@ -24,22 +26,6 @@ function catalogueDb({ withOverrides = true } = {}) {
   insertRow(db, 'resources', { id: 1, name: 'Bain', price: 30, priceType: 'per_hour' });
   insertRow(db, 'property_option_prices', { propertyId: 7, optionId: 1, price: 12, freeUnits: 2 });
   insertRow(db, 'property_resource_prices', { propertyId: 7, resourceId: 1, price: 35, freeMinutes: 60 });
-  return db;
-}
-
-// The catalogue as it stood before the override tables existed: the port answers `undefined` instead of failing.
-function legacyCatalogueDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  // legacy schema: the test proves the port copes with a schema that has no property_option_prices table
-  db.exec(`
-    CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, price REAL, priceType TEXT);
-    CREATE TABLE property_options (optionId INTEGER, propertyId INTEGER);
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, price REAL, priceType TEXT);
-    INSERT INTO options VALUES (1, 'Linge', 10, 'per_person'), (2, 'Bois', 5, 'per_stay');
-    INSERT INTO property_options VALUES (1, 7), (2, 8);
-    INSERT INTO resources VALUES (1, 'Bain', 30, 'per_hour');
-  `);
   return db;
 }
 
@@ -91,36 +77,14 @@ function stayDb() {
   return db;
 }
 
-// The stay as the engine input first read it: a hand-built table without the card columns, whose row shape the first test pins.
-function legacyStayDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  // legacy schema: the first test pins the exact row shape the port returns for a table without the card/count columns
-  db.exec(`
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, propertyId INTEGER, startDate TEXT, endDate TEXT, tariffSnapshot TEXT);
-    CREATE TABLE reservation_options (reservationId INTEGER, optionId INTEGER, quantity REAL, unitPrice REAL, billedUnits REAL, priceType TEXT,
-      totalPrice REAL, offered INTEGER, inComplement INTEGER, acompteContribTtc REAL, soldeContribTtc REAL, cardPersons INTEGER);
-    CREATE TABLE reservation_custom_options (id INTEGER PRIMARY KEY, reservationId INTEGER, description TEXT, amount REAL, offered INTEGER,
-      inComplement INTEGER, acompteContribTtc REAL, soldeContribTtc REAL, sortOrder INTEGER);
-    CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, quantity REAL, unitPrice REAL, billedUnits REAL, priceType TEXT,
-      totalPrice REAL, offered INTEGER, inComplement INTEGER, acompteContribTtc REAL, soldeContribTtc REAL);
-    CREATE TABLE reservation_nights (reservationId INTEGER, date TEXT, seasonLabel TEXT, pricingMode TEXT, price REAL);
-    INSERT INTO reservations VALUES (1, 7, '2027-06-10', '2027-06-12', '{"extraGuestPriceUnit":"per_night"}'), (2, 7, '2027-06-10', '2027-06-12', NULL); -- date-literal-ok: seeded stay, nothing compares with today
-    INSERT INTO reservation_options (reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered, cardPersons) VALUES (1, 5, 2, 10, 4, 'per_person', 40, NULL, 3);
-    INSERT INTO reservation_custom_options VALUES (9, 1, 'Extra', 15, NULL, NULL, NULL, NULL, 0);
-    INSERT INTO reservation_resources (reservationId, resourceId, quantity, unitPrice, billedUnits, priceType, totalPrice) VALUES (1, 3, 1, 30, 1, 'per_hour', 30);
-    INSERT INTO reservation_nights VALUES (1, '2027-06-11', 'Haute', 'season', 140), (1, '2027-06-10', 'Haute', 'season', 140); -- date-literal-ok: seeded nights
-  `);
-  return db;
-}
-
 test('rule 48 — StayRepository reads the stay and its lines as the engine input did', () => {
-  const stays = stayRepository.create(legacyStayDb());
+  const stays = stayRepository.create(stayDb());
+  const keys = (rows, names) => rows.map((row) => Object.fromEntries(names.map((name) => [name, row[name]])));
   assert.equal(stays.stayRow('1').propertyId, 7);
   assert.equal(stays.stayRow(404), undefined);
-  assert.deepEqual(stays.optionRows(1), [{ optionId: 5, quantity: 2, cardPersons: 3, inComplement: 0, offered: 0 }]);
+  assert.deepEqual(keys(stays.optionRows(1), ['optionId', 'quantity', 'cardPersons', 'inComplement', 'offered']), [{ optionId: 5, quantity: 2, cardPersons: 3, inComplement: 0, offered: 0 }]);
   assert.deepEqual(stays.customOptionRows(1), [{ customOptionId: 9, description: 'Extra', amount: 15, offered: 0, inComplement: 0, acompteContribTtc: null, soldeContribTtc: null }]);
-  assert.deepEqual(stays.resourceRows(1), [{ resourceId: 3, quantity: 1, offered: 0, inComplement: 0, sessions: null }]);
+  assert.deepEqual(keys(stays.resourceRows(1), ['resourceId', 'quantity', 'offered', 'inComplement', 'sessions']), [{ resourceId: 3, quantity: 1, offered: 0, inComplement: 0, sessions: null }]);
   assert.equal(stays.lockedOptionLines(1)[0].totalPrice, 40);
   assert.equal(stays.lockedResourceLines(1)[0].totalPrice, 30);
   assert.deepEqual(stays.lockedNightlyBreakdown(1).map((n) => n.date), ['2027-06-10', '2027-06-11']); // date-literal-ok: expected seeded nights
@@ -167,7 +131,6 @@ test('rule 48 — PaymentLedger.allocations reads the stay\'s rows (flushing a m
   const ledger = paymentLedger.create(db);
   assert.deepEqual(ledger.allocations(4).map((r) => [r.paymentRef, r.amountCents, r.kind]), [['bucket:deposit', 5000, 'payment']]);
   assert.deepEqual(ledger.allocations(99), []);
-  assert.equal(paymentLedger.create(new Database(':memory:')).allocations(4).length, 0, 'a schema without the table holds none');
 });
 
 test('rule 48 — StayRepository.storedStayPrice: the stored total in cents, the lodging being what the extras leave', () => {

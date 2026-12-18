@@ -21,10 +21,6 @@ const { formatTimeShort } = sdk.coreModule('dateFr');
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-function columnsOf(database, table) {
-  try { return database.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name); } catch { return []; }
-}
-
 function parseSessions(raw) {
   if (typeof raw !== 'string' || !raw.trim()) return [];
   let list;
@@ -45,73 +41,53 @@ function parseSessions(raw) {
 const nameOf = (row) => `${row.firstName || ''} ${row.lastName || ''}`.trim();
 
 function createSessionList(database) {
-  // The thermal columns landed with specs/resources/hourly-resource-quantity-and-sas-scheduling.md; a minimal
-  // test schema without them simply never produces an ignition.
-  const resourceColumns = columnsOf(database, 'resources');
-  const THERMAL_SELECT = resourceColumns.includes('heatUpMinutes') && resourceColumns.includes('heatRetentionMinutes')
-    ? 'rs.heatUpMinutes AS heatUpMinutes, rs.heatRetentionMinutes AS heatRetentionMinutes,'
-    : '0 AS heatUpMinutes, 0 AS heatRetentionMinutes,';
-  const HAS_EQUIPMENT = resourceColumns.includes('equipmentArticleRef');
-  const HAS_LINE_ID = columnsOf(database, 'reservation_resources').includes('lineId');
-  const stayStatement = (() => {
-    try {
-      return database.prepare(`
-        SELECT
-          rr.reservationId AS reservationId,
-          rr.resourceId AS resourceId,
-          ${HAS_LINE_ID ? 'rr.lineId' : 'NULL'} AS lineId,
-          rr.sessions AS sessions,
-          rs.name AS name,
-          ${HAS_EQUIPMENT ? 'rs.equipmentArticleRef' : 'NULL'} AS equipmentArticleRef,
-          ${THERMAL_SELECT}
-          COALESCE(cli.firstName, '') AS firstName,
-          COALESCE(cli.lastName,  '') AS lastName,
-          res.icalOriginalSummary AS icalOriginalSummary,
-          COALESCE(prop.name, '') AS propertyName
-        FROM read_reservation_resources rr
-        JOIN read_resources rs ON rs.id = rr.resourceId
-        JOIN read_reservations res ON res.id = rr.reservationId
-        LEFT JOIN read_clients cli ON cli.id = res.clientId
-        LEFT JOIN read_properties prop ON prop.id = res.propertyId
-        WHERE rs.showsPlanningCard = 1
-          AND res.kind = 'reservation'
-          AND rr.sessions IS NOT NULL
-          AND TRIM(rr.sessions) != ''
-      `);
-    } catch { return null; }
-  })();
+  const stayRows = () => database.prepare(`
+    SELECT
+      rr.reservationId AS reservationId,
+      rr.resourceId AS resourceId,
+      rr.lineId AS lineId,
+      rr.sessions AS sessions,
+      rs.name AS name,
+      rs.equipmentArticleRef AS equipmentArticleRef,
+      rs.heatUpMinutes AS heatUpMinutes, rs.heatRetentionMinutes AS heatRetentionMinutes,
+      COALESCE(cli.firstName, '') AS firstName,
+      COALESCE(cli.lastName,  '') AS lastName,
+      res.icalOriginalSummary AS icalOriginalSummary,
+      COALESCE(prop.name, '') AS propertyName
+    FROM read_reservation_resources rr
+    JOIN read_resources rs ON rs.id = rr.resourceId
+    JOIN read_reservations res ON res.id = rr.reservationId
+    LEFT JOIN read_clients cli ON cli.id = res.clientId
+    LEFT JOIN read_properties prop ON prop.id = res.propertyId
+    WHERE rs.showsPlanningCard = 1
+      AND res.kind = 'reservation'
+      AND rr.sessions IS NOT NULL
+      AND TRIM(rr.sessions) != ''
+  `).all();
 
-  // Prepared on each read: the table belongs to the plugin and may be absent or older than `ignitionDoneAt`
-  // (specs/resources/resource-ignition-task.md rule 8).
-  function bookingRows() {
-    const cols = columnsOf(database, 'resource_bookings');
-    if (cols.length === 0) return [];
-    const has = (c) => cols.includes(c);
-    try {
-      return database.prepare(`
-        SELECT
-          rb.id AS bookingId,
-          rb.resourceId AS resourceId,
-          ${has('reservationId') ? 'rb.reservationId' : 'NULL'} AS reservationId,
-          rb.date AS date,
-          rb.startTime AS startTime,
-          rb.endTime AS endTime,
-          ${has('ignitionDoneAt') ? 'rb.ignitionDoneAt' : 'NULL'} AS ignitionDoneAt,
-          rs.name AS name,
-          ${THERMAL_SELECT}
-          COALESCE(cli.firstName, '') AS firstName,
-          COALESCE(cli.lastName,  '') AS lastName,
-          COALESCE(prop.name, '') AS propertyName
-        FROM resource_bookings rb
-        JOIN read_resources rs ON rs.id = rb.resourceId
-        LEFT JOIN read_clients cli ON cli.id = ${has('clientId') ? 'rb.clientId' : 'NULL'}
-        LEFT JOIN read_properties prop ON prop.id = ${has('propertyId') ? 'rb.propertyId' : 'NULL'}
-        WHERE rs.showsPlanningCard = 1
-          ${has('noShowAt') ? 'AND rb.noShowAt IS NULL' : ''}
-          AND rb.date IS NOT NULL AND rb.startTime IS NOT NULL
-      `).all();
-    } catch { return []; }
-  }
+  // Prepared on each read: the table belongs to the plugin, whose migrations created it before this code runs.
+  const bookingRows = () => database.prepare(`
+    SELECT
+      rb.id AS bookingId,
+      rb.resourceId AS resourceId,
+      rb.reservationId AS reservationId,
+      rb.date AS date,
+      rb.startTime AS startTime,
+      rb.endTime AS endTime,
+      rb.ignitionDoneAt AS ignitionDoneAt,
+      rs.name AS name,
+      rs.heatUpMinutes AS heatUpMinutes, rs.heatRetentionMinutes AS heatRetentionMinutes,
+      COALESCE(cli.firstName, '') AS firstName,
+      COALESCE(cli.lastName,  '') AS lastName,
+      COALESCE(prop.name, '') AS propertyName
+    FROM resource_bookings rb
+    JOIN read_resources rs ON rs.id = rb.resourceId
+    LEFT JOIN read_clients cli ON cli.id = rb.clientId
+    LEFT JOIN read_properties prop ON prop.id = rb.propertyId
+    WHERE rs.showsPlanningCard = 1
+      AND rb.noShowAt IS NULL
+      AND rb.date IS NOT NULL AND rb.startTime IS NOT NULL
+  `).all();
 
   const thermalOf = (row) => ({
     heatUpMinutes: Math.max(0, Number(row.heatUpMinutes) || 0),
@@ -119,8 +95,7 @@ function createSessionList(database) {
   });
 
   function staySessions() {
-    if (!stayStatement) return [];
-    return stayStatement.all().flatMap((r) => {
+    return stayRows().flatMap((r) => {
       const client = nameOf(r) || (r.icalOriginalSummary && String(r.icalOriginalSummary).trim()) || `Réservation #${r.reservationId}`;
       return parseSessions(r.sessions).map((s) => ({
         source: 'stay',

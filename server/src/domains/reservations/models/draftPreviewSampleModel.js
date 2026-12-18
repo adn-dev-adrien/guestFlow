@@ -7,10 +7,6 @@ function insertSample(database, { propertyId, clientId, startDate, endDate, pric
     `).run(propertyId, clientId, startDate, endDate, price, price).lastInsertRowid;
 }
 
-function columnNames(database) {
-  return new Set(database.prepare('PRAGMA table_info(reservations)').all().map((c) => c.name));
-}
-
 function setCheckInTime(database, id, time) {
   database.prepare('UPDATE reservations SET checkInTime = ? WHERE id = ?').run(time, id);
 }
@@ -27,4 +23,4 @@ function propertyIdOf(database, id) {
   return (database.prepare('SELECT propertyId FROM reservations WHERE id = ?').get(id) || {}).propertyId;
 }
 
-module.exports = { insertSample, columnNames, setCheckInTime, setCheckOutTime, setEmailLanguage, propertyIdOf };
+module.exports = { insertSample, setCheckInTime, setCheckOutTime, setEmailLanguage, propertyIdOf };

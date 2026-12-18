@@ -1,0 +1,1 @@
+- Lecture directe du schéma, sans vérification préalable des colonnes.

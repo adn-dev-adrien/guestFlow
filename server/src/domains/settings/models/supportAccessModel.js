@@ -32,8 +32,6 @@ function buildModel(db) {
   const addLogStmt = db.prepare('INSERT INTO support_access_log (accessId, at, method, path, summary) VALUES (?, ?, ?, ?, ?)');
   const logsStmt = db.prepare('SELECT at, method, path, summary FROM support_access_log WHERE accessId = ? ORDER BY at DESC, id DESC LIMIT 500');
 
-  const hasTable = (name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
-
   return {
     get: (id) => byIdStmt.get(Number(id)) || null,
     pending: () => pendingStmt.get() || null,
@@ -56,7 +54,7 @@ function buildModel(db) {
     // specs/hosting/hosting-h2-account-security.md, rule 13 of specs/guest-app/pwa-push-notifications.md).
     revoke: db.transaction((id, userId, nowIso) => {
       const revoked = revokeStmt.run(nowIso, Number(userId), Number(id)).changes === 1;
-      if (revoked && hasTable('push_subscriptions')) {
+      if (revoked) {
         require('../ports/foreignTables').dropPushDevicesOfSupportAccounts(db);
       }
       return revoked;

@@ -2,27 +2,15 @@
  * specs/devis/devis-extras-parity-and-price-lock.md §4.1 — the single writer of a booking's line graph.
  *
  * `reservationsModel` and `devisModel` both go through this store, which is what stops a new line
- * column from landing on one side and being forgotten on the other. Two things are pinned here: it
- * writes every column when the schema has them, and it degrades (rather than throws) when it doesn't —
- * the minimal schemas the older unit tests build must keep working.
+ * column from landing on one side and being forgotten on the other. It is pinned here: it writes
+ * every line column.
  */
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const bookingLinesModel = require('../domains/reservations/models/bookingLinesModel');
-const { shimReadViews } = require('./readViewsFixture');
 const { testDb, reservation, option, insertRow } = require('./testDb');
-
-// What the pre-fusion unit tests build: no routing, no occurrences, no sessions.
-const MINIMAL_DDL = `
-  CREATE TABLE reservations (id INTEGER PRIMARY KEY AUTOINCREMENT);
-  CREATE TABLE reservation_options (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, optionId INTEGER, quantity REAL, unitPrice REAL, billedUnits REAL, priceType TEXT, totalPrice REAL, offered INTEGER DEFAULT 0);
-  CREATE TABLE reservation_custom_options (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, description TEXT, amount REAL, offered INTEGER DEFAULT 0, sortOrder INTEGER DEFAULT 0);
-  CREATE TABLE reservation_resources (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, resourceId INTEGER, quantity REAL, unitPrice REAL, billedUnits REAL, priceType TEXT, totalPrice REAL, offered INTEGER DEFAULT 0);
-  CREATE TABLE reservation_nights (reservationId INTEGER, date TEXT, seasonLabel TEXT, pricingMode TEXT, price REAL);
-`;
 
 const OCCURRENCES = [{ date: '2027-03-09', time: '08:30', checked: true }];
 const SESSIONS = [{ date: '2027-03-09', start: '18:00', end: '20:00' }];
@@ -39,22 +27,12 @@ const RESOURCE_LINES = [
 ];
 const NIGHTS = [{ date: '2027-03-08', seasonLabel: 'Standard', pricingMode: 'fixed', price: 100 }];
 
-function fresh(ddl) {
-  let db;
-  if (ddl) {
-    db = new Database(':memory:');
-    // legacy schema: the subject is a minimal schema (no routing, occurrences or sessions) the store must degrade on
-    shimReadViews(db);
-    db.exec(ddl);
-    db.prepare('INSERT INTO reservations DEFAULT VALUES').run();
-    db.prepare('INSERT INTO reservations DEFAULT VALUES').run();
-  } else {
-    db = testDb();
-    reservation(db, { id: 1 });
-    reservation(db, { id: 2 });
-    option(db, { id: 6 });
-    insertRow(db, 'resources', { id: 2, name: 'Bain' });
-  }
+function fresh() {
+  const db = testDb();
+  reservation(db, { id: 1 });
+  reservation(db, { id: 2 });
+  option(db, { id: 6 });
+  insertRow(db, 'resources', { id: 2, name: 'Bain' });
   return { db, store: bookingLinesModel.buildModel(db) };
 }
 
@@ -80,20 +58,6 @@ test('writes every line column when the schema has them', () => {
   assert.deepEqual(JSON.parse(resource.sessions), SESSIONS);
 
   assert.equal(db.prepare('SELECT COUNT(*) c FROM reservation_nights WHERE reservationId = 1').get().c, 1);
-});
-
-test('degrades on a minimal schema instead of throwing', () => {
-  const { db, store } = fresh(MINIMAL_DDL);
-  store.replaceOptions(1, OPTION_LINES);
-  store.replaceCustomOptions(1, OPTION_LINES);
-  store.replaceResources(1, RESOURCE_LINES);
-
-  assert.equal(db.prepare('SELECT COUNT(*) c FROM reservation_options WHERE reservationId = 1').get().c, 1);
-  assert.equal(db.prepare('SELECT COUNT(*) c FROM reservation_resources WHERE reservationId = 1').get().c, 1);
-  // …and the snapshot still answers, reading the absent routing as « not in Complément ».
-  const snapshot = store.getPricingSnapshot(1);
-  assert.equal(snapshot.lockedOptionLines[0].inComplement, 0);
-  assert.equal(snapshot.lockedResourceLines[0].acompteContribTtc, null);
 });
 
 // specs/sas/force-item-to-complement.md rule 3
@@ -187,10 +151,4 @@ test('copyLineGraph carries cardPersons (devis → réservation)', () => {
   store.replaceOptions(1, [{ ...OPTION_LINES[0], cardPersons: 3 }]);
   store.copyLineGraph(1, 2);
   assert.equal(db.prepare('SELECT cardPersons FROM reservation_options WHERE reservationId = 2').get().cardPersons, 3);
-});
-
-test('cardPersons degrades on a minimal schema instead of throwing', () => {
-  const { db, store } = fresh(MINIMAL_DDL);
-  store.replaceOptions(1, [{ ...OPTION_LINES[0], cardPersons: 2 }]);
-  assert.equal(db.prepare('SELECT COUNT(*) c FROM reservation_options WHERE reservationId = 1').get().c, 1);
 });

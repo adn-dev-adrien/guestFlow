@@ -5,26 +5,15 @@
  * session's terms were accepted on (`site` → `Site`, `mon-bain` → `Mon bain`), else `Direct`.
  */
 
-const { hasTable } = require('./migrations');
-
 const CHANNEL_LABELS = Object.freeze({ site: 'Site', 'mon-bain': 'Mon bain' });
-
-const hasColumn = (db, table, column) => db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column);
 
 function createNewBookings(db) {
   function list({ since }) {
-    if (!hasTable(db, 'resource_bookings') || !hasTable(db, 'resources')) return [];
-    const withOrders = hasTable(db, 'resource_session_orders');
-    const withTerms = hasTable(db, 'terms_acceptances') && hasColumn(db, 'terms_acceptances', 'subjectType');
     const rows = db.prepare(`
       SELECT rb.id, rb.date, rb.startTime, rb.endTime, rb.people, rb.createdAt,
              c.firstName, c.lastName, r.name AS resourceName,
-             ${withOrders
-    ? "EXISTS (SELECT 1 FROM resource_session_orders o WHERE o.bookingId = rb.id AND o.state = 'booked')"
-    : '0'} AS fromSite,
-             ${withTerms
-    ? "(SELECT t.channel FROM read_terms_acceptances t WHERE t.subjectType = 'outsideBooking' AND t.subjectRef = rb.id ORDER BY t.id DESC LIMIT 1)"
-    : 'NULL'} AS termsChannel
+             EXISTS (SELECT 1 FROM resource_session_orders o WHERE o.bookingId = rb.id AND o.state = 'booked') AS fromSite,
+             (SELECT t.channel FROM read_terms_acceptances t WHERE t.subjectType = 'outsideBooking' AND t.subjectRef = rb.id ORDER BY t.id DESC LIMIT 1) AS termsChannel
         FROM resource_bookings rb
         LEFT JOIN read_clients c   ON c.id = rb.clientId
         LEFT JOIN read_resources r ON r.id = rb.resourceId

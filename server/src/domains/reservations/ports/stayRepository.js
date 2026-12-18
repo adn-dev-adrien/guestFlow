@@ -26,18 +26,6 @@ const { keyLines } = require('../../pricing/utils/pricing/lineKeys');
 const { notDepartureCharge } = require('../utils/departureChargeLines');
 const stayRepositoryModel = require('../models/stayRepositoryModel');
 
-// The two card-option columns, kept out of the SELECT on a schema that predates them.
-function cardColumns(db) {
-  const present = new Set(stayRepositoryModel.pragmaTableInfo(db).map((c) => c.name));
-  return ['cardOccurrences', 'cardPersons', 'cardNights', 'countFollowsParty'].filter((name) => present.has(name));
-}
-
-// Rule 85: the stored line's own identity rides with it, so two sales of one article are two lines for the engine. Kept out of the
-// SELECT on a schema that predates `lineId`.
-function lineIdColumn(db, table) {
-  return stayRepositoryModel.tableColumns(db, table).some((c) => c.name === 'lineId') ? ['lineId'] : [];
-}
-
 function stayRow(db, id) {
   return stayRepositoryModel.findReservationsById(db, Number(id));
 }
@@ -48,12 +36,10 @@ function optionRows(db, id) {
   // engine rebuilds such a line from its moments. Measured on production before the fix: 635 € of
   // option lines missing across 13 bookings, and a tourist-tax declaration 9,74 € above what the
   // fiches themselves say, the taxable base growing as the services dropped out of it.
-  // Selected by name only when present, like every other reader of these two columns
-  // (`bookingLinesModel`): a minimal test schema predates them.
+  // Rule 85: the stored line's own identity rides with it, so two sales of one article are two lines for the engine.
   const optionColumns = [
-    ...lineIdColumn(db, 'reservation_options'), 'optionId', 'quantity',
-    ...['propertyId', 'stayWide'].filter((name) => stayRepositoryModel.pragmaTableInfo(db).some((c) => c.name === name)),
-    ...cardColumns(db),
+    'lineId', 'optionId', 'quantity', 'propertyId', 'stayWide',
+    'cardOccurrences', 'cardPersons', 'cardNights', 'countFollowsParty',
     'COALESCE(inComplement, 0) as inComplement', 'COALESCE(offered, 0) as offered',
   ];
   const optionRows = stayRepositoryModel.listReservationOptionsByReservationId(db, optionColumns.join(', '), id);
@@ -68,15 +54,14 @@ function customOptionRows(db, id) {
 function resourceRows(db, id) {
   // specs/plugins/plugins-phase-3c-hourly-resources.md rule 5 — the sessions ride along, so a replay keeps the
   // hours placed (`scheduledHours`); the amount is the locked snapshot's either way.
-  const hasSessions = stayRepositoryModel.reservationResourcesColumns(db).some((c) => c.name === 'sessions');
-  const resourceRows = stayRepositoryModel.listReservationResourcesByReservationId(db, [...lineIdColumn(db, 'reservation_resources'), 'resourceId'].join(', '), hasSessions ? 'sessions' : 'NULL AS sessions', id);
+  const resourceRows = stayRepositoryModel.listReservationResourcesByReservationId(db, id);
   return resourceRows;
 }
 
 function lockedOptionLines(db, id) {
   // Locked snapshots so the engine reproduces the persisted line prices and the tariff the stay was
   // sold under (no drift from a refreshed unit price or tariff between save and payment).
-  const lockedOptionLines = stayRepositoryModel.listOptionLineMoneyByStay(db, [...lineIdColumn(db, 'reservation_options'), 'optionId'].join(', '), stayRepositoryModel.pragmaTableInfo(db).some((c) => c.name === 'allowanceUsed') ? ', allowanceUsed' : '', id)
+  const lockedOptionLines = stayRepositoryModel.listOptionLineMoneyByStay(db, id)
     // Rule 41 — a line's stored consumption, as the fiche's save reads it (`bookingLinesModel`); none stored keeps the snapshot's reading.
     .map((line) => {
       if (line.allowanceUsed != null) return line;
@@ -88,8 +73,7 @@ function lockedOptionLines(db, id) {
 
 function lockedResourceLines(db, id) {
   // Rule 90.3 — the components say what a line with no hours bills (its evening).
-  const components = stayRepositoryModel.reservationResourcesColumns(db).some((c) => c.name === 'components') ? ', components' : '';
-  const lockedResourceLines = stayRepositoryModel.listResourceLineMoneyByStay(db, [...lineIdColumn(db, 'reservation_resources'), 'resourceId'].join(', '), components, id);
+  const lockedResourceLines = stayRepositoryModel.listResourceLineMoneyByStay(db, id);
   return lockedResourceLines;
 }
 
@@ -134,25 +118,20 @@ const LINE_TABLES = [
 
 function lineFacts(db, id) {
   const facts = {};
-  const hasAllocations = Boolean(stayRepositoryModel.findSqliteMasterByTypeAndName(db));
   const settled = new Map();
   const paidAt = new Map();
-  if (hasAllocations) {
-    // Loop t5 D5-6 — rule 48: the read is never late, the same flush as `paymentLedger.allocationsOf`.
-    paymentsPort.flushDirtyAllocations(db, id);
-    for (const r of stayRepositoryModel.listPaymentAllocationsByDocumentRefAndLineRef(db, `reservation:${id}`)) {
-      settled.set(r.lineRef, r.cents);
-      paidAt.set(r.lineRef, r.paidAt);
-    }
+  // Loop t5 D5-6 — rule 48: the read is never late, the same flush as `paymentLedger.allocationsOf`.
+  paymentsPort.flushDirtyAllocations(db, id);
+  for (const r of stayRepositoryModel.listPaymentAllocationsByDocumentRefAndLineRef(db, `reservation:${id}`)) {
+    settled.set(r.lineRef, r.cents);
+    paidAt.set(r.lineRef, r.paidAt);
   }
   // Money filed on no line (a payment in several methods, an instalment) pays lines for the fiche's coverage: a line is as settled as the coverage reads it (rule 37).
-  const row = hasAllocations ? stayRow(db, id) : null;
+  const row = stayRow(db, id);
   const covered = row ? require('../utils/storedSummary').storedLineSettled(db, row) : new Map();
   for (const { table, short, key, extra } of LINE_TABLES) {
-    const columns = new Set(stayRepositoryModel.tableColumns(db, table).map((c) => c.name));
-    if (!columns.has('lineId')) continue;
     const total = table === 'reservation_custom_options' ? 'amount' : 'totalPrice';
-    const pick = ['lineId', extra, ...['discountCents', 'stayDiscountShareCents', 'source', 'soldAt', 'collectAt', 'collectAtDefault', 'addedOnReopen', total, 'offered'].filter((c) => columns.has(c))];
+    const pick = ['lineId', extra, 'discountCents', 'stayDiscountShareCents', 'source', 'soldAt', 'collectAt', 'collectAtDefault', 'addedOnReopen', total, 'offered'];
     const rows = stayRepositoryModel.listTableByReservationId(db, pick.join(', '), table, table === 'reservation_custom_options' ? notDepartureCharge(db) : '', Number(id));
     // Rule 85: an article's first line keeps the legacy key, every later one is named by its `lineRef`.
     const keyed = key ? null : new Map(keyLines(table, rows).map((entry) => [entry.row, entry.key]));

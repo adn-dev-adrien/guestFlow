@@ -49,10 +49,6 @@ test('rule 1 — « year » lists January to December of the stay year, « rolli
 
 test('rules 1-2 — default horizon is the stay year and the default measure is nights; an unknown horizon is refused', () => {
   const { db } = freshDb();
-  db.exec(`ALTER TABLE reservations ADD COLUMN cancelledAt TEXT;
-    CREATE TABLE booking_pace_cancellations (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, propertyId INTEGER,
-      startDate TEXT NOT NULL, endDate TEXT NOT NULL, totalSejour REAL NOT NULL DEFAULT 0, reservationCreatedAt TEXT,
-      cancelledAt TEXT NOT NULL DEFAULT (datetime('now')), createdAt TEXT NOT NULL DEFAULT (datetime('now')));`);
   insert(db, { startDate: '2027-06-10', endDate: '2027-06-13', createdAt: '2026-11-01 10:00:00' }); // date-literal-ok: pure inputs
   const model = bookingPaceModel.buildModel(db);
   const { data } = model.getPace({ today: TODAY });

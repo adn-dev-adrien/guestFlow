@@ -8,22 +8,11 @@ const { comptaCollected, remainingToPay } = require('../domains/pricing/utils/re
 
 const Y = THIS_YEAR - 1;
 
-function split(db, { off = 0, waived = 0, due = 0, card }) {
-  for (const c of ['splitOffBooksAmount', 'splitWaivedAmount', 'splitWaivedCashAmount', 'splitShortfallDue']) {
-    if (!db.prepare('PRAGMA table_info(reservations)').all().some((x) => x.name === c)) db.exec(`ALTER TABLE reservations ADD COLUMN ${c} REAL DEFAULT 0`);
-  }
-  db.exec(`CREATE TABLE IF NOT EXISTS payment_settlements (id INTEGER PRIMARY KEY, reservationId INTEGER, targetKind TEXT, targetKey TEXT, paidDate TEXT,
-      dueCents INTEGER, shortfallCents INTEGER DEFAULT 0, shortfallKind TEXT, parts TEXT);
-    CREATE TABLE IF NOT EXISTS payment_tenders (id INTEGER PRIMARY KEY, settlementId INTEGER, position INTEGER, method TEXT, amountCents INTEGER, internal INTEGER, source TEXT, ref TEXT, label TEXT);`);
-  return { off, waived, due, card };
-}
-
 function seedStay(db, { off = 0, waived = 0, due = 0 }) {
   const id = insert(db, {
     platform: 'Airbnb', startDate: `${Y}-07-01`, endDate: `${Y}-07-05`, balanceAmount: 654.8, balancePaid: 1, balancePaidDate: `${Y}-07-02`,
     platformCommissionAmount: 97.5,
   });
-  split(db, { off, waived, due });
   const received = Math.round((654.8 - waived - due) * 100);
   const cash = Math.round(off * 100);
   db.prepare(`UPDATE reservations SET splitOffBooksAmount = ?, splitWaivedAmount = ?, splitShortfallDue = ? WHERE id = ?`).run(off, waived, due, id);

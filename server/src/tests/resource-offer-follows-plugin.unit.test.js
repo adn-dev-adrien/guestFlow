@@ -63,7 +63,7 @@ test('rule 18: off, a sold line is kept as stored — removal, hours, « offert 
   withdrawHourlyResources();
 
   const removed = resourceOffer.gateResources({ db: ctx.db, bookingId: 500, selectedResources: [], lockedResourceLines: [] });
-  assert.deepEqual(removed.selectedResources, [{ resourceId: ctx.resourceId, quantity: 3, offered: false, inComplement: false, sessions }]);
+  assert.deepEqual(removed.selectedResources, [{ lineId: 1, resourceId: ctx.resourceId, quantity: 3, offered: false, inComplement: false, sessions }]);
   assert.equal(removed.lockedResourceLines.length, 1);
   assert.equal(removed.lockedResourceLines[0].totalPrice, 90, 'the stored lock, whatever the body sent');
 

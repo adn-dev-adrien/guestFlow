@@ -21,7 +21,7 @@ final class GF_Rest_Proxy
     //   permission  public (no check) or nonce (the wp_rest nonce of the plugin's own frontend: every write).
     //   read  a GET kept as a transient. target = the upstream path ({id}); options: ttl = a TTL setting's name or seconds,
     //         age = seconds the browser may keep the answer (the catalogue: no price, no availability, the language is in the
-    //         URL), query = the params forwarded. Short TTLs (60 s) where a stale copy costs: the CGV (a stale version is
+    //         URL), query = the params forwarded, window = `from`/`to` bounded before they become a cache key (availability_window). Short TTLs (60 s) where a stale copy costs: the CGV (a stale version is
     //         answered 409), the public offer (its `available` flips with the payment provider), the session resources.
     //   live  a GET relayed at once, `no-store` (a challenge is single-use; a status is polled until it changes).
     //         {ref} is 32 hex characters by the pattern.
@@ -33,7 +33,7 @@ final class GF_Rest_Proxy
         ['GET', '/properties/(?P<id>\d+)', 'public', 'read', '/properties/{id}', ['ttl' => 'cache_ttl', 'age' => 300]],
         ['GET', '/properties/(?P<id>\d+)/options', 'public', 'read', '/properties/{id}/options', ['ttl' => 'cache_ttl', 'age' => 300]],
         ['GET', '/properties/(?P<id>\d+)/resources', 'public', 'read', '/properties/{id}/resources', ['ttl' => 'cache_ttl', 'age' => 300]],
-        ['GET', '/properties/(?P<id>\d+)/availability', 'public', 'read', '/properties/{id}/availability', ['ttl' => 'availability_cache_ttl', 'query' => ['from', 'to']]],
+        ['GET', '/properties/(?P<id>\d+)/availability', 'public', 'read', '/properties/{id}/availability', ['ttl' => 'availability_cache_ttl', 'query' => ['from', 'to'], 'window' => 1]],
         ['GET', '/terms', 'public', 'read', '/terms', ['ttl' => 60]],
         ['POST', '/quote', 'public', 'post', '/quote', ['fields' => '*']],
         ['GET', '/booking-requests/challenge', 'public', 'live', '/booking-requests/challenge'],
@@ -147,6 +147,12 @@ final class GF_Rest_Proxy
                     $query[$name] = sanitize_text_field((string) $value);
                 }
             }
+            if (!empty($options['window'])) {
+                $query = $this->availability_window($query);
+                if ($query === null) {
+                    return new WP_REST_Response(['error' => ['code' => 'VALIDATION_FAILED']], 400);
+                }
+            }
             $ttl = $options['ttl'];
             $seconds = is_int($ttl) ? $ttl : (int) GF_Settings::instance()->get($ttl, self::TTL_DEFAULTS[$ttl]);
             return $this->proxy_get($path, $query, $seconds, $options['age'] ?? 0);
@@ -160,6 +166,40 @@ final class GF_Rest_Proxy
 
         $body = (array) $request->get_json_params();
         return $this->relay(GF_Api_Client::instance()->post($path, $options['fields'] === '*' ? $body : $this->voucher_fields($body, $options['fields'])));
+    }
+
+    /**
+     * The availability window an anonymous visitor may ask for, or null when it is refused. Each answer is kept as two transients keyed by
+     * `from` and `to`, so an unbounded pair would let one visitor fill `wp_options` without end: a real date, `from` no earlier than the
+     * month of yesterday (a visitor's clock may trail the site's by a day), `to` no earlier than `from` and clamped to today + 36 months.
+     * shortcut: the key space is bounded (about 1 100 × 1 100 pairs), not capped by an index of live keys; add one if it ever matters.
+     */
+    private function availability_window(array $query): ?array
+    {
+        $today = new DateTimeImmutable('today', wp_timezone());
+        $floor = $today->modify('-1 day')->modify('first day of this month');
+        $ceiling = $today->modify('+36 months');
+        $dates = [];
+        foreach (['from', 'to'] as $name) {
+            if (!isset($query[$name])) {
+                continue;
+            }
+            $date = DateTimeImmutable::createFromFormat('!Y-m-d', $query[$name], wp_timezone());
+            if ($date === false || $date->format('Y-m-d') !== $query[$name]) {
+                return null;
+            }
+            $dates[$name] = $date;
+        }
+        if (isset($dates['from']) && ($dates['from'] < $floor || $dates['from'] > $ceiling)) {
+            return null;
+        }
+        if (isset($dates['to'])) {
+            if ($dates['to'] < ($dates['from'] ?? $floor)) {
+                return null;
+            }
+            $dates['to'] = min($dates['to'], $ceiling);
+        }
+        return array_map(fn (DateTimeImmutable $date) => $date->format('Y-m-d'), $dates);
     }
 
     // ----- dedicated handlers -----

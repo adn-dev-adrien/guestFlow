@@ -24,7 +24,7 @@ const reservationWrites = require('../../reservations/models/devisWritesModel');
 const { createdDayOf, parseJsonArray, isDirectLabel, devisChannelOf } = require('../utils/devisRowHelpers');
 
 function buildDevisSchedule(ctx) {
-  const { database, HAS_CUSTOM_IN_COMPLEMENT, HAS_OPTION_DISPLAY_TO_CLIENT, hasReservationColumn } = ctx;
+  const { database } = ctx;
   // ---- settings access ----
   // Read `quoteValidityDays` from the SAME database handle the model was given so tests can
   // override it on their isolated DBs (the prod-bound `settingsModel.read()` would otherwise
@@ -191,7 +191,7 @@ function buildDevisSchedule(ctx) {
           balanceDueDate: quote.balanceDueDate || null,
           complementAmount: roundMoney(quote.complementAmount || 0),
         };
-        const names = Object.keys(columns).filter(hasReservationColumn);
+        const names = Object.keys(columns);
         moved = ['finalPrice', 'touristTaxTotal', 'depositAmount', 'balanceAmount'].some((name) => roundMoney(Number(row[name] || 0)) !== columns[name]);
         reservationWrites.updateReservationsJoin(database, names.map((n) => `${n} = ?`).join(', '), ...names.map((name) => columns[name]), row.id);
       }
@@ -256,13 +256,13 @@ function buildDevisSchedule(ctx) {
           round(COALESCE(o.price, 0) * COALESCE(ro.billedUnits, ro.quantity, 0), 2)) as originalTotalPrice,
         ro.offered as offered
       FROM read_reservation_options ro JOIN read_options o ON ro.optionId = o.id
-      WHERE ro.reservationId = ?${HAS_OPTION_DISPLAY_TO_CLIENT ? ' AND COALESCE(o.displayToClient, 1) != 0' : ''}
+      WHERE ro.reservationId = ? AND COALESCE(o.displayToClient, 1) != 0
     `).all(row.id);
     const customOptions = database.prepare(`
       SELECT rco.id as customOptionId, rco.description as title, rco.description, 1 as quantity,
         rco.amount as unitPrice, 1 as billedUnits, 'per_stay' as priceType,
         CASE WHEN COALESCE(rco.offered, 0) = 1 THEN 0 ELSE rco.amount END as totalPrice,
-        rco.amount as originalTotalPrice, COALESCE(rco.offered, 0) as offered, ${HAS_CUSTOM_IN_COMPLEMENT ? 'COALESCE(rco.inComplement, 0)' : '0'} AS inComplement, 1 as isCustom
+        rco.amount as originalTotalPrice, COALESCE(rco.offered, 0) as offered, COALESCE(rco.inComplement, 0) AS inComplement, 1 as isCustom
       FROM read_reservation_custom_options rco WHERE rco.reservationId = ?${notDepartureCharge(database, 'rco')} ORDER BY rco.sortOrder, rco.id
     `).all(row.id);
     const resources = database.prepare(`

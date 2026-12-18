@@ -28,11 +28,6 @@ const KNOWN_TITLE_ALIASES = Object.freeze(['tapis de bain']);
 
 function ensureDefaultBathMatOption(database, { logger = console } = {}) {
   try {
-    const cols = database.prepare('PRAGMA table_info(options)').all().map((c) => c.name);
-    if (!cols.includes('autoOptionType') || !cols.includes('countsAsBathMat')) {
-      // Schema not migrated yet — silent return (the next boot, after columns are added, will seed).
-      return { action: 'skipped-schema' };
-    }
     // PROMOTION PATH — unconditional + idempotent (see utils/bathroomLinenSeed.js for the rationale).
     const aliasPlaceholders = KNOWN_TITLE_ALIASES.map(() => '?').join(', ');
     const promotion = database.prepare(`
@@ -59,16 +54,13 @@ function ensureDefaultBathMatOption(database, { logger = console } = {}) {
     }
     // `displayToClient = 0` → bath mats are internal-only by default (specs/linen/laundry-bath-mat.md §3
     // rule 12): counted in the laundry cards + stock, hidden from every client-facing surface until
-    // the operator flips the switch. Guarded: only set when the column exists (else the legacy
-    // INSERT shape is used and the row defaults to visible — harmless on minimal schemas).
-    const hasDisplayToClient = cols.includes('displayToClient');
+    // the operator flips the switch.
     database.prepare(`
       INSERT INTO options (
         title, description, priceType, price, optionProgressiveTiers,
         autoOptionType, autoEnabled, autoPricingMode, autoFullNightThreshold,
-        countsAsBedLinen, countsAsBathroomLinen, countsAsBathMat
-        ${hasDisplayToClient ? ', displayToClient' : ''}
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${hasDisplayToClient ? ', 0' : ''})
+        countsAsBedLinen, countsAsBathroomLinen, countsAsBathMat, displayToClient
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
     `).run(
       SEED_DEFINITION.title, SEED_DEFINITION.description,
       'per_stay', 0, '[]',

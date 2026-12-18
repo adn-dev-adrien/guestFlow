@@ -3,7 +3,6 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const {
   isDirectChannel, setDirectChannels, refreshDirectChannels, registerDirectChannelSql,
@@ -48,9 +47,8 @@ test('the SQL reads follow the same set, read at query time', () => {
 });
 
 test('a database without the column counts `direct` alone', () => {
-  const d = new Database(':memory:');
-  // legacy schema: the subject is a platforms table that lacks the countsAsDirect column
-  d.exec('CREATE TABLE platforms (id INTEGER PRIMARY KEY, name TEXT)');
+  const d = testDb();
+  d.exec('ALTER TABLE platforms DROP COLUMN countsAsDirect');
   setDirectChannels(['lodgify']);
   refreshDirectChannels(d);
   assert.equal(isDirectChannel('lodgify'), false);

@@ -15,10 +15,6 @@ function findReservationOptionsByReservationIdAndAutoOptionType(db, reservationI
     WHERE ro.reservationId = ? AND o.autoOptionType = ? ORDER BY ro.lineId LIMIT 1`).get(reservationId, EARLY);
 }
 
-function pragmaTableInfo(db) {
-  return db.prepare('PRAGMA table_info(reservation_custom_options)').all();
-}
-
 function listReservationCustomOptionsByReservationId(db, join, notDepartureCharge, value, ...keys) {
   return db.prepare(`SELECT lineId FROM reservation_custom_options WHERE reservationId = ? AND (${join})${notDepartureCharge} ORDER BY lineId`).all(value, ...keys);
 }
@@ -39,7 +35,6 @@ module.exports = {
   findResourcesById,
   findPropertiesById,
   findReservationOptionsByReservationIdAndAutoOptionType,
-  pragmaTableInfo,
   listReservationCustomOptionsByReservationId,
   updateReservationResourcesTotalPrice,
   updateReservationsEarlyArrivalDueTime,

@@ -190,10 +190,7 @@ function datedRefundsOf(split) {
 }
 
 function createSplitsModel(db) {
-  const hasInstallments = () => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'reservation_installments'").get());
-
   const installmentNumbers = () => {
-    if (!hasInstallments()) return new Map();
     return new Map(db.prepare('SELECT id, number FROM read_reservation_installments').all().map((i) => [Number(i.id), Number(i.number)]));
   };
 

@@ -3,10 +3,9 @@
 // `notBefore` still bounds every start. Absent, it is `notBefore`: the SAS and the fiche answer as before.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const { buildDays, validateBlock, toAbsMinutes } = require('../availability');
-const { DDL } = require('./hourlySchedulingFixture');
+const { openDb } = require('./hourlySchedulingFixture');
 const { createScheduler } = require('../scheduler');
 
 const BATH = {
@@ -55,15 +54,11 @@ test('rule 36: validateBlock refuses a cold slot sooner than heatFrom + heat-up 
 });
 
 test('rule 36: the scheduler counts the heat-up from the heatFrom instant it is given, and offers the bath hours and bands', () => {
-  const Database = require('better-sqlite3');
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  require('../migrations').createTables(db);
+  const db = openDb();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja')").run();
   db.prepare(`INSERT INTO resources (id, name, price, turnoverMinutes, minimumUsageMinutes, slotDuration, openTime, closeTime, hourlyEveningStart,
-    hourlyEveningRate, heatUpMinutes, heatRetentionMinutes, quantity, openDays, closedDays)
-    VALUES (1, 'Bain nordique', 30, 0, 60, 60, '11:00', '22:00', '19:00', 40, 240, 120, 1, '[0,1,2,3,4,5,6]', '[]')`).run();
+    hourlyEveningRate, heatUpMinutes, heatRetentionMinutes, quantity, openDays, closedDays, isComplex, priceType)
+    VALUES (1, 'Bain nordique', 30, 0, 60, 60, '11:00', '22:00', '19:00', 40, 240, 120, 1, '[0,1,2,3,4,5,6]', '[]', 1, 'per_hour')`).run();
   db.prepare('INSERT INTO property_resource_prices (propertyId, resourceId, price) VALUES (1, 1, 30)').run();
   const scheduler = createScheduler(db);
   const stay = { startDate: '2099-07-13', endDate: '2099-07-15', checkInTime: '16:00', checkOutTime: '10:00' };

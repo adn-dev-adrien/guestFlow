@@ -102,9 +102,8 @@ function buildDraftPreview({ database, templatesModel, buildPreview, readSetting
     });
     // Rule 30 — the sample arrives and leaves at the property's own times, as a real stay would.
     const times = draftPreviewWrites.defaultTimes(database, pid);
-    const resCols = reservationSampleModel.columnNames(database);
-    if (resCols.has('checkInTime') && times.defaultCheckIn) reservationSampleModel.setCheckInTime(database, id, times.defaultCheckIn);
-    if (resCols.has('checkOutTime') && times.defaultCheckOut) reservationSampleModel.setCheckOutTime(database, id, times.defaultCheckOut);
+    if (times.defaultCheckIn) reservationSampleModel.setCheckInTime(database, id, times.defaultCheckIn);
+    if (times.defaultCheckOut) reservationSampleModel.setCheckOutTime(database, id, times.defaultCheckOut);
     if (emailDraftPreviewModel.hasEmailLanguageColumn(database, 'clients')) clientSampleModel.setEmailLanguage(database, clientId, lang);
     if (emailDraftPreviewModel.hasEmailLanguageColumn(database, 'reservations')) reservationSampleModel.setEmailLanguage(database, id, lang);
     return id;

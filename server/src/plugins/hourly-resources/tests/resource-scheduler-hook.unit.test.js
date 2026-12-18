@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { DDL } = require('./hourlySchedulingFixture');
+const { openDb } = require('./hourlySchedulingFixture');
 const { createScheduler } = require('../scheduler');
 const bookingsModel = require('../bookingsModel');
 const schedulingModel = require('../schedulingModel');
@@ -14,18 +14,14 @@ const { createContext } = require('../../sdk/createContext');
 const sdk = require('../../sdk');
 const { todayIso } = require('../../../shared/localDate');
 const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { client } = require('../../../tests/testDb');
 
 const STAY = { startDate: '2099-07-06', endDate: '2099-07-09', checkInTime: '16:00', checkOutTime: '10:00' };
 const NOW = new Date('2099-07-07T10:00:00+02:00');
 
 /** Bain nordique, 11:00-22:00, 1 h slots, 30 €/h, 50 €/h from 20:00, 15 min reset — lodging 1 pays 36 €/h. */
 function seed(resource = {}) {
-  const Database = require('better-sqlite3');
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  require('../migrations').createTables(db);
+  const db = openDb();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja'), (2, 'L''Estiva')").run();
   const r = {
     name: 'Bain nordique', price: 30, turnoverMinutes: 15, minimumUsageMinutes: 60, slotDuration: 60, openTime: '11:00', closeTime: '22:00',
@@ -33,14 +29,14 @@ function seed(resource = {}) {
   };
   const resourceId = Number(db.prepare(`
     INSERT INTO resources (name, price, turnoverMinutes, minimumUsageMinutes, slotDuration, openTime, closeTime, hourlyEveningStart,
-      hourlyEveningRate, heatUpMinutes, heatRetentionMinutes, quantity, openDays, closedDays)
+      hourlyEveningRate, heatUpMinutes, heatRetentionMinutes, quantity, openDays, closedDays, isComplex, priceType, showsPlanningCard)
     VALUES (@name, @price, @turnoverMinutes, @minimumUsageMinutes, @slotDuration, @openTime, @closeTime, @hourlyEveningStart,
-      @hourlyEveningRate, @heatUpMinutes, @heatRetentionMinutes, @quantity, @openDays, @closedDays)
+      @hourlyEveningRate, @heatUpMinutes, @heatRetentionMinutes, @quantity, @openDays, @closedDays, 1, 'per_hour', 1)
   `).run(r).lastInsertRowid);
   db.prepare('INSERT INTO property_resource_prices (propertyId, resourceId, price) VALUES (1, ?, 36)').run(resourceId);
   const stay = (id, propertyId, dates = STAY) => db.prepare(`
-    INSERT INTO reservations (id, propertyId, startDate, endDate, checkInTime, checkOutTime) VALUES (?, ?, ?, ?, ?, ?)
-  `).run(id, propertyId, dates.startDate, dates.endDate, dates.checkInTime, dates.checkOutTime);
+    INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, checkInTime, checkOutTime) VALUES (?, ?, ?, ?, ?, ?, ?)
+  `).run(id, propertyId, client(db), dates.startDate, dates.endDate, dates.checkInTime, dates.checkOutTime);
   stay(500, 1);
   const sessionsOn = (reservationId, sessions, quantity = sessions.length) => db.prepare(`
     INSERT INTO reservation_resources (reservationId, resourceId, quantity, priceType, sessions) VALUES (?, ?, ?, 'per_hour', ?)

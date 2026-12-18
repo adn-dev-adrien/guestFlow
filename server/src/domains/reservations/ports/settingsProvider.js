@@ -19,7 +19,7 @@
  * (`property_option_prices` price / freeUnits; `property_resource_prices` price / freeMinutes, a NULL column being no
  * override); global layer: the catalogue row (`options.price`, `resources.price`); property layer: `maxGuests`.
  */
-const { settingsSchema: nightsSchema, parseJsonArray } = require('../../pricing/utils/pricing/nights');
+const { settingsSchema: nightsSchema } = require('../../pricing/utils/pricing/nights');
 const { settingsSchema: extraGuestsSchema } = require('../../pricing/utils/pricing/extraGuests');
 const { settingsSchema: touristTaxSchema } = require('../../pricing/utils/pricing/touristTax');
 const { settingsSchema: stayClockSchema } = require('../../pricing/utils/pricing/stayClock');
@@ -75,7 +75,6 @@ const ADAPTERS = {
         includedGuests: property.basePriceIncludedGuests,
         extraGuestPrice: property.extraGuestPrice,
         extraGuestPriceUnit: property.extraGuestPriceUnit,
-        tiers: parseJsonArray(property.extraGuestTiers),
       };
     },
   },

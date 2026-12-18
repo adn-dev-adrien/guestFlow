@@ -27,7 +27,7 @@ function seeded() {
   return db;
 }
 
-// legacy schema: the adapter reads `properties.extraGuestTiers`, a column the real table does not have (tiers are always []); a NULL commissionPercent and a NULL option override price cannot exist either
+// legacy schema: a NULL commissionPercent and a NULL option override price cannot exist either
 function legacySeeded() {
   const db = new Database(':memory:');
   shimReadViews(db);
@@ -35,12 +35,12 @@ function legacySeeded() {
     CREATE TABLE properties (
       id INTEGER PRIMARY KEY, name TEXT, defaultCheckIn TEXT, defaultCheckOut TEXT,
       touristTaxMode TEXT, touristTaxPerDayPerPerson REAL, touristTaxPercentage REAL, touristTaxDepartmentPercentage REAL,
-      touristTaxFixedAmount REAL, basePriceIncludedGuests INTEGER, extraGuestPrice REAL, extraGuestPriceUnit TEXT, extraGuestTiers TEXT
+      touristTaxFixedAmount REAL, basePriceIncludedGuests INTEGER, extraGuestPrice REAL, extraGuestPriceUnit TEXT
     );
     CREATE TABLE pricing_rules (id INTEGER PRIMARY KEY, propertyId INTEGER, startDate TEXT, endDate TEXT, pricePerNight REAL);
     CREATE TABLE platforms (name TEXT, collectsTouristTax INTEGER, touristTaxRemittedByPlatform INTEGER);
   `);
-  db.prepare(`INSERT INTO properties VALUES (1, 'A', '16:00', '11:00', 'percentage_and_fixed', 1.5, 5, 10, 0.4, 2, 12.5, 'per_night', '[{"from":3,"price":9}]')`).run();
+  db.prepare(`INSERT INTO properties VALUES (1, 'A', '16:00', '11:00', 'percentage_and_fixed', 1.5, 5, 10, 0.4, 2, 12.5, 'per_night')`).run();
   db.prepare(`INSERT INTO properties (id, name) VALUES (2, 'B')`).run();
   db.prepare("INSERT INTO pricing_rules VALUES (11, 1, '2027-07-01', '2027-07-31', 140)").run(); // date-literal-ok: seeded tariff row, nothing compares with today
   db.prepare("INSERT INTO pricing_rules VALUES (10, 1, '2027-01-01', '2027-06-30', 90)").run(); // date-literal-ok: seeded tariff row, nothing compares with today
@@ -55,7 +55,7 @@ test('rule 50 — the adapter returns today\'s property columns, key by key', ()
     cap: null, exemptions: [], collector: null,
   });
   assert.deepEqual(provider.for('extraGuests', { propertyId: 1 }), {
-    includedGuests: 2, extraGuestPrice: 12.5, extraGuestPriceUnit: 'per_night', tiers: [{ from: 3, price: 9 }],
+    includedGuests: 2, extraGuestPrice: 12.5, extraGuestPriceUnit: 'per_night',
   });
   assert.deepEqual(provider.for('stayClock', { propertyId: 1 }), { defaultCheckIn: '16:00', defaultCheckOut: '11:00' });
 });
@@ -123,7 +123,7 @@ test('rule 50 — an unknown component is refused', () => {
 
 test('rule 50 — every moved unit exports a schema whose defaults validate and whose bad values are refused', () => {
   const units = { nights, extraGuests, touristTax, stayClock };
-  const bad = { tariff: 'x', includedGuests: -1, extraGuestPrice: 'abc', extraGuestPriceUnit: 'per_week', tiers: 'x', mode: 'free', perPersonNight: -2, percentage: 'x', departmentPercentage: -1, fixedAmount: 'x', cap: -3, exemptions: 'x', collector: { chargedByPlatform: 1 }, defaultCheckIn: '9h', defaultCheckOut: '25:00' };
+  const bad = { tariff: 'x', includedGuests: -1, extraGuestPrice: 'abc', extraGuestPriceUnit: 'per_week', mode: 'free', perPersonNight: -2, percentage: 'x', departmentPercentage: -1, fixedAmount: 'x', cap: -3, exemptions: 'x', collector: { chargedByPlatform: 1 }, defaultCheckIn: '9h', defaultCheckOut: '25:00' };
   for (const [id, unit] of Object.entries(units)) {
     assert.ok(Array.isArray(unit.settingsSchema) && unit.settingsSchema.length > 0, id);
     for (const entry of unit.settingsSchema) {
@@ -170,27 +170,21 @@ test('rule 50 — for("platformPrice") answers the platform\'s commissionPercent
 });
 
 test('rule 50 — for("articles"): the article layer overrides the global catalogue price, else the catalogue price answers', () => {
-  const db = legacySeeded();
-  db.exec(`
-    CREATE TABLE options (id INTEGER PRIMARY KEY, price REAL);
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, price REAL);
-    CREATE TABLE property_option_prices (optionId INTEGER, propertyId INTEGER, price REAL, freeUnits INTEGER);
-    CREATE TABLE property_resource_prices (resourceId INTEGER, propertyId INTEGER, price REAL, freeMinutes INTEGER);
-    ALTER TABLE properties ADD COLUMN maxGuests INTEGER;
-  `);
-  db.exec(`
-    INSERT INTO options VALUES (1, 12), (2, 30);
-    INSERT INTO resources VALUES (5, 40), (6, 50);
-    INSERT INTO property_option_prices VALUES (1, 1, 9, 2), (2, 1, NULL, NULL);
-    INSERT INTO property_resource_prices VALUES (5, 1, 35, 30), (6, 1, NULL, NULL);
-    UPDATE properties SET maxGuests = 6 WHERE id = 1;
-  `);
+  const db = seeded();
+  db.prepare('UPDATE properties SET maxGuests = 6 WHERE id = 1').run();
+  insertRow(db, 'options', { id: 1, title: 'O1', price: 12 });
+  insertRow(db, 'options', { id: 2, title: 'O2', price: 30 });
+  insertRow(db, 'resources', { id: 5, name: 'R5', price: 40 });
+  insertRow(db, 'resources', { id: 6, name: 'R6', price: 50 });
+  insertRow(db, 'property_option_prices', { optionId: 1, propertyId: 1, price: 9, freeUnits: 2 });
+  insertRow(db, 'property_resource_prices', { resourceId: 5, propertyId: 1, price: 35, freeMinutes: 30 });
+  insertRow(db, 'property_resource_prices', { resourceId: 6, propertyId: 1, price: null, freeMinutes: 0 });
   const provider = settingsProvider.create(db);
   const forOption = (id, propertyId) => provider.for('articles', { propertyId, articleRef: { kind: 'option', id } });
   const forResource = (id, propertyId) => provider.for('articles', { propertyId, articleRef: { kind: 'resource', id } });
   assert.deepEqual(forOption(1, 1), { price: 9, freeUnits: 2, freeMinutes: 0, maxGuests: 6 });
   assert.deepEqual(forOption(1, 2), { price: 12, freeUnits: 0, freeMinutes: 0, maxGuests: null });
-  assert.equal(forOption(2, 1).price, null, 'an override row with a NULL price is a value, as the catalogue read it');
+  assert.equal(forOption(2, 1).price, 30, 'an option with no override row answers its catalogue price');
   assert.equal(forResource(5, 1).price, 35);
   assert.equal(forResource(5, 1).freeMinutes, 30);
   assert.equal(forResource(6, 1).price, 50, 'a NULL resource override column is no override');

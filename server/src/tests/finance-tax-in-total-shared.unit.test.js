@@ -17,12 +17,6 @@ const stamp = (n) => `${at(n)} 12:00:00`;
 function richDb() {
   const env = freshDb();
   env.db.exec(`
-    ALTER TABLE reservations ADD COLUMN touristTaxInComplement INTEGER DEFAULT 0;
-    ALTER TABLE reservations ADD COLUMN touristTaxAddedGuestsAmount REAL DEFAULT 0;
-    ALTER TABLE reservations ADD COLUMN touristTaxAcompteContribTtc REAL;
-    ALTER TABLE reservations ADD COLUMN touristTaxSoldeContribTtc REAL;
-    CREATE TABLE platforms (id INTEGER PRIMARY KEY, name TEXT, collectsTouristTax INTEGER DEFAULT 1, touristTaxRemittedByPlatform INTEGER DEFAULT 1);
-    CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, platformKey TEXT, platformLabel TEXT);
     INSERT INTO platforms (name, collectsTouristTax, touristTaxRemittedByPlatform) VALUES ('Abracadaroom', 0, 0), ('Booking', 1, 0);
   `);
   insert(env.db, { startDate: at(-400), endDate: at(-398), createdAt: stamp(-400), balanceAmount: 100 });

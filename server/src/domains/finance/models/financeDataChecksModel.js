@@ -28,8 +28,6 @@ const H = financeModel.helpers;
 const UNKNOWN_EXERCISE = 'Exercice inconnu.';
 
 function createDataChecksModel(database, finance) {
-  const columns = () => new Set(database.prepare('PRAGMA table_info(reservations)').all().map((c) => c.name));
-
   // Rule 1 — the exercise and the logement, read as the dashboard reads them.
   // Rule 22 (D-HC16) — a repeated `fiscalYear` (an array from the query string) is refused; one unusable value
   // still reads as the current exercise.
@@ -52,11 +50,8 @@ function createDataChecksModel(database, finance) {
   // Rule 5 — the stays a stay check looks at: a reservation, not cancelled, over (today > endDate, the
   // tourist tax's own « terminé », D16), whose last night falls in the exercise, of the logement asked.
   function finishedStays(ctx) {
-    const cols = columns();
-    const optional = (name) => (cols.has(name) ? `r.${name}` : `NULL AS ${name}`);
     return database.prepare(`
-      SELECT r.*, ${optional('reservationNumber')}, ${optional('requestOrigin')}, ${optional('platformGrossAmount')},
-             p.name AS propertyName, c.firstName, c.lastName
+      SELECT r.*, p.name AS propertyName, c.firstName, c.lastName
         FROM read_reservations r
         JOIN read_properties p ON p.id = r.propertyId
         LEFT JOIN read_clients c ON c.id = r.clientId

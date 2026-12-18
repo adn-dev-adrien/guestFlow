@@ -136,7 +136,7 @@ function resolveVatComponents(id, type, quoteOf = runDevisEngineQuote, storedOf 
 function storedReservationComponents(id, type, db = database) {
   let row = null;
   try {
-    row = paymentsControllerModel.findReservationsByIdAndKind(db, require('../../pricing/utils/touristTaxFreeze').taxOnArrivalSql(db), id);
+    row = paymentsControllerModel.findReservationsByIdAndKind(db, require('../../pricing/utils/touristTaxFreeze').taxOnArrivalSql(), id);
   } catch { row = null; }
   if (!row) return null;
   return onSaleLines(row, storedLinkComponents(row, type, {
@@ -161,7 +161,7 @@ function onSaleLines(row, basket, detailOf = (id) => require('../../reservations
 function resolveInstallmentComponents(id, installment, plan, db = database) {
   let row = null;
   try {
-    row = paymentsControllerModel.findReservationsByIdAndKind(db, require('../../pricing/utils/touristTaxFreeze').taxOnArrivalSql(db), id);
+    row = paymentsControllerModel.findReservationsByIdAndKind(db, require('../../pricing/utils/touristTaxFreeze').taxOnArrivalSql(), id);
   } catch { row = null; }
   if (!row) return null;
   // specs/tourist-tax/platform-added-guests-tourist-tax.md rule 27 — the plan holds the tax without the added guests' share.
