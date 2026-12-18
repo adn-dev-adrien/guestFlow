@@ -8,16 +8,38 @@ export const DEVIS_STATUS_OPTIONS = [
   { value: 'accepted', label: 'Accepté' },
 ];
 
+// What a devis or a brand-new stay starts with: nothing paid, nothing collected.
+export const UNPAID_STAY_FORM_FIELDS = {
+  depositPaid: false,
+  depositPaidDate: '',
+  balancePaid: false,
+  balancePaidDate: '',
+  complementPaid: false,
+  complementPaidDate: '',
+  complementPaidCash: false,
+  endOfStayComplementAmount: 0,
+  endOfStayComplementPaid: false,
+  endOfStayComplementPaidDate: '',
+  endOfStayComplementPaidCash: false,
+  endOfStayComplementDetail: null,
+  midStaySettledNotes: null,
+  arrivalPayment: null,
+  complementDeferredToCheckout: false,
+  checkoutComplement: null,
+  complementAmountOverride: '',
+  endOfStayComplementAmountOverride: '',
+  endOfStayComplementAmountAuto: 0,
+  complementAdjustment: null,
+  platformCommissionAmount: '',
+  acompteCommissionAmount: '',
+  platformGrossAmount: '',
+  platformPayoutAmount: '',
+  platformTouristTaxAmount: '',
+  platformOptionsAmount: '',
+};
+
 export function formatDate(y, m, d) {
   return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-}
-
-export function shiftDate(dateStr, daysDelta) {
-  if (!dateStr) return '';
-  const date = new Date(`${dateStr}T00:00:00`);
-  if (Number.isNaN(date.getTime())) return '';
-  date.setDate(date.getDate() + daysDelta);
-  return formatDate(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
 export function parseDate(dateStr) {
@@ -40,6 +62,8 @@ export function addDays(dateStr, days) {
   date.setDate(date.getDate() + days);
   return formatDate(date.getFullYear(), date.getMonth(), date.getDate());
 }
+
+export const shiftDate = addDays;
 
 export function parseCustomPrice(value) {
   if (value === '' || value === null || value === undefined) return '';

@@ -54,6 +54,11 @@ function propertyRow(db, propertyId) {
   return settingsProviderModel.findPropertyById(db, id) || null;
 }
 
+// What a lodging's own option price row says: its price (never for an option priced by moment) and its free units.
+function optionOverrideValues(row) {
+  return row ? { ...(row.byMoment ? {} : { price: row.price }), freeUnits: row.freeUnits } : undefined;
+}
+
 const ADAPTERS = {
   nights: {
     property(db, scope) {
@@ -151,7 +156,7 @@ const ADAPTERS = {
       if (ref.kind === 'option') {
         const row = settingsProviderModel.findOptionPriceWithFreeUnits(db, ref.id, propertyId)
           || settingsProviderModel.findOptionPrice(db, ref.id, propertyId);
-        return row ? { ...(row.byMoment ? {} : { price: row.price }), freeUnits: row.freeUnits } : undefined;
+        return optionOverrideValues(row);
       }
       if (ref.kind === 'resource') {
         const row = settingsProviderModel.findResourcePriceWithFreeMinutes(db, ref.id, propertyId);
@@ -231,4 +236,4 @@ function create(db, { extra = {} } = {}) {
   return { for: forComponent, validate, schemaOf };
 }
 
-module.exports = { create, prepared, SCHEMAS };
+module.exports = { create, prepared, optionOverrideValues, SCHEMAS };

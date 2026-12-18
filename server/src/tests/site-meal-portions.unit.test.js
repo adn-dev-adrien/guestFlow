@@ -343,13 +343,7 @@ function bookingBody(over = {}) {
   };
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200, body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(payload) { this.body = payload; return this; },
-  };
-}
+const { fakeRes } = require('./fakeRes');
 
 test('booking request: portions over the cap are refused, never quietly lowered', { skip: skipWithout(['website-booking']) }, () => {
   const captures = {};

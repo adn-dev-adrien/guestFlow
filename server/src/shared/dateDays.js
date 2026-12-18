@@ -32,4 +32,11 @@ function addDaysToIsoDate(isoDate, daysDelta) {
   return formatDate(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
-module.exports = { addDays, addMonthsIso, addDaysToIsoDate, formatDate };
+/** Whole nights between two ISO dates (UTC midnight diff, never negative); 0 when either is missing or invalid. */
+function nightsBetween(startDate, endDate) {
+  const ms = new Date(`${endDate}T00:00:00Z`) - new Date(`${startDate}T00:00:00Z`);
+  if (Number.isNaN(ms)) return 0;
+  return Math.max(0, Math.round(ms / 86400000));
+}
+
+module.exports = { addDays, addMonthsIso, addDaysToIsoDate, formatDate, nightsBetween };

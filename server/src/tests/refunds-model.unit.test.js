@@ -129,14 +129,7 @@ function stubbedController(overrides = {}) {
   return { db, model, controller };
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200,
-    body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(payload) { this.body = payload; return this; },
-  };
-}
+const { fakeRes } = require('./fakeRes');
 
 const todayIso = () => localTodayIso();
 

@@ -10,7 +10,10 @@ import {
 import { draftsFromBlocks } from '../../utils/stayComposition';
 import { buildGridFromStored as buildCardGridFromStored } from '../../utils/cardOccurrences';
 import { isQuotableStay } from '../../utils/stayDates';
-import { EMPTY_REFUND_REGISTER, STALE_LOAD, largestProperty, markMissingLookup, parseCustomPrice } from './reservationPageHelpers';
+import { EMPTY_REFUND_REGISTER, STALE_LOAD, UNPAID_STAY_FORM_FIELDS, largestProperty, markMissingLookup, parseCustomPrice } from './reservationPageHelpers';
+
+// A request started now whose answer is read later: a failure before that read is not an unhandled rejection.
+const startEarly = (promise) => { promise.catch(() => {}); return promise; };
 
 // The initial load of the fiche and the availability readers.
 export function useFicheLoad(ctx) {
@@ -34,37 +37,50 @@ export function useFicheLoad(ctx) {
   } = ctx;
 
   // ==================== DATA LOADING FUNCTIONS ====================
-  const loadResourcesAvailability = async (startDate, endDate, propertyId, excludeReservationId = null) => {
+  // The requests are started apart from their application so a load can overlap them with the property read
+  // and still apply every answer in the same order (`read` is the promise a caller started early).
+  const requestResources = (startDate, endDate, propertyId, excludeReservationId = null) => startEarly(catalogueApi.getResourcesAvailability({
+    propertyId,
+    startDate,
+    endDate,
+    ...(excludeReservationId ? { excludeReservationId } : {}),
+  }));
+
+  const requestBabyBeds = (startDate, endDate, propertyId, excludeReservationId = null) => startEarly(catalogueApi.getBabyBedAvailability({
+    propertyId,
+    startDate,
+    endDate,
+    ...(excludeReservationId ? { excludeReservationId } : {}),
+  }));
+
+  const requestAvailability = (startDate, endDate, propertyId, excludeReservationId = null) => (propertyId && startDate && endDate
+    ? {
+      resources: requestResources(startDate, endDate, propertyId, excludeReservationId),
+      babyBeds: requestBabyBeds(startDate, endDate, propertyId, excludeReservationId),
+    }
+    : {});
+
+  const loadResourcesAvailability = async (startDate, endDate, propertyId, excludeReservationId = null, read = null) => {
     // No stay range yet (blank fiche, « Nouveau devis », a half-filled date pair): the availability
     // endpoint has nothing to answer, but the resources themselves are already known — they came with
     // the property context. Leave them alone instead of blanking the Ressources block; the refinement
     // (« déjà réservée », remaining quantity) lands as soon as both dates are set.
     const current = beginResourcesRequest();
     if (!propertyId || !startDate || !endDate) return;
-    const resources = await catalogueApi.getResourcesAvailability({
-      propertyId,
-      startDate,
-      endDate,
-      ...(excludeReservationId ? { excludeReservationId } : {}),
-    });
+    const resources = await (read || requestResources(startDate, endDate, propertyId, excludeReservationId));
     if (!current()) return;
     availabilityKey.current = [propertyId, startDate, endDate, excludeReservationId || ''].join('|');
     setAvailableResources(resources);
   };
 
-  const loadBabyBedAvailability = async (startDate, endDate, propertyId, excludeReservationId = null) => {
+  const loadBabyBedAvailability = async (startDate, endDate, propertyId, excludeReservationId = null, read = null) => {
     const current = beginBabyBedRequest();
     if (!propertyId || !startDate || !endDate) {
       babyBedKey.current = '';
       setBabyBedAvailability({ totalQuantity: 0, reserved: 0, available: null });
       return;
     }
-    const data = await catalogueApi.getBabyBedAvailability({
-      propertyId,
-      startDate,
-      endDate,
-      ...(excludeReservationId ? { excludeReservationId } : {}),
-    });
+    const data = await (read || requestBabyBeds(startDate, endDate, propertyId, excludeReservationId));
     if (!current()) return;
     babyBedKey.current = [propertyId, startDate, endDate, excludeReservationId || ''].join('|');
     setBabyBedAvailability(data || { totalQuantity: 0, reserved: 0, available: 0 });
@@ -101,6 +117,10 @@ export function useFicheLoad(ctx) {
         resnapshotAfterQuoteRef.current = null;
         setNotFound(false);
         arrivalToCompleteRef.current = '';
+        // The stay read does not depend on the properties: it travels with them, and is read where it always was.
+        const stayRead = prefillDevis?.form ? null
+          : reservationId ? startEarly(reservationsApi.getReservation(reservationId).catch(markMissingLookup))
+            : editingDevisId ? startEarly(devisApi.getDevisById(editingDevisId).catch(markMissingLookup)) : null;
         const props = current(await catalogueApi.getProperties());
         setProperties(props);
 
@@ -121,9 +141,10 @@ export function useFicheLoad(ctx) {
         if (prefillDevis?.form) {
           const prefillPropertyId = Number(prefillDevis.propertyId || prefillDevis.form.propertyId || 0) || null;
           if (prefillPropertyId) {
+            const occupancyRead = startEarly(reservationsApi.getReservations({ propertyId: prefillPropertyId, view: 'occupancy' }));
             current(await loadPropertyContext(prefillPropertyId, props, isCurrentLoad));
 
-            const allRes = current(await reservationsApi.getReservations({ propertyId: prefillPropertyId, view: 'occupancy' }));
+            const allRes = current(await occupancyRead);
             setReservations(allRes || []);
             setExcludeReservationIdForDevis(null);
           }
@@ -145,7 +166,7 @@ export function useFicheLoad(ctx) {
         
         // Load reservation details if editing
         if (reservationId) {
-          const res = current(await reservationsApi.getReservation(reservationId).catch(markMissingLookup));
+          const res = current(await stayRead);
           loadedUpdatedAtRef.current = res.updatedAt || null;
           setDatesTaken(res.datesTaken || null);
           setExistingReservationLocked(Boolean(res.editLock?.locked));
@@ -153,12 +174,14 @@ export function useFicheLoad(ctx) {
           setRefundedLoweredKeys(new Set((res.refundedLoweredLines || []).map((line) => line.key)));
           setStoredSaleDetail(res.saleDetail || null);
           if (!quiet) setPastUnlocked(false);
+          const occupancyRead = startEarly(reservationsApi.getReservations({ propertyId: res.propertyId, view: 'occupancy' }));
+          const availabilityReads = requestAvailability(res.startDate, res.endDate, res.propertyId, res.id);
           const loaded = current(await loadPropertyContext(res.propertyId, props, isCurrentLoad));
           const catalogueOptions = addFrozenOptions(loaded.options, res.frozenOptions);
           setFrozenResources(Array.isArray(res.frozenResources) ? res.frozenResources : []);
 
           // Load all reservations for this property to check conflicts
-          const allRes = current(await reservationsApi.getReservations({ propertyId: res.propertyId, view: 'occupancy' }));
+          const allRes = current(await occupancyRead);
           setReservations(allRes);
           setExcludeReservationIdForDevis(null);
 
@@ -315,18 +338,20 @@ export function useFicheLoad(ctx) {
           frozenResourceUnitByQuantityRef.current = frozenUnitPrices(res.resources, 'resourceId');
 
           // Load resources
-          current(await loadResourcesAvailability(res.startDate, res.endDate, res.propertyId, res.id));
-          current(await loadBabyBedAvailability(res.startDate, res.endDate, res.propertyId, res.id));
+          current(await loadResourcesAvailability(res.startDate, res.endDate, res.propertyId, res.id, availabilityReads.resources));
+          current(await loadBabyBedAvailability(res.startDate, res.endDate, res.propertyId, res.id, availabilityReads.babyBeds));
         } else if (editingDevisId) {
-          const devis = current(await devisApi.getDevisById(editingDevisId).catch(markMissingLookup));
+          const devis = current(await stayRead);
           loadedUpdatedAtRef.current = devis.updatedAt || null;
           setCgvBlock(devis.cgv || null);
           setOnlinePayment(devis.onlinePayment || null);
+          const occupancyRead = startEarly(reservationsApi.getReservations({ propertyId: devis.propertyId, view: 'occupancy' }));
+          const availabilityReads = requestAvailability(devis.startDate, devis.endDate, devis.propertyId, null);
           const loaded = current(await loadPropertyContext(devis.propertyId, props, isCurrentLoad));
           const catalogueOptions = addFrozenOptions(loaded.options, devis.frozenOptions);
           setFrozenResources(Array.isArray(devis.frozenResources) ? devis.frozenResources : []);
 
-          const allRes = current(await reservationsApi.getReservations({ propertyId: devis.propertyId, view: 'occupancy' }));
+          const allRes = current(await occupancyRead);
           setReservations(allRes || []);
 
           // Exclude the reservation that matches this devis' dates (if it was transformed into a reservation)
@@ -388,32 +413,7 @@ export function useFicheLoad(ctx) {
             // specs/payments/quote-installments-switch.md — the devis's own switch (null follows the general setting) and count (null = 3).
             quoteInstallmentsOffered: devis.quoteInstallmentsOffered ?? null,
             quoteInstallmentsCount: devis.quoteInstallmentsCount ?? null,
-            depositPaid: false,
-            depositPaidDate: '',
-            balancePaid: false,
-            balancePaidDate: '',
-            complementPaid: false,
-            complementPaidDate: '',
-            complementPaidCash: false,
-            endOfStayComplementAmount: 0,
-            endOfStayComplementPaid: false,
-            endOfStayComplementPaidDate: '',
-            endOfStayComplementPaidCash: false,
-            endOfStayComplementDetail: null,
-            midStaySettledNotes: null,
-            arrivalPayment: null,
-            complementDeferredToCheckout: false,
-            checkoutComplement: null,
-            complementAmountOverride: '',
-            endOfStayComplementAmountOverride: '',
-            endOfStayComplementAmountAuto: 0,
-            complementAdjustment: null,
-            platformCommissionAmount: '',
-            acompteCommissionAmount: '',
-            platformGrossAmount: '',
-            platformPayoutAmount: '',
-            platformTouristTaxAmount: '',
-            platformOptionsAmount: '',
+            ...UNPAID_STAY_FORM_FIELDS,
             touristTaxInComplement: Boolean(devis.touristTaxInComplement),
             autoOptionsInComplement: (devis.options || [])
               .filter((o) => !o.isCustom && Number(o.autoEnabled || 0) === 1 && Number(o.inComplement || 0) === 1)
@@ -448,8 +448,8 @@ export function useFicheLoad(ctx) {
             endDate: devis.endDate,
           };
 
-          current(await loadResourcesAvailability(devis.startDate, devis.endDate, devis.propertyId, null));
-          current(await loadBabyBedAvailability(devis.startDate, devis.endDate, devis.propertyId, null));
+          current(await loadResourcesAvailability(devis.startDate, devis.endDate, devis.propertyId, null, availabilityReads.resources));
+          current(await loadBabyBedAvailability(devis.startDate, devis.endDate, devis.propertyId, null, availabilityReads.babyBeds));
         } else if (initialPropId) {
           // A brand-new booking — reservation OR devis. One branch for the three entry points
           // (specs/devis/devis-extras-parity-and-price-lock.md §3 rule 2): the calendar (propertyId +
@@ -457,8 +457,11 @@ export function useFicheLoad(ctx) {
           // (« Nouvelle réservation », « Nouveau devis »). Whatever the URL carries, the logement's
           // context — catalogue, categories, resources, defaults, caution, horaires — is loaded the
           // same way; only the pricing quote needs a complete stay range.
-          const { property: prop } = current(await loadPropertyContext(initialPropId, props, isCurrentLoad));
           const hasStayRange = isQuotableStay(startDate, endDate, { today: windowToday });
+          const occupancyRead = startEarly(reservationsApi.getReservations({ propertyId: initialPropId, view: 'occupancy' }));
+          // A URL range the fiche refuses (rules 12-13) is asked for nothing: its departure is dropped.
+          const availabilityReads = requestAvailability(startDate, hasStayRange ? endDate : '', initialPropId);
+          const { property: prop } = current(await loadPropertyContext(initialPropId, props, isCurrentLoad));
           // specs/reservations/multi-property-stays.md rule 34 — a new devis opens on today's arrival; a lone arrival gets its departure from rule 24.
           const arrival = startDate || (isDevisMode ? windowToday : '');
           arrivalToCompleteRef.current = arrival && !hasStayRange ? arrival : '';
@@ -487,7 +490,7 @@ export function useFicheLoad(ctx) {
             applyQuoteMinNights(calc);
           }
 
-          const allRes = current(await reservationsApi.getReservations({ propertyId: initialPropId, view: 'occupancy' }));
+          const allRes = current(await occupancyRead);
           setReservations(allRes);
           setExcludeReservationIdForDevis(null);
 
@@ -531,37 +534,12 @@ export function useFicheLoad(ctx) {
             startDate: arrival,
             endDate: hasStayRange ? endDate : '',
             propertyId: initialPropId,
-            depositPaid: false,
-            depositPaidDate: '',
-            balancePaid: false,
-            balancePaidDate: '',
-            complementPaid: false,
-            complementPaidDate: '',
-            complementPaidCash: false,
-            endOfStayComplementAmount: 0,
-            endOfStayComplementPaid: false,
-            endOfStayComplementPaidDate: '',
-            endOfStayComplementPaidCash: false,
-            endOfStayComplementDetail: null,
-            midStaySettledNotes: null,
-            arrivalPayment: null,
-            complementDeferredToCheckout: false,
-            checkoutComplement: null,
-            complementAmountOverride: '',
-            endOfStayComplementAmountOverride: '',
-            endOfStayComplementAmountAuto: 0,
-            complementAdjustment: null,
-            platformCommissionAmount: '',
-            acompteCommissionAmount: '',
-            platformGrossAmount: '',
-            platformPayoutAmount: '',
-            platformTouristTaxAmount: '',
-            platformOptionsAmount: '',
+            ...UNPAID_STAY_FORM_FIELDS,
           });
 
           // A URL range the fiche refuses (rules 12-13) is asked for nothing: its departure is dropped above.
-          current(await loadResourcesAvailability(startDate, hasStayRange ? endDate : '', initialPropId));
-          current(await loadBabyBedAvailability(startDate, hasStayRange ? endDate : '', initialPropId));
+          current(await loadResourcesAvailability(startDate, hasStayRange ? endDate : '', initialPropId, null, availabilityReads.resources));
+          current(await loadBabyBedAvailability(startDate, hasStayRange ? endDate : '', initialPropId, null, availabilityReads.babyBeds));
           // §3.7 — pre-populate selectedOptions with the property's defaults (linen options
           // typically). Soft-fail; awaiting so the form is consistent before the user can interact.
           // A fiche opened to compose the stay takes each property's defaults from the composition, never the first property's (multi-property-stays rule 17).

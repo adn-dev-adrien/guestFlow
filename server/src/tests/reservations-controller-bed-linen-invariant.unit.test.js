@@ -30,13 +30,7 @@ function withMocks(modules, fn) {
   }
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200, body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(body) { this.body = body; return this; },
-  };
-}
+const { fakeRes } = require('./fakeRes');
 
 // `bedLinenFlaggedIds` = the set of option ids the test treats as `countsAsBedLinen = 1`.
 // The db mock's `prepare(...).get(...ids)` returns truthy when any of the ids passed are

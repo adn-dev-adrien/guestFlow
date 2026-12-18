@@ -17,13 +17,7 @@ function fakeModel(overrides = {}) {
   };
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200, body: undefined,
-    status(c) { this.statusCode = c; return this; },
-    json(p) { this.body = p; return this; },
-  };
-}
+const { fakeRes } = require('./fakeRes');
 
 test('create: missing name → 422', () => {
   const c = resourcesController.buildController(fakeModel());

@@ -29,9 +29,7 @@ function seed() {
   return db;
 }
 
-function fakeRes() {
-  return { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
-}
+const { fakeRes } = require('./fakeRes');
 
 // The options controller over a model bound to the suite's database.
 function controllerOn(model) {

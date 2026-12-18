@@ -116,13 +116,14 @@ function list(req, res) {
   const { propertyId, clientId, from, to } = scalarQuery(req.query);
   // specs/design-system/ui-review-2026-10-19-operations.md rule 15 — the display name the calendar prints.
   // specs/reservations/domain-privatization.md rule 23 — a privatization lists « Domaine entier » as its property.
-  const rows = withComposedPropertyLabel(db, model.list({ propertyId, clientId, from, to }))
+  const occupancyOnly = req.query.view === 'occupancy' && !isReceptionOnly(req.user);
+  const rows = withComposedPropertyLabel(db, model.list({ propertyId, clientId, from, to, occupancyOnly }))
     .map((row) => ({ ...row, platformDisplay: platformDisplay(row.platform) }));
   if (isReceptionOnly(req.user)) return res.json(toReceptionReservationList(rows));
   // `?view=occupancy` — the fiche's conflict checks and mini planning read nine fields of each stay of
   // the property, not the whole row (specs/tech/inte-performance.md rule 20).
   // A privatization's non-lead properties are held for its nights (domain-privatization rule 12): the hint sees them.
-  if (req.query.view === 'occupancy') return res.json([...rows.map(toOccupancyRow), ...heldOccupancyRows(db, { propertyId, from, to })]);
+  if (occupancyOnly) return res.json([...rows.map(toOccupancyRow), ...heldOccupancyRows(db, { propertyId, from, to })]);
   return res.json(rows);
 }
 // Live "jump to a reservation" search (specs/reservations/reservation-number-and-search.md §3). Matching + shaping

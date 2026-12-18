@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import 'dayjs/locale/fr';
+import { localIsoToday } from '../utils/isoDay';
 import { Box, Typography, Button, FormControl, InputLabel, Select, MenuItem, Alert, FormControlLabel, Switch, useMediaQuery, useTheme } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DateRangeIcon from '@mui/icons-material/DateRange';
@@ -25,7 +26,7 @@ import SeasonsCalendarSection from './propertyPricingSeasons/SeasonsCalendarSect
 import SeasonsListCard from './propertyPricingSeasons/SeasonsListCard';
 import SeasonFormDialog from './propertyPricingSeasons/SeasonFormDialog';
 import AssignSeasonDialog from './propertyPricingSeasons/AssignSeasonDialog';
-import { DEFAULT_COLORS, toIsoDate, parseTiers, parseDateRanges, getSortedDateRanges, upcomingRangesFrom, parseDecimalInput } from './propertyPricingSeasons/seasonsPageParts';
+import { DEFAULT_COLORS, parseTiers, parseDateRanges, getSortedDateRanges, upcomingRangesFrom, parseDecimalInput } from './propertyPricingSeasons/seasonsPageParts';
 
 export default function PropertyPricingSeasonsPage() {
   const { id } = useParams();
@@ -152,7 +153,7 @@ export default function PropertyPricingSeasonsPage() {
 
   const seasons = property?.pricingRules || [];
   // Computed once per render: today in ISO, and the per-season upcoming ranges the table shows.
-  const todayIso = toIsoDate(new Date());
+  const todayIso = localIsoToday();
   const upcomingRanges = useCallback(
     (season) => upcomingRangesFrom(season.dateRangesVisible || season.dateRanges, todayIso),
     [todayIso]

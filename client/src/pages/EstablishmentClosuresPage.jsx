@@ -11,6 +11,7 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { frFR } from '@mui/x-date-pickers/locales';
 import dayjs from 'dayjs';
+import 'dayjs/locale/fr';
 import { useNavigate } from 'react-router';
 import PageActionBar from '../components/PageActionBar';
 import TableCard from '../components/TableCard';

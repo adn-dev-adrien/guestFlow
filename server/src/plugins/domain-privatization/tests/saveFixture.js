@@ -49,9 +49,7 @@ const body = (extra = {}) => ({
 
 const rowsOf = (table, id) => db.prepare(`SELECT * FROM ${table} WHERE reservationId = ?`).all(Number(id));
 
-function fakeRes() {
-  return { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
-}
+const { fakeRes } = require('../../../tests/fakeRes');
 
 module.exports = {
   db, ID, inDays, FULL, body, rowsOf, install, setSetting, fakeRes, registry, createContext,

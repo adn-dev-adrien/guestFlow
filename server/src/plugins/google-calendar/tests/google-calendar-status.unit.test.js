@@ -7,14 +7,7 @@ process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || c
 const controller = require('../controller');
 const { buildController, STATUS_LABELS, computeStatusKey, formatLastSyncLabel } = controller;
 
-function fakeRes() {
-  return {
-    statusCode: 200,
-    body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(body) { this.body = body; return this; },
-  };
-}
+const { fakeRes } = require('../../../tests/fakeRes');
 
 function makeDeps({ oauthConfigured = true, googleStatus }) {
   return {

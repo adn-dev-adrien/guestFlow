@@ -248,7 +248,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
     const today = core.todayIso();
     const startDate = startDateOf(today);
     const cfg = matcherSettings();
-    const netOf = (c) => c - Math.round(c * (Number(cfg.acquiringFee.percent) || 0) / 100) - (Number(cfg.acquiringFee.fixedCents) || 0);
+    const netOf = netOfFor(cfg);
 
     const bankAccountId = settings.get('reconciliationBankAccountId');
     const txRows = bankAccountId ? transactions.listForAccount(bankAccountId) : [];
@@ -810,7 +810,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
     const notWritten = [];
     const handledRows = new Set();
     const cfg = matcherSettings();
-    const netOf = (c) => c - Math.round(c * (Number(cfg.acquiringFee.percent) || 0) / 100) - (Number(cfg.acquiringFee.fixedCents) || 0);
+    const netOf = netOfFor(cfg);
     try {
       db.transaction(() => {
         // Rule 10 — the Mollie payment this link records is stored with it: both or neither.
@@ -1076,7 +1076,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
       const now = Date.now();
       if (now - lastAttemptAt < MIN_READ_GAP_MS) return { status: 429, body: { error: 'Lecture trop rapprochée : réessayer dans une minute.', code: 'READ_TOO_SOON' } };
       lastAttemptAt = now;
-      compute();
+      startDateOf(core.todayIso());
       const result = await read();
       if (result && result.ok) { freshenSplitsNow(); await syncMollie(); afterRead(); }
       return this.list({ view, filter });

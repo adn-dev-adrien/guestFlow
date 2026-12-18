@@ -28,6 +28,7 @@
  *   countOpenPaymentLinks() / countPendingDeactivations() / countPendingLastLooks() / countUpcomingPrivatizations() / countOnlyRoleUsers(role) → blocker counts (rule 8)
  */
 
+const { exportDefaultModel } = require('../../../shared/exportDefaultModel');
 function buildModel(database) {
   const COLUMNS = `id, enabled, source, version, manifest, pinned_sha256 AS pinnedSha256,
     previous_version AS previousVersion, previous_source AS previousSource, previous_sha256 AS previousSha256,
@@ -141,13 +142,4 @@ function buildModel(database) {
   };
 }
 
-const defaultModel = (() => {
-  try { return buildModel(require('../../../database')); } catch { return null; }
-})();
-
-if (defaultModel) {
-  defaultModel.buildModel = buildModel;
-  module.exports = defaultModel;
-} else {
-  module.exports = { buildModel };
-}
+exportDefaultModel(module, buildModel, () => require('../../../database'));

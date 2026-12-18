@@ -24,18 +24,8 @@ const { saleChannel } = require('../../catalogue/utils/saleChannel');
 const { platformDisplay } = require('../../catalogue/utils/platformDisplay');
 const { localIsoDate, localHourMinute } = require('../../../shared/localDate');
 const { METHODS: TENDER_METHODS, PREPAID, lineLabel, targetFigures, currentCentsOf } = require('../../pricing/utils/paymentTenders');
-const { roundedToCents: cents } = require('../../../shared/money');
+const { roundedToCents: cents, frenchEuros: formatEuros } = require('../../../shared/money');
 const { netOfCommission, storedNet } = require('../../pricing/utils/pricing/platformPayment');
-
-const NBSP = ' ';
-
-/** « 1 234,56 € » — non-breaking, so an amount never wraps. */
-function formatEuros(amount) {
-  const n = round2(amount);
-  const sign = n < 0 ? '−' : '';
-  const [int, dec] = Math.abs(n).toFixed(2).split('.');
-  return `${sign}${int.replace(/\B(?=(\d{3})+(?!\d))/g, NBSP)},${dec}${NBSP}€`;
-}
 
 const isoDay = (v) => {
   const s = String(v == null ? '' : v).slice(0, 10);

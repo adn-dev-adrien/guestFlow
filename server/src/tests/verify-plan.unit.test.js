@@ -9,7 +9,7 @@ const ROOT = path.resolve(__dirname, '..', '..', '..');
 const load = () => import(pathToFileURL(path.join(ROOT, 'scripts', 'verify.mjs')).href);
 const plan = async (extra = {}) => {
   const { buildVerifyPlan } = await load();
-  return buildVerifyPlan({ base: 'origin/master', changed: [], metaTests: ['server/src/tests/a.unit.test.js'], ...extra });
+  return buildVerifyPlan({ base: 'origin/master', changed: [], ...extra });
 };
 
 // specs/tech/ci-lite-local-proof.md rule 1
@@ -32,6 +32,12 @@ test('ci-lite-local-proof rule 1: the plan runs prepush\'s steps first, then eve
   }
   assert.equal(at(/^E2E production build/), names.length - 1);
   assert.equal(steps.filter((s) => s.e2e).length, 3, 'smoke, bare, production build: prepush\'s touched-spec step is replaced, not duplicated');
+});
+
+// specs/tech/ci-lite-local-proof.md rule 1
+test('ci-lite-local-proof rule 1: no meta-test or touched-plugin step, the full server suite runs those files', async () => {
+  const names = (await plan({ changed: ['scripts/verify.mjs', 'server/src/plugins/x/index.js'] })).map((s) => s.name);
+  assert.deepEqual(names.filter((n) => /^meta tests|^tests of the touched plugins/.test(n)), []);
 });
 
 // specs/tech/ci-lite-local-proof.md rule 1
@@ -75,6 +81,16 @@ test('ci-lite-local-proof rule 2: without --full-e2e, pull request or not → sm
   const prod = await e2e(['scripts/build-plugin-packages.mjs']);
   assert.match(prod['E2E production build'].cmd, /npm run test:e2e:prod$/);
   assert.equal(prod['E2E bare install'].noop, true);
+});
+
+// specs/tech/ci-lite-local-proof.md rule 2
+test('ci-lite-local-proof rule 2: an added E2E spec runs in its burn-in only, a modified one stays in the smoke step', async () => {
+  const changed = ['e2e/specs/a/new.spec.js', 'e2e/specs/a/old.spec.js'];
+  const steps = await plan({ changed, added: ['e2e/specs/a/new.spec.js'] });
+  assert.equal(steps.find((s) => /^E2E smoke/.test(s.name)).cmd, 'node e2e/wipe-db.js && npx playwright test e2e/specs/a/old.spec.js');
+  assert.ok(steps.some((s) => /^burn-in of the added E2E specs/.test(s.name)));
+  const onlyAdded = await plan({ changed: [changed[0]], added: [changed[0]] });
+  assert.equal(onlyAdded.find((s) => /^E2E smoke/.test(s.name)).noop, true);
 });
 
 // specs/tech/ci-lite-local-proof.md rule 2

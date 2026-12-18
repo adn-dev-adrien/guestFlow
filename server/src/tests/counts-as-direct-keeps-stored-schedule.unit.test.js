@@ -46,9 +46,7 @@ test('a new stay on the channel takes the direct acompte', () => {
 });
 
 // The save of a past fiche: the real engine (on the fixture database), the real past-reservation lock.
-function fakeRes() {
-  return { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
-}
+const { fakeRes } = require('./fakeRes');
 function withMocks(modules, fn) {
   const orig = Module.prototype.require;
   Module.prototype.require = function patched(id) {

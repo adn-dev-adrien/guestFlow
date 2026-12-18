@@ -36,9 +36,7 @@ const historyOf = (id) => db.prepare('SELECT eventType, changedFields FROM reser
 const ids = (list) => list.map((s) => s.id).sort((a, b) => a - b);
 const rm = reservationsModel.create(db);
 
-function fakeRes() {
-  return { statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
-}
+const { fakeRes } = require('./fakeRes');
 const restore = (id, user = { id: 1, email: 'admin@example.com', roles: ['admin'] }) => {
   const res = fakeRes();
   reservationsController.restoreSuperseded({ params: { id: String(id) }, user }, res);

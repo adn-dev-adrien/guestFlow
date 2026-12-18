@@ -10,15 +10,10 @@ const {
   midStayNotesTotal, refundsBook, arrivalPaymentAdjustment, platformPenalty, splitAdjustment, soldeCommissionOnBooks,
 } = require('../../pricing/utils/reservationSettlement');
 const fiscalYearUtil = require('../utils/fiscalYear');
+const { nightsBetween } = require('../../../shared/dateDays');
 
 function todayIso() {
   return localTodayIso();
-}
-
-function nightsBetween(startDate, endDate) {
-  const ms = new Date(`${endDate}T00:00:00Z`) - new Date(`${startDate}T00:00:00Z`);
-  if (Number.isNaN(ms)) return 0;
-  return Math.max(0, Math.round(ms / 86400000));
 }
 
 // specs/accounting/finance-overview-rework.md §3.1 + specs/platforms/fiche-total-sejour-net-of-commission.md — the « total de

@@ -31,14 +31,7 @@ function makeFake({
   return { breakfastModel, settingsModel, laundryModel, laundryTripSkipsModel, linenInventoryModel, calls };
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200,
-    body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(body) { this.body = body; return this; },
-  };
-}
+const { fakeRes } = require('./fakeRes');
 
 test('breakfastSummary: 200 + payload shape `{ breakfastByDate }` on valid from/to', () => {
   const payload = {

@@ -16,13 +16,7 @@ test.afterEach(() => registry.reset());
 const BATH = { id: 2, name: 'Bain nordique', priceType: 'per_hour' };
 const BED = { id: 1, name: 'Lit bébé', priceType: 'per_stay' };
 
-function fakeRes() {
-  return {
-    statusCode: 200, body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(body) { this.body = body; return this; },
-  };
-}
+const { fakeRes } = require('./fakeRes');
 
 test('rule 18: the lists hide the resources sold by the hour while the plugin is off', { skip: skipWithout(['hourly-resources']) }, () => {
   withdrawHourlyResources();

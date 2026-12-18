@@ -59,6 +59,7 @@
 const { LINK_REASONS: { VALIDITY } } = require('../../../shared/paymentLinks');
 const { parseTimestampMs, knownExpiryMs } = require('../../../shared/linkTimestamps');
 const { lapsesAtArrival } = require('../utils/paymentLinkArrival');
+const { exportDefaultModel } = require('../../../shared/exportDefaultModel');
 
 const VALID_TYPES = new Set(['deposit', 'balance', 'full', 'complement', 'installment', 'installment-deposit']);
 const VALID_STATUSES = new Set(['open', 'paid', 'expired', 'cancelled']);
@@ -628,19 +629,4 @@ function retireOpenLinkAsSettled(database, remoteCancelPendingAt, id) {
   return database.prepare("UPDATE payment_links SET status = 'cancelled', remoteCancelPendingAt = ?, cancelReason = 'settled' WHERE id = ? AND status = 'open'").run(remoteCancelPendingAt, id).changes;
 }
 
-const defaultModel = (() => {
-  try {
-    return buildModel(require('../../../database'));
-  } catch {
-    return null;
-  }
-})();
-
-const statics = { buildModel, stampNoticeJudged, retireOpenLinkAsAmountChanged, retireOpenLinkAsSettled, resolvePollCadence, isPollDue, knownExpiryMs, parseTimestampMs, POLL_CADENCE_DEFAULTS };
-
-if (defaultModel) {
-  Object.assign(defaultModel, statics);
-  module.exports = defaultModel;
-} else {
-  module.exports = statics;
-}
+exportDefaultModel(module, buildModel, () => require('../../../database'), { stampNoticeJudged, retireOpenLinkAsAmountChanged, retireOpenLinkAsSettled, resolvePollCadence, isPollDue, knownExpiryMs, parseTimestampMs, POLL_CADENCE_DEFAULTS });

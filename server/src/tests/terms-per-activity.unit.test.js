@@ -82,11 +82,7 @@ test('the admin overview, save and publish take the activity; an unknown one is 
   assert.equal(list.body.activities[1].label, 'Bain nordique et activités');
 });
 
-function fakeRes() {
-  return {
-    statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(payload) { this.body = payload; return this; },
-  };
-}
+const { fakeRes } = require('./fakeRes');
 
 test('the public read takes ?activity=, the lodging by default', needsWebsite, () => {
   const model = require('../domains/settings/models/termsModel');

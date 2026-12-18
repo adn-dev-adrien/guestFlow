@@ -11,9 +11,7 @@ const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 
 const ZEROS = { singleBeds: 0, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0 };
 
-function fakeRes() {
-  return { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
-}
+const { fakeRes } = require('../../../tests/fakeRes');
 
 // Minimal in-memory stub mirroring the real model's set/listAll contract (clamp + all-zero delete).
 function stubModel() {

@@ -10,6 +10,7 @@
 
 const financeWrites = require('../../reservations/models/financeWritesModel');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
+const { exportDefaultModel } = require('../../../shared/exportDefaultModel');
 
 function buildModel(database) {
   const syncTotal = (reservationId) => {
@@ -61,17 +62,4 @@ function buildModel(database) {
   };
 }
 
-const defaultModel = (() => {
-  try {
-    return buildModel(require('../../../database'));
-  } catch {
-    return null;
-  }
-})();
-
-if (defaultModel) {
-  defaultModel.buildModel = buildModel;
-  module.exports = defaultModel;
-} else {
-  module.exports = { buildModel };
-}
+exportDefaultModel(module, buildModel, () => require('../../../database'));

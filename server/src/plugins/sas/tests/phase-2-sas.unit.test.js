@@ -27,13 +27,7 @@ function useLive(...ids) {
   ids.forEach((id) => live.add(id));
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200, body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(body) { this.body = body; return this; },
-  };
-}
+const { fakeRes } = require('../../../tests/fakeRes');
 
 // The core modules the controllers bind when they load, replaced for the duration of the load.
 function withMocks(modules, fn) {

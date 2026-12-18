@@ -8,6 +8,7 @@
  * Exports a default model bound to the production DB + a `buildModel(db)` factory for tests.
  */
 
+const { exportDefaultModel } = require('../../../shared/exportDefaultModel');
 // SAS-linked rows that must always exist (re-seeded on save so the SAS link can't break). The
 // extinguisher-condition tariffs (specs/options/extinguisher-seal-and-repair-amounts.md §3.2): « Plomb
 // manquant » + « Utilisation », billed per-quantity at departure.
@@ -77,13 +78,4 @@ function buildModel(database) {
   return { list, replaceAll, ensureProtected, EXTINGUISHER_KEY, PROTECTED_REPAIRS };
 }
 
-const defaultModel = (() => {
-  try { return buildModel(require('../../../database')); } catch { return null; }
-})();
-
-if (defaultModel) {
-  defaultModel.buildModel = buildModel;
-  module.exports = defaultModel;
-} else {
-  module.exports = { buildModel, EXTINGUISHER_KEY };
-}
+exportDefaultModel(module, buildModel, () => require('../../../database'), { EXTINGUISHER_KEY });

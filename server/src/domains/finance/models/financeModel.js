@@ -193,8 +193,9 @@ function createFinanceModel(database) {
       // regime in force is: a view of « Sans TVA » stays alone drops them.
       const inForceVat = vatRegimeModel.inForceBlock(database);
       let showHt = !inForceVat || inForceVat.regime === 'subject';
+      const vatPeriods = vatRegimeModel.listPeriods(database);
       const vatOf = (r) => {
-        const regime = vatRegimeModel.forRow(database, r);
+        const regime = vatRegimeModel.forRow(database, r, vatPeriods);
         if (regime.regime === 'subject') showHt = true;
         return regime.rate;
       };
@@ -304,7 +305,8 @@ function createFinanceModel(database) {
       let revenueTotalNights = 0;
       const enriched = reservations.map((r) => {
         const stay = totalSejour(r);
-        const stayHt = htOf(r, stay, vatOf(r));
+        const rate = vatOf(r);
+        const stayHt = htOf(r, stay, rate);
         const settled = isSettled(r);
         const collected = comptaCollected(r);
         const nights = nightsBetween(r.startDate, r.endDate);
@@ -312,7 +314,7 @@ function createFinanceModel(database) {
         revenueTotalHt += stayHt;
         revenueTotalNights += nights;
         totalCollected += collected;
-        const collectedHt = htOf(r, collected, vatOf(r));
+        const collectedHt = htOf(r, collected, rate);
         totalCollectedHt += collectedHt;
         const remainingHt = Math.max(0, stayHt - Math.max(0, collectedHt));
         htCollectedCapped += stayHt - remainingHt;

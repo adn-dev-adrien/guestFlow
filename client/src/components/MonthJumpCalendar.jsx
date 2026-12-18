@@ -19,6 +19,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Box, Button, Chip, IconButton, Typography } from '@mui/material';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import { localIsoToday } from '../utils/isoDay';
 
 const pad = (n) => String(n).padStart(2, '0');
 const isoOf = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
@@ -30,11 +31,6 @@ const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const LONG = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' });
 const SHORT = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
 const FULL_DAY = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-
-function todayIso() {
-  const now = new Date();
-  return isoOf(now.getFullYear(), now.getMonth(), now.getDate());
-}
 
 function monthsBetween(from, to) {
   const out = [];
@@ -48,7 +44,7 @@ const prefersReducedMotion = () => typeof window !== 'undefined' && typeof windo
 export default function MonthJumpCalendar({
   value, onChange, horizonUntil, isDayDisabled, onNextAvailable,
 }) {
-  const today = todayIso();
+  const today = localIsoToday();
   const start = parseMonth(today.slice(0, 7));
   const last = horizonUntil ? parseMonth(horizonUntil.slice(0, 7)) : null;
   const [shown, setShown] = useState(() => parseMonth((value || today).slice(0, 7)));

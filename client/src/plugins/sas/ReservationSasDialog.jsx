@@ -39,7 +39,6 @@ import renderSasStayLink from './renderSasStayLink';
 import renderSasStepContent from './renderSasStepContent';
 import renderSasActions from './renderSasActions';
 
-const round2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
 const REFRESH_FAILED = 'Données du sas non rechargées : les montants affichés peuvent être périmés.';
 
 // Mode accent colours for the header band + the big step icon (specs/sas/arrival-departure-sas.md §6

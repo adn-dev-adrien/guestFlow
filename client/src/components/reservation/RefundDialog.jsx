@@ -65,7 +65,6 @@ const FREE_LINE_BUCKETS = [
   { value: 'touristTax', label: 'Taxe de séjour' },
 ];
 
-const todayIso = () => localIsoToday();
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 // NaN when the text is not an amount, so an unreadable entry blocks the save instead of counting 0.
 const parseAmount = (text) => {
@@ -93,7 +92,7 @@ export default function RefundDialog({
   const [freeLines, setFreeLines] = useState([]);
   // The free lines the dialog opened on (rule 112): the cash-part announcement describes them, not what the operator typed since.
   const [openedLines, setOpenedLines] = useState([]);
-  const [refundDate, setRefundDate] = useState(todayIso());
+  const [refundDate, setRefundDate] = useState(localIsoToday());
   const [method, setMethod] = useState('transfer');
   const [providerRefundRef, setProviderRefundRef] = useState('');
   const [reason, setReason] = useState('');
@@ -110,7 +109,7 @@ export default function RefundDialog({
       : (overpaymentTtc > 0 ? [{ label: 'Trop-perçu', bucket: 'accommodation', amount: amountText(overpaymentTtc) }] : []);
     setFreeLines(opened);
     setOpenedLines(opened);
-    setRefundDate(todayIso());
+    setRefundDate(localIsoToday());
     setMethod(cashSplit.length > 0 ? 'internal' : defaultMethod);
     setReason('');
     setError('');
@@ -360,7 +359,7 @@ export default function RefundDialog({
               label="Date du remboursement"
               value={refundDate}
               onChange={(e) => setRefundDate(e.target.value)}
-              slotProps={{ htmlInput: { max: todayIso() } }}
+              slotProps={{ htmlInput: { max: localIsoToday() } }}
               size="small"
               sx={{ width: { xs: '100%', sm: 220 } }}
             />

@@ -44,9 +44,7 @@ const general = () => calendarModel.listRange({ from: FROM, to: '2026-12-31', to
 const forProperty = (propertyId) => calendarModel.listRange({ from: FROM, to: '2026-12-31', propertyId, today: TODAY });
 const ids = (list) => list.map((s) => s.id);
 
-function fakeRes() {
-  return { statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
-}
+const { fakeRes } = require('./fakeRes');
 const call = (query, user = { roles: ['admin'] }) => {
   const res = fakeRes();
   calendarController.range({ query, user }, res);

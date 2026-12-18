@@ -122,8 +122,7 @@ function periodForRow(db, row, periods = listPeriods(db)) {
 }
 
 /** Rule 8 — the regime and rate of one sale. `row` null: the regime in force today. */
-function forRow(db, row = null) {
-  const periods = listPeriods(db);
+function forRow(db, row = null, periods = listPeriods(db)) {
   if (!periods.length) return legacyRegime(db);
   return rules.toRegime(periodForRow(db, row, periods));
 }

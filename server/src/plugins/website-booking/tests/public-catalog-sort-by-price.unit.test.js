@@ -19,13 +19,7 @@ function withMocks(modules, fn) {
   try { return fn(); } finally { Module.prototype.require = origRequire; }
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200, body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(payload) { this.body = payload; return this; },
-  };
-}
+const { fakeRes } = require('../../../tests/fakeRes');
 
 // Existence check passes; models return DELIBERATELY UNSORTED rows so the test proves the controller
 // (not the model) imposes the price order.

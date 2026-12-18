@@ -6,6 +6,7 @@
  * Exports a default model bound to the production DB + a `buildModel(db)` factory for tests.
  */
 
+const { exportDefaultModel } = require('../../../shared/exportDefaultModel');
 const VALID_CATEGORIES = new Set(['bed', 'towel']);
 
 function buildModel(database) {
@@ -39,13 +40,4 @@ function buildModel(database) {
   return { list, replaceAll };
 }
 
-const defaultModel = (() => {
-  try { return buildModel(require('../../../database')); } catch { return null; }
-})();
-
-if (defaultModel) {
-  defaultModel.buildModel = buildModel;
-  module.exports = defaultModel;
-} else {
-  module.exports = { buildModel };
-}
+exportDefaultModel(module, buildModel, () => require('../../../database'));

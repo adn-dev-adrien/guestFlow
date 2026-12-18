@@ -24,14 +24,7 @@ function withMocks(modules, fn) {
   try { return fn(); } finally { Module.prototype.require = origRequire; }
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200,
-    body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(body) { this.body = body; return this; },
-  };
-}
+const { fakeRes } = require('./fakeRes');
 
 // Une réservation dont le solde et le complément de fin de séjour sont dus : la forme exacte de la
 // 22281 en production, celle qui a motivé la règle 2bis.

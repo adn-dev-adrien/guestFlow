@@ -12,9 +12,7 @@ const platformsModel = require('../domains/calendar/models/platformsModel');
 const propertiesModel = require('../domains/catalogue/models/propertiesModel');
 const platformsController = require('../domains/calendar/controllers/platformsController');
 
-function fakeRes() {
-  return { statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
-}
+const { fakeRes } = require('./fakeRes');
 const putColor = (key, color) => {
   const res = fakeRes();
   platformsController.setColor({ params: { key }, body: { color } }, res);

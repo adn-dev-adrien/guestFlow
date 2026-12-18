@@ -38,14 +38,7 @@ function addUser(db, id, roles, isActive = 1) {
   roles.forEach((role) => db.prepare('INSERT INTO user_roles (userId, role) VALUES (?, ?)').run(id, role));
 }
 
-function fakeRes() {
-  return {
-    statusCode: 200,
-    body: undefined,
-    status(code) { this.statusCode = code; return this; },
-    json(payload) { this.body = payload; return this; },
-  };
-}
+const { fakeRes } = require('./fakeRes');
 
 function setup() {
   const db = freshDb();

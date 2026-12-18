@@ -17,6 +17,7 @@
  */
 
 const { withComposedPropertyLabel } = require('../../catalogue/utils/stayComposers');
+const { exportDefaultModel } = require('../../../shared/exportDefaultModel');
 
 function buildModel(database) {
   // Bilingual columns (specs/emails/email-language-fr-en.md) are optional in minimal/legacy schemas. Detect them
@@ -165,19 +166,4 @@ function buildModel(database) {
   };
 }
 
-const defaultModel = (() => {
-  try {
-    return buildModel(require('../../../database'));
-  } catch {
-    // The model can be required at boot time before the database module is fully wired
-    // (e.g. during seed). Fall back to a thunk-style holder; tests use `buildModel` directly.
-    return null;
-  }
-})();
-
-if (defaultModel) {
-  defaultModel.buildModel = buildModel;
-  module.exports = defaultModel;
-} else {
-  module.exports = { buildModel };
-}
+exportDefaultModel(module, buildModel, () => require('../../../database'));
