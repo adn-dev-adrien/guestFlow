@@ -50,7 +50,7 @@ const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { isGeneralDepositOff, areQuoteInstallmentsEnabled } = require('../../settings/utils/directPaymentPolicy');
 const { devisPaymentOffer } = require('../../pricing/utils/quoteInstallmentOffer');
 const model = reservationsModel;
-const { numberedCustomLinesOf, previewRoutedLines, storedPaymentFlagsOf } = require('./reservationsMidStayWindow');
+const { carryStoredCustomContribs, numberedCustomLinesOf, previewRoutedLines, storedPaymentFlagsOf } = require('./reservationsMidStayWindow');
 const { alertsForQuote, depositDisabledLockedReasonOf, depositDisabledOf, gateInsurance, guestCapacityBreachOf, ledgerFor, lineFactsForSave, sameStayAsSold, stayStartedNow } = require('./reservationsSupport');
 const { liveOverpayment } = require('./reservationsOverpayment');
 
@@ -196,7 +196,10 @@ async function calculatePrice(req, res) {
   // Rule 94 reading (loop t14 S14-1) — the fiche of a stay (stored or new) numbers a repeated free label as its save will, so a new
   // « Bois » beside a stored one is priced as « Bois (2) » without the stored line's facts (`withTypedCustomTitles` keeps the typed text).
   // A devis too (loop t15 S15-3): its write numbers them the same way.
-  const previewCustomOptions = numberedCustomLinesOf(reservationId, req.body.customOptions);
+  // Rule 13 (arrival-complement-gap-lines) — a stored stay's custom lines keep the contributions their rows hold, so a line paid in the solde is not read as gap.
+  const carried = { customOptions: numberedCustomLinesOf(reservationId, req.body.customOptions) };
+  if (reservationId > 0) carryStoredCustomContribs(reservationId, carried);
+  const previewCustomOptions = carried.customOptions;
   // Rule 94 reading (loop t14 S14-3) — a stored stay is previewed on the save's routing: its stored payment flags and, on a locked fiche, the
   // window's pins (`midStayWindowRouting` + `pinStoredRouting`, the save's own functions).
   const previewLines = previewRoutedLines(req, reservationId, previewCustomOptions);

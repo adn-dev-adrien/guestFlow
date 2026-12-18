@@ -225,4 +225,4 @@ function itemiseGap({ gapCents, basis }) {
   return lines;
 }
 
-module.exports = { planRestLines, ARRIVAL_COMPLEMENT_LABEL, GAP_KINDS, GAP_TAX_LABEL, RESIDUE_TOLERANCE_CENTS, extraGuestFactsOf, gapBasis, gapParts, itemiseGap };
+module.exports = { planRestLines, ARRIVAL_COMPLEMENT_LABEL, GAP_KINDS, GAP_TAX_LABEL, RESIDUE_TOLERANCE_CENTS, eurosText, nightsText, extraGuestFactsOf, gapBasis, gapParts, itemiseGap };
