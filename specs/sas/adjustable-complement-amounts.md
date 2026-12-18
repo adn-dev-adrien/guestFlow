@@ -157,8 +157,14 @@ ajusté, sans écriture compensatoire.
 29. Quand le complément d'arrivée est reporté au check-out
     ([defer-arrival-complement-to-checkout.md](defer-arrival-complement-to-checkout.md)), la fiche
     n'affiche qu'**une** carte dont le montant est `arrivée + fin de séjour`. Ajuster ce total écrit
-    l'ajustement du **complément d'arrivée** à `cible − montant de fin de séjour`, borné à 0.
-30. Si la cible est inférieure au montant de fin de séjour, l'ajustement d'arrivée tombe à 0 et un
+    l'ajustement du **complément d'arrivée** à `cible − montant de fin de séjour`, borné à 0. Cette
+    conversion est celle du **serveur** (`arrivalOverrideFromTyped`, `checkoutComplement.js`) : la fiche
+    envoie le total saisi (`complementTypedAmount` à `calculate-price`), le devis répond
+    `complementAmountOverrideDerived`, la fiche le copie une fois dans `complementAmountOverride` et vide
+    la saisie ; l'enregistrement attend cette réponse. Le corps de sauvegarde est inchangé
+    ([refund-and-complement-math-on-the-server.md](../payments/refund-and-complement-math-on-the-server.md) règles 9-13).
+30. Si la cible est inférieure au montant de fin de séjour, l'ajustement d'arrivée tombe à son plancher
+    (0 sans taxe de séjour dans le complément, sinon le plancher de la taxe) et un
     texte d'aide indique le plancher atteint : descendre plus bas demande de corriger les lignes de fin
     de séjour, qui ont leur propre vérité (lignes du SAS départ).
 
@@ -216,7 +222,9 @@ ajusté, sans écriture compensatoire.
     jamais sous la taxe — le montant facturé (acompte, solde, total) est celui qui sera ventilé.
 34. Corollaire : un complément fait **uniquement** d'un auto-gap hébergement est ajustable jusqu'à 0 €.
     C'est un choix assumé de souplesse : l'opérateur sait ce qu'il annonce, et le total du séjour de la
-    fiche absorbe l'écart comme pour n'importe quel autre ajustement.
+    fiche absorbe l'écart comme pour n'importe quel autre ajustement. Le refus d'ajuster un complément
+    purement hébergement (`ACCOMMODATION_ONLY_REASON`) est posé par le serveur : `adjustDisabledReason`
+    sur le bloc fusionné et `complementAdjustDisabledReason` sur le devis ; la fiche l'affiche.
 35. Ajustement **à la hausse** sans aucune prestation à proratiser → le surplus va sur `70600010`, le
     poste naturel d'un extra vendu sur place.
 36. La ventilation est **calculée à l'enregistrement de la fiche et stockée** (§5). L'export la lit
@@ -328,7 +336,7 @@ ajusté, sans écriture compensatoire.
 | POST | `/api/reservations` | `{ …, complementAmountOverride?, endOfStayComplementAmountOverride? }` | `{ id }` | Nombre ≥ 0, ou `null`/`''` = auto. |
 | PUT | `/api/reservations/:id` | idem | réservation | `NEGATIVE_AMOUNT` / `NOT_A_NUMBER` en 400. |
 | GET | `/api/reservations/:id` | — | `{ …, complementAmountOverride, endOfStayComplementAmountOverride }` | `''` quand auto, nombre quand ajusté. |
-| POST | `/api/reservations/calculate-price` | `{ …, complementAmountOverride? }` | devis | L'aperçu live montre le montant ajusté avant même l'enregistrement. |
+| POST | `/api/reservations/calculate-price` | `{ …, complementAmountOverride?, complementTypedAmount? }` | devis (+ `complementAmountOverrideDerived`, `complementAdjustDisabledReason`, `endOfStayComplementLines`) | L'aperçu live montre le montant ajusté avant même l'enregistrement ; `complementTypedAmount` = total saisi sur la carte fusionnée, converti par le serveur. |
 | PATCH | `/api/reservations/:id/payment` | `{ adjustMidStayNote: { id, total?, paidDate?, cash? } }` | `{ ok: true }` | 404 `NOTE_NOT_FOUND` ; 409 `NOTE_AMOUNT_INVALID` / `END_OF_STAY_SETTLED`. |
 
 Auth : mêmes règles que le reste de la fiche (session admin, garde réservation annulée / passée

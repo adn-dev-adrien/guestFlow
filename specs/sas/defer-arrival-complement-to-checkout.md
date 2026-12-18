@@ -102,7 +102,11 @@ complement unpaid, and the departure SAS *recalls* it and collects both together
    (`complementDetailLines`, mid-stay share deducted key by key), end-of-stay lines = stored SAS-owned
    lines + the engine's recomputed mid-stay lines, payment flags from the row (the fiche's buttons
    persist them immediately, rule 16ter) — and the fiche prefers it over the stored block. Card and
-   summary read the same quote and can no longer disagree.
+   summary read the same quote and can no longer disagree. The block also carries the server's
+   figures for the card — `autoAmount` (arrival auto + end of stay), `floor`, `overrideTotal` (the
+   adjusted total, `''` when auto), `adjustDisabledReason` — and the quote carries
+   `endOfStayComplementLines`; the fiche computes none of them
+   ([refund-and-complement-math-on-the-server.md](../payments/refund-and-complement-math-on-the-server.md) rule 14).
 8. **One « payé » action.** In the merged state, marking the complement paid (or « Caisse interne »)
    from the fiche marks **both** buckets — `complementPaid` + `endOfStayComplementPaid` (and the two
    `*PaidCash` flags) — with the same date. Un-marking clears both. This mirrors what the departure SAS

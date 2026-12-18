@@ -386,49 +386,22 @@ export default function FinanceSection() {
 
   // specs/sas/defer-arrival-complement-to-checkout.md §3.2 — the merged block lives on the live quote.
   const checkoutComplement = pricingQuote?.checkoutComplement || form.checkoutComplement || null;
-  const complementDeferred = Boolean(checkoutComplement?.deferred)
-    && Number(checkoutComplement?.amount || 0) > 0;
   const complementAdjustment = form.complementAdjustment || { floor: 0, accommodation: 0, tax: 0, allocation: null };
-  const arrivalAdjusted = form.complementAmountOverride !== '' && form.complementAmountOverride != null;
   const arrivalAutoAmount = Number(pricingQuote?.complementAmountAuto || 0);
   // specs/sas/lock-at-arrival-time-and-arrival-complement-lines.md rule 7 — the live quote's itemisation while
   // the fiche is being edited, the stored one otherwise; both are shaped by the server.
   const arrivalComplementLines = pricingQuote?.complementDetailLines ?? (form.arrivalComplementLines || []);
-  const endOfStayLiveTotal = pricingQuote?.endOfStayComplementTotal;
-  const endOfStayAmountNow = endOfStayLiveTotal != null
-    ? Number(endOfStayLiveTotal)
-    : Number(form.endOfStayComplementAmount || 0);
-  const storedEndOfStayLines = parseEndOfStayDetail(form.endOfStayComplementDetail);
-  const endOfStayLines = pricingQuote?.midStayExtrasLines
-    ? [
-      ...storedEndOfStayLines.filter((l) => l && l.source !== 'midStayExtra'),
-      ...pricingQuote.midStayExtrasLines,
-    ]
-    : storedEndOfStayLines;
-  // §3.6 règle 34 — un complément fait uniquement d'hébergement n'a rien à ventiler.
-  const arrivalAdjustDisabledReason = (!arrivalAdjusted
-    && arrivalAutoAmount > 0
-    && Number(complementAdjustment.tax || 0) === 0
-    && Number(complementAdjustment.floor || 0) >= arrivalAutoAmount - 0.005)
-    ? 'Ce complément ne contient que de l\'hébergement. Pour le réduire, utilisez « Prix hébergement ajusté ».'
-    : '';
-  // §3.5 règles 29-30 — sur la ligne fusionnée l'opérateur saisit le TOTAL ; l'ajustement stocké reste
-  // celui du complément d'ARRIVÉE.
-  // Règle 22 (defer-arrival-complement-to-checkout) — la carte fusionnée ne porte que la fin de séjour encore due : le
-  // bloc du serveur dit laquelle.
-  const mergedEndOfStay = complementDeferred ? Number(checkoutComplement.endOfStayAmount || 0) : endOfStayAmountNow;
-  const mergedAutoAmount = Math.round((arrivalAutoAmount + mergedEndOfStay) * 100) / 100;
-  const mergedFloor = Math.round((Number(complementAdjustment.floor || 0) + mergedEndOfStay) * 100) / 100;
-  const commitArrivalOverride = (v) => {
-    if (v === '' || v == null) { updateForm({ complementAmountOverride: '' }); return; }
-    const floor = complementDeferred ? mergedFloor : Number(complementAdjustment.floor || 0);
-    const target = Math.max(floor, Number(v));
-    const stored = complementDeferred ? Math.max(0, Math.round((target - mergedEndOfStay) * 100) / 100) : target;
-    updateForm({ complementAmountOverride: stored });
-  };
-  const mergedOverrideValue = arrivalAdjusted
-    ? Math.round((Number(form.complementAmountOverride) + mergedEndOfStay) * 100) / 100
-    : '';
+  // specs/payments/refund-and-complement-math-on-the-server.md rule 14 — the end-of-stay lines, the floor, the auto amount, the adjusted total and
+  // the « only accommodation » refusal are the server's (the live quote's, else the stored ones).
+  const endOfStayLines = pricingQuote?.endOfStayComplementLines ?? (form.endOfStayComplementLines || []);
+  const arrivalAdjustDisabledReason = pricingQuote?.complementAdjustDisabledReason ?? checkoutComplement?.adjustDisabledReason ?? '';
+  // §3.5 règles 29-30 — l'opérateur saisit le TOTAL ; le serveur le convertit en ajustement d'ARRIVÉE (`complementAmountOverrideDerived`),
+  // la fiche l'attend (`complementTypedAmount`) avant d'enregistrer.
+  const commitArrivalOverride = (v) => updateForm(v === '' || v == null
+    ? { complementAmountOverride: '', complementTypedAmount: null }
+    : { complementTypedAmount: Number(v) });
+  const typedAmount = form.complementTypedAmount;
+  const withTyped = (shown) => (typedAmount != null ? typedAmount : shown);
 
   // specs/sas/defer-arrival-complement-to-checkout.md §3.3 — « Percevoir en fin de séjour ».
   const endOfStaySettled = Boolean(form.endOfStayComplementPaid) || Boolean(form.endOfStayComplementPaidCash);
@@ -767,7 +740,7 @@ export default function FinanceSection() {
         {slot === 'complement' && (
           <ComplementDetail
             lines={arrivalComplementLines}
-            overrideValue={form.complementAmountOverride}
+            overrideValue={withTyped(form.complementAmountOverride)}
             onOverrideCommit={commitArrivalOverride}
             autoAmount={arrivalAutoAmount}
             allocation={complementAdjustment.allocation}
@@ -779,11 +752,11 @@ export default function FinanceSection() {
         {slot === 'checkoutComplement' && (
           <ComplementDetail
             lines={checkoutComplement?.lines || []}
-            overrideValue={mergedOverrideValue}
+            overrideValue={withTyped(checkoutComplement?.overrideTotal ?? '')}
             onOverrideCommit={commitArrivalOverride}
-            autoAmount={mergedAutoAmount}
+            autoAmount={checkoutComplement?.autoAmount}
             allocation={complementAdjustment.allocation}
-            floor={mergedFloor}
+            floor={checkoutComplement?.floor}
             adjustDisabledReason={arrivalAdjustDisabledReason}
             extra={deferButton}
           />

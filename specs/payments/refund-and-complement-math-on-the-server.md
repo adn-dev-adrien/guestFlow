@@ -245,36 +245,36 @@ No screen changes, so the owner's summary is plain text, no mock-up.
 ## 7. Test plan
 
 ### Server unit tests (one file per subject)
-- [ ] `server/src/tests/refund-preview.unit.test.js` (planned) — 10 tests: rule 1 (preview = post on the same body, through
+- [x] `server/src/tests/refund-preview.unit.test.js` — 10 tests: rule 1 (preview = post on the same body, through
   `createRefundsController` with injected models: same `code` and amounts), rule 4 (quantity → amount), rule 6 (whole units,
   `refused`, warning off-books, empty draft silent, `canSubmit`), rule 2 (no row written).
-- [ ] `server/src/tests/refund-preview-parity.unit.test.js` (planned) — 10 cases, each asserting the figures the old
+- [x] `server/src/tests/refund-preview-parity.unit.test.js` — 10 cases, each asserting the figures the old
   client functions give (copied into the test as a fixture of the expected values, not re-implemented): (1) one line at
   exactly its ceiling → accepted; (2) one cent over → `refused`, « dépasse le remboursable de 0,01 € »; (3) three lines
   12,5 + 7,33 + 0,005 → total 19,84; (4) `1.005` → 1,00 (float `Math.round`, both sides); (5) quantity 3 × 9,99 → 29,97, whole
   units 3; (6) 10,00 on a 3,00 unit → `quantity: null`; (7) caisse interne over `collectedTtc` → warning, `canSubmit`;
   (8) book means over `collectedTtc` → error « Dépasse l’encaissé de X. »; (9) `availableTtc` 0 → « rien d’encaissé »;
   (10) quantity −1 → `REFUND_INVALID_AMOUNT`.
-- [ ] `server/src/tests/checkout-complement-typed-amount.unit.test.js` (planned) — 8 cases for rules 9 and 12: end of stay 0;
+- [x] `server/src/tests/checkout-complement-typed-amount.unit.test.js` — 13 tests (8 equality cases, rules 14 and 34, 3 through the quote and the fiche view) for rules 9 and 12: end of stay 0;
   floor above auto; typed below end of stay with floor 0 → 0; typed below with floor 12 → 12; typed 100,005 → stored
   rounded as the client did; not deferred → `max(floor, typed)`; end of stay settled apart (rule 22); `endOfStayComplementLines`
   = stored detail minus `midStayExtra` plus live lines.
-- [ ] Updated for the rule-5 texts: `live-refund-per-line`, `live-refund-above-collected`,
+- [x] Updated for the rule-5 texts: `live-refund-per-line`, `live-refund-above-collected`,
   `cancelled-stay-refund-from-indemnity`, `refund-before-cancellation`, `fixtures/price-gate/writes.json`.
 
 ### Client Vitest
-- [ ] `RefundDialog.*.test.jsx` (8 files, 43 tests): the 4 that assert computed figures or refusals today
+- [x] `RefundDialog.*.test.jsx` (8 files, 43 tests): the 4 that assert computed figures or refusals today
   (`RefundDialog.test`, `.amount-input`, `.line-collected`, `.cash-part-amount`) mock `previewReservationRefund` and assert
   that the answer's total, refusal, line error and amount are rendered and that the save follows `canSubmit`; their
   arithmetic assertions are removed. The other 4 get the mock and keep their assertions.
-- [ ] `client/src/__tests__/moneyDialogs.invariants.refund.test.jsx` (planned) + an entry in
+- [x] `client/src/__tests__/moneyDialogs.invariants.refund.test.jsx` + an entry in
   `moneyDialogs.invariants.coverage.test.jsx`: the coverage test fails until `RefundDialog` (now a `useLatestPreview` user)
   has its family.
-- [ ] `FinanceSection.complement-adjust.test.jsx` — its 5 `updateForm({ complementAmountOverride: … })` conversions become
+- [x] `FinanceSection.complement-adjust.test.jsx` — its 5 `updateForm({ complementAmountOverride: … })` conversions become
   `updateForm({ complementTypedAmount: … })`, and the card asserts the quote's `autoAmount / floor / overrideTotal`.
   `FinanceSection.deferred-complement`, `.complement-detail-amounts`, `.mid-stay-notes`, `.deferral-settled-end-of-stay`,
   `.deferred-settled-end-of-stay` get the new quote fields in their fixtures.
-- [ ] `client/src/pages/__tests__/ReservationPage.typed-complement.test.jsx` (planned), next to
+- [x] `client/src/pages/__tests__/ReservationPage.typed-complement.test.jsx`, next to
   `ReservationPage.manual-price-review.test.jsx`: the derived figure is copied once, the typed amount cleared, the save
   waits meanwhile.
 

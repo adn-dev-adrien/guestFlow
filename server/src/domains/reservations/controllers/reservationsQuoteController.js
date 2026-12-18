@@ -35,7 +35,7 @@ const reservationsControllerModel = require('../models/reservationsControllerMod
 const { isReceptionOnly, userHasRole, ADMIN } = require('../../settings/constants/roles');
 const { fixedDiscountEuros } = require('../../pricing/utils/pricing/discounts');
 const { isDevisExpired } = require('../../pricing/utils/devisValidity');
-const { buildLiveCheckoutComplement } = require('../utils/checkoutComplement');
+const { buildLiveCheckoutComplement, liveEndOfStayLines, arrivalOverrideFromTyped } = require('../utils/checkoutComplement');
 const { splitComplementBuckets } = require('../utils/complementBuckets');
 const { platformPriceCheck } = require('../../pricing/utils/platformPriceCheck');
 const { touristTaxStale, platformCommissionOdd } = require('../../pricing/utils/fichePricingNotices');
@@ -356,9 +356,17 @@ async function calculatePrice(req, res) {
   // séjour » block, rebuilt from THIS quote so the card follows every edit live instead of showing
   // the last save. Payment flags and the deferral marker come from the stored row: the fiche's
   // buttons persist them immediately, so the row is always current.
+  let arrivalAdjustment = null;
   if (reservationId > 0) {
     const row = model.getRow(reservationId);
-    if (row) quote.checkoutComplement = buildLiveCheckoutComplement({ row, quote });
+    if (row) {
+      // specs/payments/refund-and-complement-math-on-the-server.md rule 9 — the card's figures are the server's.
+      const adjustment = model.getByIdWithDetails(reservationId).complementAdjustment;
+      quote.checkoutComplement = buildLiveCheckoutComplement({ row, quote, adjustment, override: req.body.complementAmountOverride });
+      quote.complementAdjustDisabledReason = quote.checkoutComplement.adjustDisabledReason;
+      quote.endOfStayComplementLines = liveEndOfStayLines(row, quote);
+      arrivalAdjustment = adjustment;
+    }
     // specs/sas/complement-buckets-by-moment.md rule 4 (reading R30-C-L1) — the live panel files the complement where the
     // merged card does: the block's row-aware `deferred`, never the raw marker.
     if (row && quote.complementSplit) {
@@ -373,6 +381,14 @@ async function calculatePrice(req, res) {
     if (row) Object.assign(quote, liveOverpayment(reservationId, engineInput));
     // specs/payments/fiche-payment-coverage.md rule 13 — what paid each line the fiche draws, for the screen to show while nothing is edited.
     if (row && !isReceptionOnly(req.user)) attachLiveCoverage({ db, row, quote });
+  }
+
+  // Rules 11-12 — the total the operator typed on the complement card, converted into the arrival adjustment the save stores.
+  if (req.body.complementTypedAmount != null) {
+    const block = quote.checkoutComplement || {};
+    quote.complementAmountOverrideDerived = arrivalOverrideFromTyped({
+      typed: req.body.complementTypedAmount, floor: arrivalAdjustment ? arrivalAdjustment.floor : 0, endOfStayAmount: block.endOfStayAmount, deferred: Boolean(block.deferred) && block.amount > 0,
+    });
   }
 
   // specs/payments/reservation-payment-ledger.md rules 1, 7 — the ledger follows the live quote; the paid

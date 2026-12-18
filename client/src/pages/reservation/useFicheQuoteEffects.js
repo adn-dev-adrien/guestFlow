@@ -91,8 +91,9 @@ export function useFicheQuoteEffects(ctx) {
     preMoveSnapshotRef.current = { propertyId: selectedProp, form, offeredOptionIds };
   });
   // Rule 16 — a move whose review has not come back yet: the save waits for it.
-  const manualPriceReviewAwaited = quotePending && Boolean(manualPriceReferenceFor(form.customPrice))
-    && !isSamePlacement(manualPriceReferenceFor(form.customPrice), currentPlacement);
+  // Rule 13 of refund-and-complement-math-on-the-server — a complement total typed and not yet converted by the quote is awaited the same way.
+  const manualPriceReviewAwaited = (quotePending && Boolean(manualPriceReferenceFor(form.customPrice))
+    && !isSamePlacement(manualPriceReferenceFor(form.customPrice), currentPlacement)) || form.complementTypedAmount != null;
 
   const handleManualPriceReviewConfirm = (key) => {
     const choice = (manualPriceReview?.choices || []).find((c) => c.key === key);
@@ -185,7 +186,12 @@ export function useFicheQuoteEffects(ctx) {
           if (prev.startDate !== form.startDate || prev.endDate !== form.endDate || prev.adults !== form.adults || prev.children !== form.children || prev.teens !== form.teens) {
             return prev;
           }
-          const next = applyQuoteToForm(prev, calc, preserveBlankPrice);
+          let next = applyQuoteToForm(prev, calc, preserveBlankPrice);
+          // specs/payments/refund-and-complement-math-on-the-server.md rule 11 — the answer to a typed complement total: the stored arrival
+          // adjustment it stands for (the quote converted it), then the typed amount is done with.
+          if (form.complementTypedAmount != null && prev.complementTypedAmount === form.complementTypedAmount) {
+            next = { ...next, complementAmountOverride: calc.complementAmountOverrideDerived ?? prev.complementAmountOverride, complementTypedAmount: null };
+          }
           // specs/tourist-tax/platform-tourist-tax-out-of-the-commission.md rules 4 + 21 — a fiche whose brut has
           // not been entered yet starts from the engine's figure, so everything typed from now on
           // follows the tax-inclusive convention. An iCal-imported booking is already saved, so the
