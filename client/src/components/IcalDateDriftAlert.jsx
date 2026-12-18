@@ -14,14 +14,11 @@
  * surfaces the error (caught by the parent's request layer).
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  Box, Typography, Button, IconButton, Tooltip, Divider, Stack,
-} from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
+import { Typography, Divider, Stack } from '@mui/material';
 import CheckIcon from '@mui/icons-material/Check';
 import { dashboardApi } from '../services/dashboardApi';
 import AttentionCard from './AttentionCard';
-import ReservationLinkLine from './ReservationLinkLine';
+import ReservationProposalRow from './ReservationProposalRow';
 import ConflictList from './ConflictList';
 import { useAppDialogs } from './DialogProvider';
 import { displayDateShort, relativeFromNow } from '../utils/formatters';
@@ -86,31 +83,17 @@ export default function IcalDateDriftAlert({ attention }) {
     <AttentionCard attention={attention}>
       <Stack divider={<Divider flexItem />} spacing={1.5}>
         {alerts.map((alert) => (
-          <Box key={alert.id} sx={{ position: 'relative', pr: 5 }}>
-            <Tooltip title="Ignorer cette modification">
-              <span>
-                <IconButton
-                  size="small"
-                  onClick={() => handleReject(alert)}
-                  disabled={busyId === alert.id}
-                  sx={{ position: 'absolute', top: 0, right: 0 }}
-                  aria-label="Ignorer cette modification"
-                >
-                  <CloseIcon fontSize="small" />
-                </IconButton>
-              </span>
-            </Tooltip>
-            <ReservationLinkLine reservationId={alert.reservationId} clientName={alert.clientName} disabled={!alert.reservationExists}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                {alert.clientName}
-                {alert.propertyName ? ` · ${alert.propertyName}` : ''}
-                {!alert.reservationExists && (
-                  <Typography component="span" variant="caption" color="error" sx={{ ml: 1 }}>
-                    (réservation supprimée)
-                  </Typography>
-                )}
-              </Typography>
-            </ReservationLinkLine>
+          <ReservationProposalRow
+            key={alert.id}
+            alert={alert}
+            dismissLabel="Ignorer cette modification"
+            busy={busyId === alert.id}
+            onDismiss={() => handleReject(alert)}
+            onAction={() => handleApprove(alert)}
+            actionLabel="Approuver"
+            actionColor="success"
+            actionIcon={<CheckIcon />}
+          >
             <Typography variant="body2" color="text.secondary">
               Dates actuelles : <strong>{displayDateShort(alert.previousStartDate)} → {displayDateShort(alert.previousEndDate)}</strong>
             </Typography>
@@ -125,19 +108,7 @@ export default function IcalDateDriftAlert({ attention }) {
             <Typography variant="caption" color="text.secondary">
               Détecté {relativeFromNow(alert.detectedAt)}
             </Typography>
-            <Box sx={{ mt: 1, display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1 }}>
-              <Button
-                size="small"
-                variant="contained"
-                color="success"
-                startIcon={<CheckIcon />}
-                onClick={() => handleApprove(alert)}
-                disabled={busyId === alert.id || !alert.reservationExists}
-              >
-                Approuver
-              </Button>
-            </Box>
-          </Box>
+          </ReservationProposalRow>
         ))}
       </Stack>
     </AttentionCard>

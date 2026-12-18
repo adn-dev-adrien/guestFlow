@@ -16,14 +16,11 @@
  * the compensation must be persisted before the card disappears.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  Box, Typography, Button, IconButton, Tooltip, Divider, Stack,
-} from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
+import { Typography, Divider, Stack } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { dashboardApi } from '../services/dashboardApi';
 import AttentionCard from './AttentionCard';
-import ReservationLinkLine from './ReservationLinkLine';
+import ReservationProposalRow from './ReservationProposalRow';
 import CancellationCompensationDialog from './CancellationCompensationDialog';
 import { useToast } from './DialogProvider';
 import { displayDateShort, relativeFromNow } from '../utils/formatters';
@@ -96,31 +93,17 @@ export default function IcalCancellationAlert({ attention }) {
     <AttentionCard attention={attention}>
       <Stack divider={<Divider flexItem />} spacing={1.5}>
         {alerts.map((alert) => (
-          <Box key={alert.id} sx={{ position: 'relative', pr: 5 }}>
-            <Tooltip title="Ignorer cette annulation">
-              <span>
-                <IconButton
-                  size="small"
-                  onClick={() => handleReject(alert)}
-                  disabled={busyId === alert.id}
-                  sx={{ position: 'absolute', top: 0, right: 0 }}
-                  aria-label="Ignorer cette annulation"
-                >
-                  <CloseIcon fontSize="small" />
-                </IconButton>
-              </span>
-            </Tooltip>
-            <ReservationLinkLine reservationId={alert.reservationId} clientName={alert.clientName} disabled={!alert.reservationExists}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                {alert.clientName}
-                {alert.propertyName ? ` · ${alert.propertyName}` : ''}
-                {!alert.reservationExists && (
-                  <Typography component="span" variant="caption" color="error" sx={{ ml: 1 }}>
-                    (réservation supprimée)
-                  </Typography>
-                )}
-              </Typography>
-            </ReservationLinkLine>
+          <ReservationProposalRow
+            key={alert.id}
+            alert={alert}
+            dismissLabel="Ignorer cette annulation"
+            busy={busyId === alert.id}
+            onDismiss={() => handleReject(alert)}
+            onAction={() => handleApprove(alert)}
+            actionLabel="Supprimer"
+            actionColor="error"
+            actionIcon={<DeleteIcon />}
+          >
             <Typography variant="body2" color="text.secondary">
               Du <strong>{displayDateShort(alert.startDate)}</strong> au <strong>{displayDateShort(alert.endDate)}</strong>
               {alert.sourceName ? <> · Source : <strong>{alert.sourceName}</strong></> : null}
@@ -128,19 +111,7 @@ export default function IcalCancellationAlert({ attention }) {
             <Typography variant="caption" color="text.secondary">
               Détecté {relativeFromNow(alert.detectedAt)}
             </Typography>
-            <Box sx={{ mt: 1, display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1 }}>
-              <Button
-                size="small"
-                variant="contained"
-                color="error"
-                startIcon={<DeleteIcon />}
-                onClick={() => handleApprove(alert)}
-                disabled={busyId === alert.id || !alert.reservationExists}
-              >
-                Supprimer
-              </Button>
-            </Box>
-          </Box>
+          </ReservationProposalRow>
         ))}
       </Stack>
     </AttentionCard>
