@@ -2,10 +2,8 @@
 // a quote reads the same few statements for every article, and preparing them per call cost more than the reading.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 const settingsProvider = require('../domains/reservations/ports/settingsProvider');
 const catalogueProvider = require('../domains/reservations/ports/catalogueProvider');
-const { shimReadViews } = require('./readViewsFixture');
 const { testDb, insertRow, property } = require('./testDb');
 
 function counted() {
@@ -44,16 +42,19 @@ test('rule 48 — the statements belong to their handle: a second database prepa
   assert.equal(two.prepared.length, one.prepared.length);
 });
 
-// legacy schema: the subject is a table that does not exist yet when the first statement is prepared.
 test('rule 48 — a statement the schema cannot prepare is not kept: the layer says nothing, then answers once the table exists', () => {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec('CREATE TABLE options (id INTEGER PRIMARY KEY, price REAL); INSERT INTO options VALUES (1, 7);');
+  const db = testDb();
+  insertRow(db, 'options', { id: 1, title: 'A', price: 7 });
+  const ddl = (names) => db.prepare(`SELECT sql FROM sqlite_master WHERE type = 'table' AND name IN (${names.map(() => '?').join(', ')})`).pluck().all(...names);
+  const tables = ['property_option_prices', 'properties'];
+  const saved = ddl(tables);
+  tables.forEach((t) => db.exec(`DROP TABLE ${t}`));
   const provider = settingsProvider.create(db);
   const scope = { propertyId: 1, articleRef: { kind: 'option', id: 1 } };
   assert.equal(provider.for('articles', scope).price, 7);
-  db.exec('CREATE TABLE property_option_prices (optionId INTEGER, propertyId INTEGER, price REAL, freeUnits REAL); INSERT INTO property_option_prices VALUES (1, 1, 3, 2);');
-  db.exec('CREATE TABLE properties (id INTEGER PRIMARY KEY, maxGuests INTEGER); INSERT INTO properties VALUES (1, 5);');
+  saved.reverse().forEach((sql) => db.exec(sql));
+  property(db, { id: 1, maxGuests: 5 });
+  insertRow(db, 'property_option_prices', { optionId: 1, propertyId: 1, price: 3, freeUnits: 2 });
   const after = provider.for('articles', scope);
   assert.deepEqual([after.price, after.freeUnits, after.maxGuests], [3, 2, 5]);
 });
