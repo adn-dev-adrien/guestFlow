@@ -1,0 +1,1 @@
+- « Actualiser » du rapprochement ne refait plus deux fois le même calcul : la lecture est plus rapide.
