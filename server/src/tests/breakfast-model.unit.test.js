@@ -1,9 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { buildModel } = require('../domains/catalogue/models/breakfastModel');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, property, client, option } = require('./testDb');
 
 // specs/options/breakfast-option-and-planning-card.md §3 + §7.1. Pins:
 //   - rule 4: half-open `(startDate, endDate]` window — startDate morning excluded,
@@ -15,78 +14,25 @@ const { shimReadViews } = require('./readViewsFixture');
 //
 // Plain :memory: fixture covering exactly the tables the model joins.
 
-const DDL = `
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    kind TEXT NOT NULL DEFAULT 'reservation',
-    propertyId INTEGER,
-    clientId INTEGER,
-    startDate TEXT NOT NULL,
-    endDate TEXT NOT NULL,
-    adults INTEGER DEFAULT 0,
-    teens INTEGER DEFAULT 0,
-    children INTEGER DEFAULT 0,
-    babies INTEGER DEFAULT 0,
-    breakfastTime TEXT,
-    breakfastCoffee INTEGER NOT NULL DEFAULT 0,
-    breakfastTea INTEGER NOT NULL DEFAULT 0,
-    breakfastChocolate INTEGER NOT NULL DEFAULT 0,
-    breakfastMilk INTEGER NOT NULL DEFAULT 0,
-    breakfastPastries INTEGER NOT NULL DEFAULT 0,
-    breakfastCereals INTEGER NOT NULL DEFAULT 0,
-    breakfastBread REAL NOT NULL DEFAULT 0,
-    breakfastNotifiedDate TEXT,
-    arrivalSasDoneAt TEXT,
-    breakfastNote TEXT
-  );
-  CREATE TABLE clients (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    firstName TEXT, lastName TEXT
-  );
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT
-  );
-  CREATE TABLE options (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    title TEXT,
-    autoOptionType TEXT,
-    breakfastTime TEXT,
-    breakfastNotifyLeadMinutes INTEGER NOT NULL DEFAULT 30,
-    showsPlanningCard INTEGER NOT NULL DEFAULT 0
-  );
-  CREATE TABLE reservation_options (
-    reservationId INTEGER NOT NULL,
-    optionId INTEGER NOT NULL,
-    quantity REAL DEFAULT 1,
-    cardOccurrences TEXT,
-    cardPersons REAL,
-    PRIMARY KEY (reservationId, optionId)
-  );
-  CREATE TABLE property_option_defaults (
-    propertyId INTEGER NOT NULL,
-    optionId INTEGER NOT NULL,
-    PRIMARY KEY (propertyId, optionId)
-  );
-`;
-
 function freshDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
+  const db = testDb();
   // Catalog seed: option id=1 is breakfast-typed (default time 08:00); id=2 is a regular option.
-  db.prepare("INSERT INTO options (id, title, autoOptionType, breakfastTime) VALUES (1, 'Petit déjeuner', 'breakfast', '08:00')").run();
-  db.prepare("INSERT INTO options (id, title, autoOptionType) VALUES (2, 'Départ tardif', NULL)").run();
+  option(db, { id: 1, title: 'Petit déjeuner', autoOptionType: 'breakfast', breakfastTime: '08:00' });
+  option(db, { id: 2, title: 'Départ tardif', autoOptionType: null });
   return db;
 }
 
 function insertProperty(db, id, name) {
-  db.prepare('INSERT INTO properties (id, name) VALUES (?, ?)').run(id, name);
+  property(db, { id, name });
 }
 function insertClient(db, id, firstName, lastName) {
-  db.prepare('INSERT INTO clients (id, firstName, lastName) VALUES (?, ?, ?)').run(id, firstName, lastName);
+  client(db, { id, firstName, lastName });
 }
 function insertReservation(db, props) {
+  // Foreign keys: a stay naming a property or a client nobody seeded gets a placeholder one.
+  if (props.propertyId != null && !db.prepare('SELECT 1 FROM properties WHERE id = ?').get(props.propertyId)) property(db, { id: props.propertyId });
+  if (props.clientId != null && !db.prepare('SELECT 1 FROM clients WHERE id = ?').get(props.clientId)) client(db, { id: props.clientId, firstName: '', lastName: '' });
+  if (props.clientId === undefined) props = { ...props, clientId: client(db, { firstName: '', lastName: '' }) };
   const cols = ['id', 'kind', 'propertyId', 'clientId', 'startDate', 'endDate', 'adults', 'teens', 'children', 'babies', 'breakfastTime'];
   const values = cols.map((c) => {
     if (props[c] !== undefined) return props[c];

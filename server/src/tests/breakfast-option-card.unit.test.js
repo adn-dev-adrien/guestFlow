@@ -1,56 +1,21 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { buildModel } = require('../domains/catalogue/models/breakfastModel');
 const optionCardsModel = require('../domains/reservations/models/planningOptionCardsModel');
 const { ensureDefaultBreakfastOption } = require('../domains/catalogue/models/breakfastSeed');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, property, client, option, reservation } = require('./testDb');
 
 // specs/options/breakfast-option-planning-card.md — the breakfast option gains the per-day occurrence
 // selection: its dedicated card is driven by the CHECKED cardOccurrences (not the auto morning
 // window), it never gets a generic card, and the seed flags it once_per_day.
 
-const DDL = `
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-    propertyId INTEGER, clientId INTEGER, startDate TEXT, endDate TEXT,
-    adults INTEGER DEFAULT 0, teens INTEGER DEFAULT 0, children INTEGER DEFAULT 0, babies INTEGER DEFAULT 0,
-    breakfastTime TEXT, breakfastCoffee INTEGER DEFAULT 0, breakfastTea INTEGER DEFAULT 0,
-    breakfastChocolate INTEGER DEFAULT 0, breakfastMilk INTEGER DEFAULT 0,
-    breakfastPastries INTEGER DEFAULT 0, breakfastCereals INTEGER DEFAULT 0,
-    breakfastBread REAL NOT NULL DEFAULT 0, breakfastNotifiedDate TEXT, arrivalSasDoneAt TEXT,
-    breakfastNote TEXT, icalOriginalSummary TEXT
-  );
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT);
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
-  CREATE TABLE options (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, autoOptionType TEXT, breakfastTime TEXT,
-    showsPlanningCard INTEGER NOT NULL DEFAULT 0, cardRepeat TEXT NOT NULL DEFAULT 'once',
-    planningCardDate TEXT, planningCardTimes TEXT,
-    priceType TEXT DEFAULT 'per_stay', price REAL DEFAULT 0, optionProgressiveTiers TEXT DEFAULT '[]',
-    autoEnabled INTEGER DEFAULT 0, autoPricingMode TEXT DEFAULT 'fixed', autoFullNightThreshold TEXT,
-    countsAsBedLinen INTEGER DEFAULT 0, countsAsBathroomLinen INTEGER DEFAULT 0,
-    linenIncludesSingle INTEGER DEFAULT 1, linenIncludesDouble INTEGER DEFAULT 1, linenIncludesBaby INTEGER DEFAULT 1,
-    towelLargePerPerson INTEGER DEFAULT 1, towelMediumPerPerson INTEGER DEFAULT 0, towelSmallPerPerson INTEGER DEFAULT 1,
-    archivedAt TEXT, titleEn TEXT DEFAULT ''
-  );
-  CREATE TABLE reservation_options (
-    reservationId INTEGER NOT NULL, optionId INTEGER NOT NULL, quantity REAL DEFAULT 1,
-    cardOccurrences TEXT, PRIMARY KEY (reservationId, optionId)
-  );
-  CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-  CREATE TABLE property_option_defaults (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
-`;
-
 function freshDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(DDL);
-  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
-  db.prepare("INSERT INTO options (id, title, autoOptionType, breakfastTime) VALUES (1, 'Petit déjeuner', 'breakfast', '08:00')").run();
-  db.prepare("INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, adults) VALUES (1, 1, 1, '2026-07-10', '2026-07-13', 2)").run();
+  const db = testDb();
+  property(db, { id: 1, name: 'Gite' });
+  client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' });
+  option(db, { id: 1, title: 'Petit déjeuner', autoOptionType: 'breakfast', breakfastTime: '08:00' });
+  reservation(db, { id: 1, propertyId: 1, clientId: 1, startDate: '2026-07-10', endDate: '2026-07-13', adults: 2 });
   return db;
 }
 

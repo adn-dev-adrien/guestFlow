@@ -2,11 +2,10 @@
 // the site's quote and line, and the arrival SAS, say none for a bath linen priced otherwise. The guest shop has its own file (guest-app-shop-counts-per-person).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { engineOptionLine, optionCounts } = require('../domains/catalogue/utils/siteOptionLines');
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, option } = require('./testDb');
 
 const PER_PERSON = { id: 1, autoOptionType: 'bathroom_linen', countsAsBathrobe: 0, priceType: 'per_person' };
 const PER_STAY = { id: 2, autoOptionType: 'bathroom_linen', countsAsBathrobe: 0, priceType: 'per_stay' };
@@ -23,14 +22,9 @@ test('the quote announces a count on a per-person bath linen only', () => {
 });
 
 test('the arrival SAS offers a count on a per-person bath linen only', () => {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE options (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, autoOptionType TEXT, price REAL DEFAULT 0, priceType TEXT DEFAULT 'per_stay');
-    CREATE TABLE property_option_prices (propertyId INTEGER, optionId INTEGER, price REAL, PRIMARY KEY (propertyId, optionId));
-  `);
+  const db = testDb();
   const stay = { propertyId: 7, adults: 2, teens: 1, children: 1, babies: 0, nights: [{}, {}], options: [], propertyMaxGuests: 6 };
-  db.prepare("INSERT INTO options (id, autoOptionType, price, priceType) VALUES (1, 'bathroom_linen', 6, 'per_person')").run();
+  option(db, { id: 1, autoOptionType: 'bathroom_linen', price: 6, priceType: 'per_person' });
   const per = createReservationsModel(db).getBathLinenOfferForReservation(stay);
   assert.deepEqual([per.defaultCount, per.maxCount], [4, 6]);
   db.prepare("UPDATE options SET priceType = 'per_stay' WHERE id = 1").run();

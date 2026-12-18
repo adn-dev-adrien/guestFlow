@@ -13,29 +13,7 @@ const Database = require('better-sqlite3');
 
 const bookingLinesModel = require('../domains/reservations/models/bookingLinesModel');
 const { shimReadViews } = require('./readViewsFixture');
-
-const FULL_DDL = `
-  CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, displayToClient INTEGER DEFAULT 1,
-    countsAsBedLinen INTEGER DEFAULT 0, countsAsBathroomLinen INTEGER DEFAULT 0, countsAsBathMat INTEGER DEFAULT 0);
-  CREATE TABLE reservations (id INTEGER PRIMARY KEY AUTOINCREMENT, tariffSnapshot TEXT);
-  CREATE TABLE reservation_options (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, optionId INTEGER, quantity REAL, unitPrice REAL,
-    billedUnits REAL, priceType TEXT, totalPrice REAL, offered INTEGER DEFAULT 0,
-    inComplement INTEGER DEFAULT 0, acompteContribTtc REAL, soldeContribTtc REAL,
-    cardOccurrences TEXT, cardPersons REAL, sasArrivalOrigin INTEGER DEFAULT 0
-  );
-  CREATE TABLE reservation_custom_options (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, description TEXT, amount REAL,
-    offered INTEGER DEFAULT 0, sortOrder INTEGER DEFAULT 0, inComplement INTEGER DEFAULT 0,
-    acompteContribTtc REAL, soldeContribTtc REAL
-  );
-  CREATE TABLE reservation_resources (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, resourceId INTEGER, quantity REAL, unitPrice REAL,
-    billedUnits REAL, priceType TEXT, totalPrice REAL, offered INTEGER DEFAULT 0,
-    inComplement INTEGER DEFAULT 0, acompteContribTtc REAL, soldeContribTtc REAL, sessions TEXT
-  );
-  CREATE TABLE reservation_nights (reservationId INTEGER, date TEXT, seasonLabel TEXT, pricingMode TEXT, price REAL);
-`;
+const { testDb, reservation, option, insertRow } = require('./testDb');
 
 // What the pre-fusion unit tests build: no routing, no occurrences, no sessions.
 const MINIMAL_DDL = `
@@ -62,17 +40,27 @@ const RESOURCE_LINES = [
 const NIGHTS = [{ date: '2027-03-08', seasonLabel: 'Standard', pricingMode: 'fixed', price: 100 }];
 
 function fresh(ddl) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(ddl);
-  db.prepare('INSERT INTO reservations DEFAULT VALUES').run();
-  db.prepare('INSERT INTO reservations DEFAULT VALUES').run();
+  let db;
+  if (ddl) {
+    db = new Database(':memory:');
+    // legacy schema: the subject is a minimal schema (no routing, occurrences or sessions) the store must degrade on
+    shimReadViews(db);
+    db.exec(ddl);
+    db.prepare('INSERT INTO reservations DEFAULT VALUES').run();
+    db.prepare('INSERT INTO reservations DEFAULT VALUES').run();
+  } else {
+    db = testDb();
+    reservation(db, { id: 1 });
+    reservation(db, { id: 2 });
+    option(db, { id: 6 });
+    insertRow(db, 'resources', { id: 2, name: 'Bain' });
+  }
   return { db, store: bookingLinesModel.buildModel(db) };
 }
 
 // specs/sas/force-item-to-complement.md rule 1
 test('writes every line column when the schema has them', () => {
-  const { db, store } = fresh(FULL_DDL);
+  const { db, store } = fresh();
   store.replaceOptions(1, OPTION_LINES);
   store.replaceCustomOptions(1, OPTION_LINES);
   store.replaceResources(1, RESOURCE_LINES);
@@ -110,7 +98,7 @@ test('degrades on a minimal schema instead of throwing', () => {
 
 // specs/sas/force-item-to-complement.md rule 3
 test('a line in Complément never carries acompte/solde contributions', () => {
-  const { db, store } = fresh(FULL_DDL);
+  const { db, store } = fresh();
   store.replaceOptions(1, [{ optionId: 6, quantity: 1, totalPrice: 10, inComplement: 1, acompteContribTtc: 4, soldeContribTtc: 6 }]);
 
   const option = db.prepare('SELECT * FROM reservation_options WHERE reservationId = 1').get();
@@ -120,7 +108,7 @@ test('a line in Complément never carries acompte/solde contributions', () => {
 });
 
 test('replaceOptions carries the SAS-origin marker across a re-save', () => {
-  const { db, store } = fresh(FULL_DDL);
+  const { db, store } = fresh();
   store.replaceOptions(1, [{ optionId: 6, quantity: 1, totalPrice: 10 }]);
   db.prepare('UPDATE reservation_options SET sasArrivalOrigin = 1 WHERE reservationId = 1').run();
 
@@ -132,8 +120,8 @@ test('replaceOptions carries the SAS-origin marker across a re-save', () => {
 });
 
 test('an internal linen option is never materialised as a line', () => {
-  const { db, store } = fresh(FULL_DDL);
-  db.prepare("INSERT INTO options (id, title, displayToClient, countsAsBathMat) VALUES (9, 'Tapis de bain', 0, 1)").run();
+  const { db, store } = fresh();
+  option(db, { id: 9, title: 'Tapis de bain', displayToClient: 0, countsAsBathMat: 1 });
 
   store.replaceOptions(1, [{ optionId: 9, quantity: 1, totalPrice: 5 }, { optionId: 6, quantity: 1, totalPrice: 10 }]);
 
@@ -142,7 +130,7 @@ test('an internal linen option is never materialised as a line', () => {
 });
 
 test('copyLineGraph copies the whole graph, occurrences and sessions included', () => {
-  const { db, store } = fresh(FULL_DDL);
+  const { db, store } = fresh();
   store.replaceOptions(1, OPTION_LINES);
   store.replaceCustomOptions(1, OPTION_LINES);
   store.replaceResources(1, RESOURCE_LINES);
@@ -162,7 +150,7 @@ test('copyLineGraph copies the whole graph, occurrences and sessions included', 
 });
 
 test('getPricingSnapshot returns the engine-shaped locked lines', () => {
-  const { db, store } = fresh(FULL_DDL);
+  const { db, store } = fresh();
   store.replaceOptions(1, OPTION_LINES);
   store.replaceResources(1, RESOURCE_LINES);
   store.replaceNights(1, NIGHTS);
@@ -179,7 +167,7 @@ test('getPricingSnapshot returns the engine-shaped locked lines', () => {
 // forgets it silently re-bills the whole party at the next save.
 
 test('cardPersons is written and survives a re-save of the fiche', () => {
-  const { db, store } = fresh(FULL_DDL);
+  const { db, store } = fresh();
   store.replaceOptions(1, [{ ...OPTION_LINES[0], cardPersons: 2, billedUnits: 2, totalPrice: 16 }]);
   assert.equal(db.prepare('SELECT cardPersons FROM reservation_options WHERE reservationId = 1').get().cardPersons, 2);
 
@@ -189,13 +177,13 @@ test('cardPersons is written and survives a re-save of the fiche', () => {
 });
 
 test('a line that follows the party stores cardPersons = NULL', () => {
-  const { db, store } = fresh(FULL_DDL);
+  const { db, store } = fresh();
   store.replaceOptions(1, OPTION_LINES);
   assert.equal(db.prepare('SELECT cardPersons FROM reservation_options WHERE reservationId = 1').get().cardPersons, null);
 });
 
 test('copyLineGraph carries cardPersons (devis → réservation)', () => {
-  const { db, store } = fresh(FULL_DDL);
+  const { db, store } = fresh();
   store.replaceOptions(1, [{ ...OPTION_LINES[0], cardPersons: 3 }]);
   store.copyLineGraph(1, 2);
   assert.equal(db.prepare('SELECT cardPersons FROM reservation_options WHERE reservationId = 2').get().cardPersons, 3);

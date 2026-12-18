@@ -10,25 +10,13 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 // The module exports a model bound to the app database, with the factory hung off `.create`.
 const clientsModel = require('../domains/clients/models/clientsModel');
-const { shimReadViews } = require('./readViewsFixture');
+const { testDb, property, client } = require('./testDb');
 
 function freshDb() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    CREATE TABLE clients (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      lastName TEXT, firstName TEXT, streetNumber TEXT, street TEXT, postalCode TEXT, city TEXT,
-      address TEXT, phone TEXT, email TEXT, notes TEXT,
-      emailLanguage TEXT NOT NULL DEFAULT 'fr',
-      createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT
-    );
-  `);
-  return db;
+  return testDb();
 }
 
 // ── Rule 11-12 — the language on the guest record ────────────────────────────
@@ -87,41 +75,11 @@ test('an empty language on an update is still an explicit value, and means Frenc
 
 const devisModel = require('../domains/devis/models/devisModel');
 
-const CONVERSION_DDL = `
-  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, cleaningHours REAL DEFAULT 3);
-  CREATE TABLE reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-    devisNumber TEXT, devisStatus TEXT, validUntil TEXT, convertedReservationId INTEGER,
-    propertyId INTEGER, clientId INTEGER, startDate TEXT, endDate TEXT,
-    adults INTEGER, children INTEGER, teens INTEGER, babies INTEGER,
-    singleBeds INTEGER, doubleBeds INTEGER, babyBeds INTEGER,
-    checkInTime TEXT, checkOutTime TEXT, platform TEXT, totalPrice REAL,
-    touristTaxRate REAL, touristTaxTotal REAL, discountPercent REAL, customPrice REAL, finalPrice REAL,
-    depositAmount REAL, depositDueDate TEXT, depositPaid INTEGER DEFAULT 0,
-    balanceAmount REAL, balanceDueDate TEXT, balancePaid INTEGER DEFAULT 0,
-    sourceType TEXT,
-    cautionAmount REAL, notes TEXT, breakfastTime TEXT,
-    extraGuestSurchargeOffered INTEGER DEFAULT 0, touristTaxInComplement INTEGER DEFAULT 0,
-    tariffSnapshot TEXT,
-    requestOrigin TEXT, publicToken TEXT,
-    attributionChannel TEXT, attributionLabel TEXT, attribution TEXT, attributionAt TEXT,
-    emailLanguage TEXT NOT NULL DEFAULT 'fr', pdfLanguage TEXT NOT NULL DEFAULT 'fr',
-    createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT DEFAULT (datetime('now'))
-  );
-  CREATE TABLE reservation_options (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, optionId INTEGER, quantity REAL, unitPrice REAL, billedUnits REAL, priceType TEXT, totalPrice REAL, offered INTEGER DEFAULT 0);
-  CREATE TABLE reservation_custom_options (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, description TEXT, amount REAL, offered INTEGER DEFAULT 0, sortOrder INTEGER DEFAULT 0);
-  CREATE TABLE resources (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, quantity INTEGER DEFAULT 1, priceType TEXT, price REAL);
-  CREATE TABLE reservation_resources (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, resourceId INTEGER, quantity REAL, unitPrice REAL, billedUnits REAL, priceType TEXT, totalPrice REAL, offered INTEGER DEFAULT 0);
-  CREATE TABLE reservation_nights (reservationId INTEGER, date TEXT, seasonLabel TEXT, pricingMode TEXT, price REAL);
-  CREATE TABLE reservation_history (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, eventType TEXT, changedFields TEXT, createdAt TEXT);
-`;
-
 /** A devis row as the public booking funnel writes one. */
 function devisFromTheSite(overrides = {}) {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(CONVERSION_DDL);
-  db.prepare('INSERT INTO properties (id, name) VALUES (1, ?)').run('La Granja');
+  const db = testDb();
+  property(db, { id: 1, name: 'La Granja' });
+  client(db, { id: 1 });
   const columns = {
     kind: 'devis', devisNumber: 'D-1', devisStatus: 'pending',
     propertyId: 1, clientId: 1, startDate: '2026-07-10', endDate: '2026-07-13',
