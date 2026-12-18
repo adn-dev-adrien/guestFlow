@@ -16,6 +16,8 @@ import { reservationsApi } from '../../services/reservationsApi';
 import useLatestPreview from '../useLatestPreview';
 import DialogProvider from '../../components/DialogProvider';
 import PlatformPenaltyDialog from '../../components/reservation/PlatformPenaltyDialog';
+import RefundDialog from '../../components/reservation/RefundDialog';
+import { echoPreview } from '../../components/reservation/__tests__/refundDialogFake';
 import SplitSharesDialog from '../../plugins/online-payment/SplitSharesDialog';
 import LinkTransactionDialog from '../../plugins/online-payment/LinkTransactionDialog';
 import { ficheCreditsPayload, previewPayload } from '../../plugins/online-payment/__tests__/reconciliationFixtures';
@@ -31,6 +33,7 @@ vi.mock('../../services/reservationsApi', () => ({
   __esModule: true, reservationsApi: {
     listPlatformPenalties: vi.fn(() => Promise.resolve({ items: [], suggestions: [] })),
     previewPlatformPenalty: vi.fn(),
+    previewReservationRefund: vi.fn(),
     declarePlatformPenalty: vi.fn(),
   },
 }));
@@ -141,6 +144,28 @@ const MEMBERS = {
       expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
     },
     async enable() { fireEvent.change(screen.getByLabelText('Montant (€)'), { target: { value: '10' } }); await screen.findByText(/Commission 229,98 € → 219,98 €/); },
+  },
+  RefundDialog: {
+    async answer(state) {
+      const echo = echoPreview([]);
+      reservationsApi.previewReservationRefund.mockImplementation(async (id, body) => { if (state.fail) throw offline(); return echo(id, body); });
+      render(<RefundDialog open onClose={() => {}} reservationId={7} refundableLines={[]} overpaymentTtc={40} onSubmit={() => {}} />);
+      await screen.findByText('− 40,00 €');
+    },
+    async fail(state) {
+      state.fail = true;
+      fireEvent.change(screen.getByLabelText('Montant'), { target: { value: '25' } });
+      await screen.findByText('Service indisponible');
+      state.fail = false;
+    },
+    disables: ['', 'abc'],
+    async disable(state, value) { fireEvent.change(screen.getByLabelText('Montant'), { target: { value } }); await pause(400); },
+    check() {
+      expect(anyText(/− 40,00 €|− 25,00 €/)).toBe(false);
+      expect(screen.getByLabelText('Montant')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Enregistrer le remboursement' })).toBeDisabled();
+    },
+    async enable() { fireEvent.change(screen.getByLabelText('Montant'), { target: { value: '30' } }); await screen.findByText('− 30,00 €'); },
   },
   SplitSharesDialog: {
     async answer(state) {

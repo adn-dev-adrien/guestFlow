@@ -57,6 +57,7 @@ const STATIC_LABELS = {
   ResourceDepartureDialog: 'fixed « Valider et terminer »: disabled until the quote of the draft on screen is fresh, « Enregistrement… » only while its own commit is in flight',
   useResourceBookingForm: 'the session fiche saves from the page bar: its « Enregistrer » tooltip alone reads « Calcul du prix… » (OutsideBookingPage.actions)',
   PlatformPenaltyDialog: 'fixed « Enregistrer »',
+  RefundDialog: 'fixed « Enregistrer le remboursement »: only its enabled state follows the answer (`commit.ready`), the label never changes',
   CampaignEditor: 'its commit is the page bar’s « Enregistrer », whose label never changes; the price decides nothing it saves',
   NewVoucherPage: 'fixed « Créer le bon » / « Envoyer le lien »: the label follows the outcome chosen, never the answer',
   AddProductDialog: 'fixed « Ajouter » (loop t26 verifier)',

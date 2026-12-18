@@ -16,6 +16,8 @@ import { settingsApi } from '../../services/settingsApi';
 import StandaloneSaleDialog, { quoteCustomerOf } from '../../components/StandaloneSaleDialog';
 import DialogProvider from '../../components/DialogProvider';
 import PlatformPenaltyDialog from '../../components/reservation/PlatformPenaltyDialog';
+import RefundDialog from '../../components/reservation/RefundDialog';
+import { echoPreview } from '../../components/reservation/__tests__/refundDialogFake';
 import resourceBookingDraft from '../../plugins/hourly-resources/resourceBookingDraft';
 
 vi.mock('../../services/paymentsApi', () => ({ __esModule: true, paymentsApi: { quoteStandaloneSale: vi.fn(), sellStandaloneSale: vi.fn() } }));
@@ -24,6 +26,7 @@ vi.mock('../../services/reservationsApi', () => ({
     listPlatformPenalties: vi.fn(() => Promise.resolve({ items: [], suggestions: [] })),
     previewPlatformPenalty: vi.fn(),
     declarePlatformPenalty: vi.fn(),
+    previewReservationRefund: vi.fn(),
   },
 }));
 vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSuggestedArticlesCatalogue: vi.fn() } }));
@@ -160,6 +163,20 @@ const ROWS = {
     fields: { Motif: keystrokes('Annulation') },
     type(field, value) { fireEvent.change(screen.getByLabelText(field), { target: { value } }); },
     unchanged() { expect(screen.getByText(/Commission 229,98 € → 189,98 €/)).toBeInTheDocument(); },
+  },
+  'RefundDialog — « Motif (optionnel) »': {
+    async open() {
+      reservationsApi.previewReservationRefund.mockImplementation(echoPreview([]));
+      render(<RefundDialog open onClose={() => {}} reservationId={7} refundableLines={[]} overpaymentTtc={40} onSubmit={() => {}} />);
+      await screen.findByText('− 40,00 €');
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer le remboursement' })).toBeEnabled());
+    },
+    fields: { 'Motif (optionnel)': keystrokes('Départ anticipé') },
+    type(field, value) { fireEvent.change(screen.getByLabelText(field), { target: { value } }); },
+    unchanged() {
+      expect(screen.getByText('− 40,00 €')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Enregistrer le remboursement' })).toBeEnabled();
+    },
   },
 };
 // Screens on which no field that decides no amount reaches the preview's draft or its `enabled`.
