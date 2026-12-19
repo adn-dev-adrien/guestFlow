@@ -51,7 +51,7 @@ test('the reception has no tabs and always reads « À faire »', async () => {
   expect(screen.queryByTestId('occupation')).toBeNull();
 });
 
-test('rule 14 — an empty day says so with the empty state', async () => {
+test('rule 14 — an empty today says so with the empty state', async () => {
   mount('/planning');
-  expect((await screen.findAllByText('Rien de prévu ce jour.')).length).toBeGreaterThan(0);
+  expect((await screen.findAllByText("Rien de prévu aujourd'hui")).length).toBeGreaterThan(0);
 });

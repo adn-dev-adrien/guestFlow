@@ -36,7 +36,7 @@ import useServerToday from '../hooks/useServerToday';
 import useInfiniteEdgeScroll from '../hooks/useInfiniteEdgeScroll';
 import usePlanningTimeline, { contributionId } from '../hooks/usePlanningTimeline';
 import {
-  EDGE_ERROR, RELOAD_ERROR, NOTHING_PLANNED, NOTHING_PLANNED_DAY, TODAY_ACTION,
+  EDGE_ERROR, RELOAD_ERROR, NOTHING_PLANNED, NOTHING_PLANNED_DAY, NOTHING_PLANNED_TODAY, TODAY_ACTION,
   VIEW_TODO, VIEW_OCCUPATION, VIEWS_LABEL,
 } from '../constants/planningCopy';
 
@@ -454,7 +454,7 @@ function PlanningTodoView({ bar, propertyId, focusDate, onClearFocus }) {
         {entries.map((entry) => (
           <React.Fragment key={entry.key}>{entry.node}</React.Fragment>
         ))}
-        {entries.length === 0 && <EmptyState message={NOTHING_PLANNED_DAY} py={2} />}
+        {entries.length === 0 && <EmptyState message={day.isToday ? NOTHING_PLANNED_TODAY : NOTHING_PLANNED_DAY} py={2} />}
       </Box>
     );
   };

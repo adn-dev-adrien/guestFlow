@@ -77,7 +77,7 @@ One « Planning » entry: « À faire » shows the day's work in one consistent,
 13. Everything a line does today is kept: « Prêt », « Départ fait », « préparé », the arrival and
     departure dialogs, the breakfast preparation, the order of the day
     (`specs/planning/planning-chronological-day-ordering.md`), the arrival alerts.
-14. An empty day says so with the app's empty state.
+14. An empty day says so with the app's empty state: « Rien de prévu aujourd'hui » for today, « Rien de prévu ce jour. » for another day.
 
 **The same line elsewhere**
 

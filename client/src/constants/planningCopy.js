@@ -7,6 +7,7 @@ export const EVENT_KIND_LABELS = Object.freeze({ departure: 'Départ', arrival: 
 export const NEXT_ARRIVAL_TITLE = 'Prochaine arrivée';
 
 export const NOTHING_PLANNED = 'Rien de prévu';
+export const NOTHING_PLANNED_TODAY = "Rien de prévu aujourd'hui";
 export const NOTHING_PLANNED_DAY = 'Rien de prévu ce jour.';
 export const TODAY_ACTION = "Aujourd'hui";
 export const EDGE_ERROR = "Ces jours n'ont pas pu être chargés.";
