@@ -329,7 +329,23 @@ function buildDevisQuote(ctx) {
     return ctx.update(id, extensionPayload(loaded.existing));
   }
 
-  return { computeQuote, recomputeQuote, previewExtension, extend };
+  /**
+   * Unpaid-quote spec rules 3-4 — a quote about to be paid whose promo use was given back: the use is taken again while the code allows it; once the code is exhausted the quote
+   * is re-priced without the code's discount (validity kept), so « Payer » and the conversion ask the price the stay really costs. → whether the quote was re-priced.
+   */
+  function settleGonePromo(id) {
+    const existing = database.prepare("SELECT * FROM read_reservations WHERE id = ? AND kind = 'devis'").get(Number(id));
+    if (!existing || existing.convertedReservationId || !existing.stayDiscountMode) return false;
+    if (require('../../pricing/utils/promoCodes').reclaim(`lodging:${Number(id)}`) !== 'gone') return false;
+    const repriced = ctx.update(id, {
+      ...extensionPayload(existing), validUntil: existing.validUntil, stayDiscountMode: null, stayDiscountValue: null, stayDiscountLabel: null,
+    });
+    return !repriced.error;
+  }
+
+  return {
+    computeQuote, recomputeQuote, previewExtension, extend, settleGonePromo,
+  };
 }
 
 module.exports = { buildDevisQuote };

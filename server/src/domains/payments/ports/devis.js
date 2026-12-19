@@ -3,7 +3,7 @@
  *
  *   convertToReservation(devisId, options)
  *       `devis/models/devisModel.js`
- *   recomputeQuote(devisId)
+ *   recomputeQuote(devisId) / settleGonePromo(devisId)
  *       `devis/models/devisModel.js`
  *   recordConfirmedByLink(db, args) / confirmDevisPayment(db, args) / devisClientName(db, devisId)
  *       `devis/utils/devisPaymentConfirmation.js`
@@ -30,6 +30,7 @@ module.exports = {
   wire,
   convertToReservation: (...args) => wired().convertToReservation(...args),
   recomputeQuote: (...args) => wired().recomputeQuote(...args),
+  settleGonePromo: (...args) => wired().settleGonePromo(...args),
   recordConfirmedByLink: (...args) => wired().recordConfirmedByLink(...args),
   confirmDevisPayment: (...args) => wired().confirmDevisPayment(...args),
   devisClientName: (...args) => wired().devisClientName(...args),

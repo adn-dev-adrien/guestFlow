@@ -92,6 +92,21 @@ function create(db, { now = () => new Date() } = {}) {
   /** → whether a held use of `ref` was given back; a confirmed use is never released. */
   const release = (ref) => db.prepare("UPDATE promo_code_uses SET state = 'released', settledAt = ? WHERE ref = ? AND state = 'held'").run(iso(now()), String(ref)).changes > 0;
 
+  /**
+   * Unpaid-quote spec rule 3 — a quote about to be paid asks for its use back: `'held'` when it is held or confirmed, or given back and taken again (the use is held from now, so the
+   * 72 h start again), `'gone'` when the code's `maxUses` is reached since, null for a ref with no use. A code never serves more than `maxUses`.
+   */
+  const reclaim = (ref) => db.transaction(() => {
+    if (liveUse(ref)) return 'held';
+    const use = db.prepare("SELECT * FROM promo_code_uses WHERE ref = ? AND state = 'released' ORDER BY id DESC LIMIT 1").get(String(ref)) || null;
+    if (!use) return null;
+    const code = db.prepare('SELECT maxUses FROM promo_codes WHERE id = ?').get(use.codeId);
+    if (!code) return 'gone';
+    if (code.maxUses !== null && usedOf(use.codeId) >= code.maxUses) return 'gone';
+    db.prepare("UPDATE promo_code_uses SET state = 'held', at = ?, settledAt = NULL, releasedBy = NULL WHERE id = ?").run(iso(now()), use.id);
+    return 'held';
+  })();
+
   /** The operator gives back one held use (rule 2 of the unpaid-quote spec): `by` is who did it. → whether it was still held. */
   const releaseUse = (useId, by) => db.prepare("UPDATE promo_code_uses SET state = 'released', settledAt = ?, releasedBy = ? WHERE id = ? AND state = 'held'")
     .run(iso(now()), String(by), Number(useId)).changes > 0;
@@ -104,7 +119,7 @@ function create(db, { now = () => new Date() } = {}) {
     .filter((row) => row.maxUses === null || usedOf(row.id) < row.maxUses).map(withTargets);
 
   return {
-    find, findByCode, list, insert, update, setDisabled, remove, addUse, liveUse, heldUses, confirm, release, releaseUse, usesOf, usedOf, stats, everUsed, activeCodes,
+    find, findByCode, list, insert, update, setDisabled, remove, addUse, liveUse, heldUses, confirm, reclaim, release, releaseUse, usesOf, usedOf, stats, everUsed, activeCodes,
   };
 }
 

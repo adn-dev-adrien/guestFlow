@@ -146,12 +146,12 @@ function createRedemption({
     };
   }
 
-  function releaseHold(hold, reason) {
+  function releaseHold(hold, reason, actor = 'system') {
     movements.append({
       voucherId: hold.voucherId,
       kind: 'release',
       amountCents: -hold.amountCents,
-      actor: 'system',
+      actor,
       note: reason || null,
       idempotencyKey: releaseKey(hold),
       devisId: hold.devisId,
@@ -169,6 +169,44 @@ function createRedemption({
       .filter((h) => !movements.byKey(releaseKey(h)));
     transaction(() => open.forEach((h) => releaseHold(h, reason)));
     return open.length;
+  }
+
+  /** Unpaid-quote spec rule 2 — a hold of a quote the operator may give back by hand: open, and its quote is not a stay. */
+  const isReleasable = (hold, isConverted) => hold.kind === 'hold' && hold.devisId != null && !movements.byKey(releaseKey(hold)) && !isConverted(hold.devisId);
+
+  /** Rule 2 — « Remettre en service »: gives one hold back, noted `manual` with who did it. → `{ ok: true }` or `{ ok: false, status, code }`. */
+  function releaseByHand({ voucherId, movementId, actor, isConverted }) {
+    const hold = db.prepare("SELECT * FROM gift_voucher_movements WHERE id = ? AND voucherId = ? AND kind = 'hold' AND devisId IS NOT NULL").get(Number(movementId), Number(voucherId));
+    if (!hold) return { ok: false, status: 404, code: 'HOLD_NOT_FOUND' };
+    if (movements.byKey(releaseKey(hold))) return { ok: false, status: 409, code: 'HOLD_NOT_OPEN' };
+    if (isConverted(hold.devisId)) return { ok: false, status: 409, code: 'HOLD_QUOTE_IS_STAY' };
+    transaction(() => releaseHold(hold, 'manual', actor));
+    return { ok: true };
+  }
+
+  /**
+   * Unpaid-quote spec rule 3 — a quote whose hold was given back (lapsed or by hand) is being paid late: the voucher is held again for what its balance still covers, so the stay is
+   * as the guest was quoted. A voucher cancelled or expired meanwhile, one already redeemed for the quote, or a hold given back for another reason (the quote was refused) holds nothing.
+   * → `{ heldCents }` or null.
+   */
+  function reclaim({ devisId }) {
+    if (openHolds(devisId).length > 0 || movements.byKey(`redeem:devis:${Number(devisId)}`)) return null;
+    const holds = holdsOf(devisId);
+    const last = holds[holds.length - 1];
+    const released = last ? movements.byKey(releaseKey(last)) : null;
+    if (!released || !['lapsed', 'manual'].includes(released.note)) return null;
+    const voucher = vouchers.find(last.voucherId);
+    if (!voucher || voucher.cancelledAt || !rules.isUsable(rules.stateOf({ voucher, balanceCents: voucher.balanceCents, today: today() }))) return null;
+    const heldCents = Math.min(voucher.balanceCents, -last.amountCents);
+    try {
+      movements.append({
+        voucherId: voucher.id, kind: 'hold', amountCents: -heldCents, actor: 'system', idempotencyKey: `hold:devis:${Number(devisId)}:${holds.length + 1}`, devisId: Number(devisId),
+      });
+    } catch (err) {
+      if (err.code !== 'BALANCE_BELOW_ZERO') throw err;
+      return null;
+    }
+    return { heldCents };
   }
 
   /**
@@ -268,7 +306,7 @@ function createRedemption({
   const redeemed = (movementId) => db.prepare("SELECT * FROM gift_voucher_movements WHERE id = ? AND kind = 'redeem'").get(Number(movementId)) || null;
 
   return {
-    apply, held, release, releaseHoldsOf, settle, releaseLapsed, refund, redeemed, judgeCode, kindRefusal, today, openHolds, holdForUse, releaseUse, settleUse, useHeldCents,
+    apply, held, release, releaseHoldsOf, releaseByHand, isReleasable, reclaim, settle, releaseLapsed, refund, redeemed, judgeCode, kindRefusal, today, openHolds, holdForUse, releaseUse, settleUse, useHeldCents,
   };
 }
 

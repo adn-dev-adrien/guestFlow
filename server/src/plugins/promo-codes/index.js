@@ -40,6 +40,7 @@ function register(ctx) {
     judge: (args) => api().provider.judge(args),
     hold: (args) => api().provider.hold(args),
     confirm: (ref, subject, counted) => api().provider.confirm(ref, subject, counted),
+    reclaim: (ref) => api().provider.reclaim(ref),
     release: (ref, reason) => api().provider.release(ref, reason),
     activeKinds: () => api().provider.activeKinds(),
   });

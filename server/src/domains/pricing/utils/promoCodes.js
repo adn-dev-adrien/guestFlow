@@ -7,6 +7,7 @@
  *   hold({ kind, itemIds, code, baseCents, ref, subject?, … })      → the same, the use held inside the caller's transaction | { none: true }
  *   confirm(ref, subject?, counted?) / release(ref, reason)        the held use of `ref` was converted, issued or paid / was refused, deleted or lapsed; `counted: { kind, code, discountCents }`
  *                                                                   counts the use again when it was given back meanwhile (a payment that came after the lapse); confirm → 'counted' | 'gone'
+ *   reclaim(ref)                                                    → 'held' | 'gone' | undefined: the quote is about to be paid after its use was given back; 'gone' = the code's limit is reached since
  *   targets()                                                       → ['lodging', …] the target kinds with at least one active code (the public catalogue's `promoCodeTargets`)
  *   declaredTargets()                                               → [{ kind, label, items() }] what the live sellers declared (the code form)
  *   unavailable(lang) / projectionOf(answer) / refusalOf(answer)    the words a seller answers its page with
@@ -30,6 +31,15 @@ const hold = (args) => { const p = providerOf(); return p ? p.hold(args) : NONE;
 function confirm(ref, subject, counted) {
   const p = providerOf();
   return p ? p.confirm(ref, subject, counted) : undefined;
+}
+
+/**
+ * A quote about to be paid asks for the use it held back: `'held'` (still held, or taken again), `'gone'` (the code's limit is reached since: the seller prices without the discount)
+ * or `undefined` (no use, or nobody judges the codes, or a provider that cannot say).
+ */
+function reclaim(ref) {
+  const p = providerOf();
+  return p && typeof p.reclaim === 'function' ? p.reclaim(ref) : undefined;
 }
 
 function release(ref, reason) {
@@ -58,5 +68,5 @@ const projectionOf = (answer) => (answer && answer.ok ? { code: answer.code, lab
 const refusalOf = (answer) => (answer && answer.ok === false ? { code: answer.code, message: answer.message } : null);
 
 module.exports = {
-  judge, hold, confirm, release, targets, declaredTargets, unavailable, projectionOf, refusalOf,
+  judge, hold, confirm, reclaim, release, targets, declaredTargets, unavailable, projectionOf, refusalOf,
 };

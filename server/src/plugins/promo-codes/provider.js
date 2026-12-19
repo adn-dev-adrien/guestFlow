@@ -130,6 +130,7 @@ function createProvider({
     model.confirm(ref, subject);
     return 'counted';
   }
+  const reclaim = (ref) => model.reclaim(ref) || undefined;
   const release = (ref) => { model.release(ref); };
 
   /** The kinds a visitor may type a code for now (rule 10): those an active code covers, a selection counting only the items that still exist. */
@@ -142,7 +143,7 @@ function createProvider({
   }
 
   return {
-    judge, hold, confirm, release, activeKinds, effectiveTargets, reconcile,
+    judge, hold, confirm, reclaim, release, activeKinds, effectiveTargets, reconcile,
   };
 }
 

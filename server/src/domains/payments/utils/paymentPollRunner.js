@@ -115,6 +115,8 @@ function applyPaidEffect({ database, devisModel, link, checkConflict, paidDate =
     let reservationId = row.convertedReservationId;
     let effect = 'already-converted';
     if (!reservationId) {
+      // Unpaid-quote spec rule 3 — a link paid after the quote's voucher was given back holds it again for what its balance still covers.
+      finance.reclaimPrepaid(link.reservationId);
       const conv = devisModel.convertToReservation(link.reservationId, { allowConflict: true, paidLinkType: link.type });
       if (conv && conv.error) return { effect: 'convert-failed', error: conv.error };
       reservationId = conv.data.reservationId;

@@ -102,6 +102,8 @@ function buildDevisConversion(ctx) {
   // `options.paidLinkType` names the link whose payment converts (convertedSchedule).
   function convertToReservation(id, options = {}) {
     const numId = Number(id);
+    // Unpaid-quote spec rule 3 — a quote whose promo use was given back and whose code is exhausted since converts at the price without the discount (the gap is due on the fiche).
+    ctx.settleGonePromo(numId);
     let devisRow = database.prepare("SELECT * FROM read_reservations WHERE id = ? AND kind = 'devis'").get(numId);
     if (!devisRow) return { error: 'Devis non trouvé', status: 404 };
     if (devisRow.convertedReservationId) return { error: 'Ce devis a déjà été converti en réservation', status: 400 };

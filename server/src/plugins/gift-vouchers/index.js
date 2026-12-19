@@ -184,7 +184,7 @@ function buildGiftVouchersApi({
     useService, proof, respond, siteOrigin,
   });
   const admin = buildAdminController({
-    vouchers, movements, refunds, redemption, documents, offerService, campaigns, transaction, paymentMethods, userName, decrypt, receipt, sendTemplate, now, terms, siteOrigin, uses, unused, lapseUses: (id) => useService.lapseVoucher(id), invoicing, invoiceMail,
+    vouchers, movements, refunds, redemption, documents, offerService, campaigns, transaction, paymentMethods, userName, decrypt, receipt, sendTemplate, now, terms, siteOrigin, uses, unused, lapseUses: (id) => useService.lapseVoucher(id), invoicing, invoiceMail, isConverted, quoteNumberOf: (id) => (stayOf(id) || {}).devisNumber || null,
   });
   const campaignsAdmin = buildCampaignsController({
     campaigns, catalogue, offerService, visuals, documents, recipe, linkBase, paymentMethods,
@@ -395,6 +395,7 @@ function register(ctx) {
     held: (devisId) => api().redemption.held(devisId),
     settle: (args) => api().redemption.settle(args),
     release: (args) => api().redemption.release(args),
+    reclaim: (args) => api().redemption.reclaim(args),
     unused: (args) => api().useService.traceUnused(args),
     includedTitle: 'Compris dans le bon cadeau',
     paidMark: 'Réglé par bon',

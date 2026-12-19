@@ -37,6 +37,9 @@ const REFUSALS = Object.freeze({
   VOUCHER_NOT_FOUND: [404, 'Bon introuvable.'],
   VOUCHER_CANCELLED: [409, 'Ce bon est annulé.'],
   VOUCHER_ALREADY_REDEEMED: [409, 'Ce bon a déjà servi : il ne peut plus être annulé.'],
+  HOLD_NOT_FOUND: [404, 'Réservation introuvable.'],
+  HOLD_NOT_OPEN: [409, 'Cette réservation est déjà libérée.'],
+  HOLD_QUOTE_IS_STAY: [409, 'Le devis est devenu un séjour : la réservation ne se libère plus.'],
   VOUCHER_NOT_USABLE: [409, 'Ce bon n’est plus utilisable (utilisé, expiré ou annulé) : il ne peut plus être téléchargé ni renvoyé.'],
   VOUCHER_EXPIRED: [409, 'Ce bon est expiré : il ne peut plus être annulé.'],
   CANCEL_FORCE_REQUIRED: [409, 'Le délai de rétractation de 14 jours est écoulé : annuler ce bon est un geste commercial, à confirmer avec un motif.'],
@@ -75,7 +78,7 @@ function optionalText(value, max) {
 }
 
 function buildAdminController({
-  vouchers, movements, refunds, redemption, documents, offerService, campaigns, transaction, paymentMethods, userName = () => null, decrypt, receipt, sendTemplate, now = () => new Date(), terms = null, siteOrigin = () => '', uses = null, unused = null, lapseUses = () => {}, invoicing = null, invoiceMail = null,
+  vouchers, movements, refunds, redemption, documents, offerService, campaigns, transaction, paymentMethods, userName = () => null, decrypt, receipt, sendTemplate, now = () => new Date(), terms = null, siteOrigin = () => '', uses = null, unused = null, lapseUses = () => {}, invoicing = null, invoiceMail = null, isConverted = () => false, quoteNumberOf = () => null,
 }) {
   const today = () => rules.parisDate(now());
   const actorOf = (req) => `user:${req.user && req.user.id ? req.user.id : 'unknown'}`;
@@ -216,7 +219,10 @@ function buildAdminController({
         settledBy: r.settledBy ? actorNameOf(r.settledBy, userName) : null,
       })),
       movements: [
-        ...movements.list(v.id).map((m) => presentMovement(m, userName)),
+        ...movements.list(v.id).map((m) => ({
+          ...presentMovement(m, userName),
+          ...(m.kind === 'hold' ? { releasable: redemption.isReleasable(m, isConverted), quoteNumber: m.devisId == null ? null : quoteNumberOf(m.devisId) } : {}),
+        })),
         ...refunds.listByVoucher(v.id).filter((r) => r.settledAt).map((r) => ({
           id: `refund:${r.id}`,
           kind: 'refundSettled',
@@ -434,6 +440,16 @@ function buildAdminController({
     return res.json(detail(vouchers.find(v.id)));
   });
 
+  /** Unpaid-quote spec rule 2 — « Remettre en service »: one hold of a quote that is not a stay is given back, with who did it. */
+  const releaseHold = guarded((req, res) => {
+    const v = find(req);
+    const result = redemption.releaseByHand({
+      voucherId: v.id, movementId: Number(req.params.movementId), actor: actorOf(req), isConverted,
+    });
+    if (!result.ok) throw new Refusal(result.code);
+    return res.json(detail(vouchers.find(v.id)));
+  });
+
   /** Delete spec rules 1-5 — « Supprimer le bon »: a cancelled voucher whose refund is made leaves every screen; its sale, avoir and ledger stay in the books. */
   const remove = guarded((req, res) => {
     const v = find(req);
@@ -578,7 +594,7 @@ function buildAdminController({
   }
 
   return {
-    list, read, create, extend, cancel, remove, settleRefund, adjust, reveal, resend, pdf, printLayout, printPdf, resendReceipt, resendPaymentLink,
+    list, read, create, extend, cancel, releaseHold, remove, settleRefund, adjust, reveal, resend, pdf, printLayout, printPdf, resendReceipt, resendPaymentLink,
     issueInvoice, attachInvoice, invoicePdf, invoiceAppUrl, previewInvoiceMail, sendInvoiceMail,
   };
 }

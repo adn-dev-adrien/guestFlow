@@ -34,3 +34,22 @@ test('rule 3 — a confirmed use stays counted, and a ref with no use at all is 
   assert.equal(provider.confirm('lodging:1'), 'counted');
   assert.equal(provider.confirm('lodging:404'), undefined);
 });
+
+test('rule 3 — a quote about to be paid asks for its use back: taken again from now while the code allows it, gone once the limit is reached', () => {
+  const { model, provider, tick } = build();
+  const id = model.insert(sample({ maxUses: 1 }));
+  provider.hold(ask({ ref: 'lodging:1' }));
+  provider.release('lodging:1');
+  const before = model.usesOf(id)[0].at;
+  tick(5000);
+  assert.equal(provider.reclaim('lodging:1'), 'held');
+  const use = model.usesOf(id)[0];
+  assert.deepEqual([use.state, use.releasedBy, use.settledAt], ['held', null, null]);
+  assert.ok(use.at >= before, 'the 72 h start again from the moment it is taken back');
+  assert.equal(provider.reclaim('lodging:1'), 'held', 'already held: nothing moves');
+  provider.release('lodging:1');
+  provider.hold(ask({ ref: 'lodging:2' }));
+  assert.equal(provider.reclaim('lodging:1'), 'gone');
+  assert.equal(model.usedOf(id), 1);
+  assert.equal(provider.reclaim('lodging:404'), undefined);
+});

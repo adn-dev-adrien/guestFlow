@@ -655,7 +655,7 @@ function createModel(database) {
     snapshotFromDb, computeAuditChanges, addHistoryEntry, getHistory,
     validUntilOf, readQuoteValidityDays, readDepositEnabled, resolvePaymentSchedule, restoreSinglePayments, normalizeChannelOf, normalizeLegacyChannels,
     recordOfferSnapshot, ensureOfferSnapshot, enrichDevis,
-    computeQuote, recomputeQuote, previewExtension, extend,
+    computeQuote, recomputeQuote, previewExtension, extend, settleGonePromo,
     retireStaleLinks, retireLinks, updateFromPublicRequest, appendPublicMessage, markOperatorSeen, purgePublicRequest,
     convertToReservation, convertToDevisLockedReason, convertFromReservation,
   } = ctx;
@@ -684,6 +684,7 @@ function createModel(database) {
     update,
     previewExtension,
     extend,
+    settleGonePromo,
     remove,
     removeRefusal,
     deactivateLinksBeforeRemove,

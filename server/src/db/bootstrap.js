@@ -452,6 +452,7 @@ function wirePorts() {
     bookPaidAfterAmountChange: (...args) => require('../domains/finance/utils/ledgerLinks').bookPaidAfterAmountChange(...args),
     inspectStaleLinks: (...args) => require('../domains/finance/utils/ledgerLinks').inspectStaleLinks(...args),
     heldPrepaidCents: (...args) => require('../domains/finance/utils/prepaidSources').heldCentsFor(...args),
+    reclaimPrepaid: (...args) => require('../domains/finance/utils/prepaidSources').reclaimFor(...args),
     prepaidReductionCents: (...args) => require('../domains/finance/utils/prepaidSources').reductionCents(...args),
     reducePrepaidComponents: (...args) => require('../domains/finance/utils/prepaidSources').reduceComponents(...args),
     settlePrepaidAtConversion: (...args) => require('../domains/finance/utils/prepaidReceipts').settleAtConversion(...args),
@@ -465,6 +466,7 @@ function wirePorts() {
   require('../domains/payments/ports/devis').wire({
     convertToReservation: (...args) => require('../domains/devis/models/devisModel').convertToReservation(...args),
     recomputeQuote: (...args) => require('../domains/devis/models/devisModel').recomputeQuote(...args),
+    settleGonePromo: (...args) => require('../domains/devis/models/devisModel').settleGonePromo(...args),
     recordConfirmedByLink: (...args) => require('../domains/devis/utils/devisPaymentConfirmation').recordConfirmedByLink(...args),
     confirmDevisPayment: (...args) => require('../domains/devis/utils/devisPaymentConfirmation').confirmDevisPayment(...args),
     devisClientName: (...args) => require('../domains/devis/utils/devisPaymentConfirmation').clientNameOf(...args),
