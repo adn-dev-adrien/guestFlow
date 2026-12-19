@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/settings-fewer-fields` |
 | **Created** | 2026-12-19 |
 | **Author** | Adrien |
@@ -17,7 +17,7 @@
 The ergonomics study of 2026-12-18 (`docs/rapports/2026-12-18-etude-ergonomie.html`) counted about 275 fields
 typed by the operator. The owner kept thirteen simplifications (2026-12-19), then asked for a second pass on
 what is duplicated, recoverable from another value, or deducible. That pass found twenty more candidates; nine
-are kept here, three wait for the owner's choice (§9), eight are left out (§8).
+are kept here, three were put to the owner and accepted (rules 22–24), eight are left out (§8).
 
 Checked on a copy of production of 2026-12-19: the intra-community VAT number stored equals the one computed from
 the SIRET; nine of the twelve cleaning and linen values of the four properties are already empty and read from
@@ -81,6 +81,24 @@ application can work out is asked.
 21. **Google Vacation Rentals.** « Séjour le plus long » is the largest maximum stay of the tariff rules, with an
     override under « Détails avancés »; the hour of the full resend is no longer a setting.
 
+### Chosen by the owner on 2026-12-19
+
+22. **Cleaning and linen per property.** The three lists « Ménage de fin de séjour », « Linge de toilette » and
+    « Linge de lit » are removed from the property sheet and from the start assistant. What is included is what the
+    property's options say (« Inclus par défaut » / « Offert »), which the e-mails already read when a list is empty.
+    The boot migration carries each stored value that differs from the options onto the option of that property
+    (included or not), then the three columns are dropped; it changes nothing when they agree.
+23. **Hourly resource.** One field « Durée minimale », stored in `resources.slotDuration`, is both the shortest
+    session and the step of the start times. « Temps minimum d'utilisation » is removed: the boot migration sets
+    `slotDuration` to the larger of the two, then drops `minimumUsageMinutes`. A resource whose minimum was above its
+    step gets start times at that larger step.
+24. **Columns nobody reads are dropped** by the boot migration: `app_settings.poolSeasonStart`,
+    `app_settings.poolSeasonEnd`, `properties.hasFilterCoffeeMaker`, `resources.hourlyDegressiveTiers`,
+    `properties.hasWifi` (rule 16), and the guest-app keys `estatePosition`, `arrivalName`, `arrivalPosition`,
+    `arrivalGooglePlaceId`. Each is dropped only after a grep of its name across the server, the client, the guest
+    application, the Studio and `integrations/` finds no reader; `resources.propertyId` and `resources.closedDays`
+    stay (still read).
+
 ## 4. Architecture
 
 ### 4.1 Server side (`server/src/`)
@@ -96,7 +114,8 @@ application can work out is asked.
 | Plugins | `server/src/plugins/gift-vouchers/voucherRules.js` | Default VAT of a new lodging campaign (rule 19) |
 | Plugins | `server/src/plugins/guest-app/settings.js` | Name default; the two cards of rule 6 |
 | Plugins | `server/src/plugins/google-vacation-rentals/settings.js` | Horizon, longest stay, resend hour (rules 4, 21) |
-| Migrations | `server/src/migrations/` (new step, listed in `server/src/db/bootstrap.js`) | Rules 16 and 18; idempotent |
+| Migrations | `server/src/migrations/` (new step, listed in `server/src/db/bootstrap.js`) | Rules 16, 18, 22, 23, 24; idempotent |
+| Schema | `server/src/schema.sql` | Columns of rules 22–24 removed |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -119,8 +138,9 @@ Reused: `AdvancedDetails`, `SettingsFormPage`, `BoundedNumberField`. No new comp
 
 ## 5. Data model
 
-No column added. The plugin setting `standaloneVatRate` and `fullResendHour` are deleted by the boot migration.
-`properties.hasWifi` stops being read and written and is dropped with the columns of §9 question 3.
+No column added. The plugin settings `standaloneVatRate` and `fullResendHour` are deleted by the boot migration.
+Columns dropped: `properties.cleaningIncluded`, `properties.towelsProvided`, `properties.bedLinenProvided`,
+`resources.minimumUsageMinutes`, and those of rule 24. Changelog: a « Migration » fragment.
 
 ## 6. UI / UX
 
@@ -151,9 +171,10 @@ du SIRET »), never as a disabled input. Phone: the card « Adresses » stacks i
 
 ## 9. Open questions
 
-1. Cleaning and linen per property (« Ménage de fin de séjour », « Linge de toilette », « Linge de lit ») — remove the
-   three lists and read what the options say is included (proposed), or keep them?
-2. Hourly resource — one « Durée minimale » with a fixed grid step (proposed), or keep « Temps minimum
-   d'utilisation » and « Durée minimale » under clearer labels?
-3. Columns nobody reads (`app_settings.poolSeasonStart` / `poolSeasonEnd`, `properties.hasFilterCoffeeMaker`,
-   `resources.hourlyDegressiveTiers`, four guest-app keys) — drop them in this lot (proposed) or leave them?
+None.
+
+### Resolved (2026-12-19, owner's choices)
+
+1. Cleaning and linen per property → **removed, read from the options** (rule 22).
+2. Hourly resource → **one field « Durée minimale »** (rule 23).
+3. Columns nobody reads → **dropped in this lot** (rule 24).
