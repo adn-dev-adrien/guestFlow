@@ -57,16 +57,16 @@ the operator's click, and a late payment can neither use a voucher twice nor exc
 5. **A transfer settles the voucher.** A quote converted by the bank reconciliation, or confirmed by hand
    from the home, settles the prepaid money exactly as a paid link does: the hold becomes a `redeem` of
    what the stay takes, and the stay's buckets are marked by the voucher for that amount.
-6. **Existing stays are repaired once.** A boot migration finds the converted quotes whose voucher hold was
-   never redeemed and settles them as rule 5 would have. It changes no amount received from a guest; it
-   writes the missing `redeem` movement and lists each repaired stay in the boot log.
+6. **No repair of past stays (none exists).** Checked on production data on 2026-12-19: no voucher hold and no promo-code use was ever taken on a quote, so there is nothing to repair; and a repair could not tell a stay paid in full by transfer (voucher to give back) from one paid less the voucher (voucher to redeem).
 7. **What does not change**: a quote deleted or replaced still gives everything back at once; the 15-minute
    hold of a « Mon bain » use; the 7-day purge of unpaid voucher orders.
 
 **Implementation readings (2026-12-19).**
 - Rule 3, the gap: a payment short of the quote is booked by the existing amount-changed path (`bookPaidAfterAmountChange`): the gap rides on the solde and the operator's « payé un autre montant » notification carries it. The dedicated home line « bon cadeau déjà réutilisé, X € restent dus » is not built.
 - Rule 3, a promo code gone: the quote is repriced without its discount (`devisQuoteModel.settleGonePromo`) at conversion and when « Payer » is opened (rule 4).
-- Rule 5: a transfer is accepted at the price less the held voucher, or at the whole price (the hold then goes back to the voucher); the amount the receipt takes is what the transfer covers. The installments choice is left alone: no voucher is held again for it.
+- Rule 5: a transfer is accepted at the price less the held voucher, at the whole price (the hold then goes back to the voucher), or, when the hold was given back, at the price less the voucher as it was held at the quote (the guest paid what he was shown). The voucher is looked at without being held (`reclaim({ dryRun })` answers `{ heldCents, quotedCents }`); it is held again only once the payment is judged acceptable, and given back if the conversion then fails, so a refused payment holds nothing. The voucher pays what it still can; what neither it nor the transfer covers is booked as the amount-mismatch path books it (the gap rides on the solde, then the arrival complement) and stays due on the fiche. The installments choice is left alone: no voucher is held again for it.
+- Rule 3, what is recorded is what was received, against the stay as the conversion re-priced it (promo code gone): both the paid-link path (`paymentPollRunner`) and the transfer path (`devisPaymentConfirmation`) compare the payment with the converted stay, never with the quote's old discounted amounts. A quote re-priced by `settleGonePromo` renews its printed offer, so a transfer at the new price is accepted. The operator sees the gap the way he sees a voucher gap (the amount-mismatch notice and « Reste à percevoir »).
+- Accounting: a voucher stay converted by transfer writes the same settlement lines and export entries as the paid-link path (the bank part booked, the voucher part already booked by its own sale).
 - The automatic bank-credit pass (`decide`) does not take a voucher again; the manual « Confirmer » does.
 
 **Edge cases:**
@@ -92,7 +92,6 @@ the operator's click, and a late payment can neither use a voucher twice nor exc
 | `models/` | `server/src/domains/devis/models/devisConversionModel.js` | T | At conversion: takes the code and the voucher again or reprices without them (rule 3) |
 | `utils/` | `server/src/domains/devis/utils/devisPaymentConfirmation.js` | T | The transfer and manual confirmations settle the prepaid money (rule 5) |
 | `utils/` | `server/src/domains/finance/utils/prepaidReceipts.js` | T | `settleAtConversion` usable outside the paid-link path |
-| migration | `server/src/migrations/steps/prepaidHoldRepair.js` | C | Rule 6 repair, run once from `server/src/index.js` once the plugins are registered (it needs the live voucher and promo sources) |
 | port | `server/src/domains/payments/ports/finance.js`, `server/src/domains/payments/ports/devis.js` | T | `reclaimPrepaid`, `settleGonePromo` for the paid-link and public « Payer » paths |
 
 SDK: the prepaid-source and promo contracts gain the late-conversion answer → fragment
@@ -121,7 +120,7 @@ line, 44 px high; on a phone they go under the line.
 
 - Server unit, own files: promo 72 h release and manual release; `confirm` at the limit (taken again /
   gone); voucher manual release and refusals; late conversion in the four cases (voucher back / gone,
-  code back / gone); transfer conversion redeems the voucher; rule 6 migration on a seeded case.
+  code back / gone); transfer conversion redeems the voucher and books like a paid link in the accounting export; a re-held voucher covering less is accepted at the quoted price and refused payments hold nothing.
 - Client: the two actions and their confirmation.
 - Manual: desktop and phone — release a held voucher, book again with it.
 
@@ -137,4 +136,4 @@ None.
 
 **Resolved**
 - 2026-12-19 — Rule 3, voucher or code gone at a late payment: the stay is created and the gap is due on the fiche.
-- 2026-12-19 — Rule 6: existing stays are repaired automatically at the installation.
+- 2026-12-19 — Rule 6: no repair of past stays; nothing to repair on production data (checked 2026-12-19), and a repair could not tell a stay paid in full from one paid less the voucher.

@@ -40,7 +40,7 @@ link and the bank details, and follows that request like any other due.
 3. **One link per complement.** The request creates a payment link of type `complement` for the stay (no
    basket), or reuses the open one of the same amount. A link whose amount no longer matches is retired
    with the reason `amount-changed`, like the other types (`specs/payments/payment-link-lifecycle.md` rule 29).
-   A guest-app basket link is a different object and is left alone.
+   A guest-app basket link is a different object and is left alone: a change of the complement retires the request link only, and the basket link stays open (the paid effect and the reuse tell them apart by their basket).
 4. **The mail.** A new manual template `complement_request` (« Demande de complément »), French and
    English, with the amount, the link, the bank-transfer block and the list of the lines the complement
    holds. It is never sent automatically. The sending is written in the e-mail log of the stay.
@@ -100,7 +100,7 @@ No new route, no schema change: `POST /api/reservations/:id/payment-links` and
 **Implementation readings (2026-12-19).**
 - Rule 1: the row offers the request through `detail.request` (the guest's e-mail is not checked in the ledger: the send answers « Le client n'a pas d'adresse email »); platform stays stay refused (payment-link-lifecycle rule 57), and so do a complement collected at check-out, a zero or paid complement and a devis.
 - Rule 6: the state line is the link's own (« Lien envoyé le … », lapsed, paid); « Demandé le » is not a separate wording.
-- Rule 7: the save answers `409 BALANCE_RAISE_CHOICE` (amounts in cents); the fiche saves again with `balanceRaiseChoice: 'complement' | 'balance'`. Asked only while an open balance or full link exists on an unpaid balance (an e-mail sent without a link does not count). « Ajouter au complément » routes the lines with no stored counterpart; a quantity raised on an existing line stays on the balance.
+- Rule 7: the question concerns the operator's fiche save over HTTP only (`askBalanceRaise` of `performUpdate`, passed by the `update` handler and its preview); a plugin, the SAS, the shop or a guest-app sale saves as before, the rise going to the balance. The save answers `409 BALANCE_RAISE_CHOICE` (amounts in cents); the fiche saves again with `balanceRaiseChoice: 'complement' | 'balance'`. Asked only while an open balance or full link exists on an unpaid balance (an e-mail sent without a link does not count). « Ajouter au complément » routes the lines with no stored counterpart; a quantity raised on an existing line stays on the balance.
 
 **Component reuse declaration:**
 
