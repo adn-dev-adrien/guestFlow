@@ -351,10 +351,20 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
           alignItems: 'start',
         }}
       >
-        <Box sx={{ display: { xs: detailOnly ? 'none' : 'block', md: 'block' }, minWidth: 0 }}>
+        <Box
+          sx={{
+            display: { xs: detailOnly ? 'none' : 'block', md: 'block' },
+            minWidth: 0,
+            // Spec §6: from 900 px the list scrolls on its own under the action bar.
+            position: { md: 'sticky' },
+            top: { md: 'calc(var(--gf-page-bar-bottom, 64px) + 16px)' },
+            maxHeight: { md: 'calc(100vh - var(--gf-page-bar-bottom, 64px) - 32px)' },
+            overflowY: { md: 'auto' },
+          }}
+        >
           <PluginList
             plugins={installed}
-            selectedId={selectedId}
+            selectedId={phone ? known : selectedId}
             dotOf={dotOf}
             keywordsOf={keywordsOf}
             onAdd={manageable ? () => navigate(`${PLUGINS}/${ADD}`) : undefined}
