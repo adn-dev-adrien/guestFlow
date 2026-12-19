@@ -4,14 +4,8 @@ import { vi } from 'vitest';
 
 import DepartureMiniRow from '../DepartureMiniRow';
 
-// Coverage for the PR #129 + PR #130 sweep on the departure tile:
-//   - time pill on the top row with AccessTimeIcon + bold rounded chip
-//   - FlightTakeoff badge on the DÉPART chip
-//   - second-line block reduced to PersonIcon + client name
-//   - NO Famille row (the breakdown belongs to the arrival card)
-//   - NO notes block (dropped 2026-06-06 to keep the tile compact)
-//   - alertInfo.cleaningDisplay → prominent red "Ménage : Xh" block
-//   - onOpen makes the whole card clickable; checkbox click is stopPropagation'd
+// specs/planning/planning-two-views.md rules 9, 10 — the departure is one line: time, guest, grey line, the « Parti » tick, SAS
+// button; the cleaning alert stays on the closed line, the handover note opens with it.
 
 const BASE = {
   id: 200,
@@ -19,6 +13,7 @@ const BASE = {
   firstName: 'M.',
   lastName: 'Martin',
   propertyName: 'Studio',
+  platform: 'booking',
   checkOutTime: '10:00',
   checkOutDone: false,
   notes: 'Note privée à ignorer côté départ',
@@ -26,228 +21,92 @@ const BASE = {
 
 function noop() {}
 
-test('time pill — renders the checkOutTime next to DÉPART with an AccessTime icon', () => {
-  const { container } = render(<DepartureMiniRow reservation={BASE} onToggleDone={noop} />);
-  expect(screen.getByText('DÉPART')).toBeInTheDocument();
-  expect(screen.getByText('10:00')).toBeInTheDocument();
-  // FlightTakeoff (DÉPART) + AccessTime (time pill).
-  expect(container.querySelector('[data-testid="FlightTakeoffIcon"]')).toBeInTheDocument();
-  expect(container.querySelector('[data-testid="AccessTimeIcon"]')).toBeInTheDocument();
-});
-
-test('time pill — default 10:00 when checkOutTime is missing', () => {
-  const r = { ...BASE, checkOutTime: undefined };
-  render(<DepartureMiniRow reservation={r} onToggleDone={noop} />);
-  expect(screen.getByText('10:00')).toBeInTheDocument();
-});
-
-test('client name shown under property name', () => {
+test('the line shows the time, the guest and the grey line (property · platform)', () => {
   render(<DepartureMiniRow reservation={BASE} onToggleDone={noop} />);
-  expect(screen.getByText('Studio')).toBeInTheDocument();
+  expect(screen.getByText('10:00')).toBeInTheDocument();
   expect(screen.getByText('M. Martin')).toBeInTheDocument();
+  expect(screen.getByText('Studio · Booking')).toBeInTheDocument();
 });
 
-test('Famille row — NOT rendered on the departure tile (lives on arrival only)', () => {
-  // Even with adults / children present in the data, the tile must not show the chips.
-  const r = { ...BASE, adults: 3, children: 2 };
-  render(<DepartureMiniRow reservation={r} onToggleDone={noop} />);
-  expect(screen.queryByText(/Famille:/i)).not.toBeInTheDocument();
-  expect(screen.queryByText(/Adultes:/)).not.toBeInTheDocument();
+test('the time defaults to 10:00', () => {
+  render(<DepartureMiniRow reservation={{ ...BASE, checkOutTime: undefined }} onToggleDone={noop} />);
+  expect(screen.getByText('10:00')).toBeInTheDocument();
 });
 
-test('notes — NOT rendered on the departure tile (Adrien 2026-06-06)', () => {
-  // BASE.notes contains "Note privée …" but should never surface here.
-  render(<DepartureMiniRow reservation={BASE} onToggleDone={noop} />);
-  expect(screen.queryByText(/Note privée/i)).not.toBeInTheDocument();
+test('the stay notes are not on the departure', () => {
+  render(<DepartureMiniRow reservation={BASE} onToggleDone={noop} onOpenReservation={noop} />);
+  fireEvent.click(screen.getByRole('button', { expanded: false }));
+  expect(screen.queryByText(/Note privée/)).not.toBeInTheDocument();
 });
 
-test('Ménage block — renders a CleaningServices icon + "Ménage : Xh" when cleaningDisplay is set', () => {
-  const alertInfo = { type: 'red', cleaningDisplay: '3h' };
-  const { container } = render(
-    <DepartureMiniRow reservation={BASE} onToggleDone={noop} alertInfo={alertInfo} />
-  );
-  expect(screen.getByText(/Ménage\s*:\s*3h/)).toBeInTheDocument();
-  expect(container.querySelector('[data-testid="CleaningServicesIcon"]')).toBeInTheDocument();
+test('the cleaning alert is a « Ménage : … » badge, absent without cleaningDisplay', () => {
+  const { rerender } = render(<DepartureMiniRow reservation={BASE} onToggleDone={noop} alertInfo={{ type: 'red', cleaningDisplay: '2 h' }} />);
+  expect(screen.getByText('Ménage : 2 h')).toBeInTheDocument();
+  rerender(<DepartureMiniRow reservation={BASE} onToggleDone={noop} alertInfo={{ type: 'red' }} />);
+  expect(screen.queryByText(/Ménage/)).not.toBeInTheDocument();
 });
 
-test('Ménage block — NOT rendered when alertInfo has no cleaningDisplay', () => {
-  const alertInfo = { type: 'red', explanation: 'Conflit' };
-  const { container } = render(
-    <DepartureMiniRow reservation={BASE} onToggleDone={noop} alertInfo={alertInfo} />
-  );
-  expect(screen.queryByText(/Ménage\s*:/i)).not.toBeInTheDocument();
-  expect(container.querySelector('[data-testid="CleaningServicesIcon"]')).not.toBeInTheDocument();
+test('alertInfo.explanation is a badge', () => {
+  render(<DepartureMiniRow reservation={BASE} onToggleDone={noop} alertInfo={{ type: 'blue', explanation: 'Arrivée à 14 h' }} />);
+  expect(screen.getByText('Arrivée à 14 h')).toBeInTheDocument();
 });
 
-test('alertInfo.explanation — shown as caption next to the property name', () => {
-  const alertInfo = {
-    type: 'red',
-    explanation: 'Arrivée de Famille Dupont 09/06/2026 à 15:00, ménage: 3h',
-  };
-  render(<DepartureMiniRow reservation={BASE} onToggleDone={noop} alertInfo={alertInfo} />);
-  expect(screen.getByText(alertInfo.explanation)).toBeInTheDocument();
+test('the handover note opens with the line and is absent when empty', () => {
+  const { rerender } = render(<DepartureMiniRow reservation={{ ...BASE, departureHandoverNote: 'Clé sous le pot' }} onToggleDone={noop} />);
+  expect(screen.queryByText('Clé sous le pot')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { expanded: false }));
+  expect(screen.getByText('Clé sous le pot')).toBeInTheDocument();
+  rerender(<DepartureMiniRow reservation={BASE} onToggleDone={noop} />);
+  expect(screen.queryByRole('button', { expanded: false })).not.toBeInTheDocument();
 });
 
-test('actions — clicking the row body opens the reservation fiche (no separate « open » icon)', () => {
+test('the links are in the detail, and only with their handlers', () => {
   const onOpenReservation = vi.fn();
-  render(
-    <DepartureMiniRow reservation={BASE} onToggleDone={noop} onOpenReservation={onOpenReservation} />
-  );
-  expect(screen.queryByLabelText('Ouvrir la réservation')).not.toBeInTheDocument(); // icon removed
-  fireEvent.click(screen.getByText('DÉPART'));
+  const onOpenClient = vi.fn();
+  render(<DepartureMiniRow reservation={BASE} onToggleDone={noop} onOpenReservation={onOpenReservation} onOpenClient={onOpenClient} />);
+  fireEvent.click(screen.getByRole('button', { expanded: false }));
+  fireEvent.click(screen.getByRole('button', { name: 'Ouvrir la fiche' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Fiche client' }));
   expect(onOpenReservation).toHaveBeenCalledWith(200);
+  expect(onOpenClient).toHaveBeenCalledWith(77);
 });
 
-test('SAS button — opens the departure SAS when not yet done', () => {
+test('SAS button — opens the departure SAS and stays a clickable ✓ once done', () => {
   const onOpenSas = vi.fn();
-  render(
-    <DepartureMiniRow reservation={BASE} onToggleDone={noop} onOpenSas={onOpenSas} />
-  );
-  const sasBtn = screen.getByRole('button', { name: 'Départ' });
-  expect(sasBtn).not.toBeDisabled();
-  fireEvent.click(sasBtn);
+  const { unmount } = render(<DepartureMiniRow reservation={BASE} onToggleDone={noop} onOpenSas={onOpenSas} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Départ' }));
   expect(onOpenSas).toHaveBeenCalledWith(200);
+  unmount();
+  render(<DepartureMiniRow reservation={{ ...BASE, departureSasDoneAt: '2026-06-13 11:00:00' }} onToggleDone={noop} onOpenSas={onOpenSas} />);
+  expect(screen.getByRole('button', { name: 'Revoir le départ' })).not.toBeDisabled();
 });
 
-test('SAS button — once the departure SAS is done it stays a clickable ✓ for re-edit', () => {
-  // specs/sas/reopen-completed-sas.md §3 rule 1 — a finished SAS can be re-opened to review / correct.
-  const onOpenSas = vi.fn();
-  const r = { ...BASE, departureSasDoneAt: '2026-06-13 11:00:00' };
-  render(<DepartureMiniRow reservation={r} onToggleDone={noop} onOpenSas={onOpenSas} />);
-  const sasBtn = screen.getByRole('button', { name: 'Revoir le départ' });
-  expect(sasBtn).not.toBeDisabled();
-  fireEvent.click(sasBtn);
-  expect(onOpenSas).toHaveBeenCalledWith(200);
-});
-
-// specs/sas/reception-sas-today-only.md §3.3 — server-resolved lock reason, rendered as a disabled ✓.
 test.each([
   ['done', "Check-out déjà effectué — modification réservée à l'administrateur"],
   ['past', 'Check-out passé — seuls les check-out du jour sont modifiables'],
-  ['future', 'Check-out à venir — modifiable le jour du départ'],
-])('SAS button — departureSasLock=%s disables the ✓ with its tooltip', (reason, label) => {
+])('SAS button — departureSasLock=%s disables it with its tooltip', (reason, label) => {
   const onOpenSas = vi.fn();
-  const r = { ...BASE, departureSasLock: reason, departureSasDoneAt: reason === 'done' ? '2026-08-04 10:30:00' : null };
-  render(<DepartureMiniRow reservation={r} onToggleDone={noop} onOpenSas={onOpenSas} />);
+  render(<DepartureMiniRow reservation={{ ...BASE, departureSasLock: reason }} onToggleDone={noop} onOpenSas={onOpenSas} />);
   const sasBtn = screen.getByRole('button', { name: label });
   expect(sasBtn).toBeDisabled();
   fireEvent.click(sasBtn);
   expect(onOpenSas).not.toHaveBeenCalled();
 });
 
-test('SAS button — no lock field (admin payload) leaves the ✓ clickable', () => {
-  const onOpenSas = vi.fn();
-  render(<DepartureMiniRow reservation={BASE} onToggleDone={noop} onOpenSas={onOpenSas} />);
-  const sasBtn = screen.getByRole('button', { name: 'Départ' });
-  expect(sasBtn).not.toBeDisabled();
-  fireEvent.click(sasBtn);
-  expect(onOpenSas).toHaveBeenCalledWith(200);
-});
-
-test('« Parti » checkbox — checkOutStatusEditable=false disables it with the day tooltip', () => {
+test('the departure tick is labelled with the guest and toggles', () => {
   const onToggleDone = vi.fn();
-  const r = { ...BASE, checkOutStatusEditable: false };
-  render(<DepartureMiniRow reservation={r} onToggleDone={onToggleDone} />);
-  // Same as the arrival card: assert the `disabled` attribute, not a jsdom click no-op.
-  const box = screen.getByRole('checkbox', { name: 'Statut modifiable uniquement le jour du départ' });
-  expect(box).toBeDisabled();
+  render(<DepartureMiniRow reservation={BASE} onToggleDone={onToggleDone} />);
+  const tick = screen.getByRole('checkbox', { name: 'Valider le départ : M. Martin' });
+  fireEvent.click(tick);
+  expect(onToggleDone).toHaveBeenCalledWith(BASE);
 });
 
-test('« Parti » checkbox — editable inside the window', () => {
-  const onToggleDone = vi.fn();
-  render(<DepartureMiniRow reservation={{ ...BASE, checkOutStatusEditable: true }} onToggleDone={onToggleDone} />);
-  const box = screen.getByRole('checkbox');
-  expect(box).not.toBeDisabled();
-  fireEvent.click(box);
-  expect(onToggleDone).toHaveBeenCalled();
+test('a departed stay reads as ticked', () => {
+  render(<DepartureMiniRow reservation={{ ...BASE, checkOutDone: true }} onToggleDone={noop} />);
+  expect(screen.getByRole('checkbox', { name: 'Départ validé : M. Martin' })).toHaveAttribute('aria-checked', 'true');
 });
 
-test('client name — clicking it opens the client fiche via onOpenClient(clientId)', () => {
-  const onOpenClient = vi.fn();
-  render(
-    <DepartureMiniRow reservation={BASE} onToggleDone={noop} onOpenClient={onOpenClient} />
-  );
-  fireEvent.click(screen.getByRole('button', { name: 'M. Martin' }));
-  expect(onOpenClient).toHaveBeenCalledWith(77);
-});
-
-test('done checkbox — toggling it does NOT trigger any open handler (stopPropagation)', () => {
-  const onOpenReservation = vi.fn();
-  const onToggleDone = vi.fn();
-  render(
-    <DepartureMiniRow
-      reservation={BASE}
-      onToggleDone={onToggleDone}
-      onOpenReservation={onOpenReservation}
-    />
-  );
-  fireEvent.click(screen.getByRole('checkbox'));
-  expect(onToggleDone).toHaveBeenCalled();
-  expect(onOpenReservation).not.toHaveBeenCalled();
-});
-
-test('open handlers omitted — card renders read-only with no action buttons', () => {
-  render(<DepartureMiniRow reservation={BASE} onToggleDone={noop} />);
-  expect(screen.queryByLabelText('Ouvrir la réservation')).not.toBeInTheDocument();
-  expect(screen.queryByLabelText('Départ', { exact: true })).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'M. Martin' })).not.toBeInTheDocument();
-  expect(screen.getByText('M. Martin')).toBeInTheDocument();
-});
-
-test('done state — "Effectué" badge surfaces when checkOutDone is true', () => {
-  const r = { ...BASE, checkOutDone: true };
-  render(<DepartureMiniRow reservation={r} onToggleDone={noop} />);
-  expect(screen.getByText('Effectué')).toBeInTheDocument();
-});
-
-// specs/sas/sas-breakfast-and-handover-note.md — handover note authored at arrival, shown at departure.
-test('handover note — caption renders when departureHandoverNote is set', () => {
-  const r = { ...BASE, departureHandoverNote: 'Récupérer la 2e clé' };
-  render(<DepartureMiniRow reservation={r} onToggleDone={noop} />);
-  expect(screen.getByText("Note d'arrivée")).toBeInTheDocument();
-  expect(screen.getByText('Récupérer la 2e clé')).toBeInTheDocument();
-});
-
-test('handover note — nothing rendered when departureHandoverNote is empty', () => {
-  render(<DepartureMiniRow reservation={BASE} onToggleDone={noop} />);
-  expect(screen.queryByText("Note d'arrivée")).toBeNull();
-});
-
-// ── Action icons + responsive placement (PR #197) ───────────────────────────
-
-test('the check-out (SAS) icon is the large checklist; the open-reservation icon is gone', () => {
-  const { container } = render(
-    <DepartureMiniRow reservation={BASE} onToggleDone={noop} onOpenReservation={vi.fn()} onOpenSas={vi.fn()} />
-  );
-  expect(container.querySelector('[data-testid="ArticleIcon"]')).not.toBeInTheDocument();
-  const checklist = container.querySelector('[data-testid="ChecklistIcon"]');
-  expect(checklist).toBeInTheDocument();
-  expect(checklist).toHaveStyle({ fontSize: '40px' });
-});
-
-test('SAS-done state shows the ✓ (CheckCircle) instead of the checklist icon', () => {
-  const r = { ...BASE, departureSasDoneAt: '2026-06-13 11:00:00' };
-  const { container } = render(
-    <DepartureMiniRow reservation={r} onToggleDone={noop} onOpenSas={vi.fn()} />
-  );
-  expect(container.querySelector('[data-testid="ChecklistIcon"]')).not.toBeInTheDocument();
-  // CheckCircle is also the departure checkbox's checkedIcon, but here checkOutDone=false so the
-  // only CheckCircle is the SAS-done button.
-  expect(container.querySelector('[data-testid="CheckCircleIcon"]')).toBeInTheDocument();
-});
-
-test('mobile (matchMedia matches) renders each action button exactly ONCE (no CSS-display duplicate)', () => {
-  const orig = window.matchMedia;
-  window.matchMedia = (query) => ({
-    matches: true, media: query, onchange: null,
-    addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent() { return false; },
-  });
-  try {
-    render(
-      <DepartureMiniRow reservation={BASE} onToggleDone={noop} onOpenReservation={vi.fn()} onOpenSas={vi.fn()} />
-    );
-    expect(screen.getByRole('button', { name: 'Départ' })).toBeInTheDocument();
-  } finally {
-    window.matchMedia = orig;
-  }
+test('« Parti » tick — checkOutStatusEditable=false disables it with the day tooltip', () => {
+  render(<DepartureMiniRow reservation={{ ...BASE, checkOutStatusEditable: false }} onToggleDone={noop} />);
+  expect(screen.getByRole('checkbox', { name: /Statut modifiable uniquement le jour du départ/ })).toBeDisabled();
 });

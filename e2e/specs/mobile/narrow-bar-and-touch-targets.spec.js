@@ -64,8 +64,8 @@ test.describe('tablet (900 px)', () => {
   test.use({ viewport: { width: 900, height: 1000 } });
 
   test('rule 19 — the calendar\'s centre node takes a second row instead of crushing the page title', async ({ page }) => {
-    await page.goto('/calendar');
-    const title = page.getByRole('heading', { name: 'Calendrier' });
+    await page.goto('/planning?vue=occupation');
+    const title = page.getByRole('heading', { name: 'Planning', exact: true }).first();
     await expect(title).toBeVisible({ timeout: 10_000 });
     expect(await title.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(false);
     const titleBox = await title.boundingBox();

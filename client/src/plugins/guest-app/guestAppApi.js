@@ -43,7 +43,7 @@ const guestAppApi = {
   // specs/guest-app/guest-app-arrival-signal.md rule 15 — « Arrivé à 16 h 42 (signalé par le client) » on the fiches (`{ signal }`), and the planning's chips (`{ signals }`).
   getArrivalSignal: (kind, id) => call(`/${kind === 'booking' ? 'resource-bookings' : 'reservations'}/${id}/arrival-signal`),
   getPendingArrivalSignals: () => call('/arrival-signals/pending'),
-  getOrderCards: (from, to) => call(`/planning/order-cards?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+  getOrderCards: (from, to, propertyId) => call(`/planning/order-cards?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}${propertyId ? `&propertyId=${propertyId}` : ''}`),
 };
 
 export default guestAppApi;

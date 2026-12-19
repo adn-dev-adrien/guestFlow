@@ -102,6 +102,7 @@ describe('« Paiements » column (specs/planning/dashboard-collection-alert.md)'
       platformSettled: true,
       platform: 'Airbnb',
     });
+    await screen.findByText('Luc Martin');
     const detail = await screen.findByText('Solde dû');
     expect(detail).toBeInTheDocument();
     expect(screen.getByText('Réglé par la plateforme')).toBeInTheDocument();
@@ -118,6 +119,7 @@ describe('« Paiements » column (specs/planning/dashboard-collection-alert.md)'
       platformSettled: true,
       platform: 'Airbnb',
     });
+    await screen.findByText('Luc Martin');
     expect(await screen.findByText(/Complément à encaisser/)).toBeInTheDocument();
     expect(screen.getByText('Solde dû · Complément dû')).toBeInTheDocument();
   });
@@ -126,8 +128,8 @@ describe('« Paiements » column (specs/planning/dashboard-collection-alert.md)'
   test('a baby bed reads « Lit bébé ×1 »', async () => {
     calendarApi.getPlanningToday.mockReset().mockResolvedValue(dayLists({ arrivals: [{ ...base, babyBeds: 1 }] }));
     renderPage();
-    expect((await screen.findAllByText(/Lit bébé ×1/)).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/Lit bebe/)).not.toBeInTheDocument();
+    await screen.findByText('Luc Martin');
+    expect((await screen.findAllByText(/1 double, 1 bébé/)).length).toBeGreaterThan(0);
   });
 
   test('a fully settled reservation shows the plain green OK', async () => {
@@ -137,6 +139,7 @@ describe('« Paiements » column (specs/planning/dashboard-collection-alert.md)'
       platformSettled: false,
       platform: null,
     });
+    await screen.findByText('Luc Martin');
     expect(await screen.findByText('OK')).toBeInTheDocument();
     expect(screen.queryByText('Solde OK')).not.toBeInTheDocument();
     expect(screen.queryByText('Réglé par la plateforme')).not.toBeInTheDocument();
@@ -161,7 +164,7 @@ describe('reception-only home (specs/sas/reception-role-checkin-only.md §3.3)',
     renderPage();
     await screen.findByText('Marie Durand');
     // The caution stays (door money the reception collects).
-    expect(screen.getByText(/Caution NON/)).toBeInTheDocument();
+    expect(screen.getByText(/Caution à percevoir/)).toBeInTheDocument();
     // Finance + admin chrome are gone — no « À traiter », not even a call for it.
     expect(screen.queryByText('À traiter')).not.toBeInTheDocument();
     expect(dashboardApi.getAttention).not.toHaveBeenCalled();

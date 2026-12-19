@@ -1,0 +1,1 @@
+- La carte de la blanchisserie reprend la ligne du planning, sans couleur propre.

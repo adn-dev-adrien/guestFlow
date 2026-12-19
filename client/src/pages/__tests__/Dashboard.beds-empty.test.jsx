@@ -54,5 +54,6 @@ test('rule 11: no bed count → « — » on the arrival tile, no « Lits » lin
 test('rule 11: a stay with beds still shows them', async () => {
   calendarApi.getPlanningToday.mockReset().mockResolvedValue(day({ ...STAY, doubleBeds: 1, singleBeds: 2, babyBeds: 0 }));
   renderPage();
-  expect((await screen.findAllByText(/D:1 \/ S:2 \/ B:0/)).length).toBeGreaterThan(0);
+  await screen.findAllByText('Camille Martin');
+  expect((await screen.findAllByText(/1 double, 2 simples/)).length).toBeGreaterThan(0);
 });

@@ -42,7 +42,7 @@ function renderPage() {
   );
 }
 
-const boxOf = (name) => within(screen.getByText(name, { exact: false }).closest('.MuiCard-root')).getByRole('checkbox');
+const boxOf = (name) => within(screen.getByText(name, { exact: false }).closest('[data-testid="planning-line"]')).getByRole('checkbox');
 
 beforeEach(() => { vi.clearAllMocks(); });
 

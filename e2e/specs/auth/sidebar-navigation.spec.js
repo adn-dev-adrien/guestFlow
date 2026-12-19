@@ -7,8 +7,9 @@ import { test, expect } from '@playwright/test';
 const ROUTES = [
   { url: '/',                            heading: 'Tableau de bord' },
   { url: '/planning',                    heading: 'Planning' },
-  // Retitled « Calendrier » by the DS phase-5 sweep (specs/design-system/ds-sweep-planning.md rule 3).
-  { url: '/calendar',                    heading: 'Calendrier', exact: true },
+  // specs/planning/planning-two-views.md rule 2 — the calendar is the « Occupation » view of the planning; /calendar redirects to it.
+  { url: '/planning?vue=occupation',     heading: 'Planning' },
+  { url: '/calendar',                    heading: 'Planning' },
   { url: '/finance',                     heading: 'Suivi financier' },
   { url: '/comptabilite',                heading: 'Comptabilité' },
   // specs/plugins/plugins-phase-2-hosts.md rule 21 — the core compensations page, titled « Indemnités » so

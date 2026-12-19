@@ -48,8 +48,8 @@ async function seedStay({ label, startDate, endDate }, testInfo) {
 
 /** The arrival card of a seeded stay, inside the section of its own day. */
 function arrivalCard(page, { propertyName }, day) {
-  return page.locator(`[data-scroll-anchor="day-${day}"] .MuiCard-root`)
-    .filter({ has: page.getByRole('heading', { name: propertyName, exact: true }) });
+  return page.locator(`[data-scroll-anchor="day-${day}"] [data-testid="planning-line"]`)
+    .filter({ hasText: propertyName });
 }
 
 /** The SAS dialog of a seeded stay: its header band names the client and the property. */

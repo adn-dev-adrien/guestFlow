@@ -36,12 +36,11 @@ export function useFicheSave(ctx) {
 
   const buildBackUrlWithReservationFocus = useCallback(() => {
     if (!from) return from;
-    if (!from.startsWith('/calendar')) return from;
-
     const [basePath, rawQuery = ''] = from.split('?');
     const params = new URLSearchParams(rawQuery);
+    if (basePath !== '/planning' || params.get('vue') !== 'occupation') return from;
 
-    if (selectedProp) params.set('propertyId', String(selectedProp));
+    if (selectedProp) params.set('logement', String(selectedProp));
     if (form.startDate) params.set('focusStartDate', form.startDate);
     if (form.endDate) params.set('focusEndDate', form.endDate);
 

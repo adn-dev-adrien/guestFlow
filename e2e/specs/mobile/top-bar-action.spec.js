@@ -12,7 +12,7 @@ const header = (page) => page.locator('header');
 const titleIsWhole = (page) => page.getByTestId('appbar-page-title')
   .evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
 
-for (const path of ['/finance', '/properties', '/planning', '/devis', '/finance/indemnites', '/calendar', '/settings/integrations']) {
+for (const path of ['/finance', '/properties', '/planning', '/devis', '/finance/indemnites', '/planning?vue=occupation', '/settings/integrations']) {
   test(`rule 23: at 390 px the title of ${path} stays whole`, async ({ page }) => {
     await page.goto(path);
     await expect(page.getByTestId('appbar-page-title')).toBeVisible({ timeout: 10_000 });
@@ -53,7 +53,7 @@ test('rule 23: opening the phone search does not move the page', async ({ page }
 
 test('rule 23: a calendar on one logement shows « Aujourd’hui » once, no « ⋯ » in the top bar', async ({ page }) => {
   const property = await createProperty({ name: 'Barre du haut' });
-  await page.goto(`/calendar?propertyId=${property.id}`);
+  await page.goto(`/planning?vue=occupation&logement=${property.id}`);
   await expect(page.getByRole('button', { name: /Aujourd['’]hui/ })).toHaveCount(1, { timeout: 10_000 });
   await expect(header(page).getByRole('button', { name: 'Plus d\'actions' })).toHaveCount(0);
 });

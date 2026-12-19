@@ -54,8 +54,8 @@ test('rule 20 — the month grid asks the occupied dates up to the day after its
   const { from, to } = monthGridRange(year, month);
   expect(to).toBe(last);
   render(
-    <MemoryRouter initialEntries={[`/calendar?propertyId=2&year=${year}&month=${month}`]}>
-      <ThemeProvider theme={theme}><CalendarPage /></ThemeProvider>
+    <MemoryRouter initialEntries={[`/planning?vue=occupation&logement=2&year=${year}&month=${month}`]}>
+      <ThemeProvider theme={theme}><CalendarPage bar={{ tabs: null, filter: null }} propertyId={2} /></ThemeProvider>
     </MemoryRouter>,
   );
   await waitFor(() => expect(reservationsApi.getOccupiedDates).toHaveBeenCalledWith(2, from, addIsoDays(last, 1)));

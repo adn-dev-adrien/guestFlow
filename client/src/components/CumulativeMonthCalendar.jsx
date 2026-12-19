@@ -14,6 +14,8 @@
  *   onReservationClick(id)        — open the reservation fiche.
  *   onCreateReservation(dateStr)  — empty-day click → new reservation prefilled with that date.
  *   onItemClick(path)             — open the fiche of a session item (a plugin's `calendar.items` contribution).
+ *   dayHref?(dateStr) / onOpenDay?(dateStr) — the day number of the month grid becomes a link to that day in « À faire »
+ *                                   (specs/planning/planning-two-views.md rule 6).
  *   initialMonth? / onVisibleMonthChange? — forwarded to the scroller.
  *   openOnCurrentWeek?            — open (and « Aujourd'hui ») on the week in progress rather than the first
  *                                   week of the month; on a phone, on the first stay not yet over (Dashboard).
@@ -32,6 +34,7 @@ import { formatPlatformLabel, normalizePlatformKey } from '../constants/platform
 import { barTint, closureHatch } from '../utils/calendarVisuals';
 import { buildMonthLayout, monthGridRange, monthItems, normalizeItems, closedRange, closureLabel, frRange } from '../utils/calendarLayout';
 import useServerToday from '../hooks/useServerToday';
+import DayNumberLink from './DayNumberLink';
 import { localIsoToday } from '../utils/isoDay';
 
 const WEEKDAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
@@ -72,7 +75,7 @@ function closureBarLabel(item) {
   return `${closureLabel(item)} — ${item.label}, ${closedRange(item)}`;
 }
 
-function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick, onCreateReservation, onItemClick, onRetry }) {
+function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick, onCreateReservation, onItemClick, onRetry, dayHref, onOpenDay }) {
   const theme = useTheme();
   const hatch = closureHatch(theme);
   const items = useMemo(() => normalizeItems(data && data.stays, data && data.closures), [data]);
@@ -240,7 +243,9 @@ function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick,
                       color: day.isToday ? 'primary.main' : (day.inMonth ? 'text.primary' : 'text.disabled'),
                     }}
                   >
-                    {Number(day.date.slice(8, 10))}
+                    {dayHref ? (
+                      <DayNumberLink date={day.date} href={dayHref(day.date)} onOpen={() => onOpenDay(day.date)}>{Number(day.date.slice(8, 10))}</DayNumberLink>
+                    ) : Number(day.date.slice(8, 10))}
                   </Typography>
                 </Box>
               ))}
@@ -363,7 +368,7 @@ function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick,
 }
 
 export default function CumulativeMonthCalendar({
-  onReservationClick, onCreateReservation, onItemClick, initialMonth, onVisibleMonthChange, openOnCurrentWeek = false,
+  onReservationClick, onCreateReservation, onItemClick, initialMonth, onVisibleMonthChange, openOnCurrentWeek = false, dayHref, onOpenDay,
 }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -476,6 +481,8 @@ export default function CumulativeMonthCalendar({
           onReservationClick={onReservationClick}
           onCreateReservation={onCreateReservation}
           onItemClick={onItemClick}
+          dayHref={dayHref}
+          onOpenDay={onOpenDay}
           onRetry={() => cache.retry(year, month)}
         />
       )}

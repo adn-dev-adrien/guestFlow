@@ -6,6 +6,7 @@ import { DAY_NAMES, formatDate, shiftDate, getDaysInMonth, barTint, closureHatch
 import { buildDaySummary, isEmptyDay } from '../utils/calendarDaySummary';
 import { getClosureDayParts } from '../utils/closureCalendar';
 import { frRange } from '../utils/calendarLayout';
+import DayNumberLink from './DayNumberLink';
 import { formatPlatformLabel } from '../constants/platforms';
 
 const TRACK_H = 32;
@@ -25,6 +26,7 @@ const HALF_GAP = 2;
  *  - stays, closures: the payload of the month (stays carry label, platformDisplay, color, textColor, past)
  *  - devisList, selectedProp, calendarNotes, publicHolidays (Set), markersFor(dateStr)
  *  - onReservationClick(id), onDevisClick(id), onOpenNewReservation(start, end), onOpenNote(dateStr)
+ *  - dayHref(dateStr), onOpenDay(dateStr): the day title is a link to that day in « À faire » (specs/planning/planning-two-views.md rule 6)
  */
 function platformOf(stay) {
   return stay.platformDisplay || formatPlatformLabel(stay.platform);
@@ -129,7 +131,7 @@ function devisEntry(devis, role) {
 export default function CalendarDayAgenda({
   year, month, today, stays = [], closures = [], devisList = [], selectedProp,
   calendarNotes = {}, publicHolidays, markersFor = () => [],
-  onReservationClick, onDevisClick, onOpenNewReservation, onOpenNote,
+  onReservationClick, onDevisClick, onOpenNewReservation, onOpenNote, dayHref, onOpenDay,
 }) {
   const days = useMemo(
     () => Array.from({ length: getDaysInMonth(year, month) }, (_, i) => formatDate(year, month, i + 1)),
@@ -215,12 +217,14 @@ export default function CalendarDayAgenda({
             }}
           >
             <Box sx={{ width: 44, flexShrink: 0, textAlign: 'center', lineHeight: 1.05 }}>
-              <Typography component="span" variant="caption" sx={{ display: 'block', color: 'text.secondary', fontSize: 11 }}>
-                {DAY_NAMES[(date.getDay() + 6) % 7]}
-              </Typography>
-              <Typography component="span" sx={{ display: 'block', fontSize: 20, fontWeight: isToday ? 800 : 600, fontVariantNumeric: 'tabular-nums', color: isToday ? 'primary.main' : 'text.primary' }}>
-                {date.getDate()}
-              </Typography>
+              <DayNumberLink date={dateStr} href={dayHref(dateStr)} onOpen={() => onOpenDay(dateStr)} sx={{ display: 'block', py: 0.5 }}>
+                <Typography component="span" variant="caption" sx={{ display: 'block', color: 'text.secondary', fontSize: 11 }}>
+                  {DAY_NAMES[(date.getDay() + 6) % 7]}
+                </Typography>
+                <Typography component="span" sx={{ display: 'block', fontSize: 20, fontWeight: isToday ? 800 : 600, fontVariantNumeric: 'tabular-nums', color: isToday ? 'primary.main' : 'text.primary' }}>
+                  {date.getDate()}
+                </Typography>
+              </DayNumberLink>
               {publicHolidays && publicHolidays.has(dateStr) && (
                 <Typography component="span" sx={{ display: 'block', fontSize: 10, color: 'error.main', fontWeight: 600 }}>férié</Typography>
               )}

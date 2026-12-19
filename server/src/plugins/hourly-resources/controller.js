@@ -17,6 +17,7 @@ const { checkPlanningRange } = sdk.coreModule('planningDateRange');
 const { arrivalSasOf } = require('./arrivalSas');
 const { departureSasOf } = require('./departureSas');
 const { draftSummary } = require('./draftSummary');
+const { propertyOf, keepProperty } = require('./planningPropertyFilter');
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const isIsoDate = (value) => typeof value === 'string' && ISO_DATE_RE.test(value);
@@ -58,7 +59,7 @@ function createController({
     const rangeError = checkPlanningRange(from, to);
     if (rangeError) return res.status(rangeError.status).json({ error: rangeError.error, message: rangeError.message });
 
-    const events = model().listPlanningEvents(from, to).map((event) => ({ ...event, actions: actionsOf(event, req), ...sasOf(event, req) }));
+    const events = keepProperty(model().listPlanningEvents(from, to), propertyOf(req)).map((event) => ({ ...event, actions: actionsOf(event, req), ...sasOf(event, req) }));
     // Reception must never receive the finance (price/paid) or PII (phone/notes/raw names) that the
     // full planning payload carries — project through the whitelist (AUTH-4). Admin keeps everything.
     if (isReceptionOnly(req.user)) return res.json(toReceptionPlanningEventList(events));
@@ -297,7 +298,7 @@ function createController({
   }
 
   /**
-   * GET /api/planning/resource-cards?from=YYYY-MM-DD&to=YYYY-MM-DD
+   * GET /api/planning/resource-cards?from=YYYY-MM-DD&to=YYYY-MM-DD[&propertyId=N] — `propertyId` drops the cards of another property
    * Resource-driven planning cards (specs/resources/resource-hourly-scheduling.md §3.4): one card per session.
    */
   function resourceCards(req, res) {
@@ -306,7 +307,14 @@ function createController({
     if (!isIsoDate(from) || !isIsoDate(to) || from > to) {
       return res.status(400).json({ error: 'INVALID_DATE_RANGE', message: 'Période invalide.' });
     }
-    return res.json({ resourceCardsByDate: planningCards().cardsInRange({ from, to }) });
+    const propertyId = propertyOf(req);
+    const byDate = planningCards().cardsInRange({ from, to });
+    const resourceCardsByDate = {};
+    Object.entries(byDate).forEach(([date, day]) => {
+      const items = keepProperty(day.items, propertyId);
+      if (items.length) resourceCardsByDate[date] = { ...day, items };
+    });
+    return res.json({ resourceCardsByDate });
   }
 
   // An outside booking's « démarrer » task (specs/resources/resource-ignition-task.md rule 8): addressed by the booking itself.

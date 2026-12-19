@@ -8,6 +8,63 @@ export const NEXT_ARRIVAL_TITLE = 'Prochaine arrivée';
 
 export const NOTHING_PLANNED = 'Rien de prévu';
 export const NOTHING_PLANNED_TODAY = "Rien de prévu aujourd'hui";
+export const NOTHING_PLANNED_DAY = 'Rien de prévu ce jour.';
 export const TODAY_ACTION = "Aujourd'hui";
 export const EDGE_ERROR = "Ces jours n'ont pas pu être chargés.";
 export const RELOAD_ERROR = "Ces jours n'ont pas pu être actualisés.";
+
+// specs/planning/planning-two-views.md — the two views, the filter and the words of a line.
+export const VIEW_TODO = 'À faire';
+export const VIEW_OCCUPATION = 'Occupation';
+export const VIEWS_LABEL = 'Vue du planning';
+export const FILTER_LABEL = 'Logement';
+export const FILTER_ALL = 'Tous les logements';
+export const OPEN_DAY_ACTION = 'Voir ce jour dans « À faire »';
+export const NOTE_ACTION = 'Note du jour';
+export const NOTE_CONFLICT_TITLE = 'Conflit de réservation';
+
+export const ARRIVAL_COPY = Object.freeze({
+  readyDone: 'Logement prêt',
+  markReady: 'Marquer comme prêt',
+  beds: 'Lits',
+  options: 'Options',
+  resources: 'Ressources',
+  note: 'Note',
+  openFiche: 'Ouvrir la fiche',
+  openClient: 'Fiche client',
+  noLinen: 'Linge de lit non pris',
+  linenShort: (capacity, required) => `Linge de lit insuffisant : ${capacity} couchage${capacity > 1 ? 's' : ''} pour ${required} pers.`,
+  complement: 'Complément à percevoir',
+  complementAtCheckout: 'Complément (fin de séjour)',
+  collected: '(perçu)',
+  caution: 'Caution à percevoir',
+});
+
+export const DEPARTURE_COPY = Object.freeze({
+  doneLabel: 'Départ validé',
+  markDone: 'Valider le départ',
+  handoverNote: 'Note d’arrivée',
+  cleaning: 'Ménage',
+});
+
+export const OPTION_COPY = Object.freeze({
+  prepared: 'Préparé',
+  markPrepared: 'Marquer comme préparé',
+  drinks: 'Boissons',
+  food: 'À manger',
+  note: 'Note',
+  openFiche: 'Ouvrir la fiche',
+  openPreparation: 'Ouvrir la préparation',
+});
+
+export const taskCountLabel = (done, total) => `${done} sur ${total} fait${done > 1 ? 's' : ''}`;
+
+export const STAY_EVENT_COPY = Object.freeze({
+  readyTitle: 'Logement prêt',
+  ready: 'Prêt',
+  arrivedTitle: 'Locataires arrivés',
+  arrived: 'Arrivé',
+  leftTitle: 'Départ effectué',
+  left: 'Parti',
+  extras: 'Options',
+});

@@ -2,6 +2,7 @@
 // grid: one server call per window, opening on today, both edges extending, an empty fortnight never
 // stopping the scroll, past days toned down, « Aujourd'hui » as a bar action, 8 windows at most, edge
 // errors that retry, targeted reloads, no date input, a rebuild when the server day moves on.
+// specs/planning/planning-two-views.md rules 11, 14 — the day header (serif h2, today in primary, past muted) and the empty day's own message (« Rien de prévu ce jour. »).
 import React from 'react';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
@@ -15,6 +16,7 @@ vi.mock('../../components/DialogProvider', () => ({ useToast: () => ({ showError
 const { getPlanningDays, getToday } = vi.hoisted(() => ({ getPlanningDays: vi.fn(), getToday: vi.fn() }));
 vi.mock('../../services/calendarApi', () => ({ calendarApi: { getPlanningDays: (...args) => getPlanningDays(...args) } }));
 vi.mock('../../services/dashboardApi', () => ({ dashboardApi: { getToday: (...args) => getToday(...args) } }));
+vi.mock('../../services/catalogueApi', () => ({ catalogueApi: { getProperties: vi.fn(async () => []) } }));
 vi.mock('../../services/reservationsApi', () => ({ reservationsApi: { markPayment: vi.fn() } }));
 
 import PlanningPage from '../PlanningPage';
@@ -23,7 +25,7 @@ import { daysPayload, stay, stubWindowScroll } from './planningDaysFixtures';
 
 const TODAY = '2026-10-25';
 const at = (offset) => addIsoDays(TODAY, offset);
-const windowRange = (k) => ({ from: at(14 * k), to: at(14 * k + 13) });
+const windowRange = (k) => ({ from: at(14 * k), to: at(14 * k + 13), propertyId: null });
 const asked = () => getPlanningDays.mock.calls.map(([range]) => range);
 const askedWindows = (k) => asked().filter((r) => r.from === windowRange(k).from);
 
@@ -120,7 +122,7 @@ test('rule 17 — past days are toned down, today is filled primary', async () =
   })(range));
   renderPage();
   await opened();
-  const tones = screen.getAllByTestId('planning-day-header').map((h) => h.firstChild.getAttribute('data-tone'));
+  const tones = screen.getAllByTestId('planning-day-header').map((h) => h.getAttribute('data-tone'));
   expect(tones).toEqual(['past', 'today', 'upcoming']);
   expect(screen.getByText(/Aujourd'hui/, { selector: 'p, span' })).toBeInTheDocument();
 });

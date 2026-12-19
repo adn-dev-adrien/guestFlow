@@ -1,5 +1,7 @@
 # « Réservations à venir » — Planning cards grouped by day
 
+> **Amended 2026-12-19:** each day of « Réservations à venir » opens with `PlanningDayHeader` and its stays are `ReservationCard`s rebuilt on `PlanningLine` (`planning-two-views.md` rule 15); the « prêt » tick is the line's tick.
+
 | Field | Value |
 |---|---|
 | **Status** | Implemented |

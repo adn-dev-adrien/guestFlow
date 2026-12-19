@@ -9,9 +9,8 @@ import theme from '../../theme';
 // The plugins' slots need the auth context: this card renders none of them here.
 vi.mock('../../plugins/sdk/Slot', () => ({ default: () => null, Contribution: ({ children }) => children }));
 
-// specs/design-system/design-system.md §3.1 (2026-10-27 audit) — « never filled semantic Chips for statuses »:
-// ARRIVÉE / DÉPART pills, « Linge de lit non pris », « Caution à percevoir » rendered white on a
-// solid warning colour. They now use the soft background + dark text tokens.
+// specs/design-system/design-system.md §3.1 — « never filled semantic Chips for statuses »; specs/planning/planning-two-views.md rule 9 —
+// the alerts of a line are soft badges (soft background + dark text tokens), never a raw colour.
 
 const hex = (h) => {
   const n = parseInt(h.slice(1), 16);
@@ -26,18 +25,18 @@ const ARRIVAL = {
   bedLinenAlert: { type: 'no_linen' }, cautionAmount: 300, cautionReceived: false,
 };
 
-test('arrival card pills and alerts use the soft warning tokens, not a filled chip', () => {
+test('the arrival alerts use the soft warning tokens, not a filled chip', () => {
   withTheme(<ReservationCard reservation={ARRIVAL} onToggleReady={() => {}} />);
-  for (const text of ['ARRIVÉE', 'Linge de lit non pris', 'Caution à percevoir : 300,00 €']) {
+  for (const text of ['Linge de lit non pris', 'Caution à percevoir : 300,00 €']) {
     const style = window.getComputedStyle(chipOf(text));
     expect(style.backgroundColor).toBe(hex(theme.palette.warning.soft));
     expect(style.color).toBe(hex(theme.palette.warning.text));
   }
 });
 
-test('departure pill uses the soft tokens too', () => {
-  withTheme(<DepartureMiniRow reservation={{ id: 3, propertyName: 'Gîte', firstName: 'A', lastName: 'B', checkOutDone: true }} onToggleDone={() => {}} />);
-  const style = window.getComputedStyle(chipOf('DÉPART'));
-  expect(style.backgroundColor).toBe(hex(theme.palette.success.soft));
-  expect(style.color).not.toBe('rgb(255, 255, 255)');
+test('the cleaning alert of a departure uses the soft error tokens', () => {
+  withTheme(<DepartureMiniRow reservation={{ id: 3, propertyName: 'Gîte', firstName: 'A', lastName: 'B' }} onToggleDone={() => {}} alertInfo={{ type: 'red', cleaningDisplay: '1 h' }} />);
+  const style = window.getComputedStyle(chipOf('Ménage : 1 h'));
+  expect(style.backgroundColor).toBe(hex(theme.palette.error.soft));
+  expect(style.color).toBe(hex(theme.palette.error.text));
 });

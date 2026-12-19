@@ -84,9 +84,9 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 5: planning.days dates join th
   // LATER has no arrival, departure or core card: it renders because a contribution returned it.
   expect(await screen.findByText(new RegExp(`^laundry ${LATER} `))).toBeInTheDocument();
   // Each window of the timeline asks the contribution for its own range (specs/planning/dashboard-planning-scroll.md rule 11).
-  expect(laundry.load).toHaveBeenCalledWith({ from: TODAY, to: iso(13) });
-  expect(laundry.load).toHaveBeenCalledWith({ from: iso(-14), to: iso(-1) });
-  expect(laundry.load).toHaveBeenCalledWith({ from: iso(14), to: iso(27) });
+  expect(laundry.load).toHaveBeenCalledWith({ from: TODAY, to: iso(13), propertyId: null });
+  expect(laundry.load).toHaveBeenCalledWith({ from: iso(-14), to: iso(-1), propertyId: null });
+  expect(laundry.load).toHaveBeenCalledWith({ from: iso(14), to: iso(27), propertyId: null });
   // On TODAY, the lower rank comes first whatever the order of the contributions.
   const today = screen.getAllByTestId('contributed').filter((el) => el.textContent.includes(TODAY));
   expect(today.map((el) => el.querySelector('span').textContent.split(' ')[0])).toEqual(['notes', 'laundry']);

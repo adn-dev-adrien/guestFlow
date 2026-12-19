@@ -1,6 +1,6 @@
 // specs/resources/per-person-equipment.md rule 22 — the planning card says what to prepare: « 3 peignoirs » (the article's own name, in the plural), only above 0.
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import { MemoryRouter } from 'react-router';
 import PlanningResourceCard from '../PlanningResourceCard';
@@ -16,6 +16,7 @@ const card = (item) => render(<MemoryRouter><PlanningResourceCard entry={{ key: 
 
 test('rule 22 — a hosted session shows its typed count', () => {
   card({ ...SESSION, equipment: { label: 'Peignoir', count: 3 } });
+  fireEvent.click(screen.getByRole('button', { expanded: false }));
   expect(screen.getByText('3 peignoirs')).toBeInTheDocument();
 });
 
@@ -28,6 +29,7 @@ test('rule 22 — an outside booking shows the whole party to hand out', () => {
   render(<MemoryRouter><PlanningResourceCard entry={{ key: 'rb', time: '18:00', kind: 'booking', item: {
     id: 5, resourceName: 'Bain', startTime: '18:00', endTime: '19:00', displayName: 'Dupont', paid: false, equipment: { label: 'Peignoir', count: 4 },
   } }} reload={vi.fn()} /></MemoryRouter>);
+  fireEvent.click(screen.getByRole('button', { expanded: false }));
   expect(screen.getByText('4 peignoirs')).toBeInTheDocument();
 });
 
