@@ -59,7 +59,8 @@ async function reachEmails() {
 test('rule 21: « Emails » is pre-filled and previews the J-2 of a sample stay with what is typed', async () => {
   await reachEmails();
   expect(screen.getByRole('heading', { name: 'Emails' })).toBeInTheDocument();
-  expect(screen.getByLabelText('Téléphone')).toHaveValue('06 12 34 56 78');
+  expect(screen.queryByLabelText('Téléphone')).toBeNull();
+  expect(screen.getByText(/06 12 34 56 78, saisi à l’étape « Entreprise »/)).toBeInTheDocument();
   expect(screen.getByLabelText('Nom d’expéditeur')).toHaveValue('Les Prés');
   expect(await screen.findByText('À vendredi, au Gîte des Prés')).toBeInTheDocument();
   // Every property has its block; the company address is offered; no Wi-Fi asked where there is none.
@@ -89,10 +90,10 @@ test('rule 21: « Emails » is pre-filled and previews the J-2 of a sample stay 
   expect(screen.getByRole('button', { name: 'Téléphone de l’entreprise' })).toBeInTheDocument();
 });
 
-test('rule 21: every field can be skipped', async () => {
+test('rule 21: every field can be skipped, the phone is never sent again (settings-fewer-fields rule 1)', async () => {
   await reachEmails();
-  fireEvent.change(screen.getByLabelText('Téléphone'), { target: { value: '' } });
+  fireEvent.change(screen.getByLabelText('Nom d’expéditeur'), { target: { value: '' } });
   next();
   expect(await screen.findByText('Étape 5 sur 5')).toBeInTheDocument();
-  expect(settingsApi.saveOnboardingEmails).toHaveBeenCalledWith(expect.objectContaining({ phone: '' }));
+  expect(settingsApi.saveOnboardingEmails).toHaveBeenCalledWith(expect.objectContaining({ senderName: '' }));
 });

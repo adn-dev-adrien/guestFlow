@@ -1,6 +1,6 @@
 /**
  * OnboardingEmailsStep — step « Emails » of the start assistant (specs/emails/guest-email-texts-made-simple.md
- * rule 21): phone and sender name, then for every property its article as a choice, its address (the
+ * rule 21): the sender name (the phone is the one of the step « Entreprise », shown, not asked), then for every property its article as a choice, its address (the
  * company's offered by the server), way in, key-box code and Wi-Fi, the deposit, the cleaning, the
  * bath towels and the bed linen; then the J-2 of a sample stay rendered by the server with what is
  * typed. Every field can be left empty: an article, a deposit, the cleaning or the linen left unanswered are not said
@@ -10,7 +10,7 @@
  *   emails     the server's `emails` block of GET /api/onboarding
  *   value      { phone, senderName, properties: { [id]: { nameArticle, address, access, accessCode, wifiName,
  *              wifiPassword, caution, cleaningIncluded, towelsProvided, bedLinenProvided } } } — null / '' while unanswered
- *   onChange   (patch) => void — `{ phone }`, or `{ property: id, patch }`
+ *   onChange   (patch) => void — `{ senderName }`, or `{ property: id, patch }`
  *   errors     { [field]: message }
  */
 import React, { useEffect, useState } from 'react';
@@ -75,10 +75,12 @@ export default function OnboardingEmailsStep({ emails, value, onChange, errors =
 
   return (
     <Stack spacing={1}>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, columnGap: 2 }}>
-        {text('Téléphone', value.phone, (v) => onChange({ phone: v }), errors.phone)}
-        {text('Nom d’expéditeur', value.senderName, (v) => onChange({ senderName: v }), errors.senderName)}
-      </Box>
+      {text('Nom d’expéditeur', value.senderName, (v) => onChange({ senderName: v }), errors.senderName)}
+      {value.phone && (
+        <Typography variant="body2" color="text.secondary" sx={{ pb: 1 }}>
+          Téléphone des mails : {value.phone}, saisi à l’étape « Entreprise ».
+        </Typography>
+      )}
       {emails.properties.map((property, i) => {
         const p = (value.properties || {})[property.id] || {};
         const set = (patch) => onChange({ property: property.id, patch });

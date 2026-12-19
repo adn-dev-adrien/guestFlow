@@ -41,7 +41,7 @@ test('renders the host, and the derived identity until it is overridden', () => 
   renderSection();
   expect(screen.getByDisplayValue('smtp.gmail.com')).toBeInTheDocument();
   expect(screen.getByLabelText("Adresse d'envoi")).toHaveValue('me@s.com');
-  expect(screen.getByLabelText('Nom affiché')).toHaveValue('Domaine Solio');
+  expect(screen.getByLabelText('Nom d’expéditeur')).toHaveValue('Domaine Solio');
   expect(screen.queryByLabelText(/URL publique/)).not.toBeInTheDocument();
 });
 
@@ -77,7 +77,7 @@ test('surfaces the header-injection error on the sender-name field', () => {
   const message = 'Caractère interdit (retour à la ligne ou caractère de contrôle).';
   renderSection({ values: { ...COMPLETE, fromName: 'Bad\nName' }, errors: { smtpFromName: message } });
   expect(screen.getByText(message)).toBeInTheDocument();
-  expect(screen.queryByText(/Nom affiché aux destinataires/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Nom que voient les destinataires/)).not.toBeInTheDocument();
 });
 
 test('the test button is enabled when host, a (derived) sending address and a saved password are present', () => {

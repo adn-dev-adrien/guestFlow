@@ -226,7 +226,6 @@ export default function OnboardingPage({ onFullLoad = loadPage }) {
       }
       if (currentKey === 'emails') {
         await settingsApi.saveOnboardingEmails({
-          phone: emailDraft.phone,
           senderName: emailDraft.senderName,
           // An unanswered article, deposit, cleaning, towels or bed linen is not sent: it stays unsaid (rules 27, 29).
           properties: Object.entries(emailDraft.properties || {}).map(([id, p]) => {

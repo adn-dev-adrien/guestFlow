@@ -158,14 +158,14 @@ export default function SettingsSmtpSection({
       </Box>
 
       <DerivedValueField
-        label="Nom affiché"
+        label="Nom d’expéditeur"
         value={v.fromName || ''}
         derivedValue={derived.fromName}
         derivedFrom="la raison sociale"
         overrideLabel="Autre nom"
         onChange={(val) => onChange('fromName', val)}
         error={errors.smtpFromName}
-        helperText="Nom affiché aux destinataires."
+        helperText="Nom que voient les destinataires."
         disabled={disabled}
       />
 

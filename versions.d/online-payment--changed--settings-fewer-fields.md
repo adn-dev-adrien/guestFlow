@@ -1,0 +1,1 @@
+- Les frais fixes du rapprochement bancaire se saisissent en euros.

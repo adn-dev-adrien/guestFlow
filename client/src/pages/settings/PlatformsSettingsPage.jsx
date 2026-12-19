@@ -36,9 +36,9 @@ import Slot from '../../plugins/sdk/Slot';
 const COLOR_REFUSAL_MS = 6000;
 
 const TAX_OPTIONS = [
-  { value: 'platform', label: 'Plateforme → commune' },
-  { value: 'platform_reversed', label: 'Plateforme → établissement' },
-  { value: 'owner', label: "À l'arrivée" },
+  { value: 'platform', label: 'Reversée par la plateforme' },
+  { value: 'platform_reversed', label: 'Encaissée par la plateforme, reversée par vous' },
+  { value: 'owner', label: 'Encaissée à l’arrivée' },
 ];
 const EDITABLE = [
   'color', 'commissionPercent', 'takesDeposit', 'touristTaxCollection', 'payoutDueDays', 'countsAsDirect', 'forbidsGuestChores',

@@ -12,6 +12,12 @@ import { api, DateField, dateWindowMessage, useServerToday, useToast } from '../
 const PLUGIN = 'online-payment';
 const parse = (raw, fallback) => { try { return raw ? JSON.parse(raw) : fallback; } catch { return fallback; } };
 
+// The fixed fee is typed in euros and stored in cents (rule 12); an unreadable amount goes to the server as null, which refuses it.
+const eurosToCents = (text) => {
+  const clean = String(text).trim().replace(',', '.');
+  return clean === '' ? 0 : /^\d+(\.\d{1,2})?$/.test(clean) ? Math.round(Number(clean) * 100) : null;
+};
+
 export default function ReconciliationSettingsCard({ connected }) {
   const { showError, showSuccess } = useToast();
   const [form, setForm] = useState(null);
@@ -31,7 +37,7 @@ export default function ReconciliationSettingsCard({ connected }) {
         startDate: s.reconciliationStartDate || '',
         patterns: Object.entries(parse(s.reconciliationPlatformPatterns, {})).map(([platform, list]) => `${platform}: ${list.join(', ')}`).join('\n'),
         feePercent: fee ? String(fee.percent) : '',
-        feeFixedCents: fee ? String(fee.fixedCents) : '',
+        feeFixed: fee ? String(Number(fee.fixedCents) / 100).replace('.', ',') : '',
         cardFeePercent: s.reconciliationCardFeePercent || '',
         autoConfirm: s.reconciliationAutoConfirm !== '0',
         reservePercent: s.mollieReservePercent || '',
@@ -72,7 +78,7 @@ export default function ReconciliationSettingsCard({ connected }) {
         reconciliationBankAccountId: form.bankAccountId,
         reconciliationStartDate: form.startDate,
         reconciliationPlatformPatterns: Object.keys(patterns).length ? JSON.stringify(patterns) : '',
-        reconciliationAcquiringFee: form.feePercent === '' && form.feeFixedCents === '' ? '' : JSON.stringify({ percent: Number(form.feePercent || 0), fixedCents: Number(form.feeFixedCents || 0) }),
+        reconciliationAcquiringFee: form.feePercent === '' && form.feeFixed === '' ? '' : JSON.stringify({ percent: Number(form.feePercent || 0), fixedCents: eurosToCents(form.feeFixed) }),
         reconciliationCardFeePercent: form.cardFeePercent,
         reconciliationAutoConfirm: form.autoConfirm ? '1' : '0',
         mollieReservePercent: form.reservePercent,
@@ -113,7 +119,7 @@ export default function ReconciliationSettingsCard({ connected }) {
           />
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' }, gap: 2 }}>
             <TextField label="Frais du prestataire (%)" value={form.feePercent} onChange={set('feePercent')} slotProps={{ htmlInput: { inputMode: 'decimal' } }} error={Boolean(errors.reconciliationAcquiringFee)} helperText={errors.reconciliationAcquiringFee || ' '} />
-            <TextField label="Frais fixes (centimes)" value={form.feeFixedCents} onChange={set('feeFixedCents')} slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
+            <TextField label="Frais fixes (€)" value={form.feeFixed} onChange={set('feeFixed')} slotProps={{ htmlInput: { inputMode: 'decimal' } }} error={Boolean(errors.reconciliationAcquiringFee)} />
             <TextField label="Frais de carte (%)" value={form.cardFeePercent} onChange={set('cardFeePercent')} slotProps={{ htmlInput: { inputMode: 'decimal' } }} error={Boolean(errors.reconciliationCardFeePercent)} helperText={errors.reconciliationCardFeePercent || ' '} />
           </Box>
           <Box>

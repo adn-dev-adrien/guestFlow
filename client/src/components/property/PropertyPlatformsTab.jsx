@@ -41,9 +41,9 @@ import { useToast } from '../DialogProvider';
 import { DEFAULT_PLATFORM_COLOR, formatPlatformLabel, normalizePlatformKey } from '../../constants/platforms';
 
 const TAX_SHORT = {
-  platform: 'Taxe : plateforme → commune',
-  platform_reversed: 'Taxe : plateforme → établissement',
-  owner: "Taxe : à l'arrivée",
+  platform: 'Taxe : reversée par la plateforme',
+  platform_reversed: 'Taxe : encaissée par la plateforme, reversée par vous',
+  owner: 'Taxe : encaissée à l’arrivée',
 };
 
 const STATUS_ICON = {
