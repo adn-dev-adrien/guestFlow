@@ -29,7 +29,7 @@ test('rule 7: only the lines this save adds are routed to the complement', () =>
   const body = {
     options: [{ optionId: 1, quantity: 1 }, { optionId: 2, quantity: 1 }],
     resources: [{ resourceId: 9 }],
-    customOptions: [{ customOptionId: 5, description: 'Ménage', price: 40, quantity: 1 }, { description: 'Bois', price: 20, quantity: 1 }],
+    customOptions: [{ customOptionId: 5, description: 'Ménage', amount: 40 }, { description: 'Bois', amount: 20 }],
   };
   routeAddedLinesToComplement(body, routing);
   assert.equal(body.options[0].inComplement, undefined);
