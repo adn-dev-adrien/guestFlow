@@ -19,7 +19,7 @@ function build(freeMinutes) {
   insertRow(db, 'resources', {
     id: 14, name: 'Bain', quantity: 1, price: 30, priceType: 'per_hour', isComplex: 1, showsPlanningCard: 1, slotDuration: 30,
     hourlyEveningStart: '20:00', hourlyEveningRate: 50, hourlyNextDayRate: 20, hourlyNextEveningRate: 40, openTime: '11:00', closeTime: '22:00',
-    minimumUsageMinutes: 60, // the old table's default
+    // the old table's default
   });
   insertRow(db, 'property_resource_prices', { propertyId: 1, resourceId: 14, price: null, freeMinutes });
   return db;

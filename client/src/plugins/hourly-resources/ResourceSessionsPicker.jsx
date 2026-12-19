@@ -48,7 +48,6 @@ export default function ResourceSessionsPicker({ resource, sessions: given, sess
   const sessions = Array.isArray(given) ? given : [];
   const days = enumerateStayDates(stay.startDate, stay.endDate);
   const times = timeOptions(resource.openTime, resource.closeTime, resource.slotDuration);
-  const minMinutes = Math.max(0, Number(resource.minimumUsageMinutes || 0));
   const slot = Math.max(1, Number(resource.slotDuration || 30));
   // The length of a first session is the server's (the larger of the step and the minimum): any other length is refused there.
   const firstDur = Number(resource.firstSessionMinutes) || 60;
@@ -85,7 +84,7 @@ export default function ResourceSessionsPicker({ resource, sessions: given, sess
   // A stored session below a minimum raised since is kept as stored (rule 19): only a moved one is judged by today's minimum; the server stays the authority.
   const isInvalid = (s) => {
     const dur = toMinutes(s.end) - toMinutes(s.start);
-    return dur <= 0 || (minMinutes > 0 && dur < minMinutes && !storedKeys.has(sessionKey(s)));
+    return dur <= 0 || (dur < slot && !storedKeys.has(sessionKey(s)));
   };
   // The ends a session offers: its start + whole steps within its day's window (a chained start is not on the grid), plus its own stored end.
   const endOptionsOf = (s) => {
@@ -137,7 +136,7 @@ export default function ResourceSessionsPicker({ resource, sessions: given, sess
               select size="small" label="Fin" value={s.end || ''}
               onChange={(e) => updateSession(idx, { end: e.target.value })}
               error={isInvalid(s)}
-              helperText={isInvalid(s) ? `min. ${Math.round(minMinutes / 60 * 10) / 10} h` : ''}
+              helperText={isInvalid(s) ? `min. ${Math.round(slot / 60 * 10) / 10} h` : ''}
               disabled={disabled} sx={{ width: 110 }}
             >
               {/* End options before « début + 1 h » are greyed out; the Select opens centred on the

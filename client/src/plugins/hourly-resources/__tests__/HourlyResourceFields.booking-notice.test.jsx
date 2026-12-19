@@ -6,7 +6,7 @@ import { vi } from 'vitest';
 import HourlyResourceFields from '../HourlyResourceFields';
 import { emptyResource, formFromResource, toResourcePayload } from '../../../pages/options/resourceForm';
 
-const DRAFT = { priceType: 'per_hour', price: 50, isComplex: true, minimumUsageMinutes: 60 };
+const DRAFT = { priceType: 'per_hour', price: 50, isComplex: true};
 
 test('the field reads the stored hours, 0 by default, bounded 0 to 48 whole hours, and sends the typed value as a patch', () => {
   const onChange = vi.fn();

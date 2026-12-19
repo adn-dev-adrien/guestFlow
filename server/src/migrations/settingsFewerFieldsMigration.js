@@ -25,13 +25,16 @@ const RETIRED_PLUGIN_KEYS = [
 const DROPPED_COLUMNS = {
   app_settings: ['poolSeasonStart', 'poolSeasonEnd'],
   properties: ['hasFilterCoffeeMaker', 'cleaningIncluded', 'towelsProvided', 'bedLinenProvided'],
-  resources: ['hourlyDegressiveTiers'],
+  resources: ['hourlyDegressiveTiers', 'minimumUsageMinutes'],
 };
 
 // Rule 22 — what a property includes is what its options say: [column, option role the e-mails read, pending fact that asked it].
 const INCLUDED_FLAGS = [['cleaningIncluded', 'cleaning', 'cleaning'], ['towelsProvided', 'towels', 'towels'], ['bedLinenProvided', 'bedLinen', 'linen']];
 
 const DEFAULT_OUTSIDE_VAT_RATE = 20;
+
+// Rule 23 — the « Durée minimale » is the one field: the step of the start times and the shortest session. Folded once, before the minimum is dropped.
+const MINIMUM_FOLDED = 'settings_fewer_fields_minimum_folded_v1';
 
 // Rule 20 — the Soliomap address lost its default: an install that had the guest app and never typed one keeps the address it was using.
 const SOLIOMAP_KEPT = 'settings_fewer_fields_soliomap_kept_v1';
@@ -66,6 +69,14 @@ function retireOutsideVatSetting(db) {
   console.error(`[migration:settings-fewer-fields] « TVA des ventes hors séjour » (${stored} %) kept: no « Taux client extérieur » is typed for the resources class`
     + `${resources.length ? `, used by ${resources.join(', ')}` : ''}. Type it in the catalogue, the setting goes at the next start.`);
   return { kept: true, resources };
+}
+
+/** Rule 23 — `slotDuration` takes the larger of the step and the minimum; once, so a step lowered afterwards stays lowered. → rows changed. */
+function foldMinimumIntoSlot(db) {
+  if (!columnsOf(db, 'resources').includes('minimumUsageMinutes') || migrationLedger.isRecorded(db, MINIMUM_FOLDED)) return 0;
+  const { changes } = db.prepare('UPDATE resources SET slotDuration = minimumUsageMinutes WHERE minimumUsageMinutes > slotDuration').run();
+  migrationLedger.record(db, MINIMUM_FOLDED);
+  return changes;
 }
 
 function keepSoliomapAddress(db) {
@@ -168,6 +179,7 @@ function run(db, options = {}) {
   keepSoliomapAddress(db);
   carryIncludedFlags(db);
   clearPendingAnswers(db);
+  foldMinimumIntoSlot(db);
   return dropColumns(db, options);
 }
 
@@ -187,5 +199,5 @@ function dropWhenVerified(db, { awaiting = thisReleaseAwaitsVerification, everyM
 }
 
 module.exports = {
-  run, dropColumns, dropWhenVerified, retirePluginKeys, retireOutsideVatSetting, keepSoliomapAddress, carryIncludedFlags, clearPendingAnswers, DROPPED_COLUMNS, RETIRED_PLUGIN_KEYS, COLUMNS_DROPPED, SOLIOMAP_KEPT,
+  run, dropColumns, dropWhenVerified, retirePluginKeys, retireOutsideVatSetting, keepSoliomapAddress, foldMinimumIntoSlot, carryIncludedFlags, clearPendingAnswers, DROPPED_COLUMNS, RETIRED_PLUGIN_KEYS, COLUMNS_DROPPED, SOLIOMAP_KEPT, MINIMUM_FOLDED,
 };

@@ -65,8 +65,8 @@ function addOption({ id, title, priceType = 'per_stay', price = 10, category = '
 
 /** The nordic bath: 1 h slots 08:00-22:00, 30 €/h, linked to both lodgings; `freeMinutes` per lodging. */
 function addBath({ id = 6, price = 30, freeMinutes = {} } = {}) {
-  db.prepare(`INSERT INTO resources (id, name, priceType, price, quantity, openTime, closeTime, slotDuration, minimumUsageMinutes)
-    VALUES (?, 'Bain nordique', 'per_hour', ?, 1, '08:00', '22:00', 60, 60)`).run(id, price);
+  db.prepare(`INSERT INTO resources (id, name, priceType, price, quantity, openTime, closeTime, slotDuration)
+    VALUES (?, 'Bain nordique', 'per_hour', ?, 1, '08:00', '22:00', 60)`).run(id, price);
   [1, 2].forEach((propertyId) => db.prepare('INSERT INTO resource_properties (resourceId, propertyId) VALUES (?, ?)').run(id, propertyId));
   Object.entries(freeMinutes).forEach(([propertyId, minutes]) => {
     db.prepare('INSERT INTO property_resource_prices (propertyId, resourceId, price, freeMinutes) VALUES (?, ?, ?, ?)').run(Number(propertyId), id, price, minutes);

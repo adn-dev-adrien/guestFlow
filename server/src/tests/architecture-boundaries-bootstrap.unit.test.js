@@ -16,9 +16,9 @@ const Database = require('better-sqlite3');
 const { bootstrap, STEPS, OLDER_DATABASE_MESSAGE } = require('../db/bootstrap');
 const { RELEASE_MIGRATIONS } = require('../db/releaseFloor');
 const { LEGACY_COLUMNS } = require('../migrations/dropLegacySettingsColumns');
-const { DROPPED_COLUMNS, COLUMNS_DROPPED, SOLIOMAP_KEPT } = require('../migrations/settingsFewerFieldsMigration');
+const { DROPPED_COLUMNS, COLUMNS_DROPPED, SOLIOMAP_KEPT, MINIMUM_FOLDED } = require('../migrations/settingsFewerFieldsMigration');
 
-const SETTINGS_FEWER_FIELDS = [COLUMNS_DROPPED, SOLIOMAP_KEPT];
+const SETTINGS_FEWER_FIELDS = [COLUMNS_DROPPED, SOLIOMAP_KEPT, MINIMUM_FOLDED];
 const { getAppVersion } = require('../domains/settings/utils/appVersion');
 
 const PRODUCTION = require('./fixtures/production-schema-v4.32.0.json');

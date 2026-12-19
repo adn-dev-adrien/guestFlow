@@ -28,7 +28,7 @@ test.before(async () => {
   admin = await app.login('admin@shape.test');
   const active = await app.activatePlugins(admin, ['hourly-resources']);
   assert.ok(active.has('hourly-resources'));
-  const made = await app.call(admin, 'POST', '/api/resources', { name: 'Bain', quantity: 5, price: 30, priceType: 'per_hour', minimumUsageMinutes: 60 });
+  const made = await app.call(admin, 'POST', '/api/resources', { name: 'Bain', quantity: 5, price: 30, priceType: 'per_hour'});
   resourceId = made.json.id;
   bookingId = (await app.call(admin, 'POST', '/api/resource-bookings', baseline())).json.id;
 });

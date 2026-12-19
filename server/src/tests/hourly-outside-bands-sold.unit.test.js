@@ -11,7 +11,7 @@ const NEEDS_PLUGIN = { skip: skipWithout(['hourly-resources']) };
 
 // The production bath of the price-gate snapshot with the owner's values (D4): week 50 / 70, weekend 70 / 90, slot 60 min, evening from 20:00.
 const BATH = {
-  id: 2, name: 'Bain nordique', priceType: 'per_hour', showsPlanningCard: 1, sellableExternally: 1, price: 30, slotDuration: 60, openTime: '11:00', closeTime: '22:00', minimumUsageMinutes: 60,
+  id: 2, name: 'Bain nordique', priceType: 'per_hour', showsPlanningCard: 1, sellableExternally: 1, price: 30, slotDuration: 60, openTime: '11:00', closeTime: '22:00', 
   hourlyEveningStart: '20:00', hourlyEveningRate: 50, hourlyNextDayRate: 30, hourlyNextEveningRate: 50,
   hourlyExternalDayRate: 50, hourlyExternalEveningRate: 70, hourlyExternalNextDayRate: 50, hourlyExternalNextEveningRate: 70,
   hourlyExternalWeekendDayRate: 70, hourlyExternalWeekendEveningRate: 90, hourlyExternalWeekendNextDayRate: 70, hourlyExternalWeekendNextEveningRate: 90,

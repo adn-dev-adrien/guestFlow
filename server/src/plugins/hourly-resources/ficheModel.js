@@ -210,7 +210,6 @@ function createFicheModel({
       openTime: resource.openTime,
       closeTime: resource.closeTime,
       slotMinutes: Number(resource.slotDuration) || 60,
-      minimumUsageMinutes: Number(resource.minimumUsageMinutes) || 0,
       capacity: Number(resource.sessionMaxPeople) > 0 ? Number(resource.sessionMaxPeople) : DEFAULT_MAX_PEOPLE,
       equipment: found ? { label: found.label, included: found.included } : null,
     };

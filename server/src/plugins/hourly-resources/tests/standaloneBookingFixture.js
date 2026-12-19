@@ -14,7 +14,7 @@ function seed({ resource = {}, vatRate = 20, now } = {}) {
   const db = testDb({ plugins: ['hourly-resources'] });
   const r = {
     name: 'Bain fictif', quantity: 1, price: 25, priceType: 'per_hour', turnoverMinutes: 0,
-    minimumUsageMinutes: 60, slotDuration: 30, isComplex: 1, openTime: '10:00', closeTime: '22:00',
+    slotDuration: 60, isComplex: 1, openTime: '10:00', closeTime: '22:00',
     showsPlanningCard: 1, hourlyEveningStart: '19:00', hourlyEveningRate: 35,
     hourlyExternalDayRate: 50, hourlyExternalEveningRate: 70, ...resource,
   };

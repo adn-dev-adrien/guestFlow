@@ -8,7 +8,7 @@ import { vi } from 'vitest';
 import ResourceSessionsPicker from '../ResourceSessionsPicker';
 import { nextFreeSession, dayWindow } from '../resourceSessions';
 
-const BATH = { openTime: '11:00', closeTime: '22:00', slotDuration: 60, minimumUsageMinutes: 60 };
+const BATH = { openTime: '11:00', closeTime: '22:00', slotDuration: 60};
 const STAY = { startDate: '2026-11-13', endDate: '2026-11-16', checkInTime: '16:00', checkOutTime: '10:00' };
 
 test('the first session starts at the check-in on arrival day, not at the opening', async () => {

@@ -28,7 +28,7 @@ function seedDb() {
   // Bain nordique: 30 €/h, 50 €/h from 20:00, 1-hour slots.
   insertRow(db, 'resources', {
     id: 14, name: 'Bain nordique', quantity: 1, price: 30, priceType: 'per_hour', isComplex: 1, showsPlanningCard: 1, slotDuration: 60,
-    hourlyEveningStart: '20:00', hourlyEveningRate: 50, openTime: '12:00', closeTime: '22:00', minimumUsageMinutes: 60,
+    hourlyEveningStart: '20:00', hourlyEveningRate: 50, openTime: '12:00', closeTime: '22:00', 
   });
   reservation(db, {
     id: 1, propertyId: 1, startDate: '2027-03-08', endDate: '2027-03-11', checkInTime: '16:00', checkOutTime: '10:00',

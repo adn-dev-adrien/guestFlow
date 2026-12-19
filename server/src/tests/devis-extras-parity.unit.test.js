@@ -37,7 +37,7 @@ function freshModel() {
   option(db, { id: BREAKFAST, title: 'Petit déjeuner', priceType: 'per_person_per_night', price: 8, showsPlanningCard: 1 }); // the harness' cardFrequency / cardTime columns do not exist on the real table and nothing reads them
   insertRow(db, 'property_options', { propertyId: 1, optionId: CLEANING });
   insertRow(db, 'property_options', { propertyId: 1, optionId: BREAKFAST });
-  insertRow(db, 'resources', { id: NORDIC_BATH, name: 'Bain nordique', quantity: 1, price: 30, priceType: 'per_hour', showsPlanningCard: 1, openTime: '09:00', closeTime: '22:00', slotDuration: 30, minimumUsageMinutes: 60 });
+  insertRow(db, 'resources', { id: NORDIC_BATH, name: 'Bain nordique', quantity: 1, price: 30, priceType: 'per_hour', showsPlanningCard: 1, openTime: '09:00', closeTime: '22:00', slotDuration: 60});
   client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' });
   return { model: devisModel.buildModel(db), db };
 }

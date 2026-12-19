@@ -8,7 +8,7 @@ import ResourceSessionsPicker from '../ResourceSessionsPicker';
 
 // date-literal-ok: a stay window compared with nothing but its own sessions
 const STAY = { startDate: '2027-01-15', endDate: '2027-01-18', checkInTime: '16:00', checkOutTime: '10:00' }; // date-literal-ok: compared with nothing but its own sessions
-const RESOURCE = { openTime: '08:00', closeTime: '23:00', slotDuration: 60, minimumUsageMinutes: 60, firstSessionMinutes: 60 };
+const RESOURCE = { openTime: '08:00', closeTime: '23:00', slotDuration: 60, firstSessionMinutes: 60 };
 
 test('a chained 17:15 session offers 18:15, 19:15, 20:15 as ends and refuses the grid ends the server refuses', async () => {
   const sessions = [{ date: '2027-01-16', start: '16:00', end: '17:00' }, { date: '2027-01-16', start: '17:15', end: '18:15' }]; // date-literal-ok: compared with nothing but its own sessions
@@ -23,7 +23,7 @@ test('a chained 17:15 session offers 18:15, 19:15, 20:15 as ends and refuses the
 
 test('a stored 60 min session under a minimum raised to 120 is not painted invalid; a new one is', () => {
   const sessions = [{ date: '2027-01-16', start: '16:00', end: '17:00' }]; // date-literal-ok: compared with nothing but its own sessions
-  const resource = { ...RESOURCE, minimumUsageMinutes: 120, firstSessionMinutes: 120 };
+  const resource = { ...RESOURCE, slotDuration: 120, firstSessionMinutes: 120 };
   const { rerender } = render(<ResourceSessionsPicker resource={resource} sessions={sessions} storedSessions={sessions} stay={STAY} onSessionsChange={vi.fn()} />);
   expect(screen.queryByText(/min\./)).toBeNull();
   rerender(<ResourceSessionsPicker resource={resource} sessions={sessions} storedSessions={[]} stay={STAY} onSessionsChange={vi.fn()} />);

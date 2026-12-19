@@ -230,7 +230,7 @@ test('options-resources-ux rule 31: a resource\'s durations, prices, rates and q
     return res.body.details.map((d) => d.field);
   };
   for (const value of [1e999, 1e308, -1, 'abc']) {
-    for (const field of ['slotDuration', 'turnoverMinutes', 'minimumUsageMinutes', 'heatUpMinutes', 'heatRetentionMinutes']) {
+    for (const field of ['slotDuration', 'turnoverMinutes', 'heatUpMinutes', 'heatRetentionMinutes']) {
       assert.deepEqual(refused({ [field]: value }), [field], `${field} ${text(value)}`);
     }
   }

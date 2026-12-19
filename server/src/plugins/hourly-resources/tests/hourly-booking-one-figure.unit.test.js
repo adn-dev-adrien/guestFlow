@@ -12,10 +12,10 @@ const { FAR_YEAR } = require('../../../tests/farYearFixture');
 
 const { db, bookings, visits, row } = v;
 v.setNow(`${FAR_YEAR - 2}-01-01T00:00:00Z`); // before every session of the suite: a session being lit is not moved (resource-ignition-task rule 9)
-const resourceId = Number(db.prepare(`INSERT INTO resources (name, quantity, price, priceType, turnoverMinutes, minimumUsageMinutes, slotDuration, isComplex, openTime, closeTime,
+const resourceId = Number(db.prepare(`INSERT INTO resources (name, quantity, price, priceType, turnoverMinutes, slotDuration, isComplex, openTime, closeTime,
   showsPlanningCard, hourlyEveningStart, hourlyEveningRate, hourlyNextDayRate, hourlyNextEveningRate, hourlyExternalDayRate, hourlyExternalEveningRate, hourlyExternalNextDayRate, hourlyExternalNextEveningRate,
   hourlyExternalWeekendDayRate, hourlyExternalWeekendEveningRate, hourlyExternalWeekendNextDayRate, hourlyExternalWeekendNextEveningRate, sellableExternally)
-  VALUES ('Bain 60', 5, 30, 'per_hour', 0, 60, 60, 0, '11:00', '22:00', 1, '20:00', 50, 30, 50, 50, 70, 45, 63, 70, 90, 60, 80, 1)`).run().lastInsertRowid);
+  VALUES ('Bain 60', 5, 30, 'per_hour', 0, 60, 0, '11:00', '22:00', 1, '20:00', 50, 30, 50, 50, 70, 45, 63, 70, 90, 60, 80, 1)`).run().lastInsertRowid);
 const propertyId = Number(db.prepare("INSERT INTO properties (name) VALUES ('Gîte')").run().lastInsertRowid);
 
 const dayOf = (offset) => new Date(Date.parse(`${FAR_YEAR}-03-01T12:00:00Z`) + offset * 86400000).toISOString().slice(0, 10);
@@ -104,19 +104,14 @@ test('an outside booking of before keeps its stored figure, off the grid, throug
 });
 
 test('a stored pair whose end does not follow its start prices 0 € and never throws, on the preview and the save (rule 23 exemption)', () => {
-  db.prepare('UPDATE resources SET minimumUsageMinutes = 0 WHERE id = ?').run(resourceId);
-  try {
-    const id = Number(db.prepare(`INSERT INTO resource_bookings (resourceId, clientId, date, startTime, endTime, totalPrice, paid, offeredMinutes, freeHourAtDayRate, engineRated)
-      VALUES (?, ?, ?, '15:00', '15:00', 0, 0, 0, 1, 1)`).run(resourceId, v.clientOf(), DAYS.week).lastInsertRowid);
-    const preview = bookings.priceBooking({ resourceId, bookingId: id, date: DAYS.week, startTime: '15:00', endTime: '15:00' });
-    assert.equal(preview.total, 0);
-    assert.ok(bookings.update(id, { notes: 'x' }).ok);
-    assert.equal(row(id).totalPrice, 0);
-    const pure = require('../bookingPricing').priceBookingLines({
-      resource: db.prepare('SELECT * FROM resources WHERE id = ?').get(resourceId), startTime: '15:00', endTime: '14:00', external: true, date: DAYS.week,
-    });
-    assert.equal(pure.total, 0);
-  } finally {
-    db.prepare('UPDATE resources SET minimumUsageMinutes = 60 WHERE id = ?').run(resourceId);
-  }
+  const id = Number(db.prepare(`INSERT INTO resource_bookings (resourceId, clientId, date, startTime, endTime, totalPrice, paid, offeredMinutes, freeHourAtDayRate, engineRated)
+    VALUES (?, ?, ?, '15:00', '15:00', 0, 0, 0, 1, 1)`).run(resourceId, v.clientOf(), DAYS.week).lastInsertRowid);
+  const preview = bookings.priceBooking({ resourceId, bookingId: id, date: DAYS.week, startTime: '15:00', endTime: '15:00' });
+  assert.equal(preview.total, 0);
+  assert.ok(bookings.update(id, { notes: 'x' }).ok);
+  assert.equal(row(id).totalPrice, 0);
+  const pure = require('../bookingPricing').priceBookingLines({
+    resource: db.prepare('SELECT * FROM resources WHERE id = ?').get(resourceId), startTime: '15:00', endTime: '14:00', external: true, date: DAYS.week,
+  });
+  assert.equal(pure.total, 0);
 });

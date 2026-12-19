@@ -18,9 +18,9 @@ const PRICES = { price: 30, next: 20, evening: 50, nextEvening: 40 };
 function seed(free) {
   const db = openDb();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja')").run();
-  db.prepare(`INSERT INTO resources (id, name, price, turnoverMinutes, minimumUsageMinutes, slotDuration, openTime, closeTime, hourlyEveningStart,
+  db.prepare(`INSERT INTO resources (id, name, price, turnoverMinutes, slotDuration, openTime, closeTime, hourlyEveningStart,
     hourlyEveningRate, hourlyNextDayRate, hourlyNextEveningRate, heatUpMinutes, heatRetentionMinutes, quantity, priceType, showsPlanningCard)
-    VALUES (1, 'Bain nordique', ?, 0, 60, 60, '11:00', '22:00', '20:00', ?, ?, ?, 0, 0, 1, 'per_hour', 1)`).run(PRICES.price, PRICES.evening, PRICES.next, PRICES.nextEvening);
+    VALUES (1, 'Bain nordique', ?, 0, 60, '11:00', '22:00', '20:00', ?, ?, ?, 0, 0, 1, 'per_hour', 1)`).run(PRICES.price, PRICES.evening, PRICES.next, PRICES.nextEvening);
   db.prepare('INSERT INTO property_resource_prices (propertyId, resourceId, price, freeMinutes) VALUES (1, 1, ?, ?)').run(PRICES.price, free);
   db.prepare(`INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, checkInTime, checkOutTime) VALUES (500, 1, ${client(db)}, '${DAY}', '2099-07-15', '16:00', '10:00')`).run();
   return db;
@@ -28,7 +28,7 @@ function seed(free) {
 
 const resourceOf = (free) => ({
   priceType: 'per_hour', showsPlanningCard: 1, price: PRICES.price, hourlyNextDayRate: PRICES.next, hourlyEveningRate: PRICES.evening, hourlyNextEveningRate: PRICES.nextEvening,
-  hourlyEveningStart: '20:00', slotDuration: 60, openTime: '11:00', closeTime: '22:00', minimumUsageMinutes: 60, freeMinutes: free,
+  hourlyEveningStart: '20:00', slotDuration: 60, openTime: '11:00', closeTime: '22:00', freeMinutes: free,
 });
 const clock = (hour) => `${String(hour).padStart(2, '0')}:00`;
 

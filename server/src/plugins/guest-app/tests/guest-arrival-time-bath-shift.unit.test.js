@@ -18,7 +18,7 @@ const BATH = fx.addBath({ id: 77, price: 30 });
 db.prepare("UPDATE resources SET hourlyEveningStart = '19:00', hourlyEveningRate = 40, heatUpMinutes = 0 WHERE id = ?").run(BATH);
 // A second bath whose slots are every half hour: the planning judges every start, so two moves of 30 minutes can follow one another.
 const HALF = fx.addBath({ id: 78, price: 30 });
-db.prepare('UPDATE resources SET slotDuration = 30, minimumUsageMinutes = 30, heatUpMinutes = 0 WHERE id = ?').run(HALF);
+db.prepare('UPDATE resources SET slotDuration = 30, heatUpMinutes = 0 WHERE id = ?').run(HALF);
 [BATH, HALF].forEach((resourceId) => {
   fx.sell('resource', resourceId);
   for (let property = 9701; property <= 9710; property += 1) db.prepare('INSERT OR IGNORE INTO resource_properties (resourceId, propertyId) VALUES (?, ?)').run(resourceId, property);

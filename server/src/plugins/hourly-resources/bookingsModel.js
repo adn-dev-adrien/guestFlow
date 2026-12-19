@@ -390,11 +390,9 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     return { code: 'BOOKING_TOTAL_DIFFERED', displayed: roundMoney(displayed), stored };
   }
 
-  // Minimum billable/usable duration (per-hour minimum or complex slot duration).
+  // Minimum billable/usable duration: the « Durée minimale » of a per-hour or slotted resource.
   function minimumUsageMinutes(resource) {
-    return resource.priceType === 'per_hour'
-      ? Math.max(Number(resource.minimumUsageMinutes || 0), resource.isComplex ? Number(resource.slotDuration || 0) : 0)
-      : (resource.isComplex ? Number(resource.slotDuration || 0) : 0);
+    return resource.priceType === 'per_hour' || resource.isComplex ? Number(resource.slotDuration || 0) : 0;
   }
 
   // Count everything overlapping (turnover buffer included) on a date, optionally excluding one

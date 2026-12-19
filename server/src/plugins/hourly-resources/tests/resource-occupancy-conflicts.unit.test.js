@@ -21,7 +21,7 @@ function seed({ resource = {}, sessions = [], kind = 'reservation' } = {}) {
   const clientId = client(db, { id: 1, firstName: 'Camille', lastName: 'Dupont' });
   // What the old hand table defaulted to, written out: the real defaults are not these.
   const resourceId = insertRow(db, 'resources', {
-    priceType: 'per_hour', showsPlanningCard: 1, openTime: '08:00', closeTime: '22:00', openDays: '[0,1,2,3,4,5,6]', minimumUsageMinutes: 60,
+    priceType: 'per_hour', showsPlanningCard: 1, openTime: '08:00', closeTime: '22:00', openDays: '[0,1,2,3,4,5,6]', 
     hourlyExternalDayRate: 30, hourlyExternalEveningRate: 30, hourlyExternalWeekendDayRate: 30, hourlyExternalWeekendEveningRate: 30,
     name: 'Bain nordique', quantity: 1, price: 30, turnoverMinutes: 15, slotDuration: 60, ...resource,
   });

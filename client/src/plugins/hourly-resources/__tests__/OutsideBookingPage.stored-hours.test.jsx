@@ -39,7 +39,7 @@ test('a stored 08:00-09:00 with the opening moved to 10:00 reads 08:00 and 09:00
 });
 
 test('a stored end greyed by a raised minimum is pickable again', async () => {
-  serve({ startTime: '18:00', endTime: '19:00' }, { minimumUsageMinutes: 120 });
+  serve({ startTime: '18:00', endTime: '19:00' }, { slotMinutes: 120 });
   renderFiche(OutsideBookingPage, '/passages/12');
   await ficheShown();
   fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Heure de fin' }));

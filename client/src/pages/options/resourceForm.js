@@ -13,7 +13,7 @@ const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 export const emptyResource = {
   name: '', quantity: '1', price: '0', priceType: 'per_stay', propertyIds: [], description: '',
   propertyPricing: {},
-  isComplex: false, slotDuration: 5, minimumUsageMinutes: 0, openTime: '08:00', closeTime: '22:00', openDays: ALL_DAYS, turnoverMinutes: 0,
+  isComplex: false, slotDuration: 60, openTime: '08:00', closeTime: '22:00', openDays: ALL_DAYS, turnoverMinutes: 0,
   showsPlanningCard: false, hourlyEveningStart: '',
   heatUpMinutes: 0, heatRetentionMinutes: 0, bookingNoticeHours: 0, bookingHorizonMonths: 3, sessionMaxPeople: '',
   equipmentArticleRef: '', equipmentIncludedExternal: '0',
@@ -25,7 +25,7 @@ export const emptyResource = {
 export const emptyResourceFor = (forms = []) => ({ ...emptyResource, ...Object.assign({}, ...forms.map((f) => f.defaults)) });
 
 const DEFAULT_HOURLY_SETTINGS = {
-  isComplex: 0, slotDuration: 5, minimumUsageMinutes: 0, openTime: '08:00', closeTime: '22:00',
+  isComplex: 0, slotDuration: 5, openTime: '08:00', closeTime: '22:00',
   openDays: JSON.stringify(ALL_DAYS), turnoverMinutes: 0, showsPlanningCard: 0,
   hourlyEveningStart: null,
   heatUpMinutes: 0, heatRetentionMinutes: 0, bookingNoticeHours: 0, bookingHorizonMonths: 3, sessionMaxPeople: null,
@@ -38,8 +38,7 @@ function hourlySettings(form) {
   const card = Boolean(form.showsPlanningCard);
   return {
     isComplex: slotted ? 1 : 0,
-    slotDuration: slotted ? (Number(form.slotDuration) || 5) : 5,
-    minimumUsageMinutes: Number(form.minimumUsageMinutes) || 60,
+    slotDuration: Number(form.slotDuration) || 60,
     openTime: slotted ? (form.openTime || '08:00') : '08:00',
     closeTime: slotted ? (form.closeTime || '22:00') : '22:00',
     openDays: JSON.stringify(slotted ? (form.openDays || ALL_DAYS) : ALL_DAYS),
@@ -138,8 +137,7 @@ export function formFromResource(item, forms = []) {
     showsPlanningCard: Boolean(item.showsPlanningCard),
     hourlyEveningStart: item.hourlyEveningStart || '',
     ...Object.assign({}, ...forms.map((f) => f.fromItem(item))),
-    slotDuration: item.slotDuration || 5,
-    minimumUsageMinutes: Number(item.minimumUsageMinutes || 0),
+    slotDuration: item.slotDuration || 60,
     openTime: item.openTime || '08:00',
     closeTime: item.closeTime || '22:00',
     openDays: openDaysOf(item),

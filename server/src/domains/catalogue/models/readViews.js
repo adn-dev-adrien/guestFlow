@@ -66,7 +66,7 @@ const views = [
     name: 'read_resources',
     sql: `SELECT
       id, name, quantity, price, priceType, propertyId, note, createdAt, updatedAt, isComplex, slotDuration, openTime,
-      closeTime, closedDays, openDays, turnoverMinutes, minimumUsageMinutes, showsPlanningCard, hourlyEveningStart,
+      closeTime, closedDays, openDays, turnoverMinutes, showsPlanningCard, hourlyEveningStart,
       hourlyEveningRate, hourlyExternalDayRate, hourlyExternalEveningRate, hourlyNextDayRate,
       hourlyNextEveningRate, hourlyExternalNextDayRate, hourlyExternalNextEveningRate, hourlyExternalWeekendDayRate,
       hourlyExternalWeekendEveningRate, hourlyExternalWeekendNextDayRate, hourlyExternalWeekendNextEveningRate,

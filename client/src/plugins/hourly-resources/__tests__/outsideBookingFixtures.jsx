@@ -62,7 +62,7 @@ export const FICHE = {
     name: 'Claire Martin', email: 'claire.martin@example.test', phone: '0600000000', clientId: 5, language: 'fr', originLabel: null,
   },
   resource: {
-    id: 3, name: 'Bain nordique', openTime: '10:00', closeTime: '21:00', slotMinutes: 60, minimumUsageMinutes: 60, capacity: 6, equipment: { label: 'Peignoir', included: 2 },
+    id: 3, name: 'Bain nordique', openTime: '10:00', closeTime: '21:00', slotMinutes: 60, capacity: 6, equipment: { label: 'Peignoir', included: 2 },
   },
   occupiedSlots: [],
   options: [{

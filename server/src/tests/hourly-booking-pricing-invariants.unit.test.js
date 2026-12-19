@@ -157,7 +157,7 @@ function checkStaySessions(pricer, rnd, rounds) {
     const free = rnd.pick([0, 0, 30, 60]);
     const wantedCfg = {
       dayRate: resource.price, eveningRate: resource.hourlyEveningRate, dayNextRate: resource.hourlyNextDayRate, eveningNextRate: resource.hourlyNextEveningRate, eveningStart: resource.hourlyEveningStart,
-      slotMinutes: resource.slotDuration, openTime: resource.openTime, closeTime: resource.closeTime, minMinutes: resource.minimumUsageMinutes,
+      slotMinutes: resource.slotDuration, openTime: resource.openTime, closeTime: resource.closeTime, minMinutes: resource.slotDuration,
     };
     const priced = masterHourly.priceSessions(sessions, wantedCfg, free);
     const wanted = { totalPrice: Math.max(0, Math.round((priced.totalPrice - priced.freeSupplement) * 100) / 100), billedUnits: priced.billedHours };

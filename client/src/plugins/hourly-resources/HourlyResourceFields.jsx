@@ -38,13 +38,13 @@ export default function HourlyResourceFields({ draft, onChange, errors = {} }) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
       <FormControl fullWidth size="small">
-        <InputLabel>Temps minimum d'utilisation</InputLabel>
+        <InputLabel>Durée minimale</InputLabel>
         <Select
-          value={draft.minimumUsageMinutes || 60}
-          label="Temps minimum d'utilisation"
-          onChange={(e) => onChange({ minimumUsageMinutes: Number(e.target.value) || 0 })}
+          value={draft.slotDuration || 60}
+          label="Durée minimale"
+          onChange={(e) => onChange({ slotDuration: Number(e.target.value) || 60 })}
         >
-          {SLOT_DURATION_OPTIONS.map((o) => <MenuItem key={`min-${o.value}`} value={o.value}>{o.label}</MenuItem>)}
+          {SLOT_DURATION_OPTIONS.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
         </Select>
       </FormControl>
       <FormControlLabel
@@ -53,16 +53,6 @@ export default function HourlyResourceFields({ draft, onChange, errors = {} }) {
       />
       {draft.isComplex && (
         <Box sx={{ pl: 2, display: 'flex', flexDirection: 'column', gap: 2, borderLeft: '3px solid', borderColor: 'primary.light' }}>
-          <FormControl fullWidth size="small">
-            <InputLabel>Durée minimale</InputLabel>
-            <Select
-              value={draft.slotDuration || 5}
-              label="Durée minimale"
-              onChange={(e) => onChange({ slotDuration: e.target.value })}
-            >
-              {SLOT_DURATION_OPTIONS.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
-            </Select>
-          </FormControl>
           <Box sx={{ display: 'flex', gap: 2 }}>
             <TimeField
               label="Heure d'ouverture"

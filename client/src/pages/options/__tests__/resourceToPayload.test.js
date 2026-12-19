@@ -9,7 +9,7 @@ const FORMS = [hourlyPriceForm];
 // (regression: toPayload dropped them, so « Planification par séances » was never persisted).
 const base = {
   name: 'Bain nordique', quantity: 1, price: 30, priceType: 'per_hour', isComplex: true,
-  propertyIds: [], propertyPricing: {}, slotDuration: 30, minimumUsageMinutes: 60,
+  propertyIds: [], propertyPricing: {}, slotDuration: 60, 
   openTime: '12:00', closeTime: '22:00', openDays: [1, 2, 3], turnoverMinutes: 0,
 };
 

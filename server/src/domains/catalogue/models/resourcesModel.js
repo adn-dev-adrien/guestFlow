@@ -114,9 +114,8 @@ function createModel(database) {
       propertyIds: getPropertyIds(resource.id),
       isComplex: Boolean(resource.isComplex),
       slotDuration: Number(resource.slotDuration || 60),
-      minimumUsageMinutes: Number(resource.minimumUsageMinutes || 0),
-      // The length of a first session the fiche proposes: a whole number of steps, never under the minimum (utils/sessionPlacement.js).
-      firstSessionMinutes: Math.max(Number(resource.slotDuration || 60), Number(resource.minimumUsageMinutes || 0)),
+      // The length of a first session the fiche proposes: one step, the shortest session (utils/sessionPlacement.js).
+      firstSessionMinutes: Number(resource.slotDuration || 60),
       openTime: resource.openTime || '08:00',
       closeTime: resource.closeTime || '22:00',
       openDays,
@@ -279,7 +278,6 @@ function createModel(database) {
       note: capitalizeFirst(payload.note),
       isComplex: payload.isComplex ? 1 : 0,
       slotDuration: Number(payload.slotDuration) || 60,
-      minimumUsageMinutes: Number(payload.minimumUsageMinutes) || 0,
       openTime: payload.openTime || '08:00',
       closeTime: payload.closeTime || '22:00',
       openDays: typeof payload.openDays === 'string' ? payload.openDays : JSON.stringify(payload.openDays || [0, 1, 2, 3, 4, 5, 6]),
@@ -317,8 +315,8 @@ function createModel(database) {
     const propertyIds = normalizePropertyIds(payload);
     const pricing = normalizePricing(payload);
     const tx = database.transaction(() => {
-      const sql = `INSERT INTO resources (name, quantity, price, priceType, note, isComplex, slotDuration, minimumUsageMinutes, openTime, closeTime, openDays, turnoverMinutes${HOURLY_INSERT_COLS})
-           VALUES (@name, @quantity, @price, @priceType, @note, @isComplex, @slotDuration, @minimumUsageMinutes, @openTime, @closeTime, @openDays, @turnoverMinutes${HOURLY_INSERT_VALS})`;
+      const sql = `INSERT INTO resources (name, quantity, price, priceType, note, isComplex, slotDuration, openTime, closeTime, openDays, turnoverMinutes${HOURLY_INSERT_COLS})
+           VALUES (@name, @quantity, @price, @priceType, @note, @isComplex, @slotDuration, @openTime, @closeTime, @openDays, @turnoverMinutes${HOURLY_INSERT_VALS})`;
       const result = database.prepare(sql).run(cols);
       const resourceId = Number(result.lastInsertRowid);
       writePivots(resourceId, propertyIds, pricing);
@@ -340,7 +338,7 @@ function createModel(database) {
       const hourlySet = OPTIONAL_COLUMNS.map((c) => `, ${c}=@${c}`).join('');
       const updateSql = `UPDATE resources
            SET name=@name, quantity=@quantity, price=@price, priceType=@priceType, note=@note,
-               isComplex=@isComplex, slotDuration=@slotDuration, minimumUsageMinutes=@minimumUsageMinutes,
+               isComplex=@isComplex, slotDuration=@slotDuration,
                openTime=@openTime, closeTime=@closeTime, openDays=@openDays, turnoverMinutes=@turnoverMinutes${hourlySet},
                updatedAt=datetime('now')
            WHERE id=@id`;

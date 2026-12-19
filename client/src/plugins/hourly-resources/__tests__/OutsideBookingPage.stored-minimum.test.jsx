@@ -26,7 +26,7 @@ import OutsideBookingPage from '../OutsideBookingPage';
 beforeEach(() => { resetApi(); mockMatchMedia(); });
 afterEach(() => { delete window.matchMedia; });
 
-const raised = () => apiMock.getResourceBookingFiche.mockResolvedValue({ fiche: { ...FICHE, resource: { ...FICHE.resource, minimumUsageMinutes: 120 } } });
+const raised = () => apiMock.getResourceBookingFiche.mockResolvedValue({ fiche: { ...FICHE, resource: { ...FICHE.resource, slotMinutes: 120 } } });
 
 test('a stored 60 min booking under a minimum raised to 120 saves a note, with no « Durée minimale » message', async () => {
   raised();

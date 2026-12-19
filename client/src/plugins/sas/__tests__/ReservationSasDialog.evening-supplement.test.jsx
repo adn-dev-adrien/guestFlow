@@ -51,7 +51,7 @@ function reopened({ hoursSold = 2, applicable = false } = {}) {
       applicable,
       resources: [{
         resourceId: 2, name: 'Bain nordique', hoursSold, hoursPlaced: 2, hoursRemaining: hoursSold - 2,
-        slotDuration: 60, minimumUsageMinutes: 60, days: [],
+        slotDuration: 60, days: [],
         sessions: [
           { date: '2026-07-10', start: '17:00', end: '18:00', supplement: 0 },
           { date: '2026-07-10', start: '20:00', end: '21:00', supplement: 20 },

@@ -6,7 +6,7 @@ const { buildCatalogueLines } = require('../catalogueLines');
 
 const PROPS = [{ id: 1, name: 'Granja' }, { id: 2, name: 'Estiva' }];
 const bath = (over = {}) => ({
-  priceType: 'per_hour', isComplex: 1, openTime: '11:00', closeTime: '22:00', minimumUsageMinutes: 60,
+  priceType: 'per_hour', isComplex: 1, openTime: '11:00', closeTime: '22:00', 
   turnoverMinutes: 15, showsPlanningCard: 1, hourlyEveningStart: '20:00', hourlyEveningRate: 50,
   hourlyExternalDayRate: 50, hourlyExternalEveningRate: 70, propertyPricing: {}, ...over,
 });
@@ -41,7 +41,7 @@ test('rule 19: the free first hour names the properties, « tous les logements �
 });
 
 test('rule 19: the footer drops what the resource does not have', () => {
-  const { footer } = buildCatalogueLines(bath({ isComplex: 0, turnoverMinutes: 0, showsPlanningCard: 0, minimumUsageMinutes: 90 }), { properties: PROPS });
+  const { footer } = buildCatalogueLines(bath({ isComplex: 0, turnoverMinutes: 0, showsPlanningCard: 0, slotDuration: 90 }), { properties: PROPS });
   assert.equal(footer, 'À l’heure · 1 h 30 minimum');
 });
 

@@ -102,7 +102,10 @@ application can work out is asked.
 23. **Hourly resource.** One field « Durée minimale », stored in `resources.slotDuration`, is both the shortest
     session and the step of the start times. « Temps minimum d'utilisation » is removed: the boot migration sets
     `slotDuration` to the larger of the two, then drops `minimumUsageMinutes`. A resource whose minimum was above its
-    step gets start times at that larger step.
+    step gets start times at that larger step. Adapted 2026-12-19: the field is shown for every resource sold by the hour
+    (it was inside « Ressource à créneaux »), a new resource starts at 1 h, the refusal « minimum not a multiple of the step »
+    and the refusal `SESSION_TOO_SHORT` go with the minimum (a session shorter than the step is refused as `SESSION_STEP`), the fold runs once
+    (a step lowered afterwards stays lowered), and the catalogue footer reads « <durée minimale> minimum » from the step.
 24. **Columns nobody reads are dropped** by the boot migration: `app_settings.poolSeasonStart`,
     `app_settings.poolSeasonEnd`, `properties.hasFilterCoffeeMaker`, `resources.hourlyDegressiveTiers`,
     `properties.hasWifi` (rule 16), and the guest-app keys `estatePosition`, `arrivalName`, `arrivalPosition`,
@@ -112,12 +115,12 @@ application can work out is asked.
 
 ## Implementation status (2026-12-19)
 
-Done: 1, 2, 8, 12 (client wording), 13, 14, 15 (derived values and captions), 17, 18, 19, 20, 22, 24 for the columns `properties.cleaningIncluded`, `towelsProvided`, `bedLinenProvided` and for the columns
+Done: 1, 2, 8, 12 (client wording), 13, 14, 15 (derived values and captions), 17, 18, 19, 20, 22, 23, 24 for the columns `properties.cleaningIncluded`, `towelsProvided`, `bedLinenProvided` and for the columns
 `app_settings.poolSeasonStart/End`, `properties.hasFilterCoffeeMaker`, `resources.hourlyDegressiveTiers` and the plugin
 settings `fullResendHour`, `estatePosition`, `arrivalName`, `arrivalPosition`, `arrivalGooglePlaceId`, 21 for the resend hour only.
 
-Not done, to follow: 3, 4, 5, 6, 7, 9, 10, 11, 16, 21 (« Séjour le plus long » from the tariff rules), 23 and the
-drop of `properties.hasWifi`, `resources.minimumUsageMinutes` (they still have readers). `GET /api/settings` carries `derived` with `companyTva`, `bankAccountHolder`, `googleReviewUrl`;
+Not done, to follow: 3, 4, 5, 6, 7, 9, 10, 11, 16, 21 (« Séjour le plus long » from the tariff rules) and the
+drop of `properties.hasWifi` (it still has readers). `GET /api/settings` carries `derived` with `companyTva`, `bankAccountHolder`, `googleReviewUrl`;
 `depositRule` comes with rule 9.
 
 ## 4. Architecture

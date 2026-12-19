@@ -19,7 +19,7 @@ function seed({ hoursSold = 3, sessions = null, resource = {} } = {}) {
   const db = openDb();
   property(db, { id: 1, name: 'Aventura lodge' });
   const r = {
-    name: 'Bain nordique', price: 30, turnoverMinutes: 15, minimumUsageMinutes: 60, slotDuration: 60,
+    name: 'Bain nordique', price: 30, turnoverMinutes: 15, slotDuration: 60,
     openTime: '11:00', closeTime: '22:00', hourlyEveningStart: '20:00', hourlyEveningRate: 50,
     heatUpMinutes: 0, heatRetentionMinutes: 0, quantity: 1, ...resource,
   };

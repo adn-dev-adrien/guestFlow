@@ -16,12 +16,12 @@ const { liveHourlyResources, withdrawHourlyResources } = require('../../../tests
 
 const resource = (over = {}) => {
   const row = {
-    name: 'Bain dateless', price: 25, priceType: 'per_hour', showsPlanningCard: 1, slotDuration: 60, minimumUsageMinutes: 60, openTime: '10:00', closeTime: '22:00',
+    name: 'Bain dateless', price: 25, priceType: 'per_hour', showsPlanningCard: 1, slotDuration: 60, openTime: '10:00', closeTime: '22:00',
     hourlyEveningStart: '19:00', hourlyEveningRate: 35, hourlyExternalDayRate: 50, hourlyExternalEveningRate: 70, hourlyExternalNextDayRate: 45, hourlyExternalNextEveningRate: 63, sellableExternally: 1, ...over,
   };
-  return Number(db.prepare(`INSERT INTO resources (name, price, priceType, showsPlanningCard, slotDuration, minimumUsageMinutes, openTime, closeTime, hourlyEveningStart, hourlyEveningRate,
+  return Number(db.prepare(`INSERT INTO resources (name, price, priceType, showsPlanningCard, slotDuration, openTime, closeTime, hourlyEveningStart, hourlyEveningRate,
     hourlyExternalDayRate, hourlyExternalEveningRate, hourlyExternalNextDayRate, hourlyExternalNextEveningRate, sellableExternally)
-    VALUES (@name, @price, @priceType, @showsPlanningCard, @slotDuration, @minimumUsageMinutes, @openTime, @closeTime, @hourlyEveningStart, @hourlyEveningRate,
+    VALUES (@name, @price, @priceType, @showsPlanningCard, @slotDuration, @openTime, @closeTime, @hourlyEveningStart, @hourlyEveningRate,
     @hourlyExternalDayRate, @hourlyExternalEveningRate, @hourlyExternalNextDayRate, @hourlyExternalNextEveningRate, @sellableExternally)`).run(row).lastInsertRowid);
 };
 sales.setExternalRate('resources', 20);
@@ -65,21 +65,21 @@ test('the ranks continue after the time already covered: one more hour after 2 h
 });
 
 test('half-hour slots, and a resource without following-hours rates keeps its flat rate', () => {
-  const half = resource({ name: 'Bain demi-heure', slotDuration: 30, minimumUsageMinutes: 60 });
+  const half = resource({ name: 'Bain demi-heure', slotDuration: 30 });
   assert.equal(quote(half, { band: 'day', minutes: 90 }).document.totals.totalCents, 7250);
   const linear = resource({ name: 'Bain linéaire', hourlyExternalNextDayRate: null, hourlyExternalNextEveningRate: null });
   assert.equal(quote(linear, { band: 'day', minutes: 180 }).document.totals.totalCents, 15000);
 });
 
 test('a duration that is not a whole number of slots is refused with a sentence naming the resource and the value', () => {
-  const id = resource({ name: 'Bain 30', slotDuration: 30, minimumUsageMinutes: 60 });
+  const id = resource({ name: 'Bain 30', slotDuration: 30 });
   assert.deepEqual(refusalOf(quote(id, { band: 'day', minutes: 75 })), [['SESSION_STEP', '« Bain 30 » se réserve par tranches de 30 min : 75 min ne convient pas.']]);
 });
 
-test('a duration below the resource minimum is refused', () => {
-  const id = resource({ name: 'Bain mini', slotDuration: 30, minimumUsageMinutes: 90 });
-  assert.deepEqual(refusalOf(quote(id, { band: 'day', minutes: 60 })), [['SESSION_TOO_SHORT', '« Bain mini » se réserve pour 90 min au moins : 60 min est trop court.']]);
-  assert.equal(quote(id, { band: 'day', minutes: 90 }).refusals.length, 0);
+test('a duration below the « Durée minimale » is refused: the minimum is the step', () => {
+  const id = resource({ name: 'Bain mini', slotDuration: 60 });
+  assert.deepEqual(refusalOf(quote(id, { band: 'day', minutes: 30 })), [['SESSION_STEP', '« Bain mini » se réserve par tranches de 60 min : 30 min ne convient pas.']]);
+  assert.equal(quote(id, { band: 'day', minutes: 60 }).refusals.length, 0);
 });
 
 test('a duration that does not fit in its band is refused with the band hours', () => {

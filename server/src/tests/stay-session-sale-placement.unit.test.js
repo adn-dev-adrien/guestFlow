@@ -16,7 +16,7 @@ liveHourlyResources();
 const skip = skipWithout(['hourly-resources']);
 if (!skip) registerHourlySlotFulfilment(db);
 const now = new Date();
-const bathId = Number(db.prepare("INSERT INTO resources (name, price, priceType, quantity, heatUpMinutes, hourlyEveningStart, hourlyEveningRate, openTime, closeTime, slotDuration, turnoverMinutes, showsPlanningCard, minimumUsageMinutes) VALUES ('Bain posé', 30, 'per_hour', 1, 0, '18:00', 50, '11:00', '22:00', 60, 15, 1, 60)").run().lastInsertRowid);
+const bathId = Number(db.prepare("INSERT INTO resources (name, price, priceType, quantity, heatUpMinutes, hourlyEveningStart, hourlyEveningRate, openTime, closeTime, slotDuration, turnoverMinutes, showsPlanningCard) VALUES ('Bain posé', 30, 'per_hour', 1, 0, '18:00', 50, '11:00', '22:00', 60, 15, 1)").run().lastInsertRowid);
 for (let p = 9701; p <= 9704; p += 1) db.prepare('INSERT INTO resource_properties (propertyId, resourceId) VALUES (?, ?)').run(p, bathId);
 const stored = (id) => db.prepare('SELECT sessions FROM reservation_resources WHERE reservationId = ? AND resourceId = ?').all(id, bathId).flatMap((r) => (r.sessions ? JSON.parse(r.sessions) : []));
 const WORDS = 'Séance hors des créneaux de la ressource.';

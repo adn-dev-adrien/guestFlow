@@ -73,7 +73,7 @@ function freeHourLine(resource, properties) {
 function footer(resource) {
   const parts = ['À l’heure'];
   if (resource.isComplex) parts.push(`${resource.openTime}–${resource.closeTime}`);
-  parts.push(`${durationLabel(resource.minimumUsageMinutes || 60)} minimum`);
+  parts.push(`${durationLabel(resource.slotDuration || 60)} minimum`);
   if (Number(resource.turnoverMinutes) > 0) parts.push(`remise en état ${durationLabel(resource.turnoverMinutes)}`);
   if (Number(resource.showsPlanningCard) === 1) parts.push('carte au planning');
   return parts.join(' · ');

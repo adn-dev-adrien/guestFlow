@@ -6,7 +6,7 @@ import { vi } from 'vitest';
 
 import HourlyResourceFields from '../HourlyResourceFields';
 
-const DRAFT = { priceType: 'per_hour', price: 30, isComplex: false, minimumUsageMinutes: 60 };
+const DRAFT = { priceType: 'per_hour', price: 30, isComplex: false};
 
 test('the slots appear once the resource is slotted, and every change is a patch', () => {
   const onChange = vi.fn();

@@ -31,7 +31,7 @@ const shop = f.setup();
 const { db } = shop;
 const bathId = shop.ids.bath;
 const documentOf = (saleId) => require('../domains/payments/utils/standaloneSale').documentOf(saleId);
-const RESOURCE_COLUMNS = ['slotDuration', 'openTime', 'closeTime', 'minimumUsageMinutes', 'hourlyEveningStart', 'price', 'hourlyEveningRate', 'hourlyNextDayRate', 'hourlyNextEveningRate',
+const RESOURCE_COLUMNS = ['slotDuration', 'openTime', 'closeTime', 'hourlyEveningStart', 'price', 'hourlyEveningRate', 'hourlyNextDayRate', 'hourlyNextEveningRate',
   'hourlyExternalDayRate', 'hourlyExternalEveningRate', 'hourlyExternalNextDayRate', 'hourlyExternalNextEveningRate', 'hourlyExternalWeekendDayRate', 'hourlyExternalWeekendEveningRate',
   'hourlyExternalWeekendNextDayRate', 'hourlyExternalWeekendNextEveningRate'];
 const propertyId = Number(db.prepare("INSERT INTO properties (name) VALUES ('Gîte')").run().lastInsertRowid);
@@ -214,7 +214,7 @@ for (const [slug, band] of [['jour', 'day'], ['soir', 'evening']]) {
 }
 shop.settingsStore.set('leftoverDrinkArticleRef', `option:${shop.ids.drink}`);
 const standardBath = (slot, evening = '19:00') => ({
-  ...db.prepare('SELECT * FROM resources WHERE id = ?').get(bathId), slotDuration: slot, openTime: '10:00', closeTime: '22:00', minimumUsageMinutes: 60, hourlyEveningStart: evening, price: 25, hourlyEveningRate: 35,
+  ...db.prepare('SELECT * FROM resources WHERE id = ?').get(bathId), slotDuration: slot, openTime: '10:00', closeTime: '22:00', hourlyEveningStart: evening, price: 25, hourlyEveningRate: 35,
   hourlyNextDayRate: null, hourlyNextEveningRate: null, hourlyExternalDayRate: 50, hourlyExternalEveningRate: 70, hourlyExternalNextDayRate: 45, hourlyExternalNextEveningRate: 63,
   hourlyExternalWeekendDayRate: 70, hourlyExternalWeekendEveningRate: 90, hourlyExternalWeekendNextDayRate: 60, hourlyExternalWeekendNextEveningRate: 80,
 });
