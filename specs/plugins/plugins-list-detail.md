@@ -64,7 +64,7 @@ grouped by theme. Installing a plugin opens that place.
    promo codes, accounting plan, school holidays, tariff recipes, hourly resources) shows a link « Ouvrir les
    réglages » to that page; one that also contributes sections (hourly resources: outside-stay VAT, ignition
    reminder) shows them and the link beneath. A plugin with neither shows no « Réglages » block.
-9. **« Où le retrouver »** — the manifest's `surfaces`, as a list. A surface that names a route is a link.
+9. **« Où le retrouver »** — the manifest's `surfaces`, as a list. A surface that names a route is a link. None names the plugin's own page; the four platform plugins say « Fiche du logement › Plateformes & iCal ». A plugin left with no surface shows no block.
 10. **« Logements rattachés »** — for a plugin that holds a per-property identifier (rule 16): one line per
     property with the identifier, or « non renseigné », and a link to that property's tab « Plateformes & iCal ».
     Read-only.
@@ -185,7 +185,7 @@ Follows `DESIGN.md`. Summary and interactive mock-up: `docs/specs/2026-12-19-plu
 
 - The managed list carries no `state` (the hidden-surface guard forbids the word): a plugin with none reads as active.
 - The server answers a `badge` (`{ tone, label }`, one state at a time: « Erreur », « À configurer », « Désactivé », « Mise à jour ») which the list and the page draw.
-- Surfaces of the manifests now read « Paramètres › Plugins › X »; the changelog history of each manifest is untouched.
+- Surfaces of the manifests no longer name the plugin's own page; the changelog history of each manifest is untouched.
 - `ctx.propertyIdentifier` is declared last in each plugin's `register`, so the plugin's own mount stays its first.
 - Other plugin cards (Neat, Meetch, website, Google Agenda, gate access, weather, guest app, domain privatization) still draw their own title under the page's header: to look at in a browser.
 - Rule 18 (Google Vacation Rentals): a `properties` PUT from the plugin page may overwrite a code or slug edited in another tab (accepted).

@@ -6,7 +6,7 @@
   "icon": "mail",
   "group": "sales-channels",
   "surfaces": [
-    "Paramètres › Plugins › Saisie Airbnb",
+    "Fiche du logement › Plateformes & iCal",
     "Le bandeau en haut de la fiche",
     "Une alerte du tableau de bord"
   ],

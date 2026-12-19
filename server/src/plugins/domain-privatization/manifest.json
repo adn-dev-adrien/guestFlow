@@ -9,8 +9,7 @@
     "Réservation › Logement › Privatisation du domaine / Plusieurs logements",
     "La carte de composition sous « Séjour »",
     "Le bandeau des couchages sous la barre de la fiche",
-    "Options › Forfait privatisation",
-    "Paramètres › Plugins › Privatisation du domaine"
+    "Options › Forfait privatisation"
   ],
   "requires": [],
   "guestflow": ">=3.18.0",

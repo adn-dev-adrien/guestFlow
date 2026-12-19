@@ -6,7 +6,6 @@
   "icon": "key",
   "group": "stay",
   "surfaces": [
-    "Paramètres › Plugins › Accès portail",
     "Le champ « Code portail »",
     "L’alerte des clés du portail",
     "La carte portail de la fiche",
