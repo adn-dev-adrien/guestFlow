@@ -13,7 +13,6 @@ import useSettingsForm from '../../hooks/useSettingsForm';
 import SettingsFormPage from '../../components/SettingsFormPage';
 import SettingsCompanySection from '../../components/SettingsCompanySection';
 import SettingsArrivalSection from '../../components/SettingsArrivalSection';
-import SettingsGuestContactsSection from '../../components/SettingsGuestContactsSection';
 import SettingsQuoteSection from '../../components/SettingsQuoteSection';
 import SettingsBookingSection from '../../components/SettingsBookingSection';
 import SettingsDirectPaymentSection from '../../components/SettingsDirectPaymentSection';
@@ -80,12 +79,6 @@ export default function EstablishmentSettingsPage() {
         disabled={disabled}
       />
       <SettingsArrivalSection
-        values={form.draft.company}
-        errors={form.errors}
-        onChange={(key, value) => form.setField('company', key, value)}
-        disabled={disabled}
-      />
-      <SettingsGuestContactsSection
         values={form.draft.company}
         errors={form.errors}
         onChange={(key, value) => form.setField('company', key, value)}

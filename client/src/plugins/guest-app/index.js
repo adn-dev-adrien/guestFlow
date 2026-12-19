@@ -20,6 +20,12 @@ export default {
       tabLabel: 'Application clients',
       keywords: ['Application clients', 'Mon séjour', 'Livret', 'QR', 'Studio'],
       Component: lazy(() => import('./SettingsGuestAppSection')),
+    }, {
+      key: 'guest-app-place',
+      order: 81,
+      tabLabel: 'Venir au domaine',
+      keywords: ['Venir au domaine', 'Itinéraire', 'Contacts des clients', 'Contacts', 'Nom dans la navigation'],
+      Component: lazy(() => import('./SettingsGuestPlaceSection')),
     }],
     // specs/guest-app/guest-app.md rule 9bis (a) — « Mon séjour » takes the SAS « Portail » step over while the SAS data says
     // this stay has a link; the gate key's own step becomes its « QR du portail seul ».

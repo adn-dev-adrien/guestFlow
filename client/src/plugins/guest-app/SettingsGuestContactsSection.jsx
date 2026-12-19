@@ -1,5 +1,5 @@
 /**
- * SettingsGuestContactsSection — « Contacts des clients » card of Paramètres → Établissement
+ * SettingsGuestContactsSection — « Contacts des clients » card of the plugin page « Application clients »
  * (specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 2).
  *
  * The list every place of the guest app shows (« Mon séjour », « Mon bain »), typed once here. Each row has a name, a role, a phone, a WhatsApp number and an e-mail.
@@ -13,7 +13,7 @@
  */
 import React from 'react';
 import { Card, CardContent, Stack, Typography } from '@mui/material';
-import RepeatedRowsField from './RepeatedRowsField';
+import RepeatedRowsField from '../../components/RepeatedRowsField';
 
 const MAX_CONTACTS = 20;
 const FIELDS = [

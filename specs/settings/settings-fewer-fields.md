@@ -44,7 +44,12 @@ application can work out is asked.
    by default.
 5. **Bank account of online payment.** One choice of account serves the payment links and the reconciliation.
 6. **Fields of the guest application.** The cards « Venir au domaine » and « Contacts des clients » leave
-   Établissement for the page of the plugin « Application clients ».
+   Établissement for the page of the plugin « Application clients ». Adapted 2026-12-19: only the fields that this plugin
+   alone reads move — « Nom dans la navigation » (read through `settings.destination()` by the plugin only) and the
+   contacts list. « Position GPS » (calendar invitations, outside e-mails) and « Identifiant Google » (the review link of
+   rule 15) stay in Établissement, in a card « Position sur la carte »; the plugin's card points to it. Stored values do not
+   move; the plugin's card saves them through the core settings (`PUT /api/settings`, `company.arrivalName`,
+   `company.guestContacts`).
 7. **Platform fields that can be prefilled.** « Sans corvées » and « Adresse e-mail relais » are prefilled from the
    platform chosen (Airbnb, Booking) when a platform is added; they stay editable.
 8. **Tourist tax wording.** « Reversée par la plateforme », « Encaissée par la plateforme, reversée par vous »,
@@ -115,11 +120,11 @@ application can work out is asked.
 
 ## Implementation status (2026-12-19)
 
-Done: 1, 2, 8, 12 (client wording), 13, 14, 15 (derived values and captions), 16, 17, 18, 19, 20, 22, 23, 24 for the columns `properties.hasWifi`, `cleaningIncluded`, `towelsProvided`, `bedLinenProvided`, `resources.minimumUsageMinutes` and for the columns
+Done: 1, 2, 6, 8, 10, 11, 12 (client wording), 13, 14, 15 (derived values and captions), 16, 17, 18, 19, 20, 22, 23, 24 for the columns `properties.hasWifi`, `cleaningIncluded`, `towelsProvided`, `bedLinenProvided`, `resources.minimumUsageMinutes` and for the columns
 `app_settings.poolSeasonStart/End`, `properties.hasFilterCoffeeMaker`, `resources.hourlyDegressiveTiers` and the plugin
 settings `fullResendHour`, `estatePosition`, `arrivalName`, `arrivalPosition`, `arrivalGooglePlaceId`, 21 for the resend hour only.
 
-Not done, to follow: 3, 4, 5, 6, 7, 9, 10, 11, 21 (« Séjour le plus long » from the tariff rules). `GET /api/settings` carries `derived` with `companyTva`, `bankAccountHolder`, `googleReviewUrl`;
+Not done, to follow: 3, 4, 5, 7, 9, 21 (« Séjour le plus long » from the tariff rules). `GET /api/settings` carries `derived` with `companyTva`, `bankAccountHolder`, `googleReviewUrl`;
 `depositRule` comes with rule 9.
 
 ## 4. Architecture
