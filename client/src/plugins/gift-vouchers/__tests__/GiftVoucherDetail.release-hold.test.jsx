@@ -14,7 +14,7 @@ vi.mock('../giftVouchersApi', () => ({
 }));
 
 const hold = (over = {}) => ({
-  id: 7, kind: 'hold', label: 'Réservé sur une fiche', amountCents: -5000, date: '2026-12-16', actorName: 'Site', reservationId: null, note: null, releasable: true, quoteNumber: 'D-2026-0042', ...over,
+  id: 7, kind: 'hold', label: 'Réservé sur une fiche', amountCents: -5000, date: '2026-12-16', actorName: 'Site', reservationId: null, note: null, releasable: true, quoteNumber: 'D-2026-0042', ...over, // date-literal-ok: a payload the mocked server answers; the screen only shows it
 });
 
 beforeEach(() => vi.clearAllMocks());

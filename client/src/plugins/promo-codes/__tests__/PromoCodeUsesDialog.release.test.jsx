@@ -9,7 +9,7 @@ import { matchMediaStub, renderWithShell } from './promoCodesFixtures';
 vi.mock('../promoCodesApi', () => ({ default: { uses: vi.fn(), releaseUse: vi.fn() } }));
 
 const use = (over = {}) => ({
-  id: 5, at: '2026-12-16T10:00:00.000Z', kind: 'lodging', ref: 'lodging:42', state: 'held', discountCents: 2000, subject: { label: 'Devis D-2026-0042', clientName: 'Jean Dupont' }, ...over,
+  id: 5, at: '2026-12-16T10:00:00.000Z', kind: 'lodging', ref: 'lodging:42', state: 'held', discountCents: 2000, subject: { label: 'Devis D-2026-0042', clientName: 'Jean Dupont' }, ...over, // date-literal-ok: a payload the mocked server answers; the screen only shows it
 });
 
 beforeEach(() => {
