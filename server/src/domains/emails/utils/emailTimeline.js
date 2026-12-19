@@ -20,6 +20,7 @@ const NAMES = Object.freeze({
   deposit_request: 'Demande d’acompte',
   deposit_reminder: 'Rappel d’acompte',
   full_request: 'Demande de paiement',
+  complement_request: 'Demande de complément',
   balance_request: 'Demande de solde',
   balance_reminder: 'Rappel de solde',
   installment_request: 'Demande d’échéance',

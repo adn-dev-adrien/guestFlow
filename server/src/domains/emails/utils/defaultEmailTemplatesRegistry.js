@@ -148,6 +148,46 @@ const BALANCE_REQUEST_BODY_EN = [
   '{{senderName}}',
 ].join('\n');
 
+const COMPLEMENT_REQUEST_BODY = [
+  'Bonjour {{clientFirstName}},',
+  '',
+  'Des prestations ont été ajoutées à votre séjour {{propertyWithArticle}}. Il reste à régler un complément.',
+  '',
+  'Récapitulatif de votre séjour :',
+  '- Logement : {{propertyName}}',
+  '- Arrivée  : le {{startDate}} à partir de {{checkInTime}}',
+  '- Départ   : le {{endDate}} avant {{checkOutTime}}',
+  '',
+  '{{complementNotice}}',
+  '',
+  `Régler le complément en ligne : {{paymentLink}}${VALID_UNTIL_BLOCK.fr}`,
+  '',
+  'Pour toute question, répondez simplement à cet email{{#if hasCompanyPhone}} ou appelez-nous au {{companyPhone}}{{/if}}.',
+  '',
+  'À très bientôt,',
+  '{{senderName}}',
+].join('\n');
+
+const COMPLEMENT_REQUEST_BODY_EN = [
+  'Hello {{clientFirstName}},',
+  '',
+  'Services have been added to your stay at {{propertyWithArticle}}. An extra amount is now due.',
+  '',
+  'Summary of your stay:',
+  '- Property : {{propertyName}}',
+  '- Arrival  : {{startDate}} from {{checkInTime}}',
+  '- Departure: {{endDate}} before {{checkOutTime}}',
+  '',
+  '{{complementNotice}}',
+  '',
+  `Pay the extra amount online: {{paymentLink}}${VALID_UNTIL_BLOCK.en}`,
+  '',
+  'For any question, simply reply to this email{{#if hasCompanyPhone}} or call us at {{companyPhone}}{{/if}}.',
+  '',
+  'See you soon,',
+  '{{senderName}}',
+].join('\n');
+
 // Deposit reminder — MANUAL, anchored on the devis validity date (validUntil). Surfaces in the manual
 // pending queue for an open, deposit-unpaid devis; the host sends it by hand. Re-offers the existing
 // open deposit link, injected at send time as {{paymentLink}} (emailsController.buildPreview).
@@ -1044,6 +1084,17 @@ const DEFAULT_TEMPLATES = Object.freeze([
     enabled:   true,
   }),
   Object.freeze({
+    stableKey: 'complement_request',
+    name:      'Demande de complément (lien de paiement)',
+    subject:   'Complément pour votre séjour {{propertyWithArticle}}',
+    body:      withBankTransfer(COMPLEMENT_REQUEST_BODY, 'fr'),
+    subjectEn: 'Extra amount for your stay at {{propertyWithArticle}}',
+    bodyEn:    withBankTransfer(COMPLEMENT_REQUEST_BODY_EN, 'en'),
+    dayOffset: 0,          // sentinel — action-triggered (host « Envoyer la demande de complément »)
+    sendMode:  'manual',   // a request for money is never sent by a cron
+    enabled:   true,
+  }),
+  Object.freeze({
     stableKey: 'full_request',
     name:      'Demande de paiement intégral (lien de paiement)',
     subject:   'Réglez votre séjour {{propertyWithArticle}} pour confirmer vos dates',
@@ -1245,14 +1296,14 @@ const DEFAULT_TEMPLATES = Object.freeze([
 // Templates sent programmatically (on a payment event) or by an explicit host action — NOT by the
 // date-driven manual queue (emailLogModel.listPending) nor the `auto` cron. Single source of truth so
 // the model's exclusion and the senders stay in sync.
-const EVENT_TRIGGERED_STABLE_KEYS = Object.freeze(['reservation_confirmation', 'deposit_request', 'balance_request', 'full_request', 'installment_request', 'installment_upcoming', 'installment_overdue', 'cancellation_notice', 'dates_unavailable_notice', 'visit_payment_request', 'guest_app_link', 'balance_received', 'site_quote', 'session_booking_confirmation', 'voucher_use_confirmation', 'session_cancellation_notice', 'voucher_receipt', 'voucher_payment_link', 'outside_invoice', 'stay_invoice']);
+const EVENT_TRIGGERED_STABLE_KEYS = Object.freeze(['reservation_confirmation', 'deposit_request', 'balance_request', 'full_request', 'complement_request', 'installment_request', 'installment_upcoming', 'installment_overdue', 'cancellation_notice', 'dates_unavailable_notice', 'visit_payment_request', 'guest_app_link', 'balance_received', 'site_quote', 'session_booking_confirmation', 'voucher_use_confirmation', 'session_cancellation_notice', 'voucher_receipt', 'voucher_payment_link', 'outside_invoice', 'stay_invoice']);
 
 // Every template that asks a guest for money (specs/payments/payment-schedule-and-cancellation.md §1 amendment,
 // rule 44). None of them may ever carry `sendMode: 'auto'`: a dunning email is a commercial act the
 // server cannot judge — it cannot know the acompte arrived by transfer this morning or that a delay was
 // agreed by phone. A request leaves on an operator click (dashboard card / reservation page); a reminder
 // waits in the manual queue. A new money template joins this list, and the seed test enforces the rule.
-const PAYMENT_STABLE_KEYS = Object.freeze(['deposit_request', 'deposit_reminder', 'balance_request', 'balance_reminder', 'full_request', 'installment_request', 'visit_payment_request', 'voucher_payment_link']);
+const PAYMENT_STABLE_KEYS = Object.freeze(['deposit_request', 'deposit_reminder', 'balance_request', 'balance_reminder', 'full_request', 'complement_request', 'installment_request', 'visit_payment_request', 'voucher_payment_link']);
 
 // specs/payments/quote-full-or-installments.md rules 24-27 — the two installment mails, sent by their own runner at the 08:00 pass (never by the date-driven pass nor the
 // manual queue's SQL); named exceptions of the automatic-send policy, so NOT in PAYMENT_STABLE_KEYS.
@@ -1263,7 +1314,7 @@ const PLUGIN_OF_TEMPLATE = Object.freeze({
   outside_invoice: Object.freeze(['hourly-resources', 'gift-vouchers']),
   stay_invoice: 'stay-invoices',
   guest_app_link: Object.freeze(['guest-app', 'hourly-resources']),
-  deposit_request: 'online-payment', balance_request: 'online-payment', full_request: 'online-payment', installment_request: 'online-payment', installment_upcoming: 'online-payment', installment_overdue: 'online-payment', visit_payment_request: 'online-payment',
+  deposit_request: 'online-payment', balance_request: 'online-payment', full_request: 'online-payment', complement_request: 'online-payment', installment_request: 'online-payment', installment_upcoming: 'online-payment', installment_overdue: 'online-payment', visit_payment_request: 'online-payment',
   session_cancellation_notice: Object.freeze(['hourly-resources', 'gift-vouchers']),
   session_booking_confirmation: 'hourly-resources', voucher_use_confirmation: 'gift-vouchers', voucher_receipt: 'gift-vouchers', voucher_payment_link: 'gift-vouchers',
 });

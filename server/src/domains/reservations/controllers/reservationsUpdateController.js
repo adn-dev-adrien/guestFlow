@@ -5,6 +5,7 @@
  */
 const financePort = require('../ports/finance');
 const paymentsPort = require('../ports/payments');
+const balanceRaiseChoices = require('../utils/balanceRaiseChoice');
 const { localNow } = require('../../../shared/localDate');
 const { settleTaxFall } = require('../../pricing/utils/touristTaxFallBooking');
 const db = require('../../../database');
@@ -450,6 +451,13 @@ function applyUpdate(req, res, pastUnlocked, {
   // fiche sent back: a stored discount is cleared at the save, never a refusal. A value typed for a platform sale is still refused by the engine.
   const stayDiscountClearedForPlatform = saleChannel(req.body.platform).platformSale && !hasStayDiscountFields(req.body)
     && Boolean(stayDiscountOf(storedPaymentForQuote));
+  const balanceRaiseChoice = balanceRaiseChoices.CHOICES.includes(req.body.balanceRaiseChoice) ? req.body.balanceRaiseChoice : null;
+  if (balanceRaiseChoice === 'complement' && existingReservation) {
+    balanceRaiseChoices.routeAddedLinesToComplement(
+      { options: reservationOptions, resources: reservationResources, customOptions: reservationCustomOptions },
+      model.getStoredRouting(id),
+    );
+  }
   const engineInput = {
     db,
     propertyId: Number(propertyId),
@@ -587,6 +595,18 @@ function applyUpdate(req, res, pastUnlocked, {
     quote = withoutUnstoredAutoLines(pinSaleDelta(quote, storedPaymentForQuote, saleBase, { owedCents }), model.listCarriedOptionIds(id), arrivalTimeChange && arrivalTimeChange.keepEarly ? ['early_check_in'] : []);
   }
   const stayPinned = !keepPricing && Boolean(saleBase);
+  // Complement-request spec rule 7 — the raise of an already requested balance is the operator's to place, once.
+  if (existingReservation && !balanceRaiseChoice && !saleBase && !pastReservationLocked) {
+    const raise = balanceRaiseChoices.balanceRaiseQuestion({
+      stored: storedPaymentForQuote, quote, links: paymentsPort.listLinksForStay(id), plan: paymentsPort.installmentPlanFor(id),
+    });
+    if (raise) {
+      return res.status(409).json({
+        error: `Le solde de ${formatEurosFr(raise.balanceCents / 100)} est déjà demandé. Ces options ajoutent ${formatEurosFr(raise.addedCents / 100)}.`,
+        code: 'BALANCE_RAISE_CHOICE', balanceCents: raise.balanceCents, addedCents: raise.addedCents,
+      });
+    }
+  }
   // specs/payments/direct-installments.md rule 62 — a hand-set complement can never carry a closed plan's rest. Judged on the quote the save stores (after the pin): a save that moves no money cannot trip it.
   if (existingReservation) {
     const planTarget = Math.max(0, Math.round(Number(quote.preArrivalAmount || 0) * 100) - require('../../pricing/utils/installmentPlan').collectedDepositCents(storedPaymentForQuote));

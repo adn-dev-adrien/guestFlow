@@ -12,11 +12,15 @@ function findReservationsById(db, id) {
 }
 
 function findReservationsDepositPaidBalancePaidConvertedReservationIdById(db, id) {
-  return db.prepare('SELECT depositPaid, balancePaid, convertedReservationId FROM read_reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT depositPaid, balancePaid, complementPaid, convertedReservationId FROM read_reservations WHERE id = ?').get(id);
 }
 
 function findReservationsDepositPaidBalancePaidById(db, convertedReservationId) {
-  return db.prepare('SELECT depositPaid, balancePaid FROM read_reservations WHERE id = ?').get(convertedReservationId);
+  return db.prepare('SELECT depositPaid, balancePaid, complementPaid FROM read_reservations WHERE id = ?').get(convertedReservationId);
+}
+
+function findStayRowById(db, id) {
+  return db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(id);
 }
 
 function findReservationsConvertedReservationIdById(db, id) {
@@ -28,7 +32,7 @@ function findReservationsIdKindById(db, id) {
 }
 
 function findStayMoneyById(db, id) {
-  return db.prepare('SELECT id, kind, depositAmount, balanceAmount, finalPrice, touristTaxTotal, depositPaid, balancePaid FROM read_reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT id, kind, depositAmount, balanceAmount, finalPrice, touristTaxTotal, depositPaid, balancePaid, complementAmount FROM read_reservations WHERE id = ?').get(id);
 }
 
 function findPaymentLinksByStatusAndRemoteCancelPendingAt(db, where, ...params) {
@@ -72,6 +76,7 @@ module.exports = {
   findReservationsById,
   findReservationsDepositPaidBalancePaidConvertedReservationIdById,
   findReservationsDepositPaidBalancePaidById,
+  findStayRowById,
   findReservationsConvertedReservationIdById,
   findReservationsIdKindById,
   findStayMoneyById,

@@ -196,7 +196,7 @@ function linkDetail(link, { stayYear, due, canRequest, canWithdraw = false, prov
   // refuse any new link (specs/payments/payment-link-lifecycle.md rule 11): nothing to offer.
   const resendable = due && canRequest && link.status !== 'open' && link.status !== 'paid'
     && link.cancelReason !== 'dates-taken' && !unsettledPayment(link)
-    && ['deposit', 'balance', 'full'].includes(String(link.type));
+    && ['deposit', 'balance', 'full', 'complement'].includes(String(link.type));
   return {
     status: link.status,
     label,
@@ -598,17 +598,19 @@ function buildLedger({
   const endOfStayApart = endOfStaySettledApart(r);
   const arrivalAdjusted = r.complementAmountOverride != null && r.complementAmountOverride !== '';
   const endAdjusted = r.endOfStayComplementAmountOverride != null && r.endOfStayComplementAmountOverride !== '';
-  const complementRow = ({ key, label, amount, bucket, paidFlag, cashFlag, dateField, dueLabel, slot, holdsEndOfStay = false }) => {
+  const complementRow = ({ key, label, amount, bucket, paidFlag, cashFlag, dateField, dueLabel, slot, holdsEndOfStay = false, requestable = false }) => {
     const isPaid = paid[bucket];
     const detail = { warnings: [], slot };
     const link = bucket === 'complement' ? pickLink(links, 'complement') : null;
     if (link) {
-      detail.link = linkDetail(link, { stayYear, due: !isPaid, canRequest: false, canWithdraw, providerLabel, settleContext });
+      detail.link = linkDetail(link, { stayYear, due: !isPaid, canRequest: requestable, canWithdraw, providerLabel, settleContext });
       // Rule 31 — a retired link paid at its old amount: the operator settles the gap.
       if (link.status === 'paid' && link.cancelReason === 'amount-changed' && cents(amount) !== Number(link.amountCents || 0)) {
         detail.warnings.push(warn(`Payé ${formatEuros(Number(link.amountCents) / 100)} par un lien retiré, ${formatEuros(amount)} attendus`));
       }
     }
+    // Complement-request spec rule 1 — no request yet on an unpaid arrival complement: the operator may send one.
+    if (requestable && !isPaid && amount > 0 && !link) detail.request = { type: 'complement', label: 'Envoyer la demande de complément' };
     let base;
     if (isPaid) {
       const name = key === 'complement' ? 'du complément d\'arrivée' : 'du complément de fin de séjour';
@@ -654,6 +656,7 @@ function buildLedger({
         key: 'complement', label: 'Complément d\'arrivée', amount: complementAmount, bucket: 'complement',
         paidFlag: 'complementPaid', cashFlag: r.complementPaidCash, dateField: 'complementPaidDate',
         dueLabel: 'À percevoir à l\'arrivée', slot: 'complement',
+        requestable: canRequest && canAct && !isPlatform,
       }));
     }
   }

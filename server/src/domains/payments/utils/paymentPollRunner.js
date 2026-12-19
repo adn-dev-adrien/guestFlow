@@ -81,6 +81,12 @@ function applyPaidEffect({ database, devisModel, link, checkConflict, paidDate =
     }
   }
   if (!row) return { effect: 'no-reservation' };
+  // Complement-request spec rule 5 — a link asking the stay's own complement (no basket) marks that complement paid.
+  if (link.type === 'complement') {
+    if (row.kind === 'cancelled') return { effect: 'reservation-cancelled' };
+    const booked = bookPaidAfterAmountChange({ database, recordPayment }, link, { paidDay: paidDate, via: 'un lien de paiement' });
+    return { ...booked, reservationId: row.convertedReservationId || row.id, conflict: false };
+  }
   // A payment that lands after the stay was cancelled is money to refund, never a paid stay.
   if (row.kind === 'cancelled') return { effect: 'reservation-cancelled' };
   // A devis link keeps the devis id once the devis is converted: the stay it became is the one that counts.
