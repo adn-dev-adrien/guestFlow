@@ -9,3 +9,4 @@
 - Ressources à l'heure : un seul champ « Durée minimale » (durée de la plus courte séance et pas des heures de début) ; « Temps minimum d'utilisation » disparaît.
 - Réglages : « E-mail » s'écrit ainsi partout dans l'interface ; « Identifiant » et « Clé secrète » nomment les accès Qonto et Mollie ; « prestataire » remplace « provider ».
 - Réglages : les cartes « Venir au domaine » (nom dans la navigation) et « Contacts des clients » passent sur la page du plugin Application clients ; la position GPS et l'identifiant Google restent dans Établissement, carte « Position sur la carte ».
+- Réglages : une plateforme ajoutée (Airbnb, Booking) démarre avec « Sans corvées de départ » et « Adresse e-mail relais » déjà réglés ; les plateformes existantes ne changent pas.

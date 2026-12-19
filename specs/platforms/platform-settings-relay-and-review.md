@@ -101,6 +101,8 @@ display name, so a GreenGo guest's J+1 reads « GreenGo » (the brand's spelling
     key (« GitesDeFrance », « BookingCom », « direct »). Test:
     `components/property/__tests__/PropertyPlatformsTab.display-names.test.jsx`.
 
+*(Amended 2026-12-19, settings-fewer-fields rule 7: a platform row added afterwards starts from what its name is known to be — Airbnb: « Sans corvées de départ » and « Adresse e-mail relais » on; Booking: « Adresse e-mail relais » on; any other: both off — by `platformsModel.insertPlatform`; both stay editable and a stored platform is never touched. Test: `server/src/tests/platform-starting-rules.unit.test.js` (4).)*
+
 **Edge cases:**
 - A platform counted as a direct sale after being ticked relay → not a relay, no switch shown.
 - A reservation on a platform with no `platforms` row → not a relay; the review wording falls back to its
