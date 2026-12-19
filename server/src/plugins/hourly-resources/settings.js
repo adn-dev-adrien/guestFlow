@@ -1,20 +1,14 @@
 /**
  * The `hourly-resources` settings (specs/resources/resource-booking-pricing-and-invoicing.md rule 5, A1).
  *
- * `standaloneVatRate` — the VAT rate of a resource sold to a guest with no lodging reservation, in percent: 20 by
- * default, and a setting because the rate may change. An issued invoice keeps the rate it was issued with.
+ * The VAT rate of a resource sold to a guest with no lodging reservation is the « Taux client extérieur » of the `resources` class, typed on the
+ * catalogue; there is no setting for it any more (specs/settings/settings-fewer-fields.md rule 18). 20 % stays the rate while none is typed.
  *
  * `ignitionReminderTime` — the evening time (`HH:MM`) the ignition push leaves when the resource must be lit before 08:00 the
  * next morning (specs/resources/resource-ignition-and-session-push.md rules 5, 15): 20:00 by default, between 08:00 and 23:59.
  */
 
 const DEFAULT_STANDALONE_VAT_RATE = 20;
-
-function validateRate(value) {
-  const text = String(value ?? '').trim().replace(',', '.');
-  if (!/^\d{1,3}(\.\d{1,2})?$/.test(text) || Number(text) > 100) return 'Taux de TVA : un nombre entre 0 et 100.';
-  return null;
-}
 
 const DEFAULT_IGNITION_REMINDER_TIME = '20:00';
 
@@ -26,31 +20,31 @@ function validateReminderTime(value) {
 }
 
 const SETTINGS = [
-  { key: 'standaloneVatRate', default: String(DEFAULT_STANDALONE_VAT_RATE), validate: validateRate },
   { key: 'ignitionReminderTime', default: DEFAULT_IGNITION_REMINDER_TIME, validate: validateReminderTime },
 ];
-
-function standaloneVatRateOf(settings) {
-  const raw = String(settings.get('standaloneVatRate') ?? '').trim().replace(',', '.');
-  return validateRate(raw) ? DEFAULT_STANDALONE_VAT_RATE : Number(raw);
-}
 
 function ignitionReminderTimeOf(settings) {
   const raw = String(settings.get('ignitionReminderTime') ?? '').trim();
   return validateReminderTime(raw) ? DEFAULT_IGNITION_REMINDER_TIME : raw;
 }
 
-// Loop t1 B-3 — the rate typed on the catalogue for the `resources` class (`vat_external_rates`) wins over the plugin's setting, as the core's settings
-// provider reads it: one rate for a session paid in the booking dialog and one sold at the visit's mini SAS.
-function outsideVatRateOf(db, fallback) {
+// Loop t1 B-3 — the rate typed on the catalogue for the `resources` class (`vat_external_rates`), as the core's settings provider reads it: one rate for a session
+// paid in the booking dialog and one sold at the visit's mini SAS. Without one: the setting a database kept when its migration refused to drop it
+// (`migrations/settingsFewerFieldsMigration.js`), else 20 %.
+function outsideVatRateOf(db) {
   try {
     const row = db.prepare("SELECT rate FROM read_vat_external_rates WHERE vatClass = 'resources'").get();
     if (row && Number.isFinite(Number(row.rate))) return Number(row.rate);
-  } catch { /* a schema without the table: the plugin's setting */ }
-  return fallback();
+  } catch { /* a schema without the table: no class rate */ }
+  try {
+    const kept = db.prepare("SELECT value FROM plugin_settings WHERE plugin_id = 'hourly-resources' AND key = 'standaloneVatRate'").get();
+    const text = kept ? String(kept.value ?? '').trim().replace(',', '.') : '';
+    if (/^\d{1,3}(\.\d{1,2})?$/.test(text) && Number(text) <= 100) return Number(text);
+  } catch { /* a schema without plugin settings */ }
+  return DEFAULT_STANDALONE_VAT_RATE;
 }
 
 module.exports = {
-  outsideVatRateOf, SETTINGS, standaloneVatRateOf, validateRate, DEFAULT_STANDALONE_VAT_RATE,
+  outsideVatRateOf, SETTINGS, DEFAULT_STANDALONE_VAT_RATE,
   ignitionReminderTimeOf, validateReminderTime, DEFAULT_IGNITION_REMINDER_TIME,
 };

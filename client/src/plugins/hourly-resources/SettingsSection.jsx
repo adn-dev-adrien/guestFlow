@@ -1,9 +1,8 @@
 /**
  * SettingsSection — the « Ressources à l'heure » card of Paramètres › Intégrations
- * (specs/resources/resource-booking-pricing-and-invoicing.md rule 5, A1): the VAT rate of a resource sold to a guest with no lodging
- * reservation. 20 % by default; a setting because the rate may change. An invoice already issued keeps its own rate.
- * And (specs/resources/resource-ignition-and-session-push.md rule 15) the evening time the ignition push leaves when a resource
- * must be lit before 08:00 the next morning.
+ * (specs/resources/resource-ignition-and-session-push.md rule 15): the evening time the ignition push leaves when a resource
+ * must be lit before 08:00 the next morning. The VAT rate of a sale outside a stay is typed on the catalogue, not here
+ * (specs/settings/settings-fewer-fields.md rule 18).
  * No Save of its own: the page's bar saves it through the ref; the server validates the value.
  *
  * Props:
@@ -12,12 +11,12 @@
  *   save()   writes the draft;  reset()  drops it
  */
 import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react';
-import { Card, CardContent, InputAdornment, TextField, Typography } from '@mui/material';
+import { Card, CardContent, Typography } from '@mui/material';
 import { api, TimeField } from '../sdk';
 
 const PLUGIN = 'hourly-resources';
 
-const KEYS = ['standaloneVatRate', 'ignitionReminderTime'];
+const KEYS = ['ignitionReminderTime'];
 const draftOf = (settings) => Object.fromEntries(KEYS.map((key) => [key, String((settings && settings[key]) ?? '')]));
 
 function SettingsSection({ onDirtyChange }, ref) {
@@ -42,7 +41,7 @@ function SettingsSection({ onDirtyChange }, ref) {
         setDraft(draftOf(next));
         setErrors({});
       } catch (err) {
-        setErrors(err.errors || { standaloneVatRate: err.message || '' });
+        setErrors(err.errors || { ignitionReminderTime: err.message || '' });
         throw err;
       }
     },
@@ -55,15 +54,6 @@ function SettingsSection({ onDirtyChange }, ref) {
     <Card variant="outlined" sx={{ bgcolor: 'background.paper', mb: 3 }}>
       <CardContent sx={{ p: { xs: 2, sm: 3 }, display: 'grid', gap: 1.5 }}>
         <Typography variant="h6">Ressources à l'heure</Typography>
-        <TextField
-          label="TVA des ventes hors séjour"
-          value={draft.standaloneVatRate}
-          onChange={change('standaloneVatRate')}
-          error={Boolean(errors.standaloneVatRate)}
-          helperText={errors.standaloneVatRate || 'Bain nordique, sauna… vendu à un client sans réservation de logement. Une facture émise garde son taux.'}
-          sx={{ maxWidth: { sm: 320 } }}
-          slotProps={{ htmlInput: { inputMode: 'decimal' }, input: { endAdornment: <InputAdornment position="end">%</InputAdornment> } }}
-        />
         <TimeField
           label="Heure du rappel d’allumage la veille"
           value={draft.ignitionReminderTime}

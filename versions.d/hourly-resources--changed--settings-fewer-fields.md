@@ -1,0 +1,1 @@
+- La TVA des ventes hors séjour se règle uniquement par le « Taux client extérieur » de la classe Ressources, dans le catalogue.

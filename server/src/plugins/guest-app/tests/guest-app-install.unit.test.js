@@ -33,9 +33,9 @@ test('rule 52: GET /manifest.webmanifest — the app name from the studio, stand
   assert.deepEqual(manifest.icons.map((i) => i.src), ['/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png']);
 }));
 
-test('rule 52: an app name longer than a home-screen label keeps « Mon séjour » under the icon', () => {
-  assert.equal(webManifest({ appName: 'Domaine Solio — La Granja et L’Estiva' }).short_name, 'Mon séjour');
-  assert.equal(webManifest({ appName: '' }).name, 'Mon séjour');
+test('rule 52: an app name longer than a home-screen label is cut under the icon; no fixed name stands in for an empty one', () => {
+  assert.equal(webManifest({ appName: 'Domaine Solio — La Granja et L’Estiva' }).short_name, 'Domaine Soli');
+  assert.equal(webManifest({ appName: '' }).name, '');
 });
 
 test('rule 53: /me says `isNight` from sunset to sunrise at the estate', () => withApi(async ({ db, api, call, clock }) => {

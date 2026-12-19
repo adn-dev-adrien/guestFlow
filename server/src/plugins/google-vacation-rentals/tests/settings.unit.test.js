@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const {
-  declared, createSettings, parsePropertiesSetting, slugify,
+  declared, createSettings, FULL_RESEND_HOUR, parsePropertiesSetting, slugify,
 } = require('../settings');
 const { memoryStore, DEFAULTS } = require('./memoryStore');
 const validator = (store, key) => declared(store).find((d) => d.key === key).validate;
@@ -15,7 +15,7 @@ test('defaults: simulation, 365 days, 14 nights, 4 h (rules 8, 13, 15; Q1)', () 
   assert.equal(settings.mode(), 'simulation');
   assert.equal(settings.horizonDays(), 365);
   assert.equal(settings.maxLos(), 14);
-  assert.equal(settings.fullResendHour(), 4);
+  assert.equal(FULL_RESEND_HOUR, 4, 'the full re-send hour is a constant, no setting any more');
 });
 
 test('rule 16 — Envoi is refused without a partner id, or without an enabled property', () => {
@@ -57,7 +57,7 @@ test('integers are bounded', () => {
   assert.equal(validator(store, 'maxLos')('14'), null);
   assert.match(validator(store, 'maxLos')('0'), /1 et 30/);
   assert.match(validator(store, 'horizonDays')('900'), /30 et 500/);
-  assert.match(validator(store, 'fullResendHour')('24'), /0 et 23/);
+  assert.equal(declared(memoryStore()).some((s) => s.key === 'fullResendHour'), false);
 });
 
 test('rule 3 — an unset code or slug reads as the slug of the property name', () => {

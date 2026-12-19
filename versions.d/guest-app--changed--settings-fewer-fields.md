@@ -1,0 +1,1 @@
+- Le nom de l'application est celui de l'entreprise tant qu'aucun autre n'est saisi ; l'adresse de la carte n'a plus de valeur par défaut.

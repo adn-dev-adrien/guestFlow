@@ -5,11 +5,13 @@
  * content, not its name.
  *
  * - specs/tech/prune-run-migrations.md rule 15: the legacy `app_settings` columns the plugins moved are dropped, once, with a schema floor.
+ * - specs/settings/settings-fewer-fields.md rules 18, 24: the plugin settings nobody reads are deleted, the outside-VAT setting goes unless a rate would change, the unread columns are dropped.
  * - specs/devis/devis-send-by-email.md rule 6a: the quote template's default choices block puts each link under its option; the template is named « Devis ».
  */
 
 function run(db) {
   require('../dropLegacySettingsColumns').dropLegacySettingsColumns(db);
+  require('../settingsFewerFieldsMigration').run(db);
   if (require('../quoteChoicesLinkPlacementMigration').runQuoteChoicesLinkPlacementMigration(db).updated) console.log('[migration:quote-choices-link-placement] site_quote updated');
 }
 

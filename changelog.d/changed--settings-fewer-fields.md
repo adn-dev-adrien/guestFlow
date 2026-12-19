@@ -1,0 +1,6 @@
+- Réglages : le numéro de TVA intracommunautaire se calcule du SIRET quand il est vide (sauf hors TVA), « Nom de la banque » devient « Titulaire du compte » (vide : le nom de l'entreprise), le lien d'avis Google se construit de l'identifiant Google quand il est vide.
+- Réglages : « Nom d'expéditeur » partout, le téléphone n'est demandé qu'une fois dans l'assistant de démarrage, les options de taxe de séjour sont dites en clair, les frais fixes du rapprochement se saisissent en euros.
+- Réglages : l'article du nom d'un logement n'est demandé que lorsqu'il ne se lit pas dans le nom.
+- Bons cadeaux : une nouvelle campagne de bons séjour démarre avec le taux de TVA des séjours en vigueur.
+- Application clients : le nom est celui de l'entreprise tant qu'aucun autre n'est saisi, et l'adresse de la carte n'a plus de valeur par défaut.
+- Ressources à l'heure : la TVA des ventes hors séjour n'est plus un réglage du plugin, elle se lit du « Taux client extérieur » de la classe Ressources.

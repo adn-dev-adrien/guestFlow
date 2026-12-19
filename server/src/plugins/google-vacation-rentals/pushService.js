@@ -19,6 +19,7 @@
 
 const xml = require('./ariXml');
 const { diffState, isEmptyDiff } = require('./snapshot');
+const { FULL_RESEND_HOUR } = require('./settings');
 
 const DEBOUNCE_MS = Object.freeze({
   // Rule 12 — a recipe writing dozens of rules triggers one run.
@@ -179,13 +180,13 @@ function createPushService({
   }
 
   /**
-   * Rule 13 — the hourly job: at `fullResendHour`, once a day, every enabled property is re-sent in
+   * Rule 13 — the hourly job: at `FULL_RESEND_HOUR`, once a day, every enabled property is re-sent in
    * full. → true when it ran.
    */
   async function nightlyTick() {
     if (!settings.partnerId()) return false;
     const at = now();
-    if (at.getHours() !== settings.fullResendHour()) return false;
+    if (at.getHours() !== FULL_RESEND_HOUR) return false;
     const last = model.lastNightlyStart();
     if (last && new Date(last).toDateString() === at.toDateString()) return false;
     await runAll({ full: true, reason: 'nightly' });

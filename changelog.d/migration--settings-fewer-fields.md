@@ -1,0 +1,3 @@
+- Au démarrage, les réglages de plugin que plus rien ne lit sont supprimés (heure du renvoi complet Google Vacation Rentals, quatre clés de l'application clients). L'adresse de la carte Soliomap utilisée jusque-là est conservée dans les réglages de l'application clients.
+- Au démarrage, le réglage « TVA des ventes hors séjour » n'est supprimé que si aucun taux ne change : il reste, et le démarrage dit lequel, tant qu'un taux différent de 20 % est saisi sans « Taux client extérieur » dans le catalogue.
+- Les colonnes que plus rien ne lit sont supprimées une fois la mise à jour vérifiée : `app_settings.poolSeasonStart`, `app_settings.poolSeasonEnd`, `properties.hasFilterCoffeeMaker`, `resources.hourlyDegressiveTiers` (le plancher de schéma monte).

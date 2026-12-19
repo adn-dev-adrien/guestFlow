@@ -31,7 +31,6 @@ const EXTEND_CUTOFF_MS = 15 * 60 * 1000;
 const MIN_EXTEND_CARD_MINUTES = 3;
 const MAX_LINES = 20;
 const CLIENT_KEY = /^[A-Za-z0-9._:-]{8,100}$/;
-const DEFAULT_APP_NAME = 'Domaine Solio';
 const EXTENSION_KIND = 'extension';
 const REFRESH_MS = 10 * 1000;
 
@@ -228,7 +227,7 @@ function buildBathSessionController({
     return publicHttp.ok(res, {
       kind: 'session',
       mode: guest.mode,
-      appName: String(appName() || '').trim() || DEFAULT_APP_NAME,
+      appName: String(appName() || '').trim(),
       lodging: { id: guest.lodging.propertyId, name: guest.lodging.name, slug: '' },
       language: lang,
       isNight: isNight(at),

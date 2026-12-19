@@ -248,8 +248,6 @@ test(`${SPEC} rule 12: the estate is the setting, else the default 45.16369, 4.6
   assert.deepEqual(places.estateOf(undefined), ESTATE);
   assert.deepEqual(places.estateOf('garbage'), ESTATE);
   assert.deepEqual(places.estateOf('45.2, 4.7'), { lat: 45.2, lng: 4.7 });
-  assert.equal(places.estateError('not a position'), places.MESSAGES.position);
-  assert.equal(places.estateError('45.2, 4.7'), null);
 });
 
 test(`${SPEC} rule 17: a new install has the table and no place`, () => {

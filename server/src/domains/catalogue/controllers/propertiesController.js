@@ -76,8 +76,10 @@ function limits(req, res) {
 // GET /api/properties/article-labels?name= — the five articles as the guest emails write them
 // (« au Fournil »: the server contracts), so the property page shows what is sent
 // (specs/emails/guest-email-texts-made-simple.md rule 30, 2026-10-18).
+// `certain`: the name holds its own article, so the property page does not ask it (specs/settings/settings-fewer-fields.md rule 17).
 function articleLabels(req, res) {
-  res.json({ labels: propertyArticle.choices(String((req.query && req.query.name) || '').slice(0, 200)) });
+  const name = String((req.query && req.query.name) || '').slice(0, 200);
+  res.json({ labels: propertyArticle.choices(name), certain: propertyArticle.derive(name).certain });
 }
 
 // GET /api/properties/min-nights?arrival=YYYY-MM-DD&propertyIds=1,2 — the strictest minimum stay of those properties on that arrival

@@ -253,8 +253,9 @@ test('rule 8: the Soliomap button is an action of the application screen — ref
   const feed = { activities: async () => [{ id: 1 }], lastSync: () => null, refresh: async () => [{ id: 1 }] };
   const studio = await startStudio({ api: { soliomapFeed: feed } });
   try {
+    studio.settings.set('soliomapUrl', 'https://map.example.test');
     const none = await studio.act('establishment', 'main', 'application', 'syncSoliomap');
-    assert.equal(none.status, 200, 'the fixture has an address: the sync runs');
+    assert.equal(none.status, 200, 'with an address the sync runs');
     assert.ok(none.body.screen.sections.some((s) => s.key === 'data'));
     studio.settings.set('soliomapUrl', '');
     const refused = await studio.act('establishment', 'main', 'application', 'syncSoliomap');

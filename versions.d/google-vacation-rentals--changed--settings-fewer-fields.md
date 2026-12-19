@@ -1,0 +1,1 @@
+- L'heure du renvoi complet quotidien n'est plus un réglage : il part à 4 h.

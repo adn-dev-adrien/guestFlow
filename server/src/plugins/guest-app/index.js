@@ -437,7 +437,7 @@ function register(ctx) {
   const api = buildGuestApi({
     db: () => ctx.db,
     soliomapUrl: () => ctx.settings.get('soliomapUrl'),
-    appName: () => ctx.settings.get('appName'),
+    appName: () => String(ctx.settings.get('appName') || '').trim() || String(sdk.coreModule('settingsModel').read().companyName || '').trim(),
     soliomapEmbed: () => ['1', 1, true].includes(ctx.settings.get('soliomapEmbed')),
     guestHost,
     publicUrl: corePublicUrl,

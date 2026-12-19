@@ -26,11 +26,9 @@ const TRANSPORT_CODES = new Set([
 
 const isTransportFailure = (error) => Boolean(error) && (TRANSPORT_CODES.has(error.code) || Number.isInteger(error.responseCode));
 
-// The settings' own default (settings.js `appName`), as sessionController keeps it.
-const DEFAULT_APP_NAME = 'Domaine Solio';
 
 const shareTextOf = (kind, appName) => {
-  const name = String((typeof appName === 'function' ? appName() : appName) || '').trim() || DEFAULT_APP_NAME;
+  const name = String((typeof appName === 'function' ? appName() : appName) || '').trim();
   return kind === 'bath' ? `Ma séance de bain nordique au ${name}.` : `Notre séjour au ${name} : petit déjeuner, bain, portail…`;
 };
 

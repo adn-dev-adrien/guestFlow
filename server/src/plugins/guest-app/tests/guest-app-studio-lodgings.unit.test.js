@@ -48,7 +48,7 @@ withStudio('rule 48: the app settings in one read; a write judges every key and 
   const read = (await call('GET', '/api/guest-app/studio/settings')).body;
   assert.deepEqual(
     [read.appName, read.soliomapUrl, read.soliomapEmbed, read.maxOrderTotal, read.fulfilment, read.soliomap.syncedLabel],
-    ['Domaine Solio', 'https://map.domainesolio.com', false, 500, 'delivery', 'Pas encore synchronisé'],
+    ['', '', false, 500, 'delivery', 'Pas encore synchronisé'],
   );
   const saved = await call('PUT', '/api/guest-app/studio/settings', {
     appName: 'Mon séjour', guestHost: 'sejour.domainesolio.com', soliomapEmbed: true, maxOrderTotal: 300,
@@ -63,7 +63,8 @@ withStudio('rule 48: the app settings in one read; a write judges every key and 
   assert.equal(store.get('guestHost'), 'sejour.domainesolio.com');
 });
 
-withStudio('rule 48: « Synchroniser » reads Soliomap again at once, and says when', async ({ call, clock, feedClock, reads }) => {
+withStudio('rule 48: « Synchroniser » reads Soliomap again at once, and says when', async ({ call, clock, feedClock, reads, store }) => {
+  store.set('soliomapUrl', 'https://map.example.test');
   const first = (await call('POST', '/api/guest-app/studio/soliomap/sync')).body;
   assert.deepEqual([first.ok, first.count, first.syncedLabel], [true, 1, 'Synchronisé à l’instant']);
   clock.now = new Date(feedClock.at.getTime() + 2 * 60 * 1000);

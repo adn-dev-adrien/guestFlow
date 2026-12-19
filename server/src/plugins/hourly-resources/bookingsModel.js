@@ -165,7 +165,7 @@ const todayInParis = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { ti
 /**
  * @param {object} database
  * @param {object} [options]
- * @param {() => number} [options.standaloneVatRate] the « TVA des ventes hors séjour » setting, in percent (rule 5)
+ * @param {() => number} [options.standaloneVatRate] the rate of a sale outside a stay (the `resources` class's « Taux client extérieur »), in percent (rule 5)
  * @param {() => Date} [options.now]
  */
 function createModel(database, { standaloneVatRate = () => 20, now = () => new Date(), visits = null } = {}) {

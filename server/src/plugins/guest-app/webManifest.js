@@ -8,11 +8,11 @@ const THEME = '#2E3B2A';
 const BACKGROUND = '#F5F0E6';
 
 function webManifest({ appName }) {
-  const name = String(appName || '').trim() || 'Mon séjour';
+  const name = String(appName || '').trim();
   return {
     id: '/',
     name,
-    short_name: name.length > 12 ? 'Mon séjour' : name,
+    short_name: name.slice(0, 12),
     description: 'Le livret, le portail, Soliomap et la boutique de votre séjour.',
     lang: 'fr',
     start_url: '/',

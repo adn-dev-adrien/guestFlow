@@ -22,23 +22,6 @@ const WORDS = Object.freeze({
   en: Object.freeze({ eyebrow: 'Directions', title: 'Getting to the estate', action: 'Open directions' }),
 });
 
-/** Setting check of `arrivalGooglePlaceId`. → an error message or null. */
-function placeIdError(value) {
-  if (value === null || value === undefined || value === '') return null;
-  return PLACE_ID.test(String(value)) ? null : 'Identifiant Google invalide (lettres, chiffres, - et _, 10 caractères au moins).';
-}
-
-/** Setting check of `arrivalName`. → an error message or null. */
-function nameError(value) {
-  return value === null || value === undefined || String(value).length <= 120 ? null : 'Nom trop long (120 caractères au plus).';
-}
-
-/** Setting check of `arrivalPosition`: empty, else a position the places parser reads. */
-function positionError(value) {
-  if (value === null || value === undefined || value === '') return null;
-  return parsePosition(String(value)) ? null : 'Position invalide : saisir « latitude, longitude » ou un lien Google Maps.';
-}
-
 /** The stored `YYYY-MM-DD HH:MM:SS` (SQLite UTC, no zone) as an instant in ms, else NaN. */
 function storedUtcMs(text) {
   const match = STORED_UTC.exec(String(text || '').trim());
@@ -106,5 +89,5 @@ function cardView(destination, lang = 'fr') {
 }
 
 module.exports = {
-  cardShows, cardView, sessionCardShows, destinationOf, nameError, placeIdError, positionError, storedUtcMs,
+  cardShows, cardView, sessionCardShows, destinationOf, storedUtcMs,
 };

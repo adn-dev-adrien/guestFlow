@@ -21,7 +21,7 @@
 
 const ALLOW_LIST = Object.freeze({
   app_settings: ['id', 'createdAt', 'updatedAt', 'quoteValidityDays', 'vatRate',
-    'fiscalYearEndMonth', 'poolSeasonStart', 'poolSeasonEnd',
+    'fiscalYearEndMonth',
     'vatFranchiseThreshold', 'vatFranchiseThresholdSetAt', 'guestSequenceStartDate'],
   properties: ['id', 'name', 'maxBabies', 'singleBeds', 'doubleBeds', 'depositPercent', 'balanceDaysBefore', 'defaultCheckIn', 'defaultCheckOut',
     'cleaningHours', 'defaultCautionAmount', 'touristTaxPerDayPerPerson', 'createdAt', 'updatedAt', 'touristTaxMode', 'touristTaxPercentage',

@@ -322,12 +322,13 @@ export default function PropertyDetail() {
   // Rule 30 (2026-10-18) — the articles as the emails write them, from the server (it contracts
   // « au Le Fournil » into « au Fournil »), following the name as it is typed.
   const [articleLabels, setArticleLabels] = useState([]);
+  const [articleCertain, setArticleCertain] = useState(false);
   const typedName = form.name || '';
   useEffect(() => {
     let alive = true;
     const timer = setTimeout(() => {
       catalogueApi.getArticleLabels(typedName)
-        .then((r) => { if (alive) setArticleLabels((r && r.labels) || []); })
+        .then((r) => { if (alive) { setArticleLabels((r && r.labels) || []); setArticleCertain(Boolean(r && r.certain)); } })
         .catch(() => {});
     }, 250);
     return () => { alive = false; clearTimeout(timer); };
@@ -603,6 +604,7 @@ export default function PropertyDetail() {
             photoValidationError={photoValidationError}
             onPhotoChange={handlePhotoFileChange}
             articleLabels={articleLabels}
+            articleCertain={articleCertain}
             photoFormatsText={SUPPORTED_PHOTO_FORMATS_TEXT}
             timeOptions={TIME_OPTIONS}
           />

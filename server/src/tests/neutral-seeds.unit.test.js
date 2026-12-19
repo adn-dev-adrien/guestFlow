@@ -26,9 +26,8 @@ test('rule 12: no catering article is seeded', () => {
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM options WHERE seedKey LIKE 'drink_%' OR seedKey LIKE 'board_%'").get().n, 0);
 });
 
-test('rules 14–15: no pool season, a free baby cot, breakfast proposed in neutral words', () => {
-  const s = db.prepare('SELECT poolSeasonStart, poolSeasonEnd FROM app_settings').get();
-  assert.deepEqual({ ...s }, { poolSeasonStart: '', poolSeasonEnd: '' });
+test('rules 14–15: no pool season column left to fill, a free baby cot, breakfast proposed in neutral words', () => {
+  assert.deepEqual(db.prepare('PRAGMA table_info(app_settings)').all().map((c) => c.name).filter((n) => n.startsWith('poolSeason')), []);
   assert.equal(db.prepare("SELECT price FROM options WHERE autoOptionType = 'baby_bed'").get().price, 0);
   const mentions = db.prepare('SELECT * FROM email_mentions').all();
   assert.equal(mentions.length, 1);

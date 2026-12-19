@@ -1,0 +1,128 @@
+/**
+ * The boot migration of specs/settings/settings-fewer-fields.md (rules 18 and 24): the plugin settings nobody reads any more are deleted, the
+ * « TVA des ventes hors séjour » of the hourly resources is dropped only when no rate would change, and the columns nobody reads are dropped.
+ *
+ * Every step is idempotent. The setting of rule 18 is refused (kept, logged with the resources concerned) rather than changing a rate.
+ * The column drop waits for the update helper's verdict, like `dropLegacySettingsColumns.js`: the previous release names these columns in
+ * its `read_*` views, so a release the helper may still roll back leaves them alone; `dropWhenVerified` runs the drop in the live process.
+ */
+const migrationLedger = require('../db/migrationLedger');
+const { raiseSchemaFloor } = require('../db/schemaFloor');
+const { getAppVersion } = require('../domains/settings/utils/appVersion');
+const { isValidVersion } = require('../shared/semver');
+const { thisReleaseAwaitsVerification } = require('../domains/settings/utils/updateVerification');
+
+const COLUMNS_DROPPED = 'settings_fewer_fields_columns_dropped_v1';
+
+// [plugin, key]: settings whose value no code reads (rules 21, 24).
+const RETIRED_PLUGIN_KEYS = [
+  ['google-vacation-rentals', 'fullResendHour'],
+  ['guest-app', 'estatePosition'], ['guest-app', 'arrivalName'], ['guest-app', 'arrivalPosition'], ['guest-app', 'arrivalGooglePlaceId'],
+];
+
+// table → columns nobody reads (rule 24, after the greps of the spec).
+const DROPPED_COLUMNS = {
+  app_settings: ['poolSeasonStart', 'poolSeasonEnd'],
+  properties: ['hasFilterCoffeeMaker'],
+  resources: ['hourlyDegressiveTiers'],
+};
+
+const DEFAULT_OUTSIDE_VAT_RATE = 20;
+
+// Rule 20 — the Soliomap address lost its default: an install that had the guest app and never typed one keeps the address it was using.
+const SOLIOMAP_KEPT = 'settings_fewer_fields_soliomap_kept_v1';
+const SOLIOMAP_FORMER_DEFAULT = 'https://map.domainesolio.com';
+
+const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
+const columnsOf = (db, table) => (hasTable(db, table) ? db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name) : []);
+
+function retirePluginKeys(db) {
+  if (!hasTable(db, 'plugin_settings')) return 0;
+  const del = db.prepare('DELETE FROM plugin_settings WHERE plugin_id = ? AND key = ?');
+  return RETIRED_PLUGIN_KEYS.reduce((n, [plugin, key]) => n + del.run(plugin, key).changes, 0);
+}
+
+/**
+ * Rule 18 — the setting goes when the class rate already wins, or when it equals the 20 % the sales fall back on; otherwise it stays, and the
+ * resources sold outside a stay without a class rate are named. → `{ dropped }` or `{ kept, resources }`.
+ */
+function retireOutsideVatSetting(db) {
+  if (!hasTable(db, 'plugin_settings')) return { dropped: false };
+  const row = db.prepare("SELECT value FROM plugin_settings WHERE plugin_id = 'hourly-resources' AND key = 'standaloneVatRate'").get();
+  if (!row) return { dropped: false };
+  const classRate = hasTable(db, 'vat_external_rates') ? db.prepare("SELECT rate FROM vat_external_rates WHERE vatClass = 'resources'").get() : null;
+  const text = String(row.value ?? '').trim().replace(',', '.');
+  const stored = /^\d{1,3}(\.\d{1,2})?$/.test(text) && Number(text) <= 100 ? Number(text) : DEFAULT_OUTSIDE_VAT_RATE;
+  if (classRate || stored === DEFAULT_OUTSIDE_VAT_RATE) {
+    db.prepare("DELETE FROM plugin_settings WHERE plugin_id = 'hourly-resources' AND key = 'standaloneVatRate'").run();
+    return { dropped: true };
+  }
+  const resources = columnsOf(db, 'resources').includes('sellableExternally')
+    ? db.prepare('SELECT name FROM resources WHERE sellableExternally = 1 ORDER BY name').all().map((r) => r.name) : [];
+  console.error(`[migration:settings-fewer-fields] « TVA des ventes hors séjour » (${stored} %) kept: no « Taux client extérieur » is typed for the resources class`
+    + `${resources.length ? `, used by ${resources.join(', ')}` : ''}. Type it in the catalogue, the setting goes at the next start.`);
+  return { kept: true, resources };
+}
+
+function keepSoliomapAddress(db) {
+  if (!hasTable(db, 'plugin_settings') || !hasTable(db, 'plugins') || migrationLedger.isRecorded(db, SOLIOMAP_KEPT)) return false;
+  const installed = db.prepare("SELECT 1 FROM plugins WHERE id = 'guest-app'").get();
+  const typed = db.prepare("SELECT 1 FROM plugin_settings WHERE plugin_id = 'guest-app' AND key = 'soliomapUrl'").get();
+  if (installed && !typed) db.prepare("INSERT INTO plugin_settings (plugin_id, key, value) VALUES ('guest-app', 'soliomapUrl', ?)").run(SOLIOMAP_FORMER_DEFAULT);
+  migrationLedger.record(db, SOLIOMAP_KEPT);
+  return Boolean(installed && !typed);
+}
+
+/** Drops the listed columns that still exist, once the helper has verified this release. */
+function dropColumns(db, { awaiting = thisReleaseAwaitsVerification } = {}) {
+  const present = Object.entries(DROPPED_COLUMNS).flatMap(([table, columns]) => {
+    const have = columnsOf(db, table);
+    return columns.filter((column) => have.includes(column)).map((column) => [table, column]);
+  });
+  if (present.length === 0 || migrationLedger.isRecorded(db, COLUMNS_DROPPED)) return { dropped: 0 };
+  if (awaiting()) return { dropped: 0, deferred: true };
+  let dropped = 0;
+  db.transaction(() => {
+    for (const [table, column] of present) {
+      try {
+        db.exec(`ALTER TABLE ${table} DROP COLUMN ${column}`);
+        dropped += 1;
+      } catch (err) {
+        console.error(`[migration:settings-fewer-fields] ${table}.${column} not dropped: ${err.message}`);
+      }
+    }
+    if (dropped === present.length) {
+      migrationLedger.record(db, COLUMNS_DROPPED);
+      // An older release names the dropped columns in its views and cannot boot on this database. A dev tree has no version to floor.
+      if (isValidVersion(getAppVersion())) raiseSchemaFloor(db, getAppVersion());
+    }
+  })();
+  if (dropped) console.log(`[migration:settings-fewer-fields] ${dropped} columns dropped`);
+  return { dropped };
+}
+
+function run(db, options = {}) {
+  retirePluginKeys(db);
+  retireOutsideVatSetting(db);
+  keepSoliomapAddress(db);
+  return dropColumns(db, options);
+}
+
+/** After the boot: runs the deferred drop once the helper has verified this release. A release rolled back is stopped before that. */
+function dropWhenVerified(db, { awaiting = thisReleaseAwaitsVerification, everyMs = 3000 } = {}) {
+  if (!dropColumns(db, { awaiting }).deferred) return null;
+  const timer = setInterval(() => {
+    try {
+      if (!dropColumns(db, { awaiting }).deferred) clearInterval(timer);
+    } catch (err) {
+      clearInterval(timer);
+      console.error(`[migration:settings-fewer-fields] nothing dropped: ${err.message}`);
+    }
+  }, everyMs);
+  timer.unref();
+  return timer;
+}
+
+module.exports = {
+  run, dropColumns, dropWhenVerified, retirePluginKeys, retireOutsideVatSetting, keepSoliomapAddress, DROPPED_COLUMNS, RETIRED_PLUGIN_KEYS, COLUMNS_DROPPED,
+};

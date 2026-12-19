@@ -109,7 +109,7 @@ function buildLodgingsController({
     if (!host) return res.status(409).json({ error: MISSING_APP_ADDRESS });
     try {
       const pdf = await renderQrPoster({
-        appName: appName() || 'Mon séjour',
+        appName: appName(),
         lodgingName: lodging.name,
         url: lodgingUrl(host, lodgings().codeOf(lodging.propertyId)),
       });

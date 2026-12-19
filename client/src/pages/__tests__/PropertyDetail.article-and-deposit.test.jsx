@@ -67,7 +67,7 @@ beforeEach(() => {
 
 test('rule 30: an unconfirmed article is not sent by an unrelated save', async () => {
   renderAt('/properties/5?tab=general');
-  expect(await screen.findByText('À choisir pour les emails clients.')).toBeInTheDocument();
+  expect(await screen.findByText('À choisir pour les e-mails clients.')).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Max voyageurs'), { target: { value: '4' } });
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
   await waitFor(() => expect(catalogueApi.updateProperty).toHaveBeenCalled());
@@ -77,7 +77,7 @@ test('rule 30: an unconfirmed article is not sent by an unrelated save', async (
 test('rule 30: the article choices and the preview are the server labels', async () => {
   renderAt('/properties/5?tab=general');
   await waitFor(() => expect(catalogueApi.getArticleLabels).toHaveBeenCalledWith('Le Fournil'));
-  fireEvent.mouseDown(await screen.findByLabelText('Article du nom (emails clients)'));
+  fireEvent.mouseDown(await screen.findByLabelText('Article du nom (e-mails clients)'));
   fireEvent.click(within(await screen.findByRole('listbox')).getByText('au Fournil'));
   expect(await screen.findByText('Aperçu : « votre séjour au Fournil »')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));

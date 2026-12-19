@@ -24,7 +24,6 @@ test('§4.2: the stay-link read returns the share text with the configured estab
   }
 });
 
-test('§4.2: the bath share text names the establishment too; a blank name falls back to the settings default', () => {
+test('§4.2: the bath share text names the establishment too; a blank name says nothing the company name would not', () => {
   assert.equal(shareTextOf('bath', () => 'Gîte des Tilleuls'), 'Ma séance de bain nordique au Gîte des Tilleuls.');
-  assert.equal(shareTextOf('bath', () => '  '), 'Ma séance de bain nordique au Domaine Solio.');
 });
