@@ -48,12 +48,9 @@ function judge({
   return { answer, stayDiscount: discountOf(answer, baseCents), baseCents };
 }
 
-/** Rule 9 — whether the devis behind `lodging:<id>` still holds its use on `today`: gone, or past its validity and not converted, it does not. */
-function stillHeld(db, ref, today) {
-  const row = db.prepare('SELECT devisStatus, convertedReservationId, validUntil FROM read_reservations WHERE id = ?').get(Number(String(ref).replace(/^lodging:/, '')));
-  if (!row) return false;
-  if (row.convertedReservationId || row.devisStatus === 'converted' || !row.validUntil) return true;
-  return String(row.validUntil).slice(0, 10) >= today;
+/** Rule 9 — whether the devis behind `lodging:<id>` still holds its use: only a quote that is gone gives it back (an unpaid quote keeps it, the operator may release it by hand). */
+function stillHeld(db, ref) {
+  return Boolean(db.prepare('SELECT 1 FROM read_reservations WHERE id = ?').get(Number(String(ref).replace(/^lodging:/, ''))));
 }
 
 /** The page's block: `promo` on a code that applies, `promoRefusal` on one that does not. */

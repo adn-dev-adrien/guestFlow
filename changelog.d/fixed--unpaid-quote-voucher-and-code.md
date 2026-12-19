@@ -1,0 +1,4 @@
+- Libérer un code depuis ses utilisations met aussitôt à jour la carte du code (utilisations, état « Épuisé »).
+- La question « Solde déjà demandé » à l’enregistrement n’est plus teintée de rouge : « Ajouter au complément » est un choix, pas une suppression.
+- Un virement au prix annoncé est accepté même quand le bon cadeau est épuisé ou périmé entre-temps : le bon paie 0 et sa part reste due sur la fiche.
+- Un devis dont le code promo n’existe plus n’est plus re-tarifé quand sa conversion échoue ; payé par l’acompte, son échéancier couvre le prix du séjour re-tarifé.

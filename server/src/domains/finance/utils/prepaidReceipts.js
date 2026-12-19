@@ -78,11 +78,12 @@ function writeSettlement(database, { stayId, bucket, dueCents, paidDate, lines, 
  * A quote holding prepaid money just became the stay `stayId` and its buckets are paid: the sources redeem what the stay takes
  * (the rest of a hold is given back) and each bucket they paid gets its settlement. `linkType` / `linkCents` describe the
  * payment link that paid the rest (none when nothing was due); a link that charged another amount than planned leaves the
- * difference as a reste à percevoir of the bucket, never silently.
+ * difference as a reste à percevoir of the bucket, never silently. `linkMethod` names how that payment was received (`card`, or `transfer` for a quote
+ * confirmed by the bank); `limitCents` caps what the sources may use (a guest who paid the whole price by transfer uses none: the holds go back).
  * → `{ usedCents, settlements: [{ bucket, settlementId }] }`, or null when the quote held nothing.
  */
 function settleAtConversion({
-  database, devisId, stayId, linkType = null, linkCents = 0, paidDate,
+  database, devisId, stayId, linkType = null, linkCents = 0, linkMethod = 'card', limitCents = null, paidDate,
 }) {
   const held = prepaidSources.heldFor(devisId);
   if (held.length === 0) return null;
@@ -94,9 +95,11 @@ function settleAtConversion({
   let usedCents = 0;
   let cardLeft = Math.max(0, Number(linkCents) || 0);
   let allocatable = { deposit: depositCents, balance: balanceCents };
+  let limit = limitCents == null ? Infinity : Math.max(0, limitCents);
   held.forEach((h) => {
     const source = prepaidSources.byKind(h.source);
-    const share = allocate({ depositCents: allocatable.deposit, balanceCents: allocatable.balance, prepaidCents: h.amountCents });
+    const share = allocate({ depositCents: allocatable.deposit, balanceCents: allocatable.balance, prepaidCents: Math.min(h.amountCents, limit) });
+    limit -= share.usedCents;
     const settled = source.settle({
       devisId: Number(devisId), reservationId: Number(stayId), amountCents: share.usedCents, paidDate,
     });
@@ -113,7 +116,7 @@ function settleAtConversion({
       cardLeft -= card;
       const lines = [{
         method: PREPAID, amountCents: prepaid, internal: false, source: h.source, ref: String(settled.ref), label: h.label,
-      }, ...(card > 0 ? [{ method: 'card', amountCents: card, internal: false }] : [])];
+      }, ...(card > 0 ? [{ method: linkMethod, amountCents: card, internal: false }] : [])];
       written.push({ bucket, settlementId: writeSettlement(database, { stayId, bucket, dueCents: bucketCents, paidDate, lines }) });
     });
     allocatable = { deposit: allocatable.deposit - share.deposit, balance: allocatable.balance - share.balance };

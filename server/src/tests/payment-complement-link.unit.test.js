@@ -56,10 +56,10 @@ function deps(db, links, over = {}) {
 
 const BASKET = { source: 'shopOrder', ref: 4, title: 'Commande #4', lines: [{ title: 'Cidre', amountCents: 1200 }, { title: 'Bain nordique', amountCents: 3000 }] };
 
-test('rule 35: `complement` is refused without an explicit basket — no provider call', async () => {
+test('rule 35: a malformed basket is refused — no provider call (no basket at all asks the stay\'s own complement)', async () => {
   const { db, id, links } = seed();
   const { deps: d, created } = deps(db, links);
-  for (const basket of [undefined, {}, { source: 'shopOrder', ref: 4, lines: [] }, { source: 'shopOrder', ref: 4, lines: [{ title: 'x', amountCents: 0 }] }]) {
+  for (const basket of [{}, { source: 'shopOrder', ref: 4, lines: [] }, { source: 'shopOrder', ref: 4, lines: [{ title: 'x', amountCents: 0 }] }]) {
     await assert.rejects(ensurePaymentLink(d, id, 'complement', { basket }), (e) => e.httpStatus === 400 && e.error === 'BASKET_REQUIRED');
   }
   assert.equal(created.length, 0);

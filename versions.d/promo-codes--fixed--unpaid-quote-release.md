@@ -1,0 +1,2 @@
+- Un code retenu par un devis non réglé est libéré à la main depuis la liste des utilisations, jamais automatiquement tant que le devis existe.
+- Une confirmation tardive ne dépasse plus le nombre maximal d'utilisations.

@@ -120,6 +120,16 @@ function createController({
     });
   }
 
+  /** Unpaid-quote spec rule 2 — « Libérer »: one held use is given back by hand; a use already confirmed by a stay is refused. */
+  function releaseUse(req, res) {
+    const existing = model.find(req.params.id);
+    const use = existing ? model.usesOf(existing.id).find((u) => u.id === Number(req.params.useId)) : null;
+    if (!use) return res.status(404).json({ error: 'Utilisation introuvable.', code: 'PROMO_USE_NOT_FOUND' });
+    const by = `user:${req.user && req.user.id ? req.user.id : 'unknown'}`;
+    if (!model.releaseUse(use.id, by)) return res.status(409).json({ error: 'Cette utilisation n’est plus réservée : elle ne se libère pas.', code: 'PROMO_USE_NOT_HELD' });
+    return res.json({ success: true });
+  }
+
   function generate(req, res) {
     let code = rules.generateCode();
     for (let attempt = 0; attempt < 20 && model.findByCode(code); attempt += 1) code = rules.generateCode();
@@ -129,7 +139,7 @@ function createController({
   const targets = (req, res) => res.json({ targets: kindsOf() });
 
   return {
-    list, create, update, remove, uses, generate, targets,
+    list, create, update, remove, uses, releaseUse, generate, targets,
   };
 }
 

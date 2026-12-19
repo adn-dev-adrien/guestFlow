@@ -159,7 +159,19 @@ async function createCounterArticle({ title, price = 6.5, vatClass = 'drinks', e
   });
 }
 
+// A quote (a devis, not yet a stay) through the API the back-office uses.
+async function createDevis({ propertyId, clientId, startDate, endDate, adults = 2 } = {}) {
+  return withRequest(async (ctx) => {
+    const res = await ctx.post('/api/devis', {
+      data: { propertyId, clientId, startDate, endDate, adults, children: 0, babies: 0, platform: 'direct', checkInTime: '15:00', checkOutTime: '10:00', selectedOptions: [], customOptions: [], selectedResources: [] },
+    });
+    if (!res.ok()) throw new Error(`createDevis failed: ${res.status()} ${await res.text()}`);
+    return res.json();
+  });
+}
+
 module.exports = {
+  createDevis,
   withRequest,
   createCounterArticle,
   createClient,

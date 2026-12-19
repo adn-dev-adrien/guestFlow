@@ -387,7 +387,7 @@ function createContext(id, {
     //   unused?({ ref, label, valueCents })  an element the source paid for was not taken (an option the operator marks « non pris »): the source traces it.
     // Optional words for the lines it paid on an outside visit: `includedTitle` (« Compris dans … »), `paidMark` (« Réglé par … »).
     prepaid({
-      source, label, apply, held, settle, release, unused, includedTitle, paidMark,
+      source, label, apply, held, settle, release, reclaim, unused, includedTitle, paidMark,
     } = {}) {
       if (!/^[a-z][a-zA-Z0-9-]{0,39}$/.test(String(source || ''))) throw new Error(`${prefix} a prepaid source needs a source like "storedCredit"`);
       if (typeof label !== 'string' || !label.trim()) throw new Error(`${prefix} prepaid source "${source}" needs a label`);
@@ -395,6 +395,7 @@ function createContext(id, {
       const other = registry.all().find((r) => (r.prepaidSources || []).some((b) => b.source === source));
       if (other) throw new Error(`${prefix} the prepaid source "${source}" is already declared by ${other.id}`);
       if (unused !== undefined && typeof unused !== 'function') throw new Error(`${prefix} prepaid source "${source}" unused must be a function`);
+      if (reclaim !== undefined && typeof reclaim !== 'function') throw new Error(`${prefix} prepaid source "${source}" reclaim must be a function`);
       [includedTitle, paidMark].forEach((text) => {
         if (text !== undefined && (typeof text !== 'string' || !text.trim())) throw new Error(`${prefix} prepaid source "${source}" wording must be texts`);
       });
@@ -405,6 +406,7 @@ function createContext(id, {
         held,
         settle,
         release,
+        reclaim: reclaim || null,
         unused: unused || null,
         includedTitle: includedTitle ? includedTitle.trim() : `Compris dans : ${label.trim()}`,
         paidMark: paidMark ? paidMark.trim() : `Réglé par : ${label.trim()}`,
@@ -413,7 +415,7 @@ function createContext(id, {
     // SDK 2.78.0 (specs/site/promo-codes.md rule 19) — `{ kind, label, items() }`: a thing this seller plugin sells on the site and a promo code may discount.
     // `kind` names it (`lodging`, `session`…), `label` heads it in the code form, `items() → [{ id, label }]` reads the live catalogue (a new property or
     // resource appears in the form by itself). The seller asks the core module `promoCodes`, never the plugin that judges the codes.
-    // `stillHeld(ref) → boolean` (optional): whether the seller's transaction `ref` still holds its use — a quote not lapsed, an order not abandoned. A use whose
+    // `stillHeld(ref) → boolean` (optional): whether the seller's transaction `ref` still holds its use — a quote not deleted, an order not abandoned. A use whose
     // transaction says no is given back before the codes are counted (rule 9), so a use never stays held for a sale that is gone, even one lost while the plugin was off.
     promoTarget({
       kind, label, items, stillHeld,
@@ -432,7 +434,9 @@ function createContext(id, {
     // SDK 2.78.0 (specs/site/promo-codes.md rule 19) — the plugin that judges the promo codes, one per instance; the core module `promoCodes` calls it for the sellers:
     //   judge({ kind, itemIds, code, baseCents, visitor?, lang? }) → { ok: true, code, mode, value, discountCents, label, displayLabel } | { ok: false, status, code, message };
     //   hold({ kind, itemIds, code, baseCents, ref, subject?, visitor?, lang? }) → the same answer, with the use held inside the seller's transaction (a refusal never throws);
-    //   confirm(ref, subject?, counted?) / release(ref, reason) — the held use of `ref` became real (counted again from `counted: { kind, code, discountCents }` when it was given back meanwhile), or is given back;
+    //   confirm(ref, subject?, counted?) → 'counted' | 'gone' / release(ref, reason) — the held use of `ref` became real (counted again when it was given back meanwhile, while the code's `maxUses` allows it:
+    //   'gone' otherwise, and the seller prices without the discount), or is given back;
+    //   reclaim?(ref) → 'held' | 'gone' (optional): a transaction about to be paid asks for its given-back use again;
     //   activeKinds() → ['lodging', …]: the target kinds with at least one active code, for the public catalogue.
     promoCodes(provider) {
       PROMO_CODES_MEMBERS.forEach((m) => {

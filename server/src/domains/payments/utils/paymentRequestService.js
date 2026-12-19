@@ -48,12 +48,12 @@ function enrichStayComponent(database, id, type, components) {
 
 // The stored columns a link of each type charges. A full payment is the acompte plus the solde — what
 // its payment marks paid (specs/payments/deposit-blocks-the-dates.md rule 18).
-const LINK_TYPES   = { deposit: ['depositAmount'], balance: ['balanceAmount'], full: ['depositAmount', 'balanceAmount'] };
+const LINK_TYPES   = { deposit: ['depositAmount'], balance: ['balanceAmount'], full: ['depositAmount', 'balanceAmount'], complement: ['complementAmount'] };
 const LINK_TITLES  = { deposit: 'Acompte séjour', balance: 'Solde séjour', full: 'Paiement séjour', installment: 'Échéance séjour', 'installment-deposit': 'Acompte séjour (en plusieurs fois)', complement: 'Prestations du séjour' };
 // Template per request type. Deposit (use case 1), balance (online-deposit solde,
 // specs/site/public-online-deposit.md) and full (a last-minute stay owes one payment,
 // specs/payments/deposit-blocks-the-dates.md rule 11).
-const REQUEST_TEMPLATES = { deposit: 'deposit_request', balance: 'balance_request', full: 'full_request', installment: 'installment_request' };
+const REQUEST_TEMPLATES = { deposit: 'deposit_request', balance: 'balance_request', full: 'full_request', installment: 'installment_request', complement: 'complement_request' };
 
 // specs/payments/deposit-blocks-the-dates.md rule 10 — the SERVER decides what a payment request asks for: the
 // acompte when the record carries one, the whole stay when it does not (a last-minute quote never had
@@ -66,7 +66,7 @@ function resolveRequestType(row, requested = null) {
   return Number((row && row.depositAmount) || 0) > 0 ? 'deposit' : 'full';
 }
 
-const PAID_FLAGS = { deposit: ['depositPaid'], balance: ['balancePaid'], full: ['depositPaid', 'balancePaid'] };
+const PAID_FLAGS = { deposit: ['depositPaid'], balance: ['balancePaid'], full: ['depositPaid', 'balancePaid'], complement: ['complementPaid'] };
 // The paid flags are read from the database, and from the stay a devis became (its own flags stay 0 after
 // the conversion). Read again after a provider round trip: the bucket may have been collected meanwhile.
 function assertBucketOpen(database, id, type) {
@@ -103,7 +103,7 @@ function stayLockKey(database, id) {
 // specs/guest-app/guest-app.md rule 35 — `complement` bills an explicit basket only (`{ source, ref, title, lines }`, a guest
 // order): never the stay's complement, which has no link of its own.
 function ensurePaymentLink(deps, id, type, { basket } = {}) {
-  if (type === 'complement') {
+  if (type === 'complement' && basket) {
     const refusal = basketRefusal(basket);
     if (refusal) return Promise.reject(refusal);
     return withLinkLock(`basket:${basket.source}:${basket.ref}`, () => mintBasketLink(deps, id, basket));
@@ -265,6 +265,14 @@ async function mintPaymentLink(deps, id, type) {
   // specs/payments/payment-link-lifecycle.md rule 57 — a platform stay is paid by its platform: no link, new or reused.
   const platformOwned = platformStayRefusal(database, id);
   if (platformOwned) throw platformOwned;
+  if (type === 'complement') {
+    // Complement-request spec rule 1 — only a stay's own arrival complement, collectable before the arrival.
+    if (r.kind !== 'reservation') throw { httpStatus: 409, error: 'NOT_A_STAY', message: 'Un complément se demande sur un séjour.' };
+    const full = paymentRequestServiceModel.findStayRowById(database, id);
+    if (require('../../reservations/utils/checkoutComplement').isComplementDeferred(full, Number(full.complementAmount || 0))) {
+      throw { httpStatus: 409, error: 'COMPLEMENT_AT_CHECKOUT', message: 'Ce complément se règle au départ : aucune demande en ligne.' };
+    }
+  }
   // An échéance already collected is never billed twice (fixed at the 2026-10-27 spec review): the link
   // of a paid acompte or solde — or a full payment once either is in — is refused before any provider call.
   assertBucketOpen(database, id, type);
@@ -287,7 +295,10 @@ async function mintPaymentLink(deps, id, type) {
   // `validity`) and the guest gets a fresh link with its full 36 hours. Rule 51 — nor when the stay has begun
   // and rule 9 lapses it at the next pass (reason `stay-started`).
   const now = mintClock(deps);
-  const existing = paymentLinksModel.findOpenForStay(id, type);
+  // A complement request never reuses a guest order's basket link (the same type, another charge).
+  const existing = type === 'complement'
+    ? paymentLinksModel.listForStay(id).find((l) => l.type === 'complement' && l.status === 'open' && !l.basketJson)
+    : paymentLinksModel.findOpenForStay(id, type);
   if (existing && existing.url) {
     const sameAmount = Number(existing.amountCents) === Number(amountCents);
     const validity = validityOf(existing, now);
@@ -386,7 +397,7 @@ const mintClock = (deps) => (typeof deps.now === 'function' ? deps.now() : new D
 // fiche then reloads as paid, so a second click cannot mint a request for money already received.
 const PAID_BOOKED = { httpStatus: 409, error: 'LINK_ALREADY_PAID', message: 'Le lien en cours vient d’être payé : paiement enregistré, aucun nouveau lien créé.' };
 // The links whose payment settles the requested bucket (a full link pays the acompte and the solde).
-const SETTLED_BY = { deposit: ['deposit', 'full'], balance: ['balance', 'full'], full: ['deposit', 'balance', 'full'] };
+const SETTLED_BY = { deposit: ['deposit', 'full'], balance: ['balance', 'full'], full: ['deposit', 'balance', 'full'], complement: ['complement'] };
 
 async function bookLapsedPayment(deps, link, payment) {
   const { processPaidLink } = require('./paymentPollRunner');

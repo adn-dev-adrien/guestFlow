@@ -258,6 +258,7 @@ const EXEMPT = {
   ],
   'Reads a body or delegates; not in the table yet, no defect known, no fix this round (2026-11-05).': [
     'PATCH /api/devis/:id/status',
+    'POST /api/plugins/promo-codes/:id/uses/:useId/release',
     'POST /api/accounting/platform-accounts/refresh',
     'POST /api/airbnb-intake/:intakeId/apply',
     'POST /api/airbnb-intake/:intakeId/dismiss',

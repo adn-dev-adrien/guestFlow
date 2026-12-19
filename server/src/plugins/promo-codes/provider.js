@@ -116,17 +116,21 @@ function createProvider({
 
   /**
    * Rule 9 — the held use of `ref` becomes confirmed. A use that is no longer held (an order lapsed, then paid late) is counted again, as confirmed, from what the transaction
-   * stored — `counted: { kind, code, discountCents }` — without judging the code again (rule 6: the transaction keeps its discount).
+   * stored — `counted: { kind, code, discountCents }` — without judging the code again (rule 6: the transaction keeps its discount). → `'counted'`, or `'gone'` when the use
+   * was given back and the code's limit is reached since (unpaid-quote spec rule 3): the seller then prices without the discount.
    */
   function confirm(ref, subject, counted) {
-    if (model.confirm(ref, subject) || !counted) return;
+    const state = model.confirm(ref, subject);
+    if (state || !counted) return state || undefined;
     const row = model.findByCode(rules.normaliseCode(counted.code));
-    if (!row) return;
+    if (!row) return undefined;
     model.addUse({
       codeId: row.id, kind: counted.kind, ref, discountCents: counted.discountCents, subject: subject || null,
     });
     model.confirm(ref, subject);
+    return 'counted';
   }
+  const reclaim = (ref) => model.reclaim(ref) || undefined;
   const release = (ref) => { model.release(ref); };
 
   /** The kinds a visitor may type a code for now (rule 10): those an active code covers, a selection counting only the items that still exist. */
@@ -139,7 +143,7 @@ function createProvider({
   }
 
   return {
-    judge, hold, confirm, release, activeKinds, effectiveTargets, reconcile,
+    judge, hold, confirm, reclaim, release, activeKinds, effectiveTargets, reconcile,
   };
 }
 

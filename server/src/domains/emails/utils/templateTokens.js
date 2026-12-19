@@ -21,7 +21,7 @@ const { OUTSIDE_STAY_TEMPLATE_KEYS } = require('./outsideMailTemplates');
 const SECTIONS = Object.freeze([
   { id: 'quote', title: 'Devis', when: 'Envoyé 15 minutes après une demande faite sur le site, ou depuis la fiche d’un devis', stableKeys: ['site_quote'] },
   { id: 'confirmation', title: 'Confirmation', when: 'Envoyé à la réservation', stableKeys: ['reservation_confirmation'] },
-  { id: 'payment', title: 'Demandes de paiement', when: 'Envoyées à la demande et aux échéances', stableKeys: ['deposit_request', 'deposit_reminder', 'full_request', 'balance_request', 'balance_reminder', 'installment_request', 'installment_upcoming', 'installment_overdue'] },
+  { id: 'payment', title: 'Demandes de paiement', when: 'Envoyées à la demande et aux échéances', stableKeys: ['deposit_request', 'deposit_reminder', 'full_request', 'complement_request', 'balance_request', 'balance_reminder', 'installment_request', 'installment_upcoming', 'installment_overdue'] },
   { id: 'dates-taken', title: 'Dates plus disponibles', when: 'Envoyé quand les dates sont prises', stableKeys: ['dates_unavailable_notice'] },
   { id: 'j7', title: 'Préparation du séjour', when: 'Envoyé 7 jours avant l’arrivée', stableKeys: ['arrival_reminder_7d'] },
   { id: 'j2', title: 'Accès et arrivée', when: 'Envoyé 2 jours avant l’arrivée', stableKeys: ['arrival_reminder_1d'] },

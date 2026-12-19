@@ -27,6 +27,7 @@ const FIXED = Object.freeze({
   deposit_request: 'à la demande',
   balance_request: 'à la demande',
   full_request: 'à la demande',
+  complement_request: 'à la demande',
   installment_request: 'à chaque échéance, à la demande',
   dates_unavailable_notice: 'quand les dates sont prises',
   balance_received: 'quand le solde est payé en ligne',

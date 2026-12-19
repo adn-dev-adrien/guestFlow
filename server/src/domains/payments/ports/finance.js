@@ -13,7 +13,7 @@
  *       `finance/models/refundObligationsModel.js`, on the given database
  *   linkAmountCents, acompteIsLinkMoney, bookPaidAfterAmountChange, inspectStaleLinks
  *       `finance/utils/ledgerLinks.js`
- *   heldPrepaidCents, prepaidReductionCents, reducePrepaidComponents
+ *   heldPrepaidCents, reclaimPrepaid, prepaidReductionCents, reducePrepaidComponents
  *       `finance/utils/prepaidSources.js`
  *   settlePrepaidAtConversion, confirmPrepaidWithoutLink
  *       `finance/utils/prepaidReceipts.js` (the quote model it converts through is supplied by the composition root)
@@ -54,6 +54,7 @@ module.exports = {
   bookPaidAfterAmountChange: (...args) => wired().bookPaidAfterAmountChange(...args),
   inspectStaleLinks: (...args) => wired().inspectStaleLinks(...args),
   heldPrepaidCents: (...args) => wired().heldPrepaidCents(...args),
+  reclaimPrepaid: (...args) => wired().reclaimPrepaid(...args),
   prepaidReductionCents: (...args) => wired().prepaidReductionCents(...args),
   reducePrepaidComponents: (...args) => wired().reducePrepaidComponents(...args),
   settlePrepaidAtConversion: (...args) => wired().settlePrepaidAtConversion(...args),

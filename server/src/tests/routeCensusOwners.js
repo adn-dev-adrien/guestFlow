@@ -185,6 +185,7 @@ const PLUGIN_ROUTES = {
   'promo-codes': [
     'DELETE /api/plugins/promo-codes/:id',
     'POST /api/plugins/promo-codes',
+    'POST /api/plugins/promo-codes/:id/uses/:useId/release',
     'PUT /api/plugins/promo-codes/:id',
   ],
   'sas': [
