@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GuestFlow — Réglages : moins de champs</title>
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --fir-tint: rgba(47,93,70,.08); --honey: #C99038;
+    --ink: #27251F; --muted: #6E6A5E; --paper: #F8F5EF; --white: #FFF; --divider: rgba(60,54,36,.1);
+    --ok: #3E7D54; --ok-soft: #E6EFE7; --ok-text: #2C5C3C;
+    --warn: #8F6A1D; --warn-soft: #F6EDD7; --warn-text: #6B4F14;
+    --err: #A8433A; --err-soft: #F6E3E0; --err-text: #7E2F28;
+    --info: #31556E; --info-soft: #E2EBF1; --info-text: #254256;
+    --neutral-soft: #EFECE4;
+    --shadow-card: 0 3px 16px rgba(60,54,36,.09); --shadow-panel: 0 1px 2px rgba(39,37,31,.04);
+    --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1rem/1.5 var(--sans); }
+  h1, h2 { font-family: var(--serif); font-weight: 600; margin: 0; }
+  h1 { font-size: 1.6rem; line-height: 1.2; }
+  h2 { font-size: 1.3rem; line-height: 1.25; }
+  h3 { font: 600 1rem/1.35 var(--sans); margin: 0; }
+  p { margin: 0; max-width: 75ch; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 16px 12px 96px; }
+  @media (min-width: 900px) { .wrap { padding: 24px 24px 96px; } }
+  .lead { color: var(--muted); margin-top: 8px; }
+  .toc { position: sticky; top: 0; z-index: 5; background: var(--white); border-bottom: 1px solid var(--divider); }
+  .toc div { max-width: 1240px; margin: 0 auto; display: flex; gap: 4px; overflow-x: auto; padding: 0 8px; }
+  .toc a { flex: none; padding: 13px 12px; color: var(--muted); text-decoration: none; font-weight: 500; font-size: .9rem; white-space: nowrap; }
+  .toc a:hover, .toc a:focus-visible { color: var(--fir); }
+  section { margin-top: 40px; scroll-margin-top: 56px; }
+  .card { background: var(--white); border-radius: 14px; box-shadow: var(--shadow-card); padding: 16px; margin-top: 16px; }
+  .panel { background: var(--white); border: 1px solid var(--divider); border-radius: 14px; box-shadow: var(--shadow-panel); padding: 12px 16px; }
+  .stack > * + * { margin-top: 12px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: 1fr; margin-top: 16px; }
+  .grid > *, .ld > * { min-width: 0; }
+  @media (min-width: 900px) { .grid.two { grid-template-columns: 1fr 1fr; } .grid.four { grid-template-columns: repeat(4, 1fr); } }
+  .kpi b { display: block; font: 700 1.6rem/1.2 var(--sans); font-variant-numeric: tabular-nums; }
+  .kpi span { font: 600 .78rem/1.3 var(--sans); color: var(--muted); }
+  ul.plain { margin: 8px 0 0; padding-left: 20px; } ul.plain li { margin-top: 4px; max-width: 75ch; }
+  .muted { color: var(--muted); } .small { font-size: .875rem; } .num { font-variant-numeric: tabular-nums; }
+  .badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 10px; font: 600 .78rem/1.5 var(--sans); white-space: nowrap; }
+  .b-ok { background: var(--ok-soft); color: var(--ok-text); } .b-warn { background: var(--warn-soft); color: var(--warn-text); }
+  .b-err { background: var(--err-soft); color: var(--err-text); } .b-info { background: var(--info-soft); color: var(--info-text); }
+  .b-neutral { background: var(--neutral-soft); color: var(--muted); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .btn { border: 1px solid var(--divider); background: var(--white); border-radius: 999px; padding: 8px 16px; font-weight: 500; min-height: 44px; }
+  .btn.primary { background: var(--fir); border-color: var(--fir); color: #fff; }
+  .btn.text { border-color: transparent; background: none; color: var(--fir); padding: 8px 10px; }
+  .btn:focus-visible, .seg button:focus-visible, .row:focus-visible, .tick:focus-visible, .opt:focus-within, a:focus-visible, .cell:focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+  .seg { display: inline-flex; background: var(--neutral-soft); border-radius: 999px; padding: 3px; }
+  .seg button { border: 0; background: none; border-radius: 999px; padding: 8px 14px; min-height: 38px; color: var(--muted); font-weight: 500; font-size: .9rem; }
+  .seg button[aria-pressed="true"] { background: var(--white); color: var(--fir); font-weight: 600; box-shadow: var(--shadow-panel); }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin-top: 16px; }
+  .controls label { font: 600 .78rem/1 var(--sans); color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+
+  /* device frame for the mock-ups */
+  .device { margin: 16px auto 0; background: var(--paper); border: 1px solid var(--divider); border-radius: 18px; overflow: hidden; transition: max-width .22s cubic-bezier(.2,0,0,1); max-width: 100%; }
+  .device.phone { max-width: 390px; }
+  .appbar { background: var(--white); border-bottom: 1px solid var(--divider); padding: 10px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .appbar .title { font: 600 1.2rem/1.2 var(--serif); margin-right: auto; }
+  .screen { padding: 12px; min-height: 380px; }
+  @media (min-width: 700px) { .device:not(.phone) .screen { padding: 20px; } }
+
+  /* decisions */
+  fieldset { border: 0; padding: 0; margin: 16px 0 0; } legend { font: 600 1rem/1.35 var(--sans); padding: 0; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--divider); background: var(--white); border-radius: 14px; padding: 10px 12px; margin-top: 8px; cursor: pointer; }
+  .opt input { margin-top: 4px; accent-color: var(--fir); width: 18px; height: 18px; flex: none; }
+  .opt:has(input:checked) { border-color: var(--fir); background: var(--fir-tint); }
+  .opt small { display: block; color: var(--muted); font-size: .875rem; }
+  table { width: 100%; border-collapse: collapse; } th { text-align: left; font: 600 .78rem/1.2 var(--sans); color: var(--muted); padding: 8px; }
+  td { padding: 8px; border-top: 1px solid var(--divider); vertical-align: top; font-size: .92rem; }
+  .tablewrap { overflow-x: auto; }
+  td input[type=checkbox] { accent-color: var(--fir); width: 18px; height: 18px; }
+  pre#out { white-space: pre-wrap; background: var(--white); border: 1px solid var(--divider); border-radius: 14px; padding: 12px; font: .85rem/1.5 ui-monospace, Menlo, monospace; margin: 12px 0 0; }
+  .copybar { position: sticky; bottom: 0; background: var(--white); border-top: 1px solid var(--divider); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 12px; align-items: center; justify-content: flex-end; }
+  .copybar span { margin-right: auto; color: var(--muted); font-size: .875rem; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+  .field { border: 1px solid var(--divider); border-radius: 10px; padding: 8px 12px; display: block; width: 100%; font: inherit; min-height: 44px; background: #fff; }
+  .flabel { font: 600 .78rem/1.2 var(--sans); color: var(--muted); display: block; margin: 12px 0 4px; }
+  .derived { font-size: .85rem; color: var(--ok-text); margin-top: 4px; } .derived.none { color: var(--muted); }
+  .ferr { color: var(--err-text); font-size: .85rem; margin-top: 4px; }
+  .gone { opacity: .55; text-decoration: line-through; }
+  .sw { display: flex; align-items: center; gap: 8px; min-height: 44px; } .sw input { width: 20px; height: 20px; accent-color: var(--fir); }
+  .count b { font: 700 1.6rem/1.2 var(--sans); font-variant-numeric: tabular-nums; display: block; }
+  .hidden { display: none !important; }
+  details { margin-top: 12px; } summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+</style>
+</head>
+<body>
+<nav class="toc" aria-label="Sections"><div>
+  <a href="#resume">Résumé</a><a href="#essai">Avant / après</a><a href="#liste">Ce qui change</a><a href="#decisions">Décisions</a>
+</div></nav>
+<div class="wrap">
+<h1>Réglages : moins de champs, un seul mot par notion</h1>
+<p class="lead">Lot 3 de l'étude d'ergonomie. Spec : <code>specs/settings/settings-fewer-fields.md</code>. Rien n'est codé avant ta validation.</p>
+
+<section id="resume">
+  <h2>Résumé</h2>
+  <div class="grid four">
+    <div class="card count"><b>21</b><span class="muted small">simplifications : tes 12 restantes + 9 nouvelles</span></div>
+    <div class="card count"><b>11</b><span class="muted small">champs ou interrupteurs en moins à l'écran</span></div>
+    <div class="card count"><b>3</b><span class="muted small">décisions qui t'attendent</span></div>
+    <div class="card count"><b>8</b><span class="muted small">pistes écartées, avec leur raison</span></div>
+  </div>
+  <div class="grid two">
+    <div class="card stack"><h3>Constat de la deuxième passe</h3><ul class="plain">
+      <li>Vingt pistes de plus que le premier inventaire : des champs que l'application sait calculer, des doublons, des colonnes que plus rien ne lit.</li>
+      <li>Vérifié sur la copie de la production : le numéro de TVA enregistré est exactement celui que donne le SIRET ; 9 des 12 valeurs « ménage et linge » des logements sont déjà vides et lues dans les options.</li>
+    </ul></div>
+    <div class="card stack"><h3>Risque</h3><ul class="plain">
+      <li>Trois changements touchent ce que disent les devis et les e-mails (TVA, titulaire du compte, Wi-Fi) : un devis PDF sera comparé avant et après.</li>
+      <li>La TVA des ventes hors séjour ne vient plus que de la classe de la ressource : la migration refuse de retirer le réglage si une ressource n'a pas de taux.</li>
+      <li>Ce lot se code après le lot Plugins, dont il réutilise les pages.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="essai">
+  <h2>Avant / après, à manipuler</h2>
+  <div class="controls">
+    <label>Version<span class="seg" id="seg-v"><button aria-pressed="false" data-v="0">Aujourd'hui</button><button aria-pressed="true" data-v="1">Proposé</button></span></label>
+    <label>Écran<span class="seg" id="seg-d"><button aria-pressed="true" data-v="desk">Ordinateur</button><button aria-pressed="false" data-v="phone">Téléphone</button></span></label>
+  </div>
+  <div class="device" id="dev"><div class="appbar"><span class="title">Établissement et logement</span><span class="badge b-neutral" id="nfields"></span></div>
+    <div class="screen"><div class="grid two" style="margin-top:0" id="cards"></div></div></div>
+  <p class="muted small" style="margin-top:10px">À essayer en « Proposé » : changer le SIRET (la TVA suit ; un SIRET trop court est refusé) ; saisir un numéro de TVA étranger (il prend le pas) ; vider le nom du réseau Wi-Fi ; renommer le logement « Estiva » puis « Le Billard » (l'article n'est demandé que s'il est incertain).</p>
+</section>
+
+<section id="liste">
+  <h2>Ce qui change</h2>
+  <div class="card"><h3>Déjà retenu par toi le 19/12 (12)</h3><div class="tablewrap"><table id="t1"></table></div></div>
+  <div class="card"><h3>Nouveau, retenu par moi (9)</h3><div class="tablewrap"><table id="t2"></table></div></div>
+  <div class="card"><h3>Écarté (8)</h3><div class="tablewrap"><table id="t3"></table></div></div>
+</section>
+
+<section id="decisions">
+  <h2>Décisions</h2>
+  <div id="qs"></div>
+  <h3 style="margin-top:24px">Résumé des choix</h3>
+  <pre id="out"></pre>
+</section>
+</div>
+<div class="copybar"><span id="copied">Colle ce résumé dans le dialogue.</span><button class="btn primary" id="copy">Copier</button></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const S = { v: 1, siret: '73282932000074', tva: '', holder: '', place: 'ChIJN1t_tDeuEmsRUsoyG83frY4', review: '', wifi: 'Solio-Gite', wifiOn: true, name: 'Estiva', article: "à l'" };
+const tvaOf = (siret) => { const d = siret.replace(/\s/g, ''); if (!/^\d{14}$/.test(d)) return null; const siren = Number(d.slice(0, 9)); return `FR${String((12 + 3 * (siren % 97)) % 97).padStart(2, '0')} ${d.slice(0, 9)}`; };
+const articleOf = (n) => { const m = n.trim().match(/^(le|la|les|l')\s*/i); if (!m) return null; return { le: 'au', la: 'à la', les: 'aux', "l'": "à l'" }[m[1].toLowerCase()]; };
+const input = (k, label, ph = '') => `<label class="flabel" for="i-${k}">${label}</label><input class="field" id="i-${k}" data-k="${k}" value="${esc(S[k])}" placeholder="${esc(ph)}">`;
+function draw() {
+  const p = S.v === 1; const t = tvaOf(S.siret); const art = articleOf(S.name);
+  let n = 0; const f = (h) => { n += 1; return h; };
+  let a = '<div class="panel"><h3>Entreprise</h3>' + f(input('siret', 'SIRET'));
+  if (!tvaOf(S.siret)) a += '<div class="ferr">14 chiffres attendus.</div>';
+  if (p) a += `<div class="derived ${t && !S.tva ? '' : 'none'}">${S.tva ? 'Numéro saisi : ' + esc(S.tva) : t ? 'TVA intracommunautaire : ' + t + ', calculée du SIRET' : 'TVA intracommunautaire : SIRET à corriger'}</div><details><summary>Numéro de TVA différent (société étrangère)</summary>${input('tva', 'TVA intracommunautaire', t || '')}</details>`;
+  else a += f(input('tva', 'TVA intracommunautaire'));
+  a += f(input('holder', p ? 'Titulaire du compte' : 'Nom de la banque', p ? 'Domaine Solio (raison sociale)' : ''));
+  a += '</div>';
+  let b = '<div class="panel"><h3>Avis Google</h3>' + f(input('place', 'Identifiant Google'));
+  if (p) b += `<div class="derived ${S.place && !S.review ? '' : 'none'}">${S.review ? 'Lien saisi.' : S.place ? "Lien d'avis : search.google.com/local/writereview?placeid=" + esc(S.place.slice(0, 10)) + '…' : "Pas de lien d'avis : identifiant vide"}</div><details><summary>Autre lien d'avis</summary>${input('review', "Lien d'avis Google")}</details>`;
+  else b += f(input('review', "Lien d'avis Google"));
+  b += '</div>';
+  let c = '<div class="panel"><h3>Logement — Wi-Fi</h3>';
+  if (!p) { c += f(`<label class="sw"><input type="checkbox" id="wifiOn" ${S.wifiOn ? 'checked' : ''}> Wifi dans le logement</label>`); if (S.wifiOn) c += f(input('wifi', 'Réseau Wi-Fi')); }
+  else c += f(input('wifi', 'Réseau Wi-Fi', 'Vide : pas de Wi-Fi')) + `<div class="derived ${S.wifi ? '' : 'none'}">${S.wifi ? 'Annoncé dans les e-mails et l\'appli du séjour.' : 'Aucun Wi-Fi annoncé.'}</div>`;
+  c += '</div>';
+  let d = '<div class="panel"><h3>Logement — nom</h3>' + f(input('name', 'Nom du logement'));
+  if (!p || !art) d += f(`<label class="flabel" for="i-article">Article du nom (e-mails clients)</label><select class="field" id="i-article">${['au', 'à la', "à l'", 'aux'].map((x) => `<option ${x === S.article ? 'selected' : ''}>${x}</option>`).join('')}</select>`);
+  else d += `<div class="derived">Dans les e-mails : « ${art} ${esc(S.name.trim().replace(/^(le|la|les|l')\s*/i, ''))} »</div>`;
+  d += '</div>';
+  const keep = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null; const pos = keep ? document.activeElement.selectionStart : 0;
+  const open = [...document.querySelectorAll('#cards details')].map((x) => x.open);
+  $('#cards').innerHTML = a + b + c + d;
+  document.querySelectorAll('#cards details').forEach((x, i) => { x.open = Boolean(open[i]); });
+  $('#nfields').textContent = `${n} champs à l'écran`;
+  if (keep) { const el = $(`#i-${keep}`); if (el) { el.focus(); el.setSelectionRange(pos, pos); } }
+  document.querySelectorAll('#cards input.field').forEach((el) => { el.oninput = () => { S[el.dataset.k] = el.value; draw(); }; });
+  const w = $('#wifiOn'); if (w) w.onchange = () => { S.wifiOn = w.checked; draw(); };
+  const ar = $('#i-article'); if (ar) ar.onchange = () => { S.article = ar.value; };
+}
+const seg = (id, fn) => { $(id).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; [...$(id).children].forEach((x) => x.setAttribute('aria-pressed', x === b)); fn(b.dataset.v); }; };
+seg('#seg-v', (v) => { S.v = +v; draw(); });
+seg('#seg-d', (v) => $('#dev').classList.toggle('phone', v === 'phone'));
+
+const T1 = [
+  ["Téléphone de l'entreprise", "Demandé une seule fois dans l'assistant de démarrage."],
+  ["Nom d'expéditeur", "Un seul libellé, dans l'assistant et dans l'envoi."],
+  ['Adresses web', 'Une carte « Adresses » dans Système ; les autres pages l\'affichent en lecture.'],
+  ['Horizon de réservation', 'Un horizon général en mois ; ressources et Google le reprennent.'],
+  ['Compte bancaire du paiement en ligne', 'Un seul choix pour les liens et le rapprochement.'],
+  ["Champs de l'application clients", '« Venir au domaine » et « Contacts des clients » vont dans la page du plugin.'],
+  ['Plateformes', '« Sans corvées » et « Adresse e-mail relais » préremplis selon la plateforme.'],
+  ['Taxe de séjour', 'Trois libellés en clair (qui encaisse, qui reverse).'],
+  ['Acompte', 'Sous chaque réglage, une ligne dit lequel s\'applique.'],
+  ['E-mail', 'Une seule orthographe partout.'],
+  ['Identifiants de connexion', '« Identifiant » et « Clé secrète » partout ; « prestataire ».'],
+  ['Frais fixes du rapprochement', 'Saisis en euros.'],
+];
+const T2 = [
+  ['TVA intracommunautaire', 'Calculée du SIRET ; le champ reste pour un numéro étranger.', '1 champ'],
+  ['Nom de la banque', 'Le champ sert en réalité de titulaire du compte : il prend ce nom. Vide = raison sociale.', 'libellé'],
+  ["Lien d'avis Google", "Construit depuis l'identifiant Google ; le champ reste pour un autre lien.", '1 champ'],
+  ['Wi-Fi du logement', "L'interrupteur disparaît : un nom de réseau rempli suffit.", '1 par logement'],
+  ['Article du nom du logement', "Demandé seulement quand le nom ne le dit pas.", '1 par logement'],
+  ['TVA des ventes hors séjour', 'Réglage du plugin retiré : le taux de la classe de la ressource gagne déjà.', '1 champ'],
+  ['TVA des bons cadeaux', "Une nouvelle campagne d'hébergement démarre au taux du séjour, plus à 10 % fixe.", 'défaut'],
+  ["Nom de l'application clients", "Par défaut la raison sociale, plus un nom en dur.", 'défaut'],
+  ['Google : séjour le plus long', 'Lu dans les règles tarifaires ; l\'heure du renvoi complet n\'est plus un réglage.', '2 champs'],
+];
+const T3 = [
+  ['BIC déduit de l\'IBAN', "Il faudrait une table des banques que l'application n'a pas."],
+  ['Max voyageurs déduit des lits', 'Deux de tes quatre logements diffèrent du calcul (Granja 13 au lieu de 15, Billard 4 au lieu de 6).'],
+  ['Prévenance client déduite de la chauffe', "C'est ta marge d'organisation, pas un calcul."],
+  ['Acceptation des CGV automatique', 'Choix juridique : il reste explicite.'],
+  ['Frais du rapprochement lus chez Mollie', 'Chiffres comptables : pas de changement sans ton accord, et Mollie s\'arrête au 31/12.'],
+  ['Seuil de franchise de TVA en dur', 'La loi le change : il reste modifiable.'],
+  ['Échéance du solde de la privatisation', 'Son contrat diffère de celui d\'un séjour.'],
+  ['Valeurs stockées deux fois sans double saisie', 'Rien à gagner à l\'écran (Instagram, régime de TVA des commissions).'],
+];
+const rows = (t, heads) => `<tr>${heads.map((h) => `<th>${h}</th>`).join('')}</tr>` + t.map((r) => `<tr>${r.map((c, i) => `<td>${i === 0 ? '<b>' + c + '</b>' : c}</td>`).join('')}</tr>`).join('');
+$('#t1').innerHTML = rows(T1, ['Réglage', 'Proposition']);
+$('#t2').innerHTML = rows(T2, ['Réglage', 'Proposition', 'Gain']);
+$('#t3').innerHTML = rows(T3, ['Piste', 'Pourquoi non']);
+
+const Q = [
+  ['Ménage et linge par logement (trois listes « Compris / Fourni / Selon les options »)', [['Les retirer : ce qui est compris se lit dans les options du logement (recommandé)', 'Déjà le cas pour 9 valeurs sur 12 en production ; les 3 restantes (Granja, Annexe Granja) sont reportées sur leurs options avant suppression.'], ['Les garder', 'Trois listes par logement restent, en double des options.']]],
+  ["Ressource à l'heure : « Temps minimum d'utilisation » et « Durée minimale »", [['Un seul champ « Durée minimale », pas de grille fixe (recommandé)', "Aujourd'hui le plus grand des deux s'applique : un seul suffit."], ['Garder les deux, mieux nommés', '« Durée minimale » et « Pas des créneaux ».']]],
+  ['Colonnes que plus rien ne lit (saison de piscine générale, cafetière filtre, anciens paliers dégressifs, quatre clés de l\'appli clients)', [['Les supprimer dans ce lot (recommandé)', 'Rien à l\'écran ; la base est sauvegardée avant chaque mise à jour.'], ['Les laisser', 'Aucun risque, aucun gain.']]],
+];
+$('#qs').innerHTML = Q.map(([t, opts], i) => `<fieldset><legend>${i + 1}. ${t}</legend>${opts.map(([l, s], j) => `<label class="opt"><input type="radio" name="q${i}" value="${j}" ${j === 0 ? 'checked' : ''}><span>${l}<small>${s}</small></span></label>`).join('')}</fieldset>`).join('')
+  + '<fieldset><legend>Remarque libre (une ligne à retirer, une piste écartée à reprendre…)</legend><textarea class="field" id="note" rows="3" aria-label="Remarque libre"></textarea></fieldset>';
+function summary() {
+  const lines = Q.map(([t, opts], i) => `${i + 1}. ${t.split(' (')[0].split(' :')[0]} : ${opts[+document.querySelector(`input[name=q${i}]:checked`).value][0].replace(' (recommandé)', '')}`);
+  const note = $('#note').value.trim();
+  $('#out').textContent = ['Réglages, moins de champs — mes choix', 'Les 21 simplifications : validées', ...lines, ...(note ? [`Remarque : ${note}`] : [])].join('\n');
+}
+$('#qs').addEventListener('input', summary);
+$('#copy').onclick = async () => { summary(); try { await navigator.clipboard.writeText($('#out').textContent); $('#copied').textContent = 'Copié.'; } catch { const r = document.createRange(); r.selectNodeContents($('#out')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $('#copied').textContent = 'Sélectionné : Cmd+C pour copier.'; } };
+draw(); summary();
+</script>
+</body>
+</html>
