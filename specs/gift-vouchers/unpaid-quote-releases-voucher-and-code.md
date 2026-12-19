@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/payment-followups` |
 | **Created** | 2026-12-19 |
 | **Author** | Adrien |
