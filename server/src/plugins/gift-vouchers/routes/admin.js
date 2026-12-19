@@ -14,6 +14,7 @@ function buildAdminRouter({
   // The campaigns and the offer (specs/gift-vouchers/gift-voucher-campaigns.md §4.4): declared before `/:id` too.
   router.get('/catalogue', campaigns.catalogue);
   router.get('/campaigns', campaigns.list);
+  router.get('/campaigns/defaults', campaigns.defaults);
   router.post('/campaigns', campaigns.create);
   router.post('/campaigns/preview-price', campaigns.previewPrice);
   router.post('/campaigns/import', receiveRecipe, campaigns.importRecipe);

@@ -114,9 +114,10 @@ export default function CampaignEditor() {
   const load = useCallback(() => {
     setLoadError(false);
     const reading = isNew ? Promise.resolve(null) : giftVouchersApi.getCampaign(id);
-    Promise.all([reading, giftVouchersApi.listVisuals()])
-      .then(([found, library]) => {
-        const next = found ? draftOf(found) : BLANK;
+    const defaults = isNew ? giftVouchersApi.getCampaignDefaults() : Promise.resolve(null);
+    Promise.all([reading, giftVouchersApi.listVisuals(), defaults])
+      .then(([found, library, start]) => {
+        const next = found ? draftOf(found) : { ...BLANK, vatRatePercent: String(start.vatRatePercent).replace('.', ',') };
         setCampaign(found);
         setSaved(next);
         setDraft(next);

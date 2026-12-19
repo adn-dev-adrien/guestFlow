@@ -83,6 +83,7 @@ const giftVouchersApi = {
   catalogue: () => call('/catalogue'),
   listCampaigns: () => call('/campaigns'),
   getCampaign: (id) => call(`/campaigns/${id}`),
+  getCampaignDefaults: () => call('/campaigns/defaults'),
   createCampaign: (body) => call('/campaigns', { method: 'POST', body }),
   updateCampaign: (id, body) => call(`/campaigns/${id}`, { method: 'PUT', body }),
   duplicateCampaign: (id) => call(`/campaigns/${id}/duplicate`, { method: 'POST', body: {} }),

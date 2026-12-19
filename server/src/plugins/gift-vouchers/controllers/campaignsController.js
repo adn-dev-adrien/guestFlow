@@ -29,7 +29,7 @@ const countOf = (qty, label) => (qty > 1 ? `${qty} × ${label}` : label);
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 function buildCampaignsController({
-  campaigns, catalogue, offerService, visuals, documents, recipe, linkBase = () => DEFAULT_LINK_BASE, paymentMethods = () => [],
+  campaigns, catalogue, offerService, visuals, documents, recipe, linkBase = () => DEFAULT_LINK_BASE, paymentMethods = () => [], stayVatRate = () => 0,
 }) {
   const idOf = (req) => { const n = Number(req.params.id); return Number.isInteger(n) && n > 0 ? n : null; };
   const notFound = (res) => res.status(404).json({ error: 'Campagne introuvable.', code: 'CAMPAIGN_NOT_FOUND' });
@@ -62,6 +62,9 @@ function buildCampaignsController({
   const linksOf = (campaign) => ({ offer: campaign.slug ? `/${linkBase()}/offrir/${campaign.slug}` : null, use: `/${linkBase()}/utiliser` });
 
   const catalogueRead = (req, res) => res.json({ elements: catalogue.list() });
+
+  /** specs/settings/settings-fewer-fields.md rule 19 — what a new campaign starts with: the stay VAT rate in force (0 without VAT), never a fixed rate. */
+  const defaults = (req, res) => res.json({ vatRatePercent: stayVatRate() });
 
   const list = (req, res) => res.json({ items: campaigns.list().map(view) });
 
@@ -178,7 +181,7 @@ function buildCampaignsController({
   const offerPrice = (req, res) => previewPrice(req, res);
 
   return {
-    catalogue: catalogueRead, list, read, create, update, duplicate, previewPrice, offer, offerPrice, merchantCard, printLayout, printPdf, exportRecipe, importRecipe,
+    catalogue: catalogueRead, defaults, list, read, create, update, duplicate, previewPrice, offer, offerPrice, merchantCard, printLayout, printPdf, exportRecipe, importRecipe,
   };
 }
 
