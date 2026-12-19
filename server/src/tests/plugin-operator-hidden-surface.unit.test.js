@@ -135,7 +135,7 @@ test('rule 5: on a managed space GET /api/plugins lists the live plugins with wh
   s.controller.list({}, { json: (b) => { out = b; } });
   assert.deepEqual(out.map((p) => p.id), ['linen']);
   assert.deepEqual(Object.keys(out[0]).sort(), [
-    'description', 'group', 'groupLabel', 'groupOrder', 'icon', 'id', 'name', 'propertyLinks', 'settingsPath', 'setup', 'surfacePaths', 'surfaces',
+    'badge', 'description', 'group', 'groupLabel', 'groupOrder', 'icon', 'id', 'name', 'propertyLinks', 'settingsPath', 'setup', 'surfacePaths', 'surfaces',
   ]);
   assert.equal(typeof out[0].setup.needed, 'boolean');
 });

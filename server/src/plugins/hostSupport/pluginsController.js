@@ -464,6 +464,15 @@ function createController(model = defaultModel, deps = {}) {
     return { activate, deactivate, uninstall: { allowed: !uninstallBlockedBy, blockedBy: uninstallBlockedBy } };
   }
 
+  // Rule 4 — the one state a line of the list carries, in this priority; null for an active plugin that is set up.
+  function badgeOf({ state, outOfPlan, setup, update }) {
+    if (state === 'failed' || state === 'incompatible') return { tone: 'error', label: 'Erreur' };
+    if (state === 'available') return null;
+    if (setup.needed && !outOfPlan) return { tone: 'warning', label: 'À configurer' };
+    if (state === 'inactive' || outOfPlan) return { tone: 'neutral', label: 'Désactivé' };
+    return update ? { tone: 'info', label: 'Mise à jour' } : null;
+  }
+
   function view(entry, g = graph()) {
     const row = model.get(entry.id);
     const record = reg.get(entry.id);
@@ -478,7 +487,7 @@ function createController(model = defaultModel, deps = {}) {
     let version = row ? row.version || (copy && copy.manifest.version) || entry.version : entry.version;
     if (!row && pkg.offer && pkg.offer.version) version = pkg.offer.version;
     const blocker = state === 'available' ? null : blockerFor(entry.id, model);
-    return {
+    const shown = {
       ...planView(entry.id),
       id: entry.id,
       name: manifest.name || entry.name,
@@ -504,6 +513,7 @@ function createController(model = defaultModel, deps = {}) {
       dataUnknown: lines === null,
       ...pkg,
     };
+    return { ...shown, badge: badgeOf(shown) };
   }
 
   // Rule 9 edge case: a registry that cannot be read is said discreetly, never as an error.
@@ -965,9 +975,9 @@ function createController(model = defaultModel, deps = {}) {
           return Boolean(row && row.enabled && reg.isLive(entry.id));
         });
         return res.json(live.map((entry) => view(entry, g)).sort(byThemeThenName).map(({
-          id, name, icon, description, surfaces, surfacePaths, group, groupLabel, groupOrder, settingsPath, propertyLinks, setup,
+          id, name, icon, description, surfaces, surfacePaths, group, groupLabel, groupOrder, settingsPath, propertyLinks, setup, badge,
         }) => ({
-          id, name, icon, description, surfaces, surfacePaths, group, groupLabel, groupOrder, settingsPath, propertyLinks, setup,
+          id, name, icon, description, surfaces, surfacePaths, group, groupLabel, groupOrder, settingsPath, propertyLinks, setup, badge,
         })));
       });
     },

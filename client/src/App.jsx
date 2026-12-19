@@ -82,7 +82,7 @@ const EstablishmentSettingsPage = lazyPage(() => import('./pages/settings/Establ
 const PlatformsSettingsPage = lazyPage(() => import('./pages/settings/PlatformsSettingsPage'));
 const VatFiscalSettingsPage = lazyPage(() => import('./pages/settings/VatFiscalSettingsPage'));
 const EmailSettingsPage = lazyPage(() => import('./pages/settings/EmailSettingsPage'));
-const IntegrationsSettingsPage = lazyPage(() => import('./pages/settings/IntegrationsSettingsPage'));
+const IntegrationsRedirect = lazyPage(() => import('./pages/settings/IntegrationsRedirect'));
 const SystemSettingsPage = lazyPage(() => import('./pages/settings/SystemSettingsPage'));
 const TermsSettingsPage = lazyPage(() => import('./pages/settings/TermsSettingsPage'));
 const PluginsPage = lazyPage(() => import('./pages/PluginsPage'));
@@ -117,7 +117,6 @@ const PAGE_ROUTES = [
   ['/settings/tva-exercice', VatFiscalSettingsPage],
   ['/settings/emails', EmailSettingsPage],
   ['/settings/emails/textes', EmailTextsSettingsPage],
-  ['/settings/integrations', IntegrationsSettingsPage],
   ['/settings/systeme', SystemSettingsPage],
   ['/settings/utilisateurs', UserManagementPage],
   ['/parametres/vacances-fermetures', SeasonsClosuresPage],
@@ -809,15 +808,18 @@ function AppShell() {
           <Route path="/settings/tva-exercice" element={<VatFiscalSettingsPage />} />
           <Route path="/settings/emails" element={<EmailSettingsPage />} />
           <Route path="/settings/emails/textes" element={<EmailTextsSettingsPage />} />
-          <Route path="/settings/integrations" element={pluginRoute('/settings/integrations', <IntegrationsSettingsPage />)} />
+          {/* specs/plugins/plugins-list-detail.md rule 2 — the former Intégrations page: its address leads to the plugin's page. */}
+          <Route path="/settings/integrations" element={<IntegrationsRedirect />} />
           <Route path="/settings/systeme" element={<SystemSettingsPage />} />
           <Route path="/settings/utilisateurs" element={<UserManagementPage />} />
           <Route path="/parametres/tarifs" element={<Navigate to={isPluginEnabled(user, SAS) ? '/parametres/options-ressources?tab=sas' : '/parametres/options-ressources'} replace />} />
           <Route path="/parametres/vacances-fermetures" element={<SeasonsClosuresPage />} />
           <Route path="/parametres/options-ressources" element={<OptionsResourcesPage />} />
           <Route path="/parametres/conditions-generales" element={<TermsSettingsPage />} />
-          {/* specs/plugins/plugin-operator-provisioning.md rule 3 — no Plugins page where the operator manages the plugins. */}
+          {/* specs/plugins/plugins-list-detail.md rules 1, 15, 19 — the list and the plugin pages stay where the operator manages the plugins; « Ajouter un plugin » does not. */}
           <Route path="/parametres/plugins" element={canSeeRoute(user, '/parametres/plugins') ? <PluginsPage /> : <NotFoundPage />} />
+          <Route path="/parametres/plugins/ajouter" element={canSeeRoute(user, '/parametres/plugins/ajouter') ? <PluginsPage /> : <NotFoundPage />} />
+          <Route path="/parametres/plugins/:pluginId" element={canSeeRoute(user, '/parametres/plugins') ? <PluginsPage /> : <NotFoundPage />} />
           {/* specs/hosting/hosting-h2-account-security.md rules 13, 15, 17 — managed instances only. */}
           <Route path="/parametres/acces-support" element={canSeeRoute(user, '/parametres/acces-support') ? <SupportAccessPage /> : <Navigate to="/" replace />} />
           {/* The pre-auth pages, reached with a session (a reset that logged in): home. */}

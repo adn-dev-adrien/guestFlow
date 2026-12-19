@@ -235,7 +235,7 @@ Optional: a plugin that declares nothing reads « Actif ».
     |---|---|---|
     | `routes` | `App.jsx` `<Routes>` | school-holidays (`/school-holidays`), tariff-recipes (`/parametres/recettes`) |
     | `settings.menu` | settings menu, after the entry named by `after` | tariff-recipes (Recettes tarifaires) |
-    | `settings.integrations` | Intégrations page sections, one tab per plugin (`tabLabel?`, `keywords?` — specs/plugins/integrations-tab-per-plugin.md rules 4, 8) | google-calendar, weather-alerts, gate-access |
+    | `settings.integrations` | the sections of a plugin's page in Paramètres › Plugins (`tabLabel?` unused, `keywords?`, `appliedAtOnce?` — specs/plugins/plugins-list-detail.md rules 5, 9; amended 2026-12-19), plus the slot `property.platforms` (the plugin's identifier field in the property sheet, rule 16) | google-calendar, weather-alerts, gate-access |
     | `dashboard.alerts.urgent` | Dashboard alert stack, under the payment deadlines | gate-access (keys) |
     | `dashboard.alerts` | Dashboard alert stack, under the new iCal reservations | tariff-recipes (runs) |
     | `reservation.cards` | reservation page, after the finance section | gate-access, guest-app (« Lien Mon séjour ») |

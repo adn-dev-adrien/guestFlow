@@ -1,9 +1,10 @@
 /**
- * SettingsGoogleVrSection — the « Google Vacation Rentals » tab of Paramètres › Intégrations
+ * SettingsGoogleVrSection — the settings of the « Google Vacation Rentals » page
  * (specs/google-vacation-rentals-feed.md §4.2, §6; mock docs/specs/2026-10-26-google-vacation-rentals-feed.html).
  *
  * Left: the partner id, the mode (Simulation / Envoi — Envoi refused without a partner id or an enabled
- * property, then confirmed), each property's switch, Google code and website page. Right: the state the
+ * property, then confirmed), each property's switch « Publier sur Google ». The Google code and the website page of a
+ * property are typed in its sheet (specs/plugins/plugins-list-detail.md rules 16, 18). Right: the state the
  * server reports, the three actions (Pousser, Tout renvoyer, Vérifier les prix), the last check's
  * mismatches and the push log. No Save of its own: the page's bar saves it through the ref. Every
  * count, label and mismatch comes from /api/google-vacation-rentals — nothing is computed here.
@@ -23,7 +24,6 @@ import {
 
 const PLUGIN = 'google-vacation-rentals';
 const FIELDS = ['partnerId', 'mode', 'horizonDays', 'maxLos', 'properties'];
-const HOTEL_CODE_RE = /^[a-z0-9-]{3,40}$/;
 
 const parseProperties = (raw) => { try { return JSON.parse(raw || '{}') || {}; } catch { return {}; } };
 const when = (iso) => (iso ? `${displayDate(iso.slice(0, 10))} à ${new Date(iso).toTimeString().slice(0, 5)}` : '');
@@ -41,38 +41,16 @@ function ModeButton({ selected, onClick, children }) {
   );
 }
 
-function PropertyRow({ property, entry, onChange, error }) {
-  const enabled = Boolean(entry.enabled);
+function PropertyRow({ property, enabled, onChange }) {
   return (
     <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: { xs: 1.5, sm: 2 } }}>
       <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
         <Typography variant="subtitle2">{property.name}</Typography>
         <FormControlLabel
-          sx={{ mr: 0 }}
+          sx={{ mr: 0, minHeight: 44 }}
           labelPlacement="start"
-          label="Sur Google"
+          label="Publier sur Google"
           control={<Switch checked={enabled} onChange={(e) => onChange({ enabled: e.target.checked })} slotProps={{ input: { 'aria-label': `Publier ${property.name} sur Google` } }} />}
-        />
-      </Stack>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mt: 1.5 }}>
-        <TextField
-          size="small"
-          label="Code Google"
-          value={entry.hotelCode ?? property.hotelCode}
-          onChange={(e) => onChange({ hotelCode: e.target.value.trim() })}
-          disabled={!enabled}
-          error={Boolean(error)}
-          helperText={error || ' '}
-          fullWidth
-        />
-        <TextField
-          size="small"
-          label="Page du site"
-          value={entry.slug ?? property.slug}
-          onChange={(e) => onChange({ slug: e.target.value.trim() })}
-          disabled={!enabled}
-          helperText=" "
-          fullWidth
         />
       </Stack>
       {enabled && (
@@ -187,8 +165,7 @@ function SettingsGoogleVrSection({ onDirtyChange }, ref) {
   return (
     <Card variant="outlined" sx={{ bgcolor: 'background.paper', mb: 3 }}>
       <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
-        <Typography variant="sectionHeader">Google Vacation Rentals</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           Les prix du site, taxe de séjour comprise, et les disponibilités de chaque logement envoyés à Google.
           En simulation, rien ne quitte le serveur.
         </Typography>
@@ -218,23 +195,14 @@ function SettingsGoogleVrSection({ onDirtyChange }, ref) {
               </Box>
 
               <Typography variant="subtitle2" sx={{ pt: 1 }}>Logements</Typography>
-              {status.properties.map((p) => {
-                const entry = entryOf(p);
-                const code = entry.hotelCode ?? p.hotelCode;
-                const enabled = entry.enabled ?? p.enabled;
-                const codeError = enabled && code && !HOTEL_CODE_RE.test(code)
-                  ? 'Lettres minuscules, chiffres et tirets, 3 à 40 caractères.'
-                  : '';
-                return (
-                  <PropertyRow
-                    key={p.id}
-                    property={p}
-                    entry={{ ...entry, enabled }}
-                    error={codeError}
-                    onChange={(patch) => { setModeRefusal(''); setEntry(p.id, { hotelCode: code, slug: entry.slug ?? p.slug, ...entry, enabled, ...patch }); }}
-                  />
-                );
-              })}
+              {status.properties.map((p) => (
+                <PropertyRow
+                  key={p.id}
+                  property={p}
+                  enabled={Boolean(entryOf(p).enabled ?? p.enabled)}
+                  onChange={(patch) => { setModeRefusal(''); setEntry(p.id, patch); }}
+                />
+              ))}
               {errors.properties && <Typography variant="body2" color="error">{errors.properties}</Typography>}
 
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>

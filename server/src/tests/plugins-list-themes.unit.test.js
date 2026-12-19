@@ -97,7 +97,7 @@ test('rule 15: on a managed space the list keeps its themes and its pages, and n
   const list = listOf(controller(['linen', 'booking-intake', 'neat'], { managed: true }));
   assert.deepEqual(list.map((p) => p.groupLabel), ['Canaux de vente', 'Paiement et assurance', 'Séjour']);
   list.forEach((p) => assert.deepEqual(Object.keys(p).sort(), [
-    'description', 'group', 'groupLabel', 'groupOrder', 'icon', 'id', 'name', 'propertyLinks', 'settingsPath', 'setup', 'surfacePaths', 'surfaces',
+    'badge', 'description', 'group', 'groupLabel', 'groupOrder', 'icon', 'id', 'name', 'propertyLinks', 'settingsPath', 'setup', 'surfacePaths', 'surfaces',
   ]));
 });
 
@@ -108,4 +108,28 @@ test('rule 3: the manifest check refuses a theme that is not one of the four', a
     'b has group undefined, expected one of sales-channels, payment-insurance, stay, calendar-pricing',
     'c has group "autres", expected one of sales-channels, payment-insurance, stay, calendar-pricing',
   ]);
+});
+
+test('rule 4: a line carries one state at a time — À configurer, then Désactivé, then Mise à jour', () => {
+  const ids = ['google-calendar', 'neat', 'linen', 'sas'];
+  const rows = { 'google-calendar': { enabled: 1 }, neat: { enabled: 0 }, linen: { enabled: 1 }, sas: { enabled: 1 } };
+  const model = {
+    list: () => Object.entries(rows).map(([id, r]) => ({ id, ...r })),
+    get: (id) => (rows[id] ? { id, version: '1.0.0', source: 'archive', ...rows[id] } : null),
+    countOpenPaymentLinks: () => 0,
+    countPendingDeactivations: () => 0,
+    countOnlyRoleUsers: () => 0,
+  };
+  const records = { 'google-calendar': { setupStatus: () => 'à connecter' }, neat: { setupStatus: () => 'identifiants manquants' } };
+  const ctrl = createController(model, {
+    registry: { get: (id) => records[id] || null, isLive: () => true },
+    host: () => fakeHost,
+    licence: () => ({ allowsPlugin: () => true, planFor: () => null }),
+    coreVersion: () => '3.11.0',
+  });
+  const badge = Object.fromEntries(listOf(ctrl).filter((p) => ids.includes(p.id)).map((p) => [p.id, p.badge]));
+  assert.deepEqual(badge['google-calendar'], { tone: 'warning', label: 'À configurer' });
+  assert.deepEqual(badge.neat, { tone: 'neutral', label: 'Désactivé' });
+  assert.equal(badge.linen, null);
+  assert.equal(listOf(ctrl).find((p) => p.id === 'website-booking').badge, null, 'not installed: no state');
 });

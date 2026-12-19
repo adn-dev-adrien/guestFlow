@@ -13,6 +13,9 @@
  *   saveBlocked?:  boolean           — a field is invalid client-side: Enregistrer stays disabled
  *   actionsBefore?: Action[]         — PageActionBar extra actions
  *   tabs?:         ReactNode         — a <PageTabs> node for the bar (specs/design-system/ds-tabs.md rule 2)
+ *   backTo?:       string            — the back arrow's route (default « Paramètres »)
+ *   onBack?:       () => void        — computed back navigation, over `backTo`
+ *   maxWidth?:     number            — the column's width (default 880; a master-detail page takes 1240)
  *   children:      ReactNode         — the page's cards
  */
 import React from 'react';
@@ -21,7 +24,9 @@ import PageActionBar from './PageActionBar';
 import ErrorAlert from './ErrorAlert';
 import ConfirmDialog from './ConfirmDialog';
 
-export default function SettingsFormPage({ title, form, onSave, onCancel, dirty, saveBlocked = false, actionsBefore, tabs, children }) {
+export default function SettingsFormPage({
+  title, form, onSave, onCancel, dirty, saveBlocked = false, actionsBefore, tabs, backTo = '/settings', onBack, maxWidth = 880, children,
+}) {
   const isDirty = dirty === undefined ? form.isDirty : dirty;
   const busy = form.loading || form.saving;
   const subtitle = isDirty ? (
@@ -38,7 +43,8 @@ export default function SettingsFormPage({ title, form, onSave, onCancel, dirty,
     <Box>
       <PageActionBar
         title={title}
-        backTo="/settings"
+        backTo={backTo}
+        onBack={onBack}
         subtitle={subtitle}
         tabs={tabs}
         onSave={onSave || (() => form.save())}
@@ -49,7 +55,7 @@ export default function SettingsFormPage({ title, form, onSave, onCancel, dirty,
         cancelDisabled={!isDirty || busy}
         actionsBefore={actionsBefore}
       />
-      <Box sx={{ maxWidth: 880, mx: 'auto', p: { xs: 1.5, sm: 3 } }}>
+      <Box sx={{ maxWidth, mx: 'auto', p: { xs: 1.5, sm: 3 } }}>
         {form.loadError && (
           <ErrorAlert
             message="Impossible de charger les paramètres."

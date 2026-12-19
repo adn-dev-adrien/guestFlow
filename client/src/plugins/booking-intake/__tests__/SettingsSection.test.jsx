@@ -1,6 +1,6 @@
 // specs/platforms/booking-extranet-intake.md rules 2 and 12 — the « Saisie Booking » card: install link, secret
-// regeneration with its warning, the establishment map, the counted sources, the last intakes.
-import React, { createRef } from 'react';
+// regeneration with its warning, the last intakes (the establishment number moved to the property sheet, specs/plugins/plugins-list-detail.md rule 16).
+import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
@@ -45,40 +45,8 @@ test('specs/platforms/booking-extranet-intake.md rule 2: regenerating the secret
   expect(await screen.findByText('Secret régénéré. Réinstaller le script.')).toBeInTheDocument();
 });
 
-test('specs/platforms/booking-extranet-intake.md rule 12: the establishment id of each property is edited, digits only, and saved through the ref', async () => {
-  api.savePluginSettings.mockImplementation(async (_id, values) => ({ ...SETTINGS, ...values }));
-  const onDirtyChange = vi.fn();
-  const ref = createRef();
-  render(<SettingsSection ref={ref} onDirtyChange={onDirtyChange} />);
-  const estiva = await screen.findByLabelText('L’Estiva');
-  expect(screen.getByLabelText('La Granja')).toHaveValue('14407976');
-  await userEvent.type(estiva, '12ab34');
-  expect(estiva).toHaveValue('1234');
-  await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true));
-  await ref.current.save();
-  expect(api.savePluginSettings).toHaveBeenCalledWith('booking-intake', {
-    hotelIds: '{"1":"14407976","2":"1234"}',
-  });
-  await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(false));
-});
-
-test('specs/platforms/booking-extranet-intake.md rule 21 (amended 2026-10-18): no field asks which iCal sources count as Booking', async () => {
-  render(<SettingsSection />);
-  await screen.findByLabelText('La Granja');
-  expect(screen.queryByLabelText(/Sources iCal/)).not.toBeInTheDocument();
-});
-
 test('specs/platforms/booking-extranet-intake.md rule 20: the last pages received are listed with their outcome and the reason of a refusal', async () => {
   render(<SettingsSection />);
   expect(await screen.findByText(/15\/10\/2026 · 6300000001 · rempli/)).toBeInTheDocument();
   expect(screen.getByText(/6300000002 · refusé \(Aucune fiche du 06\/11 au 08\/11\)/)).toBeInTheDocument();
-});
-
-test('specs/platforms/booking-extranet-intake.md rule 12: a refused save shows the server’s message under the field and rejects', async () => {
-  api.savePluginSettings.mockRejectedValue(Object.assign(new Error('INVALID'), { errors: { hotelIds: 'Un identifiant d’établissement Booking est fait de chiffres.' } }));
-  const ref = createRef();
-  render(<SettingsSection ref={ref} />);
-  await userEvent.type(await screen.findByLabelText('L’Estiva'), '1');
-  await expect(ref.current.save()).rejects.toThrow('INVALID');
-  expect(await screen.findByText('Un identifiant d’établissement Booking est fait de chiffres.')).toBeInTheDocument();
 });

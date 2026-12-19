@@ -11,6 +11,6 @@ import AttentionCard from './AttentionCard';
 export default function PluginsSwitchedOffAlert({ attention }) {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const actions = canSeeRoute(user, '/parametres/plugins') ? [{ label: 'Voir les plugins', primary: true, onClick: () => navigate('/parametres/plugins') }] : [];
+  const actions = canSeeRoute(user, '/parametres/plugins/ajouter') ? [{ label: 'Voir les plugins', primary: true, onClick: () => navigate('/parametres/plugins') }] : [];
   return <AttentionCard attention={attention} actions={actions} />;
 }

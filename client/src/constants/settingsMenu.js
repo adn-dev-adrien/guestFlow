@@ -21,7 +21,6 @@ import ExtensionIcon from '@mui/icons-material/Extension';
 import DateRangeIcon from '@mui/icons-material/DateRange';
 import PercentIcon from '@mui/icons-material/Percent';
 import AlternateEmailIcon from '@mui/icons-material/AlternateEmail';
-import CableIcon from '@mui/icons-material/Cable';
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
 import SettingsApplicationsIcon from '@mui/icons-material/SettingsApplications';
 import PowerIcon from '@mui/icons-material/Power';
@@ -34,6 +33,9 @@ import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import PLUGIN_MODULES from '../plugins';
 
 export const PROPERTIES_PATH = '/properties';
+// The Plugins page and, under it, the page of each plugin; its search words include those of the plugins' `settings.integrations`
+// contributions (specs/plugins/plugins-list-detail.md rule 2).
+export const PLUGINS_PATH = '/parametres/plugins';
 // The summary page (rule 24). Its `#<group id>` opens the summary on that group.
 export const SETTINGS_HOME_PATH = '/settings';
 
@@ -53,10 +55,8 @@ const BASE_MENU = [
   { path: '/settings/utilisateurs', label: 'Utilisateurs', Icon: AdminPanelSettingsIcon },
   // specs/hosting/hosting-h2-account-security.md rule 15 — shown on a managed instance only (constants/roles.js).
   { path: '/parametres/acces-support', label: 'Accès du support', Icon: SupportAgentIcon },
-  // Rule 26 — next to Plugins, whose settings it mostly holds.
-  { path: '/settings/integrations', label: 'Intégrations', Icon: CableIcon },
   { path: '/settings/systeme', label: 'Système', Icon: SettingsApplicationsIcon },
-  { path: '/parametres/plugins', label: 'Plugins', Icon: PowerIcon },
+  { path: PLUGINS_PATH, label: 'Plugins', Icon: PowerIcon },
 ];
 
 // Entries of plugin modules (specs/plugins/plugins-phase-1-sdk.md rule 13, slot `settings.menu`), each placed
@@ -106,11 +106,6 @@ const SUMMARY_EXTRAS = Object.freeze([
   { path: '/mon-compte', label: 'Mon compte', Icon: AccountCircleIcon, group: 'compte-systeme' },
 ]);
 
-/**
- * The Intégrations page: its search words are those of the plugins it holds, each brought by the
- * plugin's `settings.integrations` contribution (specs/plugins/integrations-tab-per-plugin.md rule 8).
- */
-export const INTEGRATIONS_PATH = '/settings/integrations';
 
 // The group of each entry of SETTINGS_MENU: the index of its family (the dividers before it).
 function groupIds(menu) {
@@ -154,7 +149,7 @@ export function settingsGroupOf(pathname, hash = '') {
   }
   const entry = SETTINGS_ENTRIES.find((e) => pathname === e.path
     || (e.matches || []).includes(pathname)
-    || (e.path === PROPERTIES_PATH && pathname.startsWith(`${PROPERTIES_PATH}/`)));
+    || ([PROPERTIES_PATH, PLUGINS_PATH].includes(e.path) && pathname.startsWith(`${e.path}/`)));
   return entry ? GROUP_OF.get(entry.path) || null : null;
 }
 
@@ -165,7 +160,7 @@ export const SETTINGS_PATHS = SETTINGS_ENTRIES.flatMap((e) => [e.path, ...(e.mat
 export function isSettingsPath(pathname) {
   return pathname === SETTINGS_HOME_PATH || SETTINGS_ENTRIES.some((e) => pathname === e.path
     || (e.matches || []).includes(pathname)
-    || (e.path === PROPERTIES_PATH && pathname.startsWith(`${PROPERTIES_PATH}/`)));
+    || ([PROPERTIES_PATH, PLUGINS_PATH].includes(e.path) && pathname.startsWith(`${e.path}/`)));
 }
 
 /** The entry a page highlights in the submenu (a property page highlights « Logements » only via its sub-list). */

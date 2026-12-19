@@ -12,7 +12,7 @@
  *   3. connected        → account + calendar picker + « Synchroniser maintenant » /
  *                         « Tester la connexion » / « Déconnecter » (ConfirmDialog)
  *
- * The OAuth callback lands back on /settings/integrations?google=connected|error|invalid_state — the
+ * The OAuth callback lands back on /parametres/plugins/google-calendar?google=connected|error|invalid_state — the
  * param is toasted then cleaned from the URL (Qonto precedent on /parametres/paiements).
  *
  * Props: none.

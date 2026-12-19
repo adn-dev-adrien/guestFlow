@@ -5,7 +5,6 @@ import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
-import { canSeeRoute } from '../../../constants/roles';
 
 const confirm = vi.fn();
 const api = { getWebsiteConnection: vi.fn(), regenerateWebsiteKey: vi.fn() };
@@ -66,8 +65,4 @@ test('rule 31: a refusal is said in place (key fixed by the environment)', async
   render(<SettingsWebsiteSection />);
   await userEvent.click(await screen.findByRole('button', { name: 'Régénérer la clé' }));
   await waitFor(() => expect(screen.getByRole('status').textContent).toMatch('variable d’environnement'));
-});
-
-test('rule 30: Intégrations is reachable with the website booking alone', () => {
-  expect(canSeeRoute({ roles: ['admin'], enabledPlugins: ['website-booking'] }, '/settings/integrations')).toBe(true);
 });

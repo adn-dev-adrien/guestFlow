@@ -5,8 +5,8 @@
  * The four groups of constants/settingsMenu.js, each page on one row with its state line computed by
  * the server (GET /api/settings/summary), and a search that understands the owner's words (wifi,
  * iban, smtp, 2fa…). `/settings#<group>` — what a group of the sidebar opens — scrolls to that group
- * and marks it for a moment. The Intégrations row is searched with the words its plugins bring, and a
- * word of one plugin opens that plugin's tab (specs/plugins/integrations-tab-per-plugin.md rule 8).
+ * and marks it for a moment. The Plugins row is searched with the words its plugins bring, and a
+ * word of one plugin opens that plugin's page (specs/plugins/plugins-list-detail.md rule 2).
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router';
@@ -20,7 +20,7 @@ import PageActionBar from '../../components/PageActionBar';
 import EmptyState from '../../components/EmptyState';
 import { useAuth } from '../../hooks/useAuth';
 import { canSeeRoute } from '../../constants/roles';
-import { visibleSettingsGroups, INTEGRATIONS_PATH } from '../../constants/settingsMenu';
+import { visibleSettingsGroups, PLUGINS_PATH } from '../../constants/settingsMenu';
 import { settingsKeywordsOf } from '../../constants/settingsKeywords';
 import { useSlot } from '../../plugins/sdk/useSlot';
 import { matchSettingsRow } from '../../utils/settingsSearch';
@@ -54,10 +54,10 @@ export default function SettingsHomePage() {
   const integrationWords = useMemo(() => new Map(integrationSections
     .flatMap((section) => (section.keywords || []).map((word) => [word, section.pluginId]))), [integrationSections]);
   const contributedWords = useSlot('settings.keywords');
-  const keywordsOf = (entry) => (entry.path === INTEGRATIONS_PATH ? [...integrationWords.keys()] : settingsKeywordsOf(entry, contributedWords));
+  const keywordsOf = (entry) => (entry.path === PLUGINS_PATH ? [...settingsKeywordsOf(entry, contributedWords), ...integrationWords.keys()] : settingsKeywordsOf(entry, contributedWords));
   const targetOf = (path, keyword) => {
-    const owner = path === INTEGRATIONS_PATH && keyword ? integrationWords.get(keyword) : null;
-    return owner ? `${path}?tab=${owner}` : path;
+    const owner = path === PLUGINS_PATH && keyword ? integrationWords.get(keyword) : null;
+    return owner ? `${path}/${owner}` : path;
   };
 
   const shown = groups.map((group) => ({
