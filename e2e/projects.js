@@ -16,12 +16,14 @@ const LAUNDRY_SCHEDULE_SPEC = /laundry-days\.spec\.js$/;
 const PLUGIN_TOGGLE_SPECS = [/(^|\/)hourly-resources\.spec\.js$/, /(^|\/)neat\.spec\.js$/, /(^|\/)online-payment\.spec\.js$/, /(^|\/)plugins-page\.spec\.js$/, /(^|\/)booking-intake\.spec\.js$/, /(^|\/)domain-privatization\.spec\.js$/, /(^|\/)gift-voucher-delete-and-hide\.spec\.js$/, /(^|\/)gift-voucher-invoice\.spec\.js$/, /(^|\/)promo-codes\.spec\.js$/, /(^|\/)gift-voucher-release-hold\.spec\.js$/, /(^|\/)promo-code-release-use\.spec\.js$/];
 // The support access request is a banner of the whole app until it is answered: beside the main project it pushed the layout of
 // mobile/page-tabs 238 px down mid-measure (loop t3 P3-4).
+// A connected payment provider (the stored Qonto marker) is global state too: online-payment.spec.js reads a database with none, so it runs after the toggles and the bank projects.
+const COMPLEMENT_REQUEST_SPEC = /(^|\/)complement-request\.spec\.js$/;
 const SUPPORT_ACCESS_SPEC = /(^|\/)support-access\.spec\.js$/;
 // Specs that rewrite the global VAT regime / rate, in the order they run.
 const VAT_STATE_SPECS = [/vat-regime-switch\.spec\.js$/, /vat-franchise\.spec\.js$/, /vat-roundtrip\.spec\.js$/];
 
 const PROJECTS = [
-  { name: 'chromium', testIgnore: [BANK_RECONCILIATION_SPEC, BANK_LINK_ANY_FICHE_SPEC, LAUNDRY_SCHEDULE_SPEC, SUPPORT_ACCESS_SPEC, ...VAT_STATE_SPECS, ...PLUGIN_TOGGLE_SPECS] },
+  { name: 'chromium', testIgnore: [BANK_RECONCILIATION_SPEC, BANK_LINK_ANY_FICHE_SPEC, LAUNDRY_SCHEDULE_SPEC, SUPPORT_ACCESS_SPEC, COMPLEMENT_REQUEST_SPEC, ...VAT_STATE_SPECS, ...PLUGIN_TOGGLE_SPECS] },
   // Right after the main project and before the other global-state projects: online-payment.spec.js reads a database where no provider is
   // connected, which bank-reconciliation ends.
   // One worker: its specs switch plugins off under one another too — online-payment.spec.js turning the plugin off left the card sale of
@@ -30,11 +32,12 @@ const PROJECTS = [
   // Seeds a stored Qonto connection into the shared database.
   { name: 'bank-reconciliation', testMatch: BANK_RECONCILIATION_SPEC, dependencies: ['plugin-toggles'] },
   { name: 'bank-link-any-fiche', testMatch: BANK_LINK_ANY_FICHE_SPEC, dependencies: ['bank-reconciliation'] },
+  { name: 'complement-request', testMatch: COMPLEMENT_REQUEST_SPEC, dependencies: ['bank-link-any-fiche'] },
   { name: 'laundry-schedule', testMatch: LAUNDRY_SCHEDULE_SPEC, dependencies: ['plugin-toggles'] },
   { name: 'support-access', testMatch: SUPPORT_ACCESS_SPEC, dependencies: ['plugin-toggles'] },
   // After the three projects above, never beside them: the regime switch is guarded by a fingerprint over the reservations its period
   // takes, and reconciliation / laundry create reservations — one between the preview and the click made the switch stale (loop t9 E9-1).
-  { name: 'vat-regime', testMatch: VAT_STATE_SPECS[0], dependencies: ['bank-reconciliation', 'bank-link-any-fiche', 'laundry-schedule', 'support-access'] },
+  { name: 'vat-regime', testMatch: VAT_STATE_SPECS[0], dependencies: ['bank-reconciliation', 'bank-link-any-fiche', 'complement-request', 'laundry-schedule', 'support-access'] },
   { name: 'vat-franchise', testMatch: VAT_STATE_SPECS[1], dependencies: ['vat-regime'] },
   { name: 'vat-rate', testMatch: VAT_STATE_SPECS[2], dependencies: ['vat-franchise'] },
 ];

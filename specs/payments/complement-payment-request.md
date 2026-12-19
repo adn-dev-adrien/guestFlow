@@ -127,6 +127,7 @@ Rule 7's dialog is full screen on a phone.
   refusals of rule 1); paid effect; ledger row states; save preview of rule 7 (asked / not asked with a
   plan / not asked when the balance was never requested).
 - Client: the row action per state; the dialog and the choice sent.
+- E2E, in a real browser at 1280 and 390 px, with screenshots: `e2e/specs/reservations/balance-raise-choice.spec.js` (rule 7: open balance link, option added, the question, balance untouched, option in the complement) and `e2e/specs/reservations/complement-request.spec.js` (rule 1: the row offers the request with a provider connected; the provider's address is dead in this suite, so the link, the mail and the paid effect cannot be exercised there — the click is answered by the provider's refusal and nothing is recorded; own project `complement-request`).
 - Manual: desktop and phone — add an option after a requested balance, choose « à part », send the
   request, read the mail in the outbox, pay by transfer through the reconciliation.
 

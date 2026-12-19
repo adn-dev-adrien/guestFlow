@@ -127,6 +127,7 @@ line, 44 px high; on a phone they go under the line.
   gone); voucher manual release and refusals; late conversion in the four cases (voucher back / gone,
   code back / gone); transfer conversion redeems the voucher and books like a paid link in the accounting export; a re-held voucher covering less is accepted at the quoted price and refused payments hold nothing.
 - Client: the two actions and their confirmation.
+- E2E, in a real browser at 1280 and 390 px, with screenshots (project `plugin-toggles`): `e2e/specs/plugins/gift-voucher-release-hold.spec.js` and `e2e/specs/plugins/promo-code-release-use.spec.js` (rule 2: the action, the confirmation, the release, the balance / the code's card read again).
 - Manual: desktop and phone — release a held voucher, book again with it.
 
 ## 8. Out of scope

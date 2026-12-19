@@ -80,7 +80,7 @@ test('rule 20: the pre-run wipe clears the support access request beside the dat
 // guarded by a fingerprint over the reservations of its period; reconciliation-assisted-matching and laundry-days create reservations, so one
 // created between the preview and the click answered « stale » and the dialog stayed open. The chain starts once all three are done.
 test('rule 20: the VAT chain starts after bank-reconciliation, laundry-schedule and support-access, never beside them', () => {
-  assert.deepEqual([...project('vat-regime').dependencies].sort(), ['bank-link-any-fiche', 'bank-reconciliation', 'laundry-schedule', 'support-access']);
+  assert.deepEqual([...project('vat-regime').dependencies].sort(), ['bank-link-any-fiche', 'bank-reconciliation', 'complement-request', 'laundry-schedule', 'support-access']);
   for (const name of ['bank-reconciliation', 'laundry-schedule', 'support-access']) {
     assert.deepEqual(project(name).dependencies, ['plugin-toggles'], `${name} still runs after the plugin toggles`);
   }
