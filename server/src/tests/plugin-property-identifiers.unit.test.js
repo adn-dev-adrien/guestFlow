@@ -129,9 +129,11 @@ if (requirePlugins(['booking-intake', 'airbnb-intake', 'gites-de-france-intake',
     assert.equal(linksOf('booking-intake')[0].value, '777');
     settingsModel.set('airbnb-intake', 'listings', JSON.stringify({ [propertyId]: 'https://www.airbnb.fr/rooms/555' }), {});
     assert.equal(linksOf('airbnb-intake')[0].value, '555');
-    assert.equal(linksOf('google-vacation-rentals')[0].value, null, 'not published: nothing to recap');
-    settingsModel.set('google-vacation-rentals', 'properties', JSON.stringify({ [propertyId]: { enabled: true, hotelCode: 'granja', slug: 'granja' } }), {});
-    assert.equal(linksOf('google-vacation-rentals')[0].value, 'granja · /granja');
+    assert.equal(linksOf('google-vacation-rentals')[0].value, null, 'nothing typed: nothing to recap');
+    settingsModel.set('google-vacation-rentals', 'properties', JSON.stringify({ [propertyId]: { enabled: true } }), {});
+    assert.equal(linksOf('google-vacation-rentals')[0].value, null, 'published without a typed code: the default derived from the name is not shown');
+    settingsModel.set('google-vacation-rentals', 'properties', JSON.stringify({ [propertyId]: { enabled: false, hotelCode: 'granja', slug: 'granja' } }), {});
+    assert.equal(linksOf('google-vacation-rentals')[0].value, 'granja · /granja', 'the typed code shows whatever « Publier » says');
     plugins.setEnabled('booking-intake', false);
     assert.equal(linksOf('booking-intake'), null, 'an inactive plugin recaps nothing');
   });
