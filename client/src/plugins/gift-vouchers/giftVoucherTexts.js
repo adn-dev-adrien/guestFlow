@@ -57,6 +57,7 @@ export const TEXTS = Object.freeze({
     forcedCancel: 'Annulé après le délai de rétractation',
     noEmail: 'Aucune adresse e-mail sur ce bon.',
     mailError: 'Dernier envoi en échec.',
+    releaseHold: 'Remettre en service', holdReleased: 'Bon remis en service.',
     resent: 'Mail renvoyé.', downloaded: 'Bon téléchargé.', extended: 'Validité prolongée.', cancelled: 'Bon annulé.', deleted: 'Bon supprimé.', adjusted: 'Solde corrigé.',
   },
   cancelDialog: {
@@ -68,6 +69,11 @@ export const TEXTS = Object.freeze({
     forcedMessage: (number, endsOn, amount) => `Le délai de rétractation de 14 jours s’est terminé le ${endsOn}. Annuler le bon ${number} est un geste commercial : ${amount} sont à rembourser.`,
     forcedMessageOffered: (number, endsOn) => `Le délai de rétractation de 14 jours s’est terminé le ${endsOn}. Annuler le bon ${number} est un geste commercial.`,
     reason: 'Motif', reasonRequired: 'Un motif est demandé.', forcedConfirm: 'Annuler quand même',
+  },
+  releaseHoldDialog: {
+    title: 'Remettre ce bon en service ?',
+    message: (amount, quote) => `${amount} sont réservés pour ${quote ? `le devis ${quote}` : 'un devis'}, pas encore payé. Ils redeviennent disponibles sur le bon.`,
+    confirm: 'Remettre en service', keep: 'Garder',
   },
   deleteDialog: {
     title: (number) => `Supprimer le bon ${number} ?`,

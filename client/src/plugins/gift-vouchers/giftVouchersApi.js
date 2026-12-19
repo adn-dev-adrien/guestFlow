@@ -63,6 +63,7 @@ const giftVouchersApi = {
   cancel: (id, { force = false, reason = '' } = {}) => call(`/${id}/cancel`, { method: 'POST', body: force ? { force: true, reason } : {} }),
   remove: (id) => call(`/${id}`, { method: 'DELETE' }),
   settleRefund: (id, refundId) => call(`/${id}/refunds/${refundId}/settle`, { method: 'POST', body: {} }),
+  releaseHold: (id, movementId) => call(`/${id}/holds/${movementId}/release`, { method: 'POST' }),
   adjust: (id, amountCents, reason) => call(`/${id}/adjust`, { method: 'POST', body: { amountCents, reason } }),
   resend: (id, email) => call(`/${id}/resend`, { method: 'POST', body: email ? { email } : {} }),
   reveal: (id) => call(`/${id}/reveal`, { method: 'POST', body: {} }),
