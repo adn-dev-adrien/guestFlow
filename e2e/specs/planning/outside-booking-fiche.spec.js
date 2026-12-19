@@ -24,8 +24,8 @@ test.beforeAll(async ({ request }) => {
 });
 
 const card = (page) => page.getByTestId('planning-line').filter({ hasText: visit.bathName });
-// The line's own button (named after the visitor) opens the fiche; the SAS icon beside it is named otherwise.
-const openFiche = (page) => card(page).getByRole('button', { name: new RegExp(visit.name) });
+// The line's own button (named after the visitor, which the card capitalises) opens the fiche; the SAS icon beside it is named otherwise.
+const openFiche = (page) => card(page).getByRole('button', { name: new RegExp(visit.name, 'i') });
 
 test('Planning → card → fiche → edit → Enregistrer → back on the Planning', async ({ page, request }) => {
   await page.goto('/planning');
