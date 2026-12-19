@@ -141,7 +141,8 @@ export default function PlanningLine({
       </Box>
     </>
   );
-  const mainSx = { display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 1.25 }, minWidth: 0, py: 1, pl: { xs: 1, sm: 1.5 }, pr: 0.5, textAlign: 'left', borderRadius: 1 };
+  // Explicit cells: auto-placement would seat the actions and the tick first and push the line to the right.
+  const mainSx = { gridColumn: 1, gridRow: 1, display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 1.25 }, minWidth: 0, py: 1, pl: { xs: 1, sm: 1.5 }, pr: 0.5, textAlign: 'left', borderRadius: 1 };
 
   return (
     <Box
@@ -171,12 +172,12 @@ export default function PlanningLine({
           <Box sx={mainSx}>{main}</Box>
         )}
         {actions && (
-          <Box sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' }, gridRow: { xs: 2, sm: 1 }, display: 'flex', justifyContent: 'flex-end', alignItems: 'center', pr: { xs: 0.5, sm: 0 }, pb: { xs: 0.5, sm: 0 } }}>
+          <Box sx={{ gridColumn: { xs: '1 / -1', sm: 2 }, gridRow: { xs: 2, sm: 1 }, display: 'flex', justifyContent: 'flex-end', alignItems: 'center', pr: { xs: 0.5, sm: 0 }, pb: { xs: 0.5, sm: 0 } }}>
             {actions}
           </Box>
         )}
         {ticks.length > 0 && (
-          <Box sx={{ gridColumn: { xs: 2, sm: 'auto' }, gridRow: 1, display: 'flex', alignItems: 'flex-start', pr: 0.5 }}>
+          <Box sx={{ gridColumn: { xs: 2, sm: 3 }, gridRow: 1, display: 'flex', alignItems: 'flex-start', pr: 0.5 }}>
             {ticks.map((tick) => <Tick key={tick.label} tick={tick} caption={ticks.length > 1 ? tick.caption : undefined} />)}
           </Box>
         )}

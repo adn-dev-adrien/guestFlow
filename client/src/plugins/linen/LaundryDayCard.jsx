@@ -223,28 +223,28 @@ export default function LaundryDayCard({
     <Box sx={{ display: 'flex', alignItems: 'center' }}>
       {canEditExtra && (
         <Tooltip title="Modifier le voyage exceptionnel" arrow>
-          <IconButton onClick={() => onEditExtra(date)} aria-label="Modifier le voyage exceptionnel" sx={{ color: 'text.secondary' }}>
+          <IconButton onClick={() => onEditExtra(date)} aria-label="Modifier le voyage exceptionnel" sx={{ color: 'text.secondary', minWidth: 44, minHeight: 44 }}>
             <EditCalendarIcon fontSize="small" />
           </IconButton>
         </Tooltip>
       )}
       {canDeleteExtra && (
         <Tooltip title="Supprimer le voyage exceptionnel" arrow>
-          <IconButton onClick={() => onDeleteExtra(date)} aria-label="Supprimer le voyage exceptionnel" sx={{ color: 'text.secondary' }}>
+          <IconButton onClick={() => onDeleteExtra(date)} aria-label="Supprimer le voyage exceptionnel" sx={{ color: 'text.secondary', minWidth: 44, minHeight: 44 }}>
             <DeleteOutlineIcon fontSize="small" />
           </IconButton>
         </Tooltip>
       )}
       {canEditQuantities && (
         <Tooltip title={isEditing ? 'Terminer' : 'Modifier les quantités'} arrow>
-          <IconButton onClick={() => onToggleEdit(!isEditing)} aria-label={isEditing ? 'Terminer' : 'Modifier les quantités'} sx={{ color: 'text.secondary' }}>
+          <IconButton onClick={() => onToggleEdit(!isEditing)} aria-label={isEditing ? 'Terminer' : 'Modifier les quantités'} sx={{ color: 'text.secondary', minWidth: 44, minHeight: 44 }}>
             {isEditing ? <CheckIcon fontSize="small" /> : <EditIcon fontSize="small" />}
           </IconButton>
         </Tooltip>
       )}
       {canToggleSkip && (
         <Tooltip title={skipTooltip} arrow>
-          <IconButton onClick={handleClickSkip} aria-label={skipTooltip} sx={{ color: 'text.secondary' }}>
+          <IconButton onClick={handleClickSkip} aria-label={skipTooltip} sx={{ color: 'text.secondary', minWidth: 44, minHeight: 44 }}>
             {skipped ? <EventAvailableIcon fontSize="small" /> : <EventBusyIcon fontSize="small" />}
           </IconButton>
         </Tooltip>
