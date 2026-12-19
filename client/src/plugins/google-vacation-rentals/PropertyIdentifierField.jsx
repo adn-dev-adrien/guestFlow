@@ -52,6 +52,7 @@ export default function PropertyIdentifierField({ propertyId, canManage = true }
         helperText={codeError || error || ' '}
         onKeyDown={onEnter}
         disabled={!canManage || busy}
+        // shrink: the label stays above the box, like its neighbours in the property sheet
         slotProps={{ inputLabel: { shrink: true } }}
         fullWidth
       />
@@ -63,6 +64,7 @@ export default function PropertyIdentifierField({ propertyId, canManage = true }
         helperText=" "
         onKeyDown={onEnter}
         disabled={!canManage || busy}
+        // shrink: the label stays above the box, like its neighbours in the property sheet
         slotProps={{ inputLabel: { shrink: true } }}
         fullWidth
       />
