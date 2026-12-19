@@ -415,7 +415,7 @@ function createContext(id, {
     // SDK 2.78.0 (specs/site/promo-codes.md rule 19) — `{ kind, label, items() }`: a thing this seller plugin sells on the site and a promo code may discount.
     // `kind` names it (`lodging`, `session`…), `label` heads it in the code form, `items() → [{ id, label }]` reads the live catalogue (a new property or
     // resource appears in the form by itself). The seller asks the core module `promoCodes`, never the plugin that judges the codes.
-    // `stillHeld(ref, heldAt) → boolean` (optional): whether the seller's transaction `ref` still holds its use — a quote not lapsed, an order not abandoned (`heldAt`: when the use was taken). A use whose
+    // `stillHeld(ref) → boolean` (optional): whether the seller's transaction `ref` still holds its use — a quote not deleted, an order not abandoned. A use whose
     // transaction says no is given back before the codes are counted (rule 9), so a use never stays held for a sale that is gone, even one lost while the plugin was off.
     promoTarget({
       kind, label, items, stillHeld,

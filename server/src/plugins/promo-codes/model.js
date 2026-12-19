@@ -68,8 +68,8 @@ function create(db, { now = () => new Date() } = {}) {
 
   /** The uses still held, of one code or of all: what `reconcile` asks each seller about. */
   const heldUses = (codeId = null) => (codeId === null
-    ? db.prepare("SELECT id, codeId, kind, ref, at FROM promo_code_uses WHERE state = 'held'").all()
-    : db.prepare("SELECT id, codeId, kind, ref, at FROM promo_code_uses WHERE state = 'held' AND codeId = ?").all(Number(codeId)));
+    ? db.prepare("SELECT id, codeId, kind, ref FROM promo_code_uses WHERE state = 'held'").all()
+    : db.prepare("SELECT id, codeId, kind, ref FROM promo_code_uses WHERE state = 'held' AND codeId = ?").all(Number(codeId)));
 
   /**
    * → `'counted'` when the use of `ref` is now confirmed (a confirmed one stays so), `'gone'` when it was given back and the code's `maxUses` is reached since, `null` for a ref with no use.

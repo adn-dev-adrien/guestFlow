@@ -118,17 +118,15 @@ test('rules 8, 12 — an amount that takes the whole stay is stored as 100 %, so
   assert.deepEqual([row.stayDiscountMode, row.stayDiscountValue, row.stayDiscountLabel, row.finalPrice], ['percent', 100, 'Code NOEL25', 0]);
 });
 
-test('rule 9 — a devis holds its use while it lives: deleted, or past its validity and not converted, it does not', async () => {
+test('rule 9 — a devis holds its use while it lives, unpaid or past its validity: only a deleted one gives it back', async () => {
   reset();
   code();
   const res = await request({ ...stay(), ...guest(8), promoCode: 'NOEL25' });
   const ref = `lodging:${res.body.data.requestId}`;
-  const { validUntil } = db.prepare('SELECT validUntil FROM reservations WHERE id = ?').get(res.body.data.requestId);
-  assert.equal(publicPromo.stillHeld(db, ref, todayIso()), true);
-  assert.equal(publicPromo.stillHeld(db, ref, addDaysToIsoDate(String(validUntil).slice(0, 10), 1)), false, 'past its validity');
-  db.prepare('UPDATE reservations SET convertedReservationId = 1 WHERE id = ?').run(res.body.data.requestId);
-  assert.equal(publicPromo.stillHeld(db, ref, addDaysToIsoDate(String(validUntil).slice(0, 10), 1)), true, 'converted: kept');
-  assert.equal(publicPromo.stillHeld(db, 'lodging:999999', todayIso()), false, 'gone');
+  assert.equal(publicPromo.stillHeld(db, ref), true);
+  db.prepare('UPDATE reservations SET validUntil = ? WHERE id = ?').run(addDaysToIsoDate(todayIso(), -30), res.body.data.requestId);
+  assert.equal(publicPromo.stillHeld(db, ref), true, 'past its validity and unpaid: the code stays on the stay');
+  assert.equal(publicPromo.stillHeld(db, 'lodging:999999'), false, 'gone');
 });
 
 test('rule 7 — a refused code never fails the quote: the stay stays priced and the refusal travels, in the page language', async () => {
@@ -259,4 +257,17 @@ test('rule 5 — a promoCode that is not text is no code', async () => {
     assert.equal(data.promoRefusal, undefined);
     assert.equal(data.finalPrice, 200);
   }
+});
+
+test('rule 12 — an unpaid quote keeps its code, and its fiche payload carries the labelled discount line', async () => {
+  reset();
+  code();
+  const res = await request({ ...stay(), ...guest(9), promoCode: 'NOEL25' });
+  const id = res.body.data.requestId;
+  const aged = db.prepare("UPDATE promo_code_uses SET at = datetime('now', '-30 days') WHERE ref = ?").run(`lodging:${id}`);
+  assert.equal(aged.changes, 1);
+  provider.reconcile();
+  assert.equal(model.usesOf(model.findByCode('NOEL25').id)[0].state, 'held', 'no clock gives the use back');
+  const fiche = devisModel.buildModel(db).findById(id);
+  assert.deepEqual([fiche.stayDiscountMode, fiche.stayDiscountValue, fiche.stayDiscountLabel], ['percent', 10, 'Code NOEL25']);
 });

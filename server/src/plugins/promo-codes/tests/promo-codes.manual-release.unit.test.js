@@ -1,5 +1,5 @@
 // specs/gift-vouchers/unpaid-quote-releases-voucher-and-code.md rules 1-2 — a held use is given back by hand with who did it; a confirmed one is refused;
-// the 72 h of a quote nobody pays is the seller's `stillHeld`, asked with the moment the use was taken.
+// a quote nobody pays keeps its use: no clock gives it back, only the quote's disappearance (the seller's `stillHeld`).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { build, sample } = require('./fixtures');
@@ -43,14 +43,16 @@ test('rule 2 — a use already confirmed by a stay, an unknown use and an unknow
   assert.equal(call('releaseUse', { params: { id: '999', useId: String(use.id) }, user: { id: 7 } }).status, 404);
 });
 
-test('rule 1 — the seller is asked, with the moment the use was taken, whether it still holds it', () => {
-  const asked = [];
+test('rule 1 — an unpaid quote that still exists keeps its use, whatever its age; a gone one gives it back', () => {
+  let alive = true;
   const { model, provider } = setup([{
-    kind: 'lodging', label: 'Séjours', items: () => [{ id: 1, label: 'Gîte' }], stillHeld: (ref, heldAt) => { asked.push([ref, typeof heldAt]); return false; },
+    kind: 'lodging', label: 'Séjours', items: () => [{ id: 1, label: 'Gîte' }], stillHeld: () => alive,
   }]);
   const id = model.insert(sample());
   provider.hold(ask('lodging:1'));
   provider.reconcile();
-  assert.deepEqual(asked, [['lodging:1', 'string']]);
+  assert.equal(model.usedOf(id), 1);
+  alive = false;
+  provider.reconcile();
   assert.equal(model.usedOf(id), 0);
 });

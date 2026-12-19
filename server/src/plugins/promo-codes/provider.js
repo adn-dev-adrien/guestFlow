@@ -51,7 +51,7 @@ function createProvider({
       const target = targets.get(use.kind);
       if (!target || typeof target.stillHeld !== 'function') return;
       let held = true;
-      try { held = target.stillHeld(use.ref, use.at) !== false; } catch { held = true; }
+      try { held = target.stillHeld(use.ref) !== false; } catch { held = true; }
       if (!held) model.release(use.ref);
     });
   }
