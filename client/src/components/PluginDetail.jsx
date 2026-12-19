@@ -2,8 +2,8 @@
  * PluginDetail — the page of one installed plugin (specs/plugins/plugins-list-detail.md rules 6–12, 14): its header
  * (icon, name, version, state, the switch « Actif », the ⋯ menu), « À faire », « Réglages », « Où le retrouver »,
  * « Logements rattachés » and its dependencies. What the plugin lets the operator set is drawn by its own
- * contributions to the slot `settings.integrations` (`sections`), or reached by « Ouvrir les réglages » when
- * they have a page of their own (`settingsPath`).
+ * contributions to the slot `settings.integrations` (`sections`) and, when the settings also have a page of their
+ * own (`settingsPath`), by « Ouvrir les réglages » (alone when the plugin contributes nothing).
  *
  * Props:
  *   plugin       as GET /api/plugins returns it — name, version, description, icon, state, blocker, erasable, data,
@@ -239,7 +239,7 @@ export default function PluginDetail({
         </Panel>
       )}
 
-      {active && plugin.settingsPath && (
+      {active && plugin.settingsPath && sections.length === 0 && (
         <Panel label="Réglages">
           <GuardedLink to={plugin.settingsPath}>
             Ouvrir les réglages
@@ -248,7 +248,7 @@ export default function PluginDetail({
         </Panel>
       )}
 
-      {active && !plugin.settingsPath && sections.length > 0 && (
+      {active && sections.length > 0 && (
         <Box component="section" aria-label="Réglages">
           <Typography variant="panelLabel" component="h3" sx={{ display: 'block', mb: 1 }}>Réglages</Typography>
           {sections.map(({ key, Component, appliedAtOnce }) => (
@@ -259,6 +259,12 @@ export default function PluginDetail({
               </Contribution>
             </Box>
           ))}
+          {plugin.settingsPath && (
+            <GuardedLink to={plugin.settingsPath}>
+              Ouvrir les réglages
+              <OpenInNewIcon fontSize="small" sx={{ ml: 0.5 }} />
+            </GuardedLink>
+          )}
         </Box>
       )}
 

@@ -61,8 +61,9 @@ grouped by theme. Installing a plugin opens that place.
 7. **« À faire »** — shown only while `setup.needed`: the server's label of what is missing, at the top of the page.
 8. **« Réglages »** — the plugin's contributions to the slot `settings.integrations`, in their `order`, drawn as
    they are today. A plugin whose settings live on a page of their own (online payment, gift vouchers, linen,
-   promo codes, accounting plan, school holidays, tariff recipes) shows a link « Ouvrir les réglages » to that
-   page instead. A plugin with neither shows no « Réglages » block.
+   promo codes, accounting plan, school holidays, tariff recipes, hourly resources) shows a link « Ouvrir les
+   réglages » to that page; one that also contributes sections (hourly resources: outside-stay VAT, ignition
+   reminder) shows them and the link beneath. A plugin with neither shows no « Réglages » block.
 9. **« Où le retrouver »** — the manifest's `surfaces`, as a list. A surface that names a route is a link.
 10. **« Logements rattachés »** — for a plugin that holds a per-property identifier (rule 16): one line per
     property with the identifier, or « non renseigné », and a link to that property's tab « Plateformes & iCal ».
