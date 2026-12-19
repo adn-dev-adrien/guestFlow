@@ -116,6 +116,7 @@ function buildModel(database) {
           name: s.resourceName,
           clientName: s.client,
           propertyName: s.place,
+          propertyId: s.propertyId,
         };
         if (s.source === 'stay') {
           // Rule 22 — the equipment of a hosted session is the count typed on it.

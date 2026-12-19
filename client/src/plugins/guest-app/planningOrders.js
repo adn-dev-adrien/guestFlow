@@ -3,8 +3,8 @@
 import guestAppApi from './guestAppApi';
 
 /** `{ [date]: [{ key, time, item }] }` for [from, to]. */
-export async function loadOrderDays({ from, to }) {
-  const body = await guestAppApi.getOrderCards(from, to);
+export async function loadOrderDays({ from, to, propertyId }) {
+  const body = await guestAppApi.getOrderCards(from, to, propertyId);
   const out = {};
   ((body && body.days) || []).forEach((day) => {
     out[day.date] = (day.cards || []).map((card) => ({ key: `order-${card.orderId}`, time: card.time, item: card }));

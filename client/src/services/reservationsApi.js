@@ -10,7 +10,7 @@ export const reservationsApi = {
     const qs = new URLSearchParams(params).toString();
     return request(`/resource-bookings?${qs}`);
   },
-  getResourceBookingPlanningEvents: (from, to) => request(`/resource-bookings/planning-events?from=${from}&to=${to}`),
+  getResourceBookingPlanningEvents: (from, to, propertyId) => request(`/resource-bookings/planning-events?from=${from}&to=${to}${propertyId ? `&propertyId=${propertyId}` : ''}`),
   // specs/planning/calendar-bath-sessions.md rule 2 — the hourly-resource sessions of a window, shaped by the server.
   getResourceBookingCalendarItems: (from, to, { signal } = {}) => request(`/resource-bookings/calendar-items?from=${from}&to=${to}`, { signal }),
   getOccupiedSlots: (resourceId, date) => request(`/resource-bookings/occupied-slots?resourceId=${resourceId}&date=${date}`),

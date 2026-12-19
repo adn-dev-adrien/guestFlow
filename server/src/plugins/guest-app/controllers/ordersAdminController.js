@@ -5,7 +5,7 @@
  *
  *   GET  /api/guest-app/orders?status=todo|all        rule 45 — by delivery time; « À préparer » by default
  *   POST /api/guest-app/orders/:id/delivered          rule 45 — `{ status: 'delivered' }`
- *   GET  /api/guest-app/planning/order-cards?from&to  rule 43 — the cards of each planning day
+ *   GET  /api/guest-app/planning/order-cards?from&to[&propertyId]  rule 43 — the cards of each planning day
  */
 
 const sdk = require('../../sdk');
@@ -163,6 +163,7 @@ function buildOrdersAdminController({
    */
   function planningCards(req, res) {
     const { from, to } = req.query;
+    const propertyId = Number(req.query.propertyId) > 0 ? Number(req.query.propertyId) : null;
     const refused = checkPlanningRange(from, to);
     if (refused) return res.status(refused.status).json({ error: refused.message, code: refused.error });
     lodgingNames.clear();
@@ -175,6 +176,8 @@ function buildOrdersAdminController({
       const { date, time } = labels.parisMoment(order.deliverAt);
       const stay = stays().byId(order.reservationId) || {};
       const session = sessionOf(order);
+      // Rule 12 of planning-two-views: an order of a stay of another property goes; a session's order has no property and stays.
+      if (propertyId && !session && stay.propertyId != null && Number(stay.propertyId) !== propertyId) return;
       if (!byDay.has(date)) byDay.set(date, []);
       byDay.get(date).push({
         orderId: order.id,

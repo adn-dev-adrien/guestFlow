@@ -10,7 +10,7 @@
  *
  * One entry:
  *   { source: 'stay'|'outside', sourceId, reservationId, bookingId, lineId, resourceId, resourceName, date, start, end,
- *     done, ignitionDone, equipment, equipmentArticleRef, heatUpMinutes, heatRetentionMinutes, client, place }
+ *     done, ignitionDone, equipment, equipmentArticleRef, heatUpMinutes, heatRetentionMinutes, client, place, propertyId }
  * `sourceId` is the reservation (stay) or the booking (outside); `client` is a display name that never comes out
  * empty; `place` is the logement's name, '' when there is none.
  */
@@ -67,6 +67,7 @@ function createSessionList(database) {
           COALESCE(cli.firstName, '') AS firstName,
           COALESCE(cli.lastName,  '') AS lastName,
           res.icalOriginalSummary AS icalOriginalSummary,
+          res.propertyId AS propertyId,
           COALESCE(prop.name, '') AS propertyName
         FROM read_reservation_resources rr
         JOIN read_resources rs ON rs.id = rr.resourceId
@@ -101,6 +102,7 @@ function createSessionList(database) {
           ${THERMAL_SELECT}
           COALESCE(cli.firstName, '') AS firstName,
           COALESCE(cli.lastName,  '') AS lastName,
+          ${has('propertyId') ? 'rb.propertyId' : 'NULL'} AS propertyId,
           COALESCE(prop.name, '') AS propertyName
         FROM resource_bookings rb
         JOIN read_resources rs ON rs.id = rb.resourceId
@@ -141,6 +143,7 @@ function createSessionList(database) {
         ...thermalOf(r),
         client,
         place: r.propertyName || '',
+        propertyId: r.propertyId == null ? null : Number(r.propertyId),
       }));
     });
   }
@@ -164,6 +167,7 @@ function createSessionList(database) {
       ...thermalOf(b),
       client: nameOf(b) || `Séance #${b.bookingId}`,
       place: b.propertyName || '',
+      propertyId: b.propertyId == null ? null : Number(b.propertyId),
     })).filter((s) => ISO_DAY.test(s.date));
   }
 

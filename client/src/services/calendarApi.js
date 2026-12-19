@@ -69,8 +69,8 @@ export const calendarApi = {
   // Resource-driven planning cards (specs/resources/resource-hourly-scheduling.md §3.4). One card per session of a
   // « carte planning » resource whose date ∈ [from, to]. Payload:
   // `{ resourceCardsByDate: { 'YYYY-MM-DD': { items: [{ reservationId, resourceId, name, clientName, propertyName, date, start, end, done }] } } }`.
-  getPlanningResourceCards: ({ from, to }) =>
-    request(`/planning/resource-cards?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+  getPlanningResourceCards: ({ from, to, propertyId }) =>
+    request(`/planning/resource-cards?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}${propertyId ? `&propertyId=${propertyId}` : ''}`),
   // `kind: 'ignition'` ticks the « démarrer » task rather than the session's « préparé »
   // (specs/resources/resource-ignition-task.md §4.3).
   // An outside booking's ignition is addressed by `bookingId` (rule 8).
