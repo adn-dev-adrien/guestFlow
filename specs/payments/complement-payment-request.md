@@ -60,6 +60,7 @@ link and the bank details, and follows that request like any other due.
    stays requestable under rule 1.
 9. **Accounting and invoices are untouched**: a complement paid before arrival is the same receipt as a
    complement paid at check-in, on another date and by another method.
+   > **Sans test** — no accounting or invoice code is touched; the receipt is written by the paid effect of rule 5, which has its test.
 
 **Edge cases:**
 - Complement adjusted by hand (`complementAmountOverride`) → the adjusted amount is asked.
