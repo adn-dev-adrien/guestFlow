@@ -408,7 +408,13 @@ function seedOpenPaymentLink({ reservationId, type, amountCents }) {
   });
 }
 
+/** Cancels the link `seedOpenPaymentLink` loaded: an open link keeps online-payment from being switched off (OPEN_PAYMENT_LINKS), a spec of the plugin-toggles project would then fail. */
+function cancelSeededPaymentLink(linkId) {
+  return withDb((db) => db.prepare("UPDATE payment_links SET status = 'cancelled' WHERE id = ?").run(linkId));
+}
+
 module.exports = {
+  cancelSeededPaymentLink,
   seedVoucherHold,
   seedPromoUse,
   seedOpenPaymentLink,

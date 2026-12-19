@@ -4,7 +4,7 @@
 // complement. The open link is loaded straight into the table (no provider is called), as the ledger spec loads its amounts.
 import { test, expect } from '@playwright/test';
 import { createClient, createProperty, createReservation } from '../../fixtures/apiSeed.js';
-import { seedOpenPaymentLink, seedPerPersonOption } from '../../fixtures/dbSeed.js';
+import { cancelSeededPaymentLink, seedOpenPaymentLink, seedPerPersonOption } from '../../fixtures/dbSeed.js';
 import { FAR_YEAR } from '../../fixtures/farYear.js';
 import { API_TIMEOUT } from '../../clientUrl.js';
 
@@ -22,6 +22,9 @@ const saveButton = (page) => page.getByRole('button', { name: 'Enregistrer', exa
 
 const stored = async (page, id) => (await page.request.get(`/api/reservations/${id}`, { timeout: API_TIMEOUT })).json();
 
+const seededLinks = [];
+test.afterEach(() => { while (seededLinks.length) cancelSeededPaymentLink(seededLinks.pop()); });
+
 for (const [width, height] of [[1280, 900], [390, 844]]) {
   test(`at ${width} px: an option added after the balance was requested goes to the complement, the balance stays`, async ({ page }) => {
     test.setTimeout(60_000);
@@ -34,7 +37,7 @@ for (const [width, height] of [[1280, 900], [390, 844]]) {
     });
     const before = await stored(page, reservation.id);
     expect(before.balanceAmount).toBeGreaterThan(0);
-    seedOpenPaymentLink({ reservationId: reservation.id, type: 'balance', amountCents: Math.round(before.balanceAmount * 100) });
+    seededLinks.push(seedOpenPaymentLink({ reservationId: reservation.id, type: 'balance', amountCents: Math.round(before.balanceAmount * 100) }));
 
     await page.goto(`/reservations/${reservation.id}`);
     await expect(page.getByTestId('ledger')).toBeVisible({ timeout: 15_000 });
