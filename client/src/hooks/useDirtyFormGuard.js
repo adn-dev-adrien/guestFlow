@@ -14,6 +14,9 @@
  *    entry is put back with ITS state and ITS URL (the URL the browser already moved away from is
  *    never kept). Both slots re-check that the form is still dirty before blocking anything.
  *
+ * `staysWithin` (a path prefix, e.g. `/parametres/plugins`): a page whose draft survives moves inside that
+ * zone, so neither slot blocks a destination under it; leaving the zone still asks.
+ *
  * Returns:
  *  - `isDirty: boolean`
  *  - `guardDialogOpen: boolean` — true when navigation has been intercepted
@@ -35,7 +38,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { holdGuardSlot } from '../utils/backGuard';
 
 export default function useDirtyFormGuard({
-  draft, saved, navigate, guardBack = true,
+  draft, saved, navigate, guardBack = true, staysWithin = null,
 }) {
   const isDirty = useMemo(() => {
     try {
@@ -54,17 +57,21 @@ export default function useDirtyFormGuard({
     dirtyRef.current = isDirty;
   }, [isDirty]);
 
+  const inZone = useCallback((pathname) => Boolean(staysWithin)
+    && (pathname === staysWithin || pathname.startsWith(`${staysWithin}/`)), [staysWithin]);
+
   // Sidebar / router-level navigation (clicks): held only while dirty.
   useEffect(() => {
     if (!isDirty) return undefined;
     return holdGuardSlot('__guestflowBeforeNavigate', (targetPath) => {
       // The whole address, query included: two tabs of one page share a pathname (specs/accounting/finance-channels-and-stays.md rule 18).
       if (!dirtyRef.current || !targetPath || targetPath === window.location.pathname + window.location.search) return false;
+      if (inZone(targetPath.split(/[?#]/)[0])) return false;
       pendingNavRef.current = targetPath;
       setGuardDialogOpen(true);
       return true; // signal: navigation blocked
     });
-  }, [isDirty]);
+  }, [isDirty, inZone]);
 
   // Tab close / reload guard.
   useEffect(() => {
@@ -84,12 +91,12 @@ export default function useDirtyFormGuard({
     if (!isDirty || !guardBack) return undefined;
     const keep = { state: window.history.state, url: window.location.href };
     return holdGuardSlot('__guestflowBeforeBack', () => {
-      if (!dirtyRef.current || leavingRef.current) return null;
+      if (!dirtyRef.current || leavingRef.current || inZone(window.location.pathname)) return null;
       pendingNavRef.current = null;
       setGuardDialogOpen(true);
       return keep;
     });
-  }, [isDirty, guardBack]);
+  }, [isDirty, guardBack, inZone]);
 
   const openGuard = useCallback(() => setGuardDialogOpen(true), []);
 

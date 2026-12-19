@@ -77,7 +77,7 @@ grouped by theme. Installing a plugin opens that place.
 
 13. **One Save for the page.** The action bar's Save writes every plugin page that holds a draft, in the list
     order, and stops on the first refusal, which opens its plugin page. Cancel drops every draft. Opening another
-    plugin keeps the draft of the one left. Leaving the Plugins page with a draft asks, as every settings page does.
+    plugin keeps the draft of the one left. Leaving the Plugins page with a draft asks, as every settings page does; moving inside it (a line of the list, the browser « Retour » between the list and a plugin, or between two plugins) never asks (`staysWithin` of `useDirtyFormGuard`).
 14. **An action applied at once says so.** Buttons that act without Save (connect or disconnect Google, create or
     regenerate a secret, test a mailbox, push to Google, the switch « Actif ») are unchanged; a section whose
     every control acts at once carries the caption « Appliqué immédiatement ».

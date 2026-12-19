@@ -85,7 +85,7 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
   const { showSuccess } = useToast();
   const manageable = Boolean(user && user.pluginsManageable);
   const adding = pluginId === ADD && manageable;
-  const form = useSettingsForm({ groups: [], navigate });
+  const form = useSettingsForm({ groups: [], navigate, staysWithin: PLUGINS });
   const { setExternalDirty } = form;
   const [plugins, setPlugins] = useState(null);
   const [status, setStatus] = useState(null);

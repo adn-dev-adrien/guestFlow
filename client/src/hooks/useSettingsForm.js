@@ -8,6 +8,7 @@
  * Params:
  *   groups:   string[]  — the payload groups the page edits (e.g. ['company', 'quote'])
  *   navigate: function  — react-router navigate, for the dirty-form guard
+ *   staysWithin?: string — a path prefix inside which moves keep the draft and never ask (useDirtyFormGuard)
  *
  * Returns:
  *   loading, loadError, saving, errors, updatedAtLabel, draft, saved
@@ -92,7 +93,7 @@ function buildPayload(draft, saved, groups) {
   return payload;
 }
 
-export default function useSettingsForm({ groups, navigate }) {
+export default function useSettingsForm({ groups, navigate, staysWithin }) {
   const { showSuccess, showError } = useToast();
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -124,6 +125,7 @@ export default function useSettingsForm({ groups, navigate }) {
     draft: { ...draft, externalDirty },
     saved: { ...saved, externalDirty: false },
     navigate,
+    staysWithin,
   });
 
   const setField = useCallback((group, key, value) => {
