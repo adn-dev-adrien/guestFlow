@@ -11,6 +11,7 @@
  *
  * Returns:
  *   loading, loadError, saving, errors, updatedAtLabel, draft, saved
+ *   derived — what the server works out of the saved values (`GET /api/settings` › `derived`), read-only captions
  *   isDirty, guardDialogOpen, dismissGuard, confirmLeave  — from useDirtyFormGuard
  *   setField(group, key, value)  — edits the draft and clears the field's server error
  *   save({ afterSettings })      — PUT the changed fields; `afterSettings` runs extra writes (cards
@@ -101,6 +102,7 @@ export default function useSettingsForm({ groups, navigate }) {
   const [saved, setSaved] = useState(() => pickGroups(null, groups));
   const [draft, setDraft] = useState(() => pickGroups(null, groups));
   const [updatedAtLabel, setUpdatedAtLabel] = useState(null);
+  const [derived, setDerived] = useState({});
   // Extra dirtiness reported by a card that saves through its own endpoint (Neat).
   const [externalDirty, setExternalDirty] = useState(false);
 
@@ -114,6 +116,7 @@ export default function useSettingsForm({ groups, navigate }) {
         setSaved(shaped);
         setDraft(shaped);
         setUpdatedAtLabel(data && data.updatedAtLabel);
+        setDerived((data && data.derived) || {});
       })
       .catch(() => { if (mounted) setLoadError(true); })
       .finally(() => { if (mounted) setLoading(false); });
@@ -159,6 +162,7 @@ export default function useSettingsForm({ groups, navigate }) {
         setSaved(shaped);
         setDraft(shaped);
         setUpdatedAtLabel(updated && updated.updatedAtLabel);
+        setDerived((updated && updated.derived) || {});
       }
       if (afterSettings) await afterSettings();
       showSuccess('Paramètres enregistrés.');
@@ -187,7 +191,7 @@ export default function useSettingsForm({ groups, navigate }) {
   }, []);
 
   return {
-    loading, loadError, saving, errors, updatedAtLabel, draft, saved,
+    loading, loadError, saving, errors, updatedAtLabel, draft, saved, derived,
     isDirty: guard.isDirty,
     guardDialogOpen: guard.guardDialogOpen,
     dismissGuard: guard.dismissGuard,

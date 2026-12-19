@@ -77,6 +77,7 @@ export default function EmailSettingsPage() {
         values={form.draft.emails}
         errors={form.errors}
         onChange={(key, value) => form.setField('emails', key, value)}
+        derivedReviewUrl={form.derived.googleReviewUrl}
         disabled={disabled}
       />
       <SettingsNotificationsSection

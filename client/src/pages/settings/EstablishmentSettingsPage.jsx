@@ -76,6 +76,7 @@ export default function EstablishmentSettingsPage() {
         onUploadLogoDark={handleUploadLogoDark}
         onDeleteLogoDark={handleDeleteLogoDark}
         logoDarkVersion={logoDarkVersion}
+        derived={form.derived}
         disabled={disabled}
       />
       <SettingsArrivalSection

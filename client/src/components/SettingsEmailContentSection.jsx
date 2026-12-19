@@ -9,6 +9,7 @@
  *
  * Props:
  *   values:   { googleReviewUrl, socialLinks, socialNetworks }
+ *   derivedReviewUrl: the link the server builds from the Google identifier when the field is empty
  *   onChange: (key, value) => void
  *   disabled: boolean
  *   errors:   { [column]: string } — server validation messages
@@ -23,6 +24,7 @@ import SocialLinksField from './SocialLinksField';
 export default function SettingsEmailContentSection({
   values = {},
   onChange,
+  derivedReviewUrl = '',
   disabled = false,
   errors = {},
 }) {
@@ -42,7 +44,9 @@ export default function SettingsEmailContentSection({
             label="Lien d'avis Google"
             value={values.googleReviewUrl || ''}
             onChange={(v) => onChange('googleReviewUrl', v)}
-            helperText="Proposé dans le mail de remerciement (J+1)."
+            helperText={!values.googleReviewUrl && derivedReviewUrl
+              ? `Proposé dans le mail de remerciement (J+1). Vide : lien construit de l’identifiant Google, ${derivedReviewUrl}`
+              : 'Proposé dans le mail de remerciement (J+1).'}
             error={errors.googleReviewUrl}
             disabled={disabled}
           />

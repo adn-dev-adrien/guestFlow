@@ -10,6 +10,7 @@
  */
 
 const { ADDED_GUESTS_TAX_LABEL } = require('../../../shared/platformPaidGuests');
+const { bankAccountHolderOf } = require('../../settings/utils/settingsDerived');
 const propertyArticle = require('../../catalogue/utils/propertyArticle');
 const { pendingFactsOf } = require('../../catalogue/utils/propertyFacts');
 const { formatDateLong, formatTimeShort } = require('../../../shared/dateFr');
@@ -578,7 +579,7 @@ function buildContext({ reservation, client, property, options = [], resources =
       // The bank-transfer block (rules 12-13): IBAN, BIC, account holder and the reference of this payment; empty without an IBAN.
       bankIban,
       bankBic: safeStr(settings.companyBic).trim(),
-      bankAccountName: safeStr(settings.companyBankName).trim(),
+      bankAccountName: bankAccountHolderOf(settings),
       transferReference: bankTransfer && referenceNumber ? buildReference(referenceNumber, offersInstallments ? 'INTEGRAL' : defaultSuffix) : '',
       ...quoteOfferVars,
       // specs/payments/deposit-blocks-the-dates.md rule 11 — what THIS request asks the guest to pay: the
