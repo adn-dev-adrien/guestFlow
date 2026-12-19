@@ -10,6 +10,7 @@ import { useNavigate } from 'react-router';
 import { settingsApi } from '../../services/settingsApi';
 import { setFavicon } from '../../utils/setFavicon';
 import useSettingsForm from '../../hooks/useSettingsForm';
+import { usePlugin } from '../../hooks/usePlugins';
 import SettingsFormPage from '../../components/SettingsFormPage';
 import SettingsCompanySection from '../../components/SettingsCompanySection';
 import SettingsArrivalSection from '../../components/SettingsArrivalSection';
@@ -21,6 +22,8 @@ export default function EstablishmentSettingsPage() {
   const navigate = useNavigate();
   const form = useSettingsForm({ groups: ['company', 'quote', 'booking', 'directPayment'], navigate });
   const disabled = form.loading || form.saving;
+  // specs/settings/settings-fewer-fields.md rule 4 — only the website-booking plugin reads the general horizon.
+  const websiteBookingOn = usePlugin('website-booking');
   // Rule 18 (R25-C4) — a new file of the same format keeps the same path: the preview asks for the new bytes.
   const [logoVersion, setLogoVersion] = useState('');
   const [logoDarkVersion, setLogoDarkVersion] = useState('');
@@ -96,12 +99,14 @@ export default function EstablishmentSettingsPage() {
         depositRule={form.derived.depositRule && form.derived.depositRule.general}
         disabled={disabled}
       />
-      <SettingsBookingSection
-        values={form.draft.booking}
-        errors={form.errors}
-        onChange={(key, value) => form.setField('booking', key, value)}
-        disabled={disabled}
-      />
+      {websiteBookingOn && (
+        <SettingsBookingSection
+          values={form.draft.booking}
+          errors={form.errors}
+          onChange={(key, value) => form.setField('booking', key, value)}
+          disabled={disabled}
+        />
+      )}
     </SettingsFormPage>
   );
 }

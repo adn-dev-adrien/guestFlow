@@ -126,12 +126,25 @@ application can work out is asked.
 
 ## Implementation status (2026-12-19)
 
-Done: 1, 2, 6, 7, 8, 9 (general, property, platforms; privatization left), 10, 11, 12 (client wording), 13, 14, 15 (derived values and captions), 16, 17, 18, 19, 20, 22, 23, 24 for the columns `properties.hasWifi`, `cleaningIncluded`, `towelsProvided`, `bedLinenProvided`, `resources.minimumUsageMinutes` and for the columns
-`app_settings.poolSeasonStart/End`, `properties.hasFilterCoffeeMaker`, `resources.hourlyDegressiveTiers` and the plugin
-settings `fullResendHour`, `estatePosition`, `arrivalName`, `arrivalPosition`, `arrivalGooglePlaceId`, 21 for the resend hour only.
+Done: 1, 2, 6, 7, 8, 9 (general, property, platforms), 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 23, 24, and 21 for the resend hour only.
+Rule 4 is done for the display of the general horizon only: the card sits in Établissement and is asked only while the
+website-booking plugin is active.
 
-Not done, to follow: 3, 4, 5, 21 (« Séjour le plus long » from the tariff rules). `GET /api/settings` carries `derived` with `companyTva`, `bankAccountHolder`, `googleReviewUrl`;
-`depositRule` comes with rule 9.
+Left, with the reason:
+- **3 — « Adresses »**: the card spans three stores written by three different saves (the public URL, the guest application
+  address of the plugin, the public site address of the terms), and the gift-voucher page and link base would need an
+  override model with its own migration; not started.
+- **4 — one horizon with overrides**: `resources.bookingHorizonMonths` is a NOT NULL column defaulting to 3 and the Google
+  horizon is in days (365): making both follow the general months without changing a stored figure needs a column rebuild and a
+  migration writing today's effective value; judged risky, not started.
+- **5 — one bank account**: the account of the payment links is not a setting but the Qonto connection made by « Connecter le
+  prestataire » (an API call with phone, site and description); writing it from the reconciliation field would reconnect
+  Qonto. Left as is.
+- **9 — privatization line**: the percentage sits in the generic plugin settings route, which carries no derived value.
+- **21 — « Séjour le plus long »**: its default would move from 14 nights to the largest `maxNights` of the tariff rules for
+  every install that never stored it, changing the feed; needs the same write-back migration as rule 4.
+
+`GET /api/settings` carries `derived` with `companyTva`, `bankAccountHolder`, `googleReviewUrl` and `depositRule`.
 
 ## 4. Architecture
 
@@ -156,7 +169,7 @@ Not done, to follow: 3, 4, 5, 21 (« Séjour le plus long » from the tariff rul
 | Layer | File | Responsibility |
 |---|---|---|
 | Components | `client/src/components/SettingsCompanySection.jsx` | Rules 13, 14 |
-| Components | `client/src/components/SettingsEmailContentSection.jsx`, `client/src/components/SettingsArrivalSection.jsx` | Rules 6, 15 |
+| Components | `client/src/components/SettingsEmailContentSection.jsx`, `client/src/components/SettingsArrivalSection.jsx`, `client/src/plugins/guest-app/SettingsGuestPlaceSection.jsx` | Rules 6, 15 |
 | Components | `client/src/components/property/PropertyStayTab.jsx`, `client/src/components/property/PropertyGeneralTab.jsx` | Rules 16, 17 |
 | Components | `client/src/components/OnboardingEmailsStep.jsx`, `client/src/pages/OnboardingPage.jsx` | Rules 1, 2 |
 | Pages | `client/src/pages/settings/SystemSettingsPage.jsx` | Card « Adresses » (rule 3) |
@@ -184,10 +197,10 @@ du SIRET »), never as a disabled input. Phone: the card « Adresses » stacks i
 
 ## 7. Test plan
 
-- **Server (written: `settings-derived` 8, `settings-fewer-fields-migration` 9, `outside-vat-setting-migration` 5, `property-article-certain` 2, `campaign-defaults` 2):** VAT number from SIRET (valid, invalid, foreign number kept); review link; account holder fallback;
+- **Server (written: `settings-derived` 8, `settings-fewer-fields-migration` 9, `outside-vat-setting-migration` 5, `property-article-certain` 2, `campaign-defaults` 2, `platform-starting-rules` 4, `deposit-rule-lines` 5):** VAT number from SIRET (valid, invalid, foreign number kept); review link; account holder fallback;
   Wi-Fi from the network name; article certainty; outside-stay VAT without the plugin setting and the migration's
   refusal; default VAT of a new campaign under each regime; longest stay from the tariff rules.
-- **Client (written: `ReconciliationSettingsCard.fixed-fee-euros` 2, `PropertyGeneralTab.article-certain` 2, `CampaignEditor.vat-default` 2, assistant and settings tests adapted):** each removed field is absent, each caption present; assistant asks the phone once.
+- **Client (written: `SettingsGuestPlaceSection.card` 3, `PlatformsSettingsPage.deposit-rule` 1, `EstablishmentSettingsPage.booking-horizon` 2, `ReconciliationSettingsCard.fixed-fee-euros` 2, `PropertyGeneralTab.article-certain` 2, `CampaignEditor.vat-default` 2, assistant and settings tests adapted):** each removed field is absent, each caption present; assistant asks the phone once.
 - **E2E:** the start assistant; a quote PDF prints the computed VAT number.
 - **Manual:** Chromium and WebKit at 1280, 900 and 390 px on a copy of real data; a quote PDF compared before and after.
 
