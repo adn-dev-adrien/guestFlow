@@ -441,6 +441,12 @@ const server = serverHandle.listen(...listenArgs, () => {
     }
   } catch { /* no payment_links table: nothing to report */ }
 
+  // specs/gift-vouchers/unpaid-quote-releases-voucher-and-code.md rule 6 — once, the plugins registered: the holds of quotes a transfer converted are redeemed.
+  try {
+    require('./migrations/steps/prepaidHoldRepair').run(db);
+  } catch (err) {
+    logErrorMarker(`Prepaid hold repair failed: ${err.message}`);
+  }
   // Start scheduled tasks (like iCal auto-sync)
   startScheduledTasks();
   pluginLoader.startJobs();
