@@ -118,7 +118,7 @@ None. `payment_links.type = 'complement'` and `reservations.complementPaid*` exi
 ## 6. UI / UX
 
 Mock-up: `docs/specs/2026-12-19-payment-followups.html`. The request action sits on the complement row,
-where the balance row has its own. On a phone the action goes under the amount, full width, 44 px high.
+where the balance row has its own, in the same text-link style (44 px high), under the amount on a phone.
 Rule 7's dialog is full screen on a phone.
 
 ## 7. Test plan
