@@ -276,13 +276,13 @@ function buildModel(database) {
 
   // specs/payments/reservation-payment-ledger.md rule 29 (§9 Q3) — the fiche changed the amount an open link
   // bills: the link is abandoned at once, with the remote-deactivation marker so the poll deactivates
-  // it at the provider (rule 8) and books it if the guest paid it anyway (rule 31).
+  // it at the provider (rule 8) and books it if the guest paid it anyway (rule 31). A guest order's basket link bills its own lines, never an amount of the fiche: it stays.
   function retireForAmountChange(reservationId, type, newAmountCents, installmentId = null) {
     // The links of the devis converted into the stay keep the devis id: they retire with the stay's.
     const owners = require('../../clients/utils/deletionGuard').withConvertedDevis(database, [Number(reservationId)]);
     const open = installmentId == null
       ? owners.flatMap((owner) => database.prepare(
-        `SELECT ${SELECT_COLS} FROM payment_links WHERE reservationId = ? AND type = ? AND status = 'open' ORDER BY id`
+        `SELECT ${SELECT_COLS} FROM payment_links WHERE reservationId = ? AND type = ? AND status = 'open' AND basketJson IS NULL ORDER BY id`
       ).all(owner, String(type)))
       : database.prepare(
         `SELECT ${SELECT_COLS} FROM payment_links WHERE reservationId = ? AND type = ? AND installmentId = ? AND status = 'open' ORDER BY id`
