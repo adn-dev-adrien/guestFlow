@@ -1,6 +1,6 @@
 // specs/plugins/plugins-list-detail.md rules 3, 8, 9 and §4.3 — the server groups, orders and routes the plugins: every shipped
-// manifest names one of the four themes, GET /api/plugins comes sorted by theme then name, `setup.path` and `settingsPath` say
-// where a plugin is set up,.
+// manifest names one of the four themes, GET /api/plugins comes sorted by theme then name, `settingsPath` says
+// where a plugin is set up.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -62,15 +62,13 @@ test('rule 8: a plugin with a page of its own links to it; the others open their
   Object.entries(OWN_SETTINGS_PAGES).forEach(([id, path]) => {
     if (!list[id]) return;
     assert.equal(list[id].settingsPath, path, id);
-    assert.equal(list[id].setup.path, path, id);
   });
   ['booking-intake', 'neat', 'google-calendar', 'guest-app'].forEach((id) => {
     if (!list[id]) return;
     assert.equal(list[id].settingsPath, null, id);
-    assert.equal(list[id].setup.path, pluginPagePath(id), id);
     assert.equal(PLUGIN_SETTINGS_PLACES[id], pluginPagePath(id));
   });
-  if (list['stay-invoices']) assert.deepEqual([list['stay-invoices'].settingsPath, list['stay-invoices'].setup.path], [null, null]);
+  if (list['stay-invoices']) assert.equal(list['stay-invoices'].settingsPath, null);
 });
 
 test('rule 9: a surface that names a route is a link, and each one is a line of its manifest', () => {

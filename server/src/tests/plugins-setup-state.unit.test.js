@@ -50,26 +50,23 @@ test('rule 25: every catalogued plugin has a declared settings place (or none, s
   });
 });
 
-test('rule 25: « Actif · à connecter » + « Configurer » while the plugin lacks something, « Réglages » once set up', { skip: skipWithout(['google-calendar']) }, () => {
+test('rule 25: « Actif · à connecter » while the plugin lacks something, « Actif » once set up', { skip: skipWithout(['google-calendar']) }, () => {
   let connected = false;
   const records = { 'google-calendar': { setupStatus: () => (connected ? null : 'à connecter') } };
   const ctrl = controllerWith({ 'google-calendar': { enabled: 1 } }, records);
   let card = ctrl.views().find((p) => p.id === 'google-calendar');
-  assert.deepEqual(card.setup, {
-    needed: true, label: 'Actif · à connecter', missing: 'à connecter', path: '/parametres/plugins/google-calendar', action: 'Configurer',
-  });
+  assert.deepEqual(card.setup, { needed: true, label: 'Actif · à connecter', missing: 'à connecter' });
   connected = true;
   card = ctrl.views().find((p) => p.id === 'google-calendar');
-  assert.deepEqual(card.setup, { needed: false, label: 'Actif', path: '/parametres/plugins/google-calendar', action: 'Réglages' });
+  assert.deepEqual(card.setup, { needed: false, label: 'Actif' });
 });
 
-test('rules 25 + 32: an inactive plugin offers no settings action; the SAS opens its « Facturables » tab', { skip: skipWithout(['neat', 'sas']) }, () => {
+test('rules 25 + 32: an inactive plugin asks for nothing; an active one with nothing missing reads « Actif »', { skip: skipWithout(['neat', 'sas']) }, () => {
   const ctrl = controllerWith({ neat: { enabled: 0 }, sas: { enabled: 1 } }, { neat: { setupStatus: () => 'identifiants manquants' } });
   const views = ctrl.views();
-  assert.equal(views.find((p) => p.id === 'neat').setup.action, null);
   assert.equal(views.find((p) => p.id === 'neat').setup.needed, false);
   // 2026-10-27 audit — the SAS card used to have no button at all and read as empty.
-  assert.deepEqual(views.find((p) => p.id === 'sas').setup, { needed: false, label: 'Actif', path: '/parametres/options-ressources?tab=sas', action: 'Réglages' });
+  assert.deepEqual(views.find((p) => p.id === 'sas').setup, { needed: false, label: 'Actif' });
 });
 
 test('rule 25: a check that throws reads as nothing missing, never as a broken page', () => {
