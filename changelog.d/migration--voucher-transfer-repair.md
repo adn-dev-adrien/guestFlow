@@ -1,0 +1,1 @@
+- A quote converted by a bank transfer before the transfer path settled its gift voucher hold gets the hold redeemed (or released) once at boot (marker prepaid-hold-repair:v1).

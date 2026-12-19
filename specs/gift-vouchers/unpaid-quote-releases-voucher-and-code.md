@@ -63,6 +63,12 @@ the operator's click, and a late payment can neither use a voucher twice nor exc
 7. **What does not change**: a quote deleted or replaced still gives everything back at once; the 15-minute
    hold of a « Mon bain » use; the 7-day purge of unpaid voucher orders.
 
+**Implementation readings (2026-12-19).**
+- Rule 3, the gap: a payment short of the quote is booked by the existing amount-changed path (`bookPaidAfterAmountChange`): the gap rides on the solde and the operator's « payé un autre montant » notification carries it. The dedicated home line « bon cadeau déjà réutilisé, X € restent dus » is not built.
+- Rule 3, a promo code gone: the quote is repriced without its discount (`devisQuoteModel.settleGonePromo`) at conversion and when « Payer » is opened (rule 4).
+- Rule 5: a transfer is accepted at the price less the held voucher, or at the whole price (the hold then goes back to the voucher); the amount the receipt takes is what the transfer covers. The installments choice is left alone: no voucher is held again for it.
+- The automatic bank-credit pass (`decide`) does not take a voucher again; the manual « Confirmer » does.
+
 **Edge cases:**
 - The voucher was cancelled or expired meanwhile → treated as « gone » (rule 3, second branch).
 - The voucher's balance is lower than at the quote → held again for the lower balance; the gap is due.
@@ -86,7 +92,8 @@ the operator's click, and a late payment can neither use a voucher twice nor exc
 | `models/` | `server/src/domains/devis/models/devisConversionModel.js` | T | At conversion: takes the code and the voucher again or reprices without them (rule 3) |
 | `utils/` | `server/src/domains/devis/utils/devisPaymentConfirmation.js` | T | The transfer and manual confirmations settle the prepaid money (rule 5) |
 | `utils/` | `server/src/domains/finance/utils/prepaidReceipts.js` | T | `settleAtConversion` usable outside the paid-link path |
-| `migrations/` | `server/src/migrations/` | C | Rule 6 repair |
+| migration | `server/src/migrations/steps/prepaidHoldRepair.js` | C | Rule 6 repair, run once from `server/src/index.js` once the plugins are registered (it needs the live voucher and promo sources) |
+| port | `server/src/domains/payments/ports/finance.js`, `server/src/domains/payments/ports/devis.js` | T | `reclaimPrepaid`, `settleGonePromo` for the paid-link and public « Payer » paths |
 
 SDK: the prepaid-source and promo contracts gain the late-conversion answer → fragment
 `versions.d/sdk--…`, plus one per plugin touched. The plugins write the core data through SDK services only.

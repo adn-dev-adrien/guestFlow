@@ -83,7 +83,8 @@ link and the bank details, and follows that request like any other due.
 | `utils/` | `server/src/domains/reservations/utils/reservationLedger.js` | T | `canRequest` and the request state on the complement row |
 | `controllers/` | `server/src/domains/reservations/controllers/reservationsUpdateController.js` | T | Save preview: says when rule 7's question applies, with both amounts; applies the choice |
 | `utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | The `complement_request` template, French and English |
-| `migrations/` | `server/src/migrations/` | C | Seeds the new template on the existing instance |
+| `models/` | `server/src/domains/emails/models/defaultEmailTemplatesSeed.js` | T | Seeds the new template on the existing instance at boot (no separate migration: the seed inserts every missing default) |
+| `utils/` | `server/src/domains/reservations/utils/balanceRaiseChoice.js` | C | Rule 7: when a save raises a requested balance, and routing of the lines it adds to the complement |
 
 No new route, no schema change: `POST /api/reservations/:id/payment-links` and
 `POST /api/reservations/:id/payment-emails` take the new type.
@@ -95,6 +96,11 @@ No new route, no schema change: `POST /api/reservations/:id/payment-links` and
 | `components/` | `client/src/components/reservation/FinanceSection.jsx` | T | Renders the row's request action and state from the ledger payload |
 | `pages/` | `client/src/pages/reservation/useFicheSave.js` | T | Shows rule 7's question when the server says so, sends the choice |
 | `constants/` | `client/src/constants/emailNames.js` | T | Name of the new mail |
+
+**Implementation readings (2026-12-19).**
+- Rule 1: the row offers the request through `detail.request` (the guest's e-mail is not checked in the ledger: the send answers « Le client n'a pas d'adresse email »); platform stays stay refused (payment-link-lifecycle rule 57), and so do a complement collected at check-out, a zero or paid complement and a devis.
+- Rule 6: the state line is the link's own (« Lien envoyé le … », lapsed, paid); « Demandé le » is not a separate wording.
+- Rule 7: the save answers `409 BALANCE_RAISE_CHOICE` (amounts in cents); the fiche saves again with `balanceRaiseChoice: 'complement' | 'balance'`. Asked only while an open balance or full link exists on an unpaid balance (an e-mail sent without a link does not count). « Ajouter au complément » routes the lines with no stored counterpart; a quantity raised on an existing line stays on the balance.
 
 **Component reuse declaration:**
 

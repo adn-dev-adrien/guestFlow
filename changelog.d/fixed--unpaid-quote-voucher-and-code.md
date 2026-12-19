@@ -1,0 +1,1 @@
+- **Unpaid quote releases its voucher and code** (spec `unpaid-quote-releases-voucher-and-code.md`). A quote paid by transfer or late settles its gift voucher hold or promo use; a lapsed voucher or code is taken again or the quote priced without it; holds lapse after 72 h and can be released by hand; a late confirmation never exceeds the code's maximum uses.

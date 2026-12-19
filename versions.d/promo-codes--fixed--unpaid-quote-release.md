@@ -1,0 +1,2 @@
+- Un code retenu par un devis non réglé est libéré après 72 h, ou à la main depuis la liste des utilisations.
+- Une confirmation tardive ne dépasse plus le nombre maximal d'utilisations.

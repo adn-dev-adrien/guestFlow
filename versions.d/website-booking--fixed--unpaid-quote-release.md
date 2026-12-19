@@ -1,0 +1,1 @@
+- Un devis non réglé depuis plus de 72 h ne retient plus le code promotionnel.
