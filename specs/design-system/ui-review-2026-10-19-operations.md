@@ -148,7 +148,9 @@ guessing; and the quote the guest receives looks like the house that sends it.
 16. **A usable property filter on a phone.** With three logements or fewer the filter is a segmented
     control « Tous | Gite | Aventura lodge », full width on a phone; with more, a select that takes the
     full width on a phone. « Tous » is the all-logements calendar, a logement opens its own calendar
-    (unchanged).
+    (unchanged). *Amended 2026-12-19 — `specs/planning/planning-two-views.md` rule 4: on a phone the
+    property filter is an icon in the action bar (at least 44 × 44 px) that opens a menu of « Tous les
+    logements » and each logement, shared by both views of the Planning; the page never scrolls sideways.*
 
 ### Quote PDF (proposal 22)
 

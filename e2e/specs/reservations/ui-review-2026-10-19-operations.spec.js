@@ -1,15 +1,17 @@
 // @ts-check
 // specs/design-system/ui-review-2026-10-19-operations.md rules 11, 12 and 16 — against the real app: the fiche keeps
-// its total on screen below 1200 px and opens the summary in a sheet; the calendar filter is usable on
-// a phone.
+// its total on screen below 1200 px and opens the summary in a sheet; the property filter is an icon with a
+// menu on a phone.
 import { test, expect } from '@playwright/test';
 import { createClient, createProperty, createReservation } from '../../fixtures/apiSeed.js';
 import { FAR_YEAR } from '../../fixtures/farYear.js';
 
 let reservationId;
+let propertyId;
 
 test.beforeAll(async () => {
   const property = await createProperty({ name: 'E2E barre de total' });
+  propertyId = property.id;
   const client = await createClient({ firstName: 'Cobalt', lastName: 'Sierra' });
   const reservation = await createReservation({
     propertyId: property.id, clientId: client.id, startDate: `${FAR_YEAR}-08-07`, endDate: `${FAR_YEAR}-08-13`,
@@ -42,12 +44,17 @@ test('rule 11 — at 1280 px there is no bar: the summary column is sticky', asy
   await expect(page.getByTestId('sticky-total-bar')).toHaveCount(0);
 });
 
-test('rule 16 — at 390 px the calendar filter takes the full width', async ({ page }) => {
+test('rule 16 — at 390 px the property filter is an icon of the bar that opens a menu of the logements', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 860 });
   await page.goto('/planning?vue=occupation');
-  const filter = page.getByLabel('Logement').filter({ visible: true }).first();
+  const filter = page.getByRole('button', { name: /^Logement : / });
   await expect(filter).toBeVisible({ timeout: 15_000 });
-  // The control is replaced once the logements arrive (segments ↔ select): measure until it settles.
-  await expect.poll(async () => ((await filter.boundingBox()) || { width: 0 }).width, { timeout: 10_000 }).toBeGreaterThan(300);
+  const box = await filter.boundingBox();
+  expect(box && box.width).toBeGreaterThanOrEqual(44);
+  expect(box && box.height).toBeGreaterThanOrEqual(44);
+  await filter.click();
+  await expect(page.getByRole('menuitem', { name: 'Tous les logements' })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'E2E barre de total' }).click();
+  await expect(page).toHaveURL(new RegExp(`logement=${propertyId}(&|$)`));
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
