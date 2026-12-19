@@ -20,7 +20,7 @@
  * specs/plugins/plugins-phase-0-foundation.md rule 33: a successful uninstall says so in a toast whose « Voir »
  * opens « Ajouter un plugin » on that plugin.
  *
- * Props (tests only): onReload — what « reload » means (default: window.location.reload);
+ * Props (tests only): onReload(to?) — what « reload » means (default: window.location.assign(to), or reload without `to`);
  * pollMs — the restart poll interval; restartTimeoutMs — how long before the wait says it is long.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -60,7 +60,7 @@ const RESTART_POLL_MS = 1500;
 const RESTART_TIMEOUT_MS = 90_000;
 const PLUGINS = '/parametres/plugins';
 const ADD = 'ajouter';
-const reloadPage = () => window.location.reload();
+const reloadPage = (to) => (to ? window.location.assign(to) : window.location.reload());
 const startTime = () => settingsApi.getRuntimeVersion().then((v) => v.startedAt).catch(() => null);
 
 /** The contributions of the slot `settings.integrations`, by plugin, each in its `order`. */
@@ -156,7 +156,7 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
       const back = restarting.startedAt
         ? Boolean(now) && now !== restarting.startedAt
         : Boolean(now) && (sawDown || restarting.retried);
-      if (back) { onReload(); return; }
+      if (back) { onReload(restarting.to); return; }
       if (Date.now() - since > restartTimeoutMs) { setRestartLate(true); return; }
       setTimeout(tick, pollMs);
     };
@@ -171,12 +171,14 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
     try {
       const startedAt = action === 'update' || action === 'rollback' ? await startTime() : null;
       const result = await run(action, plugin.id, options);
+      // Rule 15 — an installed plugin is landed on, whether the install reloads the page or restarts the server.
+      const to = action === 'install' ? `${PLUGINS}/${plugin.id}` : undefined;
       if (result && result.restarting) {
         setDialogId(null);
-        setRestarting({ startedAt });
+        setRestarting({ startedAt, to });
         return;
       }
-      if (result && result.reload) { onReload(); return; }
+      if (result && result.reload) { onReload(to); return; }
       await Promise.all([load(), refresh()]);
       if (action === 'install') navigate(`${PLUGINS}/${plugin.id}`);
       if (action === 'uninstall') {

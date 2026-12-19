@@ -86,7 +86,7 @@ grouped by theme. Installing a plugin opens that place.
 
 15. **« Ajouter un plugin »** (button above the list) opens `/parametres/plugins/ajouter`: the available plugins as
     the current cards, with the search. « Installer » then opens the page of the installed plugin, where « À
-    faire » says what is left. The button and that route exist only where the administrator manages the plugins
+    faire » says what is left — also when the install reloads the application or restarts the server (the reload goes to that page). The button and that route exist only where the administrator manages the plugins
     (`user.pluginsManageable`); on a managed space the list and the plugin pages remain, without the switch, the
     ⋯ menu, the update chip or « Ajouter un plugin ».
 
