@@ -100,7 +100,7 @@ function buildDevisConversion(ctx) {
   // `options.allowConflict` is for the paid-link path only: the money is already in, so the stay is
   // created anyway and the caller flags the clash (specs/devis/devis-accept-to-reservation.md rules 9 and 10).
   // `options.paidLinkType` names the link whose payment converts (convertedSchedule).
-  function convertToReservation(id, options = {}) {
+  function convertOnce(id, options) {
     const numId = Number(id);
     // Unpaid-quote spec rule 3 — a quote whose promo use was given back and whose code is exhausted since converts at the price without the discount (the gap is due on the fiche).
     ctx.settleGonePromo(numId);
@@ -204,6 +204,21 @@ function buildDevisConversion(ctx) {
     const stayNumber = (database.prepare('SELECT reservationNumber FROM read_reservations WHERE id = ?').get(reservationId) || {}).reservationNumber;
     require('../../pricing/utils/promoCodes').confirm(`lodging:${numId}`, { label: `Réservation ${stayNumber || reservationId}`, path: `/reservations/${reservationId}` });
     return { ok: true, data: { success: true, reservationId } };
+  }
+
+  // A conversion that fails gives back the re-pricing it began with (`settleGonePromo`): the quote stays as the guest was shown it.
+  function convertToReservation(id, options = {}) {
+    const refusal = { current: null };
+    try {
+      return database.transaction(() => {
+        const result = convertOnce(id, options);
+        if (result.error) { refusal.current = result; throw new Error('conversion refused'); }
+        return result;
+      })();
+    } catch (err) {
+      if (refusal.current) return refusal.current;
+      throw err;
+    }
   }
 
   // specs/payments/payment-link-lifecycle.md rules 46 and 55, readings of 2026-11-01 (audit R11-2, review of #915) — the devis
