@@ -4,6 +4,7 @@ import { lazy } from 'react';
 export default {
   id: 'google-vacation-rentals',
   contributes: {
+    'property.platforms': [{ key: 'google-vacation-rentals', order: 40, Component: lazy(() => import('./PropertyIdentifierField')) }],
     'settings.integrations': [{
       key: 'google-vacation-rentals',
       order: 70,

@@ -4,8 +4,9 @@
   "version": "1.0.10",
   "description": "Envoie à Google les prix du site et les disponibilités de chaque logement.",
   "icon": "travel-explore",
+  "group": "sales-channels",
   "surfaces": [
-    "Intégrations › Google Vacation Rentals"
+    "Paramètres › Plugins › Google Vacation Rentals"
   ],
   "requires": [
     {

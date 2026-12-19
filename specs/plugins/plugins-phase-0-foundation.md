@@ -10,7 +10,9 @@
 | **Parent study** | [`docs/rapports/plugins-inventory.md`](../../docs/rapports/plugins-inventory.md) — decisions D1–D6, phasing §12 |
 | **Summary for review** | [`docs/specs/2026-09-28-plugins-phase-0-foundation.html`](../../docs/specs/2026-09-28-plugins-phase-0-foundation.html) · rule 33: [`docs/specs/2026-12-04-plugin-uninstall-visible.html`](../../docs/specs/2026-12-04-plugin-uninstall-visible.html) |
 
-> **Reviewed 2026-11-26 (spec reorganization).** Rules 1–2: catalogue now 18 plugins, described by manifests; rules 26–27 already retired by `specs/plugins/integrations-tab-per-plugin.md`. Still governs: plugin states, install/activate/deactivate/uninstall refusals, what hides when inactive, the Plugins page, the bare-install E2E.
+> **Reviewed 2026-11-26 (spec reorganization).** Rules 1–2: catalogue now 18 plugins, described by manifests; rules 26–27 already retired by `specs/plugins/plugins-list-detail.md`.
+
+> **Amended 2026-12-19 (`specs/plugins/plugins-list-detail.md`).** The Plugins page is one page in list and detail (`/parametres/plugins`, `/parametres/plugins/<id>`, `/parametres/plugins/ajouter`): installed plugins grouped by theme, one page per plugin, « Ajouter un plugin » for the catalogue. The « Installés / Disponibles » tabs, the cards and the unfolded details of rules 22–33 become that list and the plugin page; the Intégrations page is gone (`/settings/integrations` redirects). « Configurer » opens the plugin's own settings page when it has one, else its page. Still governs: plugin states, install/activate/deactivate/uninstall refusals, what hides when inactive, the Plugins page, the bare-install E2E.
 
 ---
 
@@ -193,8 +195,7 @@ what is installed and active. A new customer starts with none; Solio keeps all t
     - the core holds where each plugin is set up (`PLUGIN_SETTINGS_PLACES`, next to `PLUGIN_PAGES`):
       its own page (Linge, Paiements en ligne, Recettes, Vacances & fermetures, Options & ressources
       for the hourly resources, Plan comptable for the export) or its tab of Intégrations,
-      `/settings/integrations?tab=<id>` (the anchor `#plugin-<id>` until 2026-10-22, still read —
-      specs/plugins/integrations-tab-per-plugin.md rule 6); `null` for a plugin with nothing to set up (SAS).
+      `/parametres/plugins/<id>` (formerly `/settings/integrations?tab=<id>` then the anchor `#plugin-<id>`, both still redirected — specs/plugins/plugins-list-detail.md rule 2); `null` for a plugin with nothing to set up (SAS).
 
     An active plugin that lacks something reads **« Actif · à connecter »** (warning badge) and its
     main button is **« Configurer »** (contained); set up, it reads « Actif » and offers
@@ -216,7 +217,7 @@ what is installed and active. A new customer starts with none; Solio keeps all t
     Vigilance Météo-France the anchor is in the viewport, below the bars, at 390 and 1280 px.
 
     > **Sans test** — replaced on 2026-10-22: Intégrations has one tab per plugin and « Configurer »
-    > opens the tab (specs/plugins/integrations-tab-per-plugin.md rules 5, 6 and 9, tested there); there is no
+    > opens the tab (specs/plugins/plugins-list-detail.md rules 2 and 5, tested there); there is no
     > anchor to hold in place any more, and `hooks/useAnchorScroll.js` is removed.
 27. **The anchor lets go when the page has settled, and never breaks the page** (review of PR #728, M4
     and B2). The re-placing of rule 26 stops 800 ms after the LAST layout change (a slow section keeps
@@ -230,7 +231,7 @@ what is installed and active. A new customer starts with none; Solio keeps all t
     of throwing into the error screen.
 
     > **Sans test** — replaced on 2026-10-22 with rule 26: Intégrations has one tab per plugin and « Configurer »
-    > opens the tab (specs/plugins/integrations-tab-per-plugin.md rules 5, 6 and 9, tested there); there is no
+    > opens the tab (specs/plugins/plugins-list-detail.md rules 2 and 5, tested there); there is no
     > anchor to hold in place any more, and `hooks/useAnchorScroll.js` is removed.
 
 **Edge cases:**
@@ -357,8 +358,8 @@ rules bring it back as its own focused run, and record what that run found.
 | `client/src/components/` | `client/src/components/DialogProvider.jsx` | M | `showSuccess(message, { label, onClick })`: a toast with an action button (rule 33) |
 | `client/src/pages/` | `client/src/pages/PluginsPage.jsx` | C | The page (rules 21–24); rule 25: « À configurer (n) » filter, navigation to a card's settings place, back arrow to the Paramètres summary |
 | `client/src/components/` | `client/src/components/PluginCard.jsx` | T | Rule 25: the server's state label, « Configurer » / « Réglages », « Désactiver » in ⋯ with a confirmation |
-| `client/src/pages/` | `client/src/pages/settings/IntegrationsSettingsPage.jsx` | T | Rule 25: each plugin's first section carries `#plugin-<id>`, scrolled to below the sticky bars once it has loaded |
-| `client/src/pages/` | `client/src/pages/Dashboard.jsx`, `client/src/pages/ReservationPage.jsx` (Neat block passed as null to the form context), `client/src/pages/DevisPage.jsx`, `client/src/pages/PlanningPage.jsx` (plugin fetches skipped), `client/src/pages/CalendarPage.jsx` (holidays fetch and legend), `client/src/pages/OptionsResourcesPage.jsx`, `client/src/pages/ResourcesPage.jsx`, `client/src/pages/SeasonsClosuresPage.jsx`, `client/src/pages/PropertyPricingSeasonsPage.jsx`, `client/src/pages/settings/IntegrationsSettingsPage.jsx` | T | Wrap each surface of rule 16 in `PluginGate` or `usePlugin` |
+| `client/src/pages/` | `client/src/pages/PluginsPage.jsx` | T | Rule 25: each plugin's first section carries `#plugin-<id>`, scrolled to below the sticky bars once it has loaded |
+| `client/src/pages/` | `client/src/pages/Dashboard.jsx`, `client/src/pages/ReservationPage.jsx` (Neat block passed as null to the form context), `client/src/pages/DevisPage.jsx`, `client/src/pages/PlanningPage.jsx` (plugin fetches skipped), `client/src/pages/CalendarPage.jsx` (holidays fetch and legend), `client/src/pages/OptionsResourcesPage.jsx`, `client/src/pages/ResourcesPage.jsx`, `client/src/pages/SeasonsClosuresPage.jsx`, `client/src/pages/PropertyPricingSeasonsPage.jsx`, `client/src/pages/PluginsPage.jsx` | T | Wrap each surface of rule 16 in `PluginGate` or `usePlugin` |
 | `client/src/components/` | `client/src/plugins/sas/ReservationSasDialog.jsx`, `client/src/components/reservation/ExtrasSection.jsx`, `client/src/components/property/PropertyTariffTab.jsx`, `client/src/components/SettingsCompanySection.jsx`, `client/src/components/AccountFormDialog.jsx`, ~~`client/src/components/PricedItemsPage.jsx`~~ (`retired` price types) | T | Same, for the embedded surfaces (SAS steps; per-hour resources and sessions picker; recipe column; portal code; role options; « Par heure ») |
 | `client/src/App.jsx` | `client/src/App.jsx` | T | Route `/parametres/plugins`; the settings submenu through `visibleSettingsMenu`; a route guard sends a hidden plugin page home (rule 19); hand-written sub-items use `can()` which now includes the plugin check |
 | `client/src/services/pluginsApi.js` | `client/src/services/pluginsApi.js` | T | `getPlugins`, `installPlugin`, `activatePlugin`, `deactivatePlugin`, `uninstallPlugin` |
@@ -389,10 +390,10 @@ All under the admin guard except `/me` and `/login`.
 Unknown id → 404 `UNKNOWN_PLUGIN`.
 
 **Integrated review of inte/plugins (2026-10-19)** — rule 26:
-- Client ~~`client/src/hooks/useAnchorScroll.js`~~ (new, generic; removed on 2026-10-22 by specs/plugins/integrations-tab-per-plugin.md): places the element a hash names below the measured
+- Client ~~`client/src/hooks/useAnchorScroll.js`~~ (new, generic; removed on 2026-10-22 by the Intégrations tabs spec, since replaced by specs/plugins/plugins-list-detail.md): places the element a hash names below the measured
   sticky bars and keeps it there while the page settles; stops at the first user scroll (rule 27:
   `quietMs`, `maxMs`, `navigationKey`, `anchorIdOf` for a malformed hash).
-- Client `client/src/pages/settings/IntegrationsSettingsPage.jsx`: uses it for `#plugin-<id>` (the fixed
+- Client `client/src/pages/PluginsPage.jsx`: uses it for `#plugin-<id>` (the fixed
   `scroll-margin-top` is gone). `client/src/components/PageActionBar.jsx` marks itself `data-sticky-bar`.
 
 ---

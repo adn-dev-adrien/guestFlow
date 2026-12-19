@@ -6,13 +6,13 @@
  *
  * Props:
  *   plugin         id of the plugin whose settings are edited
- *   title          card title
+ *   title?         card title (omitted: the plugin's own page already names it)
  *   intro          first sentence under the title; « Boîte lue : … » follows
- *   mappingKey     the setting holding the JSON map { propertyId: value }
+ *   mappingKey?    the setting holding the JSON map { propertyId: value }, when the card edits one (none: the map is typed in the property sheet)
  *   getMailbox     () => Promise<{ user, host, lastRunAt, … }>
  *   testMailbox    () => Promise<{ ok, error }>
  *   runPass        () => Promise<pass summary>
- *   renderMapping  ({ map, setEntry(propertyId, value), properties, mailbox }) => node — the heading and the fields; an empty value removes the entry
+ *   renderMapping? ({ map, setEntry(propertyId, value), properties, mailbox }) => node — the heading and the fields; an empty value removes the entry
  *   onDirtyChange  (dirty: boolean) => void
  * Ref:
  *   save()   writes the draft;  reset()  drops it;  isDirty()
@@ -41,13 +41,13 @@ function MailIntakeSettings({ plugin, title, intro, mappingKey, getMailbox, test
   const [mailbox, setMailbox] = useState(null);
   const [status, setStatus] = useState('');
   const [errors, setErrors] = useState({});
-  const fields = useMemo(() => ['senderAddress', 'imapHost', 'imapPort', 'pollEveryHours', mappingKey, 'autoApply', 'senderDomains', 'trustedAuthservId'], [mappingKey]);
+  const fields = useMemo(() => ['senderAddress', 'imapHost', 'imapPort', 'pollEveryHours', ...(mappingKey ? [mappingKey] : []), 'autoApply', 'senderDomains', 'trustedAuthservId'], [mappingKey]);
 
   useEffect(() => {
     api.getPluginSettings(plugin).then((s) => { setSaved(s); setDraft(s); }).catch(() => {});
-    api.getProperties().then(setProperties).catch(() => {});
+    if (renderMapping) api.getProperties().then(setProperties).catch(() => {});
     getMailbox().then(setMailbox).catch(() => {});
-  }, [plugin, getMailbox]);
+  }, [plugin, getMailbox, renderMapping]);
 
   const dirty = useMemo(() => Boolean(saved && draft && fields.some((k) => String(saved[k] ?? '') !== String(draft[k] ?? ''))), [saved, draft, fields]);
   useEffect(() => { if (onDirtyChange) onDirtyChange(dirty); }, [dirty, onDirtyChange]);
@@ -71,7 +71,7 @@ function MailIntakeSettings({ plugin, title, intro, mappingKey, getMailbox, test
 
   if (!draft) return null;
   const set = (key) => (e) => setDraft((d) => ({ ...d, [key]: e.target.value }));
-  const map = (() => { try { return JSON.parse(draft[mappingKey] || '{}'); } catch { return {}; } })();
+  const map = (() => { try { return JSON.parse((mappingKey && draft[mappingKey]) || '{}'); } catch { return {}; } })();
   const setEntry = (propertyId, value) => setDraft((d) => {
     const next = { ...map, [propertyId]: value };
     if (!next[propertyId]) delete next[propertyId];
@@ -88,8 +88,8 @@ function MailIntakeSettings({ plugin, title, intro, mappingKey, getMailbox, test
       <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
         <Stack spacing={2}>
           <Box>
-            <Typography variant="sectionHeader">{title}</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+            {title && <Typography variant="sectionHeader">{title}</Typography>}
+            <Typography variant="body2" color="text.secondary" sx={{ mt: title ? 0.5 : 0 }}>
               {intro} Boîte lue : {mailbox ? `${mailbox.user || '—'}` : '…'} (celle de l’envoi des mails), en lecture seule.
             </Typography>
           </Box>
@@ -128,10 +128,12 @@ function MailIntakeSettings({ plugin, title, intro, mappingKey, getMailbox, test
             </Stack>
           </Box>
 
-          <Box>
-            {renderMapping({ map, setEntry, properties, mailbox })}
-            {errors[mappingKey] && <Typography variant="body2" color="error">{errors[mappingKey]}</Typography>}
-          </Box>
+          {renderMapping && (
+            <Box>
+              {renderMapping({ map, setEntry, properties, mailbox })}
+              {errors[mappingKey] && <Typography variant="body2" color="error">{errors[mappingKey]}</Typography>}
+            </Box>
+          )}
 
           <FormControlLabel
             control={<Switch checked={String(draft.autoApply) !== '0'} onChange={(e) => setDraft((d) => ({ ...d, autoApply: e.target.checked ? '1' : '0' }))} />}

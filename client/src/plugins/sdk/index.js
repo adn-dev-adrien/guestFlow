@@ -13,6 +13,7 @@ export { default as FormDialog } from '../../components/FormDialog';
 export { default as PrintSheetsDialog } from './PrintSheetsDialogOnDemand';
 // The settings card of a plugin that reads booking mails (specs/plugins/sdk-mail-intake-base.md §4.2).
 export { default as MailIntakeSettings } from './MailIntakeSettings';
+export { default as PropertyIdentifierInput } from './PropertyIdentifierInput';
 export { default as ConfirmDialog } from '../../components/ConfirmDialog';
 export { default as LoadingState } from '../../components/LoadingState';
 export { default as ErrorAlert } from '../../components/ErrorAlert';

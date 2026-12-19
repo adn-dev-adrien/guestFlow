@@ -4,6 +4,7 @@
   "version": "1.1.0",
   "description": "Des codes de réduction, en pourcentage ou en montant, que les visiteurs saisissent sur le site pour un séjour, un bon cadeau ou une séance.",
   "icon": "sell",
+  "group": "payment-insurance",
   "surfaces": [
     "La page Codes promo",
     "Le champ « Code promo » du site"

@@ -7,7 +7,7 @@
 const { DECLARED } = require('../settings');
 const { invokeOk, refuse } = require('./util');
 
-// `guestHost` is read, never written here: it is typed in Paramètres › Intégrations (specs/guest-app/guest-app-demo-mode.md rule 33).
+// `guestHost` is read, never written here: it is typed in Paramètres › Plugins (specs/guest-app/guest-app-demo-mode.md rule 33).
 const KEYS = Object.freeze(['appName', 'soliomapUrl', 'soliomapEmbed', 'maxOrderTotal', 'fulfilment', 'pickupPlace']);
 const truthy = (v) => v === true || v === 1 || v === '1' || v === 'true';
 
@@ -148,7 +148,7 @@ function createEstablishmentSubject({ settingsStore }) {
                 type: 'readOnly',
                 label: 'Adresse de l’app clients',
                 help: 'Les liens de séjour et les QR la reprennent.',
-                link: { label: 'Modifier dans Paramètres › Intégrations', to: '/settings/integrations?tab=guest-app' },
+                link: { label: 'Modifier dans Paramètres › Plugins', to: '/parametres/plugins/guest-app' },
                 read: (frame) => frame.stored.guestHost || '—',
               },
               {

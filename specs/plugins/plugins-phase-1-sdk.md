@@ -235,7 +235,7 @@ Optional: a plugin that declares nothing reads « Actif ».
     |---|---|---|
     | `routes` | `App.jsx` `<Routes>` | school-holidays (`/school-holidays`), tariff-recipes (`/parametres/recettes`) |
     | `settings.menu` | settings menu, after the entry named by `after` | tariff-recipes (Recettes tarifaires) |
-    | `settings.integrations` | Intégrations page sections, one tab per plugin (`tabLabel?`, `keywords?` — specs/plugins/integrations-tab-per-plugin.md rules 4, 8) | google-calendar, weather-alerts, gate-access |
+    | `settings.integrations` | the sections of a plugin's page in Paramètres › Plugins (`tabLabel?` unused, `keywords?`, `appliedAtOnce?` — specs/plugins/plugins-list-detail.md rules 5, 9; amended 2026-12-19), plus the slot `property.platforms` (the plugin's identifier field in the property sheet, rule 16) | google-calendar, weather-alerts, gate-access |
     | `dashboard.alerts.urgent` | Dashboard alert stack, under the payment deadlines | gate-access (keys) |
     | `dashboard.alerts` | Dashboard alert stack, under the new iCal reservations | tariff-recipes (runs) |
     | `reservation.cards` | reservation page, after the finance section | gate-access, guest-app (« Lien Mon séjour ») |
@@ -1112,7 +1112,7 @@ No new npm dependency. `googleapis` and `qrcode` stay in `server/package.json`.
 | `client/src/components/sas/` | `client/src/components/sas/SasKeypadCode.jsx` | C | The keypad code, large and dictable (generic within the SAS; exported by the SDK) |
 | `client/src/hooks/` | `client/src/hooks/useDayMarkers.js` | C | Loads the plugins' day markers; `markersFor`, `legend`, `captions` |
 | `client/src/App.jsx` | | T | Routes of modules, lazily loaded behind the phase 0 guard |
-| `client/src/pages/` | `client/src/pages/Dashboard.jsx`, `client/src/pages/ReservationPage.jsx`, `client/src/pages/CalendarPage.jsx`, `client/src/pages/PropertyPricingSeasonsPage.jsx`, `client/src/pages/SeasonsClosuresPage.jsx`, `client/src/pages/EmailTemplatesPage.jsx`, `client/src/pages/settings/IntegrationsSettingsPage.jsx`, `client/src/pages/PluginsPage.jsx` | T | Slots instead of the phase 0 gates of the five |
+| `client/src/pages/` | `client/src/pages/Dashboard.jsx`, `client/src/pages/ReservationPage.jsx`, `client/src/pages/CalendarPage.jsx`, `client/src/pages/PropertyPricingSeasonsPage.jsx`, `client/src/pages/SeasonsClosuresPage.jsx`, `client/src/pages/EmailTemplatesPage.jsx`, `client/src/pages/PluginsPage.jsx`, `client/src/pages/PluginsPage.jsx` | T | Slots instead of the phase 0 gates of the five |
 | `client/src/components/` | `client/src/components/CalendarDayCell.jsx`, ~~`client/src/components/CalendarWeekView.jsx`~~, `client/src/plugins/sas/ReservationSasDialog.jsx`, `client/src/components/SettingsCompanySection.jsx`, `client/src/components/PluginCard.jsx` | T | Markers; plugin steps and the portal step; portal code under `sas`; erasure and failed state |
 | `client/src/constants/` | `client/src/constants/plugins.js`, `client/src/constants/roles.js`, `client/src/constants/settingsMenu.js` | T | Routes, roles and menu entries of modules merged in |
 | `client/src/hooks/`, `client/src/utils/` | `client/src/hooks/useSettingsForm.js`, `client/src/utils/calendarVisuals.js` | T | `weather` group and `ZONE_COLORS` re-export removed |

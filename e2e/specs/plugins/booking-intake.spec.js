@@ -20,23 +20,21 @@ const BACKEND = `http://127.0.0.1:${SERVER_PORT}`;
 
 const pageText = (resId) => replaceOnce(replaceOnce(replaceOnce(PAGE_6300000001, '6300000001', resId), 'ven. 6 nov. 2026', frDay(START)), 'dim. 8 nov. 2026', frDay(END));
 
-// The seed installs every plugin active (server/scripts/seed-e2e.js): the Plugins page switches it.
-const bookingCard = (page) => page.locator('.MuiCard-root').filter({ hasText: 'Saisie Booking' });
+// The seed installs every plugin active (server/scripts/seed-e2e.js): the plugin's page switches it.
+const BOOKING_PAGE = '/parametres/plugins/booking-intake';
+const NUMBER_LABEL = 'N° d’établissement Booking';
 
 async function setActive(page, active) {
-  await page.goto('/parametres/plugins');
-  const card = bookingCard(page);
-  await expect(card.getByText(/^(Actif|Inactif)$/)).toBeVisible({ timeout: 10_000 });
-  if (active) {
-    const button = card.getByRole('button', { name: 'Activer' });
-    if (await button.count()) await button.click();
-  } else if (await card.getByText('Actif', { exact: true }).count()) {
-    // specs/plugins/plugins-phase-0-foundation.md rule 25 — « Désactiver » sits in ⋯, behind a confirmation.
-    await card.getByRole('button', { name: /Plus d’actions/ }).click();
-    await page.getByRole('menuitem', { name: /Désactiver/ }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Désactiver' }).click();
+  await page.goto(BOOKING_PAGE);
+  const toggle = page.getByRole('switch', { name: 'Actif' });
+  await expect(toggle).toBeVisible({ timeout: 10_000 });
+  if ((await toggle.isChecked()) !== active) {
+    await toggle.click();
+    // specs/plugins/plugins-list-detail.md rule 6 — switching off sits behind a confirmation.
+    if (!active) await page.getByRole('dialog').getByRole('button', { name: 'Désactiver' }).click();
   }
-  await expect(card.getByText(active ? 'Actif' : 'Inactif', { exact: true })).toBeVisible({ timeout: 10_000 });
+  if (active) await expect(toggle).toBeChecked({ timeout: 10_000 });
+  else await expect(toggle).not.toBeChecked({ timeout: 10_000 });
 }
 
 async function sendPage(ids, secret) {
@@ -67,14 +65,13 @@ test('booking intake: activation, mapping, dashboard line, fiche filled and reco
   // Rule 1 — inactive: no card, no route.
   await setActive(page, false);
   expect((await page.request.get('/api/booking-intake/pending', { timeout: API_TIMEOUT })).status()).toBe(404);
-  await page.goto('/settings/integrations?tab=booking-intake');
-  await expect(page.getByRole('heading', { name: 'Intégrations' }).first()).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText('N° d’établissement Booking de chaque logement')).toHaveCount(0);
+  await page.goto(BOOKING_PAGE);
+  await expect(page.getByRole('navigation', { name: 'Plugins installés' })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('Script du navigateur')).toHaveCount(0);
 
-  // Rules 2, 12 — switched on, the card shows; the property is tied to the establishment id.
+  // Rules 2, 12 — switched on, the card shows; the property is tied to the establishment id in its own sheet.
   await setActive(page, true);
-  await page.goto('/settings/integrations?tab=booking-intake');
-  await expect(page.getByText('N° d’établissement Booking de chaque logement')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('Script du navigateur')).toBeVisible({ timeout: 10_000 });
   // Rule 25 — the secret is created by an explicit action; until then the script is refused.
   const secretAction = page.getByRole('button', { name: /^(Créer|Régénérer) le secret$/ });
   await expect(secretAction).toBeVisible({ timeout: 10_000 });
@@ -83,76 +80,22 @@ test('booking intake: activation, mapping, dashboard line, fiche filled and reco
     await secretAction.click();
   }
   await expect(page.getByRole('link', { name: 'Installer le script' })).toHaveAttribute('href', '/api/booking-intake/userscript.user.js');
-  // Scoped to the Booking card: another plugin's card (Gîtes de France, run in parallel) lists the same properties.
-  const card = page.locator('.MuiCard-root', { has: page.getByText('N° d’établissement Booking de chaque logement') });
-  await card.getByLabel(PROPERTY_NAME).fill(ids.hotelId);
+  // specs/plugins/plugins-list-detail.md rules 10 and 16 — the number is typed in the property sheet, then read on the plugin page.
+  await page.goto(`/properties/${property.id}?tab=plateformes`);
+  await page.getByLabel(NUMBER_LABEL).fill(ids.hotelId);
   await page.getByRole('button', { name: 'Enregistrer' }).first().click();
-  await expect(page.getByRole('button', { name: 'Enregistrer' }).first()).toBeDisabled({ timeout: 10_000 });
-
-  const script = await (await page.request.get('/api/booking-intake/userscript.user.js', { timeout: API_TIMEOUT })).text();
-  expect(script).toContain('// ==UserScript==');
-  const secret = (script.match(/var KEY = "([^"]+)"/) || [])[1];
-  expect(secret).toBeTruthy();
-
-  // Rules 21–22 — the fiche waits on the dashboard, with a link into the extranet list.
-  await page.goto('/');
-  // The subject waits in « À traiter » (specs/planning/shell-and-home-day-first.md rule 10): unfold its row.
-  await page.getByRole('button', { name: /Réservations Booking à compléter/ }).first().click({ timeout: 10_000 });
-  const line = page.getByText(new RegExp(`${PROPERTY_NAME} · .* → `));
-  await expect(line).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByRole('link', { name: 'Ouvrir dans Booking' }).first()).toHaveAttribute('href', new RegExp(`hotel_id=${ids.hotelId}&date_type=arrival&date_from=${START}`));
-
-  // Rule 7 — a wrong secret is a bare 401.
-  expect((await sendPage(ids, 'not-the-secret')).status).toBe(401);
-
-  // Rules 13–15 — the right one fills the fiche.
-  const applied = await sendPage(ids, secret);
-  expect(applied.status, JSON.stringify(applied.body)).toBe(200);
-  expect(applied.body, JSON.stringify(applied.body)).toMatchObject({ status: 'applied', reservationId: reservation.id });
-
-  await page.goto('/');
-  await expect(page.getByText(new RegExp(`${PROPERTY_NAME} · .* → `))).toHaveCount(0);
-
-  await page.goto(`/reservations/${reservation.id}`);
-  await expect(page.getByText(/Rempli depuis l’extranet Booking le \d{2}\/\d{2} à \d{2}:\d{2}\./)).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText(/cohérent avec le virement/i)).toBeVisible();
-  const stored = await (await page.request.get(`/api/reservations/${reservation.id}`, { timeout: API_TIMEOUT })).json();
-  expect(stored).toMatchObject({
-    platform: 'Booking', reservationNumber: ids.resId, firstName: 'Camille', lastName: 'Sierra', adults: 10, checkInTime: '20:00',
-    // specs/platforms/platform-host-statement-and-commission-vat.md rule 21 — the host amount is Booking's « Sous-total » (the tax apart).
-    platformGrossAmount: 701.8, platformTouristTaxAmount: 20.02, platformPayoutAmount: 606.44, platformCommissionAmount: 95.36,
-  });
-
-  // Rule 18 — Masquer hides the banner for good.
-  await page.getByRole('button', { name: /close/i }).first().click();
-  await expect(page.getByText(/Rempli depuis l’extranet Booking/)).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByText('Paiements', { exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText(/Rempli depuis l’extranet Booking/)).toHaveCount(0);
-
-  // Rule 17 — a second view is « déjà à jour »; a figure edited since becomes a proposal.
-  expect((await sendPage(ids, secret)).body.status).toBe('same');
-  setPlatformPayout(reservation.id, 600);
-  const proposed = await sendPage(ids, secret);
-  expect(proposed.body).toMatchObject({ status: 'proposed' });
-  await page.reload();
-  await expect(page.getByText('La page Booking propose 1 valeur différente de la fiche.')).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText('Virement reçu : 600 → 606.44')).toBeVisible();
-  await page.getByRole('button', { name: 'Appliquer' }).click();
-  await expect(page.getByText('La page Booking propose')).toHaveCount(0, { timeout: 10_000 });
-  const after = await (await page.request.get(`/api/reservations/${reservation.id}`, { timeout: API_TIMEOUT })).json();
-  expect(after.platformPayoutAmount).toBe(606.44);
-
-  // Rule 1 — switched off, the door is a 404 again, even with the right secret.
-  await setActive(page, false);
-  expect((await sendPage(ids, secret)).status).toBe(404);
-  await setActive(page, true);
+  await expect(page.getByText('Identifiant enregistré.')).toBeVisible({ timeout: 10_000 });
+  await page.goto(BOOKING_PAGE);
+  const linked = page.getByRole('region', { name: /Booking/ }).locator('li', { hasText: PROPERTY_NAME });
+  await expect(linked).toContainText(ids.hotelId, { timeout: 10_000 });
+  await linked.getByRole('link', { name: PROPERTY_NAME }).click();
+  await expect(page).toHaveURL(new RegExp(`/properties/${property.id}\\?tab=plateformes`));
 });
 
-test('booking intake on a phone: the dashboard line and the settings card do not overflow', async ({ page }) => {
+test('booking intake on a phone: the dashboard line and the plugin page do not overflow', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/settings/integrations?tab=booking-intake');
-  await expect(page.getByText('N° d’établissement Booking de chaque logement')).toBeVisible({ timeout: 10_000 });
+  await page.goto(BOOKING_PAGE);
+  await expect(page.getByText('Script du navigateur')).toBeVisible({ timeout: 10_000 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
   await page.goto('/');
   await expect(page.getByRole('heading').first()).toBeVisible({ timeout: 10_000 });

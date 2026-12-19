@@ -1,7 +1,7 @@
 /**
- * IntegrationsSettingsPage — the action bar is the only thing that writes.
+ * PluginsPage — the action bar is the only thing that writes (the Neat plugin page).
  * See specs/settings/settings-one-save-and-automatic-webhook.md §3 rules 1 and 4; the Neat card moved from the
- * former « Générale » page to Paramètres → Intégrations (specs/settings/settings-rationalization.md rule 2).
+ * former « Générale » page to Paramètres → Plugins (specs/plugins/plugins-list-detail.md).
  *
  * The Neat card keeps its own data and its own endpoints; what it gave up is its three « Enregistrer »
  * buttons. This suite checks the seam: a change made inside the card lights up the bar, the bar's
@@ -11,7 +11,7 @@
 import React from 'react';
 import { vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 
 vi.mock('../../../services/pluginsApi', () => ({
   __esModule: true, pluginsApi: {
@@ -24,6 +24,7 @@ vi.mock('../../../services/pluginsApi', () => ({
     getPluginSettings: vi.fn(),
     savePluginSettings: vi.fn(),
     getPlugins: vi.fn(),
+    getPluginsStatus: vi.fn(),
   },
 }));
 vi.mock('../../../services/settingsApi', () => ({
@@ -54,13 +55,14 @@ vi.mock('../../../plugins/booking-intake/SettingsSection', () => ({ __esModule: 
 
 import { pluginsApi } from '../../../services/pluginsApi';
 import { settingsApi } from '../../../services/settingsApi';
-import IntegrationsSettingsPage from '../../../pages/settings/IntegrationsSettingsPage';
+import PluginsPage from '../../../pages/PluginsPage';
 import { CONFIGURED_SETTINGS } from './neatSectionFixtures';
 
 const api = { ...pluginsApi, ...settingsApi };
 
 // Every plugin active — the Solio configuration these tests describe (specs/plugins/plugins-phase-0-foundation.md).
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
+vi.mock('../../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: { roles: ['admin'], pluginsManageable: true }, refresh: vi.fn() }) }));
 
 function settingsPayload(over = {}) {
   return {
@@ -79,15 +81,17 @@ beforeEach(() => {
   api.updateNeatSettings.mockResolvedValue(CONFIGURED_SETTINGS);
   api.getPluginSettings.mockResolvedValue({ apiKeySet: false });
   api.savePluginSettings.mockResolvedValue({ apiKeySet: true });
-  api.getPlugins.mockResolvedValue([]);
+  const listed = (id, name) => ({ id, name, description: name, icon: 'event', surfaces: [], requires: [], state: 'active', blocker: null, setup: { needed: false } });
+  api.getPlugins.mockResolvedValue([listed('neat', 'Assurance annulation Neat'), listed('weather-alerts', 'Météo-France')]);
+  api.getPluginsStatus.mockResolvedValue({ registry: { configured: false }, updates: 0, banner: null });
   delete window.__guestflowBeforeNavigate;
 });
 
-// The Neat card is under its own tab (specs/plugins/integrations-tab-per-plugin.md rule 5).
+// The Neat card is on its plugin page (specs/plugins/plugins-list-detail.md rules 5 and 9).
 function renderPage() {
   return render(
-    <MemoryRouter initialEntries={['/settings/integrations?tab=neat']}>
-      <IntegrationsSettingsPage />
+    <MemoryRouter initialEntries={['/parametres/plugins/neat']}>
+      <Routes><Route path="/parametres/plugins/:pluginId?" element={<PluginsPage />} /></Routes>
     </MemoryRouter>,
   );
 }
@@ -118,8 +122,8 @@ test('rule 1: one press writes the weather key and the Neat card together', asyn
   await screen.findByText('Connectée — staging');
 
   fireEvent.change(screen.getByLabelText('Marge sur la prime Neat (%)'), { target: { value: '18' } });
-  // The weather key is on the Météo-France tab; the Neat draft survives the switch (rule 10).
-  fireEvent.click(screen.getByRole('tab', { name: /^Météo-France/ }));
+  // The weather key is on the Météo-France page; the Neat draft survives the switch (rule 5).
+  fireEvent.click(await screen.findByRole('link', { name: /Météo-France/ }));
   fireEvent.change(await screen.findByLabelText('Clé Météo-France (Vigilance)'), { target: { value: 'k-123' } });
   await waitFor(() => expect(saveButton()).toBeEnabled());
 

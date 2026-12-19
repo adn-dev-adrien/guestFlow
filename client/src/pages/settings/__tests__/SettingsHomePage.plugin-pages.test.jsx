@@ -1,5 +1,5 @@
-// specs/plugins/integrations-tab-per-plugin.md rule 8 — the summary's search finds the Intégrations row with
-// the words its active plugins bring, and a word of one plugin opens that plugin's tab.
+// specs/plugins/plugins-list-detail.md rule 2 — the summary's search finds the Plugins row with
+// the words its active plugins bring, and a word of one plugin opens that plugin's page.
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -42,24 +42,24 @@ beforeEach(() => {
   enabledPlugins = ['website-booking', 'neat', 'weather-alerts'];
 });
 
-test('rule 8: « neat » finds Intégrations through the Neat plugin and opens its tab', async () => {
+test('rule 2: « neat » finds Plugins through the Neat plugin and opens its page', async () => {
   draw();
   await userEvent.type(screen.getByRole('searchbox', { name: 'Chercher un réglage' }), 'neat');
-  const row = screen.getByRole('link', { name: /Intégrations/ });
+  const row = screen.getByRole('link', { name: /Plugins/ });
   expect(row).toHaveTextContent('Contient : Neat');
   await userEvent.click(row);
-  expect(screen.getByText('Ouvert : /settings/integrations?tab=neat')).toBeInTheDocument();
+  expect(screen.getByText('Ouvert : /parametres/plugins/neat')).toBeInTheDocument();
 });
 
-test('rule 8: a word of an inactive plugin finds nothing on Intégrations', async () => {
+test('rule 2: a word of an inactive plugin finds nothing on Plugins', async () => {
   draw();
   await userEvent.type(screen.getByRole('searchbox', { name: 'Chercher un réglage' }), 'sowel');
-  expect(screen.queryByRole('link', { name: /Intégrations/ })).toBeNull();
+  expect(screen.queryByRole('link', { name: /Plugins/ })).toBeNull();
 });
 
-test('rule 8: the row found by its own name opens the page on its first tab', async () => {
+test('rule 2: the row found by its own name opens the list', async () => {
   draw();
-  await userEvent.type(screen.getByRole('searchbox', { name: 'Chercher un réglage' }), 'intégrations');
-  await userEvent.click(screen.getByRole('link', { name: /Intégrations/ }));
-  expect(screen.getByText('Ouvert : /settings/integrations')).toBeInTheDocument();
+  await userEvent.type(screen.getByRole('searchbox', { name: 'Chercher un réglage' }), 'plugins');
+  await userEvent.click(screen.getByRole('link', { name: /Plugins/ }));
+  expect(screen.getByText('Ouvert : /parametres/plugins')).toBeInTheDocument();
 });

@@ -103,7 +103,7 @@ test('rule 11: the establishment’s save writes the plugin settings; the app ad
   assert.equal(ok.status, 200);
   assert.deepEqual([settings.get('appName'), settings.get('soliomapEmbed'), settings.get('maxOrderTotal'), settings.get('soliomapUrl')], ['Mon domaine', '1', '800', 'https://map.example.test']);
   const own = await put('establishment', 'main', 'application', { guestHost: 'Gestion.example.test' });
-  assert.deepEqual([own.status, Object.keys(own.body.errors)], [422, ['guestHost']], 'the address is typed in Paramètres › Intégrations, not here (demo-mode rule 33)');
+  assert.deepEqual([own.status, Object.keys(own.body.errors)], [422, ['guestHost']], 'the address is typed in Paramètres › Plugins, not here (demo-mode rule 33)');
   assert.equal((await put('establishment', 'main', 'application', { maxOrderTotal: 0 })).body.errors.maxOrderTotal, 'Montant maximal d’une commande : entre 1 et 10000 €.');
   assert.equal((await put('establishment', 'main', 'application', { soliomapUrl: 'http://x.example.test' })).body.errors.soliomapUrl, 'L’adresse doit commencer par https://.');
   const pickup = await put('establishment', 'main', 'service', { fulfilment: 'pickup', pickupPlace: '  ' });

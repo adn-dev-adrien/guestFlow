@@ -4,6 +4,7 @@
   "version": "1.0.10",
   "description": "Zones A, B, C récupérées sur education.gouv.fr.",
   "icon": "school",
+  "group": "calendar-pricing",
   "surfaces": [
     "L’onglet Vacances scolaires",
     "Les bandes de zones du calendrier"

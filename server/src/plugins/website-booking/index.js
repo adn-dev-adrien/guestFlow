@@ -43,11 +43,11 @@ function register(ctx) {
   ]);
 
   // Rule 24 — the key exists only once the plugin is installed. Never logged: the operator copies it
-  // from Paramètres › Intégrations into the WordPress proxy settings (rule 30). An uninstall never
+  // from Paramètres › Plugins into the WordPress proxy settings (rule 30). An uninstall never
   // rotates it.
   const ensureApiKey = () => {
     sdk.secrets.getOrCreate(KEY_NAME, 32, { rotatable: true });
-    ctx.log.info(`${KEY_NAME} ready — shown in Paramètres › Intégrations › Site internet.`);
+    ctx.log.info(`${KEY_NAME} ready — shown in Paramètres › Plugins › Réservation depuis le site.`);
     // Roostview's own key (specs/plugins/roostview-api-key.md): read-only on the catalogue, availability and
     // quotes, distinct from the site's so either can be revoked alone. Never logged.
     sdk.secrets.getOrCreate('ROOSTVIEW_API_KEY', 32);

@@ -4,6 +4,7 @@
   "version": "1.44.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
+  "group": "stay",
   "surfaces": [
     "Le calendrier de tous les logements",
     "Calendrier › Ressources",

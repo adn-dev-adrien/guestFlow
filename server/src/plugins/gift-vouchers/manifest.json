@@ -4,6 +4,7 @@
   "version": "1.29.0",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
+  "group": "payment-insurance",
   "surfaces": [
     "La page « Bons cadeaux »",
     "L’API publique des bons cadeaux : l’offre, la commande, son paiement, la page du bon et la vérification d’un code",

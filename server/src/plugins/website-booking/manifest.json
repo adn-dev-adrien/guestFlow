@@ -4,12 +4,13 @@
   "version": "1.14.5",
   "description": "Le moteur de réservation du site WordPress.",
   "icon": "language",
+  "group": "sales-channels",
   "surfaces": [
     "L’alerte « Demandes du site »",
     "Le badge et le filtre « Site internet » des devis",
     "La ligne d’acceptation des CGV de la fiche",
     "L’API publique appelée par le site",
-    "La carte « Site internet » de Paramètres › Intégrations"
+    "La carte « Site internet » de Paramètres › Plugins"
   ],
   "requires": [],
   "guestflow": ">=3.10.0",

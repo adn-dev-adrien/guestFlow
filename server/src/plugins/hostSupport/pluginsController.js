@@ -12,7 +12,7 @@ const defaultModel = require('../../domains/settings/models/pluginsModel');
 const registry = require('../sdk/registry');
 const { forgetPluginMigrations } = require('../sdk/pluginMigrations');
 const {
-  PLUGIN_CATALOG, PLUGIN_DISPLAY_NAMES, PLUGIN_SETTINGS_PLACES, findPlugin, pluginsOfPage, ONLINE_PAYMENT, SAS, ACCOUNTING_EXPORT, DOMAIN_PRIVATIZATION,
+  PLUGIN_CATALOG, PLUGIN_DISPLAY_NAMES, PLUGIN_SETTINGS_PLACES, OWN_SETTINGS_PAGES, SURFACE_PATHS, groupView, findPlugin, pluginsOfPage, ONLINE_PAYMENT, SAS, ACCOUNTING_EXPORT, DOMAIN_PRIVATIZATION,
 } = require('../../domains/settings/utils/pluginCatalogue');
 const { RECEPTION, ACCOUNTANT } = require('../../domains/settings/constants/roles');
 const { compare, satisfies, rangeNeed } = require('../../shared/semverRange');
@@ -369,6 +369,17 @@ function createController(model = defaultModel, deps = {}) {
     return { needed: false, label: 'Actif', path, action: path ? 'Réglages' : null };
   }
 
+  // Rule 10 — one line per property for a live plugin that ties a property to a platform; null for the others.
+  function propertyLinksOf(id, state) {
+    const record = reg.get(id);
+    if (state !== 'active' || !record || !record.propertyIdentifier) return null;
+    try {
+      return record.propertyIdentifier().map((line) => ({ ...line, path: `/properties/${line.propertyId}?tab=plateformes` }));
+    } catch {
+      return null;
+    }
+  }
+
   const reasonOf = (blocker) => blocker.message.replace(/\.$/, '');
   const namesOf = (ids) => ids.map(nameOf).join(', ');
   const refs = (ids) => ids.map((id) => ({ id, name: nameOf(id) }));
@@ -453,6 +464,15 @@ function createController(model = defaultModel, deps = {}) {
     return { activate, deactivate, uninstall: { allowed: !uninstallBlockedBy, blockedBy: uninstallBlockedBy } };
   }
 
+  // Rule 4 — the one state a line of the list carries, in this priority; null for an active plugin that is set up.
+  function badgeOf({ state, outOfPlan, setup, update }) {
+    if (state === 'failed' || state === 'incompatible') return { tone: 'error', label: 'Erreur' };
+    if (state === 'available') return null;
+    if (setup.needed && !outOfPlan) return { tone: 'warning', label: 'À configurer' };
+    if (state === 'inactive' || outOfPlan) return { tone: 'neutral', label: 'Désactivé' };
+    return update ? { tone: 'info', label: 'Mise à jour' } : null;
+  }
+
   function view(entry, g = graph()) {
     const row = model.get(entry.id);
     const record = reg.get(entry.id);
@@ -467,13 +487,18 @@ function createController(model = defaultModel, deps = {}) {
     let version = row ? row.version || (copy && copy.manifest.version) || entry.version : entry.version;
     if (!row && pkg.offer && pkg.offer.version) version = pkg.offer.version;
     const blocker = state === 'available' ? null : blockerFor(entry.id, model);
-    return {
+    const shown = {
       ...planView(entry.id),
       id: entry.id,
       name: manifest.name || entry.name,
       description: manifest.description || entry.description,
       icon: manifest.icon || entry.icon,
       surfaces: manifest.surfaces || entry.surfaces,
+      surfacePaths: SURFACE_PATHS[entry.id] || {},
+      // specs/plugins/plugins-list-detail.md rules 3, 8, 10 — the theme, the page of the plugin's own settings, the per-property recap.
+      ...groupView(manifest.group || entry.group),
+      settingsPath: OWN_SETTINGS_PAGES[entry.id] || null,
+      propertyLinks: propertyLinksOf(entry.id, state),
       requires: manifest.requires || entry.requires,
       version,
       source: row ? row.source : null,
@@ -488,6 +513,7 @@ function createController(model = defaultModel, deps = {}) {
       dataUnknown: lines === null,
       ...pkg,
     };
+    return { ...shown, badge: badgeOf(shown) };
   }
 
   // Rule 9 edge case: a registry that cannot be read is said discreetly, never as an error.
@@ -934,18 +960,25 @@ function createController(model = defaultModel, deps = {}) {
     return true;
   }
 
+  // Rule 3 — the themes in their order, then the names.
+  const byThemeThenName = (a, b) => a.groupOrder - b.groupOrder || a.name.localeCompare(b.name, 'fr');
+
   return {
-    // GET /api/plugins — on an operator-managed space only what a feature needs: the live plugins,
-    // each as { id, name, icon, setup } (specs/plugins/plugin-operator-provisioning.md rule 5).
+    // GET /api/plugins — on an operator-managed space only what the pages need: the live plugins, each without
+    // version, source, plan or lifecycle (specs/plugins/plugin-operator-provisioning.md rule 5, amended 2026-12-19).
     list(req, res) {
       return readingOnce(() => {
         const g = graph();
-        if (!operatorManaged()) return res.json(catalogue().map((entry) => view(entry, g)));
+        if (!operatorManaged()) return res.json(catalogue().map((entry) => view(entry, g)).sort(byThemeThenName));
         const live = catalogue().filter((entry) => {
           const row = model.get(entry.id);
           return Boolean(row && row.enabled && reg.isLive(entry.id));
         });
-        return res.json(live.map((entry) => view(entry, g)).map(({ id, name, icon, setup }) => ({ id, name, icon, setup })));
+        return res.json(live.map((entry) => view(entry, g)).sort(byThemeThenName).map(({
+          id, name, icon, description, surfaces, surfacePaths, group, groupLabel, groupOrder, settingsPath, propertyLinks, setup, badge,
+        }) => ({
+          id, name, icon, description, surfaces, surfacePaths, group, groupLabel, groupOrder, settingsPath, propertyLinks, setup, badge,
+        })));
       });
     },
 

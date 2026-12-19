@@ -24,8 +24,13 @@ function register(ctx) {
   ctx.migrations(MIGRATIONS);
 
   const listProperties = () => ctx.db.prepare('SELECT id, name FROM read_properties ORDER BY sortOrder, name COLLATE NOCASE, id').all();
-  ctx.settings.declare(declared(ctx.settings, { listProperties }));
+  const declarations = declared(ctx.settings, { listProperties });
+  ctx.settings.declare(declarations);
   const settings = createSettings({ store: ctx.settings, listProperties });
+
+  // specs/plugins/plugins-list-detail.md rules 16 and 18 — the Google code and the website page are typed in the property
+  // sheet; the switch « Publier sur Google » (`enabled`) stays on the plugin page.
+  const effective = (propertyId) => settings.properties().find((p) => String(p.id) === String(propertyId));
 
   // Built on first use: register() only declares (specs/plugins/plugins-phase-1-sdk.md §3.B).
   let parts = null;
@@ -98,6 +103,30 @@ function register(ctx) {
     purge: () => {
       if (parts) parts.pushService.cancelPending();
       parts = null;
+    },
+  });
+
+  // specs/plugins/plugins-list-detail.md rule 16 — typed in the property sheet (declared last: the main mount stays the plugin's first).
+  ctx.propertyIdentifier({
+    path: '/api/google-vacation-rentals/properties',
+    key: 'properties',
+    validate: declarations.find((d) => d.key === 'properties').validate,
+    read: (entry, propertyId) => {
+      const p = effective(propertyId);
+      return { value: { hotelCode: p.hotelCode, slug: p.slug }, enabled: p.enabled };
+    },
+    write: (entry, value) => {
+      if (typeof value !== 'object') throw new Error('Valeur invalide.');
+      const next = {
+        ...(entry || {}),
+        hotelCode: String(value.hotelCode || '').trim(),
+        slug: String(value.slug || '').trim().replace(/^\/+|\/+$/g, ''),
+      };
+      return next.enabled || next.hotelCode || next.slug ? next : undefined;
+    },
+    describe: (entry, propertyId) => {
+      const p = effective(propertyId);
+      return p && p.enabled ? `${p.hotelCode} · /${p.slug}` : '';
     },
   });
 }

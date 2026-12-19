@@ -3,7 +3,7 @@
 import React from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import { vi } from 'vitest';
 import theme from '../../theme';
@@ -23,7 +23,7 @@ vi.mock('../../services/pluginsApi', () => ({
     refreshPlugins: vi.fn(),
   },
 }));
-vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getRuntimeVersion: vi.fn() } }));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getRuntimeVersion: vi.fn(), getSettings: vi.fn() } }));
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: vi.fn() }));
 
 import { pluginsApi } from '../../services/pluginsApi';
@@ -46,7 +46,8 @@ beforeEach(() => {
   BUNDLE_FAILURES.clear();
   api.getPluginsStatus.mockResolvedValue(STATUS);
   api.getRuntimeVersion.mockResolvedValue({ startedAt: 'boot-1' });
-  useAuth.mockReturnValue({ user: { roles: ['admin'], enabledPlugins: [] }, refresh: vi.fn().mockResolvedValue(undefined) });
+  useAuth.mockReturnValue({ user: { roles: ['admin'], enabledPlugins: [] , pluginsManageable: true }, refresh: vi.fn().mockResolvedValue(undefined) });
+  settingsApi.getSettings.mockResolvedValue({});
 });
 
 test('rule 46: an activation answering reload reloads the page', async () => {
@@ -56,13 +57,12 @@ test('rule 46: an activation answering reload reloads the page', async () => {
   api.activatePlugin.mockResolvedValue({ reload: true, revived: ['google-vacation-rentals'] });
   const onReload = vi.fn();
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={['/parametres/plugins/sas']}>
       <ThemeProvider theme={theme}>
-        <DialogProvider><PluginsPage onReload={onReload} pollMs={5} /></DialogProvider>
+        <DialogProvider><Routes><Route path="/parametres/plugins/:pluginId?" element={<PluginsPage onReload={onReload} pollMs={5} />} /></Routes></DialogProvider>
       </ThemeProvider>
     </MemoryRouter>,
   );
-  const sas = await waitFor(() => screen.getByText('Arrivée et départ guidés').closest('.MuiCard-root'));
-  await userEvent.click(within(sas).getByRole('button', { name: 'Activer' }));
+  await userEvent.click(await screen.findByRole('switch', { name: 'Actif' }));
   await waitFor(() => expect(onReload).toHaveBeenCalled());
 });

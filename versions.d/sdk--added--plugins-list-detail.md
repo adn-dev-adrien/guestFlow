@@ -1,0 +1,1 @@
+- Added ctx.propertyIdentifier, the property.platforms client slot and PropertyIdentifierInput so a platform plugin keeps its per-property identifier in the property sheet; MailIntakeSettings title, mappingKey and renderMapping became optional.

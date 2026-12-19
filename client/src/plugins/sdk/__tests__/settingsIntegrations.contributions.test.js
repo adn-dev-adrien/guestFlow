@@ -1,4 +1,4 @@
-// specs/plugins/integrations-tab-per-plugin.md rules 4 and 8 — every plugin that contributes to Intégrations
+// specs/plugins/plugins-list-detail.md rules 5 and 9 — every plugin that contributes to Intégrations
 // names its tab with a short label and brings the search words that lead to it.
 import { allContributions } from '../registry';
 import { shippedPlugins } from '../testing';

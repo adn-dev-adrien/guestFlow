@@ -10,6 +10,8 @@
 | **Related PR** | — |
 | **Decision page** | [docs/specs/2026-10-15-gites-de-france-mail-intake.html](../../docs/specs/2026-10-15-gites-de-france-mail-intake.html) |
 
+> **Amended 2026-12-19 (`specs/plugins/plugins-list-detail.md`).** The plugin's card is on its plugin page (Paramètres › Plugins › Gîtes de France), no longer a tab of Intégrations; the gîte numbers are typed in the property sheet, tab Plateformes, through `ctx.propertyIdentifier` (storage unchanged: `giteNumbers`).
+
 ---
 
 ## 1. Context

@@ -385,7 +385,7 @@ unchanged: the data lines of `describe` reach the client as they are, `warning` 
 | `client/src/components/reservation/` | `client/src/components/reservation/OptionRow.jsx` | T | Renders the `reservation.optionLine` slot; read-only tile for a `frozenOptions` entry (rule 22); Neat code removed |
 | `client/src/components/reservation/` | `client/src/components/reservation/__tests__/mockReservationForm.js` | T | The test context carries `pluginBlocks`, `setPluginBlock`, `pluginLineContext` |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Keeps the payload's plugin blocks and adds the `frozenOptions`; Neat state and callbacks removed |
-| `client/src/pages/settings/` | `client/src/pages/settings/IntegrationsSettingsPage.jsx` | T | Contributions only |
+| `client/src/pages/settings/` | `client/src/pages/PluginsPage.jsx` | T | Contributions only |
 | `client/src/components/` | `client/src/components/SettingsPushNotificationsSection.jsx` | T | Toggles from `available` |
 | `client/src/components/` | `client/src/components/PluginCard.jsx` | T | Warning lines apart, before the choice (rule 18) |
 

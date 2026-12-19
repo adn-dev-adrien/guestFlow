@@ -55,6 +55,8 @@ function emptyRecord(id) {
     attention: [],
     // specs/plugins/plugins-phase-0-foundation.md rule 25 — () → null | what the plugin still lacks.
     setupStatus: null,
+    // specs/plugins/plugins-list-detail.md rule 10 — () → [{ propertyId, propertyName, value }], the plugin's per-property recap.
+    propertyIdentifier: null,
     // specs/platforms/platform-settings-relay-and-review.md rule 8 — [{ key, label }] push toggles (SDK 2.6.0).
     pushChannels: [],
     // specs/plugins/plugins-phase-1-sdk.md rule 67 (SDK 2.58.0) — [{ kind, label, collect }] labels the translation catalogue collects.

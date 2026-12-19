@@ -4,6 +4,7 @@
   "version": "1.19.0",
   "description": "Liens de paiement envoyés aux voyageurs, et rapprochement des virements du compte Qonto avec les fiches, retenue Mollie comprise.",
   "icon": "payments",
+  "group": "payment-insurance",
   "surfaces": [
     "Paramètres › Paiements en ligne",
     "Les boutons « Envoyer la demande de paiement / de solde »",

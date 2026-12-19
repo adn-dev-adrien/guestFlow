@@ -13,7 +13,6 @@ const ROOT = path.resolve(__dirname, '..');
 // reason, so a new one in an allow-listed file still fails.
 const NEGATIVE_MARGIN_ALLOWED = {
   'components/PageActionBar.jsx': [1, 'tabs row pulled under the bar title'],
-  'components/PluginCard.jsx': [1, 'details row pulled toward the card header'],
   'components/VatRegimeSwitchDialog.jsx': [1, 'radio aligned with its first text line'],
   'plugins/guest-app/GuestAppItemFields.jsx': [1, 'icon button aligned with its field row'],
   'plugins/online-payment/LinkTransactionDialog.jsx': [1, 'checkbox aligned with its text line'],

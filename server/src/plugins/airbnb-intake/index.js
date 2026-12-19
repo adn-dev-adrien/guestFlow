@@ -28,12 +28,13 @@ const validateListings = (v) => {
 
 function register(ctx) {
   const unknownLogementKey = sdk.unknownLogementKey(ctx, 'listings');
+  const validateMap = (v) => validateListings(v) || unknownLogementKey(v);
   ctx.settings.declare([
     { key: 'senderAddress', supportLocked: true, default: 'automated@airbnb.com' },
     { key: 'imapHost', supportLocked: true, default: '', validate: (v) => (!v || sdk.mailbox.resolveImapHost(ctx.core.settings.mailbox().host, v) === String(v).trim().toLowerCase() ? null : 'Un serveur du même domaine que le serveur d’envoi.') },
     { key: 'imapPort', supportLocked: true, default: '993' },
     { key: 'pollEveryHours', default: '3', validate: validateHours },
-    { key: 'listings', default: '{}', validate: (v) => validateListings(v) || unknownLogementKey(v) },
+    { key: 'listings', default: '{}', validate: validateMap },
     { key: 'autoApply', default: '1' },
     { key: 'senderDomains', supportLocked: true, default: '' },
     { key: 'trustedAuthservId', supportLocked: true, default: '' },
@@ -48,6 +49,8 @@ function register(ctx) {
   const detectedListings = () => detectedFromIcal(ctx.db.prepare(
     `SELECT propertyId, url FROM read_ical_sources WHERE COALESCE(isActive, 1) = 1 AND COALESCE(disabled, 0) = 0
      AND lower(url) LIKE '%airbnb.%/calendar/ical/%'`).all());
+  // specs/plugins/plugins-list-detail.md rule 16 — typed in the property sheet; the field only overrides the detected listing.
+  const detectedFor = (propertyId) => (detectedListings()[propertyId] || [])[0] || '';
   const listings = () => listingPairs({ detected: detectedListings(), manual: JSON.parse(ctx.settings.get('listings') || '{}') });
 
   const createService = ({ intakes, mailboxConfig }) => createIntakeService({
@@ -91,6 +94,16 @@ function register(ctx) {
 
   // specs/platforms/ical-date-change-auto-approval.md rule 7 — a stay moved by Airbnb opens on the page of its confirmation mail, when the stay has one.
   ctx.platformLinks.provide('airbnb', (reservation) => service().blockFor(reservation.id)?.airbnbUrl || null);
+
+  // specs/plugins/plugins-list-detail.md rule 16 — typed in the property sheet (declared last: the main mount stays the plugin's first).
+  ctx.propertyIdentifier({
+    path: '/api/airbnb-intake/properties',
+    key: 'listings',
+    validate: validateMap,
+    read: (entry, propertyId) => ({ value: String(entry || ''), detected: detectedFor(propertyId) || null }),
+    write: (entry, value) => String(value).trim(),
+    describe: (entry, propertyId) => listingIdOf(entry) || detectedFor(propertyId),
+  });
 }
 
 module.exports = { id, register };

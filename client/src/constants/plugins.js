@@ -46,16 +46,8 @@ export const MODULE_ROUTE_ROLES = liveRecord(
   modulesVersion,
 );
 
-// The plugins that put a section in Intégrations: read from their `settings.integrations` contribution, so a
-// plugin that adds one is never left out of the page's visibility (specs/plugins/integrations-tab-per-plugin.md rule 8).
-const integrationPlugins = () => PLUGIN_MODULES
-  .filter((mod) => mod.contributes && (mod.contributes['settings.integrations'] || []).length)
-  .map((mod) => mod.id);
-
-// Pages that only exist for a plugin. An array means « visible while any of them is active » (Intégrations holds
-// the sections of every plugin that contributes one). Plugin modules add their own pages.
+// Pages that only exist for a plugin. An array means « visible while any of them is active ». Plugin modules add their own pages.
 export const ROUTE_PLUGINS = liveRecord(() => ({
-  '/settings/integrations': integrationPlugins(),
   ...Object.fromEntries(moduleRoutes().map((route) => [route.path, route.pluginId])),
 }), modulesVersion);
 
