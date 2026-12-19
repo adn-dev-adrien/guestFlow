@@ -1,5 +1,5 @@
 /**
- * PlanningOrderCard — a « Commande client » on the planning day of its delivery time (specs/guest-app.md rules 41bis,
+ * PlanningOrderCard — a « Commande client » on the planning day of its delivery time (specs/guest-app/guest-app.md rules 41bis,
  * 43), drawn as one `PlanningLine` (specs/planning/planning-two-views.md rule 9): the time (« À retirer 18 h » in pickup
  * mode), the guest, the lodging and how it is paid, and the « Livrée » / « Retirée » tick. What to prepare and the fiche link
  * open with the line. Ticking it marks the order delivered for the guest too (« Mes commandes »); there is no way back from the

@@ -2,6 +2,7 @@
 // grid: one server call per window, opening on today, both edges extending, an empty fortnight never
 // stopping the scroll, past days toned down, « Aujourd'hui » as a bar action, 8 windows at most, edge
 // errors that retry, targeted reloads, no date input, a rebuild when the server day moves on.
+// specs/planning/planning-two-views.md rules 11, 14 — the day header (serif h2, today in primary, past muted) and the empty day's own message (« Rien de prévu ce jour. »).
 import React from 'react';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';

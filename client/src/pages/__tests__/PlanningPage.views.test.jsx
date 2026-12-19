@@ -1,4 +1,4 @@
-// specs/planning/planning-two-views.md rules 1, 2, 4 — one page, two views behind one address; reception sees « À faire » only;
+// specs/planning/planning-two-views.md rules 1, 2, 3, 4, 14 — one page, two views behind one address; reception sees « À faire » only;
 // a `?logement=` that no longer exists reads « Tous les logements ».
 import React from 'react';
 import { render, screen } from '@testing-library/react';
@@ -49,4 +49,9 @@ test('the reception has no tabs and always reads « À faire »', async () => {
   await screen.findByRole('button', { name: "Aujourd'hui" });
   expect(screen.queryByRole('tab')).toBeNull();
   expect(screen.queryByTestId('occupation')).toBeNull();
+});
+
+test('rule 14 — an empty day says so with the empty state', async () => {
+  mount('/planning');
+  expect((await screen.findAllByText('Rien de prévu ce jour.')).length).toBeGreaterThan(0);
 });

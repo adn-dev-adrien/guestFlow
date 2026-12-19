@@ -1,5 +1,6 @@
 // specs/planning/calendar-property-parity.md rules 14-15 — the logement calendar has no month arrows (« Aujourd'hui »
 // is the only navigation), and switching logement empties the cache but opens on the month that was in view.
+// specs/planning/planning-two-views.md rule 5 — « Occupation » is the calendar, unchanged in what it does: the logement's months, scroll, no month buttons.
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
