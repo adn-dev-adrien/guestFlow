@@ -596,6 +596,7 @@ export function useFicheSave(ctx) {
           confirmLabel: 'Ajouter au complément',
           secondaryLabel: 'Ajouter au solde',
           cancelLabel: 'Annuler',
+          confirmColor: 'primary',
         });
         if (!choice) return false;
         balanceRaiseChoiceRef.current = choice === true ? 'complement' : 'balance';

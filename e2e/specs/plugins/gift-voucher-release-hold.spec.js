@@ -8,9 +8,9 @@ import { FAR_YEAR } from '../../fixtures/farYear.js';
 
 test.describe.configure({ mode: 'serial' });
 
-// A screenshot taken mid-transition shows two dialogs half faded over the page: wait for the CSS transitions to end.
+// A screenshot taken mid-transition shows two dialogs half faded over the page: wait for the finite CSS transitions to end.
 const shoot = async (page, name, options = {}) => {
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
   await page.screenshot({ path: `${SHOTS}/${name}.png`, ...options });
 };
 const SHOTS = '/private/tmp/claude-501/s/670039653993/scratchpad/shots';

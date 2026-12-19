@@ -63,7 +63,7 @@ test.each([[true, 'complement'], ['secondary', 'balance']])('answer %s: the save
   await waitFor(() => expect(api.updateReservation).toHaveBeenCalledTimes(2));
   expect(api.updateReservation.mock.calls[0][1].balanceRaiseChoice).toBeUndefined();
   expect(api.updateReservation.mock.calls[1][1].balanceRaiseChoice).toBe(choice);
-  expect(dialogs.confirm.mock.calls.at(-1)[0]).toMatchObject({ confirmLabel: 'Ajouter au complément', secondaryLabel: 'Ajouter au solde', cancelLabel: 'Annuler' });
+  expect(dialogs.confirm.mock.calls.at(-1)[0]).toMatchObject({ confirmLabel: 'Ajouter au complément', secondaryLabel: 'Ajouter au solde', cancelLabel: 'Annuler', confirmColor: 'primary' });
 });
 
 test('cancelled: nothing is sent again and the typed note is still there', async () => {

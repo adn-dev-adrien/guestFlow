@@ -1,1 +1,2 @@
 - Libérer un code depuis ses utilisations met aussitôt à jour la carte du code (utilisations, état « Épuisé »).
+- La question « Solde déjà demandé » à l’enregistrement n’est plus teintée de rouge : « Ajouter au complément » est un choix, pas une suppression.
