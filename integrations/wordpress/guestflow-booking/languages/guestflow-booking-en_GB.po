@@ -599,12 +599,12 @@ msgid "Proxy détecté devant WordPress : %s."
 msgstr "Proxy detected in front of WordPress: %s."
 
 #: includes/class-gf-settings.php
-msgid "Dans GuestFlow : Paramètres › Intégrations › Site internet. Vide : la clé actuelle est conservée."
-msgstr "In GuestFlow: Paramètres › Intégrations › Site internet. Empty: the current key is kept."
+msgid "Dans GuestFlow : Paramètres › Plugins › Réservation depuis le site. Vide : la clé actuelle est conservée."
+msgstr "In GuestFlow: Paramètres › Plugins › Réservation depuis le site. Empty: the current key is kept."
 
 #: includes/class-gf-settings.php
-msgid "Dans GuestFlow : Paramètres › Intégrations › Site internet."
-msgstr "In GuestFlow: Paramètres › Intégrations › Site internet."
+msgid "Dans GuestFlow : Paramètres › Plugins › Réservation depuis le site."
+msgstr "In GuestFlow: Paramètres › Plugins › Réservation depuis le site."
 
 #: includes/class-gf-settings.php
 msgid "Module « Réservation depuis le site » inactif dans GuestFlow."
