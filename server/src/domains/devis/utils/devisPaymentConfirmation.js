@@ -152,6 +152,9 @@ function confirmDevisPayment(db, opts, deps = null) {
   }
   const reservationId = Number(conversion.data.reservationId);
   const paidCents = judged.choice === 'installments' ? amounts.installments[0] : judged.fullCents;
+  const stay = devisPaymentConfirmationModel.findReservationsDepositAmountById(db, reservationId) || {};
+  // The promo code was gone and the conversion re-priced the stay: what the quote's printed amounts do not cover is still owed.
+  const repricedCents = Math.max(0, cents(stay.finalPrice || 0) - cents(row.finalPrice || 0));
   const out = {
     ok: true, devisId: Number(devisId), reservationId, choice: judged.choice, source, amountCents: paidCents, devisNumber: row.devisNumber || '', clientName: clientNameOf(db, reservationId),
   };
@@ -159,19 +162,19 @@ function confirmDevisPayment(db, opts, deps = null) {
   if (judged.choice === 'installments') {
     const dates = datesAtConversion({ printedDates: offer.installments.map((i) => i.dueDate), startDate: row.startDate, today: require('../../../shared/localDate').todayIso() });
     const planned = amountsAtConversion(amounts.installments, dates.length);
+    planned[planned.length - 1] += repricedCents;
     const rows = dates.map((dueDate, index) => ({ number: index + 1, dueDate, amountCents: planned[index] }));
-    require('../../payments/controllers/installmentsController').createFromSchedule(reservationId, rows, amounts.installments.reduce((sum, c) => sum + c, 0));
+    require('../../payments/controllers/installmentsController').createFromSchedule(reservationId, rows, amounts.installments.reduce((sum, c) => sum + c, 0) + repricedCents);
     out.ledgerKey = 'installment-1';
     out.ledgerPairs = [{ ledgerKey: 'installment-1', amountCents: paidCents }];
   } else {
     // The full payment settles every bucket of the stay (the `recordPaid` 'full' path): an acompte kept on the converted fiche takes its own stored share.
-    const stay = devisPaymentConfirmationModel.findReservationsDepositAmountById(db, reservationId) || {};
     const prepaidDeposit = prepaidReceipts.allocate({ depositCents: cents(stay.depositAmount || 0), balanceCents: Number.MAX_SAFE_INTEGER, prepaidCents }).deposit;
     const depositCents = Math.min(Math.max(0, cents(stay.depositAmount || 0) - prepaidDeposit), paidCents);
     out.ledgerKey = 'balance';
     // What the stay asks beyond what the guest paid and the voucher covers stays due on the fiche: the voucher gave less than at the quote, or the promo code was gone and the conversion re-priced the stay.
     out.prepaidCents = prepaidCents;
-    out.gapCents = Math.max(0, amounts.full - paidCents - prepaidCents) + Math.max(0, cents(stay.finalPrice || 0) - cents(row.finalPrice || 0));
+    out.gapCents = Math.max(0, amounts.full - paidCents - prepaidCents) + repricedCents;
     out.ledgerPairs = depositCents > 0
       ? [{ ledgerKey: 'deposit', amountCents: depositCents }, { ledgerKey: 'balance', amountCents: paidCents - depositCents }].filter((p) => p.amountCents > 0)
       : [{ ledgerKey: 'balance', amountCents: paidCents }];
