@@ -62,8 +62,10 @@ the operator's click, and a late payment can neither use a voucher twice nor exc
    from the home, settles the prepaid money exactly as a paid link does: the hold becomes a `redeem` of
    what the stay takes, and the stay's buckets are marked by the voucher for that amount.
 6. **No repair of past stays (none exists).** Checked on production data on 2026-12-19: no voucher hold and no promo-code use was ever taken on a quote, so there is nothing to repair; and a repair could not tell a stay paid in full by transfer (voucher to give back) from one paid less the voucher (voucher to redeem).
+   > **Sans test** — nothing is built: the rule records why no repair exists.
 7. **What does not change**: a quote deleted or replaced still gives everything back at once; the 15-minute
    hold of a « Mon bain » use; the 7-day purge of unpaid voucher orders.
+   > **Sans test** — existing behaviours this change leaves alone, each covered by its own spec.
 
 **Implementation readings (2026-12-19).**
 - Rule 3, the gap: a payment short of the quote is booked by the existing amount-changed path (`bookPaidAfterAmountChange`): the gap rides on the solde and the operator's « payé un autre montant » notification carries it. The dedicated home line « bon cadeau déjà réutilisé, X € restent dus » is not built.

@@ -85,7 +85,7 @@ test('rule 5: the paid link marks the complement paid, at the link date, traced 
   assert.equal(second.effect, 'double-payment');
 });
 
-test('rule 1: the ledger offers the request on an unpaid arrival complement, then the resend once the link lapsed', () => {
+test('rules 1, 6 (specs/payments/complement-payment-request.md rule 6): the ledger offers the request on an unpaid arrival complement, then the resend once the link lapsed', () => {
   const row = { id: 9, kind: 'reservation', startDate: '2099-07-06', endDate: '2099-07-09', finalPrice: 1200, depositAmount: 0, balanceAmount: 1020, complementAmount: 180, complementPaid: 0, depositDisabled: 1 };
   const build = (links, extra = {}) => buildLedger({ row, links, canRequest: true, today: '2099-07-01', stored: true, ...extra });
   const rowOf = (ledger) => ledger.rows.find((r) => r.key === 'complement');
