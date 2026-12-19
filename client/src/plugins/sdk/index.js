@@ -26,6 +26,7 @@ export { default as OriginBadge } from '../../components/OriginBadge';
 export { default as AttentionCard } from '../../components/AttentionCard';
 export { default as SummaryItem } from '../../components/SummaryItem';
 export { default as MaskedTextField } from '../../components/MaskedTextField';
+export { default as RepeatedRowsField } from '../../components/RepeatedRowsField';
 export { default as SecretRevealField } from '../../components/SecretRevealField';
 export { default as SasKeypadCode } from '../../components/sas/SasKeypadCode';
 // The tile of the home's « Événements à venir » (specs/planning/dashboard-upcoming-events.md rules 9-10) — SDK 2.65.0.

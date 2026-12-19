@@ -13,7 +13,7 @@
  */
 import React from 'react';
 import { Card, CardContent, Stack, Typography } from '@mui/material';
-import RepeatedRowsField from '../../components/RepeatedRowsField';
+import { RepeatedRowsField } from '../sdk';
 
 const MAX_CONTACTS = 20;
 const FIELDS = [

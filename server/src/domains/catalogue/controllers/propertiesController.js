@@ -64,8 +64,7 @@ function getOne(req, res) {
     return res.json({ ...stay, optionGroups: referenceOptionGroups(stay.optionGroups) });
   }
   // specs/payments/quote-full-or-installments.md rule 2 — the establishment asks no acompte: the property page hides the logement's acompte block.
-  const generalDepositOff = isGeneralDepositOff(database);
-  return res.json({ ...property, generalDepositOff, depositRule: depositRule.property({ generalOff: generalDepositOff }) });
+  return res.json({ ...property, generalDepositOff: isGeneralDepositOff(database) });
 }
 
 // GET /api/properties/limits — the bounds of the property form's numbers, for a new property too

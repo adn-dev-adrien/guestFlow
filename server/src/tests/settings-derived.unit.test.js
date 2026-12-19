@@ -47,7 +47,9 @@ test('rule 15 — the review link is the typed one, else built from the Google i
 test('the settings response carries the derived values and keeps the typed ones as they are', () => {
   const row = { companyName: 'Domaine Solio', companySiret: '73282932000074', companyTva: '', companyBankName: '', arrivalGooglePlaceId: 'ChIJ1234567890', googleReviewUrl: '' };
   const out = shapeResponse(row, {}, { regime: 'subject', rate: 10, legalMention: null });
-  assert.deepEqual(out.derived, { companyTva: 'FR44732829320', bankAccountHolder: 'Domaine Solio', googleReviewUrl: 'https://search.google.com/local/writereview?placeid=ChIJ1234567890' });
+  const { depositRule, ...rest } = out.derived;
+  assert.deepEqual(rest, { companyTva: 'FR44732829320', bankAccountHolder: 'Domaine Solio', googleReviewUrl: 'https://search.google.com/local/writereview?placeid=ChIJ1234567890' });
+  assert.deepEqual(Object.keys(depositRule), ['general']);
   assert.equal(out.company.tva, '');
   assert.equal(out.emails.googleReviewUrl, '');
   const outside = shapeResponse(row, {}, { regime: 'not_subject', rate: 0, legalMention: 'x' });

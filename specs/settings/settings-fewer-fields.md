@@ -59,7 +59,7 @@ application can work out is asked.
    switch, `{ on, off }` (`server/src/domains/settings/utils/depositRule.js`), so the screen shows the line of the switch as it
    stands in the form; the general switch outranks the property's and the platform's, read with the predicate the schedule
    engine itself uses (`isDepositFlagOff`, extracted from `pricing/schedule.js`). Done for the general setting
-   (`derived.depositRule.general`), the property (`depositRule` of `GET /api/properties/:id` and of the limits) and the
+   (`derived.depositRule.general`), the property (`depositRule` of `GET /api/properties/limits`, the same for every property) and the
    platforms (`depositRule` per row of `GET /api/platforms/settings`). **Left: the privatization** — its percentage lives in the
    plugin's own settings, served by the generic plugin settings route, which carries no derived value.
 10. **« E-mail »** is the only spelling in the interface.

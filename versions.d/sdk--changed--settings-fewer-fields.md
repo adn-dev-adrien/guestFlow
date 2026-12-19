@@ -1,1 +1,2 @@
 - The shared mail-intake settings card words « e-mail » with a hyphen.
+- The client SDK hands plugins the generic list-of-rows field (RepeatedRowsField), used by the guest-app contacts card.

@@ -13,10 +13,9 @@
  *   isDirty(), save(), reset()
  */
 import React, { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
-import { Card, CardContent, Link, Stack, Typography } from '@mui/material';
+import { Card, CardContent, Link, Stack, TextField, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
-import HelpedTextField from '../../components/HelpedTextField';
-import { settingsApi } from '../../services/settingsApi';
+import { api } from '../sdk';
 import SettingsGuestContactsSection from './SettingsGuestContactsSection';
 
 const EMPTY = { arrivalName: '', guestContacts: [] };
@@ -35,7 +34,7 @@ function SettingsGuestPlaceSection({ onDirtyChange }, ref) {
 
   useEffect(() => {
     let mounted = true;
-    settingsApi.getSettings()
+    api.getSettings()
       .then((settings) => {
         if (!mounted) return;
         setSaved(shape(settings));
@@ -55,7 +54,7 @@ function SettingsGuestPlaceSection({ onDirtyChange }, ref) {
       const changed = {};
       Object.keys(draft).forEach((key) => { if (JSON.stringify(draft[key]) !== JSON.stringify(saved[key])) changed[key] = draft[key]; });
       try {
-        const updated = await settingsApi.updateSettings({ company: changed });
+        const updated = await api.updateSettings({ company: changed });
         setSaved(shape(updated));
         setDraft(shape(updated));
         setErrors({});
@@ -87,12 +86,14 @@ function SettingsGuestPlaceSection({ onDirtyChange }, ref) {
                 <Link component={RouterLink} to="/settings/etablissement">Établissement</Link>.
               </Typography>
             </div>
-            <HelpedTextField
+            <TextField
               label="Nom dans la navigation"
+              size="small"
+              fullWidth
               value={draft.arrivalName}
-              onChange={(value) => set('arrivalName', value)}
-              helperText="Tel qu’il apparaît dans Google Maps."
-              error={errors.arrivalName}
+              onChange={(event) => set('arrivalName', event.target.value)}
+              helperText={errors.arrivalName || 'Tel qu’il apparaît dans Google Maps.'}
+              error={Boolean(errors.arrivalName)}
               disabled={!loaded}
             />
           </Stack>

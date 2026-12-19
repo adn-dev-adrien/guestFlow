@@ -60,7 +60,7 @@ export default function PropertyPaymentTab({ form, errors = {}, updateField, onZ
               label="Demander un acompte"
             />
             <FieldNote flush>
-              {(form.depositRule || limits.depositRule || {})[deposit ? 'on' : 'off']}
+              {(limits.depositRule || {})[deposit ? 'on' : 'off']}
             </FieldNote>
             {deposit && (
               <Box sx={{ display: 'flex', gap: 2, mt: 2, flexDirection: { xs: 'column', sm: 'row' } }}>

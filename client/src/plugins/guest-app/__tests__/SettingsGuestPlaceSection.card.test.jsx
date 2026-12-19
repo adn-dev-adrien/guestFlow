@@ -6,7 +6,7 @@ import { act, render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({ getSettings: vi.fn(), updateSettings: vi.fn() }));
-vi.mock('../../../services/settingsApi', () => ({ settingsApi: api }));
+vi.mock('../../sdk', async (importOriginal) => ({ ...(await importOriginal()), api }));
 
 import SettingsGuestPlaceSection from '../SettingsGuestPlaceSection';
 

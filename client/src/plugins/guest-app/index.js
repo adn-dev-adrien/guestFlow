@@ -23,7 +23,6 @@ export default {
     }, {
       key: 'guest-app-place',
       order: 81,
-      tabLabel: 'Venir au domaine',
       keywords: ['Venir au domaine', 'Itinéraire', 'Contacts des clients', 'Contacts', 'Nom dans la navigation'],
       Component: lazy(() => import('./SettingsGuestPlaceSection')),
     }],

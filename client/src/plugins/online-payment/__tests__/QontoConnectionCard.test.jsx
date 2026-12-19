@@ -85,8 +85,8 @@ test('rule 12: the redirect URI is rendered before the credential fields', () =>
     />,
   );
   const text = container.textContent;
-  expect(text.indexOf('URL de redirection à déclarer chez Qonto')).toBeLessThan(text.indexOf('Identifiant'));
-  expect(text.indexOf('Identifiant')).toBeLessThan(text.indexOf('Dernière vérification'));
+  expect(text.indexOf('URL de redirection à déclarer chez Qonto')).toBeLessThan(text.indexOf('Clé secrète'));
+  expect(text.indexOf('Clé secrète')).toBeLessThan(text.indexOf('Dernière vérification'));
 });
 
 // Rule 13 — two actions, in that order, with those labels.
