@@ -23,7 +23,7 @@ import { daysPayload, stay, stubWindowScroll } from './planningDaysFixtures';
 
 const TODAY = '2026-10-25';
 const at = (offset) => addIsoDays(TODAY, offset);
-const windowRange = (k) => ({ from: at(14 * k), to: at(14 * k + 13) });
+const windowRange = (k) => ({ from: at(14 * k), to: at(14 * k + 13), propertyId: null });
 const asked = () => getPlanningDays.mock.calls.map(([range]) => range);
 const askedWindows = (k) => asked().filter((r) => r.from === windowRange(k).from);
 
@@ -120,7 +120,7 @@ test('rule 17 — past days are toned down, today is filled primary', async () =
   })(range));
   renderPage();
   await opened();
-  const tones = screen.getAllByTestId('planning-day-header').map((h) => h.firstChild.getAttribute('data-tone'));
+  const tones = screen.getAllByTestId('planning-day-header').map((h) => h.getAttribute('data-tone'));
   expect(tones).toEqual(['past', 'today', 'upcoming']);
   expect(screen.getByText(/Aujourd'hui/, { selector: 'p, span' })).toBeInTheDocument();
 });

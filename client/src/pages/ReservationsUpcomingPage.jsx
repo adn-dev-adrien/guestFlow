@@ -1,13 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Box, Typography, Chip } from '@mui/material';
-import { alpha } from '@mui/material/styles';
-import TodayIcon from '@mui/icons-material/Today';
+import { Box, Typography } from '@mui/material';
 import PageActionBar from '../components/PageActionBar';
 import LoadingState from '../components/LoadingState';
 import EmptyState from '../components/EmptyState';
 import ErrorAlert from '../components/ErrorAlert';
 import ReservationCard from '../components/ReservationCard';
+import PlanningDayHeader from '../components/PlanningDayHeader';
 import { useToast } from '../components/DialogProvider';
 import { reservationsApi } from '../services/reservationsApi';
 import Slot from '../plugins/sdk/Slot';
@@ -22,26 +21,8 @@ const ORIGIN = '/reservations/upcoming';
 const UpcomingDay = React.memo(function UpcomingDay({ day, onToggleReady, onOpenReservation, onOpenSas, onOpenClient }) {
   const { label, isToday, reservations, readyCount, total, allReady } = day;
   return (
-    <Box sx={{ mb: 3 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-        <Box sx={{
-          display: 'flex', alignItems: 'center', gap: 1, flexGrow: 1,
-          bgcolor: isToday ? 'primary.main' : allReady ? 'success.main' : 'grey.200',
-          color: isToday || allReady ? 'common.white' : 'text.primary',
-          borderRadius: 2, px: 2, py: 1,
-        }}>
-          <TodayIcon sx={{ fontSize: 20 }} />
-          <Typography variant="sectionHeader" sx={{ textTransform: 'capitalize' }}>
-            {label}{isToday && ' — Aujourd\'hui'}
-          </Typography>
-          <Chip
-            label={`${readyCount}/${total}`}
-            size="small"
-            sx={(t) => ({ ml: 'auto', bgcolor: alpha(t.palette.common.white, 0.25), color: isToday || allReady ? 'common.white' : 'text.primary', fontWeight: 700, height: 22 })}
-          />
-        </Box>
-      </Box>
-
+    <Box component="section" sx={{ mb: 2 }}>
+      <PlanningDayHeader label={label} isToday={isToday} done={readyCount} total={total} allDone={allReady} />
       {reservations.map((r) => (
         <ReservationCard
           key={r.id}

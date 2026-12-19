@@ -47,12 +47,13 @@ function runLabel(first, last) {
 
 /**
  * @param {{days: object[], contrib?: object}[]} windows loaded windows, earliest first
+ * @param {{ keepDate?: string|null }} options a day that is never folded even when empty, besides today (the one a link asked for)
  * @returns {{ items: object[], pluginCards: object }} items are
  *   `{ kind: 'day', key, day, plugin }` or `{ kind: 'fold', key, from, to, label }`.
  *   A fold is keyed by its LAST date: content prepended to a run extends it at the start, so the key a
  *   scroll anchor holds does not change.
  */
-export function buildTimeline(windows) {
+export function buildTimeline(windows, { keepDate = null } = {}) {
   const pluginCards = pluginCardsByDate(windows);
   const items = [];
   let run = null;
@@ -71,7 +72,7 @@ export function buildTimeline(windows) {
   };
   windows.forEach((window) => window.days.forEach((day) => {
     const plugin = pluginCards[day.date] || {};
-    if (!day.isToday && isEmptyDay(day, plugin)) {
+    if (!day.isToday && day.date !== keepDate && isEmptyDay(day, plugin)) {
       (run = run || []).push(day);
       return;
     }

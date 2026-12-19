@@ -27,7 +27,7 @@ const EXTRA_PARTIAL = {
   leftAtLaundry: BLOCK({ singleBeds: 2, largeTowels: 4 }),
 };
 
-test('extra card: dedicated title + chip, pencil and trash call the handlers with the date, no skip toggle', () => {
+test('extra card: dedicated title, pencil and trash call the handlers with the date, no skip toggle', () => {
   const onEditExtra = vi.fn();
   const onDeleteExtra = vi.fn();
   const onToggleSkip = vi.fn();
@@ -35,7 +35,6 @@ test('extra card: dedicated title + chip, pencil and trash call the handlers wit
     <LaundryDayCard data={EXTRA_ALL} date="2026-08-20" onEditExtra={onEditExtra} onDeleteExtra={onDeleteExtra} onToggleSkip={onToggleSkip} />,
   );
   expect(screen.getByText('Voyage blanchisserie exceptionnel')).toBeInTheDocument();
-  expect(screen.getByText('exceptionnel')).toBeInTheDocument();
   expect(screen.getByText('À apporter')).toBeInTheDocument();
   expect(screen.getByText('À récupérer')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Modifier le voyage exceptionnel' }));

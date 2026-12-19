@@ -52,7 +52,7 @@ test('skipped card: muted caption + "Réactiver" IconButton + card opacity reduc
   // `style` attribute may or may not carry the rule depending on JSDOM. We assert
   // robustly: the card root has a class name, and rendering succeeded (= the opacity was
   // accepted as a valid sx value, no React warning thrown).
-  const cardRoot = container.querySelector('.MuiCard-root');
+  const cardRoot = container.querySelector('[data-kind="laundry"]');
   expect(cardRoot).toBeInTheDocument();
 });
 

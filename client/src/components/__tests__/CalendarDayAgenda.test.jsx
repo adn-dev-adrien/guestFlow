@@ -8,7 +8,7 @@ import theme from '../../theme';
 import CalendarDayAgenda from '../CalendarDayAgenda';
 
 const handlers = () => ({
-  onReservationClick: vi.fn(), onDevisClick: vi.fn(), onOpenNewReservation: vi.fn(), onOpenNote: vi.fn(),
+  onReservationClick: vi.fn(), onDevisClick: vi.fn(), onOpenNewReservation: vi.fn(), onOpenNote: vi.fn(), dayHref: (d) => `/planning?date=${d}`, onOpenDay: vi.fn(),
 });
 function agenda(props = {}, h = handlers()) {
   render(

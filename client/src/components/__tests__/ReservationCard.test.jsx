@@ -1,22 +1,14 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { vi } from 'vitest';
 
 import ReservationCard from '../ReservationCard';
-import { PLATFORM_COLORS } from '../../constants/platforms';
 
 // The plugins' slots need the auth context: this card renders none of them here.
 vi.mock('../../plugins/sdk/Slot', () => ({ default: () => null, Contribution: ({ children }) => children }));
 
-// Coverage for the PR #129 + PR #130 sweep:
-//   - time pill on the top row with AccessTimeIcon + bold rounded chip
-//   - FlightLand badge on the ARRIVÉE chip
-//   - second-line block reduced to PersonIcon + client name
-//   - Famille row: each chip individually gated on its own count > 0
-//   - Lits row: gated on (doubleBeds > 0 OR singleBeds > 0)
-//   - notes block still rendered on the arrival side (departure dropped it)
-//   - onOpen makes the whole card clickable; checkbox click is stopPropagation'd
-//   - alertInfo: bg color + explanation caption next to the property name
+// specs/planning/planning-two-views.md rules 9, 10 — the arrival is one line: time, guest, grey line, « Prêt » tick, SAS
+// button; what needs action stays on the closed line as a badge; the rest opens with the line.
 
 const BASE = {
   id: 100,
@@ -24,6 +16,7 @@ const BASE = {
   firstName: 'Famille',
   lastName: 'Dupont',
   propertyName: 'Gîte',
+  platform: 'airbnb',
   checkInTime: '15:00',
   checkInReady: false,
   adults: 2, children: 1, teens: 0, babies: 0,
@@ -33,318 +26,149 @@ const BASE = {
 };
 
 function noop() {}
+const unfold = () => fireEvent.click(screen.getByRole('button', { expanded: false }));
 
-test('time pill — renders the checkInTime next to ARRIVÉE with an AccessTime icon', () => {
-  const { container } = render(<ReservationCard reservation={BASE} onToggleReady={noop} />);
-  expect(screen.getByText('ARRIVÉE')).toBeInTheDocument();
+test('the line shows the time, the guest and the grey line (property · platform · party)', () => {
+  render(<ReservationCard reservation={BASE} onToggleReady={noop} />);
   expect(screen.getByText('15:00')).toBeInTheDocument();
-  // FlightLand icon (on ARRIVÉE) + AccessTime icon (on time pill).
-  expect(container.querySelector('[data-testid="FlightLandIcon"]')).toBeInTheDocument();
-  expect(container.querySelector('[data-testid="AccessTimeIcon"]')).toBeInTheDocument();
+  expect(screen.getByText('Famille Dupont')).toBeInTheDocument();
+  expect(screen.getByText('Gîte · Airbnb · 2 adultes, 1 enfant')).toBeInTheDocument();
 });
 
-test('time pill — default 15:00 when checkInTime is missing', () => {
-  const r = { ...BASE, checkInTime: undefined };
-  render(<ReservationCard reservation={r} onToggleReady={noop} />);
+test('the time defaults to 15:00 when checkInTime is missing', () => {
+  render(<ReservationCard reservation={{ ...BASE, checkInTime: undefined }} onToggleReady={noop} />);
   expect(screen.getByText('15:00')).toBeInTheDocument();
 });
 
-test('Famille filter — only non-zero categories render as chips', () => {
-  const r = { ...BASE, adults: 2, children: 0, teens: 0, babies: 0 };
+test('the detail is folded, then lists the beds, options, resources and the note', () => {
+  const r = { ...BASE, options: [{ title: 'Linge', billedUnits: 2 }], resources: [{ name: 'Spa', quantity: 1 }], notes: 'Allergique aux chats' };
   render(<ReservationCard reservation={r} onToggleReady={noop} />);
-  expect(screen.getByText(/Adultes:\s*2/)).toBeInTheDocument();
-  expect(screen.queryByText(/Enfants:/)).not.toBeInTheDocument();
-  expect(screen.queryByText(/Ados:/)).not.toBeInTheDocument();
-  expect(screen.queryByText(/Bébés:/)).not.toBeInTheDocument();
-});
-
-test('Famille filter — all-zero collapses the whole row + label', () => {
-  const r = { ...BASE, adults: 0, children: 0, teens: 0, babies: 0 };
-  render(<ReservationCard reservation={r} onToggleReady={noop} />);
-  expect(screen.queryByText('Famille:')).not.toBeInTheDocument();
-});
-
-test('Famille filter — all four categories surface when all > 0', () => {
-  const r = { ...BASE, adults: 2, children: 1, teens: 1, babies: 1 };
-  render(<ReservationCard reservation={r} onToggleReady={noop} />);
-  expect(screen.getByText(/Adultes:\s*2/)).toBeInTheDocument();
-  expect(screen.getByText(/Enfants:\s*1/)).toBeInTheDocument();
-  expect(screen.getByText(/Ados:\s*1/)).toBeInTheDocument();
-  expect(screen.getByText(/Bébés:\s*1/)).toBeInTheDocument();
-});
-
-test('Lits gate — row rendered when doubleBeds > 0 (coloured bed icon, no text label)', () => {
-  const r = { ...BASE, doubleBeds: 1, singleBeds: 0, babyBeds: 0 };
-  render(<ReservationCard reservation={r} onToggleReady={noop} />);
-  expect(screen.getByText('Lits:')).toBeInTheDocument();
-  expect(screen.getByLabelText('Lit double')).toBeInTheDocument(); // BedIcon svg, not "DOUBLE" text
-  expect(screen.queryByText('DOUBLE')).not.toBeInTheDocument();
-});
-
-test('Lits gate — row rendered when singleBeds > 0 (single bed icon)', () => {
-  const r = { ...BASE, doubleBeds: 0, singleBeds: 3, babyBeds: 0 };
-  render(<ReservationCard reservation={r} onToggleReady={noop} />);
-  expect(screen.getByText('Lits:')).toBeInTheDocument();
-  expect(screen.getByLabelText('Lit simple')).toBeInTheDocument();
-  expect(screen.queryByText('SIMPLE')).not.toBeInTheDocument();
-});
-
-test('Lits gate — row HIDDEN when both regular bed counts are 0 (even with baby beds)', () => {
-  const r = { ...BASE, doubleBeds: 0, singleBeds: 0, babyBeds: 1 };
-  render(<ReservationCard reservation={r} onToggleReady={noop} />);
-  expect(screen.queryByText('Lits:')).not.toBeInTheDocument();
-});
-
-test('notes — still rendered on the arrival card (only departure dropped it)', () => {
-  const r = { ...BASE, notes: 'Allergique aux chats' };
-  render(<ReservationCard reservation={r} onToggleReady={noop} />);
+  expect(screen.queryByText('Allergique aux chats')).not.toBeInTheDocument();
+  unfold();
+  expect(screen.getByRole('button', { expanded: true })).toBeInTheDocument();
+  expect(screen.getByText('1 double, 2 simples')).toBeInTheDocument();
+  expect(screen.getByText('Linge ×2')).toBeInTheDocument();
+  expect(screen.getByText('Spa ×1')).toBeInTheDocument();
   expect(screen.getByText('Allergique aux chats')).toBeInTheDocument();
 });
 
-test('actions — clicking the card body opens the reservation fiche (no separate « open » icon)', () => {
+test('a stay with nothing more to say has no fold', () => {
+  render(<ReservationCard reservation={{ ...BASE, doubleBeds: 0, singleBeds: 0 }} onToggleReady={noop} />);
+  expect(screen.queryByRole('button', { expanded: false })).not.toBeInTheDocument();
+});
+
+test('a baby bed alone is a bed to prepare', () => {
+  render(<ReservationCard reservation={{ ...BASE, doubleBeds: 0, singleBeds: 0, babyBeds: 1 }} onToggleReady={noop} />);
+  unfold();
+  expect(screen.getByText('1 bébé')).toBeInTheDocument();
+});
+
+test('the fiche and client links are in the detail, and only when the handlers are given', () => {
   const onOpenReservation = vi.fn();
-  render(
-    <ReservationCard reservation={BASE} onToggleReady={noop} onOpenReservation={onOpenReservation} />
-  );
-  expect(screen.queryByLabelText('Ouvrir la réservation')).not.toBeInTheDocument(); // icon removed
-  fireEvent.click(screen.getByText('ARRIVÉE'));
+  const onOpenClient = vi.fn();
+  render(<ReservationCard reservation={BASE} onToggleReady={noop} onOpenReservation={onOpenReservation} onOpenClient={onOpenClient} />);
+  unfold();
+  fireEvent.click(screen.getByRole('button', { name: 'Ouvrir la fiche' }));
   expect(onOpenReservation).toHaveBeenCalledWith(100);
+  fireEvent.click(screen.getByRole('button', { name: 'Fiche client' }));
+  expect(onOpenClient).toHaveBeenCalledWith(55);
 });
 
-test('SAS button — opens the arrival SAS when not yet done', () => {
+test('without handlers (reception) the detail has no link', () => {
+  render(<ReservationCard reservation={BASE} onToggleReady={noop} />);
+  unfold();
+  expect(screen.queryByRole('button', { name: 'Ouvrir la fiche' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Fiche client' })).not.toBeInTheDocument();
+});
+
+test('SAS button — opens the arrival SAS, and stays a clickable ✓ once done', () => {
   const onOpenSas = vi.fn();
-  render(
-    <ReservationCard reservation={BASE} onToggleReady={noop} onOpenSas={onOpenSas} />
-  );
-  const sasBtn = screen.getByRole('button', { name: 'Accueil' });
-  expect(sasBtn).not.toBeDisabled();
-  fireEvent.click(sasBtn);
+  const { unmount } = render(<ReservationCard reservation={BASE} onToggleReady={noop} onOpenSas={onOpenSas} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Accueil' }));
   expect(onOpenSas).toHaveBeenCalledWith(100);
+  unmount();
+  render(<ReservationCard reservation={{ ...BASE, arrivalSasDoneAt: '2026-06-13 09:00:00' }} onToggleReady={noop} onOpenSas={onOpenSas} />);
+  expect(screen.getByRole('button', { name: 'Revoir l’accueil' })).not.toBeDisabled();
 });
 
-test('SAS button — once the arrival SAS is done it stays a clickable ✓ for re-edit', () => {
-  // specs/sas/reopen-completed-sas.md §3 rule 1 — a finished SAS can be re-opened to review / correct.
-  const onOpenSas = vi.fn();
-  const r = { ...BASE, arrivalSasDoneAt: '2026-06-13 09:00:00' };
-  render(<ReservationCard reservation={r} onToggleReady={noop} onOpenSas={onOpenSas} />);
-  const sasBtn = screen.getByRole('button', { name: 'Revoir l’accueil' });
-  expect(sasBtn).not.toBeDisabled();
-  fireEvent.click(sasBtn);
-  expect(onOpenSas).toHaveBeenCalledWith(100);
-});
-
-// specs/sas/reception-sas-today-only.md §3.3 — the server resolves the lock reason and ships it in the
-// reception payload; the card only disables the control and prints the matching tooltip.
+// specs/sas/reception-sas-today-only.md §3.3 — the server resolves the lock reason; the line only disables the control.
 test.each([
   ['done', "Check-in déjà effectué — modification réservée à l'administrateur"],
   ['past', 'Check-in passé — seuls les check-in du jour sont modifiables'],
   ['future', "Check-in à venir — modifiable le jour de l'arrivée"],
-])('SAS button — arrivalSasLock=%s disables the ✓ with its tooltip', (reason, label) => {
+])('SAS button — arrivalSasLock=%s disables it with its tooltip', (reason, label) => {
   const onOpenSas = vi.fn();
-  const r = { ...BASE, arrivalSasLock: reason, arrivalSasDoneAt: reason === 'done' ? '2026-08-04 15:12:00' : null };
-  render(<ReservationCard reservation={r} onToggleReady={noop} onOpenSas={onOpenSas} />);
+  render(<ReservationCard reservation={{ ...BASE, arrivalSasLock: reason }} onToggleReady={noop} onOpenSas={onOpenSas} />);
   const sasBtn = screen.getByRole('button', { name: label });
   expect(sasBtn).toBeDisabled();
   fireEvent.click(sasBtn);
   expect(onOpenSas).not.toHaveBeenCalled();
 });
 
-test('SAS button — no lock field (admin payload) leaves the ✓ clickable', () => {
-  const onOpenSas = vi.fn();
-  render(<ReservationCard reservation={BASE} onToggleReady={noop} onOpenSas={onOpenSas} />);
-  const sasBtn = screen.getByRole('button', { name: 'Accueil' });
-  expect(sasBtn).not.toBeDisabled();
-  fireEvent.click(sasBtn);
-  expect(onOpenSas).toHaveBeenCalledWith(100);
-});
-
-test('« Prêt » checkbox — checkInStatusEditable=false disables it with the day tooltip', () => {
+test('the « Prêt » tick is labelled with the guest, toggles, and does not fold the line', () => {
   const onToggleReady = vi.fn();
-  const r = { ...BASE, checkInStatusEditable: false };
-  render(<ReservationCard reservation={r} onToggleReady={onToggleReady} />);
-  // jsdom still dispatches a programmatic click on a disabled input, so the contract asserted here is
-  // the `disabled` attribute (what a real browser honours) — the server refusal is the real guard.
-  const box = screen.getByRole('checkbox', { name: "Statut modifiable uniquement le jour de l'arrivée" });
-  expect(box).toBeDisabled();
+  render(<ReservationCard reservation={BASE} onToggleReady={onToggleReady} />);
+  const tick = screen.getByRole('checkbox', { name: 'Marquer comme prêt : Famille Dupont' });
+  expect(tick).toHaveAttribute('aria-checked', 'false');
+  fireEvent.click(tick);
+  expect(onToggleReady).toHaveBeenCalledWith(BASE);
+  expect(screen.getByRole('button', { expanded: false })).toBeInTheDocument();
 });
 
-test('« Prêt » checkbox — editable by default (no flag) and inside the window', () => {
-  const onToggleReady = vi.fn();
-  render(<ReservationCard reservation={{ ...BASE, checkInStatusEditable: true }} onToggleReady={onToggleReady} />);
-  const box = screen.getByRole('checkbox');
-  expect(box).not.toBeDisabled();
-  fireEvent.click(box);
-  expect(onToggleReady).toHaveBeenCalled();
+test('a ready stay reads as ticked', () => {
+  render(<ReservationCard reservation={{ ...BASE, checkInReady: true }} onToggleReady={noop} />);
+  expect(screen.getByRole('checkbox', { name: 'Logement prêt : Famille Dupont' })).toHaveAttribute('aria-checked', 'true');
 });
 
-test('client name — clicking it opens the client fiche via onOpenClient(clientId)', () => {
-  const onOpenClient = vi.fn();
-  render(
-    <ReservationCard reservation={BASE} onToggleReady={noop} onOpenClient={onOpenClient} />
-  );
-  fireEvent.click(screen.getByRole('button', { name: 'Famille Dupont' }));
-  expect(onOpenClient).toHaveBeenCalledWith(55);
+test('« Prêt » tick — checkInStatusEditable=false disables it with the day tooltip', () => {
+  render(<ReservationCard reservation={{ ...BASE, checkInStatusEditable: false }} onToggleReady={noop} />);
+  expect(screen.getByRole('checkbox', { name: /Statut modifiable uniquement le jour de l'arrivée/ })).toBeDisabled();
 });
 
-test('ready checkbox — toggling it does NOT trigger any open handler (stopPropagation)', () => {
-  const onOpenReservation = vi.fn();
-  const onToggleReady = vi.fn();
-  render(
-    <ReservationCard
-      reservation={BASE}
-      onToggleReady={onToggleReady}
-      onOpenReservation={onOpenReservation}
-    />
-  );
-  fireEvent.click(screen.getByRole('checkbox'));
-  expect(onToggleReady).toHaveBeenCalled();
-  expect(onOpenReservation).not.toHaveBeenCalled();
+test('alertInfo — the explanation is a badge on the closed line', () => {
+  render(<ReservationCard reservation={BASE} onToggleReady={noop} alertInfo={{ type: 'red', explanation: 'Ménage serré : 1 h' }} />);
+  expect(screen.getByText('Ménage serré : 1 h')).toBeInTheDocument();
 });
 
-test('open handlers omitted — card renders read-only with no action buttons', () => {
-  render(<ReservationCard reservation={BASE} onToggleReady={noop} />);
-  expect(screen.queryByLabelText('Ouvrir la réservation')).not.toBeInTheDocument();
-  expect(screen.queryByLabelText('Accueil', { exact: true })).not.toBeInTheDocument();
-  // Client name falls back to plain text (no button) when onOpenClient is absent.
-  expect(screen.queryByRole('button', { name: 'Famille Dupont' })).not.toBeInTheDocument();
-  expect(screen.getByText('Famille Dupont')).toBeInTheDocument();
+test('no alert, no badge', () => {
+  const { container } = render(<ReservationCard reservation={BASE} onToggleReady={noop} />);
+  expect(container.querySelector('.MuiChip-root')).toBeNull();
 });
 
-test('alertInfo — explanation text shown next to property name', () => {
-  const alertInfo = {
-    type: 'red',
-    explanation: 'M. Mai part le 09/06/2026 à 10:00, ménage: 3h',
-  };
-  render(<ReservationCard reservation={BASE} onToggleReady={noop} alertInfo={alertInfo} />);
-  expect(screen.getByText(alertInfo.explanation)).toBeInTheDocument();
+test('complement — « Complément à percevoir » with the amount, « (perçu) » once paid, nothing at 0', () => {
+  const { rerender } = render(<ReservationCard reservation={{ ...BASE, complementAmount: 42.5 }} onToggleReady={noop} />);
+  expect(screen.getByText(/Complément à percevoir : 42,50/)).toBeInTheDocument();
+  rerender(<ReservationCard reservation={{ ...BASE, complementAmount: 42.5, complementPaid: true }} onToggleReady={noop} />);
+  expect(screen.getByText(/\(perçu\)/)).toBeInTheDocument();
+  rerender(<ReservationCard reservation={{ ...BASE, complementAmount: 0 }} onToggleReady={noop} />);
+  expect(screen.queryByText(/Complément/)).not.toBeInTheDocument();
 });
 
-test('alertInfo — no explanation when alertInfo is undefined (graceful)', () => {
-  render(<ReservationCard reservation={BASE} onToggleReady={noop} />);
-  expect(screen.queryByText(/ménage:/i)).not.toBeInTheDocument();
+test('complement deferred to the check-out says so', () => {
+  render(<ReservationCard reservation={{ ...BASE, complementAmount: 10, complementDeferredToCheckout: true }} onToggleReady={noop} />);
+  expect(screen.getByText(/Complément \(fin de séjour\) : 10,00/)).toBeInTheDocument();
 });
 
-test('done state — "Prêt" badge surfaces when checkInReady is true', () => {
-  const r = { ...BASE, checkInReady: true };
-  render(<ReservationCard reservation={r} onToggleReady={noop} />);
-  expect(screen.getByText('Prêt')).toBeInTheDocument();
+test('caution — « Caution à percevoir » until received, nothing without a caution', () => {
+  const { rerender } = render(<ReservationCard reservation={{ ...BASE, cautionAmount: 300, cautionReceived: 0 }} onToggleReady={noop} />);
+  expect(screen.getByText(/Caution à percevoir : 300,00/)).toBeInTheDocument();
+  rerender(<ReservationCard reservation={{ ...BASE, cautionAmount: 300, cautionReceived: 1 }} onToggleReady={noop} />);
+  expect(screen.queryByText(/Caution/)).not.toBeInTheDocument();
+  rerender(<ReservationCard reservation={{ ...BASE, cautionAmount: 0 }} onToggleReady={noop} />);
+  expect(screen.queryByText(/Caution/)).not.toBeInTheDocument();
 });
 
-test('options + resources — chips rendered for non-empty lists', () => {
-  const r = {
-    ...BASE,
-    options: [{ title: 'Petit déjeuner', billedUnits: 4 }],
-    resources: [{ name: 'Bain nordique', billedUnits: 1 }],
-  };
-  render(<ReservationCard reservation={r} onToggleReady={noop} />);
-  expect(screen.getByText('Petit déjeuner ×4')).toBeInTheDocument();
-  expect(screen.getByText('Bain nordique ×1')).toBeInTheDocument();
-});
-
-// specs/sas/force-extras-complement-on-platform.md — the arrival tile reports the complementary
-// payment + amount (collected on arrival for platform/iCal reservations).
-test('complement — shows "Complément à percevoir" with the amount when complementAmount > 0', () => {
-  render(<ReservationCard reservation={{ ...BASE, complementAmount: 45, complementPaid: false }} onToggleReady={noop} />);
-  // Canonical formatCurrency output (ds phase 5): « 45,00 € », not the legacy « 45.00€ ».
-  expect(screen.getByText(/Complément à percevoir : 45,00 €/)).toBeInTheDocument();
-});
-
-test('complement — marks it (perçu) when complementPaid', () => {
-  render(<ReservationCard reservation={{ ...BASE, complementAmount: 45, complementPaid: true }} onToggleReady={noop} />);
-  expect(screen.getByText(/Complément à percevoir : 45,00 € \(perçu\)/)).toBeInTheDocument();
-});
-
-test('complement — no chip when complementAmount is 0 / absent', () => {
-  render(<ReservationCard reservation={BASE} onToggleReady={noop} />);
-  expect(screen.queryByText(/Complément à percevoir/)).toBeNull();
-});
-
-// Caution to collect: when the security deposit is unpaid, the arrival tile surfaces the amount in
-// red so the host knows to collect it at check-in.
-test('caution — shows "Caution à percevoir" with the amount when unpaid (cautionReceived = 0)', () => {
-  render(<ReservationCard reservation={{ ...BASE, cautionAmount: 300, cautionReceived: 0 }} onToggleReady={noop} />);
-  expect(screen.getByText(/Caution à percevoir : 300,00 €/)).toBeInTheDocument();
-});
-
-test('caution — no chip when the caution has been received', () => {
-  render(<ReservationCard reservation={{ ...BASE, cautionAmount: 300, cautionReceived: 1 }} onToggleReady={noop} />);
-  expect(screen.queryByText(/Caution à percevoir/)).toBeNull();
-});
-
-test('caution — no chip when there is no caution amount', () => {
-  render(<ReservationCard reservation={{ ...BASE, cautionAmount: 0, cautionReceived: 0 }} onToggleReady={noop} />);
-  expect(screen.queryByText(/Caution à percevoir/)).toBeNull();
-});
-
-// Platform badge — rendered next to the property name, bordered with the platform colour.
-test('platform badge — shows the platform label coloured with the platform colour', () => {
-  render(<ReservationCard reservation={{ ...BASE, platform: 'Airbnb' }} onToggleReady={noop} />);
-  const badge = screen.getByText('Airbnb');
-  expect(badge).toBeInTheDocument();
-  expect(badge).toHaveStyle({ color: PLATFORM_COLORS.airbnb });
-});
-
-test('platform badge — lowercase "direct" displays as "Direct"', () => {
-  render(<ReservationCard reservation={{ ...BASE, platform: 'direct' }} onToggleReady={noop} />);
-  expect(screen.getByText('Direct')).toBeInTheDocument();
-});
-
-test('platform badge — absent when the reservation has no platform', () => {
-  render(<ReservationCard reservation={{ ...BASE, platform: '' }} onToggleReady={noop} />);
-  expect(screen.queryByText('Direct')).toBeNull();
-  expect(screen.queryByText('Airbnb')).toBeNull();
-});
-
-// Bed-linen alert (specs/planning/planning-arrival-alerts.md §3 bed-linen alert) — server-computed `bedLinenAlert`.
-test('bed-linen alert — "non pris" when bedLinenAlert.type is no_linen', () => {
-  render(<ReservationCard reservation={{ ...BASE, bedLinenAlert: { type: 'no_linen' } }} onToggleReady={noop} />);
+test('bed linen alert — « non pris » and the capacity mismatch', () => {
+  const { rerender } = render(<ReservationCard reservation={{ ...BASE, bedLinenAlert: { type: 'no_linen' } }} onToggleReady={noop} />);
   expect(screen.getByText('Linge de lit non pris')).toBeInTheDocument();
+  rerender(<ReservationCard reservation={{ ...BASE, bedLinenAlert: { type: 'short', capacity: 2, required: 4 } }} onToggleReady={noop} />);
+  expect(screen.getByText('Linge de lit insuffisant : 2 couchages pour 4 pers.')).toBeInTheDocument();
+  rerender(<ReservationCard reservation={BASE} onToggleReady={noop} />);
+  expect(screen.queryByText(/Linge de lit/)).not.toBeInTheDocument();
 });
 
-test('bed-linen alert — capacity mismatch shows the numbers', () => {
-  render(<ReservationCard reservation={{ ...BASE, bedLinenAlert: { type: 'capacity', capacity: 3, required: 4 } }} onToggleReady={noop} />);
-  expect(screen.getByText(/Linge de lit insuffisant : 3 couchages pour 4 pers\./)).toBeInTheDocument();
-});
-
-test('bed-linen alert — nothing rendered when bedLinenAlert is absent', () => {
-  render(<ReservationCard reservation={BASE} onToggleReady={noop} />);
-  expect(screen.queryByText(/Linge de lit/)).toBeNull();
-});
-
-// ── Action icons + responsive placement (PR #197) ───────────────────────────
-
-test('the check-in (SAS) icon is the large checklist; the open-reservation icon is gone', () => {
-  const { container } = render(
-    <ReservationCard reservation={BASE} onToggleReady={noop} onOpenReservation={vi.fn()} onOpenSas={vi.fn()} />
-  );
-  expect(container.querySelector('[data-testid="ArticleIcon"]')).not.toBeInTheDocument(); // open-fiche icon removed
-  const checklist = container.querySelector('[data-testid="ChecklistIcon"]');
-  expect(checklist).toBeInTheDocument();
-  expect(checklist).toHaveStyle({ fontSize: '40px' }); // big tap target
-});
-
-test('SAS-done state shows the ✓ (CheckCircle) instead of the checklist icon', () => {
-  const r = { ...BASE, arrivalSasDoneAt: '2026-06-13 09:00:00' };
-  const { container } = render(
-    <ReservationCard reservation={r} onToggleReady={noop} onOpenSas={vi.fn()} />
-  );
-  expect(container.querySelector('[data-testid="ChecklistIcon"]')).not.toBeInTheDocument();
-  expect(container.querySelector('[data-testid="CheckCircleIcon"]')).toBeInTheDocument();
-});
-
-test('mobile (matchMedia matches) renders each action button exactly ONCE (no CSS-display duplicate)', () => {
-  const orig = window.matchMedia;
-  window.matchMedia = (query) => ({
-    matches: true, media: query, onchange: null,
-    addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent() { return false; },
-  });
-  try {
-    render(
-      <ReservationCard reservation={BASE} onToggleReady={noop} onOpenReservation={vi.fn()} onOpenSas={vi.fn()} />
-    );
-    // getByRole throws if there were two — pins the single-render (useMediaQuery branch, not display:none).
-    expect(screen.getByRole('button', { name: 'Accueil' })).toBeInTheDocument();
-  } finally {
-    window.matchMedia = orig;
-  }
+test('the SAS button and the tick are both in the line, once each', () => {
+  render(<ReservationCard reservation={BASE} onToggleReady={noop} onOpenSas={noop} />);
+  expect(screen.getAllByRole('button', { name: 'Accueil' })).toHaveLength(1);
+  expect(within(screen.getByTestId('planning-line')).getAllByRole('checkbox')).toHaveLength(1);
 });

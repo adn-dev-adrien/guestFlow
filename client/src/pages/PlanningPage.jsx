@@ -1,9 +1,12 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Box, Typography } from '@mui/material';
 import TodayIcon from '@mui/icons-material/Today';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import PageActionBar from '../components/PageActionBar';
+import PageTabs from '../components/PageTabs';
 import LoadingState from '../components/LoadingState';
+import EmptyState from '../components/EmptyState';
 import ErrorAlert from '../components/ErrorAlert';
 import { useToast } from '../components/DialogProvider';
 import OptionDayCard from '../components/OptionDayCard';
@@ -11,6 +14,8 @@ import BreakfastPrepDialog from '../components/BreakfastPrepDialog';
 import ReservationCard from '../components/ReservationCard';
 import DepartureMiniRow from '../components/DepartureMiniRow';
 import PlanningDayHeader from '../components/PlanningDayHeader';
+import PlanningLine from '../components/PlanningLine';
+import PlanningPropertyFilter from '../components/PlanningPropertyFilter';
 import Slot from '../plugins/sdk/Slot';
 import { readBreakfastDeepLink } from '../utils/sasDeepLink';
 import useSasDeepLink from '../hooks/useSasDeepLink';
@@ -21,6 +26,7 @@ import { countDayTasks } from '../utils/planningDayTasks';
 import { useAuth } from '../hooks/useAuth';
 import { isReceptionOnly } from '../constants/roles';
 import { calendarApi } from '../services/calendarApi';
+import { catalogueApi } from '../services/catalogueApi';
 import { reservationsApi } from '../services/reservationsApi';
 import { usePlugin } from '../hooks/usePlugins';
 import { SAS } from '../constants/plugins';
@@ -30,16 +36,12 @@ import useServerToday from '../hooks/useServerToday';
 import useInfiniteEdgeScroll from '../hooks/useInfiniteEdgeScroll';
 import usePlanningTimeline, { contributionId } from '../hooks/usePlanningTimeline';
 import {
-  EDGE_ERROR, RELOAD_ERROR, NOTHING_PLANNED, NOTHING_PLANNED_TODAY, TODAY_ACTION,
+  EDGE_ERROR, RELOAD_ERROR, NOTHING_PLANNED, NOTHING_PLANNED_DAY, TODAY_ACTION,
+  VIEW_TODO, VIEW_OCCUPATION, VIEWS_LABEL,
 } from '../constants/planningCopy';
 
-// Day-card palette (PlanningPage). Tuned 2026-06-02 to make arrivals stand out from departures
-// without going flashy; a plugin's card (e.g. the laundry) carries its own tone.
-//   - Arrivals: warm peach (MUI orange[50]) — welcoming, attention-grabbing. See
-//     `components/ReservationCard.js` for the canonical ARRIVAL_BG constant.
-//   - Departures: very pale grey (MUI grey[100]) — fades into the page on purpose. See
-//     `components/DepartureMiniRow.js` for the canonical DEPARTURE_BG constant.
-//   - "Done" green + alert overlays still take priority (each card's sx handles them).
+// The calendar, drawn as the « Occupation » view; its chunk is fetched with the view.
+const OccupationView = lazy(() => import('./CalendarPage'));
 
 // Shared item shape for the breakfast card AND the preparation popup — the popup deep-link
 // (push notification) maps the API item exactly like the card does
@@ -73,7 +75,13 @@ const PAST_LOADING = 'Chargement des jours précédents';
 const barBottom = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gf-page-bar-bottom')) || 0;
 const todayKey = (today) => `day-${today}`;
 
-export default function PlanningPage() {
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const validDay = (value) => (value && ISO_DAY.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) ? value : null);
+// What the other view's address carried, which this one must not inherit.
+const OCCUPATION_PARAMS = ['year', 'month', 'focusStartDate', 'focusEndDate', 'reservationId'];
+
+// The « À faire » view: the continuous scroll of days (specs/planning/planning-two-views.md rules 8-14).
+function PlanningTodoView({ bar, propertyId, focusDate, onClearFocus }) {
   const navigate = useNavigate();
   // Post-action failures surface through the shared toasts — the page used raw window.alert
   // (specs/design-system/ds-components.md §3.2).
@@ -104,6 +112,8 @@ export default function PlanningPage() {
   const holdAnchorRef = useRef(() => {});
   const timeline = usePlanningTimeline({
     today: todayStr,
+    focusDate,
+    propertyId,
     contributions: dayContributions,
     holdAnchor: () => holdAnchorRef.current(),
     onReloadError: () => showError(RELOAD_ERROR),
@@ -125,9 +135,9 @@ export default function PlanningPage() {
   useEffect(() => { if (phase !== 'ready') setPositioned(false); }, [phase]);
   useLayoutEffect(() => {
     if (phase !== 'ready' || positioned) return;
-    pinAnchor(todayKey(todayStr));
+    pinAnchor(todayKey(focusDate || todayStr));
     setPositioned(true);
-  }, [phase, positioned, todayStr, pinAnchor]);
+  }, [phase, positioned, todayStr, focusDate, pinAnchor]);
 
   const [atToday, setAtToday] = useState(false);
   // Set by « Aujourd'hui » while its smooth scroll runs: a window request that releases today's window
@@ -169,7 +179,10 @@ export default function PlanningPage() {
 
   // « Aujourd'hui »: back under the bar; windows released since the opening are loaded first.
   const goToToday = () => {
-    if (windows.some((w) => w.k === 0 && w.status === 'loaded')) {
+    if (focusDate) {
+      wantsToday.current = false;
+      onClearFocus();
+    } else if (windows.some((w) => w.k === 0 && w.status === 'loaded')) {
       wantsToday.current = true;
       scrollToAnchor(todayKey(todayStr), { behavior: 'smooth' });
     } else {
@@ -178,7 +191,7 @@ export default function PlanningPage() {
     }
   };
 
-  const { items } = useMemo(() => buildTimeline(windows.filter((w) => w.status === 'loaded')), [timeline.version]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { items } = useMemo(() => buildTimeline(windows.filter((w) => w.status === 'loaded'), { keepDate: focusDate }), [timeline.version, focusDate]); // eslint-disable-line react-hooks/exhaustive-deps
   // Cleaning alerts of the cards, computed by the server and keyed by card kind
   // (specs/planning/planning-arrival-alerts.md rules 7–10): an arrival card reads `arrivals`, a departure row
   // reads `departures` — a stay's two cards never share an alert.
@@ -343,11 +356,7 @@ export default function PlanningPage() {
     (day.blocked || []).forEach((b) => entries.push({
       key: `blk-${b.key}`,
       time: '15:00',
-      node: (
-        <Box data-testid="planning-blocked-row" sx={{ px: 2, py: 1, border: '1px dashed', borderColor: 'divider', borderRadius: 1 }}>
-          <Typography variant="body2" color="text.secondary">{b.propertyName} · {b.label}</Typography>
-        </Box>
-      ),
+      node: <PlanningLine data-testid="planning-blocked-row" icon={<LockOutlinedIcon />} title={b.label} meta={b.propertyName} />,
     }));
     // Breakfast cards (breakfastTime) — one card per morning item.
     (day.breakfast?.items || []).forEach((i) => {
@@ -430,7 +439,7 @@ export default function PlanningPage() {
         .map((c) => c.countTasks(plugin[contributionId(c)])),
     });
     return (
-      <Box key={key} component="section" data-scroll-anchor={key} data-date={day.date} sx={{ mb: 2 }}>
+      <Box key={key} component="section" data-scroll-anchor={key} data-date={day.date} sx={{ mb: 1 }}>
         <PlanningDayHeader
           label={day.label}
           isToday={day.isToday}
@@ -445,9 +454,7 @@ export default function PlanningPage() {
         {entries.map((entry) => (
           <React.Fragment key={entry.key}>{entry.node}</React.Fragment>
         ))}
-        {entries.length === 0 && (
-          <Typography variant="body2" color="text.secondary" sx={{ px: 0.5 }}>{NOTHING_PLANNED_TODAY}</Typography>
-        )}
+        {entries.length === 0 && <EmptyState message={NOTHING_PLANNED_DAY} py={2} />}
       </Box>
     );
   };
@@ -459,7 +466,7 @@ export default function PlanningPage() {
       data-testid="planning-fold"
       variant="body2"
       color="text.secondary"
-      sx={{ py: 1.5, px: 0.5, mb: 2, borderTop: '1px dashed', borderBottom: '1px dashed', borderColor: 'divider', textAlign: 'center' }}
+      sx={{ py: 1.5, px: 0.5, mb: 1, textAlign: 'center' }}
     >
       {`${NOTHING_PLANNED} · ${label}`}
     </Typography>
@@ -482,9 +489,11 @@ export default function PlanningPage() {
     <Box>
       <PageActionBar
         title="Planning"
+        tabs={bar.tabs}
         progress={phase === 'ready' && windows[0]?.status === 'loading' ? PAST_LOADING : false}
         actionsBefore={[
-          { icon: <TodayIcon />, tooltip: TODAY_ACTION, onClick: goToToday, color: 'primary', ariaDisabled: atToday },
+          { node: bar.filter },
+          { icon: <TodayIcon />, tooltip: TODAY_ACTION, onClick: goToToday, color: 'primary', ariaDisabled: atToday && !focusDate },
           ...actionNodes.map((node) => ({ node })),
         ]}
       />
@@ -530,4 +539,65 @@ export default function PlanningPage() {
       />
     </Box>
   );
+}
+
+export default function PlanningPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { user } = useAuth();
+  const reception = isReceptionOnly(user);
+  const view = !reception && searchParams.get('vue') === 'occupation' ? 'occupation' : 'todo';
+  const asked = Number(searchParams.get('logement')) || null;
+
+  // The properties of the filter. A `?logement=` waits for them: an id that no longer exists reads « Tous » (rule 4).
+  const [properties, setProperties] = useState(null);
+  useEffect(() => {
+    let live = true;
+    catalogueApi.getProperties().then((list) => { if (live) setProperties(list || []); }).catch(() => { if (live) setProperties([]); });
+    return () => { live = false; };
+  }, []);
+  const propertyId = properties && properties.some((p) => p.id === asked) ? asked : null;
+
+  // The day a link asked for (`?date=`), kept once read: the bath and breakfast links clear it from the address.
+  const [focusDate, setFocusDate] = useState(() => validDay(searchParams.get('date')));
+  const linkedDay = validDay(searchParams.get('date'));
+  useEffect(() => { if (linkedDay) setFocusDate(linkedDay); }, [linkedDay]);
+  const clearFocus = useCallback(() => {
+    setFocusDate(null);
+    setSearchParams((current) => { const next = new URLSearchParams(current); next.delete('date'); return next; }, { replace: true });
+  }, [setSearchParams]);
+
+  const changeView = (next) => setSearchParams((current) => {
+    const params = new URLSearchParams(current);
+    params.delete('date');
+    if (next === 'occupation') params.set('vue', 'occupation');
+    else { params.delete('vue'); OCCUPATION_PARAMS.forEach((key) => params.delete(key)); }
+    return params;
+  });
+  const changeProperty = (id) => setSearchParams((current) => {
+    const params = new URLSearchParams(current);
+    if (id) params.set('logement', String(id)); else params.delete('logement');
+    return params;
+  }, { replace: true });
+
+  const bar = {
+    tabs: reception ? undefined : (
+      <PageTabs
+        value={view}
+        onChange={changeView}
+        ariaLabel={VIEWS_LABEL}
+        items={[{ value: 'todo', label: VIEW_TODO }, { value: 'occupation', label: VIEW_OCCUPATION }]}
+      />
+    ),
+    filter: <PlanningPropertyFilter properties={properties || []} value={propertyId} onChange={changeProperty} />,
+  };
+
+  if (asked && properties === null) return <LoadingState variant="skeleton" rows={3} />;
+  if (view === 'occupation') {
+    return (
+      <Suspense fallback={<LoadingState variant="skeleton" rows={3} />}>
+        <OccupationView bar={bar} propertyId={propertyId} properties={properties || []} />
+      </Suspense>
+    );
+  }
+  return <PlanningTodoView bar={bar} propertyId={propertyId} focusDate={focusDate} onClearFocus={clearFocus} />;
 }

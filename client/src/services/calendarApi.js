@@ -58,8 +58,8 @@ export const calendarApi = {
   // Every day of a window of at most 31 days, cards and cleaning alerts included (rules 8-9). Payload:
   // `{ from, to, today, days: [{ date, label, shortLabel, isToday, isPast, arrivals, departures, breakfast,
   // optionCards }], alerts: { arrivals, departures } }`.
-  getPlanningDays: ({ from, to }) =>
-    request(`/planning/days?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+  getPlanningDays: ({ from, to, propertyId }) =>
+    request(`/planning/days?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}${propertyId ? `&propertyId=${encodeURIComponent(propertyId)}` : ''}`),
   // Toggle the « préparé » flag of one option-card occurrence (specs/options/option-planning-card.md §3.5).
   setPlanningOptionCardDone: ({ reservationId, optionId, date, time, done }) =>
     request('/planning/option-cards/done', {

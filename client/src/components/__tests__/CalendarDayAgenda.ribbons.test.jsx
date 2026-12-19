@@ -21,7 +21,7 @@ function agenda(props) {
       <CalendarDayAgenda
         year={2026} month={11} today="2026-10-28" selectedProp={1} stays={[]} closures={[]} devisList={[]}
         calendarNotes={{}} publicHolidays={new Set()} onReservationClick={onReservationClick}
-        onDevisClick={vi.fn()} onOpenNewReservation={vi.fn()} onOpenNote={vi.fn()} {...props}
+        onDevisClick={vi.fn()} onOpenNewReservation={vi.fn()} onOpenNote={vi.fn()} dayHref={(d) => `/planning?date=${d}`} onOpenDay={vi.fn()} {...props}
       />
     </ThemeProvider>,
   );

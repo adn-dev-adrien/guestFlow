@@ -17,7 +17,7 @@ const PLUGIN_PAGES = [
   ['/school-holidays', 'Vacances scolaires'],
 ];
 
-const CORE_PAGES = ['/', '/calendar', '/planning', '/clients', '/devis', '/emails', '/emails/historique',
+const CORE_PAGES = ['/', '/planning', '/planning?vue=occupation', '/clients', '/devis', '/emails', '/emails/historique',
   '/finance', '/finance/tourist-tax', '/options', '/parametres/options-ressources', '/parametres/vacances-fermetures',
   '/parametres/conditions-generales', '/properties', '/reservations/new', '/reservations/upcoming', '/settings',
   '/settings/emails', '/settings/emails/textes', '/settings/etablissement', '/settings/plateformes',

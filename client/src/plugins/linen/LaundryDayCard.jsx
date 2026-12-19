@@ -42,10 +42,8 @@
  * partielle » caption listing `data.leftAtLaundry`, `isSkipped` / `onToggleSkip` are ignored.
  */
 import React from 'react';
-import { Card, CardContent, Box, Typography, Stack, IconButton, Tooltip, Chip } from '@mui/material';
-import { cyan } from '@mui/material/colors';
+import { Box, Typography, Stack, IconButton, Tooltip, Chip } from '@mui/material';
 import LocalLaundryServiceIcon from '@mui/icons-material/LocalLaundryService';
-import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import EventBusyIcon from '@mui/icons-material/EventBusy';
 import EventAvailableIcon from '@mui/icons-material/EventAvailable';
 import EditIcon from '@mui/icons-material/Edit';
@@ -54,13 +52,7 @@ import EditCalendarIcon from '@mui/icons-material/EditCalendar';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { formatSheets, formatTowels, formatLinenBlock, formatDropDay } from './formatLinen';
 import DropOffLines from './DropOffLines';
-
-// Laundry-themed palette (2026-06-02). Cyan reads as "fresh / water / linen" without leaning
-// clinical or flashy. Three tones cascade — bg subtle → border just defined enough to pop off
-// the page → icon + title saturated enough to draw the eye to the actionable info.
-const LAUNDRY_BG = cyan[50];      // #E0F7FA
-const LAUNDRY_BORDER = cyan[200]; // #80DEEA
-const LAUNDRY_ACCENT = cyan[800]; // #00838F
+import { PlanningLine } from '../sdk';
 
 const DEFAULT_TYPES = ['singleBeds', 'doubleBeds', 'babyBeds', 'largeTowels', 'mediumTowels', 'smallTowels', 'bathMats', 'bathrobes'];
 
@@ -93,10 +85,10 @@ function SideBlock({ title, note, side }) {
   const hasAny = sheetsLine || towelsLine;
   return (
     <Box sx={{ flex: 1, minWidth: 0 }}>
-      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+      <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
         {title}
         {note && (
-          <Box component="span" sx={{ textTransform: 'none', fontWeight: 500, letterSpacing: 0 }}>{` · ${note}`}</Box>
+          <Box component="span" sx={{ fontWeight: 500 }}>{` · ${note}`}</Box>
         )}
       </Typography>
       {!hasAny && (
@@ -227,88 +219,53 @@ export default function LaundryDayCard({
     ? 'Marquer ce voyage blanchisserie comme réalisé'
     : 'Marquer ce voyage blanchisserie comme non réalisé';
 
+  const actions = (canEditExtra || canDeleteExtra || canEditQuantities || canToggleSkip) ? (
+    <Box sx={{ display: 'flex', alignItems: 'center' }}>
+      {canEditExtra && (
+        <Tooltip title="Modifier le voyage exceptionnel" arrow>
+          <IconButton onClick={() => onEditExtra(date)} aria-label="Modifier le voyage exceptionnel" sx={{ color: 'text.secondary' }}>
+            <EditCalendarIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      )}
+      {canDeleteExtra && (
+        <Tooltip title="Supprimer le voyage exceptionnel" arrow>
+          <IconButton onClick={() => onDeleteExtra(date)} aria-label="Supprimer le voyage exceptionnel" sx={{ color: 'text.secondary' }}>
+            <DeleteOutlineIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      )}
+      {canEditQuantities && (
+        <Tooltip title={isEditing ? 'Terminer' : 'Modifier les quantités'} arrow>
+          <IconButton onClick={() => onToggleEdit(!isEditing)} aria-label={isEditing ? 'Terminer' : 'Modifier les quantités'} sx={{ color: 'text.secondary' }}>
+            {isEditing ? <CheckIcon fontSize="small" /> : <EditIcon fontSize="small" />}
+          </IconButton>
+        </Tooltip>
+      )}
+      {canToggleSkip && (
+        <Tooltip title={skipTooltip} arrow>
+          <IconButton onClick={handleClickSkip} aria-label={skipTooltip} sx={{ color: 'text.secondary' }}>
+            {skipped ? <EventAvailableIcon fontSize="small" /> : <EventBusyIcon fontSize="small" />}
+          </IconButton>
+        </Tooltip>
+      )}
+    </Box>
+  ) : null;
+
+  // The server's figures are the task: the detail starts open. What needs action (stays without a quantity) stays on the line.
   return (
-    <Card
-      variant="outlined"
+    <PlanningLine
       data-testid={date ? `laundry-card-${date}` : undefined}
-      sx={{
-        mb: 1.25,
-        bgcolor: LAUNDRY_BG,
-        borderColor: LAUNDRY_BORDER,
-        containerType: 'inline-size',
-        opacity: skipped ? 0.45 : 1,
-        transition: 'opacity 0.2s ease',
-      }}
-    >
-      <CardContent sx={{ py: 1.25, px: 2, '&:last-child': { pb: 1.25 } }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-          <LocalLaundryServiceIcon fontSize="small" sx={{ color: LAUNDRY_ACCENT }} />
-          <Typography variant="subtitle2" noWrap sx={{ fontWeight: 700, color: LAUNDRY_ACCENT, flexGrow: 1, minWidth: 0 }}>
-            {isExtra ? (
-              // Shorter on xs: the header also holds the action buttons.
-              <>
-                <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Voyage blanchisserie exceptionnel</Box>
-                <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>Voyage exceptionnel</Box>
-              </>
-            ) : 'Linge à la blanchisserie'}
-          </Typography>
-          {isExtra && (
-            <Chip
-              size="small"
-              variant="outlined"
-              label="exceptionnel"
-              sx={{ color: LAUNDRY_ACCENT, borderColor: LAUNDRY_ACCENT, fontWeight: 600, display: { xs: 'none', sm: 'inline-flex' } }}
-            />
-          )}
-          {canEditExtra && (
-            <Tooltip title="Modifier le voyage exceptionnel" arrow>
-              <IconButton
-                size="small"
-                onClick={() => onEditExtra(date)}
-                aria-label="Modifier le voyage exceptionnel"
-                sx={{ color: LAUNDRY_ACCENT }}
-              >
-                <EditCalendarIcon fontSize="small" />
-              </IconButton>
-            </Tooltip>
-          )}
-          {canDeleteExtra && (
-            <Tooltip title="Supprimer le voyage exceptionnel" arrow>
-              <IconButton
-                size="small"
-                onClick={() => onDeleteExtra(date)}
-                aria-label="Supprimer le voyage exceptionnel"
-                sx={{ color: LAUNDRY_ACCENT }}
-              >
-                <DeleteOutlineIcon fontSize="small" />
-              </IconButton>
-            </Tooltip>
-          )}
-          {canEditQuantities && (
-            <Tooltip title={isEditing ? 'Terminer' : 'Modifier les quantités'} arrow>
-              <IconButton
-                size="small"
-                onClick={() => onToggleEdit(!isEditing)}
-                aria-label={isEditing ? 'Terminer' : 'Modifier les quantités'}
-                sx={{ color: LAUNDRY_ACCENT }}
-              >
-                {isEditing ? <CheckIcon fontSize="small" /> : <EditIcon fontSize="small" />}
-              </IconButton>
-            </Tooltip>
-          )}
-          {canToggleSkip && (
-            <Tooltip title={skipTooltip} arrow>
-              <IconButton
-                size="small"
-                onClick={handleClickSkip}
-                aria-label={skipTooltip}
-                sx={{ color: LAUNDRY_ACCENT }}
-              >
-                {skipped ? <EventAvailableIcon fontSize="small" /> : <EventBusyIcon fontSize="small" />}
-              </IconButton>
-            </Tooltip>
-          )}
-        </Box>
+      data-kind="laundry"
+      icon={<LocalLaundryServiceIcon />}
+      tone="info"
+      title={isExtra ? 'Voyage blanchisserie exceptionnel' : 'Linge à la blanchisserie'}
+      done={skipped}
+      badges={!skipped && incomplete.length > 0 ? [{ label: `${incomplete.length} séjour${incomplete.length > 1 ? 's' : ''} sans quantité de linge`, status: 'warning' }] : []}
+      actions={actions}
+      defaultOpen
+      detail={(
+        <>
         {skipped ? (
           <Typography variant="body2" sx={{ fontStyle: 'italic', color: 'text.secondary' }}>
             Voyage non réalisé — reporté au prochain voyage
@@ -321,7 +278,7 @@ export default function LaundryDayCard({
               divider={isEditing ? undefined : <Box sx={{ display: { xs: 'none', sm: 'block' }, borderLeft: '1px solid', borderColor: 'divider' }} />}
             >
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                   À apporter
                 </Typography>
                 <DropOffLines
@@ -365,12 +322,6 @@ export default function LaundryDayCard({
             )}
             {incomplete.length > 0 && (
               <Box sx={{ mt: 1.25, pt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
-                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.75 }}>
-                  <WarningAmberIcon fontSize="small" sx={{ color: 'warning.main', mt: '2px' }} />
-                  <Typography variant="caption" sx={{ color: 'warning.main', fontWeight: 700 }}>
-                    {incomplete.length} séjour{incomplete.length > 1 ? 's' : ''} sans quantité de linge saisie — chiffre incomplet
-                  </Typography>
-                </Box>
                 <Stack direction="row" spacing={0.75} sx={{ mt: 0.75, flexWrap: 'wrap', gap: 0.75 }}>
                   {incomplete.map((r) => (
                     <Chip
@@ -387,7 +338,7 @@ export default function LaundryDayCard({
             )}
             {hasInventoryLine && (
               <Box sx={{ mt: 1.5, pt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                   Disponible après ce dépôt
                 </Typography>
                 <InventoryLine label="Draps :" parts={bedParts} />
@@ -396,7 +347,8 @@ export default function LaundryDayCard({
             )}
           </>
         )}
-      </CardContent>
-    </Card>
+        </>
+      )}
+    />
   );
 }

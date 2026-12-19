@@ -2,20 +2,14 @@
 // rule 14): the ignition of a resource, a session of a stay, or a booking made outside a stay.
 import React, { useState } from 'react';
 import { prepareText } from './equipmentWords';
-import {
-  Box, Card, CardContent, Chip, IconButton, Tooltip, Typography,
-} from '@mui/material';
+import { Box, Button, IconButton, Tooltip } from '@mui/material';
 import { useLocation, useNavigate } from 'react-router';
 import ChecklistIcon from '@mui/icons-material/Checklist';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import ExitToAppIcon from '@mui/icons-material/ExitToApp';
 import Inventory2Icon from '@mui/icons-material/Inventory2';
-import AccessTimeIcon from '@mui/icons-material/AccessTime';
-import HomeWorkIcon from '@mui/icons-material/HomeWork';
-import PersonIcon from '@mui/icons-material/Person';
-import EuroIcon from '@mui/icons-material/Euro';
 import {
-  api, OptionDayCard, useToast, formatCurrency, StatusBadge, withFrom, sasLockTooltip, Slot,
+  api, OptionDayCard, PlanningLine, LineDetails, useToast, formatCurrency, withFrom, sasLockTooltip, Slot,
 } from '../sdk';
 import ResourceArrivalDialog from './ResourceArrivalDialog';
 import ResourceDepartureDialog from './ResourceDepartureDialog';
@@ -34,15 +28,6 @@ const toMinutes = (time) => {
   return (h || 0) * 60 + (m || 0);
 };
 const toTime = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-
-// The planning's check-in card is the model (components/ReservationCard.jsx): a badge and a time pill on the first
-// row, then the logement, the client, what is to collect, the note. The same sizes, the same order, for what this
-// card knows.
-const softChip = (status) => (t) => ({
-  bgcolor: t.palette[status].soft,
-  color: t.palette[status].text,
-  '& .MuiChip-icon': { color: 'inherit' },
-});
 
 // specs/sas/outside-booking-sas.md rule 22 — the chip reads the server's `cardState` (« À encaisser », « Reste 13,00 € », « Payé », « Absent »).
 const CARD_TONES = { paid: 'success', toCollect: 'error', remaining: 'warning', absent: 'info' };
@@ -67,128 +52,63 @@ function BookingCard({ booking, openable, reload }) {
   const { showSuccess } = useToast();
   const [arrivalOpen, setArrivalOpen] = useState(false);
   const [departureOpen, setDepartureOpen] = useState(false);
-  // Rules 4, 5 — the whole card opens the fiche, which closes back here.
+  // Rules 4, 5 — the line opens the fiche, which closes back here.
   const open = () => navigate(withFrom(`/passages/${booking.id}`, `${location.pathname}${location.search}`));
   const turnover = Number(booking.turnoverMinutes || 0);
   const { cardState } = booking;
-  const tone = cardState && cardState.state === 'paid' ? 'success' : 'info';
   const sasLock = booking.arrivalSasLock || null;
   const departing = Boolean(booking.arrivalSasDone);
   const departureLock = booking.departureSasLock || null;
   const sasLabel = departing ? departureLabelOf(booking) : sasLabelOf(booking);
-  const stop = (e) => e.stopPropagation();
+  const lock = departing ? departureLock : sasLock;
+  const sasDone = departing ? booking.departureSasDone : booking.arrivalSasDone;
+  const equipment = prepareText(booking.equipment);
+  const options = (booking.options || []).map((option) => `${option.quantity > 1 ? `${option.quantity} × ` : ''}${option.label}`).join(', ');
+  const badges = [
+    ...(booking.badges || []).map((badge) => ({ label: badge.label, status: 'info' })),
+    ...(booking.departureDue ? [{ label: 'Séance terminée — départ à faire', status: 'warning' }] : []),
+    ...(booking.departureSasDone ? [{ label: 'Parti', status: 'neutral' }] : []),
+    ...(cardState ? [{ label: `${cardState.label}${showsTotal(cardState.state) && Number(booking.totalPrice) > 0 ? ` : ${formatCurrency(booking.totalPrice)}` : ''}`, status: CARD_TONES[cardState.state] }] : []),
+    ...(turnover > 0 ? [{ label: `Remise en état : +${turnover} min (jusqu'à ${toTime(toMinutes(booking.endTime) + turnover)})`, status: 'error' }] : []),
+  ];
+  const hasDetail = Boolean(equipment || options);
   return (
     <>
-    <Card
-      variant="outlined"
-      {...(openable ? {
-        role: 'button',
-        tabIndex: 0,
-        'aria-label': `Ouvrir la réservation ${booking.resourceName || 'Ressource'} ${booking.startTime}–${booking.endTime}`,
-        onClick: open,
-        onKeyDown: (e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } },
-      } : {})}
-      sx={{
-        mb: 1.5,
-        borderRadius: 2,
-        borderColor: 'divider',
-        ...(openable && { cursor: 'pointer', '&:hover': { borderColor: 'primary.main' }, '&:focus-visible': { outline: 2, outlineColor: 'primary.main' } }),
-      }}
-    >
-      <CardContent sx={{ p: { xs: 1.5, sm: 2 }, '&:last-child': { pb: { xs: 1.5, sm: 2 } } }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1, flexWrap: 'wrap' }}>
-          <Chip
-            icon={<Inventory2Icon sx={{ fontSize: 18 }} />}
-            label={(booking.resourceName || 'Ressource').toUpperCase()}
-            size="small"
-            sx={[softChip(tone), { height: 26, fontSize: 12, fontWeight: 800, px: 0.5, '& .MuiChip-icon': { ml: 1, mr: -0.25 } }]}
-          />
-          <Chip
-            icon={<AccessTimeIcon sx={{ fontSize: 16 }} />}
-            label={`${booking.startTime}–${booking.endTime}`}
-            size="small"
-            sx={[softChip(tone), { height: 22, fontSize: 13, fontWeight: 800, borderRadius: 1.5, '& .MuiChip-icon': { ml: 0.5, mr: -0.25 } }]}
-          />
-          {/* specs/guest-app/guest-app-arrival-signal.md rule 15 — « Arrivé 18 h 42 » while the guest has said they are here and the arrival is not marked. */}
-          {booking.external && !booking.arrivalSasDone && <Slot name="planning.arrivalChip" bookingId={booking.id} />}
-          <Box sx={{ flexGrow: 1 }} />
-          {booking.external && (
-            <Tooltip title={sasLabel}>
-              <span>
-                <IconButton
-                  color={(departing ? booking.departureSasDone : booking.arrivalSasDone) ? 'success' : 'primary'}
-                  aria-label={sasLabel}
-                  aria-disabled={(departing ? departureLock : sasLock) ? 'true' : undefined}
-                  onClick={(e) => {
-                    stop(e);
-                    if (departing) { if (!departureLock) setDepartureOpen(true); } else if (!sasLock) setArrivalOpen(true);
-                  }}
-                  onKeyDown={stop}
-                  sx={{ p: 1, ...((departing ? departureLock : sasLock) ? { color: 'action.disabled' } : {}) }}
-                >
-                  {departing
-                    ? (booking.departureSasDone ? <CheckCircleIcon sx={{ fontSize: 40 }} /> : <ExitToAppIcon sx={{ fontSize: 40 }} />)
-                    : (booking.arrivalSasDone ? <CheckCircleIcon sx={{ fontSize: 40 }} /> : <ChecklistIcon sx={{ fontSize: 40 }} />)}
-                </IconButton>
-              </span>
-            </Tooltip>
-          )}
-        </Box>
-        {/* The detail block is indented like the check-in card's, which leaves the checkbox's width at the left. */}
-        <Box sx={{ pl: '40px' }}>
-          {booking.propertyName && (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5, minWidth: 0, maxWidth: '100%' }}>
-              <HomeWorkIcon sx={{ fontSize: 18, color: 'primary.main', flexShrink: 0 }} />
-              <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'primary.main', lineHeight: 1.2, minWidth: 0 }}>
-                {booking.propertyName}
-              </Typography>
-            </Box>
-          )}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
-            <PersonIcon sx={{ fontSize: 16, color: 'text.secondary', flexShrink: 0 }} />
-            <Typography variant="body1" sx={{ fontWeight: 600 }}>{booking.displayName}</Typography>
-          </Box>
-          {(booking.badges || []).length > 0 && (
-            <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', mb: 0.5 }}>
-              {booking.badges.map((badge) => <StatusBadge key={badge.label} status="info" label={badge.label} />)}
-            </Box>
-          )}
-          {prepareText(booking.equipment) && (
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5, overflowWrap: 'anywhere' }}>{prepareText(booking.equipment)}</Typography>
-          )}
-          {(booking.options || []).length > 0 && (
-            <Box component="ul" aria-label="À préparer" sx={{ m: 0, mb: 0.5, p: 0, listStyle: 'none', display: 'flex', flexWrap: 'wrap', columnGap: 1.5, rowGap: 0.25 }}>
-              {booking.options.map((option, index) => (
-                <Typography key={`${option.label}-${index}`} component="li" variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
-                  {option.quantity > 1 ? `${option.quantity} × ` : ''}{option.label}
-                </Typography>
-              ))}
-            </Box>
-          )}
-          {booking.departureDue && (
-            <Box sx={{ mt: 1 }}><StatusBadge status="warning" label="Séance terminée — départ à faire" /></Box>
-          )}
-          {booking.departureSasDone && (
-            <Box sx={{ mt: 1 }}><StatusBadge status="neutral" label="Parti" /></Box>
-          )}
-          {cardState && (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 1, flexWrap: 'wrap' }}>
-              <EuroIcon sx={{ fontSize: 16, color: `${CARD_TONES[cardState.state]}.main`, flexShrink: 0 }} />
-              <Chip
-                label={`${cardState.label}${showsTotal(cardState.state) && Number(booking.totalPrice) > 0 ? ` : ${formatCurrency(booking.totalPrice)}` : ''}`}
-                size="small"
-                sx={[softChip(CARD_TONES[cardState.state]), { height: 22, fontSize: 12, fontWeight: 700 }]}
-              />
-            </Box>
-          )}
-          {turnover > 0 && (
-            <Typography variant="caption" sx={{ color: 'error.main', fontWeight: 700, mt: 1, display: 'block' }}>
-              Remise en état : +{turnover} min (jusqu'à {toTime(toMinutes(booking.endTime) + turnover)})
-            </Typography>
-          )}
-        </Box>
-      </CardContent>
-    </Card>
+    <PlanningLine
+      data-kind="session"
+      time={`${booking.startTime}–${booking.endTime}`}
+      icon={<Inventory2Icon />}
+      tone={cardState && cardState.state === 'paid' ? 'success' : 'info'}
+      title={booking.displayName}
+      meta={[booking.resourceName || 'Ressource', booking.propertyName].filter(Boolean).join(' · ')}
+      done={Boolean(booking.departureSasDone)}
+      badges={badges}
+      stripe={booking.external && !booking.arrivalSasDone ? <Slot name="planning.arrivalChip" bookingId={booking.id} /> : null}
+      onClick={openable && !hasDetail ? open : undefined}
+      actions={booking.external ? (
+        <Tooltip title={sasLabel}>
+          <span>
+            <IconButton
+              color={sasDone ? 'success' : 'primary'}
+              aria-label={sasLabel}
+              aria-disabled={lock ? 'true' : undefined}
+              onClick={() => { if (departing) { if (!departureLock) setDepartureOpen(true); } else if (!sasLock) setArrivalOpen(true); }}
+              sx={{ p: 0.75, ...(lock ? { color: 'action.disabled' } : {}) }}
+            >
+              {departing
+                ? (booking.departureSasDone ? <CheckCircleIcon sx={{ fontSize: 32 }} /> : <ExitToAppIcon sx={{ fontSize: 32 }} />)
+                : (booking.arrivalSasDone ? <CheckCircleIcon sx={{ fontSize: 32 }} /> : <ChecklistIcon sx={{ fontSize: 32 }} />)}
+            </IconButton>
+          </span>
+        </Tooltip>
+      ) : null}
+      detail={hasDetail ? (
+        <>
+          <LineDetails items={[['À préparer', equipment], ['Options', options]]} />
+          {openable && <Box sx={{ mt: 0.5, ml: -1 }}><Button size="small" color="inherit" onClick={open}>Ouvrir la fiche</Button></Box>}
+        </>
+      ) : null}
+    />
     {departureOpen && (
       <ResourceDepartureDialog
         open

@@ -34,23 +34,19 @@ const renderCard = (item, onOpenReservation) => render(
 
 test('rules 4, 5 — a click on the card opens the fiche, which comes back to the planning', () => {
   renderCard(BOOKING, vi.fn());
-  fireEvent.click(screen.getByRole('button', { name: /Ouvrir la réservation Bain nordique 18:00–19:00/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Dupont/ }));
   expect(screen.getByTestId('where').textContent).toBe('/passages/12?from=%2Fplanning');
 });
 
-test('rule 4 — Enter and Space on the focused card open it too', () => {
-  renderCard(BOOKING, vi.fn());
-  fireEvent.keyDown(screen.getByRole('button', { name: /Ouvrir la réservation/ }), { key: 'Enter' });
-  expect(screen.getByTestId('where').textContent).toBe('/passages/12?from=%2Fplanning');
-});
-
-test('rule 5 — the card has no « Ouvrir la fiche » link and no « Arrivée » button', () => {
-  renderCard(BOOKING, vi.fn());
-  expect(screen.queryByRole('button', { name: 'Ouvrir la fiche' })).toBeNull();
+test('rule 5 — a card with a detail opens the fiche from « Ouvrir la fiche », and has no « Arrivée » button', () => {
+  renderCard({ ...BOOKING, options: [{ label: 'Thé', quantity: 1 }] }, vi.fn());
   expect(screen.queryByRole('button', { name: 'Arrivée' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { expanded: false }));
+  fireEvent.click(screen.getByRole('button', { name: 'Ouvrir la fiche' }));
+  expect(screen.getByTestId('where').textContent).toBe('/passages/12?from=%2Fplanning');
 });
 
 test('rule 14 — the reception planning keeps the card inert: no fiche to open', () => {
   renderCard(BOOKING, undefined);
-  expect(screen.queryByRole('button', { name: /Ouvrir la réservation/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Dupont/ })).toBeNull();
 });

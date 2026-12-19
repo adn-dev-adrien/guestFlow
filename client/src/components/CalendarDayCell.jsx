@@ -1,5 +1,8 @@
 import React from 'react';
-import { Box, Typography, Tooltip } from '@mui/material';
+import { Box, IconButton, Typography, Tooltip } from '@mui/material';
+import EditNoteIcon from '@mui/icons-material/EditNote';
+import DayNumberLink from './DayNumberLink';
+import { NOTE_ACTION } from '../constants/planningCopy';
 import { useTheme, alpha } from '@mui/material/styles';
 import { getClosureDayParts } from '../utils/closureCalendar';
 import { frRange } from '../utils/calendarLayout';
@@ -31,7 +34,8 @@ export const CELL_TOP_BAND_H = 22;
  * selectedProp, calendarNotes, publicHolidays (Set of YYYY-MM-DD), markersFor(dateStr) → [{ key, color, title }]
  * (the plugins' day dots, hooks/useDayMarkers), today, cleaningHours, inDrag, isDragging;
  * callbacks onReservationClick(id), onMouseDown(day,y,m), onMouseEnter(day,y,m), onOpenNote(dateStr),
- * onOpenNewReservation(start,end), onDevisClick(devisId).
+ * onOpenNewReservation(start,end), onDevisClick(devisId); `dayHref(dateStr)` + `onOpenDay(dateStr)` make the day number a link to
+ * that day in « À faire », and a note button shows on hover and focus on a computer (specs/planning/planning-two-views.md rules 6, 7).
  */
 const NOTE_FALLBACK = {};
 const NO_MARKERS = () => [];
@@ -41,7 +45,7 @@ export default function CalendarDayCell({
   reservations, devisList, closures, selectedProp,
   calendarNotes = NOTE_FALLBACK, publicHolidays, markersFor = NO_MARKERS,
   today, cleaningHours, inDrag, isDragging,
-  onReservationClick, onMouseDown, onMouseEnter, onOpenNote, onOpenNewReservation, onDevisClick,
+  onReservationClick, onMouseDown, onMouseEnter, onOpenNote, onOpenNewReservation, onDevisClick, dayHref, onOpenDay,
 }) {
   // Gradient stops are plain CSS strings, so the cell needs concrete color VALUES from the theme
   // (sx token strings can't reach inside `linear-gradient(...)`).
@@ -71,7 +75,11 @@ export default function CalendarDayCell({
           ...(glow ? { textShadow: `0 0 3px ${alpha(white, 0.8)}` } : {}),
         }}
       >
-        <Box component="span" sx={{ fontWeight: isToday ? 800 : 600, flexShrink: 0 }}>{day}</Box>
+        {dayHref ? (
+          <DayNumberLink date={dateStr} href={dayHref(dateStr)} onOpen={() => onOpenDay(dateStr)} sx={{ fontWeight: isToday ? 800 : 600, flexShrink: 0 }}>{day}</DayNumberLink>
+        ) : (
+          <Box component="span" sx={{ fontWeight: isToday ? 800 : 600, flexShrink: 0 }}>{day}</Box>
+        )}
         {publicHolidays.has(dateStr) && (
           <Box component="span" sx={{ color: holidayColor, fontSize: 10, fontWeight: 600, flexShrink: 0 }}>férié</Box>
         )}
@@ -90,6 +98,24 @@ export default function CalendarDayCell({
               <Box key={mk.key} title={mk.title} sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: mk.color }} />
             ))}
           </Box>
+        )}
+        {onOpenNote && (
+          <Tooltip title={NOTE_ACTION}>
+            <IconButton
+              size="small"
+              aria-label={`${NOTE_ACTION} : ${dateStr}`}
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={(e) => { e.stopPropagation(); onOpenNote(dateStr); }}
+              sx={{
+                p: 0, width: 18, height: 18, flexShrink: 0, color: 'inherit', pointerEvents: 'auto',
+                // Shown on hover and keyboard focus with a mouse; always where there is no hover.
+                '@media (hover: hover) and (pointer: fine)': { opacity: 0 },
+                '[data-date]:hover &, &:focus-visible': { opacity: 1 },
+              }}
+            >
+              <EditNoteIcon sx={{ fontSize: 16 }} />
+            </IconButton>
+          </Tooltip>
         )}
       </Box>
     );

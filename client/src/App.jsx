@@ -19,7 +19,6 @@ import LazyPage, { lazyPage } from './components/LazyPage';
 import { preloadRoute, prefetchOnIdle } from './utils/pagePreload';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import PeopleIcon from '@mui/icons-material/People';
-import EventIcon from '@mui/icons-material/Event';
 import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import DescriptionIcon from '@mui/icons-material/Description';
@@ -48,7 +47,6 @@ import { PLATFORM_COLORS, PLATFORM_TEXT_COLORS, normalizePlatformKey, setPlatfor
 import {
   visibleSettingsGroups, settingsGroupOf, SETTINGS_HOME_PATH, SETTINGS_PATHS, PROPERTIES_PATH, isSettingsPath, isEntrySelected,
 } from './constants/settingsMenu';
-import { CALENDAR_ENTRIES, CALENDAR_PATHS, isCalendarPath } from './constants/calendarMenu';
 import { withPluginEntries } from './constants/navMenu';
 import { isPluginEnabled, isRouteEnabled, SAS } from './constants/plugins';
 import { FINANCE_MENU, COMPENSATIONS_PATH, CHANNELS_AND_STAYS_PATH, canSeeFinanceEntry, isFinancePath } from './constants/financeMenu';
@@ -74,7 +72,6 @@ const ClientsPage = lazyPage(() => import('./pages/ClientsPage'));
 const PropertiesPage = lazyPage(() => import('./pages/PropertiesPage'));
 const PropertyDetail = lazyPage(() => import('./pages/PropertyDetail'));
 const PropertyPricingSeasonsPage = lazyPage(() => import('./pages/PropertyPricingSeasonsPage'));
-const CalendarPage = lazyPage(() => import('./pages/CalendarPage'));
 const ReservationPage = lazyPage(() => import('./pages/ReservationPage'));
 const ReservationsUpcomingPage = lazyPage(() => import('./pages/ReservationsUpcomingPage'));
 const FinancePage = lazyPage(() => import('./pages/FinancePage'));
@@ -105,7 +102,6 @@ const PAGE_ROUTES = [
   ['/properties', PropertiesPage],
   ['/properties/:id', PropertyDetail],
   ['/properties/:id/pricing-seasons', PropertyPricingSeasonsPage],
-  ['/calendar', CalendarPage],
   ['/reservations/new', ReservationPage],
   ['/reservations/upcoming', ReservationsUpcomingPage],
   ['/reservations/:reservationId', ReservationPage],
@@ -134,7 +130,7 @@ const PAGE_ROUTES = [
   ['/emails/historique', EmailHistoryPage],
 ];
 // Opened all day: fetched when the browser is idle. The heavy ones (finance charts) and the settings wait for a visit.
-const IDLE_PAGES = [Dashboard, PlanningPage, CalendarPage, ReservationPage, ClientsPage, EmailTemplatesPage, DevisPage];
+const IDLE_PAGES = [Dashboard, PlanningPage, ReservationPage, ClientsPage, EmailTemplatesPage, DevisPage];
 preloadRoute(PAGE_ROUTES, window.location.pathname);
 
 const MODULE_PAGES = allContributions('routes');
@@ -145,7 +141,6 @@ const DRAWER_WIDTH = 256;
 const coreNavItems = [
   { label: 'Tableau de bord', path: '/', icon: <DashboardIcon /> },
   { label: 'Planning', path: '/planning', icon: <CalendarMonthIcon /> },
-  { label: 'Calendrier', path: '/calendar', icon: <EventIcon /> },
   { label: 'Suivi financier', path: '/finance', icon: <AccountBalanceIcon /> },
   { label: 'Devis', path: '/devis', icon: <DescriptionIcon /> },
   // Parent without a page: the commercial plugins' entries (slot `offers.menu`, constants/offersMenu.js).
@@ -161,13 +156,11 @@ const navItems = withPluginEntries(coreNavItems);
 // Children-of-each-parent map — keeps the parent visibility decision in one place. Hard-coded
 // (matches the JSX below) instead of derived from ROUTE_ROLES because the JSX itself is hand-rolled
 // and the children's order matters for display. « Suivi financier » reads constants/financeMenu.js.
-const CALENDAR_CHILDREN  = ['/calendar', ...CALENDAR_PATHS];
 const EMAILS_CHILDREN    = ['/emails', '/emails/historique'];
 const SETTINGS_CHILDREN  = ['/settings', ...SETTINGS_PATHS];
 
 // The side menu's groups, by parent path, and « is this page one of the group's »: the open page unfolds its group.
 const GROUP_PAGES = {
-  '/calendar': isCalendarPath,
   '/emails': (pathname) => pathname.startsWith('/emails'),
   '/finance': isFinancePath,
   [OFFERS_PATH]: isOffersPath,
@@ -199,12 +192,11 @@ function NavContent({ onItemClick }) {
   const { user, logout } = useAuth();
   // Single renderer for every role. Each item is conditionally rendered via canSeeRoute() — so an
   // accountant logged in sees the same shell as an admin, with all admin-only items hidden. Parents
-  // (Calendrier, Suivi financier, Paramètres) survive as long as ANY of their children survive.
+  // (Suivi financier, Paramètres) survive as long as ANY of their children survive.
   // When the parent itself isn't accessible (e.g. accountant + /settings) but a child is, clicking
   // the parent only toggles the submenu — no navigation.
   const can = (path) => canSeeRoute(user, path);
   const canAnyOf = (paths) => canSeeAnyRoute(user, paths);
-  const showCalendar = canAnyOf(CALENDAR_CHILDREN);
   const financeEntries = FINANCE_MENU.filter((entry) => canSeeFinanceEntry(user, entry));
   const showFinance  = financeEntries.length > 0;
   const offersEntries = OFFERS_MENU.filter((entry) => can(entry.path));
@@ -219,7 +211,6 @@ function NavContent({ onItemClick }) {
   // rationalization.md rule 30); the next page opened goes back to « the group of the open page ».
   const [settingsGroupToggles, setSettingsGroupToggles] = useState({});
   useEffect(() => { setSettingsGroupToggles({}); }, [location.pathname, location.hash]);
-  const selectedCalendarPropertyId = new URLSearchParams(location.search).get('propertyId');
 
   // Read once, then again after a write (a property added or renamed), not on every page change
   // (specs/tech/inte-performance.md rule 13).
@@ -254,7 +245,6 @@ function NavContent({ onItemClick }) {
   // Top-level visibility: each item gets a "show if this path or any of its children visible" rule.
   // Items without children appear iff their own path is allowed.
   const visibleNavItems = navItems.filter((item) => {
-    if (item.path === '/calendar') return showCalendar;
     if (item.path === '/finance') return showFinance;
     if (item.path === OFFERS_PATH) return showOffers;
     if (item.path === '/settings') return showSettings;
@@ -287,8 +277,7 @@ function NavContent({ onItemClick }) {
                   // Suppress the drawer-close on toggle-only parents so the user can pick their child.
                   if (onItemClick && (isParentReachable || !isSubmenuParent)) onItemClick(e, item.path);
                 }}
-                // « Calendrier » is highlighted on its own page only: a property's calendar highlights its entry.
-                selected={item.path !== '/calendar' && GROUP_PAGES[item.path] ? GROUP_PAGES[item.path](location.pathname) : location.pathname === item.path}
+                selected={GROUP_PAGES[item.path] ? GROUP_PAGES[item.path](location.pathname) : location.pathname === item.path}
                 sx={{ flex: 1, minWidth: 0, borderRadius: 2 }}
               >
                 <ListItemIcon sx={{ minWidth: 40 }}>{item.icon}</ListItemIcon>
@@ -302,47 +291,6 @@ function NavContent({ onItemClick }) {
                 />
               )}
             </Box>
-            {item.path === '/calendar' && (
-              <Collapse in={Boolean(openGroups['/calendar'])} timeout="auto" unmountOnExit>
-                <List disablePadding sx={{ px: 1, pb: 0.5 }}>
-                  {/* Entries of plugin modules (slot `calendar.menu`), e.g. Calendrier › Ressources. */}
-                  {CALENDAR_ENTRIES.filter((entry) => can(entry.path)).map((entry) => (
-                  <ListItemButton
-                    key={entry.path}
-                    component={Link}
-                    to={entry.path}
-                    onClick={(e) => onItemClick && onItemClick(e, entry.path)}
-                    selected={location.pathname === entry.path}
-                    sx={{ pl: 6, py: 0.75, borderRadius: 2, mb: 0.25 }}
-                  >
-                    <ListItemText
-                      primary={entry.label}
-                      slotProps={{
-                        primary: { variant: 'body2', fontStyle: 'italic' }
-                      }}
-                    />
-                  </ListItemButton>
-                  ))}
-                  {properties.map((p) => (
-                    <ListItemButton
-                      key={`calendar-${p.id}`}
-                      component={Link}
-                      to={`/calendar?propertyId=${p.id}`}
-                      onClick={(e) => onItemClick && onItemClick(e, `/calendar?propertyId=${p.id}`)}
-                      selected={location.pathname === '/calendar' && String(selectedCalendarPropertyId) === String(p.id)}
-                      sx={{ pl: 6, py: 0.75, borderRadius: 2, mb: 0.25 }}
-                    >
-                      <ListItemText
-                        primary={p.name}
-                        slotProps={{
-                          primary: { variant: 'body2', sx: WRAP }
-                        }}
-                      />
-                    </ListItemButton>
-                  ))}
-                </List>
-              </Collapse>
-            )}
             {item.path === '/emails' && (
               <Collapse in={Boolean(openGroups['/emails'])} timeout="auto" unmountOnExit>
                 <List disablePadding sx={{ px: 1, pb: 0.5 }}>
@@ -573,6 +521,17 @@ function useTopBarTitleRoom(toolbarRef, titleRef, title, active) {
     observer.observe(bar);
     return () => observer.disconnect();
   }, [toolbarRef, titleRef, title, active, setTitleRoom]);
+}
+
+// The calendar is the « Occupation » view of the planning (specs/planning/planning-two-views.md rule 2): same query, `propertyId` read as `logement`.
+export function CalendarRedirect() {
+  const { search } = useLocation();
+  const query = new URLSearchParams(search);
+  const property = query.get('propertyId');
+  query.delete('propertyId');
+  const kept = new URLSearchParams({ vue: 'occupation', ...(property && { logement: property }) });
+  query.forEach((value, key) => kept.set(key, value));
+  return <Navigate to={`/planning?${kept.toString()}`} replace />;
 }
 
 export function ChannelsRedirect() {
@@ -828,7 +787,7 @@ function AppShell() {
           <Route path="/properties/:id/pricing-seasons" element={<PropertyPricingSeasonsPage />} />
           <Route path="/options" element={<Navigate to="/parametres/options-ressources" replace />} />
           <Route path="/resources" element={<Navigate to="/parametres/options-ressources?tab=resources" replace />} />
-          <Route path="/calendar" element={<CalendarPage />} />
+          <Route path="/calendar" element={<CalendarRedirect />} />
           <Route path="/reservations/new" element={<ReservationPage />} />
           <Route path="/reservations/:reservationId" element={<ReservationPage />} />
           <Route path="/reservations/upcoming" element={<ReservationsUpcomingPage />} />

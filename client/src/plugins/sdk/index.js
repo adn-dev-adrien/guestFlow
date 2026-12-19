@@ -52,6 +52,8 @@ export { formatCurrency, displayDateLong } from '../../utils/formatters';
 export { getPlatformColor, formatPlatformLabel } from '../../constants/platforms';
 export { PRICE_TYPE_LABELS } from '../../components/reservation/extrasLabels';
 export { sasLockTitle, sasLockMessage } from '../../constants/receptionSasLock';
+// The one line of the planning (specs/planning/planning-two-views.md rules 9, 15): the plugins' cards of the days are drawn with it.
+export { default as PlanningLine, LineDetails } from '../../components/PlanningLine';
 // hourly-resources (specs/plugins/plugins-phase-3c-hourly-resources.md §3.E) — its planning cards and pages.
 export { default as OptionDayCard } from '../../components/OptionDayCard';
 export { withFrom } from '../../utils/navigation';

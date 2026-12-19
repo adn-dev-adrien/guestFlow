@@ -39,6 +39,10 @@ const withSas = (event, sas) => ({ ...event, sas });
 const serve = (...events) => calendarApi.getPlanningToday.mockResolvedValue({ today: TODAY, events, nextArrival: null });
 const [arrival2] = dayLists({ today: TODAY, arrivals: [stay(2)] }).events;
 const [departure1] = dayLists({ today: TODAY, departures: [stay(1, { checkInDone: 1 })] }).events;
+const openFiche = (tile) => {
+  fireEvent.click(within(tile).getByRole('button', { expanded: false }));
+  fireEvent.click(within(tile).getByRole('button', { name: 'Ouvrir la fiche' }));
+};
 const tiles = () => screen.getAllByTestId('day-event-tile');
 const renderPage = () => render(
   <MemoryRouter><ThemeProvider theme={theme}><DialogProvider><Dashboard /></DialogProvider></ThemeProvider></MemoryRouter>,
@@ -52,11 +56,11 @@ beforeEach(() => {
   dashboardApi.getAttention.mockResolvedValue({ pinned: [], items: [], total: 0 });
 });
 
-test('rule 3 — the administrator\'s tile opens the stay\'s fiche', async () => {
+test('rule 3 — the administrator opens the stay\'s fiche from the line', async () => {
   serve(withSas(arrival2, { side: 'arrival', done: false, lock: null }));
   renderPage();
   await screen.findByText('Événements à venir');
-  fireEvent.click(tiles()[0]);
+  openFiche(tiles()[0]);
   expect(navigateSpy).toHaveBeenCalledWith('/reservations/2?from=%2F');
 });
 
@@ -127,7 +131,7 @@ test('rule 4 — a tick or the button never opens the fiche behind them', async 
   serve(withSas(arrival2, { side: 'arrival', done: false, lock: null }));
   renderPage();
   await screen.findByText('Événements à venir');
-  fireEvent.click(within(tiles()[0]).getByRole('checkbox', { name: 'Logement prêt' }));
+  fireEvent.click(within(tiles()[0]).getByRole('checkbox', { name: /Logement prêt/ }));
   fireEvent.click(within(tiles()[0]).getByRole('button', { name: 'Accueil' }));
   expect(navigateSpy).not.toHaveBeenCalled();
 });

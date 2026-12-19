@@ -26,7 +26,7 @@ test.beforeAll(async () => {
 // specs/resources/outside-booking-fiche-page.md rule 11 — the mini SAS opens from the planning card's « Accueil » icon, on top of the planning.
 async function openSas(page, bathName) {
   await page.goto('/planning');
-  const card = page.getByRole('button', { name: new RegExp(`Ouvrir la réservation ${bathName}`) });
+  const card = page.getByTestId('planning-line').filter({ hasText: bathName });
   await expect(card).toBeVisible({ timeout: 15_000 });
   await card.getByRole('button', { name: /^(Accueil|Revoir l’accueil)$/ }).click();
 }
@@ -160,7 +160,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       const booking = await (await request.get(`/api/resource-bookings/${id}`)).json();
       expect(booking.cardState.state).toBe('paid');
       await page.goto('/planning');
-      const card = page.getByRole('button', { name: new RegExp(`Ouvrir la réservation ${bathName}`) });
+      const card = page.getByTestId('planning-line').filter({ hasText: bathName });
       await expect(card.getByRole('button', { name: 'Départ' })).toBeVisible({ timeout: 15_000 });
     });
 
@@ -177,7 +177,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       expect(arrived.cardState.state).toBe('remaining');
 
       await page.goto('/planning');
-      const card = page.getByRole('button', { name: new RegExp(`Ouvrir la réservation ${bathName}`) });
+      const card = page.getByTestId('planning-line').filter({ hasText: bathName });
       await card.getByRole('button', { name: 'Départ', exact: true }).click({ timeout: 15_000 });
       const dialog = page.getByRole('dialog');
       await expect(dialog.getByTestId('sas-step-title')).toHaveText('Départ', { timeout: 15_000 });
@@ -206,7 +206,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       const after = await (await request.get(`/api/resource-bookings/${id}/departure`)).json();
       expect(after.departure.collect.totalCents).toBe(0);
       await page.goto('/planning');
-      const reloaded = page.getByRole('button', { name: new RegExp(`Ouvrir la réservation ${bathName}`) });
+      const reloaded = page.getByTestId('planning-line').filter({ hasText: bathName });
       await expect(reloaded.getByRole('button', { name: 'Revoir le départ' })).toBeVisible({ timeout: 15_000 });
       await expect(reloaded.getByText('Parti')).toBeVisible();
     });

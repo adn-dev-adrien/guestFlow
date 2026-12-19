@@ -72,13 +72,11 @@ test('rule 10 — a booking gives an « Arrivée » and a « Départ » tile: re
   renderPage();
   await screen.findAllByText('Claire Martin');
   const [arrival, departure] = screen.getAllByTestId('day-event-tile');
-  expect(arrival).toHaveTextContent('Arrivée');
   expect(arrival).toHaveTextContent('Bain nordique');
   expect(arrival).toHaveTextContent('18:00');
-  expect(arrival).toHaveTextContent('18:00–19:00 · 2 pers.');
+  expect(arrival).toHaveTextContent('Bain nordique · 18:00–19:00 · 2 pers.');
   expect(arrival).toHaveTextContent('À encaisser');
   expect(arrival).not.toHaveTextContent('Hors séjour');
-  expect(departure).toHaveTextContent('Départ');
   expect(departure).toHaveTextContent('19:00');
 });
 
@@ -95,7 +93,6 @@ test('rule 10 — a « Séance » tile names the stay\'s property, the resource 
   renderPage();
   const tile = await tileOf('Camille Durand');
   expect(tile).toHaveAttribute('data-kind', 'session');
-  expect(tile).toHaveTextContent('Séance');
   expect(tile).toHaveTextContent('La Granja');
   expect(tile).toHaveTextContent('Bain nordique · 17:00–18:30');
 });
@@ -103,10 +100,10 @@ test('rule 10 — a « Séance » tile names the stay\'s property, the resource 
 test('rule 10 — the administrator\'s tap opens the booking\'s fiche, back to the home, and a session opens its stay', async () => {
   serve([bathEvent('arrival'), SESSION]);
   renderPage();
-  fireEvent.click(await tileOf('Claire Martin'));
+  fireEvent.click(within(await tileOf('Claire Martin')).getByRole('button', { name: /Claire Martin/ }));
   expect(navigateSpy).toHaveBeenCalledWith('/passages/12?from=%2F');
   expect(screen.queryByTestId('arrival-dialog')).toBeNull();
-  fireEvent.click(await tileOf('Camille Durand'));
+  fireEvent.click(within(await tileOf('Camille Durand')).getByRole('button', { name: /Camille Durand/ }));
   expect(navigateSpy).toHaveBeenLastCalledWith('/reservations/5?from=%2F');
 });
 

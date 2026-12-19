@@ -1,0 +1,1 @@
+- Client SDK: `PlanningLine` and `LineDetails` (the planning's one line recipe: time, pictogram, name, grey line, tick, folded detail) are exported for the plugins' cards of the days.

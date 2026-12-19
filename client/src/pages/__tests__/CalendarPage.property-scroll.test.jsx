@@ -1,8 +1,7 @@
 // specs/planning/calendar-property-parity.md rules 14-15 — the logement calendar has no month arrows (« Aujourd'hui »
 // is the only navigation), and switching logement empties the cache but opens on the month that was in view.
 import React from 'react';
-import { render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import { vi } from 'vitest';
@@ -36,11 +35,13 @@ vi.mock('../../hooks/useServerToday', () => ({ default: () => '2026-03-15' }));
 import { calendarApi } from '../../services/calendarApi';
 import CalendarPage from '../CalendarPage';
 
-const renderPage = () => render(
-  <MemoryRouter initialEntries={['/calendar?propertyId=1&year=2026&month=2']}>
-    <ThemeProvider theme={theme}><CalendarPage /></ThemeProvider>
-  </MemoryRouter>,
+const bar = { tabs: null, filter: null };
+const page = (propertyId) => (
+  <MemoryRouter initialEntries={['/planning?vue=occupation&logement=1&year=2026&month=2']}>
+    <ThemeProvider theme={theme}><CalendarPage bar={bar} propertyId={propertyId} /></ThemeProvider>
+  </MemoryRouter>
 );
+const renderPage = (propertyId = 1) => render(page(propertyId));
 
 test('rule 14 — no « Mois précédent / Mois suivant » on a logement, only « Aujourd\'hui »', async () => {
   renderPage();
@@ -57,13 +58,11 @@ test('rule 15 — each month of the logement is read once from the shared calend
 });
 
 test('rule 15 — switching logement reads the same months for the other logement', async () => {
-  const user = userEvent.setup();
-  renderPage();
+  const view = renderPage();
   await waitFor(() => expect(calendarApi.getCalendar).toHaveBeenCalled());
   const fromsBefore = new Set(calendarApi.getCalendar.mock.calls.map(([q]) => q.from));
   calendarApi.getCalendar.mockClear();
-  const group = (await screen.findAllByRole('group', { name: 'Logement' }))[0];
-  await user.click(within(group).getByRole('button', { name: 'Aventura lodge' }));
+  view.rerender(page(2));
   await waitFor(() => expect(calendarApi.getCalendar.mock.calls.some(([q]) => q.propertyId === 2)).toBe(true));
   const march = calendarApi.getCalendar.mock.calls.find(([q]) => q.propertyId === 2 && fromsBefore.has(q.from));
   expect(march).toBeTruthy();

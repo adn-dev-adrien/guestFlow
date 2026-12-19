@@ -1,7 +1,7 @@
 // specs/linen/bed-config-in-linen-card.md rule 11 (audit 2026-10-27) — a stay without any bed count (no
 // bed-linen option: the server zeroes them, rule 7) shows no « Lits : D:0 / S:0 / B:0 ».
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import { vi } from 'vitest';
@@ -54,5 +54,7 @@ test('rule 11: no bed count → « — » on the arrival tile, no « Lits » lin
 test('rule 11: a stay with beds still shows them', async () => {
   calendarApi.getPlanningToday.mockReset().mockResolvedValue(day({ ...STAY, doubleBeds: 1, singleBeds: 2, babyBeds: 0 }));
   renderPage();
-  expect((await screen.findAllByText(/D:1 \/ S:2 \/ B:0/)).length).toBeGreaterThan(0);
+  await screen.findAllByText('Camille Martin');
+  screen.getAllByRole('button', { expanded: false }).forEach((b) => fireEvent.click(b));
+  expect((await screen.findAllByText(/1 double, 2 simples/)).length).toBeGreaterThan(0);
 });

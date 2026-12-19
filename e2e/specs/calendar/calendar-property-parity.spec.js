@@ -20,15 +20,15 @@ test.beforeAll(async () => {
 
 test('rules 1-2 — a stay on a disabled platform is in « Tous » and in the logement calendar', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(`/calendar?year=${FAR_YEAR}&month=7`);
+  await page.goto(`/planning?vue=occupation&year=${FAR_YEAR}&month=7`);
   await expect(page.locator('[data-bar]').filter({ hasText: 'Odilon Marchetti' }).first()).toBeVisible({ timeout: 20_000 });
-  await page.goto(`/calendar?propertyId=${propertyId}&year=${FAR_YEAR}&month=7`);
+  await page.goto(`/planning?vue=occupation&logement=${propertyId}&year=${FAR_YEAR}&month=7`);
   await expect(page.getByRole('button', { name: /Odilon Marchetti — Airbnb/ }).first()).toBeVisible({ timeout: 20_000 });
 });
 
 test('rule 13 — scrolling up in the logement calendar shows the previous month and its stay', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(`/calendar?propertyId=${propertyId}&year=${FAR_YEAR}&month=7`);
+  await page.goto(`/planning?vue=occupation&logement=${propertyId}&year=${FAR_YEAR}&month=7`);
   await expect(page.locator(`[data-month-anchor="${FAR_YEAR}-7"]`)).toBeVisible({ timeout: 20_000 });
   await page.evaluate((year) => {
     const block = document.querySelector(`[data-month-anchor="${year}-7"]`);
@@ -42,7 +42,7 @@ test('rule 13 — scrolling up in the logement calendar shows the previous month
 
 test('rule 17 — at 390 px the logement calendar is a day agenda that scrolls into the next month', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`/calendar?propertyId=${propertyId}&year=${FAR_YEAR}&month=7`);
+  await page.goto(`/planning?vue=occupation&logement=${propertyId}&year=${FAR_YEAR}&month=7`);
   await expect(page.locator(`[data-day="${FAR_YEAR}-08-10"]`)).toBeVisible({ timeout: 20_000 });
   await expect(page.locator(`[data-day="${FAR_YEAR}-08-10"] [data-ribbon]`)).toHaveAttribute('data-side', 'right');
   await page.evaluate((year) => {

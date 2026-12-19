@@ -44,7 +44,7 @@ test('rule 11 — at 1280 px there is no bar: the summary column is sticky', asy
 
 test('rule 16 — at 390 px the calendar filter takes the full width', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 860 });
-  await page.goto('/calendar');
+  await page.goto('/planning?vue=occupation');
   const filter = page.getByLabel('Logement').filter({ visible: true }).first();
   await expect(filter).toBeVisible({ timeout: 15_000 });
   // The control is replaced once the logements arrive (segments ↔ select): measure until it settles.

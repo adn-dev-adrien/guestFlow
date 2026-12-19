@@ -43,5 +43,5 @@ test('each card shows the alert of its own kind, once', async () => {
   render(<MemoryRouter><PlanningPage /></MemoryRouter>);
   expect(await screen.findAllByText('Marie Durand part le 27/10/2026 à 10:00, ménage: 4h')).toHaveLength(1);
   expect(screen.getAllByText('Arrivée de Jean Fontaine 27/10/2026 à 13:00, ménage: 4h')).toHaveLength(1);
-  expect(getPlanningDays).toHaveBeenCalledWith({ from: '2026-10-25', to: '2026-11-07' });
+  expect(getPlanningDays).toHaveBeenCalledWith({ from: '2026-10-25', to: '2026-11-07', propertyId: null });
 });

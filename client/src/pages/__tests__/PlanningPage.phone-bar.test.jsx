@@ -55,10 +55,9 @@ test('rule 22 — phone: the plugin button stays in the band beside « Aujourd\'
   expect(screen.queryByLabelText('Date de début')).not.toBeInTheDocument();
 });
 
-test('rule 22 — phone: with no plugin button the lone « Aujourd\'hui » icon moves to the top bar and no band is drawn', async () => {
+test('rule 22 — phone: with no plugin button the band still holds « Aujourd\'hui » beside the views and the filter', async () => {
   delete slots['planning.actions'];
   const { container } = mountWithTopBar();
   const today = await screen.findByRole('button', { name: "Aujourd'hui" });
-  expect(container.querySelector('[data-sticky-bar]')).toBeNull();
-  expect(screen.getByTestId('appbar-page-action')).toContainElement(today);
+  expect(container.querySelector('[data-sticky-bar]')).toContainElement(today);
 });

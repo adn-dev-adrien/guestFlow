@@ -36,7 +36,7 @@ async function seedStay({ label, kind, arrived }, testInfo) {
 
 const tileOf = (page, { propertyName }) => page.getByTestId('day-event-tile').filter({ hasText: propertyName });
 
-test('the administrator: a departure waits for « Arrivé », the tile opens the fiche, the button opens the SAS over the home', async ({ page }, testInfo) => {
+test('the administrator: a departure waits for « Arrivé », the tile unfolds to « Ouvrir la fiche », the button opens the SAS over the home', async ({ page }, testInfo) => {
   const arrival = await seedStay({ label: 'Arrivee', kind: 'arrival' }, testInfo);
   const waiting = await seedStay({ label: 'Attente', kind: 'departure', arrived: false }, testInfo);
   const leaving = await seedStay({ label: 'Depart', kind: 'departure', arrived: true }, testInfo);
@@ -55,6 +55,7 @@ test('the administrator: a departure waits for « Arrivé », the tile opens the
   await expect(tileOf(page, leaving).getByRole('button', { name: 'Départ', exact: true })).toBeEnabled();
 
   await tileOf(page, arrival).getByText(arrival.propertyName).click();
+  await tileOf(page, arrival).getByRole('button', { name: 'Ouvrir la fiche' }).click();
   await expect(page).toHaveURL(new RegExp(`/reservations/${arrival.reservation.id}`));
 });
 
