@@ -51,7 +51,7 @@ function createProvider({
       const target = targets.get(use.kind);
       if (!target || typeof target.stillHeld !== 'function') return;
       let held = true;
-      try { held = target.stillHeld(use.ref) !== false; } catch { held = true; }
+      try { held = target.stillHeld(use.ref, use.at) !== false; } catch { held = true; }
       if (!held) model.release(use.ref);
     });
   }
@@ -116,16 +116,19 @@ function createProvider({
 
   /**
    * Rule 9 — the held use of `ref` becomes confirmed. A use that is no longer held (an order lapsed, then paid late) is counted again, as confirmed, from what the transaction
-   * stored — `counted: { kind, code, discountCents }` — without judging the code again (rule 6: the transaction keeps its discount).
+   * stored — `counted: { kind, code, discountCents }` — without judging the code again (rule 6: the transaction keeps its discount). → `'counted'`, or `'gone'` when the use
+   * was given back and the code's limit is reached since (unpaid-quote spec rule 3): the seller then prices without the discount.
    */
   function confirm(ref, subject, counted) {
-    if (model.confirm(ref, subject) || !counted) return;
+    const state = model.confirm(ref, subject);
+    if (state || !counted) return state || undefined;
     const row = model.findByCode(rules.normaliseCode(counted.code));
-    if (!row) return;
+    if (!row) return undefined;
     model.addUse({
       codeId: row.id, kind: counted.kind, ref, discountCents: counted.discountCents, subject: subject || null,
     });
     model.confirm(ref, subject);
+    return 'counted';
   }
   const release = (ref) => { model.release(ref); };
 

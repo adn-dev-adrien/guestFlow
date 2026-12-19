@@ -45,8 +45,13 @@ function register(ctx) {
   });
 
   ctx.mount('/api/plugins/promo-codes', buildRouter({
-    list: lazy('list'), create: lazy('create'), update: lazy('update'), remove: lazy('remove'), uses: lazy('uses'), generate: lazy('generate'), targets: lazy('targets'),
+    list: lazy('list'), create: lazy('create'), update: lazy('update'), remove: lazy('remove'), uses: lazy('uses'), releaseUse: lazy('releaseUse'), generate: lazy('generate'), targets: lazy('targets'),
   }));
+
+  // Unpaid-quote spec rule 1 — the uses held by a quote nobody paid within 72 h are given back (the seller's `stillHeld` says which), on the hourly rhythm of the vouchers' holds.
+  ctx.jobs.every({
+    name: 'holds-release', intervalMs: 60 * 60 * 1000, bootDelayMs: 280 * 1000, run: async () => { api().provider.reconcile(); },
+  });
 
   ctx.data({
     tables: [...TABLES],

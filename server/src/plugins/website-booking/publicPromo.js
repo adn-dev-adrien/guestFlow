@@ -48,11 +48,16 @@ function judge({
   return { answer, stayDiscount: discountOf(answer, baseCents), baseCents };
 }
 
-/** Rule 9 — whether the devis behind `lodging:<id>` still holds its use on `today`: gone, or past its validity and not converted, it does not. */
-function stillHeld(db, ref, today) {
+// A quote nobody pays gives its use back after this long (unpaid-quote spec rule 1): longer than a payment link lives, like the voucher's hold.
+const HOLD_LIFETIME_MS = 72 * 60 * 60 * 1000;
+
+/** Rule 9 — whether the devis behind `lodging:<id>` still holds its use on `today`: gone, unpaid 72 h after the use was taken, or past its validity and not converted, it does not. */
+function stillHeld(db, ref, today, heldAt = null, nowMs = Date.now()) {
   const row = db.prepare('SELECT devisStatus, convertedReservationId, validUntil FROM read_reservations WHERE id = ?').get(Number(String(ref).replace(/^lodging:/, '')));
   if (!row) return false;
-  if (row.convertedReservationId || row.devisStatus === 'converted' || !row.validUntil) return true;
+  if (row.convertedReservationId || row.devisStatus === 'converted') return true;
+  if (heldAt && nowMs - new Date(heldAt).getTime() > HOLD_LIFETIME_MS) return false;
+  if (!row.validUntil) return true;
   return String(row.validUntil).slice(0, 10) >= today;
 }
 
@@ -65,5 +70,5 @@ function projection(judged) {
 }
 
 module.exports = {
-  KIND, read, judge, projection, discountOf, stillHeld,
+  KIND, read, judge, projection, discountOf, stillHeld, HOLD_LIFETIME_MS,
 };

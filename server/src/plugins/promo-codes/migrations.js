@@ -43,6 +43,12 @@ const MIGRATIONS = [{
       CREATE UNIQUE INDEX IF NOT EXISTS idx_promo_code_uses_live_ref ON promo_code_uses(ref) WHERE state != 'released';
     `);
   },
+}, {
+  // The operator who gave a held use back by hand (null = given back by itself).
+  name: 'uses_released_by_v1',
+  up: (db) => {
+    if (!db.prepare('PRAGMA table_info(promo_code_uses)').all().some((c) => c.name === 'releasedBy')) db.exec('ALTER TABLE promo_code_uses ADD COLUMN releasedBy TEXT');
+  },
 }];
 
 module.exports = { MIGRATIONS, TABLES };

@@ -68,23 +68,33 @@ function create(db, { now = () => new Date() } = {}) {
 
   /** The uses still held, of one code or of all: what `reconcile` asks each seller about. */
   const heldUses = (codeId = null) => (codeId === null
-    ? db.prepare("SELECT id, codeId, kind, ref FROM promo_code_uses WHERE state = 'held'").all()
-    : db.prepare("SELECT id, codeId, kind, ref FROM promo_code_uses WHERE state = 'held' AND codeId = ?").all(Number(codeId)));
+    ? db.prepare("SELECT id, codeId, kind, ref, at FROM promo_code_uses WHERE state = 'held'").all()
+    : db.prepare("SELECT id, codeId, kind, ref, at FROM promo_code_uses WHERE state = 'held' AND codeId = ?").all(Number(codeId)));
 
   /**
-   * → whether the use of `ref` is now confirmed (a confirmed one stays so). A use given back meanwhile — a quote lapsed, then converted; an order abandoned, then paid —
-   * is counted again from its own row, with the code and discount it was taken with. `subject` completes what the use says of what was bought.
+   * → `'counted'` when the use of `ref` is now confirmed (a confirmed one stays so), `'gone'` when it was given back and the code's `maxUses` is reached since, `null` for a ref with no use.
+   * A use given back meanwhile — a quote lapsed, then converted; an order abandoned, then paid — is counted again from its own row, with the code and discount it was taken with,
+   * while the limit allows it: a code never serves more than `maxUses`. `subject` completes what the use says of what was bought.
    */
-  function confirm(ref, subject = null) {
-    const use = liveUse(ref) || db.prepare("SELECT * FROM promo_code_uses WHERE ref = ? AND state = 'released' ORDER BY id DESC LIMIT 1").get(String(ref)) || null;
-    if (!use) return false;
+  const confirm = (ref, subject = null) => db.transaction(() => {
+    const live = liveUse(ref);
+    const use = live || db.prepare("SELECT * FROM promo_code_uses WHERE ref = ? AND state = 'released' ORDER BY id DESC LIMIT 1").get(String(ref)) || null;
+    if (!use) return null;
+    if (!live) {
+      const code = db.prepare('SELECT maxUses FROM promo_codes WHERE id = ?').get(use.codeId);
+      if (code && code.maxUses !== null && usedOf(use.codeId) >= code.maxUses) return 'gone';
+    }
     const merged = subject ? { ...(parse(use.subject) || {}), ...subject } : parse(use.subject);
     db.prepare("UPDATE promo_code_uses SET state = 'confirmed', subject = ?, settledAt = ? WHERE id = ?").run(merged ? JSON.stringify(merged) : null, iso(now()), use.id);
-    return true;
-  }
+    return 'counted';
+  })();
 
   /** → whether a held use of `ref` was given back; a confirmed use is never released. */
   const release = (ref) => db.prepare("UPDATE promo_code_uses SET state = 'released', settledAt = ? WHERE ref = ? AND state = 'held'").run(iso(now()), String(ref)).changes > 0;
+
+  /** The operator gives back one held use (rule 2 of the unpaid-quote spec): `by` is who did it. → whether it was still held. */
+  const releaseUse = (useId, by) => db.prepare("UPDATE promo_code_uses SET state = 'released', settledAt = ?, releasedBy = ? WHERE id = ? AND state = 'held'")
+    .run(iso(now()), String(by), Number(useId)).changes > 0;
 
   const usesOf = (codeId) => db.prepare('SELECT * FROM promo_code_uses WHERE codeId = ? ORDER BY id DESC').all(Number(codeId))
     .map((row) => ({ ...row, subject: parse(row.subject) }));
@@ -94,7 +104,7 @@ function create(db, { now = () => new Date() } = {}) {
     .filter((row) => row.maxUses === null || usedOf(row.id) < row.maxUses).map(withTargets);
 
   return {
-    find, findByCode, list, insert, update, setDisabled, remove, addUse, liveUse, heldUses, confirm, release, usesOf, usedOf, stats, everUsed, activeCodes,
+    find, findByCode, list, insert, update, setDisabled, remove, addUse, liveUse, heldUses, confirm, release, releaseUse, usesOf, usedOf, stats, everUsed, activeCodes,
   };
 }
 
