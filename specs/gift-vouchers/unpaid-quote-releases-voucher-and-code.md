@@ -1,0 +1,130 @@
+# An unpaid quote gives back its gift voucher and its promo code
+
+| Field | Value |
+|---|---|
+| **Status** | Draft |
+| **Branch** | `feature/payment-followups` |
+| **Created** | 2026-12-19 |
+| **Author** | Adrien |
+| **Related PR** | — |
+
+---
+
+## 1. Context
+
+A site quote can carry a gift voucher (a `hold` movement, `server/src/plugins/gift-vouchers/redemption.js`)
+and a promo code (a `held` use, `server/src/plugins/promo-codes/model.js`).
+
+- **Gift voucher**: a job gives the hold back after 72 h when the quote did not become a stay
+  (`releaseLapsed`, `specs/gift-vouchers/gift-vouchers.md` rule 37). Nothing lets the operator do it by hand.
+- **Promo code**: the use is given back only when the quote is deleted, replaced, or past its validity
+  and somebody evaluates a code. A code with `maxUses` can stay blocked for days by quotes nobody pays.
+- **A quote paid after the release** is still converted (`specs/payments/quote-full-or-installments.md`
+  rule 19). The promo use is then confirmed again with no check of `maxUses`
+  (`server/src/domains/devis/models/devisConversionModel.js`), so a « 10 uses » code can serve 11. For a
+  voucher, nothing takes it again: the stay is created at the reduced price the guest was shown.
+- **A quote paid by bank transfer** is converted by the bank reconciliation without settling the prepaid
+  money: the voucher's hold is never turned into a `redeem` (only the paid-link path calls
+  `settleAtConversion`, `server/src/domains/finance/utils/prepaidReceipts.js`). The voucher stays « Réservé
+  sur une fiche » for ever and its balance is never debited.
+
+## 2. Goal
+
+A voucher or a code applied to a quote that is not paid within 72 h is available again, by itself or on
+the operator's click, and a late payment can neither use a voucher twice nor exceed a code's limit.
+
+## 3. Functional rules
+
+1. **72 h, both instruments.** A hold of a gift voucher and a held use of a promo code, taken by a quote,
+   are given back 72 h after they were taken when the quote has not become a stay. The voucher job exists;
+   the promo code joins the same hourly rhythm. The delay is a constant, not a setting.
+2. **By hand.** On a voucher's page, a hold line « Réservé sur une fiche » carries « Remettre en service »
+   while its quote is not a stay; in a promo code's uses, a held use carries « Libérer ». Both ask for a
+   confirmation naming the quote, and write who did it (movement `release` with the actor; use `released`).
+   Refused once the quote is a stay.
+3. **A late payment takes it again, or pays without it.** When a quote whose voucher or code was given
+   back becomes a stay (paid link or bank transfer):
+   - the voucher is held again for what its balance still covers, the code is counted again if `maxUses`
+     still allows it → the stay is as the guest was quoted;
+   - otherwise the stay is created **without** the part that is gone: the price is the quote's without the
+     code's discount, the voucher pays only what it still can, and what the guest's payment does not cover
+     is due on the fiche (« Reste à percevoir »). The home's attention list says so: « Séjour 22412 : bon
+     cadeau déjà réutilisé, 150,00 € restent dus ».
+   A code never serves more than `maxUses`; a voucher is never spent beyond its balance.
+4. **A new payment link asks the right amount.** Already true for a voucher (the link reads what is held,
+   `server/src/domains/payments/utils/publicDevisPaymentLink.js`); the same holds for a code: once the use
+   is released and the code exhausted, « Payer » on the quote shows and asks the price without the discount.
+5. **A transfer settles the voucher.** A quote converted by the bank reconciliation, or confirmed by hand
+   from the home, settles the prepaid money exactly as a paid link does: the hold becomes a `redeem` of
+   what the stay takes, and the stay's buckets are marked by the voucher for that amount.
+6. **Existing stays are repaired once.** A boot migration finds the converted quotes whose voucher hold was
+   never redeemed and settles them as rule 5 would have. It changes no amount received from a guest; it
+   writes the missing `redeem` movement and lists each repaired stay in the boot log.
+7. **What does not change**: a quote deleted or replaced still gives everything back at once; the 15-minute
+   hold of a « Mon bain » use; the 7-day purge of unpaid voucher orders.
+
+**Edge cases:**
+- The voucher was cancelled or expired meanwhile → treated as « gone » (rule 3, second branch).
+- The voucher's balance is lower than at the quote → held again for the lower balance; the gap is due.
+- Two late payments compete for the last use of a code → the first conversion takes it (one transaction).
+- Operator releases by hand, then the guest pays within the hour → rule 3 applies, nothing special.
+
+---
+
+## 4. Architecture
+
+### 4.1 Server side (`server/src/`)
+
+| Layer | File | T/C | Responsibility in this change |
+|---|---|---|---|
+| plugin | `server/src/plugins/gift-vouchers/redemption.js` | T | Manual release of one hold; re-hold at a late conversion |
+| plugin | `server/src/plugins/gift-vouchers/routes/admin.js` | T | `POST /:id/holds/:movementId/release` |
+| plugin | `server/src/plugins/promo-codes/model.js` | T | 72 h release; `confirm` refuses beyond `maxUses`; manual release |
+| plugin | `server/src/plugins/promo-codes/provider.js` | T | Late confirmation answers « counted » or « gone » |
+| plugin | `server/src/plugins/promo-codes/routes.js` | T | `POST /:id/uses/:useId/release` |
+| plugin | `server/src/plugins/promo-codes/index.js` | T | Hourly job |
+| `models/` | `server/src/domains/devis/models/devisConversionModel.js` | T | At conversion: takes the code and the voucher again or reprices without them (rule 3) |
+| `utils/` | `server/src/domains/devis/utils/devisPaymentConfirmation.js` | T | The transfer and manual confirmations settle the prepaid money (rule 5) |
+| `utils/` | `server/src/domains/finance/utils/prepaidReceipts.js` | T | `settleAtConversion` usable outside the paid-link path |
+| `migrations/` | `server/src/migrations/` | C | Rule 6 repair |
+
+SDK: the prepaid-source and promo contracts gain the late-conversion answer → fragment
+`versions.d/sdk--…`, plus one per plugin touched. The plugins write the core data through SDK services only.
+
+### 4.2 Client side (`client/src/`)
+
+| Layer | File | T/C | Responsibility in this change |
+|---|---|---|---|
+| plugin | `client/src/plugins/gift-vouchers/GiftVoucherDetail.jsx` | T | « Remettre en service » on a hold line |
+| plugin | `client/src/plugins/promo-codes/PromoCodeUsesDialog.jsx` | T | « Libérer » on a held use |
+
+**Component reuse declaration:** consumes `ConfirmDialog`; creates nothing.
+
+## 5. Data model
+
+No new table. `promo_code_uses.releasedBy` (TEXT, null = automatic) records a manual release; the voucher
+ledger already stores the actor of a movement.
+
+## 6. UI / UX
+
+Mock-up: `docs/specs/2026-12-19-payment-followups.html`. Both actions are text buttons at the end of their
+line, 44 px high; on a phone they go under the line.
+
+## 7. Test plan
+
+- Server unit, own files: promo 72 h release and manual release; `confirm` at the limit (taken again /
+  gone); voucher manual release and refusals; late conversion in the four cases (voucher back / gone,
+  code back / gone); transfer conversion redeems the voucher; rule 6 migration on a seeded case.
+- Client: the two actions and their confirmation.
+- Manual: desktop and phone — release a held voucher, book again with it.
+
+## 8. Out of scope
+
+- Cancelling the unpaid quote itself after 72 h.
+- A setting for the delay.
+- Content vouchers bought with a promo code (their use follows the order's 7-day purge).
+
+## 9. Open questions
+
+1. Rule 3 when the voucher or the code is gone: create the stay with the gap due (drafted), or refuse the
+   conversion and leave the payment to be handled by hand.

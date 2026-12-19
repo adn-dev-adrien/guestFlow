@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demande de complément · bon cadeau et code promo d'un devis impayé</title>
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --fir-tint: rgba(47,93,70,.08); --honey: #C99038;
+    --ink: #27251F; --muted: #6E6A5E; --paper: #F8F5EF; --white: #FFF; --divider: rgba(60,54,36,.1);
+    --ok: #3E7D54; --ok-soft: #E6EFE7; --ok-text: #2C5C3C;
+    --warn: #8F6A1D; --warn-soft: #F6EDD7; --warn-text: #6B4F14;
+    --err: #A8433A; --err-soft: #F6E3E0; --err-text: #7E2F28;
+    --info: #31556E; --info-soft: #E2EBF1; --info-text: #254256;
+    --neutral-soft: #EFECE4;
+    --shadow-card: 0 3px 16px rgba(60,54,36,.09); --shadow-panel: 0 1px 2px rgba(39,37,31,.04);
+    --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1rem/1.5 var(--sans); }
+  h1, h2 { font-family: var(--serif); font-weight: 600; margin: 0; }
+  h1 { font-size: 1.6rem; line-height: 1.2; }
+  h2 { font-size: 1.3rem; line-height: 1.25; }
+  h3 { font: 600 1rem/1.35 var(--sans); margin: 0; }
+  p { margin: 0; max-width: 75ch; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 16px 12px 96px; }
+  @media (min-width: 900px) { .wrap { padding: 24px 24px 96px; } }
+  .lead { color: var(--muted); margin-top: 8px; }
+  .toc { position: sticky; top: 0; z-index: 5; background: var(--white); border-bottom: 1px solid var(--divider); }
+  .toc div { max-width: 1240px; margin: 0 auto; display: flex; gap: 4px; overflow-x: auto; padding: 0 8px; }
+  .toc a { flex: none; padding: 13px 12px; color: var(--muted); text-decoration: none; font-weight: 500; font-size: .9rem; white-space: nowrap; }
+  .toc a:hover, .toc a:focus-visible { color: var(--fir); }
+  section { margin-top: 40px; scroll-margin-top: 56px; }
+  .card { background: var(--white); border-radius: 14px; box-shadow: var(--shadow-card); padding: 16px; margin-top: 16px; }
+  .panel { background: var(--white); border: 1px solid var(--divider); border-radius: 14px; box-shadow: var(--shadow-panel); padding: 12px 16px; }
+  .stack > * + * { margin-top: 12px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: 1fr; margin-top: 16px; }
+  .grid > *, .ld > * { min-width: 0; }
+  @media (min-width: 900px) { .grid.two { grid-template-columns: 1fr 1fr; } .grid.four { grid-template-columns: repeat(4, 1fr); } }
+  .kpi b { display: block; font: 700 1.6rem/1.2 var(--sans); font-variant-numeric: tabular-nums; }
+  .kpi span { font: 600 .78rem/1.3 var(--sans); color: var(--muted); }
+  ul.plain { margin: 8px 0 0; padding-left: 20px; } ul.plain li { margin-top: 4px; max-width: 75ch; }
+  .muted { color: var(--muted); } .small { font-size: .875rem; } .num { font-variant-numeric: tabular-nums; }
+  .badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 10px; font: 600 .78rem/1.5 var(--sans); white-space: nowrap; }
+  .b-ok { background: var(--ok-soft); color: var(--ok-text); } .b-warn { background: var(--warn-soft); color: var(--warn-text); }
+  .b-err { background: var(--err-soft); color: var(--err-text); } .b-info { background: var(--info-soft); color: var(--info-text); }
+  .b-neutral { background: var(--neutral-soft); color: var(--muted); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .btn { border: 1px solid var(--divider); background: var(--white); border-radius: 999px; padding: 8px 16px; font-weight: 500; min-height: 44px; }
+  .btn.primary { background: var(--fir); border-color: var(--fir); color: #fff; }
+  .btn.text { border-color: transparent; background: none; color: var(--fir); padding: 8px 10px; }
+  .btn:focus-visible, .seg button:focus-visible, .row:focus-visible, .tick:focus-visible, .opt:focus-within, a:focus-visible, .cell:focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+  .seg { display: inline-flex; background: var(--neutral-soft); border-radius: 999px; padding: 3px; }
+  .seg button { border: 0; background: none; border-radius: 999px; padding: 8px 14px; min-height: 38px; color: var(--muted); font-weight: 500; font-size: .9rem; }
+  .seg button[aria-pressed="true"] { background: var(--white); color: var(--fir); font-weight: 600; box-shadow: var(--shadow-panel); }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin-top: 16px; }
+  .controls label { font: 600 .78rem/1 var(--sans); color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+
+  /* device frame for the mock-ups */
+  .device { margin: 16px auto 0; background: var(--paper); border: 1px solid var(--divider); border-radius: 18px; overflow: hidden; transition: max-width .22s cubic-bezier(.2,0,0,1); max-width: 100%; }
+  .device.phone { max-width: 390px; }
+  .appbar { background: var(--white); border-bottom: 1px solid var(--divider); padding: 10px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .appbar .title { font: 600 1.2rem/1.2 var(--serif); margin-right: auto; }
+  .screen { padding: 12px; min-height: 380px; }
+  @media (min-width: 700px) { .device:not(.phone) .screen { padding: 20px; } }
+
+  /* planning mock-up */
+  .dayhead { display: flex; align-items: baseline; gap: 10px; padding: 14px 2px 6px; }
+  .dayhead h4 { font: 600 1.15rem/1.25 var(--serif); margin: 0; }
+  .dayhead.today h4 { color: var(--fir); }
+  .row { display: grid; grid-template-columns: 52px 32px 1fr auto; gap: 10px; align-items: center; background: var(--white); border: 1px solid var(--divider); border-radius: 14px; padding: 8px 10px; margin-top: 8px; width: 100%; text-align: left; }
+  .row.done { background: transparent; }
+  .row.done .what { color: var(--muted); }
+  .row .time { font: 600 .95rem/1 var(--sans); font-variant-numeric: tabular-nums; }
+  .glyph { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; }
+  .glyph svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .g-in { background: var(--ok-soft); color: var(--ok); } .g-out { background: var(--neutral-soft); color: var(--muted); }
+  .g-task { background: var(--info-soft); color: var(--info); } .g-bath { background: var(--warn-soft); color: var(--warn); }
+  .what b { font-weight: 600; } .what .meta { display: block; color: var(--muted); font-size: .875rem; }
+  .what .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .tick { width: 44px; height: 44px; border: 0; background: none; border-radius: 50%; display: grid; place-items: center; }
+  .tick i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--muted); display: grid; place-items: center; transition: background-color .15s ease-out, border-color .15s ease-out; }
+  .tick[aria-checked="true"] i { background: var(--fir); border-color: var(--fir); }
+  .tick[aria-checked="true"] i::after { content: ""; width: 9px; height: 5px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg) translateY(-1px); }
+  .details { grid-column: 3 / -1; font-size: .875rem; color: var(--ink); border-top: 1px solid var(--divider); padding-top: 8px; margin-top: 2px; }
+  .details dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; } .details dt { color: var(--muted); } .details dd { margin: 0; }
+  .fold { color: var(--muted); font-size: .875rem; padding: 10px 2px; }
+  .month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
+  .month .dow { font: 600 .72rem/1 var(--sans); color: var(--muted); text-align: center; padding: 4px 0; }
+  .cell { border: 1px solid var(--divider); background: var(--white); border-radius: 10px; min-height: 58px; padding: 4px; text-align: left; position: relative; }
+  .cell .d { font: 600 .8rem/1 var(--sans); font-variant-numeric: tabular-nums; }
+  .cell.today .d { color: var(--fir); } .cell.today { border-color: var(--fir); }
+  .cell .bar { display: block; height: 6px; border-radius: 3px; margin-top: 4px; }
+  .cell .n { position: absolute; right: 4px; top: 4px; font: 600 .68rem/1 var(--sans); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: .8rem; color: var(--muted); }
+  .legend i { display: inline-block; width: 14px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+  .before { border: 1px dashed var(--divider); border-radius: 14px; padding: 12px; background: #fff; }
+  .before .oldhead { background: #2F5D46; color: #fff; padding: 8px 12px; border-radius: 6px; font-weight: 700; font-size: 1.05rem; }
+  .before .oldcard { border: 1px solid #c9c9c9; border-radius: 28px; padding: 10px 14px; margin-top: 8px; background: #ede7f6; font-size: 13px; }
+  .before .oldcard.blue { background: rgba(33,150,243,.08); } .before .oldcard.grey { background: #f5f5f5; }
+  .before .oldchip { display: inline-block; background: #4caf50; color: #fff; border-radius: 16px; padding: 1px 8px; font-size: 11px; font-weight: 700; }
+
+  /* plugins mock-up */
+  .ld { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  .device:not(.phone) .ld { grid-template-columns: 300px 1fr; }
+  @media (max-width: 760px) { .device:not(.phone) .ld { grid-template-columns: 1fr; } }
+  .plist { background: var(--white); border: 1px solid var(--divider); border-radius: 14px; padding: 6px; align-self: start; }
+  .plist h5 { font: 600 .74rem/1 var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 12px 10px 4px; }
+  .pitem { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; text-align: left; padding: 9px 10px; border-radius: 28px; min-height: 44px; }
+  .pitem:hover { background: var(--fir-tint); } .pitem[aria-current="true"] { background: var(--fir-tint); color: var(--fir); font-weight: 600; }
+  .pitem span.n { margin-right: auto; }
+  .pitem:focus-visible { outline: 2px solid var(--fir); outline-offset: -2px; }
+  .pdetail { background: var(--white); border-radius: 14px; box-shadow: var(--shadow-card); padding: 16px; align-self: start; }
+  .pdetail header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pdetail header h4 { font: 600 1.3rem/1.25 var(--serif); margin: 0 auto 0 0; }
+  .field { border: 1px solid var(--divider); border-radius: 10px; padding: 8px 12px; display: block; width: 100%; font: inherit; min-height: 44px; background: #fff; }
+  .flabel { font: 600 .78rem/1.2 var(--sans); color: var(--muted); display: block; margin-bottom: 4px; }
+  .steps { list-style: none; padding: 0; margin: 8px 0 0; } .steps li { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--divider); }
+  .steps li:first-child { border-top: 0; }
+  .where a { color: var(--fir); }
+  .hidden { display: none !important; }
+  .back { display: none; } .device.phone .back { display: inline-flex; }
+  .device.phone .ld.detail-open .plist { display: none; } .device.phone .ld:not(.detail-open) .pdetail { display: none; }
+  .strip { display: flex; gap: 0; overflow-x: auto; border-bottom: 1px solid var(--divider); background: #fff; }
+  .strip span { flex: none; padding: 12px 14px; font-size: .9rem; color: var(--muted); white-space: nowrap; }
+  .strip span.on { color: var(--fir); font-weight: 600; box-shadow: inset 0 -2px 0 var(--fir); }
+
+  /* decisions */
+  fieldset { border: 0; padding: 0; margin: 16px 0 0; } legend { font: 600 1rem/1.35 var(--sans); padding: 0; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--divider); background: var(--white); border-radius: 14px; padding: 10px 12px; margin-top: 8px; cursor: pointer; }
+  .opt input { margin-top: 4px; accent-color: var(--fir); width: 18px; height: 18px; flex: none; }
+  .opt:has(input:checked) { border-color: var(--fir); background: var(--fir-tint); }
+  .opt small { display: block; color: var(--muted); font-size: .875rem; }
+  table { width: 100%; border-collapse: collapse; } th { text-align: left; font: 600 .78rem/1.2 var(--sans); color: var(--muted); padding: 8px; }
+  td { padding: 8px; border-top: 1px solid var(--divider); vertical-align: top; font-size: .92rem; }
+  .tablewrap { overflow-x: auto; }
+  td input[type=checkbox] { accent-color: var(--fir); width: 18px; height: 18px; }
+  pre#out { white-space: pre-wrap; background: var(--white); border: 1px solid var(--divider); border-radius: 14px; padding: 12px; font: .85rem/1.5 ui-monospace, Menlo, monospace; margin: 12px 0 0; }
+  .copybar { position: sticky; bottom: 0; background: var(--white); border-top: 1px solid var(--divider); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 12px; align-items: center; justify-content: flex-end; }
+  .copybar span { margin-right: auto; color: var(--muted); font-size: .875rem; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+.led { border: 1px solid var(--line, #d9d6cf); border-radius: 12px; overflow: hidden; background: #fff; }
+.lrow { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--line, #e6e3dc); }
+.lrow:first-child { border-top: 0; }
+.lrow .l { flex: 1 1 180px; min-width: 0; }
+.lrow .l small { display: block; color: #6b6760; }
+.lrow .a { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.lrow .act { flex: 0 0 auto; }
+.lrow .btn, .dlg .btn { min-height: 44px; }
+.dlg { border: 1px solid #c9c5bc; border-radius: 12px; padding: 16px; background: #fbfaf7; }
+.dlg .choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.note { border-left: 3px solid #b4572e; padding: 8px 12px; background: #fbf3ee; border-radius: 0 8px 8px 0; }
+@media (max-width: 600px) { .lrow .act, .lrow .act .btn, .dlg .choices .btn { width: 100%; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Deux suites aux paiements</h1>
+<p class="lead">Demander le complément quand des options s'ajoutent après l'acompte, et rendre un bon cadeau ou un code promo quand le devis n'est pas payé sous 72 h.</p>
+
+<section id="complement">
+<h2>1 · Demander le complément depuis la fiche</h2>
+<div class="card stack">
+<p><b>Constat.</b> Le client a programmé son virement du solde et n'y touche plus. Si des options s'ajoutent ensuite, le solde grossit mais le virement reste à l'ancien montant. La fiche sait demander l'acompte, le solde ou une échéance, pas le supplément seul.</p>
+<p><b>Proposition.</b> La ligne « Complément » de la fiche devient demandable : un mail avec lien de paiement et RIB, suivi comme le solde. À l'enregistrement, si le solde est déjà demandé, la fiche propose de demander les options ajoutées à part.</p>
+<p class="muted"><b>On ne fait pas :</b> montant libre sans lien avec la fiche, relance automatique, changement des échéanciers. Aucune nouvelle table, la comptabilité ne bouge pas.</p>
+</div>
+
+<h3>Essayez</h3>
+<div class="panel stack">
+  <div class="led" id="led" aria-live="polite"></div>
+  <div id="dlg" class="dlg hidden" role="dialog" aria-labelledby="dlgt">
+    <b id="dlgt">Le solde de 1 200,00 € est déjà demandé.</b>
+    <p>Les options ajoutées représentent 180,00 €.</p>
+    <div class="choices">
+      <button class="btn primary" data-c="apart">Demander 180,00 € à part</button>
+      <button class="btn" data-c="solde">Ajouter au solde</button>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="btn" id="addopt">Ajouter une option (bain nordique, 180 €) et enregistrer</button>
+    <button class="btn text" id="pay">Simuler : le client paie le complément</button>
+    <button class="btn text" id="reset1">Recommencer</button>
+  </div>
+  <p class="muted" id="hint1"></p>
+</div>
+</section>
+
+<section id="bons">
+<h2>2 · Devis impayé : le bon cadeau et le code promo reviennent</h2>
+<div class="card stack">
+<p><b>Constat.</b> Pour un bon cadeau, la remise en service après 72 h existe déjà, mais rien ne permet de la faire à la main. Pour un code promo, elle n'existe pas. Et deux défauts ont été trouvés en lisant le code :</p>
+<ul>
+<li>un devis payé <b>par virement</b> ne débite jamais le bon cadeau : il reste « Réservé sur une fiche » sans fin ;</li>
+<li>un devis payé <b>après</b> la remise en service reprend le code promo sans recontrôle : un code « 10 usages » peut en servir 11.</li>
+</ul>
+<p><b>Proposition.</b> 72 h pour les deux, un bouton pour le faire à la main, et à un paiement tardif le bon ou le code est repris s'il est encore libre. Les séjours déjà convertis par virement sont réparés une fois, sans toucher à aucun montant reçu.</p>
+<p class="note"><b>Risque.</b> La réparation écrit le débit manquant sur des bons existants : leur solde affiché baissera pour ceux déjà utilisés par virement. La liste sera dans le journal de démarrage.</p>
+</div>
+
+<h3>Essayez</h3>
+<div class="panel stack">
+  <div class="controls">
+    <span>Temps écoulé depuis le devis :</span>
+    <div class="seg" id="age"><button aria-pressed="true" data-h="30">30 h</button><button aria-pressed="false" data-h="73">73 h</button></div>
+  </div>
+  <div class="led" id="vled" aria-live="polite"></div>
+  <div id="vdlg" class="dlg hidden" role="dialog">
+    <b>Remettre ce bon en service ?</b>
+    <p>Le devis 22410 n'est pas payé. Les 150,00 € redeviennent utilisables tout de suite.</p>
+    <div class="choices"><button class="btn primary" id="vyes">Remettre en service</button><button class="btn" id="vno">Annuler</button></div>
+  </div>
+  <div class="controls">
+    <span>Puis le client paie quand même, et le bon est :</span>
+    <div class="seg" id="late"><button aria-pressed="true" data-s="free">encore libre</button><button aria-pressed="false" data-s="gone">déjà réutilisé</button></div>
+    <button class="btn" id="latepay">Simuler le paiement tardif</button>
+    <button class="btn text" id="reset2">Recommencer</button>
+  </div>
+  <p id="lateout" class="muted" aria-live="polite"></p>
+</div>
+</section>
+
+<section id="choix">
+<h2>Vos choix</h2>
+<fieldset><legend>A · Options ajoutées alors que le solde est déjà demandé</legend>
+<label class="opt"><input type="radio" name="qa" value="Poser la question à l'enregistrement" checked> Poser la question à l'enregistrement <small>Recommandé. « Demander à part » ou « Ajouter au solde », au cas par cas.</small></label>
+<label class="opt"><input type="radio" name="qa" value="Toujours à part, sans question"> Toujours à part, sans question <small>Les options ajoutées vont d'office au complément.</small></label>
+<label class="opt"><input type="radio" name="qa" value="Pas de question, je bascule l'option moi-même"> Pas de question <small>Je bascule moi-même « Forcer en complément », puis je demande.</small></label>
+</fieldset>
+<fieldset><legend>B · Paiement tardif alors que le bon ou le code n'est plus disponible</legend>
+<label class="opt"><input type="radio" name="qb" value="Créer le séjour, l'écart reste dû sur la fiche" checked> Créer le séjour, l'écart reste dû <small>Recommandé. Les dates sont bloquées, l'accueil signale le reste à percevoir.</small></label>
+<label class="opt"><input type="radio" name="qb" value="Ne pas créer le séjour, me laisser décider"> Ne pas créer le séjour <small>Le paiement attend sur l'accueil, je décide à la main.</small></label>
+</fieldset>
+<fieldset><legend>C · Réparer les séjours déjà convertis par virement avec un bon</legend>
+<label class="opt"><input type="radio" name="qc" value="Réparer automatiquement à l'installation" checked> Réparer à l'installation <small>Recommandé. Liste dans le journal de démarrage.</small></label>
+<label class="opt"><input type="radio" name="qc" value="Me montrer la liste d'abord, sans rien écrire"> Me montrer la liste d'abord <small>Lecture seule de la prod, puis décision.</small></label>
+</fieldset>
+<div class="copybar"><button class="btn primary" id="copy">Copier</button><span id="copied" class="muted" aria-live="polite"></span></div>
+<pre id="out"></pre>
+</section>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var eur = function (n) { return n.toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' €'; };
+  var s;
+  function reset1() { s = { solde: 1200, comp: 42, req: null, paid: false, added: false }; $('dlg').classList.add('hidden'); draw1(); }
+  function row(l, sub, a, act) { return '<div class="lrow"><div class="l">' + l + (sub ? '<small>' + sub + '</small>' : '') + '</div><div class="a">' + a + '</div>' + (act ? '<div class="act">' + act + '</div>' : '') + '</div>'; }
+  function draw1() {
+    var compSub = s.paid ? '<span class="badge b-ok">Payé le 21/12 · lien de paiement</span>' : s.req ? 'Demandé le 19/12 · lien ouvert jusqu’au 21/12' : (s.comp > 42 ? 'Taxe de séjour 42,00 € · Bain nordique 180,00 €' : 'Taxe de séjour, à l’arrivée');
+    var compAct = s.paid ? '' : s.req ? '<span class="badge b-neutral">Demande envoyée</span>' : '<button class="btn primary" id="askc">Envoyer la demande de complément</button>';
+    $('led').innerHTML = row('Acompte', '<span class="badge b-ok">Payé le 02/12 · virement</span>', eur(400)) +
+      row('Solde', 'Demandé le 12/12 · virement programmé par le client', eur(s.solde)) + row('Complément', compSub, eur(s.comp), compAct);
+    var b = $('askc'); if (b) b.onclick = function () { s.req = true; draw1(); $('hint1').textContent = 'Mail « Demande de complément » envoyé : montant, lien de paiement, RIB et détail des lignes.'; };
+    $('addopt').disabled = s.added; $('pay').disabled = !s.req || s.paid;
+    if (!s.req) $('hint1').textContent = s.added ? '' : 'Le solde est déjà demandé. Ajoutez une option pour voir la question.';
+  }
+  $('addopt').onclick = function () { $('dlg').classList.remove('hidden'); $('dlg').querySelector('button').focus(); };
+  $('dlg').onclick = function (e) { var c = e.target.getAttribute('data-c'); if (!c) return; s.added = true; if (c === 'apart') { s.comp += 180; $('hint1').textContent = 'Le solde et son virement ne bougent pas. Le bain est passé en complément : vous pouvez le demander.'; } else { s.solde += 180; $('hint1').textContent = 'Comme aujourd’hui : le solde passe à 1 380,00 €, le virement programmé de 1 200,00 € ne suffira pas.'; } $('dlg').classList.add('hidden'); draw1(); };
+  $('pay').onclick = function () { s.paid = true; draw1(); $('hint1').textContent = 'Le complément est encaissé avant l’arrivée ; par virement, le rapprochement bancaire le reconnaît de la même façon.'; };
+  $('reset1').onclick = reset1; reset1();
+
+  var v;
+  function seg(id, fn) { $(id).onclick = function (e) { var b = e.target.closest('button'); if (!b) return; [].forEach.call($(id).children, function (x) { x.setAttribute('aria-pressed', x === b); }); fn(b); }; }
+  function reset2() { v = { h: 30, released: null, late: 'free' }; $('vdlg').classList.add('hidden'); $('lateout').textContent = ''; [['age', 0], ['late', 0]].forEach(function (p) { [].forEach.call($(p[0]).children, function (x, i) { x.setAttribute('aria-pressed', i === p[1]); }); }); draw2(); }
+  function draw2() {
+    var auto = v.h >= 72 && !v.released; if (auto) v.released = 'auto';
+    var hold = v.released ? row('Réservation rendue', v.released === 'auto' ? 'Devis 22410 impayé après 72 h · automatique' : 'Devis 22410 · remis en service par Adrien', '+' + eur(150)) : row('Réservé sur une fiche', 'Devis 22410 · il y a ' + v.h + ' h · en attente de paiement', '−' + eur(150), '<button class="btn text" id="vrel">Remettre en service</button>');
+    $('vled').innerHTML = row('<b>Bon cadeau SOLIO-7K2M</b>', v.released ? '<span class="badge b-ok">Actif</span>' : '<span class="badge b-neutral">Réservé</span>', eur(v.released ? 150 : 0) + ' disponibles') + row('Émission', 'Payé le 01/12', '+' + eur(150)) + hold;
+    var b = $('vrel'); if (b) b.onclick = function () { $('vdlg').classList.remove('hidden'); $('vyes').focus(); };
+    $('latepay').disabled = !v.released;
+  }
+  seg('age', function (b) { v.h = Number(b.getAttribute('data-h')); if (v.h < 72 && v.released === 'auto') v.released = null; draw2(); });
+  seg('late', function (b) { v.late = b.getAttribute('data-s'); });
+  $('vyes').onclick = function () { v.released = 'hand'; $('vdlg').classList.add('hidden'); draw2(); };
+  $('vno').onclick = function () { $('vdlg').classList.add('hidden'); };
+  $('latepay').onclick = function () { $('lateout').textContent = v.late === 'free' ? 'Le bon est repris : le séjour est créé au prix du devis, 150,00 € débités du bon.' : 'Selon votre choix B. Recommandé : le séjour est créé, le bon ne paie rien, et l’accueil affiche « Séjour 22412 : bon cadeau déjà réutilisé, 150,00 € restent dus ».'; };
+  $('reset2').onclick = reset2; reset2();
+
+  function summary() { var g = function (n) { return document.querySelector('input[name=' + n + ']:checked').value; }; return 'Suites aux paiements — mes choix\nA (options après solde demandé) : ' + g('qa') + '\nB (paiement tardif, bon ou code indisponible) : ' + g('qb') + '\nC (séjours déjà convertis par virement) : ' + g('qc'); }
+  function upd() { $('out').textContent = summary(); }
+  document.getElementById('choix').addEventListener('change', upd); upd();
+  $('copy').onclick = function () { var t = summary(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { $('copied').textContent = 'Copié.'; }, function () { var r = document.createRange(); r.selectNodeContents($('out')); var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); $('copied').textContent = 'Sélectionné : Cmd+C.'; }); };
+})();
+</script>
+</body>
+</html>
