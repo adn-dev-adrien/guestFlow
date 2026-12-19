@@ -12,9 +12,8 @@
  *   arrival — { draft, saved, errors, onChange } of the « Arrivée » block, held by the page (rule 35)
  *   savedSeason — { start, end } of the stored pool season ('' when none), what « Saison » comes back to
  *
- * Cleaning, towels and bed linen (specs/emails/guest-email-texts-made-simple.md rule 28): « Selon les options » leaves
- * the emails to the options; empty means not said yet, and the emails stay silent on it. The pool
- * season (rule 34) is the property's: off, no pool sentence at all.
+ * What the stay includes (cleaning, towels, bed linen) is not asked here: the property's options say it
+ * (specs/settings/settings-fewer-fields.md rule 22). The pool season (rule 34) is the property's: off, no pool sentence at all.
  */
 import React from 'react';
 import { Link as RouterLink, useLocation } from 'react-router';
@@ -23,7 +22,7 @@ import PropertyArrivalFacts from './PropertyArrivalFacts';
 import MonthDayField from '../MonthDayField';
 import SegmentedSelect from '../SegmentedSelect';
 import {
-  Box, Card, CardContent, FormControl, FormControlLabel, FormHelperText, InputLabel, Link, MenuItem, Select, Switch, TextField, Typography,
+  Box, Card, CardContent, FormControl, FormControlLabel, InputLabel, Link, MenuItem, Select, Switch, TextField, Typography,
 } from '@mui/material';
 
 const TIMED = [
@@ -36,23 +35,6 @@ export default function PropertyStayTab({
   arrival = null, savedSeason = { start: '', end: '' },
 }) {
   const location = useLocation();
-  const choice = (field, label, options) => (
-    <FormControl size="small" fullWidth error={Boolean(errors[field])}>
-      <InputLabel id={`${field}-label`} shrink>{label}</InputLabel>
-      <Select
-        labelId={`${field}-label`}
-        label={label}
-        value={form[field] ?? ''}
-        displayEmpty
-        notched
-        onChange={(e) => updateField(field, e.target.value)}
-        renderValue={(v) => (v === '' ? <Box component="span" sx={{ color: 'text.disabled' }}>À préciser</Box> : options.find((o) => o.value === v)?.label)}
-      >
-        {options.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
-      </Select>
-      <FormHelperText>{errors[field] || (form[field] === '' ? 'Vide : rien n’est dit aux voyageurs.' : ' ')}</FormHelperText>
-    </FormControl>
-  );
   const poolMode = form.poolSeasonMode || 'none';
   return (
     <>
@@ -81,23 +63,6 @@ export default function PropertyStayTab({
                 label="Wifi dans le logement"
                 sx={{ minHeight: 44 }}
               />
-            </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
-              {choice('cleaningIncluded', 'Ménage de fin de séjour', [
-                { value: '1', label: 'Compris' },
-                { value: '0', label: 'Non compris' },
-                { value: 'options', label: 'Selon les options' },
-              ])}
-              {choice('towelsProvided', 'Linge de toilette', [
-                { value: '1', label: 'Fourni' },
-                { value: '0', label: 'À apporter' },
-                { value: 'options', label: 'Selon les options' },
-              ])}
-              {choice('bedLinenProvided', 'Linge de lit', [
-                { value: '1', label: 'Fourni' },
-                { value: '0', label: 'À apporter' },
-                { value: 'options', label: 'Selon les options' },
-              ])}
             </Box>
             <FormControlLabel
               control={(

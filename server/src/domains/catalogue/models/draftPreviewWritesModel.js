@@ -25,10 +25,6 @@ function setDefaultCaution(database, propertyId, amount) {
   database.prepare('UPDATE properties SET defaultCautionAmount = ? WHERE id = ?').run(amount, Number(propertyId));
 }
 
-function setFactFlag(database, field, propertyId, flag) {
-  database.prepare(`UPDATE properties SET ${field} = ? WHERE id = ?`).run(flag, Number(propertyId));
-}
-
 function pendingFactsOf(database, propertyId) {
   return database.prepare('SELECT pendingFacts FROM properties WHERE id = ?').get(Number(propertyId));
 }
@@ -46,6 +42,6 @@ function setResourceBookedText(database, resourceId, fr, en) {
 }
 
 module.exports = {
-  firstPropertyId, insertDefaultProperty, cheapestNightlyPrice, defaultTimes, setNameArticle, setDefaultCaution, setFactFlag,
+  firstPropertyId, insertDefaultProperty, cheapestNightlyPrice, defaultTimes, setNameArticle, setDefaultCaution,
   pendingFactsOf, setPendingFacts, setEmailHook, setResourceBookedText,
 };

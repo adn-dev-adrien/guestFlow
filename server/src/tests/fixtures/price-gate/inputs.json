@@ -1923,9 +1923,6 @@
     "cancelAfterBalanceDueDays": 7,
     "platformCleaningFees": "[{\"platform\":\"Airbnb\",\"cleaningNet\":80,\"choresNet\":22.92,\"net\":102.92}]",
     "nameArticleConfirmed": 1,
-    "cleaningIncluded": null,
-    "towelsProvided": null,
-    "bedLinenProvided": null,
     "poolSeasonStart": "06-15",
     "poolSeasonEnd": "08-31"
    },
@@ -1961,9 +1958,6 @@
     "cancelAfterBalanceDueDays": 7,
     "platformCleaningFees": "[]",
     "nameArticleConfirmed": 1,
-    "cleaningIncluded": null,
-    "towelsProvided": null,
-    "bedLinenProvided": null,
     "poolSeasonStart": "06-15",
     "poolSeasonEnd": "08-31"
    }
@@ -17148,9 +17142,6 @@
      "cancelAfterBalanceDueDays": 7,
      "platformCleaningFees": "[]",
      "nameArticleConfirmed": 0,
-     "cleaningIncluded": null,
-     "towelsProvided": null,
-     "bedLinenProvided": null,
      "poolSeasonStart": "",
      "poolSeasonEnd": ""
     },
@@ -17186,9 +17177,6 @@
      "cancelAfterBalanceDueDays": 7,
      "platformCleaningFees": "[]",
      "nameArticleConfirmed": 0,
-     "cleaningIncluded": null,
-     "towelsProvided": null,
-     "bedLinenProvided": null,
      "poolSeasonStart": "",
      "poolSeasonEnd": ""
     },
@@ -17224,9 +17212,6 @@
      "cancelAfterBalanceDueDays": 7,
      "platformCleaningFees": "[]",
      "nameArticleConfirmed": 0,
-     "cleaningIncluded": null,
-     "towelsProvided": null,
-     "bedLinenProvided": null,
      "poolSeasonStart": "",
      "poolSeasonEnd": ""
     },
@@ -17262,9 +17247,6 @@
      "cancelAfterBalanceDueDays": 7,
      "platformCleaningFees": "[]",
      "nameArticleConfirmed": 0,
-     "cleaningIncluded": null,
-     "towelsProvided": null,
-     "bedLinenProvided": null,
      "poolSeasonStart": "",
      "poolSeasonEnd": ""
     }

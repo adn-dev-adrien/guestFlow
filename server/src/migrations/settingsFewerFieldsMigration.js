@@ -11,6 +11,7 @@ const { raiseSchemaFloor } = require('../db/schemaFloor');
 const { getAppVersion } = require('../domains/settings/utils/appVersion');
 const { isValidVersion } = require('../shared/semver');
 const { thisReleaseAwaitsVerification } = require('../domains/settings/utils/updateVerification');
+const { roleOf } = require('../domains/emails/utils/stayContentContext');
 
 const COLUMNS_DROPPED = 'settings_fewer_fields_columns_dropped_v1';
 
@@ -23,9 +24,12 @@ const RETIRED_PLUGIN_KEYS = [
 // table → columns nobody reads (rule 24, after the greps of the spec).
 const DROPPED_COLUMNS = {
   app_settings: ['poolSeasonStart', 'poolSeasonEnd'],
-  properties: ['hasFilterCoffeeMaker'],
+  properties: ['hasFilterCoffeeMaker', 'cleaningIncluded', 'towelsProvided', 'bedLinenProvided'],
   resources: ['hourlyDegressiveTiers'],
 };
+
+// Rule 22 — what a property includes is what its options say: [column, option role the e-mails read, pending fact that asked it].
+const INCLUDED_FLAGS = [['cleaningIncluded', 'cleaning', 'cleaning'], ['towelsProvided', 'towels', 'towels'], ['bedLinenProvided', 'bedLinen', 'linen']];
 
 const DEFAULT_OUTSIDE_VAT_RATE = 20;
 
@@ -73,6 +77,62 @@ function keepSoliomapAddress(db) {
   return Boolean(installed && !typed);
 }
 
+/**
+ * Rule 22 — a stored « included » that the options do not say is carried onto an option of that property (« Inclus par défaut » and « Offert »),
+ * so the e-mails say the same after as before. What cannot be carried without changing a price or inventing an option stays in its column:
+ * an « included » with no option of that kind on the property, a « not included » while an option says it is. → `[{ property, flag, why }]`.
+ */
+function carryIncludedFlags(db) {
+  const have = columnsOf(db, 'properties');
+  const flags = INCLUDED_FLAGS.filter(([column]) => have.includes(column));
+  if (flags.length === 0 || !hasTable(db, 'property_option_defaults') || !hasTable(db, 'options')) return [];
+  const options = db.prepare('SELECT id, title, seedKey, category, autoOptionType, displayToClient, archivedAt FROM options').all();
+  const roles = new Map(options.map((o) => [o.id, roleOf(o)]));
+  const sellable = (o) => !o.archivedAt && o.displayToClient !== 0;
+  const defaultsOf = db.prepare('SELECT optionId, offered FROM property_option_defaults WHERE propertyId = ?');
+  const applicableOf = db.prepare('SELECT optionId FROM property_options WHERE propertyId = ?');
+  const offer = db.prepare(`INSERT INTO property_option_defaults (propertyId, optionId, offered) VALUES (?, ?, 1)
+    ON CONFLICT(propertyId, optionId) DO UPDATE SET offered = 1`);
+  const unresolved = [];
+  db.transaction(() => {
+    for (const property of db.prepare(`SELECT id, name, ${flags.map(([column]) => column).join(', ')} FROM properties`).all()) {
+      const defaults = defaultsOf.all(property.id);
+      const applicable = applicableOf.all(property.id).map((r) => r.optionId);
+      for (const [column, role] of flags) {
+        if (property[column] == null) continue;
+        const said = Number(property[column]) === 1;
+        const included = defaults.some((d) => Number(d.offered) === 1 && roles.get(d.optionId) === role);
+        if (said === included) continue;
+        const ofRole = options.filter((o) => roles.get(o.id) === role && sellable(o));
+        const target = said && (ofRole.find((o) => defaults.some((d) => d.optionId === o.id)) || ofRole.find((o) => applicable.includes(o.id)));
+        if (target) {
+          offer.run(property.id, target.id);
+          defaults.push({ optionId: target.id, offered: 1 });
+        } else {
+          unresolved.push({ property: property.name, flag: column, why: said ? 'no option of that kind on the property' : 'an option includes it by default' });
+        }
+      }
+    }
+  })();
+  for (const u of unresolved) {
+    console.error(`[migration:settings-fewer-fields] ${u.property}: ${u.flag} kept (${u.why}); the three columns stay until it is settled in the options.`);
+  }
+  return unresolved;
+}
+
+/** The pending facts that asked for the removed answers go: the options say it (rule 22). */
+function clearPendingAnswers(db) {
+  if (!columnsOf(db, 'properties').includes('pendingFacts')) return 0;
+  const gone = new Set(INCLUDED_FLAGS.map(([, , fact]) => fact));
+  const update = db.prepare('UPDATE properties SET pendingFacts = ? WHERE id = ?');
+  let changed = 0;
+  for (const row of db.prepare("SELECT id, pendingFacts FROM properties WHERE pendingFacts != ''").all()) {
+    const kept = row.pendingFacts.split(',').map((f) => f.trim()).filter((f) => f && !gone.has(f)).join(',');
+    if (kept !== row.pendingFacts) { update.run(kept, row.id); changed += 1; }
+  }
+  return changed;
+}
+
 /** Drops the listed columns that still exist, once the helper has verified this release. */
 function dropColumns(db, { awaiting = thisReleaseAwaitsVerification } = {}) {
   const present = Object.entries(DROPPED_COLUMNS).flatMap(([table, columns]) => {
@@ -81,6 +141,7 @@ function dropColumns(db, { awaiting = thisReleaseAwaitsVerification } = {}) {
   });
   if (present.length === 0 || migrationLedger.isRecorded(db, COLUMNS_DROPPED)) return { dropped: 0 };
   if (awaiting()) return { dropped: 0, deferred: true };
+  if (carryIncludedFlags(db).length) return { dropped: 0, kept: true };
   let dropped = 0;
   db.transaction(() => {
     for (const [table, column] of present) {
@@ -105,6 +166,8 @@ function run(db, options = {}) {
   retirePluginKeys(db);
   retireOutsideVatSetting(db);
   keepSoliomapAddress(db);
+  carryIncludedFlags(db);
+  clearPendingAnswers(db);
   return dropColumns(db, options);
 }
 
@@ -124,5 +187,5 @@ function dropWhenVerified(db, { awaiting = thisReleaseAwaitsVerification, everyM
 }
 
 module.exports = {
-  run, dropColumns, dropWhenVerified, retirePluginKeys, retireOutsideVatSetting, keepSoliomapAddress, DROPPED_COLUMNS, RETIRED_PLUGIN_KEYS, COLUMNS_DROPPED, SOLIOMAP_KEPT,
+  run, dropColumns, dropWhenVerified, retirePluginKeys, retireOutsideVatSetting, keepSoliomapAddress, carryIncludedFlags, clearPendingAnswers, DROPPED_COLUMNS, RETIRED_PLUGIN_KEYS, COLUMNS_DROPPED, SOLIOMAP_KEPT,
 };

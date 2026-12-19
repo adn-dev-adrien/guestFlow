@@ -56,44 +56,40 @@ function render(db, propertyId, stableKey) {
   return renderTemplate({ subject: template.subject, body: template.body }, context);
 }
 
-test('rule 28: a property made by the assistant has no deposit and four facts left unsaid', async () => {
+test('rule 28: a property made by the assistant has no deposit, left unsaid', async () => {
   const { db, controller } = setup();
   const res = await call(controller.saveProperty, { body: PROPERTY });
   assert.equal(res.status, 200);
   const p = db.prepare('SELECT * FROM properties WHERE id = ?').get(res.body.id);
   assert.equal(Number(p.defaultCautionAmount), 0);
-  assert.deepEqual([...pendingFactsOf(p)], ['caution', 'cleaning', 'towels', 'linen']);
+  assert.deepEqual([...pendingFactsOf(p)], ['caution']);
   const j2 = render(db, p.id, 'arrival_reminder_1d').body;
   assert.doesNotMatch(j2, /caution/i);
-  assert.doesNotMatch(j2, /ménage/i);
-  const j7 = render(db, p.id, 'arrival_reminder_7d').body;
-  assert.doesNotMatch(j7, /serviettes/i);
 });
 
 test('rule 28: what is still unsaid is listed, and answering it in « Vos emails » brings the sentences back', async () => {
   const { db, controller, settingsModel } = setup();
   const { body: { id } } = await call(controller.saveProperty, { body: PROPERTY });
   const readiness = () => buildReadiness({ database: db, settingsModel }).compute().items.map((i) => i.id);
-  for (const fact of ['caution', 'cleaning', 'towels', 'linen']) assert.ok(readiness().includes(`property.${fact}:${id}`), fact);
+  assert.ok(readiness().includes(`property.caution:${id}`));
+  assert.ok(!readiness().some((i) => /^property\.(cleaning|towels|linen):/.test(i)));
 
-  const saved = await call(controller.saveEmails, { body: { properties: [{ id, caution: '300', cleaningIncluded: false, towelsProvided: false, bedLinenProvided: false }] } });
+  const saved = await call(controller.saveEmails, { body: { properties: [{ id, caution: '300' }] } });
   assert.equal(saved.status, 200);
   const p = db.prepare('SELECT * FROM properties WHERE id = ?').get(id);
   assert.equal(p.defaultCautionAmount, 300);
   assert.equal(p.pendingFacts, '');
-  assert.ok(!readiness().some((i) => /^property\.(caution|cleaning|towels|linen):/.test(i)));
-  const j2 = render(db, id, 'arrival_reminder_1d').body;
-  assert.match(j2, /caution de 300 €/);
-  assert.match(j2, /ménage/i);
+  assert.ok(!readiness().includes(`property.caution:${id}`));
+  assert.match(render(db, id, 'arrival_reminder_1d').body, /caution de 300 €/);
   const emails = (await call(controller.get, {})).body.emails.properties[0];
-  assert.deepEqual([emails.caution, emails.cleaningIncluded, emails.towelsProvided, emails.bedLinenProvided, emails.pending], [300, false, false, false, []]);
+  assert.deepEqual([emails.caution, emails.pending], [300, []]);
 });
 
 test('rule 28: an untouched step answers nothing; a negative deposit is refused', async () => {
   const { db, controller } = setup();
   const { body: { id } } = await call(controller.saveProperty, { body: PROPERTY });
   await call(controller.saveEmails, { body: { properties: [{ id, address: '1 place du Lac' }] } });
-  assert.equal(db.prepare('SELECT pendingFacts FROM properties WHERE id = ?').get(id).pendingFacts, 'caution,cleaning,towels,linen');
+  assert.equal(db.prepare('SELECT pendingFacts FROM properties WHERE id = ?').get(id).pendingFacts, 'caution');
   const refused = await call(controller.saveEmails, { body: { properties: [{ id, caution: '-5' }] } });
   assert.equal(refused.status, 422);
   assert.equal(refused.body.errors['properties.0.caution'], 'Un montant ≥ 0 €');
@@ -111,11 +107,10 @@ test('rule 28: saving the property page answers only the facts it sends', async 
   const { db, controller } = setup();
   const { body: { id } } = await call(controller.saveProperty, { body: PROPERTY });
   const model = propertiesModelModule.buildModel(db);
-  await model.update(id, { name: 'Le Fournil', parkingDistanceMeters: 0, cleaningIncluded: 'options' });
-  assert.equal(db.prepare('SELECT pendingFacts FROM properties WHERE id = ?').get(id).pendingFacts, 'caution,towels,linen');
-  await model.update(id, { name: 'Le Fournil', defaultCautionAmount: 0, towelsProvided: '1', bedLinenProvided: '1' });
-  const p = db.prepare('SELECT pendingFacts, towelsProvided, cleaningIncluded FROM properties WHERE id = ?').get(id);
-  assert.deepEqual({ ...p }, { pendingFacts: '', towelsProvided: 1, cleaningIncluded: null });
+  await model.update(id, { name: 'Le Fournil', parkingDistanceMeters: 0 });
+  assert.equal(db.prepare('SELECT pendingFacts FROM properties WHERE id = ?').get(id).pendingFacts, 'caution');
+  await model.update(id, { name: 'Le Fournil', defaultCautionAmount: 0 });
+  assert.equal(db.prepare('SELECT pendingFacts FROM properties WHERE id = ?').get(id).pendingFacts, '');
 });
 
 test('rule 29: « Précédent » then « Suivant », or the assistant reopened, edits its property', async () => {

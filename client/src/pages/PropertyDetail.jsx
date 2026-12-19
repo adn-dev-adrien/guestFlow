@@ -38,7 +38,7 @@ const NEW_DEFAULTS = {
   // A deposit nobody typed is no deposit (specs/emails/guest-email-texts-made-simple.md rule 28).
   defaultCautionAmount: 0,
   parkingDistanceMeters: 0, hasWifi: true,
-  cleaningIncluded: 'options', towelsProvided: 'options', bedLinenProvided: 'options', poolSeasonMode: 'none', poolSeasonStart: '', poolSeasonEnd: '',
+  poolSeasonMode: 'none', poolSeasonStart: '', poolSeasonEnd: '',
   touristTaxPerDayPerPerson: 0,
   touristTaxMode: 'per_day_per_person',
   touristTaxPercentage: 0,
@@ -66,13 +66,12 @@ export const FIELD_TAB = {
   depositEnabled: 'paiement', depositPercent: 'paiement', depositDueDays: 'paiement', balanceDaysBefore: 'paiement',
   cancelAfterBalanceDueDays: 'paiement', defaultCautionAmount: 'paiement',
   parkingDistanceMeters: 'sejour', hasWifi: 'sejour',
-  cleaningIncluded: 'sejour', towelsProvided: 'sejour', bedLinenProvided: 'sejour', poolSeasonStart: 'sejour', poolSeasonEnd: 'sejour', poolSeasonMode: 'sejour',
+  poolSeasonStart: 'sejour', poolSeasonEnd: 'sejour', poolSeasonMode: 'sejour',
 };
 
 // specs/emails/guest-email-texts-made-simple.md rule 28 — a fact the start assistant could not know shows
 // empty, and is sent only once answered: an untouched empty field leaves the emails silent on it.
-const PENDING_FIELDS = { defaultCautionAmount: 'caution', cleaningIncluded: 'cleaning', towelsProvided: 'towels', bedLinenProvided: 'linen' };
-const choiceOf = (flag) => (flag == null ? 'options' : String(Number(flag)));
+const PENDING_FIELDS = { defaultCautionAmount: 'caution' };
 // Rule 30 (2026-10-18) — the article is sent only once chosen: an untouched one is not confirmed.
 export function propertyFormData(form, original = {}) {
   const fd = new FormData();
@@ -203,9 +202,6 @@ export default function PropertyDetail() {
       defaultCautionAmount: pending.has('caution') ? '' : (p.defaultCautionAmount ?? 0),
       parkingDistanceMeters: p.parkingDistanceMeters ?? 0,
       hasWifi: p.hasWifi == null ? true : Boolean(p.hasWifi),
-      cleaningIncluded: pending.has('cleaning') ? '' : choiceOf(p.cleaningIncluded),
-      towelsProvided: pending.has('towels') ? '' : choiceOf(p.towelsProvided),
-      bedLinenProvided: pending.has('linen') ? '' : choiceOf(p.bedLinenProvided),
       poolSeasonMode: p.poolSeasonMode || 'none', poolSeasonStart: p.poolSeasonStart || '', poolSeasonEnd: p.poolSeasonEnd || '',
       touristTaxPerDayPerPerson: p.touristTaxPerDayPerPerson ?? 0,
       touristTaxMode: p.touristTaxMode ?? 'per_day_per_person',

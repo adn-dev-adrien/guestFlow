@@ -31,7 +31,6 @@ const { isDirectChannel, isChoreFreeChannel, platformReviewWhere } = require('..
 const { platformDisplay } = require('../../catalogue/utils/platformDisplay');
 const { renderStayText, renderText } = require('../../reservations/utils/stayTextCatalogue');
 const { format: formatWithArticle } = require('../../catalogue/utils/propertyArticle');
-const { pendingFactsOf } = require('../../catalogue/utils/propertyFacts');
 const { oneLineAddress } = require('../../catalogue/utils/oneLineAddress');
 const { effectiveSocialLinks, renderSocialLinks } = require('../../settings/utils/socialLinks');
 
@@ -231,21 +230,17 @@ function buildStayContent({ reservation, client, property, options = [], facts =
   if (singles) beds.push(t(`${singles} lit${singles > 1 ? 's' : ''} simple${singles > 1 ? 's' : ''}`, `${singles} single bed${singles > 1 ? 's' : ''}`));
   const bedConfigLabel = joinList(beds, L);
 
-  // specs/emails/guest-email-texts-made-simple.md rule 28 — the owner's answer wins over the options; a fact
-  // nobody gave yet says nothing.
-  const pending = pendingFactsOf(p);
-  const linenBooked = cls.booked.has('bedLinen');
-  const linenUnsaid = pending.has('linen') && !linenBooked;
-  const bedsMade = linenBooked || (!linenUnsaid && (Number(p.bedLinenProvided) === 1 || (p.bedLinenProvided == null && cls.included.has('bedLinen'))));
-  const towelsIncluded = Number(p.towelsProvided) === 1 || (p.towelsProvided == null && cls.included.has('towels'));
+  // What the stay includes is what the property's options say (specs/settings/settings-fewer-fields.md rule 22).
+  const bedsMade = cls.booked.has('bedLinen') || cls.included.has('bedLinen');
+  const towelsIncluded = cls.included.has('towels');
   const towelsCovered = towelsIncluded || cls.booked.has('towels');
-  const cleaningIncluded = Number(p.cleaningIncluded) === 1 || (p.cleaningIncluded == null && cls.included.has('cleaning'));
+  const cleaningIncluded = cls.included.has('cleaning');
   const cleaningBooked = cls.booked.has('cleaning') || Boolean(facts.customCleaningBooked);
 
   let bedsParagraph = '';
   if (bedConfigLabel && bedsMade) {
     bedsParagraph = say('beds.made', { bedConfig: bedConfigLabel });
-  } else if (bedConfigLabel && !linenUnsaid) {
+  } else if (bedConfigLabel) {
     const linenOffered = cls.proposable('bedLinen');
     const linenPrice = linenOffered ? cls.priceOf('bedLinen') : null;
     bedsParagraph = say('beds.linenNotIncluded', { bedConfig: bedConfigLabel, ...priced(linenPrice) }, { linenOffered, hasPrice: hasPrice(linenPrice) });
@@ -271,7 +266,7 @@ function buildStayContent({ reservation, client, property, options = [], facts =
 
   // --- J-7 bag + property facts
   const bagLines = [say('bag.items', {}, { stayOverlapsPool })];
-  if (!towelsCovered && !pending.has('towels')) {
+  if (!towelsCovered) {
     const towelPrice = cls.proposable('towels') ? cls.priceOf('towels') : null;
     bagLines.push(towelPrice != null
       ? say('bag.towelsOffer', priced(towelPrice), { hasPrice: hasPrice(towelPrice) })
@@ -329,8 +324,7 @@ function buildStayContent({ reservation, client, property, options = [], facts =
     .join('\n');
   const coffeeParagraph = say('house');
   let cleaningParagraph;
-  if (pending.has('cleaning') && !cleaningBooked) cleaningParagraph = '';
-  else if (cleaningIncluded) cleaningParagraph = say('cleaning.included');
+  if (cleaningIncluded) cleaningParagraph = say('cleaning.included');
   else if (cleaningBooked) cleaningParagraph = say('cleaning.booked');
   // specs/platforms/airbnb-no-checkout-chores.md rules 6, 8 — no written chore request on such a channel.
   else if (isChoreFreeChannel(r.platform)) cleaningParagraph = '';

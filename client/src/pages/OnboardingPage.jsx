@@ -178,8 +178,7 @@ export default function OnboardingPage({ onFullLoad = loadPage }) {
         senderName: e.senderName,
         properties: Object.fromEntries(e.properties.map((p) => [p.id, {
           nameArticle: p.nameArticle, address: p.address, access: p.access, accessCode: '', wifiName: p.wifiName, wifiPassword: '',
-          caution: p.caution == null ? '' : String(p.caution), cleaningIncluded: p.cleaningIncluded, towelsProvided: p.towelsProvided,
-          bedLinenProvided: p.bedLinenProvided,
+          caution: p.caution == null ? '' : String(p.caution),
         }])),
       });
     }
@@ -227,17 +226,14 @@ export default function OnboardingPage({ onFullLoad = loadPage }) {
       if (currentKey === 'emails') {
         await settingsApi.saveOnboardingEmails({
           senderName: emailDraft.senderName,
-          // An unanswered article, deposit, cleaning, towels or bed linen is not sent: it stays unsaid (rules 27, 29).
+          // An unanswered article or deposit is not sent: it stays unsaid (rules 27, 29).
           properties: Object.entries(emailDraft.properties || {}).map(([id, p]) => {
-            const { nameArticle, caution, cleaningIncluded, towelsProvided, bedLinenProvided, accessCode, ...rest } = p;
+            const { nameArticle, caution, accessCode, ...rest } = p;
             return {
               id: Number(id),
               ...rest,
               ...(nameArticle ? { nameArticle } : {}),
               ...(caution !== '' && caution != null ? { caution } : {}),
-              ...(cleaningIncluded != null ? { cleaningIncluded } : {}),
-              ...(towelsProvided != null ? { towelsProvided } : {}),
-              ...(bedLinenProvided != null ? { bedLinenProvided } : {}),
               ...(accessCode ? { accessCode } : {}),
             };
           }),

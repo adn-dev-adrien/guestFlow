@@ -1,6 +1,5 @@
-// specs/emails/guest-email-texts-made-simple.md rule 28 (2026-10-18) — the bed linen is a fact like the
-// towels: after the start assistant nothing is said of it (no « pensez à prendre draps » from the
-// option created at install) until the owner answers, on the property page or in « Vos emails ».
+// specs/settings/settings-fewer-fields.md rule 22 — the bed linen is no answer of the property any more: the J-7 says what the
+// property's options say (« Inclus par défaut » and « Offert »), whatever the way the property was created.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -47,35 +46,29 @@ function j7(db, propertyId) {
   return renderTemplate({ subject: template.subject, body: template.body }, context).body;
 }
 
-test('rule 28: the J-7 of an assistant property says nothing of the bed linen, and it is listed to complete', async () => {
+function addLinenOption(db, propertyId, offered) {
+  const { lastInsertRowid } = db.prepare("INSERT INTO options (title, price, priceType, autoOptionType) VALUES ('Linge de lit', 20, 'per_stay', 'bed_linen')").run();
+  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (?, ?)').run(propertyId, lastInsertRowid);
+  db.prepare('INSERT INTO property_option_defaults (propertyId, optionId, offered) VALUES (?, ?, ?)').run(propertyId, lastInsertRowid, offered);
+}
+
+test('rule 22: the J-7 of an assistant property follows its options, and nothing is listed to complete', async () => {
   const { db, controller, settingsModel } = setup();
   const { body: { id } } = await call(controller.saveProperty, { body: PROPERTY });
-  const body = j7(db, id);
-  assert.doesNotMatch(body, /linge de lit|draps|lits seront/i);
-  const items = buildReadiness({ database: db, settingsModel }).compute().items;
-  const linen = items.find((i) => i.id === `property.linen:${id}`);
-  assert.ok(linen);
-  assert.equal(linen.section, 'j7');
-});
-
-test('rule 28: answered « à apporter » in « Vos emails », the J-7 asks for sheets again', async () => {
-  const { db, controller } = setup();
-  const { body: { id } } = await call(controller.saveProperty, { body: PROPERTY });
-  await call(controller.saveEmails, { body: { properties: [{ id, bedLinenProvided: false }] } });
   assert.match(j7(db, id), /draps/);
-  assert.equal(db.prepare('SELECT bedLinenProvided FROM properties WHERE id = ?').get(id).bedLinenProvided, 0);
+  const items = buildReadiness({ database: db, settingsModel }).compute().items;
+  assert.ok(!items.some((i) => i.id === `property.linen:${id}`));
 });
 
-test('rule 28: answered « fourni » on the property page, the J-7 says the beds are made', async () => {
+test('rule 22: the bed linen offered by default on the property is what makes the beds', async () => {
   const { db, controller } = setup();
   const { body: { id } } = await call(controller.saveProperty, { body: PROPERTY });
-  await propertiesModelModule.buildModel(db).update(id, { name: 'Le Fournil', bedLinenProvided: '1' });
-  assert.doesNotMatch(db.prepare('SELECT pendingFacts FROM properties WHERE id = ?').get(id).pendingFacts, /linen/);
+  addLinenOption(db, id, 1);
   assert.match(j7(db, id), /Nous préparerons les lits ainsi : 1 lit double/);
   assert.doesNotMatch(j7(db, id), /draps/);
 });
 
-test('rule 28: a property that existed before keeps its linen sentence (nothing pending)', () => {
+test('rule 22: a property that existed before keeps its linen sentence (nothing pending)', () => {
   const db = freshDb();
   applyProductisationSchema(db);
   db.prepare("INSERT INTO properties (id, name, nameArticle, doubleBeds) VALUES (1, 'La Granja', 'à', 1)").run();

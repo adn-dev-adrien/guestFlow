@@ -1,7 +1,8 @@
 // specs/emails/guest-email-texts-made-simple.md rules 28–30, 32 — the assistant reopens on the property it
-// created (rule 29) and never offers one to an instance that has some; « Vos emails » asks the deposit,
-// the cleaning and the towels with no answer chosen, sends only what was answered (rule 28), shows no
-// article as chosen until one is (rule 30), and has its own key-box code field (rule 32).
+// created (rule 29) and never offers one to an instance that has some; « Vos emails » asks the deposit
+// with no answer chosen, sends only what was answered (rule 28), shows no article as chosen until one is
+// (rule 30), and has its own key-box code field (rule 32). It no longer asks the cleaning and the linen:
+// the options of the property say them (specs/settings/settings-fewer-fields.md rule 22).
 // specs/hosting/hosting-h2-account-security.md rule 27 — step 1 says once that the login is now the company email.
 import React from 'react';
 import { vi } from 'vitest';
@@ -31,7 +32,7 @@ const EMAILS = {
   properties: [{
     id: 1, name: 'Gite', nameArticle: null, articles: [{ value: 'au', label: 'au Gite' }, { value: 'à la', label: 'à la Gite' }],
     address: '', access: '', hasAccessCode: false, hasWifi: false, wifiName: '', hasWifiPassword: false,
-    caution: null, cleaningIncluded: null, towelsProvided: null, bedLinenProvided: null, pending: ['caution', 'cleaning', 'towels', 'linen'],
+    caution: null, pending: ['caution'],
   }],
 };
 const DRAFT = { name: 'Gite', doubleBeds: '1', singleBeds: '0', maxGuests: '2', checkIn: '17:00', checkOut: '10:00', pricePerNight: '80' };
@@ -95,19 +96,16 @@ test('rules 28, 30, 32: nothing chosen by default; only what is answered is sent
   const gite = within(await screen.findByRole('region', { name: 'Gite' }));
   for (const radio of gite.getAllByRole('radio')) expect(radio).toHaveAttribute('aria-checked', 'false');
   expect(gite.getByText('Vide : aucune caution annoncée.')).toBeInTheDocument();
-  fireEvent.click(gite.getByRole('radio', { name: 'Non compris' }));
   fireEvent.change(gite.getByLabelText('Code de la boîte à clés'), { target: { value: '4821' } });
   next();
   await waitFor(() => expect(settingsApi.saveOnboardingEmails).toHaveBeenCalled());
   const [sent] = settingsApi.saveOnboardingEmails.mock.calls[0][0].properties;
-  expect(sent).toEqual(expect.objectContaining({ id: 1, cleaningIncluded: false, accessCode: '4821' }));
+  expect(sent).toEqual(expect.objectContaining({ id: 1, accessCode: '4821' }));
   expect(sent).not.toHaveProperty('nameArticle');
   expect(sent).not.toHaveProperty('caution');
-  expect(sent).not.toHaveProperty('towelsProvided');
-  expect(sent).not.toHaveProperty('bedLinenProvided');
 });
 
-test('rule 28 (2026-10-18): the bed linen is asked like the towels, and sent once answered', async () => {
+test('rule 22: the cleaning, the towels and the bed linen are not asked: the options say them', async () => {
   await start();
   next(); await screen.findByText('Étape 2 sur 5');
   fireEvent.change(screen.getByLabelText(/Nom du logement/), { target: { value: 'Gite' } });
@@ -115,10 +113,5 @@ test('rule 28 (2026-10-18): the bed linen is asked like the towels, and sent onc
   next(); await screen.findByText('Étape 3 sur 5');
   next(); await screen.findByText('Étape 4 sur 5');
   const gite = within(await screen.findByRole('region', { name: 'Gite' }));
-  fireEvent.click(within(gite.getByRole('radiogroup', { name: 'Linge de lit' })).getByRole('radio', { name: 'À apporter' }));
-  next();
-  await waitFor(() => expect(settingsApi.saveOnboardingEmails).toHaveBeenCalled());
-  const [sent] = settingsApi.saveOnboardingEmails.mock.calls[0][0].properties;
-  expect(sent).toEqual(expect.objectContaining({ id: 1, bedLinenProvided: false }));
-  expect(sent).not.toHaveProperty('towelsProvided');
+  for (const name of ['Ménage de fin de séjour', 'Linge de toilette', 'Linge de lit']) expect(gite.queryByRole('radiogroup', { name })).toBeNull();
 });

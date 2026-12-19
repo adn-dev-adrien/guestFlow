@@ -159,7 +159,7 @@ test('the production database of v4.32.0 runs the one drop of the legacy setting
     if (before.tables[table]) before.tables[table] = before.tables[table].filter((c) => !columns.includes(c.split(':')[0]));
   }
   assert.deepEqual(after, before, 'only the legacy settings columns and their resync table are gone');
-  assert.deepEqual(migrationLines(lines), ['[migration:legacy-settings] 56 app_settings columns dropped', '[migration:settings-fewer-fields] 4 columns dropped']);
+  assert.deepEqual(migrationLines(lines), ['[migration:legacy-settings] 56 app_settings columns dropped', `[migration:settings-fewer-fields] ${Object.values(DROPPED_COLUMNS).flat().length} columns dropped`]);
   assert.deepEqual(dumped.migrations, [...PRODUCTION.migrations, 'legacy_settings_columns_dropped_v1', ...SETTINGS_FEWER_FIELDS, `schema_floor:${getAppVersion()}`].sort());
   assert.deepEqual({ ...stay }, { finalPrice: 700, quoteOfferSnapshot: null });
 });

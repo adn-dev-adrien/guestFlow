@@ -13,8 +13,7 @@
  *                                     reason }], pluginsSummary, reload } (rule 43: the server maps
  *                                     each « oui » to its plugins; a « non » never switches one off)
  *   PUT  /api/onboarding/emails     { phone, senderName, properties: [{ id, nameArticle, address, access, accessCode,
- *                                     wifiName, wifiPassword, caution, cleaningIncluded, towelsProvided,
- *                                     bedLinenProvided }] }
+ *                                     wifiName, wifiPassword, caution }] }
  *                                     → 200 | 422 { errors } (specs/emails/guest-email-texts-made-simple.md rule 21)
  *   POST /api/onboarding/done       records onboardingCompletedAt (« C'est prêt » and « Plus tard »)
  *
@@ -30,7 +29,7 @@ const { quotaRefusal } = require('../../settings/utils/planQuota');
 const onboardingModel = require('../../settings/models/onboardingModel');
 const arrivalFactsModel = require('../../reservations/models/propertyArrivalFactsModel');
 const propertyArticle = require('../../catalogue/utils/propertyArticle');
-const { pendingFactsOf, withoutPending, answeredFlag, PENDABLE, FLAG_FACTS } = require('../../catalogue/utils/propertyFacts');
+const { pendingFactsOf, withoutPending, PENDABLE } = require('../../catalogue/utils/propertyFacts');
 const { DEFAULT_ADMIN_EMAIL } = require('../../settings/constants/authDefaults');
 const { sendError } = require('../../../shared/httpError');
 
@@ -154,10 +153,8 @@ function buildController({
         hasWifi: Number(p.hasWifi == null ? 1 : p.hasWifi) !== 0,
         wifiName: facts.wifiName,
         hasWifiPassword: facts.hasWifiPassword,
-        // Rule 28 — what the emails say about the deposit, the cleaning and the towels; null while
-        // nobody answered.
+        // Rule 28 — what the emails say about the deposit; null while nobody answered.
         caution: pending.has('caution') ? null : Number(p.defaultCautionAmount || 0),
-        ...Object.fromEntries(FLAG_FACTS.map(([field, fact]) => [field, pending.has(fact) ? null : answeredFlag(p[field])])),
         pending: [...pending],
       };
     });
@@ -252,20 +249,10 @@ function buildController({
           propertyModel.setNameArticleConfirmed(database, id, p.nameArticle);
         }
         // Rule 28 — an answered fact is stored and leaves the pending list.
-        const answered = [];
         if (p.caution !== undefined && p.caution !== null) {
           propertyModel.setCaution(database, id, Number(String(p.caution).replace(',', '.')));
-          answered.push('caution');
-        }
-        for (const [field, fact] of FLAG_FACTS) {
-          const flag = answeredFlag(p[field]);
-          if (flag === null) continue;
-          propertyModel.setFlagFact(database, id, field, Number(flag));
-          answered.push(fact);
-        }
-        if (answered.length) {
           const row = propertyModel.findPendingFacts(database, id);
-          propertyModel.setPendingFacts(database, id, withoutPending(row.pendingFacts, answered));
+          propertyModel.setPendingFacts(database, id, withoutPending(row.pendingFacts, ['caution']));
         }
         const patch = {};
         // The company's address left as it was stays derived, so a later change of it follows.

@@ -333,6 +333,13 @@ email shown beside the text. The whole wording can also go out and come back as 
     options », which leaves it to the property's options as before. A property that existed before this
     rule has nothing pending: no Solio email moves. A property created from the Logements page starts at
     a 0 € deposit.
+    **Amended 2026-12-19** (specs/settings/settings-fewer-fields.md rule 22): the deposit is the only fact left
+    unsaid. The cleaning, the bath towels and the bed linen are no answers of the property any more
+    (`properties.cleaningIncluded`, `towelsProvided`, `bedLinenProvided` are dropped; the boot migration carries
+    a stored « included » the options did not say onto the property's option, then removes `cleaning`, `towels`
+    and `linen` from `pendingFacts`): what the stay includes is what the property's options say (« Inclus par
+    défaut » / « Offert »), « À compléter » lists « Caution — X » only, « Vos emails » and the Séjour tab ask
+    the deposit only.
     *2026-10-18 bis (review of PR #705):* the bed linen is the fourth fact (`linen`): the option created
     at install no longer makes a fresh instance say « Le linge de lit n'étant pas compris, pensez à
     prendre draps et taies d'oreiller ». While unsaid, the J-7 has no beds paragraph (unless the guest

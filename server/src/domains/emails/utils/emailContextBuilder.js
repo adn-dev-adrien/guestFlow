@@ -163,7 +163,6 @@ function buildContext({ reservation, client, property, options = [], resources =
   const r = reservation || {};
   const c = client || {};
   const p = named || {};
-  const linenByDefault = Boolean(bedLinenProvidedByDefault);
   // specs/emails/email-language-fr-en.md §3 rule 4 — every composed string below is emitted in `lang`.
   const L = normaliseLang(lang);
   const isEn = L === 'en';
@@ -216,11 +215,7 @@ function buildContext({ reservation, client, property, options = [], resources =
   // option (specs/emails/j1-linen-default-message.md §3). When so, the J-1 reminder reassures the guest the
   // beds will be made on arrival, and the bed-linen option is dropped from the "Option(s) réservée(s)"
   // list (it isn't a chosen extra). `optionsList` itself is left intact for other templates (e.g. J-7).
-  // The owner's answer on the property wins; unanswered after the start assistant, nothing is said
-  // (specs/emails/guest-email-texts-made-simple.md rule 28, 2026-10-18).
-  const linenPending = pendingFactsOf(p).has('linen');
-  const bedLinenProvided = !linenPending
-    && (Number(p.bedLinenProvided) === 1 || (p.bedLinenProvided == null && linenByDefault));
+  const bedLinenProvided = Boolean(bedLinenProvidedByDefault);
   const reservedOptionsTitles = (options || [])
     .filter((o) => !(bedLinenProvided && safeStr(o.autoOptionType) === 'bed_linen'))
     .filter(isListedInEmail)
@@ -231,7 +226,7 @@ function buildContext({ reservation, client, property, options = [], resources =
   const hasReservedOptions = reservedOptionsTitles.length > 0;
   // "Bring your own linen" only when linen is neither provided by default nor on the reservation —
   // never contradicts the "beds made" line.
-  const bedLinenBringYourOwn = !hasBedLinenOption && !bedLinenProvided && !linenPending;
+  const bedLinenBringYourOwn = !hasBedLinenOption && !bedLinenProvided;
 
   // Resources list (specs/emails/manual-email-from-template.md is unrelated; this is J-1 §3 rule 4) —
   // booked resources' names, sorted alphabetically for stable rendering.

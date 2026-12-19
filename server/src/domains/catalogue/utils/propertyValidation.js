@@ -71,7 +71,6 @@ const EMAIL_HOOK_KEYS = ['emailHook', 'emailHookEn'];
 const EMAIL_HOOK_MAX_LENGTH = 300;
 const SWITCH_VALUES = [true, false, 1, 0, '1', '0', 'true', 'false'];
 const SWITCH_KEYS = ['hasWifi', 'depositEnabled'];
-const ANSWER_KEYS = ['cleaningIncluded', 'towelsProvided', 'bedLinenProvided'];
 // utils/pricing.js computes these three: any other mode silently quotes no tax (settings-input-guards rule 56).
 const TOURIST_TAX_MODES = ['per_day_per_person', 'percentage_accommodation', 'percentage_and_fixed'];
 const NUMBER_KEYS = [
@@ -101,9 +100,6 @@ function shapeErrors(body, existing) {
   }
   for (const key of SWITCH_KEYS) {
     if (sent(key) && !SWITCH_VALUES.includes(body[key])) errors[key] = 'Valeur invalide.';
-  }
-  for (const key of ANSWER_KEYS) {
-    if (sent(key) && !SWITCH_VALUES.includes(body[key]) && body[key] !== 'options') errors[key] = 'Valeur invalide.';
   }
   // Settings-input-guards rule 56.
   if (sent('touristTaxMode') && !errors.touristTaxMode && !TOURIST_TAX_MODES.includes(body.touristTaxMode)

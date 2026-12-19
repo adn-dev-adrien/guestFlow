@@ -13,7 +13,7 @@
  *   template   { subject?, body?, subjectEn?, bodyEn? }  the full template being edited
  *   settings   { companyName?, companyPhone?, smtpFromName? }
  *   arrival    { [propertyId]: { address?, mapUrl?, accessFr?, accessEn?, accessCode? } }
- *   properties { [propertyId]: { nameArticle?, caution?, cleaningIncluded?, towelsProvided?, bedLinenProvided? } }
+ *   properties { [propertyId]: { nameArticle?, caution? } }
  */
 
 const emailDraftPreviewModel = require('../models/emailDraftPreviewModel');
@@ -22,7 +22,7 @@ const clientSampleModel = require('../../clients/models/draftPreviewSampleModel'
 const reservationSampleModel = require('../../reservations/models/draftPreviewSampleModel');
 const emailTextsModel = require('../models/emailTextsModel');
 const arrivalFactsModel = require('../../reservations/models/propertyArrivalFactsModel');
-const { answeredFlag, withoutPending, FLAG_FACTS } = require('../../catalogue/utils/propertyFacts');
+const { withoutPending } = require('../../catalogue/utils/propertyFacts');
 const { sectionOf, templateAllowed, tokenError } = require('./templateTokens');
 const { localIsoDate } = require('../../../shared/localDate');
 const stayTextsModel = require('../models/stayTextsModel');
@@ -136,21 +136,11 @@ function buildDraftPreview({ database, templatesModel, buildPreview, readSetting
       if (props && NAME_ARTICLES.includes(props.nameArticle)) {
         draftPreviewWrites.setNameArticle(database, pid, props.nameArticle);
       }
-      // Rule 27 — the deposit, cleaning, towels and bed linen being answered in the assistant.
-      const answered = [];
+      // Rule 27 — the deposit being answered in the assistant.
       if (props && props.caution != null && String(props.caution).trim() !== '' && Number.isFinite(Number(String(props.caution).replace(',', '.')))) {
         draftPreviewWrites.setDefaultCaution(database, pid, Number(String(props.caution).replace(',', '.')));
-        answered.push('caution');
-      }
-      for (const [field, fact] of FLAG_FACTS) {
-        const flag = props ? answeredFlag(props[field]) : null;
-        if (flag === null) continue;
-        draftPreviewWrites.setFactFlag(database, field, pid, Number(flag));
-        answered.push(fact);
-      }
-      if (answered.length) {
         const row = draftPreviewWrites.pendingFactsOf(database, pid);
-        if (row) draftPreviewWrites.setPendingFacts(database, pid, withoutPending(row.pendingFacts, answered));
+        if (row) draftPreviewWrites.setPendingFacts(database, pid, withoutPending(row.pendingFacts, ['caution']));
       }
     }
     return null;

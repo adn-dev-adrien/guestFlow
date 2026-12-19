@@ -14,7 +14,7 @@ export const PROPERTY = {
   id: 5, name: 'Le Moulin', nameArticle: 'au', maxGuests: 3, maxBabies: 1, singleBeds: 1, doubleBeds: 2,
   depositPercent: 30, depositDueDays: 7, balanceDaysBefore: 30, cancelAfterBalanceDueDays: 7, defaultCautionAmount: 0,
   defaultCheckIn: '15:00', defaultCheckOut: '10:00', cleaningHours: 3, pricingRules: [], documents: [], photo: null,
-  pendingFacts: '', cleaningIncluded: 1, towelsProvided: 1, poolSeasonStart: '', poolSeasonEnd: '',
+  pendingFacts: '', poolSeasonStart: '', poolSeasonEnd: '',
 };
 export const FACTS = { address: '', mapUrl: '', accessFr: '', accessEn: '', wifiName: 'Moulin', hasAccessCode: false, hasWifiPassword: false };
 

@@ -92,8 +92,13 @@ application can work out is asked.
 22. **Cleaning and linen per property.** The three lists « Ménage de fin de séjour », « Linge de toilette » and
     « Linge de lit » are removed from the property sheet and from the start assistant. What is included is what the
     property's options say (« Inclus par défaut » / « Offert »), which the e-mails already read when a list is empty.
-    The boot migration carries each stored value that differs from the options onto the option of that property
-    (included or not), then the three columns are dropped; it changes nothing when they agree.
+    The boot migration carries each stored « included » that differs from the options onto the option of that property
+    (« Inclus par défaut » and « Offert »), then the three columns are dropped; it changes nothing when they agree.
+    Adapted 2026-12-19: an answer that no option can carry — « included » with no option of that kind on the property,
+    or « not included » while an option includes it (carrying it would turn an included article into a priced one) — is
+    not invented: it stays in its column, the boot says which property and flag, and the three columns are not dropped
+    until the options settle it. The pending facts `cleaning`, `towels` and `linen` (nobody can answer them any more)
+    are removed from `properties.pendingFacts`: the sentences they withheld are then said from the options.
 23. **Hourly resource.** One field « Durée minimale », stored in `resources.slotDuration`, is both the shortest
     session and the step of the start times. « Temps minimum d'utilisation » is removed: the boot migration sets
     `slotDuration` to the larger of the two, then drops `minimumUsageMinutes`. A resource whose minimum was above its
@@ -107,13 +112,12 @@ application can work out is asked.
 
 ## Implementation status (2026-12-19)
 
-Done: 1, 2, 8, 12 (client wording), 13, 14, 15 (derived values and captions), 17, 18, 19, 20, 24 for the columns
+Done: 1, 2, 8, 12 (client wording), 13, 14, 15 (derived values and captions), 17, 18, 19, 20, 22, 24 for the columns `properties.cleaningIncluded`, `towelsProvided`, `bedLinenProvided` and for the columns
 `app_settings.poolSeasonStart/End`, `properties.hasFilterCoffeeMaker`, `resources.hourlyDegressiveTiers` and the plugin
 settings `fullResendHour`, `estatePosition`, `arrivalName`, `arrivalPosition`, `arrivalGooglePlaceId`, 21 for the resend hour only.
 
-Not done, to follow: 3, 4, 5, 6, 7, 9, 10, 11, 16, 21 (« Séjour le plus long » from the tariff rules), 22, 23 and the
-drop of `properties.hasWifi`, `cleaningIncluded`, `towelsProvided`, `bedLinenProvided`, `resources.minimumUsageMinutes`
-(they still have readers). `GET /api/settings` carries `derived` with `companyTva`, `bankAccountHolder`, `googleReviewUrl`;
+Not done, to follow: 3, 4, 5, 6, 7, 9, 10, 11, 16, 21 (« Séjour le plus long » from the tariff rules), 23 and the
+drop of `properties.hasWifi`, `resources.minimumUsageMinutes` (they still have readers). `GET /api/settings` carries `derived` with `companyTva`, `bankAccountHolder`, `googleReviewUrl`;
 `depositRule` comes with rule 9.
 
 ## 4. Architecture
