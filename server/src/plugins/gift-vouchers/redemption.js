@@ -189,7 +189,7 @@ function createRedemption({
    * as the guest was quoted. A voucher cancelled or expired meanwhile, one already redeemed for the quote, or a hold given back for another reason (the quote was refused) holds nothing.
    * → `{ heldCents }` or null.
    */
-  function reclaim({ devisId }) {
+  function reclaim({ devisId, dryRun = false }) {
     if (openHolds(devisId).length > 0 || movements.byKey(`redeem:devis:${Number(devisId)}`)) return null;
     const holds = holdsOf(devisId);
     const last = holds[holds.length - 1];
@@ -197,7 +197,9 @@ function createRedemption({
     if (!released || !['lapsed', 'manual'].includes(released.note)) return null;
     const voucher = vouchers.find(last.voucherId);
     if (!voucher || voucher.cancelledAt || !rules.isUsable(rules.stateOf({ voucher, balanceCents: voucher.balanceCents, today: today() }))) return null;
-    const heldCents = Math.min(voucher.balanceCents, -last.amountCents);
+    const quotedCents = -last.amountCents;
+    const heldCents = Math.min(voucher.balanceCents, quotedCents);
+    if (dryRun) return { heldCents, quotedCents };
     try {
       movements.append({
         voucherId: voucher.id, kind: 'hold', amountCents: -heldCents, actor: 'system', idempotencyKey: `hold:devis:${Number(devisId)}:${holds.length + 1}`, devisId: Number(devisId),
@@ -206,7 +208,7 @@ function createRedemption({
       if (err.code !== 'BALANCE_BELOW_ZERO') throw err;
       return null;
     }
-    return { heldCents };
+    return { heldCents, quotedCents };
   }
 
   /**

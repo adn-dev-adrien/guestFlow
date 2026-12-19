@@ -11,7 +11,8 @@
  *   settle({ devisId, reservationId, amountCents, paidDate }) → { ref } | null
  *       the quote became a stay: `amountCents` is used, the rest of the hold is given back;
  *   release({ devisId, reason })       the quote was refused, deleted or lapsed unpaid: the hold is given back;
- *   reclaim?({ devisId })              the quote is being paid late, after its hold was given back (72 h, or by hand): hold again what the balance still covers → { heldCents } | null;
+ *   reclaim?({ devisId, dryRun })      the quote is being paid late, after its hold was given back (72 h, or by hand): hold again what the balance still covers → { heldCents, quotedCents } | null
+ *                                      (`quotedCents` is what the guest was quoted with; `dryRun` only says it, holds nothing);
  *   unused?({ ref, label, valueCents }) an element it paid for was not taken (rule 15 of the campaigns spec): it traces the unused value.
  *
  * What a source holds for a quote lowers what the public payment asks for (`reductionCents`), and is recorded on the stay as
@@ -105,20 +106,21 @@ function releaseFor(devisId, reason) {
 }
 
 /**
- * A quote whose hold was given back is being paid late: every live source that can (`reclaim`) holds again what it still covers, before the conversion judges what the stay
- * owes. A source that fails holds nothing. → the cents held again, all sources together.
+ * A quote whose hold was given back is being paid late: every live source that can (`reclaim`) holds again what it still covers, once the payment is judged acceptable.
+ * `dryRun` holds nothing and only says what would be held. A source that fails holds nothing.
+ * → `{ heldCents, quotedCents }`, all sources together (`quotedCents`: what the guest was quoted the voucher at).
  */
-function reclaimFor(devisId) {
+function reclaimFor(devisId, { dryRun = false } = {}) {
   return liveSources().reduce((sum, s) => {
     if (typeof s.reclaim !== 'function') return sum;
     try {
-      const again = s.reclaim({ devisId: Number(devisId) });
-      return sum + (again && again.heldCents > 0 ? again.heldCents : 0);
+      const again = s.reclaim({ devisId: Number(devisId), dryRun });
+      return again ? { heldCents: sum.heldCents + Math.max(0, again.heldCents), quotedCents: sum.quotedCents + Math.max(0, again.quotedCents) } : sum;
     } catch (err) {
       console.error(`[plugin:${s.pluginId}] prepaid reclaim failed:`, err && err.message); // eslint-disable-line no-console
       return sum;
     }
-  }, 0);
+  }, { heldCents: 0, quotedCents: 0 });
 }
 
 module.exports = {

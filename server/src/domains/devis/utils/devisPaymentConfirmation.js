@@ -62,14 +62,19 @@ function judge(db, devisId, { amountCents = null, choice = null, allowRefused = 
   const offer = offerOf(db, row);
   const amounts = amountsOf(offer);
   if (!amounts) return refuse('no-offer', { row });
-  // Unpaid-quote spec rule 5 — prepaid money held for the quote (a gift voucher) lowers what the guest was asked: the whole price less the hold is a full payment too.
-  const reduction = prepaidSources.reductionCents(row.id, amounts.full);
+  // Unpaid-quote spec rules 3 and 5 — prepaid money lowers what the guest was asked: the whole price less the voucher is a full payment too. A voucher given back
+  // is looked at without being held (a refused payment holds nothing): the guest paid the price less what he was quoted, the voucher pays what it still can.
+  const live = prepaidSources.reductionCents(row.id, amounts.full);
+  const late = live > 0 ? { heldCents: 0, quotedCents: 0 } : prepaidSources.reclaimFor(row.id, { dryRun: true });
+  const reduction = live > 0 ? live : Math.min(late.heldCents, amounts.full);
+  const quoted = live > 0 ? live : Math.min(late.quotedCents, amounts.full);
   const reducedFull = reduction > 0 && reduction < amounts.full ? amounts.full - reduction : null;
+  const quotedFull = quoted > 0 && quoted < amounts.full ? amounts.full - quoted : null;
   let chosen = choice;
   let prepaidCents = 0;
   if (amountCents != null) {
     if (Number(amountCents) === amounts.full) chosen = 'full';
-    else if (reducedFull != null && Number(amountCents) === reducedFull) { chosen = 'full'; prepaidCents = reduction; } else if (amounts.installments && Number(amountCents) === amounts.installments[0]) chosen = 'installments';
+    else if ((reducedFull != null && Number(amountCents) === reducedFull) || (quotedFull != null && Number(amountCents) === quotedFull)) { chosen = 'full'; prepaidCents = reduction; } else if (amounts.installments && Number(amountCents) === amounts.installments[0]) chosen = 'installments';
     else return refuse('amount', { row, amounts });
     if (choice && choice !== chosen) return refuse('amount', { row, amounts });
   }
@@ -84,7 +89,7 @@ function judge(db, devisId, { amountCents = null, choice = null, allowRefused = 
   // No amount named (a confirmation by hand): the guest pays what the quote asked, the voucher included.
   if (amountCents == null && chosen === 'full' && reducedFull != null) prepaidCents = reduction;
   return {
-    ok: true, row, offer, amounts, choice: chosen, prepaidCents, fullCents: prepaidCents > 0 ? reducedFull : amounts.full,
+    ok: true, row, offer, amounts, choice: chosen, prepaidCents, fullCents: chosen === 'full' && amountCents != null ? Number(amountCents) : (prepaidCents > 0 ? reducedFull : amounts.full),
   };
 }
 
@@ -130,15 +135,18 @@ function confirmDevisPayment(db, opts, deps = null) {
     devisId, choice = null, amountCents = null, paidDate = null, method = 'transfer', source = 'transfer', markPaid = true, allowConflict = false, announce = true,
     paidAmountCents = null, emitCreated = true, verifyOffer = false,
   } = opts;
-  // Unpaid-quote spec rule 3 — a quote whose voucher was given back is being paid late: the voucher is held again for what its balance still covers, so the amount judged is the one asked.
-  if (choice !== 'installments') prepaidSources.reclaimFor(devisId);
   const judged = judge(db, devisId, { amountCents, choice, allowRefused: source === 'link', verifyOffer });
   if (!judged.ok) return judged;
   const { row, amounts, offer } = judged;
   const wiring = deps || defaultDeps(db);
 
+  // Unpaid-quote spec rule 3 — a payment judged acceptable that leans on a voucher given back holds it again, only now: a refusal leaves nothing held.
+  const alreadyHeld = prepaidSources.heldCentsFor(devisId);
+  const reclaimed = judged.prepaidCents > 0 && alreadyHeld === 0 ? prepaidSources.reclaimFor(devisId).heldCents : 0;
+  const prepaidCents = judged.prepaidCents > 0 ? Math.min(judged.prepaidCents, prepaidSources.heldCentsFor(devisId)) : 0;
   const conversion = require('../models/devisModel').convertToReservation(devisId, { allowConflict });
   if (conversion.error) {
+    if (reclaimed > 0) prepaidSources.releaseFor(devisId, 'lapsed');
     const taken = conversion.code === 'DATES_UNAVAILABLE' || conversion.code === 'DATES_HELD' || Number(conversion.status) === 409;
     return refuse(taken ? 'dates-taken' : 'convert-failed', { message: conversion.error, row });
   }
@@ -158,9 +166,12 @@ function confirmDevisPayment(db, opts, deps = null) {
   } else {
     // The full payment settles every bucket of the stay (the `recordPaid` 'full' path): an acompte kept on the converted fiche takes its own stored share.
     const stay = devisPaymentConfirmationModel.findReservationsDepositAmountById(db, reservationId) || {};
-    const prepaidDeposit = prepaidReceipts.allocate({ depositCents: cents(stay.depositAmount || 0), balanceCents: Number.MAX_SAFE_INTEGER, prepaidCents: judged.prepaidCents }).deposit;
+    const prepaidDeposit = prepaidReceipts.allocate({ depositCents: cents(stay.depositAmount || 0), balanceCents: Number.MAX_SAFE_INTEGER, prepaidCents }).deposit;
     const depositCents = Math.min(Math.max(0, cents(stay.depositAmount || 0) - prepaidDeposit), paidCents);
     out.ledgerKey = 'balance';
+    // What the stay asks beyond what the guest paid and the voucher covers stays due on the fiche: the voucher gave less than at the quote, or the promo code was gone and the conversion re-priced the stay.
+    out.prepaidCents = prepaidCents;
+    out.gapCents = Math.max(0, amounts.full - paidCents - prepaidCents) + Math.max(0, cents(stay.finalPrice || 0) - cents(row.finalPrice || 0));
     out.ledgerPairs = depositCents > 0
       ? [{ ledgerKey: 'deposit', amountCents: depositCents }, { ledgerKey: 'balance', amountCents: paidCents - depositCents }].filter((p) => p.amountCents > 0)
       : [{ ledgerKey: 'balance', amountCents: paidCents }];
@@ -171,7 +182,7 @@ function confirmDevisPayment(db, opts, deps = null) {
   if (heldByQuote) {
     try {
       prepaidReceipts.settleAtConversion({
-        database: db, devisId, stayId: reservationId, linkType: 'full', linkCents: paidCents, linkMethod: method === 'link' ? 'card' : method, limitCents: judged.prepaidCents, paidDate: paidDate || require('../../../shared/localDate').todayIso(),
+        database: db, devisId, stayId: reservationId, linkType: 'full', linkCents: paidCents, linkMethod: method === 'link' ? 'card' : method, limitCents: prepaidCents, paidDate: paidDate || require('../../../shared/localDate').todayIso(),
       });
     } catch (err) { console.error('[devis-payment] could not record the prepaid money of a confirmed quote:', err && err.message); } // eslint-disable-line no-console
   }
@@ -197,6 +208,13 @@ function recordPaid(db, out, { paidDate = null, method = 'transfer', paidAmountC
   }
   const stay = devisPaymentConfirmationModel.findReservationsDepositAmountById(db, out.reservationId) || {};
   const { recordStayPayment, depsFor } = require('../../reservations/utils/stayPaymentRecorder');
+  if (out.gapCents > 0) {
+    // The money received (and the voucher) is booked against the stay as it stands: the gap rides on the solde / complement, as for a paid link of another amount.
+    require('../../finance/utils/ledgerLinks').bookPaidAfterAmountChange({
+      database: db, recordPayment: (payment) => recordStayPayment(depsFor(db), { ...payment, keepPaymentOnCaptureFailure: true }),
+    }, { reservationId: out.reservationId, type: 'full', amountCents: out.amountCents + (out.prepaidCents || 0) }, { paidDay: day, via: 'un virement' });
+    return;
+  }
   recordStayPayment(depsFor(db), { reservationId: out.reservationId, bucket: Number(stay.depositAmount || 0) > 0 ? 'full' : 'balance', paidDate: day, keepPaymentOnCaptureFailure: true });
 }
 

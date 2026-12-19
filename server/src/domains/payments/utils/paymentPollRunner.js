@@ -152,7 +152,9 @@ function applyPaidEffect({ database, devisModel, link, checkConflict, paidDate =
     // charges less than the quote asks: what the guest paid is booked, never the quote's amount.
     // A legacy devis stored without its split (both NULL) has no amount to compare with.
     // An already converted devis is compared with the stay it became, which the fiche may have re-priced.
-    const priced = effect === 'already-converted' && convertedRow && convertedRow.kind === 'reservation' ? convertedRow : row;
+    // A quote converted just now is compared with the stay it became: the conversion re-prices it when its promo code is gone.
+    const pricedStay = effect === 'converted' ? paymentPollRunnerModel.findReservationsById(database, Number(reservationId)) : convertedRow;
+    const priced = pricedStay && pricedStay.kind === 'reservation' ? pricedStay : row;
     const hasSplit = priced.depositAmount != null && priced.balanceAmount != null;
     // SDK 2.33.0 (specs/gift-vouchers/gift-vouchers.md rule 38) — a quote that holds prepaid money was charged what the mode asks LESS that money.
     const prepaidReduction = hasSplit && effect === 'converted' ? prepaidReductionOf(link, priced) : 0;

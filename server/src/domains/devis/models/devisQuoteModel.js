@@ -340,7 +340,10 @@ function buildDevisQuote(ctx) {
     const repriced = ctx.update(id, {
       ...extensionPayload(existing), validUntil: existing.validUntil, stayDiscountMode: null, stayDiscountValue: null, stayDiscountLabel: null,
     });
-    return !repriced.error;
+    if (repriced.error) return false;
+    // The offer the guest was shown is the re-priced one now: a transfer at the new price must not be refused as « repriced ».
+    if (existing.quoteOfferSnapshot) ctx.recordOfferSnapshot(id);
+    return true;
   }
 
   return {
