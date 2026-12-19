@@ -11,7 +11,7 @@ function agenda(onOpenDay) {
   render(
     <ThemeProvider theme={theme}>
       <CalendarDayAgenda
-        year={2026} month={9} today="2026-10-15" selectedProp={1} stays={[]} closures={[]} devisList={[]}
+        year={2026} month={9} today="2026-10-15" selectedProp={1} stays={[]} closures={[]} devisList={[]} // date-literal-ok: the clock is injected, nothing compares with the real today
         calendarNotes={{}} publicHolidays={new Set()} onReservationClick={vi.fn()} onDevisClick={vi.fn()}
         onOpenNewReservation={vi.fn()} onOpenNote={vi.fn()} dayHref={(d) => `/planning?date=${d}&logement=1`} onOpenDay={onOpenDay}
       />
@@ -22,16 +22,16 @@ function agenda(onOpenDay) {
 test('the day title is a link to the day, keeping the filter', () => {
   const onOpenDay = vi.fn();
   agenda(onOpenDay);
-  const link = document.querySelector('[data-day-link="2026-10-20"]');
+  const link = document.querySelector('[data-day-link="2026-10-20"]'); // date-literal-ok: the clock is injected, nothing compares with the real today
   expect(link).toHaveAttribute('href', '/planning?date=2026-10-20&logement=1');
   fireEvent.click(link);
-  expect(onOpenDay).toHaveBeenCalledWith('2026-10-20');
+  expect(onOpenDay).toHaveBeenCalledWith('2026-10-20'); // date-literal-ok: the clock is injected, nothing compares with the real today
 });
 
 test('a modified click leaves the browser to open the address', () => {
   const onOpenDay = vi.fn();
   agenda(onOpenDay);
-  fireEvent.click(document.querySelector('[data-day-link="2026-10-20"]'), { ctrlKey: true });
+  fireEvent.click(document.querySelector('[data-day-link="2026-10-20"]'), { ctrlKey: true }); // date-literal-ok: the clock is injected, nothing compares with the real today
   expect(onOpenDay).not.toHaveBeenCalled();
 });
 

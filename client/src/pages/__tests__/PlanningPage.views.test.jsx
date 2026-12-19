@@ -14,7 +14,7 @@ vi.mock('../../components/sas/ReservationSasDialog', () => ({ default: () => nul
 vi.mock('../CalendarPage', () => ({ default: ({ bar, propertyId }) => <div data-testid="occupation" data-property={String(propertyId)}>{bar.tabs}{bar.filter}</div> }));
 vi.mock('../../services/catalogueApi', () => ({ catalogueApi: { getProperties: vi.fn(async () => [{ id: 2, name: 'La Granja' }]) } }));
 vi.mock('../../services/calendarApi', () => ({ calendarApi: { getPlanningDays: vi.fn(async (range) => (await import('./planningDaysFixtures')).daysPayload(range)) } }));
-vi.mock('../../services/dashboardApi', () => ({ dashboardApi: { getToday: vi.fn(async () => ({ today: '2026-10-25' })) } }));
+vi.mock('../../services/dashboardApi', () => ({ dashboardApi: { getToday: vi.fn(async () => ({ today: '2026-10-25' })) } })); // date-literal-ok: the clock is injected, nothing compares with the real today
 
 import PlanningPage from '../PlanningPage';
 import { stubWindowScroll } from './planningDaysFixtures';

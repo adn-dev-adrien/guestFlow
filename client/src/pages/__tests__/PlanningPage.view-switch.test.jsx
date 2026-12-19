@@ -16,7 +16,7 @@ vi.mock('../../components/sas/ReservationSasDialog', () => ({ default: () => nul
 vi.mock('../CalendarPage', () => ({ default: ({ bar }) => <div data-testid="occupation">{bar.tabs}</div> }));
 vi.mock('../../services/catalogueApi', () => ({ catalogueApi: { getProperties: (...a) => getProperties(...a) } }));
 vi.mock('../../services/calendarApi', () => ({ calendarApi: { getPlanningDays: (...a) => getPlanningDays(...a) } }));
-vi.mock('../../services/dashboardApi', () => ({ dashboardApi: { getToday: vi.fn(async () => ({ today: '2026-10-25' })) } }));
+vi.mock('../../services/dashboardApi', () => ({ dashboardApi: { getToday: vi.fn(async () => ({ today: '2026-10-25' })) } })); // date-literal-ok: the clock is injected, nothing compares with the real today
 
 import PlanningPage from '../PlanningPage';
 import { stubWindowScroll, daysPayload } from './planningDaysFixtures';
@@ -31,13 +31,13 @@ const mount = (entry) => render(<MemoryRouter initialEntries={[entry]}><Planning
 
 test('a day asked by ?date= is not kept after a round trip through « Occupation »', async () => {
   mount('/planning?date=2026-03-01');
-  await waitFor(() => expect(getPlanningDays.mock.calls.some(([r]) => r.from <= '2026-03-01' && r.to >= '2026-03-01')).toBe(true));
+  await waitFor(() => expect(getPlanningDays.mock.calls.some(([r]) => r.from <= '2026-03-01' && r.to >= '2026-03-01')).toBe(true)); // date-literal-ok: the clock is injected, nothing compares with the real today
   fireEvent.click(await screen.findByRole('tab', { name: 'Occupation' }));
   await screen.findByTestId('occupation');
   getPlanningDays.mockClear();
   fireEvent.click(screen.getByRole('tab', { name: 'À faire' }));
   await waitFor(() => expect(getPlanningDays).toHaveBeenCalled());
-  expect(getPlanningDays.mock.calls.some(([r]) => r.from <= '2026-03-01' && r.to >= '2026-03-01')).toBe(false);
+  expect(getPlanningDays.mock.calls.some(([r]) => r.from <= '2026-03-01' && r.to >= '2026-03-01')).toBe(false); // date-literal-ok: the clock is injected, nothing compares with the real today
 });
 
 test('a failed load of the properties says so, with a retry', async () => {

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { buildOrdersAdminController } = require('../controllers/ordersAdminController');
 
 const order = (id, reservationId, extra = {}) => ({
-  id, reservationId, status: 'confirmed', fulfilment: 'delivery', deliverAt: '2026-12-20T10:00:00.000Z', payment: 'note',
+  id, reservationId, status: 'confirmed', fulfilment: 'delivery', deliverAt: '2026-12-20T10:00:00.000Z', payment: 'note', // date-literal-ok: the clock is injected, nothing compares with the real today
   lines: [{ kind: 'option', needsStaff: true, title: 'Bois', quantity: 1 }], ...extra,
 });
 const STAYS = { 1: { id: 1, kind: 'reservation', propertyId: 10 }, 2: { id: 2, kind: 'reservation', propertyId: 20 } };
@@ -15,11 +15,11 @@ function cardsOf(query) {
     orders: () => ({ deliveriesBetween: () => [order(1, 1), order(2, 2), order(3, 99), order(4, 1, { resourceBookingId: 7 })] }),
     stays: () => ({ byId: (id) => STAYS[id] || null }),
     lodgings: () => ({ get: () => ({ name: 'Gîte' }) }),
-    now: () => new Date('2026-12-19T08:00:00Z'),
-    bookingOf: () => ({ date: '2026-12-20', start: '11:00', end: '12:00', resourceName: 'Bain', firstName: 'Zoé' }),
+    now: () => new Date('2026-12-19T08:00:00Z'), // date-literal-ok: the clock is injected, nothing compares with the real today
+    bookingOf: () => ({ date: '2026-12-20', start: '11:00', end: '12:00', resourceName: 'Bain', firstName: 'Zoé' }), // date-literal-ok: the clock is injected, nothing compares with the real today
   });
   let body;
-  controller.planningCards({ query: { from: '2026-12-20', to: '2026-12-20', ...query } }, { json: (b) => { body = b; return b; }, status: () => ({ json: (b) => { body = b; } }) });
+  controller.planningCards({ query: { from: '2026-12-20', to: '2026-12-20', ...query } }, { json: (b) => { body = b; return b; }, status: () => ({ json: (b) => { body = b; } }) }); // date-literal-ok: the clock is injected, nothing compares with the real today
   return body.days.flatMap((d) => d.cards.map((c) => c.orderId)).sort();
 }
 

@@ -8,7 +8,7 @@ import OptionDayCard from '../OptionDayCard';
 
 const ITEM = {
   reservationId: 1, optionId: 16, title: 'Petit déjeuner', clientName: 'Famille Dupont',
-  propertyName: 'Gîte', date: '2026-06-02', time: '08:30', done: false, breakfastPersons: 3,
+  propertyName: 'Gîte', date: '2026-06-02', time: '08:30', done: false, breakfastPersons: 3, // date-literal-ok: the clock is injected, nothing compares with the real today
   coffee: 2, tea: 1, pastries: 3, bread: 1.5, note: 'Sans gluten',
 };
 
