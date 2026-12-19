@@ -31,7 +31,7 @@ test('rule 1 — a quote that became a stay keeps its use whatever its age, and 
   assert.equal(stillHeld(db, 'lodging:999', TODAY, ago(1000), NOW), false);
 });
 
-test('rule 9 of the promo spec still holds: past its validity and unpaid, the use is given back whatever its age', () => {
+test('the existing validity rule still holds: past its validity and unpaid, the use is given back whatever its age', () => {
   const { db, ref } = quote({ validUntil: '2026-12-01' }); // date-literal-ok: the suite runs on its own clock, never the real today
   assert.equal(stillHeld(db, ref, TODAY, ago(1000), NOW), false);
 });

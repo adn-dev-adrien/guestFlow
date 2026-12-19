@@ -1,5 +1,5 @@
 /**
- * Using a voucher on a booking (specs/gift-vouchers.md rules 36-42): the plugin's side of `ctx.prepaid`, and of the fiche's
+ * Using a voucher on a booking (specs/gift-vouchers/gift-vouchers.md rules 36-42): the plugin's side of `ctx.prepaid`, and of the fiche's
  * « Payer par bon cadeau ». Every movement goes through `movementsModel`, the only writer of a balance: a `hold` takes the amount
  * from the balance the moment a quote is created, a `release` gives it back (a quote refused, deleted or lapsed), and the quote
  * becoming a stay turns the hold into a `redeem`. The hold of a quote is never above the balance left, so two requests for the
