@@ -186,7 +186,7 @@ function createRedemption({
 
   /**
    * Unpaid-quote spec rule 3 — a quote whose hold was given back (lapsed or by hand) is being paid late: the voucher is held again for what its balance still covers, so the stay is
-   * as the guest was quoted. A voucher cancelled or expired meanwhile, one already redeemed for the quote, or a hold given back for another reason (the quote was refused) holds nothing.
+   * as the guest was quoted. A voucher cancelled, expired or exhausted meanwhile pays 0 (`heldCents: 0`, the quoted amount kept so the transfer as quoted is accepted); one already redeemed for the quote, or a hold given back for another reason (the quote was refused) holds nothing.
    * → `{ heldCents }` or null.
    */
   function reclaim({ devisId, dryRun = false }) {
@@ -196,8 +196,9 @@ function createRedemption({
     const released = last ? movements.byKey(releaseKey(last)) : null;
     if (!released || !['lapsed', 'manual'].includes(released.note)) return null;
     const voucher = vouchers.find(last.voucherId);
-    if (!voucher || voucher.cancelledAt || !rules.isUsable(rules.stateOf({ voucher, balanceCents: voucher.balanceCents, today: today() }))) return null;
+    if (!voucher) return null;
     const quotedCents = -last.amountCents;
+    if (voucher.cancelledAt || !rules.isUsable(rules.stateOf({ voucher, balanceCents: voucher.balanceCents, today: today() }))) return { heldCents: 0, quotedCents };
     const heldCents = Math.min(voucher.balanceCents, quotedCents);
     if (dryRun) return { heldCents, quotedCents };
     try {
