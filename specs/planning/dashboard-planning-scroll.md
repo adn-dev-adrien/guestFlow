@@ -1,5 +1,7 @@
 # Home and planning without a date picker — the next arrival, and days that scroll both ways
 
+> **Amended 2026-12-19:** the planning's cards, header and bar now follow `planning-two-views.md` (one `PlanningLine` recipe, a property filter, « À faire » / « Occupation » tabs); `/calendar` is the « Occupation » view at `/planning?vue=occupation`. Where this spec names the former card palettes, `ReservationCard` chips or the calendar page, that spec wins.
+
 | Field | Value |
 |---|---|
 | **Status** | Implemented |

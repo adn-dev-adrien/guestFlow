@@ -1,5 +1,7 @@
 # Planning — the day counter counts every task of the day
 
+> **Amended 2026-12-19:** the counter is shown as a discreet `done/total` in `PlanningDayHeader` (`planning-two-views.md` rule 11); it follows the property filter.
+
 | Field | Value |
 |---|---|
 | **Status** | Implemented |

@@ -479,7 +479,7 @@ This phase moves the fixed behaviour into the plugin; it does not fix it again.
 | `client/src/utils/` | `client/src/utils/planningDayTasks.js` | T | Resource cards counted by their contribution only (rule 22) |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Adds `frozenResources` to the list and the summary (rule 18) |
 | `client/src/constants/` | `client/src/constants/plugins.js`, `client/src/constants/roles.js` | T | `/resource-planning` comes from the module's route (rule 21) |
-| — | `client/src/App.jsx`, `client/src/constants/calendarMenu.js` (C) | T | `calendar.menu` slot (rule 21) |
+| — | `client/src/App.jsx`, `client/src/constants/navMenu.js` (the `calendar.menu` entries are top-level menu items since 2026-12-19, `specs/planning/planning-two-views.md`) | T | `calendar.menu` slot (rule 21) |
 | `client/src/plugins/sdk/` | `client/src/plugins/sdk/index.js` | T | `OptionDayCard`, `withFrom` in; `HOURLY_RESOURCES` out |
 
 It reuses `SlotPickerGrid`, `OccurrenceGrid`, `FormDialog`, `ConfirmDialog` and `StatusBadge`. The
