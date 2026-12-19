@@ -256,6 +256,12 @@ const EXEMPT = {
     'POST /api/plugins/promo-codes',
     'PUT /api/plugins/promo-codes/:id',
   ],
+  'Judged by plugin-property-identifiers (specs/plugins/plugins-list-detail.md rule 16: an unknown property is 404, a value the plugin refuses is 400 with its own message, an empty entry removes the identifier).': [
+    'PUT /api/airbnb-intake/properties/:propertyId/identifier',
+    'PUT /api/booking-intake/properties/:propertyId/identifier',
+    'PUT /api/gdf-intake/properties/:propertyId/identifier',
+    'PUT /api/google-vacation-rentals/properties/:propertyId/identifier',
+  ],
   'Reads a body or delegates; not in the table yet, no defect known, no fix this round (2026-11-05).': [
     'PATCH /api/devis/:id/status',
     'POST /api/plugins/promo-codes/:id/uses/:useId/release',
