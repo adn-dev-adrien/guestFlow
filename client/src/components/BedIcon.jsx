@@ -9,7 +9,7 @@ import React from 'react';
  * - height: px (default 20). Width is derived from the type's aspect ratio.
  * - title: accessible label (also a tooltip when wrapped).
  *
- * Used by the planning arrival cards (ReservationCard) in place of the "SIMPLE/DOUBLE" text. (The
+ * Used by the arrival SAS in place of the "SIMPLE/DOUBLE" text. (The
  * public WordPress accommodation pages use a coloured variant — kept separate by design.)
  */
 export default function BedIcon({ type = 'double', height = 20, title }) {
