@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GuestFlow — Plugins en liste et détail</title>
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --fir-tint: rgba(47,93,70,.08); --honey: #C99038;
+    --ink: #27251F; --muted: #6E6A5E; --paper: #F8F5EF; --white: #FFF; --divider: rgba(60,54,36,.1);
+    --ok: #3E7D54; --ok-soft: #E6EFE7; --ok-text: #2C5C3C;
+    --warn: #8F6A1D; --warn-soft: #F6EDD7; --warn-text: #6B4F14;
+    --err: #A8433A; --err-soft: #F6E3E0; --err-text: #7E2F28;
+    --info: #31556E; --info-soft: #E2EBF1; --info-text: #254256;
+    --neutral-soft: #EFECE4;
+    --shadow-card: 0 3px 16px rgba(60,54,36,.09); --shadow-panel: 0 1px 2px rgba(39,37,31,.04);
+    --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1rem/1.5 var(--sans); }
+  h1, h2 { font-family: var(--serif); font-weight: 600; margin: 0; }
+  h1 { font-size: 1.6rem; line-height: 1.2; }
+  h2 { font-size: 1.3rem; line-height: 1.25; }
+  h3 { font: 600 1rem/1.35 var(--sans); margin: 0; }
+  p { margin: 0; max-width: 75ch; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 16px 12px 96px; }
+  @media (min-width: 900px) { .wrap { padding: 24px 24px 96px; } }
+  .lead { color: var(--muted); margin-top: 8px; }
+  .toc { position: sticky; top: 0; z-index: 5; background: var(--white); border-bottom: 1px solid var(--divider); }
+  .toc div { max-width: 1240px; margin: 0 auto; display: flex; gap: 4px; overflow-x: auto; padding: 0 8px; }
+  .toc a { flex: none; padding: 13px 12px; color: var(--muted); text-decoration: none; font-weight: 500; font-size: .9rem; white-space: nowrap; }
+  .toc a:hover, .toc a:focus-visible { color: var(--fir); }
+  section { margin-top: 40px; scroll-margin-top: 56px; }
+  .card { background: var(--white); border-radius: 14px; box-shadow: var(--shadow-card); padding: 16px; margin-top: 16px; }
+  .panel { background: var(--white); border: 1px solid var(--divider); border-radius: 14px; box-shadow: var(--shadow-panel); padding: 12px 16px; }
+  .stack > * + * { margin-top: 12px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: 1fr; margin-top: 16px; }
+  .grid > *, .ld > * { min-width: 0; }
+  @media (min-width: 900px) { .grid.two { grid-template-columns: 1fr 1fr; } .grid.four { grid-template-columns: repeat(4, 1fr); } }
+  .kpi b { display: block; font: 700 1.6rem/1.2 var(--sans); font-variant-numeric: tabular-nums; }
+  .kpi span { font: 600 .78rem/1.3 var(--sans); color: var(--muted); }
+  ul.plain { margin: 8px 0 0; padding-left: 20px; } ul.plain li { margin-top: 4px; max-width: 75ch; }
+  .muted { color: var(--muted); } .small { font-size: .875rem; } .num { font-variant-numeric: tabular-nums; }
+  .badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 10px; font: 600 .78rem/1.5 var(--sans); white-space: nowrap; }
+  .b-ok { background: var(--ok-soft); color: var(--ok-text); } .b-warn { background: var(--warn-soft); color: var(--warn-text); }
+  .b-err { background: var(--err-soft); color: var(--err-text); } .b-info { background: var(--info-soft); color: var(--info-text); }
+  .b-neutral { background: var(--neutral-soft); color: var(--muted); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .btn { border: 1px solid var(--divider); background: var(--white); border-radius: 999px; padding: 8px 16px; font-weight: 500; min-height: 44px; }
+  .btn.primary { background: var(--fir); border-color: var(--fir); color: #fff; }
+  .btn.text { border-color: transparent; background: none; color: var(--fir); padding: 8px 10px; }
+  .btn:focus-visible, .seg button:focus-visible, .row:focus-visible, .tick:focus-visible, .opt:focus-within, a:focus-visible, .cell:focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+  .seg { display: inline-flex; background: var(--neutral-soft); border-radius: 999px; padding: 3px; }
+  .seg button { border: 0; background: none; border-radius: 999px; padding: 8px 14px; min-height: 38px; color: var(--muted); font-weight: 500; font-size: .9rem; }
+  .seg button[aria-pressed="true"] { background: var(--white); color: var(--fir); font-weight: 600; box-shadow: var(--shadow-panel); }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin-top: 16px; }
+  .controls label { font: 600 .78rem/1 var(--sans); color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+
+  /* device frame for the mock-ups */
+  .device { margin: 16px auto 0; background: var(--paper); border: 1px solid var(--divider); border-radius: 18px; overflow: hidden; transition: max-width .22s cubic-bezier(.2,0,0,1); max-width: 100%; }
+  .device.phone { max-width: 390px; }
+  .appbar { background: var(--white); border-bottom: 1px solid var(--divider); padding: 10px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .appbar .title { font: 600 1.2rem/1.2 var(--serif); margin-right: auto; }
+  .screen { padding: 12px; min-height: 380px; }
+  @media (min-width: 700px) { .device:not(.phone) .screen { padding: 20px; } }
+
+  /* plugins mock-up */
+  .ld { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  .device:not(.phone) .ld { grid-template-columns: 300px 1fr; }
+  @media (max-width: 760px) { .device:not(.phone) .ld { grid-template-columns: 1fr; } }
+  .plist { background: var(--white); border: 1px solid var(--divider); border-radius: 14px; padding: 6px; align-self: start; }
+  .plist h5 { font: 600 .74rem/1 var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 12px 10px 4px; }
+  .pitem { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; text-align: left; padding: 9px 10px; border-radius: 28px; min-height: 44px; }
+  .pitem:hover { background: var(--fir-tint); } .pitem[aria-current="true"] { background: var(--fir-tint); color: var(--fir); font-weight: 600; }
+  .pitem span.n { margin-right: auto; }
+  .pitem:focus-visible { outline: 2px solid var(--fir); outline-offset: -2px; }
+  .pdetail { background: var(--white); border-radius: 14px; box-shadow: var(--shadow-card); padding: 16px; align-self: start; }
+  .pdetail header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pdetail header h4 { font: 600 1.3rem/1.25 var(--serif); margin: 0 auto 0 0; }
+  .field { border: 1px solid var(--divider); border-radius: 10px; padding: 8px 12px; display: block; width: 100%; font: inherit; min-height: 44px; background: #fff; }
+  .flabel { font: 600 .78rem/1.2 var(--sans); color: var(--muted); display: block; margin-bottom: 4px; }
+  .steps { list-style: none; padding: 0; margin: 8px 0 0; } .steps li { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--divider); }
+  .steps li:first-child { border-top: 0; }
+  .where a { color: var(--fir); }
+  .hidden { display: none !important; }
+  .back { display: none; } .device.phone .back { display: inline-flex; }
+  .device.phone .ld.detail-open .plist { display: none; } .device.phone .ld:not(.detail-open) .pdetail { display: none; }
+  .strip { display: flex; gap: 0; overflow-x: auto; border-bottom: 1px solid var(--divider); background: #fff; }
+  .strip span { flex: none; padding: 12px 14px; font-size: .9rem; color: var(--muted); white-space: nowrap; }
+  .strip span.on { color: var(--fir); font-weight: 600; box-shadow: inset 0 -2px 0 var(--fir); }
+
+  /* decisions */
+  fieldset { border: 0; padding: 0; margin: 16px 0 0; } legend { font: 600 1rem/1.35 var(--sans); padding: 0; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--divider); background: var(--white); border-radius: 14px; padding: 10px 12px; margin-top: 8px; cursor: pointer; }
+  .opt input { margin-top: 4px; accent-color: var(--fir); width: 18px; height: 18px; flex: none; }
+  .opt:has(input:checked) { border-color: var(--fir); background: var(--fir-tint); }
+  .opt small { display: block; color: var(--muted); font-size: .875rem; }
+  table { width: 100%; border-collapse: collapse; } th { text-align: left; font: 600 .78rem/1.2 var(--sans); color: var(--muted); padding: 8px; }
+  td { padding: 8px; border-top: 1px solid var(--divider); vertical-align: top; font-size: .92rem; }
+  .tablewrap { overflow-x: auto; }
+  td input[type=checkbox] { accent-color: var(--fir); width: 18px; height: 18px; }
+  pre#out { white-space: pre-wrap; background: var(--white); border: 1px solid var(--divider); border-radius: 14px; padding: 12px; font: .85rem/1.5 ui-monospace, Menlo, monospace; margin: 12px 0 0; }
+  .copybar { position: sticky; bottom: 0; background: var(--white); border-top: 1px solid var(--divider); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 12px; align-items: center; justify-content: flex-end; }
+  .copybar span { margin-right: auto; color: var(--muted); font-size: .875rem; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+  .pitem .ic { width: 28px; height: 28px; border-radius: 9px; background: var(--neutral-soft); color: var(--muted); display: grid; place-items: center; font: 600 .75rem/1 var(--sans); flex: none; }
+  .pitem[aria-current="true"] .ic { background: var(--white); color: var(--fir); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; } .dot.mod { background: var(--fir); } .dot.err { background: var(--err); }
+  .pdetail h5 { font: 600 .74rem/1 var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 20px 0 8px; }
+  .todo { background: var(--warn-soft); color: var(--warn-text); border-radius: 10px; padding: 10px 12px; margin-top: 12px; }
+  .sw { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: .9rem; }
+  .sw input { width: 20px; height: 20px; accent-color: var(--fir); }
+  .ferr { color: var(--err-text); font-size: .85rem; margin-top: 4px; }
+  .field[aria-invalid="true"] { border-color: var(--err); }
+  .lrow { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--divider); }
+  .lrow:first-of-type { border-top: 0; } .lrow b { margin-right: auto; font-weight: 600; }
+  .lrow a, .where a, a.lnk { color: var(--fir); }
+  .search { margin: 6px; width: calc(100% - 12px); }
+  .acard { border: 1px solid var(--divider); border-radius: 14px; padding: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+  .acard div { margin-right: auto; min-width: 0; flex: 1 1 220px; }
+  .idrow { display: grid; grid-template-columns: 1fr; gap: 6px 10px; align-items: end; padding: 10px 0; border-top: 1px solid var(--divider); }
+  @media (min-width: 620px) { .device:not(.phone) .idrow { grid-template-columns: 1fr auto; } }
+  .idrow:first-of-type { border-top: 0; }
+  .saved { color: var(--ok-text); font-size: .85rem; }
+</style>
+</head>
+<body>
+<nav class="toc" aria-label="Sections"><div>
+  <a href="#resume">Résumé</a><a href="#page">La page Plugins</a><a href="#logement">Fiche du logement</a><a href="#decisions">Décisions</a>
+</div></nav>
+<div class="wrap">
+<h1>Plugins : une seule page, en liste et détail</h1>
+<p class="lead">Lot 2 de l'étude d'ergonomie. Spec : <code>specs/plugins/plugins-list-detail.md</code>. Rien n'est codé avant ta validation.</p>
+
+<section id="resume">
+  <h2>Résumé</h2>
+  <div class="grid two">
+    <div class="card stack"><h3>Constat</h3><ul class="plain">
+      <li>Un plugin vit sur deux pages : « Plugins » l'installe, « Intégrations » le règle. Après « Installer », rien ne mène au réglage.</li>
+      <li>« Intégrations » est une bande de treize onglets, sans ordre lisible. Sur téléphone, rien ne dit qu'il y en a d'autres.</li>
+      <li>Le rattachement d'un logement à une plateforme est éclaté : l'iCal dans la fiche du logement, les numéros Booking, Airbnb, Gîtes de France et Google dans « Intégrations ».</li>
+    </ul></div>
+    <div class="card stack"><h3>Ce qu'on propose</h3><ul class="plain">
+      <li>Une page « Plugins » : la liste des plugins installés, groupés par thème, et la page du plugin à côté (état, réglages, où le retrouver).</li>
+      <li>« Ajouter un plugin » dans cette même page ; une installation ouvre la page du plugin avec ce qu'il reste à faire.</li>
+      <li>Les identifiants par logement se saisissent dans la fiche du logement, onglet « Plateformes &amp; iCal ». La page du plugin en montre le récapitulatif.</li>
+      <li>L'entrée « Intégrations » du menu disparaît ; ses anciens liens redirigent vers la page du plugin.</li>
+    </ul></div>
+    <div class="card stack"><h3>Ce qu'on ne fait pas</h3><ul class="plain">
+      <li>Les réglages de Neat et de Meetch ne changent pas.</li>
+      <li>Les plugins qui ont déjà leur page de réglages (paiement en ligne, bons cadeaux, linge…) la gardent : la page du plugin y renvoie.</li>
+      <li>Les onglets des quinze autres pages (Logement, Clients, Comptabilité…) ne sont pas touchés.</li>
+      <li>Aucune donnée ne bouge : chaque plugin garde ses réglages là où ils sont stockés.</li>
+    </ul></div>
+    <div class="card stack"><h3>Risque</h3><ul class="plain">
+      <li>Les 22 plugins reçoivent un thème et un libellé « où le retrouver » corrigé : chacun aura une nouvelle version à la prochaine release.</li>
+      <li>Le retour de connexion Google et les liens des e-mails ou favoris vers « Intégrations » passent par une redirection, à vérifier en vrai après installation.</li>
+      <li>Sur un espace géré par l'opérateur, la page reste visible mais sans installation ni désactivation.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="page">
+  <h2>La page Plugins</h2>
+  <div class="controls">
+    <label>Écran<span class="seg" id="seg-dev"><button aria-pressed="true" data-v="desk">Ordinateur</button><button aria-pressed="false" data-v="phone">Téléphone</button></span></label>
+  </div>
+  <div class="device" id="dev1">
+    <div class="appbar"><button class="btn text back" id="back">← Plugins</button><span class="title" id="bar-title">Plugins</span>
+      <span class="muted small" id="dirty-note"></span>
+      <button class="btn primary" id="save" disabled>Enregistrer</button><button class="btn" id="cancel" disabled>Annuler</button></div>
+    <div class="screen"><div class="ld" id="ld">
+      <div class="plist" id="plist"></div>
+      <div class="pdetail" id="pdetail"></div>
+    </div></div>
+  </div>
+  <p class="muted small" style="margin-top:10px">À essayer : choisir un plugin ; taper dans un réglage puis changer de plugin (le point « modifié » reste, Enregistrer écrit tout) ; vider la clé Météo-France et enregistrer (refus) ; désactiver un plugin ; « Ajouter un plugin » puis « Installer » ; chercher « air » ; passer en téléphone.</p>
+</section>
+
+<section id="logement">
+  <h2>Fiche du logement, onglet « Plateformes &amp; iCal »</h2>
+  <p class="lead">Un bloc « Identifiants des plateformes » sous les calendriers. Chaque champ vient de son plugin : il disparaît quand le plugin est désactivé (essaie depuis la page au-dessus), et le bloc entier quand aucun ne contribue.</p>
+  <div class="controls"><label>Logement<span class="seg" id="seg-prop"></span></label></div>
+  <div class="device" id="dev2">
+    <div class="appbar"><span class="title" id="prop-title"></span></div>
+    <div class="strip"><span>Général</span><span>Séjour</span><span>Tarifs</span><span class="on">Plateformes &amp; iCal</span><span>Paiement</span><span>Documents</span></div>
+    <div class="screen">
+      <div class="panel"><h3>Calendriers</h3><p class="muted small">Inchangé : adresse iCal, synchronisation, export.</p></div>
+      <div class="panel" style="margin-top:12px" id="ids"></div>
+    </div>
+  </div>
+  <p class="muted small" style="margin-top:10px">À essayer : taper un numéro Booking avec une lettre (refus), puis un numéro valide et « Enregistrer » ; il apparaît dans « Logements rattachés » de la page Saisie Booking.</p>
+</section>
+
+<section id="decisions">
+  <h2>Décisions</h2>
+  <div id="qs"></div>
+  <h3 style="margin-top:24px">Résumé des choix</h3>
+  <pre id="out"></pre>
+</section>
+</div>
+<div class="copybar"><span id="copied">Colle ce résumé dans le dialogue.</span><button class="btn primary" id="copy">Copier</button></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const GROUPS = ['Canaux de vente', 'Paiement et assurance', 'Séjour', 'Calendrier et tarifs'];
+const PROPS = ['Le Gîte', "L'Estiva", 'La Cabane'];
+// f: [label, value, kind]  kind: 'req' = required, 'now' = acts at once
+const P = [
+  { id: 'website-booking', n: 'Site de réservation', g: 0, d: 'Réservation en ligne depuis le site du domaine.', now: ['Créer une clé pour le site', 'Tester la connexion'], w: ['Devis en ligne', 'Paramètres › CGV, carte « Site »'] },
+  { id: 'booking-intake', n: 'Saisie Booking', g: 0, d: "Remplit les fiches Booking depuis la page de la réservation, ouverte dans l'extranet.", now: ['Régénérer le secret', 'Installer le script'], ids: 'Numéro d\'établissement Booking', digits: true, vals: ['4471203', '', '9038811'], w: ['Le bandeau en haut de la fiche', 'Accueil › À traiter'] },
+  { id: 'airbnb-intake', n: 'Saisie Airbnb', g: 0, d: 'Les mails « Réservation confirmée » d\'Airbnb remplissent la fiche iCal correspondante.', now: ['Tester la boîte mail', 'Lire les mails maintenant'], ids: 'Annonce Airbnb', vals: ['Gîte nature avec bain nordique', '', ''], todo: 'Deux logements sans annonce Airbnb.', w: ['Le bandeau en haut de la fiche', 'Accueil › À traiter'] },
+  { id: 'gites-de-france-intake', n: 'Saisie Gîtes de France', g: 0, d: 'Les mails de Gîtes de France remplissent la fiche iCal correspondante.', now: ['Tester la boîte mail'], ids: 'Numéro du gîte', vals: ['38G12045', '', ''], w: ['Le bandeau en haut de la fiche'] },
+  { id: 'google-vacation-rentals', n: 'Google Vacation Rentals', g: 0, d: 'Publie les tarifs et les disponibilités sur Google.', f: [['Identifiant du partenaire', '', 'req']], now: ['Pousser vers Google'], ids: 'Code Google', vals: ['solio-gite', 'solio-estiva', ''], todo: "L'identifiant du partenaire manque.", w: ['Paramètres › Logements, onglet Plateformes & iCal'] },
+  { id: 'online-payment', n: 'Paiement en ligne', g: 1, d: 'Liens de paiement et rapprochement bancaire.', own: 'Paramètres › Paiements en ligne', w: ['Fiche de réservation › Paiements', 'Rapprochement'] },
+  { id: 'neat', n: 'Neat', g: 1, d: "Assurance annulation proposée au voyageur.", f: [['Marge (%)', '12'], ['Clé API', '••••••••', 'req']], w: ['Devis', 'Fiche de réservation'] },
+  { id: 'gift-vouchers', n: 'Bons cadeaux', g: 1, d: 'Vente et suivi des bons cadeaux.', own: 'Offres › Bons cadeaux › Réglages', w: ['Menu Offres', 'Site, page du bon'] },
+  { id: 'promo-codes', n: 'Codes promo', g: 1, d: 'Codes de réduction pour le site.', own: 'Offres › Codes promo', w: ['Menu Offres', 'Devis en ligne'] },
+  { id: 'stay-invoices', n: 'Factures de séjour', g: 1, d: 'Facture jointe à la confirmation.', w: ['Fiche de réservation › Documents'] },
+  { id: 'accounting-export', n: 'Export comptable', g: 1, d: 'Journaux et FEC pour le cabinet comptable.', own: 'Comptabilité › Plan', w: ['Menu Comptabilité'] },
+  { id: 'guest-app', n: 'Application clients', g: 2, d: "L'appli du séjour, envoyée au voyageur.", f: [["Adresse de l'application", 'https://sejour.domainesolio.com']], w: ['Commandes app', 'Studio', 'Options & ressources'] },
+  { id: 'sas', n: 'Sas d\'arrivée', g: 2, d: 'Le voyageur signale son arrivée et suit les étapes.', own: 'Options & ressources › Sas', w: ['Planning', 'Appli du séjour'] },
+  { id: 'gate-access', n: 'Portail', g: 2, d: 'Codes du portail pour les voyageurs.', now: ['Copier les valeurs pour Sowel'], w: ['Appli du séjour'] },
+  { id: 'hourly-resources', n: "Ressources à l'heure", g: 2, d: 'Bain nordique et autres ressources réservées à l\'heure.', f: [['TVA hors séjour (%)', '20'], ['Rappel avant la session (h)', '24']], w: ['Planning', 'Options & ressources'] },
+  { id: 'linen', n: 'Linge', g: 2, d: 'Stock et tournées de blanchisserie.', own: 'Paramètres › Stock et blanchisserie', w: ['Planning'] },
+  { id: 'domain-privatization', n: 'Privatisation', g: 2, d: 'Devis de privatisation du domaine.', f: [['Acompte (%)', '30'], ['Solde, jours avant l\'arrivée', '30']], w: ['Devis'] },
+  { id: 'weather-alerts', n: 'Météo-France', g: 2, d: 'Alertes de vigilance sur le planning.', f: [['Clé Météo-France', 'eyJ4NXQiOi…', 'req']], w: ['Planning', 'Accueil'] },
+  { id: 'google-calendar', n: 'Google Agenda', g: 3, d: 'Les séjours et les tâches dans un agenda Google.', now: ['Déconnecter le compte Google', 'Synchroniser maintenant'], w: ['Planning'] },
+  { id: 'school-holidays', n: 'Vacances scolaires', g: 3, d: 'Les zones de vacances sur le calendrier.', own: 'Paramètres › Vacances & fermetures', w: ['Planning › Occupation'] },
+  { id: 'tariff-recipes', n: 'Recettes tarifaires', g: 3, d: 'Le modèle de prix d\'un logement en un document.', own: 'Paramètres › Gestion tarifaire', w: ['Fiche du logement › Tarifs'] },
+];
+const AVAILABLE = [{ id: 'meetch', n: 'Meetch', g: 1, d: 'Assurance annulation Meetch Premium.', f: [['Clé API', '', 'req'], ['Marge de revente (points)', '2']], todo: 'La clé API manque.', w: ['Devis', 'Fiche de réservation'] }];
+P.forEach((p) => { p.on = true; p.draft = {}; });
+const S = { cur: 'booking-intake', q: '', adding: false, refused: null, prop: 0, idDraft: {}, idMsg: {} };
+const by = (id) => P.find((p) => p.id === id);
+const dirty = (p) => Object.keys(p.draft).length > 0;
+const stateOf = (p) => (!p.on ? ['Désactivé', 'b-neutral'] : p.todo ? ['À configurer', 'b-warn'] : null);
+const init = (n) => n.replace(/[^A-Za-zÀ-ÿ ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+
+function drawList() {
+  const q = S.q.trim().toLowerCase();
+  const shown = P.filter((p) => !q || p.n.toLowerCase().includes(q));
+  let h = `<button class="btn" id="add" style="margin:6px;width:calc(100% - 12px)">Ajouter un plugin</button>
+    <input class="field search" id="q" placeholder="Chercher un plugin" aria-label="Chercher un plugin" value="${esc(S.q)}">`;
+  GROUPS.forEach((g, i) => {
+    const own = shown.filter((p) => p.g === i).sort((a, b) => a.n.localeCompare(b.n, 'fr'));
+    if (!own.length) return;
+    h += `<h5>${g}</h5>` + own.map((p) => {
+      const st = stateOf(p);
+      const mark = S.refused === p.id ? '<i class="dot err" title="refusé"></i>' : dirty(p) ? '<i class="dot mod" title="modifié"></i>' : st ? `<span class="badge ${st[1]}">${st[0]}</span>` : '';
+      return `<button class="pitem" data-id="${p.id}" aria-current="${!S.adding && S.cur === p.id}"><span class="ic">${init(p.n)}</span><span class="n">${esc(p.n)}</span>${mark}</button>`;
+    }).join('');
+  });
+  if (!shown.length) h += '<p class="muted small" style="padding:12px">Aucun plugin ne correspond.</p>';
+  $('#plist').innerHTML = h;
+  $('#q').oninput = (e) => { S.q = e.target.value; const pos = e.target.selectionStart; drawList(); const el = $('#q'); el.focus(); el.setSelectionRange(pos, pos); };
+  $('#add').onclick = () => { S.adding = true; open(); };
+  document.querySelectorAll('.pitem').forEach((b) => { b.onclick = () => { S.cur = b.dataset.id; S.adding = false; open(); }; });
+}
+function open() { $('#ld').classList.add('detail-open'); draw(); }
+function drawDetail() {
+  const el = $('#pdetail');
+  if (S.adding) {
+    $('#bar-title').textContent = 'Ajouter un plugin';
+    el.innerHTML = `<header><h4>Ajouter un plugin</h4></header>` + (AVAILABLE.length ? AVAILABLE.map((a) => `<div class="acard"><div><b>${esc(a.n)}</b><span class="muted small" style="display:block">${esc(a.d)}</span></div><button class="btn primary" data-inst="${a.id}">Installer</button></div>`).join('') : '<p class="muted" style="margin-top:12px">Tous les plugins disponibles sont installés.</p>');
+    el.querySelectorAll('[data-inst]').forEach((b) => { b.onclick = () => { const a = AVAILABLE.splice(AVAILABLE.findIndex((x) => x.id === b.dataset.inst), 1)[0]; a.on = true; a.draft = {}; P.push(a); S.cur = a.id; S.adding = false; draw(); }; });
+    return;
+  }
+  const p = by(S.cur); const st = stateOf(p) || ['Actif', 'b-ok'];
+  $('#bar-title').textContent = 'Plugins';
+  let h = `<header><h4>${esc(p.n)}</h4><span class="badge ${st[1]}">${st[0]}</span><label class="sw"><input type="checkbox" id="on" ${p.on ? 'checked' : ''}> Actif</label></header><p class="muted" style="margin-top:6px">${esc(p.d)}</p>`;
+  if (p.on && p.todo) h += `<div class="todo"><b>À faire :</b> ${esc(p.todo)}</div>`;
+  if (p.on && (p.f || p.now || p.own)) {
+    h += '<h5>Réglages</h5>';
+    if (p.own) h += `<p><a class="lnk" href="#page" onclick="return false">Ouvrir les réglages</a> <span class="muted small">(${esc(p.own)})</span></p>`;
+    (p.f || []).forEach(([l, v], i) => {
+      const val = i in p.draft ? p.draft[i] : v; const bad = S.refused === p.id && p.f[i][2] === 'req' && !val;
+      h += `<label class="flabel" for="f${i}" style="margin-top:10px">${esc(l)}</label><input class="field" id="f${i}" data-i="${i}" value="${esc(val)}" aria-invalid="${bad}">${bad ? '<div class="ferr">Ce champ est obligatoire.</div>' : ''}`;
+    });
+    if (p.now) h += `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">${p.now.map((a) => `<button class="btn" data-now>${esc(a)}</button>`).join('')}</div><p class="muted small" id="now-msg" style="margin-top:6px">Appliqué immédiatement.</p>`;
+  }
+  if (!p.on) h += '<p class="muted small" style="margin-top:12px">Désactivé : ses réglages et ses écrans sont masqués, ses données sont conservées.</p>';
+  if (p.on && p.ids) h += '<h5>Logements rattachés</h5>' + PROPS.map((n, i) => `<div class="lrow"><b>${n}</b><span class="${p.vals[i] ? '' : 'muted'}">${esc(p.vals[i] || 'non renseigné')}</span><a href="#logement" data-prop="${i}">Fiche du logement</a></div>`).join('');
+  h += `<h5>Où le retrouver</h5><ul class="plain where">${p.w.map((w) => `<li><a href="#page" onclick="return false">${esc(w)}</a></li>`).join('')}</ul>`;
+  el.innerHTML = h;
+  $('#on').onchange = (e) => { p.on = e.target.checked; if (!p.on) { p.draft = {}; if (S.refused === p.id) S.refused = null; } draw(); };
+  el.querySelectorAll('input.field').forEach((inp) => { inp.oninput = () => { const i = +inp.dataset.i; if (inp.value === p.f[i][1]) delete p.draft[i]; else p.draft[i] = inp.value; drawList(); drawBar(); }; });
+  el.querySelectorAll('[data-now]').forEach((b) => { b.onclick = () => { $('#now-msg').textContent = `« ${b.textContent} » : fait, sans passer par Enregistrer.`; }; });
+  el.querySelectorAll('[data-prop]').forEach((a) => { a.onclick = () => { S.prop = +a.dataset.prop; drawProp(); }; });
+}
+function drawBar() {
+  const n = P.filter(dirty).length;
+  $('#save').disabled = $('#cancel').disabled = !n;
+  $('#dirty-note').textContent = n ? `${n} plugin${n > 1 ? 's' : ''} modifié${n > 1 ? 's' : ''}` : '';
+}
+function draw() { drawList(); drawDetail(); drawBar(); drawProp(); }
+$('#save').onclick = () => {
+  S.refused = null;
+  for (const p of P.filter(dirty)) {
+    const missing = p.f.some(([, v, k], i) => k === 'req' && !(i in p.draft ? p.draft[i] : v));
+    if (missing) { S.refused = p.id; S.cur = p.id; S.adding = false; break; }
+    Object.entries(p.draft).forEach(([i, v]) => { p.f[i][1] = v; }); p.draft = {};
+    if (p.todo && p.f.every(([, v, k]) => k !== 'req' || v)) p.todo = null;
+  }
+  draw();
+};
+$('#cancel').onclick = () => { P.forEach((p) => { p.draft = {}; }); S.refused = null; draw(); };
+$('#back').onclick = () => { $('#ld').classList.remove('detail-open'); };
+$('#seg-dev').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; [...$('#seg-dev').children].forEach((x) => x.setAttribute('aria-pressed', x === b)); const ph = b.dataset.v === 'phone'; $('#dev1').classList.toggle('phone', ph); $('#dev2').classList.toggle('phone', ph); $('#ld').classList.remove('detail-open'); };
+
+function drawProp() {
+  $('#seg-prop').innerHTML = PROPS.map((n, i) => `<button aria-pressed="${i === S.prop}" data-i="${i}">${n}</button>`).join('');
+  $('#seg-prop').querySelectorAll('button').forEach((b) => { b.onclick = () => { S.prop = +b.dataset.i; drawProp(); }; });
+  $('#prop-title').textContent = PROPS[S.prop];
+  const own = P.filter((p) => p.ids && p.on);
+  const box = $('#ids');
+  box.classList.toggle('hidden', !own.length);
+  box.innerHTML = '<h3>Identifiants des plateformes</h3>' + own.map((p) => {
+    const k = `${p.id}:${S.prop}`; const val = k in S.idDraft ? S.idDraft[k] : p.vals[S.prop]; const msg = S.idMsg[k];
+    return `<div class="idrow"><div><label class="flabel" for="id-${p.id}">${esc(p.ids)}</label><input class="field" id="id-${p.id}" data-k="${k}" value="${esc(val)}" aria-invalid="${msg === 'bad'}">${msg === 'bad' ? '<div class="ferr">Des chiffres uniquement.</div>' : msg === 'ok' ? '<div class="saved">Enregistré.</div>' : ''}</div><button class="btn" data-save="${k}" ${k in S.idDraft ? '' : 'disabled'}>Enregistrer</button></div>`;
+  }).join('');
+  box.querySelectorAll('input').forEach((inp) => { inp.oninput = () => { const k = inp.dataset.k; const [id, i] = k.split(':'); if (inp.value === by(id).vals[i]) delete S.idDraft[k]; else S.idDraft[k] = inp.value; delete S.idMsg[k]; box.querySelector(`[data-save="${k}"]`).disabled = !(k in S.idDraft); }; });
+  box.querySelectorAll('[data-save]').forEach((b) => { b.onclick = () => { const k = b.dataset.save; const [id, i] = k.split(':'); const p = by(id); const v = S.idDraft[k].trim();
+    if (p.digits && v && /\D/.test(v)) { S.idMsg[k] = 'bad'; drawProp(); return; }
+    p.vals[i] = v; delete S.idDraft[k]; S.idMsg[k] = 'ok';
+    if (p.id === 'airbnb-intake' && p.vals.every(Boolean)) p.todo = null;
+    draw(); }; });
+}
+
+const Q = [
+  ['Plugins qui ont déjà leur page de réglages (paiement en ligne, bons cadeaux, linge…)', [['Un lien vers leur page (recommandé)', 'Moins de changement : la page du plugin dit où sont ses réglages et y mène.'], ['Leur page déplacée dans la page du plugin', 'Tout au même endroit, mais sept pages à déplacer et leurs liens à refaire.']]],
+  ['Enregistrement', [['Un seul Enregistrer pour tous les plugins modifiés (recommandé)', "Comme aujourd'hui : on peut passer d'un plugin à l'autre, un point marque ceux qui sont modifiés."], ['Un Enregistrer par plugin', "Changer de plugin avec une saisie en cours pose la question « enregistrer ou abandonner »."]]],
+  ['Classement de la liste', [['Quatre thèmes (recommandé)', 'Canaux de vente, Paiement et assurance, Séjour, Calendrier et tarifs.'], ['Une seule liste alphabétique', 'Plus simple, mais 22 lignes sans repère.']]],
+  ['Google Vacation Rentals, par logement', [['Le code et la page du site vont dans la fiche du logement, « Publier » reste dans le plugin (recommandé)', "L'identifiant est une donnée du logement ; publier et pousser sont des actions du plugin."], ['Tout dans la fiche du logement, y compris « Publier »', 'Un seul endroit par logement, mais l\'état de la publication reste dans le plugin.']]],
+];
+$('#qs').innerHTML = Q.map(([t, opts], i) => `<fieldset><legend>${i + 1}. ${esc(t)}</legend>${opts.map(([l, s], j) => `<label class="opt"><input type="radio" name="q${i}" value="${j}" ${j === 0 ? 'checked' : ''}><span>${esc(l)}<small>${esc(s)}</small></span></label>`).join('')}</fieldset>`).join('')
+  + '<fieldset><legend>Remarque libre</legend><textarea class="field" id="note" rows="3" aria-label="Remarque libre"></textarea></fieldset>';
+function summary() {
+  const lines = Q.map(([t, opts], i) => `${i + 1}. ${t} : ${opts[+document.querySelector(`input[name=q${i}]:checked`).value][0].replace(' (recommandé)', '')}`);
+  const note = $('#note').value.trim();
+  $('#out').textContent = ['Plugins en liste et détail — mes choix', ...lines, ...(note ? [`Remarque : ${note}`] : [])].join('\n');
+}
+$('#qs').addEventListener('input', summary);
+$('#copy').onclick = async () => { summary(); try { await navigator.clipboard.writeText($('#out').textContent); $('#copied').textContent = 'Copié.'; } catch { const r = document.createRange(); r.selectNodeContents($('#out')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $('#copied').textContent = 'Sélectionné : Cmd+C pour copier.'; } };
+draw(); summary();
+</script>
+</body>
+</html>
