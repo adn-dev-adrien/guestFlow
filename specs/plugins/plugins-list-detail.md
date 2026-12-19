@@ -116,7 +116,7 @@ grouped by theme. Installing a plugin opens that place.
 | Utils | `server/src/domains/settings/utils/pluginCatalogue.js` | Returns `group`, `groupLabel`, `groupOrder`; `settingsPath` for rule 8 (the plugin's own page, or null); `setup` is `{ needed, label, missing }`; the list comes already grouped and sorted |
 | Controllers | `server/src/domains/settings/controllers/settingsSummaryController.js` | Search targets point to the plugin page |
 | Plugins | `server/src/plugins/booking-intake/`, `server/src/plugins/airbnb-intake/`, `server/src/plugins/gites-de-france-intake/`, `server/src/plugins/google-vacation-rentals/` | A route `GET`/`PUT /api/<plugin>/properties/:propertyId/identifier` reading and writing one entry of the plugin's map, with the existing validation; the catalogue's per-property recap (rule 10) |
-| Shared | `server/src/shared/pluginManifest.js` | `validateManifest` refuses a manifest whose `group` is not one of the four themes (absent: « Autres »); every consumer of the manifest, `scripts/check-plugin-versions.mjs` included, validates through it |
+| Shared | `server/src/shared/pluginManifest.js` | `validateManifest` refuses a manifest whose `group` is not one of the four themes (absent: « Autres »); the catalogue, the package build and the registry validate through it |
 
 No schema change. No change to what a plugin stores.
 
