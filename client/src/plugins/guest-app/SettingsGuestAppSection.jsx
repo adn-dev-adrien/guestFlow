@@ -1,5 +1,5 @@
 /**
- * SettingsGuestAppSection — the « Application clients » card of Paramètres › Intégrations
+ * SettingsGuestAppSection — the « Application clients » card of the plugin page (Paramètres › Plugins)
  * (specs/guest-app.md plan step 5, rule 58). It sets the address guests reach the app at; the server judges it
  * (`PUT /api/guest-app/studio/settings`, which refuses GuestFlow's own address) and its message is shown on the field.
  *
@@ -63,7 +63,6 @@ function SettingsGuestAppSection({ onDirtyChange }, ref) {
       <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
         <Stack spacing={2}>
           <Box>
-            <Typography variant="sectionHeader">Application clients</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
               L’application « Mon séjour » que les clients ouvrent avec le code QR de leur logement.
             </Typography>

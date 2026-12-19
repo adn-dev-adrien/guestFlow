@@ -6,7 +6,6 @@
   "icon": "umbrella",
   "group": "payment-insurance",
   "surfaces": [
-    "Paramètres › Plugins › Meetch",
     "La puce Meetch et ses actions sur la ligne d’assurance"
   ],
   "requires": [],

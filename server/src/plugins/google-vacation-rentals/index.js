@@ -124,10 +124,7 @@ function register(ctx) {
       };
       return next.enabled || next.hotelCode || next.slug ? next : undefined;
     },
-    describe: (entry, propertyId) => {
-      const p = effective(propertyId);
-      return p && p.enabled ? `${p.hotelCode} · /${p.slug}` : '';
-    },
+    describe: (entry) => [entry && entry.hotelCode, entry && entry.slug && `/${entry.slug}`].filter(Boolean).join(' · '),
   });
 }
 

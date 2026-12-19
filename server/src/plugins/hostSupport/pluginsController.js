@@ -348,14 +348,13 @@ function createController(model = defaultModel, deps = {}) {
   }
 
   /**
-   * specs/plugins/plugins-phase-0-foundation.md rule 25 — the state a card tells and the action it offers:
-   * an active plugin that still lacks something reads « Actif · à connecter » and offers
-   * « Configurer », the others « Réglages » when they have a place to be set up. The plugin says what
-   * it lacks (`ctx.setupStatus`); a check that throws counts as nothing missing.
+   * specs/plugins/plugins-phase-0-foundation.md rule 25 — the state a plugin page tells: an active plugin that
+   * still lacks something reads « Actif · à connecter » (« À faire »), the others « Actif ». The plugin says
+   * what it lacks (`ctx.setupStatus`); a check that throws counts as nothing missing, and a plugin with no
+   * place to be set up (`PLUGIN_SETTINGS_PLACES`) never asks for anything.
    */
   function setupView(id, state) {
-    const path = PLUGIN_SETTINGS_PLACES[id] || null;
-    if (state !== 'active') return { needed: false, label: null, path, action: null };
+    if (state !== 'active') return { needed: false, label: null };
     const record = reg.get(id);
     let missing = null;
     if (record && record.setupStatus) {
@@ -365,8 +364,8 @@ function createController(model = defaultModel, deps = {}) {
         missing = null;
       }
     }
-    if (missing && path) return { needed: true, label: `Actif · ${missing}`, missing, path, action: 'Configurer' };
-    return { needed: false, label: 'Actif', path, action: path ? 'Réglages' : null };
+    if (missing && PLUGIN_SETTINGS_PLACES[id]) return { needed: true, label: `Actif · ${missing}`, missing };
+    return { needed: false, label: 'Actif' };
   }
 
   // Rule 10 — one line per property for a live plugin that ties a property to a platform; null for the others.

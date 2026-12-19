@@ -61,9 +61,10 @@ grouped by theme. Installing a plugin opens that place.
 7. **« À faire »** — shown only while `setup.needed`: the server's label of what is missing, at the top of the page.
 8. **« Réglages »** — the plugin's contributions to the slot `settings.integrations`, in their `order`, drawn as
    they are today. A plugin whose settings live on a page of their own (online payment, gift vouchers, linen,
-   promo codes, accounting plan, school holidays, tariff recipes) shows a link « Ouvrir les réglages » to that
-   page instead. A plugin with neither shows no « Réglages » block.
-9. **« Où le retrouver »** — the manifest's `surfaces`, as a list. A surface that names a route is a link.
+   promo codes, accounting plan, school holidays, tariff recipes, hourly resources) shows a link « Ouvrir les
+   réglages » to that page; one that also contributes sections (hourly resources: outside-stay VAT, ignition
+   reminder) shows them and the link beneath. A plugin with neither shows no « Réglages » block.
+9. **« Où le retrouver »** — the manifest's `surfaces`, as a list. A surface that names a route is a link. None names the plugin's own page; the four platform plugins say « Fiche du logement › Plateformes & iCal ». A plugin left with no surface shows no block.
 10. **« Logements rattachés »** — for a plugin that holds a per-property identifier (rule 16): one line per
     property with the identifier, or « non renseigné », and a link to that property's tab « Plateformes & iCal ».
     Read-only.
@@ -76,7 +77,7 @@ grouped by theme. Installing a plugin opens that place.
 
 13. **One Save for the page.** The action bar's Save writes every plugin page that holds a draft, in the list
     order, and stops on the first refusal, which opens its plugin page. Cancel drops every draft. Opening another
-    plugin keeps the draft of the one left. Leaving the Plugins page with a draft asks, as every settings page does.
+    plugin keeps the draft of the one left. Leaving the Plugins page with a draft asks, as every settings page does; moving inside it (a line of the list, the browser « Retour » between the list and a plugin, or between two plugins) never asks (`staysWithin` of `useDirtyFormGuard`).
 14. **An action applied at once says so.** Buttons that act without Save (connect or disconnect Google, create or
     regenerate a secret, test a mailbox, push to Google, the switch « Actif ») are unchanged; a section whose
     every control acts at once carries the caption « Appliqué immédiatement ».
@@ -85,7 +86,7 @@ grouped by theme. Installing a plugin opens that place.
 
 15. **« Ajouter un plugin »** (button above the list) opens `/parametres/plugins/ajouter`: the available plugins as
     the current cards, with the search. « Installer » then opens the page of the installed plugin, where « À
-    faire » says what is left. The button and that route exist only where the administrator manages the plugins
+    faire » says what is left — also when the install reloads the application or restarts the server (the reload goes to that page). The button and that route exist only where the administrator manages the plugins
     (`user.pluginsManageable`); on a managed space the list and the plugin pages remain, without the switch, the
     ⋯ menu, the update chip or « Ajouter un plugin ».
 
@@ -95,7 +96,7 @@ grouped by theme. Installing a plugin opens that place.
     Booking establishment number (`booking-intake`), Airbnb listing (`airbnb-intake`), Gîtes de France gîte
     (`gites-de-france-intake`), Google code and website page (`google-vacation-rentals`). Each field is drawn by
     its plugin through the new slot `property.platforms`, is absent while its plugin is inactive, and saves on its
-    own row like the iCal address of the same tab. The block is absent when no plugin contributes.
+    own row like the iCal address of the same tab (« Enregistrer » while the text differs, a toast on success, the refusal under the field; the label is always shown above the box). The block is absent when no plugin contributes.
 17. **They leave the plugin's settings card**, replaced by rule 10. The storage does not move: each plugin keeps
     its map in its own settings and its own validation.
 18. **Google Vacation Rentals keeps its switch « Publier sur Google »**, the push and its state on the plugin
@@ -113,10 +114,10 @@ grouped by theme. Installing a plugin opens that place.
 | Layer | File | Responsibility |
 |---|---|---|
 | Plugins | `server/src/plugins/*/manifest.json` (22) | `group` field; `surfaces` wording without « Paramètres › Intégrations » |
-| Utils | `server/src/domains/settings/utils/pluginCatalogue.js` | Returns `group`, `groupLabel`, `groupOrder`; `setup.path` is `/parametres/plugins/<id>` or the plugin's own page; `settingsPath` for rule 8; the list comes already grouped and sorted |
+| Utils | `server/src/domains/settings/utils/pluginCatalogue.js` | Returns `group`, `groupLabel`, `groupOrder`; `settingsPath` for rule 8 (the plugin's own page, or null); `setup` is `{ needed, label, missing }`; the list comes already grouped and sorted |
 | Controllers | `server/src/domains/settings/controllers/settingsSummaryController.js` | Search targets point to the plugin page |
 | Plugins | `server/src/plugins/booking-intake/`, `server/src/plugins/airbnb-intake/`, `server/src/plugins/gites-de-france-intake/`, `server/src/plugins/google-vacation-rentals/` | A route `GET`/`PUT /api/<plugin>/properties/:propertyId/identifier` reading and writing one entry of the plugin's map, with the existing validation; the catalogue's per-property recap (rule 10) |
-| Scripts | `scripts/check-plugin-versions.mjs` | Refuses a manifest whose `group` is not one of the four |
+| Shared | `server/src/shared/pluginManifest.js` | `validateManifest` refuses a manifest whose `group` is not one of the four themes (absent: « Autres »); the catalogue, the package build and the registry validate through it |
 
 No schema change. No change to what a plugin stores.
 
@@ -135,7 +136,9 @@ No schema change. No change to what a plugin stores.
 | SDK | `client/src/plugins/sdk/PropertyIdentifierInput.jsx` (new) | The identifier field of the property sheet, saved on its own row |
 | Plugins | `client/src/plugins/booking-intake/PropertyIdentifierField.jsx`, `client/src/plugins/airbnb-intake/PropertyIdentifierField.jsx`, `client/src/plugins/gites-de-france-intake/PropertyIdentifierField.jsx`, `client/src/plugins/google-vacation-rentals/PropertyIdentifierField.jsx` (new) | One field each, contributed to `property.platforms`; the map leaves their settings card |
 | Constants | `client/src/constants/settingsMenu.js`, `client/src/constants/roles.js` | One entry « Plugins »; route condition per rule 19 |
-| App | `client/src/App.jsx` | Routes `/parametres/plugins`, `/parametres/plugins/ajouter`, `/parametres/plugins/:pluginId`; redirect of `/settings/integrations` |
+| App | `client/src/App.jsx` | One route `/parametres/plugins/:pluginId?` for the list, `ajouter` and a plugin (« ajouter » refused on a managed space); redirect of `/settings/integrations` |
+| Components | `client/src/components/ErrorBoundary.jsx` | The route boundary remounts the page on every address except inside `/parametres/plugins`, so a draft survives from one plugin to the next |
+| Hooks | `client/src/hooks/useDirtyFormGuard.js`, `client/src/hooks/useSettingsForm.js` | `staysWithin`: moves inside the Plugins page never ask |
 | Services | `client/src/services/pluginsApi.js` | The identifier routes |
 
 Reused as they are: `PageActionBar`, `SettingsFormPage`, `TabDot`, `Contribution`, `useSlot`, `ConfirmDialog`,
@@ -165,8 +168,8 @@ Follows `DESIGN.md`. Summary and interactive mock-up: `docs/specs/2026-12-19-plu
 
 ## 7. Test plan
 
-- **Server** (`server/src/tests/plugins-list-themes.unit.test.js`, `server/src/tests/plugin-property-identifiers.unit.test.js`, and the host tests updated for the new paths):
-  the four themes and their order, every shipped manifest names one, the sort, `setup.path` and `settingsPath`, the managed
+- **Server** (`server/src/tests/plugins-list-themes.unit.test.js`, `server/src/tests/plugin-property-identifiers.unit.test.js`, `server/src/tests/plugin-manifest-group.unit.test.js`, `server/src/tests/plugin-surfaces-wording.unit.test.js`, and the host tests updated for the new paths):
+  the four themes and their order, every shipped manifest names one, the sort, `settingsPath`, the managed
   answer's shape, the badge and its priority; the identifier routes (read, write, refusal, empty entry removes) for the plugins.
 - **Client** (Vitest):
   - `client/src/pages/__tests__/PluginsPage.test.jsx` (list, install, switch, refusal, uninstall, search, unknown id, managed space);
@@ -174,6 +177,7 @@ Follows `DESIGN.md`. Summary and interactive mock-up: `docs/specs/2026-12-19-plu
   - `client/src/plugins/neat/__tests__/PluginsPage.neat-save.test.jsx` (the Neat page through the bar);
   - `client/src/components/__tests__/PluginDetail.lifecycle.test.jsx` (switch, blockers, dependencies, uninstall and erasure);
   - `client/src/pages/__tests__/PluginsPage.registry.test.jsx` and its siblings (updates, rollback, restart wait, stale confirmation, to-configure);
+  - `client/src/__tests__/App.plugins-routes-one-page.test.jsx` (a draft survives the three routes), `client/src/hooks/__tests__/useDirtyFormGuard.stays-within.test.jsx`, `client/src/components/__tests__/PluginDetail.settings-shown.test.jsx` (no contributed section hidden), `client/src/pages/__tests__/PluginsPage.install-landing.test.jsx`, `client/src/pages/__tests__/PluginsPage.phone-list.test.jsx`;
   - `client/src/pages/settings/__tests__/IntegrationsRedirect.test.jsx` (the three old forms and the bare address);
   - `client/src/plugins/sdk/__tests__/PropertyIdentifierInput.test.jsx`, `client/src/plugins/booking-intake/__tests__/PropertyIdentifierField.test.jsx`, `client/src/components/property/__tests__/PropertyPlatformsTab.identifiers.test.jsx` (the property sheet block, absent without a contributing plugin);
   - roles, settings menu, App route and settings-home search tests updated.
@@ -184,10 +188,10 @@ Follows `DESIGN.md`. Summary and interactive mock-up: `docs/specs/2026-12-19-plu
 
 - The managed list carries no `state` (the hidden-surface guard forbids the word): a plugin with none reads as active.
 - The server answers a `badge` (`{ tone, label }`, one state at a time: « Erreur », « À configurer », « Désactivé », « Mise à jour ») which the list and the page draw.
-- Surfaces of the manifests now read « Paramètres › Plugins › X »; the changelog history of each manifest is untouched.
+- Surfaces of the manifests no longer name the plugin's own page; the changelog history of each manifest is untouched.
 - `ctx.propertyIdentifier` is declared last in each plugin's `register`, so the plugin's own mount stays its first.
 - Other plugin cards (Neat, Meetch, website, Google Agenda, gate access, weather, guest app, domain privatization) still draw their own title under the page's header: to look at in a browser.
-- Rule 12 (Google Vacation Rentals): a `properties` PUT from the plugin page may overwrite a code or slug edited in another tab (accepted).
+- Rule 18 (Google Vacation Rentals): a `properties` PUT from the plugin page may overwrite a code or slug edited in another tab (accepted).
 
 ## 8. Out of scope
 

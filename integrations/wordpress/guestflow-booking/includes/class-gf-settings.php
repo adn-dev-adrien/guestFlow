@@ -448,7 +448,7 @@ final class GF_Settings
                             <input name="<?php echo esc_attr(GF_BOOKING_OPTION); ?>[api_base_url]" id="gf_api_base_url" type="url"
                                    class="regular-text" placeholder="https://guestflow.example.com"
                                    value="<?php echo esc_attr($o['api_base_url']); ?>" />
-                            <p class="description"><?php echo esc_html__("Dans GuestFlow : Paramètres › Intégrations › Site internet.", 'guestflow-booking'); ?></p>
+                            <p class="description"><?php echo esc_html__("Dans GuestFlow : Paramètres › Plugins › Réservation depuis le site.", 'guestflow-booking'); ?></p>
                         </td>
                     </tr>
                     <tr>
@@ -461,7 +461,7 @@ final class GF_Settings
                                 <input name="<?php echo esc_attr(GF_BOOKING_OPTION); ?>[api_key]" id="gf_api_key" type="password"
                                        class="regular-text" autocomplete="off"
                                        placeholder="<?php echo $has_key ? esc_attr('••••••••  (' . esc_html__('inchangée', 'guestflow-booking') . ')') : ''; ?>" />
-                                <p class="description"><?php echo esc_html__("Dans GuestFlow : Paramètres › Intégrations › Site internet. Vide : la clé actuelle est conservée.", 'guestflow-booking'); ?></p>
+                                <p class="description"><?php echo esc_html__("Dans GuestFlow : Paramètres › Plugins › Réservation depuis le site. Vide : la clé actuelle est conservée.", 'guestflow-booking'); ?></p>
                             <?php endif; ?>
                         </td>
                     </tr>

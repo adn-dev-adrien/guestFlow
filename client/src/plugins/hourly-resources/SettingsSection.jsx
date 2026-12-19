@@ -1,5 +1,5 @@
 /**
- * SettingsSection — the « Ressources à l'heure » card of Paramètres › Intégrations
+ * SettingsSection — the « Ressources à l'heure » card of the plugin page (Paramètres › Plugins)
  * (specs/resources/resource-ignition-and-session-push.md rule 15): the evening time the ignition push leaves when a resource
  * must be lit before 08:00 the next morning. The VAT rate of a sale outside a stay is typed on the catalogue, not here
  * (specs/settings/settings-fewer-fields.md rule 18).
@@ -11,7 +11,7 @@
  *   save()   writes the draft;  reset()  drops it
  */
 import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react';
-import { Card, CardContent, Typography } from '@mui/material';
+import { Card, CardContent } from '@mui/material';
 import { api, TimeField } from '../sdk';
 
 const PLUGIN = 'hourly-resources';
@@ -53,7 +53,6 @@ function SettingsSection({ onDirtyChange }, ref) {
   return (
     <Card variant="outlined" sx={{ bgcolor: 'background.paper', mb: 3 }}>
       <CardContent sx={{ p: { xs: 2, sm: 3 }, display: 'grid', gap: 1.5 }}>
-        <Typography variant="h6">Ressources à l'heure</Typography>
         <TimeField
           label="Heure du rappel d’allumage la veille"
           value={draft.ignitionReminderTime}

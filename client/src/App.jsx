@@ -817,9 +817,11 @@ function AppShell() {
           <Route path="/parametres/options-ressources" element={<OptionsResourcesPage />} />
           <Route path="/parametres/conditions-generales" element={<TermsSettingsPage />} />
           {/* specs/plugins/plugins-list-detail.md rules 1, 15, 19 — the list and the plugin pages stay where the operator manages the plugins; « Ajouter un plugin » does not. */}
-          <Route path="/parametres/plugins" element={canSeeRoute(user, '/parametres/plugins') ? <PluginsPage /> : <NotFoundPage />} />
-          <Route path="/parametres/plugins/ajouter" element={canSeeRoute(user, '/parametres/plugins/ajouter') ? <PluginsPage /> : <NotFoundPage />} />
-          <Route path="/parametres/plugins/:pluginId" element={canSeeRoute(user, '/parametres/plugins') ? <PluginsPage /> : <NotFoundPage />} />
+          {/* One route for the three addresses: the page, and the drafts and search it holds, stay mounted from one to the next. */}
+          <Route
+            path="/parametres/plugins/:pluginId?"
+            element={canSeeRoute(user, location.pathname === '/parametres/plugins/ajouter' ? '/parametres/plugins/ajouter' : '/parametres/plugins') ? <PluginsPage /> : <NotFoundPage />}
+          />
           {/* specs/hosting/hosting-h2-account-security.md rules 13, 15, 17 — managed instances only. */}
           <Route path="/parametres/acces-support" element={canSeeRoute(user, '/parametres/acces-support') ? <SupportAccessPage /> : <Navigate to="/" replace />} />
           {/* The pre-auth pages, reached with a session (a reset that logged in): home. */}

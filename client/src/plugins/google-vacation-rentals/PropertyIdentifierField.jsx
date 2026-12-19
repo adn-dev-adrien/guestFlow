@@ -39,6 +39,8 @@ export default function PropertyIdentifierField({ propertyId, canManage = true }
     }
   };
 
+  const onEnter = (e) => { if (e.key === 'Enter' && dirty && !busy && !codeError) save(); };
+
   return (
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'flex-start' } }}>
       <TextField
@@ -48,7 +50,10 @@ export default function PropertyIdentifierField({ propertyId, canManage = true }
         onChange={(e) => { setDraft((d) => ({ ...d, hotelCode: e.target.value.trim() })); setError(''); }}
         error={Boolean(codeError || error)}
         helperText={codeError || error || ' '}
+        onKeyDown={onEnter}
         disabled={!canManage || busy}
+        // shrink: the label stays above the box, like its neighbours in the property sheet
+        slotProps={{ inputLabel: { shrink: true } }}
         fullWidth
       />
       <TextField
@@ -57,7 +62,10 @@ export default function PropertyIdentifierField({ propertyId, canManage = true }
         value={draft.slug}
         onChange={(e) => { setDraft((d) => ({ ...d, slug: e.target.value.trim() })); setError(''); }}
         helperText=" "
+        onKeyDown={onEnter}
         disabled={!canManage || busy}
+        // shrink: the label stays above the box, like its neighbours in the property sheet
+        slotProps={{ inputLabel: { shrink: true } }}
         fullWidth
       />
       {dirty && (

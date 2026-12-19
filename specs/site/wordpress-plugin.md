@@ -467,7 +467,7 @@ respects its container width.
 
 - Fields: API base URL, API key (masked, "Modifier" toggle), cache TTL, availability cache TTL, default
   property. "Test connection" button + result chip (success/auth error/unreachable). French labels.
-- Since 2026-10-18 (rule 14): URL and key point to « Paramètres › Intégrations › Site internet » in
+- Since 2026-10-18 (rule 14): URL and key point to « Paramètres › Plugins › Réservation depuis le site » (Intégrations until 2026-12-19) in
   GuestFlow; « Logement par défaut » is a select by name; the two pages are pickers (*Automatique :
   « Réserver »*, every published page, « Créer la page »); proxies and cache TTLs sit under a closed
   « Réglages avancés »; the test runs on arrival and says « Module … inactif dans GuestFlow. » when the

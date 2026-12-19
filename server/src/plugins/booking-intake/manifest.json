@@ -6,7 +6,7 @@
   "icon": "bookmark",
   "group": "sales-channels",
   "surfaces": [
-    "Paramètres › Plugins › Saisie Booking",
+    "Fiche du logement › Plateformes & iCal",
     "Le bandeau en haut de la fiche",
     "Une alerte du tableau de bord"
   ],

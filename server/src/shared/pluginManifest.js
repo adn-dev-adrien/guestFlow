@@ -28,7 +28,7 @@ function validateManifest(manifest) {
   if (!isVersion(m.version)) errors.push('Version absente ou invalide (x.y.z).');
   if (typeof m.description !== 'string') errors.push('Description absente.');
   if (typeof m.icon !== 'string') errors.push('Icône absente.');
-  if (m.group !== undefined && !isText(m.group)) errors.push('Thème invalide.');
+  if (m.group !== undefined && !PLUGIN_GROUPS.some((g) => g.id === m.group)) errors.push('Thème invalide.');
   if (!Array.isArray(m.surfaces) || m.surfaces.some((s) => !isText(s))) errors.push('Surfaces invalides.');
   if (!Array.isArray(m.requires) || m.requires.some((r) => !r || !ID_RE.test(String(r.id)) || !isRange(r.range))) {
     errors.push('Dépendances invalides.');

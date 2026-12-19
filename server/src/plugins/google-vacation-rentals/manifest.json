@@ -6,7 +6,7 @@
   "icon": "travel-explore",
   "group": "sales-channels",
   "surfaces": [
-    "Paramètres › Plugins › Google Vacation Rentals"
+    "Fiche du logement › Plateformes & iCal"
   ],
   "requires": [
     {

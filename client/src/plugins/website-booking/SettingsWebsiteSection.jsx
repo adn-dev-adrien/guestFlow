@@ -1,5 +1,5 @@
 /**
- * SettingsWebsiteSection — the « Site internet (WordPress) » card of Paramètres › Intégrations
+ * SettingsWebsiteSection — the « Site internet (WordPress) » card of the plugin page (Paramètres › Plugins)
  * (specs/plugins-phase-2-hosts.md rules 30-31): the two values the WordPress plugin is given — the
  * address of this GuestFlow and the API key — to copy, and « Régénérer la clé ». No draft: nothing
  * here waits for the page's Save.

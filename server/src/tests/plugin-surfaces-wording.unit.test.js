@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { skipWithout, skipWithoutAnyPlugin } = require('../plugins/sdk/testing');
+const { skipWithoutAnyPlugin } = require('../plugins/sdk/testing');
 
 const PLUGINS = path.join(__dirname, '..', 'plugins');
 const manifests = fs.readdirSync(PLUGINS)
@@ -17,7 +17,13 @@ test('plugins-phase-0-foundation rule 2 — no surface says « Réglages › » 
   assert.deepEqual(wrong, []);
 });
 
-test('plugins-phase-0-foundation rule 2 — domain-privatization points at Paramètres › Plugins', { skip: skipWithout(['domain-privatization']) }, () => {
-  const manifest = manifests.find((m) => m.id === 'domain-privatization');
-  assert.ok(manifest.surfaces.includes('Paramètres › Plugins › Privatisation du domaine'));
+const PROPERTY_TAB = 'Fiche du logement › Plateformes & iCal';
+
+test('plugins-list-detail rule 9 — no surface names the plugin\'s own page; the four platform plugins name the property sheet tab', { skip: skipWithoutAnyPlugin() }, () => {
+  const own = manifests.flatMap((m) => (m.surfaces || []).filter((s) => /^Paramètres › Plugins ›/.test(s)).map((s) => `${m.id}: ${s}`));
+  assert.deepEqual(own, []);
+  ['booking-intake', 'airbnb-intake', 'gites-de-france-intake', 'google-vacation-rentals'].forEach((id) => {
+    const m = manifests.find((x) => x.id === id);
+    if (m) assert.ok(m.surfaces.includes(PROPERTY_TAB), id);
+  });
 });

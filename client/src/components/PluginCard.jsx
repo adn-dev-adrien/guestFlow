@@ -109,7 +109,7 @@ export default function PluginCard({ plugin, busy = false, error = null, onActio
           {error}
         </Typography>
       )}
-      <Collapse in={open} unmountOnExit>
+      <Collapse in={open && plugin.surfaces.length > 0} unmountOnExit>
         <Box sx={{ px: 2, pb: 2, pt: 1, borderTop: 1, borderColor: 'divider', borderTopStyle: 'dashed' }}>
           <Typography variant="body2" sx={{ fontWeight: 700 }}>Ce qu’il ajoute</Typography>
           <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5 }}>
