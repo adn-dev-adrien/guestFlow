@@ -3,12 +3,12 @@
  * because lines were added, asks the operator where the extra goes: « Ajouter au complément » routes the added lines
  * to the arrival complement (« Forcer en complément »), « Ajouter au solde » saves as today.
  */
+const { toCents } = require('../../../shared/money');
 const { matchStoredCustomLines } = require('./storedCustomLines');
 const { isPricedCustomLine } = require('../../pricing/utils/pricing/storedLines');
 
 const CHOICES = Object.freeze(['complement', 'balance']);
 
-const toCents = (euros) => Math.round(Number(euros || 0) * 100);
 
 /** Marks every posted line that has no stored counterpart `inComplement: 1`; mutates the lines in place. */
 function routeAddedLinesToComplement({ options, resources, customOptions }, routing) {

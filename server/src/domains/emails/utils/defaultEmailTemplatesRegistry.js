@@ -1090,6 +1090,7 @@ const DEFAULT_TEMPLATES = Object.freeze([
     body:      withBankTransfer(COMPLEMENT_REQUEST_BODY, 'fr'),
     subjectEn: 'Extra amount for your stay at {{propertyWithArticle}}',
     bodyEn:    withBankTransfer(COMPLEMENT_REQUEST_BODY_EN, 'en'),
+    anchor:    'complementRequest', // never 'start': a rollback's date-driven queue would offer this row for every arriving stay
     dayOffset: 0,          // sentinel — action-triggered (host « Envoyer la demande de complément »)
     sendMode:  'manual',   // a request for money is never sent by a cron
     enabled:   true,
