@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/ux-study` |
 | **Created** | 2026-12-19 |
 | **Author** | Adrien |
