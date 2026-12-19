@@ -1,7 +1,7 @@
 // specs/gift-vouchers/gift-voucher-campaigns.md rule 35 — the planning card of an outside booking is the preparation ticket: the badge of what was paid in advance and every option to prepare,
 // both read from the server's `badges` and `options`.
 import React from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import PlanningResourceCard from '../PlanningResourceCard';
@@ -33,13 +33,13 @@ const renderCard = (item, onOpenReservation = vi.fn(), ...none) => render(
 test('the badge and every option to prepare are shown under the client', () => {
   renderCard(BOOKING);
   expect(screen.getByText('Bon cadeau')).toBeInTheDocument();
-  const list = screen.getByRole('list', { name: 'À préparer' });
-  expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['2 × Thé', 'Peignoir']);
+  fireEvent.click(screen.getByRole('button', { expanded: false }));
+  expect(screen.getByText('2 × Thé, Peignoir')).toBeInTheDocument();
 });
 
 test('a booking with no badge and no option draws neither', () => {
   renderCard({ ...BOOKING, badges: [], options: [] });
-  expect(screen.queryByRole('list', { name: 'À préparer' })).toBeNull();
+  expect(screen.queryByText('Options')).toBeNull();
   expect(screen.queryByText('Bon cadeau')).toBeNull();
 });
 

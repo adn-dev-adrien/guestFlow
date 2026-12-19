@@ -97,7 +97,7 @@ describe('ROUTE_ROLES + canSeeRoute', () => {
     const visible = Object.keys(ROUTE_ROLES).filter((p) => canSeeRoute(reception, p));
     expect(visible.sort()).toEqual(['/', '/mon-compte', '/planning']);
     // Never the finance / clients / settings surfaces.
-    for (const path of ['/finance', '/clients', '/comptabilite', '/settings', '/devis', '/emails', '/calendar']) {
+    for (const path of ['/finance', '/clients', '/comptabilite', '/settings', '/devis', '/emails', '/reservations/upcoming']) {
       expect(canSeeRoute(reception, path)).toBe(false);
     }
   });
@@ -129,12 +129,12 @@ describe('canSeeAnyRoute', () => {
   });
 
   test('returns false when no path is visible', () => {
-    // Calendar group: accountant has no visible child → parent hides.
-    expect(canSeeAnyRoute(accountant, ['/calendar', '/resource-planning'])).toBe(false);
+    // Accountant has no visible child → parent hides.
+    expect(canSeeAnyRoute(accountant, ['/devis', '/resource-planning'])).toBe(false);
   });
 
   test('admin sees the full group', () => {
-    expect(canSeeAnyRoute(admin, ['/calendar', '/resource-planning'])).toBe(true);
+    expect(canSeeAnyRoute(admin, ['/devis', '/resource-planning'])).toBe(true);
   });
 });
 

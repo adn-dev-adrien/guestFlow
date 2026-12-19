@@ -1,0 +1,1 @@
+- Les séances et les démarrages du planning reprennent la ligne commune du planning.

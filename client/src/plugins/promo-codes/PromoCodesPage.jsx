@@ -124,7 +124,7 @@ export default function PromoCodesPage() {
         onClose={() => setEditing(undefined)}
         onSaved={() => { setEditing(undefined); load(); }}
       />
-      <PromoCodeUsesDialog open={Boolean(usesOf)} code={usesOf} onClose={() => setUsesOf(null)} />
+      <PromoCodeUsesDialog open={Boolean(usesOf)} code={usesOf} onClose={() => setUsesOf(null)} onReleased={load} />
       <ConfirmDialog
         open={Boolean(removing)}
         onClose={() => setRemoving(null)}

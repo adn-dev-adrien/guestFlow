@@ -34,6 +34,7 @@ function buildModel(database) {
       COALESCE(cli.firstName, '') AS firstName,
       COALESCE(cli.lastName,  '') AS lastName,
       res.icalOriginalSummary AS icalOriginalSummary,
+      res.propertyId AS propertyId,
       COALESCE(prop.name, '') AS propertyName,
       COALESCE(res.adults, 0)   AS adults,
       COALESCE(res.children, 0) AS children,
@@ -93,14 +94,15 @@ function buildModel(database) {
   return {
     /**
      * Returns `{ 'YYYY-MM-DD': { items: [...] } }` for every option card whose occurrence date
-     * falls in `[from, to]`. Empty object when nothing contributes.
+     * falls in `[from, to]` (of one property when `propertyId` is given). Empty object when nothing contributes.
      */
-    cardsInRange({ from, to } = {}) {
+    cardsInRange({ from, to, propertyId } = {}) {
       const lo = String(from || '');
       const hi = String(to || '');
       const rows = stmt.all();
       const result = {};
       for (const r of rows) {
+        if (propertyId && r.propertyId !== propertyId) continue;
         const name = `${r.firstName || ''} ${r.lastName || ''}`.trim();
         const clientName = name || (r.icalOriginalSummary && String(r.icalOriginalSummary).trim()) || `Réservation #${r.reservationId}`;
         for (const occ of parseOccurrences(r.cardOccurrences)) {

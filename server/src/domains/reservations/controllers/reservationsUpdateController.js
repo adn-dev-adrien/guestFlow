@@ -5,6 +5,7 @@
  */
 const financePort = require('../ports/finance');
 const paymentsPort = require('../ports/payments');
+const balanceRaiseChoices = require('../utils/balanceRaiseChoice');
 const { localNow } = require('../../../shared/localDate');
 const { settleTaxFall } = require('../../pricing/utils/touristTaxFallBooking');
 const db = require('../../../database');
@@ -137,7 +138,7 @@ async function update(req, res) {
     const open = openPaymentLinks(id);
     let stale = [];
     if (open.length > 0) {
-      const preview = performUpdate(id, req.body, { unlockPast, dryRun: true });
+      const preview = performUpdate(id, req.body, { unlockPast, dryRun: true, askBalanceRaise: true });
       if (preview.status !== 200) return res.status(preview.status).json(preview.body);
       stale = financePort.staleLinks(open, preview.row);
       const paidLink = await financePort.findPaidStaleLink(stale, paymentsPort.activePaymentProvider());
@@ -152,7 +153,7 @@ async function update(req, res) {
     if (staleAfterAwait) return res.status(staleAfterAwait.status).json(staleAfterAwait.body);
     const linesBefore = require('../models/extraSalesModel').lineIds(id);
     const rowBefore = model.getRow(id);
-    const result = performUpdate(id, req.body, { unlockPast });
+    const result = performUpdate(id, req.body, { unlockPast, askBalanceRaise: true });
     // Loop t1 D-2 — a line the operator added on the fiche is stamped as it is written (its sale date is today, never the booking's at the next boot);
     // loop t2 D2-1 — a line the stay already held keeps the booking's date.
     // Loop t3 T3-4 — …and where the save put its money (`rowBefore`: the buckets it started from).
@@ -209,19 +210,19 @@ const DRY_RUN = Symbol('dry-run');
 // `arrivalTimeChange` (specs/guest-app/guest-app-arrival-time.md rules 8, 14): the guest's change of arrival hour (`utils/arrivalTimeChange.js`) — the one gesture
 // that keeps the `early_check_in` line it sells and, on a stay whose hour has passed unvalidated, may still move `checkInTime` (later only: the module judges it).
 function performUpdate(reservationId, body, {
-  unlockPast = false, dryRun = false, sale = null, saleBase = null, unpaidLine = false, now = null, atArrival = false, equipmentBefore = null, arrivalTimeChange = false,
+  unlockPast = false, dryRun = false, sale = null, saleBase = null, unpaidLine = false, now = null, atArrival = false, equipmentBefore = null, arrivalTimeChange = false, askBalanceRaise = false,
 } = {}) {
   return stayClockModel.withNow(now, () => performUpdateNow(reservationId, body, {
-    unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange,
+    unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise,
   }));
 }
 function performUpdateNow(reservationId, body, {
-  unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange,
+  unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise,
 }) {
   const res = createResultRecorder();
   if (!dryRun) {
     applyUpdate({ body, params: { id: reservationId } }, res, Boolean(unlockPast), {
-      sale: sale || null, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange,
+      sale: sale || null, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise,
     });
     const result = res.result();
     // specs/payments/payment-link-lifecycle.md rule 32 — every save path (fiche, SAS, plugins, platform intakes): a stay
@@ -236,7 +237,7 @@ function performUpdateNow(reservationId, body, {
   try {
     db.transaction(() => {
       applyUpdate({ body: structuredClone(body), params: { id: reservationId } }, res, Boolean(unlockPast), {
-        silent: true, sale: sale || null, saleBase, atArrival, equipmentBefore, arrivalTimeChange,
+        silent: true, sale: sale || null, saleBase, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise,
       });
       preview = {
         ...res.result(),
@@ -257,7 +258,7 @@ const ARRIVAL_LINE_RENAME_MESSAGE = 'Une prestation ne peut plus être renommée
 const ARRIVAL_EXTRAS_FROZEN_MESSAGE = 'Une prestation vendue à l\'arrivée ne peut être ni retirée ni réduite.';
 const MID_STAY_EXTRAS_CLOSED_MESSAGE = 'Complément de fin de séjour déjà encaissé : décocher « payé » d’abord.';
 function applyUpdate(req, res, pastUnlocked, {
-  silent = false, sale = null, saleBase = null, unpaidLine = false, atArrival = false, equipmentBefore = null, arrivalTimeChange = false,
+  silent = false, sale = null, saleBase = null, unpaidLine = false, atArrival = false, equipmentBefore = null, arrivalTimeChange = false, askBalanceRaise = false,
 } = {}) {
   const storedBefore = model.getRow(Number(req.params.id));
   // specs/tech/reservations-backend-mvc.md rule 26 reading (audit R44-C-L3) — a stay that does not exist is refused before any
@@ -450,6 +451,13 @@ function applyUpdate(req, res, pastUnlocked, {
   // fiche sent back: a stored discount is cleared at the save, never a refusal. A value typed for a platform sale is still refused by the engine.
   const stayDiscountClearedForPlatform = saleChannel(req.body.platform).platformSale && !hasStayDiscountFields(req.body)
     && Boolean(stayDiscountOf(storedPaymentForQuote));
+  const balanceRaiseChoice = balanceRaiseChoices.CHOICES.includes(req.body.balanceRaiseChoice) ? req.body.balanceRaiseChoice : null;
+  if (balanceRaiseChoice === 'complement' && existingReservation) {
+    balanceRaiseChoices.routeAddedLinesToComplement(
+      { options: reservationOptions, resources: reservationResources, customOptions: reservationCustomOptions },
+      model.getStoredRouting(id),
+    );
+  }
   const engineInput = {
     db,
     propertyId: Number(propertyId),
@@ -587,6 +595,19 @@ function applyUpdate(req, res, pastUnlocked, {
     quote = withoutUnstoredAutoLines(pinSaleDelta(quote, storedPaymentForQuote, saleBase, { owedCents }), model.listCarriedOptionIds(id), arrivalTimeChange && arrivalTimeChange.keepEarly ? ['early_check_in'] : []);
   }
   const stayPinned = !keepPricing && Boolean(saleBase);
+  // Complement-request spec rule 7 — the raise of an already requested balance is the operator's to place, once: asked by the fiche's own save only.
+  if (askBalanceRaise && existingReservation && !balanceRaiseChoice && !saleBase && !pastReservationLocked) {
+    const plan = paymentsPort.installmentPlanFor(id);
+    const raise = balanceRaiseChoices.balanceRaiseQuestion({
+      stored: storedPaymentForQuote, quote, links: paymentsPort.listLinksForStay(id), plan: plan && (plan.installments || []).length > 0 ? plan : null,
+    });
+    if (raise) {
+      return res.status(409).json({
+        error: `Le solde de ${formatEurosFr(raise.balanceCents / 100)} est déjà demandé. Ces options ajoutent ${formatEurosFr(raise.addedCents / 100)}.`,
+        code: 'BALANCE_RAISE_CHOICE', balanceCents: raise.balanceCents, addedCents: raise.addedCents,
+      });
+    }
+  }
   // specs/payments/direct-installments.md rule 62 — a hand-set complement can never carry a closed plan's rest. Judged on the quote the save stores (after the pin): a save that moves no money cannot trip it.
   if (existingReservation) {
     const planTarget = Math.max(0, Math.round(Number(quote.preArrivalAmount || 0) * 100) - require('../../pricing/utils/installmentPlan').collectedDepositCents(storedPaymentForQuote));

@@ -197,10 +197,10 @@ const clientGroups = {
   ],
   planning: [
     `${C}/pages/{CalendarPage,PlanningPage}.jsx`,
-    `${C}/components/{Calendar*,Planning*,Month{Day,Jump,Year}*,Day*,InfiniteMonthScroller,MiniPlanningStrip,SlotPickerGrid,OccurrenceGrid,FoldedDayList,UpcomingEventsList,DepartureMiniRow,OptionDayCard,IcalExportCard,IcalCancellationAlert,IcalDateDriftAlert,PeriodSelector,RelativeDayField,TimeField}.jsx`,
+    `${C}/components/{Calendar*,Month{Day,Jump,Year}*,InfiniteMonthScroller,MiniPlanningStrip,SlotPickerGrid,OccurrenceGrid,FoldedDayList,UpcomingEventsList,DepartureMiniRow,OptionDayCard,IcalExportCard,IcalCancellationAlert,IcalDateDriftAlert,PeriodSelector,RelativeDayField,TimeField}.jsx`,
     `${C}/utils/{calendarDaySummary,calendarLayout,calendarVisuals,cardOccurrences,closureCalendar,monthStamps,periodWindow,planningDayOrder,planningDayTasks,planningTimeline,dateHorizon,isoDay}.js`,
     `${C}/hooks/{useDayMarkers,useInfiniteEdgeScroll,useInfiniteMonthScroll,useMonthDataCache,usePlanningTimeline,useSteadyMonthFeed,useServerToday}.js`,
-    `${C}/constants/{calendarMenu,dateHorizon,months,planningCopy,timeOptions}.js`,
+    `${C}/constants/{dateHorizon,months,timeOptions}.js`,
   ],
   devis: [
     `${C}/pages/DevisPage.jsx`,

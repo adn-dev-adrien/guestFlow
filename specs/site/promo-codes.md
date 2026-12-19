@@ -78,10 +78,10 @@ to pay less. Adding a property, a resource or, later, a new thing sold on the si
    the remainder is lost, never kept as a credit. The tourist tax is never in the base, so a free stay still asks it. The discount is shown as its own negative line
    « Code NOEL25 (−15 %) » / « Code NOEL25 » just above the total, on the site recap, the devis PDF and the invoice.
 9. **Counting uses** (`maxUses`). A use is **held** when the devis / order is created (in its transaction, so two
-   visitors cannot both take the last use), and **released** when that devis is refused, deleted or lapses unpaid, or
+   visitors cannot both take the last use), and **released** when that devis is refused or deleted (an unpaid devis keeps it, even past its validity: the payment is asked again from the fiche; the operator may release it by hand), or
    the order is abandoned or expires unpaid. A held use becomes **confirmed** when the stay is converted, the voucher
    issued or the session paid. The counter shows confirmed + held (decision A2, 2026-12-12). Before counting, each held use
-   is checked with its seller (`stillHeld`, rule 19): a devis deleted or past its validity and not converted, a voucher order
+   is checked with its seller (`stillHeld`, rule 19): a devis deleted, a voucher order
    gone (unpaid orders are purged after 7 days), a session order lapsed or owed back gives its use back — this also covers what
    happened while the plugin was off. A use given back and then converted, issued or paid late is counted again, confirmed,
    with its original discount.

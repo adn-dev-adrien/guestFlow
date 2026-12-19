@@ -35,6 +35,7 @@ test('rule 29 — a typed line reads the people served, a line without a figure 
     }],
   }));
   render(<MemoryRouter><ThemeProvider theme={theme}><DialogProvider><Dashboard /></DialogProvider></ThemeProvider></MemoryRouter>);
+  await screen.findAllByText('Camille Martin');
   expect((await screen.findAllByText(/Linge x3, Ménage x2/)).length).toBeGreaterThan(0);
   expect(screen.queryByText(/Linge x1/)).not.toBeInTheDocument();
 });

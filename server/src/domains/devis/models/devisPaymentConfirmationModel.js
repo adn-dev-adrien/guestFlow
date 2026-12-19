@@ -11,7 +11,7 @@ function findReservationsFirstNameLastNameById(db, id) {
 }
 
 function findReservationsDepositAmountById(db, reservationId) {
-  return db.prepare('SELECT depositAmount FROM read_reservations WHERE id = ?').get(reservationId);
+  return db.prepare('SELECT depositAmount, finalPrice FROM read_reservations WHERE id = ?').get(reservationId);
 }
 
 function findReservationsDevisNumberById(db, id) {

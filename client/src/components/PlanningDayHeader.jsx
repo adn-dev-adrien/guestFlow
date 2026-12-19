@@ -1,67 +1,61 @@
 /**
- * PlanningDayHeader — the header of one planning day, sticky just under the page bar while the day's
- * cards scroll beneath it (specs/planning/dashboard-planning-scroll.md rules 16, 17).
+ * PlanningDayHeader — the header of one planning day (specs/planning/planning-two-views.md rule 11): a serif title on the page
+ * background, « Aujourd'hui » in the action green, the task counter as a discreet text (specs/planning/planning-day-task-count.md).
+ * It sticks just under the page bar while the day's lines scroll beneath it (specs/planning/dashboard-planning-scroll.md rules 16, 17).
+ * Each day is an `h2`.
  *
  * Props:
- *   label   string   the day, as the server wrote it (« mardi 3 novembre »); set in sans (dates are never
- *                     serif) with its first letter capitalised, the month staying lowercase
- *   isToday boolean  filled `primary`, « — Aujourd'hui » after the label
- *   isPast  boolean  neutral grey with secondary text
- *   done    number   tasks ticked   (specs/planning/planning-day-task-count.md)
+ *   label   string   the day, as the server wrote it (« mardi 3 novembre »), first letter capitalised
+ *   isToday boolean  the title turns `primary` and says « Aujourd'hui »
+ *   isPast  boolean  the title is muted
+ *   done    number   tasks ticked
  *   total   number   tasks to tick
- *   allDone boolean  a future day whose tasks are all ticked is filled `success`
+ *   allDone boolean  every task of the day is ticked: the counter turns `success`
  *
  * The page bar publishes its bottom edge as `--gf-page-bar-bottom`; the header sticks there. The opaque
- * backdrop keeps the cards from showing through the gap around the pill.
+ * backdrop keeps the lines from showing through.
  */
 import React from 'react';
-import { Box, Chip, Typography } from '@mui/material';
-import { alpha } from '@mui/material/styles';
-import TodayIcon from '@mui/icons-material/Today';
-import { TODAY_ACTION } from '../constants/planningCopy';
+import { Box, Typography } from '@mui/material';
+import { visuallyHidden } from '../utils/visuallyHidden';
+import { TODAY_ACTION, taskCountLabel } from '../constants/planningCopy';
 
 export default function PlanningDayHeader({ label, isToday, isPast, done, total, allDone }) {
-  const filled = isToday || (!isPast && allDone);
-  const tone = isToday ? 'today' : isPast ? 'past' : allDone ? 'done' : 'upcoming';
-  const bgcolor = { today: 'primary.main', past: 'grey.200', done: 'success.main', upcoming: 'grey.200' }[tone];
-  const color = filled ? 'common.white' : isPast ? 'text.secondary' : 'text.primary';
   return (
     <Box
       data-testid="planning-day-header"
+      data-tone={isToday ? 'today' : isPast ? 'past' : 'upcoming'}
       sx={{
         position: 'sticky',
         top: 'var(--gf-page-bar-bottom, 64px)',
         zIndex: 3,
         bgcolor: 'background.default',
-        pb: 1,
+        display: 'flex',
+        alignItems: 'baseline',
+        flexWrap: 'wrap',
+        columnGap: 1.5,
+        pt: 1.5,
+        pb: 0.5,
       }}
     >
-      <Box
-        data-tone={tone}
-        sx={{
-          display: 'flex', alignItems: 'center', gap: 1, bgcolor, color, borderRadius: 2, px: 2, py: 1,
-        }}
+      <Typography
+        component="h2"
+        variant="sectionHeader"
+        sx={{ color: isToday ? 'primary.main' : isPast ? 'text.secondary' : 'text.primary', '&::first-letter': { textTransform: 'uppercase' } }}
       >
-        <TodayIcon sx={{ fontSize: 20 }} />
+        {label}
+        {isToday && <Typography component="span" variant="inherit" sx={{ color: 'primary.main' }}>{` · ${TODAY_ACTION}`}</Typography>}
+      </Typography>
+      {total > 0 && (
         <Typography
           component="span"
-          sx={{ fontWeight: 600, fontSize: '1.05rem', lineHeight: 1.3, minWidth: 0, display: 'inline-block', '&::first-letter': { textTransform: 'uppercase' } }}
+          variant="body2"
+          sx={{ color: allDone ? 'success.text' : 'text.secondary', fontVariantNumeric: 'tabular-nums' }}
         >
-          {label}
-          {isToday && ` — ${TODAY_ACTION}`}
+          <span aria-hidden="true">{`${done}/${total}`}</span>
+          <Box component="span" sx={visuallyHidden}>{taskCountLabel(done, total)}</Box>
         </Typography>
-        <Chip
-          label={`${done}/${total}`}
-          size="small"
-          sx={(t) => ({
-            ml: 'auto',
-            bgcolor: alpha(filled ? t.palette.common.white : t.palette.common.black, filled ? 0.25 : 0.08),
-            color,
-            fontWeight: 700,
-            height: 22,
-          })}
-        />
-      </Box>
+      )}
     </Box>
   );
 }

@@ -40,12 +40,13 @@ function register(ctx) {
     judge: (args) => api().provider.judge(args),
     hold: (args) => api().provider.hold(args),
     confirm: (ref, subject, counted) => api().provider.confirm(ref, subject, counted),
+    reclaim: (ref) => api().provider.reclaim(ref),
     release: (ref, reason) => api().provider.release(ref, reason),
     activeKinds: () => api().provider.activeKinds(),
   });
 
   ctx.mount('/api/plugins/promo-codes', buildRouter({
-    list: lazy('list'), create: lazy('create'), update: lazy('update'), remove: lazy('remove'), uses: lazy('uses'), generate: lazy('generate'), targets: lazy('targets'),
+    list: lazy('list'), create: lazy('create'), update: lazy('update'), remove: lazy('remove'), uses: lazy('uses'), releaseUse: lazy('releaseUse'), generate: lazy('generate'), targets: lazy('targets'),
   }));
 
   ctx.data({

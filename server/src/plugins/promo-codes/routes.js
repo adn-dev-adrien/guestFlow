@@ -8,6 +8,7 @@ function buildRouter(ctrl) {
   router.get('/targets', ctrl.targets);
   router.post('/', ctrl.create);
   router.get('/:id/uses', ctrl.uses);
+  router.post('/:id/uses/:useId/release', ctrl.releaseUse);
   router.put('/:id', ctrl.update);
   router.delete('/:id', ctrl.remove);
   return router;

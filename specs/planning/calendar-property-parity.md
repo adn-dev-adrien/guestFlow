@@ -1,5 +1,7 @@
 # Calendar parity — one source, one scroller, readable bars
 
+> **Amended 2026-12-19:** the calendar lives at `/planning?vue=occupation&logement=<id>` (`planning-two-views.md` rule 2); `/calendar?propertyId=<id>` redirects there and its own property picker is replaced by the planning's filter. Wherever this spec says `/calendar`, read that address.
+
 | Field | Value |
 |---|---|
 | **Status** | Implemented |

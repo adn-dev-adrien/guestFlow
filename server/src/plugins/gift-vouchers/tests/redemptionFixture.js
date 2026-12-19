@@ -72,6 +72,7 @@ function goLive() {
     held: (devisId) => api.redemption.held(devisId),
     settle: (args) => api.redemption.settle(args),
     release: (args) => api.redemption.release(args),
+    reclaim: (args) => api.redemption.reclaim(args),
   });
 }
 

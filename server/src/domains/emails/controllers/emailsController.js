@@ -72,14 +72,14 @@ const { OUTSIDE_STAY_TEMPLATE_KEYS } = require('../utils/outsideMailTemplates');
 // specs/payments/payment-link-lifecycle.md rules 26, 35 — the templates whose link is resolved when they are sent
 // (an open link reused while it has 24 h left, else a fresh one): the requests and the acompte reminder.
 // `balance_reminder` never carries a link (rule 27).
-const SEND_TIME_LINKS = Object.freeze({ deposit_request: 'deposit', balance_request: 'balance', full_request: 'full', deposit_reminder: 'deposit' });
+const SEND_TIME_LINKS = Object.freeze({ deposit_request: 'deposit', balance_request: 'balance', full_request: 'full', complement_request: 'complement', deposit_reminder: 'deposit' });
 // What a preview shows in place of a link that only the send will create (rule 26).
 const LINK_AT_SEND = "(lien de paiement créé à l'envoi)";
 const VALID_UNTIL_AT_SEND = "(36 h après l'envoi)";
 // specs/payments/quote-full-or-installments.md rule 17 — the second link of the quote (« Payer l'acompte »), created at the send like the first.
 const DEPOSIT_LINK_AT_SEND = "(lien de l'acompte créé à l'envoi)";
 // The request templates print their link outside any condition: without a link they are not sent.
-const LINK_REQUIRED = new Set(['deposit_request', 'balance_request', 'full_request']);
+const LINK_REQUIRED = new Set(['deposit_request', 'balance_request', 'full_request', 'complement_request']);
 const APP_LINK_UNAVAILABLE = { error: 'LINK_REFUSED', message: 'Ce séjour n’a pas de lien Mon séjour : l’e-mail n’est pas envoyé.' };
 const LINK_MISSING = { error: 'PAYMENT_LINK_MISSING', message: "Le lien de paiement manque dans le texte : l'e-mail n'est pas envoyé." };
 const PLACEHOLDER_LEFT = { error: 'PAYMENT_LINK_PLACEHOLDER', message: "Lien de paiement indisponible : l'e-mail n'est pas envoyé." };

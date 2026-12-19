@@ -15,6 +15,8 @@ test('switched off, the insurance, the Neat card and its push toggle go; switche
   expect(before).not.toBeNull();
   expect((await (await request.get('/api/push/preferences')).json()).available).toContain('neat');
 
+  // Meetch sells the same cancellation insurance: with it active the option stays in the catalogue, so it steps aside for this test.
+  expect((await request.post('/api/plugins/meetch/deactivate')).status()).toBe(200);
   expect((await request.post('/api/plugins/neat/deactivate')).status()).toBe(200);
   try {
     expect(insuranceIn(await (await request.get('/api/options')).json())).toBeNull();
@@ -26,6 +28,7 @@ test('switched off, the insurance, the Neat card and its push toggle go; switche
     await expect(page.getByText('Assurance annulation (Neat)')).toHaveCount(0);
   } finally {
     expect((await request.post('/api/plugins/neat/activate')).status()).toBe(200);
+    expect((await request.post('/api/plugins/meetch/activate')).status()).toBe(200);
   }
 
   const after = insuranceIn(await (await request.get('/api/options')).json());

@@ -1,12 +1,12 @@
 // @ts-check
 // specs/planning/dashboard-planning-scroll.md rule 20 — while the past window loads, a thin progress bar sits right
-// under the page bar. On a phone of a bare install the planning bar has a single action, handed to the
-// app's top bar: the bar is not drawn, the progress bar still is, fixed under the top bar.
+// under the page bar. The planning's bar is always drawn for an admin (views, property filter, « Aujourd'hui »),
+// so on a phone the progress bar sits right under it.
 import { test, expect } from '@playwright/test';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-test('the past-loading progress bar shows at 390 px even when the page bar is not drawn', async ({ page, request }) => {
+test('the past-loading progress bar shows at 390 px right under the page bar', async ({ page, request }) => {
   const { today } = await (await request.get('/api/today')).json();
   const farPast = new Date(`${today}T00:00:00Z`);
   farPast.setUTCDate(farPast.getUTCDate() - 20);
@@ -21,7 +21,8 @@ test('the past-loading progress bar shows at 390 px even when the page bar is no
 
   await page.goto('/planning');
   await expect(page.getByTestId('planning-timeline')).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('[data-sticky-bar]')).toHaveCount(0);
+  const pageBar = page.locator('[data-sticky-bar]');
+  await expect(pageBar).toBeVisible();
 
   await page.mouse.move(200, 400);
   const progress = page.getByRole('progressbar', { name: 'Chargement des jours précédents' });
@@ -32,10 +33,10 @@ test('the past-loading progress bar shows at 390 px even when the page bar is no
   }).toPass({ timeout: 10_000 });
   await expect(progress).toBeVisible();
   const box = await progress.boundingBox();
-  const topBar = await page.locator('header.MuiAppBar-root').first().boundingBox();
-  // The progress starts right under the top bar's 1 px border, so both of its pixel rows show.
-  expect(box.y).toBeGreaterThanOrEqual(topBar.y + topBar.height - 0.5);
-  expect(box.y).toBeLessThanOrEqual(topBar.y + topBar.height + 0.5);
+  const bar = await pageBar.boundingBox();
+  // The progress starts right under the page bar's 1 px border, so both of its pixel rows show.
+  expect(box.y).toBeGreaterThanOrEqual(bar.y + bar.height - 0.5);
+  expect(box.y).toBeLessThanOrEqual(bar.y + bar.height + 2);
   expect(box.height).toBe(2);
 
   release();

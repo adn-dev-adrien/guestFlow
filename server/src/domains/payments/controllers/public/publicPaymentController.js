@@ -17,6 +17,7 @@ const paymentLinksModel = require('../../models/paymentLinksModel');
 const paymentProviders = require('../../utils/paymentProviders');
 const { processPaidLink, retryPendingCancellations } = require('../../utils/paymentPollRunner');
 const finance = require('../../ports/finance');
+const devis = require('../../ports/devis');
 const { paidDayOf } = require('../../../reservations/utils/stayPaymentRecorder');
 const { closedDatesRefusal } = require('../../../reservations/utils/closedStayDates');
 const { datesTakenRefusal } = require('../../../reservations/utils/datesTaken');
@@ -72,9 +73,11 @@ async function pay(req, res) {
   const id = Number(req.params.id);
   const provider = paymentProviders.declared();
   const token = req.body && req.body.token;
-  const { row, error } = loadPublicDevis(id, token);
+  let { row, error } = loadPublicDevis(id, token);
   if (error === 'not_found') return failT(res, req, 404, 'DEVIS_NOT_FOUND', 'devisNotFound');
   if (error === 'already_converted') return failT(res, req, 409, 'ALREADY_CONFIRMED', 'alreadyConfirmed');
+  // Unpaid-quote spec rule 4 — a promo code given back and exhausted since: « Payer » asks the price without its discount.
+  if (devis.settleGonePromo(id)) ({ row, error } = loadPublicDevis(id, token));
 
   const refusal = payRefusal(row);
   if (refusal) {

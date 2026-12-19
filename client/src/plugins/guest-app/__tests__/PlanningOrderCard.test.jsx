@@ -26,9 +26,10 @@ test('rule 43: the time, the lodging, the guest, what to prepare and how it is p
   const onOpenReservation = vi.fn();
   renderCard(card(), { onOpenReservation });
   expect(screen.getByText('18 h')).toBeInTheDocument();
+  expect(screen.getByText('La Granja · Sur la note · commande n° 9')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { expanded: false }));
   expect(screen.getByText('1 × Plateau de picodons')).toBeInTheDocument();
-  expect(screen.getByText('Sur la note · commande n° 9')).toBeInTheDocument();
-  await userEvent.click(screen.getByText('La Granja'));
+  await userEvent.click(screen.getByRole('button', { name: 'Ouvrir la fiche' }));
   expect(onOpenReservation).toHaveBeenCalledWith(40);
 });
 
@@ -44,7 +45,7 @@ test('rule 43: ticking the circle marks the order delivered, then reloads the da
 test('rule 41bis: a pickup order says « À retirer » and is « Retirée » once done, with no way back', () => {
   renderCard(card({ timeLabel: 'À retirer 18 h', fulfilment: 'pickup', delivered: true, doneLabel: 'Retirée' }));
   expect(screen.getByText('À retirer 18 h')).toBeInTheDocument();
-  expect(screen.getByRole('checkbox', { name: 'Retirée' })).toBeDisabled();
+  expect(screen.getByRole('checkbox', { name: /^Retirée/ })).toBeDisabled();
 });
 
 test('the loader files each card on its day; the counter counts the delivered ones as done', async () => {

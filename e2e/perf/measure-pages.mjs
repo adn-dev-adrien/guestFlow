@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const { chromium } = createRequire(path.join(ROOT, 'package.json'))('@playwright/test');
 
-const DEFAULT_ROUTES = ['/', '/emails', '/settings/plateformes', '/settings/emails/textes', '/calendar'];
+const DEFAULT_ROUTES = ['/', '/emails', '/settings/plateformes', '/settings/emails/textes', '/planning?vue=occupation'];
 const QUIET_MS = 1000;
 const MAX_WAIT_MS = 60000;
 

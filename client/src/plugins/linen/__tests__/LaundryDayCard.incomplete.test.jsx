@@ -18,7 +18,7 @@ test('renders the warning + one chip per stay that declares linen without a quan
     dropOff: { ...ZERO, doubleBeds: 3, incomplete: [STAY] },
     pickUp: ZERO,
   }} />);
-  expect(screen.getByText(/1 séjour sans quantité de linge saisie/)).toBeInTheDocument();
+  expect(screen.getByText(/1 séjour sans quantité de linge/)).toBeInTheDocument();
   expect(screen.getByText('Jean Dupont · Aventura lodge')).toBeInTheDocument();
 });
 
@@ -28,7 +28,7 @@ test('pluralises the caption and renders one chip per stay', () => {
     dropOff: { ...ZERO, doubleBeds: 3, incomplete: [STAY, second] },
     pickUp: ZERO,
   }} />);
-  expect(screen.getByText(/2 séjours sans quantité de linge saisie/)).toBeInTheDocument();
+  expect(screen.getByText(/2 séjours sans quantité de linge/)).toBeInTheDocument();
   expect(screen.getByText('Jean Dupont · Aventura lodge')).toBeInTheDocument();
   expect(screen.getByText('Marie Martin · Gite')).toBeInTheDocument();
 });
@@ -38,10 +38,10 @@ test('no warning block when the list is empty or absent', () => {
     dropOff: { ...ZERO, doubleBeds: 3, incomplete: [] },
     pickUp: ZERO,
   }} />);
-  expect(screen.queryByText(/sans quantité de linge saisie/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/sans quantité de linge/)).not.toBeInTheDocument();
 
   render(<LaundryDayCard data={{ dropOff: { ...ZERO, doubleBeds: 3 }, pickUp: ZERO }} />);
-  expect(screen.queryByText(/sans quantité de linge saisie/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/sans quantité de linge/)).not.toBeInTheDocument();
 });
 
 test('an all-zero week still renders the card when a stay is flagged (silence rule bypassed)', () => {
@@ -52,7 +52,7 @@ test('an all-zero week still renders the card when a stay is flagged (silence ru
     pickUp: ZERO,
   }} />);
   expect(container.firstChild).not.toBeNull();
-  expect(screen.getByText(/1 séjour sans quantité de linge saisie/)).toBeInTheDocument();
+  expect(screen.getByText(/1 séjour sans quantité de linge/)).toBeInTheDocument();
 });
 
 test('clicking a chip calls onOpenReservation with the reservation id', () => {
@@ -72,5 +72,5 @@ test('a skipped trip shows its caption, not the warning (the batch moves to the 
     isSkipped
   />);
   expect(screen.getByText(/Voyage non réalisé/)).toBeInTheDocument();
-  expect(screen.queryByText(/sans quantité de linge saisie/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/sans quantité de linge/)).not.toBeInTheDocument();
 });

@@ -133,7 +133,7 @@ export function deriveFicheView(ctx) {
         }
         if (result?.reservationId) {
           // Land on the saved reservation; "Annuler"/retour goes back to the calendar centered on it.
-          navigate(`/reservations/${result.reservationId}?from=${encodeURIComponent('/calendar')}`);
+          navigate(`/reservations/${result.reservationId}?from=${encodeURIComponent('/planning?vue=occupation')}`);
         } else {
           navigate('/reservations/new');
         }

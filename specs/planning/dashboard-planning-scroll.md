@@ -1,5 +1,7 @@
 # Home and planning without a date picker — the next arrival, and days that scroll both ways
 
+> **Amended 2026-12-19:** the planning's cards, header and bar now follow `planning-two-views.md` (one `PlanningLine` recipe, a property filter, « À faire » / « Occupation » tabs); `/calendar` is the « Occupation » view at `/planning?vue=occupation`. Where this spec names the former card palettes, `ReservationCard` chips or the calendar page, that spec wins.
+
 | Field | Value |
 |---|---|
 | **Status** | Implemented |
@@ -202,7 +204,7 @@ any more.
     indeterminate progress bar (`LinearProgress`, theme primary, static under `prefers-reduced-motion`)
     glued under the page bar at every scroll position (`PageActionBar`'s `progress` prop: absolute under
     the bar's border, over the first 2 px of the page; fixed under the app's top bar when a phone's bar is
-    not drawn — its lone action handed to the top bar, or nothing left to draw), out of the layout, and only while the past
+    not drawn — nothing left to draw; since 2026-12-19 the planning's bar is always drawn: views, filter and « Aujourd'hui » stay in it, for the reception too, which has no views but keeps the filter), out of the layout, and only while the past
     window loads: inserting then removing a skeleton above
     the viewport shifted every card and made the scroll compensation jerk (its scroll events were read
     as new gestures), and an overlaid skeleton covered the first cards. *Resolved 2026-10-28 (Adrien):

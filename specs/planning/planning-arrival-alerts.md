@@ -1,5 +1,7 @@
 # Planning — arrival-card cleaning alerts + caution-to-collect + platform badge
 
+> **Amended 2026-12-19:** the alerts are badges of the `PlanningLine` and stay visible while the line is folded (`planning-two-views.md` rule 9); the server rules are unchanged.
+
 | Field | Value |
 |---|---|
 | **Status** | Implemented |

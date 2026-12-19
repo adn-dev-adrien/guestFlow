@@ -5,15 +5,13 @@ import {
   useMediaQuery, useTheme,
 } from '@mui/material';
 import PageActionBar from '../components/PageActionBar';
-import ErrorAlert from '../components/ErrorAlert';
-import SegmentedSelect from '../components/SegmentedSelect';
 import CumulativeMonthCalendar, { CALENDAR_MIN_WIDTH } from '../components/CumulativeMonthCalendar';
 import InfiniteMonthScroller from '../components/InfiniteMonthScroller';
 import CalendarMonthGrid from '../components/CalendarMonthGrid';
 import CalendarDayAgenda from '../components/CalendarDayAgenda';
 import CalendarDayCell from '../components/CalendarDayCell';
 import CalendarNoteDialog from '../components/CalendarNoteDialog';
-import { useAppDialogs, useToast } from '../components/DialogProvider';
+import { useToast } from '../components/DialogProvider';
 import { calendarApi } from '../services/calendarApi';
 import { catalogueApi } from '../services/catalogueApi';
 import { devisApi } from '../services/devisApi';
@@ -32,6 +30,7 @@ import { localIsoToday } from '../utils/isoDay';
 const NOTE_MAX_LENGTH = 50;
 
 const ALL = 'all';
+const planningDayUrl = (date, propertyId) => `/planning?date=${date}${propertyId ? `&logement=${propertyId}` : ''}`;
 
 // The month a deep link asks for: `?focusStartDate=…` (the middle of the stay), else `?year=&month=`.
 function monthFromParams(searchParams) {
@@ -55,8 +54,12 @@ function monthFromParams(searchParams) {
   return null;
 }
 
-export default function CalendarPage() {
-  const { alert } = useAppDialogs();
+/**
+ * « Occupation » — the planning's month view (specs/planning/planning-two-views.md rule 5): the calendar of one logement, or the
+ * cumulative month of all of them. The planning page owns the bar's tabs and the property filter and passes them as `bar`;
+ * `propertyId` is the filter's choice (`null` = all the logements).
+ */
+export default function CalendarPage({ bar, propertyId }) {
   const { showSuccess, showError } = useToast();
   const [searchParams] = useSearchParams();
   // The day dots and their legend come from plugin modules — the school-holiday zones
@@ -64,12 +67,7 @@ export default function CalendarPage() {
   const { markersFor, legend: markerLegend } = useDayMarkers();
   const navigate = useNavigate();
 
-  const [loadError, setLoadError] = useState(false);
-  const [properties, setProperties] = useState([]);
-  const [selectedProp, setSelectedProp] = useState(() => {
-    const fromLink = searchParams.get('propertyId');
-    return fromLink ? Number(fromLink) : '';
-  });
+  const selectedProp = propertyId || '';
   const [selectedProperty, setSelectedProperty] = useState(null);
   const [publicHolidays, setPublicHolidays] = useState(() => new Set());
   const [noteEdits, setNoteEdits] = useState({});
@@ -92,15 +90,6 @@ export default function CalendarPage() {
   const today = useServerToday() || localIsoToday();
 
   // ---------- DATA LOADING ----------
-  const loadProperties = async () => {
-    try {
-      setProperties(await catalogueApi.getProperties());
-      setLoadError(false);
-    } catch {
-      setLoadError(true);
-    }
-  };
-
   // One month of one logement: the shared calendar read (stays + closures), its notes, its devis
   // (a cosmetic overlay: a failure degrades silently) and its occupied dates. Occupied dates are an
   // ANTI-OVERBOOKING input (drag-select guards) — a failure must surface as a failed month, not silently
@@ -183,30 +172,13 @@ export default function CalendarPage() {
   }, [selectedProp]);
 
   // ---------- PROPERTY SELECTION / NAVIGATION ----------
-  const handleSelectProperty = (propertyId) => {
-    setSelectedProp(propertyId);
-    setNoteEdits({});
-  };
+  useEffect(() => { setNoteEdits({}); }, [selectedProp]);
 
-  useEffect(() => { loadProperties(); }, []);
-
-  // Read URL params for navigation from dashboard
+  // A link from the home names a stay to open (`?reservationId=`).
   useEffect(() => {
-    const propId = searchParams.get('propertyId');
     const resId = searchParams.get('reservationId');
-    if (propId) handleSelectProperty(Number(propId));
-    else { setSelectedProp(''); setSelectedProperty(null); }
-    // If reservationId param is present, open the edit dialog after property is loaded
-    if (resId) window.pendingReservationId = resId;
-  }, [searchParams]);
-
-  // Handle opening reservation edit when coming from dashboard
-  useEffect(() => {
-    if (!selectedProp || !window.pendingReservationId) return;
-    const resId = window.pendingReservationId;
-    delete window.pendingReservationId;
-    handleReservationClick(resId);
-  }, [selectedProp]);
+    if (resId) handleReservationClick(resId);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- DERIVED RENDER INPUTS ----------
   const cleaningHours = selectedProperty ? (selectedProperty.cleaningHours ?? 3) : 3;
@@ -237,7 +209,7 @@ export default function CalendarPage() {
     const dateStr = formatDate(y, m, day);
     const conflictMessage = getDaySelectionConflictMessage(dateStr);
     if (conflictMessage) {
-      await alert({ title: 'Conflit de réservation', message: conflictMessage });
+      showError(conflictMessage);
       return;
     }
     blockedSelectionMessageRef.current = '';
@@ -291,17 +263,17 @@ export default function CalendarPage() {
   // The link back to this page from a fiche: same logement, same month.
   const backUrl = () => {
     const month = visibleMonthRef.current || { year: new Date().getFullYear(), month: new Date().getMonth() };
-    const fromParams = new URLSearchParams();
-    if (selectedProp) fromParams.set('propertyId', String(selectedProp));
+    const fromParams = new URLSearchParams({ vue: 'occupation' });
+    if (selectedProp) fromParams.set('logement', String(selectedProp));
     fromParams.set('year', String(month.year));
     fromParams.set('month', String(month.month));
-    return `/calendar?${fromParams.toString()}`;
+    return `/planning?${fromParams.toString()}`;
   };
 
   const openNewReservation = async (startDate, endDate) => {
     const conflictMessage = getRangeSelectionConflictMessage(startDate, endDate);
     if (conflictMessage) {
-      await alert({ title: 'Conflit de réservation', message: conflictMessage });
+      showError(conflictMessage);
       return;
     }
     navigate(withFrom(`/reservations/new?propertyId=${selectedProp}&startDate=${startDate}&endDate=${endDate}`, backUrl()));
@@ -316,7 +288,7 @@ export default function CalendarPage() {
     if (blockedSelectionMessageRef.current) {
       const message = blockedSelectionMessageRef.current;
       blockedSelectionMessageRef.current = '';
-      await alert({ title: 'Conflit de réservation', message });
+      showError(message);
       return;
     }
     await openNewReservation(minDate, endDate);
@@ -359,7 +331,8 @@ export default function CalendarPage() {
 
   // ---------- RENDER ----------
   const goToDevis = (devisId) => navigate(`/reservations/new?mode=devis&devisId=${devisId}`);
-
+  const dayHref = (date) => planningDayUrl(date, selectedProp);
+  const openDay = (date) => navigate(dayHref(date));
   const renderCell = (d, y, m, outside) => (
     <CalendarDayCell
       key={formatDate(y, m, d)}
@@ -381,6 +354,8 @@ export default function CalendarPage() {
       onOpenNote={handleOpenNoteDialog}
       onOpenNewReservation={openNewReservation}
       onDevisClick={goToDevis}
+      dayHref={dayHref}
+      onOpenDay={openDay}
     />
   );
 
@@ -400,6 +375,8 @@ export default function CalendarPage() {
       onDevisClick={goToDevis}
       onOpenNewReservation={openNewReservation}
       onOpenNote={handleOpenNoteDialog}
+      dayHref={dayHref}
+      onOpenDay={openDay}
     />
   ) : (
     <CalendarMonthGrid
@@ -412,37 +389,13 @@ export default function CalendarPage() {
     />
   ));
 
-  // Property filter — bar `center` on sm+, a full-width strip under the bar on xs (specs/design-system/ds-sweep-planning.md
-  // rule 3). « Tous » is the all-logements calendar; with three logements or fewer it is a segmented
-  // control, past that a select (specs/design-system/ui-review-2026-10-19-operations.md rule 16).
-  const renderPropertyPicker = () => (
-    <SegmentedSelect
-      label="Logement"
-      value={properties.length && selectedProp ? selectedProp : ALL}
-      options={[{ value: ALL, label: 'Tous' }, ...properties.map((p) => ({ value: p.id, label: p.name }))]}
-      maxSegments={4}
-      onChange={(next) => (next === ALL ? setSelectedProp('') : handleSelectProperty(next))}
-    />
-  );
-
   return (
     <Box>
       <PageActionBar
-        title="Calendrier"
-        center={renderPropertyPicker()}
+        title="Planning"
+        tabs={bar.tabs}
+        actionsBefore={[{ node: bar.filter }]}
       />
-      {/* xs fallback for the bar's hidden `center` — the same filter, full width. */}
-      <Box sx={{ display: { xs: 'block', sm: 'none' }, px: 1.5, mb: 2 }}>
-        {renderPropertyPicker()}
-      </Box>
-
-      {loadError && (
-        <ErrorAlert
-          message="La liste des logements n'a pas pu être chargée."
-          onRetry={loadProperties}
-          sx={{ mb: 2 }}
-        />
-      )}
 
       {/* Colour legend (cleaning + the plugins' day dots) — informational, stays next to the grid. */}
       {selectedProp && (
@@ -478,10 +431,12 @@ export default function CalendarPage() {
           initialMonth={openingMonth}
           onVisibleMonthChange={(month) => { visibleMonthRef.current = month; }}
           onReservationClick={handleReservationClick}
-          onItemClick={(path) => navigate(withFrom(path, '/calendar'))}
+          onItemClick={(path) => navigate(withFrom(path, backUrl()))}
           onCreateReservation={(startDate) => {
-            navigate(withFrom(`/reservations/new?startDate=${startDate}`, '/calendar'));
+            navigate(withFrom(`/reservations/new?startDate=${startDate}`, backUrl()));
           }}
+          dayHref={dayHref}
+          onOpenDay={openDay}
         />
       )}
 

@@ -86,10 +86,16 @@ export default function GiftVoucherDetail({
       setBusy(false);
     }
   };
+  const releaseHold = async () => {
+    const movement = dialog.movement;
+    setDialog(null);
+    await run(() => giftVouchersApi.releaseHold(voucher.id, movement.id), (v) => { onChange(v); showSuccess(T.holdReleased); });
+  };
   const done = (v) => { setDialog(null); onChange(v); };
   const withinWithdrawal = !voucher.withdrawal || voucher.withdrawal.open;
   const D = TEXTS.cancelDialog;
   const DD = TEXTS.deleteDialog;
+  const RH = TEXTS.releaseHoldDialog;
   const cancelMessage = voucher.refundCents > 0 ? D.message(voucher.number, formatCents(voucher.refundCents)) : D.messageOffered(voucher.number);
 
   const actions = [
@@ -200,7 +206,12 @@ export default function GiftVoucherDetail({
                 {[formatDay(m.date), m.actorName, m.note].filter(Boolean).join(' · ')}
               </Typography>
             </Box>
-            {m.amountCents !== 0 ? <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>{formatCents(m.amountCents)}</Typography> : null}
+            <Stack sx={{ alignItems: 'flex-end', flexShrink: 0 }}>
+              {m.amountCents !== 0 ? <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>{formatCents(m.amountCents)}</Typography> : null}
+              {m.releasable ? (
+                <Button size="small" disabled={busy} onClick={() => setDialog({ name: 'releaseHold', movement: m })} sx={{ minHeight: 44 }}>{T.releaseHold}</Button>
+              ) : null}
+            </Stack>
           </Box>
         ))}
       </Stack>
@@ -219,6 +230,10 @@ export default function GiftVoucherDetail({
       />
       <ResendDialog open={dialog === 'resend'} onClose={() => setDialog(null)} voucher={voucher} onDone={done} />
       <ForcedCancelDialog open={dialog === 'forced'} onClose={() => setDialog(null)} voucher={voucher} onDone={done} />
+      <ConfirmDialog
+        open={Boolean(dialog && dialog.name === 'releaseHold')} onClose={() => setDialog(null)} onConfirm={releaseHold} title={RH.title}
+        message={dialog && dialog.movement ? RH.message(formatCents(-dialog.movement.amountCents), dialog.movement.quoteNumber) : ''} confirmLabel={RH.confirm} cancelLabel={RH.keep}
+      />
       <ConfirmDialog
         open={dialog === 'delete'} onClose={() => setDialog(null)} onConfirm={remove} title={DD.title(voucher.number)}
         message={DD.message} confirmLabel={DD.confirm} cancelLabel={DD.keep}

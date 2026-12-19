@@ -20,7 +20,6 @@ import { reservationsApi } from '../services/reservationsApi';
 import useServerToday from '../hooks/useServerToday';
 import NextArrivalBlock from '../components/NextArrivalBlock';
 import UpcomingEventsList from '../components/UpcomingEventsList';
-import DayEventTile from '../components/DayEventTile';
 import SasLaunchButton from '../components/SasLaunchButton';
 import StayEventBody, { bedsLabel } from '../components/StayEventBody';
 
@@ -125,14 +124,14 @@ export default function Dashboard() {
     if (event.pluginId) return pluginTile(event);
     const r = event.reservation;
     return (
-      <DayEventTile
+      <StayEventBody
         key={event.key}
         kind={event.kind}
-        place={r.propertyName}
+        reservation={r}
         time={event.time}
         done={event.done}
-        ready={event.kind === 'arrival' && Boolean(r.checkInReady)}
-        onClick={receptionMode ? undefined : () => openReservation(r)}
+        receptionMode={receptionMode}
+        onOpen={receptionMode ? undefined : () => openReservation(r)}
         action={event.sas && (
           <SasLaunchButton
             compact
@@ -142,9 +141,9 @@ export default function Dashboard() {
             onOpen={() => setSas({ reservationId: r.id, mode: event.sas.side })}
           />
         )}
-      >
-        <StayEventBody kind={event.kind} reservation={r} receptionMode={receptionMode} onToggle={(stay, field) => handleToggleStatus(stay, event.kind, field)} onCheckInDone={handleCheckInDone} />
-      </DayEventTile>
+        onToggle={(stay, field) => handleToggleStatus(stay, event.kind, field)}
+        onCheckInDone={handleCheckInDone}
+      />
     );
   };
 

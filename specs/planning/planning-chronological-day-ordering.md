@@ -1,5 +1,7 @@
 # Planning — chronological day ordering
 
+> **Amended 2026-12-19:** the cards are drawn as `PlanningLine`s (`planning-two-views.md` rule 9); the order rules are unchanged.
+
 | Field | Value |
 |---|---|
 | **Status** | Implemented |

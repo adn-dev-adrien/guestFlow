@@ -114,7 +114,7 @@ function announceUpdated(reservationId) {
  * deps: { database, recordPayment({ reservationId, bucket, paidDate }), reservationsModel? } —
  * `reservationsModel` defaults to the model bound to `database`.
  */
-function bookPaidAfterAmountChange({ database, recordPayment, reservationsModel = null }, link, { paidDay }) {
+function bookPaidAfterAmountChange({ database, recordPayment, reservationsModel = null }, link, { paidDay, via = 'un lien retiré' }) {
   let row = readsModel.stayRow(database, link.reservationId);
   if (!row) return { effect: 'no-reservation' };
   // A link minted on a devis that was then converted is paid on the reservation it became
@@ -246,7 +246,7 @@ function bookPaidAfterAmountChange({ database, recordPayment, reservationsModel 
     syncAllocations(database, row.id);
     model.addHistoryEntry(row.id, 'update', [{
       field: 'complementPaid', label: "Complément d'arrivée", from: `${fmt(row.complementAmount)} à percevoir`,
-      to: `${fmt(paidAmount)} perçus (payé par un lien retiré)`,
+      to: `${fmt(paidAmount)} perçus (payé par ${via})`,
     }]);
   })();
   announceUpdated(row.id);

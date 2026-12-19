@@ -58,8 +58,8 @@ export const calendarApi = {
   // Every day of a window of at most 31 days, cards and cleaning alerts included (rules 8-9). Payload:
   // `{ from, to, today, days: [{ date, label, shortLabel, isToday, isPast, arrivals, departures, breakfast,
   // optionCards }], alerts: { arrivals, departures } }`.
-  getPlanningDays: ({ from, to }) =>
-    request(`/planning/days?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+  getPlanningDays: ({ from, to, propertyId }) =>
+    request(`/planning/days?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}${propertyId ? `&propertyId=${encodeURIComponent(propertyId)}` : ''}`),
   // Toggle the « préparé » flag of one option-card occurrence (specs/options/option-planning-card.md §3.5).
   setPlanningOptionCardDone: ({ reservationId, optionId, date, time, done }) =>
     request('/planning/option-cards/done', {
@@ -69,8 +69,8 @@ export const calendarApi = {
   // Resource-driven planning cards (specs/resources/resource-hourly-scheduling.md §3.4). One card per session of a
   // « carte planning » resource whose date ∈ [from, to]. Payload:
   // `{ resourceCardsByDate: { 'YYYY-MM-DD': { items: [{ reservationId, resourceId, name, clientName, propertyName, date, start, end, done }] } } }`.
-  getPlanningResourceCards: ({ from, to }) =>
-    request(`/planning/resource-cards?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+  getPlanningResourceCards: ({ from, to, propertyId }) =>
+    request(`/planning/resource-cards?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}${propertyId ? `&propertyId=${propertyId}` : ''}`),
   // `kind: 'ignition'` ticks the « démarrer » task rather than the session's « préparé »
   // (specs/resources/resource-ignition-task.md §4.3).
   // An outside booking's ignition is addressed by `bookingId` (rule 8).

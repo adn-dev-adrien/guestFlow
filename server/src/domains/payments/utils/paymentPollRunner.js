@@ -81,6 +81,12 @@ function applyPaidEffect({ database, devisModel, link, checkConflict, paidDate =
     }
   }
   if (!row) return { effect: 'no-reservation' };
+  // Complement-request spec rule 5 — a link asking the stay's own complement (no basket) marks that complement paid.
+  if (link.type === 'complement') {
+    if (row.kind === 'cancelled') return { effect: 'reservation-cancelled' };
+    const booked = bookPaidAfterAmountChange({ database, recordPayment }, link, { paidDay: paidDate, via: 'un lien de paiement' });
+    return { ...booked, reservationId: row.convertedReservationId || row.id, conflict: false };
+  }
   // A payment that lands after the stay was cancelled is money to refund, never a paid stay.
   if (row.kind === 'cancelled') return { effect: 'reservation-cancelled' };
   // A devis link keeps the devis id once the devis is converted: the stay it became is the one that counts.
@@ -115,6 +121,8 @@ function applyPaidEffect({ database, devisModel, link, checkConflict, paidDate =
     let reservationId = row.convertedReservationId;
     let effect = 'already-converted';
     if (!reservationId) {
+      // Unpaid-quote spec rule 3 — a link paid after the quote's voucher was given back holds it again for what its balance still covers.
+      finance.reclaimPrepaid(link.reservationId);
       const conv = devisModel.convertToReservation(link.reservationId, { allowConflict: true, paidLinkType: link.type });
       if (conv && conv.error) return { effect: 'convert-failed', error: conv.error };
       reservationId = conv.data.reservationId;
@@ -144,7 +152,9 @@ function applyPaidEffect({ database, devisModel, link, checkConflict, paidDate =
     // charges less than the quote asks: what the guest paid is booked, never the quote's amount.
     // A legacy devis stored without its split (both NULL) has no amount to compare with.
     // An already converted devis is compared with the stay it became, which the fiche may have re-priced.
-    const priced = effect === 'already-converted' && convertedRow && convertedRow.kind === 'reservation' ? convertedRow : row;
+    // A quote converted just now is compared with the stay it became: the conversion re-prices it when its promo code is gone.
+    const pricedStay = effect === 'converted' ? paymentPollRunnerModel.findReservationsById(database, Number(reservationId)) : convertedRow;
+    const priced = pricedStay && pricedStay.kind === 'reservation' ? pricedStay : row;
     const hasSplit = priced.depositAmount != null && priced.balanceAmount != null;
     // SDK 2.33.0 (specs/gift-vouchers/gift-vouchers.md rule 38) — a quote that holds prepaid money was charged what the mode asks LESS that money.
     const prepaidReduction = hasSplit && effect === 'converted' ? prepaidReductionOf(link, priced) : 0;

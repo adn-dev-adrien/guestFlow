@@ -5,7 +5,8 @@
  * `GET /api/planning/days` together with each `planning.days` contribution's `load({ from, to })`;
  * at most 8 are kept; a failed window stays at its edge until retried.
  *
- * Options: `today` (the server's day, null while unknown), `contributions` (the `planning.days` slot),
+ * Options: `today` (the server's day, null while unknown), `focusDate` (a day the timeline opens on instead of today,
+ * specs/planning/planning-two-views.md rule 8), `propertyId` (one property's lines, rule 12), `contributions` (the `planning.days` slot),
  * `holdAnchor` (called right before a change above the viewport), `onPluginError(contribution)`,
  * `onReloadError()` (a loaded window that could not be refreshed keeps its days).
  *
@@ -21,7 +22,8 @@ import { addIsoDays } from '../utils/isoDay';
 
 export const WINDOW_DAYS = 14;
 export const MAX_WINDOWS = 8;
-const OPENING_WINDOWS = [-1, 0, 1];
+// The opening windows around the centre window: 0 is today's, the one of `focusDate` when a link asked for a day.
+const OPENING_OFFSETS = [-1, 0, 1];
 
 export const contributionId = (c) => `${c.pluginId}:${c.key}`;
 
@@ -30,7 +32,10 @@ const rangeOf = (today, k) => ({
   to: addIsoDays(today, k * WINDOW_DAYS + WINDOW_DAYS - 1),
 });
 
-const emptyStore = (gen) => ({ gen, phase: 'idle', windows: {} });
+const emptyStore = (gen) => ({ gen, phase: 'idle', windows: {}, centre: 0 });
+
+// The window holding `date` on the grid anchored on `today`.
+const windowOf = (today, date) => Math.floor((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / (WINDOW_DAYS * 86400000));
 
 // Keeps at most MAX_WINDOWS windows that are loaded or loading: the loaded one farthest from `near` is
 // released first. An in-flight placeholder is never evicted — its answer would be dropped and asked again.
@@ -56,7 +61,7 @@ function bounds(windows) {
 }
 
 export default function usePlanningTimeline({
-  today, contributions, holdAnchor, onPluginError, onReloadError,
+  today, focusDate = null, propertyId = null, contributions, holdAnchor, onPluginError, onReloadError,
 }) {
   // The truth lives in a ref so that two requests made in the same tick (a scroll burst, a chained
   // edge) see each other; the state only re-renders.
@@ -65,7 +70,7 @@ export default function usePlanningTimeline({
   // The request each window is waiting for: an answer to an older one (released, rebuilt, asked again) is dropped.
   const tokens = useRef({});
   const latest = useRef({});
-  latest.current = { today, contributions, holdAnchor, onPluginError, onReloadError };
+  latest.current = { today, focusDate, propertyId, contributions, holdAnchor, onPluginError, onReloadError };
 
   const commit = useCallback((change, { anchor = false } = {}) => {
     const next = change(store.current);
@@ -96,8 +101,8 @@ export default function usePlanningTimeline({
     const list = contributionsOnly || latest.current.contributions;
     const refresh = !contributionsOnly && store.current.windows[k]?.status === 'loaded';
     const [days, loaded] = await Promise.all([
-      contributionsOnly ? Promise.resolve(null) : calendarApi.getPlanningDays({ from, to }).catch(() => undefined),
-      loadContributions(list, { from, to }),
+      contributionsOnly ? Promise.resolve(null) : calendarApi.getPlanningDays({ from, to, propertyId: latest.current.propertyId }).catch(() => undefined),
+      loadContributions(list, { from, to, propertyId: latest.current.propertyId }),
     ]);
     const target = current();
     if (!target || tokens.current[tokenKey] !== token || (contributionsOnly && target.status !== 'loaded')) return;
@@ -134,21 +139,24 @@ export default function usePlanningTimeline({
     const gen = store.current.gen + 1;
     tokens.current = {};
     const day = latest.current.today;
+    const centre = latest.current.focusDate ? windowOf(day, latest.current.focusDate) : 0;
+    const opening = OPENING_OFFSETS.map((offset) => centre + offset);
     store.current = {
       gen,
       phase: 'opening',
-      windows: Object.fromEntries(OPENING_WINDOWS.map((k) => [k, placeholder(k, day)])),
+      centre,
+      windows: Object.fromEntries(opening.map((k) => [k, placeholder(k, day)])),
     };
     setSnapshot(store.current);
-    Promise.all(OPENING_WINDOWS.map((k) => fetchWindow(k))).then(() => {
+    Promise.all(opening.map((k) => fetchWindow(k))).then(() => {
       if (store.current.gen !== gen) return;
-      commit((s) => ({ ...s, phase: s.windows[0]?.status === 'loaded' ? 'ready' : 'error' }));
+      commit((s) => ({ ...s, phase: s.windows[centre]?.status === 'loaded' ? 'ready' : 'error' }));
     });
   }, [commit, fetchWindow]);
 
   useEffect(() => {
     if (today) open();
-  }, [today]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [today, focusDate, propertyId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const requestEdge = useCallback((direction) => {
     const s = store.current;

@@ -11,17 +11,13 @@
  */
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Box, Typography } from '@mui/material';
-import { DayEventTile, SasLaunchButton, StatusBadge, useToast, withFrom } from '../sdk';
+import { DayEventTile, SasLaunchButton, useToast, withFrom } from '../sdk';
 import ResourceArrivalDialog from './ResourceArrivalDialog';
 import ResourceDepartureDialog from './ResourceDepartureDialog';
 
 const CARD_TONES = { paid: 'success', toCollect: 'error', remaining: 'warning', absent: 'info' };
 
-function PaymentBadge({ cardState }) {
-  if (!cardState) return null;
-  return <StatusBadge status={CARD_TONES[cardState.state] || 'neutral'} label={cardState.label} />;
-}
+const paymentBadge = (cardState) => ({ status: CARD_TONES[cardState.state] || 'neutral', label: cardState.label });
 
 // The SAS dialog a tile's button opens, and the tap of the tile itself.
 function useBookingOpening({ event, receptionMode, onChanged }) {
@@ -56,18 +52,19 @@ function useBookingOpening({ event, receptionMode, onChanged }) {
 function BookingTile({ event, receptionMode, onChanged }) {
   const { open, button, dialog } = useBookingOpening({ event, receptionMode, onChanged });
   const { item } = event;
-  const detail = [`${item.startTime}–${item.endTime}`, item.party].filter(Boolean).join(' · ');
+  const meta = [event.place, `${item.startTime}–${item.endTime}`, item.party].filter(Boolean).join(' · ');
   return (
     <>
-      <DayEventTile kind={event.kind} place={event.place} time={event.time} done={event.done} onClick={open} action={button}>
-        <Box sx={{ display: 'grid', gap: { xs: 0.5, md: 2 }, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: `minmax(0, 1fr) minmax(0, 1.4fr)${receptionMode ? '' : ' auto'}` }, alignItems: 'center' }}>
-          <Typography variant="body1" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{item.displayName}</Typography>
-          <Box sx={{ display: { xs: 'flex', md: 'contents' }, alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
-            <Typography variant="body2" color="text.secondary">{detail}</Typography>
-            {!receptionMode && item.cardState && <Box><PaymentBadge cardState={item.cardState} /></Box>}
-          </Box>
-        </Box>
-      </DayEventTile>
+      <DayEventTile
+        kind={event.kind}
+        name={item.displayName}
+        meta={meta}
+        time={event.time}
+        done={event.done}
+        badges={!receptionMode && item.cardState ? [paymentBadge(item.cardState)] : []}
+        onClick={open}
+        action={button}
+      />
       {dialog}
     </>
   );
@@ -78,12 +75,14 @@ function SessionTile({ event, receptionMode }) {
   const { item } = event;
   const open = receptionMode ? undefined : () => navigate(withFrom(`/reservations/${item.reservationId}`, '/'));
   return (
-    <DayEventTile kind="session" place={event.place} time={event.time} done={event.done} onClick={open}>
-      <Box sx={{ display: 'grid', gap: { xs: 0.5, md: 2 }, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) minmax(0, 1.4fr)' }, alignItems: 'center' }}>
-        <Typography variant="body1" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{item.displayName}</Typography>
-        <Typography variant="body2" color="text.secondary">{`${item.resourceName} · ${item.start}–${item.end}`}</Typography>
-      </Box>
-    </DayEventTile>
+    <DayEventTile
+      kind="session"
+      name={item.displayName}
+      meta={[event.place, `${item.resourceName} · ${item.start}–${item.end}`].filter(Boolean).join(' · ')}
+      time={event.time}
+      done={event.done}
+      onClick={open}
+    />
   );
 }
 

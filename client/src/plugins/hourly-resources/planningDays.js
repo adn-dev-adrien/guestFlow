@@ -4,10 +4,10 @@
 import { api } from '../sdk';
 
 /** `{ [date]: [{ key, time, kind, item }] }` for [from, to], each list in no particular order. */
-export async function loadResourceDays({ from, to }) {
+export async function loadResourceDays({ from, to, propertyId }) {
   const [cards, bookings] = await Promise.all([
-    api.getPlanningResourceCards({ from, to }),
-    api.getResourceBookingPlanningEvents(from, to),
+    api.getPlanningResourceCards({ from, to, propertyId }),
+    api.getResourceBookingPlanningEvents(from, to, propertyId),
   ]);
   const out = {};
   const push = (date, entry) => { (out[date] = out[date] || []).push(entry); };

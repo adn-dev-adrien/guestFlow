@@ -64,7 +64,8 @@ test('rule 6 — the day header shows the server label, its « today » mark and
     { date: '2026-10-18', label: 'dimanche 18 octobre', isToday: true, reservations: [stay(1, '2026-10-18', { checkInReady: 1 }), stay(2, '2026-10-18')], readyCount: 1, total: 2, allReady: false },
   ]));
   renderPage();
-  expect(await screen.findByText(/dimanche 18 octobre — Aujourd'hui/)).toBeInTheDocument();
+  expect(await screen.findByText(/dimanche 18 octobre/)).toBeInTheDocument();
+  expect(screen.getByText(/Aujourd'hui/)).toBeInTheDocument();
   expect(screen.getByText('1/2')).toBeInTheDocument();
 });
 
@@ -75,7 +76,7 @@ test('rule 6 — ticking « prêt » asks the server again instead of recounting
   reservationsApi.markPayment.mockResolvedValue({});
   renderPage();
   expect(await screen.findByText('0/1')).toBeInTheDocument();
-  const card = screen.getByText('N1', { exact: false }).closest('.MuiCard-root');
+  const card = screen.getByText('N1', { exact: false }).closest('[data-testid="planning-line"]');
   fireEvent.click(within(card).getByRole('checkbox'));
   await waitFor(() => expect(reservationsApi.markPayment).toHaveBeenCalledWith(1, { checkInReady: true }));
   expect(await screen.findByText('1/1')).toBeInTheDocument();

@@ -198,9 +198,9 @@ function buildModel(database) {
     /**
      * Returns `{ 'YYYY-MM-DD': { items: [{ reservationId, clientName, propertyName,
      * persons }], totalPersons } }` for every breakfast day in `[from, to]`. Empty
-     * object when no reservation contributes.
+     * object when no reservation contributes. `propertyId` keeps one property's stays only.
      */
-    breakfastByDate({ from, to }) {
+    breakfastByDate({ from, to, propertyId }) {
       // Effective default time = the breakfast option's configured hour, else the hard fallback
       // (specs/options/breakfast-time.md rule 4). Resolved once per call.
       const optionDefaultRow = optionDefaultStmt ? optionDefaultStmt.get() : null;
@@ -216,6 +216,7 @@ function buildModel(database) {
       const doneMornings = fallbackMarks(from, to);
       const result = {};
       for (const r of rows) {
+        if (propertyId && r.propertyId !== propertyId) continue;
         const persons = morningPersons(r);
         if (persons <= 0) continue;
         const name  = `${r.firstName || ''} ${r.lastName || ''}`.trim();

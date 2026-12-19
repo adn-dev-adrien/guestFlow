@@ -1,5 +1,6 @@
 // specs/planning/dashboard-upcoming-events.md rules 8-13 — the home's one « Événements à venir » section: a tile per event in the server's order,
 // a header band per tile, day headings where the server's label changes, the folded empty line, the next arrival under the list, ticks in place.
+// specs/planning/planning-two-views.md rule 15 — the home's stays are the planning's line: a click opens the fiche, the detail stays drawn under the line.
 import React from 'react';
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
@@ -35,6 +36,7 @@ const stay = (id, extra = {}) => ({
 const renderPage = () => render(
   <MemoryRouter><ThemeProvider theme={theme}><DialogProvider><Dashboard /></DialogProvider></ThemeProvider></MemoryRouter>,
 );
+const openFiche = (tile) => fireEvent.click(within(tile).getAllByRole('button')[0]);
 const tiles = () => screen.getAllByTestId('day-event-tile');
 
 beforeEach(() => {
@@ -54,17 +56,15 @@ test('rule 8 — one « Événements à venir » section, and no « Départs » 
   expect(screen.queryByText('Arrivées du jour')).not.toBeInTheDocument();
 });
 
-test('rule 9 — each tile opens with a header band: the kind, the place, the hour', async () => {
+test('rule 9 — each tile is one line: the kind, the place, the hour', async () => {
   calendarApi.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, departures: [stay(1)], arrivals: [stay(2)] }));
   renderPage();
   await screen.findByText('Événements à venir');
   const [departure, arrival] = tiles();
   expect(departure).toHaveAttribute('data-kind', 'departure');
-  expect(departure).toHaveTextContent('Départ');
   expect(departure).toHaveTextContent('Gîte 1');
   expect(departure).toHaveTextContent('10:00');
   expect(arrival).toHaveAttribute('data-kind', 'arrival');
-  expect(arrival).toHaveTextContent('Arrivée');
   expect(arrival).toHaveTextContent('Gîte 2');
   expect(arrival).toHaveTextContent('16:00');
 });
@@ -137,10 +137,10 @@ test('rule 13 — ticking « Arrivé » updates the tile in place (and « Prêt 
   renderPage();
   await screen.findByText('Événements à venir');
   const arrival = tiles()[1];
-  fireEvent.click(within(arrival).getByRole('checkbox', { name: 'Locataires arrivés' }));
+  fireEvent.click(within(arrival).getByRole('checkbox', { name: /Locataires arrivés/ }));
   await waitFor(() => expect(reservationsApi.markPayment).toHaveBeenCalledWith(2, { checkInDone: true, checkInReady: true }));
   await waitFor(() => expect(tiles()[1]).toHaveAttribute('data-done', 'true'));
-  expect(within(tiles()[1]).getByRole('checkbox', { name: 'Logement prêt' })).toBeChecked();
+  expect(within(tiles()[1]).getByRole('checkbox', { name: /Logement prêt/ })).toBeChecked();
   expect(calendarApi.getPlanningToday).toHaveBeenCalledTimes(1);
   expect(navigateSpy).not.toHaveBeenCalled();
 });
@@ -149,19 +149,19 @@ test('rule 13 — ticking « Parti » marks the departure tile done where it sta
   calendarApi.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, departures: [stay(1), stay(3)] }));
   renderPage();
   await screen.findByText('Événements à venir');
-  fireEvent.click(within(tiles()[0]).getByRole('checkbox', { name: 'Départ effectué' }));
+  fireEvent.click(within(tiles()[0]).getByRole('checkbox', { name: /Départ effectué/ }));
   await waitFor(() => expect(tiles()[0]).toHaveAttribute('data-done', 'true'));
   expect(tiles()[0]).toHaveTextContent('Gîte 1');
   expect(reservationsApi.markPayment).toHaveBeenCalledWith(1, { checkOutDone: true });
 });
 
-test('rule 9 — the admin\'s tap on a stay tile opens the fiche; a tick never opens anything', async () => {
+test('rule 9 — the admin opens the fiche from the line; a tick never opens anything', async () => {
   calendarApi.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, arrivals: [stay(2)] }));
   renderPage();
   await screen.findByText('Événements à venir');
-  fireEvent.click(within(tiles()[0]).getByRole('checkbox', { name: 'Logement prêt' }));
+  fireEvent.click(within(tiles()[0]).getByRole('checkbox', { name: /Logement prêt/ }));
   expect(navigateSpy).not.toHaveBeenCalled();
-  fireEvent.click(tiles()[0]);
+  openFiche(tiles()[0]);
   expect(navigateSpy).toHaveBeenCalledWith('/reservations/2?from=%2F');
 });
 

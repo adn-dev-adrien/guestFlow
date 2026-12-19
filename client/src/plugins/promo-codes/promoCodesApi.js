@@ -11,4 +11,5 @@ export default {
   update: (id, body) => call(`/${id}`, { method: 'PUT', body }),
   remove: (id) => call(`/${id}`, { method: 'DELETE' }),
   uses: (id) => call(`/${id}/uses`),
+  releaseUse: (id, useId) => call(`/${id}/uses/${useId}/release`, { method: 'POST' }),
 };

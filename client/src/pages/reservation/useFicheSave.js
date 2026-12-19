@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import useUnsavedGuard from '../../hooks/useUnsavedGuard';
 import { devisApi } from '../../services/devisApi';
 import { reservationsApi } from '../../services/reservationsApi';
@@ -30,16 +30,17 @@ export function useFicheSave(ctx) {
     setMiniSelectionAnchor,
   } = ctx;
 
+  // Complement-request spec rule 7 — the operator's answer to « where does the raise go », sent with the second save only.
+  const balanceRaiseChoiceRef = useRef(null);
   const todayStr = formatDate(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
 
   const buildBackUrlWithReservationFocus = useCallback(() => {
     if (!from) return from;
-    if (!from.startsWith('/calendar')) return from;
-
     const [basePath, rawQuery = ''] = from.split('?');
     const params = new URLSearchParams(rawQuery);
+    if (basePath !== '/planning' || params.get('vue') !== 'occupation') return from;
 
-    if (selectedProp) params.set('propertyId', String(selectedProp));
+    if (selectedProp) params.set('logement', String(selectedProp));
     if (form.startDate) params.set('focusStartDate', form.startDate);
     if (form.endDate) params.set('focusEndDate', form.endDate);
 
@@ -454,6 +455,7 @@ export function useFicheSave(ctx) {
           forceMaxNights,
           forceOverpayment,
           ...(heatingMoveConfirmedRef.current ? { confirmHeatingMove: true } : {}),
+          ...(balanceRaiseChoiceRef.current ? { balanceRaiseChoice: balanceRaiseChoiceRef.current } : {}),
           options: buildSelectedOptionsPayload(),
           customOptions: sentCustomOptions,
           resources: quote.resourceLines,
@@ -584,6 +586,23 @@ export function useFicheSave(ctx) {
           return await saveReservationOnce(safeAfterSaveAction, forceMinNights, forceCapacity, forceChangeover, forceMaxNights, forceOverpayment, forceTypedCounts);
         } finally {
           heatingMoveConfirmedRef.current = false;
+        }
+      }
+      if (err?.code === 'BALANCE_RAISE_CHOICE' && !balanceRaiseChoiceRef.current) {
+        const choice = await confirm({
+          title: 'Solde déjà demandé',
+          message: err.message,
+          confirmLabel: 'Ajouter au complément',
+          secondaryLabel: 'Ajouter au solde',
+          cancelLabel: 'Annuler',
+          confirmColor: 'primary',
+        });
+        if (!choice) return false;
+        balanceRaiseChoiceRef.current = choice === true ? 'complement' : 'balance';
+        try {
+          return await saveReservationOnce(safeAfterSaveAction, forceMinNights, forceCapacity, forceChangeover, forceMaxNights, forceOverpayment, forceTypedCounts);
+        } finally {
+          balanceRaiseChoiceRef.current = null;
         }
       }
       if (err?.code === 'STALE_FICHE') {

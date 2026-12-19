@@ -1,5 +1,7 @@
 # Home — « Événements à venir » replaces the departures and arrivals lists
 
+> **Amended 2026-12-19:** the home's tiles are `PlanningLine`s (`DayEventTile` / `StayEventBody`, `planning-two-views.md` rule 15): the detail (beds, options, payment) opens with the line and the fiche opens from its « Ouvrir la fiche » button.
+
 | Field | Value |
 |---|---|
 | **Status** | Implemented |

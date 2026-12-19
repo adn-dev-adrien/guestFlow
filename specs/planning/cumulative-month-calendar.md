@@ -1,5 +1,7 @@
 # Cumulative month calendar (all logements on one calendar)
 
+> **Amended 2026-12-19:** `/calendar` is the « Occupation » view of the planning (`planning-two-views.md` rule 2), at `/planning?vue=occupation`.
+
 | Field | Value |
 |---|---|
 | **Status** | Implemented |
