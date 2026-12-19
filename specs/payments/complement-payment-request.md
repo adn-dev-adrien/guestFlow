@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/payment-followups` |
 | **Created** | 2026-12-19 |
 | **Author** | Adrien |
@@ -52,7 +52,7 @@ link and the bank details, and follows that request like any other due.
 7. **Moving the added options to the complement, at the save.** When a save raises a balance that was
    already requested (an open or sent balance request, or a balance paid) because options were added, and
    the stay has no instalment plan, the fiche asks once, before saving: « Le solde de 1 200,00 € est déjà
-   demandé. Ces options ajoutent 180,00 €. » with two choices — « Demander 180,00 € à part » (default) and
+   demandé. Ces options ajoutent 180,00 €. » with two choices, in this order — « Ajouter au complément » (first, default) and
    « Ajouter au solde ». The first one sets « Forcer en complément » on the options added by this save and
    saves; the balance and its open link are then untouched. The second one saves as today.
 8. **With an instalment plan**, nothing changes: a rise spreads over the unpaid instalments
@@ -131,4 +131,7 @@ Rule 7's dialog is full screen on a phone.
 
 ## 9. Open questions
 
-1. Rule 7: ask at the save (drafted), move the options silently, or leave the switch to the operator.
+None.
+
+**Resolved**
+- 2026-12-19 — Rule 7: the question is asked at the save, « Ajouter au complément » first.

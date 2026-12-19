@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/payment-followups` |
 | **Created** | 2026-12-19 |
 | **Author** | Adrien |
@@ -126,5 +126,8 @@ line, 44 px high; on a phone they go under the line.
 
 ## 9. Open questions
 
-1. Rule 3 when the voucher or the code is gone: create the stay with the gap due (drafted), or refuse the
-   conversion and leave the payment to be handled by hand.
+None.
+
+**Resolved**
+- 2026-12-19 — Rule 3, voucher or code gone at a late payment: the stay is created and the gap is due on the fiche.
+- 2026-12-19 — Rule 6: existing stays are repaired automatically at the installation.
