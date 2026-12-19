@@ -108,7 +108,7 @@ function releaseFor(devisId, reason) {
 /**
  * A quote whose hold was given back is being paid late: every live source that can (`reclaim`) holds again what it still covers, once the payment is judged acceptable.
  * `dryRun` holds nothing and only says what would be held. A source that fails holds nothing.
- * → `{ heldCents, quotedCents }`, all sources together (`quotedCents`: what the guest was quoted the voucher at).
+ * → `{ heldCents, quotedCents }`, all sources together (`quotedCents`: what the guest was quoted the held money at).
  */
 function reclaimFor(devisId, { dryRun = false } = {}) {
   return liveSources().reduce((sum, s) => {

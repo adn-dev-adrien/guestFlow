@@ -90,7 +90,7 @@ test('N2 — a devis link paid after the converted stay was re-priced is booked 
 test('N2 — saving the fiche retires the stale link of the devis converted into the stay', async () => {
   const stayId = createStay();
   const { link } = convertedDevis(stayId, { amountCents: fullCents(stayId) });
-  const res = await save(stayId, { adults: 4 });
+  const res = await save(stayId, { adults: 4, balanceRaiseChoice: 'balance' });
   assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   const retired = links.findById(link.id);
   assert.equal(retired.status, 'cancelled');
