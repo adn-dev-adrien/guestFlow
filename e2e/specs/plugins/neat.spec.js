@@ -10,7 +10,7 @@ const insuranceIn = (options) => options.find((o) => Number(o.isCancellationInsu
 
 test('switched off, the insurance, the Neat card and its push toggle go; switched on, they come back', async ({ page, request }) => {
   await page.goto('/parametres/plugins/neat');
-  await expect(page.getByText('Assurance annulation (Neat)')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/Souscrit automatiquement la police Neat/)).toBeVisible({ timeout: 15_000 });
   const before = insuranceIn(await (await request.get('/api/options')).json());
   expect(before).not.toBeNull();
   expect((await (await request.get('/api/push/preferences')).json()).available).toContain('neat');
@@ -25,7 +25,7 @@ test('switched off, the insurance, the Neat card and its push toggle go; switche
     expect((await request.get('/api/neat/settings')).status()).toBe(404);
     await page.goto('/parametres/plugins/neat');
     await expect(page.getByRole('navigation', { name: 'Plugins installés' })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText('Assurance annulation (Neat)')).toHaveCount(0);
+    await expect(page.getByText(/Souscrit automatiquement la police Neat/)).toHaveCount(0);
   } finally {
     expect((await request.post('/api/plugins/neat/activate')).status()).toBe(200);
     expect((await request.post('/api/plugins/meetch/activate')).status()).toBe(200);

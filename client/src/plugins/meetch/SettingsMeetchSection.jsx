@@ -1,5 +1,5 @@
 /**
- * SettingsMeetchSection — « Assurance annulation (Meetch) » card
+ * SettingsMeetchSection — the Meetch card of the plugin page
  * (specs/plugins/meetch-cancellation-insurance.md §6.1).
  *
  * Fetches its own state from GET /api/meetch/settings; every figure it shows (Meetch's measured rate, the total

@@ -1,5 +1,5 @@
 /**
- * SettingsNeatSection — « Assurance annulation (Neat) » card
+ * SettingsNeatSection — the Neat card of the plugin page
  * (specs/neat-cancellation-insurance-subscription.md §6.1).
  *
  * Fetches its own state from GET /api/neat/settings; everything shown here is derived server-side
