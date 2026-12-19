@@ -62,8 +62,7 @@ export default function PropertyIdentifierInput({
         error={Boolean(error)}
         helperText={error || helperText}
         disabled={disabled || busy}
-        // shrink: a placeholder must not overlap the label
-        slotProps={{ htmlInput: inputMode ? { inputMode } : undefined, inputLabel: placeholder ? { shrink: true } : undefined }}
+        slotProps={{ htmlInput: inputMode ? { inputMode } : undefined, inputLabel: { shrink: true } }}
         sx={{ flex: 1, maxWidth: { sm: 480 } }}
         fullWidth
       />

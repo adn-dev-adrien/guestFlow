@@ -96,7 +96,7 @@ grouped by theme. Installing a plugin opens that place.
     Booking establishment number (`booking-intake`), Airbnb listing (`airbnb-intake`), Gîtes de France gîte
     (`gites-de-france-intake`), Google code and website page (`google-vacation-rentals`). Each field is drawn by
     its plugin through the new slot `property.platforms`, is absent while its plugin is inactive, and saves on its
-    own row like the iCal address of the same tab. The block is absent when no plugin contributes.
+    own row like the iCal address of the same tab (« Enregistrer » while the text differs, a toast on success, the refusal under the field; the label is always shown above the box). The block is absent when no plugin contributes.
 17. **They leave the plugin's settings card**, replaced by rule 10. The storage does not move: each plugin keeps
     its map in its own settings and its own validation.
 18. **Google Vacation Rentals keeps its switch « Publier sur Google »**, the push and its state on the plugin
