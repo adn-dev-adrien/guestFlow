@@ -1,0 +1,1 @@
+- Libérer un code depuis ses utilisations met aussitôt à jour la carte du code (utilisations, état « Épuisé »).

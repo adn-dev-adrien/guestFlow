@@ -1,6 +1,6 @@
 /**
  * PromoCodeUsesDialog — the uses of a code (specs/site/promo-codes.md rule 16): when, what was bought and by whom, the discount, held / confirmed / released, each linking
- * to the fiche the server names. Props: open, code (`{ id, code }`), onClose.
+ * to the fiche the server names. Props: open, code (`{ id, code }`), onClose, onReleased (a use was given back: the page reads its codes again).
  */
 import React, { useEffect, useState } from 'react';
 import {
@@ -18,7 +18,9 @@ const TEXTS = {
   message: (label) => `L’utilisation réservée par ${label}, pas encore payée, redevient disponible.`,
 };
 
-export default function PromoCodeUsesDialog({ open, code, onClose }) {
+export default function PromoCodeUsesDialog({
+  open, code, onClose, onReleased,
+}) {
   const [uses, setUses] = useState(null);
   const [failed, setFailed] = useState(false);
   const [releasing, setReleasing] = useState(null);
@@ -39,6 +41,7 @@ export default function PromoCodeUsesDialog({ open, code, onClose }) {
     try {
       await promoCodesApi.releaseUse(code.id, use.id);
       showSuccess(TEXTS.released);
+      onReleased();
     } catch (err) {
       showError((err && err.message) || 'L’action n’a pas abouti.');
     }

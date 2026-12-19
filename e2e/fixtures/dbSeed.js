@@ -377,7 +377,41 @@ function seedPerPersonOption({ propertyId, title, price, priceType = 'per_person
   });
 }
 
+/**
+ * A hold of a gift voucher on a quote, as the public booking takes it (specs/gift-vouchers/unpaid-quote-releases-voucher-and-code.md rule 2): the ledger is
+ * append-only and the balance is its sum, so one `hold` movement is the whole state.
+ */
+function seedVoucherHold({ voucherId, devisId, amountCents }) {
+  return withDb((db) => {
+    const res = db.prepare(`INSERT INTO gift_voucher_movements (voucherId, kind, amountCents, devisId, actor, idempotencyKey, createdAt)
+      VALUES (?, 'hold', ?, ?, 'public', ?, datetime('now'))`).run(voucherId, -amountCents, devisId, `hold:devis:${devisId}:e2e`);
+    return Number(res.lastInsertRowid);
+  });
+}
+
+/** A held use of a promo code on a quote (`lodging:<devisId>`, as the public booking takes it), with the subject the uses dialog reads. */
+function seedPromoUse({ codeId, devisId, discountCents, label, clientName }) {
+  return withDb((db) => {
+    const subject = JSON.stringify({ label, path: `/reservations/${devisId}`, clientName });
+    const res = db.prepare("INSERT INTO promo_code_uses (codeId, kind, ref, discountCents, state, subject, at) VALUES (?, 'lodging', ?, ?, 'held', ?, ?)")
+      .run(codeId, `lodging:${devisId}`, discountCents, subject, new Date().toISOString());
+    return Number(res.lastInsertRowid);
+  });
+}
+
+/** An open payment link of a stay, with no call to a provider: what the fiche reads to know the balance (or the whole) was already asked for. */
+function seedOpenPaymentLink({ reservationId, type, amountCents }) {
+  return withDb((db) => {
+    const res = db.prepare("INSERT INTO payment_links (reservationId, type, providerLinkId, url, amountCents, status) VALUES (?, ?, ?, 'https://pay.example.test/e2e', ?, 'open')")
+      .run(reservationId, type, `e2e-link-${reservationId}-${type}`, amountCents);
+    return Number(res.lastInsertRowid);
+  });
+}
+
 module.exports = {
+  seedVoucherHold,
+  seedPromoUse,
+  seedOpenPaymentLink,
   seedPerPersonOption,
   simulateBackgroundWrite,
   backdateReservation,
