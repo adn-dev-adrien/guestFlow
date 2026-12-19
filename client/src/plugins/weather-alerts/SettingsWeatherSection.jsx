@@ -1,5 +1,5 @@
 /**
- * SettingsWeatherSection — the « Alertes météo » card of Paramètres › Intégrations
+ * SettingsWeatherSection — the « Alertes météo » card of the plugin page (Paramètres › Plugins)
  * (specs/checkin-weather-alerts.md; specs/plugins-phase-1-sdk.md rule 7).
  *
  * Configures the Météo-France Vigilance API key used to surface Orange/Red weather alerts on the

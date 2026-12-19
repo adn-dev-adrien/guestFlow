@@ -1,5 +1,5 @@
 /**
- * PrivatizationSettings — the « Privatisation » card of Paramètres › Intégrations
+ * PrivatizationSettings — the « Privatisation » card of the plugin page (Paramètres › Plugins)
  * (specs/reservations/domain-privatization.md rules 20, 26): the payment schedule of a privatization fiche — the deposit
  * percent, the days before arrival the deposit is due, the days before arrival the balance is due (defaults 30 %, 7, 30) — and the price per person and
  * night the suggested extra bed is pre-filled with (default 35 €).
@@ -58,7 +58,6 @@ function PrivatizationSettings({ onDirtyChange }, ref) {
   return (
     <Card variant="outlined" sx={{ bgcolor: 'background.paper', mb: 3 }}>
       <CardContent sx={{ p: { xs: 2, sm: 3 }, display: 'grid', gap: 1.5 }}>
-        <Typography variant="sectionHeader">Privatisation du domaine</Typography>
         <Typography variant="body2" color="text.secondary">Échéancier d'une fiche de privatisation : il ne dépend d'aucun logement en particulier.</Typography>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
           {FIELDS.map(({ key, label, unit, help }) => (

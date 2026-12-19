@@ -154,7 +154,6 @@ function SettingsMeetchSection({ onDirtyChange }, ref) {
         <Stack spacing={2}>
           <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, gap: 1 }}>
             <Box>
-              <Typography variant="sectionHeader">Assurance annulation (Meetch)</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                 Souscrit automatiquement la police Meetch Premium au premier paiement reçu d’une réservation assurée.
               </Typography>

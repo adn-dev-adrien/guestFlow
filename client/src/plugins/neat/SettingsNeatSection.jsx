@@ -246,7 +246,6 @@ function SettingsNeatSection({ onDirtyChange }, ref) {
             }}
           >
             <Box>
-              <Typography variant="sectionHeader">Assurance annulation (Neat)</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                 Souscrit automatiquement la police Neat quand l'acompte d'une réservation assurée
                 est encaissé.

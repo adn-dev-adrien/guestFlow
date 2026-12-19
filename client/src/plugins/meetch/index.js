@@ -1,5 +1,5 @@
-// Assurance annulation Meetch — client module (specs/plugins/meetch-cancellation-insurance.md §4.2): its Intégrations
-// card, and the subscription state under the fiche's insurance line.
+// Assurance annulation Meetch — client module (specs/plugins/meetch-cancellation-insurance.md §4.2): its settings card
+// on the plugin page, and the subscription state under the fiche's insurance line.
 import { lazy } from 'react';
 
 export default {

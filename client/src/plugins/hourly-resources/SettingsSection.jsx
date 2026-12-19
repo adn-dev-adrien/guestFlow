@@ -1,5 +1,5 @@
 /**
- * SettingsSection — the « Ressources à l'heure » card of Paramètres › Intégrations
+ * SettingsSection — the « Ressources à l'heure » card of the plugin page (Paramètres › Plugins)
  * (specs/resources/resource-booking-pricing-and-invoicing.md rule 5, A1): the VAT rate of a resource sold to a guest with no lodging
  * reservation. 20 % by default; a setting because the rate may change. An invoice already issued keeps its own rate.
  * And (specs/resources/resource-ignition-and-session-push.md rule 15) the evening time the ignition push leaves when a resource
@@ -54,7 +54,6 @@ function SettingsSection({ onDirtyChange }, ref) {
   return (
     <Card variant="outlined" sx={{ bgcolor: 'background.paper', mb: 3 }}>
       <CardContent sx={{ p: { xs: 2, sm: 3 }, display: 'grid', gap: 1.5 }}>
-        <Typography variant="h6">Ressources à l'heure</Typography>
         <TextField
           label="TVA des ventes hors séjour"
           value={draft.standaloneVatRate}

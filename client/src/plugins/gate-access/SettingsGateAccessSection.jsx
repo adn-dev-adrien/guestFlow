@@ -1,6 +1,6 @@
 /**
- * SettingsGateAccessSection — « Accès portail (Sowel) », a self-contained card of Réglages →
- * Intégrations (specs/gate-access-sowel-connector.md §3.6 rule 29).
+ * SettingsGateAccessSection — the card of the plugin page (Paramètres › Plugins) for the Sowel connector
+ * (specs/gate-access-sowel-connector.md §3.6 rule 29).
  *
  * It configures nothing: the keys live in Sowel, whose `guestflow` plugin reads guestFlow's list
  * every hour. What this card answers is whether that is happening — when Sowel last read the list
@@ -59,7 +59,6 @@ export default function SettingsGateAccessSection() {
     <Card variant="outlined" sx={{ bgcolor: 'background.paper', mb: 3 }}>
       <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 1.5, flexWrap: 'wrap', rowGap: 1 }}>
-          <Typography variant="sectionHeader">Accès portail (Sowel)</Typography>
           <StatusBadge status={badge.status} label={badge.label} />
         </Stack>
 
