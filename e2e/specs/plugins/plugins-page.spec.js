@@ -106,7 +106,7 @@ test('Ressources à l’heure shows its VAT field and links to its options page'
 test('on a desktop the list scrolls on its own beside the plugin page; on a phone no line is current on the list', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 700 });
   await page.goto('/parametres/plugins/neat');
-  const column = await list(page).evaluate((el) => { const c = getComputedStyle(el.parentElement); return [c.position, c.overflowY]; });
+  const column = await list(page).evaluate((el) => { const c = getComputedStyle(el.parentElement.parentElement); return [c.position, c.overflowY]; });
   expect(column).toEqual(['sticky', 'auto']);
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/parametres/plugins');
