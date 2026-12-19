@@ -113,10 +113,10 @@ grouped by theme. Installing a plugin opens that place.
 | Layer | File | Responsibility |
 |---|---|---|
 | Plugins | `server/src/plugins/*/manifest.json` (22) | `group` field; `surfaces` wording without « Paramètres › Intégrations » |
-| Utils | `server/src/domains/settings/utils/pluginCatalogue.js` | Returns `group`, `groupLabel`, `groupOrder`; `setup.path` is `/parametres/plugins/<id>` or the plugin's own page; `settingsPath` for rule 8; the list comes already grouped and sorted |
+| Utils | `server/src/domains/settings/utils/pluginCatalogue.js` | Returns `group`, `groupLabel`, `groupOrder`; `settingsPath` for rule 8 (the plugin's own page, or null); `setup` is `{ needed, label, missing }`; the list comes already grouped and sorted |
 | Controllers | `server/src/domains/settings/controllers/settingsSummaryController.js` | Search targets point to the plugin page |
 | Plugins | `server/src/plugins/booking-intake/`, `server/src/plugins/airbnb-intake/`, `server/src/plugins/gites-de-france-intake/`, `server/src/plugins/google-vacation-rentals/` | A route `GET`/`PUT /api/<plugin>/properties/:propertyId/identifier` reading and writing one entry of the plugin's map, with the existing validation; the catalogue's per-property recap (rule 10) |
-| Scripts | `scripts/check-plugin-versions.mjs` | Refuses a manifest whose `group` is not one of the four |
+| Shared | `server/src/shared/pluginManifest.js` | `validateManifest` refuses a manifest whose `group` is not one of the four themes (absent: « Autres »); every consumer of the manifest, `scripts/check-plugin-versions.mjs` included, validates through it |
 
 No schema change. No change to what a plugin stores.
 
@@ -166,7 +166,7 @@ Follows `DESIGN.md`. Summary and interactive mock-up: `docs/specs/2026-12-19-plu
 ## 7. Test plan
 
 - **Server** (`server/src/tests/plugins-list-themes.unit.test.js`, `server/src/tests/plugin-property-identifiers.unit.test.js`, and the host tests updated for the new paths):
-  the four themes and their order, every shipped manifest names one, the sort, `setup.path` and `settingsPath`, the managed
+  the four themes and their order, every shipped manifest names one, the sort, `settingsPath`, the managed
   answer's shape, the badge and its priority; the identifier routes (read, write, refusal, empty entry removes) for the plugins.
 - **Client** (Vitest):
   - `client/src/pages/__tests__/PluginsPage.test.jsx` (list, install, switch, refusal, uninstall, search, unknown id, managed space);
@@ -187,7 +187,7 @@ Follows `DESIGN.md`. Summary and interactive mock-up: `docs/specs/2026-12-19-plu
 - Surfaces of the manifests now read « Paramètres › Plugins › X »; the changelog history of each manifest is untouched.
 - `ctx.propertyIdentifier` is declared last in each plugin's `register`, so the plugin's own mount stays its first.
 - Other plugin cards (Neat, Meetch, website, Google Agenda, gate access, weather, guest app, domain privatization) still draw their own title under the page's header: to look at in a browser.
-- Rule 12 (Google Vacation Rentals): a `properties` PUT from the plugin page may overwrite a code or slug edited in another tab (accepted).
+- Rule 18 (Google Vacation Rentals): a `properties` PUT from the plugin page may overwrite a code or slug edited in another tab (accepted).
 
 ## 8. Out of scope
 
