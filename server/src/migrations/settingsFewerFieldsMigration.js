@@ -124,5 +124,5 @@ function dropWhenVerified(db, { awaiting = thisReleaseAwaitsVerification, everyM
 }
 
 module.exports = {
-  run, dropColumns, dropWhenVerified, retirePluginKeys, retireOutsideVatSetting, keepSoliomapAddress, DROPPED_COLUMNS, RETIRED_PLUGIN_KEYS, COLUMNS_DROPPED,
+  run, dropColumns, dropWhenVerified, retirePluginKeys, retireOutsideVatSetting, keepSoliomapAddress, DROPPED_COLUMNS, RETIRED_PLUGIN_KEYS, COLUMNS_DROPPED, SOLIOMAP_KEPT,
 };
