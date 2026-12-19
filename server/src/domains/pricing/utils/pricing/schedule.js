@@ -20,6 +20,7 @@
  * Pure: no DB, no port, no clock (the dates it judges are inputs). Nothing here is read by a unit upstream.
  */
 const { roundMoney } = require('../../../../shared/money');
+const { isDepositFlagOff } = require('../../../settings/utils/directPaymentPolicy');
 const {
   resolveDepositDueDate, resolveBalanceDueDate, isLastMinuteStay, owesSinglePaymentByValidity, devisPromiseHeld, devisPromiseDueDate, toIsoDay,
 } = require('../paymentSchedule');
@@ -88,12 +89,8 @@ function planSchedule({
   // them on purpose ("the platform took it, it never hit my bank").
   // specs/payments/quote-full-or-installments.md rule 3 — the establishment's general « Acompte » switch sits at the same place in the chain:
   // below a stored schedule already sold and a paid acompte, above the manual override and the last-minute rule.
-  const generalDepositOff = settings.directDepositEnabled !== undefined
-    && settings.directDepositEnabled !== null
-    && Number(settings.directDepositEnabled) !== 1;
-  const propertyDepositOff = generalDepositOff || (settings.depositEnabled !== undefined
-    && settings.depositEnabled !== null
-    && Number(settings.depositEnabled) !== 1);
+  const generalDepositOff = isDepositFlagOff(settings.directDepositEnabled);
+  const propertyDepositOff = generalDepositOff || isDepositFlagOff(settings.depositEnabled);
 
   // Platform reservations are always paid in a single bank transfer — no deposit/balance
   // split (specs/accounting/accounting-platform-commission-and-no-deposit.md §3.3 rules 5–7). The boot

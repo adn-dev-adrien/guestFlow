@@ -6,6 +6,7 @@ const { isHistoryMessage } = require('../../clients/utils/deletionGuard');
 const { buildProgressivePreview } = require('../ports/pricing');
 const { ADMIN, RECEPTION, userHasRole } = require('../../settings/constants/roles');
 const { isGeneralDepositOff } = require('../../settings/utils/directPaymentPolicy');
+const depositRule = require('../../settings/utils/depositRule');
 const database = require('../../../database');
 const { toReceptionPropertyList, strictestMinNights } = require('../ports/reservations');
 const { validatePropertyInput, cleanPropertyText, seasonInputRefusal, progressivePreviewRefusal } = require('../utils/propertyValidation');
@@ -63,14 +64,16 @@ function getOne(req, res) {
     return res.json({ ...stay, optionGroups: referenceOptionGroups(stay.optionGroups) });
   }
   // specs/payments/quote-full-or-installments.md rule 2 — the establishment asks no acompte: the property page hides the logement's acompte block.
-  return res.json({ ...property, generalDepositOff: isGeneralDepositOff(database) });
+  const generalDepositOff = isGeneralDepositOff(database);
+  return res.json({ ...property, generalDepositOff, depositRule: depositRule.property({ generalOff: generalDepositOff }) });
 }
 
 // GET /api/properties/limits — the bounds of the property form's numbers, for a new property too
 // (specs/settings/settings-input-guards.md rule 8).
 function limits(req, res) {
   // specs/payments/quote-full-or-installments.md rule 2 — a new logement has no payload of its own: the establishment's « Acompte » switch rides here, so its form hides the acompte block too.
-  res.json({ ...PROPERTY_LIMITS, generalDepositOff: isGeneralDepositOff(database) });
+  const generalDepositOff = isGeneralDepositOff(database);
+  res.json({ ...PROPERTY_LIMITS, generalDepositOff, depositRule: depositRule.property({ generalOff: generalDepositOff }) });
 }
 
 // GET /api/properties/article-labels?name= — the five articles as the guest emails write them

@@ -55,7 +55,13 @@ application can work out is asked.
 8. **Tourist tax wording.** « Reversée par la plateforme », « Encaissée par la plateforme, reversée par vous »,
    « Encaissée à l'arrivée ».
 9. **Deposit.** No field removed. Under each deposit setting (general, property, platform, privatization) one line
-   says which one applies, computed by the server.
+   says which one applies, computed by the server. Adapted 2026-12-19: each setting carries the line of both states of its
+   switch, `{ on, off }` (`server/src/domains/settings/utils/depositRule.js`), so the screen shows the line of the switch as it
+   stands in the form; the general switch outranks the property's and the platform's, read with the predicate the schedule
+   engine itself uses (`isDepositFlagOff`, extracted from `pricing/schedule.js`). Done for the general setting
+   (`derived.depositRule.general`), the property (`depositRule` of `GET /api/properties/:id` and of the limits) and the
+   platforms (`depositRule` per row of `GET /api/platforms/settings`). **Left: the privatization** — its percentage lives in the
+   plugin's own settings, served by the generic plugin settings route, which carries no derived value.
 10. **« E-mail »** is the only spelling in the interface.
 11. **Credentials.** « Identifiant » and « Clé secrète » everywhere; « prestataire » for « provider ».
 12. **Fixed fee of the reconciliation** is typed in euros. The stored value stays in cents.
@@ -120,11 +126,11 @@ application can work out is asked.
 
 ## Implementation status (2026-12-19)
 
-Done: 1, 2, 6, 7, 8, 10, 11, 12 (client wording), 13, 14, 15 (derived values and captions), 16, 17, 18, 19, 20, 22, 23, 24 for the columns `properties.hasWifi`, `cleaningIncluded`, `towelsProvided`, `bedLinenProvided`, `resources.minimumUsageMinutes` and for the columns
+Done: 1, 2, 6, 7, 8, 9 (general, property, platforms; privatization left), 10, 11, 12 (client wording), 13, 14, 15 (derived values and captions), 16, 17, 18, 19, 20, 22, 23, 24 for the columns `properties.hasWifi`, `cleaningIncluded`, `towelsProvided`, `bedLinenProvided`, `resources.minimumUsageMinutes` and for the columns
 `app_settings.poolSeasonStart/End`, `properties.hasFilterCoffeeMaker`, `resources.hourlyDegressiveTiers` and the plugin
 settings `fullResendHour`, `estatePosition`, `arrivalName`, `arrivalPosition`, `arrivalGooglePlaceId`, 21 for the resend hour only.
 
-Not done, to follow: 3, 4, 5, 9, 21 (« Séjour le plus long » from the tariff rules). `GET /api/settings` carries `derived` with `companyTva`, `bankAccountHolder`, `googleReviewUrl`;
+Not done, to follow: 3, 4, 5, 21 (« Séjour le plus long » from the tariff rules). `GET /api/settings` carries `derived` with `companyTva`, `bankAccountHolder`, `googleReviewUrl`;
 `depositRule` comes with rule 9.
 
 ## 4. Architecture

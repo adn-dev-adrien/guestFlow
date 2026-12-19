@@ -11,13 +11,14 @@
  * Props:
  *   values:   { depositEnabled, quoteInstallmentsEnabled }
  *   onChange: (key, value) => void
+ *   depositRule: { on, off } | null — the server's line for each state of « Acompte » (derived, settings-fewer-fields rule 9)
  *   disabled: boolean
  */
 import React from 'react';
 import { Card, CardContent, Stack, Typography, FormControlLabel, Switch, Box } from '@mui/material';
 import FieldNote from './FieldNote';
 
-export default function SettingsDirectPaymentSection({ values, onChange, disabled = false }) {
+export default function SettingsDirectPaymentSection({ values, onChange, depositRule = null, disabled = false }) {
   const v = values || {};
   const depositOn = Boolean(v.depositEnabled);
   const installmentsOn = Boolean(v.quoteInstallmentsEnabled);
@@ -40,9 +41,7 @@ export default function SettingsDirectPaymentSection({ values, onChange, disable
               sx={{ minHeight: 44, m: 0 }}
             />
             <FieldNote flush>
-              {depositOn
-                ? 'L’acompte de chaque logement s’applique (réglé dans la fiche du logement).'
-                : 'Aucun acompte : le séjour est réglé en une fois, dès que les dates sont prises.'}
+              {depositRule ? depositRule[depositOn ? 'on' : 'off'] : null}
             </FieldNote>
           </Box>
 

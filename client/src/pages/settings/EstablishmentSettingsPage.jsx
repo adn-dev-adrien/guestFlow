@@ -93,6 +93,7 @@ export default function EstablishmentSettingsPage() {
       <SettingsDirectPaymentSection
         values={form.draft.directPayment}
         onChange={(key, value) => form.setField('directPayment', key, value)}
+        depositRule={form.derived.depositRule && form.derived.depositRule.general}
         disabled={disabled}
       />
       <SettingsBookingSection

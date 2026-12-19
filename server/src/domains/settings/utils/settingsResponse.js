@@ -10,6 +10,7 @@ const { readRevenueGoals } = require('./revenueGoals');
 const platformMail = require('./platformMail');
 const { franchiseApplies } = require('./vatFranchise');
 const { companyTvaOf, bankAccountHolderOf, googleReviewUrlOf } = require('./settingsDerived');
+const depositRule = require('./depositRule');
 const { effectiveSocialLinks, publicNetworks } = require('./socialLinks');
 
 function formatUpdatedAtLabel(updatedAt) {
@@ -154,11 +155,12 @@ function shapeResponse(row, env = process.env, vat = null) {
       socialLinks: effectiveSocialLinks(row),
       socialNetworks: publicNetworks(),
     },
-    // specs/settings/settings-fewer-fields.md rules 13-15 — what an empty field stands for, read-only.
+    // specs/settings/settings-fewer-fields.md rules 9 and 13-15 — what an empty field stands for, read-only.
     derived: {
       companyTva: companyTvaOf(row, { notSubject: Boolean(vat) && vat.regime === 'not_subject' }),
       bankAccountHolder: bankAccountHolderOf(row),
       googleReviewUrl: googleReviewUrlOf(row),
+      depositRule: { general: depositRule.general() },
     },
     updatedAt: row.updatedAt || null,
     updatedAtLabel: formatUpdatedAtLabel(row.updatedAt),

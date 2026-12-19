@@ -166,18 +166,25 @@ export default function PlatformsSettingsPage() {
     />
   );
   const depositCell = (p) => (p.takesDeposit === null ? '—' : (
-    <TextField
-      select
-      value={p.takesDeposit ? 1 : 0}
-      onChange={(e) => setField(p.id, 'takesDeposit', Number(e.target.value) === 1)}
-      size="small"
-      disabled={saving}
-      slotProps={{ htmlInput: { 'aria-label': `Acompte ${formatPlatformLabel(p.name)}` } }}
-      sx={{ minWidth: 84 }}
-    >
-      <MenuItem value={0}>Non</MenuItem>
-      <MenuItem value={1}>Oui</MenuItem>
-    </TextField>
+    <Box>
+      <TextField
+        select
+        value={p.takesDeposit ? 1 : 0}
+        onChange={(e) => setField(p.id, 'takesDeposit', Number(e.target.value) === 1)}
+        size="small"
+        disabled={saving}
+        slotProps={{ htmlInput: { 'aria-label': `Acompte ${formatPlatformLabel(p.name)}` } }}
+        sx={{ minWidth: 84 }}
+      >
+        <MenuItem value={0}>Non</MenuItem>
+        <MenuItem value={1}>Oui</MenuItem>
+      </TextField>
+      {p.depositRule && (
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, maxWidth: 200 }}>
+          {p.depositRule[p.takesDeposit ? 'on' : 'off']}
+        </Typography>
+      )}
+    </Box>
   ));
   // specs/plugins/plugins-phase-p-productisation.md rule 19 — always on, and locked, for `direct`.
   const directCell = (p) => (
