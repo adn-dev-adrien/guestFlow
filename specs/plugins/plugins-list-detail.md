@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/plugins-list-detail` |
 | **Created** | 2026-12-19 |
 | **Author** | Adrien |
@@ -180,7 +180,11 @@ Follows `DESIGN.md`. Summary and interactive mock-up: `docs/specs/2026-12-19-plu
 
 ## 9. Open questions
 
-1. Rule 8 — plugins with their own settings page: a link (proposed) or their page moved inside the plugin page?
-2. Rule 13 — one Save for every draft (proposed, today's behaviour) or a Save per plugin page that asks before leaving it?
-3. Rule 3 — four themes (proposed) or one alphabetical list?
-4. Rule 18 — Google: only the code and the website page move to the property sheet (proposed), or the switch « Publier » too?
+None.
+
+### Resolved (2026-12-19, owner's choices)
+
+1. Rule 8 — plugins with their own settings page → **a link to that page**.
+2. Rule 13 — saving → **one Save for every modified plugin**.
+3. Rule 3 — order of the list → **four themes**.
+4. Rule 18 — Google Vacation Rentals → **the code and the website page move to the property sheet, « Publier » stays in the plugin**.
