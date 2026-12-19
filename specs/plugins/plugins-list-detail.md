@@ -136,7 +136,9 @@ No schema change. No change to what a plugin stores.
 | SDK | `client/src/plugins/sdk/PropertyIdentifierInput.jsx` (new) | The identifier field of the property sheet, saved on its own row |
 | Plugins | `client/src/plugins/booking-intake/PropertyIdentifierField.jsx`, `client/src/plugins/airbnb-intake/PropertyIdentifierField.jsx`, `client/src/plugins/gites-de-france-intake/PropertyIdentifierField.jsx`, `client/src/plugins/google-vacation-rentals/PropertyIdentifierField.jsx` (new) | One field each, contributed to `property.platforms`; the map leaves their settings card |
 | Constants | `client/src/constants/settingsMenu.js`, `client/src/constants/roles.js` | One entry « Plugins »; route condition per rule 19 |
-| App | `client/src/App.jsx` | Routes `/parametres/plugins`, `/parametres/plugins/ajouter`, `/parametres/plugins/:pluginId`; redirect of `/settings/integrations` |
+| App | `client/src/App.jsx` | One route `/parametres/plugins/:pluginId?` for the list, `ajouter` and a plugin (« ajouter » refused on a managed space); redirect of `/settings/integrations` |
+| Components | `client/src/components/ErrorBoundary.jsx` | The route boundary remounts the page on every address except inside `/parametres/plugins`, so a draft survives from one plugin to the next |
+| Hooks | `client/src/hooks/useDirtyFormGuard.js`, `client/src/hooks/useSettingsForm.js` | `staysWithin`: moves inside the Plugins page never ask |
 | Services | `client/src/services/pluginsApi.js` | The identifier routes |
 
 Reused as they are: `PageActionBar`, `SettingsFormPage`, `TabDot`, `Contribution`, `useSlot`, `ConfirmDialog`,
@@ -166,7 +168,7 @@ Follows `DESIGN.md`. Summary and interactive mock-up: `docs/specs/2026-12-19-plu
 
 ## 7. Test plan
 
-- **Server** (`server/src/tests/plugins-list-themes.unit.test.js`, `server/src/tests/plugin-property-identifiers.unit.test.js`, and the host tests updated for the new paths):
+- **Server** (`server/src/tests/plugins-list-themes.unit.test.js`, `server/src/tests/plugin-property-identifiers.unit.test.js`, `server/src/tests/plugin-manifest-group.unit.test.js`, `server/src/tests/plugin-surfaces-wording.unit.test.js`, and the host tests updated for the new paths):
   the four themes and their order, every shipped manifest names one, the sort, `settingsPath`, the managed
   answer's shape, the badge and its priority; the identifier routes (read, write, refusal, empty entry removes) for the plugins.
 - **Client** (Vitest):
@@ -175,6 +177,7 @@ Follows `DESIGN.md`. Summary and interactive mock-up: `docs/specs/2026-12-19-plu
   - `client/src/plugins/neat/__tests__/PluginsPage.neat-save.test.jsx` (the Neat page through the bar);
   - `client/src/components/__tests__/PluginDetail.lifecycle.test.jsx` (switch, blockers, dependencies, uninstall and erasure);
   - `client/src/pages/__tests__/PluginsPage.registry.test.jsx` and its siblings (updates, rollback, restart wait, stale confirmation, to-configure);
+  - `client/src/__tests__/App.plugins-routes-one-page.test.jsx` (a draft survives the three routes), `client/src/hooks/__tests__/useDirtyFormGuard.stays-within.test.jsx`, `client/src/components/__tests__/PluginDetail.settings-shown.test.jsx` (no contributed section hidden), `client/src/pages/__tests__/PluginsPage.install-landing.test.jsx`, `client/src/pages/__tests__/PluginsPage.phone-list.test.jsx`;
   - `client/src/pages/settings/__tests__/IntegrationsRedirect.test.jsx` (the three old forms and the bare address);
   - `client/src/plugins/sdk/__tests__/PropertyIdentifierInput.test.jsx`, `client/src/plugins/booking-intake/__tests__/PropertyIdentifierField.test.jsx`, `client/src/components/property/__tests__/PropertyPlatformsTab.identifiers.test.jsx` (the property sheet block, absent without a contributing plugin);
   - roles, settings menu, App route and settings-home search tests updated.

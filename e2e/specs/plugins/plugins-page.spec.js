@@ -97,6 +97,23 @@ test('a plugin with a settings page of its own links to it', async ({ page }) =>
   await expect(page).toHaveURL(/\/parametres\/stock-blanchisserie/);
 });
 
+test('Ressources à l’heure shows its VAT field and links to its options page', async ({ page }) => {
+  await page.goto('/parametres/plugins/hourly-resources');
+  await expect(detail(page, /Ressources à l’heure/).getByLabel('TVA des ventes hors séjour')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Ouvrir les réglages/ })).toHaveAttribute('href', /options-ressources/);
+});
+
+test('on a desktop the list scrolls on its own beside the plugin page; on a phone no line is current on the list', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await page.goto('/parametres/plugins/neat');
+  const column = await list(page).evaluate((el) => { const c = getComputedStyle(el.parentElement); return [c.position, c.overflowY]; });
+  expect(column).toEqual(['sticky', 'auto']);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/parametres/plugins');
+  await expect(list(page).getByRole('link').first()).toBeVisible();
+  await expect(list(page).locator('[aria-current]')).toHaveCount(0);
+});
+
 test('on a phone the list and a plugin page fit the screen, the back arrow returns to the list', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/parametres/plugins');

@@ -208,7 +208,7 @@ export default function PluginDetail({
               label={`Mise à jour ${update.version}`}
               onClick={onOpenUpdate}
               disabled={busy}
-              sx={{ minHeight: 36, fontWeight: 700, alignSelf: 'flex-start' }}
+              sx={{ minHeight: 44, fontWeight: 700, alignSelf: 'flex-start' }}
             />
           )}
           {(requires.length > 0 || usedBy.length > 0) && (
