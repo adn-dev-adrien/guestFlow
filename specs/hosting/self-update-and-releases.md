@@ -433,6 +433,9 @@ signed-off releases over HTTPS, when the operator asks for it.
     > columns the plugins moved to their own settings. It runs only once the helper has verified the release and raises
     > the schema floor in the same transaction, so no rollback and no later install lands an older release on the
     > database without them. The guard lists them by name; any other column still fails it.
+    > _Amended 2026-12-19 (specs/settings/settings-fewer-fields.md rule 24)._ Four more columns nobody reads follow the same
+    > path (`app_settings.poolSeasonStart/End`, `properties.hasFilterCoffeeMaker`, `resources.hourlyDegressiveTiers`); the guard lists
+    > them from `settingsFewerFieldsMigration.js`.
 40. **A release's install runs no script and starts from a trusted lockfile** (audit 2026-10-28, H1).
     Before any `npm` runs, `server/package-lock.json` must exist and every entry must resolve from
     `https://registry.npmjs.org/` with an `integrity` hash: a git, file, link or http dependency, another

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Approved (partly implemented, see « Implementation status ») |
 | **Branch** | `feature/settings-fewer-fields` |
 | **Created** | 2026-12-19 |
 | **Author** | Adrien |
@@ -61,7 +61,9 @@ application can work out is asked.
 
 13. **Intra-community VAT number.** Empty, it is computed from the SIRET (`FR` + key + SIREN, key =
     (12 + 3 × (SIREN mod 97)) mod 97) and shown as such under the SIRET; the field stays for a number that
-    differs (foreign company). The quote prints the stored number, otherwise the computed one.
+    differs (foreign company). The quote prints the stored number, otherwise the computed one — except while the
+    VAT regime in force is « not subject »: such a company has no number to print, so an empty field stays empty
+    (adapted 2026-12-19, so no quote of an existing franchise company starts printing a number).
 14. **Bank name.** The field is used as the account holder on the quote and in the e-mails: its label becomes
     « Titulaire du compte », empty meaning the company name.
 15. **Google review link.** Empty, it is built from the Google identifier of « Venir au domaine »
@@ -70,14 +72,18 @@ application can work out is asked.
     A property whose switch was off said it has none: the boot migration clears its network name and password, so
     no e-mail starts announcing a network (changelog, « Migration »).
 17. **Article of the property name.** The select « Article du nom » is shown only when the server cannot tell the
-    article from the name.
+    article from the name: `GET /api/properties/article-labels?name=` answers `certain` beside the labels.
 18. **VAT of sales outside a stay.** The setting of the hourly-resources plugin is removed; the rate is the
     « Taux client extérieur » of the resource's class, which already wins. The boot migration refuses to drop the
-    setting while a resource sold outside a stay has no class rate, and says which.
+    setting while a resource sold outside a stay has no class rate, and says which. Adapted 2026-12-19: it also keeps
+    the setting when its value differs from the 20 % the sales fall back on and no class rate is typed, whether or not a
+    resource is sold outside yet (dropping it would change the rate of the next sale); the sales keep reading the kept
+    value, and the next start drops it once the class rate is typed.
 19. **VAT of a lodging gift voucher.** A new campaign starts with the stay VAT rate in force (0 without VAT) instead
     of a fixed 10 %. Existing campaigns do not change.
 20. **Name of the guest application.** Defaults to the company name; « Mon séjour » and the fixed default are gone.
-    The address of the map has no default.
+    The address of the map has no default; the boot migration writes the address an install was using (the former
+    default) when it never typed one, so no installed map goes dark (adapted 2026-12-19).
 21. **Google Vacation Rentals.** « Séjour le plus long » is the largest maximum stay of the tariff rules, with an
     override under « Détails avancés »; the hour of the full resend is no longer a setting.
 
@@ -98,6 +104,17 @@ application can work out is asked.
     `arrivalGooglePlaceId`. Each is dropped only after a grep of its name across the server, the client, the guest
     application, the Studio and `integrations/` finds no reader; `resources.propertyId` and `resources.closedDays`
     stay (still read).
+
+## Implementation status (2026-12-19)
+
+Done: 1, 2, 8, 12 (client wording), 13, 14, 15 (derived values and captions), 17, 18, 19, 20, 24 for the columns
+`app_settings.poolSeasonStart/End`, `properties.hasFilterCoffeeMaker`, `resources.hourlyDegressiveTiers` and the plugin
+settings `fullResendHour`, `estatePosition`, `arrivalName`, `arrivalPosition`, `arrivalGooglePlaceId`, 21 for the resend hour only.
+
+Not done, to follow: 3, 4, 5, 6, 7, 9, 10, 11, 16, 21 (« Séjour le plus long » from the tariff rules), 22, 23 and the
+drop of `properties.hasWifi`, `cleaningIncluded`, `towelsProvided`, `bedLinenProvided`, `resources.minimumUsageMinutes`
+(they still have readers). `GET /api/settings` carries `derived` with `companyTva`, `bankAccountHolder`, `googleReviewUrl`;
+`depositRule` comes with rule 9.
 
 ## 4. Architecture
 
@@ -150,10 +167,10 @@ du SIRET »), never as a disabled input. Phone: the card « Adresses » stacks i
 
 ## 7. Test plan
 
-- **Server:** VAT number from SIRET (valid, invalid, foreign number kept); review link; account holder fallback;
+- **Server (written: `settings-derived` 8, `settings-fewer-fields-migration` 9, `outside-vat-setting-migration` 5, `property-article-certain` 2, `campaign-defaults` 2):** VAT number from SIRET (valid, invalid, foreign number kept); review link; account holder fallback;
   Wi-Fi from the network name; article certainty; outside-stay VAT without the plugin setting and the migration's
   refusal; default VAT of a new campaign under each regime; longest stay from the tariff rules.
-- **Client:** each removed field is absent, each caption present; assistant asks the phone once.
+- **Client (written: `ReconciliationSettingsCard.fixed-fee-euros` 2, `PropertyGeneralTab.article-certain` 2, `CampaignEditor.vat-default` 2, assistant and settings tests adapted):** each removed field is absent, each caption present; assistant asks the phone once.
 - **E2E:** the start assistant; a quote PDF prints the computed VAT number.
 - **Manual:** Chromium and WebKit at 1280, 900 and 390 px on a copy of real data; a quote PDF compared before and after.
 
