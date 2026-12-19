@@ -50,6 +50,7 @@ import {
 } from './lib/versionFragments.mjs';
 
 const require = createRequire(import.meta.url);
+const { PLUGIN_GROUPS } = require('../server/src/domains/settings/utils/pluginCatalogue');
 
 // GF_REPO_ROOT: the unit suite runs these scripts on a scratch repository (release-versions-from-fragments rules 14-18).
 export const ROOT = process.env.GF_REPO_ROOT ? path.resolve(process.env.GF_REPO_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -151,6 +152,14 @@ export function satisfiesSimple(version, range) {
   if (m[1] === '>=') return true;
   const ceiling = floor[0] > 0 ? [floor[0] + 1, 0, 0] : floor[1] > 0 ? [0, floor[1] + 1, 0] : [0, 0, floor[2] + 1];
   return cmp(v, ceiling) < 0;
+}
+
+/** specs/plugins/plugins-list-detail.md rule 3 — the shipped manifests whose `group` is not one of the four themes (id → manifest). → [message] */
+export function groupViolations(manifests) {
+  const known = PLUGIN_GROUPS.map((g) => g.id);
+  return Object.keys(manifests).sort()
+    .filter((id) => !known.includes(manifests[id].group))
+    .map((id) => `${id} has group ${JSON.stringify(manifests[id].group)}, expected one of ${known.join(', ')}`);
 }
 
 /**
@@ -385,6 +394,12 @@ function main() {
   if (unsound.length) {
     unsound.forEach((message) => process.stderr.write(`✗ ${message}\n`));
     process.stderr.write('\nFix the `requires` of the manifest(s) above (specs/plugins/plugin-dependencies.md rule 16).\n');
+    return 1;
+  }
+  const ungrouped = groupViolations(shipped);
+  if (ungrouped.length) {
+    ungrouped.forEach((message) => process.stderr.write(`✗ ${message}\n`));
+    process.stderr.write('\nGive each manifest one of the four themes (specs/plugins/plugins-list-detail.md rule 3).\n');
     return 1;
   }
   const coreVersion = at('--core-version') || (JSON.parse(readOr('package.json') || '{}').version ?? null);

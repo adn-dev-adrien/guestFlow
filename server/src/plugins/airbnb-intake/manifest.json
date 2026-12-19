@@ -4,8 +4,9 @@
   "version": "1.2.1",
   "description": "Remplit les fiches Airbnb depuis le mail « Réservation confirmée ».",
   "icon": "mail",
+  "group": "sales-channels",
   "surfaces": [
-    "Paramètres › Intégrations › Saisie Airbnb",
+    "Paramètres › Plugins › Saisie Airbnb",
     "Le bandeau en haut de la fiche",
     "Une alerte du tableau de bord"
   ],

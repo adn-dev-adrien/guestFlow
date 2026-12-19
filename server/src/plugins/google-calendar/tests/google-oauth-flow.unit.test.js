@@ -114,7 +114,7 @@ test('callback: success → tokens stored + redirect ?google=connected', async (
   const req = { session: { googleOAuthState: 'st-1' }, query: { code: 'code-1', state: 'st-1' } };
   const res = fakeRes();
   await c.oauthCallback(req, res);
-  assert.equal(res.redirectedTo, '/settings/integrations?google=connected');
+  assert.equal(res.redirectedTo, '/parametres/plugins/google-calendar?google=connected');
   assert.deepEqual(settings.state.stored, [{ refreshToken: '1//tok', email: 'a@b.com' }]);
   assert.equal(req.session.googleOAuthState, undefined, 'state is single-use');
 });
@@ -130,7 +130,7 @@ test('callback: state mismatch / missing code / missing session state → invali
     const c = buildController({ settings, oauthFactory: fakeOauth(), sync: fakeSync() });
     const res = fakeRes();
     await c.oauthCallback(req, res);
-    assert.equal(res.redirectedTo, '/settings/integrations?google=invalid_state');
+    assert.equal(res.redirectedTo, '/parametres/plugins/google-calendar?google=invalid_state');
     assert.equal(settings.state.stored.length, 0);
   }
 });
@@ -142,7 +142,7 @@ test('callback: replay with an already-consumed state → invalid_state', async 
   await c.oauthCallback(req, fakeRes());
   const res = fakeRes();
   await c.oauthCallback({ session: req.session, query: { code: 'c', state: 'st-1' } }, res);
-  assert.equal(res.redirectedTo, '/settings/integrations?google=invalid_state');
+  assert.equal(res.redirectedTo, '/parametres/plugins/google-calendar?google=invalid_state');
 });
 
 test('callback: Google returned ?error → redirect error, nothing stored', async () => {
@@ -150,7 +150,7 @@ test('callback: Google returned ?error → redirect error, nothing stored', asyn
   const c = buildController({ settings, oauthFactory: fakeOauth(), sync: fakeSync() });
   const res = fakeRes();
   await c.oauthCallback({ session: { googleOAuthState: 's' }, query: { error: 'access_denied' } }, res);
-  assert.equal(res.redirectedTo, '/settings/integrations?google=error');
+  assert.equal(res.redirectedTo, '/parametres/plugins/google-calendar?google=error');
   assert.equal(settings.state.stored.length, 0);
 });
 
@@ -163,7 +163,7 @@ test('callback: exchange without refresh token or throwing → error redirect, n
     const c = buildController({ settings, oauthFactory: fakeOauth({ exchange }), sync: fakeSync() });
     const res = fakeRes();
     await c.oauthCallback({ session: { googleOAuthState: 's' }, query: { code: 'c', state: 's' } }, res);
-    assert.equal(res.redirectedTo, '/settings/integrations?google=error');
+    assert.equal(res.redirectedTo, '/parametres/plugins/google-calendar?google=error');
     assert.equal(settings.state.stored.length, 0);
   }
 });

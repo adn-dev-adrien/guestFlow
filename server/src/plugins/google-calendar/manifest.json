@@ -4,8 +4,9 @@
   "version": "1.3.3",
   "description": "Copie les séjours dans un agenda Google.",
   "icon": "event",
+  "group": "calendar-pricing",
   "surfaces": [
-    "Intégrations › Google Agenda"
+    "Paramètres › Plugins › Google Agenda"
   ],
   "requires": [],
   "guestflow": ">=3.18.0",

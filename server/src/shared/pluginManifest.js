@@ -1,7 +1,8 @@
 /**
  * The plugin manifest (specs/plugins/plugins-phase-4-registry.md rule 2) — the single description of a
  * plugin: `id`, `name`, `version`, `description`, `icon`, `surfaces`, `requires` ([{ id, range }]),
- * `guestflow` (core range), `sdk` (SDK range), and `changelog` ({ version: [lines] }, rule 24).
+ * `guestflow` (core range), `sdk` (SDK range), `changelog` ({ version: [lines] }, rule 24) and, optionally, `group`
+ * (the theme the Plugins page lists it under, specs/plugins/plugins-list-detail.md rule 3).
  *
  * Host side of the contract, like the loader: the catalogue (`constants/plugins.js`), the package
  * store, the registry client, the package build and the control plane's registry all validate with
@@ -27,6 +28,7 @@ function validateManifest(manifest) {
   if (!isVersion(m.version)) errors.push('Version absente ou invalide (x.y.z).');
   if (typeof m.description !== 'string') errors.push('Description absente.');
   if (typeof m.icon !== 'string') errors.push('Icône absente.');
+  if (m.group !== undefined && !isText(m.group)) errors.push('Thème invalide.');
   if (!Array.isArray(m.surfaces) || m.surfaces.some((s) => !isText(s))) errors.push('Surfaces invalides.');
   if (!Array.isArray(m.requires) || m.requires.some((r) => !r || !ID_RE.test(String(r.id)) || !isRange(r.range))) {
     errors.push('Dépendances invalides.');
@@ -56,6 +58,7 @@ function normalizeManifest(m) {
     version: m.version,
     description: m.description,
     icon: m.icon,
+    ...(m.group ? { group: m.group } : {}),
     surfaces: Object.freeze([...m.surfaces]),
     requires: Object.freeze(m.requires.map((r) => Object.freeze({ id: r.id, range: r.range }))),
     guestflow: m.guestflow,

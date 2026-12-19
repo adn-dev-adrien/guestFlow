@@ -4,6 +4,7 @@
   "version": "1.4.11",
   "description": "Génère les saisons et les prix à partir d’une recette.",
   "icon": "trending-up",
+  "group": "calendar-pricing",
   "surfaces": [
     "Paramètres › Recettes tarifaires",
     "L’alerte des exécutions",

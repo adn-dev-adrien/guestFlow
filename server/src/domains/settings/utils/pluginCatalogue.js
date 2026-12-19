@@ -79,40 +79,64 @@ const PLUGIN_PAGES = Object.freeze({
   '/bons-cadeaux': [GIFT_VOUCHERS],
   '/parametres/bons-cadeaux': [GIFT_VOUCHERS],
   '/codes-promo': [PROMO_CODES],
-  '/settings/integrations': [WEBSITE_BOOKING, GOOGLE_CALENDAR, NEAT, MEETCH, WEATHER_ALERTS, GATE_ACCESS, GITES_DE_FRANCE_INTAKE, BOOKING_INTAKE, AIRBNB_INTAKE, GOOGLE_VACATION_RENTALS, GUEST_APP, DOMAIN_PRIVATIZATION],
 });
 
-// specs/plugins/plugins-phase-0-foundation.md rule 25 — where each plugin is set up: the page its card's
-// « Configurer » / « Réglages » opens. A plugin of Intégrations is reached by its tab
-// (`?tab=<id>`, specs/plugins/integrations-tab-per-plugin.md rule 6). `null`: nothing to set up (the card has
-// no such button).
-const INTEGRATIONS = '/settings/integrations';
-const PLUGIN_SETTINGS_PLACES = Object.freeze({
+// specs/plugins/plugins-list-detail.md rule 3 — the themes of the Plugins page, in the order it lists them. A
+// plugin's theme is the `group` of its manifest; a manifest without one goes to « Autres ».
+const PLUGIN_GROUPS = Object.freeze([
+  { id: 'sales-channels', label: 'Canaux de vente' },
+  { id: 'payment-insurance', label: 'Paiement et assurance' },
+  { id: 'stay', label: 'Séjour' },
+  { id: 'calendar-pricing', label: 'Calendrier et tarifs' },
+]);
+const OTHER_GROUP = Object.freeze({ id: 'other', label: 'Autres' });
+
+/** → { group, groupLabel, groupOrder } of a manifest's `group`. */
+function groupView(group) {
+  const at = PLUGIN_GROUPS.findIndex((g) => g.id === group);
+  const found = at === -1 ? OTHER_GROUP : PLUGIN_GROUPS[at];
+  return { group: found.id, groupLabel: found.label, groupOrder: at === -1 ? PLUGIN_GROUPS.length : at };
+}
+
+// specs/plugins/plugins-list-detail.md rules 8 and 9 — the settings that live on a page of their own: the plugin's page
+// links to it (« Ouvrir les réglages ») instead of drawing them.
+const OWN_SETTINGS_PAGES = Object.freeze({
   [HOURLY_RESOURCES]: '/parametres/options-ressources',
   [LINEN]: '/parametres/stock-blanchisserie',
-  [WEBSITE_BOOKING]: `${INTEGRATIONS}?tab=${WEBSITE_BOOKING}`,
-  [GATE_ACCESS]: `${INTEGRATIONS}?tab=${GATE_ACCESS}`,
-  [NEAT]: `${INTEGRATIONS}?tab=${NEAT}`,
-  [MEETCH]: `${INTEGRATIONS}?tab=${MEETCH}`,
   [ONLINE_PAYMENT]: '/parametres/paiements',
-  [GOOGLE_CALENDAR]: `${INTEGRATIONS}?tab=${GOOGLE_CALENDAR}`,
   [ACCOUNTING_EXPORT]: '/comptabilite/plateformes',
-  // Its « Facturables au SAS » tab: without it the card had no button and looked empty beside the
-  // others (2026-10-27 audit).
+  // Its « Facturables au SAS » tab.
   [SAS]: '/parametres/options-ressources?tab=sas',
   [TARIFF_RECIPES]: '/parametres/recettes',
   [SCHOOL_HOLIDAYS]: '/parametres/vacances-fermetures',
-  [WEATHER_ALERTS]: `${INTEGRATIONS}?tab=${WEATHER_ALERTS}`,
-  [GITES_DE_FRANCE_INTAKE]: `${INTEGRATIONS}?tab=${GITES_DE_FRANCE_INTAKE}`,
-  [BOOKING_INTAKE]: `${INTEGRATIONS}?tab=${BOOKING_INTAKE}`,
-  [AIRBNB_INTAKE]: `${INTEGRATIONS}?tab=${AIRBNB_INTAKE}`,
-  [GOOGLE_VACATION_RENTALS]: `${INTEGRATIONS}?tab=${GOOGLE_VACATION_RENTALS}`,
-  [GUEST_APP]: `${INTEGRATIONS}?tab=${GUEST_APP}`,
   [GIFT_VOUCHERS]: '/parametres/bons-cadeaux',
-  [DOMAIN_PRIVATIZATION]: `${INTEGRATIONS}?tab=${DOMAIN_PRIVATIZATION}`,
   [PROMO_CODES]: '/codes-promo',
-  [STAY_INVOICES]: null,
 });
+
+// specs/plugins/plugins-list-detail.md rule 9 — the « Où le retrouver » lines of a manifest that name a route.
+const SURFACE_PATHS = Object.freeze({
+  [GIFT_VOUCHERS]: { 'La page « Bons cadeaux »': '/bons-cadeaux' },
+  [PROMO_CODES]: { 'La page Codes promo': '/codes-promo' },
+  [GUEST_APP]: { 'La page « Commandes clients » et ses cartes du planning': '/commandes-app' },
+  [ACCOUNTING_EXPORT]: { 'Suivi financier › Comptabilité et Plateformes comptables': '/comptabilite' },
+  [HOURLY_RESOURCES]: { 'Calendrier › Ressources': '/resource-planning' },
+  [ONLINE_PAYMENT]: {
+    'Paramètres › Paiements en ligne': '/parametres/paiements',
+    'Suivi financier › Rapprochement bancaire': '/finance/rapprochement',
+  },
+  [LINEN]: { 'Paramètres › Linge': '/parametres/stock-blanchisserie' },
+  [TARIFF_RECIPES]: { 'Paramètres › Recettes tarifaires': '/parametres/recettes' },
+});
+
+/** The page of one plugin on the Plugins page (rule 1). */
+const pluginPagePath = (id) => `/parametres/plugins/${id}`;
+
+// specs/plugins/plugins-phase-0-foundation.md rule 25 — where each plugin is set up: the page its « Configurer » /
+// « Réglages » opens. A plugin whose settings have a page of their own goes there; the others, to their
+// plugin page (specs/plugins/plugins-list-detail.md rule 8). `null`: nothing to set up (stay-invoices).
+const PLUGIN_SETTINGS_PLACES = Object.freeze(Object.fromEntries(CATALOG_ORDER.map((id) => [
+  id, id === STAY_INVOICES ? null : OWN_SETTINGS_PAGES[id] || pluginPagePath(id),
+])));
 
 // specs/plugins/plugin-removal-resilience.md rule 1 — what a page says of the plugin it depends on when this
 // release does not ship it and no row remembers it (tests/plugin-page-owner keeps it in step with the
@@ -181,6 +205,11 @@ module.exports = {
   PLUGIN_PAGES,
   PLUGIN_DISPLAY_NAMES,
   PLUGIN_SETTINGS_PLACES,
+  PLUGIN_GROUPS,
+  OWN_SETTINGS_PAGES,
+  SURFACE_PATHS,
+  groupView,
+  pluginPagePath,
   pluginsOfPage,
   ROLE_PLUGINS,
 };

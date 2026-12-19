@@ -4,12 +4,13 @@
   "version": "1.14.5",
   "description": "Le moteur de réservation du site WordPress.",
   "icon": "language",
+  "group": "sales-channels",
   "surfaces": [
     "L’alerte « Demandes du site »",
     "Le badge et le filtre « Site internet » des devis",
     "La ligne d’acceptation des CGV de la fiche",
     "L’API publique appelée par le site",
-    "La carte « Site internet » de Paramètres › Intégrations"
+    "La carte « Site internet » de Paramètres › Plugins"
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
@@ -26,7 +27,7 @@
       "Ne se charge pas sur GuestFlow 4 tant qu’une version prévue pour lui n’est pas publiée."
     ],
     "1.1.0": [
-      "Paramètres › Intégrations › Site internet : l’URL de l’API et la clé à coller dans WordPress, avec « Copier » et « Régénérer la clé ».",
+      "Paramètres › Plugins › Site internet : l’URL de l’API et la clé à coller dans WordPress, avec « Copier » et « Régénérer la clé ».",
       "Devis du site : le paiement en ligne n’est proposé que lorsqu’un moyen de paiement est connecté.",
       "Sans conditions générales publiées alors qu’elles sont exigées, le site annonce la réservation en ligne fermée avant la saisie.",
       "Une clé régénérée reste valable après le redémarrage suivant de l’application."
@@ -58,7 +59,7 @@
       "Devis et demandes du site refusés pour une arrivée passée, un séjour de plus de 365 nuits ou un départ à plus de 730 jours."
     ],
     "1.5.3": [
-      "Paramètres › Intégrations › Site : une connexion illisible est signalée, avec « Réessayer », au lieu d’un onglet vide."
+      "Paramètres › Plugins › Site : une connexion illisible est signalée, avec « Réessayer », au lieu d’un onglet vide."
     ],
     "1.6.0": [
       "Personnes supplémentaires : le devis du site porte leur supplément sur sa propre ligne, calculé par GuestFlow, et la capacité publique du logement est toujours plafonnée."

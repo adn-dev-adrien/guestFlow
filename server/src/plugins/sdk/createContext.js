@@ -723,6 +723,63 @@ function createContext(id, {
       if (typeof check !== 'function') throw new Error(`${prefix} setupStatus needs a function`);
       record.setupStatus = check;
     },
+    // (specs/plugins/plugins-list-detail.md rules 10, 16-17) — the identifier that ties one property to the platform
+    // the plugin serves, stored in the plugin's own JSON-map setting `key` ({ "<propertyId>": entry }) and typed in the property
+    // sheet. Mounts `GET`/`PUT <path>/:propertyId/identifier` on that entry: `read(entry)` → the body of the answer (its `value`),
+    // `write(entry, value)` → the entry to store (nothing removes it; a thrown Error is the 400 message), `validate(json, body)` → the setting's own refusal
+    // message or null (the same function the setting declares), `describe(entry, propertyId)` → the text of the plugin
+    // page's « Logements rattachés » line, or '' while nothing ties the property.
+    propertyIdentifier({ path, key, validate, read, write, describe } = {}) {
+      if (!path || !key || [validate, read, write, describe].some((fn) => typeof fn !== 'function')) {
+        throw new Error(`${prefix} propertyIdentifier needs a path, a key, validate, read, write and describe`);
+      }
+      if (!path.startsWith('/api/')) throw new Error(`${prefix} mounts must live under /api/`);
+      const express = require('express');
+      const parse = () => { try { return JSON.parse(settings.get(key) || '{}') || {}; } catch { return {}; } };
+      const properties = () => db.prepare('SELECT id, name FROM read_properties ORDER BY sortOrder, name COLLATE NOCASE, id').all();
+      const router = express.Router();
+      const known = (req, res) => {
+        const propertyId = String(req.params.propertyId);
+        if (/^\d+$/.test(propertyId) && db.prepare('SELECT 1 FROM read_properties WHERE id = ?').get(Number(propertyId))) return propertyId;
+        res.status(404).json({ error: 'Logement introuvable.' });
+        return null;
+      };
+      router.get('/:propertyId/identifier', (req, res) => {
+        const propertyId = known(req, res);
+        if (propertyId) res.json(read(parse()[propertyId], propertyId));
+      });
+      router.put('/:propertyId/identifier', (req, res) => {
+        const propertyId = known(req, res);
+        if (!propertyId) return;
+        const value = req.body ? req.body.value : undefined;
+        if (value === undefined || value === null || (typeof value !== 'string' && (typeof value !== 'object' || Array.isArray(value)))) {
+          res.status(400).json({ error: 'Valeur invalide.' });
+          return;
+        }
+        const map = parse();
+        let entry;
+        try {
+          entry = write(map[propertyId], value);
+        } catch (err) {
+          res.status(400).json({ error: err.message });
+          return;
+        }
+        if (entry === undefined || entry === null || entry === '') delete map[propertyId]; else map[propertyId] = entry;
+        const json = JSON.stringify(map);
+        const message = validate(json, { [key]: json });
+        if (message) {
+          res.status(400).json({ error: message });
+          return;
+        }
+        settings.set(key, json);
+        res.json(read(map[propertyId], propertyId));
+      });
+      record.mounts.push({ path, router, public: false });
+      record.propertyIdentifier = () => {
+        const map = parse();
+        return properties().map((p) => ({ propertyId: p.id, propertyName: p.name, value: describe(map[String(p.id)], String(p.id)) || null }));
+      };
+    },
     // A push notification toggle of « Notifications push » (specs/platforms/platform-settings-relay-and-review.md
     // rule 8, SDK 2.6.0): offered while the plugin is live, sent with `pushService.sendToPref(key, …)`.
     // `label` is French, as the toggle reads. SDK 2.35.0 (specs/site/site-outside-resource-booking.md rule 24): several plugins may

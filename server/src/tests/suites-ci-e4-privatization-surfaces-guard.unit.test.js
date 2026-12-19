@@ -9,7 +9,7 @@ const path = require('path');
 
 test('rule 32 (rules 3, 4): the surfaces test of domain-privatization is skipped without the plugin', () => {
   const source = fs.readFileSync(path.join(__dirname, 'plugin-surfaces-wording.unit.test.js'), 'utf8');
-  assert.match(source, /domain-privatization points at Paramètres › Intégrations', \{ skip: skipWithout\(\['domain-privatization'\]\) \}/);
+  assert.match(source, /domain-privatization points at Paramètres › Plugins', \{ skip: skipWithout\(\['domain-privatization'\]\) \}/);
 });
 
 test('rule 32 (rule 19): the guard reads a lookup kept in a variable, so the surfaces test could not slip through again', () => {

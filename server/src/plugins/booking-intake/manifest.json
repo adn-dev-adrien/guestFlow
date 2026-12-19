@@ -4,8 +4,9 @@
   "version": "1.4.3",
   "description": "Remplit les fiches Booking depuis la page de la réservation, ouverte dans l’extranet.",
   "icon": "bookmark",
+  "group": "sales-channels",
   "surfaces": [
-    "Paramètres › Intégrations › Saisie Booking",
+    "Paramètres › Plugins › Saisie Booking",
     "Le bandeau en haut de la fiche",
     "Une alerte du tableau de bord"
   ],

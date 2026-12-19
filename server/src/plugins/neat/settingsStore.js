@@ -30,7 +30,7 @@ const SECRET_KEYS = new Set(['neatClientSecretEncrypted']);
 const DECLARED = KEYS.map((key) => ({
   key,
   secret: SECRET_KEYS.has(key),
-  validate: () => 'Réglé depuis Paramètres › Intégrations › Neat.',
+  validate: () => 'Réglé depuis Paramètres › Plugins › Neat.',
 }));
 
 /** @param {object} deps.settings ctx.settings (get, set) */

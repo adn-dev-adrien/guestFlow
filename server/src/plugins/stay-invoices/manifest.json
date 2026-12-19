@@ -4,6 +4,7 @@
   "version": "1.1.0",
   "description": "Une facture Qonto pour chaque paiement reçu d’un séjour direct, jointe au virement et envoyée au client.",
   "icon": "receipt",
+  "group": "payment-insurance",
   "surfaces": [
     "La facture sous chaque paiement du séjour dans la fiche de réservation",
     "Le mail « Facture d’un paiement du séjour »"
