@@ -15,9 +15,11 @@
  *                                     one 44 px tick per task; `label` is its accessible name, `caption` a short word
  *                                     under it (« Prêt », « Arrivé ») drawn only when the line carries several ticks
  *   actions?  ReactNode               what sits before the tick (the arrival / departure launcher); on a phone it takes its own row
- *   detail?   ReactNode               folded detail: the line becomes a button (`aria-expanded`) that opens it one level below
+ *   detail?   ReactNode               folded detail: the line becomes a button (`aria-expanded`) that opens it one level below;
+ *                                     with an `onClick` too, the click is the caller's (the home, « Réservations à venir ») and the
+ *                                     detail stays drawn under the line, never folded
  *   defaultOpen? boolean              the detail starts open (a card whose figures are the task: the laundry trip)
- *   onClick?  () => void              a line without detail that opens something (a fiche) when pressed
+ *   onClick?  () => void              what a click on the line does (opens a fiche); on a line with a detail it replaces the fold
  *   done?     boolean                 quiet line: no background, muted name
  *   stripe?   ReactNode               a plugin chip drawn between the grey line and the badges (« Arrivé 16 h 42 »)
  *   ...rest                           `data-*` and `id` of the root
@@ -43,7 +45,7 @@ function Glyph({ icon, tone }) {
         width: 32,
         height: 32,
         flexShrink: 0,
-        borderRadius: '10px',
+        borderRadius: 1,
         display: 'grid',
         placeItems: 'center',
         bgcolor: GLYPH_TONES.includes(tone) ? t.palette[tone].soft : alpha(t.palette.text.secondary, 0.12),
@@ -116,15 +118,17 @@ export default function PlanningLine({
   const [open, setOpen] = useState(defaultOpen);
   const detailId = useId();
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const foldable = Boolean(detail);
-  const pressable = foldable || typeof onClick === 'function';
+  const clickable = typeof onClick === 'function';
+  const foldable = Boolean(detail) && !clickable;
+  const pressable = foldable || clickable;
   const glyphTone = done ? 'success' : tone;
 
   const main = (
     <>
       <Typography
         component="span"
-        sx={{ width: { xs: 44, sm: 52 }, flexShrink: 0, fontWeight: 600, fontSize: '0.95rem', lineHeight: 1.2, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere', color: done ? 'text.secondary' : 'text.primary' }}
+        variant="body2"
+        sx={{ width: { xs: 44, sm: 52 }, flexShrink: 0, fontWeight: 600, lineHeight: 1.2, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere', color: done ? 'text.secondary' : 'text.primary' }}
       >
         {time || ''}
       </Typography>
@@ -163,7 +167,7 @@ export default function PlanningLine({
         {pressable ? (
           <ButtonBase
             onClick={foldable ? () => setOpen((value) => !value) : onClick}
-            {...(foldable ? { 'aria-expanded': open, 'aria-controls': detailId } : {})}
+            {...(foldable ? { 'aria-expanded': open, ...(open && { 'aria-controls': detailId }) } : {})}
             sx={{ ...mainSx, width: '100%', justifyContent: 'flex-start', ...FOCUS_SX }}
           >
             {main}
@@ -182,6 +186,9 @@ export default function PlanningLine({
           </Box>
         )}
       </Box>
+      {Boolean(detail) && !foldable && (
+        <Box sx={{ borderTop: '1px solid', borderColor: 'divider', mx: { xs: 1, sm: 1.5 }, py: 1, pl: { xs: 0, sm: '64px' } }}>{detail}</Box>
+      )}
       {foldable && (
         <Collapse in={open} timeout={reduceMotion ? 0 : 200} easing={EXPAND_EASING} unmountOnExit>
           <Box

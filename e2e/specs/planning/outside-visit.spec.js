@@ -161,7 +161,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       expect(booking.cardState.state).toBe('paid');
       await page.goto('/planning');
       const card = page.getByTestId('planning-line').filter({ hasText: bathName });
-      await expect(card.getByRole('button', { name: 'Départ' })).toBeVisible({ timeout: 15_000 });
+      await expect(card.getByRole('button', { name: 'Départ', exact: true })).toBeVisible({ timeout: 15_000 });
     });
 
     // Rules 39-40 — « Pas maintenant » at the arrival leaves the session owed; the departure SAS recalls it, adds a drink, and one card payment collects everything.

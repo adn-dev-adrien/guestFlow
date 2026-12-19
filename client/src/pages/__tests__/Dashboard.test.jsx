@@ -10,7 +10,7 @@ import { vi } from 'vitest';
  */
 
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
@@ -81,8 +81,6 @@ test('the initial load shows the shared LoadingState (aria-busy)', async () => {
 
 // specs/planning/dashboard-collection-alert.md §3 — the « Paiements » cell must only go red on money to
 // collect at the door. A platform booking waiting for its post-stay payout used to be red daily.
-const expandAll = () => screen.getAllByRole('button', { expanded: false }).forEach((b) => fireEvent.click(b));
-
 describe('« Paiements » column (specs/planning/dashboard-collection-alert.md)', () => {
   const today = localIsoToday();
   const base = {
@@ -105,7 +103,6 @@ describe('« Paiements » column (specs/planning/dashboard-collection-alert.md)'
       platform: 'Airbnb',
     });
     await screen.findByText('Luc Martin');
-    expandAll();
     const detail = await screen.findByText('Solde dû');
     expect(detail).toBeInTheDocument();
     expect(screen.getByText('Réglé par la plateforme')).toBeInTheDocument();
@@ -123,7 +120,6 @@ describe('« Paiements » column (specs/planning/dashboard-collection-alert.md)'
       platform: 'Airbnb',
     });
     await screen.findByText('Luc Martin');
-    expandAll();
     expect(await screen.findByText(/Complément à encaisser/)).toBeInTheDocument();
     expect(screen.getByText('Solde dû · Complément dû')).toBeInTheDocument();
   });
@@ -133,7 +129,6 @@ describe('« Paiements » column (specs/planning/dashboard-collection-alert.md)'
     calendarApi.getPlanningToday.mockReset().mockResolvedValue(dayLists({ arrivals: [{ ...base, babyBeds: 1 }] }));
     renderPage();
     await screen.findByText('Luc Martin');
-    expandAll();
     expect((await screen.findAllByText(/1 double, 1 bébé/)).length).toBeGreaterThan(0);
   });
 
@@ -145,7 +140,6 @@ describe('« Paiements » column (specs/planning/dashboard-collection-alert.md)'
       platform: null,
     });
     await screen.findByText('Luc Martin');
-    expandAll();
     expect(await screen.findByText('OK')).toBeInTheDocument();
     expect(screen.queryByText('Solde OK')).not.toBeInTheDocument();
     expect(screen.queryByText('Réglé par la plateforme')).not.toBeInTheDocument();

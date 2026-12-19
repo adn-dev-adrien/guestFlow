@@ -1,7 +1,7 @@
 // specs/options/non-card-option-served-persons.md rule 29 — the arrival tile prints the figure the server sends,
 // not `quantity`, which stays 1 on a typed line.
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import { vi } from 'vitest';
@@ -36,7 +36,6 @@ test('rule 29 — a typed line reads the people served, a line without a figure 
   }));
   render(<MemoryRouter><ThemeProvider theme={theme}><DialogProvider><Dashboard /></DialogProvider></ThemeProvider></MemoryRouter>);
   await screen.findAllByText('Camille Martin');
-  screen.getAllByRole('button', { expanded: false }).forEach((b) => fireEvent.click(b));
   expect((await screen.findAllByText(/Linge x3, Ménage x2/)).length).toBeGreaterThan(0);
   expect(screen.queryByText(/Linge x1/)).not.toBeInTheDocument();
 });

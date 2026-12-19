@@ -12,11 +12,10 @@ const ITEM = {
   coffee: 2, tea: 1, pastries: 3, bread: 1.5, note: 'Sans gluten',
 };
 
-test('the breakfast shows its headcount on the line and its drinks, food and note in the detail', () => {
+test('the breakfast starts open: its headcount on the line, its drinks, food and note in the detail', () => {
   render(<OptionDayCard theme="breakfast" data={{ items: [ITEM] }} onItemClick={vi.fn()} />);
   expect(screen.getByText('Gîte · Famille Dupont · 3 petits déjeuners')).toBeInTheDocument();
-  expect(screen.queryByText('Sans gluten')).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { expanded: false }));
+  expect(screen.getByRole('button', { expanded: true })).toBeInTheDocument();
   expect(screen.getByText('Café 2, Thé 1')).toBeInTheDocument();
   expect(screen.getByText('Viennoiseries 3, Pain 1,5')).toBeInTheDocument();
   expect(screen.getByText('Sans gluten')).toBeInTheDocument();
@@ -25,7 +24,6 @@ test('the breakfast shows its headcount on the line and its drinks, food and not
 test('the breakfast preparation opens from the detail with the item', () => {
   const onItemClick = vi.fn();
   render(<OptionDayCard theme="breakfast" data={{ items: [ITEM] }} onItemClick={onItemClick} />);
-  fireEvent.click(screen.getByRole('button', { expanded: false }));
   fireEvent.click(screen.getByRole('button', { name: 'Ouvrir la préparation' }));
   expect(onItemClick).toHaveBeenCalledWith(1, ITEM);
 });

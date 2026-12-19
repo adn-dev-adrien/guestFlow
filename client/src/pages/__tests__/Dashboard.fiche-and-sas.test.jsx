@@ -39,10 +39,7 @@ const withSas = (event, sas) => ({ ...event, sas });
 const serve = (...events) => calendarApi.getPlanningToday.mockResolvedValue({ today: TODAY, events, nextArrival: null });
 const [arrival2] = dayLists({ today: TODAY, arrivals: [stay(2)] }).events;
 const [departure1] = dayLists({ today: TODAY, departures: [stay(1, { checkInDone: 1 })] }).events;
-const openFiche = (tile) => {
-  fireEvent.click(within(tile).getByRole('button', { expanded: false }));
-  fireEvent.click(within(tile).getByRole('button', { name: 'Ouvrir la fiche' }));
-};
+const openFiche = (tile) => fireEvent.click(within(tile).getAllByRole('button')[0]);
 const tiles = () => screen.getAllByTestId('day-event-tile');
 const renderPage = () => render(
   <MemoryRouter><ThemeProvider theme={theme}><DialogProvider><Dashboard /></DialogProvider></ThemeProvider></MemoryRouter>,

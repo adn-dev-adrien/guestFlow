@@ -29,6 +29,7 @@ const UpcomingDay = React.memo(function UpcomingDay({ day, onToggleReady, onOpen
           reservation={r}
           onToggleReady={onToggleReady}
           onOpenReservation={onOpenReservation}
+          openOnClick
           onOpenSas={onOpenSas}
           onOpenClient={onOpenClient}
         />

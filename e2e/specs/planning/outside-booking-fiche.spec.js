@@ -24,11 +24,13 @@ test.beforeAll(async ({ request }) => {
 });
 
 const card = (page) => page.getByTestId('planning-line').filter({ hasText: visit.bathName });
+// The line's own button (named after the visitor) opens the fiche; the SAS icon beside it is named otherwise.
+const openFiche = (page) => card(page).getByRole('button', { name: new RegExp(visit.name) });
 
 test('Planning → card → fiche → edit → Enregistrer → back on the Planning', async ({ page, request }) => {
   await page.goto('/planning');
   await expect(card(page)).toBeVisible({ timeout: 15_000 });
-  await card(page).getByRole('button').first().click();
+  await openFiche(page).click();
   await expect(page).toHaveURL(new RegExp(`/passages/${visit.id}\\?from=%2Fplanning$`));
   await expect(page.getByRole('heading', { name: 'Modifier la séance' })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId('card-seance')).toBeVisible();
@@ -46,12 +48,12 @@ test('Planning → card → fiche → edit → Enregistrer → back on the Plann
 
 test('the back arrow and « Annuler » return to the Planning; a dirty fiche asks first', async ({ page }) => {
   await page.goto('/planning');
-  await card(page).getByRole('button').first().click();
+  await openFiche(page).click();
   await expect(page.getByRole('heading', { name: 'Modifier la séance' })).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Annuler' }).click();
   await expect(page).toHaveURL(/\/planning$/);
 
-  await card(page).getByRole('button').first().click();
+  await openFiche(page).click();
   await page.getByLabel('Notes', { exact: true }).fill('modifié, non enregistré');
   await page.getByRole('button', { name: 'Annuler' }).click();
   await page.getByRole('button', { name: /Quitter sans enregistrer/ }).click();

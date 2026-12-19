@@ -108,6 +108,8 @@ export default function CalendarDayCell({
               onClick={(e) => { e.stopPropagation(); onOpenNote(dateStr); }}
               sx={{
                 p: 0, width: 18, height: 18, flexShrink: 0, color: 'inherit', pointerEvents: 'auto',
+                // 44 px hit area around the 18 px glyph, without moving the cell's layout.
+                '&::after': { content: '""', position: 'absolute', inset: '-13px' },
                 // Shown on hover and keyboard focus with a mouse; always where there is no hover.
                 '@media (hover: hover) and (pointer: fine)': { opacity: 0 },
                 '[data-date]:hover &, &:focus-visible': { opacity: 1 },

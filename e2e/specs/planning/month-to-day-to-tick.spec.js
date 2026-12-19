@@ -25,7 +25,7 @@ test('Occupation month → click a day → tick « Prêt » on its arrival', asy
   await expect(page.getByRole('tab', { name: 'À faire' })).toHaveAttribute('aria-selected', 'true');
   const line = page.getByTestId('planning-line').filter({ hasText: 'DeuxVues' }).first();
   await expect(line).toBeVisible({ timeout: 15_000 });
-  const ready = line.getByRole('checkbox', { name: /^Prêt/ });
+  const ready = line.getByRole('checkbox');
   await ready.click();
   await expect(ready).toBeChecked();
 });

@@ -29,7 +29,7 @@ export default function PlanningPropertyFilter({ properties, value, onChange }) 
     <>
       {compact ? (
         <Tooltip title={accessibleName}>
-          <IconButton {...aria} color={current ? 'primary' : 'default'} onClick={open} sx={{ border: '1px solid', borderColor: 'divider' }}>
+          <IconButton {...aria} color={current ? 'primary' : 'default'} onClick={open} sx={{ width: 44, height: 44, border: '1px solid', borderColor: 'divider' }}>
             <HomeWorkOutlinedIcon />
           </IconButton>
         </Tooltip>

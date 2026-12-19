@@ -17,6 +17,7 @@
  */
 import React from 'react';
 import { Box, Typography } from '@mui/material';
+import { visuallyHidden } from '../utils/visuallyHidden';
 import { TODAY_ACTION, taskCountLabel } from '../constants/planningCopy';
 
 export default function PlanningDayHeader({ label, isToday, isPast, done, total, allDone }) {
@@ -49,10 +50,10 @@ export default function PlanningDayHeader({ label, isToday, isPast, done, total,
         <Typography
           component="span"
           variant="body2"
-          aria-label={taskCountLabel(done, total)}
           sx={{ color: allDone ? 'success.text' : 'text.secondary', fontVariantNumeric: 'tabular-nums' }}
         >
-          {`${done}/${total}`}
+          <span aria-hidden="true">{`${done}/${total}`}</span>
+          <Box component="span" sx={visuallyHidden}>{taskCountLabel(done, total)}</Box>
         </Typography>
       )}
     </Box>

@@ -9,7 +9,7 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import ExitToAppIcon from '@mui/icons-material/ExitToApp';
 import Inventory2Icon from '@mui/icons-material/Inventory2';
 import {
-  api, OptionDayCard, PlanningLine, LineDetails, useToast, formatCurrency, withFrom, sasLockTooltip, Slot,
+  api, ARRIVAL_COPY, OptionDayCard, PlanningLine, LineDetails, useToast, formatCurrency, withFrom, sasLockTooltip, Slot,
 } from '../sdk';
 import ResourceArrivalDialog from './ResourceArrivalDialog';
 import ResourceDepartureDialog from './ResourceDepartureDialog';
@@ -105,7 +105,7 @@ function BookingCard({ booking, openable, reload }) {
       detail={hasDetail ? (
         <>
           <LineDetails items={[['À préparer', equipment], ['Options', options]]} />
-          {openable && <Box sx={{ mt: 0.5, ml: -1 }}><Button size="small" color="inherit" onClick={open}>Ouvrir la fiche</Button></Box>}
+          {openable && <Box sx={{ mt: 0.5, ml: -1 }}><Button size="small" color="inherit" onClick={open}>{ARRIVAL_COPY.openFiche}</Button></Box>}
         </>
       ) : null}
     />

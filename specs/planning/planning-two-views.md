@@ -68,12 +68,12 @@ One « Planning » entry: « À faire » shows the day's work in one consistent,
    are soft badges. No upper-case chip, no filled chip, no raw colour: only tokens of `client/src/theme.js`.
 10. **The detail folds.** An arrival shows its line; beds, options, note, deposit and complement open on a
     click or Enter on the line (a button with `aria-expanded`), one level below. An alert that needs
-    action (rotation, deposit, complement, linen) stays visible on the closed line.
+    action (rotation, deposit, complement, linen) stays visible on the closed line. The breakfast line starts **open**: the party breakdown, drinks and food are the cook's task, read without a click.
 11. **The day header** is a serif title on the page background, « Aujourd'hui » in the action green, and
     the task counter (`specs/planning/planning-day-task-count.md`) as a discreet text. No filled band, no
     repeated icon. Each day is an `h2`.
 12. The filter of rule 4 keeps the lines of that property; a line with no property (a bath session, a
-    guest-app order of another kind) stays visible. The counter counts what is shown.
+    guest-app order of another kind) stays visible. The plugins' cards follow the same rule on the server: `GET /api/planning/resource-cards`, `GET /api/resource-bookings/planning-events` and `GET /api/guest-app/planning/order-cards` accept `propertyId` and drop the cards of a stay or booking of another property; a card with no property (an outside booking with no logement, a bath session's order) stays. The counter counts what is shown.
 13. Everything a line does today is kept: « Prêt », « Départ fait », « préparé », the arrival and
     departure dialogs, the breakfast preparation, the order of the day
     (`specs/planning/planning-chronological-day-ordering.md`), the arrival alerts.
@@ -82,7 +82,9 @@ One « Planning » entry: « À faire » shows the day's work in one consistent,
 **The same line elsewhere**
 
 15. The home's « Événements à venir » and « Réservations à venir » draw a stay with the same line
-    component: three drawings become one. What they list and what a click does are unchanged.
+    component: three drawings become one. What they list is unchanged, and so is what a click does: on those two
+    screens a click on the line opens the fiche (the line does not fold there; the home's reception line, which has no
+    fiche, folds). Only the planning folds the detail (rule 10).
 
 **Edge cases:**
 - `?date=` far in the past or the future → that fortnight is loaded and shown; an invalid date is ignored.
@@ -99,6 +101,7 @@ One « Planning » entry: « À faire » shows the day's work in one consistent,
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `controllers/` | `server/src/domains/calendar/controllers/planningController.js` | T | `GET /api/planning/days` accepts `propertyId` |
+| `controllers/` | `server/src/plugins/hourly-resources/controller.js`, `server/src/plugins/hourly-resources/planningPropertyFilter.js`, `server/src/plugins/guest-app/controllers/ordersAdminController.js` | T/C | The plugins' day endpoints accept `propertyId` (rule 12); the hourly-resource sessions carry their `propertyId` (`server/src/plugins/hourly-resources/sessionList.js`, `server/src/plugins/hourly-resources/planningCardsModel.js`) |
 | `models/` | `server/src/domains/catalogue/models/breakfastModel.js`, `server/src/domains/reservations/models/breakfastStayReadsModel.js`, `server/src/domains/reservations/models/planningOptionCardsModel.js` | T | Breakfast and option cards carry `propertyId` and are filtered by it; the controller filters stays and blocked rows, the counts follow |
 
 The linen trip is a trip-level aggregate with no property: `server/src/plugins/linen/planningController.js` is **not** filtered (a line without a property stays visible, rule 12), and the linen loader ignores the extra `propertyId` of the range.
@@ -121,7 +124,7 @@ No schema change. The calendar endpoints are untouched.
 | `constants/` | `client/src/constants/navMenu.js`, `client/src/constants/roles.js`, `client/src/constants/planningCopy.js` | T | « Calendrier » entry removed; the `calendar.menu` entries (« Ressources ») become top-level items after « Planning »; tab labels. `calendarMenu.js` is deleted |
 | `services/`, `utils/` | `client/src/services/calendarApi.js`, `client/src/utils/planningTimeline.js` | T | `getPlanningDays` sends `propertyId`; `buildTimeline` keeps the focus day |
 | app | `client/src/App.jsx` | T | `/calendar` redirect |
-| plugins | `client/src/plugins/linen/LaundryDayCard.jsx`, `client/src/plugins/hourly-resources/PlanningResourceCard.jsx`, `client/src/plugins/hourly-resources/DashboardBookingTile.jsx`, `client/src/plugins/guest-app/PlanningOrderCard.jsx`, `client/src/plugins/sdk/index.js` | T | Dressed by `PlanningLine` (exported through the plugin SDK); the range handed to a `planning.days` loader carries `propertyId` |
+| plugins | `client/src/plugins/linen/LaundryDayCard.jsx`, `client/src/plugins/hourly-resources/PlanningResourceCard.jsx`, `client/src/plugins/hourly-resources/DashboardBookingTile.jsx`, `client/src/plugins/guest-app/PlanningOrderCard.jsx`, `client/src/plugins/sdk/index.js` | T | Dressed by `PlanningLine` (exported through the plugin SDK); the range handed to a `planning.days` loader carries `propertyId`, which the two loaders forward to their endpoints (`client/src/plugins/guest-app/planningOrders.js`, `client/src/plugins/hourly-resources/planningDays.js`) |
 
 **Component reuse declaration:**
 
@@ -150,9 +153,9 @@ scroll.
 
 ## 7. Test plan
 
-- Server unit: `propertyId` on `/api/planning/days` (stays, option cards, breakfast, blocked rows), `server/src/tests/planning-days-property-filter.unit.test.js` (3 tests).
+- Server unit: `propertyId` on `/api/planning/days` (stays, option cards, breakfast, blocked rows), `server/src/tests/planning-days-property-filter.unit.test.js` (3 tests); on the plugins' endpoints, `server/src/plugins/hourly-resources/tests/planning-property-filter.unit.test.js` (2 tests) and `server/src/plugins/guest-app/tests/planning-order-cards-property-filter.unit.test.js` (2 tests).
 - Client: `PlanningLine` states (tick, fold, keyboard); `PlanningPropertyFilter`; `PlanningPage.views` (tabs, reception, `?vue=`, unknown `?logement=`); `CalendarRedirect`; the agenda's day link; the existing cards' tests rebuilt on the line. Not covered by a client test: the grid cell's day link and note button (E2E only).
-- E2E touched: `e2e/specs/planning/`, `e2e/specs/mobile/planning-mobile.spec.js`,
+- E2E touched: `e2e/specs/planning/`, `e2e/specs/reception/sas-day-window.spec.js`,
   `e2e/specs/calendar/calendar-property-parity.spec.js` (new address), plus one new spec, `e2e/specs/planning/month-to-day-to-tick.spec.js`. Written, not run by the implementer.
 - Manual: computer, tablet and phone; reception account; one push link of each kind.
 

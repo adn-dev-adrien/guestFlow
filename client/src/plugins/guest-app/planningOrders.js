@@ -1,4 +1,4 @@
-// The « Commande client » cards of the planning (specs/guest-app.md rule 43): for a window of dates, one timed card
+// The « Commande client » cards of the planning (specs/guest-app/guest-app.md rule 43): for a window of dates, one timed card
 // per order on the day of its delivery time, ready to render (`GET /api/guest-app/planning/order-cards`).
 import guestAppApi from './guestAppApi';
 

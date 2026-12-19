@@ -2,7 +2,7 @@
  * StayEventBody — a stay's departure or arrival on the home's « Événements à venir » (specs/planning/dashboard-upcoming-events.md
  * rule 9), drawn as the planning's one line (`DayEventTile` → `PlanningLine`, specs/planning/planning-two-views.md rule 15): the guest,
  * the property and the party, the ticks « Prêt » / « Arrivé » (arrival) or « Parti » (departure), the SAS button. The beds, the
- * options and resources, the note and what is left to collect (administrator only) open with the line; the caution not received
+ * options and resources, the note and what is left to collect are drawn under the line (folded for reception, whose line has no fiche); the caution not received
  * stays visible as a badge. Every figure and flag is the server's; the locks come as `checkInStatusEditable` / `checkOutStatusEditable`
  * (reception payload) and read as « always editable » when absent.
  *
@@ -13,12 +13,12 @@
  *   done?             boolean   the event is done (quiet line)
  *   receptionMode     boolean   finance-free: no payments cell
  *   action?           ReactNode the SAS button
- *   onOpen?           () => void  opens the fiche (a line without detail); absent for reception
+ *   onOpen?           () => void  opens the fiche on a click of the line, the detail staying drawn under it; absent for reception, whose line folds the detail
  *   onToggle          (reservation, field) => void   ticks `checkInReady` / `checkOutDone`
  *   onCheckInDone     (reservation) => void          ticks « Arrivé » (which also ticks « Prêt »)
  */
 import React from 'react';
-import { Box, Button } from '@mui/material';
+import { Box } from '@mui/material';
 import DayEventTile from './DayEventTile';
 import { LineDetails } from './PlanningLine';
 import CollectionStatusCell from './CollectionStatusCell';
@@ -65,7 +65,7 @@ export default function StayEventBody({
   const beds = arrival ? bedsText(r) : null;
   const collection = !receptionMode ? <CollectionStatusCell collection={r.operationalCollection} side={kind} variant="card" /> : null;
   const detailItems = [[ARRIVAL_COPY.beds, beds], [STAY_EVENT_COPY.extras, extras], [ARRIVAL_COPY.note, r.notes]];
-  const hasDetail = detailItems.some(([, value]) => value) || Boolean(collection) || Boolean(onOpen);
+  const hasDetail = detailItems.some(([, value]) => value) || Boolean(collection);
   return (
     <DayEventTile
       kind={kind}
@@ -76,11 +76,11 @@ export default function StayEventBody({
       badges={cautionDue ? [{ label: `${ARRIVAL_COPY.caution} : ${formatCurrency(r.cautionAmount)}`, status: 'warning' }] : []}
       ticks={ticks}
       action={action}
+      onClick={onOpen}
       detail={hasDetail ? (
         <>
           <LineDetails items={detailItems} />
           {collection && <Box sx={{ mt: 0.5 }}>{collection}</Box>}
-          {onOpen && <Box sx={{ mt: 0.5, ml: -1 }}><Button size="small" color="inherit" onClick={onOpen}>{ARRIVAL_COPY.openFiche}</Button></Box>}
         </>
       ) : null}
     />

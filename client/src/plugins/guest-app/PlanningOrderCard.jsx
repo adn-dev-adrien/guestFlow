@@ -10,7 +10,7 @@
 import React, { useState } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import RoomServiceOutlinedIcon from '@mui/icons-material/RoomServiceOutlined';
-import { PlanningLine, useToast } from '../sdk';
+import { ARRIVAL_COPY, PlanningLine, useToast } from '../sdk';
 import guestAppApi from './guestAppApi';
 
 export default function PlanningOrderCard({ entry, reload, onOpenReservation }) {
@@ -55,7 +55,7 @@ export default function PlanningOrderCard({ entry, reload, onOpenReservation }) 
             ))}
           </Box>
           {onOpenReservation && (
-            <Box sx={{ mt: 0.5, ml: -1 }}><Button size="small" color="inherit" onClick={() => onOpenReservation(card.reservationId)}>Ouvrir la fiche</Button></Box>
+            <Box sx={{ mt: 0.5, ml: -1 }}><Button size="small" color="inherit" onClick={() => onOpenReservation(card.reservationId)}>{ARRIVAL_COPY.openFiche}</Button></Box>
           )}
         </>
       )}

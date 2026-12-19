@@ -15,7 +15,6 @@
  *   action?     ReactNode                             the SAS button, drawn before the ticks
  *   detail?     ReactNode                             what opens with the line
  *   onClick?    () => void                            a line without detail that opens the fiche
- *   title?      string                                tooltip of the line (the reason it is locked, for instance)
  */
 import React from 'react';
 import FlightLandIcon from '@mui/icons-material/FlightLand';
@@ -30,7 +29,7 @@ const KINDS = {
 };
 
 export default function DayEventTile({
-  kind, name, meta, time, done = false, badges, ticks, action, detail, onClick, title,
+  kind, name, meta, time, done = false, badges, ticks, action, detail, onClick,
 }) {
   const { Icon, tone } = KINDS[kind] || KINDS.arrival;
   return (
@@ -39,7 +38,6 @@ export default function DayEventTile({
       data-kind={kind}
       data-done={done ? 'true' : 'false'}
       title={name}
-      aria-label={title}
       time={time}
       icon={<Icon />}
       tone={tone}

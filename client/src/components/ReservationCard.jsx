@@ -12,6 +12,7 @@
  *   onToggleReady — `(reservation) => void`. Required. Ticks « Prêt ».
  *   alertInfo — { type: 'red'|'orange'|'blue', explanation: string } | undefined. The explanation is a badge.
  *   onOpenReservation / onOpenClient — `(id) => void`. Optional: the detail links to the fiche and to the client (absent for reception).
+ *   openOnClick — a click on the line opens the fiche (« Réservations à venir ») and the detail stays drawn under it; the planning folds it.
  *   onOpenSas — `(reservationId) => void`. Optional: the arrival SAS button.
  *
  * Reception locks (specs/sas/reception-sas-today-only.md): `reservation.arrivalSasLock` ('done'|'past'|'future') disables
@@ -56,7 +57,7 @@ export function arrivalBadges(r, alertInfo) {
   return badges;
 }
 
-export default function ReservationCard({ reservation, onToggleReady, alertInfo, onOpenReservation, onOpenSas, onOpenClient }) {
+export default function ReservationCard({ reservation, onToggleReady, alertInfo, onOpenReservation, onOpenSas, onOpenClient, openOnClick = false }) {
   const r = reservation;
   const done = !!r.checkInReady;
   const name = `${r.firstName || ''} ${r.lastName || ''}`.trim();
@@ -64,7 +65,8 @@ export default function ReservationCard({ reservation, onToggleReady, alertInfo,
   const statusLabel = statusLocked ? statusLockTooltip('arrival') : (done ? ARRIVAL_COPY.readyDone : ARRIVAL_COPY.markReady);
   const options = (r.options || []).map((o) => `${o.title} ×${formatQty(o)}`).join(', ');
   const resources = (r.resources || []).map((rr) => `${rr.name} ×${formatQty(rr)}`).join(', ');
-  const hasLinks = Boolean(onOpenReservation || (onOpenClient && r.clientId));
+  const opensFiche = openOnClick && Boolean(onOpenReservation);
+  const hasLinks = Boolean((onOpenReservation && !opensFiche) || (onOpenClient && r.clientId));
   const detailItems = [
     [ARRIVAL_COPY.beds, bedsText(r)],
     [ARRIVAL_COPY.options, options],
@@ -86,12 +88,13 @@ export default function ReservationCard({ reservation, onToggleReady, alertInfo,
       badges={arrivalBadges(r, alertInfo)}
       ticks={[{ label: `${statusLabel} : ${name}`, checked: done, disabled: statusLocked, onChange: () => onToggleReady(r), tooltip: statusLabel }]}
       actions={onOpenSas ? <SasLaunchButton compact side="arrival" done={!!r.arrivalSasDoneAt} lock={r.arrivalSasLock || null} onOpen={() => onOpenSas(r.id)} /> : null}
+      onClick={opensFiche ? () => onOpenReservation(r.id) : undefined}
       detail={hasDetail ? (
         <>
           <LineDetails items={detailItems} />
           {hasLinks && (
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5, ml: -1 }}>
-              {onOpenReservation && <Button size="small" color="inherit" onClick={() => onOpenReservation(r.id)}>{ARRIVAL_COPY.openFiche}</Button>}
+              {onOpenReservation && !opensFiche && <Button size="small" color="inherit" onClick={() => onOpenReservation(r.id)}>{ARRIVAL_COPY.openFiche}</Button>}
               {onOpenClient && r.clientId && <Button size="small" color="inherit" onClick={() => onOpenClient(r.clientId)}>{ARRIVAL_COPY.openClient}</Button>}
             </Box>
           )}

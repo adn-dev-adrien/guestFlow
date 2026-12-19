@@ -1,6 +1,6 @@
 // specs/planning/dashboard-upcoming-events.md rules 8-13 — the home's one « Événements à venir » section: a tile per event in the server's order,
 // a header band per tile, day headings where the server's label changes, the folded empty line, the next arrival under the list, ticks in place.
-// specs/planning/planning-two-views.md rule 15 — the home's stays are the planning's line: the detail folds behind the line.
+// specs/planning/planning-two-views.md rule 15 — the home's stays are the planning's line: a click opens the fiche, the detail stays drawn under the line.
 import React from 'react';
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
@@ -36,10 +36,7 @@ const stay = (id, extra = {}) => ({
 const renderPage = () => render(
   <MemoryRouter><ThemeProvider theme={theme}><DialogProvider><Dashboard /></DialogProvider></ThemeProvider></MemoryRouter>,
 );
-const openFiche = (tile) => {
-  fireEvent.click(within(tile).getByRole('button', { expanded: false }));
-  fireEvent.click(within(tile).getByRole('button', { name: 'Ouvrir la fiche' }));
-};
+const openFiche = (tile) => fireEvent.click(within(tile).getAllByRole('button')[0]);
 const tiles = () => screen.getAllByTestId('day-event-tile');
 
 beforeEach(() => {

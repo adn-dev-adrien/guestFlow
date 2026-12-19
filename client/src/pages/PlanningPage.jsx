@@ -550,29 +550,37 @@ export default function PlanningPage() {
 
   // The properties of the filter. A `?logement=` waits for them: an id that no longer exists reads « Tous » (rule 4).
   const [properties, setProperties] = useState(null);
-  useEffect(() => {
+  const [propertiesFailed, setPropertiesFailed] = useState(false);
+  const loadProperties = useCallback(() => {
     let live = true;
-    catalogueApi.getProperties().then((list) => { if (live) setProperties(list || []); }).catch(() => { if (live) setProperties([]); });
+    setPropertiesFailed(false);
+    catalogueApi.getProperties()
+      .then((list) => { if (live) setProperties(list || []); })
+      .catch(() => { if (live) { setProperties([]); setPropertiesFailed(true); } });
     return () => { live = false; };
   }, []);
+  useEffect(() => loadProperties(), [loadProperties]);
   const propertyId = properties && properties.some((p) => p.id === asked) ? asked : null;
 
-  // The day a link asked for (`?date=`), kept once read: the bath and breakfast links clear it from the address.
-  const [focusDate, setFocusDate] = useState(() => validDay(searchParams.get('date')));
-  const linkedDay = validDay(searchParams.get('date'));
-  useEffect(() => { if (linkedDay) setFocusDate(linkedDay); }, [linkedDay]);
+  // The day a link asked for (`?date=`): read from the address, and kept from the first render because the bath and
+  // breakfast links clear it from the address.
+  const [keptDate, setKeptDate] = useState(() => validDay(searchParams.get('date')));
+  const focusDate = validDay(searchParams.get('date')) || keptDate;
   const clearFocus = useCallback(() => {
-    setFocusDate(null);
+    setKeptDate(null);
     setSearchParams((current) => { const next = new URLSearchParams(current); next.delete('date'); return next; }, { replace: true });
   }, [setSearchParams]);
 
-  const changeView = (next) => setSearchParams((current) => {
-    const params = new URLSearchParams(current);
-    params.delete('date');
-    if (next === 'occupation') params.set('vue', 'occupation');
-    else { params.delete('vue'); OCCUPATION_PARAMS.forEach((key) => params.delete(key)); }
-    return params;
-  });
+  const changeView = (next) => {
+    setKeptDate(null);
+    setSearchParams((current) => {
+      const params = new URLSearchParams(current);
+      params.delete('date');
+      if (next === 'occupation') { params.set('vue', 'occupation'); params.delete('sas'); params.delete('reservationId'); }
+      else { params.delete('vue'); OCCUPATION_PARAMS.forEach((key) => params.delete(key)); }
+      return params;
+    });
+  };
   const changeProperty = (id) => setSearchParams((current) => {
     const params = new URLSearchParams(current);
     if (id) params.set('logement', String(id)); else params.delete('logement');
@@ -592,12 +600,16 @@ export default function PlanningPage() {
   };
 
   if (asked && properties === null) return <LoadingState variant="skeleton" rows={3} />;
-  if (view === 'occupation') {
-    return (
-      <Suspense fallback={<LoadingState variant="skeleton" rows={3} />}>
-        <OccupationView bar={bar} propertyId={propertyId} properties={properties || []} />
-      </Suspense>
-    );
-  }
-  return <PlanningTodoView bar={bar} propertyId={propertyId} focusDate={focusDate} onClearFocus={clearFocus} />;
+  return (
+    <>
+      {propertiesFailed && <ErrorAlert message="Impossible de charger les logements." onRetry={loadProperties} sx={{ m: 2 }} />}
+      {view === 'occupation' ? (
+        <Suspense fallback={<LoadingState variant="skeleton" rows={3} />}>
+          <OccupationView bar={bar} propertyId={propertyId} properties={properties || []} />
+        </Suspense>
+      ) : (
+        <PlanningTodoView bar={bar} propertyId={propertyId} focusDate={focusDate} onClearFocus={clearFocus} />
+      )}
+    </>
+  );
 }

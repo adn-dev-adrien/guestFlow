@@ -65,6 +65,7 @@ function OccurrenceLine({ item, onItemClick, onToggleDone, theme, breakfast }) {
       badges={served != null ? [{ label: `${served} ${plural(served, 'couvert', 'couverts')}`, status: 'info' }] : []}
       onClick={hasDetail ? undefined : open}
       ticks={typeof onToggleDone === 'function' ? [{ label: `${tickLabel} : ${item.title}`, checked: done, onChange: () => onToggleDone(item, !done), tooltip: tickLabel }] : []}
+      defaultOpen={breakfast}
       detail={hasDetail ? (
         <>
           <LineDetails items={detailItems} />

@@ -16,6 +16,7 @@ vi.mock('../../components/DialogProvider', () => ({ useToast: () => ({ showError
 const { getPlanningDays, getToday } = vi.hoisted(() => ({ getPlanningDays: vi.fn(), getToday: vi.fn() }));
 vi.mock('../../services/calendarApi', () => ({ calendarApi: { getPlanningDays: (...args) => getPlanningDays(...args) } }));
 vi.mock('../../services/dashboardApi', () => ({ dashboardApi: { getToday: (...args) => getToday(...args) } }));
+vi.mock('../../services/catalogueApi', () => ({ catalogueApi: { getProperties: vi.fn(async () => []) } }));
 vi.mock('../../services/reservationsApi', () => ({ reservationsApi: { markPayment: vi.fn() } }));
 
 import PlanningPage from '../PlanningPage';
