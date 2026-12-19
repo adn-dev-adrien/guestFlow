@@ -81,7 +81,7 @@ test('specs/platforms/booking-extranet-intake.md rule 1: registered, it declares
 
   const db = freshDb();
   const { record } = boot(db);
-  assert.deepEqual(record.mounts.map((m) => [m.path, Boolean(m.public)]).sort(), [['/api/booking-intake', false], ['/public/booking-intake', true]]);
+  assert.deepEqual(record.mounts.map((m) => [m.path, Boolean(m.public)]).sort(), [['/api/booking-intake', false], ['/api/booking-intake/properties', false], ['/public/booking-intake', true]]);
   assert.deepEqual(record.settings.map((s) => [s.key, Boolean(s.secret)]), [['hotelIds', false], ['key', true]]);
   assert.deepEqual(record.data.tables, ['booking_intakes', 'booking_dismissals']);
   assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'booking_intakes'").get());

@@ -24,7 +24,7 @@
  * pollMs — the restart poll interval; restartTimeoutMs — how long before the wait says it is long.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { useTheme } from '@mui/material/styles';
 import { Alert, Backdrop, Box, Button, CircularProgress, Typography, useMediaQuery } from '@mui/material';
 import SyncIcon from '@mui/icons-material/Sync';
@@ -76,7 +76,10 @@ function sectionsByPlugin(sections) {
 export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_POLL_MS, restartTimeoutMs = RESTART_TIMEOUT_MS }) {
   const { user, refresh } = useAuth();
   const navigate = useNavigate();
-  const { pluginId } = useParams();
+  const params = useParams();
+  const { pathname } = useLocation();
+  // The address « ajouter » is its own route in App (it needs the management right), so it names no parameter.
+  const pluginId = params.pluginId || (pathname === `${PLUGINS}/${ADD}` ? ADD : undefined);
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down('md'));
   const { showSuccess } = useToast();
@@ -129,8 +132,8 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
 
   useEffect(() => {
     if (plugins && pluginId && pluginId !== ADD && !known) navigate(PLUGINS, { replace: true });
-    if (plugins && pluginId === ADD && !manageable) navigate(PLUGINS, { replace: true });
-  }, [plugins, pluginId, known, manageable, navigate]);
+    if (plugins && user && pluginId === ADD && !manageable) navigate(PLUGINS, { replace: true });
+  }, [plugins, user, pluginId, known, manageable, navigate]);
 
   useEffect(() => {
     if (selectedId && !opened.has(selectedId)) setOpened((prev) => new Set(prev).add(selectedId));

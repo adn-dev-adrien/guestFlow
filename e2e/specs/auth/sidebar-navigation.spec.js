@@ -21,7 +21,7 @@ const ROUTES = [
   { url: '/settings/plateformes',        heading: 'Plateformes', exact: true },
   { url: '/settings/tva-exercice',       heading: 'TVA & exercice' },
   { url: '/settings/emails',             heading: 'Emails & notifications' },
-  { url: '/settings/integrations',       heading: 'Intégrations' },
+  { url: '/parametres/plugins',          heading: 'Plugins' },
   { url: '/settings/systeme',            heading: 'Système', exact: true },
   { url: '/settings/utilisateurs',       heading: 'Utilisateurs' },
   // specs/reservations/terms-acceptance-record.md — the CGV page.

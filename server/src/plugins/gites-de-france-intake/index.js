@@ -42,16 +42,6 @@ function register(ctx) {
     { key: 'unreadStreak', internal: true, default: '0' },
   ]);
 
-  // specs/plugins/plugins-list-detail.md rule 16 — typed in the property sheet.
-  ctx.propertyIdentifier({
-    path: '/api/gdf-intake/properties',
-    key: 'giteNumbers',
-    validate: validateMap,
-    read: (entry) => ({ value: String(entry || '') }),
-    write: (entry, value) => String(value).trim(),
-    describe: (entry) => String(entry || ''),
-  });
-
   const platforms = () => sdk.coreModule('platformsModel');
   const options = () => sdk.coreModule('optionsModel');
 
@@ -90,6 +80,16 @@ function register(ctx) {
     bootDelayMs: 2 * 60 * 1000,
     dataLabel: (n) => (n > 1 ? `${n} mails de réservation lus` : '1 mail de réservation lu'),
     createService,
+  });
+
+  // specs/plugins/plugins-list-detail.md rule 16 — typed in the property sheet (declared last: the main mount stays the plugin's first).
+  ctx.propertyIdentifier({
+    path: '/api/gdf-intake/properties',
+    key: 'giteNumbers',
+    validate: validateMap,
+    read: (entry) => ({ value: String(entry || '') }),
+    write: (entry, value) => String(value).trim(),
+    describe: (entry) => String(entry || ''),
   });
 }
 

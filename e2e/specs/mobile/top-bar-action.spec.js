@@ -12,7 +12,7 @@ const header = (page) => page.locator('header');
 const titleIsWhole = (page) => page.getByTestId('appbar-page-title')
   .evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
 
-for (const path of ['/finance', '/properties', '/planning', '/devis', '/finance/indemnites', '/planning?vue=occupation', '/settings/integrations']) {
+for (const path of ['/finance', '/properties', '/planning', '/devis', '/finance/indemnites', '/planning?vue=occupation', '/parametres/plugins', '/parametres/plugins/neat']) {
   test(`rule 23: at 390 px the title of ${path} stays whole`, async ({ page }) => {
     await page.goto(path);
     await expect(page.getByTestId('appbar-page-title')).toBeVisible({ timeout: 10_000 });

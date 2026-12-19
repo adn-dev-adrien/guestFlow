@@ -57,8 +57,8 @@ test('rule 3 (amended): an administrator of an operator-managed space reads « P
 
 test('rule 3: the administrator of an unmanaged space (Solio, development) still opens the Plugins page', async () => {
   mockAuth.user = { id: 1, roles: ['admin'], enabledPlugins: [], pluginsManageable: true };
-  window.history.pushState({}, '', '/parametres/plugins');
+  window.history.pushState({}, '', '/parametres/plugins/ajouter');
   render(<App />);
-  expect(await screen.findByRole('button', { name: /Ajouter un plugin/ })).toBeInTheDocument();
+  expect(await screen.findByText('Tous les plugins sont installés.')).toBeInTheDocument();
   expect(screen.queryByText('Page introuvable')).toBeNull();
 });

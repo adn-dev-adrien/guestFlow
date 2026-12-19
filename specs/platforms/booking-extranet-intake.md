@@ -11,6 +11,8 @@
 | **Depends on** | the plugin engine (`specs/plugins/plugins-phase-1-sdk.md`, packages `specs/plugins/plugins-phase-4-registry.md`; first shipped on `master` on the superseded `specs/plugins/plugins-phase-1-sdk.md`), `specs/platforms/gites-de-france-mail-intake.md` (update service, `reservation.banners` slot) |
 | **Decision page** | [docs/specs/2026-10-15-booking-extranet-intake.html](../../docs/specs/2026-10-15-booking-extranet-intake.html) |
 
+> **Amended 2026-12-19 (`specs/plugins/plugins-list-detail.md`).** The « Saisie Booking » card is on the plugin page (Paramètres › Plugins › Booking); the establishment number of each property (rule 12) is typed in the property sheet, tab Plateformes, through `ctx.propertyIdentifier` (storage unchanged: `hotelIds`).
+
 ---
 
 ## 1. Context

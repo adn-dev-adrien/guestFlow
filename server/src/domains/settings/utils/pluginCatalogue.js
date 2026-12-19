@@ -2,7 +2,7 @@
 // the owner arbitrated on 2026-09-28 (docs/rapports/plugins-inventory.md §5.3); everything else is core.
 // Mirrored client-side in client/src/constants/plugins.js (ids only).
 
-const { readSourceManifest } = require('../../../shared/pluginManifest');
+const { readSourceManifest, PLUGIN_GROUPS, OTHER_GROUP } = require('../../../shared/pluginManifest');
 
 const HOURLY_RESOURCES = 'hourly-resources';
 const LINEN = 'linen';
@@ -80,16 +80,6 @@ const PLUGIN_PAGES = Object.freeze({
   '/parametres/bons-cadeaux': [GIFT_VOUCHERS],
   '/codes-promo': [PROMO_CODES],
 });
-
-// specs/plugins/plugins-list-detail.md rule 3 — the themes of the Plugins page, in the order it lists them. A
-// plugin's theme is the `group` of its manifest; a manifest without one goes to « Autres ».
-const PLUGIN_GROUPS = Object.freeze([
-  { id: 'sales-channels', label: 'Canaux de vente' },
-  { id: 'payment-insurance', label: 'Paiement et assurance' },
-  { id: 'stay', label: 'Séjour' },
-  { id: 'calendar-pricing', label: 'Calendrier et tarifs' },
-]);
-const OTHER_GROUP = Object.freeze({ id: 'other', label: 'Autres' });
 
 /** → { group, groupLabel, groupOrder } of a manifest's `group`. */
 function groupView(group) {

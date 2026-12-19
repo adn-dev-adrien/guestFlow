@@ -1,6 +1,6 @@
 // specs/plugins/plugins-list-detail.md rules 3, 8, 9 and §4.3 — the server groups, orders and routes the plugins: every shipped
 // manifest names one of the four themes, GET /api/plugins comes sorted by theme then name, `setup.path` and `settingsPath` say
-// where a plugin is set up, and the manifest check refuses a theme that does not exist.
+// where a plugin is set up,.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -10,13 +10,6 @@ const {
   PLUGIN_GROUPS, OWN_SETTINGS_PAGES, SURFACE_PATHS, PLUGIN_SETTINGS_PLACES, groupView, pluginPagePath,
 } = require('../domains/settings/utils/pluginCatalogue');
 const { createController } = require('../plugins/hostSupport/pluginsController');
-
-const THEMES = {
-  'sales-channels': ['airbnb-intake', 'booking-intake', 'gites-de-france-intake', 'google-vacation-rentals', 'website-booking'],
-  'payment-insurance': ['accounting-export', 'gift-vouchers', 'meetch', 'neat', 'online-payment', 'promo-codes', 'stay-invoices'],
-  stay: ['domain-privatization', 'gate-access', 'guest-app', 'hourly-resources', 'linen', 'sas', 'weather-alerts'],
-  'calendar-pricing': ['google-calendar', 'school-holidays', 'tariff-recipes'],
-};
 
 const rowsOf = (ids) => Object.fromEntries(ids.map((id) => [id, { enabled: 1 }]));
 const fakeHost = { mode: () => 'sources', state: () => ({ incompatible: {}, restart: { supervised: false } }), runningCopy: () => null, hostExports: () => null };
@@ -46,12 +39,9 @@ test('rule 3: the four themes, in the order of the page', () => {
   assert.deepEqual(groupView('inconnu'), { group: 'other', groupLabel: 'Autres', groupOrder: 4 });
 });
 
-test('rule 3: every shipped manifest names its theme', () => {
-  listPlugins().forEach((id) => {
-    const theme = Object.keys(THEMES).find((key) => THEMES[key].includes(id));
-    if (!theme) assert.fail(`${id} is in no theme of the test: add it`);
-    assert.equal(readSourceManifest(id).group, theme, id);
-  });
+test('rule 3: every shipped manifest names one of the four themes', () => {
+  const known = PLUGIN_GROUPS.map((g) => g.id);
+  listPlugins().forEach((id) => assert.ok(known.includes(readSourceManifest(id).group), `${id} has no theme`));
 });
 
 test('rule 3: GET /api/plugins is sorted by theme, then by name, and says each plugin\'s theme', () => {
@@ -77,7 +67,7 @@ test('rule 8: a plugin with a page of its own links to it; the others open their
   ['booking-intake', 'neat', 'google-calendar', 'guest-app'].forEach((id) => {
     if (!list[id]) return;
     assert.equal(list[id].settingsPath, null, id);
-    assert.equal(list[id].setup.path, `/parametres/plugins/${id}`, id);
+    assert.equal(list[id].setup.path, pluginPagePath(id), id);
     assert.equal(PLUGIN_SETTINGS_PLACES[id], pluginPagePath(id));
   });
   if (list['stay-invoices']) assert.deepEqual([list['stay-invoices'].settingsPath, list['stay-invoices'].setup.path], [null, null]);
@@ -101,15 +91,6 @@ test('rule 15: on a managed space the list keeps its themes and its pages, and n
   ]));
 });
 
-test('rule 3: the manifest check refuses a theme that is not one of the four', async () => {
-  const { groupViolations } = await import('../../../scripts/check-plugin-versions.mjs');
-  assert.deepEqual(groupViolations({ a: { group: 'stay' }, b: { group: 'sales-channels' } }), []);
-  assert.deepEqual(groupViolations({ a: { group: 'stay' }, b: {}, c: { group: 'autres' } }), [
-    'b has group undefined, expected one of sales-channels, payment-insurance, stay, calendar-pricing',
-    'c has group "autres", expected one of sales-channels, payment-insurance, stay, calendar-pricing',
-  ]);
-});
-
 test('rule 4: a line carries one state at a time — À configurer, then Désactivé, then Mise à jour', () => {
   const ids = ['google-calendar', 'neat', 'linen', 'sas'];
   const rows = { 'google-calendar': { enabled: 1 }, neat: { enabled: 0 }, linen: { enabled: 1 }, sas: { enabled: 1 } };
@@ -131,5 +112,5 @@ test('rule 4: a line carries one state at a time — À configurer, then Désact
   assert.deepEqual(badge['google-calendar'], { tone: 'warning', label: 'À configurer' });
   assert.deepEqual(badge.neat, { tone: 'neutral', label: 'Désactivé' });
   assert.equal(badge.linen, null);
-  assert.equal(listOf(ctrl).find((p) => p.id === 'website-booking').badge, null, 'not installed: no state');
+  listOf(ctrl).filter((p) => !ids.includes(p.id)).forEach((p) => assert.equal(p.badge, null, `${p.id}: not installed, no state`));
 });

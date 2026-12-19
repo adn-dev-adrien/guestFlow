@@ -255,7 +255,7 @@ const clientGroups = {
 const pluginSdk = [
   `${C}/plugins/{runtime,hostModules}.js`,
   `${C}/plugins/sdk/{index,ui,coreApi,testing}.js`,
-  `${C}/plugins/sdk/{PrintSheetsDialogOnDemand,MailIntakeSettings}.jsx`,
+  `${C}/plugins/sdk/{PrintSheetsDialogOnDemand,MailIntakeSettings,PropertyIdentifierInput}.jsx`,
 ];
 const orderedClient = groups(['auth', 'shell', 'settings', 'devis', 'dashboard', 'clients', 'planning', 'catalogue', 'finance', 'emails', 'reservation'].map((k) => [k, clientGroups[k], kitShared]));
 

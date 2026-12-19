@@ -93,4 +93,14 @@ function readSourceManifest(id, root = SOURCE_ROOT) {
   return manifest;
 }
 
-module.exports = { validateManifest, normalizeManifest, parseManifest, readSourceManifest, ID_RE };
+// specs/plugins/plugins-list-detail.md rule 3 — the themes of the Plugins page, in the order it lists them. A
+// plugin's theme is the `group` of its manifest; a manifest without one goes to « Autres ».
+const PLUGIN_GROUPS = Object.freeze([
+  { id: 'sales-channels', label: 'Canaux de vente' },
+  { id: 'payment-insurance', label: 'Paiement et assurance' },
+  { id: 'stay', label: 'Séjour' },
+  { id: 'calendar-pricing', label: 'Calendrier et tarifs' },
+]);
+const OTHER_GROUP = Object.freeze({ id: 'other', label: 'Autres' });
+
+module.exports = { validateManifest, normalizeManifest, parseManifest, readSourceManifest, ID_RE, PLUGIN_GROUPS, OTHER_GROUP };

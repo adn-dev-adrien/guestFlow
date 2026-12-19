@@ -51,14 +51,6 @@ function register(ctx) {
      AND lower(url) LIKE '%airbnb.%/calendar/ical/%'`).all());
   // specs/plugins/plugins-list-detail.md rule 16 — typed in the property sheet; the field only overrides the detected listing.
   const detectedFor = (propertyId) => (detectedListings()[propertyId] || [])[0] || '';
-  ctx.propertyIdentifier({
-    path: '/api/airbnb-intake/properties',
-    key: 'listings',
-    validate: validateMap,
-    read: (entry, propertyId) => ({ value: String(entry || ''), detected: detectedFor(propertyId) || null }),
-    write: (entry, value) => String(value).trim(),
-    describe: (entry, propertyId) => listingIdOf(entry) || detectedFor(propertyId),
-  });
   const listings = () => listingPairs({ detected: detectedListings(), manual: JSON.parse(ctx.settings.get('listings') || '{}') });
 
   const createService = ({ intakes, mailboxConfig }) => createIntakeService({
@@ -102,6 +94,16 @@ function register(ctx) {
 
   // specs/platforms/ical-date-change-auto-approval.md rule 7 — a stay moved by Airbnb opens on the page of its confirmation mail, when the stay has one.
   ctx.platformLinks.provide('airbnb', (reservation) => service().blockFor(reservation.id)?.airbnbUrl || null);
+
+  // specs/plugins/plugins-list-detail.md rule 16 — typed in the property sheet (declared last: the main mount stays the plugin's first).
+  ctx.propertyIdentifier({
+    path: '/api/airbnb-intake/properties',
+    key: 'listings',
+    validate: validateMap,
+    read: (entry, propertyId) => ({ value: String(entry || ''), detected: detectedFor(propertyId) || null }),
+    write: (entry, value) => String(value).trim(),
+    describe: (entry, propertyId) => listingIdOf(entry) || detectedFor(propertyId),
+  });
 }
 
 module.exports = { id, register };

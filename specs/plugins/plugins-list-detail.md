@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/plugins-list-detail` |
 | **Created** | 2026-12-19 |
 | **Author** | Adrien |
@@ -115,7 +115,7 @@ grouped by theme. Installing a plugin opens that place.
 | Plugins | `server/src/plugins/*/manifest.json` (22) | `group` field; `surfaces` wording without « Paramètres › Intégrations » |
 | Utils | `server/src/domains/settings/utils/pluginCatalogue.js` | Returns `group`, `groupLabel`, `groupOrder`; `setup.path` is `/parametres/plugins/<id>` or the plugin's own page; `settingsPath` for rule 8; the list comes already grouped and sorted |
 | Controllers | `server/src/domains/settings/controllers/settingsSummaryController.js` | Search targets point to the plugin page |
-| Plugins | `server/src/plugins/booking-intake/`, `airbnb-intake/`, `gites-de-france-intake/`, `google-vacation-rentals/` | A route `GET`/`PUT /api/<plugin>/properties/:propertyId/identifier` reading and writing one entry of the plugin's map, with the existing validation; the catalogue's per-property recap (rule 10) |
+| Plugins | `server/src/plugins/booking-intake/`, `server/src/plugins/airbnb-intake/`, `server/src/plugins/gites-de-france-intake/`, `server/src/plugins/google-vacation-rentals/` | A route `GET`/`PUT /api/<plugin>/properties/:propertyId/identifier` reading and writing one entry of the plugin's map, with the existing validation; the catalogue's per-property recap (rule 10) |
 | Scripts | `scripts/check-plugin-versions.mjs` | Refuses a manifest whose `group` is not one of the four |
 
 No schema change. No change to what a plugin stores.
@@ -124,13 +124,16 @@ No schema change. No change to what a plugin stores.
 
 | Layer | File | Responsibility |
 |---|---|---|
-| Pages | `client/src/pages/PluginsPage.jsx` | List and detail, routes, the single Save (takes over `IntegrationsSettingsPage.jsx`'s draft logic) |
-| Pages | `client/src/pages/settings/IntegrationsSettingsPage.jsx` | Deleted |
+| Pages | `client/src/pages/PluginsPage.jsx` | List and detail, routes, the single Save (takes over the draft logic of the deleted Integrations page) |
+| Pages | `client/src/pages/settings/IntegrationsRedirect.jsx` (new) | `/settings/integrations` leads to the plugin page (`?tab=`, `#plugin-<id>`, `?google=`) |
 | Components | `client/src/components/PluginList.jsx` (new) | Grouped list, search, state per line |
 | Components | `client/src/components/PluginDetail.jsx` (new) | Header, « À faire », « Réglages », « Où le retrouver », « Logements rattachés », dependencies |
-| Components | `client/src/components/PluginCard.jsx` | Kept for « Ajouter un plugin » only; the installed-card branches move to `PluginDetail.jsx` |
+| Components | `client/src/components/PluginAvailableList.jsx` (new) | « Ajouter un plugin »: search and the cards of the plugins not installed |
+| Components | `client/src/components/PluginIcon.jsx` (new) | The icon of a plugin, by its manifest name |
+| Components | `client/src/components/PluginCard.jsx` | Kept for « Ajouter un plugin » only; the installed-card branches move to `client/src/components/PluginDetail.jsx` |
 | Components | `client/src/components/property/PropertyPlatformsTab.jsx` | Block « Identifiants des plateformes », slot `property.platforms` |
-| Plugins | `client/src/plugins/{booking-intake,airbnb-intake,gites-de-france-intake,google-vacation-rentals}/` | A `PropertyIdentifierField.jsx` each, contributed to `property.platforms`; the map leaves their settings card |
+| SDK | `client/src/plugins/sdk/PropertyIdentifierInput.jsx` (new) | The identifier field of the property sheet, saved on its own row |
+| Plugins | `client/src/plugins/booking-intake/PropertyIdentifierField.jsx`, `client/src/plugins/airbnb-intake/PropertyIdentifierField.jsx`, `client/src/plugins/gites-de-france-intake/PropertyIdentifierField.jsx`, `client/src/plugins/google-vacation-rentals/PropertyIdentifierField.jsx` (new) | One field each, contributed to `property.platforms`; the map leaves their settings card |
 | Constants | `client/src/constants/settingsMenu.js`, `client/src/constants/roles.js` | One entry « Plugins »; route condition per rule 19 |
 | App | `client/src/App.jsx` | Routes `/parametres/plugins`, `/parametres/plugins/ajouter`, `/parametres/plugins/:pluginId`; redirect of `/settings/integrations` |
 | Services | `client/src/services/pluginsApi.js` | The identifier routes |
@@ -162,14 +165,29 @@ Follows `DESIGN.md`. Summary and interactive mock-up: `docs/specs/2026-12-19-plu
 
 ## 7. Test plan
 
-- **Server:** catalogue groups and order; `setup.path` and `settingsPath`; identifier routes (read, write, refusal,
-  inactive plugin) for the four plugins; manifest `group` check.
-- **Client:** list grouping and states; one Save across two plugin pages and the refusal that opens its page;
-  redirects of `/settings/integrations` (three forms); managed space without management controls; the property
-  block absent without a contributing plugin.
-- **E2E:** install a plugin and land on its page; set a Booking number in the property sheet and read it on the
-  plugin page; the existing `plugins/plugins-page.spec.js` and the Google return adapted.
+- **Server** (`server/src/tests/plugins-list-themes.unit.test.js`, `server/src/tests/plugin-property-identifiers.unit.test.js`, and the host tests updated for the new paths):
+  the four themes and their order, every shipped manifest names one, the sort, `setup.path` and `settingsPath`, the managed
+  answer's shape, the badge and its priority; the identifier routes (read, write, refusal, empty entry removes) for the plugins.
+- **Client** (Vitest):
+  - `client/src/pages/__tests__/PluginsPage.test.jsx` (list, install, switch, refusal, uninstall, search, unknown id, managed space);
+  - `client/src/pages/__tests__/PluginsPage.single-save.test.jsx` (one Save across plugin pages, the refusal that opens its page, draft kept, dots, Cancel);
+  - `client/src/plugins/neat/__tests__/PluginsPage.neat-save.test.jsx` (the Neat page through the bar);
+  - `client/src/components/__tests__/PluginDetail.lifecycle.test.jsx` (switch, blockers, dependencies, uninstall and erasure);
+  - `client/src/pages/__tests__/PluginsPage.registry.test.jsx` and its siblings (updates, rollback, restart wait, stale confirmation, to-configure);
+  - `client/src/pages/settings/__tests__/IntegrationsRedirect.test.jsx` (the three old forms and the bare address);
+  - `client/src/plugins/sdk/__tests__/PropertyIdentifierInput.test.jsx`, `client/src/plugins/booking-intake/__tests__/PropertyIdentifierField.test.jsx`, `client/src/components/property/__tests__/PropertyPlatformsTab.identifiers.test.jsx` (the property sheet block, absent without a contributing plugin);
+  - roles, settings menu, App route and settings-home search tests updated.
+- **E2E:** `e2e/specs/plugins/plugins-page.spec.js` (list, switch, uninstall and install back onto the plugin page, redirects, phone) and `e2e/specs/plugins/booking-intake.spec.js` (a Booking number set in the property sheet, read on the plugin page); `e2e/bare/bare-install.spec.js`, `e2e/specs/plugins/neat.spec.js`, `e2e/specs/auth/sidebar-navigation.spec.js`, `e2e/specs/mobile/top-bar-action.spec.js` adapted.
 - **Manual:** Chromium and WebKit at 1280, 900 and 390 px on a copy of real data.
+
+### Implementation notes (2026-12-19)
+
+- The managed list carries no `state` (the hidden-surface guard forbids the word): a plugin with none reads as active.
+- The server answers a `badge` (`{ tone, label }`, one state at a time: « Erreur », « À configurer », « Désactivé », « Mise à jour ») which the list and the page draw.
+- Surfaces of the manifests now read « Paramètres › Plugins › X »; the changelog history of each manifest is untouched.
+- `ctx.propertyIdentifier` is declared last in each plugin's `register`, so the plugin's own mount stays its first.
+- Other plugin cards (Neat, Meetch, website, Google Agenda, gate access, weather, guest app, domain privatization) still draw their own title under the page's header: to look at in a browser.
+- Rule 12 (Google Vacation Rentals): a `properties` PUT from the plugin page may overwrite a code or slug edited in another tab (accepted).
 
 ## 8. Out of scope
 

@@ -41,16 +41,6 @@ function register(ctx) {
     { key: 'key', secret: true, validate: () => 'Le secret se crée avec « Créer le secret ».' },
   ]);
 
-  // specs/plugins/plugins-list-detail.md rule 16 — typed in the property sheet.
-  ctx.propertyIdentifier({
-    path: '/api/booking-intake/properties',
-    key: 'hotelIds',
-    validate: validateMap,
-    read: (entry) => ({ value: String(entry || '') }),
-    write: (entry, value) => String(value).trim(),
-    describe: (entry) => String(entry || ''),
-  });
-
   let model = null;
   const intakes = () => { if (!model) model = buildModel(ctx.db); return model; };
   const hotelIds = () => parseJson(ctx.settings.get('hotelIds') || '{}', {});
@@ -142,6 +132,16 @@ function register(ctx) {
       const n = intakes().count();
       return n > 0 ? [{ label: n > 1 ? `${n} pages Booking reçues` : '1 page Booking reçue', count: n }] : [];
     },
+  });
+
+  // specs/plugins/plugins-list-detail.md rule 16 — typed in the property sheet (declared last: the main mount stays the plugin's first).
+  ctx.propertyIdentifier({
+    path: '/api/booking-intake/properties',
+    key: 'hotelIds',
+    validate: validateMap,
+    read: (entry) => ({ value: String(entry || '') }),
+    write: (entry, value) => String(value).trim(),
+    describe: (entry) => String(entry || ''),
   });
 }
 

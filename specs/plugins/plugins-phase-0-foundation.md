@@ -358,8 +358,8 @@ rules bring it back as its own focused run, and record what that run found.
 | `client/src/components/` | `client/src/components/DialogProvider.jsx` | M | `showSuccess(message, { label, onClick })`: a toast with an action button (rule 33) |
 | `client/src/pages/` | `client/src/pages/PluginsPage.jsx` | C | The page (rules 21–24); rule 25: « À configurer (n) » filter, navigation to a card's settings place, back arrow to the Paramètres summary |
 | `client/src/components/` | `client/src/components/PluginCard.jsx` | T | Rule 25: the server's state label, « Configurer » / « Réglages », « Désactiver » in ⋯ with a confirmation |
-| `client/src/pages/` | `client/src/pages/settings/IntegrationsSettingsPage.jsx` | T | Rule 25: each plugin's first section carries `#plugin-<id>`, scrolled to below the sticky bars once it has loaded |
-| `client/src/pages/` | `client/src/pages/Dashboard.jsx`, `client/src/pages/ReservationPage.jsx` (Neat block passed as null to the form context), `client/src/pages/DevisPage.jsx`, `client/src/pages/PlanningPage.jsx` (plugin fetches skipped), `client/src/pages/CalendarPage.jsx` (holidays fetch and legend), `client/src/pages/OptionsResourcesPage.jsx`, `client/src/pages/ResourcesPage.jsx`, `client/src/pages/SeasonsClosuresPage.jsx`, `client/src/pages/PropertyPricingSeasonsPage.jsx`, `client/src/pages/settings/IntegrationsSettingsPage.jsx` | T | Wrap each surface of rule 16 in `PluginGate` or `usePlugin` |
+| `client/src/pages/` | `client/src/pages/PluginsPage.jsx` | T | Rule 25: each plugin's first section carries `#plugin-<id>`, scrolled to below the sticky bars once it has loaded |
+| `client/src/pages/` | `client/src/pages/Dashboard.jsx`, `client/src/pages/ReservationPage.jsx` (Neat block passed as null to the form context), `client/src/pages/DevisPage.jsx`, `client/src/pages/PlanningPage.jsx` (plugin fetches skipped), `client/src/pages/CalendarPage.jsx` (holidays fetch and legend), `client/src/pages/OptionsResourcesPage.jsx`, `client/src/pages/ResourcesPage.jsx`, `client/src/pages/SeasonsClosuresPage.jsx`, `client/src/pages/PropertyPricingSeasonsPage.jsx`, `client/src/pages/PluginsPage.jsx` | T | Wrap each surface of rule 16 in `PluginGate` or `usePlugin` |
 | `client/src/components/` | `client/src/plugins/sas/ReservationSasDialog.jsx`, `client/src/components/reservation/ExtrasSection.jsx`, `client/src/components/property/PropertyTariffTab.jsx`, `client/src/components/SettingsCompanySection.jsx`, `client/src/components/AccountFormDialog.jsx`, ~~`client/src/components/PricedItemsPage.jsx`~~ (`retired` price types) | T | Same, for the embedded surfaces (SAS steps; per-hour resources and sessions picker; recipe column; portal code; role options; « Par heure ») |
 | `client/src/App.jsx` | `client/src/App.jsx` | T | Route `/parametres/plugins`; the settings submenu through `visibleSettingsMenu`; a route guard sends a hidden plugin page home (rule 19); hand-written sub-items use `can()` which now includes the plugin check |
 | `client/src/services/pluginsApi.js` | `client/src/services/pluginsApi.js` | T | `getPlugins`, `installPlugin`, `activatePlugin`, `deactivatePlugin`, `uninstallPlugin` |
@@ -393,7 +393,7 @@ Unknown id → 404 `UNKNOWN_PLUGIN`.
 - Client ~~`client/src/hooks/useAnchorScroll.js`~~ (new, generic; removed on 2026-10-22 by the Intégrations tabs spec, since replaced by specs/plugins/plugins-list-detail.md): places the element a hash names below the measured
   sticky bars and keeps it there while the page settles; stops at the first user scroll (rule 27:
   `quietMs`, `maxMs`, `navigationKey`, `anchorIdOf` for a malformed hash).
-- Client `client/src/pages/settings/IntegrationsSettingsPage.jsx`: uses it for `#plugin-<id>` (the fixed
+- Client `client/src/pages/PluginsPage.jsx`: uses it for `#plugin-<id>` (the fixed
   `scroll-margin-top` is gone). `client/src/components/PageActionBar.jsx` marks itself `data-sticky-bar`.
 
 ---
