@@ -193,8 +193,8 @@ The former J+7 satisfaction survey and the « season reminder, 8 weeks before th
     no password) and the stay app shows it; the e-mails say nothing about wifi. The J-7 « pas de wifi » paragraph
     (`wifiParagraph` / `hasWifiParagraph`, stay text `noWifi`) is removed from the shipped templates, the variable list and
     the stay-text catalogue. A boot migration (`server/src/migrations/steps/sinceV4300.js`) strips its block from every stored template and
-    deletes the stored `noWifi` texts. The property switch « Wifi » (`properties.hasWifi`) stays, unused by the e-mails
-    (owner's choice: e-mails only). Same removal for the J-2 Wi-Fi line: `specs/emails/guest-email-texts-made-simple.md` rule 59.
+    deletes the stored `noWifi` texts. The property switch « Wifi » (`properties.hasWifi`) stayed, unused by the e-mails
+    (*amended 2026-12-19: removed, a property has Wi-Fi when its network name is filled, settings-fewer-fields rule 16*). Same removal for the J-2 Wi-Fi line: `specs/emails/guest-email-texts-made-simple.md` rule 59.
 
 ### 3.6 Operator tools
 
@@ -294,7 +294,7 @@ The former J+7 satisfaction survey and the « season reminder, 8 weeks before th
 | `server/src/domains/emails/models/` | `server/src/domains/emails/models/emailPreferencesModel.js` | C | Unsubscribe token (minted lazily), `findByToken`, `unsubscribe`, `unsubscribeUrl` |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/stayFactsModel.js` | C | Read-only property facts: default options, available options at the property price, bath `freeMinutes`, lowest nightly price per property |
 | `server/src/domains/clients/models/` | `server/src/domains/clients/models/clientsModel.js` | T | Writes `postStayEmailsDisabled` when the payload carries it |
-| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | T | Email facts (`emailHook(En)`, `parkingDistanceMeters`, `hasWifi`, `hasFilterCoffeeMaker`); names kept as typed (no sentence-casing); article « à » |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | T | Email facts (`emailHook(En)`, `parkingDistanceMeters`; `hasWifi` and `hasFilterCoffeeMaker` removed 2026-12-19); names kept as typed (no sentence-casing); article « à » |
 | `server/src/domains/emails/utils/` | `server/src/domains/reservations/utils/guestEmailSequence.js` | C | **Pure** calendar: every date and exclusion of §3.2/§3.4, dedup keys, gift deadlines, French reasons |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailSequenceRunner.js` | C | `planWindow` (single eligibility path + ledger + cap), `sendSequenceMail` (claim → render → send → mark), `runSequencePass`, `simulate` |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/stayContentContext.js` | C | **Pure**: included / booked / proposable per reservation (rule 20) and every composed FR/EN paragraph |
@@ -371,7 +371,7 @@ New columns, all with safe defaults: `clients.postStayEmailsDisabled INTEGER NOT
 `clients.marketingUnsubscribedAt TEXT`, `clients.emailPreferencesToken TEXT` (minted lazily),
 `properties.emailHook TEXT DEFAULT ''`,
 `properties.emailHookEn TEXT DEFAULT ''`, `properties.parkingDistanceMeters INTEGER`,
-`properties.hasWifi INTEGER NOT NULL DEFAULT 1`, `properties.hasFilterCoffeeMaker INTEGER NOT NULL
+`properties.hasWifi INTEGER NOT NULL DEFAULT 1` (dropped 2026-12-19), `properties.hasFilterCoffeeMaker INTEGER NOT NULL
 DEFAULT 0`, `app_settings.guestSequenceStartDate TEXT`, `app_settings.googleReviewUrl TEXT DEFAULT ''`,
 `app_settings.instagramUrl TEXT DEFAULT ''`, `app_settings.poolSeasonStart TEXT DEFAULT '06-15'`,
 `app_settings.poolSeasonEnd TEXT DEFAULT '08-31'`.

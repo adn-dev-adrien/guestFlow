@@ -28,9 +28,9 @@ const EMAILS = {
   phone: '06 12 34 56 78', senderName: 'Les Prés', previewStableKey: 'arrival_reminder_1d',
   properties: [
     { id: 1, name: 'Gîte des Prés', nameArticle: 'au', articles: [{ value: 'au', label: 'au Gîte des Prés' }, { value: 'à la', label: 'à la Gîte des Prés' }],
-      address: '', access: '', hasWifi: true, wifiName: '', hasWifiPassword: false },
+      address: '', access: '', wifiName: '', hasWifiPassword: false },
     { id: 2, name: 'La Cabane', nameArticle: 'à la', articles: [{ value: 'à la', label: 'à la Cabane' }],
-      address: '1 place du Village', access: '', hasWifi: false, wifiName: '', hasWifiPassword: false },
+      address: '1 place du Village', access: '', wifiName: '', hasWifiPassword: false },
   ],
 };
 
@@ -63,10 +63,10 @@ test('rule 21: « Emails » is pre-filled and previews the J-2 of a sample stay 
   expect(screen.getByText(/06 12 34 56 78, saisi à l’étape « Entreprise »/)).toBeInTheDocument();
   expect(screen.getByLabelText('Nom d’expéditeur')).toHaveValue('Les Prés');
   expect(await screen.findByText('À vendredi, au Gîte des Prés')).toBeInTheDocument();
-  // Every property has its block; the company address is offered; no Wi-Fi asked where there is none.
+  // Every property has its block; the company address is offered; the Wi-Fi is asked everywhere, no switch.
   const cabane = within(screen.getByRole('region', { name: 'La Cabane' }));
   expect(cabane.getByLabelText('Adresse')).toHaveValue('1 place du Village');
-  expect(cabane.queryByLabelText('Wi-Fi')).toBeNull();
+  expect(cabane.getByLabelText('Wi-Fi')).toBeInTheDocument();
   const gite = within(screen.getByRole('region', { name: 'Gîte des Prés' }));
   fireEvent.click(gite.getByRole('radio', { name: 'à la Gîte des Prés' }));
   fireEvent.change(gite.getByLabelText('Adresse'), { target: { value: '12 chemin des Prés' } });

@@ -5,4 +5,5 @@
 - Application clients : le nom est celui de l'entreprise tant qu'aucun autre n'est saisi, et l'adresse de la carte n'a plus de valeur par défaut.
 - Ressources à l'heure : la TVA des ventes hors séjour n'est plus un réglage du plugin, elle se lit du « Taux client extérieur » de la classe Ressources.
 - Logements : « Ménage de fin de séjour », « Linge de toilette » et « Linge de lit » ne sont plus demandés (fiche du logement et assistant de démarrage) : ce qui est compris se lit dans les options du logement (« Inclus par défaut », « Offert »).
+- Logements : l'interrupteur « Wifi dans le logement » disparaît ; un logement a du Wi-Fi quand le nom du réseau est rempli (fiche du logement et assistant de démarrage).
 - Ressources à l'heure : un seul champ « Durée minimale » (durée de la plus courte séance et pas des heures de début) ; « Temps minimum d'utilisation » disparaît.

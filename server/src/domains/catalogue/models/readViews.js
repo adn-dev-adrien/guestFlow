@@ -16,7 +16,7 @@ const views = [
       defaultCautionAmount, touristTaxPerDayPerPerson, createdAt, updatedAt, touristTaxMode, touristTaxPercentage,
       touristTaxFixedAmount, touristTaxDepartmentPercentage, basePriceIncludedGuests, extraGuestPrice, nameArticle,
       depositEnabled, tariffRecipeId, tariffRecipeVersion, extraGuestPriceUnit, welcomePackCost, platformCleaningFees,
-      emailHook, emailHookEn, parkingDistanceMeters, hasWifi, nameArticleConfirmed,
+      emailHook, emailHookEn, parkingDistanceMeters, nameArticleConfirmed,
       pendingFacts, poolSeasonStart, poolSeasonEnd
       FROM properties`,
   },

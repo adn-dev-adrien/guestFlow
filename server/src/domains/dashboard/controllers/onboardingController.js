@@ -150,7 +150,6 @@ function buildController({
         address: facts.address || row.companyAddress || '',
         access: facts.accessFr,
         hasAccessCode: facts.hasAccessCode,
-        hasWifi: Number(p.hasWifi == null ? 1 : p.hasWifi) !== 0,
         wifiName: facts.wifiName,
         hasWifiPassword: facts.hasWifiPassword,
         // Rule 28 — what the emails say about the deposit; null while nobody answered.

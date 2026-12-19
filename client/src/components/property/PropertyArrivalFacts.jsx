@@ -12,7 +12,7 @@
  *   saved     { hasAccessCode, hasWifiPassword } — what is stored, for the masked fields
  *   errors    { [field]: message }
  *   onChange  (field, value) => void
- *   propertyId, hasWifi (boolean — without Wi-Fi the Wi-Fi fields are not asked)
+ *   propertyId
  */
 import React from 'react';
 import { Box, Card, CardContent, Link, Stack, TextField, Typography } from '@mui/material';
@@ -21,7 +21,7 @@ import withReturnTo from '../../utils/withReturnTo';
 import MaskedTextField from '../MaskedTextField';
 import HelpedTextField from '../HelpedTextField';
 
-export default function PropertyArrivalFacts({ draft, saved, errors = {}, onChange, propertyId, hasWifi = true }) {
+export default function PropertyArrivalFacts({ draft, saved, errors = {}, onChange, propertyId }) {
   const location = useLocation();
   const set = (key) => (e) => onChange(key, typeof e === 'string' ? e : e.target.value);
 
@@ -45,7 +45,7 @@ export default function PropertyArrivalFacts({ draft, saved, errors = {}, onChan
             value={draft.accessCode}
             onChange={(v) => onChange('accessCode', v)}
           />
-          {hasWifi && <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, alignItems: 'start' }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, alignItems: 'start' }}>
             <TextField label="Réseau Wi-Fi" value={draft.wifiName} onChange={set('wifiName')} size="small" fullWidth />
             <MaskedTextField
               label="Mot de passe Wi-Fi"
@@ -53,7 +53,7 @@ export default function PropertyArrivalFacts({ draft, saved, errors = {}, onChan
               value={draft.wifiPassword}
               onChange={(v) => onChange('wifiPassword', v)}
             />
-          </Box>}
+          </Box>
           <Link component={RouterLink} to={`/settings/emails/textes?propertyId=${propertyId}#j2`} state={withReturnTo(location)}>Textes des emails</Link>
         </Stack>
       </CardContent>

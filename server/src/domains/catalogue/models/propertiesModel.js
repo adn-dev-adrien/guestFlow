@@ -66,7 +66,6 @@ const EMAIL_FACT_FIELDS = [
   { key: 'emailHook', coerce: (v) => String(v == null ? '' : v).trim() },
   { key: 'emailHookEn', coerce: (v) => String(v == null ? '' : v).trim() },
   { key: 'parkingDistanceMeters', coerce: (v) => Math.max(0, Math.round(Number(v) || 0)) },
-  { key: 'hasWifi', coerce: toBit },
   // specs/emails/guest-email-texts-made-simple.md rule 34.
   { key: 'poolSeasonStart', coerce: (v) => String(v == null ? '' : v).trim() },
   { key: 'poolSeasonEnd', coerce: (v) => String(v == null ? '' : v).trim() },

@@ -115,12 +115,11 @@ application can work out is asked.
 
 ## Implementation status (2026-12-19)
 
-Done: 1, 2, 8, 12 (client wording), 13, 14, 15 (derived values and captions), 17, 18, 19, 20, 22, 23, 24 for the columns `properties.cleaningIncluded`, `towelsProvided`, `bedLinenProvided` and for the columns
+Done: 1, 2, 8, 12 (client wording), 13, 14, 15 (derived values and captions), 16, 17, 18, 19, 20, 22, 23, 24 for the columns `properties.hasWifi`, `cleaningIncluded`, `towelsProvided`, `bedLinenProvided`, `resources.minimumUsageMinutes` and for the columns
 `app_settings.poolSeasonStart/End`, `properties.hasFilterCoffeeMaker`, `resources.hourlyDegressiveTiers` and the plugin
 settings `fullResendHour`, `estatePosition`, `arrivalName`, `arrivalPosition`, `arrivalGooglePlaceId`, 21 for the resend hour only.
 
-Not done, to follow: 3, 4, 5, 6, 7, 9, 10, 11, 16, 21 (« Séjour le plus long » from the tariff rules) and the
-drop of `properties.hasWifi` (it still has readers). `GET /api/settings` carries `derived` with `companyTva`, `bankAccountHolder`, `googleReviewUrl`;
+Not done, to follow: 3, 4, 5, 6, 7, 9, 10, 11, 21 (« Séjour le plus long » from the tariff rules). `GET /api/settings` carries `derived` with `companyTva`, `bankAccountHolder`, `googleReviewUrl`;
 `depositRule` comes with rule 9.
 
 ## 4. Architecture

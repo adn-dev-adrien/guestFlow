@@ -31,7 +31,7 @@ const EMAILS = {
   phone: '', senderName: 'Les Cabanes', previewStableKey: 'arrival_reminder_1d',
   properties: [{
     id: 1, name: 'Gite', nameArticle: null, articles: [{ value: 'au', label: 'au Gite' }, { value: 'à la', label: 'à la Gite' }],
-    address: '', access: '', hasAccessCode: false, hasWifi: false, wifiName: '', hasWifiPassword: false,
+    address: '', access: '', hasAccessCode: false, wifiName: '', hasWifiPassword: false,
     caution: null, pending: ['caution'],
   }],
 };

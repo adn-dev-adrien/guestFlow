@@ -121,7 +121,7 @@ test('pool: mentioned only when the stay overlaps the season of the property', (
 });
 
 test('L\'Estiva facts: travel light (parking distance); La Granja: family coffee maker', () => {
-  const estiva = content({ property: { name: 'L\'Estiva', parkingDistanceMeters: 300, hasWifi: 0 }, facts: ESTIVA });
+  const estiva = content({ property: { name: 'L\'Estiva', parkingDistanceMeters: 300 }, facts: ESTIVA });
   assert.match(estiva.vars.travelLightParagraph, /Le parking se trouve à 300 mètres de L'Estiva/);
   assert.match(estiva.vars.parkingLine, /à 300 mètres de L'Estiva/);
   const granja = content({ property: { hasFilterCoffeeMaker: 1 } });

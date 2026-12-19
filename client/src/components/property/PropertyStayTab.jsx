@@ -1,6 +1,6 @@
 /**
  * PropertyStayTab — « Séjour » tab of the property page (specs/settings/settings-rationalization.md
- * rules 17c, 21): the facts the guest emails read (parking distance, wifi), the arrival facts of the
+ * rules 17c, 21): the facts the guest emails read (parking distance), the arrival facts of the
  * J-2 (specs/emails/guest-email-texts-made-simple.md rules 1–2) and the early-arrival / late-departure
  * options. The property's own texts and its J-7 hook are written on « Textes des emails », linked
  * from here (rule 12).
@@ -57,13 +57,6 @@ export default function PropertyStayTab({
               fullWidth
               slotProps={{ htmlInput: { min: 0, step: 50 } }}
             />
-            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 0, sm: 3 } }}>
-              <FormControlLabel
-                control={<Switch checked={Boolean(form.hasWifi)} onChange={(e) => updateField('hasWifi', e.target.checked)} />}
-                label="Wifi dans le logement"
-                sx={{ minHeight: 44 }}
-              />
-            </Box>
             <FormControlLabel
               control={(
                 <Switch
@@ -103,7 +96,6 @@ export default function PropertyStayTab({
       {propertyId && arrival && (
         <PropertyArrivalFacts
           propertyId={propertyId}
-          hasWifi={Boolean(form.hasWifi)}
           draft={arrival.draft}
           saved={arrival.saved}
           errors={arrival.errors}

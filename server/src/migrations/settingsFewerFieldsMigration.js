@@ -12,6 +12,7 @@ const { getAppVersion } = require('../domains/settings/utils/appVersion');
 const { isValidVersion } = require('../shared/semver');
 const { thisReleaseAwaitsVerification } = require('../domains/settings/utils/updateVerification');
 const { roleOf } = require('../domains/emails/utils/stayContentContext');
+const arrivalFactsModel = require('../domains/reservations/models/propertyArrivalFactsModel');
 
 const COLUMNS_DROPPED = 'settings_fewer_fields_columns_dropped_v1';
 
@@ -24,7 +25,7 @@ const RETIRED_PLUGIN_KEYS = [
 // table → columns nobody reads (rule 24, after the greps of the spec).
 const DROPPED_COLUMNS = {
   app_settings: ['poolSeasonStart', 'poolSeasonEnd'],
-  properties: ['hasFilterCoffeeMaker', 'cleaningIncluded', 'towelsProvided', 'bedLinenProvided'],
+  properties: ['hasFilterCoffeeMaker', 'hasWifi', 'cleaningIncluded', 'towelsProvided', 'bedLinenProvided'],
   resources: ['hourlyDegressiveTiers', 'minimumUsageMinutes'],
 };
 
@@ -35,6 +36,9 @@ const DEFAULT_OUTSIDE_VAT_RATE = 20;
 
 // Rule 23 — the « Durée minimale » is the one field: the step of the start times and the shortest session. Folded once, before the minimum is dropped.
 const MINIMUM_FOLDED = 'settings_fewer_fields_minimum_folded_v1';
+
+// Rule 16 — a property whose « Wifi dans le logement » switch was off said it has no network: its network name and password are cleared once.
+const WIFI_CLEARED = 'settings_fewer_fields_wifi_cleared_v1';
 
 // Rule 20 — the Soliomap address lost its default: an install that had the guest app and never typed one keeps the address it was using.
 const SOLIOMAP_KEPT = 'settings_fewer_fields_soliomap_kept_v1';
@@ -77,6 +81,20 @@ function foldMinimumIntoSlot(db) {
   const { changes } = db.prepare('UPDATE resources SET slotDuration = minimumUsageMinutes WHERE minimumUsageMinutes > slotDuration').run();
   migrationLedger.record(db, MINIMUM_FOLDED);
   return changes;
+}
+
+/** Rule 16 — the name and password of the network of a property without Wi-Fi are cleared through the arrival-facts model, once. → properties cleared. */
+function clearWifiOfSwitchedOff(db) {
+  if (!columnsOf(db, 'properties').includes('hasWifi') || !hasTable(db, 'property_arrival_facts') || migrationLedger.isRecorded(db, WIFI_CLEARED)) return 0;
+  const facts = arrivalFactsModel.buildModel(db);
+  const rows = db.prepare(`SELECT p.id, p.name FROM properties p JOIN property_arrival_facts f ON f.propertyId = p.id
+    WHERE p.hasWifi = 0 AND (COALESCE(f.wifiName, '') != '' OR COALESCE(f.wifiPasswordEncrypted, '') != '')`).all();
+  for (const row of rows) {
+    facts.save(row.id, { wifiName: '', wifiPassword: '' });
+    console.log(`[migration:settings-fewer-fields] ${row.name}: no Wi-Fi in the property, its network name and password are cleared`);
+  }
+  migrationLedger.record(db, WIFI_CLEARED);
+  return rows.length;
 }
 
 function keepSoliomapAddress(db) {
@@ -180,6 +198,7 @@ function run(db, options = {}) {
   carryIncludedFlags(db);
   clearPendingAnswers(db);
   foldMinimumIntoSlot(db);
+  clearWifiOfSwitchedOff(db);
   return dropColumns(db, options);
 }
 
@@ -199,5 +218,5 @@ function dropWhenVerified(db, { awaiting = thisReleaseAwaitsVerification, everyM
 }
 
 module.exports = {
-  run, dropColumns, dropWhenVerified, retirePluginKeys, retireOutsideVatSetting, keepSoliomapAddress, foldMinimumIntoSlot, carryIncludedFlags, clearPendingAnswers, DROPPED_COLUMNS, RETIRED_PLUGIN_KEYS, COLUMNS_DROPPED, SOLIOMAP_KEPT, MINIMUM_FOLDED,
+  run, dropColumns, dropWhenVerified, retirePluginKeys, retireOutsideVatSetting, keepSoliomapAddress, foldMinimumIntoSlot, clearWifiOfSwitchedOff, carryIncludedFlags, clearPendingAnswers, DROPPED_COLUMNS, RETIRED_PLUGIN_KEYS, COLUMNS_DROPPED, SOLIOMAP_KEPT, MINIMUM_FOLDED, WIFI_CLEARED,
 };

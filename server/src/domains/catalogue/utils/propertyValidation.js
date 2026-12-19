@@ -70,7 +70,7 @@ const TIME_KEYS = ['defaultCheckIn', 'defaultCheckOut', 'latestCheckIn'];
 const EMAIL_HOOK_KEYS = ['emailHook', 'emailHookEn'];
 const EMAIL_HOOK_MAX_LENGTH = 300;
 const SWITCH_VALUES = [true, false, 1, 0, '1', '0', 'true', 'false'];
-const SWITCH_KEYS = ['hasWifi', 'depositEnabled'];
+const SWITCH_KEYS = ['depositEnabled'];
 // utils/pricing.js computes these three: any other mode silently quotes no tax (settings-input-guards rule 56).
 const TOURIST_TAX_MODES = ['per_day_per_person', 'percentage_accommodation', 'percentage_and_fixed'];
 const NUMBER_KEYS = [

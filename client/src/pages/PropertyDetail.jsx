@@ -37,7 +37,7 @@ const NEW_DEFAULTS = {
   depositEnabled: false,
   // A deposit nobody typed is no deposit (specs/emails/guest-email-texts-made-simple.md rule 28).
   defaultCautionAmount: 0,
-  parkingDistanceMeters: 0, hasWifi: true,
+  parkingDistanceMeters: 0,
   poolSeasonMode: 'none', poolSeasonStart: '', poolSeasonEnd: '',
   touristTaxPerDayPerPerson: 0,
   touristTaxMode: 'per_day_per_person',
@@ -65,7 +65,7 @@ export const FIELD_TAB = {
   touristTaxPerDayPerPerson: 'tarifs', touristTaxPercentage: 'tarifs', touristTaxDepartmentPercentage: 'tarifs', touristTaxFixedAmount: 'tarifs',
   depositEnabled: 'paiement', depositPercent: 'paiement', depositDueDays: 'paiement', balanceDaysBefore: 'paiement',
   cancelAfterBalanceDueDays: 'paiement', defaultCautionAmount: 'paiement',
-  parkingDistanceMeters: 'sejour', hasWifi: 'sejour',
+  parkingDistanceMeters: 'sejour',
   poolSeasonStart: 'sejour', poolSeasonEnd: 'sejour', poolSeasonMode: 'sejour',
 };
 
@@ -201,7 +201,6 @@ export default function PropertyDetail() {
       depositEnabled: Boolean(p.depositEnabled),
       defaultCautionAmount: pending.has('caution') ? '' : (p.defaultCautionAmount ?? 0),
       parkingDistanceMeters: p.parkingDistanceMeters ?? 0,
-      hasWifi: p.hasWifi == null ? true : Boolean(p.hasWifi),
       poolSeasonMode: p.poolSeasonMode || 'none', poolSeasonStart: p.poolSeasonStart || '', poolSeasonEnd: p.poolSeasonEnd || '',
       touristTaxPerDayPerPerson: p.touristTaxPerDayPerPerson ?? 0,
       touristTaxMode: p.touristTaxMode ?? 'per_day_per_person',

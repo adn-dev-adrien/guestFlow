@@ -9,7 +9,7 @@ import theme from '../../../theme';
 import PropertyStayTab from '../PropertyStayTab';
 
 function Harness({ initial, errors = {}, onUpdate, savedSeason }) {
-  const [form, setForm] = useState({ hasWifi: true, poolSeasonMode: 'none', poolSeasonStart: '', poolSeasonEnd: '', ...initial });
+  const [form, setForm] = useState({ poolSeasonMode: 'none', poolSeasonStart: '', poolSeasonEnd: '', ...initial });
   const updateField = (field, value) => { onUpdate?.(field, value); setForm((f) => ({ ...f, [field]: value })); };
   return (
     <MemoryRouter>
