@@ -112,6 +112,7 @@ function buildController({
     /**
      * GET /api/planning/days?from&to (rules 8–9): every calendar day of a window, at most 31 days,
      * with its arrivals, departures, breakfast and option cards, plus the window's cleaning alerts.
+     * `propertyId` (specs/planning/planning-two-views.md rule 12) keeps one property's lines; an unknown id is ignored.
      */
     days(req, res) {
       const from = (req.query && req.query.from) || '';
@@ -120,22 +121,25 @@ function buildController({
       if (invalid) return res.status(400).json({ error: invalid, message: 'Période invalide.' });
       const current = today();
       const read = stayReader(req);
+      const propertyId = Number(req.query && req.query.propertyId) > 0 ? Number(req.query.propertyId) : null;
+      const ofProperty = (item) => !propertyId || Number(item.propertyId) === propertyId;
       const arrivals = idsByDate(injectedDaysModel.arrivalsInRange(from, to));
       const departures = idsByDate(injectedDaysModel.departuresInRange(from, to));
-      const breakfast = injectedBreakfastModel.breakfastByDate({ from, to }) || {};
-      const optionCards = injectedOptionCardsModel.cardsInRange({ from, to }) || {};
+      const breakfast = injectedBreakfastModel.breakfastByDate({ from, to, propertyId }) || {};
+      const optionCards = injectedOptionCardsModel.cardsInRange({ from, to, propertyId }) || {};
       return res.json({
         from,
         to,
         today: current,
         days: windowDays(from, to, current).map((day) => {
           const arriving = cardsOf(stays(arrivals[day.date], read));
+          const blocked = arriving.blocked.filter(ofProperty);
           return {
             ...day,
             // The Planning page renders the arrival card and the departure row only (rule 22).
-            arrivals: arriving.cards.map(toArrivalCard),
-            departures: cardsOf(stays(departures[day.date], read)).cards.map(toDepartureRow),
-            ...(arriving.blocked.length ? { blocked: arriving.blocked } : {}),
+            arrivals: arriving.cards.filter(ofProperty).map(toArrivalCard),
+            departures: cardsOf(stays(departures[day.date], read)).cards.filter(ofProperty).map(toDepartureRow),
+            ...(blocked.length ? { blocked } : {}),
             breakfast: breakfast[day.date] || null,
             optionCards: optionCards[day.date] || null,
           };

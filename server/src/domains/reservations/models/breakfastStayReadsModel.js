@@ -83,6 +83,7 @@ function prepareBreakfastReads(database) {
       res.adults, res.teens, res.children,
       COALESCE(cli.firstName, '') AS firstName,
       COALESCE(cli.lastName,  '') AS lastName,
+      res.propertyId AS propertyId,
       COALESCE(prop.name, '') AS propertyName,
       res.breakfastTime AS reservationBreakfastTime,
       res.breakfastCoffee AS coffee,
