@@ -84,7 +84,7 @@ test('rule 29 — the banner names the kept stay and links to it; there is no Sa
   expect(screen.getByRole('button', { name: 'n° 202600014' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Annuler le séjour' })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Envoyer un email' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Envoyer un e-mail' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Transformer en devis' })).toBeNull();
   // « + Nouvelle note » lives in the form: disabled with its fieldset.
   expect(screen.getByRole('button', { name: /Nouvelle note/ })).toBeDisabled();

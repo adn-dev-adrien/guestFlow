@@ -39,7 +39,7 @@ test('rule 19 — an issued invoice shows its number, where it was joined and th
   show(withInvoice(issued()));
   expect(screen.getByText('Facture F-2026-0232 jointe au virement Mollie du 12/11 dans Qonto.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Voir la facture' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Envoyer par mail' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Envoyer par e-mail' })).toBeInTheDocument();
 });
 
 test('rule 19 — waiting while Qonto is not connected or does not answer: « Facture en attente » with « Réessayer », which issues it now', async () => {
@@ -80,7 +80,7 @@ test('rules 11, 23 — an invoice cancelled by hand in Qonto is said so and keep
   show(withInvoice(issued({ state: 'cancelled', attachment: null, mailable: false })));
   expect(screen.getByText('Facture F-2026-0232 annulée dans Qonto.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Voir la facture' })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Envoyer par mail' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Envoyer par e-mail' })).not.toBeInTheDocument();
 });
 
 test('rule 19 — « Choisir la transaction » on a failed attachment joins the PDF to the transaction typed', async () => {

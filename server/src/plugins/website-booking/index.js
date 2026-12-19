@@ -116,7 +116,7 @@ function register(ctx) {
     bootDelayMs: 50 * 1000,
     run: async () => {
       const done = await quoteMail.flushDue();
-      if (done.sent || done.queued) ctx.log.info(`${done.sent} devis envoyé(s), ${done.queued} proposé(s) dans « Emails à envoyer »`);
+      if (done.sent || done.queued) ctx.log.info(`${done.sent} devis envoyé(s), ${done.queued} proposé(s) dans « E-mails à envoyer »`);
     },
   });
 

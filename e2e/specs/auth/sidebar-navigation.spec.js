@@ -20,7 +20,7 @@ const ROUTES = [
   { url: '/settings/etablissement',      heading: 'Établissement', exact: true },
   { url: '/settings/plateformes',        heading: 'Plateformes', exact: true },
   { url: '/settings/tva-exercice',       heading: 'TVA & exercice' },
-  { url: '/settings/emails',             heading: 'Emails & notifications' },
+  { url: '/settings/emails',             heading: 'E-mails & notifications' },
   { url: '/parametres/plugins',          heading: 'Plugins' },
   { url: '/settings/systeme',            heading: 'Système', exact: true },
   { url: '/settings/utilisateurs',       heading: 'Utilisateurs' },

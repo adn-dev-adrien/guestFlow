@@ -1,4 +1,4 @@
-// specs/accounting/online-sale-invoices.md rules 26-27 — « Envoyer par mail »: the address prefilled and judged on the field, the language, the subject and the text read-only, the
+// specs/accounting/online-sale-invoices.md rules 26-27 — « Envoyer par e-mail »: the address prefilled and judged on the field, the language, the subject and the text read-only, the
 // attachment name, the toast once sent.
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';

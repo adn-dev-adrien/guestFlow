@@ -53,7 +53,7 @@ export default function OnboardingEmailsStep({ emails, value, onChange, errors =
       {text('Nom d’expéditeur', value.senderName, (v) => onChange({ senderName: v }), errors.senderName)}
       {value.phone && (
         <Typography variant="body2" color="text.secondary" sx={{ pb: 1 }}>
-          Téléphone des mails : {value.phone}, saisi à l’étape « Entreprise ».
+          Téléphone des e-mails : {value.phone}, saisi à l’étape « Entreprise ».
         </Typography>
       )}
       {emails.properties.map((property, i) => {

@@ -116,7 +116,7 @@ export { LazyStandaloneSaleDialog as StandaloneSaleDialog } from '../../componen
 export { useSaleComponentsReady } from '../../components/LazySaleComponents';
 // sas, hourly-resources — a region that keeps the focus when a server answer removes the control holding it (specs/plugins/plugins-phase-1-sdk.md rule 54, reading 2026-11-18, loop t22 UI22-1) — SDK 2.32.0.
 export { default as FocusKeeper } from '../../components/FocusKeeper';
-// online-sale-invoices (SDK 2.61.0) — the stored Qonto invoice of a sale, where its PDF was joined, and « Voir / Ouvrir dans Qonto / Envoyer par mail »; shared by a bath booking and a gift voucher.
+// online-sale-invoices (SDK 2.61.0) — the stored Qonto invoice of a sale, where its PDF was joined, and « Voir / Ouvrir dans Qonto / Envoyer par e-mail »; shared by a bath booking and a gift voucher.
 export { default as InvoiceAttachmentBlock } from '../../components/InvoiceAttachmentBlock';
 // sas, hourly-resources, online-payment — the money-dialog contract in one module: commit gating, typed lines kept, failure with its way
 // out, the actions row as a focus region (specs/plugins/plugins-phase-1-sdk.md rule 58, loop t26) — SDK 2.32.0.

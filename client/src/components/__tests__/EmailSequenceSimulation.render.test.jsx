@@ -40,26 +40,26 @@ test('lists each email with its status and the server\'s reason', async () => {
   expect(screen.getAllByText('Ne part pas').length).toBeGreaterThan(0);
   expect(screen.getAllByText('Déjà envoyé').length).toBeGreaterThan(0);
   expect(screen.getAllByText('Séjour annulé').length).toBeGreaterThan(0);
-  expect(screen.getByText(/1 mail partirait sur la période, sur 3 examinés/)).toBeInTheDocument();
+  expect(screen.getByText(/1 e-mail partirait sur la période, sur 3 examinés/)).toBeInTheDocument();
 });
 
 // specs/settings/settings-rationalization.md rule 17b — each sequence mail follows its own template's mode.
 test('says nothing leaves by itself while every sequence template is « Manuel »', async () => {
   emailsApi.getEmailSequenceSimulation.mockResolvedValue(RESULT);
   render(<EmailSequenceSimulation tabs={null} />);
-  expect(await screen.findByText(/Aucun mail de la séquence en mode « Automatique »/)).toBeInTheDocument();
+  expect(await screen.findByText(/Aucun e-mail de la séquence en mode « Automatique »/)).toBeInTheDocument();
 });
 
 test('shows the start date and how many mails leave by themselves', async () => {
   emailsApi.getEmailSequenceSimulation.mockResolvedValue({ ...RESULT, autoMailKeys: ['arrival_reminder_7d', 'arrival_reminder_1d'], startDate: '2026-09-28', assumedStartDate: null });
   render(<EmailSequenceSimulation tabs={null} />);
-  expect(await screen.findByText(/Séquence active depuis le 28\/09\/2026 : 2 mails en mode « Automatique »/)).toBeInTheDocument();
+  expect(await screen.findByText(/Séquence active depuis le 28\/09\/2026 : 2 e-mails en mode « Automatique »/)).toBeInTheDocument();
 });
 
 test('an empty period shows the empty state', async () => {
   emailsApi.getEmailSequenceSimulation.mockResolvedValue({ ...RESULT, rows: [], counts: { send: 0, blocked: 0, alreadySent: 0, toCheck: 0 } });
   render(<EmailSequenceSimulation tabs={null} />);
-  expect(await screen.findByText('Aucun mail prévu sur cette période')).toBeInTheDocument();
+  expect(await screen.findByText('Aucun e-mail prévu sur cette période')).toBeInTheDocument();
 });
 
 test('an invalid range is explained, not silently ignored', async () => {

@@ -12,7 +12,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 async function login(page, { email, password }) {
   await page.goto('/login');
-  await page.getByLabel(/^Email/).fill(email);
+  await page.getByLabel(/^E-mail/).fill(email);
   await page.getByLabel(/^Mot de passe/).fill(password);
   await page.getByRole('button', { name: 'Se connecter' }).click();
 }
@@ -22,7 +22,7 @@ test('rules 1-4 — a forgotten password is reset through the emailed link', asy
   await page.goto('/login');
   await page.getByText('Mot de passe oublié ?').click();
   await expect(page.getByRole('button', { name: 'Envoyer le lien' })).toBeVisible();
-  await page.getByLabel(/^Email/).fill(account.email);
+  await page.getByLabel(/^E-mail/).fill(account.email);
   await page.getByRole('button', { name: 'Envoyer le lien' }).click();
   await expect(page.getByText('Si un compte existe, un lien vient d’être envoyé.')).toBeVisible();
   await expect.poll(() => lastMailTo(account.email)).not.toBeNull();

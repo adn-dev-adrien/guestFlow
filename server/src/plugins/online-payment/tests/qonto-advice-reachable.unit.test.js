@@ -101,7 +101,7 @@ test('rule 16 (E25-1) — provider still pending: « Test » runs the check once
   assert.equal(q.subscriptions.length, 1, 'the check ran and subscribed');
   assert.equal(answer.status.health.lastError, null);
   assert.equal(answer.status.health.state, 'provider_not_connected');
-  assert.equal(answer.status.health.action, 'Formulaire « Connexion du provider de liens » plus bas.');
+  assert.equal(answer.status.health.action, 'Formulaire « Connexion du prestataire de liens » plus bas.');
 });
 
 test('rule 16 (E25-1) — Qonto not answering: « Test » still runs no check', async (t) => {

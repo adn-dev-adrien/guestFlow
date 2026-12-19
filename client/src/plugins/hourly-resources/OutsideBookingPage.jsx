@@ -70,7 +70,7 @@ function FicheScreen({
   const [clientError, setClientError] = useState(null);
   const [savedWarning, setSavedWarning] = useState((location.state && location.state.savedWarning) || null);
   const [confirming, setConfirming] = useState(null);
-  // Rule 10 of specs/emails/stay-confirmation-calendar-invitation.md — « Prévenir le client par email » on the delete confirmation: unticked each time it opens, shown only when the server offers it.
+  // Rule 10 of specs/emails/stay-confirmation-calendar-invitation.md — « Prévenir le client par e-mail » on the delete confirmation: unticked each time it opens, shown only when the server offers it.
   const [notifyClient, setNotifyClient] = useState(false);
   const [refundAsk, setRefundAsk] = useState(null);
   const confirmRefundRef = useRef(false);
@@ -436,7 +436,7 @@ function FicheScreen({
           <>
             <FormControlLabel
               control={<Checkbox checked={notifyClient} onChange={(event) => setNotifyClient(event.target.checked)} sx={{ p: 1.25 }} />}
-              label="Prévenir le client par email"
+              label="Prévenir le client par e-mail"
             />
             <Typography variant="body2" color="text.secondary" sx={{ ml: 4.5, overflowWrap: 'anywhere' }}>{booking.cancellationMail.to}</Typography>
           </>

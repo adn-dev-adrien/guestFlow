@@ -5,9 +5,9 @@
  */
 
 const MESSAGES = Object.freeze({
-  notConfigured: 'Envoi non configuré : Paramètres › Emails.',
-  auth: 'Serveur d’envoi refusé : vérifier Paramètres › Emails.',
-  unreachable: 'Serveur d’envoi injoignable : vérifier Paramètres › Emails.',
+  notConfigured: 'Envoi non configuré : Paramètres › E-mails.',
+  auth: 'Serveur d’envoi refusé : vérifier Paramètres › E-mails.',
+  unreachable: 'Serveur d’envoi injoignable : vérifier Paramètres › E-mails.',
   recipient: 'Adresse du destinataire refusée.',
   other: 'Envoi impossible : réessayer plus tard.',
 });

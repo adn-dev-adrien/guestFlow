@@ -1,6 +1,6 @@
 /**
  * The e-mail of a stay invoice (specs/accounting/stay-invoices.md rules 13-14): the template `stay_invoice` sent by GuestFlow with Qonto's PDF attached, recorded in the
- * e-mail history (kind `stay-invoice`) and sent again from there. « Envoyer par mail » on the fiche sends it again by hand, whatever the state. This file states the facts;
+ * e-mail history (kind `stay-invoice`) and sent again from there. « Envoyer par e-mail » on the fiche sends it again by hand, whatever the state. This file states the facts;
  * the core's `invoiceMail` does the rest.
  */
 

@@ -62,12 +62,12 @@ export default function EmailSequenceSimulation({ tabs }) {
   // (specs/settings/settings-rationalization.md rule 17b); the server lists which ones.
   const autoCount = result ? (result.autoMailKeys || []).length : 0;
   const banner = result && (autoCount > 0 && result.startDate
-    ? <Alert severity="success">Séquence active depuis le {displayDate(result.startDate)} : {autoCount} mail{autoCount > 1 ? 's' : ''} en mode « Automatique » partiront à leur date, à 8 h. Les autres sont proposés.</Alert>
-    : <Alert severity="info">Aucun mail de la séquence en mode « Automatique » : rien ne part seul, tout est proposé dans « Emails à envoyer ». La simulation montre ce qui partirait.</Alert>);
+    ? <Alert severity="success">Séquence active depuis le {displayDate(result.startDate)} : {autoCount} e-mail{autoCount > 1 ? 's' : ''} en mode « Automatique » partiront à leur date, à 8 h. Les autres sont proposés.</Alert>
+    : <Alert severity="info">Aucun e-mail de la séquence en mode « Automatique » : rien ne part seul, tout est proposé dans « E-mails à envoyer ». La simulation montre ce qui partirait.</Alert>);
 
   return (
     <DataPageScaffold
-      title="Historique des emails"
+      title="Historique des e-mails"
       topContent={(
         <Stack spacing={1.5}>
           {tabs}
@@ -81,7 +81,7 @@ export default function EmailSequenceSimulation({ tabs }) {
           {banner}
           {result && (
             <Typography variant="body2" color="text.secondary">
-              {willSend} mail{willSend > 1 ? 's' : ''} partirai{willSend > 1 ? 'ent' : 't'} sur la période, sur {rows.length} examiné{rows.length > 1 ? 's' : ''}.
+              {willSend} e-mail{willSend > 1 ? 's' : ''} partirai{willSend > 1 ? 'ent' : 't'} sur la période, sur {rows.length} examiné{rows.length > 1 ? 's' : ''}.
               Rien n&apos;est envoyé ni enregistré par cette simulation.
             </Typography>
           )}
@@ -96,7 +96,7 @@ export default function EmailSequenceSimulation({ tabs }) {
       head={(
         <TableRow>
           <TableCell sx={{ fontWeight: 600 }}>Date</TableCell>
-          <TableCell sx={{ fontWeight: 600 }}>Mail</TableCell>
+          <TableCell sx={{ fontWeight: 600 }}>E-mail</TableCell>
           <TableCell sx={{ fontWeight: 600 }}>Client</TableCell>
           <TableCell sx={{ fontWeight: 600 }}>Logement</TableCell>
           <TableCell sx={{ fontWeight: 600 }}>Statut</TableCell>
@@ -123,7 +123,7 @@ export default function EmailSequenceSimulation({ tabs }) {
           {r.reason ? <Typography variant="caption" color="text.secondary">{r.reason}</Typography> : null}
         </Stack>
       )}
-      emptyText="Aucun mail prévu sur cette période"
+      emptyText="Aucun e-mail prévu sur cette période"
     />
   );
 }

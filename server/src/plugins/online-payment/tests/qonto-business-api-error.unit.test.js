@@ -25,7 +25,7 @@ const PROVIDER_MISSING = businessApiError(400, [
 test('rule 17: a payment link refused for a missing provider names the provider, not the support desk', () => {
   const out = classifyQontoOutcome(PROVIDER_MISSING, { configured: true });
   assert.equal(out.state, 'provider_not_connected');
-  assert.match(out.action, /Connexion du provider de liens/);
+  assert.match(out.action, /Connexion du prestataire de liens/);
   assert.equal(out.detail, 'connection with the provider does not exist');
 });
 

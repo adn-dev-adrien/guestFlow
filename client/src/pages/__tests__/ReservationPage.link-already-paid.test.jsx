@@ -135,7 +135,7 @@ test('rule 50 — a request e-mail sent from the fiche dialog and refused as alr
   api.previewEmail.mockResolvedValue({ to: 'guest@example.test', subject: 'Votre solde', body: 'Bonjour', missingVariables: [] });
   api.sendEmail.mockRejectedValue(paidBooked());
   openAt('/reservations/22303', '/reservations/:reservationId');
-  fireEvent.click(await screen.findByRole('button', { name: 'Envoyer un email' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Envoyer un e-mail' }));
   await screen.findByDisplayValue('Votre solde');
   const reads = api.getReservation.mock.calls.length;
   fireEvent.click(screen.getByRole('button', { name: /^Envoyer$/ }));

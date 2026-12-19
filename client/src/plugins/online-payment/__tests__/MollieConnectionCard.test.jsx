@@ -41,7 +41,7 @@ test('rule 15: a token the server refuses is shown from its answer and nothing i
   pluginsApi.savePluginSettings.mockRejectedValue(Object.assign(new Error('INVALID_SETTING'), { errors: { mollieAccessToken: REFUSAL } }));
   renderCard();
   await screen.findByText('Compte Mollie');
-  await userEvent.type(screen.getByLabelText('Jeton d’accès (lecture seule)'), 'live_abcdef');
+  await userEvent.type(screen.getByLabelText('Clé secrète (lecture seule)'), 'live_abcdef');
   await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
   expect(await screen.findByText(REFUSAL)).toBeInTheDocument();
   expect(pluginsApi.savePluginSettings).toHaveBeenCalledWith('online-payment', expect.objectContaining({ mollieAccessToken: 'live_abcdef' }));
@@ -61,7 +61,7 @@ test('rule 15: « Tester » sends the typed token and says in words what the ser
   pluginsApi.testMollieConnection.mockResolvedValue({ ok: false, settlements: 0, error: 'Ce jeton est limité à un profil : le recréer sans restriction de profil pour lire les règlements' });
   renderCard();
   await screen.findByText('Compte Mollie');
-  await userEvent.type(screen.getByLabelText('Jeton d’accès (lecture seule)'), 'access_xyz');
+  await userEvent.type(screen.getByLabelText('Clé secrète (lecture seule)'), 'access_xyz');
   await userEvent.click(screen.getByRole('button', { name: 'Tester' }));
   await waitFor(() => expect(pluginsApi.testMollieConnection).toHaveBeenCalledWith('access_xyz'));
   expect(await screen.findByText(/Ce jeton est limité à un profil/)).toBeInTheDocument();
@@ -71,7 +71,7 @@ test('rule 15: a test the server answers with a 400 shows its refusal', async ()
   pluginsApi.testMollieConnection.mockRejectedValue(new Error(REFUSAL));
   renderCard();
   await screen.findByText('Compte Mollie');
-  await userEvent.type(screen.getByLabelText('Jeton d’accès (lecture seule)'), 'live_x');
+  await userEvent.type(screen.getByLabelText('Clé secrète (lecture seule)'), 'live_x');
   await userEvent.click(screen.getByRole('button', { name: 'Tester' }));
   expect(await screen.findByText(REFUSAL)).toBeInTheDocument();
 });

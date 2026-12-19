@@ -23,7 +23,7 @@ beforeEach(() => { emailsApi.getHistoryEmailHtml.mockReset(); });
 test('opens on the formatted e-mail, and « Texte brut » shows the stored text', async () => {
   emailsApi.getHistoryEmailHtml.mockResolvedValue({ html: '<p>Bonjour Lina,</p>' });
   render(<EmailLogViewDialog open row={ROW} onClose={() => {}} />);
-  const frame = await screen.findByTitle('Email : Votre bain nordique du samedi 12 décembre');
+  const frame = await screen.findByTitle('E-mail : Votre bain nordique du samedi 12 décembre');
   expect(emailsApi.getHistoryEmailHtml).toHaveBeenCalledWith(42);
   expect(frame.getAttribute('srcdoc')).toContain('<p>Bonjour Lina,</p>');
   expect(frame.getAttribute('sandbox')).toBe('');

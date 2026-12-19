@@ -197,7 +197,7 @@ export default function ResourceEditorPanel({ open, resourceId, properties, onCl
     { id: 'prices', label: 'Prix', hasError: hasError('prices') },
     { id: 'external', label: 'Vente hors séjour', hasError: hasError('external') },
     ...(contributions.length > 0 ? [{ id: 'hours', label: 'Horaires', hasError: hasError('hours') }] : []),
-    { id: 'mails', label: 'Mails' },
+    { id: 'mails', label: 'E-mails' },
     ...plugins.sections.map((c) => ({ id: `plugin-${c.pluginId}-${c.key}`, label: c.section.title })),
   ] : [];
 
@@ -330,7 +330,7 @@ export default function ResourceEditorPanel({ open, resourceId, properties, onCl
           </SidePanelSection>
         )}
 
-        <SidePanelSection id="mails" title="Mails">
+        <SidePanelSection id="mails" title="E-mails">
           <TokenTextField
             label="Phrase une fois réservée"
             fr={form.emailBookedText || ''}

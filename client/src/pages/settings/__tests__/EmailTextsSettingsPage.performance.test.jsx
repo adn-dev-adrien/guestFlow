@@ -125,12 +125,12 @@ test('rule 52 — a section selector shows its own email and never an out-of-ran
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   try {
     renderAt(EmailTextsSettingsPage, '/settings/emails/textes#pay');
-    expect(await screen.findByRole('combobox', { name: 'Email' })).toHaveTextContent('Acompte');
-    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Email' }));
+    expect(await screen.findByRole('combobox', { name: 'E-mail' })).toHaveTextContent('Acompte');
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'E-mail' }));
     fireEvent.click(await screen.findByRole('option', { name: 'Solde' }));
-    expect(screen.getByRole('combobox', { name: 'Email' })).toHaveTextContent('Solde');
+    expect(screen.getByRole('combobox', { name: 'E-mail' })).toHaveTextContent('Solde');
     fireEvent.click(screen.getByRole('button', { name: /Section stay/ }));
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Email' })).toHaveTextContent('Pendant'));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'E-mail' })).toHaveTextContent('Pendant'));
     expect(warn.mock.calls.filter((c) => String(c[0]).includes('out-of-range'))).toHaveLength(0);
   } finally {
     warn.mockRestore();

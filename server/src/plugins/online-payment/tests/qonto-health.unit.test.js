@@ -19,7 +19,7 @@ function qontoError(status, body) {
 test('rule 10: invalid_client is a credentials problem, invalid_grant is an authorisation problem', () => {
   const rejected = classifyQontoOutcome(qontoError(401, { error: 'invalid_client' }), { configured: true });
   assert.equal(rejected.state, 'credentials_rejected');
-  assert.match(rejected.action, /Client secret/);
+  assert.match(rejected.action, /Clé secrète/);
 
   const lapsed = classifyQontoOutcome(qontoError(400, { error: 'invalid_grant' }), { configured: true });
   assert.equal(lapsed.state, 'reauth_required');

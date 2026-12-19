@@ -1,2 +1,3 @@
 - La TVA des ventes hors séjour se règle uniquement par le « Taux client extérieur » de la classe Ressources, dans le catalogue.
 - Ressources à l'heure : un seul champ « Durée minimale » ; le temps minimum d'utilisation est replié dans le pas des heures de début.
+- Les libellés disent « e-mail ».

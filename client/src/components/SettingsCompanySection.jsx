@@ -105,10 +105,10 @@ export default function SettingsCompanySection({
 
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <HelpedTextField
-              label="Email de contact"
+              label="E-mail de contact"
               value={v.email || ''}
               onChange={set('email')}
-              helperText="Affiché sur les devis. Sert aussi d’adresse d’envoi des emails, sauf autre adresse choisie."
+              helperText="Affiché sur les devis. Sert aussi d’adresse d’envoi des e-mails, sauf autre adresse choisie."
               error={errors.companyEmail}
               disabled={disabled}
             />

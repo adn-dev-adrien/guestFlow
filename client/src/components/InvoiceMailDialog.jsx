@@ -6,7 +6,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const LANGUAGES = [{ value: 'fr', label: 'Français' }, { value: 'en', label: 'English' }];
 
 /**
- * InvoiceMailDialog — « Envoyer par mail » of an invoice, from GuestFlow, never from Qonto (specs/accounting/online-sale-invoices.md rules 26-28). The server renders the stored
+ * InvoiceMailDialog — « Envoyer par e-mail » of an invoice, from GuestFlow, never from Qonto (specs/accounting/online-sale-invoices.md rules 26-28). The server renders the stored
  * template: the dialog shows the recipient (prefilled, editable), the language, the subject and the text read-only, and the attachment name; « Envoyer » is last.
  * An invalid or empty address is refused on the field (here before the call, and by the server's own 400); an English side missing is the server's refusal.
  * FormDialog: full screen under `sm`.

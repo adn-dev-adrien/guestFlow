@@ -90,12 +90,12 @@ function MailIntakeSettings({ plugin, title, intro, mappingKey, getMailbox, test
           <Box>
             {title && <Typography variant="sectionHeader">{title}</Typography>}
             <Typography variant="body2" color="text.secondary" sx={{ mt: title ? 0.5 : 0 }}>
-              {intro} Boîte lue : {mailbox ? `${mailbox.user || '—'}` : '…'} (celle de l’envoi des mails), en lecture seule.
+              {intro} Boîte lue : {mailbox ? `${mailbox.user || '—'}` : '…'} (celle de l’envoi des e-mails), en lecture seule.
             </Typography>
           </Box>
 
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-            <TextField label="Expéditeur des mails" value={draft.senderAddress || ''} onChange={set('senderAddress')} fullWidth />
+            <TextField label="Expéditeur des e-mails" value={draft.senderAddress || ''} onChange={set('senderAddress')} fullWidth />
             <TextField
               label="Relève toutes les (heures)"
               type="number"

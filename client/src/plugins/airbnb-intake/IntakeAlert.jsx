@@ -23,7 +23,7 @@ export default function IntakeAlert({ attention }) {
         {items.map((item) => (
           <ReservationLinkLine key={item.id} reservationId={item.reservationId} clientName={item.guest} disabled={!item.reservationId}>
             <Typography variant="body2">
-              {item.guest || item.code || 'Mail'} du {item.receivedLabel} — {item.text}
+              {item.guest || item.code || 'E-mail'} du {item.receivedLabel} — {item.text}
             </Typography>
           </ReservationLinkLine>
         ))}

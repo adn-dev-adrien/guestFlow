@@ -20,9 +20,9 @@ test('the VAT-class help names « Paramètres › TVA & exercice », the menu en
   expect(help.textContent).not.toMatch(/Réglages/);
 });
 
-test('the last onboarding step links « Paramètres › Textes des emails », the settings page it opens', () => {
+test('the last onboarding step links « Paramètres › Textes des e-mails », the settings page it opens', () => {
   const source = fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'OnboardingPage.jsx'), 'utf8');
-  const entry = SETTINGS_ENTRIES.find((e) => e.path === '/settings/emails/textes') || { label: 'Textes des emails' };
+  const entry = SETTINGS_ENTRIES.find((e) => e.path === '/settings/emails/textes') || { label: 'Textes des e-mails' };
   expect(source).toContain(`leave('/settings/emails/textes')} sx={LAST_STEP_LINK}>Paramètres › ${entry.label}</Link>`);
   expect(source).not.toMatch(/Réglages ›/);
 });

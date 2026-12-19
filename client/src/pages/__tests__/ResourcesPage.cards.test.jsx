@@ -104,14 +104,14 @@ test('rule 22: no resource shows « Aucune ressource » and a way to add one', a
   expect(await screen.findByRole('heading', { name: 'Nouvelle ressource' })).toBeInTheDocument();
 });
 
-test('rule 20: a card opens the editor with Général, Prix and Mails; the quantity reads « En service » for an hourly resource', async () => {
+test('rule 20: a card opens the editor with Général, Prix and E-mails; the quantity reads « En service » for an hourly resource', async () => {
   const user = userEvent.setup();
   renderPage();
   await user.click(await screen.findByRole('button', { name: 'Bain nordique' }));
   expect(await screen.findByRole('heading', { name: 'Bain nordique', level: 2 })).toBeInTheDocument();
   expect(catalogueApi.getResource).toHaveBeenCalledWith(2);
   const nav = screen.getByRole('navigation', { name: 'Sections' });
-  expect(nav.textContent).toBe('GénéralPrixVente hors séjourMails');
+  expect(nav.textContent).toBe('GénéralPrixVente hors séjourE-mails');
   expect(screen.getByLabelText('En service')).toHaveValue('1');
 });
 
@@ -145,7 +145,7 @@ test('rule 20: a plugin that has fields for the resource gets its own « Horaire
   renderPage();
   await user.click(await screen.findByRole('button', { name: 'Bain nordique' }));
   expect(await screen.findByText('champs horaires')).toBeInTheDocument();
-  expect(screen.getByRole('navigation', { name: 'Sections' }).textContent).toBe('GénéralPrixVente hors séjourHorairesMails');
+  expect(screen.getByRole('navigation', { name: 'Sections' }).textContent).toBe('GénéralPrixVente hors séjourHorairesE-mails');
 });
 
 test('rule 20: saving sends the payload and toasts', async () => {

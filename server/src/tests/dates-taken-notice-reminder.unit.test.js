@@ -1,5 +1,5 @@
 // specs/payments/payment-link-lifecycle.md rules 35 (the refusal on taken dates), 43 and 65 — the acompte reminder of a stay
-// whose nights another stay took is never proposed in « Emails à envoyer », and the operator's send is refused
+// whose nights another stay took is never proposed in « E-mails à envoyer », and the operator's send is refused
 // (409 DATES_UNAVAILABLE, traced once as a `failed` row that never hides the reminder once the nights are free again),
 // before any link is minted; the refusal asks for the guest notice, which leaves once at most. Made-up stays; nothing
 // leaves the process.
@@ -54,7 +54,7 @@ async function reminderDue({ start, taken = true, withLink = true }) {
 
 const proposed = (rows, stay) => rows.some((r) => Number(r.reservationId) === stay && r.templateName && /acompte/i.test(r.templateName));
 
-test('rule 65 — « Emails à envoyer » never proposes the acompte reminder on taken dates, and still does on free ones', async () => {
+test('rule 65 — « E-mails à envoyer » never proposes the acompte reminder on taken dates, and still does on free ones', async () => {
   const h = harness();
   const taken = await reminderDue({ start: 300 });
   const free = await reminderDue({ start: 310, taken: false });

@@ -82,13 +82,13 @@ test('rule 9 — « Renvoyer » asks first, with the model and the address, then
   api.resendHistoryEmail.mockResolvedValue({ sent: true, recipientEmail: 'marie1@example.test' });
   const user = userEvent.setup();
   mount();
-  await user.click(within(await rowOf('marie1@example.test')).getByRole('button', { name: 'Renvoyer cet email' }));
+  await user.click(within(await rowOf('marie1@example.test')).getByRole('button', { name: 'Renvoyer cet e-mail' }));
   const dialog = await screen.findByRole('dialog');
   expect(within(dialog).getByText('Renvoyer « Confirmation de séance » à marie1@example.test ?')).toBeInTheDocument();
   expect(api.resendHistoryEmail).not.toHaveBeenCalled();
   await user.click(within(dialog).getByRole('button', { name: 'Renvoyer' }));
   await waitFor(() => expect(api.resendHistoryEmail).toHaveBeenCalledWith(1));
-  expect(await screen.findByText('Email renvoyé à marie1@example.test.')).toBeInTheDocument();
+  expect(await screen.findByText('E-mail renvoyé à marie1@example.test.')).toBeInTheDocument();
   await waitFor(() => expect(api.getEmailHistory.mock.calls.length).toBeGreaterThan(1));
   expect(api.sendEmail).not.toHaveBeenCalled();
 });
@@ -98,7 +98,7 @@ test('rule 10 — the owner\'s refusal is read as it is, in a toast, and the lis
   api.resendHistoryEmail.mockRejectedValue(Object.assign(new Error('Le lien n’est plus ouvert.'), { status: 409, code: 'REFUSED' }));
   const user = userEvent.setup();
   mount();
-  await user.click(within(await rowOf('marie1@example.test')).getByRole('button', { name: 'Renvoyer cet email' }));
+  await user.click(within(await rowOf('marie1@example.test')).getByRole('button', { name: 'Renvoyer cet e-mail' }));
   await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Renvoyer' }));
   expect(await screen.findByText('Le lien n’est plus ouvert.')).toBeInTheDocument();
   await waitFor(() => expect(api.getEmailHistory.mock.calls.length).toBeGreaterThan(1));
@@ -108,7 +108,7 @@ test('rule 11 — with no owner « Renvoyer » is off yet focusable, says why, a
   setViewport(1280);
   const user = userEvent.setup();
   mount();
-  const button = within(await rowOf('marie2@example.test')).getByRole('button', { name: 'Renvoyer cet email' });
+  const button = within(await rowOf('marie2@example.test')).getByRole('button', { name: 'Renvoyer cet e-mail' });
   expect(button).toHaveAttribute('aria-disabled', 'true');
   button.focus();
   expect(button).toHaveFocus();
@@ -124,7 +124,7 @@ test('a stay\'s row keeps its own « Renvoyer »: the manual-send dialog, not th
   api.previewEmail.mockResolvedValue({ to: 'jane@example.test', subject: 'Merci', body: 'B', missingVariables: [] });
   const user = userEvent.setup();
   mount();
-  await user.click(within(await rowOf('jane@example.test')).getByRole('button', { name: 'Renvoyer cet email' }));
+  await user.click(within(await rowOf('jane@example.test')).getByRole('button', { name: 'Renvoyer cet e-mail' }));
   await waitFor(() => expect(api.previewEmail).toHaveBeenCalled());
   expect(api.resendHistoryEmail).not.toHaveBeenCalled();
 });
@@ -138,7 +138,7 @@ test('at 390 px the card carries the same caption, and the confirmation is a ful
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Marie Dupont · Passage du 12/12/2026' })).toHaveAttribute('href', '/passages/7');
   expect(screen.getByText('Claire Roux · Bon n° 2026-014')).toBeInTheDocument();
-  await user.click(within(await rowOf('marie1@example.test')).getByRole('button', { name: 'Renvoyer cet email' }));
+  await user.click(within(await rowOf('marie1@example.test')).getByRole('button', { name: 'Renvoyer cet e-mail' }));
   const dialog = await screen.findByRole('dialog');
   expect(dialog.closest('.MuiDialog-root').querySelector('.MuiDialog-paperFullScreen')).not.toBeNull();
 });

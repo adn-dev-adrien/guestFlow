@@ -51,10 +51,10 @@ const REFUSALS = Object.freeze({
   ...DOCUMENT_REFUSALS,
   BALANCE_BELOW_ZERO: [422, 'Le solde ne peut pas passer sous 0.'],
   BALANCE_ABOVE_ISSUED: [422, 'Le solde ne peut pas dépasser le montant du bon.'],
-  MAIL_FAILED: [502, 'Le mail n’est pas parti.'],
+  MAIL_FAILED: [502, 'L’e-mail n’est pas parti.'],
   INTERNAL_CASH_INVALID: [400, 'La caisse interne ne concerne qu’une vente en espèces.'],
   TEMPLATE_DISABLED: [409, 'Le modèle de l’e-mail est désactivé.'],
-  ENGLISH_VERSION_MISSING: [409, 'Version anglaise du modèle manquante : la rédiger dans Emails › Modèles, ou passer le client en français.'],
+  ENGLISH_VERSION_MISSING: [409, 'Version anglaise du modèle manquante : la rédiger dans E-mails › Modèles, ou passer le client en français.'],
 });
 
 const LINK_KIND = 'voucher-link';
@@ -506,7 +506,7 @@ function buildAdminController({
     return v;
   };
 
-  /** Rule 49 — « Renvoyer le mail »: to the giver's address, or to the one the operator typed. */
+  /** Rule 49 — « Renvoyer l’e-mail »: to the giver's address, or to the one the operator typed. */
   const resend = guarded(async (req, res) => {
     const v = downloadable(find(req));
     const body = isObject(req.body) ? req.body : {};

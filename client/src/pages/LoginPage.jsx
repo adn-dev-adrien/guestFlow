@@ -110,7 +110,7 @@ export default function LoginPage() {
           {notice && <Alert severity={notice.severity} onClose={() => setNotice(null)}>{notice.text}</Alert>}
           {error && <Alert severity="error">{wait > 0 ? `Nouvel envoi du code possible dans ${wait} s.` : error}</Alert>}
           <TextField
-            label="Email"
+            label="E-mail"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}

@@ -28,7 +28,7 @@ export const REAUTH_TEXTS = {
   },
   toApp: {
     title: 'Passer à une appli',
-    text: 'Le code par email reste valable jusqu’à la confirmation de l’appli.',
+    text: 'Le code par e-mail reste valable jusqu’à la confirmation de l’appli.',
     submitLabel: 'Continuer',
   },
 };

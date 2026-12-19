@@ -18,7 +18,7 @@ vi.mock('react-router', () => ({
 
 import EmailPendingAlert from '../EmailPendingAlert';
 
-const attention = { key: 'email-pending', severity: 'info', count: 2, title: 'Emails à vérifier', detail: '2 messages à envoyer · 1 client sans adresse' };
+const attention = { key: 'email-pending', severity: 'info', count: 2, title: 'E-mails à vérifier', detail: '2 messages à envoyer · 1 client sans adresse' };
 
 beforeEach(() => navigate.mockReset());
 
@@ -29,7 +29,7 @@ test('renders nothing without a subject (the queue is empty)', () => {
 
 test('renders the server count and detail, clients without an address included', () => {
   render(<EmailPendingAlert attention={attention} />);
-  expect(screen.getByText('Emails à vérifier')).toBeInTheDocument();
+  expect(screen.getByText('E-mails à vérifier')).toBeInTheDocument();
   expect(screen.getByTestId('attention-count')).toHaveTextContent('2');
   expect(screen.getByText('2 messages à envoyer · 1 client sans adresse')).toBeInTheDocument();
 });

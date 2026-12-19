@@ -48,7 +48,7 @@ export const TEXTS = Object.freeze({
   detail: {
     code: 'Code', reveal: 'Afficher le code', hide: 'Masquer le code', expiry: 'Valable jusqu’au', balance: 'Solde', paid: 'Payé',
     from: 'De la part de', to: 'Pour', email: 'E-mail', vat: 'TVA', message: 'Message', movements: 'Mouvements', close: 'Fermer',
-    resend: 'Renvoyer le mail', pdf: 'Télécharger le bon', print: 'Imprimer…', printTitle: 'Imprimer le bon', extend: 'Prolonger', cancel: 'Annuler le bon', delete: 'Supprimer le bon', adjust: 'Corriger le solde',
+    resend: 'Renvoyer l’e-mail', pdf: 'Télécharger le bon', print: 'Imprimer…', printTitle: 'Imprimer le bon', extend: 'Prolonger', cancel: 'Annuler le bon', delete: 'Supprimer le bon', adjust: 'Corriger le solde',
     campaign: 'Campagne', contents: 'Contenu', equipment: 'Équipement', oneShot: 'Bon sur mesure', unused: 'Part non utilisée', usedOn: 'Utilisé le', booking: 'Fiche du passage',
     notDownloadable: 'Ce bon est utilisé, expiré ou annulé : il ne peut plus être téléchargé ni renvoyé.',
     refundDue: (amount) => `À rembourser ${amount}`, refundSettle: 'Marquer remboursé', refundSettled: 'Remboursement marqué comme effectué.',
@@ -58,7 +58,7 @@ export const TEXTS = Object.freeze({
     noEmail: 'Aucune adresse e-mail sur ce bon.',
     mailError: 'Dernier envoi en échec.',
     releaseHold: 'Remettre en service', holdReleased: 'Bon remis en service.',
-    resent: 'Mail renvoyé.', downloaded: 'Bon téléchargé.', extended: 'Validité prolongée.', cancelled: 'Bon annulé.', deleted: 'Bon supprimé.', adjusted: 'Solde corrigé.',
+    resent: 'E-mail renvoyé.', downloaded: 'Bon téléchargé.', extended: 'Validité prolongée.', cancelled: 'Bon annulé.', deleted: 'Bon supprimé.', adjusted: 'Solde corrigé.',
   },
   cancelDialog: {
     title: 'Annuler ce bon ?',
@@ -81,7 +81,7 @@ export const TEXTS = Object.freeze({
     confirm: 'Supprimer', keep: 'Garder',
   },
   resendDialog: {
-    title: 'Renvoyer le mail', email: 'Autre adresse e-mail (facultatif)', help: 'Sans adresse saisie, le mail repart à l’adresse de l’offreur.', submit: 'Renvoyer',
+    title: 'Renvoyer l’e-mail', email: 'Autre adresse e-mail (facultatif)', help: 'Sans adresse saisie, l’e-mail repart à l’adresse de l’offreur.', submit: 'Renvoyer',
   },
   // The fiche's card (rules 40-41): short, impersonal.
   stayCard: {
@@ -120,7 +120,7 @@ export const SETTINGS_TEXTS = Object.freeze({
   pages: {
     title: 'Adresses',
     pageUrl: 'Page du bon sur le site',
-    pageUrlHelp: 'L’adresse que le mail du bon ouvre.',
+    pageUrlHelp: 'L’adresse que l’e-mail du bon ouvre.',
     linkBase: 'Base des liens permanents',
     linkBaseHelp: 'Premier segment des deux liens imprimés sur les cartes : /bon-cadeau/offrir/… et /bon-cadeau/utiliser.',
   },
@@ -224,7 +224,7 @@ export const VISUAL_TEXTS = Object.freeze({
   add: 'Ajouter un visuel',
   empty: 'Aucun visuel dans la bibliothèque.',
   loadError: 'Les visuels n’ont pas pu être chargés.',
-  note: 'Un visuel retiré de la bibliothèque reste conservé tant qu’un bon valide non utilisé le porte : son PDF se télécharge et son mail se renvoie.',
+  note: 'Un visuel retiré de la bibliothèque reste conservé tant qu’un bon valide non utilisé le porte : son PDF se télécharge et son e-mail se renvoie.',
   name: 'Nom', use: 'Usage', image: 'Image',
   uses: Object.freeze([
     { value: 'voucher', label: 'Recto du bon' }, { value: 'merchant', label: 'Recto de la carte commerçant' }, { value: 'both', label: 'Les deux' },

@@ -3,7 +3,7 @@
  * (`voucher.invoice`: `state`, `number`, `error`, `attachment`, `creditNoteDue`); this renders it and forwards the clicks.
  *
  * Nothing is drawn for a voucher sold before the invoices (`invoice` null). An issued invoice is the shared `InvoiceAttachmentBlock`: where the PDF was joined, then « Voir la facture »,
- * « Ouvrir dans Qonto » and « Envoyer par mail ».
+ * « Ouvrir dans Qonto » and « Envoyer par e-mail ».
  *
  * Props: voucher (the detail payload), onChange(voucher) (the detail read again after an action).
  */

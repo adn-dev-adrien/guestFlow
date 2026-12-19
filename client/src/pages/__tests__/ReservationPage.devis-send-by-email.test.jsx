@@ -88,7 +88,7 @@ test('rule 1 — the devis bar offers « Envoyer le devis par e-mail », not the
   openDevis();
   expect(await screen.findByRole('button', { name: 'Envoyer le devis par e-mail' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Envoyer la demande de paiement' })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Envoyer un email' })).toBeNull(); // rule 5 — a devis gets no other template than its quote
+  expect(screen.queryByRole('button', { name: 'Envoyer un e-mail' })).toBeNull(); // rule 5 — a devis gets no other template than its quote
   expect(screen.queryByText('Vérifier le paiement')).toBeNull(); // rule 14
 });
 

@@ -77,11 +77,11 @@ export default function EmailLogViewDialog({ open, row, onClose }) {
           <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 1, mb: 0.5 }}>
               <Typography variant="caption" color="text.secondary">Corps</Typography>
-              {html !== null ? <SegmentedSelect label="Affichage du mail" options={VIEWS} value={view} onChange={setView} /> : null}
+              {html !== null ? <SegmentedSelect label="Affichage de l’e-mail" options={VIEWS} value={view} onChange={setView} /> : null}
             </Stack>
             {showHtml ? (
               <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1, overflow: 'hidden', display: 'flex' }}>
-                <SandboxedHtmlFrame html={html} title={`Email : ${row.renderedSubject || ''}`} minHeight={{ xs: '65vh', sm: 520 }} />
+                <SandboxedHtmlFrame html={html} title={`E-mail : ${row.renderedSubject || ''}`} minHeight={{ xs: '65vh', sm: 520 }} />
               </Box>
             ) : (
               <Box

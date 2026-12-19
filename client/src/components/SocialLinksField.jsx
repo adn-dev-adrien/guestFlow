@@ -55,7 +55,7 @@ export default function SocialLinksField({ links = [], networks = [], onChange, 
     <Box>
       <Typography variant="subtitle2" component="h3">Réseaux sociaux</Typography>
       <Typography variant="caption" sx={{ display: 'block', mb: 1, color: errors.socialLinks ? 'error.main' : 'text.secondary' }}>
-        {errors.socialLinks || 'Proposés dans le mail de remerciement (J+1).'}
+        {errors.socialLinks || 'Proposés dans l’e-mail de remerciement (J+1).'}
       </Typography>
       <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         {links.map((link, index) => {

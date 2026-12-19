@@ -38,7 +38,7 @@ test('rule 19 — a saved SMTP of its own wins: « Serveur personnel », unfolde
 
 test('rule 19 — without the platform the card is the SMTP form, as before', () => {
   draw({ ...base, platform: { available: false, active: false, replyTo: '' } });
-  expect(screen.getByText('Le serveur qui envoie les emails de GuestFlow.')).toBeInTheDocument();
+  expect(screen.getByText('Le serveur qui envoie les e-mails de GuestFlow.')).toBeInTheDocument();
   expect(screen.getByLabelText('Mot de passe de l’adresse d’envoi')).toBeVisible();
   expect(screen.queryByText('Utiliser mon propre serveur')).not.toBeInTheDocument();
 });

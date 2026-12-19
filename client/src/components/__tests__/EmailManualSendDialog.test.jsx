@@ -146,5 +146,5 @@ test('EMAIL_NOT_CONFIGURED surfaces a recognisable error', async () => {
   await screen.findByDisplayValue('Préparation de votre séjour à Villa A');
   await user.click(screen.getByRole('button', { name: /^Envoyer$/ }));
   // specs/emails/email-automation.md rule 15 — in French, with where to fix it.
-  expect(await screen.findByText('Envoi non configuré : Paramètres › Emails.')).toBeInTheDocument();
+  expect(await screen.findByText('Envoi non configuré : Paramètres › E-mails.')).toBeInTheDocument();
 });

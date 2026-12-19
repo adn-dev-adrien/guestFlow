@@ -1,6 +1,6 @@
 /**
  * EmailManualSendDialog — pick a template, preview the rendered email, edit if needed,
- * send. Used by the reservation page's "Envoyer un email" button AND by the pending list's
+ * send. Used by the reservation page's "Envoyer un e-mail" button AND by the pending list's
  * "Voir & envoyer" row action. See specs/emails/email-automation.md §6.4.
  */
 
@@ -351,7 +351,7 @@ function EmailManualSendForm({
       <ConfirmDialog
         open={alreadySentAt !== null}
         title="Déjà envoyé"
-        message={`Ce mail a déjà été envoyé${alreadySentAt ? ` le ${alreadySentAt}` : ''}. Le renvoyer quand même ?`}
+        message={`Cet e-mail a déjà été envoyé${alreadySentAt ? ` le ${alreadySentAt}` : ''}. Le renvoyer quand même ?`}
         confirmLabel="Renvoyer"
         confirmColor="primary"
         onClose={() => setAlreadySentAt(null)}

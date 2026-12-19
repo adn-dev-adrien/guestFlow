@@ -21,7 +21,7 @@ for (const { from, to, heading } of REDIRECTS) {
 const GROUPS = {
   etablissement: ['Établissement', 'Logements', 'Plateformes', 'Conditions générales'],
   sejours: ['Options & ressources', 'Recettes tarifaires', 'Vacances & fermetures', 'Linge'],
-  'paiements-emails': ['Paiements en ligne', 'TVA & exercice', 'Emails & notifications'],
+  'paiements-emails': ['Paiements en ligne', 'TVA & exercice', 'E-mails & notifications'],
   'compte-systeme': ['Utilisateurs', 'Système', 'Plugins'],
 };
 

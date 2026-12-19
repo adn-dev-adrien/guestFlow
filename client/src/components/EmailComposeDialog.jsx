@@ -1,8 +1,8 @@
 /**
- * EmailComposeDialog — "Créer un email" (specs/emails/manual-email-from-template.md §6).
+ * EmailComposeDialog — "Créer un e-mail" (specs/emails/manual-email-from-template.md §6).
  *
  * Two-step compose: pick a reservation (searchable Autocomplete over all reservations) +
- * pick a template, then queue the pair into "Emails à envoyer". If that template was already
+ * pick a template, then queue the pair into "E-mails à envoyer". If that template was already
  * sent for that reservation, the server returns `alreadySent` + the last send date; we confirm
  * with the operator (Recréer / Annuler) before re-queuing with `force`.
  *
@@ -86,8 +86,8 @@ export default function EmailComposeDialog({ open, onClose, onQueued }) {
       const res = await doQueue(false);
       if (res && res.alreadySent) {
         const proceed = await confirm({
-          title: 'Email déjà envoyé',
-          message: `Ce mail (« ${selectedTemplate?.displayName || selectedTemplate?.name || 'modèle'} ») a déjà été envoyé le ${displayDateShort(res.lastSentAt)} pour cette réservation. Le recréer quand même ?`,
+          title: 'E-mail déjà envoyé',
+          message: `Cet e-mail (« ${selectedTemplate?.displayName || selectedTemplate?.name || 'modèle'} ») a déjà été envoyé le ${displayDateShort(res.lastSentAt)} pour cette réservation. Le recréer quand même ?`,
           confirmLabel: 'Recréer',
           cancelLabel: 'Annuler',
           confirmColor: 'warning',
@@ -106,7 +106,7 @@ export default function EmailComposeDialog({ open, onClose, onQueued }) {
 
   return (
     <Dialog open={open} onClose={submitting ? undefined : onClose} maxWidth="sm" fullWidth fullScreen={fullScreen}>
-      <DialogTitle>Créer un email</DialogTitle>
+      <DialogTitle>Créer un e-mail</DialogTitle>
       <DialogContent dividers>
         {loading ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>

@@ -211,7 +211,7 @@ function createController({
       if (done && done.skipped === 'disabled') return res.json({ ok: true, mail: { sent: false, warning: 'Séance supprimée, mais le modèle « Annulation de séance » est désactivé : le mail n’est pas parti.' } });
       return res.json({ ok: true, mail: { sent: true } });
     } catch {
-      return res.json({ ok: true, mail: { sent: false, warning: 'Séance supprimée, mais le mail n’est pas parti.' } });
+      return res.json({ ok: true, mail: { sent: false, warning: 'Séance supprimée, mais l’e-mail n’est pas parti.' } });
     }
   }
 

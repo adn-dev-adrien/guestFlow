@@ -1,0 +1,1 @@
+- The shared mail-intake settings card words « e-mail » with a hyphen.

@@ -1,4 +1,4 @@
-// specs/emails/guest-email-texts-made-simple.md rule 53 — every email opens « Textes des emails » on its
+// specs/emails/guest-email-texts-made-simple.md rule 53 — every email opens « Textes des e-mails » on its
 // section, the operator's own included, carrying where it comes from (rule 57); « Nouveau modèle » and
 // « ⋯ › Modifier le modèle » still open the one editor (rule 56).
 import React from 'react';

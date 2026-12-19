@@ -42,20 +42,20 @@ export default function IntakeBanner({ reservationId, onReservationChanged }) {
 
   if (!intake || !['applied', 'proposed', 'error'].includes(intake.status)) return null;
 
-  const mail = `mail Airbnb du ${intake.receivedLabel}`;
+  const mail = `e-mail Airbnb du ${intake.receivedLabel}`;
   const dismiss = () => run(() => api.dismissAirbnbIntake(intake.id), false);
   const link = intake.airbnbUrl ? { href: intake.airbnbUrl, label: 'Voir sur Airbnb' } : null;
 
   if (intake.status === 'applied') {
     return (
       <Banner severity="success" onClose={dismiss} busy={busy} link={link} notes={[intake.taxLeftEmpty ? 'Taxe de séjour retenue laissée vide.' : null]}>
-        Rempli depuis le {mail}. Téléphone et e-mail à reprendre sur Airbnb.
+        Rempli depuis l’{mail}. Téléphone et e-mail à reprendre sur Airbnb.
       </Banner>
     );
   }
 
   if (intake.status === 'error') {
-    return <Banner severity="error" onClose={dismiss} busy={busy} link={link}>Le {mail} n’a pas pu être appliqué : {intake.error}</Banner>;
+    return <Banner severity="error" onClose={dismiss} busy={busy} link={link}>L’{mail} n’a pas pu être appliqué : {intake.error}</Banner>;
   }
 
   return (
@@ -71,8 +71,8 @@ export default function IntakeBanner({ reservationId, onReservationChanged }) {
       ]}
     >
       {intake.senderUnverified
-        ? `Le ${mail} (${intake.code}) n’est pas signé par Airbnb. Rien n’est rempli tant qu’il n’est pas appliqué.`
-        : `Le ${mail} (${intake.code}) concerne cette fiche, déjà modifiée à la main.`}
+        ? `L’${mail} (${intake.code}) n’est pas signé par Airbnb. Rien n’est rempli tant qu’il n’est pas appliqué.`
+        : `L’${mail} (${intake.code}) concerne cette fiche, déjà modifiée à la main.`}
     </Banner>
   );
 }

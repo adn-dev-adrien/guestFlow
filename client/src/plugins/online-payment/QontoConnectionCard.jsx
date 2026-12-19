@@ -131,7 +131,7 @@ export default function QontoConnectionCard({
           </FormControl>
 
           <HelpedTextField
-            label="Client ID"
+            label="Identifiant"
             size="small"
             value={valueOf('clientId', credentials.clientId)}
             onChange={(v) => onChange('clientId', v)}
@@ -140,7 +140,7 @@ export default function QontoConnectionCard({
           />
 
           <MaskedTextField
-            label="Client secret"
+            label="Clé secrète"
             hasValue={Boolean(secrets.clientSecret?.configured)}
             value={draft.clientSecret}
             onChange={(v) => onChange('clientSecret', v)}

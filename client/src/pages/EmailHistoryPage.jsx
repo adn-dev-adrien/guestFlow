@@ -124,7 +124,7 @@ export default function EmailHistoryPage() {
     setConfirming(null);
     try {
       const done = await emailsApi.resendHistoryEmail(row.id);
-      showSuccess(`Email renvoyé à ${done.recipientEmail}.`);
+      showSuccess(`E-mail renvoyé à ${done.recipientEmail}.`);
     } catch (error) {
       showError(error.message);
     }
@@ -135,10 +135,10 @@ export default function EmailHistoryPage() {
     if (r.outsideStay) {
       const blocked = !r.outsideStay.resendable;
       return (
-        <Tooltip title={blocked ? r.outsideStay.resendBlockedReason : 'Renvoyer cet email'}>
+        <Tooltip title={blocked ? r.outsideStay.resendBlockedReason : 'Renvoyer cet e-mail'}>
           <span>
             <IconButton
-              aria-label="Renvoyer cet email"
+              aria-label="Renvoyer cet e-mail"
               aria-disabled={blocked ? 'true' : undefined}
               onClick={() => { if (!blocked) setConfirming(r); }}
               sx={{ minWidth: 44, minHeight: 44, ...(blocked ? { opacity: 0.38, cursor: 'default' } : {}) }}
@@ -150,10 +150,10 @@ export default function EmailHistoryPage() {
       );
     }
     return (
-      <Tooltip title={r.templateId ? 'Renvoyer cet email' : 'Modèle supprimé — renvoi impossible'}>
+      <Tooltip title={r.templateId ? 'Renvoyer cet e-mail' : 'Modèle supprimé — renvoi impossible'}>
         <span>
           <IconButton
-            aria-label="Renvoyer cet email"
+            aria-label="Renvoyer cet e-mail"
             disabled={!r.templateId}
             onClick={() => setResending(r)}
             sx={{ minWidth: 44, minHeight: 44 }}
@@ -194,12 +194,12 @@ export default function EmailHistoryPage() {
   return (
     <Box>
       <DataPageScaffold
-        title="Historique des emails"
+        title="Historique des e-mails"
         topContent={(
           <Box>
             <Box sx={{ mb: 1.5 }}>{tabs}</Box>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-              Historique des emails pour les séjours en cours et à venir. Chaque envoi est retiré 3 jours
+              Historique des e-mails pour les séjours en cours et à venir. Chaque envoi est retiré 3 jours
               après l&apos;arrivée, ou après son envoi s&apos;il part plus tard. Les emails hors séjour
               (séance, bon cadeau, lien de paiement d&apos;un passage) restent 30 jours après leur envoi.
             </Typography>
@@ -235,7 +235,7 @@ export default function EmailHistoryPage() {
             </Box>
           </Box>
         )}
-        error={loadFailed ? "Impossible de charger l'historique des emails." : false}
+        error={loadFailed ? "Impossible de charger l'historique des e-mails." : false}
         onRetry={reload}
         minWidth={920}
         head={(
@@ -250,7 +250,7 @@ export default function EmailHistoryPage() {
         )}
         hasItems={rows.length > 0}
         emptyColSpan={6}
-        emptyText={loading ? 'Chargement…' : 'Aucun email dans l\'historique'}
+        emptyText={loading ? 'Chargement…' : 'Aucun e-mail dans l\'historique'}
         /* specs/emails/email-history-rolling-window.md rule 10 — cards whenever the table would be clipped. */
         items={rows}
         cardsBelow="md"

@@ -195,7 +195,7 @@ function buildController(model, settingsModel, deps = {}) {
 
   const withoutBodies = ({ body, bodyEn, ...rest }) => rest; // eslint-disable-line no-unused-vars
 
-  // `?view=timeline` — Emails › Modèles in stay order, grouped by moment (rule 44).
+  // `?view=timeline` — E-mails › Modèles in stay order, grouped by moment (rule 44).
   function list(req, res) {
     const rows = model.list().filter(sendable).map(withSection);
     // The timeline lists what the page shows; the two bodies (the bulk of the payload) are read from
@@ -358,7 +358,7 @@ function buildController(model, settingsModel, deps = {}) {
   function remove(req, res) {
     const existing = model.findById(req.params.id);
     if (existing && existing.stableKey) {
-      return res.status(409).json({ error: 'SHIPPED_TEMPLATE', message: 'Email livré : il se coupe, il ne se supprime pas.' });
+      return res.status(409).json({ error: 'SHIPPED_TEMPLATE', message: 'E-mail livré : il se coupe, il ne se supprime pas.' });
     }
     const ok = model.remove(req.params.id);
     if (!ok) return res.status(404).json({ error: 'TEMPLATE_NOT_FOUND' });

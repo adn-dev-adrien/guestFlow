@@ -322,8 +322,8 @@ export default function PlatformsSettingsPage() {
             <CardContent sx={{ pb: 0 }}>
               <Typography variant="sectionHeader" component="h2">E-mails aux voyageurs</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                Adresse relais : aucun mail après le séjour. Avis : la fin de « quelques mots sur … » dans le
-                mail du lendemain du départ ; vide, le nom de la plateforme.
+                Adresse relais : aucun e-mail après le séjour. Avis : la fin de « quelques mots sur … » dans
+                l’e-mail du lendemain du départ ; vide, le nom de la plateforme.
               </Typography>
             </CardContent>
             <TableContainer>

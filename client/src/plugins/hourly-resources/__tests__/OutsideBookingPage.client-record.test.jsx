@@ -70,7 +70,7 @@ test('rule 8 — a client without e-mail says « E-mail manquant » and the dial
   await opened();
   expect(await screen.findByText('E-mail manquant')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: /Claire Martin/ }));
-  const email = await screen.findByLabelText(/^Email \*/);
+  const email = await screen.findByLabelText(/^E-mail \*/);
   expect(email).toHaveFocus();
   expect(screen.getByText('Obligatoire pour une séance hors séjour')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
@@ -81,7 +81,7 @@ test('rule 7 — typing the e-mail enables « Enregistrer », writes the record 
   apiMock.updateClient.mockResolvedValue({ ...CLIENT, email: 'claire@example.test' });
   await opened();
   fireEvent.click(await screen.findByRole('button', { name: /Claire Martin/ }));
-  fireEvent.change(await screen.findByLabelText(/^Email \*/), { target: { value: 'claire@example.test' } });
+  fireEvent.change(await screen.findByLabelText(/^E-mail \*/), { target: { value: 'claire@example.test' } });
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
   await waitFor(() => expect(apiMock.updateClient).toHaveBeenCalledWith(5, expect.objectContaining({ email: 'claire@example.test' })));
   await waitFor(() => expect(screen.queryByText('E-mail manquant')).toBeNull());
@@ -111,7 +111,7 @@ test('rule 9 — a client made on a session to create waits for the save: nothin
   fireEvent.change(await screen.findByLabelText(/^Nom/), { target: { value: 'Test' } });
   fireEvent.change(screen.getByLabelText(/^Prénom/), { target: { value: 'Visiteur' } });
   expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
-  fireEvent.change(screen.getByLabelText(/^Email \*/), { target: { value: 'visiteur@example.test' } });
+  fireEvent.change(screen.getByLabelText(/^E-mail \*/), { target: { value: 'visiteur@example.test' } });
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
   await waitFor(() => expect(screen.queryByLabelText(/^Prénom/)).toBeNull());
   expect(apiMock.createClient).not.toHaveBeenCalled();
@@ -134,7 +134,7 @@ async function pickOther() {
 test('rule 8 — picking a client without an e-mail opens his dialog at once, on the e-mail field', async () => {
   apiMock.getClient.mockImplementation(async (id) => (id === 9 ? OTHER : CLIENT));
   await pickOther();
-  const email = await screen.findByLabelText(/^Email \*/, {}, { timeout: 4000 });
+  const email = await screen.findByLabelText(/^E-mail \*/, {}, { timeout: 4000 });
   expect(email).toHaveFocus();
   expect(screen.getByText('Modifier la fiche client')).toBeInTheDocument();
 });

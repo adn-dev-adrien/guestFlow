@@ -1,5 +1,5 @@
 /**
- * SettingsSmtpSection — « Envoi » card of Paramètres → Emails & notifications.
+ * SettingsSmtpSection — « Envoi » card of Paramètres → E-mails & notifications.
  * Pure presentational: drives onChange / onChangePassword / onSendTest callbacks.
  * See specs/hosting/admin-account-management.md M3 and specs/settings/settings-rationalization.md rules 11-12.
  */
@@ -82,35 +82,35 @@ test('surfaces the header-injection error on the sender-name field', () => {
 
 test('the test button is enabled when host, a (derived) sending address and a saved password are present', () => {
   renderSection();
-  expect(screen.getByRole('button', { name: /Envoyer un mail de test/ })).toBeEnabled();
+  expect(screen.getByRole('button', { name: /Envoyer un e-mail de test/ })).toBeEnabled();
 });
 
 test('the test button is disabled when no password is set or drafted', () => {
   renderSection({ values: { ...COMPLETE, passwordSet: false, passwordDraft: undefined } });
-  expect(screen.getByRole('button', { name: /Envoyer un mail de test/ })).toBeDisabled();
+  expect(screen.getByRole('button', { name: /Envoyer un e-mail de test/ })).toBeDisabled();
 });
 
 test('a drafted password (no saved one) is enough to enable the test button', () => {
   renderSection({ values: { ...COMPLETE, passwordSet: false, passwordDraft: 'app-pw' } });
-  expect(screen.getByRole('button', { name: /Envoyer un mail de test/ })).toBeEnabled();
+  expect(screen.getByRole('button', { name: /Envoyer un e-mail de test/ })).toBeEnabled();
 });
 
 test('the test button is disabled when host is missing', () => {
   renderSection({ values: { ...COMPLETE, host: '' } });
-  expect(screen.getByRole('button', { name: /Envoyer un mail de test/ })).toBeDisabled();
+  expect(screen.getByRole('button', { name: /Envoyer un e-mail de test/ })).toBeDisabled();
 });
 
 test('clicking the test button calls onSendTest', async () => {
   const user = userEvent.setup();
   const { onSendTest } = renderSection();
-  await user.click(screen.getByRole('button', { name: /Envoyer un mail de test/ }));
+  await user.click(screen.getByRole('button', { name: /Envoyer un e-mail de test/ }));
   expect(onSendTest).toHaveBeenCalled();
 });
 
 test('shows a spinner and disables the button while testing', () => {
   renderSection({ testing: true });
   expect(screen.getByRole('progressbar')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /Envoyer un mail de test/ })).toBeDisabled();
+  expect(screen.getByRole('button', { name: /Envoyer un e-mail de test/ })).toBeDisabled();
 });
 
 test('renders the test result alert', () => {
@@ -121,5 +121,5 @@ test('renders the test result alert', () => {
 test('every field is disabled when the section is disabled', () => {
   renderSection({ disabled: true });
   expect(screen.getByLabelText(/Serveur d’envoi/)).toBeDisabled();
-  expect(screen.getByRole('button', { name: /Envoyer un mail de test/ })).toBeDisabled();
+  expect(screen.getByRole('button', { name: /Envoyer un e-mail de test/ })).toBeDisabled();
 });

@@ -30,7 +30,7 @@ export default function PropertyArrivalFacts({ draft, saved, errors = {}, onChan
       <CardContent>
         <Typography variant="sectionHeader" sx={{ display: 'block' }}>Arrivée</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Repris dans le mail J-2. Vide : pas de paragraphe.
+          Repris dans l’e-mail J-2. Vide : pas de paragraphe.
         </Typography>
         <Stack spacing={2}>
           <TextField label="Adresse" value={draft.address} onChange={set('address')} size="small" fullWidth error={Boolean(errors.address)} helperText={errors.address} />
@@ -54,7 +54,7 @@ export default function PropertyArrivalFacts({ draft, saved, errors = {}, onChan
               onChange={(v) => onChange('wifiPassword', v)}
             />
           </Box>
-          <Link component={RouterLink} to={`/settings/emails/textes?propertyId=${propertyId}#j2`} state={withReturnTo(location)}>Textes des emails</Link>
+          <Link component={RouterLink} to={`/settings/emails/textes?propertyId=${propertyId}#j2`} state={withReturnTo(location)}>Textes des e-mails</Link>
         </Stack>
       </CardContent>
     </Card>

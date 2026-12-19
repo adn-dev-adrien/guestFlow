@@ -203,7 +203,7 @@ test('rule 10 — a mail that fails never undoes the deletion: ok, mail not sent
   const res = reply();
   await controller.remove({ params: { id: '5' }, body: { notifyClient: true } }, res);
   assert.equal(res.statusCode, 200);
-  assert.deepEqual(res.body, { ok: true, mail: { sent: false, warning: 'Séance supprimée, mais le mail n’est pas parti.' } });
+  assert.deepEqual(res.body, { ok: true, mail: { sent: false, warning: 'Séance supprimée, mais l’e-mail n’est pas parti.' } });
 });
 
 test('rule 10 — a template switched off is told, a deletion refused sends nothing', async () => {

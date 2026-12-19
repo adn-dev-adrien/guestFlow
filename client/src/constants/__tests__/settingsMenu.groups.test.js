@@ -11,7 +11,7 @@ import { settingsKeywordsOf } from '../settingsKeywords';
 const all = () => true;
 
 test('rule 26: four groups, in the order of the four families', () => {
-  expect(SETTINGS_GROUPS.map((g) => g.label)).toEqual(['Établissement', 'Séjours', 'Paiements et emails', 'Compte et système']);
+  expect(SETTINGS_GROUPS.map((g) => g.label)).toEqual(['Établissement', 'Séjours', 'Paiements et e-mails', 'Compte et système']);
   expect(SETTINGS_MENU.filter((e) => e === null)).toHaveLength(SETTINGS_GROUPS.length - 1);
 });
 
@@ -29,7 +29,7 @@ test('rule 26: every entry, the plugins’ included, lands in a group, by the fa
 test('rule 26: a group with no visible page is left out; the summary adds its own rows', () => {
   const groups = visibleSettingsGroups((p) => p === '/settings/systeme' || p === '/settings/emails', () => false, { withExtras: true });
   expect(groups.map((g) => g.id)).toEqual(['paiements-emails', 'compte-systeme']);
-  expect(groups[0].entries.map((e) => e.label)).toEqual(['Emails & notifications', 'Textes des emails']);
+  expect(groups[0].entries.map((e) => e.label)).toEqual(['E-mails & notifications', 'Textes des e-mails']);
   expect(groups[1].entries.map((e) => e.label)).toEqual(['Système']);
   const withAccount = visibleSettingsGroups(all, all, { withExtras: true });
   expect(withAccount.at(-1).entries.at(-1).label).toBe('Mon compte');

@@ -1,6 +1,6 @@
 // server-test-isolation.md rule 11 — a « nothing shown » check first waits for the answer that could show it.
 /**
- * EmailTemplatesPage — the Emails page: « Emails à envoyer » + « Modèles d'emails » cards.
+ * EmailTemplatesPage — the Emails page: « E-mails à envoyer » + « Modèles d'emails » cards.
  * See specs/emails/email-automation.md §6.1 + §6.10; the timeline of the templates is
  * specs/emails/guest-email-texts-made-simple.md rule 44.
  */
@@ -148,16 +148,16 @@ test('the variables and conditions of the server are offered by « + Variable »
   expect(screen.getByRole('option', { name: 'Seulement si : linge de lit' })).toBeInTheDocument();
 });
 
-test('the "Emails à envoyer" card is hidden when the queue is empty', async () => {
+test('the "E-mails à envoyer" card is hidden when the queue is empty', async () => {
   renderPage();
   await screen.findByText('Préparation du séjour');
-  expect(screen.queryByText('Emails à envoyer')).not.toBeInTheDocument();
+  expect(screen.queryByText('E-mails à envoyer')).not.toBeInTheDocument();
 });
 
-test('the "Emails à envoyer" card shows the queue when non-empty', async () => {
+test('the "E-mails à envoyer" card shows the queue when non-empty', async () => {
   api.getPendingEmails.mockResolvedValue([PENDING_ROW]);
   renderPage();
-  expect(await screen.findByText('Emails à envoyer')).toBeInTheDocument();
+  expect(await screen.findByText('E-mails à envoyer')).toBeInTheDocument();
   expect(screen.getByText('Jane S.')).toBeInTheDocument();
   expect(screen.getByText('Villa A')).toBeInTheDocument();
 });

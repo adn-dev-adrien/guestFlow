@@ -166,7 +166,7 @@ export default function OptionEditorPanel({
 
   const visibilityHelp = () => {
     if (form.displayToClient) return '';
-    const hidden = `absente de la fiche, des mails, du devis${websiteOn ? ' et du site' : ''}`;
+    const hidden = `absente de la fiche, des e-mails, du devis${websiteOn ? ' et du site' : ''}`;
     if (linenOn && (form.countsAsBedLinen || form.countsAsBathroomLinen || form.countsAsBathMat)) {
       return `Interne : ${hidden}, toujours comptée dans le linge.`;
     }

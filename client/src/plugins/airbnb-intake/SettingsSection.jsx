@@ -16,7 +16,7 @@ function SettingsSection({ onDirtyChange }, ref) {
     <MailIntakeSettings
       ref={ref}
       plugin="airbnb-intake"
-      intro="Les mails « Réservation confirmée » d’Airbnb remplissent la fiche iCal correspondante."
+      intro="Les e-mails « Réservation confirmée » d’Airbnb remplissent la fiche iCal correspondante."
       getMailbox={api.getAirbnbIntakeMailbox}
       testMailbox={api.testAirbnbIntakeMailbox}
       runPass={api.runAirbnbIntake}

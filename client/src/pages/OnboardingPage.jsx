@@ -30,7 +30,7 @@ const ALL_STEPS = [
   { key: 'company', title: 'Entreprise' },
   { key: 'property', title: 'Premier logement' },
   { key: 'plugins', title: 'Plugins' },
-  { key: 'emails', title: 'Emails' },
+  { key: 'emails', title: 'E-mails' },
   { key: 'ready', title: 'C’est prêt' },
 ];
 // A link of the last step: a full-height touch target, its text at the top-left.
@@ -269,7 +269,7 @@ export default function OnboardingPage({ onFullLoad = loadPage }) {
       {currentKey === 'company' && (
         <Stack spacing={2}>
           <TextField label="Nom de l’entreprise" required {...field(company, setCompany, 'name')} />
-          <TextField label="Email" type="email" required {...field(company, setCompany, 'email')} />
+          <TextField label="E-mail" type="email" required {...field(company, setCompany, 'email')} />
           {canAdoptLogin && (
             <FormControlLabel
               sx={{ mb: 2, minHeight: 44 }}
@@ -369,9 +369,9 @@ export default function OnboardingPage({ onFullLoad = loadPage }) {
       {currentKey === 'ready' && (
         <Stack spacing={1.5}>
           <Typography>{`${company.name || 'L’établissement'} est prêt.`}</Typography>
-          <ReadinessList items={readiness} title="Emails à compléter" onOpen={(target) => leave(targetUrl(target))} />
+          <ReadinessList items={readiness} title="E-mails à compléter" onOpen={(target) => leave(targetUrl(target))} />
           <Stack spacing={0}>
-            <Link component="button" type="button" onClick={() => leave('/settings/emails/textes')} sx={LAST_STEP_LINK}>Paramètres › Textes des emails</Link>
+            <Link component="button" type="button" onClick={() => leave('/settings/emails/textes')} sx={LAST_STEP_LINK}>Paramètres › Textes des e-mails</Link>
             <Link component="button" type="button" onClick={() => leave('/properties')} sx={LAST_STEP_LINK}>Tarifs : saisons et prix des logements</Link>
             {pluginStep && (
               <Link component="button" type="button" onClick={() => leave('/parametres/plugins')} sx={LAST_STEP_LINK}>{`Plugins : ${pluginsSummary}`}</Link>

@@ -20,7 +20,7 @@ const { sendReservationTemplateEmail } = require('../domains/reservations/utils/
 
 const MESSAGE = 'Version anglaise manquante pour ce modèle.';
 // Rule 12 — the refused send also says what to do.
-const ACTION = 'Version anglaise manquante pour ce modèle : la rédiger dans Emails › Modèles, ou passer le mail en français.';
+const ACTION = 'Version anglaise manquante pour ce modèle : la rédiger dans E-mails › Modèles, ou passer l’e-mail en français.';
 
 function setup({ emailLanguage = 'en' } = {}) {
   const db = freshDb();

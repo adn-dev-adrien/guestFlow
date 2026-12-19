@@ -4,7 +4,7 @@
  *
  * Since specs/settings/settings-rationalization.md rule 17b there is no master switch any more: each template
  * decides with its own mode. A template sends by itself only when it is enabled AND in « auto »
- * mode; everything else is proposed in « Emails à envoyer » and leaves on the operator's click.
+ * mode; everything else is proposed in « E-mails à envoyer » and leaves on the operator's click.
  *
  * Callers, none of which re-reads a template's mode themselves:
  *   - `utils/emailAutoSendScheduler` — schedules the daily 08:00 pass only while one template is auto;

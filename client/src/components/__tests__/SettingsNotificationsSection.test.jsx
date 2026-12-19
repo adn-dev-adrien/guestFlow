@@ -23,11 +23,11 @@ function renderSection(values, props = {}) {
   return { onChange };
 }
 
-const icalSwitch = () => screen.getByLabelText('Email à chaque nouvelle réservation plateforme (iCal)');
+const icalSwitch = () => screen.getByLabelText('E-mail à chaque nouvelle réservation plateforme (iCal)');
 
 test('renders the master toggle + the per-channel iCal toggle', () => {
   renderSection();
-  expect(screen.getByLabelText('Activer les notifications par email')).toBeChecked();
+  expect(screen.getByLabelText('Activer les notifications par e-mail')).toBeChecked();
   expect(icalSwitch()).toBeChecked();
 });
 

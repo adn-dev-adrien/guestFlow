@@ -35,7 +35,7 @@ test('rule 28: a saved host wins over any proposal', () => {
   draw({ ...base, host: 'mail.perso.fr', passwordSet: true }, { status: 'found', provider: GMAIL, message: 'Serveur trouvé : Gmail (smtp.gmail.com).' });
   expect(screen.getByRole('status')).toHaveTextContent('Serveur d’envoi : mail.perso.fr.');
   expect(screen.queryByText(/Serveur trouvé/)).toBeNull();
-  expect(screen.getByRole('button', { name: /Envoyer un mail de test/ })).toBeEnabled();
+  expect(screen.getByRole('button', { name: /Envoyer un e-mail de test/ })).toBeEnabled();
 });
 
 test('rule 28: while looking, the card says so; a found server waits for the save before the test', () => {
@@ -44,5 +44,5 @@ test('rule 28: while looking, the card says so; a found server waits for the sav
   unmount();
   draw({ ...base, passwordSet: true }, { status: 'found', provider: GMAIL, message: 'Serveur trouvé : Gmail (smtp.gmail.com).' });
   expect(screen.getByText('À enregistrer d’abord.')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /Envoyer un mail de test/ })).toBeDisabled();
+  expect(screen.getByRole('button', { name: /Envoyer un e-mail de test/ })).toBeDisabled();
 });

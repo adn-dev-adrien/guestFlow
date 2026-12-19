@@ -122,7 +122,7 @@ export default function SettingsPushNotificationsSection() {
                 )}
               </Box>
 
-              {/* Test button — same format as « Envoyer un mail de test » (SettingsSmtpSection):
+              {/* Test button — same format as « Envoyer un e-mail de test » (SettingsSmtpSection):
                   outlined primary button + SendIcon + an explanatory caption, laid out in a column.
                   Always present in the section; disabled until push is enabled on this device. */}
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>

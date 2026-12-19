@@ -113,7 +113,7 @@ test('rule 45 with rule 37: the sentences are clickable in « Texte » only, nev
   renderAt(EmailTextsSettingsPage);
   await screen.findByRole('button', { name: 'Modifier : Café offert.' }, SLOW);
   fireEvent.click(screen.getByRole('button', { name: 'HTML' }));
-  expect(await screen.findByTitle('Email en HTML')).toBeInTheDocument();
+  expect(await screen.findByTitle('E-mail en HTML')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Modifier : Café offert.' })).toBeNull();
   expect(screen.queryByText('Cliquer une phrase pour la modifier.')).toBeNull();
 });

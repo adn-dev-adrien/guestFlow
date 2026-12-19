@@ -32,19 +32,19 @@ test('the code is masked until « Afficher le code » asks the server, then it i
   expect(giftVouchersApi.reveal).toHaveBeenCalledWith(1);
 });
 
-test('« Renvoyer le mail » asks for another address when it is typed, and sends it to the server', async () => {
+test('« Renvoyer l’e-mail » asks for another address when it is typed, and sends it to the server', async () => {
   giftVouchersApi.resend.mockResolvedValue(detail());
   renderWithShell(<GiftVoucherDetail voucher={detail({ buyerEmail: null })} onChange={vi.fn()} />);
-  await userEvent.click(screen.getByRole('button', { name: 'Renvoyer le mail' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Renvoyer l’e-mail' }));
   await userEvent.type(await screen.findByLabelText(/Autre adresse e-mail/), 'autre@example.test');
   await userEvent.click(screen.getByRole('button', { name: 'Renvoyer' }));
   await waitFor(() => expect(giftVouchersApi.resend).toHaveBeenCalledWith(1, 'autre@example.test'));
 });
 
-test('« Télécharger le bon » and « Renvoyer le mail » are not offered for a voucher used, expired or cancelled, and say why', () => {
+test('« Télécharger le bon » and « Renvoyer l’e-mail » are not offered for a voucher used, expired or cancelled, and say why', () => {
   renderWithShell(<GiftVoucherDetail voucher={detail({ canDownload: false, state: 'expired' })} onChange={vi.fn()} />);
   expect(screen.getByRole('button', { name: 'Télécharger le bon' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Renvoyer le mail' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Renvoyer l’e-mail' })).toBeDisabled();
   expect(screen.getByText(/ne peut plus être téléchargé ni renvoyé/)).toBeInTheDocument();
 });
 

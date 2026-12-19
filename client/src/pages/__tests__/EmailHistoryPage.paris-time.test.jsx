@@ -16,7 +16,7 @@ import EmailHistoryPage from '../EmailHistoryPage';
 const ROW = {
   id: 1, templateId: 10, reservationId: 42, sentAt: '2026-10-18 00:11:00', sentAtLabel: '18/10/2026 02:11', templateName: 'J-2',
   recipientEmail: 'jane@s.com', status: 'failed', errorMessage: 'Missing credentials for "PLAIN"',
-  errorLabel: 'Serveur d’envoi refusé : vérifier Paramètres › Emails.', renderedSubject: 'À samedi', renderedBody: 'Bonjour',
+  errorLabel: 'Serveur d’envoi refusé : vérifier Paramètres › E-mails.', renderedSubject: 'À samedi', renderedBody: 'Bonjour',
 };
 
 beforeEach(() => {

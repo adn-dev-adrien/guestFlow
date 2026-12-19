@@ -22,16 +22,16 @@ const STATES = {
   not_configured: {
     ok: false,
     title: 'Identifiants manquants',
-    explanation: "Client ID et Client secret de l'application Qonto absents.",
+    explanation: "Identifiant et Clé secrète de l'application Qonto absents.",
     action: 'À copier ci-dessus depuis le portail développeur de Qonto, puis enregistrer.',
   },
   credentials_rejected: {
     ok: false,
     title: 'Identifiants refusés par Qonto',
     explanation:
-      "Qonto ne reconnaît pas le couple Client ID / Client secret. C'est ce qui arrive quand Qonto régénère le secret de l'application.",
+      "Qonto ne reconnaît pas le couple Identifiant / Clé secrète. C'est ce qui arrive quand Qonto régénère le secret de l'application.",
     action:
-      'Copier le Client ID et le Client secret depuis le portail développeur de Qonto, enregistrer, puis relancer le test.',
+      'Copier l’Identifiant et la Clé secrète depuis le portail développeur de Qonto, enregistrer, puis relancer le test.',
   },
   reauth_required: {
     ok: false,
@@ -42,10 +42,10 @@ const STATES = {
   },
   provider_not_connected: {
     ok: false,
-    title: 'Provider de liens non activé',
+    title: 'Prestataire de liens non activé',
     explanation:
       "La connexion bancaire fonctionne, mais le compte n'est pas encore relié au provider qui encaisse les paiements par carte.",
-    action: 'Formulaire « Connexion du provider de liens » plus bas.',
+    action: 'Formulaire « Connexion du prestataire de liens » plus bas.',
   },
   unreachable: {
     ok: false,

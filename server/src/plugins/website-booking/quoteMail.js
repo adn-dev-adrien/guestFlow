@@ -1,7 +1,7 @@
 /**
  * When the quote e-mail of a website request leaves (specs/emails/site-quote-email.md rules 2-4, 19-20, 23): 15 minutes after the
  * last request that wrote the devis, the window of the operator's own grouped notification. It goes ONCE per devis (rule 23). This module is the clock — one row
- * per devis awaiting its mail, in `site_quote_mails` — and nothing else: whether it goes, goes to « Emails à envoyer » or is
+ * per devis awaiting its mail, in `site_quote_mails` — and nothing else: whether it goes, goes to « E-mails à envoyer » or is
  * dropped, its link, its PDF and its text are the core's `siteQuoteMail`, shared with the operator's manual send.
  *
  * `arm` runs when a request CREATED the devis, `postpone` when a later request changed it before the mail left; `flushDue` runs on the plugin's tick. Both are best effort: the booking request

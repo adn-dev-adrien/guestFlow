@@ -53,7 +53,7 @@ test('loads the history and renders a row with its status badge + subject', asyn
 test('shows the empty message when there are no rows', async () => {
   api.getEmailHistory.mockResolvedValue({ rows: [], total: 0 });
   render(<MemoryRouter><DialogProvider><EmailHistoryPage /></DialogProvider></MemoryRouter>);
-  expect(await screen.findByText("Aucun email dans l'historique")).toBeInTheDocument();
+  expect(await screen.findByText("Aucun e-mail dans l'historique")).toBeInTheDocument();
 });
 
 test('changing the status filter re-queries with the status param and resets to page 0', async () => {
@@ -119,7 +119,7 @@ test('the resend icon opens the send dialog prefilled with the row template', as
   const user = userEvent.setup();
   render(<MemoryRouter><DialogProvider><EmailHistoryPage /></DialogProvider></MemoryRouter>);
   const row = (await screen.findByText('jane@s.com')).closest('tr');
-  await user.click(within(row).getByRole('button', { name: 'Renvoyer cet email' }));
+  await user.click(within(row).getByRole('button', { name: 'Renvoyer cet e-mail' }));
 
   // EmailManualSendDialog opens and previews the (reservation, template) pair.
   await waitFor(() => expect(api.previewEmail).toHaveBeenCalledWith({ reservationId: 42, templateId: 10 }));
@@ -130,5 +130,5 @@ test('the resend icon is disabled when the template was deleted', async () => {
   api.getEmailHistory.mockResolvedValue({ rows: [{ ...ROW, templateId: null, templateName: '' }], total: 1 });
   render(<MemoryRouter><DialogProvider><EmailHistoryPage /></DialogProvider></MemoryRouter>);
   const row = (await screen.findByText('jane@s.com')).closest('tr');
-  expect(within(row).getByRole('button', { name: 'Renvoyer cet email' })).toBeDisabled();
+  expect(within(row).getByRole('button', { name: 'Renvoyer cet e-mail' })).toBeDisabled();
 });

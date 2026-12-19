@@ -28,11 +28,11 @@ beforeEach(() => {
 
 const renderPage = () => render(<MemoryRouter><DialogProvider><EmailHistoryPage /></DialogProvider></MemoryRouter>);
 
-test('rule 11 — a failed load shows an error, not « Aucun email », and « Réessayer » recovers', async () => {
+test('rule 11 — a failed load shows an error, not « Aucun e-mail », and « Réessayer » recovers', async () => {
   api.getEmailHistory.mockRejectedValueOnce(new Error('boom')).mockResolvedValue({ rows: [ROW], total: 1 });
   renderPage();
-  expect(await screen.findByText("Impossible de charger l'historique des emails.")).toBeInTheDocument();
-  expect(screen.queryByText("Aucun email dans l'historique")).toBeNull();
+  expect(await screen.findByText("Impossible de charger l'historique des e-mails.")).toBeInTheDocument();
+  expect(screen.queryByText("Aucun e-mail dans l'historique")).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
   expect(await screen.findByText('jane@s.com')).toBeInTheDocument();
 });
@@ -52,7 +52,7 @@ test('rule 11 — a late response of an older filter does not overwrite the curr
   expect(await screen.findByText('jane@s.com')).toBeInTheDocument();
   await act(async () => { resolveStale({ rows: [], total: 0 }); });
   expect(screen.getByText('jane@s.com')).toBeInTheDocument();
-  expect(screen.queryByText("Aucun email dans l'historique")).toBeNull();
+  expect(screen.queryByText("Aucun e-mail dans l'historique")).toBeNull();
 });
 
 test('rule 11 — a superseded request that fails does not raise the error', async () => {
@@ -68,5 +68,5 @@ test('rule 11 — a superseded request that fails does not raise the error', asy
   await userEvent.type(field, '22');
   expect(await screen.findByText('jane@s.com')).toBeInTheDocument();
   await act(async () => { rejectStale(new Error('late')); });
-  expect(screen.queryByText("Impossible de charger l'historique des emails.")).toBeNull();
+  expect(screen.queryByText("Impossible de charger l'historique des e-mails.")).toBeNull();
 });

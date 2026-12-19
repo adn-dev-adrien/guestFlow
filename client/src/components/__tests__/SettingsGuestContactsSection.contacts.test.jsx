@@ -22,8 +22,8 @@ test('adding a contact reports the list under `guestContacts`, a row with its fi
 });
 
 test('an invalid e-mail is refused under its own field', () => {
-  render(<SettingsGuestContactsSection values={{ guestContacts: [{ name: 'Sophie', email: 'pas-une-adresse' }] }} errors={{ 'guestContacts.0.email': 'Email invalide.' }} onChange={() => {}} />);
-  expect(screen.getByText('Email invalide.')).toBeInTheDocument();
+  render(<SettingsGuestContactsSection values={{ guestContacts: [{ name: 'Sophie', email: 'pas-une-adresse' }] }} errors={{ 'guestContacts.0.email': 'E-mail invalide.' }} onChange={() => {}} />);
+  expect(screen.getByText('E-mail invalide.')).toBeInTheDocument();
   expect(screen.getByLabelText('E-mail')).toBeInvalid();
 });
 

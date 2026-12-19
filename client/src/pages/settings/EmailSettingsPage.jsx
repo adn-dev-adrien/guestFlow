@@ -1,5 +1,5 @@
 /**
- * EmailSettingsPage — Paramètres → Emails & notifications (specs/settings/settings-rationalization.md rule 2).
+ * EmailSettingsPage — Paramètres → E-mails & notifications (specs/settings/settings-rationalization.md rule 2).
  *
  * Sending (SMTP, with the derived identity of rule 12), the content the guest emails quote, the
  * operator's own notifications, and push on this device. Whether a guest email leaves by itself is
@@ -45,7 +45,7 @@ export default function EmailSettingsPage() {
       const out = await settingsApi.sendSmtpTest();
       setTestResult({
         severity: 'success',
-        message: `Email de test envoyé à ${out.recipient || 'l’adresse du compte'}.`,
+        message: `E-mail de test envoyé à ${out.recipient || 'l’adresse du compte'}.`,
         onClose: () => setTestResult(null),
       });
     } catch (err) {
@@ -57,7 +57,7 @@ export default function EmailSettingsPage() {
   };
 
   return (
-    <SettingsFormPage title="Emails & notifications" form={form}>
+    <SettingsFormPage title="E-mails & notifications" form={form}>
       <SettingsSmtpSection
         values={form.draft.smtp}
         errors={form.errors}
@@ -70,8 +70,8 @@ export default function EmailSettingsPage() {
         disabled={disabled}
       />
       <Typography variant="body2" color="text.secondary" sx={{ mt: -1.5, mb: 3 }}>
-        L'envoi automatique d'un mail client se choisit sur chaque modèle, dans{' '}
-        <Link component={RouterLink} to="/emails">Emails</Link>.
+        L'envoi automatique d'un e-mail client se choisit sur chaque modèle, dans{' '}
+        <Link component={RouterLink} to="/emails">E-mails</Link>.
       </Typography>
       <SettingsEmailContentSection
         values={form.draft.emails}

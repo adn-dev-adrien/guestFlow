@@ -303,13 +303,13 @@ export default function UserManagementPage() {
         message={resetDialog.user ? (resetDialog.reactivate ? (
           <>
             Réactiver le compte de <strong>{fullName(resetDialog.user)}</strong> ? Un nouveau mot de
-            passe provisoire lui sera envoyé par email à{' '}
+            passe provisoire lui sera envoyé par e-mail à{' '}
             <strong>{resetDialog.user.email}</strong>.
           </>
         ) : (
           <>
             Réinitialiser le mot de passe de <strong>{fullName(resetDialog.user)}</strong> ?
-            Un nouveau mot de passe provisoire lui sera envoyé par email à{' '}
+            Un nouveau mot de passe provisoire lui sera envoyé par e-mail à{' '}
             <strong>{resetDialog.user.email}</strong>.
           </>
         )) : ''}
@@ -396,7 +396,7 @@ function renderTable({ users, me, openEdit, openReset, openDelete, handleToggleA
       <TableHead>
             <TableRow>
               <TableCell>Nom</TableCell>
-              <TableCell>Email</TableCell>
+              <TableCell>E-mail</TableCell>
               <TableCell>Rôles</TableCell>
               <TableCell>Société</TableCell>
               <TableCell>Dernière connexion</TableCell>

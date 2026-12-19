@@ -70,7 +70,7 @@ test('rule 15: « M’envoyer un test » sends the previewed draft and says wher
   fireEvent.click(screen.getByRole('button', { name: 'M’envoyer un test' }));
   expect(await screen.findByText('Envoyé à contact@lespres.fr')).toBeInTheDocument();
   expect(emailsApi.sendTestEmail).toHaveBeenCalledWith(expect.objectContaining({ templateId: 2 }));
-  emailsApi.sendTestEmail.mockRejectedValue(new Error('SMTP non configuré : Paramètres › Emails'));
+  emailsApi.sendTestEmail.mockRejectedValue(new Error('SMTP non configuré : Paramètres › E-mails'));
   fireEvent.click(screen.getByRole('button', { name: 'M’envoyer un test' }));
-  expect(await screen.findByText('SMTP non configuré : Paramètres › Emails')).toBeInTheDocument();
+  expect(await screen.findByText('SMTP non configuré : Paramètres › E-mails')).toBeInTheDocument();
 });

@@ -75,7 +75,7 @@ test('rule 38: step 4 is « Emails », and the last step prints the server’s p
   next(); await screen.findByText('Étape 2 sur 5');
   next(); await screen.findByText('Étape 3 sur 5');
   next(); await screen.findByText('Étape 4 sur 5');
-  expect(screen.getByRole('heading', { name: 'Emails' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'E-mails' })).toBeInTheDocument();
   next(); await screen.findByText('Étape 5 sur 5');
   expect(screen.getByRole('button', { name: 'Plugins : 2 plugins actifs' })).toBeInTheDocument();
 });

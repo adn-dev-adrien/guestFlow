@@ -63,15 +63,15 @@ test('rule 30: a settings group row is a link without aria-expanded; its chevron
   window.history.pushState({}, '', '/settings/emails');
   const user = userEvent.setup();
   render(<App />);
-  const row = await screen.findByRole('link', { name: 'Paiements et emails' });
+  const row = await screen.findByRole('link', { name: 'Paiements et e-mails' });
   expect(row).not.toHaveAttribute('aria-expanded');
   expect(row).toHaveAttribute('href', '/settings#paiements-emails');
-  const chevron = screen.getByRole('button', { name: 'Replier Paiements et emails' });
+  const chevron = screen.getByRole('button', { name: 'Replier Paiements et e-mails' });
   expect(chevron).toHaveAttribute('aria-expanded', 'true');
   expect(chevron).toHaveAttribute('aria-controls', 'settings-group-paiements-emails');
   expect(document.getElementById('settings-group-paiements-emails')).not.toBeNull();
   await user.click(chevron);
-  expect(screen.getByRole('button', { name: 'Déplier Paiements et emails' })).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.getByRole('button', { name: 'Déplier Paiements et e-mails' })).toHaveAttribute('aria-expanded', 'false');
   expect(document.getElementById('settings-group-paiements-emails')).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Déplier Séjours' }));
   expect(screen.getByRole('button', { name: 'Replier Séjours' })).toHaveAttribute('aria-controls', 'settings-group-sejours');

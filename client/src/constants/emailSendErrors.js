@@ -1,11 +1,11 @@
 // The send dialog's errors in French (specs/emails/email-automation.md rule 15). The server already words
 // a transport failure; a bare code is never shown to the operator.
 const BY_CODE = Object.freeze({
-  EMAIL_NOT_CONFIGURED: 'Envoi non configuré : Paramètres › Emails.',
+  EMAIL_NOT_CONFIGURED: 'Envoi non configuré : Paramètres › E-mails.',
   CLIENT_NO_EMAIL: 'Adresse destinataire manquante.',
-  INVALID_EMAIL: 'Adresse email invalide.',
+  INVALID_EMAIL: 'Adresse e-mail invalide.',
   // specs/emails/email-language-fr-en.md rules 9 + 12 — the cause and what to do about it.
-  ENGLISH_VERSION_MISSING: 'Version anglaise manquante pour ce modèle : la rédiger dans Emails › Modèles, ou passer le mail en français.',
+  ENGLISH_VERSION_MISSING: 'Version anglaise manquante pour ce modèle : la rédiger dans E-mails › Modèles, ou passer l’e-mail en français.',
 });
 
 export const ENGLISH_MISSING = BY_CODE.ENGLISH_VERSION_MISSING;

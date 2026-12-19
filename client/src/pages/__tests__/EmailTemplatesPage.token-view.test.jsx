@@ -1,5 +1,5 @@
 // specs/emails/email-automation.md rules 16–18 — the full template editor shows each variable by its French
-// label, like « Textes des emails », and saves the raw token (rule 17); a refusal lands under its
+// label, like « Textes des e-mails », and saves the raw token (rule 17); a refusal lands under its
 // field in those labels; « Quand » reads the server's label (rule 16); a pending email has its own
 // « Envoyer » button (rule 18).
 import React from 'react';
@@ -90,7 +90,7 @@ test('rule 18: a pending email has its own « Envoyer » button', async () => {
   emailsApi.getPendingEmails.mockResolvedValue([{ templateId: 1, reservationId: 100, templateName: 'Séquence — J-2', clientFullName: 'Jane S.', clientEmail: 'jane@s.com', propertyName: 'Villa A', startDate: '2026-07-10' }]);
   emailsApi.previewEmail.mockResolvedValue({ to: 'jane@s.com', subject: 'Sujet', body: 'Corps', missingVariables: [] });
   renderPage();
-  const card = (await screen.findByText('Emails à envoyer')).closest('.MuiCard-root');
+  const card = (await screen.findByText('E-mails à envoyer')).closest('.MuiCard-root');
   fireEvent.click(within(card).getByRole('button', { name: 'Envoyer' }));
   expect(await screen.findByText('Aperçu de l\'email')).toBeInTheDocument();
 });

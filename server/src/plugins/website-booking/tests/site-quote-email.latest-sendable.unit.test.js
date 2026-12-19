@@ -103,7 +103,7 @@ test('rule 24: manual mode — an older due request is queued at once, it never 
     setDue(newer, now + 10 * f.MINUTE);
     const { deps } = f.senderDeps();
     const summary = await f.withProvider(f.fakeProvider(), () => f.flush(deps, now));
-    assert.equal(summary.queued, 1, 'the older devis is queued in « Emails à envoyer » straight away');
+    assert.equal(summary.queued, 1, 'the older devis is queued in « E-mails à envoyer » straight away');
     assert.ok(f.db.prepare('SELECT 1 FROM email_manual_queue WHERE reservationId = ?').get(older));
   } finally {
     f.setMode('auto');

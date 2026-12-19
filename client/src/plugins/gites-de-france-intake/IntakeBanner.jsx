@@ -45,17 +45,17 @@ export default function IntakeBanner({ reservationId, onReservationChanged }) {
 
   if (!intake || !['applied', 'needs_rent', 'proposed', 'error'].includes(intake.status)) return null;
 
-  const mail = `mail Gîtes de France du ${intake.receivedLabel}`;
+  const mail = `e-mail Gîtes de France du ${intake.receivedLabel}`;
   const customNote = intake.customLines && intake.customLines.length > 0
     ? `Ajouté tel quel : ${intake.customLines.map((l) => `« ${l.label} » ${formatCurrency(l.amount)}`).join(', ')}.`
     : null;
 
   if (intake.status === 'applied') {
-    return <Banner severity="success" onClose={dismiss} busy={busy} notes={[customNote]}>Rempli depuis le {mail}.</Banner>;
+    return <Banner severity="success" onClose={dismiss} busy={busy} notes={[customNote]}>Rempli depuis l’{mail}.</Banner>;
   }
 
   if (intake.status === 'error') {
-    return <Banner severity="error" onClose={dismiss} busy={busy}>Le {mail} n’a pas pu être appliqué : {intake.error}</Banner>;
+    return <Banner severity="error" onClose={dismiss} busy={busy}>L’{mail} n’a pas pu être appliqué : {intake.error}</Banner>;
   }
 
   if (intake.status === 'proposed') {
@@ -72,8 +72,8 @@ export default function IntakeBanner({ reservationId, onReservationChanged }) {
         ]}
       >
         {intake.senderUnverified
-          ? `Le ${mail} (dossier ${intake.dossierNumber}) n’est pas signé par la centrale. Rien n’est rempli tant qu’il n’est pas appliqué.`
-          : `Le ${mail} (dossier ${intake.dossierNumber}) concerne cette fiche${intake.reason ? '.' : ', déjà modifiée à la main.'}`}
+          ? `L’${mail} (dossier ${intake.dossierNumber}) n’est pas signé par la centrale. Rien n’est rempli tant qu’il n’est pas appliqué.`
+          : `L’${mail} (dossier ${intake.dossierNumber}) concerne cette fiche${intake.reason ? '.' : ', déjà modifiée à la main.'}`}
       </Banner>
     );
   }
@@ -94,7 +94,7 @@ export default function IntakeBanner({ reservationId, onReservationChanged }) {
       busy={busy}
       error={error}
     >
-      Le mail ne donne que le net ({formatCurrency(intake.netRent)}). Le reste de la fiche est rempli.
+      L’e-mail ne donne que le net ({formatCurrency(intake.netRent)}). Le reste de la fiche est rempli.
     </Banner>
   );
 }

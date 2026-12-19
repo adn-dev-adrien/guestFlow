@@ -26,7 +26,7 @@ test('the reduced home offers Planning and never names a forbidden surface', asy
   // Asserted page-wide rather than inside a nav container: on the reduced home these words can only
   // come from the sidebar, so their absence is the stronger claim (nothing anywhere offers the route).
   await expect(page.getByText('Planning', { exact: true }).first()).toBeVisible();
-  for (const hidden of ['Finance', 'Suivi financier', 'Comptabilité', 'Clients', 'Devis', 'Emails']) {
+  for (const hidden of ['Finance', 'Suivi financier', 'Comptabilité', 'Clients', 'Devis', 'E-mails']) {
     await expect(page.getByText(hidden, { exact: true })).toHaveCount(0);
   }
 });

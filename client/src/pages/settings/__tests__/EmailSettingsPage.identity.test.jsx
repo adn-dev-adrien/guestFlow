@@ -88,5 +88,5 @@ test('rule 17b: no master auto-send switch, and the public URL is not on this pa
   await screen.findByLabelText("Adresse d'envoi");
   expect(screen.queryByText(/sans validation/i)).toBeNull();
   expect(screen.queryByLabelText(/URL publique/)).toBeNull();
-  expect(screen.getByRole('link', { name: 'Emails' })).toHaveAttribute('href', '/emails');
+  expect(screen.getByRole('link', { name: 'E-mails' })).toHaveAttribute('href', '/emails');
 });

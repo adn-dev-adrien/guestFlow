@@ -26,7 +26,7 @@ test('renders property select, both date fields, the time selects and the mini-c
   // Three MUI Selects in DOM order: Logement, Heure d'arrivée, Heure de départ. (The email-language
   // selector moved to the client fiche — specs/emails/email-client-language-and-fiche-polish.md.)
   expect(screen.getAllByRole('combobox')).toHaveLength(3);
-  expect(screen.queryByText('Langue des emails')).toBeNull();
+  expect(screen.queryByText('Langue des e-mails')).toBeNull();
   expect(screen.getAllByText('Logement').length).toBeGreaterThan(0);
   expect(screen.getByLabelText("Date d'arrivée")).toBeInTheDocument();
   expect(screen.getByLabelText('Date de départ')).toBeInTheDocument();

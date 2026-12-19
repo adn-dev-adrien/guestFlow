@@ -2,8 +2,8 @@
  * EmailTemplateDialog — the one editor of an email template (specs/emails/guest-email-texts-made-simple.md
  * rule 56). Name (the operator's own only, rule 44), « Quand » (rule 43), send mode with the
  * confirmation of an automatic one (rule 44 bis), FR | EN, subject, body, « Modèle activé ».
- * Used by Emails › Modèles (« Nouveau modèle », « Modifier le modèle ») and by « Modifier le modèle
- * complet » of « Textes des emails ».
+ * Used by E-mails › Modèles (« Nouveau modèle », « Modifier le modèle ») and by « Modifier le modèle
+ * complet » of « Textes des e-mails ».
  *
  * It holds no rule: the server reads « Quand », validates the text and names a refusal under its field.
  *
@@ -14,7 +14,7 @@
  *   onSaved       (savedTemplate) => void — after a successful save; the dialog has closed itself
  *   onDraftChange ({ subject?, body?, subjectEn?, bodyEn? }) => void — the texts typed so far, only those
  *                 that differ from the stored ones ({} when none); lets a page preview the draft
- *   textsLink     boolean — show the link to the template's section of « Textes des emails » (default true)
+ *   textsLink     boolean — show the link to the template's section of « Textes des e-mails » (default true)
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -307,16 +307,16 @@ export default function EmailTemplateDialog({ open, templateId = null, onClose, 
               {!form.enabled && form.disabledHint ? <FormHelperText>{form.disabledHint}</FormHelperText> : null}
             </FormControl>
 
-            {/* Rule 12 — the sentences of an email are written on « Textes des emails », in its section; the J-7 hook too. */}
+            {/* Rule 12 — the sentences of an email are written on « Textes des e-mails », in its section; the J-7 hook too. */}
             {textsLink && form.textsSection ? (
               <Link component={RouterLink} to={`/settings/emails/textes#${form.textsSection}`} state={withReturnTo(location)}>
-                {form.stableKey === 'arrival_reminder_7d' ? 'Accroche par logement et phrases : Textes des emails' : 'Phrases de cet email : Textes des emails'}
+                {form.stableKey === 'arrival_reminder_7d' ? 'Accroche par logement et phrases : Textes des e-mails' : 'Phrases de cet e-mail : Textes des e-mails'}
               </Link>
             ) : null}
 
             {form.stableKey ? (
               <Typography variant="caption" color="text.secondary">
-                Email livré avec l'application : les modifications sont conservées au prochain démarrage.
+                E-mail livré avec l'application : les modifications sont conservées au prochain démarrage.
               </Typography>
             ) : null}
           </>

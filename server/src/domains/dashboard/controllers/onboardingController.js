@@ -314,8 +314,8 @@ function buildController({
       address: fieldText(b, 'address', errors), siret: fieldText(b, 'siret', errors).replace(/\s/g, ''),
     };
     if (!company.name) errors.name = 'Nom obligatoire';
-    if (!company.email) errors.email = 'Email obligatoire';
-    else if (validation.validateEmail(company.email)) errors.email = 'Email invalide';
+    if (!company.email) errors.email = 'E-mail obligatoire';
+    else if (validation.validateEmail(company.email)) errors.email = 'E-mail invalide';
     if (company.siret && validation.validateSiret(company.siret)) errors.siret = '14 chiffres';
     if (Object.keys(errors).length) return res.status(422).json({ errors });
     // Rule 59 — turning the company email into the login is a change of login email: same proof as on

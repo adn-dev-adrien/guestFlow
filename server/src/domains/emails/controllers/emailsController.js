@@ -848,7 +848,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     return res.json(withComposedPropertyLabel(database, rows));
   }
 
-  // Queue a (template, reservation) pair into "Emails à envoyer"
+  // Queue a (template, reservation) pair into "E-mails à envoyer"
   // (specs/emails/manual-email-from-template.md §3 rules 4-6 + §4.3).
   function queue(req, res) {
     const { templateId, reservationId, force } = req.body || {};
@@ -900,7 +900,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
   // mailer, so a development instance's mail catcher (GUESTFLOW_MAIL_OUTBOX) receives the test too.
   async function sendTest(req, res) {
     if (!(testMailer ? testMailer.available() : smtpConfigured())) {
-      return res.status(409).json({ error: 'EMAIL_NOT_CONFIGURED', message: 'SMTP non configuré : Paramètres › Emails' });
+      return res.status(409).json({ error: 'EMAIL_NOT_CONFIGURED', message: 'SMTP non configuré : Paramètres › E-mails' });
     }
     const result = draftPreview.render(req.body || {});
     if (result.error) return res.status(result.status).json(result.body || { error: result.error, message: result.message });

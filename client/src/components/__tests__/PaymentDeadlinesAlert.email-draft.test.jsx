@@ -22,7 +22,7 @@ const ROW = {
   reservationId: 22270, state: 'balance_to_request', severity: 'warning', clientName: 'Marie Dupont', clientEmail: 'marie@example.com',
   propertyName: 'Gite', startDate: '2026-11-20', endDate: '2026-11-25', depositDue: 0, balanceDue: 640, totalDue: 640,
   dueDate: '2026-10-02', daysLate: 16, canCancel: false, canRemind: true, remindType: 'balance', requestSent: false,
-  remindByEmail: true, remindTemplateId: 31, remindNote: 'Aucun paiement en ligne : demande par email.',
+  remindByEmail: true, remindTemplateId: 31, remindNote: 'Aucun paiement en ligne : demande par e-mail.',
 };
 
 beforeEach(() => {
@@ -36,7 +36,7 @@ beforeEach(() => {
 test('rule 25: « Envoyer la demande » opens the request email, not a payment link', async () => {
   const user = userEvent.setup();
   render(<DialogProvider><PaymentDeadlinesAlert attention={ATTENTION} /></DialogProvider>);
-  expect(await screen.findByText('Aucun paiement en ligne : demande par email.')).toBeInTheDocument();
+  expect(await screen.findByText('Aucun paiement en ligne : demande par e-mail.')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
   expect(await screen.findByDisplayValue('Votre solde')).toBeInTheDocument();
   expect(emailsApi.previewEmail).toHaveBeenCalledWith(expect.objectContaining({ reservationId: 22270, templateId: 31 }));

@@ -16,7 +16,7 @@ function SettingsSection({ onDirtyChange }, ref) {
     <MailIntakeSettings
       ref={ref}
       plugin="gites-de-france-intake"
-      intro="Les mails « nouvelle réservation » de la centrale remplissent la fiche iCal correspondante."
+      intro="Les e-mails « nouvelle réservation » de la centrale remplissent la fiche iCal correspondante."
       getMailbox={api.getGdfIntakeMailbox}
       testMailbox={api.testGdfIntakeMailbox}
       runPass={api.runGdfIntake}

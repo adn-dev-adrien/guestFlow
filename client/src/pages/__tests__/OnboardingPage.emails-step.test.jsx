@@ -58,7 +58,7 @@ async function reachEmails() {
 
 test('rule 21: « Emails » is pre-filled and previews the J-2 of a sample stay with what is typed', async () => {
   await reachEmails();
-  expect(screen.getByRole('heading', { name: 'Emails' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'E-mails' })).toBeInTheDocument();
   expect(screen.queryByLabelText('Téléphone')).toBeNull();
   expect(screen.getByText(/06 12 34 56 78, saisi à l’étape « Entreprise »/)).toBeInTheDocument();
   expect(screen.getByLabelText('Nom d’expéditeur')).toHaveValue('Les Prés');
@@ -86,7 +86,7 @@ test('rule 21: « Emails » is pre-filled and previews the J-2 of a sample stay 
       expect.objectContaining({ id: 2, address: '1 place du Village' }),
     ],
   }));
-  expect(await screen.findByText('Emails à compléter (1)')).toBeInTheDocument();
+  expect(await screen.findByText('E-mails à compléter (1)')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Téléphone de l’entreprise' })).toBeInTheDocument();
 });
 

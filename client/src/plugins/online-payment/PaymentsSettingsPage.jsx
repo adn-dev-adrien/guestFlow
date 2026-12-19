@@ -115,9 +115,9 @@ export default function PaymentsSettingsPage() {
     api.refreshQontoConnection()
       .then((r) => {
         setQonto((prev) => (prev ? { ...prev, connectionStatus: r.connectionStatus } : prev));
-        showSuccess(r.connectionStatus === 'enabled' ? 'Provider de liens activé ✓' : `Connexion provider : ${r.connectionStatus}`);
+        showSuccess(r.connectionStatus === 'enabled' ? 'Prestataire de liens activé ✓' : `Connexion prestataire : ${r.connectionStatus}`);
       })
-      .catch((e) => showError(e.message || 'Impossible de vérifier le statut du provider.'));
+      .catch((e) => showError(e.message || 'Impossible de vérifier le statut du prestataire.'));
   }, [location.search]);
 
   // Load the bank accounts once OAuth is connected and the provider isn't enabled yet.
@@ -198,10 +198,10 @@ export default function PaymentsSettingsPage() {
         return;
       }
       setQonto((prev) => (prev ? { ...prev, connectionStatus: r.connectionStatus } : prev));
-      showSuccess(r.connectionStatus === 'enabled' ? 'Provider de liens activé ✓' : `Connexion provider : ${r.connectionStatus}`);
+      showSuccess(r.connectionStatus === 'enabled' ? 'Prestataire de liens activé ✓' : `Connexion prestataire : ${r.connectionStatus}`);
     } catch (e) {
       const messages = e?.body?.messages;
-      showError(Array.isArray(messages) ? messages.join(' · ') : (e.message || 'Échec de la connexion du provider.'));
+      showError(Array.isArray(messages) ? messages.join(' · ') : (e.message || 'Échec de la connexion du prestataire.'));
     } finally {
       setConnecting(false);
     }
@@ -276,7 +276,7 @@ export default function PaymentsSettingsPage() {
         {connected && !providerEnabled && (
           <Card variant="outlined">
             <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
-              <Typography variant="sectionHeader" sx={{ display: 'block', mb: 1 }}>Connexion du provider de liens</Typography>
+              <Typography variant="sectionHeader" sx={{ display: 'block', mb: 1 }}>Connexion du prestataire de liens</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                 Dernière étape avant les liens de paiement : relier le compte Qonto au provider de
                 paiement. Une vérification (KYC) peut être demandée, avec un passage par Qonto puis un
@@ -311,7 +311,7 @@ export default function PaymentsSettingsPage() {
                 />
                 <Divider />
                 <Button variant="contained" onClick={handleConnectProvider} disabled={!providerFormValid || connecting}>
-                  {connecting ? <CircularProgress size={20} color="inherit" /> : 'Connecter le provider'}
+                  {connecting ? <CircularProgress size={20} color="inherit" /> : 'Connecter le prestataire'}
                 </Button>
               </Stack>
             </CardContent>

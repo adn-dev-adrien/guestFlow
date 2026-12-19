@@ -211,7 +211,7 @@ export default function TwoFactorSetupDialog({
   const codeField = (
     <Stack spacing={0.5}>
       <Typography variant="body2" sx={{ fontWeight: 600 }}>
-        {enrolment && enrolment.method === 'email' ? 'Code reçu par email' : 'Code affiché par l’appli'}
+        {enrolment && enrolment.method === 'email' ? 'Code reçu par e-mail' : 'Code affiché par l’appli'}
       </Typography>
       <OneTimeCodeField
         value={code}
@@ -272,7 +272,7 @@ export default function TwoFactorSetupDialog({
       {emailAvailable && !replacing && (
         <Link component="button" type="button" variant="body2" onClick={() => switchMethod('email')} disabled={busy}
           sx={{ alignSelf: 'flex-start', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>
-          Pas d’appli ? Recevoir le code par email
+          Pas d’appli ? Recevoir le code par e-mail
         </Link>
       )}
       {linkError && <Typography variant="body2" color="error" role="alert">{linkError}</Typography>}
@@ -296,7 +296,7 @@ export default function TwoFactorSetupDialog({
     </Stack>
   );
 
-  const stepTitle = step === 2 && enrolment && enrolment.method === 'email' ? 'Email' : SETUP_STEPS[step - 1];
+  const stepTitle = step === 2 && enrolment && enrolment.method === 'email' ? 'E-mail' : SETUP_STEPS[step - 1];
   const stepNumber = replacing ? step - 1 : step;
   const stepLabel = `Étape ${stepNumber} sur ${totalSteps}`;
 

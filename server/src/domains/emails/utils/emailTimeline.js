@@ -5,7 +5,7 @@
  * A shipped email is named by what it is for (« Accès et arrivée »), never by an internal code
  * (« J-2 », « Séquence — J-2 arrivée »); its moment is its « Quand » sentence (utils/templateWhen.js).
  * A template of the operator's own keeps the name it was given. Every page shows the same name:
- * Emails › Modèles, « Textes des emails », the manual send dialog.
+ * E-mails › Modèles, « Textes des emails », the manual send dialog.
  *
  *   displayNameOf(template)   the name
  *   momentOf(template)        { id, label, rank } — where the email sits in the stay

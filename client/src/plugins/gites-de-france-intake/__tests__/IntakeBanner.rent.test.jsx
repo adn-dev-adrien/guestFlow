@@ -24,5 +24,5 @@ test('offers both rents with their commission, applies the chosen one and reload
   await userEvent.click(screen.getByRole('button', { name: /504 €/ }));
   expect(api.applyGdfIntake).toHaveBeenCalledWith(1, { rent: 504 });
   await waitFor(() => expect(onChanged).toHaveBeenCalled());
-  expect(await screen.findByText(/Rempli depuis le mail Gîtes de France du 14\/10 à 18:32/)).toBeInTheDocument();
+  expect(await screen.findByText(/Rempli depuis l’e-mail Gîtes de France du 14\/10 à 18:32/)).toBeInTheDocument();
 });

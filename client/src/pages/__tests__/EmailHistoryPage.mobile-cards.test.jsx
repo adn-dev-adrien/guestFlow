@@ -31,7 +31,7 @@ test('at 390 px each e-mail is a card with its recipient, its status and its act
   expect(await screen.findByText('jane.smith.with.a.very.long.address@example.com')).toBeInTheDocument();
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
   expect(screen.getByText('Envoyé')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Renvoyer cet email' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Renvoyer cet e-mail' })).toBeInTheDocument();
 });
 
 test('on a desktop it stays a table', async () => {

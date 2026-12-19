@@ -66,7 +66,7 @@ function mailerWith(over = {}) {
   return { mailer, sent, marked, facts };
 }
 
-test('rule 13 — the mailer has no automatic send; « Envoyer par mail » records that the customer has the invoice', async () => {
+test('rule 13 — the mailer has no automatic send; « Envoyer par e-mail » records that the customer has the invoice', async () => {
   const a = mailerWith();
   assert.equal(a.mailer.sendAuto, undefined);
   assert.equal((await a.mailer.send(9, {})).status, 200);

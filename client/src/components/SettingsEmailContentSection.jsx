@@ -1,5 +1,5 @@
 /**
- * SettingsEmailContentSection — « Contenu des mails » card of Paramètres → Emails & notifications.
+ * SettingsEmailContentSection — « Contenu des e-mails » card of Paramètres → E-mails & notifications.
  *
  * The settings the guest emails quote (specs/emails/guest-email-sequence.md §6.2): the review link and the
  * social links of the J+1 email (specs/settings/settings-input-guards.md §3.7). The pool season belongs to the property that has the pool (Logement ›
@@ -34,9 +34,9 @@ export default function SettingsEmailContentSection({
       <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
         <Stack spacing={2}>
           <Box>
-            <Typography variant="sectionHeader">Contenu des mails</Typography>
+            <Typography variant="sectionHeader">Contenu des e-mails</Typography>
             <Typography variant="body2" color="text.secondary">
-              Repris dans les mails envoyés aux clients.
+              Repris dans les e-mails envoyés aux clients.
             </Typography>
           </Box>
 
@@ -45,8 +45,8 @@ export default function SettingsEmailContentSection({
             value={values.googleReviewUrl || ''}
             onChange={(v) => onChange('googleReviewUrl', v)}
             helperText={!values.googleReviewUrl && derivedReviewUrl
-              ? `Proposé dans le mail de remerciement (J+1). Vide : lien construit de l’identifiant Google, ${derivedReviewUrl}`
-              : 'Proposé dans le mail de remerciement (J+1).'}
+              ? `Proposé dans l’e-mail de remerciement (J+1). Vide : lien construit de l’identifiant Google, ${derivedReviewUrl}`
+              : 'Proposé dans l’e-mail de remerciement (J+1).'}
             error={errors.googleReviewUrl}
             disabled={disabled}
           />
@@ -60,7 +60,7 @@ export default function SettingsEmailContentSection({
           {/* specs/plugins/plugins-phase-p-productisation.md §6 — the sentences of the emails. */}
           <Box>
             <Button component={RouterLink} to="/settings/emails/textes" state={withReturnTo(location)} variant="outlined" sx={{ width: { xs: '100%', sm: 'auto' } }}>
-              Textes des emails
+              Textes des e-mails
             </Button>
           </Box>
         </Stack>

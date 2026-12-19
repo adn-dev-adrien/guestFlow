@@ -144,7 +144,7 @@ const coreNavItems = [
   { label: 'Devis', path: '/devis', icon: <DescriptionIcon /> },
   // Parent without a page: the commercial plugins' entries (slot `offers.menu`, constants/offersMenu.js).
   { label: 'Offres', path: OFFERS_PATH, icon: <LocalOfferOutlinedIcon /> },
-  { label: 'Emails', path: '/emails', icon: <MailOutlineIcon /> },
+  { label: 'E-mails', path: '/emails', icon: <MailOutlineIcon /> },
   // « Clients » is the guest directory, not a setting (specs/settings/settings-rationalization.md rule 5).
   { label: 'Clients', path: '/clients', icon: <PeopleIcon /> },
   { label: 'Paramètres', path: '/settings', icon: <SettingsIcon /> },

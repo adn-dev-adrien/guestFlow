@@ -37,7 +37,7 @@ async function toStepTwo(props = {}) {
   return view;
 }
 
-const LINK = 'Pas d’appli ? Recevoir le code par email';
+const LINK = 'Pas d’appli ? Recevoir le code par e-mail';
 
 test('rule 44: the link to the email code exists only when the instance can send mail, and not on a replacement', async () => {
   const first = await toStepTwo({ emailAvailable: false });
@@ -57,7 +57,7 @@ test('rules 44, 54: switching sends the token and no password, shows the masked 
   fireEvent.click(screen.getByRole('button', { name: LINK }));
   expect(await screen.findByText('Code envoyé à m•••e@x.fr, valable 10 minutes.')).toBeInTheDocument();
   expect(api.startTwoFactor).toHaveBeenLastCalledWith('email', undefined, undefined, 'tok-1');
-  expect(screen.getByRole('heading', { name: /Email/ })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: /E-mail/ })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Renvoyer le code (60 s)' })).toBeDisabled();
   for (let i = 0; i < 60; i += 1) await act(async () => { vi.advanceTimersByTime(1000); });
   const again = screen.getByRole('button', { name: 'Renvoyer le code' });

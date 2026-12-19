@@ -50,7 +50,7 @@ const BASE_MENU = [
   { path: '/parametres/vacances-fermetures', label: 'Fermetures', labelWith: { plugin: 'school-holidays', label: 'Vacances & fermetures' }, Icon: DateRangeIcon, matches: ['/school-holidays', '/establishment-closures'] },
   null,
   { path: '/settings/tva-exercice', label: 'TVA & exercice', Icon: PercentIcon },
-  { path: '/settings/emails', label: 'Emails & notifications', Icon: AlternateEmailIcon, matches: ['/settings/emails/textes'] },
+  { path: '/settings/emails', label: 'E-mails & notifications', Icon: AlternateEmailIcon, matches: ['/settings/emails/textes'] },
   null,
   { path: '/settings/utilisateurs', label: 'Utilisateurs', Icon: AdminPanelSettingsIcon },
   // specs/hosting/hosting-h2-account-security.md rule 15 — shown on a managed instance only (constants/roles.js).
@@ -96,13 +96,13 @@ export function visibleSettingsMenu(isVisible, isPluginLive = () => true) {
 export const SETTINGS_GROUPS = Object.freeze([
   { id: 'etablissement', label: 'Établissement', Icon: BusinessIcon },
   { id: 'sejours', label: 'Séjours', Icon: NightShelterIcon },
-  { id: 'paiements-emails', label: 'Paiements et emails', Icon: ForwardToInboxIcon },
+  { id: 'paiements-emails', label: 'Paiements et e-mails', Icon: ForwardToInboxIcon },
   { id: 'compte-systeme', label: 'Compte et système', Icon: ManageAccountsIcon },
 ]);
 
 // Rule 24 — the rows the summary lists besides the submenu's entries, in the group they belong to.
 const SUMMARY_EXTRAS = Object.freeze([
-  { path: '/settings/emails/textes', label: 'Textes des emails', Icon: NotesIcon, group: 'paiements-emails', after: '/settings/emails' },
+  { path: '/settings/emails/textes', label: 'Textes des e-mails', Icon: NotesIcon, group: 'paiements-emails', after: '/settings/emails' },
   { path: '/mon-compte', label: 'Mon compte', Icon: AccountCircleIcon, group: 'compte-systeme' },
 ]);
 
@@ -121,7 +121,7 @@ const GROUP_OF = groupIds(SETTINGS_MENU);
 
 /**
  * Rules 24, 26 — the groups as one user sees them, each with its visible pages; a group with none
- * is left out. `withExtras` adds the summary-only rows (Textes des emails, Mon compte).
+ * is left out. `withExtras` adds the summary-only rows (Textes des e-mails, Mon compte).
  */
 export function visibleSettingsGroups(isVisible, isPluginLive = () => true, { withExtras = false } = {}) {
   const entries = visibleSettingsMenu(isVisible, isPluginLive).filter(Boolean);

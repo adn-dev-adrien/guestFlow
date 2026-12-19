@@ -2,7 +2,7 @@
  * PropertyStayTab — « Séjour » tab of the property page (specs/settings/settings-rationalization.md
  * rules 17c, 21): the facts the guest emails read (parking distance), the arrival facts of the
  * J-2 (specs/emails/guest-email-texts-made-simple.md rules 1–2) and the early-arrival / late-departure
- * options. The property's own texts and its J-7 hook are written on « Textes des emails », linked
+ * options. The property's own texts and its J-7 hook are written on « Textes des e-mails », linked
  * from here (rule 12).
  *
  * Props:
@@ -42,7 +42,7 @@ export default function PropertyStayTab({
         <CardContent>
           <Typography variant="sectionHeader" sx={{ display: 'block' }}>Équipements &amp; accès</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            Repris dans les mails clients (affaires à prévoir, conseils d&apos;arrivée).
+            Repris dans les e-mails clients (affaires à prévoir, conseils d&apos;arrivée).
           </Typography>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <TextField
@@ -52,7 +52,7 @@ export default function PropertyStayTab({
               onChange={(e) => updateField('parkingDistanceMeters', e.target.value)}
               onFocus={onZeroFocus}
               error={Boolean(errors.parkingDistanceMeters)}
-              helperText={errors.parkingDistanceMeters || "0 si l'on se gare devant. Sinon, les mails conseillent de voyager léger."}
+              helperText={errors.parkingDistanceMeters || "0 si l'on se gare devant. Sinon, les e-mails conseillent de voyager léger."}
               size="small"
               fullWidth
               slotProps={{ htmlInput: { min: 0, step: 50 } }}

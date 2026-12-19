@@ -5,7 +5,7 @@
  *   GET /api/email-readiness   { items: [{ id, check, label, section, propertyId, target, soon }], soonCount }
  *
  * `target` is where to fix it: `{ path, search?, hash? }` for the client router. `soon` is true when the item
- * concerns a stay starting within 14 days — the dashboard's « Emails incomplets » counts those.
+ * concerns a stay starting within 14 days — the dashboard's « E-mails incomplets » counts those.
  * Admin-only through the role guard.
  */
 

@@ -437,7 +437,7 @@ const deleteLogoDark = (req, res) => removeLogo(res, { column: 'companyLogoDarkP
 
 // POST /api/settings/smtp-test — sends "Email de test GuestFlow" to the current admin's email.
 // Returns 200 { ok: true } on transport success, 400 with a code on configuration / transport
-// failure. Used by the "Envoyer un mail de test" button on the SMTP card in /parametres.
+// failure. Used by the "Envoyer un e-mail de test" button on the SMTP card in /parametres.
 async function sendSmtpTest(req, res) {
   if (!settingsModel.smtpConfigured()) {
     return res.status(400).json({ error: 'SMTP_NOT_CONFIGURED', message: 'Envoi d’e-mails non configuré.' });

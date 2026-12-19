@@ -108,7 +108,7 @@ export default function AccountFormDialog({
         </Box>
 
         <TextField
-          label="Email"
+          label="E-mail"
           type="email"
           value={draft.email}
           onChange={set('email')}

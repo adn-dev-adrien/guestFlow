@@ -164,7 +164,7 @@ for (const size of SIZES) {
     test('rule 42 — « Se déconnecter » on a dirty page asks; « Quitter » signs out', async ({ page }) => {
       const account = seedAccount(`leave${size.phone ? 'm' : 'd'}${Date.now()}`);
       await page.goto('/login');
-      await page.getByLabel(/^Email/).fill(account.email);
+      await page.getByLabel(/^E-mail/).fill(account.email);
       await page.getByLabel(/^Mot de passe/).fill(account.password);
       await page.getByRole('button', { name: 'Se connecter' }).click();
       await expect(page.getByRole('button', { name: 'Se connecter' })).toBeHidden({ timeout: 15_000 });

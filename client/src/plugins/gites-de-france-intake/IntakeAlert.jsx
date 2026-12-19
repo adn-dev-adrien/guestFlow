@@ -30,7 +30,7 @@ export default function IntakeAlert({ attention }) {
         {items.map((item) => (
           <ReservationLinkLine key={item.id} reservationId={item.reservationId} disabled={!item.reservationId}>
             <Typography variant="body2">
-              {item.dossierNumber ? `Dossier ${item.dossierNumber}` : 'Mail'} du {displayDate(item.receivedAt.slice(0, 10))} —{' '}
+              {item.dossierNumber ? `Dossier ${item.dossierNumber}` : 'E-mail'} du {displayDate(item.receivedAt.slice(0, 10))} —{' '}
               {item.error || STATUS_TEXT[item.status]}
             </Typography>
           </ReservationLinkLine>
