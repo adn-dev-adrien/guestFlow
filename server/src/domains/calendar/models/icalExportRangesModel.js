@@ -22,7 +22,7 @@ const TOMBSTONE_PURGE_DAYS = 7;
 function createModel(database) {
   const key = (r) => `${r.startDate}|${r.endDate}`;
   const listStays = database.prepare(`
-    SELECT ${['startDate', 'endDate', 'sourceIcalSourceId', ...timeColumnsOf(database)].join(', ')}
+    SELECT ${['startDate', 'endDate', 'sourceIcalSourceId', ...timeColumnsOf()].join(', ')}
     FROM read_reservations
     WHERE propertyId = ? AND kind = 'reservation' AND startDate IS NOT NULL AND endDate IS NOT NULL
   `);

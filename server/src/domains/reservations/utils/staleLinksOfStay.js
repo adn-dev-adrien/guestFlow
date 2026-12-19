@@ -15,8 +15,6 @@ const linkAmountCents = (...args) => financePort.linkAmountCents(...args);
 const staleLinksOfStayModel = require('../models/staleLinksOfStayModel');
 
 function retireStaleLinksOfStay(database, stayId) {
-  // A schema without the links table (older test fixtures) has nothing to retire.
-  if (!staleLinksOfStayModel.findSqliteMasterByTypeAndName(database)) return [];
   const stay = staleLinksOfStayModel.findReservationsById(database, Number(stayId));
   if (!stay || stay.kind !== 'reservation') return [];
   const owners = withConvertedDevis(database, [Number(stayId)]);

@@ -220,22 +220,18 @@ function cancellationNettedRefundIds(deps, reservationId, refunds, vatRate = 0) 
 }
 
 // Rule 78 — the refunds the avoir netted (read once, here, from the register as the cancellation leaves it) and the refund the
-// received compensation paired with; both columns are guarded for a schema that predates them.
+// received compensation paired with.
 function writeCancellationRecords(deps, reservationId, { refundId, compensationId, vatRate }) {
   const { database, refundsModel } = deps;
-  const present = (table) => Boolean(cancelReservationModel.findSqliteMasterByTypeAndName(database, table));
-  if (present('refund_nettings')) {
-    const netted = cancellationNettedRefundIds(deps, reservationId, refundsModel.listByReservation(reservationId), vatRate);
-    const insert = cancelReservationModel.prepareInsertRefundNettings(database);
-    for (const nettedId of netted || []) insert.run(refundId, nettedId);
-  }
-  if (compensationId != null && cancelReservationModel.pragmaTableInfo(database).some((c) => c.name === 'refundId')) {
+  const netted = cancellationNettedRefundIds(deps, reservationId, refundsModel.listByReservation(reservationId), vatRate);
+  const insert = cancelReservationModel.prepareInsertRefundNettings(database);
+  for (const nettedId of netted || []) insert.run(refundId, nettedId);
+  if (compensationId != null) {
     cancelReservationModel.updateCancellationCompensationsRefundId(database, refundId, compensationId);
   }
 }
 
 function storeCancellationFigures(database, reservationId, { keptFromGuest, indemnityAmount }) {
-  if (!cancelReservationModel.reservationsColumns(database).some((c) => c.name === 'cancellationKeptCents')) return;
   cancelReservationModel.updateReservationsCancellationKeptCents(database, Math.max(0, Math.round(keptFromGuest * 100)), Math.max(0, Math.round(indemnityAmount * 100)), reservationId);
 }
 

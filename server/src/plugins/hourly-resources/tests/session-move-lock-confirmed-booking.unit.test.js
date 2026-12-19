@@ -13,7 +13,6 @@ const parisAt = (time) => new Date(`${DAY}T${time}:00+01:00`);
 function fixture(clock) {
   const state = { now: parisAt(clock) };
   const { db, model, resourceId } = seed({ now: () => state.now });
-  db.exec('ALTER TABLE resources ADD COLUMN heatUpMinutes INTEGER DEFAULT 0');
   db.prepare('UPDATE resources SET heatUpMinutes = ? WHERE id = ?').run(HEAT, resourceId);
   const id = book(model, resourceId);
   buildModel(db).setBookingIgnitionDone({ bookingId: id, done: true });

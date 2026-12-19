@@ -169,12 +169,7 @@ const todayInParis = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { ti
  * @param {() => Date} [options.now]
  */
 function createModel(database, { standaloneVatRate = () => 20, now = () => new Date(), visits = null } = {}) {
-  // specs/resources/hourly-weekend-window.md rule 6 — the weekend window a booking was priced with. A schema built by hand (a suite) may not carry the column: nothing is written then.
-  let windowColumn = false;
-  const hasWindowColumn = () => {
-    if (!windowColumn) windowColumn = database.prepare('PRAGMA table_info(resource_bookings)').all().some((column) => column.name === 'weekendWindow');
-    return windowColumn;
-  };
+  // specs/resources/hourly-weekend-window.md rule 6 — `weekendWindow` is the weekend window a booking was priced with.
   // The resource as a booking is priced: with the window it was sold with (a stored snapshot, a voucher's or an order's) instead of the resource's current one.
   const withWindow = (resource, snapshot) => (snapshot && normalizeWindow(snapshot) ? { ...resource, hourlyWeekendWindow: snapshot } : resource);
   const snapshotOf = (resource, snapshot = null) => JSON.stringify(windowOf(withWindow(resource, snapshot)));
@@ -510,22 +505,19 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
    * as the standalone bookings beside it do.
    */
   function listReservationSessions({ resourceId, from, to }) {
-    let rows;
-    try {
-      rows = database.prepare(`
-        SELECT rr.reservationId, rr.sessions,
-               r.name AS resourceName, r.turnoverMinutes,
-               COALESCE(c.firstName, '') AS firstName, COALESCE(c.lastName, '') AS lastName,
-               COALESCE(p.name, '') AS propertyName
-        FROM read_reservation_resources rr
-        JOIN read_resources r ON r.id = rr.resourceId
-        JOIN read_reservations res ON res.id = rr.reservationId
-        LEFT JOIN read_clients c ON c.id = res.clientId
-        LEFT JOIN read_properties p ON p.id = res.propertyId
-        WHERE rr.resourceId = ? AND res.kind = 'reservation'
-          AND rr.sessions IS NOT NULL AND TRIM(rr.sessions) != ''
-      `).all(resourceId);
-    } catch { return []; } // `sessions` column absent in minimal test schemas
+    const rows = database.prepare(`
+      SELECT rr.reservationId, rr.sessions,
+             r.name AS resourceName, r.turnoverMinutes,
+             COALESCE(c.firstName, '') AS firstName, COALESCE(c.lastName, '') AS lastName,
+             COALESCE(p.name, '') AS propertyName
+      FROM read_reservation_resources rr
+      JOIN read_resources r ON r.id = rr.resourceId
+      JOIN read_reservations res ON res.id = rr.reservationId
+      LEFT JOIN read_clients c ON c.id = res.clientId
+      LEFT JOIN read_properties p ON p.id = res.propertyId
+      WHERE rr.resourceId = ? AND res.kind = 'reservation'
+        AND rr.sessions IS NOT NULL AND TRIM(rr.sessions) != ''
+    `).all(resourceId);
     const out = [];
     for (const row of rows) {
       for (const session of occupancyModel.parseSessions(row.sessions)) {
@@ -610,7 +602,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
       'INSERT INTO resource_bookings (resourceId, reservationId, clientId, propertyId, date, startTime, endTime, notes, totalPrice, paid, offeredMinutes, freeHourAtDayRate, engineRated) VALUES (?,?,?,?,?,?,?,?,?,0,?,1,1)'
     ).run(resource.id, reservationId || null, clientId || null, propertyId || null, date, startTime, endTime, notes || '', totalPrice, offeredMinutes);
     if (people !== null) database.prepare('UPDATE resource_bookings SET people = ? WHERE id = ?').run(people, result.lastInsertRowid);
-    if (hasWindowColumn() && resource.priceType === 'per_hour') database.prepare('UPDATE resource_bookings SET weekendWindow = ? WHERE id = ?').run(snapshotOf(resource, weekendWindow), result.lastInsertRowid);
+    if (resource.priceType === 'per_hour') database.prepare('UPDATE resource_bookings SET weekendWindow = ? WHERE id = ?').run(snapshotOf(resource, weekendWindow), result.lastInsertRowid);
     return { ok: true, id: result.lastInsertRowid, totalPrice, warning: totalWarning(payload.displayedTotal, totalPrice) };
   }
 
@@ -713,7 +705,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
       if (existing.ignitionDoneAt && String(newDate) !== String(existing.date)) database.prepare('UPDATE resource_bookings SET ignitionDoneAt = NULL WHERE id = ?').run(id);
     };
     const writeWindow = () => {
-      if (pricedMoved && hasWindowColumn()) database.prepare('UPDATE resource_bookings SET weekendWindow = ? WHERE id = ?').run(weekendWindow, id);
+      if (pricedMoved) database.prepare('UPDATE resource_bookings SET weekendWindow = ? WHERE id = ?').run(weekendWindow, id);
     };
     const writeRow = () => { writeRowSql(); writeWindow(); clearTick(); };
     const writeRowSql = () => database.prepare(

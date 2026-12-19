@@ -6,8 +6,6 @@
  */
 
 function create(database) {
-  const hasColumn = (table, column) => database.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column);
-
   return {
     /** A website request: the row is public-origin and carries the capability token of the public /pay and /status routes. */
     setPublicOrigin(reservationId, publicToken) {
@@ -42,10 +40,6 @@ function create(database) {
      * line of it is emptied (its hours live in the set now). `sessions` is the JSON text.
      */
     replaceSessionsOfResource(reservationId, resourceId, sessions) {
-      if (!hasColumn('reservation_resources', 'lineId')) {
-        database.prepare('UPDATE reservation_resources SET sessions = ? WHERE reservationId = ? AND resourceId = ?').run(sessions, reservationId, resourceId);
-        return;
-      }
       database.prepare('UPDATE reservation_resources SET sessions = ? WHERE lineId = (SELECT MIN(lineId) FROM reservation_resources WHERE reservationId = ? AND resourceId = ?)')
         .run(sessions, reservationId, resourceId);
       database.prepare(`UPDATE reservation_resources SET sessions = '[]' WHERE reservationId = ? AND resourceId = ? AND sessions IS NOT NULL AND TRIM(sessions) NOT IN ('', '[]')

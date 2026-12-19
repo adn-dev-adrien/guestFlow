@@ -97,11 +97,6 @@ const commissionOf = (r) => (r.depositPaidCash ? 0 : Number(r.acompteCommissionA
 const isPlatformStay = (r) => r.requestOrigin !== 'public' && !isDirectChannel(r.platform);
 
 function createDashboardModel(database, finance) {
-  const hasTable = (name) => {
-    try { return database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name) != null; }
-    catch { return false; }
-  };
-
   // One colour slot per logement, by id rank, so a logement keeps its colour on every chart and when the operator
   // reorders the list (specs/settings/property-display-order.md); the colour itself is a theme token (rule 45).
   const properties = () => {
@@ -129,7 +124,7 @@ function createDashboardModel(database, finance) {
   function expectedOf(reservations, today) {
     const planned = reservations.filter((r) => round2(r.installmentsUnpaidAmount) > 0 && r.kind !== 'cancelled').map((r) => r.id);
     const unpaid = new Map();
-    if (planned.length && hasTable('reservation_installments')) {
+    if (planned.length) {
       const rows = database.prepare(`SELECT i.reservationId, i.number, i.dueDate, i.amountCents, i.paid,
                                             (SELECT COUNT(*) FROM read_reservation_installments a WHERE a.reservationId = i.reservationId) AS count
                                        FROM read_reservation_installments i
@@ -150,9 +145,7 @@ function createDashboardModel(database, finance) {
     return out.sort((a, b) => a.date.localeCompare(b.date) || a.reservationId - b.reservationId);
   }
 
-  const closures = () => (hasTable('establishment_closures')
-    ? require('../ports/calendar').listClosures(database)
-    : []);
+  const closures = () => require('../ports/calendar').listClosures(database);
 
   const readGoals = () => {
     try { return readRevenueGoals((database.prepare('SELECT revenueGoals FROM read_app_settings WHERE id = 1').get() || {}).revenueGoals); }
@@ -485,7 +478,6 @@ function createDashboardModel(database, finance) {
     const prepaidOf = () => {
       if (!prepaidByStay) {
         prepaidByStay = new Map();
-        if (!hasTable('payment_tenders') || !hasTable('payment_settlements')) return prepaidByStay;
         database.prepare(`SELECT s.reservationId AS reservationId, t.source AS source, SUM(t.amountCents) AS cents
           FROM read_payment_tenders t JOIN read_payment_settlements s ON s.id = t.settlementId
           WHERE t.method = 'prepaid' GROUP BY s.reservationId, t.source`).all()
@@ -765,16 +757,16 @@ function createDashboardModel(database, finance) {
     const ids = reservations.map((r) => r.id);
     // specs/payments/reservation-refunds.md rule 48 — what a refund took from a cancellation indemnity, which the franchise
     // turnover subtracts at face value, like the indemnity itself.
-    const indemnitySql = withCommission && hasTable('reservation_refund_lines')
+    const indemnitySql = withCommission
       ? indemnityOfRefundSql('rf.id')
       : '0';
-    const refunds = ids.length && hasTable('reservation_refunds')
+    const refunds = ids.length
       ? database.prepare(`SELECT rf.reservationId, rf.refundDate, rf.totalTtc, ${indemnitySql} AS indemnityTtc FROM reservation_refunds rf WHERE ${refundScopeSql('turnover', 'book', 'rf.method')} AND rf.reservationId IN (${ids.map(() => '?').join(',')})`).all(...ids)
       : [];
     // specs/payments/direct-installments.md rule 45 — a stay paid through a plan has no acompte / solde: each
     // collected installment is a payment of its own, on the day it was received.
     const planned = reservations.filter((r) => round2(r.installmentsPaidAmount) > 0).map((r) => r.id);
-    const installments = planned.length && hasTable('reservation_installments')
+    const installments = planned.length
       ? database.prepare(`SELECT i.id, i.reservationId, i.number, i.paidDate, i.amountCents,
                                  (SELECT COUNT(*) FROM read_reservation_installments a WHERE a.reservationId = i.reservationId) AS count
                             FROM read_reservation_installments i
@@ -785,9 +777,7 @@ function createDashboardModel(database, finance) {
     // settlement, for what it put on the books, on the day it was received (a reste collected later is a
     // row of its own). The buckets, note or installment it paid are not listed a second time.
     const settlementsModel = require('../../payments/models/paymentSettlementsModel').buildModel(database);
-    const splitStays = hasTable('payment_settlements')
-      ? new Set(database.prepare('SELECT DISTINCT reservationId FROM read_payment_settlements').all().map((x) => Number(x.reservationId)))
-      : new Set();
+    const splitStays = new Set(database.prepare('SELECT DISTINCT reservationId FROM read_payment_settlements').all().map((x) => Number(x.reservationId)));
     const settlementsOf = (id) => (splitStays.has(Number(id)) ? settlementsModel.listFor(id) : []);
     const SPLIT_LABEL = {
       deposit: 'Acompte', balance: 'Solde', complement: 'Complément', endOfStayComplement: 'Complément fin de séjour',
@@ -855,11 +845,11 @@ function createDashboardModel(database, finance) {
   // refunds paid back from the caisse, each on its own date.
   function internalCashRows(reservations) {
     const ids = reservations.map((r) => r.id);
-    const refunds = ids.length && hasTable('reservation_refunds')
+    const refunds = ids.length
       ? database.prepare(`SELECT reservationId, refundDate, totalTtc FROM reservation_refunds WHERE method = 'internal' AND reservationId IN (${ids.map(() => '?').join(',')}) ORDER BY refundDate, id`).all(...ids)
       : [];
     const splitDates = new Map();
-    if (ids.length && hasTable('payment_settlements')) {
+    if (ids.length) {
       database.prepare(`SELECT reservationId, MAX(paidDate) AS paidDate FROM read_payment_settlements WHERE reservationId IN (${ids.map(() => '?').join(',')}) GROUP BY reservationId`).all(...ids)
         .forEach((row) => splitDates.set(row.reservationId, row.paidDate));
     }

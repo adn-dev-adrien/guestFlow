@@ -10,10 +10,6 @@ function findReservationsById(db, id) {
   return db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
 }
 
-function pragmaTableInfo(db) {
-  return db.prepare('PRAGMA table_info(reservations)').all();
-}
-
 function findReservationsComplementPaidComplementPaidSplitById(db, id) {
   return db.prepare('SELECT complementPaid, complementPaidSplit FROM reservations WHERE id = ?').get(id);
 }
@@ -35,7 +31,6 @@ module.exports = {
   findResourcesLabelById,
   listReservationInstallmentsByReservationId,
   findReservationsById,
-  pragmaTableInfo,
   findReservationsComplementPaidComplementPaidSplitById,
   updateReservationsComplementPaidSplit,
 };

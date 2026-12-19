@@ -245,11 +245,9 @@ function simulate({ database, ledger, settingsModel, templatesModel }, { from, t
 
   const reservationIds = [...new Set(entries.map((e) => e.reservationId).filter(Boolean))];
   const reservations = new Map();
-  // `reservationNumber` is added by a boot migration; a baseline-only database simply has none.
-  const hasNumber = sequenceReads.hasReservationNumber(database);
   for (let i = 0; i < reservationIds.length; i += 500) {
     const chunk = reservationIds.slice(i, i + 500);
-    sequenceReads.stayLabelRows(database, hasNumber, chunk).forEach((r) => reservations.set(Number(r.id), r));
+    sequenceReads.stayLabelRows(database, chunk).forEach((r) => reservations.set(Number(r.id), r));
   }
   const clients = loadClients(database, entries.map((e) => e.clientId));
 

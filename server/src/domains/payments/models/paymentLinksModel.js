@@ -96,22 +96,17 @@ function isPollDue(link, nowMs, cadence = POLL_CADENCE_DEFAULTS) {
 function buildModel(database) {
   const OWES_LAST_LOOK = "status = 'expired' OR (status = 'cancelled' AND cancelReason = 'dates-taken')";
 
-  // specs/guest-app/guest-app.md rule 35 — the basket a `complement` link bills (a guest order). A schema without the column
-  // (a unit suite's own table) has no basket link.
-  const HAS_BASKET = database.prepare('PRAGMA table_info(payment_links)').all().some((c) => c.name === 'basketJson');
-  // A minimal schema (a unit suite's) has no plan aggregate: the installment-deposit rules then read the paid flags alone.
-  const HAS_PLAN = database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'installmentsTarget');
-  // specs/pricing/pricing-components.md rule 86 — the document a link of an outside sale bills (`saleRef`, `reservationId` then NULL).
-  const HAS_SALE_REF = database.prepare('PRAGMA table_info(payment_links)').all().some((c) => c.name === 'saleRef');
+  // specs/guest-app/guest-app.md rule 35 — `basketJson` is the basket a `complement` link bills (a guest order).
+  // specs/pricing/pricing-components.md rule 86 — `saleRef` is the document a link of an outside sale bills (`reservationId` then NULL).
   const SELECT_COLS = `id, reservationId, type, provider, providerLinkId, url, amountCents, currency,
-    status, providerPaymentId, createdAt, paidAt, expiresAt, lastPolledAt, remoteCancelPendingAt, cancelReason, installmentId${HAS_BASKET ? ', basketJson' : ''}${HAS_SALE_REF ? ', saleRef' : ''}`;
+    status, providerPaymentId, createdAt, paidAt, expiresAt, lastPolledAt, remoteCancelPendingAt, cancelReason, installmentId, basketJson, saleRef`;
 
   // A basket link is written whole, its basket in the same statement: no reader ever sees it as a bucket's link.
   const insertStmt = database.prepare(`
     INSERT INTO payment_links
-      (reservationId, type, provider, providerLinkId, url, amountCents, currency, status, createdAt, expiresAt, installmentId${HAS_BASKET ? ', basketJson' : ''}${HAS_SALE_REF ? ', saleRef' : ''})
+      (reservationId, type, provider, providerLinkId, url, amountCents, currency, status, createdAt, expiresAt, installmentId, basketJson, saleRef)
     VALUES
-      (@reservationId, @type, @provider, @providerLinkId, @url, @amountCents, @currency, @status, COALESCE(@createdAt, datetime('now')), @expiresAt, @installmentId${HAS_BASKET ? ', @basketJson' : ''}${HAS_SALE_REF ? ', @saleRef' : ''})
+      (@reservationId, @type, @provider, @providerLinkId, @url, @amountCents, @currency, @status, COALESCE(@createdAt, datetime('now')), @expiresAt, @installmentId, @basketJson, @saleRef)
   `);
 
   function findById(id) {
@@ -119,7 +114,6 @@ function buildModel(database) {
   }
 
   function create(payload) {
-    if (payload.basket != null && !HAS_BASKET) throw new Error('payment_links has no basket column');
     return insertLink(payload);
   }
 
@@ -140,8 +134,8 @@ function buildModel(database) {
       createdAt: payload.createdAt == null ? null : String(payload.createdAt),
       expiresAt: payload.expiresAt == null ? null : String(payload.expiresAt),
       installmentId: payload.installmentId == null ? null : Number(payload.installmentId),
-      ...(HAS_BASKET ? { basketJson: payload.basket == null ? null : JSON.stringify(payload.basket) } : {}),
-      ...(HAS_SALE_REF ? { saleRef: payload.saleRef == null ? null : String(payload.saleRef) } : {}),
+      basketJson: payload.basket == null ? null : JSON.stringify(payload.basket),
+      saleRef: payload.saleRef == null ? null : String(payload.saleRef),
     });
     return findById(info.lastInsertRowid);
   }
@@ -207,9 +201,9 @@ function buildModel(database) {
            (l.type = 'deposit' AND COALESCE(c.depositPaid, r.depositPaid, 0) = 1)
            OR (l.type IN ('balance', 'full') AND COALESCE(c.balancePaid, r.balancePaid, 0) = 1)
            OR (l.type = 'full' AND COALESCE(c.depositPaid, r.depositPaid, 0) = 1 AND COALESCE(c.depositAmount, r.depositAmount, 0) > 0)
-           OR (l.type = 'installment-deposit' AND (${HAS_PLAN ? 'COALESCE(c.installmentsTarget, r.installmentsTarget, 0) > 0 OR ' : ''}COALESCE(c.balancePaid, r.balancePaid, 0) = 1 OR COALESCE(c.depositPaid, r.depositPaid, 0) = 1))
-           ${HAS_PLAN ? "OR (l.type IN ('deposit', 'balance', 'full') AND c.id IS NOT NULL AND COALESCE(c.installmentsTarget, 0) > 0)" : ''}
-           OR (l.type = 'complement' AND COALESCE(c.complementPaid, r.complementPaid, 0) = 1${HAS_BASKET ? ' AND l.basketJson IS NULL' : ''})
+           OR (l.type = 'installment-deposit' AND (COALESCE(c.installmentsTarget, r.installmentsTarget, 0) > 0 OR COALESCE(c.balancePaid, r.balancePaid, 0) = 1 OR COALESCE(c.depositPaid, r.depositPaid, 0) = 1))
+           OR (l.type IN ('deposit', 'balance', 'full') AND c.id IS NOT NULL AND COALESCE(c.installmentsTarget, 0) > 0)
+           OR (l.type = 'complement' AND COALESCE(c.complementPaid, r.complementPaid, 0) = 1 AND l.basketJson IS NULL)
            OR (l.type = 'installment' AND EXISTS (
              SELECT 1 FROM reservation_installments i WHERE i.id = l.installmentId AND i.paid = 1
            ))
@@ -368,12 +362,10 @@ function buildModel(database) {
 
   // The links of an outside sale's document (`standalone:<id>`), newest first, and its open one (at most one, rule 40 of the outside-visit spec).
   function listForSale(saleRef) {
-    if (!HAS_SALE_REF) return [];
     return database.prepare(`SELECT ${SELECT_COLS} FROM payment_links WHERE saleRef = ? ORDER BY id DESC`).all(String(saleRef));
   }
 
   function findOpenForSale(saleRef) {
-    if (!HAS_SALE_REF) return undefined;
     return database.prepare(`SELECT ${SELECT_COLS} FROM payment_links WHERE saleRef = ? AND status = 'open' ORDER BY id DESC LIMIT 1`).get(String(saleRef));
   }
 
@@ -454,15 +446,13 @@ function buildModel(database) {
   // became), whose known validity is over, or whose pre-arrival link lapses at 00:00 Paris on the arrival day (rule 9). It needs a provider id to be deactivated. `stayMissing` tells the orphans.
   function listOwedDeactivations({ now = new Date() } = {}) {
     const nowMs = now.getTime();
-    const hasNumber = database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'reservationNumber');
-    const hasWithdrawnAt = database.prepare('PRAGMA table_info(payment_links)').all().some((c) => c.name === 'withdrawnAt');
     // A link of an outside sale bills a document: its empty stay is no orphan (pricing-components rule 86).
-    const ofSale = HAS_SALE_REF ? 'l.saleRef IS NOT NULL' : '0';
+    const ofSale = 'l.saleRef IS NOT NULL';
     return database.prepare(`
-      SELECT l.id, l.reservationId, ${HAS_SALE_REF ? 'l.saleRef' : 'NULL'} AS saleRef, l.type, l.provider, l.providerLinkId, l.amountCents, l.status, l.cancelReason,
-             l.remoteCancelPendingAt, l.expiresAt, l.createdAt, ${hasWithdrawnAt ? 'l.withdrawnAt' : 'NULL'} AS withdrawnAt,
-             ${hasNumber ? 'r.reservationNumber' : 'NULL'} AS reservationNumber, r.devisNumber, r.convertedReservationId,
-             c.id AS convertedStayId, ${hasNumber ? 'c.reservationNumber' : 'NULL'} AS convertedNumber,
+      SELECT l.id, l.reservationId, l.saleRef, l.type, l.provider, l.providerLinkId, l.amountCents, l.status, l.cancelReason,
+             l.remoteCancelPendingAt, l.expiresAt, l.createdAt, l.withdrawnAt,
+             r.reservationNumber, r.devisNumber, r.convertedReservationId,
+             c.id AS convertedStayId, c.reservationNumber AS convertedNumber,
              (r.id IS NULL AND NOT (${ofSale})) AS stayMissing, r.kind AS stayKind,
              (CASE WHEN c.id IS NOT NULL AND c.kind IN ('cancelled', 'superseded') THEN c.kind ELSE r.kind END) AS endedKind,
              (r.kind IN ('cancelled', 'superseded') OR c.kind IN ('cancelled', 'superseded')) AS stayEnded

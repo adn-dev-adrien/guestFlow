@@ -13,7 +13,6 @@ function createEquipmentHandouts(db) {
   };
 
   function list({ from, to }) {
-    if (!columns('resources').has('equipmentArticleRef')) return [];
     const out = [];
     const optionOf = (ref) => { const match = OPTION_REF.exec(String(ref || '')); return match ? Number(match[1]) : null; };
     const hosted = db.prepare(`
@@ -32,28 +31,25 @@ function createEquipmentHandouts(db) {
         if (optionId && units > 0 && session.date >= from && session.date <= to) out.push({ date: session.date, units, optionId, reservationId: Number(row.reservationId) });
       }
     }
-    const bookings = columns('resource_bookings');
-    if (bookings.size > 0) {
-      const outside = db.prepare(`
-        SELECT rb.date AS date, rb.people AS people, res.equipmentArticleRef AS ref
-          FROM resource_bookings rb
-          JOIN read_resources res ON res.id = rb.resourceId
-         WHERE rb.reservationId IS NULL AND rb.people > 0 AND rb.date >= ? AND rb.date <= ?
-           AND res.equipmentArticleRef LIKE 'option:%' ${bookings.has('noShowAt') ? 'AND rb.noShowAt IS NULL' : ''}
-      `).all(from, to);
-      for (const row of outside) {
-        const optionId = optionOf(row.ref);
-        if (optionId) out.push({ date: row.date, units: Math.floor(Number(row.people)), optionId, reservationId: null });
-      }
+    const outside = db.prepare(`
+      SELECT rb.date AS date, rb.people AS people, res.equipmentArticleRef AS ref
+        FROM resource_bookings rb
+        JOIN read_resources res ON res.id = rb.resourceId
+       WHERE rb.reservationId IS NULL AND rb.people > 0 AND rb.date >= ? AND rb.date <= ?
+         AND res.equipmentArticleRef LIKE 'option:%' AND rb.noShowAt IS NULL
+    `).all(from, to);
+    for (const row of outside) {
+      const optionId = optionOf(row.ref);
+      if (optionId) out.push({ date: row.date, units: Math.floor(Number(row.people)), optionId, reservationId: null });
     }
     // Rule 19 — a unit of the equipment article sold alone on a visit (a line of the visit's sale, the equipment line the people already cover left out) is handed out on the visit's date.
-    if (bookings.has('saleRef') && columns('standalone_sale_lines').size > 0) {
+    if (columns('standalone_sale_lines').size > 0) {
       const sold = db.prepare(`
         SELECT rb.date AS date, l.articleRef AS ref, l.quantity AS quantity
           FROM resource_bookings rb
           JOIN standalone_sales s ON 'standalone:' || s.id = rb.saleRef
           JOIN standalone_sale_lines l ON l.saleId = s.id
-         WHERE rb.reservationId IS NULL AND rb.date >= ? AND rb.date <= ? ${bookings.has('noShowAt') ? 'AND rb.noShowAt IS NULL' : ''}
+         WHERE rb.reservationId IS NULL AND rb.date >= ? AND rb.date <= ? AND rb.noShowAt IS NULL
            AND s.status <> 'cancelled' AND s.cancelledAt IS NULL AND l.cancelledAt IS NULL
            AND (l.fulfilmentRef IS NULL OR l.fulfilmentRef NOT LIKE '%:equipment')
            AND l.articleRef IN (SELECT DISTINCT equipmentArticleRef FROM read_resources WHERE equipmentArticleRef LIKE 'option:%')

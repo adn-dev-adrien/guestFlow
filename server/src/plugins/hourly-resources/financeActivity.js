@@ -52,10 +52,6 @@ const minutesOf = (slot) => {
 };
 
 function createFinanceActivity({ db, occupancy, vatRateFor }) {
-  const hasTable = (name) => {
-    try { return db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name) != null; } catch { return false; }
-  };
-
   // Rule 16 — what one outside session put in the books: its payments (day, books / caisse / voucher), its refunds, what it still owes.
   function moneyOf(row, resourceName) {
     const payments = [];
@@ -147,9 +143,7 @@ function createFinanceActivity({ db, occupancy, vatRateFor }) {
     const openDays = parseJson(resource.openDays).map(Number);
     const open = openDays.length ? openDays : [0, 1, 2, 3, 4, 5, 6];
     const closedDays = parseJson(resource.closedDays).map(String);
-    const closures = hasTable('establishment_closures')
-      ? db.prepare('SELECT startDate, endDate FROM read_establishment_closures WHERE propertyId IS NULL AND endDate >= ? AND startDate <= ?').all(from, to)
-      : [];
+    const closures = db.prepare('SELECT startDate, endDate FROM read_establishment_closures WHERE propertyId IS NULL AND endDate >= ? AND startDate <= ?').all(from, to);
     const perDay = Math.max(0, toMinutes(resource.closeTime || '23:59') - toMinutes(resource.openTime || '00:00')) * Math.max(1, Number(resource.quantity) || 1);
     let minutes = 0;
     let day = from;
@@ -206,7 +200,6 @@ function createFinanceActivity({ db, occupancy, vatRateFor }) {
   }
 
   return function financeActivity(window) {
-    if (!hasTable('resource_bookings') || !hasTable('resources')) return [];
     const resources = db.prepare("SELECT * FROM read_resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1 ORDER BY name, id").all();
     return resources.map((resource, index) => cardOf(resource, index, window));
   };

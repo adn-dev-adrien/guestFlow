@@ -22,9 +22,8 @@ function seedWalDatabase(dir) {
   const dbFile = path.join(dir, 'guestflow.db');
   const db = new Database(dbFile);
   db.pragma('journal_mode = WAL');
-  // legacy schema: a throwaway file database; only the WAL content matters, not the GuestFlow tables
-  db.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY, name TEXT)');
-  const insert = db.prepare('INSERT INTO reservations (name) VALUES (?)');
+  db.exec('CREATE TABLE wal_rows (id INTEGER PRIMARY KEY, name TEXT)');
+  const insert = db.prepare('INSERT INTO wal_rows (name) VALUES (?)');
   for (let i = 0; i < 25; i += 1) insert.run(`client ${i}`);
   return { db, dbFile };
 }
@@ -36,7 +35,7 @@ test('the pre-update backup captures transactions still living in the WAL', () =
 
   return createPreUpdateBackup({ backupsDir, targetVersion: '1.1.0', database: db }).then((dest) => {
     const restored = new Database(dest, { readonly: true });
-    assert.equal(restored.prepare('SELECT COUNT(*) AS n FROM reservations').get().n, 25);
+    assert.equal(restored.prepare('SELECT COUNT(*) AS n FROM wal_rows').get().n, 25);
     restored.close();
 
     // The naive alternative, side by side: a copy of the main file alone, taken at the same instant.
@@ -45,8 +44,8 @@ test('the pre-update backup captures transactions still living in the WAL', () =
       const naive = path.join(dir, 'naive-copy.db');
       fs.copyFileSync(dbFile, naive);
       const copied = new Database(naive, { readonly: true });
-      const rows = copied.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'reservations'").get().n;
-      const count = rows ? copied.prepare('SELECT COUNT(*) AS n FROM reservations').get().n : 0;
+      const rows = copied.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'wal_rows'").get().n;
+      const count = rows ? copied.prepare('SELECT COUNT(*) AS n FROM wal_rows').get().n : 0;
       copied.close();
       assert.ok(count < 25, `a plain cp misses WAL-resident rows (saw ${count}/25)`);
     }

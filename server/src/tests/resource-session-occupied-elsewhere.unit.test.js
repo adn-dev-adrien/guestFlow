@@ -5,7 +5,6 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { firstSessionConflict, conflictError, sessionKey } = require('../domains/catalogue/utils/resourceSessionConflicts');
 const { buildModel } = require('../domains/catalogue/models/resourceOtherUsesModel');
@@ -71,11 +70,7 @@ test('a session already stored unchanged is not re-judged: an old overlap never 
 });
 
 test('without the plugin tables the check is the stay-only one', () => {
-  // legacy schema: the subject is a database that lacks the plugin's tables.
-  const db = new Database(':memory:');
-  db.exec(`CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT);
-           CREATE TABLE resources (id INTEGER PRIMARY KEY, quantity INTEGER);
-           CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, quantity INTEGER);`);
+  const db = testDb(); // core tables only: the plugin's tables are absent
   const model = buildModel(db);
   assert.deepEqual(model.occupiedOn({ resourceId: BATH, date: '2026-11-07' }), []);
   assert.equal(model.turnoverOf(BATH), 0);

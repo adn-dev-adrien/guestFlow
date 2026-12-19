@@ -3,8 +3,6 @@ const assert = require('node:assert/strict');
 
 const laundryModel = require('../laundryModel');
 const { testDb, property, client, reservation } = require('../../../tests/testDb');
-const { shimReadViews } = require('../../../tests/readViewsFixture');
-const { dropReadViews } = require('../../../db/readViews');
 
 // In-memory DB tests for the bed-linen aggregation (specs/linen/weekly-bed-linen-tracking.md §3.1–3.3).
 
@@ -512,26 +510,6 @@ test('dropOffForWindow: a PAST reservation that pre-dates the property default s
 
   const model = laundryModel.buildModel(db);
   assert.deepEqual(model.dropOffForWindow('2026-05-26', '2026-06-02'), { singleBeds: 0, doubleBeds: 0, babyBeds: 0 });
-});
-
-test('dropOffForWindow: schema without displayToClient falls back to explicit-row-only', () => {
-  // specs/linen/laundry-counts-explicit-option-only.md §3.1 rule 5 — a partially-migrated DB reads every
-  // option as visible, so the property default never conjures a contract. No crash either.
-  const db = makeDb();
-  dropReadViews(db);
-  db.exec('ALTER TABLE options DROP COLUMN displayToClient');
-  shimReadViews(db);
-  const opt = db.prepare('INSERT INTO options (title, countsAsBedLinen) VALUES (?, 1)').run('Linge de lit').lastInsertRowid;
-  const r = makeReservation(db, {
-    propertyId: 10, startDate: '2026-05-30', endDate: '2026-06-02', singleBeds: 3, doubleBeds: 2,
-  });
-  makePropertyOptionDefault(db, 10, Number(opt));
-
-  const model = laundryModel.buildModel(db);
-  assert.deepEqual(model.dropOffForWindow('2026-05-26', '2026-06-02'), { singleBeds: 0, doubleBeds: 0, babyBeds: 0 });
-  linkOption(db, r, Number(opt));
-  const model2 = laundryModel.buildModel(db);
-  assert.deepEqual(model2.dropOffForWindow('2026-05-26', '2026-06-02'), { singleBeds: 3, doubleBeds: 2, babyBeds: 0 });
 });
 
 test('dropOffForWindow: devis-stage reservation excluded even when the property has a default', () => {

@@ -18,8 +18,6 @@ const frShort = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const RECEIVED_BY_BANK = ['transfer', 'cheque'];
 
 function buildModel(database) {
-  const hasTable = (name) => Boolean(database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
-
   const payoutDueDaysOf = (() => {
     const cache = new Map();
     return (platform) => {
@@ -31,14 +29,8 @@ function buildModel(database) {
     };
   })();
 
-  const columnsOf = (table) => new Set(database.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name));
-  // A database without the stay columns these reads need (a bare schema) has nothing to expect.
-  const hasColumns = (table, names) => { const have = columnsOf(table); return names.every((n) => have.has(n)); };
-  const STAY_COLUMNS = ['kind', 'cancelledAt', 'platform', 'endDate', 'balanceAmount', 'balancePaid', 'balancePaidDate', 'platformPayoutAmount', 'platformCommissionAmount', 'installmentsTarget', 'installmentsPaidAmount'];
-
   // Rule 23 — an unpaid instalment of a direct plan, on its due date; a paid one, on the day it was received.
   function installmentItems({ recent, since }) {
-    if (!hasTable('reservation_installments') || !hasColumns('reservations', STAY_COLUMNS)) return [];
     const rows = database.prepare(`
       SELECT i.id, i.reservationId, i.number, i.amountCents, i.dueDate, i.paid, i.paidDate, i.paidMethod,
              r.depositPaid, r.depositPaidCash, r.depositAmount,
@@ -59,7 +51,6 @@ function buildModel(database) {
 
   // Rule 23 — a platform's payout once the guest has left: its derived due date (payout delay after the departure).
   function payoutItems({ recent, since, today }) {
-    if (!hasColumns('reservations', STAY_COLUMNS)) return [];
     const rows = database.prepare(`
       SELECT r.* FROM read_reservations r
        WHERE COALESCE(r.kind, 'reservation') = 'reservation' AND r.cancelledAt IS NULL

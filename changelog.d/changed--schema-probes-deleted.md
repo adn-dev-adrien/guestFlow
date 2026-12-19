@@ -1,0 +1,1 @@
+- Schema probes deleted from production code: 200 of the 257 `PRAGMA table_info` / `sqlite_master` checks that only served hand-built test tables are gone (57 remain: dynamic table names, plugin-owned tables, boot-order and legacy-column cases); the last shared test fixtures run on the real schema.

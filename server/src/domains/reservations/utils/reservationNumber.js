@@ -38,12 +38,9 @@ function nextNumberForPrefix(db, prefix) {
     if (!/^\d+$/.test(counter)) continue;
     max = Math.max(max, parseInt(counter, 10));
   }
-  // Rule 18 — a number retired by a deleted stay is never handed out again: numbers may have gaps, not repeats. A minimal test schema
-  // without the table has nothing retired.
-  try {
-    const retired = reservationNumberModel.findReservationNumberRetiredByPrefix(db, prefix);
-    if (retired) max = Math.max(max, Number(retired.lastIncrement));
-  } catch { /* no retired-numbers table */ }
+  // Rule 18 — a number retired by a deleted stay is never handed out again: numbers may have gaps, not repeats.
+  const retired = reservationNumberModel.findReservationNumberRetiredByPrefix(db, prefix);
+  if (retired) max = Math.max(max, Number(retired.lastIncrement));
   return `${prefix}${String(max + 1).padStart(3, '0')}`;
 }
 
@@ -53,15 +50,10 @@ function generateReservationNumber(db, { now } = {}) {
   return nextNumberForPrefix(db, monthPrefix(now || new Date()));
 }
 
-// Assign a generated number to a kind='reservation' row that lacks one. No-op when the column is
-// absent (minimal test schemas), the row is a devis, or it already has a number. The single helper
+// Assign a generated number to a kind='reservation' row that lacks one. No-op when the row is a devis, or it already has a number. The single helper
 // every "side" insert path (iCal import, devis→reservation conversion) calls so EVERY reservation
 // ends up numbered — not just those created through the main form. Returns true if it assigned one.
 function assignReservationNumberIfMissing(db, reservationId) {
-  let hasCol;
-  try { hasCol = reservationNumberModel.pragmaTableInfo(db).some((c) => c.name === 'reservationNumber'); }
-  catch { return false; }
-  if (!hasCol) return false;
   const row = reservationNumberModel.findReservationsById(db, reservationId);
   if (!row || row.kind !== 'reservation' || row.reservationNumber) return false;
   reservationNumberModel.updateReservationsReservationNumber(db, generateReservationNumber(db), reservationId);

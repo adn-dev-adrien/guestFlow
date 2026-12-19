@@ -5,6 +5,7 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..');
 const PORT = Number(process.env.E2E_REMOVAL_PORT || 4400);
 const WORK = process.env.REMOVAL_WORK;
+const HEALTH = { 'x-guestflow-health': 'e2e-health-secret' };
 const CONTROL = `http://127.0.0.1:${PORT + 1}`;
 const Database = require(path.join(ROOT, 'server', 'node_modules', 'better-sqlite3'));
 
@@ -38,7 +39,7 @@ const control = {
 async function waitForRestart(request, before) {
   for (let i = 0; i < 240; i += 1) {
     try {
-      const v = await (await request.get('/api/version', { timeout: 2000 })).json();
+      const v = await (await request.get('/api/version', { timeout: 2000, headers: HEALTH })).json();
       if (v.startedAt && v.startedAt !== before) return;
     } catch { /* restarting */ }
     await new Promise((r) => setTimeout(r, 250));
@@ -47,7 +48,7 @@ async function waitForRestart(request, before) {
 }
 
 async function restart(request) {
-  const before = (await (await request.get('/api/version')).json()).startedAt;
+  const before = (await (await request.get('/api/version', { headers: HEALTH })).json()).startedAt;
   await control.restart(request);
   await waitForRestart(request, before);
 }

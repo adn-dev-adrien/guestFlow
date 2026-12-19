@@ -15,7 +15,6 @@ test.after(() => refreshDirectChannels({ prepare: () => { throw new Error('reset
 
 test('rule 42 — commission equal to the solde: nothing late on the finance page', () => {
   const ctx = freshDb();
-  ctx.db.exec('CREATE TABLE platforms (id INTEGER PRIMARY KEY, name TEXT, countsAsDirect INTEGER DEFAULT 0, payoutDueDays INTEGER)');
   ctx.db.prepare("INSERT INTO platforms (name, countsAsDirect) VALUES ('GitesDeFrance', 0)").run();
   refreshDirectChannels(ctx.db);
   insert(ctx.db, {

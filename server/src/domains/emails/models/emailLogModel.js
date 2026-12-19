@@ -52,19 +52,17 @@ const CURRENT_ROW_SQL = (log) => `date(max(r.startDate, COALESCE(date(${log}.sen
 function buildModel(database) {
   // The own channels, read at query time (specs/plugins/plugins-phase-p-productisation.md rule 19).
   registerDirectChannelSql(database);
-  const HAS_SALE_REF = database.prepare('PRAGMA table_info(email_log)').all().some((c) => c.name === 'saleRef');
-  const HAS_OUTSIDE = database.prepare('PRAGMA table_info(email_log)').all().some((c) => c.name === 'kind');
-  const OUTSIDE_SQL = HAS_OUTSIDE ? `, ${OUTSIDE_COLUMNS.join(', ')}` : '';
-  const SELECT_COLS = `id, templateId, reservationId, sentAt, status, channel, errorMessage, renderedSubject, renderedBody, recipientEmail, occurrenceKey${HAS_SALE_REF ? ', saleRef' : ''}${OUTSIDE_SQL}`;
+  const OUTSIDE_SQL = `, ${OUTSIDE_COLUMNS.join(', ')}`;
+  const SELECT_COLS = `id, templateId, reservationId, sentAt, status, channel, errorMessage, renderedSubject, renderedBody, recipientEmail, occurrenceKey, saleRef${OUTSIDE_SQL}`;
 
   // Resolve "today" to a UTC ISO date (matches SQLite's date('now')); injectable for tests.
   const resolveToday = (today) => (today ? String(today) : localTodayIso());
 
   const insertStmt = database.prepare(`
     INSERT INTO email_log
-      (templateId, reservationId, sentAt, status, channel, errorMessage, renderedSubject, renderedBody, recipientEmail, occurrenceKey${HAS_SALE_REF ? ', saleRef' : ''}${OUTSIDE_SQL})
+      (templateId, reservationId, sentAt, status, channel, errorMessage, renderedSubject, renderedBody, recipientEmail, occurrenceKey, saleRef${OUTSIDE_SQL})
     VALUES
-      (@templateId, @reservationId, datetime('now'), @status, @channel, @errorMessage, @renderedSubject, @renderedBody, @recipientEmail, @occurrenceKey${HAS_SALE_REF ? ', @saleRef' : ''}${HAS_OUTSIDE ? `, ${OUTSIDE_COLUMNS.map((c) => `@${c}`).join(', ')}` : ''})
+      (@templateId, @reservationId, datetime('now'), @status, @channel, @errorMessage, @renderedSubject, @renderedBody, @recipientEmail, @occurrenceKey, @saleRef, ${OUTSIDE_COLUMNS.map((c) => `@${c}`).join(', ')})
   `);
 
   // The cron + pending list both need to know "has this (template, reservation) pair already
@@ -88,13 +86,13 @@ function buildModel(database) {
 
   // specs/emails/outside-stay-email-log.md rule 4 — the newest row of one message (its `mailKey`), to tell a repeated failure from a new one.
   function latestForMailKey(mailKey) {
-    if (!HAS_OUTSIDE || !mailKey) return null;
+    if (!mailKey) return null;
     return database.prepare(`SELECT ${SELECT_COLS} FROM email_log WHERE mailKey = ? ORDER BY id DESC LIMIT 1`).get(String(mailKey)) || null;
   }
 
   // specs/emails/session-confirmation-warm-and-calendar.md rule 9 — how many times one message (its `mailKey`) already left: the calendar invitation's SEQUENCE.
   function sentCountForMailKey(mailKey) {
-    if (!HAS_OUTSIDE || !mailKey) return 0;
+    if (!mailKey) return 0;
     return Number(database.prepare("SELECT COUNT(*) AS n FROM email_log WHERE mailKey = ? AND status = 'sent'").get(String(mailKey)).n);
   }
 
@@ -114,8 +112,8 @@ function buildModel(database) {
       renderedBody:    String(payload.renderedBody || ''),
       recipientEmail:  String(payload.recipientEmail || ''),
       occurrenceKey:   String(payload.occurrenceKey || ''),
-      ...(HAS_SALE_REF ? { saleRef: payload.saleRef == null ? null : String(payload.saleRef) } : {}),
-      ...(HAS_OUTSIDE ? Object.fromEntries(OUTSIDE_COLUMNS.map((c) => [c, payload[c] == null ? null : String(payload[c])])) : {}),
+      saleRef:         payload.saleRef == null ? null : String(payload.saleRef),
+      ...Object.fromEntries(OUTSIDE_COLUMNS.map((c) => [c, payload[c] == null ? null : String(payload[c])])),
     };
     const info = insertStmt.run(params);
     return database.prepare(`SELECT ${SELECT_COLS} FROM email_log WHERE id = ?`).get(info.lastInsertRowid);
@@ -347,9 +345,6 @@ function buildModel(database) {
   function withoutRemindersOnTakenDates(rows) {
     const reminder = database.prepare("SELECT id FROM email_templates WHERE stableKey = 'deposit_reminder'").get();
     if (!reminder || !rows.some((row) => Number(row.templateId) === Number(reminder.id))) return rows;
-    // A minimal schema (a unit suite's) without the stay kind or conversion holds no dates.
-    const columns = new Set(database.prepare('PRAGMA table_info(reservations)').all().map((c) => c.name));
-    if (!['kind', 'platform', 'propertyId', 'convertedReservationId'].every((name) => columns.has(name))) return rows;
     const { takenByOf } = require('../../reservations/utils/datesTaken');
     return rows.filter((row) => Number(row.templateId) !== Number(reminder.id) || !takenByOf(database, row.reservationId));
   }
@@ -359,21 +354,16 @@ function buildModel(database) {
   // specs/emails/outside-stay-email-log.md rule 15, the rows of no stay for 30 days after they were sent. The retention + today are bound, never interpolated.
   function history({ limit = 50, offset = 0, reservationId, templateId, status, today } = {}) {
     const day = resolveToday(today);
-    const outside = HAS_OUTSIDE
-      ? `OR (l.reservationId IS NULL AND (l.kind IS NOT NULL${HAS_SALE_REF ? ' OR l.saleRef IS NOT NULL' : ''}) AND date(l.sentAt, '+' || ? || ' days') >= date(?))`
-      : '';
+    const outside = "OR (l.reservationId IS NULL AND (l.kind IS NOT NULL OR l.saleRef IS NOT NULL) AND date(l.sentAt, '+' || ? || ' days') >= date(?))";
     // Window predicate first → its params lead the positional list.
     const where = [`((r.id IS NOT NULL AND ${CURRENT_ROW_SQL('l')}) ${outside})`];
-    const params = [STAY_RETENTION_DAYS, day, ...(HAS_OUTSIDE ? [OUTSIDE_STAY_RETENTION_DAYS, day] : [])];
+    const params = [STAY_RETENTION_DAYS, day, OUTSIDE_STAY_RETENTION_DAYS, day];
     if (reservationId != null) { where.push('l.reservationId = ?'); params.push(Number(reservationId)); }
     if (templateId    != null) { where.push('l.templateId    = ?'); params.push(Number(templateId)); }
     if (status        != null) { where.push('l.status        = ?'); params.push(String(status)); }
     const whereClause = `WHERE ${where.join(' AND ')}`;
-    const HAS_SALES = HAS_SALE_REF && Boolean(database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'standalone_sales'").get());
-    const saleJoin = HAS_SALES ? "LEFT JOIN standalone_sales s ON l.saleRef = 'standalone:' || s.id" : '';
-    const outsideColumns = HAS_OUTSIDE
-      ? `, l.kind, l.label, l.mailKey, l.ownerPluginId, l.clientLabel, l.placeLabel, l.ficheUrl${HAS_SALE_REF ? ', l.saleRef' : ''}${HAS_SALES ? ', s.customerName AS saleCustomerName, s.soldAt AS saleSoldAt' : ''}`
-      : '';
+    const saleJoin = "LEFT JOIN standalone_sales s ON l.saleRef = 'standalone:' || s.id";
+    const outsideColumns = ', l.kind, l.label, l.mailKey, l.ownerPluginId, l.clientLabel, l.placeLabel, l.ficheUrl, l.saleRef, s.customerName AS saleCustomerName, s.soldAt AS saleSoldAt';
 
     const total = database.prepare(`
       SELECT COUNT(*) AS n
@@ -413,18 +403,18 @@ function buildModel(database) {
     const day = resolveToday(today);
     const stays = database.prepare(`
       DELETE FROM email_log
-      WHERE ${HAS_SALE_REF ? 'email_log.saleRef IS NULL AND ' : ''}${HAS_OUTSIDE ? 'email_log.kind IS NULL AND ' : ''}NOT EXISTS (
+      WHERE email_log.saleRef IS NULL AND email_log.kind IS NULL AND NOT EXISTS (
         SELECT 1 FROM read_reservations r
         WHERE r.id = email_log.reservationId
           AND ${CURRENT_ROW_SQL('email_log')}
       )
     `).run(STAY_RETENTION_DAYS, day).changes;
     // Rule 15 — a row of no stay (a sale's link, a session, a voucher) is kept 30 days after it was sent, whatever the date of its sale.
-    const outside = HAS_OUTSIDE ? database.prepare(`
+    const outside = database.prepare(`
       DELETE FROM email_log
-      WHERE reservationId IS NULL AND (kind IS NOT NULL${HAS_SALE_REF ? ' OR saleRef IS NOT NULL' : ''})
+      WHERE reservationId IS NULL AND (kind IS NOT NULL OR saleRef IS NOT NULL)
         AND date(sentAt, '+' || ? || ' days') < date(?)
-    `).run(OUTSIDE_STAY_RETENTION_DAYS, day).changes : 0;
+    `).run(OUTSIDE_STAY_RETENTION_DAYS, day).changes;
     return stays + outside;
   }
 

@@ -269,8 +269,11 @@ These are the recommended options, taken under the owner's instruction to run th
 34. **Without a proxy secret, `/api/version` gives no plugin field at all** (added 2026-10-18, final
     code review). On a self-hosted install behind a reverse proxy on the same machine, every visitor
     reaches the process from loopback, so « from the machine itself » let anyone list the installed
-    plugins. Only the console asks `?plugin=`, always with the secret; the client and the restart
-    probe read `version` and `startedAt`, which stay public.
+    plugins. Only the console asks `?plugin=`, always with the secret.
+    > 2026-12-18 (security audit, low): an anonymous caller gets `{ version }` only. `env`, `commitSha`,
+    > `commitShaShort` and `startedAt` go to a signed-in session (the Plugins page's restart probe) or to
+    > a request carrying the secret header (the E2E restart probes send it); the update helper and the
+    > console's health check read the status code and `version` only.
 35. **Forwarded headers are believed only through a declared proxy** (added 2026-10-28, audit; a
     clarification of the existing behaviour, nothing changes in production). `trust proxy` is `false`
     unless `TRUST_PROXY_HOPS` is set to the number of trusted hops (Caddy in front: `1`). When

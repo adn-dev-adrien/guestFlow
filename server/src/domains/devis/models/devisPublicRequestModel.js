@@ -13,10 +13,8 @@ const { sqliteNow, devisChannelOf } = require('../utils/devisRowHelpers');
 const SITE_QUOTE_EXCLUDED = "AND l.templateId NOT IN (SELECT id FROM read_email_templates WHERE stableKey = 'site_quote')";
 
 function buildDevisPublicRequest(ctx) {
-  const { database, hasReservationColumn } = ctx;
+  const { database } = ctx;
   function retireStaleLinks(devisId) {
-    const exists = database.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'payment_links'").get();
-    if (!exists) return [];
     const { staleLinks } = require('../../finance/utils/ledgerLinks');
     const row = database.prepare("SELECT depositAmount, balanceAmount FROM read_reservations WHERE id = ? AND kind = 'devis'").get(devisId);
     const open = database.prepare("SELECT * FROM read_payment_links WHERE reservationId = ? AND status = 'open' ORDER BY id").all(devisId);
@@ -134,7 +132,7 @@ function buildDevisPublicRequest(ctx) {
         const notes = [String(existing.notes || '').trim(), text].filter(Boolean).join('\n\n');
         reservationWrites.updateReservationsNotes(database, notes, numId);
       }
-      if (wasSent && hasReservationColumn('publicUpdatedAfterSendAt')) {
+      if (wasSent) {
         reservationWrites.markDevisPublicUpdatedAfterSend(database, sqliteNow(), numId);
       }
       ctx.addHistoryEntry(numId, 'public_message', ctx.computeAuditChanges(before, ctx.snapshotFromDb(numId)));
@@ -145,7 +143,6 @@ function buildDevisPublicRequest(ctx) {
   // The operator opened the devis (GET /api/devis/:id): the first time is stamped, so the purge of
   // untouched website requests never deletes one somebody read (rule 10).
   function markOperatorSeen(id) {
-    if (!hasReservationColumn('operatorSeenAt')) return;
     reservationWrites.updateReservationsOperatorSeenAt(database, sqliteNow(), Number(id));
   }
 

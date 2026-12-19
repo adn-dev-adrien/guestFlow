@@ -72,7 +72,7 @@ function complementAdjustmentOf(reservation, arrivalDetail) {
 }
 
 function build(ctx) {
-  const { HAS_RCO_LINE_ID, HAS_RCO_QUANTITY, HAS_RCO_SAS_LINE_KEY, OPTION_DISPLAY_TO_CLIENT_SELECT, customLineFacts, database, sessionPlacementsOf } = ctx;
+  const { customLineFacts, database, sessionPlacementsOf } = ctx;
 
   return {
     getByIdWithDetails(id) {
@@ -109,7 +109,7 @@ function build(ctx) {
       // (auto-options use a separate `autoOptionsInComplement` channel — spec §3.1).
       reservation.options = database.prepare(`
         SELECT ro.*, o.title, o.description, o.priceType as currentPriceType, o.price as currentUnitPrice,
-          o.autoOptionType as autoOptionType, ${OPTION_DISPLAY_TO_CLIENT_SELECT},
+          o.autoOptionType as autoOptionType, o.displayToClient as displayToClient,
           COALESCE(o.showsPlanningCard, 0) as lineIsCard, COALESCE(o.isCancellationInsurance, 0) as lineIsInsurance,
           COALESCE(
             NULLIF(ro.totalPrice, 0),
@@ -140,16 +140,16 @@ function build(ctx) {
 
       const customOptions = database.prepare(`
         SELECT rco.id as customOptionId, rco.description as title, rco.description,
-          ${HAS_RCO_QUANTITY ? 'MAX(COALESCE(rco.quantity, 1), 1)' : '1'} as quantity,
-          ${HAS_RCO_QUANTITY ? 'ROUND(rco.amount / MAX(COALESCE(rco.quantity, 1), 1), 2)' : 'rco.amount'} as unitPrice,
-          ${HAS_RCO_QUANTITY ? 'MAX(COALESCE(rco.quantity, 1), 1)' : '1'} as billedUnits, 'per_stay' as priceType,
+          MAX(COALESCE(rco.quantity, 1), 1) as quantity,
+          ROUND(rco.amount / MAX(COALESCE(rco.quantity, 1), 1), 2) as unitPrice,
+          MAX(COALESCE(rco.quantity, 1), 1) as billedUnits, 'per_stay' as priceType,
           CASE WHEN COALESCE(rco.offered, 0) = 1 THEN 0 ELSE rco.amount END as totalPrice,
           rco.amount as originalTotalPrice,
           COALESCE(rco.offered, 0) as offered,
           COALESCE(rco.inComplement, 0) as inComplement,
           COALESCE(rco.sasArrivalOrigin, 0) as sasArrivalOrigin,
-          ${HAS_RCO_SAS_LINE_KEY ? 'rco.sasLineKey' : 'NULL'} as sasLineKey,
-          ${HAS_RCO_LINE_ID ? 'rco.lineId' : 'NULL'} as lineId,
+          rco.sasLineKey as sasLineKey,
+          rco.lineId as lineId,
           rco.acompteContribTtc as acompteContribTtc,
           rco.soldeContribTtc as soldeContribTtc,${customLineFacts()}
           1 as isCustom

@@ -2,10 +2,6 @@
  * SQL moved out of server/src/domains/reservations/utils/datesTaken.js (specs/tech/architecture-boundaries.md rule 6): one function per statement, same text.
  */
 
-function pragmaTableInfo(db) {
-  return db.prepare('PRAGMA table_info(reservations)').all();
-}
-
 function listReservationsByKindAndPropertyId(db, columns, ph1, value, addIsoDays, addIsoDays2, ...excluded) {
   return db.prepare(`
     SELECT ${columns} FROM reservations
@@ -23,9 +19,9 @@ function findReservationsById(db, id) {
   return db.prepare('SELECT id, kind, convertedReservationId, propertyId, startDate, endDate FROM reservations WHERE id = ?').get(id);
 }
 
-function prepareStayWithClientQuery(db, ph0) {
+function prepareStayWithClientQuery(db) {
   return db.prepare(`
-    SELECT r.id, ${ph0}, r.startDate, r.endDate,
+    SELECT r.id, r.reservationNumber, r.startDate, r.endDate,
            c.firstName, c.lastName
       FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId WHERE r.id = ?
   `);
@@ -36,7 +32,6 @@ function findStayPlacementById(db, id) {
 }
 
 module.exports = {
-  pragmaTableInfo,
   listReservationsByKindAndPropertyId,
   prepareSelectReservationsById,
   findReservationsById,

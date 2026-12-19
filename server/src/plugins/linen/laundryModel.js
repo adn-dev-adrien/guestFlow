@@ -23,12 +23,8 @@ function buildModel(database) {
   // it. INTERNAL options (`displayToClient = 0`) are the exception: `reservationsModel.insertOptions`
   // and the iCal import both refuse to persist them (specs/linen/laundry-bath-mat.md §3 rule 11), so the
   // property default is their only possible source. The predicate below is spliced into source 2 of
-  // each UNION; on a schema without the column every option reads as visible → explicit-row-only.
-  const HAS_DISPLAY_TO_CLIENT = (() => {
-    try { return database.prepare('PRAGMA table_info(options)').all().some((c) => c.name === 'displayToClient'); }
-    catch { return false; }
-  })();
-  const INTERNAL_ONLY = HAS_DISPLAY_TO_CLIENT ? 'AND o.displayToClient = 0' : 'AND 1 = 0';
+  // each UNION.
+  const INTERNAL_ONLY = 'AND o.displayToClient = 0';
 
   // Sum singleBeds / doubleBeds / babyBeds across reservations that:
   //   - have kind = 'reservation' (devis excluded — matches every other aggregation in the app)
@@ -114,12 +110,8 @@ function buildModel(database) {
   //
   // 2026-11-03 — the people served replace the whole party when the operator typed a number
   // (specs/options/non-card-option-served-persons.md rule 6): `servedSum` is Σ served × quantity.
-  const HAS_CARD_PERSONS = (() => {
-    try { return database.prepare('PRAGMA table_info(reservation_options)').all().some((c) => c.name === 'cardPersons'); }
-    catch { return false; }
-  })();
   const partyExpr = (alias) => `(COALESCE(${alias}.adults, 0) + COALESCE(${alias}.teens, 0) + COALESCE(${alias}.children, 0))`;
-  const servedExpr = HAS_CARD_PERSONS ? `COALESCE(ro.cardPersons, ${partyExpr('resv')})` : partyExpr('resv');
+  const servedExpr = `COALESCE(ro.cardPersons, ${partyExpr('resv')})`;
   const sumBathroomStmt = database.prepare(`
     SELECT
       COALESCE(SUM(ROUND(sub.servedSum * sub.largePerPerson)), 0) AS largeTowels,
@@ -174,16 +166,7 @@ function buildModel(database) {
   // NOT EXISTS pattern as the bathroom path; the per-reservation value is the property quantity from
   // `property_option_bath_mats` (LEFT JOIN → 0 when the property has no quantity). MAX(quantity) per
   // reservation collapses the (theoretical) multi-option case before summing across reservations.
-  // Guarded: a schema without the column/table degrades to a zero result instead of throwing.
-  const HAS_BATH_MAT_COL = (() => {
-    try { return database.prepare('PRAGMA table_info(options)').all().some((c) => c.name === 'countsAsBathMat'); }
-    catch { return false; }
-  })();
-  const HAS_BATH_MAT_TABLE = (() => {
-    try { database.prepare('SELECT 1 FROM read_property_option_bath_mats LIMIT 1').get(); return true; }
-    catch { return false; }
-  })();
-  const sumBathMatStmt = (HAS_BATH_MAT_COL && HAS_BATH_MAT_TABLE) ? database.prepare(`
+  const sumBathMatStmt = database.prepare(`
     SELECT COALESCE(SUM(sub.quantity), 0) AS bathMats
     FROM read_reservations r
     JOIN (
@@ -219,27 +202,21 @@ function buildModel(database) {
     WHERE r.kind = 'reservation'
       AND r.endDate > ?
       AND r.endDate <= ?
-  `) : null;
+  `);
 
   // specs/linen/laundry-counts-explicit-option-only.md §3.2 rule 7 — now that the ticked option is the
   // only signal, a stay that carries it but has no quantity yet would contribute a silent zero.
   // List those so the card can admit its figure is short instead of under-reporting quietly. Only
   // the EXPLICIT source matters here: an internal option counted through the property default has
   // no operator-facing quantity to fill in. The `properties` / `clients` joins are pure label
-  // enrichment, so a minimal schema missing either table drops that join instead of the feature.
-  const hasTable = (name) => {
-    try { database.prepare(`SELECT 1 FROM ${name} LIMIT 1`).get(); return true; }
-    catch { return false; }
-  };
-  const HAS_PROPERTIES = hasTable('properties');
-  const HAS_CLIENTS = hasTable('clients');
+  // enrichment.
   const incompleteBedConfigStmt = database.prepare(`
     SELECT r.id, r.endDate,
-      ${HAS_PROPERTIES ? 'p.name AS propertyName' : "'' AS propertyName"},
-      ${HAS_CLIENTS ? 'c.firstName, c.lastName' : "'' AS firstName, '' AS lastName"}
+      p.name AS propertyName,
+      c.firstName, c.lastName
     FROM read_reservations r
-    ${HAS_PROPERTIES ? 'LEFT JOIN read_properties p ON p.id = r.propertyId' : ''}
-    ${HAS_CLIENTS ? 'LEFT JOIN read_clients c ON c.id = r.clientId' : ''}
+    LEFT JOIN read_properties p ON p.id = r.propertyId
+    LEFT JOIN read_clients c ON c.id = r.clientId
     WHERE r.kind = 'reservation'
       AND r.endDate > ?
       AND r.endDate <= ?
@@ -323,11 +300,9 @@ function buildModel(database) {
      * Sum the bath-mat demand for reservations whose endDate is in
      * `(startExclusiveIso, endInclusiveIso]` and that have an active "Tapis de bain" option
      * (explicit selection OR property default). Per-reservation contribution = the reservation's
-     * property bath-mat quantity (flat per stay). Returns `{ bathMats }`, zero when the feature's
-     * column/table is absent (minimal schemas) — see `sumBathMatStmt`.
+     * property bath-mat quantity (flat per stay). Returns `{ bathMats }`.
      */
     dropOffBathMatForWindow(startExclusiveIso, endInclusiveIso) {
-      if (!sumBathMatStmt) return { bathMats: 0 };
       const row = sumBathMatStmt.get(String(startExclusiveIso), String(endInclusiveIso));
       return { bathMats: Number(row.bathMats) || 0 };
     },

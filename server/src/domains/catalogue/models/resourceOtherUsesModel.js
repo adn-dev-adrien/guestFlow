@@ -40,13 +40,11 @@ function buildModel(database, { holds = liveHolds, now = () => new Date() } = {}
           .filter((b) => !excluded.has(Number(b.reservationId || 0)))
           .forEach((b) => out.push({ start: b.startTime, end: b.endTime }));
       }
-      if (hasColumn('reservation_resources', 'sessions')) {
-        require('../ports/reservations').listSessionsOfStaysUsingResource(database, resourceId)
-          .filter((row) => !excluded.has(Number(row.reservationId)))
-          .forEach((row) => parseSessions(row.sessions)
-            .filter((s) => String(s.date).slice(0, 10) === String(date))
-            .forEach((s) => out.push({ start: s.start, end: s.end })));
-      }
+      require('../ports/reservations').listSessionsOfStaysUsingResource(database, resourceId)
+        .filter((row) => !excluded.has(Number(row.reservationId)))
+        .forEach((row) => parseSessions(row.sessions)
+          .filter((s) => String(s.date).slice(0, 10) === String(date))
+          .forEach((s) => out.push({ start: s.start, end: s.end })));
       // The hourly-resources plugin's own holds (a site visitor or a « Mon bain » recipient paying): no plugin declares them
       // through `resourceHolds`, so the fiche save reads them where they live (gift-voucher-campaigns rule 29, « including the fiche save »).
       if (hasTable('resource_booking_holds')) {
@@ -63,14 +61,12 @@ function buildModel(database, { holds = liveHolds, now = () => new Date() } = {}
     },
 
     turnoverOf(resourceId) {
-      if (!hasColumn('resources', 'turnoverMinutes')) return 0;
       const row = database.prepare('SELECT turnoverMinutes FROM resources WHERE id = ?').get(Number(resourceId));
       return Number(row && row.turnoverMinutes) || 0;
     },
 
     // The planning settings a new session of a scheduled hourly resource is judged on (utils/sessionPlacement.js); null for any other resource.
     placementSettings(resourceId) {
-      if (!hasColumn('resources', 'showsPlanningCard')) return null;
       const row = database.prepare("SELECT openTime, closeTime, slotDuration, minimumUsageMinutes, turnoverMinutes, showsPlanningCard FROM resources WHERE id = ? AND priceType = 'per_hour'")
         .get(Number(resourceId));
       return row && Number(row.showsPlanningCard) === 1 ? row : null;
@@ -78,7 +74,7 @@ function buildModel(database, { holds = liveHolds, now = () => new Date() } = {}
 
     // The sessions this stay already has on the resource, as stored — those of every line that sold it (rule 85).
     storedSessions({ reservationId, resourceId }) {
-      if (!reservationId || !hasColumn('reservation_resources', 'sessions')) return [];
+      if (!reservationId) return [];
       return require('../ports/reservations').listStoredSessionsOfStay(database, reservationId, resourceId)
         .flatMap((row) => parseSessions(row.sessions));
     },

@@ -39,9 +39,8 @@ test('an unknown platform and an empty name get the default', () => {
 
 test('a missing table or column gets the default', () => {
   assert.equal(readPayoutDueDaysIn(new Database(':memory:'), 'Booking'), DEFAULT_PAYOUT_DUE_DAYS);
-  const noColumn = new Database(':memory:');
-  // legacy schema: the subject is a platforms table without the payoutDueDays column
-  noColumn.exec('CREATE TABLE platforms (id INTEGER PRIMARY KEY, name TEXT)');
+  const noColumn = testDb();
+  noColumn.exec('ALTER TABLE platforms DROP COLUMN payoutDueDays');
   assert.equal(readPayoutDueDaysIn(noColumn, 'Booking'), DEFAULT_PAYOUT_DUE_DAYS);
 });
 

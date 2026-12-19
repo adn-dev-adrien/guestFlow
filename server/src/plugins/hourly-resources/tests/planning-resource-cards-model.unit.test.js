@@ -6,7 +6,7 @@ const { testDb, property, client, reservation, insertRow } = require('../../../t
 
 // specs/resources/resource-hourly-scheduling.md §3.4 — one planning card per session of a showsPlanningCard resource.
 function makeDb() {
-  const db = testDb();
+  const db = testDb({ plugins: ['hourly-resources'] });
   insertRow(db, 'resources', { id: 1, name: 'Bain nordique', showsPlanningCard: 1 });
   const clientId = client(db, { id: 1, firstName: 'Jean', lastName: 'Dupont' });
   const propertyId = property(db, { id: 1, name: 'Gîte' });

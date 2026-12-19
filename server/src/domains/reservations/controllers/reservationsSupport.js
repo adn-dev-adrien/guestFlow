@@ -129,7 +129,7 @@ function storedAccommodationPreArrivalOf(row) {
   let taxOnArrival = Number(row.touristTaxInComplement || 0) === 1;
   try {
     const { taxOnArrivalSql } = require('../../pricing/utils/touristTaxFreeze');
-    const hit = reservationsControllerModel.findReservationsOnArrivalById(db, taxOnArrivalSql(db), Number(row.id));
+    const hit = reservationsControllerModel.findReservationsOnArrivalById(db, taxOnArrivalSql(), Number(row.id));
     if (hit) taxOnArrival = Boolean(hit.onArrival);
   } catch { /* the stored flag decides */ }
   const preArrival = Number(row.depositAmount || 0) + Number(row.balanceAmount || 0);

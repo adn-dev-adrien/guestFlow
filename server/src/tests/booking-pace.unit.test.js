@@ -12,15 +12,6 @@ const TODAY = '2026-09-30';
 
 function setup() {
   const { db } = freshDb();
-  db.exec(`
-    ALTER TABLE reservations ADD COLUMN cancelledAt TEXT;
-    CREATE TABLE booking_pace_cancellations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, propertyId INTEGER,
-      startDate TEXT NOT NULL, endDate TEXT NOT NULL, totalSejour REAL NOT NULL DEFAULT 0,
-      reservationCreatedAt TEXT, cancelledAt TEXT NOT NULL DEFAULT (datetime('now')),
-      createdAt TEXT NOT NULL DEFAULT (datetime('now'))
-    );
-  `);
   const model = bookingPaceModel.buildModel(db);
   return { db, model, get: (p = {}) => model.getPace({ today: TODAY, metric: 'reservations', horizon: 'rolling', ...p }) };
 }
@@ -172,15 +163,6 @@ test('rule 13 — pickup curve: this year up to today, last year once booking da
 test('§5 — an approved iCal cancellation writes the ledger and keeps counting before it', () => {
   const { db, get } = setup();
   seedImport(db);
-  db.exec(`
-    CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, name TEXT, emptyFeedStreak INTEGER NOT NULL DEFAULT 0);
-    CREATE TABLE ical_import_events (
-      sourceId INTEGER, eventUid TEXT, reservationId INTEGER, eventHash TEXT,
-      startDate TEXT, endDate TEXT, summaryNormalized TEXT, lastSeenAt TEXT, UNIQUE(sourceId, eventUid)
-    );
-    CREATE TABLE reservation_history (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, eventType TEXT, changedFields TEXT);
-    CREATE TABLE ical_cancellation_alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, sourceId INTEGER, eventUid TEXT, detectedAt TEXT, acknowledgedAt TEXT, outcome TEXT);
-  `);
   const id = insert(db, { startDate: '2026-11-10', endDate: '2026-11-13', createdAt: '2026-07-01 10:00:00', balanceAmount: 300, platformCommissionAmount: 45 });
   db.prepare('INSERT INTO ical_cancellation_alerts (id, reservationId, sourceId, eventUid) VALUES (1, ?, 1, ?)').run(id, 'E1');
   const result = icalCancellationModel.buildModel(db).approve(1);

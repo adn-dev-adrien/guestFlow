@@ -40,11 +40,6 @@ function addDays(date, n) {
 
 function createModel(database, { now = () => new Date() } = {}) {
   const ownHolds = createHoldsModel(database, { now });
-  const hasColumn = (table, column) => {
-    try { return database.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column); }
-    catch { return false; }
-  };
-  const HAS_SESSIONS = hasColumn('reservation_resources', 'sessions');
 
   function parseSessions(raw) {
     if (typeof raw !== 'string' || !raw.trim()) return [];
@@ -120,7 +115,6 @@ function createModel(database, { now = () => new Date() } = {}) {
       resourceId: rid, from, to, excludeHoldRef, forReservationId,
     });
     const byTime = (a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start);
-    if (!HAS_SESSIONS) return [...bookings, ...holds].sort(byTime);
 
     // Devis are excluded on purpose: a quote reserves no slot until it becomes a reservation, the
     // same rule the planning cards already apply.

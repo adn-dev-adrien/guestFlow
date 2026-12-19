@@ -10,12 +10,8 @@ function listReservationResourcesByReservationIdAndSessions(db, reservationId) {
   return db.prepare('SELECT resourceId, sessions FROM reservation_resources WHERE reservationId = ? AND sessions IS NOT NULL').all(reservationId);
 }
 
-function pragmaTableInfo(db) {
-  return db.prepare('PRAGMA table_info(reservation_options)').all();
-}
-
-function listReservationOptionsByReservationId(db, ph0, reservationId) {
-  return db.prepare(`SELECT lineId, optionId, quantity, ${ph0} FROM reservation_options WHERE reservationId = ? AND COALESCE(sasArrivalOrigin, 0) = 1`).all(reservationId);
+function listReservationOptionsByReservationId(db, reservationId) {
+  return db.prepare(`SELECT lineId, optionId, quantity, sasSessionUnits FROM reservation_options WHERE reservationId = ? AND COALESCE(sasArrivalOrigin, 0) = 1`).all(reservationId);
 }
 
 function listReservationResourcesResourceIdByReservationId(db, reservationId) {
@@ -45,7 +41,6 @@ function listReservationResourcesResourceIdSessionsByReservationId(db, reservati
 module.exports = {
   findResourcesById,
   listReservationResourcesByReservationIdAndSessions,
-  pragmaTableInfo,
   listReservationOptionsByReservationId,
   listReservationResourcesResourceIdByReservationId,
   findOptionsCountsAsBathrobeById,

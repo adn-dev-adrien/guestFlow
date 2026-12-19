@@ -22,11 +22,6 @@ const KNOWN_TITLE_ALIASES = Object.freeze(['ménage', 'menage']);
 
 function ensureCleaningOptionTagged(database, { logger = console } = {}) {
   try {
-    const cols = database.prepare('PRAGMA table_info(options)').all().map((c) => c.name);
-    if (!cols.includes('autoOptionType')) {
-      return { action: 'skipped-schema' };
-    }
-
     const aliasPlaceholders = KNOWN_TITLE_ALIASES.map(() => '?').join(', ');
     const promotion = database.prepare(`
       UPDATE options

@@ -7,27 +7,24 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const Database = require('better-sqlite3');
 
 const statementCache = require('../shared/statementCache');
 const stayWriteTrail = require('../domains/reservations/utils/stayWriteTrail');
+const { testDb, reservation } = require('./testDb');
 
 function fresh() {
-  const db = new Database(':memory:');
-  // legacy schema: the subject is a handle's statement cache; the tests pin whole rows of a two-column table and ALTER it
-  db.exec("CREATE TABLE reservations (id INTEGER PRIMARY KEY, updatedAt TEXT); INSERT INTO reservations VALUES (1, 'v0'), (2, 'w0')");
-  stayWriteTrail.install(db);
-  statementCache.install(db);
+  const db = testDb();
+  db.exec("CREATE TABLE cached_rows (id INTEGER PRIMARY KEY, updatedAt TEXT); INSERT INTO cached_rows VALUES (1, 'v0'), (2, 'w0')");
   return db;
 }
 
 test('rule 48 — the same text gives the same compiled statement, another text another one; install is idempotent', () => {
   const db = fresh();
-  const sql = 'SELECT * FROM reservations WHERE id = ?';
+  const sql = 'SELECT * FROM cached_rows WHERE id = ?';
   const first = db.prepare(sql);
   statementCache.install(db);
   assert.equal(db.prepare(sql), first);
-  assert.notEqual(db.prepare('SELECT id FROM reservations WHERE id = ?'), first);
+  assert.notEqual(db.prepare('SELECT id FROM cached_rows WHERE id = ?'), first);
   assert.deepEqual(db.prepare(sql).get(2), { id: 2, updatedAt: 'w0' });
 });
 
@@ -38,9 +35,9 @@ test('rule 48 — a schema change empties the cache: a dropped table throws at p
   db.prepare(read);
   db.exec('DROP TABLE extra');
   assert.throws(() => db.prepare(read), /no such table/);
-  const all = 'SELECT * FROM reservations WHERE id = 1';
+  const all = 'SELECT * FROM cached_rows WHERE id = 1';
   const before = db.prepare(all);
-  db.exec('ALTER TABLE reservations ADD COLUMN note TEXT');
+  db.exec('ALTER TABLE cached_rows ADD COLUMN note TEXT');
   const after = db.prepare(all);
   assert.notEqual(after, before);
   assert.deepEqual(after.get(), { id: 1, updatedAt: 'v0', note: null });
@@ -66,6 +63,7 @@ test('rule 48 — the cache is bounded: the least recently used text is compiled
 
 test('reservation-fiche-concurrency rule 8 still holds through the cache: each UPDATE of a stay is trailed once', () => {
   const db = fresh();
+  reservation(db, { id: 1, updatedAt: 'v0' });
   const sql = 'UPDATE reservations SET updatedAt = ? WHERE id = ?';
   assert.equal(db.prepare(sql).run, db.prepare(sql).run, 'the trail wraps the cached statement once');
   const moved = stayWriteTrail.collect((store) => {

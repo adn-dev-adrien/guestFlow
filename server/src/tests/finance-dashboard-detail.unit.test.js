@@ -24,8 +24,8 @@ function seed(db) {
   db.prepare("INSERT INTO reservation_refunds (reservationId, refundDate, method, totalTtc) VALUES (?, ?, 'transfer', 40), (?, ?, 'internal', 999)").run(b, `${Y}-07-10`, b, `${Y}-07-11`);
   // Website booking with its requests.
   insert(db, { requestOrigin: 'public', attributionChannel: 'social', startDate: `${Y}-08-01`, endDate: `${Y}-08-03`, balanceAmount: 400 });
-  insert(db, { kind: 'devis', requestOrigin: 'public', attributionChannel: 'social', devisStatus: 'converted', createdAt: `${Y}-06-01 10:00:00` });
-  insert(db, { kind: 'devis', requestOrigin: 'public', attributionChannel: 'social', devisStatus: 'draft', createdAt: `${Y}-06-02 10:00:00` });
+  insert(db, { kind: 'devis', startDate: `${Y}-06-10`, endDate: `${Y}-06-12`, requestOrigin: 'public', attributionChannel: 'social', devisStatus: 'converted', createdAt: `${Y}-06-01 10:00:00` });
+  insert(db, { kind: 'devis', startDate: `${Y}-06-10`, endDate: `${Y}-06-12`, requestOrigin: 'public', attributionChannel: 'social', devisStatus: 'draft', createdAt: `${Y}-06-02 10:00:00` });
   return { a, b };
 }
 

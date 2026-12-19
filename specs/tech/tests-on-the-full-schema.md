@@ -146,7 +146,8 @@ pattern cannot come back. No production behaviour changes and the server suite d
    Key: SHA-256 of `server/src/schema.sql`, every file under `server/src/db/` and `server/src/migrations/`, every
    non-test file under `server/src/domains/`, `server/src/shared/` and `server/src/plugins/hostSupport/` (the bootstrap reaches
    schema-shaping modules across the domains; about 35 ms), and every non-test file of each named plugin folder (plugin variant). File name `<key>-<bare|seeded|plugins-a+b>.db`. On a miss
-   the fixture builds the template in the process (`bootstrap()` on `:memory:`, rows emptied for the bare variant,
+   the fixture builds the template in a child process — the bootstrap re-reads module state (the direct channels) a test
+   may have set before its first `testDb()` — (`bootstrap()` on `:memory:`, rows emptied for the bare variant,
    `serialize()`), writes it to a temp name and `rename`s it (atomic; four processes racing write the same bytes), and
    removes the files of other keys. A template is only ever read into a `Buffer`: no test opens it as a database. A
    stale template cannot be used: any edit to an input changes the key. `node --test <file>` alone works (it builds on
@@ -205,10 +206,19 @@ pattern cannot come back. No production behaviour changes and the server suite d
     the branch production took (`cond ? 'r.col' : '0 AS col'` → `'r.col'`; a guarded write → the write; a `catch`
     fallback → no `try`). The full server suite green (`npm run verify`) is the proof; the report is the plan. A test that
     proves only that a probe tolerates a missing column is deleted with that probe.
-    > **State on 2026-12-18**: about 365 of the 413 files are on `testDb()`. The report frees 10 probe files out of 126; the
-    > others wait for the shared fixture modules still hand-built (`financeDashboardFixture`, `hourlySchedulingFixture`,
-    > `standaloneBookingFixture`) and the tests marked `// legacy schema:`. No probe is deleted yet: that pass comes once
-    > those fixtures are moved.
+    A test marked `// legacy schema:` whose subject is an old shape (a migration, a hygiene check) and that never reaches
+    the probe's code stays listed by the report without holding the probe: it is run after the deletion as the proof.
+    > **State on 2026-12-18**: the shared fixtures (`financeDashboardFixture`, `vatFranchiseFixture`,
+    > `hourlySchedulingFixture`, `standaloneBookingFixture`, `pluginPackagesFixture`) are on `testDb()` and 200 of the 257
+    > probes are deleted. Most of the 57 left are kept on purpose: a table or column name that is a parameter, a
+    > plugin-owned table read from outside the plugin, plugin migration code, the legacy `app_settings` columns production
+    > drops after boot, `create-first-admin`. **Still to delete** (core tables the schema guarantees): the `HAS_*` flags of
+    > `bookingLinesModel`, `sasLineKey` in `sasCommitHooks`, `ready()` of `refundObligationsModel` (exposed through two
+    > ports), `taxAbsorbedCents` in `touristTaxFall`, the table checks of `paymentAllocationsSync`, three
+    > `hourly-resources` models (`holdsModel`, `lineMarksModel`, `ficheModel`: ~42 plugin tests still hand-build partial
+    > plugin tables), and the tolerance `catch`es four tests keep alive by dropping a column or a table from `testDb()`
+    > (`platform-counts-as-direct`, `platform-payout-due-days-reader`, `pricing-tourist-tax-platform-collection`,
+    > `data-access-ports`).
 
 11. **The lots run in the order of §10**, each one PR, each ending green: a lot migrates the test files that hand-build
     the tables it frees, then deletes the probes those tables unlock. The order follows the tables, not the domains

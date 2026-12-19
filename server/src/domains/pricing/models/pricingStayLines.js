@@ -24,24 +24,16 @@ const { makeArticle } = require('../utils/pricing/articles');
 const { notDepartureCharge } = require('../ports/reservations');
 const { storedStayDiscount } = require('../utils/stayDiscountStored');
 
-const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
-const columnsOf = (db, table) => new Set(db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name));
-
-const LINE_TABLES = ['reservation_options', 'reservation_resources', 'reservation_custom_options'];
-
 // ── L1 — the line columns ───────────────────────────────────────────────────────────────────────────────────────────
 function directChannelNames(db) {
   const names = new Set(['direct']);
-  if (hasTable(db, 'platforms') && columnsOf(db, 'platforms').has('countsAsDirect')) {
-    for (const row of require('../ports/calendar').listDirectPlatformNames(db)) names.add(String(row.name).trim().toLowerCase());
-  }
+  for (const row of require('../ports/calendar').listDirectPlatformNames(db)) names.add(String(row.name).trim().toLowerCase());
   return names;
 }
 
 // `only` = { reservationId, soldAt, before }: the fiche's own save stamps the lines it wrote, at the moment it wrote them, with the same derivation (loop t1 D-2).
 // A line the stay already held before the save (`before`, the `<kind>:<lineId>` set) was not sold by it: a stay's first lines keep the booking's date, (loop t2 D2-1) — a receipt dated between the booking and that save must find them sold.
 function backfillLineColumns(db, only) {
-  if (!LINE_TABLES.every((table) => hasTable(db, table) && columnsOf(db, table).has('collectAt'))) return 0;
   const pending = [Number(only.reservationId)];
   const direct = directChannelNames(db);
   const catalogue = {
@@ -126,7 +118,6 @@ function stayLineTotals(db, stay) {
  * the extras being stored after the stay row. A tourist-tax line is created when the tax appears and kept at 0 when it falls.
  */
 function syncStayLines(db, reservationId, { now = new Date(), totals: given = null } = {}) {
-  if (!hasTable(db, 'reservation_stay_lines')) return [];
   const stay = require('../ports/reservations').stayRow(db, Number(reservationId));
   if (!stay) return [];
   const totals = given || stayLineTotals(db, stay);

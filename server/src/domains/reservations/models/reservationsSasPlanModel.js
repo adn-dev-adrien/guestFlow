@@ -17,7 +17,7 @@ const { GAP_KINDS } = require('../../catalogue/utils/complementGapLines');
 const { SAS_UPSELL_NAMES, arrivalComplementDetailFromReservation, complementTaxIsAddition, installmentRestLines, endOfStayCollectedElsewhere, upsellCountsOf, upsellIdsOf, upsellIntentsOf, upsellLabelOf } = require('./reservationsModelShared');
 
 function build(ctx) {
-  const { HAS_COMPLEMENT_OVERRIDES, HAS_MID_STAY_NOTES, HAS_RO_SAS_ARRIVAL_ORIGIN, HAS_RO_SAS_SESSION_UNITS, arrivalComplementEngine, database, detailRefKeyOf, eveningCentsOf, frozenRouting, lineRefKey, model, planOfferedComplementExtras, readEndOfStayOverride, refKeyOf, sasLinesAfter, splitComponentItems, writeArrivalComplement } = ctx;
+  const { arrivalComplementEngine, database, detailRefKeyOf, eveningCentsOf, frozenRouting, lineRefKey, model, planOfferedComplementExtras, readEndOfStayOverride, refKeyOf, sasLinesAfter, splitComponentItems, writeArrivalComplement } = ctx;
 
   return {
     /**
@@ -33,7 +33,7 @@ function build(ctx) {
     planArrivalSas(reservationId, input = {}, { withExistingLines = true, lockOwedPaidLines = false } = {}) {
       const { complementItems = [], soldOptions, offeredExtras } = input;
       const intents = upsellIntentsOf(input);
-      const row = database.prepare(`SELECT complementAmount, complementPaid${HAS_COMPLEMENT_OVERRIDES ? ', complementAmountOverride' : ''} FROM reservations WHERE id = ?`).get(reservationId);
+      const row = database.prepare(`SELECT complementAmount, complementPaid, complementAmountOverride FROM reservations WHERE id = ?`).get(reservationId);
       if (!row) return null;
       const paid = Number(row.complementPaid || 0) === 1;
       // What THIS run writes as SAS-origin rows (and, rule 90.3, the evening components it puts on a session line).
@@ -41,7 +41,7 @@ function build(ctx) {
       const { lines: items, hosted } = splitComponentItems(reservationId, (complementItems || [])
         .filter((i) => i && String(i.label || '').trim() && (Number(i.amount) > 0 || (i.component && Number(i.amount) === 0)))
         .map((i) => ({ ...i, label: String(i.label).trim(), amount: round2(i.amount), offered: Boolean(i.offered) })), { open: !paid });
-      const override = HAS_COMPLEMENT_OVERRIDES && row.complementAmountOverride != null ? Number(row.complementAmountOverride) : null;
+      const override = row.complementAmountOverride != null ? Number(row.complementAmountOverride) : null;
       // The itemised pre-existing complement is for the recap only: the commit, which never renders,
       // skips it (the totals below never read it).
       const r = (withExistingLines && model.getByIdWithDetails(reservationId)) || { options: [], resources: [] };
@@ -66,17 +66,17 @@ function build(ctx) {
         ...(r.resources || []).map((x) => ({ ...x, refKind: 'resource', refId: x.resourceId })),
       ];
       // Rule 102 (stabilisation loop t2, N-1) — a line a card paid before the arrival is not asked again: the recap lists what is left of it.
-      const prepaidLeft = withExistingLines && HAS_MID_STAY_NOTES
+      const prepaidLeft = withExistingLines
         ? { ...settledByKey(model.getMidStaySettledNotes(reservationId).filter((note) => note && note.beforeArrival)) }
         : {};
       const noteKeyOf = (x) => (x.refKind === 'custom'
         ? extraLineKey({ isCustom: true, description: x.title || x.description })
         : require('./extraSalesModel').keyOfLine(reservationId, x.refKind, x.lineId));
       // Rule 108 (loop t7 D7-1) — an offered paid line whose money a refund gave back is not put back: the dialog shows it offered, no toggle.
-      const refundedKeys = withExistingLines && HAS_MID_STAY_NOTES
+      const refundedKeys = withExistingLines
         ? new Set(paymentsPort.refundedLoweredLines(database, reservationId).map((line) => line.key)) : new Set();
       // Reception-role-checkin-only rule 18 (loop t8 A8-1) — for reception, an offered paid line whose money is owed back stays offered too.
-      const owedKeys = lockOwedPaidLines && withExistingLines && HAS_MID_STAY_NOTES
+      const owedKeys = lockOwedPaidLines && withExistingLines
         ? new Set(Object.keys(paymentsPort.owedBackByKey(database, reservationId))) : new Set();
       for (const x of extras) {
         // A line the fiche stamped at the arrival (the excess of a settled plan, loop t3 T3-4) is collected there whatever its routing flag.
@@ -152,11 +152,9 @@ function build(ctx) {
       // What THIS run writes as SAS-origin rows, priced by the same resolvers the commit uses.
       const upsells = model.getSasUpsellOptions(reservationId, upsellCountsOf(intents));
       const equipmentArticles = require('../utils/sessionEquipment').equipmentArticles(database, reservationId);
-      const sasRows = HAS_RO_SAS_ARRIVAL_ORIGIN
-        ? database.prepare(`SELECT ro.optionId, ro.totalPrice, ro.billedUnits, ro.unitPrice, COALESCE(ro.offered, 0) AS offered, o.title, ${HAS_RO_SAS_SESSION_UNITS ? 'ro.sasSessionUnits' : 'NULL AS sasSessionUnits'}
-          FROM reservation_options ro LEFT JOIN read_options o ON o.id = ro.optionId WHERE ro.reservationId = ? AND COALESCE(ro.sasArrivalOrigin, 0) = 1`).all(reservationId)
-          .map((x) => ({ ...x, session: x.sasSessionUnits == null ? equipmentArticles.has(Number(x.optionId)) : Number(x.sasSessionUnits) > 0 }))
-        : [];
+      const sasRows = database.prepare(`SELECT ro.optionId, ro.totalPrice, ro.billedUnits, ro.unitPrice, COALESCE(ro.offered, 0) AS offered, o.title, ro.sasSessionUnits
+        FROM reservation_options ro LEFT JOIN read_options o ON o.id = ro.optionId WHERE ro.reservationId = ? AND COALESCE(ro.sasArrivalOrigin, 0) = 1`).all(reservationId)
+        .map((x) => ({ ...x, session: x.sasSessionUnits == null ? equipmentArticles.has(Number(x.optionId)) : Number(x.sasSessionUnits) > 0 }));
       // The upsell's stored row is the article's SAS row that is not the sessions' sale.
       const storedRow = (optionId) => (optionId == null ? null : sasRows.find((x) => Number(x.optionId) === Number(optionId) && !x.session) || null);
       const upsellIds = upsellIdsOf(upsells);
@@ -169,9 +167,7 @@ function build(ctx) {
         : sasRows.filter((x) => !upsellIds.has(Number(x.optionId)) || x.session).map((x) => ({
           optionId: Number(x.optionId), label: x.title || 'Prestation', qty: Number(x.billedUnits || 1), unitPrice: round2(x.unitPrice), total: round2(x.totalPrice), moments: null, servedPersons: null,
         }));
-      const newOptionSum = HAS_RO_SAS_ARRIVAL_ORIGIN
-        ? round2(SAS_UPSELL_NAMES.reduce((sum, name) => sum + outcomes[name].total, 0) + soldLines.reduce((s, l) => s + l.total, 0))
-        : 0;
+      const newOptionSum = round2(SAS_UPSELL_NAMES.reduce((sum, name) => sum + outcomes[name].total, 0) + soldLines.reduce((s, l) => s + l.total, 0));
       const itemsSum = round2([...items, ...hosted].filter((i) => !i.offered).reduce((s, i) => s + i.amount, 0));
 
       // The recap's « + » lines, in the order the dialog has always shown them.
@@ -407,7 +403,7 @@ function build(ctx) {
       let arrivalAdjusted = null;
       if (recalls) {
         const { delta } = planOfferedComplementExtras(reservationId, offeredRefs);
-        const override = HAS_COMPLEMENT_OVERRIDES && row.complementAmountOverride != null ? Number(row.complementAmountOverride) : null;
+        const override = row.complementAmountOverride != null ? Number(row.complementAmountOverride) : null;
         const after = recalledArrivalAfter({ stored: row.complementAmount, delta, override });
         const keyOf = detailRefKeyOf(reservationId);
         const wanted = offeredRefs
@@ -415,10 +411,9 @@ function build(ctx) {
           : null;
         if (withLines) {
           // Rule 108 (loop t7 D7-1) — the recalled line whose money a refund gave back stays offered, no toggle.
-          const refundedKeys = HAS_MID_STAY_NOTES
-            ? new Set(paymentsPort.refundedLoweredLines(database, reservationId).map((line) => line.key)) : new Set();
+          const refundedKeys = new Set(paymentsPort.refundedLoweredLines(database, reservationId).map((line) => line.key));
           // Reception-role-checkin-only rule 18 (loop t8 A8-1) — for reception, a recalled paid line whose money is owed back stays offered too.
-          if (lockOwedPaidLines && HAS_MID_STAY_NOTES) {
+          if (lockOwedPaidLines) {
             for (const key of Object.keys(paymentsPort.owedBackByKey(database, reservationId))) refundedKeys.add(key);
           }
           const refundedRef = (ref) => Boolean(ref && ref.lineId != null && refundedKeys.size

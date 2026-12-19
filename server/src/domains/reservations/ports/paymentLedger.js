@@ -18,8 +18,6 @@ const { readSplitReceived } = require('../../pricing/utils/splitReceived');
 const paymentLedgerModel = require('../models/paymentLedgerModel');
 
 function allocationsOf(db, id) {
-  const present = paymentLedgerModel.findSqliteMasterByTypeAndName(db);
-  if (!present) return [];
   paymentsPort.flushDirtyAllocations(db, id);
   return paymentLedgerModel.listPaymentAllocationsByDocumentRef(db, `reservation:${Number(id)}`);
 }

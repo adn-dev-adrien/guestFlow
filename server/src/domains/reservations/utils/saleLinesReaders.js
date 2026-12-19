@@ -9,27 +9,14 @@
  * the application creates from then on (`markReadsSaleLines`), carried from a devis to its reservation and back.
  *
  *   readsSaleLines(row)                 → true when the row says so
- *   markReadsSaleLines(database, id, v) → stores the flag (1 by default); a database without the column (a hand-built test schema) is left as is
+ *   markReadsSaleLines(database, id, v) → stores the flag (1 by default)
  */
 const saleLinesReadersModel = require('../models/saleLinesReadersModel');
-
-const hasColumnMemo = new WeakMap();
-
-function hasFlagColumn(database) {
-  if (!hasColumnMemo.has(database)) {
-    let present = false;
-    try { present = saleLinesReadersModel.listReservationsColumns(database).some((c) => c.name === 'readsSaleLines'); } catch { present = false; }
-    hasColumnMemo.set(database, present);
-  }
-  return hasColumnMemo.get(database);
-}
 
 const readsSaleLines = (row) => Number((row && row.readsSaleLines) || 0) === 1;
 
 function markReadsSaleLines(database, id, value = 1) {
-  if (!hasFlagColumn(database)) return false;
   saleLinesReadersModel.setReadsSaleLines(database, value ? 1 : 0, Number(id));
-  return true;
 }
 
-module.exports = { readsSaleLines, markReadsSaleLines, hasFlagColumn };
+module.exports = { readsSaleLines, markReadsSaleLines };

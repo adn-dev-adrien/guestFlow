@@ -16,6 +16,7 @@ const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8')
 function freshDb() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  require('../domains/payments/models/standaloneSalesSchema').ensureStandaloneSalesSchema(db);
   refreshReadViews(db);
   ensureDefaultEmailTemplates(db, { logger: { log() {} } });
   // The suites state the English of the templates they read themselves: none is stored at the start.

@@ -20,43 +20,25 @@ const MONEY_FLAGS = [
   'depositPaidCash', 'balancePaidCash', 'complementPaidCash', 'endOfStayComplementPaidCash',
 ];
 
-const shapes = new WeakMap();
-function shapeOf(database) {
-  let shape = shapes.get(database);
-  if (shape) return shape;
-  const columns = new Set(stayMoneyModel.pragmaTableInfo(database).map((c) => c.name));
-  const hasTable = (name) => Boolean(stayMoneyModel.findSqliteMasterByTypeAndName(database, name));
-  shape = {
-    flags: MONEY_FLAGS.filter((flag) => columns.has(flag)),
-    installments: hasTable('reservation_installments'),
-    links: hasTable('payment_links'),
-    converted: columns.has('convertedReservationId'),
-    notes: columns.has('midStaySettledNotes'),
-  };
-  shapes.set(database, shape);
-  return shape;
-}
+// Both tables exist on the real schema: the payments terms are asked for both.
+const PAYMENT_TABLES = { installments: true, links: true };
 
-function ownMoneySql(shape, alias) {
-  const terms = shape.flags.map((flag) => `COALESCE(${alias}.${flag}, 0) = 1`);
-  const payments = paymentsPort.paymentMoneyTerms(shape, alias);
-  if (payments.installments) terms.push(payments.installments);
-  if (shape.notes) terms.push(`(${alias}.midStaySettledNotes IS NOT NULL AND trim(${alias}.midStaySettledNotes) NOT IN ('', '[]'))`);
-  if (payments.links) terms.push(payments.links);
-  return terms.length ? `(${terms.join(' OR ')})` : '(0)';
+function ownMoneySql(alias) {
+  const terms = MONEY_FLAGS.map((flag) => `COALESCE(${alias}.${flag}, 0) = 1`);
+  const payments = paymentsPort.paymentMoneyTerms(PAYMENT_TABLES, alias);
+  terms.push(payments.installments);
+  terms.push(`(${alias}.midStaySettledNotes IS NOT NULL AND trim(${alias}.midStaySettledNotes) NOT IN ('', '[]'))`);
+  terms.push(payments.links);
+  return `(${terms.join(' OR ')})`;
 }
 
 function carriesMoneySql(database, alias = 'r') {
-  const shape = shapeOf(database);
-  const own = ownMoneySql(shape, alias);
-  if (!shape.converted) return own;
-  return `(${own} OR EXISTS (SELECT 1 FROM reservations src WHERE src.convertedReservationId = ${alias}.id AND ${ownMoneySql(shape, 'src')}))`;
+  return `(${ownMoneySql(alias)} OR EXISTS (SELECT 1 FROM reservations src WHERE src.convertedReservationId = ${alias}.id AND ${ownMoneySql('src')}))`;
 }
 
 // A devis converted since answers as the reservation it became: its money and the stay's are the same money.
 function carriesMoney(database, rowId) {
-  const shape = shapeOf(database);
-  const row = stayMoneyModel.findReservationsById(database, shape.converted ? ', convertedReservationId' : '', Number(rowId));
+  const row = stayMoneyModel.findReservationsById(database, Number(rowId));
   if (!row) return false;
   const ids = [Number(row.id), ...(row.convertedReservationId ? [Number(row.convertedReservationId)] : [])];
   return ids.some((id) => Boolean(stayMoneyModel.findReservationsExistsById(database, carriesMoneySql(database, 'r'), id)));

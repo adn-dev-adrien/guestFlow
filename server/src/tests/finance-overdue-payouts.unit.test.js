@@ -13,7 +13,6 @@ const daysAgo = (n) => addDaysToIsoDate(TODAY, -n);
 
 function setup() {
   const ctx = freshDb();
-  ctx.db.exec('CREATE TABLE platforms (id INTEGER PRIMARY KEY, name TEXT, countsAsDirect INTEGER DEFAULT 0, payoutDueDays INTEGER)');
   ctx.db.prepare("INSERT INTO platforms (name, countsAsDirect) VALUES ('Lodgify', 1), ('Booking', 0)").run();
   refreshDirectChannels(ctx.db);
   return ctx;

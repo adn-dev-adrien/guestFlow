@@ -23,7 +23,7 @@ const { readsSaleLines } = require('../../reservations/utils/saleLinesReaders');
 const { localIsoDate, todayIso } = require('../../../shared/localDate');
 
 const receiptLineSplitsModel = require('../models/receiptLineSplitsModel');
-const { TABLE, hasTable } = receiptLineSplitsModel;
+const { TABLE } = receiptLineSplitsModel;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 const soldBy = (day) => (line) => !line.soldAt || localIsoDate(new Date(line.soldAt)) <= day;
@@ -39,7 +39,7 @@ const defaultLinesOf = (id) => {
 const inProgress = new Set();
 
 function freezeStay(db, stay, paidDays, { today = todayIso(), linesOf = defaultLinesOf } = {}) {
-  if (!stay || !readsSaleLines(stay) || !hasTable(db)) return 0;
+  if (!stay || !readsSaleLines(stay)) return 0;
   const days = new Set([...paidDays].map((day) => String(day || '').slice(0, 10)).filter((day) => DAY.test(day)));
   const stored = receiptLineSplitsModel.storedByDay(db, stay.id);
   let changed = 0;

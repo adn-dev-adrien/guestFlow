@@ -162,7 +162,7 @@ function createIcalModel(database) {
       // The nights published are the ones GuestFlow itself refuses: an early check-in takes the night
       // before, a late check-out the night after (the times are read, never exported).
       const reservations = database.prepare(`
-        SELECT ${['id', 'startDate', 'endDate', ...timeColumnsOf(database)].join(', ')}
+        SELECT ${['id', 'startDate', 'endDate', ...timeColumnsOf()].join(', ')}
         FROM read_reservations
         WHERE propertyId = ? AND kind = 'reservation'
         ORDER BY startDate

@@ -4,8 +4,6 @@
 // proved end to end by `trop-percu-refund-books`). Every other stay keeps today's figures.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
-const { shimReadViews } = require('./readViewsFixture');
 const { testDb, reservation } = require('./testDb');
 
 const financeSaleLines = require('../domains/finance/utils/financeSaleLines');
@@ -49,9 +47,4 @@ test('rules 31, 67 (2026-11-15) — a stay booked before 4.2.0, a devis, a cance
   assert.equal(reader.ht({ id: 4 }, 100), null);
   assert.equal(reader.ht({ id: 1, kind: 'cancelled' }, 100), null);
   assert.equal(read, 0);
-  // legacy schema: the reader must cope with a reservations table that has no `readsSaleLines` column yet.
-  const bare = new Database(':memory:');
-  shimReadViews(bare);
-  bare.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT)');
-  assert.equal(financeSaleLines.create(bare).ht({ id: 1 }, 10), null);
 });

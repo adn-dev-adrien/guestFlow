@@ -109,17 +109,9 @@ function buildModel(database) {
   // « Préparé » marks of the mornings served WITHOUT stored occurrences (the fallback cards below:
   // a breakfast sold by the site or the API with no chosen mornings, or a property default). They have
   // no occurrence to carry the flag, so it lives in its own table, one row per reservation and morning
-  // (specs/options/breakfast-option-planning-card.md rule added at the 2026-10-27 spec review). Guarded so a
-  // minimal test schema without the table reads every fallback card as not done.
-  const HAS_FALLBACK_MARKS = (() => {
-    try { return Boolean(database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'breakfast_fallback_done'").get()); }
-    catch { return false; }
-  })();
-  const fallbackMarksStmt = HAS_FALLBACK_MARKS
-    ? database.prepare('SELECT reservationId, date FROM breakfast_fallback_done WHERE date >= ? AND date <= ?')
-    : null;
+  // (specs/options/breakfast-option-planning-card.md rule added at the 2026-10-27 spec review).
+  const fallbackMarksStmt = database.prepare('SELECT reservationId, date FROM breakfast_fallback_done WHERE date >= ? AND date <= ?');
   function fallbackMarks(from, to) {
-    if (!fallbackMarksStmt) return new Set();
     return new Set(fallbackMarksStmt.all(String(from), String(to)).map((m) => `${m.reservationId}|${m.date}`));
   }
 
@@ -138,7 +130,7 @@ function buildModel(database) {
      */
     setFallbackDone({ reservationId, optionId, date, done } = {}) {
       const isBreakfast = Boolean(database.prepare("SELECT 1 FROM options WHERE id = ? AND autoOptionType = 'breakfast'").get(Number(optionId)));
-      if (!HAS_FALLBACK_MARKS || !isBreakfast || !hasFallbackCard(reservationId, String(date))) {
+      if (!isBreakfast || !hasFallbackCard(reservationId, String(date))) {
         return { error: 'OCCURRENCE_NOT_FOUND' };
       }
       if (done) {

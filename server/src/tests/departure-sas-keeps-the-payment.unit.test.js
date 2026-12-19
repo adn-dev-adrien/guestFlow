@@ -13,10 +13,8 @@
 // côté arrivée : « pas maintenant » ne peut défaire qu'un encaissement que CE SAS a fait.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
-const { shimReadViews } = require('./readViewsFixture');
 const { testDb, property, reservation } = require('./testDb');
 
 const GROUP = '{"at":"2026-08-30","cash":0,"total":184.95,"buckets":["balance","endOfStayComplement"]}';
@@ -24,67 +22,6 @@ const GROUP = '{"at":"2026-08-30","cash":0,"total":184.95,"buckets":["balance","
 function makeDb() {
   const db = testDb();
   property(db, { id: 7, defaultCautionAmount: 500 });
-  return db;
-}
-
-// The one test below that proves the behaviour on a table WITHOUT the marker column needs a hand-built `reservations`.
-function makeDbWithoutMarker() {
-  const db = new Database(':memory:');
-  shimReadViews(db);
-  db.exec(`
-    -- legacy schema: the test proves the departure SAS still works on a reservations table lacking endOfStayComplementPaidAtDeparture
-    CREATE TABLE reservations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',
-      clientId INTEGER, propertyId INTEGER, startDate TEXT, endDate TEXT, platform TEXT DEFAULT 'direct',
-      adults INTEGER NOT NULL DEFAULT 0, teens INTEGER NOT NULL DEFAULT 0, children INTEGER NOT NULL DEFAULT 0, babies INTEGER NOT NULL DEFAULT 0,
-      cautionAmount REAL DEFAULT 0, cautionReceived INTEGER DEFAULT 0, cautionWaived INTEGER NOT NULL DEFAULT 0, cautionReceivedDate TEXT,
-      cautionReturned INTEGER DEFAULT 0, cautionReturnedDate TEXT,
-      complementAmount REAL NOT NULL DEFAULT 0, complementPaid INTEGER NOT NULL DEFAULT 0,
-      complementPaidDate TEXT, complementPaidCash INTEGER NOT NULL DEFAULT 0,
-      complementDeferredToCheckout INTEGER NOT NULL DEFAULT 0,
-      complementAmountOverride REAL, endOfStayComplementAmountOverride REAL,
-      endOfStayComplementAmount REAL NOT NULL DEFAULT 0, endOfStayComplementPaid INTEGER NOT NULL DEFAULT 0,
-      endOfStayComplementPaidDate TEXT, endOfStayComplementPaidCash INTEGER NOT NULL DEFAULT 0, endOfStayComplementDetail TEXT,
-      balanceAmount REAL NOT NULL DEFAULT 0, balancePaid INTEGER NOT NULL DEFAULT 0, balancePaidDate TEXT,
-      balancePaidCash INTEGER NOT NULL DEFAULT 0, balancePaidAtArrival INTEGER NOT NULL DEFAULT 0,
-      depositAmount REAL NOT NULL DEFAULT 0, depositPaid INTEGER NOT NULL DEFAULT 0, depositPaidDate TEXT,
-      depositPaidCash INTEGER NOT NULL DEFAULT 0, depositPaidAtArrival INTEGER NOT NULL DEFAULT 0,
-      depositDisabled INTEGER NOT NULL DEFAULT 0, complementPaidAtArrival INTEGER NOT NULL DEFAULT 0,
-      arrivalPaymentGroup TEXT, arrivalPaymentReduction REAL, arrivalPaymentTip REAL,
-      arrivalExtrasBaseline TEXT, midStaySettledNotes TEXT,
-      arrivalSasDoneAt TEXT, departureSasDoneAt TEXT,
-      checkInReady INTEGER DEFAULT 0, checkInDone INTEGER DEFAULT 0, checkOutDone INTEGER DEFAULT 0,
-      extinguisherSealOkAtArrival INTEGER, extinguisherSealOkAtDeparture INTEGER,
-      breakfastTime TEXT,
-      breakfastCoffee INTEGER NOT NULL DEFAULT 0, breakfastTea INTEGER NOT NULL DEFAULT 0,
-      breakfastChocolate INTEGER NOT NULL DEFAULT 0, breakfastMilk INTEGER NOT NULL DEFAULT 0,
-      breakfastPastries INTEGER NOT NULL DEFAULT 0, breakfastCereals INTEGER NOT NULL DEFAULT 0,
-      breakfastBread REAL NOT NULL DEFAULT 0, breakfastNotifiedDate TEXT,
-      breakfastNote TEXT, departureHandoverNote TEXT,
-      updatedAt TEXT
-    );
-    CREATE TABLE reservation_custom_options (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, description TEXT NOT NULL,
-      amount REAL NOT NULL DEFAULT 0, offered INTEGER NOT NULL DEFAULT 0, sortOrder INTEGER NOT NULL DEFAULT 0,
-      inComplement INTEGER NOT NULL DEFAULT 0, acompteContribTtc REAL, soldeContribTtc REAL,
-      sasArrivalOrigin INTEGER NOT NULL DEFAULT 0
-    );
-    CREATE TABLE options (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, autoOptionType TEXT, price REAL DEFAULT 0, priceType TEXT DEFAULT 'per_stay');
-    CREATE TABLE reservation_options (
-      reservationId INTEGER NOT NULL, optionId INTEGER NOT NULL,
-      quantity REAL DEFAULT 1, unitPrice REAL NOT NULL DEFAULT 0, billedUnits REAL NOT NULL DEFAULT 0,
-      priceType TEXT NOT NULL DEFAULT 'per_stay', totalPrice REAL DEFAULT 0, offered INTEGER NOT NULL DEFAULT 0,
-      inComplement INTEGER NOT NULL DEFAULT 0, acompteContribTtc REAL, soldeContribTtc REAL,
-      sasArrivalOrigin INTEGER NOT NULL DEFAULT 0,
-      PRIMARY KEY (reservationId, optionId)
-    );
-    CREATE TABLE reservation_nights (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, date TEXT);
-    CREATE TABLE property_option_prices (propertyId INTEGER, optionId INTEGER, price REAL, PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE linen_priced_items (id INTEGER PRIMARY KEY AUTOINCREMENT, label TEXT NOT NULL, price REAL NOT NULL DEFAULT 0, category TEXT NOT NULL DEFAULT 'bed', sortOrder INTEGER NOT NULL DEFAULT 0);
-    CREATE TABLE repair_amounts (id INTEGER PRIMARY KEY AUTOINCREMENT, repairKey TEXT, label TEXT NOT NULL, price REAL NOT NULL DEFAULT 0, sortOrder INTEGER NOT NULL DEFAULT 0);
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, defaultCautionAmount REAL DEFAULT 0);
-  `);
-  db.prepare('INSERT INTO properties (id, defaultCautionAmount) VALUES (7, 500)').run();
   return db;
 }
 
@@ -161,17 +98,6 @@ test('le montant du complément n’est pas re-daté par un départ qui ne l’e
   const db = seedPaidAtTheDoor(makeDb());
   createReservationsModel(db).commitDepartureSas(1, { complementsSettled: true });
   assert.equal(read(db).date, '2026-08-30');
-});
-
-test('sans la colonne marqueur, le comportement d’avant la règle 9bis est conservé', () => {
-  // Plusieurs suites construisent un schéma minimal : elles ne connaissent aucun autre encaisseur
-  // que le SAS, et doivent continuer de passer.
-  const db = makeDbWithoutMarker();
-  db.prepare(`INSERT INTO reservations (id, propertyId, adults, endOfStayComplementAmount, endOfStayComplementPaid, endOfStayComplementPaidDate)
-              VALUES (1, 7, 2, 50, 1, '2026-08-30')`).run();
-  createReservationsModel(db).commitDepartureSas(1, VALIDATED_WITH_NO_MODE);
-  const r = db.prepare('SELECT endOfStayComplementPaid AS paid FROM reservations WHERE id = 1').get();
-  assert.equal(r.paid, 0);
 });
 
 // ── specs/sas/arrival-payment-detail-and-adjustment.md rule 23 ────────────────────

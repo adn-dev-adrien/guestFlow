@@ -255,21 +255,12 @@ function computeComplementPaidSplit(db, reservationId) {
   };
 }
 
-const hasColumn = (db) => {
-  try {
-    return complementPaidSplitModel.pragmaTableInfo(db).some((column) => column.name === 'complementPaidSplit');
-  } catch {
-    return false;
-  }
-};
-
 /**
  * Called at every flip of `complementPaid` to 1, in its transaction, once the flip is written. A complement already
  * stamped keeps its split (a switch between the books and the caisse interne moves no money). The clear is the trigger of
  * schema.sql, whatever the path that un-ticks it.
  */
 function stampComplementPaidSplit(db, reservationId) {
-  if (!hasColumn(db)) return;
   const row = complementPaidSplitModel.findReservationsComplementPaidComplementPaidSplitById(db, Number(reservationId));
   if (!row || Number(row.complementPaid || 0) !== 1 || row.complementPaidSplit) return;
   const split = computeComplementPaidSplit(db, reservationId);
