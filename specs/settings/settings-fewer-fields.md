@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved (partly implemented, see « Implementation status ») |
+| **Status** | Implemented |
 | **Branch** | `feature/settings-fewer-fields` |
 | **Created** | 2026-12-19 |
 | **Author** | Adrien |
@@ -35,14 +35,14 @@ application can work out is asked.
 1. **Company phone.** Asked once in the start assistant (step « Entreprise »); the step « Emails » shows it and no
    longer asks it.
 2. **Sender name.** One label, « Nom d'expéditeur », in the assistant and in the e-mail settings.
-3. **Web addresses.** One card « Adresses » in Système holds the public URL, the address of the guest application
-   and the address of the public site. The pages that depend on one show it read-only with a link to that card:
-   terms, gift vouchers (voucher page and link base are built from the public site address), online payment
-   (« Site web »).
-4. **Booking horizon.** One general horizon in months, shown only while the website-booking plugin is active. The
-   hourly resources and Google Vacation Rentals take it; each keeps an override under « Détails avancés », empty
-   by default.
-5. **Bank account of online payment.** One choice of account serves the payment links and the reconciliation.
+3. **Web addresses.** _Abandoned on 2026-12-20 (owner's choice)._ The three addresses live in three stores written by
+   three saves, and the gift-voucher links would need an override model with its own migration: the gain is small for
+   the risk. The pages keep their own address field.
+4. **Booking horizon.** The general horizon in months is asked only while the website-booking plugin is active.
+   _Amended 2026-12-20 (owner's choice):_ the hourly resources and Google Vacation Rentals keep their own horizon;
+   making them follow the general one would change what is bookable and what Google receives.
+5. **Bank account of online payment.** _Abandoned on 2026-12-20 (owner's choice)._ The account of the payment links is
+   not a setting but the Qonto connection itself; writing it from the reconciliation field would reconnect Qonto.
 6. **Fields of the guest application.** The cards « Venir au domaine » and « Contacts des clients » leave
    Établissement for the page of the plugin « Application clients ». Adapted 2026-12-19: only the fields that this plugin
    alone reads move — « Nom dans la navigation » (read through `settings.destination()` by the plugin only) and the
@@ -62,6 +62,8 @@ application can work out is asked.
    (`derived.depositRule.general`), the property (`depositRule` of `GET /api/properties/limits`, the same for every property) and the
    platforms (`depositRule` per row of `GET /api/platforms/settings`). **Left: the privatization** — its percentage lives in the
    plugin's own settings, served by the generic plugin settings route, which carries no derived value.
+   _Amended 2026-12-20:_ the line exists for the general, property and platform settings; the privatization percentage
+   has none (its plugin settings route carries no derived value).
 10. **« E-mail »** is the only spelling in the interface.
 11. **Credentials.** « Identifiant » and « Clé secrète » everywhere; « prestataire » for « provider ».
 12. **Fixed fee of the reconciliation** is typed in euros. The stored value stays in cents.
@@ -100,8 +102,9 @@ application can work out is asked.
     « Domaine Solio » is gone.
     The address of the map has no default; the boot migration writes the address an install was using (the former
     default) when it never typed one, so no installed map goes dark (adapted 2026-12-19).
-21. **Google Vacation Rentals.** « Séjour le plus long » is the largest maximum stay of the tariff rules, with an
-    override under « Détails avancés »; the hour of the full resend is no longer a setting.
+21. **Google Vacation Rentals.** The hour of the full resend is no longer a setting (04:00). _Amended 2026-12-20
+    (owner's choice):_ « Séjour le plus long » stays a typed setting; reading it from the tariff rules would move its
+    default and change the feed.
 
 ### Chosen by the owner on 2026-12-19
 
@@ -134,33 +137,12 @@ application can work out is asked.
     application, the Studio and `integrations/` finds no reader; `resources.propertyId`, `resources.closedDays`,
     `resources.minimumUsageMinutes` and the three columns of rule 22 stay (still read).
 
-## Implementation status (2026-12-20)
-
-Done: 1, 2, 6, 7, 8, 9 (general, property, platforms), 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 for the resend hour only, 22 (lists removed;
-columns, readers and answers kept, see the rule), 23 (one field while the pair agrees; column and readers kept), 24 (five columns and the
-guest-app keys dropped, in one transaction).
-Rule 4 is done for the display of the general horizon only: the card sits in Établissement and is asked only while the
-website-booking plugin is active.
+## Implementation notes (2026-12-20)
 
 Columns this release drops: `app_settings.poolSeasonStart`, `app_settings.poolSeasonEnd`, `properties.hasFilterCoffeeMaker`,
 `properties.hasWifi`, `resources.hourlyDegressiveTiers`. Kept: `properties.cleaningIncluded`, `towelsProvided`, `bedLinenProvided`
-(until every answer is NULL) and `resources.minimumUsageMinutes` (no stored pair folds without changing what is sold).
-
-Left, with the reason:
-- **3 — « Adresses »**: the card spans three stores written by three different saves (the public URL, the guest application
-  address of the plugin, the public site address of the terms), and the gift-voucher page and link base would need an
-  override model with its own migration; not started.
-- **4 — one horizon with overrides**: `resources.bookingHorizonMonths` is a NOT NULL column defaulting to 3 and the Google
-  horizon is in days (365): making both follow the general months without changing a stored figure needs a column rebuild and a
-  migration writing today's effective value; judged risky, not started.
-- **5 — one bank account**: the account of the payment links is not a setting but the Qonto connection made by « Connecter le
-  prestataire » (an API call with phone, site and description); writing it from the reconciliation field would reconnect
-  Qonto. Left as is.
-- **9 — privatization line**: the percentage sits in the generic plugin settings route, which carries no derived value.
-- **21 — « Séjour le plus long »**: its default would move from 14 nights to the largest `maxNights` of the tariff rules for
-  every install that never stored it, changing the feed; needs the same write-back migration as rule 4.
-- **22 and 23, later release**: drop `properties.cleaningIncluded`, `towelsProvided`, `bedLinenProvided` once every answer is NULL (the
-  boot log names the ones that differ); nothing to do for `resources.minimumUsageMinutes` unless the owner wants the pairs rewritten.
+(until every answer is NULL; the boot log names the ones that differ from the options; a later release drops them) and
+`resources.minimumUsageMinutes` (no stored pair folds without changing what is sold).
 
 `GET /api/settings` carries `derived` with `companyTva`, `bankAccountHolder`, `googleReviewUrl` and `depositRule`.
 
@@ -190,7 +172,6 @@ Left, with the reason:
 | Components | `client/src/components/SettingsEmailContentSection.jsx`, `client/src/components/SettingsArrivalSection.jsx`, `client/src/plugins/guest-app/SettingsGuestPlaceSection.jsx` | Rules 6, 15 |
 | Components | `client/src/components/property/PropertyStayTab.jsx`, `client/src/components/property/PropertyGeneralTab.jsx` | Rules 16, 17 |
 | Components | `client/src/components/OnboardingEmailsStep.jsx`, `client/src/pages/OnboardingPage.jsx` | Rules 1, 2 |
-| Pages | `client/src/pages/settings/SystemSettingsPage.jsx` | Card « Adresses » (rule 3) |
 | Pages | `client/src/pages/settings/PlatformsSettingsPage.jsx` | Rules 7, 8 |
 | Plugins | `client/src/plugins/hourly-resources/SettingsSection.jsx`, `client/src/plugins/gift-vouchers/CampaignEditor.jsx`, `client/src/plugins/google-vacation-rentals/SettingsGoogleVrSection.jsx`, `client/src/plugins/online-payment/ReconciliationSettingsCard.jsx` | Rules 4, 5, 12, 18, 19, 21 |
 
@@ -239,8 +220,10 @@ du SIRET »), never as a disabled input. Phone: the card « Adresses » stacks i
 
 None.
 
-### Resolved (2026-12-19, owner's choices)
+### Resolved (2026-12-19 and 2026-12-20, owner's choices)
 
 1. Cleaning and linen per property → **removed, read from the options** (rule 22).
 2. Hourly resource → **one field « Durée minimale »** (rule 23).
 3. Columns nobody reads → **dropped in this lot** (rule 24).
+4. Rules 3 and 5, the overrides of rule 4 and « Séjour le plus long » of rule 21 → **abandoned** (2026-12-20): small gain, real risk.
+5. « Annexe Granja » says cleaning and towels included while its options charge them → **the options are right** (2026-12-20); the owner sets its three lists to « Selon les options » before installing the release.
