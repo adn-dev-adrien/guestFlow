@@ -91,8 +91,13 @@ application can work out is asked.
     resource is sold outside yet (dropping it would change the rate of the next sale); the sales keep reading the kept
     value, and the next start drops it once the class rate is typed.
 19. **VAT of a lodging gift voucher.** A new campaign starts with the stay VAT rate in force (0 without VAT) instead
-    of a fixed 10 %. Existing campaigns do not change.
-20. **Name of the guest application.** Defaults to the company name; « Mon séjour » and the fixed default are gone.
+    of a fixed 10 %: the editor is prefilled from `GET /api/gift-vouchers/campaigns/defaults`, and a campaign created through the
+    API without a rate takes that rate (`validateCampaign`, `stayVatRate`; before, it was refused). A rate sent is kept, a blank one is
+    refused, a stored campaign is never filled in. The first campaign a new install is seeded with keeps the plugin's default draft
+    (10 %), which the operator sets before putting it on sale. Existing campaigns do not change.
+20. **Name of the guest application.** Defaults to the company name, then « Mon séjour » when that is empty too
+    (`appNameOf` in `server/src/plugins/guest-app/settings.js`, one function for the app and the Studio preview); the fixed default
+    « Domaine Solio » is gone.
     The address of the map has no default; the boot migration writes the address an install was using (the former
     default) when it never typed one, so no installed map goes dark (adapted 2026-12-19).
 21. **Google Vacation Rentals.** « Séjour le plus long » is the largest maximum stay of the tariff rules, with an
@@ -129,11 +134,17 @@ application can work out is asked.
     application, the Studio and `integrations/` finds no reader; `resources.propertyId`, `resources.closedDays`,
     `resources.minimumUsageMinutes` and the three columns of rule 22 stay (still read).
 
-## Implementation status (2026-12-19)
+## Implementation status (2026-12-20)
 
-Done: 1, 2, 6, 7, 8, 9 (general, property, platforms), 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 23, 24, and 21 for the resend hour only.
+Done: 1, 2, 6, 7, 8, 9 (general, property, platforms), 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 for the resend hour only, 22 (lists removed;
+columns, readers and answers kept, see the rule), 23 (one field while the pair agrees; column and readers kept), 24 (five columns and the
+guest-app keys dropped, in one transaction).
 Rule 4 is done for the display of the general horizon only: the card sits in Établissement and is asked only while the
 website-booking plugin is active.
+
+Columns this release drops: `app_settings.poolSeasonStart`, `app_settings.poolSeasonEnd`, `properties.hasFilterCoffeeMaker`,
+`properties.hasWifi`, `resources.hourlyDegressiveTiers`. Kept: `properties.cleaningIncluded`, `towelsProvided`, `bedLinenProvided`
+(until every answer is NULL) and `resources.minimumUsageMinutes` (no stored pair folds without changing what is sold).
 
 Left, with the reason:
 - **3 — « Adresses »**: the card spans three stores written by three different saves (the public URL, the guest application
@@ -148,6 +159,8 @@ Left, with the reason:
 - **9 — privatization line**: the percentage sits in the generic plugin settings route, which carries no derived value.
 - **21 — « Séjour le plus long »**: its default would move from 14 nights to the largest `maxNights` of the tariff rules for
   every install that never stored it, changing the feed; needs the same write-back migration as rule 4.
+- **22 and 23, later release**: drop `properties.cleaningIncluded`, `towelsProvided`, `bedLinenProvided` once every answer is NULL (the
+  boot log names the ones that differ); nothing to do for `resources.minimumUsageMinutes` unless the owner wants the pairs rewritten.
 
 `GET /api/settings` carries `derived` with `companyTva`, `bankAccountHolder`, `googleReviewUrl` and `depositRule`.
 
@@ -204,7 +217,7 @@ du SIRET »), never as a disabled input. Phone: the card « Adresses » stacks i
 ## 7. Test plan
 
 - **Server (written: `settings-derived` 8, `settings-fewer-fields-migration` 9, `outside-vat-setting-migration` 5, `property-article-certain` 2, `campaign-defaults` 2, `platform-starting-rules` 4, `deposit-rule-lines` 5):** VAT number from SIRET (valid, invalid, foreign number kept); review link; account holder fallback;
-  Wi-Fi from the network name; article certainty; outside-stay VAT without the plugin setting and the migration's
+  Wi-Fi from the network name; article certainty; cleaning and linen answers read as before and the migration never writing an option (`included-flags-kept` 3); the column drop all or nothing (`settings-fewer-fields-drop-atomic` 1); the pairs of an hourly resource sold as before (`hourly-minimum-pairs-kept` 7); the app name of the Studio preview (`studio-preview-app-name` 5); a campaign created without a rate (`campaign-created-without-rate` 2); outside-stay VAT without the plugin setting and the migration's
   refusal; default VAT of a new campaign under each regime; longest stay from the tariff rules.
 - **Client (written: `SettingsGuestPlaceSection.card` 3, `PlatformsSettingsPage.deposit-rule` 1, `EstablishmentSettingsPage.booking-horizon` 2, `ReconciliationSettingsCard.fixed-fee-euros` 2, `PropertyGeneralTab.article-certain` 2, `CampaignEditor.vat-default` 2, assistant and settings tests adapted):** each removed field is absent, each caption present; assistant asks the phone once.
 - **E2E:** the start assistant; a quote PDF prints the computed VAT number.

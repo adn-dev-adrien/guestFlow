@@ -27,7 +27,7 @@ const ALLOW_LIST = Object.freeze({
     'cleaningHours', 'defaultCautionAmount', 'touristTaxPerDayPerPerson', 'createdAt', 'updatedAt', 'touristTaxMode', 'touristTaxPercentage',
     'touristTaxFixedAmount', 'touristTaxDepartmentPercentage', 'basePriceIncludedGuests', 'extraGuestPrice', 'nameArticle', 'depositEnabled',
     'tariffRecipeId', 'tariffRecipeVersion', 'extraGuestPriceUnit', 'welcomePackCost', 'maxGuests', 'depositDueDays', 'cancelAfterBalanceDueDays',
-    'platformCleaningFees', 'nameArticleConfirmed', 'poolSeasonStart', 'poolSeasonEnd'],
+    'platformCleaningFees', 'nameArticleConfirmed', 'cleaningIncluded', 'towelsProvided', 'bedLinenProvided', 'poolSeasonStart', 'poolSeasonEnd'],
   platforms: ['id', 'name', 'commissionAccountNumber', 'hasVatOnCommission', 'commissionPercent', 'collectsTouristTax', 'touristTaxRemittedByPlatform',
     'platformTakesDeposit', 'payoutDueDays', 'countsAsDirect', 'forbidsGuestChores'],
   pricing_rules: ['id', 'propertyId', 'label', 'pricePerNight', 'pricingMode', 'progressiveTiers', 'dateRanges', 'color', 'startDate', 'endDate', 'minNights',
