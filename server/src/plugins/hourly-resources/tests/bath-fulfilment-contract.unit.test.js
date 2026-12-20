@@ -21,8 +21,8 @@ function seed(resource = {}) {
   const db = openDb();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja')").run();
   const r = { name: 'Bain nordique', price: 30, openTime: '11:00', closeTime: '22:00', heatUpMinutes: 0, heatRetentionMinutes: 0, ...resource };
-  const resourceId = Number(db.prepare(`INSERT INTO resources (name, price, turnoverMinutes, slotDuration, openTime, closeTime, hourlyEveningStart,
-    hourlyEveningRate, heatUpMinutes, heatRetentionMinutes, quantity, isComplex, priceType) VALUES (@name, @price, 15, 60, @openTime, @closeTime, '20:00', 50, @heatUpMinutes, @heatRetentionMinutes, 1, 1, 'per_hour')`).run(r).lastInsertRowid);
+  const resourceId = Number(db.prepare(`INSERT INTO resources (name, price, turnoverMinutes, minimumUsageMinutes, slotDuration, openTime, closeTime, hourlyEveningStart,
+    hourlyEveningRate, heatUpMinutes, heatRetentionMinutes, quantity, isComplex, priceType) VALUES (@name, @price, 15, 60, 60, @openTime, @closeTime, '20:00', 50, @heatUpMinutes, @heatRetentionMinutes, 1, 1, 'per_hour')`).run(r).lastInsertRowid);
   db.prepare('INSERT INTO property_resource_prices (propertyId, resourceId, price) VALUES (1, ?, 36)').run(resourceId);
   db.prepare('INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, checkInTime, checkOutTime) VALUES (500, 1, ?, ?, ?, ?, ?)').run(client(db), STAY.startDate, STAY.endDate, STAY.checkInTime, STAY.checkOutTime);
   const scheduler = createScheduler(db);

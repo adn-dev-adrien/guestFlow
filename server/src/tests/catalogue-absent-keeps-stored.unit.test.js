@@ -138,7 +138,7 @@ test('R25-DB-1 sweep: a resource save naming only its name and stock keeps every
   const created = await app.call(admin, 'POST', '/api/resources', {
     name: 'Velo', quantity: 3, price: 7, priceType: 'per_night', propertyIds: [property], propertyPricing: { [property]: { price: 4, freeMinutes: 0 } },
     note: 'Casque fourni', emailBookedText: 'Vélo prêt', emailBookedTextEn: 'Bike ready', openTime: '09:00', closeTime: '19:00', openDays: '[1,2,3]',
-    slotDuration: 60, turnoverMinutes: 15,
+    slotDuration: 30, minimumUsageMinutes: 60, turnoverMinutes: 15,
   });
   assert.equal(created.status, 200, created.text);
   const id = created.json.id;

@@ -67,7 +67,7 @@ function buildModel(database, { holds = liveHolds, now = () => new Date() } = {}
 
     // The planning settings a new session of a scheduled hourly resource is judged on (utils/sessionPlacement.js); null for any other resource.
     placementSettings(resourceId) {
-      const row = database.prepare("SELECT openTime, closeTime, slotDuration, turnoverMinutes, showsPlanningCard FROM resources WHERE id = ? AND priceType = 'per_hour'")
+      const row = database.prepare("SELECT openTime, closeTime, slotDuration, minimumUsageMinutes, turnoverMinutes, showsPlanningCard FROM resources WHERE id = ? AND priceType = 'per_hour'")
         .get(Number(resourceId));
       return row && Number(row.showsPlanningCard) === 1 ? row : null;
     },

@@ -27,7 +27,7 @@ async function seed(app, admin, active) {
   const option = await post('/api/options', { title: 'Panier', price: 10, priceType: 'per_stay', propertyIds: [property] });
   const hourly = active.has('hourly-resources');
   const resource = await post('/api/resources', hourly
-    ? { name: 'Bain', quantity: 50, price: 30, priceType: 'per_hour', isComplex: 1, slotDuration: 60, openTime: '08:00', closeTime: '22:00', openDays: '[0,1,2,3,4,5,6]', turnoverMinutes: 0 }
+    ? { name: 'Bain', quantity: 50, price: 30, priceType: 'per_hour', isComplex: 1, slotDuration: 30, minimumUsageMinutes: 60, openTime: '08:00', closeTime: '22:00', openDays: '[0,1,2,3,4,5,6]', turnoverMinutes: 0 }
     : { name: 'Velo', quantity: 50, price: 30, priceType: 'per_stay' });
   const booking = hourly
     ? await post('/api/resource-bookings', { resourceId: resource.id, date: dayAt(80), startTime: '10:00', endTime: '11:00', propertyId: String(property), notes: '', paid: false, clientId: client, clientName: null, clientPhone: null })

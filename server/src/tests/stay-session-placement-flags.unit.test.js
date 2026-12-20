@@ -15,7 +15,7 @@ seed();
 liveHourlyResources();
 
 // date-literal-ok: pure placement judgement, compared with nothing but its own sessions
-const settings = { openTime: '08:00', closeTime: '23:00', slotDuration: 60, turnoverMinutes: 15 };
+const settings = { openTime: '08:00', closeTime: '23:00', slotDuration: 60, minimumUsageMinutes: 60, turnoverMinutes: 15 };
 
 test('rule 21 — placementOf tells grid, chained and misplaced', () => {
   const at = (start, end) => ({ date: '2027-01-16', start, end }); // date-literal-ok: compared with nothing but its own sessions
@@ -32,7 +32,7 @@ test('rule 21 — offGridPlacements flags only the sessions off the grid, keyed 
 });
 
 test('rule 21 — the fiche payload carries the flag of a stored chained session and of one left off the grid by a step change', { skip: skipWithout(['hourly-resources']) }, () => {
-  const bathId = Number(db.prepare("INSERT INTO resources (name, price, priceType, quantity, openTime, closeTime, slotDuration, turnoverMinutes, showsPlanningCard) VALUES ('Bain flags', 30, 'per_hour', 1, '08:00', '23:00', 60, 15, 1)").run().lastInsertRowid);
+  const bathId = Number(db.prepare("INSERT INTO resources (name, price, priceType, quantity, openTime, closeTime, slotDuration, turnoverMinutes, showsPlanningCard, minimumUsageMinutes) VALUES ('Bain flags', 30, 'per_hour', 1, '08:00', '23:00', 60, 15, 1, 60)").run().lastInsertRowid);
   const id = stay({ propertyId: 9701 });
   const day = addDaysToIsoDate(row(id).startDate, 1);
   const sessions = [{ date: day, start: '16:00', end: '17:00' }, { date: day, start: '17:15', end: '18:15' }, { date: day, start: '20:30', end: '21:30' }];
@@ -43,7 +43,7 @@ test('rule 21 — the fiche payload carries the flag of a stored chained session
 
 // Reading 2026-12-09 (loop Dec2 round 2, hourly-resources-c3) — « chained » to ANY use: the stay's other lines of the resource and its linked outside bookings count, as the save counts them.
 test('rule 21 — a first-line session chained to a session of a later line of the same stay reads chained', { skip: skipWithout(['hourly-resources']) }, () => {
-  const bathId = Number(db.prepare("INSERT INTO resources (name, price, priceType, quantity, openTime, closeTime, slotDuration, turnoverMinutes, showsPlanningCard) VALUES ('Bain two lines', 30, 'per_hour', 1, '08:00', '23:00', 60, 15, 1)").run().lastInsertRowid);
+  const bathId = Number(db.prepare("INSERT INTO resources (name, price, priceType, quantity, openTime, closeTime, slotDuration, turnoverMinutes, showsPlanningCard, minimumUsageMinutes) VALUES ('Bain two lines', 30, 'per_hour', 1, '08:00', '23:00', 60, 15, 1, 60)").run().lastInsertRowid);
   const id = stay({ propertyId: 9702 });
   const day = addDaysToIsoDate(row(id).startDate, 1);
   db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, quantity, sessions) VALUES (?, ?, 1, ?)').run(id, bathId, JSON.stringify([{ date: day, start: '17:15', end: '18:15' }]));
@@ -53,7 +53,7 @@ test('rule 21 — a first-line session chained to a session of a later line of t
 });
 
 test('rule 21 — a session chained to an outside booking linked to the same stay reads chained', { skip: skipWithout(['hourly-resources']) }, () => {
-  const bathId = Number(db.prepare("INSERT INTO resources (name, price, priceType, quantity, openTime, closeTime, slotDuration, turnoverMinutes, showsPlanningCard) VALUES ('Bain linked', 30, 'per_hour', 1, '08:00', '23:00', 60, 15, 1)").run().lastInsertRowid);
+  const bathId = Number(db.prepare("INSERT INTO resources (name, price, priceType, quantity, openTime, closeTime, slotDuration, turnoverMinutes, showsPlanningCard, minimumUsageMinutes) VALUES ('Bain linked', 30, 'per_hour', 1, '08:00', '23:00', 60, 15, 1, 60)").run().lastInsertRowid);
   db.exec('CREATE TABLE IF NOT EXISTS resource_bookings (id INTEGER PRIMARY KEY AUTOINCREMENT, resourceId INTEGER, reservationId INTEGER, date TEXT, startTime TEXT, endTime TEXT, clientName TEXT)');
   const id = stay({ propertyId: 9703 });
   const day = addDaysToIsoDate(row(id).startDate, 1);

@@ -4,7 +4,7 @@ import { formFromResource, toResourcePayload, validateResourceForm } from '../re
 // specs/gift-vouchers/gift-voucher-campaigns.md rule 51 — a resource's booking horizon, in months (3 by default, 1 to 24).
 const slotted = {
   name: 'Bain nordique', quantity: 1, price: 30, priceType: 'per_hour', isComplex: true, propertyIds: [], propertyPricing: {},
-  slotDuration: 60, openTime: '12:00', closeTime: '22:00', openDays: [1, 2, 3],
+  slotDuration: 30, minimumUsageMinutes: 60, openTime: '12:00', closeTime: '22:00', openDays: [1, 2, 3],
 };
 
 describe('bookingHorizonMonths on the resource form', () => {

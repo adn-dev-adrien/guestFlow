@@ -21,7 +21,7 @@ liveHourlyResources();
 // Loop Dec r2 hourly-resources-4 — the sale path is judged by the real `hourly-slot` adapter, so a regression that refuses a chained start there turns these cases red.
 if (!skipWithout(['hourly-resources'])) registerHourlySlotFulfilment(db);
 const now = new Date();
-const bathSql = "INSERT INTO resources (name, price, priceType, quantity, heatUpMinutes, hourlyEveningStart, hourlyEveningRate, hourlyNextDayRate, openTime, closeTime, slotDuration, turnoverMinutes, showsPlanningCard) VALUES (?, 30, 'per_hour', 1, 0, '18:00', 50, ?, ?, '23:00', ?, 15, 1)";
+const bathSql = "INSERT INTO resources (name, price, priceType, quantity, heatUpMinutes, hourlyEveningStart, hourlyEveningRate, hourlyNextDayRate, openTime, closeTime, slotDuration, turnoverMinutes, showsPlanningCard, minimumUsageMinutes) VALUES (?, 30, 'per_hour', 1, 0, '18:00', 50, ?, ?, '23:00', ?, 15, 1, 60)";
 function bath(name, { open = '08:00', step = 60, next = null } = {}) {
   const id = Number(db.prepare(bathSql).run(name, next, open, step).lastInsertRowid);
   for (let p = 9701; p <= 9704; p += 1) db.prepare('INSERT INTO resource_properties (propertyId, resourceId) VALUES (?, ?)').run(p, id);
@@ -124,14 +124,14 @@ test('a stored session today\'s settings would refuse is kept unchanged by a sav
   const keep = [{ date: day, start: '16:15', end: '17:15' }];
   assert.equal(controller.performUpdate(a, bodyOf(a, bathId, [{ date: day, start: '16:00', end: '17:00' }])).status, 200);
   db.prepare('UPDATE reservation_resources SET sessions = ? WHERE reservationId = ? AND resourceId = ?').run(JSON.stringify(keep), a, bathId);
-  db.prepare("UPDATE resources SET openTime = '18:00', closeTime = '21:00', slotDuration = 180 WHERE id = ?").run(bathId);
+  db.prepare("UPDATE resources SET openTime = '18:00', closeTime = '21:00', slotDuration = 90, minimumUsageMinutes = 180 WHERE id = ?").run(bathId);
   const r = row(a);
   const longer = bodyOf(a, bathId, keep, { endDate: addDaysToIsoDate(r.endDate, 1) });
   const up = controller.performUpdate(a, longer);
   assert.equal(up.status, 200, JSON.stringify(up.body));
   assert.deepEqual(stored(a, bathId)[0].sessions, keep);
   assert.equal(stored(a, bathId)[0].totalPrice, 30);
-  db.prepare("UPDATE resources SET openTime = '08:00', closeTime = '23:00', slotDuration = 60 WHERE id = ?").run(bathId);
+  db.prepare("UPDATE resources SET openTime = '08:00', closeTime = '23:00', slotDuration = 60, minimumUsageMinutes = 60 WHERE id = ?").run(bathId);
 });
 
 test('a guest app order of a chained slot is stored on the stay, not billed and lost (extraSale, rule 19)', { skip: skipWithout(['hourly-resources']) }, () => {

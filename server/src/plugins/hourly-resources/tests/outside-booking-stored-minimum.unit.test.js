@@ -14,13 +14,13 @@ function raised() {
   client(db, { id: 900, firstName: 'Alex', lastName: 'Passant', email: 'alex.passant@example.test' });
   // The opening hours and rates the old hand table defaulted to, written out: the real defaults are not these.
   const resourceId = insertRow(db, 'resources', {
-    name: 'Bain', quantity: 1, price: 30, priceType: 'per_hour', turnoverMinutes: 0, slotDuration: 60, isComplex: 0,
+    name: 'Bain', quantity: 1, price: 30, priceType: 'per_hour', turnoverMinutes: 0, minimumUsageMinutes: 60, slotDuration: 60, isComplex: 0,
     openTime: '08:00', closeTime: '22:00', openDays: '[0,1,2,3,4,5,6]', showsPlanningCard: 0, hourlyEveningRate: 0, hourlyExternalDayRate: 30, hourlyExternalEveningRate: 0,
   });
   const model = bookingsModel.create(db);
   const created = model.createBooking({ resourceId, date: DATE, startTime: '18:00', endTime: '19:00', clientId: 900 });
   assert.ok(created.id, JSON.stringify(created));
-  db.prepare('UPDATE resources SET slotDuration = 120 WHERE id = ?').run(resourceId);
+  db.prepare('UPDATE resources SET minimumUsageMinutes = 120 WHERE id = ?').run(resourceId);
   return { model, resourceId, id: created.id };
 }
 

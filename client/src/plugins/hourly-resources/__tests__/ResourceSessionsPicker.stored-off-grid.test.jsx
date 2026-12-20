@@ -7,7 +7,7 @@ import ResourceSessionsPicker from '../ResourceSessionsPicker';
 
 // date-literal-ok: a stay window compared with nothing but its own sessions
 const STAY = { startDate: '2027-01-15', endDate: '2027-01-18', checkInTime: '16:00', checkOutTime: '10:00' }; // date-literal-ok: compared with nothing but its own sessions
-const RESOURCE = { openTime: '08:00', closeTime: '23:00', slotDuration: 60, firstSessionMinutes: 60 };
+const RESOURCE = { openTime: '08:00', closeTime: '23:00', slotDuration: 60, minimumUsageMinutes: 60, firstSessionMinutes: 60 };
 const texts = () => screen.getAllByRole('combobox').map((c) => c.textContent.replace(/​/g, '').trim());
 
 test('a stored chained session reads 17:15 and 18:15, flagged « enchaîne », never blank', () => {
@@ -23,7 +23,7 @@ test('a stored chained session reads 17:15 and 18:15, flagged « enchaîne », n
 
 test('a stored session left off the grid by a step change reads its hours, flagged « hors grille »', () => {
   const sessions = [{ date: '2027-01-16', start: '10:30', end: '11:30' }]; // date-literal-ok: compared with nothing but its own sessions
-  render(<ResourceSessionsPicker resource={{ ...RESOURCE, slotDuration: 90, firstSessionMinutes: 90 }} sessions={sessions} sessionPlacements={{ '2027-01-16|10:30|11:30': 'offGrid' }} stay={STAY} onSessionsChange={vi.fn()} />); // date-literal-ok: compared with nothing but its own sessions
+  render(<ResourceSessionsPicker resource={{ ...RESOURCE, slotDuration: 90, minimumUsageMinutes: 0, firstSessionMinutes: 90 }} sessions={sessions} sessionPlacements={{ '2027-01-16|10:30|11:30': 'offGrid' }} stay={STAY} onSessionsChange={vi.fn()} />); // date-literal-ok: compared with nothing but its own sessions
   const [, start, end] = texts();
   expect(start).toBe('10:30 · hors grille');
   expect(end).toBe('11:30');

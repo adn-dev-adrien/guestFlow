@@ -21,7 +21,7 @@ const stateAt = (days, start) => days[0].slots.find((slot) => slot.start === sta
 // --- availability: the pure rule -------------------------------------------------------------------------------------------------------------------------
 
 const resource = (over = {}) => ({
-  slotDuration: 60, openTime: '08:00', closeTime: '22:00', heatUpMinutes: 0, heatRetentionMinutes: 0, ...over,
+  slotDuration: 60, minimumUsageMinutes: 60, openTime: '08:00', closeTime: '22:00', heatUpMinutes: 0, heatRetentionMinutes: 0, ...over,
 });
 const NOW = toAbsMinutes('2026-09-12', '10:00'); // date-literal-ok: pinned day
 const days = (over = {}, extra = {}) => buildDays({

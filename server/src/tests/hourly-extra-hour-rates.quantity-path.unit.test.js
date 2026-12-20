@@ -10,7 +10,7 @@ const NEEDS_PLUGIN = { skip: skipWithout(['hourly-resources']) };
 
 const resource = (extra = {}) => ({
   priceType: 'per_hour', showsPlanningCard: 1, price: 30, hourlyNextDayRate: 20, hourlyEveningRate: 50, hourlyNextEveningRate: 40,
-  hourlyEveningStart: '20:00', slotDuration: 30, openTime: '08:00', closeTime: '22:00', freeMinutes: 0, ...extra,
+  hourlyEveningStart: '20:00', slotDuration: 30, openTime: '08:00', closeTime: '22:00', minimumUsageMinutes: 0, freeMinutes: 0, ...extra,
 });
 const contributor = createHourlyContributor ? createHourlyContributor() : null;
 const unplaced = (hours, extra) => contributor.priceLine({ resource: resource(extra), selected: { quantity: hours }, sold: false });

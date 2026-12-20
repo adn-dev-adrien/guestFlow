@@ -18,7 +18,7 @@ const { resourceValidators } = require('../utils/resourceValidatorContributors')
 const externalFields = require('../ports/externalArticle');
 
 const isBlank = (value) => value === undefined || value === null || (typeof value === 'string' && value.trim() === '');
-const RESOURCE_MINUTES = ['slotDuration', 'turnoverMinutes', 'heatUpMinutes', 'heatRetentionMinutes'];
+const RESOURCE_MINUTES = ['slotDuration', 'turnoverMinutes', 'minimumUsageMinutes', 'heatUpMinutes', 'heatRetentionMinutes'];
 const PRICE_TYPES = ['per_stay', 'per_person', 'per_night', 'per_person_per_night', 'per_hour', 'free'];
 const RESOURCE_TEXTS = ['note', 'emailBookedText', 'emailBookedTextEn'];
 const RESOURCE_HOURS = ['openTime', 'closeTime', 'hourlyEveningStart'];
@@ -90,6 +90,14 @@ function validateResourcePayload(body, stored = null, knownPropertyIds = null) {
   }
   if (numberRefused(payload.sessionMaxPeople, (n) => Number.isInteger(n) && n >= 1 && n <= 100, stored?.sessionMaxPeople)) {
     details.push({ field: 'sessionMaxPeople', message: 'Nombre entier de personnes entre 1 et 100' });
+  }
+
+  // A session lasts a whole number of steps (utils/sessionPlacement, availability.validateBlock): a minimum between two steps would be offered and refused.
+  if (payload.priceType === 'per_hour' && !details.some((d) => d.field === 'minimumUsageMinutes' || d.field === 'slotDuration')) {
+    const step = Number(payload.slotDuration) || 60;
+    const minimum = Number(payload.minimumUsageMinutes) || 0;
+    const kept = stored != null && Number(stored.slotDuration || 60) === step && Number(stored.minimumUsageMinutes || 0) === minimum;
+    if (minimum > 0 && minimum % step !== 0 && !kept) details.push({ field: 'minimumUsageMinutes', message: 'Multiple de la durée minimale d’un créneau' });
   }
 
   const slotted = payload.priceType === 'per_hour' && (payload.isComplex === 1 || payload.isComplex === true || payload.isComplex === '1');

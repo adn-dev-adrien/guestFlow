@@ -32,7 +32,7 @@ const hold = () => new Promise((resolve) => { release = resolve; });
 const invoiceBox = () => screen.getByRole('checkbox', { name: /Créer la facture dans Qonto/ });
 const ACCEPTED = { ok: true, code: null, reason: null };
 const REFUSED = { ok: false, code: 'TARIFF_CHANGED', reason: 'Le tarif a changé : facture à établir dans Qonto.', silent: false };
-const RESOURCE = { id: 3, name: 'Bain fictif', isComplex: 1, priceType: 'per_hour', openTime: '08:00', closeTime: '22:00', slotDuration: 60};
+const RESOURCE = { id: 3, name: 'Bain fictif', isComplex: 1, priceType: 'per_hour', openTime: '08:00', closeTime: '22:00', slotDuration: 30, minimumUsageMinutes: 60 };
 const PRICE = { total: 50, pricing: 'banded', rateGrid: 'external', durationMinutes: 60, freeMinutesApplied: 0, lines: [], vat: null, invoiceReady: true };
 
 const DIALOGS = {

@@ -12,9 +12,9 @@ const { client } = require('../../../tests/testDb');
 function seed() {
   const db = openDb();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja')").run();
-  db.prepare(`INSERT INTO resources (id, name, price, turnoverMinutes, slotDuration, openTime, closeTime, hourlyEveningStart,
+  db.prepare(`INSERT INTO resources (id, name, price, turnoverMinutes, minimumUsageMinutes, slotDuration, openTime, closeTime, hourlyEveningStart,
     hourlyEveningRate, heatUpMinutes, heatRetentionMinutes, quantity, openDays, closedDays, priceType, showsPlanningCard)
-    VALUES (1, 'Bain nordique', 25, 0, 60, '11:00', '22:00', '19:00', 35, 0, 0, 1, '[0,1,2,3,4,5,6]', '[]', 'per_hour', 1)`).run();
+    VALUES (1, 'Bain nordique', 25, 0, 60, 60, '11:00', '22:00', '19:00', 35, 0, 0, 1, '[0,1,2,3,4,5,6]', '[]', 'per_hour', 1)`).run();
   db.prepare('INSERT INTO property_resource_prices (propertyId, resourceId, price) VALUES (1, 1, 25)').run();
   return db;
 }

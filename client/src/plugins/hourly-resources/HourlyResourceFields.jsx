@@ -35,16 +35,24 @@ export default function HourlyResourceFields({ draft, onChange, errors = {} }) {
   });
   const minutes = (value) => Math.max(0, Number(value) || 0);
 
+  // Rule 23 — one « Durée minimale » while the shortest session and the step of the start times agree (a slotted resource) or the step does not exist
+  // (not slotted): it writes both. A resource whose two differ (slot 30 / minimum 90) keeps its two fields, as nothing may change its sessions.
+  const minimum = Number(draft.minimumUsageMinutes) || 60;
+  const oneField = !draft.isComplex || (Number(draft.slotDuration) || 5) === minimum;
+  const minimumLabel = oneField ? 'Durée minimale' : "Temps minimum d'utilisation";
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
       <FormControl fullWidth size="small">
-        <InputLabel>Durée minimale</InputLabel>
+        <InputLabel>{minimumLabel}</InputLabel>
         <Select
-          value={draft.slotDuration || 60}
-          label="Durée minimale"
-          onChange={(e) => onChange({ slotDuration: Number(e.target.value) || 60 })}
+          value={minimum}
+          label={minimumLabel}
+          onChange={(e) => onChange(draft.isComplex && oneField
+            ? { slotDuration: Number(e.target.value), minimumUsageMinutes: Number(e.target.value) }
+            : { minimumUsageMinutes: Number(e.target.value) || 0 })}
         >
-          {SLOT_DURATION_OPTIONS.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
+          {SLOT_DURATION_OPTIONS.map((o) => <MenuItem key={`min-${o.value}`} value={o.value}>{o.label}</MenuItem>)}
         </Select>
       </FormControl>
       <FormControlLabel
@@ -53,6 +61,18 @@ export default function HourlyResourceFields({ draft, onChange, errors = {} }) {
       />
       {draft.isComplex && (
         <Box sx={{ pl: 2, display: 'flex', flexDirection: 'column', gap: 2, borderLeft: '3px solid', borderColor: 'primary.light' }}>
+          {!oneField && (
+            <FormControl fullWidth size="small">
+              <InputLabel>Pas des heures de début</InputLabel>
+              <Select
+                value={draft.slotDuration || 5}
+                label="Pas des heures de début"
+                onChange={(e) => onChange({ slotDuration: e.target.value })}
+              >
+                {SLOT_DURATION_OPTIONS.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
+              </Select>
+            </FormControl>
+          )}
           <Box sx={{ display: 'flex', gap: 2 }}>
             <TimeField
               label="Heure d'ouverture"

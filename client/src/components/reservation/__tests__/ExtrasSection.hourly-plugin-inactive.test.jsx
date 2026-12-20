@@ -15,7 +15,7 @@ vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: (id) => id !== 'hourly-
 const FROZEN_BAIN = {
   id: 2, name: 'Bain nordique', price: 30, priceType: 'per_hour', available: 1,
   showsPlanningCard: 1, isComplex: true, freeMinutes: 0,
-  slotDuration: 60, openTime: '11:00', closeTime: '22:00',
+  slotDuration: 60, minimumUsageMinutes: 60, openTime: '11:00', closeTime: '22:00',
   readOnly: true, readOnlyReason: 'Lecture seule : plugin Ressources à l’heure inactif',
 };
 const LIT_BEBE = { id: 3, name: 'Lit bébé', price: 10, priceType: 'per_stay', available: 2 };

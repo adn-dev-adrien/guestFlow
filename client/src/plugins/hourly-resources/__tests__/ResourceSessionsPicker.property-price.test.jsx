@@ -8,7 +8,7 @@ import { catalogueApi } from '../../../services/catalogueApi';
 vi.mock('../../../services/catalogueApi', () => ({ catalogueApi: { getResourceEquipmentPrice: vi.fn() } }));
 
 const RESOURCE = {
-  id: 3, name: 'Bain', openTime: '08:00', closeTime: '22:00', slotDuration: 60, equipmentArticleRef: 'option:9', sessionMaxPeople: 8,
+  id: 3, name: 'Bain', openTime: '08:00', closeTime: '22:00', slotDuration: 60, minimumUsageMinutes: 60, equipmentArticleRef: 'option:9', sessionMaxPeople: 8,
 };
 const SESSIONS = [{ date: '2099-03-02', start: '10:00', end: '11:00', equipment: 2 }];
 

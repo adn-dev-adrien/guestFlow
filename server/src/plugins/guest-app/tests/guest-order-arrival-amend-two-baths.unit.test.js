@@ -15,8 +15,8 @@ const BATH = addBath({ id: 9961, freeMinutes: { 1: 60 } });
 sell('resource', BATH);
 db.prepare("UPDATE resources SET hourlyEveningStart = '19:00', hourlyEveningRate = 40 WHERE id = ?").run(BATH);
 const SAUNA = 9962;
-db.prepare(`INSERT INTO resources (id, name, priceType, price, quantity, openTime, closeTime, slotDuration)
-            VALUES (?, 'Sauna', 'per_hour', 25, 1, '08:00', '22:00', 60)`).run(SAUNA);
+db.prepare(`INSERT INTO resources (id, name, priceType, price, quantity, openTime, closeTime, slotDuration, minimumUsageMinutes)
+            VALUES (?, 'Sauna', 'per_hour', 25, 1, '08:00', '22:00', 60, 60)`).run(SAUNA);
 [1, 2].forEach((p) => db.prepare('INSERT INTO resource_properties (resourceId, propertyId) VALUES (?, ?)').run(SAUNA, p));
 sell('resource', SAUNA);
 

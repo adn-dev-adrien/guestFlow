@@ -20,7 +20,7 @@ function seed(overrides = {}) {
   client(db, { id: 900, firstName: 'Alex', lastName: 'Passant', email: 'alex.passant@example.test' });
   const r = {
     name: 'Bain fictif', quantity: 1, price: 25, priceType: 'per_hour', turnoverMinutes: 0,
-    slotDuration: 60, isComplex: 1, openTime: '10:00', closeTime: '22:00',
+    minimumUsageMinutes: 60, slotDuration: 30, isComplex: 1, openTime: '10:00', closeTime: '22:00',
     showsPlanningCard: 1, hourlyEveningStart: '19:00', hourlyEveningRate: 35,
     hourlyExternalDayRate: 30, hourlyExternalEveningRate: 40, ...overrides,
   };

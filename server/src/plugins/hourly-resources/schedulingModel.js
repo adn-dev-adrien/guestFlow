@@ -265,6 +265,7 @@ function createModel(database) {
       hoursPlaced: entry.hoursPlaced,
       hoursRemaining: entry.hoursRemaining,
       slotDuration: Number(entry.resource.slotDuration || 60),
+      minimumUsageMinutes: Number(entry.resource.minimumUsageMinutes || 0),
       // Re-opening the SAS starts from the hours already placed (§3.4 rule 26), each with its own
       // « +X € » badge, as a freshly placed block shows it.
       sessions: entry.sessions.map(({ rankAfterMinutes, ...session }) => ({ ...session, supplement: eveningOf(entry, [{ ...session, rankAfterMinutes }]) })),

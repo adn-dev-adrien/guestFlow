@@ -4,9 +4,9 @@
 - Bons cadeaux : une nouvelle campagne de bons séjour démarre avec le taux de TVA des séjours en vigueur.
 - Application clients : le nom est celui de l'entreprise tant qu'aucun autre n'est saisi, et l'adresse de la carte n'a plus de valeur par défaut.
 - Ressources à l'heure : la TVA des ventes hors séjour n'est plus un réglage du plugin, elle se lit du « Taux client extérieur » de la classe Ressources.
-- Logements : « Ménage de fin de séjour », « Linge de toilette » et « Linge de lit » ne sont plus demandés (fiche du logement et assistant de démarrage) : ce qui est compris se lit dans les options du logement (« Inclus par défaut », « Offert »).
+- Logements : « Ménage de fin de séjour », « Linge de toilette » et « Linge de lit » ne sont plus demandés (fiche du logement et assistant de démarrage) : ce qui est compris se lit dans les options du logement (« Inclus par défaut », « Offert »). Une réponse déjà enregistrée reste prise en compte comme avant.
 - Logements : l'interrupteur « Wifi dans le logement » disparaît ; un logement a du Wi-Fi quand le nom du réseau est rempli (fiche du logement et assistant de démarrage).
-- Ressources à l'heure : un seul champ « Durée minimale » (durée de la plus courte séance et pas des heures de début) ; « Temps minimum d'utilisation » disparaît.
+- Ressources à l'heure : un seul champ « Durée minimale » tant que le pas des heures de début et le temps minimum d'utilisation d'une ressource concordent ; une ressource où ils diffèrent garde ses deux champs, rien ne change pour ses séances.
 - Réglages : « E-mail » s'écrit ainsi partout dans l'interface ; « Identifiant » et « Clé secrète » nomment les accès Qonto et Mollie ; « prestataire » remplace « provider ».
 - Réglages : les cartes « Venir au domaine » (nom dans la navigation) et « Contacts des clients » passent sur la page du plugin Application clients ; la position GPS et l'identifiant Google restent dans Établissement, carte « Position sur la carte ».
 - Réglages : une plateforme ajoutée (Airbnb, Booking) démarre avec « Sans corvées de départ » et « Adresse e-mail relais » déjà réglés ; les plateformes existantes ne changent pas.

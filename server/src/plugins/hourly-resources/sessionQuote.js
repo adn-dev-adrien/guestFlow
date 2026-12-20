@@ -64,6 +64,7 @@ function sessionModesOf(resource, { period = 'week', date = null } = {}) {
   const periodAt = (minutes) => (date ? periodOf(date, minutes, windowOf(resource)) : period);
   const gridOf = (minutes) => rateGridOf(resource, { external: true, period: periodAt(minutes) });
   const slotMinutes = Math.max(1, Number(resource.slotDuration) || 30);
+  const minimumMinutes = Math.max(slotMinutes, Number(resource.minimumUsageMinutes) || 0);
   const windows = [
     {
       band: 'day', from: open, to: hasEvening ? eveningStart : close, rate: gridOf(open).dayRate, next: gridOf(open).dayNextRate,
@@ -86,7 +87,7 @@ function sessionModesOf(resource, { period = 'week', date = null } = {}) {
       followingRateCents,
       followingText: followingRateCents === rateCents ? null : `puis ${centsText(followingRateCents)}/h`,
       slotMinutes,
-      minimumMinutes: slotMinutes,
+      minimumMinutes,
       sellable: rateCents > 0,
       ...(rateCents > 0 ? {} : { reason: notSoldSentence(resource, band, date ? periodAt(from) : period) }),
     };
@@ -119,6 +120,9 @@ function quoteSession(config, session) {
   }
   if (minutes % mode.slotMinutes !== 0) {
     return refuse('SESSION_STEP', `« ${name} » se réserve par tranches de ${mode.slotMinutes} min : ${minutes} min ne convient pas.`);
+  }
+  if (offset + minutes < mode.minimumMinutes) {
+    return refuse('SESSION_TOO_SHORT', `« ${name} » se réserve pour ${mode.minimumMinutes} min au moins : ${minutes} min est trop court.`);
   }
   if (placed) {
     const close = toMinutes(resource.closeTime || '23:59');

@@ -79,7 +79,7 @@ function normalizeResource(resource = {}) {
   return {
     slotMinutes,
     // A per-hour resource always sells at least one whole slot.
-    minDuration: slotMinutes,
+    minDuration: Math.max(slotMinutes, Number(resource.minimumUsageMinutes) || 0),
     openMinutes: toMinutes(resource.openTime || '00:00'),
     closeMinutes: toMinutes(resource.closeTime || '23:59'),
     openDays: parseList(resource.openDays, [0, 1, 2, 3, 4, 5, 6]).map(Number),

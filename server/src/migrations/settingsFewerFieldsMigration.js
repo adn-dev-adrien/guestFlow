@@ -26,16 +26,13 @@ const RETIRED_PLUGIN_KEYS = [
 const DROPPED_COLUMNS = {
   app_settings: ['poolSeasonStart', 'poolSeasonEnd'],
   properties: ['hasFilterCoffeeMaker', 'hasWifi'],
-  resources: ['hourlyDegressiveTiers', 'minimumUsageMinutes'],
+  resources: ['hourlyDegressiveTiers'],
 };
 
 // Rule 22 — [column, option role the e-mails read]; the columns stay until every flag is empty, a later release drops them.
 const INCLUDED_FLAGS = [['cleaningIncluded', 'cleaning'], ['towelsProvided', 'towels'], ['bedLinenProvided', 'bedLinen']];
 
 const DEFAULT_OUTSIDE_VAT_RATE = 20;
-
-// Rule 23 — the « Durée minimale » is the one field: the step of the start times and the shortest session. Folded once, before the minimum is dropped.
-const MINIMUM_FOLDED = 'settings_fewer_fields_minimum_folded_v1';
 
 // Rule 16 — a property whose « Wifi dans le logement » switch was off said it has no network: its network name and password are cleared once.
 const WIFI_CLEARED = 'settings_fewer_fields_wifi_cleared_v1';
@@ -73,14 +70,6 @@ function retireOutsideVatSetting(db) {
   console.error(`[migration:settings-fewer-fields] « TVA des ventes hors séjour » (${stored} %) kept: no « Taux client extérieur » is typed for the resources class`
     + `${resources.length ? `, used by ${resources.join(', ')}` : ''}. Type it in the catalogue, the setting goes at the next start.`);
   return { kept: true, resources };
-}
-
-/** Rule 23 — `slotDuration` takes the larger of the step and the minimum; once, so a step lowered afterwards stays lowered. → rows changed. */
-function foldMinimumIntoSlot(db) {
-  if (!columnsOf(db, 'resources').includes('minimumUsageMinutes') || migrationLedger.isRecorded(db, MINIMUM_FOLDED)) return 0;
-  const { changes } = db.prepare('UPDATE resources SET slotDuration = minimumUsageMinutes WHERE minimumUsageMinutes > slotDuration').run();
-  migrationLedger.record(db, MINIMUM_FOLDED);
-  return changes;
 }
 
 /** Rule 16 — the name and password of the network of a property without Wi-Fi are cleared through the arrival-facts model, once. → properties cleared. */
@@ -166,7 +155,6 @@ function run(db, options = {}) {
   retireOutsideVatSetting(db);
   keepSoliomapAddress(db);
   settleIncludedFlags(db);
-  foldMinimumIntoSlot(db);
   clearWifiOfSwitchedOff(db);
   return dropColumns(db, options);
 }
@@ -187,5 +175,5 @@ function dropWhenVerified(db, { awaiting = thisReleaseAwaitsVerification, everyM
 }
 
 module.exports = {
-  run, dropColumns, dropWhenVerified, retirePluginKeys, retireOutsideVatSetting, keepSoliomapAddress, foldMinimumIntoSlot, clearWifiOfSwitchedOff, settleIncludedFlags, DROPPED_COLUMNS, RETIRED_PLUGIN_KEYS, COLUMNS_DROPPED, SOLIOMAP_KEPT, MINIMUM_FOLDED, WIFI_CLEARED,
+  run, dropColumns, dropWhenVerified, retirePluginKeys, retireOutsideVatSetting, keepSoliomapAddress, clearWifiOfSwitchedOff, settleIncludedFlags, DROPPED_COLUMNS, RETIRED_PLUGIN_KEYS, COLUMNS_DROPPED, SOLIOMAP_KEPT, WIFI_CLEARED,
 };

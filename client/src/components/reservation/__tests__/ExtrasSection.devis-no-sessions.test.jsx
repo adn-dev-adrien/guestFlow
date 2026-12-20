@@ -19,7 +19,7 @@ vi.mock('../../../plugins/sdk/Slot', () => ({ Contribution: ({ children }) => <>
 
 const BAIN = {
   id: 2, name: 'Bain nordique', price: 30, priceType: 'per_hour', available: 1,
-  showsPlanningCard: 1, isComplex: true, freeMinutes: 0, slotDuration: 60, openTime: '11:00', closeTime: '22:00',
+  showsPlanningCard: 1, isComplex: true, freeMinutes: 0, slotDuration: 60, minimumUsageMinutes: 60, openTime: '11:00', closeTime: '22:00',
 };
 
 function renderWith(isDevisMode) {

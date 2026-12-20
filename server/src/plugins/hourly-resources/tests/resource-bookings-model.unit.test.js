@@ -22,7 +22,7 @@ function freshModel(resourceOverrides = {}) {
   property(db, { id: 1, name: 'Ombre' });
   const r = {
     name: 'Spa', quantity: 1, price: 60, priceType: 'per_hour', turnoverMinutes: 0,
-    slotDuration: 60, isComplex: 0,
+    minimumUsageMinutes: 0, slotDuration: 60, isComplex: 0,
     showsPlanningCard: 0, hourlyEveningStart: null, hourlyEveningRate: 0,
     hourlyExternalDayRate: 0, hourlyExternalEveningRate: 0, hourlyExternalWeekendDayRate: null, hourlyExternalWeekendEveningRate: null, ...resourceOverrides,
   };
@@ -86,7 +86,7 @@ test('createBooking: missing fields → 400', () => {
 });
 
 test('createBooking: below minimum usage → 400', () => {
-  const { model, resourceId } = freshModel({ priceType: 'per_hour'});
+  const { model, resourceId } = freshModel({ priceType: 'per_hour', minimumUsageMinutes: 60 });
   const r = model.createBooking({ clientId: 900, resourceId, date: `${FAR_YEAR}-06-01`, startTime: '10:00', endTime: '10:30' });
   assert.equal(r.status, 400);
 });

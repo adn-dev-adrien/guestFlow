@@ -122,7 +122,7 @@ test('rule 13 — a first answer equal to the planned hour still tells the bath 
 }, { checkInTime: '18:00' }));
 
 test('rule 1 — a duration that is not a multiple of the listed slot moves too', () => withStay([], async (s) => {
-  db.prepare('UPDATE resources SET slotDuration = 30 WHERE id = ?').run(BATH);
+  db.prepare('UPDATE resources SET slotDuration = 30, minimumUsageMinutes = 60 WHERE id = ?').run(BATH);
   try {
     const sold = extraSale.sell(s.stayId, [{ articleRef: `resource:${BATH}`, quantity: 1.5, sessions: [{ date: s.startDate, start: '17:00', end: '18:30' }] }], { source: 'shop', now: s.at });
     assert.equal(sold.status, 200, JSON.stringify(sold.body));
@@ -130,5 +130,5 @@ test('rule 1 — a duration that is not a multiple of the listed slot moves too'
     assert.equal(answer.body.data.movable, true, answer.body.data.message);
     const slot = answer.body.data.days.flatMap((d) => d.slots)[0];
     assert.equal((Number(slot.end.slice(0, 2)) * 60 + Number(slot.end.slice(3))) - (Number(slot.start.slice(0, 2)) * 60 + Number(slot.start.slice(3))), 90);
-  } finally { db.prepare('UPDATE resources SET slotDuration = 60 WHERE id = ?').run(BATH); }
+  } finally { db.prepare('UPDATE resources SET slotDuration = 60, minimumUsageMinutes = 60 WHERE id = ?').run(BATH); }
 }));

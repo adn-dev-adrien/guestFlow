@@ -28,7 +28,7 @@ if (requirePlugins(['hourly-resources'])) {
   /** The bath: 11:00-22:00, 1 h slots, 30 €/h, 50 €/h from 20:00, no reset; `thermal` adds heat-up and retention. */
   function addBath(db, over = {}) {
     addResource(db, { id: BATH, name: 'Bain nordique', lodgings: [1, 2], ...over.resource });
-    db.prepare(`UPDATE resources SET openTime = '11:00', closeTime = '22:00', slotDuration = 60,
+    db.prepare(`UPDATE resources SET openTime = '11:00', closeTime = '22:00', slotDuration = 60, minimumUsageMinutes = 60,
       showsPlanningCard = 1, hourlyEveningStart = '20:00', hourlyEveningRate = 50, heatUpMinutes = ?, heatRetentionMinutes = ? WHERE id = ?`)
       .run(over.heatUp || 0, over.retention || 0, BATH);
     sell(db, 'resource', BATH);

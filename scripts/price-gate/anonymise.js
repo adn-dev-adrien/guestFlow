@@ -39,7 +39,7 @@ const ALLOW_LIST = Object.freeze({
     'planningCardDate', 'planningCardTimes', 'scopeMigratedV2', 'countsAsBathMat', 'displayToClient', 'breakfastNotifyLeadMinutes', 'category',
     'seedKey', 'alwaysVisible', 'isCancellationInsurance'],
   resources: ['id', 'name', 'quantity', 'price', 'priceType', 'propertyId', 'createdAt', 'updatedAt', 'isComplex', 'slotDuration', 'openTime', 'closeTime',
-    'closedDays', 'openDays', 'turnoverMinutes', 'showsPlanningCard', 'hourlyEveningStart', 'hourlyEveningRate',
+    'closedDays', 'openDays', 'turnoverMinutes', 'minimumUsageMinutes', 'showsPlanningCard', 'hourlyEveningStart', 'hourlyEveningRate',
     'hourlyNextDayRate', 'hourlyNextEveningRate', 'hourlyExternalDayRate', 'hourlyExternalEveningRate', 'hourlyExternalNextDayRate', 'hourlyExternalNextEveningRate',
     'hourlyExternalWeekendDayRate', 'hourlyExternalWeekendEveningRate', 'hourlyExternalWeekendNextDayRate', 'hourlyExternalWeekendNextEveningRate', 'sellableExternally', 'heatUpMinutes', 'heatRetentionMinutes'],
   property_options: ['propertyId', 'optionId'],

@@ -161,7 +161,7 @@ test('rule 4 — the evening supplement and the dateless quote follow the same r
   const dayOnly = priceSessions(session('19:00', '22:00'), { ...NEXT, eveningRate: 50, eveningNextRate: 40, eveningStart: '' }).grossPrice;
   assert.equal(eveningSupplement([{ start: '19:00', end: '22:00' }], NEXT), banded - dayOnly);
   const resource = {
-    id: 3, name: 'Bain', priceType: 'per_hour', price: 25, showsPlanningCard: 1, slotDuration: 60, openTime: '10:00', closeTime: '22:00', 
+    id: 3, name: 'Bain', priceType: 'per_hour', price: 25, showsPlanningCard: 1, slotDuration: 60, openTime: '10:00', closeTime: '22:00', minimumUsageMinutes: 60,
     hourlyEveningStart: '19:00', hourlyEveningRate: 35, hourlyExternalDayRate: 50, hourlyExternalEveningRate: 70, hourlyExternalNextDayRate: 40, hourlyExternalNextEveningRate: 55,
   };
   const day = quoteSession({ id: 3, resource, vatClass: 'resources' }, { band: 'day', minutes: 180 });
@@ -172,7 +172,7 @@ test('rule 4 — the evening supplement and the dateless quote follow the same r
 
 test('rule 6 — the tariff in words: the modes carry « puis X €/h » when the following hours differ, nothing when they do not', NEEDS_PLUGIN, () => {
   const resource = {
-    id: 3, name: 'Bain', priceType: 'per_hour', price: 25, showsPlanningCard: 1, slotDuration: 60, openTime: '10:00', closeTime: '22:00', 
+    id: 3, name: 'Bain', priceType: 'per_hour', price: 25, showsPlanningCard: 1, slotDuration: 60, openTime: '10:00', closeTime: '22:00', minimumUsageMinutes: 60,
     hourlyEveningStart: '19:00', hourlyEveningRate: 35, hourlyExternalDayRate: 50, hourlyExternalEveningRate: 70, hourlyExternalNextDayRate: 45, hourlyExternalNextEveningRate: 70,
   };
   const modes = sessionModesOf(resource);

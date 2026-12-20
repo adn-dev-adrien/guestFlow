@@ -75,7 +75,7 @@ function randomResource(rnd) {
     slotDuration: slot,
     openTime: clock(open),
     closeTime: clock(close),
-    
+    minimumUsageMinutes: slot,
     hourlyEveningStart: eveningStart,
     price: rate(),
     hourlyEveningRate: rnd.pick([0, 45, 60]),

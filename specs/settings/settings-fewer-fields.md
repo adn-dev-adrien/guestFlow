@@ -102,27 +102,32 @@ application can work out is asked.
 
 22. **Cleaning and linen per property.** The three lists « Ménage de fin de séjour », « Linge de toilette » and
     « Linge de lit » are removed from the property sheet and from the start assistant. What is included is what the
-    property's options say (« Inclus par défaut » / « Offert »), which the e-mails already read when a list is empty.
-    The boot migration carries each stored « included » that differs from the options onto the option of that property
-    (« Inclus par défaut » and « Offert »), then the three columns are dropped; it changes nothing when they agree.
-    Adapted 2026-12-19: an answer that no option can carry — « included » with no option of that kind on the property,
-    or « not included » while an option includes it (carrying it would turn an included article into a priced one) — is
-    not invented: it stays in its column, the boot says which property and flag, and the three columns are not dropped
-    until the options settle it. The pending facts `cleaning`, `towels` and `linen` (nobody can answer them any more)
-    are removed from `properties.pendingFacts`: the sentences they withheld are then said from the options.
-23. **Hourly resource.** One field « Durée minimale », stored in `resources.slotDuration`, is both the shortest
-    session and the step of the start times. « Temps minimum d'utilisation » is removed: the boot migration sets
-    `slotDuration` to the larger of the two, then drops `minimumUsageMinutes`. A resource whose minimum was above its
-    step gets start times at that larger step. Adapted 2026-12-19: the field is shown for every resource sold by the hour
-    (it was inside « Ressource à créneaux »), a new resource starts at 1 h, the refusal « minimum not a multiple of the step »
-    and the refusal `SESSION_TOO_SHORT` go with the minimum (a session shorter than the step is refused as `SESSION_STEP`), the fold runs once
-    (a step lowered afterwards stays lowered), and the catalogue footer reads « <durée minimale> minimum » from the step.
-24. **Columns nobody reads are dropped** by the boot migration: `app_settings.poolSeasonStart`,
+    property's options say (« Inclus par défaut » / « Offert »). Adapted 2026-12-20 (the first version carried the stored
+    answers onto the options and dropped the columns; offering an option changes money — the departure SAS stops billing the
+    cleaning, a priced default becomes free, the planning linen alert disappears — so it is withdrawn): **the boot migration never
+    writes an option.** The columns `properties.cleaningIncluded`, `towelsProvided` and `bedLinenProvided` stay in the schema, the
+    read views and the readers (a non-NULL answer wins, NULL reads the options, as before); nothing writes them any more. At each
+    boot the migration sets an answer to NULL when it says what the options say (same rule as the readers), and leaves an answer
+    that differs in force, naming in the log the property, the flag, what it says and what the options say. A later release drops
+    the columns once every answer is NULL. The pending facts `cleaning`, `towels` and `linen` keep their effect on a property that
+    carries them (their sentences stay left out, as before); a property created by the assistant starts with the deposit only
+    (`ASKED` in `server/src/domains/catalogue/utils/propertyFacts.js`), and the readiness list no longer asks the three, which
+    nobody can answer.
+23. **Hourly resource.** The resource form shows one field « Durée minimale » while the shortest session
+    (`resources.minimumUsageMinutes`) and the step of the start times (`resources.slotDuration`) agree, and writes both; a resource that
+    is not slotted has the minimum alone (the step is fixed). A slotted resource whose two differ keeps its two fields (« Temps minimum
+    d'utilisation », « Pas des heures de début »). Adapted 2026-12-20 (the first version folded the minimum into the step and dropped the
+    column): no existing pair can be folded without changing what is sold — slot 30 / minimum 90 sells 120 min, which a step of 90 refuses;
+    slot 5 / minimum 60 offers a start every 5 min, which a step of 60 does not; a resource without slots asks the booking dialog for its
+    minimum alone — so `minimumUsageMinutes` stays, its readers, `SESSION_TOO_SHORT` and the « minimum not a multiple of the step » refusal
+    are those of before, and `server/src/plugins/hourly-resources/tests/hourly-minimum-pairs-kept.unit.test.js` pins them. A new resource
+    starts at 1 h for both.
+24. **Columns nobody reads are dropped** by the boot migration, all or nothing in one transaction: `app_settings.poolSeasonStart`,
     `app_settings.poolSeasonEnd`, `properties.hasFilterCoffeeMaker`, `resources.hourlyDegressiveTiers`,
     `properties.hasWifi` (rule 16), and the guest-app keys `estatePosition`, `arrivalName`, `arrivalPosition`,
     `arrivalGooglePlaceId`. Each is dropped only after a grep of its name across the server, the client, the guest
-    application, the Studio and `integrations/` finds no reader; `resources.propertyId` and `resources.closedDays`
-    stay (still read).
+    application, the Studio and `integrations/` finds no reader; `resources.propertyId`, `resources.closedDays`,
+    `resources.minimumUsageMinutes` and the three columns of rule 22 stay (still read).
 
 ## Implementation status (2026-12-19)
 
@@ -162,7 +167,7 @@ Left, with the reason:
 | Plugins | `server/src/plugins/guest-app/settings.js` | Name default; the two cards of rule 6 |
 | Plugins | `server/src/plugins/google-vacation-rentals/settings.js` | Horizon, longest stay, resend hour (rules 4, 21) |
 | Migrations | `server/src/migrations/` (new step, listed in `server/src/db/bootstrap.js`) | Rules 16, 18, 22, 23, 24; idempotent |
-| Schema | `server/src/schema.sql` | Columns of rules 22–24 removed |
+| Schema | `server/src/schema.sql` | Columns of rules 16 and 24 removed (not those of rules 22 and 23) |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -186,8 +191,9 @@ Reused: `AdvancedDetails`, `SettingsFormPage`, `BoundedNumberField`. No new comp
 ## 5. Data model
 
 No column added. The plugin settings `standaloneVatRate` and `fullResendHour` are deleted by the boot migration.
-Columns dropped: `properties.cleaningIncluded`, `properties.towelsProvided`, `properties.bedLinenProvided`,
-`resources.minimumUsageMinutes`, and those of rule 24. Changelog: a « Migration » fragment.
+Columns dropped: those of rules 16 and 24 (`app_settings.poolSeasonStart/End`, `properties.hasFilterCoffeeMaker`, `properties.hasWifi`,
+`resources.hourlyDegressiveTiers`). Kept: `properties.cleaningIncluded`, `towelsProvided`, `bedLinenProvided` (until every answer is NULL, then a
+later release drops them) and `resources.minimumUsageMinutes`. Changelog: a « Migration » fragment.
 
 ## 6. UI / UX
 

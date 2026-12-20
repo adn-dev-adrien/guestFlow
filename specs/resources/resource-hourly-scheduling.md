@@ -145,7 +145,6 @@ guest + external rates, evening switch, opening hours, slot, min duration — is
     linked-booking cases). (c4) The « Fin » list of a session is its start + whole steps within its day's window (a chained 17:15 offers 18:15, 19:15, 20:15), plus its own stored end; the grid ends that are not a
     whole number of steps from the start stay greyed, so a chained session can be lengthened from the fiche. (c1) A stored session (the sessions the fiche was loaded with, `storedSessions`) below a minimum raised since is not painted
     invalid in the picker; only a moved one is. Test: client `ResourceSessionsPicker.stored-ends-minimum.test.jsx`.
-    **Amended 2026-12-19** (specs/settings/settings-fewer-fields.md rule 23): `minimumUsageMinutes` is gone — « Durée minimale » (`slotDuration`) is both the shortest session and the step of the start times, so a minimum off the step cannot exist and this refusal is removed; the boot migration set `slotDuration` to the larger of the two, then dropped the column (a resource with a step of 30 and a minimum of 60 now offers a start every 60 minutes).
 
 ## 4. Architecture
 

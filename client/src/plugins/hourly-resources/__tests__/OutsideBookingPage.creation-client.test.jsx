@@ -34,7 +34,7 @@ const PROPOSED = [{
 beforeEach(() => {
   resetApi();
   mockMatchMedia();
-  apiMock.getResources.mockResolvedValue([{ id: 3, name: 'Bain nordique', isComplex: 1, openTime: '10:00', closeTime: '21:00', slotDuration: 60, sessionMaxPeople: 6 }]);
+  apiMock.getResources.mockResolvedValue([{ id: 3, name: 'Bain nordique', isComplex: 1, openTime: '10:00', closeTime: '21:00', slotDuration: 60, minimumUsageMinutes: 60, sessionMaxPeople: 6 }]);
   apiMock.getResourceProposedOptions.mockResolvedValue({ options: PROPOSED });
 });
 afterEach(() => { delete window.matchMedia; });

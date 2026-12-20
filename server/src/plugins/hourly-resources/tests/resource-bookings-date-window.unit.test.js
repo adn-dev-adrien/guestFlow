@@ -18,7 +18,7 @@ function fresh({ now } = {}) {
   const db = testDb({ plugins: ['hourly-resources'] });
   client(db, { id: 900, firstName: 'Alex', lastName: 'Passant', email: 'alex.passant@example.test' });
   // The opening hours the old hand table defaulted to, written out: the real defaults are not these.
-  const resourceId = insertRow(db, 'resources', { name: 'Spa', price: 60, priceType: 'per_hour', quantity: 1, turnoverMinutes: 0, slotDuration: 60, isComplex: 0, openTime: '08:00', closeTime: '22:00', openDays: '[0,1,2,3,4,5,6]', showsPlanningCard: 0, hourlyEveningRate: 0, hourlyExternalDayRate: 0, hourlyExternalEveningRate: 0 });
+  const resourceId = insertRow(db, 'resources', { name: 'Spa', price: 60, priceType: 'per_hour', quantity: 1, turnoverMinutes: 0, minimumUsageMinutes: 0, slotDuration: 60, isComplex: 0, openTime: '08:00', closeTime: '22:00', openDays: '[0,1,2,3,4,5,6]', showsPlanningCard: 0, hourlyEveningRate: 0, hourlyExternalDayRate: 0, hourlyExternalEveningRate: 0 });
   return { db, model: resourceBookingsModel.create(db, now ? { now } : {}), resourceId };
 }
 

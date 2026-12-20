@@ -8,7 +8,7 @@ const { buildDays, validateBlock, toAbsMinutes } = require('../availability');
 // 11:00–22:00, minimum 1 h, 15 min turnover, 4 h warm-up from cold, still usable 8 h after a use.
 const BAIN = {
   slotDuration: 60,
-  
+  minimumUsageMinutes: 60,
   openTime: '11:00',
   closeTime: '22:00',
   openDays: '[0,1,2,3,4,5,6]',
@@ -55,11 +55,11 @@ test('grid: slots run from openTime in slotDuration steps and the last one fits 
   assert.equal(slots.length, 11);
 });
 
-test('grid: the « Durée minimale » is the step: a 2 h resource offers a start every 2 h and never overflows closeTime', () => {
-  const days = build({ resource: { ...BAIN, slotDuration: 120 } });
+test('grid: a minimum longer than one slot shortens the tail, never overflowing closeTime', () => {
+  const days = build({ resource: { ...BAIN, minimumUsageMinutes: 120 } });
   const slots = slotsOf(days, '2026-09-11');
-  assert.deepEqual(slots.map((s) => s.start), ['11:00', '13:00', '15:00', '17:00', '19:00']);
-  assert.equal(slots.at(-1).end, '21:00');
+  assert.equal(slots.at(-1).start, '20:00');
+  assert.equal(slots.at(-1).end, '22:00');
 });
 
 test('grid: every stay day is returned with its French label', () => {

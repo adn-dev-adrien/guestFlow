@@ -9,7 +9,7 @@ const { openDb } = require('./hourlySchedulingFixture');
 const { createScheduler } = require('../scheduler');
 
 const BATH = {
-  slotDuration: 60, openTime: '11:00', closeTime: '22:00', openDays: '[0,1,2,3,4,5,6]', closedDays: '[]',
+  slotDuration: 60, minimumUsageMinutes: 60, openTime: '11:00', closeTime: '22:00', openDays: '[0,1,2,3,4,5,6]', closedDays: '[]',
   heatUpMinutes: 240, heatRetentionMinutes: 120, turnoverMinutes: 0, quantity: 1, price: 30,
 };
 const abs = (date, time) => toAbsMinutes(date, time);
@@ -56,9 +56,9 @@ test('rule 36: validateBlock refuses a cold slot sooner than heatFrom + heat-up 
 test('rule 36: the scheduler counts the heat-up from the heatFrom instant it is given, and offers the bath hours and bands', () => {
   const db = openDb();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja')").run();
-  db.prepare(`INSERT INTO resources (id, name, price, turnoverMinutes, slotDuration, openTime, closeTime, hourlyEveningStart,
+  db.prepare(`INSERT INTO resources (id, name, price, turnoverMinutes, minimumUsageMinutes, slotDuration, openTime, closeTime, hourlyEveningStart,
     hourlyEveningRate, heatUpMinutes, heatRetentionMinutes, quantity, openDays, closedDays, isComplex, priceType)
-    VALUES (1, 'Bain nordique', 30, 0, 60, '11:00', '22:00', '19:00', 40, 240, 120, 1, '[0,1,2,3,4,5,6]', '[]', 1, 'per_hour')`).run();
+    VALUES (1, 'Bain nordique', 30, 0, 60, 60, '11:00', '22:00', '19:00', 40, 240, 120, 1, '[0,1,2,3,4,5,6]', '[]', 1, 'per_hour')`).run();
   db.prepare('INSERT INTO property_resource_prices (propertyId, resourceId, price) VALUES (1, 1, 30)').run();
   const scheduler = createScheduler(db);
   const stay = { startDate: '2099-07-13', endDate: '2099-07-15', checkInTime: '16:00', checkOutTime: '10:00' };

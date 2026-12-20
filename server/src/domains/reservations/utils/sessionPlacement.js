@@ -21,7 +21,7 @@ const keyOf = (s) => `${dayOf(s)}|${formatTimeShort(s && s.start)}|${formatTimeS
 
 /**
  * @param {Array<{ resourceId, sessions? }>} lines  the fiche's resource lines
- * @param {(resourceId) => object|null} settingsOf  `{ openTime, closeTime, slotDuration, turnoverMinutes }` of a scheduled hourly resource, else null
+ * @param {(resourceId) => object|null} settingsOf  `{ openTime, closeTime, slotDuration, minimumUsageMinutes, turnoverMinutes }` of a scheduled hourly resource, else null
  * @param {object} [elsewhere]
  * @param {(resourceId, date) => Array<{ start, end }>} [elsewhere.occupiedOn]
  * @param {(resourceId) => Set<string>} [elsewhere.storedOf]  `date|start|end` of the stay's stored sessions
@@ -59,6 +59,7 @@ function firstMisplacedSession(lines, settingsOf, { occupiedOn = () => [], store
  */
 function placementOf(session, settings, uses = []) {
   const step = Math.max(1, Number(settings.slotDuration) || 60);
+  const shortest = Math.max(step, Number(settings.minimumUsageMinutes) || 0);
   const reset = Math.max(0, Number(settings.turnoverMinutes) || 0);
   const open = settings.openTime ? toMinutes(settings.openTime) : 0;
   const close = settings.closeTime ? toMinutes(settings.closeTime) : Infinity;
@@ -66,7 +67,7 @@ function placementOf(session, settings, uses = []) {
   const end = toMinutes(session.end);
   if (!(end > start)) return 'misplaced';
   if (start < open || end > close) return 'misplaced';
-  if ((end - start) % step !== 0 || end - start < step) return 'misplaced';
+  if ((end - start) % step !== 0 || end - start < shortest) return 'misplaced';
   if ((start - open) % step === 0) return 'grid';
   const chained = uses.map((use) => ({ start: toMinutes(use.start), end: toMinutes(use.end) })).filter((use) => use.end > use.start)
     .some((use) => use.end + reset === start || end + reset === use.start);

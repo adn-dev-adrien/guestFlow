@@ -24,13 +24,13 @@ function seed(resource = {}) {
   const db = openDb();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja'), (2, 'L''Estiva')").run();
   const r = {
-    name: 'Bain nordique', price: 30, turnoverMinutes: 15, slotDuration: 60, openTime: '11:00', closeTime: '22:00',
+    name: 'Bain nordique', price: 30, turnoverMinutes: 15, minimumUsageMinutes: 60, slotDuration: 60, openTime: '11:00', closeTime: '22:00',
     hourlyEveningStart: '20:00', hourlyEveningRate: 50, heatUpMinutes: 0, heatRetentionMinutes: 0, quantity: 1, openDays: '[0,1,2,3,4,5,6]', closedDays: '[]', ...resource,
   };
   const resourceId = Number(db.prepare(`
-    INSERT INTO resources (name, price, turnoverMinutes, slotDuration, openTime, closeTime, hourlyEveningStart,
+    INSERT INTO resources (name, price, turnoverMinutes, minimumUsageMinutes, slotDuration, openTime, closeTime, hourlyEveningStart,
       hourlyEveningRate, heatUpMinutes, heatRetentionMinutes, quantity, openDays, closedDays, isComplex, priceType, showsPlanningCard)
-    VALUES (@name, @price, @turnoverMinutes, @slotDuration, @openTime, @closeTime, @hourlyEveningStart,
+    VALUES (@name, @price, @turnoverMinutes, @minimumUsageMinutes, @slotDuration, @openTime, @closeTime, @hourlyEveningStart,
       @hourlyEveningRate, @heatUpMinutes, @heatRetentionMinutes, @quantity, @openDays, @closedDays, 1, 'per_hour', 1)
   `).run(r).lastInsertRowid);
   db.prepare('INSERT INTO property_resource_prices (propertyId, resourceId, price) VALUES (1, ?, 36)').run(resourceId);

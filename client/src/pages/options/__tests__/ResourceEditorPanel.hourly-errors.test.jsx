@@ -1,4 +1,4 @@
-// specs/resources/resource-hourly-scheduling.md rule 20(a) — the 422 on `slotDuration` is written under « Horaires »
+// specs/resources/resource-hourly-scheduling.md rule 20(a) — the 422 on `minimumUsageMinutes` is written under « Horaires »
 // and flags that tab, never pinned to « Prix » without a message.
 import React from 'react';
 import { render, screen, within, waitFor } from '@testing-library/react';
@@ -21,7 +21,7 @@ const MESSAGE = 'Multiple de la durée minimale d’un créneau';
 test('a 422 on the minimum usage time shows its message under « Horaires » and not on « Prix »', async () => {
   slots.list = [{ key: 'hourly', pluginId: 'demo', appliesTo: () => true, Component: Inline }];
   catalogueApi.getResource.mockResolvedValue({ id: 4, name: 'Bain', priceType: 'per_stay', basePrice: 15, quantity: 1, propertyIds: [1], propertyPricing: {} });
-  const err = Object.assign(new Error('invalid'), { status: 422, details: [{ field: 'slotDuration', message: MESSAGE }] });
+  const err = Object.assign(new Error('invalid'), { status: 422, details: [{ field: 'minimumUsageMinutes', message: MESSAGE }] });
   catalogueApi.updateResource.mockRejectedValue(err);
   const user = userEvent.setup();
   render(

@@ -32,6 +32,7 @@ export function normalizeResource(raw) {
     openTime: raw.openTime || '08:00',
     closeTime: raw.closeTime || '22:00',
     slotMinutes: Number(raw.slotMinutes ?? raw.slotDuration) || 5,
+    minimumUsageMinutes: Number(raw.minimumUsageMinutes || 0),
     capacity: Number(raw.capacity ?? raw.sessionMaxPeople) > 0 ? Number(raw.capacity ?? raw.sessionMaxPeople) : 20,
     hasEquipment: Boolean(equipment || raw.equipmentArticleRef),
     equipmentLabel: equipment ? equipment.label : null,
@@ -169,7 +170,7 @@ export default function useResourceBookingForm({ resource, fiche, initial }) {
     return () => { current = false; };
   }, [values.date]);
 
-  const minimumDurationMinutes = Math.max(resource && resource.isHourly ? resource.slotMinutes : 0, BOOKING_STEP_MINUTES);
+  const minimumDurationMinutes = Math.max(resource && resource.isHourly ? resource.slotMinutes : 0, resource && resource.isHourly ? resource.minimumUsageMinutes : 0, BOOKING_STEP_MINUTES);
   const durationMinutes = values.startTime && values.endTime ? timeToMinutes(values.endTime) - timeToMinutes(values.startTime) : 0;
   const isChronological = values.startTime && values.endTime ? timeToMinutes(values.endTime) > timeToMinutes(values.startTime) : true;
   // Rule 23, reading 2026-12-09 — the stored slot (same day, start and end) is exempt from the minimum, as it is on the server; a moved one is judged by today's settings.

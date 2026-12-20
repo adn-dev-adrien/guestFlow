@@ -14,7 +14,7 @@ seed();
 liveHourlyResources();
 const skip = skipWithout(['hourly-resources']);
 if (!skip) registerHourlySlotFulfilment(db);
-const bathId = Number(db.prepare("INSERT INTO resources (name, price, priceType, quantity, heatUpMinutes, bookingNoticeHours, hourlyEveningStart, hourlyEveningRate, openTime, closeTime, slotDuration, turnoverMinutes, showsPlanningCard) VALUES ('Bain prévenu', 30, 'per_hour', 1, 0, 5, '18:00', 50, '11:00', '22:00', 60, 15, 1)").run().lastInsertRowid);
+const bathId = Number(db.prepare("INSERT INTO resources (name, price, priceType, quantity, heatUpMinutes, bookingNoticeHours, hourlyEveningStart, hourlyEveningRate, openTime, closeTime, slotDuration, turnoverMinutes, showsPlanningCard, minimumUsageMinutes) VALUES ('Bain prévenu', 30, 'per_hour', 1, 0, 5, '18:00', 50, '11:00', '22:00', 60, 15, 1, 60)").run().lastInsertRowid);
 for (let p = 9701; p <= 9704; p += 1) db.prepare('INSERT INTO resource_properties (propertyId, resourceId) VALUES (?, ?)').run(p, bathId);
 
 // The second day of the stay, 10:00 Paris: 12:00 is within the 5 h notice, 16:00 is past it.

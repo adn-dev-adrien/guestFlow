@@ -84,7 +84,7 @@ test('R3-2 — the SAS step re-placing the same blocks owes nothing, on the firs
 test('R3-2 — a fiche re-save keeps the rank origin: the stored sessions round-trip through the engine input', { skip: skipWithout(['hourly-resources']) }, async () => {
   FREE(0);
   const { createHourlyContributor } = require('../../hourly-resources/pricing');
-  const resource = { priceType: 'per_hour', showsPlanningCard: 1, price: 30, hourlyNextDayRate: 20, hourlyEveningRate: 50, hourlyNextEveningRate: 30, hourlyEveningStart: '20:00', slotDuration: 60, openTime: '08:00', closeTime: '22:00', freeMinutes: 0 };
+  const resource = { priceType: 'per_hour', showsPlanningCard: 1, price: 30, hourlyNextDayRate: 20, hourlyEveningRate: 50, hourlyNextEveningRate: 30, hourlyEveningStart: '20:00', slotDuration: 60, openTime: '08:00', closeTime: '22:00', minimumUsageMinutes: 60, freeMinutes: 0 };
   const sessions = [{ date: isoPlus(day), start: '20:00', end: '22:00', rankAfterMinutes: 60 }];
   const viaSessions = createHourlyContributor().priceLine({ resource, selected: { sessions }, sold: false });
   const viaLine = createHourlyContributor().priceLine({ resource, selected: { sessions: [{ date: isoPlus(day), start: '20:00', end: '22:00' }], rankAfterMinutes: 60 }, sold: false });

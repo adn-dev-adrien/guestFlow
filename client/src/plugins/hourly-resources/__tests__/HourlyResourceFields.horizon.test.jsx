@@ -5,7 +5,7 @@ import { vi } from 'vitest';
 
 import HourlyResourceFields from '../HourlyResourceFields';
 
-const DRAFT = { priceType: 'per_hour', price: 50, isComplex: true};
+const DRAFT = { priceType: 'per_hour', price: 50, isComplex: true, minimumUsageMinutes: 60 };
 
 test('the field reads the resource\'s months, 3 by default, and sends the typed value as a patch', () => {
   const onChange = vi.fn();

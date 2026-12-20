@@ -71,6 +71,7 @@ const BY_CODE = Object.freeze({
   SLOT_UNAVAILABLE: 'This slot cannot be booked.',
   PRICE_UNAVAILABLE: 'Price unavailable.',
   SESSION_STEP: 'This duration does not fit the booking steps.',
+  SESSION_TOO_SHORT: 'This duration is shorter than the minimum.',
   SESSION_MINUTES_INVALID: 'Invalid duration.',
   SESSION_OUT_OF_BAND: 'This duration does not fit in the day or evening band.',
   SESSION_BAND_NOT_SOLD: 'This time band is not sold for this date.',

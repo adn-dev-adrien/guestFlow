@@ -111,6 +111,7 @@ async function createHourlyResource({
   price = 30,
   quantity = 1,
   slotDuration = 60,
+  minimumUsageMinutes = 60,
   openTime = '11:00',
   closeTime = '22:00',
   turnoverMinutes = 15,
@@ -133,7 +134,7 @@ async function createHourlyResource({
     const res = await ctx.post('/api/resources', {
       data: {
         name, propertyIds, price, quantity, priceType: 'per_hour', isComplex: true,
-        showsPlanningCard: true, slotDuration, openTime, closeTime,
+        showsPlanningCard: true, slotDuration, minimumUsageMinutes, openTime, closeTime,
         openDays: [0, 1, 2, 3, 4, 5, 6], turnoverMinutes,
         hourlyEveningStart, hourlyEveningRate, hourlyNextDayRate, hourlyNextEveningRate,
         heatUpMinutes, heatRetentionMinutes, ...outside,

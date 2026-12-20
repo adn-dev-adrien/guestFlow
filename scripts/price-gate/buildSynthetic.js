@@ -318,9 +318,9 @@ function playHourlyBookings() {
   applyPluginSchema(db, 'hourly-resources');
   const version = JSON.parse(fs.readFileSync(path.join(serverSrc, 'plugins', 'hourly-resources', 'manifest.json'), 'utf8')).version;
   db.prepare('INSERT OR REPLACE INTO plugins (id, enabled, version) VALUES (?, 1, ?)').run('hourly-resources', version);
-  db.prepare(`INSERT INTO resources (id, name, quantity, price, priceType, isComplex, slotDuration, openTime, closeTime, showsPlanningCard,
+  db.prepare(`INSERT INTO resources (id, name, quantity, price, priceType, isComplex, slotDuration, openTime, closeTime, showsPlanningCard, minimumUsageMinutes,
       hourlyEveningStart, hourlyEveningRate, hourlyExternalDayRate, hourlyExternalEveningRate)
-    VALUES (301, 'Hourly', 2, 22.5, 'per_hour', 0, 60, '08:00', '23:00', 1, '18:00', 31.5, 27.3, 38.9)`).run();
+    VALUES (301, 'Hourly', 2, 22.5, 'per_hour', 0, 60, '08:00', '23:00', 1, 60, '18:00', 31.5, 27.3, 38.9)`).run();
   [NO_ACOMPTE, WITH_ACOMPTE].forEach((propertyId) => db.prepare('INSERT INTO resource_properties (resourceId, propertyId) VALUES (301, ?)').run(propertyId));
   db.prepare('INSERT INTO property_resource_prices (propertyId, resourceId, price, freeMinutes) VALUES (?, 301, 19.75, 30)').run(WITH_ACOMPTE);
   const bookings = require(path.join(serverSrc, 'plugins', 'hourly-resources', 'bookingsModel.js')).create(db, { standaloneVatRate: () => 20 });
