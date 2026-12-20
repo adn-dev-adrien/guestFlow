@@ -63,7 +63,7 @@ function tabsOf(shownKeys, { session, lang }) {
 }
 
 function createPreviewModels({
-  models, settingsStore, resolver, controllers,
+  models, settingsStore, resolver, controllers, appName,
 }) {
   const heroOf = (mediaId) => {
     const media = mediaId ? models.media().get(mediaId) : null;
@@ -71,7 +71,7 @@ function createPreviewModels({
     const view = mediaView(media, 'fr');
     return { url: view.sizes[800] || view.url };
   };
-  const appNameOf = () => settingsStore().get('appName') || 'Domaine Solio';
+  const appNameOf = () => appName();
 
   /** The keys of the modules a guest of this place would be shown, from the draft's modules and the facts. */
   function shownKeys(frame, modules, facts) {

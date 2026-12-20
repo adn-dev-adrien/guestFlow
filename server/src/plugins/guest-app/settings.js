@@ -2,6 +2,10 @@
 
 const HOSTNAME = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i;
 
+// Rule 20 — the name of the app: the one typed, else the company's, else this.
+const DEFAULT_APP_NAME = 'Mon séjour';
+const appNameOf = (stored, companyName) => String(stored || '').trim() || String(companyName || '').trim() || DEFAULT_APP_NAME;
+
 const FULFILMENTS = Object.freeze(['delivery', 'pickup']);
 const MAX_PICKUP_PLACE = 200;
 
@@ -70,5 +74,5 @@ function fulfilmentOf(get) {
 }
 
 module.exports = {
-  DECLARED, MAX_PICKUP_PLACE, OWN_HOST_REFUSAL, effectiveGuestHost, fulfilmentOf, ownHostsOf,
+  DECLARED, MAX_PICKUP_PLACE, DEFAULT_APP_NAME, appNameOf, OWN_HOST_REFUSAL, effectiveGuestHost, fulfilmentOf, ownHostsOf,
 };

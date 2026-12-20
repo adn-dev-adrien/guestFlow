@@ -350,6 +350,7 @@ function buildGuestApi({
     db,
     now,
     settingsStore,
+    appName,
     resolver,
     guestHost,
     homeData,
@@ -437,7 +438,7 @@ function register(ctx) {
   const api = buildGuestApi({
     db: () => ctx.db,
     soliomapUrl: () => ctx.settings.get('soliomapUrl'),
-    appName: () => String(ctx.settings.get('appName') || '').trim() || String(sdk.coreModule('settingsModel').read().companyName || '').trim(),
+    appName: () => settings.appNameOf(ctx.settings.get('appName'), sdk.coreModule('settingsModel').read().companyName),
     soliomapEmbed: () => ['1', 1, true].includes(ctx.settings.get('soliomapEmbed')),
     guestHost,
     publicUrl: corePublicUrl,
