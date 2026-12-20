@@ -29,7 +29,7 @@ const { quotaRefusal } = require('../../settings/utils/planQuota');
 const onboardingModel = require('../../settings/models/onboardingModel');
 const arrivalFactsModel = require('../../reservations/models/propertyArrivalFactsModel');
 const propertyArticle = require('../../catalogue/utils/propertyArticle');
-const { pendingFactsOf, withoutPending, PENDABLE } = require('../../catalogue/utils/propertyFacts');
+const { pendingFactsOf, withoutPending, ASKED } = require('../../catalogue/utils/propertyFacts');
 const { DEFAULT_ADMIN_EMAIL } = require('../../settings/constants/authDefaults');
 const { sendError } = require('../../../shared/httpError');
 
@@ -392,7 +392,7 @@ function buildController({
     // and the towels are not asked here, so the emails say nothing of them until they are answered.
     const article = propertyArticle.derive(body.name);
     const created = await propertiesModel.create({ ...body, nameArticle: article.article, pricePerNight: price, defaultCautionAmount: 0 });
-    propertyModel.setArticleState(database, Number(created.id), article.certain ? 1 : 0, PENDABLE.join(','));
+    propertyModel.setArticleState(database, Number(created.id), article.certain ? 1 : 0, ASKED.join(','));
     model().setAssistantProperty(Number(created.id));
     return res.json(created);
   }

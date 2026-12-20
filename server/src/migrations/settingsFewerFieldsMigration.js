@@ -11,7 +11,7 @@ const { raiseSchemaFloor } = require('../db/schemaFloor');
 const { getAppVersion } = require('../domains/settings/utils/appVersion');
 const { isValidVersion } = require('../shared/semver');
 const { thisReleaseAwaitsVerification } = require('../domains/settings/utils/updateVerification');
-const { roleOf } = require('../domains/emails/utils/stayContentContext');
+const { classifyOptions } = require('../domains/emails/utils/stayContentContext');
 const arrivalFactsModel = require('../domains/reservations/models/propertyArrivalFactsModel');
 
 const COLUMNS_DROPPED = 'settings_fewer_fields_columns_dropped_v1';
@@ -25,12 +25,12 @@ const RETIRED_PLUGIN_KEYS = [
 // table → columns nobody reads (rule 24, after the greps of the spec).
 const DROPPED_COLUMNS = {
   app_settings: ['poolSeasonStart', 'poolSeasonEnd'],
-  properties: ['hasFilterCoffeeMaker', 'hasWifi', 'cleaningIncluded', 'towelsProvided', 'bedLinenProvided'],
+  properties: ['hasFilterCoffeeMaker', 'hasWifi'],
   resources: ['hourlyDegressiveTiers', 'minimumUsageMinutes'],
 };
 
-// Rule 22 — what a property includes is what its options say: [column, option role the e-mails read, pending fact that asked it].
-const INCLUDED_FLAGS = [['cleaningIncluded', 'cleaning', 'cleaning'], ['towelsProvided', 'towels', 'towels'], ['bedLinenProvided', 'bedLinen', 'linen']];
+// Rule 22 — [column, option role the e-mails read]; the columns stay until every flag is empty, a later release drops them.
+const INCLUDED_FLAGS = [['cleaningIncluded', 'cleaning'], ['towelsProvided', 'towels'], ['bedLinenProvided', 'bedLinen']];
 
 const DEFAULT_OUTSIDE_VAT_RATE = 20;
 
@@ -107,59 +107,33 @@ function keepSoliomapAddress(db) {
 }
 
 /**
- * Rule 22 — a stored « included » that the options do not say is carried onto an option of that property (« Inclus par défaut » and « Offert »),
- * so the e-mails say the same after as before. What cannot be carried without changing a price or inventing an option stays in its column:
- * an « included » with no option of that kind on the property, a « not included » while an option says it is. → `[{ property, flag, why }]`.
+ * Rule 22 — a stored « included » answer that says what the options say is emptied, so the options alone decide from then on; one that differs is
+ * left in force (the readers still prefer it, the e-mails say what they said) and named in the log. No option is ever written: offering one changes money.
+ * Run at each boot; idempotent. → `[{ property, flag, said, options }]` for the answers that differ.
  */
-function carryIncludedFlags(db) {
+function settleIncludedFlags(db) {
   const have = columnsOf(db, 'properties');
   const flags = INCLUDED_FLAGS.filter(([column]) => have.includes(column));
   if (flags.length === 0 || !hasTable(db, 'property_option_defaults') || !hasTable(db, 'options')) return [];
-  const options = db.prepare('SELECT id, title, seedKey, category, autoOptionType, displayToClient, archivedAt FROM options').all();
-  const roles = new Map(options.map((o) => [o.id, roleOf(o)]));
-  const sellable = (o) => !o.archivedAt && o.displayToClient !== 0;
+  const optionMeta = Object.fromEntries(db.prepare('SELECT id, title, seedKey, category, autoOptionType, displayToClient FROM options').all().map((o) => [o.id, o]));
   const defaultsOf = db.prepare('SELECT optionId, offered FROM property_option_defaults WHERE propertyId = ?');
-  const applicableOf = db.prepare('SELECT optionId FROM property_options WHERE propertyId = ?');
-  const offer = db.prepare(`INSERT INTO property_option_defaults (propertyId, optionId, offered) VALUES (?, ?, 1)
-    ON CONFLICT(propertyId, optionId) DO UPDATE SET offered = 1`);
-  const unresolved = [];
+  const differing = [];
   db.transaction(() => {
     for (const property of db.prepare(`SELECT id, name, ${flags.map(([column]) => column).join(', ')} FROM properties`).all()) {
-      const defaults = defaultsOf.all(property.id);
-      const applicable = applicableOf.all(property.id).map((r) => r.optionId);
+      const included = classifyOptions([], { defaults: defaultsOf.all(property.id), optionMeta }).included;
       for (const [column, role] of flags) {
         if (property[column] == null) continue;
         const said = Number(property[column]) === 1;
-        const included = defaults.some((d) => Number(d.offered) === 1 && roles.get(d.optionId) === role);
-        if (said === included) continue;
-        const ofRole = options.filter((o) => roles.get(o.id) === role && sellable(o));
-        const target = said && (ofRole.find((o) => defaults.some((d) => d.optionId === o.id)) || ofRole.find((o) => applicable.includes(o.id)));
-        if (target) {
-          offer.run(property.id, target.id);
-          defaults.push({ optionId: target.id, offered: 1 });
-        } else {
-          unresolved.push({ property: property.name, flag: column, why: said ? 'no option of that kind on the property' : 'an option includes it by default' });
-        }
+        if (said === included.has(role)) db.prepare(`UPDATE properties SET ${column} = NULL WHERE id = ?`).run(property.id);
+        else differing.push({ property: property.name, flag: column, said, options: included.has(role) });
       }
     }
   })();
-  for (const u of unresolved) {
-    console.error(`[migration:settings-fewer-fields] ${u.property}: ${u.flag} kept (${u.why}); the three columns stay until it is settled in the options.`);
+  const text = (included) => (included ? 'included' : 'not included');
+  for (const d of differing) {
+    console.error(`[migration:settings-fewer-fields] ${d.property}: ${d.flag} says ${text(d.said)}, the options say ${text(d.options)}; the stored answer stays in force.`);
   }
-  return unresolved;
-}
-
-/** The pending facts that asked for the removed answers go: the options say it (rule 22). */
-function clearPendingAnswers(db) {
-  if (!columnsOf(db, 'properties').includes('pendingFacts')) return 0;
-  const gone = new Set(INCLUDED_FLAGS.map(([, , fact]) => fact));
-  const update = db.prepare('UPDATE properties SET pendingFacts = ? WHERE id = ?');
-  let changed = 0;
-  for (const row of db.prepare("SELECT id, pendingFacts FROM properties WHERE pendingFacts != ''").all()) {
-    const kept = row.pendingFacts.split(',').map((f) => f.trim()).filter((f) => f && !gone.has(f)).join(',');
-    if (kept !== row.pendingFacts) { update.run(kept, row.id); changed += 1; }
-  }
-  return changed;
+  return differing;
 }
 
 /** Drops the listed columns that still exist, once the helper has verified this release. */
@@ -170,33 +144,28 @@ function dropColumns(db, { awaiting = thisReleaseAwaitsVerification } = {}) {
   });
   if (present.length === 0 || migrationLedger.isRecorded(db, COLUMNS_DROPPED)) return { dropped: 0 };
   if (awaiting()) return { dropped: 0, deferred: true };
-  if (carryIncludedFlags(db).length) return { dropped: 0, kept: true };
-  let dropped = 0;
-  db.transaction(() => {
-    for (const [table, column] of present) {
-      try {
-        db.exec(`ALTER TABLE ${table} DROP COLUMN ${column}`);
-        dropped += 1;
-      } catch (err) {
-        console.error(`[migration:settings-fewer-fields] ${table}.${column} not dropped: ${err.message}`);
-      }
-    }
-    if (dropped === present.length) {
+  // All or nothing, like dropLegacySettingsColumns: a column SQLite refuses to drop (a view still names it) rolls back the others, so the schema floor
+  // is raised only on a database where every column is gone.
+  try {
+    db.transaction(() => {
+      for (const [table, column] of present) db.exec(`ALTER TABLE ${table} DROP COLUMN ${column}`);
       migrationLedger.record(db, COLUMNS_DROPPED);
       // An older release names the dropped columns in its views and cannot boot on this database. A dev tree has no version to floor.
       if (isValidVersion(getAppVersion())) raiseSchemaFloor(db, getAppVersion());
-    }
-  })();
-  if (dropped) console.log(`[migration:settings-fewer-fields] ${dropped} columns dropped`);
-  return { dropped };
+    })();
+  } catch (err) {
+    console.error(`[migration:settings-fewer-fields] nothing dropped: ${err.message}`);
+    return { dropped: 0 };
+  }
+  console.log(`[migration:settings-fewer-fields] ${present.length} columns dropped`);
+  return { dropped: present.length };
 }
 
 function run(db, options = {}) {
   retirePluginKeys(db);
   retireOutsideVatSetting(db);
   keepSoliomapAddress(db);
-  carryIncludedFlags(db);
-  clearPendingAnswers(db);
+  settleIncludedFlags(db);
   foldMinimumIntoSlot(db);
   clearWifiOfSwitchedOff(db);
   return dropColumns(db, options);
@@ -218,5 +187,5 @@ function dropWhenVerified(db, { awaiting = thisReleaseAwaitsVerification, everyM
 }
 
 module.exports = {
-  run, dropColumns, dropWhenVerified, retirePluginKeys, retireOutsideVatSetting, keepSoliomapAddress, foldMinimumIntoSlot, clearWifiOfSwitchedOff, carryIncludedFlags, clearPendingAnswers, DROPPED_COLUMNS, RETIRED_PLUGIN_KEYS, COLUMNS_DROPPED, SOLIOMAP_KEPT, MINIMUM_FOLDED, WIFI_CLEARED,
+  run, dropColumns, dropWhenVerified, retirePluginKeys, retireOutsideVatSetting, keepSoliomapAddress, foldMinimumIntoSlot, clearWifiOfSwitchedOff, settleIncludedFlags, DROPPED_COLUMNS, RETIRED_PLUGIN_KEYS, COLUMNS_DROPPED, SOLIOMAP_KEPT, MINIMUM_FOLDED, WIFI_CLEARED,
 };

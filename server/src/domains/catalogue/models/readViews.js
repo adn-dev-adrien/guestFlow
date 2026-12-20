@@ -17,7 +17,7 @@ const views = [
       touristTaxFixedAmount, touristTaxDepartmentPercentage, basePriceIncludedGuests, extraGuestPrice, nameArticle,
       depositEnabled, tariffRecipeId, tariffRecipeVersion, extraGuestPriceUnit, welcomePackCost, platformCleaningFees,
       emailHook, emailHookEn, parkingDistanceMeters, nameArticleConfirmed,
-      pendingFacts, poolSeasonStart, poolSeasonEnd
+      pendingFacts, cleaningIncluded, towelsProvided, bedLinenProvided, poolSeasonStart, poolSeasonEnd
       FROM properties`,
   },
   {
