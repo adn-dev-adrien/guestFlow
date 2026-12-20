@@ -35,14 +35,17 @@ application can work out is asked.
 1. **Company phone.** Asked once in the start assistant (step « Entreprise »); the step « Emails » shows it and no
    longer asks it.
 2. **Sender name.** One label, « Nom d'expéditeur », in the assistant and in the e-mail settings.
+   > **Sans test** — wording only: one label, no behaviour.
 3. **Web addresses.** _Abandoned on 2026-12-20 (owner's choice)._ The three addresses live in three stores written by
    three saves, and the gift-voucher links would need an override model with its own migration: the gain is small for
    the risk. The pages keep their own address field.
+   > **Sans test** — abandoned, nothing was built.
 4. **Booking horizon.** The general horizon in months is asked only while the website-booking plugin is active.
    _Amended 2026-12-20 (owner's choice):_ the hourly resources and Google Vacation Rentals keep their own horizon;
    making them follow the general one would change what is bookable and what Google receives.
 5. **Bank account of online payment.** _Abandoned on 2026-12-20 (owner's choice)._ The account of the payment links is
    not a setting but the Qonto connection itself; writing it from the reconciliation field would reconnect Qonto.
+   > **Sans test** — abandoned, nothing was built.
 6. **Fields of the guest application.** The cards « Venir au domaine » and « Contacts des clients » leave
    Établissement for the page of the plugin « Application clients ». Adapted 2026-12-19: only the fields that this plugin
    alone reads move — « Nom dans la navigation » (read through `settings.destination()` by the plugin only) and the
@@ -54,6 +57,7 @@ application can work out is asked.
    platform chosen (Airbnb, Booking) when a platform is added; they stay editable.
 8. **Tourist tax wording.** « Reversée par la plateforme », « Encaissée par la plateforme, reversée par vous »,
    « Encaissée à l'arrivée ».
+   > **Sans test** — wording only: the captions of an existing choice.
 9. **Deposit.** No field removed. Under each deposit setting (general, property, platform, privatization) one line
    says which one applies, computed by the server. Adapted 2026-12-19: each setting carries the line of both states of its
    switch, `{ on, off }` (`server/src/domains/settings/utils/depositRule.js`), so the screen shows the line of the switch as it
@@ -65,7 +69,9 @@ application can work out is asked.
    _Amended 2026-12-20:_ the line exists for the general, property and platform settings; the privatization percentage
    has none (its plugin settings route carries no derived value).
 10. **« E-mail »** is the only spelling in the interface.
+    > **Sans test** — wording only: a spelling.
 11. **Credentials.** « Identifiant » and « Clé secrète » everywhere; « prestataire » for « provider ».
+    > **Sans test** — wording only: labels.
 12. **Fixed fee of the reconciliation** is typed in euros. The stored value stays in cents.
 
 (The thirteenth, the day-note button of the calendar, shipped with `planning-two-views`.)

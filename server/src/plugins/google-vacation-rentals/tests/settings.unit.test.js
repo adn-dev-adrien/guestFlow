@@ -1,4 +1,5 @@
 // specs/site/google-vacation-rentals-feed.md rules 2, 3, 15, 16 — the plugin's settings and their refusals.
+// specs/settings/settings-fewer-fields.md rule 21 — the hour of the full re-send is a constant.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 

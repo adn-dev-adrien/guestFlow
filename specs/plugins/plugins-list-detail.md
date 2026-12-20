@@ -72,6 +72,7 @@ grouped by theme. Installing a plugin opens that place.
     current behaviour and dialogs; the update banner stays above the list.
 12. **An inactive plugin** shows its header, description, « Où le retrouver » and the dependencies, and no
     settings: its client module contributes nothing while it is off.
+    > **Sans test** — a plugin that is off contributes nothing through the plugin host, already tested (PluginGate); the page shows what the catalogue sends.
 
 ### Saving
 
@@ -81,6 +82,7 @@ grouped by theme. Installing a plugin opens that place.
 14. **An action applied at once says so.** Buttons that act without Save (connect or disconnect Google, create or
     regenerate a secret, test a mailbox, push to Google, the switch « Actif ») are unchanged; a section whose
     every control acts at once carries the caption « Appliqué immédiatement ».
+    > **Sans test** — wording only: a caption on sections whose behaviour does not change.
 
 ### Installing
 
