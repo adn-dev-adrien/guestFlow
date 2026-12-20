@@ -136,7 +136,7 @@ export default function SettingsCompanySection({
               onChange={set('tva')}
               helperText={!v.tva && derived.companyTva
                 ? `${derived.companyTva}, calculée du SIRET. À remplir seulement pour un autre numéro.`
-                : 'Format FRxx + 11 chiffres. Vide si l’entreprise n’est pas assujettie.'}
+                : 'Format FRxx + 11 chiffres. Laissé vide, le numéro est calculé du SIRET, sauf si l’entreprise n’est pas assujettie.'}
               error={errors.companyTva}
               disabled={disabled}
             />
