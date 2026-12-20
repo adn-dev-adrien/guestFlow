@@ -45,7 +45,7 @@ test('a contact added is saved as the list; a refusal is drawn under its row and
   const ref = createRef();
   renderCard({ ref });
   await waitFor(() => expect(screen.getByLabelText('Nom dans la navigation')).toHaveValue('Domaine Solio'));
-  fireEvent.click(screen.getByRole('button', { name: 'Ajouter un contact' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Ajouter un contact' }));
   await act(async () => { await expect(ref.current.save()).rejects.toBe(refusal); });
   expect(api.updateSettings.mock.calls[0][0].company.guestContacts).toHaveLength(2);
   expect(screen.getByText('Nom obligatoire.')).toBeInTheDocument();

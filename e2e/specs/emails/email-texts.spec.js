@@ -60,7 +60,7 @@ test.describe('Textes des e-mails', () => {
 
     // « Texte | HTML »: the HTML part shows in a sandboxed frame.
     await page.getByRole('button', { name: 'HTML', exact: true }).click();
-    const frame = page.frameLocator('iframe[title="Email en HTML"]');
+    const frame = page.frameLocator('iframe[title="E-mail en HTML"]');
     await expect(frame.getByText('Bonjour Textes,')).toBeVisible();
     await page.getByRole('button', { name: 'Texte', exact: true }).click();
     await expect(preview).toContainText('Bonjour Textes,');
