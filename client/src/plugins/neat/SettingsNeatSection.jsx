@@ -1,12 +1,12 @@
 /**
  * SettingsNeatSection — the Neat card of the plugin page
- * (specs/neat-cancellation-insurance-subscription.md §6.1).
+ * (specs/plugins/neat-cancellation-insurance-subscription.md §6.1).
  *
  * Fetches its own state from GET /api/neat/settings; everything shown here is derived server-side
  * (status, counters, contract fields, source catalogue) — the card renders and posts.
  *
  * It no longer carries its own Save buttons. Since
- * specs/settings-one-save-and-automatic-webhook.md rule 1, the page's action bar is the only place
+ * specs/settings/settings-one-save-and-automatic-webhook.md rule 1, the page's action bar is the only place
  * that writes, so the card publishes two things upward: `onDirtyChange` so the bar knows it has
  * something to save, and `save()` through a ref so the bar can write. Its three blocks keep their
  * three endpoints — folding them into the general settings payload would put a second feature's
@@ -313,7 +313,7 @@ function SettingsNeatSection({ onDirtyChange }, ref) {
                 }}
               >
                 {/* No Save button: the page's action bar writes this card
-                    (specs/settings-one-save-and-automatic-webhook.md rule 1). « Tester la
+                    (specs/settings/settings-one-save-and-automatic-webhook.md rule 1). « Tester la
                     connexion » stays — it reads, it does not write. */}
                 <Button
                   variant="outlined"

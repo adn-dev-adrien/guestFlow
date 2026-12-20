@@ -1,6 +1,6 @@
 /**
  * SettingsWebsiteSection — the « Site internet (WordPress) » card of the plugin page (Paramètres › Plugins)
- * (specs/plugins-phase-2-hosts.md rules 30-31): the two values the WordPress plugin is given — the
+ * (specs/plugins/plugins-phase-2-hosts.md rules 30-31): the two values the WordPress plugin is given — the
  * address of this GuestFlow and the API key — to copy, and « Régénérer la clé ». No draft: nothing
  * here waits for the page's Save.
  */
@@ -36,7 +36,7 @@ export default function SettingsWebsiteSection() {
   if (!connection) return null;
 
   const address = connection.address || { value: '', source: 'none' };
-  // specs/public-request-abuse-and-grouping.md, edge case: the proof of work is only required once
+  // specs/site/public-request-abuse-and-grouping.md, edge case: the proof of work is only required once
   // the site's plugin solves it.
   const antiBotInactive = connection.antiBot && !connection.antiBot.active;
 

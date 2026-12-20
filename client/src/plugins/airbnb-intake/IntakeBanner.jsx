@@ -1,5 +1,5 @@
 /**
- * IntakeBanner — what the Airbnb booking mail did to this fiche (specs/airbnb-mail-intake.md rule 14), at
+ * IntakeBanner — what the Airbnb booking mail did to this fiche (specs/platforms/airbnb-mail-intake.md rule 14), at
  * the top of the reservation page (slot `reservation.banners`).
  *
  * States, all decided server-side (a `proposed` intake whose sender is not authenticated warns « Expéditeur non vérifié »): `applied` (dismissible; the phone and e-mail are not in the mail),

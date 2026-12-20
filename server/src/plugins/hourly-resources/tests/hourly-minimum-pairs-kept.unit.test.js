@@ -47,8 +47,10 @@ const model = resourceBookingsModel.create(testDb({ plugins: ['hourly-resources'
 for (const [name, shape, starts, accepted, quotes, placements, dialogMinimum, footer] of SHAPES) {
   test(`rule 23 — ${name}: sold exactly as before`, () => {
     const resource = { ...BASE, ...shape };
+    // date-literal-ok: input of pure functions, never compared with today
     const offered = buildDays({ resource, dayRate: 30, stayDates: ['2026-09-11'], occupancy: [], notBefore: 0 })[0].slots.map((s) => s.start);
     assert.deepEqual(offered.slice(0, 4), starts);
+    // date-literal-ok: input of pure functions, never compared with today
     assert.deepEqual(DURATIONS.map((m) => validateBlock({ resource, block: { date: '2026-09-11', start: '11:00', end: clock(11 * 60 + m) } }).ok), accepted);
     assert.deepEqual(DURATIONS.map((m) => ((quoteSession({ resource }, { band: 'day', minutes: m }).refusal) || { code: 'ok' }).code), quotes);
     assert.deepEqual(DURATIONS.map((m) => placementOf({ start: '11:00', end: clock(11 * 60 + m) }, resource)), placements);

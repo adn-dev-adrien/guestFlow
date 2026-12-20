@@ -1,6 +1,6 @@
 /**
  * SettingsGoogleCalendarSection — "Synchronisation Google Agenda" card, self-contained
- * (specs/google-calendar-oauth-rework.md §6).
+ * (specs/settings/google-calendar-oauth-rework.md §6).
  *
  * Fetches its own state from GET /api/google-calendar/status; every action is immediate
  * (OAuth redirect, calendar pick, sync-now, disconnect) — the section does NOT participate

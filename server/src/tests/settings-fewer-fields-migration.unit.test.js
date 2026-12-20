@@ -9,13 +9,13 @@ const migration = require('../migrations/settingsFewerFieldsMigration');
 function oldDb() {
   const db = new Database(':memory:');
   db.exec(`
-    CREATE TABLE migrations (name TEXT PRIMARY KEY);
+    CREATE TABLE migrations (name TEXT PRIMARY KEY); -- legacy schema: the database before the migration
     CREATE TABLE plugin_settings (plugin_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT, PRIMARY KEY (plugin_id, key));
-    CREATE TABLE vat_external_rates (vatClass TEXT PRIMARY KEY, rate REAL NOT NULL);
+    CREATE TABLE vat_external_rates (vatClass TEXT PRIMARY KEY, rate REAL NOT NULL); -- legacy schema: the database before the migration
     CREATE VIEW read_vat_external_rates AS SELECT vatClass, rate FROM vat_external_rates;
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, sellableExternally INTEGER NOT NULL DEFAULT 0, hourlyDegressiveTiers TEXT NOT NULL DEFAULT '[]');
-    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, poolSeasonStart TEXT DEFAULT '06-15', poolSeasonEnd TEXT DEFAULT '08-31', vatRate REAL);
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, poolSeasonStart TEXT, hasFilterCoffeeMaker INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, sellableExternally INTEGER NOT NULL DEFAULT 0, hourlyDegressiveTiers TEXT NOT NULL DEFAULT '[]'); -- legacy schema: the database before the migration
+    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, poolSeasonStart TEXT DEFAULT '06-15', poolSeasonEnd TEXT DEFAULT '08-31', vatRate REAL); -- legacy schema: the database before the migration
+    CREATE TABLE properties (id INTEGER PRIMARY KEY, poolSeasonStart TEXT, hasFilterCoffeeMaker INTEGER NOT NULL DEFAULT 0); -- legacy schema: the database before the migration
     INSERT INTO app_settings (id, vatRate) VALUES (1, 10);
     INSERT INTO properties (id, poolSeasonStart, hasFilterCoffeeMaker) VALUES (1, '06-15', 1);
   `);
@@ -58,6 +58,7 @@ test('rule 24 — a release the helper may still roll back leaves the columns al
 test('rule 24 — a database that never had the columns, or the tables, boots without a change', () => {
   const db = new Database(':memory:');
   assert.deepEqual(migration.run(db, verified), { dropped: 0 });
+  // legacy schema: a database that never had the columns
   db.exec('CREATE TABLE migrations (name TEXT PRIMARY KEY); CREATE TABLE app_settings (id INTEGER PRIMARY KEY)');
   assert.deepEqual(migration.run(db, verified), { dropped: 0 });
 });

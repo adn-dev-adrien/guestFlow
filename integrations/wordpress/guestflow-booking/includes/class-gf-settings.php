@@ -6,7 +6,7 @@
  *
  * Q1: if GUESTFLOW_API_KEY is defined in wp-config.php it wins and the option field is disabled.
  *
- * Everything but the URL and the key is derived (specs/wordpress-plugin.md rule 14): the property is
+ * Everything but the URL and the key is derived (specs/site/wordpress-plugin.md rule 14): the property is
  * chosen by name from GuestFlow's list, the two pages are found by their content (or created), and a
  * reverse proxy on the local network is trusted without being listed.
  */
@@ -32,7 +32,7 @@ final class GF_Settings
         'booking' => '<!-- wp:guestflow/booking',
         'cgv'     => '[guestflow_cgv]',
         'gift_voucher' => '<!-- wp:guestflow/gift-voucher',
-        // « Réserver une séance », or its alias « Utiliser un bon cadeau » (specs/site-outside-resource-booking.md rule 18): either block makes the page `/<base>/utiliser` leads to.
+        // « Réserver une séance », or its alias « Utiliser un bon cadeau » (specs/site/site-outside-resource-booking.md rule 18): either block makes the page `/<base>/utiliser` leads to.
         'gift_voucher_use' => ['<!-- wp:guestflow/session-booking', '[guestflow_session_booking]', '<!-- wp:guestflow/gift-voucher-use'],
     ];
     /**
@@ -44,7 +44,7 @@ final class GF_Settings
         // The marker of the purchase block is the beginning of the use block's name.
         'gift_voucher' => 'wp:guestflow/gift-voucher-use',
     ];
-    /** The first segment of the permanent paths of the printed cards (specs/gift-voucher-campaigns.md rule 9). */
+    /** The first segment of the permanent paths of the printed cards (specs/gift-vouchers/gift-voucher-campaigns.md rule 9). */
     public const DEFAULT_LINK_BASE = 'bon-cadeau';
     private const DETECTED_TRANSIENT = 'gf_detected_pages_v4';
     private const CREATE = '__create__';
@@ -96,7 +96,7 @@ final class GF_Settings
      * The setting holds one URL, and that URL names one page in one language. Left as it is, an
      * English visitor was asked to accept terms written in French — the acceptance is recorded with
      * a version number, so it has to be the text they could actually read
-     * (specs/site-english-version.md rule 48).
+     * (specs/site/site-english-version.md rule 48).
      */
     public function get_cgv_page_url(): string
     {
@@ -608,7 +608,7 @@ final class GF_Settings
 
     /**
      * GuestFlow answers but its website booking is off (`{"error":"PLUGIN_INACTIVE"}`) or not installed
-     * (404 `NOT_FOUND` on /public/v1) — not a network failure (specs/wordpress-plugin.md rule 18).
+     * (404 `NOT_FOUND` on /public/v1) — not a network failure (specs/site/wordpress-plugin.md rule 18).
      */
     public static function is_module_off(array $res): bool
     {

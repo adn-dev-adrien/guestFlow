@@ -12,11 +12,11 @@ const columns = (db, table) => db.prepare(`PRAGMA table_info(${table})`).all().m
 test('rule 24 — one column refused: none is dropped, nothing is recorded, the next start tries again', () => {
   const db = new Database(':memory:');
   db.exec(`
-    CREATE TABLE migrations (name TEXT PRIMARY KEY);
-    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, poolSeasonStart TEXT, poolSeasonEnd TEXT);
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, hasFilterCoffeeMaker INTEGER, hasWifi INTEGER);
+    CREATE TABLE migrations (name TEXT PRIMARY KEY); -- legacy schema: the database before the migration
+    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, poolSeasonStart TEXT, poolSeasonEnd TEXT); -- legacy schema: the database before the migration
+    CREATE TABLE properties (id INTEGER PRIMARY KEY, hasFilterCoffeeMaker INTEGER, hasWifi INTEGER); -- legacy schema: the database before the migration
     CREATE VIEW read_properties AS SELECT id, hasWifi FROM properties;
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, hourlyDegressiveTiers TEXT);
+    CREATE TABLE resources (id INTEGER PRIMARY KEY, hourlyDegressiveTiers TEXT); -- legacy schema: the database before the migration
   `);
   const before = Object.fromEntries(['app_settings', 'properties', 'resources'].map((t) => [t, columns(db, t)]));
   const log = console.error;

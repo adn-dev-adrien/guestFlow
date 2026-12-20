@@ -1,4 +1,4 @@
-// Saisie Airbnb — client module (specs/airbnb-mail-intake.md §4.3).
+// Saisie Airbnb — client module (specs/platforms/airbnb-mail-intake.md §4.3).
 import { lazy } from 'react';
 
 export default {

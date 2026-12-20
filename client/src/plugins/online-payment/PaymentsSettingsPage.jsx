@@ -1,9 +1,9 @@
 /**
- * PaymentsSettingsPage — dedicated "Paiements" settings page (specs/online-payments-qonto.md §3.1/§3.2).
+ * PaymentsSettingsPage — dedicated "Paiements" settings page (specs/payments/online-payments-qonto.md §3.1/§3.2).
  *
  * Sections (server-driven):
  *   1. Connexion bancaire — one card holding the credentials, the verified diagnosis and the two
- *      actions « Connexion » / « Test » (specs/settings-one-save-and-automatic-webhook.md rules
+ *      actions « Connexion » / « Test » (specs/settings/settings-one-save-and-automatic-webhook.md rules
  *      12-13). The OAuth callback returns here with ?qonto=connected|error|invalid_state, having
  *      already verified the connection server-side (rule 14).
  *   2. Provider connection — once OAuth is connected but the payment-links provider isn't enabled yet,
@@ -11,7 +11,7 @@
  *      connection redirects to the Qonto/Mollie onboarding (KYC); the return lands here with
  *      ?provider=callback, which re-checks the status.
  *   The « Délais & relances » card is gone: nothing read those values
- *   (specs/settings-rationalization.md rule 9).
+ *   (specs/settings/settings-rationalization.md rule 9).
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -59,13 +59,13 @@ export default function PaymentsSettingsPage() {
   const [qonto, setQonto] = useState(null);
   const [saving, setSaving] = useState(false);
   // Load failures stay persistent (ErrorAlert); action failures toast
-  // (specs/ds-sweep-settings.md §3.3 — the old single `error` state mixed both).
+  // (specs/design-system/ds-sweep-settings.md §3.3 — the old single `error` state mixed both).
   const [loadError, setLoadError] = useState(false);
   const { showSuccess, showError } = useToast();
 
-  // Qonto application settings + connection test (specs/qonto-settings-in-app.md §6). The draft
+  // Qonto application settings + connection test (specs/settings/qonto-settings-in-app.md §6). The draft
   // lives here, not in the card, so the action bar's Save can write it
-  // (specs/settings-one-save-and-automatic-webhook.md rule 1).
+  // (specs/settings/settings-one-save-and-automatic-webhook.md rule 1).
   const [credentials, setCredentials] = useState(null);
   const [credentialsDraft, setCredentialsDraft] = useState(EMPTY_CREDENTIALS);
   const [testing, setTesting] = useState(false);
@@ -76,9 +76,9 @@ export default function PaymentsSettingsPage() {
   const [providerForm, setProviderForm] = useState(EMPTY_PROVIDER_FORM);
   const [connecting, setConnecting] = useState(false);
 
-  // Navigation guard on unsaved changes (specs/ds-sweep-settings.md §3.7). It covers the credentials
+  // Navigation guard on unsaved changes (specs/design-system/ds-sweep-settings.md §3.7). It covers the credentials
   // too: one Save for the page means one notion of "unsaved" for the page
-  // (specs/settings-one-save-and-automatic-webhook.md rule 4).
+  // (specs/settings/settings-one-save-and-automatic-webhook.md rule 4).
   const { isDirty, guardDialogOpen, dismissGuard, confirmLeave } = useDirtyFormGuard({
     draft: { credentials: credentialsDraft },
     saved: { credentials: EMPTY_CREDENTIALS },
@@ -140,9 +140,9 @@ export default function PaymentsSettingsPage() {
   const credentialsTouched = Object.values(credentialsDraft).some((v) => v !== undefined);
 
   /**
-   * One Save for the page (specs/settings-one-save-and-automatic-webhook.md rules 1-3): it writes
+   * One Save for the page (specs/settings/settings-one-save-and-automatic-webhook.md rules 1-3): it writes
    * the blocks that changed, and only those. Credentials go first because saving them may drop the
-   * OAuth tokens (specs/qonto-settings-in-app.md rule 15) and the message says so.
+   * OAuth tokens (specs/settings/qonto-settings-in-app.md rule 15) and the message says so.
    */
   const handleSave = async () => {
     setSaving(true);
@@ -267,10 +267,10 @@ export default function PaymentsSettingsPage() {
           onTest={handleTestConnection}
         />
 
-        {/* specs/mollie-rolling-reserve-and-incoming-payments.md rule 14 — the optional Mollie account, under the bank connection. */}
+        {/* specs/payments/mollie-rolling-reserve-and-incoming-payments.md rule 14 — the optional Mollie account, under the bank connection. */}
         <MollieConnectionCard />
 
-        {/* specs/qonto-bank-reconciliation.md rule 23 — the reconciliation reads the account of this connection. */}
+        {/* specs/accounting/qonto-bank-reconciliation.md rule 23 — the reconciliation reads the account of this connection. */}
         <ReconciliationSettingsCard connected={connected} />
 
         {connected && !providerEnabled && (

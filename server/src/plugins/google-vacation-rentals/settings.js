@@ -1,5 +1,5 @@
 /**
- * The plugin's settings (specs/google-vacation-rentals-feed.md §4.1), stored in plugin_settings. No
+ * The plugin's settings (specs/site/google-vacation-rentals-feed.md §4.1), stored in plugin_settings. No
  * secret: Google authenticates the partner by the source IP.
  *
  *   partnerId       the partner account Google opens after onboarding ('' until then)

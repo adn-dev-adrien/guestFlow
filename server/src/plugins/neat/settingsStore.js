@@ -1,5 +1,5 @@
 /**
- * The Neat settings of the instance, in plugin_settings (specs/plugins-phase-3b-neat.md rule 10).
+ * The Neat settings of the instance, in plugin_settings (specs/plugins/plugins-phase-3b-neat.md rule 10).
  *
  * The controller, the pricing and the subscription pass read `neatConfig()` and write `upsert(payload)`
  * with the names `settingsModel` used over `app_settings`; this store implements both over the plugin's

@@ -1,5 +1,5 @@
 /**
- * The guest app's install manifest (specs/guest-app.md rule 52), served by `GET /public/v1/guest/manifest.webmanifest`:
+ * The guest app's install manifest (specs/guest-app/guest-app.md rule 52), served by `GET /public/v1/guest/manifest.webmanifest`:
  * the app name is the studio's setting, the colours the §6.1 tokens (theme fir-green, paper ground). The icons are
  * the guest app's own files under `/icons/` on the guest host.
  */

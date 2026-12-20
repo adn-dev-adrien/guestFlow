@@ -10,9 +10,9 @@ const arrivalFactsModel = require('../domains/reservations/models/propertyArriva
 function db({ withColumn = true } = {}) {
   const d = new Database(':memory:');
   d.exec(`
-    CREATE TABLE migrations (name TEXT PRIMARY KEY);
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT${withColumn ? ', hasWifi INTEGER NOT NULL DEFAULT 1' : ''});
-    CREATE TABLE property_arrival_facts (
+    CREATE TABLE migrations (name TEXT PRIMARY KEY); -- legacy schema: the database before the migration
+    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT${withColumn ? ', hasWifi INTEGER NOT NULL DEFAULT 1' : ''}); -- legacy schema: the database before the migration
+    CREATE TABLE property_arrival_facts ( -- legacy schema: the database before the migration
       propertyId INTEGER PRIMARY KEY, address TEXT NOT NULL DEFAULT '', mapUrl TEXT NOT NULL DEFAULT '', accessFr TEXT NOT NULL DEFAULT '',
       accessEn TEXT NOT NULL DEFAULT '', accessCodeEncrypted TEXT NOT NULL DEFAULT '', wifiName TEXT NOT NULL DEFAULT '',
       wifiPasswordEncrypted TEXT NOT NULL DEFAULT '', updatedAt TEXT NOT NULL DEFAULT (datetime('now')));

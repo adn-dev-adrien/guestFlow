@@ -1,5 +1,5 @@
 /**
- * IntakeBanner — what the Gîtes de France booking mail did to this fiche (specs/gites-de-france-mail-intake.md
+ * IntakeBanner — what the Gîtes de France booking mail did to this fiche (specs/platforms/gites-de-france-mail-intake.md
  * rule 12), at the top of the reservation page (slot `reservation.banners`).
  *
  * States, all decided server-side: `applied` (dismissible), `needs_rent` (two rents fit the net: one button

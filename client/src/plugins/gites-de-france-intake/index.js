@@ -1,4 +1,4 @@
-// Saisie Gîtes de France — client module (specs/gites-de-france-mail-intake.md §4.3).
+// Saisie Gîtes de France — client module (specs/platforms/gites-de-france-mail-intake.md §4.3).
 import { lazy } from 'react';
 
 export default {

@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({
 vi.mock('../../sdk/ui', async () => {
   const actual = await vi.importActual('../../../components/DateField');
   return {
+    // date-literal-ok: the mocked server day, the clock is never read
     api, DateField: actual.default, dateWindowMessage: () => null, useServerToday: () => '2027-01-15', useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn() }),
   };
 });

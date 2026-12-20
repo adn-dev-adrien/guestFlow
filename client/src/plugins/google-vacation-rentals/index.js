@@ -1,4 +1,4 @@
-// Google Vacation Rentals — client module (specs/google-vacation-rentals-feed.md §4.2).
+// Google Vacation Rentals — client module (specs/site/google-vacation-rentals-feed.md §4.2).
 import { lazy } from 'react';
 
 export default {

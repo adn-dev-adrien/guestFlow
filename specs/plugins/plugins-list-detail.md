@@ -9,7 +9,7 @@
 | **Related PR** | — |
 | **Summary for review** | [`docs/specs/2026-12-19-plugins-list-detail.html`](../../docs/specs/2026-12-19-plugins-list-detail.html) |
 | **Builds on** | [`plugins-phase-0-foundation.md`](plugins-phase-0-foundation.md) rules 22–33 (the Plugins page), [`plugins-phase-1-sdk.md`](plugins-phase-1-sdk.md) rule 13 (slot `settings.integrations`), [`plugin-operator-provisioning.md`](plugin-operator-provisioning.md) rule 3 |
-| **Replaces** | [`integrations-tab-per-plugin.md`](integrations-tab-per-plugin.md) (deleted by the implementing PR, its surviving rules are restated here) |
+| **Replaces** | `integrations-tab-per-plugin.md` (deleted by the implementing PR, its surviving rules are restated here) |
 
 ---
 

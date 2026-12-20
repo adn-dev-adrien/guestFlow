@@ -1,6 +1,6 @@
 /**
  * SettingsGoogleVrSection — the settings of the « Google Vacation Rentals » page
- * (specs/google-vacation-rentals-feed.md §4.2, §6; mock docs/specs/2026-10-26-google-vacation-rentals-feed.html).
+ * (specs/site/google-vacation-rentals-feed.md §4.2, §6; mock docs/specs/2026-10-26-google-vacation-rentals-feed.html).
  *
  * Left: the partner id, the mode (Simulation / Envoi — Envoi refused without a partner id or an enabled
  * property, then confirmed), each property's switch « Publier sur Google ». The Google code and the website page of a

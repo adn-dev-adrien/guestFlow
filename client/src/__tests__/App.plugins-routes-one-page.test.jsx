@@ -17,7 +17,7 @@ const apiDomains = await vi.hoisted(async () => (await import('./apiDomainMocks'
   const answers = {
     getSystemVersion: { current: '3.10.0', latest: '3.10.0', updateAvailable: false, updateInProgress: false },
     getAttention: { pinned: [], items: [], total: 0 },
-    getToday: { today: '2026-10-19' },
+    getToday: { today: '2026-10-19' }, // date-literal-ok: a mocked answer, nothing compares it with today
     getPlatformColors: { customColors: {} },
     getProperties: [{ id: 1, name: 'Gite' }],
     getPluginsStatus: { mode: 'sources', toConfigure: 0, registry: { configured: false, label: null }, updates: 0, banner: null, updateIds: [], canRestart: false },

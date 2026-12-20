@@ -11,9 +11,9 @@ function oldDb() {
   const db = new Database(':memory:');
   db.exec(`
     CREATE TABLE plugin_settings (plugin_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT, PRIMARY KEY (plugin_id, key));
-    CREATE TABLE vat_external_rates (vatClass TEXT PRIMARY KEY, rate REAL NOT NULL);
+    CREATE TABLE vat_external_rates (vatClass TEXT PRIMARY KEY, rate REAL NOT NULL); -- legacy schema: the database before the migration
     CREATE VIEW read_vat_external_rates AS SELECT vatClass, rate FROM vat_external_rates;
-    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, sellableExternally INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, sellableExternally INTEGER NOT NULL DEFAULT 0); -- legacy schema: the database before the migration
   `);
   return db;
 }

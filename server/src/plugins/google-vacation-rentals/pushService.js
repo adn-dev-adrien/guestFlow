@@ -1,6 +1,6 @@
 /**
  * One run for one property: compute → diff → build → send → commit → log
- * (specs/google-vacation-rentals-feed.md rules 10-16), and the triggers that start it.
+ * (specs/site/google-vacation-rentals-feed.md rules 10-16), and the triggers that start it.
  *
  * Runs of a property are serialized: a run asked while another is in progress waits for it. The
  * triggers (rules 11-13) only fire once a partner id is set (rule 2); a manual run works without it,
@@ -194,7 +194,7 @@ function createPushService({
   }
 
   /**
-   * specs/plugin-removal-resilience.md rule 17 — the plugin came back (activated or reinstalled): its triggers
+   * specs/plugins/plugin-removal-resilience.md rule 17 — the plugin came back (activated or reinstalled): its triggers
    * were dropped while it was off, so everything is re-sent now instead of at the nightly pass.
    */
   async function catchUp() {

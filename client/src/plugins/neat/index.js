@@ -1,4 +1,4 @@
-// Assurance annulation Neat — client module (specs/plugins-phase-3b-neat.md §3.D): its settings card on the plugin page,
+// Assurance annulation Neat — client module (specs/plugins/plugins-phase-3b-neat.md §3.D): its settings card on the plugin page,
 // and the subscription state under the fiche's insurance line.
 import { lazy } from 'react';
 

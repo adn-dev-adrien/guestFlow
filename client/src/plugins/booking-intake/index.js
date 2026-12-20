@@ -1,4 +1,4 @@
-// Saisie Booking — client module (specs/booking-extranet-intake.md §4.3).
+// Saisie Booking — client module (specs/platforms/booking-extranet-intake.md §4.3).
 import { lazy } from 'react';
 
 export default {
