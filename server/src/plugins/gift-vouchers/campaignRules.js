@@ -206,7 +206,7 @@ function visualProblem(id, { visuals, field, label, uses }) {
 }
 
 function validateCampaign(input, {
-  catalogue, campaigns, visuals = null, existing = null, oneShot = false,
+  catalogue, campaigns, visuals = null, existing = null, oneShot = false, stayVatRate = null,
 }) {
   if (!isObject(input)) return { ok: false, errors: [{ field: 'body', message: 'Corps de requête invalide.' }] };
   const errors = [];
@@ -266,7 +266,8 @@ function validateCampaign(input, {
     if (!errors.some((e) => e.field === 'minAmountCents' || e.field === 'maxAmountCents') && Number(input.minAmountCents) > Number(input.maxAmountCents)) {
       push('minAmountCents', 'Montant minimal : au plus le montant maximal.');
     }
-    const vat = rules.checkVatRate(input.vatRatePercent);
+    // specs/settings/settings-fewer-fields.md rule 19 — a campaign created without a rate starts at the stay rate in force (0 without VAT); a saved one is never filled in.
+    const vat = rules.checkVatRate(input.vatRatePercent == null && !existing && stayVatRate ? stayVatRate() : input.vatRatePercent);
     if (!vat.ok) push('vatRatePercent', `Taux de TVA : ${vat.message}`);
     push('ideas', ideasError(input.ideas === undefined ? [] : input.ideas));
     if (input.composition !== undefined && input.composition !== null) push('composition', 'Composition : un bon séjour n’a pas de contenu composé.');

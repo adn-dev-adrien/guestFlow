@@ -75,7 +75,7 @@ function buildCampaignsController({
 
   const create = (req, res) => {
     const body = bodyOf(req);
-    const checked = campaignRules.validateCampaign(body, { catalogue, campaigns, visuals });
+    const checked = campaignRules.validateCampaign(body, { catalogue, campaigns, visuals, stayVatRate });
     if (!checked.ok) return invalid(res, checked.errors);
     return res.status(201).json(view(campaigns.find(campaigns.insert(checked.value))));
   };
