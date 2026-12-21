@@ -166,19 +166,22 @@ test('rule 33 (c): the static guard and the selection import the one token list,
 test('rule 33: the selection runs through the server package\'s own test command, so preload and reporters are the full run\'s', async () => {
   const { testCommand } = await selection();
   const real = JSON.parse(fs.readFileSync(path.join(ROOT, 'server', 'package.json'), 'utf8'));
-  const command = testCommand(real, ['src/tests/a.test.js', 'src/plugins/x/tests/b.test.js']);
-  assert.ok(command.startsWith(real.scripts.test.slice(0, real.scripts.test.indexOf('"src/tests/**'))));
+  const head = real.scripts.test.slice(0, real.scripts.test.indexOf('"src/tests/**')).replace('--test-timeout=60000', '--test-timeout=180000');
+  const command = testCommand(real, ['src/tests/a.test.js', 'src/plugins/x/tests/b.test.js'], 180000);
+  assert.ok(command.startsWith(head));
+  assert.match(command, / --test-timeout=180000 /, 'rule 36: node\'s own cap follows the matrix\'s, not npm test\'s 60 s');
+  assert.equal(testCommand(real, null, 180000), `${head}"src/tests/**/*.test.js" "src/plugins/**/tests/*.test.js"`, 'null = the whole suite');
   assert.ok(command.endsWith('"src/tests/a.test.js" "src/plugins/x/tests/b.test.js"'));
   assert.doesNotMatch(command, /\*\*/);
-  assert.throws(() => testCommand({ scripts: { test: 'node --test x.js' } }, []), /no longer ends with the two test globs/);
-  assert.throws(() => testCommand(real, []), /the selection is empty/, 'an empty list never falls back to node\'s own discovery');
+  assert.throws(() => testCommand({ scripts: { test: 'node --test x.js' } }, [], 180000), /no longer ends with the two test globs/);
+  assert.throws(() => testCommand(real, [], 180000), /the selection is empty/, 'an empty list never falls back to node\'s own discovery');
 });
 
 // specs/plugins/plugin-removal-resilience.md rule 33 — the cell prints the count and the criteria, and `--full-suite` keeps the old run.
-test('rule 33: `cell` prints how many files it selected and why, and `--full-suite` still runs `npm --prefix server test`', () => {
+test('rule 33: `cell` prints how many files it selected and why, and `--full-suite` still runs the whole server suite', () => {
   const source = fs.readFileSync(path.join(ROOT, 'scripts', 'plugin-removal.mjs'), 'utf8');
   assert.match(source, /args\.includes\('--full-suite'\)/);
-  assert.match(source, /step\('server-suite', 'npm', \['--prefix', 'server', 'test'\]/);
+  assert.match(source, /'--full-suite'\)\) \{\n\s+serverSuite\(step, root, work, null\);/);
   assert.match(source, /server-suite\.selection\.log/);
   assert.match(source, /server test files selected for the removal of/);
 });

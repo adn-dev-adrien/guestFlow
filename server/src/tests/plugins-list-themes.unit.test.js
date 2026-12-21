@@ -4,7 +4,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { listPlugins } = require('../plugins/sdk/testing');
+const { listPlugins, skipWithout, skipWithoutAnyPlugin } = require('../plugins/sdk/testing');
 const { readSourceManifest } = require('../shared/pluginManifest');
 const {
   PLUGIN_GROUPS, OWN_SETTINGS_PAGES, SURFACE_PATHS, PLUGIN_SETTINGS_PLACES, groupView, pluginPagePath,
@@ -44,7 +44,7 @@ test('rule 3: every shipped manifest names one of the four themes', () => {
   listPlugins().forEach((id) => assert.ok(known.includes(readSourceManifest(id).group), `${id} has no theme`));
 });
 
-test('rule 3: GET /api/plugins is sorted by theme, then by name, and says each plugin\'s theme', () => {
+test('rule 3: GET /api/plugins is sorted by theme, then by name, and says each plugin\'s theme', { skip: skipWithoutAnyPlugin() }, () => {
   const all = listPlugins();
   const list = listOf(controller(all));
   assert.equal(list.length, all.length);
@@ -81,7 +81,7 @@ test('rule 9: a surface that names a route is a link, and each one is a line of 
   if (gifts) assert.deepEqual(gifts.surfacePaths, { 'La page « Bons cadeaux »': '/bons-cadeaux' });
 });
 
-test('rule 15: on a managed space the list keeps its themes and its pages, and none of the lifecycle', () => {
+test('rule 15: on a managed space the list keeps its themes and its pages, and none of the lifecycle', { skip: skipWithout(['linen', 'booking-intake', 'neat']) }, () => {
   const list = listOf(controller(['linen', 'booking-intake', 'neat'], { managed: true }));
   assert.deepEqual(list.map((p) => p.groupLabel), ['Canaux de vente', 'Paiement et assurance', 'Séjour']);
   list.forEach((p) => assert.deepEqual(Object.keys(p).sort(), [

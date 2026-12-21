@@ -518,7 +518,9 @@ including the ones added later.
     returns cannot hold the release; each job runs in its own process group, and at the cap the group is killed with
     every descendant read from `ps` beforehand and their own groups (Playwright detaches the E2E server and the browser), so
     nothing it started outlives it. The suites of a job run with a 180 s per-file cap (`GUESTFLOW_TEST_FILE_CAP_MS`): three jobs share the Mac, and the 60 s
-    cap of server-test-isolation rule 15 is a speed rule `npm run verify` enforces, not what a removal cell judges.
+    cap of server-test-isolation rule 15 is a speed rule `npm run verify` enforces, not what a removal cell judges. *Amended 2026-12-21:* the
+    variable reaches only the reporter, so `testCommand` also replaces `--test-timeout` in the command it derives from `npm test` (node cut
+    a 65.9 s file at 60 s while the two sweeps ran), for the selection, the bare pass and `--full-suite` alike.
     `removal:all` refuses to start while `server/`, `client/`, `scripts/` or `e2e/` hold an uncommitted change (modified,
     staged or untracked): every job copies the working tree, so the matrix would judge code the release does not contain.
     A Ctrl-C, a kill or a closed terminal (SIGINT, SIGTERM, SIGHUP) of `removal:all` kills its running jobs the same way and

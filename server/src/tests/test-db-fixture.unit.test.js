@@ -8,7 +8,7 @@ const path = require('path');
 const Database = require('better-sqlite3');
 const { testDb, templateBuffer, templateFileName, coreKey, pluginKey, publish, CACHE_DIR } = require('./testDb');
 const { bootstrap } = require('../db/bootstrap');
-const { requirePlugins } = require('../plugins/sdk/testing');
+const { requirePlugins, listPlugins } = require('../plugins/sdk/testing');
 
 const SRC = path.resolve(__dirname, '..');
 const names = (db, type) => db.prepare('SELECT name FROM sqlite_master WHERE type = ? AND name NOT LIKE \'sqlite_%\' ORDER BY name').pluck().all(type);
@@ -75,9 +75,12 @@ test('rule 4: editing an input of the key changes it (schema, migration, read vi
     const seed = path.join('domains', 'catalogue', 'models', fs.readdirSync(path.join(tmp, 'domains', 'catalogue', 'models')).find((f) => /Seed/.test(f)));
     touch(seed);
     assert.notEqual(coreKey(tmp), last);
-    const before = pluginKey(['linen'], tmp);
-    touch(path.join('plugins', 'linen', fs.readdirSync(path.join(tmp, 'plugins', 'linen')).find((f) => f.endsWith('.js'))));
-    assert.notEqual(pluginKey(['linen'], tmp), before);
+    const [plugin] = listPlugins(); // none on the bare pass of the removal matrix
+    if (plugin) {
+      const before = pluginKey([plugin], tmp);
+      touch(path.join('plugins', plugin, fs.readdirSync(path.join(tmp, 'plugins', plugin)).find((f) => f.endsWith('.js'))));
+      assert.notEqual(pluginKey([plugin], tmp), before);
+    }
     assert.equal(pluginKey(['hourly-resources'], tmp), pluginKey(['hourly-resources'], tmp));
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });

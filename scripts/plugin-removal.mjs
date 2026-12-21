@@ -193,6 +193,12 @@ function runStep(name, command, cmdArgs, { cwd, env = {}, logDir, preamble = '' 
 export const REMOVAL_FILE_CAP_MS = 180000;
 const SUITE_ENV = (work) => ({ TMPDIR: work, DB_PATH: path.join(work, 'suite.db'), GUESTFLOW_SMTP_DETECT: 'off', REMOVAL_WORK: work, GIFT_VOUCHER_PEPPER: REMOVAL_PEPPER, GUESTFLOW_TEST_FILE_CAP_MS: String(REMOVAL_FILE_CAP_MS) });
 
+/** The server suite of a job, on the selected files or whole (`null`), under the cap above for node's timeout as for the reporter. */
+function serverSuite(step, root, work, files, preamble) {
+  const command = testCommand(JSON.parse(fs.readFileSync(path.join(root, 'server', 'package.json'), 'utf8')), files, REMOVAL_FILE_CAP_MS);
+  step('server-suite', 'sh', ['-c', command], { cwd: path.join(root, 'server'), env: SUITE_ENV(work), preamble });
+}
+
 /** A fresh copy of the tree to work on, and the folder of the job's logs. */
 function jobFolders(label, source) {
   const tmp = process.env.TMPDIR || os.tmpdir();
@@ -250,11 +256,10 @@ function cell(id) {
   removePlugin(root, id);
   console.log(`removed: ${removed.join(', ')}`);
   if (args.includes('--full-suite')) {
-    step('server-suite', 'npm', ['--prefix', 'server', 'test'], { env: SUITE_ENV(work) });
+    serverSuite(step, root, work, null);
   } else {
     const { files, preamble } = selectionFor(root, removed, footprints, logDir);
-    const command = testCommand(JSON.parse(fs.readFileSync(path.join(root, 'server', 'package.json'), 'utf8')), files);
-    step('server-suite', 'sh', ['-c', command], { cwd: path.join(root, 'server'), env: SUITE_ENV(work), preamble });
+    serverSuite(step, root, work, files, preamble);
   }
   step('client-build', 'npx', ['vite', 'build'], { cwd: path.join(root, 'client') });
   step('packages', process.execPath, ['scripts/build-plugin-packages.mjs']);
@@ -271,7 +276,7 @@ function bare() {
   const step = stepRunner({ label: 'bare', root, logDir, results });
   const removed = removeAllPlugins(root);
   console.log(`removed: ${removed.join(', ')}`);
-  step('server-suite', 'npm', ['--prefix', 'server', 'test'], { env: SUITE_ENV(work) });
+  serverSuite(step, root, work, null);
   return finish(work, logDir, { plugin: 'bare', removed }, results);
 }
 

@@ -1,3 +1,5 @@
+// Every test here reads the website-booking plugin (plugin removal matrix, rules 3-4).
+if (!require('../../sdk/testing').requirePlugins(['website-booking'])) return;
 require('../../website-booking/tests/isolatedDb');
 // specs/plugins/meetch-cancellation-insurance.md rules 11-12, 24 (the public offer: percentage label before the dates, notice
 // link) and rule 23 (taken on the site = the same line on the fiche, at the Meetch-derived price). The REAL engine and
@@ -19,10 +21,6 @@ const { createInsuranceProcessor } = require('../pricing');
 const { createTables } = require('../migrations');
 const { buildModel: buildMeetchModel } = require('../subscriptionsModel');
 const { fakeMeetchSettings, silentLogger } = require('./meetchFixtures');
-const { skipWithout } = require('../../sdk/testing');
-
-// This suite reads the website-booking plugin (plugin removal matrix, rules 3-4).
-const SKIP = { skip: skipWithout(['website-booking']) };
 
 const NOTICE = 'https://meetch.example/notice.pdf';
 
@@ -92,7 +90,7 @@ const STAY = {
   adults: 2, children: 0, teens: 0, babies: 0,
 };
 
-test('rule 12 — the projection states the total percentage and carries the notice link', SKIP, () => {
+test('rule 12 — the projection states the total percentage and carries the notice link', () => {
   const option = { id: 42, title: 'Assurance annulation', priceType: 'per_stay', price: 0 };
   const out = toPublicCancellationInsurance(option, { dynamicPrice: true, offer: { percent: 6.5, documentsUrl: NOTICE } });
   assert.equal(out.priceLabel, '6,5 % du montant du séjour');
@@ -106,7 +104,7 @@ test('rule 12 — the projection states the total percentage and carries the not
   assert.equal(plain.documentsUrl, null);
 });
 
-test('rule 12 — the quote shows the amount after the dates, and the preview is the billed line (rule 23)', SKIP, async () => {
+test('rule 12 — the quote shows the amount after the dates, and the preview is the billed line (rule 23)', async () => {
   const db = quoteDb({ percent: 4 });
   offerMeetch(db);
   const preview = (await publicQuote(db, { ...STAY, options: [] })).body.data;
@@ -121,7 +119,7 @@ test('rule 12 — the quote shows the amount after the dates, and the preview is
   db.close();
 });
 
-test('rule 12 — without the notice link the plugin is not ready: the static tariff applies, no link', SKIP, async () => {
+test('rule 12 — without the notice link the plugin is not ready: the static tariff applies, no link', async () => {
   const db = quoteDb({ percent: 4 });
   offerMeetch(db, { documentsUrl: '' });
   const ins = (await publicQuote(db, { ...STAY, options: [] })).body.data.cancellationInsurance;
