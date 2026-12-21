@@ -136,6 +136,14 @@ export function parseTestCount(output) {
   return vitest ? Number(vitest[1]) : null;
 }
 
+/** server-test-isolation rule 15: the files the reporter announced as over half the per-file cap, `{ file, seconds }`, file relative to `server/`. */
+export function parseSlowFiles(output) {
+  return [...stripAnsi(output).matchAll(/^⚠ (\S+): its tests ran ([\d.]+) s, over half of the/gm)].map((m) => ({ file: m[1], seconds: Number(m[2]) }));
+}
+
+/** Rule 15: the slow files the branch adds or modifies (`changed`, paths from the repository root). */
+export const slowFilesTouched = (slow, changed) => slow.filter((s) => changed.includes(`server/${s.file}`));
+
 const group = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
 /** Rule 6: the status description, ≤ 140 characters. */
@@ -198,9 +206,10 @@ export function failedRunId(runs) {
 export const statusState = (results) => (results.some((r) => r.status === 'red') ? 'failure' : 'success');
 
 /** Rule 9: the summary lines and the exit code (0 only when every step is green and the proof is published). */
-export function summarise(results, { sha, published, reason }) {
+export function summarise(results, { sha, published, reason, slow = [] }) {
   const mark = { ok: '✓', red: '✗' };
   const lines = results.map((r) => `  ${mark[r.status]} ${r.name} (${formatDuration(r.ms)})`);
+  if (slow.length) lines.push(`\n  over half the per-file cap (server-test-isolation rule 15): ${slow.map((s) => `${s.file} ${s.seconds} s`).join(', ')}`);
   lines.push(published ? `\nproof published on ${sha}` : `\n${reason || 'preuve non publiée'}`);
   return { text: lines.join('\n'), code: results.every((r) => r.status === 'ok') && published ? 0 : 1 };
 }
@@ -218,7 +227,7 @@ function runStep(step) {
     const child = spawn(step.cmd, { shell: true, cwd: path.join(ROOT, step.cwd || '.'), stdio: ['inherit', 'pipe', 'pipe'], env: { ...process.env, ...step.env } });
     child.stdout.on('data', (c) => { process.stdout.write(c); keep(c); });
     child.stderr.on('data', (c) => { process.stderr.write(c); keep(c); });
-    child.on('close', (code) => resolve({ name: step.name, status: code === 0 ? 'ok' : 'red', ms: Date.now() - started, tests: step.counts ? parseTestCount(tail) : null }));
+    child.on('close', (code) => resolve({ name: step.name, status: code === 0 ? 'ok' : 'red', ms: Date.now() - started, tests: step.counts ? parseTestCount(tail) : null, slow: step.counts ? parseSlowFiles(tail) : [] }));
   });
 }
 
@@ -259,10 +268,13 @@ async function main() {
   const started = Date.now();
   const results = [];
   for (const step of plan) {
-    if (step.noop) { results.push({ name: step.name, status: 'ok', ms: 0, tests: null }); continue; }
+    if (step.noop) { results.push({ name: step.name, status: 'ok', ms: 0, tests: null, slow: [] }); continue; }
     console.log(`\n── ${step.name}\n   $ ${step.cmd}`);
     results.push(await runStep(step));
   }
+  const slow = results.flatMap((r) => r.slow || []);
+  const slowTouched = slowFilesTouched(slow, changed);
+  if (slowTouched.length) results.push({ name: `a test file the branch touches runs over half the per-file cap: ${slowTouched.map((s) => s.file).join(', ')} (split it)`, status: 'red', ms: 0, tests: null });
 
   const moved = run('git', ['rev-parse', 'HEAD']).stdout.trim() !== sha;
   const allGreen = results.every((r) => r.status === 'ok');
@@ -292,7 +304,7 @@ async function main() {
     }
   }
 
-  const { text, code } = summarise(results, { sha, published, reason: plannedPublication.reason });
+  const { text, code } = summarise(results, { sha, published, reason: plannedPublication.reason, slow });
   console.log(`\nverify summary\n${text}`);
   return code;
 }

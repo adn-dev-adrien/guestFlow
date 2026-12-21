@@ -12,6 +12,9 @@
  * file at `--test-timeout`, so an 84 s file passed on CI. The tests a file runs at the top level must add up to less than
  * the suite's own `--test-timeout` (60 s server, 180 s control-plane); `GUESTFLOW_TEST_FILE_CAP_MS` overrides it.
  *
+ * A file over HALF the cap is announced on its own line (`⚠ <file>: its tests ran N s, over half of the M s per-file cap`): `npm run verify` lists
+ * them and is red when the branch adds or modifies one (server-test-isolation rule 15, amended 2026-12-21).
+ *
  * The cap is keyed by the module that calls `test()` (`data.file`), so a top-level test declared by a helper would sum the processes
  * of every file sharing it (loop 2 round 4 suites-ci-e1): it is refused, each file declares its own test — except a SKIPPED test (requirePlugins()
  * in a removal cell), which adds no time to the cap and is accepted (server-test-isolation rule 29).
@@ -65,6 +68,7 @@ export default async function* completeness(source) {
       process.exitCode = 1;
       yield `✖ ${name}: a top-level test is declared outside a *.test.js file — the per-file cap keys a test by the module that calls test(), so a helper would add several files' tests up as one; return the body and call test() in each file (server-test-isolation rule 29).\n`;
     }
+    if (ms > cap / 2) yield `⚠ ${name}: its tests ran ${(ms / 1000).toFixed(1)} s, over half of the ${cap / 1000} s per-file cap (server-test-isolation rule 15).\n`;
     if (ms > cap) {
       process.exitCode = 1;
       yield `✖ ${name}: its tests ran ${(ms / 1000).toFixed(1)} s, over the ${cap / 1000} s per-file cap — split the file (server-test-isolation rule 15).\n`;
