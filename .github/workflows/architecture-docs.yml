@@ -2,24 +2,14 @@ name: Architecture docs
 
 # specs/tech/architecture-docs-site.md rule 10 — GitHub Pages publication, ready but dormant.
 #
-# Builds the architecture site from master and publishes it. The job is gated on the repository variable
+# Builds the architecture site from master and publishes it, when started by hand. The job is gated on the repository variable
 # ARCH_DOCS_PAGES == 'true', so until Pages is enabled (Settings → Pages → Source: GitHub Actions, then set the variable)
 # it never runs and costs no Actions minute. Nothing here enables Pages or calls the GitHub API.
 
+# Manual only (specs/tech/ci-lite-local-proof.md rule 24): a push trigger created 51 of the 109 runs from 13 to 21 December, all skipped, and a skipped run
+# counts in the month's consumption. The push trigger (master, on analysed files, docs/architecture/, specs/, package.json) comes back in the pull request that enables Pages.
 on:
-  push:
-    branches: [master]
-    paths:
-      - 'server/src/**'
-      - 'client/src/**'
-      - 'server/scripts/**'
-      - 'control-plane/**'
-      - 'integrations/wordpress/**'
-      - 'docs/architecture/**'
-      - 'scripts/architecture/**'
-      - 'specs/**'
-      - 'package.json'
-      - '.github/workflows/architecture-docs.yml'
+  workflow_dispatch:
 
 concurrency:
   group: architecture-docs

@@ -123,13 +123,16 @@ refuses a change that leaves the hand-written part wrong.
    working tree into a git-ignored file and opens it in the default browser (`open` on macOS,
    `xdg-open` on Linux, `start` on Windows). `npm run docs:build` builds without opening.
 10. **GitHub Pages publication is ready but dormant.** A workflow publishes the site built from
-    `master` on pushes to `master` that touch analysed files, `docs/architecture/` or `specs/`. It is
-    gated on the repository variable `ARCH_DOCS_PAGES == 'true'`, so it never runs (and costs no
-    Actions minutes) until Pages is enabled after the GitHub ticket is resolved. Also triggered by
-    `server/scripts/**` (analysed) and `package.json` (the version stamp). Runs never cancel one
-    another (`cancel-in-progress: false`: a publication in flight finishes). The workflow holds
+    `master`, started by hand (`workflow_dispatch`). It is gated on the repository variable
+    `ARCH_DOCS_PAGES == 'true'`, so it never publishes (and costs no Actions minutes) until Pages is
+    enabled after the GitHub ticket is resolved. Runs never cancel one another
+    (`cancel-in-progress: false`: a publication in flight finishes). The workflow holds
     `contents: read`; `pages: write` and `id-token: write` are granted to the deploy job only, the
     build job has no write permission.
+    *Amended 2026-12-21* ([`ci-lite-local-proof`](ci-lite-local-proof.md) rule 24): the `push` trigger
+    on `master` (analysed files, `docs/architecture/`, `specs/`, `server/scripts/**`, `package.json`)
+    is removed: it created 51 of the 109 runs from 13 to 21 December, all skipped, and a skipped run counts in the month's
+    consumption. It comes back in the pull request that enables Pages.
 11. **Navigation.** Click a box → animated zoom into its level; breadcrumb and level pills to go
     back; `⌘K`/`Ctrl+K` search across boxes, modules, functions, tables, sequences and specs; deep
     links in the URL hash (`#/api/reservations`) restored on load and on `hashchange`; spec pages
