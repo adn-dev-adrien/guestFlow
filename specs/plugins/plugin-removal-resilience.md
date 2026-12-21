@@ -534,23 +534,22 @@ including the ones added later.
     on the new `master`, until a run is entirely green; only then does the release go on, and its report names that
     green run (jobs, duration). A red is never skipped, rerun « to see », or set aside for the next release.
 
-38. **No test file needs a plugin it does not declare — proved before the merge** (Draft 2026-12-21; amends rules 19 and 36). The release of
-    v4.33.0 found three test files red that `verify` had passed (#1376, #1379, #1383), v4.31.0 one more (#1357): `verify` only ever runs
-    the suite with every plugin present. `node scripts/plugin-removal.mjs isolated` runs, on **one** copy of the tree, without build nor E2E:
-    (a) **core tests** (`server/src/tests/**`) with no plugin at all: rule 34's bare pass;
-    (b) **each plugin's own tests** with only that plugin and its `requires`, transitively, in the tree;
-    (c) **each file that declares plugins** (a literal list in `requirePlugins`, `skipWithout` or `missingPlugins`) with only the plugins it
-    declares, its own and their `requires`; the files declaring the same set share a run. (a) and (b) skip a guarded test, so a test that uses one
-    plugin more than its guard names is only seen here.
+38. **No test file the branch touches needs a plugin it does not declare — proved before the merge** (Draft 2026-12-21; amends rules 19 and 36). The
+    release of v4.33.0 found three test files red that `verify` had passed (#1376, #1379, #1383), v4.31.0 one more (#1357): `verify` only ever ran
+    the suite with every plugin present. In the four cases the pull request itself had added or modified the file.
+    `node scripts/plugin-removal.mjs isolated --base <ref>` takes the server test files the branch adds or modifies, plus those that load a test
+    fixture it adds or modifies (rule 33's closure), and runs them on **one** copy of the tree, without build nor E2E:
+    (a) a **core test** (`server/src/tests/**`) with no plugin at all; (b) a **plugin's own test** with only that plugin and its `requires`,
+    transitively; (c) a file that **declares plugins** (a literal list in `requirePlugins`, `skipWithout` or `missingPlugins`) once more with only the
+    plugins it declares, its own and their `requires`: (a) and (b) skip a guarded test, so one plugin more than the guard names only shows here.
     Whatever a test needs beyond its declaration is absent, so it fails whatever way the test names it: nothing is recognised by its spelling.
-    One run per file answers for all its undeclared plugins, where rule 33's cells take one run per plugin. The files run eight at a time under
-    `npm test`'s own cap. Measured on the Mac on 2026-12-21: (a) 88 s, (b) 78 s, (c) 97 s for 68 sets and 340 files.
-    `npm run verify` runs it when the branch touches `server/`, `client/src/plugins/`, `scripts/` or `versions.d/`, else it is a green no-op named as such.
-    The matrix of rule 36 keeps its bare pass and stays the release's judge.
-    *Rejected:* running the cells of the plugins a branch concerns. Among the 18 most recent commits that touch server tests, 12 reach at least
-    21 of the 22 cells, at 83 to 133 s each for the server suite alone.
-    *Not seen by this rule:* a file that declares A for one test and B for another, where the first also uses B; a break in the client build, the
-    removal E2E or the toggle sweep (the two causes of #1219 that sat there); a fault of the matrix's own tooling (cause 1 of #1359). The matrix finds those.
+    Eight files at a time, under `npm test`'s own cap. Measured on 2026-12-21 on eight recent pull requests, on the files each one touched: 3 to 8 s for
+    five of them, 23 s (#1383), 33 s (#1378), 52 s (#1379, 464 files). No touched test = a green no-op named as such.
+    *Rejected:* the same pass on the whole suite, 4 min 23 s per pull request (Adrien, 2026-12-21: too long); the cells of the plugins a
+    branch concerns: among the 18 most recent commits that touch server tests, 12 reach at least 21 of the 22 cells, at 83 to 133 s each.
+    *Left to the matrix of rule 36:* a production change that breaks a test file the branch does not touch; a file that declares A for one test and
+    B for another, where the first also uses B; the client build, the removal E2E and the toggle sweep (two causes of #1219); a fault of the
+    matrix's own tooling (cause 1 of #1359).
 39. **The static guard is frozen** (Draft 2026-12-21; amends rule 19). It stays, for its immediate answer in the server suite, but rule 38 is the
     net: a miss is no longer a reason to add a pattern to `pluginsNamedByIdentity`.
 

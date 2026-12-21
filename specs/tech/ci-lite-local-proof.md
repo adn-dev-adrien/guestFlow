@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented (rules 1–16) — rule 18 Approved 2026-12-16 — rules 19–22 Draft 2026-12-21 |
+| **Status** | Implemented (rules 1–16) — rule 18 Approved 2026-12-16 — rules 19–24 Draft 2026-12-21 |
 | **Branch** | `feature/ci-lite-local-proof` |
 | **Created** | 2026-12-13 |
 | **Author** | Adrien |
@@ -159,11 +159,12 @@ and refuses a pull request whose last commit carries no green local proof. Actio
 
 ### 3.4 What only the release used to find (Draft 2026-12-21)
 
-19. **`verify` runs the isolated pass** of `plugin-removal-resilience` rule 38, after the server suite. Amends rule 1; about 4 min 30 s.
-20. **The isolated pass runs on another day** (Adrien, 2026-12-21). Rule 19's pass runs in a time zone whose date differs from Paris at that moment:
-    `Pacific/Pago_Pago` before noon in Paris, `Pacific/Kiritimati` from noon. It adds no run: the server suite just before ran in the Mac's own zone. The
-    two tests that stopped v4.31.0 (#1358, fixed by #1364) are red there at any hour. On 2026-12-21, 33 tests of the suite were red in
-    `Pacific/Pago_Pago`; they are all repaired in the same pull request, each by giving the test the day it means, and a red that turns out to be the
+19. **`verify` runs the isolated pass** of `plugin-removal-resilience` rule 38, after the server suite, on the test files the branch touches. Amends rule 1; 3 to 8 s for most
+    branches, 52 s for the largest measured.
+20. **The isolated pass runs on another day.** It runs in a time zone whose date differs from Paris at that moment: `Pacific/Pago_Pago` before noon in
+    Paris, `Pacific/Kiritimati` from noon. No run is added: the server suite just before ran in the Mac's own zone. The two tests that stopped
+    v4.31.0 (#1358, fixed by #1364) are red there at any hour. On 2026-12-21, 33 tests of the whole suite were red in `Pacific/Pago_Pago`; they are all
+    repaired in the same pull request (Adrien, 2026-12-21), so no later branch inherits one, and a red that turns out to be the
     application's is reported, not hidden in the test. Not seen: a test that fails at one time of day only (#1386, minutes before noon).
 21. **No path of a developer's machine in a test.** A gate, `scripts/check-machine-paths.mjs`, refuses, in
     `e2e/` and in every test file, a literal that starts at `/private/tmp/`, `/private/var/`, `/var/folders/` or `/Users/<name>/Documents/`. It reads the
@@ -172,6 +173,18 @@ and refuses a pull request whose last commit carries no green local proof. Actio
 22. **The release reads the weekly runs before it tags.** `/guestflow-release` step 2 reads the last `unit-tests.yml` and `e2e.yml` runs on `master`; a
     red one is explained, and fixed when its cause is still on `master`, before the tag. On 2026-12-21 both were red before v4.33.0
     was tagged: the E2E run already showed one of the two causes that then stopped it (the machine paths of rule 21). Reading costs no Actions run.
+
+23. **The release does not replay the suites the Mac has proved** (Draft 2026-12-21; amends rule 14 and `self-update-and-releases` rule 52). From 13 to
+    21 December, `release.yml` took 276 of the 395 job-minutes, about 55 per release. Its `server-tests`, `client-tests` and `e2e`
+    jobs are removed; `verify` requires instead a green `local/verify` whose description says `e2e full`, on the tagged commit, or on the head of the
+    pull request that produced it **when both commits hold the same tree** (true of the last eight releases). Without that proof it is red, before
+    anything is built: `npm run verify -- --full-e2e` on the tagged commit (rule 8) publishes it, then the run is re-run. `package` (Linux build,
+    package checks) and `publish` do not change. A release takes about 4 job-minutes.
+    *What this gives up:* the suites no longer run on Linux on the released commit, only every Monday on `master` (rule 12), read before the tag (rule 22).
+    The three Release runs a suite stopped since November (v4.23.0, v4.31.0, v4.33.0) were test or workflow defects, none the application's.
+24. **The dormant Pages workflow no longer creates runs** (Draft 2026-12-21; amends `architecture-docs-site` rule 10). `architecture-docs.yml` loses its
+    `push` trigger and keeps `workflow_dispatch`: it created 51 of the 109 runs from 13 to 21 December, all skipped, and a skipped run counts in rule 18.
+    The trigger comes back in the pull request that enables Pages.
 
 **Edge cases:**
 - `gh` not authenticated → `verify` runs the suites, prints « preuve non publiée : gh non authentifié », exits 1.
@@ -215,7 +228,10 @@ None.
 | workflows | `.github/workflows/ci-lite.yml` | T | Rule 18: `actions: read`, last step runs `scripts/check-actions-usage.mjs` |
 | scripts | `scripts/check-machine-paths.mjs` | C | Rule 21 |
 | scripts | `scripts/verify.mjs`, `scripts/prepush.mjs` | T | Rules 19–21: the steps |
-| skills | `.claude/skills/guestflow-release/SKILL.md` | T | Rule 22 |
+| skills | `.claude/skills/guestflow-release/SKILL.md` | T | Rules 22–23 |
+| scripts | `scripts/check-local-proof.mjs` | T | Rule 23: the proof of a tagged commit, `e2e full` required |
+| workflows | `.github/workflows/release.yml` | T | Rule 23: three suite jobs removed, the proof check in `verify` |
+| workflows | `.github/workflows/architecture-docs.yml` | T | Rule 24: manual trigger only |
 | root | `CLAUDE.md` | T | §5.1: a usage warning stops the merges until Adrien is told |
 | docs | `CLAUDE.md`, `docs/agent/*.md` naming prepush / CI checks | T | Rules 16-17 |
 | specs | `specs/tech/test-suite-overhaul.md` rule 28, `specs/tech/INDEX.md` | T | Rule 18, index line |
