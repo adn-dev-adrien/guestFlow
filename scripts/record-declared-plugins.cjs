@@ -6,7 +6,7 @@
 const fs = require('node:fs');
 const Module = require('node:module');
 
-const out = process.env.GUESTFLOW_DECLARED_PLUGINS_OUT;
+const out = process.env.REMOVAL_DECLARED_OUT;
 const file = process.argv[1] || '';
 if (out && file.endsWith('.test.js')) {
   const load = Module._load;

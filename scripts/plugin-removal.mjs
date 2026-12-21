@@ -322,7 +322,7 @@ function isolated() {
   const { root, work, logDir } = jobFolders('isolated', source, fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'gf-removal-sandbox-isolated-')));
   const record = path.join(work, 'declared-plugins.jsonl');
   fs.writeFileSync(record, '');
-  const env = { TZ: zone, GUESTFLOW_DECLARED_PLUGINS_OUT: record, NODE_OPTIONS: `--require=${path.join(HERE, 'record-declared-plugins.cjs')}` };
+  const env = { TZ: zone, REMOVAL_DECLARED_OUT: record, NODE_OPTIONS: `--require=${path.join(HERE, 'record-declared-plugins.cjs')}` };
   const results = [];
   const step = stepRunner({ label: 'isolated', root, logDir, results });
   console.log(`isolated pass: ${files.length} server test file(s), zone ${zone}.`);

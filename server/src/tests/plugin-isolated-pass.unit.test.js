@@ -47,7 +47,11 @@ test('rule 38: a declaration is what the guards are asked for at run time, howev
     'skipWithoutWholeCatalogue();',
   ].join('\n'));
   try {
-    execFileSync(process.execPath, ['--require', path.join(ROOT, 'scripts', 'record-declared-plugins.cjs'), file], { env: { ...process.env, GUESTFLOW_DECLARED_PLUGINS_OUT: out } });
+    // Through the runner and the suite's own preload, which clears the application's variables from the test process.
+    const { NODE_TEST_CONTEXT: _context, ...env } = process.env;
+    execFileSync(process.execPath, ['--test', '--require', './src/tests/setup/isolateDefaultDb.js', file], {
+      cwd: path.join(ROOT, 'server'), stdio: 'ignore', env: { ...env, NODE_OPTIONS: `--require=${path.join(ROOT, 'scripts', 'record-declared-plugins.cjs')}`, REMOVAL_DECLARED_OUT: out },
+    });
     const declared = declaredPlugins(fs.readFileSync(out, 'utf8'), IDS);
     assert.deepEqual([...declared.get('src/tests/x.test.js')], IDS, 'a constant, a loop, a fixture; not an unknown id');
     assert.doesNotMatch(fs.readFileSync(out, 'utf8'), /website-booking/, 'the whole-catalogue helper declares nothing');
