@@ -4,7 +4,7 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
-## [4.33.0] - 2026-12-21
+## [4.33.1] - 2026-12-21
 
 ### Summary
 - Planning : un seul écran, « À faire » pour les tâches du jour et « Occupation », l'ancien calendrier, qui quitte le menu.
