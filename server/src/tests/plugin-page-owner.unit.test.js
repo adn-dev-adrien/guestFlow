@@ -3,7 +3,7 @@
 // introuvable »; the server's list follows every plugin's `contributes.routes`.
 
 const test = require('node:test');
-const { skipWithout } = require('../plugins/sdk/testing');
+const { skipWithout, skipWithoutWholeCatalogue } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
@@ -57,7 +57,8 @@ test('rule 40: every page a plugin contributes is in the server list, under that
     const pages = [...fs.readFileSync(file, 'utf8').matchAll(/path:\s*'([^']+)',\s*Component:/g)].map((m) => m[1]);
     pages.forEach((page) => { seen += 1; assert.ok(pluginsOfPage(page).includes(id), `${id} → ${page}`); });
   }
-  assert.ok(seen >= 7, `routes read: ${seen}`);
+  // 7 routes is what the whole catalogue contributes; with fewer plugins shipped, at least one route of those present must be read.
+  assert.ok(seen >= (skipWithoutWholeCatalogue() ? 1 : 7), `routes read: ${seen}`);
   for (const ids of Object.values(PLUGIN_PAGES)) ids.forEach((id) => assert.ok(CATALOG_ORDER.includes(id), id));
 });
 

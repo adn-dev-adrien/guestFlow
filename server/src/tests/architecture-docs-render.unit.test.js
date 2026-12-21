@@ -77,15 +77,14 @@ test('rule 9 — docs:open and docs:build write to a git-ignored path; the snaps
   for (const opener of ['open', 'xdg-open', 'start']) assert.ok(src.includes(`'${opener}'`), opener);
 });
 
-test('rule 10 — the Pages workflow is gated on ARCH_DOCS_PAGES, triggered by master pushes on analysed files, pinned, and calls no API', () => {
+test('rule 10 — the Pages workflow is gated on ARCH_DOCS_PAGES, started by hand only (no push trigger, ci-lite-local-proof rule 24), pinned, and calls no API', () => {
   const wf = read('.github/workflows/architecture-docs.yml');
   const code = wf.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
   assert.match(code, /if: vars\.ARCH_DOCS_PAGES == 'true'/);
-  assert.match(code, /branches: \[master\]/);
-  for (const p of ['server/src/**', 'client/src/**', 'docs/architecture/**', 'specs/**']) assert.ok(code.includes(`'${p}'`), p);
+  assert.match(code, /\non:\n  workflow_dispatch:\n/);
+  assert.doesNotMatch(code, /\n  (push|pull_request|schedule):/, 'no trigger creates a run by itself');
   for (const a of ['configure-pages', 'upload-pages-artifact', 'deploy-pages']) assert.match(code, new RegExp(`uses: actions/${a}@[0-9a-f]{40} # v`), a);
   assert.match(code, /node-version-file: \.nvmrc/);
-  for (const p of ['server/scripts/**', 'package.json']) assert.ok(code.includes(`'${p}'`), p);
   assert.match(code, /cancel-in-progress: false/);
   const [top, jobs] = code.split(/^jobs:/m);
   assert.match(top, /permissions:\n  contents: read\n/);

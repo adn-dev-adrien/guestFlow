@@ -1,5 +1,6 @@
 // specs/clients/clients-upcoming-past-directory.md rule 14 — the line under a client's name, at every threshold.
 
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { clientWhenLabel, stayDatesLabel } = require('../domains/clients/utils/clientWhenLabel');

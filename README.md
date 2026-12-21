@@ -347,7 +347,7 @@ and its rationale.
           │
           ▼
   .github/workflows/release.yml      (GitHub-hosted runner — never the production host)
-     verify → tests + e2e → package → publish
+     verify (full local proof) → package → publish
           │
           ▼
   GitHub Release vX.Y.Z

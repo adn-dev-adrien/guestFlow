@@ -1,6 +1,7 @@
 // specs/plugins/plugins-phase-3a-online-payment.md rule 33 — the public /status of a converted devis settles a link
 // GuestFlow retired but the guest paid anyway, so the double payment is flagged at once.
 
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');

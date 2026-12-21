@@ -183,6 +183,13 @@ being on the preload's lists fails the run once the suite executes the read (rul
    the local day it falls on, which moves only where the offset pushes that hour across midnight (UTC−11, UTC+14). Those
    cases do not read the wall clock, so they are red or green by zone, never by hour, and green under UTC (CI) and
    Europe/Paris (production) at every hour; they are left as they are. Proof below (§10).
+   *Amended 2026-12-21* ([`ci-lite-local-proof`](ci-lite-local-proof.md) rule 20): they are no longer left red. `verify` runs the isolated pass
+   in a zone whose date is not Paris's, so a red there blocks the branch that touches the file; the 53 files found red in `Pacific/Pago_Pago` or
+   `Pacific/Kiritimati` (with the clock set to a morning and an early afternoon in Paris) declare the zone the server runs in, `process.env.TZ = 'Europe/Paris'`
+   before their first `require`, as `sale-one-moment` and `client-history.writers` already did: the process declares Paris at boot
+   (`shared/serverTimezone.js`), so the day they read is the production one. The other ≈ 2 700 files keep the runner's zone, which is
+   what the zone sweeps and the isolated pass check; a new file that reads the process day and fails there declares it the same way,
+   or runs its gesture at a fixed moment (`withNow`, `now`).
 
 7. **A PR adding a literal date to a test is told so, on the line** (added 2026-10-30, audit R8 M-1, the guard
    audit R7 proposed). `scripts/check-test-dates.mjs --base <ref>` reads only the test lines a PR adds (files of
@@ -250,8 +257,8 @@ being on the preload's lists fails the run once the suite executes the read (rul
    hoisting the one-file-per-subject rule relies on — `isolate: false` stays off for that reason. Why: every
    client test file pays its own fork, jsdom environment and imports (≈1.1 s on the runner), and that rule took
    the suite from 220 files (2026-10-25) to 625 (2026-10-30). In one job the suite took 711 s (up to 798 s)
-   of its 900 s cap; locally each third runs in ≈52 s for ≈1 030 tests. The release workflow is split the same
-   way (specs/hosting/self-update-and-releases.md rule 52). Test: `test-suite-calendar-and-ci-budget.unit.test.js`.
+   of its 900 s cap; locally each third runs in ≈52 s for ≈1 030 tests. The release workflow no longer runs
+   the suite (specs/tech/ci-lite-local-proof.md rule 23). Test: `test-suite-calendar-and-ci-budget.unit.test.js`.
 
 9. **A line already merged on a long-lived branch is not named again** (added 2026-10-30, review of PR #900).
    `check-test-dates.mjs --known <ref>,<ref>` sets aside an added line whose file already holds the same text
@@ -499,6 +506,10 @@ being on the preload's lists fails the run once the suite executes the read (rul
    the day rule 24 landed. Most of it is one row, the whole reservation (`PUT /api/reservations/:id`, ≈2 050 of its
    ≈2 770 requests): that row moves to `input-shape-per-field-reservation-a` and `-b`, which fuzz it with three and two
    of the five values. Locally 8 s and 6 s, the rest of the stays 3 s, the other routes 3 s.
+   *Amended 2026-12-21:* **half the cap is announced.** The reporter prints, per file whose tests add up to more than half the cap (30 s), its name and
+   its time; `verify` lists them in its summary, and is red when the branch adds or modifies that file. The cap itself does not move. On
+   2026-12-21 the slowest file takes 10.8 s in the isolated pass, so the line starts empty. `test-db-fixture` (#1379) copied
+   about 25 s of `node_modules` at a time and was found at 74 s, three days later, on another branch; its time on #1379 was not kept.
 
 16. **A client test that walks a dialog through several server answers sets its own timeout** (added 2026-11-10, audit
    R36-S3). Vitest's 5 s default is not a budget on a loaded runner: a ResourceBookingDialog test failed CI at 5 073 ms.
@@ -707,7 +718,7 @@ being on the preload's lists fails the run once the suite executes the read (rul
 | `server/src/plugins/accounting-export/tests/` | `server/src/plugins/accounting-export/tests/stay-payment-split-fallback.unit.test.js` | T | Rule 6: weekly slots built from today (test only, no plugin version bump). |
 | `scripts/` (repo root) | `scripts/check-test-dates.mjs` | C | Rule 7: names the literal dates of the test lines a PR adds, from `horizonStart` (today − 5 years) to ten years out; a clock pin exempts its own block (a helper's, the blocks that call it), an injected clock does not; `--strict` fails. Rule 9: `--known` sets aside lines already on those refs. |
 | `.github/workflows/` | `.github/workflows/unit-tests.yml` | T | Rule 7: a `spec rules` step runs the check with `--strict`; rule 9: it fetches master and inte/plugins and passes them as `--known`. Rule 8: the `client` job is a 3-shard matrix; build and bundle budget in shard 1. |
-| `.github/workflows/` | `.github/workflows/release.yml` | T | Rule 8 / self-update rule 52: `tests` split into `server-tests` and a 3-shard `client-tests`. |
+| `.github/workflows/` | `.github/workflows/release.yml` | T | Rule 8 / self-update rule 52: its `server-tests` and `client-tests` jobs, removed on 2026-12-21 (ci-lite-local-proof rule 23). |
 | `server/src/tests/` | `server/src/tests/test-suite-calendar-and-ci-budget.unit.test.js` | C | Pins rules 6-9 and self-update rule 52. |
 | `package.json` (server) | `scripts.test` | T | Rule 24: `--test-concurrency=4` instead of `1`; every other flag unchanged. |
 | `server/src/tests/` | `server/src/tests/server-suite-concurrency.unit.test.js` | C | Rule 24: pins the four files at a time, and that no test file listens on a fixed port. |

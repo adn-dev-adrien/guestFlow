@@ -12,7 +12,7 @@
  *
  * In order, fast first; every step runs even after a red one so the summary is complete:
  *   1. everything `npm run prepush` runs (gates, lockfile, meta tests, burn-in), minus its touched-E2E step
- *   2. the full server (one run, 8 files at a time), client (3 shards + bundle budget), guest app, studio and control-plane suites
+ *   2. the full server (one run, 8 files at a time), then the isolated pass of the touched server tests (another day's zone), then client (3 shards + bundle budget), guest app, studio and control-plane suites
  *   3. E2E the branch touches (rule 2: whole only with --full-e2e, at the release); the burn-in of the E2E specs the branch adds
  * Then, green and HEAD different from the remote branch → push; the proof is published on the tested SHA, and a red
  * `ci lite` run is re-run once the proof is green (rule 6).
@@ -83,7 +83,19 @@ export function e2eSteps({ fullE2e, changed, added = [] }) {
   ];
 }
 
-/** Rule 1: the ordered plan (prepush's steps, the full suites, then E2E and the burn-in of the added E2E specs). */
+/** A change that can touch a server test or a fixture it loads (rule 38's closure reads `tests/` folders and `scripts/` modules). */
+const MAY_TOUCH_SERVER_TESTS = /^(?:server\/.*\/tests\/|server\/scripts\/|scripts\/)/;
+
+/**
+ * ci-lite-local-proof rules 19-20: the isolated pass of the touched server tests, in a zone whose date is not Paris's; a green no-op, named
+ * as such, when nothing the branch changed can be a server test.
+ */
+export function isolatedStep({ base, changed }) {
+  if (!changed.some((f) => MAY_TOUCH_SERVER_TESTS.test(f))) return { name: 'isolated pass, no server test touched by the branch', noop: true };
+  return { name: 'isolated pass: the server tests the branch touches, each with only its plugins, on another day', cmd: `node scripts/plugin-removal.mjs isolated --base ${base}` };
+}
+
+/** Rule 1: the ordered plan (prepush's steps, the full suites, the isolated pass, then E2E and the burn-in of the added E2E specs). */
 export function buildVerifyPlan({ base, changed, fullE2e = false, added = [] }) {
   // No meta/plugin test steps: the full server suite below runs every one of those files (same glob as `server/package.json` test).
   const fast = buildPlan({ base, changed: changed.filter((f) => !e2eSpecsOf([f]).length), metaTests: [], e2e: false });
@@ -91,7 +103,8 @@ export function buildVerifyPlan({ base, changed, fullE2e = false, added = [] }) 
   const burnIn = classifyAdded(added).e2e.length
     ? [{ name: 'burn-in of the added E2E specs (rule 18)', cmd: `node scripts/test-runner/burn-in.mjs --base ${base} --suite e2e`, env: E2E_ENV }]
     : [];
-  return [...fast, ...fullSuiteSteps(), smoke, ...burnIn, ...rest];
+  const [serverSuite, ...otherSuites] = fullSuiteSteps();
+  return [...fast, serverSuite, isolatedStep({ base, changed }), ...otherSuites, smoke, ...burnIn, ...rest];
 }
 
 /** `24.23.1` matches `24.23.0` (major and minor, rule 4). */
@@ -120,6 +133,14 @@ export function parseTestCount(output) {
   const vitest = text.match(/^\s*Tests\s+.*\((\d+)\)/m);
   return vitest ? Number(vitest[1]) : null;
 }
+
+/** server-test-isolation rule 15: the files the reporter announced as over half the per-file cap, `{ file, seconds }`, file from the repository root (`cwd` = the suite's folder). */
+export function parseSlowFiles(output, cwd = 'server') {
+  return [...stripAnsi(output).matchAll(/^⚠ (\S+): its tests ran ([\d.]+) s, over half of the/gm)].map((m) => ({ file: `${cwd}/${m[1]}`, seconds: Number(m[2]) }));
+}
+
+/** Rule 15: the slow files the branch adds or modifies (`changed`, paths from the repository root). */
+export const slowFilesTouched = (slow, changed) => slow.filter((s) => changed.includes(s.file));
 
 const group = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
@@ -183,9 +204,10 @@ export function failedRunId(runs) {
 export const statusState = (results) => (results.some((r) => r.status === 'red') ? 'failure' : 'success');
 
 /** Rule 9: the summary lines and the exit code (0 only when every step is green and the proof is published). */
-export function summarise(results, { sha, published, reason }) {
+export function summarise(results, { sha, published, reason, slow = [] }) {
   const mark = { ok: '✓', red: '✗' };
   const lines = results.map((r) => `  ${mark[r.status]} ${r.name} (${formatDuration(r.ms)})`);
+  if (slow.length) lines.push(`\n  over half the per-file cap (server-test-isolation rule 15): ${slow.map((s) => `${s.file} ${s.seconds} s`).join(', ')}`);
   lines.push(published ? `\nproof published on ${sha}` : `\n${reason || 'preuve non publiée'}`);
   return { text: lines.join('\n'), code: results.every((r) => r.status === 'ok') && published ? 0 : 1 };
 }
@@ -203,7 +225,7 @@ function runStep(step) {
     const child = spawn(step.cmd, { shell: true, cwd: path.join(ROOT, step.cwd || '.'), stdio: ['inherit', 'pipe', 'pipe'], env: { ...process.env, ...step.env } });
     child.stdout.on('data', (c) => { process.stdout.write(c); keep(c); });
     child.stderr.on('data', (c) => { process.stderr.write(c); keep(c); });
-    child.on('close', (code) => resolve({ name: step.name, status: code === 0 ? 'ok' : 'red', ms: Date.now() - started, tests: step.counts ? parseTestCount(tail) : null }));
+    child.on('close', (code) => resolve({ name: step.name, status: code === 0 ? 'ok' : 'red', ms: Date.now() - started, tests: step.counts ? parseTestCount(tail) : null, slow: step.counts ? parseSlowFiles(tail, step.cwd) : [] }));
   });
 }
 
@@ -244,10 +266,13 @@ async function main() {
   const started = Date.now();
   const results = [];
   for (const step of plan) {
-    if (step.noop) { results.push({ name: step.name, status: 'ok', ms: 0, tests: null }); continue; }
+    if (step.noop) { results.push({ name: step.name, status: 'ok', ms: 0, tests: null, slow: [] }); continue; }
     console.log(`\n── ${step.name}\n   $ ${step.cmd}`);
     results.push(await runStep(step));
   }
+  const slow = results.flatMap((r) => r.slow || []);
+  const slowTouched = slowFilesTouched(slow, changed);
+  if (slowTouched.length) results.push({ name: `a test file the branch touches runs over half the per-file cap: ${slowTouched.map((s) => s.file).join(', ')} (split it)`, status: 'red', ms: 0, tests: null });
 
   const moved = run('git', ['rev-parse', 'HEAD']).stdout.trim() !== sha;
   const allGreen = results.every((r) => r.status === 'ok');
@@ -277,7 +302,7 @@ async function main() {
     }
   }
 
-  const { text, code } = summarise(results, { sha, published, reason: plannedPublication.reason });
+  const { text, code } = summarise(results, { sha, published, reason: plannedPublication.reason, slow });
   console.log(`\nverify summary\n${text}`);
   return code;
 }

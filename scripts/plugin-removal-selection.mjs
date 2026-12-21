@@ -236,12 +236,13 @@ export function selectTests(root, removed, footprints) {
  * → `npm --prefix server test`'s own command line with the two globs replaced by the selected files (`null` keeps the globs: the whole suite),
  * same preload, reporters and concurrency; `capMs` replaces its `--test-timeout` (rule 36: node's own cap ignores GUESTFLOW_TEST_FILE_CAP_MS).
  */
-export function testCommand(serverPackageJson, files, capMs) {
+export function testCommand(serverPackageJson, files, capMs, concurrency = null) {
   const script = serverPackageJson.scripts?.test || '';
   const tail = TEST_GLOBS.join(' ');
   if (!script.startsWith('node --test ') || !script.endsWith(tail)) throw new Error('the `test` script of server/package.json no longer ends with the two test globs');
   // An empty list would fall back to node's own discovery, which also picks up fixtures named `test-*.js`.
   if (files && !files.length) throw new Error('no test file selected: the selection is empty');
   if (!/ --test-timeout=\d+ /.test(script)) throw new Error('the `test` script of server/package.json no longer sets --test-timeout');
-  return `${script.slice(0, -tail.length).replace(/ --test-timeout=\d+ /, ` --test-timeout=${capMs} `)}${files ? files.map((f) => `"${f}"`).join(' ') : tail}`;
+  const head = script.slice(0, -tail.length).replace(/ --test-timeout=\d+ /, ` --test-timeout=${capMs} `);
+  return `${concurrency ? head.replace(/ --test-concurrency=\d+ /, ` --test-concurrency=${concurrency} `) : head}${files ? files.map((f) => `"${f}"`).join(' ') : tail}`;
 }

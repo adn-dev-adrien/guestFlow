@@ -3,6 +3,7 @@
 // session, the whole order — re-priced by the core, stock adjusted, journaled, the guest sees the new order.
 // Also specs/payments/single-payment-at-check-in.md rule 19 (the orders ride the arrival complement the single payment collects) and
 // specs/guest-app/guest-app.md rules 73 (a moved stay flags an order outside its dates) and 75 (the staff reads the day and the payment).
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const fx = require('./guestOrderFixtures');
 
 const test = require('node:test');

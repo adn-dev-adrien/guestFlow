@@ -1,6 +1,7 @@
 // specs/payments/quote-full-or-installments.md rules 16, 17, 21 — a devis paid by transfer or by link, followed all the way to the monthly journal of the accounting export
 // (real schema, real reconciliation, real recorders): money booked once, on its bank day, balanced, with the VAT split and the tourist tax of a normal direct stay.
 // Fictional data only.
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, USER, credit, build, reset, row, dayAt, TODAY } = require('./reconciliationFixture');

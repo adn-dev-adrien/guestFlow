@@ -4,6 +4,7 @@
 // slots are still free, `paid_conflict` and « à rembourser » when they are not.
 // specs/guest-app/guest-app-bath-home-scheduling.md rule 20 — a session placed from the home goes through this same `POST /orders`
 // resource line, so it is recorded as « Commande client #N » in the stay history like every order.
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const fx = require('./guestOrderFixtures');
 
 const test = require('node:test');

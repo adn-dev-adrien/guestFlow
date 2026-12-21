@@ -1,6 +1,7 @@
 // specs/settings/settings-input-guards.md rules 15 and 21 — depositDueDays = 0 reads « due at booking » and
 // blocks nothing (arbitration A1 = label only).
 
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { testDb, reservation } = require('./testDb');

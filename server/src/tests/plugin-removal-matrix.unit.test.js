@@ -101,7 +101,7 @@ test('rule 14: a plugin another one requires goes with it, transitively', { skip
     assert.deepEqual(removalSet(root, 'website-booking'), ['google-vacation-rentals', 'website-booking']);
     assert.deepEqual(removalSet(root, 'google-vacation-rentals'), ['google-vacation-rentals']);
     const alone = listPlugins().find((id) => !['website-booking', 'google-vacation-rentals'].includes(id));
-    assert.deepEqual(removalSet(root, alone), [alone]);
+    if (alone) assert.deepEqual(removalSet(root, alone), [alone]);
     assert.throws(() => removalSet(root, 'nope'), /unknown plugin/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

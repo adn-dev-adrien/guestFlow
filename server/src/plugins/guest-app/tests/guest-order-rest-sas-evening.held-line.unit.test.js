@@ -1,5 +1,6 @@
 // specs/resources/hourly-resource-quantity-and-sas-scheduling.md rule 43 (loop r4 R4-2; reads rule 41) — the rank origin column holds the line's OWN (or carried) value only:
 // the held line, onto which the SAS merges every session of the resource, never inherits the rest line's rank from the session it holds.
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const fx = require('./guestOrderFixtures');
 
 const test = require('node:test');

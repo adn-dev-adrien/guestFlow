@@ -3,6 +3,7 @@
 // price, no person counted against a later order, no slot), the staff sees nothing of it and is told nothing until it is paid; a second order — card or note —
 // is accepted meanwhile; each card order is sold at the price of the moment it is paid, and a payment the sale cannot honour (offered hour spent, so it
 // would cost more than was paid) is kept as an open `orderConflict` refund obligation. A note order is recorded at once.
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const fx = require('./guestOrderFixtures');
 
 const test = require('node:test');

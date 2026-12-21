@@ -8,6 +8,7 @@
 //   refund.
 // - Rule 56 (R35 leftovers): the export still rounded each settlement entry apart from the register's lines, so a full
 //   refund left 4671 +0,01 / 706010 −0,01; the refund that gives back the last book money now closes each account.
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');

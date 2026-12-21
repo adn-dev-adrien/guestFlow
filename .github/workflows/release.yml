@@ -10,9 +10,10 @@ name: Release
 # `workflow_dispatch` path builds and checks everything but never publishes: it is there to rehearse
 # the packaging without burning a version number.
 #
-# Job order: verify → (server tests ‖ 3 client test shards ‖ e2e) → package → publish. `verify` is first
-# and everything depends on it, so a release whose version bumps or changelog entry are missing fails in
-# ~20 s, before a single dependency is installed and long before an artefact could exist.
+# Job order: verify → package → publish. `verify` is first and everything depends on it, so a release whose version
+# bumps, changelog entry or local proof are missing fails in ~20 s, before a single dependency is installed and long
+# before an artefact could exist. The suites are not replayed here: `npm run verify -- --full-e2e` ran them whole on
+# the Mac and published the proof the first step reads (specs/tech/ci-lite-local-proof.md rule 23).
 
 on:
   push:
@@ -29,6 +30,10 @@ jobs:
     name: verify (version + changelog)
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: read
+      pull-requests: read
     outputs:
       version: ${{ steps.resolve.outputs.version }}
       plugin_version: ${{ steps.resolve.outputs.plugin_version }}
@@ -39,6 +44,15 @@ jobs:
         with:
           # The plugin version check compares with the previous tag: it needs the history and tags.
           fetch-depth: 0
+
+      - name: 🧾 The full local proof covers the tagged commit
+        # specs/tech/ci-lite-local-proof.md rule 23 — the server, client and E2E suites ran whole on the Mac (`npm run verify -- --full-e2e`), which
+        # published `local/verify` with « e2e full » on the commit, or on the head of the pull request that produced it when both hold the same tree.
+        # A rehearsal (workflow_dispatch) packages whatever branch it is given and reads no proof.
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/check-release-proof.mjs "$GITHUB_SHA"
 
       - name: 🔢 Resolve the version being released
         id: resolve
@@ -119,118 +133,10 @@ jobs:
         # different code under the same version. The release skill bumps them (`--bump`).
         run: node scripts/check-plugin-versions.mjs
 
-  # ── Unit suites ──────────────────────────────────────────────────────────────────────────────
-  # specs/tech/server-test-isolation.md rule 8 — the server suite and three client shards run side by side. In one
-  # job, one after the other, the suites of inte/plugins add up to 1030–1310 s against a 1200 s cap (audit R8
-  # M-2): a release cancelled at its limit publishes nothing. `package` needs every one of them.
-  # Two shards since 4.2.0 (rule 52, amended 2026-11-22): the whole suite took ≈24 min on the runner and the first
-  # v4.2.0 run was cancelled at the 20-minute cap with nothing published. Same split as unit-tests.yml's `server`.
-  server-tests:
-    name: tests (server ${{ matrix.shard }}/2)
-    needs: verify
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          cache: npm
-          cache-dependency-path: |
-            server/package-lock.json
-          node-version-file: .nvmrc
-
-      - name: 📚 Install deps
-        run: cd server && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
-
-      - name: ⚛️ Build native modules against the runtime Node
-        run: cd server && env npm_config_build_from_source=true npm rebuild better-sqlite3
-
-      - name: 🧪 Server unit suite (shard ${{ matrix.shard }}/2)
-        run: cd server && node ../scripts/test-runner/run-test-shard.mjs ${{ matrix.shard }}/2
-
-  client-tests:
-    name: tests (client ${{ matrix.shard }}/3)
-    needs: verify
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          cache: npm
-          cache-dependency-path: |
-            client/package-lock.json
-          node-version-file: .nvmrc
-
-      - name: 📚 Install deps
-        run: cd client && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
-
-      - name: 🧪 Client unit suite (shard ${{ matrix.shard }}/3)
-        run: cd client && npm test -- --shard=${{ matrix.shard }}/3
-
-      - name: 🏗️ Client production build
-        if: matrix.shard == 1
-        run: cd client && npm run build
-
-  # ── End-to-end suite ─────────────────────────────────────────────────────────────────────────
-  # A release installs itself in production on one click. It does not get a lighter gate than a PR.
-  e2e:
-    name: e2e (playwright)
-    needs: verify
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            client/package-lock.json
-            server/package-lock.json
-            server/src/plugins/guest-app/apps/studio/package-lock.json
-          node-version-file: .nvmrc
-
-      - name: 📚 Install root + client + server + Studio deps
-        # e2e/global-setup.js builds the Studio app (#1264): same install as e2e.yml.
-        run: |
-          "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
-          cd client && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
-          cd ../server && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
-          cd src/plugins/guest-app/apps/studio && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
-
-      - name: ⚛️ Build native modules against the runtime Node
-        run: cd server && env npm_config_build_from_source=true npm rebuild better-sqlite3
-
-      - name: 🎭 Install Playwright browsers (chromium only)
-        run: |
-          "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npx playwright install --with-deps chromium
-
-      - name: 🧪 Run the E2E smoke suite
-        env:
-          CI: 'true'
-        run: npm run test:e2e
-
-      - name: 📤 Upload Playwright HTML report (on failure)
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 7
-
   # ── Build the artefacts the updater will download ────────────────────────────────────────────
   package:
     name: package
-    needs: [verify, server-tests, client-tests, e2e]
+    needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

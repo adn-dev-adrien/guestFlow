@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented (rules 1–16) — rule 18 Approved 2026-12-16 |
+| **Status** | Implemented (rules 1–16, 18–24; rules 19–24 approved 2026-12-21) |
 | **Branch** | `feature/ci-lite-local-proof` |
 | **Created** | 2026-12-13 |
 | **Author** | Adrien |
@@ -108,7 +108,7 @@ and refuses a pull request whose last commit carries no green local proof. Actio
 13. `node-canary.yml` and `plugin-removal.yml` go from daily to **weekly**, on different nights from rule 12's runs.
     *Amended 2026-12-16:* `plugin-removal.yml` is gone; the matrix runs on the Mac before every release
     ([`plugin-removal-resilience.md`](../plugins/plugin-removal-resilience.md) rules 36–37).
-14. `release.yml` is unchanged (it runs only on a release tag).
+14. `release.yml` is unchanged (it runs only on a release tag). *Amended 2026-12-21:* its three suite jobs are removed and `verify` reads the full local proof (rule 23); the trigger is unchanged.
 
 ### 3.2b The consumption stays far from what got the account flagged
 
@@ -157,6 +157,36 @@ and refuses a pull request whose last commit carries no green local proof. Actio
     `guestflow-verification-loop`) are updated in the same PR: `npm run verify` replaces `npm run prepush` and a bare
     `git push` before a push; the expected checks are `ci lite` + `local/verify`; the canary is weekly.
 
+### 3.4 What only the release used to find (Approved 2026-12-21)
+
+19. **`verify` runs the isolated pass** of `plugin-removal-resilience` rule 38, after the server suite, on the test files the branch touches. Amends rule 1; 3 to 8 s for most
+    branches, 52 s for the largest measured.
+20. **The isolated pass runs on another day.** It runs in a time zone whose date differs from Paris at that moment: `Pacific/Pago_Pago` before noon in
+    Paris, `Pacific/Kiritimati` from noon, chosen when the pass starts. No run is added: the server suite just before ran in the Mac's own zone. The two tests that stopped
+    v4.31.0 (#1358, fixed by #1364) are red there at any hour. On 2026-12-21, 33 tests of the whole suite were red in `Pacific/Pago_Pago`, 53 files once
+    `Pacific/Kiritimati` and other hours were tried; they are all repaired in the same pull request (Adrien, 2026-12-21), so no later branch inherits one, and a red that turns out to be the
+    application's is reported, not hidden in the test. Not seen: a test that fails at one time of day only (#1386, minutes before noon).
+21. **No path of a developer's machine in a test.** A gate, `scripts/check-machine-paths.mjs`, refuses, in
+    `e2e/` and in every test file, a literal that starts at `/private/tmp`, `/private/var`, `/var/folders` or `/Users/<name>/Documents` (Desktop, Downloads, Library). It reads the
+    whole tree in under a second and runs in `prepush`, `verify` and `ci lite` (a step of the existing job: no extra run). Four E2E specs of
+    #1381 wrote to such a folder: green on the Mac, they stopped v4.33.0.
+22. **The release reads the weekly runs before it tags.** `/guestflow-release` step 2 reads the last `unit-tests.yml` and `e2e.yml` runs on `master`; a
+    red one is explained, and fixed when its cause is still on `master`, before the tag. On 2026-12-21 both were red before v4.33.0
+    was tagged: the E2E run already showed one of the two causes that then stopped it (the machine paths of rule 21). Reading costs no Actions run.
+
+23. **The release does not replay the suites the Mac has proved** (Approved 2026-12-21; amends rule 14 and `self-update-and-releases` rule 52). From 13 to
+    21 December, `release.yml` took 276 of the 395 job-minutes, about 55 per release. Its `server-tests`, `client-tests` and `e2e`
+    jobs are removed; `verify` requires instead a green `local/verify` whose description says `e2e full`, on the tagged commit, or on the head of the
+    pull request that produced it **when both commits hold the same tree** (true of the last eight releases). A red or pending
+    `local/verify` on the tagged commit itself outranks its pull request's green one. Without that proof it is red, before
+    anything is built: `npm run verify -- --full-e2e` on the tagged commit (rule 8) publishes it, then the run is re-run. `package` (Linux build,
+    package checks) and `publish` do not change. A release takes about 4 job-minutes.
+    *What this gives up:* the suites no longer run on Linux on the released commit, only every Monday on `master` (rule 12), read before the tag (rule 22).
+    The three Release runs a suite stopped in December (v4.23.0, v4.31.0, v4.33.0) were test or workflow defects, none the application's.
+24. **The dormant Pages workflow no longer creates runs** (Approved 2026-12-21; amends `architecture-docs-site` rule 10). `architecture-docs.yml` loses its
+    `push` trigger and runs on `workflow_dispatch` only: it created 51 of the 109 runs from 13 to 21 December, all skipped, and a skipped run counts in rule 18.
+    The trigger comes back in the pull request that enables Pages.
+
 **Edge cases:**
 - `gh` not authenticated → `verify` runs the suites, prints « preuve non publiée : gh non authentifié », exits 1.
 - A machine that cannot run a browser → `verify` cannot produce a proof; the step is red, not skipped.
@@ -197,6 +227,15 @@ None.
 | workflows | `.github/workflows/node-canary.yml` | T | Rule 13: weekly |
 | scripts | `scripts/check-actions-usage.mjs` | C | Rule 18: runs and job-minutes of the month, warning at a ceiling, never red |
 | workflows | `.github/workflows/ci-lite.yml` | T | Rule 18: `actions: read`, last step runs `scripts/check-actions-usage.mjs` |
+| scripts | `scripts/check-machine-paths.mjs` | C | Rule 21 |
+| scripts | `scripts/verify.mjs`, `scripts/prepush.mjs` | T | Rules 19–21: the isolated step after the server suite, the machine-paths gate |
+| workflows | `.github/workflows/ci-lite.yml` | T | Rule 21: a step runs the machine-paths gate |
+| skills | `.claude/skills/guestflow-release/SKILL.md` | T | Rules 22–23 |
+| scripts | `scripts/check-release-proof.mjs` | C | Rule 23: the proof of a tagged commit (or of its pull request's head at the same tree), `e2e full` required; the pure decision is exported |
+| scripts | `scripts/plugin-isolated-pass.mjs`, `scripts/plugin-removal.mjs` | C | Rules 19-20: the pure parts of the isolated pass (touched tests, groups, zone) and its runner (`isolated`) |
+| scripts | `scripts/test-runner/test-completeness-reporter.mjs`, `scripts/verify.mjs` | T | `server-test-isolation` rule 15: the file over half the cap is announced and listed |
+| workflows | `.github/workflows/release.yml` | T | Rule 23: three suite jobs removed, the proof check in `verify` |
+| workflows | `.github/workflows/architecture-docs.yml` | T | Rule 24: manual trigger only |
 | root | `CLAUDE.md` | T | §5.1: a usage warning stops the merges until Adrien is told |
 | docs | `CLAUDE.md`, `docs/agent/*.md` naming prepush / CI checks | T | Rules 16-17 |
 | specs | `specs/tech/test-suite-overhaul.md` rule 28, `specs/tech/INDEX.md` | T | Rule 18, index line |
@@ -225,6 +264,10 @@ No app screen. The pull request shows two checks, `ci lite` and `local/verify`, 
 - [x] `verify-plan.unit.test.js` — rules 1-9 (pure parts)
 - [x] `ci-lite-workflow.unit.test.js` — rules 10-14
 - [x] `ci-workflow-hardening.unit.test.js` — updated for rules 12-13
+- [x] `plugin-isolated-pass.unit.test.js` — rules 19-20 (the zone before and after noon in winter and summer, the verify step and its no-op); rule 38 of `plugin-removal-resilience`
+- [x] `check-machine-paths.unit.test.js` — rule 21 (what matches and what does not, the scope, the gate wired in prepush and `ci lite`)
+- [x] `release-proof-decision.unit.test.js` — rule 23 (the proof on the tagged commit, on its pull request's head at the same tree, red, pending, absent, without `e2e full`); `test-suite-calendar-and-ci-budget.unit.test.js` pins the jobs of `release.yml`
+- [x] `architecture-docs-render.unit.test.js` — rule 24 (manual trigger only)
 - [x] `check-actions-usage.unit.test.js` — rule 18 (counting on recorded API pages: skipped run 0, rounding per job, multi-job runs read by job, month boundary UTC, each ceiling alone warns, API error warns and exits 0); `ci-lite-workflow.unit.test.js` pins the step and `actions: read`
 
 ### Manual verification
@@ -248,4 +291,5 @@ Resolved 2026-12-13 (Adrien):
 - How is the proof carried? → a commit status `local/verify`.
 - Which E2E locally? → the whole suite before the PR opens, touched specs afterwards. *Replaced 2026-12-17 (Adrien): touched specs only on every
   feature or fix branch; the whole E2E (smoke, bare, production build) runs at the release only, which fixes any red itself.*
+- Whole E2E on a branch that moves the interface (2026-12-21)? → no, it stays at the release (rule 2 unchanged).
 - While Actions is blocked? → merged on a green local proof (rule 16), from 2026-12-12 to 2026-12-15; ended.

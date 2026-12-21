@@ -42,6 +42,7 @@ test('rule 28: the plan runs the four gates against the base, then the architect
     'node scripts/check-plugin-versions.mjs',
     'node scripts/check-test-dates.mjs',
     'node scripts/check-schema-probes.mjs',
+    'node scripts/check-machine-paths.mjs',
     'node scripts/architecture/build.mjs',
     'node --test',
     'node scripts/test-runner/burn-in.mjs',
@@ -50,9 +51,10 @@ test('rule 28: the plan runs the four gates against the base, then the architect
   assert.match(plan[1].cmd, /--base origin\/loop\/integration$/);
   assert.match(plan[2].cmd, /--base origin\/loop\/integration --known origin\/loop\/integration,origin\/master,origin\/inte\/plugins --strict$/);
   assert.match(plan[3].cmd, /check-schema-probes\.mjs --base origin\/loop\/integration$/);
-  assert.match(plan[4].cmd, /architecture\/build\.mjs --check$/);
-  assert.match(plan[5].cmd, /release-lockfile-root-versions\.unit\.test\.js$/);
-  assert.match(plan[6].cmd, /burn-in\.mjs --base origin\/loop\/integration$/);
+  assert.equal(plan[4].cmd, 'node scripts/check-machine-paths.mjs');
+  assert.match(plan[5].cmd, /architecture\/build\.mjs --check$/);
+  assert.match(plan[6].cmd, /release-lockfile-root-versions\.unit\.test\.js$/);
+  assert.match(plan[7].cmd, /burn-in\.mjs --base origin\/loop\/integration$/);
 });
 
 test('rule 28: meta tests and touched E2E specs join the plan; --no-e2e marks the E2E step skipped, never silently dropped', async () => {

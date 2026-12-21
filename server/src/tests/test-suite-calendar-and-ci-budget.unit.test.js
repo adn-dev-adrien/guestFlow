@@ -462,18 +462,14 @@ test('rule 8: the PR client suite runs in three shards, the build and the bundle
   assert.match(budget, /^[^\n]*\n\s+if: matrix\.shard == 1\n/);
 });
 
-test('specs/hosting/self-update-and-releases.md rule 52: the release runs the server suite and three client shards side by side, and packages after all of them', () => {
+test('specs/hosting/self-update-and-releases.md rule 52 (amended 2026-12-21): the release replays no suite; verify reads the full local proof, and package needs only verify', () => {
   const workflow = read('.github/workflows/release.yml');
   assert.doesNotMatch(workflow, /\n {2}tests:\n/);
-  const server = jobBlock(workflow, 'server-tests');
-  // Amended 2026-11-22: two shards, as the PR workflow (the whole suite outgrew the 20-minute cap).
-  assert.match(server, /shard: \[1, 2\]/);
-  assert.match(server, /fail-fast: false/);
-  assert.match(server, /cd server && node \.\.\/scripts\/test-runner\/run-test-shard\.mjs \$\{\{ matrix\.shard \}\}\/2/);
-  assert.doesNotMatch(server, /client/);
-  const client = jobBlock(workflow, 'client-tests');
-  assert.match(client, /shard: \[1, 2, 3\]/);
-  assert.match(client, /npm test -- --shard=\$\{\{ matrix\.shard \}\}\/3/);
-  assert.match(client, /if: matrix\.shard == 1\n\s+run: cd client && npm run build/);
-  assert.match(jobBlock(workflow, 'package'), /needs: \[verify, server-tests, client-tests, e2e\]/);
+  ['server-tests', 'client-tests', 'e2e'].forEach((job) => assert.doesNotMatch(workflow, new RegExp(`\\n {2}${job}:\\n`), `${job} is gone`));
+  assert.doesNotMatch(workflow, /run-test-shard|npm run test:e2e|npm test/);
+  const verify = jobBlock(workflow, 'verify');
+  assert.match(verify, /node scripts\/check-release-proof\.mjs "\$GITHUB_SHA"/);
+  assert.match(verify, /permissions:\n\s+contents: read\n\s+statuses: read\n\s+pull-requests: read/);
+  assert.match(jobBlock(workflow, 'package'), /needs: verify\n/);
+  assert.match(jobBlock(workflow, 'publish'), /needs: \[verify, package\]/);
 });

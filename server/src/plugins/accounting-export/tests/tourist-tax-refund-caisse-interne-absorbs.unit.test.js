@@ -2,6 +2,7 @@
 // specs/tourist-tax/tourist-tax-matches-the-office-calculation.md rule 17 — a « Taxe de séjour » refund first gives back the over-collection of the stay
 // WHATEVER the method (one definition of the refunded tax for the declaration): made in the caisse interne it absorbs it like a transfer does, frees no
 // night, and settles no second fall; its book entries still follow the book scope (the caisse interne is off the books).
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');

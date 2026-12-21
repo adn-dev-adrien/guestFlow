@@ -2,6 +2,7 @@
 // after the BOOKING and never moves again, the solde 30 days before arrival but never before the
 // booking day, and the cancellation deadline is the solde's + the property's delay.
 
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const test = require('node:test');
 const assert = require('node:assert/strict');
 

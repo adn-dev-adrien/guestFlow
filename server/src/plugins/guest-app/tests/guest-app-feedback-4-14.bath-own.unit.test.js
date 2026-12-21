@@ -1,5 +1,6 @@
 // specs/guest-app/guest-app-feedback-4-14.md rules 2, 3, 5 — the bath's slots and blocks carry the guest's own sessions on their day and the day
 // the calendar opens on, through the real routes and the plugin hourly-resources' own scheduler.
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const fx = require('./guestOrderFixtures');
 
 const test = require('node:test');

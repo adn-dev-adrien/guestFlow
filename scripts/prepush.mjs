@@ -9,7 +9,7 @@
  *   npm run prepush -- --dry-run       # print the plan, run nothing
  *
  * In order, fast first, and every step runs even after a red one so the summary is complete:
- *   1. the gates CI runs first: check-spec-coverage --changed, check-plugin-versions, check-test-dates --strict, check-schema-probes, and the architecture docs check (`npm run docs:check`, specs/tech/architecture-docs-site.md rule 7)
+ *   1. the gates CI runs first: check-spec-coverage --changed, check-plugin-versions, check-test-dates --strict, check-schema-probes, check-machine-paths, and the architecture docs check (`npm run docs:check`, specs/tech/architecture-docs-site.md rule 7)
  *   2. the release's lockfile/version consistency (self-update-and-releases rule 58)
  *   3. the meta tests: a fixed deterministic set on every push, plus the server tests that name a touched script / workflow / spec tool,
  *      plus the whole test folder of every plugin the branch touches (server/src/plugins/<id>/tests)
@@ -91,6 +91,7 @@ export function buildPlan({ base, changed, metaTests, pluginTests = [], e2e = tr
     { name: 'plugin versions (a changed plugin, the SDK or the connector has its versions.d fragment; no version moved)', cmd: `node scripts/check-plugin-versions.mjs --base ${base}` },
     { name: 'test dates (no hard-coded date added)', cmd: `node scripts/check-test-dates.mjs --base ${base} --known ${[...new Set([base, 'origin/master', 'origin/inte/plugins'])].join(',')} --strict` },
     { name: 'schema probes (no probe and no hand-built core table added)', cmd: `node scripts/check-schema-probes.mjs --base ${base}` },
+    { name: 'machine paths (no path of a developer\'s machine in a test)', cmd: 'node scripts/check-machine-paths.mjs' },
   ];
   plan.push({ name: 'architecture docs (every analysed file in one component, no dead spec path, sequences true)', cmd: 'node scripts/architecture/build.mjs --check' });
   if (fs.existsSync(path.join(ROOT, LOCKFILE_TEST))) {

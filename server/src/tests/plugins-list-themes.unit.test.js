@@ -4,7 +4,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { listPlugins, skipWithout, skipWithoutAnyPlugin } = require('../plugins/sdk/testing');
+const { listPlugins, skipWithout, skipWithoutAnyPlugin, skipWithoutWholeCatalogue } = require('../plugins/sdk/testing');
 const { readSourceManifest } = require('../shared/pluginManifest');
 const {
   PLUGIN_GROUPS, OWN_SETTINGS_PAGES, SURFACE_PATHS, PLUGIN_SETTINGS_PLACES, groupView, pluginPagePath,
@@ -54,7 +54,9 @@ test('rule 3: GET /api/plugins is sorted by theme, then by name, and says each p
     const ordered = before.groupOrder < p.groupOrder || (before.groupOrder === p.groupOrder && before.name.localeCompare(p.name, 'fr') <= 0);
     assert.ok(ordered, `${before.name} then ${p.name}`);
   });
-  assert.deepEqual([...new Set(list.map((p) => p.groupLabel))], ['Canaux de vente', 'Paiement et assurance', 'Séjour', 'Calendrier et tarifs']);
+  // Every theme has a plugin in the whole catalogue; with fewer shipped, the themes of those present, in the page's order.
+  const labels = PLUGIN_GROUPS.map((g) => g.label).filter((label) => !skipWithoutWholeCatalogue() || list.some((p) => p.groupLabel === label));
+  assert.deepEqual([...new Set(list.map((p) => p.groupLabel))], labels);
 });
 
 test('rule 8: a plugin with a page of its own links to it; the others open their plugin page', () => {

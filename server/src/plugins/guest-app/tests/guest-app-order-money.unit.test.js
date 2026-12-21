@@ -2,6 +2,7 @@
 // awaiting its payment reserves nothing (reading of 2026-11-13), the fiche is never billed beyond what was paid (a price
 // raised meanwhile is a conflict, a price lowered flags the gap « à rembourser »), a payment finds the units left at that moment, an abandoned order is never committed, the return page does not call the provider on every
 // poll, a replayed `Idempotency-Key` answers the first order, and the link bills exactly the quoted total.
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const fx = require('./guestOrderFixtures');
 
 const test = require('node:test');

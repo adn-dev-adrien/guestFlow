@@ -2,6 +2,7 @@
 // re-checks of `POST /orders` through the real routes: the quote is the fiche's own engine and writes nothing, the
 // sessions of one order are judged against each other and the planning, the breakfast's mornings and hour, the
 // delivery time of the staff-prepared items, and the input refused before anything reads it.
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const fx = require('./guestOrderFixtures');
 
 const test = require('node:test');

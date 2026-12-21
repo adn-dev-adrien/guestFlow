@@ -1,6 +1,7 @@
 // specs/plugins/plugins-phase-3a-online-payment.md rules 30, 31 and 32 (audit R3 P1 and R3-2): a converted devis's
 // links belong to the stay; a second payment of the same money is a double payment, whoever owns the link.
 
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');

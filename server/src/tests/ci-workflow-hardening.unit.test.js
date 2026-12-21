@@ -78,7 +78,7 @@ test('rule 26 (e): every job caches npm from exactly the lockfiles it installs, 
       }
     }
   }
-  assert.ok(cachedJobs >= 15, `only ${cachedJobs} jobs checked`);
+  assert.ok(cachedJobs >= 12, `only ${cachedJobs} jobs checked`);
 });
 
 test('rule 26: every npm ci and every playwright browser install goes through the one-retry script', () => {
@@ -164,7 +164,7 @@ test('test-suite-overhaul rule 28: every workflow but the canary takes Node from
     assert.equal(pinned, setups, `${name}: every setup-node reads .nvmrc`);
     steps += setups;
   }
-  assert.ok(steps >= 15, `only ${steps} setup-node steps checked`);
+  assert.ok(steps >= 12, `only ${steps} setup-node steps checked`);
 });
 
 test('test-suite-overhaul rule 28: node-canary.yml runs weekly the server and client suites on the latest 24.x, and keeps one issue', () => {

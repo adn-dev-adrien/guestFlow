@@ -2,6 +2,7 @@
 // to what they cover: a line the fiche offers, asked beyond the free units left, is refused ITEM_UNAVAILABLE on the
 // quote and the order, nothing written; inside them it still confirms at 0 €. Stays dated around today: the core
 // reads its window on today.
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const test = require('node:test');
 const assert = require('node:assert/strict');
 

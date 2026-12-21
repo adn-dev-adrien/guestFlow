@@ -2,6 +2,7 @@
 // (in-memory) database: the mark and its settlement, the caisse-interne flag (rule 11), the undo that takes the
 // settlement with it (rule 13), the reste à percevoir and its collection (rules 16-17), the geste commercial
 // (rule 18), the correction (rules 20-25) and what the finance figures read (rule 27).
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');

@@ -155,6 +155,18 @@ npm ci && (cd server && npm ci) && (cd client && npm ci)
 Every later step then runs in that worktree (step 5's `git checkout -b` is already done), and step 10
 removes it. The other session's dev server may hold ports 3000/4000: the E2E rule below still applies.
 
+Then the weekly runs on `master`, before any bump (specs/tech/ci-lite-local-proof.md rule 22). `unit-tests.yml` and `e2e.yml` run on
+Linux every Monday and nothing else reads them; on 2026-12-21 both were red before v4.33.0 was tagged, and one of the causes that stopped the
+release was already in the E2E run. Reading them costs no Actions run:
+
+```bash
+gh run list --workflow unit-tests.yml --branch master --limit 1 --json conclusion,createdAt,url
+gh run list --workflow e2e.yml --branch master --limit 1 --json conclusion,createdAt,url
+```
+
+A red one is explained (`gh run view <id> --log-failed`, targeted), and **fixed through the ordinary cycle when its cause is still on `master`**, before
+the version is bumped; a cause already fixed is named in the report. Never tag over an unexplained red.
+
 Then the plugin removal matrix, before any bump (specs/plugins/plugin-removal-resilience.md rule 37). It no longer
 runs on GitHub: it runs here, on the up-to-date `master`, and a release does not go out on a red one.
 
@@ -168,8 +180,9 @@ a PR, green CI, squash-merge), pull the new `master`, and run `npm run removal:a
 entirely green. Never skip a red, never rerun « to see » whether it passes, never set it aside for the next release.
 Note that green run (jobs, duration): step 9's report names it.
 
-Then run everything the release workflow will run, because a red suite discovered by CI *after* the
-tag costs a forced re-tag:
+Then run the suites whole here. The release workflow replays none of them any more (rule 23 of specs/tech/ci-lite-local-proof.md): its
+`verify` job reads the full proof `npm run verify -- --full-e2e` publishes at step 5, so a red found after the tag would cost a forced re-tag
+and nothing else would have caught it:
 
 ```bash
 cd server && npm test && cd ..
@@ -210,7 +223,7 @@ A `✗` means a plugin's built package differs from the one published under the 
 or a dependency bump, changed it): stop, bump its version in an ordinary PR. A published package is never
 reused (release assets are mutable; audit r2 N4).
 
-> **CHECK**: up-to-date master, no tracked change, `npm run removal:all` fully green, server + client + build + E2E green, plugin packages checked.
+> **CHECK**: up-to-date master, no tracked change, the last weekly runs read, `npm run removal:all` fully green, server + client + build + E2E green, plugin packages checked.
 
 ---
 
@@ -312,12 +325,17 @@ git add package.json server/package.json client/package.json package-lock.json s
 # server/src/plugins/sdk/version.js, server/src/plugins/sdk/coreModuleHistory.json, and the connector's
 # integrations/wordpress/guestflow-booking/guestflow-booking.php and readme.txt
 git commit -m "release: vX.Y.Z"
-npm run verify -- --full-e2e   # full suites + E2E, pushes the branch and publishes the `local/verify` proof on the SHA
+npm run verify -- --full-e2e   # full suites + E2E, pushes the branch and publishes the `local/verify` proof (« e2e full ») on the SHA
 gh pr create --base master --title "release: vX.Y.Z" --body "..."
 ```
 
 Stage explicit paths only, never `git add -A` (CLAUDE.md §5.1). The PR body carries what ships, the
 digest **verbatim as the operator will read it**, and the four suite results from step 2.
+
+**That proof is what the release reads** (rule 23): the `verify` job of `release.yml` requires `local/verify` in success saying `e2e full` on the tagged
+commit, or on this PR's head when both hold the same tree, which a squash merge of an up-to-date branch gives. If `master` moved while the PR was
+open and the merge changed the tree, run `npm run verify -- --full-e2e` again on the merged commit (a detached HEAD on GitHub's SHA is enough:
+the proof is published on the SHA GitHub already knows) before tagging.
 
 `npm run verify` replaces the bare `git push` (CLAUDE.md §5.1 step 5): it pushes the branch itself once green. The PR
 carries two checks, `ci lite` and `local/verify`; both must be `pass`. Then wait for them before handing the PR over — a PR
@@ -406,6 +424,8 @@ git log -1 --oneline                          # must be the release commit
 node -p "require('./package.json').version"   # must be X.Y.Z
 find changelog.d versions.d -name '*.md' ! -iname 'readme.md'   # must print nothing
 node scripts/build-changelog.mjs --check-digest X.Y.Z   # must pass
+GITHUB_TOKEN="$(gh auth token)" GITHUB_REPOSITORY="$(gh repo view --json nameWithOwner -q .nameWithOwner)" \
+  node scripts/check-release-proof.mjs "$(git rev-parse HEAD)"   # must pass
 git tag vX.Y.Z
 git push origin vX.Y.Z
 ```
@@ -416,8 +436,11 @@ master is the proof.
 
 Tag the commit **on master**, never the branch-side commit.
 
-The `find` and `--check-digest` lines are the `verify` job's own refusals, run before the tag rather
-than after it. If either fails, something reached master between the step 6 check and the merge: fold
+When the commit to tag is not the release PR's own (a fix merged after it), its proof only says `e2e touched`: run
+`npm run verify -- --full-e2e` on it first (specs/tech/ci-lite-local-proof.md rules 8 and 23).
+
+The `find`, `--check-digest` and `check-release-proof` lines are the `verify` job's own refusals, run before the tag rather
+than after it. If one of the first two fails, something reached master between the step 6 check and the merge: fold
 it through an ordinary PR (green CI, squash-merge, CLAUDE.md §5.1), then tag that commit. Never tag a
 commit `verify` would refuse — a re-pointed tag is a force-push.
 
@@ -433,7 +456,9 @@ gh run watch <run-id> --interval 20 --exit-status
 gh run view <run-id> --log-failed    # if it fails
 ```
 
-Job order: `verify` → (`server-tests` ×2 shards ‖ `client-tests` ×3 shards ‖ `e2e`) → `package` → `publish`.
+Job order: `verify` (version, changelog, and the full local proof) → `package` → `publish`: about 4 job-minutes, the suites are not replayed.
+A `verify` red that says « Pas de preuve locale complète » means the tagged commit and its PR head hold different trees, or the proof is red or lacks `e2e full`:
+run `npm run verify -- --full-e2e` on the tagged commit, then re-run the failed workflow (`gh run rerun <run-id> --failed`), no new tag.
 
 Recovery when `verify` fails (missing changelog section, missing or over-long digest, version
 mismatch): fix on master through a normal PR, then re-point the tag:

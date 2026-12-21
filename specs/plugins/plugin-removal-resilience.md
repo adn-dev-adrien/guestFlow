@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented (rules 1–32) — rules 33–37 Approved 2026-12-16 |
+| **Status** | Implemented (rules 1–32) — rules 33–37 Approved 2026-12-16 — rules 38–39 Approved 2026-12-21 |
 | **Branch** | `feature/plugin-removal-resilience` (from `inte/plugins` at 645e812d) |
 | **Created** | 2026-10-28 |
 | **Author** | Adrien |
@@ -534,6 +534,27 @@ including the ones added later.
     on the new `master`, until a run is entirely green; only then does the release go on, and its report names that
     green run (jobs, duration). A red is never skipped, rerun « to see », or set aside for the next release.
 
+38. **No test file the branch touches needs a plugin it does not declare — proved before the merge** (Approved 2026-12-21; amends rules 19 and 36). The
+    release of v4.33.0 found three test files red that `verify` had passed (#1376, #1379, #1383), v4.31.0 one more (#1357): `verify` only ever ran
+    the suite with every plugin present. In the four cases the pull request itself had added or modified the file.
+    `node scripts/plugin-removal.mjs isolated --base <ref>` takes the server test files the branch adds or modifies, plus those that load a test
+    fixture it adds or modifies (rule 33's closure), and runs them on **one** copy of the tree, without build nor E2E:
+    (a) a **core test** (`server/src/tests/**`) with no plugin at all; (b) a **plugin's own test** with only that plugin and its `requires`,
+    transitively; (c) a file that **declares plugins** (what `requirePlugins`, `skipWithout` and `missingPlugins` are asked for while it runs, recorded by the preload
+    `scripts/record-declared-plugins.cjs`: a constant, a loop or a guard held in a fixture counts like a literal) once more with only the plugins it
+    declares, its own and their `requires`, until that set stops growing: (a) and (b) skip a guarded test, so one plugin more than the guard names only shows here.
+    Whatever a test needs beyond its declaration is absent, so it fails whatever way the test names it: nothing is recognised by its spelling.
+    Eight files at a time, under `npm test`'s own cap. Measured on 2026-12-21 on eight recent pull requests, on the files each one touched: 3 to 8 s for
+    five of them, 23 s (#1383), 33 s (#1378), 52 s (#1379, 464 files). No touched test = a green no-op named as such.
+    *Rejected:* the same pass on the whole suite, 4 min 23 s per pull request (Adrien, 2026-12-21: too long); the cells of the plugins a
+    branch concerns: among the 18 most recent commits that touch server tests, 12 reach at least 21 of the 22 cells, at 83 to 133 s each.
+    *Left to the matrix of rule 36:* a production change that breaks a test file the branch does not touch; a file that declares A for one test and
+    B for another, where the first also uses B; the client build, the removal E2E and the toggle sweep (two causes of #1219); a fault of the
+    matrix's own tooling (cause 1 of #1359).
+39. **The static guard is frozen** (Approved 2026-12-21; amends rule 19). It stays, for its immediate answer in the server suite, but rule 38 is the
+    net: a miss is no longer a reason to add a pattern to `pluginsNamedByIdentity`.
+    > **Sans test** — a maintenance decision (what not to add), nothing a test can execute; rule 38's own tests pin the net that replaces it.
+
 ## 4. Architecture
 
 > Fat backend, thin frontend: nothing of this spec runs in the browser except the E2E driver. The fixes
@@ -582,6 +603,10 @@ the `PACKAGE_MISSING` state (phase 4 rule 14) with `StatusBadge`; rule 1 only fe
 | Area | File | T/C | Responsibility |
 |---|---|---|---|
 | `scripts/` | `scripts/plugin-removal.mjs` | C | `list` (rule 13), `remove <id>` with the requirement cascade (rules 7, 14), `routes <id>`, `cell <id>` with the selective suite (rules 7, 33), `bare` (rule 34), `sweep` (rule 15), `all` (rule 36) |
+| `scripts/` | `scripts/plugin-removal.mjs`, `scripts/verify.mjs` | T | Rule 38: the `isolated` command (and `keepOnlyPlugins`, shared with `bare`), and the `verify` step that runs it |
+| `scripts/` | `scripts/plugin-isolated-pass.mjs` | C | Rule 38: the pure parts — touched tests, plugins present per group, the other-day zone |
+| `scripts/` | `scripts/record-declared-plugins.cjs` | C | Rule 38 (c): the preload that records what the guards are asked for |
+| `server/src/tests/` | `server/src/tests/plugins-list-themes.unit.test.js`, `server/src/tests/plugins-phase-4-registry.unit.test.js`, `server/src/tests/plugin-page-owner.unit.test.js` | T | Rule 38 (c): three tests red on master with only their declared plugins |
 | `scripts/` | `scripts/plugin-removal-selection.mjs` | C | Rule 33: the test files a removal can reach, with the criterion per file; the guard tokens shared with `server/src/tests/plugin-removal-matrix.unit.test.js` |
 | `scripts/` | `scripts/plugin-removal-tokens.cjs` | C | Rule 33 (c): the one list of plugin-set tokens (and the guard's helper names) that the static guard and the selection both import |
 | root | `package.json` | T | `removal:all` (rule 36) |
@@ -632,6 +657,7 @@ Every new rule (1–20) is cited by at least one test (spec-rules CI).
 - [x] `tests/plugin-removal-fixes.unit.test.js` — rules 1, 2, 6 (10 cases; rule 6 also in `emails-controller` and `direct-installments-emails`).
 - [x] `tests/plugin-removal-matrix.unit.test.js` — rules 3, 4, 13, 14, 19, 20 (9 cases: the matrix is the folders, every plugin has its seed, removal leaves parseable lists for each of the 16 plugins, the requirement cascade, the static guard on unguarded plugin imports, the identity guard on fake packages, loops and variable paths with its own cases, the helpers; rule 20 pins `--snapshot-port` in the script usage).
 - [x] `tests/plugin-removal-workflow.unit.test.js` — rules 7, 18 (4 cases). *2026-12-16:* replaced by `tests/plugin-removal-local.unit.test.js` (rule 36: no workflow left, `all` plans bare + every cell + 2 sweep shards with distinct ports; rule 37: the release skill's step 2 names `removal:all` and the stop-fix-rerun loop).
+- [x] `tests/plugin-isolated-pass.unit.test.js` — rule 38 (touched tests directly and through a fixture, the requires closure, the declared plugins recorded at run time through the runner and the suite's preload, the groups of rule 38 (a)(b)(c), `keepOnlyPlugins` / `restorePlugins` on a fixture tree)
 - [x] `tests/plugin-removal-selection.unit.test.js` — rule 33 (each criterion selects its file on a fixture tree; a file naming no plugin is left out; the guard and the selection share one token list), rule 34 (`bare` empties both module lists).
 - [x] Rule 35, first half (2026-12-16): the five misses reintroduced one at a time each turn the selective cell red (`plugin-surfaces-wording` → domain-privatization, `plugin-dependencies-actions` → online-payment, root-path sweep → linen, URL census and `hourly-resources` client read → hourly-resources); `removal:all` green (23 jobs, 19.7 min). Second half (2026-12-16): `all --full-suite`, 3 at a time, gave 17 green and 3 red cells, all three from load (a 70 s file over the 60 s per-file cap in `sas` and `school-holidays`, a 30 s page-load timeout in `online-payment`'s E2E); rerun alone on the full suite, the three are green (18 737 to 20 172 tests, 0 failure). Every cell has the same verdict with the selection and with the full suite.
 - [x] `tests/plugin-engine-fixture.unit.test.js` — rule 5 (4 cases on a module of its own).

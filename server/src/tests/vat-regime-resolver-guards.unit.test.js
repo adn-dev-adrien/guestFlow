@@ -4,6 +4,7 @@
 // states neither its period nor that it is a new sale; a decimal comma is a rate; the accountant's read of
 // the history carries no email.
 
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
