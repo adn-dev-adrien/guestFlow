@@ -8,12 +8,12 @@ const path = require('path');
 const Database = require('better-sqlite3');
 const { testDb, templateBuffer, templateFileName, coreKey, pluginKey, publish, CACHE_DIR } = require('./testDb');
 const { bootstrap } = require('../db/bootstrap');
-const { requirePlugins } = require('../plugins/sdk/testing');
+const { requirePlugins, skipWithout } = require('../plugins/sdk/testing');
 
 const SRC = path.resolve(__dirname, '..');
 const names = (db, type) => db.prepare('SELECT name FROM sqlite_master WHERE type = ? AND name NOT LIKE \'sqlite_%\' ORDER BY name').pluck().all(type);
 const userTables = (db) => names(db, 'table');
-const copyTree = (from, to) => fs.cpSync(from, to, { recursive: true, filter: (p) => !p.split(path.sep).includes('tests') });
+const copyTree = (from, to) => fs.cpSync(from, to, { recursive: true, filter: (p) => !['tests', 'node_modules'].includes(path.basename(p)) });
 
 test('rule 1: two bare handles share no row', () => {
   const a = testDb();
@@ -57,7 +57,7 @@ test('rule 3: a plugin set holds that plugin\'s tables and not another\'s', { sk
   assert.equal(templateFileName({ plugins: ['linen', 'hourly-resources'] }), templateFileName({ plugins: ['hourly-resources', 'linen'] }), 'the set is sorted');
 });
 
-test('rule 4: editing an input of the key changes it (schema, migration, read view, plugin file)', () => {
+test('rule 4: editing an input of the key changes it (schema, migration, read view)', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-key-'));
   try {
     for (const entry of ['schema.sql', 'db', 'migrations', 'domains', 'plugins']) copyTree(path.join(SRC, entry), path.join(tmp, entry));
@@ -75,10 +75,17 @@ test('rule 4: editing an input of the key changes it (schema, migration, read vi
     const seed = path.join('domains', 'catalogue', 'models', fs.readdirSync(path.join(tmp, 'domains', 'catalogue', 'models')).find((f) => /Seed/.test(f)));
     touch(seed);
     assert.notEqual(coreKey(tmp), last);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('rule 4: editing a plugin file changes the key of its set', { skip: skipWithout(['linen']) }, () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-key-'));
+  try {
+    copyTree(path.join(SRC, 'plugins'), path.join(tmp, 'plugins'));
     const before = pluginKey(['linen'], tmp);
-    touch(path.join('plugins', 'linen', fs.readdirSync(path.join(tmp, 'plugins', 'linen')).find((f) => f.endsWith('.js'))));
+    assert.equal(pluginKey(['linen'], tmp), before, 'same bytes, same key');
+    fs.appendFileSync(path.join(tmp, 'plugins', 'linen', fs.readdirSync(path.join(tmp, 'plugins', 'linen')).find((f) => f.endsWith('.js'))), '\n// edit\n');
     assert.notEqual(pluginKey(['linen'], tmp), before);
-    assert.equal(pluginKey(['hourly-resources'], tmp), pluginKey(['hourly-resources'], tmp));
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 
