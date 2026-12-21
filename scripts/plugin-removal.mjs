@@ -98,7 +98,7 @@ function dropFromClientArray(file, name) {
   const text = fs.readFileSync(file, 'utf8');
   const next = text
     .replace(new RegExp(`\\s*\\b${name}\\b,`), (m) => (m.includes('\n') ? m.replace(/[^\n]*$/, '') : ''))
-    .replace(new RegExp(`,\\s*\\b${name}\\b(?=\\s*\\])`), '');
+    .replace(new RegExp(`(?:,\\s*)?\\b${name}\\b(?=\\s*\\])`), '');
   if (next === text) throw new Error(`${path.relative(process.cwd(), file)} does not list ${name}`);
   fs.writeFileSync(file, next);
 }

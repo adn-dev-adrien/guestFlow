@@ -257,8 +257,8 @@ being on the preload's lists fails the run once the suite executes the read (rul
    hoisting the one-file-per-subject rule relies on — `isolate: false` stays off for that reason. Why: every
    client test file pays its own fork, jsdom environment and imports (≈1.1 s on the runner), and that rule took
    the suite from 220 files (2026-10-25) to 625 (2026-10-30). In one job the suite took 711 s (up to 798 s)
-   of its 900 s cap; locally each third runs in ≈52 s for ≈1 030 tests. The release workflow is split the same
-   way (specs/hosting/self-update-and-releases.md rule 52). Test: `test-suite-calendar-and-ci-budget.unit.test.js`.
+   of its 900 s cap; locally each third runs in ≈52 s for ≈1 030 tests. The release workflow no longer runs
+   the suite (specs/tech/ci-lite-local-proof.md rule 23). Test: `test-suite-calendar-and-ci-budget.unit.test.js`.
 
 9. **A line already merged on a long-lived branch is not named again** (added 2026-10-30, review of PR #900).
    `check-test-dates.mjs --known <ref>,<ref>` sets aside an added line whose file already holds the same text
@@ -718,7 +718,7 @@ being on the preload's lists fails the run once the suite executes the read (rul
 | `server/src/plugins/accounting-export/tests/` | `server/src/plugins/accounting-export/tests/stay-payment-split-fallback.unit.test.js` | T | Rule 6: weekly slots built from today (test only, no plugin version bump). |
 | `scripts/` (repo root) | `scripts/check-test-dates.mjs` | C | Rule 7: names the literal dates of the test lines a PR adds, from `horizonStart` (today − 5 years) to ten years out; a clock pin exempts its own block (a helper's, the blocks that call it), an injected clock does not; `--strict` fails. Rule 9: `--known` sets aside lines already on those refs. |
 | `.github/workflows/` | `.github/workflows/unit-tests.yml` | T | Rule 7: a `spec rules` step runs the check with `--strict`; rule 9: it fetches master and inte/plugins and passes them as `--known`. Rule 8: the `client` job is a 3-shard matrix; build and bundle budget in shard 1. |
-| `.github/workflows/` | `.github/workflows/release.yml` | T | Rule 8 / self-update rule 52: `tests` split into `server-tests` and a 3-shard `client-tests`. |
+| `.github/workflows/` | `.github/workflows/release.yml` | T | Rule 8 / self-update rule 52: its `server-tests` and `client-tests` jobs, removed on 2026-12-21 (ci-lite-local-proof rule 23). |
 | `server/src/tests/` | `server/src/tests/test-suite-calendar-and-ci-budget.unit.test.js` | C | Pins rules 6-9 and self-update rule 52. |
 | `package.json` (server) | `scripts.test` | T | Rule 24: `--test-concurrency=4` instead of `1`; every other flag unchanged. |
 | `server/src/tests/` | `server/src/tests/server-suite-concurrency.unit.test.js` | C | Rule 24: pins the four files at a time, and that no test file listens on a fixed port. |

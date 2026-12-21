@@ -424,6 +424,8 @@ git log -1 --oneline                          # must be the release commit
 node -p "require('./package.json').version"   # must be X.Y.Z
 find changelog.d versions.d -name '*.md' ! -iname 'readme.md'   # must print nothing
 node scripts/build-changelog.mjs --check-digest X.Y.Z   # must pass
+GITHUB_TOKEN="$(gh auth token)" GITHUB_REPOSITORY="$(gh repo view --json nameWithOwner -q .nameWithOwner)" \
+  node scripts/check-release-proof.mjs "$(git rev-parse HEAD)"   # must pass
 git tag vX.Y.Z
 git push origin vX.Y.Z
 ```
@@ -434,8 +436,11 @@ master is the proof.
 
 Tag the commit **on master**, never the branch-side commit.
 
-The `find` and `--check-digest` lines are the `verify` job's own refusals, run before the tag rather
-than after it. If either fails, something reached master between the step 6 check and the merge: fold
+When the commit to tag is not the release PR's own (a fix merged after it), its proof only says `e2e touched`: run
+`npm run verify -- --full-e2e` on it first (specs/tech/ci-lite-local-proof.md rules 8 and 23).
+
+The `find`, `--check-digest` and `check-release-proof` lines are the `verify` job's own refusals, run before the tag rather
+than after it. If one of the first two fails, something reached master between the step 6 check and the merge: fold
 it through an ordinary PR (green CI, squash-merge, CLAUDE.md §5.1), then tag that commit. Never tag a
 commit `verify` would refuse — a re-pointed tag is a force-push.
 

@@ -162,12 +162,12 @@ and refuses a pull request whose last commit carries no green local proof. Actio
 19. **`verify` runs the isolated pass** of `plugin-removal-resilience` rule 38, after the server suite, on the test files the branch touches. Amends rule 1; 3 to 8 s for most
     branches, 52 s for the largest measured.
 20. **The isolated pass runs on another day.** It runs in a time zone whose date differs from Paris at that moment: `Pacific/Pago_Pago` before noon in
-    Paris, `Pacific/Kiritimati` from noon. No run is added: the server suite just before ran in the Mac's own zone. The two tests that stopped
-    v4.31.0 (#1358, fixed by #1364) are red there at any hour. On 2026-12-21, 33 tests of the whole suite were red in `Pacific/Pago_Pago`; they are all
-    repaired in the same pull request (Adrien, 2026-12-21), so no later branch inherits one, and a red that turns out to be the
+    Paris, `Pacific/Kiritimati` from noon, chosen when the pass starts. No run is added: the server suite just before ran in the Mac's own zone. The two tests that stopped
+    v4.31.0 (#1358, fixed by #1364) are red there at any hour. On 2026-12-21, 33 tests of the whole suite were red in `Pacific/Pago_Pago`, 53 files once
+    `Pacific/Kiritimati` and other hours were tried; they are all repaired in the same pull request (Adrien, 2026-12-21), so no later branch inherits one, and a red that turns out to be the
     application's is reported, not hidden in the test. Not seen: a test that fails at one time of day only (#1386, minutes before noon).
 21. **No path of a developer's machine in a test.** A gate, `scripts/check-machine-paths.mjs`, refuses, in
-    `e2e/` and in every test file, a literal that starts at `/private/tmp/`, `/private/var/`, `/var/folders/` or `/Users/<name>/Documents/`. It reads the
+    `e2e/` and in every test file, a literal that starts at `/private/tmp`, `/private/var`, `/var/folders` or `/Users/<name>/Documents` (Desktop, Downloads, Library). It reads the
     whole tree in under a second and runs in `prepush`, `verify` and `ci lite` (a step of the existing job: no extra run). Four E2E specs of
     #1381 wrote to such a folder: green on the Mac, they stopped v4.33.0.
 22. **The release reads the weekly runs before it tags.** `/guestflow-release` step 2 reads the last `unit-tests.yml` and `e2e.yml` runs on `master`; a
@@ -177,7 +177,8 @@ and refuses a pull request whose last commit carries no green local proof. Actio
 23. **The release does not replay the suites the Mac has proved** (Approved 2026-12-21; amends rule 14 and `self-update-and-releases` rule 52). From 13 to
     21 December, `release.yml` took 276 of the 395 job-minutes, about 55 per release. Its `server-tests`, `client-tests` and `e2e`
     jobs are removed; `verify` requires instead a green `local/verify` whose description says `e2e full`, on the tagged commit, or on the head of the
-    pull request that produced it **when both commits hold the same tree** (true of the last eight releases). Without that proof it is red, before
+    pull request that produced it **when both commits hold the same tree** (true of the last eight releases). A red or pending
+    `local/verify` on the tagged commit itself outranks its pull request's green one. Without that proof it is red, before
     anything is built: `npm run verify -- --full-e2e` on the tagged commit (rule 8) publishes it, then the run is re-run. `package` (Linux build,
     package checks) and `publish` do not change. A release takes about 4 job-minutes.
     *What this gives up:* the suites no longer run on Linux on the released commit, only every Monday on `master` (rule 12), read before the tag (rule 22).
