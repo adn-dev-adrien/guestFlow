@@ -1,1 +1,0 @@
-- Nettoyage interne du dialogue du sas, sans changement visible.

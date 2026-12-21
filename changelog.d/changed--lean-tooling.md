@@ -1,3 +1,0 @@
-- `npm run verify` no longer replays the meta and touched-plugin test files the full server suite already runs, and an added E2E spec runs in its burn-in only (not also in the smoke step).
-- Client tests preload the fiche bundle only for test files that can reach it (about 3 s saved on three `api.*` files).
-- Removed four unreferenced WordPress import scripts, two unused server models and a re-export shim; 87 server test files share one `fakeRes` helper.

@@ -1,1 +1,0 @@
-- A production instance without `CORS_ORIGINS` no longer trusts `http://localhost:3000` for cross-origin requests and same-origin writes.

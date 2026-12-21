@@ -1,2 +1,0 @@
-- Les frais fixes du rapprochement bancaire se saisissent en euros.
-- Les libellés disent « E-mail » ; « Identifiant » et « Clé secrète » nomment les accès Qonto et Mollie, « prestataire » remplace « provider ».

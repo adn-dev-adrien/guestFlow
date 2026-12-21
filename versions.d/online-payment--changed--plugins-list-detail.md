@@ -1,1 +1,0 @@
-- Le plugin se règle dans Paramètres › Plugins, avec les autres plugins.

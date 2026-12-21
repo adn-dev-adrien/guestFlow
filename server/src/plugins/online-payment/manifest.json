@@ -1,7 +1,7 @@
 {
   "id": "online-payment",
   "name": "Paiement en ligne (Qonto)",
-  "version": "1.19.0",
+  "version": "1.20.0",
   "description": "Liens de paiement envoyés aux voyageurs, et rapprochement des virements du compte Qonto avec les fiches, retenue Mollie comprise.",
   "icon": "payments",
   "group": "payment-insurance",
@@ -18,7 +18,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.91.0",
+  "sdk": "^2.92.0",
   "changelog": {
     "1.18.0": [
       "L’outil Qonto du cabinet lit le journal des ventes du mois : chaque écriture du CSV comptable en lignes équilibrées au centime, avec une référence de pièce stable, les identifiants des paiements Mollie ou lien Qonto qui l’ont réglée et la clé de ligne des crédits sans identifiant.",
@@ -343,6 +343,15 @@
       "Le relevé des encaissements dit « jusqu'au » devant la date limite d'un règlement.",
       "L'export des ventes reprend le numéro de la facture de séjour et s'en sert de référence de pièce.",
       "Demande le SDK 2.91.0 de GuestFlow."
+    ],
+    "1.20.0": [
+      "Copie des réglages depuis l'ancienne table retirée ; les réglages restent dans le plugin.",
+      "Le plugin se règle dans Paramètres › Plugins, avec les autres plugins.",
+      "Lecture directe du schéma, sans vérification préalable des colonnes.",
+      "Les frais fixes du rapprochement bancaire se saisissent en euros.",
+      "Les libellés disent « E-mail » ; « Identifiant » et « Clé secrète » nomment les accès Qonto et Mollie, « prestataire » remplace « provider ».",
+      "« Actualiser » du rapprochement ne refait plus deux fois le même calcul : la lecture est plus rapide.",
+      "Demande le SDK 2.92.0 de GuestFlow."
     ]
   }
 }

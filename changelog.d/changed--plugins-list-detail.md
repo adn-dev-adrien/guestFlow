@@ -1,3 +1,0 @@
-- Paramètres › Plugins devient une liste groupée par thème (Canaux de vente, Paiement et assurance, Séjour, Calendrier et tarifs) avec une page par plugin : état, réglages, où le retrouver et logements rattachés.
-- L'onglet Intégrations disparaît : chaque réglage d'intégration est sur la page de son plugin, et les anciens liens redirigent. Un seul bouton Enregistrer pour tous les plugins modifiés.
-- Les numéros de plateforme (Booking, Airbnb, Gîtes de France) et le code Google Vacation Rentals se saisissent dans la fiche du logement, onglet Plateformes.

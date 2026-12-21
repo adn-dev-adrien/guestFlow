@@ -1,4 +1,0 @@
-- Internal clean-up, no visible change: the Airbnb and Gîtes de France mail-intake plugins (and the logement-key check of the Booking one) now sit on one plugin-SDK base (`sdk.mailIntake`, `sdk.unknownLogementKey`, client `MailIntakeSettings`) instead of two copies patched in step; the SDK gains these entry points (spec `sdk-mail-intake-base.md`).
-- plugin:airbnb-intake Mail reading runs on the common GuestFlow base, no visible change.
-- plugin:gites-de-france-intake Mail reading runs on the common GuestFlow base, no visible change.
-- plugin:booking-intake The logement-key check comes from the common GuestFlow base, no visible change.

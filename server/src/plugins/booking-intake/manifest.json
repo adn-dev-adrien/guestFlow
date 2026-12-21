@@ -1,7 +1,7 @@
 {
   "id": "booking-intake",
   "name": "Saisie Booking",
-  "version": "1.4.3",
+  "version": "1.5.0",
   "description": "Remplit les fiches Booking depuis la page de la réservation, ouverte dans l’extranet.",
   "icon": "bookmark",
   "group": "sales-channels",
@@ -12,7 +12,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.90.0",
+  "sdk": "^2.92.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet : un script du navigateur envoie la page de la réservation ouverte dans l’extranet Booking, et la fiche iCal se remplit.",
@@ -130,6 +130,11 @@
       "Lit les réservations du cœur par les vues publiées.",
       "Lit le calendrier du cœur par les vues publiées.",
       "Demande le SDK 2.90.0 de GuestFlow."
+    ],
+    "1.5.0": [
+      "Le numéro de la plateforme se saisit dans la fiche du logement, onglet Plateformes. Le plugin se règle dans Paramètres › Plugins.",
+      "Contrôle des clés de logement repris du socle commun de GuestFlow, sans changement visible.",
+      "Demande le SDK 2.92.0 de GuestFlow."
     ]
   }
 }

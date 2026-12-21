@@ -1,1 +1,0 @@
-- Un devis non réglé garde son code promotionnel, même passé sa date de validité : seule la suppression du devis ou la libération à la main le rend.

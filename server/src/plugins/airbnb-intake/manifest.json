@@ -1,7 +1,7 @@
 {
   "id": "airbnb-intake",
   "name": "Saisie Airbnb",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "Remplit les fiches Airbnb depuis le mail « Réservation confirmée ».",
   "icon": "mail",
   "group": "sales-channels",
@@ -12,7 +12,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.90.0",
+  "sdk": "^2.92.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet, pour le SDK 2 de GuestFlow : le mail « Réservation confirmée » d’Airbnb remplit la fiche iCal (voyageur, groupe, code de confirmation, message et « Paiement plateforme »).",
@@ -104,6 +104,12 @@
       "Lit les réservations du cœur par les vues publiées.",
       "Lit le calendrier du cœur par les vues publiées.",
       "Demande le SDK 2.90.0 de GuestFlow."
+    ],
+    "1.3.0": [
+      "Le numéro de la plateforme se saisit dans la fiche du logement, onglet Plateformes. Le plugin se règle dans Paramètres › Plugins.",
+      "Lecture des mails sur le socle commun de GuestFlow, sans changement visible.",
+      "Les libellés disent « e-mail ».",
+      "Demande le SDK 2.92.0 de GuestFlow."
     ]
   }
 }

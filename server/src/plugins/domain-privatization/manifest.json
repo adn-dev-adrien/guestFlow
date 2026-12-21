@@ -1,7 +1,7 @@
 {
   "id": "domain-privatization",
   "name": "Privatisation du domaine",
-  "version": "1.6.15",
+  "version": "1.7.0",
   "description": "Un devis et une réservation pour tout le domaine : chaque logement et chaque ressource sont fermés aux autres pendant l’événement.",
   "icon": "domain",
   "group": "stay",
@@ -13,7 +13,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.90.0",
+  "sdk": "^2.92.0",
   "changelog": {
     "1.6.13": [
       "Aucun changement visible : les écritures passent par le cœur.",
@@ -169,6 +169,11 @@
       "Lit les réservations du cœur par les vues publiées.",
       "Le devis d'une privatisation affiche la remise telle que le devis l'enregistre, quelle qu'en soit la cible.",
       "Demande le SDK 2.90.0 de GuestFlow."
+    ],
+    "1.7.0": [
+      "Le plugin se règle dans Paramètres › Plugins, avec les autres plugins.",
+      "Migrations des versions passées retirées ; une base antérieure est refusée.",
+      "Demande le SDK 2.92.0 de GuestFlow."
     ]
   }
 }

@@ -1,7 +1,7 @@
 {
   "id": "google-vacation-rentals",
   "name": "Google Vacation Rentals",
-  "version": "1.0.10",
+  "version": "1.1.0",
   "description": "Envoie à Google les prix du site et les disponibilités de chaque logement.",
   "icon": "travel-explore",
   "group": "sales-channels",
@@ -15,7 +15,7 @@
     }
   ],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.90.0",
+  "sdk": "^2.92.0",
   "changelog": {
     "1.0.0": [
       "Première version : prix des séjours, disponibilités et restrictions calculés par le moteur du site, en simulation tant que Google n’a pas ouvert le compte (SDK 2.4)."
@@ -59,6 +59,11 @@
       "Lit le catalogue du cœur par les vues publiées.",
       "Lit les réservations du cœur par les vues publiées.",
       "Demande le SDK 2.90.0 de GuestFlow."
+    ],
+    "1.1.0": [
+      "Le numéro de la plateforme se saisit dans la fiche du logement, onglet Plateformes. Le plugin se règle dans Paramètres › Plugins.",
+      "L'heure du renvoi complet quotidien n'est plus un réglage : il part à 4 h.",
+      "Demande le SDK 2.92.0 de GuestFlow."
     ]
   }
 }

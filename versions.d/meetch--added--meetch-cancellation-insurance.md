@@ -1,1 +1,0 @@
-- Nouveau plugin : assurance annulation Meetch Premium, prix du client = prime Meetch + marge de revente réglable, pourcentage total affiché, souscription automatique au premier paiement reçu.

@@ -1,7 +1,7 @@
 {
   "id": "gites-de-france-intake",
   "name": "Saisie Gîtes de France",
-  "version": "1.4.17",
+  "version": "1.5.0",
   "description": "Remplit les fiches Gîtes de France depuis le mail de réservation de la centrale.",
   "icon": "mail",
   "group": "sales-channels",
@@ -12,7 +12,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.90.0",
+  "sdk": "^2.92.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet."
@@ -130,6 +130,13 @@
       "Lit le catalogue du cœur par les vues publiées.",
       "Lit les réservations du cœur par les vues publiées.",
       "Demande le SDK 2.90.0 de GuestFlow."
+    ],
+    "1.5.0": [
+      "Le numéro de la plateforme se saisit dans la fiche du logement, onglet Plateformes. Le plugin se règle dans Paramètres › Plugins.",
+      "Lecture des mails sur le socle commun de GuestFlow, sans changement visible.",
+      "Les libellés disent « e-mail ».",
+      "Une facture ou une lettre d’information de la centrale n’est plus comptée comme mail lu après « Relever maintenant ».",
+      "Demande le SDK 2.92.0 de GuestFlow."
     ]
   }
 }

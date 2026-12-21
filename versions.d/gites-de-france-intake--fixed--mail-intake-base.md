@@ -1,1 +1,0 @@
-- Une facture ou une lettre d’information de la centrale n’est plus comptée comme mail lu après « Relever maintenant ».

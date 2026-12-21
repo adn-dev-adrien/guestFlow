@@ -1,1 +1,0 @@
-- Le bloc d’assurance annulation affiche le lien « Notice d’information » fourni par GuestFlow.

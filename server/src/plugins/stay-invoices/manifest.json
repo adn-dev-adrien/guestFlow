@@ -1,7 +1,7 @@
 {
   "id": "stay-invoices",
   "name": "Factures de séjour",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Une facture Qonto pour chaque paiement reçu d’un séjour direct, jointe au virement et envoyée au client.",
   "icon": "receipt",
   "group": "payment-insurance",
@@ -11,7 +11,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.91.0",
+  "sdk": "^2.92.0",
   "changelog": {
     "1.0.0": [
       "Première version : chaque paiement reçu d’un séjour direct reçoit sa facture Qonto, jointe au virement ou à l’encaissement en ligne et envoyée au client.",
@@ -22,6 +22,10 @@
     "1.1.0": [
       "Le rang du paiement (acompte, échéance 3/4, solde) figure dans le titre de la facture Qonto et dans son en-tête.",
       "Demande le SDK 2.91.0 de GuestFlow."
+    ],
+    "1.2.0": [
+      "Le plugin se règle dans Paramètres › Plugins, avec les autres plugins.",
+      "Demande le SDK 2.92.0 de GuestFlow."
     ]
   }
 }

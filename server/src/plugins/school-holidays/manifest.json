@@ -1,7 +1,7 @@
 {
   "id": "school-holidays",
   "name": "Vacances scolaires",
-  "version": "1.0.10",
+  "version": "1.1.0",
   "description": "Zones A, B, C récupérées sur education.gouv.fr.",
   "icon": "school",
   "group": "calendar-pricing",
@@ -11,7 +11,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.48.0",
+  "sdk": "^2.92.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet."
@@ -49,6 +49,10 @@
     "1.0.10": [
       "Paquet reconstruit avec les modules partagés de GuestFlow 4.14 ; rien ne change à l’usage.",
       "Demande le SDK 2.48.0 de GuestFlow."
+    ],
+    "1.1.0": [
+      "Le plugin se règle dans Paramètres › Plugins, avec les autres plugins.",
+      "Demande le SDK 2.92.0 de GuestFlow."
     ]
   }
 }

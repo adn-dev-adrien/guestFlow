@@ -1,4 +1,0 @@
-- Internal cleanup, no visible change: dead exports and their tests removed (platform text colour, month short names, tourist-tax base reconstruction, backup listing and others).
-- Guest app: one shared terms acceptance and one set of input-shape validators for the orders, arrival-time and bath controllers.
-- Control plane: the console reads `sendRooted` and the body-text helpers from the instance instead of keeping copies.
-- Client: one `formatCents` helper replaces five local cents-to-euros wrappers.

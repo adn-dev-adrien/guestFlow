@@ -1,2 +1,0 @@
-- Internal cleanup, no visible change: the stay fields of the reservation and devis save payloads, the iCal new-stay import, the default-model footers of 13 server models and the home alert cards each live in one place instead of two or more.
-- A test now keeps the client and server money expression evaluators reading every input the same way.

@@ -1,1 +1,0 @@
-- **Complement payment request** (spec `complement-payment-request.md`). The arrival complement row offers a payment link and a new « Demande de complément » mail; a save that raises an already requested balance asks whether the added options go to the complement or the balance.

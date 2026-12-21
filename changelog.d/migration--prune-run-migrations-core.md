@@ -1,1 +1,0 @@
-- The boot migrations of v4.31.0 and v4.32.0 and the frozen copies of the old e-mail texts are removed: production has run them. A database older than v4.32.0 is now refused at boot (« Database older than v4.32.0: install v4.32.0 first, then this version »); a v4.32.0 database boots as before, no schema or row changes.
