@@ -1,0 +1,1 @@
+- La liste des agendas s’affiche de nouveau, et « Tester la connexion » répond.
