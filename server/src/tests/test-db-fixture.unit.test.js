@@ -13,7 +13,7 @@ const { requirePlugins, skipWithout } = require('../plugins/sdk/testing');
 const SRC = path.resolve(__dirname, '..');
 const names = (db, type) => db.prepare('SELECT name FROM sqlite_master WHERE type = ? AND name NOT LIKE \'sqlite_%\' ORDER BY name').pluck().all(type);
 const userTables = (db) => names(db, 'table');
-const copyTree = (from, to) => fs.cpSync(from, to, { recursive: true, filter: (p) => !p.split(path.sep).includes('tests') });
+const copyTree = (from, to) => fs.cpSync(from, to, { recursive: true, filter: (p) => !['tests', 'node_modules'].includes(path.basename(p)) });
 
 test('rule 1: two bare handles share no row', () => {
   const a = testDb();
