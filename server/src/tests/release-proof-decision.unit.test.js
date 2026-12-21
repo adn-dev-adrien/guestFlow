@@ -48,6 +48,13 @@ test('rule 23: a proof that is red, pending, absent or without « e2e full » is
   });
 });
 
+test('rule 23: a red or pending verdict on the tagged commit outranks a green one on its pull request; a green one without « e2e full » does not', async () => {
+  const { releaseProofDecision } = await load();
+  const heads = [commit('bbb222', 't1', status('success', FULL))];
+  ['failure', 'error', 'pending'].forEach((state) => assert.equal(releaseProofDecision({ tagged: commit('aaa111', 't1', status(state, FULL)), heads }).ok, false, state));
+  assert.equal(releaseProofDecision({ tagged: commit('aaa111', 't1', status('success', '20 722 tests · e2e touched')), heads }).ok, true);
+});
+
 test('ci-lite-local-proof rule 22: the release skill reads the last weekly runs of unit-tests.yml and e2e.yml on master before it tags', () => {
   const skill = require('node:fs').readFileSync(path.join(ROOT, '.claude', 'skills', 'guestflow-release', 'SKILL.md'), 'utf8');
   const step2 = skill.slice(skill.indexOf('## Step 2'), skill.indexOf('## Step 3'));

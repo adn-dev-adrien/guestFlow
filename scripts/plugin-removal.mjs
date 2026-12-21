@@ -15,7 +15,7 @@
  *   sweep [--shard i/n] [--port n] [--sandbox dir] [--work dir]
  *                                     the toggle sweep: deactivate, reactivate, uninstall, purge and reinstall every plugin
  *                                     of the shard on one server
- *   isolated [--base ref] [--files a,b]
+ *   isolated [--base ref] [--files a,b] [--zone tz]
  *                                     rule 38: the server tests the branch touches, each with only the plugins it declares, on one
  *                                     copy of the tree; `--files` names the tests (server-relative or repo-relative paths) instead
  *   all [--jobs N] [--full-suite]     the bare pass, every cell and the two sweep shards, N at a time (default 3), each on its
@@ -36,7 +36,7 @@ import { fileURLToPath } from 'node:url';
 import { nodeMatches } from './verify.mjs';
 import { changedFiles } from './prepush.mjs';
 import { fixtureClosure, selectTests, serverTestFiles, testCommand } from './plugin-removal-selection.mjs';
-import { declaredPlugins, isolatedGroups, touchedServerTests } from './plugin-isolated-pass.mjs';
+import { declaredPlugins, nextGroups, otherDayZone, touchedServerTests } from './plugin-isolated-pass.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -217,15 +217,15 @@ export const ISOLATED_CONCURRENCY = 8;
 const SUITE_ENV = (work, capMs = REMOVAL_FILE_CAP_MS) => ({ TMPDIR: work, DB_PATH: path.join(work, 'suite.db'), GUESTFLOW_SMTP_DETECT: 'off', REMOVAL_WORK: work, GIFT_VOUCHER_PEPPER: REMOVAL_PEPPER, GUESTFLOW_TEST_FILE_CAP_MS: String(capMs) });
 
 /** The server suite of a job, on the selected files or whole (`null`), under the cap above for node's timeout as for the reporter. */
-function serverSuite(step, root, work, files, preamble, { name = 'server-suite', capMs = REMOVAL_FILE_CAP_MS, concurrency } = {}) {
+function serverSuite(step, root, work, files, preamble, { name = 'server-suite', capMs = REMOVAL_FILE_CAP_MS, concurrency, env = {} } = {}) {
   const command = testCommand(JSON.parse(fs.readFileSync(path.join(root, 'server', 'package.json'), 'utf8')), files, capMs, concurrency);
-  return step(name, 'sh', ['-c', command], { cwd: path.join(root, 'server'), env: SUITE_ENV(work, capMs), preamble });
+  return step(name, 'sh', ['-c', command], { cwd: path.join(root, 'server'), env: { ...SUITE_ENV(work, capMs), ...env }, preamble });
 }
 
 /** A fresh copy of the tree to work on, and the folder of the job's logs. */
-function jobFolders(label, source) {
+function jobFolders(label, source, sandbox = null) {
   const tmp = process.env.TMPDIR || os.tmpdir();
-  const root = path.resolve(flag('--sandbox', path.join(tmp, `gf-removal-sandbox-${label}`)));
+  const root = path.resolve(flag('--sandbox', sandbox || path.join(tmp, `gf-removal-sandbox-${label}`)));
   fs.rmSync(root, { recursive: true, force: true });
   copyTree(source, root);
   const work = flag('--work') ? path.resolve(flag('--work')) : fs.mkdtempSync(path.join(tmp, `gf-removal-${label}-`));
@@ -316,22 +316,31 @@ function isolated() {
   if (!files.length) { console.log('isolated pass: the branch touches no server test (nor a fixture of one), nothing to run.'); return 0; }
   const ids = listPlugins(source);
   const requires = Object.fromEntries(ids.map((p) => [p, (JSON.parse(fs.readFileSync(path.join(serverPlugins(source), p, 'manifest.json'), 'utf8')).requires || []).map((r) => r.id)]));
-  const declaredOf = (f) => declaredPlugins(fs.readFileSync(path.join(source, 'server', f), 'utf8'), ids);
-  const groups = isolatedGroups({ files, ids, requires, declaredOf });
-  const { root, work, logDir } = jobFolders('isolated', source);
+  // Chosen now, not by the caller: the server suite runs for minutes before this pass, and noon or midnight may go by.
+  const zone = flag('--zone') || otherDayZone();
+  // A copy of its own: the printed command may be run while another session's verify is in this step.
+  const { root, work, logDir } = jobFolders('isolated', source, fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'gf-removal-sandbox-isolated-')));
+  const record = path.join(work, 'declared-plugins.jsonl');
+  fs.writeFileSync(record, '');
+  const env = { TZ: zone, GUESTFLOW_DECLARED_PLUGINS_OUT: record, NODE_OPTIONS: `--require=${path.join(HERE, 'record-declared-plugins.cjs')}` };
   const results = [];
   const step = stepRunner({ label: 'isolated', root, logDir, results });
-  console.log(`isolated pass: ${files.length} server test file(s), ${groups.length} set(s) of plugins, zone ${process.env.TZ || 'local'}.`);
+  console.log(`isolated pass: ${files.length} server test file(s), zone ${zone}.`);
+  const done = new Set();
   try {
-    groups.forEach((g, i) => {
-      restorePlugins(source, root);
-      keepOnlyPlugins(root, g.plugins);
-      const present = g.plugins.length ? g.plugins.join(', ') : 'no plugin';
-      const r = serverSuite(step, root, work, g.files, `${g.phases.join('+')} with ${present}\n`, { name: `${i + 1}-${g.phases.join('+')}`, capMs: ISOLATED_FILE_CAP_MS, concurrency: ISOLATED_CONCURRENCY });
-      if (r.ok) return;
-      failingTitles(fs.readFileSync(r.log, 'utf8'), 10).forEach((t) => console.log(`    ✖ ${t}`));
-      console.log(`    present: ${present} (${g.phases.join(' + ')}); to reproduce: node scripts/plugin-removal.mjs isolated --files ${g.files.map((f) => `server/${f}`).join(',')}`);
-    });
+    for (;;) {
+      const groups = nextGroups({ files, ids, requires, declared: declaredPlugins(fs.readFileSync(record, 'utf8'), ids), done });
+      if (!groups.length) break;
+      groups.forEach((g) => {
+        restorePlugins(source, root);
+        keepOnlyPlugins(root, g.plugins);
+        const present = g.plugins.length ? g.plugins.join(', ') : 'no plugin';
+        const r = serverSuite(step, root, work, g.files, `with ${present}\n`, { name: `${results.length + 1}-with-${g.plugins.length}-plugins`, capMs: ISOLATED_FILE_CAP_MS, concurrency: ISOLATED_CONCURRENCY, env });
+        if (r.ok) return;
+        failingTitles(fs.readFileSync(r.log, 'utf8'), 10).forEach((t) => console.log(`    ✖ ${t}`));
+        console.log(`    present: ${present}; to reproduce: node scripts/plugin-removal.mjs isolated --zone ${zone} --files ${g.files.map((f) => `server/${f}`).join(',')}`);
+      });
+    }
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -563,7 +572,7 @@ if (process.argv[1] && invokedPath() === fs.realpathSync(fileURLToPath(import.me
     } else if (command === 'all') {
       process.exit(await all());
     } else {
-      console.error('usage: plugin-removal.mjs list | remove <id> | routes <id> | cell <id> [--full-suite] | bare | isolated [--base ref] [--files a,b] | sweep | all [--jobs N] [--full-suite]');
+      console.error('usage: plugin-removal.mjs list | remove <id> | routes <id> | cell <id> [--full-suite] | bare | isolated [--base ref] [--files a,b] [--zone tz] | sweep | all [--jobs N] [--full-suite]');
       process.exit(2);
     }
   } catch (err) {

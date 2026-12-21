@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
+const { execFileSync } = require('node:child_process');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
@@ -30,31 +31,40 @@ test('rule 38: the plugins present are the declared ones and their requires, tra
   assert.deepEqual(requiresClosure([], REQUIRES), []);
 });
 
-test('rule 38: only a literal list of shipped plugins in a guard counts, never a comment', async () => {
+test('rule 38: a declaration is what the guards are asked for at run time, however the list is written', async () => {
   const { declaredPlugins } = await pass();
-  const source = `
-    // skipWithout(['gamma'])
-    const { skipWithout } = require('x');
-    test('a', { skip: skipWithout(['beta', "alpha", 'ghost']) }, () => {});
-    requirePlugins(['gamma']);`;
-  assert.deepEqual(declaredPlugins(source, IDS), ['alpha', 'beta', 'gamma']);
-  assert.deepEqual(declaredPlugins("// requirePlugins(['alpha'])\nconst x = 1;", IDS), []);
-  assert.deepEqual(declaredPlugins("skipWithout(['ghost'])", IDS), []);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-declared-'));
+  const file = path.join(dir, 'server', 'src', 'tests', 'x.test.js');
+  const out = path.join(dir, 'out.jsonl');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'server', 'src', 'tests', 'fixture.js'), `const { skipWithout } = require(${JSON.stringify(path.join(ROOT, 'server/src/plugins/sdk/testing'))});\nexports.needs = () => skipWithout(['gamma']);\n`);
+  fs.writeFileSync(file, [
+    `const { skipWithout, skipWithoutWholeCatalogue } = require(${JSON.stringify(path.join(ROOT, 'server/src/plugins/sdk/testing'))});`,
+    "const A = 'alpha';",
+    'skipWithout([A]);',
+    "for (const id of ['beta', 'ghost']) skipWithout([id]);",
+    "require('./fixture').needs();",
+    'skipWithoutWholeCatalogue();',
+  ].join('\n'));
+  try {
+    execFileSync(process.execPath, ['--require', path.join(ROOT, 'scripts', 'record-declared-plugins.cjs'), file], { env: { ...process.env, GUESTFLOW_DECLARED_PLUGINS_OUT: out } });
+    const declared = declaredPlugins(fs.readFileSync(out, 'utf8'), IDS);
+    assert.deepEqual([...declared.get('src/tests/x.test.js')], IDS, 'a constant, a loop, a fixture; not an unknown id');
+    assert.doesNotMatch(fs.readFileSync(out, 'utf8'), /website-booking/, 'the whole-catalogue helper declares nothing');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('rule 38: files are grouped by the set of plugins they run with — core none, a plugin its requires, a declaration once more', async () => {
-  const { isolatedGroups } = await pass();
-  const declared = { 'src/tests/core.test.js': [], 'src/tests/guarded.test.js': ['gamma'], 'src/plugins/beta/tests/own.test.js': [], 'src/plugins/beta/tests/more.test.js': ['gamma'], 'src/plugins/beta/tests/same.test.js': ['alpha'], 'src/plugins/gamma/tests/g.test.js': [] };
-  const groups = isolatedGroups({ files: Object.keys(declared), ids: IDS, requires: REQUIRES, declaredOf: (f) => declared[f] });
-  const by = (plugins) => groups.find((g) => g.plugins.join() === plugins);
-  assert.deepEqual(by('').files, ['src/tests/core.test.js', 'src/tests/guarded.test.js'], 'core: no plugin at all, a guarded core test included');
-  assert.deepEqual(by('').phases, ['core']);
-  assert.deepEqual(by('alpha,beta').files, ['src/plugins/beta/tests/more.test.js', 'src/plugins/beta/tests/own.test.js', 'src/plugins/beta/tests/same.test.js'], 'a declaration equal to its own set adds no run');
-  assert.deepEqual(by('alpha,beta').phases, ['plugin']);
-  assert.deepEqual(by('gamma').files, ['src/plugins/gamma/tests/g.test.js', 'src/tests/guarded.test.js'], 'the declared set of a core test, and a plugin alone');
-  assert.deepEqual(by('gamma').phases, ['declared', 'plugin']);
-  assert.deepEqual(by('alpha,beta,gamma').files, ['src/plugins/beta/tests/more.test.js'], 'its own set plus what it declares');
-  assert.equal(groups.length, 4);
+test('rule 38: a file runs without what it does not own, then with what it declared, until nothing new is declared', async () => {
+  const { nextGroups } = await pass();
+  const core = 'src/tests/core.test.js';
+  const own = 'src/plugins/beta/tests/own.test.js';
+  const guarded = 'src/tests/guarded.test.js';
+  const done = new Set();
+  const next = (declared) => nextGroups({ files: [core, own, guarded], ids: IDS, requires: REQUIRES, declared: new Map(Object.entries(declared)), done });
+  assert.deepEqual(next({}), [{ plugins: [], files: [core, guarded] }, { plugins: ['alpha', 'beta'], files: [own] }]);
+  assert.deepEqual(next({ [guarded]: ['gamma'], [own]: ['alpha'] }), [{ plugins: ['gamma'], files: [guarded] }], 'a declaration equal to its own set adds no run');
+  assert.deepEqual(next({ [guarded]: ['gamma', 'beta'], [own]: ['alpha'] }), [{ plugins: ['alpha', 'beta', 'gamma'], files: [guarded] }], 'a second guard seen once the first is met');
+  assert.deepEqual(next({ [guarded]: ['gamma', 'beta'], [own]: ['alpha'] }), []);
 });
 
 test('ci-lite-local-proof rule 20: the zone is another day than Paris, before and after noon, in winter and in summer', async () => {
@@ -107,18 +117,15 @@ test('rule 38: keepOnlyPlugins leaves the plugins asked for in the folders and i
   }
 });
 
-test('ci-lite-local-proof rules 19-20: verify runs the isolated pass right after the server suite, in the other-day zone, or a named green no-op', async () => {
+test('ci-lite-local-proof rules 19-20: verify runs the isolated pass right after the server suite, or a named green no-op', async () => {
   const { buildVerifyPlan } = await import(path.join(ROOT, 'scripts', 'verify.mjs'));
   const names = (steps) => steps.map((s) => s.name);
-  const touched = buildVerifyPlan({ base: 'origin/master', changed: ['server/src/tests/x.unit.test.js'], now: new Date('2026-12-21T10:59:00Z') });
+  const touched = buildVerifyPlan({ base: 'origin/master', changed: ['server/src/tests/x.unit.test.js'] });
   const at = names(touched).indexOf('server suite');
   const step = touched[at + 1];
-  assert.match(step.name, /^isolated pass: .*zone Pacific\/Pago_Pago/);
+  assert.match(step.name, /^isolated pass: .*another day/);
   assert.equal(step.cmd, 'node scripts/plugin-removal.mjs isolated --base origin/master');
-  assert.deepEqual(step.env, { TZ: 'Pacific/Pago_Pago' });
   assert.match(names(touched)[at + 2], /client suite, shard 1\/3/);
-  const afternoon = buildVerifyPlan({ base: 'origin/master', changed: ['server/scripts/x.js'], now: new Date('2026-07-14T10:00:00Z') });
-  assert.deepEqual(afternoon.find((s) => /^isolated pass/.test(s.name)).env, { TZ: 'Pacific/Kiritimati' });
   const idle = buildVerifyPlan({ base: 'origin/master', changed: ['client/src/App.jsx'] });
   const noop = idle[names(idle).indexOf('server suite') + 1];
   assert.equal(noop.name, 'isolated pass, no server test touched by the branch');

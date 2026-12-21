@@ -29,8 +29,11 @@ export function fullProof(combined) {
 export function releaseProofDecision({ tagged, heads = [] }) {
   const own = fullProof(tagged.combined);
   if (own.ok) return { ok: true, message: `preuve complète sur le commit tagué ${tagged.sha} : ${own.why}` };
+  const verdict = (tagged.combined?.statuses || []).find((s) => s.context === CONTEXT)?.state;
+  // A verdict on the released commit itself outranks an earlier one on its pull request.
+  const overruled = verdict && verdict !== 'success';
   const same = heads.filter((h) => h.tree === tagged.tree);
-  const via = same.find((h) => fullProof(h.combined).ok);
+  const via = !overruled && same.find((h) => fullProof(h.combined).ok);
   if (via) return { ok: true, message: `preuve complète sur la tête ${via.sha} de la pull request, même arbre que ${tagged.sha} : ${fullProof(via.combined).why}` };
   const seen = [`${tagged.sha.slice(0, 9)} : ${own.why}`, ...same.map((h) => `${h.sha.slice(0, 9)} (même arbre) : ${fullProof(h.combined).why}`)];
   if (heads.length > same.length) seen.push(`${heads.length - same.length} pull request(s) à l'arbre différent, ignorée(s)`);

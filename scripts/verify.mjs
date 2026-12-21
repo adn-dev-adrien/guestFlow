@@ -25,7 +25,6 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { buildPlan, changedFiles, e2eSpecsOf } from './prepush.mjs';
 import { addedFiles, classifyAdded } from './test-runner/burn-in.mjs';
-import { otherDayZone } from './plugin-isolated-pass.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GUEST = 'server/src/plugins/guest-app/apps/guest';
@@ -91,14 +90,13 @@ const MAY_TOUCH_SERVER_TESTS = /^(?:server\/.*\/tests\/|server\/scripts\/|script
  * ci-lite-local-proof rules 19-20: the isolated pass of the touched server tests, in a zone whose date is not Paris's; a green no-op, named
  * as such, when nothing the branch changed can be a server test.
  */
-export function isolatedStep({ base, changed, now = new Date() }) {
+export function isolatedStep({ base, changed }) {
   if (!changed.some((f) => MAY_TOUCH_SERVER_TESTS.test(f))) return { name: 'isolated pass, no server test touched by the branch', noop: true };
-  const zone = otherDayZone(now);
-  return { name: `isolated pass: the server tests the branch touches, each with only its plugins (zone ${zone})`, cmd: `node scripts/plugin-removal.mjs isolated --base ${base}`, env: { TZ: zone } };
+  return { name: 'isolated pass: the server tests the branch touches, each with only its plugins, on another day', cmd: `node scripts/plugin-removal.mjs isolated --base ${base}` };
 }
 
 /** Rule 1: the ordered plan (prepush's steps, the full suites, the isolated pass, then E2E and the burn-in of the added E2E specs). */
-export function buildVerifyPlan({ base, changed, fullE2e = false, added = [], now = new Date() }) {
+export function buildVerifyPlan({ base, changed, fullE2e = false, added = [] }) {
   // No meta/plugin test steps: the full server suite below runs every one of those files (same glob as `server/package.json` test).
   const fast = buildPlan({ base, changed: changed.filter((f) => !e2eSpecsOf([f]).length), metaTests: [], e2e: false });
   const [smoke, ...rest] = e2eSteps({ fullE2e, changed, added });
@@ -106,7 +104,7 @@ export function buildVerifyPlan({ base, changed, fullE2e = false, added = [], no
     ? [{ name: 'burn-in of the added E2E specs (rule 18)', cmd: `node scripts/test-runner/burn-in.mjs --base ${base} --suite e2e`, env: E2E_ENV }]
     : [];
   const [serverSuite, ...otherSuites] = fullSuiteSteps();
-  return [...fast, serverSuite, isolatedStep({ base, changed, now }), ...otherSuites, smoke, ...burnIn, ...rest];
+  return [...fast, serverSuite, isolatedStep({ base, changed }), ...otherSuites, smoke, ...burnIn, ...rest];
 }
 
 /** `24.23.1` matches `24.23.0` (major and minor, rule 4). */
@@ -136,13 +134,13 @@ export function parseTestCount(output) {
   return vitest ? Number(vitest[1]) : null;
 }
 
-/** server-test-isolation rule 15: the files the reporter announced as over half the per-file cap, `{ file, seconds }`, file relative to `server/`. */
-export function parseSlowFiles(output) {
-  return [...stripAnsi(output).matchAll(/^⚠ (\S+): its tests ran ([\d.]+) s, over half of the/gm)].map((m) => ({ file: m[1], seconds: Number(m[2]) }));
+/** server-test-isolation rule 15: the files the reporter announced as over half the per-file cap, `{ file, seconds }`, file from the repository root (`cwd` = the suite's folder). */
+export function parseSlowFiles(output, cwd = 'server') {
+  return [...stripAnsi(output).matchAll(/^⚠ (\S+): its tests ran ([\d.]+) s, over half of the/gm)].map((m) => ({ file: `${cwd}/${m[1]}`, seconds: Number(m[2]) }));
 }
 
 /** Rule 15: the slow files the branch adds or modifies (`changed`, paths from the repository root). */
-export const slowFilesTouched = (slow, changed) => slow.filter((s) => changed.includes(`server/${s.file}`));
+export const slowFilesTouched = (slow, changed) => slow.filter((s) => changed.includes(s.file));
 
 const group = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
@@ -227,7 +225,7 @@ function runStep(step) {
     const child = spawn(step.cmd, { shell: true, cwd: path.join(ROOT, step.cwd || '.'), stdio: ['inherit', 'pipe', 'pipe'], env: { ...process.env, ...step.env } });
     child.stdout.on('data', (c) => { process.stdout.write(c); keep(c); });
     child.stderr.on('data', (c) => { process.stderr.write(c); keep(c); });
-    child.on('close', (code) => resolve({ name: step.name, status: code === 0 ? 'ok' : 'red', ms: Date.now() - started, tests: step.counts ? parseTestCount(tail) : null, slow: step.counts ? parseSlowFiles(tail) : [] }));
+    child.on('close', (code) => resolve({ name: step.name, status: code === 0 ? 'ok' : 'red', ms: Date.now() - started, tests: step.counts ? parseTestCount(tail) : null, slow: step.counts ? parseSlowFiles(tail, step.cwd) : [] }));
   });
 }
 

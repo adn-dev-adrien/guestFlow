@@ -19,9 +19,12 @@ test('ci-lite-local-proof rule 21: a literal that starts at a temp, var or Docum
     lit('/Us' + 'ers/adrien/Docu' + 'ments/', 'workspace/x'),
     `"${'/Us' + 'ers/someone/Docu' + 'ments/'}x"`,
     `\`${'/priv' + 'ate/tmp/'}\${name}\``,
+    lit('/priv' + 'ate/tmp', ''),
+    lit('/Us' + 'ers/adrien/Desk' + 'top', ''),
+    lit('file:///priv' + 'ate/tmp/', 'x'),
   ];
   hits.forEach((source) => assert.equal(machinePaths(`const where = ${source};`).length, 1, source));
-  assert.deepEqual(machinePaths(`a\nb\nconst where = ${hits[0]};`), [{ line: 3, literal: '/priv' + 'ate/tmp/' }]);
+  assert.deepEqual(machinePaths(`a\nb\nconst where = ${hits[0]};`), [{ line: 3, literal: '/priv' + 'ate/tmp' }]);
 });
 
 test('ci-lite-local-proof rule 21: made-up user paths and the OS temp folder API are not hits', async () => {
@@ -32,6 +35,7 @@ test('ci-lite-local-proof rule 21: made-up user paths and the OS temp folder API
     "const x = path.join(os.tmpdir(), 'captures');",
     "const y = `${root}/priv" + "ate/tmp/x`;",
     "const z = 'tmp/captures';",
+    "const w = '/priv" + "ate/tmpfiles';",
   ].forEach((source) => assert.deepEqual(machinePaths(source), [], source));
 });
 

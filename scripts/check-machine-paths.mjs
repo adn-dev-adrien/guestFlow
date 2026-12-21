@@ -4,7 +4,7 @@
  *
  *   node scripts/check-machine-paths.mjs        # exit 1 when a test file or an E2E file holds such a literal
  *
- * A string literal that starts at `/private/tmp/`, `/private/var/`, `/var/folders/` or `/Users/<name>/Documents/` exists on one Mac only: four
+ * A string literal that starts at `/private/tmp`, `/private/var`, `/var/folders` or `/Users/<name>/Documents` (Desktop, Downloads, Library) exists on one Mac only: four
  * E2E specs of #1381 wrote their captures there, green locally, and stopped the v4.33.0 release on Linux. `'/Users/adrien/db.sqlite'` or
  * `'/Users/me/'` are made-up paths that name no folder of a machine, and do not match. Scope: `e2e/` and every `*.test.*` / `*.spec.*` file the repository tracks.
  */
@@ -14,7 +14,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const MACHINE_PATH = /(['"`])(\/private\/tmp\/|\/private\/var\/|\/var\/folders\/|\/Users\/[^/'"`\s]+\/Documents\/)/;
+const MACHINE_PATH = /(['"`])(?:file:\/\/)?(\/private\/(?:tmp|var)|\/var\/folders|\/Users\/[^/'"`\s]+\/(?:Documents|Desktop|Downloads|Library))(?=[/'"`])/;
 const SCOPE = /^e2e\/.+\.[cm]?jsx?$|\.(?:test|spec)\.[cm]?jsx?$/;
 
 /** The lines of `text` (1-based) that open a string literal on a machine path. */

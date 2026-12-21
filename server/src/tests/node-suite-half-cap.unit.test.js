@@ -36,16 +36,17 @@ test('rule 15: verify reads the announced files from a suite output and lists th
     '⚠ src/tests/another-slow.unit.test.js: its tests ran 44 s, over half of the 60 s per-file cap (server-test-isolation rule 15).',
   ].join('\n');
   const slow = parseSlowFiles(output);
-  assert.deepEqual(slow, [{ file: 'src/tests/big-one.unit.test.js', seconds: 31.4 }, { file: 'src/tests/another-slow.unit.test.js', seconds: 44 }]);
+  assert.deepEqual(slow, [{ file: 'server/src/tests/big-one.unit.test.js', seconds: 31.4 }, { file: 'server/src/tests/another-slow.unit.test.js', seconds: 44 }]);
+  assert.equal(parseSlowFiles(output, 'control-plane/server')[0].file, 'control-plane/server/src/tests/big-one.unit.test.js');
   assert.deepEqual(parseSlowFiles('ℹ tests 3\nall quick'), []);
   const { text, code } = summarise([{ name: 'server suite', status: 'ok', ms: 1000 }], { sha: 'abc', published: true, slow });
-  assert.match(text, /over half the per-file cap .*src\/tests\/big-one\.unit\.test\.js 31\.4 s, src\/tests\/another-slow\.unit\.test\.js 44 s/);
+  assert.match(text, /over half the per-file cap .*src\/tests\/big-one\.unit\.test\.js 31\.4 s, server\/src\/tests\/another-slow\.unit\.test\.js 44 s/);
   assert.equal(code, 0, 'listing them is not red by itself');
 });
 
 test('rule 15: only a slow file the branch adds or modifies makes verify red', async () => {
   const { slowFilesTouched } = await verify();
-  const slow = [{ file: 'src/tests/big-one.unit.test.js', seconds: 31 }, { file: 'src/tests/old-slow.unit.test.js', seconds: 33 }];
+  const slow = [{ file: 'server/src/tests/big-one.unit.test.js', seconds: 31 }, { file: 'server/src/tests/old-slow.unit.test.js', seconds: 33 }];
   assert.deepEqual(slowFilesTouched(slow, ['server/src/tests/big-one.unit.test.js', 'client/src/App.jsx']), [slow[0]]);
   assert.deepEqual(slowFilesTouched(slow, ['server/src/tests/other.unit.test.js']), []);
 });
