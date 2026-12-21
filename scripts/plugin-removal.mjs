@@ -15,6 +15,9 @@
  *   sweep [--shard i/n] [--port n] [--sandbox dir] [--work dir]
  *                                     the toggle sweep: deactivate, reactivate, uninstall, purge and reinstall every plugin
  *                                     of the shard on one server
+ *   isolated [--base ref] [--files a,b]
+ *                                     rule 38: the server tests the branch touches, each with only the plugins it declares, on one
+ *                                     copy of the tree; `--files` names the tests (server-relative or repo-relative paths) instead
  *   all [--jobs N] [--full-suite]     the bare pass, every cell and the two sweep shards, N at a time (default 3), each on its
  *                                     own ports; one line per job, the logs folder named at the end; refuses to start when
  *                                     Node is not the .nvmrc one (rule 36); `--full-suite` runs only the cells, each
@@ -31,7 +34,9 @@ import path from 'node:path';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { nodeMatches } from './verify.mjs';
-import { selectTests, serverTestFiles, testCommand } from './plugin-removal-selection.mjs';
+import { changedFiles } from './prepush.mjs';
+import { fixtureClosure, selectTests, serverTestFiles, testCommand } from './plugin-removal-selection.mjs';
+import { declaredPlugins, isolatedGroups, touchedServerTests } from './plugin-isolated-pass.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -115,21 +120,36 @@ export function removePlugin(root, id) {
   return removed;
 }
 
-/** Rule 34 — every plugin out of the tree: all folders, both module lists empty; returns the ids. */
-export function removeAllPlugins(root) {
-  const ids = listPlugins(root);
-  ids.forEach((p) => {
+/** Rules 34, 38 — the tree holds only the plugins of `keep`: the other folders and their lines in both module lists go; returns the ids removed. */
+export function keepOnlyPlugins(root, keep) {
+  const removed = listPlugins(root).filter((p) => !keep.includes(p));
+  removed.forEach((p) => {
     fs.rmSync(path.join(serverPlugins(root), p), { recursive: true, force: true });
     fs.rmSync(path.join(clientPlugins(root), p), { recursive: true, force: true });
   });
+  const kept = (line, pattern) => { const m = pattern.exec(line); return !m || keep.includes(m[1]); };
   const serverIndex = path.join(serverPlugins(root), 'index.js');
-  fs.writeFileSync(serverIndex, fs.readFileSync(serverIndex, 'utf8').split('\n').filter((line) => !/^\s*require\('\.\/[a-z-]+'\),?$/.test(line)).join('\n'));
+  fs.writeFileSync(serverIndex, fs.readFileSync(serverIndex, 'utf8').split('\n').filter((line) => kept(line, /^\s*require\('\.\/([a-z-]+)'\),?$/)).join('\n'));
   const clientIndex = path.join(clientPlugins(root), 'index.js');
-  const kept = fs.readFileSync(clientIndex, 'utf8').split('\n')
-    .filter((line) => !/^import \w+ from '\.\/[a-z-]+';/.test(line))
-    .map((line) => line.replace(/^(const PLUGIN_MODULES = )\[.*\];$/, '$1[];'));
-  fs.writeFileSync(clientIndex, kept.join('\n'));
-  return ids;
+  const names = keep.map(camel);
+  const text = fs.readFileSync(clientIndex, 'utf8').split('\n')
+    .filter((line) => kept(line, /^import \w+ from '\.\/([a-z-]+)';/))
+    .map((line) => line.replace(/^(const PLUGIN_MODULES = )\[(.*)\];$/, (_, head, list) => `${head}[${list.split(',').map((n) => n.trim()).filter((n) => names.includes(n)).join(', ')}];`));
+  fs.writeFileSync(clientIndex, text.join('\n'));
+  return removed;
+}
+
+/** Rule 34 — every plugin out of the tree: all folders, both module lists empty; returns the ids. */
+export const removeAllPlugins = (root) => keepOnlyPlugins(root, []);
+
+/** Rule 38 — puts back the plugin folders and both module lists of `source` that `keepOnlyPlugins` took out of `root`. */
+export function restorePlugins(source, root) {
+  const copy = (from, to) => fs.cpSync(from, to, { recursive: true, filter: (f) => !isCopySkipped(path.basename(f)) });
+  listPlugins(source).filter((p) => !fs.existsSync(path.join(serverPlugins(root), p))).forEach((p) => {
+    copy(path.join(serverPlugins(source), p), path.join(serverPlugins(root), p));
+    if (fs.existsSync(path.join(clientPlugins(source), p))) copy(path.join(clientPlugins(source), p), path.join(clientPlugins(root), p));
+  });
+  [serverPlugins, clientPlugins].forEach((dir) => fs.copyFileSync(path.join(dir(source), 'index.js'), path.join(dir(root), 'index.js')));
 }
 
 export function routesOf(root, id) {
@@ -191,12 +211,15 @@ function runStep(name, command, cmdArgs, { cwd, env = {}, logDir, preamble = '' 
  * cap is a speed rule that `npm run verify` enforces (server-test-isolation rule 15), not what a removal cell judges.
  */
 export const REMOVAL_FILE_CAP_MS = 180000;
-const SUITE_ENV = (work) => ({ TMPDIR: work, DB_PATH: path.join(work, 'suite.db'), GUESTFLOW_SMTP_DETECT: 'off', REMOVAL_WORK: work, GIFT_VOUCHER_PEPPER: REMOVAL_PEPPER, GUESTFLOW_TEST_FILE_CAP_MS: String(REMOVAL_FILE_CAP_MS) });
+/** Rule 38: the isolated pass keeps `npm test`'s own 60 s cap, eight files at a time. */
+export const ISOLATED_FILE_CAP_MS = 60000;
+export const ISOLATED_CONCURRENCY = 8;
+const SUITE_ENV = (work, capMs = REMOVAL_FILE_CAP_MS) => ({ TMPDIR: work, DB_PATH: path.join(work, 'suite.db'), GUESTFLOW_SMTP_DETECT: 'off', REMOVAL_WORK: work, GIFT_VOUCHER_PEPPER: REMOVAL_PEPPER, GUESTFLOW_TEST_FILE_CAP_MS: String(capMs) });
 
 /** The server suite of a job, on the selected files or whole (`null`), under the cap above for node's timeout as for the reporter. */
-function serverSuite(step, root, work, files, preamble) {
-  const command = testCommand(JSON.parse(fs.readFileSync(path.join(root, 'server', 'package.json'), 'utf8')), files, REMOVAL_FILE_CAP_MS);
-  step('server-suite', 'sh', ['-c', command], { cwd: path.join(root, 'server'), env: SUITE_ENV(work), preamble });
+function serverSuite(step, root, work, files, preamble, { name = 'server-suite', capMs = REMOVAL_FILE_CAP_MS, concurrency } = {}) {
+  const command = testCommand(JSON.parse(fs.readFileSync(path.join(root, 'server', 'package.json'), 'utf8')), files, capMs, concurrency);
+  return step(name, 'sh', ['-c', command], { cwd: path.join(root, 'server'), env: SUITE_ENV(work, capMs), preamble });
 }
 
 /** A fresh copy of the tree to work on, and the folder of the job's logs. */
@@ -278,6 +301,41 @@ function bare() {
   console.log(`removed: ${removed.join(', ')}`);
   serverSuite(step, root, work, null);
   return finish(work, logDir, { plugin: 'bare', removed }, results);
+}
+
+/** Rule 38 — the server tests the branch touches, on one copy of the tree, each group of them with only the plugins it declares. */
+function isolated() {
+  const source = path.resolve(HERE, '..');
+  const toServer = (f) => f.replace(/^server\//, '');
+  const all = serverTestFiles(source);
+  const closureOf = (f) => fixtureClosure(path.join(source, 'server', f)).map((a) => path.relative(source, a).split(path.sep).join('/'));
+  const base = flag('--base', 'origin/master');
+  const files = flag('--files') ? flag('--files').split(',').map(toServer) : touchedServerTests({ changed: changedFiles(base), tests: all, closureOf });
+  const missing = files.filter((f) => !all.includes(f));
+  if (missing.length) throw new Error(`not a server test file: ${missing.join(', ')}`);
+  if (!files.length) { console.log('isolated pass: the branch touches no server test (nor a fixture of one), nothing to run.'); return 0; }
+  const ids = listPlugins(source);
+  const requires = Object.fromEntries(ids.map((p) => [p, (JSON.parse(fs.readFileSync(path.join(serverPlugins(source), p, 'manifest.json'), 'utf8')).requires || []).map((r) => r.id)]));
+  const declaredOf = (f) => declaredPlugins(fs.readFileSync(path.join(source, 'server', f), 'utf8'), ids);
+  const groups = isolatedGroups({ files, ids, requires, declaredOf });
+  const { root, work, logDir } = jobFolders('isolated', source);
+  const results = [];
+  const step = stepRunner({ label: 'isolated', root, logDir, results });
+  console.log(`isolated pass: ${files.length} server test file(s), ${groups.length} set(s) of plugins, zone ${process.env.TZ || 'local'}.`);
+  try {
+    groups.forEach((g, i) => {
+      restorePlugins(source, root);
+      keepOnlyPlugins(root, g.plugins);
+      const present = g.plugins.length ? g.plugins.join(', ') : 'no plugin';
+      const r = serverSuite(step, root, work, g.files, `${g.phases.join('+')} with ${present}\n`, { name: `${i + 1}-${g.phases.join('+')}`, capMs: ISOLATED_FILE_CAP_MS, concurrency: ISOLATED_CONCURRENCY });
+      if (r.ok) return;
+      failingTitles(fs.readFileSync(r.log, 'utf8'), 10).forEach((t) => console.log(`    ✖ ${t}`));
+      console.log(`    present: ${present} (${g.phases.join(' + ')}); to reproduce: node scripts/plugin-removal.mjs isolated --files ${g.files.map((f) => `server/${f}`).join(',')}`);
+    });
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+  return finish(work, logDir, { plugin: 'isolated', removed: [] }, results);
 }
 
 function sweep() {
@@ -498,12 +556,14 @@ if (process.argv[1] && invokedPath() === fs.realpathSync(fileURLToPath(import.me
       process.exit(cell(positional[1]));
     } else if (command === 'bare') {
       process.exit(bare());
+    } else if (command === 'isolated') {
+      process.exit(isolated());
     } else if (command === 'sweep') {
       process.exit(sweep());
     } else if (command === 'all') {
       process.exit(await all());
     } else {
-      console.error('usage: plugin-removal.mjs list | remove <id> | routes <id> | cell <id> [--full-suite] | bare | sweep | all [--jobs N] [--full-suite]');
+      console.error('usage: plugin-removal.mjs list | remove <id> | routes <id> | cell <id> [--full-suite] | bare | isolated [--base ref] [--files a,b] | sweep | all [--jobs N] [--full-suite]');
       process.exit(2);
     }
   } catch (err) {
