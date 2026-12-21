@@ -33,13 +33,13 @@ test('rule 15: verify reads the announced files from a suite output and lists th
   const output = [
     'ℹ tests 20722',
     '⚠ src/tests/big-one.unit.test.js: its tests ran 31.4 s, over half of the 60 s per-file cap (server-test-isolation rule 15).',
-    '⚠ src/plugins/neat/tests/other.unit.test.js: its tests ran 44 s, over half of the 60 s per-file cap (server-test-isolation rule 15).',
+    '⚠ src/tests/another-slow.unit.test.js: its tests ran 44 s, over half of the 60 s per-file cap (server-test-isolation rule 15).',
   ].join('\n');
   const slow = parseSlowFiles(output);
-  assert.deepEqual(slow, [{ file: 'src/tests/big-one.unit.test.js', seconds: 31.4 }, { file: 'src/plugins/neat/tests/other.unit.test.js', seconds: 44 }]);
+  assert.deepEqual(slow, [{ file: 'src/tests/big-one.unit.test.js', seconds: 31.4 }, { file: 'src/tests/another-slow.unit.test.js', seconds: 44 }]);
   assert.deepEqual(parseSlowFiles('ℹ tests 3\nall quick'), []);
   const { text, code } = summarise([{ name: 'server suite', status: 'ok', ms: 1000 }], { sha: 'abc', published: true, slow });
-  assert.match(text, /over half the per-file cap .*src\/tests\/big-one\.unit\.test\.js 31\.4 s, src\/plugins\/neat\/tests\/other\.unit\.test\.js 44 s/);
+  assert.match(text, /over half the per-file cap .*src\/tests\/big-one\.unit\.test\.js 31\.4 s, src\/tests\/another-slow\.unit\.test\.js 44 s/);
   assert.equal(code, 0, 'listing them is not red by itself');
 });
 

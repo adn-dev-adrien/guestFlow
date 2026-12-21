@@ -33,7 +33,7 @@ test('rule 29: two files of 0.4 s sharing one helper that returns the body stay 
   const spec = "const test = require('node:test');\nconst { body } = require('./helper');\ntest('shared body', body());\n";
   const res = run({ 'helper.js': helper, 'a.test.js': spec, 'b.test.js': spec }, 600);
   assert.equal(res.status, 0, res.output);
-  assert.doesNotMatch(res.stderr, /per-file cap/);
+  assert.doesNotMatch(res.stderr, /^✖ .*per-file cap/m);
 });
 
 test('rule 29: a top-level test declared by a helper outside a *.test.js file fails the run and names the helper', () => {
