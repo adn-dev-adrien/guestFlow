@@ -6,6 +6,7 @@
  *   property, form, errors ({ field: message }), updateField(field, value), onZeroFocus(event)
  *   isNew, photoFile, photoValidationError, onPhotoChange(event),
  *   articleLabels ([{ value, label }] — the articles as the emails write them, from the server),
+ *   articleCertain (the server reads the article in the name: the select is not asked, settings-fewer-fields rule 17),
  *   photoFormatsText, timeOptions (string[])
  */
 import React from 'react';
@@ -16,7 +17,7 @@ import UploadIcon from '@mui/icons-material/Upload';
 
 export default function PropertyGeneralTab({
   property, form, errors = {}, updateField, onZeroFocus, isNew,
-  photoFile, photoValidationError, onPhotoChange, articleLabels = [], photoFormatsText, timeOptions,
+  photoFile, photoValidationError, onPhotoChange, articleLabels = [], articleCertain = false, photoFormatsText, timeOptions,
 }) {
   const number = (field, label, helperText, inputProps = { min: 0 }) => (
     <TextField
@@ -52,19 +53,21 @@ export default function PropertyGeneralTab({
               size="small"
               autoFocus={isNew}
               error={Boolean(errors.name)}
-              helperText={errors.name || ''}
+              helperText={errors.name || (articleCertain && preview ? `Dans les e-mails : « votre séjour ${preview} ».` : '')}
             />
-            <TextField
-              select
-              label="Article du nom (emails clients)"
-              value={options.some((o) => o.value === article) ? article : ''}
-              onChange={(e) => updateField('nameArticle', e.target.value)}
-              size="small"
-              fullWidth
-              helperText={preview ? `Aperçu : « votre séjour ${preview} »` : (article ? 'Utilisé pour « votre séjour … » dans les emails clients.' : 'À choisir pour les emails clients.')}
-            >
-              {options.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
-            </TextField>
+            {!articleCertain && (
+              <TextField
+                select
+                label="Article du nom (e-mails clients)"
+                value={options.some((o) => o.value === article) ? article : ''}
+                onChange={(e) => updateField('nameArticle', e.target.value)}
+                size="small"
+                fullWidth
+                helperText={preview ? `Aperçu : « votre séjour ${preview} »` : (article ? 'Utilisé pour « votre séjour … » dans les e-mails clients.' : 'À choisir pour les e-mails clients.')}
+              >
+                {options.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
+              </TextField>
+            )}
           </Box>
           {property.photo && <Box component="img" src={property.photo} alt={property.name} sx={{ width: '100%', maxHeight: 200, objectFit: 'cover', borderRadius: 2, mb: 2 }} />}
           <Button variant="outlined" component="label" startIcon={<UploadIcon />}>

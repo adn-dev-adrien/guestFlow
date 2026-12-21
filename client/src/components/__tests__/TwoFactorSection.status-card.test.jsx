@@ -68,7 +68,7 @@ test('rule 46: from 3 codes left the line warns and « Nouveaux codes » sits ne
 });
 
 test('rule 46: from the email method the button reads « Passer à une appli »', async () => {
-  api.getTwoFactorStatus.mockResolvedValue({ ...STATUS_ON, method: 'email', methodLabel: 'Code par email' });
+  api.getTwoFactorStatus.mockResolvedValue({ ...STATUS_ON, method: 'email', methodLabel: 'Code par e-mail' });
   render(<TwoFactorSection account="marie@x.fr" />);
   expect(await screen.findByRole('button', { name: 'Passer à une appli' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Changer d’appli' })).toBeNull();

@@ -23,7 +23,7 @@ Architecture : le navigateur ne parle qu'au **proxy PHP** du plugin (`/wp-json/g
 
 1. Installez et activez le plugin (Extensions → Ajouter → Téléverser).
 2. Réglages → GuestFlow : renseignez l'URL de l'API GuestFlow et la clé d'API.
-   * Les deux valeurs se copient dans GuestFlow : Paramètres › Intégrations › Site internet.
+   * Les deux valeurs se copient dans GuestFlow : Paramètres › Plugins › Réservation depuis le site.
    * Plus sûr : définissez-la dans `wp-config.php` via `define('GUESTFLOW_API_KEY', '…');` — elle prime alors sur le réglage et n'est pas stockée en base.
 3. Cliquez « Tester la connexion ».
 4. Ajoutez les blocs GuestFlow dans vos pages. Le logement se choisit par son nom ; la page de réservation et celle des conditions générales sont trouvées d'elles-mêmes, ou créées depuis les réglages.

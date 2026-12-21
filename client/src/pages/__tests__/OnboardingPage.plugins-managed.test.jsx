@@ -51,7 +51,7 @@ test('rule 8: four steps — Entreprise, Premier logement, Emails, C’est prêt
   expect(await screen.findByText('Étape 2 sur 4')).toBeInTheDocument();
   await next();
   expect(await screen.findByText('Étape 3 sur 4')).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'Emails' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'E-mails' })).toBeInTheDocument();
   await next();
   expect(await screen.findByText('Étape 4 sur 4')).toBeInTheDocument();
   expect(settingsApi.saveOnboardingPlugins).not.toHaveBeenCalled();

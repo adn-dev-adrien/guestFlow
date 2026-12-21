@@ -16,7 +16,7 @@ const views = [
       defaultCautionAmount, touristTaxPerDayPerPerson, createdAt, updatedAt, touristTaxMode, touristTaxPercentage,
       touristTaxFixedAmount, touristTaxDepartmentPercentage, basePriceIncludedGuests, extraGuestPrice, nameArticle,
       depositEnabled, tariffRecipeId, tariffRecipeVersion, extraGuestPriceUnit, welcomePackCost, platformCleaningFees,
-      emailHook, emailHookEn, parkingDistanceMeters, hasWifi, hasFilterCoffeeMaker, nameArticleConfirmed,
+      emailHook, emailHookEn, parkingDistanceMeters, nameArticleConfirmed,
       pendingFacts, cleaningIncluded, towelsProvided, bedLinenProvided, poolSeasonStart, poolSeasonEnd
       FROM properties`,
   },
@@ -67,7 +67,7 @@ const views = [
     sql: `SELECT
       id, name, quantity, price, priceType, propertyId, note, createdAt, updatedAt, isComplex, slotDuration, openTime,
       closeTime, closedDays, openDays, turnoverMinutes, minimumUsageMinutes, showsPlanningCard, hourlyEveningStart,
-      hourlyEveningRate, hourlyExternalDayRate, hourlyExternalEveningRate, hourlyDegressiveTiers, hourlyNextDayRate,
+      hourlyEveningRate, hourlyExternalDayRate, hourlyExternalEveningRate, hourlyNextDayRate,
       hourlyNextEveningRate, hourlyExternalNextDayRate, hourlyExternalNextEveningRate, hourlyExternalWeekendDayRate,
       hourlyExternalWeekendEveningRate, hourlyExternalWeekendNextDayRate, hourlyExternalWeekendNextEveningRate,
       bookingHorizonMonths, sessionMaxPeople, equipmentArticleRef, equipmentIncludedExternal, hourlyWeekendWindow,

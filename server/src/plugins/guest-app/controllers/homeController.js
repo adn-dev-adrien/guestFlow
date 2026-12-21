@@ -24,7 +24,7 @@ const parisDateTime = (iso) => new Intl.DateTimeFormat('fr-FR', {
 
 /**
  * Rule 15 (amended by rule 27) — the channel as Studio says it, judged on the house's last poll. The operator's way to fix it comes with the state (`link`): an off
- * connector has no Intégrations tab, so it points at the Plugins page; before the first poll the plugin is on and its Intégrations tab is the place.
+ * connector has no plugin page, so it points at the Plugins page; before the first poll the plugin is on and its page is the place.
  */
 function channelView(data, now) {
   if (!data) {
@@ -33,7 +33,7 @@ function channelView(data, now) {
   const c = data.channel();
   if (!c.lastPollAt) {
     return {
-      state: 'never', message: 'Sowel n’a encore rien envoyé.', equipments: c.equipments, link: { label: 'Paramètres › Intégrations', to: '/settings/integrations?tab=gate-access' },
+      state: 'never', message: 'Sowel n’a encore rien envoyé.', equipments: c.equipments, link: { label: 'Paramètres › Plugins', to: '/parametres/plugins/gate-access' },
     };
   }
   const age = now.getTime() - Date.parse(c.lastPollAt);

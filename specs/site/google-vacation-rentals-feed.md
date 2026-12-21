@@ -8,6 +8,8 @@
 | **Author** | Adrien |
 | **Related PR** | [#787](https://github.com/adn-dev-adrien/guestFlow/pull/787) |
 
+> **Amended 2026-12-19 (`specs/plugins/plugins-list-detail.md`).** The hotel code and the website page of a property are typed in the property sheet, tab Plateformes; the switch « Publier sur Google », the push and its state stay on the plugin page in Paramètres › Plugins.
+
 ---
 
 ## 1. Context

@@ -270,7 +270,7 @@ stand, so a hand-made fix, an iCal import or a restore is seen like everything e
 | `client/src/components/` | ~~`client/src/plugins/gate-access/GateAccessCard.jsx`~~ | C (from #563) | The fiche's card |
 | `client/src/components/` | `client/src/plugins/gate-access/SettingsGateAccessSection.jsx` | C (from #563) | The connector's state and the three values for the plugin |
 | `client/src/components/` | `client/src/components/SecretRevealField.jsx` | C | Generic: a read-only value, masked until « Afficher », with « Copier » |
-| `client/src/pages/settings/` | `client/src/pages/settings/IntegrationsSettingsPage.jsx` | T | Mounts it (the settings were split per page on `master`) |
+| `client/src/pages/settings/` | `client/src/pages/PluginsPage.jsx` | T | Mounts it (the settings were split per page on `master`) |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx`, `client/src/pages/EmailTemplatesPage.jsx` | T | The fiche card + the two tokens and the condition in the editor |
 | `client/src/services/dashboardApi.js`, `client/src/services/reservationsApi.js`, `client/src/services/settingsApi.js` | — | T | `getReservationGateAccess`, `getGateConnector`, `getGateConnectorSecrets`, `getGateKeysAlerts` |
 

@@ -31,7 +31,7 @@ const platformsPort = require('../ports/calendar');
 const { platformDisplay } = require('../utils/platformDisplay');
 const { saveOptimizedPhoto, removeUploadedFile } = require('../utils/propertyUploads');
 const { publicDocument, removeDocumentFile, downloadUrl, PRIVATE_PREFIX } = require('../utils/propertyDocumentFiles');
-const { answeredFlag, withoutPending } = require('../utils/propertyFacts');
+const { withoutPending } = require('../utils/propertyFacts');
 const { documentFieldsRefusal, documentDisplayName, EMAIL_HOOK_MAX_LENGTH } = require('../utils/propertyValidation');
 const propertyArticle = require('../utils/propertyArticle');
 const { resolvePoolSeason, poolSeasonModeOf } = require('../utils/poolSeason');
@@ -66,16 +66,12 @@ const EMAIL_FACT_FIELDS = [
   { key: 'emailHook', coerce: (v) => String(v == null ? '' : v).trim() },
   { key: 'emailHookEn', coerce: (v) => String(v == null ? '' : v).trim() },
   { key: 'parkingDistanceMeters', coerce: (v) => Math.max(0, Math.round(Number(v) || 0)) },
-  { key: 'hasWifi', coerce: toBit },
-  // specs/emails/guest-email-texts-made-simple.md rules 28 and 34.
+  // specs/emails/guest-email-texts-made-simple.md rule 34.
   { key: 'poolSeasonStart', coerce: (v) => String(v == null ? '' : v).trim() },
   { key: 'poolSeasonEnd', coerce: (v) => String(v == null ? '' : v).trim() },
-  { key: 'cleaningIncluded', coerce: (v) => { const f = answeredFlag(v); return f == null ? null : Number(f); } },
-  { key: 'towelsProvided', coerce: (v) => { const f = answeredFlag(v); return f == null ? null : Number(f); } },
-  { key: 'bedLinenProvided', coerce: (v) => { const f = answeredFlag(v); return f == null ? null : Number(f); } },
 ];
 // The form field that answers each pending fact (rule 28).
-const FACT_OF_FIELD = { defaultCautionAmount: 'caution', cleaningIncluded: 'cleaning', towelsProvided: 'towels', bedLinenProvided: 'linen' };
+const FACT_OF_FIELD = { defaultCautionAmount: 'caution' };
 
 
 // A field a form really sent: present and not empty (a FormData carries an empty input as '').

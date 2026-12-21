@@ -4,14 +4,14 @@
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import { vi } from 'vitest';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
 vi.mock('../../services/pluginsApi', () => ({ __esModule: true, pluginsApi: { getPlugins: vi.fn(), getPluginsStatus: vi.fn(), updateAllPlugins: vi.fn(), refreshPlugins: vi.fn() } }));
-vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getRuntimeVersion: vi.fn() } }));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getRuntimeVersion: vi.fn(), getSettings: vi.fn() } }));
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: vi.fn() }));
 
 import { pluginsApi } from '../../services/pluginsApi';
@@ -22,6 +22,7 @@ import PluginsPage from '../PluginsPage';
 const api = { ...pluginsApi, ...settingsApi };
 
 const LINEN = {
+  setup: { needed: true, label: 'À connecter' },
   id: 'linen', name: 'Linge et blanchisserie', description: 'Linge', icon: 'laundry', surfaces: [], requires: [],
   state: 'active', blocker: null, version: '1.0.0', update: null, offer: null, incompatible: null, rollback: null,
 };
@@ -33,9 +34,9 @@ let refresh;
 function renderPage(props = {}) {
   onReload = vi.fn();
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={['/parametres/plugins']}>
       <ThemeProvider theme={theme}>
-        <DialogProvider><PluginsPage onReload={onReload} pollMs={5} {...props} /></DialogProvider>
+        <DialogProvider><Routes><Route path="/parametres/plugins/:pluginId?" element={<PluginsPage onReload={onReload} pollMs={5} {...props} />} /></Routes></DialogProvider>
       </ThemeProvider>
     </MemoryRouter>,
   );
@@ -46,7 +47,8 @@ const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 beforeEach(() => {
   Object.values(api).forEach((fn) => fn.mockReset());
   refresh = vi.fn().mockResolvedValue(undefined);
-  useAuth.mockReturnValue({ user: { roles: ['admin'], enabledPlugins: [] }, refresh });
+  useAuth.mockReturnValue({ user: { roles: ['admin'], enabledPlugins: [] , pluginsManageable: true }, refresh });
+  settingsApi.getSettings.mockResolvedValue({});
   api.getPlugins.mockResolvedValue([LINEN]);
   api.getPluginsStatus.mockResolvedValue(STATUS);
   api.getRuntimeVersion.mockResolvedValue({ startedAt: 'boot-1' });

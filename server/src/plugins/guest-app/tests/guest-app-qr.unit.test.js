@@ -59,5 +59,5 @@ test('rule 48: without the guest host the poster cannot say where to go', () => 
   enable(api, db);
   const res = await call('GET', '/api/guest-app/lodgings/1/qr-poster.pdf');
   assert.equal(res.status, 409);
-  assert.match(res.body.error, /Paramètres › Intégrations/);
+  assert.match(res.body.error, /Paramètres › Plugins/);
 }, { guestHost: null }));

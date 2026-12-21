@@ -68,7 +68,7 @@ test('contacts: limits of each field, and an invalid e-mail', () => {
     name: 'x'.repeat(81), role: 'y'.repeat(81), phone: '1'.repeat(31), whatsapp: '2'.repeat(31), email: 'pas-une-adresse',
   }]);
   assert.deepEqual(Object.keys(errors).sort(), ['guestContacts.0.email', 'guestContacts.0.name', 'guestContacts.0.phone', 'guestContacts.0.role', 'guestContacts.0.whatsapp']);
-  assert.equal(errors['guestContacts.0.email'], 'Email invalide.');
+  assert.equal(errors['guestContacts.0.email'], 'E-mail invalide.');
   assert.deepEqual(validation.validateGuestContacts([{ name: 'a', email: `${'a'.repeat(115)}@b.fr` }]).errors, {});
   assert.equal(validation.validateGuestContacts([{ name: 'a', email: `${'a'.repeat(116)}@b.fr` }]).errors['guestContacts.0.email'], 'Au plus 120 caractères.');
 });

@@ -36,7 +36,7 @@ export default function ForgotPasswordPage() {
           {answer && <Alert severity="success">{answer}</Alert>}
           {error && <Alert severity="error">{error}</Alert>}
           <TextField
-            label="Email"
+            label="E-mail"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}

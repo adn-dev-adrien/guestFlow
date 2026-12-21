@@ -11,7 +11,7 @@
  *   none    — cash, cheque: « Facture F-… créée dans Qonto. »
  *
  * Below the line, when `invoicePath` is given (`/resource-bookings/9/invoice`, `/gift-vouchers/3/invoice`): « Voir la facture » (the PDF in a dialog from `sm`, a new tab on a
- * phone), « Ouvrir dans Qonto » (a new tab) and « Envoyer par mail » (hidden for a cancelled invoice, `mailable` false).
+ * phone), « Ouvrir dans Qonto » (a new tab) and « Envoyer par e-mail » (hidden for a cancelled invoice, `mailable` false).
  *
  * Props:
  *   notice        string | null — the server's line under the invoice (« Facture non envoyée au client »)
@@ -23,7 +23,7 @@
  *   onPickTransaction (transactionId) => void — « Choisir la transaction »
  *   busy          boolean
  *   invoicePath   string — the endpoints of the three actions; omit to draw none
- *   mailable      boolean (default true) — « Envoyer par mail » is offered
+ *   mailable      boolean (default true) — « Envoyer par e-mail » is offered
  *   kindLabel     'Facture' (default) | « Facture d'acompte » | « Facture de solde » — what a stay's invoice is called, from the server
  *   children      what to draw under the line (the booking's « Facturée, donc à annuler… » note)
  */
@@ -102,7 +102,7 @@ function InvoiceActions({ number, path, mailable }) {
       <Box sx={{ display: 'flex', flexWrap: 'wrap', flexDirection: { xs: 'column', sm: 'row' }, gap: 1 }} data-testid="invoice-actions">
         <Button size="small" onClick={view} sx={buttonSx}>Voir la facture</Button>
         <Button size="small" onClick={openInQonto} endIcon={<OpenInNewIcon fontSize="small" />} sx={buttonSx}>Ouvrir dans Qonto</Button>
-        {mailable && <Button size="small" onClick={() => setMailing(true)} sx={buttonSx}>Envoyer par mail</Button>}
+        {mailable && <Button size="small" onClick={() => setMailing(true)} sx={buttonSx}>Envoyer par e-mail</Button>}
       </Box>
       <InvoicePdfDialog open={pdf.open} onClose={closePdf} number={number} url={pdf.url} loading={pdf.loading} error={pdf.error} onDownload={download} />
       <InvoiceMailDialog

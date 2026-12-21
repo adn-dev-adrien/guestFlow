@@ -4,8 +4,8 @@
   "version": "1.8.6",
   "description": "Codes et clés du portail envoyés à Sowel ; mesures et lumières de la maison pour la page Domotique de l’appli séjour.",
   "icon": "key",
+  "group": "stay",
   "surfaces": [
-    "Intégrations › Accès portail",
     "Le champ « Code portail »",
     "L’alerte des clés du portail",
     "La carte portail de la fiche",

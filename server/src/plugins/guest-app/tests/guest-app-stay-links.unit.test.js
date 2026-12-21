@@ -111,7 +111,7 @@ test('rule 9bis: without the guest host the link cannot say where to go', () => 
   enable(api, db);
   const res = await call('GET', LINK(addStay(db)));
   assert.equal(res.status, 409);
-  assert.match(res.body.error, /adresse de l’application \(Paramètres › Intégrations\)/);
+  assert.match(res.body.error, /adresse de l’application \(Paramètres › Plugins\)/);
 }, { guestHost: null }));
 
 test('rule 9bis (a): the SAS shows « Mon séjour » only for a live stay of a lodging in the app, and reads without writing', () => withApi(async ({ db, api }) => {

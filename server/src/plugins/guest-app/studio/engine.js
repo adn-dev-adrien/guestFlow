@@ -29,10 +29,10 @@ const deepMerge = (base, patch) => Object.entries(patch).reduce((out, [key, valu
 
 function createStudioEngine(deps) {
   const {
-    subjects, models, settingsStore, now, controllers, factsOf, resolver,
+    subjects, models, settingsStore, now, controllers, factsOf, resolver, appName,
   } = deps;
   const previews = createPreviewModels({
-    models, settingsStore, resolver, controllers,
+    models, settingsStore, resolver, controllers, appName,
   });
 
   const subjectList = () => subjects().filter((s) => s && s.type);

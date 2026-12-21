@@ -4,12 +4,12 @@
   "version": "1.6.15",
   "description": "Un devis et une réservation pour tout le domaine : chaque logement et chaque ressource sont fermés aux autres pendant l’événement.",
   "icon": "domain",
+  "group": "stay",
   "surfaces": [
     "Réservation › Logement › Privatisation du domaine / Plusieurs logements",
     "La carte de composition sous « Séjour »",
     "Le bandeau des couchages sous la barre de la fiche",
-    "Options › Forfait privatisation",
-    "Paramètres › Intégrations › Privatisation du domaine"
+    "Options › Forfait privatisation"
   ],
   "requires": [],
   "guestflow": ">=3.18.0",

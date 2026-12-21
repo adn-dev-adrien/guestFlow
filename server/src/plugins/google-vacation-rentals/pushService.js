@@ -1,6 +1,6 @@
 /**
  * One run for one property: compute → diff → build → send → commit → log
- * (specs/google-vacation-rentals-feed.md rules 10-16), and the triggers that start it.
+ * (specs/site/google-vacation-rentals-feed.md rules 10-16), and the triggers that start it.
  *
  * Runs of a property are serialized: a run asked while another is in progress waits for it. The
  * triggers (rules 11-13) only fire once a partner id is set (rule 2); a manual run works without it,
@@ -19,6 +19,7 @@
 
 const xml = require('./ariXml');
 const { diffState, isEmptyDiff } = require('./snapshot');
+const { FULL_RESEND_HOUR } = require('./settings');
 
 const DEBOUNCE_MS = Object.freeze({
   // Rule 12 — a recipe writing dozens of rules triggers one run.
@@ -179,13 +180,13 @@ function createPushService({
   }
 
   /**
-   * Rule 13 — the hourly job: at `fullResendHour`, once a day, every enabled property is re-sent in
+   * Rule 13 — the hourly job: at `FULL_RESEND_HOUR`, once a day, every enabled property is re-sent in
    * full. → true when it ran.
    */
   async function nightlyTick() {
     if (!settings.partnerId()) return false;
     const at = now();
-    if (at.getHours() !== settings.fullResendHour()) return false;
+    if (at.getHours() !== FULL_RESEND_HOUR) return false;
     const last = model.lastNightlyStart();
     if (last && new Date(last).toDateString() === at.toDateString()) return false;
     await runAll({ full: true, reason: 'nightly' });
@@ -193,7 +194,7 @@ function createPushService({
   }
 
   /**
-   * specs/plugin-removal-resilience.md rule 17 — the plugin came back (activated or reinstalled): its triggers
+   * specs/plugins/plugin-removal-resilience.md rule 17 — the plugin came back (activated or reinstalled): its triggers
    * were dropped while it was off, so everything is re-sent now instead of at the nightly pass.
    */
   async function catchUp() {

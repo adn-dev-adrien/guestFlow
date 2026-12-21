@@ -1,4 +1,4 @@
-// specs/reservations/domain-privatization.md rule 23 (loop r5, site-quote-2) — the « Emails à envoyer » list and the e-mail history name a
+// specs/reservations/domain-privatization.md rule 23 (loop r5, site-quote-2) — the « E-mails à envoyer » list and the e-mail history name a
 // privatization's property as the composer does (« Domaine entier »), like the devis and reservation lists; so do the guest-sequence
 // simulation (« Envois à venir ») and the manual-compose reservation picker.
 process.env.DB_PATH = ':memory:';

@@ -188,6 +188,7 @@ function buildGiftVouchersApi({
   });
   const campaignsAdmin = buildCampaignsController({
     campaigns, catalogue, offerService, visuals, documents, recipe, linkBase, paymentMethods,
+    stayVatRate: () => { const block = sdk.coreModule('vatRegimeModel').inForceBlock(db); return block ? block.rate : 0; },
   });
   const visualsAdmin = buildVisualsController({ visuals, filesDir, now });
   const stays = buildStayController({

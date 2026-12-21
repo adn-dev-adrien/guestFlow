@@ -39,12 +39,12 @@ test('rule 2 — Qonto not connected: the plain message, whatever is owed', () =
   expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
 });
 
-test('rule 23 — a cancelled invoice keeps « Voir la facture » and « Ouvrir dans Qonto », never « Envoyer par mail »', () => {
+test('rule 23 — a cancelled invoice keeps « Voir la facture » and « Ouvrir dans Qonto », never « Envoyer par e-mail »', () => {
   const booking = { id: 4, payment: { hasCard: true, onTheBooks: true }, invoice: { number: 'F-2026-0150', cancelled: true, attachment: { state: null } }, invoiceAuto: null };
   render(<DialogProvider><BookingInvoiceBlock {...base} booking={booking} /></DialogProvider>);
   expect(screen.getByText(/Facture F-2026-0150 annulée dans Qonto/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Voir la facture' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /Ouvrir dans Qonto/ })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Envoyer par mail' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Envoyer par e-mail' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Créer la facture' })).toBeInTheDocument();
 });

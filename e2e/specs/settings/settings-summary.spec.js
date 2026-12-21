@@ -7,7 +7,7 @@ import { test, expect } from '@playwright/test';
 test('rule 24: « Paramètres » opens the summary, its four groups and their pages', async ({ page }) => {
   await page.goto('/settings');
   await expect(page.getByRole('heading', { name: 'Paramètres' }).first()).toBeVisible({ timeout: 10_000 });
-  for (const group of ['Établissement', 'Séjours', 'Paiements et emails', 'Compte et système']) {
+  for (const group of ['Établissement', 'Séjours', 'Paiements et e-mails', 'Compte et système']) {
     await expect(page.getByRole('heading', { level: 2, name: group })).toBeVisible();
   }
   const main = page.locator('main');
@@ -23,7 +23,7 @@ test('rule 27: the search finds a page by the owner’s word and says which', as
   const main = page.locator('main');
   await expect(main.getByRole('link', { name: /Logements/ })).toContainText('Contient : Wi-Fi');
   await search.fill('smtp');
-  await expect(main.getByRole('link', { name: /Emails & notifications/ })).toBeVisible();
+  await expect(main.getByRole('link', { name: /E-mails & notifications/ })).toBeVisible();
   await search.fill('zzz');
   await expect(page.getByText('Aucun réglage pour « zzz »')).toBeVisible();
   await search.fill('2fa');
@@ -36,7 +36,7 @@ test('rule 26: a group of the sidebar opens the summary on it and unfolds its pa
   const nav = page.getByRole('navigation').first().or(page.locator('.MuiDrawer-root').first());
   await expect(nav.getByRole('link', { name: 'Plateformes', exact: true })).toBeVisible({ timeout: 10_000 });
   await expect(nav.getByRole('link', { name: 'TVA & exercice', exact: true })).toHaveCount(0);
-  const group = nav.getByRole('link', { name: 'Paiements et emails' });
+  const group = nav.getByRole('link', { name: 'Paiements et e-mails' });
   // The link sits under the fold of the sidebar: bring it in view (Playwright then waits for it to stop
   // moving), click once, and let the URL say whether the summary opened.
   await group.scrollIntoViewIfNeeded();

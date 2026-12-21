@@ -1,6 +1,6 @@
 /**
  * The quote e-mail of a website request (specs/emails/site-quote-email.md): the devis PDF, the payment link the site's
- * « Payer » would give, and the context of the `site_quote` template. Core, not plugin: the operator's « Emails à envoyer »
+ * « Payer » would give, and the context of the `site_quote` template. Core, not plugin: the operator's « E-mails à envoyer »
  * sends it by hand when the template is `manual`, and that path must not depend on the website plugin being loaded.
  * The plugin only decides WHEN (utils never schedules).
  *
@@ -321,7 +321,7 @@ function sentToAddressLastDay(deps, email) {
 
 /**
  * Rules 5, 8, 20, 23 — at the end of the window: nothing for a devis that is no longer open or whose template is off; the
- * « Emails à envoyer » queue when the template is `manual`; the mail itself when it is `auto`, ONCE per devis, at most one per
+ * « E-mails à envoyer » queue when the template is `manual`; the mail itself when it is `auto`, ONCE per devis, at most one per
  * address in 24 h (the clock says when a later request of the address has superseded this one), and never retried: a delivery that fails is logged `failed` and given up (rule 23). The link and the PDF are
  * made only by the send (rule 14f).
  * → { outcome: 'sent' | 'queued' | 'dropped', reason? }

@@ -82,7 +82,10 @@ const alwaysThere = () => {
 };
 
 beforeEach(() => {
-  catalogueApi.getPropertyLimits.mockResolvedValue(LIMITS);
+  catalogueApi.getPropertyLimits.mockResolvedValue({
+    ...LIMITS,
+    depositRule: { on: 'Le séjour est payé en deux fois : un acompte à la réservation, le solde avant l’arrivée.', off: 'Le séjour est payé en une fois, à la réservation.' },
+  });
   vi.clearAllMocks();
   routerState.id = '5';
   routerState.navigate = vi.fn();

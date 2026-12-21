@@ -2,6 +2,7 @@
 // A plugin file imports its own folder, this module or an npm package — nothing else (rule 3).
 
 import { lazy } from 'react';
+import onDemand from './onDemand';
 
 export { api } from './coreApi';
 export { useAuth } from '../../hooks/useAuth';
@@ -12,7 +13,8 @@ export { default as FormDialog } from '../../components/FormDialog';
 // « Imprimer… » of a two-sided A6 document (gift-voucher-week-weekend-and-print spec rules 22-23, SDK 2.38.0).
 export { default as PrintSheetsDialog } from './PrintSheetsDialogOnDemand';
 // The settings card of a plugin that reads booking mails (specs/plugins/sdk-mail-intake-base.md §4.2).
-export { default as MailIntakeSettings } from './MailIntakeSettings';
+export const MailIntakeSettings = onDemand(() => import('./MailIntakeSettings'));
+export const PropertyIdentifierInput = onDemand(() => import('./PropertyIdentifierInput'));
 export { default as ConfirmDialog } from '../../components/ConfirmDialog';
 export { default as LoadingState } from '../../components/LoadingState';
 export { default as ErrorAlert } from '../../components/ErrorAlert';
@@ -25,6 +27,7 @@ export { default as OriginBadge } from '../../components/OriginBadge';
 export { default as AttentionCard } from '../../components/AttentionCard';
 export { default as SummaryItem } from '../../components/SummaryItem';
 export { default as MaskedTextField } from '../../components/MaskedTextField';
+export const RepeatedRowsField = onDemand(() => import('../../components/RepeatedRowsField'));
 export { default as SecretRevealField } from '../../components/SecretRevealField';
 export { default as SasKeypadCode } from '../../components/sas/SasKeypadCode';
 // The tile of the home's « Événements à venir » (specs/planning/dashboard-upcoming-events.md rules 9-10) — SDK 2.65.0.
@@ -115,7 +118,7 @@ export { LazyStandaloneSaleDialog as StandaloneSaleDialog } from '../../componen
 export { useSaleComponentsReady } from '../../components/LazySaleComponents';
 // sas, hourly-resources — a region that keeps the focus when a server answer removes the control holding it (specs/plugins/plugins-phase-1-sdk.md rule 54, reading 2026-11-18, loop t22 UI22-1) — SDK 2.32.0.
 export { default as FocusKeeper } from '../../components/FocusKeeper';
-// online-sale-invoices (SDK 2.61.0) — the stored Qonto invoice of a sale, where its PDF was joined, and « Voir / Ouvrir dans Qonto / Envoyer par mail »; shared by a bath booking and a gift voucher.
+// online-sale-invoices (SDK 2.61.0) — the stored Qonto invoice of a sale, where its PDF was joined, and « Voir / Ouvrir dans Qonto / Envoyer par e-mail »; shared by a bath booking and a gift voucher.
 export { default as InvoiceAttachmentBlock } from '../../components/InvoiceAttachmentBlock';
 // sas, hourly-resources, online-payment — the money-dialog contract in one module: commit gating, typed lines kept, failure with its way
 // out, the actions row as a focus region (specs/plugins/plugins-phase-1-sdk.md rule 58, loop t26) — SDK 2.32.0.

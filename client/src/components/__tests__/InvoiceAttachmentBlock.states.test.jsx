@@ -63,12 +63,12 @@ test('rule 12 — a card taken at the desk keeps the card batch wording; cash, c
   expect(screen.getByText('Facture F-2026-0231 créée dans Qonto.')).toBeInTheDocument();
 });
 
-test('rule 23 — the three actions sit under the line when the invoice has endpoints; « Envoyer par mail » goes for a cancelled invoice', () => {
+test('rule 23 — the three actions sit under the line when the invoice has endpoints; « Envoyer par e-mail » goes for a cancelled invoice', () => {
   const { rerender } = show({ attachment: online('pending'), invoicePath: '/gift-vouchers/3/invoice' });
   expect(screen.getByRole('button', { name: 'Voir la facture' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /Ouvrir dans Qonto/ })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Envoyer par mail' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Envoyer par e-mail' })).toBeInTheDocument();
   rerender(<DialogProvider><InvoiceAttachmentBlock number="F-2026-0231" attachment={null} invoicePath="/gift-vouchers/3/invoice" mailable={false} /></DialogProvider>);
-  expect(screen.queryByRole('button', { name: 'Envoyer par mail' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Envoyer par e-mail' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Voir la facture' })).toBeInTheDocument();
 });

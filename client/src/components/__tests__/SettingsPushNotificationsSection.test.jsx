@@ -53,7 +53,7 @@ test('supported + not enabled → « Activer » button calls enablePush', async 
 test('test button is always present, disabled until push is enabled, and matches the mail-test format', async () => {
   push.pushSupported.mockReturnValue(true);
   render(<SettingsPushNotificationsSection />);
-  // Present even when not enabled (mirrors « Envoyer un mail de test », which is shown-but-disabled).
+  // Present even when not enabled (mirrors « Envoyer un e-mail de test », which is shown-but-disabled).
   const testBtn = await screen.findByRole('button', { name: /Envoyer une notification de test/i });
   expect(testBtn).toBeDisabled();
 });

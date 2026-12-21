@@ -16,18 +16,19 @@ function setup() {
   return { db, model: propertiesModelModule.buildModel(db) };
 }
 
-const row = (db, id) => db.prepare('SELECT defaultCautionAmount, nameArticle, nameArticleConfirmed, pendingFacts, cleaningIncluded FROM properties WHERE id = ?').get(id);
+const row = (db, id) => db.prepare('SELECT defaultCautionAmount, nameArticle, nameArticleConfirmed, pendingFacts FROM properties WHERE id = ?').get(id);
 
 test('rule 28: a property page saved without the deposit keeps it — pending stays 0 and pending', async () => {
   const { db, model } = setup();
   const { id } = await model.create({ name: 'Le Fournil', defaultCautionAmount: 0 });
-  db.prepare("UPDATE properties SET pendingFacts = 'caution,cleaning,towels,linen' WHERE id = ?").run(id);
-  // The client's FormData: everything as strings, the pending deposit left out, the cleaning answered.
-  await model.update(id, { name: 'Le Fournil', maxGuests: '2', cleaningIncluded: '1', nameArticle: 'au' });
+  db.prepare("UPDATE properties SET pendingFacts = 'caution' WHERE id = ?").run(id);
+  // The client's FormData: everything as strings, the pending deposit left out.
+  await model.update(id, { name: 'Le Fournil', maxGuests: '2', nameArticle: 'au' });
   const p = row(db, id);
   assert.equal(p.defaultCautionAmount, 0);
-  assert.equal(p.pendingFacts, 'caution,towels,linen');
-  assert.equal(p.cleaningIncluded, 1);
+  assert.equal(p.pendingFacts, 'caution');
+  await model.update(id, { name: 'Le Fournil', defaultCautionAmount: '300' });
+  assert.equal(row(db, id).pendingFacts, '');
 });
 
 test('rule 28: an emptied deposit on a configured property keeps the stored amount', async () => {

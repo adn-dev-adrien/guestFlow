@@ -11,7 +11,7 @@
 
 const summaryModel = require('../models/settingsSummaryModel');
 const { resolveEmailIdentity } = require('../../../shared/emailIdentity');
-const { PLUGIN_SETTINGS_PLACES } = require('../utils/pluginCatalogue');
+const { OWN_SETTINGS_PAGES } = require('../utils/pluginCatalogue');
 const vatRegimeModel = require('../ports/vatRegime');
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -19,7 +19,6 @@ const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet'
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 const neutral = (text) => ({ text, tone: 'neutral' });
 const warning = (text) => ({ text, tone: 'warning' });
-const INTEGRATIONS = '/settings/integrations';
 
 /**
  * deps: { db, settings: () => row (masked), smtpConfigured: () => bool, platformAvailable: () => bool,
@@ -76,10 +75,6 @@ function buildSummary(deps, user) {
     if (!row.smtpPasswordSet || !resolveEmailIdentity(row).fromEmail) return warning('Envoi incomplet');
     return neutral(`Envoi par ${host}`);
   });
-  put(INTEGRATIONS, () => {
-    const n = toConfigure.filter((p) => String(p.setup.path || '').startsWith(INTEGRATIONS)).length;
-    return n ? warning(`${n} à configurer`) : null;
-  });
   put('/settings/utilisateurs', () => neutral(plural(summaryModel.activeUsers(deps.db), 'compte actif', 'comptes actifs')));
   put('/settings/systeme', () => neutral(`Version ${deps.appVersion()}`));
   put('/parametres/plugins', () => {
@@ -89,8 +84,8 @@ function buildSummary(deps, user) {
   });
   // A plugin's own settings page says when its plugin still lacks something (rule 25).
   toConfigure.forEach((p) => {
-    const place = PLUGIN_SETTINGS_PLACES[p.id];
-    if (place && !place.startsWith(INTEGRATIONS)) lines[place] = warning('À configurer');
+    const place = OWN_SETTINGS_PAGES[p.id];
+    if (place) lines[place] = warning('À configurer');
   });
   put('/mon-compte', () => (user && user.id && deps.twoFactorEnabled(user.id)
     ? neutral('Validation en deux étapes activée') : neutral('Validation en deux étapes non activée')));

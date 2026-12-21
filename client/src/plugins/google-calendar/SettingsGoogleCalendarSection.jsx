@@ -1,6 +1,6 @@
 /**
  * SettingsGoogleCalendarSection — "Synchronisation Google Agenda" card, self-contained
- * (specs/google-calendar-oauth-rework.md §6).
+ * (specs/settings/google-calendar-oauth-rework.md §6).
  *
  * Fetches its own state from GET /api/google-calendar/status; every action is immediate
  * (OAuth redirect, calendar pick, sync-now, disconnect) — the section does NOT participate
@@ -12,7 +12,7 @@
  *   3. connected        → account + calendar picker + « Synchroniser maintenant » /
  *                         « Tester la connexion » / « Déconnecter » (ConfirmDialog)
  *
- * The OAuth callback lands back on /settings/integrations?google=connected|error|invalid_state — the
+ * The OAuth callback lands back on /parametres/plugins/google-calendar?google=connected|error|invalid_state — the
  * param is toasted then cleaned from the URL (Qonto precedent on /parametres/paiements).
  *
  * Props: none.

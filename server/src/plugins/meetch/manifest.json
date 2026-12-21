@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "description": "Assurance annulation Meetch Premium, tarifée avec une marge de revente et souscrite une fois le séjour payé.",
   "icon": "umbrella",
+  "group": "payment-insurance",
   "surfaces": [
-    "Intégrations › Meetch",
     "La puce Meetch et ses actions sur la ligne d’assurance"
   ],
   "requires": [],

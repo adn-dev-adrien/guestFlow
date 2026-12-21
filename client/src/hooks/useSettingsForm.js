@@ -8,9 +8,11 @@
  * Params:
  *   groups:   string[]  — the payload groups the page edits (e.g. ['company', 'quote'])
  *   navigate: function  — react-router navigate, for the dirty-form guard
+ *   staysWithin?: string — a path prefix inside which moves keep the draft and never ask (useDirtyFormGuard)
  *
  * Returns:
  *   loading, loadError, saving, errors, updatedAtLabel, draft, saved
+ *   derived — what the server works out of the saved values (`GET /api/settings` › `derived`), read-only captions
  *   isDirty, guardDialogOpen, dismissGuard, confirmLeave  — from useDirtyFormGuard
  *   setField(group, key, value)  — edits the draft and clears the field's server error
  *   save({ afterSettings })      — PUT the changed fields; `afterSettings` runs extra writes (cards
@@ -45,7 +47,7 @@ const ERROR_KEYS = {
   company: {
     name: 'companyName', address: 'companyAddress', position: 'companyPosition', email: 'companyEmail', phone: 'companyPhone',
     siret: 'companySiret', tva: 'companyTva', iban: 'companyIban', bic: 'companyBic', bankName: 'companyBankName',
-    arrivalName: 'arrivalName', googlePlaceId: 'arrivalGooglePlaceId', guestContacts: 'guestContacts',
+    googlePlaceId: 'arrivalGooglePlaceId',
   },
   quote: { footerText: 'quoteFooterText', footerTextEn: 'quoteFooterTextEn', validityDays: 'quoteValidityDays' },
   booking: { horizonMonths: 'bookingHorizonMonths' },
@@ -92,7 +94,7 @@ function buildPayload(draft, saved, groups) {
   return payload;
 }
 
-export default function useSettingsForm({ groups, navigate }) {
+export default function useSettingsForm({ groups, navigate, staysWithin }) {
   const { showSuccess, showError } = useToast();
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -101,6 +103,7 @@ export default function useSettingsForm({ groups, navigate }) {
   const [saved, setSaved] = useState(() => pickGroups(null, groups));
   const [draft, setDraft] = useState(() => pickGroups(null, groups));
   const [updatedAtLabel, setUpdatedAtLabel] = useState(null);
+  const [derived, setDerived] = useState({});
   // Extra dirtiness reported by a card that saves through its own endpoint (Neat).
   const [externalDirty, setExternalDirty] = useState(false);
 
@@ -114,6 +117,7 @@ export default function useSettingsForm({ groups, navigate }) {
         setSaved(shaped);
         setDraft(shaped);
         setUpdatedAtLabel(data && data.updatedAtLabel);
+        setDerived((data && data.derived) || {});
       })
       .catch(() => { if (mounted) setLoadError(true); })
       .finally(() => { if (mounted) setLoading(false); });
@@ -124,6 +128,7 @@ export default function useSettingsForm({ groups, navigate }) {
     draft: { ...draft, externalDirty },
     saved: { ...saved, externalDirty: false },
     navigate,
+    staysWithin,
   });
 
   const setField = useCallback((group, key, value) => {
@@ -159,6 +164,7 @@ export default function useSettingsForm({ groups, navigate }) {
         setSaved(shaped);
         setDraft(shaped);
         setUpdatedAtLabel(updated && updated.updatedAtLabel);
+        setDerived((updated && updated.derived) || {});
       }
       if (afterSettings) await afterSettings();
       showSuccess('Paramètres enregistrés.');
@@ -187,7 +193,7 @@ export default function useSettingsForm({ groups, navigate }) {
   }, []);
 
   return {
-    loading, loadError, saving, errors, updatedAtLabel, draft, saved,
+    loading, loadError, saving, errors, updatedAtLabel, draft, saved, derived,
     isDirty: guard.isDirty,
     guardDialogOpen: guard.guardDialogOpen,
     dismissGuard: guard.dismissGuard,

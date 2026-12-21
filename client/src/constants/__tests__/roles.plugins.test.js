@@ -26,20 +26,6 @@ describe('plugin gate on routes', () => {
     expect(canSeeRoute(admin(['linen']), '/parametres/recettes')).toBe(false);
   });
 
-  test('Intégrations stays while any of its four plugins is active', () => {
-    expect(canSeeRoute(admin([]), '/settings/integrations')).toBe(false);
-    for (const id of ['google-calendar', 'neat', 'weather-alerts', 'gate-access']) {
-      expect(canSeeRoute(admin([id]), '/settings/integrations')).toBe(true);
-    }
-  });
-
-  test('Intégrations stays while any plugin that contributes a section to it is active, guest-app included', () => {
-    const contributors = PLUGIN_MODULES.filter((mod) => (mod.contributes?.['settings.integrations'] || []).length).map((mod) => mod.id);
-    expect(contributors).toContain('guest-app');
-    for (const id of contributors) expect(canSeeRoute(admin([id]), '/settings/integrations')).toBe(true);
-    expect(canSeeRoute(admin(['linen']), '/settings/integrations')).toBe(false);
-  });
-
   test('the accountant loses the accounting pages with the accounting export', () => {
     const accountant = { roles: ['accountant'], enabledPlugins: [] };
     expect(canSeeAnyRoute(accountant, ['/comptabilite', '/comptabilite/plateformes'])).toBe(false);

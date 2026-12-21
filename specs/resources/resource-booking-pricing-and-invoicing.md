@@ -98,6 +98,8 @@ Rules are numbered once and never renumbered (new rules go at the end).
    - a booking **without** `reservationId` (a guest with no lodging reservation) takes the plugin
      setting « TVA des ventes hors séjour » (`hourly-resources` plugin settings, default **20 %**,
      editable in Réglages › Intégrations › « Ressources à l'heure », A1);
+     _Amended 2026-12-19 (specs/settings/settings-fewer-fields.md rule 18)_: the setting is gone; the rate is the « Taux client extérieur »
+     of the `resources` class, 20 % while none is typed, and a database whose stored setting differs from 20 % keeps it until that rate is typed;
    - a booking linked to a stay keeps the instance's rate (single-vat-rate);
    - with VAT off for the instance (vat-optional-mode), `vat` is `null` and the summary says
      « TVA non applicable », whatever the setting.

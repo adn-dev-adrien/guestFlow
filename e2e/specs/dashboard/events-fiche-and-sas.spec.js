@@ -12,7 +12,7 @@ function isoDay(offset) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-// The suite shares one database: a stay left on today would show in other specs' « Emails à envoyer » queue and Planning.
+// The suite shares one database: a stay left on today would show in other specs' « E-mails à envoyer » queue and Planning.
 // Each test moves its stays to a far past once done (a move works even on a locked fiche, a delete would not).
 const seeded = [];
 test.afterEach(() => {

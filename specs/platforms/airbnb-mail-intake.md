@@ -105,8 +105,8 @@ add the phone and e-mail from Airbnb. When the mail cannot be applied, the fiche
    > (`plugins-phase-0-foundation.md` rule 10), and a database coming from v3.16.0 keeps the row it
    > already has. It ships a `manifest.json` (1.0.0, `sdk ^2.3.0`), declares its dashboard line with
    > `ctx.attention({ key: 'airbnb-intake' })` (« Mails Airbnb à vérifier », drawn by `AttentionCard`,
-   > `shell-and-home-day-first.md` rules 6, 9), and has its own « Airbnb » tab in Intégrations
-   > (`integrations-tab-per-plugin.md`). `sdk.mailbox` and the client `IntakeBanner` export make SDK
+   > `shell-and-home-day-first.md` rules 6, 9), and has its own « Airbnb » plugin page in Paramètres › Plugins
+   > (`plugins-list-detail.md`; amended 2026-12-19: the listings are typed in the property sheet). `sdk.mailbox` and the client `IntakeBanner` export make SDK
    > **2.3.0** (a new entry point is a minor bump); the reader keeps inte's fix that logs out even when
    > the INBOX lock is refused, and its injectable `ImapClient`.
 1. The plugin reads the mailbox GuestFlow sends from (`ctx.core.settings.mailbox()`, i.e.

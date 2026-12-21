@@ -22,6 +22,7 @@
  *                           (specs/emails/guest-email-texts-made-simple.md rules 1–5)
  */
 
+const { googleReviewUrlOf } = require('../../settings/utils/settingsDerived');
 const { emailAmount } = require('../../../shared/emailMoney');
 const { formatDateLong } = require('../../../shared/dateFr');
 const { isCleaningOption, normalizeOptionName } = require('../../pricing/utils/cleaningOption');
@@ -362,7 +363,7 @@ function buildStayContent({ reservation, client, property, options = [], facts =
   const routeAppParagraph = routeUrl ? trimEnd(say('routeAppParagraph', { stayAppRouteUrl: routeUrl })) : '';
 
   // --- J+1
-  const googleReviewUrl = safe(settings.googleReviewUrl).trim();
+  const googleReviewUrl = googleReviewUrlOf(settings);
   // Where the platform's guests leave a review, as the operator wrote it in Paramètres › Plateformes,
   // else the platform's display name (specs/platforms/platform-settings-relay-and-review.md rules 3-4).
   const platformName = platformReviewWhere(r.platform, L) || platformDisplay(r.platform);

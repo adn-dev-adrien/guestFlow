@@ -4,8 +4,9 @@
   "version": "1.4.17",
   "description": "Remplit les fiches Gîtes de France depuis le mail de réservation de la centrale.",
   "icon": "mail",
+  "group": "sales-channels",
   "surfaces": [
-    "Paramètres › Intégrations › Saisie Gîtes de France",
+    "Fiche du logement › Plateformes & iCal",
     "Le bandeau en haut de la fiche",
     "Une alerte du tableau de bord"
   ],

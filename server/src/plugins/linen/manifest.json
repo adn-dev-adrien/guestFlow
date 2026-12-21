@@ -4,6 +4,7 @@
   "version": "1.4.4",
   "description": "Stock de linge, tournées de blanchisserie, lits à préparer.",
   "icon": "laundry",
+  "group": "stay",
   "surfaces": [
     "Paramètres › Linge",
     "L’alerte de manque de linge",

@@ -16,7 +16,7 @@ afterEach(() => vi.restoreAllMocks());
 test('a transfer reconciled: « Facture de solde F-… jointe au virement du 14/12 dans Qonto. » and the three actions', () => {
   show({ ...base, attachment: { state: 'attached', creditLabel: '', transfer: true, parts: [{ part: 'immediate', settledLabel: '14/12', state: 'attached' }] } });
   expect(screen.getByText('Facture de solde F-2026-041 jointe au virement du 14/12 dans Qonto.')).toBeInTheDocument();
-  ['Voir la facture', 'Ouvrir dans Qonto', 'Envoyer par mail'].forEach((name) => expect(screen.getByRole('button', { name })).toBeInTheDocument());
+  ['Voir la facture', 'Ouvrir dans Qonto', 'Envoyer par e-mail'].forEach((name) => expect(screen.getByRole('button', { name })).toBeInTheDocument());
 });
 
 test('a transfer not reconciled yet: it will be joined as soon as it is, with no « Réessayer »', () => {

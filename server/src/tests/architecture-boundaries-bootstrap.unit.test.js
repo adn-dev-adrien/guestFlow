@@ -16,6 +16,9 @@ const Database = require('better-sqlite3');
 const { bootstrap, STEPS, OLDER_DATABASE_MESSAGE } = require('../db/bootstrap');
 const { RELEASE_MIGRATIONS } = require('../db/releaseFloor');
 const { LEGACY_COLUMNS } = require('../migrations/dropLegacySettingsColumns');
+const { DROPPED_COLUMNS, COLUMNS_DROPPED, SOLIOMAP_KEPT, WIFI_CLEARED } = require('../migrations/settingsFewerFieldsMigration');
+
+const SETTINGS_FEWER_FIELDS = [COLUMNS_DROPPED, SOLIOMAP_KEPT, WIFI_CLEARED];
 const { getAppVersion } = require('../domains/settings/utils/appVersion');
 
 const PRODUCTION = require('./fixtures/production-schema-v4.32.0.json');
@@ -103,7 +106,8 @@ test('a fresh database ends with the schema production holds at v4.32.0 and the 
   }
   assert.deepEqual(fresh.others.filter((o) => !prod.others.includes(o)), []);
   assert.ok(RELEASE_MIGRATIONS.every((name) => migrations.includes(name)));
-  assert.ok(migrations.every((name) => PRODUCTION.migrations.includes(name)), migrations.filter((name) => !PRODUCTION.migrations.includes(name)).join(', '));
+  const known = [...PRODUCTION.migrations, ...SETTINGS_FEWER_FIELDS];
+  assert.ok(migrations.every((name) => known.includes(name)), migrations.filter((name) => !known.includes(name)).join(', '));
   assert.ok(migrations.includes('schema_floor:4.2.0'));
 });
 
@@ -151,9 +155,12 @@ test('the production database of v4.32.0 runs the one drop of the legacy setting
   const legacy = new Set(LEGACY_COLUMNS.map(([column]) => column));
   delete before.tables.legacy_settings_seen;
   before.tables.app_settings = before.tables.app_settings.filter((c) => !legacy.has(c.split(':')[0]));
+  for (const [table, columns] of Object.entries(DROPPED_COLUMNS)) {
+    if (before.tables[table]) before.tables[table] = before.tables[table].filter((c) => !columns.includes(c.split(':')[0]));
+  }
   assert.deepEqual(after, before, 'only the legacy settings columns and their resync table are gone');
-  assert.deepEqual(migrationLines(lines), ['[migration:legacy-settings] 56 app_settings columns dropped']);
-  assert.deepEqual(dumped.migrations, [...PRODUCTION.migrations, 'legacy_settings_columns_dropped_v1', `schema_floor:${getAppVersion()}`].sort());
+  assert.deepEqual(migrationLines(lines), ['[migration:legacy-settings] 56 app_settings columns dropped', `[migration:settings-fewer-fields] ${Object.values(DROPPED_COLUMNS).flat().length} columns dropped`]);
+  assert.deepEqual(dumped.migrations, [...PRODUCTION.migrations, 'legacy_settings_columns_dropped_v1', ...SETTINGS_FEWER_FIELDS, `schema_floor:${getAppVersion()}`].sort());
   assert.deepEqual({ ...stay }, { finalPrice: 700, quoteOfferSnapshot: null });
 });
 

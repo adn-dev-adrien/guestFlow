@@ -13,7 +13,7 @@ const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 export const emptyResource = {
   name: '', quantity: '1', price: '0', priceType: 'per_stay', propertyIds: [], description: '',
   propertyPricing: {},
-  isComplex: false, slotDuration: 5, minimumUsageMinutes: 0, openTime: '08:00', closeTime: '22:00', openDays: ALL_DAYS, turnoverMinutes: 0,
+  isComplex: false, slotDuration: 60, minimumUsageMinutes: 60, openTime: '08:00', closeTime: '22:00', openDays: ALL_DAYS, turnoverMinutes: 0,
   showsPlanningCard: false, hourlyEveningStart: '',
   heatUpMinutes: 0, heatRetentionMinutes: 0, bookingNoticeHours: 0, bookingHorizonMonths: 3, sessionMaxPeople: '',
   equipmentArticleRef: '', equipmentIncludedExternal: '0',

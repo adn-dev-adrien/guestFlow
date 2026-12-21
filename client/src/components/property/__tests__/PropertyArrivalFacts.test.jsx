@@ -33,13 +33,13 @@ test('rule 35: the block has no save button of its own; a refused field shows it
   expect(screen.getByText('Adresse trop longue')).toBeInTheDocument();
 });
 
-test('rule 12: the property links to its texts on « Textes des emails »', () => {
+test('rule 12: the property links to its texts on « Textes des e-mails »', () => {
   renderBlock();
-  expect(screen.getByRole('link', { name: 'Textes des emails' })).toHaveAttribute('href', '/settings/emails/textes?propertyId=1#j2');
+  expect(screen.getByRole('link', { name: 'Textes des e-mails' })).toHaveAttribute('href', '/settings/emails/textes?propertyId=1#j2');
 });
 
-test('rule 25: a property without Wi-Fi is not asked for one', () => {
-  renderBlock({ hasWifi: false });
-  expect(screen.queryByLabelText('Réseau Wi-Fi')).toBeNull();
-  expect(screen.queryByText('Mot de passe Wi-Fi')).toBeNull();
+test('rule 16: the Wi-Fi fields are always there, no switch', () => {
+  renderBlock();
+  expect(screen.getByLabelText('Réseau Wi-Fi')).toBeInTheDocument();
+  expect(screen.getAllByText('Mot de passe Wi-Fi').length).toBeGreaterThan(0);
 });

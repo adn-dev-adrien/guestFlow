@@ -1,12 +1,12 @@
 /**
  * Google Calendar controller — OAuth connect flow, calendar selection, status, test and sync
- * (specs/google-calendar-oauth-rework.md §4.3).
+ * (specs/settings/google-calendar-oauth-rework.md §4.3).
  *
  * Thin: OAuth mechanics live in oauthClient.js, the sync engine in sync.js, token storage in
  * settings.js (plugin_settings). These handlers only
  * orchestrate the browser redirect dance + JSON endpoints:
  *   GET  /oauth/authorize  → 302 to Google consent (state stored in the session)
- *   GET  /oauth/callback   → exchange the code, store the refresh token, 302 back to /settings/integrations
+ *   GET  /oauth/callback   → exchange the code, store the refresh token, 302 back to /parametres/plugins/google-calendar
  *   POST /oauth/disconnect → best-effort revoke + clear connection
  *   GET  /calendars        → the user's writable calendars (picker)
  *   PUT  /calendar         → select the target calendar (validated against the list)
@@ -130,9 +130,9 @@ function buildController({
 
   async function oauthCallback(req, res) {
     const { code, state, error } = req.query;
-    // Land back on the Intégrations page, whose Google card reads ?google=… to show its message
-    // (specs/plugins-phase-1-sdk.md rule 19: `/settings` redirects to Établissement and drops the query).
-    const back = (result) => res.redirect(`/settings/integrations?google=${result}`);
+    // Land back on the plugin page, whose Google card reads ?google=… to show its message
+    // (specs/plugins/plugins-phase-1-sdk.md rule 19: `/settings` redirects to Établissement and drops the query).
+    const back = (result) => res.redirect(`/parametres/plugins/google-calendar?google=${result}`);
 
     if (error) return back('error');
     const expected = req.session.googleOAuthState;

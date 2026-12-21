@@ -40,7 +40,7 @@ export default function SystemSettingsPage() {
               helperText={form.errors.publicUrl
                 || (derivedUrl
                   ? `Par défaut : ${derivedUrl}.`
-                  : 'Adresse de cet espace, utilisée dans les liens des emails (ex. https://guestflow.example.com).')}
+                  : 'Adresse de cet espace, utilisée dans les liens des e-mails (ex. https://guestflow.example.com).')}
               fullWidth
               size="small"
             />

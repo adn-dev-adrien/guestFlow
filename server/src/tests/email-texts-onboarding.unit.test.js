@@ -18,17 +18,17 @@ function onboarding(db, row = { companyName: 'Les Prés', companyPhone: '06 12 3
 
 test('rule 21: the step is pre-filled from what is known, for every property', async () => {
   const { db } = setup();
-  db.prepare("INSERT INTO properties (id, name, nameArticle, hasWifi, sortOrder) VALUES (2, 'La Cabane', 'à la', 0, 1)").run();
+  db.prepare("INSERT INTO properties (id, name, nameArticle, sortOrder) VALUES (2, 'La Cabane', 'à la', 1)").run();
   const { controller } = onboarding(db, { companyName: 'Les Prés', companyPhone: '06 12 34 56 78', companyAddress: '12 chemin des Prés' });
   const res = await call(controller.get);
   const { emails } = res.body;
   assert.equal(emails.phone, '06 12 34 56 78');
   assert.equal(emails.senderName, 'Les Prés');
   assert.equal(emails.previewStableKey, 'arrival_reminder_1d');
-  assert.deepEqual(emails.properties.map((p) => [p.id, p.name, p.nameArticle, p.address, p.hasWifi]), [
-    [1, 'Le Gîte', 'au', '12 chemin des Prés', true],
+  assert.deepEqual(emails.properties.map((p) => [p.id, p.name, p.nameArticle, p.address]), [
+    [1, 'Le Gîte', 'au', '12 chemin des Prés'],
     // Rule 29 — an article nobody confirmed is not shown as chosen.
-    [2, 'La Cabane', null, '12 chemin des Prés', false],
+    [2, 'La Cabane', null, '12 chemin des Prés'],
   ]);
   // Rule 29 — a name holding its own article offers that one, contracted.
   assert.deepEqual(emails.properties[0].articles, [{ value: 'au', label: 'au Gîte' }]);

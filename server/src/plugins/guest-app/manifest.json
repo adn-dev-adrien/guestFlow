@@ -4,8 +4,8 @@
   "version": "1.27.3",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
+  "group": "stay",
   "surfaces": [
-    "Intégrations › Application clients",
     "La notification push « Commandes clients »",
     "La notification push « Arrivées et séances »",
     "La notification push « Client arrivé » et le bouton « Signaler mon arrivée » de l’application (arrivée du séjour, « Ma séance »)",

@@ -1,0 +1,1 @@
+- Les réglages de GuestFlow se trouvent maintenant dans Paramètres › Plugins › Réservation depuis le site : le texte d’aide de l’extension l’indique.

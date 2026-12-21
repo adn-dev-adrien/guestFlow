@@ -129,12 +129,14 @@ test('rule 1: an unmanaged space — the guard lets every route through (Solio, 
   assert.deepEqual(answers, [404, UNKNOWN]);
 });
 
-test('rule 5: on a managed space GET /api/plugins lists the live plugins as { id, name, icon, setup } and nothing else', () => {
+test('rule 5: on a managed space GET /api/plugins lists the live plugins with what the pages draw and nothing of the lifecycle', () => {
   const s = space({ installed: ['linen', ['sas', false]], managed: true });
   let out;
   s.controller.list({}, { json: (b) => { out = b; } });
   assert.deepEqual(out.map((p) => p.id), ['linen']);
-  assert.deepEqual(Object.keys(out[0]).sort(), ['icon', 'id', 'name', 'setup']);
+  assert.deepEqual(Object.keys(out[0]).sort(), [
+    'badge', 'description', 'group', 'groupLabel', 'groupOrder', 'icon', 'id', 'name', 'propertyLinks', 'settingsPath', 'setup', 'surfacePaths', 'surfaces',
+  ]);
   assert.equal(typeof out[0].setup.needed, 'boolean');
 });
 

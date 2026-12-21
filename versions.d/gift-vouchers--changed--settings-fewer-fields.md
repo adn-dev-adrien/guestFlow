@@ -1,0 +1,2 @@
+- Une nouvelle campagne de bons séjour démarre avec le taux de TVA des séjours en vigueur, plus avec 10 %.
+- Les libellés disent « e-mail ».

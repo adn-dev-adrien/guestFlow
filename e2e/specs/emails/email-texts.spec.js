@@ -2,7 +2,7 @@
 // specs/emails/guest-email-texts-made-simple.md §7 E2E — fill a property's arrival facts and see them in the
 // « Accès et arrivée » preview, export the texts then re-import them (one changed row, one refused
 // row), run a test send that lands in the dev mail catcher with its HTML part (rule 37), and open a
-// text from a sentence of the preview (rule 45), and reach the page from Emails › Modèles then go
+// text from a sentence of the preview (rule 45), and reach the page from E-mails › Modèles then go
 // back there (rules 53, 54, 57).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,12 +14,12 @@ import { OUTBOX } from '../../fixtures/accountSecurity.js';
 const isoOffset = (days) => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
 const COMPANY_EMAIL = 'textes-e2e@guestflow.test';
 
-test.describe('Textes des emails', () => {
+test.describe('Textes des e-mails', () => {
   let property;
   let previousEmail;
 
   // A stay far enough ahead that no sequence email of it is due: it must not reach the shared
-  // « Emails à envoyer » queue other specs read.
+  // « E-mails à envoyer » queue other specs read.
   test.beforeAll(async () => {
     property = await createProperty({ name: 'E2E Textes Gîte' });
     const client = await createClient({ firstName: 'Textes', lastName: 'Voyageur', email: 'textes@test.fr' });
@@ -60,7 +60,7 @@ test.describe('Textes des emails', () => {
 
     // « Texte | HTML »: the HTML part shows in a sandboxed frame.
     await page.getByRole('button', { name: 'HTML', exact: true }).click();
-    const frame = page.frameLocator('iframe[title="Email en HTML"]');
+    const frame = page.frameLocator('iframe[title="E-mail en HTML"]');
     await expect(frame.getByText('Bonjour Textes,')).toBeVisible();
     await page.getByRole('button', { name: 'Texte', exact: true }).click();
     await expect(preview).toContainText('Bonjour Textes,');
@@ -110,7 +110,7 @@ test.describe('Textes des emails', () => {
     expect(await preview.innerText()).not.toMatch(/[\uE000-\uE002]/);
   });
 
-  test('rules 53, 54, 57: a row of Emails › Modèles opens its section, « Retour » leads back to Emails', async ({ page }) => {
+  test('rules 53, 54, 57: a row of E-mails › Modèles opens its section, « Retour » leads back to Emails', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/emails');
     await page.getByRole('button', { name: 'Modifier les textes : Dates plus disponibles' }).click();

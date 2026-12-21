@@ -32,7 +32,7 @@ test('rule 48 reading: a web app whose host is GuestFlow’s own public host cla
     }).on('error', reject);
   });
   try {
-    for (const p of ['/', '/login', '/settings/integrations', '/studio']) {
+    for (const p of ['/', '/login', '/parametres/plugins', '/studio']) {
       // eslint-disable-next-line no-await-in-loop
       assert.equal(await get(p, 'admin.example.test:443'), `core ${p}`, p);
     }

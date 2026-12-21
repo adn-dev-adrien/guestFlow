@@ -31,7 +31,7 @@ beforeEach(() => {
 test('rule 21: resending row B after row A previews and sends B\'s template', async () => {
   const user = userEvent.setup();
   render(<MemoryRouter><DialogProvider><EmailHistoryPage /></DialogProvider></MemoryRouter>);
-  const resendOf = async (email) => within((await screen.findByText(email)).closest('tr') || (await screen.findByText(email)).closest('[class*=MuiCard]')).getAllByRole('button', { name: 'Renvoyer cet email' })[0];
+  const resendOf = async (email) => within((await screen.findByText(email)).closest('tr') || (await screen.findByText(email)).closest('[class*=MuiCard]')).getAllByRole('button', { name: 'Renvoyer cet e-mail' })[0];
   await user.click(await resendOf('a@s.com'));
   await screen.findByDisplayValue('Sujet 3');
   await user.click(screen.getByRole('button', { name: 'Annuler' }));

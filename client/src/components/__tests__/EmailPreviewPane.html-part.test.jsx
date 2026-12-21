@@ -11,17 +11,17 @@ test('rule 37: « Texte | HTML » switches between the two parts, the text first
   render(<EmailPreviewPane subject="À bientôt" body={'Bonjour Camille,'} html={HTML} />);
   expect(screen.getByRole('button', { name: 'Texte' })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByTestId('email-preview')).toHaveTextContent('Bonjour Camille,');
-  expect(screen.queryByTitle('Email en HTML')).toBeNull();
+  expect(screen.queryByTitle('E-mail en HTML')).toBeNull();
 
   fireEvent.click(screen.getByRole('button', { name: 'HTML' }));
-  const frame = screen.getByTitle('Email en HTML');
+  const frame = screen.getByTitle('E-mail en HTML');
   expect(frame.tagName).toBe('IFRAME');
   expect(frame.getAttribute('srcdoc')).toBe(HTML);
   expect(frame.getAttribute('sandbox')).toBe('');
   expect(screen.getByText('À bientôt')).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: 'Texte' }));
-  expect(screen.queryByTitle('Email en HTML')).toBeNull();
+  expect(screen.queryByTitle('E-mail en HTML')).toBeNull();
 });
 
 test('rule 37: without an HTML part there is no switch', () => {

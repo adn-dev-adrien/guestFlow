@@ -380,7 +380,7 @@ export function deriveFicheView(ctx) {
     ...(!isDevisMode && reservationId
       ? [{
           icon: <MailOutlineIcon />,
-          tooltip: form.clientId ? 'Envoyer un email' : 'Pas de client lié',
+          tooltip: form.clientId ? 'Envoyer un e-mail' : 'Pas de client lié',
           onClick: () => setEmailSendOpen(true),
           color: 'info',
           disabled: !form.clientId,

@@ -13,7 +13,7 @@ import LoginPage from '../LoginPage';
 
 function submit() {
   render(<MemoryRouter initialEntries={['/login']}><LoginPage /></MemoryRouter>);
-  fireEvent.change(screen.getByLabelText(/Email/), { target: { value: 'marie@x.fr' } });
+  fireEvent.change(screen.getByLabelText(/E-mail/), { target: { value: 'marie@x.fr' } });
   fireEvent.change(screen.getByLabelText(/Mot de passe/), { target: { value: 'correct horse battery' } });
   fireEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
 }

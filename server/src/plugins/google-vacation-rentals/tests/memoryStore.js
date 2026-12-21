@@ -13,6 +13,6 @@ function memoryStore(values = {}, defaults = {}) {
   };
 }
 
-const DEFAULTS = Object.freeze({ mode: 'simulation', horizonDays: '365', maxLos: '14', fullResendHour: '4', properties: '{}' });
+const DEFAULTS = Object.freeze({ mode: 'simulation', horizonDays: '365', maxLos: '14', properties: '{}' });
 
 module.exports = { memoryStore, DEFAULTS };

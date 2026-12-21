@@ -142,7 +142,7 @@ const CORE_SUMMARIES = {
     const n = Number(payload && payload.soonCount) || 0;
     return n > 0 ? {
       count: n,
-      title: 'Emails incomplets',
+      title: 'E-mails incomplets',
       detail: `${plural(n, 'point', 'points')} à compléter avant les prochaines arrivées`,
       severity: 'todo',
     } : null;
@@ -172,7 +172,7 @@ const CORE_SUMMARIES = {
     const noAddress = rows.filter((row) => !row.clientEmail).length;
     return {
       count: rows.length,
-      title: 'Emails à vérifier',
+      title: 'E-mails à vérifier',
       detail: [
         `${plural(rows.length, 'message', 'messages')} à envoyer`,
         noAddress ? `${plural(noAddress, 'client', 'clients')} sans adresse` : null,

@@ -115,18 +115,17 @@ function buildSolioDb() {
 
   db.prepare(`UPDATE app_settings SET companyName = 'Domaine Solio', companyPhone = '06 00 00 00 00',
     smtpFromName = 'Adrien et Sophie', googleReviewUrl = 'https://g.page/r/solio/review',
-    instagramUrl = 'https://www.instagram.com/domainesolio', poolSeasonStart = '06-15', poolSeasonEnd = '08-31'`).run();
+    instagramUrl = 'https://www.instagram.com/domainesolio'`).run();
   if (!db.prepare("SELECT 1 FROM platforms WHERE name = 'lodgify'").get()) insert(db, 'platforms', { name: 'lodgify' });
 
   insert(db, 'properties', {
     id: GRANJA, name: 'La Granja', nameArticle: 'à', maxGuests: 6, doubleBeds: 2, singleBeds: 2,
-    hasFilterCoffeeMaker: 1, hasWifi: 1, parkingDistanceMeters: 0, emailHook: 'Chaque matin, le soleil s\'y lève sur la vallée.',
-    // The season the upgrade copies from app_settings (specs/emails/guest-email-texts-made-simple.md rule 34).
+    parkingDistanceMeters: 0, emailHook: 'Chaque matin, le soleil s\'y lève sur la vallée.',
     poolSeasonStart: '06-15', poolSeasonEnd: '08-31',
   });
   insert(db, 'properties', {
     id: ESTIVA, name: 'L\'Estiva', nameArticle: 'à', maxGuests: 5, doubleBeds: 1, singleBeds: 3,
-    hasFilterCoffeeMaker: 0, hasWifi: 0, parkingDistanceMeters: 300,
+    parkingDistanceMeters: 300,
     poolSeasonStart: '06-15', poolSeasonEnd: '08-31',
   });
   insert(db, 'pricing_rules', { propertyId: GRANJA, pricePerNight: 319 });
@@ -175,6 +174,9 @@ function buildSolioDb() {
   // The upgrade: the fixture booted as a new database, Solio's is an existing one.
   db.prepare("DELETE FROM migrations WHERE name = 'productisation_v1'").run();
   require('./helpers/solioProductisation').runProductisationMigration(db, { env: {} });
+  // La Granja has a filter coffee machine: the sentence the upgrade wrote for it while the property carried that flag.
+  const { HOUSE_WITH_FILTER_COFFEE } = require('./helpers/solioProductisation');
+  db.prepare('INSERT INTO stay_texts (key, propertyId, fr, en) VALUES (?, ?, ?, ?)').run('house', GRANJA, HOUSE_WITH_FILTER_COFFEE.fr, HOUSE_WITH_FILTER_COFFEE.en);
   require('../domains/catalogue/utils/platformNameFormat').refreshDirectChannels(db);
   // specs/platforms/platform-settings-relay-and-review.md rule 6 — Solio's platforms carry the review wordings the
   // code used to know by name: the same upgrade, on the platforms its stays name.

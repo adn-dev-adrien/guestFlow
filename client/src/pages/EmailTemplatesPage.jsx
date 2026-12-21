@@ -41,7 +41,7 @@ const EMPTY_CLIENT = {
 };
 
 // A template's own mode is the only switch for automatic sending (specs/settings/settings-rationalization.md
-// rule 17b): « Automatique » leaves by itself at 08:00, « Manuel » waits in « Emails à envoyer ».
+// rule 17b): « Automatique » leaves by itself at 08:00, « Manuel » waits in « E-mails à envoyer ».
 // An event-triggered template (« quand le solde est payé en ligne ») is worded by the server's own sentence, never by « à 08:00, à sa date ».
 const fixedMoment = (when) => (when && when.event && when.sentence ? when.sentence : null);
 
@@ -84,7 +84,7 @@ export default function EmailTemplatesPage() {
       setPending(rows || []);
     } catch {
       setPending([]);
-      showError("Impossible de charger les emails à envoyer.");
+      showError("Impossible de charger les e-mails à envoyer.");
     }
   }, [showError]);
 
@@ -123,7 +123,7 @@ export default function EmailTemplatesPage() {
 
   const handleSaveFixClient = async () => {
     if (!fixClient || !isValidEmail(fixClient.email)) {
-      await alert({ title: 'Email invalide', message: 'Adresse email invalide.' });
+      await alert({ title: 'E-mail invalide', message: 'Adresse e-mail invalide.' });
       return;
     }
     const payload = {
@@ -142,8 +142,8 @@ export default function EmailTemplatesPage() {
 
   const handleAcknowledge = async (row) => {
     const ok = await confirm({
-      title: 'Ignorer cet email',
-      message: `Marquer comme géré l'email "${row.templateName}" pour ${row.clientFullName || 'ce client'} ? Il n'apparaîtra plus dans les emails à envoyer.`,
+      title: 'Ignorer cet e-mail',
+      message: `Marquer comme géré l'email "${row.templateName}" pour ${row.clientFullName || 'ce client'} ? Il n'apparaîtra plus dans les e-mails à envoyer.`,
       confirmLabel: 'Ignorer',
       confirmColor: 'warning',
     });
@@ -173,7 +173,7 @@ export default function EmailTemplatesPage() {
   };
 
   // A template change (subject/body/offset/mode/enabled) reshapes the manual queue and its rendered
-  // content → refresh both the library and the « Emails à envoyer » list.
+  // content → refresh both the library and the « E-mails à envoyer » list.
   const handleSaved = () => Promise.all([reload(), reloadPending()]);
 
   const handleDelete = async (row) => {
@@ -261,11 +261,11 @@ export default function EmailTemplatesPage() {
       {/* Canonical top bar (specs/design-system/ds-sweep-settings.md §3.1) — replaces the hand-rolled h4 header;
           « Nouveau modèle » moves up from the templates-card corner. */}
       <PageActionBar
-        title="Emails"
+        title="E-mails"
         actionsBefore={[
           { node: (
             <Button key="compose" startIcon={<AddIcon />} variant="contained" size="small" onClick={() => setComposeOpen(true)}>
-              Créer un email
+              Créer un e-mail
             </Button>
           ) },
           { node: (
@@ -285,9 +285,9 @@ export default function EmailTemplatesPage() {
       {pending.length > 0 && (
         <Card sx={{ mb: 3 }}>
           <Box sx={{ px: 2, pt: 2 }}>
-            <Typography variant="sectionHeader">Emails à envoyer</Typography>
+            <Typography variant="sectionHeader">E-mails à envoyer</Typography>
             <Typography variant="caption" color="text.secondary">
-              Modèles en mode manuel dont la date d'envoi est aujourd'hui ou dans les 7 derniers jours, et emails ajoutés manuellement.
+              Modèles en mode manuel dont la date d'envoi est aujourd'hui ou dans les 7 derniers jours, et e-mails ajoutés manuellement.
             </Typography>
           </Box>
           <EmailPendingList
@@ -331,7 +331,7 @@ export default function EmailTemplatesPage() {
             <Divider key="d" />,
             menu.row.shipped ? (
               <MenuItem key="del" disabled>
-                <ListItemText primary="Supprimer" secondary="Email livré : il se coupe seulement" />
+                <ListItemText primary="Supprimer" secondary="E-mail livré : il se coupe seulement" />
               </MenuItem>
             ) : (
               <MenuItem key="del" onClick={() => { const { row } = menu; setMenu(null); handleDelete(row); }} sx={{ color: 'error.main' }}>Supprimer</MenuItem>

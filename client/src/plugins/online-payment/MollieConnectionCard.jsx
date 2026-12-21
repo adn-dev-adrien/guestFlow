@@ -213,7 +213,7 @@ export default function MollieConnectionCard() {
 
         <Stack gap={2}>
           <MaskedTextField
-            label="Jeton d’accès (lecture seule)"
+            label="Clé secrète (lecture seule)"
             hasValue={stored.tokenSet}
             value={tokenDraft}
             onChange={setTokenDraft}

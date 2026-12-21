@@ -1,5 +1,5 @@
 /**
- * The guest app's install manifest (specs/guest-app.md rule 52), served by `GET /public/v1/guest/manifest.webmanifest`:
+ * The guest app's install manifest (specs/guest-app/guest-app.md rule 52), served by `GET /public/v1/guest/manifest.webmanifest`:
  * the app name is the studio's setting, the colours the §6.1 tokens (theme fir-green, paper ground). The icons are
  * the guest app's own files under `/icons/` on the guest host.
  */
@@ -8,11 +8,11 @@ const THEME = '#2E3B2A';
 const BACKGROUND = '#F5F0E6';
 
 function webManifest({ appName }) {
-  const name = String(appName || '').trim() || 'Mon séjour';
+  const name = String(appName || '').trim();
   return {
     id: '/',
     name,
-    short_name: name.length > 12 ? 'Mon séjour' : name,
+    short_name: name.slice(0, 12),
     description: 'Le livret, le portail, Soliomap et la boutique de votre séjour.',
     lang: 'fr',
     start_url: '/',

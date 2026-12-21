@@ -6,6 +6,7 @@
 
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
 const { bookingDayOf } = require('../../settings/utils/vatRegime');
+const { companyTvaOf, bankAccountHolderOf } = require('../../settings/utils/settingsDerived');
 const { vatByRateOf, vatByRateOfSingleRate } = require('../../pricing/utils/vatRecap');
 const { computeValidUntil } = require('../../pricing/utils/devisValidity');
 const fs = require("fs");
@@ -927,10 +928,11 @@ function renderDevisPdf(storedFull, storedSettings, storedQuote, logoBytes) {
     let bankY = bankTop;
     // Rule 48: the lines stay inside the frame, and one that wraps pushes the next one down.
     const BANK_TEXT_W = LEFT_COL_W - 22;
+    const bankHolder = bankAccountHolderOf(settings);
     doc.fontSize(10.5).fillColor(BRAND).font(SERIF).text(L.bankHeading, LEFT, bankY, { width: BANK_TEXT_W, align: 'left' });
     bankY += 17;
     doc.fontSize(9).fillColor(TEXT_DARK).font(F.regular);
-    if (settings.companyBankName) bankY = textLine(`${L.bankAccount}${settings.companyBankName}`, LEFT, bankY, BANK_TEXT_W, 13);
+    if (bankHolder) bankY = textLine(`${L.bankAccount}${bankHolder}`, LEFT, bankY, BANK_TEXT_W, 13);
     if (settings.companyBic) bankY = textLine(`${L.bankBic}${settings.companyBic}`, LEFT, bankY, BANK_TEXT_W, 13);
     if (settings.companyIban) bankY = textLine(`${L.bankIban}${settings.companyIban}`, LEFT, bankY, BANK_TEXT_W, 13);
 
@@ -1131,7 +1133,8 @@ function renderDevisPdf(storedFull, storedSettings, storedQuote, logoBytes) {
   // ── Per-page footer (company name + SIRET/TVA + page n/N) ─────────────────
   const legalParts = [];
   if (settings.companySiret) legalParts.push(`${L.siret}${settings.companySiret}`);
-  if (settings.companyTva) legalParts.push(`${L.vatNumber}${settings.companyTva}`);
+  const companyTva = companyTvaOf(settings, { notSubject });
+  if (companyTva) legalParts.push(`${L.vatNumber}${companyTva}`);
   const legalCenter = legalParts.join('   •   ');
 
   const range = doc.bufferedPageRange();

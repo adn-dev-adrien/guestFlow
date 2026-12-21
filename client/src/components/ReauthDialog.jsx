@@ -9,7 +9,7 @@
  * The code is sent as soon as its 6th digit arrives when the password is filled; « Vérification… » shows
  * while it is checked. A lock (`retryInSeconds` served with a REAUTH_LOCKED or LOCKED refusal) disables
  * the submit until it passes, counting down the served seconds. For an email-method account the field is
- * « Code reçu par email » and the switch link reads « Utiliser le code reçu par email » (as at login).
+ * « Code reçu par e-mail » and the switch link reads « Utiliser le code reçu par e-mail » (as at login).
  * Built on FormDialog (full screen on a phone). `onSendCode()` resolves `{ sentTo, resendInSeconds }`
  * and throws the API error (`retryInSeconds` on a too-early resend).
  *
@@ -133,8 +133,8 @@ export default function ReauthDialog({
               error={codeError}
               helperText={busy ? 'Vérification…' : (onSendCode && sent ? `Code envoyé à ${sent}.` : undefined)}
               readOnly={busy}
-              label={onSendCode ? 'Code reçu par email' : 'Code à 6 chiffres'}
-              primaryLinkLabel={onSendCode ? 'Utiliser le code reçu par email' : 'Utiliser le code de l’application'}
+              label={onSendCode ? 'Code reçu par e-mail' : 'Code à 6 chiffres'}
+              primaryLinkLabel={onSendCode ? 'Utiliser le code reçu par e-mail' : 'Utiliser le code de l’application'}
             />
             {onSendCode && (
               <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>

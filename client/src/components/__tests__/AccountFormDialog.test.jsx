@@ -34,7 +34,7 @@ function renderDialog(props = {}) {
 describe('AccountFormDialog', () => {
   test('create mode: email field is editable', () => {
     renderDialog({ mode: 'create' });
-    const email = screen.getByLabelText(/Email/);
+    const email = screen.getByLabelText(/E-mail/);
     expect(email).not.toBeDisabled();
   });
 
@@ -43,7 +43,7 @@ describe('AccountFormDialog', () => {
       mode: 'edit',
       initialValues: { firstName: 'A', lastName: 'B', email: 'a@b.c', companyName: '', notes: '', roles: ['accountant'] },
     });
-    const email = screen.getByLabelText(/Email/);
+    const email = screen.getByLabelText(/E-mail/);
     expect(email).toBeDisabled();
     expect(screen.getByText(/L'email n'est pas modifiable depuis ce formulaire/)).toBeInTheDocument();
   });
@@ -79,7 +79,7 @@ describe('AccountFormDialog', () => {
 
     await user.type(screen.getByLabelText(/Prénom/), '  Marie ');
     await user.type(screen.getByLabelText(/Nom/), 'Dupont ');
-    await user.type(screen.getByLabelText(/Email/), 'marie@example.com');
+    await user.type(screen.getByLabelText(/E-mail/), 'marie@example.com');
 
     // Open roles and pick Comptable.
     await user.click(screen.getByLabelText(/Rôles/));

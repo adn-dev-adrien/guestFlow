@@ -36,9 +36,9 @@ import Slot from '../../plugins/sdk/Slot';
 const COLOR_REFUSAL_MS = 6000;
 
 const TAX_OPTIONS = [
-  { value: 'platform', label: 'Plateforme → commune' },
-  { value: 'platform_reversed', label: 'Plateforme → établissement' },
-  { value: 'owner', label: "À l'arrivée" },
+  { value: 'platform', label: 'Reversée par la plateforme' },
+  { value: 'platform_reversed', label: 'Encaissée par la plateforme, reversée par vous' },
+  { value: 'owner', label: 'Encaissée à l’arrivée' },
 ];
 const EDITABLE = [
   'color', 'commissionPercent', 'takesDeposit', 'touristTaxCollection', 'payoutDueDays', 'countsAsDirect', 'forbidsGuestChores',
@@ -166,18 +166,25 @@ export default function PlatformsSettingsPage() {
     />
   );
   const depositCell = (p) => (p.takesDeposit === null ? '—' : (
-    <TextField
-      select
-      value={p.takesDeposit ? 1 : 0}
-      onChange={(e) => setField(p.id, 'takesDeposit', Number(e.target.value) === 1)}
-      size="small"
-      disabled={saving}
-      slotProps={{ htmlInput: { 'aria-label': `Acompte ${formatPlatformLabel(p.name)}` } }}
-      sx={{ minWidth: 84 }}
-    >
-      <MenuItem value={0}>Non</MenuItem>
-      <MenuItem value={1}>Oui</MenuItem>
-    </TextField>
+    <Box>
+      <TextField
+        select
+        value={p.takesDeposit ? 1 : 0}
+        onChange={(e) => setField(p.id, 'takesDeposit', Number(e.target.value) === 1)}
+        size="small"
+        disabled={saving}
+        slotProps={{ htmlInput: { 'aria-label': `Acompte ${formatPlatformLabel(p.name)}` } }}
+        sx={{ minWidth: 84 }}
+      >
+        <MenuItem value={0}>Non</MenuItem>
+        <MenuItem value={1}>Oui</MenuItem>
+      </TextField>
+      {p.depositRule && (
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, maxWidth: 200 }}>
+          {p.depositRule[p.takesDeposit ? 'on' : 'off']}
+        </Typography>
+      )}
+    </Box>
   ));
   // specs/plugins/plugins-phase-p-productisation.md rule 19 — always on, and locked, for `direct`.
   const directCell = (p) => (
@@ -322,8 +329,8 @@ export default function PlatformsSettingsPage() {
             <CardContent sx={{ pb: 0 }}>
               <Typography variant="sectionHeader" component="h2">E-mails aux voyageurs</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                Adresse relais : aucun mail après le séjour. Avis : la fin de « quelques mots sur … » dans le
-                mail du lendemain du départ ; vide, le nom de la plateforme.
+                Adresse relais : aucun e-mail après le séjour. Avis : la fin de « quelques mots sur … » dans
+                l’e-mail du lendemain du départ ; vide, le nom de la plateforme.
               </Typography>
             </CardContent>
             <TableContainer>

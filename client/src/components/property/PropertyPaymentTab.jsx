@@ -60,9 +60,7 @@ export default function PropertyPaymentTab({ form, errors = {}, updateField, onZ
               label="Demander un acompte"
             />
             <FieldNote flush>
-              {deposit
-                ? "Le séjour est payé en deux fois : un acompte à la réservation, le solde avant l'arrivée."
-                : 'Le séjour est payé en une fois, à la réservation.'}
+              {(limits.depositRule || {})[deposit ? 'on' : 'off']}
             </FieldNote>
             {deposit && (
               <Box sx={{ display: 'flex', gap: 2, mt: 2, flexDirection: { xs: 'column', sm: 'row' } }}>

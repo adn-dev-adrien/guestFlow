@@ -3,9 +3,6 @@
  * rules 28-30). Every function takes the database handle first, as the assistant's controller is built over an injected one.
  */
 const { PROPERTY_ORDER_SQL } = require('../../../shared/propertyOrderSql');
-const { FLAG_FACTS } = require('../utils/propertyFacts');
-
-const FLAG_FIELDS = new Set(FLAG_FACTS.map(([field]) => field));
 
 function listOrdered(database) {
   return database.prepare(`SELECT * FROM properties ${PROPERTY_ORDER_SQL}`).all();
@@ -34,11 +31,6 @@ function setNameArticleConfirmed(database, id, nameArticle) {
 
 function setCaution(database, id, amount) {
   database.prepare('UPDATE properties SET defaultCautionAmount = ? WHERE id = ?').run(amount, id);
-}
-
-function setFlagFact(database, id, field, value) {
-  if (!FLAG_FIELDS.has(field)) throw new Error(`ONBOARDING_UNKNOWN_FLAG_FACT: ${field}`);
-  database.prepare(`UPDATE properties SET ${field} = ? WHERE id = ?`).run(value, id);
 }
 
 function findPendingFacts(database, id) {
@@ -71,6 +63,6 @@ function setArticle(database, id, article, confirmed) {
 }
 
 module.exports = {
-  listOrdered, listIds, count, findById, findFirstRule, setNameArticleConfirmed, setCaution, setFlagFact,
+  listOrdered, listIds, count, findById, findFirstRule, setNameArticleConfirmed, setCaution,
   findPendingFacts, setPendingFacts, updateAssistantProperty, setRulePrice, setArticleState, findNameArticleConfirmed, setArticle,
 };

@@ -44,7 +44,7 @@ test('rule 12: the J-7 dialog links its hooks and sentences to the J-7 section',
   render(<MemoryRouter><EmailTemplatesPage /></MemoryRouter>);
   fireEvent.click(await screen.findByRole('button', { name: 'Plus d’actions : Préparation du séjour' }));
   fireEvent.click(screen.getByRole('menuitem', { name: 'Modifier le modèle' }));
-  const link = await screen.findByRole('link', { name: 'Accroche par logement et phrases : Textes des emails' });
+  const link = await screen.findByRole('link', { name: 'Accroche par logement et phrases : Textes des e-mails' });
   expect(link).toHaveAttribute('href', '/settings/emails/textes#j7');
   expect(screen.queryByText('Accroche par logement')).toBeNull();
 });
@@ -54,5 +54,5 @@ test('rules 12, 53: a template of the operator\'s own links to its own section',
   fireEvent.click(await screen.findByRole('button', { name: 'Plus d’actions : Bienvenue' }));
   fireEvent.click(screen.getByRole('menuitem', { name: 'Modifier le modèle' }));
   await screen.findByRole('heading', { name: 'Bienvenue' });
-  expect(screen.getByRole('link', { name: 'Phrases de cet email : Textes des emails' })).toHaveAttribute('href', '/settings/emails/textes#template-2');
+  expect(screen.getByRole('link', { name: 'Phrases de cet e-mail : Textes des e-mails' })).toHaveAttribute('href', '/settings/emails/textes#template-2');
 });

@@ -48,7 +48,7 @@ test('specs/emails/email-history-rolling-window.md rule 8: « déjà envoyé » 
   render(<EmailManualSendDialog open reservationId={5} defaultTemplateId={20} onClose={() => {}} />);
   await screen.findByDisplayValue('À samedi');
   await userEvent.setup().click(screen.getByRole('button', { name: /^Envoyer$/ }));
-  expect(await screen.findByText('Ce mail a déjà été envoyé le 18/10/2026 02:11. Le renvoyer quand même ?')).toBeInTheDocument();
+  expect(await screen.findByText('Cet e-mail a déjà été envoyé le 18/10/2026 02:11. Le renvoyer quand même ?')).toBeInTheDocument();
 });
 
 // specs/payments/payment-link-lifecycle.md rule 50 — a request e-mail sent from the dialog and refused 409 LINK_ALREADY_PAID has booked the payment: the dialog keeps the refusal on screen and asks

@@ -4,8 +4,8 @@
   "version": "1.3.3",
   "description": "Prévient le voyageur d’une alerte météo à l’arrivée.",
   "icon": "thunderstorm",
+  "group": "stay",
   "surfaces": [
-    "Intégrations › Météo",
     "L’étape météo du sas"
   ],
   "requires": [

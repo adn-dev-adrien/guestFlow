@@ -18,7 +18,7 @@ test('applied: says where the values come from, lists the lines added as is, can
     .mockResolvedValue({ intake: null });
   api.dismissGdfIntake.mockResolvedValue({ ok: true });
   render(<IntakeBanner reservationId={22308} />);
-  expect(await screen.findByText(/Rempli depuis le mail Gîtes de France du 14\/10 à 18:32/)).toBeInTheDocument();
+  expect(await screen.findByText(/Rempli depuis l’e-mail Gîtes de France du 14\/10 à 18:32/)).toBeInTheDocument();
   expect(screen.getByText(/« Panier petit-déjeuner » 24 €/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /close/i }));
   expect(api.dismissGdfIntake).toHaveBeenCalledWith(1);

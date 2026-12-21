@@ -80,5 +80,5 @@ test('rule 35: an empty property text reads « Texte commun utilisé » with the
 test('rule 35: on a phone the bar reads « Textes », its buttons on one row', async () => {
   renderAt(EmailTextsSettingsPage);
   expect(await screen.findByText('Textes')).toBeInTheDocument();
-  expect(screen.queryByText('Textes des emails', { selector: '.MuiTypography-pageTitle' })).toBeNull();
+  expect(screen.queryByText('Textes des e-mails', { selector: '.MuiTypography-pageTitle' })).toBeNull();
 });

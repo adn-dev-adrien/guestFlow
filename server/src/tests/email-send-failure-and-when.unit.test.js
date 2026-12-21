@@ -41,7 +41,7 @@ test('rule 15: each failure in French, with where to fix it', () => {
   assert.equal(sendFailureMessage({ message: 'Missing credentials for "PLAIN"', code: 'EAUTH' }), MESSAGES.auth);
   assert.equal(sendFailureMessage({ message: 'Invalid login: 535 5.7.8' }), MESSAGES.auth);
   assert.equal(sendFailureMessage({ message: 'getaddrinfo ENOTFOUND smtp.x', code: 'EDNS' }), MESSAGES.unreachable);
-  assert.equal(sendFailureMessage({ code: 'EMAIL_NOT_CONFIGURED' }), 'Envoi non configuré : Paramètres › Emails.');
+  assert.equal(sendFailureMessage({ code: 'EMAIL_NOT_CONFIGURED' }), 'Envoi non configuré : Paramètres › E-mails.');
   assert.equal(sendFailureMessage({ code: 'EENVELOPE', message: 'No recipients defined' }), MESSAGES.recipient);
   assert.equal(sendFailureMessage({ code: 'PLATFORM_MAIL_DAILY_LIMIT', message: 'Limite atteinte : 3 envois par jour.' }), 'Limite atteinte : 3 envois par jour.');
   assert.equal(sendFailureMessage(new Error('boom')), 'Envoi impossible : réessayer plus tard.');

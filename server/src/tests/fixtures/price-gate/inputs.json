@@ -12,8 +12,6 @@
     "quoteValidityDays": 15,
     "vatRate": 10,
     "fiscalYearEndMonth": 9,
-    "poolSeasonStart": "06-15",
-    "poolSeasonEnd": "08-31",
     "vatFranchiseThreshold": null,
     "vatFranchiseThresholdSetAt": null,
     "guestSequenceStartDate": "2026-09-20"
@@ -16155,8 +16153,6 @@
      "quoteValidityDays": 30,
      "vatRate": 10,
      "fiscalYearEndMonth": 12,
-     "poolSeasonStart": "",
-     "poolSeasonEnd": "",
      "vatFranchiseThreshold": null,
      "vatFranchiseThresholdSetAt": null,
      "guestSequenceStartDate": null

@@ -1,12 +1,12 @@
-// specs/settings/settings-rationalization.md rule 29 — the settings search finds « Textes des emails » by the
+// specs/settings/settings-rationalization.md rule 29 — the settings search finds « Textes des e-mails » by the
 // names the emails carry everywhere since guest-email-texts-made-simple, never by « J-2 ».
 import { SETTINGS_KEYWORDS } from '../settingsKeywords';
 import { EMAIL_DISPLAY_NAMES } from '../emailNames';
 import { matchSettingsRow, normalize } from '../../utils/settingsSearch';
 
-const textes = { label: 'Textes des emails', line: '', keywords: SETTINGS_KEYWORDS['/settings/emails/textes'] };
+const textes = { label: 'Textes des e-mails', line: '', keywords: SETTINGS_KEYWORDS['/settings/emails/textes'] };
 
-test('rule 29: every email name is a keyword of « Textes des emails »; the old codes are gone', () => {
+test('rule 29: every email name is a keyword of « Textes des e-mails »; the old codes are gone', () => {
   Object.values(EMAIL_DISPLAY_NAMES).forEach((name) => expect(textes.keywords).toContain(name));
   expect(textes.keywords).not.toContain('J-2');
   expect(textes.keywords).not.toContain('J-7');
@@ -18,7 +18,7 @@ test.each([
   ['merci', 'Merci et avis'],
   ['rappel de solde', 'Rappel de solde'],
   ['acompte', 'Demande d’acompte'],
-])('rule 29: « %s » finds « Textes des emails »', (query, keyword) => {
+])('rule 29: « %s » finds « Textes des e-mails »', (query, keyword) => {
   const hit = matchSettingsRow(textes, query);
   expect(hit).not.toBeNull();
   expect(hit.keyword).toBe(keyword);
@@ -27,7 +27,7 @@ test.each([
 // specs/settings/settings-rationalization.md rule 27 — the summary's search: every word must be found in the name, the state line or a keyword; accents, case and punctuation ignored; the keyword that matched is said.
 const logements = { label: 'Logements', line: '2 logements', keywords: ['Wi-Fi', 'Caution', 'Code de la boîte à clés'] };
 const compte = { label: 'Mon compte', line: 'Second code non activé', keywords: ['Mot de passe', '2FA'] };
-const emails = { label: 'Emails & notifications', line: 'Envoi non configuré', keywords: ['SMTP', 'Gmail'] };
+const emails = { label: 'E-mails & notifications', line: 'Envoi non configuré', keywords: ['SMTP', 'Gmail'] };
 const banque = { label: 'Établissement', line: 'Domaine Solio', keywords: ['IBAN', 'SIRET'] };
 
 test('rule 27: wifi, iban, smtp, 2fa find their page and say the word', () => {
@@ -52,7 +52,7 @@ test('rule 27: every word must match; an empty query matches all; nonsense match
 });
 
 test('rule 27: a hyphenated word stays one word — « j-2 » finds J-2, not every row with a 2', () => {
-  const j2 = { label: 'Textes des emails', line: '', keywords: ['J-2', 'J-7'] };
+  const j2 = { label: 'Textes des e-mails', line: '', keywords: ['J-2', 'J-7'] };
   expect(matchSettingsRow(j2, 'j-2')).toEqual({ keyword: 'J-2' });
   expect(matchSettingsRow(logements, 'j-2')).toBeNull();
 });

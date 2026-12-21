@@ -1,12 +1,12 @@
 /**
- * The plugin's settings (specs/google-vacation-rentals-feed.md §4.1), stored in plugin_settings. No
+ * The plugin's settings (specs/site/google-vacation-rentals-feed.md §4.1), stored in plugin_settings. No
  * secret: Google authenticates the partner by the source IP.
  *
  *   partnerId       the partner account Google opens after onboarding ('' until then)
  *   mode            'simulation' (default, nothing leaves the server) | 'envoi' (rules 15, 16)
  *   horizonDays     days ahead that are priced (default 365, rule 8)
  *   maxLos          longest stay priced, in nights (default 14, rule 4 — Q1)
- *   fullResendHour  local hour of the daily full re-send (default 4, rule 13)
+ *   (the local hour of the daily full re-send is `FULL_RESEND_HOUR`, no setting: specs/settings/settings-fewer-fields.md rule 21)
  *   properties      JSON { "<propertyId>": { enabled, hotelCode, slug } } (rule 3)
  */
 
@@ -15,12 +15,14 @@ const PARTNER_RE = /^[A-Za-z0-9_-]{2,64}$/;
 const HOTEL_CODE_RE = /^[a-z0-9-]{3,40}$/;
 const SLUG_RE = /^[a-z0-9-]+(\/[a-z0-9-]+)*$/;
 
-const DEFAULTS = Object.freeze({ mode: 'simulation', horizonDays: '365', maxLos: '14', fullResendHour: '4', properties: '{}' });
+const DEFAULTS = Object.freeze({ mode: 'simulation', horizonDays: '365', maxLos: '14', properties: '{}' });
+
+// Rule 13 — the daily full re-send leaves at 4 o'clock, local time.
+const FULL_RESEND_HOUR = 4;
 
 const INTEGER_BOUNDS = Object.freeze({
   horizonDays: [30, 500, 'Entre 30 et 500 jours.'],
   maxLos: [1, 30, 'Entre 1 et 30 nuits.'],
-  fullResendHour: [0, 23, 'Une heure entre 0 et 23.'],
 });
 
 /** « L'Estiva » → « l-estiva »: the default HotelCode and page slug of a property. */
@@ -111,7 +113,6 @@ function declared(store, { listProperties = null } = {}) {
     },
     { key: 'horizonDays', default: DEFAULTS.horizonDays, validate: integer('horizonDays') },
     { key: 'maxLos', default: DEFAULTS.maxLos, validate: integer('maxLos') },
-    { key: 'fullResendHour', default: DEFAULTS.fullResendHour, validate: integer('fullResendHour') },
     {
       key: 'properties',
       default: DEFAULTS.properties,
@@ -140,7 +141,6 @@ function createSettings({ store, listProperties }) {
     mode: () => (store.get('mode') === 'envoi' ? 'envoi' : 'simulation'),
     horizonDays: () => int('horizonDays'),
     maxLos: () => int('maxLos'),
-    fullResendHour: () => int('fullResendHour'),
     // Every core property with its effective settings: an unset code or slug reads as the slug of its name.
     properties() {
       const stored = config();
@@ -160,5 +160,5 @@ function createSettings({ store, listProperties }) {
 }
 
 module.exports = {
-  declared, createSettings, parsePropertiesSetting, validateProperties, slugify, MODES, HOTEL_CODE_RE,
+  declared, createSettings, FULL_RESEND_HOUR, parsePropertiesSetting, validateProperties, slugify, MODES, HOTEL_CODE_RE,
 };

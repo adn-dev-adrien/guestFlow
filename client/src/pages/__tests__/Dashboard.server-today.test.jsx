@@ -43,7 +43,7 @@ beforeEach(() => {
   // date-literal-ok: the day is the mocked server `today`, not the clock
   calendarApi.getPlanningToday.mockReset().mockResolvedValue(dayLists({ today: '2026-10-25' }));
   dashboardApi.getAttention.mockReset().mockResolvedValue({
-    pinned: [], total: 2, items: [{ key: 'email-readiness', severity: 'todo', count: 2, title: 'Emails incomplets', detail: '' }],
+    pinned: [], total: 2, items: [{ key: 'email-readiness', severity: 'todo', count: 2, title: 'E-mails incomplets', detail: '' }],
   });
   dashboardApi.getToday.mockReset().mockResolvedValue({ today: '2026-10-25' });
 });
@@ -68,14 +68,14 @@ test('specs/design-system/ds-sweep-planning.md rule 28: nothing loads before the
 
 test('specs/emails/guest-email-texts-made-simple.md rule 7: the email readiness alert is an admin read — not loaded for an accountant', async () => {
   const admin = renderPage();
-  expect(await screen.findByText('Emails incomplets')).toBeInTheDocument();
+  expect(await screen.findByText('E-mails incomplets')).toBeInTheDocument();
   admin.unmount();
   dashboardApi.getAttention.mockClear();
   mockAuth.user = { roles: ['accountant'] };
   renderPage();
   await waitFor(() => expect(calendarApi.getPlanningToday).toHaveBeenCalled());
   expect(dashboardApi.getAttention).not.toHaveBeenCalled();
-  expect(screen.queryByText('Emails incomplets')).not.toBeInTheDocument();
+  expect(screen.queryByText('E-mails incomplets')).not.toBeInTheDocument();
 });
 
 test('specs/planning/upcoming-reservations-cards.md rule 7: at 01:54 in Paris, when the server cannot answer, the home still loads on the browser\'s day', async () => {

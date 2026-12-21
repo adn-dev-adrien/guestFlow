@@ -5,7 +5,7 @@
  *   GET /api/email-readiness   { items: [{ id, check, label, section, propertyId, target, soon }], soonCount }
  *
  * `target` is where to fix it: `{ path, search?, hash? }` for the client router. `soon` is true when the item
- * concerns a stay starting within 14 days — the dashboard's « Emails incomplets » counts those.
+ * concerns a stay starting within 14 days — the dashboard's « E-mails incomplets » counts those.
  * Admin-only through the role guard.
  */
 
@@ -75,9 +75,6 @@ function buildController({ database, settingsModel }) {
     const addressNeeded = addressUsed && blank(settings.companyAddress);
     const accessNeeded = uses('accessParagraph', 'hasAccessParagraph');
     const cautionUsed = uses('cautionNotReceived', 'cautionAmount');
-    const cleaningUsed = uses('cleaningParagraph', 'hasCleaningParagraph');
-    const towelsUsed = uses('bagList', 'hasBagList', 'hasTowelsIncluded');
-    const linenUsed = uses('bedsParagraph', 'hasBedsParagraph');
     for (const p of properties) {
       const stay = stays[p.id] || { any: false, soon: false };
       const target = { path: `/properties/${p.id}` };
@@ -86,16 +83,8 @@ function buildController({ database, settingsModel }) {
         push({ id: `property.article:${p.id}`, check: 'article', label: `Article — ${p.name}`, propertyId: p.id, target, soon: stay.soon });
       }
       // Rule 27 — what the start assistant could not know, while a template would say it.
-      const pending = pendingFactsOf(p);
-      for (const [fact, label, needed] of [
-        ['caution', 'Caution', cautionUsed],
-        ['cleaning', 'Ménage compris ou non', cleaningUsed],
-        ['towels', 'Linge de toilette fourni ou non', towelsUsed],
-        ['linen', 'Linge de lit fourni ou non', linenUsed],
-      ]) {
-        if (pending.has(fact) && needed) {
-          push({ id: `property.${fact}:${p.id}`, check: 'fact', label: `${label} — ${p.name}`, section: fact === 'towels' || fact === 'linen' ? 'j7' : 'j2', propertyId: p.id, target: fact === 'caution' ? { path: `/properties/${p.id}`, search: 'tab=paiement' } : stayTab, soon: stay.soon });
-        }
+      if (pendingFactsOf(p).has('caution') && cautionUsed) {
+        push({ id: `property.caution:${p.id}`, check: 'fact', label: `Caution — ${p.name}`, section: 'j2', propertyId: p.id, target: { path: `/properties/${p.id}`, search: 'tab=paiement' }, soon: stay.soon });
       }
       if (!stay.any) continue;
       const f = facts.get(p.id) || {};

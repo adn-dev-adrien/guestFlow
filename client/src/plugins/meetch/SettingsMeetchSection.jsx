@@ -1,5 +1,5 @@
 /**
- * SettingsMeetchSection — « Assurance annulation (Meetch) » card
+ * SettingsMeetchSection — the Meetch card of the plugin page
  * (specs/plugins/meetch-cancellation-insurance.md §6.1).
  *
  * Fetches its own state from GET /api/meetch/settings; every figure it shows (Meetch's measured rate, the total
@@ -154,7 +154,6 @@ function SettingsMeetchSection({ onDirtyChange }, ref) {
         <Stack spacing={2}>
           <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, gap: 1 }}>
             <Box>
-              <Typography variant="sectionHeader">Assurance annulation (Meetch)</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                 Souscrit automatiquement la police Meetch Premium au premier paiement reçu d’une réservation assurée.
               </Typography>

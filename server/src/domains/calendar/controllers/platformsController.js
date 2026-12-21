@@ -5,6 +5,9 @@
  */
 
 const platformsModel = require('../models/platformsModel');
+const database = require('../../../database');
+const { isGeneralDepositOff } = require('../../settings/utils/directPaymentPolicy');
+const depositRule = require('../../settings/utils/depositRule');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { isOptionalText } = require('../../../shared/bodyText');
 const { parsePayoutDueDaysInput } = require('../../../shared/platformPayout');
@@ -87,9 +90,15 @@ const MAX_REVIEW_WHERE = 80;
 // rule 17): every per-platform commercial setting, in one list.
 // A platform that appeared since the boot (a reservation, an intake, an import) is registered first,
 // so it is on the page the moment it exists — not after a restart (specs/platforms/platforms-and-ical-rework.md rule 16).
+// specs/settings/settings-fewer-fields.md rule 9 — each row says whether its acompte applies.
+function settingsRows() {
+  const generalOff = isGeneralDepositOff(database);
+  return platformsModel.listSettings().map((row) => ({ ...row, depositRule: depositRule.platform({ generalOff }) }));
+}
+
 function listSettings(req, res) {
   platformsModel.rescan();
-  res.json({ platforms: platformsModel.listSettings(), limits: PLATFORM_LIMITS });
+  res.json({ platforms: settingsRows(), limits: PLATFORM_LIMITS });
 }
 
 /**
@@ -176,7 +185,7 @@ function saveSettings(req, res) {
   platformsModel.refreshDirectChannels();
   platformsModel.refreshChoreFreeChannels();
   platformsModel.refreshGuestContactChannels();
-  return res.json({ platforms: platformsModel.listSettings() });
+  return res.json({ platforms: settingsRows() });
 }
 
 module.exports = {

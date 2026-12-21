@@ -32,12 +32,15 @@ test('the past-loading progress bar shows at 390 px right under the page bar', a
     await expect(progress).toHaveCount(1, { timeout: 1000 });
   }).toPass({ timeout: 10_000 });
   await expect(progress).toBeVisible();
-  const box = await progress.boundingBox();
-  const bar = await pageBar.boundingBox();
-  // The progress starts right under the page bar's 1 px border, so both of its pixel rows show.
-  expect(box.y).toBeGreaterThanOrEqual(bar.y + bar.height - 0.5);
-  expect(box.y).toBeLessThanOrEqual(bar.y + bar.height + 2);
-  expect(box.height).toBe(2);
+  // The progress starts right under the page bar's 1 px border, so both of its pixel rows show. The bar's height
+  // is measured by the page: a bar still growing (its filters arriving) moves the progress one frame later.
+  await expect(async () => {
+    const box = await progress.boundingBox();
+    const bar = await pageBar.boundingBox();
+    expect(box.y).toBeGreaterThanOrEqual(bar.y + bar.height - 0.5);
+    expect(box.y).toBeLessThanOrEqual(bar.y + bar.height + 2);
+    expect(box.height).toBe(2);
+  }).toPass({ timeout: 5000 });
 
   release();
   await expect(progress).toHaveCount(0);

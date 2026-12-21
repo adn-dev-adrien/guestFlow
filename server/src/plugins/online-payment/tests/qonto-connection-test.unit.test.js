@@ -67,7 +67,7 @@ test('rule 9: a refused secret is reported as a credentials problem, with Qonto�
   assert.equal(result.state, 'credentials_rejected');
   assert.equal(result.code, 'invalid_client');
   assert.equal(result.detail, 'Client authentication failed');
-  assert.match(result.action, /Client secret/);
+  assert.match(result.action, /Clé secrète/);
 });
 
 test('rule 9: with no credentials the test says so instead of failing opaquely', async () => {

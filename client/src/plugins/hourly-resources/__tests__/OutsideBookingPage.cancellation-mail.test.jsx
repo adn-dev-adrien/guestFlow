@@ -1,4 +1,4 @@
-// specs/emails/stay-confirmation-calendar-invitation.md rules 10-11 — « Supprimer » on a session fiche: the « Prévenir le client par email » box is shown only when the server offers the notice,
+// specs/emails/stay-confirmation-calendar-invitation.md rules 10-11 — « Supprimer » on a session fiche: the « Prévenir le client par e-mail » box is shown only when the server offers the notice,
 // is unticked each time the dialog opens, sends `notifyClient` as ticked, and a mail that did not leave is told after the deletion.
 import React from 'react';
 import { vi } from 'vitest';
@@ -28,7 +28,7 @@ import OutsideBookingPage from '../OutsideBookingPage';
 const FROM = '/resource-planning?resource=3&week=2099-03-02';
 const url = `/passages/12?from=${encodeURIComponent(FROM)}`;
 const where = () => screen.getByTestId('where').textContent;
-const BOX = { name: 'Prévenir le client par email' };
+const BOX = { name: 'Prévenir le client par e-mail' };
 
 const ficheWith = (cancellationMail) => ({ fiche: { ...FICHE, booking: { ...FICHE.booking, cancellationMail } } });
 
@@ -97,11 +97,11 @@ test('rule 10 — the box is unticked again each time the dialog opens', async (
 
 test('rule 10 — a mail that did not leave is told: the deletion stands, the warning is shown', async () => {
   apiMock.getResourceBookingFiche.mockResolvedValue(ficheWith({ offered: true, to: 'claire.martin@example.test' }));
-  apiMock.deleteResourceBooking.mockResolvedValue({ ok: true, mail: { sent: false, warning: 'Séance supprimée, mais le mail n’est pas parti.' } });
+  apiMock.deleteResourceBooking.mockResolvedValue({ ok: true, mail: { sent: false, warning: 'Séance supprimée, mais l’e-mail n’est pas parti.' } });
   renderFiche(OutsideBookingPage, url);
   const dialog = await openDelete();
   fireEvent.click(within(dialog).getByRole('checkbox', BOX));
   confirmDelete(dialog);
-  expect(await screen.findByText('Séance supprimée, mais le mail n’est pas parti.')).toBeInTheDocument();
+  expect(await screen.findByText('Séance supprimée, mais l’e-mail n’est pas parti.')).toBeInTheDocument();
   await waitFor(() => expect(where()).toBe(FROM));
 });

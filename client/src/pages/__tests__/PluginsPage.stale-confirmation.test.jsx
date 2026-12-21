@@ -3,7 +3,7 @@
 import React from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import { vi } from 'vitest';
 import theme from '../../theme';
@@ -23,7 +23,7 @@ vi.mock('../../services/pluginsApi', () => ({
     refreshPlugins: vi.fn(),
   },
 }));
-vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getRuntimeVersion: vi.fn() } }));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getRuntimeVersion: vi.fn(), getSettings: vi.fn() } }));
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: vi.fn() }));
 
 import { pluginsApi } from '../../services/pluginsApi';
@@ -46,7 +46,8 @@ beforeEach(() => {
   BUNDLE_FAILURES.clear();
   api.getPluginsStatus.mockResolvedValue(STATUS);
   api.getRuntimeVersion.mockResolvedValue({ startedAt: 'boot-1' });
-  useAuth.mockReturnValue({ user: { roles: ['admin'], enabledPlugins: [] }, refresh: vi.fn().mockResolvedValue(undefined) });
+  useAuth.mockReturnValue({ user: { roles: ['admin'], enabledPlugins: [] , pluginsManageable: true }, refresh: vi.fn().mockResolvedValue(undefined) });
+  settingsApi.getSettings.mockResolvedValue({});
 });
 
 test('rule 22: a stale confirmation shows the refusal and reloads the list', async () => {
@@ -56,9 +57,9 @@ test('rule 22: a stale confirmation shows the refusal and reloads the list', asy
   })]);
   api.installPlugin.mockRejectedValue(new Error('La liste a changé : relire, puis confirmer à nouveau.'));
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={['/parametres/plugins/ajouter']}>
       <ThemeProvider theme={theme}>
-        <DialogProvider><PluginsPage onReload={vi.fn()} pollMs={5} /></DialogProvider>
+        <DialogProvider><Routes><Route path="/parametres/plugins/:pluginId?" element={<PluginsPage onReload={vi.fn()} pollMs={5} />} /></Routes></DialogProvider>
       </ThemeProvider>
     </MemoryRouter>,
   );

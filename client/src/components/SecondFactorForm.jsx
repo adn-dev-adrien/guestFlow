@@ -80,7 +80,7 @@ export default function SecondFactorForm({ step, onCancel }) {
           onChange={change}
           onComplete={verify}
           allowBackup
-          primaryLinkLabel={step.method === 'email' ? 'Utiliser le code reçu par email' : 'Utiliser le code de l’application'}
+          primaryLinkLabel={step.method === 'email' ? 'Utiliser le code reçu par e-mail' : 'Utiliser le code de l’application'}
           error={error}
           helperText={busy ? 'Vérification…' : info}
           autoFocus

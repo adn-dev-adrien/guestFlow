@@ -1,5 +1,5 @@
 // specs/payments/quote-full-or-installments.md rules 1-2 — « Règlement des séjours directs »: two switches with the one-line consequence of each
-// position, sending the two booleans; nothing is computed here.
+// position, sending the two booleans; nothing is computed here: the acompte lines are the server's (`derived.depositRule.general`, settings-fewer-fields rule 9).
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
@@ -7,11 +7,16 @@ import { vi } from 'vitest';
 import theme from '../../theme';
 import SettingsDirectPaymentSection from '../SettingsDirectPaymentSection';
 
+const DEPOSIT_RULE = {
+  on: 'L’acompte de chaque logement s’applique (réglé dans la fiche du logement).',
+  off: 'Aucun acompte : le séjour est réglé en une fois, dès que les dates sont prises.',
+};
+
 const renderSection = (values, props = {}) => {
   const onChange = vi.fn();
   render(
     <ThemeProvider theme={theme}>
-      <SettingsDirectPaymentSection values={values} onChange={onChange} {...props} />
+      <SettingsDirectPaymentSection values={values} onChange={onChange} depositRule={DEPOSIT_RULE} {...props} />
     </ThemeProvider>,
   );
   return onChange;

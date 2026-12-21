@@ -132,8 +132,8 @@ export default function ReservationCancelDialog({ open, row, busy, onClose, onCo
             />
           )}
           label={row.clientEmail
-            ? 'Prévenir le client par email'
-            : 'Prévenir le client par email (aucune adresse enregistrée)'}
+            ? 'Prévenir le client par e-mail'
+            : 'Prévenir le client par e-mail (aucune adresse enregistrée)'}
         />
       </Stack>
     </FormDialog>

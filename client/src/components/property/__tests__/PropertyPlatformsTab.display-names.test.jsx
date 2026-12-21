@@ -7,6 +7,7 @@ import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 import { setPlatformDisplayNames } from '../../../constants/platforms';
 
+vi.mock('../../../plugins/sdk/useSlot', () => ({ useSlot: () => [] }));
 vi.mock('../../IcalExportCard', () => ({ default: () => null }));
 vi.mock('../../DialogProvider', () => {
   const toast = { showSuccess: vi.fn(), showError: vi.fn() };

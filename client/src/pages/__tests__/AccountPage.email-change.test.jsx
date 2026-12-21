@@ -43,7 +43,7 @@ function renderPage() {
 test('rule 59: a changed email opens the confirmation and sends the password with the save', async () => {
   const user = userEvent.setup();
   renderPage();
-  const email = await screen.findByLabelText(/^Email/);
+  const email = await screen.findByLabelText(/^E-mail/);
   await user.clear(email);
   await user.type(email, 'marie@nouveau.fr');
   await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
@@ -60,7 +60,7 @@ test('rule 59: a wrong password stays in the dialog, under the field', async () 
   const user = userEvent.setup();
   renderPage();
   settingsApi.updateSelf.mockRejectedValue({ error: 'BAD_PASSWORD', message: 'Mot de passe incorrect.' });
-  const email = await screen.findByLabelText(/^Email/);
+  const email = await screen.findByLabelText(/^E-mail/);
   await user.clear(email);
   await user.type(email, 'marie@nouveau.fr');
   await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
@@ -85,7 +85,7 @@ test('rule 59: when the second-step status cannot be read, the failure is shown 
   const user = userEvent.setup();
   renderPage();
   settingsApi.getTwoFactorStatus.mockRejectedValue(new Error('down'));
-  const email = await screen.findByLabelText(/^Email/);
+  const email = await screen.findByLabelText(/^E-mail/);
   await user.clear(email);
   await user.type(email, 'marie@nouveau.fr');
   await user.click(screen.getByRole('button', { name: 'Enregistrer' }));

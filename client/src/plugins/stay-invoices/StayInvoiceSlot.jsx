@@ -1,7 +1,7 @@
 /**
  * StayInvoiceSlot — the Qonto invoice of a paid row of a direct stay's « Paiements » ledger (specs/accounting/stay-invoices.md rule 15). Contributed to `ledger.invoice` (prop `row`).
  * Every state is the server's (`row.invoice`: `state`, `number`, `kindLabel`, `error`, `attachment`, `creditNoteDue`, `mailable`, `path`); this renders it and forwards the clicks.
- * An issued invoice is the shared `InvoiceAttachmentBlock`: where the PDF was joined, then « Voir la facture », « Ouvrir dans Qonto » and « Envoyer par mail ».
+ * An issued invoice is the shared `InvoiceAttachmentBlock`: where the PDF was joined, then « Voir la facture », « Ouvrir dans Qonto » and « Envoyer par e-mail ».
  */
 import React, { useState } from 'react';
 import { Alert, Box, Button } from '@mui/material';

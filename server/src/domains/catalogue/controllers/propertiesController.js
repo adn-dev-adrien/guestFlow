@@ -6,6 +6,7 @@ const { isHistoryMessage } = require('../../clients/utils/deletionGuard');
 const { buildProgressivePreview } = require('../ports/pricing');
 const { ADMIN, RECEPTION, userHasRole } = require('../../settings/constants/roles');
 const { isGeneralDepositOff } = require('../../settings/utils/directPaymentPolicy');
+const depositRule = require('../../settings/utils/depositRule');
 const database = require('../../../database');
 const { toReceptionPropertyList, strictestMinNights } = require('../ports/reservations');
 const { validatePropertyInput, cleanPropertyText, seasonInputRefusal, progressivePreviewRefusal } = require('../utils/propertyValidation');
@@ -70,14 +71,17 @@ function getOne(req, res) {
 // (specs/settings/settings-input-guards.md rule 8).
 function limits(req, res) {
   // specs/payments/quote-full-or-installments.md rule 2 — a new logement has no payload of its own: the establishment's « Acompte » switch rides here, so its form hides the acompte block too.
-  res.json({ ...PROPERTY_LIMITS, generalDepositOff: isGeneralDepositOff(database) });
+  const generalDepositOff = isGeneralDepositOff(database);
+  res.json({ ...PROPERTY_LIMITS, generalDepositOff, depositRule: depositRule.property({ generalOff: generalDepositOff }) });
 }
 
 // GET /api/properties/article-labels?name= — the five articles as the guest emails write them
 // (« au Fournil »: the server contracts), so the property page shows what is sent
 // (specs/emails/guest-email-texts-made-simple.md rule 30, 2026-10-18).
+// `certain`: the name holds its own article, so the property page does not ask it (specs/settings/settings-fewer-fields.md rule 17).
 function articleLabels(req, res) {
-  res.json({ labels: propertyArticle.choices(String((req.query && req.query.name) || '').slice(0, 200)) });
+  const name = String((req.query && req.query.name) || '').slice(0, 200);
+  res.json({ labels: propertyArticle.choices(name), certain: propertyArticle.derive(name).certain });
 }
 
 // GET /api/properties/min-nights?arrival=YYYY-MM-DD&propertyIds=1,2 — the strictest minimum stay of those properties on that arrival

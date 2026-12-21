@@ -16,7 +16,7 @@ test('Default admin first-login flow: login shows the forced change screen, then
   const account = seedAccount('forced', { mustChangePassword: true });
 
   await page.goto('/login');
-  await page.getByLabel(/^Email/).fill(account.email);
+  await page.getByLabel(/^E-mail/).fill(account.email);
   await page.getByLabel(/^Mot de passe/).fill(account.password);
   await page.getByRole('button', { name: 'Se connecter' }).click();
 

@@ -101,12 +101,6 @@ function estateOf(stored) {
   return parsePosition(String(stored || '')) || { ...DEFAULT_ESTATE };
 }
 
-/** Setting check of `estatePosition`. → an error message or null. */
-function estateError(value) {
-  if (value === null || value === '') return null;
-  return parsePosition(String(value)) ? null : MESSAGES.position;
-}
-
 // --- Hours --------------------------------------------------------------------------------------------------
 
 /** Rule 13 — 7 arrays (Sunday first) of `[openMin, closeMin]`, ≤ 2 a day. → `{ error }` or `{ hours }` (null when no day has a range). */
@@ -496,7 +490,6 @@ module.exports = {
   WASTE_KINDS,
   choicesOf,
   distanceKm,
-  estateError,
   estateOf,
   guestPayload,
   hoursTable,

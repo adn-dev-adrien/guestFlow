@@ -43,7 +43,7 @@ are counted.
 | Remaining amount | **none**: the payment is whole (`TenderLines whole`, invoicing rule 44 — « no reste, no geste »); `recordPayment` validates tenders against `totalPrice` with `shortfall: null`, so a partial payment is refused | `bookingsModel.recordPayment` |
 | Money storage | on the booking row: `paymentTenders` JSON, `paidAt`, `paid`, `paidVatRate` (rate frozen at payment, rule 35) | `bookingsModel.recordPayment`, `frozenVatOf` |
 | Price | `breakdownOf` → `bookingPricing.priceBookingLines` (bands, property free minutes, `offeredMinutes`, VAT via the VAT component) | `bookingsModel.breakdownOf` |
-| VAT of an outside client | plugin setting `standaloneVatRate`, 20 % by default | `plugins/hourly-resources/settings.js` |
+| VAT of an outside client | the `resources` class's « Taux client extérieur » (the plugin setting `standaloneVatRate` is gone, amended 2026-12-19), 20 % by default | `plugins/hourly-resources/settings.js` |
 | Journal and card batch | the plugin lists one sale per paid booking through `ctx.standaloneSales` (single `vatRate`) | `bookingsModel.standaloneSales`, `utils/standaloneSales.js` |
 | Day window | strict Paris day (`todayInParis`), 409 `ARRIVAL_NOT_TODAY`; the stay SAS uses `D 00:00 → D+1 04:00` (`utils/sasEditWindow.js`) | `bookingsModel.recordArrival` |
 | Reception role | the arrival endpoint is **not** in the plugin's `ctx.reception` list: a reception-only user cannot run it | `plugins/hourly-resources/index.js` (`ctx.reception([...])`) |

@@ -1,5 +1,5 @@
-// specs/guest-app/guest-app-demo-mode.md rule 33 (amended 2026-12-09, studio-r2-2, decided by Adrien) — the app address is typed in one place only: Paramètres › Intégrations › « Application clients ».
-// The Studio shows it read-only with a link there, and every refusal that cannot build a link or a QR for lack of it names « Paramètres › Intégrations ».
+// specs/guest-app/guest-app-demo-mode.md rule 33 (amended 2026-12-09, studio-r2-2, decided by Adrien) — the app address is typed in one place only: Paramètres › Plugins › « Application clients ».
+// The Studio shows it read-only with a link there, and every refusal that cannot build a link or a QR for lack of it names « Paramètres › Plugins ».
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { requirePlugins } = require('../../sdk/testing');
@@ -8,19 +8,19 @@ if (!requirePlugins(['hourly-resources'])) return;
 const { MISSING, TO_FILL } = require('../appAddress');
 const { startStudio } = require('./studioFixtures');
 
-test('rule 33: the shared wording names Paramètres › Intégrations, never the Studio', () => {
-  assert.equal(MISSING, 'Il manque l’adresse de l’application (Paramètres › Intégrations).');
-  assert.equal(TO_FILL, 'Adresse de l’app clients à renseigner dans Paramètres › Intégrations.');
+test('rule 33: the shared wording names Paramètres › Plugins, never the Studio', () => {
+  assert.equal(MISSING, 'Il manque l’adresse de l’application (Paramètres › Plugins).');
+  assert.equal(TO_FILL, 'Adresse de l’app clients à renseigner dans Paramètres › Plugins.');
   assert.doesNotMatch(`${MISSING} ${TO_FILL}`, /Studio/);
 });
 
-test('rule 33: the Application screen shows the address read-only, with a link to Paramètres › Intégrations, and refuses to save it', async () => {
+test('rule 33: the Application screen shows the address read-only, with a link to Paramètres › Plugins, and refuses to save it', async () => {
   const studio = await startStudio();
   try {
     studio.settings.set('guestHost', 'sejour.example.test');
     const body = (await studio.screen('establishment', 'main', 'application')).body;
     const host = studio.fieldOf(body, 'guestHost');
-    assert.deepEqual([host.type, host.readOnly, host.value, host.link], ['readOnly', true, 'sejour.example.test', { label: 'Modifier dans Paramètres › Intégrations', to: '/settings/integrations?tab=guest-app' }]);
+    assert.deepEqual([host.type, host.readOnly, host.value, host.link], ['readOnly', true, 'sejour.example.test', { label: 'Modifier dans Paramètres › Plugins', to: '/parametres/plugins/guest-app' }]);
     const refused = await studio.put('establishment', 'main', 'application', { guestHost: 'autre.example.test' });
     assert.deepEqual([refused.status, refused.body.errors.guestHost], [422, 'Champ inconnu.']);
     assert.equal(studio.settings.get('guestHost'), 'sejour.example.test');

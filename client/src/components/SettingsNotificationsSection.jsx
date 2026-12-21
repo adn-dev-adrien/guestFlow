@@ -38,7 +38,7 @@ export default function SettingsNotificationsSection({
               Mes notifications
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Un email à chaque nouvelle réservation{websiteOn ? ' ou demande depuis le site' : ''}.
+              Un e-mail à chaque nouvelle réservation{websiteOn ? ' ou demande depuis le site' : ''}.
             </Typography>
           </Box>
 
@@ -50,7 +50,7 @@ export default function SettingsNotificationsSection({
                 disabled={disabled}
               />
             }
-            label="Activer les notifications par email"
+            label="Activer les notifications par e-mail"
             sx={{ alignSelf: 'flex-start' }}
           />
 
@@ -62,7 +62,7 @@ export default function SettingsNotificationsSection({
                 disabled={disabled || !values.enabled}
               />
             }
-            label="Email à chaque nouvelle réservation plateforme (iCal)"
+            label="E-mail à chaque nouvelle réservation plateforme (iCal)"
             sx={{ alignSelf: 'flex-start' }}
           />
 

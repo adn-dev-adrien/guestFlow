@@ -44,5 +44,5 @@ test('rule 25 — the hosting’s address is the empty field’s default', async
 test('rule 25 — without a hosting address the plain hint stays', async () => {
   api.getSettings.mockResolvedValue(payload({ publicUrl: '' }));
   render(<MemoryRouter><SystemSettingsPage /></MemoryRouter>);
-  expect(await screen.findByText(/Adresse de cet espace, utilisée dans les liens des emails/)).toBeInTheDocument();
+  expect(await screen.findByText(/Adresse de cet espace, utilisée dans les liens des e-mails/)).toBeInTheDocument();
 });

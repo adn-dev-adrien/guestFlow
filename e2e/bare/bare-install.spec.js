@@ -63,7 +63,7 @@ test('rules 28 + 30 — no core page shows a plugin, links to its page or calls 
     if (!['/parametres/options-ressources', '/options'].includes(path)) {
       expect(text.match(PLUGIN_WORDS), `${path} names a plugin`).toBeNull();
     }
-    for (const [href] of [...PLUGIN_PAGES, ['/settings/integrations']]) {
+    for (const [href] of PLUGIN_PAGES) {
       await expect(page.locator(`a[href="${href}"]`), `${path} links to ${href}`).toHaveCount(0);
     }
   }
@@ -80,23 +80,21 @@ test('a plugin page typed by hand says which plugin it needs', async ({ page }) 
     await expect(page.getByText(`Cette page dépend du plugin « ${name} », qui n’est pas activé.`), path).toBeVisible();
     await expect(page.getByRole('button', { name: 'Ouvrir Plugins' }).or(page.getByRole('link', { name: 'Ouvrir Plugins' }))).toBeVisible();
   }
-  // Intégrations only holds plugin sections (rule 17): no entry, and typed by hand it says so.
+  // The old Intégrations page is gone: typed by hand it redirects to the Plugins list (specs/plugins/plugins-list-detail.md rule 2).
   await page.goto('/settings');
   await expect(page.getByText('Établissement').first()).toBeVisible();
   await expect(page.getByText('Intégrations')).toHaveCount(0);
   await page.goto('/settings/integrations');
-  await expect(page.getByText('Cette page dépend de plugins qui ne sont pas activés.')).toBeVisible();
+  await expect(page).toHaveURL(/\/parametres\/plugins$/);
 });
 
 test('rule 28 — the Plugins page has nothing installed and every plugin available', async ({ page }) => {
   await page.goto('/parametres/plugins');
-  await expect(page.getByRole('tab', { name: 'Installés (0)' })).toBeVisible();
-  const available = page.getByRole('tab', { name: /^Disponibles \(\d+\)$/ });
-  await expect(available).toBeVisible();
-  const count = Number((await available.innerText()).match(/\d+/)[0]);
-  expect(count).toBeGreaterThanOrEqual(14);
-  await available.click();
-  await expect(page.getByRole('button', { name: /^Installer/ })).toHaveCount(count);
+  await expect(page.getByText('Aucun plugin installé').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Ajouter un plugin' }).first().click();
+  await expect(page).toHaveURL(/\/parametres\/plugins\/ajouter$/);
+  await expect(page.getByRole('button', { name: /^Installer/ }).first()).toBeVisible();
+  expect(await page.getByRole('button', { name: /^Installer/ }).count()).toBeGreaterThanOrEqual(14);
   await expect(page.getByRole('button', { name: /^(Désactiver|Désinstaller|Configurer)/ })).toHaveCount(0);
 });
 

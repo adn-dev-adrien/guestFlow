@@ -95,7 +95,7 @@ test('a new session: « Nouveau client » refuses an empty e-mail, accepts one, 
   await dialog.getByLabel(/^Nom/).fill(`Nouveau ${TAG}`);
   await dialog.getByLabel(/^Prénom/).fill('Client');
   await expect(dialog.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
-  await dialog.getByLabel(/^Email \*/).fill(`client.nouveau.${TAG}@example.test`);
+  await dialog.getByLabel(/^E-mail \*/).fill(`client.nouveau.${TAG}@example.test`);
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(dialog).toBeHidden();
 

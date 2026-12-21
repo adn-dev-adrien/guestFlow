@@ -49,10 +49,10 @@ beforeEach(() => {
 test('rule 24: four groups with their pages, the plugin pages only while live', async () => {
   draw();
   const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-  expect(titles).toEqual(['Établissement', 'Séjours', 'Paiements et emails', 'Compte et système']);
-  const pay = screen.getByRole('region', { name: 'Paiements et emails' });
+  expect(titles).toEqual(['Établissement', 'Séjours', 'Paiements et e-mails', 'Compte et système']);
+  const pay = screen.getByRole('region', { name: 'Paiements et e-mails' });
   expect(within(pay).getByRole('link', { name: /Paiements en ligne/ })).toBeInTheDocument();
-  expect(within(pay).getByRole('link', { name: /Textes des emails/ })).toBeInTheDocument();
+  expect(within(pay).getByRole('link', { name: /Textes des e-mails/ })).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: /Recettes tarifaires/ })).toBeNull();
   expect(screen.getByRole('link', { name: /Mon compte/ })).toBeInTheDocument();
 });
@@ -71,7 +71,7 @@ test('rule 27: « wifi » finds Logements and says why; « zzz » says nothing m
   expect(screen.getByRole('link', { name: /Logements/ })).toHaveTextContent('Contient : Wi-Fi');
   await userEvent.clear(search);
   await userEvent.type(search, 'smtp');
-  expect(screen.getByRole('link', { name: /Emails & notifications/ })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /E-mails & notifications/ })).toBeInTheDocument();
   await userEvent.clear(search);
   await userEvent.type(search, '2fa');
   expect(screen.getByRole('link', { name: /Mon compte/ })).toBeInTheDocument();

@@ -17,7 +17,7 @@ const { sendPaymentRequest, sendInstallmentRequest } = require('../domains/payme
 const { __test } = require('../domains/payments/controllers/paymentsController');
 const { cancel } = require('../domains/reservations/controllers/reservationCancellationController');
 
-const PAYMENT_MESSAGE = 'Version anglaise manquante pour ce modèle : la rédiger dans Emails › Modèles, ou passer la langue de la fiche en français.';
+const PAYMENT_MESSAGE = 'Version anglaise manquante pour ce modèle : la rédiger dans E-mails › Modèles, ou passer la langue de la fiche en français.';
 
 db.prepare("INSERT INTO properties (name) VALUES ('La Granja')").run();
 const propertyId = db.prepare('SELECT MAX(id) AS id FROM properties').get().id;

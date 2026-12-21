@@ -18,12 +18,12 @@ function renderAt(url) {
 
 test('login_hint fills the email and focuses the password', () => {
   renderAt('/login?login_hint=compta%40cabinet-dupont.fr');
-  expect(screen.getByLabelText(/Email/)).toHaveValue('compta@cabinet-dupont.fr');
+  expect(screen.getByLabelText(/E-mail/)).toHaveValue('compta@cabinet-dupont.fr');
   expect(document.activeElement).toBe(screen.getByLabelText(/Mot de passe/));
 });
 
 test('without a hint the email is empty and focused', () => {
   renderAt('/login');
-  expect(screen.getByLabelText(/Email/)).toHaveValue('');
-  expect(document.activeElement).toBe(screen.getByLabelText(/Email/));
+  expect(screen.getByLabelText(/E-mail/)).toHaveValue('');
+  expect(document.activeElement).toBe(screen.getByLabelText(/E-mail/));
 });

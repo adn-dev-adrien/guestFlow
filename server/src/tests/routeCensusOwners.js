@@ -12,6 +12,7 @@ const PLUGIN_ROUTES = {
     'POST /api/airbnb-intake/:intakeId/dismiss',
     'POST /api/airbnb-intake/run',
     'POST /api/airbnb-intake/test-mailbox',
+    'PUT /api/airbnb-intake/properties/:propertyId/identifier',
   ],
   'booking-intake': [
     'POST /api/booking-intake/:id/apply',
@@ -21,6 +22,7 @@ const PLUGIN_ROUTES = {
     'POST /api/booking-intake/secret',
     'POST /api/booking-intake/secret/regenerate',
     'POST /public/booking-intake/page',
+    'PUT /api/booking-intake/properties/:propertyId/identifier',
   ],
   'domain-privatization': [
     'POST /api/privatizations/placement',
@@ -38,6 +40,7 @@ const PLUGIN_ROUTES = {
     'POST /api/gdf-intake/:intakeId/dismiss',
     'POST /api/gdf-intake/run',
     'POST /api/gdf-intake/test-mailbox',
+    'PUT /api/gdf-intake/properties/:propertyId/identifier',
   ],
   'guest-app': [
     'DELETE /api/guest-app/places/:id',
@@ -111,6 +114,7 @@ const PLUGIN_ROUTES = {
   'google-vacation-rentals': [
     'POST /api/google-vacation-rentals/check',
     'POST /api/google-vacation-rentals/push',
+    'PUT /api/google-vacation-rentals/properties/:propertyId/identifier',
   ],
   'hourly-resources': [
     'DELETE /api/resource-bookings/:id',

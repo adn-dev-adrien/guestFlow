@@ -116,9 +116,9 @@ test('rule 56: the texts typed so far are handed to the page that previews them,
 
 test('rule 12: the link to the email’s section is shown, and left out where the dialog sits on that page', async () => {
   const { unmount } = renderDialog();
-  expect(await screen.findByRole('link', { name: 'Phrases de cet email : Textes des emails' })).toHaveAttribute('href', '/settings/emails/textes#template-2');
+  expect(await screen.findByRole('link', { name: 'Phrases de cet e-mail : Textes des e-mails' })).toHaveAttribute('href', '/settings/emails/textes#template-2');
   unmount();
   renderDialog({ textsLink: false });
   await screen.findByDisplayValue('Corps lu');
-  expect(screen.queryByRole('link', { name: /Textes des emails/ })).toBeNull();
+  expect(screen.queryByRole('link', { name: /Textes des e-mails/ })).toBeNull();
 });

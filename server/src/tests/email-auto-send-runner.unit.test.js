@@ -161,7 +161,7 @@ test('runner: EMAIL_NOT_CONFIGURED bubbles through with the right errorMessage m
 // ---------------------------------------------------------------------------------------------
 // No « auto » template — specs/settings/settings-rationalization.md rule 17b (the template's own mode is the
 // only switch). The pass must not merely refrain from sending: it must not render, not connect, not
-// log. What it leaves behind is what the operator will find in « Emails à envoyer ».
+// log. What it leaves behind is what the operator will find in « E-mails à envoyer ».
 // ---------------------------------------------------------------------------------------------
 
 test('no « auto » template: the pass does nothing at all', async () => {

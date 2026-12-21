@@ -1,4 +1,4 @@
-// specs/emails/guest-email-texts-made-simple.md rule 43 (amended 2026-12-10, loop 2 round 3, emails-d2) — on Emails › Modèles the badge says the MODE only, the « Quand » says the moment:
+// specs/emails/guest-email-texts-made-simple.md rule 43 (amended 2026-12-10, loop 2 round 3, emails-d2) — on E-mails › Modèles the badge says the MODE only, the « Quand » says the moment:
 // no row's badge label repeats the words of its own « Quand » (« À l’annulation » twice, « réservation en ligne » twice).
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');

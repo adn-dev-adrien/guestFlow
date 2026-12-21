@@ -28,9 +28,9 @@ const EMAILS = {
   phone: '06 12 34 56 78', senderName: 'Les Prés', previewStableKey: 'arrival_reminder_1d',
   properties: [
     { id: 1, name: 'Gîte des Prés', nameArticle: 'au', articles: [{ value: 'au', label: 'au Gîte des Prés' }, { value: 'à la', label: 'à la Gîte des Prés' }],
-      address: '', access: '', hasWifi: true, wifiName: '', hasWifiPassword: false },
+      address: '', access: '', wifiName: '', hasWifiPassword: false },
     { id: 2, name: 'La Cabane', nameArticle: 'à la', articles: [{ value: 'à la', label: 'à la Cabane' }],
-      address: '1 place du Village', access: '', hasWifi: false, wifiName: '', hasWifiPassword: false },
+      address: '1 place du Village', access: '', wifiName: '', hasWifiPassword: false },
   ],
 };
 
@@ -58,14 +58,15 @@ async function reachEmails() {
 
 test('rule 21: « Emails » is pre-filled and previews the J-2 of a sample stay with what is typed', async () => {
   await reachEmails();
-  expect(screen.getByRole('heading', { name: 'Emails' })).toBeInTheDocument();
-  expect(screen.getByLabelText('Téléphone')).toHaveValue('06 12 34 56 78');
+  expect(screen.getByRole('heading', { name: 'E-mails' })).toBeInTheDocument();
+  expect(screen.queryByLabelText('Téléphone')).toBeNull();
+  expect(screen.getByText(/06 12 34 56 78, saisi à l’étape « Entreprise »/)).toBeInTheDocument();
   expect(screen.getByLabelText('Nom d’expéditeur')).toHaveValue('Les Prés');
   expect(await screen.findByText('À vendredi, au Gîte des Prés')).toBeInTheDocument();
-  // Every property has its block; the company address is offered; no Wi-Fi asked where there is none.
+  // Every property has its block; the company address is offered; the Wi-Fi is asked everywhere, no switch.
   const cabane = within(screen.getByRole('region', { name: 'La Cabane' }));
   expect(cabane.getByLabelText('Adresse')).toHaveValue('1 place du Village');
-  expect(cabane.queryByLabelText('Wi-Fi')).toBeNull();
+  expect(cabane.getByLabelText('Wi-Fi')).toBeInTheDocument();
   const gite = within(screen.getByRole('region', { name: 'Gîte des Prés' }));
   fireEvent.click(gite.getByRole('radio', { name: 'à la Gîte des Prés' }));
   fireEvent.change(gite.getByLabelText('Adresse'), { target: { value: '12 chemin des Prés' } });
@@ -85,14 +86,14 @@ test('rule 21: « Emails » is pre-filled and previews the J-2 of a sample stay 
       expect.objectContaining({ id: 2, address: '1 place du Village' }),
     ],
   }));
-  expect(await screen.findByText('Emails à compléter (1)')).toBeInTheDocument();
+  expect(await screen.findByText('E-mails à compléter (1)')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Téléphone de l’entreprise' })).toBeInTheDocument();
 });
 
-test('rule 21: every field can be skipped', async () => {
+test('rule 21: every field can be skipped, the phone is never sent again (settings-fewer-fields rule 1)', async () => {
   await reachEmails();
-  fireEvent.change(screen.getByLabelText('Téléphone'), { target: { value: '' } });
+  fireEvent.change(screen.getByLabelText('Nom d’expéditeur'), { target: { value: '' } });
   next();
   expect(await screen.findByText('Étape 5 sur 5')).toBeInTheDocument();
-  expect(settingsApi.saveOnboardingEmails).toHaveBeenCalledWith(expect.objectContaining({ phone: '' }));
+  expect(settingsApi.saveOnboardingEmails).toHaveBeenCalledWith(expect.objectContaining({ senderName: '' }));
 });

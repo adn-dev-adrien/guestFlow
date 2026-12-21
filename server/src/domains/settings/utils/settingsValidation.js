@@ -52,13 +52,13 @@ function validateEmail(value) {
   const v = trimOrEmpty(value);
   if (v === '') return null;
   // Length first: nothing scans a string longer than an address can be.
-  if (v.length > MAX_EMAIL_LENGTH) return 'Email invalide.';
+  if (v.length > MAX_EMAIL_LENGTH) return 'E-mail invalide.';
   // Runs before the pattern check so a control character gets its own actionable message instead
-  // of a generic « Email invalide. » — `\s` in EMAIL_REGEX already rejects CR/LF, but NUL and DEL
+  // of a generic « E-mail invalide. » — `\s` in EMAIL_REGEX already rejects CR/LF, but NUL and DEL
   // slip through it.
   const headerError = validateHeaderSafeText(v);
   if (headerError) return headerError;
-  if (!isValidEmailAddress(v)) return 'Email invalide.';
+  if (!isValidEmailAddress(v)) return 'E-mail invalide.';
   return null;
 }
 

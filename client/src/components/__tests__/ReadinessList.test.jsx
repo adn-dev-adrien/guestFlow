@@ -44,12 +44,12 @@ test('rule 6: nothing when complete, or the done label when asked', () => {
   expect(screen.getByText('Emails prêts')).toBeInTheDocument();
 });
 
-test('rule 7: « Emails incomplets » on the dashboard only while a stay within 14 days is concerned', () => {
+test('rule 7: « E-mails incomplets » on the dashboard only while a stay within 14 days is concerned', () => {
   // The 14-day count is the server's (soonCount → the home's subject, specs/planning/shell-and-home-day-first.md
-  // rule 6); the card draws what it is given and leads to « Textes des emails ».
-  const attention = { key: 'email-readiness', severity: 'todo', count: 2, title: 'Emails incomplets', detail: '2 points à compléter avant les prochaines arrivées' };
+  // rule 6); the card draws what it is given and leads to « Textes des e-mails ».
+  const attention = { key: 'email-readiness', severity: 'todo', count: 2, title: 'E-mails incomplets', detail: '2 points à compléter avant les prochaines arrivées' };
   const { unmount } = render(<MemoryRouter><EmailReadinessAlert attention={attention} /></MemoryRouter>);
-  expect(screen.getByText('Emails incomplets')).toBeInTheDocument();
+  expect(screen.getByText('E-mails incomplets')).toBeInTheDocument();
   expect(screen.getByText('2 points à compléter avant les prochaines arrivées')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Compléter' }));
   expect(navigate).toHaveBeenCalledWith('/settings/emails/textes', { state: { from: '/' } });

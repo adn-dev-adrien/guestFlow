@@ -48,7 +48,7 @@ test('rule 12: a single « Connexion bancaire » card carries the credentials an
   renderCard();
   expect(screen.getByText('Connexion bancaire')).toBeInTheDocument();
   expect(screen.getByText('Connecté')).toBeInTheDocument();
-  expect(screen.getByLabelText('Client ID')).toHaveValue('guestflow-prod-8a21');
+  expect(screen.getByLabelText('Identifiant')).toHaveValue('guestflow-prod-8a21');
   expect(screen.getByText('Dernière vérification')).toBeInTheDocument();
   expect(screen.getByText('16/09/2026 09:14')).toBeInTheDocument();
 });
@@ -60,7 +60,7 @@ test('rule 12: the mode, the credentials line, the provider line and the hosts a
   expect(screen.queryByText(/thirdparty\.qonto\.com/)).not.toBeInTheDocument();
   expect(screen.queryByText('Mode')).not.toBeInTheDocument();
   expect(screen.queryByText('Identifiants')).not.toBeInTheDocument();
-  expect(screen.queryByText('Provider de liens')).not.toBeInTheDocument();
+  expect(screen.queryByText('Prestataire de liens')).not.toBeInTheDocument();
 });
 
 // Rule 6 — a secret typed into a form is a secret on a screen. It has no field here any more.
@@ -85,8 +85,8 @@ test('rule 12: the redirect URI is rendered before the credential fields', () =>
     />,
   );
   const text = container.textContent;
-  expect(text.indexOf('URL de redirection à déclarer chez Qonto')).toBeLessThan(text.indexOf('Client ID'));
-  expect(text.indexOf('Client ID')).toBeLessThan(text.indexOf('Dernière vérification'));
+  expect(text.indexOf('URL de redirection à déclarer chez Qonto')).toBeLessThan(text.indexOf('Clé secrète'));
+  expect(text.indexOf('Clé secrète')).toBeLessThan(text.indexOf('Dernière vérification'));
 });
 
 // Rule 13 — two actions, in that order, with those labels.
@@ -123,7 +123,7 @@ test('rule 13: « Connexion » stays unavailable while the credentials are missi
 // The card is controlled: every edit goes up to the page, which owns the draft the bar saves.
 test('rule 1: editing a field reports the change to the page instead of keeping it', () => {
   const { onChange } = renderCard();
-  fireEvent.change(screen.getByLabelText('Client ID'), { target: { value: 'guestflow-prod-8a22' } });
+  fireEvent.change(screen.getByLabelText('Identifiant'), { target: { value: 'guestflow-prod-8a22' } });
   expect(onChange).toHaveBeenCalledWith('clientId', 'guestflow-prod-8a22');
 });
 
@@ -134,13 +134,13 @@ test('the test result takes precedence over the stored health', () => {
       state: 'credentials_rejected',
       title: 'Identifiants refusés par Qonto',
       explanation: 'Le secret est refusé.',
-      action: 'Recopie le Client secret, puis relance le test.',
+      action: 'Recopie la Clé secrète, puis relance le test.',
       code: 'invalid_client',
     },
   });
   const alert = screen.getByRole('alert');
   expect(within(alert).getByText('Identifiants refusés par Qonto')).toBeInTheDocument();
-  expect(within(alert).getByText('Recopie le Client secret, puis relance le test.')).toBeInTheDocument();
+  expect(within(alert).getByText('Recopie la Clé secrète, puis relance le test.')).toBeInTheDocument();
   expect(screen.queryByText('Connexion opérationnelle')).not.toBeInTheDocument();
 });
 

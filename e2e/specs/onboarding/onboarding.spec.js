@@ -29,7 +29,7 @@ test('an admin goes through the five steps and lands on the dashboard', async ({
 
   // Step 1 — the server refuses an empty company; the suite's company is put back.
   const name = page.getByLabel(/Nom de l’entreprise/);
-  const email = page.getByLabel(/^Email/);
+  const email = page.getByLabel(/^E-mail/);
   const [savedName, savedEmail] = [await name.inputValue(), await email.inputValue()];
   await name.fill('');
   await email.fill('');

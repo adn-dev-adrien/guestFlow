@@ -17,7 +17,7 @@ test('applied: names the mail, asks for the phone and e-mail, links to Airbnb, c
   api.getAirbnbIntakeForReservation.mockResolvedValueOnce({ intake: BASE }).mockResolvedValue({ intake: null });
   api.dismissAirbnbIntake.mockResolvedValue({ ok: true });
   render(<IntakeBanner reservationId={22326} />);
-  expect(await screen.findByText(/Rempli depuis le mail Airbnb du 24\/10\. Téléphone et e-mail à reprendre sur Airbnb\./)).toBeInTheDocument();
+  expect(await screen.findByText(/Rempli depuis l’e-mail Airbnb du 24\/10\. Téléphone et e-mail à reprendre sur Airbnb\./)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Voir sur Airbnb' })).toHaveAttribute('href', BASE.airbnbUrl);
   await userEvent.click(screen.getByRole('button', { name: /close/i }));
   expect(api.dismissAirbnbIntake).toHaveBeenCalledWith(3);

@@ -83,10 +83,7 @@ screen or endpoint: the customer sees only the features themselves.
 
 ### 3.B What the customer no longer sees (operator-managed space)
 
-3. **No Plugins page.** The menu entry, its search words (« Plugin », « Extension », « Module »,
-   « Activer », « Désactiver ») and the route `/parametres/plugins` are absent: `/api/auth/me` carries
-   `pluginsManageable: false` and `/parametres/plugins` joins `ROUTE_CONDITIONS` (`constants/roles.js`),
-   so the address reads « Page introuvable » like any unknown one.
+3. **No way to add a plugin, nor to switch or uninstall one.** *(Amended 2026-12-19 by `specs/plugins/plugins-list-detail.md` rule 15: the customer keeps the Plugins list and the plugin pages, read-only — they show where a feature lives and how it is set up. Before: no Plugins page at all.)* The menu entry and its search words stay; `/api/auth/me` carries `pluginsManageable: false` and `/parametres/plugins/ajouter` alone joins `ROUTE_CONDITIONS` (`constants/roles.js`), so that address reads « Page introuvable »; the plugin pages draw no switch, no ⋯ menu, no update chip and no refusal text.
 4. **The lifecycle endpoints do not exist.** `GET /api/plugins/status`, `GET /api/plugins/page`,
    `POST /api/plugins/refresh`, `POST /api/plugins/update-all`, `POST /api/plugins/:id/install`,
    `…/update`, `…/rollback`, `…/activate`, `…/deactivate` and `DELETE /api/plugins/:id` answer
@@ -94,9 +91,7 @@ screen or endpoint: the customer sees only the features themselves.
    support session, so neither the route nor the reason is revealed. The guard runs before the
    controller (`middleware/requireSelfManagedPlugins.js`).
 5. **`GET /api/plugins` gives only what a feature needs.** On an operator-managed space it lists the
-   **live** plugins only, each as `{ id, name, icon, setup }` — no version, source, state, plan chip,
-   plan hint, offer, update, data lines or not-installed plugin. The Intégrations page keeps its tabs
-   and its « à configurer » dot (`integrations-tab-per-plugin.md` rules 4, 11) unchanged.
+   **live** plugins only, each as `{ id, name, icon, description, surfaces, surfacePaths, group, groupLabel, groupOrder, settingsPath, propertyLinks, badge, setup }` *(amended 2026-12-19, plugins-list-detail.md rule 15: the list and the plugin pages need the theme, the description, where it shows and the badge)* — still no version, source, state, plan chip, plan hint, offer, update, data lines or not-installed plugin.
 6. **A plugin's own settings stay with the customer.** `GET/PUT /api/plugins/:id/settings` and every
    settings page a live plugin brings (Intégrations tab, Linge, Paiements…) are unchanged: they
    configure a feature the customer uses, with the customer's own accounts and keys.

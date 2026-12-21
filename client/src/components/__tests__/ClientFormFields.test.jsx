@@ -48,7 +48,7 @@ test('dropping a mailto link on Email sends the raw payload and writes the clean
   clientsApi.parseClientContact.mockResolvedValue({ email: 'jean.dupont@example.com' });
   render(<Harness />);
 
-  const email = screen.getByLabelText('Email');
+  const email = screen.getByLabelText('E-mail');
   fireDrop(email, 'mailto:Jean.Dupont@Example.com?subject=Contact');
 
   await waitFor(() => expect(email).toHaveValue('jean.dupont@example.com'));
@@ -70,7 +70,7 @@ test('a dropped uri-list wins over the plain-text flavour', async () => {
   clientsApi.parseClientContact.mockResolvedValue({ email: 'a@b.fr' });
   render(<Harness />);
 
-  fireDrop(screen.getByLabelText('Email'), 'Jean Dupont', { uriList: '# comment\nmailto:a@b.fr\n' });
+  fireDrop(screen.getByLabelText('E-mail'), 'Jean Dupont', { uriList: '# comment\nmailto:a@b.fr\n' });
 
   await waitFor(() => expect(clientsApi.parseClientContact).toHaveBeenCalledWith({ email: 'mailto:a@b.fr' }));
 });
@@ -122,7 +122,7 @@ test('a failed parse leaves the field untouched and shows the error helper', asy
   clientsApi.parseClientContact.mockRejectedValue(new Error('offline'));
   render(<Harness initial={{ ...EMPTY_CLIENT, email: 'ancien@example.com' }} />);
 
-  const email = screen.getByLabelText('Email');
+  const email = screen.getByLabelText('E-mail');
   fireDrop(email, 'mailto:nouveau@example.com');
 
   await waitFor(() => expect(screen.getByText('Analyse impossible')).toBeInTheDocument());

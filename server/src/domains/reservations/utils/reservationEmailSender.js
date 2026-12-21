@@ -147,7 +147,7 @@ function buildConfirmationSender({ database, templatesModel, logModel, settingsM
  * A confirmed online payment is not an operator action — nobody read that email before it left. So:
  *   template « auto »   → send immediately;
  *   template « manual » → send nothing and queue the (template, reservation) pair, which puts the
- *                         confirmation in « Emails à envoyer » for the operator to review and send.
+ *                         confirmation in « E-mails à envoyer » for the operator to review and send.
  *
  * `queueModel.add` is idempotent (INSERT OR IGNORE), so the webhook and the poll cron racing on the
  * same payment propose it once. Never throws: an email must not break a payment flow.
@@ -186,7 +186,7 @@ function buildGatedConfirmationSender({
  * The gated sender of a stay's event e-mail that is not part of the guest sequence — « Solde reçu » after an online
  * balance (specs/payments/online-payment-notices.md rule 7), the confirmation of a devis converted by hand (rule 8
  * goes through `buildGatedConfirmationSender` instead). Same gate as the confirmation: sent at once when the template
- * is `auto`, otherwise proposed in « Emails à envoyer » (idempotent). Never throws.
+ * is `auto`, otherwise proposed in « E-mails à envoyer » (idempotent). Never throws.
  */
 function buildGatedStayMailSender({
   database, templatesModel, logModel, settingsModel, emailServiceFactory, queueModel, stableKey, onQueueError,

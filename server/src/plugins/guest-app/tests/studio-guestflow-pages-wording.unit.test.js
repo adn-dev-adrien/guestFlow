@@ -31,6 +31,6 @@ test('rule 15: the channel carries its own link — off → Paramètres › Plug
   const NOW = new Date('2026-12-09T10:00:00Z'); // date-literal-ok: the clock is handed in, never compared with today
   assert.deepEqual(channelView(null, NOW).link, { label: 'Paramètres › Plugins', to: '/parametres/plugins' });
   const house = (lastPollAt) => ({ channel: () => ({ lastPollAt, equipments: [] }) });
-  assert.deepEqual(channelView(house(null), NOW).link, { label: 'Paramètres › Intégrations', to: '/settings/integrations?tab=gate-access' });
+  assert.deepEqual(channelView(house(null), NOW).link, { label: 'Paramètres › Plugins', to: '/parametres/plugins/gate-access' });
   assert.equal(channelView(house('2026-12-09T09:59:00Z'), NOW).link, undefined); // date-literal-ok: one minute before the injected clock
 });

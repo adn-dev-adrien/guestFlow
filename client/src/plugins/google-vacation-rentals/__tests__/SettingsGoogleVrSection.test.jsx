@@ -28,7 +28,7 @@ vi.mock('../../sdk', async () => {
 
 import SettingsGoogleVrSection from '../SettingsGoogleVrSection';
 
-const SETTINGS = { partnerId: '', mode: 'simulation', horizonDays: '365', maxLos: '14', fullResendHour: '4', properties: '{"1":{"enabled":true,"hotelCode":"solio-la-granja"}}' };
+const SETTINGS = { partnerId: '', mode: 'simulation', horizonDays: '365', maxLos: '14', properties: '{"1":{"enabled":true,"hotelCode":"solio-la-granja"}}' };
 const PROPERTY = {
   id: 1, name: 'La Granja', enabled: true, hotelCode: 'solio-la-granja', slug: 'la-granja',
   landingUrl: 'https://domainesolio.com/la-granja/?checkin=(CHECKINDAY)', lastRunAt: '2027-03-01T04:12:00.000Z',

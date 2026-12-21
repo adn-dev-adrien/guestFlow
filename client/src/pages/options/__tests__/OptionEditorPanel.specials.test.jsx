@@ -110,7 +110,7 @@ test('« Visible du client »: on by default; off explains what the option stops
   const toggle = screen.getByRole('switch', { name: 'Visible du client' });
   expect(toggle).toBeChecked();
   await user.click(toggle);
-  expect(screen.getByText('Interne : absente de la fiche, des mails, du devis.')).toBeInTheDocument();
+  expect(screen.getByText('Interne : absente de la fiche, des e-mails, du devis.')).toBeInTheDocument();
   expect((await sent(user)).displayToClient).toBe(false);
 });
 

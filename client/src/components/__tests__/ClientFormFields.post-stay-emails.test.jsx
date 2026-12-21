@@ -27,7 +27,7 @@ test('the switch writes postStayEmailsDisabled as 0/1', async () => {
   const user = userEvent.setup();
   let latest;
   render(<Harness initial={CLIENT} onFormChange={(f) => { latest = f; }} />);
-  const toggle = screen.getByRole('switch', { name: 'Ne pas envoyer les mails après séjour' });
+  const toggle = screen.getByRole('switch', { name: 'Ne pas envoyer les e-mails après séjour' });
   expect(toggle).not.toBeChecked();
   await user.click(toggle);
   expect(latest.postStayEmailsDisabled).toBe(1);

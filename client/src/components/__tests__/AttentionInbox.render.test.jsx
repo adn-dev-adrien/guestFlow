@@ -38,7 +38,7 @@ vi.mock('../attentionSubjects', async () => {
 import AttentionInbox, { AttentionPinned, LegacyPluginAlerts } from '../AttentionInbox';
 
 const S = (key, severity, count, title) => ({ key, severity, count, title, detail: `détail ${key}` });
-const ITEMS = [S('ical-cancellation', 'todo', 1, 'Annulations iCal à valider'), S('email-pending', 'info', 2, 'Emails à vérifier'), S('unknown-subject', 'info', 1, 'Sujet inconnu')];
+const ITEMS = [S('ical-cancellation', 'todo', 1, 'Annulations iCal à valider'), S('email-pending', 'info', 2, 'E-mails à vérifier'), S('unknown-subject', 'info', 1, 'Sujet inconnu')];
 
 const wrap = (node) => render(<MemoryRouter><ThemeProvider theme={theme}>{node}</ThemeProvider></MemoryRouter>);
 
@@ -50,7 +50,7 @@ test('rules 5, 10: one row per subject in the server order, with the total besid
   const rows = within(box).getAllByRole('button');
   expect(rows.map((r) => r.textContent)).toEqual([
     expect.stringContaining('Annulations iCal à valider'),
-    expect.stringContaining('Emails à vérifier'),
+    expect.stringContaining('E-mails à vérifier'),
     expect.stringContaining('Sujet inconnu'),
   ]);
   expect(rows[1]).toHaveTextContent('2');

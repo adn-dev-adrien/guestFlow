@@ -114,7 +114,7 @@ export default function ClientFormFields({
         />
       </FormRow>
       <DroppableTextField
-        label={emailRequired ? 'Email *' : 'Email'}
+        label={emailRequired ? 'E-mail *' : 'E-mail'}
         type="email"
         value={form.email}
         onChange={(e) => setForm({ ...form, email: e.target.value })}
@@ -135,13 +135,13 @@ export default function ClientFormFields({
         error={phoneError || Boolean(parseFailed.phone)}
         helperText={parseFailed.phone ? PARSE_ERROR_HELPER : (phoneError ? 'Format téléphone invalide' : '')}
       />
-      {/* Langue des emails (specs/emails/email-client-language-and-fiche-polish.md): toutes les communications
+      {/* Langue des e-mails (specs/emails/email-client-language-and-fiche-polish.md): toutes les communications
           de ce client sont rédigées dans cette langue. */}
       <FormControl fullWidth>
-        <InputLabel>Langue des emails</InputLabel>
+        <InputLabel>Langue des e-mails</InputLabel>
         <Select
           value={form.emailLanguage === 'en' ? 'en' : 'fr'}
-          label="Langue des emails"
+          label="Langue des e-mails"
           onChange={(e) => setForm({ ...form, emailLanguage: e.target.value })}
         >
           <MenuItem value="fr">Français</MenuItem>
@@ -158,7 +158,7 @@ export default function ClientFormFields({
               onChange={(e) => setForm({ ...form, postStayEmailsDisabled: e.target.checked ? 1 : 0 })}
             />
           )}
-          label="Ne pas envoyer les mails après séjour"
+          label="Ne pas envoyer les e-mails après séjour"
           sx={{ minHeight: 44 }}
         />
         <FormHelperText sx={{ mt: 0 }}>Remerciement, bons cadeau et vœux ne lui seront pas envoyés.</FormHelperText>

@@ -1,6 +1,6 @@
 /**
- * SettingsGateAccessSection — « Accès portail (Sowel) », a self-contained card of Réglages →
- * Intégrations (specs/gate-access-sowel-connector.md §3.6 rule 29).
+ * SettingsGateAccessSection — the card of the plugin page (Paramètres › Plugins) for the Sowel connector
+ * (specs/guest-app/gate-access-sowel-connector.md §3.6 rule 29).
  *
  * It configures nothing: the keys live in Sowel, whose `guestflow` plugin reads guestFlow's list
  * every hour. What this card answers is whether that is happening — when Sowel last read the list
@@ -59,14 +59,13 @@ export default function SettingsGateAccessSection() {
     <Card variant="outlined" sx={{ bgcolor: 'background.paper', mb: 3 }}>
       <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 1.5, flexWrap: 'wrap', rowGap: 1 }}>
-          <Typography variant="sectionHeader">Accès portail (Sowel)</Typography>
           <StatusBadge status={badge.status} label={badge.label} />
         </Stack>
 
         <Stack spacing={0.25}>
           <SummaryItem label="Dernière lecture" value={formatDateTime(state.lastReadAt)} valuePlaceholder="jamais" />
           <SummaryItem label="Clés créées" value={String(state.keysCreated ?? 0)} />
-          {/* specs/guest-app-home-automation.md rule 15 — the same connector carries the « Domotique » readings. */}
+          {/* specs/guest-app/guest-app-home-automation.md rule 15 — the same connector carries the « Domotique » readings. */}
           {state.home && (state.home.lastReadingsAt || state.home.equipments) ? (
             <>
               <SummaryItem label="Domotique — dernières mesures" value={formatDateTime(state.home.lastReadingsAt)} valuePlaceholder="jamais" />

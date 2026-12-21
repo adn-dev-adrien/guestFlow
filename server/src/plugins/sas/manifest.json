@@ -4,6 +4,7 @@
   "version": "1.17.2",
   "description": "Le sas pas à pas de l’accueil et du départ.",
   "icon": "door",
+  "group": "stay",
   "surfaces": [
     "Le bouton sas des cartes du planning",
     "L’onglet « Facturables au SAS »",

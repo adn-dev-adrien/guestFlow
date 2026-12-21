@@ -274,7 +274,7 @@ test('rule 20: a voucher given away has no payment recap; a lodging voucher’s 
   assert.ok(text.includes('The attached PDF prints as it is.'));
 });
 
-test('rules 48, 49: « Télécharger » and « Renvoyer le mail » go to a voucher still usable — to the giver, or to a typed address, written in the history — and not to one used, expired or cancelled', async () => {
+test('rules 48, 49: « Télécharger » and « Renvoyer l’e-mail » go to a voucher still usable — to the giver, or to a typed address, written in the history — and not to one used, expired or cancelled', async () => {
   const server = await fx.serve(api);
   const call = (method, path, body) => server.call(method, `/api/gift-vouchers/${path}`, body);
   try {

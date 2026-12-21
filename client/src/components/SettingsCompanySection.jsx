@@ -14,6 +14,7 @@
  *   onUploadLogoDark / onDeleteLogoDark: the optional « Logo sur fond sombre » of the guest emails' night variant
  *                (specs/emails/guest-email-branding.md rule 4bis), same contract as the logo
  *   logoDarkVersion?: string — same as `logoVersion`, for the night logo
+ *   derived:     { companyTva, bankAccountHolder } — what the server works out of the saved values, shown as captions
  *   disabled:    boolean
  */
 import React from 'react';
@@ -32,6 +33,7 @@ export default function SettingsCompanySection({
   onUploadLogoDark,
   onDeleteLogoDark,
   logoDarkVersion = '',
+  derived = {},
   disabled = false,
 }) {
   const v = values || {};
@@ -103,10 +105,10 @@ export default function SettingsCompanySection({
 
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <HelpedTextField
-              label="Email de contact"
+              label="E-mail de contact"
               value={v.email || ''}
               onChange={set('email')}
-              helperText="Affiché sur les devis. Sert aussi d’adresse d’envoi des emails, sauf autre adresse choisie."
+              helperText="Affiché sur les devis. Sert aussi d’adresse d’envoi des e-mails, sauf autre adresse choisie."
               error={errors.companyEmail}
               disabled={disabled}
             />
@@ -132,7 +134,9 @@ export default function SettingsCompanySection({
               label="TVA intracommunautaire"
               value={v.tva || ''}
               onChange={set('tva')}
-              helperText="Format FRxx + 11 chiffres. Vide si l’entreprise n’est pas assujettie."
+              helperText={!v.tva && derived.companyTva
+                ? `${derived.companyTva}, calculée du SIRET. À remplir seulement pour un autre numéro.`
+                : 'Format FRxx + 11 chiffres. Laissé vide, le numéro est calculé du SIRET, sauf si l’entreprise n’est pas assujettie.'}
               error={errors.companyTva}
               disabled={disabled}
             />
@@ -145,9 +149,10 @@ export default function SettingsCompanySection({
 
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <TextField
-              label="Nom de la banque"
+              label="Titulaire du compte"
               value={v.bankName || ''}
               onChange={setEvt('bankName')}
+              helperText={v.bankName || !derived.bankAccountHolder ? undefined : `${derived.bankAccountHolder}, le nom de l’entreprise.`}
               fullWidth
               disabled={disabled}
             />

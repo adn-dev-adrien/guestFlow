@@ -74,11 +74,11 @@ const CORE_ROUTE_ROLES = Object.freeze({
   '/settings/plateformes':   [ADMIN],
   '/settings/tva-exercice':  [ADMIN],
   '/settings/emails':        [ADMIN],
-  '/settings/integrations':  [ADMIN],
   '/settings/systeme':       [ADMIN],
   '/settings/utilisateurs':  [ADMIN],
-  // specs/plugins/plugins-phase-0-foundation.md rule 21 — the Plugins page.
+  // specs/plugins/plugins-phase-0-foundation.md rule 21, plugins-list-detail.md rules 15, 19 — the Plugins page, and « Ajouter un plugin ».
   '/parametres/plugins':     [ADMIN],
+  '/parametres/plugins/ajouter': [ADMIN],
   // specs/hosting/hosting-h2-account-security.md rules 15, 17 — on a managed instance only (ROUTE_CONDITIONS).
   '/parametres/acces-support': [ADMIN],
   // Rule 6 — « Mon compte » (my information, my password) for every role.
@@ -95,8 +95,9 @@ export const ROUTE_ROLES = liveRecord(() => ({ ...CORE_ROUTE_ROLES, ...MODULE_RO
 // Routes that also need something of the instance, as the server says in `/auth/me`.
 const ROUTE_CONDITIONS = Object.freeze({
   '/parametres/acces-support': (user) => Boolean(user && user.supportAccessEnabled),
-  // specs/plugins/plugin-operator-provisioning.md rule 3 — the Plugins page exists only where the administrator manages the plugins.
-  '/parametres/plugins': (user) => Boolean(user && user.pluginsManageable),
+  // specs/plugins/plugin-operator-provisioning.md rule 3 (amended 2026-12-19) — « Ajouter un plugin » exists only where the administrator
+  // manages the plugins; the list and the plugin pages stay everywhere.
+  '/parametres/plugins/ajouter': (user) => Boolean(user && user.pluginsManageable),
 });
 
 export function canSeeRoute(user, path) {

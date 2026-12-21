@@ -34,7 +34,6 @@ test('rule 25: counts and states of the core pages', () => {
   assert.deepEqual(lines['/settings/emails'], { text: 'Envoi non configuré', tone: 'warning' });
   assert.deepEqual(lines['/settings/systeme'], { text: 'Version 3.10.0', tone: 'neutral' });
   assert.deepEqual(lines['/mon-compte'], { text: 'Validation en deux étapes non activée', tone: 'neutral' });
-  assert.equal(lines['/settings/integrations'], undefined, 'nothing to configure: no line');
   db.close();
 });
 
@@ -56,17 +55,17 @@ test('rule 25: the sender line follows the platform, the own server, or its abse
   db.close();
 });
 
-test('rule 25: plugins to configure show on Plugins, Intégrations and their own page', () => {
+test('rule 25: plugins to configure show on Plugins and on their own page', () => {
   const db = freshDb();
   const plugins = [
-    { id: 'neat', state: 'active', setup: { needed: true, path: '/settings/integrations?tab=neat' } },
+    { id: 'neat', state: 'active', setup: { needed: true, path: '/parametres/plugins/neat' } },
     { id: 'online-payment', state: 'active', setup: { needed: true, path: '/parametres/paiements' } },
     { id: 'linen', state: 'active', setup: { needed: false, path: '/parametres/stock-blanchisserie' } },
     { id: 'sas', state: 'inactive', setup: { needed: false, path: null } },
   ];
   const { lines } = buildSummary(deps(db, { plugins }), null);
   assert.deepEqual(lines['/parametres/plugins'], { text: '3 actifs · 2 à configurer', tone: 'warning' });
-  assert.deepEqual(lines['/settings/integrations'], { text: '1 à configurer', tone: 'warning' });
+  assert.equal(lines['/parametres/plugins/neat'], undefined, 'a plugin without a page of its own adds no line');
   assert.deepEqual(lines['/parametres/paiements'], { text: 'À configurer', tone: 'warning' });
   assert.equal(lines['/parametres/stock-blanchisserie'], undefined);
   db.close();

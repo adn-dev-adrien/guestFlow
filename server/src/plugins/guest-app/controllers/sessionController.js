@@ -52,8 +52,6 @@ async function wifiView(wifi) {
   return { network: wifi.network, password: wifi.password, ...(wifi.note ? { note: wifi.note } : {}), joinQr };
 }
 
-// The settings' own default (settings.js `appName`).
-const DEFAULT_APP_NAME = 'Domaine Solio';
 
 function buildSessionController({
   lodgings, sessions, stays, stayLinks, orders, guestSession, soliomapUrl, soliomapFeed, now, readGateUrl = gate.keyUrlOf, readGateStart = gate.keyStartOf,
@@ -282,7 +280,7 @@ function buildSessionController({
     const { tiles, gateState } = withGate(tilesFor(req.guest, lang, at), req.guest, lang);
     // §6.1 — the night register from sunset to sunrise at the estate, the same moment on every device.
     const base = {
-      mode, appName: String(appName() || '').trim() || DEFAULT_APP_NAME, lodging: lodgingView(lodging, req.guest.demo ? null : stay, lang), language: lang, isNight: isNight(at), tiles,
+      mode, appName: String(appName() || '').trim(), lodging: lodgingView(lodging, req.guest.demo ? null : stay, lang), language: lang, isNight: isNight(at), tiles,
     };
     // Demo mode rule 8 — only a demo session says so, and which lodgings and moments it can switch to.
     const demo = req.guest.demo ? { ...demoBlock(req.guest), ...(req.guest.ended ? { ended: true } : {}) } : {};

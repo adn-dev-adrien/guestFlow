@@ -31,7 +31,7 @@ test('409 ALREADY_SENT asks before resending, then resends with confirmResend', 
   await screen.findByDisplayValue('À samedi, à La Granja');
 
   await user.click(screen.getByRole('button', { name: /^Envoyer$/ }));
-  expect(await screen.findByText(/Ce mail a déjà été envoyé le/)).toBeInTheDocument();
+  expect(await screen.findByText(/Cet e-mail a déjà été envoyé le/)).toBeInTheDocument();
   expect(api.sendEmail).toHaveBeenCalledTimes(1);
   expect(api.sendEmail.mock.calls[0][0].confirmResend).toBe(false);
 
@@ -47,9 +47,9 @@ test('cancelling the confirmation sends nothing more', async () => {
   render(<EmailManualSendDialog open reservationId={5} defaultTemplateId={20} onClose={() => {}} />);
   await screen.findByDisplayValue('À samedi, à La Granja');
   await user.click(screen.getByRole('button', { name: /^Envoyer$/ }));
-  await screen.findByText(/Ce mail a déjà été envoyé le/);
+  await screen.findByText(/Cet e-mail a déjà été envoyé le/);
   // The confirmation opens over the send dialog: its « Annuler » is the last one rendered.
   await user.click(screen.getAllByRole('button', { name: 'Annuler' }).at(-1));
-  await waitFor(() => expect(screen.queryByText(/Ce mail a déjà été envoyé le/)).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByText(/Cet e-mail a déjà été envoyé le/)).not.toBeInTheDocument());
   expect(api.sendEmail).toHaveBeenCalledTimes(1);
 });

@@ -212,10 +212,6 @@ function hasData(db) {
   return any('properties') || any('reservations');
 }
 
-function columns(db, table) {
-  try { return db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name); } catch { return []; }
-}
-
 function writeTexts(db) {
   const exists = db.prepare('SELECT 1 FROM stay_texts WHERE key = ? AND propertyId = ?');
   const insert = db.prepare('INSERT INTO stay_texts (key, propertyId, fr, en) VALUES (?, ?, ?, ?)');
@@ -227,13 +223,6 @@ function writeTexts(db) {
     if (exists.get(key, 0)) continue;
     insert.run(key, 0, text.fr, text.en);
     written += 1;
-  }
-  if (columns(db, 'properties').includes('hasFilterCoffeeMaker')) {
-    for (const { id } of db.prepare('SELECT id FROM properties WHERE hasFilterCoffeeMaker = 1').all()) {
-      if (exists.get('house', id)) continue;
-      insert.run('house', id, HOUSE_WITH_FILTER_COFFEE.fr, HOUSE_WITH_FILTER_COFFEE.en);
-      written += 1;
-    }
   }
   return written;
 }

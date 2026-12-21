@@ -1,5 +1,5 @@
 // specs/emails/guest-email-texts-made-simple.md rule 44 (UI/UX review 2026-10-18, decision 12) — one name per
-// email, everywhere, and Emails › Modèles in the order of the stay; a shipped email is switched off,
+// email, everywhere, and E-mails › Modèles in the order of the stay; a shipped email is switched off,
 // never deleted.
 
 const test = require('node:test');
@@ -62,7 +62,7 @@ test('rule 44: a shipped email cannot be deleted; the operator’s own can', asy
   const controller = buildController(model, { read: () => ({}) });
   const refused = await call(controller.remove, { params: { id: templateId('arrival_reminder_1d') } });
   assert.equal(refused.status, 409);
-  assert.equal(refused.body.message, 'Email livré : il se coupe, il ne se supprime pas.');
+  assert.equal(refused.body.message, 'E-mail livré : il se coupe, il ne se supprime pas.');
   const own = model.insert({ name: 'Promo', subject: 'S', body: 'B', dayOffset: 0, sendMode: 'manual' });
   const removed = await call(controller.remove, { params: { id: own.id } });
   assert.equal(removed.status, 200);

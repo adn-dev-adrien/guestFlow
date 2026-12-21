@@ -44,7 +44,7 @@ export const emailsApi = {
   deleteEmailMention: (id) => request(`/email-mentions/${id}`, { method: 'DELETE' }),
   reorderEmailMentions: (ids) => request('/email-mentions/order', { method: 'PUT', body: { ids } }),
   saveConfirmationOrder: (items) => request('/email-mentions/confirmation-order', { method: 'PUT', body: { items } }),
-  // specs/emails/guest-email-texts-made-simple.md — « Textes des emails », one page, one file.
+  // specs/emails/guest-email-texts-made-simple.md — « Textes des e-mails », one page, one file.
   getEmailTexts: (propertyId) => request(`/email-texts${propertyId ? `?propertyId=${encodeURIComponent(propertyId)}` : ''}`),
   saveEmailTexts: (changes) => request('/email-texts', { method: 'PUT', body: { changes } }),
   confirmEmailText: (key) => request('/email-texts/confirm', { method: 'POST', body: { key } }),

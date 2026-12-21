@@ -29,7 +29,7 @@ import { dayLists } from './dashboardFixtures';
 
 const ATTENTION = {
   pinned: [{ key: 'payment-deadlines', severity: 'urgent', count: 2, title: 'Échéances de paiement', detail: '2 en retard' }],
-  items: [{ key: 'email-pending', severity: 'info', count: 3, title: 'Emails à vérifier', detail: '3 messages à envoyer' }],
+  items: [{ key: 'email-pending', severity: 'info', count: 3, title: 'E-mails à vérifier', detail: '3 messages à envoyer' }],
   total: 3,
 };
 

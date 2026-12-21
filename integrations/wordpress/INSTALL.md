@@ -28,7 +28,7 @@ exposed to the page. All pricing/availability/validation logic stays in GuestFlo
      inactif dans GuestFlow. »* in both cases.
    - **HTTP 000 / connection error over `http://`** → the server is HTTPS-only (see §4 SSL). Use `https://`.
 
-2. The **URL and the key**, shown in GuestFlow under **Paramètres › Intégrations › Site internet**
+2. The **URL and the key**, shown in GuestFlow under **Paramètres › Plugins › Réservation depuis le site**
    (admin only): « URL de l'API GuestFlow » and « Clé d'API », each with « Copier ». The key is
    created when the « Réservation depuis le site » plugin is installed; uninstalling the plugin never
    rotates it. « Régénérer la clé » replaces it at once — the site stops answering until the new key
@@ -117,7 +117,7 @@ block sidebar (or rely on the default property).
 | Symptom (Test de connexion / blocks) | Cause | Fix |
 |---|---|---|
 | *Clé ou URL d'API non configurée* | URL or key empty | Fill both in Réglages → GuestFlow. |
-| *Échec d'authentification : clé invalide* (401) | Wrong key, or regenerated in GuestFlow | Re-copy it from Paramètres › Intégrations › Site internet. |
+| *Échec d'authentification : clé invalide* (401) | Wrong key, or regenerated in GuestFlow | Re-copy it from Paramètres › Plugins › Réservation depuis le site. |
 | *Module « Réservation depuis le site » inactif dans GuestFlow.* | Plugin off or not installed | Paramètres › Plugins in GuestFlow (§0.1). The blocks show *« Réservation temporairement indisponible. »* meanwhile. |
 | *Réservation en ligne fermée pour le moment.* (in the booking block) | No CGV published while GuestFlow requires them | Publish the CGV in Paramètres › Conditions générales, or lift the requirement there. |
 | *Serveur injoignable ou erreur (code 502)* | TLS rejected (self-signed) **or** host unreachable | Uncheck SSL verify for self-signed (§4); check the URL/host reachability from the WP host (§0.3). |

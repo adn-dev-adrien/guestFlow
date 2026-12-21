@@ -62,7 +62,7 @@ test('catalogue: one entry per shipped plugin, with unique ids and every field',
   assert.equal(new Set(PLUGIN_IDS).size, listPlugins().length);
   for (const p of PLUGIN_CATALOG) {
     assert.ok(p.id && p.name && p.description && p.icon, p.id);
-    assert.ok(Array.isArray(p.surfaces) && p.surfaces.length > 0, p.id);
+    assert.ok(Array.isArray(p.surfaces), p.id);
     assert.deepEqual([...p.requires].map((r) => r.id), SHIPPED_REQUIREMENTS[p.id] || [], p.id);
   }
   if (PLUGIN_IDS.includes('sas')) assert.equal(findPlugin('sas').name, 'Arrivée et départ guidés');

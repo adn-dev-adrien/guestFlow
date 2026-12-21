@@ -1,5 +1,5 @@
 /**
- * EmailTextsSettingsPage — Paramètres › « Textes des emails », the single page where the guest emails
+ * EmailTextsSettingsPage — Paramètres › « Textes des e-mails », the single page where the guest emails
  * are written (specs/emails/guest-email-texts-made-simple.md §3.B–3.F, §6).
  *
  *   - « À compléter » on top: what the server found missing (rules 6–7);
@@ -419,9 +419,9 @@ export default function EmailTextsSettingsPage() {
   return (
     <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 1400, mx: 'auto' }} onClickCapture={guardLinks}>
       <PageActionBar
-        title={desktop ? 'Textes des emails' : 'Textes'}
+        title={desktop ? 'Textes des e-mails' : 'Textes'}
         onBack={() => leave(returnTo)}
-        tabs={<PageTabs value={tab} onChange={setTab} items={TABS} ariaLabel="Textes des emails" />}
+        tabs={<PageTabs value={tab} onChange={setTab} items={TABS} ariaLabel="Textes des e-mails" />}
         onSave={tab === 'texts' ? save : undefined}
         saveDisabled={!dirty || saving}
         saveBusy={saving}
@@ -504,10 +504,10 @@ export default function EmailTextsSettingsPage() {
                     <Stack spacing={2}>
                       {s.templates.length > 1 && (
                         <FormControl size="small">
-                          <InputLabel id={`tpl-${s.id}`}>Email</InputLabel>
+                          <InputLabel id={`tpl-${s.id}`}>E-mail</InputLabel>
                           <Select
                             labelId={`tpl-${s.id}`}
-                            label="Email"
+                            label="E-mail"
                             value={templateBySection[s.id] || s.templates[0].id}
                             onChange={(e) => { setTemplateBySection((m) => ({ ...m, [s.id]: e.target.value })); setReservationId(null); }}
                           >

@@ -135,7 +135,7 @@ export function ForcedCancelDialog({
   );
 }
 
-/** Rule 49 — « Renvoyer le mail » to the giver's address, or to another typed one. */
+/** Rule 49 — « Renvoyer l’e-mail » to the giver's address, or to another typed one. */
 export function ResendDialog({
   open, onClose, voucher, onDone,
 }) {
@@ -152,7 +152,7 @@ export function ResendDialog({
       onDone(await giftVouchersApi.resend(voucher.id, email.trim()));
       showSuccess(TEXTS.detail.resent);
     } catch (err) {
-      setError((err && err.message) || 'Le mail n’est pas parti.');
+      setError((err && err.message) || 'L’e-mail n’est pas parti.');
     } finally {
       setBusy(false);
     }

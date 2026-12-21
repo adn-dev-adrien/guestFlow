@@ -32,9 +32,9 @@ test('rule 7 — « Utiliser un code de secours » switches to text input and ba
 
 test('rule 7 — the way back is worded for the email method, and the switch never submits the form', () => {
   const onSubmit = vi.fn((e) => e.preventDefault());
-  render(<form onSubmit={onSubmit}><Harness allowBackup primaryLinkLabel="Utiliser le code reçu par email" /></form>);
+  render(<form onSubmit={onSubmit}><Harness allowBackup primaryLinkLabel="Utiliser le code reçu par e-mail" /></form>);
   fireEvent.click(screen.getByRole('button', { name: 'Utiliser un code de secours' }));
-  expect(screen.getByRole('button', { name: 'Utiliser le code reçu par email' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Utiliser le code reçu par e-mail' })).toBeTruthy();
   expect(onSubmit).not.toHaveBeenCalled();
 });
 

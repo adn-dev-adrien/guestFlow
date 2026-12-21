@@ -25,6 +25,12 @@ const { defaultMarksStaysClosed } = require('../utils/icalClosedFeed');
 
 const DIRECT_NAME = 'direct';
 
+// Airbnb forbids checkout chores (airbnb-no-checkout-chores.md) and both hand out a relay e-mail address instead of the guest's own.
+const PLATFORM_STARTING_RULES = Object.freeze({
+  airbnb: Object.freeze({ forbidsGuestChores: true, relaysGuestEmail: true }),
+  booking: Object.freeze({ forbidsGuestChores: false, relaysGuestEmail: true }),
+});
+
 // Reduce any platform name/key shape to its slug (lowercase, alphanumeric only) — the key used by
 // KNOWN_PLATFORM_COLORS and by the client colour map. Mirrors client constants/platforms.js.
 function platformSlug(value) {
@@ -114,7 +120,7 @@ function createPlatformsModel(database) {
       SELECT id, name, commissionAccountNumber, hasVatOnCommission, COALESCE(commissionPercent, 0) AS commissionPercent, color
       FROM platforms WHERE id = ?
     `),
-    upsert: database.prepare("INSERT OR IGNORE INTO platforms (name) VALUES (?)"),
+    insert: database.prepare("INSERT OR IGNORE INTO platforms (name) VALUES (?)"),
     update: database.prepare(`
       UPDATE platforms
          SET commissionAccountNumber = ?,
@@ -127,6 +133,17 @@ function createPlatformsModel(database) {
     // absent on minimal test DBs that pre-date the migration, and an eager prepare would throw at
     // model construction and break every platforms-model consumer.
   };
+
+  // specs/settings/settings-fewer-fields.md rule 7 — a platform added starts with what its rules are known to be
+  // (`PLATFORM_STARTING_RULES`); the operator edits both afterwards, and a platform already stored is never touched.
+  function insertPlatform(canonical) {
+    if (stmts.insert.run(canonical).changes !== 1) return;
+    const slug = platformSlug(canonical);
+    const rules = PLATFORM_STARTING_RULES[slug] || PLATFORM_STARTING_RULES[slug.replace(/com$/, '')];
+    if (!rules) return;
+    database.prepare('UPDATE platforms SET forbidsGuestChores = ?, relaysGuestEmail = ? WHERE name = ?')
+      .run(rules.forbidsGuestChores ? 1 : 0, rules.relaysGuestEmail ? 1 : 0, canonical);
+  }
 
   // The catalogue spelling of a platform typed or sent any way (2026-10-27 spec review,
   // specs/platforms/platforms-and-ical-rework.md rule 15): the existing row or built-in name with the same slug, also when
@@ -200,7 +217,7 @@ function createPlatformsModel(database) {
     upsertByName(name) {
       const canonical = formatPlatformName(name);
       if (canonical == null || canonical === '') return null;
-      stmts.upsert.run(canonical);
+      insertPlatform(canonical);
       return stmts.findByName.get(canonical) || null;
     },
     canonicalName,
@@ -220,7 +237,7 @@ function createPlatformsModel(database) {
         const canonical = canonicalName(name);
         const slug = platformSlug(canonical);
         if (!slug || slug === DIRECT_NAME || known.has(slug)) continue;
-        stmts.upsert.run(canonical);
+        insertPlatform(canonical);
         known.add(slug);
         inserted += 1;
       }
@@ -298,7 +315,7 @@ function createPlatformsModel(database) {
       if (!slug) return null;
       let row = stmts.listAll.all().find((p) => platformSlug(p.name) === slug);
       if (!row) {
-        stmts.upsert.run(canonical);
+        insertPlatform(canonical);
         row = stmts.findByName.get(canonical);
         if (!row) return null;
       }
@@ -336,7 +353,7 @@ function createPlatformsModel(database) {
       if (!row) {
         const canonical = formatPlatformName(name) || String(name).trim();
         if (!canonical) return null;
-        stmts.upsert.run(canonical);
+        insertPlatform(canonical);
         row = stmts.findByName.get(canonical);
         if (!row) return null;
       }
@@ -368,7 +385,7 @@ function createPlatformsModel(database) {
       if (!row) {
         const canonical = formatPlatformName(name) || String(name).trim();
         if (!canonical) return null;
-        stmts.upsert.run(canonical);
+        insertPlatform(canonical);
         row = stmts.findByName.get(canonical);
         if (!row) return null;
       }
@@ -398,7 +415,7 @@ function createPlatformsModel(database) {
       if (!row) {
         const canonical = formatPlatformName(name) || String(name).trim();
         if (!canonical) return null;
-        stmts.upsert.run(canonical);
+        insertPlatform(canonical);
         row = stmts.findByName.get(canonical);
         if (!row) return null;
       }

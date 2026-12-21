@@ -27,12 +27,13 @@ const validateGiteNumbers = (v) => {
 
 function register(ctx) {
   const unknownLogementKey = sdk.unknownLogementKey(ctx, 'giteNumbers');
+  const validateMap = (v) => validateGiteNumbers(v) || unknownLogementKey(v);
   ctx.settings.declare([
     { key: 'senderAddress', supportLocked: true, default: 'resa@gdf07.com' },
     { key: 'imapHost', supportLocked: true, default: '', validate: (v) => (!v || sdk.mailbox.resolveImapHost(ctx.core.settings.mailbox().host, v) === String(v).trim().toLowerCase() ? null : 'Un serveur du même domaine que le serveur d’envoi.') },
     { key: 'imapPort', supportLocked: true, default: '993' },
     { key: 'pollEveryHours', default: '3', validate: validateHours },
-    { key: 'giteNumbers', default: '{}', validate: (v) => validateGiteNumbers(v) || unknownLogementKey(v) },
+    { key: 'giteNumbers', default: '{}', validate: validateMap },
     { key: 'autoApply', default: '1' },
     { key: 'senderDomains', supportLocked: true, default: '' },
     { key: 'trustedAuthservId', supportLocked: true, default: '' },
@@ -79,6 +80,16 @@ function register(ctx) {
     bootDelayMs: 2 * 60 * 1000,
     dataLabel: (n) => (n > 1 ? `${n} mails de réservation lus` : '1 mail de réservation lu'),
     createService,
+  });
+
+  // specs/plugins/plugins-list-detail.md rule 16 — typed in the property sheet (declared last: the main mount stays the plugin's first).
+  ctx.propertyIdentifier({
+    path: '/api/gdf-intake/properties',
+    key: 'giteNumbers',
+    validate: validateMap,
+    read: (entry) => ({ value: String(entry || '') }),
+    write: (entry, value) => String(value).trim(),
+    describe: (entry) => String(entry || ''),
   });
 }
 

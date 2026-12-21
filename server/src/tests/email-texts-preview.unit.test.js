@@ -95,12 +95,12 @@ test('rule 15: « M’envoyer un test » goes to the company address, « [Test] 
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM stay_texts').get().n, 0);
 });
 
-test('rule 15: without SMTP the test is refused, naming Paramètres › Emails, and nothing is queued', async () => {
+test('rule 15: without SMTP the test is refused, naming Paramètres › E-mails, and nothing is queued', async () => {
   const { db, emails, mail, templateId } = setup({ smtp: false });
   const res = await call(emails.sendTest, { body: { templateId: templateId('arrival_reminder_1d') } });
   assert.equal(res.status, 409);
   assert.equal(res.body.error, 'EMAIL_NOT_CONFIGURED');
-  assert.match(res.body.message, /Paramètres › Emails/);
+  assert.match(res.body.message, /Paramètres › E-mails/);
   assert.equal(mail.sent.length, 0);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM email_log').get().n, 0);
 });

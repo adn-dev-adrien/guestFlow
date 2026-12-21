@@ -1,9 +1,9 @@
 /**
- * PaymentsSettingsPage — dedicated "Paiements" settings page (specs/online-payments-qonto.md §3.1/§3.2).
+ * PaymentsSettingsPage — dedicated "Paiements" settings page (specs/payments/online-payments-qonto.md §3.1/§3.2).
  *
  * Sections (server-driven):
  *   1. Connexion bancaire — one card holding the credentials, the verified diagnosis and the two
- *      actions « Connexion » / « Test » (specs/settings-one-save-and-automatic-webhook.md rules
+ *      actions « Connexion » / « Test » (specs/settings/settings-one-save-and-automatic-webhook.md rules
  *      12-13). The OAuth callback returns here with ?qonto=connected|error|invalid_state, having
  *      already verified the connection server-side (rule 14).
  *   2. Provider connection — once OAuth is connected but the payment-links provider isn't enabled yet,
@@ -11,7 +11,7 @@
  *      connection redirects to the Qonto/Mollie onboarding (KYC); the return lands here with
  *      ?provider=callback, which re-checks the status.
  *   The « Délais & relances » card is gone: nothing read those values
- *   (specs/settings-rationalization.md rule 9).
+ *   (specs/settings/settings-rationalization.md rule 9).
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -59,13 +59,13 @@ export default function PaymentsSettingsPage() {
   const [qonto, setQonto] = useState(null);
   const [saving, setSaving] = useState(false);
   // Load failures stay persistent (ErrorAlert); action failures toast
-  // (specs/ds-sweep-settings.md §3.3 — the old single `error` state mixed both).
+  // (specs/design-system/ds-sweep-settings.md §3.3 — the old single `error` state mixed both).
   const [loadError, setLoadError] = useState(false);
   const { showSuccess, showError } = useToast();
 
-  // Qonto application settings + connection test (specs/qonto-settings-in-app.md §6). The draft
+  // Qonto application settings + connection test (specs/settings/qonto-settings-in-app.md §6). The draft
   // lives here, not in the card, so the action bar's Save can write it
-  // (specs/settings-one-save-and-automatic-webhook.md rule 1).
+  // (specs/settings/settings-one-save-and-automatic-webhook.md rule 1).
   const [credentials, setCredentials] = useState(null);
   const [credentialsDraft, setCredentialsDraft] = useState(EMPTY_CREDENTIALS);
   const [testing, setTesting] = useState(false);
@@ -76,9 +76,9 @@ export default function PaymentsSettingsPage() {
   const [providerForm, setProviderForm] = useState(EMPTY_PROVIDER_FORM);
   const [connecting, setConnecting] = useState(false);
 
-  // Navigation guard on unsaved changes (specs/ds-sweep-settings.md §3.7). It covers the credentials
+  // Navigation guard on unsaved changes (specs/design-system/ds-sweep-settings.md §3.7). It covers the credentials
   // too: one Save for the page means one notion of "unsaved" for the page
-  // (specs/settings-one-save-and-automatic-webhook.md rule 4).
+  // (specs/settings/settings-one-save-and-automatic-webhook.md rule 4).
   const { isDirty, guardDialogOpen, dismissGuard, confirmLeave } = useDirtyFormGuard({
     draft: { credentials: credentialsDraft },
     saved: { credentials: EMPTY_CREDENTIALS },
@@ -115,9 +115,9 @@ export default function PaymentsSettingsPage() {
     api.refreshQontoConnection()
       .then((r) => {
         setQonto((prev) => (prev ? { ...prev, connectionStatus: r.connectionStatus } : prev));
-        showSuccess(r.connectionStatus === 'enabled' ? 'Provider de liens activé ✓' : `Connexion provider : ${r.connectionStatus}`);
+        showSuccess(r.connectionStatus === 'enabled' ? 'Prestataire de liens activé ✓' : `Connexion prestataire : ${r.connectionStatus}`);
       })
-      .catch((e) => showError(e.message || 'Impossible de vérifier le statut du provider.'));
+      .catch((e) => showError(e.message || 'Impossible de vérifier le statut du prestataire.'));
   }, [location.search]);
 
   // Load the bank accounts once OAuth is connected and the provider isn't enabled yet.
@@ -140,9 +140,9 @@ export default function PaymentsSettingsPage() {
   const credentialsTouched = Object.values(credentialsDraft).some((v) => v !== undefined);
 
   /**
-   * One Save for the page (specs/settings-one-save-and-automatic-webhook.md rules 1-3): it writes
+   * One Save for the page (specs/settings/settings-one-save-and-automatic-webhook.md rules 1-3): it writes
    * the blocks that changed, and only those. Credentials go first because saving them may drop the
-   * OAuth tokens (specs/qonto-settings-in-app.md rule 15) and the message says so.
+   * OAuth tokens (specs/settings/qonto-settings-in-app.md rule 15) and the message says so.
    */
   const handleSave = async () => {
     setSaving(true);
@@ -198,10 +198,10 @@ export default function PaymentsSettingsPage() {
         return;
       }
       setQonto((prev) => (prev ? { ...prev, connectionStatus: r.connectionStatus } : prev));
-      showSuccess(r.connectionStatus === 'enabled' ? 'Provider de liens activé ✓' : `Connexion provider : ${r.connectionStatus}`);
+      showSuccess(r.connectionStatus === 'enabled' ? 'Prestataire de liens activé ✓' : `Connexion prestataire : ${r.connectionStatus}`);
     } catch (e) {
       const messages = e?.body?.messages;
-      showError(Array.isArray(messages) ? messages.join(' · ') : (e.message || 'Échec de la connexion du provider.'));
+      showError(Array.isArray(messages) ? messages.join(' · ') : (e.message || 'Échec de la connexion du prestataire.'));
     } finally {
       setConnecting(false);
     }
@@ -267,16 +267,16 @@ export default function PaymentsSettingsPage() {
           onTest={handleTestConnection}
         />
 
-        {/* specs/mollie-rolling-reserve-and-incoming-payments.md rule 14 — the optional Mollie account, under the bank connection. */}
+        {/* specs/payments/mollie-rolling-reserve-and-incoming-payments.md rule 14 — the optional Mollie account, under the bank connection. */}
         <MollieConnectionCard />
 
-        {/* specs/qonto-bank-reconciliation.md rule 23 — the reconciliation reads the account of this connection. */}
+        {/* specs/accounting/qonto-bank-reconciliation.md rule 23 — the reconciliation reads the account of this connection. */}
         <ReconciliationSettingsCard connected={connected} />
 
         {connected && !providerEnabled && (
           <Card variant="outlined">
             <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
-              <Typography variant="sectionHeader" sx={{ display: 'block', mb: 1 }}>Connexion du provider de liens</Typography>
+              <Typography variant="sectionHeader" sx={{ display: 'block', mb: 1 }}>Connexion du prestataire de liens</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                 Dernière étape avant les liens de paiement : relier le compte Qonto au provider de
                 paiement. Une vérification (KYC) peut être demandée, avec un passage par Qonto puis un
@@ -311,7 +311,7 @@ export default function PaymentsSettingsPage() {
                 />
                 <Divider />
                 <Button variant="contained" onClick={handleConnectProvider} disabled={!providerFormValid || connecting}>
-                  {connecting ? <CircularProgress size={20} color="inherit" /> : 'Connecter le provider'}
+                  {connecting ? <CircularProgress size={20} color="inherit" /> : 'Connecter le prestataire'}
                 </Button>
               </Stack>
             </CardContent>

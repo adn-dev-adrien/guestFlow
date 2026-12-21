@@ -15,6 +15,10 @@
  * switch (specs/platforms/lodgify-decommission.md §3 rule 16): a feed that names every stay « CLOSED - Not
  * available », as Booking.com does, whatever the platform is called.
  *
+ * Below the calendars, the block « Identifiants des plateformes » is drawn by the plugins that tie a property to a platform
+ * (slot `property.platforms`: Booking establishment number, Airbnb listing, Gîtes de France gîte, Google code and page —
+ * specs/plugins/plugins-list-detail.md rule 16); each field saves on its own row, and the block is absent when no plugin contributes.
+ *
  * Props: propertyId, propertyName, canManage
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -31,13 +35,15 @@ import PauseCircleIcon from '@mui/icons-material/PauseCircle';
 import { calendarApi } from '../../services/calendarApi';
 import { catalogueApi } from '../../services/catalogueApi';
 import IcalExportCard from '../IcalExportCard';
+import Slot from '../../plugins/sdk/Slot';
+import { useSlot } from '../../plugins/sdk/useSlot';
 import { useToast } from '../DialogProvider';
 import { DEFAULT_PLATFORM_COLOR, formatPlatformLabel, normalizePlatformKey } from '../../constants/platforms';
 
 const TAX_SHORT = {
-  platform: 'Taxe : plateforme → commune',
-  platform_reversed: 'Taxe : plateforme → établissement',
-  owner: "Taxe : à l'arrivée",
+  platform: 'Taxe : reversée par la plateforme',
+  platform_reversed: 'Taxe : encaissée par la plateforme, reversée par vous',
+  owner: 'Taxe : encaissée à l’arrivée',
 };
 
 const STATUS_ICON = {
@@ -67,6 +73,7 @@ export default function PropertyPlatformsTab({ propertyId, propertyName, canMana
   const [syncingAll, setSyncingAll] = useState(false);
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState('');
+  const identifierFields = useSlot('property.platforms');
 
   const load = useCallback(async () => {
     const [res, platformSettings] = await Promise.all([
@@ -271,6 +278,17 @@ export default function PropertyPlatformsTab({ propertyId, propertyName, canMana
           </Box>
         </CardContent>
       </Card>
+
+      {identifierFields.length > 0 && (
+        <Card sx={{ mb: 3 }}>
+          <CardContent>
+            <Typography variant="sectionHeader" component="h2" sx={{ mb: 1.5 }}>Identifiants des plateformes</Typography>
+            <Stack spacing={2}>
+              <Slot name="property.platforms" propertyId={propertyId} propertyName={propertyName} canManage={canManage} />
+            </Stack>
+          </CardContent>
+        </Card>
+      )}
 
       <IcalExportCard propertyId={propertyId} propertyName={propertyName} />
     </>

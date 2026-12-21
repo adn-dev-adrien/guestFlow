@@ -61,6 +61,7 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
 2. **One list, `guestContacts`**, ordered, 0 to 20 rows `{ name, role?, phone?, whatsapp?, email? }`: name required
    ≤ 80, role ≤ 80, phone and WhatsApp ≤ 30, e-mail ≤ 120 and a valid address. A refusal names its row and field
    (`guestContacts.2.name`) and is drawn under that field. Card « Contacts des clients » of Réglages › Établissement.
+   *(Amended 2026-12-19, settings-fewer-fields rule 6: the card is on the page of the plugin « Application clients » (Paramètres › Plugins), only this plugin reads the list; the value stays in the core settings and is saved through them.)*
    *(Amended 2026-12-10, loop dec2 round 3 studio-d3: phone and WhatsApp must be a number — digits, spaces and `+ . - ( ) /` only, 2 to 15 digits (« 15 », « 112 » kept) — else « Un numéro de téléphone est attendu. » under the field; the guest's « Appeler » / WhatsApp links are built from the digits, so free text dialled a wrong number. Test: `settings-guest-contacts.unit.test.js`.)*
 3. **Every place shows that list**: `/public/v1/guest/lodging`.contacts, the « Mon bain » contacts, the booklet's
    `contact` block with source `lodging`, the `contactCount` fact. Payload shapes are unchanged but for rule 19's links; the source
@@ -83,6 +84,7 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
    `companyPosition` (existing, « Position GPS »), `arrivalGooglePlaceId` (new, optional,
    `/^[A-Za-z0-9_-]{10,200}$/`, « Identifiant Google (facultatif) »). Edited in a card « Venir au domaine » of
    Réglages › Établissement; « Position GPS » moves there from « Informations sur l'activité » (shown once).
+   *(Amended 2026-12-19, settings-fewer-fields rule 6: « Nom dans la navigation » alone moved to a card « Venir au domaine » on the plugin page « Application clients » — only the plugin reads it; « Position GPS » and « Identifiant Google » stay in Établissement, in a card « Position sur la carte », because the calendar invitations, the outside e-mails and the Google review link read them with the plugin off.)*
    `companyAddress` stays where it is (devis). *(Reading of 2026-12-09: the settings boundary keys its refusals by column — a refused Google place id comes
    back as `arrivalGooglePlaceId` — and the form maps that key to its `googlePlaceId` field; test `settings-arrival-place-id-error-key.unit.test.js`.)*
 8. **`comeToEstate.destinationOf` reads the core settings.** No name or no position → no card and no J-2 route line,
@@ -196,7 +198,7 @@ GuestFlow (`client/src`):
 | components | `client/src/components/SettingsCompanySection.jsx` | T | « Position GPS » leaves it (rule 7) |
 | components | `client/src/components/SettingsArrivalSection.jsx` | C | Card « Venir au domaine »: Nom dans la navigation, Position GPS, Identifiant Google |
 | components | `client/src/components/RepeatedRowsField.jsx` | C | Generic ordered rows editor (add, remove, move, per-row errors by path), extracted from the pattern of `SocialLinksField`; first users: contacts, later any list setting |
-| components | `client/src/components/SettingsGuestContactsSection.jsx` | C | Card « Contacts des clients » over `RepeatedRowsField` |
+| components | `client/src/plugins/guest-app/SettingsGuestContactsSection.jsx`, `client/src/plugins/guest-app/SettingsGuestPlaceSection.jsx` | C | Card « Contacts des clients » over `RepeatedRowsField`, and « Venir au domaine » (the name), both on the plugin page (amended 2026-12-19) |
 | hooks | `client/src/hooks/useSettingsForm.js` | T | Carries the three keys and the path-keyed errors |
 
 Studio (`server/src/plugins/guest-app/apps/studio/src`): `server/src/plugins/guest-app/apps/studio/src/components/fields/ReadOnlyField.jsx` (T) — a value given
@@ -276,7 +278,7 @@ The interactive summary is the reference: [`docs/specs/2026-12-09-guest-app-esta
 ### Client (Vitest) — 16 new, plus 3 in the Studio app
 - [x] `client/src/components/__tests__/RepeatedRowsField.rows.test.jsx` (7) — add, remove (focus), move, error under its row, limit, empty message
 - [x] `client/src/components/__tests__/SettingsArrivalSection.fields.test.jsx` (4) — three fields and their words, typing, server refusal shown
-- [x] `client/src/components/__tests__/SettingsGuestContactsSection.contacts.test.jsx` (4) — card, five fields, add, refusal under the e-mail, the limit
+- [x] `client/src/plugins/guest-app/__tests__/SettingsGuestContactsSection.contacts.test.jsx` (4) — card, five fields, add, refusal under the e-mail, the limit
 - [x] Guest app `__tests__/LodgingContacts.links.test.jsx` (1) — rule 19: the sheet draws Appeler / WhatsApp / E-mail from the server's links, none for a missing one
 - [x] Studio `__tests__/ReadOnlyField.lines.test.jsx` (3) — array value, « — », link, the status line kept
 - `SettingsCompanySection.gps-position.test.jsx` is removed (the field moved to `SettingsArrivalSection`, covered above).

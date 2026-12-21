@@ -34,7 +34,7 @@ describe('SelfProfileSection', () => {
     expect(screen.getByLabelText(/Nom/)).toHaveValue('Jouve');
     expect(screen.getByLabelText(/Société/)).toHaveValue('Domaine Solio');
     expect(screen.getByLabelText(/Note/)).toHaveValue('');
-    const email = screen.getByLabelText(/Email/);
+    const email = screen.getByLabelText(/E-mail/);
     expect(email).toHaveValue('adrien@example.com');
     expect(email).not.toBeDisabled();
     // Neutral helper text when the email is not the bootstrap seed.
@@ -46,7 +46,7 @@ describe('SelfProfileSection', () => {
       initialValues: { ...BASE, email: 'admin@guestflow.local' },
       emailStatus: { defaultStillUsed: true },
     });
-    const email = screen.getByLabelText(/Email/);
+    const email = screen.getByLabelText(/E-mail/);
     expect(email).toHaveValue('admin@guestflow.local');
     // MUI's `error` prop adds Mui-error on both the input AND the helper text wrapper.
     expect(screen.getByText(/Adresse par défaut encore en place/)).toBeInTheDocument();
@@ -111,7 +111,7 @@ describe('SelfProfileSection', () => {
     renderSection({ busy: true });
     expect(screen.getByLabelText(/Prénom/)).toBeDisabled();
     expect(screen.getByLabelText(/Nom/)).toBeDisabled();
-    expect(screen.getByLabelText(/Email/)).toBeDisabled();
+    expect(screen.getByLabelText(/E-mail/)).toBeDisabled();
     expect(screen.getByLabelText(/Société/)).toBeDisabled();
     expect(screen.getByLabelText(/Note/)).toBeDisabled();
     expect(screen.getByRole('button', { name: /Enregistrer/i })).toBeDisabled();

@@ -2,19 +2,19 @@
  * The facts of a property the guest emails state, and those nobody gave yet
  * (specs/emails/guest-email-texts-made-simple.md rule 28). Pure.
  *
- * The start assistant creates a property without asking for its deposit, its cleaning, its bath
- * linen or its bed linen (`linen`, 2026-10-18). Those facts are « pending » (`properties.pendingFacts`, comma-separated) and every sentence
- * built on one is left out until the owner answers: an email never asserts what nobody said.
+ * The start assistant creates a property without asking for its deposit (`caution`). That fact is « pending » (`properties.pendingFacts`,
+ * comma-separated) and every sentence built on it is left out until the owner answers: an email never asserts what nobody said. The stay's
+ * cleaning, towels and bed linen are no longer asked (the property's options say them, settings-fewer-fields.md rule 22), but a property that
+ * still carries them as pending keeps its sentences left out: the readers honour them as they did.
  *
- *   PENDABLE                      the facts that can be pending
- *   FLAG_FACTS                    [field, fact] — the yes/no answers (NULL: the options decide)
+ *   PENDABLE                      the facts a stored value can name as pending
+ *   ASKED                         the facts a new property starts with
  *   pendingFactsOf(property)      Set of the pending facts
  *   withoutPending(list, facts)   the stored value once `facts` are answered
- *   answeredFlag(value)           true / false / null (NULL: the options decide) from a form value
  */
 
 const PENDABLE = Object.freeze(['caution', 'cleaning', 'towels', 'linen']);
-const FLAG_FACTS = Object.freeze([['cleaningIncluded', 'cleaning'], ['towelsProvided', 'towels'], ['bedLinenProvided', 'linen']]);
+const ASKED = Object.freeze(['caution']);
 
 function pendingFactsOf(property) {
   const raw = property && property.pendingFacts != null ? String(property.pendingFacts) : '';
@@ -26,10 +26,4 @@ function withoutPending(raw, answered) {
   return [...pendingFactsOf({ pendingFacts: raw })].filter((f) => !gone.has(f)).join(',');
 }
 
-function answeredFlag(value) {
-  if (value === true || value === 1 || value === '1' || value === 'true') return true;
-  if (value === false || value === 0 || value === '0' || value === 'false') return false;
-  return null;
-}
-
-module.exports = { PENDABLE, FLAG_FACTS, pendingFactsOf, withoutPending, answeredFlag };
+module.exports = { PENDABLE, ASKED, pendingFactsOf, withoutPending };

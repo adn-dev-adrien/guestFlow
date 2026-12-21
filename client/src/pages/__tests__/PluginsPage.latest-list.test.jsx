@@ -3,14 +3,14 @@
 import React from 'react';
 import { render, screen, waitFor, within, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import { vi } from 'vitest';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
 vi.mock('../../services/pluginsApi', () => ({ __esModule: true, pluginsApi: { getPlugins: vi.fn(), getPluginsStatus: vi.fn(), activatePlugin: vi.fn(), refreshPlugins: vi.fn() } }));
-vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getRuntimeVersion: vi.fn() } }));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getRuntimeVersion: vi.fn(), getSettings: vi.fn() } }));
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: vi.fn() }));
 
 import { pluginsApi } from '../../services/pluginsApi';
@@ -24,16 +24,17 @@ const plugin = (state) => ({
   actions: { activate: { allowed: true, blockedBy: null, alsoActivates: [], confirm: null }, deactivate: { allowed: true, alsoDeactivates: [] }, uninstall: { allowed: true } },
 });
 
-test('rule 39: the older list answering last does not put « Activer » back on an active plugin', async () => {
+test('rule 39: the older list answering last does not put its switch back off on an active plugin', async () => {
   pluginsApi.getPluginsStatus.mockResolvedValue({ mode: 'packages', registry: { configured: true }, updates: 0, banner: null });
   settingsApi.getRuntimeVersion.mockResolvedValue({ startedAt: 'boot-1' });
   pluginsApi.refreshPlugins.mockResolvedValue({});
   pluginsApi.activatePlugin.mockResolvedValue({});
-  useAuth.mockReturnValue({ user: { roles: ['admin'], enabledPlugins: [] }, refresh: vi.fn().mockResolvedValue(undefined) });
+  useAuth.mockReturnValue({ user: { roles: ['admin'], enabledPlugins: [] , pluginsManageable: true }, refresh: vi.fn().mockResolvedValue(undefined) });
+  settingsApi.getSettings.mockResolvedValue({});
   pluginsApi.getPlugins.mockResolvedValueOnce([plugin('inactive')]);
-  render(<MemoryRouter><ThemeProvider theme={theme}><DialogProvider><PluginsPage /></DialogProvider></ThemeProvider></MemoryRouter>);
-  const card = () => screen.getByText('Arrivée et départ guidés').closest('.MuiCard-root');
-  await waitFor(() => within(card()).getByRole('button', { name: 'Activer' }));
+  render(<MemoryRouter initialEntries={['/parametres/plugins/sas']}><ThemeProvider theme={theme}><DialogProvider><Routes><Route path="/parametres/plugins/:pluginId?" element={<PluginsPage />} /></Routes></DialogProvider></ThemeProvider></MemoryRouter>);
+  const sw = () => screen.getByRole('switch', { name: 'Actif' });
+  await waitFor(() => expect(sw()).not.toBeChecked());
 
   let answerOlder;
   pluginsApi.getPlugins.mockImplementationOnce(() => new Promise((resolve) => { answerOlder = resolve; }));
@@ -41,9 +42,9 @@ test('rule 39: the older list answering last does not put « Activer » back on 
   await waitFor(() => expect(pluginsApi.getPlugins).toHaveBeenCalledTimes(2));
 
   pluginsApi.getPlugins.mockResolvedValueOnce([plugin('active')]);
-  await userEvent.click(within(card()).getByRole('button', { name: 'Activer' }));
-  await waitFor(() => expect(within(card()).queryByRole('button', { name: 'Activer' })).toBeNull());
+  await userEvent.click(sw());
+  await waitFor(() => expect(sw()).toBeChecked());
 
   await act(async () => { answerOlder([plugin('inactive')]); });
-  expect(within(card()).queryByRole('button', { name: 'Activer' })).toBeNull();
+  expect(sw()).toBeChecked();
 });

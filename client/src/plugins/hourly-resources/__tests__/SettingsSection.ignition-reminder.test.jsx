@@ -1,4 +1,4 @@
-// specs/resources/resource-ignition-and-session-push.md rule 15 — « Heure du rappel d'allumage la veille » next to the VAT rate: shown with its stored time,
+// specs/resources/resource-ignition-and-session-push.md rule 15 — « Heure du rappel d'allumage la veille » alone since the VAT rate left the card (settings-fewer-fields rule 18): shown with its stored time,
 // saved with the card, the server's refusal said under the field.
 import React, { createRef } from 'react';
 import { render, screen, waitFor, act, fireEvent } from '@testing-library/react';
@@ -9,19 +9,19 @@ vi.mock('../../sdk', async () => ({ api, TimeField: (await import('../../../comp
 
 import SettingsSection from '../SettingsSection';
 
-const STORED = { standaloneVatRate: '20', ignitionReminderTime: '20:00' };
+const STORED = { ignitionReminderTime: '20:00' };
 const field = () => screen.getByLabelText('Heure du rappel d’allumage la veille');
 
 beforeEach(() => { api.getPluginSettings.mockResolvedValue(STORED); });
 afterEach(() => vi.clearAllMocks());
 
-test('rule 15 — the field shows the stored time next to the VAT rate', async () => {
+test('rule 15 — the field shows the stored time, and the card no longer asks a VAT rate', async () => {
   render(<SettingsSection />);
   await waitFor(() => expect(field()).toHaveValue('20:00'));
-  expect(screen.getByLabelText('TVA des ventes hors séjour')).toHaveValue('20');
+  expect(screen.queryByLabelText('TVA des ventes hors séjour')).toBeNull();
 });
 
-test('rule 15 — a changed time makes the card dirty and is saved with both settings', async () => {
+test('rule 15 — a changed time makes the card dirty and is saved', async () => {
   const ref = createRef();
   const onDirtyChange = vi.fn();
   render(<SettingsSection ref={ref} onDirtyChange={onDirtyChange} />);
@@ -30,7 +30,7 @@ test('rule 15 — a changed time makes the card dirty and is saved with both set
   await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true));
   api.savePluginSettings.mockResolvedValue({ ...STORED, ignitionReminderTime: '21:30' });
   await act(async () => { await ref.current.save(); });
-  expect(api.savePluginSettings).toHaveBeenCalledWith('hourly-resources', { standaloneVatRate: '20', ignitionReminderTime: '21:30' });
+  expect(api.savePluginSettings).toHaveBeenCalledWith('hourly-resources', { ignitionReminderTime: '21:30' });
   await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(false));
 });
 

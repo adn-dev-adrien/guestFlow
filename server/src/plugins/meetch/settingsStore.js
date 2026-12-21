@@ -22,7 +22,7 @@ const SECRET_KEYS = new Set(['apiKey']);
 const DECLARED = KEYS.map((key) => ({
   key,
   secret: SECRET_KEYS.has(key),
-  validate: () => 'Réglé depuis Paramètres › Intégrations › Meetch.',
+  validate: () => 'Réglé depuis Paramètres › Plugins › Meetch.',
 }));
 
 const numberOrNull = (raw) => {

@@ -1,7 +1,7 @@
 // @ts-check
 // Emails page — the reworked /emails view (specs/emails/email-automation.md §6.1 + §6.10).
 // Verifies the two-card layout, the template row-click → edit dialog wiring, and the
-// "Voir l'historique" navigation. The « Emails à envoyer » queue interactions (row → send,
+// "Voir l'historique" navigation. The « E-mails à envoyer » queue interactions (row → send,
 // client-name → reservation) are covered by the component suite; here we pin the page-level
 // routing + the seeded J-7 template surfacing end-to-end, under its one name « Préparation du séjour »
 // (specs/emails/guest-email-texts-made-simple.md rule 44).
@@ -15,7 +15,7 @@ test('Emails page shows the two cards and the seeded J-7 template', async ({ pag
   await page.goto('/emails');
 
   // Page header + the always-visible templates card.
-  await expect(page.getByRole('heading', { name: 'Emails', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'E-mails', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: "Modèles d'emails" })).toBeVisible();
 
   // The default registry template seeded on boot.
@@ -44,5 +44,5 @@ test('"Voir l\'historique" navigates to the history page', async ({ page }) => {
   // Since the phase-3 sweep the action lives in the PageActionBar as an icon button (aria-label).
   await page.getByRole('button', { name: "Voir l'historique" }).click();
   await expect(page).toHaveURL(/\/emails\/historique$/);
-  await expect(page.getByRole('heading', { name: 'Historique des emails' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Historique des e-mails' })).toBeVisible();
 });

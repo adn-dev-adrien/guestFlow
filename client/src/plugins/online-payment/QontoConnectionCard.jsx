@@ -1,7 +1,7 @@
 /**
  * QontoConnectionCard — the single « Connexion bancaire » card of Réglages → Paiements.
- * See specs/settings-one-save-and-automatic-webhook.md §3 rules 6, 12, 13, and
- * specs/qonto-settings-in-app.md §6 for the diagnosis it renders.
+ * See specs/settings/settings-one-save-and-automatic-webhook.md §3 rules 6, 12, 13, and
+ * specs/settings/qonto-settings-in-app.md §6 for the diagnosis it renders.
  *
  * Replaces the pair « Application Qonto » + « Connexion bancaire (Qonto) », which split one
  * connection across two cards, four buttons and two notions of « is it working ».
@@ -15,7 +15,7 @@
  *   credentials  {object}   server payload: environment, clientId, redirectUri, secrets{}
  *   draft        {object}   the operator's unsaved edits; a key left `undefined` means "unchanged"
  *   onChange     {(key, value) => void}
- *   badge        {{status, label}}  the verified state (specs/qonto-settings-in-app.md rule 11)
+ *   badge        {{status, label}}  the verified state (specs/settings/qonto-settings-in-app.md rule 11)
  *   health       {object}   the verified state: { state, title, explanation, action, code, detail }
  *   testResult   {object?}  the last connection-test result, same shape as `health`
  *   lastCheckLabel {string} formatted date of the last verification, '' when never tested
@@ -131,7 +131,7 @@ export default function QontoConnectionCard({
           </FormControl>
 
           <HelpedTextField
-            label="Client ID"
+            label="Identifiant"
             size="small"
             value={valueOf('clientId', credentials.clientId)}
             onChange={(v) => onChange('clientId', v)}
@@ -140,7 +140,7 @@ export default function QontoConnectionCard({
           />
 
           <MaskedTextField
-            label="Client secret"
+            label="Clé secrète"
             hasValue={Boolean(secrets.clientSecret?.configured)}
             value={draft.clientSecret}
             onChange={(v) => onChange('clientSecret', v)}

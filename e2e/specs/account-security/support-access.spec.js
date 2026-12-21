@@ -12,7 +12,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 async function login(page, { email, password }) {
   await page.goto('/login');
-  await page.getByLabel(/^Email/).fill(email);
+  await page.getByLabel(/^E-mail/).fill(email);
   await page.getByLabel(/^Mot de passe/).fill(password);
   await page.getByRole('button', { name: 'Se connecter' }).click();
 }

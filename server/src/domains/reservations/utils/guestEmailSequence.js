@@ -48,7 +48,7 @@ const REASONS = Object.freeze({
   notActivated: 'Envoi automatique pas encore activé',
   beforeActivation: 'Date antérieure à l\'activation : jamais d\'envoi rétroactif',
   stayBeforeActivation: 'Séjour terminé avant l\'activation de la séquence',
-  clientOptedOut: 'Case client « Ne pas envoyer les mails après séjour »',
+  clientOptedOut: 'Case client « Ne pas envoyer les e-mails après séjour »',
   unsubscribed: 'Client désinscrit des nouvelles',
   relayAddress: 'Adresse e-mail relais de la plateforme',
   upcomingStay: 'Réservation en cours ou à venir',

@@ -73,7 +73,7 @@ test('rule 4 — the guest sequence pass sends it too (payment confirmation send
   assert.ok(lines(mail.sent[0]).includes(`UID:stay-${reservationId}@guestflow`));
 });
 
-test('rule 4 — « Emails à envoyer » / the manual send of the fiche carries it, through the emails controller', async () => {
+test('rule 4 — « E-mails à envoyer » / the manual send of the fiche carries it, through the emails controller', async () => {
   const { db, deps, mail, reservationId } = setup();
   const controller = buildEmails({
     ...deps, settingsModel: { ...deps.settingsModel, smtpConfigured: () => true }, ledger: guestEmailSendsModel.buildModel(db), preferences: emailPreferencesModel.buildModel(db), manualQueueModel: null,

@@ -1,5 +1,5 @@
 /**
- * SettingsSmtpSection — « Envoi » card of Paramètres → Emails & notifications.
+ * SettingsSmtpSection — « Envoi » card of Paramètres → E-mails & notifications.
  *
  * The SMTP transport GuestFlow sends every email with. The password uses MaskedTextField — the
  * cleartext only leaves the UI on save, and the server never returns it (only `passwordSet`).
@@ -106,7 +106,7 @@ export default function SettingsSmtpSection({
   const derived = v.derived || {};
   const setEvt = (k) => (e) => onChange(k, e.target.value);
 
-  // « Envoyer un mail de test » needs a host, a sending address (override or derived) and a
+  // « Envoyer un e-mail de test » needs a host, a sending address (override or derived) and a
   // password — saved (passwordSet) or typed in the draft.
   const hasPassword = v.passwordSet || (v.passwordDraft && v.passwordDraft.trim() !== '');
   const sendingAddress = String(v.fromEmail || '').trim() || String(derived.fromEmail || '').trim();
@@ -147,7 +147,7 @@ export default function SettingsSmtpSection({
           hasValue={Boolean(v.passwordSet)}
           value={v.passwordDraft}
           onChange={onChangePassword}
-          helperText={(found && detection.provider.hint) || 'Le mot de passe de la boîte mail ; pour Gmail, un mot de passe d’application.'}
+          helperText={(found && detection.provider.hint) || 'Le mot de passe de la boîte e-mail ; pour Gmail, un mot de passe d’application.'}
         />
 
         {serverLine && (
@@ -158,14 +158,14 @@ export default function SettingsSmtpSection({
       </Box>
 
       <DerivedValueField
-        label="Nom affiché"
+        label="Nom d’expéditeur"
         value={v.fromName || ''}
         derivedValue={derived.fromName}
         derivedFrom="la raison sociale"
         overrideLabel="Autre nom"
         onChange={(val) => onChange('fromName', val)}
         error={errors.smtpFromName}
-        helperText="Nom affiché aux destinataires."
+        helperText="Nom que voient les destinataires."
         disabled={disabled}
       />
 
@@ -219,7 +219,7 @@ export default function SettingsSmtpSection({
           disabled={!canTest}
           sx={{ alignSelf: { xs: 'stretch', sm: 'flex-start' } }}
         >
-          Envoyer un mail de test
+          Envoyer un e-mail de test
         </Button>
         <Typography variant="caption" color="text.secondary">
           {canTest || !testMissing ? 'Envoi d’un « Email de test GuestFlow » à l’adresse du compte connecté.' : testMissing}
@@ -266,7 +266,7 @@ export default function SettingsSmtpSection({
           ) : (
             <>
               <Typography variant="body2" color="text.secondary">
-                Le serveur qui envoie les emails de GuestFlow.
+                Le serveur qui envoie les e-mails de GuestFlow.
               </Typography>
               {smtpFields}
             </>

@@ -61,7 +61,7 @@ test('rule 12: the derived sending address, login and name are shown with their 
   // The fields render before the settings land in them (specs/tech/server-test-isolation.md rule 11).
   await waitFor(() => expect(screen.getByLabelText("Adresse d'envoi")).toHaveValue('contact@solio.fr'));
   expect(screen.getByLabelText('Identifiant du serveur')).toHaveValue('contact@solio.fr');
-  expect(screen.getByLabelText('Nom affiché')).toHaveValue('Domaine Solio');
+  expect(screen.getByLabelText('Nom d’expéditeur')).toHaveValue('Domaine Solio');
   expect(screen.getByText("= l'email de contact de l'Établissement")).toBeInTheDocument();
   expect(screen.getByLabelText('Reçues sur')).toHaveValue('contact@solio.fr');
 });
@@ -88,5 +88,5 @@ test('rule 17b: no master auto-send switch, and the public URL is not on this pa
   await screen.findByLabelText("Adresse d'envoi");
   expect(screen.queryByText(/sans validation/i)).toBeNull();
   expect(screen.queryByLabelText(/URL publique/)).toBeNull();
-  expect(screen.getByRole('link', { name: 'Emails' })).toHaveAttribute('href', '/emails');
+  expect(screen.getByRole('link', { name: 'E-mails' })).toHaveAttribute('href', '/emails');
 });

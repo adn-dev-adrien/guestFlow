@@ -14,10 +14,14 @@ function readFlag(db, column) {
   } catch { return undefined; }
 }
 
+/** A deposit switch (the general one, a property's) that is stored and not 1 is OFF; an absent one counts as on. */
+function isDepositFlagOff(value) {
+  return value !== undefined && value !== null && Number(value) !== 1;
+}
+
 /** True when the establishment's general « Acompte » switch is stored OFF. */
 function isGeneralDepositOff(db) {
-  const value = readFlag(db, 'directDepositEnabled');
-  return value !== undefined && value !== null && Number(value) !== 1;
+  return isDepositFlagOff(readFlag(db, 'directDepositEnabled'));
 }
 
 /** True when a devis may offer the three-installment choice (the setting is stored ON). */
@@ -25,4 +29,4 @@ function areQuoteInstallmentsEnabled(db) {
   return Number(readFlag(db, 'quoteInstallmentsEnabled')) === 1;
 }
 
-module.exports = { isGeneralDepositOff, areQuoteInstallmentsEnabled };
+module.exports = { isDepositFlagOff, isGeneralDepositOff, areQuoteInstallmentsEnabled };

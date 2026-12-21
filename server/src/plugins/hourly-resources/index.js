@@ -49,7 +49,7 @@ const { createFinanceActivity } = require('./financeActivity');
 const occupancyModel = require('./occupancyModel');
 const { createInvoicing } = require('./invoicing');
 const { createInvoiceMail, KIND: INVOICE_MAIL_KIND } = require('./invoiceMail');
-const { SETTINGS, standaloneVatRateOf, outsideVatRateOf, ignitionReminderTimeOf } = require('./settings');
+const { SETTINGS, outsideVatRateOf, ignitionReminderTimeOf } = require('./settings');
 const { createSessionList } = require('./sessionList');
 const { createPushLogModel } = require('./pushLogModel');
 const { createSessionPushJob, IGNITION_PREF, START_PREF } = require('./sessionPushRunner');
@@ -62,9 +62,7 @@ const plural = (n, one, many) => (n > 1 ? `${n} ${many}` : `1 ${one}`);
 const eurosText = (amount) => `${Number(amount).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 
 function register(ctx) {
-  // specs/resources/resource-booking-pricing-and-invoicing.md rule 5 (A1) — « TVA des ventes hors séjour ».
   ctx.settings.declare(SETTINGS);
-  const standaloneVatRate = () => standaloneVatRateOf(ctx.settings);
   ctx.migrations(MIGRATIONS);
 
   // Built on first use: `resource_bookings` exists only once the plugin is installed, and an erasure
@@ -83,9 +81,9 @@ function register(ctx) {
   // specs/sas/outside-booking-sas.md — the visit of an outside client: its money is the core's sale document, read and written through the visit model.
   let visits = null;
   // Loop t1 B-3 (pricing-components rules 61, 88, outside-booking-sas rule 28) — one rate per (class, context): the rate typed on the catalogue for the
-  // `resources` class wins over the plugin's setting, as the core's settings provider reads it, so a session paid in the booking dialog and one sold at
+  // `resources` class is the only rate, as the core's settings provider reads it, so a session paid in the booking dialog and one sold at
   // the visit's mini SAS are booked and invoiced at the same rate.
-  const outsideVatRate = () => outsideVatRateOf(ctx.db, standaloneVatRate);
+  const outsideVatRate = () => outsideVatRateOf(ctx.db);
   const bookings = lazy(() => bookingsModel.create(ctx.db, { standaloneVatRate: outsideVatRate, visits: () => visits() }));
   visits = lazy(() => createVisitModel({
     db: ctx.db, bookings, marks: lineMarks, equipment: equipmentRules,

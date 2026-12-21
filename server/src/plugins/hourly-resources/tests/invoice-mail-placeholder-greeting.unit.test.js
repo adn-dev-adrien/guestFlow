@@ -1,5 +1,5 @@
 process.env.DB_PATH = ':memory:';
-// specs/resources/outside-booking-client-record.md rule 24 and specs/accounting/online-sale-invoices.md rules 26-28 (loop 2 round 4 misc-e0) — « Envoyer par mail » of a bath
+// specs/resources/outside-booking-client-record.md rule 24 and specs/accounting/online-sale-invoices.md rules 26-28 (loop 2 round 4 misc-e0) — « Envoyer par e-mail » of a bath
 // invoice greets by the client's first name; a placeholder client (« Bénéficiaire du bon cadeau », « Client séance n° 12 ») has none, and the mail used to start « Bonjour Bénéficiaire » / « Bonjour Client ».
 const test = require('node:test');
 const assert = require('node:assert/strict');

@@ -44,7 +44,7 @@ const PROPERTY = {
   id: 5, name: 'Le Moulin', nameArticle: 'au', maxGuests: 3, maxBabies: 1, singleBeds: 1, doubleBeds: 2,
   depositPercent: 30, depositDueDays: 7, balanceDaysBefore: 30, cancelAfterBalanceDueDays: 7, defaultCautionAmount: 0,
   defaultCheckIn: '15:00', defaultCheckOut: '10:00', cleaningHours: 3, pricingRules: [], documents: [], photo: null,
-  pendingFacts: 'caution,cleaning,towels', cleaningIncluded: null, towelsProvided: null, poolSeasonStart: '', poolSeasonEnd: '',
+  pendingFacts: 'caution', poolSeasonStart: '', poolSeasonEnd: '',
 };
 const FACTS = { address: '', mapUrl: '', accessFr: '', accessEn: '', wifiName: 'Moulin', hasAccessCode: false, hasWifiPassword: false };
 
@@ -90,17 +90,15 @@ test('rule 35: « Annuler » puts the « Arrivée » fields back', async () => {
   expect(screen.getByLabelText('Réseau Wi-Fi')).toHaveValue('Moulin');
 });
 
-test('rule 28: an unanswered fact is not sent; once chosen it is', async () => {
+test('rule 28: an unanswered deposit is not sent', async () => {
   renderAt();
   await screen.findByLabelText('Réseau Wi-Fi');
-  expect(screen.getAllByText('À préciser')).toHaveLength(2);
-  fireEvent.mouseDown(screen.getByLabelText('Ménage de fin de séjour'));
-  fireEvent.click(within(await screen.findByRole('listbox')).getByText('Non compris'));
+  expect(screen.queryByLabelText('Ménage de fin de séjour')).toBeNull();
+  fireEvent.change(screen.getByLabelText('Distance du parking (m)'), { target: { value: '50' } });
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
   await waitFor(() => expect(catalogueApi.updateProperty).toHaveBeenCalled());
   const fd = catalogueApi.updateProperty.mock.calls[0][1];
-  expect(fd.get('cleaningIncluded')).toBe('0');
-  expect(fd.has('towelsProvided')).toBe(false);
+  expect(fd.has('cleaningIncluded')).toBe(false);
   expect(fd.has('defaultCautionAmount')).toBe(false);
 });
 

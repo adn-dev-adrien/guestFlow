@@ -4,7 +4,7 @@
 import React from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import { vi } from 'vitest';
 import theme from '../../theme';
@@ -24,7 +24,7 @@ vi.mock('../../services/pluginsApi', () => ({
     refreshPlugins: vi.fn(),
   },
 }));
-vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getRuntimeVersion: vi.fn() } }));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getRuntimeVersion: vi.fn(), getSettings: vi.fn() } }));
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: vi.fn() }));
 
 import { pluginsApi } from '../../services/pluginsApi';
@@ -52,31 +52,33 @@ const STATUS = {
 
 let onReload;
 
-function renderPage({ restartTimeoutMs } = {}) {
+function renderPage({ restartTimeoutMs, at = '/parametres/plugins/linen' } = {}) {
   onReload = vi.fn();
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[at]}>
       <ThemeProvider theme={theme}>
-        <DialogProvider><PluginsPage onReload={onReload} pollMs={5} restartTimeoutMs={restartTimeoutMs} /></DialogProvider>
+        <DialogProvider><Routes><Route path="/parametres/plugins/:pluginId?" element={<PluginsPage onReload={onReload} pollMs={5} restartTimeoutMs={restartTimeoutMs} />} /></Routes></DialogProvider>
       </ThemeProvider>
     </MemoryRouter>
   );
 }
 
 const card = (name) => screen.getByText(name).closest('.MuiCard-root');
+const detail = (name) => screen.findByRole('region', { name });
 
 beforeEach(() => {
   Object.values(api).forEach((fn) => fn.mockReset());
   BUNDLE_FAILURES.clear();
   api.getPluginsStatus.mockResolvedValue(STATUS);
   api.getRuntimeVersion.mockResolvedValue({ startedAt: 'boot-1' });
-  useAuth.mockReturnValue({ user: { roles: ['admin'], enabledPlugins: [] }, refresh: vi.fn().mockResolvedValue(undefined) });
+  useAuth.mockReturnValue({ user: { roles: ['admin'], enabledPlugins: [] , pluginsManageable: true }, refresh: vi.fn().mockResolvedValue(undefined) });
+  settingsApi.getSettings.mockResolvedValue({});
 });
 
 test('rule 20: a card shows its version, the chip opens the dialog with the changelog lines in between', async () => {
   api.getPlugins.mockResolvedValue([plugin('linen', 'Linge et blanchisserie', 'active', { update: UPDATE })]);
   renderPage();
-  const linen = await waitFor(() => card('Linge et blanchisserie'));
+  const linen = await detail('Linge et blanchisserie');
   expect(within(linen).getByText('1.0.0')).toBeInTheDocument();
   await userEvent.click(within(linen).getByText('Mise à jour 1.2.0'));
   const dialog = await screen.findByRole('dialog');
@@ -142,7 +144,7 @@ test('rule 9: an instance without a registry says nothing about it', async () =>
   api.getPlugins.mockResolvedValue([plugin('linen', 'Linge et blanchisserie', 'active')]);
   api.getPluginsStatus.mockResolvedValue({ mode: 'packages', registry: { configured: false, label: null }, updates: 0, banner: null });
   renderPage();
-  await screen.findByText('Linge et blanchisserie');
+  await detail('Linge et blanchisserie');
   expect(screen.queryByRole('button', { name: 'Rechercher des mises à jour' })).toBeNull();
   expect(screen.queryByText(/Registre/)).toBeNull();
 });
@@ -154,22 +156,21 @@ test('rule 14: an incompatible plugin says so and offers its compatible version'
   })]);
   api.updatePlugin.mockResolvedValue({ restarting: true });
   renderPage();
-  const linen = await waitFor(() => card('Linge et blanchisserie'));
-  expect(within(linen).getByText('Incompatible avec cette version')).toBeInTheDocument();
+  const linen = await detail('Linge et blanchisserie');
+  expect(within(linen).getByText('Incompatible avec cette version.')).toBeInTheDocument();
   expect(within(linen).queryByText(/Mise à jour/)).toBeNull();
   await userEvent.click(within(linen).getByRole('button', { name: 'Installer la version 1.0.0' }));
   expect(api.updatePlugin).toHaveBeenCalledWith('linen', { version: '1.0.0' });
 });
 
-test('rule 16: « Revenir à la version précédente » is in the detail while the window is open', async () => {
+test('rule 16: « Revenir à la version x » is in the ⋯ menu of the plugin page while the window is open', async () => {
   api.getPlugins.mockResolvedValue([plugin('linen', 'Linge et blanchisserie', 'active', {
     version: '1.2.0', rollback: { version: '1.0.0', label: 'Version 1.0.0, possible jusqu’au 15/10.' },
   })]);
   api.rollbackPlugin.mockResolvedValue({ restarting: true });
   renderPage();
-  await userEvent.click(await screen.findByText('Linge et blanchisserie'));
-  expect(screen.getByText('Version 1.0.0, possible jusqu’au 15/10.')).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'Revenir à la version précédente' }));
+  await userEvent.click(await screen.findByRole('button', { name: /Plus d’actions/ }));
+  await userEvent.click(screen.getByRole('menuitem', { name: /Revenir à la version 1\.0\.0/ }));
   // Rule 32 — it asks first.
   expect(api.rollbackPlugin).not.toHaveBeenCalled();
   const confirm = await screen.findByRole('dialog');
@@ -187,7 +188,7 @@ test('rules 12, 21: an available plugin shows its version; a missing requirement
       confirm: { title: 'Installer Arrivée et départ guidés', message: 'Installe aussi Linge et blanchisserie 1.0.0.', label: 'Tout installer' } },
   })]);
   api.installPlugin.mockResolvedValue({ reload: true });
-  renderPage();
+  renderPage({ at: '/parametres/plugins/ajouter' });
   const sas = await waitFor(() => card('Arrivée et départ guidés'));
   expect(within(sas).getByText('1.1.0')).toBeInTheDocument();
   expect(within(sas).getByText('non installé')).toBeInTheDocument();
@@ -203,7 +204,7 @@ test('rule 22: an available plugin whose version needs a newer GuestFlow cannot 
   api.getPlugins.mockResolvedValue([plugin('neat', 'Assurance annulation Neat', 'available', {
     version: '2.0.0', offer: { version: null, requirements: [], refusal: { code: 'CORE_TOO_OLD', message: 'Nécessite GuestFlow 4.1 ou plus récent.' } },
   })]);
-  renderPage();
+  renderPage({ at: '/parametres/plugins/ajouter' });
   const neat = await waitFor(() => card('Assurance annulation Neat'));
   expect(within(neat).getByText('Nécessite GuestFlow 4.1 ou plus récent.')).toBeInTheDocument();
   expect(within(neat).getByRole('button', { name: 'Installer' })).toBeDisabled();
@@ -213,9 +214,9 @@ test('rule 18: a plugin whose bundle did not load is shown failed; the page stil
   BUNDLE_FAILURES.set('linen', 'Failed to fetch dynamically imported module');
   api.getPlugins.mockResolvedValue([plugin('linen', 'Linge et blanchisserie', 'active'), plugin('neat', 'Assurance annulation Neat', 'active')]);
   renderPage();
-  const linen = await waitFor(() => card('Linge et blanchisserie'));
+  const linen = await detail('Linge et blanchisserie');
   expect(within(linen).getByText('Échec du chargement.')).toBeInTheDocument();
-  expect(within(card('Assurance annulation Neat')).getByText('Actif')).toBeInTheDocument();
+  expect(screen.getByText('Assurance annulation Neat')).toBeInTheDocument();
 });
 
 test('rule 32: a restart that does not come back in time says so and offers to try again', async () => {

@@ -4,6 +4,7 @@
   "version": "1.7.0",
   "description": "Écritures, plan comptable et export pour le cabinet comptable.",
   "icon": "book",
+  "group": "payment-insurance",
   "surfaces": [
     "Suivi financier › Comptabilité et Plateformes comptables",
     "Le rôle « Comptable »"

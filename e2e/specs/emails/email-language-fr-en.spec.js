@@ -45,5 +45,5 @@ test('a client set to English drives the J-2 preview to English; French clients 
   // The reservation fiche no longer carries the email-language selector (it moved to the client fiche).
   await page.goto(`/reservations/${reservation.id}`);
   await expect(page.getByText('Options et ressources', { exact: true })).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText('Langue des emails')).toHaveCount(0);
+  await expect(page.getByText('Langue des e-mails')).toHaveCount(0);
 });

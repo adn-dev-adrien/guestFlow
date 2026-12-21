@@ -17,7 +17,7 @@ test('rule 35: an empty list shows the add button and the J+1 helper', () => {
   render(<Harness />);
   expect(rows()).toHaveLength(0);
   expect(screen.getByRole('button', { name: 'Ajouter un réseau' })).toBeEnabled();
-  expect(screen.getByText('Proposés dans le mail de remerciement (J+1).')).toBeInTheDocument();
+  expect(screen.getByText('Proposés dans l’e-mail de remerciement (J+1).')).toBeInTheDocument();
 });
 
 test('rule 35: adding a row takes the first network not yet used; the URL stays editable', () => {

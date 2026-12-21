@@ -122,7 +122,7 @@ const BAR_POLICY = {
   'Nouvelle note (encaissement en séjour)': 'held',
   'Créer un devis': 'held', // new fiche: carries `form` + `selectedProp` to the devis — mid-switch they disagree (rule 11)
   'Transformer en devis': 'held',
-  'Envoyer un email': 'free', // writes no stay (UI15-1 status: kept active)
+  'Envoyer un e-mail': 'free', // writes no stay (UI15-1 status: kept active)
   'Action de plugin': 'free', // a plugin's dialog (the « Mon séjour » QR): writes no stay, only the link (arrival-sas-rework rule 19)
   Statut: 'held',
   'Langue du devis': 'free', // a typed field of the devis, kept by the switch's own setForm(prev => …)

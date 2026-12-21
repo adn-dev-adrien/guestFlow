@@ -1,7 +1,9 @@
 /**
  * ErrorBoundary — app-level render-crash guard (specs/design-system/ds-components.md §3.4). A component throw
  * used to blank the whole page; it now shows a recoverable EmptyState. Remounts on every route
- * change (key = pathname in the RouteErrorBoundary wrapper), so navigating away self-resets.
+ * change (key = pathname in the RouteErrorBoundary wrapper), so navigating away self-resets. The Plugins page is
+ * one page across its addresses (specs/plugins/plugins-list-detail.md rule 13): they share one key, so its drafts survive
+ * from one plugin to the next.
  *
  * Usage: wrap the routed shell with <RouteErrorBoundary> (inside the Router).
  */
@@ -42,7 +44,9 @@ class ErrorBoundary extends React.Component {
   }
 }
 
+const pageKey = (pathname) => (/^\/parametres\/plugins(\/|$)/.test(pathname) ? '/parametres/plugins' : pathname);
+
 export default function RouteErrorBoundary({ children }) {
   const { pathname } = useLocation();
-  return <ErrorBoundary key={pathname}>{children}</ErrorBoundary>;
+  return <ErrorBoundary key={pageKey(pathname)}>{children}</ErrorBoundary>;
 }

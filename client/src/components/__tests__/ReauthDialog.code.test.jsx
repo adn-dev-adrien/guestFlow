@@ -49,11 +49,11 @@ test('rule 47: « Vérification… » shows while the code is checked, and the f
   expect(screen.queryByText('Vérification…')).toBeNull();
 });
 
-test('rule 47: an email-method account reads « Code reçu par email » and « Utiliser le code reçu par email »', () => {
+test('rule 47: an email-method account reads « Code reçu par e-mail » and « Utiliser le code reçu par e-mail »', () => {
   render(<ReauthDialog {...base} needsCode onSendCode={vi.fn()} onSubmit={vi.fn()} />);
-  expect(screen.getByLabelText('Code reçu par email')).toBeInTheDocument();
+  expect(screen.getByLabelText('Code reçu par e-mail')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Utiliser un code de secours' }));
-  expect(screen.getByRole('button', { name: 'Utiliser le code reçu par email' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Utiliser le code reçu par e-mail' })).toBeInTheDocument();
 });
 
 test('rules 47, 49, 57: a lock disables the submit, shows « dans N min » following the countdown, then opens again', async () => {

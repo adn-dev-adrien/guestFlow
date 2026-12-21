@@ -1,42 +1,47 @@
 /**
- * PluginsPage — Paramètres › Plugins (specs/plugins/plugins-phase-0-foundation.md §3.E).
+ * PluginsPage — Paramètres › Plugins, one page in list and detail (specs/plugins/plugins-list-detail.md).
  *
- * Two tabs, « Installés » and « Disponibles », a search field and one PluginCard per plugin. Every
- * action is immediate (no Save): the server answers with the new state, or a refusal the card shows
- * in red. After each change the auth context is refreshed, so the menu and every PluginGate follow
- * without a reload.
+ * `/parametres/plugins` lists the installed plugins by theme; `/parametres/plugins/<id>` is the page of one plugin
+ * (side by side from 900 px, one screen each below, a back arrow to the list); `/parametres/plugins/ajouter`
+ * lists those still to install. Every lifecycle action is immediate (no Save): the server answers with the new
+ * state, or a refusal the page shows in red. After each change the auth context is refreshed, so the menu and
+ * every PluginGate follow without a reload.
  *
- * specs/plugins/plugins-phase-4-registry.md rules 9, 13, 18, 20–22: each card shows its version and, when a
- * newer one is offered, a « Mise à jour x.y.z » chip opening the update dialog; a banner offers
- * « Tout mettre à jour »; « Rechercher des mises à jour » reads the registry again. An update
- * restarts the instance: the page says « Redémarrage en cours » and reloads once the server answers
- * again. An install in a release reloads the page, so the browser loads the new plugin's bundle.
+ * The settings a plugin contributes to the slot `settings.integrations` are drawn on its page; the bar's single Save
+ * writes every plugin page that holds a draft, in the list's order, and stops on the first refusal, which opens its
+ * page (rule 13). A page mounts when first opened and stays, so a draft survives a switch of plugin.
  *
- * specs/plugins/plugins-phase-0-foundation.md rule 25: each installed card tells its real state (« Actif ·
- * à connecter ») and opens its settings place; « À configurer (n) » keeps only those that lack
- * something (the count is the server's `toConfigure`).
+ * specs/plugins/plugins-phase-4-registry.md rules 9, 13, 18, 20–22: a plugin shows its version and, when a newer one is
+ * offered, a « Mise à jour x.y.z » chip opening the update dialog; a banner offers « Tout mettre à jour »;
+ * « Rechercher des mises à jour » reads the registry again. An update restarts the instance: the page says
+ * « Redémarrage en cours » and reloads once the server answers again. An install in a release reloads the page,
+ * so the browser loads the new plugin's bundle.
  *
  * specs/plugins/plugins-phase-0-foundation.md rule 33: a successful uninstall says so in a toast whose « Voir »
- * opens « Disponibles » on that plugin.
+ * opens « Ajouter un plugin » on that plugin.
  *
- * Props (tests only): onReload — what « reload » means (default: window.location.reload);
+ * Props (tests only): onReload(to?) — what « reload » means (default: window.location.assign(to), or reload without `to`);
  * pollMs — the restart poll interval; restartTimeoutMs — how long before the wait says it is long.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
-import { Alert, Backdrop, Box, Button, Chip, CircularProgress, Grid, TextField, Typography } from '@mui/material';
-import ExtensionIcon from '@mui/icons-material/Extension';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router';
+import { useTheme } from '@mui/material/styles';
+import { Alert, Backdrop, Box, Button, CircularProgress, Typography, useMediaQuery } from '@mui/material';
 import SyncIcon from '@mui/icons-material/Sync';
 import PageActionBar from '../components/PageActionBar';
-import PageTabs from '../components/PageTabs';
-import PluginCard from '../components/PluginCard';
+import SettingsFormPage from '../components/SettingsFormPage';
+import PluginList from '../components/PluginList';
+import PluginDetail from '../components/PluginDetail';
+import PluginAvailableList from '../components/PluginAvailableList';
 import PluginUpdateDialog from '../components/PluginUpdateDialog';
-import EmptyState from '../components/EmptyState';
+import TabDot from '../components/TabDot';
 import ErrorAlert from '../components/ErrorAlert';
 import LoadingState from '../components/LoadingState';
 import { useToast } from '../components/DialogProvider';
 import { useAuth } from '../hooks/useAuth';
 import useLatestRequest from '../hooks/useLatestRequest';
+import useSettingsForm from '../hooks/useSettingsForm';
+import { useSlot } from '../plugins/sdk/useSlot';
 import { BUNDLE_FAILURES } from '../plugins/runtimeModules';
 import { pluginsApi } from '../services/pluginsApi';
 import { settingsApi } from '../services/settingsApi';
@@ -53,19 +58,38 @@ const run = (action, id, options) => (options ? pluginsApi[ACTIONS[action]](id, 
 
 const RESTART_POLL_MS = 1500;
 const RESTART_TIMEOUT_MS = 90_000;
-const reloadPage = () => window.location.reload();
+const PLUGINS = '/parametres/plugins';
+const ADD = 'ajouter';
+const reloadPage = (to) => (to ? window.location.assign(to) : window.location.reload());
 const startTime = () => settingsApi.getRuntimeVersion().then((v) => v.startedAt).catch(() => null);
 
+/** The contributions of the slot `settings.integrations`, by plugin, each in its `order`. */
+function sectionsByPlugin(sections) {
+  const byPlugin = new Map();
+  sections.forEach((section) => {
+    if (!byPlugin.has(section.pluginId)) byPlugin.set(section.pluginId, []);
+    byPlugin.get(section.pluginId).push(section);
+  });
+  return byPlugin;
+}
+
 export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_POLL_MS, restartTimeoutMs = RESTART_TIMEOUT_MS }) {
-  const { refresh } = useAuth();
+  const { user, refresh } = useAuth();
   const navigate = useNavigate();
+  const params = useParams();
+  const { pathname } = useLocation();
+  // The address « ajouter » is its own route in App (it needs the management right), so it names no parameter.
+  const pluginId = params.pluginId || (pathname === `${PLUGINS}/${ADD}` ? ADD : undefined);
+  const theme = useTheme();
+  const phone = useMediaQuery(theme.breakpoints.down('md'));
   const { showSuccess } = useToast();
-  const [toConfigureOnly, setToConfigureOnly] = useState(false);
+  const manageable = Boolean(user && user.pluginsManageable);
+  const adding = pluginId === ADD && manageable;
+  const form = useSettingsForm({ groups: [], navigate, staysWithin: PLUGINS });
+  const { setExternalDirty } = form;
   const [plugins, setPlugins] = useState(null);
   const [status, setStatus] = useState(null);
   const [loadError, setLoadError] = useState(null);
-  const [tab, setTab] = useState(null);
-  const [query, setQuery] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [errors, setErrors] = useState({});
   const [dialogId, setDialogId] = useState(null);
@@ -75,6 +99,10 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
   const [restartLate, setRestartLate] = useState(false);
   const [searching, setSearching] = useState(false);
   const [scrollToId, setScrollToId] = useState(null);
+  const [opened, setOpened] = useState(() => new Set());
+  const [dirtyCards, setDirtyCards] = useState({});
+  const [refused, setRefused] = useState(null);
+  const cardRefs = useRef({});
 
   // specs/design-system/ui-review-2026-10-19-operations.md rule 39: the list a « Rechercher » asked for must not land on the state an
   // action wrote meanwhile.
@@ -82,18 +110,34 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
   const load = useCallback(async () => {
     const current = beginLoad();
     try {
-      const [list, st] = await Promise.all([pluginsApi.getPlugins(), pluginsApi.getPluginsStatus()]);
+      const [list, st] = await Promise.all([pluginsApi.getPlugins(), manageable ? pluginsApi.getPluginsStatus() : Promise.resolve(null)]);
       if (!current()) return;
       setPlugins(list);
       setStatus(st);
       setLoadError(null);
-      setTab((current) => current || (list.some((p) => p.state !== 'available') ? 'installed' : 'available'));
     } catch (e) {
       if (current()) setLoadError(e.message || 'Impossible de charger les plugins.');
     }
-  }, [beginLoad]);
+  }, [beginLoad, manageable]);
 
   useEffect(() => { load(); }, [load]);
+
+  const installed = useMemo(() => (plugins || []).filter((p) => p.state !== 'available'), [plugins]);
+  const available = useMemo(() => (plugins || []).filter((p) => p.state === 'available'), [plugins]);
+  const sections = sectionsByPlugin(useSlot('settings.integrations'));
+  const known = pluginId && !adding && installed.some((p) => p.id === pluginId) ? pluginId : null;
+  // From 900 px the first plugin is open when the address names none.
+  const selectedId = adding ? null : known || (installed[0] && installed[0].id) || null;
+  const dialogPlugin = (plugins || []).find((p) => p.id === dialogId) || null;
+
+  useEffect(() => {
+    if (plugins && pluginId && pluginId !== ADD && !known) navigate(PLUGINS, { replace: true });
+    if (plugins && user && pluginId === ADD && !manageable) navigate(PLUGINS, { replace: true });
+  }, [plugins, user, pluginId, known, manageable, navigate]);
+
+  useEffect(() => {
+    if (selectedId && !opened.has(selectedId)) setOpened((prev) => new Set(prev).add(selectedId));
+  }, [selectedId, opened]);
 
   // Rule 13 — after an update the process restarts: wait until it answers with a new start time.
   // When the start time before the update could not be read, the old process may still be the one
@@ -112,21 +156,13 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
       const back = restarting.startedAt
         ? Boolean(now) && now !== restarting.startedAt
         : Boolean(now) && (sawDown || restarting.retried);
-      if (back) { onReload(); return; }
+      if (back) { onReload(restarting.to); return; }
       if (Date.now() - since > restartTimeoutMs) { setRestartLate(true); return; }
       setTimeout(tick, pollMs);
     };
     const first = setTimeout(tick, pollMs);
     return () => { stop = true; clearTimeout(first); };
   }, [restarting, restartLate, onReload, pollMs, restartTimeoutMs]);
-
-  // Rule 33 — « Voir » brings the uninstalled plugin's card into view once the Disponibles tab has drawn it.
-  useEffect(() => {
-    if (!scrollToId || tab !== 'available') return;
-    const el = document.getElementById(`plugin-${scrollToId}`);
-    if (el) el.scrollIntoView({ block: 'center' });
-    setScrollToId(null);
-  }, [scrollToId, tab, plugins]);
 
   const handleAction = async (plugin, action, options) => {
     setBusyId(plugin.id);
@@ -135,18 +171,21 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
     try {
       const startedAt = action === 'update' || action === 'rollback' ? await startTime() : null;
       const result = await run(action, plugin.id, options);
+      // Rule 15 — an installed plugin is landed on, whether the install reloads the page or restarts the server.
+      const to = action === 'install' ? `${PLUGINS}/${plugin.id}` : undefined;
       if (result && result.restarting) {
         setDialogId(null);
-        setRestarting({ startedAt });
+        setRestarting({ startedAt, to });
         return;
       }
-      if (result && result.reload) { onReload(); return; }
-      if (action === 'install') setTab('installed');
+      if (result && result.reload) { onReload(to); return; }
       await Promise.all([load(), refresh()]);
+      if (action === 'install') navigate(`${PLUGINS}/${plugin.id}`);
       if (action === 'uninstall') {
-        showSuccess(`${plugin.name} désinstallé. Il reste disponible dans Disponibles.`, {
+        if (pluginId === plugin.id) navigate(PLUGINS, { replace: true });
+        showSuccess(`${plugin.name} désinstallé. Il reste à ajouter.`, {
           label: 'Voir',
-          onClick: () => { setTab('available'); setQuery(''); setScrollToId(plugin.id); },
+          onClick: () => { setScrollToId(plugin.id); navigate(`${PLUGINS}/${ADD}`); },
         });
       }
     } catch (e) {
@@ -189,32 +228,73 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
     }
   };
 
-  const installed = useMemo(() => (plugins || []).filter((p) => p.state !== 'available'), [plugins]);
-  const available = useMemo(() => (plugins || []).filter((p) => p.state === 'available'), [plugins]);
-  const dialogPlugin = (plugins || []).find((p) => p.id === dialogId) || null;
+  // A plugin that left the slot (switched off during the session) takes its draft with it: the page is
+  // « modified » only by the sections still drawn.
+  const liveKeys = [...sections.entries()].flatMap(([id, own]) => own.map(({ key }) => `${id}:${key}`)).join('\n');
+  useEffect(() => {
+    const live = new Set(liveKeys.split('\n'));
+    setDirtyCards((prev) => (Object.keys(prev).every((key) => live.has(key))
+      ? prev
+      : Object.fromEntries(Object.entries(prev).filter(([key]) => live.has(key)))));
+  }, [liveKeys]);
+  useEffect(() => {
+    setExternalDirty(Object.values(dirtyCards).some(Boolean));
+  }, [dirtyCards, setExternalDirty]);
 
-  const tabs = (
-    <PageTabs
-      value={tab || 'installed'}
-      onChange={setTab}
-      ariaLabel="Plugins installés ou disponibles"
-      items={[
-        { value: 'installed', label: `Installés (${installed.length})` },
-        { value: 'available', label: `Disponibles (${available.length})` },
-      ]}
-    />
-  );
+  const handleDirty = useCallback((key) => (dirty) => {
+    setDirtyCards((prev) => (Boolean(prev[key]) === dirty ? prev : { ...prev, [key]: dirty }));
+  }, []);
+  const bindCard = (id) => (key) => ({
+    ref: (el) => { cardRefs.current[`${id}:${key}`] = el; },
+    onDirtyChange: handleDirty(`${id}:${key}`),
+  });
 
-  // Rule 9 — without a registry nothing says so: no button, no line.
+  // Rule 13 — every plugin page with a draft, in the list's order; the first refusal stops the run and opens its page.
+  const handleSave = async () => {
+    setRefused(null);
+    await form.save({
+      afterSettings: async () => {
+        for (const plugin of installed) {
+          for (const { key } of sections.get(plugin.id) || []) {
+            const card = cardRefs.current[`${plugin.id}:${key}`];
+            if (!card || !dirtyCards[`${plugin.id}:${key}`]) continue;
+            try {
+              await card.save();
+            } catch (err) {
+              setRefused(plugin.id);
+              if (plugin.id !== selectedId) navigate(`${PLUGINS}/${plugin.id}`);
+              throw err;
+            }
+          }
+        }
+      },
+    });
+    load();
+  };
+
+  const handleCancel = () => {
+    form.cancel();
+    setRefused(null);
+    Object.values(cardRefs.current).forEach((card) => { if (card && card.reset) card.reset(); });
+  };
+
+  // Rule 4 — a plugin with a draft shows the « modifié » dot in place of its state, one whose save was refused the « refusé » one.
+  const dotOf = (id) => {
+    if (refused === id) return <TabDot color="error" label="refusé" />;
+    if (Object.entries(dirtyCards).some(([key, dirty]) => dirty && key.startsWith(`${id}:`))) return <TabDot color="primary" label="modifié" />;
+    return null;
+  };
+  const keywordsOf = (id) => (sections.get(id) || []).flatMap((section) => section.keywords || []);
+
   const registryConfigured = Boolean(status && status.registry && status.registry.configured);
-  const actionsBefore = registryConfigured
+  const actionsBefore = manageable && registryConfigured && !adding
     ? [{ icon: searching ? <CircularProgress size={18} /> : <SyncIcon />, tooltip: 'Rechercher des mises à jour', onClick: searchUpdates, color: 'info', disabled: searching }]
     : [];
 
   if (loadError) {
     return (
       <Box>
-        <PageActionBar title="Plugins" />
+        <PageActionBar title="Plugins" backTo="/settings" />
         <Box sx={{ p: { xs: 1.5, sm: 3 } }}><ErrorAlert message={loadError} onRetry={load} /></Box>
       </Box>
     );
@@ -222,89 +302,96 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
   if (!plugins) {
     return (
       <Box>
-        <PageActionBar title="Plugins" />
+        <PageActionBar title="Plugins" backTo="/settings" />
         <LoadingState />
       </Box>
     );
   }
 
-  const q = query.trim().toLowerCase();
-  const toConfigure = (status && status.toConfigure) || 0;
-  const onlyToConfigure = toConfigureOnly && tab !== 'available' && toConfigure > 0;
-  const shown = (tab === 'available' ? available : installed)
-    .filter((p) => !onlyToConfigure || (p.setup && p.setup.needed))
-    .filter((p) => !q || `${p.name} ${p.description}`.toLowerCase().includes(q));
-
-  let empty = null;
-  if (!shown.length) {
-    if (q) empty = `Aucun plugin ne correspond à « ${query.trim()} ».`;
-    else if (tab === 'available') empty = 'Tous les plugins sont installés.';
-    else empty = 'Aucun plugin installé. Tout ce qui est facultatif est dans Disponibles.';
-  }
+  const listing = !adding;
+  // Phone: the list is one screen and the plugin page another.
+  const detailOnly = Boolean(known);
 
   return (
-    <Box>
-      <PageActionBar title="Plugins" backTo="/settings" tabs={tabs} actionsBefore={actionsBefore} />
-      <Box sx={{ p: { xs: 1.5, sm: 3 } }}>
-        {status && status.banner && (
-          <Alert
-            severity="info"
-            sx={{ mb: 2, flexWrap: 'wrap', alignItems: 'center', '& .MuiAlert-message': { flex: 1 } }}
-            action={(
-              <Button color="inherit" variant="outlined" onClick={updateAll} disabled={busyId !== null} sx={{ minHeight: 44, whiteSpace: 'nowrap' }}>
-                Tout mettre à jour
-              </Button>
-            )}
-          >
-            {status.banner}
-          </Alert>
-        )}
-        {bannerError && <Alert severity="warning" role="alert" sx={{ mb: 2 }}>{bannerError}</Alert>}
-        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 1, alignItems: { md: 'center' }, mb: 2 }}>
-          <TextField
-            type="search"
-            size="small"
-            fullWidth
-            placeholder="Chercher un plugin…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            slotProps={{ htmlInput: { 'aria-label': 'Chercher un plugin' } }}
-            sx={{ maxWidth: { md: 420 } }}
-          />
-          {tab !== 'available' && toConfigure > 0 && (
-            <Chip
-              label={`À configurer (${toConfigure})`}
-              color={onlyToConfigure ? 'primary' : 'default'}
-              variant={onlyToConfigure ? 'filled' : 'outlined'}
-              onClick={() => setToConfigureOnly((v) => !v)}
-              aria-pressed={onlyToConfigure}
-              sx={{ minHeight: 44, borderRadius: '22px', alignSelf: { xs: 'flex-start', md: 'center' }, fontWeight: 600 }}
-            />
+    <SettingsFormPage
+      title={adding ? 'Ajouter un plugin' : 'Plugins'}
+      form={form}
+      onSave={handleSave}
+      onCancel={handleCancel}
+      actionsBefore={actionsBefore}
+      maxWidth={1240}
+      backTo={adding ? PLUGINS : '/settings'}
+      onBack={phone && known ? () => navigate(PLUGINS) : undefined}
+    >
+      {manageable && status && status.banner && (
+        <Alert
+          severity="info"
+          sx={{ mb: 2, flexWrap: 'wrap', alignItems: 'center', '& .MuiAlert-message': { flex: 1 } }}
+          action={(
+            <Button color="inherit" variant="outlined" onClick={updateAll} disabled={busyId !== null} sx={{ minHeight: 44, whiteSpace: 'nowrap' }}>
+              Tout mettre à jour
+            </Button>
           )}
+        >
+          {status.banner}
+        </Alert>
+      )}
+      {bannerError && <Alert severity="warning" role="alert" sx={{ mb: 2 }}>{bannerError}</Alert>}
+
+      {adding && (
+        <PluginAvailableList plugins={available} busyId={busyId} errors={errors} onAction={handleAction} scrollToId={scrollToId} />
+      )}
+
+      <Box
+        hidden={!listing}
+        sx={{
+          display: listing ? 'grid' : 'none',
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '300px minmax(0, 1fr)' },
+          gap: { xs: 2, md: 3 },
+          alignItems: 'start',
+        }}
+      >
+        <Box
+          sx={{
+            display: { xs: detailOnly ? 'none' : 'block', md: 'block' },
+            minWidth: 0,
+            // Spec §6: from 900 px the list scrolls on its own under the action bar.
+            position: { md: 'sticky' },
+            top: { md: 'calc(var(--gf-page-bar-bottom, 64px) + 16px)' },
+            maxHeight: { md: 'calc(100vh - var(--gf-page-bar-bottom, 64px) - 32px)' },
+            overflowY: { md: 'auto' },
+          }}
+        >
+          <PluginList
+            plugins={installed}
+            selectedId={phone ? known : selectedId}
+            dotOf={dotOf}
+            keywordsOf={keywordsOf}
+            onAdd={manageable ? () => navigate(`${PLUGINS}/${ADD}`) : undefined}
+          />
           {status && status.registry && status.registry.label && (
-            <Typography variant="caption" color="text.secondary">{status.registry.label}</Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>{status.registry.label}</Typography>
           )}
         </Box>
-        {empty ? (
-          <EmptyState icon={<ExtensionIcon />} message={empty} />
-        ) : (
-          <Grid container spacing={1.5}>
-            {shown.map((plugin) => (
-              <Grid key={plugin.id} id={`plugin-${plugin.id}`} size={{ xs: 12, lg: 6 }}>
-                <PluginCard
-                  plugin={plugin}
-                  busy={busyId === plugin.id || busyId === '*'}
-                  error={errors[plugin.id]}
-                  bundleFailed={BUNDLE_FAILURES.has(plugin.id)}
-                  onAction={(action, options) => handleAction(plugin, action, options)}
-                  onOpenUpdate={() => { setDialogError(null); setDialogId(plugin.id); }}
-                  onOpenSettings={(path) => navigate(path)}
-                />
-              </Grid>
-            ))}
-          </Grid>
-        )}
+        <Box sx={{ display: { xs: detailOnly ? 'block' : 'none', md: 'block' }, minWidth: 0 }}>
+          {installed.filter((p) => p.id === selectedId || opened.has(p.id)).map((plugin) => (
+            <PluginDetail
+              key={plugin.id}
+              plugin={plugin}
+              hidden={plugin.id !== selectedId}
+              busy={busyId === plugin.id || busyId === '*'}
+              error={errors[plugin.id]}
+              bundleFailed={BUNDLE_FAILURES.has(plugin.id)}
+              manageable={manageable}
+              sections={sections.get(plugin.id) || []}
+              bindCard={bindCard(plugin.id)}
+              onAction={(action, options) => handleAction(plugin, action, options)}
+              onOpenUpdate={() => { setDialogError(null); setDialogId(plugin.id); }}
+            />
+          ))}
+        </Box>
       </Box>
+
       <PluginUpdateDialog
         open={Boolean(dialogPlugin)}
         plugin={dialogPlugin}
@@ -326,6 +413,6 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
           </>
         )}
       </Backdrop>
-    </Box>
+    </SettingsFormPage>
   );
 }

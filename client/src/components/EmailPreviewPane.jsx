@@ -134,7 +134,7 @@ export default function EmailPreviewPane({
             {showHtml ? (
               <Box
                 component="iframe"
-                title="Email en HTML"
+                title="E-mail en HTML"
                 sandbox=""
                 srcDoc={html}
                 sx={{ display: 'block', width: '100%', height: { xs: 520, md: 640 }, border: 0, borderRadius: 1, bgcolor: 'background.paper' }}

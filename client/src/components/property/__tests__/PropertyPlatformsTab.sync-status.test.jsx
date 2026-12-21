@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 
+vi.mock('../../../plugins/sdk/useSlot', () => ({ useSlot: () => [] }));
 vi.mock('../../IcalExportCard', () => ({ default: () => null }));
 vi.mock('../../DialogProvider', () => {
   const toast = { showSuccess: vi.fn(), showError: vi.fn() };

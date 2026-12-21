@@ -11,7 +11,7 @@ import {
 
 vi.mock('../giftVouchersApi', () => ({
   default: {
-    getCampaign: vi.fn(), listVisuals: vi.fn(), catalogue: vi.fn(), previewPrice: vi.fn(), updateCampaign: vi.fn(), createCampaign: vi.fn(), getProperties: vi.fn(),
+    getCampaign: vi.fn(), getCampaignDefaults: vi.fn(), listVisuals: vi.fn(), catalogue: vi.fn(), previewPrice: vi.fn(), updateCampaign: vi.fn(), createCampaign: vi.fn(), getProperties: vi.fn(),
     duplicateCampaign: vi.fn(), downloadMerchantCard: vi.fn(), downloadRecipe: vi.fn(), visualImageUrl: vi.fn(() => '/api/gift-vouchers/visuals/3/image?version=31'),
   },
 }));
@@ -21,6 +21,7 @@ const open = (id = '5') => renderWithShell(<CampaignEditor />, { route: `/bons-c
 beforeEach(() => {
   vi.clearAllMocks();
   giftVouchersApi.getCampaign.mockResolvedValue(campaign());
+  giftVouchersApi.getCampaignDefaults.mockResolvedValue({ vatRatePercent: 10 });
   giftVouchersApi.listVisuals.mockResolvedValue({ items: [visual()] });
   giftVouchersApi.catalogue.mockResolvedValue({ elements: CATALOGUE });
   giftVouchersApi.previewPrice.mockResolvedValue(PRICE);

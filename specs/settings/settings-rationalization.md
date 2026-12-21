@@ -11,6 +11,8 @@
 | **Amended** | 2026-10-19 — summary page, four groups, search, sending server from the address (rules 24–28; UI/UX review 2026-10-18, proposal 20, decisions 12 and 14) — [summary and mock](../../docs/specs/2026-10-19-settings-summary-shortcut-menu.html) |
 | **Supersedes (UI layout only)** | the former `settings-submenu-reorg` spec (its live rules are rules 36-38 here), [ds-sweep-settings.md](../design-system/ds-sweep-settings.md) §3.2 |
 
+> **Amended 2026-12-19 (`specs/plugins/plugins-list-detail.md`).** The « Intégrations » page and its menu entry are gone: each integration's settings sit on its plugin page in Paramètres › Plugins (`/settings/integrations` redirects there).
+
 ---
 
 ## 1. Context
@@ -440,7 +442,7 @@ one place.
 |---|---|---|---|
 | `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ | D | Split into the pages below |
 | `client/src/pages/` + `client/src/constants/` | `client/src/pages/ReservationPage.jsx`, `client/src/constants/reservationLock.js` | T | Rule 35 — the unlocked fiche's banner states the D21 rule (`UNLOCKED_FICHE_BANNER`); a new past reservation keeps its own (`UNLOCKED_NEW_FICHE_BANNER`) |
-| `client/src/pages/` | `client/src/pages/settings/EstablishmentSettingsPage.jsx` (incl. devis), `client/src/pages/settings/VatFiscalSettingsPage.jsx`, `client/src/pages/settings/EmailSettingsPage.jsx`, `client/src/pages/settings/IntegrationsSettingsPage.jsx`, `client/src/pages/settings/SystemSettingsPage.jsx`, `client/src/pages/settings/PlatformsSettingsPage.jsx` | C | One page per group, each with its own `PageActionBar` and save; they compose the existing `Settings*Section` cards |
+| `client/src/pages/` | `client/src/pages/settings/EstablishmentSettingsPage.jsx` (incl. devis), `client/src/pages/settings/VatFiscalSettingsPage.jsx`, `client/src/pages/settings/EmailSettingsPage.jsx`, `client/src/pages/PluginsPage.jsx`, `client/src/pages/settings/SystemSettingsPage.jsx`, `client/src/pages/settings/PlatformsSettingsPage.jsx` | C | One page per group, each with its own `PageActionBar` and save; they compose the existing `Settings*Section` cards |
 | `client/src/pages/` | `client/src/pages/AccountPage.jsx` | C | « Mon compte » split out of `UserManagementPage` |
 | `client/src/pages/` | `client/src/pages/PropertyDetail.jsx` | T | Tabs kept in `?tab=`, dots per tab, one save; field → tab map (`FIELD_TAB`) |
 | `client/src/components/` | `client/src/components/property/Property{General,Tariff,Payment,Stay,Platforms,Documents}Tab.jsx` | C | One file per tab (specific to the property page); Platforms and Documents load and save on their own |
