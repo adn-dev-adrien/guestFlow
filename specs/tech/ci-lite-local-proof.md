@@ -160,10 +160,11 @@ and refuses a pull request whose last commit carries no green local proof. Actio
 ### 3.4 What only the release used to find (Draft 2026-12-21)
 
 19. **`verify` runs the isolated pass** of `plugin-removal-resilience` rule 38, after the server suite. Amends rule 1; about 4 min 30 s.
-20. **The touched server tests are replayed on another day.** The server test files the branch adds or modifies run once more in a time zone whose
-    date differs from Paris at that moment: `Pacific/Pago_Pago` before noon in Paris, `Pacific/Kiritimati` from noon. The two tests that stopped
-    v4.31.0 (#1358, fixed by #1364) are red there at any hour. Only touched files: on 2026-12-21, 33 tests of the whole suite were red in
-    that zone; each is repaired when its file is next touched. Not seen: a test that fails at one time of day only (#1386, minutes before noon).
+20. **The isolated pass runs on another day** (Adrien, 2026-12-21). Rule 19's pass runs in a time zone whose date differs from Paris at that moment:
+    `Pacific/Pago_Pago` before noon in Paris, `Pacific/Kiritimati` from noon. It adds no run: the server suite just before ran in the Mac's own zone. The
+    two tests that stopped v4.31.0 (#1358, fixed by #1364) are red there at any hour. On 2026-12-21, 33 tests of the suite were red in
+    `Pacific/Pago_Pago`; they are all repaired in the same pull request, each by giving the test the day it means, and a red that turns out to be the
+    application's is reported, not hidden in the test. Not seen: a test that fails at one time of day only (#1386, minutes before noon).
 21. **No path of a developer's machine in a test.** A gate, `scripts/check-machine-paths.mjs`, refuses, in
     `e2e/` and in every test file, a literal that starts at `/private/tmp/`, `/private/var/`, `/var/folders/` or `/Users/<name>/Documents/`. It reads the
     whole tree in under a second and runs in `prepush`, `verify` and `ci lite` (a step of the existing job: no extra run). Four E2E specs of
@@ -266,4 +267,5 @@ Resolved 2026-12-13 (Adrien):
 - How is the proof carried? → a commit status `local/verify`.
 - Which E2E locally? → the whole suite before the PR opens, touched specs afterwards. *Replaced 2026-12-17 (Adrien): touched specs only on every
   feature or fix branch; the whole E2E (smoke, bare, production build) runs at the release only, which fixes any red itself.*
+- Whole E2E on a branch that moves the interface (2026-12-21)? → no, it stays at the release (rule 2 unchanged).
 - While Actions is blocked? → merged on a green local proof (rule 16), from 2026-12-12 to 2026-12-15; ended.
