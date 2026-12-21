@@ -97,9 +97,9 @@ test('a plugin with a settings page of its own links to it', async ({ page }) =>
   await expect(page).toHaveURL(/\/parametres\/stock-blanchisserie/);
 });
 
-test('Ressources à l’heure shows its VAT field and links to its options page', async ({ page }) => {
+test('Ressources à l’heure shows its reminder hour and links to its options page', async ({ page }) => {
   await page.goto('/parametres/plugins/hourly-resources');
-  await expect(detail(page, /Ressources à l’heure/).getByLabel('TVA des ventes hors séjour')).toBeVisible();
+  await expect(detail(page, /Ressources à l’heure/).getByLabel('Heure du rappel d’allumage la veille')).toBeVisible();
   await expect(page.getByRole('link', { name: /Ouvrir les réglages/ })).toHaveAttribute('href', /options-ressources/);
 });
 
