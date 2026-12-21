@@ -75,12 +75,12 @@ test('ci-lite-local-proof rule 20: the zone is another day than Paris, before an
   const { otherDayZone } = await pass();
   const day = (zone, at) => new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(at);
   const cases = [
-    ['winter, 11:59 in Paris', '2026-12-21T10:59:00Z', 'Pacific/Pago_Pago'],
-    ['winter, noon in Paris', '2026-12-21T11:00:00Z', 'Pacific/Kiritimati'],
-    ['summer, 11:59 in Paris', '2026-07-14T09:59:00Z', 'Pacific/Pago_Pago'],
-    ['summer, noon in Paris', '2026-07-14T10:00:00Z', 'Pacific/Kiritimati'],
-    ['winter, just after midnight in Paris', '2026-12-20T23:00:00Z', 'Pacific/Pago_Pago'],
-    ['summer, 23:59 in Paris', '2026-07-14T21:59:00Z', 'Pacific/Kiritimati'],
+    ['winter, 11:59 in Paris', '2026-12-21T10:59:00Z', 'Pacific/Pago_Pago'], // date-literal-ok: the « now » handed to the function
+    ['winter, noon in Paris', '2026-12-21T11:00:00Z', 'Pacific/Kiritimati'], // date-literal-ok: the « now » handed to the function
+    ['summer, 11:59 in Paris', '2026-07-14T09:59:00Z', 'Pacific/Pago_Pago'], // date-literal-ok: the « now » handed to the function
+    ['summer, noon in Paris', '2026-07-14T10:00:00Z', 'Pacific/Kiritimati'], // date-literal-ok: the « now » handed to the function
+    ['winter, just after midnight in Paris', '2026-12-20T23:00:00Z', 'Pacific/Pago_Pago'], // date-literal-ok: the « now » handed to the function
+    ['summer, 23:59 in Paris', '2026-07-14T21:59:00Z', 'Pacific/Kiritimati'], // date-literal-ok: the « now » handed to the function
   ];
   cases.forEach(([label, iso, zone]) => {
     const at = new Date(iso);
