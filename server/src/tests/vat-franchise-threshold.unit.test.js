@@ -2,6 +2,7 @@
 // parsed like the revenue goal with its own messages, accepted only under the franchise, stamped with
 // the day it changed, and kept (unused) when the regime goes back to VAT.
 
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const test = require('node:test');
 const assert = require('node:assert/strict');
 

@@ -3,6 +3,7 @@
 // Two layers: the pure rules (`midStayExtrasWindow.js`) and the real controller + pricing engine on the
 // boot schema (DB_PATH=:memory:), because the money assertions (rule 11: the arrival complement never
 // moves, the mid-stay part lands in the end-of-stay complement) only mean something end to end.
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');

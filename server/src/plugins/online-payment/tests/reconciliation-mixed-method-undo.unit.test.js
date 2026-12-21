@@ -2,6 +2,7 @@
 // (`settlement-<id>`) holds that payment: undoing it is refused, like modifying it. And a split recorded over a target
 // whose plain receipt (`balance`, `group`, `installment-N`) already holds a bank line is refused: the line would be left
 // pointing at a receipt no longer expected. In both cases « Défaire » the reconciliation first, then the payment.
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, USER, dayAt, addReservation, credit, build, reset } = require('./reconciliationFixture');

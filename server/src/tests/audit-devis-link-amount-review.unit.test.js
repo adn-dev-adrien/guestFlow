@@ -1,6 +1,7 @@
 // specs/site/public-online-payment.md rules 14-15 — the review of PR #841: a manual tick is not a refund,
 // a stale link paid before its retirement is booked, the retirement leaves a trace, a legacy devis
 // without its split is never compared, and the alerts say what the admin has to do.
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');

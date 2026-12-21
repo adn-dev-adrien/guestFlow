@@ -3,6 +3,7 @@
 // still holding the flag from before the link was booked — sent without its version (« Enregistrer quand
 // même », a script) or in the same second as the booking — no longer erases the money. An acompte ticked by
 // hand, with no paid link behind it, can still be switched off (rule 3: the platform took it).
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');

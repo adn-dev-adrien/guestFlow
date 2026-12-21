@@ -1,5 +1,6 @@
 // specs/payments/reservation-refunds.md rule 52 (audit R23 N7, 2026-11-05) — D10's reverse order: a mark taken back must not leave book
 // refunds above what stays collected. PATCH and arrival undo answer 409, naming the refund to delete first.
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');

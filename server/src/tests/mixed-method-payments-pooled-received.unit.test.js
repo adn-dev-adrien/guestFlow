@@ -3,6 +3,7 @@
 // complement carrying the end of stay) is ONE pool across its buckets. A later cut lowers the reste / the geste first:
 // the engine may lower any paid bucket of the pool down to what the pool received, the solde first, and every
 // trop-perçu reader counts the pool once. Never a false OVERPAID, never a refund prompt for money never received.
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');

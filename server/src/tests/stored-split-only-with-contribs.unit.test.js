@@ -4,6 +4,7 @@
 // picks its path per reservation, would then read the earlier acompte entry as 0 and drop it — out of
 // a month possibly already sent to the accountant.
 
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');

@@ -1,5 +1,6 @@
 // specs/planning/dashboard-ical-new-reservations.md (amendment 2026-12-01) — rules 11 and 13: the sessions the plugin declares to the
 // dashboard's « Nouvelles réservations » card (SDK 2.52.0 `ctx.newBookings`).
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { testDb, client, reservation, insertRow } = require('../../../tests/testDb');

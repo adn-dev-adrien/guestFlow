@@ -2,6 +2,7 @@
 // server validates every date, refuses a mark whose amount moved, keeps the caution in order, never
 // lets the save write a payment state, and undoes with a confirmation naming the date and the entry.
 
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');

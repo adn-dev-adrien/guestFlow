@@ -1,6 +1,7 @@
 // specs/gift-vouchers/gift-voucher-campaigns.md rule 51 — the guest app's slots of an hourly resource stop at the resource's booking
 // horizon (« Réservable jusqu'à », 3 months by default), on top of the stay: the days past it read closed, the answer
 // carries `horizonUntil`, and a session past it is refused by the scheduler's check.
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const { requirePlugins, applyPluginSchema } = require('../../sdk/testing');
 
 if (requirePlugins(['hourly-resources'])) {

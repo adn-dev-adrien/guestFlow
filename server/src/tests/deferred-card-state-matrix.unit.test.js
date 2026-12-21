@@ -5,6 +5,7 @@
 // state names the card(s) the ledger draws; each gesture (mark, un-mark, caisse switch, the end of stay sent alone) names
 // its answer, the columns it leaves and the cards after it. The departure SAS ownership and the single payment are judged
 // by the chains below the tables.
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');

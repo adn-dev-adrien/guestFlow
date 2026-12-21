@@ -2,6 +2,7 @@
 // fiche's update: the devis, the creation, the live quote and the locked past stay; and the replay of a stored stay,
 // which must keep a frozen night count.
 
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');

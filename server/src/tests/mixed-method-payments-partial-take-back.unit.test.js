@@ -3,6 +3,7 @@
 // at all: un-ticking ONE of its buckets would drop the whole settlement and leave the other bucket paid in full on the
 // books (caisse-interne money turned into revenue), or forget the reste. 409, nothing written; the group's « Annuler »
 // takes the whole payment back.
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');

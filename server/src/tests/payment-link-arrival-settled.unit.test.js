@@ -2,6 +2,7 @@
 // « Paiement unique » or the SAS check-in) retires its open link at once, and a link paid on a bucket
 // already settled never silently re-marks it.
 
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');

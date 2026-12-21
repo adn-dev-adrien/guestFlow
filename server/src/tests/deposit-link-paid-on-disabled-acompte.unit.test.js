@@ -2,6 +2,7 @@
 // (audit R7 M1, 2026-10-30) — an acompte link paid after the stay was switched to « Sans acompte » (the
 // Qonto deactivation failed, or the guest paid in between) re-enables the acompte: the money is recorded
 // as the acompte, the ledger shows it, the journal books it, and the next save of the fiche keeps it.
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');

@@ -4,6 +4,7 @@
 // the stored-amount split: leaving it NULL booked the whole solde on 46710000 — no revenue, no VAT
 // (production stay 22224, June 2026). And whatever happens to the split, the payment is recorded.
 
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');

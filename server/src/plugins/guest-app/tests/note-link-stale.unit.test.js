@@ -1,5 +1,6 @@
 // specs/sas/arrival-sas-rework.md rule 40 — a sale landing on a stay withdraws its open « Régler ma note » link (the amount it was minted for is stale);
 // a link whose withdrawal returns « expired » is closed like a cancelled one, a provider error leaves it open.
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const fx = require('./guestOrderFixtures');
 const { optionalPlugin, skipWithout } = require('../../sdk/testing');
 

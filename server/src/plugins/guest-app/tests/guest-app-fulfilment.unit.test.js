@@ -2,6 +2,7 @@
 // pickup place required, the picker's question, the promise the guest reads once the order stands (built from
 // `deliverAt` and the mode, the longest lead of the staff items only), the bath's own line, no time for a self-service
 // order, the moved notice, and the staff's words (« à retirer », « Retirée »). On the app's database, stays around today.
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const fx = require('./guestOrderFixtures');
 
 const test = require('node:test');

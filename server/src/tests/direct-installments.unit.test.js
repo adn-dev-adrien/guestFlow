@@ -1,6 +1,7 @@
 // specs/payments/direct-installments.md §3 — the rules of the installment plan: the euro split, the default dates,
 // the recompute before and after the first payment, the pinned amounts, the statuses, eligibility and the
 // date validation. The pure rules first, then the controller on an in-memory database.
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const test = require('node:test');
 const assert = require('node:assert/strict');
 

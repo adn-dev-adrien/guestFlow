@@ -2,6 +2,7 @@
 // (specs/options/non-card-option-served-persons.md rule 27, audit R21-L2). Its `quantity` stays 1 and it bills 0 €, so neither
 // the quantity nor the amount can see a reduction: only the typed count can.
 
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');

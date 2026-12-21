@@ -2,6 +2,7 @@
 // the article leaves the cellar (the app's orders in their commit, the website's and the staff's lines on the arrival
 // day or when written later), unpaid card orders hold their units, « Épuisé » stops the app only, the staff is pushed
 // once per threshold, and a late payment without its units is a conflict. On the app's database, stays around today.
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const fx = require('./guestOrderFixtures');
 
 const test = require('node:test');

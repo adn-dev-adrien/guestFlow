@@ -7,6 +7,7 @@
 // specs/accounting/finance-dashboard-redesign.md rule 15, reading of 2026-11-06: « Tout solder » sends the server's `settleAllFields`.
 // specs/sas/defer-arrival-complement-to-checkout.md rule 8, specs/accounting/qonto-bank-reconciliation.md rule 34 and
 // specs/payments/single-payment-from-the-fiche.md rule 2bis, readings of 2026-11-06 (D20).
+process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
