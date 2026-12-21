@@ -181,9 +181,9 @@ and refuses a pull request whose last commit carries no green local proof. Actio
     anything is built: `npm run verify -- --full-e2e` on the tagged commit (rule 8) publishes it, then the run is re-run. `package` (Linux build,
     package checks) and `publish` do not change. A release takes about 4 job-minutes.
     *What this gives up:* the suites no longer run on Linux on the released commit, only every Monday on `master` (rule 12), read before the tag (rule 22).
-    The three Release runs a suite stopped since November (v4.23.0, v4.31.0, v4.33.0) were test or workflow defects, none the application's.
+    The three Release runs a suite stopped in December (v4.23.0, v4.31.0, v4.33.0) were test or workflow defects, none the application's.
 24. **The dormant Pages workflow no longer creates runs** (Draft 2026-12-21; amends `architecture-docs-site` rule 10). `architecture-docs.yml` loses its
-    `push` trigger and keeps `workflow_dispatch`: it created 51 of the 109 runs from 13 to 21 December, all skipped, and a skipped run counts in rule 18.
+    `push` trigger and runs on `workflow_dispatch` only: it created 51 of the 109 runs from 13 to 21 December, all skipped, and a skipped run counts in rule 18.
     The trigger comes back in the pull request that enables Pages.
 
 **Edge cases:**
