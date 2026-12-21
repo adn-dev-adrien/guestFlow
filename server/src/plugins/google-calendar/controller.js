@@ -58,7 +58,7 @@ function formatLastSyncLabel(lastSyncAt, lastSyncDetail) {
 
 function buildController({
   settings,
-  oauthFactory = buildGoogleOAuthClient,
+  oauthFactory = () => buildGoogleOAuthClient({ settings }),
   sync,
   connectionTest = testConnection,
 } = {}) {

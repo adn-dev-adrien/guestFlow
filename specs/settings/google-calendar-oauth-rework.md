@@ -216,6 +216,7 @@ Single card « Synchronisation Google Agenda » on `/settings` (unchanged locati
 - [x] `dashboard-controller-ical-{drift,cancellation}.unit.test.js` + iCal model tests (updates) — `reservationId` in approve results + push/delete hook spies
 
 ### Client tests
+- [x] `server/src/plugins/google-calendar/tests/default-oauth-factory.unit.test.js` (1 test, 2026-12-21): the controller's default OAuth client gets the plugin settings; every other suite injects its own.
 - [x] Vitest (659 pass): NEW `SettingsGoogleCalendarSection.test.js` (7 tests) — 3 states, calendar picker, sync-now counters, disconnect ConfirmDialog, `?google=connected` toast, load-failure retry. No fixture updates needed (no existing test consumed the `googleCalendar` settings group)
 - [x] E2E (`npm run test:e2e`): 32 pass / 1 skipped — settings specs render the reworked self-contained card (state 1) cleanly
 

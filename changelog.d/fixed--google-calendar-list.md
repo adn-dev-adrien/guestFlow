@@ -1,0 +1,1 @@
+- Google Calendar: the list of calendars, the choice of a calendar and « Tester la connexion » failed with « Cannot read properties of undefined » on a connected account; they answer again. The synchronisation itself was not affected.
