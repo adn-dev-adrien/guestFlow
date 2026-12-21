@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented (rules 1–16) — rule 18 Approved 2026-12-16 |
+| **Status** | Implemented (rules 1–16) — rule 18 Approved 2026-12-16 — rules 19–22 Draft 2026-12-21 |
 | **Branch** | `feature/ci-lite-local-proof` |
 | **Created** | 2026-12-13 |
 | **Author** | Adrien |
@@ -157,6 +157,21 @@ and refuses a pull request whose last commit carries no green local proof. Actio
     `guestflow-verification-loop`) are updated in the same PR: `npm run verify` replaces `npm run prepush` and a bare
     `git push` before a push; the expected checks are `ci lite` + `local/verify`; the canary is weekly.
 
+### 3.4 What only the release used to find (Draft 2026-12-21)
+
+19. **`verify` runs the isolated pass** of `plugin-removal-resilience` rule 38, after the server suite. Amends rule 1; about 4 min 30 s.
+20. **The touched server tests are replayed on another day.** The server test files the branch adds or modifies run once more in a time zone whose
+    date differs from Paris at that moment: `Pacific/Pago_Pago` before noon in Paris, `Pacific/Kiritimati` from noon. The two tests that stopped
+    v4.31.0 (#1358, fixed by #1364) are red there at any hour. Only touched files: on 2026-12-21, 33 tests of the whole suite were red in
+    that zone; each is repaired when its file is next touched. Not seen: a test that fails at one time of day only (#1386, minutes before noon).
+21. **No path of a developer's machine in a test.** A gate, `scripts/check-machine-paths.mjs`, refuses, in
+    `e2e/` and in every test file, a literal that starts at `/private/tmp/`, `/private/var/`, `/var/folders/` or `/Users/<name>/Documents/`. It reads the
+    whole tree in under a second and runs in `prepush`, `verify` and `ci lite` (a step of the existing job: no extra run). Four E2E specs of
+    #1381 wrote to such a folder: green on the Mac, they stopped v4.33.0.
+22. **The release reads the weekly runs before it tags.** `/guestflow-release` step 2 reads the last `unit-tests.yml` and `e2e.yml` runs on `master`; a
+    red one is explained, and fixed when its cause is still on `master`, before the tag. On 2026-12-21 both were red before v4.33.0
+    was tagged: the E2E run already showed one of the two causes that then stopped it (the machine paths of rule 21). Reading costs no Actions run.
+
 **Edge cases:**
 - `gh` not authenticated → `verify` runs the suites, prints « preuve non publiée : gh non authentifié », exits 1.
 - A machine that cannot run a browser → `verify` cannot produce a proof; the step is red, not skipped.
@@ -197,6 +212,9 @@ None.
 | workflows | `.github/workflows/node-canary.yml` | T | Rule 13: weekly |
 | scripts | `scripts/check-actions-usage.mjs` | C | Rule 18: runs and job-minutes of the month, warning at a ceiling, never red |
 | workflows | `.github/workflows/ci-lite.yml` | T | Rule 18: `actions: read`, last step runs `scripts/check-actions-usage.mjs` |
+| scripts | `scripts/check-machine-paths.mjs` | C | Rule 21 |
+| scripts | `scripts/verify.mjs`, `scripts/prepush.mjs` | T | Rules 19–21: the steps |
+| skills | `.claude/skills/guestflow-release/SKILL.md` | T | Rule 22 |
 | root | `CLAUDE.md` | T | §5.1: a usage warning stops the merges until Adrien is told |
 | docs | `CLAUDE.md`, `docs/agent/*.md` naming prepush / CI checks | T | Rules 16-17 |
 | specs | `specs/tech/test-suite-overhaul.md` rule 28, `specs/tech/INDEX.md` | T | Rule 18, index line |

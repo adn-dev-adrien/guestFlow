@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented (rules 1–32) — rules 33–37 Approved 2026-12-16 |
+| **Status** | Implemented (rules 1–32) — rules 33–37 Approved 2026-12-16 — rules 38–39 Draft 2026-12-21 |
 | **Branch** | `feature/plugin-removal-resilience` (from `inte/plugins` at 645e812d) |
 | **Created** | 2026-10-28 |
 | **Author** | Adrien |
@@ -534,6 +534,26 @@ including the ones added later.
     on the new `master`, until a run is entirely green; only then does the release go on, and its report names that
     green run (jobs, duration). A red is never skipped, rerun « to see », or set aside for the next release.
 
+38. **No test file needs a plugin it does not declare — proved before the merge** (Draft 2026-12-21; amends rules 19 and 36). The release of
+    v4.33.0 found three test files red that `verify` had passed (#1376, #1379, #1383), v4.31.0 one more (#1357): `verify` only ever runs
+    the suite with every plugin present. `node scripts/plugin-removal.mjs isolated` runs, on **one** copy of the tree, without build nor E2E:
+    (a) **core tests** (`server/src/tests/**`) with no plugin at all: rule 34's bare pass;
+    (b) **each plugin's own tests** with only that plugin and its `requires`, transitively, in the tree;
+    (c) **each file that declares plugins** (a literal list in `requirePlugins`, `skipWithout` or `missingPlugins`) with only the plugins it
+    declares, its own and their `requires`; the files declaring the same set share a run. (a) and (b) skip a guarded test, so a test that uses one
+    plugin more than its guard names is only seen here.
+    Whatever a test needs beyond its declaration is absent, so it fails whatever way the test names it: nothing is recognised by its spelling.
+    One run per file answers for all its undeclared plugins, where rule 33's cells take one run per plugin. The files run eight at a time under
+    `npm test`'s own cap. Measured on the Mac on 2026-12-21: (a) 88 s, (b) 78 s, (c) 97 s for 68 sets and 340 files.
+    `npm run verify` runs it when the branch touches `server/`, `client/src/plugins/`, `scripts/` or `versions.d/`, else it is a green no-op named as such.
+    The matrix of rule 36 keeps its bare pass and stays the release's judge.
+    *Rejected:* running the cells of the plugins a branch concerns. Among the 18 most recent commits that touch server tests, 12 reach at least
+    21 of the 22 cells, at 83 to 133 s each for the server suite alone.
+    *Not seen by this rule:* a file that declares A for one test and B for another, where the first also uses B; a break in the client build, the
+    removal E2E or the toggle sweep (the two causes of #1219 that sat there); a fault of the matrix's own tooling (cause 1 of #1359). The matrix finds those.
+39. **The static guard is frozen** (Draft 2026-12-21; amends rule 19). It stays, for its immediate answer in the server suite, but rule 38 is the
+    net: a miss is no longer a reason to add a pattern to `pluginsNamedByIdentity`.
+
 ## 4. Architecture
 
 > Fat backend, thin frontend: nothing of this spec runs in the browser except the E2E driver. The fixes
@@ -582,6 +602,8 @@ the `PACKAGE_MISSING` state (phase 4 rule 14) with `StatusBadge`; rule 1 only fe
 | Area | File | T/C | Responsibility |
 |---|---|---|---|
 | `scripts/` | `scripts/plugin-removal.mjs` | C | `list` (rule 13), `remove <id>` with the requirement cascade (rules 7, 14), `routes <id>`, `cell <id>` with the selective suite (rules 7, 33), `bare` (rule 34), `sweep` (rule 15), `all` (rule 36) |
+| `scripts/` | `scripts/plugin-removal.mjs`, `scripts/verify.mjs` | T | Rule 38: the `isolated` command, and the `verify` step that runs it |
+| `server/src/tests/` | `server/src/tests/plugins-list-themes.unit.test.js`, `server/src/tests/plugins-phase-4-registry.unit.test.js`, `server/src/tests/plugin-page-owner.unit.test.js` | T | Rule 38 (c): three tests red on master with only their declared plugins |
 | `scripts/` | `scripts/plugin-removal-selection.mjs` | C | Rule 33: the test files a removal can reach, with the criterion per file; the guard tokens shared with `server/src/tests/plugin-removal-matrix.unit.test.js` |
 | `scripts/` | `scripts/plugin-removal-tokens.cjs` | C | Rule 33 (c): the one list of plugin-set tokens (and the guard's helper names) that the static guard and the selection both import |
 | root | `package.json` | T | `removal:all` (rule 36) |
