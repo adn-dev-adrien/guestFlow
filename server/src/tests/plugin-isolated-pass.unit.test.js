@@ -106,3 +106,21 @@ test('rule 38: keepOnlyPlugins leaves the plugins asked for in the folders and i
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('ci-lite-local-proof rules 19-20: verify runs the isolated pass right after the server suite, in the other-day zone, or a named green no-op', async () => {
+  const { buildVerifyPlan } = await import(path.join(ROOT, 'scripts', 'verify.mjs'));
+  const names = (steps) => steps.map((s) => s.name);
+  const touched = buildVerifyPlan({ base: 'origin/master', changed: ['server/src/tests/x.unit.test.js'], now: new Date('2026-12-21T10:59:00Z') });
+  const at = names(touched).indexOf('server suite');
+  const step = touched[at + 1];
+  assert.match(step.name, /^isolated pass: .*zone Pacific\/Pago_Pago/);
+  assert.equal(step.cmd, 'node scripts/plugin-removal.mjs isolated --base origin/master');
+  assert.deepEqual(step.env, { TZ: 'Pacific/Pago_Pago' });
+  assert.match(names(touched)[at + 2], /client suite, shard 1\/3/);
+  const afternoon = buildVerifyPlan({ base: 'origin/master', changed: ['server/scripts/x.js'], now: new Date('2026-07-14T10:00:00Z') });
+  assert.deepEqual(afternoon.find((s) => /^isolated pass/.test(s.name)).env, { TZ: 'Pacific/Kiritimati' });
+  const idle = buildVerifyPlan({ base: 'origin/master', changed: ['client/src/App.jsx'] });
+  const noop = idle[names(idle).indexOf('server suite') + 1];
+  assert.equal(noop.name, 'isolated pass, no server test touched by the branch');
+  assert.equal(noop.noop, true);
+});
