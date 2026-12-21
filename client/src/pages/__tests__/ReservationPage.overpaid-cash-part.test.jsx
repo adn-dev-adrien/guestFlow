@@ -62,6 +62,8 @@ test('the 409 OVERPAID cash part opens the dialog « Caisse interne » on 30 wit
   fireEvent.click(await screen.findByRole('button', { name: 'Enregistrer' }));
   expect(await screen.findByRole('radio', { name: /Caisse interne/ })).toBeChecked();
   expect(screen.getByText(/payés en espèces : rendus en caisse interne\. Reste 30,00\s€ à rembourser ensuite\./)).toBeInTheDocument();
+  // The button waits for the server's preview: a click before it is lost.
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer le remboursement' })).toBeEnabled());
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer le remboursement' }));
   await waitFor(() => expect(api.createReservationRefund).toHaveBeenCalled());
   const payload = api.createReservationRefund.mock.calls[0][1];

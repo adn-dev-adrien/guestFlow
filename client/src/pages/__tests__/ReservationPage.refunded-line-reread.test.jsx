@@ -70,7 +70,9 @@ test('the refund made on the trop-perçu locks the line; deleting it gives the t
   expect(await screen.findByRole('button', { name: '✓ Offert' })).toBeInTheDocument();
   fireEvent.change(await screen.findByLabelText(/^Notes/i), { target: { value: 'x' } });
   fireEvent.click(await screen.findByRole('button', { name: 'Enregistrer' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Enregistrer le remboursement' }));
+  // The button waits for the server's preview: a click before it is lost.
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer le remboursement' })).toBeEnabled());
+  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer le remboursement' }));
   await waitFor(() => expect(api.createReservationRefund).toHaveBeenCalled());
   expect(await screen.findByText('✓ Offert · remboursée')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: '✓ Offert' })).toBeNull();

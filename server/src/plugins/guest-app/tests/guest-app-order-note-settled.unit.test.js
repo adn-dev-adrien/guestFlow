@@ -23,12 +23,14 @@ async function payNote(call, card, stayId) {
     ...buildPaymentEffectDeps(), link: paymentLinksModel.findById(link.id), paidPayment: { paid: true, paymentId: `pay_${link.providerLinkId}`, paidAt: new Date().toISOString() },
   });
 }
+// The arrival day's window opens at noon (Paris) and ends a session opened before it (rule 4): these sessions open at a fixed hour past it, never at the wall clock's.
+const arrivalAfternoon = () => new Date(`${fx.isoPlus(0)}T13:30:00Z`);
 const listOf = async (call) => (await call('GET', `${URL}/orders`)).body.data.orders.map((o) => [o.id, o.statusLabel]);
 
 test('rule 76: after « Régler ma note », the arrival-collected and the departure-collected order both read « Réglée »', async () => {
   const stayId = seedStay({ start: 0, end: 3, checkedIn: 0 });
   const card = fakeProvider();
-  const ctx = await openOrdering(stayId, { card, guestHost: 'sejour.example.test' });
+  const ctx = await openOrdering(stayId, { card, guestHost: 'sejour.example.test', now: arrivalAfternoon() });
   try {
     const a = (await ctx.call('POST', `${URL}/orders`, { lines: [{ kind: 'option', id: CIDER, quantity: 1 }], payment: 'note' })).body.data;
     reservations.commitArrivalSas(stayId, { complementSettled: false, complementPending: true });
@@ -78,7 +80,7 @@ test('rule 76 (joined breakfast): two breakfasts joining one sale line, then one
   const stayId = seedStay({ start: 0, end: 4, checkedIn: 0 });
   arrivalDone(stayId);
   const card = fakeProvider();
-  const ctx = await openOrdering(stayId, { card, guestHost: 'sejour.example.test' });
+  const ctx = await openOrdering(stayId, { card, guestHost: 'sejour.example.test', now: arrivalAfternoon() });
   try {
     const first = (await ctx.call('POST', `${URL}/orders`, breakfast(2))).body.data;
     tick(ctx);
@@ -98,7 +100,7 @@ test('rule 76 (joined breakfast): an order placed after a paid note stays « Sur
   const stayId = seedStay({ start: 0, end: 4, checkedIn: 0 });
   arrivalDone(stayId);
   const card = fakeProvider();
-  const ctx = await openOrdering(stayId, { card, guestHost: 'sejour.example.test' });
+  const ctx = await openOrdering(stayId, { card, guestHost: 'sejour.example.test', now: arrivalAfternoon() });
   try {
     const first = (await ctx.call('POST', `${URL}/orders`, breakfast(2))).body.data;
     tick(ctx);
