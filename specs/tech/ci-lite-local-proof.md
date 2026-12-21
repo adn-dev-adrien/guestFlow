@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented (rules 1–16) — rule 18 Approved 2026-12-16 — rules 19–24 Draft 2026-12-21 |
+| **Status** | Implemented (rules 1–16) — rule 18 Approved 2026-12-16 — rules 19–24 Approved 2026-12-21 |
 | **Branch** | `feature/ci-lite-local-proof` |
 | **Created** | 2026-12-13 |
 | **Author** | Adrien |
@@ -157,7 +157,7 @@ and refuses a pull request whose last commit carries no green local proof. Actio
     `guestflow-verification-loop`) are updated in the same PR: `npm run verify` replaces `npm run prepush` and a bare
     `git push` before a push; the expected checks are `ci lite` + `local/verify`; the canary is weekly.
 
-### 3.4 What only the release used to find (Draft 2026-12-21)
+### 3.4 What only the release used to find (Approved 2026-12-21)
 
 19. **`verify` runs the isolated pass** of `plugin-removal-resilience` rule 38, after the server suite, on the test files the branch touches. Amends rule 1; 3 to 8 s for most
     branches, 52 s for the largest measured.
@@ -174,7 +174,7 @@ and refuses a pull request whose last commit carries no green local proof. Actio
     red one is explained, and fixed when its cause is still on `master`, before the tag. On 2026-12-21 both were red before v4.33.0
     was tagged: the E2E run already showed one of the two causes that then stopped it (the machine paths of rule 21). Reading costs no Actions run.
 
-23. **The release does not replay the suites the Mac has proved** (Draft 2026-12-21; amends rule 14 and `self-update-and-releases` rule 52). From 13 to
+23. **The release does not replay the suites the Mac has proved** (Approved 2026-12-21; amends rule 14 and `self-update-and-releases` rule 52). From 13 to
     21 December, `release.yml` took 276 of the 395 job-minutes, about 55 per release. Its `server-tests`, `client-tests` and `e2e`
     jobs are removed; `verify` requires instead a green `local/verify` whose description says `e2e full`, on the tagged commit, or on the head of the
     pull request that produced it **when both commits hold the same tree** (true of the last eight releases). Without that proof it is red, before
@@ -182,7 +182,7 @@ and refuses a pull request whose last commit carries no green local proof. Actio
     package checks) and `publish` do not change. A release takes about 4 job-minutes.
     *What this gives up:* the suites no longer run on Linux on the released commit, only every Monday on `master` (rule 12), read before the tag (rule 22).
     The three Release runs a suite stopped in December (v4.23.0, v4.31.0, v4.33.0) were test or workflow defects, none the application's.
-24. **The dormant Pages workflow no longer creates runs** (Draft 2026-12-21; amends `architecture-docs-site` rule 10). `architecture-docs.yml` loses its
+24. **The dormant Pages workflow no longer creates runs** (Approved 2026-12-21; amends `architecture-docs-site` rule 10). `architecture-docs.yml` loses its
     `push` trigger and runs on `workflow_dispatch` only: it created 51 of the 109 runs from 13 to 21 December, all skipped, and a skipped run counts in rule 18.
     The trigger comes back in the pull request that enables Pages.
 

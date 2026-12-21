@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented (rules 1–32) — rules 33–37 Approved 2026-12-16 — rules 38–39 Draft 2026-12-21 |
+| **Status** | Implemented (rules 1–32) — rules 33–37 Approved 2026-12-16 — rules 38–39 Approved 2026-12-21 |
 | **Branch** | `feature/plugin-removal-resilience` (from `inte/plugins` at 645e812d) |
 | **Created** | 2026-10-28 |
 | **Author** | Adrien |
@@ -534,7 +534,7 @@ including the ones added later.
     on the new `master`, until a run is entirely green; only then does the release go on, and its report names that
     green run (jobs, duration). A red is never skipped, rerun « to see », or set aside for the next release.
 
-38. **No test file the branch touches needs a plugin it does not declare — proved before the merge** (Draft 2026-12-21; amends rules 19 and 36). The
+38. **No test file the branch touches needs a plugin it does not declare — proved before the merge** (Approved 2026-12-21; amends rules 19 and 36). The
     release of v4.33.0 found three test files red that `verify` had passed (#1376, #1379, #1383), v4.31.0 one more (#1357): `verify` only ever ran
     the suite with every plugin present. In the four cases the pull request itself had added or modified the file.
     `node scripts/plugin-removal.mjs isolated --base <ref>` takes the server test files the branch adds or modifies, plus those that load a test
@@ -550,7 +550,7 @@ including the ones added later.
     *Left to the matrix of rule 36:* a production change that breaks a test file the branch does not touch; a file that declares A for one test and
     B for another, where the first also uses B; the client build, the removal E2E and the toggle sweep (two causes of #1219); a fault of the
     matrix's own tooling (cause 1 of #1359).
-39. **The static guard is frozen** (Draft 2026-12-21; amends rule 19). It stays, for its immediate answer in the server suite, but rule 38 is the
+39. **The static guard is frozen** (Approved 2026-12-21; amends rule 19). It stays, for its immediate answer in the server suite, but rule 38 is the
     net: a miss is no longer a reason to add a pattern to `pluginsNamedByIdentity`.
 
 ## 4. Architecture

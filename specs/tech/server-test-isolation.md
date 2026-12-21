@@ -499,7 +499,7 @@ being on the preload's lists fails the run once the suite executes the read (rul
    the day rule 24 landed. Most of it is one row, the whole reservation (`PUT /api/reservations/:id`, ≈2 050 of its
    ≈2 770 requests): that row moves to `input-shape-per-field-reservation-a` and `-b`, which fuzz it with three and two
    of the five values. Locally 8 s and 6 s, the rest of the stays 3 s, the other routes 3 s.
-   *Draft 2026-12-21:* **half the cap is announced.** The reporter prints, per file whose tests add up to more than half the cap (30 s), its name and
+   *Amended 2026-12-21:* **half the cap is announced.** The reporter prints, per file whose tests add up to more than half the cap (30 s), its name and
    its time; `verify` lists them in its summary, and is red when the branch adds or modifies that file. The cap itself does not move. On
    2026-12-21 the slowest file takes 10.8 s in the isolated pass, so the line starts empty. `test-db-fixture` (#1379) copied
    about 25 s of `node_modules` at a time and was found at 74 s, three days later, on another branch; its time on #1379 was not kept.
