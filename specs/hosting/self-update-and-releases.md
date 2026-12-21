@@ -633,6 +633,11 @@ signed-off releases over HTTPS, when the operator asks for it.
     `node ../scripts/test-runner/run-test-shard.mjs N/2` like the PR workflow's `server` job
     (specs/tech/server-test-isolation.md rule 19). The first v4.2.0 run was cancelled at the 20-minute cap: the suite
     (14 784 tests) takes ≈12 min per half on the runner, ≈24 min whole, so it published nothing.
+    *Amended 2026-12-21* ([`ci-lite-local-proof`](../tech/ci-lite-local-proof.md) rule 23): **the jobs are gone.** `server-tests`, `client-tests`
+    and `e2e` are removed from `release.yml`: the suites ran whole on the Mac (`npm run verify -- --full-e2e`), which published `local/verify` with
+    « e2e full » on the commit. The first step of `verify` (`scripts/check-release-proof.mjs`) requires that proof on the tagged commit, or on the head of
+    the pull request that produced it when both hold the same tree, and is red before anything is built otherwise; `package` needs `verify` only. A
+    `workflow_dispatch` rehearsal reads no proof. Test: `test-suite-calendar-and-ci-budget.unit.test.js`, `release-proof-decision.unit.test.js`.
 
 53. **A rollback never mails « Ce lien est valable jusqu'au . »** (added 2026-10-31, audit R9 database N1; same
     class as rule 43). A content migration stays in the database when the code rolls back (rule 31).
@@ -816,7 +821,7 @@ Errors follow the existing shape (`{ error: 'CODE', message: '…' }`), messages
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `.github/workflows/release.yml` | C | Tag-triggered, GitHub-hosted: `verify` → (`server-tests` ‖ `client-tests` ×3 ‖ `e2e`) → `package` → `publish` (rule 52) |
+| `.github/workflows/release.yml` | C | Tag-triggered, GitHub-hosted: `verify` (version, changelog, and the full local proof, rule 52) → `package` → `publish` |
 | ~~`.github/workflows/deploy.yml`~~ | **D** | Deleted with the self-hosted runner |
 | `release.sh` | T | Produces `guestflow-X.Y.Z.tar.gz` (was `.zip`), plus the SHA-256; drops the CRA-era `dist`→`build` rename? **no** — keeps it (the PM2 layout still expects `client/build`) |
 | `scripts/build-changelog.mjs` | T | `--release X.Y.Z` now scaffolds the `### Summary` digest as a TODO; the new `--check-digest X.Y.Z` judges it (present, non-empty, no leftover TODO, at most 6 lines of at most 160 characters) and is what the workflow's verify job runs |

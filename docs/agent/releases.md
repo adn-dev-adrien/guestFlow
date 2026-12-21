@@ -22,7 +22,9 @@ Production runs **published releases**, never a branch. The full model lives in
 - A release is cut with the **`/guestflow-release` skill**: pre-flight suites → fold `changelog.d/`
   into a `CHANGELOG.md` section → write the operator digest → bump the three `package.json` files → apply `versions.d/` (SDK, plugins, WordPress connector: `node scripts/apply-version-fragments.mjs --plan` then `--apply`; a pull request never sets those versions, `versions.d/README.md`) →
   `release/vX.Y.Z` PR → Claude squash-merges on a green CI → Claude tags `vX.Y.Z` on `master` →
-  `.github/workflows/release.yml` publishes the archive, its `SHA256SUMS` and the WordPress plugin.
+  `.github/workflows/release.yml` publishes the archive, its `SHA256SUMS` and the WordPress plugin. It replays no suite: its `verify` job requires
+  the full local proof (`local/verify` saying `e2e full`, from `npm run verify -- --full-e2e`) on the tagged commit or on the head of its pull request at the
+  same tree, and the skill reads the last weekly `unit-tests.yml` and `e2e.yml` runs before it tags (`specs/tech/ci-lite-local-proof.md` rules 22-23).
   Since 2026-08-22 the skill merges that PR itself once the CI is green, so a release runs end to
   end from a single request; never end a release turn asking to be told the PR was merged.
 - **The release notes are mandatory.** The GitHub release body IS the `CHANGELOG.md` section, and

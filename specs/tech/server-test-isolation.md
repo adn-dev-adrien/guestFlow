@@ -183,6 +183,13 @@ being on the preload's lists fails the run once the suite executes the read (rul
    the local day it falls on, which moves only where the offset pushes that hour across midnight (UTC−11, UTC+14). Those
    cases do not read the wall clock, so they are red or green by zone, never by hour, and green under UTC (CI) and
    Europe/Paris (production) at every hour; they are left as they are. Proof below (§10).
+   *Amended 2026-12-21* ([`ci-lite-local-proof`](ci-lite-local-proof.md) rule 20): they are no longer left red. `verify` runs the isolated pass
+   in a zone whose date is not Paris's, so a red there blocks the branch that touches the file; the 53 files found red in `Pacific/Pago_Pago` or
+   `Pacific/Kiritimati` (with the clock set to a morning and an early afternoon in Paris) declare the zone the server runs in, `process.env.TZ = 'Europe/Paris'`
+   before their first `require`, as `sale-one-moment` and `client-history.writers` already did: the process declares Paris at boot
+   (`shared/serverTimezone.js`), so the day they read is the production one. The other ≈ 2 700 files keep the runner's zone, which is
+   what the zone sweeps and the isolated pass check; a new file that reads the process day and fails there declares it the same way,
+   or runs its gesture at a fixed moment (`withNow`, `now`).
 
 7. **A PR adding a literal date to a test is told so, on the line** (added 2026-10-30, audit R8 M-1, the guard
    audit R7 proposed). `scripts/check-test-dates.mjs --base <ref>` reads only the test lines a PR adds (files of

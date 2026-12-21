@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented (rules 1–16) — rule 18 Approved 2026-12-16 — rules 19–24 Approved 2026-12-21 |
+| **Status** | Implemented (rules 1–16, 18–24; rules 19–24 approved 2026-12-21) |
 | **Branch** | `feature/ci-lite-local-proof` |
 | **Created** | 2026-12-13 |
 | **Author** | Adrien |
@@ -108,7 +108,7 @@ and refuses a pull request whose last commit carries no green local proof. Actio
 13. `node-canary.yml` and `plugin-removal.yml` go from daily to **weekly**, on different nights from rule 12's runs.
     *Amended 2026-12-16:* `plugin-removal.yml` is gone; the matrix runs on the Mac before every release
     ([`plugin-removal-resilience.md`](../plugins/plugin-removal-resilience.md) rules 36–37).
-14. `release.yml` is unchanged (it runs only on a release tag).
+14. `release.yml` is unchanged (it runs only on a release tag). *Amended 2026-12-21:* its three suite jobs are removed and `verify` reads the full local proof (rule 23); the trigger is unchanged.
 
 ### 3.2b The consumption stays far from what got the account flagged
 
@@ -227,9 +227,12 @@ None.
 | scripts | `scripts/check-actions-usage.mjs` | C | Rule 18: runs and job-minutes of the month, warning at a ceiling, never red |
 | workflows | `.github/workflows/ci-lite.yml` | T | Rule 18: `actions: read`, last step runs `scripts/check-actions-usage.mjs` |
 | scripts | `scripts/check-machine-paths.mjs` | C | Rule 21 |
-| scripts | `scripts/verify.mjs`, `scripts/prepush.mjs` | T | Rules 19–21: the steps |
+| scripts | `scripts/verify.mjs`, `scripts/prepush.mjs` | T | Rules 19–21: the isolated step after the server suite, the machine-paths gate |
+| workflows | `.github/workflows/ci-lite.yml` | T | Rule 21: a step runs the machine-paths gate |
 | skills | `.claude/skills/guestflow-release/SKILL.md` | T | Rules 22–23 |
-| scripts | `scripts/check-local-proof.mjs` | T | Rule 23: the proof of a tagged commit, `e2e full` required |
+| scripts | `scripts/check-release-proof.mjs` | C | Rule 23: the proof of a tagged commit (or of its pull request's head at the same tree), `e2e full` required; the pure decision is exported |
+| scripts | `scripts/plugin-isolated-pass.mjs`, `scripts/plugin-removal.mjs` | C | Rules 19-20: the pure parts of the isolated pass (touched tests, groups, zone) and its runner (`isolated`) |
+| scripts | `scripts/test-runner/test-completeness-reporter.mjs`, `scripts/verify.mjs` | T | `server-test-isolation` rule 15: the file over half the cap is announced and listed |
 | workflows | `.github/workflows/release.yml` | T | Rule 23: three suite jobs removed, the proof check in `verify` |
 | workflows | `.github/workflows/architecture-docs.yml` | T | Rule 24: manual trigger only |
 | root | `CLAUDE.md` | T | §5.1: a usage warning stops the merges until Adrien is told |
@@ -260,6 +263,10 @@ No app screen. The pull request shows two checks, `ci lite` and `local/verify`, 
 - [x] `verify-plan.unit.test.js` — rules 1-9 (pure parts)
 - [x] `ci-lite-workflow.unit.test.js` — rules 10-14
 - [x] `ci-workflow-hardening.unit.test.js` — updated for rules 12-13
+- [x] `plugin-isolated-pass.unit.test.js` — rules 19-20 (the zone before and after noon in winter and summer, the verify step and its no-op); rule 38 of `plugin-removal-resilience`
+- [x] `check-machine-paths.unit.test.js` — rule 21 (what matches and what does not, the scope, the gate wired in prepush and `ci lite`)
+- [x] `release-proof-decision.unit.test.js` — rule 23 (the proof on the tagged commit, on its pull request's head at the same tree, red, pending, absent, without `e2e full`); `test-suite-calendar-and-ci-budget.unit.test.js` pins the jobs of `release.yml`
+- [x] `architecture-docs-render.unit.test.js` — rule 24 (manual trigger only)
 - [x] `check-actions-usage.unit.test.js` — rule 18 (counting on recorded API pages: skipped run 0, rounding per job, multi-job runs read by job, month boundary UTC, each ceiling alone warns, API error warns and exits 0); `ci-lite-workflow.unit.test.js` pins the step and `actions: read`
 
 ### Manual verification

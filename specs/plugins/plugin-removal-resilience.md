@@ -552,6 +552,7 @@ including the ones added later.
     matrix's own tooling (cause 1 of #1359).
 39. **The static guard is frozen** (Approved 2026-12-21; amends rule 19). It stays, for its immediate answer in the server suite, but rule 38 is the
     net: a miss is no longer a reason to add a pattern to `pluginsNamedByIdentity`.
+    > **Sans test** — a maintenance decision (what not to add), nothing a test can execute; rule 38's own tests pin the net that replaces it.
 
 ## 4. Architecture
 
@@ -601,7 +602,8 @@ the `PACKAGE_MISSING` state (phase 4 rule 14) with `StatusBadge`; rule 1 only fe
 | Area | File | T/C | Responsibility |
 |---|---|---|---|
 | `scripts/` | `scripts/plugin-removal.mjs` | C | `list` (rule 13), `remove <id>` with the requirement cascade (rules 7, 14), `routes <id>`, `cell <id>` with the selective suite (rules 7, 33), `bare` (rule 34), `sweep` (rule 15), `all` (rule 36) |
-| `scripts/` | `scripts/plugin-removal.mjs`, `scripts/verify.mjs` | T | Rule 38: the `isolated` command, and the `verify` step that runs it |
+| `scripts/` | `scripts/plugin-removal.mjs`, `scripts/verify.mjs` | T | Rule 38: the `isolated` command (and `keepOnlyPlugins`, shared with `bare`), and the `verify` step that runs it |
+| `scripts/` | `scripts/plugin-isolated-pass.mjs` | C | Rule 38: the pure parts — touched tests, plugins present per group, the other-day zone |
 | `server/src/tests/` | `server/src/tests/plugins-list-themes.unit.test.js`, `server/src/tests/plugins-phase-4-registry.unit.test.js`, `server/src/tests/plugin-page-owner.unit.test.js` | T | Rule 38 (c): three tests red on master with only their declared plugins |
 | `scripts/` | `scripts/plugin-removal-selection.mjs` | C | Rule 33: the test files a removal can reach, with the criterion per file; the guard tokens shared with `server/src/tests/plugin-removal-matrix.unit.test.js` |
 | `scripts/` | `scripts/plugin-removal-tokens.cjs` | C | Rule 33 (c): the one list of plugin-set tokens (and the guard's helper names) that the static guard and the selection both import |
@@ -653,6 +655,7 @@ Every new rule (1–20) is cited by at least one test (spec-rules CI).
 - [x] `tests/plugin-removal-fixes.unit.test.js` — rules 1, 2, 6 (10 cases; rule 6 also in `emails-controller` and `direct-installments-emails`).
 - [x] `tests/plugin-removal-matrix.unit.test.js` — rules 3, 4, 13, 14, 19, 20 (9 cases: the matrix is the folders, every plugin has its seed, removal leaves parseable lists for each of the 16 plugins, the requirement cascade, the static guard on unguarded plugin imports, the identity guard on fake packages, loops and variable paths with its own cases, the helpers; rule 20 pins `--snapshot-port` in the script usage).
 - [x] `tests/plugin-removal-workflow.unit.test.js` — rules 7, 18 (4 cases). *2026-12-16:* replaced by `tests/plugin-removal-local.unit.test.js` (rule 36: no workflow left, `all` plans bare + every cell + 2 sweep shards with distinct ports; rule 37: the release skill's step 2 names `removal:all` and the stop-fix-rerun loop).
+- [x] `tests/plugin-isolated-pass.unit.test.js` — rule 38 (touched tests directly and through a fixture, the requires closure, the declared plugins read without comments, the groups of rule 38 (a)(b)(c), `keepOnlyPlugins` / `restorePlugins` on a fixture tree)
 - [x] `tests/plugin-removal-selection.unit.test.js` — rule 33 (each criterion selects its file on a fixture tree; a file naming no plugin is left out; the guard and the selection share one token list), rule 34 (`bare` empties both module lists).
 - [x] Rule 35, first half (2026-12-16): the five misses reintroduced one at a time each turn the selective cell red (`plugin-surfaces-wording` → domain-privatization, `plugin-dependencies-actions` → online-payment, root-path sweep → linen, URL census and `hourly-resources` client read → hourly-resources); `removal:all` green (23 jobs, 19.7 min). Second half (2026-12-16): `all --full-suite`, 3 at a time, gave 17 green and 3 red cells, all three from load (a 70 s file over the 60 s per-file cap in `sas` and `school-holidays`, a 30 s page-load timeout in `online-payment`'s E2E); rerun alone on the full suite, the three are green (18 737 to 20 172 tests, 0 failure). Every cell has the same verdict with the selection and with the full suite.
 - [x] `tests/plugin-engine-fixture.unit.test.js` — rule 5 (4 cases on a module of its own).
