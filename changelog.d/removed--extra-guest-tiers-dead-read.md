@@ -1,1 +1,0 @@
-- Internal: the extra-guest settings no longer carry a property-level `tiers` key that read a column `properties` never had (prices unchanged).

@@ -1,1 +1,0 @@
-- Les libellés disent « e-mail ».

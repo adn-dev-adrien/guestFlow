@@ -1,7 +1,7 @@
 {
   "id": "accounting-export",
   "name": "Export comptable",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Écritures, plan comptable et export pour le cabinet comptable.",
   "icon": "book",
   "group": "payment-insurance",
@@ -11,7 +11,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.91.0",
+  "sdk": "^2.92.0",
   "changelog": {
     "1.6.2": [
       "Les échéances d’un paiement en plusieurs fois encaissées à partir de maintenant portent d’abord le séjour, puis la taxe de séjour dans les dernières : le journal lit ces parts. Les échéances déjà encaissées gardent leur ventilation.",
@@ -285,6 +285,13 @@
     "1.7.0": [
       "Le numéro de la facture de séjour figure dans la colonne Pièce du journal, l'aperçu Comptabilité et l'export des ventes.",
       "Demande le SDK 2.91.0 de GuestFlow."
+    ],
+    "1.8.0": [
+      "Copie des réglages depuis l'ancienne table retirée ; les réglages restent dans le plugin.",
+      "Le plugin se règle dans Paramètres › Plugins, avec les autres plugins.",
+      "Lecture directe du schéma, sans vérification préalable des colonnes.",
+      "Regroupement des encaissements de la comptabilité simplifié, sans changement visible.",
+      "Demande le SDK 2.92.0 de GuestFlow."
     ]
   }
 }

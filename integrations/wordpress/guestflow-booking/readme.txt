@@ -3,7 +3,7 @@ Contributors: adrien
 Tags: booking, availability, quote, gutenberg
 Requires at least: 6.4
 Requires PHP: 8.0
-Stable tag: 1.39.0
+Stable tag: 1.40.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,6 +37,17 @@ Non. Elle est lue uniquement côté serveur (constante `wp-config` ou option mas
 Non. Elle crée un devis « brouillon » côté GuestFlow, que l'administrateur revoit puis convertit éventuellement en réservation.
 
 == Changelog ==
+
+= 1.40.0 =
+* Le bloc d’assurance annulation affiche le lien « Notice d’information » fourni par GuestFlow.
+* Les pages et les appels du connecteur ne préparent plus la configuration quand ils ne l’affichent pas, et le navigateur garde cinq minutes les lectures du catalogue.
+* Les réglages de GuestFlow se trouvent maintenant dans Paramètres › Plugins › Réservation depuis le site : le texte d’aide de l’extension l’indique.
+* Le proxy du connecteur lit ses routes dans une seule table, sans changer ce qu’il accepte ni ce qu’il renvoie.
+* Les formulaires du site partagent une seule preuve anti-robot et les mêmes outils.
+* Le calendrier de disponibilités n'accepte plus qu'une période réelle, du mois en cours à 36 mois, et le cache ne peut plus être rempli sans limite.
+* Le montant affiché suit toujours les derniers choix, même quand une réponse arrive en retard.
+* Le suivi d'une séance ou d'un bon cadeau lit sa référence dans l'adresse seulement : un paramètre ajouté à l'URL ne peut plus la remplacer.
+* Deux routes internes inutilisées sont retirées.
 
 = 1.39.0 =
 * La séance réservée sur le site demande l’adresse de facturation (adresse, code postal, ville, pays) quand il reste quelque chose à payer.

@@ -1,2 +1,0 @@
-- Un bon cadeau retenu par un devis réglé par virement ou en retard est utilisé ou remis en service, jamais laissé en suspens.
-- Un bon retenu sur un devis peut être remis en service à la main depuis sa fiche.

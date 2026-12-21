@@ -1,2 +1,0 @@
-- Le nom de l'application est celui de l'entreprise tant qu'aucun autre n'est saisi ; l'adresse de la carte n'a plus de valeur par défaut.
-- Application clients : « Venir au domaine » (nom dans la navigation) et « Contacts des clients » sont sur la page du plugin ; la position GPS et l'identifiant Google restent dans Établissement (carte « Position sur la carte »).

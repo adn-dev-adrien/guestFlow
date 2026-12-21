@@ -1,7 +1,7 @@
 {
   "id": "gift-vouchers",
   "name": "Bons cadeaux",
-  "version": "1.29.0",
+  "version": "1.30.0",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
   "group": "payment-insurance",
@@ -18,7 +18,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.91.0",
+  "sdk": "^2.92.0",
   "changelog": {
     "1.28.0": [
       "Les options et ajouts d’un bon cadeau sont valorisés à la journée ou à la soirée, en semaine ou en week-end, du bon ; à l’utilisation, ils sont facturés au moment du créneau choisi et comptent, avec la séance, dans la même comparaison : un seul supplément (soirée, week-end ou soirée week-end), la même boisson offerte, le même écart de créneau.",
@@ -274,6 +274,15 @@
     "1.29.0": [
       "Le bain réservé avec un bon cadeau et un reste à payer demande l’adresse de facturation du reste à payer.",
       "Demande le SDK 2.91.0 de GuestFlow."
+    ],
+    "1.30.0": [
+      "Le plugin se règle dans Paramètres › Plugins, avec les autres plugins.",
+      "Migrations des versions passées retirées ; une base antérieure est refusée.",
+      "Une nouvelle campagne de bons séjour démarre avec le taux de TVA des séjours en vigueur, plus avec 10 %.",
+      "Les libellés disent « e-mail ».",
+      "Un bon cadeau retenu par un devis réglé par virement ou en retard est utilisé ou remis en service, jamais laissé en suspens.",
+      "Un bon retenu sur un devis peut être remis en service à la main depuis sa fiche.",
+      "Demande le SDK 2.92.0 de GuestFlow."
     ]
   }
 }

@@ -1,1 +1,0 @@
-- `sdk.mailIntake` (intakesTable, readPass, mount, summarizeMails), `sdk.unknownLogementKey`, client `MailIntakeSettings`: one shared base for the plugins that read booking mails.

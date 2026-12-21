@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.27.3",
+  "version": "1.28.0",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "group": "stay",
@@ -22,7 +22,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.90.0",
+  "sdk": "^2.92.0",
   "changelog": {
     "1.27.1": [
       "Aucun changement visible : rangement interne.",
@@ -451,6 +451,16 @@
       "Lit les réservations du cœur par les vues publiées.",
       "Une réservation de bain gratuite renouvelée après une coupure réseau n'est plus refusée comme « créneau pris ».",
       "Demande le SDK 2.90.0 de GuestFlow."
+    ],
+    "1.28.0": [
+      "Les commandes clients du planning reprennent la ligne commune du planning.",
+      "Le plugin se règle dans Paramètres › Plugins, avec les autres plugins.",
+      "Migrations des versions passées retirées ; une base antérieure est refusée.",
+      "Lecture directe du schéma, sans vérification préalable des colonnes.",
+      "Le nom de l'application est celui de l'entreprise tant qu'aucun autre n'est saisi ; l'adresse de la carte n'a plus de valeur par défaut.",
+      "Application clients : « Venir au domaine » (nom dans la navigation) et « Contacts des clients » sont sur la page du plugin ; la position GPS et l'identifiant Google restent dans Établissement (carte « Position sur la carte »).",
+      "Aucun changement visible : l'acceptation des conditions et les contrôles de saisie sont regroupés.",
+      "Demande le SDK 2.92.0 de GuestFlow."
     ]
   }
 }

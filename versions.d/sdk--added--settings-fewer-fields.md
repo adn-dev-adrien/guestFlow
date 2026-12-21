@@ -1,3 +1,0 @@
-- The shared mail-intake settings card words « e-mail » with a hyphen.
-- The client SDK hands plugins the generic list-of-rows field (RepeatedRowsField), used by the guest-app contacts card.
-- MailIntakeSettings, PropertyIdentifierInput and RepeatedRowsField load on their first render (the initial JavaScript of the app stays under its budget); a plugin test awaits them.

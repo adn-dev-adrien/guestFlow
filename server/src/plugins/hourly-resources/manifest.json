@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.44.0",
+  "version": "1.45.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "group": "stay",
@@ -19,7 +19,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.91.0",
+  "sdk": "^2.92.0",
   "changelog": {
     "1.43.0": [
       "Les options à quatre prix (journée ou soirée, semaine ou week-end) suivent les horaires du bain : le début de la soirée et la fenêtre de week-end de la ressource, la fenêtre de week-end propre à chaque séance déjà vendue faisant foi.",
@@ -560,6 +560,16 @@
     "1.44.0": [
       "L’adresse de facturation saisie sur le site est enregistrée sur la fiche client (elle remplace l’ancienne) et son pays part sur la facture.",
       "Demande le SDK 2.91.0 de GuestFlow."
+    ],
+    "1.45.0": [
+      "Les séances et les démarrages du planning reprennent la ligne commune du planning.",
+      "Le plugin se règle dans Paramètres › Plugins, avec les autres plugins.",
+      "Migrations des versions passées retirées ; une base antérieure est refusée.",
+      "Lecture directe du schéma, sans vérification préalable des colonnes.",
+      "La TVA des ventes hors séjour se règle uniquement par le « Taux client extérieur » de la classe Ressources, dans le catalogue.",
+      "Ressources à l'heure : un seul champ « Durée minimale » tant que le pas des heures de début et le temps minimum d'une ressource concordent ; sinon les deux champs restent. Aucune séance ni aucun prix ne change.",
+      "Les libellés disent « e-mail ».",
+      "Demande le SDK 2.92.0 de GuestFlow."
     ]
   }
 }

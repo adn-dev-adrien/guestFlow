@@ -4,6 +4,100 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.33.0] - 2026-12-21
+
+### Summary
+- Planning : un seul écran, « À faire » pour les tâches du jour et « Occupation », l'ancien calendrier, qui quitte le menu.
+- Paramètres › Plugins : une page par plugin, l'onglet Intégrations disparaît ; les numéros de plateforme passent sur la fiche du logement.
+- « Envoyer le devis par e-mail » envoie le PDF et tous les moyens de payer ; le complément d'arrivée peut être demandé avec un lien de paiement.
+- Nouveau plugin Meetch (assurance annulation), à installer et à régler avant usage ; rien ne change tant qu'il est absent.
+- Ménage et linge compris se lisent dans les options du logement ; une réponse déjà enregistrée qui diffère reste en vigueur.
+- Des réglages inutilisés sont supprimés de la base : après cette mise à jour, une version antérieure ne démarre plus dessus.
+
+### Added
+- **Complement payment request** (spec `complement-payment-request.md`). The arrival complement row offers a payment link and a new « Demande de complément » mail; a save that raises an already requested balance asks whether the added options go to the complement or the balance.
+- **Meetch cancellation insurance** (spec `meetch-cancellation-insurance.md`, 2026-12-18). New `meetch` plugin: guest price = Meetch's premium (`pricing/compute`) + a resale margin in points, the total percentage shown in the settings card and on the site before the dates, automatic subscription at the first payment received, status and actions on the reservation fiche. The quote post-processor gains an optional `offer()` (percentage label, `documentsUrl`); the WordPress booking widget links the information notice.
+
+### Changed
+- A devis now has an « Envoyer le devis par e-mail » button in place of « Envoyer la demande de paiement »: the guest gets the devis PDF, the recap and every way to pay it (full payment, installments, transfer), and the devis becomes « Envoyé ». It works for a devis typed in the app, with or without a payment provider, and again after a first send.
+- The quote e-mail puts each payment link under the option it pays (« Payer la totalité en ligne » under the full payment, « Payer l'acompte en ligne » under the installments); the template is now named « Devis ».
+- Opening a reservation or a devis starts its independent reads together, so the fiche is ready sooner.
+- The French date locale loads with the closures page instead of at boot, and a few unused helpers and options are removed.
+- Internal cleanup, no visible change: the stay fields of the reservation and devis save payloads, the iCal new-stay import, the default-model footers of 13 server models and the home alert cards each live in one place instead of two or more.
+- A test now keeps the client and server money expression evaluators reading every input the same way.
+- Faster server reads, same figures: a lodging's options and their prices are read in three queries instead of about four per option, the finance summary reads the VAT periods once, the stays list drops two unused sums (and, for the occupancy view, the caution and payment status it never returns), the Plugins page reads the installed rows once, and « Actualiser » of the bank reconciliation no longer computes twice.
+- Internal clean-up: one `nightsBetween` in `shared/dateDays`, the ledger and notification formatters use the shared money and date helpers, the `eventPublisher` forward is removed (sale events go through `settings/ports/pluginHost` `emit`).
+- `npm run verify` no longer replays the meta and touched-plugin test files the full server suite already runs, and an added E2E spec runs in its burn-in only (not also in the smoke step).
+- Client tests preload the fiche bundle only for test files that can reach it (about 3 s saved on three `api.*` files).
+- Removed four unreferenced WordPress import scripts, two unused server models and a re-export shim; 87 server test files share one `fakeRes` helper.
+- Internal cleanup, no visible change: dead exports and their tests removed (platform text colour, month short names, tourist-tax base reconstruction, backup listing and others).
+- Guest app: one shared terms acceptance and one set of input-shape validators for the orders, arrival-time and bath controllers.
+- Control plane: the console reads `sendRooted` and the body-text helpers from the instance instead of keeping copies.
+- Client: one `formatCents` helper replaces five local cents-to-euros wrappers.
+- Planning: one screen with two views. « À faire » (default) is the day-by-day task list, « Occupation » is the former calendar; a day clicked in « Occupation » opens in « À faire ». The « Calendrier » menu entry is gone and `/calendar` redirects to `/planning?vue=occupation`.
+- Planning: one property filter shared by both views (`?logement=`), applied by the server on `GET /api/planning/days`; « Aujourd'hui » in the bar of both views; `?date=` opens the planning on any day (the bath notification link now lands on the right day).
+- Planning: every task (arrival, departure, option, breakfast, laundry trip, session, guest order) is one quiet line (time, pictogram, name, grey line, 44 px tick); the detail folds; alerts stay visible as soft badges; the day header is a serif title with a discreet counter. The home's « Événements à venir » and « Réservations à venir » use the same line.
+- Calendar: the day number links to that day in « À faire »; the day note has a visible button; the conflict message is a toast.
+- Paramètres › Plugins is now a list grouped by theme (Canaux de vente, Paiement et assurance, Séjour, Calendrier et tarifs) with one page per plugin: its state, its settings, where to find it and the lodgings attached to it.
+- The Intégrations tab is gone: each integration's settings sit on its plugin's page and the old links redirect. One Enregistrer button saves every plugin you changed.
+- The platform identifiers (Booking, Airbnb, Gîtes de France) and the Google Vacation Rentals code are entered on the lodging's sheet, Plateformes tab.
+- The migrations of the hourly-resources, guest-app, gift-vouchers and domain-privatization plugins that production has already run are removed: each plugin creates its tables in their final shape, and a database older than v4.32.0 leaves the plugin off with a message asking to install v4.32.0 first (`release_floor_v4_32_0`). A fresh install and a v4.32.0 database end with the same plugin schema.
+- The « Nouveau remboursement » dialog now asks the server for its total, its ceilings and its refusals (a preview that runs the save's own judge), so it refuses before the click what the save would refuse. The refusals keep the dialog's wording (« dépasse le remboursable de X », « Dépasse l’encaissé de X »).
+- On a stay whose arrival complement is deferred to check-out, the merged complement card now shows the server's figures (auto amount, floor, adjusted total, the « only accommodation » refusal) and the server converts the total typed on it into the stored arrival adjustment; the amounts saved are unchanged.
+- Schema probes deleted from production code: 200 of the 257 `PRAGMA table_info` / `sqlite_master` checks that only served hand-built test tables are gone (57 remain: dynamic table names, plugin-owned tables, boot-order and legacy-column cases); the last shared test fixtures run on the real schema.
+- Internal clean-up, no visible change: the Airbnb and Gîtes de France mail-intake plugins (and the logement-key check of the Booking one) now sit on one plugin-SDK base (`sdk.mailIntake`, `sdk.unknownLogementKey`, client `MailIntakeSettings`) instead of two copies patched in step; the SDK gains these entry points (spec `sdk-mail-intake-base.md`).
+- **Plugin `airbnb-intake`** — Mail reading runs on the common GuestFlow base, no visible change.
+- **Plugin `gites-de-france-intake`** — Mail reading runs on the common GuestFlow base, no visible change.
+- **Plugin `booking-intake`** — The logement-key check comes from the common GuestFlow base, no visible change.
+- Settings: the EU VAT number is worked out from the SIRET when left empty (unless the company is outside VAT), « Nom de la banque » becomes « Titulaire du compte » (empty: the company's name), and the Google review link is built from the Google identifier when empty.
+- Settings: « Nom d'expéditeur » everywhere, the phone number is asked once in the start-up wizard, the tourist-tax options are said in plain words, and the reconciliation's fixed fees are entered in euros.
+- Settings: the article of a lodging's name is asked only when it cannot be read from the name.
+- Gift vouchers: a new stay-voucher campaign starts with the stays' current VAT rate.
+- Guest app: its name is the company's until another one is entered, and the map address no longer has a default value.
+- Hourly resources: the VAT of sales outside a stay is no longer a plugin setting; it is read from the « Taux client extérieur » of the Ressources class.
+- Lodgings: « Ménage de fin de séjour », « Linge de toilette » and « Linge de lit » are no longer asked (lodging sheet and start-up wizard): what is included is read from the lodging's options (« Inclus par défaut », « Offert »). An answer already saved still counts as before.
+- Lodgings: the « Wifi dans le logement » switch is gone; a lodging has Wi-Fi when its network name is filled in.
+- Hourly resources: one « Durée minimale » field when a resource's start-time step and minimum use agree; a resource where they differ keeps its two fields, and nothing changes for its sessions.
+- Settings: « E-mail » is spelled the same everywhere, « Identifiant » and « Clé secrète » name the Qonto and Mollie credentials, and « prestataire » replaces « provider ».
+- Settings: the « Venir au domaine » and « Contacts des clients » cards move to the guest app plugin's page; the GPS position and the Google identifier stay in Établissement, card « Position sur la carte ».
+- Settings: a platform you add (Airbnb, Booking) starts with « Sans corvées de départ » and « Adresse e-mail relais » already set; existing platforms do not change.
+- Settings: under each deposit setting (general, lodging, platform), a line says which one applies.
+- Settings: the online booking horizon is asked only while the website booking plugin is active.
+- **Server tests on the real schema** (spec `tests-on-the-full-schema.md`, lot 0, 2026-12-18). New `server/src/tests/testDb.js`: `testDb()` copies a template of the production schema (cached on disk by content hash) instead of each test hand-building tables, with row seeders; the default test database starts from the seeded template; 11 pilot files migrated; `scripts/check-schema-probes.mjs` (prepush and `ci lite`) refuses a new schema probe in production code and a new hand-built core table in a test. No production change.
+- `npm run verify` runs the whole server suite as one run, eight test files at a time instead of two sequential shards at four (measured 287 s → 167-241 s on the shared Mac); every test still runs. `npm test` and the GitHub shards are unchanged.
+- WordPress connector: the `GFBooking` runtime config is built only for a page that prints `gf-runtime` (once per request, on the print hooks), the block editor scripts no longer depend on it, and the four catalogue reads (`/properties`, `/properties/{id}`, `/options`, `/resources`) answer `Cache-Control: private, max-age=300`.
+- WordPress connector: the REST proxy registers its 31 routes from one `ROUTES` table served by a single `forward()` (ten routes keep a dedicated handler), binary relays and the cached read-through are shared (`relay_binary()`, `GF_Cache::remember()`); the route table is pinned by a frozen list in the Vitest suite.
+- WordPress connector: the proof of work (`GF.proof()`) and the small helpers repeated per block (`query`, `isoOf`, `addMonths`, `ok`, `httpsUrl`, `EMAIL_RE`, `scrollTo`, `monthGrid`, `poll`) live once in `assets/runtime.js`; the booking, voucher, session and contact tunnels retry a refused challenge on one condition; the session calendar's weekday headings are `aria-hidden` like the two others.
+
+### Fixed
+- **Plugin `gites-de-france-intake`** — An invoice or newsletter of the centrale is no longer counted as a read mail after « Relever maintenant » (it is still remembered and ignored, like the Airbnb plugin does).
+- The reservation fiche reads « 6,5 % de l'hébergement » for an insurance priced by a plugin, instead of « 0,00 € par jour ».
+- A failed Meetch subscription is explained in French on the fiche.
+- Internal: the plugin removal matrix gives each test file its documented 180 s (node still cut it at 60 s), and three server suites no longer assume a plugin that the matrix removed.
+- The WordPress connector bounds the availability window (real dates, from the current month to today + 36 months) before keying its cache, so an anonymous visitor cannot fill `wp_options` without limit.
+- A production instance without `CORS_ORIGINS` no longer trusts `http://localhost:3000` for cross-origin requests and same-origin writes.
+- Generated promo codes are drawn with the system's cryptographic generator instead of `Math.random`.
+- `GET /api/version` answers an anonymous caller with the release number only; the commit, the environment and the start time need a signed-in session or the console's secret header.
+- Releasing a promo code from its list of uses updates the code's card at once (number of uses, « Épuisé » state).
+- The « Solde déjà demandé » question asked on save is no longer tinted red: « Ajouter au complément » is a choice, not a deletion.
+- A bank transfer at the announced price is accepted even when the gift voucher ran out or expired meanwhile: the voucher pays 0 and its share stays due on the fiche.
+- A devis whose promo code no longer exists is no longer re-priced when its conversion fails; when its deposit is paid, its payment schedule covers the re-priced stay.
+- WordPress connector: the stay drawer drops a late `/quote` answer that a newer one has replaced, so the price shown always matches the latest choices.
+- WordPress connector: the two status relays take `{ref}` from the route's own URL group; a `?ref=` query parameter can no longer replace it in the upstream path.
+
+### Removed
+- Internal: the extra-guest settings no longer carry a property-level `tiers` key that read a column `properties` never had (prices unchanged).
+- WordPress connector: the unused proxy routes `POST /gift-vouchers/check` and `GET /terms/{n}`, and `GF_Language::is_multilingual()`, are removed; `ci lite` runs `php -l` on the connector's PHP.
+
+### Migration
+- The 56 `app_settings` columns the plugins moved into their own settings (Google, Qonto, Neat, linen, accounting export, website booking, Météo-France) and the `legacy_settings_seen` table are dropped at the first boot, once every non-empty value is found in its plugin's settings; otherwise nothing is dropped and the boot goes on. The schema floor rises to the installed version: an older release no longer boots on this database.
+- The boot migrations of v4.31.0 and v4.32.0 and the frozen copies of the old e-mail texts are removed: production has run them. A database older than v4.32.0 is now refused at boot (« Database older than v4.32.0: install v4.32.0 first, then this version »); a v4.32.0 database boots as before, no schema or row changes.
+- At boot, the plugin settings nothing reads any more are deleted (the hour of the full Google Vacation Rentals resend, four guest app keys). The Soliomap address used so far is kept in the guest app's settings.
+- At boot, the « TVA des ventes hors séjour » setting is deleted only if no rate changes: it stays, and the boot log says which one, while a rate other than 20 % is set without a « Taux client extérieur » in the catalogue.
+- At boot, a saved answer « cleaning / towels / bed linen included » that says what the lodging's options say is emptied; an answer that differs stays in force (e-mails keep saying what they said) and the boot log names the lodging, the answer and what the options say. No option is ever changed. The columns `properties.cleaningIncluded`, `towelsProvided` and `bedLinenProvided` stay until every answer is empty; a later version will drop them.
+- The columns nothing reads any more are dropped once the update is verified: `app_settings.poolSeasonStart`, `app_settings.poolSeasonEnd`, `properties.hasFilterCoffeeMaker`, `resources.hourlyDegressiveTiers` (the schema floor rises). It is all or nothing: if SQLite refuses one, none is dropped.
+- The Wi-Fi network name and password of a lodging whose « Wifi dans le logement » switch was off are erased (once), then the `properties.hasWifi` column is dropped with the others.
+
 ## [4.32.0] - 2026-12-18
 
 ### Summary

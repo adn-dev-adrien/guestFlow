@@ -1,1 +1,0 @@
-- plugin:gites-de-france-intake An invoice or newsletter of the centrale is no longer counted as a read mail after « Relever maintenant » (it is still remembered and ignored, like the Airbnb plugin does).

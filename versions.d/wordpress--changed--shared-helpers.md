@@ -1,1 +1,0 @@
-- Les formulaires du site partagent une seule preuve anti-robot et les mêmes outils.

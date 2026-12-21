@@ -1,7 +1,7 @@
 {
   "id": "tariff-recipes",
   "name": "Recettes tarifaires",
-  "version": "1.4.11",
+  "version": "1.5.0",
   "description": "Génère les saisons et les prix à partir d’une recette.",
   "icon": "trending-up",
   "group": "calendar-pricing",
@@ -12,7 +12,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.90.0",
+  "sdk": "^2.92.0",
   "changelog": {
     "1.4.10": [
       "Aucun changement visible : les écritures passent par le cœur.",
@@ -91,6 +91,10 @@
       "Lit le calendrier du cœur par les vues publiées.",
       "Les nuits du 29 au 31 décembre avant un 1er janvier lundi ou mardi prennent le pont (saison relevée, séjour minimum du pont).",
       "Demande le SDK 2.90.0 de GuestFlow."
+    ],
+    "1.5.0": [
+      "Le plugin se règle dans Paramètres › Plugins, avec les autres plugins.",
+      "Demande le SDK 2.92.0 de GuestFlow."
     ]
   }
 }

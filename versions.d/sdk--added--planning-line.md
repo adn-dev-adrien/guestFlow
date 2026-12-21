@@ -1,1 +1,0 @@
-- Client SDK: `PlanningLine` and `LineDetails` (the planning's one line recipe: time, pictogram, name, grey line, tick, folded detail) and `ARRIVAL_COPY` (the shared words of a planning line) are exported for the plugins' cards of the days.

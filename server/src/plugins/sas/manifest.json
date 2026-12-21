@@ -1,7 +1,7 @@
 {
   "id": "sas",
   "name": "Arrivée et départ guidés",
-  "version": "1.17.2",
+  "version": "1.18.0",
   "description": "Le sas pas à pas de l’accueil et du départ.",
   "icon": "door",
   "group": "stay",
@@ -12,7 +12,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.9.0",
-  "sdk": "^2.90.0",
+  "sdk": "^2.92.0",
   "changelog": {
     "1.17.0": [
       "Le récapitulatif du sas d’arrivée détaille le complément d’un séjour qui a augmenté après le règlement du solde : voyageur supplémentaire, prestations et taxe de séjour, ligne par ligne, en lecture seule.",
@@ -281,6 +281,11 @@
       "Lit les réservations du cœur par les vues publiées.",
       "Réorganisation interne du code du sas, sans changement visible.",
       "Demande le SDK 2.90.0 de GuestFlow."
+    ],
+    "1.18.0": [
+      "Le plugin se règle dans Paramètres › Plugins, avec les autres plugins.",
+      "Nettoyage interne du dialogue du sas, sans changement visible.",
+      "Demande le SDK 2.92.0 de GuestFlow."
     ]
   }
 }

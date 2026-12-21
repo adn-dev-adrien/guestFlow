@@ -1,1 +1,0 @@
-- Le suivi d'une séance ou d'un bon cadeau lit sa référence dans l'adresse seulement : un paramètre ajouté à l'URL ne peut plus la remplacer.

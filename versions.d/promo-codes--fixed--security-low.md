@@ -1,1 +1,0 @@
-- Les codes générés sont tirés au hasard de façon non devinable.

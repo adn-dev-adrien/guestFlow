@@ -1,7 +1,7 @@
 {
   "id": "website-booking",
   "name": "Réservation depuis le site",
-  "version": "1.14.5",
+  "version": "1.15.0",
   "description": "Le moteur de réservation du site WordPress.",
   "icon": "language",
   "group": "sales-channels",
@@ -13,7 +13,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.91.0",
+  "sdk": "^2.92.0",
   "changelog": {
     "1.14.1": [
       "Aucun changement visible : les écritures passent par le cœur.",
@@ -243,6 +243,13 @@
     "1.14.5": [
       "Tunnel de réservation d'un logement : le peignoir n'est plus proposé parmi les options (il reste vendu avec le bain, au SAS d'arrivée et dans l'appli séjour).",
       "Demande le SDK 2.91.0 de GuestFlow."
+    ],
+    "1.15.0": [
+      "L’assurance annulation affiche son pourcentage total avant le choix des dates et le lien vers la notice d’information quand le plugin d’assurance les fournit.",
+      "Copie des réglages depuis l'ancienne table retirée ; les réglages restent dans le plugin.",
+      "Le plugin se règle dans Paramètres › Plugins, avec les autres plugins.",
+      "Un devis non réglé garde son code promotionnel, même passé sa date de validité : seule la suppression du devis ou la libération à la main le rend.",
+      "Demande le SDK 2.92.0 de GuestFlow."
     ]
   }
 }
