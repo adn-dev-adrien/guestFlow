@@ -10,13 +10,8 @@ import { clearBankSeed, seedBankCredits, seedPerPersonOption } from '../../fixtu
 import { FAR_YEAR } from '../../fixtures/farYear.js';
 import { API_TIMEOUT } from '../../clientUrl.js';
 
-const SHOTS = '/private/tmp/claude-501/s/670039653993/scratchpad/shots';
 const OPTION_TITLE = 'E2E Bouquet';
 
-const shoot = async (page, name, options = {}) => {
-  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
-  await page.screenshot({ path: `${SHOTS}/${name}.png`, ...options });
-};
 const optionCard = (page) => page.locator('.MuiCard-root').filter({ hasText: 'Options et ressources' }).first()
   .locator('.MuiCard-root').filter({ hasText: OPTION_TITLE }).last();
 
@@ -52,11 +47,9 @@ for (const [width, height] of [[1280, 900], [390, 844]]) {
     await expect(request).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await row.scrollIntoViewIfNeeded();
-    await shoot(page, `pay-complement-request-${width}`);
 
     await request.click();
     await expect(page.locator('.MuiAlert-root').first()).toBeVisible({ timeout: 15_000 });
-    await shoot(page, `pay-complement-request-refused-${width}`);
     const links = await (await page.request.get(`/api/reservations/${reservation.id}`, { timeout: API_TIMEOUT })).json();
     expect((links.paymentLinks || []).filter((l) => l.type === 'complement')).toEqual([]);
     await expect(request).toBeVisible();

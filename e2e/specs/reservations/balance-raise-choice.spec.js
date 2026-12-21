@@ -8,14 +8,8 @@ import { cancelSeededPaymentLink, seedOpenPaymentLink, seedPerPersonOption } fro
 import { FAR_YEAR } from '../../fixtures/farYear.js';
 import { API_TIMEOUT } from '../../clientUrl.js';
 
-const SHOTS = '/private/tmp/claude-501/s/670039653993/scratchpad/shots';
 const OPTION_TITLE = 'E2E Peignoirs';
 
-// A screenshot taken mid-transition shows the dialog half faded: wait for the finite CSS transitions to end.
-const shoot = async (page, name, options = {}) => {
-  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
-  await page.screenshot({ path: `${SHOTS}/${name}.png`, ...options });
-};
 const optionCard = (page) => page.locator('.MuiCard-root').filter({ hasText: 'Options et ressources' }).first()
   .locator('.MuiCard-root').filter({ hasText: OPTION_TITLE }).last();
 const saveButton = (page) => page.getByRole('button', { name: 'Enregistrer', exact: true });
@@ -51,7 +45,6 @@ for (const [width, height] of [[1280, 900], [390, 844]]) {
     await expect(choices.first()).toHaveText(/Annuler|Ajouter/);
     await expect(dialog.getByRole('button', { name: 'Ajouter au complément' })).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Ajouter au solde' })).toBeVisible();
-    await shoot(page, `pay-balance-raise-dialog-${width}`);
 
     await Promise.all([
       page.waitForResponse((res) => res.request().method() === 'PUT' && res.url().includes(`/api/reservations/${reservation.id}`) && res.ok()),
@@ -68,6 +61,5 @@ for (const [width, height] of [[1280, 900], [390, 844]]) {
     await expect(page.locator('[data-row="balance"]')).toContainText(String(before.balanceAmount).replace('.', ','));
     await expect(optionCard(page).getByRole('switch', { name: 'Forcer en complément' })).toBeChecked();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await shoot(page, `pay-balance-raise-saved-${width}`, { fullPage: true });
   });
 }
