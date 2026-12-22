@@ -54,7 +54,9 @@ test('rule 38: a declaration is what the guards are asked for at run time, howev
     });
     const declared = declaredPlugins(fs.readFileSync(out, 'utf8'), IDS);
     assert.deepEqual([...declared.get('src/tests/x.test.js')], IDS, 'a constant, a loop, a fixture; not an unknown id');
-    assert.doesNotMatch(fs.readFileSync(out, 'utf8'), /website-booking/, 'the whole-catalogue helper declares nothing');
+    // The ids only: the recorded paths may contain any plugin's name (the removal matrix runs this in « cell_website-booking »).
+    const ids = fs.readFileSync(out, 'utf8').split('\n').filter(Boolean).flatMap((line) => JSON.parse(line)[1]);
+    assert.deepEqual([...new Set(ids)].sort(), ['alpha', 'beta', 'gamma', 'ghost'], 'the whole-catalogue helper declares nothing');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
