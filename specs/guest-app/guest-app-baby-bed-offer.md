@@ -143,6 +143,7 @@ Server (`node --test`, one file per subject):
 - `server/src/plugins/guest-app/tests/guest-app-baby-bed-offer.unit.test.js` (8) — rule 2 each condition and the real `/me`, rule 3 price / « Offert » / Booking, rule 4 ceiling, rules 6-7 wording, English.
 - `server/src/plugins/guest-app/tests/guest-app-baby-bed-book.unit.test.js` (9) — rule 5 write + supplement line + price + history + no push on a real core; rule 6 second cot and confirmation (French, English, « offert »); rule 4 several cots; rule 7 refusals
   (more than free, stock taken meanwhile, babies lowered, bad count) with nothing written.
+- `server/src/plugins/guest-app/tests/guest-app-baby-bed-complement.unit.test.js` (4) — rule 6bis on a real core: an Airbnb and a direct stay, 2 cots → one « Lit bébé » line of 10 € in the arrival complement, balance unchanged; Booking adds nothing; a stay already holding cots keeps its line's routing.
 - `server/src/tests/platform-intake-keeps-cots.unit.test.js` (2) — a patch without `babyBeds` keeps the fiche's cots.
 - The three intake suites (airbnb 1, gites-de-france 1, booking 1 assertions amended): the patch carries no `babyBeds`.
 

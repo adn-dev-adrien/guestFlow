@@ -32,6 +32,16 @@ function cotsFreeOf(stay) {
 
 const bodyWith = (stay, babyBeds) => ({ ...storedBody(stay.id), babyBeds });
 
+// Rule 6bis — the cots the guest books are collected at arrival, as « Ajouter au complément » routes a line the stay did not hold: the cot line joins the
+// complement. A stay already holding cots keeps its line where it sits (the grown line follows its stored routing, arrivalTimeChange rule 14).
+function complementBody(stay, babyBeds) {
+  const body = bodyWith(stay, babyBeds);
+  if (Number(stay.babyBeds || 0) > 0) return body;
+  const option = findBabyBedOption(getApplicableOptions(database(), stay.propertyId));
+  if (!option) return body;
+  return { ...body, autoOptionsInComplement: [...new Set([...(body.autoOptionsInComplement || []), Number(option.id)])] };
+}
+
 function facts(reservationId) {
   const stay = storedStay(reservationId);
   if (!stay) return null;
@@ -54,7 +64,7 @@ function add(reservationId, count, { label = null } = {}) {
   if (!stay || !Number.isInteger(asked) || asked < 1) return { status: 400, body: { code: 'INVALID_COUNT' } };
   const left = cotsFreeOf(stay);
   if (asked > left) return { status: 409, body: { code: 'COTS_UNAVAILABLE', left } };
-  const result = controller().performUpdate(stay.id, bodyWith(stay, Number(stay.babyBeds || 0) + asked));
+  const result = controller().performUpdate(stay.id, complementBody(stay, Number(stay.babyBeds || 0) + asked));
   if (result.status === 200 && label) {
     reservations().addHistoryEntry(stay.id, 'update', [{ field: 'source', label: 'Origine', from: null, to: String(label) }]);
   }
