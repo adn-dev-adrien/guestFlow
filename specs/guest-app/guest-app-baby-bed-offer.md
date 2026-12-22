@@ -111,7 +111,7 @@ the SDK, `guest-app`, `airbnb-intake`, `gites-de-france-intake`, `booking-intake
 |---|---|---|---|
 | component | `server/src/plugins/guest-app/apps/guest/src/components/BabyBedOfferCard.jsx` | C | Renders `babyBedOffer`: eyebrow, sentence, price, optional stepper (bounded by `max`), button with the server's total, refusal text in place, confirmation |
 | page | `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | T | Places the card after the arrival and itinerary cards, before the tiles; keeps the confirmation for the page |
-| service | `server/src/plugins/guest-app/apps/guest/src/services/api.js`, `i18n/fr.json`, `i18n/en.json`, `styles.css` | T | `bookBabyBed`, the stepper's label, the card's style |
+| service | `server/src/plugins/guest-app/apps/guest/src/services/api.js`, `server/src/plugins/guest-app/apps/guest/src/i18n/fr.json`, `server/src/plugins/guest-app/apps/guest/src/i18n/en.json`, `server/src/plugins/guest-app/apps/guest/src/styles.css` | T | `bookBabyBed`, the stepper's label, the card's style |
 
 Renders only: the ceiling, the total and the wording come from the server.
 

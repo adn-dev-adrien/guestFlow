@@ -16,9 +16,7 @@ const reservations = () => require('../models/reservationsModel');
 const controller = () => require('../controllers/reservationsController');
 const stayClock = () => require('../models/stayClockModel');
 const staySeams = () => require('./staySeams');
-const { toUpdateBody } = require('./reservationUpdateBody');
-
-const autoEnabledIds = () => new Set(database().prepare('SELECT id FROM read_options WHERE COALESCE(autoEnabled, 0) = 1').all().map((o) => o.id));
+const { storedBody } = require('./stayOrderLines');
 
 function storedStay(reservationId) {
   const stay = reservations().getByIdWithDetails(Number(reservationId));
@@ -32,9 +30,7 @@ function cotsFreeOf(stay) {
   return reservations().getBabyBedAvailability(composed || stay.propertyId, stay.startDate, stay.endDate, null);
 }
 
-function bodyWith(stay, babyBeds) {
-  return { ...toUpdateBody(stay, autoEnabledIds()), babyBeds };
-}
+const bodyWith = (stay, babyBeds) => ({ ...storedBody(stay.id), babyBeds });
 
 function facts(reservationId) {
   const stay = storedStay(reservationId);

@@ -102,3 +102,27 @@ test('rule 6: the confirmation follows the language', () => withBaby({ babies: 1
   assert.equal(res.status, 200, JSON.stringify(res.body));
   assert.equal(res.body.data.confirmation, 'Baby cot booked · €5.00 added to your bill');
 }));
+
+test('rule 8: a demo stay counts no baby — no offer on `/me`, the write answers OFFER_CLOSED and nothing is written', async () => {
+  const { startApi } = require('./guestAppFixtures');
+  const { livePlugins } = require('./guestOrderFixtures');
+  const createDemoLinkModel = require('../models/demoLinkModel');
+  const createLodgingsModel = require('../models/lodgingsModel');
+  db.prepare('DELETE FROM guest_sessions').run();
+  db.prepare('DELETE FROM guest_demo_links').run();
+  const before = JSON.stringify(db.prepare('SELECT id, babyBeds, finalPrice FROM reservations ORDER BY id').all());
+  const ctx = await startApi(db, { commit: require('../../../domains/reservations/utils/extraSale'), guestHost: 'sejour.example.test' });
+  const teardown = livePlugins(ctx.api, {});
+  try {
+    createLodgingsModel(db).save(1, { enabled: true });
+    const link = createDemoLinkModel(db).ensure(new Date());
+    assert.equal((await ctx.call('POST', '/public/v1/guest/sessions/demo', { demoToken: link.token })).status, 200);
+    assert.equal((await ctx.call('GET', '/public/v1/guest/me')).body.data.babyBedOffer, undefined);
+    const res = await ctx.call('POST', '/public/v1/guest/baby-bed', { count: 1 });
+    assert.deepEqual([res.status, res.body.error.code], [409, 'OFFER_CLOSED']);
+    assert.equal(JSON.stringify(db.prepare('SELECT id, babyBeds, finalPrice FROM reservations ORDER BY id').all()), before);
+  } finally {
+    await ctx.close();
+    teardown();
+  }
+});
