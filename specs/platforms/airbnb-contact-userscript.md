@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/airbnb-contact-userscript` → `master` |
 | **Plugin id** | `airbnb-intake` (extended) — the carrier moves into the SDK, shared with `booking-intake` |
 | **Created** | 2026-12-22 |
@@ -89,8 +89,8 @@ language and city on the fiche, without typing. The e-mail stays out of reach: A
    before and after the move**: no Booking operator reinstalls anything.
 3. The Airbnb script (`airbnb-intake.user.js`, `@version 1`) matches
    `https://www.airbnb.fr/hosting/stay/*` and `https://www.airbnb.fr/hosting/reservations/details/*`. The
-   page is a single-page app: the script watches the URL (`history` changes and `popstate`), not only the
-   load.
+   page is a single-page app: the script watches the URL (`popstate` and the address polled every 500 ms, the sandbox of a userscript
+   manager not always seeing the page's own `history` calls), not only the load.
 4. For a URL carrying a confirmation code (`/hosting/stay/<CODE>` or `/details/<CODE>`, `[A-Z0-9]{10}`), once
    the text shows « Code de confirmation » followed by that code (≤ 10 s), the script:
    - clicks the button whose text is exactly « Gérer la réservation », waits for « Numéro de téléphone »
@@ -117,7 +117,7 @@ language and city on the fiche, without typing. The e-mail stays out of reach: A
    - the first name of « Numéro de téléphone : <Prénom> » = the booker's first name (« Téléphone d'un autre
      voyageur ? »);
    - a phone line exists but does not read as a number → « Numéro illisible ».
-   No phone dialog (`manageText` empty) is not an error: the language and city may still apply (rule 12).
+   No phone dialog (`manageText` empty) is not an error: the language and city may still apply (rule 15).
 10. **E-mail language from the residence country** (Booking rule 11, same output `fr` / `en`):
     France, Belgique, Suisse, Luxembourg, Monaco → `fr`; any other country → `en`.
     The booker's residence first; when the booker wrote none, a co-traveller's (a group shares its language).
@@ -132,10 +132,12 @@ language and city on the fiche, without typing. The e-mail stays out of reach: A
     lu ? », nothing written.
 13. Only the **client** is written, through `ctx.core.clients.update` — never the reservation, so a started
     stay is accepted (a phone is most useful during the stay).
-14. **Never a shared client** (Booking rule 27): the fiche's client used by another reservation, or still the
-    iCal placeholder → « Client partagé : téléphone à saisir à la main », nothing written.
+14. **Never a shared client** (Booking rule 27): the fiche's client used by another reservation (the iCal
+    placeholder is shared by every stay of its feed), or none → « Client partagé : téléphone à saisir à la main », nothing written.
 15. **Phone empty on the client** → phone, plus language (rule 10) and city (rule 11) where each is found and
-    the client's city is empty. Answer `applied`.
+    the client's city is empty. Answer `applied`. Without a phone on the page (dialog not opened), the language
+    and city alone are written and the answer says « téléphone non trouvé sur la page »; nothing to write → refused
+    with that message. A client that already has a phone is never written by such a page.
 16. **Phone already the same** → `same`, nothing written (« Déjà à jour »).
 17. **Phone different** → nothing written; « Téléphone différent sur la fiche : rien n'a été écrit ».
 18. Every request with a valid secret is logged in `airbnb_intakes` on the row of that code (§5): when the
@@ -166,9 +168,10 @@ language and city on the fiche, without typing. The e-mail stays out of reach: A
 
 ### 4.1 Server — SDK (generic, `server/src/plugins/sdk/`)
 
-- `server/src/plugins/sdk/pageIntake.js` *(new)* — the carrier base moved out of `booking-intake`: secret
-  create/regenerate handlers, `publicRouter({ secret, handlePage, header })` (rate limit, constant-time
-  compare, size limit, no body logging) and the `secretRoutes` list; one export used by both plugins.
+- `server/src/plugins/sdk/pageIntake.js` *(new)* — the carrier base moved out of `booking-intake`: `secretHandlers`
+  (create/regenerate), `publicRouter({ secret, header, accept, handlePage })` (rate limit, constant-time
+  compare, size limit, no body logging; `accept(body)` returns the page or `null` → 400), `secretRouter` (script
+  download, `/secret`, `/secret/regenerate`) and `secretRoutes(pluginId)`; one export used by both plugins.
 - `server/src/plugins/sdk/index.js` — exposes it as `sdk.pageIntake` (SDK minor).
 
 ### 4.2 Server — plugins
@@ -185,12 +188,14 @@ language and city on the fiche, without typing. The e-mail stays out of reach: A
 ### 4.3 Client
 
 - `client/src/plugins/sdk/UserscriptSettings.jsx` *(new)* — the secret / install / regenerate block taken out
-  of `client/src/plugins/booking-intake/SettingsSection.jsx`, props `{ pluginLabel, api }`.
+  of `client/src/plugins/booking-intake/SettingsSection.jsx`, exported by the SDK; props
+  `{ intro, scriptUrl, initialKeySet, api: { createSecret, regenerateSecret }, confirm }` — everything the plugin
+  owns is handed in, so the block imports no SDK module.
 - `client/src/plugins/booking-intake/SettingsSection.jsx` — uses it, same screen.
 - `client/src/plugins/airbnb-intake/SettingsSection.jsx` — adds it under the mailbox settings.
 - `client/src/plugins/airbnb-intake/IntakeBanner.jsx` — applied line of rule 20 (the API returns
   `clientHasPhone`).
-- `client/src/plugins/airbnb-intake/index.js` — API calls for the secret and the script download.
+- `client/src/services/pluginsApi.js` — `createAirbnbIntakeSecret`, `regenerateAirbnbIntakeSecret`.
 
 ### 4.4 API
 
@@ -246,7 +251,11 @@ Server (`node --test`, one file per subject):
 - `server/src/plugins/airbnb-intake/tests/userscript.unit.test.js` — `@match`, endpoint, header, secret
   embedded and escaped.
 
-Client (Vitest): `UserscriptSettings` states; `IntakeBanner` line with / without phone.
+Client (Vitest): `client/src/plugins/sdk/__tests__/UserscriptSettings.test.jsx` (3) — states;
+`client/src/plugins/airbnb-intake/__tests__/IntakeBanner.contact-line.test.jsx` (2) — line with / without phone.
+
+Counts: server 10 + 13 + 7 + 4 + 1 new tests; client 5. Booking's `public-route` test now reads the SDK file for the
+constant-time check, and its two settings tests mock the shared block.
 
 Manual (operator, real Airbnb page): install the script, open 22326 → phone already the same → « Déjà à
 jour »; open a fiche without phone → phone, language, city written; check the fiche on a phone (`xs`).
