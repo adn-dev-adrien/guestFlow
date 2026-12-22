@@ -319,7 +319,8 @@ function senderIssue(check, { senderAddress = '', reference = '' } = {}) {
   const close = reference ? ` Rien n’est rempli : vérifier ${reference}, puis appliquer.` : '';
   const issue = (title, text, line) => ({ title, text: `${text}${close}`, line });
   if (!check) return issue('Expéditeur non vérifié', `Ce mail a été relevé avant que GuestFlow n’enregistre la cause : rien ne prouve qu’il vient de ${senderAddress}.`, 'expéditeur non vérifié (cause non enregistrée)');
-  switch (check.reason) {
+  // A pass from an unnamed signer (no header.d nor header.i) has nothing to show: it reads as an unreadable header.
+  switch (check.reason === 'dkim-domain-mismatch' && !signer ? 'unnamed-signer' : check.reason) {
     case 'dkim-domain-mismatch':
       return issue(`Expéditeur non reconnu : signé par ${signer}`, `Le mail dit venir de ${from}, mais il est signé par ${signer} et non par ${expected}.`, `signé par ${signer} au lieu de ${expected}`);
     case 'no-dkim-result':

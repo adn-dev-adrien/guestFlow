@@ -389,8 +389,8 @@ add the phone and e-mail from Airbnb. When the mail cannot be applied, the fiche
       `sdk.mailIntake` stores, for an unauthenticated mail, a new nullable `senderCheck` TEXT column (JSON
       `{ reason, from, expected, signers }`, `expected` = the accepted domains), added on boot like `senderVerified`;
       a verified mail stores `NULL`. Rows read before the column existed keep `NULL`.
-    - **Worded on the server** (`sdk.mailIntake.senderIssue(check, { platform })`, pure, French, one per reason) as
-      `{ title, text, line }`; the plugin's banner block carries it as `senderIssue` (null when verified) and its
+    - **Worded on the server** (`sdk.mailIntake.senderIssue(check, { senderAddress, reference })`, pure, French, one per reason) as
+      `{ title, text, line }`, `reference` (« la réservation <code> sur Airbnb ») adding the banner's closing sentence to `text`; the plugin's banner block carries it as `senderIssue` (null when verified) and its
       dashboard line uses `line`. The client renders the strings, nothing else:
 
       | Reason(s) | Title | Text (the banner adds « Rien n’est rempli : vérifier la réservation <code> sur <platform>, puis appliquer. ») | Dashboard `line` |
@@ -399,7 +399,7 @@ add the phone and e-mail from Airbnb. When the mail cannot be applied, the fiche
       | `no-dkim-result`, `no-authentication-results` | Expéditeur non prouvé : mail sans signature | Le mail dit venir de `<from>`, mais il ne porte aucune signature : n’importe qui peut écrire cette adresse. | sans signature (adresse `<from>` non prouvée) |
       | `dkim-not-pass` | Signature invalide | Le mail dit venir de `<from>`, mais sa signature ne correspond pas à son contenu : il a pu être modifié ou imité. | signature de `<expected>` invalide |
       | `no-trusted-authserv-id`, `untrusted-authserv-id` | Vérification impossible : serveur de réception inconnu | La boîte de réception n’est pas chez un fournisseur connu : GuestFlow ne sait pas quel en-tête croire pour vérifier `<from>`. Le réglage « Serveur de réception » du plugin est à remplir. | serveur de réception inconnu (réglage à remplir) |
-      | `malformed-authentication-results`, `oversized-authentication-results`, `no-domain`, any other | Vérification impossible : en-tête illisible | L’en-tête qui dit qui a envoyé le mail est mal formé : impossible de prouver qu’il vient de `<from>`. | en-tête d’authentification illisible |
+      | `malformed-authentication-results`, `oversized-authentication-results`, `no-domain`, a mismatch with no named signer, any other | Vérification impossible : en-tête illisible | L’en-tête qui dit qui a envoyé le mail est mal formé : impossible de prouver qu’il vient de `<from>`. | en-tête d’authentification illisible |
       | `senderCheck` NULL on an unverified row (read before 2026-12-22) | Expéditeur non vérifié | Ce mail a été relevé avant que GuestFlow n’enregistre la cause : rien ne prouve qu’il vient de `<senderAddress setting>`. | expéditeur non vérifié (cause non enregistrée) |
 
       `<signer>` is the first of `signers`; `<expected>` the accepted domains joined by « ou »; `<from>` falls back to the
@@ -539,7 +539,7 @@ horizontal scroll at 390 px. No page added, so no new `PageActionBar`.
   green banner with « Voir sur Airbnb » (desktop and 390 px, no horizontal scroll); settings card at
   390 px; a Booking banner (22324) unchanged; plugin deactivated → `404 PLUGIN_INACTIVE`; `/mailbox`
   answers `imap.gmail.com` for both plugins.
-- [x] 2026-12-22 rule 38: `server/src/tests/mail-sender-issue.unit.test.js` (7: `signers`, each row of the table worded, legacy NULL, `from` fallback, stored by a pass, boot migration idempotent), client `IntakeBanner.sender-issue.test.jsx` (1); `airbnb-intake/tests/sender-verification.unit.test.js` dashboard line updated, client `IntakeBanner.sender-verification` back to 1 test (the title case moved to `sender-issue`).
+- [x] 2026-12-22 rule 38: `server/src/tests/mail-sender-issue.unit.test.js` (8: `signers`, each row of the table worded, legacy NULL, `from` fallback, stored by a pass, boot migration idempotent), client `IntakeBanner.sender-issue.test.jsx` (1); `airbnb-intake/tests/sender-verification.unit.test.js` dashboard line updated, client `IntakeBanner.sender-verification` back to 1 test (the title case moved to `sender-issue`).; `server/src/plugins/airbnb-intake/tests/sender-issue-wiring.unit.test.js` (2: banner and dashboard carry the wording, none when verified)
 
 ## 8. Out of scope
 

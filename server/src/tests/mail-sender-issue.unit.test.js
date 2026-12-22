@@ -63,7 +63,7 @@ test('an empty from falls back to the sender setting, and a reference adds the c
 });
 
 const table = intakesTable({ table: 't_intakes', refColumn: 'ref' });
-const row = (messageId, extra) => ({ messageId, receivedAt: '2026-12-20T10:00:00Z', status: 'pending', ...extra });
+const row = (messageId, extra) => ({ messageId, receivedAt: '2026-12-20T10:00:00Z', status: 'pending', ...extra }); // date-literal-ok: a stored receipt stamp, never compared with today
 
 test('an unauthenticated mail stores its check, a verified one stores NULL, and the row reads back parsed', () => {
   const db = new Database(':memory:');
@@ -79,7 +79,7 @@ test('an unauthenticated mail stores its check, a verified one stores NULL, and 
 test('the boot migration adds the column to an old table, and twice changes nothing', () => {
   const db = new Database(':memory:');
   db.exec('CREATE TABLE t_intakes (id INTEGER PRIMARY KEY, messageId TEXT NOT NULL UNIQUE, receivedAt TEXT NOT NULL, ref TEXT, parsed TEXT, status TEXT NOT NULL, error TEXT, reservationId INTEGER, appliedAt TEXT, dismissedAt TEXT, senderVerified INTEGER NOT NULL DEFAULT 0, parserVersion TEXT)');
-  db.prepare("INSERT INTO t_intakes (messageId, receivedAt, status) VALUES ('<old>', '2026-12-01T00:00:00Z', 'proposed')").run();
+  db.prepare("INSERT INTO t_intakes (messageId, receivedAt, status) VALUES ('<old>', '2026-12-01T00:00:00Z', 'proposed')").run(); // date-literal-ok: a stored receipt stamp, never compared with today
   const up = table.migrations.find((m) => m.name === 'intakes_sender_check_v4').up;
   up(db);
   up(db);
@@ -91,8 +91,8 @@ test('a pass stores why an unauthenticated mail was refused, and nothing for a v
   db.exec(table.sql);
   const intakes = table.buildModel(db);
   const mails = [
-    { messageId: '<bad>', receivedAt: '2026-12-20T10:00:00Z', authenticated: false, authReason: 'dkim-domain-mismatch', from: 'automated@airbnb.com', authSigners: ['automated.airbnb.com'], authExpected: ['airbnb.com'] },
-    { messageId: '<ok>', receivedAt: '2026-12-20T11:00:00Z', authenticated: true, authReason: 'dkim-pass', from: 'automated@airbnb.com', authSigners: ['airbnb.com'], authExpected: ['airbnb.com'] },
+    { messageId: '<bad>', receivedAt: '2026-12-20T10:00:00Z', authenticated: false, authReason: 'dkim-domain-mismatch', from: 'automated@airbnb.com', authSigners: ['automated.airbnb.com'], authExpected: ['airbnb.com'] }, // date-literal-ok: a stored receipt stamp, never compared with today
+    { messageId: '<ok>', receivedAt: '2026-12-20T11:00:00Z', authenticated: true, authReason: 'dkim-pass', from: 'automated@airbnb.com', authSigners: ['airbnb.com'], authExpected: ['airbnb.com'] }, // date-literal-ok: a stored receipt stamp, never compared with today
   ];
   await require('../plugins/sdk/mailIntake').readPass({
     intakes,
@@ -104,4 +104,8 @@ test('a pass stores why an unauthenticated mail was refused, and nothing for a v
   });
   assert.deepEqual(db.prepare("SELECT senderCheck FROM t_intakes WHERE messageId = '<bad>'").get().senderCheck, JSON.stringify(check('dkim-domain-mismatch', { signers: ['automated.airbnb.com'] })));
   assert.equal(db.prepare("SELECT senderCheck FROM t_intakes WHERE messageId = '<ok>'").get().senderCheck, null);
+});
+
+test('a mismatch with no named signer reads as an unreadable header, never « signé par  »', () => {
+  assert.equal(senderIssue(check('dkim-domain-mismatch', { signers: [] }), OPTS).title, 'Vérification impossible : en-tête illisible');
 });

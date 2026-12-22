@@ -478,7 +478,7 @@ Responsive: on `xs` the rent buttons stack full width and every button keeps 44 
   manual entry of prod fiche 22308 that morning**. Mobile 390 px: no horizontal scroll. Plugin
   deactivated: route 404, no banner, no settings card. A second GdF fiche on the same dates (test clone)
   → error « Plusieurs fiches », nothing written.
-- [x] 2026-12-22 rule 37: wording and storage covered by `server/src/tests/mail-sender-issue.unit.test.js` (7, shared with `airbnb-mail-intake.md` rule 38); client `IntakeBanner.sender-issue.test.jsx` (1); `IntakeBanner.sender-verification` back to 1 test.
+- [x] 2026-12-22 rule 37: wording and storage covered by `server/src/tests/mail-sender-issue.unit.test.js` (8, shared with `airbnb-mail-intake.md` rule 38); client `IntakeBanner.sender-issue.test.jsx` (1); `IntakeBanner.sender-verification` back to 1 test.; `server/src/plugins/gites-de-france-intake/tests/sender-issue-wiring.unit.test.js` (2)
 
 ## 8. Out of scope
 
