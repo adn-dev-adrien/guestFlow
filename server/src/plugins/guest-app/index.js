@@ -48,6 +48,7 @@ const { buildShopController } = require('./controllers/shopController');
 const { buildOrdersController, ORDER_SOURCE, ORDER_REFUND_LABELS } = require('./controllers/ordersController');
 const { buildArrivalTimeController, PUSH_CHANNEL } = require('./controllers/arrivalTimeController');
 const { buildArrivalSignalController } = require('./controllers/arrivalSignalController');
+const { buildBabyBedController } = require('./controllers/babyBedController');
 const arrivalSignalWords = require('./arrivalSignal');
 const { buildOrdersAdminController } = require('./controllers/ordersAdminController');
 const { buildArrivalOrdersController } = require('./controllers/arrivalOrdersController');
@@ -268,6 +269,8 @@ function buildGuestApi({
     return comeToEstate.cardView(destination, lang);
   };
 
+  // specs/guest-app/guest-app-baby-bed-offer.md — « Un lit bébé peut être installé » on `/me`, and the guest's booking of it.
+  const babyBed = buildBabyBedController();
   const home = buildHomeController({
     homeBlocks, lodgings, homeData, now, demoCommands,
   });
@@ -278,6 +281,7 @@ function buildGuestApi({
     arrivalCard: (guest, at, lang) => arrivalTime.cardOf(guest, at, lang),
     arrivalSignalOf: arrivalSignal.viewOf,
     estateCard: (guest, at, lang) => estateCardOf(guest, at, lang),
+    babyBedOf: babyBed.offerOf,
     homeReady: home.ready,
     destinationSet: () => Boolean(destinationNow()),
     visitKeys: (req) => bath.shownKeysOf(req),
@@ -368,7 +372,7 @@ function buildGuestApi({
   return {
     publicRouter: buildPublicRouter({
       controller, shop, orders: orderBook, arrivalTime, booklet: buildBookletController({ resolver, guestSession, lodgings }), guestSession, limiters, appName,
-      home, places, note, bath, arrivalSignal,
+      home, places, note, bath, arrivalSignal, babyBed,
     }),
     adminRouter: buildAdminRouter({
       lodgings: lodgingsController,

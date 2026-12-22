@@ -207,22 +207,23 @@ const DRY_RUN = Symbol('dry-run');
 // and leaves the nights, the stay lines, the tax and extra-guest records as they are: a sale never carries the engine's drift into the stay.
 // `now` (rule 102): the gesture's moment — every clock reading of the save (lock, window, baseline) is that one, never the wall clock.
 // `atArrival` (guest-app rule 110 a): a gesture on the arrival complement of an arrival not validated yet — see `enterMidStayExtrasWindow`.
+// `keepAutoTypes`: the auto-option types a sale gesture sells itself and so keeps on its pinned quote (the guest app's cot, `baby_bed`).
 // `arrivalTimeChange` (specs/guest-app/guest-app-arrival-time.md rules 8, 14): the guest's change of arrival hour (`utils/arrivalTimeChange.js`) — the one gesture
 // that keeps the `early_check_in` line it sells and, on a stay whose hour has passed unvalidated, may still move `checkInTime` (later only: the module judges it).
 function performUpdate(reservationId, body, {
-  unlockPast = false, dryRun = false, sale = null, saleBase = null, unpaidLine = false, now = null, atArrival = false, equipmentBefore = null, arrivalTimeChange = false, askBalanceRaise = false,
+  unlockPast = false, dryRun = false, sale = null, saleBase = null, unpaidLine = false, now = null, atArrival = false, equipmentBefore = null, arrivalTimeChange = false, askBalanceRaise = false, keepAutoTypes = [],
 } = {}) {
   return stayClockModel.withNow(now, () => performUpdateNow(reservationId, body, {
-    unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise,
+    unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes,
   }));
 }
 function performUpdateNow(reservationId, body, {
-  unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise,
+  unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes,
 }) {
   const res = createResultRecorder();
   if (!dryRun) {
     applyUpdate({ body, params: { id: reservationId } }, res, Boolean(unlockPast), {
-      sale: sale || null, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise,
+      sale: sale || null, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes,
     });
     const result = res.result();
     // specs/payments/payment-link-lifecycle.md rule 32 — every save path (fiche, SAS, plugins, platform intakes): a stay
@@ -237,7 +238,7 @@ function performUpdateNow(reservationId, body, {
   try {
     db.transaction(() => {
       applyUpdate({ body: structuredClone(body), params: { id: reservationId } }, res, Boolean(unlockPast), {
-        silent: true, sale: sale || null, saleBase, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise,
+        silent: true, sale: sale || null, saleBase, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes,
       });
       preview = {
         ...res.result(),
@@ -258,7 +259,7 @@ const ARRIVAL_LINE_RENAME_MESSAGE = 'Une prestation ne peut plus être renommée
 const ARRIVAL_EXTRAS_FROZEN_MESSAGE = 'Une prestation vendue à l\'arrivée ne peut être ni retirée ni réduite.';
 const MID_STAY_EXTRAS_CLOSED_MESSAGE = 'Complément de fin de séjour déjà encaissé : décocher « payé » d’abord.';
 function applyUpdate(req, res, pastUnlocked, {
-  silent = false, sale = null, saleBase = null, unpaidLine = false, atArrival = false, equipmentBefore = null, arrivalTimeChange = false, askBalanceRaise = false,
+  silent = false, sale = null, saleBase = null, unpaidLine = false, atArrival = false, equipmentBefore = null, arrivalTimeChange = false, askBalanceRaise = false, keepAutoTypes = [],
 } = {}) {
   const storedBefore = model.getRow(Number(req.params.id));
   // specs/tech/reservations-backend-mvc.md rule 26 reading (audit R44-C-L3) — a stay that does not exist is refused before any
@@ -592,7 +593,7 @@ function applyUpdate(req, res, pastUnlocked, {
   if (keepPricing) quote = pinStoredPricing(quote, storedPaymentForQuote);
   else if (saleBase) {
     const owedCents = require('../models/extraSalesModel').openLoweredCents(id);
-    quote = withoutUnstoredAutoLines(pinSaleDelta(quote, storedPaymentForQuote, saleBase, { owedCents }), model.listCarriedOptionIds(id), arrivalTimeChange && arrivalTimeChange.keepEarly ? ['early_check_in'] : []);
+    quote = withoutUnstoredAutoLines(pinSaleDelta(quote, storedPaymentForQuote, saleBase, { owedCents }), model.listCarriedOptionIds(id), [...(arrivalTimeChange && arrivalTimeChange.keepEarly ? ['early_check_in'] : []), ...keepAutoTypes]);
   }
   const stayPinned = !keepPricing && Boolean(saleBase);
   // Complement-request spec rule 7 — the raise of an already requested balance is the operator's to place, once: asked by the fiche's own save only.

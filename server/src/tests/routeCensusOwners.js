@@ -79,6 +79,7 @@ const PLUGIN_ROUTES = {
     'POST /public/v1/guest/arrival-signal',
     'POST /public/v1/guest/arrival-time',
     'POST /public/v1/guest/arrival-time/quote',
+    'POST /public/v1/guest/baby-bed',
     'POST /public/v1/guest/home/heating/:roomId',
     'POST /public/v1/guest/home/lights/:lightId',
     'POST /public/v1/guest/note/pay',

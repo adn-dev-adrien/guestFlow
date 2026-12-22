@@ -392,5 +392,6 @@
  "signal.title": "Prévenir l’équipe de votre arrivée ?",
  "signal.text": "L’équipe reçoit une notification sur son téléphone.",
  "signal.confirm": "Confirmer",
+ "babyBed.count": "Nombre de lits bébé",
  "signal.cancel": "Annuler"
 }

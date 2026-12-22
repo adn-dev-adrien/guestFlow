@@ -121,7 +121,6 @@ function createIntakeService(deps) {
         babies: booking.babies,
         singleBeds: beds.singleBeds,
         doubleBeds: beds.doubleBeds,
-        babyBeds: booking.babies,
         options,
         customOptions,
         offeredOptionIds: offered,

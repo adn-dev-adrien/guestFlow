@@ -116,6 +116,7 @@ test('specs/platforms/booking-extranet-intake.md rule 15: applying writes the gu
     [701.8, 20.02, 606.44, 95.36],
   );
   assert.deepEqual([patch.singleBeds, patch.doubleBeds], [6, 4]);
+  assert.equal('babyBeds' in patch, false, 'a cot is booked by the guest in the app, never set by the intake (guest-app-baby-bed-offer rule 1)');
   assert.deepEqual(calls.beds, { propertyId: 1, party: { adults: 10, children: 0, teens: 0 } });
   assert.deepEqual(calls.client, [{ id: 700, patch: {
     firstName: 'Camille', lastName: 'Sierra', email: 'csierra.123456@guest.booking.com', phone: '+33612345678', emailLanguage: 'fr',

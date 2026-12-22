@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lit bébé : réservé par le client dans l'appli, plus posé par les imports</title>
+<style>
+  :root{--paper:#F5F0E6;--card:#FDFAF3;--ink:#22271F;--soft:#5C6153;--sapin:#2E3B2A;--lichen:#5A6B48;--ocre:#B87B2A;--ocreInk:#8A5816;--action:#9A6318;--line:#DCD4C2;--ok:#2F6B3A;--okSoft:#E3EFE1;--warn:#8A4B0F;--warnSoft:#F6E7D3;
+    --serif:"Iowan Old Style","Palatino","Georgia",serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;background:#ECE6DA;color:var(--ink);font:16px/1.55 var(--sans)}
+  main{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  h1{font:400 30px/1.15 var(--serif);margin:0 0 8px}
+  h2{font:400 21px/1.2 var(--serif);margin:32px 0 10px}
+  .lead{color:var(--soft);margin:0 0 20px}
+  .grid{display:grid;gap:24px;grid-template-columns:1fr}
+  @media(min-width:900px){.grid{grid-template-columns:380px 1fr}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:16px 18px}
+  .panel ul{margin:6px 0 0;padding-left:20px}
+  .panel li{margin:4px 0}
+  .eyebrow{font:700 11.5px/1 var(--sans);letter-spacing:.32em;text-transform:uppercase;color:var(--ocreInk)}
+  /* phone */
+  .phone{width:100%;max-width:380px;margin:0 auto;background:var(--paper);border:10px solid #1d1f1c;border-radius:36px;overflow:hidden;position:sticky;top:16px}
+  .hero{height:170px;background:linear-gradient(to top,rgba(10,14,10,.74),rgba(10,14,10,.18)),linear-gradient(135deg,#6b7a52,#3b4a32 55%,#c99b5a);color:#fff;padding:18px;display:flex;flex-direction:column;justify-content:flex-end}
+  .hero .eyebrow{color:#E8C286}
+  .hero .greet{font:400 30px/1.1 var(--serif);margin:6px 0 0}
+  .screen{padding:0 14px 20px}
+  .stay{background:var(--card);border:1px solid var(--line);border-radius:4px;margin-top:-28px;position:relative;padding:14px}
+  .stay b{font-variant-numeric:tabular-nums}
+  .stay .s{color:var(--soft);font-size:14px}
+  .offer{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:14px;margin-top:12px;animation:rise .22s ease-out}
+  .offer.hl{border-color:var(--ocre)}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @media(prefers-reduced-motion:reduce){.offer{animation:fade .2s}@keyframes fade{from{opacity:0}}}
+  .offer p{margin:6px 0 2px}
+  .price{color:var(--ocreInk);font-weight:700;font-variant-numeric:tabular-nums;font-size:15px}
+  .row{display:flex;align-items:center;gap:10px;margin-top:12px}
+  .step{display:flex;align-items:center;border:1px solid var(--line);border-radius:2px}
+  .step button{width:44px;height:44px;border:0;background:transparent;font-size:20px;color:var(--sapin);cursor:pointer}
+  .step button:disabled{color:#8E8E86;cursor:default}
+  .step span{min-width:28px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+  .btn{flex:1;min-height:44px;border:0;border-radius:2px;background:var(--action);color:#fff;font:700 13px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
+  .btn:active{transform:scale(.98)}
+  .msg{margin-top:10px;font-size:14px;padding:8px 10px;border-radius:2px;background:var(--warnSoft);color:var(--warn)}
+  .done{background:var(--okSoft);color:var(--ok);border-color:transparent;font-weight:600}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .tiles div{aspect-ratio:1;border:1px solid var(--line);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--soft)}
+  .none{font-size:13px;color:var(--soft);text-align:center;margin-top:10px;font-style:italic}
+  /* controls */
+  fieldset{border:0;padding:0;margin:0 0 14px}
+  legend{font-weight:600;margin-bottom:6px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg label{border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;background:#fff;font-size:14px;min-height:36px;display:flex;align-items:center}
+  .seg input{position:absolute;opacity:0;pointer-events:none}
+  .seg input:checked+span{font-weight:700}
+  .seg label:has(input:checked){border-color:var(--sapin);background:var(--sapin);color:#fff}
+  .seg label:has(input:focus-visible){outline:2px solid var(--ocre);outline-offset:2px}
+  .why{font-size:14px;color:var(--soft);margin-top:4px}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+  a{color:var(--ocreInk)}
+  .q{margin-bottom:18px}
+  .q .opt{display:block;border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:6px 0;cursor:pointer;background:#fff}
+  .q .opt:has(input:checked){border-color:var(--sapin);box-shadow:inset 0 0 0 1px var(--sapin)}
+  .q small{display:block;color:var(--soft)}
+  textarea{width:100%;min-height:110px;font:14px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:4px;padding:10px}
+  .copy{margin-top:8px;min-height:44px;padding:0 18px;border:1px solid var(--sapin);background:var(--sapin);color:#fff;border-radius:2px;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Spec · guest-app-baby-bed-offer</div>
+  <h1>Lit bébé : réservé par le client, plus posé par les imports</h1>
+  <p class="lead">Spec de référence : <code>specs/guest-app/guest-app-baby-bed-offer.md</code>. Les décisions déjà prises sont reprises ci-dessous, et deux points restent à trancher en bas de page.</p>
+
+  <div class="grid">
+    <div>
+      <div class="phone" aria-label="Aperçu de l'appli séjour">
+        <div class="hero"><span class="eyebrow">Granja</span><div class="greet">Bonjour Louis</div></div>
+        <div class="screen">
+          <div class="stay"><div class="eyebrow">Votre séjour</div><b>26 → 30 déc.</b><div class="s" id="status">Arrivée dans 4 jours, à partir de 16 h</div></div>
+          <div id="slot"></div>
+          <div class="tiles"><div>Portail</div><div>Wifi</div><div>Boutique</div><div>Bain</div><div>Soliomap</div><div>Livret</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <div class="eyebrow">Essayez</div>
+        <p class="why" style="margin-top:6px">Changez la situation : l'écran de gauche affiche exactement ce que le serveur enverrait.</p>
+        <fieldset><legend>Bébés dans la réservation</legend><div class="seg" data-k="babies"></div></fieldset>
+        <fieldset><legend>Lits bébé déjà sur la fiche</legend><div class="seg" data-k="booked"></div></fieldset>
+        <fieldset><legend>Lits bébé libres sur les dates</legend><div class="seg" data-k="free"></div></fieldset>
+        <fieldset><legend>Plateforme</legend><div class="seg" data-k="platform"></div></fieldset>
+        <fieldset><legend>Moment</legend><div class="seg" data-k="when"></div></fieldset>
+        <fieldset><legend>Pendant que le client hésite…</legend><div class="seg" data-k="race"></div><div class="why">Simule un autre séjour qui prend un lit entre l'affichage et le geste : le serveur revérifie et refuse.</div></fieldset>
+      </div>
+
+      <h2>Ce qui change</h2>
+      <div class="panel">
+        <ul>
+          <li><b>Imports Airbnb, Gîtes de France et Booking</b> : ils n'ajoutent plus de lit bébé. Le nombre de bébés est toujours repris. Une fiche réappliquée garde les lits déjà posés.</li>
+          <li><b>Appli séjour</b> : une carte sous la carte du séjour quand il y a plus de bébés que de lits, qu'un lit est libre et qu'on n'a pas dépassé le jour d'arrivée.</li>
+          <li><b>Un ou plusieurs</b> : le client choisit de 1 au plus petit entre « bébés sans lit » et « lits libres ». Le sélecteur de quantité n'apparaît qu'au-delà de 1.</li>
+          <li><b>Le geste écrit sur la fiche</b> par le même chemin que toi : prix recalculé, ligne « Lit bébé », stock revérifié. L'historique indique « Lit bébé réservé dans l'application séjour ». <b>Aucune notification à l'équipe.</b></li>
+          <li><b>Booking</b> : affiché « Offert », puisque la règle existante ne facture pas de lit sur Booking.</li>
+        </ul>
+      </div>
+
+      <h2>Ce qu'on ne fait pas</h2>
+      <div class="panel"><ul>
+        <li>Pas d'annulation du lit depuis l'appli, et pas de question dans le SAS d'arrivée.</li>
+        <li>Aucune modification automatique des séjours déjà importés (liste ci-dessous).</li>
+      </ul></div>
+
+      <h2>Séjours à venir avec un lit posé par un import</h2>
+      <div class="panel">
+        <table>
+          <tr><th>Résa</th><th>Gîte</th><th>Dates</th><th>Bébés / lits</th><th>Origine du lit</th></tr>
+          <tr><td><a href="https://guestflow.domainesolio.com/reservations/22326">HMN2HQHJAQ</a> · Toussaint</td><td>Granja</td><td>26 → 30 déc.</td><td>2 / 2</td><td>Import mail Airbnb</td></tr>
+          <tr><td><a href="https://guestflow.domainesolio.com/reservations/22365">HMHPBMXBBW</a> · Imhoff</td><td>Granja</td><td>2 → 4 juil. 2027</td><td>1 / 1</td><td>Import mail Airbnb</td></tr>
+          <tr><td><a href="https://guestflow.domainesolio.com/reservations/22301">6617083884</a> · Tardy</td><td>Granja</td><td>8 → 11 juil. 2027</td><td>1 / 1</td><td>Saisie à la main (27/09)</td></tr>
+        </table>
+        <p class="why">Pour la troisième (Booking), le lit a été posé à la main, mais 5 € ont été facturés le 27/09, avant la règle « gratuit sur Booking ». À vérifier.</p>
+      </div>
+
+      <h2>Risque</h2>
+      <div class="panel"><ul>
+        <li>Un client peut réserver un lit sans que l'équipe le remarque, puisqu'il n'y a pas de notification. Le lit apparaît comme aujourd'hui sur la fiche, le planning et le linge.</li>
+        <li>Pour un séjour sur plateforme, le supplément s'ajoute au complément à régler. Il est donc encaissé à l'arrivée, comme une saisie faite par toi.</li>
+      </ul></div>
+
+      <h2>À trancher</h2>
+      <div class="panel" id="qs">
+        <div class="q" data-q="Emplacement de la carte">
+          <b>Où placer la carte « lit bébé » ?</b>
+          <label class="opt"><input type="radio" name="q1" value="Sous la carte du séjour, avant les tuiles" checked> Sous la carte du séjour, avant les tuiles (Recommandé)<small>Visible dès l'ouverture, sans entrer en concurrence avec la mise en avant du jour.</small></label>
+          <label class="opt"><input type="radio" name="q1" value="Dans l'encart de mise en avant, sous les tuiles"> Dans l'encart de mise en avant, sous les tuiles<small>Il n'y a qu'une mise en avant à la fois : le lit passerait avant les autres jusqu'à l'arrivée.</small></label>
+        </div>
+        <div class="q" data-q="Après la réservation">
+          <b>Que voit le client après avoir réservé ?</b>
+          <label class="opt"><input type="radio" name="q2" value="Confirmation avec le prix ajouté à la note" checked> « Lit bébé réservé · 5,00 € ajoutés à votre note » (Recommandé)<small>Le montant est dit une fois, au moment du geste.</small></label>
+          <label class="opt"><input type="radio" name="q2" value="Confirmation sans montant"> « Lit bébé réservé »<small>Le montant n'apparaît que dans le complément.</small></label>
+        </div>
+        <b>Résumé à coller dans le dialogue</b>
+        <textarea id="summary" readonly></textarea>
+        <button class="copy" id="copy">Copier</button>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+const S={babies:2,booked:0,free:2,platform:'Airbnb',when:'before',race:'no'};
+const OPTS={babies:[0,1,2,3],booked:[0,1,2],free:[0,1,2,3],platform:['Airbnb','Gîtes de France','Booking'],when:[['before','Avant l\'arrivée'],['day','Jour d\'arrivée'],['after','Pendant le séjour']],race:[['no','Personne'],['yes','Un lit est pris']]};
+const PRICE=5;let count=1,state='offer',msg='',done=0;
+const eur=n=>n.toFixed(2).replace('.',',')+' €';
+document.querySelectorAll('.seg').forEach(seg=>{const k=seg.dataset.k;OPTS[k].forEach(o=>{const[v,l]=Array.isArray(o)?o:[o,String(o)];const lab=document.createElement('label');lab.innerHTML=`<input type="radio" name="${k}" value="${v}" ${String(S[k])===String(v)?'checked':''}><span>${l}</span>`;lab.querySelector('input').onchange=()=>{S[k]=typeof S[k]==='number'?Number(v):v;state='offer';msg='';count=1;render()};seg.appendChild(lab)})});
+function offer(){const need=S.babies-S.booked;if(need<=0||S.free<=0||S.when==='after')return null;return{max:Math.min(need,S.free),free:S.platform==='Booking'}}
+function render(){
+  const st={before:'Arrivée dans 4 jours, à partir de 16 h',day:'Arrivée aujourd\'hui à partir de 16 h',after:'Nuit 2 sur 4'}[S.when];
+  document.getElementById('status').textContent=st;
+  const slot=document.getElementById('slot');
+  if(state==='done'){slot.innerHTML=`<div class="offer done">${done>1?done+' lits bébé réservés':'Lit bébé réservé'}${off0?'':' · '+eur(PRICE*done)+' ajoutés à votre note'}</div>`;return}
+  const o=offer();
+  if(!o){slot.innerHTML='<div class="none">Pas de carte « lit bébé » : '+reason()+'</div>';return}
+  count=Math.min(count,o.max);
+  const total=o.free?'Offert':eur(PRICE*count);
+  slot.innerHTML=`<div class="offer"><div class="eyebrow">Pour bébé</div><p>Un lit bébé peut être installé pour votre arrivée.</p><div class="price">${o.free?'Offert':eur(PRICE)+' le lit pour le séjour'}</div>
+  <div class="row">${o.max>1?`<div class="step"><button aria-label="Moins" ${count<=1?'disabled':''} onclick="count--;render()">−</button><span>${count}</span><button aria-label="Plus" ${count>=o.max?'disabled':''} onclick="count++;render()">+</button></div>`:''}
+  <button class="btn" onclick="book()">Réserver · ${total}</button></div>${msg?`<div class="msg">${msg}</div>`:''}</div>`;
+}
+let off0=false;
+function reason(){if(S.babies===0)return 'aucun bébé.';if(S.babies<=S.booked)return 'chaque bébé a déjà son lit.';if(S.free===0)return 'aucun lit libre sur les dates.';return 'le jour d\'arrivée est passé.'}
+function book(){const o=offer();if(S.race==='yes'){S.free=Math.max(0,S.free-1);S.race='no';document.querySelector('input[name=race][value=no]').checked=true;document.querySelectorAll('input[name=free]').forEach(i=>i.checked=Number(i.value)===S.free);
+    if(S.free===0){msg='';slot_close('Plus aucun lit bébé n\'est disponible pour vos dates.');return}
+    if(count>S.free){msg=`Il ne reste que ${S.free} lit${S.free>1?'s':''} bébé pour vos dates.`;render();return}}
+  off0=o.free;done=count;S.booked+=count;S.free-=count;document.querySelectorAll('input[name=booked]').forEach(i=>i.checked=Number(i.value)===S.booked);document.querySelectorAll('input[name=free]').forEach(i=>i.checked=Number(i.value)===S.free);state='done';render()}
+function slot_close(t){document.getElementById('slot').innerHTML=`<div class="offer"><div class="eyebrow">Pour bébé</div><div class="msg">${t}</div></div>`}
+function sum(){const lines=['Spec guest-app-baby-bed-offer — mes choix :'];document.querySelectorAll('.q').forEach(q=>{const c=q.querySelector('input:checked');lines.push('- '+q.dataset.q+' : '+c.value)});document.getElementById('summary').value=lines.join('\n')}
+document.querySelectorAll('.q input').forEach(i=>i.onchange=sum);sum();
+document.getElementById('copy').onclick=async e=>{await navigator.clipboard.writeText(document.getElementById('summary').value).catch(()=>{document.getElementById('summary').select();document.execCommand('copy')});e.target.textContent='Copié';setTimeout(()=>e.target.textContent='Copier',1500)};
+render();
+</script>
+</body>
+</html>

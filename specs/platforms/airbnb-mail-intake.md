@@ -185,7 +185,7 @@ add the phone and e-mail from Airbnb. When the mail cannot be applied, the fiche
     line « Origine : Mail Airbnb du <date> »:
     - a **new** client with the guest's first and last name (never the shared « Reserved Ical » client),
       no e-mail, no phone, language left at its default;
-    - adults / children / babies, beds suggested as « Suggérer les lits » does, one cot per baby;
+    - adults / children / babies, beds suggested as « Suggérer les lits » does, no cot — the guest books it in the app _(Amended 2026-12-22 by `specs/guest-app/guest-app-baby-bed-offer.md` rule 1: the intake sets no cot; the guest books it in the app.)_;
     - booking number = confirmation code;
     - the guest's message appended to the notes under « Airbnb, dd/mm : »;
     - the cleaning fee ticked on the property's cleaning option when it has the same price, otherwise a
