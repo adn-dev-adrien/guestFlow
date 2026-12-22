@@ -1,0 +1,1 @@
+- Airbnb booking e-mails are applied to the fiche on their own: Airbnb signs them from `automated.airbnb.com`, and the sender check now accepts a DKIM signature from a subdomain of the sender's domain (DMARC relaxed alignment). Until now every Airbnb mail stopped at « Expéditeur non vérifié » and waited for « Appliquer ».

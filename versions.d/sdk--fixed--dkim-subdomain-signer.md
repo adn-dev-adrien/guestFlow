@@ -1,0 +1,1 @@
+- `sdk.mailbox` / `mailAuthentication.verifyDkim`: a DKIM pass signed by a subdomain of an accepted domain now authenticates the mail (DMARC relaxed alignment).

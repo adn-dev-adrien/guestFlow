@@ -92,9 +92,9 @@ test('RFC 8601 quoted strings: a quoted value cannot smuggle a dkim result, in a
 });
 
 test('a list of signing domains replaces the sender domain', () => {
-  const header = ar('mx.example; dkim=pass header.d=mail.gdf07.com');
+  const header = ar('mx.example; dkim=pass header.d=gdf07-mail.net');
   assert.equal(verifyDkim(header, OPTS).ok, false);
-  assert.equal(verifyDkim(header, { ...OPTS, domains: 'gdf07.com, mail.gdf07.com' }).ok, true);
+  assert.equal(verifyDkim(header, { ...OPTS, domains: 'gdf07.com, gdf07-mail.net' }).ok, true);
   assert.equal(verifyDkim(header, { ...OPTS, domains: [] }).reason, 'no-domain');
 });
 
@@ -150,11 +150,11 @@ test('the reader drops a display-name spoof, flags a missing or failing signatur
 });
 
 test('the reader honours the configured signing domains and trusted server name, and the provider default', async () => {
-  const header = ar('mx.example; dkim=pass header.d=mail.gdf07.com');
+  const header = ar('mx.example; dkim=pass header.d=gdf07-mail.net');
   const run = (extra) => reader([message(1, 'resa@gdf07.com', '', header)], extra);
   assert.equal((await run({}))[0].authenticated, false);
-  assert.equal((await run({ allowedDomains: 'mail.gdf07.com' }))[0].authenticated, true);
-  assert.equal((await run({ allowedDomains: 'mail.gdf07.com', trustedAuthservId: 'other.example' }))[0].authenticated, false);
+  assert.equal((await run({ allowedDomains: 'gdf07-mail.net' }))[0].authenticated, true);
+  assert.equal((await run({ allowedDomains: 'gdf07-mail.net', trustedAuthservId: 'other.example' }))[0].authenticated, false);
   const google = ar('mx.google.com; dkim=pass header.i=@gdf07.com');
   const viaGmail = (extra) => reader([message(1, 'resa@gdf07.com', '', google)], { trustedAuthservId: '', smtpHostOf: () => 'smtp.gmail.com', ...extra });
   assert.equal((await viaGmail({}))[0].authenticated, true, 'Gmail: mx.google.com is the default server name');

@@ -200,7 +200,8 @@ choice in one click.
     keeps a mail only when its header From address **equals** the configured sender
     (case-insensitive), and flags it `authenticated` only when the `Authentication-Results` header written by the
     mailbox's own server reports `dkim=pass` with a signing domain (`header.d`, or the domain of `header.i`) equal
-    to the sender's domain or listed in the `senderDomains` setting. Only one such header is trusted: the one
+    to the sender's domain or listed in the `senderDomains` setting, or a subdomain of one of them (DMARC relaxed
+    alignment, amended 2026-12-22 — `airbnb-mail-intake.md` rule 22). Only one such header is trusted: the one
     whose `authserv-id` is the `trustedAuthservId` setting (« Serveur de réception »), or, when empty, the provider's
     known name (`smtp.gmail.com` → `mx.google.com`); for any other provider with the setting empty, no mail is
     authenticated, so every one is a proposal. The header is read with an RFC 8601 tokenizer (quoted strings and
@@ -463,7 +464,7 @@ Responsive: on `xs` the rent buttons stack full width and every button keeps 44 
 - [x] Guards updated: catalogue count (13), module lists, job intervals (`plugins-phase-0`,
   `plugins-phase-1-sdk`, client `registry.test.jsx`), E2E `plugins-page.spec.js` (Installés (13)).
 - [x] Client `IntakeBanner.rent.test.jsx` (1) and `IntakeBanner.states.test.jsx` (4).
-- [x] 2026-10-28 audit fix (rules 20–22): `server/src/tests/mail-sender-authentication.unit.test.js`, `mail-intake-credential-destination.unit.test.js`, `gites-de-france-intake/tests/sender-verification.unit.test.js` (9), client `IntakeBanner.sender-verification` (2). Plugin 1.4.0, SDK 2.12.0.
+- [x] 2026-10-28 audit fix (rules 20–22): `server/src/tests/mail-sender-authentication.unit.test.js`, `mail-dkim-subdomain-signer.unit.test.js` (2), `mail-intake-credential-destination.unit.test.js`, `gites-de-france-intake/tests/sender-verification.unit.test.js` (9), client `IntakeBanner.sender-verification` (2). Plugin 1.4.0, SDK 2.12.0.
 - [x] Suites on 2026-10-15: server 4945 ✓, client 1538 ✓, E2E 98 ✓ (+1 skipped),
   `check-spec-coverage` 0 missing.
 - [x] Manual, real browser on a copy of the dev base (IMAP stubbed with the fixture mail): settings card →

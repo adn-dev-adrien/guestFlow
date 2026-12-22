@@ -228,7 +228,9 @@ add the phone and e-mail from Airbnb. When the mail cannot be applied, the fiche
     keeps a mail only when its header From address **equals** the configured sender
     (case-insensitive), and flags it `authenticated` only when the `Authentication-Results` header written by the
     mailbox's own server reports `dkim=pass` with a signing domain (`header.d`, or the domain of `header.i`) equal
-    to the sender's domain or listed in the `senderDomains` setting. Only one such header is trusted: the one
+    to the sender's domain or listed in the `senderDomains` setting, **or a subdomain of one of them** (DMARC relaxed
+    alignment, amended 2026-12-22: Airbnb signs as `automated.airbnb.com`, so every Airbnb mail had been a proposal;
+    test `server/src/tests/mail-dkim-subdomain-signer.unit.test.js`); an entry without a dot is never an accepted domain. Only one such header is trusted: the one
     whose `authserv-id` is the `trustedAuthservId` setting (« Serveur de réception »), or, when empty, the provider's
     known name (`smtp.gmail.com` → `mx.google.com`); for any other provider with the setting empty, no mail is
     authenticated, so every one is a proposal. The header is read with an RFC 8601 tokenizer (quoted strings and
@@ -498,7 +500,7 @@ horizontal scroll at 390 px. No page added, so no new `PageActionBar`.
   (4); the Gîtes de France and Booking banner tests unchanged except their SDK mock (21).
 - [x] Rule 11 amendment, on the same production copy: no setting typed, the mapping read from `ical_sources`
   gives Granja → …254737 and Estiva → …216441, and the real mail fills fiche 22326 as before.
-- [x] 2026-10-28 audit fix (rules 22–23): `server/src/tests/mail-sender-authentication.unit.test.js` (11), `mail-intake-credential-destination.unit.test.js` (5), `airbnb-intake/tests/sender-verification.unit.test.js` (8), client `IntakeBanner.sender-verification` (2). Plugin 1.1.0, SDK 2.12.0.
+- [x] 2026-10-28 audit fix (rules 22–23): `server/src/tests/mail-sender-authentication.unit.test.js` (11), `mail-dkim-subdomain-signer.unit.test.js` (2, 2026-12-22: subdomain signer aligned, dotless entry refused), `mail-intake-credential-destination.unit.test.js` (5), `airbnb-intake/tests/sender-verification.unit.test.js` (8), client `IntakeBanner.sender-verification` (2). Plugin 1.1.0, SDK 2.12.0.
 - [x] Suites on 2026-10-25: server 4 943 ✓, client 1 467 ✓ (one flaky `TariffRecipeCard` timing test on
   a first run, green alone twice and on the rerun), build ✓, E2E 89 ✓ (+1 skipped).
 - [x] Manual, on a copy of production of 2026-10-25 with the real mail injected in place of IMAP: fiche
