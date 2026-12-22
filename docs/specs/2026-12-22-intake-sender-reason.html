@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GuestFlow — Mails de réservation : expéditeur non reconnu</title>
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --fir-tint: rgba(47,93,70,.08); --honey: #C99038;
+    --ink: #27251F; --muted: #6E6A5E; --paper: #F8F5EF; --white: #FFF; --divider: rgba(60,54,36,.1);
+    --ok: #3E7D54; --ok-soft: #E6EFE7; --ok-text: #2C5C3C;
+    --warn: #8F6A1D; --warn-soft: #F6EDD7; --warn-text: #6B4F14;
+    --err: #A8433A; --err-soft: #F6E3E0; --err-text: #7E2F28;
+    --info: #31556E; --info-soft: #E2EBF1; --info-text: #254256;
+    --neutral-soft: #EFECE4;
+    --shadow-card: 0 3px 16px rgba(60,54,36,.09); --shadow-panel: 0 1px 2px rgba(39,37,31,.04);
+    --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1rem/1.5 var(--sans); }
+  h1, h2 { font-family: var(--serif); font-weight: 600; margin: 0; }
+  h1 { font-size: 1.6rem; line-height: 1.2; }
+  h2 { font-size: 1.3rem; line-height: 1.25; }
+  h3 { font: 600 1rem/1.35 var(--sans); margin: 0; }
+  p { margin: 0; max-width: 75ch; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 16px 12px 96px; }
+  @media (min-width: 900px) { .wrap { padding: 24px 24px 96px; } }
+  .lead { color: var(--muted); margin-top: 8px; }
+  .toc { position: sticky; top: 0; z-index: 5; background: var(--white); border-bottom: 1px solid var(--divider); }
+  .toc div { max-width: 1240px; margin: 0 auto; display: flex; gap: 4px; overflow-x: auto; padding: 0 8px; }
+  .toc a { flex: none; padding: 13px 12px; color: var(--muted); text-decoration: none; font-weight: 500; font-size: .9rem; white-space: nowrap; }
+  .toc a:hover, .toc a:focus-visible { color: var(--fir); }
+  section { margin-top: 40px; scroll-margin-top: 56px; }
+  .card { background: var(--white); border-radius: 14px; box-shadow: var(--shadow-card); padding: 16px; margin-top: 16px; }
+  .panel { background: var(--white); border: 1px solid var(--divider); border-radius: 14px; box-shadow: var(--shadow-panel); padding: 12px 16px; }
+  .stack > * + * { margin-top: 12px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: 1fr; margin-top: 16px; }
+  .grid > *, .ld > * { min-width: 0; }
+  @media (min-width: 900px) { .grid.two { grid-template-columns: 1fr 1fr; } .grid.four { grid-template-columns: repeat(4, 1fr); } }
+  .kpi b { display: block; font: 700 1.6rem/1.2 var(--sans); font-variant-numeric: tabular-nums; }
+  .kpi span { font: 600 .78rem/1.3 var(--sans); color: var(--muted); }
+  ul.plain { margin: 8px 0 0; padding-left: 20px; } ul.plain li { margin-top: 4px; max-width: 75ch; }
+  .muted { color: var(--muted); } .small { font-size: .875rem; } .num { font-variant-numeric: tabular-nums; }
+  .badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 10px; font: 600 .78rem/1.5 var(--sans); white-space: nowrap; }
+  .b-ok { background: var(--ok-soft); color: var(--ok-text); } .b-warn { background: var(--warn-soft); color: var(--warn-text); }
+  .b-err { background: var(--err-soft); color: var(--err-text); } .b-info { background: var(--info-soft); color: var(--info-text); }
+  .b-neutral { background: var(--neutral-soft); color: var(--muted); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .btn { border: 1px solid var(--divider); background: var(--white); border-radius: 999px; padding: 8px 16px; font-weight: 500; min-height: 44px; }
+  .btn.primary { background: var(--fir); border-color: var(--fir); color: #fff; }
+  .btn.text { border-color: transparent; background: none; color: var(--fir); padding: 8px 10px; }
+  .btn:focus-visible, .seg button:focus-visible, .row:focus-visible, .tick:focus-visible, .opt:focus-within, a:focus-visible, .cell:focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+  .seg { display: inline-flex; background: var(--neutral-soft); border-radius: 999px; padding: 3px; }
+  .seg button { border: 0; background: none; border-radius: 999px; padding: 8px 14px; min-height: 38px; color: var(--muted); font-weight: 500; font-size: .9rem; }
+  .seg button[aria-pressed="true"] { background: var(--white); color: var(--fir); font-weight: 600; box-shadow: var(--shadow-panel); }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin-top: 16px; }
+  .controls label { font: 600 .78rem/1 var(--sans); color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+
+  /* device frame for the mock-ups */
+  .device { margin: 16px auto 0; background: var(--paper); border: 1px solid var(--divider); border-radius: 18px; overflow: hidden; transition: max-width .22s cubic-bezier(.2,0,0,1); max-width: 100%; }
+  .device.phone { max-width: 390px; }
+  .appbar { background: var(--white); border-bottom: 1px solid var(--divider); padding: 10px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .appbar .title { font: 600 1.2rem/1.2 var(--serif); margin-right: auto; }
+  .screen { padding: 12px; min-height: 380px; }
+  @media (min-width: 700px) { .device:not(.phone) .screen { padding: 20px; } }
+
+  /* decisions */
+  fieldset { border: 0; padding: 0; margin: 16px 0 0; } legend { font: 600 1rem/1.35 var(--sans); padding: 0; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--divider); background: var(--white); border-radius: 14px; padding: 10px 12px; margin-top: 8px; cursor: pointer; }
+  .opt input { margin-top: 4px; accent-color: var(--fir); width: 18px; height: 18px; flex: none; }
+  .opt:has(input:checked) { border-color: var(--fir); background: var(--fir-tint); }
+  .opt small { display: block; color: var(--muted); font-size: .875rem; }
+  table { width: 100%; border-collapse: collapse; } th { text-align: left; font: 600 .78rem/1.2 var(--sans); color: var(--muted); padding: 8px; }
+  td { padding: 8px; border-top: 1px solid var(--divider); vertical-align: top; font-size: .92rem; }
+  .tablewrap { overflow-x: auto; }
+  td input[type=checkbox] { accent-color: var(--fir); width: 18px; height: 18px; }
+  pre#out { white-space: pre-wrap; background: var(--white); border: 1px solid var(--divider); border-radius: 14px; padding: 12px; font: .85rem/1.5 ui-monospace, Menlo, monospace; margin: 12px 0 0; }
+  .copybar { position: sticky; bottom: 0; background: var(--white); border-top: 1px solid var(--divider); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 12px; align-items: center; justify-content: flex-end; }
+  .copybar span { margin-right: auto; color: var(--muted); font-size: .875rem; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+  .field { border: 1px solid var(--divider); border-radius: 10px; padding: 8px 12px; display: block; width: 100%; font: inherit; min-height: 44px; background: #fff; }
+  .flabel { font: 600 .78rem/1.2 var(--sans); color: var(--muted); display: block; margin: 12px 0 4px; }
+  .derived { font-size: .85rem; color: var(--ok-text); margin-top: 4px; } .derived.none { color: var(--muted); }
+  .ferr { color: var(--err-text); font-size: .85rem; margin-top: 4px; }
+  .gone { opacity: .55; text-decoration: line-through; }
+  .sw { display: flex; align-items: center; gap: 8px; min-height: 44px; } .sw input { width: 20px; height: 20px; accent-color: var(--fir); }
+  .count b { font: 700 1.6rem/1.2 var(--sans); font-variant-numeric: tabular-nums; display: block; }
+  .hidden { display: none !important; }
+  details { margin-top: 12px; } summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+  .alert { border-radius: 14px; padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start; }
+  .alert.warn { background: var(--warn-soft); color: var(--warn-text); }
+  .alert.info { background: var(--info-soft); color: var(--info-text); }
+  .alert.ok { background: var(--ok-soft); color: var(--ok-text); }
+  .alert .glyph { flex: none; width: 22px; height: 22px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: .8rem; border: 2px solid currentColor; }
+  .alert h4 { margin: 0 0 4px; font: 600 1rem/1.35 var(--sans); }
+  .alert p { font-size: .92rem; overflow-wrap: anywhere; }
+  .alert .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .alert code, .dash code { font: .85rem/1.4 ui-monospace, Menlo, monospace; background: rgba(255,255,255,.6); border-radius: 6px; padding: 0 4px; }
+  .alert details { margin-top: 6px; } .alert summary { min-height: 36px; font-size: .9rem; }
+  .alert pre { white-space: pre-wrap; font: .8rem/1.4 ui-monospace, Menlo, monospace; margin: 4px 0 0; overflow-wrap: anywhere; }
+  .before { opacity: .9; }
+  .fiche { background: var(--white); border-radius: 14px; box-shadow: var(--shadow-card); padding: 14px; margin-top: 12px; }
+  .dash { display: flex; gap: 10px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--divider); font-size: .92rem; overflow-wrap: anywhere; }
+  .dash:first-of-type { border-top: 0; }
+  .cases { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .cases button { border: 1px solid var(--divider); background: var(--white); border-radius: 999px; padding: 8px 12px; min-height: 44px; font-size: .88rem; }
+  .cases button[aria-pressed="true"] { border-color: var(--fir); background: var(--fir-tint); color: var(--fir-dark); font-weight: 600; }
+</style>
+</head>
+<body>
+<nav class="toc" aria-label="Sections"><div><a href="#constat">Constat</a><a href="#rendu">Rendu</a><a href="#perimetre">Périmètre</a><a href="#choix">Choix</a></div></nav>
+<main class="wrap">
+  <h1>Mails de réservation : dire pourquoi l'expéditeur n'est pas reconnu</h1>
+  <p class="lead">Airbnb et Gîtes de France · résumé de la spec <code>specs/platforms/airbnb-mail-intake.md</code> (règle 22, amendée) · 22/12/2026</p>
+
+  <section id="constat">
+    <h2>Constat</h2>
+    <div class="card stack">
+      <p>Les mails de <b>202612015</b> et <b>202612016</b> ont été lus et rattachés aux bonnes fiches, puis bloqués avec ce seul message :</p>
+      <div class="alert warn before"><span class="glyph" aria-hidden="true">!</span><div><h4>Expéditeur non vérifié</h4><p>L’e-mail Airbnb (HMPYWNTEFA) n’est pas signé par Airbnb. Rien n’est rempli tant qu’il n’est pas appliqué.</p></div></div>
+      <ul class="plain">
+        <li><b>Le message était faux</b> : le mail était bien signé, mais par <code>automated.airbnb.com</code>, pas par <code>airbnb.com</code> (corrigé par la PR #1390).</li>
+        <li><b>La cause est jetée</b> : le lecteur de mails connaît la raison précise (domaine de signature, absence de signature, serveur inconnu…), mais n'en garde que « oui / non ».</li>
+        <li>Le tableau de bord ne dit que « Expéditeur non vérifié », sans adresse ni domaine.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="rendu">
+    <h2>Rendu proposé</h2>
+    <p class="lead">Choisir un cas, puis cliquer sur les boutons de la bannière. Les choix de la section « Choix » changent le rendu.</p>
+    <div class="controls">
+      <label>Écran <span class="seg" role="group" aria-label="Écran"><button aria-pressed="true" data-dev="desk">Ordinateur</button><button aria-pressed="false" data-dev="phone">Téléphone</button></span></label>
+      <label>Plateforme <span class="seg" role="group" aria-label="Plateforme"><button aria-pressed="true" data-pf="airbnb">Airbnb</button><button aria-pressed="false" data-pf="gdf">Gîtes de France</button></span></label>
+    </div>
+    <div class="cases" role="group" aria-label="Cas" id="cases"></div>
+    <div class="device" id="device">
+      <div class="appbar"><span class="title">Réservation <span class="num">202612016</span></span><span class="badge b-neutral" id="pfBadge">Airbnb</span></div>
+      <div class="screen">
+        <div id="banner"></div>
+        <div class="fiche"><h3>Séjour</h3><p class="muted small" style="margin-top:6px">La Granja · 19 → 21 mars 2027 · fiche iCal non remplie</p></div>
+        <div class="fiche"><h3>Tableau de bord · Mails à vérifier</h3><div id="dash" style="margin-top:6px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="perimetre">
+    <h2>Ce qu'on fait, ce qu'on ne fait pas</h2>
+    <div class="grid two">
+      <div class="card"><h3>On fait</h3><ul class="plain">
+        <li>Le lecteur de mails (SDK) garde la <b>cause</b> et les éléments utiles : adresse de l'expéditeur, domaine qui a signé, domaine attendu.</li>
+        <li>Le serveur écrit la phrase (titre + texte) ; la bannière et le tableau de bord l'affichent telle quelle.</li>
+        <li>Les deux plugins, Airbnb et Gîtes de France, avec le nom de la plateforme dans la phrase.</li>
+        <li>Les mails déjà relevés sans cause gardent un texte honnête (cas « Mail relevé avant le 22/12 »).</li>
+      </ul></div>
+      <div class="card"><h3>On ne fait pas</h3><ul class="plain">
+        <li>Pas de lien « Voir sur Airbnb » quand l'expéditeur n'est pas prouvé : le lien vient du mail, il pourrait être piégé (règle 25, inchangée).</li>
+        <li>Pas de nouvelle lecture des mails déjà relevés : les deux propositions en cours gardent l'ancien texte de secours.</li>
+        <li>Rien ne change à la décision elle-même : un mail non prouvé reste une proposition à appliquer à la main.</li>
+      </ul>
+      <p class="small muted" style="margin-top:12px"><b>Risque</b> : faible. Une colonne ajoutée aux tables des deux plugins (ajout automatique, sans perte), une version mineure du SDK.</p></div>
+    </div>
+  </section>
+
+  <section id="choix">
+    <h2>Choix à faire</h2>
+    <div class="card">
+      <fieldset><legend>1. Quel niveau de détail dans la bannière ?</legend>
+        <label class="opt"><input type="radio" name="q1" value="A" checked><span>Titre précis + phrase avec l'adresse et le domaine en clair (Recommandé)<small>On voit tout de suite que l'adresse de l'expéditeur est en cause, et laquelle.</small></span></label>
+        <label class="opt"><input type="radio" name="q1" value="B"><span>Pareil, + un « Détail technique » repliable<small>La cause brute et l'en-tête d'authentification, pour l'assistance.</small></span></label>
+        <label class="opt"><input type="radio" name="q1" value="C"><span>Phrase simple, sans adresse ni domaine<small>Plus court, mais on ne sait pas quoi chercher.</small></span></label>
+      </fieldset>
+      <fieldset><legend>2. Et la ligne du tableau de bord ?</legend>
+        <label class="opt"><input type="radio" name="q2" value="A" checked><span>La même cause, en une ligne (Recommandé)<small>« signé par automated.airbnb.com au lieu de airbnb.com »</small></span></label>
+        <label class="opt"><input type="radio" name="q2" value="B"><span>Garder « Expéditeur non vérifié »<small>Le détail reste sur la fiche.</small></span></label>
+      </fieldset>
+      <fieldset><legend>3. Quand la signature vient d'un autre domaine, un bouton pour l'accepter ?</legend>
+        <label class="opt"><input type="radio" name="q3" value="A" checked><span>Non, la phrase suffit (Recommandé)<small>Un faux mail signé par un domaine pirate serait accepté d'un clic. Ajouter un domaine reste un réglage d'assistance.</small></span></label>
+        <label class="opt"><input type="radio" name="q3" value="B"><span>Oui : « Accepter ce domaine pour les prochains mails » (administrateur)<small>Plus rapide si la plateforme change encore de domaine, au prix de ce risque.</small></span></label>
+      </fieldset>
+      <pre id="out" aria-live="polite"></pre>
+    </div>
+  </section>
+</main>
+<div class="copybar"><span id="copied">Colle ce résumé dans le dialogue.</span><button class="btn primary" id="copy">Copier</button></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const PF = {
+  airbnb: { name: 'Airbnb', from: 'automated@airbnb.com', domain: 'airbnb.com', signer: 'automated.airbnb.com', code: 'HMPYWNTEFA', mail: 'e-mail Airbnb', date: '21/12' },
+  gdf: { name: 'Gîtes de France', from: 'resa@gdf07.com', domain: 'gdf07.com', signer: 'autre-domaine.fr', code: '1234567', mail: 'e-mail Gîtes de France', date: '21/12' },
+};
+const CASES = [
+  { k: 'mismatch', label: 'Signé par un autre domaine', reason: 'dkim-domain-mismatch',
+    title: (p) => `Expéditeur non reconnu : signé par ${p.signer}`, short: 'Expéditeur non reconnu',
+    text: (p) => `Le mail dit venir de <code>${p.from}</code>, mais il est signé par <code>${p.signer}</code> et non par <code>${p.domain}</code>.`,
+    plain: (p) => `Le mail n’est pas signé par ${p.name} lui-même.`,
+    dash: (p) => `signé par ${p.signer} au lieu de ${p.domain}` },
+  { k: 'unsigned', label: 'Pas de signature', reason: 'no-dkim-result',
+    title: () => 'Expéditeur non prouvé : mail sans signature', short: 'Mail sans signature',
+    text: (p) => `Le mail dit venir de <code>${p.from}</code>, mais il ne porte aucune signature : n’importe qui peut écrire cette adresse.`,
+    plain: (p) => `Rien ne prouve que le mail vient de ${p.name}.`,
+    dash: (p) => `sans signature (adresse ${p.from} non prouvée)` },
+  { k: 'badsig', label: 'Signature invalide', reason: 'dkim-not-pass',
+    title: () => 'Signature invalide', short: 'Signature invalide',
+    text: (p) => `Le mail dit venir de <code>${p.from}</code>, mais sa signature ne correspond pas à son contenu : il a pu être modifié ou imité.`,
+    plain: () => 'Le mail a pu être modifié ou imité.',
+    dash: (p) => `signature de ${p.domain} invalide` },
+  { k: 'server', label: 'Serveur de réception inconnu', reason: 'no-trusted-authserv-id',
+    title: () => 'Vérification impossible : serveur de réception inconnu', short: 'Vérification impossible',
+    text: (p) => `La boîte de réception n’est pas chez un fournisseur connu : GuestFlow ne sait pas quel en-tête croire pour vérifier <code>${p.from}</code>. Le réglage « Serveur de réception » du plugin est à remplir.`,
+    plain: () => 'La boîte de réception ne permet pas de vérifier l’expéditeur.',
+    dash: () => 'serveur de réception inconnu (réglage à remplir)' },
+  { k: 'unreadable', label: 'En-tête illisible', reason: 'malformed-authentication-results',
+    title: () => 'Vérification impossible : en-tête illisible', short: 'Vérification impossible',
+    text: (p) => `L’en-tête qui dit qui a envoyé le mail est mal formé : impossible de prouver qu’il vient de <code>${p.from}</code>.`,
+    plain: () => 'Impossible de vérifier l’expéditeur.',
+    dash: () => 'en-tête d’authentification illisible' },
+  { k: 'legacy', label: 'Mail relevé avant le 22/12', reason: '(non enregistrée)',
+    title: () => 'Expéditeur non vérifié', short: 'Expéditeur non vérifié',
+    text: (p) => `Ce mail a été relevé avant que GuestFlow n’enregistre la cause : rien ne prouve qu’il vient de <code>${p.from}</code>.`,
+    plain: (p) => `Rien ne prouve que le mail vient de ${p.name}.`,
+    dash: () => 'expéditeur non vérifié (cause non enregistrée)' },
+];
+const S = { pf: 'airbnb', c: 'mismatch', state: 'open', dev: 'desk' };
+const q = (n) => document.querySelector(`input[name=${n}]:checked`).value;
+function draw() {
+  const p = PF[S.pf]; const c = CASES.find((x) => x.k === S.c); const d = q('q1');
+  $('#pfBadge').textContent = p.name;
+  $('#cases').innerHTML = CASES.map((x) => `<button aria-pressed="${x.k === S.c}" data-c="${x.k}">${x.label}</button>`).join('');
+  let b = '';
+  if (S.state === 'applied') b = `<div class="alert ok" role="status"><span class="glyph" aria-hidden="true">✓</span><div><p>Mail ${p.name} du ${p.date} appliqué à la main. Téléphone et e-mail à reprendre sur ${p.name}.</p><div class="acts"><button class="btn text" data-act="reset">Rejouer la maquette</button></div></div></div>`;
+  else if (S.state === 'ignored') b = `<p class="small muted">Bannière ignorée. <button class="btn text" data-act="reset">Rejouer la maquette</button></p>`;
+  else {
+    const title = d === 'C' ? c.short : c.title(p);
+    const body = d === 'C' ? c.plain(p) : c.text(p);
+    const tech = d === 'B' ? `<details><summary>Détail technique</summary><pre>cause : ${c.reason}\nexpéditeur : ${p.from}\ndomaine attendu : ${p.domain}${c.k === 'mismatch' ? `\ndomaine signataire : ${p.signer}` : ''}</pre></details>` : '';
+    const trust = c.k === 'mismatch' && q('q3') === 'B' ? `<button class="btn" data-act="trust">Accepter ${p.signer}</button>` : '';
+    b = `<div class="alert warn" role="alert"><span class="glyph" aria-hidden="true">!</span><div><h4>${title}</h4><p>${body} Rien n’est rempli : vérifier la réservation ${p.code} sur ${p.name}, puis appliquer.</p>${tech}<div class="acts"><button class="btn primary" data-act="apply">Appliquer</button><button class="btn" data-act="ignore">Ignorer</button>${trust}</div></div></div>`;
+  }
+  $('#banner').innerHTML = b;
+  const line = q('q2') === 'A' ? c.dash(p) : 'Expéditeur non vérifié';
+  $('#dash').innerHTML = `<div class="dash"><span class="badge b-warn">À vérifier</span><span>Mail ${p.name} du ${p.date} · <span class="num">202612016</span> : ${line}</span></div>`;
+  $('#device').classList.toggle('phone', S.dev === 'phone');
+  summary();
+}
+function summary() {
+  const t = (n) => document.querySelector(`input[name=${n}]:checked`).closest('label').querySelector('span').firstChild.textContent.trim();
+  $('#out').textContent = `Choix — mails de réservation, cause de l'expéditeur non reconnu :\n1. Détail : ${q('q1')} — ${t('q1')}\n2. Tableau de bord : ${q('q2')} — ${t('q2')}\n3. Bouton d'acceptation : ${q('q3')} — ${t('q3')}`;
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.c) { S.c = t.dataset.c; S.state = 'open'; }
+  else if (t.dataset.pf) { S.pf = t.dataset.pf; t.parentNode.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === t)); }
+  else if (t.dataset.dev) { S.dev = t.dataset.dev; t.parentNode.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === t)); }
+  else if (t.dataset.act === 'apply') S.state = 'applied';
+  else if (t.dataset.act === 'ignore') S.state = 'ignored';
+  else if (t.dataset.act === 'reset') S.state = 'open';
+  else if (t.dataset.act === 'trust') { t.textContent = 'Domaine accepté pour les prochains mails'; t.disabled = true; return; }
+  else return;
+  draw();
+});
+document.addEventListener('change', draw);
+$('#copy').onclick = async () => { summary(); try { await navigator.clipboard.writeText($('#out').textContent); $('#copied').textContent = 'Copié.'; } catch { const r = document.createRange(); r.selectNodeContents($('#out')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $('#copied').textContent = 'Sélectionné : Cmd+C pour copier.'; } };
+draw();
+</script>
+</body>
+</html>
