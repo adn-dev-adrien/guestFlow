@@ -4,7 +4,7 @@
  *   facts(reservationId)                    → null (no live reservation) or { babies, babyBeds, started, cotsFree, sellsCots, unitCents }
  *   add(reservationId, count, { label })    → { status, body } — `count` more cots through the fiche's own save (reprice, held stock, supplement line, history)
  *
- * `unitCents` is what the fiche bills ONE more cot for the stay (a dry run of the save, so a price override, the Booking exemption and a grandfathered
+ * `unitCents` is what the fiche bills ONE more cot for the stay (a dry run of the sale path, the stored prices kept, so a price override, the Booking exemption and a grandfathered
  * stay answer as the fiche does). `add` judges the stock at write time and writes nothing when it refuses.
  */
 const { toCents } = require('../../../shared/money');
@@ -15,6 +15,7 @@ const database = () => require('../../../database');
 const reservations = () => require('../models/reservationsModel');
 const controller = () => require('../controllers/reservationsController');
 const stayClock = () => require('../models/stayClockModel');
+const extraSale = () => require('./extraSale');
 const staySeams = () => require('./staySeams');
 const { storedBody } = require('./stayOrderLines');
 
@@ -23,12 +24,15 @@ function storedStay(reservationId) {
   return stay && stay.kind === 'reservation' ? stay : null;
 }
 
-// The cots still free for the nights, the ones the stay already holds counted as taken: what it may add. A composed stay draws on the stock of every property it occupies
-// (domain-privatization rule 30), as the fiche's save does.
-function cotsFreeOf(stay) {
-  const composed = staySeams().stockPropertyIdsOf({ id: stay.id });
-  return reservations().getBabyBedAvailability(composed || stay.propertyId, stay.startDate, stay.endDate, null);
-}
+// A composed stay draws on the stock of several properties and its save re-derives its cots from the composition lines (domain-privatization rules 30, 71): no offer there.
+const isComposed = (stay) => Boolean(staySeams().stockPropertyIdsOf({ id: stay.id }));
+
+// The cots still free for the nights, the ones the stay already holds counted as taken: what it may add.
+const cotsFreeOf = (stay) => (isComposed(stay) ? 0 : reservations().getBabyBedAvailability(stay.propertyId, stay.startDate, stay.endDate, null));
+
+// Only the cot line moves: the stay is re-stated at today's engine, the cot added on top, and the write carries the difference onto the stored figures (extraSale rule 30,
+// reservation-save-keeps-pricing rule 3) — never a reprice of the whole stay at today's tariff.
+const saleOptions = (base, now) => ({ sale: 'fiche', saleBase: base.row, now, keepAutoTypes: ['baby_bed'] });
 
 const bodyWith = (stay, babyBeds) => ({ ...storedBody(stay.id), babyBeds });
 
@@ -48,27 +52,53 @@ function facts(reservationId) {
   const phase = stayClock().create(database()).phaseForReservation(stay.id, new Date());
   const sellsCots = Boolean(findBabyBedOption(getApplicableOptions(database(), stay.propertyId)));
   const cotsFree = cotsFreeOf(stay);
-  let unitCents = 0;
-  if (sellsCots && cotsFree > 0) {
-    const preview = controller().performUpdate(stay.id, bodyWith(stay, Number(stay.babyBeds || 0) + 1), { dryRun: true });
-    if (preview && preview.status === 200) unitCents = Math.max(0, toCents(preview.row.finalPrice) - toCents(stay.finalPrice));
-  }
-  return {
-    babies: Number(stay.babies || 0), babyBeds: Number(stay.babyBeds || 0), started: Boolean(phase && phase.started), cotsFree, sellsCots, unitCents,
+  const out = {
+    babies: Number(stay.babies || 0), babyBeds: Number(stay.babyBeds || 0), started: Boolean(phase && phase.started), cotsFree, sellsCots, unitCents: 0,
   };
+  // The dry run reprices the stay: only when the offer holds (`/me` is polled), and never at the price of `/me`.
+  if (!(out.babies > out.babyBeds) || out.started || !sellsCots || cotsFree < 1) return out;
+  try {
+    const now = new Date();
+    const base = extraSale().__sale.restatedBase(stay.id, 'fiche');
+    if (base.refused) return out;
+    const preview = controller().performUpdate(stay.id, bodyWith(stay, out.babyBeds + 1), { dryRun: true, ...saleOptions(base, now) });
+    if (preview && preview.status === 200) out.unitCents = Math.max(0, toCents(preview.row.finalPrice) - toCents(stay.finalPrice));
+  } catch (error) {
+    console.error('[babyBedOffer] preview failed', error);
+    return { ...out, cotsFree: 0 };
+  }
+  return out;
 }
 
+const CLOSED = Object.freeze({ status: 409, body: { code: 'OFFER_CLOSED' } });
+const ROLLBACK = Symbol('babyBedRollback');
+
+// → { status, body, addedCents } — `addedCents` is what the write really added to the stay's price.
 function add(reservationId, count, { label = null } = {}) {
   const stay = storedStay(reservationId);
   const asked = Number(count);
   if (!stay || !Number.isInteger(asked) || asked < 1) return { status: 400, body: { code: 'INVALID_COUNT' } };
+  if (isComposed(stay)) return CLOSED;
   const left = cotsFreeOf(stay);
   if (asked > left) return { status: 409, body: { code: 'COTS_UNAVAILABLE', left } };
-  const result = controller().performUpdate(stay.id, complementBody(stay, Number(stay.babyBeds || 0) + asked));
-  if (result.status === 200 && label) {
-    reservations().addHistoryEntry(stay.id, 'update', [{ field: 'source', label: 'Origine', from: null, to: String(label) }]);
+  const before = Number(stay.babyBeds || 0);
+  let result = null;
+  try {
+    database().transaction(() => {
+      const base = extraSale().__sale.restatedBase(stay.id, 'fiche');
+      if (base.refused) { result = base.refused; throw ROLLBACK; }
+      result = controller().performUpdate(stay.id, complementBody(stay, before + asked), saleOptions(base, new Date()));
+      if (result.status !== 200) throw ROLLBACK;
+      // The save may re-derive the cots (a composition, a plugin): « booked » is said only of what is stored.
+      if (Number(reservations().getByIdWithDetails(stay.id).babyBeds || 0) !== before + asked) { result = CLOSED; throw ROLLBACK; }
+    })();
+  } catch (error) {
+    if (error !== ROLLBACK) throw error;
+    return result;
   }
-  return result;
+  const addedCents = toCents(reservations().getByIdWithDetails(stay.id).finalPrice) - toCents(stay.finalPrice);
+  if (label) reservations().addHistoryEntry(stay.id, 'update', [{ field: 'source', label: 'Origine', from: null, to: String(label) }]);
+  return { ...result, addedCents };
 }
 
 module.exports = { facts, add };

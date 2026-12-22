@@ -40,7 +40,7 @@ test('rule 4: the ceiling is the cots free, not the babies; each count carries t
 
 test('rules 6-7: the confirmation says the amount once, the refusal says what is left', () => {
   assert.match(confirmationOf(1, 500), /^Lit bébé réservé · 5,00\s€ ajoutés à votre note$/);
-  assert.match(confirmationOf(2, 500), /^2 lits bébé réservés · 10,00\s€ ajoutés à votre note$/);
+  assert.match(confirmationOf(2, 1000), /^2 lits bébé réservés · 10,00\s€ ajoutés à votre note$/);
   assert.equal(confirmationOf(1, 0), 'Lit bébé réservé · offert');
   assert.equal(confirmationOf(1, 500, 'en'), 'Baby cot booked · €5.00 added to your bill');
   assert.equal(stockRefusalOf(0), 'Plus aucun lit bébé n’est disponible pour vos dates.');

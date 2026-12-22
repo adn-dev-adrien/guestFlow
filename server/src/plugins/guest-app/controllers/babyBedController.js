@@ -49,7 +49,7 @@ function buildBabyBedController() {
     return publicHttp.ok(res, {
       booked: count,
       babyBeds: facts.babyBeds + count,
-      confirmation: babyBedOffer.confirmationOf(count, facts.unitCents, lang),
+      confirmation: babyBedOffer.confirmationOf(count, result.addedCents, lang),
       babyBedOffer: babyBedOffer.offerOf(after, lang),
     });
   }

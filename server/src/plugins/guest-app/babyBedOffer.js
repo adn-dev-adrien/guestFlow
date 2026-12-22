@@ -67,9 +67,9 @@ function offerOf(facts, lang = 'fr') {
 }
 
 /** Rule 6 — the confirmation, the amount said once. */
-function confirmationOf(count, unitCents, lang = 'fr') {
+function confirmationOf(count, totalCents, lang = 'fr') {
   const words = wordsOf(lang);
-  return words.done(count, unitCents > 0 ? words.added(amountLabel(eurosOf(unitCents * count), lang)) : words.offered);
+  return words.done(count, totalCents > 0 ? words.added(amountLabel(eurosOf(totalCents), lang)) : words.offered);
 }
 
 /** Rule 7 — the refusal sentence of a stock that moved: `left` cots remain. */
