@@ -464,7 +464,7 @@ Responsive: on `xs` the rent buttons stack full width and every button keeps 44 
 - [x] Guards updated: catalogue count (13), module lists, job intervals (`plugins-phase-0`,
   `plugins-phase-1-sdk`, client `registry.test.jsx`), E2E `plugins-page.spec.js` (Installés (13)).
 - [x] Client `IntakeBanner.rent.test.jsx` (1) and `IntakeBanner.states.test.jsx` (4).
-- [x] 2026-10-28 audit fix (rules 20–22): `server/src/tests/mail-sender-authentication.unit.test.js`, `mail-intake-credential-destination.unit.test.js`, `gites-de-france-intake/tests/sender-verification.unit.test.js` (9), client `IntakeBanner.sender-verification` (2). Plugin 1.4.0, SDK 2.12.0.
+- [x] 2026-10-28 audit fix (rules 20–22): `server/src/tests/mail-sender-authentication.unit.test.js`, `mail-dkim-subdomain-signer.unit.test.js` (2), `mail-intake-credential-destination.unit.test.js`, `gites-de-france-intake/tests/sender-verification.unit.test.js` (9), client `IntakeBanner.sender-verification` (2). Plugin 1.4.0, SDK 2.12.0.
 - [x] Suites on 2026-10-15: server 4945 ✓, client 1538 ✓, E2E 98 ✓ (+1 skipped),
   `check-spec-coverage` 0 missing.
 - [x] Manual, real browser on a copy of the dev base (IMAP stubbed with the fixture mail): settings card →

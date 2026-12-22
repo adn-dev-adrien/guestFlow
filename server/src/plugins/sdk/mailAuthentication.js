@@ -1,6 +1,6 @@
 /**
- * Who really sent a mail, for the intake plugins (specs/airbnb-mail-intake.md rule 22,
- * specs/gites-de-france-mail-intake.md rule 20). IMAP `SEARCH FROM` is a substring match over the whole
+ * Who really sent a mail, for the intake plugins (specs/platforms/airbnb-mail-intake.md rule 22,
+ * specs/platforms/gites-de-france-mail-intake.md rule 20). IMAP `SEARCH FROM` is a substring match over the whole
  * From field, display name included, and says nothing about authenticity; both checks live here:
  *
  *   - `addressMatches` — the header From address equals a configured sender, case-insensitive;
@@ -19,6 +19,9 @@ const MAX_AUTHENTICATION_RESULTS = 4096;
 const lower = (v) => String(v || '').trim().toLowerCase();
 
 const toList = (value) => (Array.isArray(value) ? value : String(value || '').split(/[\s,;]+/)).map(lower).filter(Boolean);
+
+// A dotless entry (`com`) would align every signer under that suffix (rule 22): never an accepted domain.
+const domainList = (value) => toList(value).filter((d) => d.includes('.'));
 
 const domainOf = (address) => lower(address).split('@').pop();
 
@@ -101,7 +104,7 @@ function defaultAuthservId(smtpHost) {
  * @returns {{ok: boolean, reason: string}}
  */
 function verifyDkim(headerBlock, { domains, trustedAuthservId = '' } = {}) {
-  const accepted = toList(domains);
+  const accepted = domainList(domains);
   if (accepted.length === 0) return { ok: false, reason: 'no-domain' };
   const trusted = lower(trustedAuthservId);
   if (!trusted) return { ok: false, reason: 'no-trusted-authserv-id' };

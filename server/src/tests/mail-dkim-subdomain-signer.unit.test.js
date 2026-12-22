@@ -21,4 +21,5 @@ test('only a true subdomain aligns: a look-alike or a parent domain does not', (
     assert.deepEqual(verifyDkim(`Authentication-Results: mx.google.com; dkim=pass header.d=${d}\r\n`, OPTS), { ok: false, reason: 'dkim-domain-mismatch' }, d);
   }
   assert.equal(verifyDkim('Authentication-Results: mx.google.com; dkim=pass header.d=airbnb.com\r\n', { ...OPTS, domains: 'automated.airbnb.com' }).ok, false);
+  assert.deepEqual(verifyDkim('Authentication-Results: mx.google.com; dkim=pass header.d=attacker.com\r\n', { ...OPTS, domains: 'com' }), { ok: false, reason: 'no-domain' });
 });
