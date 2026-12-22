@@ -1,13 +1,12 @@
 /**
  * SettingsSection — the « Saisie Booking » card of the plugin's page (specs/platforms/booking-extranet-intake.md §4.3):
- * « Créer le secret » until one exists, then the install link of the userscript and the secret regeneration, and the
- * last intakes. Every control acts at once (the contribution says « Appliqué immédiatement »). The establishment number of
- * each property is typed in the property sheet (specs/plugins/plugins-list-detail.md rule 16). The feeds that carry
+ * the userscript block (the SDK's `UserscriptSettings`, « Créer le secret » until one exists) and the last intakes. Every control acts at once
+ * (the contribution says « Appliqué immédiatement »). The establishment number of each property is typed in the property sheet (specs/plugins/plugins-list-detail.md rule 16). The feeds that carry
  * Booking stays are read from the calendars themselves (specs/platforms/booking-extranet-intake.md rule 21, amended 2026-10-18).
  */
 import React, { forwardRef, useCallback, useEffect, useState } from 'react';
-import { Box, Button, Card, CardContent, Stack, Typography } from '@mui/material';
-import { api, displayDate, useAppDialogs } from '../sdk';
+import { Box, Card, CardContent, Stack, Typography } from '@mui/material';
+import { api, displayDate, useAppDialogs, UserscriptSettings } from '../sdk';
 
 const PLUGIN = 'booking-intake';
 const SCRIPT_URL = '/api/booking-intake/userscript.user.js';
@@ -25,7 +24,6 @@ const SettingsSection = forwardRef(function SettingsSection() {
   const { confirm } = useAppDialogs();
   const [keySet, setKeySet] = useState(null);
   const [log, setLog] = useState([]);
-  const [status, setStatus] = useState('');
 
   const loadLog = useCallback(() => {
     api.getBookingIntakeLog(10).then((r) => setLog(Array.isArray(r) ? r : [])).catch(() => setLog([]));
@@ -38,64 +36,17 @@ const SettingsSection = forwardRef(function SettingsSection() {
 
   if (keySet === null) return null;
 
-  // The secret exists only once asked for (specs/platforms/booking-extranet-intake.md rule 25).
-  const createSecret = async () => {
-    try {
-      await api.createBookingIntakeSecret();
-      setKeySet(true);
-      setStatus('Secret créé. Installer le script.');
-    } catch (err) {
-      setStatus(err.message || 'Échec');
-    }
-  };
-
-  const regenerate = async () => {
-    const ok = await confirm({
-      title: 'Régénérer le secret',
-      message: 'Les scripts déjà installés cesseront de fonctionner : il faudra réinstaller le nouveau.',
-      confirmLabel: 'Régénérer',
-      confirmColor: 'primary',
-    });
-    if (!ok) return;
-    try {
-      await api.regenerateBookingIntakeSecret();
-      setStatus('Secret régénéré. Réinstaller le script.');
-    } catch (err) {
-      setStatus(err.message || 'Échec');
-    }
-  };
-
   return (
     <Card variant="outlined" sx={{ bgcolor: 'background.paper', mb: 3 }}>
       <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
         <Stack spacing={2}>
-          <Box>
-            <Typography variant="subsectionHeader" component="h3">Script du navigateur</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              Un script installé dans le navigateur envoie à GuestFlow la réservation ouverte dans l’extranet Booking,
-              et la fiche iCal correspondante est remplie. GuestFlow ne connaît aucun identifiant Booking.
-            </Typography>
-          </Box>
-
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' } }}>
-            {keySet ? (
-              <>
-                <Button variant="contained" component="a" href={SCRIPT_URL} target="_blank" rel="noopener noreferrer" sx={{ minHeight: 44 }}>
-                  Installer le script
-                </Button>
-                <Button variant="outlined" onClick={regenerate} sx={{ minHeight: 44 }}>
-                  Régénérer le secret
-                </Button>
-              </>
-            ) : (
-              <Button variant="contained" onClick={createSecret} sx={{ minHeight: 44 }}>
-                Créer le secret
-              </Button>
-            )}
-            <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
-              {status || 'Nécessite Tampermonkey, Violentmonkey ou Userscripts (Safari).'}
-            </Typography>
-          </Stack>
+          <UserscriptSettings
+            intro="Un script installé dans le navigateur envoie à GuestFlow la réservation ouverte dans l’extranet Booking, et la fiche iCal correspondante est remplie. GuestFlow ne connaît aucun identifiant Booking."
+            scriptUrl={SCRIPT_URL}
+            initialKeySet={keySet}
+            api={{ createSecret: api.createBookingIntakeSecret, regenerateSecret: api.regenerateBookingIntakeSecret }}
+            confirm={confirm}
+          />
 
           {log.length > 0 && (
             <Box>
