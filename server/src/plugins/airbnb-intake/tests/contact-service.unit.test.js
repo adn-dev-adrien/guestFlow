@@ -59,7 +59,7 @@ test('rule 14: a shared client, or none, is never written', () => {
 
 test('rule 15: an empty phone gets the phone, the language and the city of the booker', () => {
   const { service, writes, logged } = setup();
-  const answer = service.handlePage(page(PAGE_BOOKER_RESIDENCE.replace('HMPYWNTEFA', CODE)));
+  const answer = service.handlePage(page(PAGE_BOOKER_RESIDENCE.replace('HMZX4K7Q2T', CODE)));
   assert.deepEqual(writes, [{ id: 7, patch: { phone: '+33612345678', emailLanguage: 'en', city: 'Montréal' } }]);
   assert.deepEqual(answer, { status: 'applied', message: 'GuestFlow : téléphone ajouté à la fiche 22326 ✓ (langue : anglais, ville : Montréal)', reservationId: 22326 });
   assert.equal(logged().contactOutcome, 'applied');
@@ -80,7 +80,7 @@ test('rule 10: no residence leaves the language untouched', () => {
 
 test('rule 15: a city already on the client is kept', () => {
   const { service, writes } = setup({ client: { phone: '', city: 'Nantes' } });
-  service.handlePage(page(PAGE_BOOKER_RESIDENCE.replace('HMPYWNTEFA', CODE)));
+  service.handlePage(page(PAGE_BOOKER_RESIDENCE.replace('HMZX4K7Q2T', CODE)));
   assert.equal('city' in writes[0].patch, false);
 });
 
@@ -100,7 +100,7 @@ test('rule 17: a different phone is never overwritten', () => {
 
 test('edge: no phone dialog still gives the language and the city, and says the phone is missing', () => {
   const { service, writes } = setup();
-  const answer = service.handlePage(page(PAGE_BOOKER_RESIDENCE.replace('HMPYWNTEFA', CODE), ''));
+  const answer = service.handlePage(page(PAGE_BOOKER_RESIDENCE.replace('HMZX4K7Q2T', CODE), ''));
   assert.deepEqual(writes[0].patch, { emailLanguage: 'en', city: 'Montréal' });
   assert.match(answer.message, /téléphone non trouvé sur la page/);
   assert.equal(answer.status, 'applied');
@@ -122,5 +122,12 @@ test('rule 9: a refusal of the gate is logged with its code and writes nothing',
 
 test('rule 18: a code no mail was read for logs nothing and does not fail', () => {
   const { service } = setup({ rows: [] });
-  assert.equal(service.handlePage(page(PAGE_NO_RESIDENCE.replace(CODE, 'HMPYWNTEFA'), '', 'HMPYWNTEFA')).status, 'refused');
+  assert.equal(service.handlePage(page(PAGE_NO_RESIDENCE.replace(CODE, 'HMZX4K7Q2T'), '', 'HMZX4K7Q2T')).status, 'refused');
+});
+
+test('rule 15: a language the client already has is not written again', () => {
+  const { service, writes } = setup({ client: { phone: '', city: 'Montréal', emailLanguage: 'en' } });
+  const answer = service.handlePage(page(PAGE_BOOKER_RESIDENCE.replace('HMZX4K7Q2T', CODE), ''));
+  assert.equal(writes.length, 0);
+  assert.equal(answer.status, 'refused');
 });

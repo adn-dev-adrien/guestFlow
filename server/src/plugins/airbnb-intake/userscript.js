@@ -5,10 +5,8 @@
  * change of wording at Airbnb is fixed by a GuestFlow release and never by re-installing the script.
  */
 
-const MATCHES = [
-  'https://www.airbnb.fr/hosting/stay/*',
-  'https://www.airbnb.fr/hosting/reservations/details/*',
-];
+// The whole host area: Airbnb moves to a stay without reloading, and a manager injects only on a full load.
+const MATCHES = ['https://www.airbnb.fr/hosting/*'];
 
 function buildUserscript({ publicUrl, secret }) {
   const base = String(publicUrl).replace(/\/+$/, '');
@@ -53,14 +51,8 @@ ${MATCHES.map((m) => `// @match        ${m}`).join('\n')}
     });
   }
 
-  function hash(text) {
-    var h = 0;
-    for (var i = 0; i < text.length; i += 1) h = (h * 31 + text.charCodeAt(i)) | 0;
-    return String(h);
-  }
-
   function pageShowsCode(code) {
-    var text = document.body.innerText.replace(/[\\u00A0\\u202F]/g, ' ');
+    var text = document.body.innerText.replace(/[\\u00A0\\u202F]/g, ' ').replace(/[\\u202A-\\u202E\\u2066-\\u2069]/g, '');
     return new RegExp('Code de confirmation\\\\s+' + code).test(text);
   }
 
@@ -85,7 +77,12 @@ ${MATCHES.map((m) => `// @match        ${m}`).join('\n')}
     });
   }
 
-  function send(code, text, manageText, guard, fingerprint) {
+  function stillOn(code) {
+    var found = location.pathname.match(CODE_IN_URL);
+    return Boolean(found) && found[1] === code;
+  }
+
+  function send(code, text, manageText, guard) {
     GM_xmlhttpRequest({
       method: 'POST',
       url: ENDPOINT,
@@ -100,7 +97,7 @@ ${MATCHES.map((m) => `// @match        ${m}`).join('\n')}
         if (res.status === 429) return toast('GuestFlow : trop de demandes, réessayer dans une minute', true);
         var failed = body.status === 'refused' || res.status >= 400;
         // Only an answered page is remembered: a refusal (fiche not imported yet) must be retried on reload.
-        if (!failed) { try { sessionStorage.setItem(guard, fingerprint); } catch (e) { /* storage blocked */ } }
+        if (!failed) { try { sessionStorage.setItem(guard, '1'); } catch (e) { /* storage blocked */ } }
         toast(body.message || 'GuestFlow : réponse inattendue (' + res.status + ')', failed);
       },
       onerror: function () { toast('GuestFlow injoignable', true); },
@@ -114,17 +111,16 @@ ${MATCHES.map((m) => `// @match        ${m}`).join('\n')}
     var found = location.pathname.match(CODE_IN_URL);
     if (!found || running === found[1]) return;
     var code = found[1];
+    var guard = 'guestflow:airbnb:' + code;
+    // An answered stay is not read again in this tab session: no dialog opened on every return to it.
+    try { if (sessionStorage.getItem(guard)) return; } catch (e) { /* storage blocked: read anyway */ }
     running = code;
     wait(function () { return pageShowsCode(code); }, 10000).then(function (ready) {
-      if (!ready) return null;
+      // The operator may have moved to another stay meanwhile: that run reads it, this one gives up.
+      if (!ready || !stillOn(code)) return null;
       return readManageDialog().then(function (manageText) {
-        var text = document.body.innerText;
-        var guard = 'guestflow:airbnb:' + code;
-        var fingerprint = hash(text + '\\n' + manageText);
-        try {
-          if (sessionStorage.getItem(guard) === fingerprint) return null;
-        } catch (e) { /* storage blocked: send anyway */ }
-        return send(code, text, manageText, guard, fingerprint);
+        if (!stillOn(code)) return null;
+        return send(code, document.body.innerText, manageText, guard);
       });
     }).then(function () { running = null; }, function () { running = null; });
   }

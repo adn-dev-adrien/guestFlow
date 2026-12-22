@@ -25,22 +25,22 @@ On 2026-12-22 every fiche the mail intake filled in production had no e-mail, no
 default e-mail language `fr` — except 22326, whose phone was typed by hand.
 
 **What Airbnb's host pages show — measured on 2026-12-22**, logged in as the operator, on two confirmed
-reservations (HMN2HQHJAQ / fiche 22326 and HMPYWNTEFA), names below replaced by fictitious ones:
+reservations (HMN2HQHJAQ / fiche 22326 and a second one); names, dates and party below replaced by fictitious ones:
 
 - `airbnb.fr/hosting/reservations/details/<code>` redirects to `airbnb.fr/hosting/stay/<code>` (sometimes with
   `?tab=upcoming`). It is a single-page app: the left column lists the upcoming stays, the right one the stay
   opened. Its text (`document.body.innerText`), condensed:
 
   ```
-  Groupe de 11 réservé par Lucas
-  26–30 déc. · 4 nuits
+  Groupe de 6 réservé par Lucas
+  12–15 mars · 3 nuits
   …
   Qui participe ?
   Lucas Delmas
   Claire
   Lieu de résidence : Rennes, France
-  +11
-  3 adultes, 6 enfants, 2 bébés
+  +5
+  4 adultes, 2 enfants
   …
   Code de confirmation
   HMN2HQHJAQ
@@ -87,17 +87,23 @@ language and city on the fiche, without typing. The e-mail stays out of reach: A
    keeps its own secret (`airbnb-intake` setting `key`), its own script and its own public path
    `/public/airbnb-intake/page`, header `X-Airbnb-Intake-Key`. **Booking's generated script is byte-identical
    before and after the move**: no Booking operator reinstalls anything.
-3. The Airbnb script (`airbnb-intake.user.js`, `@version 1`) matches
-   `https://www.airbnb.fr/hosting/stay/*` and `https://www.airbnb.fr/hosting/reservations/details/*`. The
-   page is a single-page app: the script watches the URL (`popstate` and the address polled every 500 ms, the sandbox of a userscript
+3. The Airbnb script (`airbnb-intake.user.js`, `@version 1`) matches the whole host area
+   `https://www.airbnb.fr/hosting/*`: a userscript manager injects only on a full load, and Airbnb moves from
+   « Aujourd'hui », the reservations list or a message thread to a stay without reloading (review 2026-12-22). It
+   acts only on a stay address (rule 4). The page is a single-page app: the script watches the URL (`popstate` and the address polled every 500 ms, the sandbox of a userscript
    manager not always seeing the page's own `history` calls), not only the load.
 4. For a URL carrying a confirmation code (`/hosting/stay/<CODE>` or `/details/<CODE>`, `[A-Z0-9]{10}`), once
    the text shows « Code de confirmation » followed by that code (≤ 10 s), the script:
    - clicks the button whose text is exactly « Gérer la réservation », waits for « Numéro de téléphone »
      in the dialog (≤ 3 s), reads the dialog's `innerText`, then closes it (Escape);
    - reads `document.body.innerText`;
-   - sends **one** request per code and text hash (`sessionStorage` guard):
-     `{ v: 1, code, text, manageText }` (`manageText` empty when the dialog did not open or held no number).
+   - sends `{ v: 1, code, text, manageText }` (`manageText` empty when the dialog did not open or held no
+     number);
+   - gives up silently when the address no longer carries that code before the click or before the send (the
+     operator moved to another stay; that stay's own run reads it);
+   - remembers, in `sessionStorage`, a code answered `applied` or `same`: returning to that stay in the same
+     tab session opens no dialog and sends nothing. A refusal is not remembered, so a reload retries.
+     Normalises the bidi marks of rule 7 before looking for the code.
 5. The script parses nothing (Booking rule 5): a wording change at Airbnb is fixed by a GuestFlow release.
 6. It shows the answer as a toast, bottom-right, 8 s, errors kept until clicked (Booking rule 6) — copy in §6.
 
@@ -138,10 +144,12 @@ language and city on the fiche, without typing. The e-mail stays out of reach: A
     the client's city is empty. Answer `applied`. Without a phone on the page (dialog not opened), the language
     and city alone are written and the answer says « téléphone non trouvé sur la page »; nothing to write → refused
     with that message. A client that already has a phone is never written by such a page.
-16. **Phone already the same** → `same`, nothing written (« Déjà à jour »).
+16. **Phone already the same** → `same`, nothing written (« GuestFlow : déjà à jour »). A language the client
+    already has is never written again.
 17. **Phone different** → nothing written; « Téléphone différent sur la fiche : rien n'a été écrit ».
-18. Every request with a valid secret is logged in `airbnb_intakes` on the row of that code (§5): when the
-    contact was read and what came of it. The phone itself lives on the client only.
+18. Every page answered (`applied`, `same` or a refusal of rules 9–17) is logged in `airbnb_intakes` on the row
+    of that code (§5): when the contact was read and what came of it. A malformed request (400) or a core
+    refusal of the client (500) leaves no row. The phone itself lives on the client only.
 19. Nothing sends a message to the guest.
 
 ### 3.4 What the fiche says
@@ -205,7 +213,7 @@ language and city on the fiche, without typing. The e-mail stays out of reach: A
 | `POST` | `/api/airbnb-intake/secret/regenerate` | admin | rotate it |
 | `GET` | `/api/airbnb-intake/userscript.user.js` | admin | the script, secret embedded |
 | `POST` | `/public/airbnb-intake/page` | `X-Airbnb-Intake-Key` | `{ v, code, text, manageText }` → `{ status: applied \| same \| refused, message, reservationId? }` |
-| `GET` | `/api/airbnb-intake/reservations/:id` | session | existing; adds `clientHasPhone` |
+| `GET` | `/api/airbnb-intake/reservation/:reservationId` | session | existing; adds `clientHasPhone` |
 
 Version fragments (`versions.d/`): `airbnb-intake` minor, `booking-intake` patch, `sdk` minor.
 
@@ -223,13 +231,13 @@ No core schema change; the phone, language and city go to the existing `clients`
 See the decision page for the interactive flow. Toasts (short, impersonal):
 
 - « GuestFlow : téléphone ajouté à la fiche 22326 ✓ » (+ « langue : anglais », « ville : Rennes » when written)
-- « Déjà à jour »
+- « GuestFlow : déjà à jour »
 - « Téléphone différent sur la fiche : rien n'a été écrit »
 - « Aucune fiche avec le code HMN2HQHJAQ — mail Airbnb pas encore lu ? »
 - « Client partagé : téléphone à saisir à la main »
 - « Téléphone non trouvé sur la page »
 - « Page non reconnue : la réservation doit s'afficher en français »
-- « Script obsolète : le réinstaller depuis GuestFlow »
+- « GuestFlow : script obsolète, le réinstaller depuis GuestFlow »
 
 Fiche banner: rule 20. Settings card: rule 21, identical to Booking's.
 
@@ -243,22 +251,25 @@ Server (`node --test`, one file per subject):
   pages: code, booker, residence ownership, phone with bidi marks, every refusal of rule 9, language table of
   rule 10, English page.
 - `server/src/plugins/airbnb-intake/tests/contact-service.unit.test.js` — rules 12–17: no fiche, shared
-  client, empty / same / different phone, started stay accepted, city kept when already set.
+  client, empty / same / different phone, started stay accepted, city kept when already set, a language the client
+  already has not written again.
 - `server/src/plugins/airbnb-intake/tests/public-route.unit.test.js` — 401, 404 inactive, rate limit, body
   never logged.
 - `server/src/plugins/booking-intake/tests/userscript-unchanged.unit.test.js` — the generated Booking script
   equals the one before the move (snapshot).
 - `server/src/plugins/airbnb-intake/tests/userscript.unit.test.js` — `@match`, endpoint, header, secret
-  embedded and escaped.
+  embedded and escaped; a run that gives up on another stay, an answered stay not read again, bidi marks.
+- `server/src/plugins/airbnb-intake/tests/client-has-phone.unit.test.js` — the banner's JSON carries
+  `clientHasPhone` both ways (rule 20).
 
 Client (Vitest): `client/src/plugins/sdk/__tests__/UserscriptSettings.test.jsx` (3) — states;
 `client/src/plugins/airbnb-intake/__tests__/IntakeBanner.contact-line.test.jsx` (2) — line with / without phone.
 
-Counts: server 10 + 14 + 7 + 4 + 1 new tests; client 5. Booking's `public-route` test now reads the SDK file for the
+Counts: server 10 + 15 + 7 + 5 + 2 + 1 new tests; client 5. Booking's `public-route` test now reads the SDK file for the
 constant-time check, and its two settings tests mock the shared block.
 
-Manual (operator, real Airbnb page): install the script, open 22326 → phone already the same → « Déjà à
-jour »; open a fiche without phone → phone, language, city written; check the fiche on a phone (`xs`).
+Manual (operator, real Airbnb page): install the script, open 22326 from « Aujourd'hui » (no reload) → phone
+already the same → « GuestFlow : déjà à jour »; open a fiche without phone → phone, language, city written; check the fiche on a phone (`xs`).
 
 ## 8. Out of scope
 

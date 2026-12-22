@@ -264,9 +264,9 @@ function renderAirbnb(toast) {
   const rl = `<div class="lbl">Lieu de résidence : ${c}</div>`;
   const auto = choice.D1 === 'auto';
   document.getElementById('ab').innerHTML = `
-    <h5>Groupe de 11 réservé par Lucas</h5><div class="lbl">26–30 déc. · 4 nuits</div>
-    <div class="row2"><div><span class="lbl">Arrivée</span>sam. 26 déc.<br>16:00</div><div><span class="lbl">Départ</span>mer. 30 déc.<br>10:00</div></div>
-    <div class="who"><span class="lbl">Qui participe ?</span><div>Lucas Delmas</div>${res === 'booker' ? rl : ''}<div>Claire</div>${res === 'other' ? rl : ''}<div class="lbl">3 adultes, 6 enfants, 2 bébés</div></div>
+    <h5>Groupe de 6 réservé par Lucas</h5><div class="lbl">12–15 mars · 3 nuits</div>
+    <div class="row2"><div><span class="lbl">Arrivée</span>jeu. 12 mars<br>16:00</div><div><span class="lbl">Départ</span>dim. 15 mars<br>10:00</div></div>
+    <div class="who"><span class="lbl">Qui participe ?</span><div>Lucas Delmas</div>${res === 'booker' ? rl : ''}<div>Claire</div>${res === 'other' ? rl : ''}<div class="lbl">4 adultes, 2 enfants</div></div>
     <button class="btnab" tabindex="-1">Gérer la réservation</button>
     ${!auto && opened && !toast ? '' : ''}
     <div class="lbl" style="margin-top:8px">Code de confirmation</div>HMN2HQHJAQ

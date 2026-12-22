@@ -108,9 +108,9 @@ function register(ctx) {
     if (!contactModel) contactModel = buildContactModel(ctx.db);
     return createContactService({
       intakes: contactModel,
-      findByCode: (code) => ctx.db.prepare('SELECT id, clientId, platform FROM read_reservations WHERE reservationNumber = ?').all(code),
-      clientOf: (clientId) => ctx.db.prepare('SELECT phone, city FROM read_clients WHERE id = ?').get(clientId),
-      clientShared: (clientId, reservationId) => Boolean(ctx.db.prepare('SELECT 1 FROM read_reservations WHERE clientId = ? AND id != ? LIMIT 1').get(clientId, reservationId)),
+      findByCode: (code) => ctx.db.prepare("SELECT id, clientId, platform FROM read_reservations WHERE reservationNumber = ? AND kind = 'reservation'").all(code),
+      clientOf: (clientId) => ctx.db.prepare('SELECT phone, city, emailLanguage FROM read_clients WHERE id = ?').get(clientId),
+      clientShared: (clientId, reservationId) => Boolean(ctx.db.prepare("SELECT 1 FROM read_reservations WHERE clientId = ? AND id != ? AND kind = 'reservation' LIMIT 1").get(clientId, reservationId)),
       updateClient: ctx.core.clients.update,
     });
   };

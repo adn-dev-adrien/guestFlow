@@ -18,7 +18,7 @@ const phoneKey = (p) => {
 const LANGUAGE_LABEL = { fr: 'français', en: 'anglais' };
 
 /**
- * deps: `findByCode(code)` → `[{ id, clientId, platform }]`; `clientOf(id)` → `{ phone, city }`;
+ * deps: `findByCode(code)` → `[{ id, clientId, platform }]`; `clientOf(id)` → `{ phone, city, emailLanguage }`;
  * `clientShared(clientId, reservationId)`; `updateClient(id, patch)`; `intakes.recordContact(code, outcome)`.
  */
 function createContactService({ intakes, findByCode, clientOf, clientShared, updateClient }) {
@@ -53,7 +53,7 @@ function createContactService({ intakes, findByCode, clientOf, clientShared, upd
     // phone on the page (dialog not opened) they still apply.
     const patch = {};
     if (parsed.phone) patch.phone = parsed.phone;
-    if (parsed.emailLanguage) patch.emailLanguage = parsed.emailLanguage;
+    if (parsed.emailLanguage && parsed.emailLanguage !== client.emailLanguage) patch.emailLanguage = parsed.emailLanguage;
     if (parsed.city && !String(client.city || '').trim()) patch.city = parsed.city;
     if (Object.keys(patch).length === 0) return refused('Téléphone non trouvé sur la page', 'NO_PHONE');
     updateClient(fiche.clientId, patch);

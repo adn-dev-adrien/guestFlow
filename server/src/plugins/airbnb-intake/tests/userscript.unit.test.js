@@ -8,15 +8,12 @@ const { buildUserscript, MATCHES } = require('../userscript');
 
 const source = buildUserscript({ publicUrl: 'https://guestflow.example.org/', secret: 'abc-123_XYZ' });
 
-test('rule 3: valid JavaScript, a header with the two host pages, the endpoint and the secret', () => {
+test('rule 3: valid JavaScript, a header on the whole host area, the endpoint and the secret', () => {
   assert.doesNotThrow(() => new vm.Script(source));
   assert.match(source, /^\/\/ ==UserScript==/);
   assert.match(source, /@version\s+1\n/);
-  assert.deepEqual([...source.matchAll(/@match\s+(\S+)/g)].map((m) => m[1]), [
-    'https://www.airbnb.fr/hosting/stay/*',
-    'https://www.airbnb.fr/hosting/reservations/details/*',
-  ]);
-  assert.deepEqual(MATCHES.length, 2);
+  assert.deepEqual([...source.matchAll(/@match\s+(\S+)/g)].map((m) => m[1]), ['https://www.airbnb.fr/hosting/*']);
+  assert.deepEqual(MATCHES.length, 1);
   assert.match(source, /ENDPOINT = "https:\/\/guestflow\.example\.org\/public\/airbnb-intake\/page"/);
   assert.match(source, /KEY = "abc-123_XYZ"/);
   assert.match(source, /'X-Airbnb-Intake-Key': KEY/);
@@ -39,4 +36,11 @@ test('a secret with quotes cannot break out of the script', () => {
 
 test('rule 5: the script parses nothing — no residence, language or phone logic', () => {
   assert.doesNotMatch(source, /Lieu de résidence|emailLanguage|\\\+\\d/);
+});
+
+test('rule 4: a run gives up when the operator has moved to another stay, and an answered stay is not read again', () => {
+  assert.match(source, /if \(!ready \|\| !stillOn\(code\)\) return null;/);
+  assert.match(source, /if \(!stillOn\(code\)\) return null;\n\s+return send\(/);
+  assert.match(source, /if \(sessionStorage\.getItem\(guard\)\) return;/);
+  assert.match(source, /\\u202A-\\u202E\\u2066-\\u2069/);
 });
