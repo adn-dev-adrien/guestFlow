@@ -1,7 +1,7 @@
 {
   "id": "gites-de-france-intake",
   "name": "Saisie Gîtes de France",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Remplit les fiches Gîtes de France depuis le mail de réservation de la centrale.",
   "icon": "mail",
   "group": "sales-channels",
@@ -12,7 +12,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.92.0",
+  "sdk": "^2.93.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet."
@@ -137,6 +137,10 @@
       "Les libellés disent « e-mail ».",
       "Une facture ou une lettre d’information de la centrale n’est plus comptée comme mail lu après « Relever maintenant ».",
       "Demande le SDK 2.92.0 de GuestFlow."
+    ],
+    "1.6.0": [
+      "Un mail dont l’expéditeur n’est pas reconnu dit pourquoi : adresse et domaine de signature.",
+      "Demande le SDK 2.93.0 de GuestFlow."
     ]
   }
 }

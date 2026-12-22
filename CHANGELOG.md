@@ -4,6 +4,21 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.34.0] - 2026-12-22
+
+### Summary
+- Les mails de réservation Airbnb s'appliquent seuls à la fiche : leur expéditeur signé par automated.airbnb.com est désormais reconnu.
+- Quand l'expéditeur d'un mail Airbnb ou Gîtes de France n'est pas reconnu, la fiche et l'accueil disent pourquoi.
+- Google Agenda : la liste des agendas, le choix de l'agenda et « Tester la connexion » fonctionnent de nouveau.
+
+### Changed
+- A booking mail whose sender is not recognised now says why (signing domain, missing or invalid signature, unknown receiving server) in the fiche banner and on the home line, for Airbnb and Gîtes de France; no button accepts a domain.
+- Release tooling: the server tests a branch touches are also run alone, each with only the plugins it declares, and the Release workflow relies on the full local proof instead of replaying the suites. Nothing changes in the application.
+
+### Fixed
+- Airbnb booking e-mails are applied to the fiche on their own: Airbnb signs them from `automated.airbnb.com`, and the sender check now accepts a DKIM signature from a subdomain of the sender's domain (DMARC relaxed alignment). Until now every Airbnb mail stopped at « Expéditeur non vérifié » and waited for « Appliquer ».
+- Google Calendar: the list of calendars, the choice of a calendar and « Tester la connexion » failed with « Cannot read properties of undefined » on a connected account; they answer again. The synchronisation itself was not affected.
+
 ## [4.33.1] - 2026-12-21
 
 ### Summary
