@@ -168,6 +168,7 @@ const EXEMPT = {
     'POST /api/resource-bookings/:id/guest-link/send',
     'POST /public/v1/guest/arrival-time',
     'POST /public/v1/guest/arrival-signal',
+    'POST /public/v1/guest/baby-bed',
     'POST /public/v1/guest/arrival-time/quote',
     'POST /public/v1/guest/note/pay',
     'POST /public/v1/guest/orders',
