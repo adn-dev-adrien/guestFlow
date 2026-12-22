@@ -112,7 +112,7 @@ not depend on a font CDN). Registered as custom MUI typography variants so pages
 ### 3.3 Component consolidation
 
 New generics (CLAUDE.md §7 contracts):
-- **`LoadingState`** — centered spinner or skeleton variant; one per page/section.
+- **`LoadingState`** — centered spinner or skeleton variant; one per page/section. While mounted it holds the page at the height it had under the reader (`min-height` on `<html>`, released once no placeholder is left on the page), so a section reloading after a switch or a filter never pulls the scroll up (2026-12-22).
 - **`EmptyState`** — icon + message + optional CTA.
 - **`ErrorAlert`** — standardized error + optional « Réessayer »; kills the 5 silent-error pages.
 - **`useToast()`** (in `DialogProvider`) — Snackbar-based `showSuccess/showError`; replaces the 6 feedback

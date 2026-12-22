@@ -1,0 +1,1 @@
+- **Pages keep their scroll when a section reloads**: switching « Nuits / Réservations / CA » (and any switch or filter that reloads a section) no longer makes the page jump up.
