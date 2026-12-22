@@ -33,7 +33,7 @@ function setup(mails) {
       platformCommission: ({ gross, payout, touristTax }) => Math.round((gross + touristTax - payout) * 100) / 100,
       touristTaxMode: () => 'platform_reversed',
     },
-    now: () => new Date('2026-10-25T09:00:00.000Z'),
+    now: () => new Date('2026-10-25T09:00:00.000Z'), // date-literal-ok: the service's pinned clock, moved as is from sender-verification
   }));
   return { service, intakes, calls };
 }
