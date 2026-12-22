@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/airbnb-contact-userscript` → `master` |
 | **Plugin id** | `airbnb-intake` (extended) — the carrier moves into the SDK, shared with `booking-intake` |
 | **Created** | 2026-12-22 |
@@ -92,7 +92,7 @@ language and city on the fiche, without typing. The e-mail stays out of reach: A
    page is a single-page app: the script watches the URL (`history` changes and `popstate`), not only the
    load.
 4. For a URL carrying a confirmation code (`/hosting/stay/<CODE>` or `/details/<CODE>`, `[A-Z0-9]{10}`), once
-   the text shows « Code de confirmation » followed by that code (≤ 10 s), the script: [D1 — trigger]
+   the text shows « Code de confirmation » followed by that code (≤ 10 s), the script:
    - clicks the button whose text is exactly « Gérer la réservation », waits for « Numéro de téléphone »
      in the dialog (≤ 3 s), reads the dialog's `innerText`, then closes it (Escape);
    - reads `document.body.innerText`;
@@ -119,10 +119,11 @@ language and city on the fiche, without typing. The e-mail stays out of reach: A
    - a phone line exists but does not read as a number → « Numéro illisible ».
    No phone dialog (`manageText` empty) is not an error: the language and city may still apply (rule 12).
 10. **E-mail language from the residence country** (Booking rule 11, same output `fr` / `en`):
-    France, Belgique, Suisse, Luxembourg, Monaco → `fr`; any other country → `en`. [D2 — whose residence]
+    France, Belgique, Suisse, Luxembourg, Monaco → `fr`; any other country → `en`.
+    The booker's residence first; when the booker wrote none, a co-traveller's (a group shares its language).
     No residence at all → the language is not touched.
 11. **City** = the part before the last comma of the booker's residence (« Rennes »). A co-traveller's
-    residence never gives the city. [D3]
+    residence never gives the city.
 
 ### 3.3 Matching and writing
 
@@ -136,7 +137,7 @@ language and city on the fiche, without typing. The e-mail stays out of reach: A
 15. **Phone empty on the client** → phone, plus language (rule 10) and city (rule 11) where each is found and
     the client's city is empty. Answer `applied`.
 16. **Phone already the same** → `same`, nothing written (« Déjà à jour »).
-17. **Phone different** → nothing written; « Téléphone différent sur la fiche : rien n'a été écrit ». [D4]
+17. **Phone different** → nothing written; « Téléphone différent sur la fiche : rien n'a été écrit ».
 18. Every request with a valid secret is logged in `airbnb_intakes` on the row of that code (§5): when the
     contact was read and what came of it. The phone itself lives on the client only.
 19. Nothing sends a message to the guest.
@@ -253,7 +254,7 @@ jour »; open a fiche without phone → phone, language, city written; check the
 ## 8. Out of scope
 
 - **The guest's e-mail**: Airbnb gives none to the host (§1, measured). GuestFlow's automatic e-mails still
-  do not reach Airbnb guests. [D5]
+  do not reach Airbnb guests.
 - Parsing the page in English or on another Airbnb domain.
 - Reading the message thread or the guest's profile.
 - The reservation itself (party, money): the mail intake owns it.
@@ -261,9 +262,11 @@ jour »; open a fiche without phone → phone, language, city written; check the
 
 ## 9. Open questions
 
-Decision page [D1]–[D5]:
-- D1 — trigger: automatic at page open, or a « Envoyer à GuestFlow » button the operator clicks.
-- D2 — language: the booker's residence only, or a co-traveller's when the booker wrote none.
-- D3 — city: write the booker's, or never.
-- D4 — different phone: nothing written, or a proposal to validate on the fiche.
-- D5 — without e-mail: nothing in this spec, or something to reach Airbnb guests another way.
+None.
+
+**Resolved (2026-12-22, operator, decision page):**
+- ~~D1 trigger~~ → automatic at page open (rule 4), as Booking.
+- ~~D2 language~~ → the booker's residence, else a co-traveller's (rule 10).
+- ~~D3 city~~ → the booker's, only when the client has none (rule 11).
+- ~~D4 different phone~~ → nothing written, the toast says so (rule 17).
+- ~~D5 without e-mail~~ → nothing in this spec; reaching Airbnb guests is studied apart.
