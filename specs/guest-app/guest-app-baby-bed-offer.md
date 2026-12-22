@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/guest-app-baby-bed-offer` |
 | **Created** | 2026-12-22 |
 | **Author** | Adrien |
@@ -46,7 +46,8 @@ free for the dates.
    - the stay's `babies` > its `babyBeds`;
    - the property sells cots (its catalogue holds the « Lit bébé » auto option, enabled) — the supplement may be 0 €;
    - at least one cot is free on the stay's nights (the core's `getBabyBedAvailability`, the same judge as the fiche);
-   - the stay clock has not passed the arrival day (until 23:59 Europe/Paris on the arrival day included).
+   - the stay has not started (the core's stay phase: the check-in hour reached, or the arrival validated on its day) — from then on the fiche is locked and no longer takes a cot,
+     so the offer ends there (_amended at implementation, 2026-12-22: the first draft said « until 23:59 on the arrival day »_).
    Otherwise no offer, no trace (no greyed card).
 3. **What it says.** One card under the stay card: eyebrow « POUR BÉBÉ », the sentence « Un lit bébé peut être
    installé pour votre arrivée. » and the unit price as the fiche bills it: « 5,00 € le lit pour le séjour »,
@@ -66,16 +67,15 @@ free for the dates.
    « Lit bébé réservé · 5,00 € ajoutés à votre note » / « 2 lits bébé réservés · 10,00 € ajoutés à votre note »,
    « Lit bébé réservé · offert » when free; English « Baby cot booked · €5.00 added to your bill »; for the rest
    of the session's page; on the next load the offer is gone unless rule 2 still holds (e.g. 2 babies, 1 cot
-   booked, still a free cot). The amount reaches the guest's note like any fiche line: the home's
-   « complément » notice (`specs/sas/arrival-sas-rework.md` rules 12-13) says it when the stay owes it.
+   booked, still a free cot). The amount is a line of the fiche's price like any other. _(The first draft said the home's « complément » notice would carry it: the plain save raises the stay's total, not the arrival complement, so the notice does not — the confirmation is where the guest reads the amount.)_
 7. **Refusals**, said in place of the button, the card staying:
    - no cot left any more (taken meanwhile) → « Plus aucun lit bébé n'est disponible pour vos dates. », the
      offer closes;
    - fewer left than asked → « Il ne reste que 1 lit bébé pour vos dates. » (plural « 2 lits bébé »), the
      stepper's ceiling drops to it and nothing is written;
    - arrival day passed / babies already covered → the offer closes without a message.
-8. **Demo mode** (`specs/guest-app/guest-app-demo-mode.md`): the offer shows when the fictitious stay meets
-   rule 2; booking is simulated, nothing written.
+8. **Demo mode** (`specs/guest-app/guest-app-demo-mode.md`): the fictitious stay counts no baby, so rule 2 never holds: no offer is shown and `POST` answers `OFFER_CLOSED`, nothing written
+   (_amended at implementation, 2026-12-22: simulating a booking would have needed a baby on every demo stay_).
 
 **Edge cases:**
 - Composed stay (several lodgings): the cot stock and the supplement are read on the composed fiche, as the
@@ -94,23 +94,24 @@ free for the dates.
 | plugin | `server/src/plugins/airbnb-intake/intakeService.js` | T | Drop `babyBeds` from the patch (rule 1) |
 | plugin | `server/src/plugins/gites-de-france-intake/intakeService.js` | T | Same |
 | plugin | `server/src/plugins/booking-intake/intakeService.js` | T | Same |
-| plugin | `server/src/plugins/guest-app/babyBedOffer.js` (planned) | C | Pure: the offer of a stay (rule 2-4) from the stay, the cots free, the unit price, the clock and the language |
-| plugin | `server/src/plugins/guest-app/controllers/babyBedController.js` (planned) | C | `POST` of rule 5: re-judge, write through the SDK, map the refusals of rule 7 |
-| plugin | `server/src/plugins/guest-app/controllers/homeController.js` | T | `/me` carries `babyBedOffer` |
+| plugin | `server/src/plugins/guest-app/babyBedOffer.js` | C | Pure: the offer of a stay (rule 2-4) from the stay, the cots free, the unit price, the clock and the language |
+| plugin | `server/src/plugins/guest-app/controllers/babyBedController.js` | C | `POST` of rule 5: re-judge, write through the SDK, map the refusals of rule 7 |
+| plugin | `server/src/plugins/guest-app/controllers/sessionController.js` | T | `/me` carries `babyBedOffer` |
 | plugin | `server/src/plugins/guest-app/routes/public.js` | T | `POST /public/v1/guest/baby-bed` behind the stay session |
-| SDK | `server/src/plugins/sdk/coreServices.js` | T | `reservations.cotsFree(reservationId)` (read) and `reservations.addBabyBeds(reservationId, count, historyLabel)` through the fiche's save path (held-stock refusal returned, not thrown) |
-| domain | `server/src/domains/reservations/models/reservationsAvailabilityModel.js` | T | Reused as is (`getBabyBedAvailability`, `heldStockRefusal`); touched only if the SDK needs a named read |
+| SDK | `server/src/plugins/sdk/coreServices.js` | T | `reservations.babyBedFacts(reservationId)` (read: babies, cots, cots free, sells cots, what one more cot bills) and `reservations.addBabyBeds(reservationId, count, historyLabel)` through the fiche's save path (refusal returned, not thrown) |
+| domain | `server/src/domains/reservations/utils/babyBedOffer.js` | C | The two services: the facts (the unit price is a dry run of the fiche's save) and the write (stock re-judged, `performUpdate`, history line) |
+| domain | `server/src/domains/reservations/models/reservationsAvailabilityModel.js` | — | Reused as is (`getBabyBedAvailability`) |
 
 Plugins write core data through SDK services only: no SQL in the guest-app plugin. `versions.d/` fragments for
-the SDK, `guest-app`, `airbnb-intake`, `gites-de-france-intake`, `booking-intake`. No new file outside the
-`(planned)` ones; `docs/architecture/model.mjs` maps the two new files.
+the SDK, `guest-app`, `airbnb-intake`, `gites-de-france-intake`, `booking-intake`. The new files are covered by the globs of `docs/architecture/model.mjs`.
 
 ### 4.2 Client side (guest app, `server/src/plugins/guest-app/apps/guest/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| component | `BabyBedOfferCard.jsx` (planned) | C | Renders `babyBedOffer`: eyebrow, sentence, price, optional stepper (bounded by `max`), button with the server's total, refusal text in place, confirmation |
-| page | the home page | T | Places the card under the stay card |
+| component | `server/src/plugins/guest-app/apps/guest/src/components/BabyBedOfferCard.jsx` | C | Renders `babyBedOffer`: eyebrow, sentence, price, optional stepper (bounded by `max`), button with the server's total, refusal text in place, confirmation |
+| page | `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | T | Places the card after the arrival and itinerary cards, before the tiles; keeps the confirmation for the page |
+| service | `server/src/plugins/guest-app/apps/guest/src/services/api.js`, `i18n/fr.json`, `i18n/en.json`, `styles.css` | T | `bookBabyBed`, the stepper's label, the card's style |
 
 Renders only: the ceiling, the total and the wording come from the server.
 
@@ -118,8 +119,8 @@ Renders only: the ceiling, the total and the wording come from the server.
 
 | Method | Path | Auth | Body | Response |
 |---|---|---|---|---|
-| GET | `/public/v1/guest/me` | stay session | — | adds `babyBedOffer: { max, unitPrice, unitPriceLabel, free, text, totals: [{ count, label }] } \| null` |
-| POST | `/public/v1/guest/baby-bed` | stay session | `{ count }` | 200 `{ booked: count, babyBeds, confirmation, babyBedOffer }` · 409 `{ code: 'COTS_UNAVAILABLE', left, message }` · 409 `{ code: 'OFFER_CLOSED' }` · 400 bad count |
+| GET | `/public/v1/guest/me` | stay session | — | adds `babyBedOffer: { eyebrow, text, max, unitPrice, unitPriceLabel, free, totals: [{ count, label }] }` (absent when none) |
+| POST | `/public/v1/guest/baby-bed` | stay session | `{ count }` | 200 `{ booked: count, babyBeds, confirmation, babyBedOffer }` (the offer as it stands after, or null) · 409 `{ error: { code: 'COTS_UNAVAILABLE', message, details: { left } } }` · 409 `OFFER_CLOSED` · 400 `INVALID_INPUT` (bad count, any other field) |
 
 ## 5. Data model
 
@@ -134,12 +135,13 @@ first (the app is a phone app); on `md+` the card keeps the column's width.
 ## 7. Test plan
 
 Server (`node --test`, one file per subject):
-- `guest-app-baby-bed-offer.unit.test.js` — rule 2 each condition, rule 3 price / « Offert », rule 4 ceiling, English.
-- `guest-app-baby-bed-book.unit.test.js` — rule 5 write + history + reprice on a real core; rule 7 refusals
-  (stock taken meanwhile, fewer left, arrival passed, babies lowered); demo writes nothing.
-- The three intake suites: the patch carries no `babyBeds`; a re-apply keeps existing cots.
+- `server/src/plugins/guest-app/tests/guest-app-baby-bed-offer.unit.test.js` (8) — rule 2 each condition and the real `/me`, rule 3 price / « Offert » / Booking, rule 4 ceiling, rules 6-7 wording, English.
+- `server/src/plugins/guest-app/tests/guest-app-baby-bed-book.unit.test.js` (9) — rule 5 write + supplement line + price + history + no push on a real core; rule 6 second cot and confirmation (French, English, « offert »); rule 4 several cots; rule 7 refusals
+  (more than free, stock taken meanwhile, babies lowered, bad count) with nothing written.
+- `server/src/tests/platform-intake-keeps-cots.unit.test.js` (2) — a patch without `babyBeds` keeps the fiche's cots.
+- The three intake suites (airbnb 1, gites-de-france 1, booking 1 assertions amended): the patch carries no `babyBeds`.
 
-Guest app (Vitest): `BabyBedOfferCard.render.test.jsx` — no stepper at 1, stepper bounded, refusal in place, confirmation.
+Guest app (Vitest): `server/src/plugins/guest-app/apps/guest/src/__tests__/BabyBedOfferCard.render.test.jsx` (7) — no stepper at 1, stepper bounded, refusal in place, no button at 0 left, closed offer reloads, confirmation, nothing.
 
 Manual: on a phone, a stay with 2 babies and 2 free cots: book 1, see the offer stay at 1, book it, gone; the
 fiche shows 2 cots and the supplement; a stay with no free cot shows nothing.

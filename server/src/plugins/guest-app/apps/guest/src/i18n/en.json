@@ -390,5 +390,6 @@
  "signal.title": "Let the team know you have arrived?",
  "signal.text": "The team gets a notification on their phone.",
  "signal.confirm": "Confirm",
+ "babyBed.count": "Number of baby cots",
  "signal.cancel": "Cancel"
 }

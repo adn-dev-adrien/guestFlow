@@ -1,0 +1,1 @@
+- La saisie n'ajoute plus de lit bébé : il est réservé par le client dans l'application séjour (les bébés restent renseignés, un lit déjà posé est conservé).

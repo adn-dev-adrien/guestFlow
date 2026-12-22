@@ -80,7 +80,6 @@ function createIntakeService(deps) {
         babies: booking.babies,
         singleBeds: beds.singleBeds,
         doubleBeds: beds.doubleBeds,
-        babyBeds: booking.babies,
         ...(booking.arrivalTime ? { checkInTime: booking.arrivalTime } : {}),
         platformGrossAmount: booking.subtotal,
         platformOptionsAmount: 0,
