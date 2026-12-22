@@ -59,8 +59,11 @@ free for the dates.
    that ceiling exceeds 1. The button carries the server total for the chosen count: « RÉSERVER · 10,00 € » /
    « RÉSERVER · OFFERT ».
 5. **Booking.** `POST` re-checks every rule 2 condition and the free cots **at write time**, then adds the
-   count to the fiche's `babyBeds` through the fiche's ordinary save path (reprice, held-stock check, « Lit
-   bébé » line exactly as when the operator enters it). History line « Lit bébé réservé dans l'application
+   count to the fiche's `babyBeds` through the fiche's save on the **sale path** (the stay restated at today's
+   engine, the write carrying only the difference onto the stored figures — `extraSale` rule 30, so a stay whose
+   stored prices differ from today's tariff keeps them and only the « Lit bébé » line is added; held-stock check
+   as when the operator enters it). The unit price shown and the amount confirmed are that line's, the confirmation
+   being built from what was written. History line « Lit bébé réservé dans l'application
    séjour » (from → to). No push, no mail to the staff (owner decision, 2026-12-22): the fiche, the planning
    and the linen read the count as they do today.
 6. **After.** The card gives way to a confirmation stating the amount once (owner decision, 2026-12-22):
@@ -83,8 +86,15 @@ free for the dates.
    (_amended at implementation, 2026-12-22: simulating a booking would have needed a baby on every demo stay_).
 
 **Edge cases:**
-- Composed stay (several lodgings): the cot stock and the supplement are read on the composed fiche, as the
-  fiche does; one offer per stay.
+- Composed stay (several lodgings): **no offer** (owner's representative, 2026-12-22) — the save re-derives the
+  stay's cots from its composition lines, so a count sent by the app would be ignored; the facts answer 0 free
+  cots, a `POST` is refused `OFFER_CLOSED`. For every stay, after the write the stored `babyBeds` is re-read: if it
+  is not « before + count » the write is rolled back and refused `OFFER_CLOSED`, never reported as booked.
+- Known limit: a stay that already holds cots whose line sits in the balance keeps that placement when the app adds
+  more (one engine line per option).
+- Load: `/me` reads the cheap facts first and runs the dry-run price only once the offer holds (babies > cots, not
+  started, the lodging sells cots, a cot free, not composed); an unexpected error of that preview is logged and
+  answers no offer, never a failing `/me`.
 - Operator lowers `babies` after the offer was shown → the `POST` refuses (rule 7, closes silently).
 - A stay booked with 0 babies → never an offer, even if cots are free.
 
@@ -104,7 +114,7 @@ free for the dates.
 | plugin | `server/src/plugins/guest-app/controllers/sessionController.js` | T | `/me` carries `babyBedOffer` |
 | plugin | `server/src/plugins/guest-app/routes/public.js` | T | `POST /public/v1/guest/baby-bed` behind the stay session |
 | SDK | `server/src/plugins/sdk/coreServices.js` | T | `reservations.babyBedFacts(reservationId)` (read: babies, cots, cots free, sells cots, what one more cot bills) and `reservations.addBabyBeds(reservationId, count, historyLabel)` through the fiche's save path (refusal returned, not thrown) |
-| domain | `server/src/domains/reservations/utils/babyBedOffer.js` | C | The two services: the facts (the unit price is a dry run of the fiche's save) and the write (stock re-judged, `performUpdate`, history line) |
+| domain | `server/src/domains/reservations/utils/babyBedOffer.js` | C | The two services: the facts (the unit price is a dry run of the sale path, stored prices kept) and the write (stock re-judged, `performUpdate`, history line) |
 | domain | `server/src/domains/reservations/models/reservationsAvailabilityModel.js` | — | Reused as is (`getBabyBedAvailability`) |
 
 Plugins write core data through SDK services only: no SQL in the guest-app plugin. `versions.d/` fragments for
@@ -144,6 +154,8 @@ Server (`node --test`, one file per subject):
 - `server/src/plugins/guest-app/tests/guest-app-baby-bed-book.unit.test.js` (9) — rule 5 write + supplement line + price + history + no push on a real core; rule 6 second cot and confirmation (French, English, « offert »); rule 4 several cots; rule 7 refusals
   (more than free, stock taken meanwhile, babies lowered, bad count) with nothing written.
 - `server/src/plugins/guest-app/tests/guest-app-baby-bed-complement.unit.test.js` (4) — rule 6bis on a real core: an Airbnb and a direct stay, 2 cots → one « Lit bébé » line of 10 € in the arrival complement, balance unchanged; Booking adds nothing; a stay already holding cots keeps its line's routing.
+- `server/src/plugins/guest-app/tests/guest-app-baby-bed-keeps-pricing.unit.test.js` (1) — a stay stored at a figure today's engine no longer reproduces: the announced unit price is the cot line's, booking 2 cots adds exactly 10 € and leaves the rest of the stay untouched, the confirmation equals the written amount.
+- `server/src/plugins/guest-app/tests/guest-app-baby-bed-composed.unit.test.js` (3) — a composed stay gets no offer and a `POST` is refused `OFFER_CLOSED`, nothing written; a save that does not store the cots asked rolls back; a failing preview leaves `/me` answering without an offer.
 - `server/src/tests/platform-intake-keeps-cots.unit.test.js` (2) — a patch without `babyBeds` keeps the fiche's cots.
 - The three intake suites (airbnb 1, gites-de-france 1, booking 1 assertions amended): the patch carries no `babyBeds`.
 
