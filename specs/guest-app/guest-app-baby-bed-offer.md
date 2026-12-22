@@ -67,7 +67,12 @@ free for the dates.
    « Lit bébé réservé · 5,00 € ajoutés à votre note » / « 2 lits bébé réservés · 10,00 € ajoutés à votre note »,
    « Lit bébé réservé · offert » when free; English « Baby cot booked · €5.00 added to your bill »; for the rest
    of the session's page; on the next load the offer is gone unless rule 2 still holds (e.g. 2 babies, 1 cot
-   booked, still a free cot). The amount is a line of the fiche's price like any other. _(The first draft said the home's « complément » notice would carry it: the plain save raises the stay's total, not the arrival complement, so the notice does not — the confirmation is where the guest reads the amount.)_
+   booked, still a free cot).
+6bis. **Where the money goes** (owner decision, 2026-12-22): the cots booked in the app are **collected at arrival**, in
+   the arrival complement, on every stay (platform or direct) — as « Ajouter au complément »
+   (`specs/payments/complement-payment-request.md` rules 7-8) would route them. Never to the balance: on a platform stay
+   nobody would ask the guest for it. The home's « complément » notice (`specs/sas/arrival-sas-rework.md` rules 12-13)
+   and the arrival SAS then show the line « Lit bébé ». A Booking stay (cot free) adds nothing.
 7. **Refusals**, said in place of the button, the card staying:
    - no cot left any more (taken meanwhile) → « Plus aucun lit bébé n'est disponible pour vos dates. », the
      offer closes;
