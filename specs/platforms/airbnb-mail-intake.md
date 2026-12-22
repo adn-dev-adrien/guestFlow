@@ -539,6 +539,7 @@ horizontal scroll at 390 px. No page added, so no new `PageActionBar`.
   green banner with « Voir sur Airbnb » (desktop and 390 px, no horizontal scroll); settings card at
   390 px; a Booking banner (22324) unchanged; plugin deactivated → `404 PLUGIN_INACTIVE`; `/mailbox`
   answers `imap.gmail.com` for both plugins.
+- [x] 2026-12-22 rule 38: `server/src/tests/mail-sender-issue.unit.test.js` (7: `signers`, each row of the table worded, legacy NULL, `from` fallback, stored by a pass, boot migration idempotent), client `IntakeBanner.sender-issue.test.jsx` (1); `airbnb-intake/tests/sender-verification.unit.test.js` dashboard line updated, client `IntakeBanner.sender-verification` back to 1 test (the title case moved to `sender-issue`).
 
 ## 8. Out of scope
 

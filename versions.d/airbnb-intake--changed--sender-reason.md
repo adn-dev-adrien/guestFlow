@@ -1,0 +1,1 @@
+- Un mail dont l’expéditeur n’est pas reconnu dit pourquoi : adresse et domaine de signature.

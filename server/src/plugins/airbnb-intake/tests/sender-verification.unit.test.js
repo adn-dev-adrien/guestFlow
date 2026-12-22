@@ -91,9 +91,9 @@ test('rule 22 (amended by rule 26): a forged mail that does not parse is kept as
 });
 
 test('rule 22: an unverified proposal reaches the dashboard, a verified one does not', async () => {
-  const forged = setup([mail({ authenticated: false })]);
+  const forged = setup([mail({ authenticated: false, authReason: 'no-dkim-result', from: 'automated@airbnb.com' })]);
   await forged.service.runPass();
-  assert.deepEqual(forged.service.attention().map((i) => [i.text, i.reservationId]), [['Expéditeur non vérifié', PLACEHOLDER.id]]);
+  assert.deepEqual(forged.service.attention().map((i) => [i.text, i.reservationId]), [['sans signature (adresse automated@airbnb.com non prouvée)', PLACEHOLDER.id]]);
   const edited = setup([mail({ authenticated: true })]);
   edited.intakes.insert({ messageId: 'x', receivedAt: SENT_AT, status: 'proposed', senderVerified: true });
   assert.deepEqual(edited.service.attention(), []);

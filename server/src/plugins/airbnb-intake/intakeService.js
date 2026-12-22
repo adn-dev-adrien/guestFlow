@@ -163,6 +163,11 @@ function createIntakeService(deps) {
     skipReason: () => (settings.listings().length === 0 ? 'Aucun logement relié à une annonce Airbnb' : null),
   });
 
+  // Rule 38 (specs/platforms/airbnb-mail-intake.md) — why the sender was not recognised; null for a verified mail.
+  const issueOf = (intake, withReference) => (intake.senderVerified ? null : sdk.mailIntake.senderIssue(intake.senderCheck, {
+    senderAddress: settings.sender(), reference: withReference ? `la réservation ${intake.confirmationCode} sur Airbnb` : '',
+  }));
+
   // What the fiche's banner renders (rule 14) — ready to display.
   function blockFor(reservationId) {
     const intake = intakes.latestForReservation(reservationId);
@@ -175,6 +180,7 @@ function createIntakeService(deps) {
       receivedLabel: frDate(intake.receivedAt),
       code: intake.confirmationCode,
       senderUnverified: !intake.senderVerified,
+      senderIssue: issueOf(intake, true),
       airbnbUrl: intake.senderVerified ? booking.reservationUrl || null : null,
       taxLeftEmpty: intake.status === 'applied' && booking.code ? (() => {
         const r = getReservation(reservationId) || {};
@@ -188,7 +194,7 @@ function createIntakeService(deps) {
     return intakes.listAttention(now().toISOString()).map((intake) => {
       const booking = intake.parsed || {};
       let text = intake.error;
-      if (intake.status === 'proposed') text = 'Expéditeur non vérifié';
+      if (intake.status === 'proposed') text = (issueOf(intake) || { line: 'Expéditeur non vérifié' }).line;
       if (intake.status === 'pending') {
         text = propertyIdsForListing(booking.listingId).length === 0
           ? `Annonce inconnue : ${booking.listingTitle || 'sans titre'} (${booking.listingId})`

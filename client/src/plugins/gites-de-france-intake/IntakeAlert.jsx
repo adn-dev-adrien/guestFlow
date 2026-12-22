@@ -31,7 +31,7 @@ export default function IntakeAlert({ attention }) {
           <ReservationLinkLine key={item.id} reservationId={item.reservationId} disabled={!item.reservationId}>
             <Typography variant="body2">
               {item.dossierNumber ? `Dossier ${item.dossierNumber}` : 'E-mail'} du {displayDate(item.receivedAt.slice(0, 10))} —{' '}
-              {item.error || STATUS_TEXT[item.status]}
+              {item.senderLine || item.error || STATUS_TEXT[item.status]}
             </Typography>
           </ReservationLinkLine>
         ))}
