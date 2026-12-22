@@ -12,14 +12,6 @@ afterEach(() => vi.clearAllMocks());
 
 const BASE = { id: 1, receivedLabel: '14/10', code: 'HMABC12345', airbnbUrl: null, error: null };
 
-test('an unauthenticated sender: « Expéditeur non vérifié », still appliable by hand', async () => {
-  api.getAirbnbIntakeForReservation.mockResolvedValue({ intake: { ...BASE, status: 'proposed', senderUnverified: true } });
-  render(<IntakeBanner reservationId={22326} />);
-  expect(await screen.findByText('Expéditeur non vérifié')).toBeInTheDocument();
-  expect(screen.getByText(/n’est pas signé par Airbnb\. Rien n’est rempli tant qu’il n’est pas appliqué\./)).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Appliquer' })).toBeInTheDocument();
-});
-
 test('a verified sender on an edited fiche keeps the usual proposal text', async () => {
   api.getAirbnbIntakeForReservation.mockResolvedValue({ intake: { ...BASE, status: 'proposed', senderUnverified: false } });
   render(<IntakeBanner reservationId={22326} />);

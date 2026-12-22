@@ -11,7 +11,7 @@ const ar = (value) => `Authentication-Results: ${value}\r\n`;
 const OPTS = { domains: 'gdf07.com', trustedAuthservId: 'mx.example' };
 
 test('a valid DKIM pass for the sender domain, in the trusted server header, is accepted', () => {
-  assert.deepEqual(verifyDkim(ar('mx.example; dkim=pass header.i=@gdf07.com header.s=k1 header.b=abc; spf=pass smtp.mailfrom=gdf07.com'), OPTS), { ok: true, reason: 'dkim-pass' });
+  assert.deepEqual(verifyDkim(ar('mx.example; dkim=pass header.i=@gdf07.com header.s=k1 header.b=abc; spf=pass smtp.mailfrom=gdf07.com'), OPTS), { ok: true, reason: 'dkim-pass', signers: ['gdf07.com'] });
   assert.equal(verifyDkim(ar('mx.example; dkim=pass header.d=GDF07.com'), OPTS).ok, true);
   assert.equal(verifyDkim(ar('mx.example; dkim=pass (good signature) header.d=gdf07.com'), OPTS).ok, true);
   assert.equal(verifyDkim(ar('mx.example; dkim=pass d=gdf07.com'), OPTS).ok, false, 'the non-standard `d` alias is not a signing domain');
@@ -21,7 +21,7 @@ test('a valid DKIM pass for the sender domain, in the trusted server header, is 
 
 test('with no trusted server name nothing is authenticated', () => {
   const header = ar('mx.example; dkim=pass header.d=gdf07.com');
-  assert.deepEqual(verifyDkim(header, { domains: 'gdf07.com' }), { ok: false, reason: 'no-trusted-authserv-id' });
+  assert.deepEqual(verifyDkim(header, { domains: 'gdf07.com' }), { ok: false, reason: 'no-trusted-authserv-id', signers: [] });
   assert.equal(verifyDkim(header, { domains: 'gdf07.com', trustedAuthservId: '' }).ok, false);
 });
 
@@ -35,8 +35,8 @@ test('a provider\'s own server name is known; an unknown provider has none', () 
 });
 
 test('a missing Authentication-Results header is not authenticated', () => {
-  assert.deepEqual(verifyDkim('', OPTS), { ok: false, reason: 'no-authentication-results' });
-  assert.deepEqual(verifyDkim(undefined, OPTS), { ok: false, reason: 'no-authentication-results' });
+  assert.deepEqual(verifyDkim('', OPTS), { ok: false, reason: 'no-authentication-results', signers: [] });
+  assert.deepEqual(verifyDkim(undefined, OPTS), { ok: false, reason: 'no-authentication-results', signers: [] });
   assert.equal(verifyDkim('Subject: hi\r\n', OPTS).ok, false);
 });
 
@@ -48,7 +48,7 @@ test('dkim=fail, none, neutral or a missing dkim result are refused', () => {
 });
 
 test('a DKIM pass for another domain is refused (the attacker signs with his own)', () => {
-  assert.deepEqual(verifyDkim(ar('mx.example; dkim=pass header.d=attacker.tld; spf=pass'), OPTS), { ok: false, reason: 'dkim-domain-mismatch' });
+  assert.deepEqual(verifyDkim(ar('mx.example; dkim=pass header.d=attacker.tld; spf=pass'), OPTS), { ok: false, reason: 'dkim-domain-mismatch', signers: ['attacker.tld'] });
   assert.equal(verifyDkim(ar('mx.example; dkim=pass header.i=@gdf07.com.attacker.tld'), OPTS).ok, false);
   assert.equal(verifyDkim(ar('mx.example; dkim=pass header.d=notgdf07.com'), OPTS).ok, false);
 });
@@ -166,7 +166,7 @@ test('the reader honours the configured signing domains and trusted server name,
 // `smtp.*` one count: an unquoted echo of the envelope cannot add a verdict.
 test('rule 29: a dkim=pass written after the first smtp.* result is not counted', () => {
   const echoed = ar('mx.example; spf=pass smtp.mailfrom=a@evil.test; dkim=pass header.d=gdf07.com');
-  assert.deepEqual(verifyDkim(echoed, OPTS), { ok: false, reason: 'no-dkim-result' });
+  assert.deepEqual(verifyDkim(echoed, OPTS), { ok: false, reason: 'no-dkim-result', signers: [] });
   const honest = ar('mx.example; dkim=pass header.d=gdf07.com; spf=pass smtp.mailfrom=a@evil.test');
   assert.equal(verifyDkim(honest, OPTS).ok, true);
 });
@@ -179,7 +179,7 @@ test('rule 29: a header written under another server name is never trusted', () 
 // specs/platforms/airbnb-mail-intake.md rule 29 (review of PR 859) — a bare value inside a result is an unquoted echo.
 test('rule 29: a header with a bare token in a result is not believed, and the genuine layouts still pass', () => {
   const echoed = ar('mx.example; dkim=pass header.d=gdf07.com x@evil.test; spf=pass smtp.mailfrom=a@b.c');
-  assert.deepEqual(verifyDkim(echoed, OPTS), { ok: false, reason: 'malformed-authentication-results' });
+  assert.deepEqual(verifyDkim(echoed, OPTS), { ok: false, reason: 'malformed-authentication-results', signers: [] });
   const gmail = ar('mx.example; dkim=pass header.i=@gdf07.com header.s=s1 header.b=abc; spf=pass (domain of x@gdf07.com designates 1.2.3.4) smtp.mailfrom=x@gdf07.com; dmarc=pass (p=REJECT) header.from=gdf07.com');
   assert.equal(verifyDkim(gmail, OPTS).ok, true);
   assert.equal(verifyDkim(ar('mx.example; none'), OPTS).reason, 'no-dkim-result');

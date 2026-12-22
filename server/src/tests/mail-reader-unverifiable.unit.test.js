@@ -130,7 +130,7 @@ const BIG_GMAIL = `Authentication-Results: mx.google.com;\r\n       ${bogus};\r\
 
 test('rule 32: the server\'s own header decides — an oversized one is refused, never skipped for a forged one below it', () => {
   assert.ok(BIG_GMAIL.length > 4096);
-  assert.deepEqual(verifyDkim(BIG_GMAIL + FORGED_BELOW, G), { ok: false, reason: 'oversized-authentication-results' });
+  assert.deepEqual(verifyDkim(BIG_GMAIL + FORGED_BELOW, G), { ok: false, reason: 'oversized-authentication-results', signers: [] });
   assert.equal(verifyDkim(`Authentication-Results: mx.google.com; dkim=none header.from=gdf07.com\r\n${FORGED_BELOW}`, G).ok, false);
 });
 
@@ -139,8 +139,8 @@ test('rule 32: a forged header ABOVE a short trusted one is still the first trus
 });
 
 test('rule 32: a longer authserv-id is not the trusted one, a comment before the id fails closed, folding and tabs still verify', () => {
-  assert.deepEqual(verifyDkim('Authentication-Results: mx.google.com.evil.test; dkim=pass header.d=gdf07.com\r\n', G), { ok: false, reason: 'untrusted-authserv-id' });
-  assert.deepEqual(verifyDkim('Authentication-Results: (x) mx.google.com; dkim=pass header.d=gdf07.com\r\n', G), { ok: false, reason: 'untrusted-authserv-id' });
+  assert.deepEqual(verifyDkim('Authentication-Results: mx.google.com.evil.test; dkim=pass header.d=gdf07.com\r\n', G), { ok: false, reason: 'untrusted-authserv-id', signers: [] });
+  assert.deepEqual(verifyDkim('Authentication-Results: (x) mx.google.com; dkim=pass header.d=gdf07.com\r\n', G), { ok: false, reason: 'untrusted-authserv-id', signers: [] });
   const gmail = 'Authentication-Results: mx.google.com;\r\n       dkim=pass header.i=@gdf07.com header.s=sel1;\r\n       spf=pass smtp.mailfrom=resa@gdf07.com\r\n';
   assert.equal(verifyDkim(gmail, G).ok, true);
   assert.equal(verifyDkim(gmail.replace(/\r\n {7}/g, '\r\n\t'), G).ok, true);

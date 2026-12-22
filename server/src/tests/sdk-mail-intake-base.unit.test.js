@@ -17,12 +17,12 @@ function modelOf(waitingStatuses) {
 
 const row = (n, extra = {}) => ({ messageId: `m${n}`, receivedAt: `2026-12-0${n}T10:00:00.000Z`, ref: `R${n}`, parsed: { n }, status: 'pending', ...extra });
 
-test('rule 1: the three migrations carry the historical names and create the table, the index and the columns', () => {
+test('rule 1: the four migrations carry the historical names and create the table, the index and the columns', () => {
   const t = table();
-  assert.deepEqual(t.migrations.map((m) => m.name), ['intakes_table_v1', 'intakes_sender_verified_v2', 'intakes_parser_version_v3']);
+  assert.deepEqual(t.migrations.map((m) => m.name), ['intakes_table_v1', 'intakes_sender_verified_v2', 'intakes_parser_version_v3', 'intakes_sender_check_v4']);
   const { db } = modelOf();
   const cols = db.prepare('PRAGMA table_info(fake_intakes)').all().map((c) => c.name);
-  assert.ok(['ref', 'senderVerified', 'parserVersion'].every((c) => cols.includes(c)));
+  assert.ok(['ref', 'senderVerified', 'parserVersion', 'senderCheck'].every((c) => cols.includes(c)));
   assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'idx_fake_intakes_reservation'").get());
 });
 

@@ -29,6 +29,7 @@ function intakesTable({ table, refColumn, waitingStatuses = [] }) {
     appliedAt     TEXT,
     dismissedAt   TEXT,
     senderVerified INTEGER NOT NULL DEFAULT 0,
+    senderCheck   TEXT,
     parserVersion TEXT,
     createdAt     TEXT DEFAULT CURRENT_TIMESTAMP
   );
@@ -52,7 +53,14 @@ function intakesTable({ table, refColumn, waitingStatuses = [] }) {
     if (!hasColumn(db, 'parserVersion')) db.exec(`ALTER TABLE ${table} ADD COLUMN parserVersion TEXT`);
   }
 
-  const hydrate = (row) => (row ? { ...row, parsed: row.parsed ? JSON.parse(row.parsed) : null, senderVerified: Number(row.senderVerified) !== 0 } : null);
+  // Why the sender was not recognised (specs/platforms/airbnb-mail-intake.md rule 38); rows read before it keep NULL.
+  function addSenderCheckColumn(db) {
+    if (!hasColumn(db, 'senderCheck')) db.exec(`ALTER TABLE ${table} ADD COLUMN senderCheck TEXT`);
+  }
+
+  const hydrate = (row) => (row ? {
+    ...row, parsed: row.parsed ? JSON.parse(row.parsed) : null, senderVerified: Number(row.senderVerified) !== 0, senderCheck: row.senderCheck ? JSON.parse(row.senderCheck) : null,
+  } : null);
 
   function buildModel(db) {
     return {
@@ -69,9 +77,9 @@ function intakesTable({ table, refColumn, waitingStatuses = [] }) {
         return true;
       },
       insert(row) {
-        const { messageId, receivedAt, parsed = null, status, error = null, senderVerified = true, parserVersion = null } = row;
-        const r = db.prepare(`INSERT INTO ${table} (messageId, receivedAt, ${refColumn}, parsed, status, error, senderVerified, parserVersion)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(messageId) DO NOTHING`).run(messageId, receivedAt, row[refColumn] ?? null, parsed ? JSON.stringify(parsed) : null, status, error, senderVerified ? 1 : 0, parserVersion);
+        const { messageId, receivedAt, parsed = null, status, error = null, senderVerified = true, senderCheck = null, parserVersion = null } = row;
+        const r = db.prepare(`INSERT INTO ${table} (messageId, receivedAt, ${refColumn}, parsed, status, error, senderVerified, senderCheck, parserVersion)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(messageId) DO NOTHING`).run(messageId, receivedAt, row[refColumn] ?? null, parsed ? JSON.stringify(parsed) : null, status, error, senderVerified ? 1 : 0, senderVerified || !senderCheck ? null : JSON.stringify(senderCheck), parserVersion);
         return r.changes ? Number(r.lastInsertRowid) : null;
       },
       get(id) {
@@ -126,10 +134,12 @@ function intakesTable({ table, refColumn, waitingStatuses = [] }) {
       { name: 'intakes_table_v1', up: (db) => db.exec(sql) },
       { name: 'intakes_sender_verified_v2', up: addSenderVerifiedColumn },
       { name: 'intakes_parser_version_v3', up: addParserVersionColumn },
+      { name: 'intakes_sender_check_v4', up: addSenderCheckColumn },
     ],
     buildModel,
     addSenderVerifiedColumn,
     addParserVersionColumn,
+    addSenderCheckColumn,
   };
 }
 
@@ -150,7 +160,8 @@ async function readPass({ intakes, settings, readMails, parserVersion = null, no
   // `ignored`), and a pass reads at most MAX_MAILS_PER_PASS of them, newest first.
   const take = (mail) => {
     const senderVerified = mail.authenticated === true;
-    const row = { messageId: mail.messageId, receivedAt: mail.receivedAt, senderVerified };
+    const senderCheck = senderVerified ? null : { reason: mail.authReason || null, from: mail.from || '', expected: mail.authExpected || [], signers: mail.authSigners || [] };
+    const row = { messageId: mail.messageId, receivedAt: mail.receivedAt, senderVerified, senderCheck };
     // A pass counts the rows it really wrote: a mail another pass stored first is not read twice.
     const add = (extra, counts = true) => { if (intakes.insert({ ...row, ...extra }) !== null && counts) read += 1; };
     const remember = (error) => add({ status: 'ignored', error, parserVersion }, false);
@@ -296,6 +307,35 @@ function mount(ctx, { table, path, attention, bootDelayMs, dataLabel, createServ
   return { intakes, mailboxConfig, service, runPass };
 }
 
+const joinOr = (list) => list.join(' ou ');
+
+// Rule 38 — why a mail's sender was not recognised, worded for the operator: `{ title, text, line }`. `check` is the stored
+// `senderCheck` (null on a row read before it existed). `reference` (« la réservation X sur Airbnb ») adds the closing
+// sentence of the banner; `senderAddress` is the legacy and `from` fallback.
+function senderIssue(check, { senderAddress = '', reference = '' } = {}) {
+  const from = (check && check.from) || senderAddress;
+  const expected = joinOr((check && check.expected) || []);
+  const signer = ((check && check.signers) || [])[0] || '';
+  const close = reference ? ` Rien n’est rempli : vérifier ${reference}, puis appliquer.` : '';
+  const issue = (title, text, line) => ({ title, text: `${text}${close}`, line });
+  if (!check) return issue('Expéditeur non vérifié', `Ce mail a été relevé avant que GuestFlow n’enregistre la cause : rien ne prouve qu’il vient de ${senderAddress}.`, 'expéditeur non vérifié (cause non enregistrée)');
+  // A pass from an unnamed signer (no header.d nor header.i) has nothing to show: it reads as an unreadable header.
+  switch (check.reason === 'dkim-domain-mismatch' && !signer ? 'unnamed-signer' : check.reason) {
+    case 'dkim-domain-mismatch':
+      return issue(`Expéditeur non reconnu : signé par ${signer}`, `Le mail dit venir de ${from}, mais il est signé par ${signer} et non par ${expected}.`, `signé par ${signer} au lieu de ${expected}`);
+    case 'no-dkim-result':
+    case 'no-authentication-results':
+      return issue('Expéditeur non prouvé : mail sans signature', `Le mail dit venir de ${from}, mais il ne porte aucune signature : n’importe qui peut écrire cette adresse.`, `sans signature (adresse ${from} non prouvée)`);
+    case 'dkim-not-pass':
+      return issue('Signature invalide', `Le mail dit venir de ${from}, mais sa signature ne correspond pas à son contenu : il a pu être modifié ou imité.`, `signature de ${expected} invalide`);
+    case 'no-trusted-authserv-id':
+    case 'untrusted-authserv-id':
+      return issue('Vérification impossible : serveur de réception inconnu', `La boîte de réception n’est pas chez un fournisseur connu : GuestFlow ne sait pas quel en-tête croire pour vérifier ${from}. Le réglage « Serveur de réception » du plugin est à remplir.`, 'serveur de réception inconnu (réglage à remplir)');
+    default:
+      return issue('Vérification impossible : en-tête illisible', `L’en-tête qui dit qui a envoyé le mail est mal formé : impossible de prouver qu’il vient de ${from}.`, 'en-tête d’authentification illisible');
+  }
+}
+
 const plural = (n) => `${n} ${n > 1 ? 'mails' : 'mail'}`;
 
 // The mails to check, as a subject of the home: a pass that hit the mail cap leaves `unread` mails behind, and the line says so.
@@ -309,4 +349,4 @@ function summarizeMails(platformLabel) {
   };
 }
 
-module.exports = { intakesTable, readPass, mount, summarizeMails };
+module.exports = { intakesTable, readPass, mount, summarizeMails, senderIssue };

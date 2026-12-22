@@ -219,6 +219,11 @@ function createIntakeService(deps) {
     skipReason: () => (Object.values(settings.giteNumbers()).every((g) => !String(g || '').trim()) ? 'Aucun logement relié à un numéro de gîte' : null),
   });
 
+  // Rule 37 (specs/platforms/gites-de-france-mail-intake.md) — why the sender was not recognised; null for a verified mail.
+  const issueOf = (intake, withReference) => (intake.senderVerified ? null : sdk.mailIntake.senderIssue(intake.senderCheck, {
+    senderAddress: settings.sender(), reference: withReference ? `le dossier ${intake.dossierNumber} sur Gîtes de France` : '',
+  }));
+
   // What the fiche's banner renders (rule 12) — ready to display, nothing to compute client-side.
   function blockFor(reservationId) {
     const intake = intakes.latestForReservation(reservationId);
@@ -236,6 +241,7 @@ function createIntakeService(deps) {
       receivedLabel: `${frDate(intake.receivedAt)} à ${new Date(intake.receivedAt).toTimeString().slice(0, 5)}`,
       dossierNumber: intake.dossierNumber,
       senderUnverified: !intake.senderVerified,
+      senderIssue: issueOf(intake, true),
       reason: intake.status === 'proposed' ? intake.error : null,
       netRent: booking.netRent,
       rentCandidates: rents.map((rent) => ({ rent, commission: core.platformCommission({ basis: 'rentOnly', rent, netRent: booking.netRent }) })),
@@ -259,7 +265,7 @@ function createIntakeService(deps) {
     return apply(intake, m.reservation, { rent });
   }
 
-  return { runPass, blockFor, applyFromBanner, dismiss: (id) => intakes.dismiss(id), attention: () => intakes.listAttention(now().toISOString()), isGitesDeFrance };
+  return { runPass, blockFor, applyFromBanner, dismiss: (id) => intakes.dismiss(id), attention: () => intakes.listAttention(now().toISOString()).map((intake) => ({ ...intake, senderLine: intake.status === 'proposed' && issueOf(intake) ? issueOf(intake).line : null })), isGitesDeFrance };
 }
 
 module.exports = { createIntakeService };

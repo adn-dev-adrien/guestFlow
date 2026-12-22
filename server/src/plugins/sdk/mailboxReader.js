@@ -1,6 +1,6 @@
 /**
  * Reads the mails of one sender from an IMAP mailbox, for the intake plugins
- * (specs/gites-de-france-mail-intake.md rule 1, specs/airbnb-mail-intake.md rule 4). Read-only: the
+ * (specs/platforms/gites-de-france-mail-intake.md rule 1, specs/platforms/airbnb-mail-intake.md rule 4). Read-only: the
  * mailbox is opened with `readOnly`, nothing is flagged, moved or deleted — the operator's mail client
  * still sees every message as it was.
  *
@@ -19,7 +19,7 @@
  * substring match over the display name too). `authenticated` is true only when the receiving server's
  * `Authentication-Results` reports `dkim=pass` for the sender's domain (or `allowedDomains`); an
  * unauthenticated mail is still returned, flagged, for the caller to propose and never auto-apply
- * (specs/airbnb-mail-intake.md rule 22). `trustedAuthservId` names the mailbox server whose header counts
+ * (specs/platforms/airbnb-mail-intake.md rule 22). `trustedAuthservId` names the mailbox server whose header counts
  * (default: the provider's own name when the SMTP host is known, e.g. Gmail; otherwise nothing is
  * authenticated).
  *
@@ -28,9 +28,9 @@
  */
 
 const { ImapFlow } = require('imapflow');
-const { addressMatches, verifyDkim, defaultAuthservId, domainOf, toList } = require('./mailAuthentication');
+const { addressMatches, verifyDkim, defaultAuthservId, domainOf, toList, domainList } = require('./mailAuthentication');
 
-// Rendered the way a browser shows the HTML (specs/gites-de-france-mail-intake.md rule 27): whitespace of the
+// Rendered the way a browser shows the HTML (specs/platforms/gites-de-france-mail-intake.md rule 27): whitespace of the
 // source is one space inside a text run, and only block-level tags (tr, td, br, p, div, li…) start a new line, so a
 // label and its value split over source lines, or every cell in one row, read the same. Linear in the size of the
 // mail: tags are cut with indexOf, never with a pattern that backtracks across `>` (airbnb-mail-intake rule 26).
@@ -109,7 +109,7 @@ async function readPart(client, uid, part, maxBytes = MAX_PART_BYTES) {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-// The password never travels in clear (specs/airbnb-mail-intake.md rule 23): implicit TLS on 993, and on
+// The password never travels in clear (specs/platforms/airbnb-mail-intake.md rule 23): implicit TLS on 993, and on
 // any other port the connection must upgrade with STARTTLS or it is refused.
 function connectionOptions({ host, port = 993, user, password }) {
   const implicit = Number(port) === 993;
@@ -171,7 +171,7 @@ function capUnverified(mails, limit, verifiable) {
 }
 
 // imapflow emits 'error' once connected and an EventEmitter throws without a listener, which would reach
-// uncaughtException; the call under way rejects on its own (specs/airbnb-mail-intake.md rule 36).
+// uncaughtException; the call under way rejects on its own (specs/platforms/airbnb-mail-intake.md rule 36).
 function listenForSocketErrors(client, log) {
   client.on('error', (err) => { log(`mail intake: ${err.code || ''} ${err.message}`); });
 }
@@ -217,9 +217,10 @@ async function readMailsFrom({
         const messageId = capHeader((msg.envelope && msg.envelope.messageId) || `uid:${msg.uid}`);
         if (seen(messageId)) continue; // eslint-disable-line no-continue
         const auth = verifyDkim(msg.headers, { domains, trustedAuthservId: trusted });
+        const from = String(msg.envelope.from[0].address).toLowerCase(); // addressMatches guarantees it
         const plainPart = findPart(msg.bodyStructure, 'text/plain');
         (auth.ok ? verified : unverified).push({
-          uid: msg.uid, messageId, auth, plainPart, partId: plainPart || findPart(msg.bodyStructure, 'text/html'), internalDate: validDate(msg.internalDate),
+          uid: msg.uid, messageId, auth, from, plainPart, partId: plainPart || findPart(msg.bodyStructure, 'text/html'), internalDate: validDate(msg.internalDate),
           sentDate: validDate(msg.envelope && msg.envelope.date), subject: capHeader(msg.envelope && msg.envelope.subject),
         });
       }
@@ -230,7 +231,7 @@ async function readMailsFrom({
       log(`mail intake: ${notRead} unauthenticated mails not read in this pass (cap ${limit})`);
       if (onCap) onCap({ notRead, limit });
     }
-    for (const { uid, messageId, auth, plainPart, partId, sentDate, subject, internalDate } of [...verified, ...chosen]) {
+    for (const { uid, messageId, auth, from, plainPart, partId, sentDate, subject, internalDate } of [...verified, ...chosen]) {
       const raw = partId ? await readPart(client, uid, partId) : ''; // eslint-disable-line no-await-in-loop
       const tooLarge = Boolean(raw && raw.tooLarge);
       if (tooLarge) log(`mail intake: ${messageId} skipped, its text part is over ${MAX_PART_BYTES} bytes (read ${raw.tooLarge}+)`);
@@ -242,6 +243,9 @@ async function readMailsFrom({
         text: tooLarge ? '' : (plainPart ? raw : htmlToText(raw)),
         authenticated: auth.ok,
         authReason: auth.reason,
+        from,
+        authSigners: auth.signers,
+        authExpected: domainList(domains),
         ...(tooLarge ? { skipped: 'tooLarge' } : {}),
       });
     }
@@ -253,7 +257,7 @@ async function readMailsFrom({
 }
 
 // The IMAP server of the account GuestFlow sends from: `smtp.<domain>` reads on `imap.<domain>`
-// (smtp.gmail.com → imap.gmail.com). Any other host is kept as is. specs/airbnb-mail-intake.md rule 4.
+// (smtp.gmail.com → imap.gmail.com). Any other host is kept as is. specs/platforms/airbnb-mail-intake.md rule 4.
 function imapHostFor(smtpHost) {
   const host = String(smtpHost || '').trim();
   return /^smtp\./i.test(host) ? `imap.${host.slice(5)}` : host;

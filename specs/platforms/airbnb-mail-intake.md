@@ -380,6 +380,35 @@ add the phone and e-mail from Airbnb. When the mail cannot be applied, the fiche
     Shared by every plugin reading a mailbox through `sdk.mailbox`. Test: `tests/mail-reader-socket-error.unit.test.js`.
 37. **A listing is tied to a logement that exists** (audit R42-EXT-L2 class, 2026-11-10). A key of `listings` that
     names no logement of the core is refused « Logement inconnu. », nothing stored. A key already stored stays accepted, so the line of a logement deleted since never blocks a save. *Why:* the map read any digits as a logement; a phantom key bypassed the read pass's « nothing tied yet » skip and tied a logement created later (ids are AUTOINCREMENT, never reused, but given in order) to a listing nobody chose. Same class as google-vacation-rentals-feed rule 20. Test: `server/src/tests/plugin-settings-unknown-logement.unit.test.js`. airbnb-intake 1.1.9. *Reading of 2026-11-10 (audit R43-DB-L1):* the key is the logement's id as the page writes it — a key with leading zeros (« 01 », « 002 ») is refused « Logement inconnu. », nothing stored, where it used to pass as logement 1 through its number while the readers that look a key up as written saw no logement at all; a stored key is exempt exactly as stored. Test: `server/src/tests/plugin-settings-canonical-logement-key.unit.test.js`. airbnb-intake 1.1.10.
+38. **The operator is told why a sender was not recognised** (operator request 2026-12-22, after « Expéditeur non vérifié »
+    hid that Airbnb signed as `automated.airbnb.com`; decision page `docs/specs/2026-12-22-intake-sender-reason.html`,
+    choices 1A, 2A, 3A). *Why:* the vague title, and a body that said « n'est pas signé par Airbnb » when the mail was
+    signed, left no way to see the sender's address was the cause.
+    - **Recorded.** `verifyDkim` also returns `signers`: the signing domains of the `dkim=pass` results it read (empty
+      otherwise). The SDK reader passes it on with `authReason`, and the sender's header From address as `from`.
+      `sdk.mailIntake` stores, for an unauthenticated mail, a new nullable `senderCheck` TEXT column (JSON
+      `{ reason, from, expected, signers }`, `expected` = the accepted domains), added on boot like `senderVerified`;
+      a verified mail stores `NULL`. Rows read before the column existed keep `NULL`.
+    - **Worded on the server** (`sdk.mailIntake.senderIssue(check, { senderAddress, reference })`, pure, French, one per reason) as
+      `{ title, text, line }`, `reference` (« la réservation <code> sur Airbnb ») adding the banner's closing sentence to `text`; the plugin's banner block carries it as `senderIssue` (null when verified) and its
+      dashboard line uses `line`. The client renders the strings, nothing else:
+
+      | Reason(s) | Title | Text (the banner adds « Rien n’est rempli : vérifier la réservation <code> sur <platform>, puis appliquer. ») | Dashboard `line` |
+      |---|---|---|---|
+      | `dkim-domain-mismatch` | Expéditeur non reconnu : signé par `<signer>` | Le mail dit venir de `<from>`, mais il est signé par `<signer>` et non par `<expected>`. | signé par `<signer>` au lieu de `<expected>` |
+      | `no-dkim-result`, `no-authentication-results` | Expéditeur non prouvé : mail sans signature | Le mail dit venir de `<from>`, mais il ne porte aucune signature : n’importe qui peut écrire cette adresse. | sans signature (adresse `<from>` non prouvée) |
+      | `dkim-not-pass` | Signature invalide | Le mail dit venir de `<from>`, mais sa signature ne correspond pas à son contenu : il a pu être modifié ou imité. | signature de `<expected>` invalide |
+      | `no-trusted-authserv-id`, `untrusted-authserv-id` | Vérification impossible : serveur de réception inconnu | La boîte de réception n’est pas chez un fournisseur connu : GuestFlow ne sait pas quel en-tête croire pour vérifier `<from>`. Le réglage « Serveur de réception » du plugin est à remplir. | serveur de réception inconnu (réglage à remplir) |
+      | `malformed-authentication-results`, `oversized-authentication-results`, `no-domain`, a mismatch with no named signer, any other | Vérification impossible : en-tête illisible | L’en-tête qui dit qui a envoyé le mail est mal formé : impossible de prouver qu’il vient de `<from>`. | en-tête d’authentification illisible |
+      | `senderCheck` NULL on an unverified row (read before 2026-12-22) | Expéditeur non vérifié | Ce mail a été relevé avant que GuestFlow n’enregistre la cause : rien ne prouve qu’il vient de `<senderAddress setting>`. | expéditeur non vérifié (cause non enregistrée) |
+
+      `<signer>` is the first of `signers`; `<expected>` the accepted domains joined by « ou »; `<from>` falls back to the
+      `senderAddress` setting when empty.
+    - **Unchanged:** an unauthenticated mail is still only a proposal, the « Voir sur Airbnb » link stays hidden (rule
+      25), no button accepts a domain (choice 3A: a forged mail would be trusted in one click; `senderDomains` stays a
+      support setting), mails already read are not re-read.
+    Tests: `server/src/tests/mail-sender-issue.unit.test.js` (each row of the table, stored and worded),
+    `client/src/plugins/airbnb-intake/__tests__/IntakeBanner.sender-issue.test.jsx`.
 
 ---
 
@@ -510,6 +539,7 @@ horizontal scroll at 390 px. No page added, so no new `PageActionBar`.
   green banner with « Voir sur Airbnb » (desktop and 390 px, no horizontal scroll); settings card at
   390 px; a Booking banner (22324) unchanged; plugin deactivated → `404 PLUGIN_INACTIVE`; `/mailbox`
   answers `imap.gmail.com` for both plugins.
+- [x] 2026-12-22 rule 38: `server/src/tests/mail-sender-issue.unit.test.js` (8: `signers`, each row of the table worded, legacy NULL, `from` fallback, stored by a pass, boot migration idempotent), client `IntakeBanner.sender-issue.test.jsx` (1); `airbnb-intake/tests/sender-verification.unit.test.js` dashboard line updated, client `IntakeBanner.sender-verification` back to 1 test (the title case moved to `sender-issue`).; `server/src/plugins/airbnb-intake/tests/sender-issue-wiring.unit.test.js` (2: banner and dashboard carry the wording, none when verified)
 
 ## 8. Out of scope
 

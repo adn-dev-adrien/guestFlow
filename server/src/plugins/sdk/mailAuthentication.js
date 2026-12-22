@@ -105,35 +105,36 @@ function defaultAuthservId(smtpHost) {
  */
 function verifyDkim(headerBlock, { domains, trustedAuthservId = '' } = {}) {
   const accepted = domainList(domains);
-  if (accepted.length === 0) return { ok: false, reason: 'no-domain' };
+  if (accepted.length === 0) return { ok: false, reason: 'no-domain', signers: [] };
   const trusted = lower(trustedAuthservId);
-  if (!trusted) return { ok: false, reason: 'no-trusted-authserv-id' };
+  if (!trusted) return { ok: false, reason: 'no-trusted-authserv-id', signers: [] };
   const present = splitHeaders(Buffer.isBuffer(headerBlock) ? headerBlock.toString('utf8') : headerBlock)
     .filter(([name]) => name === 'authentication-results');
-  if (present.length === 0) return { ok: false, reason: 'no-authentication-results' };
+  if (present.length === 0) return { ok: false, reason: 'no-authentication-results', signers: [] };
   // The FIRST header whose authserv-id is the trusted one decides, as it always did: the receiving server writes
   // its own on top, and whatever sits below is the sender's. It is found by a prefix test and a boundary
   // character (so `mx.google.com.x` is not it) before anything is tokenized, and only it is tokenized. If it is
   // over the size cap the verification is refused: falling through to the next header would believe the sender's.
   // An authserv-id preceded by a comment is not found either, and fails closed.
   const mine = present.find(([, value]) => lower(value.slice(0, trusted.length)) === trusted && /^(?:[;\s]|$)/.test(value.slice(trusted.length, trusted.length + 1)));
-  if (!mine) return { ok: false, reason: 'untrusted-authserv-id' };
-  if (mine[1].length > MAX_AUTHENTICATION_RESULTS) return { ok: false, reason: 'oversized-authentication-results' };
+  if (!mine) return { ok: false, reason: 'untrusted-authserv-id', signers: [] };
+  if (mine[1].length > MAX_AUTHENTICATION_RESULTS) return { ok: false, reason: 'oversized-authentication-results', signers: [] };
   const header = parseAuthenticationResults(mine[1]);
-  if (header.authservId !== trusted) return { ok: false, reason: 'untrusted-authserv-id' };
+  if (header.authservId !== trusted) return { ok: false, reason: 'untrusted-authserv-id', signers: [] };
   // A value without `name=` inside a result is what an unquoted echo of an address leaves behind
   // (`dkim=pass header.d=… x@evil.test`): the whole header is then not believed.
-  if (header.malformed) return { ok: false, reason: 'malformed-authentication-results' };
+  if (header.malformed) return { ok: false, reason: 'malformed-authentication-results', signers: [] };
   // Only the results written before the first `smtp.*` one count: whatever the server echoes of the
   // envelope (a MAIL FROM it failed to quote) comes after the dkim verdicts.
   const echoAt = header.results.findIndex((r) => Object.keys(r.properties).some((k) => k.startsWith('smtp.')));
   const dkim = (echoAt < 0 ? header.results : header.results.slice(0, echoAt)).filter((r) => r.method === 'dkim');
-  if (dkim.length === 0) return { ok: false, reason: 'no-dkim-result' };
+  if (dkim.length === 0) return { ok: false, reason: 'no-dkim-result', signers: [] };
   const passed = dkim.filter((r) => r.result === 'pass');
-  if (passed.length === 0) return { ok: false, reason: 'dkim-not-pass' };
+  if (passed.length === 0) return { ok: false, reason: 'dkim-not-pass', signers: [] };
   // DMARC relaxed alignment: a subdomain's key is published in the domain's own DNS zone (Airbnb signs as `automated.airbnb.com`).
   const aligned = (d) => accepted.some((a) => d === a || d.endsWith(`.${a}`));
-  return passed.some((r) => aligned(signingDomain(r))) ? { ok: true, reason: 'dkim-pass' } : { ok: false, reason: 'dkim-domain-mismatch' };
+  const signers = [...new Set(passed.map(signingDomain).filter(Boolean))];
+  return signers.some(aligned) ? { ok: true, reason: 'dkim-pass', signers } : { ok: false, reason: 'dkim-domain-mismatch', signers };
 }
 
-module.exports = { addressMatches, verifyDkim, parseAuthenticationResults, defaultAuthservId, domainOf, toList };
+module.exports = { addressMatches, verifyDkim, parseAuthenticationResults, defaultAuthservId, domainOf, toList, domainList };

@@ -1,0 +1,1 @@
+- A booking mail whose sender is not recognised now says why (signing domain, missing or invalid signature, unknown receiving server) in the fiche banner and on the home line, for Airbnb and Gîtes de France; no button accepts a domain.

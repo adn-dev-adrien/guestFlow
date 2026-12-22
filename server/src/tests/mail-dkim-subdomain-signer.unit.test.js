@@ -12,14 +12,14 @@ const AIRBNB = 'Authentication-Results: mx.google.com; dkim=pass\r\n header.i=@a
 const OPTS = { domains: 'airbnb.com', trustedAuthservId: 'mx.google.com' };
 
 test('the real Airbnb mail, signed by automated.airbnb.com, is verified', () => {
-  assert.deepEqual(verifyDkim(AIRBNB, OPTS), { ok: true, reason: 'dkim-pass' });
+  assert.deepEqual(verifyDkim(AIRBNB, OPTS), { ok: true, reason: 'dkim-pass', signers: ['automated.airbnb.com'] });
   assert.equal(verifyDkim('Authentication-Results: mx.google.com; dkim=pass header.d=Mail.AIRBNB.com\r\n', OPTS).ok, true);
 });
 
 test('only a true subdomain aligns: a look-alike or a parent domain does not', () => {
   for (const d of ['notairbnb.com', 'airbnb.com.attacker.tld', 'xairbnb.com', 'com']) {
-    assert.deepEqual(verifyDkim(`Authentication-Results: mx.google.com; dkim=pass header.d=${d}\r\n`, OPTS), { ok: false, reason: 'dkim-domain-mismatch' }, d);
+    assert.deepEqual(verifyDkim(`Authentication-Results: mx.google.com; dkim=pass header.d=${d}\r\n`, OPTS), { ok: false, reason: 'dkim-domain-mismatch', signers: [d] }, d);
   }
   assert.equal(verifyDkim('Authentication-Results: mx.google.com; dkim=pass header.d=airbnb.com\r\n', { ...OPTS, domains: 'automated.airbnb.com' }).ok, false);
-  assert.deepEqual(verifyDkim('Authentication-Results: mx.google.com; dkim=pass header.d=attacker.com\r\n', { ...OPTS, domains: 'com' }), { ok: false, reason: 'no-domain' });
+  assert.deepEqual(verifyDkim('Authentication-Results: mx.google.com; dkim=pass header.d=attacker.com\r\n', { ...OPTS, domains: 'com' }), { ok: false, reason: 'no-domain', signers: [] });
 });

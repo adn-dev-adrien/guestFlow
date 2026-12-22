@@ -328,6 +328,10 @@ choice in one click.
     for `sdk ^2.21.0`. Test: `gites-de-france-intake/tests/card-lines-real-core.unit.test.js` (real core, both paths).
 36. **A gîte number is tied to a logement that exists** (audit R42-EXT-L2 class, 2026-11-10). A key of `giteNumbers`
     that names no logement of the core is refused « Logement inconnu. », nothing stored. A key already stored stays accepted, so the line of a logement deleted since never blocks a save. *Why:* the map read any digits as a logement; a phantom key bypassed the read pass's « nothing tied yet » skip and tied a logement created later (ids are AUTOINCREMENT, never reused, but given in order) to a listing nobody chose. Same class as google-vacation-rentals-feed rule 20. Test: `server/src/tests/plugin-settings-unknown-logement.unit.test.js`. gites-de-france-intake 1.4.11. *Reading of 2026-11-10 (audit R43-DB-L1):* the key is the logement's id as the page writes it — a key with leading zeros (« 01 », « 002 ») is refused « Logement inconnu. », nothing stored, where it used to pass as logement 1 through its number while the readers that look a key up as written saw no logement at all; a stored key is exempt exactly as stored. Test: `server/src/tests/plugin-settings-canonical-logement-key.unit.test.js`. gites-de-france-intake 1.4.12.
+37. **The operator is told why a sender was not recognised** (2026-12-22): exactly `airbnb-mail-intake.md` rule 38 with
+    platform « Gîtes de France » and the dossier number in place of the confirmation code; the dashboard line
+    (`IntakeAlert`) and the fiche banner render the server's `senderIssue`. Test:
+    `client/src/plugins/gites-de-france-intake/__tests__/IntakeBanner.sender-issue.test.jsx`.
 
 ---
 
@@ -474,6 +478,7 @@ Responsive: on `xs` the rent buttons stack full width and every button keeps 44 
   manual entry of prod fiche 22308 that morning**. Mobile 390 px: no horizontal scroll. Plugin
   deactivated: route 404, no banner, no settings card. A second GdF fiche on the same dates (test clone)
   → error « Plusieurs fiches », nothing written.
+- [x] 2026-12-22 rule 37: wording and storage covered by `server/src/tests/mail-sender-issue.unit.test.js` (8, shared with `airbnb-mail-intake.md` rule 38); client `IntakeBanner.sender-issue.test.jsx` (1); `IntakeBanner.sender-verification` back to 1 test.; `server/src/plugins/gites-de-france-intake/tests/sender-issue-wiring.unit.test.js` (2)
 
 ## 8. Out of scope
 
