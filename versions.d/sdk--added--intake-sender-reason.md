@@ -1,0 +1,1 @@
+- `sdk.mailIntake.senderIssue(check, { senderAddress, reference })` words why a sender was not recognised; `verifyDkim()` also returns `signers`; intake tables gain a nullable `senderCheck` column (boot migration).

@@ -28,7 +28,7 @@
  */
 
 const { ImapFlow } = require('imapflow');
-const { addressMatches, verifyDkim, defaultAuthservId, domainOf, toList } = require('./mailAuthentication');
+const { addressMatches, verifyDkim, defaultAuthservId, domainOf, toList, domainList } = require('./mailAuthentication');
 
 // Rendered the way a browser shows the HTML (specs/gites-de-france-mail-intake.md rule 27): whitespace of the
 // source is one space inside a text run, and only block-level tags (tr, td, br, p, div, li…) start a new line, so a
@@ -217,9 +217,10 @@ async function readMailsFrom({
         const messageId = capHeader((msg.envelope && msg.envelope.messageId) || `uid:${msg.uid}`);
         if (seen(messageId)) continue; // eslint-disable-line no-continue
         const auth = verifyDkim(msg.headers, { domains, trustedAuthservId: trusted });
+        const from = String(msg.envelope.from[0].address).toLowerCase(); // addressMatches guarantees it
         const plainPart = findPart(msg.bodyStructure, 'text/plain');
         (auth.ok ? verified : unverified).push({
-          uid: msg.uid, messageId, auth, plainPart, partId: plainPart || findPart(msg.bodyStructure, 'text/html'), internalDate: validDate(msg.internalDate),
+          uid: msg.uid, messageId, auth, from, plainPart, partId: plainPart || findPart(msg.bodyStructure, 'text/html'), internalDate: validDate(msg.internalDate),
           sentDate: validDate(msg.envelope && msg.envelope.date), subject: capHeader(msg.envelope && msg.envelope.subject),
         });
       }
@@ -230,7 +231,7 @@ async function readMailsFrom({
       log(`mail intake: ${notRead} unauthenticated mails not read in this pass (cap ${limit})`);
       if (onCap) onCap({ notRead, limit });
     }
-    for (const { uid, messageId, auth, plainPart, partId, sentDate, subject, internalDate } of [...verified, ...chosen]) {
+    for (const { uid, messageId, auth, from, plainPart, partId, sentDate, subject, internalDate } of [...verified, ...chosen]) {
       const raw = partId ? await readPart(client, uid, partId) : ''; // eslint-disable-line no-await-in-loop
       const tooLarge = Boolean(raw && raw.tooLarge);
       if (tooLarge) log(`mail intake: ${messageId} skipped, its text part is over ${MAX_PART_BYTES} bytes (read ${raw.tooLarge}+)`);
@@ -242,6 +243,9 @@ async function readMailsFrom({
         text: tooLarge ? '' : (plainPart ? raw : htmlToText(raw)),
         authenticated: auth.ok,
         authReason: auth.reason,
+        from,
+        authSigners: auth.signers,
+        authExpected: domainList(domains),
         ...(tooLarge ? { skipped: 'tooLarge' } : {}),
       });
     }
