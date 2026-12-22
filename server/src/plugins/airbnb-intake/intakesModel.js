@@ -8,10 +8,15 @@ const sdk = require('../sdk');
 
 const table = sdk.mailIntake.intakesTable({ table: 'airbnb_intakes', refColumn: 'confirmationCode' });
 
+// Idempotent: a column already there (a second run, a fresh table) is not an error.
 function addContactColumns(db) {
-  const have = db.prepare('PRAGMA table_info(airbnb_intakes)').all().map((c) => c.name);
-  if (!have.includes('contactReadAt')) db.exec('ALTER TABLE airbnb_intakes ADD COLUMN contactReadAt TEXT');
-  if (!have.includes('contactOutcome')) db.exec('ALTER TABLE airbnb_intakes ADD COLUMN contactOutcome TEXT');
+  for (const column of ['contactReadAt', 'contactOutcome']) {
+    try {
+      db.exec(`ALTER TABLE airbnb_intakes ADD COLUMN ${column} TEXT`);
+    } catch (err) {
+      if (!/duplicate column name/i.test(err.message)) throw err;
+    }
+  }
 }
 
 const contactMigrations = [{ name: 'airbnb_intakes_contact_v1', up: addContactColumns }];

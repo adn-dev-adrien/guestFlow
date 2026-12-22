@@ -1,5 +1,5 @@
 /**
- * The plugin's HTTP surface (specs/booking-extranet-intake.md §4.4).
+ * The plugin's HTTP surface (specs/platforms/booking-extranet-intake.md §4.4).
  *
  * `publicRouter` is the one door that is not behind a session: it authenticates itself with the secret the
  * userscript carries, in constant time, and answers 401 without detail on a mismatch. It reads nothing and

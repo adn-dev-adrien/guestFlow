@@ -11,6 +11,7 @@ function setup({ rows = [{ id: 22326, clientId: 7, platform: 'Airbnb' }], client
   const db = new Database(':memory:');
   db.exec(TABLE_SQL);
   addContactColumns(db);
+  // date-literal-ok: a stored mail timestamp, nothing compares it with today
   db.prepare("INSERT INTO airbnb_intakes (messageId, receivedAt, confirmationCode, status) VALUES ('<m1>', '2026-12-20T10:00:00Z', ?, 'applied')").run(CODE);
   const writes = [];
   const service = createContactService({
@@ -25,6 +26,13 @@ function setup({ rows = [{ id: 22326, clientId: 7, platform: 'Airbnb' }], client
 }
 
 const page = (text = PAGE_CO_TRAVELLER_RESIDENCE, manageText = MANAGE(), code = CODE) => ({ code, text, manageText });
+
+test('the contact columns are added once, and a second run is harmless', () => {
+  const db = new Database(':memory:');
+  db.exec(TABLE_SQL);
+  addContactColumns(db);
+  assert.doesNotThrow(() => addContactColumns(db));
+});
 
 test('rule 12: no fiche with the code writes nothing and says so', () => {
   const { service, writes, logged } = setup({ rows: [] });

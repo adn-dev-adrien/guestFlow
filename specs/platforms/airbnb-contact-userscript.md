@@ -254,7 +254,7 @@ Server (`node --test`, one file per subject):
 Client (Vitest): `client/src/plugins/sdk/__tests__/UserscriptSettings.test.jsx` (3) — states;
 `client/src/plugins/airbnb-intake/__tests__/IntakeBanner.contact-line.test.jsx` (2) — line with / without phone.
 
-Counts: server 10 + 13 + 7 + 4 + 1 new tests; client 5. Booking's `public-route` test now reads the SDK file for the
+Counts: server 10 + 14 + 7 + 4 + 1 new tests; client 5. Booking's `public-route` test now reads the SDK file for the
 constant-time check, and its two settings tests mock the shared block.
 
 Manual (operator, real Airbnb page): install the script, open 22326 → phone already the same → « Déjà à
