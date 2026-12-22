@@ -9,7 +9,9 @@ const api = vi.hoisted(() => ({
   getPluginSettings: vi.fn(), savePluginSettings: vi.fn(), getProperties: vi.fn(), getBookingIntakeLog: vi.fn(), regenerateBookingIntakeSecret: vi.fn(),
 }));
 const confirm = vi.hoisted(() => vi.fn());
-vi.mock('../../sdk', () => ({ api, displayDate: (iso) => iso.split('-').reverse().join('/'), useAppDialogs: () => ({ confirm }) }));
+vi.mock('../../sdk', async () => ({
+  api, displayDate: (iso) => iso.split('-').reverse().join('/'), useAppDialogs: () => ({ confirm }), UserscriptSettings: (await vi.importActual('../../sdk/UserscriptSettings')).default,
+}));
 
 import SettingsSection from '../SettingsSection';
 

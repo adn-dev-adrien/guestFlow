@@ -106,6 +106,7 @@ const EXEMPT = {
   'Outside the session: a token, a key or a signature comes first, each with its own suite.': [
     'POST /api/payments/qonto/webhook',
     'POST /preferences/emails',
+    'POST /public/airbnb-intake/page',
     'POST /public/booking-intake/page',
     'POST /public/v1/gate/results',
   ],
@@ -268,6 +269,8 @@ const EXEMPT = {
     'POST /api/accounting/platform-accounts/refresh',
     'POST /api/airbnb-intake/:intakeId/apply',
     'POST /api/airbnb-intake/:intakeId/dismiss',
+    'POST /api/airbnb-intake/secret',
+    'POST /api/airbnb-intake/secret/regenerate',
     'POST /api/booking-intake/:id/apply',
     'POST /api/booking-intake/:id/hide',
     'POST /api/booking-intake/:id/ignore',

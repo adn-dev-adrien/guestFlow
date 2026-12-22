@@ -270,6 +270,8 @@ module.exports = Object.freeze({
   // The shared base of the mail-reading intake plugins: `intakesTable`, `readPass`, `mount`, `summarizeMails`
   // (specs/plugins/sdk-mail-intake-base.md).
   get mailIntake() { return require('./mailIntake'); },
+  // The carrier of the userscript intakes: secret, public door, support-session guard (specs/platforms/airbnb-contact-userscript.md §4.1).
+  get pageIntake() { return require('./pageIntake'); },
   // A setting mapping logement ids to something names a logement of the core, or one already stored (a deleted
   // logement's line never blocks a save): a phantom key would bypass a « nothing tied yet » skip and tie a logement
   // created later to a value nobody chose. `validate: (v) => … || sdk.unknownLogementKey(ctx, 'key')(v)`.

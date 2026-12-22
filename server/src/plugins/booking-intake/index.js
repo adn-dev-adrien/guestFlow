@@ -5,7 +5,6 @@
  * logs in on the operator's behalf.
  */
 
-const crypto = require('crypto');
 const sdk = require('../sdk');
 const { buildModel, TABLE_SQL } = require('./intakesModel');
 const { createIntakeService } = require('./intakeService');
@@ -45,14 +44,9 @@ function register(ctx) {
   const intakes = () => { if (!model) model = buildModel(ctx.db); return model; };
   const hotelIds = () => parseJson(ctx.settings.get('hotelIds') || '{}', {});
 
-  const newSecret = () => crypto.randomBytes(24).toString('base64url');
   const secret = () => ctx.settings.get('key');
   // Rule 25 — created by an explicit POST only: a GET never writes, and nothing is authenticated before.
-  const createSecret = () => {
-    if (secret()) return { ok: true, created: false };
-    ctx.settings.set('key', newSecret());
-    return { ok: true, created: true };
-  };
+  const { createSecret, regenerateSecret } = sdk.pageIntake.secretHandlers({ read: secret, write: (value) => ctx.settings.set('key', value) });
 
   const service = () => createIntakeService({
     intakes: intakes(),
@@ -116,14 +110,11 @@ function register(ctx) {
       return { ok: true, source: buildUserscript({ publicUrl, secret: key }) };
     },
     createSecret,
-    regenerateSecret: () => ctx.settings.set('key', newSecret()),
+    regenerateSecret,
   }));
   // Rule 26 — the script carries the secret, and these three create, hand out or rotate it: a support
   // session is refused them (specs/hosting/hosting-h2-account-security.md rule 23).
-  ctx.secretRoutes([
-    { method: 'GET', re: /^\/booking-intake\/userscript\.user\.js$/ },
-    { method: '*', re: /^\/booking-intake\/secret(\/regenerate)?$/ },
-  ]);
+  ctx.secretRoutes(sdk.pageIntake.secretRoutes(id));
 
   ctx.data({
     tables: ['booking_intakes', 'booking_dismissals'],

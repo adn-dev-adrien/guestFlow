@@ -58,7 +58,7 @@ test('specs/platforms/booking-extranet-intake.md rule 7: the comparison is const
   assert.equal(secretMatches('abc', 'abc'), true);
   assert.equal(secretMatches('abc', 'abd'), false);
   assert.equal(secretMatches('a', 'abcdefghijklmnop'), false);
-  const source = require('fs').readFileSync(require.resolve('../routes'), 'utf8');
+  const source = require('fs').readFileSync(require.resolve('../../sdk/pageIntake'), 'utf8');
   assert.match(source, /timingSafeEqual/);
 });
 

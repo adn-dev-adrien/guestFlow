@@ -11,7 +11,10 @@ const PLUGIN_ROUTES = {
     'POST /api/airbnb-intake/:intakeId/apply',
     'POST /api/airbnb-intake/:intakeId/dismiss',
     'POST /api/airbnb-intake/run',
+    'POST /api/airbnb-intake/secret',
+    'POST /api/airbnb-intake/secret/regenerate',
     'POST /api/airbnb-intake/test-mailbox',
+    'POST /public/airbnb-intake/page',
     'PUT /api/airbnb-intake/properties/:propertyId/identifier',
   ],
   'booking-intake': [
