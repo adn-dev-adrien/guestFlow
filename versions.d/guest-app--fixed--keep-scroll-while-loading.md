@@ -1,0 +1,1 @@
+- Les pages gardent leur position de défilement quand une section se recharge.

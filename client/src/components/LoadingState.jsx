@@ -1,5 +1,5 @@
 /**
- * LoadingState — the one way to render a loading placeholder (specs/ds-components.md §3.1).
+ * LoadingState — the one way to render a loading placeholder (specs/design-system/ds-components.md §3.1).
  *
  * Props:
  *   variant?: 'spinner' | 'skeleton'   default 'spinner'
