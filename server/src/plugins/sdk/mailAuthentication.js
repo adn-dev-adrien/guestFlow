@@ -128,7 +128,9 @@ function verifyDkim(headerBlock, { domains, trustedAuthservId = '' } = {}) {
   if (dkim.length === 0) return { ok: false, reason: 'no-dkim-result' };
   const passed = dkim.filter((r) => r.result === 'pass');
   if (passed.length === 0) return { ok: false, reason: 'dkim-not-pass' };
-  return passed.some((r) => accepted.includes(signingDomain(r))) ? { ok: true, reason: 'dkim-pass' } : { ok: false, reason: 'dkim-domain-mismatch' };
+  // DMARC relaxed alignment: a subdomain's key is published in the domain's own DNS zone (Airbnb signs as `automated.airbnb.com`).
+  const aligned = (d) => accepted.some((a) => d === a || d.endsWith(`.${a}`));
+  return passed.some((r) => aligned(signingDomain(r))) ? { ok: true, reason: 'dkim-pass' } : { ok: false, reason: 'dkim-domain-mismatch' };
 }
 
 module.exports = { addressMatches, verifyDkim, parseAuthenticationResults, defaultAuthservId, domainOf, toList };

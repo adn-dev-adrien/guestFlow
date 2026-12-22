@@ -228,7 +228,9 @@ add the phone and e-mail from Airbnb. When the mail cannot be applied, the fiche
     keeps a mail only when its header From address **equals** the configured sender
     (case-insensitive), and flags it `authenticated` only when the `Authentication-Results` header written by the
     mailbox's own server reports `dkim=pass` with a signing domain (`header.d`, or the domain of `header.i`) equal
-    to the sender's domain or listed in the `senderDomains` setting. Only one such header is trusted: the one
+    to the sender's domain or listed in the `senderDomains` setting, **or a subdomain of one of them** (DMARC relaxed
+    alignment, amended 2026-12-22: Airbnb signs as `automated.airbnb.com`, so every Airbnb mail had been a proposal;
+    test `server/src/tests/mail-dkim-subdomain-signer.unit.test.js`). Only one such header is trusted: the one
     whose `authserv-id` is the `trustedAuthservId` setting (« Serveur de réception »), or, when empty, the provider's
     known name (`smtp.gmail.com` → `mx.google.com`); for any other provider with the setting empty, no mail is
     authenticated, so every one is a proposal. The header is read with an RFC 8601 tokenizer (quoted strings and
