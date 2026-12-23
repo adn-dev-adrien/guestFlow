@@ -90,6 +90,12 @@ their bath; one that comes too late is sent by hand from the sale.
     mail is built, and the mail waits **at most 30 seconds** for it. If the invoice is ready, it is joined. If it is
     still pending or has failed, the mail leaves without it. The voucher or the confirmation is never held back
     beyond that wait.
+    - **The wait is for the invoice's PDF, not only its creation** (Adrien, 2026-12-23: BC-2026-0005's invoice was
+      created 0.4 s after the payment, Qonto had not rendered its PDF yet, and the mail left 3 s later without it).
+      Once the invoice is created, the PDF is asked of Qonto at once, then **every 10 seconds**, within the same
+      30-second budget counted from the payment; the mail leaves as soon as the PDF is there.
+    - A mail that leaves without its invoice says why in the server log (no invoice, PDF not rendered yet, Qonto
+      error), with the sale's number.
 13. **Invoice made later → no automatic mail** (Adrien, 2026-12-17: the invoice travels with the confirmation).
     When the invoice did not make it into the voucher mail or the bath confirmation, nothing leaves by itself. This
     covers the hourly retry, « Créer la facture » and the catch-up of rule 10. Instead, the « Facture » line shows
@@ -124,7 +130,7 @@ their bath; one that comes too late is sent by hand from the sale.
 | plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/receipt.js`, `server/src/plugins/gift-vouchers/mailTemplate.js`, `server/src/plugins/gift-vouchers/invoiceMail.js` | T | Voucher mail joins the invoice PDF when issued (rules 11-12), only while `invoiceMailedAt` is empty and only to the buyer's address, and records `invoiceMailedAt` (rule 13); the voucher's invoice view carries the notice. No mail of its own after a later issue. |
 | plugin `hourly-resources` | `server/src/plugins/hourly-resources/publicSessionService.js`, `server/src/plugins/hourly-resources/outsideOffer.js`, `server/src/plugins/hourly-resources/invoiceMail.js` | T | Issue awaited (≤ 30 s) before the confirmation, which runs off the request; PDF joined to a confirmation sent to the customer's own address while the invoice has not reached them; it records `invoiceMailedAt`. |
 | domains/emails | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js`, `server/src/domains/emails/utils/emailTemplateLocks.js`, `server/src/domains/emails/controllers/emailTemplatesController.js`, `server/src/domains/emails/utils/templateWhen.js` | T | Unchanged by this spec: `outside_invoice` stays `manual`, locked and « à la demande » (rule 13). |
-| domains/emails | `server/src/domains/emails/utils/invoiceMail.js` | T | `settleWithin` (the 30 s wait, rule 12); the mailer's `markMailed` (« Envoyer par mail » records it, rule 13). New SDK names, SDK 2.90.0 (v4.31.1). |
+| domains/emails | `server/src/domains/emails/utils/invoiceMail.js` | T | `settleWithin` (the 30 s wait, rule 12) and the wait for the invoice's PDF, asked every 10 s within it (rule 12, 2026-12-23); the mailer's `markMailed` (« Envoyer par mail » records it, rule 13). New SDK names, SDK 2.90.0 (v4.31.1). |
 
 ### 4.2 Client side (`client/src/`) and the WordPress connector
 
@@ -175,6 +181,9 @@ Four files, one per owner (18 tests): `server/src/tests/sale-invoice-billing-add
   - the catch-up moves `needs-address` to `pending`;
   - the voucher mail and the bath confirmation join the PDF when the invoice is issued and leave without it after
     30 s;
+  - a PDF Qonto renders after the invoice's creation is waited for (asked again every 10 s) and joined; a PDF
+    still missing at 30 s lets the mail leave without it, the reason logged (`server/src/plugins/gift-vouchers/tests/invoice-wait-for-pdf.unit.test.js`,
+    `server/src/plugins/hourly-resources/tests/invoice-wait-for-pdf.unit.test.js`);
   - an invoice issued later sends no mail, and the sale shows it as not sent;
   - a voucher mail or a bath confirmation resent to another address carries no invoice.
 - Existing tests that assert `needs-address` are rewritten, not kept (server: the invoice, session-invoice, booking-invoice, visit-invoice and issuer suites; client: `GiftVoucherDetail.invoice`, `BookingInvoiceBlock.online-sale-invoices`, `ResourceArrivalDialog`).
