@@ -115,7 +115,7 @@ function buildModel(database) {
             ...base, kind: 'session', date: s.date, start: s.start, end: s.end, done: s.done, ...(equipmentName && s.equipment > 0 ? { equipment: { label: equipmentName, count: s.equipment } } : {}),
           });
         }
-        const ignition = ignitionMoment(s, s.heatUpMinutes);
+        const ignition = ignitionMoment(s, s.heatUpMinutes, s.ignitionLeadMinutes);
         if (!ignition) continue;
         if (stillHot({ session: s, siblings: sessionsByResource.get(Number(s.resourceId)) || [], heatRetentionMinutes: s.heatRetentionMinutes })) continue;
         push(ignition.date, {

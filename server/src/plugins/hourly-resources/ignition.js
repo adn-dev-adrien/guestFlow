@@ -34,10 +34,10 @@ const absoluteMinutes = (dateIso, hhmm) => {
  * The planning card's moment (resource-ignition-task rules 1-2): null when the resource is lit that very morning
  * (nothing to remind) or has no heat-up; otherwise the earlier day the card lands on.
  */
-function ignitionMoment(session, heatUpMinutes) {
+function ignitionMoment(session, heatUpMinutes, leadMinutes = heatUpMinutes) {
   const start = toMinutes(session.start);
   if (start == null || heatUpMinutes <= 0) return null;
-  const shifted = start - heatUpMinutes; // minutes relative to the session's own midnight
+  const shifted = start - leadMinutes; // the advised lead (resource-advised-ignition rule 2), the heat-up when none is set // minutes relative to the session's own midnight
   if (shifted >= DAY_START_MINUTES) return null; // lit that very morning — nothing to remind
   if (shifted >= 0) {
     // Ignition in the small hours: the task belongs to the previous EVENING, so it lands on the
@@ -71,11 +71,12 @@ function stillHot({ session, siblings, heatRetentionMinutes }) {
  * The ignition moment itself, when it falls at or after 08:00 of its day; the evening before it, at the reminder
  * time, when it falls before 08:00. `lightAt` is the HH:MM the resource must be lit at, whichever way the push leaves.
  */
-function ignitionPushAt(session, { heatUpMinutes }, reminderTime) {
+function ignitionPushAt(session, { heatUpMinutes, ignitionLeadMinutes }, reminderTime) {
   const heatUp = Number(heatUpMinutes) || 0;
   const startAt = absoluteMinutes(session.date, session.start);
   if (startAt == null || heatUp <= 0) return null;
-  const at = startAt - heatUp;
+  const lead = ignitionLeadMinutes == null ? heatUp : Number(ignitionLeadMinutes) || 0; // resource-advised-ignition rule 2
+  const at = startAt - lead;
   const minuteOfDay = ((at % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
   const date = new Date(at * 60000).toISOString().slice(0, 10);
   const lightAt = toHhmm(minuteOfDay);
