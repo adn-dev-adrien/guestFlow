@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GuestFlow — Airbnb : téléphone et langue du voyageur</title>
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --fir-tint: rgba(47,93,70,.08); --honey: #C99038;
+    --ink: #27251F; --muted: #6E6A5E; --paper: #F8F5EF; --white: #FFF; --divider: rgba(60,54,36,.1);
+    --ok: #3E7D54; --ok-soft: #E6EFE7; --ok-text: #2C5C3C;
+    --warn: #8F6A1D; --warn-soft: #F6EDD7; --warn-text: #6B4F14;
+    --err: #A8433A; --err-soft: #F6E3E0; --err-text: #7E2F28;
+    --info: #31556E; --info-soft: #E2EBF1; --info-text: #254256;
+    --neutral-soft: #EFECE4;
+    --shadow-card: 0 3px 16px rgba(60,54,36,.09); --shadow-panel: 0 1px 2px rgba(39,37,31,.04);
+    --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1rem/1.5 var(--sans); }
+  h1, h2 { font-family: var(--serif); font-weight: 600; margin: 0; }
+  h1 { font-size: 1.6rem; line-height: 1.2; }
+  h2 { font-size: 1.3rem; line-height: 1.25; }
+  h3 { font: 600 1rem/1.35 var(--sans); margin: 0; }
+  p { margin: 0; max-width: 75ch; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 16px 12px 96px; }
+  @media (min-width: 900px) { .wrap { padding: 24px 24px 96px; } }
+  .lead { color: var(--muted); margin-top: 8px; }
+  .toc { position: sticky; top: 0; z-index: 5; background: var(--white); border-bottom: 1px solid var(--divider); }
+  .toc div { max-width: 1240px; margin: 0 auto; display: flex; gap: 4px; overflow-x: auto; padding: 0 8px; }
+  .toc a { flex: none; padding: 13px 12px; color: var(--muted); text-decoration: none; font-weight: 500; font-size: .9rem; white-space: nowrap; }
+  .toc a:hover, .toc a:focus-visible { color: var(--fir); }
+  section { margin-top: 40px; scroll-margin-top: 56px; }
+  .card { background: var(--white); border-radius: 14px; box-shadow: var(--shadow-card); padding: 16px; margin-top: 16px; }
+  .panel { background: var(--white); border: 1px solid var(--divider); border-radius: 14px; box-shadow: var(--shadow-panel); padding: 12px 16px; }
+  .stack > * + * { margin-top: 12px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: 1fr; margin-top: 16px; }
+  .grid > *, .ld > * { min-width: 0; }
+  @media (min-width: 900px) { .grid.two { grid-template-columns: 1fr 1fr; } .grid.four { grid-template-columns: repeat(4, 1fr); } }
+  .kpi b { display: block; font: 700 1.6rem/1.2 var(--sans); font-variant-numeric: tabular-nums; }
+  .kpi span { font: 600 .78rem/1.3 var(--sans); color: var(--muted); }
+  ul.plain { margin: 8px 0 0; padding-left: 20px; } ul.plain li { margin-top: 4px; max-width: 75ch; }
+  .muted { color: var(--muted); } .small { font-size: .875rem; } .num { font-variant-numeric: tabular-nums; }
+  .badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 10px; font: 600 .78rem/1.5 var(--sans); white-space: nowrap; }
+  .b-ok { background: var(--ok-soft); color: var(--ok-text); } .b-warn { background: var(--warn-soft); color: var(--warn-text); }
+  .b-err { background: var(--err-soft); color: var(--err-text); } .b-info { background: var(--info-soft); color: var(--info-text); }
+  .b-neutral { background: var(--neutral-soft); color: var(--muted); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .btn { border: 1px solid var(--divider); background: var(--white); border-radius: 999px; padding: 8px 16px; font-weight: 500; min-height: 44px; }
+  .btn.primary { background: var(--fir); border-color: var(--fir); color: #fff; }
+  .btn.text { border-color: transparent; background: none; color: var(--fir); padding: 8px 10px; }
+  .btn:focus-visible, .seg button:focus-visible, .row:focus-visible, .tick:focus-visible, .opt:focus-within, a:focus-visible, .cell:focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+  .seg { display: inline-flex; background: var(--neutral-soft); border-radius: 999px; padding: 3px; }
+  .seg button { border: 0; background: none; border-radius: 999px; padding: 8px 14px; min-height: 38px; color: var(--muted); font-weight: 500; font-size: .9rem; }
+  .seg button[aria-pressed="true"] { background: var(--white); color: var(--fir); font-weight: 600; box-shadow: var(--shadow-panel); }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin-top: 16px; }
+  .controls label { font: 600 .78rem/1 var(--sans); color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+
+  /* device frame for the mock-ups */
+  .device { margin: 16px auto 0; background: var(--paper); border: 1px solid var(--divider); border-radius: 18px; overflow: hidden; transition: max-width .22s cubic-bezier(.2,0,0,1); max-width: 100%; }
+  .device.phone { max-width: 390px; }
+  .appbar { background: var(--white); border-bottom: 1px solid var(--divider); padding: 10px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .appbar .title { font: 600 1.2rem/1.2 var(--serif); margin-right: auto; }
+  .screen { padding: 12px; min-height: 380px; }
+  @media (min-width: 700px) { .device:not(.phone) .screen { padding: 20px; } }
+
+  /* decisions */
+  fieldset { border: 0; padding: 0; margin: 16px 0 0; } legend { font: 600 1rem/1.35 var(--sans); padding: 0; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--divider); background: var(--white); border-radius: 14px; padding: 10px 12px; margin-top: 8px; cursor: pointer; }
+  .opt input { margin-top: 4px; accent-color: var(--fir); width: 18px; height: 18px; flex: none; }
+  .opt:has(input:checked) { border-color: var(--fir); background: var(--fir-tint); }
+  .opt small { display: block; color: var(--muted); font-size: .875rem; }
+  table { width: 100%; border-collapse: collapse; } th { text-align: left; font: 600 .78rem/1.2 var(--sans); color: var(--muted); padding: 8px; }
+  td { padding: 8px; border-top: 1px solid var(--divider); vertical-align: top; font-size: .92rem; }
+  .tablewrap { overflow-x: auto; }
+  td input[type=checkbox] { accent-color: var(--fir); width: 18px; height: 18px; }
+  pre#out { white-space: pre-wrap; background: var(--white); border: 1px solid var(--divider); border-radius: 14px; padding: 12px; font: .85rem/1.5 ui-monospace, Menlo, monospace; margin: 12px 0 0; }
+  .copybar { position: sticky; bottom: 0; background: var(--white); border-top: 1px solid var(--divider); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 12px; align-items: center; justify-content: flex-end; }
+  .copybar span { margin-right: auto; color: var(--muted); font-size: .875rem; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+  .field { border: 1px solid var(--divider); border-radius: 10px; padding: 8px 12px; display: block; width: 100%; font: inherit; min-height: 44px; background: #fff; }
+  .flabel { font: 600 .78rem/1.2 var(--sans); color: var(--muted); display: block; margin: 12px 0 4px; }
+  .derived { font-size: .85rem; color: var(--ok-text); margin-top: 4px; } .derived.none { color: var(--muted); }
+  .ferr { color: var(--err-text); font-size: .85rem; margin-top: 4px; }
+  .gone { opacity: .55; text-decoration: line-through; }
+  .sw { display: flex; align-items: center; gap: 8px; min-height: 44px; } .sw input { width: 20px; height: 20px; accent-color: var(--fir); }
+  .count b { font: 700 1.6rem/1.2 var(--sans); font-variant-numeric: tabular-nums; display: block; }
+  .hidden { display: none !important; }
+  details { margin-top: 12px; } summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+  .alert { border-radius: 14px; padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start; }
+  .alert.warn { background: var(--warn-soft); color: var(--warn-text); }
+  .alert.info { background: var(--info-soft); color: var(--info-text); }
+  .alert.ok { background: var(--ok-soft); color: var(--ok-text); }
+  .alert .glyph { flex: none; width: 22px; height: 22px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: .8rem; border: 2px solid currentColor; }
+  .alert h4 { margin: 0 0 4px; font: 600 1rem/1.35 var(--sans); }
+  .alert p { font-size: .92rem; overflow-wrap: anywhere; }
+  .alert .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .alert code, .dash code { font: .85rem/1.4 ui-monospace, Menlo, monospace; background: rgba(255,255,255,.6); border-radius: 6px; padding: 0 4px; }
+  .alert details { margin-top: 6px; } .alert summary { min-height: 36px; font-size: .9rem; }
+  .alert pre { white-space: pre-wrap; font: .8rem/1.4 ui-monospace, Menlo, monospace; margin: 4px 0 0; overflow-wrap: anywhere; }
+  .before { opacity: .9; }
+  .fiche { background: var(--white); border-radius: 14px; box-shadow: var(--shadow-card); padding: 14px; margin-top: 12px; }
+  .dash { display: flex; gap: 10px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--divider); font-size: .92rem; overflow-wrap: anywhere; }
+  .dash:first-of-type { border-top: 0; }
+  .cases { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .cases button { border: 1px solid var(--divider); background: var(--white); border-radius: 999px; padding: 8px 12px; min-height: 44px; font-size: .88rem; }
+  .cases button[aria-pressed="true"] { border-color: var(--fir); background: var(--fir-tint); color: var(--fir-dark); font-weight: 600; }
+</style>
+</head>
+<body>
+<style>
+  .abnb { background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 14px; font: 400 .92rem/1.45 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #222; position: relative; min-height: 340px; }
+  .abnb h5 { font: 600 1.1rem/1.3 inherit; margin: 0 0 6px; }
+  .abnb .row2 { display: flex; gap: 24px; flex-wrap: wrap; margin: 8px 0; }
+  .abnb .lbl { color: #6a6a6a; font-size: .8rem; display: block; }
+  .abnb .who div { margin-top: 2px; }
+  .abnb .btnab { border: 1px solid #222; background: #fff; border-radius: 8px; padding: 8px 12px; min-height: 40px; margin-top: 8px; }
+  .abnb .dlg { position: absolute; inset: 40px 12% auto; background: #fff; border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.25); padding: 14px; }
+  .toast { position: absolute; right: 12px; bottom: 12px; max-width: 300px; background: #1f2a24; color: #fff; border-radius: 12px; padding: 10px 12px; font: 500 .86rem/1.4 var(--sans); box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+  .toast.err { background: var(--err); }
+  .toast.ok { background: var(--fir); }
+  .gfcli { font-size: .92rem; } .gfcli dt { font: 600 .78rem/1.2 var(--sans); color: var(--muted); margin-top: 8px; } .gfcli dd { margin: 2px 0 0; min-height: 1.4em; }
+  .new { background: var(--ok-soft); color: var(--ok-text); border-radius: 6px; padding: 0 6px; }
+  .empty { color: var(--muted); font-style: italic; }
+  .legend { margin-top: 6px; } .opt input[type=text] { width: 100%; }
+</style>
+<nav class="toc" aria-label="Sections"><div><a href="#constat">Constat</a><a href="#rendu">Rendu</a><a href="#perimetre">Périmètre</a><a href="#choix">Choix</a></div></nav>
+<main class="wrap">
+  <h1>Airbnb : récupérer le téléphone et la langue du voyageur</h1>
+  <p class="lead">Résumé de la spec <code>specs/platforms/airbnb-contact-userscript.md</code> (Draft) · 22/12/2026</p>
+
+  <section id="constat">
+    <h2>Constat</h2>
+    <div class="grid four">
+      <div class="card kpi"><b>0 / 4</b><span>fiches remplies par le mail Airbnb qui ont un e-mail</span></div>
+      <div class="card kpi"><b>1 / 4</b><span>qui ont un téléphone (saisi à la main)</span></div>
+      <div class="card kpi"><b>4 chiffres</b><span>du téléphone, c'est tout ce que donne le flux iCal</span></div>
+      <div class="card kpi"><b>0</b><span>adresse e-mail sur les pages Airbnb de l'hôte</span></div>
+    </div>
+    <div class="card stack">
+      <p><b>Vérifié aujourd'hui sur deux vraies réservations, connecté à votre compte Airbnb :</b></p>
+      <ul class="plain">
+        <li><b>Téléphone complet</b> : visible seulement dans le panneau « Gérer la réservation » de la page du séjour, après un clic.</li>
+        <li><b>Lieu de résidence</b> (« Rennes, France ») : affiché sous un membre du groupe <em>s'il l'a renseigné</em>. Sur HMN2HQHJAQ, c'est un co-voyageur qui l'avait, pas le responsable.</li>
+        <li><b>Langue</b> : Airbnb ne l'affiche pas ; on la déduit du pays de résidence, comme pour Booking (pays francophone → français, sinon anglais).</li>
+        <li><b>E-mail : introuvable</b>, ni sur la page du séjour, ni dans les deux panneaux, ni sur le profil, ni dans la messagerie. Airbnb fait passer tous les échanges par sa messagerie et ne transmet à l'hôte aucune adresse, ni réelle ni relais. Aucun script ne peut donc la récupérer.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="rendu">
+    <h2>Rendu proposé</h2>
+    <p class="lead">Choisir un cas, puis « Ouvrir la réservation sur Airbnb ». À gauche la page Airbnb avec la bulle du script, à droite le client de la fiche GuestFlow. Les choix D1 à D4 changent le rendu.</p>
+    <div class="cases" role="group" aria-label="Cas" id="cases"></div>
+    <div class="controls">
+      <label>Lieu de résidence affiché sous <span class="seg" role="group" aria-label="Résidence" id="res"><button aria-pressed="false" data-res="booker">Le responsable</button><button aria-pressed="true" data-res="other">Un co-voyageur</button><button aria-pressed="false" data-res="none">Personne</button></span></label>
+      <label>Pays <span class="seg" role="group" aria-label="Pays" id="country"><button aria-pressed="true" data-c="France">France</button><button aria-pressed="false" data-c="Allemagne">Allemagne</button></span></label>
+    </div>
+    <div class="grid two">
+      <div>
+        <div class="abnb" id="ab" aria-live="polite"></div>
+        <div class="controls"><button class="btn primary" id="open">Ouvrir la réservation sur Airbnb</button><button class="btn text" id="reset">Recommencer</button></div>
+      </div>
+      <div class="fiche">
+        <h3>Fiche 22326 · client</h3>
+        <dl class="gfcli" id="cli"></dl>
+        <div class="alert info" style="margin-top:12px" id="banner"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="perimetre">
+    <h2>Périmètre</h2>
+    <div class="grid two">
+      <div class="card stack"><h3>Ce qu'on fait</h3><ul class="plain">
+        <li>Un userscript sur la page Airbnb de la réservation (le même principe que celui de Booking, déjà installé) : il ouvre « Gérer la réservation », lit la page et l'envoie à GuestFlow.</li>
+        <li>GuestFlow écrit sur le client de la fiche : <b>téléphone</b>, <b>langue des e-mails</b>, <b>ville</b>.</li>
+        <li>On n'écrase jamais une valeur déjà saisie ; on ne touche jamais un client partagé par plusieurs séjours.</li>
+        <li>Les éléments communs au userscript Booking (secret, adresse d'envoi, protections) sont mis en commun dans le SDK, sans changer le script Booking : rien à réinstaller.</li>
+        <li>La bannière de la fiche ne dit plus « Téléphone et e-mail à reprendre sur Airbnb ».</li>
+      </ul></div>
+      <div class="card stack"><h3>Ce qu'on ne fait pas</h3><ul class="plain">
+        <li><b>L'e-mail du voyageur</b> : Airbnb ne le donne pas.</li>
+        <li>La réservation elle-même (groupe, montants) : le mail Airbnb s'en charge déjà.</li>
+        <li>Airbnb affiché en anglais : le script indique « Page non reconnue ».</li>
+        <li>Les anciennes fiches Airbnb : il suffira de les ouvrir une par une sur Airbnb.</li>
+      </ul>
+      <h3>Risque</h3><p class="small">Airbnb change sa page sans prévenir : le script lit le texte et non la structure HTML, donc un libellé renommé se corrige par une release GuestFlow, sans réinstaller le script. Le script ouvre puis referme lui-même le panneau « Gérer la réservation » (variante D1).</p></div>
+    </div>
+  </section>
+
+  <section id="choix">
+    <h2>Choix à trancher</h2>
+    <form id="form"></form>
+    <pre id="out"></pre>
+  </section>
+</main>
+<div class="copybar"><span id="hint">Cochez, puis copiez et collez dans le dialogue.</span><button class="btn primary" id="copy">Copier</button></div>
+<script>
+const Q = [
+  { id: 'D1', t: 'Déclenchement du script', o: [
+    ['auto', 'Automatique à l\'ouverture de la page (Recommandé)', 'Comme Booking : on ouvre la réservation, la bulle répond. Le panneau « Gérer la réservation » s\'ouvre et se ferme une fraction de seconde.'],
+    ['button', 'Bouton « Envoyer à GuestFlow »', 'Le script ajoute un bouton sur la page ; rien ne part sans clic.']]},
+  { id: 'D2', t: 'Langue : quel lieu de résidence ?', o: [
+    ['group', 'Celui du responsable, sinon celui d\'un co-voyageur (Recommandé)', 'Les membres d\'un même groupe parlent presque toujours la même langue ; c\'est le cas mesuré sur HMN2HQHJAQ.'],
+    ['booker', 'Celui du responsable seulement', 'Plus sûr, mais souvent vide.'],
+    ['never', 'Ne pas toucher à la langue', 'Elle reste « français » par défaut.']]},
+  { id: 'D3', t: 'Ville du client', o: [
+    ['booker', 'Oui, celle du responsable, si la fiche n\'en a pas (Recommandé)', 'Jamais la ville d\'un co-voyageur.'],
+    ['never', 'Non', 'La ville reste vide.']]},
+  { id: 'D4', t: 'Téléphone déjà saisi et différent', o: [
+    ['keep', 'Ne rien écrire, la bulle le signale (Recommandé)', 'Vous corrigez à la main si besoin. Pas de nouvel écran.'],
+    ['propose', 'Proposition à valider sur la fiche', 'Bannière « ancien → nouveau » avec Appliquer / Ignorer.']]},
+  { id: 'D5', t: 'Sans e-mail, joindre les voyageurs Airbnb', o: [
+    ['later', 'Rien dans cette spec ; une idée à part plus tard (Recommandé)', 'Par exemple un bouton « Copier le message d\'accueil avec le lien de l\'appli » à coller dans la messagerie Airbnb.'],
+    ['now', 'L\'ajouter à cette spec', 'Plus long à livrer.'],
+    ['none', 'Rien du tout', 'Les mails GuestFlow ne partent pas aux voyageurs Airbnb, comme aujourd\'hui.']]},
+];
+const choice = {}; Q.forEach(q => choice[q.id] = q.o[0][0]);
+const form = document.getElementById('form');
+Q.forEach(q => {
+  const fs = document.createElement('fieldset');
+  fs.innerHTML = `<legend>${q.id} — ${q.t}</legend>` + q.o.map(([v, l, d], i) =>
+    `<label class="opt"><input type="radio" name="${q.id}" value="${v}" ${i === 0 ? 'checked' : ''}><span>${l}<small>${d}</small></span></label>`).join('');
+  form.appendChild(fs);
+});
+const note = document.createElement('label'); note.className = 'flabel'; note.textContent = 'Remarque libre (facultatif)';
+const ta = document.createElement('textarea'); ta.className = 'field'; ta.rows = 3; ta.id = 'note';
+form.append(note, ta);
+form.addEventListener('change', e => { if (e.target.name) { choice[e.target.name] = e.target.value; reset(); } summary(); });
+ta.addEventListener('input', summary);
+function summary() {
+  const lines = Q.map(q => { const o = q.o.find(x => x[0] === choice[q.id]); return `${q.id} ${q.t} : ${o[1].replace(' (Recommandé)', '')}`; });
+  if (ta.value.trim()) lines.push('Remarque : ' + ta.value.trim());
+  document.getElementById('out').textContent = 'Spec airbnb-contact-userscript — mes choix\n' + lines.join('\n');
+}
+document.getElementById('copy').onclick = async () => {
+  const t = document.getElementById('out').textContent;
+  try { await navigator.clipboard.writeText(t); } catch { const r = document.createRange(); r.selectNode(document.getElementById('out')); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand('copy'); }
+  document.getElementById('hint').textContent = 'Copié ✓ — collez dans le dialogue.';
+};
+
+const CASES = [
+  ['empty', 'Fiche sans téléphone'], ['same', 'Même téléphone déjà saisi'], ['diff', 'Autre téléphone déjà saisi'],
+  ['nofiche', 'Mail Airbnb pas encore lu'], ['shared', 'Client partagé'], ['nophone', 'Téléphone absent de la page'],
+];
+let cs = 'empty', res = 'other', country = 'France', opened = false, proposalDone = null;
+const cases = document.getElementById('cases');
+cases.innerHTML = CASES.map(([k, l]) => `<button aria-pressed="${k === cs}" data-k="${k}">${l}</button>`).join('');
+cases.onclick = e => { const b = e.target.closest('button'); if (!b) return; cs = b.dataset.k; cases.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); reset(); };
+function seg(id, key, set) { const g = document.getElementById(id); g.onclick = e => { const b = e.target.closest('button'); if (!b) return; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); set(b.dataset[key]); reset(); }; }
+seg('res', 'res', v => res = v); seg('country', 'c', v => country = v);
+const PHONE = '+33612345678', OLD = '+33698765432';
+const city = country === 'France' ? 'Rennes' : 'Berlin';
+function startClient() {
+  return { phone: cs === 'same' ? PHONE : cs === 'diff' ? OLD : '', lang: 'Français', city: '' };
+}
+let cli = startClient();
+function renderAirbnb(toast) {
+  const c = country === 'France' ? 'Rennes, France' : 'Berlin, Allemagne';
+  const rl = `<div class="lbl">Lieu de résidence : ${c}</div>`;
+  const auto = choice.D1 === 'auto';
+  document.getElementById('ab').innerHTML = `
+    <h5>Groupe de 6 réservé par Lucas</h5><div class="lbl">12–15 mars · 3 nuits</div>
+    <div class="row2"><div><span class="lbl">Arrivée</span>jeu. 12 mars<br>16:00</div><div><span class="lbl">Départ</span>dim. 15 mars<br>10:00</div></div>
+    <div class="who"><span class="lbl">Qui participe ?</span><div>Lucas Delmas</div>${res === 'booker' ? rl : ''}<div>Claire</div>${res === 'other' ? rl : ''}<div class="lbl">4 adultes, 2 enfants</div></div>
+    <button class="btnab" tabindex="-1">Gérer la réservation</button>
+    ${!auto && opened && !toast ? '' : ''}
+    <div class="lbl" style="margin-top:8px">Code de confirmation</div>HMN2HQHJAQ
+    ${!auto && opened ? '<div><button class="btn primary" id="send" style="margin-top:10px">Envoyer à GuestFlow</button></div>' : ''}
+    ${!opened ? '<div class="toast" style="background:#888">Page pas encore ouverte</div>' : ''}
+    ${toast ? `<div class="toast ${toast[0]}">${toast[1]}</div>` : ''}`;
+  const s = document.getElementById('send'); if (s) s.onclick = () => run();
+}
+function renderCli(changed = {}) {
+  const v = (k, label) => cli[k] ? `<span class="${changed[k] ? 'new' : ''}">${label(cli[k])}</span>` : '<span class="empty">vide</span>';
+  document.getElementById('cli').innerHTML = `<dt>Nom</dt><dd>Lucas Delmas</dd><dt>E-mail</dt><dd><span class="empty">vide — Airbnb ne le donne pas</span></dd>
+    <dt>Téléphone</dt><dd>${v('phone', x => x.replace(/^\+33(\d)(\d\d)(\d\d)(\d\d)(\d\d)$/, '+33 $1 $2 $3 $4 $5'))}</dd>
+    <dt>Langue des e-mails</dt><dd>${v('lang', x => x)}</dd><dt>Ville</dt><dd>${v('city', x => x)}</dd>`;
+  const b = document.getElementById('banner');
+  b.innerHTML = cli.phone ? '<span class="glyph">i</span><div><p>Rempli depuis l’e-mail Airbnb du 24/10.</p></div>'
+    : '<span class="glyph">i</span><div><p>Rempli depuis l’e-mail Airbnb du 24/10. Téléphone : ouvrir la réservation sur Airbnb.</p><div class="acts"><a class="btn text" href="#rendu">Voir sur Airbnb</a></div></div>';
+  if (proposalDone === 'pending') {
+    b.className = 'alert warn';
+    b.innerHTML = `<span class="glyph">!</span><div><h4>La page Airbnb propose un autre téléphone</h4><p>+33 6 98 76 54 32 → +33 6 12 34 56 78</p><div class="acts"><button class="btn primary" id="ap">Appliquer</button><button class="btn" id="ig">Ignorer</button></div></div>`;
+    document.getElementById('ap').onclick = () => { cli.phone = PHONE; proposalDone = 'done'; renderCli({ phone: 1 }); };
+    document.getElementById('ig').onclick = () => { proposalDone = 'done'; renderCli(); };
+  } else b.className = 'alert info';
+}
+function run() {
+  const langFrom = res === 'booker' || (res === 'other' && choice.D2 === 'group');
+  const lang = choice.D2 !== 'never' && res !== 'none' && langFrom ? (country === 'France' ? 'Français' : 'Anglais') : null;
+  const cityOk = choice.D3 === 'booker' && res === 'booker' ? (country === 'France' ? 'Rennes' : 'Berlin') : null;
+  let toast;
+  if (cs === 'nofiche') toast = ['err', 'GuestFlow : aucune fiche avec le code HMN2HQHJAQ — mail Airbnb pas encore lu ?'];
+  else if (cs === 'shared') toast = ['err', 'GuestFlow : client partagé, téléphone à saisir à la main'];
+  else if (cs === 'same') toast = ['ok', 'GuestFlow : déjà à jour'];
+  else if (cs === 'diff') {
+    if (choice.D4 === 'keep') toast = ['err', 'GuestFlow : téléphone différent sur la fiche, rien n\'a été écrit'];
+    else { toast = ['', 'GuestFlow : autre téléphone, à valider sur la fiche 22326']; proposalDone = 'pending'; }
+  } else {
+    const ch = {}; const extra = [];
+    if (cs === 'empty') { cli.phone = PHONE; ch.phone = 1; }
+    if (lang && lang !== cli.lang) { cli.lang = lang; ch.lang = 1; extra.push('langue : ' + lang.toLowerCase()); }
+    if (cityOk) { cli.city = cityOk; ch.city = 1; extra.push('ville : ' + cityOk); }
+    toast = cs === 'empty' ? ['ok', 'GuestFlow : téléphone ajouté à la fiche 22326 ✓' + (extra.length ? ' · ' + extra.join(' · ') : '')]
+      : ['err', 'GuestFlow : téléphone non trouvé sur la page' + (extra.length ? ' · ' + extra.join(' · ') : '')];
+    renderAirbnb(toast); renderCli(ch); return;
+  }
+  renderAirbnb(toast); renderCli();
+}
+function reset() { opened = false; proposalDone = null; cli = startClient(); renderAirbnb(); renderCli(); }
+document.getElementById('open').onclick = () => { reset(); opened = true; if (choice.D1 === 'auto') run(); else renderAirbnb(); };
+document.getElementById('reset').onclick = reset;
+reset(); summary();
+</script>
+</body>
+</html>

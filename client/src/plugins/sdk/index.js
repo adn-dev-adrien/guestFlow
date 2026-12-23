@@ -14,6 +14,8 @@ export { default as FormDialog } from '../../components/FormDialog';
 export { default as PrintSheetsDialog } from './PrintSheetsDialogOnDemand';
 // The settings card of a plugin that reads booking mails (specs/plugins/sdk-mail-intake-base.md §4.2).
 export const MailIntakeSettings = onDemand(() => import('./MailIntakeSettings'));
+// The secret / install / regenerate block of a plugin whose userscript hands a platform page to GuestFlow (specs/platforms/airbnb-contact-userscript.md §4.3).
+export const UserscriptSettings = onDemand(() => import('./UserscriptSettings'));
 export const PropertyIdentifierInput = onDemand(() => import('./PropertyIdentifierInput'));
 export { default as ConfirmDialog } from '../../components/ConfirmDialog';
 export { default as LoadingState } from '../../components/LoadingState';

@@ -26,6 +26,8 @@ test('rule 71: the SDK surface of reservations.update is unchanged — name, arg
     'fromPlatform', 'getByIdWithDetails', 'platformAmountsChecked', 'platformCommission', 'platformWithholdsTouristTax', 'suggestBeds', 'touristTaxMode', 'update', 'updateBody',
     // SDK 2.81.0 — the write services of specs/tech/architecture-boundaries.md rule 7, added beside `update`, which is unchanged.
     'addHistory', 'insertDemoStay', 'replaceSessionsOfResource', 'setAttribution', 'setBedCounts', 'setPlatformPayout', 'setPublicOrigin', 'setSessionsOfLine',
+    // SDK (guest-app-baby-bed-offer) — the cots a guest books from the app.
+    'addBabyBeds', 'babyBedFacts',
   ].sort());
   assert.equal(typeof core.reservations.update, 'function');
   assert.ok(Object.isFrozen(core.reservations));

@@ -1,0 +1,2 @@
+- **Airbnb : téléphone, langue et ville du client** : un script installé dans le navigateur (Paramètres → Airbnb → « Installer le script ») envoie à GuestFlow la réservation Airbnb ouverte ; le téléphone, la langue des e-mails et la ville sont ajoutés au client quand ils manquent. Airbnb ne donne pas l’e-mail du voyageur.
+- Le bandeau de la fiche Airbnb ne demande plus que le téléphone, et seulement tant que le client n’en a pas.

@@ -3,7 +3,7 @@
  * the top of the reservation page (slot `reservation.banners`).
  *
  * States, all decided server-side (a `proposed` intake whose sender is not authenticated shows the server's
- * `senderIssue` — title and text saying why, rule 38): `applied` (dismissible; the phone and e-mail are not in the mail),
+ * `senderIssue` — title and text saying why, rule 38): `applied` (dismissible; while the client has no phone, it says to open the reservation on Airbnb, where the userscript reads it — rule 20 of specs/platforms/airbnb-contact-userscript.md),
  * `proposed` (the fiche was already edited: Appliquer / Ignorer), `error`. Each links to the reservation
  * on Airbnb. Renders nothing otherwise.
  *
@@ -50,7 +50,7 @@ export default function IntakeBanner({ reservationId, onReservationChanged }) {
   if (intake.status === 'applied') {
     return (
       <Banner severity="success" onClose={dismiss} busy={busy} link={link} notes={[intake.taxLeftEmpty ? 'Taxe de séjour retenue laissée vide.' : null]}>
-        Rempli depuis l’{mail}. Téléphone et e-mail à reprendre sur Airbnb.
+        Rempli depuis l’{mail}.{intake.clientHasPhone ? '' : ' Téléphone : ouvrir la réservation sur Airbnb.'}
       </Banner>
     );
   }

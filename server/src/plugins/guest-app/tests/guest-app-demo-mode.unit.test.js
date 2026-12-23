@@ -619,6 +619,7 @@ test('rule 15: every write route of the guest API is accounted for — a new one
       'POST /arrival-signal', // simulated in memory (guest-arrival-signal-routes.unit.test.js)
       'POST /arrival-time', // simulated (guest-arrival-time-demo.unit.test.js)
       'POST /arrival-time/quote', // read-only: priced inside a rolled-back transaction
+      'POST /baby-bed', // a demo stay counts no baby: OFFER_CLOSED, nothing written (guest-app-baby-bed-book.unit.test.js)
       'POST /home/heating/:roomId', // simulated for a demo stay session (rule 23)
       'POST /home/lights/:lightId', // simulated for a demo session (rule 13)
       'POST /orders', // simulated (rule 10)

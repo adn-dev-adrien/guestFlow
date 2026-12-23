@@ -25,7 +25,8 @@ test('rule 10: an untouched iCal fiche is filled — guest, party, number, ména
   assert.equal(patch.clientId, 141);
   assert.equal(patch.reservationNumber, '11773');
   assert.deepEqual([patch.adults, patch.children, patch.teens, patch.babies], [8, 2, 0, 2]);
-  assert.deepEqual([patch.doubleBeds, patch.singleBeds, patch.babyBeds], [4, 2, 2]);
+  assert.deepEqual([patch.doubleBeds, patch.singleBeds], [4, 2]);
+  assert.equal('babyBeds' in patch, false, 'a cot is booked by the guest in the app, never set by the intake (guest-app-baby-bed-offer rule 1)');
   assert.deepEqual(patch.options, [{ optionId: 8, quantity: 1, inComplement: 0 }, { optionId: 7, quantity: 1, inComplement: 0 }]);
   assert.deepEqual(patch.offeredOptionIds, [8]);
   assert.match(opts.label, /Mail Gîtes de France du 14\/10/);

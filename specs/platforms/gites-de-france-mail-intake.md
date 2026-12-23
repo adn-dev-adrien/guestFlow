@@ -130,8 +130,7 @@ choice in one click.
     client (or reuse one with the same e-mail), party (children → « Enfants 2–12 » by default, decided
     2026-10-15), booking number = dossier, options ticked with « Forcer en complément » **off**, the
     « Paiement plateforme » block, then the usual save path (history line « Origine : Mail Gîtes de
-    France du <date> »). Beds are suggested as the « Suggérer les lits » button does; one baby cot per
-    baby (`babyBeds`), which brings the property's « Lit bébé » supplement as on a manual entry.
+    France du <date> »). Beds are suggested as the « Suggérer les lits » button does; no baby cot (`babyBeds` is not written: the guest books it in the app, which brings the property's « Lit bébé » supplement). _(Amended 2026-12-22 by `specs/guest-app/guest-app-baby-bed-offer.md` rule 1: the intake sets no cot; the guest books it in the app.)_
 11. A fiche the operator already edited is **never overwritten**: the intake becomes a proposal shown on
     the fiche (rule 12) with « Appliquer » / « Ignorer ».
 12. The fiche shows a banner while an intake is open: applied (dismissible), proposal, or rent choice

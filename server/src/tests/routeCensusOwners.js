@@ -11,7 +11,10 @@ const PLUGIN_ROUTES = {
     'POST /api/airbnb-intake/:intakeId/apply',
     'POST /api/airbnb-intake/:intakeId/dismiss',
     'POST /api/airbnb-intake/run',
+    'POST /api/airbnb-intake/secret',
+    'POST /api/airbnb-intake/secret/regenerate',
     'POST /api/airbnb-intake/test-mailbox',
+    'POST /public/airbnb-intake/page',
     'PUT /api/airbnb-intake/properties/:propertyId/identifier',
   ],
   'booking-intake': [
@@ -76,6 +79,7 @@ const PLUGIN_ROUTES = {
     'POST /public/v1/guest/arrival-signal',
     'POST /public/v1/guest/arrival-time',
     'POST /public/v1/guest/arrival-time/quote',
+    'POST /public/v1/guest/baby-bed',
     'POST /public/v1/guest/home/heating/:roomId',
     'POST /public/v1/guest/home/lights/:lightId',
     'POST /public/v1/guest/note/pay',

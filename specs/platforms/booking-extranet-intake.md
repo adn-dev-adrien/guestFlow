@@ -141,7 +141,7 @@ reconciled to the payout (✓). The operator only checks the fiche.
     - client: first name, last name, relay e-mail, phone, e-mail language (rule 11) — on the guest's own
       client since 2026-10-18 (rule 27), never on the fiche's previous one;
     - reservation: canal `Booking`, booking number = `res_id`, party (rule 10), beds as « Suggérer les
-      lits » computes them (`suggestBeds`), arrival time = start of « Heure d'arrivée approximative »
+      lits » computes them (`suggestBeds`; no baby cot is written — _(Amended 2026-12-22 by `specs/guest-app/guest-app-baby-bed-offer.md` rule 1: the intake sets no cot; the guest books it in the app.)_), arrival time = start of « Heure d'arrivée approximative »
       when given;
     - « Paiement plateforme »: `platformGrossAmount` = Montant total, `platformTouristTaxAmount` =
       Taxe de séjour, `platformPayoutAmount` = Montant total − Commission et frais,

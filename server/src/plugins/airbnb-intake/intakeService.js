@@ -23,7 +23,7 @@ const frDay = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const localDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 function createIntakeService(deps) {
-  const { intakes, settings, readMails, findReservations, propertyOptions, getReservation, core, parserVersion = null, now = () => new Date(), log = () => {} } = deps;
+  const { intakes, settings, readMails, findReservations, propertyOptions, getReservation, clientHasPhone = () => false, core, parserVersion = null, now = () => new Date(), log = () => {} } = deps;
   // The accommodations' day: the process runs in their time zone (utils/localDate.js).
   const today = deps.today || (() => localDay(now()));
 
@@ -99,7 +99,6 @@ function createIntakeService(deps) {
         babies: booking.babies,
         singleBeds: beds.singleBeds,
         doubleBeds: beds.doubleBeds,
-        babyBeds: booking.babies,
         options,
         customOptions,
         offeredOptionIds: offered,
@@ -181,6 +180,8 @@ function createIntakeService(deps) {
       code: intake.confirmationCode,
       senderUnverified: !intake.senderVerified,
       senderIssue: issueOf(intake, true),
+      // Read only when the banner's JSON is built: the platform-link lookup reads this block too and never needs it.
+      get clientHasPhone() { return Boolean(clientHasPhone(reservationId)); },
       airbnbUrl: intake.senderVerified ? booking.reservationUrl || null : null,
       taxLeftEmpty: intake.status === 'applied' && booking.code ? (() => {
         const r = getReservation(reservationId) || {};

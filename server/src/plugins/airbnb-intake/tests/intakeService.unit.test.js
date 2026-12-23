@@ -76,13 +76,14 @@ test('rule 12: an untouched iCal fiche is filled — own client, party, code, me
   assert.equal(opts.label, 'Mail Airbnb du 24/10');
   assert.deepEqual({
     clientId: patch.clientId, reservationNumber: patch.reservationNumber, adults: patch.adults, children: patch.children,
-    teens: patch.teens, babies: patch.babies, babyBeds: patch.babyBeds, singleBeds: patch.singleBeds, doubleBeds: patch.doubleBeds,
+    teens: patch.teens, babies: patch.babies, singleBeds: patch.singleBeds, doubleBeds: patch.doubleBeds,
     platformGrossAmount: patch.platformGrossAmount, platformTouristTaxAmount: patch.platformTouristTaxAmount,
     platformPayoutAmount: patch.platformPayoutAmount, platformCommissionAmount: patch.platformCommissionAmount,
   }, {
-    clientId: 141, reservationNumber: 'HMTEST1234', adults: 5, children: 6, teens: 0, babies: 2, babyBeds: 2, singleBeds: 5, doubleBeds: 4,
+    clientId: 141, reservationNumber: 'HMTEST1234', adults: 5, children: 6, teens: 0, babies: 2, singleBeds: 5, doubleBeds: 4,
     platformGrossAmount: 1154.6, platformTouristTaxAmount: 52.8, platformPayoutAmount: 1028.44, platformCommissionAmount: 178.96,
   });
+  assert.equal('babyBeds' in patch, false, 'a cot is booked by the guest in the app, never set by the intake (guest-app-baby-bed-offer rule 1)');
   assert.equal(patch.platformOptionsAmount, 0, 'the cleaning fee of the statement: none');
   assert.match(patch.notes, /^Airbnb, 24\/10 :\nBonjour, Nous souhaitons/);
   assert.deepEqual(patch.options, [], 'the auto-enabled cot is left to the engine');

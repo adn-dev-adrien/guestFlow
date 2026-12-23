@@ -1,0 +1,1 @@
+- Le script du navigateur et son secret passent par le socle commun du SDK ; rien ne change pour l’opérateur.

@@ -20,6 +20,7 @@ import MomentCard from '../components/MomentCard';
 import BathPlanCard from '../components/BathPlanCard';
 import ArrivalTimeCard from '../components/ArrivalTimeCard';
 import ComeToEstateCard from '../components/ComeToEstateCard';
+import BabyBedOfferCard from '../components/BabyBedOfferCard';
 import ArrivalTimeSheet from '../components/ArrivalTimeSheet';
 import ArrivalSignalSheet from '../components/ArrivalSignalSheet';
 import BathShiftSheet from '../components/BathShiftSheet';
@@ -65,6 +66,7 @@ export default function HomePage() {
   const [sheet, setSheet] = useState(null);
   const [refused, setRefused] = useState(null);
   const [shiftCard, setShiftCard] = useState(null);
+  const [bedDone, setBedDone] = useState(null);
   // Rule 9 of guest-app-feedback-4-14 — a tap on a new tile is remembered on the device; the mark also ends with the day the server named, whichever comes first.
   const [, setTapped] = useState(0);
   const newUntils = (me.tiles || []).map((tile) => tile.newUntil).filter(Boolean).sort().join(',');
@@ -271,9 +273,18 @@ export default function HomePage() {
   // Bath rule 10bis — a session reads the card off « Ma séance », re-read every minute, so it leaves on time with the app left open.
   const estate = isSession ? (sessionCard.current && sessionCard.current.comeToEstate) || null : me.comeToEstate;
   const estateCard = estate && (stay || (isSession && !ended)) ? <ComeToEstateCard card={estate} reveal={revealEstate} onRevealed={doneRevealing} /> : null;
+  // specs/guest-app/guest-app-baby-bed-offer.md rule 6 — once booked, the confirmation holds the card's place for the rest of the page.
+  const babyBedCard = stay && (me.babyBedOffer || bedDone) ? (
+    <BabyBedOfferCard
+      offer={me.babyBedOffer}
+      confirmation={bedDone}
+      onBook={async (count) => { const done = await api.bookBabyBed(count); setBedDone(done.confirmation); await reload(); }}
+      onClosed={reload}
+    />
+  ) : null;
   const noticeList = stay ? <NoticeList notices={me.notices} onOpen={(n) => setSheet(`notice:${n.kind}`)} /> : null;
   const complementNotice = (me.notices || []).find((n) => n.kind === 'complement') || null;
-  const left = <>{noticeList}{arrivalCard}{estateCard}{bathFirst}{tilesBlock}{bathAfter}{highlight}<InstallPrompt /></>;
+  const left = <>{noticeList}{arrivalCard}{estateCard}{babyBedCard}{bathFirst}{tilesBlock}{bathAfter}{highlight}<InstallPrompt /></>;
   const right = <>{ongoing}{suggestion}{strip}</>;
 
   // Rules 9c-9d — the window has closed: the farewell card above a still copy of the home.

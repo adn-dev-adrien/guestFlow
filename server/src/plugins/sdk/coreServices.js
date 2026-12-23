@@ -246,6 +246,10 @@ module.exports = Object.freeze({
     update: updateReservation,
     fromPlatform,
     updateBody: storedUpdateBody,
+    // specs/guest-app/guest-app-baby-bed-offer.md rules 2, 4, 5 — the facts the cot offer is judged on (`{ babies, babyBeds, started, cotsFree, sellsCots, unitCents }`, null without a live
+    // reservation) and `count` more cots through the fiche's own save; a refusal is returned (`{ status, body }`), never thrown.
+    babyBedFacts: (reservationId) => require('../../domains/reservations/utils/babyBedOffer').facts(reservationId),
+    addBabyBeds: (reservationId, count, historyLabel) => require('../../domains/reservations/utils/babyBedOffer').add(reservationId, count, { label: historyLabel }),
     suggestBeds,
     // SDK 2.50.0 (specs/platforms/ical-date-change-auto-approval.md rule 12) — the platform page was read and the fiche already holds its amounts: the stay's « Montants à mettre à jour » closes.
     platformAmountsChecked: (reservationId) => require('../../domains/calendar/models/icalDateDriftModel').markAmountsUpdated(Number(reservationId)),

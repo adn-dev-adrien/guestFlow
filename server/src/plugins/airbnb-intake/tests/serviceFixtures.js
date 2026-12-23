@@ -9,7 +9,7 @@ const { SUBJECT, SENT_AT, bookingMail } = require('./fixtures');
 const PLACEHOLDER = { id: 22326, propertyId: 1, platform: 'Airbnb', kind: 'reservation', sourceType: 'ical', icalSyncLocked: 0, platformGrossAmount: null, cancelledAt: null };
 const mail = (extra = {}) => ({ messageId: '<m1@airbnb>', receivedAt: SENT_AT, sentAt: SENT_AT, subject: SUBJECT, text: bookingMail(), ...extra });
 
-function setup(mails) {
+function setup(mails, extraDeps = {}) {
   const db = new Database(':memory:');
   db.exec(TABLE_SQL);
   const intakes = buildModel(db);
@@ -34,6 +34,7 @@ function setup(mails) {
       touristTaxMode: () => 'platform_reversed',
     },
     now: () => new Date('2026-10-25T09:00:00.000Z'), // date-literal-ok: the service's pinned clock, moved as is from sender-verification
+    ...extraDeps,
   }));
   return { service, intakes, calls };
 }

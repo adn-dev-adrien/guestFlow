@@ -185,7 +185,7 @@ add the phone and e-mail from Airbnb. When the mail cannot be applied, the fiche
     line « Origine : Mail Airbnb du <date> »:
     - a **new** client with the guest's first and last name (never the shared « Reserved Ical » client),
       no e-mail, no phone, language left at its default;
-    - adults / children / babies, beds suggested as « Suggérer les lits » does, one cot per baby;
+    - adults / children / babies, beds suggested as « Suggérer les lits » does, no cot — the guest books it in the app _(Amended 2026-12-22 by `specs/guest-app/guest-app-baby-bed-offer.md` rule 1: the intake sets no cot; the guest books it in the app.)_;
     - booking number = confirmation code;
     - the guest's message appended to the notes under « Airbnb, dd/mm : »;
     - the cleaning fee ticked on the property's cleaning option when it has the same price, otherwise a
@@ -193,8 +193,8 @@ add the phone and e-mail from Airbnb. When the mail cannot be applied, the fiche
     - the « Paiement plateforme » block of §3.3.
 13. A fiche already edited by hand is **never overwritten**: the intake becomes a proposal on the fiche
     with « Appliquer » / « Ignorer ».
-14. The fiche shows a banner while an intake is open: applied (closable, ends with « Téléphone et e-mail à
-    reprendre sur Airbnb. »), proposal, or error. Every state carries a « Voir sur Airbnb » link to the
+14. The fiche shows a banner while an intake is open: applied (closable; while the client has no phone, ends with « Téléphone : ouvrir la
+    réservation sur Airbnb. », amended 2026-12-22 by `airbnb-contact-userscript` rule 20), proposal, or error. Every state carries a « Voir sur Airbnb » link to the
     reservation URL of rule 5, where the operator finds the phone.
     *Reading of 2026-11-03 (audit R21, E21-1):* `POST /:intakeId/apply` writes a fiche once. Only the open banner's
     client-side `busy` stood in the way, so a second tab or a lost response created a new client holding the first and
@@ -491,8 +491,8 @@ rooms link>" }`, optional override, rule 11), `autoApply` (1), `lastRunAt`. No c
 
 See the decision page. Copy, short and impersonal:
 
-- Applied (green, closable): « Rempli depuis le mail Airbnb du 24/10. Téléphone et e-mail à reprendre sur
-  Airbnb. » + link « Voir sur Airbnb » (every state carries it).
+- Applied (green, closable): « Rempli depuis le mail Airbnb du 24/10. Téléphone : ouvrir la réservation sur
+  Airbnb. » (only while the client has no phone) + link « Voir sur Airbnb » (every state carries it).
 - Proposal (blue): « Le mail Airbnb du 24/10 (HMN2HQHJAQ) concerne cette fiche, déjà modifiée à la main. »
   [Appliquer] [Ignorer]
 - Error (red, closable): « Le mail Airbnb du 24/10 n’a pas pu être appliqué : <raison> ».
