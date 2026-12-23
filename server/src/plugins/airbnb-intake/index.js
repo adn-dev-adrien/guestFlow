@@ -4,12 +4,15 @@
  * message and « Paiement plateforme » — through the fiche's own save path.
  */
 
+const express = require('express');
 const sdk = require('../sdk');
 const { table, buildContactModel, contactMigrations } = require('./intakesModel');
 const { createContactService } = require('./contactService');
 const { buildUserscript } = require('./userscript');
 const { createIntakeService } = require('./intakeService');
 const { listingIdOf, detectedFromIcal, listingPairs } = require('./listings');
+const { createStayCodeResolver } = require('./stayCodeResolver');
+const scheduledMessages = require('./scheduledMessages');
 
 const id = 'airbnb-intake';
 
@@ -89,15 +92,41 @@ function register(ctx) {
   });
 
   // Rule 31(c) — the guard lives in the SDK mount (specs/plugins/sdk-mail-intake-base.md rule 5); rule 2 — every `pollEveryHours`.
-  const { service } = sdk.mailIntake.mount(ctx, {
+  const { service, runPass } = sdk.mailIntake.mount(ctx, {
     table,
     path: '/api/airbnb-intake',
     attention: { key: 'airbnb-intake', rank: 65, summarize: require('./attention').summarize },
     bootDelayMs: 3 * 60 * 1000,
     dataLabel: (n) => (n > 1 ? `${n} mails Airbnb lus` : '1 mail Airbnb lu'),
     createService,
+    extraTables: ['airbnb_message_copies'],
     mailboxInfo: () => ({ detected: Object.fromEntries(Object.entries(detectedListings()).map(([propertyId, ids]) => [propertyId, ids[0]])) }),
   });
+
+  // specs/platforms/airbnb-scheduled-messages.md rule 3, §4.1 — the stay a confirmation code names, asked by the guest app's `/a/<code>` link.
+  ctx.stayCodeResolver(createStayCodeResolver({
+    findByCode: (code) => ctx.db.prepare('SELECT id, kind, platform, cancelledAt FROM read_reservations WHERE reservationNumber = ?').all(code),
+    runPass,
+    log: (line) => ctx.log.warn(line),
+  }));
+
+  // Rules 5-10 — the texts to paste in Airbnb's scheduled messages. The cards are rebuilt on each read: the template, the property or the guest app may have changed.
+  ctx.migrations(scheduledMessages.copyMigrations);
+  const messageDeps = () => ({
+    properties: () => [...new Set(listings().map(([propertyId]) => propertyId))]
+      .map((propertyId) => ({ id: propertyId, name: ctx.db.prepare('SELECT name FROM read_properties WHERE id = ?').get(propertyId)?.name }))
+      .filter((p) => p.name),
+    render: (args) => ctx.core.emails.renderForListing(args),
+    link: ctx.core.stayCodeLink(),
+    copies: scheduledMessages.copiesTable(ctx.db),
+  });
+  const messagesRouter = express.Router();
+  messagesRouter.get('/', (req, res) => res.json(scheduledMessages.build(messageDeps())));
+  messagesRouter.post('/:propertyId/:message/copied', (req, res) => {
+    const result = scheduledMessages.markCopied({ propertyId: req.params.propertyId, key: req.params.message, ...messageDeps() });
+    res.status(result.ok ? 200 : result.status).json(result.ok ? { copiedAt: result.copiedAt } : { error: 'Message introuvable ou sans texte.' });
+  });
+  ctx.mount('/api/airbnb-intake/scheduled-messages', messagesRouter);
 
   // specs/platforms/airbnb-contact-userscript.md — the guest's phone, language and city, from the host page the operator opens.
   ctx.migrations(contactMigrations);
