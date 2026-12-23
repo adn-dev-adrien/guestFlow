@@ -28,7 +28,7 @@ function findPh0ByLineIdAndReservationId(db, ph0, lineId, id) {
 
 // The auto-option type (`early_check_in`, `late_check_out`…) of a stored option line, or null.
 function findAutoOptionTypeByLineId(db, reservationId, lineId) {
-  const found = db.prepare('SELECT o.autoOptionType FROM reservation_options ro JOIN read_options o ON o.id = ro.optionId WHERE ro.reservationId = ? AND ro.lineId = ?').get(reservationId, lineId);
+  const found = db.prepare('SELECT o.autoOptionType FROM read_reservation_options ro JOIN read_options o ON o.id = ro.optionId WHERE ro.reservationId = ? AND ro.lineId = ?').get(reservationId, lineId);
   return found ? found.autoOptionType || null : null;
 }
 
