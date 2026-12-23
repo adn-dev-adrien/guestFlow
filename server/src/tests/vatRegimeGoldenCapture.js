@@ -157,7 +157,12 @@ async function capture(db, { years = [2025, 2026, 2027, 2028] } = {}) {
   }
 
   const linkTypes = ['deposit', 'balance', 'full', 'complement'];
-  const itemsOf = (basket) => (basket ? { basket, items: buildVatItems(basket) } : null);
+  // `grossCents` of an item only serves the Qonto client's 0 % remake and is not a figure of the link: left out of the capture.
+  const itemsOf = (basket) => {
+    if (!basket) return null;
+    const built = buildVatItems(basket);
+    return { basket, items: { ...built, items: built.items.map(({ grossCents, ...wire }) => wire) } };
+  };
   for (const r of stays.filter((x) => x.kind === 'reservation')) {
     for (const type of linkTypes) {
       await put(`link/${r.id}/${type}`, () => ({
