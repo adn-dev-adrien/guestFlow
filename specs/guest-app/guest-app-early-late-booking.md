@@ -65,7 +65,7 @@ booked is written on the fiche, blocks the other bookings, and shows in the app'
    - The settings keep that true: `earliestCheckIn` is after 10:00 and not after the default arrival, `latestCheckOut` is not before the default departure and before 17:00
      (`propertyValidation.js`, French refusals; the admin selects only offer valid values).
    - Each hour's price is the engine's for that hour on the stay **as if its early / late line were not stored** (a stored line is a frozen snapshot), counted against what is
-     billed: an hour costing more than what is billed shows « + difference »; the booked hour (checked) « Déjà réservée »; a cheaper hour its own price; a free one « Incluse ».
+     billed: an hour costing more than what is billed shows « + difference »; the booked hour (checked) « Déjà réservée »; a cheaper paying hour « − what goes back » while the lowering is refundable (rule 16), no price after; a free one « Incluse ».
    Changeable until the arrival (SAS), the J-2 limit lifted; a time already past on the arrival day is not listed.
 8. **Departure hours**: every 30 minutes from the **opening of the service hours on the departure day** (first range's `from`; none stored →
    `defaultCheckOut`) to the latest departure, the hours up to `defaultCheckOut` « Incluse ». The latest is the lodging's new « Départ tardif

@@ -63,6 +63,7 @@ const WORDS = Object.freeze({
     nonRefundable: 'Non remboursable',
     footnote: 'Pour être sûr d’arriver plus tôt ou de partir plus tard, réservez-le ici. Sinon, c’est parfois possible gratuitement selon les séjours avant et après le vôtre : voyez-le avec l’équipe quelques jours avant votre arrivée.',
     surcharge: (amount) => `+ ${amount}`,
+    lower: (amount) => `− ${amount}`,
     fullNightSuffix: 'nuit précédente',
     included: 'Incluse',
     booked: 'Déjà réservée',
@@ -90,6 +91,7 @@ const WORDS = Object.freeze({
     nonRefundable: 'Non-refundable',
     footnote: 'To be sure to arrive earlier or leave later, book it here. Otherwise it is sometimes possible free of charge, depending on the stays before and after yours: check with the team a few days before your arrival.',
     surcharge: (amount) => `+ ${amount}`,
+    lower: (amount) => `− ${amount}`,
     fullNightSuffix: 'previous night',
     included: 'Included',
     booked: 'Already booked',
@@ -140,14 +142,16 @@ function cardView({
 }
 
 /** Rules 6-9 — one hour of a picker as the page renders it; `owedCents` is what choosing it adds NOW (the difference). */
-function timeView(entry, lang = 'fr') {
+function timeView(entry, lang = 'fr', { billedCents = 0, refundable = false } = {}) {
   const W = wordsOf(lang);
   const owed = Math.max(0, Number(entry.owedCents) || 0) / 100;
   const full = Math.max(0, Number(entry.surchargeCents) || 0) / 100;
   const included = entry.state === 'included' && full === 0;
   let priceText = null;
   if (owed > 0) priceText = `${W.surcharge(priceLabel(owed, lang))}${entry.fullNight ? ` · ${W.fullNightSuffix}` : ''}`;
-  else if (full > 0) priceText = entry.current ? W.booked : priceLabel(full, lang);
+  else if (full > 0 && entry.current) priceText = W.booked;
+  // A paying hour cheaper than the booked one: what goes back while the lowering is refundable (rule 16), no price after.
+  else if (full > 0) priceText = refundable && billedCents / 100 > full ? W.lower(priceLabel(billedCents / 100 - full, lang)) : null;
   else if (included || entry.state === 'early' || entry.state === 'late') priceText = W.included;
   return {
     time: entry.time,

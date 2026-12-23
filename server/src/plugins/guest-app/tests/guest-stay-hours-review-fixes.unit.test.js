@@ -85,10 +85,11 @@ test('rule 4 — a one-night stay keeps the arrival part on the arrival day; a l
   assert.equal(arrivalTime.arrivalPartShows({ startDate: '2099-07-06', endDate: '2099-07-08', validated: false, today: '2099-07-07' }), false);
 });
 
-test('rule 7 — a booked hour reads « Déjà réservée », a dearer one « + difference », a cheaper one its price, a free one « Incluse »', () => {
+test('rule 7 — a booked hour reads « Déjà réservée », a dearer one « + difference », a cheaper one « − what goes back » while refundable and no price after, a free one « Incluse »', () => {
   const entry = (extra) => ({ state: 'early', surchargeCents: 0, owedCents: 0, current: false, ...extra });
   assert.equal(arrivalTime.timeView(entry({ surchargeCents: 12500, current: true })).priceLabel, 'Déjà réservée');
   assert.match(arrivalTime.timeView(entry({ surchargeCents: 18750, owedCents: 6250 })).priceLabel, /^\+ /);
-  assert.match(arrivalTime.timeView(entry({ surchargeCents: 5000 })).priceLabel, /^50\s€$/);
+  assert.match(arrivalTime.timeView(entry({ surchargeCents: 5000 }), 'fr', { billedCents: 12500, refundable: true }).priceLabel, /^− 75\s€$/);
+  assert.equal(arrivalTime.timeView(entry({ surchargeCents: 5000 }), 'fr', { billedCents: 12500, refundable: false }).priceLabel, null);
   assert.equal(arrivalTime.timeView({ state: 'included', surchargeCents: 0, owedCents: 0 }).priceLabel, 'Incluse');
 });

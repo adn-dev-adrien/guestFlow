@@ -440,6 +440,12 @@ function buildArrivalTimeController({
     return W.refundable(arrivalTime.longDate(addDaysIso(startDate, -(arrivalTime.CARD_LEAD_DAYS + 1)), lang));
   }
 
+  /** What the booked hour of one picker costs, to word the cheaper hours as what goes back. */
+  function billedOf(times, refundable) {
+    const current = times.find((entry) => entry.current);
+    return { billedCents: current ? Number(current.surchargeCents) || 0 : 0, refundable: Boolean(refundable) };
+  }
+
   /** The hours offered, as the page renders them: what `GET /arrival-time` answers, and what a `CURRENT_CHANGED` refusal carries to redraw from. */
   function listingView(guest, listing, lang) {
     const { stay } = guest;
@@ -450,7 +456,7 @@ function buildArrivalTimeController({
     const arrival = listing.closed ? null : {
       current: listing.current,
       currentLabel: lbl(listing.current),
-      times: listing.times.map((entry) => arrivalTime.timeView(entry, lang)),
+      times: listing.times.map((entry) => arrivalTime.timeView(entry, lang, billedOf(listing.times, listing.refundable))),
       bound: listing.availableFrom ? W.availableFrom(lbl(listing.availableFrom)) : null,
       locked: listing.fullNightLocked ? W.fullNightLocked(lbl(listing.current)) : null,
     };
@@ -460,7 +466,7 @@ function buildArrivalTimeController({
       departure: departure ? {
         current: departure.current,
         currentLabel: lbl(departure.current),
-        times: departure.times.map((entry) => arrivalTime.timeView(entry, lang)),
+        times: departure.times.map((entry) => arrivalTime.timeView(entry, lang, billedOf(departure.times, listing.refundable))),
         bound: departure.availableUntil ? W.availableUntil(lbl(departure.availableUntil)) : null,
         closedNotice: departure.lateClosed ? W.departureClosed : null,
         locked: departure.fullNightLocked ? W.fullNightLocked(lbl(departure.current)) : null,
