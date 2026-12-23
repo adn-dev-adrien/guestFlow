@@ -102,7 +102,7 @@ function createStockModel(db) {
   }
 
   /**
-   * Rules 3quater-3quinquies — the pre-orders whose stay reached J-7 become ordinary: marked once, and told when what they
+   * Rules 3quater-3e — the pre-orders whose stay reached J-7 become ordinary: marked once, and told when what they
    * hold exceeds the stock. → [{ orderId, reservationId, startDate, short: [{ key, units }] }] for the short ones only.
    */
   function convertPreOrders(at) {

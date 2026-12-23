@@ -51,7 +51,7 @@ to prepare the stay (orders, bath, options, baby cot) and discover the estate.
 3. **Nothing else moves with it.** The gate key still enters Sowel's list 7 days ahead (`gate-access` `LEAD_DAYS`) and
    opens on the stay window; « Venir au domaine » and the arrival-time card keep their J-2; the baby cot offer, the
    bath and the orders follow the session's mode, so they open from the booking by themselves. Only the stock of the
-   app's orders changes, rules 3bis-3quinquies (review of 2026-12-23: an order taken months ahead would hold the
+   app's orders changes, rules 3bis-3e (review of 2026-12-23: an order taken months ahead would hold the
    last units of an article for months).
    > **Sans test** — a negative rule: nothing else moves; the gate, J-2 cards and baby cot stay pinned by their own suites, unchanged.
 
@@ -68,7 +68,7 @@ to prepare the stay (orders, bath, options, baby cot) and discover the estate.
    minutes, and at once for a stay moved inside J-7 — a pre-order becomes an ordinary order for the stock: a paid one
    counts (37ter), an arrival one holds until the arrival day (74). Nothing is counted twice; a pre-order of a stay
    cancelled before J-7 never touched the stock.
-3quinquies. **Short at J-7 → the staff is told, the order stands.** When the units it takes exceed what is left
+3e. **Short at J-7 → the staff is told, the order stands.** When the units it takes exceed what is left
    (stock minus the units held), the pre-order still takes them (the stock may go below 0, as for staff and website
    sales, 37ter) and the channel « Commandes clients » receives once per order « Précommande sans stock : Cidre ×2 —
    séjour 22301, arrivée le 8 juil. » so the operator restocks or arranges with the guest. Low-stock and sold-out
@@ -148,7 +148,7 @@ to prepare the stay (orders, bath, options, baby cot) and discover the estate.
 | plugin (guest app) | `server/src/plugins/guest-app/modules.js`, `server/src/plugins/guest-app/middleware/guestSession.js`, `server/src/plugins/guest-app/index.js`, `server/src/plugins/guest-app/controllers/stayLinksController.js` | Comments citing J-7 corrected. |
 | domain (reservations) | `server/src/domains/reservations/utils/guestEmailSequence.js` | The confirmation's `notDirect` refusal removed: every channel, `noEmail` still applies; new refusal `enteredAfterArrival` « Séjour saisi après l'arrivée » when `startDate < date(createdAt)` (rule 5bis). |
 | domain (reservations) | `server/src/domains/reservations/utils/reservationEmailSender.js` | `buildConfirmationSender` (the immediate send on an online payment) refuses a non-direct stay (`not-direct`, rule 5); the 08:00 pass serves the platforms. |
-| plugin (guest app) | `server/src/plugins/guest-app/models/stockModel.js` | Rules 3bis-3quinquies: `heldByKey` holds only from J-7; `states(at, startDate)` judges no count before J-7 (only « En rupture »); `convertPreOrders(at)` marks the pre-orders that reached J-7 and returns the short ones. |
+| plugin (guest app) | `server/src/plugins/guest-app/models/stockModel.js` | Rules 3bis-3e: `heldByKey` holds only from J-7; `states(at, startDate)` judges no count before J-7 (only « En rupture »); `convertPreOrders(at)` marks the pre-orders that reached J-7 and returns the short ones. |
 | plugin (guest app) | `server/src/plugins/guest-app/index.js` | `tellShortPreOrders` pushes « Précommande sans stock : … » once per short order, from the stock sweep and from the reservation events. |
 | plugin (guest app) | `server/src/plugins/guest-app/controllers/ordersController.js`, `server/src/plugins/guest-app/controllers/arrivalOrdersController.js`, `server/src/plugins/guest-app/controllers/shopController.js` | The stay's `startDate` is passed to `stock().states` (quote, order, late payment, arrival-order edit, shop payload). |
 | plugin (guest app) | `server/src/plugins/guest-app/migrations.js` | `guest_orders.preorderCheckedAt`. |
@@ -232,7 +232,7 @@ amount; the « mail » line is adapted when pasted (« Répondez simplement à c
 - [x] `server/src/plugins/airbnb-intake/tests/scheduled-messages.unit.test.js` — the confirmation card carries the
   `/a/[Code de confirmation]` link when the template writes the paragraph (rule 11).
 
-- [x] `server/src/plugins/guest-app/tests/guest-app-preorder-stock.unit.test.js` (6) — rules 3bis-3quinquies: no hold and no judgement on the count before J-7; « En rupture » still refuses; at J-7 the pre-order holds and one push per short order (idempotent, the order stands); a fitting one pushes nothing; a stay moved inside J-7 converts on the core event; cancelled before J-7 touches nothing.
+- [x] `server/src/plugins/guest-app/tests/guest-app-preorder-stock.unit.test.js` (6) — rules 3bis-3e: no hold and no judgement on the count before J-7; « En rupture » still refuses; at J-7 the pre-order holds and one push per short order (idempotent, the order stands); a fitting one pushes nothing; a stay moved inside J-7 converts on the core event; cancelled before J-7 touches nothing.
 - [x] `server/src/tests/guest-email-confirmation-guards.unit.test.js` (3) — rule 5: no immediate confirmation for a platform stay, a direct one reaches the plan; rule 5bis: a stay entered after its arrival is refused with its reason, a same-day booking is not.
 - [x] `server/src/tests/guest-email-sequence-runner.unit.test.js` — the platform confirmation now comes from the 08:00 pass only (rules 4-5).
 
@@ -260,4 +260,4 @@ amount; the « mail » line is adapted when pasted (« Répondez simplement à c
 - Q: Stays already booked on platforms? — A (Adrien, 2026-12-23): listed for him, he decides.
 - Q: Airbnb messages? — A (Adrien, 2026-12-23): pasted by Claude after the release, Adrien logs in Playwright.
 - Q: An app order taken months ahead holds the last units of a stock article for months (review 2026-12-23). — A
-  (Adrien, 2026-12-23): pre-order without stock until J-7, staff told if short then (rules 3bis-3quinquies).
+  (Adrien, 2026-12-23): pre-order without stock until J-7, staff told if short then (rules 3bis-3e).

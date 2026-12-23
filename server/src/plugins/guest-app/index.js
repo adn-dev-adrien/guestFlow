@@ -197,7 +197,7 @@ function buildGuestApi({
     tellShortPreOrders();
   }
 
-  /** Rule 3quinquies of stay-app-from-booking — a pre-order that took its stock at J-7 beyond what is left: one push per order. Best effort. */
+  /** Rule 3e of stay-app-from-booking — a pre-order that took its stock at J-7 beyond what is left: one push per order. Best effort. */
   function tellShortPreOrders() {
     stock().convertPreOrders(now()).forEach((order) => order.short.forEach(({ key, units }) => {
       const [kind, itemId] = key.split(':');

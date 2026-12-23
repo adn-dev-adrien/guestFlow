@@ -1,5 +1,5 @@
 /**
- * specs/emails/stay-app-from-booking.md rules 3bis-3quinquies — an app order taken before J-7 of its stay is a pre-order: it holds no
+ * specs/emails/stay-app-from-booking.md rules 3bis-3e — an app order taken before J-7 of its stay is a pre-order: it holds no
  * unit and the count is not judged; from J-7 it holds like any arrival order, and the staff is told once when it takes more than is left.
  */
 process.env.TZ = 'Europe/Paris';
@@ -56,7 +56,7 @@ withStay('rule 3ter: an article switched « En rupture » still refuses a pre-or
   assert.equal(res.body.error.code, 'OUT_OF_STOCK');
 });
 
-withStay('rules 3quater-3quinquies: at J-7 the pre-order holds, the staff is told once when it is short, the order stands', async ({ call, api, clock, pushes }) => {
+withStay('rules 3quater-3e: at J-7 the pre-order holds, the staff is told once when it is short, the order stands', async ({ call, api, clock, pushes }) => {
   const id = await tracked(call, 2);
   await order(call, id, 3);
   api.sweepStock();

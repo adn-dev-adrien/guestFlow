@@ -442,7 +442,7 @@ is pushed every order.
     have no stock: the resource planning is their truth (rule 28); neither has the breakfast, ordered by the morning
     (rule 27bis) — the editor refuses the switch for both (`NO_STOCK`). Switching « Suivre le stock » on asks for « En
     stock » once; a restock is what the cellar holds *now*: what the stays already took is not taken from it again.
-37ter. **Every sale counts, when the article leaves the cellar** (Adrien, 2026-11-06). (Amended 2026-12-23 by specs/emails/stay-app-from-booking.md rules 3bis-3quinquies): an app order taken before J-7 of its stay is a pre-order that neither counts nor holds until then. The stock goes down for the
+37ter. **Every sale counts, when the article leaves the cellar** (Adrien, 2026-11-06). (Amended 2026-12-23 by specs/emails/stay-app-from-booking.md rules 3bis-3e): an app order taken before J-7 of its stay is a pre-order that neither counts nor holds until then. The stock goes down for the
     app's orders *and* for the lines the website or the staff put on a reservation, at the moment the article is
     actually taken:
     - an app order counts when it is confirmed (note, 0 €) or paid (card); a card order awaiting its payment holds **nothing** (rule 35,
@@ -827,7 +827,7 @@ is pushed every order.
     [check-in, check-out) is never moved nor re-billed by the plugin: the staff list and its planning card read « Hors
     des dates du séjour : à replanifier », the guest's order « Horaire à revoir avec l'équipe ».
     > **Delivered by PR C** (pass 4, C26-C29, C31-C32): server `guest-app` 1.3.0 on `extraSale` / `saleDetail`; tests listed in §7 (`guest-order-*`, `guest-app-arrival-orders`, `guest-app-orders-from-j7`, …).
-74. **An order taken before the arrival holds its stock until the arrival day.** (Amended 2026-12-23 by specs/emails/stay-app-from-booking.md rules 3bis-3quinquies): the hold starts at J-7 00:00 (Europe/Paris) of the stay, not at the confirmation; the count is not judged before, and the staff is told once when the pre-order is short at J-7 (`preorderCheckedAt`). Rule 37ter counts a reservation's lines
+74. **An order taken before the arrival holds its stock until the arrival day.** (Amended 2026-12-23 by specs/emails/stay-app-from-booking.md rules 3bis-3e): the hold starts at J-7 00:00 (Europe/Paris) of the stay, not at the confirmation; the count is not judged before, and the staff is told once when the pre-order is short at J-7 (`preorderCheckedAt`). Rule 37ter counts a reservation's lines
     on its arrival day; an app order with `collectAt = 'arrival'` holds its units (rule 37quater's « Plus que 2 ») from its confirmation until that day, when the sweep counts the line and the hold
     ends; a cancelled stay releases it. Nothing is counted twice.
     > **Delivered by PR C** (pass 4, C26-C29, C31-C32): server `guest-app` 1.3.0 on `extraSale` / `saleDetail`; tests listed in §7 (`guest-order-*`, `guest-app-arrival-orders`, `guest-app-orders-from-j7`, …).
