@@ -129,16 +129,11 @@ function SlotTile({ tile, isLocked, onClick }) {
   const marked = isStart || isEnd;
   const filled = inRange || marked;
   const primary = useTheme().palette.primary.main;
+  // A tile is a whole half-hour: the session's start and end tiles are filled like the others, only their border marks them.
   const background = busy
     ? `repeating-linear-gradient(135deg, ${EMPTY_DAY_COLOR} 0 5px, #e0e0e0 5px 10px)`
-    : isStart && isEnd
-      ? primary
-      : isStart
-        ? `linear-gradient(135deg, ${EMPTY_DAY_COLOR} 50%, ${primary} 50%)`
-        : isEnd
-          ? `linear-gradient(135deg, ${primary} 50%, ${EMPTY_DAY_COLOR} 50%)`
-          : inRange ? primary : EMPTY_DAY_COLOR;
-  const textColor = busy ? 'text.disabled' : (inRange && !marked ? '#fff' : 'text.primary');
+    : filled ? primary : EMPTY_DAY_COLOR;
+  const textColor = busy ? 'text.disabled' : (filled ? '#fff' : 'text.primary');
   return (
     <Box
       component="button"
@@ -193,8 +188,8 @@ function SlotTile({ tile, isLocked, onClick }) {
  * Slot props:
  *   tiles?          [{ key, hour, minute, busy?, busyLabel?, inRange?, isStart?, isEnd? }]  the visible tiles, in order;
  *                   `hour` (« 9h ») and `minute` (« 30 » / «  ») are the two printed lines. `busy` = hatched and not
- *                   clickable (its `busyLabel` is the tooltip and accessible suffix); `isStart` / `isEnd` are drawn as a
- *                   stay's arrival / departure (half fill); `inRange` tiles are filled.
+ *                   clickable (its `busyLabel` is the tooltip and accessible suffix); `isStart` / `isEnd` take a thick
+ *                   border; `inRange`, start and end tiles are filled (a tile is a whole half-hour).
  *   onTileClick(key)
  *   title?          string  text at the left of the header row (the day)
  *   onPrev / onNext ()      arrows
