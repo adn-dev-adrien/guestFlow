@@ -4,9 +4,9 @@
  * The server writes the texts and says when one changed since it was copied; this renders them.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Box, Button, Card, CardContent, Stack, Tab, Tabs, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, CardContent, Stack, Typography } from '@mui/material';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
-import { api, ErrorAlert, LoadingState, StatusCard, useToast } from '../sdk';
+import { api, ErrorAlert, LoadingState, PageTabs, StatusCard, useToast } from '../sdk';
 
 const BADGES = {
   never: { status: 'neutral', label: 'Jamais copié' },
@@ -108,9 +108,13 @@ export default function ScheduledMessagesSection() {
             (un repère tapé à la main reste du texte simple) et gardez le lien sur une seule ligne.
           </Typography>
           {properties.length > 1 && (
-            <Tabs value={Math.min(tab, properties.length - 1)} onChange={(e, value) => setTab(value)} variant="scrollable" scrollButtons="auto">
-              {properties.map((p) => <Tab key={p.propertyId} label={p.name} sx={{ minHeight: 44 }} />)}
-            </Tabs>
+            <PageTabs
+              variant="card"
+              ariaLabel="Logements"
+              value={Math.min(tab, properties.length - 1)}
+              onChange={setTab}
+              items={properties.map((p, i) => ({ value: i, label: p.name }))}
+            />
           )}
           {!property.hostSet && <Alert severity="warning">Adresse de l’appli non renseignée : les textes s’affichent une fois l’adresse de l’application clients saisie.</Alert>}
           <Stack spacing={2}>

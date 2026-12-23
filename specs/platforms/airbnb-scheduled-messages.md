@@ -112,6 +112,8 @@ plugin inactive or removed), `/a/<code>` answers « Ce code n'est pas reconnu. �
     or property edited), the card shows « Modifié depuis votre dernière copie : à recopier dans Airbnb ».
 11. Nothing is sent by GuestFlow; nothing changes for the e-mails of other platforms or direct stays.
 
+    > **Sans test** — an absence: no sending path is added, which the diff shows and no test can name.
+
 **Edge cases:**
 - A property with two Airbnb listings → one set of cards; Airbnb's « Sélection d'annonces » takes both.
 - A property not enabled in the guest app → `hasStayApp` false: the J-7/J-2 texts have no link, the card says so.

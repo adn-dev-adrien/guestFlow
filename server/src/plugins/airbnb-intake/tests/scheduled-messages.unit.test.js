@@ -81,10 +81,11 @@ test('rule 10: « Copier » stores the hash of the text as it is; a later edit o
   const texts = { arrival_reminder_7d: 'Version 1' };
   const first = fixture({ texts });
   const j7 = () => sm.build(first.deps).properties[0].messages.find((m) => m.key === 'j7');
-  const done = sm.markCopied({ propertyId: '1', key: 'j7', textHash: j7().textHash, ...first.deps, now: () => '2026-12-23T10:00:00.000Z' });
-  assert.deepEqual(done, { ok: true, copiedAt: '2026-12-23T10:00:00.000Z' });
+  const copiedAt = new Date().toISOString();
+  const done = sm.markCopied({ propertyId: '1', key: 'j7', textHash: j7().textHash, ...first.deps, now: () => copiedAt });
+  assert.deepEqual(done, { ok: true, copiedAt });
   assert.equal(j7().state, 'copied');
-  assert.equal(j7().copiedAt, '2026-12-23T10:00:00.000Z');
+  assert.equal(j7().copiedAt, copiedAt);
   const shown = j7().textHash;
   texts.arrival_reminder_7d = 'Version 2';
   assert.equal(j7().state, 'stale');

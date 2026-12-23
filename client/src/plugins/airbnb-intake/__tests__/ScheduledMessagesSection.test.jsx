@@ -10,6 +10,7 @@ const showError = vi.hoisted(() => vi.fn());
 vi.mock('../../sdk', async () => ({
   api,
   useToast: () => ({ showError }),
+  PageTabs: (await vi.importActual('../../../components/PageTabs')).default,
   StatusCard: (await vi.importActual('../../../components/StatusCard')).default,
   ErrorAlert: (await vi.importActual('../../../components/ErrorAlert')).default,
   LoadingState: (await vi.importActual('../../../components/LoadingState')).default,
@@ -61,7 +62,7 @@ test('« Copier » puts the text on the clipboard, tells the server, then reload
   api.getAirbnbScheduledMessages
     .mockResolvedValueOnce({ properties: [property()] })
     .mockResolvedValue({ properties: [property({ messages: [card('confirmation'), card('j7', { state: 'copied' }), card('j2'), card('j1')] })] });
-  api.markAirbnbMessageCopied.mockResolvedValue({ copiedAt: '2026-12-23T10:00:00.000Z' });
+  api.markAirbnbMessageCopied.mockResolvedValue({ copiedAt: new Date().toISOString() });
   render(<ScheduledMessagesSection />);
   const j7 = (await screen.findByText(/^J-7 ·/)).closest('.MuiCard-root');
   await userEvent.click(within(j7).getByRole('button', { name: 'Copier' }));

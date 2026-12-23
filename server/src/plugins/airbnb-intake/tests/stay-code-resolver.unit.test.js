@@ -5,7 +5,7 @@ const { createStayCodeResolver } = require('../stayCodeResolver');
 
 const ROWS = [
   { id: 1, kind: 'reservation', platform: 'Airbnb', cancelledAt: null, code: 'HMTEST1234' },
-  { id: 2, kind: 'reservation', platform: 'Airbnb', cancelledAt: '2026-12-01', code: 'HMCANCEL12' },
+  { id: 2, kind: 'reservation', platform: 'Airbnb', cancelledAt: '2026-12-01', code: 'HMCANCEL12' }, // date-literal-ok: only its presence counts
   { id: 3, kind: 'reservation', platform: 'Booking.com', cancelledAt: null, code: 'HMBOOKING1' },
   { id: 4, kind: 'devis', platform: 'Airbnb', cancelledAt: null, code: 'HMDEVIS123' },
   { id: 5, kind: 'reservation', platform: 'airbnb 2', cancelledAt: null, code: 'HMSECOND12' },
