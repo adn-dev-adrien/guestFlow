@@ -1235,6 +1235,7 @@
     "defaultCheckInOf",
     "eveningState",
     "eveningStep",
+    "noteHours",
     "quote",
     "stayName",
     "stayWidePrices",
