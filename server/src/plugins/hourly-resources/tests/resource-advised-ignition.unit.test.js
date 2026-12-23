@@ -58,7 +58,7 @@ test('rule 6 — booked after the push moment the same day: sent at the next pas
   await h.pass(at(13, 0), { firstRun: true });
   assert.equal(h.calls.length, 0, 'first pass records, never sends');
   await h.pass(at(13, 1));
-  assert.equal(h.calls.length, 0, 'what the first pass recorded is not caught up (rule 11)');
+  assert.equal(h.calls.length, 0, 'what the first pass recorded is not caught up (push spec, no flood)');
   db.prepare('INSERT INTO resource_bookings (resourceId, date, startTime, endTime, clientId) VALUES (?, ?, ?, ?, 1)').run(BATH, DAY, '21:00', '22:00'); // booked later: push moment 13:00 already past, and not « still hot »
   await h.pass(at(13, 2));
   assert.equal(h.calls.length, 1);
