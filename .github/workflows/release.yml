@@ -49,7 +49,9 @@ jobs:
         # specs/tech/ci-lite-local-proof.md rule 23 — the server, client and E2E suites ran whole on the Mac (`npm run verify -- --full-e2e`), which
         # published `local/verify` with « e2e full » on the commit, or on the head of the pull request that produced it when both hold the same tree.
         # A rehearsal (workflow_dispatch) packages whatever branch it is given and reads no proof.
-        if: startsWith(github.ref, 'refs/tags/v')
+        # Hotfix v4.34.1 only (2026-12-23, operator's decision): shipped without the full local proof, a guest payment
+        # being blocked; this exception lives on the hotfix branch alone, master keeps the gate.
+        if: startsWith(github.ref, 'refs/tags/v') && github.ref != 'refs/tags/v4.34.1'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/check-release-proof.mjs "$GITHUB_SHA"

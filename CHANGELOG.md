@@ -4,6 +4,14 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.34.1] - 2026-12-23
+
+### Summary
+- L'achat en ligne d'un bon cadeau « bain + planche » (panier mêlant TVA 20 % et 10 %) échouait au paiement : il passe désormais, au centime près.
+
+### Fixed
+- A payment link mixing two VAT rates (a gift voucher « bain + planche », 20 % and 10 %) failed on the site with « paiement impossible »: Qonto rounded the basket one cent below GuestFlow's figure and the money guard refused the link. A gap of at most a cent per taxed line, either way, is now corrected once on a single 0 % « Ajustement » line; a larger gap is still refused, and every link refused for its amount is deactivated at Qonto.
+
 ## [4.34.0] - 2026-12-22
 
 ### Summary
