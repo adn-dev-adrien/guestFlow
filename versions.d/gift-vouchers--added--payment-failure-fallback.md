@@ -1,0 +1,2 @@
+- Page « Bons cadeaux » : section « Demandes de règlement » pour les acheteurs dont le paiement en ligne a échoué, avec l’envoi d’un lien de paiement.
+- Une demande sans suite est supprimée 30 jours après, au lieu de 7 jours pour une commande abandonnée.

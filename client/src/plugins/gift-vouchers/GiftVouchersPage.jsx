@@ -24,6 +24,7 @@ import {
 import giftVouchersApi from './giftVouchersApi';
 import GiftVoucherDetail from './GiftVoucherDetail';
 import GiftVoucherTabs from './GiftVoucherTabs';
+import PaymentRequestsSection from './PaymentRequestsSection';
 import { formatCents, formatDay } from './giftVoucherFormat';
 import { STATE_BADGES, STATE_FILTERS, TEXTS } from './giftVoucherTexts';
 
@@ -207,6 +208,7 @@ export default function GiftVouchersPage() {
       <Box sx={{ p: { xs: 1.5, sm: 3 } }}>
         <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: selectedId !== null ? 'minmax(0, 1fr) 380px' : 'minmax(0, 1fr)' }, alignItems: 'start' }}>
           <Stack spacing={2} sx={{ minWidth: 0 }}>
+            <PaymentRequestsSection />
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} useFlexGap sx={{ alignItems: { sm: 'center' }, flexWrap: { sm: 'wrap' } }}>
               <TextField
                 size="small" label={TEXTS.search} value={q} onChange={(e) => setQ(e.target.value)} sx={{ flex: { sm: '1 1 220px' }, minWidth: { sm: 220 }, maxWidth: { sm: 360 } }}

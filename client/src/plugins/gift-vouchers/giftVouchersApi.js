@@ -74,6 +74,10 @@ const giftVouchersApi = {
   voucherPrintLayout: (id, options) => call(`/${id}/print-layout${printQuery(options)}`, { readOnly: true }),
   downloadVoucherPrint: (id, number, options) => download(`/${id}/print.pdf${printQuery(options)}`, `${number || 'bon'}-impression.pdf`),
   // A voucher on a fiche (rules 40-41): what the card shows, the payment, its undo, the re-credit of a cancelled stay.
+  // Payment-failure-fallback rule 10 — the buyers whose online payment failed and who asked for a payment link.
+  paymentRequests: () => call('/payment-requests'),
+  sendRequestLink: (id) => call(`/payment-requests/${id}/link`, { method: 'POST', body: {} }),
+  dismissRequest: (id) => call(`/payment-requests/${id}`, { method: 'DELETE' }),
   getStay: (reservationId) => call(`/stays/${reservationId}`),
   payStay: (reservationId, { code, amountCents }) => call(`/stays/${reservationId}/pay`, { method: 'POST', body: { code, amountCents } }),
   undoStayPayment: (reservationId, ref) => call(`/stays/${reservationId}/payments/${ref}`, { method: 'DELETE' }),
