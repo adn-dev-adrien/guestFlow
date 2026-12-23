@@ -23,12 +23,6 @@ function ignitionLabel(item) {
   return item.time ? `${item.time} → ${target}` : target;
 }
 
-const toMinutes = (time) => {
-  const [h, m] = String(time || '0:0').split(':').map(Number);
-  return (h || 0) * 60 + (m || 0);
-};
-const toTime = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-
 // specs/sas/outside-booking-sas.md rule 22 — the chip reads the server's `cardState` (« À encaisser », « Reste 13,00 € », « Payé », « Absent »).
 const CARD_TONES = { paid: 'success', toCollect: 'error', remaining: 'warning', absent: 'info' };
 const showsTotal = (state) => state === 'paid' || state === 'toCollect';
@@ -54,7 +48,6 @@ function BookingCard({ booking, openable, reload }) {
   const [departureOpen, setDepartureOpen] = useState(false);
   // Rules 4, 5 — the line opens the fiche, which closes back here.
   const open = () => navigate(withFrom(`/passages/${booking.id}`, `${location.pathname}${location.search}`));
-  const turnover = Number(booking.turnoverMinutes || 0);
   const { cardState } = booking;
   const sasLock = booking.arrivalSasLock || null;
   const departing = Boolean(booking.arrivalSasDone);
@@ -69,7 +62,6 @@ function BookingCard({ booking, openable, reload }) {
     ...(booking.departureDue ? [{ label: 'Séance terminée — départ à faire', status: 'warning' }] : []),
     ...(booking.departureSasDone ? [{ label: 'Parti', status: 'neutral' }] : []),
     ...(cardState ? [{ label: `${cardState.label}${showsTotal(cardState.state) && Number(booking.totalPrice) > 0 ? ` : ${formatCurrency(booking.totalPrice)}` : ''}`, status: CARD_TONES[cardState.state] }] : []),
-    ...(turnover > 0 ? [{ label: `Remise en état : +${turnover} min (jusqu'à ${toTime(toMinutes(booking.endTime) + turnover)})`, status: 'error' }] : []),
   ];
   const hasDetail = Boolean(equipment || options);
   return (

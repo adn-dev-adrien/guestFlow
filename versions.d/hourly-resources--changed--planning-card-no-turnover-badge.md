@@ -1,0 +1,1 @@
+- La carte d’un bain au planning n’affiche plus le badge rouge « Remise en état ».
