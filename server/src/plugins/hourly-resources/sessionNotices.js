@@ -3,6 +3,7 @@
  * booking and the resource, never from a literal activity. Pure: no database, no clock.
  *
  *   bookedNotice({ resourceName, date, start, end, customer, people, tenders, bookingId }) → { channel, title, body, url, subject, lines }
+ *   requestNotice({ resourceName, date, start, end, customer, people, extras, amountCents })                → the notice of a visitor whose payment lapsed and who asks the owner to follow up (the slot is not held)
  *   refundNotice({ resourceName, date, start, end, name, amountCents, reason })           → the same, for a payment the plugin could not honour
  */
 
@@ -78,6 +79,31 @@ function refundNotice({
   };
 }
 
+function requestNotice({
+  resourceName, date, start, end, customer = {}, people = null, extras = [], amountCents,
+}) {
+  const party = people ? `${people} pers.` : '';
+  return {
+    channel: CHANNEL,
+    title: `Demande de séance · ${resourceName}`,
+    body: [slotOf(date, start, end), [shortName(customer.name), party].filter(Boolean).join(', '), `${amountText(amountCents)} annoncés`].filter(Boolean).join(' · '),
+    url: '',
+    subject: `Demande de séance : ${resourceName}, ${dayOf(date)}`,
+    lines: [
+      'Le paiement n’a pas abouti et le client demande qu’on revienne vers lui. Le créneau n’est pas bloqué : à réserver à la main si possible.',
+      '',
+      resourceName,
+      slotOf(date, start, end),
+      ...(people ? [`${people} personne${people > 1 ? 's' : ''}`] : []),
+      ...(extras.length ? [`Options : ${extras.join(', ')}`] : []),
+      `Montant annoncé : ${amountText(amountCents)}`,
+      '',
+      `Client : ${customer.name || '—'}`,
+      `E-mail : ${customer.email || '—'} · Tél. : ${customer.phone || '—'}`,
+    ],
+  };
+}
+
 /**
  * Rule 13 of specs/emails/outside-stay-email-log.md — an e-mail the customer was owed did not leave and nothing retries it: told at once, with where to send it again.
  */
@@ -94,5 +120,5 @@ function mailFailedNotice({ label, name, date }) {
 }
 
 module.exports = {
-  CHANNEL, CHANNEL_LABEL, bookedNotice, refundNotice, mailFailedNotice, amountText, dayOf,
+  CHANNEL, CHANNEL_LABEL, bookedNotice, requestNotice, refundNotice, mailFailedNotice, amountText, dayOf,
 };

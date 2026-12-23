@@ -92,8 +92,10 @@ function buildPublicSessionController({
 
   const status = async (req, res) => answer(req, res, await service.status(String(req.params.ref)));
 
+  const request = async (req, res) => answer(req, res, await service.request(String(req.params.ref)));
+
   return {
-    resources, slots, quote, confirm, status,
+    resources, slots, quote, confirm, status, request,
   };
 }
 
