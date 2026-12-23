@@ -6,7 +6,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, Stack, Tab, Tabs, Typography } from '@mui/material';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
-import { api, ErrorAlert, LoadingState, StatusCard } from '../sdk';
+import { api, ErrorAlert, LoadingState, StatusCard, useToast } from '../sdk';
 
 const BADGES = {
   never: { status: 'neutral', label: 'Jamais copié' },
@@ -37,15 +37,17 @@ function TextBlock({ text, emailLines }) {
 
 function MessageCard({ propertyId, message, hasStayApp, onCopied }) {
   const [copied, setCopied] = useState(false);
+  const { showError } = useToast();
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(message.text);
-      await api.markAirbnbMessageCopied(propertyId, message.key);
+      await api.markAirbnbMessageCopied(propertyId, message.key, message.textHash);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
       onCopied();
-    } catch {
+    } catch (err) {
       setCopied(false);
+      showError((err && err.message) || 'Copie impossible.');
     }
   };
   const title = `${message.title} · ${message.schedule}`;

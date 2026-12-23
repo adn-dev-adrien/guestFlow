@@ -6,8 +6,10 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
 const api = vi.hoisted(() => ({ getAirbnbScheduledMessages: vi.fn(), markAirbnbMessageCopied: vi.fn() }));
+const showError = vi.hoisted(() => vi.fn());
 vi.mock('../../sdk', async () => ({
   api,
+  useToast: () => ({ showError }),
   StatusCard: (await vi.importActual('../../../components/StatusCard')).default,
   ErrorAlert: (await vi.importActual('../../../components/ErrorAlert')).default,
   LoadingState: (await vi.importActual('../../../components/LoadingState')).default,
@@ -24,6 +26,7 @@ const card = (key, over = {}) => ({
   emailLines: ['Répondez simplement à ce mail.'],
   state: 'never',
   copiedAt: null,
+  textHash: `h-${key}`,
   ...over,
 });
 const property = (over = {}) => ({
@@ -63,8 +66,18 @@ test('« Copier » puts the text on the clipboard, tells the server, then reload
   const j7 = (await screen.findByText(/^J-7 ·/)).closest('.MuiCard-root');
   await userEvent.click(within(j7).getByRole('button', { name: 'Copier' }));
   expect(writeText).toHaveBeenCalledWith(card('j7').text);
-  expect(api.markAirbnbMessageCopied).toHaveBeenCalledWith(1, 'j7');
+  expect(api.markAirbnbMessageCopied).toHaveBeenCalledWith(1, 'j7', 'h-j7');
   await waitFor(() => expect(screen.getByText('Copié')).toBeInTheDocument());
+});
+
+test('« Copier » refused (text changed since the page opened) says so and does not read « Copié ✓ »', async () => {
+  api.getAirbnbScheduledMessages.mockResolvedValue({ properties: [property()] });
+  api.markAirbnbMessageCopied.mockRejectedValue(new Error('Le texte a changé depuis l’ouverture de la page : recharger puis recopier.'));
+  render(<ScheduledMessagesSection />);
+  const j7 = (await screen.findByText(/^J-7 ·/)).closest('.MuiCard-root');
+  await userEvent.click(within(j7).getByRole('button', { name: 'Copier' }));
+  await waitFor(() => expect(showError).toHaveBeenCalledWith('Le texte a changé depuis l’ouverture de la page : recharger puis recopier.'));
+  expect(within(j7).getByRole('button', { name: 'Copier' })).toBeInTheDocument();
 });
 
 test('rule 10: a card whose text changed since the copy shows « À recopier dans Airbnb »', async () => {
@@ -94,7 +107,7 @@ test('two properties: a tab each, the first shown', async () => {
   render(<ScheduledMessagesSection />);
   await userEvent.click(await screen.findByRole('tab', { name: 'Chalet' }));
   await userEvent.click(within((await screen.findByText(/^J-7 ·/)).closest('.MuiCard-root')).getByRole('button', { name: 'Copier' }));
-  expect(api.markAirbnbMessageCopied).toHaveBeenCalledWith(2, 'j7');
+  expect(api.markAirbnbMessageCopied).toHaveBeenCalledWith(2, 'j7', 'h-j7');
 });
 
 test('no Airbnb property: nothing is shown', async () => {

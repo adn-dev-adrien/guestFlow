@@ -30,6 +30,8 @@ function renderForListing({
     termsVersion: loadTermsVersion(database, 0),
     lang: 'fr',
     sequence: {},
+    // The core builds its in-app paragraphs (J-2 « heure d'arrivée dans l'application ») from the link the caller gives.
+    pluginContext: { tokens: extraTokens, flags: extraFlags },
   });
   return { ok: true, ...renderPlatformMessage({ template, ...context, markers, extraTokens, extraFlags }) };
 }

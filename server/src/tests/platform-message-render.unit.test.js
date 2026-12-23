@@ -39,7 +39,7 @@ test('rule 6: guest and stay variables become markers, the subject is the first 
 });
 
 test('rule 7: a name with no shortcode renders empty and is listed by its French label; its empty bullet goes', () => {
-  const { text, leftOut } = renderPlatformMessage({ template: TEMPLATE, ...context, markers: MARKERS, extraTokens: { stayAppUrl: '' } });
+  const { text, leftOut } = renderPlatformMessage({ template: TEMPLATE, ...context, markers: MARKERS, extraTokens: { stayAppUrl: '' }, extraFlags: { hasStayApp: false } });
   assert.doesNotMatch(text, /420|Montant du séjour|Les enfants/);
   assert.deepEqual(leftOut, ['Montant du séjour', 'Paragraphe enfants']);
 });
@@ -75,4 +75,35 @@ test('the property’s real context: the stored J-7 template of a seeded propert
   assert.match(seven.text, /^Plus qu'une semaine avant votre séjour au Gîte\n\nBonjour \[Prénom du voyageur\],/);
   assert.deepEqual(renderForListing({ ...args, stableKey: 'nope' }), { ok: false, reason: 'NO_TEMPLATE' });
   assert.deepEqual(renderForListing({ ...args, propertyId: 999 }), { ok: false, reason: 'NO_PROPERTY' });
+});
+
+test('rule 6: a kept property paragraph keeps its own condition (hasTravelLight), not a derived name', () => {
+  const { text, leftOut } = renderPlatformMessage({
+    template: { subject: 'S', body: '{{#if hasTravelLight}}{{travelLightParagraph}}{{/if}}\n{{#if hasLocalProducts}}{{localProductsParagraph}}{{/if}}' },
+    vars: { travelLightParagraph: 'Venez léger.', localProductsParagraph: 'Produits du coin.' },
+    flags: { hasTravelLight: true, hasLocalProducts: true },
+  });
+  assert.match(text, /Venez léger\./);
+  assert.match(text, /Produits du coin\./);
+  assert.deepEqual(leftOut, []);
+});
+
+test('rule 7: a condition no shortcode answers drops its block and is listed too', () => {
+  const { text, leftOut } = renderPlatformMessage({
+    template: { subject: 'S', body: 'Bonjour.{{#if isLastMinute}} Vous arrivez bientôt !{{/if}}' }, vars: {}, flags: { isLastMinute: true },
+  });
+  assert.doesNotMatch(text, /bientôt/);
+  assert.equal(leftOut.length, 1);
+});
+
+test('rule 6: the seeded J-2 carries the in-app arrival paragraph with the code link when the stay app is on', () => {
+  f.seed();
+  const link = 'https://app.example.com/a/[Code de confirmation]';
+  const two = renderForListing({
+    stableKey: 'arrival_reminder_1d', propertyId: 1, database: f.db, markers: MARKERS, extraTokens: { stayAppUrl: link }, extraFlags: { hasStayApp: true },
+  });
+  assert.equal(two.ok, true);
+  assert.ok(two.text.includes(link), two.text);
+  const off = renderForListing({ stableKey: 'arrival_reminder_1d', propertyId: 1, database: f.db, markers: MARKERS });
+  assert.ok(!off.text.includes('/a/'));
 });

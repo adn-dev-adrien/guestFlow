@@ -105,12 +105,12 @@ withRoute('rule 3: the pending answer follows the guest’s language', async ({ 
   assert.equal(res.body.error.message, 'Your stay is being prepared. The link will open in a few minutes.');
 });
 
-withRoute('rule 2: a code whose stay has no link (cancelled, lodging off the app) reads like an unknown one', async ({ db, post, resolver }) => {
+withRoute('rule 2: a code whose stay has no link (lodging off the app) answers like a code not read yet — a live code is never told apart', async ({ db, post, resolver }) => {
   const id = addStay(db, { propertyId: 2, platform: 'Airbnb', reservationNumber: CODE });
   resolver.provider.resolve = () => id;
   const res = await post(CODE);
   assert.equal(res.status, 404);
-  assert.deepEqual(res.body, NOT_RECOGNISED);
+  assert.equal(res.body.error.code, 'STAY_PENDING');
 });
 
 test('rule 2: 10 attempts per 15 minutes per address, counted before the lookup', async () => {

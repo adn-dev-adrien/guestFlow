@@ -51,6 +51,7 @@ function cardOf({ message, propertyId, render, link, hostSet, copies }) {
   return {
     ...base,
     text: rendered.text,
+    textHash: hash,
     leftOut: rendered.leftOut,
     emailLines: rendered.text.split('\n').filter((line) => EMAIL_LINE.test(line)),
     state: !copy ? 'never' : (copy.textHash === hash ? 'copied' : 'stale'),
@@ -74,15 +75,19 @@ function build({ properties, render, link, copies }) {
   };
 }
 
-/** « Copier » — the hash of the text as it is now, never of what the client says. → `{ ok: true, copiedAt }` | `{ ok: false, status }`. */
-function markCopied({ propertyId, key, properties, render, link, copies, now = () => new Date().toISOString() }) {
+/**
+ * « Copier » — `textHash` is the hash of the text the operator copied; it is stored only when it is still the text as it is now, so a
+ * template changed after the page loaded never reads « Copié ». → `{ ok: true, copiedAt }` | `{ ok: false, status, reason? }`.
+ */
+function markCopied({ propertyId, key, textHash, properties, render, link, copies, now = () => new Date().toISOString() }) {
   const message = MESSAGES.find((m) => m.key === key);
   if (!message || !properties().some((p) => p.id === Number(propertyId))) return { ok: false, status: 404 };
   const hostSet = !link || typeof link.hostSet !== 'function' || link.hostSet();
   const card = cardOf({ message, propertyId: Number(propertyId), render, link, hostSet, copies });
   if (!card.text) return { ok: false, status: 409 };
+  if (textHash !== card.textHash) return { ok: false, status: 409, reason: 'CHANGED' };
   const copiedAt = now();
-  copies.save(Number(propertyId), key, hashOf(card.text), copiedAt);
+  copies.save(Number(propertyId), key, card.textHash, copiedAt);
   return { ok: true, copiedAt };
 }
 

@@ -5,7 +5,7 @@
  *
  * `{ code }` → `{ stayToken }` (the stay's current link, which the app opens like `/s/<token>`);
  * a malformed code, or no resolver, answers 404 `CODE_NOT_FOUND` like any unknown code; a well-formed code no stay names, even after a
- * mail pass, answers 404 `STAY_PENDING` (« Votre séjour se prépare »); a stay with no link (lodging off, cancelled) answers like an unknown code.
+ * mail pass, or a stay with no link (lodging off), answers 404 `STAY_PENDING` (« Votre séjour se prépare »), so no live code is told apart.
  */
 
 const crypto = require('crypto');
@@ -28,9 +28,9 @@ function buildStayCodeController({ resolver, links, log = () => {} }) {
         await provider.refresh();
         reservationId = provider.resolve(code);
       }
-      if (reservationId == null) return fail(res, refusal(404, 'STAY_PENDING', 'stayPending'));
-      const token = links.tokenOf(reservationId);
-      return token ? publicHttp.ok(res, { stayToken: token }) : unknownCode(res);
+      const token = reservationId == null ? null : links.tokenOf(reservationId);
+      // A stay with no link answers like a code not read yet: a live code is never told apart from an unknown one.
+      return token ? publicHttp.ok(res, { stayToken: token }) : fail(res, refusal(404, 'STAY_PENDING', 'stayPending'));
     } catch (err) {
       return next(err);
     }

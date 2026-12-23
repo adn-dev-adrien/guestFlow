@@ -53,7 +53,7 @@ export const pluginsApi = {
   testAirbnbIntakeMailbox: () => request('/airbnb-intake/test-mailbox', { method: 'POST' }),
   runAirbnbIntake: () => request('/airbnb-intake/run', { method: 'POST' }),
   getAirbnbScheduledMessages: () => request('/airbnb-intake/scheduled-messages'),
-  markAirbnbMessageCopied: (propertyId, message) => request(`/airbnb-intake/scheduled-messages/${propertyId}/${message}/copied`, { method: 'POST' }),
+  markAirbnbMessageCopied: (propertyId, message, textHash) => request(`/airbnb-intake/scheduled-messages/${propertyId}/${message}/copied`, { method: 'POST', body: { textHash } }),
   // Google Vacation Rentals plugin (specs/site/google-vacation-rentals-feed.md §4.3).
   getGoogleVrStatus: () => request('/google-vacation-rentals/status'),
   pushGoogleVr: ({ propertyId, full } = {}) => request('/google-vacation-rentals/push', { method: 'POST', body: { propertyId, full: Boolean(full) } }),

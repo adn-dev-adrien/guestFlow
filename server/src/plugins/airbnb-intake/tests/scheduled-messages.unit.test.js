@@ -80,14 +80,17 @@ test('edge: without the guest app plugin the texts still render, with no link', 
 test('rule 10: « Copier » stores the hash of the text as it is; a later edit of the template shows the card stale, a recopy clears it', () => {
   const texts = { arrival_reminder_7d: 'Version 1' };
   const first = fixture({ texts });
-  const done = sm.markCopied({ propertyId: '1', key: 'j7', ...first.deps, now: () => '2026-12-23T10:00:00.000Z' });
-  assert.deepEqual(done, { ok: true, copiedAt: '2026-12-23T10:00:00.000Z' });
   const j7 = () => sm.build(first.deps).properties[0].messages.find((m) => m.key === 'j7');
+  const done = sm.markCopied({ propertyId: '1', key: 'j7', textHash: j7().textHash, ...first.deps, now: () => '2026-12-23T10:00:00.000Z' });
+  assert.deepEqual(done, { ok: true, copiedAt: '2026-12-23T10:00:00.000Z' });
   assert.equal(j7().state, 'copied');
   assert.equal(j7().copiedAt, '2026-12-23T10:00:00.000Z');
+  const shown = j7().textHash;
   texts.arrival_reminder_7d = 'Version 2';
   assert.equal(j7().state, 'stale');
-  assert.equal(sm.markCopied({ propertyId: 1, key: 'j7', ...first.deps }).ok, true);
+  assert.deepEqual(sm.markCopied({ propertyId: 1, key: 'j7', textHash: shown, ...first.deps }), { ok: false, status: 409, reason: 'CHANGED' }, 'a text copied before the edit is not « Copié »');
+  assert.equal(j7().state, 'stale');
+  assert.equal(sm.markCopied({ propertyId: 1, key: 'j7', textHash: j7().textHash, ...first.deps }).ok, true);
   assert.equal(j7().state, 'copied');
   assert.equal(sm.build(first.deps).properties[0].messages.find((m) => m.key === 'j2').state, 'never', 'the other cards are not touched');
 });

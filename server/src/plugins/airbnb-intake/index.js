@@ -123,8 +123,9 @@ function register(ctx) {
   const messagesRouter = express.Router();
   messagesRouter.get('/', (req, res) => res.json(scheduledMessages.build(messageDeps())));
   messagesRouter.post('/:propertyId/:message/copied', (req, res) => {
-    const result = scheduledMessages.markCopied({ propertyId: req.params.propertyId, key: req.params.message, ...messageDeps() });
-    res.status(result.ok ? 200 : result.status).json(result.ok ? { copiedAt: result.copiedAt } : { error: 'Message introuvable ou sans texte.' });
+    const result = scheduledMessages.markCopied({ propertyId: req.params.propertyId, key: req.params.message, textHash: req.body && req.body.textHash, ...messageDeps() });
+    const error = result.reason === 'CHANGED' ? 'Le texte a changé depuis l’ouverture de la page : recharger puis recopier.' : 'Message introuvable ou sans texte.';
+    res.status(result.ok ? 200 : result.status).json(result.ok ? { copiedAt: result.copiedAt } : { error });
   });
   ctx.mount('/api/airbnb-intake/scheduled-messages', messagesRouter);
 

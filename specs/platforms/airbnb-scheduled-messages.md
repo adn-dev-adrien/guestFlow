@@ -65,8 +65,10 @@ plugin inactive or removed), `/a/<code>` answers « Ce code n'est pas reconnu. �
    that code; the guest app's page `/a/<code>` swaps the code for that stay's own link token (`POST /public/v1/guest/stay-code`, the
    link created if needed — the exact link `{{stayAppUrl}}` gives the J-7 e-mail) and opens `/s/<stayToken>`, so everything after is the guest app as it is: pre-arrival from J-7,
    stay inside the window, visitor mode before J-7 and after the stay, sessions, regeneration. [D1]
-2. **Guarding the code.** One answer for an unknown, malformed, cancelled or non-Airbnb code: the guest app's
-   « Ce code n'est pas reconnu. » page (no oracle, guest-app rule 1). 10 attempts / 15 min per IP, counted before
+2. **Guarding the code.** A malformed code, or no resolver declared, reads the guest app's « Ce code n'est pas
+   reconnu. » page. A well-formed code that opens no stay — unknown, cancelled, non-Airbnb, or a stay whose lodging is
+   not in the guest app — reads the one rule 3 answer, so a live code is never told apart from an unknown one (no
+   oracle, guest-app rule 1). 10 attempts / 15 min per IP, counted before
    the lookup; a code is taken as written (`[A-Z0-9]{10}`, no case folding); constant-time comparison is not needed (an index lookup on a unique number) but the timing of a miss
    and a hit is kept alike by always running the lookup. The code is never logged in clear (its SHA-256 prefix only).
 3. **A code GuestFlow has not read yet.** « 5 minutes après la réservation » comes before the mail pass
@@ -98,12 +100,15 @@ plugin inactive or removed), `/a/<code>` answers « Ce code n'est pas reconnu. �
    caution, booked options, complement, beds, kids, baby, pool overlap, last minute…) renders empty / false. The
    card lists what was left out (« Retiré : paragraphe enfants, montant de la caution… ») so the operator knows the
    app or the conversation has to carry it. A bullet whose value was left out (« - Montant du séjour : ») is dropped. The names that keep
-   their value are those of `PROPERTY_LEVEL` in `server/src/domains/emails/utils/platformMessageRender.js`.
+   their value are those of `PROPERTY_LEVEL` in `server/src/domains/emails/utils/platformMessageRender.js`, with their own condition
+   (`KEPT_FLAGS`: `hasTravelLight`, `hasLocalProducts`…); J-2's in-app arrival paragraph is built by the core from the code link. A
+   `{{#if …}}` that nothing answers is listed too.
 8. **Sentences meant for an e-mail** are flagged, not rewritten: a line containing « mail » / « e-mail » is
    underlined with « À adapter : on répond dans la conversation Airbnb ».
 9. The card says how to paste: insert each `[…]` marker through « Ajoutez des informations » in Airbnb (a typed
    marker is plain text for Airbnb), keep the link on one line.
-10. **Staleness** [D4]: « Copier » stores the hash of the copied text. When the rendered text later differs (template
+10. **Staleness** [D4]: « Copier » sends the hash of the text the card shows; the server stores it only when it is still the text as
+    rendered now, else refuses (« Le texte a changé depuis l'ouverture de la page : recharger puis recopier. », shown as an error). When the rendered text later differs (template
     or property edited), the card shows « Modifié depuis votre dernière copie : à recopier dans Airbnb ».
 11. Nothing is sent by GuestFlow; nothing changes for the e-mails of other platforms or direct stays.
 
@@ -190,7 +195,7 @@ dans quelques minutes. » [Réessayer].
 
 ## 7. Test plan
 
-- `server/src/tests/platform-message-render.unit.test.js` (5) — markers, left-out list, property variables, subject as
+- `server/src/tests/platform-message-render.unit.test.js` (8) — markers, left-out list, property variables, subject as
   first line (and left off when it has a hole), `hasStayApp` both ways, the real context of a seeded property.
 - `server/src/plugins/airbnb-intake/tests/stay-code-resolver.unit.test.js` (5) — found, cancelled, non-Airbnb,
   malformed; `refresh()` runs the pass at most once per 5 minutes.
@@ -201,7 +206,7 @@ dans quelques minutes. » [Réessayer].
   not handed out while the plugin is off.
 - `server/src/plugins/airbnb-intake/tests/scheduled-messages.unit.test.js` (9) — four cards, schedule labels, flagged
   e-mail lines, staleness after a template edit, no guest host, no link.
-- Client: `client/src/plugins/airbnb-intake/__tests__/ScheduledMessagesSection.test.jsx` (8) (copy stores the hash, stale chip, no guest host, tabs);
+- Client: `client/src/plugins/airbnb-intake/__tests__/ScheduledMessagesSection.test.jsx` (9) (copy stores the hash, stale chip, no guest host, tabs);
   guest app `server/src/plugins/guest-app/apps/guest/src/__tests__/EntryPage.stay-code.test.jsx` (4).
 - Manual: paste the J-7 into Airbnb on one listing, schedule it, check on a real booking that the message leaves
   and that its link opens the stay app on a phone.
