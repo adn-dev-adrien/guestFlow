@@ -1,3 +1,4 @@
+// specs/payments/payment-links-vat.md rule 12 — a gap in the total Qonto answers is corrected once on the 0 % Ajustement line.
 const test = require('node:test');
 const assert = require('node:assert');
 const { buildQontoClient } = require('../domains/payments/utils/qonto/qontoClient');
