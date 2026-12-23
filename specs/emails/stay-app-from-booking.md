@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/stay-app-from-booking` |
 | **Created** | 2026-12-23 |
 | **Author** | Adrien |
