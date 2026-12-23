@@ -31,6 +31,7 @@ function productionDb() {
   const record = db.prepare('INSERT INTO migrations (name) VALUES (?)');
   for (const name of PRODUCTION.migrations) record.run(name);
   db.prepare('INSERT OR IGNORE INTO app_settings (id) VALUES (1)').run();
+  db.exec('ALTER TABLE resources ADD COLUMN ignitionLeadMinutes INTEGER'); // what this release's boot adds before the read views are built
   return db;
 }
 
