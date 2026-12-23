@@ -63,7 +63,7 @@ sending anything, what will leave, to whom and when.
 
 | # | Key (`stableKey`) | When | Who |
 |---|---|---|---|
-| 1 | `reservation_confirmation` (existing, rewritten) | The day the reservation is created (payment is taken at booking) | **Every channel with a client address** (was: direct channels only) (Amended 2026-12-23 by specs/emails/stay-app-from-booking.md) |
+| 1 | `reservation_confirmation` (existing, rewritten) | The day the reservation is created (payment is taken at booking) | **Every channel with a client address** (was: direct channels only) (Amended 2026-12-23 by specs/emails/stay-app-from-booking.md); one conditional sentence after the « Départ » line points to the stay app for the arrival and departure hours when the stay has an app link, without a link (Amended 2026-12-23 by specs/guest-app/guest-app-early-late-booking.md rule 23) |
 | 2 | `arrival_reminder_7d` (existing, rewritten) | `startDate − 7 days` | Every channel |
 | 3 | `arrival_reminder_1d` (existing, rewritten — still J-2) | `startDate − 2 days` | Every channel |
 | 4 | `guest_thanks_j1` (new) | `endDate + 1 day` | Every channel |

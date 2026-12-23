@@ -17,12 +17,6 @@ function findStayLeavingOn(db, propertyIds, date, excludeId) {
     .get(...propertyIds.map(Number), date, Number(excludeId)) || null;
 }
 
-// The stay's engine-derived timed option lines (early arrival, late departure) with what routes their money (rule 16).
-function listTimedOptionLines(db, reservationId) {
-  return db.prepare(`SELECT ro.lineId, ro.totalPrice, ro.inComplement, ro.offered, ro.acompteContribTtc, ro.soldeContribTtc, o.autoOptionType FROM reservation_options ro JOIN read_options o ON o.id = ro.optionId
-    WHERE ro.reservationId = ? AND o.autoOptionType IN ('early_check_in', 'late_check_out') ORDER BY ro.lineId`).all(reservationId);
-}
-
 function updateReservationsLateDepartureDueTime(db, dueTime, id) {
   return db.prepare("UPDATE reservations SET lateDepartureDueTime = ?, updatedAt = datetime('now') WHERE id = ?").run(dueTime, id);
 }
@@ -52,7 +46,6 @@ module.exports = {
   findResourcesById,
   findPropertiesById,
   findStayLeavingOn,
-  listTimedOptionLines,
   updateReservationsLateDepartureDueTime,
   findReservationOptionsByReservationIdAndAutoOptionType,
   listReservationCustomOptionsByReservationId,

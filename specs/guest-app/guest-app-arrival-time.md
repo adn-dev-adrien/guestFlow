@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented 2026-12-03 (server lots 1-5, 7; guest app lot 6) |
+| **Status** | Implemented 2026-12-03 (server lots 1-5, 7; guest app lot 6); rules 1-3, 5, 8, 16 and §8 amended 2026-12-23 |
 | **Branch** | `feature/guest-app-arrival-time` |
 | **Created** | 2026-12-03 |
 | **Author** | Adrien |
@@ -30,18 +30,18 @@ surcharge of an early arrival before accepting it, and pay it as they pay a shop
 
 ### 3.A The home card
 
-1. An **arrival card** shows on the home, in the bath card's form, right under the stay card and above the bath card, from
+1. _(amended 2026-12-23 by `specs/guest-app/guest-app-early-late-booking.md` rules 1-2: one « Vos horaires » card, from the day the app shows the stay until the eve of the departure at 20:00)_ An **arrival card** shows on the home, in the bath card's form, right under the stay card and above the bath card, from
    **J-2 00:00** (Europe/Paris), for a `preArrival` or `stay` session of a live stay.
-2. It goes as soon as the arrival SAS is validated: `arrivalSasDoneAt` set, or the check-in box ticked (`checkInDone`), the two
+2. _(amended 2026-12-23 by `specs/guest-app/guest-app-early-late-booking.md` rule 4: only the arrival part goes with the SAS; the departure part stays)_ It goes as soon as the arrival SAS is validated: `arrivalSasDoneAt` set, or the check-in box ticked (`checkInDone`), the two
    marks `isArrivalValidated` already reads. An arrival that was never validated drops the card the day after `startDate`.
-3. Two states: **to say** (the guest never answered: « À quelle heure pensez-vous arriver ? » — amended 2026-12-04 by specs/guest-app/guest-app-feedback-4-14.md rule 15, EN « What time do you expect to arrive? » —, « Indiquer l'heure ») and **said**
+3. _(amended 2026-12-23 by `specs/guest-app/guest-app-early-late-booking.md` rule 3: the states and their words are those of the one card)_ Two states: **to say** (the guest never answered: « À quelle heure pensez-vous arriver ? » — amended 2026-12-04 by specs/guest-app/guest-app-feedback-4-14.md rule 15, EN « What time do you expect to arrive? » —, « Indiquer l'heure ») and **said**
    (« Arrivée prévue à 18 h », « Changer l'heure »). The hour shown is always the fiche's: the operator's change shows at once.
    An awaited card payment shows « Arrivée à 14 h en attente de paiement », with « Reprendre le paiement ».
 4. The card is not a module to switch on: it shows wherever the guest app is on for the lodging.
 
 ### 3.B The times offered
 
-5. The server lists every 30 minutes between the **lodging's own settings**, never a figure written in the app:
+5. _(amended 2026-12-23 by `specs/guest-app/guest-app-early-late-booking.md` rules 7-8: the early range starts at `properties.earliestCheckIn`, or the previous departure plus the cleaning when the previous night is booked; the threshold hour alone is a full night)_ The server lists every 30 minutes between the **lodging's own settings**, never a figure written in the app:
    - *included*: from `properties.defaultCheckIn` to the lodging's latest arrival (rule 6);
    - *early*: from the early option's « Seuil nuit complète » (`autoFullNightThreshold`) to `defaultCheckIn`, with its surcharge, only
      when the lodging's `early_check_in` option is on. The threshold hour is offered and costs the full night.
@@ -54,7 +54,7 @@ surcharge of an early arrival before accepting it, and pay it as they pay a shop
 7. Inside these bounds an hour the previous departure + `cleaningHours` forbids, or that takes a previous night already sold, is not
    listed. The judge is `reservationsModel.validateAvailability`, never a second copy. When it removes hours, the sheet says « Logement
    disponible à partir de 14 h ce jour-là » and names no one.
-8. A time already past on the arrival day is not offered. A guest who is late (their hour has passed, arrival not validated) can
+8. _(amended 2026-12-23 by `specs/guest-app/guest-app-early-late-booking.md` rule 12: the arrival part is closed once the SAS is done and on the eve of the departure)_ A time already past on the arrival day is not offered. A guest who is late (their hour has passed, arrival not validated) can
    still choose a later one, free, never a sale.
 9. **Multiple stays and privatizations** are handled like any other:
    - the included hour is the event's own clock (earliest `defaultCheckIn` of the chosen properties, of the domain for a
@@ -89,7 +89,7 @@ surcharge of an early arrival before accepting it, and pay it as they pay a shop
     bath move everywhere (order line « Bain 17 h → 18 h », the link's line, the confirmation, the push « Séance déplacée »), never shows on the
     home's arrival card, and at payment it writes the **fiche's hour of that moment**, not the one read at the quote. A `paid_conflict` arrival
     order shows in the staff's orders list (« Payée · à rembourser », « Arrivée à 14 h ») and its push says « heure ou séance plus disponible ».
-16. **From early to another hour**: earlier → only the difference is charged. Later → accepted, and **a surcharge paid is never refunded**
+16. _(replaced 2026-12-23 by `specs/guest-app/guest-app-early-late-booking.md` rule 16: lowered or cancelled hours are refunded until J-2 before the arrival; from J-2 the paid hours stay due and nothing is refunded)_ **From early to another hour**: earlier → only the difference is charged. Later → accepted, and **a surcharge paid is never refunded**
     (Adrien, 2026-12-03). Said before paying: « Supplément non remboursable, même en cas d'arrivée plus tardive », and again on the later
     change. The app opens no refund. Why not automatic: GuestFlow calls no refund API (`reservation-refunds.md` rule 4); the
     Mollie token is read-only, and a paid Qonto link is refunded by hand from the provider's space. A surcharge on the note is
@@ -289,7 +289,7 @@ Manual: 390 px and 1280 px, card payment on a test link, push received on a phon
 ## 8. Out of scope
 
 - A web push to the guests' phones (the « notification » is the home card, like the bath).
-- The departure time; refunds from the app; bath-only bookings.
+- Refunds paid from the app; bath-only bookings. (The departure time moved to `specs/guest-app/guest-app-early-late-booking.md`, 2026-12-23.)
 
 ## 9. Open questions
 

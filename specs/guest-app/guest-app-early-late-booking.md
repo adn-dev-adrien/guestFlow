@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/guest-app-early-late-booking` |
 | **Created** | 2026-12-23 |
 | **Author** | Adrien |
@@ -182,12 +182,15 @@ none under reduced motion. Day/night registers, FR/EN.
 
 ## 7. Test plan
 
-- Server: `guest-stay-hours-card` (rules 1-4), `-arrival-bounds` (previous night free/booked, full night, earliest), `-departure-bounds`
-  (service opening, 13 h, next stay, eve 20:00, option off, composed), `-quote-save` (both in one transaction, note order like a shop item,
-  card paid, conflict), `-refund` (before/after J-2, full night locked, refund obligation), `-push`, `confirmation-stay-hours-line`,
-  `-demo`. Existing `guest-arrival-time-*` suites updated for the J-2 lift.
-- Client: `HourPicker.unfold-and-pick.test.jsx`, `ArrivalTimeSheet.pickers-and-quote.test.jsx`, `ArrivalTimeCard.states.test.jsx`.
-- E2E: from the home card, 13 h arrival + 12 h departure on the note; « Ma note » lists both; the planning shows both.
+- Server (new files): `server/src/plugins/guest-app/tests/guest-stay-hours-card.unit.test.js` (6: card shows, arrival part, states, English, picker hour, push),
+  `server/src/tests/guest-stay-hours-departure-bounds.unit.test.js` (6: opening, 13 h, next stay, eve 20:00, arrival of the eve),
+  `server/src/tests/guest-stay-hours-quote-save-refund.unit.test.js` (6: both hours in one save, departure alone, price moved, refund before J-2 through the existing
+  `lineLowered` obligation, nothing from J-2, full night locked), `server/src/tests/confirmation-stay-hours-line.unit.test.js` (2),
+  `server/src/tests/property-early-late-hours.unit.test.js` (3). The `guest-arrival-time-*` suites, the guest-app plugin suites, the payload snapshots, the VAT golden,
+  the price-gate hashes and the boot/schema-fold tests were updated for the J-2 lift and the new columns.
+- Client: `HourPicker.unfold-and-pick.test.jsx` (4), `ArrivalTimeSheet.pickers-and-quote.test.jsx` (8), `ArrivalTimeCard.states.test.jsx` (7, one added),
+  `PropertyGeneralTab.early-late-hours.test.jsx` (2); the sheet's bath, surcharge, refusals suites follow the new shapes.
+- E2E: not written (the stay app has no E2E harness for a guest session yet); covered by the plugin route tests and the client tests above.
 - Manual: mobile and desktop; next stay arriving the departure day (list cut); Airbnb stay; confirmation mail preview.
 
 ## 8. Out of scope
@@ -198,6 +201,12 @@ none under reduced motion. Day/night registers, FR/EN.
 ## 9. Open questions
 
 None.
+
+### Resolved while implementing (2026-12-23)
+
+- The refund of a lowered paid hour reuses the existing `lineLowered` refund obligation (ledger-consistent, one refund path): no `guestHoursChange` origin, no new port. A stay whose balance is still unpaid
+  credits the card money to it instead (the existing rule 104 of the pricing components).
+- The two property selects sit in `client/src/components/property/PropertyGeneralTab.jsx` (where « Arrivée au plus tard » is), not in a `PropertyStayTab`.
 
 ### Resolved (2026-12-23, Adrien)
 

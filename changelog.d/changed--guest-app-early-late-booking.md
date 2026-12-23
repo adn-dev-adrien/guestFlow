@@ -1,0 +1,1 @@
+- Stay app: the arrival hour can be changed until the arrival SAS is done (no longer only from J-2), and lowering or cancelling an early arrival or a late departure is refunded until J-2 before the arrival; from J-2 the paid hours stay due, and a full night is never cancelled by the guest.
