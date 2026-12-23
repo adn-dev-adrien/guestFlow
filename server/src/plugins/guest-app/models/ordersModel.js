@@ -10,6 +10,9 @@
  * read and the expiry pass can race without a double move.
  */
 
+const { preOrderStay } = require('./stockModel');
+const { parisDate } = require('../currentStay');
+
 const READY_MS = 60 * 60 * 1000;
 
 // specs/guest-app/guest-app-arrival-time.md rule 15 — a card payment of an arrival hour rides on a `guest_orders` row of one line `{ kind: 'arrivalTime' }`: it sold no
@@ -63,13 +66,16 @@ function createOrdersModel(db) {
       clientKey = null, collectAt = 'departure', now,
     }) {
       const at = now.toISOString();
+      // Rule 3e of stay-app-from-booking — an order taken inside J-7 is judged on the stock now: marked, it is never a pre-order.
+      const stay = reservationId === null ? null : db.prepare('SELECT startDate FROM read_reservations WHERE id = ?').get(Number(reservationId));
+      const checkedAt = stay && !preOrderStay(stay.startDate, parisDate(now)) ? at : null;
       // Rule 41bis — the mode and the place are the order's own: a later change of the setting rewrites no order.
       const info = db.prepare(`
-        INSERT INTO guest_orders (reservationId, resourceBookingId, sessionId, payment, status, linesJson, total, deliverAt, heldUntil, fulfilment, pickupPlace, createdAt, confirmedAt, clientKey, collectAt)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO guest_orders (reservationId, resourceBookingId, sessionId, payment, status, linesJson, total, deliverAt, heldUntil, fulfilment, pickupPlace, createdAt, confirmedAt, clientKey, collectAt, preorderCheckedAt)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(reservationId === null ? null : Number(reservationId), resourceBookingId === null ? null : Number(resourceBookingId), sessionId == null ? null : Number(sessionId), payment, status, JSON.stringify(lines), Number(total),
         deliverAt, heldUntil, fulfilment === 'pickup' ? 'pickup' : 'delivery', fulfilment === 'pickup' ? pickupPlace : null, at, status === 'confirmed' ? at : null,
-        clientKey || null, collectAt === 'arrival' ? 'arrival' : 'departure');
+        clientKey || null, collectAt === 'arrival' ? 'arrival' : 'departure', checkedAt);
       return findById(info.lastInsertRowid);
     },
 

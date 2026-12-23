@@ -58,16 +58,18 @@ to prepare the stay (orders, bath, options, baby cot) and discover the estate.
 ### 3.A' Pre-orders: an order taken before J-7 does not touch the stock until J-7 (Adrien, 2026-12-23)
 
 3bis. **Pre-order.** An app order on a stock-followed article (`guest-app.md` rule 37bis) confirmed or paid **before
-   J-7 00:00** (`startDate` − 7 days, Europe/Paris) is a **pre-order**: it neither counts (rule 37ter, card order counted
-   at payment) nor holds (rule 74, arrival order holding until the arrival day) any unit. Its payment, price, lines and
-   everything else are those of any order.
+   J-7 00:00** (`startDate` − 7 days, Europe/Paris) is a **pre-order**: it holds no unit (rule 74: an order taken before
+   the arrival, paid or not, holds its units until the arrival day, when rule 37ter counts the stay's lines). Its
+   payment, price, lines and everything else are those of any order. An order taken inside J-7 is marked as checked
+   when it is written (it was judged on the stock then) and is never a pre-order.
 3ter. **The app does not refuse a pre-order on the stock.** Before J-7 the count and the units held are not judged:
    no « Plus que N », no « Épuisé », no 409 `OUT_OF_STOCK` for a stock-followed article. An article the operator
    switched « En rupture » still refuses (`guest-app.md` rule 37quater: an explicit choice, not a count).
 3quater. **At J-7 the pre-order takes its stock.** From J-7 00:00 — the plugin's stock sweep, idempotent, within
-   minutes, and at once for a stay moved inside J-7 — a pre-order becomes an ordinary order for the stock: a paid one
-   counts (37ter), an arrival one holds until the arrival day (74). Nothing is counted twice; a pre-order of a stay
-   cancelled before J-7 never touched the stock.
+   minutes, and at once for a stay moved inside J-7 — a pre-order becomes an ordinary order for the stock: it holds
+   until the arrival day (74), when the stay's lines are counted (37ter). Nothing is counted twice; a pre-order of a
+   stay cancelled before J-7 never touched the stock. A pre-order is checked once: a stay moved back beyond J-7 then
+   inside it again is not told a second time.
 3e. **Short at J-7 → the staff is told, the order stands.** When the units it takes exceed what is left
    (stock minus the units held), the pre-order still takes them (the stock may go below 0, as for staff and website
    sales, 37ter) and the channel « Commandes clients » receives once per order « Précommande sans stock : Cidre ×2 —
@@ -148,7 +150,8 @@ to prepare the stay (orders, bath, options, baby cot) and discover the estate.
 | plugin (guest app) | `server/src/plugins/guest-app/modules.js`, `server/src/plugins/guest-app/middleware/guestSession.js`, `server/src/plugins/guest-app/index.js`, `server/src/plugins/guest-app/controllers/stayLinksController.js` | Comments citing J-7 corrected. |
 | domain (reservations) | `server/src/domains/reservations/utils/guestEmailSequence.js` | The confirmation's `notDirect` refusal removed: every channel, `noEmail` still applies; new refusal `enteredAfterArrival` « Séjour saisi après l'arrivée » when `startDate < date(createdAt)` (rule 5bis). |
 | domain (reservations) | `server/src/domains/reservations/utils/reservationEmailSender.js` | `buildConfirmationSender` (the immediate send on an online payment) refuses a non-direct stay (`not-direct`, rule 5); the 08:00 pass serves the platforms. |
-| plugin (guest app) | `server/src/plugins/guest-app/models/stockModel.js` | Rules 3bis-3e: `heldByKey` holds only from J-7; `states(at, startDate)` judges no count before J-7 (only « En rupture »); `convertPreOrders(at)` marks the pre-orders that reached J-7 and returns the short ones. |
+| plugin (guest app) | `server/src/plugins/guest-app/models/stockModel.js` | Rules 3bis-3e: `heldByKey` holds only from J-7; `states(at, startDate)` judges no count before J-7 (only « En rupture »); `convertPreOrders(at)` marks the pre-orders that reached J-7 and returns those past the stock, adding them in turn to what the other orders hold. |
+| plugin (guest app) | `server/src/plugins/guest-app/models/ordersModel.js` | Rule 3bis: an order written inside J-7 gets `preorderCheckedAt` at once (never a pre-order). |
 | plugin (guest app) | `server/src/plugins/guest-app/index.js` | `tellShortPreOrders` pushes « Précommande sans stock : … » once per short order, from the stock sweep and from the reservation events. |
 | plugin (guest app) | `server/src/plugins/guest-app/controllers/ordersController.js`, `server/src/plugins/guest-app/controllers/arrivalOrdersController.js`, `server/src/plugins/guest-app/controllers/shopController.js` | The stay's `startDate` is passed to `stock().states` (quote, order, late payment, arrival-order edit, shop payload). |
 | plugin (guest app) | `server/src/plugins/guest-app/migrations.js` | `guest_orders.preorderCheckedAt`. |
@@ -232,7 +235,7 @@ amount; the « mail » line is adapted when pasted (« Répondez simplement à c
 - [x] `server/src/plugins/airbnb-intake/tests/scheduled-messages.unit.test.js` — the confirmation card carries the
   `/a/[Code de confirmation]` link when the template writes the paragraph (rule 11).
 
-- [x] `server/src/plugins/guest-app/tests/guest-app-preorder-stock.unit.test.js` (6) — rules 3bis-3e: no hold and no judgement on the count before J-7; « En rupture » still refuses; at J-7 the pre-order holds and one push per short order (idempotent, the order stands); a fitting one pushes nothing; a stay moved inside J-7 converts on the core event; cancelled before J-7 touches nothing.
+- [x] `server/src/plugins/guest-app/tests/guest-app-preorder-stock.unit.test.js` (8) — rules 3bis-3e: no hold and no judgement on the count before J-7; « En rupture » still refuses; at J-7 the pre-order holds and one push per short order (idempotent, the order stands); a fitting one pushes nothing; of two pre-orders converting together only the one past the stock is told; an order taken inside J-7 is never told as a pre-order; a stay moved inside J-7 converts on the core event; cancelled before J-7 touches nothing.
 - [x] `server/src/tests/guest-email-confirmation-guards.unit.test.js` (3) — rule 5: no immediate confirmation for a platform stay, a direct one reaches the plan; rule 5bis: a stay entered after its arrival is refused with its reason, a same-day booking is not.
 - [x] `server/src/tests/guest-email-sequence-runner.unit.test.js` — the platform confirmation now comes from the 08:00 pass only (rules 4-5).
 

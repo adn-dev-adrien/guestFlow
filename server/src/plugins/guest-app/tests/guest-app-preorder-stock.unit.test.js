@@ -85,6 +85,27 @@ withStay('rule 3quater: a pre-order that fits takes its units at J-7 without any
   assert.equal((await left(call, id)).left, 7);
 });
 
+withStay('rule 3e: of two pre-orders reaching J-7 together, only the one past the stock is told', async ({ call, api, clock, pushes }) => {
+  const id = await tracked(call, 3);
+  await order(call, id, 2);
+  await order(call, id, 2);
+  clock.now = at(13);
+  api.sweepStock();
+  await tick();
+  assert.equal(shortPushes(pushes, id).length, 1, 'the first fits, the second does not');
+});
+
+withStay('rule 3e: an order taken inside J-7 is never told as a pre-order', async ({ call, api, clock, pushes }) => {
+  const id = await tracked(call, 2);
+  await order(call, id, 1);
+  clock.now = at(14);
+  await order(call, id, 1);
+  assert.equal((await call('PUT', `/api/guest-app/items/option/${id}`, { stockTracked: true, stockQuantity: 1 })).status, 200);
+  api.sweepStock();
+  await tick();
+  assert.equal(shortPushes(pushes, id).length, 1, 'only the pre-order is told; the order taken inside J-7 was judged when taken');
+});
+
 withStay('rule 3quater: a stay moved inside J-7 converts at once, on the core event', async ({ call, api, stayId, pushes }) => {
   const id = await tracked(call, 1);
   await order(call, id, 2);

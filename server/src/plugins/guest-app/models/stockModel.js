@@ -111,14 +111,22 @@ function createStockModel(db) {
       const due = db.prepare(`
         SELECT o.id, o.reservationId, o.linesJson, r.startDate FROM guest_orders o JOIN read_reservations r ON r.id = o.reservationId
          WHERE o.preorderCheckedAt IS NULL AND o.collectAt = 'arrival' AND o.status IN ('confirmed', 'paid') AND r.kind = 'reservation'
-           AND r.startDate > ? AND r.startDate <= ? ORDER BY o.id
+           AND r.startDate > ? AND r.startDate <= ? AND o.linesJson NOT LIKE '%"kind":"arrivalTime"%' ORDER BY o.id
       `).all(today, addDays(today, FIRST_DAYS));
+      const dueUnits = due.map((order) => unitsOfLines(parseLines(order.linesJson)));
+      // What the other orders hold, then each pre-order's units added in turn: only the pre-orders past the stock are short.
       const held = heldByKey(at);
-      const states = new Map(tracked().map((row) => [keyOf(row.kind, row.itemId), stateOf(row, held)]));
+      dueUnits.forEach((units) => units.forEach((n, key) => held.set(key, (held.get(key) || 0) - n)));
+      const quantities = new Map(tracked().map((row) => [keyOf(row.kind, row.itemId), Number(row.stockQuantity || 0)]));
       const mark = db.prepare('UPDATE guest_orders SET preorderCheckedAt = ? WHERE id = ?');
-      return due.flatMap((order) => {
+      return due.flatMap((order, i) => {
         mark.run(at.toISOString(), order.id);
-        const short = [...unitsOfLines(parseLines(order.linesJson)).entries()].filter(([key]) => states.has(key) && states.get(key).left < 0).map(([key, units]) => ({ key, units }));
+        const short = [];
+        dueUnits[i].forEach((units, key) => {
+          if (!quantities.has(key)) return;
+          held.set(key, (held.get(key) || 0) + units);
+          if (quantities.get(key) - held.get(key) < 0) short.push({ key, units });
+        });
         return short.length ? [{ orderId: order.id, reservationId: order.reservationId, startDate: order.startDate, short }] : [];
       });
     })();
@@ -265,3 +273,4 @@ function createStockModel(db) {
 
 module.exports = createStockModel;
 module.exports.keyOf = keyOf;
+module.exports.preOrderStay = preOrderStay;
