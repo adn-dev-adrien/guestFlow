@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.45.0",
+  "version": "1.46.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "group": "stay",
@@ -19,7 +19,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.92.0",
+  "sdk": "^2.94.0",
   "changelog": {
     "1.43.0": [
       "Les options à quatre prix (journée ou soirée, semaine ou week-end) suivent les horaires du bain : le début de la soirée et la fenêtre de week-end de la ressource, la fenêtre de week-end propre à chaque séance déjà vendue faisant foi.",
@@ -570,6 +570,14 @@
       "Ressources à l'heure : un seul champ « Durée minimale » tant que le pas des heures de début et le temps minimum d'une ressource concordent ; sinon les deux champs restent. Aucune séance ni aucun prix ne change.",
       "Les libellés disent « e-mail ».",
       "Demande le SDK 2.92.0 de GuestFlow."
+    ],
+    "1.46.0": [
+      "Le rappel « Allumer » et la carte d'allumage suivent le nouveau réglage « Allumage conseillé » ; une réservation prise après l'heure du rappel le déclenche aussitôt.",
+      "Les durées de chauffe se saisissent en heures et minutes, avec des bornes.",
+      "Un visiteur dont le paiement d’une séance a échoué peut laisser une demande : le propriétaire est prévenu, le créneau n’est pas bloqué.",
+      "La carte d’un bain au planning n’affiche plus le badge rouge « Remise en état ».",
+      "La confirmation d’une séance attend le PDF de la facture (redemandé toutes les 10 s, 30 s au plus) et non plus seulement sa création ; si elle part sans facture, la raison est écrite dans le journal.",
+      "Demande le SDK 2.94.0 de GuestFlow."
     ]
   }
 }

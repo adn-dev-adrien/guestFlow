@@ -1,3 +1,0 @@
-- **Bain nordique : allumage conseillé** : un nouveau réglage « Allumage conseillé » (Options › la ressource › Horaires) fixe l’heure du rappel « Allumer » et de la carte d’allumage du planning (par exemple 8 h avant), tandis que la « Montée en chauffe » reste le minimum qui ouvre la réservation à froid (par exemple 5 h). Vide, il reprend la montée en chauffe.
-- Un rappel d’allumage dont l’heure est déjà passée à la réservation part au passage suivant, même quand cette heure tombait la veille.
-- Montée en chauffe, allumage conseillé et « Reste chaude » se saisissent en heures et minutes (24 h au plus) ; une valeur hors bornes est refusée.

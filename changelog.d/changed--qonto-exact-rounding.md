@@ -1,2 +1,0 @@
-- Payment links no longer show an « Ajustement » line on Qonto: GuestFlow now reproduces Qonto's rounding (the unrounded TTC of every item, summed and rounded once) and shifts the HT of the taxable lines by a cent or two to hit the charged total exactly.
-- When no HT reaches the total to the cent, the taxable lines are sent at their TTC with no VAT detail, and a link Qonto still prices differently is deactivated and remade once the same way.

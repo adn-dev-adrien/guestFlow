@@ -4,6 +4,48 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.35.0] - 2026-12-23
+
+### Summary
+- Airbnb : un script du navigateur complète téléphone, langue et ville du client ; « Messages Airbnb » donne les textes programmés à copier.
+- Le lien de l'appli séjour dans ces messages (/a/<code>) ouvre directement le séjour du voyageur Airbnb.
+- Lit bébé : le client le réserve dans l'appli séjour ; les imports Airbnb, Booking et Gîtes de France n'en posent plus.
+- Paiement en échec sur le site : le formulaire reste rempli et l'acheteur d'un bon ou d'une séance peut envoyer une demande.
+- Bain nordique : un « Allumage conseillé » distinct de la montée en chauffe fixe l'heure du rappel « Allumer ».
+- Liens Qonto sans ligne « Ajustement » ; la facture PDF est attendue avant l'envoi du mail du bon ou de la séance.
+
+### Added
+- **Airbnb: the guest's phone, language and city.** A userscript installed in the browser (Settings → Airbnb → « Installer le script ») sends the Airbnb booking you open to GuestFlow; the phone, the e-mail language and the city are added to the client when missing. Airbnb does not give the guest's e-mail.
+- The Airbnb fiche's banner now asks only for the phone, and only while the client has none.
+- **Airbnb: the stay's messages go out on their own in the Airbnb conversation.** Settings → Airbnb → « Messages Airbnb » gives, for each lodging, the text of the confirmation, D-7, D-2 and D+1 messages, written from your e-mail templates, with the time to pick in Airbnb's scheduled quick replies and a « Copier » button. A text changed since it was last copied is flagged « À recopier dans Airbnb ». Paragraphs specific to one stay (amounts, deposit, options, children…) are left out and listed on the card.
+- The guest-app link sent in these messages carries the guest's Airbnb confirmation code (`/a/<code>`): it opens the guest's stay with nothing to type. A code not read yet triggers an immediate fetch of the Airbnb e-mails (at most once every 5 minutes); otherwise the « Votre séjour se prépare » page offers to try again.
+- **Failed payment on the website: the form is kept, and a request can be sent.** The gift voucher, the session and the stay keep their form in the tab when the payment does not go through (« Précédent », « Réessayer », « Recommencer » land back on the filled form). After a failure, the buyer of a voucher or a session can « Envoyer ma demande »: the owner gets a notification and an e-mail, the buyer a short e-mail (« sous 24 h », templates « Demande de règlement du bon » and « Demande de séance »). The « Bons cadeaux » page gains a « Demandes de règlement » section with « Envoyer un lien de paiement » and « Écarter ». A voucher request left without follow-up is deleted after 30 days.
+- **Nordic bath: advised ignition.** A new « Allumage conseillé » setting (Options › the resource › Horaires) sets the time of the « Allumer » reminder and of the planning's ignition card (e.g. 8 h before), while « Montée en chauffe » stays the minimum that opens a cold booking (e.g. 5 h). Empty, it falls back to the heat-up.
+- An ignition reminder whose time had already passed when the session was booked goes out on the next pass, even when that time fell the day before.
+- Heat-up, advised ignition and « Reste chaude » are typed in hours and minutes (24 h at most); an out-of-range value is refused.
+
+### Changed
+- **The guest books the baby cot, not the platform intake.** The Airbnb, Gîtes de France and Booking intakes no longer set one cot per baby (the babies are still recorded; a cot already on the fiche is kept). Until arrival, the guest app's home shows « Pour bébé » when the party has more babies than cots and a cot is free for the nights: the guest picks how many (up to the free cots) and books. Only the « Lit bébé » line is added (the rest of the stay keeps its prices; no offer on a composed stay); the cots are collected at arrival with the arrival complement, never in the balance, and the amount is shown on the confirmation. Existing stays are not touched.
+- **Planning: no more red « Remise en état » badge on a nordic bath's card**: it was information only. The turnover time still blocks the slot and stays visible on the resource's planning.
+- Payment links no longer show an « Ajustement » line on Qonto (4.34.1 added one): GuestFlow now reproduces Qonto's rounding (the unrounded TTC of every item, summed and rounded once) and shifts the HT of the taxable lines by a cent or two to hit the charged total exactly.
+- When no HT reaches the total to the cent, the taxable lines are sent at their TTC with no VAT detail, and a link Qonto still prices differently is deactivated and remade once the same way.
+
+### Fixed
+- **The voucher mail and the bath confirmation wait for the invoice's PDF.** Qonto renders the PDF after the invoice exists, so BC-2026-0005's mail left without it. The PDF is now asked for right after the creation, then every 10 s, within the same 30 s from the payment; a mail that leaves without its invoice logs why.
+- **Pages keep their scroll when a section reloads**: switching « Nuits / Réservations / CA » (and any switch or filter that reloads a section) no longer makes the page jump up.
+
+### Migration
+- `gift_voucher_orders.paymentRequestedAt` and `linkSentAt`, `resource_session_orders.requestedAt`: columns added at startup (null for existing rows). Two e-mail templates are seeded: `voucher_payment_request` and `session_payment_request`.
+- Column `resources.ignitionLeadMinutes` (nullable) added at startup; existing resources stay `NULL` (unchanged reminder: the heat-up).
+
+## [4.34.1] - 2026-12-23
+
+### Summary
+- L'achat en ligne d'un bon cadeau « bain + planche » (panier mêlant TVA 20 % et 10 %) échouait au paiement : il passe désormais, au centime près.
+
+### Fixed
+- A payment link mixing two VAT rates (a gift voucher « bain + planche », 20 % and 10 %) failed on the site with « paiement impossible »: Qonto rounded the basket one cent below GuestFlow's figure and the money guard refused the link. A gap of at most a cent per taxed line, either way, is now corrected once on a single 0 % « Ajustement » line; a larger gap is still refused, and every link refused for its amount is deactivated at Qonto.
+
 ## [4.34.0] - 2026-12-22
 
 ### Summary

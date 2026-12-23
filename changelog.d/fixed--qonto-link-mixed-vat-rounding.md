@@ -1,1 +1,0 @@
-- A payment link mixing two VAT rates (a gift voucher « bain + planche », 20 % and 10 %) failed on the site with « paiement impossible »: Qonto rounded the basket one cent below GuestFlow's figure and the money guard refused the link. The rounding is now reproduced exactly (no « Ajustement » line), and every link refused for its amount is deactivated at Qonto.

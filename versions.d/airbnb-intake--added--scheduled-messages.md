@@ -1,2 +1,0 @@
-- « Messages Airbnb » : les textes de la confirmation, du J-7, du J-2 et du J+1 à coller dans les réponses rapides programmées d’Airbnb, avec leur horaire, ce qui est retiré et l’alerte « À recopier dans Airbnb » quand le modèle change.
-- Le code de confirmation Airbnb ouvre le séjour du voyageur dans l’application clients ; un code pas encore lu relève aussitôt les e-mails Airbnb.

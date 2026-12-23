@@ -1,2 +1,0 @@
-- Le téléphone, la langue des e-mails et la ville du client Airbnb sont ajoutés depuis la réservation ouverte dans le navigateur (script à installer depuis les réglages).
-- Le bandeau de la fiche demande seulement le téléphone, tant que le client n’en a pas.

@@ -1,1 +1,0 @@
-- **Planning : plus de badge rouge « Remise en état » sur la carte d’un bain nordique** : ce n’était qu’une information. Le temps de remise en état bloque toujours le créneau et reste visible sur le planning de la ressource.

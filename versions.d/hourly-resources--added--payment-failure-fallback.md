@@ -1,1 +1,0 @@
-- Un visiteur dont le paiement d’une séance a échoué peut laisser une demande : le propriétaire est prévenu, le créneau n’est pas bloqué.
