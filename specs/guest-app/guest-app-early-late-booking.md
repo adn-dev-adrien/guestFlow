@@ -90,8 +90,8 @@ booked is written on the fiche, blocks the other bookings, and shows in the app'
     planning cards and the stock still ignore it (`ordersModel.NOT_ARRIVAL`). The fiche carries the option line itself (rule 18).
 16. **Cancelling or lowering** _(Adrien, 2026-12-23; replaces `guest-app-arrival-time.md` rule 16)_:
     - **until J-2 before the arrival** (00:00 Paris): a later arrival or earlier departure lowers or removes the surcharge. On the note: the
-      line is lowered. Paid (card or collected): the difference becomes a **refund obligation** on the fiche (origin `guestHoursChange`), the
-      operator refunds it by hand (GuestFlow calls no refund API, `reservation-refunds.md` rule 4);
+      line is lowered. Paid (card or collected): the difference is credited to what the stay still owes, and what no bucket absorbs becomes a **refund obligation**
+      on the fiche (the existing origin `lineLowered`), the operator refunds it by hand (GuestFlow calls no refund API, `reservation-refunds.md` rule 4);
     - **from J-2 before the arrival**, for both the arrival and the departure: the hour may still change, the surcharge stays due and is never
       refunded;
     - **a full night booked** (arrival at the threshold, previous night) **is never cancelled**: it blocks other bookings. The arrival picker
@@ -108,7 +108,9 @@ booked is written on the fiche, blocks the other bookings, and shows in the app'
 19. **Other bookings are blocked accordingly**: every booking path judges the new hours (`validateAvailability`: operator fiche, website
     booking, devis, platform intake warnings); a full previous night is exported in iCal, so the platforms stop selling it. The hours of
     rules 7-8 keep the default arrival/departure of the neighbour night possible, so a platform sale on it never conflicts.
+    > **Sans test** — the judge is the shared `reservationsModel.validateAvailability` (night blocks of `occupancy.js`), covered by its own suites; the hours written by rule 18 are what it reads.
 20. The gate key and the app's window follow an earlier arrival / later departure. A bath session is never moved by the departure.
+    > **Sans test** — the gate key and the app's window read `checkInTime` / `checkOutTime` of the fiche, which rule 18 writes; no code of its own.
 21. **Staff push**, channel « Heures d'arrivée » renamed « Heures d'arrivée et de départ » (key `guest-arrival-time` kept): one push per
     save, one line per hour changed: « sam. 5 déc. · arrivée 16 h → 13 h · Supplément 145,00 € · payé », « mar. 8 déc. · départ 10 h → 12 h
     · Supplément 82,86 € · sur la note ».
@@ -183,6 +185,7 @@ none under reduced motion. Day/night registers, FR/EN.
 ## 7. Test plan
 
 - Server (new files): `server/src/plugins/guest-app/tests/guest-stay-hours-card.unit.test.js` (6: card shows, arrival part, states, English, picker hour, push),
+  `server/src/plugins/guest-app/tests/guest-stay-hours-routes.unit.test.js` (2: both hours through the real routes, the order on « Mes commandes »),
   `server/src/tests/guest-stay-hours-departure-bounds.unit.test.js` (6: opening, 13 h, next stay, eve 20:00, arrival of the eve),
   `server/src/tests/guest-stay-hours-quote-save-refund.unit.test.js` (6: both hours in one save, departure alone, price moved, refund before J-2 through the existing
   `lineLowered` obligation, nothing from J-2, full night locked), `server/src/tests/confirmation-stay-hours-line.unit.test.js` (2),
