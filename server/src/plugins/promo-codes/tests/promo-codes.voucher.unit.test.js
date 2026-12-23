@@ -23,6 +23,8 @@ const invoices = [];
 const issuer = {
   isReady: () => true,
   issue: async (request) => { invoices.push(request); return { invoiceId: `inv-${invoices.length}`, number: `F-${invoices.length}` }; },
+  // The voucher mail waits for the invoice's PDF (sale-invoice-billing-address rule 12): rendered at once here.
+  invoicePdf: async () => ({ bytes: Buffer.from('%PDF-invoice') }),
 };
 const shop = fx.openShop({ issuers: () => issuer });
 const { api, db, clock } = shop;
