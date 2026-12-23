@@ -51,6 +51,7 @@ to prepare the stay (orders, bath, options, baby cot) and discover the estate.
 3. **Nothing else moves with it.** The gate key still enters Sowel's list 7 days ahead (`gate-access` `LEAD_DAYS`) and
    opens on the stay window; « Venir au domaine » and the arrival-time card keep their J-2; the baby cot offer, the
    bath and the orders follow the session's mode, so they open from the booking by themselves.
+   > **Sans test** — a negative rule: nothing else moves; the gate, J-2 cards and baby cot stay pinned by their own suites, unchanged.
 
 ### 3.B A confirmation for every channel
 
@@ -80,8 +81,12 @@ to prepare the stay (orders, bath, options, baby cot) and discover the estate.
 9. **Solio's confirmation** gains one paragraph, after « Votre séjour » and before « Ce qui vous attend sur place »
    (copy §6.1). It reuses the J-7's sentence « tout se règle depuis votre téléphone » and says the app is also the way
    to discover the estate. It offers, never sells (`guest-email-tone`): no price, no option named as a purchase.
+   > **Sans test** — operator wording stored in production, not code; verified on the preview of a real stay after install (§7).
+
 10. **Solio's J-7** no longer introduces the app: its paragraph becomes a short reminder « si ce n'est pas déjà fait »
     with the link (copy §6.1). The rest of the J-7 is unchanged.
+   > **Sans test** — operator wording stored in production, not code; verified on the preview of a real stay after install (§7).
+
 11. **Airbnb's « Confirmation » card** follows rule 9 by itself (rendered from the confirmation template, `stayAppUrl`
     = `https://<guest host>/a/[Code de confirmation]`, `isDirectStay` false so the amount line is dropped). Its four
     messages are pasted into Airbnb by Claude after the release is installed, the operator logged in a Playwright
@@ -90,6 +95,7 @@ to prepare the stay (orders, bath, options, baby cot) and discover the estate.
     (`guest-email-sequence.md` rules 38-39): Solio's confirmation and J-7 are edited in production through the
     templates API after the release is installed (§7). The core seeds stay neutral: the seeded confirmation gains the
     `{{#if isDirectStay}}` around the amount (a change to a seed reaches only new installations).
+   > **Sans test** — a statement about stored templates and seeds (insert-only); the seeded amount line is tested by rule 7.
 
 **Edge cases:**
 - Stay created from an iCal block, its address filled later by the intake → confirmation if within the 2-day catch-up,

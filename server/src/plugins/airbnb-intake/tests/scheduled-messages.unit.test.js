@@ -45,6 +45,7 @@ test('rule 6: the templates are the four stay e-mails, the guest’s variables g
   assert.equal(calls[0].extraFlags.isDirectStay, false, 'an Airbnb stay is no direct sale: the amount line goes');
 });
 
+// specs/emails/stay-app-from-booking.md rule 11
 test('rule 11: the confirmation card carries the /a/ link when the template writes the app paragraph, and no amount', () => {
   const { renderPlatformMessage } = require('../../../domains/emails/utils/platformMessageRender');
   const template = { subject: 'Confirmé', body: '{{#if isDirectStay}}Montant : {{finalPrice}}\n{{/if}}{{#if hasStayApp}}Votre appli : {{stayAppUrl}}{{/if}}' };
