@@ -1,4 +1,4 @@
-// Shared fixture of the guest-arrival-time suites (specs/guest-app/guest-app-arrival-time.md): a lodging that arrives at 16:00, latest 20:00, its early option
+// Shared fixture of the guest-arrival-time suites (specs/guest-app/guest-app-arrival-time.md): a lodging that arrives at 16:00, latest 20:00, earliest early arrival 10:00 (the threshold: the whole early range is offered), latest departure 13:00, its early option
 // (proportional, full night from 10:00) and a stay in the future. Call after setting `process.env.DB_PATH = ':memory:'`.
 const db = require('../database');
 const { todayIso } = require('../shared/localDate');
@@ -12,8 +12,8 @@ function seed({ extraLodgings = 3 } = {}) {
   const earlyId = Number(db.prepare(`INSERT INTO options (title, priceType, price, autoOptionType, autoEnabled, autoPricingMode, autoFullNightThreshold)
     VALUES ('Arrivée anticipée', 'per_stay', 0, 'early_check_in', 1, 'proportional', '10:00')`).run().lastInsertRowid);
   for (let id = 9701; id <= 9701 + extraLodgings; id += 1) {
-    db.prepare(`INSERT INTO properties (id, name, maxGuests, depositEnabled, defaultCheckIn, defaultCheckOut, latestCheckIn, cleaningHours)
-      VALUES (?, ?, 8, 0, '16:00', '10:00', '20:00', 3)`).run(id, `Lodge ${id}`);
+    db.prepare(`INSERT INTO properties (id, name, maxGuests, depositEnabled, defaultCheckIn, defaultCheckOut, latestCheckIn, earliestCheckIn, latestCheckOut, cleaningHours)
+      VALUES (?, ?, 8, 0, '16:00', '10:00', '20:00', '10:00', '13:00', 3)`).run(id, `Lodge ${id}`);
     db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight) VALUES (?, 'Standard', 120)").run(id);
     db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (?, ?)').run(id, earlyId);
   }
@@ -41,4 +41,7 @@ function stay({ propertyId = 9701, clientId = 9701, daysAhead = 20, checkInTime 
 const row = (id) => db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
 const earlyLine = (id, earlyId) => db.prepare('SELECT * FROM reservation_options WHERE reservationId = ? AND optionId = ?').get(id, earlyId);
 
-module.exports = { db, seed, stay, row, earlyLine };
+// A moment inside the non-refundable window (J-1 noon, Paris): specs/guest-app/guest-app-early-late-booking.md rule 16 — from J-2 a surcharge collected stays due.
+const nearArrival = (id) => new Date(`${addDaysToIsoDate(row(id).startDate, -1)}T12:00:00+01:00`);
+
+module.exports = { db, seed, stay, row, earlyLine, nearArrival };

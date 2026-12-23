@@ -19,8 +19,12 @@ const { LEGACY_COLUMNS } = require('../migrations/dropLegacySettingsColumns');
 const { DROPPED_COLUMNS, COLUMNS_DROPPED, SOLIOMAP_KEPT, WIFI_CLEARED } = require('../migrations/settingsFewerFieldsMigration');
 
 // The columns the changes since v4.32.0 add (their ALTER is in `migrations/steps/sinceInstalledRelease.js`): production does not hold them yet.
-const ADDED_SINCE_V4_32 = { resources: ['ignitionLeadMinutes:INTEGER:0:null:0'] };
-const SETTINGS_FEWER_FIELDS = [COLUMNS_DROPPED, SOLIOMAP_KEPT, WIFI_CLEARED];
+const ADDED_SINCE_V4_32 = {
+  resources: ['ignitionLeadMinutes:INTEGER:0:null:0'],
+  properties: ["earliestCheckIn:TEXT:0:'13:00':0", "latestCheckOut:TEXT:0:'13:00':0"],
+  reservations: ['lateDepartureDueTime:TEXT:0:null:0'],
+};
+const SETTINGS_FEWER_FIELDS = [COLUMNS_DROPPED, SOLIOMAP_KEPT, WIFI_CLEARED, 'confirmation_stay_hours_line_v1'];
 const { getAppVersion } = require('../domains/settings/utils/appVersion');
 
 const PRODUCTION = require('./fixtures/production-schema-v4.32.0.json');

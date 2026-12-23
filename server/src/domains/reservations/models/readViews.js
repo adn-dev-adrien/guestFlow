@@ -35,7 +35,7 @@ const views = [
       arrivalPaymentReduction, arrivalPaymentTip, endOfStayComplementPaidAtDeparture, touristTaxFrozenAt,
       touristTaxFrozenBaseHt, touristTaxFrozenOccupants, touristTaxFrozenUnitAmount, supersededAt,
       supersededByReservationId, supersededReason, complementCollectedTax, complementPaidSplit, removedLineContribs,
-      cautionWaived, earlyArrivalDueTime, stayDiscountMode, stayDiscountValue, stayDiscountLabel, stayDiscountAmount,
+      cautionWaived, earlyArrivalDueTime, lateDepartureDueTime, stayDiscountMode, stayDiscountValue, stayDiscountLabel, stayDiscountAmount,
       stayDiscountShares, reservationNumber, emailLanguage, installmentsPaidAmount, installmentsUnpaidAmount,
       installmentsTarget, installmentsLastPaidDate, installmentsClosed, splitOffBooksAmount, splitWaivedAmount,
       splitWaivedCashAmount, splitShortfallDue, splitSoldeBooksShare, numberRepairedAt, complementDeferredToCheckout,

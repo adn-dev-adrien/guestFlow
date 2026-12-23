@@ -89,7 +89,7 @@ test('rule 16 — on the note, a later hour lowers the line, then removes it, un
   atc.apply(id, { time: '12:00', payment: 'note', now });
   assert.equal(row(id).complementAmount, 80);
   const lowered = atc.apply(id, { time: '14:00', payment: 'none', now });
-  assert.deepEqual([lowered.status, lowered.totalCents, row(id).complementAmount, row(id).earlyArrivalDueTime], [200, -4000, 40, null], JSON.stringify(lowered));
+  assert.deepEqual([lowered.status, lowered.totalCents, row(id).complementAmount, row(id).earlyArrivalDueTime], [200, -4000, 40, '14:00'], JSON.stringify(lowered));
   const removed = atc.apply(id, { time: '17:00', payment: 'none', now });
   assert.equal(removed.status, 200, JSON.stringify(removed));
   assert.equal(earlyLine(id, earlyId), undefined);

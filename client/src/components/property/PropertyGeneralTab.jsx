@@ -114,10 +114,24 @@ export default function PropertyGeneralTab({
               {errors.latestCheckIn && <FormHelperText error>{errors.latestCheckIn}</FormHelperText>}
             </FormControl>
             <FormControl fullWidth size="small">
+              <InputLabel>Arrivée anticipée au plus tôt</InputLabel>
+              <Select value={form.earliestCheckIn || '13:00'} label="Arrivée anticipée au plus tôt" onChange={(e) => updateField('earliestCheckIn', e.target.value)}>
+                {timeOptions.filter((t) => (t > '10:00' && t <= (form.defaultCheckIn || '15:00')) || t === form.earliestCheckIn).map((t) => <MenuItem key={t} value={t}>{t}</MenuItem>)}
+              </Select>
+              {errors.earliestCheckIn && <FormHelperText error>{errors.earliestCheckIn}</FormHelperText>}
+            </FormControl>
+            <FormControl fullWidth size="small">
               <InputLabel>Heure de départ</InputLabel>
               <Select value={form.defaultCheckOut || '10:00'} label="Heure de départ" onChange={(e) => updateField('defaultCheckOut', e.target.value)}>
                 {timeOptions.map((t) => <MenuItem key={t} value={t}>{t}</MenuItem>)}
               </Select>
+            </FormControl>
+            <FormControl fullWidth size="small">
+              <InputLabel>Départ tardif au plus tard</InputLabel>
+              <Select value={form.latestCheckOut || '13:00'} label="Départ tardif au plus tard" onChange={(e) => updateField('latestCheckOut', e.target.value)}>
+                {timeOptions.filter((t) => (t >= (form.defaultCheckOut || '10:00') && t < '17:00') || t === form.latestCheckOut).map((t) => <MenuItem key={t} value={t}>{t}</MenuItem>)}
+              </Select>
+              {errors.latestCheckOut && <FormHelperText error>{errors.latestCheckOut}</FormHelperText>}
             </FormControl>
             {number('cleaningHours', 'Temps de ménage (heures)', 'Réserve le créneau entre deux séjours.', { min: 0, step: 0.5 })}
           </Box>

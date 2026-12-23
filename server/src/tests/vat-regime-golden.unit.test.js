@@ -68,6 +68,8 @@
 // back per means; the seven answers are byte-equal once that key is removed (checked by script), no figure moved.
 // On 2026-12-20 for `quote/101..106`, `108`, `109`, `201`, `202` (specs/settings/settings-fewer-fields.md rules 16 and 24): the quote's `property` no longer carries `hasWifi` and `hasFilterCoffeeMaker`;
 // the ten answers are byte-equal once those two keys are removed (checked key by key by script), no figure moved.
+// On 2026-12-23 for the quotes that carry a `property` (specs/guest-app/guest-app-early-late-booking.md rule 14): the property gains `earliestCheckIn` and `latestCheckOut`;
+// the answers are byte-equal once those two keys are removed (checked key by key by script), no figure moved.
 // `GOLDEN_UPDATE=1` rewrites the capture, which is only ever legitimate on that code (Lot 0).
 
 process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's

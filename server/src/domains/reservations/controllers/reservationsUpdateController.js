@@ -593,7 +593,7 @@ function applyUpdate(req, res, pastUnlocked, {
   if (keepPricing) quote = pinStoredPricing(quote, storedPaymentForQuote);
   else if (saleBase) {
     const owedCents = require('../models/extraSalesModel').openLoweredCents(id);
-    quote = withoutUnstoredAutoLines(pinSaleDelta(quote, storedPaymentForQuote, saleBase, { owedCents }), model.listCarriedOptionIds(id), [...(arrivalTimeChange && arrivalTimeChange.keepEarly ? ['early_check_in'] : []), ...keepAutoTypes]);
+    quote = withoutUnstoredAutoLines(pinSaleDelta(quote, storedPaymentForQuote, saleBase, { owedCents }), model.listCarriedOptionIds(id), [...(arrivalTimeChange && arrivalTimeChange.keepEarly ? ['early_check_in'] : []), ...(arrivalTimeChange && arrivalTimeChange.keepLate ? ['late_check_out'] : []), ...keepAutoTypes]);
   }
   const stayPinned = !keepPricing && Boolean(saleBase);
   // Complement-request spec rule 7 — the raise of an already requested balance is the operator's to place, once: asked by the fiche's own save only.
@@ -732,7 +732,7 @@ function applyUpdate(req, res, pastUnlocked, {
         .forEach((field) => allowedLockedFields.add(field));
     }
     // Rule 8 — the guest who is late says a later hour: the hour is the only field this gesture adds, the module has judged it.
-    if (arrivalTimeChange) allowedLockedFields.add('checkInTime');
+    if (arrivalTimeChange) { allowedLockedFields.add('checkInTime'); allowedLockedFields.add('checkOutTime'); }
     const forbiddenChanges = computeAuditChanges(beforeAuditSnapshot, afterAuditSnapshot)
       .filter((change) => !allowedLockedFields.has(change.field));
     if (!midStayWindow) customTextChanges.forEach(() => forbiddenChanges.push({ field: 'optionsSignature' }));
@@ -786,7 +786,9 @@ function applyUpdate(req, res, pastUnlocked, {
   // (LINE_PAID, never a trop-perçu to confirm first).
   let confirmedLowering = false;
   let overpaidRefusal = null;
-  if (!unpaidLine && !req.body.forceOverpayment) {
+  // specs/guest-app/guest-app-early-late-booking.md rule 16 — the guest lowering the hours until J-2: the trop-perçu is confirmed by the gesture itself and owed back.
+  const guestLowering = Boolean(arrivalTimeChange && arrivalTimeChange.refund);
+  if (!unpaidLine && !req.body.forceOverpayment && !guestLowering) {
     overpaidRefusal = overpaymentIntroducedBy(id, quote, windowEngineInputs);
   } else if (!unpaidLine) {
     confirmedLowering = Boolean(overpaymentIntroducedBy(id, quote, windowEngineInputs));
@@ -988,7 +990,9 @@ function applyUpdate(req, res, pastUnlocked, {
     // so a new option or a re-priced line moves the postes, never the announced total.
     model.syncComplementAllocation(id, { autoAmount: quote.complementAmountAuto });
     syncLoweredObligations(id, quote, { confirmed: confirmedLowering, lineDiscounts: req.body.lineDiscounts });
-    const paidLineRefusal = paidLines.finish({ overpaid: Boolean(overpaidRefusal), forced: Boolean(req.body.forceOverpayment), lineDiscounts: req.body.lineDiscounts });
+    const paidLineRefusal = paidLines.finish({
+      overpaid: Boolean(overpaidRefusal), forced: Boolean(req.body.forceOverpayment), lineDiscounts: req.body.lineDiscounts, hoursOnly: guestLowering,
+    });
     // Loop t6 B6-2 (rule 106 b) / loop t8 UI8-2 (rule 113) — the judgment's trop-perçu is split by poste and means as the ledger row's:
     // read after the write, from the stay as it now stands, so the refund dialog opens on « Prestations complémentaires » with its cash part.
     if (paidLineRefusal && paidLineRefusal.body && paidLineRefusal.body.code === 'OVERPAID') {

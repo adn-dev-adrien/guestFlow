@@ -4,10 +4,10 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { stubApi } from './guestFixtures';
 import {
-  BATH_QUOTE, BATH_SESSION, FREE_QUOTE, LISTING, arrivalRoutes, bodiesOf, openSheet,
+  BATH_QUOTE, BATH_SESSION, FREE_QUOTE, LISTING, arrivalRoutes, bodiesOf, chooseHour, openSheet,
 } from './arrivalTimeFixtures';
 
-const LATE = { ...LISTING, times: [...LISTING.times, { time: '18:30', label: '18 h 30', state: 'included', surcharge: 0, surchargeLabel: null, fullSurcharge: 0 }] };
+const LATE = { ...LISTING, arrival: { ...LISTING.arrival, times: [...LISTING.arrival.times, { time: '18:30', label: '18 h 30', priceLabel: 'Incluse', included: true }] } };
 const BATH = [{ resourceId: 5, date: '2099-07-06', start: '17:00', to: '18:00' }];
 const routes = (quote, over = {}) => arrivalRoutes({
   'GET /arrival-time': LATE,
@@ -16,8 +16,8 @@ const routes = (quote, over = {}) => arrivalRoutes({
   ...over,
 });
 const toBath = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: /^18 h 30/ }));
-  fireEvent.click(screen.getByRole('button', { name: 'Confirmer 18 h 30' }));
+  await chooseHour('Arrivée', '18 h 30');
+  fireEvent.click(await screen.findByRole('button', { name: 'Enregistrer' }));
   await screen.findByRole('heading', { name: 'Votre bain nordique' });
 };
 
@@ -33,9 +33,9 @@ describe('arrival sheet — the bath before the arrival', () => {
     expect(both).toBeEnabled();
     fireEvent.click(both);
     await waitFor(() => expect(bodiesOf(calls, 'POST', '/arrival-time')).toHaveLength(1));
-    expect(bodiesOf(calls, 'POST', '/arrival-time/quote')[1]).toEqual({ time: '18:30', bathShifts: BATH });
+    expect(bodiesOf(calls, 'POST', '/arrival-time/quote').at(-1)).toEqual({ time: '18:30', bathShifts: BATH });
     expect(bodiesOf(calls, 'POST', '/arrival-time')[0]).toEqual({
-      time: '18:30', bathShifts: BATH, payment: 'none', acceptedTotal: 0, expectedCurrent: '16:00',
+      time: '18:30', bathShifts: BATH, payment: 'none', acceptedTotal: 0, expectedCurrent: { time: '16:00' },
     });
   });
 
@@ -50,7 +50,7 @@ describe('arrival sheet — the bath before the arrival', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Nous contacter' }));
     expect(screen.getByText('Claire Morel')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Garder le bain et confirmer 18 h 30' }));
-    await waitFor(() => expect(bodiesOf(calls, 'POST', '/arrival-time')).toEqual([{ time: '18:30', payment: 'none', acceptedTotal: 0, expectedCurrent: '16:00' }]));
+    await waitFor(() => expect(bodiesOf(calls, 'POST', '/arrival-time')).toEqual([{ time: '18:30', expectedCurrent: { time: '16:00' }, payment: 'none', acceptedTotal: 0 }]));
   });
 
   it('a shift into the evening band owes the difference: the surcharge step shows the moved session and the amount', async () => {
@@ -104,6 +104,6 @@ describe('arrival sheet — the bath before the arrival', () => {
     await openSheet();
     await toBath();
     fireEvent.click(screen.getByRole('button', { name: 'Revenir' }));
-    expect(await screen.findByRole('button', { name: 'Confirmer 18 h 30' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Enregistrer' })).toBeInTheDocument();
   });
 });

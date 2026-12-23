@@ -7,11 +7,22 @@ function findResourcesById(db, id) {
 }
 
 function findPropertiesById(db, propertyId) {
-  return db.prepare('SELECT latestCheckIn FROM read_properties WHERE id = ?').get(propertyId);
+  return db.prepare('SELECT latestCheckIn, earliestCheckIn, latestCheckOut, cleaningHours FROM read_properties WHERE id = ?').get(propertyId);
+}
+
+// specs/guest-app/guest-app-early-late-booking.md rule 7 — is the night before the arrival booked: a stay of the same property(ies) leaving on the arrival day.
+function findStayLeavingOn(db, propertyIds, date, excludeId) {
+  if (!propertyIds.length) return null;
+  return db.prepare(`SELECT id, checkOutTime FROM reservations WHERE kind = 'reservation' AND propertyId IN (${propertyIds.map(() => '?').join(',')}) AND endDate = ? AND id != ? LIMIT 1`)
+    .get(...propertyIds.map(Number), date, Number(excludeId)) || null;
+}
+
+function updateReservationsLateDepartureDueTime(db, dueTime, id) {
+  return db.prepare("UPDATE reservations SET lateDepartureDueTime = ?, updatedAt = datetime('now') WHERE id = ?").run(dueTime, id);
 }
 
 function findReservationOptionsByReservationIdAndAutoOptionType(db, reservationId, EARLY) {
-  return db.prepare(`SELECT ro.lineId, ro.inComplement, ro.offered, ro.acompteContribTtc, ro.soldeContribTtc FROM reservation_options ro JOIN read_options o ON o.id = ro.optionId
+  return db.prepare(`SELECT ro.lineId, ro.optionId, ro.totalPrice, ro.source, ro.inComplement, ro.offered, ro.acompteContribTtc, ro.soldeContribTtc FROM reservation_options ro JOIN read_options o ON o.id = ro.optionId
     WHERE ro.reservationId = ? AND o.autoOptionType = ? ORDER BY ro.lineId LIMIT 1`).get(reservationId, EARLY);
 }
 
@@ -34,6 +45,8 @@ function findReservationsById(db, id) {
 module.exports = {
   findResourcesById,
   findPropertiesById,
+  findStayLeavingOn,
+  updateReservationsLateDepartureDueTime,
   findReservationOptionsByReservationIdAndAutoOptionType,
   listReservationCustomOptionsByReservationId,
   updateReservationResourcesTotalPrice,

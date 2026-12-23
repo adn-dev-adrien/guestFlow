@@ -455,7 +455,7 @@ function register(ctx) {
   ctx.settings.declare(settings.DECLARED);
   ctx.pushChannel({ key: 'guest-orders', label: 'Commandes clients' });
   // specs/guest-app/guest-app-arrival-time.md rule 26 — the hour a guest gives or changes, on its own switch.
-  ctx.pushChannel({ key: PUSH_CHANNEL, label: 'Arrivées et séances' });
+  ctx.pushChannel({ key: PUSH_CHANNEL, label: 'Heures d’arrivée, de départ et séances' });
   // specs/guest-app/guest-app-arrival-signal.md rule 11 — « Signaler mon arrivée » rings the staff on its own switch, on by default.
   ctx.pushChannel({ key: arrivalSignalWords.PUSH_CHANNEL, label: 'Client arrivé' });
 

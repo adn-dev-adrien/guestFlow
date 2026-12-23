@@ -34,10 +34,11 @@ const {
 const { toCents } = require('../../../shared/money');
 const { settledByKey } = require('../../pricing/utils/pricing/storedLines');
 const { parseNotes } = require('../../pricing/utils/midStayExtras');
-const { earlierTime } = require('../../pricing/utils/pricing/timedOptions');
+const { earlierTime, laterTime } = require('../../pricing/utils/pricing/timedOptions');
 const { isArrivalValidated, dayReached, dayPassed } = require('../../pricing/utils/pricing/stayClock');
 const { localNow } = require('../../../shared/localDate');
-const { getNightBlocksFromTimes } = require('./occupancy');
+const { addDaysToIsoDate } = require('../../pricing/utils/devisHelpers');
+const { getNightBlocksFromTimes, timeToHour, EARLY_CHECKIN_BLOCK_HOUR, LATE_CHECKOUT_BLOCK_HOUR } = require('./occupancy');
 const { nextLineId } = require('./lineRowTarget');
 const extraSale = require('./extraSale');
 const { notDepartureCharge } = require('./departureChargeLines');
@@ -61,6 +62,13 @@ const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const frDate = (iso) => `${String(iso).slice(8, 10)}/${String(iso).slice(5, 7)}`;
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const EARLY = 'early_check_in';
+const LATE = 'late_check_out';
+const DEFAULT_EARLIEST = '13:00';
+const DEFAULT_LATEST_OUT = '13:00';
+const DEFAULT_LATE_THRESHOLD = '17:00';
+const LATE_CLOSES_AT = '20:00';
+const REFUND_LEAD_DAYS = 2;
+const EARLIEST_FLOOR = 6 * 60;
 const DEFAULT_LATEST = '17:00';
 const DEFAULT_THRESHOLD = '10:00';
 const AUTHOR = 'Client — Mon séjour';
@@ -80,13 +88,27 @@ function factsOf(id) {
   const earlyOption = [...loaded.optionsById.values()].find((option) => Number(option.autoEnabled || 0) === 1 && option.autoOptionType === EARLY) || null;
   const composed = loaded.composedStay && Array.isArray(loaded.composedStay.optionProperties) ? loaded.composedStay.optionProperties : null;
   const propertyIds = composed && composed.length ? composed.map((entry) => Number(entry.propertyId)) : [Number(row.propertyId)];
-  const latests = propertyIds.map((propertyId) => (arrivalTimeChangeModel.findPropertiesById(db, propertyId) || {}).latestCheckIn)
-    .filter((time) => TIME_PATTERN.test(String(time || '')));
+  const props = propertyIds.map((propertyId) => arrivalTimeChangeModel.findPropertiesById(db, propertyId) || {});
+  const valid = (key) => props.map((p) => p[key]).filter((time) => TIME_PATTERN.test(String(time || '')));
+  const earliestOf = (list, fallback, pick) => (list.length ? list.reduce(pick) : fallback);
+  const latests = valid('latestCheckIn');
   const defaultCheckIn = (loaded.settings.stayClock && loaded.settings.stayClock.defaultCheckIn) || '15:00';
+  const defaultCheckOut = (loaded.settings.stayClock && loaded.settings.stayClock.defaultCheckOut) || '10:00';
   const earliestLatest = latests.length ? latests.reduce((a, b) => (a < b ? a : b)) : DEFAULT_LATEST;
+  const lateOption = [...loaded.optionsById.values()].find((option) => Number(option.autoEnabled || 0) === 1 && option.autoOptionType === LATE) || null;
+  const latestOut = earliestOf(valid('latestCheckOut'), DEFAULT_LATEST_OUT, (a, b) => (a < b ? a : b));
   return {
     row,
     defaultCheckIn,
+    defaultCheckOut,
+    propertyIds,
+    cleaningHours: Math.max(0, ...props.map((p) => (p.cleaningHours == null ? 3 : Number(p.cleaningHours)))),
+    // Rule 7 — « Arrivée anticipée au plus tôt »: the latest of the properties' own (a composed stay needs every one ready).
+    earliestCheckIn: earliestOf(valid('earliestCheckIn'), DEFAULT_EARLIEST, (a, b) => (a > b ? a : b)),
+    // Rule 8 — « Départ tardif au plus tard », never before the default departure.
+    latestCheckOut: latestOut < defaultCheckOut ? defaultCheckOut : latestOut,
+    lateOption,
+    lateThreshold: lateOption ? (TIME_PATTERN.test(String(lateOption.autoFullNightThreshold || '')) ? lateOption.autoFullNightThreshold : DEFAULT_LATE_THRESHOLD) : null,
     latestCheckIn: earliestLatest < defaultCheckIn ? defaultCheckIn : earliestLatest,
     earlyOption,
     earlyThreshold: earlyOption ? (TIME_PATTERN.test(String(earlyOption.autoFullNightThreshold || '')) ? earlyOption.autoFullNightThreshold : DEFAULT_THRESHOLD) : null,
@@ -95,45 +117,61 @@ function factsOf(id) {
 }
 
 // Rule 7 — the judge is `reservationsModel.validateAvailability`, and the composition's own judge on every property of a composed stay.
-function isFree(row, time, composed) {
-  const blocks = getNightBlocksFromTimes(time, row.checkOutTime);
-  if (reservations().validateAvailability(row.propertyId, row.startDate, row.endDate, time, row.checkOutTime, row.id, blocks, { allowPastDates: true })) return false;
+function isFree(row, time, composed, outTime = row.checkOutTime) {
+  const blocks = getNightBlocksFromTimes(time, outTime);
+  if (reservations().validateAvailability(row.propertyId, row.startDate, row.endDate, time, outTime, row.id, blocks, { allowPastDates: true })) return false;
   if (!composed) return true;
   return !staySeams().availabilityRefusal({
-    propertyId: row.propertyId, startDate: row.startDate, endDate: row.endDate, checkInTime: time, checkOutTime: row.checkOutTime,
+    propertyId: row.propertyId, startDate: row.startDate, endDate: row.endDate, checkInTime: time, checkOutTime: outTime,
   }, row);
 }
 
-// What an hour costs in full: the early line of the stay re-priced at that hour, the surcharge of nothing else.
-function earlySurchargeCents(row, time) {
+// Rule 16 — the refund window: until J-2 (00:00) before the arrival, for both ends.
+const refundableAt = (row, today) => !dayReached(addDaysToIsoDate(row.startDate, -REFUND_LEAD_DAYS), today);
+// Rule 7 — a full night (arrival at the block hour, or a departure from it) is never cancelled by the guest: it holds the neighbouring night.
+const holdsPreviousNight = (row) => timeToHour(row.checkInTime || '15:00') <= EARLY_CHECKIN_BLOCK_HOUR;
+const holdsNextNight = (row) => timeToHour(row.checkOutTime || '10:00') >= LATE_CHECKOUT_BLOCK_HOUR;
+
+// What an hour costs in full: the auto line of the stay re-priced at that hour as if the stay did not store it (a stored line is a frozen snapshot, it would answer its own price
+// whatever the hour), the surcharge of nothing else.
+function autoLineCents(row, type, overrides) {
   const { quoteStoredReservation } = require('./storedReservationQuote');
-  const quote = quoteStoredReservation(database(), row, { checkInTime: time, earlyArrivalDueTime: null });
+  const stored = storedLine(row.id, type);
+  const quote = quoteStoredReservation(database(), row, (base) => ({
+    ...overrides,
+    ...(stored ? {
+      selectedOptions: (base.selectedOptions || []).filter((entry) => Number(entry.optionId) !== Number(stored.optionId)),
+      lockedOptionLines: (base.lockedOptionLines || []).filter((line) => Number(line.optionId) !== Number(stored.optionId)),
+    } : {}),
+  }));
   if (!quote || quote.error) return 0;
-  const line = (quote.optionLines || []).find((candidate) => candidate.autoOptionType === EARLY);
+  const line = (quote.optionLines || []).find((candidate) => candidate.autoOptionType === type);
   return line ? toCents(line.totalPrice) : 0;
 }
+const earlySurchargeCents = (row, time) => autoLineCents(row, EARLY, { checkInTime: time, earlyArrivalDueTime: null });
+// The same for the departure (rule 14).
+const lateSurchargeCents = (row, time) => autoLineCents(row, LATE, { checkOutTime: time, lateDepartureDueTime: null });
 
-function timesAt(reservationId, now) {
-  const id = Number(reservationId);
-  const facts = factsOf(id);
-  if (!facts) return refuse(404, 'RESERVATION_NOT_FOUND', 'Réservation introuvable');
+/**
+ * Rule 7 — the arrival hours: every 30 minutes from the earliest to the lodging's latest. The night before booked: from the previous departure + cleaning (the planning's
+ * own judge); free: from « Arrivée anticipée au plus tôt », plus the full-night threshold hour alone. The fiche's own hour is always listed.
+ */
+function arrivalListing(facts, { today, nowTime }) {
   const { row } = facts;
-  const base = {
-    status: 200, current: row.checkInTime || facts.defaultCheckIn, defaultCheckIn: facts.defaultCheckIn, latestCheckIn: facts.latestCheckIn, earlyThreshold: facts.earlyThreshold, times: [], availableFrom: null, closed: null,
-  };
-  if (isArrivalValidated(row)) return { ...base, closed: 'ARRIVAL_DONE' };
-  const { today, nowTime } = localNow(now);
-  if (dayPassed(row.startDate, today)) return { ...base, closed: 'ARRIVAL_PASSED' };
-
+  const locked = Boolean(facts.earlyOption) && holdsPreviousNight(row) && Boolean(row.checkInTime) && row.checkInTime < facts.defaultCheckIn;
   const defaultMin = minutesOf(facts.defaultCheckIn);
+  const previous = arrivalTimeChangeModel.findStayLeavingOn(database(), facts.propertyIds, row.startDate, row.id);
   const candidates = [];
-  if (facts.earlyOption) for (let m = minutesOf(facts.earlyThreshold); m < defaultMin; m += STEP_MINUTES) candidates.push({ time: timeOf(m), state: 'early' });
-  for (let m = defaultMin; m <= minutesOf(facts.latestCheckIn); m += STEP_MINUTES) candidates.push({ time: timeOf(m), state: 'included' });
-
-  // Rule 8 — on the arrival day an hour already past is not offered.
+  if (facts.earlyOption && !locked) {
+    const thresholdMin = minutesOf(facts.earlyThreshold);
+    const floorMin = previous ? EARLIEST_FLOOR : Math.min(minutesOf(facts.earliestCheckIn), defaultMin);
+    // One rule for list, label, blocking and lock: a full previous night is offered only at an hour that blocks it (`getNightBlocksFromTimes`).
+    if (!previous && thresholdMin < floorMin && thresholdMin <= EARLY_CHECKIN_BLOCK_HOUR * 60) candidates.push({ time: timeOf(thresholdMin), state: 'early', fullNight: true });
+    for (let m = floorMin; m < defaultMin; m += STEP_MINUTES) candidates.push({ time: timeOf(m), state: 'early' });
+  }
+  if (!locked) for (let m = defaultMin; m <= minutesOf(facts.latestCheckIn); m += STEP_MINUTES) candidates.push({ time: timeOf(m), state: 'included' });
   const ahead = String(row.startDate) === today ? candidates.filter((candidate) => candidate.time > nowTime) : candidates;
   const free = ahead.filter((candidate) => isFree(row, candidate.time, facts.composed));
-  // `owedCents`: what choosing the hour adds NOW — the surcharge of the hour less what the stay already bills for its early arrival (rule 16), nothing when offered.
   const billed = earlierTime(row.checkInTime, row.earlyArrivalDueTime || null);
   const earlyLine = facts.earlyOption ? storedEarlyLine(row.id) : null;
   // An early option the stay does not store was never billed: the whole surcharge of the hour is owed.
@@ -144,6 +182,7 @@ function timesAt(reservationId, now) {
     return {
       time: candidate.time,
       state: candidate.state,
+      ...(candidate.fullNight ? { fullNight: true } : {}),
       surchargeCents,
       owedCents: offered ? 0 : Math.max(0, surchargeCents - billedCents),
       current: candidate.time === row.checkInTime,
@@ -157,12 +196,104 @@ function timesAt(reservationId, now) {
     });
     listed.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
   }
-  return { ...base, times: listed, availableFrom: free.length && free.length < ahead.length ? free[0].time : null };
+  return { times: listed, availableFrom: free.length && free.length < ahead.length ? free[0].time : null, locked };
+}
+
+/**
+ * Rule 8 — the departure hours: every 30 minutes from the opening of the day's service hours (`opening`, else the default departure) to « Départ tardif au plus tard »,
+ * lowered by the next stay already booked (the planning's judge); the hours up to the default departure are included. A later departure closes the evening before, 20:00.
+ */
+function departureListing(facts, { today, nowTime }, opening) {
+  const { row } = facts;
+  const locked = holdsNextNight(row);
+  const defaultMin = minutesOf(facts.defaultCheckOut);
+  const startMin = Math.min(opening && TIME_PATTERN.test(opening) ? minutesOf(opening) : defaultMin, defaultMin);
+  // Symmetric: an hour from which the engine bills the full next night is offered only when it blocks that night (`LATE_CHECKOUT_BLOCK_HOUR`).
+  const fullNightFrom = facts.lateThreshold ? minutesOf(facts.lateThreshold) : Infinity;
+  const endMin = facts.lateOption
+    ? Math.max(defaultMin, Math.min(minutesOf(facts.latestCheckOut), fullNightFrom < LATE_CHECKOUT_BLOCK_HOUR * 60 ? fullNightFrom - STEP_MINUTES : Infinity))
+    : defaultMin;
+  const candidates = [];
+  if (!locked) for (let m = startMin; m <= endMin; m += STEP_MINUTES) candidates.push({ time: timeOf(m), state: m <= defaultMin ? 'included' : 'late' });
+  const lateClosed = dayReached(addDaysToIsoDate(row.endDate, -1), today) && (dayReached(row.endDate, today) || nowTime >= LATE_CLOSES_AT);
+  const current = row.checkOutTime || facts.defaultCheckOut;
+  const ahead = String(row.endDate) === today ? candidates.filter((candidate) => candidate.time > nowTime) : candidates;
+  const open = lateClosed ? ahead.filter((candidate) => candidate.time <= current) : ahead;
+  const free = open.filter((candidate) => isFree(row, row.checkInTime, facts.composed, candidate.time) || candidate.time === current);
+  const billed = laterTime(row.checkOutTime, row.lateDepartureDueTime || null);
+  const lateLine = facts.lateOption ? storedLine(row.id, LATE) : null;
+  const billedCents = lateLine && billed > facts.defaultCheckOut ? lateSurchargeCents(row, billed) : 0;
+  const offered = Boolean(lateLine) && Number(lateLine.offered || 0) === 1;
+  const listed = free.map((candidate) => {
+    const surchargeCents = candidate.state === 'late' ? lateSurchargeCents(row, candidate.time) : 0;
+    return {
+      time: candidate.time, state: candidate.state, surchargeCents, owedCents: offered ? 0 : Math.max(0, surchargeCents - billedCents), current: candidate.time === current,
+    };
+  });
+  if (!listed.some((entry) => entry.current)) {
+    const late = facts.lateOption && current > facts.defaultCheckOut;
+    listed.push({
+      time: current, state: late ? 'late' : 'included', surchargeCents: late ? lateSurchargeCents(row, current) : 0, owedCents: 0, current: true,
+    });
+    listed.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
+  }
+  const cut = open.length && free.length < open.length ? free.filter((entry) => entry.time > current || entry.state === 'late').at(-1) : null;
+  return { times: listed, availableUntil: cut ? cut.time : null, lateClosed, locked };
+}
+
+function timesAt(reservationId, now, { departureOpening = null } = {}) {
+  const id = Number(reservationId);
+  const facts = factsOf(id);
+  if (!facts) return refuse(404, 'RESERVATION_NOT_FOUND', 'Réservation introuvable');
+  const { row } = facts;
+  const { today, nowTime } = localNow(now);
+  const base = {
+    status: 200,
+    current: row.checkInTime || facts.defaultCheckIn,
+    defaultCheckIn: facts.defaultCheckIn,
+    latestCheckIn: facts.latestCheckIn,
+    earlyThreshold: facts.earlyThreshold,
+    earliestCheckIn: facts.earliestCheckIn,
+    times: [],
+    availableFrom: null,
+    closed: null,
+    refundable: refundableAt(row, today),
+    fullNightLocked: false,
+    departure: null,
+  };
+  const departurePassed = dayPassed(row.endDate, today);
+  if (!departurePassed) {
+    const listing = departureListing(facts, { today, nowTime }, departureOpening);
+    base.departure = {
+      current: row.checkOutTime || facts.defaultCheckOut,
+      defaultCheckOut: facts.defaultCheckOut,
+      latestCheckOut: facts.latestCheckOut,
+      times: listing.times,
+      availableUntil: listing.availableUntil,
+      lateClosed: listing.lateClosed,
+      fullNightLocked: listing.locked,
+    };
+  }
+  if (isArrivalValidated(row)) return { ...base, closed: 'ARRIVAL_DONE', departureClosed: departurePassed };
+  if (dayPassed(row.startDate, today)) return { ...base, closed: 'ARRIVAL_PASSED', departureClosed: departurePassed };
+  // Rule 4 — on the eve of the departure the card speaks of the departure only.
+  if (dayReached(addDaysToIsoDate(row.endDate, -1), today)) return { ...base, closed: 'ARRIVAL_DONE', departureClosed: departurePassed };
+  const arrival = arrivalListing(facts, { today, nowTime });
+  return {
+    ...base, times: arrival.times, availableFrom: arrival.availableFrom, fullNightLocked: arrival.locked, departureClosed: departurePassed,
+  };
 }
 
 // The stored early line of the stay (the first one), or null: where it sits, whether it is offered, what it contributes to the acompte and the solde.
-function storedEarlyLine(reservationId) {
-  return arrivalTimeChangeModel.findReservationOptionsByReservationIdAndAutoOptionType(database(), reservationId, EARLY) || null;
+function storedLine(reservationId, type) {
+  return arrivalTimeChangeModel.findReservationOptionsByReservationIdAndAutoOptionType(database(), reservationId, type) || null;
+}
+const storedEarlyLine = (reservationId) => storedLine(reservationId, EARLY);
+
+// Is the money of an hour line the guest's already: paid by card, or collected where the line sits.
+function lineMoneyPaid(row, line) {
+  const key = extraSalesModel().keyOfLine(row.id, 'option', line.lineId);
+  return (Boolean(key) && Number(settledByKey(row.midStaySettledNotes)[key] || 0) > 0) || earlyLineCollected(row, line);
 }
 
 // Rule 16 — is the money of the early line collected where the line sits: the arrival complement, or the acompte / the solde it contributes to.
@@ -178,6 +309,11 @@ function dueTimeAfter(facts, time, { paid, today }) {
   const { row } = facts;
   const stored = row.earlyArrivalDueTime || null;
   const billed = earlierTime(row.checkInTime, stored);
+  // Rule 16 — until J-2 a later hour lowers or removes the surcharge (what was collected comes back as a refund obligation); from J-2 the surcharge stays due.
+  if (time > billed && storedEarlyLine(row.id) && !Number((storedEarlyLine(row.id) || {}).offered || 0)) {
+    if (refundableAt(row, today)) return time < facts.defaultCheckIn ? time : null;
+    return billed;
+  }
   // The card paid a surcharge only when the hour adds early-arrival money to what is billed (an evening difference alone settles nothing of it).
   const addsEarlyMoney = () => earlySurchargeCents(row, time) > (billed < facts.defaultCheckIn ? earlySurchargeCents(row, billed) : 0);
   if (paid && facts.earlyOption && time < facts.defaultCheckIn && addsEarlyMoney()) return earlierTime(time, stored);
@@ -187,6 +323,22 @@ function dueTimeAfter(facts, time, { paid, today }) {
   const key = extraSalesModel().keyOfLine(row.id, 'option', line.lineId);
   const cardPaid = Boolean(key) && Number(settledByKey(row.midStaySettledNotes)[key] || 0) > 0;
   return cardPaid || earlyLineCollected(row, line) || dayReached(row.startDate, today) ? billed : stored;
+}
+
+// The late departure's due hour (rule 16), as the early one: lowered freely until J-2, kept from J-2 on, and kept by a card payment or a collected line.
+function lateDueTimeAfter(facts, checkOutTime, { paid, today }) {
+  const { row } = facts;
+  const stored = row.lateDepartureDueTime || null;
+  const billed = laterTime(row.checkOutTime, stored);
+  const line = storedLine(row.id, LATE);
+  const sold = Boolean(line) && !Number(line.offered || 0);
+  const addsLateMoney = () => lateSurchargeCents(row, checkOutTime) > (billed > facts.defaultCheckOut ? lateSurchargeCents(row, billed) : 0);
+  if (checkOutTime < billed && sold) {
+    if (refundableAt(row, today)) return checkOutTime > facts.defaultCheckOut ? checkOutTime : null;
+    return billed;
+  }
+  if (paid && facts.lateOption && checkOutTime > facts.defaultCheckOut && addsLateMoney()) return laterTime(checkOutTime, stored);
+  return stored;
 }
 
 // Rule `sessionMoves` — the stored session moves, same duration, every attribute kept (equipment included). Another day clears its « Démarrer » tick (guest-bath-session-move rule 8).
@@ -367,24 +519,48 @@ function withRequests(body, requests, where = 'arrival', reservationId = null) {
  * With `write`, the save is real; otherwise a dry run. → `{ error }` | `{ facts, base, written, totalCents, dueTime, body, lines }`.
  */
 function priced(id, {
-  time, sessionMoves, sessionAdds = [], requests, now, write, paid, evening: port,
+  time, checkOutTime: askedOut, sessionMoves, sessionAdds = [], requests, now, write, paid, evening: port, departureOpening = null,
 }) {
   const facts = factsOf(id);
   if (!facts) return { error: refuse(404, 'RESERVATION_NOT_FOUND', 'Réservation introuvable') };
   const { row } = facts;
   if (!TIME_PATTERN.test(String(time || ''))) return { error: refuse(400, 'INVALID_REQUEST', 'Heure invalide.') };
+  const checkOutTime = askedOut == null ? row.checkOutTime : askedOut;
+  if (!TIME_PATTERN.test(String(checkOutTime || ''))) return { error: refuse(400, 'INVALID_REQUEST', 'Heure de départ invalide.') };
+  const outMoved = checkOutTime !== row.checkOutTime;
+  // What each hour adds to the bill now (the lists' own figures), for the quote's lines and the staff's push.
+  const hours = { arrivalCents: 0, departureCents: 0, fullNight: false };
   // A bath moved alone (the hour kept) is allowed to a stay that has started too (rule 35).
   if (time !== row.checkInTime && isArrivalValidated(row)) return { error: refuse(409, 'ARRIVAL_DONE', 'Votre arrivée est déjà enregistrée.') };
-  if (time !== row.checkInTime) {
-    const listing = timesAt(id, now);
+  if (time !== row.checkInTime || outMoved) {
+    const listing = timesAt(id, now, { departureOpening });
     if (listing.status !== 200) return { error: listing };
-    if (!listing.times.some((entry) => entry.time === time)) return { error: refuse(409, 'TIME_UNAVAILABLE', 'Cette heure n’est plus disponible.', { times: listing.times, availableFrom: listing.availableFrom }) };
+    if (time !== row.checkInTime) {
+      if (listing.fullNightLocked) return { error: refuse(409, 'FULL_NIGHT_LOCKED', 'Une nuit complète réservée ne s’annule pas.') };
+      if (listing.closed) return { error: refuse(409, 'ARRIVAL_CLOSED', 'Arrivée déjà validée ou complément d’arrivée encaissé.') };
+      const chosen = listing.times.find((entry) => entry.time === time);
+      if (!chosen) return { error: refuse(409, 'TIME_UNAVAILABLE', 'Cette heure n’est plus disponible.', { times: listing.times, availableFrom: listing.availableFrom }) };
+      hours.arrivalCents = chosen.owedCents;
+      hours.fullNight = Boolean(chosen.fullNight);
+    }
+    if (outMoved) {
+      const departure = listing.departure;
+      if (!departure) return { error: refuse(409, 'DEPARTURE_PASSED', 'Le départ est passé.') };
+      if (departure.fullNightLocked) return { error: refuse(409, 'FULL_NIGHT_LOCKED', 'Une nuit complète réservée ne s’annule pas.') };
+      if (departure.lateClosed && checkOutTime > row.checkOutTime) return { error: refuse(409, 'DEPARTURE_CLOSED', 'Le départ tardif ne se réserve plus.') };
+      const chosen = departure.times.find((entry) => entry.time === checkOutTime);
+      if (!chosen) return { error: refuse(409, 'TIME_UNAVAILABLE', 'Cette heure n’est plus disponible.', { departureTimes: departure.times, availableUntil: departure.availableUntil }) };
+      hours.departureCents = chosen.owedCents;
+    }
   }
   const stored = storedBody(id);
   // An early option the stay does not store was never billed: its base is the stay at the default hour (no early line), and only a changed hour sells the line (rule 14).
   const unstoredEarly = Boolean(facts.earlyOption) && time !== row.checkInTime && !storedEarlyLine(id);
-  const base = unstoredEarly
-    ? extraSale.__sale.dryRunFor(id, { ...stored, checkInTime: facts.defaultCheckIn, restatePricing: true }, 'shop')
+  const unstoredLate = Boolean(facts.lateOption) && outMoved && !storedLine(id, LATE);
+  const base = unstoredEarly || unstoredLate
+    ? extraSale.__sale.dryRunFor(id, {
+      ...stored, ...(unstoredEarly ? { checkInTime: facts.defaultCheckIn } : {}), ...(unstoredLate ? { checkOutTime: facts.defaultCheckOut } : {}), restatePricing: true,
+    }, 'shop')
     : extraSale.__sale.restatedBase(id, 'shop');
   if (base.refused) return { error: base.refused };
   const shifted = withSessionMoves(stored, sessionMoves);
@@ -401,34 +577,90 @@ function priced(id, {
   if (dueTime !== (row.earlyArrivalDueTime || null)) {
     arrivalTimeChangeModel.updateReservationsEarlyArrivalDueTime(database(), dueTime, id);
   }
+  const lateDueTime = lateDueTimeAfter(facts, checkOutTime, { paid, today });
+  if (lateDueTime !== (row.lateDepartureDueTime || null)) {
+    arrivalTimeChangeModel.updateReservationsLateDepartureDueTime(database(), lateDueTime, id);
+  }
   // A line the stay already stores stays where it sits (rule 14): only the line this gesture sells joins the arrival complement.
-  const autoInComplement = unstoredEarly ? [...new Set([...(stored.autoOptionsInComplement || []), Number(facts.earlyOption.id)])] : stored.autoOptionsInComplement;
-  const body = { ...asked.body, checkInTime: time, ...(autoInComplement ? { autoOptionsInComplement: autoInComplement } : {}) };
+  const autoInComplement = [...new Set([
+    ...(stored.autoOptionsInComplement || []),
+    ...(unstoredEarly ? [Number(facts.earlyOption.id)] : []),
+    ...(unstoredLate ? [Number(facts.lateOption.id)] : []),
+  ])];
+  const body = {
+    ...asked.body, checkInTime: time, checkOutTime, ...(autoInComplement.length ? { autoOptionsInComplement: autoInComplement } : {}),
+  };
   const options = {
-    sale: 'shop', saleBase: base.row, now, arrivalTimeChange: { keepEarly: time !== row.checkInTime, heatingMove: sessionMoves.some((move) => move.heating === true) },
+    sale: 'shop', saleBase: base.row, now, arrivalTimeChange: { keepEarly: time !== row.checkInTime, keepLate: outMoved, refund: refundableAt(row, today) && (time > earlierTime(row.checkInTime, row.earlyArrivalDueTime || null) || checkOutTime < laterTime(row.checkOutTime, row.lateDepartureDueTime || null)), heatingMove: sessionMoves.some((move) => move.heating === true) },
   };
   const written = controller().performUpdate(id, structuredClone(body), write ? options : { ...options, dryRun: true });
   if (written.status !== 200) return { error: { status: written.status, body: written.body } };
   const finalOf = (stay) => toCents(stay && stay.finalPrice);
   const totalCents = write ? null : finalOf(written.row) - finalOf(row);
   return {
-    facts, base, written, totalCents, dueTime, body, lines: asked.lines, where, evening,
+    facts, base, written, totalCents, dueTime, lateDueTime, body, lines: asked.lines, where, evening, hours,
   };
 }
 
+/**
+ * Rule 15 — the hours the guest put on the app's note and that are still owed there: the stored early / late lines sold by the shop and not settled by card.
+ * → `{ cents, arrivalTime, departureTime, defaultCheckIn, defaultCheckOut }` (an hour is null when its line is not on the note), or null when nothing is on the note.
+ */
+function noteHours(reservationId) {
+  const id = Number(reservationId);
+  const facts = factsOf(id);
+  if (!facts) return null;
+  const { row } = facts;
+  const onNote = (type) => {
+    const line = storedLine(id, type);
+    const key = line ? extraSalesModel().keyOfLine(id, 'option', line.lineId) : null;
+    return line && line.source === 'shop' && !Number(line.offered || 0) && Number(line.totalPrice || 0) > 0 && !(key && Number(settledByKey(row.midStaySettledNotes)[key] || 0) > 0) ? line : null;
+  };
+  const early = onNote(EARLY);
+  const late = onNote(LATE);
+  if (!early && !late) return null;
+  return {
+    cents: (early ? toCents(early.totalPrice) : 0) + (late ? toCents(late.totalPrice) : 0),
+    arrivalTime: early ? earlierTime(row.checkInTime, row.earlyArrivalDueTime || null) : null,
+    departureTime: late ? laterTime(row.checkOutTime, row.lateDepartureDueTime || null) : null,
+    defaultCheckIn: facts.defaultCheckIn,
+    defaultCheckOut: facts.defaultCheckOut,
+  };
+}
+
+// Rule 16 — does the lowering a quote asks take off money the guest already paid (then it comes back as a refund), or only lines still on the note.
+function loweringPaid(row, today, time, checkOutTime) {
+  if (!refundableAt(row, today)) return false;
+  const early = storedLine(row.id, EARLY);
+  const late = storedLine(row.id, LATE);
+  const lowersEarly = early && !Number(early.offered || 0) && time > earlierTime(row.checkInTime, row.earlyArrivalDueTime || null);
+  const lowersLate = late && !Number(late.offered || 0) && checkOutTime != null && checkOutTime < laterTime(row.checkOutTime, row.lateDepartureDueTime || null);
+  return Boolean((lowersEarly && lineMoneyPaid(row, early)) || (lowersLate && lineMoneyPaid(row, late)));
+}
+
 function quoteAt(reservationId, {
-  time, sessionMoves = [], sessionAdds = [], requests = [], now, evening = null,
+  time, checkOutTime, sessionMoves = [], sessionAdds = [], requests = [], now, evening = null, departureOpening = null,
 } = {}) {
   const id = Number(reservationId);
   let outcome = null;
   try {
     database().transaction(() => {
-      const result = priced(id, { time, sessionMoves, sessionAdds, requests, now, evening });
+      const result = priced(id, {
+        time, checkOutTime, sessionMoves, sessionAdds, requests, now, evening, departureOpening,
+      });
       if (result.error) outcome = result.error;
       else {
         const complement = collectionRefusal(id, result.totalCents, { time, checkInTime: result.facts.row.checkInTime, now });
         outcome = complement || {
-          status: 200, totalCents: result.totalCents, collectAt: result.where, dueTime: result.dueTime, changed: time !== result.facts.row.checkInTime,
+          status: 200,
+          totalCents: result.totalCents,
+          collectAt: result.where,
+          dueTime: result.dueTime,
+          lateDueTime: result.lateDueTime,
+          hours: result.hours,
+          changed: time !== result.facts.row.checkInTime || (checkOutTime != null && checkOutTime !== result.facts.row.checkOutTime),
+          refundable: refundableAt(result.facts.row, localNow(now).today),
+          refundPaid: loweringPaid(result.facts.row, localNow(now).today, time, checkOutTime),
           eveningLoweredCents: result.evening.loweredCents, eveningKeptCents: result.evening.keptCents,
         };
       }
@@ -451,7 +683,7 @@ function collectionRefusal(id, totalCents, { time, checkInTime, now }) {
 }
 
 function applyAt(reservationId, {
-  time, sessionMoves = [], sessionAdds = [], requests = [], payment = 'none', paid = null, acceptedTotalCents = null, orderRef = null, now, history = null, within = null, evening = null, author = AUTHOR,
+  time, checkOutTime: askedOut, sessionMoves = [], sessionAdds = [], requests = [], payment = 'none', paid = null, acceptedTotalCents = null, orderRef = null, now, history = null, within = null, evening = null, author = AUTHOR, departureOpening = null,
 } = {}) {
   const id = Number(reservationId);
   if (!['none', 'note', 'card'].includes(payment)) return refuse(400, 'PAYMENT_MODE_UNSUPPORTED', 'Mode de paiement inconnu.');
@@ -465,8 +697,9 @@ function applyAt(reservationId, {
       const fail = (error) => { outcome = error; throw ROLLBACK; };
       const before = reservations().getRow(id);
       if (!before || before.kind !== 'reservation') fail(refuse(404, 'RESERVATION_NOT_FOUND', 'Réservation introuvable'));
-      // Nothing to write: the hour is the fiche's already and nothing else is asked.
-      if (time === before.checkInTime && !sessionMoves.length && !sessionAdds.length && !requests.length) {
+      const checkOutTime = askedOut == null ? before.checkOutTime : askedOut;
+      // Nothing to write: the hours are the fiche's already and nothing else is asked.
+      if (time === before.checkInTime && checkOutTime === before.checkOutTime && !sessionMoves.length && !sessionAdds.length && !requests.length) {
         outcome = {
           status: 200, changed: false, time, totalCents: 0, collectAt: 'arrival', settledCents: 0, overpaidCents: 0, dueTime: before.earlyArrivalDueTime || null,
         };
@@ -477,7 +710,9 @@ function applyAt(reservationId, {
       let dry = null;
       try {
         db.transaction(() => {
-          dry = priced(id, { time, sessionMoves, sessionAdds, requests, now, paid: cardPaid, evening });
+          dry = priced(id, {
+            time, checkOutTime, sessionMoves, sessionAdds, requests, now, paid: cardPaid, evening, departureOpening,
+          });
           throw ROLLBACK;
         })();
       } catch (err) {
@@ -493,8 +728,9 @@ function applyAt(reservationId, {
 
       const lineIdsBefore = extraSalesModel().lineIds(id);
       const factsBefore = cardPaid ? sale.lineFactsOf(id) : null;
+      const owedBefore = Number(require('../ports/finance').sumOpenLoweredObligations(db, id).cents || 0);
       const result = priced(id, {
-        time, sessionMoves, sessionAdds, requests, now, write: true, paid: cardPaid, evening,
+        time, checkOutTime, sessionMoves, sessionAdds, requests, now, write: true, paid: cardPaid, evening, departureOpening,
       });
       if (result.error) fail(result.error);
       const ref = typeof orderRef === 'function' ? orderRef() : orderRef;
@@ -505,8 +741,11 @@ function applyAt(reservationId, {
       // Guest-bath-session-move rule 14 — each session moved is named; the hour only when it changed.
       const given = typeof history === 'function' ? history() : history;
       reservations().addHistoryEntry(id, 'update', given ? [given] : [
-        ...(time !== before.checkInTime || (!sessionMoves.length && !sessionAdds.length) ? [{
+        ...(time !== before.checkInTime || (!sessionMoves.length && !sessionAdds.length && checkOutTime === before.checkOutTime) ? [{
           field: 'arrivalTimeBy', label: 'Heure arrivée', from: before.checkInTime, to: `${time} — ${author}`,
+        }] : []),
+        ...(checkOutTime !== before.checkOutTime ? [{
+          field: 'departureTimeBy', label: 'Heure départ', from: before.checkOutTime, to: `${checkOutTime} — ${author}`,
         }] : []),
         ...sessionMoves.map((move) => ({
           field: 'sessionMovedBy', label: 'Séance', from: `${frDate(move.date)} ${move.start}`, to: `${frDate(move.toDate || move.date)} ${move.to} — ${author}`,
@@ -530,10 +769,15 @@ function applyAt(reservationId, {
         if (money.error) fail(money.error);
       }
       const after = reservations().getRow(id);
+      // Rule 16 — a lowered hour, until J-2: what the guest had paid of the lines that went down is owed back (the fiche's own `lineLowered` obligation, refunded by hand).
+      const refundCents = Math.max(0, Number(require('../ports/finance').sumOpenLoweredObligations(db, id).cents || 0) - owedBefore);
       outcome = {
         status: 200,
         changed: true,
+        refundCents,
+        hours: result.hours,
         time,
+        checkOutTime,
         totalCents: toCents(after.finalPrice) - toCents(before.finalPrice),
         collectAt: result.where,
         dueTime: after.earlyArrivalDueTime || null,
@@ -591,10 +835,10 @@ function stayName(reservationId, lang = 'fr', { composedOnly = false, after = fa
 const defaultCheckInOf = (reservationId, db = database()) => require('../../catalogue/utils/stayComposers').defaultCheckInOfStay(db, reservationId);
 
 const nowOf = (options) => (options && options.now) || new Date();
-const times = (reservationId, now = new Date()) => stayClock().withNow(now, () => timesAt(reservationId, now));
+const times = (reservationId, now = new Date(), options = {}) => stayClock().withNow(now, () => timesAt(reservationId, now, options));
 const quote = (reservationId, options = {}) => stayClock().withNow(nowOf(options), () => quoteAt(reservationId, { ...options, now: nowOf(options) }));
 const apply = (reservationId, options = {}) => stayClock().withNow(nowOf(options), () => applyAt(reservationId, { ...options, now: nowOf(options) }));
 
 module.exports = {
-  times, quote, apply, stayName, composedStayName, stayWidePrices, defaultCheckInOf, eveningState, eveningStep,
+  times, quote, apply, noteHours, stayName, composedStayName, stayWidePrices, defaultCheckInOf, eveningState, eveningStep,
 };

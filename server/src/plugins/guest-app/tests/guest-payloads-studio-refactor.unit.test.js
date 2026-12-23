@@ -17,6 +17,7 @@
 // One deliberate exception (specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 19, 2026-12-09): a contact carries the `telUrl`, `whatsappUrl` and `mailto` links
 // the server now builds — the snapshots were recorded again for that, and only that.
 // Second exception (rule 22, loop December 2, 2026-12-09): `/lodging.contacts` of a stay session carries the shared list whatever the tile's switch (the demo lodging's contacts module is off).
+// Third exception (specs/guest-app/guest-app-early-late-booking.md rule 4, 2026-12-23): the home's hours card carries `startDate` (the key of its device-local cross), recorded again for that, and only that.
 //
 // To record again, on purpose and after reading the diff: `UPDATE_PAYLOAD_SNAPSHOTS=1 node --test --require ./src/tests/setup/isolateDefaultDb.js <this file>`.
 const test = require('node:test');

@@ -26,6 +26,12 @@ function findPh0ByLineIdAndReservationId(db, ph0, lineId, id) {
   return db.prepare(`SELECT 1 FROM read_${ph0} WHERE lineId = ? AND reservationId = ?`).get(lineId, id);
 }
 
+// The auto-option type (`early_check_in`, `late_check_out`…) of a stored option line, or null.
+function findAutoOptionTypeByLineId(db, reservationId, lineId) {
+  const found = db.prepare('SELECT o.autoOptionType FROM read_reservation_options ro JOIN read_options o ON o.id = ro.optionId WHERE ro.reservationId = ? AND ro.lineId = ?').get(reservationId, lineId);
+  return found ? found.autoOptionType || null : null;
+}
+
 function findReservationsOById(db, id) {
   return db.prepare('SELECT complementAmountOverride AS o FROM read_reservations WHERE id = ?').get(id);
 }
@@ -41,6 +47,7 @@ module.exports = {
   findReservationsDepositPaidBalancePaidById,
   listTableByReservationId,
   findPh0ByLineIdAndReservationId,
+  findAutoOptionTypeByLineId,
   findReservationsOById,
   findReservationsAById,
 };

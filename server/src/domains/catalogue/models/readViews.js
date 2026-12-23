@@ -12,7 +12,7 @@ const views = [
     name: 'read_properties',
     sql: `SELECT
       id, name, sortOrder, photo, maxGuests, maxBabies, singleBeds, doubleBeds, depositPercent, depositDueDays,
-      balanceDaysBefore, cancelAfterBalanceDueDays, defaultCheckIn, defaultCheckOut, latestCheckIn, cleaningHours,
+      balanceDaysBefore, cancelAfterBalanceDueDays, defaultCheckIn, defaultCheckOut, latestCheckIn, earliestCheckIn, latestCheckOut, cleaningHours,
       defaultCautionAmount, touristTaxPerDayPerPerson, createdAt, updatedAt, touristTaxMode, touristTaxPercentage,
       touristTaxFixedAmount, touristTaxDepartmentPercentage, basePriceIncludedGuests, extraGuestPrice, nameArticle,
       depositEnabled, tariffRecipeId, tariffRecipeVersion, extraGuestPriceUnit, welcomePackCost, platformCleaningFees,

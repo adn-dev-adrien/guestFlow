@@ -40,7 +40,7 @@ test('a paid and a pending arrival order are read by no list of articles', async
     assert.deepEqual(shopAfter.categories, shopBefore.categories, 'the shop’s consumption and stock');
     const mine = (await ctx.call('GET', `${URL}/orders`)).body.data.orders;
     assert.equal(mine.length, 2, 'the guest’s own list shows them');
-    assert.match(mine[0].lines[0].label, /Arrivée à 13 h/);
+    assert.match(mine[0].lines[0].label, /Arrivée anticipée · 13 h/);
     assert.equal(mine[0].lines[0].totalLabel.length > 0, true);
   } finally { await ctx.close(); }
 });

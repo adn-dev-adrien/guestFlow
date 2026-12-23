@@ -63,7 +63,7 @@ function validatePoolSeason(body, errors, existing) {
 // specs/hosting/hosting-h2-account-security.md rule 68 — a multipart form sends strings, the JSON API may send numbers; anything
 // else stops here, before a validator reads it or the model stores it. A time is HH:MM or empty, a stored one exempt.
 const TEXT_KEYS = ['name', 'nameArticle', 'photo', 'touristTaxMode', 'extraGuestPriceUnit', 'poolSeasonMode', 'poolSeasonStart', 'poolSeasonEnd'];
-const TIME_KEYS = ['defaultCheckIn', 'defaultCheckOut', 'latestCheckIn'];
+const TIME_KEYS = ['defaultCheckIn', 'defaultCheckOut', 'latestCheckIn', 'earliestCheckIn', 'latestCheckOut'];
 // Settings-input-guards rule 64 (audit R42-INJ-L1) — the e-mail facts are judged here too, before the first write: the
 // hook as the e-mail hooks route judges it, a switch or a yes/no answer as one of its values (`options`: the options
 // decide). They were judged by nobody and stored « [object Object] », or threw after the logement was already saved.
@@ -129,6 +129,20 @@ function validatePropertyInput(body = {}, existing = null) {
   const latestTouched = has(body, 'latestCheckIn') && !(existing && body.latestCheckIn === existing.latestCheckIn);
   if (latestTouched && !isBlank(latest) && isClockTime(latest) && isClockTime(from) && latest < from) {
     errors.latestCheckIn = 'Pas avant l\'heure d\'arrivée.';
+  }
+
+  // specs/guest-app/guest-app-early-late-booking.md rules 7-8 — the app never sells a full night under the « arrivée anticipée » / « départ tardif » label: an early arrival is after
+  // the hour that takes the previous night (10:00) and not after the default arrival; a late departure is not before the default departure and before the hour that takes the
+  // next night (17:00). Those two hours mirror `EARLY_CHECKIN_BLOCK_HOUR` and `LATE_CHECKOUT_BLOCK_HOUR` of the reservations domain (above this one, so not imported).
+  const touched = (key) => has(body, key) && !(existing && body[key] === existing[key]);
+  const earliest = pick('earliestCheckIn');
+  if (touched('earliestCheckIn') && !isBlank(earliest) && isClockTime(earliest) && isClockTime(from) && (earliest <= '10:00' || earliest > from)) {
+    errors.earliestCheckIn = earliest <= '10:00' ? 'Après 10:00 : avant, c’est la nuit précédente.' : 'Pas après l’heure d’arrivée.';
+  }
+  const latestOut = pick('latestCheckOut');
+  const departure = pick('defaultCheckOut') || '10:00';
+  if (touched('latestCheckOut') && !isBlank(latestOut) && isClockTime(latestOut) && isClockTime(departure) && (latestOut < departure || latestOut >= '17:00')) {
+    errors.latestCheckOut = latestOut < departure ? 'Pas avant l’heure de départ.' : 'Avant 17:00 : après, c’est la nuit suivante.';
   }
 
   if (has(body, 'name') && !String(body.name || '').trim()) errors.name = 'Le nom est obligatoire.';

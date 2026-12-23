@@ -7,12 +7,14 @@
  * - specs/tech/prune-run-migrations.md rule 15: the legacy `app_settings` columns the plugins moved are dropped, once, with a schema floor.
  * - specs/settings/settings-fewer-fields.md rules 18, 24: the plugin settings nobody reads are deleted, the outside-VAT setting goes unless a rate would change, the unread columns are dropped.
  * - specs/resources/resource-advised-ignition.md rule 1: `resources.ignitionLeadMinutes` is added.
+ * - specs/guest-app/guest-app-early-late-booking.md rules 7-8, 16, 18: `properties.earliestCheckIn` / `latestCheckOut`, `reservations.lateDepartureDueTime`, the confirmation mail's stay-hours line.
  * - specs/devis/devis-send-by-email.md rule 6a: the quote template's default choices block puts each link under its option; the template is named « Devis ».
  */
 
 function run(db) {
   // specs/resources/resource-advised-ignition.md rule 1 — the advised ignition lead; NULL = same as heatUpMinutes.
   if (!db.prepare('PRAGMA table_info(resources)').all().some((c) => c.name === 'ignitionLeadMinutes')) db.exec('ALTER TABLE resources ADD COLUMN ignitionLeadMinutes INTEGER');
+  require('../guestEarlyLateBookingMigration').run(db);
   require('../dropLegacySettingsColumns').dropLegacySettingsColumns(db);
   require('../settingsFewerFieldsMigration').run(db);
   if (require('../quoteChoicesLinkPlacementMigration').runQuoteChoicesLinkPlacementMigration(db).updated) console.log('[migration:quote-choices-link-placement] site_quote updated');

@@ -33,6 +33,15 @@ function earlierTime(time, other) {
   return b < a ? b : a;
 }
 
+// The later of two stay hours (`HH:MM`): the hour a late-departure surcharge was paid or became due for (specs/guest-app/guest-app-early-late-booking.md rule 16).
+function laterTime(time, other) {
+  const a = readableTime(time);
+  const b = readableTime(other);
+  if (!b) return time;
+  if (!a) return b;
+  return b > a ? b : a;
+}
+
 function computeAutoTimedOptionContext({
   option,
   checkInTime,
@@ -117,4 +126,4 @@ function getLateCheckoutNextNightReferencePrice({ rules, endDate, stayNights }) 
   return roundMoney(extraNightPrice);
 }
 
-module.exports = { earlierTime, timeToDecimalHour, computeAutoTimedOptionContext, getLateCheckoutNextNightReferencePrice };
+module.exports = { earlierTime, laterTime, timeToDecimalHour, computeAutoTimedOptionContext, getLateCheckoutNextNightReferencePrice };

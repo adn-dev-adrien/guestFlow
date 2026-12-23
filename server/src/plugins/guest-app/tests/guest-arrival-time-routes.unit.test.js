@@ -16,7 +16,7 @@ test('the card is « to say » in the window, the hours come from the lodging wi
     assert.equal(me.body.data.arrivalTime.time, '16:00');
     const list = await ctx.call('GET', `${URL}/arrival-time`);
     assert.equal(list.status, 200, JSON.stringify(list.body));
-    const byTime = Object.fromEntries(list.body.data.times.map((t) => [t.time, t]));
+    const byTime = Object.fromEntries(list.body.data.arrival.times.map((t) => [t.time, t]));
     assert.equal(byTime['16:00'].state, 'included');
     assert.equal(byTime['20:00'].state, 'included');
     assert.equal(byTime['21:00'], undefined, 'nothing past the lodging’s latest arrival');
@@ -41,7 +41,7 @@ test('a late hour is written at once, the answer is kept, the staff is pushed on
     assert.match(pushes[0].payload.body, /16 h → 18 h/);
     assert.equal(pushes[0].payload.url, `/reservations/${ctx.stayId}`);
     const me = await ctx.call('GET', `${URL}/me`);
-    assert.deepEqual([me.body.data.arrivalTime.state, me.body.data.arrivalTime.title], ['said', 'Arrivée prévue à 18 h']);
+    assert.deepEqual([me.body.data.arrivalTime.state, me.body.data.arrivalTime.title], ['said', 'Arrivée à 18 h · départ à 10 h']);
     await ctx.call('POST', `${URL}/arrival-time`, { time: '18:00', payment: 'none' });
     await flush();
     assert.equal(ctx.pushes.filter((p) => p.key === 'guest-arrival-time').length, 1, 'rule 24: the same hour again pushes nothing');
@@ -81,13 +81,15 @@ test('an early hour asks to be paid: refused without a payment, written on the n
   } finally { await ctx.close(); }
 });
 
-test('the card is outside its window: not shown before J-2, refused', async () => {
+// specs/guest-app/guest-app-early-late-booking.md rules 2-3, 16 — before J-2 the card is « to choose », closable, and the hours are bookable and refundable.
+test('before J-2 the card asks « choose », closable, and a booked hour says it is refundable', async () => {
   const ctx = await openArrival({ daysAhead: 4, now: fx.wallClockToDate(fx.addDaysToIsoDate(fx.todayIso(), 0), '12:00') });
   try {
     const me = await ctx.call('GET', `${URL}/me`);
-    assert.equal(me.body.data.arrivalTime, undefined);
+    assert.deepEqual([me.body.data.arrivalTime.state, me.body.data.arrivalTime.closable], ['choose', true]);
     const quote = await ctx.call('POST', `${URL}/arrival-time/quote`, { time: '18:00' });
-    assert.deepEqual([quote.status, quote.body.error.code], [409, 'ARRIVAL_CLOSED']);
+    assert.equal(quote.status, 200, JSON.stringify(quote.body));
+    assert.match(quote.body.data.refundNotice, /remboursable jusqu’au/);
   } finally { await ctx.close(); }
   assert.ok(db);
 });

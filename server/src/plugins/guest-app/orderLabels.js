@@ -264,10 +264,17 @@ function promiseOf(order, {
 
 /** specs/guest-app/guest-app-arrival-time.md rule 15 — the line of an arrival-hour payment: « Arrivée à 14 h », its moved bath after it. */
 function arrivalLineLabel(line, lang = 'fr') {
-  const head = `${lang === 'en' ? 'Arrival at' : 'Arrivée à'} ${timeLabel(line.time, lang)}`;
+  const en = lang === 'en';
+  // Early-late-booking rule 15 — the order of both hours (or one): « Arrivée anticipée · 13 h », « Départ tardif · 12 h ».
+  // An hour the guest left alone is null on the line (`checkOutTime` absent on a line from before the departure existed).
+  const hours = line.checkOutTime !== undefined ? [
+    ...(line.time ? [`${line.time < line.previousTime ? (en ? 'Early arrival' : 'Arrivée anticipée') : (en ? 'Arrival' : 'Arrivée')} · ${timeLabel(line.time, lang)}`] : []),
+    ...(line.checkOutTime ? [`${line.checkOutTime > line.previousCheckOutTime ? (en ? 'Late departure' : 'Départ tardif') : (en ? 'Departure' : 'Départ')} · ${timeLabel(line.checkOutTime, lang)}`] : []),
+  ] : null;
+  const head = hours ? hours.join(' · ') : `${en ? 'Arrival at' : 'Arrivée à'} ${timeLabel(line.time, lang)}`;
   // A bath moved alone is no arrival hour: « Bain 17 h → 18 h ».
   const moved = (line.bathShifts || []).map((s) => `${line.bathOnly ? (lang === 'en' ? 'Bath' : 'Bain') : (lang === 'en' ? 'bath' : 'bain')} ${timeLabel(s.start, lang)} → ${s.toDate && s.toDate !== s.date ? `${dayLabel(s.toDate, lang)} ` : ''}${timeLabel(s.to, lang)}`);
-  return (line.bathOnly && moved.length ? moved : [head, ...moved]).join(' · ');
+  return (line.bathOnly && moved.length ? moved : [head, ...moved]).filter(Boolean).join(' · ');
 }
 
 /** A line as a guest or the staff reads it: « 2 × Cidre », « Bain nordique · ven. 9 oct., 20 h – 21 h ». */

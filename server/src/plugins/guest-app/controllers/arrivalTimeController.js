@@ -2,9 +2,9 @@
  * The guest's arrival hour (specs/guest-app/guest-app-arrival-time.md): the home card, the hours offered, the quote, the save, the card payment of a surcharge
  * and the move of a bath session the hour calls for (rules 32-40; « Changer une séance » goes through the same code, `shifts` / `shift`).
  *
- *   GET  /arrival-time                    → the hours offered, each with what it adds NOW (`surchargeLabel`)
- *   POST /arrival-time/quote  { time, bathShifts? } → { total, totalLabel, canCard, canNote, noteLabel, termsRequired, bath, nonRefundableNotice }
- *   POST /arrival-time        { time, bathShifts?, payment, acceptedTotal, acceptedTerms? } (Idempotency-Key) → { time } | { orderId, paymentUrl }
+ *   GET  /arrival-time                    → { arrival, departure, refundNotice, footnote }: the hours offered (specs/guest-app/guest-app-early-late-booking.md), each with what it adds NOW
+ *   POST /arrival-time/quote  { time?, checkOutTime?, bathShifts? } → { total, totalLabel, lines, canCard, canNote, noteLabel, termsRequired, bath, refundNotice }
+ *   POST /arrival-time        { time?, checkOutTime?, bathShifts?, payment, acceptedTotal, acceptedTerms?, expectedCurrent } (Idempotency-Key) → { time, checkOutTime } | { orderId, paymentUrl }
  *   GET  /shop/resources/:id/shifts?date&start&notBefore · POST /shop/resources/:id/shifts { date, start, to, payment?, acceptedTotal }
  *
  * Every figure is the core service's (`arrivalTimeChange`, which writes the hour through the fiche's own save): this controller judges what only the plugin
@@ -17,12 +17,14 @@ const { languageOf } = require('../language');
 const { fail: failGuest, refusal, textOf } = require('../refusals');
 const labels = require('../orderLabels');
 const arrivalTime = require('../arrivalTime');
+const { addDays: arrivalTimeAddDays } = require('../currentStay');
 const bathShift = require('../bathShift');
 const { LABELS: SHOP_LABELS, morningLabel } = require('./shopController');
-const { ignitionInHours } = require('../serviceHours');
+const { ignitionInHours, openingOn } = require('../serviceHours');
 const { isArrivalOrder } = require('../models/ordersModel');
 
 const publicHttp = sdk.coreModule('publicHttp');
+const addDaysIso = (date, days) => arrivalTimeAddDays(date, days);
 const { roundMoney } = sdk.coreModule('money');
 const paymentProviders = sdk.coreModule('paymentProviders');
 const moveLock = sdk.coreModule('sessionMoveLock');
@@ -31,6 +33,7 @@ const termsActivities = sdk.coreModule('termsActivities');
 const { acceptTerms } = require('./guestTerms');
 const { isObject, positiveInt, invalid } = require('./inputShape');
 const { isReceptionOnly } = sdk.coreModule('roles');
+const { dayReached } = sdk.coreModule('stayClock');
 const { sasLockReason } = sdk.coreModule('sasEditWindow');
 const change = () => sdk.coreModule('arrivalTimeChange');
 
@@ -44,7 +47,8 @@ const PAYMENTS = Object.freeze(['card', 'note', 'none']);
 const HOURLY_ACTIVITY = 'resource';
 const MAX_SHIFTS = 5;
 const BOOKABLE = new Set(['free', 'evening']);
-const LINE_TITLE = 'Heure d’arrivée';
+const LINE_TITLE = 'Heures d’arrivée et de départ';
+const parisTime = (at) => new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
 const OFF_REASONS = Object.freeze({
   taken: 'Réservé', staff: 'Réservé', heating: 'Chauffe', closed: 'Fermé', past: 'Passé', other: 'Indisponible',
 });
@@ -55,6 +59,9 @@ const CORE_REFUSALS = Object.freeze({
   ARRIVAL_DONE: [409, 'ARRIVAL_DONE', 'arrivalDone'],
   ARRIVAL_PASSED: [409, 'ARRIVAL_DONE', 'arrivalDone'],
   ARRIVAL_CLOSED: [409, 'ARRIVAL_CLOSED', 'arrivalClosed'],
+  DEPARTURE_PASSED: [409, 'ARRIVAL_CLOSED', 'arrivalClosed'],
+  DEPARTURE_CLOSED: [409, 'DEPARTURE_CLOSED', 'departureClosed'],
+  FULL_NIGHT_LOCKED: [409, 'FULL_NIGHT_LOCKED', 'fullNightLocked'],
   MID_STAY_EXTRAS_CLOSED: [409, 'ARRIVAL_CLOSED', 'arrivalClosed'],
   TIME_UNAVAILABLE: [409, 'TIME_UNAVAILABLE', 'arrivalTimeGone'],
   PRICE_CHANGED: [409, 'PRICE_CHANGED', 'priceChanged'],
@@ -95,6 +102,10 @@ function buildArrivalTimeController({
     if (body.code === 'TIME_UNAVAILABLE' && Array.isArray(body.times)) {
       details.times = body.times.map((entry) => arrivalTime.timeView(entry, lang));
       if (body.availableFrom) details.availableFromLabel = arrivalTime.wordsOf(lang).availableFrom(labels.timeLabel(body.availableFrom, lang));
+    }
+    if (body.code === 'TIME_UNAVAILABLE' && Array.isArray(body.departureTimes)) {
+      details.departureTimes = body.departureTimes.map((entry) => arrivalTime.timeView(entry, lang));
+      if (body.availableUntil) details.availableUntilLabel = arrivalTime.wordsOf(lang).availableUntil(labels.timeLabel(body.availableUntil, lang));
     }
     if (['PRICE_CHANGED', 'PRICE_ROSE'].includes(body.code) && body.totalCents != null) {
       const owed = Math.max(0, body.totalCents) / 100;
@@ -369,14 +380,21 @@ function buildArrivalTimeController({
   // The core's service, on the stored stay or — for a demo session — on the transient copy the demo pricing writes and rolls back.
   const withCore = (guest, at, run) => (guest.stay.demo ? demoPricing.onStay(guest.stay, at, run) : run(guest.stay.id));
 
-  /** Rule 1-2 — may this stay's hour be set now? `null` or the refusal. The demo stay shows the card whenever it is not over. */
+  /** The opening of the service hours on the departure day (early-late-booking rule 8), or null: the core falls back on the default departure. */
+  function openingOf(guest, at) {
+    const { stay } = guest;
+    if (!stay.endDate) return null;
+    const lodging = { propertyId: stay.propertyId, ...(lodgings().findEnabled(stay.propertyId) || {}) };
+    return openingOn(stay.endDate, shop.scheduleOf(lodging, at));
+  }
+
+  /** Rules 1, 3 — may this stay's hours be set now? `null` or the refusal: until the departure day, whatever the arrival says (the core judges each hour). The demo stay shows the card whenever it is not over. */
   function windowRefusal(guest, at) {
     const { stay } = guest;
     if (stay.demo) return null;
     const marks = arrivals().marks(stay.id);
     if (!marks) return refusal(404, 'STAY_NOT_FOUND', 'stayNotFound');
-    if (marks.validated) return refusal(409, 'ARRIVAL_DONE', 'arrivalDone');
-    if (!arrivalTime.cardShows({ startDate: marks.startDate, today: parisDate(at), validated: false })) return refusal(409, 'ARRIVAL_CLOSED', 'arrivalClosed');
+    if (dayReached(marks.endDate, parisDate(at))) return refusal(409, 'ARRIVAL_CLOSED', 'arrivalClosed');
     return null;
   }
 
@@ -390,31 +408,71 @@ function buildArrivalTimeController({
       if (guest.mode !== 'preArrival') return null;
       const simulated = demoOrders().answerOf(guest.session.id);
       return arrivalTime.cardView({
-        answered: Boolean(simulated), time: simulated ? simulated.time : (stay.checkInTime || stay.defaultCheckIn || '15:00'), startDate: stay.startDate, lang,
+        answered: Boolean(simulated), time: simulated ? simulated.time : (stay.checkInTime || stay.defaultCheckIn || '15:00'), checkOutTime: (simulated && simulated.checkOutTime) || stay.checkOutTime || stay.defaultCheckOut, startDate: stay.startDate, lang,
       });
     }
     const marks = arrivals().marks(stay.id);
     if (!marks || stay.kind !== 'reservation') return null;
-    if (!arrivalTime.cardShows({ startDate: marks.startDate, today: parisDate(at), validated: marks.validated })) return null;
-    const pending = pendingOf(stay.id, at);
+    const today = parisDate(at);
+    if (!arrivalTime.cardShows({
+      startDate: marks.startDate, endDate: marks.endDate, today, nowTime: parisTime(at), validated: marks.validated,
+    })) return null;
+    const arrivalPart = arrivalTime.arrivalPartShows({ startDate: marks.startDate, endDate: marks.endDate, today, validated: marks.validated });
     return arrivalTime.cardView({
-      answered: Boolean(arrivals().answerOf(stay.id, marks.startDate)), time: marks.checkInTime || stay.defaultCheckIn || '15:00', startDate: marks.startDate, pending, lang,
+      answered: Boolean(arrivals().answerOf(stay.id, marks.startDate, marks.endDate)),
+      time: marks.checkInTime || stay.defaultCheckIn || '15:00',
+      checkOutTime: marks.checkOutTime || stay.defaultCheckOut || '10:00',
+      startDate: marks.startDate,
+      pending: pendingOf(stay.id, at),
+      arrivalPart,
+      refundable: arrivalTime.refundableOn({ startDate: marks.startDate, today }),
+      lang,
     });
   }
 
   // ---------------------------------------------------------------------- read
 
-  /** The hours offered, as the app renders them: what `GET /arrival-time` answers, and what a `CURRENT_CHANGED` refusal carries to redraw from. */
+  /** Rule 16 — « Annulable et remboursable jusqu'au 3 décembre ; ensuite, plus de remboursement. », or « Non remboursable ». */
+  function refundNoticeOf({ startDate, refundable, fullNight = false }, lang) {
+    const W = arrivalTime.wordsOf(lang);
+    if (!refundable || fullNight) return W.nonRefundable;
+    // The server refuses a refund from J-2 00:00: the last refundable day is J-3.
+    return W.refundable(arrivalTime.longDate(addDaysIso(startDate, -(arrivalTime.CARD_LEAD_DAYS + 1)), lang));
+  }
+
+  /** What the booked hour of one picker costs, to word the cheaper hours as what goes back. */
+  function billedOf(times, refundable) {
+    const current = times.find((entry) => entry.current);
+    return { billedCents: current ? Number(current.surchargeCents) || 0 : 0, refundable: Boolean(refundable) };
+  }
+
+  /** The hours offered, as the page renders them: what `GET /arrival-time` answers, and what a `CURRENT_CHANGED` refusal carries to redraw from. */
   function listingView(guest, listing, lang) {
     const { stay } = guest;
-    const answered = stay.demo ? Boolean(demoOrders().answerOf(guest.session.id)) : Boolean(arrivals().answerOf(stay.id, stay.startDate));
+    const answered = stay.demo ? Boolean(demoOrders().answerOf(guest.session.id)) : Boolean(arrivals().answerOf(stay.id, stay.startDate, stay.endDate));
     const W = arrivalTime.wordsOf(lang);
-    return {
+    const lbl = (time) => labels.timeLabel(time, lang);
+    const { departure } = listing;
+    const arrival = listing.closed ? null : {
       current: listing.current,
-      currentLabel: labels.timeLabel(listing.current, lang),
+      currentLabel: lbl(listing.current),
+      times: listing.times.map((entry) => arrivalTime.timeView(entry, lang, billedOf(listing.times, listing.refundable))),
+      bound: listing.availableFrom ? W.availableFrom(lbl(listing.availableFrom)) : null,
+      locked: listing.fullNightLocked ? W.fullNightLocked(lbl(listing.current)) : null,
+    };
+    return {
       answered,
-      times: listing.times.map((entry) => arrivalTime.timeView(entry, lang)),
-      notes: listing.availableFrom ? [W.availableFrom(labels.timeLabel(listing.availableFrom, lang))] : [],
+      arrival,
+      departure: departure ? {
+        current: departure.current,
+        currentLabel: lbl(departure.current),
+        times: departure.times.map((entry) => arrivalTime.timeView(entry, lang, billedOf(departure.times, listing.refundable))),
+        bound: departure.availableUntil ? W.availableUntil(lbl(departure.availableUntil)) : null,
+        closedNotice: departure.lateClosed ? W.departureClosed : null,
+        locked: departure.fullNightLocked ? W.fullNightLocked(lbl(departure.current)) : null,
+      } : null,
+      refundNotice: refundNoticeOf({ startDate: stay.startDate, refundable: listing.refundable, fullNight: Boolean(listing.fullNightLocked || (departure && departure.fullNightLocked)) }, lang),
+      footnote: W.footnote,
     };
   }
 
@@ -424,18 +482,29 @@ function buildArrivalTimeController({
     const at = now();
     const closed = windowRefusal(req.guest, at);
     if (closed) return fail(res, closed);
-    const listing = withCore(req.guest, at, (id) => change().times(id, at));
+    const listing = withCore(req.guest, at, (id) => change().times(id, at, { departureOpening: openingOf(req.guest, at) }));
     if (listing.status !== 200) return fail(res, coreRefusal(listing, lang).refusal);
-    if (listing.closed) return fail(res, refusal(409, 'ARRIVAL_DONE', 'arrivalDone'));
+    if (listing.closed && !listing.departure) return fail(res, refusal(409, 'ARRIVAL_DONE', 'arrivalDone'));
     return publicHttp.ok(res, listingView(req.guest, listing, lang));
   });
 
   // ---------------------------------------------------------------------- quote
 
   function quoteBody(body) {
-    if (!isObject(body) || Object.keys(body).some((k) => !['time', 'bathShifts'].includes(k))) return invalid('invalidRequest');
-    if (!HHMM.test(String(body.time))) return invalid('invalidTime');
+    if (!isObject(body) || Object.keys(body).some((k) => !['time', 'checkOutTime', 'bathShifts'].includes(k))) return invalid('invalidRequest');
+    if (body.time === undefined && body.checkOutTime === undefined) return invalid('invalidTime');
+    if ((body.time !== undefined && !HHMM.test(String(body.time))) || (body.checkOutTime !== undefined && !HHMM.test(String(body.checkOutTime)))) return invalid('invalidTime');
     return shiftsInputError(body.bathShifts);
+  }
+
+  // The hours the request keeps: the one not named stays the fiche's own (demo: the stay's).
+  function hoursOf(guest, body) {
+    const { stay } = guest;
+    const marks = stay.demo ? null : arrivals().marks(stay.id);
+    const simulated = stay.demo ? demoOrders().answerOf(guest.session.id) : null;
+    const currentIn = marks ? marks.checkInTime : ((simulated && simulated.time) || stay.checkInTime || stay.defaultCheckIn || '15:00');
+    const currentOut = marks ? marks.checkOutTime : ((simulated && simulated.checkOutTime) || stay.checkOutTime || stay.defaultCheckOut || '10:00');
+    return { time: body.time || currentIn, checkOutTime: body.checkOutTime || currentOut, currentIn, currentOut };
   }
 
   // What the guest is asked: never negative (a lowered hour on the note owes nothing, rule 14); `rawCents` is the core's own signed figure, which its judge compares.
@@ -449,16 +518,17 @@ function buildArrivalTimeController({
     const { stay } = guest;
     const closed = windowRefusal(guest, at);
     if (closed) return { refusal: closed };
-    const bath = withCore(guest, at, () => bathInfo(guest, body.time, at, lang));
-    const asked = movesOf(guest, body.bathShifts || [], body.time, at, lang);
+    const { time, checkOutTime, currentIn } = hoursOf(guest, body);
+    const bath = time === currentIn ? null : withCore(guest, at, () => bathInfo(guest, time, at, lang));
+    const asked = movesOf(guest, body.bathShifts || [], time, at, lang);
     if (asked.refusal) return asked;
     const quoted = withCore(guest, at, (id) => change().quote(id, {
-      time: body.time, sessionMoves: asked.moves, requests: asked.requests, now: at, evening: eveningPort(stay),
+      time, checkOutTime, sessionMoves: asked.moves, requests: asked.requests, now: at, evening: eveningPort(stay), departureOpening: openingOf(guest, at),
     }));
     if (quoted.status !== 200) return coreRefusal(quoted, lang, stay);
     return {
-      ...asked, ...askedOf(quoted), dueTime: quoted.dueTime, changed: quoted.changed, bath, terms: termsOf(stay, asked.moves.length > 0),
-      eveningLoweredCents: quoted.eveningLoweredCents, eveningKeptCents: quoted.eveningKeptCents,
+      ...asked, ...askedOf(quoted), time, checkOutTime, dueTime: quoted.dueTime, changed: quoted.changed, bath, terms: termsOf(stay, asked.moves.length > 0),
+      eveningLoweredCents: quoted.eveningLoweredCents, eveningKeptCents: quoted.eveningKeptCents, hours: quoted.hours, refundable: quoted.refundable, refundPaid: quoted.refundPaid,
     };
   }
 
@@ -478,21 +548,36 @@ function buildArrivalTimeController({
     const at = now();
     const out = priced(req.guest, req.body, at, lang);
     if (out.refusal) return answerWith(res, out);
+    const { currentIn, currentOut } = hoursOf(req.guest, req.body);
     const W = arrivalTime.wordsOf(lang);
-    const early = out.total > 0 || (out.dueTime && req.body.time > out.dueTime);
+    const hours = out.hours || { arrivalCents: 0, departureCents: 0 };
+    const lines = [
+      ...(hours.arrivalCents > 0 ? [{ key: 'arrival', label: `${W.arrivalTitle} · ${labels.timeLabel(out.time, lang)}`, amount: hours.arrivalCents / 100, amountLabel: labels.priceLabel(hours.arrivalCents / 100, lang) }] : []),
+      ...(hours.departureCents > 0 ? [{ key: 'departure', label: `${W.departureHead} · ${labels.timeLabel(out.checkOutTime, lang)}`, amount: hours.departureCents / 100, amountLabel: labels.priceLabel(hours.departureCents / 100, lang) }] : []),
+    ];
+    const refundCents = out.refundable ? Math.max(0, -out.rawCents) : 0;
     return publicHttp.ok(res, {
-      time: req.body.time,
-      timeLabel: labels.timeLabel(req.body.time, lang),
+      time: out.time,
+      timeLabel: labels.timeLabel(out.time, lang),
+      checkOutTime: out.checkOutTime,
+      checkOutTimeLabel: labels.timeLabel(out.checkOutTime, lang),
       changed: Boolean(out.changed),
       total: out.total,
       totalLabel: labels.priceLabel(out.total, lang),
+      lines,
+      // Money paid comes back (« À rembourser »); lines still on the note simply go down (« Retiré de la note »).
+      ...(refundCents > 0 ? (out.refundPaid
+        ? { refund: refundCents / 100, refundLabel: labels.priceLabel(refundCents / 100, lang) }
+        : { takenOff: refundCents / 100, takenOffLabel: labels.priceLabel(refundCents / 100, lang) }) : {}),
       canCard: out.total > 0 && Boolean(paymentProviders.active()),
       canNote: out.total > 0,
       noteLabel: SHOP_LABELS[lang].payOnArrival,
       ...(out.terms.required.length ? { termsRequired: out.terms.required } : {}),
       bath: out.bath,
-      nonRefundableNotice: early ? W.nonRefundable : null,
+      refundNotice: refundNoticeOf({ startDate: req.guest.stay.startDate, refundable: Boolean(out.refundable), fullNight: Boolean(hours.fullNight) }, lang),
+      nonRefundableNotice: out.total > 0 && !out.refundable ? W.nonRefundable : null,
       ...bathNoticeOf(out, lang),
+      ...(currentIn === out.time && currentOut === out.checkOutTime ? { unchanged: true } : {}),
     });
   });
 
@@ -500,14 +585,17 @@ function buildArrivalTimeController({
 
   function saveBody(body, { withTime = true } = {}) {
     const allowed = withTime
-      ? ['time', 'bathShifts', 'payment', 'acceptedTotal', 'acceptedTerms', 'returnPath', 'expectedCurrent']
+      ? ['time', 'checkOutTime', 'bathShifts', 'payment', 'acceptedTotal', 'acceptedTerms', 'returnPath', 'expectedCurrent']
       : ['date', 'start', 'to', 'toDate', 'payment', 'acceptedTotal', 'acceptedTerms', 'returnPath'];
     if (!isObject(body) || Object.keys(body).some((k) => !allowed.includes(k))) return invalid('invalidRequest');
-    if (withTime && !HHMM.test(String(body.time))) return invalid('invalidTime');
     if (withTime) {
+      if (body.time === undefined && body.checkOutTime === undefined) return invalid('invalidTime');
+      if ((body.time !== undefined && !HHMM.test(String(body.time))) || (body.checkOutTime !== undefined && !HHMM.test(String(body.checkOutTime)))) return invalid('invalidTime');
       const bad = shiftsInputError(body.bathShifts);
       if (bad) return bad;
-      if (body.expectedCurrent !== undefined && !HHMM.test(String(body.expectedCurrent))) return invalid('invalidTime');
+      const expected = body.expectedCurrent;
+      if (expected !== undefined && !(isObject(expected) && Object.keys(expected).every((k) => ['time', 'checkOutTime'].includes(k))
+        && Object.values(expected).every((v) => HHMM.test(String(v))))) return invalid('invalidTime');
     }
     if (body.toDate !== undefined && !DAY.test(String(body.toDate))) return invalid('invalidRequest');
     if (body.payment !== undefined && !PAYMENTS.includes(body.payment)) return invalid('invalidPayment');
@@ -516,6 +604,25 @@ function buildArrivalTimeController({
       && body.acceptedTerms.every((t) => isObject(t) && typeof t.activity === 'string' && positiveInt(t.versionId) && Object.keys(t).length === 2))) return invalid('invalidRequest');
     if (body.returnPath !== undefined && (typeof body.returnPath !== 'string' || body.returnPath.length > 200)) return invalid('invalidRequest');
     return null;
+  }
+
+  /** Rule 21 — the facts of the staff's push: the hours before and after, and what each one adds. */
+  function pushFacts({
+    stay, previous, previousOut, asked, checkOutTime, out, hours,
+  }) {
+    const moneyCents = out.total > 0 ? out.totalCents : 0;
+    return {
+      from: previous,
+      to: asked.time,
+      endDate: stay.endDate,
+      surchargeCents: moneyCents,
+      ...(checkOutTime !== previousOut ? {
+        departure: {
+          from: previousOut, to: checkOutTime, date: stay.endDate, surchargeCents: hours ? Math.min(moneyCents, hours.departureCents) : 0,
+        },
+        arrivalCents: hours ? Math.min(moneyCents, hours.arrivalCents) : null,
+      } : {}),
+    };
   }
 
   /** Rule 25 — the staff's push, once the change is committed. Best effort. */
@@ -536,16 +643,48 @@ function buildArrivalTimeController({
   }
 
   /** The order of a card payment, its snapshot: the hour, the one it replaces, the bath moves and the evening lines priced at the quote. `bathOnly`: a bath moved alone, the hour is the fiche's at payment. */
-  const snapshotOf = (body, out, previous, bathOnly = false) => [{
+  const snapshotOf = (body, out, previous, bathOnly = false, previousOut = null) => [{
     kind: 'arrivalTime',
     title: LINE_TITLE,
-    time: body.time,
+    // Only the hours the guest changed: the other stays the fiche's own at payment (an operator change in between is never reverted).
+    time: !bathOnly && body.time && body.time !== previous ? body.time : null,
     previousTime: previous,
+    checkOutTime: !bathOnly && out.checkOutTime && out.checkOutTime !== previousOut ? out.checkOutTime : null,
+    previousCheckOutTime: previousOut,
     bathShifts: out.moves,
     requests: out.requests,
     total: out.total,
     ...(bathOnly ? { bathOnly: true } : {}),
   }];
+
+  /**
+   * Rule 15 — what is on the note is ONE order of the guest like a shop item, kept in the transaction of the save: its lines and amount follow the hours still owed there
+   * (the stay's stored lines), and it goes when nothing is. Card orders stay one per payment.
+   */
+  function syncNoteOrder({
+    stayId, sessionId, at, collectAt,
+  }) {
+    const held = change().noteHours(stayId);
+    const existing = orders().findNoteHours(stayId);
+    if (!held) {
+      if (existing) orders().removeNoteHours(existing.id);
+      return;
+    }
+    const total = held.cents / 100;
+    const lines = [{
+      kind: 'arrivalTime',
+      title: LINE_TITLE,
+      time: held.arrivalTime,
+      previousTime: held.defaultCheckIn,
+      checkOutTime: held.departureTime,
+      previousCheckOutTime: held.defaultCheckOut,
+      bathShifts: [],
+      requests: [],
+      total,
+    }];
+    if (existing) orders().setHoursLines(existing.id, { lines, total });
+    else orders().create({ reservationId: stayId, sessionId, payment: 'note', status: 'confirmed', lines, total, collectAt: collectAt || 'arrival', now: at });
+  }
 
   const sessionKey = (m) => `${Number(m.resourceId)}|${m.date}|${m.start}`;
 
@@ -567,17 +706,19 @@ function buildArrivalTimeController({
 
   const linkTitleOf = (body, out, bathOnly, lang) => (bathOnly
     ? `${bathShift.wordsOf(lang).linkTitle} — ${labels.lineLabel({ kind: 'arrivalTime', time: body.time, bathOnly: true, bathShifts: out.moves }, lang)}`
-    : `${LINE_TITLE} — ${labels.timeLabel(body.time, lang)}`);
+    : `${LINE_TITLE} — ${labels.lineLabel({ kind: 'arrivalTime', time: body.time !== out.currentIn ? body.time : null, previousTime: out.currentIn, checkOutTime: out.checkOutTime !== out.currentOut ? out.checkOutTime : null, previousCheckOutTime: out.currentOut }, lang)}`);
 
   /** Rule 15 — « Payer maintenant »: nothing changes before the payment; the order row only lets the payment find its hour. */
-  async function cardPayment(req, res, body, { out, at, clientKey, previous, bathOnly }) {
+  async function cardPayment(req, res, body, {
+    out, at, clientKey, previous, previousOut, bathOnly,
+  }) {
     const { stay } = req.guest;
     if (!paymentProviders.active()) return fail(res, refusal(409, 'CARD_UNAVAILABLE', 'cardToNote'));
     await withdrawWaiting(stay, at, { bathOnly, moves: out.moves });
     let order;
     try {
       order = orders().create({
-        reservationId: stay.id, sessionId: req.guest.session.id, payment: 'card', status: 'awaiting_payment', lines: snapshotOf(body, out, previous, bathOnly), total: out.total,
+        reservationId: stay.id, sessionId: req.guest.session.id, payment: 'card', status: 'awaiting_payment', lines: snapshotOf(body, out, previous, bathOnly, previousOut), total: out.total,
         heldUntil: new Date(at.getTime() + HOLD_MS).toISOString(), clientKey, collectAt: 'arrival', now: at,
       });
     } catch (err) {
@@ -609,9 +750,9 @@ function buildArrivalTimeController({
     const sessionId = req.guest.session.id;
     const card = out.total > 0 && body.payment === 'card';
     if (card && !paymentProviders.active()) return fail(res, refusal(409, 'CARD_UNAVAILABLE', 'cardToNote'));
-    if (!bathOnly) demoOrders().answer(sessionId, body.time);
+    if (!bathOnly) demoOrders().answer(sessionId, body.time, body.checkOutTime || null);
     if (!card) {
-      const answer = { time: body.time, demo: true };
+      const answer = { time: body.time, checkOutTime: body.checkOutTime || null, demo: true };
       if (clientKey) demoOrders().saveAnswer(sessionId, clientKey, answer);
       return publicHttp.ok(res, answer);
     }
@@ -619,7 +760,7 @@ function buildArrivalTimeController({
       reservationId: null,
       payment: 'card',
       status: 'confirmed',
-      lines: snapshotOf(body, out, stay.checkInTime, bathOnly),
+      lines: snapshotOf(body, out, stay.checkInTime, bathOnly, stay.checkOutTime || stay.defaultCheckOut || null),
       arrivalTime: body.time,
       total: out.total,
       deliverAt: null,
@@ -644,7 +785,7 @@ function buildArrivalTimeController({
     }));
     if (quoted.status !== 200) return coreRefusal(quoted, lang, stay);
     return {
-      ...asked, ...askedOf(quoted), dueTime: quoted.dueTime, changed: false, bath: null, terms: termsOf(stay, asked.moves.length > 0),
+      ...asked, ...askedOf(quoted), time: body.time, checkOutTime: null, dueTime: quoted.dueTime, changed: false, bath: null, terms: termsOf(stay, asked.moves.length > 0),
       eveningLoweredCents: quoted.eveningLoweredCents, eveningKeptCents: quoted.eveningKeptCents,
     };
   }
@@ -672,14 +813,17 @@ function buildArrivalTimeController({
     // Rule 41 — a change saved and answered once is answered again with the same result, whatever the stay says now (a retry after a lost answer).
     const savedAnswer = clientKey && !stay.demo ? arrivals().savedAnswer(req.guest.session.id, clientKey) : null;
     if (savedAnswer) return publicHttp.ok(res, savedAnswer);
-    // Rule 42 — the hour the guest saw is the fiche's: another moved it since (the operator), so the sheet reads it again before anything is judged.
+    // Rule 42 — the hours the guest saw are the fiche's: another moved them since (the operator), so the page reads them again before anything is judged.
     if (windowed && body.expectedCurrent !== undefined) {
-      const listing = withCore(req.guest, at, (id) => change().times(id, at));
-      if (listing.status === 200 && !listing.closed && listing.current !== body.expectedCurrent) {
+      const listing = withCore(req.guest, at, (id) => change().times(id, at, { departureOpening: openingOf(req.guest, at) }));
+      const seen = body.expectedCurrent;
+      const moved = (seen.time !== undefined && seen.time !== listing.current) || (seen.checkOutTime !== undefined && listing.departure && seen.checkOutTime !== listing.departure.current);
+      if (listing.status === 200 && moved) {
         return fail(res, refusal(409, 'CURRENT_CHANGED', 'arrivalCurrentChanged'), listingView(req.guest, listing, lang));
       }
     }
-    const out = windowed ? priced(req.guest, body, at, lang) : pricedKeepingHour(req.guest, body, at, lang);
+    const asked = windowed ? { ...body, ...(({ time, checkOutTime }) => ({ time, checkOutTime }))(hoursOf(req.guest, body)) } : body;
+    const out = windowed ? priced(req.guest, asked, at, lang) : pricedKeepingHour(req.guest, body, at, lang);
     if (out.refusal) return answerWith(res, out);
     const ceiling = Number(maxOrderTotal()) || 500;
     if (out.total > ceiling) return fail(res, refusal(400, 'ORDER_LIMIT', 'maxTotal', { amount: labels.priceLabel(ceiling, lang) }));
@@ -690,42 +834,47 @@ function buildArrivalTimeController({
     }
     const termsRefusal = acceptTerms({ acceptedTerms: body.acceptedTerms, ip: req.ip, userAgent: req.get('user-agent') }, stay, out.terms, at);
     if (termsRefusal) return fail(res, termsRefusal);
-    if (stay.demo) return demoSave(req, res, body, { out, at, clientKey, bathOnly });
+    if (stay.demo) return demoSave(req, res, asked, { out, at, clientKey, bathOnly });
     const marks = arrivals().marks(stay.id);
     const previous = marks.checkInTime;
-    if (out.total > 0 && payment === 'card') return cardPayment(req, res, body, { out, at, clientKey, previous, bathOnly });
+    const previousOut = marks.checkOutTime;
+    const checkOutTime = windowed ? asked.checkOutTime : previousOut;
+    if (out.total > 0 && payment === 'card') return cardPayment(req, res, asked, {
+      out: { ...out, currentIn: previous, currentOut: previousOut }, at, clientKey, previous, previousOut, bathOnly,
+    });
 
-    const firstAnswer = windowed && !arrivals().answerOf(stay.id, marks.startDate);
+    const firstAnswer = windowed && !arrivals().answerOf(stay.id, marks.startDate, marks.endDate);
     let notes = [];
     const result = change().apply(stay.id, {
-      time: body.time,
+      time: asked.time,
+      checkOutTime,
       sessionMoves: out.moves,
       requests: out.requests,
       payment: out.total > 0 ? 'note' : 'none',
       acceptedTotalCents: out.rawCents,
       now: at,
       evening: eveningPort(stay),
-      within: () => {
-        if (windowed) arrivals().record(stay.id, { startDate: marks.startDate, time: body.time, now: at });
+      departureOpening: openingOf(req.guest, at),
+      within: (outcome) => {
+        if (windowed) arrivals().record(stay.id, { startDate: marks.startDate, endDate: marks.endDate, time: asked.time, checkOutTime, now: at });
+        if (windowed) syncNoteOrder({ stayId: stay.id, sessionId: req.guest.session.id, at, collectAt: outcome.collectAt });
         out.moves.forEach((m) => arrivals().recordMove(stay.id, m));
-        if (windowed && body.time !== previous) notes = deliveries(stays().byId(stay.id), { time: body.time, at, lang });
+        if (windowed && asked.time !== previous) notes = deliveries(stays().byId(stay.id), { time: asked.time, at, lang });
       },
     });
     if (result.status !== 200) return answerWith(res, coreRefusal(result, lang, stay));
-    if (previous !== body.time || out.moves.length || firstAnswer) {
+    if (previous !== asked.time || checkOutTime !== previousOut || out.moves.length || firstAnswer) {
       notify(stay, {
-        from: previous,
-        to: body.time,
+        ...pushFacts({ stay, previous, previousOut, asked, checkOutTime, out, hours: result.hours }),
         first: firstAnswer,
-        surchargeCents: out.total > 0 ? out.totalCents : 0,
         settled: out.total > 0 ? 'note' : null,
         shifts: out.moves,
-        unmoved: windowed ? unmovedAfter(stay, body.time, out.moves) : [],
+        unmoved: windowed ? unmovedAfter(stay, asked.time, out.moves) : [],
         bathOnly,
       });
     }
     await withdrawWaiting(stay, at, { bathOnly, moves: out.moves });
-    const answer = { time: body.time, ...(notes.length ? { notes: notes.map((n) => n.text) } : {}) };
+    const answer = { time: asked.time, checkOutTime, ...(notes.length ? { notes: notes.map((n) => n.text) } : {}) };
     if (clientKey) arrivals().saveAnswer(req.guest.session.id, clientKey, answer, at);
     return publicHttp.ok(res, answer);
   }
@@ -1021,10 +1170,15 @@ function buildArrivalTimeController({
     const marks = arrivals().marks(order.reservationId);
     if (!stay || !marks) return { conflict: 'séjour introuvable, heure non enregistrée' };
     const bathShifts = Array.isArray(line.bathShifts) ? line.bathShifts : [];
+    // A bath moved alone keeps the fiche's hour as it is at payment, whatever it was at the quote; so does an end the guest did not change (null on the line).
+    const bathOnly = Boolean(line.bathOnly);
+    const windowed = !bathOnly;
+    const time = bathOnly || !line.time ? marks.checkInTime : line.time;
+    const checkOutTime = bathOnly || !line.checkOutTime ? marks.checkOutTime : line.checkOutTime;
     // Guest-bath-session-move rule 9 — the right to move is judged again at the payment: a session that has started since, or a target no longer offered, is a conflict.
     const guest = { stay, lodging: { propertyId: stay.propertyId, ...(lodgings().findEnabled(stay.propertyId) || {}) } };
     const regimeNow = bathShifts.map((m) => shiftsOf(guest, {
-      resourceId: m.resourceId, date: m.date, start: m.start, notBefore: line.bathOnly ? null : line.time,
+      resourceId: m.resourceId, date: m.date, start: m.start, notBefore: bathOnly ? null : time,
     }, at, 'fr'));
     const stillOffered = bathShifts.every((m, i) => {
       const found = regimeNow[i];
@@ -1032,16 +1186,15 @@ function buildArrivalTimeController({
         && (found.targets || []).some((t) => t.date === (m.toDate || m.date) && t.start === m.to);
     });
     if (!stillOffered) return { conflict: 'heure ou séance plus disponible, heure non enregistrée' };
-    // A bath moved alone is no answer to « À quelle heure pensez-vous arriver ? » and keeps the fiche's hour as it is at payment, whatever it was at the quote.
-    const bathOnly = Boolean(line.bathOnly);
-    const windowed = !bathOnly;
-    const time = bathOnly ? marks.checkInTime : line.time;
-    const firstAnswer = windowed && !arrivals().answerOf(order.reservationId, marks.startDate);
+    const firstAnswer = windowed && !arrivals().answerOf(order.reservationId, marks.startDate, marks.endDate);
     const before = marks.checkInTime;
-    // Nothing to write (the fiche already holds the hour, no bath moves): judged before `within` runs, so the order is never marked paid for a payment that is owed back.
-    if (!bathShifts.length && time === before) return { conflict: 'heure déjà enregistrée sur la fiche, paiement non utilisé' };
+    const beforeOut = marks.checkOutTime;
+    // Nothing to write (the fiche already holds the hours, no bath moves): judged before `within` runs, so the order is never marked paid for a payment that is owed back.
+    if (!bathShifts.length && time === before && checkOutTime === beforeOut) return { conflict: 'heures déjà enregistrées sur la fiche, paiement non utilisé' };
     const result = change().apply(order.reservationId, {
       time,
+      checkOutTime,
+      departureOpening: openingOf({ stay }, at),
       sessionMoves: bathShifts,
       requests: Array.isArray(line.requests) ? line.requests : [],
       payment: 'card',
@@ -1052,9 +1205,10 @@ function buildArrivalTimeController({
       now: at,
       evening: eveningPort(stay),
       within: () => {
-        if (windowed) arrivals().record(order.reservationId, { startDate: marks.startDate, time, now: at });
+        if (windowed) arrivals().record(order.reservationId, { startDate: marks.startDate, endDate: marks.endDate, time, checkOutTime, now: at });
         bathShifts.forEach((m) => arrivals().recordMove(order.reservationId, m));
         if (windowed && time !== before) deliveries(stay, { time, at });
+        if (windowed) syncNoteOrder({ stayId: order.reservationId, sessionId: order.sessionId, at, collectAt: 'arrival' });
         orders().setCollectAt(order.id, 'arrival');
         orders().markPaid(order.id, {
           now: at, paidAt: at.toISOString(), deliverAt: null, deliverMoved: false,
@@ -1069,6 +1223,13 @@ function buildArrivalTimeController({
       notify: () => notify(stay, {
         from: before,
         to: time,
+        endDate: stay.endDate,
+        ...(checkOutTime !== beforeOut ? {
+          departure: {
+            from: beforeOut, to: checkOutTime, date: stay.endDate, surchargeCents: result.hours ? Math.min(Math.max(0, paidCents - (result.overpaidCents || 0)), result.hours.departureCents) : 0,
+          },
+          arrivalCents: result.hours ? result.hours.arrivalCents : null,
+        } : {}),
         first: firstAnswer,
         surchargeCents: Math.max(0, paidCents - (result.overpaidCents || 0)),
         settled: 'card',

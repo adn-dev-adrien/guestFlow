@@ -744,6 +744,15 @@
           "waitForFile"
         ]
       }
+    },
+    {
+      "version": "next",
+      "modules": [],
+      "names": {
+        "arrivalTimeChange": [
+          "noteHours"
+        ]
+      }
     }
   ]
 }

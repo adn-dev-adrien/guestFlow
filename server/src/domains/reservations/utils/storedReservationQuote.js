@@ -21,13 +21,14 @@ const { toCents } = require('../../../shared/money');
 const { midStayQuoteInputs, resolvePlatformTakesDeposit, resolvePlatformPayoutDueDays } = require('./reservationQuoteContext');
 
 function storedEngineInput(db, reservation, overrides = {}) {
-  return {
+  const base = {
     ...buildReservationEngineInput(db, reservation),
     platformTakesDeposit: resolvePlatformTakesDeposit(reservation.platform),
     platformPayoutDueDays: resolvePlatformPayoutDueDays(reservation.platform),
     ...midStayQuoteInputs(db, reservation.id),
-    ...overrides,
   };
+  // A function reads the stored input to say what to replace (a caller that must drop one stored line).
+  return { ...base, ...(typeof overrides === 'function' ? overrides(base) : overrides) };
 }
 
 // The tax figures a stored stay shows (`touristTaxOriginalTotal`, `platformTouristTaxWithheld`), from the TOURIST TAX slice.
