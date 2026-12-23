@@ -42,6 +42,7 @@ const MAIL_LABELS = Object.freeze({
 const REASONS = Object.freeze({
   cancelled: 'Séjour annulé',
   noEmail: 'Pas d\'adresse email',
+  enteredAfterArrival: 'Séjour saisi après l\'arrivée',
   bookedWithinWeek: 'Réservée moins de 7 jours avant l\'arrivée',
   bookedWithinTwoDays: 'Réservée la veille ou l\'avant-veille : la confirmation porte l\'essentiel',
   notActivated: 'Envoi automatique pas encore activé',
@@ -134,6 +135,8 @@ function planStayMails({ reservation, client, startDate }) {
 
   const confirmation = (() => {
     if (cancelled) return 'cancelled';
+    // stay-app-from-booking rule 5bis — a stay entered a posteriori is not « booked »: nothing to confirm.
+    if (arrival && arrival < created) return 'enteredAfterArrival';
     return common(created);
   })();
 

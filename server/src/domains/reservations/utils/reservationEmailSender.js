@@ -13,6 +13,7 @@ const emails = require('../ports/emails');
 const { loadTermsVersion } = require('./reservationEmailGraph');
 const { normaliseLang, pickTemplateSide, englishMissing, ENGLISH_VERSION_MISSING } = require('../../../shared/emailTemplateLanguage');
 const { MAIL, planStayMails } = require('./guestEmailSequence');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { emailContext: pluginEmailContext } = require('../../settings/ports/pluginHost');
 const { emailAmount } = require('../../../shared/emailMoney');
 const { formatMomentLong } = require('../../../shared/dateFr');
@@ -117,14 +118,16 @@ async function sendReservationTemplateEmail({ database, templatesModel, logModel
  * `runPaymentPoll({ sendConfirmation })`.
  *
  * The confirmation is mail 1 of the guest email sequence (specs/emails/guest-email-sequence.md rule 2): it
- * goes through the same eligibility (direct channels, start date) and the same ledger as the daily
- * pass, so the webhook, the poll and the 08:00 pass racing on one payment send it once.
+ * goes through the same eligibility (address, start date) and the same ledger as the daily
+ * pass — but, being the answer to an online payment, only for a direct stay (specs/emails/stay-app-from-booking.md rule 5:
+ * a payment link on a platform stay never sends a late confirmation; the 08:00 pass serves the platforms), so the webhook, the poll and the 08:00 pass racing on one payment send it once.
  * `ledger` / `preferences` are injectable for tests; production uses the default models.
  */
 function buildConfirmationSender({ database, templatesModel, logModel, settingsModel, emailServiceFactory, ledger, preferences }) {
   return async (reservationId) => {
     const reservation = reservationEmailSenderModel.findReservationsById(database, Number(reservationId));
     if (!reservation) return { sent: false, reason: 'no-reservation' };
+    if (!isDirectChannel(reservation.platform)) return { sent: false, reason: 'not-direct' };
     const client = reservation.clientId ? reservationEmailSenderModel.findClientsById(database, reservation.clientId) : null;
     const startDate = settingsModel.read().guestSequenceStartDate || null;
     const plan = planStayMails({ reservation, client, startDate }).find((p) => p.stableKey === MAIL.CONFIRMATION);

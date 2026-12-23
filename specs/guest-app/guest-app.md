@@ -442,7 +442,7 @@ is pushed every order.
     have no stock: the resource planning is their truth (rule 28); neither has the breakfast, ordered by the morning
     (rule 27bis) — the editor refuses the switch for both (`NO_STOCK`). Switching « Suivre le stock » on asks for « En
     stock » once; a restock is what the cellar holds *now*: what the stays already took is not taken from it again.
-37ter. **Every sale counts, when the article leaves the cellar** (Adrien, 2026-11-06). The stock goes down for the
+37ter. **Every sale counts, when the article leaves the cellar** (Adrien, 2026-11-06). (Amended 2026-12-23 by specs/emails/stay-app-from-booking.md rules 3bis-3quinquies): an app order taken before J-7 of its stay is a pre-order that neither counts nor holds until then. The stock goes down for the
     app's orders *and* for the lines the website or the staff put on a reservation, at the moment the article is
     actually taken:
     - an app order counts when it is confirmed (note, 0 €) or paid (card); a card order awaiting its payment holds **nothing** (rule 35,
@@ -683,13 +683,13 @@ is pushed every order.
     reach the terminal, Ctrl-C still stops the script), so it stays out of the scrollback, a screen share or a
     recording; `GUESTFLOW_PASSWORD` still replaces the prompt. The 2FA code keeps a plain prompt.
 
-> **Rules 65-106 — « Mon séjour » from J-7** (ported from the branch `feature/guest-app-from-j7` into PR C, 2026-11-12). The J-7 code is
+> **Rules 65-106 — « Mon séjour »** (ported from the branch `feature/guest-app-from-j7` into PR C, 2026-11-12). The J-7 code is
 > rebuilt on the line API of `pricing-components.md`: rules 66, 67, 85, 90-93, 95-101 are reworded as references, **68 and 94 are dropped**
 > (owner Q-C4, 2026-11-12), the card order line appears only once paid (Q-C3, rule 35), and rules 104-106 are new. Numbers are identities.
 
 65. **The app is usable from the booking, ordering included** (Adrien, 2026-11-10; from J-7 until Amended 2026-12-23 by specs/emails/stay-app-from-booking.md, which opens it from the booking). The pre-arrival session of rule 2 — opened by
     the stay link, or by the lookup of rule 6 for a platform's number only (rule 54 and D28 unchanged: a number the core
-    made never opens anything) — from **the booking** (`currentStay.preArrivalOpensAt`, the J-7 opening, is removed) until the window opens (check-in − 3 h) reads and
+    made never opens anything) — from **the booking** (the J-7 opening of the former `preArrivalOpensAt` is gone) until the window opens (check-in − 3 h) reads and
     uses the shop like a stay session: the catalogue, the slots, the delivery times, the quote, the order, « Mes
     commandes ». It still has no gate (rule 13). There is no visitor mode before the stay any more: the visitor mode serves the ended stay and the poster only. A lookup session and a link session get exactly the same. The session
     keeps rules 4 and 9: at the window's opening a link session ends and the app exchanges the link again; a lookup
@@ -709,7 +709,7 @@ is pushed every order.
     twice. *Why:* before the arrival there is no end-of-stay remainder.
     > **Delivered by PR C** (pass 4, C26-C29, C31-C32): server `guest-app` 1.3.0 on `extraSale` / `saleDetail`; tests listed in §7 (`guest-order-*`, `guest-app-arrival-orders`, `guest-app-orders-from-j7`, …).
 67. **Before the arrival, card or « Régler à l'arrivée ».** *Amended 2026-11-10 (Adrien, fifth message; Q13), reworded in PR C.* From
-    J-7 the guest pays by card exactly as during the stay: the `complement` basket link of rule 35 (30-minute life, one card order
+    the booking the guest pays by card exactly as during the stay: the `complement` basket link of rule 35 (30-minute life, one card order
     awaiting payment reserves nothing, `paid_conflict` rules unchanged), committed at payment by rule 85. `canPayCard` is true whenever the
     shop is open and the `online-payment` plugin is live and connected; `CARD_AFTER_ARRIVAL` is retired. The note button reads the
     server's `noteLabel`: « Régler à l'arrivée » / « Pay on arrival » before the arrival, « Ajouter à ma note » / « Add to my bill »
@@ -717,7 +717,7 @@ is pushed every order.
     the settlement of the stay (`pricing-components.md` rules 20, 21): `arrival` while the arrival is not marked, `departure` once
     marked with the end-of-stay complement open, `closed` once it is collected. The choice is presented by rule 86.
     > **Delivered by PR C** (pass 4, C26-C29, C31-C32): server `guest-app` 1.3.0 on `extraSale` / `saleDetail`; tests listed in §7 (`guest-order-*`, `guest-app-arrival-orders`, `guest-app-orders-from-j7`, …).
-68. ~~**A stay whose pre-arrival money is still due orders on site.**~~ **Dropped 2026-11-12 (owner, Q-C4).** The shop is open from J-7
+68. ~~**A stay whose pre-arrival money is still due orders on site.**~~ **Dropped 2026-11-12 (owner, Q-C4).** The shop is open from the booking
     for every stay whatever its payment state: an order is accepted and added to the arrival complement, and `ORDERS_OPEN_ON_ARRIVAL`
     / `orderCollection = 'unavailable'` no longer exist. The amendment of 2026-11-10 (platform stays order from J-7) holds for
     every stay. The number stays an identity.
@@ -827,7 +827,7 @@ is pushed every order.
     [check-in, check-out) is never moved nor re-billed by the plugin: the staff list and its planning card read « Hors
     des dates du séjour : à replanifier », the guest's order « Horaire à revoir avec l'équipe ».
     > **Delivered by PR C** (pass 4, C26-C29, C31-C32): server `guest-app` 1.3.0 on `extraSale` / `saleDetail`; tests listed in §7 (`guest-order-*`, `guest-app-arrival-orders`, `guest-app-orders-from-j7`, …).
-74. **An order taken before the arrival holds its stock until the arrival day.** Rule 37ter counts a reservation's lines
+74. **An order taken before the arrival holds its stock until the arrival day.** (Amended 2026-12-23 by specs/emails/stay-app-from-booking.md rules 3bis-3quinquies): the hold starts at J-7 00:00 (Europe/Paris) of the stay, not at the confirmation; the count is not judged before, and the staff is told once when the pre-order is short at J-7 (`preorderCheckedAt`). Rule 37ter counts a reservation's lines
     on its arrival day; an app order with `collectAt = 'arrival'` holds its units (rule 37quater's « Plus que 2 ») from its confirmation until that day, when the sweep counts the line and the hold
     ends; a cancelled stay releases it. Nothing is counted twice.
     > **Delivered by PR C** (pass 4, C26-C29, C31-C32): server `guest-app` 1.3.0 on `extraSale` / `saleDetail`; tests listed in §7 (`guest-order-*`, `guest-app-arrival-orders`, `guest-app-orders-from-j7`, …).
@@ -860,7 +860,7 @@ arrival.** Everything below is judged by the server; the apps render what it off
     that the server did not send. A crafted `deliverAt` outside → refused, never moved (rule 69:
     `deliverAtUnavailable` at the quote, 409 `DELIVERY_TIME_UNAVAILABLE` at the order).
     > **Delivered by PR C** (pass 4, C26-C29, C31-C32): server `guest-app` 1.3.0 on `extraSale` / `saleDetail`; tests listed in §7 (`guest-order-*`, `guest-app-arrival-orders`, `guest-app-orders-from-j7`, …).
-78. **The nordic bath from the app, from J-7: presence × the bath's own hours.** An hourly resource sold in the shop
+78. **The nordic bath from the app, from the booking: presence × the bath's own hours.** An hourly resource sold in the shop
     (rule 23) is bookable by a pre-arrival or stay session through the slot picker of rule 28. A slot is offered only when
     it lies inside the stay (starts at or after the check-in, ends at or before the check-out — the same bounds as rule
     69) **and** inside the bath's own opening: its `openTime` / `closeTime`, `openDays`, `closedDays`, its
@@ -1009,7 +1009,7 @@ arrival.** Everything below is judged by the server; the apps render what it off
     > **Delivered by PR C** (pass 4, C26-C29, C31-C32): server `guest-app` 1.3.0 on `extraSale` / `saleDetail`; tests listed in §7 (`guest-order-*`, `guest-app-arrival-orders`, `guest-app-orders-from-j7`, …).
 91. **What each owner message decided, in one place** (2026-11-10, reworded in PR C). Fourth message: the SAS step lists the orders
     in a collapsible, server-worded list (rule 71) and a cancelled stay cancels its orders (rule 72). Fifth message: an unpaid order
-    is editable at the SAS (rule 87), card payment opens at J-7 (rules 67, 85) with « Payer par carte » first and preselected
+    is editable at the SAS (rule 87), card payment opens with the booking (rules 67, 85) with « Payer par carte » first and preselected
     (rule 86). Money rules that hold: a card-paid order is never collected again (rule 85), a cancelled stay owes its paid orders
     back through the refund of a cancelled stay (rule 88), the books take the card payment as the basket links do. The reception
     edits only on its arrival day, door money only (Q25).

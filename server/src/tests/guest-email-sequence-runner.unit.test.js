@@ -135,11 +135,14 @@ test('payment webhook, payment poll and the 08:00 pass on the same booking: one 
   assert.equal(confirmations.length, 1);
 });
 
-test('the confirmation is mailed for a platform booking with an address', async () => {
+// specs/emails/stay-app-from-booking.md rules 4-5 — a platform booking with an address is confirmed by the 08:00 pass, never by the payment path.
+test('the confirmation is mailed for a platform booking with an address, by the 08:00 pass only', async () => {
   const { db, deps, mail } = setup();
-  const rid = seedReservation(db, { platform: 'Booking' });
+  const rid = seedReservation(db, { platform: 'Booking', createdAt: '2027-03-02 10:00:00' });
   const outcome = await buildConfirmationSender(deps)(rid);
-  assert.equal(outcome.sent, true);
+  assert.deepEqual([outcome.sent, outcome.reason], [false, 'not-direct']);
+  assert.equal(mail.sent.length, 0);
+  await runSequencePass(deps, { today: '2027-03-02' });
   assert.equal(mail.sent.length, 1);
 });
 

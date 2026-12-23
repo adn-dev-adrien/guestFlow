@@ -18,9 +18,12 @@ const HOURLY = 'per_hour';
 const BREAKFAST = 'breakfast';
 
 const sdk = require('../../sdk');
-const { parisDate } = require('../currentStay');
+const { addDays, parisDate } = require('../currentStay');
 
 const { dayReached } = sdk.coreModule('stayClock');
+/** Rules 3bis-3ter of specs/emails/stay-app-from-booking.md — J-7 of the stay (00:00 Paris) is not reached yet. */
+const FIRST_DAYS = 7;
+const preOrderStay = (startDate, today) => Boolean(startDate) && !dayReached(addDays(String(startDate), -FIRST_DAYS), today);
 const keyOf = (kind, id) => `${kind}:${Number(id)}`;
 
 function parseLines(text) {
@@ -54,11 +57,12 @@ function createStockModel(db) {
       const units = orderLineUnits(line);
       if (units) held.set(units.key, (held.get(units.key) || 0) + units.units);
     });
+    // Rule 74, amended by rule 3bis of stay-app-from-booking — only from J-7: an earlier order is a pre-order and holds nothing.
     // Rule 74 — an order taken before the arrival holds its units until the arrival day, when the sweep counts the line.
     db.prepare(`
       SELECT o.linesJson FROM guest_orders o JOIN read_reservations r ON r.id = o.reservationId
-       WHERE o.collectAt = 'arrival' AND o.status IN ('confirmed', 'paid') AND r.kind = 'reservation' AND r.startDate > ? AND o.linesJson NOT LIKE '%"kind":"arrivalTime"%'
-    `).all(parisDate(at)).forEach(add);
+       WHERE o.collectAt = 'arrival' AND o.status IN ('confirmed', 'paid') AND r.kind = 'reservation' AND r.startDate > ? AND r.startDate <= ? AND o.linesJson NOT LIKE '%"kind":"arrivalTime"%'
+    `).all(parisDate(at), addDays(parisDate(at), FIRST_DAYS)).forEach(add);
     return held;
   }
 
@@ -87,10 +91,37 @@ function createStockModel(db) {
     return row ? stateOf(row, heldByKey(at)) : null;
   }
 
-  /** Every tracked or « En rupture » article's stock now, by `kind:id`. */
-  function states(at) {
+  /**
+   * Every tracked or « En rupture » article's stock now, by `kind:id`. For a stay whose J-7 is not reached (`startDate`),
+   * only the articles switched « En rupture »: the count is not judged before J-7 (rule 3ter).
+   */
+  function states(at, startDate) {
     const held = heldByKey(at);
-    return new Map(limited().map((row) => [keyOf(row.kind, row.itemId), stateOf(row, held)]));
+    const preOrder = preOrderStay(startDate, parisDate(at));
+    return new Map(limited().filter((row) => !preOrder || Number(row.soldOut) === 1).map((row) => [keyOf(row.kind, row.itemId), stateOf(row, held)]));
+  }
+
+  /**
+   * Rules 3quater-3quinquies — the pre-orders whose stay reached J-7 become ordinary: marked once, and told when what they
+   * hold exceeds the stock. → [{ orderId, reservationId, startDate, short: [{ key, units }] }] for the short ones only.
+   */
+  function convertPreOrders(at) {
+    return db.transaction(() => {
+      const today = parisDate(at);
+      const due = db.prepare(`
+        SELECT o.id, o.reservationId, o.linesJson, r.startDate FROM guest_orders o JOIN read_reservations r ON r.id = o.reservationId
+         WHERE o.preorderCheckedAt IS NULL AND o.collectAt = 'arrival' AND o.status IN ('confirmed', 'paid') AND r.kind = 'reservation'
+           AND r.startDate > ? AND r.startDate <= ? ORDER BY o.id
+      `).all(today, addDays(today, FIRST_DAYS));
+      const held = heldByKey(at);
+      const states = new Map(tracked().map((row) => [keyOf(row.kind, row.itemId), stateOf(row, held)]));
+      const mark = db.prepare('UPDATE guest_orders SET preorderCheckedAt = ? WHERE id = ?');
+      return due.flatMap((order) => {
+        mark.run(at.toISOString(), order.id);
+        const short = [...unitsOfLines(parseLines(order.linesJson)).entries()].filter(([key]) => states.has(key) && states.get(key).left < 0).map(([key, units]) => ({ key, units }));
+        return short.length ? [{ orderId: order.id, reservationId: order.reservationId, startDate: order.startDate, short }] : [];
+      });
+    })();
   }
 
   /**
@@ -228,7 +259,7 @@ function createStockModel(db) {
   }
 
   return {
-    alertsDue, countedReservations, reconcile, restock, state, states, staysInProgress, unitsOfLines,
+    alertsDue, convertPreOrders, countedReservations, reconcile, restock, state, states, staysInProgress, unitsOfLines,
   };
 }
 

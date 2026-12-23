@@ -78,8 +78,9 @@ The former J+7 satisfaction survey and the « season reminder, 8 weeks before th
 1. Only `kind = 'reservation'` rows are considered. A cancelled stay (`kind = 'cancelled'`) or a
    deleted one (iCal cancellation) receives nothing more from the moment it is cancelled.
 2. **Confirmation** — every channel with a client address, no platform name tested (Amended 2026-12-23 by specs/emails/stay-app-from-booking.md); due on `date(createdAt)`. An online payment confirming
-   the stay sends it immediately through the same ledger (rule 13), so the daily pass finds it
-   already claimed.
+   a **direct** stay sends it immediately through the same ledger (rule 13), so the daily pass finds it
+   already claimed; a platform stay waits for the pass (stay-app-from-booking rule 5). A stay whose `startDate` is before
+   `date(createdAt)` (entered a posteriori) receives none (« Séjour saisi après l'arrivée », rule 5bis).
 3. **J-7** — not sent when `startDate − 7 ≤ date(createdAt)` (booked less than 7 days before arrival).
 4. **J-2** — not sent when `startDate − 2 ≤ date(createdAt)`. The confirmation of a stay booked two
    days or less before arrival then carries the arrival essentials (rule 20).

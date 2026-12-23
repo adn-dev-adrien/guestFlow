@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/stay-app-from-booking` |
 | **Created** | 2026-12-23 |
 | **Author** | Adrien |
@@ -146,7 +146,12 @@ to prepare the stay (orders, bath, options, baby cot) and discover the estate.
 | plugin (guest app) | `server/src/plugins/guest-app/controllers/sessionController.js` | The visitor branch « before J-7 » disappears; the visitor session serves the ended stay only. |
 | plugin (guest app) | `server/src/plugins/guest-app/emailContext.js` | `SCOPE` gains `confirmation`. |
 | plugin (guest app) | `server/src/plugins/guest-app/modules.js`, `server/src/plugins/guest-app/middleware/guestSession.js`, `server/src/plugins/guest-app/index.js`, `server/src/plugins/guest-app/controllers/stayLinksController.js` | Comments citing J-7 corrected. |
-| domain (reservations) | `server/src/domains/reservations/utils/guestEmailSequence.js` | The confirmation's `notDirect` refusal removed: every channel, `noEmail` still applies. |
+| domain (reservations) | `server/src/domains/reservations/utils/guestEmailSequence.js` | The confirmation's `notDirect` refusal removed: every channel, `noEmail` still applies; new refusal `enteredAfterArrival` « Séjour saisi après l'arrivée » when `startDate < date(createdAt)` (rule 5bis). |
+| domain (reservations) | `server/src/domains/reservations/utils/reservationEmailSender.js` | `buildConfirmationSender` (the immediate send on an online payment) refuses a non-direct stay (`not-direct`, rule 5); the 08:00 pass serves the platforms. |
+| plugin (guest app) | `server/src/plugins/guest-app/models/stockModel.js` | Rules 3bis-3quinquies: `heldByKey` holds only from J-7; `states(at, startDate)` judges no count before J-7 (only « En rupture »); `convertPreOrders(at)` marks the pre-orders that reached J-7 and returns the short ones. |
+| plugin (guest app) | `server/src/plugins/guest-app/index.js` | `tellShortPreOrders` pushes « Précommande sans stock : … » once per short order, from the stock sweep and from the reservation events. |
+| plugin (guest app) | `server/src/plugins/guest-app/controllers/ordersController.js`, `server/src/plugins/guest-app/controllers/arrivalOrdersController.js`, `server/src/plugins/guest-app/controllers/shopController.js` | The stay's `startDate` is passed to `stock().states` (quote, order, late payment, arrival-order edit, shop payload). |
+| plugin (guest app) | `server/src/plugins/guest-app/migrations.js` | `guest_orders.preorderCheckedAt`. |
 | domain (emails) | `server/src/domains/emails/utils/templateTokens.js` | New flag `isDirectStay` « Si vente directe », offered in the stay templates. |
 | domain (emails) | `server/src/domains/emails/utils/stayContentContext.js` | `isDirectStay` from `isDirectChannel(reservation.platform)` (where the stay's flags are built). |
 | plugin (Airbnb intake) | `server/src/plugins/airbnb-intake/scheduledMessages.js` | The card passes `isDirectStay: false` so the amount line goes and is not listed as left out. |
@@ -169,7 +174,9 @@ for the confirmation.
 
 ## 5. Data model
 
-None. No migration: the stored templates are edited by the operator (rule 12).
+One column, `guest_orders.preorderCheckedAt` (TEXT, null = a pre-order not yet converted at J-7), added by the plugin migration `guest_orders_preorder_checked_v1` (idempotent). Existing rows are set to their `createdAt`: orders already on the books count as converted, so nothing is held or pushed twice. The stored templates stay edited by the operator (rule 12).
+
+No hold is stored: it is read from the orders and the stay's start date, so a stay moved inside J-7 holds at once.
 
 **Data impact:** none on existing rows; from the release, non-direct stays created that day become eligible to the
 confirmation.
@@ -224,6 +231,10 @@ amount; the « mail » line is adapted when pasted (« Répondez simplement à c
   « vente directe » platforms, false otherwise; the seeded confirmation hides the amount for a platform stay.
 - [x] `server/src/plugins/airbnb-intake/tests/scheduled-messages.unit.test.js` — the confirmation card carries the
   `/a/[Code de confirmation]` link when the template writes the paragraph (rule 11).
+
+- [x] `server/src/plugins/guest-app/tests/guest-app-preorder-stock.unit.test.js` (6) — rules 3bis-3quinquies: no hold and no judgement on the count before J-7; « En rupture » still refuses; at J-7 the pre-order holds and one push per short order (idempotent, the order stands); a fitting one pushes nothing; a stay moved inside J-7 converts on the core event; cancelled before J-7 touches nothing.
+- [x] `server/src/tests/guest-email-confirmation-guards.unit.test.js` (3) — rule 5: no immediate confirmation for a platform stay, a direct one reaches the plan; rule 5bis: a stay entered after its arrival is refused with its reason, a same-day booking is not.
+- [x] `server/src/tests/guest-email-sequence-runner.unit.test.js` — the platform confirmation now comes from the 08:00 pass only (rules 4-5).
 
 ### Manual verification
 - [ ] Dev: a stay 3 months ahead → its link opens the pre-arrival home with the shop and the bath.

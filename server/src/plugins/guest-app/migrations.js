@@ -158,6 +158,7 @@ const TABLES_SQL = `
     deferredCents     INTEGER NOT NULL DEFAULT 0,
     clientKey         TEXT,
     collectAt         TEXT NOT NULL DEFAULT 'departure' CHECK (collectAt IN ('arrival', 'departure')),
+    preorderCheckedAt TEXT,
     cancelledAt       TEXT,
     cancelReason      TEXT,
     amendmentsJson    TEXT
@@ -302,6 +303,15 @@ const keepOrderIdsCited = (db) => {
 const MIGRATIONS = Object.freeze([
   { name: 'guest_app_tables_v1', up: (db) => db.exec(TABLES_SQL) },
   { name: 'guest_orders_counter_floor_v5', up: keepOrderIdsCited },
+  {
+    // specs/emails/stay-app-from-booking.md rule 3quater — the orders already on the books were taken under the old rule: they count as converted.
+    name: 'guest_orders_preorder_checked_v1',
+    up: (db) => {
+      if (db.prepare('PRAGMA table_info(guest_orders)').all().some((c) => c.name === 'preorderCheckedAt')) return;
+      db.exec('ALTER TABLE guest_orders ADD COLUMN preorderCheckedAt TEXT');
+      db.exec('UPDATE guest_orders SET preorderCheckedAt = createdAt');
+    },
+  },
   {
     // specs/tech/prune-run-migrations.md rule 10 — the later entries are folded into the tables above; a database older than the newest of them
     // (`guest_arrival_signals`) is refused: the plugin stays off until GuestFlow v4.32.0 has been installed.
