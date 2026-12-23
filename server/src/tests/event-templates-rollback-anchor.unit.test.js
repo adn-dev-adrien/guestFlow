@@ -23,6 +23,9 @@ const DECLARED_SAFE_FOR_FLOOR = Object.freeze({
   session_booking_confirmation: 'auto on an anchor neither the floor\'s queue nor its automatic pass reads',
   voucher_use_confirmation: 'auto on an anchor neither the floor\'s queue nor its automatic pass reads',
   voucher_receipt: 'auto on an anchor neither the floor\'s queue nor its automatic pass reads',
+  // specs/site/payment-failure-fallback.md rules 8, 14 — the two confirmations of a request, seeded `auto` on the anchor `outsideStay`: they only leave from their plugin.
+  voucher_payment_request: 'auto on an anchor neither the floor\'s queue nor its automatic pass reads',
+  session_payment_request: 'auto on an anchor neither the floor\'s queue nor its automatic pass reads',
   // specs/payments/quote-full-or-installments.md rule 26 — the two installment mails, seeded `auto` on the anchor `installmentDueDate`: the floor's queue lists the installment branch for `installment_request` only,
   // and its automatic pass skips an anchor it has no query for (`skipped-unsupported-anchor`); they leave from the 08:00 pass's own runner.
   installment_upcoming: 'auto on an anchor neither the floor\'s queue nor its automatic pass reads',

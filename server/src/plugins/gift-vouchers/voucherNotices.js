@@ -3,6 +3,7 @@
  * the voucher and its campaign — never from a literal activity. A voucher the team issues itself is never announced. Pure: no database, no clock.
  *
  *   soldNotice({ voucher, title })                                          → { channel, title, body, url, subject, lines }
+ *   paymentRequestNotice({ order, label })                                  → the notice of a buyer who asked the owner to follow up a failed payment (specs/site/payment-failure-fallback.md rule 7)
  *   refundNotice({ resourceName, date, start, end, name, amountCents, reason }) → the same, for a remainder paid after the session could not be booked
  */
 
@@ -67,6 +68,27 @@ function refundNotice({
   };
 }
 
+function paymentRequestNotice({ order, label }) {
+  const buyer = order.senderName || order.email || 'Un visiteur';
+  const recipient = `${order.recipientFirstName || ''} ${order.recipientLastName || ''}`.trim();
+  const sentence = `${buyer} n’a pas pu payer en ligne et demande un lien de paiement : ${label}${recipient ? `, pour ${recipient}` : ''}.`;
+  return {
+    channel: CHANNEL,
+    title: `Demande de règlement · ${buyer}`,
+    body: sentence,
+    url: '/bons-cadeaux',
+    subject: `Demande de règlement : ${label}, ${buyer}`,
+    lines: [
+      sentence,
+      '',
+      `Acheteur : ${order.senderName || '—'}${order.email ? ` (${order.email})` : ''}`,
+      ...(recipient ? [`Destinataire : ${recipient}`] : []),
+      `Bon : ${label}`,
+      'Aucun paiement n’a été pris. Envoyer un lien de paiement depuis « Bons cadeaux › Demandes de règlement ».',
+    ],
+  };
+}
+
 /** Rule 13 of specs/emails/outside-stay-email-log.md — the receipt of a voucher did not leave in three days of retries: told once, with where to send it again. */
 function mailFailedNotice({ label, name, date }) {
   const sentence = `${label} pour ${name}, ${date} — à renvoyer depuis l’historique des emails.`;
@@ -81,5 +103,5 @@ function mailFailedNotice({ label, name, date }) {
 }
 
 module.exports = {
-  CHANNEL, CHANNEL_LABEL, soldNotice, refundNotice, mailFailedNotice,
+  CHANNEL, CHANNEL_LABEL, soldNotice, paymentRequestNotice, refundNotice, mailFailedNotice,
 };

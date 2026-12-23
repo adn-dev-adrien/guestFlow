@@ -11,6 +11,7 @@ const { encrypt, safeDecrypt } = sdk.coreModule('encryption');
 
 const TOKEN_BYTES = 24;
 const PENDING_KEPT_DAYS = 7;
+const REQUESTED_KEPT_DAYS = 30;
 
 const hashToken = (token) => crypto.createHash('sha256').update(String(token), 'utf8').digest('hex');
 const iso = (date) => (date instanceof Date ? date.toISOString() : date);
@@ -63,13 +64,36 @@ function createOrdersModel(db, { now = () => new Date() } = {}) {
     return read && read.ok && read.value ? read.value : null;
   }
 
-  /** Rule 18 — an order never paid goes after 7 days. → the number deleted. */
+  const DAY_MS = 24 * 60 * 60 * 1000;
+
+  /** Payment-failure-fallback rule 7 — the buyer's request on a pending order, once. → true the first time, false when already requested or no longer pending. */
+  const markRequested = (id) => db.prepare("UPDATE gift_voucher_orders SET paymentRequestedAt = ? WHERE id = ? AND state = 'pending' AND paymentRequestedAt IS NULL")
+    .run(iso(now()), Number(id)).changes > 0;
+
+  /** Rule 10 — the requests the owner has not yet turned into a voucher, oldest first. */
+  const listRequested = () => db.prepare("SELECT * FROM gift_voucher_orders WHERE state = 'pending' AND paymentRequestedAt IS NOT NULL ORDER BY paymentRequestedAt, id").all();
+
+  const markLinkSent = (id) => db.prepare("UPDATE gift_voucher_orders SET linkSentAt = ? WHERE id = ? AND state = 'pending'").run(iso(now()), Number(id));
+
+  /** Promo codes rule 9 — an order abandoned for good gives its held use back. */
+  const releasePromo = (ids) => ids.forEach(({ id }) => sdk.coreModule('promoCodes').release(`voucher:${id}`, 'abandoned'));
+
+  /** Rule 10 — the owner sets a request aside: the pending order goes, its promo use is given back. → true when something was deleted. */
+  function dismiss(id) {
+    const held = db.prepare("SELECT id FROM gift_voucher_orders WHERE id = ? AND state = 'pending' AND paymentRequestedAt IS NOT NULL AND promoCode IS NOT NULL").all(Number(id));
+    const gone = db.prepare("DELETE FROM gift_voucher_orders WHERE id = ? AND state = 'pending' AND paymentRequestedAt IS NOT NULL").run(Number(id)).changes > 0;
+    if (gone) releasePromo(held);
+    return gone;
+  }
+
+  /** Rules 9 and 18 — an order never paid goes after 7 days; one the buyer asked the owner to follow up, 30 days after that request. → the number deleted. */
   function purgeStalePending() {
-    const cutoff = new Date(now().getTime() - PENDING_KEPT_DAYS * 24 * 60 * 60 * 1000).toISOString();
-    // Promo codes rule 9 — an order abandoned for good gives its held use back.
-    const abandoned = db.prepare("SELECT id FROM gift_voucher_orders WHERE state = 'pending' AND createdAt < ? AND promoCode IS NOT NULL").all(cutoff);
-    const purged = db.prepare("DELETE FROM gift_voucher_orders WHERE state = 'pending' AND createdAt < ?").run(cutoff).changes;
-    abandoned.forEach(({ id }) => sdk.coreModule('promoCodes').release(`voucher:${id}`, 'abandoned'));
+    const cutoff = new Date(now().getTime() - PENDING_KEPT_DAYS * DAY_MS).toISOString();
+    const requestedCutoff = new Date(now().getTime() - REQUESTED_KEPT_DAYS * DAY_MS).toISOString();
+    const stale = "state = 'pending' AND ((paymentRequestedAt IS NULL AND createdAt < ?) OR paymentRequestedAt < ?)";
+    const abandoned = db.prepare(`SELECT id FROM gift_voucher_orders WHERE ${stale} AND promoCode IS NOT NULL`).all(cutoff, requestedCutoff);
+    const purged = db.prepare(`DELETE FROM gift_voucher_orders WHERE ${stale}`).run(cutoff, requestedCutoff).changes;
+    releasePromo(abandoned);
     // A one-shot campaign is bound to its voucher (rule 46): the one of an order that never came to be goes with it.
     db.prepare(`DELETE FROM gift_voucher_campaigns WHERE oneShot = 1 AND id NOT IN (SELECT campaignId FROM gift_voucher_orders WHERE campaignId IS NOT NULL)
       AND id NOT IN (SELECT campaignId FROM gift_vouchers WHERE campaignId IS NOT NULL)`).run();
@@ -77,7 +101,7 @@ function createOrdersModel(db, { now = () => new Date() } = {}) {
   }
 
   return {
-    create, find, findByToken, setLink, countSince, reprice, markIssued, tokenOf, purgeStalePending,
+    create, find, findByToken, setLink, countSince, reprice, markIssued, tokenOf, purgeStalePending, markRequested, listRequested, markLinkSent, dismiss,
   };
 }
 

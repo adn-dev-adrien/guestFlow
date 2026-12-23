@@ -36,6 +36,7 @@ const REFUSALS = Object.freeze({
   REASON_REQUIRED: [400, 'Un motif est demandé.'],
   VOUCHER_NOT_FOUND: [404, 'Bon introuvable.'],
   VOUCHER_CANCELLED: [409, 'Ce bon est annulé.'],
+  VOUCHER_ALREADY_PAID: [409, 'Ce bon est déjà payé.'],
   VOUCHER_ALREADY_REDEEMED: [409, 'Ce bon a déjà servi : il ne peut plus être annulé.'],
   HOLD_NOT_FOUND: [404, 'Réservation introuvable.'],
   HOLD_NOT_OPEN: [409, 'Cette réservation est déjà libérée.'],
@@ -78,7 +79,7 @@ function optionalText(value, max) {
 }
 
 function buildAdminController({
-  vouchers, movements, refunds, redemption, documents, offerService, campaigns, transaction, paymentMethods, userName = () => null, decrypt, receipt, sendTemplate, now = () => new Date(), terms = null, siteOrigin = () => '', uses = null, unused = null, lapseUses = () => {}, invoicing = null, invoiceMail = null, isConverted = () => false, quoteNumberOf = () => null,
+  orders, vouchers, movements, refunds, redemption, documents, offerService, campaigns, transaction, paymentMethods, userName = () => null, decrypt, receipt, sendTemplate, now = () => new Date(), terms = null, siteOrigin = () => '', uses = null, unused = null, lapseUses = () => {}, invoicing = null, invoiceMail = null, isConverted = () => false, quoteNumberOf = () => null,
 }) {
   const today = () => rules.parisDate(now());
   const actorOf = (req) => `user:${req.user && req.user.id ? req.user.id : 'unknown'}`;
@@ -593,8 +594,44 @@ function buildAdminController({
     }
   }
 
+  /** Payment-failure-fallback rule 10 — the buyers who asked for a payment link, oldest first, as the section of the « Bons cadeaux » page reads them. */
+  const requests = guarded((req, res) => res.json({
+    data: orders.listRequested().map((o) => ({
+      id: o.id,
+      requestedAt: o.paymentRequestedAt,
+      buyer: String(o.senderName || '').trim(),
+      recipient: `${o.recipientFirstName || ''} ${o.recipientLastName || ''}`.trim(),
+      email: o.email,
+      contentLabel: rules.contentsOf(o).title || 'Bon cadeau',
+      amountCents: o.amountCents - (Number(o.discountCents) || 0),
+      linkSentAt: o.linkSentAt || null,
+    })),
+  }));
+
+  /** Rule 10 — the payment link of a request, minted now and mailed to the buyer with `voucher_payment_link`; sent again on a second click. */
+  const sendRequestLink = guarded(async (req, res) => {
+    const id = idOf(req);
+    const order = id ? orders.find(id) : null;
+    if (!order || !order.paymentRequestedAt) throw new Refusal('VOUCHER_NOT_FOUND');
+    const started = await offerService.startPayment(order.id);
+    if (!started.ok) return answerSale(res, started);
+    if (started.free) throw new Refusal('VOUCHER_ALREADY_PAID');
+    await sendLink({
+      orderId: order.id, email: order.email, language: started.language, url: started.url, label: started.label, termsUrl: termsUrlOfActivity(started.activity), clientLabel: started.clientLabel,
+    });
+    orders.markLinkSent(order.id);
+    return res.json({ data: { linkSentAt: orders.find(order.id).linkSentAt } });
+  });
+
+  /** Rule 10 — « Écarter »: the pending request is deleted (a held promo-code use goes back); refused once the voucher is paid. */
+  const dismissRequest = guarded((req, res) => {
+    const id = idOf(req);
+    if (!id || !orders.dismiss(id)) throw new Refusal('VOUCHER_NOT_FOUND');
+    return res.status(204).end();
+  });
+
   return {
-    list, read, create, extend, cancel, releaseHold, remove, settleRefund, adjust, reveal, resend, pdf, printLayout, printPdf, resendReceipt, resendPaymentLink,
+    requests, sendRequestLink, dismissRequest, list, read, create, extend, cancel, releaseHold, remove, settleRefund, adjust, reveal, resend, pdf, printLayout, printPdf, resendReceipt, resendPaymentLink,
     issueInvoice, attachInvoice, invoicePdf, invoiceAppUrl, previewInvoiceMail, sendInvoiceMail,
   };
 }

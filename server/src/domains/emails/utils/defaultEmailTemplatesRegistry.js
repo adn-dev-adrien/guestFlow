@@ -949,6 +949,56 @@ const VOUCHER_PAYMENT_LINK_BODY_EN = [
   'Kind regards.',
 ].join('\n');
 
+// specs/site/payment-failure-fallback.md rules 8, 14 — what a buyer reads once their request is taken in after a payment that did not go through: nothing was paid, the owner comes back within 24 h.
+const VOUCHER_PAYMENT_REQUEST_BODY = [
+  'Bonjour,',
+  '',
+  'Votre demande est bien prise en compte : {{voucherLabel}}. Aucun paiement n’a été pris.',
+  '',
+  'Nous revenons vers vous sous 24 h par e-mail avec un lien pour régler votre bon.',
+  '',
+  'Une question ? Répondez simplement à ce mail{{#if hasCompanyPhone}}, ou appelez-nous au {{companyPhone}}{{/if}}.',
+  '',
+  'Belle journée.',
+  '{{senderName}}',
+].join('\n');
+const VOUCHER_PAYMENT_REQUEST_BODY_EN = [
+  'Hello,',
+  '',
+  'Your request has been received: {{voucherLabel}}. No payment was taken.',
+  '',
+  'We will get back to you by email within 24 hours with a link to pay for your voucher.',
+  '',
+  'A question? Simply reply to this email{{#if hasCompanyPhone}}, or call us at {{companyPhone}}{{/if}}.',
+  '',
+  'Kind regards,',
+  '{{senderName}}',
+].join('\n');
+const SESSION_PAYMENT_REQUEST_BODY = [
+  'Bonjour,',
+  '',
+  'Votre demande est bien prise en compte : {{resourceNameLower}} le {{sessionDayLabel}}, de {{sessionStartLabel}} à {{sessionEndLabel}}{{#if hasSessionPeople}}, pour {{sessionPeople}}{{/if}}.',
+  '',
+  'Le créneau n’est pas bloqué : nous revenons vers vous sous 24 h par e-mail pour le confirmer et le régler. Aucun paiement n’a été pris.',
+  '',
+  'Une question ? Répondez simplement à ce mail{{#if hasCompanyPhone}}, ou appelez-nous au {{companyPhone}}{{/if}}.',
+  '',
+  'À très bientôt,',
+  '{{senderName}}',
+].join('\n');
+const SESSION_PAYMENT_REQUEST_BODY_EN = [
+  'Hello,',
+  '',
+  'Your request has been received: {{resourceNameLower}} on {{sessionDayLabel}}, from {{sessionStartLabel}} to {{sessionEndLabel}}{{#if hasSessionPeople}}, for {{sessionPeople}}{{/if}}.',
+  '',
+  'The slot is not held: we will get back to you by email within 24 hours to confirm it and take the payment. No payment was taken.',
+  '',
+  'A question? Simply reply to this email{{#if hasCompanyPhone}}, or call us at {{companyPhone}}{{/if}}.',
+  '',
+  'See you soon,',
+  '{{senderName}}',
+].join('\n');
+
 const DEFAULT_TEMPLATES = Object.freeze([
   // Guest email sequence (specs/emails/guest-email-sequence.md §3.1). Scheduled by
   // utils/guestEmailSequenceRunner and sent through the ledger. They ship « manual »: each one
@@ -1215,6 +1265,30 @@ const DEFAULT_TEMPLATES = Object.freeze([
     enabled:   true,
   }),
   Object.freeze({
+    stableKey: 'voucher_payment_request',
+    name:      'Demande de règlement du bon',
+    subject:   'Votre demande de bon cadeau est prise en compte',
+    body:      VOUCHER_PAYMENT_REQUEST_BODY,
+    subjectEn: 'Your gift voucher request has been received',
+    bodyEn:    VOUCHER_PAYMENT_REQUEST_BODY_EN,
+    anchor:    'outsideStay',
+    dayOffset: 0,             // sentinel — sent when a buyer whose payment failed leaves a request
+    sendMode:  'auto',        // the answer to the customer's own action, asks for nothing: a named exception, like the receipt
+    enabled:   true,
+  }),
+  Object.freeze({
+    stableKey: 'session_payment_request',
+    name:      'Demande de séance',
+    subject:   'Votre demande de {{resourceNameLower}} est prise en compte',
+    body:      SESSION_PAYMENT_REQUEST_BODY,
+    subjectEn: 'Your {{resourceNameLower}} request has been received',
+    bodyEn:    SESSION_PAYMENT_REQUEST_BODY_EN,
+    anchor:    'outsideStay',
+    dayOffset: 0,             // sentinel — sent when a visitor whose payment failed leaves a request
+    sendMode:  'auto',        // same named exception
+    enabled:   true,
+  }),
+  Object.freeze({
     stableKey: 'outside_invoice',
     name:      'Facture',
     subject:   'Votre facture {{invoiceNumber}}',
@@ -1297,7 +1371,7 @@ const DEFAULT_TEMPLATES = Object.freeze([
 // Templates sent programmatically (on a payment event) or by an explicit host action — NOT by the
 // date-driven manual queue (emailLogModel.listPending) nor the `auto` cron. Single source of truth so
 // the model's exclusion and the senders stay in sync.
-const EVENT_TRIGGERED_STABLE_KEYS = Object.freeze(['reservation_confirmation', 'deposit_request', 'balance_request', 'full_request', 'complement_request', 'installment_request', 'installment_upcoming', 'installment_overdue', 'cancellation_notice', 'dates_unavailable_notice', 'visit_payment_request', 'guest_app_link', 'balance_received', 'site_quote', 'session_booking_confirmation', 'voucher_use_confirmation', 'session_cancellation_notice', 'voucher_receipt', 'voucher_payment_link', 'outside_invoice', 'stay_invoice']);
+const EVENT_TRIGGERED_STABLE_KEYS = Object.freeze(['reservation_confirmation', 'deposit_request', 'balance_request', 'full_request', 'complement_request', 'installment_request', 'installment_upcoming', 'installment_overdue', 'cancellation_notice', 'dates_unavailable_notice', 'visit_payment_request', 'guest_app_link', 'balance_received', 'site_quote', 'session_booking_confirmation', 'voucher_use_confirmation', 'session_cancellation_notice', 'voucher_receipt', 'voucher_payment_link', 'voucher_payment_request', 'session_payment_request', 'outside_invoice', 'stay_invoice']);
 
 // Every template that asks a guest for money (specs/payments/payment-schedule-and-cancellation.md §1 amendment,
 // rule 44). None of them may ever carry `sendMode: 'auto'`: a dunning email is a commercial act the
@@ -1317,7 +1391,7 @@ const PLUGIN_OF_TEMPLATE = Object.freeze({
   guest_app_link: Object.freeze(['guest-app', 'hourly-resources']),
   deposit_request: 'online-payment', balance_request: 'online-payment', full_request: 'online-payment', complement_request: 'online-payment', installment_request: 'online-payment', installment_upcoming: 'online-payment', installment_overdue: 'online-payment', visit_payment_request: 'online-payment',
   session_cancellation_notice: Object.freeze(['hourly-resources', 'gift-vouchers']),
-  session_booking_confirmation: 'hourly-resources', voucher_use_confirmation: 'gift-vouchers', voucher_receipt: 'gift-vouchers', voucher_payment_link: 'gift-vouchers',
+  session_booking_confirmation: 'hourly-resources', voucher_use_confirmation: 'gift-vouchers', voucher_receipt: 'gift-vouchers', voucher_payment_link: 'gift-vouchers', voucher_payment_request: 'gift-vouchers', session_payment_request: 'hourly-resources',
 });
 
 /** The plugins that send a template, `[]` for a core one. */

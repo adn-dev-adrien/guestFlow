@@ -292,6 +292,14 @@ function buildPublicOrdersController({
     return respond.ok(res, { paymentUrl: started.url });
   });
 
+  /** Payment-failure-fallback rules 7-8 — « Envoyer ma demande »: the order is marked requested (idempotent) and the owner told; refused once the order is paid. */
+  const request = guarded(async (req, res) => {
+    const order = orderOf(req, isObject(req.body) ? req.body.token : null);
+    const answered = await offerService.requestPayment(order.id);
+    if (!answered.ok) throw new Refusal(answered.code, answered.message);
+    return respond.ok(res, { requested: true });
+  });
+
   /** Rule 66 — the back of an issued voucher, with its real QR code; nothing when the company has no website to link to. */
   async function backOf(voucher, plain) {
     const back = await cardBack.voucher({ ...voucher, code: plain }, plain);
@@ -376,7 +384,7 @@ function buildPublicOrdersController({
   });
 
   return {
-    read, price, link, visual, logo, create, pay, status, front, pdf,
+    read, price, link, visual, logo, create, pay, request, status, front, pdf,
   };
 }
 

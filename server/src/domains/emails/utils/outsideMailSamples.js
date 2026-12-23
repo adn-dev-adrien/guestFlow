@@ -103,6 +103,10 @@ function sampleFacts(stableKey, lang = 'fr', { today = todayIso() } = {}) {
           hasVoucherParties: true, hasVoucherMessage: true, hasVoucherLink: true, hasVoucherRecap: true,
         },
       };
+    case 'voucher_payment_request':
+      return { vars: { voucherLabel: voucherTitle }, flags: {} };
+    case 'session_payment_request':
+      return { vars: session, flags: sessionFlags };
     case 'voucher_payment_link':
       return {
         vars: { voucherLabel: voucherTitle, paymentLink: 'https://paiement.exemple.fr/lien', termsLink: 'https://exemple.fr/conditions-generales' },

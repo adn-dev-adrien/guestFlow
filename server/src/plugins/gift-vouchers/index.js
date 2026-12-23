@@ -139,7 +139,7 @@ function buildGiftVouchersApi({
   });
   const checkLimits = createCheckLimits({ checks, now, onTrip: onCheckLimitsTrip });
   const offerService = createOfferService({
-    campaigns, orders, issuance, catalogue, engine, quoteStay: quote, payments, transaction, visuals, vouchers, now, resources,
+    campaigns, orders, issuance, catalogue, engine, quoteStay: quote, payments, transaction, visuals, vouchers, now, resources, notify, sendTemplate,
   });
   const documents = createDocuments({
     visuals, campaigns, filesDir, company, linkBase, decrypt,
@@ -184,7 +184,7 @@ function buildGiftVouchersApi({
     useService, proof, respond, siteOrigin,
   });
   const admin = buildAdminController({
-    vouchers, movements, refunds, redemption, documents, offerService, campaigns, transaction, paymentMethods, userName, decrypt, receipt, sendTemplate, now, terms, siteOrigin, uses, unused, lapseUses: (id) => useService.lapseVoucher(id), invoicing, invoiceMail, isConverted, quoteNumberOf: (id) => (stayOf(id) || {}).devisNumber || null,
+    orders, vouchers, movements, refunds, redemption, documents, offerService, campaigns, transaction, paymentMethods, userName, decrypt, receipt, sendTemplate, now, terms, siteOrigin, uses, unused, lapseUses: (id) => useService.lapseVoucher(id), invoicing, invoiceMail, isConverted, quoteNumberOf: (id) => (stayOf(id) || {}).devisNumber || null,
   });
   const campaignsAdmin = buildCampaignsController({
     campaigns, catalogue, offerService, visuals, documents, recipe, linkBase, paymentMethods,

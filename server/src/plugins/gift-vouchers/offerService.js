@@ -24,6 +24,7 @@ const { createIdeas } = require('./ideas');
 const { readBilling } = sdk.coreModule('billingAddress');
 const { createExtrasPricing } = require('./extrasPricing');
 const { OFFERED_NOTE } = require('./issuance');
+const { paymentRequestNotice } = require('./voucherNotices');
 
 const { EXTRA_PERSON_LABEL } = rules;
 const promoCodes = sdk.coreModule('promoCodes');
@@ -59,7 +60,7 @@ function durationText(minutes) {
 }
 
 function createOfferService({
-  campaigns, orders, issuance, catalogue, engine, quoteStay, payments, transaction, visuals = null, vouchers = null, now = () => new Date(), resources = () => null,
+  campaigns, orders, issuance, catalogue, engine, quoteStay, payments, transaction, visuals = null, vouchers = null, now = () => new Date(), resources = () => null, notify = () => {}, sendTemplate = null,
 }) {
   const ideasByCampaign = new Map();
   const extrasPricing = createExtrasPricing({ engine, catalogue });
@@ -701,6 +702,40 @@ function createOfferService({
     };
   }
 
+  /** The voucher of an order as the buyer and the owner read it: its contents and what is due. */
+  function requestLabelOf(order) {
+    const held = rules.contentsOf(order);
+    const euros = rules.formatEuros(order.amountCents - (Number(order.discountCents) || 0));
+    return held.kind === 'resource' ? `${held.title} · ${euros}` : `Bon cadeau de ${euros}`;
+  }
+
+  /**
+   * Payment-failure-fallback rules 7-8 — the buyer whose payment failed asks the owner to follow up: the pending order is marked once (a second call changes nothing and mails nothing),
+   * the owner is told, the buyer gets a short confirmation. A mail that fails never undoes the request.
+   */
+  async function requestPayment(orderId) {
+    const order = orders.find(orderId);
+    if (!order) return refuse('VOUCHER_ORDER_NOT_FOUND', 'Bon introuvable.');
+    if (order.state === 'issued') return refuse('VOUCHER_ALREADY_ISSUED', 'Ce bon est déjà payé.');
+    if (!orders.markRequested(order.id)) return { ok: true, requested: true };
+    const label = requestLabelOf(order);
+    notify(paymentRequestNotice({ order, label }));
+    if (sendTemplate && order.email) {
+      await sendTemplate({
+        stableKey: 'voucher_payment_request',
+        to: order.email,
+        lang: order.language === 'en' ? 'en' : 'fr',
+        vars: { voucherLabel: label },
+        flags: {},
+        key: `gift-voucher-request:${order.id}`,
+        record: {
+          kind: 'voucher-request', label: 'Demande de règlement du bon', mailKey: `gift-voucher-request:${order.id}`, automatic: true, clientLabel: String(order.senderName || '').trim(), placeLabel: 'Commande de bon',
+        },
+      }).catch(() => {});
+    }
+    return { ok: true, requested: true };
+  }
+
   /**
    * Rule 41 — « Payé » and « Offert »: the order and its voucher in one transaction. « Offert » records no sale and no VAT: its amount is the value of the contents, its
    * ledger reads « Offert par l'établissement » with the operator's name, and the books skip it.
@@ -724,7 +759,7 @@ function createOfferService({
   }
 
   return {
-    offer, baseContents, price, campaignStatus, activityOf, createOrder, repriceOrder, startPayment, issueDirect, partiesOf, invalidateIdeas, durationText,
+    offer, baseContents, price, campaignStatus, activityOf, createOrder, repriceOrder, startPayment, requestPayment, issueDirect, partiesOf, invalidateIdeas, durationText,
   };
 }
 
