@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/payment-failure-fallback` |
 | **Created** | 2026-12-23 |
 | **Author** | Adrien |

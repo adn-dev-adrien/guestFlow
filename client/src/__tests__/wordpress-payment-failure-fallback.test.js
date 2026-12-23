@@ -69,6 +69,7 @@ test('rule 4 — the kept form is erased once the payment is confirmed', async (
   bookingContainer({ payOnline: true });
   loadBlock('blocks/booking/view.js', {
     routes: catalogueRoutes((method, p) => (p === '/booking-requests/22299/status'
+    // date-literal-ok: a fixed stay in the fake answer, compared with nothing
       ? { status: 200, body: { data: { status: 'confirmed', propertyName: 'La Granja', startDate: '2027-05-10', endDate: '2027-05-14', totalStayPrice: 455.36 } } } : null)),
   });
   await vi.advanceTimersByTimeAsync(0);
