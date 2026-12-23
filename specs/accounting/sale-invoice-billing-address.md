@@ -168,8 +168,8 @@ on desktop and on mobile, the refusals under the fields, and the resulting invoi
 
 ### Server unit tests
 
-Seven files, one per owner (26 tests): `server/src/tests/sale-invoice-billing-address.unit.test.js` (4: placeholder client, `settleWithin`, the template stays `manual` and locked, « Envoyer par mail » recorded), `server/src/plugins/online-payment/tests/sale-invoice-billing-address.unit.test.js` (1: address refusal),
-`server/src/tests/invoice-wait-for-pdf.unit.test.js` (4: `waitForFile`), `server/src/plugins/gift-vouchers/tests/invoice-wait-for-pdf.unit.test.js` (2), `server/src/plugins/hourly-resources/tests/invoice-wait-for-pdf.unit.test.js` (2),
+Seven files, one per owner (27 tests): `server/src/tests/sale-invoice-billing-address.unit.test.js` (4: placeholder client, `settleWithin`, the template stays `manual` and locked, « Envoyer par mail » recorded), `server/src/plugins/online-payment/tests/sale-invoice-billing-address.unit.test.js` (1: address refusal),
+`server/src/tests/invoice-wait-for-pdf.unit.test.js` (4: `waitForFile`), `server/src/plugins/gift-vouchers/tests/invoice-wait-for-pdf.unit.test.js` (3), `server/src/plugins/hourly-resources/tests/invoice-wait-for-pdf.unit.test.js` (2),
 `server/src/plugins/gift-vouchers/tests/sale-invoice-billing-address.unit.test.js` (9), `server/src/plugins/hourly-resources/tests/sale-invoice-billing-address.unit.test.js` (4). Client: `client/src/components/__tests__/InvoiceAttachmentBlock.notice.test.jsx` (2). They cover:
 
 - between them:
@@ -184,7 +184,7 @@ Seven files, one per owner (26 tests): `server/src/tests/sale-invoice-billing-ad
     30 s;
   - a PDF Qonto renders after the invoice's creation is waited for (asked again every 10 s) and joined; a PDF
     still missing at 30 s lets the mail leave without it, the reason logged (`server/src/plugins/gift-vouchers/tests/invoice-wait-for-pdf.unit.test.js`,
-    `server/src/plugins/hourly-resources/tests/invoice-wait-for-pdf.unit.test.js`);
+    `server/src/plugins/hourly-resources/tests/invoice-wait-for-pdf.unit.test.js`); with no invoicing plugin no invoice is due: no wait, nothing logged;
   - an invoice issued later sends no mail, and the sale shows it as not sent;
   - a voucher mail or a bath confirmation resent to another address carries no invoice.
 - Existing tests that assert `needs-address` are rewritten, not kept (server: the invoice, session-invoice, booking-invoice, visit-invoice and issuer suites; client: `GiftVoucherDetail.invoice`, `BookingInvoiceBlock.online-sale-invoices`, `ResourceArrivalDialog`).

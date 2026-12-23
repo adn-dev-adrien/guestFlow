@@ -72,6 +72,7 @@ function waitForFile(issuing, read, ms, everyMs = 10 * 1000) {
       try {
         return await read(); // eslint-disable-line no-await-in-loop
       } catch (error) { /* not ready yet: asked again */ }
+      if (over) break;
       await wait(everyMs); // eslint-disable-line no-await-in-loop
     }
     return null;

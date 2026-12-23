@@ -68,3 +68,38 @@ test('rule 12 — a PDF that never comes: the mail leaves at the end of the wait
     assert.match(line, /mailed without its invoice: ISSUER_PDF_PENDING/);
   }, { pdfs: [null] });
 });
+
+test('rule 12 — with no invoicing plugin no invoice is due: the voucher mail leaves at once, nothing logged', async () => {
+  const mails = [];
+  const logged = [];
+  const fixture = fx.buildApi(undefined, {
+    deps: {
+      invoiceWaitMs: 5000,
+      invoiceEveryMs: 1000,
+      onlineSaleAvailable: () => true,
+      terms: termsStub({ lodging: 4 }),
+      siteOrigin: () => 'https://site.example.test',
+      sendTemplate: async (m) => { mails.push(m); return { messageId: 'm', sent: true }; },
+    },
+  });
+  const server = await fx.start(fixture);
+  const original = console.warn;
+  console.warn = (...args) => { logged.push(args.join(' ')); };
+  try {
+    const res = await server.call('POST', '/public/v1/gift-vouchers/orders', {
+      amountCents: 15000, recipientFirstName: 'Marie', recipientLastName: 'Durand', senderName: 'Paul', email: 'paul@example.test', termsVersionId: 4, language: 'fr', billing: BILLING, ...fx.solvedProof({ ip: IP }),
+    }, { 'x-test-ip': IP });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    const started = Date.now();
+    fixture.api.orderPaid({ ref: String(res.body.data.orderId), linkId: 42, amountCents: 15000 });
+    await fixture.api.receipt.idle();
+    assert.ok(Date.now() - started < 1000, 'no wait without an invoicing plugin');
+    const receipts = mails.filter((m) => m.stableKey === 'voucher_receipt');
+    assert.equal(receipts.length, 1);
+    assert.equal(receipts[0].attachments.length, 1);
+    assert.equal(logged.filter((l) => l.includes('without its invoice')).length, 0);
+  } finally {
+    console.warn = original;
+    await server.close();
+  }
+});

@@ -212,6 +212,8 @@ function createVoucherInvoicing({
   async function invoiceFile(id) {
     const v = vouchers.find(id);
     if (!v || v.invoiceState === 'cancelled') return null;
+    // Like issueAtSale: with no invoicing plugin, no invoice is due (nothing to wait for, nothing to log).
+    if (!v.qontoInvoiceId && !issuers()) return null;
     if (!v.qontoInvoiceId || v.invoiceState !== 'issued') {
       if (refusalOf(v)) return null;
       throw new Error(`invoice not issued${v.invoiceError ? ` (${v.invoiceError})` : ''}`);
