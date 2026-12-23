@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chauffe minimale, allumage conseillé — résumé</title>
+<style>
+  :root { --fir:#2F5D46; --paper:#F8F5EF; --ink:#27251F; --muted:#6E6A5E; --err:#A8433A; --line:#C9C3B5; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 28px 0 8px; }
+  p, li { color: var(--ink); } .muted { color: var(--muted); font-size: 13px; }
+  .card { background:#fff; border-radius:12px; padding:16px; box-shadow:0 1px 2px rgba(0,0,0,.06); }
+  .row { display:flex; gap:16px; } @media (max-width:600px){ .row { flex-direction:column; } }
+  .field { flex:1; min-width:0; }
+  .field-label { font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .pair { display:flex; gap:8px; }
+  .box { position:relative; flex:1; }
+  .box input { width:100%; height:40px; border:1px solid var(--line); border-radius:8px; padding:0 40px 0 12px; font-size:16px; background:#fff; color:var(--ink); }
+  .box input:focus { outline:none; border:2px solid var(--fir); padding-left:11px; }
+  .box .unit { position:absolute; right:12px; top:10px; color:var(--muted); font-size:14px; pointer-events:none; }
+  .field.error input { border-color: var(--err); }
+  .helper { font-size:12px; color:var(--muted); margin-top:4px; min-height:18px; }
+  .field.error .helper { color: var(--err); }
+  .effect { margin-top:16px; padding:10px 12px; border-radius:8px; background:#EEF3EF; font-size:14px; }
+  .bar { display:flex; justify-content:flex-end; margin-top:16px; }
+  button { font:inherit; border-radius:8px; padding:8px 16px; cursor:pointer; min-height:44px; }
+  .primary { background:var(--fir); color:#fff; border:0; } .primary:disabled { background:#B9C4BD; cursor:not-allowed; }
+  .opt { display:block; padding:8px 10px; border:1px solid var(--line); border-radius:8px; margin:6px 0; background:#fff; cursor:pointer; }
+  .opt input { margin-right:8px; }
+  textarea { width:100%; height:90px; font:13px ui-monospace, monospace; border:1px solid var(--line); border-radius:8px; padding:8px; }
+  @media (prefers-reduced-motion: no-preference) { .box input { transition:border-color .15s; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Chauffe minimale et allumage conseillé, en heures + minutes</h1>
+  <p class="muted">Réglages → Ressources → une ressource vendue à l'heure (ex. Bain nordique)</p>
+
+  <h2>Constat</h2>
+  <p>Une seule « Montée en chauffe » (300 min en prod) fixe à la fois <strong>quand on peut réserver</strong> et <strong>quand part le rappel « Allumer »</strong>. Pour être tranquille il faut 8 h, mais en chargeant en bois 5 h suffisent : passer à 8 h fermerait la réservation de dernière minute (et un voyageur arrivé à 16 h n'aurait plus de bain avant minuit) ; rester à 5 h envoie le rappel trop tard. Les durées se saisissent en minutes, sans plafond.</p>
+
+  <h2>Proposition — à manipuler</h2>
+  <div class="card">
+    <div class="row">
+      <div class="field" id="f-heat">
+        <div class="field-label">Montée en chauffe</div>
+        <div class="pair">
+          <div class="box"><input inputmode="numeric" aria-label="Montée en chauffe, heures" data-part="h" value="5"><span class="unit">h</span></div>
+          <div class="box"><input inputmode="numeric" aria-label="Montée en chauffe, minutes" data-part="m" value="0"><span class="unit">min</span></div>
+        </div>
+        <div class="helper"></div>
+      </div>
+      <div class="field" id="f-lead">
+        <div class="field-label">Allumage conseillé</div>
+        <div class="pair">
+          <div class="box"><input inputmode="numeric" aria-label="Allumage conseillé, heures" data-part="h" value="8"><span class="unit">h</span></div>
+          <div class="box"><input inputmode="numeric" aria-label="Allumage conseillé, minutes" data-part="m" value="0"><span class="unit">min</span></div>
+        </div>
+        <div class="helper"></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div class="field" id="f-keep">
+        <div class="field-label">Reste chaude</div>
+        <div class="pair">
+          <div class="box"><input inputmode="numeric" aria-label="Reste chaude, heures" data-part="h" value="1"><span class="unit">h</span></div>
+          <div class="box"><input inputmode="numeric" aria-label="Reste chaude, minutes" data-part="m" value="30"><span class="unit">min</span></div>
+        </div>
+        <div class="helper"></div>
+      </div>
+      <div class="field" aria-hidden="true"></div>
+    </div>
+    <div class="effect" id="effect"></div>
+    <div class="bar"><button class="primary" id="save">Enregistrer</button></div>
+  </div>
+  <p class="muted">Essaie 25 h, 75 min, un allumage conseillé plus court que la chauffe, ou une lettre : le champ passe en rouge, dit pourquoi, et l'enregistrement est bloqué. Un champ vidé compte pour 0.</p>
+
+  <h2>Règles</h2>
+  <ul>
+    <li><strong>Montée en chauffe</strong> = le minimum (5 h) : il décide seul des créneaux réservables à froid (client, voyageur, équipe) et du verrou « bain déjà en chauffe ».</li>
+    <li><strong>Allumage conseillé</strong> (nouveau, 8 h) : fixe l'heure du rappel « Allumer » et de la carte d'allumage du planning. Au moins égal à la chauffe ; vide = même valeur que la chauffe (rien ne change pour une ressource non réglée).</li>
+    <li>Réservation prise après l'heure conseillée : le rappel part <strong>tout de suite</strong>, y compris quand cette heure tombait la veille (aujourd'hui ce cas-là n'envoie rien).</li>
+    <li>Heures : entier de 0 à 24. Minutes : entier de 0 à 59. Total au plus 24 h 00.</li>
+    <li>Stockage en minutes : une colonne ajoutée (vide pour l'existant), l'existant s'affiche converti (300 → 5 h 00, 90 → 1 h 30).</li>
+    <li>Le serveur refuse lui aussi une durée hors de 0–1 440 min ou non entière (400, message en français).</li>
+    <li>Un composant réutilisable <code>DurationField</code> (heures + minutes) dans la bibliothèque, exposé aux plugins.</li>
+    <li>Mobile : les deux durées s'empilent ; heures et minutes restent côte à côte.</li>
+  </ul>
+
+  <h2>Ce qu'on ne fait pas</h2>
+  <ul><li>Les autres durées du formulaire (remise en état, prévenance) gardent leur format.</li><li>Aucun changement du calcul des créneaux ; « Prévenance client » reste tel quel.</li></ul>
+
+  <h2>Risque</h2>
+  <p>Faible. Le rappel part plus tôt (8 h avant) dès que tu règles le nouveau champ ; tant qu'il est vide, tout se comporte comme aujourd'hui. Valeurs en prod (300 et 90) dans les bornes.</p>
+
+  <h2>Arbitrage</h2>
+  <div class="card" id="q">
+    <strong>Saisie hors bornes : que fait le champ ?</strong>
+    <label class="opt"><input type="radio" name="q1" value="Champ en rouge + enregistrement bloqué" checked>Champ en rouge avec le motif, enregistrement bloqué (recommandé)</label>
+    <label class="opt"><input type="radio" name="q1" value="Valeur ramenée à la borne">La valeur est ramenée à la borne la plus proche (25 h → 24 h) sans message</label>
+    <p class="muted">Résumé à coller dans le dialogue :</p>
+    <textarea id="summary" readonly></textarea>
+    <div class="bar"><button class="primary" id="copy">Copier</button></div>
+  </div>
+</main>
+<script>
+  const fmt = (n) => `${Math.floor(n / 60)} h ${String(n % 60).padStart(2, '0')}`;
+  const clockMinus = (hhmm, min) => { const [h, m] = hhmm.split(':').map(Number); let t = h * 60 + m - min; const prev = t < 0; t = ((t % 1440) + 1440) % 1440; return `${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}${prev ? ' la veille' : ''}`; };
+  const clampMode = () => document.querySelector('input[name=q1]:checked').value.startsWith('Valeur');
+  function read(field) {
+    const [hEl, mEl] = field.querySelectorAll('input');
+    const parse = (v) => v.trim() === '' ? 0 : (/^\d+$/.test(v.trim()) ? Number(v) : NaN);
+    let h = parse(hEl.value), m = parse(mEl.value);
+    if (clampMode()) {
+      h = Number.isNaN(h) ? 0 : Math.min(24, h); m = Number.isNaN(m) ? 0 : Math.min(59, m); if (h === 24) m = 0;
+      return { minutes: h * 60 + m, error: null, fix: [h, m] };
+    }
+    if (Number.isNaN(h) || Number.isNaN(m)) return { error: 'Nombre entier attendu' };
+    if (h > 24) return { error: '24 h au plus' };
+    if (m > 59) return { error: 'Minutes : 0 à 59' };
+    if (h === 24 && m > 0) return { error: '24 h 00 au plus' };
+    return { minutes: h * 60 + m, error: null };
+  }
+  const helpers = { 'f-heat': 'Minimum pour réserver à froid', 'f-lead': 'Heure du rappel « Allumer »', 'f-keep': 'Utilisable sans réchauffer après un passage' };
+  function render(e) {
+    const res = {};
+    ['f-heat', 'f-lead', 'f-keep'].forEach((id) => {
+      const field = document.getElementById(id); const r = read(field);
+      if (r.fix && e && e.type === 'change') { const [hEl, mEl] = field.querySelectorAll('input'); hEl.value = r.fix[0]; mEl.value = r.fix[1]; }
+      field.classList.toggle('error', !!r.error);
+      field.querySelector('.helper').textContent = r.error || `${helpers[id]} · ${fmt(r.minutes)} (${r.minutes} min)`;
+      res[id] = r;
+    });
+    if (!res['f-heat'].error && !res['f-lead'].error && res['f-lead'].minutes < res['f-heat'].minutes) {
+      res['f-lead'].error = 'Au moins la montée en chauffe';
+      const f = document.getElementById('f-lead'); f.classList.add('error'); f.querySelector('.helper').textContent = res['f-lead'].error;
+    }
+    const ok = !res['f-heat'].error && !res['f-lead'].error && !res['f-keep'].error;
+    document.getElementById('save').disabled = !ok;
+    document.getElementById('effect').textContent = ok
+      ? (res['f-heat'].minutes ? `Séance à 17:00 → rappel « Allumer » à ${clockMinus('17:00', res['f-lead'].minutes)} ; un client peut la réserver jusqu’à ${clockMinus('17:00', res['f-heat'].minutes)} (après ${clockMinus('17:00', res['f-lead'].minutes)}, le rappel part dès la réservation). Une séance qui suit de moins de ${fmt(res['f-keep'].minutes)} n'a rien à rallumer.` : 'Sans montée en chauffe : pas de rappel d’allumage.')
+      : 'Corrige le champ en rouge pour enregistrer.';
+    document.getElementById('summary').value = `Chauffe minimale + allumage conseillé, h+min — saisie hors bornes : ${document.querySelector('input[name=q1]:checked').value}`;
+  }
+  document.querySelectorAll('input').forEach((i) => { i.addEventListener('input', render); i.addEventListener('change', render); });
+  document.getElementById('save').addEventListener('click', () => { const b = document.getElementById('save'); b.textContent = 'Enregistré ✓'; setTimeout(() => { b.textContent = 'Enregistrer'; }, 1200); });
+  document.getElementById('copy').addEventListener('click', async () => { const t = document.getElementById('summary'); try { await navigator.clipboard.writeText(t.value); } catch { t.select(); document.execCommand('copy'); } document.getElementById('copy').textContent = 'Copié ✓'; });
+  render();
+</script>
+</body>
+</html>
