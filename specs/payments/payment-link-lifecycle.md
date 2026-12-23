@@ -385,7 +385,8 @@ Rules are numbered for identity; new ones are appended at the end, never inserte
     ago, and processes it if paid (`confirmed` / `conflict` as today). When the devis's latest link is
     lapsed and unpaid and none is open, `status` answers **`expired`** (new value, additive). The plugin
     (`blocks/booking/view.js` `renderStatus`) stops polling on `expired` and shows « Ce lien de paiement
-    a expiré. Refaire la réservation depuis la page du logement. » (FR / EN keys `paymentExpired`).
+    a expiré. Votre demande est toujours là : la renvoyer ou réessayer le paiement. » (FR / EN keys
+    `paymentExpired`) with « Reprendre ma réservation » (`specs/site/payment-failure-fallback.md` rule 15).
     An older plugin treats the unknown value as `pending` and ends on « paymentPending » after its 20
     tries: degraded, not broken — a **Y** change, not an X (§5.6 of CLAUDE.md).
     Readings recorded at implementation (2026-10-30): no lapse timestamp is stored; the moment a link

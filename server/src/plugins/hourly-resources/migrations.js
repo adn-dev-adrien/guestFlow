@@ -137,11 +137,6 @@ const MIGRATIONS = [
   { name: 'tables_v1', up: createAllTables },
   { name: 'resource_bookings_counter_floor_v7', up: keepBookingIdsCited },
   {
-    // specs/site/payment-failure-fallback.md §5 — the day a visitor whose payment lapsed asked the owner to follow up.
-    name: 'resource_session_orders_requested_v1',
-    up: (db) => { if (!hasColumn(db, 'resource_session_orders', 'requestedAt')) db.exec('ALTER TABLE resource_session_orders ADD COLUMN requestedAt TEXT'); },
-  },
-  {
     // specs/tech/prune-run-migrations.md rule 10 — the other entries are folded into the tables above; a database older than the newest of them
     // (`resource_session_orders.billing`) is refused: the plugin stays off until GuestFlow v4.32.0 has been installed.
     name: 'release_floor_v4_32_0',
@@ -150,6 +145,11 @@ const MIGRATIONS = [
         throw new Error('hourly-resources : base antérieure à hourly-resources 1.44.0 (resource_session_orders.billing) — installer d\'abord GuestFlow v4.32.0');
       }
     },
+  },
+  {
+    // specs/site/payment-failure-fallback.md §5 — the day a visitor whose payment lapsed asked the owner to follow up.
+    name: 'resource_session_orders_requested_v1',
+    up: (db) => { if (!hasColumn(db, 'resource_session_orders', 'requestedAt')) db.exec('ALTER TABLE resource_session_orders ADD COLUMN requestedAt TEXT'); },
   },
 ];
 

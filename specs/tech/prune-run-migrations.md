@@ -189,7 +189,9 @@ the first migration). Tag = first `v4.*` tag containing the commit that introduc
     holds all earlier ones. Present → recorded, nothing else. Missing → it throws « <plugin> : base antérieure à
     <plugin> <version> (<colonne manquante>) — installer d'abord GuestFlow v4.32.0 ». The host rolls the transaction
     back and the plugin stays off with that message (`server/src/plugins/loader.js`, rule 4 of phase 1). The guard
-    reads only the plugin's own tables (`PRAGMA table_info`), no core table and no ledger.
+    reads only the plugin's own tables (`PRAGMA table_info`), no core table and no ledger. A migration added after the
+    floor comes after the guard (a database below the floor is refused before it runs); production then runs the guard
+    and those migrations only.
 11. **What a fresh install or a reinstall after an erasure holds does not change**: same schema (rule 21) and same rows
     — gift-vouchers' draft lodging campaign « sejour » at the defaults, the id counters raised above what the core still
     cites.

@@ -283,8 +283,10 @@ remaining the single source of truth for prices, availability, and validation.
 34. **The payment return page stops on an expired link** (2026-10-30, plugin 1.19.0,
     [payment-link-lifecycle.md](../payments/payment-link-lifecycle.md) rule 30). When the status answers `expired`
     (the link lapsed unpaid, none open), the block stops polling and reads « Ce lien de paiement a
-    expiré. Refaire la réservation depuis la page du logement. » (`paymentExpired`, English « This
-    payment link has expired. Please book again from the accommodation's page. »). Against a GuestFlow
+    expiré. Votre demande est toujours là : la renvoyer ou réessayer le paiement. » (`paymentExpired`,
+    English « This payment link has expired. Your request is still there: send it again or try the payment
+    again. ») with « Reprendre ma réservation », back to the kept form
+    ([payment-failure-fallback.md](payment-failure-fallback.md) rule 15). Against a GuestFlow
     that never answers `expired` nothing changes.
 35. **A name refused for its characters reads on its field** (Adrien's decision D13, 2026-11-05, GuestFlow plugin
     `website-booking` 1.8.10, [public-api.md](public-api.md) rule 23). The server alone judges the characters of a first or

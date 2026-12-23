@@ -89,12 +89,12 @@ export default function PaymentRequestsSection() {
             {r.linkSentAt ? <Typography variant="body2" color="success.main">{T.linkSent(formatDay(r.linkSentAt))}</Typography> : null}
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 1 }}>
               <Button
-                size="small" variant={r.linkSentAt ? 'text' : 'contained'} disabled={busyId === r.id} onClick={() => send(r)} sx={{ minHeight: 40, whiteSpace: 'nowrap' }}
+                size="small" variant={r.linkSentAt ? 'text' : 'contained'} disabled={busyId === r.id} onClick={() => send(r)} sx={{ whiteSpace: 'nowrap' }}
               >
                 {busyId === r.id ? T.sending : (r.linkSentAt ? T.resend : T.send)}
               </Button>
               {r.canDismiss ? (
-                <Button size="small" variant="text" color="inherit" disabled={busyId === r.id} onClick={() => dismiss(r)} sx={{ minHeight: 40 }}>{T.dismiss}</Button>
+                <Button size="small" variant="text" color="inherit" disabled={busyId === r.id} onClick={() => dismiss(r)}>{T.dismiss}</Button>
               ) : null}
             </Box>
           </Box>

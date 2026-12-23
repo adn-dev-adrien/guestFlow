@@ -217,14 +217,6 @@ function seedLodgingCampaign(db) {
 const MIGRATIONS = Object.freeze([
   { name: 'gift_vouchers_tables_v1', up: (db) => { db.exec(TABLES_SQL); seedLodgingCampaign(db); } },
   {
-    // specs/site/payment-failure-fallback.md §5 — a buyer whose payment failed leaves a request (rule 7); the owner's payment link is dated (rule 10).
-    name: 'gift_voucher_orders_payment_request_v1',
-    up: (db) => {
-      const have = db.prepare('PRAGMA table_info(gift_voucher_orders)').all().map((c) => c.name);
-      ['paymentRequestedAt', 'linkSentAt'].filter((c) => !have.includes(c)).forEach((c) => db.exec(`ALTER TABLE gift_voucher_orders ADD COLUMN ${c} TEXT`));
-    },
-  },
-  {
     // specs/tech/prune-run-migrations.md rule 10 — the later entries are folded into the tables above; a database older than the newest of them
     // (`gift_voucher_uses.billing`) is refused: the plugin stays off until GuestFlow v4.32.0 has been installed.
     name: 'release_floor_v4_32_0',
@@ -232,6 +224,14 @@ const MIGRATIONS = Object.freeze([
       if (!db.prepare('PRAGMA table_info(gift_voucher_uses)').all().some((c) => c.name === 'billing')) {
         throw new Error('gift-vouchers : base antérieure à gift-vouchers 1.29.0 (gift_voucher_uses.billing) — installer d\'abord GuestFlow v4.32.0');
       }
+    },
+  },
+  {
+    // specs/site/payment-failure-fallback.md §5 — a buyer whose payment failed leaves a request (rule 7); the owner's payment link is dated (rule 10).
+    name: 'gift_voucher_orders_payment_request_v1',
+    up: (db) => {
+      const have = db.prepare('PRAGMA table_info(gift_voucher_orders)').all().map((c) => c.name);
+      ['paymentRequestedAt', 'linkSentAt'].filter((c) => !have.includes(c)).forEach((c) => db.exec(`ALTER TABLE gift_voucher_orders ADD COLUMN ${c} TEXT`));
     },
   },
 ]);

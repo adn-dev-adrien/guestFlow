@@ -20,7 +20,7 @@ const SKIP = { skip: skipWithout(['hourly-resources', 'guest-app', 'gift-voucher
 const PLUGINS = [
   {
     id: 'hourly-resources', migrations: () => { const m = require('../plugins/hourly-resources/migrations'); return m.MIGRATIONS; },
-    kept: ['tables_v1', 'resource_bookings_counter_floor_v7'], newest: { table: 'resource_session_orders', column: 'billing' },
+    kept: ['tables_v1', 'resource_bookings_counter_floor_v7'], since: ['resource_session_orders_requested_v1'], newest: { table: 'resource_session_orders', column: 'billing' },
   },
   {
     id: 'guest-app', migrations: () => require('../plugins/guest-app/migrations').MIGRATIONS,
@@ -28,7 +28,7 @@ const PLUGINS = [
   },
   {
     id: 'gift-vouchers', migrations: () => require('../plugins/gift-vouchers/migrations').MIGRATIONS,
-    kept: ['gift_vouchers_tables_v1'], newest: { table: 'gift_voucher_uses', column: 'billing' },
+    kept: ['gift_vouchers_tables_v1'], since: ['gift_voucher_orders_payment_request_v1'], newest: { table: 'gift_voucher_uses', column: 'billing' },
   },
   {
     id: 'domain-privatization', migrations: () => require('../plugins/domain-privatization/migrations').MIGRATIONS,
@@ -119,10 +119,11 @@ for (const plugin of PLUGINS) {
     production.close();
   });
 
-  test(`${plugin.id}: the production database boots with ${GUARD} as the only migration to run (rule 10)`, SKIP, () => {
+  test(`${plugin.id}: the production database boots with ${GUARD}, then only the migrations added after the floor (rule 10)`, SKIP, () => {
     const production = productionDb();
     const ran = runPluginMigrations(production, plugin.id, plugin.migrations());
-    assert.equal(ran, 1);
+    // The guard runs first, then only the migrations added after the floor.
+    assert.equal(ran, 1 + (plugin.since || []).length);
     assert.ok(production.prepare('SELECT 1 FROM migrations WHERE name = ?').get(ledgerName(plugin.id, GUARD)));
     assert.equal(runPluginMigrations(production, plugin.id, plugin.migrations()), 0);
     production.close();
@@ -143,7 +144,9 @@ for (const plugin of PLUGINS) {
 
   test(`${plugin.id}: the migrations left are the kept ones and the guard, none a pruned name (rule 3)`, SKIP, () => {
     const names = plugin.migrations().map((m) => m.name);
-    assert.deepEqual(names, [...plugin.kept, GUARD]);
+    // A migration added after the floor comes after the guard: a database below the floor is refused before it runs.
+    assert.deepEqual(names, [...plugin.kept, GUARD, ...(plugin.since || [])]);
+    assert.ok((plugin.since || []).every((name) => !PRODUCTION.migrations.includes(ledgerName(plugin.id, name))), 'a name added after the floor is new to production');
     assert.ok(!PRODUCTION.migrations.includes(ledgerName(plugin.id, GUARD)), 'the guard name is new to production');
     assert.equal(new Set(names).size, names.length);
     assert.ok(plugin.kept.every((name) => PRODUCTION.migrations.includes(ledgerName(plugin.id, name))), 'a kept name is one production already recorded');
