@@ -1,0 +1,3 @@
+- Le lien du séjour ouvre l'application dès la réservation, plus seulement à J-7.
+- Le lien de l'application et ses variables sont proposés dans l'e-mail de confirmation.
+- Une commande passée dans l'application plus de 7 jours avant l'arrivée ne réserve plus de stock avant J-7 ; le personnel est prévenu une fois si elle dépasse le stock à J-7.

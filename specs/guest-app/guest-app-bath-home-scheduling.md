@@ -69,7 +69,7 @@ exact amount due (evening supplement, extra hours), computed by the server.
    shop, the highlight led to it), so the `bath` highlight is **removed** from `homeHighlight.js` and its timely words
    moved into the offer state (rule 5) _(implementation, 2026-11-15: keeping a highlight that can never show would be
    dead code)_.
-7. From J-7 the card shows like the rest of the app (the app opens seven days before the arrival); the days offered
+7. From the booking the card shows like the rest of the app (the app opens at the booking, no longer seven days before the arrival (Amended 2026-12-23 by specs/emails/stay-app-from-booking.md)); the days offered
    stay inside the stay, as for every bath slot of the app.
 
 ### 3.C Scheduling

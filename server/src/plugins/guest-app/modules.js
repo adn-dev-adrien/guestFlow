@@ -55,7 +55,7 @@ const NOT_A_TILE = new Set(['orders', 'comeToEstate']);
 const CARD_ONLY = new Set(['comeToEstate']);
 
 // Rule 5 and rule 6: a visitor has no gate, no shop and no order. Rule 65 (2026-11-10): a pre-arrival guest uses the
-// shop, the bath and « Mes commandes » like a stay, from J-7; the gate stays the stay's.
+// shop, the bath and « Mes commandes » like a stay, from the booking; the gate stays the stay's.
 const MODES_OF = Object.freeze({
   gate: ['stay'],
   shop: ['stay', 'preArrival'],

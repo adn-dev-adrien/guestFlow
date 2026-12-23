@@ -180,7 +180,7 @@ function buildOrdersController({
     const today = parisDate(at);
     const clock = (toParisIso(at) || '').slice(11, 16);
     const canIgnite = ignitionInHours(shop.scheduleOf(lodging, at));
-    const stocks = stock().states(at);
+    const stocks = stock().states(at, stay.startDate);
     const judged = body.lines.map((asked) => {
       const item = sold.find((s) => s.kind === asked.kind && Number(s.row.id) === Number(asked.id));
       const base = {
@@ -975,8 +975,8 @@ function buildOrdersController({
   };
 
   /** Rule 37quater — a payment whose units went meanwhile (an unpaid order holds none) is a conflict, like a taken slot. */
-  function unitsStillLeft(order, at) {
-    const stocks = stock().states(at);
+  function unitsStillLeft(order, at, startDate) {
+    const stocks = stock().states(at, startDate);
     return [...stock().unitsOfLines(order.lines).entries()].every(([key, units]) => {
       const state = stocks.get(key);
       return !state || (!state.soldOut && state.left >= units);
@@ -1033,7 +1033,7 @@ function buildOrdersController({
           : { effect: 'guest-order-paid' };
         return null;
       }
-      if (!stay || stay.kind !== 'reservation' || !sessionsStillFree(order, stay, at) || !unitsStillLeft(order, at) || !cleaningStillFree(order, stay)) return conflict();
+      if (!stay || stay.kind !== 'reservation' || !sessionsStillFree(order, stay, at) || !unitsStillLeft(order, at, stay.startDate) || !cleaningStillFree(order, stay)) return conflict();
       const delivery = deliveryAfterPayment(order, stay, at);
       const written = sale().sell(order.reservationId, saleLinesOf(order).flatMap(requestsOf), {
         source: ORDER_SALE_SOURCE,

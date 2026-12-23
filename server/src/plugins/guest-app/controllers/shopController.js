@@ -367,7 +367,7 @@ function buildShopController({
       canPayNote: state.open,
       categories: categoriesOf(sold, {
         lang, translate: translator(lang), L, mediaPaths: catalogue.mediaPaths, stay, extras, today, time: parisClock.format(at), schedule, at,
-        stocks: stock().states(at),
+        stocks: stock().states(at, stay.startDate),
       }),
     });
   }

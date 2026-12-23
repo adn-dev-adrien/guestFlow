@@ -154,7 +154,7 @@ function buildArrivalOrdersController({
     if (!stay) return null;
     const editable = editableStay(reservationId);
     const { sold } = shop.soldFor({ stay, lodging: { propertyId: stay.propertyId } });
-    const stocks = stock().states(now());
+    const stocks = stock().states(now(), stay.startDate);
     const stored = stayLines().orderLines(reservationId);
     const views = list.map((order) => orderView(order, { editable, sold, stocks, stored, stay }));
     const toCollect = round2(list.filter(unpaid).reduce((sum, o) => sum + Number(o.total), 0));
@@ -268,7 +268,7 @@ function buildArrivalOrdersController({
     if ((req.body.lines || []).some((l) => !knownKeys.has(l.key))) return fail(res, 400, 'INVALID_INPUT', WORDS.invalid);
 
     const { sold } = shop.soldFor({ stay, lodging: { propertyId: stay.propertyId } });
-    const stocks = stock().states(now());
+    const stocks = stock().states(now(), stay.startDate);
     const stored = stayLines().orderLines(order.reservationId);
     const changed = changePlan(order, req.body, { sold, stocks, stored, stay });
     if (changed.bound) return fail(res, 409, 'ITEM_MAX_QUANTITY', WORDS.maxQuantity(changed.bound.max, changed.bound.title), { itemKey: changed.bound.key, max: changed.bound.max });
@@ -335,7 +335,7 @@ function buildArrivalOrdersController({
     const after = shop.soldFor({ stay, lodging: { propertyId: stay.propertyId } });
     return res.json({
       order: orderView(written, {
-        editable: editableStay(order.reservationId), sold: after.sold, stocks: stock().states(now()), stored: stayLines().orderLines(order.reservationId),
+        editable: editableStay(order.reservationId), sold: after.sold, stocks: stock().states(now(), stay.startDate), stored: stayLines().orderLines(order.reservationId),
       }),
       ordersAtArrival: dataFor(order.reservationId),
     });

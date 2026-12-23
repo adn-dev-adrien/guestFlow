@@ -186,6 +186,7 @@ function buildGuestApi({
   /** Rule 37ter — a reservation's counts brought to date, then the pushes it made due. */
   function reconcileStock(reservationId) {
     alertStock(stock().reconcile(reservationId, parisDate(now())));
+    tellShortPreOrders();
   }
 
   /** Rule 37ter — the arrival day: every stay in progress, and every stay that took something and no longer should. */
@@ -193,6 +194,21 @@ function buildGuestApi({
     const today = parisDate(now());
     const ids = new Set([...stock().staysInProgress(today), ...stock().countedReservations()]);
     alertStock([...new Set([...ids].flatMap((reservationId) => stock().reconcile(reservationId, today)))]);
+    tellShortPreOrders();
+  }
+
+  /** Rule 3e of stay-app-from-booking — a pre-order that took its stock at J-7 beyond what is left: one push per order. Best effort. */
+  function tellShortPreOrders() {
+    stock().convertPreOrders(now()).forEach((order) => {
+      const articles = order.short.map(({ key, units }) => {
+        const [kind, itemId] = key.split(':');
+        const found = items().get(kind, itemId);
+        return `${found ? found.core.title : ''} ×${units}`;
+      }).join(', ');
+      const day = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'short' }).format(new Date(`${order.startDate}T12:00:00Z`));
+      const payload = { title: 'Précommande sans stock', body: `Précommande sans stock : ${articles} — séjour ${order.reservationId}, arrivée le ${day}`, url: '/commandes-app' };
+      Promise.resolve().then(() => push().sendToPref('guest-orders', payload)).catch(() => {});
+    });
   }
   /**
    * Rule 72 — a stay cancelled, superseded or deleted cancels its orders (`cancelled`, stock and holds released). → the orders moved.
@@ -398,7 +414,7 @@ function buildGuestApi({
     sessionAppUrl: bathAdmin.emailUrl,
     gateSessions,
     bathAdmin,
-    // Rule 9bis — where the stay link is given: the SAS step and the reminder e-mails.
+    // Rule 9bis — where the stay link is given: the SAS step, the confirmation and the reminder e-mails.
     stayLinkAvailable: links.available,
     stayAppUrl: links.emailUrl,
     stayLinks: links,

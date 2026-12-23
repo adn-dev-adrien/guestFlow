@@ -42,6 +42,19 @@ test('rule 6: the templates are the four stay e-mails, the guest’s variables g
   assert.equal(calls[0].markers.arrivalDateLabel, "[Date d'arrivée]");
   assert.equal(calls[0].extraTokens.stayAppUrl, 'https://app.example.com/a/[Code de confirmation]');
   assert.equal(calls[0].extraFlags.hasStayApp, true);
+  assert.equal(calls[0].extraFlags.isDirectStay, false, 'an Airbnb stay is no direct sale: the amount line goes');
+});
+
+// specs/emails/stay-app-from-booking.md rule 11
+test('rule 11: the confirmation card carries the /a/ link when the template writes the app paragraph, and no amount', () => {
+  const { renderPlatformMessage } = require('../../../domains/emails/utils/platformMessageRender');
+  const template = { subject: 'Confirmé', body: '{{#if isDirectStay}}Montant : {{finalPrice}}\n{{/if}}{{#if hasStayApp}}Votre appli : {{stayAppUrl}}{{/if}}' };
+  const { deps } = fixture();
+  deps.render = (args) => ({ ok: true, ...renderPlatformMessage({ template, ...args }) });
+  const card = sm.build(deps).properties[0].messages[0];
+  assert.equal(card.text.trim().split('\n').pop(), 'Votre appli : https://app.example.com/a/[Code de confirmation]');
+  assert.ok(!card.text.includes('Montant'));
+  assert.ok(!card.leftOut.includes('Si vente directe'));
 });
 
 test('rule 7: what was left out is listed on the card', () => {

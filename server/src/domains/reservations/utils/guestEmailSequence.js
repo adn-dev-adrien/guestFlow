@@ -11,7 +11,7 @@
  * yearly cap are applied by the runner, which owns the DB.
  */
 
-const { isDirectChannel, isRelayChannel } = require('../../catalogue/utils/platformNameFormat');
+const { isRelayChannel } = require('../../catalogue/utils/platformNameFormat');
 
 const MAIL = Object.freeze({
   CONFIRMATION: 'reservation_confirmation',
@@ -41,8 +41,8 @@ const MAIL_LABELS = Object.freeze({
 // Operator-facing reasons, French and ready to render (fat backend: the client never maps codes).
 const REASONS = Object.freeze({
   cancelled: 'Séjour annulé',
-  notDirect: 'Réservations directes uniquement',
   noEmail: 'Pas d\'adresse email',
+  enteredAfterArrival: 'Séjour saisi après l\'arrivée',
   bookedWithinWeek: 'Réservée moins de 7 jours avant l\'arrivée',
   bookedWithinTwoDays: 'Réservée la veille ou l\'avant-veille : la confirmation porte l\'essentiel',
   notActivated: 'Envoi automatique pas encore activé',
@@ -135,7 +135,8 @@ function planStayMails({ reservation, client, startDate }) {
 
   const confirmation = (() => {
     if (cancelled) return 'cancelled';
-    if (!isDirectChannel(r.platform)) return 'notDirect';
+    // stay-app-from-booking rule 5bis — a stay entered a posteriori is not « booked »: nothing to confirm.
+    if (arrival && arrival < created) return 'enteredAfterArrival';
     return common(created);
   })();
 

@@ -312,6 +312,15 @@ const MIGRATIONS = Object.freeze([
       }
     },
   },
+  {
+    // specs/emails/stay-app-from-booking.md rule 3quater — the orders already on the books were taken under the old rule: they count as converted.
+    name: 'guest_orders_preorder_checked_v1',
+    up: (db) => {
+      if (db.prepare('PRAGMA table_info(guest_orders)').all().some((c) => c.name === 'preorderCheckedAt')) return;
+      db.exec('ALTER TABLE guest_orders ADD COLUMN preorderCheckedAt TEXT');
+      db.exec('UPDATE guest_orders SET preorderCheckedAt = createdAt');
+    },
+  },
 ]);
 
 module.exports = { MIGRATIONS, TABLES };

@@ -154,7 +154,7 @@ function buildGuestSession({
 
   /**
    * §4.3, rule 65 — what a session on a stay reaches (slots, delivery times, quote, orders): a stay session or, from
-   * J-7, a pre-arrival one. A visitor has no stay. The gate is not among these: it reads the mode itself (rule 13).
+   * the booking, a pre-arrival one. A visitor has no stay. The gate is not among these: it reads the mode itself (rule 13).
    */
   function requireStayGuest(req, res, next) {
     if (!req.guest.stay || !['stay', 'preArrival'].includes(req.guest.mode)) return fail(res, refusal(403, 'STAY_REQUIRED', 'stayRequired'));

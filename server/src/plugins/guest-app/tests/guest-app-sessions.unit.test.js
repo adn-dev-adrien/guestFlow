@@ -70,7 +70,7 @@ withApi('rule 2: inside the window the link opens the stay of its own reservatio
   assert.equal(db.prepare('SELECT reservationId FROM guest_sessions').get().reservationId, id);
 });
 
-withApi('rule 2: from J-7 00:00 the link opens the pre-arrival, without the gate, and says when the window opens', async ({ call, db, clock }) => {
+withApi('rule 2: the link opens the pre-arrival, without the gate, and says when the window opens', async ({ call, db, clock }) => {
   const id = addStay(db);
   clock.now = paris('2099-06-29', '00:00');
   const res = await openStay(call, db, id);
@@ -82,15 +82,16 @@ withApi('rule 2: from J-7 00:00 the link opens the pre-arrival, without the gate
   assert.equal(me.body.data.tiles.some((t) => t.key === 'gate'), false);
 });
 
-withApi('rule 2: before J-7 the link opens the lodging’s visitor mode, and that session ends at J-7', async ({ call, db, clock }) => {
+withApi('rule 2: months before the stay the link opens the pre-arrival from the booking', async ({ call, db, clock }) => {
   const id = addStay(db);
-  clock.now = paris('2099-06-28', '12:00');
+  clock.now = paris('2099-04-01', '12:00');
   const res = await openStay(call, db, id);
-  assert.deepEqual(res.body.data, { mode: 'visitor', lodging: { id: 1, name: 'La Granja', slug: 'la-granja' } });
+  assert.equal(res.body.data.mode, 'preArrival');
+  assert.equal(res.body.data.opensAt, '2099-07-06T10:00:00.000Z');
   const row = db.prepare('SELECT * FROM guest_sessions').get();
-  assert.equal(row.reservationId, null);
-  assert.equal(row.expiresAt, '2099-06-28T22:00:00.000Z');
-  assert.equal((await call('GET', '/public/v1/guest/me')).body.data.guest, undefined);
+  assert.equal(row.reservationId, id);
+  assert.equal(row.expiresAt, '2099-07-06T10:00:00.000Z');
+  assert.equal((await call('GET', '/public/v1/guest/me')).body.data.guest.firstName, 'Marie');
 });
 
 withApi('rule 2: after the window the link opens the visitor mode, marked as ended', async ({ call, db, clock }) => {
@@ -207,7 +208,7 @@ const LOOKUP = { lastName: 'le goff durand', reservationNumber: 'R-99-001' };
 // D28 — the lookup opens a platform stay carrying the platform's own number; core-made numbers: guest-app-lookup-core-numbers.
 const OTA = { platform: 'Otaexample' };
 
-withApi('rule 6: name + number from J-7 → pre-arrival, without the gate', async ({ call, db, clock }) => {
+withApi('rule 6: name + number before the stay → pre-arrival, without the gate', async ({ call, db, clock }) => {
   addStay(db, OTA);
   clock.now = paris('2099-07-01', '12:00');
   const res = await call('POST', '/public/v1/guest/sessions/lookup', LOOKUP);
@@ -235,8 +236,6 @@ withApi('rule 6: every failure is the one generic error', async ({ call, db, clo
     assert.equal(a.body.error.message, 'Nous n’avons pas trouvé ce séjour. Vérifiez le nom et le numéro.');
     assert.equal(a.setCookie, null);
   });
-  clock.now = paris('2099-06-28', '12:00');
-  assert.equal((await call('POST', '/public/v1/guest/sessions/lookup', LOOKUP)).status, 404);
   clock.now = paris('2099-07-09', '12:00');
   assert.equal((await call('POST', '/public/v1/guest/sessions/lookup', LOOKUP)).status, 404);
 });

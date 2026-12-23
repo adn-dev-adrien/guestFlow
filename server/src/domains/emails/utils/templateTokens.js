@@ -247,6 +247,7 @@ const FLAGS = Object.freeze([
   { name: 'hasBathIncluded', label: 'Si temps de ressource offert', in: ['j7', 'j2'] },
   { name: 'stayOverlapsPool', label: 'Si saison piscine', in: ['j7', 'j2'] },
   { name: 'isLastMinute', label: 'Si dernière minute', in: STAY },
+  { name: 'isDirectStay', label: 'Si vente directe', in: STAY },
   { name: 'clientHasEmail', label: 'Si email du voyageur', in: null },
   { name: 'hasPropertyHook', label: 'Si accroche', in: ['j7'] },
   { name: 'hasBedsParagraph', label: 'Si paragraphe des lits', in: ['j7'] },

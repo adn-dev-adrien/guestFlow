@@ -41,7 +41,7 @@ function cardOf({ message, propertyId, render, link, hostSet, copies }) {
     propertyId,
     markers: MARKERS,
     extraTokens: { stayAppUrl: code },
-    extraFlags: { hasStayApp: Boolean(code) },
+    extraFlags: { hasStayApp: Boolean(code), isDirectStay: false },
   });
   const base = { key: message.key, title: message.title, schedule: message.schedule };
   if (!hostSet) return { ...base, state: 'noHost' };

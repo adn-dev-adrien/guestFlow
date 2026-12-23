@@ -464,6 +464,7 @@ function buildStayContent({ reservation, client, property, options = [], facts =
       hasInstagram: Boolean(instagramParagraph),
       hasQuietSinceDeparture: Boolean(quietSinceDeparture),
       isLastMinute: lastMinute,
+      isDirectStay: isDirectChannel(r.platform),
       hasUnsubscribeUrl: Boolean(safe(sequence.unsubscribeUrl)),
       clientHasEmail: Boolean(safe(c.email).trim()),
     },
