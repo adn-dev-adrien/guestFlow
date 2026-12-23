@@ -735,6 +735,15 @@
           "insuranceOffer"
         ]
       }
+    },
+    {
+      "version": "next",
+      "modules": [],
+      "names": {
+        "invoiceMail": [
+          "waitForFile"
+        ]
+      }
     }
   ]
 }

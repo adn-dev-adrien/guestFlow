@@ -66,7 +66,7 @@ const defaultAppUrlOf = (bookingId) => {
 
 function createPublicSessionService({
   db, offer, orders, terms, payments, engine, suggest, notify, sendTemplate, address, companyName, basketSource, appUrlOf = defaultAppUrlOf, names = (lang) => sdk.coreModule('translationResolver').forLang(lang), money = (cents) => sdk.coreModule('emailMoney').emailAmount(cents / 100, 'en'), now = () => new Date(), transaction = (fn) => db.transaction(fn)(),
-  invoiceFile = async () => null, invoiceIssuing = () => Promise.resolve(), invoiceMailed = () => {}, invoiceWaitMs = 30 * 1000,
+  invoiceFile = async () => null, invoiceIssuing = () => Promise.resolve(), invoiceMailed = () => {}, invoiceWaitMs = 30 * 1000, invoiceEveryMs = undefined,
   resendOwnerOf = (kind) => { const registry = require('../sdk/registry'); const found = registry.all().find((p) => p.resendHandlers && p.resendHandlers.has(kind) && registry.isLive(p.id)); return found ? found.resendHandlers.get(kind) : null; },
 }) {
   const addOnPricing = sdk.coreModule('addOnPricing').createAddOnPricing({ engine });
@@ -557,7 +557,10 @@ function createPublicSessionService({
     const order = live(stored);
     // Sale-invoice-billing-address rule 11 — the invoice travels with the confirmation when it exists now, has not reached the customer yet and the mail goes to the customer's own address; a failure to read it never holds the confirmation back.
     const toCustomer = String(to || '').trim().toLowerCase() === String(order.email || '').trim().toLowerCase();
-    const invoice = order.bookingId && toCustomer ? await invoiceFile(order.bookingId).catch(() => null) : null;
+    const invoice = order.bookingId && toCustomer ? await invoiceFile(order.bookingId).catch((error) => {
+      console.warn(`[hourly-resources] session ${order.ref} confirmed without its invoice: ${error && error.message}`);
+      return null;
+    }) : null;
     const sent = await sendTemplate({
       stableKey: 'session_booking_confirmation',
       to,
@@ -632,7 +635,7 @@ function createPublicSessionService({
   /** Rule 13 of the outside-stay e-mail spec — no retry follows, so the failure itself is told to the operator. */
   const sendConfirmation = (order, view) => {
     // Rule 12 — the confirmation waits at most `invoiceWaitMs` for the invoice of the session just paid.
-    Promise.resolve().then(() => sdk.coreModule('invoiceMail').settleWithin(order.bookingId ? invoiceIssuing(order.bookingId) : null, invoiceWaitMs)).then(() => deliverConfirmation(order, view)).catch(() => {
+    Promise.resolve().then(() => sdk.coreModule('invoiceMail').waitForFile(order.bookingId ? invoiceIssuing(order.bookingId) : null, () => invoiceFile(order.bookingId), invoiceWaitMs, invoiceEveryMs)).then(() => deliverConfirmation(order, view)).catch(() => {
       notify(mailFailedNotice({ label: MAIL_LABEL, name: nameOf(order), date: order.date }));
     });
   };

@@ -168,7 +168,8 @@ on desktop and on mobile, the refusals under the fields, and the resulting invoi
 
 ### Server unit tests
 
-Four files, one per owner (18 tests): `server/src/tests/sale-invoice-billing-address.unit.test.js` (4: placeholder client, `settleWithin`, the template stays `manual` and locked, « Envoyer par mail » recorded), `server/src/plugins/online-payment/tests/sale-invoice-billing-address.unit.test.js` (1: address refusal),
+Seven files, one per owner (26 tests): `server/src/tests/sale-invoice-billing-address.unit.test.js` (4: placeholder client, `settleWithin`, the template stays `manual` and locked, « Envoyer par mail » recorded), `server/src/plugins/online-payment/tests/sale-invoice-billing-address.unit.test.js` (1: address refusal),
+`server/src/tests/invoice-wait-for-pdf.unit.test.js` (4: `waitForFile`), `server/src/plugins/gift-vouchers/tests/invoice-wait-for-pdf.unit.test.js` (2), `server/src/plugins/hourly-resources/tests/invoice-wait-for-pdf.unit.test.js` (2),
 `server/src/plugins/gift-vouchers/tests/sale-invoice-billing-address.unit.test.js` (9), `server/src/plugins/hourly-resources/tests/sale-invoice-billing-address.unit.test.js` (4). Client: `client/src/components/__tests__/InvoiceAttachmentBlock.notice.test.jsx` (2). They cover:
 
 - between them:
