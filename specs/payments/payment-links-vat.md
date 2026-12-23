@@ -110,8 +110,8 @@ the cent. If Qonto's API cannot represent that exactly, fall back to the current
 **Final review fixes (2026-10-18)**
 
 9. **The « Taxe de séjour » item is the tax, to the cent** (2026-10-18, final review N3). The
-   rounding residual of rule 3 always goes on its own « Ajustement » 0 % item, even when a tax item
-   exists; the tax item carries the stored tax in integer cents (nights × persons × rate as the
+   rounding of rule 3 never moves a tax item (amended 2026-12-23: it moves the taxable HT, no
+   « Ajustement » item any more); the tax item carries the stored tax in integer cents (nights × persons × rate as the
    property declares it). *Why:* a Gîte link showed « Taxe de séjour 21,61 € » for a stay taxed
    21,60 € (6 × 3 × 1,20), and a devis link 7,21 € for 7,20 €: the guest checks that figure against
    the stay. The residual cannot ride on the taxable stay item instead — Qonto derives that item's
