@@ -1,0 +1,209 @@
+# Guest app — the stay's hours: arrival and departure in one card
+
+| Field | Value |
+|---|---|
+| **Status** | Approved |
+| **Branch** | `feature/guest-app-early-late-booking` |
+| **Created** | 2026-12-23 |
+| **Author** | Adrien |
+| **Related PR** | (link once opened) |
+| **Summary for decision** | [`docs/specs/2026-12-23-guest-app-early-late-booking.html`](../../docs/specs/2026-12-23-guest-app-early-late-booking.html) — interactive mock-up |
+| **Amends** | `specs/guest-app/guest-app-arrival-time.md` (rules 1-3, 5, 8, 16; §8 « the departure time »), `specs/emails/guest-email-sequence.md` (confirmation mail) |
+| **Depends on** | The stay link opening the stay before J-7 is handled by another session (`specs/guest-app/guest-app.md` rule 2); this spec shows its card whenever the app shows a `preArrival` or `stay` session. |
+
+---
+
+## 1. Context
+
+- The app lets the guest give the arrival hour from J-2 (`guest-app-arrival-time.md`): a home card, a sheet of half-hours, the engine's
+  `early_check_in` surcharge paid by card or on the note, judged against the previous stay + cleaning, a bath moved with it.
+- The **departure hour** is out of that spec: `late_check_out` is priced by the engine (`timedOptions.js`, threshold
+  `autoFullNightThreshold`, the next night from it), only the operator sets it.
+- `reservationsModel.validateAvailability` judges both ends against the stays **already booked**. Airbnb and Booking only see nights
+  (iCal): a departure at 15 h with the next night still free lets a platform sell, later, an arrival at 16 h that day — a conflict
+  GuestFlow cannot refuse. The same holds for an early arrival with the previous night free.
+- Service hours (`serviceHours.js`, Réglages of the guest app: weekly ranges, exceptions) say when someone is on site.
+
+## 2. Goal
+
+From the opening of the app, one home card « Vos horaires » opens one page where the guest chooses the arrival and the departure hour from
+two lists, free and paying hours together, each paying hour with its price; the total shows at once and books both in one payment. What is
+booked is written on the fiche, blocks the other bookings, and shows in the app's note like a shop purchase.
+
+## 3. Functional rules
+
+### 3.A The home card « Vos horaires »
+
+1. **One card** replaces the arrival card (`guest-app-arrival-time.md` rules 1-3), for a `preArrival` or `stay` session of a live stay of a
+   lodging with the guest app, under the stay card, until the departure closes (rule 12) or the departure day ends.
+2. Its states:
+   - **to choose** (no answer): « Arriver plus tôt ou partir plus tard ? », « Arrivée dès 16 h · départ avant 10 h », « Choisir mes horaires » ;
+     from J-2 with no answer, the title is « À quelle heure pensez-vous arriver ? » (the planning needs the hour);
+   - **chosen**: « Arrivée à 13 h · départ à 12 h », « Modifier » (the fiche's hours: an operator change shows at once);
+   - **departure only** (rule 4): « Départ à 10 h », « Partir plus tard ? » ;
+   - **payment awaited**: as today (« … en attente de paiement », « Reprendre le paiement »).
+   EN: « Arrive earlier or leave later? », « What time do you expect to arrive? », « Arrival 1 pm · departure 12 pm », « Choose my times », « Change ».
+3. **Closable before J-2**: a cross hides it on that device until J-2 00:00 (local storage, nothing on the server); from J-2 no cross.
+4. **The arrival part goes** once the arrival SAS is done (`isArrivalValidated`), and on the eve of the departure in any case: card and page
+   then speak of the departure only.
+5. The demo plays it, writes nothing.
+
+### 3.B The page « Vos horaires »
+
+6. Two **hour pickers**, « Arrivée · sam. 5 déc. » and « Départ · mar. 8 déc. » (rule 4 may drop the first). A picker is a field showing the
+   chosen hour and its price; a tap unfolds the list under it, one row per hour: the hour on the left, on the right « Incluse » or
+   « + 145,00 € », a check on the current one; choosing folds it back. The page never shows two lists open.
+7. **Arrival hours** (`guest-app-arrival-time.md` rules 5-8 amended): every 30 minutes from the earliest to the lodging's latest arrival
+   (`latestCheckIn`), the usual one « Incluse ». The earliest is:
+   - the previous night **already booked**: as today, the previous departure + `cleaningHours` (`validateAvailability`);
+   - the previous night **free**: the lodging's new « Arrivée anticipée au plus tôt » (`properties.earliestCheckIn`, 13:00 by default), plus
+     the full-night threshold hour alone (`autoFullNightThreshold`, « + 290,00 € · nuit précédente ») which books the previous night: no
+     platform can sell a stay that would need the house between them.
+   Changeable until the arrival (SAS), the J-2 limit lifted; a time already past on the arrival day is not listed.
+8. **Departure hours**: every 30 minutes from the **opening of the service hours on the departure day** (first range's `from`; none stored →
+   `defaultCheckOut`) to the latest departure, the hours up to `defaultCheckOut` « Incluse ». The latest is the lodging's new « Départ tardif
+   au plus tard » (`properties.latestCheckOut`, **13:00** by default, Adrien 2026-12-23: 3 h of cleaning still fit before a 16 h arrival),
+   and lower when the next stay already booked needs it (`validateAvailability`: its arrival − `cleaningHours`). The full next night is not
+   offered in the app.
+9. An hour the planning forbids is **not listed**; one sentence under the picker names the bound and no one: « Arrivée possible à partir de
+   14 h ce jour-là », « Départ possible jusqu'à 12 h ce jour-là ». Composed stays and privatizations: free on every property, one composed
+   surcharge (`guest-app-arrival-time.md` rule 9, the same for the departure).
+10. Under the pickers, **at once** on each change, the server's quote: one line per paying hour, the total. The client adds nothing. The
+    button reads « Réserver · 227,86 € », or « Enregistrer » when nothing is owed.
+11. The next steps are the arrival sheet's: the bath placed before the new arrival (rules 32-40), then `PaymentChoice` (card first, « sur la
+    note »), with the cancellation sentence of rule 16.
+12. **A later departure closes the evening before the departure, 20:00** (Paris): afterwards the departure picker shows the fiche's hour
+    alone and « Pour partir plus tard, voyez-le avec l'équipe. ». An earlier departure (free) stays possible until the departure day.
+13. **Footnote**, small, at the bottom: FR « Pour être sûr d'arriver plus tôt ou de partir plus tard, réservez-le ici. Sinon, c'est parfois
+    possible gratuitement selon les séjours avant et après le vôtre : voyez-le avec l'équipe quelques jours avant votre arrivée. » EN « To be
+    sure to arrive earlier or leave later, book it here. Otherwise it is sometimes possible free of charge, depending on the stays before and
+    after yours: check with the team a few days before your arrival. » In the translation catalogue.
+
+### 3.C Price, payment, cancellation
+
+14. Arrival and departure are **one quote, one save, one payment, one transaction**: both or neither. The surcharge is the engine's on the
+    stored stay, only the difference counted (`guest-app-arrival-time.md` rule 11), for both options.
+15. **Like a shop purchase on the app's note**: a booked early arrival or late departure is an order of the guest like a shop item — listed in
+    « Mes commandes » and on « Ma note » with its label (« Arrivée anticipée · 13 h », « Départ tardif · 12 h »), amount and state (« Payé »,
+    « Sur la note »), paid by card or put on the note through the shop's own paths. The order is the existing `arrivalTime` order kind, now
+    created for the note as for the card, read by the guest's note and orders (no longer only the card path); the staff's orders list, the
+    planning cards and the stock still ignore it (`ordersModel.NOT_ARRIVAL`). The fiche carries the option line itself (rule 18).
+16. **Cancelling or lowering** _(Adrien, 2026-12-23; replaces `guest-app-arrival-time.md` rule 16)_:
+    - **until J-2 before the arrival** (00:00 Paris): a later arrival or earlier departure lowers or removes the surcharge. On the note: the
+      line is lowered. Paid (card or collected): the difference becomes a **refund obligation** on the fiche (origin `guestHoursChange`), the
+      operator refunds it by hand (GuestFlow calls no refund API, `reservation-refunds.md` rule 4);
+    - **from J-2 before the arrival**, for both the arrival and the departure: the hour may still change, the surcharge stays due and is never
+      refunded;
+    - **a full night booked** (arrival at the threshold, previous night) **is never cancelled**: it blocks other bookings. The arrival picker
+      then shows « Arrivée dès 10 h · nuit précédente réservée » alone; only the operator can undo it on the fiche.
+    Said before paying: « Annulable et remboursable jusqu'au 3 décembre ; ensuite, plus de remboursement. » (or, from J-2 or for a full night,
+    « Non remboursable »).
+17. Offered by the operator stays offered; `COMPLEMENT_OVERRIDDEN` refuses a paid change with the contacts; `PRICE_CHANGED` asks again.
+
+### 3.D Effects on the fiche and the planning
+
+18. The hours are `reservations.checkInTime` / `checkOutTime`, written by the fiche's own save in one transaction with the option lines
+    (`early_check_in`, `late_check_out`): history (« Heure arrivée », « Heure départ », author « Client — Mon séjour »), finances, planning,
+    alerts, Google Calendar and iCal at once.
+19. **Other bookings are blocked accordingly**: every booking path judges the new hours (`validateAvailability`: operator fiche, website
+    booking, devis, platform intake warnings); a full previous night is exported in iCal, so the platforms stop selling it. The hours of
+    rules 7-8 keep the default arrival/departure of the neighbour night possible, so a platform sale on it never conflicts.
+20. The gate key and the app's window follow an earlier arrival / later departure. A bath session is never moved by the departure.
+21. **Staff push**, channel « Heures d'arrivée » renamed « Heures d'arrivée et de départ » (key `guest-arrival-time` kept): one push per
+    save, one line per hour changed: « sam. 5 déc. · arrivée 16 h → 13 h · Supplément 145,00 € · payé », « mar. 8 déc. · départ 10 h → 12 h
+    · Supplément 82,86 € · sur la note ».
+22. The answer is recorded (`guest_arrival_times` gains the departure), so « chosen » survives an operator change.
+
+### 3.E The confirmation mail
+
+23. The confirmation mail says, after the « Départ » line: FR « Vos horaires d'arrivée et de départ pourront être modifiés dans l'application
+    séjour. » EN « Your arrival and departure times can be changed in the stay app. » — no link (the J-7 mail gives it). Shown when the
+    lodging has the guest app. Editable paragraph `stayHoursParagraph` on « Textes des emails ». Migration: a stored confirmation template still
+    holding the default « - Départ : le {{departureDateLabel}} avant {{checkOutLabel}} » line gets the conditional paragraph after it, once,
+    FR and EN (`confirmation_stay_hours_line_v1`); a line rewritten by hand is left alone. The mail still leaves only as today.
+
+**Edge cases**
+- The operator or a new booking changes the planning while the page is open → `CURRENT_CHANGED` / `TIME_UNAVAILABLE` with fresh lists.
+- Dates moved → the answer no longer counts (it stores its dates).
+- Platform stay (Airbnb, Booking): same, the lines in the complement.
+- A stay booked less than 2 days ahead: the card shows in its J-2 form, nothing refundable.
+- Offline → the button says the connection is needed.
+
+## 4. Architecture
+
+### 4.1 Server side
+
+| Layer | File | T/C | Responsibility |
+|---|---|---|---|
+| plugins/guest-app | `server/src/plugins/guest-app/arrivalTime.js` | T | Card states and words (rules 1-4), arrival and departure lists and bounds (7-9, 12), refundability (16), footnote, push lines (21) |
+| plugins/guest-app | `server/src/plugins/guest-app/serviceHours.js` | T | The departure day's opening (rule 8) |
+| plugins/guest-app | `server/src/plugins/guest-app/controllers/arrivalTimeController.js` | T | `read`/`quote`/`save` carry the departure; the note path creates the order too (rule 15); refund obligation (16) |
+| plugins/guest-app | `server/src/plugins/guest-app/models/arrivalTimesModel.js`, `server/src/plugins/guest-app/models/ordersModel.js` | T | The departure answer (22); the `arrivalTime` order read by the guest's note and orders (15) |
+| plugins/sdk | `server/src/plugins/sdk/coreServices.js` | T | The hour write service takes `checkOutTime` beside `checkInTime` (fiche save) and a refund obligation of origin `guestHoursChange` |
+| domains/catalogue | properties model/controller, `server/src/schema.sql` | T | `properties.earliestCheckIn`, `properties.latestCheckOut` (rules 7-8), beside `latestCheckIn` |
+| plugins/domain-privatization | `server/src/plugins/domain-privatization/pricing.js` | T | Composed late departure judged and priced, if not already |
+| domains/emails | `server/src/domains/emails/utils/guestEmailSequenceTemplates.js`, `server/src/domains/emails/utils/stayContentContext.js`, `server/src/domains/reservations/utils/stayTextCatalogue.js`, `server/src/domains/emails/utils/pushChannels.js` | T | Rule 23; channel label (21) |
+| migrations | `server/src/migrations/` (+ `server/src/db/bootstrap.js`) | C | The two property columns, `guest_arrival_times` departure columns, the confirmation line |
+
+### 4.2 Client side
+
+| File | T/C | Responsibility |
+|---|---|---|
+| `server/src/plugins/guest-app/apps/guest/src/components/HourPicker.jsx` | C, generic | The unfolding hour picker (rule 6): field + list of `{ time, label, priceLabel, included }`, listbox semantics, keyboard |
+| `server/src/plugins/guest-app/apps/guest/src/components/ArrivalTimeCard.jsx` | T | Becomes « Vos horaires » (rules 1-4) |
+| `server/src/plugins/guest-app/apps/guest/src/components/ArrivalTimeSheet.jsx` | T | Hours step = two `HourPicker` + quote + footnote; bath and payment steps kept |
+| `server/src/plugins/guest-app/apps/guest/src/pages/NotePage.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/OrdersPages.jsx` | T | The hours order listed like a shop item (rule 15) |
+| `client/src/components/property/PropertyStayTab.jsx` | T | « Arrivée anticipée au plus tôt », « Départ tardif au plus tard » beside « Arrivée au plus tard » |
+
+### 4.3 API (amends `guest-app-arrival-time.md` §4.3)
+
+```
+GET  /me              → { …, arrivalTime?: { state: 'choose'|'say'|'said'|'departure'|'pending', title, detail, closable, … } }
+GET  /arrival-time    → { arrival: null | { current, times: [{ time, label, included, fullNight?, surcharge, surchargeLabel }], bound?, locked? },
+                          departure: null | { current, times: [...], bound?, closedNotice? }, refundNotice, footnote }
+POST /arrival-time/quote { time?, checkOutTime?, bathShifts? } → as today, `lines` per hour, `refundNotice`
+POST /arrival-time    { time?, checkOutTime?, … as today, expectedCurrent: { time, checkOutTime } }
+errors: as today; ARRIVAL_CLOSED only once the SAS is done; DEPARTURE_CLOSED (later departure after the eve 20:00); FULL_NIGHT_LOCKED
+```
+
+## 5. Data model
+
+`properties.earliestCheckIn TEXT` (13:00), `properties.latestCheckOut TEXT` (13:00); `guest_arrival_times` gains `checkOutTime`, `endDate`;
+the `arrivalTime` order's `linesJson` gains `checkOutTime`/`previousCheckOutTime`. Boot migrations add them with those defaults and the
+confirmation line (rule 23). No existing row changes otherwise.
+
+## 6. UI / UX
+
+The mock-up is the reference. Card in the arrival card's form, a discreet cross before J-2. Page: two unfolding pickers (field 56 px, rows
+48 px, hour in tabular figures, price right-aligned, « Incluse » in green, paying in ochre, check on the current), the quote under them,
+the button, the footnote 13 px. Mobile: bottom sheet; ≥ 900 px: centred dialog (`BottomSheet`). Unfold animated in height ≤ 200 ms,
+none under reduced motion. Day/night registers, FR/EN.
+
+## 7. Test plan
+
+- Server: `guest-stay-hours-card` (rules 1-4), `-arrival-bounds` (previous night free/booked, full night, earliest), `-departure-bounds`
+  (service opening, 13 h, next stay, eve 20:00, option off, composed), `-quote-save` (both in one transaction, note order like a shop item,
+  card paid, conflict), `-refund` (before/after J-2, full night locked, refund obligation), `-push`, `confirmation-stay-hours-line`,
+  `-demo`. Existing `guest-arrival-time-*` suites updated for the J-2 lift.
+- Client: `HourPicker.unfold-and-pick.test.jsx`, `ArrivalTimeSheet.pickers-and-quote.test.jsx`, `ArrivalTimeCard.states.test.jsx`.
+- E2E: from the home card, 13 h arrival + 12 h departure on the note; « Ma note » lists both; the planning shows both.
+- Manual: mobile and desktop; next stay arriving the departure day (list cut); Airbnb stay; confirmation mail preview.
+
+## 8. Out of scope
+
+- Opening the stay link before J-7 (another session).
+- Refunds paid from the app; moving the dates; the full next night offered in the app.
+
+## 9. Open questions
+
+None.
+
+### Resolved (2026-12-23, Adrien)
+
+- One card and one page for arrival and departure; prettier lists, free hours included.
+- Card closable with a cross until J-2.
+- Departure listed from the service opening; later departure up to 13 h, bookable until the eve 20:00.
+- Arrival changeable until the SAS; arrival part hidden after the SAS and on the eve of the departure.
+- Lowered or cancelled hours refunded until J-2 before the arrival, for both ends; a full night never cancelled.
+- Booked hours appear on the app's note like a shop purchase, are set on the fiche and block the other bookings.
+- Confirmation mail: one sentence, no link.
