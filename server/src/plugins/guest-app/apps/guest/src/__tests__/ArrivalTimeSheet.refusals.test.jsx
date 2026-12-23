@@ -5,15 +5,20 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { OFFLINE, stubApi } from './guestFixtures';
 import {
-  BATH_QUOTE, BATH_SESSION, FREE_QUOTE, LISTING, PAID_QUOTE, arrivalRoutes, bodiesOf, openSheet,
+  BATH_QUOTE, BATH_SESSION, FREE_QUOTE, LISTING, PAID_QUOTE, arrivalRoutes, bodiesOf, chooseHour, openSheet,
 } from './arrivalTimeFixtures';
 
 const refusal = (status, code, message, details) => ({ status, error: { code, message, ...(details ? { details } : {}) } });
 const toPay = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: /^14 h.*48,33 €/ }));
-  fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
-  await screen.findByRole('heading', { name: 'Arrivée anticipée' });
+  await chooseHour('Arrivée', '14 h');
+  fireEvent.click(await screen.findByRole('button', { name: 'Réserver · 48,33 €' }));
+  await screen.findByRole('heading', { name: 'Réserver vos horaires' });
 };
+const toSave = async (hour, button = 'Enregistrer') => {
+  await chooseHour('Arrivée', hour);
+  fireEvent.click(await screen.findByRole('button', { name: button }));
+};
+const withLate = (over = {}) => ({ ...LISTING, arrival: { ...LISTING.arrival, times: [...LISTING.arrival.times, { time: '18:30', label: '18 h 30', priceLabel: 'Incluse', included: true }] }, ...over });
 const accept = () => fireEvent.click(screen.getByRole('button', { name: /^Accepter et payer/ }));
 
 describe('arrival sheet — the refusals', () => {
@@ -28,7 +33,7 @@ describe('arrival sheet — the refusals', () => {
     accept();
     expect(await screen.findByText('Le montant a changé : 52 €. Vérifiez-le, puis acceptez à nouveau.')).toBeInTheDocument();
     expect(bodiesOf(calls, 'POST', '/arrival-time')).toHaveLength(1);
-    expect(bodiesOf(calls, 'POST', '/arrival-time/quote')).toHaveLength(2);
+    expect(bodiesOf(calls, 'POST', '/arrival-time/quote')).toHaveLength(3);
     fireEvent.click(await screen.findByRole('button', { name: 'Accepter · 52 €' }));
     await waitFor(() => expect(bodiesOf(calls, 'POST', '/arrival-time')).toHaveLength(2));
     const [, second] = bodiesOf(calls, 'POST', '/arrival-time');
@@ -38,23 +43,22 @@ describe('arrival sheet — the refusals', () => {
   it('CURRENT_CHANGED: the hour on the fiche moved since the list was read — the list is read again and the sheet starts over from the new hour', async () => {
     let reads = 0;
     const { calls } = stubApi(arrivalRoutes({
-      'GET /arrival-time': () => { reads += 1; return reads === 1 ? LISTING : { ...LISTING, current: '17:00', currentLabel: '17 h' }; },
+      'GET /arrival-time': () => { reads += 1; return reads === 1 ? LISTING : { ...LISTING, arrival: { ...LISTING.arrival, current: '17:00', currentLabel: '17 h' } }; },
       'POST /arrival-time/quote': FREE_QUOTE,
       'POST /arrival-time': refusal(409, 'CURRENT_CHANGED', 'L’heure d’arrivée a été modifiée entre-temps : vérifiez-la.', { current: '17:00' }),
     }));
     await openSheet();
-    fireEvent.click(await screen.findByRole('button', { name: /^20 h/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmer 20 h' }));
+    await toSave('20 h');
     expect(await screen.findByText('L’heure d’arrivée a été modifiée entre-temps : vérifiez-la.')).toBeInTheDocument();
-    expect(bodiesOf(calls, 'POST', '/arrival-time')[0].expectedCurrent).toBe('16:00');
+    expect(bodiesOf(calls, 'POST', '/arrival-time')[0].expectedCurrent).toEqual({ time: '16:00' });
     await waitFor(() => expect(calls.filter((c) => c.method === 'GET' && c.path === '/arrival-time')).toHaveLength(2));
-    await waitFor(() => expect(screen.getByRole('button', { name: /^17 h/ })).toHaveAttribute('aria-pressed', 'true'));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Arrivée : 17 h' })).toBeInTheDocument());
   });
 
   it('TIME_UNAVAILABLE: the list is read again, the stale choice dropped, the server’s sentence shown', async () => {
     let reads = 0;
     const { calls } = stubApi(arrivalRoutes({
-      'GET /arrival-time': () => { reads += 1; return reads === 1 ? LISTING : { ...LISTING, times: LISTING.times.filter((e) => e.time !== '14:00') }; },
+      'GET /arrival-time': () => { reads += 1; return reads === 1 ? LISTING : { ...LISTING, arrival: { ...LISTING.arrival, times: LISTING.arrival.times.filter((e) => e.time !== '14:00') } }; },
       'POST /arrival-time/quote': PAID_QUOTE,
       'POST /arrival-time': refusal(409, 'TIME_UNAVAILABLE', 'Cette heure n’est plus disponible.', { times: [], availableFromLabel: '15 h' }),
     }));
@@ -63,24 +67,22 @@ describe('arrival sheet — the refusals', () => {
     accept();
     expect(await screen.findByText('Cette heure n’est plus disponible.')).toBeInTheDocument();
     await waitFor(() => expect(calls.filter((c) => c.method === 'GET' && c.path === '/arrival-time')).toHaveLength(2));
-    await waitFor(() => expect(screen.queryByRole('button', { name: /^14 h/ })).toBeNull());
-    expect(screen.getByRole('button', { name: 'Choisir une heure' }) || true).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: /^Arrivée :/ }));
+    await waitFor(() => expect(screen.queryByRole('option', { name: /^14 h/ })).toBeNull());
   });
 
   it('ARRIVAL_DONE: the sheet closes and /me is read again', async () => {
     const { calls } = stubApi(arrivalRoutes({ 'POST /arrival-time/quote': FREE_QUOTE, 'POST /arrival-time': refusal(409, 'ARRIVAL_DONE', 'Votre arrivée est déjà enregistrée.') }));
     await openSheet();
-    fireEvent.click(await screen.findByRole('button', { name: /^17 h/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmer 17 h' }));
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Heure d’arrivée' })).toBeNull());
+    await toSave('17 h');
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Vos horaires' })).toBeNull());
     expect(calls.filter((c) => c.path === '/me').length).toBeGreaterThan(1);
   });
 
   it('ARRIVAL_CLOSED: the sentence and the lodging’s contacts', async () => {
     stubApi(arrivalRoutes({ 'POST /arrival-time/quote': refusal(409, 'ARRIVAL_CLOSED', 'L’heure d’arrivée ne peut plus être changée dans l’application.') }));
     await openSheet();
-    fireEvent.click(await screen.findByRole('button', { name: /^17 h/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmer 17 h' }));
+    await toSave('17 h');
     expect(await screen.findByText('L’heure d’arrivée ne peut plus être changée dans l’application.')).toBeInTheDocument();
     expect(screen.getByText('Claire Morel')).toBeInTheDocument();
   });
@@ -88,33 +90,32 @@ describe('arrival sheet — the refusals', () => {
   it('SLOT_TAKEN on the bath: the bath is quoted again, the old choice dropped', async () => {
     let quotes = 0;
     const { calls } = stubApi(arrivalRoutes({
-      'GET /arrival-time': { ...LISTING, times: [...LISTING.times, { time: '18:30', label: '18 h 30', state: 'included', surcharge: 0, surchargeLabel: null, fullSurcharge: 0 }] },
-      'POST /arrival-time/quote': () => { quotes += 1; return quotes === 3 ? { ...BATH_QUOTE, bath: { sessions: [{ ...BATH_SESSION, days: [{ ...BATH_SESSION.days[0], slots: [{ ...BATH_SESSION.days[0].slots[0], start: '18:30', end: '19:30', label: '18 h 30 – 19 h 30' }] }] }] } } : BATH_QUOTE; },
+      'GET /arrival-time': withLate(),
+      'POST /arrival-time/quote': () => { quotes += 1; return quotes === 4 ? { ...BATH_QUOTE, bath: { sessions: [{ ...BATH_SESSION, days: [{ ...BATH_SESSION.days[0], slots: [{ ...BATH_SESSION.days[0].slots[0], start: '18:30', end: '19:30', label: '18 h 30 – 19 h 30' }] }] }] } } : BATH_QUOTE; },
       'POST /arrival-time': refusal(409, 'SLOT_TAKEN', 'Ce créneau vient d’être pris.'),
     }));
     await openSheet();
-    fireEvent.click(await screen.findByRole('button', { name: /^18 h 30/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmer 18 h 30' }));
+    await toSave('18 h 30');
     fireEvent.click(await screen.findByRole('button', { name: /^18 h – 19 h/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirmer les deux' }));
     expect(await screen.findByText('Ce créneau vient d’être pris.')).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: /^18 h 30 – 19 h 30/ })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('button', { name: 'Confirmer les deux' })).toBeDisabled();
-    expect(bodiesOf(calls, 'POST', '/arrival-time/quote')).toHaveLength(3);
+    expect(bodiesOf(calls, 'POST', '/arrival-time/quote')).toHaveLength(4);
   });
 
   it('TERMS_OUTDATED: the quote is read again and the terms asked again', async () => {
     let quotes = 0;
     const terms = (versionId) => ({ activity: 'resource', label: 'Bain nordique', versionId, url: '/terms/resource' });
     const { calls } = stubApi(arrivalRoutes({
-      'POST /arrival-time/quote': () => { quotes += 1; return { ...PAID_QUOTE, termsRequired: [terms(quotes === 1 ? 7 : 8)] }; },
+      'POST /arrival-time/quote': () => { quotes += 1; return { ...PAID_QUOTE, termsRequired: [terms(quotes <= 2 ? 7 : 8)] }; },
       'POST /arrival-time': refusal(409, 'TERMS_OUTDATED', 'Les conditions générales ont changé.'),
     }));
     await openSheet();
     await toPay();
     fireEvent.click(screen.getByRole('checkbox'));
     accept();
-    await waitFor(() => expect(quotes).toBe(2));
+    await waitFor(() => expect(quotes).toBe(3));
     await waitFor(() => expect(screen.getByRole('checkbox')).not.toBeChecked());
     expect(screen.getByRole('button', { name: /^Accepter et payer/ })).toBeDisabled();
     expect(bodiesOf(calls, 'POST', '/arrival-time')[0].acceptedTerms).toEqual([{ activity: 'resource', versionId: 7 }]);
@@ -140,10 +141,9 @@ describe('arrival sheet — the refusals', () => {
       'POST /arrival-time': () => { saves += 1; return saves === 1 ? OFFLINE : { time: '17:00' }; },
     }));
     await openSheet();
-    fireEvent.click(await screen.findByRole('button', { name: /^17 h/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmer 17 h' }));
+    await toSave('17 h');
     expect(await screen.findByText('Pas de réseau. Réessayez dans un instant.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmer 17 h' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(saves).toBe(2));
     const keys = fetchStub.mock.calls.filter(([url, init]) => String(url).endsWith('/arrival-time') && init.method === 'POST').map(([, init]) => init.headers['Idempotency-Key']);
     expect(keys).toHaveLength(2);

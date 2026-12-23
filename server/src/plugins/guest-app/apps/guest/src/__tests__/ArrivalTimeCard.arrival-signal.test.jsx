@@ -36,7 +36,7 @@ describe('arrival card — « Signaler mon arrivée »', () => {
   it('rule 3: no arrivalSignal in /me, no change to the card', async () => {
     stubApi(arrivalRoutes({ 'GET /me': meWithArrival(CARD_SAID) }));
     renderApp('/');
-    expect(await screen.findByText('Arrivée prévue à 18 h')).toBeInTheDocument();
+    expect(await screen.findByText('Arrivée à 18 h · départ à 11 h')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Signaler mon arrivée' })).toBeNull();
     expect(screen.queryByText('Vous êtes arrivé ?')).toBeNull();
   });

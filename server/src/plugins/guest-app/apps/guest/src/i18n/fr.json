@@ -395,5 +395,15 @@
  "signal.text": "L’équipe reçoit une notification sur son téléphone.",
  "signal.confirm": "Confirmer",
  "babyBed.count": "Nombre de lits bébé",
- "signal.cancel": "Annuler"
+ "signal.cancel": "Annuler",
+ "hours.title": "Vos horaires",
+ "hours.payTitle": "Réserver vos horaires",
+ "hours.arrival": "Arrivée",
+ "hours.departure": "Départ",
+ "hours.total": "Total",
+ "hours.book": "Réserver · {total}",
+ "hours.save": "Enregistrer",
+ "hours.saved": "Horaires enregistrés.",
+ "hours.refunded": "À rembourser : {amount}",
+ "arrival.hide": "Masquer"
 }

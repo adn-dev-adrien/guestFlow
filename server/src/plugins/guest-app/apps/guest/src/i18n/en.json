@@ -393,5 +393,15 @@
  "signal.text": "The team gets a notification on their phone.",
  "signal.confirm": "Confirm",
  "babyBed.count": "Number of baby cots",
- "signal.cancel": "Cancel"
+ "signal.cancel": "Cancel",
+ "hours.title": "Your times",
+ "hours.payTitle": "Book your times",
+ "hours.arrival": "Arrival",
+ "hours.departure": "Departure",
+ "hours.total": "Total",
+ "hours.book": "Book · {total}",
+ "hours.save": "Save",
+ "hours.saved": "Times saved.",
+ "hours.refunded": "To be refunded: {amount}",
+ "arrival.hide": "Hide"
 }

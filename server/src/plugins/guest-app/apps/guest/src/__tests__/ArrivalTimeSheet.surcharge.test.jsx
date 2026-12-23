@@ -4,28 +4,27 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubApi } from './guestFixtures';
 import {
-  LISTING, PAID_QUOTE, arrivalRoutes, bodiesOf, openSheet,
+  PAID_QUOTE, arrivalRoutes, bodiesOf, chooseHour, openSheet,
 } from './arrivalTimeFixtures';
 
 afterEach(() => vi.unstubAllGlobals());
 
 const routes = (over = {}) => arrivalRoutes({ 'POST /arrival-time/quote': PAID_QUOTE, 'POST /arrival-time': { time: '14:00' }, ...over });
 const chooseEarly = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: /^14 h.*48,33 €/ }));
-  fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
-  await screen.findByRole('heading', { name: 'Arrivée anticipée' });
+  await chooseHour('Arrivée', '14 h');
+  fireEvent.click(await screen.findByRole('button', { name: 'Réserver · 48,33 €' }));
+  await screen.findByRole('heading', { name: 'Réserver vos horaires' });
 };
 
 describe('arrival sheet — the surcharge step', () => {
-  it('shows the old and new hours, the server’s amount and the non-refundable notice, the card first and selected', async () => {
+  it('shows the server’s lines and total and the refund sentence, the card first and selected', async () => {
     stubApi(routes());
     await openSheet();
     await chooseEarly();
-    const sum = screen.getByText('Heure prévue').closest('.sum');
-    expect(within(sum).getByText('16 h')).toBeInTheDocument();
-    expect(within(sum).getByText('14 h')).toBeInTheDocument();
-    expect(within(sum).getByText('48,33 €')).toBeInTheDocument();
-    expect(screen.getByText('Supplément non remboursable, même en cas d’arrivée plus tardive.')).toBeInTheDocument();
+    const sum = screen.getByText('Total').closest('.sum');
+    expect(within(sum).getByText('Arrivée · 14 h')).toBeInTheDocument();
+    expect(within(sum).getAllByText('48,33 €')).toHaveLength(2);
+    expect(screen.getByText('Remboursable jusqu’à 2 jours avant l’arrivée.')).toBeInTheDocument();
     const [first, second] = screen.getAllByRole('radio');
     expect(first).toHaveTextContent('Payer par carte');
     expect(first).toHaveAttribute('aria-checked', 'true');
@@ -41,7 +40,7 @@ describe('arrival sheet — the surcharge step', () => {
     await chooseEarly();
     fireEvent.click(screen.getByRole('button', { name: 'Accepter et payer · 48,33 €' }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith('https://pay.example.test/l/arrival'));
-    expect(bodiesOf(calls, 'POST', '/arrival-time')).toEqual([{ time: '14:00', payment: 'card', acceptedTotal: 48.33, expectedCurrent: '16:00' }]);
+    expect(bodiesOf(calls, 'POST', '/arrival-time')).toEqual([{ time: '14:00', expectedCurrent: { time: '16:00' }, payment: 'card', acceptedTotal: 48.33 }]);
     expect(screen.getByRole('button', { name: 'Accepter et payer · 48,33 €' })).toBeDisabled();
   });
 
@@ -51,8 +50,7 @@ describe('arrival sheet — the surcharge step', () => {
     await chooseEarly();
     fireEvent.click(screen.getByRole('radio', { name: /À payer à l’arrivée/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Accepter · 48,33 €' }));
-    expect((await screen.findAllByText('Arrivée enregistrée : 14 h')).length).toBeGreaterThan(0);
-    expect(bodiesOf(calls, 'POST', '/arrival-time')).toEqual([{ time: '14:00', payment: 'note', acceptedTotal: 48.33, expectedCurrent: '16:00' }]);
+    await waitFor(() => expect(bodiesOf(calls, 'POST', '/arrival-time')).toEqual([{ time: '14:00', expectedCurrent: { time: '16:00' }, payment: 'note', acceptedTotal: 48.33 }]));
     expect(calls.filter((c) => c.path === '/me').length).toBeGreaterThan(1);
   });
 
@@ -84,29 +82,19 @@ describe('arrival sheet — the surcharge step', () => {
     await openSheet();
     await chooseEarly();
     fireEvent.click(screen.getByRole('button', { name: 'Revenir' }));
-    expect(await screen.findByRole('button', { name: /^14 h.*48,33 €/ })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: /^Arrivée :/ }));
+    expect(await screen.findByRole('option', { name: /^14 h/ })).toHaveAttribute('aria-selected', 'true');
     expect(bodiesOf(calls, 'POST', '/arrival-time')).toEqual([]);
   });
 
-  it('a hour that is no surcharge now (already paid) goes straight to the save', async () => {
-    const times = LISTING.times.map((e) => (e.time === '15:00' ? { ...e, surchargeLabel: null } : e));
+  it('an hour that is no surcharge now (already paid) goes straight to the save', async () => {
     const { calls } = stubApi(routes({
-      'GET /arrival-time': { ...LISTING, times },
-      'POST /arrival-time/quote': { ...PAID_QUOTE, time: '15:00', timeLabel: '15 h', total: 0, totalLabel: '0 €', canCard: false, canNote: false, nonRefundableNotice: null },
+      'POST /arrival-time/quote': { ...PAID_QUOTE, time: '15:00', timeLabel: '15 h', total: 0, totalLabel: '0 €', lines: [], canCard: false, canNote: false },
       'POST /arrival-time': { time: '15:00' },
     }));
     await openSheet();
-    fireEvent.click(await screen.findByRole('button', { name: /^15 h.*Supplément déjà compté/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmer 15 h' }));
-    await waitFor(() => expect(bodiesOf(calls, 'POST', '/arrival-time')).toEqual([{ time: '15:00', payment: 'none', acceptedTotal: 0, expectedCurrent: '16:00' }]));
-  });
-
-  it('the standing deliveries the hour change moved are said in the toast, after the saved hour', async () => {
-    stubApi(routes({ 'POST /arrival-time': { time: '14:00', notes: ['Livraison décalée au ven. 4 déc., 19 h'] } }));
-    await openSheet();
-    await chooseEarly();
-    fireEvent.click(screen.getByRole('radio', { name: /À payer à l’arrivée/ }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Accepter · 48,33 €' }));
-    expect((await screen.findAllByText('Arrivée enregistrée : 14 h Livraison décalée au ven. 4 déc., 19 h')).length).toBeGreaterThan(0);
+    await chooseHour('Arrivée', '15 h');
+    fireEvent.click(await screen.findByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(bodiesOf(calls, 'POST', '/arrival-time')).toEqual([{ time: '15:00', expectedCurrent: { time: '16:00' }, payment: 'none', acceptedTotal: 0 }]));
   });
 });

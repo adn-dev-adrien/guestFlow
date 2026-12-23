@@ -106,7 +106,9 @@ function cardView({
   const shown = timeLabel(time, lang);
   const out = timeLabel(checkOutTime || '10:00', lang);
   const detail = dayLabel(startDate, lang);
-  const base = { eyebrow: W.eyebrow, time, checkOutTime, closable: false };
+  const base = {
+    eyebrow: W.eyebrow, time, checkOutTime, startDate, closable: false,
+  };
   if (pending) {
     return {
       ...base, state: 'pending', title: W.pendingTitle(timeLabel(pending.time, lang)), detail, pending: { orderId: pending.orderId, paymentUrl: pending.paymentUrl || null }, action: { key: 'resume', label: W.pendingAction },

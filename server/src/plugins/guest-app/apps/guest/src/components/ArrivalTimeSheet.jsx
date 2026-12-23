@@ -1,19 +1,20 @@
 /**
- * ArrivalTimeSheet — the guest says or changes the arrival hour (specs/guest-app/guest-app-arrival-time.md rules 5-18, 32-40, §6). On `BottomSheet`: the hours the
- * server lists on the `.slots` grid (an early one with what it adds now), then — each only when the server's quote asks for it — the bath placed before the
- * arrival (`BathShiftPicker`), and the surcharge step (old and new hour, the amount, the non-refundable notice, `PaymentChoice` with the card first, the terms when
- * owed), with a way back. Nothing is computed here: the hours, the amounts, the refusals and their words are the server's.
+ * ArrivalTimeSheet — « Vos horaires »: the guest says or changes the arrival and the departure hour (specs/guest-app/guest-app-early-late-booking.md rules 6-16, §6;
+ * guest-app-arrival-time.md rules 32-40 for the bath). On `BottomSheet`: two `HourPicker`s (the arrival one gone when the server sends none), the server's quote under them
+ * at once on each change (one line per paying hour, the total), the footnote, then — each only when the server's quote asks for it — the bath placed before the
+ * arrival (`BathShiftPicker`), and the payment step (the lines, the total, the refund sentence, `PaymentChoice` with the card first, the terms when owed), with a way back. Nothing is computed here: the hours, the amounts, the refusals and their words are the server's.
  *
  * Refusals: PRICE_CHANGED asks the quote again and shows the new amount to accept; CURRENT_CHANGED (the fiche's hour moved since the list was read) reads the list again; TIME_UNAVAILABLE / SLOT_TAKEN reload what was listed and drop a stale choice; ARRIVAL_DONE closes the
  * sheet and reads `/me` again; the others say why, with the lodging's contacts. A double tap sends once (one Idempotency-Key per request body).
  *
  * Props: `open`, `onClose`, `onDone()` (the hour changed or the arrival is done: `/me` is read again).
  */
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import BottomSheet from './BottomSheet';
 import Banner from './Banner';
 import PaymentChoice from './PaymentChoice';
+import HourPicker from './HourPicker';
 import TermsAcceptance from './TermsAcceptance';
 import LodgingContacts from './LodgingContacts';
 import CallUsButton from './CallUsButton';
@@ -35,7 +36,11 @@ function ArrivalFlow({ onClose, onDone }) {
   const navigate = useNavigate();
   const online = useOnline();
   const listing = useLoad(() => api.arrivalTime(), []);
-  const [picked, setPick] = useState(undefined);
+  const [arrivalPicked, setArrivalPicked] = useState(undefined);
+  const [departurePicked, setDeparturePicked] = useState(undefined);
+  const [openPicker, setOpenPicker] = useState(null);
+  const [live, setLive] = useState(null);
+  const liveCall = useRef(0);
   const [step, setStep] = useState('times');
   const [quote, setQuote] = useState(null);
   const [picks, setPicks] = useState({});
@@ -48,10 +53,33 @@ function ArrivalFlow({ onClose, onDone }) {
   const inflight = useRef(false);
 
   const data = listing.data;
-  const times = (data && data.times) || [];
-  // The hour the stay already has is the first choice, so confirming a planned hour is one tap; a choice the list no longer holds is dropped.
-  const wanted = picked === undefined ? (data && data.current) : picked;
-  const pick = times.some((e) => e.time === wanted) ? wanted : null;
+  const arrival = (data && data.arrival) || null;
+  const departure = (data && data.departure) || null;
+  // The hours the stay already has are the first choices, so confirming them is one tap; a choice the list no longer holds is dropped.
+  const chosenOf = (part, picked) => {
+    if (!part) return null;
+    const wanted = picked === undefined ? part.current : picked;
+    return part.times.some((e) => e.time === wanted) ? wanted : null;
+  };
+  const arrivalPick = chosenOf(arrival, arrivalPicked);
+  const departurePick = chosenOf(departure, departurePicked);
+  const hoursBody = () => ({
+    ...(arrival ? { time: arrivalPick } : {}),
+    ...(departure ? { checkOutTime: departurePick } : {}),
+  });
+  const changed = (arrival && arrivalPick !== arrival.current) || (departure && departurePick !== departure.current);
+  const ready = (!arrival || arrivalPick) && (!departure || departurePick);
+
+  // Rule 10 — the server's quote, at once on each change; an answer that arrives after a newer request is dropped.
+  useEffect(() => {
+    if (!data || !ready || !changed) { setLive(null); return undefined; }
+    liveCall.current += 1;
+    const mine = liveCall.current;
+    api.quoteArrival(hoursBody()).then((q) => { if (liveCall.current === mine) { setLive(q); setError(null); } })
+      .catch((err) => { if (liveCall.current === mine) { setLive(null); if (err.code === 'TIME_UNAVAILABLE') { setArrivalPicked(undefined); setDeparturePicked(undefined); listing.reload(); } else setError(err); } });
+    return undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, arrivalPick, departurePick]);
 
   const termsRequired = (quote && quote.termsRequired) || [];
   const termsOpen = termsRequired.some((r) => !ticked.has(r.versionId));
@@ -91,7 +119,7 @@ function ArrivalFlow({ onClose, onDone }) {
     if (code === 'PRICE_CHANGED' && quote) {
       try {
         const shifts = shiftsOf(picks);
-        const fresh = await api.quoteArrival({ time: pick, ...(shifts.length ? { bathShifts: shifts } : {}) });
+        const fresh = await api.quoteArrival({ ...hoursBody(), ...(shifts.length ? { bathShifts: shifts } : {}) });
         setQuote(fresh);
         setPayment((current) => (current === 'card' && !fresh.canCard ? 'note' : current));
         setError({ message: t('arrival.priceChanged', { total: fresh.totalLabel }) });
@@ -103,19 +131,19 @@ function ArrivalFlow({ onClose, onDone }) {
     }
     // Someone moved the hour on the fiche since the sheet read it: the hours are read again, the choice starts from the new one.
     if (code === 'CURRENT_CHANGED') {
-      setPick(undefined); setStep('times'); setQuote(null); setPicks({});
+      setArrivalPicked(undefined); setDeparturePicked(undefined); setStep('times'); setQuote(null); setPicks({});
       listing.reload();
       setError({ message: messageOf(t, err) });
       return;
     }
-    if (code === 'TIME_UNAVAILABLE') { setPick(null); setStep('times'); setQuote(null); listing.reload(); return; }
+    if (code === 'TIME_UNAVAILABLE' || code === 'DEPARTURE_CLOSED' || code === 'FULL_NIGHT_LOCKED') { setArrivalPicked(undefined); setDeparturePicked(undefined); setStep('times'); setQuote(null); listing.reload(); return; }
     if (code === 'SLOT_TAKEN' || code === 'SLOT_UNAVAILABLE' || code === 'SESSION_MOVE_LOCKED') {
       setPicks({});
-      try { setQuote(await api.quoteArrival({ time: pick })); setStep('bath'); } catch { setPick(null); setStep('times'); listing.reload(); }
+      try { setQuote(await api.quoteArrival(hoursBody())); setStep('bath'); } catch { setArrivalPicked(undefined); setStep('times'); listing.reload(); }
       return;
     }
     if (code === 'TERMS_NOT_ACCEPTED' || code === 'TERMS_OUTDATED') {
-      try { setQuote(await api.quoteArrival({ time: pick, ...(shiftsOf(picks).length ? { bathShifts: shiftsOf(picks) } : {}) })); setTicked(new Set()); setStep('pay'); } catch { /* the error stays shown */ }
+      try { setQuote(await api.quoteArrival({ ...hoursBody(), ...(shiftsOf(picks).length ? { bathShifts: shiftsOf(picks) } : {}) })); setTicked(new Set()); setStep('pay'); } catch { /* the error stays shown */ }
       return;
     }
     if (code === 'CARD_UNAVAILABLE') { setQuote((q) => (q ? { ...q, canCard: false } : q)); setPayment('note'); return; }
@@ -126,8 +154,8 @@ function ArrivalFlow({ onClose, onDone }) {
     const shifts = shiftsOf(chosen);
     const acceptedTerms = (q.termsRequired || []).map(({ activity, versionId }) => ({ activity, versionId }));
     const body = {
-      time: pick,
-      ...(data ? { expectedCurrent: data.current } : {}),
+      ...hoursBody(),
+      expectedCurrent: { ...(arrival ? { time: arrival.current } : {}), ...(departure ? { checkOutTime: departure.current } : {}) },
       ...(shifts.length ? { bathShifts: shifts } : {}),
       payment: q.total > 0 ? payment : 'none',
       acceptedTotal: q.total,
@@ -141,7 +169,7 @@ function ArrivalFlow({ onClose, onDone }) {
       if (out.paymentUrl) { window.location.assign(out.paymentUrl); return true; }
       await onDone();
       if (out.orderId) { navigate(`/commandes/${out.orderId}?confirmation=1`); return true; }
-      toast([t('arrival.saved', { time: q.timeLabel }), ...(out.notes || [])].join(' '));
+      toast([t('hours.saved'), ...(out.notes || [])].join(' '));
       onClose();
       return true;
     } catch (err) {
@@ -157,24 +185,23 @@ function ArrivalFlow({ onClose, onDone }) {
     return save(q, chosen);
   };
 
-  const onContinue = () => run(async () => advance(await api.quoteArrival({ time: pick }), {}));
+  const onContinue = () => run(async () => advance(await api.quoteArrival(hoursBody()), {}));
   const onBathConfirm = () => run(async () => {
     const shifts = shiftsOf(picks);
-    const q = await api.quoteArrival({ time: pick, ...(shifts.length ? { bathShifts: shifts } : {}) });
+    const q = await api.quoteArrival({ ...hoursBody(), ...(shifts.length ? { bathShifts: shifts } : {}) });
     setQuote(q);
     if (needsStep(q)) { setPayment(q.canCard ? 'card' : 'note'); setTicked(new Set()); setStep('pay'); return false; }
     return save(q, picks);
   });
   const onAccept = () => run(() => save(quote, picks));
 
-  const last = times.length ? times[times.length - 1] : null;
-  const included = times.find((e) => e.state === 'included');
   const why = !online ? t('net.needed') : '';
   const back = () => { setStep(step === 'pay' && quote && quote.bath && quote.bath.sessions.length ? 'bath' : 'times'); setError(null); };
 
-  const header = <h3>{step === 'pay' && quote && quote.total > 0 ? t('arrival.earlyTitle') : step === 'bath' ? t('arrival.bathTitle') : t('arrival.title')}</h3>;
+  const header = <h3>{step === 'pay' && quote && quote.total > 0 ? t('hours.payTitle') : step === 'bath' ? t('arrival.bathTitle') : t('hours.title')}</h3>;
   const errorBanner = error ? <Banner tone="bad" role="alert">{error.message && !error.code ? error.message : messageOf(t, error)}</Banner> : null;
   const contactBlock = contacts ? <LodgingContacts /> : null;
+  const total = live && live.total > 0 ? live.totalLabel : null;
 
   if (step === 'times') {
     return (
@@ -185,29 +212,46 @@ function ArrivalFlow({ onClose, onDone }) {
         {listing.error && !data ? <button type="button" className="btn ghost" onClick={listing.reload}>{t('common.retry')}</button> : null}
         {data ? (
           <>
-            {included ? <p>{t('arrival.intro', { time: included.label })}</p> : null}
-            {(data.notes || []).map((n) => <Banner key={n} tone="warn">{n}</Banner>)}
-            {times.length ? (
-              <div className="slots" role="group" aria-label={t('arrival.title')}>
-                {times.map((e) => (
-                  <button key={e.time} type="button" className={`slot${e.state === 'early' ? ' early' : ''}`} aria-pressed={pick === e.time} onClick={() => { setPick(e.time); setError(null); }}>
-                    <b>{e.label}</b>
-                    <span>{e.surchargeLabel || (e.state === 'early' ? t('arrival.counted') : t('arrival.included'))}</span>
-                  </button>
-                ))}
+            {arrival ? (
+              <HourPicker
+                label={t('hours.arrival')}
+                times={arrival.times}
+                value={arrivalPick}
+                onChange={(time) => { setArrivalPicked(time); setError(null); }}
+                open={openPicker === 'arrival'}
+                onOpenChange={(open) => setOpenPicker(open ? 'arrival' : null)}
+                locked={arrival.locked}
+                bound={arrival.bound}
+              />
+            ) : null}
+            {departure ? (
+              <HourPicker
+                label={t('hours.departure')}
+                times={departure.times}
+                value={departurePick}
+                onChange={(time) => { setDeparturePicked(time); setError(null); }}
+                open={openPicker === 'departure'}
+                onOpenChange={(open) => setOpenPicker(open ? 'departure' : null)}
+                locked={departure.locked}
+                bound={departure.bound}
+                closedNotice={departure.closedNotice}
+              />
+            ) : null}
+            {live && live.lines.length ? (
+              <div className="sum" aria-live="polite">
+                {live.lines.map((line) => <div key={line.key}><span>{line.label}</span><b>{line.amountLabel}</b></div>)}
+                <div><span>{t('hours.total')}</span><b>{live.totalLabel}</b></div>
               </div>
-            ) : <p className="hint">{t('arrival.noTimes')}</p>}
-            <p className="hint">
-              {last ? `${t('arrival.after', { time: last.label })} ` : ''}
-              <CallUsButton onClick={() => setContacts(true)} />
-            </p>
+            ) : null}
+            {live && live.refundLabel ? <p className="hint" role="status">{t('hours.refunded', { amount: live.refundLabel })}</p> : null}
+            <p className="hfoot">{data.footnote}</p>
           </>
         ) : null}
         {errorBanner}
         {contactBlock}
         {why ? <p className="hint bad">{why}</p> : null}
-        <button type="button" className="btn block" disabled={!pick || busy || Boolean(why)} aria-busy={busy} onClick={onContinue}>
-          {pick ? (times.find((e) => e.time === pick) || {}).surchargeLabel ? t('arrival.continue') : t('arrival.confirm', { time: (times.find((e) => e.time === pick) || {}).label }) : t('arrival.pick')}
+        <button type="button" className="btn block" disabled={!ready || (!changed && data && data.answered) || busy || Boolean(why)} aria-busy={busy} onClick={onContinue}>
+          {total ? t('hours.book', { total }) : t('hours.save')}
         </button>
       </>
     );
@@ -236,14 +280,12 @@ function ArrivalFlow({ onClose, onDone }) {
     return (
       <>
         {header}
-        {owes ? <p>{t('arrival.earlyText', { time: quote.timeLabel })}</p> : null}
-        {quote.nonRefundableNotice ? <Banner tone="warn">{quote.nonRefundableNotice}</Banner> : null}
+        {quote.refundNotice && owes ? <Banner tone="warn">{quote.refundNotice}</Banner> : null}
         {quote.bathNotice ? <p className="hint" role="status">{quote.bathNotice}</p> : null}
         <div className="sum">
-          <div><span>{t('arrival.planned')}</span><b>{data ? data.currentLabel : ''}</b></div>
-          <div><span>{t('arrival.newTime')}</span><b>{quote.timeLabel}</b></div>
+          {(quote.lines || []).map((line) => <div key={line.key}><span>{line.label}</span><b>{line.amountLabel}</b></div>)}
           {moved.map((m) => <div key={m.key}><span>{m.label}</span><b>{m.to}</b></div>)}
-          {owes ? <div><span>{t('arrival.surcharge')}</span><b>{quote.totalLabel}</b></div> : null}
+          {owes ? <div><span>{t('hours.total')}</span><b>{quote.totalLabel}</b></div> : null}
         </div>
         {owes ? <PaymentChoice canNote={Boolean(quote.canNote)} canCard={Boolean(quote.canCard)} noteLabel={quote.noteLabel} value={payment} onChange={setPayment} /> : null}
         <TermsAcceptance required={termsRequired} checked={ticked} onToggle={toggleTerms} />
@@ -251,7 +293,7 @@ function ArrivalFlow({ onClose, onDone }) {
         {contactBlock}
         {why ? <p className="hint bad">{why}</p> : null}
         <button type="button" className="btn block" disabled={busy || Boolean(why) || termsOpen || (owes && !quote.canCard && !quote.canNote)} aria-busy={busy} onClick={onAccept}>
-          {owes ? (payment === 'card' ? t('arrival.acceptPay', { total: quote.totalLabel }) : t('arrival.acceptNote', { total: quote.totalLabel })) : t('arrival.confirm', { time: quote.timeLabel })}
+          {owes ? (payment === 'card' ? t('arrival.acceptPay', { total: quote.totalLabel }) : t('arrival.acceptNote', { total: quote.totalLabel })) : t('hours.save')}
         </button>
         <button type="button" className="btn ghost block" onClick={back}>{t('arrival.back')}</button>
       </>
@@ -263,7 +305,7 @@ function ArrivalFlow({ onClose, onDone }) {
 export default function ArrivalTimeSheet({ open, onClose, onDone }) {
   const t = useT();
   return (
-    <BottomSheet open={open} onClose={onClose} label={t('arrival.title')}>
+    <BottomSheet open={open} onClose={onClose} label={t('hours.title')}>
       {open ? <ArrivalFlow onClose={onClose} onDone={onDone} /> : null}
     </BottomSheet>
   );
