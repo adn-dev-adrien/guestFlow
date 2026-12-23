@@ -45,6 +45,15 @@ function createGuestLimiters() {
       legacyHeaders: false,
       message: tooMany('tooManyAttempts'),
     }),
+    // specs/platforms/airbnb-scheduled-messages.md rule 2 — a confirmation code is a guessable secret: 10 attempts / 15 min / IP, counted before the lookup.
+    stayCode: rateLimit({
+      keyGenerator: callerKey,
+      windowMs: Number(process.env.GUEST_STAY_CODE_RATELIMIT_WINDOW_MS) || FIFTEEN_MIN,
+      max: Number(process.env.GUEST_STAY_CODE_RATELIMIT_MAX) || 10,
+      standardHeaders: true,
+      legacyHeaders: false,
+      message: tooMany('tooManyAttempts'),
+    }),
     order: rateLimit({
       keyGenerator: (req) => (req.guest && req.guest.session ? `guest-session:${req.guest.session.id}` : callerKey(req)),
       windowMs: Number(process.env.GUEST_ORDER_RATELIMIT_WINDOW_MS) || ONE_HOUR,

@@ -98,6 +98,8 @@ export const api = {
   sessionCard: () => request('GET', '/me/session'),
   extendQuote: () => request('POST', '/session/extend/quote'),
   extend: (payment, { key, endTime } = {}) => request('POST', '/session/extend', { body: { payment, endTime }, ...(key ? { headers: { 'Idempotency-Key': key } } : {}) }),
+  // specs/platforms/airbnb-scheduled-messages.md — a platform's confirmation code → the stay's link token.
+  stayCode: (code) => once('POST', '/stay-code', { body: { code } }),
   openLodging: (lodgingCode) => once('POST', '/sessions', { body: { lodgingCode } }),
   // specs/guest-app/guest-app-demo-mode.md rules 1, 7 — the demo link opens a demo session; the demo bar switches its lodging and moment.
   openDemo: (demoToken) => once('POST', '/sessions/demo', { body: { demoToken } }),

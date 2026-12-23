@@ -1,0 +1,2 @@
+- Le lien `/a/<code>` ouvre le séjour que nomme un code de confirmation de plateforme (10 essais par 15 minutes et par adresse) ; un code pas encore connu affiche « Votre séjour se prépare » avec « Réessayer ».
+- Le plugin donne à GuestFlow l’adresse de ce lien pour les messages programmés d’une plateforme.

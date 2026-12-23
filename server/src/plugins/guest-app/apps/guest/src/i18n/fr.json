@@ -181,6 +181,8 @@
  "unknown.title": "Ce code n’est pas reconnu.",
  "unknown.text": "Scannez le QR affiché dans le logement, ou retrouvez votre séjour avec votre nom et votre numéro de réservation.",
  "unknown.find": "Retrouver mon séjour",
+ "stayPending.title": "Votre séjour se prépare.",
+ "stayPending.text": "Le lien s’ouvrira dans quelques minutes.",
  "off.title": "Application indisponible",
  "off.text": "L’application du séjour est en pause. Pour toute question, contactez-nous.",
  "opening.title": "Ouverture de votre séjour",

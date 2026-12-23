@@ -9,7 +9,7 @@ const { requireModule } = require('../middleware/guestSession');
 const { webManifest } = require('../webManifest');
 
 function buildPublicRouter({
-  controller, shop, orders, arrivalTime, booklet, guestSession, limiters, appName = () => null, home, places, note, bath, arrivalSignal, babyBed,
+  controller, shop, orders, arrivalTime, booklet, guestSession, limiters, appName = () => null, home, places, note, bath, arrivalSignal, babyBed, stayCode,
 }) {
   const router = express.Router();
   // Rule 52 — the install manifest: the same for every guest, readable before any session, revalidated on each read.
@@ -46,6 +46,8 @@ function buildPublicRouter({
   router.post('/session/extend', ...visitRoute, limiters.cardOrder, bath.extend);
   router.post('/sessions', limiters.session, (req, res, next) => (req.body && req.body.sessionToken !== undefined ? bath.open(req, res) : controller.createSession(req, res, next)));
   router.post('/sessions/lookup', limiters.lookup, controller.lookup);
+  // specs/platforms/airbnb-scheduled-messages.md rules 1-3 — a platform's confirmation code opens the stay it names.
+  router.post('/stay-code', limiters.stayCode, stayCode.open);
   // specs/guest-app/guest-app-demo-mode.md rules 1, 7 — the demo link opens a demo session; a demo session switches its lodging and moment.
   router.post('/sessions/demo', limiters.session, controller.createDemoSession);
   router.post('/sessions/demo/switch', limiters.read, guestSession.requireSession, controller.switchDemo);

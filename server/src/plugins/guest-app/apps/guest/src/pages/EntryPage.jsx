@@ -3,6 +3,9 @@
  * what opened it on the device, and go home — the address bar forgets the token at once. Without network the
  * page stays, says so and offers « Réessayer »: the link is kept, nothing is lost.
  *
+ * `/a/:code` (a platform's confirmation code, specs/platforms/airbnb-scheduled-messages.md rule 1) swaps the code for the stay's own link, then opens it: « Ce code n'est pas reconnu » or
+ * « Votre séjour se prépare » (rule 3, with « Réessayer ») when the server cannot.
+ *
  * `/s/:token?ouvrir=venir` (the J-2 e-mail's route link, specs/guest-app/guest-app-come-to-estate.md rule 18) goes home in the router's state with `open: 'venir'`, so the
  * home shows its « Venir au domaine » card; any other value is ignored and nothing else opens by itself.
  */
@@ -10,7 +13,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import Photo from '../components/Photo';
 import ErrorAlert from '../components/ErrorAlert';
+import { api } from '../services/api';
 import { useSession } from '../hooks/useSession';
+import { StayPendingScreen, UnknownCodeScreen } from './GateScreens';
 import { useT } from '../i18n';
 
 export default function EntryPage({ kind }) {
@@ -24,8 +29,19 @@ export default function EntryPage({ kind }) {
 
   const onCard = kind === 'stay' && query.get('ouvrir') === 'venir';
 
+  const [refused, setRefused] = useState(null);
+
   const open = useCallback(() => {
     setOffline(null);
+    setRefused(null);
+    if (kind === 'code') {
+      api.stayCode(params.code).then(({ stayToken }) => navigate(`/s/${stayToken}`, { replace: true }), (err) => {
+        if (err.code === 'STAY_PENDING') setRefused('pending');
+        else if (err.code === 'CODE_NOT_FOUND') setRefused('unknown');
+        else setOffline(err);
+      });
+      return;
+    }
     const how = kind === 'stay' ? { stayToken: params.token } : kind === 'session' ? { sessionToken: params.token } : kind === 'demo' ? { demoToken: params.token } : { lodgingCode: params.code };
     enter(how).then(({ error }) => {
       if (error && error.code === 'NETWORK') setOffline(error);
@@ -39,6 +55,8 @@ export default function EntryPage({ kind }) {
     open();
   }, [kind, open]);
 
+  if (refused === 'pending') return <StayPendingScreen onRetry={open} />;
+  if (refused === 'unknown') return <UnknownCodeScreen />;
   return (
     <div className="scroll">
       <Photo src="/img/hero-domaine.jpg" scrim className="hero">

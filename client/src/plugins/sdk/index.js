@@ -22,6 +22,8 @@ export { default as LoadingState } from '../../components/LoadingState';
 export { default as ErrorAlert } from '../../components/ErrorAlert';
 export { default as EmptyState } from '../../components/EmptyState';
 export { default as StatusBadge } from '../../components/StatusBadge';
+// A titled card with a badge, rows and an actions footer (specs/platforms/airbnb-scheduled-messages.md §4.3).
+export { default as StatusCard } from '../../components/StatusCard';
 // hourly-resources — the badges of the stay's client card, worn by the session fiche's (specs/resources/outside-booking-client-record.md rule 6) — SDK 2.72.0.
 export { default as LanguageBadge } from '../../components/LanguageBadge';
 export { default as OriginBadge } from '../../components/OriginBadge';

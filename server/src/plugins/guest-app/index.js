@@ -43,6 +43,7 @@ const { readModules: readBathModules } = require('./bathModules');
 const stayModules = require('./modules');
 const { buildLodgingsController } = require('./controllers/lodgingsController');
 const { buildStayLinksController } = require('./controllers/stayLinksController');
+const { buildStayCodeController } = require('./controllers/stayCodeController');
 const { buildItemsController } = require('./controllers/itemsController');
 const { buildShopController } = require('./controllers/shopController');
 const { buildOrdersController, ORDER_SOURCE, ORDER_REFUND_LABELS } = require('./controllers/ordersController');
@@ -139,6 +140,9 @@ function buildGuestApi({
   subjects = () => sdk.core.studioSubjects.list(),
   // specs/guest-app/guest-app-link-email.md rule 5 — the core's stay mail « Lien de l’application »; a suite hands a stand-in.
   sendStayAppLink = (args) => sdk.coreModule('guestAppLinkMail').sendStayAppLink(args),
+  // specs/platforms/airbnb-scheduled-messages.md rule 1 — the stay a platform's confirmation code names, declared by a plugin; null while none is live.
+  stayCodeResolver = () => sdk.core.stayCodeResolver(),
+  log = () => {},
 }) {
   const lodgings = once(() => createLodgingsModel(db()));
   const sessions = once(() => createSessionsModel(db()));
@@ -318,6 +322,7 @@ function buildGuestApi({
     stayLinks, stays, lodgings, sessions, guestHost, now, appName,
     sendAppLink: (args) => sendStayAppLink({ database: db(), ...args }),
   });
+  const stayCode = buildStayCodeController({ resolver: stayCodeResolver, links, log });
   const orderBook = buildOrdersController({
     db, orders, stays, lodgings, shop, scheduler, serviceHours, sale, payments, push, maxOrderTotal, guestHost, now, stock, alertStock, fulfilment, translator,
     demoPricing, demoOrders, arrivalTime: () => arrivalTime,
@@ -372,7 +377,7 @@ function buildGuestApi({
   return {
     publicRouter: buildPublicRouter({
       controller, shop, orders: orderBook, arrivalTime, booklet: buildBookletController({ resolver, guestSession, lodgings }), guestSession, limiters, appName,
-      home, places, note, bath, arrivalSignal, babyBed,
+      home, places, note, bath, arrivalSignal, babyBed, stayCode,
     }),
     adminRouter: buildAdminRouter({
       lodgings: lodgingsController,
@@ -397,6 +402,7 @@ function buildGuestApi({
     stayLinkAvailable: links.available,
     stayAppUrl: links.emailUrl,
     stayLinks: links,
+    lodgingEnabled: (propertyId) => Boolean(lodgings().findEnabled(Number(propertyId))),
     shownKeysOf: controller.shownKeysOf,
     serviceHoursConfigured: () => serviceHours().isConfigured(),
     // Rules 35-36 — the order's side of its paid card link, and the expiry of the unpaid ones.
@@ -448,6 +454,7 @@ function register(ctx) {
     publicUrl: corePublicUrl,
     maxOrderTotal: () => Number(ctx.settings.get('maxOrderTotal')) || 500,
     settingsStore: () => ctx.settings,
+    log: (line) => ctx.log.info(line),
     limiters: {
       ...createGuestLimiters(),
       read: sdk.middleware.publicApiLimiter,
@@ -455,6 +462,11 @@ function register(ctx) {
     },
   });
   // What the plugin still lacks: the guest host, and the service hours (rule 40 — unconstrained until set).
+  // specs/platforms/airbnb-scheduled-messages.md rule 6, §4.1 — the guest's link carrying a platform's confirmation code, for the texts a platform sends itself.
+  ctx.stayCodeLink({
+    urlFor: (propertyId, code) => (guestHost() && api.lodgingEnabled(propertyId) ? `https://${guestHost()}/a/${code}` : ''),
+    hostSet: () => Boolean(guestHost()),
+  });
   ctx.setupStatus(() => [
     guestHost() ? null : 'adresse de l’application à configurer',
     api.serviceHoursConfigured() ? null : 'horaires du service à configurer',

@@ -75,6 +75,9 @@ function emptyRecord(id) {
     resourceBookingOffer: null,
     // specs/guest-app/guest-app-bath-session-access.md rules 3, 13 (SDK 2.63.0) — `{ urlOf(bookingId), gateSessions({ from, to }) }`: the « Mon bain » app of an outside bath session.
     outsideSessionApp: null,
+    // specs/platforms/airbnb-scheduled-messages.md §4.1 — `{ resolve(code), refresh() }` (the stay a platform's confirmation code names) and `{ urlFor(propertyId, code) }` (the guest's link carrying it).
+    stayCodeResolver: null,
+    stayCodeLink: null,
     // specs/accounting/accounting-receipts-connector.md rule 20 (SDK 2.75.0) — `{ roleLinesOfMonth({ year, month }) }`: the journal of a month as neutral role lines, for the plugins that explain a bank credit.
     accountingJournal: null,
     // the outside-visit spec rule 37 (SDK 2.32.0) — [{ kind, label, list }]: the sale contexts a plugin offers to the « Proposés à l'arrivée » lists.

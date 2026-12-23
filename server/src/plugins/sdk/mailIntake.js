@@ -216,7 +216,7 @@ async function readPass({ intakes, settings, readMails, parserVersion = null, no
  * Everything `register()` wires around the pass: migrations, the guarded `runPass` (the job tick and « Relever
  * maintenant » share one pass: a second caller joins it), the job, the routes, the home attention and the data line.
  */
-function mount(ctx, { table, path, attention, bootDelayMs, dataLabel, createService, mailboxInfo }) {
+function mount(ctx, { table, path, attention, bootDelayMs, dataLabel, createService, mailboxInfo, extraTables = [] }) {
   ctx.migrations(table.migrations);
 
   let model = null;
@@ -296,7 +296,7 @@ function mount(ctx, { table, path, attention, bootDelayMs, dataLabel, createServ
   ctx.attention({ key: attention.key, rank: attention.rank, handler: listAttention, summarize: attention.summarize });
 
   ctx.data({
-    tables: [table.name],
+    tables: [table.name, ...extraTables],
     purge: () => { model = null; },
     describe: () => {
       const n = intakes().count();

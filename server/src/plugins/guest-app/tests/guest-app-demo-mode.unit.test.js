@@ -630,6 +630,7 @@ test('rule 15: every write route of the guest API is accounted for — a new one
       'POST /sessions/demo', // opens a demo session
       'POST /sessions/demo/switch', // demo only (rule 7)
       'POST /sessions/lookup', // opens a session
+      'POST /stay-code', // hands the link token of the stay a confirmation code names, opens nothing (stay-code-route.unit.test.js)
       'POST /shop/delivery-slots', // read-only
       'POST /shop/resources/:id/shifts', // simulated (guest-arrival-time-demo.unit.test.js)
       // « Mon bain » (specs/guest-app/guest-app-bath-session-access.md): the routes of a session opened from an outside booking's link sit before the stay's of the same path and hand every other

@@ -114,8 +114,13 @@ function buildStayLinksController({
     return stayLinkUrl(eligible.host, stayLinks().ensure(reservationId, now()).token);
   }
 
+  /** specs/platforms/airbnb-scheduled-messages.md rule 1 — the stay's current link token (created on first need), or null when the stay has no link. */
+  function tokenOf(reservationId) {
+    return eligibility(reservationId).error ? null : stayLinks().ensure(reservationId, now()).token;
+  }
+
   return {
-    available, emailUrl, read: handle(false), regenerate: handle(true), send,
+    available, emailUrl, tokenOf, read: handle(false), regenerate: handle(true), send,
   };
 }
 

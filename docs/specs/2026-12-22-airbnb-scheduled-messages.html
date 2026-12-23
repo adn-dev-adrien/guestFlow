@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GuestFlow — Airbnb : messages programmés</title>
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --fir-tint: rgba(47,93,70,.08); --honey: #C99038;
+    --ink: #27251F; --muted: #6E6A5E; --paper: #F8F5EF; --white: #FFF; --divider: rgba(60,54,36,.1);
+    --ok: #3E7D54; --ok-soft: #E6EFE7; --ok-text: #2C5C3C;
+    --warn: #8F6A1D; --warn-soft: #F6EDD7; --warn-text: #6B4F14;
+    --err: #A8433A; --err-soft: #F6E3E0; --err-text: #7E2F28;
+    --info: #31556E; --info-soft: #E2EBF1; --info-text: #254256;
+    --neutral-soft: #EFECE4;
+    --shadow-card: 0 3px 16px rgba(60,54,36,.09); --shadow-panel: 0 1px 2px rgba(39,37,31,.04);
+    --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1rem/1.5 var(--sans); }
+  h1, h2 { font-family: var(--serif); font-weight: 600; margin: 0; }
+  h1 { font-size: 1.6rem; line-height: 1.2; }
+  h2 { font-size: 1.3rem; line-height: 1.25; }
+  h3 { font: 600 1rem/1.35 var(--sans); margin: 0; }
+  p { margin: 0; max-width: 75ch; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 16px 12px 96px; }
+  @media (min-width: 900px) { .wrap { padding: 24px 24px 96px; } }
+  .lead { color: var(--muted); margin-top: 8px; }
+  .toc { position: sticky; top: 0; z-index: 5; background: var(--white); border-bottom: 1px solid var(--divider); }
+  .toc div { max-width: 1240px; margin: 0 auto; display: flex; gap: 4px; overflow-x: auto; padding: 0 8px; }
+  .toc a { flex: none; padding: 13px 12px; color: var(--muted); text-decoration: none; font-weight: 500; font-size: .9rem; white-space: nowrap; }
+  .toc a:hover, .toc a:focus-visible { color: var(--fir); }
+  section { margin-top: 40px; scroll-margin-top: 56px; }
+  .card { background: var(--white); border-radius: 14px; box-shadow: var(--shadow-card); padding: 16px; margin-top: 16px; }
+  .panel { background: var(--white); border: 1px solid var(--divider); border-radius: 14px; box-shadow: var(--shadow-panel); padding: 12px 16px; }
+  .stack > * + * { margin-top: 12px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: 1fr; margin-top: 16px; }
+  .grid > *, .ld > * { min-width: 0; }
+  @media (min-width: 900px) { .grid.two { grid-template-columns: 1fr 1fr; } .grid.four { grid-template-columns: repeat(4, 1fr); } }
+  .kpi b { display: block; font: 700 1.6rem/1.2 var(--sans); font-variant-numeric: tabular-nums; }
+  .kpi span { font: 600 .78rem/1.3 var(--sans); color: var(--muted); }
+  ul.plain { margin: 8px 0 0; padding-left: 20px; } ul.plain li { margin-top: 4px; max-width: 75ch; }
+  .muted { color: var(--muted); } .small { font-size: .875rem; } .num { font-variant-numeric: tabular-nums; }
+  .badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 10px; font: 600 .78rem/1.5 var(--sans); white-space: nowrap; }
+  .b-ok { background: var(--ok-soft); color: var(--ok-text); } .b-warn { background: var(--warn-soft); color: var(--warn-text); }
+  .b-err { background: var(--err-soft); color: var(--err-text); } .b-info { background: var(--info-soft); color: var(--info-text); }
+  .b-neutral { background: var(--neutral-soft); color: var(--muted); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .btn { border: 1px solid var(--divider); background: var(--white); border-radius: 999px; padding: 8px 16px; font-weight: 500; min-height: 44px; }
+  .btn.primary { background: var(--fir); border-color: var(--fir); color: #fff; }
+  .btn.text { border-color: transparent; background: none; color: var(--fir); padding: 8px 10px; }
+  .btn:focus-visible, .seg button:focus-visible, .row:focus-visible, .tick:focus-visible, .opt:focus-within, a:focus-visible, .cell:focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+  .seg { display: inline-flex; background: var(--neutral-soft); border-radius: 999px; padding: 3px; }
+  .seg button { border: 0; background: none; border-radius: 999px; padding: 8px 14px; min-height: 38px; color: var(--muted); font-weight: 500; font-size: .9rem; }
+  .seg button[aria-pressed="true"] { background: var(--white); color: var(--fir); font-weight: 600; box-shadow: var(--shadow-panel); }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin-top: 16px; }
+  .controls label { font: 600 .78rem/1 var(--sans); color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+
+  /* device frame for the mock-ups */
+  .device { margin: 16px auto 0; background: var(--paper); border: 1px solid var(--divider); border-radius: 18px; overflow: hidden; transition: max-width .22s cubic-bezier(.2,0,0,1); max-width: 100%; }
+  .device.phone { max-width: 390px; }
+  .appbar { background: var(--white); border-bottom: 1px solid var(--divider); padding: 10px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .appbar .title { font: 600 1.2rem/1.2 var(--serif); margin-right: auto; }
+  .screen { padding: 12px; min-height: 380px; }
+  @media (min-width: 700px) { .device:not(.phone) .screen { padding: 20px; } }
+
+  /* decisions */
+  fieldset { border: 0; padding: 0; margin: 16px 0 0; } legend { font: 600 1rem/1.35 var(--sans); padding: 0; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--divider); background: var(--white); border-radius: 14px; padding: 10px 12px; margin-top: 8px; cursor: pointer; }
+  .opt input { margin-top: 4px; accent-color: var(--fir); width: 18px; height: 18px; flex: none; }
+  .opt:has(input:checked) { border-color: var(--fir); background: var(--fir-tint); }
+  .opt small { display: block; color: var(--muted); font-size: .875rem; }
+  table { width: 100%; border-collapse: collapse; } th { text-align: left; font: 600 .78rem/1.2 var(--sans); color: var(--muted); padding: 8px; }
+  td { padding: 8px; border-top: 1px solid var(--divider); vertical-align: top; font-size: .92rem; }
+  .tablewrap { overflow-x: auto; }
+  td input[type=checkbox] { accent-color: var(--fir); width: 18px; height: 18px; }
+  pre#out { white-space: pre-wrap; background: var(--white); border: 1px solid var(--divider); border-radius: 14px; padding: 12px; font: .85rem/1.5 ui-monospace, Menlo, monospace; margin: 12px 0 0; }
+  .copybar { position: sticky; bottom: 0; background: var(--white); border-top: 1px solid var(--divider); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 12px; align-items: center; justify-content: flex-end; }
+  .copybar span { margin-right: auto; color: var(--muted); font-size: .875rem; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+  .field { border: 1px solid var(--divider); border-radius: 10px; padding: 8px 12px; display: block; width: 100%; font: inherit; min-height: 44px; background: #fff; }
+  .flabel { font: 600 .78rem/1.2 var(--sans); color: var(--muted); display: block; margin: 12px 0 4px; }
+  .derived { font-size: .85rem; color: var(--ok-text); margin-top: 4px; } .derived.none { color: var(--muted); }
+  .ferr { color: var(--err-text); font-size: .85rem; margin-top: 4px; }
+  .gone { opacity: .55; text-decoration: line-through; }
+  .sw { display: flex; align-items: center; gap: 8px; min-height: 44px; } .sw input { width: 20px; height: 20px; accent-color: var(--fir); }
+  .count b { font: 700 1.6rem/1.2 var(--sans); font-variant-numeric: tabular-nums; display: block; }
+  .hidden { display: none !important; }
+  details { margin-top: 12px; } summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+  .alert { border-radius: 14px; padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start; }
+  .alert.warn { background: var(--warn-soft); color: var(--warn-text); }
+  .alert.info { background: var(--info-soft); color: var(--info-text); }
+  .alert.ok { background: var(--ok-soft); color: var(--ok-text); }
+  .alert .glyph { flex: none; width: 22px; height: 22px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: .8rem; border: 2px solid currentColor; }
+  .alert h4 { margin: 0 0 4px; font: 600 1rem/1.35 var(--sans); }
+  .alert p { font-size: .92rem; overflow-wrap: anywhere; }
+  .alert .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .alert code, .dash code { font: .85rem/1.4 ui-monospace, Menlo, monospace; background: rgba(255,255,255,.6); border-radius: 6px; padding: 0 4px; }
+  .alert details { margin-top: 6px; } .alert summary { min-height: 36px; font-size: .9rem; }
+  .alert pre { white-space: pre-wrap; font: .8rem/1.4 ui-monospace, Menlo, monospace; margin: 4px 0 0; overflow-wrap: anywhere; }
+  .before { opacity: .9; }
+  .fiche { background: var(--white); border-radius: 14px; box-shadow: var(--shadow-card); padding: 14px; margin-top: 12px; }
+  .dash { display: flex; gap: 10px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--divider); font-size: .92rem; overflow-wrap: anywhere; }
+  .dash:first-of-type { border-top: 0; }
+  .cases { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .cases button { border: 1px solid var(--divider); background: var(--white); border-radius: 999px; padding: 8px 12px; min-height: 44px; font-size: .88rem; }
+  .cases button[aria-pressed="true"] { border-color: var(--fir); background: var(--fir-tint); color: var(--fir-dark); font-weight: 600; }
+</style>
+</head>
+<body>
+<style>
+  .mk { background: var(--info-soft); color: var(--info-text); border-radius: 6px; padding: 0 4px; font-weight: 600; }
+  .flag { text-decoration: underline wavy var(--honey); }
+  .msgtext { white-space: pre-wrap; font: .9rem/1.5 var(--sans); background: var(--paper); border-radius: 10px; padding: 12px; margin-top: 10px; overflow-wrap: anywhere; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .tabs button { border: 1px solid var(--divider); background: var(--white); border-radius: 999px; padding: 8px 12px; min-height: 44px; font-size: .88rem; }
+  .tabs button[aria-pressed="true"] { border-color: var(--fir); background: var(--fir-tint); color: var(--fir-dark); font-weight: 600; }
+  .phone { max-width: 360px; margin: 0 auto; border: 1px solid var(--divider); border-radius: 26px; background: #fff; overflow: hidden; min-height: 460px; display: flex; flex-direction: column; }
+  .phone .top { padding: 12px 14px; border-bottom: 1px solid #eee; font: 600 .95rem/1.3 -apple-system, Arial, sans-serif; }
+  .phone .body { padding: 12px; flex: 1; font: .88rem/1.45 -apple-system, Arial, sans-serif; color: #222; }
+  .bubble { background: #f2f2f2; border-radius: 14px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .bubble a { color: #0a66c2; }
+  .gscreen { text-align: center; padding: 30px 12px; } .gscreen h4 { font: 600 1.15rem/1.3 var(--serif); margin: 0 0 8px; }
+  .chip { display: inline; margin-left: 8px; white-space: normal; }
+</style>
+<nav class="toc" aria-label="Sections"><div><a href="#constat">Constat</a><a href="#solution">Solution</a><a href="#rendu">Rendu</a><a href="#perimetre">Périmètre</a><a href="#choix">Choix</a></div></nav>
+<main class="wrap">
+  <h1>Airbnb : nos messages partent tout seuls, par la messagerie Airbnb</h1>
+  <p class="lead">Résumé de la spec <code>specs/platforms/airbnb-scheduled-messages.md</code> (Draft) · 22/12/2026</p>
+
+  <section id="constat">
+    <h2>Constat</h2>
+    <div class="card stack">
+      <ul class="plain">
+        <li><b>Airbnb ne donne pas d'e-mail</b> : la confirmation, le J-7, le J-2 et le J+1 de GuestFlow ne partent jamais aux voyageurs Airbnb, ni le lien de l'appli.</li>
+        <li><b>Écrire dans la conversation par l'API</b> : impossible, elle est réservée aux logiciels partenaires et fermée aux nouveaux.</li>
+        <li><b>Un robot qui pilote Airbnb depuis le serveur</b> : interdit par les conditions d'Airbnb, et c'est le compte qui serait en jeu. Écarté.</li>
+        <li><b>Vérifié dans votre compte</b> : Airbnb permet de programmer des « réponses rapides » (après la réservation, avant l'arrivée, après le départ…). C'est Airbnb qui les envoie, sans votre Mac, et elles acceptent la balise <b>« Code de confirmation »</b>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="solution">
+    <h2>La solution en trois temps</h2>
+    <div class="grid four" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+      <div class="card"><h3>1 · GuestFlow rédige</h3><p class="small muted" style="margin-top:6px">À partir de vos modèles, un texte par message et par logement, prêt à coller, avec les balises Airbnb à leur place.</p></div>
+      <div class="card"><h3>2 · Vous collez, une fois</h3><p class="small muted" style="margin-top:6px">Dans Airbnb → Réponses rapides, avec la programmation indiquée. C'est tout.</p></div>
+      <div class="card"><h3>3 · Airbnb envoie</h3><p class="small muted" style="margin-top:6px">À chaque réservation, dans la conversation, traduit pour le voyageur. Le lien <code>…/a/[Code de confirmation]</code> ouvre son appli séjour.</p></div>
+    </div>
+  </section>
+
+  <section id="rendu">
+    <h2>Rendu proposé</h2>
+    <p class="lead">À gauche, la nouvelle section des réglages du plugin Airbnb. À droite, ce que reçoit le voyageur et ce qu'ouvre son lien. Les choix D1 à D5 changent le rendu. Le J-7 reprend votre vrai modèle ; les trois autres textes sont des exemples, les vrais viendront de vos modèles.</p>
+    <div class="grid two">
+      <div class="fiche">
+        <h3>Messages Airbnb · La Granja</h3>
+        <div class="tabs" id="tabs" role="group" aria-label="Message"></div>
+        <div id="card"></div>
+        <div class="controls"><button class="btn" id="edit">Simuler : je modifie mon modèle dans GuestFlow</button></div>
+      </div>
+      <div>
+        <div class="phone"><div class="top" id="ptop">Airbnb · Conversation avec Lucas</div><div class="body" id="pbody"></div></div>
+        <div class="cases" role="group" aria-label="Cas du lien" id="lcases"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="perimetre">
+    <h2>Périmètre</h2>
+    <div class="grid two">
+      <div class="card stack"><h3>Ce qu'on fait</h3><ul class="plain">
+        <li>L'adresse <code>/a/&lt;code&gt;</code> : elle retrouve le séjour Airbnb et ouvre son appli, avec les mêmes règles que le lien envoyé par e-mail (avant J-7 l'appli s'ouvre sans les infos du séjour, puis l'avant-arrivée, puis le séjour).</li>
+        <li>La section « Messages Airbnb » : les textes rendus depuis vos modèles, les balises à insérer, ce qui a été retiré, le bouton Copier, et une alerte quand un modèle change après la copie.</li>
+        <li>Un code encore inconnu (réservation de moins de 3 h) déclenche aussitôt la lecture des mails Airbnb (variante D5).</li>
+      </ul></div>
+      <div class="card stack"><h3>Ce qu'on ne fait pas</h3><ul class="plain">
+        <li>GuestFlow n'écrit jamais lui-même dans Airbnb.</li>
+        <li>Les paragraphes propres à un séjour (enfants, lits, caution, options) : Airbnb ne peut pas les faire varier ; l'appli et la conversation s'en chargent.</li>
+        <li>Les demandes de paiement et factures : Airbnb encaisse.</li>
+      </ul>
+      <h3>Risques</h3><p class="small">Le code de confirmation sert de clé d'accès à l'appli, qui ouvre le portail. Il comporte 10 caractères, le nombre d'essais est limité et il n'est jamais journalisé en clair (variante D1). Deuxième risque : un modèle modifié dans GuestFlow doit être recopié dans Airbnb, d'où l'alerte « À recopier ».</p></div>
+    </div>
+  </section>
+
+  <section id="choix">
+    <h2>Choix à trancher</h2>
+    <form id="form"></form>
+    <pre id="out"></pre>
+  </section>
+</main>
+<div class="copybar"><span id="hint">Cochez, puis copiez et collez dans le dialogue.</span><button class="btn primary" id="copy">Copier</button></div>
+<script>
+const Q = [
+  { id: 'D1', t: 'Le lien du message', o: [
+    ['code', 'Le code de confirmation suffit (Recommandé)', 'Un clic, l\'appli s\'ouvre. 10 caractères, essais limités : impossible à deviner. Celui qui a le code a le séjour, comme le lien e-mail aujourd\'hui.'],
+    ['name', 'Le code, puis le nom de famille une fois', 'Le voyageur tape son nom au premier ouverture (comme « Retrouver mon séjour »). Plus sûr si le code circule, une étape de plus.']]},
+  { id: 'D2', t: 'Quels messages', o: [
+    ['four', 'Confirmation, J-7, J-2 et J+1 (Recommandé)', 'La même séquence que vos e-mails.'],
+    ['two', 'J-7 et J-2 seulement', 'Les deux qui portent le lien de l\'appli ; les autres restent ceux d\'Airbnb.']]},
+  { id: 'D3', t: 'Paragraphes propres à un séjour', o: [
+    ['drop', 'Retirés, la carte dit lesquels (Recommandé)', 'L\'appli porte les détails du séjour.'],
+    ['general', 'Gardés dans une version générale', 'Ex. « Si vous venez avec un bébé… » pour tous : plus long, parfois hors sujet.']]},
+  { id: 'D4', t: 'Modèle modifié après la copie', o: [
+    ['warn', 'Alerte « À recopier dans Airbnb » sur la carte (Recommandé)', 'GuestFlow garde l\'empreinte du texte copié.'],
+    ['none', 'Pas d\'alerte', 'À vous d\'y penser.']]},
+  { id: 'D5', t: 'Code pas encore connu de GuestFlow', o: [
+    ['pass', 'Lire les mails Airbnb tout de suite (Recommandé)', 'Le message de confirmation part 5 min après la réservation, la lecture des mails toutes les 3 h : le lien s\'ouvre quand même.'],
+    ['wait', 'Page « réessayez plus tard »', 'Le lien marche au plus tard 3 h après la réservation.']]},
+];
+const choice = {}; Q.forEach(q => choice[q.id] = q.o[0][0]);
+const form = document.getElementById('form');
+Q.forEach(q => {
+  const fs = document.createElement('fieldset');
+  fs.innerHTML = `<legend>${q.id} — ${q.t}</legend>` + q.o.map(([v, l, d], i) =>
+    `<label class="opt"><input type="radio" name="${q.id}" value="${v}" ${i === 0 ? 'checked' : ''}><span>${l}<small>${d}</small></span></label>`).join('');
+  form.appendChild(fs);
+});
+const note = document.createElement('label'); note.className = 'flabel'; note.textContent = 'Remarque libre (facultatif)';
+const ta = document.createElement('textarea'); ta.className = 'field'; ta.rows = 3;
+form.append(note, ta);
+form.addEventListener('change', e => { if (e.target.name) choice[e.target.name] = e.target.value; render(); summary(); });
+ta.addEventListener('input', summary);
+function summary() {
+  const lines = Q.map(q => `${q.id} ${q.t} : ${q.o.find(x => x[0] === choice[q.id])[1].replace(' (Recommandé)', '')}`);
+  if (ta.value.trim()) lines.push('Remarque : ' + ta.value.trim());
+  document.getElementById('out').textContent = 'Spec airbnb-scheduled-messages — mes choix\n' + lines.join('\n');
+}
+document.getElementById('copy').onclick = async () => {
+  const t = document.getElementById('out').textContent;
+  try { await navigator.clipboard.writeText(t); } catch { const r = document.createRange(); r.selectNode(document.getElementById('out')); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand('copy'); }
+  document.getElementById('hint').textContent = 'Copié ✓ — collez dans le dialogue.';
+};
+
+const M = (s) => `<span class="mk">[${s}]</span>`;
+const LINK = `https://app.exemple.fr/a/${M('Code de confirmation')}`;
+const MSG = {
+  conf: { label: 'Confirmation', sched: '5 minutes après la réservation d\'un voyageur',
+    text: () => `Votre séjour à La Granja est confirmé\nBonjour ${M('Prénom du voyageur')},\n\nMerci pour votre réservation ! Nous vous attendons le ${M('Date d\'arrivée')} à partir de ${M('Heure d\'arrivée')}, jusqu'au ${M('Date de départ')} à ${M('Heure de départ')}.\n` + (choice.D3 === 'general' ? `\nSi vous venez avec des enfants, un lit bébé et une chaise haute sont à votre disposition sur demande.\n` : '') + `\nÀ très bientôt,\nAdrien`,
+    left: ['montant du séjour', 'options réservées', 'paragraphe bain inclus', 'phrase « dernière minute »'] },
+  j7: { label: 'J-7', sched: 'Heure personnalisée · Arrivée · 7 jours avant · 10:00',
+    text: () => `Plus qu'une semaine avant votre séjour à La Granja\nBonjour ${M('Prénom du voyageur')},\n\nPlus qu'une semaine, et vous serez à La Granja.\n\nVoici quelques mots pour vous aider à préparer vos valises tranquillement.\n\nDans vos bagages :\n- de bonnes chaussures\n- un maillot pour le bain nordique\n\nPetit déjeuner, repas, bain nordique, portail et domotique : tout se règle depuis votre téléphone.\n${LINK}\nPartagez-la avec tout votre groupe.\n` + (choice.D3 === 'general' ? `\nVous venez avec un bébé ? Dites-le-nous, nous préparons le lit.\n` : '') + `\n<span class="flag">Nous préparons tout pour vous accueillir. Une question ? Répondez simplement à ce mail</span>, ou appelez-nous au 06 00 00 00 00.\n\nÀ la semaine prochaine,\nAdrien`,
+    left: ['paragraphe lits', 'paragraphe bébé', 'paragraphe enfants'], flag: true },
+  j2: { label: 'J-2', sched: 'Heure personnalisée · Arrivée · 2 jours avant · 10:00',
+    text: () => `C'est bientôt !\nBonjour ${M('Prénom du voyageur')},\n\nNous vous attendons ${M('Date d\'arrivée')} à partir de ${M('Heure d\'arrivée')}. Le portail, l'itinéraire et votre heure d'arrivée : tout est dans votre appli.\n${LINK}\n\nÀ après-demain,\nAdrien`,
+    left: ['montant de la caution', 'options réservées', 'complément à régler', 'paragraphe piscine'] },
+  j1: { label: 'J+1', sched: 'Heure personnalisée · Départ · 1 jour après · 10:00',
+    text: () => `Merci pour votre séjour\nBonjour ${M('Prénom du voyageur')},\n\nMerci d'avoir choisi le Domaine Solio. Si le séjour vous a plu, un commentaire sur Airbnb nous aide beaucoup.\n\nÀ bientôt,\nAdrien`,
+    left: ['paragraphe avis (lien Google)'] },
+};
+let cur = 'j7', copied = {}, edited = false, lcase = 'found';
+function keys() { return choice.D2 === 'two' ? ['j7', 'j2'] : ['conf', 'j7', 'j2', 'j1']; }
+function render() {
+  if (!keys().includes(cur)) cur = 'j7';
+  document.getElementById('tabs').innerHTML = keys().map(k => `<button aria-pressed="${k === cur}" data-k="${k}">${MSG[k].label}</button>`).join('');
+  const m = MSG[cur];
+  const state = !copied[cur] ? '<span class="badge b-neutral chip">Jamais copié</span>' : (edited && copied[cur] === 'old' && choice.D4 === 'warn') ? '<span class="badge b-warn chip">Modifié depuis votre dernière copie : à recopier dans Airbnb</span>' : '<span class="badge b-ok chip">Copié</span>';
+  document.getElementById('card').innerHTML = `<div class="panel" style="margin-top:10px">
+    <p class="small"><b>Programmation dans Airbnb :</b> ${m.sched} ${state}</p>
+    <div class="msgtext">${m.text()}</div>
+    ${choice.D3 === 'drop' ? `<p class="small muted" style="margin-top:8px">Retiré : ${m.left.join(', ')}.</p>` : ''}
+    ${m.flag ? '<p class="small" style="margin-top:6px;color:var(--warn-text)">Souligné : à adapter, on répond dans la conversation Airbnb.</p>' : ''}
+    <p class="small muted" style="margin-top:6px">Dans Airbnb, insérez chaque <span class="mk">[…]</span> par « Ajoutez des informations » : tapé à la main, ce n'est que du texte.</p>
+    <div class="controls"><button class="btn primary" id="cp">Copier</button></div></div>`;
+  document.getElementById('cp').onclick = () => { copied[cur] = edited ? 'new' : 'old'; render(); };
+  document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { cur = b.dataset.k; render(); });
+  renderPhone();
+}
+document.getElementById('edit').onclick = () => { edited = true; render(); };
+const LC = [['found', 'Séjour trouvé (J-7)'], ['early', 'Réservé il y a 5 min'], ['bad', 'Code faux ou annulé']];
+document.getElementById('lcases').innerHTML = LC.map(([k, l]) => `<button aria-pressed="${k === lcase}" data-l="${k}">${l}</button>`).join('');
+document.getElementById('lcases').onclick = e => { const b = e.target.closest('button'); if (!b) return; lcase = b.dataset.l; document.querySelectorAll('#lcases button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderPhone(); };
+function renderPhone() {
+  const k = keys().includes('j7') ? 'j7' : keys()[0];
+  const txt = MSG[k].text().replace(/<span class="mk">\[Prénom du voyageur\]<\/span>/g, 'Lucas').replace(/<span class="mk">\[Code de confirmation\]<\/span>/g, 'HMZX4K7Q2T').replace(/<span class="flag">|<\/span>/g, '').replace(/(https:\/\/app\.exemple\.fr\/a\/HMZX4K7Q2T)/, '<a href="#" id="lnk">$1</a>');
+  document.getElementById('ptop').textContent = 'Airbnb · Conversation avec Lucas';
+  document.getElementById('pbody').innerHTML = `<div class="small muted" style="margin-bottom:6px">Message programmé · traduit automatiquement si besoin</div><div class="bubble">${txt}</div><p class="small muted" style="margin-top:8px">Cliquez sur le lien.</p>`;
+  document.getElementById('lnk').onclick = (e) => { e.preventDefault(); openLink(); };
+}
+function openLink() {
+  const p = document.getElementById('pbody'); document.getElementById('ptop').textContent = 'app.exemple.fr';
+  if (lcase === 'bad') { p.innerHTML = `<div class="gscreen"><h4>Ce code n'est pas reconnu.</h4><p class="small muted">Vérifiez le lien reçu.</p></div>`; return; }
+  const app = `<div class="gscreen"><h4>Bonjour Lucas</h4><p class="small muted">La Granja · arrivée dans 7 jours</p><p class="small" style="margin-top:12px">Livret · Soliomap · Boutique (consultation)</p>${choice.D1 === 'name' ? '' : ''}</div>`;
+  const nameStep = (then) => { p.innerHTML = `<div class="gscreen"><h4>Votre nom de famille</h4><p class="small muted">Une seule fois sur ce téléphone.</p><input class="field" style="margin-top:10px" value="Delmas" aria-label="Nom"><button class="btn primary" style="margin-top:10px" id="ok">Ouvrir</button></div>`; document.getElementById('ok').onclick = then; };
+  const open = () => choice.D1 === 'name' ? nameStep(() => p.innerHTML = app) : (p.innerHTML = app);
+  if (lcase === 'early') {
+    if (choice.D5 === 'pass') { p.innerHTML = `<div class="gscreen"><p class="small muted">Lecture des mails Airbnb…</p></div>`; setTimeout(() => { p.innerHTML = `<div class="gscreen"><h4>Bonjour Lucas</h4><p class="small muted">La Granja · arrivée dans 3 semaines</p><p class="small" style="margin-top:12px">Livret · Soliomap (les infos du séjour arrivent à J-7)</p></div>`; if (choice.D1 === 'name') nameStep(() => p.innerHTML = `<div class="gscreen"><h4>Bonjour Lucas</h4><p class="small muted">La Granja · arrivée dans 3 semaines</p></div>`); }, 900); }
+    else p.innerHTML = `<div class="gscreen"><h4>Votre séjour se prépare.</h4><p class="small muted">Le lien s'ouvrira dans quelques heures.</p><button class="btn" style="margin-top:10px">Réessayer</button></div>`;
+    return;
+  }
+  open();
+}
+render(); summary();
+</script>
+</body>
+</html>
