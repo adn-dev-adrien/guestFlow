@@ -16,7 +16,7 @@
   J-7, the stay link (`/s/<token>`, and Airbnb's `/a/<code>`) opens the lodging's visitor mode: the booklet without the
   stay, no shop, no bath, no order. Yet the pre-arrival session already lets the guest order (rule 65: shop, bath,
   orders open in `preArrival`), book a baby cot (`guest-app-baby-bed-offer`) and, soon, the early arrival / late
-  departure options (`specs/guest-app/guest-app-early-late-booking.md`). A guest who books three months ahead waits
+  departure options (their own spec, not yet merged). A guest who books three months ahead waits
   until J-7 to prepare anything.
 - The first mail that carries the app's link is the J-7 (`{{stayAppUrl}}` is offered in the J-7 and J-2 templates only,
   `server/src/plugins/guest-app/emailContext.js` `SCOPE`).
