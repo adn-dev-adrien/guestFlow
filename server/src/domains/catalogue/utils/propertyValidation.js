@@ -63,7 +63,7 @@ function validatePoolSeason(body, errors, existing) {
 // specs/hosting/hosting-h2-account-security.md rule 68 — a multipart form sends strings, the JSON API may send numbers; anything
 // else stops here, before a validator reads it or the model stores it. A time is HH:MM or empty, a stored one exempt.
 const TEXT_KEYS = ['name', 'nameArticle', 'photo', 'touristTaxMode', 'extraGuestPriceUnit', 'poolSeasonMode', 'poolSeasonStart', 'poolSeasonEnd'];
-const TIME_KEYS = ['defaultCheckIn', 'defaultCheckOut', 'latestCheckIn'];
+const TIME_KEYS = ['defaultCheckIn', 'defaultCheckOut', 'latestCheckIn', 'earliestCheckIn', 'latestCheckOut'];
 // Settings-input-guards rule 64 (audit R42-INJ-L1) — the e-mail facts are judged here too, before the first write: the
 // hook as the e-mail hooks route judges it, a switch or a yes/no answer as one of its values (`options`: the options
 // decide). They were judged by nobody and stored « [object Object] », or threw after the logement was already saved.

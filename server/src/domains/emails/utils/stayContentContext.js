@@ -358,6 +358,8 @@ function buildStayContent({ reservation, client, property, options = [], facts =
   const appUrl = safe(stayAppUrl).trim();
   const arrivalTimeAppParagraph = appUrl ? trimEnd(say('arrivalTimeAppParagraph', { stayAppUrl: appUrl })) : '';
   const arrivalTimeParagraph = appUrl ? '' : trimEnd(say('arrivalTimeParagraph'));
+  // specs/guest-app/guest-app-early-late-booking.md rule 23 — the stay has its app: the hours can be changed there.
+  const stayHoursParagraph = appUrl ? trimEnd(say('stayHoursParagraph')) : '';
   // specs/guest-app/guest-app-come-to-estate.md rules 14-15 — under the address, the route opens from the app when the stay's link can open on it.
   const routeUrl = safe(stayAppRouteUrl).trim();
   const routeAppParagraph = routeUrl ? trimEnd(say('routeAppParagraph', { stayAppRouteUrl: routeUrl })) : '';
@@ -422,6 +424,7 @@ function buildStayContent({ reservation, client, property, options = [], facts =
       accessParagraph,
       arrivalTimeParagraph,
       arrivalTimeAppParagraph,
+      stayHoursParagraph,
       routeAppParagraph,
       complementLine,
       bookedOptionsParagraph,
@@ -454,6 +457,7 @@ function buildStayContent({ reservation, client, property, options = [], facts =
       hasAccessParagraph: Boolean(accessParagraph),
       hasArrivalTimeParagraph: Boolean(arrivalTimeParagraph),
       hasArrivalTimeAppParagraph: Boolean(arrivalTimeAppParagraph),
+      hasStayHoursParagraph: Boolean(stayHoursParagraph),
       hasRouteAppParagraph: Boolean(routeAppParagraph),
       hasComplementLine: Boolean(complementLine),
       hasBookedOptionsParagraph: Boolean(bookedOptionsParagraph),

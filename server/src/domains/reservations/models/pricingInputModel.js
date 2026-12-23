@@ -351,10 +351,22 @@ function load(input) {
     }
   }
 
+  // The late departure's own due hour, read the same way (specs/guest-app/guest-app-early-late-booking.md rule 16).
+  let lateDepartureDueTime = input.lateDepartureDueTime;
+  if (lateDepartureDueTime === undefined) {
+    lateDepartureDueTime = null;
+    if (Number(bookingId) > 0) {
+      try {
+        lateDepartureDueTime = (db.prepare('SELECT lateDepartureDueTime FROM reservations WHERE id = ?').get(Number(bookingId)) || {}).lateDepartureDueTime || null;
+      } catch { lateDepartureDueTime = null; }
+    }
+  }
+
   return {
     ...input,
     equipmentSessions,
     earlyArrivalDueTime,
+    lateDepartureDueTime,
     ...(composedOptions ? {
       selectedOptions: composedOptions.selectedOptions,
       optionsByProperty: composedOptions.optionsByProperty,

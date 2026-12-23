@@ -8,6 +8,7 @@ const atc = require('../domains/reservations/utils/arrivalTimeChange');
 const { todayIso } = require('../shared/localDate');
 
 const { earlyId } = seed();
+const { nearArrival } = require('./guestArrivalTimeFixture');
 const now = new Date();
 const paid = (amountCents, ref = '1') => ({ amountCents, paidDate: todayIso(), reference: `pay_${ref}`, ref, source: 'guestOrder' });
 const notesOf = (id) => JSON.parse(db.prepare('SELECT midStaySettledNotes FROM reservations WHERE id = ?').get(id).midStaySettledNotes || '[]');
@@ -31,8 +32,9 @@ test('rule 15 — a price that rose beyond the payment is refused, nothing writt
   assert.deepEqual([above.status, above.settledCents, above.overpaidCents], [200, 2000, 1000]);
 });
 
-test('rule 16 — paid, then a later hour: the hour follows, the paid surcharge stays and is not billed twice', () => {
+test('rule 16 — paid, then a later hour from J-2: the hour follows, the paid surcharge stays and is not billed twice', () => {
   const id = stay();
+  const now = nearArrival(id);
   atc.apply(id, { time: '14:00', payment: 'card', paid: paid(4000), now });
   const later = atc.apply(id, { time: '18:00', payment: 'none', now });
   assert.equal(later.status, 200, JSON.stringify(later));
@@ -52,8 +54,9 @@ test('rule 16 — paid for 14:00, then earlier on the note: only the difference 
   assert.deepEqual([row(id).complementAmount, row(id).checkInTime], [20, '13:00']);
 });
 
-test('rule 16 — a surcharge collected in the arrival complement stays under a later hour', () => {
+test('rule 16 — a surcharge collected in the arrival complement stays under a later hour from J-2', () => {
   const id = stay();
+  const now = nearArrival(id);
   atc.apply(id, { time: '14:00', payment: 'note', now });
   db.prepare('UPDATE reservations SET complementPaid = 1 WHERE id = ?').run(id);
   const later = atc.apply(id, { time: '19:00', payment: 'none', now });

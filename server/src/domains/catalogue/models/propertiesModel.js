@@ -82,6 +82,8 @@ const latestCheckInOf = (body, sentBody, existing) => {
   const from = body.defaultCheckIn || '15:00';
   return latest < from ? from : latest;
 };
+// specs/guest-app/guest-app-early-late-booking.md rules 7-8 — « Arrivée anticipée au plus tôt » / « Départ tardif au plus tard »: the stored value stays when the save sends none.
+const hourOf = (sentBody, existing, key) => (sentBody[key] && String(sentBody[key]).trim() ? sentBody[key] : ((existing && existing[key]) || '13:00'));
 const sent = (body, key) => Object.prototype.hasOwnProperty.call(body, key) && body[key] != null && String(body[key]).trim() !== '';
 
 function normalizeNameArticle(value) {
@@ -570,8 +572,8 @@ function createPropertiesModel(database) {
     async create(body = {}, photoFile = null) {
       const photo = photoFile ? await saveOptimizedPhoto(photoFile) : '';
       const result = database.prepare(`
-        INSERT INTO properties (name, nameArticle, photo, maxGuests, maxBabies, basePriceIncludedGuests, extraGuestPrice, extraGuestPriceUnit, welcomePackCost, singleBeds, doubleBeds, depositPercent, depositDueDays, balanceDaysBefore, cancelAfterBalanceDueDays, defaultCheckIn, defaultCheckOut, latestCheckIn, cleaningHours, defaultCautionAmount, touristTaxPerDayPerPerson, touristTaxMode, touristTaxPercentage, touristTaxDepartmentPercentage, touristTaxFixedAmount, depositEnabled, sortOrder)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(sortOrder) + 1, 0) FROM properties))
+        INSERT INTO properties (name, nameArticle, photo, maxGuests, maxBabies, basePriceIncludedGuests, extraGuestPrice, extraGuestPriceUnit, welcomePackCost, singleBeds, doubleBeds, depositPercent, depositDueDays, balanceDaysBefore, cancelAfterBalanceDueDays, defaultCheckIn, defaultCheckOut, latestCheckIn, earliestCheckIn, latestCheckOut, cleaningHours, defaultCautionAmount, touristTaxPerDayPerPerson, touristTaxMode, touristTaxPercentage, touristTaxDepartmentPercentage, touristTaxFixedAmount, depositEnabled, sortOrder)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(sortOrder) + 1, 0) FROM properties))
       `).run(
         propertyName(body.name),
         normalizeNameArticle(sent(body, 'nameArticle') ? body.nameArticle : propertyArticle.derive(body.name).article),
@@ -593,6 +595,8 @@ function createPropertiesModel(database) {
         body.defaultCheckIn || '15:00',
         body.defaultCheckOut || '10:00',
         latestCheckInOf(body, body, null),
+        hourOf(body, null, 'earliestCheckIn'),
+        hourOf(body, null, 'latestCheckOut'),
         body.cleaningHours || 3,
         // A deposit nobody typed is no deposit (specs/emails/guest-email-texts-made-simple.md rule 28).
         body.defaultCautionAmount ?? 0,
@@ -642,7 +646,7 @@ function createPropertiesModel(database) {
       const photo = newPhoto || (existing ? existing.photo : '');
 
       database.prepare(`
-        UPDATE properties SET name=?, nameArticle=?, photo=?, maxGuests=?, maxBabies=?, basePriceIncludedGuests=?, extraGuestPrice=?, extraGuestPriceUnit=?, welcomePackCost=?, singleBeds=?, doubleBeds=?, depositPercent=?, depositDueDays=?, balanceDaysBefore=?, cancelAfterBalanceDueDays=?, defaultCheckIn=?, defaultCheckOut=?, latestCheckIn=?, cleaningHours=?, defaultCautionAmount=?, touristTaxPerDayPerPerson=?, touristTaxMode=?, touristTaxPercentage=?, touristTaxDepartmentPercentage=?, touristTaxFixedAmount=?, depositEnabled=?, updatedAt=datetime('now')
+        UPDATE properties SET name=?, nameArticle=?, photo=?, maxGuests=?, maxBabies=?, basePriceIncludedGuests=?, extraGuestPrice=?, extraGuestPriceUnit=?, welcomePackCost=?, singleBeds=?, doubleBeds=?, depositPercent=?, depositDueDays=?, balanceDaysBefore=?, cancelAfterBalanceDueDays=?, defaultCheckIn=?, defaultCheckOut=?, latestCheckIn=?, earliestCheckIn=?, latestCheckOut=?, cleaningHours=?, defaultCautionAmount=?, touristTaxPerDayPerPerson=?, touristTaxMode=?, touristTaxPercentage=?, touristTaxDepartmentPercentage=?, touristTaxFixedAmount=?, depositEnabled=?, updatedAt=datetime('now')
         WHERE id=?
       `).run(
         propertyName(body.name),
@@ -670,6 +674,8 @@ function createPropertiesModel(database) {
         body.defaultCheckIn || '15:00',
         body.defaultCheckOut || '10:00',
         latestCheckInOf(body, sentBody, existing),
+        hourOf(sentBody, existing, 'earliestCheckIn'),
+        hourOf(sentBody, existing, 'latestCheckOut'),
         body.cleaningHours || 3,
         // Rule 28 (2026-10-18) — an absent or empty deposit keeps the stored amount: it never resets.
         sent(body, 'defaultCautionAmount') ? Number(String(body.defaultCautionAmount).replace(',', '.')) : Number(existing?.defaultCautionAmount ?? 0),

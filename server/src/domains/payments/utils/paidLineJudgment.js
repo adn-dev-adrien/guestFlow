@@ -289,9 +289,12 @@ function begin(db, reservationId) {
     if (target < owedNow) holdLowered(db, id, target);
   };
   return {
-    finish({ overpaid = false, forced = false, lineDiscounts = null, holdOwed = false, trimSpent = false } = {}) {
+    finish({
+      overpaid = false, forced = false, lineDiscounts = null, holdOwed = false, trimSpent = false, allowRemoval = false,
+    } = {}) {
       const removed = paidLines.find(({ table, lineId }) => !paidLineJudgmentModel.findPh0ByLineIdAndReservationId(db, TABLES[table], lineId, id));
-      if (removed) return { status: 409, body: { error: PAID_LINE_REMOVED, code: 'LINE_PAID' } };
+      // `allowRemoval`: the guest cancelling a paid early arrival or late departure before J-2 (guest-app-early-late-booking rule 16): its money is owed back below.
+      if (removed && !allowRemoval) return { status: 409, body: { error: PAID_LINE_REMOVED, code: 'LINE_PAID' } };
       const after = paidLineJudgmentModel.findStayRowById(db, id);
       const unclaimedAfter = unclaimedCents(claimsByKeyCents(after), factsWith(db, id, lineDiscounts));
       // Rule 108 — a note claiming again what a refund gave back: the line is sold anew, never put back.

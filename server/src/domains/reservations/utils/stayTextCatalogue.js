@@ -13,7 +13,7 @@
 
 const { renderTemplate } = require('../../../shared/emailTemplateRenderer');
 
-const MAILS = Object.freeze({ J7: 'J-7', J2: 'J-2', J1: 'J+1', SEASON: 'Novembre' });
+const MAILS = Object.freeze({ CONFIRMATION: 'Confirmation', J7: 'J-7', J2: 'J-2', J1: 'J+1', SEASON: 'Novembre' });
 
 /* eslint-disable max-len */
 const CATALOGUE = Object.freeze([
@@ -116,6 +116,10 @@ const CATALOGUE = Object.freeze([
   { key: 'arrivalTimeParagraph', email: MAILS.J2, label: 'Arrivée — heure, par réponse', tokens: [], flags: [],
     fr: '- Pouvez-vous nous dire vers quelle heure vous pensez arriver ? Un simple mot en réponse à ce mail suffit.',
     en: '- Could you tell us roughly when you expect to arrive? A simple reply to this email is enough.' },
+  // specs/guest-app/guest-app-early-late-booking.md rule 23 — the confirmation says the hours can be changed in the app (no link: the J-7 mail gives it).
+  { key: 'stayHoursParagraph', email: MAILS.CONFIRMATION, label: 'Horaires modifiables dans l\'application', tokens: [], flags: [],
+    fr: 'Vos horaires d\'arrivée et de départ pourront être modifiés dans l\'application séjour.',
+    en: 'Your arrival and departure times can be changed in the stay app.' },
   { key: 'arrivalTimeAppParagraph', email: MAILS.J2, label: 'Arrivée — heure, dans l\'application', tokens: ['stayAppUrl'], flags: [],
     fr: '- Indiquez-nous votre heure d\'arrivée dans l\'application : {{stayAppUrl}}',
     en: '- Please tell us your arrival time in the app: {{stayAppUrl}}' },

@@ -32,7 +32,7 @@ const step = {
     'channel', 'isDirectBooking', 'persons', 'discountTarget', 'discountFixedAmount', 'stayDiscountRequest', 'lineFacts', 'refundedNoteCredit',
     'refundedStayCredit', 'complementClaims', 'refundedComplementCredit',
     'complementCreditPhantom', 'composedStay', 'optionsByProperty', 'defaultOfferedByProperty', 'stayWide',
-    'earlyArrivalDueTime', 'equipmentSessions',
+    'earlyArrivalDueTime', 'lateDepartureDueTime', 'equipmentSessions',
   ],
   apply(ctx) {
     const {
@@ -110,6 +110,8 @@ const step = {
       // specs/guest-app/guest-app-arrival-time.md rule 16 — the hour an early-arrival surcharge was paid or became due for: the early option is billed on the
       // earlier of it and `checkInTime`, which stays the real hour (the loader reads the stored one when the caller names none).
       earlyArrivalDueTime = null,
+      // specs/guest-app/guest-app-early-late-booking.md rule 16 — the same for the late departure: billed on the later of this hour and `checkOutTime`.
+      lateDepartureDueTime = null,
       // specs/tourist-tax/tourist-tax-freeze-past-with-refresh.md — when truthy, the tourist tax AMOUNT is frozen to
       // the provided `frozenTouristTaxTotal` / `frozenTouristTaxRate` (the reservation's stored values)
       // instead of being recomputed from current property settings. Used for PAST reservations so a later
@@ -254,7 +256,7 @@ const step = {
 
     return {
       ...ctx,
-      acompteCommissionAmountInput, adults, arrivalPaymentReduction, arrivalPaymentTip, earlyArrivalDueTime,
+      acompteCommissionAmountInput, adults, arrivalPaymentReduction, arrivalPaymentTip, earlyArrivalDueTime, lateDepartureDueTime,
       autoOptionsInComplement, babies, babyBeds, balanceAmount, balancePaid, billableBabyBeds, bookingId,
       cancellationInsurancePriceOverride, channel, checkInTime, checkOutTime, children, complementAmount,
       complementAmountOverride, complementCollected, complementDeferredToCheckout, complementPaid,

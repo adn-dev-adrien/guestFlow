@@ -6,7 +6,7 @@ process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { db, seed, stay, row } = require('./guestArrivalTimeFixture');
+const { db, seed, stay, row, nearArrival } = require('./guestArrivalTimeFixture');
 const atc = require('../domains/reservations/utils/arrivalTimeChange');
 const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 const { toCents } = require('../shared/money');
@@ -37,6 +37,7 @@ for (const platform of ['direct', 'Autre plateforme']) {
         test(`${platform} / ${stateName} / ${payment} / ${hourName}`, () => {
           const id = stay({ platform, checkInTime: '14:00', depositDisabled: 0 });
           setState(id);
+          const now = nearArrival(id);
           const before = row(id);
           const quote = atc.quote(id, { time, requests, now });
           const asked = quote.status === 200 ? quote.totalCents : null;
@@ -109,6 +110,7 @@ for (const [stateName, setState] of Object.entries({ 'balance paid': STATES['bal
     const id = stay({ checkInTime: '14:00', depositDisabled: 0 });
     setState(id);
     if (stateName === 'deposit paid') db.prepare('UPDATE reservations SET balancePaid = 1, balancePaidDate = ? WHERE id = ?').run('2026-12-01', id); // date-literal-ok: a recorded value or a pure function's input, never compared with today
+    const now = nearArrival(id);
     const before = row(id);
     for (const time of ['15:00', '17:00']) {
       const quote = atc.quote(id, { time, now });

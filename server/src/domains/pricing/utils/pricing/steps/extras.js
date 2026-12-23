@@ -7,7 +7,7 @@
  */
 
 const { roundMoney, toCents, allocateCents } = require('../../../../../shared/money');
-const { computeAutoTimedOptionContext, getLateCheckoutNextNightReferencePrice, earlierTime } = require('../timedOptions');
+const { computeAutoTimedOptionContext, getLateCheckoutNextNightReferencePrice, earlierTime, laterTime } = require('../timedOptions');
 const articles = require('../articles');
 const { createFreeUnitsLedger } = require('../allowances');
 const { portionCap, clampPortions } = require('../../../../catalogue/utils/mealPortions');
@@ -69,7 +69,7 @@ const step = {
     'lockedResourceLines', 'lockedResourceUnits', 'lockedTariff', 'nightlyBreakdown', 'nights', 'offeredOptionIds',
     'optionsById', 'persons', 'planningCardAsQuantity', 'resourcesById', 'rules', 'selectedOptions',
     'selectedResources', 'settings', 'startDate', 'typedDiscountPercent', 'discountTarget', 'discountFixedAmount', 'lineFacts', 'totalPrice', 'platform',
-    'optionsByProperty', 'defaultOfferedByProperty', 'stayWide', 'earlyArrivalDueTime', 'customFinalPrice', 'nightsFixedAmount', 'normalizedDiscountPercent',
+    'optionsByProperty', 'defaultOfferedByProperty', 'stayWide', 'earlyArrivalDueTime', 'lateDepartureDueTime', 'customFinalPrice', 'nightsFixedAmount', 'normalizedDiscountPercent',
   ],
   provides: [
     'accommodationDiscountShareCents', 'consumedMap', 'extrasDiscountCents', 'finalOptionLines', 'grantedFreeUnitsFor', 'optionsTotal',
@@ -84,7 +84,7 @@ const step = {
       lockedResourceLines, lockedResourceUnits, lockedTariff, nightlyBreakdown, nights, offeredOptionIds,
       optionsById, persons, planningCardAsQuantity, resourcesById, rules, selectedOptions,
       selectedResources, settings, startDate, typedDiscountPercent, discountTarget, discountFixedAmount, lineFacts, totalPrice, platform,
-      optionsByProperty, defaultOfferedByProperty, stayWide, earlyArrivalDueTime, customFinalPrice, nightsFixedAmount, normalizedDiscountPercent,
+      optionsByProperty, defaultOfferedByProperty, stayWide, earlyArrivalDueTime, lateDepartureDueTime, customFinalPrice, nightsFixedAmount, normalizedDiscountPercent,
     } = ctx;
 
     // A unit override names an article (`<optionId>`) or one stored line (`line:<table>:<lineId>`); any other key — the « undefined » a
@@ -516,7 +516,7 @@ const step = {
             ? { ...entry.option, price: lockedUnitPriceOr(ownLockOf(Number(entry.option.id)), Number(entry.option.price || 0)) }
             : entry.option,
           checkInTime: earlierTime(checkInTime, earlyArrivalDueTime),
-          checkOutTime,
+          checkOutTime: laterTime(checkOutTime, lateDepartureDueTime),
           defaultCheckIn: entry.defaultCheckIn,
           defaultCheckOut: entry.defaultCheckOut,
           nightlyBreakdown: entry.nightlyBreakdown,
@@ -566,7 +566,7 @@ const step = {
               : option,
             // Rule 16 — a surcharge paid for an earlier hour keeps being billed whatever later hour the stay now says.
             checkInTime: earlierTime(checkInTime, earlyArrivalDueTime),
-            checkOutTime,
+            checkOutTime: laterTime(checkOutTime, lateDepartureDueTime),
             defaultCheckIn: settings.stayClock.defaultCheckIn || '15:00',
             defaultCheckOut: settings.stayClock.defaultCheckOut || '10:00',
             // A composed stay reads an early arrival (first night) and a late departure fallback (last night) against its lead property's nights, not the whole domain's.

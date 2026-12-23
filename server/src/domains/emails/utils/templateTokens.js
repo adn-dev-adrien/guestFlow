@@ -32,7 +32,7 @@ const SECTIONS = Object.freeze([
 ]);
 
 /** The stay-text catalogue's email names (utils/stayTextCatalogue.js MAILS) → section ids. */
-const SECTION_OF_MAIL = Object.freeze({ 'J-7': 'j7', 'J-2': 'j2', 'J+1': 'j1', Novembre: 'season' });
+const SECTION_OF_MAIL = Object.freeze({ Confirmation: 'confirmation', 'J-7': 'j7', 'J-2': 'j2', 'J+1': 'j1', Novembre: 'season' });
 
 function sectionOfStableKey(stableKey) {
   const found = SECTIONS.find((s) => s.stableKeys.includes(stableKey));
@@ -167,6 +167,7 @@ const VARIABLES = Object.freeze([
   { name: 'accessParagraph', label: 'Accès au logement', in: ['j2'] },
   { name: 'arrivalTimeParagraph', label: 'Heure d’arrivée, par réponse', in: ['j2'] },
   { name: 'arrivalTimeAppParagraph', label: 'Heure d’arrivée, dans l’application', in: ['j2'] },
+  { name: 'stayHoursParagraph', label: 'Horaires modifiables dans l’application', in: ['confirmation'] },
   { name: 'routeAppParagraph', label: 'Itinéraire, dans l’application', in: ['j2'] },
   { name: 'complementLine', label: 'Ligne complément', in: ['j2'] },
   { name: 'bookedOptionsParagraph', label: 'Confirmations des options', in: ['j2'] },
@@ -261,6 +262,7 @@ const FLAGS = Object.freeze([
   { name: 'hasAccessParagraph', label: 'Si accès', in: ['j2'] },
   { name: 'hasArrivalTimeParagraph', label: 'Si heure d’arrivée par réponse', in: ['j2'] },
   { name: 'hasArrivalTimeAppParagraph', label: 'Si heure d’arrivée dans l’application', in: ['j2'] },
+  { name: 'hasStayHoursParagraph', label: 'Si horaires modifiables dans l’application', in: ['confirmation'] },
   { name: 'hasRouteAppParagraph', label: 'Si itinéraire dans l’application', in: ['j2'] },
   { name: 'hasComplementLine', label: 'Si ligne complément', in: ['j2'] },
   { name: 'hasBookedOptionsParagraph', label: 'Si confirmations', in: ['j2'] },
@@ -318,7 +320,7 @@ const VARIABLE_OF_TEXT = Object.freeze([
   ['cleaning.', 'cleaningParagraph'], ['complement.', 'complementLine'], ['booked.', 'bookedOptionsParagraph'],
   ['review.', 'reviewParagraph'], ['instagram', 'instagramParagraph'], ['quietSinceDeparture', 'quietSinceDeparture'],
   ['gift.', 'giftVoucherOffer'], ['addressParagraph', 'addressParagraph'], ['accessParagraph', 'accessParagraph'],
-  ['arrivalTimeParagraph', 'arrivalTimeParagraph'], ['arrivalTimeAppParagraph', 'arrivalTimeAppParagraph'], ['routeAppParagraph', 'routeAppParagraph'],
+  ['arrivalTimeParagraph', 'arrivalTimeParagraph'], ['arrivalTimeAppParagraph', 'arrivalTimeAppParagraph'], ['stayHoursParagraph', 'stayHoursParagraph'], ['routeAppParagraph', 'routeAppParagraph'],
 ]);
 
 function variableOfStayText(key) {
