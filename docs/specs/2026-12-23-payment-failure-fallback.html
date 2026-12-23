@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paiement non abouti — formulaire gardé et demande de règlement</title>
+<style>
+:root{
+  --fir:#2F5D46;--fir-dark:#214131;--fir-strong:#26493A;--paper:#F8F5EF;--white:#fff;--ink:#27251F;--muted:#6E6A5E;
+  --divider:rgba(60,54,36,.1);--border:#E4E0D6;--tint:#F1F4F2;--surface:#F6F5F2;
+  --ok:#356B48;--ok-soft:#E6EFE7;--warn:#73551A;--warn-soft:#F6EDD7;--err:#A8433A;--err-soft:#F7E8E5;--info:#31556E;--info-soft:#E5ECF1;
+  --card:0 3px 16px rgba(60,54,36,.09);
+  --serif:"Source Serif 4","Iowan Old Style","Palatino",Georgia,serif;
+  --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans)}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 80px}
+h1{font:600 1.5rem/1.25 var(--serif);margin:0 0 6px}
+h2{font:600 1.3rem/1.25 var(--serif);margin:0 0 4px}
+h3{font:600 1rem/1.35 var(--sans);margin:16px 0 6px}
+p{margin:0 0 10px;max-width:75ch}
+.muted{color:var(--muted)}
+.lead{color:var(--muted);margin-bottom:20px}
+.card{background:var(--white);border-radius:14px;box-shadow:var(--card);padding:20px;margin:0 0 24px}
+@media (max-width:600px){.card{padding:14px}}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+ul.tight{margin:0 0 8px;padding-left:20px}ul.tight li{margin:2px 0}
+.pill{display:inline-block;font-weight:600;font-size:.8rem;padding:2px 10px;border-radius:999px}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.err{background:var(--err-soft);color:var(--err)}
+/* segmented */
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;margin:4px 8px 12px 0}
+.seg button{border:0;background:var(--white);font:inherit;font-size:.9rem;padding:8px 14px;min-height:40px;cursor:pointer;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--tint);color:var(--fir);font-weight:600}
+.seg button:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+/* site frame */
+.stage{display:flex;justify-content:center;background:var(--surface);border-radius:14px;padding:20px 12px}
+.site{background:#fff;border:1px solid var(--border);border-radius:12px;padding:20px;width:100%;max-width:640px;transition:max-width .2s cubic-bezier(.2,0,0,1)}
+.stage.phone .site{max-width:375px}
+.site .sitebar{font:600 .8rem var(--sans);letter-spacing:.05em;color:var(--muted);border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:14px}
+.site h4{font:600 1.15rem/1.3 var(--serif);margin:0 0 12px}
+.f{display:block;margin:0 0 12px}
+.f span{display:block;font-size:.85rem;font-weight:600;margin-bottom:4px}
+.f input,.f textarea,.f select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:#fff;min-height:44px}
+.f textarea{min-height:70px;resize:vertical}
+.f.bad input{border-color:var(--err);background:var(--err-soft)}
+.f .err{color:var(--err);font-size:.85rem;margin-top:4px;display:none}
+.f.bad .err{display:block}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stage.phone .row2{grid-template-columns:1fr}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:.9rem;margin:6px 0 14px;min-height:44px}
+.check input{width:20px;height:20px;margin-top:2px;accent-color:var(--fir)}
+.btn{font:inherit;font-weight:600;border-radius:8px;padding:.7rem 1.2rem;min-height:44px;cursor:pointer;border:none;background:var(--fir);color:#fff;transition:background-color .15s ease-out,transform .1s ease-out}
+.btn:hover:not([disabled]){background:var(--fir-strong)}
+.btn:active:not([disabled]){transform:scale(.98)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btn.alt{background:#fff;color:var(--ink);border:1.5px solid currentColor}
+.btn.alt:hover{background:var(--tint)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.stage.phone .actions{flex-direction:column}
+.stage.phone .actions .btn{width:100%}
+.notice{border-radius:8px;padding:12px 14px;margin:0 0 6px;font-size:.95rem}
+.notice.warn{background:var(--warn-soft);color:var(--warn)}
+.notice.ok{background:var(--ok-soft);color:var(--ok)}
+.notice.err{background:var(--err-soft);color:var(--err)}
+.bank{text-align:center;padding:20px 8px}
+.bank .logo{font:700 1.1rem var(--sans);color:#4b3fb0;margin-bottom:6px}
+.bank .amount{font:700 1.6rem var(--sans);font-variant-numeric:tabular-nums;margin:8px 0 16px}
+.bank .opts{display:grid;gap:8px;max-width:320px;margin:0 auto}
+.bank .opts button{font:inherit;min-height:44px;border-radius:8px;border:1px solid var(--border);background:#fff;cursor:pointer}
+.bank .opts button:hover{background:var(--surface)}
+.browserbar{display:flex;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 8px;margin-bottom:12px;font-size:.85rem;color:var(--muted)}
+.browserbar button{font:inherit;border:1px solid var(--border);background:#fff;border-radius:6px;min-height:34px;padding:0 10px;cursor:pointer}
+.browserbar button[disabled]{opacity:.4;cursor:default}
+.browserbar .url{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.restored{font-size:.85rem;color:var(--ok);background:var(--ok-soft);border-radius:8px;padding:6px 10px;margin-bottom:12px}
+/* side panel: what owner sees */
+.mail{border:1px solid var(--border);border-radius:10px;font-size:.9rem;background:#fff}
+.mail .head{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--muted)}
+.mail .head b{color:var(--ink)}
+.mail .body{padding:12px;white-space:pre-line}
+.empty{color:var(--muted);font-size:.9rem;padding:10px 0}
+/* admin */
+.attn{display:flex;gap:12px;border:1px solid var(--divider);border-radius:14px;padding:14px;margin-bottom:10px;background:#fff}
+.glyph{flex:none;width:32px;height:32px;border-radius:10px;background:var(--warn-soft);display:grid;place-items:center}
+.glyph svg{width:18px;height:18px;stroke:var(--warn);fill:none;stroke-width:2}
+.attn .t{font-weight:600;overflow-wrap:anywhere}
+.attn .d{color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
+.attn .num{font-variant-numeric:tabular-nums}
+.attn .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tbtn{font:inherit;font-weight:500;font-size:.9rem;background:none;border:0;color:var(--fir);min-height:44px;padding:0 10px;border-radius:8px;cursor:pointer}
+.tbtn:hover{background:var(--tint)}
+.tbtn.neutral{color:var(--ink)}
+.tbtn.filled{background:var(--fir);color:#fff}.tbtn.filled:hover{background:var(--fir-dark)}
+.count{display:inline-block;min-width:22px;padding:0 7px;border-radius:999px;background:var(--surface);font:600 .8rem var(--sans);font-variant-numeric:tabular-nums;text-align:center;margin-left:6px}
+.adminframe{background:var(--paper);border-radius:14px;padding:16px;border:1px solid var(--border)}
+.adminbar{background:#fff;border-radius:10px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.adminbar b{font:600 1.2rem var(--serif)}
+.vlist{background:#fff;border-radius:14px;box-shadow:var(--card);padding:14px;color:var(--muted);font-size:.9rem}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ok-soft);color:var(--ok);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:var(--card);transition:opacity .2s ease-out,transform .2s ease-out;pointer-events:none;max-width:calc(100% - 24px)}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+.toast button{font:inherit;font-weight:600;background:none;border:0;color:var(--fir);min-height:36px;cursor:pointer}
+/* questions */
+fieldset{border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin:0 0 14px}
+legend{font-weight:600;padding:0 6px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-radius:8px;cursor:pointer;min-height:44px}
+.opt:hover{background:var(--surface)}
+.opt input{margin-top:4px;accent-color:var(--fir);width:18px;height:18px}
+.opt small{display:block;color:var(--muted)}
+.rec{color:var(--fir);font-weight:600;font-size:.8rem;margin-left:4px}
+pre#summary{background:var(--surface);border-radius:10px;padding:12px;white-space:pre-wrap;font:14px/1.5 ui-monospace,Menlo,monospace;margin:0 0 10px}
+.copied{color:var(--ok);font-weight:600;margin-left:10px;opacity:0;transition:opacity .2s ease-out}
+.copied.on{opacity:1}
+table.cmp{width:100%;border-collapse:collapse;font-size:.92rem}
+table.cmp th,table.cmp td{text-align:left;padding:8px;border-bottom:1px solid var(--divider);vertical-align:top}
+@media (max-width:600px){table.cmp th:first-child{width:30%}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:0s!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Paiement non abouti : garder le formulaire, proposer une demande</h1>
+  <p class="lead">Site : bon cadeau, séance de bain, séjour · Admin : page Bons cadeaux · Spec <code>specs/site/payment-failure-fallback.md</code></p>
+
+  <section class="card">
+    <h2>En bref</h2>
+    <div class="grid2">
+      <div>
+        <h3>Constat</h3>
+        <ul class="tight">
+          <li>Les trois parcours (bon cadeau, séjour, séance) perdent tout le formulaire au retour de la banque : « Précédent » ou « Recommencer » repart de zéro.</li>
+          <li>Après un échec, le bon cadeau et la séance s'arrêtent sur une phrase, sans aucune solution.</li>
+          <li><b>Tu n'es jamais prévenu</b> qu'un acheteur a voulu payer sans y parvenir.</li>
+        </ul>
+        <h3>Ce qu'on propose</h3>
+        <ul class="tight">
+          <li>Les saisies sont gardées dans l'onglet du navigateur, sur les trois parcours, et effacées une fois le paiement fait. La case des conditions est à recocher.</li>
+          <li>Bon cadeau en échec : « Réessayer le paiement » ou « Envoyer ma demande ». Tu reçois un mail et une notification ; le client voit que sa demande est prise en compte.</li>
+          <li>Admin : une section « Demandes de règlement » sur la page Bons cadeaux, avec « Envoyer un lien de paiement » (le mail de lien existant).</li>
+          <li>Séance : la même demande, mais le créneau n'est pas bloqué, et le message le dit.</li>
+          <li>Séjour : le formulaire est gardé ; son bouton « Envoyer une demande sans payer », qui existe déjà, sert d'alternative.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Ce qu'on ne fait pas</h3>
+        <ul class="tight">
+          <li>Le paiement par virement.</li>
+          <li>La réservation automatique d'une séance à partir d'une demande : c'est toi qui la poses.</li>
+          <li>Garder le formulaire d'un onglet ou d'un appareil à l'autre.</li>
+        </ul>
+        <h3>Risques</h3>
+        <ul class="tight">
+          <li>Une donnée restaurée peut ne plus être valide (campagne fermée, créneau pris) : elle est simplement redemandée, le reste du formulaire reste rempli.</li>
+          <li>Si le navigateur refuse le stockage (certains modes privés), le parcours fonctionne comme aujourd'hui.</li>
+          <li>Les saisies ne quittent jamais le navigateur du client : rien n'est copié sur le serveur avant le paiement ou la demande.</li>
+        </ul>
+        <h3>Arbitrages en attente</h3>
+        <p class="muted">Trois questions en bas de page, avec un résumé à copier.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1. Voucher journey -->
+  <section class="card" id="voucher">
+    <h2>1. Bon cadeau : essaie le parcours</h2>
+    <p class="muted">Remplis le formulaire, paie, fais échouer le paiement à la banque, puis reviens en arrière. Compare « Aujourd'hui » et « Proposé ».</p>
+    <div>
+      <div class="seg" role="group" aria-label="Version">
+        <button type="button" data-mode="now" aria-pressed="false">Aujourd'hui</button>
+        <button type="button" data-mode="new" aria-pressed="true">Proposé</button>
+      </div>
+      <div class="seg" role="group" aria-label="Largeur">
+        <button type="button" data-w="phone" aria-pressed="true">Téléphone</button>
+        <button type="button" data-w="desk" aria-pressed="false">Ordinateur</button>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="stage phone" id="vStage">
+        <div class="site">
+          <div class="browserbar"><button type="button" id="vBack" aria-label="Précédent">‹ Précédent</button><span class="url" id="vUrl">domainesolio.com/bon-cadeau</span></div>
+          <div id="vView"></div>
+        </div>
+      </div>
+      <div>
+        <h3>Ce que tu reçois <span class="count" id="mailCount">0</span></h3>
+        <div id="ownerMail"><p class="empty">Rien pour l'instant. Aujourd'hui, un paiement en échec ne t'envoie rien.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Admin -->
+  <section class="card" id="admin">
+    <h2>2. Admin : la page Bons cadeaux</h2>
+    <p class="muted">Les demandes envoyées depuis le parcours ci-dessus arrivent ici. La section n'apparaît que s'il y a au moins une demande.</p>
+    <div class="adminframe">
+      <div class="adminbar"><b>Bons cadeaux</b><span class="muted" style="font-size:.85rem">barre d'actions inchangée</span></div>
+      <div id="reqSection"></div>
+      <div class="vlist">Liste des bons (inchangée)</div>
+    </div>
+  </section>
+
+  <!-- 3. Session + stay -->
+  <section class="card" id="others">
+    <h2>3. Séance de bain et séjour : écran d'échec</h2>
+    <div class="seg" role="group" aria-label="Parcours">
+      <button type="button" data-o="session" aria-pressed="true">Séance de bain</button>
+      <button type="button" data-o="stay" aria-pressed="false">Séjour</button>
+    </div>
+    <div class="grid2">
+      <div><h3>Aujourd'hui</h3><div class="stage phone"><div class="site" id="oNow"></div></div></div>
+      <div><h3>Proposé</h3><div class="stage phone"><div class="site" id="oNew"></div></div></div>
+    </div>
+  </section>
+
+  <!-- 4. Questions -->
+  <section class="card" id="questions">
+    <h2>4. Arbitrages</h2>
+    <form id="qForm">
+      <fieldset>
+        <legend>Envoyer aussi un mail de confirmation au client après sa demande ?</legend>
+        <label class="opt"><input type="radio" name="q1" value="Non, l'écran suffit" checked><span>Non, le message à l'écran suffit<span class="rec">Recommandé</span><small>Tu reviens vers lui par mail de toute façon, avec le lien de paiement. Pas de nouveau modèle de mail à maintenir dans les deux langues.</small></span></label>
+        <label class="opt"><input type="radio" name="q1" value="Oui, un mail court"><span>Oui, un mail court<small>« Nous avons bien reçu votre demande… » : un modèle de plus (FR/EN), mais le client garde une trace écrite.</small></span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Quel délai annonce-t-on au client ?</legend>
+        <label class="opt"><input type="radio" name="q2" value="« rapidement »" checked><span>« Nous revenons vers vous rapidement »<span class="rec">Recommandé</span><small>Pas d'engagement chiffré, et c'est déjà la formule de la demande de séjour.</small></span></label>
+        <label class="opt"><input type="radio" name="q2" value="« sous 24 h »"><span>« Nous revenons vers vous sous 24 h »<small>Plus rassurant, mais un engagement à tenir, y compris le week-end.</small></span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Une demande de bon cadeau sans suite : combien de temps la garder ?</legend>
+        <label class="opt"><input type="radio" name="q3" value="jusqu'à ce que je l'écarte" checked><span>Jusqu'à ce que tu l'écartes<span class="rec">Recommandé</span><small>Rien ne disparaît sans toi ; la section reste visible tant qu'il y a une demande.</small></span></label>
+        <label class="opt"><input type="radio" name="q3" value="30 jours puis supprimée"><span>30 jours, puis supprimée<small>La section se vide seule, au risque de perdre une demande oubliée.</small></span></label>
+      </fieldset>
+    </form>
+    <h3>Résumé à copier</h3>
+    <pre id="summary"></pre>
+    <button type="button" class="btn" id="copyBtn">Copier</button><span class="copied" id="copied" role="status">Copié</span>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"><span id="toastText"></span><button type="button" id="toastUndo">Annuler</button></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var euro = function (n) { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(n); };
+  var today = function () { return new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) + ' à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); };
+
+  /* ---------- segmented controls ---------- */
+  function seg(group, attr, on) {
+    group.forEach(function (b) {
+      b.addEventListener('click', function () {
+        group.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        on(b.getAttribute(attr));
+      });
+    });
+  }
+
+  /* ---------- 1. voucher journey ---------- */
+  var mode = 'new';
+  var EMPTY = { campaign: 'bain', amount: '120', rFirst: '', rLast: '', from: '', message: '', email: '', terms: false };
+  var form = Object.assign({}, EMPTY);
+  var kept = null;          // the tab's sessionStorage copy (proposed mode)
+  var page = 'form';        // form | bank | fail | sent | paid
+  var failKind = null;
+  var restoredNote = false;
+  var requests = [];
+  var mails = [];
+  var view = $('#vView'), url = $('#vUrl'), back = $('#vBack');
+  var CAMPAIGNS = { bain: { label: 'Bain nordique en soirée pour 2', price: 120 }, nuit: { label: 'Une nuit au domaine', price: null } };
+
+  function amountOf(f) { return CAMPAIGNS[f.campaign].price || Number(f.amount) || 0; }
+
+  function renderForm() {
+    url.textContent = 'domainesolio.com/bon-cadeau';
+    back.disabled = true;
+    var c = CAMPAIGNS[form.campaign];
+    view.innerHTML =
+      (restoredNote ? '<div class="restored" role="status">Formulaire rempli comme vous l\'aviez laissé.</div>' : '') +
+      '<h4>Offrir un bon cadeau</h4>' +
+      '<label class="f"><span>Bon</span><select id="fCampaign"><option value="bain">Bain nordique en soirée pour 2 · 120 €</option><option value="nuit">Une nuit au domaine · montant libre</option></select></label>' +
+      (c.price ? '' : '<label class="f" id="wAmount"><span>Montant (€)</span><input id="fAmount" inputmode="numeric" value="' + esc(form.amount) + '"><div class="err">Entre 50 € et 2 000 €.</div></label>') +
+      '<div class="row2"><label class="f" id="wRFirst"><span>Prénom du bénéficiaire</span><input id="fRFirst" value="' + esc(form.rFirst) + '" autocomplete="off"><div class="err">À renseigner.</div></label>' +
+      '<label class="f"><span>Nom du bénéficiaire</span><input id="fRLast" value="' + esc(form.rLast) + '" autocomplete="off"></label></div>' +
+      '<label class="f"><span>De la part de</span><input id="fFrom" value="' + esc(form.from) + '" autocomplete="off"></label>' +
+      '<label class="f"><span>Message</span><textarea id="fMessage">' + esc(form.message) + '</textarea></label>' +
+      '<label class="f" id="wEmail"><span>Votre e-mail</span><input id="fEmail" type="email" value="' + esc(form.email) + '" autocomplete="off"><div class="err">Adresse e-mail invalide.</div></label>' +
+      '<label class="check" id="wTerms"><input type="checkbox" id="fTerms"' + (form.terms ? ' checked' : '') + '><span>J\'accepte les conditions de vente</span></label>' +
+      '<div class="actions"><button type="button" class="btn" id="fPay">Payer ' + euro(amountOf(form)) + '</button></div>';
+    $('#fCampaign').value = form.campaign;
+    var bind = function (id, key, ev) {
+      var el = $(id); if (!el) return;
+      el.addEventListener(ev || 'input', function () {
+        form[key] = el.type === 'checkbox' ? el.checked : el.value;
+        if (mode === 'new') kept = Object.assign({}, form);
+        if (key === 'campaign' || key === 'amount') { if (key === 'campaign') { restoredNote = false; renderForm(); } else $('#fPay').textContent = 'Payer ' + euro(amountOf(form)); }
+        var w = el.closest('.f'); if (w) w.classList.remove('bad');
+      });
+    };
+    bind('#fCampaign', 'campaign', 'change'); bind('#fAmount', 'amount'); bind('#fRFirst', 'rFirst'); bind('#fRLast', 'rLast');
+    bind('#fFrom', 'from'); bind('#fMessage', 'message'); bind('#fEmail', 'email'); bind('#fTerms', 'terms', 'change');
+    $('#fEmail').addEventListener('blur', function () { checkEmail(); });
+    $('#fPay').addEventListener('click', pay);
+  }
+
+  function checkEmail() {
+    var ok = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim());
+    $('#wEmail').classList.toggle('bad', !ok);
+    return ok;
+  }
+
+  function pay() {
+    var ok = true;
+    if (!form.rFirst.trim()) { $('#wRFirst').classList.add('bad'); ok = false; }
+    if (!checkEmail()) ok = false;
+    if (!CAMPAIGNS[form.campaign].price) {
+      var a = Number(form.amount);
+      if (!(a >= 50 && a <= 2000)) { $('#wAmount').classList.add('bad'); ok = false; }
+    }
+    if (!form.terms) { $('#wTerms').style.color = 'var(--err)'; ok = false; } else { $('#wTerms').style.color = ''; }
+    if (!ok) { var first = view.querySelector('.bad input, .bad select'); if (first) first.focus(); return; }
+    if (mode === 'new') kept = Object.assign({}, form);
+    page = 'bank'; render();
+  }
+
+  function renderBank() {
+    url.textContent = 'paiement.banque.fr/checkout';
+    back.disabled = false;
+    view.innerHTML = '<div class="bank"><div class="logo">Page de paiement de la banque</div><div class="muted">Domaine Solio — bon cadeau</div>' +
+      '<div class="amount">' + euro(amountOf(form)) + '</div>' +
+      '<div class="opts"><button type="button" data-b="refused">Carte refusée</button><button type="button" data-b="expired">Laisser le lien expirer (1 h)</button><button type="button" data-b="ok">Payer avec succès</button></div>' +
+      '<p class="muted" style="margin-top:12px;font-size:.85rem">Ou utilise « ‹ Précédent » en haut.</p></div>';
+    view.querySelectorAll('[data-b]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.getAttribute('data-b');
+        if (k === 'ok') { page = 'paid'; kept = null; }
+        else { page = 'fail'; failKind = k; }
+        render();
+      });
+    });
+  }
+
+  function failText() {
+    return failKind === 'expired' ? 'Le lien de paiement a expiré. Aucun paiement n\'a été pris.' : 'Paiement non abouti. Aucun bon n\'a été émis.';
+  }
+
+  function renderFail() {
+    url.textContent = 'domainesolio.com/bon-cadeau?gf_voucher=184&gf_token=…';
+    back.disabled = false;
+    if (mode === 'now') {
+      view.innerHTML = '<div class="notice warn" role="status">' + failText() + '</div>' +
+        (failKind === 'expired' ? '<div class="actions"><button type="button" class="btn alt" id="again">Recommencer</button></div>' : '');
+      var a = $('#again'); if (a) a.addEventListener('click', goForm);
+      return;
+    }
+    view.innerHTML = '<div class="notice warn" role="status">' + failText() + '</div>' +
+      '<p style="margin-top:10px">Vous pouvez réessayer, ou nous envoyer votre demande : nous revenons vers vous pour le règlement.</p>' +
+      '<div class="actions"><button type="button" class="btn alt" id="retry">Réessayer le paiement</button><button type="button" class="btn" id="req">Envoyer ma demande</button></div>';
+    $('#retry').addEventListener('click', goForm);
+    $('#req').addEventListener('click', sendRequest);
+  }
+
+  function goForm() {
+    if (mode === 'new' && kept) { form = Object.assign({}, kept, { terms: false }); restoredNote = true; }
+    else { form = Object.assign({}, EMPTY); restoredNote = false; }
+    page = 'form'; render();
+    var first = view.querySelector('input, select'); if (first) first.focus();
+  }
+
+  function sendRequest() {
+    var btn = $('#req'); btn.disabled = true; btn.textContent = 'Envoi…';
+    setTimeout(function () {
+      var c = CAMPAIGNS[form.campaign];
+      var r = { id: Date.now(), at: today(), buyer: form.from || '—', email: form.email, label: c.label, recipient: (form.rFirst + ' ' + form.rLast).trim(), amount: amountOf(form), sent: null };
+      requests.unshift(r);
+      mails.unshift(r);
+      kept = null;
+      page = 'sent'; render(); renderMail(); renderAdmin();
+    }, 450);
+  }
+
+  function renderSent() {
+    url.textContent = 'domainesolio.com/bon-cadeau?gf_voucher=184&gf_token=…';
+    back.disabled = true;
+    var delay = document.querySelector('input[name=q2]:checked').value === '« sous 24 h »' ? 'sous 24 h' : 'rapidement';
+    view.innerHTML = '<div class="notice ok" role="status"><b>Votre demande est prise en compte.</b><br>Nous revenons vers vous ' + delay + ' par e-mail pour le règlement. Aucun paiement n\'a été pris.</div>' +
+      '<div class="actions"><button type="button" class="btn alt" id="restart">Offrir un autre bon</button></div>';
+    $('#restart').addEventListener('click', function () { form = Object.assign({}, EMPTY); restoredNote = false; page = 'form'; render(); });
+  }
+
+  function renderPaid() {
+    url.textContent = 'domainesolio.com/bon-cadeau?gf_voucher=184&gf_token=…';
+    back.disabled = true;
+    view.innerHTML = '<div class="notice ok" role="status"><b>Le bon est prêt.</b><br>Il vient de partir par e-mail. Le formulaire gardé est effacé.</div>' +
+      '<div class="actions"><button type="button" class="btn alt" id="restart">Offrir un autre bon</button></div>';
+    $('#restart').addEventListener('click', function () { form = Object.assign({}, EMPTY); restoredNote = false; page = 'form'; render(); });
+  }
+
+  back.addEventListener('click', function () { if (page === 'bank' || page === 'fail') goForm(); });
+
+  function render() {
+    ({ form: renderForm, bank: renderBank, fail: renderFail, sent: renderSent, paid: renderPaid })[page]();
+  }
+
+  function renderMail() {
+    $('#mailCount').textContent = mails.length;
+    if (!mails.length) { $('#ownerMail').innerHTML = '<p class="empty">Rien pour l\'instant. ' + (mode === 'now' ? 'Aujourd\'hui, un paiement en échec ne t\'envoie rien.' : 'Fais échouer un paiement puis « Envoyer ma demande ».') + '</p>'; return; }
+    var m = mails[0];
+    $('#ownerMail').innerHTML = '<div class="mail"><div class="head">De : GuestFlow · <b>Demande de règlement — bon cadeau</b><br><span style="font-size:.8rem">+ notification sur le téléphone</span></div><div class="body">' +
+      esc('Un acheteur n\'a pas pu payer son bon cadeau et demande à être recontacté.\n\nBon : ' + m.label + '\nMontant : ' + euro(m.amount) + '\nPour : ' + (m.recipient || '—') + '\nDe la part de : ' + m.buyer + '\nE-mail : ' + m.email + '\n\n→ Ouvrir les demandes de règlement') + '</div></div>';
+  }
+
+  /* ---------- 2. admin ---------- */
+  var toastTimer, undoFn;
+  function toast(text, undo) {
+    $('#toastText').textContent = text; undoFn = undo;
+    $('#toastUndo').style.display = undo ? '' : 'none';
+    $('#toast').classList.add('on');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { $('#toast').classList.remove('on'); }, 4000);
+  }
+  $('#toastUndo').addEventListener('click', function () { if (undoFn) undoFn(); $('#toast').classList.remove('on'); });
+
+  var GLYPH = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>';
+  function renderAdmin() {
+    var s = $('#reqSection');
+    if (!requests.length) { s.innerHTML = '<p class="empty" style="margin:0 0 12px">Aucune demande : la section n\'est pas affichée. Envoie une demande depuis le parcours 1 pour la voir.</p>'; return; }
+    s.innerHTML = '<h3 style="margin-top:0">Demandes de règlement<span class="count">' + requests.length + '</span></h3>' +
+      requests.map(function (r) {
+        return '<div class="attn"><div class="glyph">' + GLYPH + '</div><div style="min-width:0;flex:1">' +
+          '<div class="t">' + esc(r.buyer) + ' · <span class="num">' + euro(r.amount) + '</span></div>' +
+          '<div class="d">' + esc(r.label) + (r.recipient ? ' · pour ' + esc(r.recipient) : '') + '<br>' + esc(r.email) + ' · demandé le <span class="num">' + r.at + '</span>' +
+          (r.sent ? '<br><span class="pill ok" style="margin-top:4px">Lien envoyé le ' + r.sent + '</span>' : '') + '</div>' +
+          '<div class="acts"><button type="button" class="tbtn ' + (r.sent ? 'neutral' : 'filled') + '" data-send="' + r.id + '">' + (r.sent ? 'Renvoyer le lien' : 'Envoyer un lien de paiement') + '</button>' +
+          '<button type="button" class="tbtn neutral" data-dismiss="' + r.id + '">Écarter</button></div></div></div>';
+      }).join('');
+    s.querySelectorAll('[data-send]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var r = requests.find(function (x) { return String(x.id) === b.getAttribute('data-send'); });
+        b.disabled = true; b.textContent = 'Envoi…';
+        setTimeout(function () { r.sent = today(); renderAdmin(); toast('Lien de paiement envoyé à ' + r.email); }, 450);
+      });
+    });
+    s.querySelectorAll('[data-dismiss]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var i = requests.findIndex(function (x) { return String(x.id) === b.getAttribute('data-dismiss'); });
+        var gone = requests.splice(i, 1)[0];
+        renderAdmin();
+        toast('Demande écartée', function () { requests.splice(i, 0, gone); renderAdmin(); });
+      });
+    });
+  }
+
+  /* ---------- 3. session / stay ---------- */
+  function renderOthers(which) {
+    var now = $('#oNow'), nw = $('#oNew');
+    if (which === 'session') {
+      now.innerHTML = '<div class="sitebar">BAIN NORDIQUE</div><div class="notice warn">Le paiement n\'a pas abouti : le créneau a été libéré et aucune séance n\'est réservée.</div><div class="actions"><button type="button" class="btn alt">Réserver une autre séance</button></div><p class="muted" style="font-size:.85rem;margin-top:10px">→ formulaire vide.</p>';
+      nw.innerHTML = '<div class="sitebar">BAIN NORDIQUE</div><div id="sesBody"><div class="notice warn">Le paiement n\'a pas abouti : le créneau a été libéré et aucune séance n\'est réservée.</div>' +
+        '<p style="margin-top:10px">Samedi 2 janvier, 19 h – 21 h · 2 personnes · 96,00 €</p>' +
+        '<div class="actions"><button type="button" class="btn alt">Réserver une autre séance</button><button type="button" class="btn" id="sesReq">Envoyer ma demande</button></div>' +
+        '<p class="muted" style="font-size:.85rem;margin-top:10px">« Réserver une autre séance » → formulaire rempli (activité, jour, personnes, coordonnées).</p></div>';
+      $('#sesReq').addEventListener('click', function () {
+        $('#sesBody').innerHTML = '<div class="notice ok" role="status"><b>Votre demande est prise en compte.</b><br>Le créneau n\'est pas bloqué : nous revenons vers vous rapidement pour le confirmer et le régler.</div><p class="muted" style="font-size:.85rem;margin-top:10px">Tu reçois un mail avec le créneau souhaité et les coordonnées ; tu poses la séance à la main.</p>';
+      });
+    } else {
+      now.innerHTML = '<div class="sitebar">LA GRANJA</div><div class="notice warn">Ce lien de paiement a expiré. Refaire la réservation depuis la page du logement.</div><p class="muted" style="font-size:.85rem;margin-top:10px">→ formulaire vide.</p>';
+      nw.innerHTML = '<div class="sitebar">LA GRANJA</div><div class="notice warn">Ce lien de paiement a expiré. Votre demande est toujours là : la renvoyer ou réessayer le paiement.</div>' +
+        '<div class="actions"><button type="button" class="btn">Reprendre ma réservation</button></div>' +
+        '<p class="muted" style="font-size:.85rem;margin-top:10px">→ formulaire rempli (dates, voyageurs, options, coordonnées), avec ses boutons « Payer » et « Envoyer une demande sans payer » déjà existants.</p>';
+    }
+  }
+
+  /* ---------- 4. questions ---------- */
+  function summary() {
+    var v = function (n) { return document.querySelector('input[name=' + n + ']:checked').value; };
+    $('#summary').textContent = 'Spec payment-failure-fallback — mes choix :\n' +
+      '1. Mail de confirmation au client : ' + v('q1') + '\n' +
+      '2. Délai annoncé : ' + v('q2') + '\n' +
+      '3. Demande de bon sans suite : ' + v('q3');
+    if (page === 'sent') renderSent();
+  }
+  $('#qForm').addEventListener('change', summary);
+  $('#copyBtn').addEventListener('click', function () {
+    var text = $('#summary').textContent;
+    var done = function () { var c = $('#copied'); c.classList.add('on'); setTimeout(function () { c.classList.remove('on'); }, 1800); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+    function fallback() { var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); done(); }
+  });
+
+  /* ---------- wiring ---------- */
+  seg([].slice.call(document.querySelectorAll('[data-mode]')), 'data-mode', function (m) {
+    mode = m; kept = null; mails = []; form = Object.assign({}, EMPTY); restoredNote = false; page = 'form'; render(); renderMail();
+  });
+  seg([].slice.call(document.querySelectorAll('[data-w]')), 'data-w', function (w) { $('#vStage').classList.toggle('phone', w === 'phone'); });
+  seg([].slice.call(document.querySelectorAll('[data-o]')), 'data-o', renderOthers);
+  render(); renderMail(); renderAdmin(); renderOthers('session'); summary();
+})();
+</script>
+</body>
+</html>
