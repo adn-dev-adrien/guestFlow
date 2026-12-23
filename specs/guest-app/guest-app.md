@@ -60,7 +60,7 @@ is pushed every order.
 ### 3.A Opening the app — one link per stay (Q10, option A, decided 2026-11-06)
 
 1. **One link per stay.** Each reservation gets a `stayToken`: 128 random bits, base64url, created the first time
-   it is needed (the SAS step, the J-7 e-mail, the fiche), stored **encrypted** in `guest_stay_links` (it must be
+   it is needed (the SAS step, the confirmation and J-7 e-mails, the fiche), stored **encrypted** in `guest_stay_links` (it must be
    shown again at the SAS, in the e-mails and after a regeneration) with its SHA-256 for lookup. The link is
    `https://<guest host>/s/<stayToken>`. « Régénérer le lien » (SAS step and fiche) replaces it: the old link and
    every session opened from it die at once. A guessed, stale or revoked token answers like an unknown one (no
@@ -69,10 +69,10 @@ is pushed every order.
    (non-cancelled, its lodging enabled for the app, rule 11quater) and opens, depending on *now* against the
    stay window — `startDate`+`checkInTime` − 3 h → `endDate`+`checkOutTime` + 2 h, Europe/Paris, the gate key's
    window (`utils/stayWindow.js`, shared with `gate-access`):
-   - from J-7 00:00 until the window opens → a **pre-arrival** session (booklet, Soliomap, the shop read-only, no
-     gate, no order);
+   - from the booking until the window opens → a **pre-arrival** session (booklet, Soliomap, the shop and the orders of
+     rule 65, no gate) (Amended 2026-12-23 by specs/emails/stay-app-from-booking.md);
    - inside the window → a **stay** session (everything the lodging's modules allow);
-   - before J-7 → the lodging's visitor mode; after the window → the lodging's visitor mode with « Votre séjour est
+   - after the window → the lodging's visitor mode with « Votre séjour est
      terminé. Le livret reste disponible. ».
    The link proves the stay: **no name is ever asked** (not for the bill either, rule 33). Whoever holds the link —
    the guests it was shared with, by design — acts for that stay; a link that leaks is the operator's to
@@ -93,8 +93,8 @@ is pushed every order.
    _(Amended 2026-12-04 by specs/guest-app/guest-app-feedback-4-14.md rules 8, 9c-9d: once the stay window has closed the home thanks the guest — « Merci pour votre séjour au Domaine Solio. Revenez quand vous voulez, nous serons ravis de vous retrouver. », « Le livret reste disponible. » — on a card above a still, blurred, inert copy of the home with one action « Ouvrir le livret » and no tab bar; the arrival-day sentence « … le portail et la boutique s'ouvriront à … » of the pre-arrival home is gone.)_
 6. **Fallback, from anywhere: name + reservation number — a platform's number only.** `/retrouver` asks the last name
    and the reservation number (`reservations.reservationNumber`, which carries the platform's number for OTA stays
-   filled by the intake skills) and opens the same session as the stay link would (pre-arrival or stay), from **J-7
-   00:00** until the window's end. One generic error for every failure (« Nous n'avons pas trouvé ce séjour. Vérifiez
+   filled by the intake skills) and opens the same session as the stay link would (pre-arrival or stay), from **the
+   booking** until the window's end (Amended 2026-12-23 by specs/emails/stay-app-from-booking.md). One generic error for every failure (« Nous n'avons pas trouvé ce séjour. Vérifiez
    le nom et le numéro. »), 5 attempts / 15 min per IP, constant-time comparison. Two live stays sharing a number are
    each tried against the name (review of 2026-11-09). **Amended 2026-11-10 (D28, audit R36 A36-1):** the rule assumed
    every number was a platform's; a direct stay's is the core's sequential `AAAAMM###`, so a surname walked through a
@@ -119,8 +119,8 @@ is pushed every order.
    lien »), « Régénérer le lien », and a discreet « QR du portail seul » that shows today's gate QR for weak
    coverage. Plugin inactive, lodging disabled → the step is today's gate step, unchanged (contribution through
    the existing `sas.portal` slot, rule 22). (b) The J-7 and J-1 reminder e-mails: the plugin declares its own
-   variable `{{stayAppUrl}}` « Lien Mon séjour » and the condition `hasStayApp` (offered in the J-7 and J-2 e-mails
-   only), like `gate-access` declares the gate's: the stay link, else the gate key's link (lodging disabled, no
+   variable `{{stayAppUrl}}` « Lien Mon séjour » and the condition `hasStayApp` (offered in the confirmation, J-7 and J-2 e-mails
+   only; confirmation added Amended 2026-12-23 by specs/emails/stay-app-from-booking.md), like `gate-access` declares the gate's: the stay link, else the gate key's link (lodging disabled, no
    e-mail address), `hasStayApp` true only for the app's own link. It is not a core variable (Adrien, 2026-11-09:
    the core keeps only generic extension points): while the plugin is inactive both are empty, so a template
    writes the app's sentence under `{{#if hasStayApp}}` and keeps its gate paragraph under `{{#if hasGateAccess}}`. (c) The fiche: « Lien Mon séjour »
@@ -687,14 +687,11 @@ is pushed every order.
 > rebuilt on the line API of `pricing-components.md`: rules 66, 67, 85, 90-93, 95-101 are reworded as references, **68 and 94 are dropped**
 > (owner Q-C4, 2026-11-12), the card order line appears only once paid (Q-C3, rule 35), and rules 104-106 are new. Numbers are identities.
 
-65. **The app is usable from J-7, ordering included** (Adrien, 2026-11-10). The pre-arrival session of rule 2 — opened by
+65. **The app is usable from the booking, ordering included** (Adrien, 2026-11-10; from J-7 until Amended 2026-12-23 by specs/emails/stay-app-from-booking.md, which opens it from the booking). The pre-arrival session of rule 2 — opened by
     the stay link, or by the lookup of rule 6 for a platform's number only (rule 54 and D28 unchanged: a number the core
-    made never opens anything) — from **J-7 00:00 Europe/Paris** (the arrival date minus 7 calendar days,
-    `currentStay.preArrivalOpensAt`, the day the J-7 e-mail is due) until the window opens (check-in − 3 h) reads and
+    made never opens anything) — from **the booking** (`currentStay.preArrivalOpensAt`, the J-7 opening, is removed) until the window opens (check-in − 3 h) reads and
     uses the shop like a stay session: the catalogue, the slots, the delivery times, the quote, the order, « Mes
-    commandes ». It still has no gate (rule 13). Before J-7 the link opens the visitor mode as today, and that visitor
-    session ends at J-7 00:00 so the app's next exchange opens the pre-arrival one: a J-7 e-mail sent early by hand
-    opens the booklet only until that midnight. A lookup session and a link session get exactly the same. The session
+    commandes ». It still has no gate (rule 13). There is no visitor mode before the stay any more: the visitor mode serves the ended stay and the poster only. A lookup session and a link session get exactly the same. The session
     keeps rules 4 and 9: at the window's opening a link session ends and the app exchanges the link again; a lookup
     session moves to the stay by itself. *Why:* a guest who wants cold drinks or a bath on the evening of the arrival
     orders them before leaving home.
@@ -1716,12 +1713,12 @@ le nom et le numéro. »
 - [x] `guest-order-cancelled-refunded-label` — rules 111 b, 112 b (loop t2 AG2-2, t3 A3-2): « Remboursée » once given back; two orders of one article are two keys
 - [x] `guest-order-arrival-amend-two-baths` — rule 112 a (loop t3 A3-1): an order with two baths — the supplement goes with its own bath only; a session off the unsupplemented bath is accepted
 - [x] `guest-app-fulfilment` — rule 41ter: the pickup push names the day of a slot past midnight
-- [x] `plugins/guest-app/tests/guest-app-current-stay.unit.test.js` (15) — rules 2, 4, 5, 6, 9 (window edges and
-  DST, what the link opens before J-7 / from J-7 / in the window / after, cancelled, a pre-arrival link session
+- [x] `plugins/guest-app/tests/guest-app-current-stay.unit.test.js` (14) — rules 2, 4, 5, 6, 9 (window edges and
+  DST, what the link opens from the booking / in the window / after, cancelled, a pre-arrival link session
   ending at H-3, a lookup session moving on by itself)
 - [x] `…/guest-app-name-match.unit.test.js` — rule 7 (accents, hyphens, second name, empty)
 - [x] `…/guest-app-sessions.unit.test.js` (30) — rules 1-6, 8, 9, 33 (two stays sharing a number, the cookie's `Secure` following `HTTPS_ENABLED`): the stay link (stay / pre-arrival from
-  J-7 / visitor before and « ended » after), the poster opens the visitor mode only and tells nothing of a stay,
+  the booking / visitor « ended » after), the poster opens the visitor mode only and tells nothing of a stay,
   no name state left, phase-bound reuse, a regenerated link kills its sessions, lookup throttling, generic
   errors, payload minimisation
 - [x] `…/guest-app-stay-links.unit.test.js` (11) — rules 1, 2, 9, 9bis, 11quater: created on first need and shown

@@ -55,9 +55,9 @@ screen, and the stay's two daily tools in the tab bar.
 
 ### 3.C Tiles that open later
 
-6. Before the stay window opens (pre-arrival mode, J-7 to check-in − 3 h, see `guest-app.md` rule 5), the tiles of
+6. Before the stay window opens (pre-arrival mode, from the booking to check-in − 3 h (Amended 2026-12-23 by specs/emails/stay-app-from-booking.md), see `guest-app.md` rule 5), the tiles of
    stay-only modules whose prerequisites are met (today Portail and Domotique) are shown **locked**: same
-   place as when open, icon dimmed, a small padlock. *(A — decided 2026-12-04: from J-7.)*
+   place as when open, icon dimmed, a small padlock. *(A — decided 2026-12-04: from J-7; from the booking since 2026-12-23.)*
 7. Tapping a locked tile shows a short toast saying when it opens, built by the server:
    « Encore un peu de patience : disponible aujourd'hui dès 16 h. » / « … samedi 6 décembre dès 16 h. »
    *(B — decided 2026-12-04.)* EN: « Almost there: available today from 4 pm. » / « … on Saturday 6 December from 4 pm. »

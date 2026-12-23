@@ -63,7 +63,7 @@ sending anything, what will leave, to whom and when.
 
 | # | Key (`stableKey`) | When | Who |
 |---|---|---|---|
-| 1 | `reservation_confirmation` (existing, rewritten) | The day the reservation is created (payment is taken at booking) | **Direct channels only** (`isDirectChannel`) |
+| 1 | `reservation_confirmation` (existing, rewritten) | The day the reservation is created (payment is taken at booking) | **Every channel with a client address** (was: direct channels only) (Amended 2026-12-23 by specs/emails/stay-app-from-booking.md) |
 | 2 | `arrival_reminder_7d` (existing, rewritten) | `startDate − 7 days` | Every channel |
 | 3 | `arrival_reminder_1d` (existing, rewritten — still J-2) | `startDate − 2 days` | Every channel |
 | 4 | `guest_thanks_j1` (new) | `endDate + 1 day` | Every channel |
@@ -77,7 +77,7 @@ The former J+7 satisfaction survey and the « season reminder, 8 weeks before th
 
 1. Only `kind = 'reservation'` rows are considered. A cancelled stay (`kind = 'cancelled'`) or a
    deleted one (iCal cancellation) receives nothing more from the moment it is cancelled.
-2. **Confirmation** — direct channels only; due on `date(createdAt)`. An online payment confirming
+2. **Confirmation** — every channel with a client address, no platform name tested (Amended 2026-12-23 by specs/emails/stay-app-from-booking.md); due on `date(createdAt)`. An online payment confirming
    the stay sends it immediately through the same ledger (rule 13), so the daily pass finds it
    already claimed.
 3. **J-7** — not sent when `startDate − 7 ≤ date(createdAt)` (booked less than 7 days before arrival).

@@ -14,8 +14,8 @@
 
 ## 1. Context
 
-GuestFlow's guest e-mails — the confirmation, J-7, J-2 and J+1 of the stay sequence, whose J-7 and J-2 carry the
-link of the stay app (`{{stayAppUrl}}`, `specs/guest-app/guest-app.md` rule 9bis) — never reach an Airbnb guest:
+GuestFlow's guest e-mails — the confirmation, J-7, J-2 and J+1 of the stay sequence, whose confirmation, J-7 and J-2 carry the
+link of the stay app (Amended 2026-12-23 by specs/emails/stay-app-from-booking.md) (`{{stayAppUrl}}`, `specs/guest-app/guest-app.md` rule 9bis) — never reach an Airbnb guest:
 Airbnb gives the host no e-mail address (`specs/platforms/airbnb-contact-userscript.md` §1, measured 2026-12-22).
 The operator talks to those guests in Airbnb's messaging, by hand.
 
@@ -63,8 +63,8 @@ plugin inactive or removed), `/a/<code>` answers « Ce code n'est pas reconnu. �
 1. **`https://<guest host>/a/<code>`** — `<code>` is the Airbnb confirmation code, `[A-Z0-9]{10}`, put there by the
    « Code de confirmation » shortcode. GuestFlow finds the non-cancelled Airbnb reservation whose booking number is
    that code; the guest app's page `/a/<code>` swaps the code for that stay's own link token (`POST /public/v1/guest/stay-code`, the
-   link created if needed — the exact link `{{stayAppUrl}}` gives the J-7 e-mail) and opens `/s/<stayToken>`, so everything after is the guest app as it is: pre-arrival from J-7,
-   stay inside the window, visitor mode before J-7 and after the stay, sessions, regeneration. [D1]
+   link created if needed — the exact link `{{stayAppUrl}}` gives the confirmation and J-7 e-mails) and opens `/s/<stayToken>`, so everything after is the guest app as it is: pre-arrival from the booking,
+   stay inside the window, visitor mode after the stay (Amended 2026-12-23 by specs/emails/stay-app-from-booking.md), sessions, regeneration. [D1]
 2. **Guarding the code.** A malformed code, or no resolver declared, reads the guest app's « Ce code n'est pas
    reconnu. » page. A well-formed code that opens no stay — unknown, cancelled, non-Airbnb, or a stay whose lodging is
    not in the guest app — reads the one rule 3 answer, so a live code is never told apart from an unknown one (no
@@ -94,7 +94,7 @@ plugin inactive or removed), `/a/<code>` answers « Ce code n'est pas reconnu. �
      `{{checkOutLabel}}` → `[Heure de départ]`, `{{guestCount}}` → `[Nombre de voyageurs]`,
      `{{reservationNumber}}` → `[Code de confirmation]`;
    - `{{stayAppUrl}}` → `https://<guest host>/a/[Code de confirmation]`, and `hasStayApp` is true when the property
-     is enabled in the guest app;
+     is enabled in the guest app; `isDirectStay` is false (an Airbnb stay is no direct sale: the amount line goes, and the card does not list it as left out) (Amended 2026-12-23 by specs/emails/stay-app-from-booking.md);
    - the subject line becomes the first line of the text (left off when it is built on a name with no shortcode, like J-2's weekday).
 7. **Stay-specific parts are left out** [D3]: a variable or condition with no Airbnb shortcode (amounts, deposit,
    caution, booked options, complement, beds, kids, baby, pool overlap, last minute…) renders empty / false. The
@@ -116,7 +116,7 @@ plugin inactive or removed), `/a/<code>` answers « Ce code n'est pas reconnu. �
 
 **Edge cases:**
 - A property with two Airbnb listings → one set of cards; Airbnb's « Sélection d'annonces » takes both.
-- A property not enabled in the guest app → `hasStayApp` false: the J-7/J-2 texts have no link, the card says so.
+- A property not enabled in the guest app → `hasStayApp` false: the confirmation/J-7/J-2 texts have no link, the card says so.
 - Guest host (public URL of the app) not set → the cards show « Adresse de l'appli non renseignée » instead of texts.
 - An Airbnb stay without a booking number after the pass (mail never arrived) → rule 3 page; the fiche's banner of
   `airbnb-mail-intake` already flags the missing mail.

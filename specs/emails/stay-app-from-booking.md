@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/stay-app-from-booking` |
 | **Created** | 2026-12-23 |
 | **Author** | Adrien |
@@ -116,7 +116,8 @@ to prepare the stay (orders, bath, options, baby cot) and discover the estate.
 | plugin (guest app) | `server/src/plugins/guest-app/modules.js`, `server/src/plugins/guest-app/middleware/guestSession.js`, `server/src/plugins/guest-app/index.js`, `server/src/plugins/guest-app/controllers/stayLinksController.js` | Comments citing J-7 corrected. |
 | domain (reservations) | `server/src/domains/reservations/utils/guestEmailSequence.js` | The confirmation's `notDirect` refusal removed: every channel, `noEmail` still applies. |
 | domain (emails) | `server/src/domains/emails/utils/templateTokens.js` | New flag `isDirectStay` « Si vente directe », offered in the stay templates. |
-| domain (emails) | `server/src/domains/emails/utils/emailContextBuilder.js` | `isDirectStay` from `isDirectChannel(reservation.platform)`. |
+| domain (emails) | `server/src/domains/emails/utils/stayContentContext.js` | `isDirectStay` from `isDirectChannel(reservation.platform)` (where the stay's flags are built). |
+| plugin (Airbnb intake) | `server/src/plugins/airbnb-intake/scheduledMessages.js` | The card passes `isDirectStay: false` so the amount line goes and is not listed as left out. |
 | domain (emails) | `server/src/domains/emails/utils/guestEmailSequenceTemplates.js` | Seeded confirmation: amount line under `{{#if isDirectStay}}`. |
 | domain (emails) | `server/src/domains/emails/utils/platformMessageRender.js` | Nothing to change if `isDirectStay` renders false for a listing (checked by a test). |
 
@@ -182,14 +183,14 @@ amount; the « mail » line is adapted when pasted (« Répondez simplement à c
 ## 7. Test plan
 
 ### Server unit tests (one file per subject)
-- [ ] `server/src/tests/guest-app-pre-arrival-from-booking.unit.test.js` — rules 1-2: link, `/a/` and lookup open
-  pre-arrival 3 months before arrival; stay inside the window; ended after; cancelled → unknown.
-- [ ] The tests pinning J-7 in `server/src/tests/guest-app-current-stay.unit.test.js` and
-  `server/src/tests/guest-app-sessions.unit.test.js` rewritten for rule 1 (counts updated in `guest-app.md` §7).
-- [ ] `server/src/tests/guest-email-confirmation-every-channel.unit.test.js` — rules 4-7: a Booking stay with an
+- [x] `server/src/plugins/guest-app/tests/guest-app-pre-arrival-from-booking.unit.test.js` (5) — rules 1-2: link and lookup open
+  pre-arrival 3 months before arrival; stay inside the window; ended after; cancelled → unknown; a link session lives until the window.
+- [x] The tests pinning J-7 in `server/src/plugins/guest-app/tests/guest-app-current-stay.unit.test.js` (14) and
+  `server/src/plugins/guest-app/tests/guest-app-sessions.unit.test.js` (30) rewritten, with `guest-app-shop-quote`, `guest-app-j2-route-email` and `guest-app-stay-links` (the confirmation scope) and `server/src/tests/guest-email-sequence-exclusions.unit.test.js` / `guest-email-sequence-runner.unit.test.js` (the platform confirmation) for rule 1 (counts updated in `guest-app.md` §7).
+- [x] `server/src/tests/guest-email-confirmation-every-channel.unit.test.js` — rules 4-7: a Booking stay with an
   address is due on its creation day; an Airbnb stay without address is `noEmail`; `isDirectStay` true for direct and
   « vente directe » platforms, false otherwise; the seeded confirmation hides the amount for a platform stay.
-- [ ] `server/src/plugins/airbnb-intake/tests/scheduled-messages.unit.test.js` — the confirmation card carries the
+- [x] `server/src/plugins/airbnb-intake/tests/scheduled-messages.unit.test.js` — the confirmation card carries the
   `/a/[Code de confirmation]` link when the template writes the paragraph (rule 11).
 
 ### Manual verification
