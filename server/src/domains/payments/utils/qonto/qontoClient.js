@@ -191,7 +191,8 @@ function buildQontoClient(config = {}) {
     //  - single line: pass { title, amountCents, vatRate? } (one item carrying the whole amount);
     //  - VAT basket: pass { items: [{ title, amountCents(HT), vatRate }], expectedTotalCents } built by
     //    utils/paymentLinkItems — Qonto adds VAT on top of each HT unit_price (specs/payments/payment-links-vat.md).
-    // `unit_price` is HT; Qonto's link `amount` = Σ round_half_up(unit_price × (1+vat_rate/100)).
+    // `unit_price` is HT; Qonto's link `amount` is modelled as Σ round_half_up(unit_price × (1+vat_rate/100)), which
+    // holds for one VAT rate only: a shortfall Qonto answers is made up below (rule 12).
     async createPaymentLink({ accessToken, title, amountCents, items, expectedTotalCents, currency = 'EUR', vatRate = 0, paymentMethods = ['credit_card', 'apple_pay'], reusable = false, redirectUrl }) {
       const toLine = (t, cents, rate, description) => ({
         title: String(t || 'Paiement'), quantity: 1,
@@ -203,25 +204,53 @@ function buildQontoClient(config = {}) {
         // identifiable in Qonto (specs/payments/qonto-payment-link-reference.md). Omitted when absent.
         ...(description != null && String(description).trim() ? { description: String(description) } : {}),
       });
-      const wireItems = Array.isArray(items) && items.length
+      const firstItems = Array.isArray(items) && items.length
         ? items.map((it) => toLine(it.title, it.amountCents, it.vatRate, it.description))
         : [toLine(title, amountCents, vatRate)];
-      const payload = { payment_link: { reusable: Boolean(reusable), potential_payment_methods: paymentMethods, items: wireItems } };
-      // Where Qonto sends the payer back after a successful payment (the site success page). Only set
-      // when provided — the exact field is confirmed in sandbox (specs/site/public-online-payment.md §9).
-      if (redirectUrl) payload.payment_link.redirect_url = String(redirectUrl);
-      // One key per creation call, replayed only by that call's retries (rule 8). Qonto documents the
-      // header for transfers but not for this endpoint; an unhonoured header is ignored.
-      const headers = { ...apiHeaders(accessToken), 'X-Qonto-Idempotency-Key': randomUUID() };
-      const json = await send(`${apiBase}/v2/payment_links`, { method: 'POST', headers, body: JSON.stringify(payload) }, 'create payment link');
-      const link = json.payment_link || json;
-      // Money guard (specs/payments/payment-links-vat.md §3 rule 5): the amount Qonto computed from the HT items
-      // MUST equal what we intend to charge. On mismatch, fail loudly rather than present a wrong link.
-      if (expectedTotalCents != null && link && link.amount && link.amount.value != null) {
-        const chargedCents = Math.round(Number(link.amount.value) * 100);
-        if (chargedCents !== Math.round(Number(expectedTotalCents))) {
-          const err = new Error(`Qonto payment-link amount ${chargedCents}c ≠ expected ${Math.round(Number(expectedTotalCents))}c`);
-          err.status = 500; err.body = { code: 'AMOUNT_MISMATCH', charged: chargedCents, expected: Math.round(Number(expectedTotalCents)), items: wireItems };
+      const post = async (wireItems) => {
+        const payload = { payment_link: { reusable: Boolean(reusable), potential_payment_methods: paymentMethods, items: wireItems } };
+        // Where Qonto sends the payer back after a successful payment (the site success page). Only set
+        // when provided — the exact field is confirmed in sandbox (specs/site/public-online-payment.md §9).
+        if (redirectUrl) payload.payment_link.redirect_url = String(redirectUrl);
+        // One key per creation call, replayed only by that call's retries (rule 8). Qonto documents the
+        // header for transfers but not for this endpoint; an unhonoured header is ignored.
+        const headers = { ...apiHeaders(accessToken), 'X-Qonto-Idempotency-Key': randomUUID() };
+        const json = await send(`${apiBase}/v2/payment_links`, { method: 'POST', headers, body: JSON.stringify(payload) }, 'create payment link');
+        return json.payment_link || json;
+      };
+      // A link nobody will ever be given: closed at once so it can never be paid.
+      const discard = async (id) => {
+        if (!id) return;
+        try {
+          await send(`${apiBase}/v2/payment_links/${encodeURIComponent(id)}/deactivate`, { method: 'PATCH', headers: apiHeaders(accessToken) }, 'deactivate payment link');
+        } catch (e) {
+          // eslint-disable-next-line no-console
+          console.error(`[qonto] payment link ${id} with a wrong amount could not be deactivated: ${e && e.message}`);
+        }
+      };
+      const chargedOf = (l) => (l && l.amount && l.amount.value != null ? Math.round(Number(l.amount.value) * 100) : null);
+      const expected = expectedTotalCents != null ? Math.round(Number(expectedTotalCents)) : null;
+
+      let wireItems = firstItems;
+      let link = await post(wireItems);
+      // Money guard (specs/payments/payment-links-vat.md §3 rules 5 and 12): the amount Qonto computed from the
+      // HT items MUST equal what we intend to charge. Qonto's rounding of a basket mixing VAT rates is not the
+      // per-line half-up we model (86,99 € for 69,996 + 16,995): a shortfall is made up once with a 0 % line of
+      // whole cents, which moves Qonto's total by exactly that amount whatever its rounding; anything else fails.
+      if (expected != null && chargedOf(link) != null && chargedOf(link) !== expected) {
+        const shortfall = expected - chargedOf(link);
+        if (shortfall > 0) {
+          await discard(link.id);
+          const at = wireItems.findIndex((it) => it.title === 'Ajustement' && it.vat_rate === '0');
+          const prior = at >= 0 ? Math.round(Number(wireItems[at].unit_price.value) * 100) : 0;
+          const adjustment = toLine('Ajustement', prior + shortfall, 0);
+          wireItems = at >= 0 ? wireItems.map((it, i) => (i === at ? adjustment : it)) : [...wireItems, adjustment];
+          link = await post(wireItems);
+        }
+        if (chargedOf(link) !== expected) {
+          await discard(link.id);
+          const err = new Error(`Qonto payment-link amount ${chargedOf(link)}c ≠ expected ${expected}c`);
+          err.status = 500; err.body = { code: 'AMOUNT_MISMATCH', charged: chargedOf(link), expected, items: wireItems };
           // eslint-disable-next-line no-console
           console.error(`[qonto] payment-link amount mismatch: ${JSON.stringify(err.body)}`);
           throw err;
