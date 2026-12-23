@@ -24,7 +24,7 @@ const PLUGINS = [
   },
   {
     id: 'guest-app', migrations: () => require('../plugins/guest-app/migrations').MIGRATIONS,
-    kept: ['guest_app_tables_v1', 'guest_orders_counter_floor_v5'], newest: { table: 'guest_arrival_signals' },
+    kept: ['guest_app_tables_v1', 'guest_orders_counter_floor_v5'], since: ['guest_orders_preorder_checked_v1'], newest: { table: 'guest_arrival_signals' },
   },
   {
     id: 'gift-vouchers', migrations: () => require('../plugins/gift-vouchers/migrations').MIGRATIONS,
