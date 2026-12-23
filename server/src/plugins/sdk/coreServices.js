@@ -170,6 +170,16 @@ function outsideSessionApp() {
   return record ? record.outsideSessionApp : null;
 }
 
+// SDK 2.94.0 (specs/platforms/airbnb-scheduled-messages.md §4.1) — the stay code resolver and the code link a live plugin declared, or null.
+function stayCodeResolver() {
+  const record = registry().all().find((r) => r.stayCodeResolver && registry().isLive(r.id));
+  return record ? record.stayCodeResolver : null;
+}
+function stayCodeLink() {
+  const record = registry().all().find((r) => r.stayCodeLink && registry().isLive(r.id));
+  return record ? record.stayCodeLink : null;
+}
+
 // SDK 2.75.0 (specs/accounting/accounting-receipts-connector.md rule 20) — the accounting journal a live plugin declared, or null.
 function accountingJournal() {
   const record = registry().all().find((r) => r.accountingJournal && registry().isLive(r.id));
@@ -319,6 +329,12 @@ module.exports = Object.freeze({
   slotAvailability,
   resourceBookingOffer,
   outsideSessionApp,
+  stayCodeResolver,
+  stayCodeLink,
+  // SDK 2.94.0 — a stored e-mail template rendered for a property as a message a platform sends itself (specs/platforms/airbnb-scheduled-messages.md rules 6-8).
+  emails: Object.freeze({
+    renderForListing: (args) => require('../../domains/emails/utils/platformListingMail').renderForListing(args),
+  }),
   accountingJournal,
   resourceHolds,
   dayEvents,
