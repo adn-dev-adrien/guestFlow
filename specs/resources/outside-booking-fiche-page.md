@@ -143,6 +143,13 @@ like a stay's SAS: the same icon on the planning card, the same day lock for rec
     hatched and refused, the session's tiles filled whole (a tile is a half-hour: 17:00–18:00 fills
     17h00 and 17h30), its start and end tiles marked by a thick border; « Heure de début puis heure de fin à cliquer. » The slots, their state and the refusals come
     from the server (`occupied-slots`, preview).
+    **Turnover (2026-12-23).** A tile refused only because of another booking's turnover — the reset after it, or
+    the reset a session ending there would need before it — is drawn « remise en état » (error soft, dashed error
+    border, the Resource planning page's sign) and refused, its tooltip and accessible suffix « remise en état »; the
+    booked hours themselves stay hatched « déjà réservé ». The edited session's own turnover (the resource's
+    `turnoverMinutes` after its end) is drawn the same way and stays clickable (to lengthen the session). A legend
+    under the strip names « Séance », « Déjà réservé » and « Remise en état » (the last only when a turnover tile
+    shows). Display only: what is free or refused is unchanged. Mock-up: `docs/specs/2026-12-23-session-strip-turnover.html`.
 25. **Participants.** The card is « Participants » (not « Voyageurs »), with the capacity beside its title as the
     reservation fiche does (« Capacité : 6 personnes ») and one `QuantityField` « Personnes »; the equipment-per-person
     note under it.
