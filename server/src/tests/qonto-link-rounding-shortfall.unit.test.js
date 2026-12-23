@@ -56,7 +56,51 @@ test('an exact first answer makes one call only', async () => {
   assert.strictEqual(calls.length, 1);
 });
 
-test('an overcharge is refused and its link deactivated: never a link above the amount', async () => {
+test('an overcharge is taken back from the Ajustement cents already there', async () => {
+  // 857 @20 + 454 @10 + 0.02 rounded once: 1028.4 + 499.4 + 2 = 1529.8 → 15.30 € where 15.29 € is expected.
+  const { client, calls } = fakeQonto();
+  const items = [
+    { title: 'Bain', amountCents: 857, vatRate: 20 },
+    { title: 'Planche', amountCents: 454, vatRate: 10 },
+    { title: 'Ajustement', amountCents: 2, vatRate: 0 },
+  ];
+  const link = await client.createPaymentLink({ accessToken: 't', items, expectedTotalCents: 1529 });
+  assert.strictEqual(link.amountValue, '15.29');
+  assert.deepStrictEqual(calls.map((c) => c.method), ['POST', 'PATCH', 'POST']);
+  const last = calls[2].body.payment_link.items;
+  assert.deepStrictEqual(last.filter((it) => it.title === 'Ajustement').map((it) => it.unit_price.value), ['0.01']);
+});
+
+test('two Ajustement lines (one per VAT rate) are merged into one; one at zero is dropped', async () => {
+  const { client, calls } = fakeQonto();
+  const items = [
+    { title: 'Bain', amountCents: 5833, vatRate: 20 },
+    { title: 'Ajustement', amountCents: 1, vatRate: 0 },
+    { title: 'Planche', amountCents: 1545, vatRate: 10 },
+    { title: 'Ajustement', amountCents: 1, vatRate: 0 },
+  ];
+  // raw 8699.1 + 2 → 8701; expecting 8700 takes one cent back → one line of 0.01.
+  const link = await client.createPaymentLink({ accessToken: 't', items, expectedTotalCents: 8700 });
+  assert.strictEqual(link.amountValue, '87.00');
+  const last = calls[2].body.payment_link.items;
+  assert.deepStrictEqual(last.map((it) => it.title), ['Bain', 'Planche', 'Ajustement']);
+  assert.strictEqual(last[2].unit_price.value, '0.01');
+  const { client: c2, calls: k2 } = fakeQonto();
+  await c2.createPaymentLink({ accessToken: 't', items: [BASKET[0], { title: 'Ajustement', amountCents: 1, vatRate: 0 }], expectedTotalCents: 7000 });
+  // 6999.6 + 1 → 7001: one cent too many, the Ajustement goes to zero and is dropped.
+  assert.deepStrictEqual(k2[2].body.payment_link.items.map((it) => it.title), ['Bain nordique · soirée · semaine']);
+});
+
+test('a gap larger than a cent per taxable line is not rounding: refused, never folded into the Ajustement', async () => {
+  const { client, calls } = fakeQonto({ fixedCents: 7000 });
+  await assert.rejects(
+    client.createPaymentLink({ accessToken: 't', items: BASKET, expectedTotalCents: 8700 }),
+    (err) => err.body.code === 'AMOUNT_MISMATCH' && err.body.charged === 7000,
+  );
+  assert.deepStrictEqual(calls.map((c) => c.method), ['POST', 'PATCH']);
+});
+
+test('an overcharge with no Ajustement cents to take back is refused and its link deactivated', async () => {
   const { client, calls } = fakeQonto();
   await assert.rejects(
     client.createPaymentLink({ accessToken: 't', items: BASKET, expectedTotalCents: 8698 }),

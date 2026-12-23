@@ -235,16 +235,21 @@ function buildQontoClient(config = {}) {
       let link = await post(wireItems);
       // Money guard (specs/payments/payment-links-vat.md §3 rules 5 and 12): the amount Qonto computed from the
       // HT items MUST equal what we intend to charge. Qonto's rounding of a basket mixing VAT rates is not the
-      // per-line half-up we model (86,99 € for 69,996 + 16,995): a shortfall is made up once with a 0 % line of
-      // whole cents, which moves Qonto's total by exactly that amount whatever its rounding; anything else fails.
+      // per-line half-up we model (86,99 € for 69,996 + 16,995): a gap of at most a cent per taxable line is
+      // corrected once on a single 0 % « Ajustement » of whole cents, which moves Qonto's total by exactly that
+      // amount whatever its rounding; a larger gap is not rounding and fails like a second wrong answer.
       if (expected != null && chargedOf(link) != null && chargedOf(link) !== expected) {
-        const shortfall = expected - chargedOf(link);
-        if (shortfall > 0) {
+        const gap = expected - chargedOf(link);
+        const isAdjustment = (it) => it.title === 'Ajustement' && Number(it.vat_rate) === 0;
+        const taxableLines = wireItems.filter((it) => Number(it.vat_rate) !== 0).length;
+        const adjustmentCents = wireItems.filter(isAdjustment)
+          .reduce((sum, it) => sum + Math.round(Number(it.unit_price.value) * 100), 0) + gap;
+        if (Math.abs(gap) <= taxableLines && adjustmentCents >= 0) {
           await discard(link.id);
-          const at = wireItems.findIndex((it) => it.title === 'Ajustement' && it.vat_rate === '0');
-          const prior = at >= 0 ? Math.round(Number(wireItems[at].unit_price.value) * 100) : 0;
-          const adjustment = toLine('Ajustement', prior + shortfall, 0);
-          wireItems = at >= 0 ? wireItems.map((it, i) => (i === at ? adjustment : it)) : [...wireItems, adjustment];
+          wireItems = [
+            ...wireItems.filter((it) => !isAdjustment(it)),
+            ...(adjustmentCents > 0 ? [toLine('Ajustement', adjustmentCents, 0)] : []),
+          ];
           link = await post(wireItems);
         }
         if (chargedOf(link) !== expected) {
