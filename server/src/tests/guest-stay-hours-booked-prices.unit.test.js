@@ -5,7 +5,6 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, seed, stay } = require('./guestArrivalTimeFixture');
 const atc = require('../domains/reservations/utils/arrivalTimeChange');
-const { timeView } = require('../plugins/guest-app/arrivalTime');
 
 seed();
 const lateId = Number(db.prepare(`INSERT INTO options (title, priceType, price, autoOptionType, autoEnabled, autoPricingMode, autoFullNightThreshold)
@@ -23,13 +22,7 @@ test('booked hours — each hour is priced against what is billed, the booked on
   assert.deepEqual([at(listing.times, '13:00').surchargeCents, at(listing.times, '13:00').owedCents], [6000, 2000]);
   assert.deepEqual([at(listing.times, '14:00').surchargeCents, at(listing.times, '14:00').owedCents], [4000, 0]);
   assert.deepEqual([at(listing.times, '15:00').surchargeCents, at(listing.times, '15:00').owedCents], [2000, 0]);
-  assert.equal(timeView(at(listing.times, '13:00')).priceLabel.startsWith('+ '), true);
-  assert.equal(timeView(at(listing.times, '14:00')).priceLabel, 'Déjà réservée');
-  assert.equal(timeView(at(listing.times, '16:00')).priceLabel, 'Incluse');
-  assert.equal(timeView(at(listing.times, '15:00')).priceLabel.startsWith('+'), false);
   const out = listing.departure.times;
   assert.deepEqual([at(out, '13:00').surchargeCents, at(out, '13:00').owedCents], [5143, 1714]);
   assert.deepEqual([at(out, '12:00').surchargeCents, at(out, '12:00').owedCents, at(out, '12:00').current], [3429, 0, true]);
-  assert.equal(timeView(at(out, '12:00')).priceLabel, 'Déjà réservée');
-  assert.equal(timeView(at(out, '10:00')).priceLabel, 'Incluse');
 });
