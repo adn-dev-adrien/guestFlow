@@ -1,0 +1,1 @@
+- Le message de confirmation Airbnb ne montre plus le montant du séjour : le lien de l'application suffit.

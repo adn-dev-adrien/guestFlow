@@ -8,7 +8,7 @@ const QRCode = require('qrcode');
 const sdk = require('../../sdk');
 const registry = require('../../sdk/registry');
 const {
-  lookupAllowed, openingToday, preArrivalOpensAt, resolveLink, resolveLookup,
+  lookupAllowed, openingToday, resolveLink, resolveLookup,
 } = require('../currentStay');
 const { nameMatches } = require('../nameMatch');
 const { shownModules, tileEntries } = require('../modules');
@@ -169,14 +169,8 @@ function buildSessionController({
         ...common, reservationId: stay.id, stay, mode: 'preArrival', expiresAt: resolved.window.start, opensAt: resolved.window.start,
       });
     }
-    // Before J-7 the visitor session ends at J-7 at the latest, so the app's next exchange opens the pre-arrival.
-    const expiry = visitorExpiry(at);
-    const preArrival = preArrivalOpensAt(stay);
     return open(req, res, {
-      ...common,
-      mode: 'visitor',
-      expiresAt: !resolved.ended && preArrival < expiry ? preArrival : expiry,
-      ended: Boolean(resolved.ended),
+      ...common, mode: 'visitor', expiresAt: visitorExpiry(at), ended: true,
     });
   }
 

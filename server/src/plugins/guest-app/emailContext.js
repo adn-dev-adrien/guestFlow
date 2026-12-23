@@ -13,7 +13,7 @@
  * without the bath, so a paragraph of two flat blocks (the renderer does not nest) never promises a bath the stay does not have.
  */
 
-const SCOPE = Object.freeze(['j7', 'j2']);
+const SCOPE = Object.freeze(['confirmation', 'j7', 'j2']);
 const TOKENS = Object.freeze([
   { name: 'stayAppUrl', label: 'Lien Mon séjour', in: SCOPE },
   { name: 'stayAppRouteUrl', label: 'Lien Mon séjour vers l’itinéraire', in: SCOPE },

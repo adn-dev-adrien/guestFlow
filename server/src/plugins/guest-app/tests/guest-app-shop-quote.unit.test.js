@@ -184,10 +184,9 @@ withQuote('rules 27, 65, §4.3: a pre-arrival session (J-3) quotes like a stay s
   assert.equal(res.body.data.lines[0].quantity, 1);
 }, { stay: { start: 3, end: 6 } });
 
-withQuote('rules 5, 65, §4.3: before J-7 the link opens the visitor mode, which has no shop — 404 MODULE_OFF', async ({ call }) => {
+withQuote('rules 5, 65, §4.3: from the booking (J-9) the link opens the pre-arrival, which has the shop', async ({ call }) => {
   const res = await quote(call, [{ kind: 'option', id: CIDER, quantity: 1 }]);
-  assert.equal(res.status, 404);
-  assert.equal(res.body.error.code, 'MODULE_OFF');
+  assert.equal(res.status, 200, JSON.stringify(res.body));
 }, { stay: { start: 9, end: 12 } });
 
 withQuote('edge case: the planning is the truth — a session of an order the operator removed reads « Modifiée par l’équipe »', async ({ stayId, call }) => {

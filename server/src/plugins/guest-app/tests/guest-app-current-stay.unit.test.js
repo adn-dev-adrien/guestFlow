@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const {
-  deriveSession, openingToday, preArrivalOpensAt, resolveLink, resolveLookup,
+  deriveSession, openingToday, resolveLink, resolveLookup,
 } = require('../currentStay');
 const { computeWindow } = require('../../../domains/reservations/utils/stayWindow');
 
@@ -21,11 +21,9 @@ test('rule 2: the window opens 3 h before check-in and closes 2 h after check-ou
   assert.equal(resolveLink(s, at('2099-07-09T12:00:00+02:00')).mode, 'visitor');
 });
 
-test('rule 2: the link opens the pre-arrival from J-7 00:00 Paris, the visitor mode before, and « ended » after', () => {
+test('rule 2: the link opens the pre-arrival from the booking, and the visitor mode « ended » after the window', () => {
   const s = stay();
-  const before = resolveLink(s, at('2099-06-28T23:59:00+02:00'));
-  assert.equal(before.mode, 'visitor');
-  assert.equal(before.ended, undefined);
+  assert.equal(resolveLink(s, at('2099-06-28T23:59:00+02:00')).mode, 'preArrival');
   assert.equal(resolveLink(s, at('2099-06-29T00:00:00+02:00')).mode, 'preArrival');
   const after = resolveLink(s, at('2099-07-09T12:00:00+02:00'));
   assert.deepEqual([after.mode, after.ended], ['visitor', true]);
@@ -63,19 +61,13 @@ test('rule 5: on the arrival day before the window, the pre-arrival is told when
   assert.equal(openingToday(s, window, at('2099-07-06T13:00:00+02:00')), null, 'the window is open');
 });
 
-test('rule 6: the fallback opens at J-7 00:00 Paris as pre-arrival and ends with the window', () => {
+test('rule 6: the fallback opens from the booking as pre-arrival and ends with the window', () => {
   const s = stay();
-  assert.equal(preArrivalOpensAt(s).toISOString(), '2099-06-28T22:00:00.000Z');
-  assert.equal(resolveLookup(s, at('2099-06-28T23:59:00+02:00')), null);
-  assert.equal(resolveLookup(s, at('2099-06-29T00:00:00+02:00')).mode, 'preArrival');
+  assert.equal(resolveLookup(s, at('2099-03-01T12:00:00+01:00')).mode, 'preArrival');
+  assert.equal(resolveLookup(s, at('2099-06-28T23:59:00+02:00')).mode, 'preArrival');
   assert.equal(resolveLookup(s, at('2099-07-06T12:59:00+02:00')).mode, 'preArrival');
   assert.equal(resolveLookup(s, at('2099-07-06T13:00:00+02:00')).mode, 'stay');
   assert.equal(resolveLookup(s, at('2099-07-09T12:00:00+02:00')), null);
-});
-
-test('rule 6: J-7 midnight is computed in the winter offset across the March DST night', () => {
-  const s = stay({ startDate: '2099-04-02', endDate: '2099-04-04' });
-  assert.equal(preArrivalOpensAt(s).toISOString(), '2099-03-25T23:00:00.000Z');
 });
 
 test('rule 6: a cancelled stay cannot be looked up', () => {

@@ -1,0 +1,2 @@
+- Le lien du séjour ouvre l'application dès la réservation, plus seulement à J-7.
+- Le lien de l'application et ses variables sont proposés dans l'e-mail de confirmation.

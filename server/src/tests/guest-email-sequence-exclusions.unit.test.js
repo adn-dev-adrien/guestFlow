@@ -27,12 +27,11 @@ test('a cancelled stay receives nothing', () => {
   for (const entry of Object.values(stay({ kind: 'cancelled' }))) assert.equal(entry.blocked, 'cancelled', entry.stableKey);
 });
 
-// rule 2 — the confirmation is a direct-channel mail; the others serve every channel.
-test('confirmation: direct channels only; the other mails go to every channel', () => {
-  for (const platform of ['direct', 'Lodgify', '']) assert.equal(stay({ platform })[MAIL.CONFIRMATION].blocked, null, platform);
-  for (const platform of ['Airbnb', 'Booking', 'GitesDeFrance']) {
+// rule 2 (amended 2026-12-23) — every mail serves every channel; the address is the only condition.
+test('every mail goes to every channel', () => {
+  for (const platform of ['direct', 'Lodgify', '', 'Airbnb', 'Booking', 'GitesDeFrance']) {
     const p = stay({ platform });
-    assert.equal(p[MAIL.CONFIRMATION].blocked, 'notDirect', platform);
+    assert.equal(p[MAIL.CONFIRMATION].blocked, null, platform);
     assert.equal(p[MAIL.J7].blocked, null, platform);
     assert.equal(p[MAIL.J1].blocked, null, platform);
   }

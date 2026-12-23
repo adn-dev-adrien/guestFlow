@@ -24,9 +24,9 @@ test('rule 14: no destination, or only the gate key\'s link, gives an empty toke
   assert.equal(stayAppEmailContext({ stayUrl: STAY, gateUrl: null }).flags.hasStayAppRoute, false, 'destination defaults to none');
 });
 
-test('rule 14: declared for the J-7 and the J-2 scopes like the other stay link variables', () => {
+test('rule 14: declared for the confirmation, J-7 and J-2 scopes like the other stay link variables', () => {
   const token = TOKENS.find((t) => t.name === 'stayAppRouteUrl');
   const flag = FLAGS.find((f) => f.name === 'hasStayAppRoute');
-  assert.deepEqual([...token.in], ['j7', 'j2']);
-  assert.deepEqual([...flag.in], ['j7', 'j2']);
+  assert.deepEqual([...token.in], ['confirmation', 'j7', 'j2']);
+  assert.deepEqual([...flag.in], ['confirmation', 'j7', 'j2']);
 });

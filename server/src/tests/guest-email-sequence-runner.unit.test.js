@@ -135,13 +135,12 @@ test('payment webhook, payment poll and the 08:00 pass on the same booking: one 
   assert.equal(confirmations.length, 1);
 });
 
-test('the confirmation is never mailed for a platform booking', async () => {
+test('the confirmation is mailed for a platform booking with an address', async () => {
   const { db, deps, mail } = setup();
-  const rid = seedReservation(db, { platform: 'Airbnb' });
+  const rid = seedReservation(db, { platform: 'Booking' });
   const outcome = await buildConfirmationSender(deps)(rid);
-  assert.equal(outcome.sent, false);
-  assert.equal(outcome.reason, 'notDirect');
-  assert.equal(mail.sent.length, 0);
+  assert.equal(outcome.sent, true);
+  assert.equal(mail.sent.length, 1);
 });
 
 test('yearly cap: with 3 post-stay contacts already sent this year, the next J+1 is held back', () => {

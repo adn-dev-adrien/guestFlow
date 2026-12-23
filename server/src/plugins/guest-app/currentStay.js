@@ -9,10 +9,9 @@
 
 const sdk = require('../sdk');
 
-const { computeWindow, toParisIso, wallClockToDate } = sdk.coreModule('stayWindow');
+const { computeWindow, toParisIso } = sdk.coreModule('stayWindow');
 const { isDirectChannel } = sdk.coreModule('platformNameFormat');
 
-const PRE_ARRIVAL_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const isLiveStay = (stay) => Boolean(stay) && stay.kind === 'reservation';
@@ -32,11 +31,6 @@ function addDays(ymd, days) {
   return new Date(Date.parse(`${ymd}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
-/** Rule 6 — the fallback opens at 00:00 Europe/Paris, seven days before the arrival date. */
-function preArrivalOpensAt(stay) {
-  return wallClockToDate(addDays(String(stay.startDate), -PRE_ARRIVAL_DAYS), '00:00');
-}
-
 /**
  * Rule 5 — on the arrival day, before the window opens: when the session's phase ends (the app reads it again then). Null on any other
  * day or once the window is open.
@@ -47,8 +41,8 @@ function openingToday(stay, window, now) {
 }
 
 /**
- * Opening the stay link (rule 2): pre-arrival from J-7 00:00 until the window opens, the stay inside the
- * window, the lodging's visitor mode before J-7 and after the window (`ended`). Null for a row that is no
+ * Opening the stay link (rule 2): pre-arrival from the booking until the window opens, the stay inside the
+ * window, the lodging's visitor mode after the window (`ended`). Null for a row that is no
  * live stay: the caller answers like an unknown code.
  */
 function resolveLink(stay, now) {
@@ -57,12 +51,11 @@ function resolveLink(stay, now) {
   if (!window) return null;
   if (now >= window.end) return { mode: 'visitor', ended: true, window };
   if (now >= window.start) return { mode: 'stay', stay, window };
-  if (now >= preArrivalOpensAt(stay)) return { mode: 'preArrival', stay, window };
-  return { mode: 'visitor', window };
+  return { mode: 'preArrival', stay, window };
 }
 
 /**
- * The fallback (rule 6): accepted from J-7 00:00 until the window's end, `preArrival` before the window.
+ * The fallback (rule 6): accepted from the booking until the window's end, `preArrival` before the window.
  * Null outside those bounds, the caller answers with the one generic error.
  */
 function resolveLookup(stay, now) {
@@ -70,8 +63,7 @@ function resolveLookup(stay, now) {
   const window = computeWindow(stay);
   if (!window || now >= window.end) return null;
   if (now >= window.start) return { mode: 'stay', stay, window };
-  if (now >= preArrivalOpensAt(stay)) return { mode: 'preArrival', stay, window };
-  return null;
+  return { mode: 'preArrival', stay, window };
 }
 
 // The exact shape of a number the core generates (`utils/reservationNumber.js`): `20YY`, the month, a 3-digit
@@ -115,7 +107,6 @@ module.exports = {
   lookupAllowed,
   openingToday,
   parisDate,
-  preArrivalOpensAt,
   resolveLink,
   resolveLookup,
 };

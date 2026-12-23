@@ -1,6 +1,6 @@
 /**
  * The stay link on the operator's side (specs/guest-app/guest-app.md rules 1, 9bis): the SAS « Mon séjour » step and the
- * fiche read it (created the first time it is needed) and regenerate it; the SAS payload and the J-7 / J-1
+ * fiche read it (created the first time it is needed) and regenerate it; the SAS payload and the confirmation / J-7 / J-1
  * e-mails ask for it through `available` and `emailUrl`.
  *
  * `POST /api/reservations/:id/stay-link/send` — « Envoyer par e-mail » (specs/guest-app/guest-app-link-email.md rules 3, 5-7): `{ email }`, or 409 `NO_EMAIL` / `TEMPLATE_DISABLED` / `LINK_REFUSED` / `ENGLISH_MISSING`, 502 `SEND_FAILED` (the same codes as the bath's).
