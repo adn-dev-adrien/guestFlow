@@ -148,7 +148,7 @@ Options › a resource › hourly settings, thermal block:
 
 ## 7. Test plan
 
-### Server unit tests (`server/src/tests/resource-advised-ignition.unit.test.js`, 8 tests; validation and storage in `server/src/tests/resource-advised-ignition-form.unit.test.js`, 1 test)
+### Server unit tests (`server/src/plugins/hourly-resources/tests/resource-advised-ignition.unit.test.js`, 9 tests; validation and storage in `server/src/tests/resource-advised-ignition-form.unit.test.js`, 1 test)
 - `ignitionPushAt` / `ignitionMoment` with a lead of 480 and a heat-up of 300: 17:00 session → push 09:00; lead
   null → 12:00; heat-up 0 → none.
 - Runner: session booked after its push moment the same day → sent at the next pass; push moment the evening

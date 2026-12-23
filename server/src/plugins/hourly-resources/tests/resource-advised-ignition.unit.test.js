@@ -4,13 +4,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { ignitionPushAt, ignitionMoment } = require('../plugins/hourly-resources/ignition');
-const { createSessionList } = require('../plugins/hourly-resources/sessionList');
-const { createPushLogModel } = require('../plugins/hourly-resources/pushLogModel');
-const { runSessionPush } = require('../plugins/hourly-resources/sessionPushRunner');
-const { runScheduledPushPass } = require('../domains/emails/utils/scheduledPushPass');
+const { ignitionPushAt, ignitionMoment } = require('../ignition');
+const { createSessionList } = require('../sessionList');
+const { createPushLogModel } = require('../pushLogModel');
+const { runSessionPush } = require('../sessionPushRunner');
+const { runScheduledPushPass } = require('../../../domains/emails/utils/scheduledPushPass');
 
-const { testDb, client, property, reservation, insertRow } = require('./testDb');
+const { testDb, client, property, reservation, insertRow } = require('../../../tests/testDb');
 
 const BATH = 2;
 const DAY = '2026-12-11'; // date-literal-ok: pure wall-clock arithmetic, the clock is injected
@@ -105,7 +105,7 @@ test('rule 3 — a heat-up of 0 sends no push whatever the lead', async () => {
 });
 
 test('rule 3 — availability reads the heat-up only: a cold slot 5 h ahead stays bookable with a lead of 8 h', () => {
-  const src = require('fs').readFileSync(require.resolve('../plugins/hourly-resources/availability'), 'utf8');
+  const src = require('fs').readFileSync(require.resolve('../availability'), 'utf8');
   assert.equal(/ignitionLead/.test(src), false);
 });
 
@@ -115,4 +115,15 @@ test('rule 1 — the lead is read by the session list: the effective lead is the
   assert.equal(createSessionList(db).all()[0].ignitionLeadMinutes, 480);
   db.prepare('UPDATE resources SET ignitionLeadMinutes = NULL WHERE id = ?').run(BATH);
   assert.equal(createSessionList(db).all()[0].ignitionLeadMinutes, 300);
+});
+
+test('rule 5 — still hot is unchanged: a session within the retention of the previous one gets no push', async () => {
+  const db = makeDb();
+  const h = harness(db);
+  await h.pass(at(5, 0), { firstRun: true });
+  stay(db, [{ date: DAY, start: '15:00', end: '16:00' }]);
+  db.prepare('INSERT INTO resource_bookings (resourceId, date, startTime, endTime, clientId) VALUES (?, ?, ?, ?, 1)').run(BATH, DAY, '17:00', '18:00');
+  await h.pass(at(12, 0));
+  const titles = h.calls.map((c) => c.payload.title);
+  assert.deepEqual(titles, ['Allumer Bain nordique à 07:00'], 'only the first session is lit, the 17:00 one is still hot');
 });
