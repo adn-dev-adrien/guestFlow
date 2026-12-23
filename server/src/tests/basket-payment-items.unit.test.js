@@ -26,12 +26,12 @@ test('rule 29 — items: one provider item per line, in order, at its own VAT ra
   const args = created.at(-1);
   assert.equal(args.amountCents, 11800);
   assert.equal(args.expectedTotalCents, 11800);
-  assert.deepEqual(args.items.filter((i) => i.title !== 'Ajustement').map((i) => [i.title, i.vatRate]), [
+  assert.deepEqual(args.items.map((i) => [i.title, i.vatRate]), [
     ['Bain nordique · lundi 16 novembre', 20], ['Personne supplémentaire × 2', 10], ['Planche apéro', 10],
   ]);
-  const { rateToBasis, lineTotalCents } = require('../domains/payments/utils/paymentLinkItems');
-  const sum = args.items.reduce((total, item) => total + lineTotalCents(item.amountCents, rateToBasis(item.vatRate)), 0);
-  assert.equal(sum, 11800, 'the items rebuild the exact total, an adjustment line absorbing any cent of rounding');
+  const { rateToBasis, predictedCents } = require('../domains/payments/utils/paymentLinkItems');
+  const sum = predictedCents(args.items.map((item) => ({ ht: item.amountCents, R: rateToBasis(item.vatRate) })));
+  assert.equal(sum, 11800, 'the items rebuild the exact total under Qonto\'s rounding, with no adjustment line');
 });
 
 test('rule 29 — items whose total is not the amount, an empty list, or a malformed line are refused with nothing asked of the provider', async () => {

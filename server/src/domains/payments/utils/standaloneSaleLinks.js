@@ -88,25 +88,18 @@ function linkOf(saleId, { now = new Date() } = {}) {
   };
 }
 
-// The VAT basket of the reste: what each unpaid line still asks, one `buildVatItems` per rate, so Qonto's total is exactly the reste.
+// The VAT basket of the reste: what each unpaid line still asks, in ONE `buildVatItems` (Qonto rounds the whole basket once,
+// so a call per rate would not add up), so Qonto's total is exactly the reste.
 function basketOf(document) {
-  const byRate = new Map();
+  const components = [];
   for (const line of document.lines) {
     if (line.status !== 'due') continue;
     const owed = line.totalCents - line.settledCents;
     if (owed <= 0) continue;
     const rate = Number(line.vatRate || 0);
-    if (!byRate.has(rate)) byRate.set(rate, []);
-    byRate.get(rate).push({ title: line.label, grossCents: owed, taxable: rate > 0 });
+    components.push({ title: line.label, grossCents: owed, taxable: rate > 0, vatRatePercent: rate });
   }
-  const items = [];
-  let expectedTotalCents = 0;
-  for (const [rate, components] of byRate) {
-    const built = buildVatItems({ components, vatRatePercent: rate });
-    items.push(...built.items);
-    expectedTotalCents += built.expectedTotalCents;
-  }
-  return { items, expectedTotalCents };
+  return buildVatItems({ components, vatRatePercent: 0 });
 }
 
 async function mint(saleId, { email = null, now = new Date(), deps = {} } = {}) {

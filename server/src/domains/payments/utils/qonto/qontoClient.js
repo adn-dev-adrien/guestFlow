@@ -20,6 +20,7 @@
 
 const { randomUUID } = require('crypto');
 const { withRetry, resolveRetryOptions } = require('./httpRetry');
+const { rateToBasis, lineTotalCents } = require('../../../pricing/utils/pricing/vat');
 
 // Stands in for a billing detail the buyer did not give (specs/accounting/sale-invoice-billing-address.md rule 7).
 const BILLING_PLACEHOLDER = '.';
@@ -64,6 +65,26 @@ function mapInvoice(inv) {
     totalCents,
     raw: inv,
   };
+}
+
+// The basket of a link remade without VAT (payment-links-vat.md rule 12): every taxable item at its TTC (the builder's
+// `grossCents`, else its own half-up total, the gap to `expected` going to the largest one), the 0 % items untouched.
+// null when nothing is taxable (a remake would be the same link) or the gap cannot be absorbed.
+function withoutVat(items, expected) {
+  const rows = items.map((it) => {
+    const R = rateToBasis(it.vatRate);
+    const gross = it.grossCents != null ? Math.round(Number(it.grossCents)) : lineTotalCents(Math.round(Number(it.amountCents)), R);
+    return { title: it.title, description: it.description, amountCents: R > 0 ? gross : Math.round(Number(it.amountCents)), taxable: R > 0, derived: it.grossCents == null };
+  });
+  const taxable = rows.filter((r) => r.taxable);
+  if (!taxable.length) return null;
+  const gap = expected - rows.reduce((s, r) => s + r.amountCents, 0);
+  if (gap !== 0) {
+    const absorber = taxable.filter((r) => r.derived).sort((a, b) => b.amountCents - a.amountCents)[0];
+    if (!absorber || absorber.amountCents + gap < 1) return null;
+    absorber.amountCents += gap;
+  }
+  return rows;
 }
 
 function buildQontoClient(config = {}) {
@@ -191,8 +212,8 @@ function buildQontoClient(config = {}) {
     //  - single line: pass { title, amountCents, vatRate? } (one item carrying the whole amount);
     //  - VAT basket: pass { items: [{ title, amountCents(HT), vatRate }], expectedTotalCents } built by
     //    utils/paymentLinkItems — Qonto adds VAT on top of each HT unit_price (specs/payments/payment-links-vat.md).
-    // `unit_price` is HT; Qonto's link `amount` is modelled as Σ round_half_up(unit_price × (1+vat_rate/100)), which
-    // holds for one VAT rate only: a shortfall Qonto answers is made up below (rule 12).
+    // `unit_price` is HT; Qonto's link `amount` is round_half_up(Σ unit_price × (1+vat_rate/100)), reproduced by the
+    // builder: an amount Qonto still answers differently is remade once at 0 % (rule 12).
     async createPaymentLink({ accessToken, title, amountCents, items, expectedTotalCents, currency = 'EUR', vatRate = 0, paymentMethods = ['credit_card', 'apple_pay'], reusable = false, redirectUrl }) {
       const toLine = (t, cents, rate, description) => ({
         title: String(t || 'Paiement'), quantity: 1,
@@ -204,9 +225,8 @@ function buildQontoClient(config = {}) {
         // identifiable in Qonto (specs/payments/qonto-payment-link-reference.md). Omitted when absent.
         ...(description != null && String(description).trim() ? { description: String(description) } : {}),
       });
-      const firstItems = Array.isArray(items) && items.length
-        ? items.map((it) => toLine(it.title, it.amountCents, it.vatRate, it.description))
-        : [toLine(title, amountCents, vatRate)];
+      const baseItems = Array.isArray(items) && items.length ? items : [{ title, amountCents, vatRate }];
+      const firstItems = baseItems.map((it) => toLine(it.title, it.amountCents, it.vatRate, it.description));
       const post = async (wireItems) => {
         const payload = { payment_link: { reusable: Boolean(reusable), potential_payment_methods: paymentMethods, items: wireItems } };
         // Where Qonto sends the payer back after a successful payment (the site success page). Only set
@@ -234,22 +254,14 @@ function buildQontoClient(config = {}) {
       let wireItems = firstItems;
       let link = await post(wireItems);
       // Money guard (specs/payments/payment-links-vat.md §3 rules 5 and 12): the amount Qonto computed from the
-      // HT items MUST equal what we intend to charge. Qonto's rounding of a basket mixing VAT rates is not the
-      // per-line half-up we model (86,99 € for 69,996 + 16,995): a gap of at most a cent per taxable line is
-      // corrected once on a single 0 % « Ajustement » of whole cents, which moves Qonto's total by exactly that
-      // amount whatever its rounding; a larger gap is not rounding and fails like a second wrong answer.
+      // HT items MUST equal what we intend to charge. The builder reproduces Qonto's rounding, so a gap means
+      // Qonto changed: that link is closed and the basket remade ONCE with every taxable item at its TTC at 0 %
+      // (whole cents sum exactly whatever the rounding). A second wrong answer is refused. Never an « Ajustement ».
       if (expected != null && chargedOf(link) != null && chargedOf(link) !== expected) {
-        const gap = expected - chargedOf(link);
-        const isAdjustment = (it) => it.title === 'Ajustement' && Number(it.vat_rate) === 0;
-        const taxableLines = wireItems.filter((it) => Number(it.vat_rate) !== 0).length;
-        const adjustmentCents = wireItems.filter(isAdjustment)
-          .reduce((sum, it) => sum + Math.round(Number(it.unit_price.value) * 100), 0) + gap;
-        if (Math.abs(gap) <= taxableLines && adjustmentCents >= 0) {
+        const remade = withoutVat(baseItems, expected);
+        if (remade) {
           await discard(link.id);
-          wireItems = [
-            ...wireItems.filter((it) => !isAdjustment(it)),
-            ...(adjustmentCents > 0 ? [toLine('Ajustement', adjustmentCents, 0)] : []),
-          ];
+          wireItems = remade.map((it) => toLine(it.title, it.amountCents, 0, it.description));
           link = await post(wireItems);
         }
         if (chargedOf(link) !== expected) {
