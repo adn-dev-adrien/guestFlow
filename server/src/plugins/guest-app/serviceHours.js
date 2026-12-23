@@ -94,6 +94,13 @@ function rangesOn(date, schedule) {
   return ranges.map((r) => ({ from: toMinutes(r.from), to: toMinutes(r.to) })).sort((a, b) => a.from - b.from);
 }
 
+/** Specs/guest-app/guest-app-early-late-booking.md rule 8 — when the service opens on a date: the first range's start as `HH:MM`, null when nothing is stored or the day is closed. */
+function openingOn(date, schedule) {
+  if (!schedule || schedule.unconstrained) return null;
+  const first = rangesOn(date, schedule)[0];
+  return first ? `${String(Math.floor(first.from / 60)).padStart(2, '0')}:${String(first.from % 60).padStart(2, '0')}` : null;
+}
+
 /** Whether the service is open at a wall-clock moment: a range holds it, its end excluded. */
 function isOpenAt({ date, minutes }, schedule) {
   if (schedule.unconstrained) return true;
@@ -252,5 +259,6 @@ function deliveryAfterPayment({ deliverAt, leadMinutes, at, stay, schedule }) {
 }
 
 module.exports = {
+  openingOn,
   deliveryAfterPayment, deliveryPicker, deliveryTimes, ignitionInHours, nextOpening, outsideStay, rangesOn, serviceState, wallClock,
 };

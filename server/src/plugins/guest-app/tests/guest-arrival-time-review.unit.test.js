@@ -57,7 +57,7 @@ test('I3 — a lowered hour on the note: the quote and the label never go negati
     const saved = await ctx.call('POST', `${URL}/arrival-time`, { time: '17:00', payment: 'none', acceptedTotal: lower.body.data.total });
     assert.equal(saved.status, 200, JSON.stringify(saved.body));
     assert.equal(row(ctx.stayId).checkInTime, '17:00');
-    assert.equal(earlyLine(ctx.stayId), undefined, 'the early line left with the hour');
+    assert.ok(earlyLine(ctx.stayId), 'from J-2 the surcharge stays due (early-late-booking rule 16): the line stays with the hour');
   });
 });
 
@@ -104,7 +104,7 @@ test('I6 — a paid arrival order that could not be honoured shows in the staff 
     await flush();
     const listed = model.listForStaff({ all: true }).filter((o) => o.reservationId === ctx.stayId);
     assert.deepEqual(listed.map((o) => o.status), ['paid_conflict']);
-    assert.equal(labels.lineLabel(listed[0].lines[0]), 'Arrivée à 14 h');
+    assert.equal(labels.lineLabel(listed[0].lines[0]), 'Arrivée anticipée · 14 h');
     assert.match(ctx.pushes.at(-1).payload.body, /heure ou séance plus disponible, heure non enregistrée : à rembourser$/);
     assert.doesNotMatch(ctx.pushes.at(-1).payload.body, /article ou prix/);
   });
@@ -113,15 +113,15 @@ test('I6 — a paid arrival order that could not be honoured shows in the staff 
 test('I8 — the hour the sheet read is checked: another hour on the fiche answers CURRENT_CHANGED with the fresh list, nothing written', async () => {
   await within({}, async (ctx) => {
     const read = await ctx.call('GET', `${URL}/arrival-time`);
-    assert.equal(read.body.data.current, '16:00');
+    assert.equal(read.body.data.arrival.current, '16:00');
     db.prepare("UPDATE reservations SET checkInTime = '19:00' WHERE id = ?").run(ctx.stayId);
-    const refused = await ctx.call('POST', `${URL}/arrival-time`, { time: '17:00', payment: 'none', acceptedTotal: 0, expectedCurrent: '16:00' });
+    const refused = await ctx.call('POST', `${URL}/arrival-time`, { time: '17:00', payment: 'none', acceptedTotal: 0, expectedCurrent: { time: '16:00' } });
     assert.equal(refused.status, 409, JSON.stringify(refused.body));
     assert.equal(refused.body.error.code, 'CURRENT_CHANGED');
-    assert.equal(refused.body.error.details.current, '19:00');
-    assert.ok(refused.body.error.details.times.some((t) => t.time === '19:00' && t.label));
+    assert.equal(refused.body.error.details.arrival.current, '19:00');
+    assert.ok(refused.body.error.details.arrival.times.some((t) => t.time === '19:00' && t.label));
     assert.equal(row(ctx.stayId).checkInTime, '19:00');
-    const kept = await ctx.call('POST', `${URL}/arrival-time`, { time: '17:00', payment: 'none', acceptedTotal: 0, expectedCurrent: '19:00' });
+    const kept = await ctx.call('POST', `${URL}/arrival-time`, { time: '17:00', payment: 'none', acceptedTotal: 0, expectedCurrent: { time: '19:00' } });
     assert.equal(kept.status, 200, JSON.stringify(kept.body));
   });
 });

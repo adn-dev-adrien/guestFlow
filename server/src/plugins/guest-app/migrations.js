@@ -225,7 +225,9 @@ const TABLES_SQL = `
     reservationId INTEGER PRIMARY KEY,
     startDate     TEXT NOT NULL,
     time          TEXT NOT NULL,
-    answeredAt    TEXT NOT NULL
+    answeredAt    TEXT NOT NULL,
+    checkOutTime  TEXT,
+    endDate       TEXT
   );
   CREATE TABLE IF NOT EXISTS guest_bath_shifts (
     reservationId INTEGER NOT NULL,
@@ -319,6 +321,15 @@ const MIGRATIONS = Object.freeze([
       if (db.prepare('PRAGMA table_info(guest_orders)').all().some((c) => c.name === 'preorderCheckedAt')) return;
       db.exec('ALTER TABLE guest_orders ADD COLUMN preorderCheckedAt TEXT');
       db.exec('UPDATE guest_orders SET preorderCheckedAt = createdAt');
+    },
+  },
+  {
+    // specs/guest-app/guest-app-early-late-booking.md rule 22 — the answer records the departure beside the arrival.
+    name: 'guest_arrival_times_departure_v1',
+    up: (db) => {
+      const columns = db.prepare('PRAGMA table_info(guest_arrival_times)').all();
+      if (!columns.some((c) => c.name === 'checkOutTime')) db.exec('ALTER TABLE guest_arrival_times ADD COLUMN checkOutTime TEXT');
+      if (!columns.some((c) => c.name === 'endDate')) db.exec('ALTER TABLE guest_arrival_times ADD COLUMN endDate TEXT');
     },
   },
 ]);

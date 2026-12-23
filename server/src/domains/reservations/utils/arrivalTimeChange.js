@@ -515,6 +515,8 @@ function priced(id, {
   const checkOutTime = askedOut == null ? row.checkOutTime : askedOut;
   if (!TIME_PATTERN.test(String(checkOutTime || ''))) return { error: refuse(400, 'INVALID_REQUEST', 'Heure de départ invalide.') };
   const outMoved = checkOutTime !== row.checkOutTime;
+  // What each hour adds to the bill now (the lists' own figures), for the quote's lines and the staff's push.
+  const hours = { arrivalCents: 0, departureCents: 0, fullNight: false };
   // A bath moved alone (the hour kept) is allowed to a stay that has started too (rule 35).
   if (time !== row.checkInTime && isArrivalValidated(row)) return { error: refuse(409, 'ARRIVAL_DONE', 'Votre arrivée est déjà enregistrée.') };
   if (time !== row.checkInTime || outMoved) {
@@ -523,14 +525,19 @@ function priced(id, {
     if (time !== row.checkInTime) {
       if (listing.fullNightLocked) return { error: refuse(409, 'FULL_NIGHT_LOCKED', 'Une nuit complète réservée ne s’annule pas.') };
       if (listing.closed) return { error: refuse(409, 'ARRIVAL_CLOSED', 'Arrivée déjà validée ou complément d’arrivée encaissé.') };
-      if (!listing.times.some((entry) => entry.time === time)) return { error: refuse(409, 'TIME_UNAVAILABLE', 'Cette heure n’est plus disponible.', { times: listing.times, availableFrom: listing.availableFrom }) };
+      const chosen = listing.times.find((entry) => entry.time === time);
+      if (!chosen) return { error: refuse(409, 'TIME_UNAVAILABLE', 'Cette heure n’est plus disponible.', { times: listing.times, availableFrom: listing.availableFrom }) };
+      hours.arrivalCents = chosen.owedCents;
+      hours.fullNight = Boolean(chosen.fullNight);
     }
     if (outMoved) {
       const departure = listing.departure;
       if (!departure) return { error: refuse(409, 'DEPARTURE_PASSED', 'Le départ est passé.') };
       if (departure.fullNightLocked) return { error: refuse(409, 'FULL_NIGHT_LOCKED', 'Une nuit complète réservée ne s’annule pas.') };
       if (departure.lateClosed && checkOutTime > row.checkOutTime) return { error: refuse(409, 'DEPARTURE_CLOSED', 'Le départ tardif ne se réserve plus.') };
-      if (!departure.times.some((entry) => entry.time === checkOutTime)) return { error: refuse(409, 'TIME_UNAVAILABLE', 'Cette heure n’est plus disponible.', { departureTimes: departure.times, availableUntil: departure.availableUntil }) };
+      const chosen = departure.times.find((entry) => entry.time === checkOutTime);
+      if (!chosen) return { error: refuse(409, 'TIME_UNAVAILABLE', 'Cette heure n’est plus disponible.', { departureTimes: departure.times, availableUntil: departure.availableUntil }) };
+      hours.departureCents = chosen.owedCents;
     }
   }
   const stored = storedBody(id);
@@ -578,7 +585,7 @@ function priced(id, {
   const finalOf = (stay) => toCents(stay && stay.finalPrice);
   const totalCents = write ? null : finalOf(written.row) - finalOf(row);
   return {
-    facts, base, written, totalCents, dueTime, lateDueTime, body, lines: asked.lines, where, evening,
+    facts, base, written, totalCents, dueTime, lateDueTime, body, lines: asked.lines, where, evening, hours,
   };
 }
 
@@ -601,6 +608,7 @@ function quoteAt(reservationId, {
           collectAt: result.where,
           dueTime: result.dueTime,
           lateDueTime: result.lateDueTime,
+          hours: result.hours,
           changed: time !== result.facts.row.checkInTime || (checkOutTime != null && checkOutTime !== result.facts.row.checkOutTime),
           refundable: refundableAt(result.facts.row, localNow(now).today),
           eveningLoweredCents: result.evening.loweredCents, eveningKeptCents: result.evening.keptCents,
@@ -717,6 +725,7 @@ function applyAt(reservationId, {
         status: 200,
         changed: true,
         refundCents,
+        hours: result.hours,
         time,
         checkOutTime,
         totalCents: toCents(after.finalPrice) - toCents(before.finalPrice),

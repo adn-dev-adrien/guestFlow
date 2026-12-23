@@ -6,15 +6,16 @@
 function createArrivalTimesModel(db) {
   return {
     /** The answer, only while it still counts: the stay's dates are the ones it was given for. */
-    answerOf(reservationId, startDate) {
+    answerOf(reservationId, startDate, endDate = null) {
       const row = db.prepare('SELECT * FROM guest_arrival_times WHERE reservationId = ?').get(Number(reservationId));
-      return row && row.startDate === startDate ? row : null;
+      return row && row.startDate === startDate && (!row.endDate || !endDate || row.endDate === endDate) ? row : null;
     },
 
-    record(reservationId, { startDate, time, now }) {
-      db.prepare(`INSERT INTO guest_arrival_times (reservationId, startDate, time, answeredAt) VALUES (?, ?, ?, ?)
-        ON CONFLICT(reservationId) DO UPDATE SET startDate = excluded.startDate, time = excluded.time, answeredAt = excluded.answeredAt`)
-        .run(Number(reservationId), startDate, time, now.toISOString());
+    /** Rule 22 — the answer keeps both hours and both dates: a stay whose dates moved asks again. */
+    record(reservationId, { startDate, endDate = null, time, checkOutTime = null, now }) {
+      db.prepare(`INSERT INTO guest_arrival_times (reservationId, startDate, endDate, time, checkOutTime, answeredAt) VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(reservationId) DO UPDATE SET startDate = excluded.startDate, endDate = excluded.endDate, time = excluded.time, checkOutTime = excluded.checkOutTime, answeredAt = excluded.answeredAt`)
+        .run(Number(reservationId), startDate, endDate, time, checkOutTime, now.toISOString());
     },
 
     /** The answer a session already got under this `Idempotency-Key` for a change that is no order (a free or note save): a lost answer is replayed, never re-judged. */
@@ -30,10 +31,10 @@ function createArrivalTimesModel(db) {
 
     /** The stay's marks that decide the card: the arrival validated, and the dates the fiche holds. */
     marks(reservationId) {
-      const row = db.prepare('SELECT startDate, checkInTime, checkInDone, arrivalSasDoneAt FROM read_reservations WHERE id = ?').get(Number(reservationId));
+      const row = db.prepare('SELECT startDate, endDate, checkInTime, checkOutTime, checkInDone, arrivalSasDoneAt FROM read_reservations WHERE id = ?').get(Number(reservationId));
       if (!row) return null;
       return {
-        startDate: row.startDate, checkInTime: row.checkInTime, validated: Number(row.checkInDone || 0) === 1 || Boolean(row.arrivalSasDoneAt),
+        startDate: row.startDate, endDate: row.endDate, checkInTime: row.checkInTime, checkOutTime: row.checkOutTime, validated: Number(row.checkInDone || 0) === 1 || Boolean(row.arrivalSasDoneAt),
       };
     },
 

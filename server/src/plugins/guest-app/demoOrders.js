@@ -48,8 +48,8 @@ function createDemoOrders({ cap = DEFAULT_CAP, maxSessions = DEFAULT_MAX_SESSION
 
     /** The hour a demo session « answered » (arrival-time rule 31): kept beside the orders, never an order of its own — a free change or a note sells nothing. */
     answerOf: (sessionId) => bookOf(sessionId).arrival,
-    answer(sessionId, time) {
-      bookOf(sessionId).arrival = { time };
+    answer(sessionId, time, checkOutTime = null) {
+      bookOf(sessionId).arrival = { time, checkOutTime };
     },
 
     /** The instant a demo session « signalled its arrival » (specs/guest-app/guest-app-arrival-signal.md rule 10): kept in memory like the hour, the first one stays. */

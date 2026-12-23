@@ -55,7 +55,7 @@ withCard('nothing changes before the payment: the order row carries the hour, a 
   assert.equal(me.body.data.arrivalTime.pending.orderId, orderId);
   const page = await ctx.call('GET', `${URL}/orders/${orderId}`);
   assert.equal(page.status, 200, JSON.stringify(page.body));
-  assert.match(page.body.data.lines[0].label, /Arrivée à 14 h/);
+  assert.match(page.body.data.lines[0].label, /Arrivée anticipée · 14 h/);
   const list = await ctx.call('GET', `${URL}/orders`);
   assert.equal(list.status, 200);
 });
@@ -80,7 +80,7 @@ withCard('paid: the hour is written with its surcharge already paid, the order i
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM reservation_history WHERE reservationId = ?').get(ctx.stayId).n, history);
   const me = await ctx.call('GET', `${URL}/me`);
   assert.equal(me.body.data.arrivalTime.state, 'said');
-  assert.equal(me.body.data.arrivalTime.title, 'Arrivée prévue à 14 h');
+  assert.equal(me.body.data.arrivalTime.title, 'Arrivée à 14 h · départ à 10 h');
   // The order reads as paid and is no article of the stay: the arrival SAS names none, the shop consumed nothing.
   assert.equal((await ctx.call('GET', `${URL}/orders/${orderId}`)).body.data.status, 'paid');
   assert.equal(ctx.api.ordersAtArrival(ctx.stayId), null);
