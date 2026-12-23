@@ -3,7 +3,7 @@
 // slots, the opening, the heat-up and the planning card with its evening switch. The prices left it for the « Prix » section
 // (`HourlyPriceGrids`, specs/gift-vouchers/gift-voucher-week-weekend-and-print.md rule 1).
 import React from 'react';
-import { TimeField } from '../sdk';
+import { TimeField, DurationField } from '../sdk';
 import {
   Box, Typography, FormControlLabel, Switch, FormControl, InputLabel, Select, MenuItem,
   TextField, FormGroup, Checkbox,
@@ -34,6 +34,14 @@ export default function HourlyResourceFields({ draft, onChange, errors = {} }) {
     openDays: openDays.includes(dayNum) ? openDays.filter((d) => d !== dayNum) : [...openDays, dayNum],
   });
   const minutes = (value) => Math.max(0, Number(value) || 0);
+  // A duration typed out of bounds is not stored: its reason goes to `durationErrors`, which the form reads to block the save.
+  const durationChange = (field) => (value, error) => {
+    const { [field]: _dropped, ...others } = draft.durationErrors || {};
+    onChange({
+      ...(error ? {} : { [field]: field === 'ignitionLeadMinutes' ? value : (value ?? 0) }),
+      durationErrors: error ? { ...others, [field]: error } : others,
+    });
+  };
 
   // Rule 23 — one « Durée minimale » while the shortest session and the step of the start times agree (a slotted resource) or the step does not exist
   // (not slotted): it writes both. A resource whose two differ (slot 30 / minimum 90) keeps its two fields, as nothing may change its sessions.
@@ -109,31 +117,34 @@ export default function HourlyResourceFields({ draft, onChange, errors = {} }) {
             fullWidth
             slotProps={{ htmlInput: { min: 0, step: 5 } }}
           />
-          {/* Thermal model (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.3 rule 11). Left
-              at 0 the resource behaves exactly as before: only the opening window, the capacity and
-              the turnover gate a slot. */}
+          {/* Thermal model (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.3 rule 11, resource-advised-ignition.md
+              rules 7-8). Left at 0 the resource behaves exactly as before: only the opening window, the capacity and the turnover
+              gate a slot. A typed value out of bounds is reported in `durationErrors`, which blocks the save. */}
           <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
-            <TextField
-              label="Montée en chauffe (min)"
-              type="number"
-              size="small"
+            <DurationField
+              label="Montée en chauffe"
+              helperText="Minimum pour réserver à froid"
               value={draft.heatUpMinutes || 0}
-              onChange={(e) => onChange({ heatUpMinutes: minutes(e.target.value) })}
-              helperText="Temps pour rendre la ressource utilisable à froid (bain nordique : 240)"
-              fullWidth
-              slotProps={{ htmlInput: { min: 0, step: 15 } }}
+              error={errors.heatUpMinutes}
+              onChange={durationChange('heatUpMinutes')}
             />
-            <TextField
-              label="Reste chaude (min)"
-              type="number"
-              size="small"
-              value={draft.heatRetentionMinutes || 0}
-              onChange={(e) => onChange({ heatRetentionMinutes: minutes(e.target.value) })}
-              helperText="Durée d'utilisation sans réchauffer après un passage (bain nordique : 480)"
-              fullWidth
-              slotProps={{ htmlInput: { min: 0, step: 30 } }}
+            <DurationField
+              label="Allumage conseillé"
+              helperText="Heure du rappel « Allumer »"
+              allowEmpty
+              placeholderMinutes={draft.heatUpMinutes || 0}
+              value={draft.ignitionLeadMinutes ?? null}
+              error={errors.ignitionLeadMinutes}
+              onChange={durationChange('ignitionLeadMinutes')}
             />
           </Box>
+          <DurationField
+            label="Reste chaude"
+            helperText="Utilisable sans réchauffer après un passage"
+            value={draft.heatRetentionMinutes || 0}
+            error={errors.heatRetentionMinutes}
+            onChange={durationChange('heatRetentionMinutes')}
+          />
           <TextField
             label="Prévenance client (h)"
             type="number"

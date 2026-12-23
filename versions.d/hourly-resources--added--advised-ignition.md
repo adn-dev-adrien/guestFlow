@@ -1,0 +1,2 @@
+- Le rappel « Allumer » et la carte d'allumage suivent le nouveau réglage « Allumage conseillé » ; une réservation prise après l'heure du rappel le déclenche aussitôt.
+- Les durées de chauffe se saisissent en heures et minutes, avec des bornes.

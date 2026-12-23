@@ -86,6 +86,7 @@ export { formatCurrencyRounded } from '../../utils/formatters';
 export { default as DateField } from '../../components/DateField';
 // field-labels-and-notes.md — the raised-title time field and the note under a group of fields or a switch.
 export { default as TimeField } from '../../components/TimeField';
+export { default as DurationField } from '../../components/DurationField';
 export { default as FieldNote } from '../../components/FieldNote';
 export { default as QuantityField } from '../../components/QuantityField';
 export { default as CollapsibleSection } from '../../components/CollapsibleSection';

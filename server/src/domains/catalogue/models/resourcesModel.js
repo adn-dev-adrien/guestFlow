@@ -43,7 +43,7 @@ function createModel(database) {
   };
 
   // Thermal model (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.3).
-  const THERMAL_COLUMNS = ['heatUpMinutes', 'heatRetentionMinutes'];
+  const THERMAL_COLUMNS = ['heatUpMinutes', 'heatRetentionMinutes', 'ignitionLeadMinutes'];
 
   // specs/resources/hourly-resource-booking-notice.md rule 1 — the customer's booking notice in whole hours.
   const NOTICE_COLUMNS = ['bookingNoticeHours'];
@@ -125,6 +125,7 @@ function createModel(database) {
       heatRetentionMinutes: Math.max(0, Number(resource.heatRetentionMinutes || 0)),
       ...Object.fromEntries([...NEXT_RATE_COLUMNS, ...WEEKEND_COLUMNS].filter((c) => resource[c] !== undefined).map((c) => [c, nextRateOf(resource[c])])),
       ...(resource.hourlyWeekendWindow === undefined ? {} : { hourlyWeekendWindow: windowOfRow(resource.hourlyWeekendWindow) }),
+      ...(resource.ignitionLeadMinutes === undefined ? {} : { ignitionLeadMinutes: resource.ignitionLeadMinutes == null ? null : Math.max(0, Math.trunc(Number(resource.ignitionLeadMinutes) || 0)) }),
       ...(resource.bookingNoticeHours === undefined ? {} : { bookingNoticeHours: Math.max(0, Math.trunc(Number(resource.bookingNoticeHours) || 0)) }),
       ...(resource.bookingHorizonMonths === undefined ? {} : { bookingHorizonMonths: Number(resource.bookingHorizonMonths) || DEFAULT_RESOURCE_HORIZON_MONTHS }),
       ...(resource.sessionMaxPeople === undefined ? {} : { sessionMaxPeople: Number(resource.sessionMaxPeople) > 0 ? Number(resource.sessionMaxPeople) : null }),
@@ -294,6 +295,7 @@ function createModel(database) {
       // Negatives would invert the slot algebra (a negative warm-up would open past slots), so clamp.
       heatUpMinutes: Math.max(0, Number(payload.heatUpMinutes) || 0),
       heatRetentionMinutes: Math.max(0, Number(payload.heatRetentionMinutes) || 0),
+      ignitionLeadMinutes: payload.ignitionLeadMinutes == null || payload.ignitionLeadMinutes === '' ? null : Math.max(0, Math.trunc(Number(payload.ignitionLeadMinutes) || 0)),
       bookingNoticeHours: Math.min(48, Math.max(0, Math.trunc(Number(payload.bookingNoticeHours) || 0))),
       bookingHorizonMonths: Number(payload.bookingHorizonMonths) || DEFAULT_RESOURCE_HORIZON_MONTHS,
       sessionMaxPeople: Number(payload.sessionMaxPeople) > 0 ? Math.trunc(Number(payload.sessionMaxPeople)) : null,

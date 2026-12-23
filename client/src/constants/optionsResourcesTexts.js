@@ -99,6 +99,7 @@ export const FIELD = {
   percentMax: '100 % max',
   wholeNumber: 'Nombre entier attendu',
   afterOpening: 'Après l’ouverture',
+  leadUnderHeatUp: 'Au moins la montée en chauffe',
   horizonMonths: 'Nombre entier de mois entre 1 et 24',
   peopleRange: 'Nombre entier de personnes entre 1 et 100',
 };

@@ -18,6 +18,8 @@ const { RELEASE_MIGRATIONS } = require('../db/releaseFloor');
 const { LEGACY_COLUMNS } = require('../migrations/dropLegacySettingsColumns');
 const { DROPPED_COLUMNS, COLUMNS_DROPPED, SOLIOMAP_KEPT, WIFI_CLEARED } = require('../migrations/settingsFewerFieldsMigration');
 
+// The columns the changes since v4.32.0 add (their ALTER is in `migrations/steps/sinceInstalledRelease.js`): production does not hold them yet.
+const ADDED_SINCE_V4_32 = { resources: ['ignitionLeadMinutes:INTEGER:0:null:0'] };
 const SETTINGS_FEWER_FIELDS = [COLUMNS_DROPPED, SOLIOMAP_KEPT, WIFI_CLEARED];
 const { getAppVersion } = require('../domains/settings/utils/appVersion');
 
@@ -102,7 +104,8 @@ test('a fresh database ends with the schema production holds at v4.32.0 and the 
   const nameAndType = (columns) => columns.map((c) => c.split(':').slice(0, 2).join(':'));
   for (const [name, columns] of Object.entries(fresh.tables)) {
     const wanted = nameAndType(columns);
-    assert.deepEqual(wanted.filter((c) => !nameAndType(prod.tables[name] || []).includes(c)), [], name);
+    const added = nameAndType(ADDED_SINCE_V4_32[name] || []);
+    assert.deepEqual(wanted.filter((c) => !nameAndType(prod.tables[name] || []).includes(c) && !added.includes(c)), [], name);
   }
   assert.deepEqual(fresh.others.filter((o) => !prod.others.includes(o)), []);
   assert.ok(RELEASE_MIGRATIONS.every((name) => migrations.includes(name)));
@@ -158,6 +161,7 @@ test('the production database of v4.32.0 runs the one drop of the legacy setting
   for (const [table, columns] of Object.entries(DROPPED_COLUMNS)) {
     if (before.tables[table]) before.tables[table] = before.tables[table].filter((c) => !columns.includes(c.split(':')[0]));
   }
+  for (const [table, columns] of Object.entries(ADDED_SINCE_V4_32)) before.tables[table] = [...before.tables[table], ...columns].sort();
   assert.deepEqual(after, before, 'only the legacy settings columns and their resync table are gone');
   assert.deepEqual(migrationLines(lines), ['[migration:legacy-settings] 56 app_settings columns dropped', `[migration:settings-fewer-fields] ${Object.values(DROPPED_COLUMNS).flat().length} columns dropped`]);
   assert.deepEqual(dumped.migrations, [...PRODUCTION.migrations, 'legacy_settings_columns_dropped_v1', ...SETTINGS_FEWER_FIELDS, `schema_floor:${getAppVersion()}`].sort());

@@ -1,0 +1,1 @@
+- Client plugin SDK: `DurationField` (hours + minutes input, value in minutes) is exported next to `TimeField`.

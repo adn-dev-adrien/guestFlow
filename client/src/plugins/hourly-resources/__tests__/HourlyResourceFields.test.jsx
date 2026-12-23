@@ -17,8 +17,8 @@ test('the slots appear once the resource is slotted, and every change is a patch
   expect(onChange).toHaveBeenCalledWith({ isComplex: true });
 
   rerender(<HourlyResourceFields draft={{ ...DRAFT, isComplex: true }} onChange={onChange} />);
-  fireEvent.change(screen.getByLabelText('Montée en chauffe (min)'), { target: { value: '-30' } });
-  expect(onChange).toHaveBeenLastCalledWith({ heatUpMinutes: 0 });
+  fireEvent.change(screen.getByLabelText('Montée en chauffe, heures'), { target: { value: '2' } });
+  expect(onChange).toHaveBeenLastCalledWith({ heatUpMinutes: 120, durationErrors: {} });
 });
 
 // The prices left this block for « Prix » (HourlyPriceGrids, gift-voucher-week-weekend-and-print rule 1): the planning card keeps its evening switch only.

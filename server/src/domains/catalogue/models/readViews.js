@@ -71,7 +71,7 @@ const views = [
       hourlyNextEveningRate, hourlyExternalNextDayRate, hourlyExternalNextEveningRate, hourlyExternalWeekendDayRate,
       hourlyExternalWeekendEveningRate, hourlyExternalWeekendNextDayRate, hourlyExternalWeekendNextEveningRate,
       bookingHorizonMonths, sessionMaxPeople, equipmentArticleRef, equipmentIncludedExternal, hourlyWeekendWindow,
-      heatUpMinutes, heatRetentionMinutes, bookingNoticeHours, emailBookedText, emailBookedTextEn, vatClass,
+      heatUpMinutes, heatRetentionMinutes, ignitionLeadMinutes, bookingNoticeHours, emailBookedText, emailBookedTextEn, vatClass,
       sellableExternally
       FROM resources`,
   },

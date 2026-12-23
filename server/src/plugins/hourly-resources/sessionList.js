@@ -10,7 +10,7 @@
  *
  * One entry:
  *   { source: 'stay'|'outside', sourceId, reservationId, bookingId, lineId, resourceId, resourceName, date, start, end,
- *     done, ignitionDone, equipment, equipmentArticleRef, heatUpMinutes, heatRetentionMinutes, client, place, propertyId }
+ *     done, ignitionDone, equipment, equipmentArticleRef, heatUpMinutes, heatRetentionMinutes, ignitionLeadMinutes, client, place, propertyId }
  * `sourceId` is the reservation (stay) or the booking (outside); `client` is a display name that never comes out
  * empty; `place` is the logement's name, '' when there is none.
  */
@@ -49,7 +49,7 @@ function createSessionList(database) {
       rr.sessions AS sessions,
       rs.name AS name,
       rs.equipmentArticleRef AS equipmentArticleRef,
-      rs.heatUpMinutes AS heatUpMinutes, rs.heatRetentionMinutes AS heatRetentionMinutes,
+      rs.heatUpMinutes AS heatUpMinutes, rs.heatRetentionMinutes AS heatRetentionMinutes, rs.ignitionLeadMinutes AS ignitionLeadMinutes,
       COALESCE(cli.firstName, '') AS firstName,
       COALESCE(cli.lastName,  '') AS lastName,
       res.icalOriginalSummary AS icalOriginalSummary,
@@ -77,7 +77,7 @@ function createSessionList(database) {
       rb.endTime AS endTime,
       rb.ignitionDoneAt AS ignitionDoneAt,
       rs.name AS name,
-      rs.heatUpMinutes AS heatUpMinutes, rs.heatRetentionMinutes AS heatRetentionMinutes,
+      rs.heatUpMinutes AS heatUpMinutes, rs.heatRetentionMinutes AS heatRetentionMinutes, rs.ignitionLeadMinutes AS ignitionLeadMinutes,
       COALESCE(cli.firstName, '') AS firstName,
       COALESCE(cli.lastName,  '') AS lastName,
       rb.propertyId AS propertyId,
@@ -94,6 +94,7 @@ function createSessionList(database) {
   const thermalOf = (row) => ({
     heatUpMinutes: Math.max(0, Number(row.heatUpMinutes) || 0),
     heatRetentionMinutes: Math.max(0, Number(row.heatRetentionMinutes) || 0),
+    ignitionLeadMinutes: row.ignitionLeadMinutes == null ? Math.max(0, Number(row.heatUpMinutes) || 0) : Math.max(0, Number(row.ignitionLeadMinutes) || 0),
   });
 
   function staySessions() {

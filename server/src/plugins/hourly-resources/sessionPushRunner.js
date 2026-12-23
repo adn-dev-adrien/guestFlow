@@ -83,14 +83,16 @@ async function runSessionPush({
     const at = s.ignitionDone ? null : ignitionPushAt(s, s, reminderTime());
     const startAt = absoluteMinutes(s.date, s.start);
     // Rule 13: nothing to light once the session has begun, no start push once it is over (entered or moved after the fact).
-    if (at && at.date === today && at.time <= nowHHMM && startAt != null && nowAt < startAt
+    // resource-advised-ignition rule 6: a push moment already past leaves at once, whichever day it fell on.
+    const pushAt = at ? absoluteMinutes(at.date, at.time) : null;
+    if (at && pushAt != null && pushAt <= nowAt && startAt != null && nowAt < startAt
       && !stillHot({ session: s, siblings: siblings.get(Number(s.resourceId)), heatRetentionMinutes: s.heatRetentionMinutes })) {
       const key = keyOf('ignition', s);
       if (fresh(key)) {
         events.push(eventOf(key, IGNITION_PREF, {
           title: `Allumer ${s.resourceName} à ${at.lightAt}`,
           body: `Séance ${dayWord(s.date, today)} ${s.start} — ${whoOf(s)}`,
-          url: `/planning?date=${(ignitionMoment(s, Number(s.heatUpMinutes) || 0) || at).date}`,
+          url: `/planning?date=${(ignitionMoment(s, Number(s.heatUpMinutes) || 0, s.ignitionLeadMinutes) || at).date}`,
         }, `ignition ${s.source} ${s.sourceId}`));
       }
     }

@@ -11,14 +11,17 @@ const propertiesModel = require('../models/propertiesModel');
 
 const { priceProblem, closedValueRefused, MESSAGES } = require('../utils/optionValidation');
 const { isOptionalText, isClockTime, positiveId } = require('../../../shared/bodyText');
-const { numberRefused, nonNegative, wholeFrom } = require('../utils/lineInputBounds');
+const { readNumber, numberRefused, nonNegative, wholeFrom } = require('../utils/lineInputBounds');
 const { buildResourceItems } = require('../utils/resourceCatalogueView');
 const { resourceCatalogueContributors } = require('../utils/resourceCatalogueContributors');
 const { resourceValidators } = require('../utils/resourceValidatorContributors');
 const externalFields = require('../ports/externalArticle');
 
 const isBlank = (value) => value === undefined || value === null || (typeof value === 'string' && value.trim() === '');
-const RESOURCE_MINUTES = ['slotDuration', 'turnoverMinutes', 'minimumUsageMinutes', 'heatUpMinutes', 'heatRetentionMinutes'];
+const RESOURCE_MINUTES = ['slotDuration', 'turnoverMinutes', 'minimumUsageMinutes'];
+// specs/resources/resource-advised-ignition.md rule 9 — the thermal durations, in minutes, within a day.
+const RESOURCE_THERMAL_MINUTES = ['heatUpMinutes', 'heatRetentionMinutes'];
+const MAX_THERMAL_MINUTES = 1440;
 const PRICE_TYPES = ['per_stay', 'per_person', 'per_night', 'per_person_per_night', 'per_hour', 'free'];
 const RESOURCE_TEXTS = ['note', 'emailBookedText', 'emailBookedTextEn'];
 const RESOURCE_HOURS = ['openTime', 'closeTime', 'hourlyEveningStart'];
@@ -82,6 +85,19 @@ function validateResourcePayload(body, stored = null, knownPropertyIds = null) {
   RESOURCE_MINUTES.forEach((field) => {
     if (numberRefused(payload[field], nonNegative, stored?.[field])) details.push({ field, message: MESSAGES.notANumber });
   });
+  RESOURCE_THERMAL_MINUTES.forEach((field) => {
+    if (numberRefused(payload[field], (n) => Number.isInteger(n) && n >= 0 && n <= MAX_THERMAL_MINUTES, stored?.[field])) {
+      details.push({ field, message: 'Nombre entier de minutes entre 0 et 1440' });
+    }
+  });
+  // Rule 4 — the advised lead reads the heat-up it is judged against: the one sent, else the stored one.
+  const heatUp = Number(readNumber(payload.heatUpMinutes) ?? stored?.heatUpMinutes) || 0;
+  if (numberRefused(payload.ignitionLeadMinutes, (n) => Number.isInteger(n) && n >= 0 && n <= MAX_THERMAL_MINUTES, stored?.ignitionLeadMinutes)) {
+    details.push({ field: 'ignitionLeadMinutes', message: 'Nombre entier de minutes entre 0 et 1440' });
+  } else if (!details.some((d) => d.field === 'heatUpMinutes') && (payload.ignitionLeadMinutes === undefined ? stored?.ignitionLeadMinutes : readNumber(payload.ignitionLeadMinutes)) < heatUp) {
+    // A heat-up raised without the lead in the payload is judged against the stored lead too (null < n is false: no lead set).
+    details.push({ field: 'ignitionLeadMinutes', message: 'Au moins la montée en chauffe' });
+  }
   if (numberRefused(payload.bookingHorizonMonths, (n) => Number.isInteger(n) && n >= 1 && n <= 24, stored?.bookingHorizonMonths)) {
     details.push({ field: 'bookingHorizonMonths', message: 'Nombre entier de mois entre 1 et 24' });
   }
