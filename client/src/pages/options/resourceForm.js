@@ -15,7 +15,7 @@ export const emptyResource = {
   propertyPricing: {},
   isComplex: false, slotDuration: 60, minimumUsageMinutes: 60, openTime: '08:00', closeTime: '22:00', openDays: ALL_DAYS, turnoverMinutes: 0,
   showsPlanningCard: false, hourlyEveningStart: '',
-  heatUpMinutes: 0, heatRetentionMinutes: 0, bookingNoticeHours: 0, bookingHorizonMonths: 3, sessionMaxPeople: '',
+  heatUpMinutes: 0, heatRetentionMinutes: 0, ignitionLeadMinutes: null, durationErrors: {}, bookingNoticeHours: 0, bookingHorizonMonths: 3, sessionMaxPeople: '',
   equipmentArticleRef: '', equipmentIncludedExternal: '0',
   emailBookedText: '', emailBookedTextEn: '',
   ...emptyExternalSale,
@@ -28,7 +28,7 @@ const DEFAULT_HOURLY_SETTINGS = {
   isComplex: 0, slotDuration: 5, minimumUsageMinutes: 0, openTime: '08:00', closeTime: '22:00',
   openDays: JSON.stringify(ALL_DAYS), turnoverMinutes: 0, showsPlanningCard: 0,
   hourlyEveningStart: null,
-  heatUpMinutes: 0, heatRetentionMinutes: 0, bookingNoticeHours: 0, bookingHorizonMonths: 3, sessionMaxPeople: null,
+  heatUpMinutes: 0, heatRetentionMinutes: 0, ignitionLeadMinutes: null, bookingNoticeHours: 0, bookingHorizonMonths: 3, sessionMaxPeople: null,
   equipmentArticleRef: null, equipmentIncludedExternal: 0,
 };
 
@@ -48,6 +48,8 @@ function hourlySettings(form) {
     hourlyEveningStart: card && form.hourlyEveningStart ? form.hourlyEveningStart : null,
     heatUpMinutes: Math.max(0, Number(form.heatUpMinutes) || 0),
     heatRetentionMinutes: Math.max(0, Number(form.heatRetentionMinutes) || 0),
+    // null = « same as the heat-up »; sent as typed, the server alone judges the bounds.
+    ignitionLeadMinutes: form.ignitionLeadMinutes == null ? null : Number(form.ignitionLeadMinutes),
     // Sent as typed: the server alone judges the range (whole hours, 0 to 48).
     bookingNoticeHours: Number(form.bookingNoticeHours) || 0,
     bookingHorizonMonths: slotted ? (Number(form.bookingHorizonMonths) || 3) : 3,
@@ -146,6 +148,8 @@ export function formFromResource(item, forms = []) {
     turnoverMinutes: Number(item.turnoverMinutes || 0),
     heatUpMinutes: Number(item.heatUpMinutes || 0),
     heatRetentionMinutes: Number(item.heatRetentionMinutes || 0),
+    ignitionLeadMinutes: item.ignitionLeadMinutes == null ? null : Number(item.ignitionLeadMinutes),
+    durationErrors: {},
     bookingNoticeHours: Number(item.bookingNoticeHours || 0),
     bookingHorizonMonths: Number(item.bookingHorizonMonths || 3),
     sessionMaxPeople: toText(item.sessionMaxPeople),
@@ -178,6 +182,13 @@ export function validateResourceForm(form, forms = []) {
   if (form.priceType === 'per_hour' && form.isComplex && form.bookingHorizonMonths !== undefined) {
     const months = Number(form.bookingHorizonMonths);
     if (!Number.isInteger(months) || months < 1 || months > 24) errors.bookingHorizonMonths = FIELD.horizonMonths;
+  }
+  if (form.priceType === 'per_hour') {
+    // resource-advised-ignition rules 7-8: the reasons of the duration fields, typed out of bounds or under the heat-up.
+    Object.assign(errors, form.durationErrors);
+    if (!errors.ignitionLeadMinutes && form.ignitionLeadMinutes != null && Number(form.ignitionLeadMinutes) < Number(form.heatUpMinutes || 0)) {
+      errors.ignitionLeadMinutes = FIELD.leadUnderHeatUp;
+    }
   }
   if (form.priceType === 'per_hour' && form.showsPlanningCard && !isBlank(form.sessionMaxPeople)) {
     const people = Number(form.sessionMaxPeople);

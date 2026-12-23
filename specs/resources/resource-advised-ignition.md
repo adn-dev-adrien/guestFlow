@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/resource-advised-ignition` |
 | **Created** | 2026-12-23 |
 | **Author** | Adrien |
@@ -106,10 +106,10 @@ within bounds.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `client/src/components/` | `client/src/components/DurationField.jsx` | C | Rule 7-8: generic hours + minutes field (label, value in minutes or null, `onChange(minutes | null, error)`, `allowEmpty`, `min`, `max`, `helperText`, `error`); shows the reason in red. |
+| `client/src/components/` | `client/src/components/DurationField.jsx` | C | Rule 7-8: generic hours + minutes field (label, value in minutes or null, `onChange(minutes | null, error)`, `allowEmpty`, `placeholderMinutes`, `max`, `helperText`, `error`; the « at least the heat-up » rule comes in through `error`); shows the reason in red. |
 | `client/src/plugins/sdk/` | `client/src/plugins/sdk/index.js` | T | Exposes `DurationField` to plugins, like `TimeField`. |
 | `client/src/plugins/hourly-resources/` | `client/src/plugins/hourly-resources/HourlyResourceFields.jsx` | T | The three thermal fields use `DurationField`; reports field errors so the form blocks the save. |
-| `client/src/pages/options/` | `client/src/pages/options/resourceForm.js` | T | Default (null), load and payload of `ignitionLeadMinutes`. |
+| `client/src/pages/options/` | `client/src/pages/options/resourceForm.js` | T | Default (null), load and payload of `ignitionLeadMinutes`; `durationErrors` (the reasons the fields report) and the lead-under-heat-up check feed `validateResourceForm`, which blocks the save. |
 | `client/src/pages/options/` | `client/src/pages/options/ResourceEditorPanel.jsx` | T | Save disabled while a duration field is in error; a server 422 on one of them opens its section. |
 
 `docs/architecture/model.mjs` maps the new `client/src/components/DurationField.jsx`.
@@ -148,7 +148,7 @@ Options › a resource › hourly settings, thermal block:
 
 ## 7. Test plan
 
-### Server unit tests (`server/src/tests/resource-advised-ignition.unit.test.js`)
+### Server unit tests (`server/src/tests/resource-advised-ignition.unit.test.js`, 8 tests; validation and storage in `server/src/tests/resource-advised-ignition-form.unit.test.js`, 1 test)
 - `ignitionPushAt` / `ignitionMoment` with a lead of 480 and a heat-up of 300: 17:00 session → push 09:00; lead
   null → 12:00; heat-up 0 → none.
 - Runner: session booked after its push moment the same day → sent at the next pass; push moment the evening
@@ -158,9 +158,9 @@ Options › a resource › hourly settings, thermal block:
 - Model: read/write round trip of `ignitionLeadMinutes`, null preserved.
 
 ### Client tests
-- `client/src/components/__tests__/DurationField.test.jsx`: 300 shows 5 h / 0 min; typing 25 h, 75 min, 24 h 10,
+- `client/src/components/__tests__/DurationField.test.jsx` (9 tests): 300 shows 5 h / 0 min; typing 25 h, 75 min, 24 h 10,
   a letter → error text; empty lead → null.
-- `client/src/plugins/hourly-resources/__tests__/HourlyResourceFields.advised-ignition.test.jsx`: lead below the
+- `client/src/plugins/hourly-resources/__tests__/HourlyResourceFields.advised-ignition.test.jsx` (5 tests): lead below the
   heat-up → error; payload carries minutes.
 
 ### Manual UI verification

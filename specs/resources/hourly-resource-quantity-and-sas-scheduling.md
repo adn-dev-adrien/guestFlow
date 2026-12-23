@@ -152,7 +152,12 @@ offers **only slots that are genuinely bookable** — open, free, not in the pas
       state **from cold** (nordic bath: typically 240).
     - **`heatRetentionMinutes`** — « Reste chaude » : how long after the **end of a use** the resource
       is still usable without re-heating (nordic bath: typically 480 = 8 h).
-    Both default to **0**, which reproduces today's behaviour exactly — see rule 16.
+    Both default to **0**, which reproduces today's behaviour exactly — see rule 16. Both (and the advised
+    ignition lead below) are typed in hours + minutes, 0-24 h, refused out of bounds
+    (`resource-advised-ignition` rules 7-9).
+    - **`heatUpMinutes` stays the minimum** that opens a cold slot. The reminder « Allumer » and the planning's ignition
+      card may come earlier through the optional « Allumage conseillé » (`ignitionLeadMinutes`, empty = the heat-up):
+      see `resource-advised-ignition`.
 12. **A candidate start `S` is thermally ready** when either:
     - **hot path** — there is a prior use of the resource ending at `lastEnd ≤ S` with
       `S − lastEnd ≤ heatRetentionMinutes`, and `S ≥ lastEnd + turnoverMinutes` (the remise en état is

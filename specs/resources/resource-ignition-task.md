@@ -33,8 +33,9 @@ séance qui ne peut pas être chauffée le jour même.
 
 ## 3. Functional rules
 
-1. **Heure d'allumage** d'une séance qui démarre à `S` le jour `D` : `S − heatUpMinutes`. Le délai vient
-   de la ressource — rien n'est codé en dur : une ressource sans montée en chauffe (`0`, le défaut)
+1. **Heure d'allumage** d'une séance qui démarre à `S` le jour `D` : `S − allumage conseillé`, c'est-à-dire
+   `ignitionLeadMinutes` de la ressource ou, s'il est vide, `heatUpMinutes` (`resource-advised-ignition` rules 1-2).
+   Le délai vient de la ressource — rien n'est codé en dur : une ressource sans montée en chauffe (`0`, le défaut)
    n'engendre jamais de tâche.
 2. **La tâche n'existe que si l'allumage n'est pas faisable dans la journée de travail.** La journée de
    l'exploitant commence à **08:00** : un allumage calculé avant cette heure n'est pas « le matin même »,

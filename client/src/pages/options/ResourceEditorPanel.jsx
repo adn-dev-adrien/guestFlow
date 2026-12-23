@@ -39,6 +39,7 @@ import { EXTERNAL_FIELDS } from './externalSaleForm';
 
 const HOURLY_FIELDS = ['closeTime', 'bookingHorizonMonths', 'minimumUsageMinutes', 'bookingNoticeHours'];
 const SECTION_OF = {
+  heatUpMinutes: 'hours', heatRetentionMinutes: 'hours', ignitionLeadMinutes: 'hours',
   name: 'general', quantity: 'general', price: 'prices', equipmentArticleRef: 'prices', equipmentIncludedExternal: 'prices',
 };
 // The fields a plugin's price grids own are pinned to « Prix » (`ownedFields`); the rest by the core's own map.

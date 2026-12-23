@@ -62,12 +62,15 @@ same list.)_
 
 ### 3.3 Ignition push
 
-3. **Ignition moment** of a session = `start − heatUpMinutes`, the resource's own setting
-   (resource-ignition-task rule 1). `heatUpMinutes = 0` → no ignition push, ever.
+3. **Ignition moment** of a session = `start − lead`, where the lead is the resource's « Allumage conseillé »
+   (`ignitionLeadMinutes`) or, when it is empty, `heatUpMinutes`
+   (`resource-advised-ignition` rules 1-2; resource-ignition-task rule 1). `heatUpMinutes = 0` → no ignition push, ever,
+   whatever the lead.
 4. **Still hot → no push.** If another session of the same resource — stay or outside-stay — ends within
    `heatRetentionMinutes` before this one starts, nothing is lit: no push (resource-ignition-task rule 3,
    now fed by the full list of rule 2).
-5. **When the push leaves:**
+5. **When the push leaves** (the lead below is the one of rule 3; a push moment already past leaves at the next pass,
+   whichever day it fell on — `resource-advised-ignition` rule 6):
    - ignition moment at or after **08:00** of its day (the operator's day, resource-ignition-task rule 2)
      → the push leaves **at the ignition moment**. _Example (production, 480 min): 18:00 session → 10:00._
    - ignition moment **before 08:00** → the push leaves **the evening before at the reminder time**
@@ -149,7 +152,7 @@ maths exist once and feed both the planning and the pushes.
 | plugin | `server/src/plugins/hourly-resources/ignition.js` | N | Pure: `ignitionMoment` + `stillHot` moved out of `planningCardsModel` (no behaviour change) + `ignitionPushAt(session, resource, reminderTime)` (rule 5). |
 | plugin | `server/src/plugins/hourly-resources/planningCardsModel.js` | T | Reads `sessionList` + `ignition` instead of its own queries; same cards as before (outside-stay ones included), same toggles. |
 | plugin | `server/src/plugins/hourly-resources/pushLogModel.js` | N | `hourly_resource_push_log`: `has` / `record` / `prune` of the once-per-session-and-kind guard. |
-| plugin | `server/src/plugins/hourly-resources/sessionPushRunner.js` | N | Due ignition + start events of today (rules 3-13) handed to `scheduledPushPass`; stamps in `hourly_resource_push_log`; `createSessionPushJob` holds the first-run and in-progress flags. |
+| plugin | `server/src/plugins/hourly-resources/sessionPushRunner.js` | N | Due ignition + start events of today (rules 3-13; an ignition whose push moment is past leaves at the next pass, `resource-advised-ignition` rule 6) handed to `scheduledPushPass`; stamps in `hourly_resource_push_log`; `createSessionPushJob` holds the first-run and in-progress flags. |
 | plugin | `server/src/plugins/hourly-resources/index.js` | T | `ctx.pushChannel` ×2; `ctx.jobs.every({ name: 'resource-session-push', intervalMs: 60 000 })` running `createSessionPushJob`, whose first pass is flagged `firstRun` and which skips an overlapping pass, as the core runners do. The log table joins `ctx.data.tables`. |
 | plugin | `server/src/plugins/hourly-resources/settings.js` | T | `ignitionReminderTime` + validator (rule 15). |
 | plugin | `server/src/plugins/hourly-resources/migrations.js` | T | `hourly_resource_push_log_v24` (the outside-stay tick column `ignitionDoneAt` exists since v15). |

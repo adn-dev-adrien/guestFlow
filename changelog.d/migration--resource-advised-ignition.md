@@ -1,0 +1,1 @@
+- Colonne `resources.ignitionLeadMinutes` (nullable) ajoutée au démarrage ; les ressources existantes restent à `NULL` (rappel inchangé : la montée en chauffe).
