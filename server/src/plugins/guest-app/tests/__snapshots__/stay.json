@@ -58,6 +58,7 @@
           "eyebrow": "Vos horaires",
           "time": "16:00",
           "checkOutTime": "10:00",
+          "startDate": "2099-07-06",
           "closable": false,
           "state": "departure",
           "title": "Départ à 10 h",

@@ -32,6 +32,7 @@ function productionDb() {
   for (const name of PRODUCTION.migrations) record.run(name);
   db.prepare('INSERT OR IGNORE INTO app_settings (id) VALUES (1)').run();
   db.exec('ALTER TABLE resources ADD COLUMN ignitionLeadMinutes INTEGER'); // what this release's boot adds before the read views are built
+  require('../migrations/guestEarlyLateBookingMigration').run(db);
   return db;
 }
 

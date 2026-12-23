@@ -2,7 +2,7 @@
  * specs/guest-app/guest-app-early-late-booking.md rule 23 — a stored confirmation template that still holds the default « Départ » line gets the conditional stay-hours
  * paragraph after it, once, in French and English (`confirmation_stay_hours_line_v1`). A line rewritten by hand is left alone.
  */
-const ledger = require('../../../db/migrationLedger');
+const ledger = require('../db/migrationLedger');
 
 const NAME = 'confirmation_stay_hours_line_v1';
 const PARAGRAPH = '{{#if hasStayHoursParagraph}}{{stayHoursParagraph}}\n{{/if}}';

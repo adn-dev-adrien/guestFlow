@@ -13,7 +13,7 @@ function addColumns(db) {
 
 function run(db) {
   addColumns(db);
-  require('../domains/emails/utils/stayHoursConfirmationMigration').run(db);
+  require('./stayHoursConfirmationMigration').run(db);
 }
 
 module.exports = { run };

@@ -139,11 +139,12 @@ booked is written on the fiche, blocks the other bookings, and shows in the app'
 | plugins/guest-app | `server/src/plugins/guest-app/serviceHours.js` | T | The departure day's opening (rule 8) |
 | plugins/guest-app | `server/src/plugins/guest-app/controllers/arrivalTimeController.js` | T | `read`/`quote`/`save` carry the departure; the note path creates the order too (rule 15); refund obligation (16) |
 | plugins/guest-app | `server/src/plugins/guest-app/models/arrivalTimesModel.js`, `server/src/plugins/guest-app/models/ordersModel.js` | T | The departure answer (22); the `arrivalTime` order read by the guest's note and orders (15) |
-| plugins/sdk | `server/src/plugins/sdk/coreServices.js` | T | The hour write service takes `checkOutTime` beside `checkInTime` (fiche save) and a refund obligation of origin `guestHoursChange` |
+| domains/reservations | `server/src/domains/reservations/utils/arrivalTimeChange.js`, `server/src/domains/reservations/models/arrivalTimeChangeModel.js`, `server/src/domains/reservations/controllers/reservationsUpdateController.js`, `server/src/domains/payments/utils/paidLineJudgment.js` | T | The core hours service books both hours through the fiche save (`checkOutTime`, `lateDepartureDueTime`); a guest lowering inside the refund window rides the existing `lineLowered` refund obligation (no new origin, no new port) |
+| domains/pricing | `server/src/domains/pricing/utils/pricing/steps/loadStay.js`, `server/src/domains/pricing/utils/pricing/steps/extras.js`, `server/src/domains/pricing/utils/pricing/timedOptions.js` | T | `late_check_out` billed on the later of the fiche's hour and `lateDepartureDueTime` |
 | domains/catalogue | properties model/controller, `server/src/schema.sql` | T | `properties.earliestCheckIn`, `properties.latestCheckOut` (rules 7-8), beside `latestCheckIn` |
 | plugins/domain-privatization | `server/src/plugins/domain-privatization/pricing.js` | T | Composed late departure judged and priced, if not already |
 | domains/emails | `server/src/domains/emails/utils/guestEmailSequenceTemplates.js`, `server/src/domains/emails/utils/stayContentContext.js`, `server/src/domains/reservations/utils/stayTextCatalogue.js`, `server/src/domains/emails/utils/pushChannels.js` | T | Rule 23; channel label (21) |
-| migrations | `server/src/migrations/` (+ `server/src/db/bootstrap.js`) | C | The two property columns, `guest_arrival_times` departure columns, the confirmation line |
+| migrations | `server/src/migrations/guestEarlyLateBookingMigration.js`, `server/src/migrations/stayHoursConfirmationMigration.js`, `server/src/migrations/steps/sinceInstalledRelease.js`, `server/src/plugins/guest-app/migrations.js` | C | The two property columns and `reservations.lateDepartureDueTime`, the `guest_arrival_times` departure columns, the confirmation line |
 
 ### 4.2 Client side
 
@@ -153,9 +154,9 @@ booked is written on the fiche, blocks the other bookings, and shows in the app'
 | `server/src/plugins/guest-app/apps/guest/src/components/ArrivalTimeCard.jsx` | T | Becomes « Vos horaires » (rules 1-4) |
 | `server/src/plugins/guest-app/apps/guest/src/components/ArrivalTimeSheet.jsx` | T | Hours step = two `HourPicker` + quote + footnote; bath and payment steps kept |
 | `server/src/plugins/guest-app/apps/guest/src/pages/NotePage.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/OrdersPages.jsx` | T | The hours order listed like a shop item (rule 15) |
-| `client/src/components/property/PropertyStayTab.jsx` | T | « Arrivée anticipée au plus tôt », « Départ tardif au plus tard » beside « Arrivée au plus tard » |
+| `client/src/components/property/PropertyGeneralTab.jsx` | T | « Arrivée anticipée au plus tôt », « Départ tardif au plus tard » beside « Arrivée au plus tard » |
 
-### 4.3 API (amends `guest-app-arrival-time.md` §4.3)
+### 4.3 API (amends `specs/guest-app/guest-app-arrival-time.md` §4.3)
 
 ```
 GET  /me              → { …, arrivalTime?: { state: 'choose'|'say'|'said'|'departure'|'pending', title, detail, closable, … } }

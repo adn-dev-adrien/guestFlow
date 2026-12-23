@@ -61,6 +61,7 @@
             "eyebrow": "Vos horaires",
             "time": "15:00",
             "checkOutTime": "10:00",
+            "startDate": "2099-07-12",
             "closable": false,
             "state": "say",
             "title": "À quelle heure pensez-vous arriver ?",
