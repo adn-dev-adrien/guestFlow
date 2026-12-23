@@ -21,8 +21,11 @@ describe('PropertyGeneralTab early arrival and late departure hours', () => {
     const updateField = mount();
     expect(screen.getByText('Arrivée anticipée au plus tôt', { selector: 'label' })).toBeInTheDocument();
     fireEvent.mouseDown(screen.getAllByRole('combobox').find((el) => el.textContent === '13:00'));
-    fireEvent.click(within(screen.getByRole('listbox')).getByText('10:00'));
-    expect(updateField).toHaveBeenCalledWith('earliestCheckIn', '10:00');
+    const listbox = within(screen.getByRole('listbox'));
+    expect(listbox.queryByText('10:00')).toBeNull();
+    expect(listbox.queryByText('17:00')).toBeNull();
+    fireEvent.click(listbox.getByText('15:00'));
+    expect(updateField).toHaveBeenCalledWith('earliestCheckIn', '15:00');
   });
 
   it('writes the latest departure and shows the server refusal', () => {
@@ -30,7 +33,9 @@ describe('PropertyGeneralTab early arrival and late departure hours', () => {
     expect(screen.getByText('Départ tardif au plus tard', { selector: 'label' })).toBeInTheDocument();
     expect(screen.getByText('Pas avant l’heure de départ.')).toBeInTheDocument();
     fireEvent.mouseDown(screen.getAllByRole('combobox').filter((el) => el.textContent === '13:00')[1]);
-    fireEvent.click(within(screen.getByRole('listbox')).getByText('15:00'));
+    const listbox = within(screen.getByRole('listbox'));
+    expect(listbox.queryByText('17:00')).toBeNull();
+    fireEvent.click(listbox.getByText('15:00'));
     expect(updateField).toHaveBeenCalledWith('latestCheckOut', '15:00');
   });
 });

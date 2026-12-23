@@ -29,3 +29,13 @@ test('a malformed hour is refused at the boundary', () => {
   assert.equal(errors.earliestCheckIn, 'Heure invalide.');
   assert.equal(errors.latestCheckOut, 'Heure invalide.');
 });
+
+test('the bounds keep the labels honest: no full night sold as an early arrival or a late departure', () => {
+  const base = { name: 'X', maxGuests: 4, defaultCheckIn: '15:00', defaultCheckOut: '10:00' };
+  assert.equal(validatePropertyInput({ ...base, earliestCheckIn: '10:00' }).earliestCheckIn, 'Après 10:00 : avant, c’est la nuit précédente.');
+  assert.equal(validatePropertyInput({ ...base, earliestCheckIn: '16:00' }).earliestCheckIn, 'Pas après l’heure d’arrivée.');
+  assert.equal(validatePropertyInput({ ...base, earliestCheckIn: '10:30', latestCheckOut: '16:30' }).earliestCheckIn, undefined);
+  assert.equal(validatePropertyInput({ ...base, latestCheckOut: '17:00' }).latestCheckOut, 'Avant 17:00 : après, c’est la nuit suivante.');
+  assert.equal(validatePropertyInput({ ...base, latestCheckOut: '09:30' }).latestCheckOut, 'Pas avant l’heure de départ.');
+  assert.equal(validatePropertyInput({ ...base, earliestCheckIn: '13:00', latestCheckOut: '16:30' }).latestCheckOut, undefined);
+});

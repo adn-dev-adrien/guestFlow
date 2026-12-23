@@ -403,5 +403,6 @@
  "hours.save": "Save",
  "hours.saved": "Times saved.",
  "hours.refunded": "To be refunded: {amount}",
+ "hours.takenOff": "Taken off your bill: {amount}",
  "arrival.hide": "Hide"
 }

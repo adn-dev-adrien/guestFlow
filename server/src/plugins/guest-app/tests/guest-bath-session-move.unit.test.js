@@ -150,11 +150,11 @@ test('rule 11 — a move to the evening owes the difference, back to the day low
   });
 });
 
-test('rule 13 — the channel is « Arrivées et séances », the key unchanged', async () => {
+test('rule 13 — the channel is « Heures d’arrivée, de départ et séances », the key unchanged', async () => {
   const labelOf = require('../index');
   assert.ok(labelOf);
   const source = require('node:fs').readFileSync(require.resolve('../index'), 'utf8');
-  assert.match(source, /key: PUSH_CHANNEL, label: 'Arrivées et séances'/);
+  assert.match(source, /key: PUSH_CHANNEL, label: 'Heures d’arrivée, de départ et séances'/);
 });
 
 test('rule 7 — a move before the arrival hour is not offered: the arrival sheet lists the targets at or after the new hour, on any day of the stay', async () => {

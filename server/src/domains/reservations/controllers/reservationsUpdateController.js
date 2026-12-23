@@ -991,7 +991,7 @@ function applyUpdate(req, res, pastUnlocked, {
     model.syncComplementAllocation(id, { autoAmount: quote.complementAmountAuto });
     syncLoweredObligations(id, quote, { confirmed: confirmedLowering, lineDiscounts: req.body.lineDiscounts });
     const paidLineRefusal = paidLines.finish({
-      overpaid: Boolean(overpaidRefusal), forced: Boolean(req.body.forceOverpayment) || guestLowering, lineDiscounts: req.body.lineDiscounts, allowRemoval: guestLowering,
+      overpaid: Boolean(overpaidRefusal), forced: Boolean(req.body.forceOverpayment), lineDiscounts: req.body.lineDiscounts, hoursOnly: guestLowering,
     });
     // Loop t6 B6-2 (rule 106 b) / loop t8 UI8-2 (rule 113) — the judgment's trop-perçu is split by poste and means as the ledger row's:
     // read after the write, from the stay as it now stands, so the refund dialog opens on « Prestations complémentaires » with its cash part.

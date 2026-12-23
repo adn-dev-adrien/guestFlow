@@ -417,7 +417,7 @@ function buildArrivalTimeController({
     if (!arrivalTime.cardShows({
       startDate: marks.startDate, endDate: marks.endDate, today, nowTime: parisTime(at), validated: marks.validated,
     })) return null;
-    const arrivalPart = arrivalTime.arrivalPartShows({ endDate: marks.endDate, today, validated: marks.validated });
+    const arrivalPart = arrivalTime.arrivalPartShows({ startDate: marks.startDate, endDate: marks.endDate, today, validated: marks.validated });
     return arrivalTime.cardView({
       answered: Boolean(arrivals().answerOf(stay.id, marks.startDate, marks.endDate)),
       time: marks.checkInTime || stay.defaultCheckIn || '15:00',
@@ -436,7 +436,8 @@ function buildArrivalTimeController({
   function refundNoticeOf({ startDate, refundable, fullNight = false }, lang) {
     const W = arrivalTime.wordsOf(lang);
     if (!refundable || fullNight) return W.nonRefundable;
-    return W.refundable(arrivalTime.longDate(addDaysIso(startDate, -arrivalTime.CARD_LEAD_DAYS), lang));
+    // The server refuses a refund from J-2 00:00: the last refundable day is J-3.
+    return W.refundable(arrivalTime.longDate(addDaysIso(startDate, -(arrivalTime.CARD_LEAD_DAYS + 1)), lang));
   }
 
   /** The hours offered, as the page renders them: what `GET /arrival-time` answers, and what a `CURRENT_CHANGED` refusal carries to redraw from. */
@@ -521,7 +522,7 @@ function buildArrivalTimeController({
     if (quoted.status !== 200) return coreRefusal(quoted, lang, stay);
     return {
       ...asked, ...askedOf(quoted), time, checkOutTime, dueTime: quoted.dueTime, changed: quoted.changed, bath, terms: termsOf(stay, asked.moves.length > 0),
-      eveningLoweredCents: quoted.eveningLoweredCents, eveningKeptCents: quoted.eveningKeptCents, hours: quoted.hours, refundable: quoted.refundable,
+      eveningLoweredCents: quoted.eveningLoweredCents, eveningKeptCents: quoted.eveningKeptCents, hours: quoted.hours, refundable: quoted.refundable, refundPaid: quoted.refundPaid,
     };
   }
 
@@ -558,7 +559,10 @@ function buildArrivalTimeController({
       total: out.total,
       totalLabel: labels.priceLabel(out.total, lang),
       lines,
-      ...(refundCents > 0 ? { refund: refundCents / 100, refundLabel: labels.priceLabel(refundCents / 100, lang) } : {}),
+      // Money paid comes back (« À rembourser »); lines still on the note simply go down (« Retiré de la note »).
+      ...(refundCents > 0 ? (out.refundPaid
+        ? { refund: refundCents / 100, refundLabel: labels.priceLabel(refundCents / 100, lang) }
+        : { takenOff: refundCents / 100, takenOffLabel: labels.priceLabel(refundCents / 100, lang) }) : {}),
       canCard: out.total > 0 && Boolean(paymentProviders.active()),
       canNote: out.total > 0,
       noteLabel: SHOP_LABELS[lang].payOnArrival,
@@ -636,15 +640,45 @@ function buildArrivalTimeController({
   const snapshotOf = (body, out, previous, bathOnly = false, previousOut = null) => [{
     kind: 'arrivalTime',
     title: LINE_TITLE,
-    time: body.time,
+    // Only the hours the guest changed: the other stays the fiche's own at payment (an operator change in between is never reverted).
+    time: !bathOnly && body.time && body.time !== previous ? body.time : null,
     previousTime: previous,
-    checkOutTime: out.checkOutTime || null,
+    checkOutTime: !bathOnly && out.checkOutTime && out.checkOutTime !== previousOut ? out.checkOutTime : null,
     previousCheckOutTime: previousOut,
     bathShifts: out.moves,
     requests: out.requests,
     total: out.total,
     ...(bathOnly ? { bathOnly: true } : {}),
   }];
+
+  /**
+   * Rule 15 — what is on the note is ONE order of the guest like a shop item, kept in the transaction of the save: its lines and amount follow the hours still owed there
+   * (the stay's stored lines), and it goes when nothing is. Card orders stay one per payment.
+   */
+  function syncNoteOrder({
+    stayId, sessionId, at, collectAt,
+  }) {
+    const held = change().noteHours(stayId);
+    const existing = orders().findNoteHours(stayId);
+    if (!held) {
+      if (existing) orders().removeNoteHours(existing.id);
+      return;
+    }
+    const total = held.cents / 100;
+    const lines = [{
+      kind: 'arrivalTime',
+      title: LINE_TITLE,
+      time: held.arrivalTime,
+      previousTime: held.defaultCheckIn,
+      checkOutTime: held.departureTime,
+      previousCheckOutTime: held.defaultCheckOut,
+      bathShifts: [],
+      requests: [],
+      total,
+    }];
+    if (existing) orders().setHoursLines(existing.id, { lines, total });
+    else orders().create({ reservationId: stayId, sessionId, payment: 'note', status: 'confirmed', lines, total, collectAt: collectAt || 'arrival', now: at });
+  }
 
   const sessionKey = (m) => `${Number(m.resourceId)}|${m.date}|${m.start}`;
 
@@ -666,7 +700,7 @@ function buildArrivalTimeController({
 
   const linkTitleOf = (body, out, bathOnly, lang) => (bathOnly
     ? `${bathShift.wordsOf(lang).linkTitle} — ${labels.lineLabel({ kind: 'arrivalTime', time: body.time, bathOnly: true, bathShifts: out.moves }, lang)}`
-    : `${LINE_TITLE} — ${labels.lineLabel({ kind: 'arrivalTime', time: body.time, previousTime: out.currentIn, checkOutTime: out.checkOutTime, previousCheckOutTime: out.currentOut }, lang)}`);
+    : `${LINE_TITLE} — ${labels.lineLabel({ kind: 'arrivalTime', time: body.time !== out.currentIn ? body.time : null, previousTime: out.currentIn, checkOutTime: out.checkOutTime !== out.currentOut ? out.checkOutTime : null, previousCheckOutTime: out.currentOut }, lang)}`);
 
   /** Rule 15 — « Payer maintenant »: nothing changes before the payment; the order row only lets the payment find its hour. */
   async function cardPayment(req, res, body, {
@@ -815,19 +849,14 @@ function buildArrivalTimeController({
       now: at,
       evening: eveningPort(stay),
       departureOpening: openingOf(req.guest, at),
-      within: () => {
+      within: (outcome) => {
         if (windowed) arrivals().record(stay.id, { startDate: marks.startDate, endDate: marks.endDate, time: asked.time, checkOutTime, now: at });
+        if (windowed) syncNoteOrder({ stayId: stay.id, sessionId: req.guest.session.id, at, collectAt: outcome.collectAt });
         out.moves.forEach((m) => arrivals().recordMove(stay.id, m));
         if (windowed && asked.time !== previous) notes = deliveries(stays().byId(stay.id), { time: asked.time, at, lang });
       },
     });
     if (result.status !== 200) return answerWith(res, coreRefusal(result, lang, stay));
-    // Rule 15 — what is put on the note is an order of the guest like a shop item (« Mes commandes »); the staff's lists still ignore it.
-    if (out.total > 0 && windowed) {
-      orders().create({
-        reservationId: stay.id, sessionId: req.guest.session.id, payment: 'note', status: 'confirmed', lines: snapshotOf(asked, out, previous, false, previousOut), total: out.total, collectAt: result.collectAt || 'arrival', now: at,
-      });
-    }
     if (previous !== asked.time || checkOutTime !== previousOut || out.moves.length || firstAnswer) {
       notify(stay, {
         ...pushFacts({ stay, previous, previousOut, asked, checkOutTime, out, hours: result.hours }),
@@ -1135,10 +1164,15 @@ function buildArrivalTimeController({
     const marks = arrivals().marks(order.reservationId);
     if (!stay || !marks) return { conflict: 'séjour introuvable, heure non enregistrée' };
     const bathShifts = Array.isArray(line.bathShifts) ? line.bathShifts : [];
+    // A bath moved alone keeps the fiche's hour as it is at payment, whatever it was at the quote; so does an end the guest did not change (null on the line).
+    const bathOnly = Boolean(line.bathOnly);
+    const windowed = !bathOnly;
+    const time = bathOnly || !line.time ? marks.checkInTime : line.time;
+    const checkOutTime = bathOnly || !line.checkOutTime ? marks.checkOutTime : line.checkOutTime;
     // Guest-bath-session-move rule 9 — the right to move is judged again at the payment: a session that has started since, or a target no longer offered, is a conflict.
     const guest = { stay, lodging: { propertyId: stay.propertyId, ...(lodgings().findEnabled(stay.propertyId) || {}) } };
     const regimeNow = bathShifts.map((m) => shiftsOf(guest, {
-      resourceId: m.resourceId, date: m.date, start: m.start, notBefore: line.bathOnly ? null : line.time,
+      resourceId: m.resourceId, date: m.date, start: m.start, notBefore: bathOnly ? null : time,
     }, at, 'fr'));
     const stillOffered = bathShifts.every((m, i) => {
       const found = regimeNow[i];
@@ -1146,11 +1180,6 @@ function buildArrivalTimeController({
         && (found.targets || []).some((t) => t.date === (m.toDate || m.date) && t.start === m.to);
     });
     if (!stillOffered) return { conflict: 'heure ou séance plus disponible, heure non enregistrée' };
-    // A bath moved alone is no answer to « À quelle heure pensez-vous arriver ? » and keeps the fiche's hour as it is at payment, whatever it was at the quote.
-    const bathOnly = Boolean(line.bathOnly);
-    const windowed = !bathOnly;
-    const time = bathOnly ? marks.checkInTime : line.time;
-    const checkOutTime = bathOnly || !line.checkOutTime ? marks.checkOutTime : line.checkOutTime;
     const firstAnswer = windowed && !arrivals().answerOf(order.reservationId, marks.startDate, marks.endDate);
     const before = marks.checkInTime;
     const beforeOut = marks.checkOutTime;
@@ -1173,6 +1202,7 @@ function buildArrivalTimeController({
         if (windowed) arrivals().record(order.reservationId, { startDate: marks.startDate, endDate: marks.endDate, time, checkOutTime, now: at });
         bathShifts.forEach((m) => arrivals().recordMove(order.reservationId, m));
         if (windowed && time !== before) deliveries(stay, { time, at });
+        if (windowed) syncNoteOrder({ stayId: order.reservationId, sessionId: order.sessionId, at, collectAt: 'arrival' });
         orders().setCollectAt(order.id, 'arrival');
         orders().markPaid(order.id, {
           now: at, paidAt: at.toISOString(), deliverAt: null, deliverMoved: false,

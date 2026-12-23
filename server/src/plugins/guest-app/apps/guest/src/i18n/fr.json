@@ -405,5 +405,6 @@
  "hours.save": "Enregistrer",
  "hours.saved": "Horaires enregistrés.",
  "hours.refunded": "À rembourser : {amount}",
+ "hours.takenOff": "Retiré de la note : {amount}",
  "arrival.hide": "Masquer"
 }

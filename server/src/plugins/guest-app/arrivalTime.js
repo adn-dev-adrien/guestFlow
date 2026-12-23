@@ -28,8 +28,13 @@ function cardShows({
   return !(dayReached(eve, today) && nowTime >= LATE_CLOSES_AT);
 }
 
-/** Rule 4 — the arrival part of the card and the page goes once the arrival SAS is done, and on the eve of the departure in any case. */
-const arrivalPartShows = ({ endDate, today, validated }) => !validated && !dayReached(addDays(endDate, -1), today);
+/**
+ * Rule 4 — the arrival part of the card and the page goes once the arrival SAS is done, and on the eve of the departure for a stay of 2 nights or more (on a one-night stay
+ * the eve is the arrival day: the arrival part stays until the SAS).
+ */
+const arrivalPartShows = ({
+  startDate, endDate, today, validated,
+}) => !validated && (addDays(startDate, 1) >= endDate || !dayReached(addDays(endDate, -1), today));
 
 /** Rule 16 — « until J-2 before the arrival » (00:00 Paris): the refund window, true while today is before it. */
 const refundableOn = ({ startDate, today }) => !dayReached(addDays(startDate, -CARD_LEAD_DAYS), today);

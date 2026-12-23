@@ -7,7 +7,7 @@
   "group": "stay",
   "surfaces": [
     "La notification push « Commandes clients »",
-    "La notification push « Arrivées et séances »",
+    "La notification push « Heures d’arrivée, de départ et séances »",
     "La notification push « Client arrivé » et le bouton « Signaler mon arrivée » de l’application (arrivée du séjour, « Ma séance »)",
     "La carte « Votre arrivée » de l’accueil et sa fenêtre de choix de l’heure",
     "La carte « Venir au domaine » de l’accueil",
@@ -247,7 +247,7 @@
     "1.13.0": [
       "Un bain placé avant le début de sa chauffe se déplace sur n’importe quel créneau libre du séjour, plus tôt, plus tard ou un autre jour ; pendant la chauffe, une heure plus tard au maximum le même jour ; une séance commencée ne bouge plus. « Changer une séance » et l’heure d’arrivée proposent les mêmes créneaux.",
       "Un déplacement vers une tranche plus chère se règle (carte ou note) ; vers une tranche moins chère, le supplément déjà réglé reste acquis, jamais remboursé, et celui qui n’est pas encaissé baisse sur la note. Revenir sur une tranche déjà payée ne coûte rien de plus.",
-      "Chaque séance déplacée prévient l’équipe : notification « Séance déplacée » avec le jour et l’heure d’avant et d’après, « Bain en chauffe » si le bain chauffait. Le canal s’appelle désormais « Arrivées et séances » (même réglage qu’avant).",
+      "Chaque séance déplacée prévient l’équipe : notification « Séance déplacée » avec le jour et l’heure d’avant et d’après, « Bain en chauffe » si le bain chauffait. Le canal s’appelle désormais « Heures d’arrivée, de départ et séances » (même réglage qu’avant).",
       "L’heure d’arrivée au plus tard d’un logement est 17 h par défaut.",
       "Demande le SDK 2.57.0 de GuestFlow."
     ],
@@ -264,7 +264,7 @@
     "1.10.0": [
       "L’appli s’ouvre toujours 3 h avant l’heure d’arrivée du logement : une heure plus tardive annoncée par le voyageur ne retarde plus l’ouverture.",
       "Le voyageur indique et change son heure d’arrivée dans l’appli à partir de deux jours avant : une carte sur l’accueil, les heures proposées selon les réglages du logement, le supplément d’une arrivée anticipée annoncé avant d’accepter, réglé par carte ou sur la note, jamais remboursé en cas d’arrivée plus tardive.",
-      "L’heure est celle de la fiche : planning, alertes, calendrier et historique la montrent aussitôt. Une notification « Heure d’arrivée » (canal « Arrivées et séances », actif par défaut) prévient l’équipe, avec le supplément et l’éventuel bain décalé.",
+      "L’heure est celle de la fiche : planning, alertes, calendrier et historique la montrent aussitôt. Une notification « Heure d’arrivée » (canal « Heures d’arrivée, de départ et séances », actif par défaut) prévient l’équipe, avec le supplément et l’éventuel bain décalé.",
       "Un bain placé avant l’arrivée peut être déplacé d’après le planning ; « Changer une séance » ouvre le même déplacement, supplément de soirée compris (voir 1.11.0).",
       "Une commande de type « heure d’arrivée » paie par carte comme une commande de la boutique : écrite à l’encaissement, ou à rembourser si l’heure n’est plus possible. La démo la joue sans rien écrire.",
       "Demande le SDK 2.55.0 de GuestFlow."

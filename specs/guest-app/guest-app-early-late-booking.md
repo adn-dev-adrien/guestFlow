@@ -44,8 +44,8 @@ booked is written on the fiche, blocks the other bookings, and shows in the app'
    - **payment awaited**: as today (« … en attente de paiement », « Reprendre le paiement »).
    EN: « Arrive earlier or leave later? », « What time do you expect to arrive? », « Arrival 1 pm · departure 12 pm », « Choose my times », « Change ».
 3. **Closable before J-2**: a cross hides it on that device until J-2 00:00 (local storage, nothing on the server); from J-2 no cross.
-4. **The arrival part goes** once the arrival SAS is done (`isArrivalValidated`), and on the eve of the departure in any case: card and page
-   then speak of the departure only.
+4. **The arrival part goes** once the arrival SAS is done (`isArrivalValidated`), and on the eve of the departure for a stay of **2 nights or more**: card
+   and page then speak of the departure only. On a one-night stay the eve of the departure is the arrival day, so the arrival part stays until the SAS.
 5. The demo plays it, writes nothing.
 
 ### 3.B The page « Vos horaires »
@@ -58,7 +58,14 @@ booked is written on the fiche, blocks the other bookings, and shows in the app'
    - the previous night **already booked**: as today, the previous departure + `cleaningHours` (`validateAvailability`);
    - the previous night **free**: the lodging's new « Arrivée anticipée au plus tôt » (`properties.earliestCheckIn`, 13:00 by default), plus
      the full-night threshold hour alone (`autoFullNightThreshold`, « + 290,00 € · nuit précédente ») which books the previous night: no
-     platform can sell a stay that would need the house between them.
+     platform can sell a stay that would need the house between them. **One rule for the list, the billing label, the blocking and the lock:** that hour is offered only
+     when it blocks the previous night (≤ `EARLY_CHECKIN_BLOCK_HOUR`, 10:00; `getNightBlocksFromTimes`), and the full-night lock (rule 16) holds exactly what blocks. A
+     threshold above 10:00 offers no full night. The departure side is symmetric: the list stops before an hour from which the engine bills the full next night when that
+     hour is under `LATE_CHECKOUT_BLOCK_HOUR` (17:00).
+   - The settings keep that true: `earliestCheckIn` is after 10:00 and not after the default arrival, `latestCheckOut` is not before the default departure and before 17:00
+     (`propertyValidation.js`, French refusals; the admin selects only offer valid values).
+   - Each hour's price is the engine's for that hour on the stay **as if its early / late line were not stored** (a stored line is a frozen snapshot), counted against what is
+     billed: an hour costing more than what is billed shows « + difference »; the booked hour (checked) « Déjà réservée »; a cheaper hour its own price; a free one « Incluse ».
    Changeable until the arrival (SAS), the J-2 limit lifted; a time already past on the arrival day is not listed.
 8. **Departure hours**: every 30 minutes from the **opening of the service hours on the departure day** (first range's `from`; none stored →
    `defaultCheckOut`) to the latest departure, the hours up to `defaultCheckOut` « Incluse ». The latest is the lodging's new « Départ tardif
@@ -86,9 +93,13 @@ booked is written on the fiche, blocks the other bookings, and shows in the app'
 15. **Like a shop purchase on the app's note**: a booked early arrival or late departure is an order of the guest like a shop item — listed in
     « Mes commandes » and on « Ma note » with its label (« Arrivée anticipée · 13 h », « Départ tardif · 12 h »), amount and state (« Payé »,
     « Sur la note »), paid by card or put on the note through the shop's own paths. The order is the existing `arrivalTime` order kind, now
-    created for the note as for the card, read by the guest's note and orders (no longer only the card path); the staff's orders list, the
+    on the note as on the card: **one hours order per stay on the note**, created or updated in the transaction of each save so that its lines and amount follow the hours still
+    booked there (the stay's stored lines sold by the shop and not settled by card), and removed when nothing is booked any more; card orders stay one per payment and carry
+    **only the hour the guest changed** (the other end is null and stays the fiche's own at payment, so an operator change during the 30-minute hold is never reverted); read by the guest's note and orders (no longer only the card path); the staff's orders list, the
     planning cards and the stock still ignore it (`ordersModel.NOT_ARRIVAL`). The fiche carries the option line itself (rule 18).
 16. **Cancelling or lowering** _(Adrien, 2026-12-23; replaces `guest-app-arrival-time.md` rule 16)_:
+    - the permission the guest's lowering gets (`arrivalTimeChange.refund`) covers the early / late lines only (`paidLineJudgment`, `hoursOnly`): a paid bath, evening or shop line
+      removed or lowered in the same save keeps the usual refusal;
     - **until J-2 before the arrival** (00:00 Paris): a later arrival or earlier departure lowers or removes the surcharge. On the note: the
       line is lowered. Paid (card or collected): the difference is credited to what the stay still owes, and what no bucket absorbs becomes a **refund obligation**
       on the fiche (the existing origin `lineLowered`), the operator refunds it by hand (GuestFlow calls no refund API, `reservation-refunds.md` rule 4);
@@ -96,7 +107,10 @@ booked is written on the fiche, blocks the other bookings, and shows in the app'
       refunded;
     - **a full night booked** (arrival at the threshold, previous night) **is never cancelled**: it blocks other bookings. The arrival picker
       then shows « Arrivée dès 10 h · nuit précédente réservée » alone; only the operator can undo it on the fiche.
-    Said before paying: « Annulable et remboursable jusqu'au 3 décembre ; ensuite, plus de remboursement. » (or, from J-2 or for a full night,
+    The sheet says whether money comes back, the server deciding: « À rembourser : 125 € » only when a lowered line was paid (card or collected), « Retiré de la note : 125 € » (EN
+    « Taken off your bill: €125 ») when the lowered lines are still on the note.
+    Said before paying: « Annulable et remboursable jusqu'au 2 décembre ; ensuite, plus de remboursement. » (5 December arrival: refunds stop from J-2 00:00, so the last
+    refundable day is J-3) (or, from J-2 or for a full night,
     « Non remboursable »).
 17. Offered by the operator stays offered; `COMPLEMENT_OVERRIDDEN` refuses a paid change with the contacts; `PRICE_CHANGED` asks again.
 
@@ -111,7 +125,7 @@ booked is written on the fiche, blocks the other bookings, and shows in the app'
     > **Sans test** — the judge is the shared `reservationsModel.validateAvailability` (night blocks of `occupancy.js`), covered by its own suites; the hours written by rule 18 are what it reads.
 20. The gate key and the app's window follow an earlier arrival / later departure. A bath session is never moved by the departure.
     > **Sans test** — the gate key and the app's window read `checkInTime` / `checkOutTime` of the fiche, which rule 18 writes; no code of its own.
-21. **Staff push**, channel « Heures d'arrivée » renamed « Heures d'arrivée et de départ » (key `guest-arrival-time` kept): one push per
+21. **Staff push**, channel « Arrivées et séances » renamed « Heures d'arrivée, de départ et séances » (key `guest-arrival-time` kept; it also carries the bath sessions a guest moves): one push per
     save, one line per hour changed: « sam. 5 déc. · arrivée 16 h → 13 h · Supplément 145,00 € · payé », « mar. 8 déc. · départ 10 h → 12 h
     · Supplément 82,86 € · sur la note ».
 22. The answer is recorded (`guest_arrival_times` gains the departure), so « chosen » survives an operator change.
@@ -138,14 +152,14 @@ booked is written on the fiche, blocks the other bookings, and shows in the app'
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | plugins/guest-app | `server/src/plugins/guest-app/arrivalTime.js` | T | Card states and words (rules 1-4), arrival and departure lists and bounds (7-9, 12), refundability (16), footnote, push lines (21) |
+| plugins/guest-app | `server/src/plugins/guest-app/index.js` | T | The push channel label (21) |
 | plugins/guest-app | `server/src/plugins/guest-app/serviceHours.js` | T | The departure day's opening (rule 8) |
 | plugins/guest-app | `server/src/plugins/guest-app/controllers/arrivalTimeController.js` | T | `read`/`quote`/`save` carry the departure; the note path creates the order too (rule 15); refund obligation (16) |
-| plugins/guest-app | `server/src/plugins/guest-app/models/arrivalTimesModel.js`, `server/src/plugins/guest-app/models/ordersModel.js` | T | The departure answer (22); the `arrivalTime` order read by the guest's note and orders (15) |
-| domains/reservations | `server/src/domains/reservations/utils/arrivalTimeChange.js`, `server/src/domains/reservations/models/arrivalTimeChangeModel.js`, `server/src/domains/reservations/controllers/reservationsUpdateController.js`, `server/src/domains/payments/utils/paidLineJudgment.js` | T | The core hours service books both hours through the fiche save (`checkOutTime`, `lateDepartureDueTime`); a guest lowering inside the refund window rides the existing `lineLowered` refund obligation (no new origin, no new port) |
+| plugins/guest-app | `server/src/plugins/guest-app/models/arrivalTimesModel.js`, `server/src/plugins/guest-app/models/ordersModel.js`, `server/src/plugins/guest-app/orderLabels.js` | T | The departure answer (22); the one hours order of the note (find / update / remove, 15); the order's hours worded when only one end changed |
+| domains/reservations | `server/src/domains/reservations/utils/arrivalTimeChange.js`, `server/src/domains/reservations/models/arrivalTimeChangeModel.js`, `server/src/domains/reservations/controllers/reservationsUpdateController.js`, `server/src/domains/reservations/utils/storedReservationQuote.js`, `server/src/domains/reservations/models/arrivalTimeChangeModel.js`, `server/src/domains/payments/utils/paidLineJudgment.js`, `server/src/domains/payments/models/paidLineJudgmentModel.js` | T | The core hours service books both hours through the fiche save (`checkOutTime`, `lateDepartureDueTime`), prices each hour without the stored line (`storedReservationQuote` accepts a function override), says what stays on the note (`noteHours`) and whether a lowering touches paid money (`refundPaid`); a guest lowering inside the refund window rides the existing `lineLowered` refund obligation (no new origin, no new port) |
 | domains/pricing | `server/src/domains/pricing/utils/pricing/steps/loadStay.js`, `server/src/domains/pricing/utils/pricing/steps/extras.js`, `server/src/domains/pricing/utils/pricing/timedOptions.js` | T | `late_check_out` billed on the later of the fiche's hour and `lateDepartureDueTime` |
-| domains/catalogue | properties model/controller, `server/src/schema.sql` | T | `properties.earliestCheckIn`, `properties.latestCheckOut` (rules 7-8), beside `latestCheckIn` |
-| plugins/domain-privatization | `server/src/plugins/domain-privatization/pricing.js` | T | Composed late departure judged and priced, if not already |
-| domains/emails | `server/src/domains/emails/utils/guestEmailSequenceTemplates.js`, `server/src/domains/emails/utils/stayContentContext.js`, `server/src/domains/reservations/utils/stayTextCatalogue.js`, `server/src/domains/emails/utils/pushChannels.js` | T | Rule 23; channel label (21) |
+| domains/catalogue | properties model/controller, `server/src/domains/catalogue/utils/propertyValidation.js`, `server/src/schema.sql` | T | `properties.earliestCheckIn`, `properties.latestCheckOut` (rules 7-8), beside `latestCheckIn`; their bounds |
+| domains/emails | `server/src/domains/emails/utils/guestEmailSequenceTemplates.js`, `server/src/domains/emails/utils/stayContentContext.js`, `server/src/domains/reservations/utils/stayTextCatalogue.js` | T | Rule 23 |
 | migrations | `server/src/migrations/guestEarlyLateBookingMigration.js`, `server/src/migrations/stayHoursConfirmationMigration.js`, `server/src/migrations/steps/sinceInstalledRelease.js`, `server/src/plugins/guest-app/migrations.js` | C | The two property columns and `reservations.lateDepartureDueTime`, the `guest_arrival_times` departure columns, the confirmation line |
 
 ### 4.2 Client side
@@ -155,8 +169,7 @@ booked is written on the fiche, blocks the other bookings, and shows in the app'
 | `server/src/plugins/guest-app/apps/guest/src/components/HourPicker.jsx` | C, generic | The unfolding hour picker (rule 6): field + list of `{ time, label, priceLabel, included }`, listbox semantics, keyboard |
 | `server/src/plugins/guest-app/apps/guest/src/components/ArrivalTimeCard.jsx` | T | Becomes « Vos horaires » (rules 1-4) |
 | `server/src/plugins/guest-app/apps/guest/src/components/ArrivalTimeSheet.jsx` | T | Hours step = two `HourPicker` + quote + footnote; bath and payment steps kept |
-| `server/src/plugins/guest-app/apps/guest/src/pages/NotePage.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/OrdersPages.jsx` | T | The hours order listed like a shop item (rule 15) |
-| `client/src/components/property/PropertyGeneralTab.jsx` | T | « Arrivée anticipée au plus tôt », « Départ tardif au plus tard » beside « Arrivée au plus tard » |
+| `client/src/components/property/PropertyGeneralTab.jsx` | T | « Arrivée anticipée au plus tôt », « Départ tardif au plus tard » beside « Arrivée au plus tard », offering valid hours only |
 
 ### 4.3 API (amends `specs/guest-app/guest-app-arrival-time.md` §4.3)
 
@@ -191,6 +204,10 @@ none under reduced motion. Day/night registers, FR/EN.
   `lineLowered` obligation, nothing from J-2, full night locked), `server/src/tests/confirmation-stay-hours-line.unit.test.js` (2),
   `server/src/tests/property-early-late-hours.unit.test.js` (3). The `guest-arrival-time-*` suites, the guest-app plugin suites, the payload snapshots, the VAT golden,
   the price-gate hashes and the boot/schema-fold tests were updated for the J-2 lift and the new columns.
+- Review fixes (new files): `server/src/tests/guest-stay-hours-booked-prices.unit.test.js` (1: prices survive booked hours), `server/src/tests/guest-stay-hours-full-night-threshold.unit.test.js` (3),
+  `server/src/tests/guest-stay-hours-lowering-notes.unit.test.js` (2: note vs paid lowering), `server/src/tests/guest-stay-hours-lowering-other-lines.unit.test.js` (2: the permission covers hours only),
+  `server/src/plugins/guest-app/tests/guest-stay-hours-review-fixes.unit.test.js` (4: J-3 notice, one note order, card order keeps one end, one-night stay), `server/src/tests/property-early-late-hours.unit.test.js` (+1: bounds),
+  client `ArrivalTimeSheet.lowering-notice.test.jsx` (2).
 - Client: `HourPicker.unfold-and-pick.test.jsx` (4), `ArrivalTimeSheet.pickers-and-quote.test.jsx` (8), `ArrivalTimeCard.states.test.jsx` (7, one added),
   `PropertyGeneralTab.early-late-hours.test.jsx` (2); the sheet's bath, surcharge, refusals suites follow the new shapes.
 - E2E: not written (the stay app has no E2E harness for a guest session yet); covered by the plugin route tests and the client tests above.

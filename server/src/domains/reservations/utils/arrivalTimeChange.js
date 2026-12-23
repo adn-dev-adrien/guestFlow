@@ -165,7 +165,8 @@ function arrivalListing(facts, { today, nowTime }) {
   if (facts.earlyOption && !locked) {
     const thresholdMin = minutesOf(facts.earlyThreshold);
     const floorMin = previous ? EARLIEST_FLOOR : Math.min(minutesOf(facts.earliestCheckIn), defaultMin);
-    if (!previous && thresholdMin < floorMin) candidates.push({ time: timeOf(thresholdMin), state: 'early', fullNight: true });
+    // One rule for list, label, blocking and lock: a full previous night is offered only at an hour that blocks it (`getNightBlocksFromTimes`).
+    if (!previous && thresholdMin < floorMin && thresholdMin <= EARLY_CHECKIN_BLOCK_HOUR * 60) candidates.push({ time: timeOf(thresholdMin), state: 'early', fullNight: true });
     for (let m = floorMin; m < defaultMin; m += STEP_MINUTES) candidates.push({ time: timeOf(m), state: 'early' });
   }
   if (!locked) for (let m = defaultMin; m <= minutesOf(facts.latestCheckIn); m += STEP_MINUTES) candidates.push({ time: timeOf(m), state: 'included' });
@@ -207,7 +208,11 @@ function departureListing(facts, { today, nowTime }, opening) {
   const locked = holdsNextNight(row);
   const defaultMin = minutesOf(facts.defaultCheckOut);
   const startMin = Math.min(opening && TIME_PATTERN.test(opening) ? minutesOf(opening) : defaultMin, defaultMin);
-  const endMin = facts.lateOption ? minutesOf(facts.latestCheckOut) : defaultMin;
+  // Symmetric: an hour from which the engine bills the full next night is offered only when it blocks that night (`LATE_CHECKOUT_BLOCK_HOUR`).
+  const fullNightFrom = facts.lateThreshold ? minutesOf(facts.lateThreshold) : Infinity;
+  const endMin = facts.lateOption
+    ? Math.max(defaultMin, Math.min(minutesOf(facts.latestCheckOut), fullNightFrom < LATE_CHECKOUT_BLOCK_HOUR * 60 ? fullNightFrom - STEP_MINUTES : Infinity))
+    : defaultMin;
   const candidates = [];
   if (!locked) for (let m = startMin; m <= endMin; m += STEP_MINUTES) candidates.push({ time: timeOf(m), state: m <= defaultMin ? 'included' : 'late' });
   const lateClosed = dayReached(addDaysToIsoDate(row.endDate, -1), today) && (dayReached(row.endDate, today) || nowTime >= LATE_CLOSES_AT);
@@ -284,6 +289,12 @@ function storedLine(reservationId, type) {
   return arrivalTimeChangeModel.findReservationOptionsByReservationIdAndAutoOptionType(database(), reservationId, type) || null;
 }
 const storedEarlyLine = (reservationId) => storedLine(reservationId, EARLY);
+
+// Is the money of an hour line the guest's already: paid by card, or collected where the line sits.
+function lineMoneyPaid(row, line) {
+  const key = extraSalesModel().keyOfLine(row.id, 'option', line.lineId);
+  return (Boolean(key) && Number(settledByKey(row.midStaySettledNotes)[key] || 0) > 0) || earlyLineCollected(row, line);
+}
 
 // Rule 16 — is the money of the early line collected where the line sits: the arrival complement, or the acompte / the solde it contributes to.
 function earlyLineCollected(row, line) {
@@ -591,6 +602,42 @@ function priced(id, {
   };
 }
 
+/**
+ * Rule 15 — the hours the guest put on the app's note and that are still owed there: the stored early / late lines sold by the shop and not settled by card.
+ * → `{ cents, arrivalTime, departureTime, defaultCheckIn, defaultCheckOut }` (an hour is null when its line is not on the note), or null when nothing is on the note.
+ */
+function noteHours(reservationId) {
+  const id = Number(reservationId);
+  const facts = factsOf(id);
+  if (!facts) return null;
+  const { row } = facts;
+  const onNote = (type) => {
+    const line = storedLine(id, type);
+    const key = line ? extraSalesModel().keyOfLine(id, 'option', line.lineId) : null;
+    return line && line.source === 'shop' && !Number(line.offered || 0) && Number(line.totalPrice || 0) > 0 && !(key && Number(settledByKey(row.midStaySettledNotes)[key] || 0) > 0) ? line : null;
+  };
+  const early = onNote(EARLY);
+  const late = onNote(LATE);
+  if (!early && !late) return null;
+  return {
+    cents: (early ? toCents(early.totalPrice) : 0) + (late ? toCents(late.totalPrice) : 0),
+    arrivalTime: early ? earlierTime(row.checkInTime, row.earlyArrivalDueTime || null) : null,
+    departureTime: late ? laterTime(row.checkOutTime, row.lateDepartureDueTime || null) : null,
+    defaultCheckIn: facts.defaultCheckIn,
+    defaultCheckOut: facts.defaultCheckOut,
+  };
+}
+
+// Rule 16 — does the lowering a quote asks take off money the guest already paid (then it comes back as a refund), or only lines still on the note.
+function loweringPaid(row, today, time, checkOutTime) {
+  if (!refundableAt(row, today)) return false;
+  const early = storedLine(row.id, EARLY);
+  const late = storedLine(row.id, LATE);
+  const lowersEarly = early && !Number(early.offered || 0) && time > earlierTime(row.checkInTime, row.earlyArrivalDueTime || null);
+  const lowersLate = late && !Number(late.offered || 0) && checkOutTime != null && checkOutTime < laterTime(row.checkOutTime, row.lateDepartureDueTime || null);
+  return Boolean((lowersEarly && lineMoneyPaid(row, early)) || (lowersLate && lineMoneyPaid(row, late)));
+}
+
 function quoteAt(reservationId, {
   time, checkOutTime, sessionMoves = [], sessionAdds = [], requests = [], now, evening = null, departureOpening = null,
 } = {}) {
@@ -613,6 +660,7 @@ function quoteAt(reservationId, {
           hours: result.hours,
           changed: time !== result.facts.row.checkInTime || (checkOutTime != null && checkOutTime !== result.facts.row.checkOutTime),
           refundable: refundableAt(result.facts.row, localNow(now).today),
+          refundPaid: loweringPaid(result.facts.row, localNow(now).today, time, checkOutTime),
           eveningLoweredCents: result.evening.loweredCents, eveningKeptCents: result.evening.keptCents,
         };
       }
@@ -792,5 +840,5 @@ const quote = (reservationId, options = {}) => stayClock().withNow(nowOf(options
 const apply = (reservationId, options = {}) => stayClock().withNow(nowOf(options), () => applyAt(reservationId, { ...options, now: nowOf(options) }));
 
 module.exports = {
-  times, quote, apply, stayName, composedStayName, stayWidePrices, defaultCheckInOf, eveningState, eveningStep,
+  times, quote, apply, noteHours, stayName, composedStayName, stayWidePrices, defaultCheckInOf, eveningState, eveningStep,
 };

@@ -131,6 +131,20 @@ function validatePropertyInput(body = {}, existing = null) {
     errors.latestCheckIn = 'Pas avant l\'heure d\'arrivée.';
   }
 
+  // specs/guest-app/guest-app-early-late-booking.md rules 7-8 — the app never sells a full night under the « arrivée anticipée » / « départ tardif » label: an early arrival is after
+  // the hour that takes the previous night (10:00) and not after the default arrival; a late departure is not before the default departure and before the hour that takes the
+  // next night (17:00). Those two hours mirror `EARLY_CHECKIN_BLOCK_HOUR` and `LATE_CHECKOUT_BLOCK_HOUR` of the reservations domain (above this one, so not imported).
+  const touched = (key) => has(body, key) && !(existing && body[key] === existing[key]);
+  const earliest = pick('earliestCheckIn');
+  if (touched('earliestCheckIn') && !isBlank(earliest) && isClockTime(earliest) && isClockTime(from) && (earliest <= '10:00' || earliest > from)) {
+    errors.earliestCheckIn = earliest <= '10:00' ? 'Après 10:00 : avant, c’est la nuit précédente.' : 'Pas après l’heure d’arrivée.';
+  }
+  const latestOut = pick('latestCheckOut');
+  const departure = pick('defaultCheckOut') || '10:00';
+  if (touched('latestCheckOut') && !isBlank(latestOut) && isClockTime(latestOut) && isClockTime(departure) && (latestOut < departure || latestOut >= '17:00')) {
+    errors.latestCheckOut = latestOut < departure ? 'Pas avant l’heure de départ.' : 'Avant 17:00 : après, c’est la nuit suivante.';
+  }
+
   if (has(body, 'name') && !String(body.name || '').trim()) errors.name = 'Le nom est obligatoire.';
 
   const maxGuests = asNumber(pick('maxGuests'));

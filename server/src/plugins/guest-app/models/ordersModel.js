@@ -165,6 +165,21 @@ function createOrdersModel(db) {
       return findById(id);
     },
 
+    /** Early-late-booking rule 15 — the one hours order of a stay on the note (the card ones are one per payment), or null. */
+    findNoteHours(reservationId) {
+      return toOrder(db.prepare(`SELECT * FROM guest_orders WHERE reservationId = ? AND payment = 'note' AND status = 'confirmed' AND linesJson LIKE '%"kind":"${ARRIVAL_KIND}"%' ORDER BY id DESC LIMIT 1`).get(Number(reservationId)));
+    },
+
+    /** Its lines and amount follow the hours still on the note. */
+    setHoursLines(id, { lines, total }) {
+      db.prepare('UPDATE guest_orders SET linesJson = ?, total = ? WHERE id = ?').run(JSON.stringify(lines), Number(total), Number(id));
+    },
+
+    /** Nothing is booked on the note any more: the hours order goes (it never was a purchase of the shop). */
+    removeNoteHours(id) {
+      db.prepare("DELETE FROM guest_orders WHERE id = ? AND payment = 'note' AND status = 'confirmed'").run(Number(id));
+    },
+
     /** §4.3 — the order a session already created under this `Idempotency-Key`, or null. */
     findByClientKey(sessionId, clientKey) {
       if (sessionId == null || !clientKey) return null;

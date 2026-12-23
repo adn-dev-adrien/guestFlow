@@ -275,14 +275,17 @@ function begin(db, reservationId) {
   const before = {
     unabsorbed: unabsorbedCents(row), owed: openLoweredCents(db, id), unclaimed: unclaimedCents(notes, facts), refunded: refundedClaimedCents(db, row),
   };
-  const owedBack = before.owed > 0 ? noteExcessByKey(db, id) : {};
-  const excessBefore = before.owed > 0 ? noteExcessCents(db, id) : 0;
+  // The guest's hours (`early_check_in`, `late_check_out`): the only lines a guest lowering may remove or force (guest-app-early-late-booking rule 16).
+  const hoursKeys = new Set(paidLines.filter((line) => line.table === 'option' && ['early_check_in', 'late_check_out'].includes(paidLineJudgmentModel.findAutoOptionTypeByLineId(db, id, line.lineId))).map((line) => line.key));
+  const excessBefore = noteExcessByKey(db, id);
+  const owedBack = before.owed > 0 ? excessBefore : {};
+  const excessCentsBefore = before.owed > 0 ? noteExcessCents(db, id) : 0;
   // Loop t9 A9-1 — a SAS write that SPENDS note money owed back (a sale the rule-104 credit pays) leaves the obligation above what was received
   // beyond the total: it shrinks by what the write consumed, as `syncLoweredObligations` trims it on the fiche's save. Never below what a way
   // back of the same write (rule 109) already closed.
   const trimConsumed = () => {
     if (before.owed <= 0) return;
-    const consumed = excessBefore - noteExcessCents(db, id);
+    const consumed = excessCentsBefore - noteExcessCents(db, id);
     if (consumed <= 0) return;
     const owedNow = openLoweredCents(db, id);
     const target = Math.max(0, Math.min(owedNow, before.owed - consumed));
@@ -290,11 +293,14 @@ function begin(db, reservationId) {
   };
   return {
     finish({
-      overpaid = false, forced = false, lineDiscounts = null, holdOwed = false, trimSpent = false, allowRemoval = false,
+      overpaid = false, forced: forcedAsked = false, lineDiscounts = null, holdOwed = false, trimSpent = false, hoursOnly = false,
     } = {}) {
-      const removed = paidLines.find(({ table, lineId }) => !paidLineJudgmentModel.findPh0ByLineIdAndReservationId(db, TABLES[table], lineId, id));
-      // `allowRemoval`: the guest cancelling a paid early arrival or late departure before J-2 (guest-app-early-late-booking rule 16): its money is owed back below.
-      if (removed && !allowRemoval) return { status: 409, body: { error: PAID_LINE_REMOVED, code: 'LINE_PAID' } };
+      const removed = paidLines.filter(({ table, lineId }) => !paidLineJudgmentModel.findPh0ByLineIdAndReservationId(db, TABLES[table], lineId, id));
+      // `hoursOnly`: the guest lowering a paid early arrival or late departure before J-2 (guest-app-early-late-booking rule 16): only those lines may go, and only their money is
+      // owed back unasked; any other paid line removed or lowered in the same save keeps the usual refusal.
+      if (removed.some((line) => !(hoursOnly && hoursKeys.has(line.key)))) return { status: 409, body: { error: PAID_LINE_REMOVED, code: 'LINE_PAID' } };
+      const othersLowered = hoursOnly && Object.entries(noteExcessByKey(db, id)).some(([key, cents]) => !hoursKeys.has(key) && cents > (excessBefore[key] || 0));
+      const forced = forcedAsked || (hoursOnly && !othersLowered);
       const after = paidLineJudgmentModel.findStayRowById(db, id);
       const unclaimedAfter = unclaimedCents(claimsByKeyCents(after), factsWith(db, id, lineDiscounts));
       // Rule 108 — a note claiming again what a refund gave back: the line is sold anew, never put back.

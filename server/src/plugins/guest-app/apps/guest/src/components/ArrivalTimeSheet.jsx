@@ -244,6 +244,7 @@ function ArrivalFlow({ onClose, onDone }) {
               </div>
             ) : null}
             {live && live.refundLabel ? <p className="hint" role="status">{t('hours.refunded', { amount: live.refundLabel })}</p> : null}
+            {live && live.takenOffLabel ? <p className="hint" role="status">{t('hours.takenOff', { amount: live.takenOffLabel })}</p> : null}
             <p className="hfoot">{data.footnote}</p>
           </>
         ) : null}
