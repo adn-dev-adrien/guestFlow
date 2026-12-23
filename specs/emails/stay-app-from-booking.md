@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented |
+| **Status** | Approved |
 | **Branch** | `feature/stay-app-from-booking` |
 | **Created** | 2026-12-23 |
 | **Author** | Adrien |
@@ -50,8 +50,29 @@ to prepare the stay (orders, bath, options, baby cot) and discover the estate.
    from J-7.
 3. **Nothing else moves with it.** The gate key still enters Sowel's list 7 days ahead (`gate-access` `LEAD_DAYS`) and
    opens on the stay window; « Venir au domaine » and the arrival-time card keep their J-2; the baby cot offer, the
-   bath and the orders follow the session's mode, so they open from the booking by themselves.
+   bath and the orders follow the session's mode, so they open from the booking by themselves. Only the stock of the
+   app's orders changes, rules 3bis-3quinquies (review of 2026-12-23: an order taken months ahead would hold the
+   last units of an article for months).
    > **Sans test** — a negative rule: nothing else moves; the gate, J-2 cards and baby cot stay pinned by their own suites, unchanged.
+
+### 3.A' Pre-orders: an order taken before J-7 does not touch the stock until J-7 (Adrien, 2026-12-23)
+
+3bis. **Pre-order.** An app order on a stock-followed article (`guest-app.md` rule 37bis) confirmed or paid **before
+   J-7 00:00** (`startDate` − 7 days, Europe/Paris) is a **pre-order**: it neither counts (rule 37ter, card order counted
+   at payment) nor holds (rule 74, arrival order holding until the arrival day) any unit. Its payment, price, lines and
+   everything else are those of any order.
+3ter. **The app does not refuse a pre-order on the stock.** Before J-7 the count and the units held are not judged:
+   no « Plus que N », no « Épuisé », no 409 `OUT_OF_STOCK` for a stock-followed article. An article the operator
+   switched « En rupture » still refuses (`guest-app.md` rule 37quater: an explicit choice, not a count).
+3quater. **At J-7 the pre-order takes its stock.** From J-7 00:00 — the plugin's stock sweep, idempotent, within
+   minutes, and at once for a stay moved inside J-7 — a pre-order becomes an ordinary order for the stock: a paid one
+   counts (37ter), an arrival one holds until the arrival day (74). Nothing is counted twice; a pre-order of a stay
+   cancelled before J-7 never touched the stock.
+3quinquies. **Short at J-7 → the staff is told, the order stands.** When the units it takes exceed what is left
+   (stock minus the units held), the pre-order still takes them (the stock may go below 0, as for staff and website
+   sales, 37ter) and the channel « Commandes clients » receives once per order « Précommande sans stock : Cidre ×2 —
+   séjour 22301, arrivée le 8 juil. » so the operator restocks or arranges with the guest. Low-stock and sold-out
+   pushes (37quater) follow as usual.
 
 ### 3.B A confirmation for every channel
 
@@ -61,10 +82,15 @@ to prepare the stay (orders, bath, options, baby cot) and discover the estate.
    no platform name is tested (`guest-email-sequence.md` rule 35). A Booking guest receives it at Booking's relay
    address, like the J-7.
 5. **When.** Unchanged: due on `date(createdAt)` and sent by the 08:00 pass (2 days of catch-up), or immediately on an
-   online payment (direct stays). A platform stay whose e-mail address arrives within those 2 days (intake of the
-   platform's mail) is caught by the pass; one whose address arrives later gets no confirmation (no retroactive send,
-   rule 5 below), the J-7 then carries the link.
-6. **No retroactive send.** Stays booked before this release on a non-direct channel do not receive a confirmation.
+   online payment — **direct stays only** (the immediate path keeps its channel guard: a payment link on a platform
+   stay never sends a late confirmation). A platform stay whose e-mail address arrives within those 2 days (intake of
+   the platform's mail) is caught by the pass; one whose address arrives later gets no confirmation (no retroactive
+   send, rule 6), the J-7 then carries the link.
+5bis. **No confirmation for a stay entered after its arrival.** A reservation whose `startDate` is before
+   `date(createdAt)` (a stay entered a posteriori, `admin-unlock-past-reservations`) receives no confirmation, whatever
+   its channel (new refusal reason « Séjour saisi après l'arrivée »).
+6. **No retroactive send.** Stays booked before this release on a non-direct channel do not receive a confirmation,
+   except those created in the 2 days before the install, which the pass's catch-up sends at its first run.
    The release report lists them (fiche, number, lodging, dates) for the operator to decide by hand (« Créer un
    email »).
 7. **The amount is a direct stay's only.** A new core flag `isDirectStay` (true when `isDirectChannel(platform)`) is
@@ -222,3 +248,5 @@ amount; the « mail » line is adapted when pasted (« Répondez simplement à c
 - Q: Who receives the confirmation? — A (Adrien, 2026-12-23): every channel except Airbnb (no address).
 - Q: Stays already booked on platforms? — A (Adrien, 2026-12-23): listed for him, he decides.
 - Q: Airbnb messages? — A (Adrien, 2026-12-23): pasted by Claude after the release, Adrien logs in Playwright.
+- Q: An app order taken months ahead holds the last units of a stock article for months (review 2026-12-23). — A
+  (Adrien, 2026-12-23): pre-order without stock until J-7, staff told if short then (rules 3bis-3quinquies).
