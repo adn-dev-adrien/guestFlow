@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/airbnb-scheduled-messages` → `master` |
 | **Plugin id** | `airbnb-intake` and `guest-app` (extended) |
 | **Created** | 2026-12-22 |
@@ -62,17 +62,18 @@ plugin inactive or removed), `/a/<code>` answers « Ce code n'est pas reconnu. �
 
 1. **`https://<guest host>/a/<code>`** — `<code>` is the Airbnb confirmation code, `[A-Z0-9]{10}`, put there by the
    « Code de confirmation » shortcode. GuestFlow finds the non-cancelled Airbnb reservation whose booking number is
-   that code and answers a redirect to that stay's own link (`/s/<stayToken>`, created if needed — the exact link
-   `{{stayAppUrl}}` gives the J-7 e-mail), so everything after is the guest app as it is: pre-arrival from J-7,
+   that code; the guest app's page `/a/<code>` swaps the code for that stay's own link token (`POST /public/v1/guest/stay-code`, the
+   link created if needed — the exact link `{{stayAppUrl}}` gives the J-7 e-mail) and opens `/s/<stayToken>`, so everything after is the guest app as it is: pre-arrival from J-7,
    stay inside the window, visitor mode before J-7 and after the stay, sessions, regeneration. [D1]
 2. **Guarding the code.** One answer for an unknown, malformed, cancelled or non-Airbnb code: the guest app's
    « Ce code n'est pas reconnu. » page (no oracle, guest-app rule 1). 10 attempts / 15 min per IP, counted before
-   the lookup; constant-time comparison is not needed (an index lookup on a unique number) but the timing of a miss
+   the lookup; a code is taken as written (`[A-Z0-9]{10}`, no case folding); constant-time comparison is not needed (an index lookup on a unique number) but the timing of a miss
    and a hit is kept alike by always running the lookup. The code is never logged in clear (its SHA-256 prefix only).
 3. **A code GuestFlow has not read yet.** « 5 minutes après la réservation » comes before the mail pass
    (every 3 h, `airbnb-mail-intake` rule 2). A well-formed unknown code therefore runs one mail pass first
    (the existing single-flight pass, at most once per 5 minutes whatever the codes), then looks again. Still
-   unknown → the page « Votre séjour se prépare. Le lien s'ouvrira dans quelques minutes. » with « Réessayer ». [D5]
+   unknown → the answer `STAY_PENDING` and the page « Votre séjour se prépare. Le lien s'ouvrira dans quelques minutes. » with « Réessayer ». [D5]
+   A malformed code, or no resolver, is « Ce code n'est pas reconnu. » (rule 2).
 4. Regenerating the stay link on the fiche (guest-app rule 1) changes nothing for `/a/<code>`: it always redirects to
    the current link.
 
@@ -92,11 +93,12 @@ plugin inactive or removed), `/a/<code>` answers « Ce code n'est pas reconnu. �
      `{{reservationNumber}}` → `[Code de confirmation]`;
    - `{{stayAppUrl}}` → `https://<guest host>/a/[Code de confirmation]`, and `hasStayApp` is true when the property
      is enabled in the guest app;
-   - the subject line becomes the first line of the text.
+   - the subject line becomes the first line of the text (left off when it is built on a name with no shortcode, like J-2's weekday).
 7. **Stay-specific parts are left out** [D3]: a variable or condition with no Airbnb shortcode (amounts, deposit,
    caution, booked options, complement, beds, kids, baby, pool overlap, last minute…) renders empty / false. The
    card lists what was left out (« Retiré : paragraphe enfants, montant de la caution… ») so the operator knows the
-   app or the conversation has to carry it.
+   app or the conversation has to carry it. A bullet whose value was left out (« - Montant du séjour : ») is dropped. The names that keep
+   their value are those of `PROPERTY_LEVEL` in `server/src/domains/emails/utils/platformMessageRender.js`.
 8. **Sentences meant for an e-mail** are flagged, not rewritten: a line containing « mail » / « e-mail » is
    underlined with « À adapter : on répond dans la conversation Airbnb ».
 9. The card says how to paste: insert each `[…]` marker through « Ajoutez des informations » in Airbnb (a typed
@@ -124,51 +126,49 @@ plugin inactive or removed), `/a/<code>` answers « Ce code n'est pas reconnu. �
   - `ctx.stayCodeResolver({ resolve(code), refresh() })`, handed out as `ctx.core.stayCodeResolver()`:
     `resolve(code)` → the reservation id of the non-cancelled stay that code names, else null; `refresh()` → a promise
     of one mail pass (the declaring plugin applies its own once-per-5-minutes bound). Declared by `airbnb-intake`.
-  - `ctx.stayCodeLink({ urlFor(propertyId, code) })`, handed out as `ctx.core.stayCodeLink()`: the guest's link for
+  - `ctx.stayCodeLink({ urlFor(propertyId, code), hostSet?() })`, handed out as `ctx.core.stayCodeLink()`: the guest's link for
     `code` (`https://<guest host>/a/<code>`), or `''` when the guest host is not set or the property is not in the
-    guest app. Declared by `guest-app`; `airbnb-intake` calls it with the marker `[Code de confirmation]`.
-
+    guest app; the optional `hostSet()` tells those two apart (the cards say « Adresse de l'appli non renseignée »). Declared by `guest-app`;
+    `airbnb-intake` calls it with the marker `[Code de confirmation]`.
+- `server/src/plugins/sdk/mailIntake.js` — `mount` takes `extraTables`, the tables the plugin owns beside its intakes (the erasure drops them).
 - `server/src/domains/emails/utils/platformMessageRender.js` *(new)* — renders a template for a property in a
   « platform listing » context: property variables filled, a given map of variables → markers, every other
   stay variable empty / false; returns `{ text, leftOut[] }`. Pure, unit-tested.
-- `server/src/domains/emails/` controller/model wiring — exposes it to plugins as
-  `ctx.core.emails.renderForListing({ stableKey, propertyId, markers, extraTokens })` through the SDK (SDK minor).
-- The plugin e-mail context (`server/src/plugins/sdk/eventBus.js` `emailContext`) — read by the plugin to get a
-  stay's `stayAppUrl` (rule 1); exposed to plugins as `ctx.core.emails.stayContext(reservationId)` if not already.
+- `server/src/domains/emails/utils/platformListingMail.js` *(new)* — builds the property's context with the e-mail context builder on a stay with no guest and no price,
+  and exposes the render to plugins as `ctx.core.emails.renderForListing({ stableKey, propertyId, markers, extraTokens, extraFlags })` (SDK minor).
 
 ### 4.2 Server — plugin `server/src/plugins/airbnb-intake/`
 
-- `stayCodeResolver.js` *(new)* — the provider of §4.1: lookup by booking number among non-cancelled Airbnb
+- `server/src/plugins/airbnb-intake/stayCodeResolver.js` *(new)* — the provider of §4.1: lookup by booking number among non-cancelled Airbnb
   reservations (`[A-Z0-9]{10}` only, else null), and `refresh()` = the existing single-flight mail pass, at most once
   per 5 minutes (rule 3).
-- `scheduledMessages.js` *(new)* — the cards' content per property and message: schedule label, rendered text,
-  left-out list, flagged lines, staleness (rules 5–10).
-- `index.js` — declares the resolver and mounts `GET /api/airbnb-intake/scheduled-messages`,
-  `POST /api/airbnb-intake/scheduled-messages/:propertyId/:message/copied`.
-- `intakesModel.js` (or a sibling plugin table) — `airbnb_message_copies (propertyId, message, textHash, copiedAt)`.
+- `server/src/plugins/airbnb-intake/scheduledMessages.js` *(new)* — the cards' content per property and message: schedule label, rendered text,
+  left-out list, flagged lines, staleness (rules 5–10), the `airbnb_message_copies` table and its migration.
+- `server/src/plugins/airbnb-intake/index.js` — declares the resolver and mounts `GET /api/airbnb-intake/scheduled-messages`,
+  `POST /api/airbnb-intake/scheduled-messages/:propertyId/:message/copied` (the server hashes the text as it is; the client sends nothing).
 
 ### 4.2bis Server — plugin `server/src/plugins/guest-app/`
 
-- a controller + route for `/a/:code` (rules 1–4, next to the stay link's): rate limit (10 / 15 min per IP, counted
-  before the lookup), `ctx.core.stayCodeResolver()` → `resolve`, on a well-formed miss `refresh()` then `resolve`
-  again, found → the stay's current `/s/<stayToken>` (`stayLinks().ensure`), else the pages of rules 2–3; the code
-  logged as its SHA-256 prefix only.
-- `index.js` — declares `ctx.stayCodeLink` (§4.1) from `guestHost()` and the property's guest-app state.
+- `server/src/plugins/guest-app/controllers/stayCodeController.js` *(new)* + the route `POST /public/v1/guest/stay-code` in `server/src/plugins/guest-app/routes/public.js` (rules 1–4):
+  rate limit `stayCode` of `server/src/plugins/guest-app/rateLimiters.js` (10 / 15 min per IP, counted before the lookup),
+  `ctx.core.stayCodeResolver()` → `resolve`, on a well-formed miss `refresh()` then `resolve` again, found → the stay's current link token
+  (`tokenOf` of `server/src/plugins/guest-app/controllers/stayLinksController.js`), else the answers of rules 2–3 (`server/src/plugins/guest-app/refusals.js`); the code logged as its SHA-256 prefix only.
+- `server/src/plugins/guest-app/index.js` — declares `ctx.stayCodeLink` (§4.1) from `guestHost()` and the property's guest-app state.
 
 ### 4.3 Client
 
 - `client/src/plugins/airbnb-intake/ScheduledMessagesSection.jsx` *(new)* — the « Messages Airbnb » section:
-  property switcher, four cards, markers highlighted, « Copier », stale chip. Reuses `StatusCard` and the copy
-  button pattern of the stay-link card.
+  property tabs, four cards, markers highlighted, « Copier », stale chip. Reuses `StatusCard` (now exported by `client/src/plugins/sdk/index.js`) and the copy
+  button pattern of the stay-link card. `client/src/services/pluginsApi.js` carries its two calls.
 - `client/src/plugins/airbnb-intake/SettingsSection.jsx` — hosts it.
-- `server/src/plugins/guest-app/apps/guest/` — the route `/a/:code` in `App.jsx` (bare, like `/s/`), and the
-  « Votre séjour se prépare » page of rule 3 with « Réessayer » (reuses the « code non reconnu » screen layout).
+- `server/src/plugins/guest-app/apps/guest/src/App.jsx` — the route `/a/:code` (bare, like `/s/`); `server/src/plugins/guest-app/apps/guest/src/pages/EntryPage.jsx` swaps the code for the
+  stay's link; `server/src/plugins/guest-app/apps/guest/src/pages/GateScreens.jsx` holds the « Votre séjour se prépare » page of rule 3 with « Réessayer » (beside the « code non reconnu » screen).
 
 ### 4.4 API
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| `GET` | `/a/:code` (guest host, `guest-app`) | public, rate-limited | redirect to the stay link, or the guest pages of rules 2–3 |
+| `POST` | `/public/v1/guest/stay-code` (`guest-app`) | public, rate-limited | `{ code }` → `{ stayToken }`, or 404 `CODE_NOT_FOUND` / `STAY_PENDING` (the guest page `/a/:code` calls it) |
 | `GET` | `/api/airbnb-intake/scheduled-messages` | admin | the cards (rules 5–10) |
 | `POST` | `/api/airbnb-intake/scheduled-messages/:propertyId/:message/copied` | admin | store the copied text's hash |
 
@@ -190,18 +190,19 @@ dans quelques minutes. » [Réessayer].
 
 ## 7. Test plan
 
-- `server/src/tests/platform-message-render.unit.test.js` — markers, left-out list, property variables, subject as
-  first line, `hasStayApp` both ways.
-- `server/src/plugins/airbnb-intake/tests/stay-code-resolver.unit.test.js` — found, cancelled, non-Airbnb,
+- `server/src/tests/platform-message-render.unit.test.js` (5) — markers, left-out list, property variables, subject as
+  first line (and left off when it has a hole), `hasStayApp` both ways, the real context of a seeded property.
+- `server/src/plugins/airbnb-intake/tests/stay-code-resolver.unit.test.js` (5) — found, cancelled, non-Airbnb,
   malformed; `refresh()` runs the pass at most once per 5 minutes.
-- `server/src/plugins/guest-app/tests/stay-code-route.unit.test.js` — found → redirect to the current link
-  (regenerated link followed); unknown / malformed → same page; miss → one `refresh()` then found; still unknown →
-  « se prépare »; no resolver declared → « non reconnu »; rate limit.
-- `server/src/plugins/sdk/tests/` (or the SDK's own suite) — both providers: one per instance, missing member throws,
+- `server/src/plugins/guest-app/tests/stay-code-route.unit.test.js` (10) — found → the stay's link token (regenerated link followed); unknown / malformed → same
+  answer; miss → one `refresh()` then found; still unknown → `STAY_PENDING` (both languages); no resolver → « non reconnu »; rate limit.
+  `server/src/plugins/guest-app/tests/stay-code-link.unit.test.js` (2) — the declared link, host unset, property out of the app.
+- `server/src/tests/stay-code-providers-sdk.unit.test.js` (2) — both providers: one per instance, missing member throws,
   not handed out while the plugin is off.
-- `server/src/plugins/airbnb-intake/tests/scheduled-messages.unit.test.js` — four cards, schedule labels, flagged
-  e-mail lines, staleness after a template edit.
-- Client: `ScheduledMessagesSection` (copy stores the hash, stale chip, no guest host).
+- `server/src/plugins/airbnb-intake/tests/scheduled-messages.unit.test.js` (9) — four cards, schedule labels, flagged
+  e-mail lines, staleness after a template edit, no guest host, no link.
+- Client: `client/src/plugins/airbnb-intake/__tests__/ScheduledMessagesSection.test.jsx` (8) (copy stores the hash, stale chip, no guest host, tabs);
+  guest app `server/src/plugins/guest-app/apps/guest/src/__tests__/EntryPage.stay-code.test.jsx` (4).
 - Manual: paste the J-7 into Airbnb on one listing, schedule it, check on a real booking that the message leaves
   and that its link opens the stay app on a phone.
 
@@ -217,6 +218,7 @@ dans quelques minutes. » [Réessayer].
 None open.
 
 **Resolved (2026-12-23, decision page):**
+- Reading of the implementation: `/a/:code` is a page of the guest app that calls `POST /public/v1/guest/stay-code` and opens the returned `/s/<token>` (the device keeps the link as for any stay link), instead of a server redirect.
 - D1 — the confirmation code alone opens the stay (no last name).
 - D2 — four messages: confirmation, J-7, J-2, J+1.
 - D3 — stay-specific paragraphs left out; the card lists them.
