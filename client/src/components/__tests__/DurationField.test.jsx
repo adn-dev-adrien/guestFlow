@@ -72,3 +72,9 @@ test('a reason from the caller shows in red, and a value changed from outside re
   expect(screen.getByLabelText('Allumage, heures')).toHaveValue('1');
   expect(screen.getByLabelText('Allumage, minutes')).toHaveValue('30');
 });
+
+test('a stored value already out of bounds is reported at once, so the form blocks the save', () => {
+  const { onChange } = setup({ value: 2000 });
+  expect(onChange).toHaveBeenCalledWith(null, '24 h au plus');
+  expect(screen.getByText('24 h au plus')).toBeInTheDocument();
+});

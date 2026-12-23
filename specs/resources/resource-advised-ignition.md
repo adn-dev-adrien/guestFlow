@@ -79,7 +79,8 @@ within bounds.
 **Edge cases:**
 - Lead empty → today's behaviour exactly (rule 1).
 - Lead = heat-up → same as empty.
-- Production values (300 / 90) are within bounds: nothing to migrate.
+- Production values (300 / 90) are within bounds: nothing to migrate. A value stored out of bounds before this change shows its reason at once and blocks the save until corrected.
+- A heat-up raised above the stored lead without sending the lead → refused « Au moins la montée en chauffe » (rule 4).
 - A session booked between the minimum and the advised moment (13:00 for 18:00, lead 8 h, heat-up 5 h) → bookable,
   « Allumer Bain nordique à 10:00 » leaves at the next pass (rule 6).
 
@@ -158,7 +159,7 @@ Options › a resource › hourly settings, thermal block:
 - Model: read/write round trip of `ignitionLeadMinutes`, null preserved.
 
 ### Client tests
-- `client/src/components/__tests__/DurationField.test.jsx` (9 tests): 300 shows 5 h / 0 min; typing 25 h, 75 min, 24 h 10,
+- `client/src/components/__tests__/DurationField.test.jsx` (10 tests): 300 shows 5 h / 0 min; a stored value already out of bounds is reported at once (save blocked); typing 25 h, 75 min, 24 h 10,
   a letter → error text; empty lead → null.
 - `client/src/plugins/hourly-resources/__tests__/HourlyResourceFields.advised-ignition.test.jsx` (5 tests): lead below the
   heat-up → error; payload carries minutes.

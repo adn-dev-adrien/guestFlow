@@ -46,4 +46,7 @@ test('rules 4, 9 — the durations are integers within [0, 1440], the lead from 
   assert.equal(storedLead(id), 1440);
   assert.deepEqual(refusals(id, { heatUpMinutes: 1440 }), [], 'a save that does not send the lead keeps it');
   assert.equal(storedLead(id), 1440);
+  assert.deepEqual(refusals(id, { heatUpMinutes: 300, ignitionLeadMinutes: 480 }), []);
+  assert.deepEqual(refusals(id, { heatUpMinutes: 600 }), [low], 'a heat-up raised above the stored lead is refused');
+  assert.equal(storedLead(id), 480);
 });

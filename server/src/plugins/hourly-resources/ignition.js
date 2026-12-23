@@ -37,7 +37,8 @@ const absoluteMinutes = (dateIso, hhmm) => {
 function ignitionMoment(session, heatUpMinutes, leadMinutes = heatUpMinutes) {
   const start = toMinutes(session.start);
   if (start == null || heatUpMinutes <= 0) return null;
-  const shifted = start - leadMinutes; // the advised lead (resource-advised-ignition rule 2), the heat-up when none is set // minutes relative to the session's own midnight
+  // The advised lead (resource-advised-ignition rule 2), the heat-up when none is set; minutes relative to the session's own midnight.
+  const shifted = start - leadMinutes;
   if (shifted >= DAY_START_MINUTES) return null; // lit that very morning — nothing to remind
   if (shifted >= 0) {
     // Ignition in the small hours: the task belongs to the previous EVENING, so it lands on the

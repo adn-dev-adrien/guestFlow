@@ -94,7 +94,8 @@ function validateResourcePayload(body, stored = null, knownPropertyIds = null) {
   const heatUp = Number(readNumber(payload.heatUpMinutes) ?? stored?.heatUpMinutes) || 0;
   if (numberRefused(payload.ignitionLeadMinutes, (n) => Number.isInteger(n) && n >= 0 && n <= MAX_THERMAL_MINUTES, stored?.ignitionLeadMinutes)) {
     details.push({ field: 'ignitionLeadMinutes', message: 'Nombre entier de minutes entre 0 et 1440' });
-  } else if (readNumber(payload.ignitionLeadMinutes) !== undefined && readNumber(payload.ignitionLeadMinutes) < heatUp) {
+  } else if (!details.some((d) => d.field === 'heatUpMinutes') && (payload.ignitionLeadMinutes === undefined ? stored?.ignitionLeadMinutes : readNumber(payload.ignitionLeadMinutes)) < heatUp) {
+    // A heat-up raised without the lead in the payload is judged against the stored lead too (null < n is false: no lead set).
     details.push({ field: 'ignitionLeadMinutes', message: 'Au moins la montée en chauffe' });
   }
   if (numberRefused(payload.bookingHorizonMonths, (n) => Number.isInteger(n) && n >= 1 && n <= 24, stored?.bookingHorizonMonths)) {

@@ -49,6 +49,12 @@ export default function DurationField({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
+  // A stored value already out of bounds (set before the bounds existed) is reported at once, so the save is blocked.
+  useEffect(() => {
+    if (local.error) onChange(null, local.error);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const edit = (nextHours, nextMinutes) => {
     setHours(nextHours);
     setMinutes(nextMinutes);
