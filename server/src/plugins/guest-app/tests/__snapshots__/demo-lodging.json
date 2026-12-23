@@ -58,14 +58,16 @@
             "statusLine": "Arrivée dans 5 jours"
           },
           "arrivalTime": {
+            "eyebrow": "Vos horaires",
+            "time": "15:00",
+            "checkOutTime": "10:00",
+            "closable": false,
             "state": "say",
-            "eyebrow": "Votre arrivée",
             "title": "À quelle heure pensez-vous arriver ?",
             "detail": "dim. 12 juil.",
-            "time": "15:00",
             "action": {
               "key": "say",
-              "label": "Indiquer l’heure"
+              "label": "Choisir mes horaires"
             }
           },
           "arrivalSignal": {

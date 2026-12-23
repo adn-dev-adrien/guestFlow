@@ -40,7 +40,7 @@ test('arrival rule 47: hour already on the fiche — the guest reads no reason, 
     assert.deepEqual(shown.notices, ['Ce paiement n’a pas pu être utilisé : l’équipe vous rembourse.']);
     assert.doesNotMatch(JSON.stringify(shown), /créneau n’était plus libre/);
     const push = ctx.pushes.filter((p) => p.key === 'guest-orders').at(-1);
-    assert.match(push.payload.body, /heure déjà enregistrée sur la fiche/);
+    assert.match(push.payload.body, /heures déjà enregistrées sur la fiche/);
     assert.doesNotMatch(push.payload.body, /plus disponible/);
   } finally {
     await ctx.close();

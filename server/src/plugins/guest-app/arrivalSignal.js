@@ -80,7 +80,7 @@ function view({
 }) {
   if (state !== 'open' && state !== 'sent') return null;
   const W = wordsOf(lang);
-  const stay = planned ? { title: W.title, detail: arrivalTime.wordsOf(lang).saidTitle(timeLabel(planned, lang)) } : {};
+  const stay = planned ? { title: W.title, detail: arrivalTime.wordsOf(lang).plannedArrival(timeLabel(planned, lang)) } : {};
   if (state === 'open') return { state, label: W.action, ...stay };
   const sentLabel = hourLabel(signalledAt, lang);
   return {
