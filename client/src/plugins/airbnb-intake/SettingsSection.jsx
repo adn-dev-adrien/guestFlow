@@ -1,6 +1,6 @@
 /**
  * SettingsSection — the « Saisie Airbnb » card of the plugin's page (specs/platforms/airbnb-mail-intake.md
- * §4.3), on the SDK's MailIntakeSettings, then the userscript block (specs/platforms/airbnb-contact-userscript.md rule 21).
+ * §4.3), on the SDK's MailIntakeSettings, then the userscript block (specs/platforms/airbnb-contact-userscript.md rule 21), then the « Messages Airbnb » section (specs/platforms/airbnb-scheduled-messages.md).
  * The listing of each property comes from its Airbnb iCal feed (rule 11) and
  * is corrected in the property sheet (specs/plugins/plugins-list-detail.md rule 16). No Save of its own: the page's bar saves it through the ref.
  *
@@ -11,6 +11,7 @@
  */
 import React, { forwardRef, useEffect, useState } from 'react';
 import { Card, CardContent, Stack } from '@mui/material';
+import ScheduledMessagesSection from './ScheduledMessagesSection';
 import { api, MailIntakeSettings, UserscriptSettings, useAppDialogs } from '../sdk';
 
 const PLUGIN = 'airbnb-intake';
@@ -49,6 +50,7 @@ function SettingsSection({ onDirtyChange }, ref) {
           </CardContent>
         </Card>
       )}
+      <ScheduledMessagesSection />
     </>
   );
 }
