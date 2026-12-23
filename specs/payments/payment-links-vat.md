@@ -66,9 +66,11 @@ the cent. If Qonto's API cannot represent that exactly, fall back to the current
    - Each **taxable** component (TTC, rate `r`) starts at the HT nearest to `TTC / (1 + r/100)`.
    - When the predicted `amount` differs from the charged total, the HT of the taxable items is shifted
      by the smallest total number of cents (each item by at most 2 cents, the largest TTC item first on
-     a tie) for which the predicted `amount` equals the charged total **to the cent**.
-   - When no such shift exists (a basket with one taxable item whose total no HT cent reaches: about
-     9 % of totals at 10 %, 17 % at 20 %), rule 6 applies.
+     a tie, 6 cents in all at most) for which the predicted `amount` equals the charged total **to the
+     cent**. Qonto's amount only depends on the HT sum of each rate, so the search runs over one shift
+     per rate, then spreads it over that rate's items — a basket of many lines stays instant.
+   - When no such shift exists (taxable items that all share one rate and a total no HT sum reaches:
+     about 9 % of totals at 10 %, 17 % at 20 %, whatever the number of lines), rule 6 applies.
    *(Amended 2026-12-23: the floor-HT + « Ajustement » residual line of 2026-07-03 is removed, at the
    operator's request — the extra line on the Qonto page was unwanted.)*
 4. **`vat_rate` is a STRING** (Qonto rejects numbers — existing guard comment in `qontoClient`);
@@ -194,7 +196,7 @@ None. (`payment_links.amountCents` stays the single source of the charged total.
 
 ### Server unit tests
 - [x] `qonto-link-rounding-shortfall.unit.test.js` (rule 12, 6 tests) — a wrong first answer is deactivated and remade once with the taxable items at their TTC at 0 % (no « Ajustement »); an exact first answer = one call; a second wrong answer is refused, both links deactivated, even when a deactivation fails.
-- [x] `qonto-exact-rounding.unit.test.js` (rules 3 and 6, 5 tests) — the integer model reproduces the six measured totals of §9 Q1; the incident basket (70,00 € @20 + 17,00 € @10) predicts exactly 87,00 € with no « Ajustement »; exhaustive sweeps (one taxable item at 10 % and 20 %, with and without a tax line; two taxable items at 20 % + 10 %) prove every basket is either exact under the model with no « Ajustement » or sent at 0 % TTC, the tax line never moved, each HT within 2 cents of the nearest.
+- [x] `qonto-exact-rounding.unit.test.js` (rules 3 and 6, 7 tests) — the integer model reproduces the six measured totals of §9 Q1; the incident basket (70,00 € @20 + 17,00 € @10) predicts exactly 87,00 € with no « Ajustement »; exhaustive sweeps (one taxable item at 10 % and 20 %, with and without a tax line; two taxable items at 20 % + 10 %; three taxable items at one rate) prove every basket is either exact under the model with no « Ajustement » or sent at 0 % TTC, the tax line never moved, each HT within 2 cents of the nearest; thirty lines at one rate whose total no HT reaches fall back to 0 % TTC in under 200 ms.
 - [x] `payment-link-items.unit.test.js` — items per type (rule 2), integer half-up rounding matching the live probe, *(rule 3 amended 2026-12-23: the floor-HT + residual folding and deposit-only Ajustement cases are rewritten to the exact model)*, vatRate 0, tax 0/on-arrival, **two exhaustive 1-cent sweeps** proving `Σ Qonto line totals == charged amount` for every total 1–2000 € (12 tests).
 - [x] `payment-link-tax-line-exact.unit.test.js` — rule 9: the Gîte solde 465,60 € with 21,60 € of tax, a devis solde with 7,20 €, and a 1–2000 € sweep keep the « Taxe de séjour » item exact while the total stays exact (3 tests).
 - [x] `qonto-client.unit.test.js` — multi-item VAT basket payload pinned (HT unit prices, string `vat_rate`) + money guard throws on amount mismatch / passes on match (+3 tests).

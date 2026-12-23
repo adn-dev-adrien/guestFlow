@@ -87,3 +87,32 @@ test('a 0 % basket and an empty basket are untouched', () => {
   assert.deepStrictEqual(r.items, [{ title: 'A', amountCents: 500, vatRate: 0, grossCents: 500 }]);
   assert.deepStrictEqual(buildVatItems({ components: [], vatRatePercent: 20 }), { items: [], expectedTotalCents: 0 });
 });
+
+const checkBasket = (components) => {
+  const { items, expectedTotalCents } = buildVatItems({ components });
+  assert.ok(items.every((it) => it.title !== 'Ajustement'));
+  if (items.some((it) => it.vatRate !== 0)) {
+    assert.strictEqual(predictedOf(items), expectedTotalCents);
+    items.forEach((it, i) => {
+      if (it.vatRate !== 0) assert.ok(Math.abs(it.amountCents - nearest(components[i].grossCents, it.vatRate)) <= 2);
+    });
+  } else {
+    assert.strictEqual(items.reduce((s, it) => s + it.amountCents, 0), expectedTotalCents);
+  }
+  return items;
+};
+
+test('sweep: three taxable items at one rate (20 %) behave like one: exact or at 0 % TTC', () => {
+  for (let a = 100; a <= 1300; a += 7) {
+    checkBasket([500, 350, a].map((gross, i) => ({ title: `L${i}`, grossCents: gross, taxable: true, vatRatePercent: 20 })));
+  }
+});
+
+test('thirty lines at one rate whose total no HT reaches go at 0 % TTC without a combinatorial search', () => {
+  // 10,05 € at 20 %: no HT sum reaches it (step 1,2 cents), so the whole basket falls back to 0 %.
+  const components = Array.from({ length: 30 }, (_, i) => ({ title: `Boisson ${i}`, grossCents: i === 0 ? 1005 - 29 * 30 : 30, taxable: true, vatRatePercent: 20 }));
+  const started = process.hrtime.bigint();
+  const items = checkBasket(components);
+  assert.ok(Number(process.hrtime.bigint() - started) / 1e6 < 200);
+  assert.ok(items.every((it) => it.vatRate === 0));
+});

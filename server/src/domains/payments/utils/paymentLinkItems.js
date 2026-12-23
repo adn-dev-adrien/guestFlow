@@ -30,28 +30,49 @@ function nearestHtCents(ttcCents, R) {
   return Math.floor((ttcCents * 20000 + (10000 + R)) / (2 * (10000 + R)));
 }
 
-// The smallest total shift (largest-TTC item first on a tie) that makes the prediction equal `target`; null when none.
+// Spreads `shift` cents over a rate's items (largest TTC first, at most MAX_ITEM_SHIFT each, HT ≥ 1); null when it cannot.
+function spread(group, shift) {
+  const sign = Math.sign(shift);
+  let left = Math.abs(shift);
+  const hts = group.map((t) => {
+    const room = sign < 0 ? Math.min(MAX_ITEM_SHIFT, t.ht - 1) : MAX_ITEM_SHIFT;
+    const d = Math.min(room, left);
+    left -= d;
+    return t.ht + sign * d;
+  });
+  return left === 0 ? hts : null;
+}
+
+// The smallest total shift that makes the prediction equal `target`; null when none. Qonto's amount only depends on
+// the HT sum of each rate, so the search runs over one shift per rate (a handful) and each rate's shift is then spread
+// over its items — never over every combination of items, which grows as C(items, 6).
 function shiftedHts(taxable, fixedCents, target) {
-  const k = taxable.length;
-  const deltas = new Array(k).fill(0);
-  const hits = () => predictedCents(taxable.map((t, i) => ({ ht: t.ht + deltas[i], R: t.R })).concat([{ ht: fixedCents, R: 0 }])) === target;
+  const groups = [];
+  taxable.forEach((t) => {
+    const g = groups.find((x) => x.R === t.R);
+    if (g) g.items.push(t); else groups.push({ R: t.R, items: [t] });
+  });
+  const shifts = new Array(groups.length).fill(0);
+  const hits = () => predictedCents(groups.map((g, i) => ({ ht: g.items.reduce((s, t) => s + t.ht, 0) + shifts[i], R: g.R }))
+    .concat([{ ht: fixedCents, R: 0 }])) === target;
   const place = (i, left) => {
-    if (i === k) return left === 0 && hits();
-    for (let mag = Math.min(MAX_ITEM_SHIFT, left); mag >= 0; mag -= 1) {
-      if (left - mag > MAX_ITEM_SHIFT * (k - i - 1)) break;
+    if (i === groups.length) return left === 0 && hits();
+    const cap = MAX_ITEM_SHIFT * groups[i].items.length;
+    for (let mag = Math.min(cap, left); mag >= 0; mag -= 1) {
       for (const sign of mag === 0 ? [0] : [1, -1]) {
-        const d = mag * sign;
-        if (taxable[i].ht + d >= 1) {
-          deltas[i] = d;
-          if (place(i + 1, left - mag)) return true;
-        }
+        shifts[i] = mag * sign;
+        if (spread(groups[i].items, shifts[i]) && place(i + 1, left - mag)) return true;
       }
     }
-    deltas[i] = 0;
+    shifts[i] = 0;
     return false;
   };
-  for (let total = 0; total <= Math.min(MAX_ITEM_SHIFT * k, MAX_TOTAL_SHIFT); total += 1) {
-    if (place(0, total)) return taxable.map((t, i) => t.ht + deltas[i]);
+  for (let total = 0; total <= MAX_TOTAL_SHIFT; total += 1) {
+    if (place(0, total)) {
+      const byItem = new Map();
+      groups.forEach((g, i) => spread(g.items, shifts[i]).forEach((ht, j) => byItem.set(g.items[j], ht)));
+      return taxable.map((t) => byItem.get(t));
+    }
   }
   return null;
 }
