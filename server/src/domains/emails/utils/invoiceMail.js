@@ -8,6 +8,7 @@
  *   factsOf({ firstName, number, saleLabel, amountCents }) → `(usedLang) => { vars, flags }` — for `ctx.mail.sendTemplate`; `saleLabel` is a string or `(lang) => string`
  *   preview({ to, lang, firstName, number, saleLabel, amountCents, stableKey? }) → { to, lang, subject, text, attachmentName }, or throws `ENGLISH_VERSION_MISSING` (an operator's click never leaves in the wrong language)
  *   settleWithin(promise, ms)                            → resolves when `promise` settles or after `ms`, whichever is first, never rejecting: how a mail waits for its invoice
+ *   waitForFile(issuing, read, ms, everyMs = 10 000)     → the file `read()` returns (null: none due, no wait), or null at `ms`: waits for `issuing`, then asks at once and every `everyMs` (Qonto renders the PDF after the invoice exists); never rejects, no timer left
  *   createMailer({ kind, label, sendTemplate, find, pdf, markMailed, stableKey? }) → { preview(id, body), send(id, body), resend({ mailKey, to }) } — the dialog, the send and the « Renvoyer » of a plugin's invoices.
  *       `find(id)` → null (no invoice) or `{ cancelled, number, amountCents, firstName, to, lang, saleLabel, clientLabel, placeLabel, ficheUrl?, saleId? }`;
  *       `markMailed(id)` records that the invoice reached the customer (by this mail or by the one that carries it);
@@ -58,6 +59,25 @@ function settleWithin(promise, ms) {
   let timer;
   const limit = new Promise((resolve) => { timer = setTimeout(resolve, ms); });
   return Promise.race([Promise.resolve(promise).catch(() => {}), limit]).finally(() => clearTimeout(timer));
+}
+
+/** Rule 12 — the invoice's PDF is rendered by Qonto after the invoice exists: ask for it once the issue settles, then every `everyMs`, all within the same `ms` budget. `read` → the file, null when none is due (the wait ends), or throws while it is not ready (asked again). */
+function waitForFile(issuing, read, ms, everyMs = 10 * 1000) {
+  let over = false;
+  const timers = [];
+  const wait = (delay) => new Promise((resolve) => { timers.push(setTimeout(resolve, delay)); });
+  const poll = (async () => {
+    await Promise.resolve(issuing).catch(() => {});
+    while (!over) {
+      try {
+        return await read(); // eslint-disable-line no-await-in-loop
+      } catch (error) { /* not ready yet: asked again */ }
+      if (over) break;
+      await wait(everyMs); // eslint-disable-line no-await-in-loop
+    }
+    return null;
+  })();
+  return Promise.race([poll, wait(ms).then(() => null)]).finally(() => { over = true; timers.forEach(clearTimeout); });
 }
 
 // `stableKey` (default `outside_invoice`): the stay-invoices plugin sends its own template, `stay_invoice`.
@@ -142,5 +162,5 @@ function createMailer({
 }
 
 module.exports = {
-  STABLE_KEY, isValidEmail, attachmentName, factsOf, preview, settleWithin, createMailer,
+  STABLE_KEY, isValidEmail, attachmentName, factsOf, preview, settleWithin, waitForFile, createMailer,
 };

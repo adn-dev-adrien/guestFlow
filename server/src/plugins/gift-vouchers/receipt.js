@@ -55,7 +55,10 @@ function createReceipt({
     const pdf = await documents.voucherPdf(voucher);
     // Sale-invoice-billing-address rules 11, 13 — the invoice travels with the voucher while the customer has not had it and the mail goes to the buyer, never to another address; a failure to read it never holds the voucher back.
     const toBuyer = String(address).trim().toLowerCase() === String(voucher.email || '').trim().toLowerCase();
-    const invoice = !voucher.invoiceMailedAt && toBuyer ? await invoiceFile(voucher).catch(() => null) : null;
+    const invoice = !voucher.invoiceMailedAt && toBuyer ? await invoiceFile(voucher).catch((error) => {
+      console.warn(`[gift-vouchers] voucher ${voucher.number} mailed without its invoice: ${error && error.message}`);
+      return null;
+    }) : null;
     const title = titleOf(voucher);
     const link = linkOf(voucher);
     // Rule 19 — the facts are built for the side the core really uses (a template without English leaves in French, facts included).

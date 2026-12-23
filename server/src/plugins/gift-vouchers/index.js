@@ -124,6 +124,7 @@ function buildGiftVouchersApi({
   resources = () => sdk.core.resourceBookingOffer(),
   address = () => '',
   invoiceWaitMs = undefined,
+  invoiceEveryMs = undefined,
 }) {
   const vouchers = createVouchersModel(db);
   const orders = createOrdersModel(db, { now });
@@ -195,7 +196,7 @@ function buildGiftVouchersApi({
     vouchers, movements, redemption, pepper, transaction, stayOf, collectedCents, receipts, now,
   });
   const orderPaid = createOrderPaid({
-    orders, movements, issuance, receipt, terms, vouchers, campaigns, notify, invoicing, invoiceWaitMs,
+    orders, movements, issuance, receipt, terms, vouchers, campaigns, notify, invoicing, invoiceWaitMs, invoiceEveryMs,
   });
   const offer = buildPublicOrdersController({
     onFreeIssued: (voucherId) => orderPaid.afterIssued(voucherId),

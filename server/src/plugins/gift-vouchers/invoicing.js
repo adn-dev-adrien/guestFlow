@@ -208,12 +208,19 @@ function createVoucherInvoicing({
     }
   }
 
-  /** Sale-invoice-billing-address rule 11 — the invoice's PDF for the mail that carries the voucher: `{ bytes, fileName }`, or null while there is none (not issued, cancelled, not rendered yet). */
+  /** Sale-invoice-billing-address rule 11 — the invoice's PDF for the mail that carries the voucher: `{ bytes, fileName }`, or null when none is due (offered, internal cash, cancelled); throws the reason when one is due and cannot be read (not issued, PDF not rendered yet, Qonto error). */
   async function invoiceFile(id) {
     const v = vouchers.find(id);
-    if (!v || !v.qontoInvoiceId || v.invoiceState !== 'issued') return null;
+    if (!v || v.invoiceState === 'cancelled') return null;
+    // Like issueAtSale: with no invoicing plugin, no invoice is due (nothing to wait for, nothing to log).
+    if (!v.qontoInvoiceId && !issuers()) return null;
+    if (!v.qontoInvoiceId || v.invoiceState !== 'issued') {
+      if (refusalOf(v)) return null;
+      throw new Error(`invoice not issued${v.invoiceError ? ` (${v.invoiceError})` : ''}`);
+    }
     const pdf = await invoicePdf(id);
-    return pdf && pdf.bytes ? pdf : null;
+    if (pdf.bytes) return pdf;
+    throw new Error(`${pdf.code}: ${pdf.error}`);
   }
 
   /** Rule 25 — where the operator opens the invoice in the Qonto web app. */

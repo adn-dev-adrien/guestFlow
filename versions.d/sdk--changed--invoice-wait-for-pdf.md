@@ -1,0 +1,1 @@
+- Core module `invoiceMail` gains `waitForFile(issuing, read, ms, everyMs)`: waits for an invoice's creation, then polls `read` for its PDF every `everyMs` within `ms`.

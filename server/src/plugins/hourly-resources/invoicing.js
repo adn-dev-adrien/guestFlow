@@ -508,12 +508,17 @@ function createInvoicing({
     }
   }
 
-  /** Sale-invoice-billing-address rule 11 — the invoice's PDF for the mail that carries the confirmation: `{ bytes, fileName }`, or null while there is none (not issued, cancelled, not rendered yet). */
+  /** Sale-invoice-billing-address rule 11 — the invoice's PDF for the mail that carries the confirmation: `{ bytes, fileName }`, or null when none is due (cancelled, not invoiceable); throws the reason when one is due and cannot be read (not issued, PDF not rendered yet, Qonto error). */
   async function invoiceFile(id) {
     const raw = bookings().rawById(id);
-    if (!raw || !raw.qontoInvoiceId || raw.invoiceCancelledAt) return null;
+    if (!raw || raw.invoiceCancelledAt) return null;
+    if (!raw.qontoInvoiceId) {
+      if (!invoiceability(id).ok) return null;
+      throw new Error('invoice not issued');
+    }
     const pdf = await invoicePdf(id);
-    return pdf && pdf.bytes ? pdf : null;
+    if (pdf.bytes) return pdf;
+    throw new Error(`${pdf.code}: ${pdf.error}`);
   }
 
   /** Rule 25 — where the operator opens the invoice in Qonto's web app. */

@@ -1,0 +1,1 @@
+- La confirmation d’une séance attend le PDF de la facture (redemandé toutes les 10 s, 30 s au plus) et non plus seulement sa création ; si elle part sans facture, la raison est écrite dans le journal.

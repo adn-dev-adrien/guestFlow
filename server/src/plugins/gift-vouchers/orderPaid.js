@@ -23,7 +23,7 @@ function unhonoured(reason) {
 }
 
 function createOrderPaid({
-  orders, movements, issuance, receipt, terms, vouchers, campaigns, notify = () => {}, invoicing = null, invoiceWaitMs = INVOICE_WAIT_MS,
+  orders, movements, issuance, receipt, terms, vouchers, campaigns, notify = () => {}, invoicing = null, invoiceWaitMs = INVOICE_WAIT_MS, invoiceEveryMs = undefined,
 }) {
   /**
    * Rule 37 — a payment link sent by the operator carries the terms in its mail and its page: paying accepts them, and the acceptance is recorded now, channel « lien de paiement ».
@@ -53,7 +53,9 @@ function createOrderPaid({
    */
   function afterIssued(voucherId) {
     announce(voucherId);
-    const invoiced = invoicing ? sdk.coreModule('invoiceMail').settleWithin(invoicing.issueAtSale(voucherId), invoiceWaitMs) : Promise.resolve();
+    const invoiced = invoicing
+      ? sdk.coreModule('invoiceMail').waitForFile(invoicing.issueAtSale(voucherId), () => invoicing.invoiceFile(voucherId), invoiceWaitMs, invoiceEveryMs)
+      : Promise.resolve();
     receipt.deliverReceipt(voucherId, { after: invoiced }).catch(() => {});
   }
 
