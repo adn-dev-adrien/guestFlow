@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const {
   resolveLink, resolveLookup, deriveSession,
 } = require('../currentStay');
+const { TOKENS, FLAGS } = require('../emailContext');
 
 const stay = (over = {}) => ({
   kind: 'reservation', propertyId: 1, startDate: '2099-07-06', endDate: '2099-07-09', checkInTime: '16:00', checkOutTime: '10:00', ...over,
@@ -40,4 +41,10 @@ test('rule 1: a link session opened three months ahead lives until the window op
   const live = deriveSession({ propertyId: 1, origin: 'link', mode: 'preArrival' }, stay(), THREE_MONTHS_BEFORE);
   assert.equal(live.mode, 'preArrival');
   assert.equal(live.expiresAt.toISOString(), live.window.start.toISOString());
+});
+
+// specs/emails/stay-app-from-booking.md rule 8 — the guest app's link and flags are offered in the confirmation.
+test('rule 8: stayAppUrl and hasStayApp are offered in the confirmation section', () => {
+  assert.ok(TOKENS.find((t) => t.name === 'stayAppUrl').in.includes('confirmation'));
+  assert.ok(FLAGS.find((f) => f.name === 'hasStayApp').in.includes('confirmation'));
 });

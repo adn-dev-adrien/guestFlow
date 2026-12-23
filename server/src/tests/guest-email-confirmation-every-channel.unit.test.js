@@ -51,10 +51,3 @@ test('rule 7: the seeded confirmation shows the amount to a direct stay and hide
     assert.ok(!/\n\n\n/.test(render('Booking')), 'no blank line left behind');
   }
 });
-
-// specs/emails/stay-app-from-booking.md rule 8 — the guest app's link and flags are offered in the confirmation.
-test('rule 8: stayAppUrl and hasStayApp are offered in the confirmation section', () => {
-  const { TOKENS, FLAGS: APP_FLAGS } = require('../plugins/guest-app/emailContext');
-  assert.ok(TOKENS.find((t) => t.name === 'stayAppUrl').in.includes('confirmation'));
-  assert.ok(APP_FLAGS.find((f) => f.name === 'hasStayApp').in.includes('confirmation'));
-});
