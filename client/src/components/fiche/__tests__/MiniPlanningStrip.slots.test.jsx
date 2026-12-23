@@ -39,6 +39,14 @@ describe('MiniPlanningStrip — half-hour tiles', () => {
     expect(screen.getAllByRole('button', { name: /^\d+h/ })).toHaveLength(4);
   });
 
+  it('fills the start and end tiles whole, like the hours between (a tile is a whole half-hour)', () => {
+    renderStrip();
+    const fill = (name) => getComputedStyle(screen.getByRole('button', { name })).background;
+    expect(fill('9h 30')).toBeTruthy();
+    expect(fill('9h 00')).toBe(fill('9h 30'));
+    expect(fill('10h 00')).toBe(fill('9h 30'));
+  });
+
   it('a clicked free tile reports its key; a busy tile is disabled and says why', async () => {
     const { onTileClick } = renderStrip();
     await userEvent.click(screen.getByRole('button', { name: '9h 30' }));

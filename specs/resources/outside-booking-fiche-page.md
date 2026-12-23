@@ -140,8 +140,8 @@ like a stay's SAS: the same icon on the planning card, the same day lock for rec
     card radius 14). They come from the shared components, not from page-level `sx`.
 24. **Séance strip.** The « Séance » card carries the reservation fiche's tile strip (`MiniPlanningStrip`, shared):
     the day's half-hours as tiles from the resource's opening to its closing, ‹ › and « Recentrer », the booked ones
-    hatched and refused, the session's start and end tiles drawn as a stay's arrival and departure (half fill), the
-    hours between filled; « Heure de début puis heure de fin à cliquer. » The slots, their state and the refusals come
+    hatched and refused, the session's tiles filled whole (a tile is a half-hour: 17:00–18:00 fills
+    17h00 and 17h30), its start and end tiles marked by a thick border; « Heure de début puis heure de fin à cliquer. » The slots, their state and the refusals come
     from the server (`occupied-slots`, preview).
 25. **Participants.** The card is « Participants » (not « Voyageurs »), with the capacity beside its title as the
     reservation fiche does (« Capacité : 6 personnes ») and one `QuantityField` « Personnes »; the equipment-per-person

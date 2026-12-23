@@ -1,0 +1,1 @@
+- Session fiche (nordic bath…): the « Séance » strip fills the start and end half-hour tiles whole; a 17:00–18:00 session no longer looks like 17:00–17:30.
