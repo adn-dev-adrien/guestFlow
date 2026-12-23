@@ -1,1 +1,0 @@
-- `ctx.stayCodeResolver({ resolve, refresh })` and `ctx.stayCodeLink({ urlFor, hostSet? })` (handed out as `ctx.core.stayCodeResolver()` / `ctx.core.stayCodeLink()`), `ctx.core.emails.renderForListing({ stableKey, propertyId, markers, extraTokens, extraFlags })`, the `StatusCard` client component, and `extraTables` on `mailIntake.mount`.

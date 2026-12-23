@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.28.0",
+  "version": "1.29.0",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "group": "stay",
@@ -22,7 +22,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.92.0",
+  "sdk": "^2.94.0",
   "changelog": {
     "1.27.1": [
       "Aucun changement visible : rangement interne.",
@@ -461,6 +461,13 @@
       "Application clients : « Venir au domaine » (nom dans la navigation) et « Contacts des clients » sont sur la page du plugin ; la position GPS et l'identifiant Google restent dans Établissement (carte « Position sur la carte »).",
       "Aucun changement visible : l'acceptation des conditions et les contrôles de saisie sont regroupés.",
       "Demande le SDK 2.92.0 de GuestFlow."
+    ],
+    "1.29.0": [
+      "L'accueil propose « Pour bébé » jusqu'à l'arrivée quand le séjour compte plus de bébés que de lits bébé et qu'un lit est libre sur les dates : le client choisit le nombre de lits, la note est mise à jour et le montant est annoncé une fois.",
+      "Le lien `/a/<code>` ouvre le séjour que nomme un code de confirmation de plateforme (10 essais par 15 minutes et par adresse) ; un code pas encore connu affiche « Votre séjour se prépare » avec « Réessayer ».",
+      "Le plugin donne à GuestFlow l’adresse de ce lien pour les messages programmés d’une plateforme.",
+      "Les pages gardent leur position de défilement quand une section se recharge.",
+      "Demande le SDK 2.94.0 de GuestFlow."
     ]
   }
 }

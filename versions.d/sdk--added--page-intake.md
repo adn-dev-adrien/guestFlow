@@ -1,1 +1,0 @@
-- `sdk.pageIntake` (server: `publicRouter`, `secretHandlers`, `secretRouter`, `secretRoutes`) and `UserscriptSettings` (client): the carrier shared by the plugins whose userscript hands a platform page to GuestFlow.

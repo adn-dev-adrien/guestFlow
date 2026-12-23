@@ -1,7 +1,7 @@
 {
   "id": "booking-intake",
   "name": "Saisie Booking",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Remplit les fiches Booking depuis la page de la réservation, ouverte dans l’extranet.",
   "icon": "bookmark",
   "group": "sales-channels",
@@ -12,7 +12,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.92.0",
+  "sdk": "^2.94.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet : un script du navigateur envoie la page de la réservation ouverte dans l’extranet Booking, et la fiche iCal se remplit.",
@@ -135,6 +135,11 @@
       "Le numéro de la plateforme se saisit dans la fiche du logement, onglet Plateformes. Le plugin se règle dans Paramètres › Plugins.",
       "Contrôle des clés de logement repris du socle commun de GuestFlow, sans changement visible.",
       "Demande le SDK 2.92.0 de GuestFlow."
+    ],
+    "1.6.0": [
+      "La saisie n'ajoute plus de lit bébé : il est réservé par le client dans l'application séjour (les bébés restent renseignés, un lit déjà posé est conservé).",
+      "Le script du navigateur et son secret passent par le socle commun du SDK ; rien ne change pour l’opérateur.",
+      "Demande le SDK 2.94.0 de GuestFlow."
     ]
   }
 }

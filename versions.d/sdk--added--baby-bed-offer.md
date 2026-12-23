@@ -1,1 +1,0 @@
-- `core.reservations.babyBedFacts(reservationId)` (babies, cots, cots free for the nights, whether the lodging sells cots, what one more cot bills) and `core.reservations.addBabyBeds(reservationId, count, historyLabel)` (cots added through the fiche's own save; a refusal is returned, never thrown).

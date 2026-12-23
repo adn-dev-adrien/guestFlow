@@ -1,1 +1,0 @@
-- L'accueil propose « Pour bébé » jusqu'à l'arrivée quand le séjour compte plus de bébés que de lits bébé et qu'un lit est libre sur les dates : le client choisit le nombre de lits, la note est mise à jour et le montant est annoncé une fois.
