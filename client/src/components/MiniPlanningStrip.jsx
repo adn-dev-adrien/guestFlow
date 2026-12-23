@@ -44,6 +44,7 @@ function hourToPercent(hour) {
 // so it cannot read the theme: EMPTY_DAY_COLOR stays a module constant (the grey[100] equivalent).
 // BLOCKED_NIGHT_COLOR comes from the single-source calendar constants (ds-sweep-planning rule 14).
 const EMPTY_DAY_COLOR = '#f5f5f5';
+const HATCH_COLOR = '#e0e0e0';
 
 /**
  * Compute the day-cell background + text colour for the mini planning strip.
@@ -134,7 +135,7 @@ function SlotTile({ tile, isLocked, onClick }) {
   const refused = busy || turnoverRefused;
   // A tile is a whole half-hour: the session's start and end tiles are filled like the others, only their border marks them.
   const background = busy
-    ? `repeating-linear-gradient(135deg, ${EMPTY_DAY_COLOR} 0 5px, #e0e0e0 5px 10px)`
+    ? `repeating-linear-gradient(135deg, ${EMPTY_DAY_COLOR} 0 5px, ${HATCH_COLOR} 5px 10px)`
     : filled ? primary : reset ? palette.error.soft : EMPTY_DAY_COLOR;
   const textColor = busy ? 'text.disabled' : (filled ? '#fff' : reset ? palette.error.text : 'text.primary');
   return (
@@ -151,7 +152,7 @@ function SlotTile({ tile, isLocked, onClick }) {
         borderRadius: 1,
         borderStyle: reset ? 'dashed' : 'solid',
         borderWidth: marked ? 3 : 1,
-        borderColor: filled ? 'primary.main' : reset ? alpha(palette.error.dark || palette.error.main, 0.6) : 'divider',
+        borderColor: filled ? 'primary.main' : reset ? alpha(palette.error.dark, 0.6) : 'divider',
         background,
         backgroundClip: 'padding-box',
         minHeight: 56,
@@ -177,9 +178,9 @@ function SlotLegend({ tiles }) {
   const { palette } = useTheme();
   const items = [
     { label: 'Séance', sx: { bgcolor: 'primary.main' } },
-    { label: 'Déjà réservé', sx: { background: `repeating-linear-gradient(135deg, ${EMPTY_DAY_COLOR} 0 3px, #e0e0e0 3px 6px)`, border: '1px solid', borderColor: 'divider' } },
+    { label: 'Déjà réservé', sx: { background: `repeating-linear-gradient(135deg, ${EMPTY_DAY_COLOR} 0 3px, ${HATCH_COLOR} 3px 6px)`, border: '1px solid', borderColor: 'divider' } },
     ...(tiles.some((t) => t.turnover)
-      ? [{ label: 'Remise en état', sx: { bgcolor: palette.error.soft, border: `1px dashed ${alpha(palette.error.dark || palette.error.main, 0.6)}` } }]
+      ? [{ label: 'Remise en état', sx: { bgcolor: palette.error.soft, border: `1px dashed ${alpha(palette.error.dark, 0.6)}` } }]
       : []),
   ];
   return (
