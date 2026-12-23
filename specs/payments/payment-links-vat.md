@@ -123,6 +123,17 @@ the cent. If Qonto's API cannot represent that exactly, fall back to the current
 
 ---
 
+12. **Qonto's own total corrects a shortfall once (2026-12-23, production incident).** Rule 3's model holds for
+   one VAT rate; a basket mixing rates is not rounded per line by Qonto: `58.33 @20` (69,996) + `15.45 @10`
+   (16,995) gave a link of **86,99 €** where rule 3 predicts 87,00 €, so the money guard refused every
+   gift voucher « bain soirée + planche » on the site. When Qonto's `amount` falls short of the charged
+   total, `qontoClient.createPaymentLink` deactivates that link (never handed out) and creates it again
+   with the shortfall added to the 0 % « Ajustement » item (raised if present, appended otherwise). Whole
+   cents at 0 % move Qonto's total by exactly that amount whatever its rounding, so the second answer is
+   exact; it is still checked. An amount above the charged total, or a second wrong answer, is refused as
+   before (rule 5), and every refused link is deactivated so no link with a wrong amount stays payable (a
+   failed deactivation is logged, the refusal stands).
+
 ## 4. Architecture
 
 > **Fat backend, thin frontend.** No client change at all — the items are built server-side; the
@@ -176,6 +187,7 @@ None. (`payment_links.amountCents` stays the single source of the charged total.
 ## 7. Test plan
 
 ### Server unit tests
+- [x] `qonto-link-rounding-shortfall.unit.test.js` (rule 12) — a mixed-rate shortfall is deactivated and remade with an « Ajustement »; an existing one is raised, not duplicated; exact first answer = one call; an overcharge or a second wrong answer is refused, every refused link deactivated (5 tests).
 - [x] `payment-link-items.unit.test.js` — items per type (rule 2), integer half-up rounding matching the live probe, floor-HT + residual folding, deposit-only Ajustement, vatRate 0, tax 0/on-arrival, **two exhaustive 1-cent sweeps** proving `Σ Qonto line totals == charged amount` for every total 1–2000 € (9 tests).
 - [x] `payment-link-tax-line-exact.unit.test.js` — rule 9: the Gîte solde 465,60 € with 21,60 € of tax, a devis solde with 7,20 €, and a 1–2000 € sweep keep the « Taxe de séjour » item exact while the total stays exact (3 tests).
 - [x] `qonto-client.unit.test.js` — multi-item VAT basket payload pinned (HT unit prices, string `vat_rate`) + money guard throws on amount mismatch / passes on match (+3 tests).
@@ -200,6 +212,8 @@ None. (`payment_links.amountCents` stays the single source of the charged total.
   is **half-up** per item: `232.95 @10 → 256.25` (256.245 rounds up), `100.05 @10 → 110.06`
   (110.055 rounds up), `232.96 @10 → 256.26`. Basket = **sum of per-item rounded totals**:
   `232.95@10 (→256.25) + 9.80@0 = 266.05` exact. Drives rule 3's floor-HT + residual algorithm.
+  *Amended 2026-12-23 (rule 12): a basket mixing two VAT rates breaks the per-item model in production;
+  Qonto's exact formula is not known and is no longer needed.*
 - Q2 (**RESOLVED 2026-07-03**): `vat_rate` accepted as a decimal **string**; Qonto echoes it as
   `"10.00"`. We send `String(rate)` (e.g. `"10"`); `"0"` for exempt lines. Numbers are rejected
   (existing guard comment stands).
