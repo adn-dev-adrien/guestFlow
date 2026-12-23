@@ -17,7 +17,7 @@ import {
 } from '../sdk';
 import { countLabel } from './equipmentWords';
 import {
-  TILE_MINUTES, dayTiles, isSlotAvailable, minutesToTime, stripWindowStart, timeChoices, timeToMinutes,
+  TILE_MINUTES, dayTiles, isSlotAvailable, isTileBooked, minutesToTime, stripWindowStart, timeChoices, timeToMinutes,
 } from './sessionSlots';
 
 const FIELD_ROW_SX = { display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2 };
@@ -43,7 +43,11 @@ function SeanceStrip({ form, resource, editable }) {
   const tiles = all.slice(first, first + visible).map((tile) => {
     const m = timeToMinutes(tile.key);
     const inRange = startMinutes != null && endMinutes != null && m >= startMinutes && m < endMinutes;
-    const busy = !inRange && !isSlotAvailable(tile.key, minutesToTime(m + TILE_MINUTES), occupiedSlots);
+    const refused = !inRange && !isSlotAvailable(tile.key, minutesToTime(m + TILE_MINUTES), occupiedSlots);
+    const busy = refused && isTileBooked(tile.key, occupiedSlots);
+    const turnover = refused && !busy;
+    // The edited session's own reset: shown the same way, still clickable to lengthen the session.
+    const ownTurnover = !inRange && !refused && endMinutes != null && m >= endMinutes && m < endMinutes + (resource.turnoverMinutes || 0);
     return {
       ...tile,
       inRange,
@@ -51,6 +55,9 @@ function SeanceStrip({ form, resource, editable }) {
       isEnd: endMinutes != null && m + TILE_MINUTES === endMinutes,
       busy,
       busyLabel: busy ? 'déjà réservé' : undefined,
+      turnover: turnover || ownTurnover,
+      turnoverLabel: turnover ? 'remise en état' : (ownTurnover ? 'remise en état de la séance' : undefined),
+      turnoverRefused: turnover,
     };
   });
   const onTileClick = (key) => {

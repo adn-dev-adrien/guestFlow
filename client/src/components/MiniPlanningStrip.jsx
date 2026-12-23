@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import {
   Box, Button, IconButton, Typography, Card, CardContent, Stack
 } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+import { alpha, useTheme } from '@mui/material/styles';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { getPlatformColor, formatPlatformLabel } from '../constants/platforms';
@@ -125,37 +125,40 @@ export function buildMiniStripDayGradient({
 }
 
 function SlotTile({ tile, isLocked, onClick }) {
-  const { key, hour, minute, busy, busyLabel, inRange, isStart, isEnd } = tile;
+  const { key, hour, minute, busy, busyLabel, inRange, isStart, isEnd, turnover, turnoverLabel, turnoverRefused } = tile;
   const marked = isStart || isEnd;
   const filled = inRange || marked;
-  const primary = useTheme().palette.primary.main;
+  const { palette } = useTheme();
+  const primary = palette.primary.main;
+  const reset = turnover && !filled;
+  const refused = busy || turnoverRefused;
   // A tile is a whole half-hour: the session's start and end tiles are filled like the others, only their border marks them.
   const background = busy
     ? `repeating-linear-gradient(135deg, ${EMPTY_DAY_COLOR} 0 5px, #e0e0e0 5px 10px)`
-    : filled ? primary : EMPTY_DAY_COLOR;
-  const textColor = busy ? 'text.disabled' : (filled ? '#fff' : 'text.primary');
+    : filled ? primary : reset ? palette.error.soft : EMPTY_DAY_COLOR;
+  const textColor = busy ? 'text.disabled' : (filled ? '#fff' : reset ? palette.error.text : 'text.primary');
   return (
     <Box
       component="button"
       type="button"
       onClick={() => onClick(key)}
-      disabled={isLocked || busy}
+      disabled={isLocked || refused}
       aria-pressed={Boolean(filled)}
-      aria-label={`${hour}${minute ? ` ${minute}` : ''}${busy ? ` (${busyLabel || 'déjà réservé'})` : ''}`}
-      title={busy ? (busyLabel || 'Déjà réservé') : undefined}
+      aria-label={`${hour}${minute ? ` ${minute}` : ''}${busy ? ` (${busyLabel || 'déjà réservé'})` : ''}${turnover ? ` (${turnoverLabel || 'remise en état'})` : ''}`}
+      title={busy ? (busyLabel || 'Déjà réservé') : (turnover ? (turnoverLabel || 'Remise en état') : undefined)}
       sx={{
         font: 'inherit',
         borderRadius: 1,
-        borderStyle: 'solid',
+        borderStyle: reset ? 'dashed' : 'solid',
         borderWidth: marked ? 3 : 1,
-        borderColor: filled ? 'primary.main' : 'divider',
+        borderColor: filled ? 'primary.main' : reset ? alpha(palette.error.dark || palette.error.main, 0.6) : 'divider',
         background,
         backgroundClip: 'padding-box',
         minHeight: 56,
         px: 0.5,
         py: 1,
         textAlign: 'center',
-        cursor: busy || isLocked ? 'not-allowed' : 'pointer',
+        cursor: refused || isLocked ? 'not-allowed' : 'pointer',
         opacity: isLocked ? 0.85 : 1,
         display: 'flex',
         flexDirection: 'column',
@@ -167,6 +170,27 @@ function SlotTile({ tile, isLocked, onClick }) {
       <Typography component="span" variant="caption" sx={{ fontWeight: 700, color: textColor, lineHeight: 1.1 }}>{hour}</Typography>
       <Typography component="span" variant="body2" sx={{ fontWeight: 700, color: textColor, lineHeight: 1.15, minHeight: '1.15em' }}>{minute}</Typography>
     </Box>
+  );
+}
+
+function SlotLegend({ tiles }) {
+  const { palette } = useTheme();
+  const items = [
+    { label: 'Séance', sx: { bgcolor: 'primary.main' } },
+    { label: 'Déjà réservé', sx: { background: `repeating-linear-gradient(135deg, ${EMPTY_DAY_COLOR} 0 3px, #e0e0e0 3px 6px)`, border: '1px solid', borderColor: 'divider' } },
+    ...(tiles.some((t) => t.turnover)
+      ? [{ label: 'Remise en état', sx: { bgcolor: palette.error.soft, border: `1px dashed ${alpha(palette.error.dark || palette.error.main, 0.6)}` } }]
+      : []),
+  ];
+  return (
+    <Stack direction="row" sx={{ mt: 1, flexWrap: 'wrap', gap: 1.5 }}>
+      {items.map(({ label, sx }) => (
+        <Stack key={label} direction="row" sx={{ alignItems: 'center', gap: 0.75 }}>
+          <Box aria-hidden sx={{ width: 14, height: 14, borderRadius: 0.5, ...sx }} />
+          <Typography variant="caption" color="text.secondary">{label}</Typography>
+        </Stack>
+      ))}
+    </Stack>
   );
 }
 
@@ -190,6 +214,9 @@ function SlotTile({ tile, isLocked, onClick }) {
  *                   `hour` (« 9h ») and `minute` (« 30 » / «  ») are the two printed lines. `busy` = hatched and not
  *                   clickable (its `busyLabel` is the tooltip and accessible suffix); `isStart` / `isEnd` take a thick
  *                   border; `inRange`, start and end tiles are filled (a tile is a whole half-hour).
+ *                   `turnover` = drawn « remise en état » (error soft, dashed border; `turnoverLabel` is its tooltip and
+ *                   accessible suffix); with `turnoverRefused` it is also not clickable, else (the edited session's own
+ *                   reset) it stays clickable. A legend under the strip names the tile kinds.
  *   onTileClick(key)
  *   title?          string  text at the left of the header row (the day)
  *   onPrev / onNext ()      arrows
@@ -425,6 +452,7 @@ export default function MiniPlanningStrip({
         <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
           {caption}
         </Typography>
+        {slotMode && <SlotLegend tiles={tiles} />}
       </CardContent>
     </Card>
   );

@@ -32,6 +32,12 @@ export function isSlotAvailable(slotStart, slotEnd, occupiedSlots) {
   });
 }
 
+/** Whether the half-hour tile at `slotStart` overlaps an occupied slot's own hours (as opposed to only its reset): the « déjà réservé » tiles. */
+export function isTileBooked(slotStart, occupiedSlots) {
+  const start = timeToMinutes(slotStart);
+  return occupiedSlots.some((o) => start < timeToMinutes(o.endTime) && start + TILE_MINUTES > timeToMinutes(o.startTime));
+}
+
 /** The 5-minute choices from opening to closing. */
 export function timeChoices(openTime, closeTime) {
   const out = [];
