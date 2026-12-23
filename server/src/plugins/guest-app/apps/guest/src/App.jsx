@@ -52,6 +52,7 @@ function Screens() {
   const session = useSession();
   const { pathname } = useLocation();
   if (pathname.startsWith('/s/')) return <Routes><Route path="/s/:token" element={<EntryPage kind="stay" />} /></Routes>;
+  if (pathname.startsWith('/a/')) return <Routes><Route path="/a/:code" element={<EntryPage key="code" kind="code" />} /></Routes>;
   if (pathname.startsWith('/b/')) return <Routes><Route path="/b/:token" element={<EntryPage kind="session" />} /></Routes>;
   if (pathname.startsWith('/l/')) return <Routes><Route path="/l/:code" element={<EntryPage kind="lodging" />} /></Routes>;
   if (pathname.startsWith('/d/')) return <Routes><Route path="/d/:token" element={<EntryPage kind="demo" />} /></Routes>;
@@ -105,7 +106,7 @@ function Root() {
   const theme = useMemo(() => muiTheme(register), [register]);
   const vars = useMemo(() => cssVars(register), [register]);
   const { pathname } = useLocation();
-  const bare = !session.me || pathname.startsWith('/s/') || pathname.startsWith('/l/') || pathname.startsWith('/d/') || pathname.startsWith('/b/') || pathname === '/retrouver';
+  const bare = !session.me || pathname.startsWith('/s/') || pathname.startsWith('/a/') || pathname.startsWith('/l/') || pathname.startsWith('/d/') || pathname.startsWith('/b/') || pathname === '/retrouver';
 
   useEffect(() => { document.documentElement.lang = session.lang; }, [session.lang]);
   // Rule 18 — a session is « Mon bain », never « Mon séjour »: the tab reads the brand of the session (the same word in both languages).

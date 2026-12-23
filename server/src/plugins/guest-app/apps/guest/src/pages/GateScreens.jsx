@@ -20,6 +20,19 @@ export function UnknownCodeScreen() {
   );
 }
 
+/** specs/platforms/airbnb-scheduled-messages.md rule 3 — a platform's confirmation code that no stay names yet: the mails are read again on « Réessayer ». */
+export function StayPendingScreen({ onRetry }) {
+  const t = useT();
+  return (
+    <div className="unavail">
+      <Icon name="clock" />
+      <h1>{t('stayPending.title')}</h1>
+      <p>{t('stayPending.text')}</p>
+      <button type="button" className="btn" onClick={onRetry}>{t('common.retry')}</button>
+    </div>
+  );
+}
+
 export function UnavailableScreen({ error = null }) {
   const t = useT();
   // Demo mode rule 4 — the demo link with no lodging in the app says so, in the server's words.

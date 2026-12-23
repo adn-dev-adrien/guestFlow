@@ -181,6 +181,8 @@
  "unknown.title": "This code is not recognised.",
  "unknown.text": "Scan the QR code shown in the house, or find your stay with your name and booking number.",
  "unknown.find": "Find my stay",
+ "stayPending.title": "Your stay is being prepared.",
+ "stayPending.text": "The link will open in a few minutes.",
  "off.title": "App unavailable",
  "off.text": "The stay app is paused. For anything, contact us.",
  "opening.title": "Opening your stay",

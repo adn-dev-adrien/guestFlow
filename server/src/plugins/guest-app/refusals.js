@@ -13,6 +13,7 @@ const publicHttp = sdk.coreModule('publicHttp');
 const TEXTS = Object.freeze({
   fr: Object.freeze({
     unknownCode: 'Ce code n’est pas reconnu.',
+    stayPending: 'Votre séjour se prépare. Le lien s’ouvrira dans quelques minutes.',
     stayNotFound: 'Nous n’avons pas trouvé ce séjour. Vérifiez le nom et le numéro.',
     sessionExpired: 'Votre session a expiré.',
     stayRequired: 'Cette action demande un séjour en cours.',
@@ -115,6 +116,7 @@ const TEXTS = Object.freeze({
   }),
   en: Object.freeze({
     unknownCode: 'This code is not recognised.',
+    stayPending: 'Your stay is being prepared. The link will open in a few minutes.',
     stayNotFound: 'We could not find this stay. Check the name and the number.',
     sessionExpired: 'Your session has expired.',
     stayRequired: 'This needs a stay in progress.',
