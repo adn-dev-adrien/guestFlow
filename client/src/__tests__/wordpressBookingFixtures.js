@@ -39,6 +39,7 @@ function trackTimers() {
 }
 
 afterEach(() => {
+  window.sessionStorage.clear(); // the blocks keep the form in the tab: no suite inherits another's
   if (!saved) return;
   pendingTimers.forEach((id) => saved.clear(id));
   pendingTimers.clear();

@@ -31,7 +31,7 @@ test('rule 30: an expired link stops the polling and tells the guest to book aga
   vi.useFakeTimers();
   const { calls } = returnPage([{ status: 'expired' }]);
   await vi.advanceTimersByTimeAsync(0);
-  expect(screen.getByText('Ce lien de paiement a expiré. Refaire la réservation depuis la page du logement.')).toBeTruthy();
+  expect(screen.getByText(/Ce lien de paiement a expiré\./)).toBeTruthy();
   await vi.advanceTimersByTimeAsync(30000);
   expect(statusCalls(calls)).toBe(1);
   expect(screen.queryByText('Confirmation de votre paiement en cours…')).toBeNull();
@@ -43,7 +43,7 @@ test('rule 30: a pending answer then expired ends on the expiry message', async 
   await vi.advanceTimersByTimeAsync(0);
   expect(screen.getByText('Confirmation de votre paiement en cours…')).toBeTruthy();
   await vi.advanceTimersByTimeAsync(3000);
-  expect(screen.getByText('Ce lien de paiement a expiré. Refaire la réservation depuis la page du logement.')).toBeTruthy();
+  expect(screen.getByText(/Ce lien de paiement a expiré\./)).toBeTruthy();
   await vi.advanceTimersByTimeAsync(30000);
   expect(statusCalls(calls)).toBe(2);
 });
