@@ -47,7 +47,8 @@ them for the payment.
    party, options, contact, message; session: activity, day, slot, people, add-ons, contact). The terms
    checkbox is **not** restored: the buyer ticks it again.
 3. A value restored that is no longer valid (a campaign closed, a slot gone, dates no longer free) is
-   dropped silently and the step re-asks it, as on a first visit; the rest of the form stays filled.
+   dropped silently and the step re-asks it, as on a first visit; the rest of the form stays filled. A party
+   size given by the link (`?guests=`) is the whole party: none of the kept composition is added to it.
 4. The saved form is erased when the payment is confirmed (voucher issued, session or stay paid) and when a
    request (rules 6, 12) has been sent. It never leaves the tab (no server copy, gone when the tab closes).
 5. « Précédent » from the bank, the voucher's « Réessayer le paiement » and the stay's « Refaire la
@@ -61,7 +62,9 @@ them for the payment.
 7. « Envoyer ma demande » marks the pending order as requested (`paymentRequestedAt`, guarded by the order's
    public token, idempotent: a second click changes nothing and mails nothing) and notifies the owner
    (`notifyOperator`: push + mail) with the buyer, the recipient, the voucher's content and amount, and a link
-   to the request in GuestFlow.
+   to the request in GuestFlow. The server accepts it only after a payment that failed: the order went to the
+   bank (a payment link) and that link is now expired or cancelled; otherwise it answers `PAYMENT_NOT_FAILED`
+   (409) and marks and mails nothing.
 8. The buyer then sees: « Votre demande est prise en compte. Nous revenons vers vous sous 24 h par e-mail
    pour le règlement. Aucun paiement n'a été pris. » The saved form is erased (rule 4). The buyer also
    receives a short mail (template `voucher_payment_request`, FR/EN in the buyer's language, editable like the
@@ -76,7 +79,10 @@ them for the payment.
     paiement » (mints a link and mails it to the buyer with the existing `voucher_payment_link` template, as
     « Nouveau bon → lien de paiement » does; the row then shows « Lien envoyé le … » and the action becomes
     « Renvoyer ») and « Écarter » (deletes the pending order, gives a held promo-code use back as the purge
-    does, undo via toast). The section is absent when there is no request.
+    does, undo via toast). « Écarter » is absent for one hour after a link was mailed (the link's life): the
+    buyer may still pay it; the server refuses the deletion meanwhile (`PAYMENT_LINK_OPEN`). A request whose
+    promo code covers the whole amount is issued at once by « Envoyer un lien de paiement » and leaves the
+    section (« Bon émis : le code promo couvre tout le montant. »). The section is absent when there is no request.
 11. A request paid through the link issues the voucher exactly as a site sale (receipt, books, the
     « bon vendu » notice); the row leaves the section.
 
@@ -161,11 +167,11 @@ Fragments: `versions.d/gift-vouchers--…`, `versions.d/hourly-resources--…`, 
 
 | Method | Endpoint | Body | Response | Notes |
 |---|---|---|---|---|
-| POST | `/public/v1/gift-vouchers/orders/:id/request` | `{ token }` | `{ data: { requested: true } }` · 409 `VOUCHER_ALREADY_ISSUED` | idempotent |
+| POST | `/public/v1/gift-vouchers/orders/:id/request` | `{ token }` | `{ data: { requested: true } }` · 409 `VOUCHER_ALREADY_ISSUED` · 409 `PAYMENT_NOT_FAILED` | idempotent; only after a dead payment link |
 | POST | `/public/v1/sessions/status/:ref/request` | `{}` | `{ data: { requested: true } }` · 409 `NOT_LAPSED` | idempotent |
-| GET | `/api/plugins/gift-vouchers/payment-requests` | — | `{ data: [{ id, requestedAt, buyer, email, contentLabel, amountCents, linkSentAt }] }` | admin |
-| POST | `/api/plugins/gift-vouchers/payment-requests/:id/link` | — | `{ data: { linkSentAt } }` | admin; mails the buyer |
-| DELETE | `/api/plugins/gift-vouchers/payment-requests/:id` | — | 204 | admin; refused once issued |
+| GET | `/api/plugins/gift-vouchers/payment-requests` | — | `{ data: [{ id, requestedAt, buyer, email, contentLabel, amountCents, linkSentAt, canDismiss }] }` | admin |
+| POST | `/api/plugins/gift-vouchers/payment-requests/:id/link` | — | `{ data: { linkSentAt, canDismiss: false } }` · `{ data: { issued: true } }` when a promo code covers it all | admin; mails the buyer |
+| DELETE | `/api/plugins/gift-vouchers/payment-requests/:id` | — | 204 · 409 `PAYMENT_LINK_OPEN` within an hour of a mailed link | admin; refused once issued |
 
 ## 5. Data model
 

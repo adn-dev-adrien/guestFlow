@@ -9,7 +9,7 @@ const crypto = require('crypto');
 const code = require('../code');
 const rules = require('../voucherRules');
 const { presentMovement, actorNameOf } = require('../movementView');
-const { statusOf } = require('../offerService');
+const { statusOf, LINK_MINUTES } = require('../offerService');
 const { paymentLinkFacts } = require('../mailTemplate');
 const { DOCUMENT_REFUSALS } = require('../documentRefusals');
 const { contentLines } = require('../contentsText');
@@ -37,6 +37,7 @@ const REFUSALS = Object.freeze({
   VOUCHER_NOT_FOUND: [404, 'Bon introuvable.'],
   VOUCHER_CANCELLED: [409, 'Ce bon est annulé.'],
   VOUCHER_ALREADY_PAID: [409, 'Ce bon est déjà payé.'],
+  PAYMENT_LINK_OPEN: [409, 'Le lien de paiement envoyé est encore valable : la demande pourra être écartée une heure après l’envoi.'],
   VOUCHER_ALREADY_REDEEMED: [409, 'Ce bon a déjà servi : il ne peut plus être annulé.'],
   HOLD_NOT_FOUND: [404, 'Réservation introuvable.'],
   HOLD_NOT_OPEN: [409, 'Cette réservation est déjà libérée.'],
@@ -594,6 +595,9 @@ function buildAdminController({
     }
   }
 
+  // Rule 10 — a request whose link was mailed less than an hour ago stays: the buyer may still pay it, and money on a deleted order would be a refund owed.
+  const linkOpen = (o) => Boolean(o.linkSentAt) && now().getTime() - Date.parse(o.linkSentAt) < LINK_MINUTES * 60 * 1000;
+
   /** Payment-failure-fallback rule 10 — the buyers who asked for a payment link, oldest first, as the section of the « Bons cadeaux » page reads them. */
   const requests = guarded((req, res) => res.json({
     data: orders.listRequested().map((o) => ({
@@ -605,6 +609,7 @@ function buildAdminController({
       contentLabel: rules.contentsOf(o).title || 'Bon cadeau',
       amountCents: o.amountCents - (Number(o.discountCents) || 0),
       linkSentAt: o.linkSentAt || null,
+      canDismiss: !linkOpen(o),
     })),
   }));
 
@@ -615,17 +620,20 @@ function buildAdminController({
     if (!order || !order.paymentRequestedAt) throw new Refusal('VOUCHER_NOT_FOUND');
     const started = await offerService.startPayment(order.id);
     if (!started.ok) return answerSale(res, started);
-    if (started.free) throw new Refusal('VOUCHER_ALREADY_PAID');
+    // A promo code covering the whole voucher issues it at once: nothing to pay, the request is settled.
+    if (started.free) return res.json({ data: { issued: true } });
     await sendLink({
       orderId: order.id, email: order.email, language: started.language, url: started.url, label: started.label, termsUrl: termsUrlOfActivity(started.activity), clientLabel: started.clientLabel,
     });
     orders.markLinkSent(order.id);
-    return res.json({ data: { linkSentAt: orders.find(order.id).linkSentAt } });
+    return res.json({ data: { linkSentAt: orders.find(order.id).linkSentAt, canDismiss: false } });
   });
 
   /** Rule 10 — « Écarter »: the pending request is deleted (a held promo-code use goes back); refused once the voucher is paid. */
   const dismissRequest = guarded((req, res) => {
     const id = idOf(req);
+    const order = id ? orders.find(id) : null;
+    if (order && order.state === 'pending' && linkOpen(order)) throw new Refusal('PAYMENT_LINK_OPEN');
     if (!id || !orders.dismiss(id)) throw new Refusal('VOUCHER_NOT_FOUND');
     return res.status(204).end();
   });

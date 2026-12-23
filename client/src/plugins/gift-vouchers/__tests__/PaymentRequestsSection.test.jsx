@@ -10,7 +10,7 @@ import { renderWithShell } from './giftVoucherFixtures';
 vi.mock('../giftVouchersApi', () => ({ default: { paymentRequests: vi.fn(), sendRequestLink: vi.fn(), dismissRequest: vi.fn() } }));
 
 const request = (over = {}) => ({
-  id: 11, requestedAt: '2026-12-23T09:00:00.000Z', buyer: 'Paul Durand', recipient: 'Marie Durand', email: 'paul@example.test', contentLabel: 'Bon cadeau', amountCents: 15000, linkSentAt: null, ...over, // date-literal-ok: the server's value, rendered as sent
+  id: 11, requestedAt: '2026-12-23T09:00:00.000Z', buyer: 'Paul Durand', recipient: 'Marie Durand', email: 'paul@example.test', contentLabel: 'Bon cadeau', amountCents: 15000, linkSentAt: null, canDismiss: true, ...over, // date-literal-ok: the server's value, rendered as sent
 });
 
 beforeEach(() => {
@@ -27,7 +27,7 @@ test('is absent when there is no request', async () => {
 
 test('lists a request and mails the payment link, then offers to send it again', async () => {
   giftVouchersApi.paymentRequests.mockResolvedValue({ data: [request(), request({ id: 12, buyer: 'Léa', email: 'lea@example.test' })] });
-  giftVouchersApi.sendRequestLink.mockResolvedValue({ data: { linkSentAt: '2026-12-23T10:00:00.000Z' } }); // date-literal-ok: the server's value, rendered as sent
+  giftVouchersApi.sendRequestLink.mockResolvedValue({ data: { linkSentAt: '2026-12-23T10:00:00.000Z', canDismiss: false } }); // date-literal-ok: the server's value, rendered as sent
   renderWithShell(<PaymentRequestsSection />);
   expect(await screen.findByText('Demandes de règlement')).toBeTruthy();
   expect(screen.getByTestId('attention-count').textContent).toBe('2');
@@ -36,6 +36,8 @@ test('lists a request and mails the payment link, then offers to send it again',
   expect(giftVouchersApi.sendRequestLink).toHaveBeenCalledWith(11);
   expect(await screen.findByText(/Lien envoyé le/)).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Renvoyer le lien' })).toBeTruthy();
+  // The link just mailed may still be paid: the request cannot be set aside for now.
+  expect(screen.getAllByRole('button', { name: 'Écarter' })).toHaveLength(1);
   expect(await screen.findByText('Lien de paiement envoyé à paul@example.test')).toBeTruthy();
 });
 
@@ -70,4 +72,13 @@ test('a dismissal left alone is deleted when the toast time is over', async () =
   } finally {
     vi.useRealTimers();
   }
+});
+
+test('a promo code covering the whole voucher issues it: the row leaves the section', async () => {
+  giftVouchersApi.paymentRequests.mockResolvedValue({ data: [request()] });
+  giftVouchersApi.sendRequestLink.mockResolvedValue({ data: { issued: true } });
+  renderWithShell(<PaymentRequestsSection />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Envoyer un lien de paiement' }));
+  expect(await screen.findByText('Bon émis : le code promo couvre tout le montant.')).toBeTruthy();
+  expect(screen.queryByTestId('payment-request-11')).toBeNull();
 });

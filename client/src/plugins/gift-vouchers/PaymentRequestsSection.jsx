@@ -38,7 +38,12 @@ export default function PaymentRequestsSection() {
     setBusyId(request.id);
     try {
       const answer = await giftVouchersApi.sendRequestLink(request.id);
-      setRequests((list) => list.map((r) => (r.id === request.id ? { ...r, linkSentAt: answer.data.linkSentAt } : r)));
+      if (answer.data.issued) {
+        setRequests((list) => list.filter((r) => r.id !== request.id));
+        showSuccess(T.issuedToast);
+        return;
+      }
+      setRequests((list) => list.map((r) => (r.id === request.id ? { ...r, ...answer.data } : r)));
       showSuccess(T.sentToast(request.email));
     } catch (error) {
       showError((error && error.message) || T.sendError);
@@ -88,7 +93,9 @@ export default function PaymentRequestsSection() {
               >
                 {busyId === r.id ? T.sending : (r.linkSentAt ? T.resend : T.send)}
               </Button>
-              <Button size="small" variant="text" color="inherit" disabled={busyId === r.id} onClick={() => dismiss(r)} sx={{ minHeight: 40 }}>{T.dismiss}</Button>
+              {r.canDismiss ? (
+                <Button size="small" variant="text" color="inherit" disabled={busyId === r.id} onClick={() => dismiss(r)} sx={{ minHeight: 40 }}>{T.dismiss}</Button>
+              ) : null}
             </Box>
           </Box>
         ))}

@@ -28,6 +28,7 @@ export const REQUEST_TEXTS = Object.freeze({
   sending: 'Envoi…',
   linkSent: (day) => `Lien envoyé le ${day}`,
   sentToast: (email) => `Lien de paiement envoyé à ${email}`,
+  issuedToast: 'Bon émis : le code promo couvre tout le montant.',
   dismiss: 'Écarter',
   dismissed: 'Demande écartée',
   undo: 'Annuler',

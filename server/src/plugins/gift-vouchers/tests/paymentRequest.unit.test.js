@@ -15,6 +15,7 @@ async function withShop(fn, { mailFails = false } = {}) {
   const mails = [];
   const links = [];
   const mail = { fail: mailFails };
+  const bank = { link: 'expired' };
   const fixture = fx.buildApi(undefined, {
     deps: {
       notify: (notice) => notices.push(notice),
@@ -23,7 +24,7 @@ async function withShop(fn, { mailFails = false } = {}) {
       siteOrigin: () => 'https://site.example.test',
       payments: {
         saleLink: async (sale) => { links.push(sale); return { linkId: 40 + links.length, url: `https://pay.example.test/${links.length}`, amountCents: sale.amountCents }; },
-        refreshLink: async () => 'open',
+        refreshLink: async () => bank.link,
       },
       sendTemplate: async (m) => {
         if (mail.fail) throw new Error('SMTP down');
@@ -38,12 +39,14 @@ async function withShop(fn, { mailFails = false } = {}) {
       amountCents: 15000, recipientFirstName: 'Marie', recipientLastName: 'Durand', senderName: 'Paul', email: 'paul@example.test', termsVersionId: 4, language: 'fr', ...body, ...fx.solvedProof({ ip: IP }),
     }, { 'x-test-ip': IP });
     assert.equal(res.status, 201, JSON.stringify(res.body));
+    // The buyer went to the bank and came back without paying (rule 6).
+    fixture.db.prepare('UPDATE gift_voucher_orders SET linkId = 99 WHERE id = ?').run(res.body.data.orderId);
     return res.body.data;
   };
   const request = (id, token) => server.call('POST', `/public/v1/gift-vouchers/orders/${id}/request`, { token }, { 'x-test-ip': IP });
   try {
     await fn({
-      ...fixture, server, notices, mails, links, mail, placed, request,
+      ...fixture, server, notices, mails, links, mail, bank, placed, request,
     });
   } finally {
     await server.close();
@@ -91,8 +94,8 @@ test('edge case: a request on an order already paid is refused, nothing is marke
   assert.equal(db.prepare('SELECT paymentRequestedAt FROM gift_voucher_orders WHERE id = ?').get(orderId).paymentRequestedAt, null);
 }));
 
-test('rule 10: the admin lists the requests, sends a payment link (again on a second click) and sets one aside', () => withShop(async ({
-  placed, request, server, mails, links,
+test('rule 10: the admin lists the requests, sends a payment link (again on a second click) and sets one aside once the link is dead', () => withShop(async ({
+  placed, request, server, mails, links, clock,
 }) => {
   const requested = await placed();
   await placed({ senderName: 'Not asked' });
@@ -106,6 +109,13 @@ test('rule 10: the admin lists the requests, sends a payment link (again on a se
   assert.equal(links.length, 1);
   assert.ok((await server.call('GET', '/api/gift-vouchers/payment-requests')).body.data[0].linkSentAt);
   assert.equal((await server.call('POST', '/api/gift-vouchers/payment-requests/999/link')).status, 404);
+  const listed = (await server.call('GET', '/api/gift-vouchers/payment-requests')).body.data[0];
+  assert.equal(listed.canDismiss, false);
+  // The link mailed lives an hour: the buyer may still pay it, so the request cannot go yet.
+  const early = await server.call('DELETE', `/api/gift-vouchers/payment-requests/${requested.orderId}`);
+  assert.deepEqual([early.status, early.body.code], [409, 'PAYMENT_LINK_OPEN']);
+  clock.at = new Date(clock.at.getTime() + 61 * 60 * 1000);
+  assert.equal((await server.call('GET', '/api/gift-vouchers/payment-requests')).body.data[0].canDismiss, true);
   assert.equal((await server.call('DELETE', `/api/gift-vouchers/payment-requests/${requested.orderId}`)).status, 204);
   assert.deepEqual((await server.call('GET', '/api/gift-vouchers/payment-requests')).body.data, []);
   assert.equal((await server.call('DELETE', `/api/gift-vouchers/payment-requests/${requested.orderId}`)).status, 404);
@@ -136,4 +146,19 @@ test('rule 9: a requested order is kept 30 days from its request, an unrequested
   assert.equal(api.purgeStaleOrders(), 0, '29 days after the request');
   clock.at = new Date(clock.at.getTime() + 2 * DAY);
   assert.equal(api.purgeStaleOrders(), 1, '31 days after the request');
+}));
+
+test('rule 6: no request while the payment link is still open or was never opened — nothing marked, nobody mailed', () => withShop(async ({
+  placed, request, notices, mails, bank, db,
+}) => {
+  const { orderId, token } = await placed();
+  bank.link = 'open';
+  const open = await request(orderId, token);
+  assert.deepEqual([open.status, open.body.error && open.body.error.code], [409, 'PAYMENT_NOT_FAILED']);
+  db.prepare('UPDATE gift_voucher_orders SET linkId = NULL WHERE id = ?').run(orderId);
+  bank.link = 'expired';
+  const never = await request(orderId, token);
+  assert.equal(never.status, 409);
+  assert.equal(db.prepare('SELECT paymentRequestedAt FROM gift_voucher_orders WHERE id = ?').get(orderId).paymentRequestedAt, null);
+  assert.deepEqual([notices.length, mails.length], [0, 0]);
 }));

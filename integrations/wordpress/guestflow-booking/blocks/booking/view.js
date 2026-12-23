@@ -752,8 +752,9 @@
       var n = Math.floor(Number(value));
       return n >= 0 ? Math.min(n, Math.max(0, max)) : 0;
     }
-    if (kept) {
-      if (!(stayInUrl.guests && stayInUrl.guests <= maxGuests)) state.adults = Math.max(1, keptInt(kept.adults, maxGuests));
+    // The link's party is the whole party: none of the kept composition is added to it.
+    if (kept && !(stayInUrl.guests && stayInUrl.guests <= maxGuests)) {
+      state.adults = Math.max(1, keptInt(kept.adults, maxGuests));
       state.teens = keptInt(kept.teens, maxGuests - persons());
       state.children = keptInt(kept.children, maxGuests - persons());
       state.babies = keptInt(kept.babies, maxBabies);
