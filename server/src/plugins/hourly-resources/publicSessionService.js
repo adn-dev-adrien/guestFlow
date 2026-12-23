@@ -25,7 +25,7 @@ const { isValidEmailAddress } = require('../sdk').coreModule('emailAddress');
 const { readBilling } = require('../sdk').coreModule('billingAddress');
 const { horizonUntil } = require('./horizon');
 const { HOLD_MINUTES } = require('./holdsModel');
-const { refundNotice, mailFailedNotice } = require('./sessionNotices');
+const { refundNotice, requestNotice, mailFailedNotice } = require('./sessionNotices');
 const { sessionFacts, frDate } = require('./sessionFacts');
 const { withDiscount } = require('./promoDiscount');
 const { momentOfSession } = require('./momentClock');
@@ -860,6 +860,40 @@ function createPublicSessionService({
     };
   }
 
+  /**
+   * Payment-failure-fallback rules 13-14 — the visitor whose payment lapsed asks the owner to follow up: the slot is not held, nothing is booked. The ref (unguessable, like the status read's) is the capability;
+   * once per order, the owner is told and the visitor mailed. A mail that fails never undoes the request.
+   */
+  async function request(ref) {
+    const order = typeof ref === 'string' && /^[0-9a-f]{32}$/.test(ref) ? orders.find(ref) : null;
+    if (!order) return refuse('ORDER_NOT_FOUND', 'Réservation introuvable.', 404);
+    if (order.state !== 'lapsed') return refuse('NOT_LAPSED', 'Le paiement n’est pas en échec : aucune demande à envoyer.', 409);
+    if (!orders.markRequested(order.ref)) return { ok: true, data: { requested: true } };
+    const resource = resourceOf(order.resourceId);
+    const recap = JSON.parse(order.recap || '{}');
+    notify(requestNotice({
+      resourceName: resource ? resource.name : 'Séance',
+      date: order.date,
+      start: order.startTime,
+      end: order.endTime,
+      customer: { name: nameOf(order), email: order.email, phone: order.phone },
+      people: order.people,
+      extras: (recap.extras || []).map((line) => line.label),
+      amountCents: order.dueCents,
+    }));
+    await sendTemplate({
+      stableKey: 'session_payment_request',
+      to: order.email,
+      lang: order.language === 'en' ? 'en' : 'fr',
+      vars: (usedLang) => mailFacts(order, recap, usedLang),
+      key: `session-request:${order.ref}`,
+      record: {
+        kind: 'session-request', label: 'Demande de séance', mailKey: `session-request:${order.ref}`, automatic: true, clientLabel: nameOf(order), placeLabel: `Passage du ${frDate(order.date)}`,
+      },
+    }).catch(() => {});
+    return { ok: true, data: { requested: true } };
+  }
+
   /** The job: every order whose 15 minutes ended unpaid gives its slot back. → how many. */
   function lapseDue() {
     const due = orders.dueLapsed(now());
@@ -868,7 +902,7 @@ function createPublicSessionService({
   }
 
   return {
-    resources, slots, quote, confirm, paid, status, lapseDue, resendConfirmation, sendAppLink, resendAppLink, cancellationOf, resendCancellation,
+    resources, slots, quote, confirm, paid, status, request, lapseDue, resendConfirmation, sendAppLink, resendAppLink, cancellationOf, resendCancellation,
   };
 }
 

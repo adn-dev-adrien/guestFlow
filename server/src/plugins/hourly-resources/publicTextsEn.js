@@ -42,6 +42,7 @@ const SENTENCES = Object.freeze({
   'Le paiement en ligne n’est pas disponible pour le moment.': 'Online payment is not available at the moment.',
   'Le paiement n’a pas pu être préparé, réessayer.': 'The payment could not be prepared, please try again.',
   'Réservation introuvable.': 'Booking not found.',
+  'Le paiement n’est pas en échec : aucune demande à envoyer.': 'The payment has not failed: there is no request to send.',
 });
 
 const BY_CODE = Object.freeze({

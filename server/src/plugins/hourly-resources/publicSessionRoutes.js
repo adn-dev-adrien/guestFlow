@@ -22,6 +22,7 @@ function buildPublicSessionRouter({
   router.post('/quote', sessions.quote);
   router.post('/confirm', confirmLimit, wrap(sessions.confirm));
   router.get('/status/:ref', statusLimit, wrap(sessions.status));
+  router.post('/status/:ref/request', statusLimit, wrap(sessions.request));
   return router;
 }
 

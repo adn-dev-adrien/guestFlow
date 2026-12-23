@@ -34,6 +34,9 @@ function buildAdminRouter({
   router.delete('/visuals/:id', visuals.remove);
   router.get('/offer', campaigns.offer);
   router.post('/offer/price', campaigns.offerPrice);
+  router.get('/payment-requests', admin.requests);
+  router.post('/payment-requests/:id/link', admin.sendRequestLink);
+  router.delete('/payment-requests/:id', admin.dismissRequest);
   router.get('/', admin.list);
   router.post('/', admin.create);
   router.get('/:id', admin.read);

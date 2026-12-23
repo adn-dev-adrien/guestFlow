@@ -401,6 +401,26 @@
    },
    "browserAge": 0,
    "query": []
+  },
+  {
+   "method": "POST",
+   "route": "/gift-vouchers/orders/(?P<id>\\d+)/request",
+   "permission": "nonce",
+   "kind": "own",
+   "handler": "post_voucher_request",
+   "contains": [
+    "/request"
+   ]
+  },
+  {
+   "method": "POST",
+   "route": "/sessions/status/(?P<ref>[0-9a-f]{32})/request",
+   "permission": "nonce",
+   "kind": "own",
+   "handler": "post_session_request",
+   "contains": [
+    "/request"
+   ]
   }
  ],
  "helpers": {

@@ -146,6 +146,11 @@ const MIGRATIONS = [
       }
     },
   },
+  {
+    // specs/site/payment-failure-fallback.md §5 — the day a visitor whose payment lapsed asked the owner to follow up.
+    name: 'resource_session_orders_requested_v1',
+    up: (db) => { if (!hasColumn(db, 'resource_session_orders', 'requestedAt')) db.exec('ALTER TABLE resource_session_orders ADD COLUMN requestedAt TEXT'); },
+  },
 ];
 
 module.exports = {

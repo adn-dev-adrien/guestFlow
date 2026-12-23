@@ -1,0 +1,1 @@
+- `gift_voucher_orders.paymentRequestedAt` et `linkSentAt`, `resource_session_orders.requestedAt` : colonnes ajoutées au démarrage (nulles pour les lignes existantes). Deux modèles d’e-mail sont semés : `voucher_payment_request` et `session_payment_request`.

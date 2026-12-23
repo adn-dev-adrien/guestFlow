@@ -35,14 +35,14 @@ test('rule 16 — four templates are seeded FR and EN, with their owner, their a
     assert.equal(row.enabled, 1);
     assert.ok(registry.EVENT_TRIGGERED_STABLE_KEYS.includes(key), `${key} never joins the date-driven queue`);
   }
-  assert.deepEqual(OUTSIDE_STAY_TEMPLATE_KEYS, [...ADDED, 'visit_payment_request', 'outside_invoice', 'stay_invoice', 'session_cancellation_notice']);
+  assert.deepEqual(OUTSIDE_STAY_TEMPLATE_KEYS, [...ADDED, 'visit_payment_request', 'outside_invoice', 'stay_invoice', 'session_cancellation_notice', 'voucher_payment_request', 'session_payment_request']);
   assert.deepEqual(ADDED.map((k) => registry.PLUGIN_OF_TEMPLATE[k]), ['hourly-resources', 'gift-vouchers', 'gift-vouchers', 'gift-vouchers']);
   assert.deepEqual(ADDED.map((k) => displayNameOf(template(k))), ['Confirmation de séance', 'Confirmation Mon bain', 'Bon cadeau', 'Lien de paiement du bon']);
 });
 
 test('rules 16, 22 — the three answers to the customer\'s own action leave by themselves, the payment link asks for money and stays manual', () => {
   assert.deepEqual(ADDED.map((k) => template(k).sendMode), ['auto', 'auto', 'auto', 'manual']);
-  assert.deepEqual(AUTOMATIC_KEYS, ADDED.slice(0, 3));
+  assert.deepEqual(AUTOMATIC_KEYS, [...ADDED.slice(0, 3), 'voucher_payment_request', 'session_payment_request']);
   assert.ok(registry.PAYMENT_STABLE_KEYS.includes('voucher_payment_link'));
   for (const key of AUTOMATIC_KEYS) assert.ok(!registry.PAYMENT_STABLE_KEYS.includes(key), `${key} asks for no money`);
   assert.equal(templateAutoSends({ ...template('voucher_payment_link'), sendMode: 'auto', enabled: 1 }), false, 'a request for money is never a cron');
@@ -182,7 +182,7 @@ test('rules 16, 20 — the editor shows the mode of each template, locked; the t
   const by = (key) => listed.find((r) => r.stableKey === key);
   assert.deepEqual(ADDED.map((k) => by(k).sendModeLabel), ['Automatique', 'Automatique', 'Automatique', 'Manuel (demande d’argent)']);
   assert.ok(ADDED.every((k) => by(k).sendModeLocked));
-  assert.deepEqual(AUTOMATIC_KEYS.map((k) => by(k).disabledHint), Array(3).fill('Désactivé : le client ne reçoit pas ce mail.'));
+  assert.deepEqual(AUTOMATIC_KEYS.map((k) => by(k).disabledHint), Array(5).fill('Désactivé : le client ne reçoit pas ce mail.'));
   assert.equal(by('voucher_payment_link').disabledHint, undefined);
   const refused = answer(controller.update, { params: { id: by('voucher_receipt').id }, body: { sendMode: 'manual' } });
   assert.deepEqual([refused.status, refused.body.error], [409, 'SEND_MODE_LOCKED']);

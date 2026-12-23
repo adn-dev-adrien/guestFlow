@@ -30,6 +30,7 @@ const STATUS = Object.freeze({
   TOO_MANY_ORDERS: 429,
   VOUCHER_ALREADY_ISSUED: 409,
   PAYMENT_LINK_EXPIRED: 409,
+  PAYMENT_NOT_FAILED: 409,
   TERMS_UNPUBLISHED: 409,
 });
 
@@ -54,6 +55,7 @@ const MESSAGES = Object.freeze({
   VOUCHER_ALREADY_ISSUED: { fr: 'Ce bon est déjà payé.', en: 'This voucher is already paid.' },
   PAYMENT_PENDING: { fr: 'Un paiement est en cours de confirmation.', en: 'A payment is being confirmed.' },
   PAYMENT_LINK_EXPIRED: { fr: 'Le lien de paiement a expiré. Aucun paiement n’a été pris.', en: 'The payment link has expired. No payment was taken.' },
+  PAYMENT_NOT_FAILED: { fr: 'Le paiement de ce bon est encore possible.', en: 'This voucher can still be paid.' },
   PAYMENT_PROVIDER_ERROR: { fr: 'Le paiement n’a pas pu être préparé, réessayer.', en: 'The payment could not be prepared, please try again.' },
 });
 
@@ -292,6 +294,19 @@ function buildPublicOrdersController({
     return respond.ok(res, { paymentUrl: started.url });
   });
 
+  /** Payment-failure-fallback rules 7-8 — « Envoyer ma demande »: the order is marked requested (idempotent) and the owner told; refused once the order is paid. */
+  const request = guarded(async (req, res) => {
+    const order = orderOf(req, isObject(req.body) ? req.body.token : null);
+    // Rule 6 — only after a payment that failed: a link opened at the bank, now dead. An order never sent to the bank cannot mail anyone.
+    if (order.state === 'pending' && !order.paymentRequestedAt) {
+      const linkStatus = order.linkId ? await payments.refreshLink(order.linkId) : null;
+      if (!DEAD_LINK.has(linkStatus)) throw new Refusal('PAYMENT_NOT_FAILED');
+    }
+    const answered = await offerService.requestPayment(order.id);
+    if (!answered.ok) throw new Refusal(answered.code, answered.message);
+    return respond.ok(res, { requested: true });
+  });
+
   /** Rule 66 — the back of an issued voucher, with its real QR code; nothing when the company has no website to link to. */
   async function backOf(voucher, plain) {
     const back = await cardBack.voucher({ ...voucher, code: plain }, plain);
@@ -376,7 +391,7 @@ function buildPublicOrdersController({
   });
 
   return {
-    read, price, link, visual, logo, create, pay, status, front, pdf,
+    read, price, link, visual, logo, create, pay, request, status, front, pdf,
   };
 }
 

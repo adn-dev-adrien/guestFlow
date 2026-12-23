@@ -37,6 +37,8 @@ const FIXED = Object.freeze({
   session_cancellation_notice: 'à la suppression de la séance',
   voucher_receipt: 'à l’achat du bon',
   voucher_payment_link: 'à la demande',
+  voucher_payment_request: 'à la demande de règlement du client',
+  session_payment_request: 'à la demande de réservation du client',
   visit_payment_request: 'à la demande',
   guest_app_link: 'à la demande',
   outside_invoice: 'à la demande',

@@ -1,7 +1,8 @@
 // specs/payments/payment-link-lifecycle.md rule 30 and specs/site/wordpress-plugin.md rule 34 — the return page's
 // `expired` message exists in French and in English, in the catalogue and in the compiled .mo the site
 // loads, and ships in plugin 1.19.0 and every later version. The browser behaviour is pinned by the client suite
-// wordpress-booking-view.payment-expired.
+// wordpress-booking-view.payment-expired. The wording and the « Reprendre ma réservation » button come from
+// specs/site/payment-failure-fallback.md rule 15.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -11,13 +12,13 @@ const path = require('node:path');
 const PLUGIN = path.join(__dirname, '..', '..', '..', 'integrations', 'wordpress', 'guestflow-booking');
 const read = (rel) => fs.readFileSync(path.join(PLUGIN, rel));
 
-const FR = 'Ce lien de paiement a expiré. Refaire la réservation depuis la page du logement.';
-const EN = "This payment link has expired. Please book again from the accommodation's page.";
+const FR = 'Ce lien de paiement a expiré. Votre demande est toujours là : la renvoyer ou réessayer le paiement.';
+const EN = 'This payment link has expired. Your request is still there: send it again or try the payment again.';
 
 test('rule 30 — the expiry message is localized under the key the view reads', () => {
   const blocks = read('includes/class-gf-blocks.php').toString('utf8');
   assert.ok(blocks.includes(`'paymentExpired'  => __('${FR}', 'guestflow-booking')`));
-  assert.match(read('blocks/booking/view.js').toString('utf8'), /d\.status === 'expired'[\s\S]{0,200}GF\.t\('paymentExpired'\)[\s\S]{0,40}return true;/);
+  assert.match(read('blocks/booking/view.js').toString('utf8'), /d\.status === 'expired'[\s\S]{0,200}GF\.t\('paymentExpired'\)[\s\S]{0,700}return true;/);
 });
 
 test('rule 30 — the English translation is in the catalogue and in the compiled .mo', () => {

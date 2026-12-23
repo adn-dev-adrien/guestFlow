@@ -153,7 +153,7 @@ Approved (`specs/tech/spec-rule-coverage.md`).
 7. **(Struck, Q2 — lot 4 dropped)** The availability state of the stay drawer stays in `view.js`.
    > **Sans test** — struck: nothing built.
 8. **The proxy reads its routes from a table (lot 5, E — full rewrite, Q3).** A `ROUTES` constant in
-   `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` lists the 31 routes, one per line: method,
+   `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` lists the 33 routes, one per line: method,
    route pattern, permission (`public` or `nonce`), kind and target. `read` (cached GET: upstream path, TTL setting or
    seconds, browser age, forwarded query params), `live` (GET relayed at once, `no-store`), `post` (POST relayed with a
    field whitelist and its casts, or `'*'` for `/quote`) are served by one `forward()`; `register_routes()` is one loop.

@@ -37,6 +37,8 @@ const NAMES = Object.freeze({
   voucher_use_confirmation: 'Confirmation Mon bain',
   voucher_receipt: 'Bon cadeau',
   voucher_payment_link: 'Lien de paiement du bon',
+  voucher_payment_request: 'Demande de règlement du bon',
+  session_payment_request: 'Demande de séance',
   visit_payment_request: 'Lien de paiement d’un passage',
   guest_app_link: 'Lien de l’application',
   outside_invoice: 'Facture',

@@ -73,8 +73,12 @@ function createSessionOrdersModel(db, { now = () => new Date(), token = () => cr
 
   const dueLapsed = (at) => db.prepare("SELECT * FROM resource_session_orders WHERE state = 'held' AND heldUntil <= ? ORDER BY id").all(iso(at));
 
+  /** Payment-failure-fallback rule 13 — the visitor's request on a lapsed order, once. → true the first time, false when already requested or not lapsed. */
+  const markRequested = (ref) => db.prepare("UPDATE resource_session_orders SET requestedAt = ? WHERE ref = ? AND state = 'lapsed' AND requestedAt IS NULL")
+    .run(iso(now()), String(ref)).changes > 0;
+
   return {
-    find, insert, setLink, setBooked, setState, dueLapsed,
+    find, insert, setLink, setBooked, setState, dueLapsed, markRequested,
   };
 }
 

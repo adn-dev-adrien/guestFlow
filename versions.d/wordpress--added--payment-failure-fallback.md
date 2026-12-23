@@ -1,0 +1,2 @@
+- Bon cadeau, séance et séjour : le formulaire est gardé dans l’onglet quand le paiement n’aboutit pas.
+- Bon cadeau et séance : après un paiement en échec, « Envoyer ma demande » et « Réessayer le paiement » ou « Réserver une autre séance ».

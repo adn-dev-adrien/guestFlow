@@ -27,9 +27,11 @@ const VISIT_LINK = 'visit_payment_request';
 const OUTSIDE_INVOICE = 'outside_invoice';
 const STAY_INVOICE = 'stay_invoice';
 const SESSION_CANCELLATION = 'session_cancellation_notice';
+const VOUCHER_REQUEST = 'voucher_payment_request';
+const SESSION_REQUEST = 'session_payment_request';
 
-const OUTSIDE_STAY_TEMPLATE_KEYS = Object.freeze([SESSION_BOOKING, VOUCHER_USE, VOUCHER_RECEIPT, VOUCHER_LINK, VISIT_LINK, OUTSIDE_INVOICE, STAY_INVOICE, SESSION_CANCELLATION]);
-const AUTOMATIC_KEYS = Object.freeze([SESSION_BOOKING, VOUCHER_USE, VOUCHER_RECEIPT]);
+const OUTSIDE_STAY_TEMPLATE_KEYS = Object.freeze([SESSION_BOOKING, VOUCHER_USE, VOUCHER_RECEIPT, VOUCHER_LINK, VISIT_LINK, OUTSIDE_INVOICE, STAY_INVOICE, SESSION_CANCELLATION, VOUCHER_REQUEST, SESSION_REQUEST]);
+const AUTOMATIC_KEYS = Object.freeze([SESSION_BOOKING, VOUCHER_USE, VOUCHER_RECEIPT, VOUCHER_REQUEST, SESSION_REQUEST]);
 
 /**
  * Rule 6 of specs/emails/session-confirmation-warm-and-calendar.md — Google Maps directions to the house's GPS position when set, else the map link of its address (the stay's J-2), else nothing.

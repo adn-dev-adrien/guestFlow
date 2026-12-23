@@ -31,6 +31,7 @@ function buildPublicRouter({
   router.get('/use/status/:ref', status, (req, res, next) => Promise.resolve(use.status(req, res)).catch(next));
   router.post('/orders', offer.create);
   router.post('/orders/:id/pay', payStart, offer.pay);
+  router.post('/orders/:id/request', status, offer.request);
   router.get('/orders/:id/pdf', status, offer.pdf);
   router.get('/orders/:id/front', status, offer.front);
   router.get('/orders/:id', status, offer.status);

@@ -10,10 +10,10 @@ const key = (e) => `${e.route} ${e.method}`;
 const byKey = (list) => [...list].sort((a, b) => key(a).localeCompare(key(b)));
 const dedicated = (e) => e.kind === 'own';
 
-test('rule 8: the table serves exactly the 31 frozen routes — method, pattern, permission, upstream, fields, TTL, headers', () => {
+test('rule 8: the table serves exactly the 33 frozen routes — method, pattern, permission, upstream, fields, TTL, headers', () => {
   const strip = ({ sha, contains, ...rest }) => rest;
   expect(byKey(tableRoutes(php)).map(strip)).toEqual(byKey(frozen.routes).map(strip));
-  expect(frozen.routes).toHaveLength(31);
+  expect(frozen.routes).toHaveLength(33);
 });
 
 test('rule 8: the table is the only place a route is registered', () => {

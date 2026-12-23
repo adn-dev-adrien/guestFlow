@@ -451,6 +451,13 @@ button.gf-cal-day.gf-shake { animation: gf-shake .32s cubic-bezier(.36, .07, .19
 .gf-gv-soon { margin: 0; }
 .gf-gv-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
 .gf-block .gf-gv-actions .gf-btn, .gf-block .gf-gv-actions .gf-btn.gf-btn-alt { margin: 0; flex: 1 1 11rem; }
+/* A payment that did not go through (payment-failure-fallback rules 6, 12): stacked on a phone, the primary action last and full width (thumb rule); one row from 600 px. */
+.gf-block .gf-gv-fail-actions { flex-direction: column; margin-top: .75rem; }
+.gf-block .gf-gv-fail-actions .gf-btn, .gf-block .gf-gv-fail-actions .gf-btn.gf-btn-alt { flex: 0 0 auto; width: 100%; }
+@media (min-width: 600px) {
+  .gf-block .gf-gv-fail-actions { flex-direction: row; }
+  .gf-block .gf-gv-fail-actions .gf-btn, .gf-block .gf-gv-fail-actions .gf-btn.gf-btn-alt { flex: 1 1 11rem; width: auto; }
+}
 .gf-gv-after p { line-height: 1.5; }
 .gf-gv-lbl { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--gfb-muted); }
 .gf-gv-code { margin: .15rem 0 .6rem; font: 600 clamp(.95rem, 5.2cqi, 1.25rem) ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .04em; overflow-wrap: anywhere; }

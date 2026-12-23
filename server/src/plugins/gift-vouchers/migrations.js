@@ -226,6 +226,14 @@ const MIGRATIONS = Object.freeze([
       }
     },
   },
+  {
+    // specs/site/payment-failure-fallback.md §5 — a buyer whose payment failed leaves a request (rule 7); the owner's payment link is dated (rule 10).
+    name: 'gift_voucher_orders_payment_request_v1',
+    up: (db) => {
+      const have = db.prepare('PRAGMA table_info(gift_voucher_orders)').all().map((c) => c.name);
+      ['paymentRequestedAt', 'linkSentAt'].filter((c) => !have.includes(c)).forEach((c) => db.exec(`ALTER TABLE gift_voucher_orders ADD COLUMN ${c} TEXT`));
+    },
+  },
 ]);
 
 module.exports = { MIGRATIONS, TABLES: Object.freeze([...TABLES, 'gift_voucher_campaigns', 'gift_voucher_visuals', 'gift_voucher_visual_versions', 'gift_voucher_refunds', 'gift_voucher_uses', 'gift_voucher_unused']) };

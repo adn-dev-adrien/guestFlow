@@ -121,6 +121,23 @@
     });
   };
 
+  // The form a visitor filled, kept in this tab only (specs/site/payment-failure-fallback.md rules 1-4): « Précédent » from the bank, « Réessayer » and « Recommencer » land on it filled.
+  // One key per block and per page. Silent when the browser refuses sessionStorage (private mode): the flows then work as they always did, nothing is kept.
+  //   var keep = GF.keepForm('gift-voucher');   keep.save({ ... })   keep.read() → the object or null   keep.clear()
+  GF.keepForm = function (block) {
+    var key = 'gf_form:' + block + ':' + window.location.pathname;
+    return {
+      save: function (values) { try { window.sessionStorage.setItem(key, JSON.stringify(values)); } catch (e) { /* kept nowhere: the form works as before */ } },
+      read: function () {
+        try {
+          var parsed = JSON.parse(window.sessionStorage.getItem(key) || 'null');
+          return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+        } catch (e) { return null; }
+      },
+      clear: function () { try { window.sessionStorage.removeItem(key); } catch (e) { /* ignored */ } },
+    };
+  };
+
   // « Code promo » (GuestFlow specs/site/promo-codes.md rules 5-7, 10). A discreet link opening a field and « Appliquer »; once GuestFlow accepts the code the field offers « Retirer »,
   // a refusal is said under the field in GuestFlow's own words (in the page's language) and the rest of the form stays untouched. The field exists only while GuestFlow says a code
   // is active for this kind of purchase (`promoCodeTargets`). This helper judges nothing, prices nothing: the discount line and the amounts are GuestFlow's.
@@ -189,6 +206,8 @@
           say('');
         }
       },
+      // A kept code put back in the field (payment-failure-fallback rule 2): GuestFlow judges it again with the next price; a refusal is said on the field, as for any code.
+      restore: function (code) { applied = code; input.value = code; },
       refuse: function (message) {
         applied = '';
         el.hidden = false;

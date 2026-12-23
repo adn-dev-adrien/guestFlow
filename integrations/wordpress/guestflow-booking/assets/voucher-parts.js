@@ -123,6 +123,7 @@
     });
 
     var lines = [];
+    var restorers = { extra: null, qty: {} }; // payment-failure-fallback rule 2 — what `node.restore` puts back
     function line(label, subText, stepper) {
       var small = GF.el('small', { class: 'gf-fold-line-sub' }, subText);
       var row = GF.el('div', { class: 'gf-gv-compose-row gf-fold-row' }, GF.el('div', { class: 'gf-gv-compose-label' }, label, small), stepper);
@@ -152,6 +153,7 @@
         chosen: function () { return state.extra > 0; },
         name: function () { return '+' + GF.voucherDuration(state.extra); },
       };
+      restorers.extra = function (n) { var v = Math.max(0, Math.min(xMax, n)); state.extra = v; xStep.set(v); paintLine(xLine); return v; };
       lines.push(xLine);
     }
     // Per-period add-on tables (a voucher that sells two periods): `updateAddOnPrices` swaps them; `addOnLineText` reads them and `a.fromPrice`.
@@ -170,6 +172,7 @@
         onChange: function (n) { state.qty[a.articleRef] = n; paintLine(aLine); paintHead(); if (o.onAddOn) o.onAddOn(a.articleRef, n); },
       });
       aView.row.replaceChild(aStep, aView.row.lastChild);
+      restorers.qty[a.articleRef] = function (n) { var v = Math.max(0, Math.min(Math.min(a.maxQty, a.prices[a.prices.length - 1].qty), n)); state.qty[a.articleRef] = v; aStep.set(v); paintLine(aLine); return v; };
       lines.push(aLine);
     });
     pad.appendChild(GF.el('p', { class: 'gf-fold-foot' }, o.foot || GF.t('gvExtrasFoot')));
@@ -196,6 +199,16 @@
     }
 
     node.update = function (cents) { extrasCents = cents; paintHead(); };
+    // Puts back a kept choice → what was applied, `{ extra, qty }`: an add-on the server no longer offers is left out, a quantity above today's maximum is cut to it.
+    node.restore = function (kept) {
+      var applied = { extra: 0, qty: {} };
+      if (restorers.extra && Number(kept.extra) > 0) applied.extra = restorers.extra(Number(kept.extra));
+      Object.keys(kept.qty || {}).forEach(function (ref) {
+        if (restorers.qty[ref] && Number(kept.qty[ref]) > 0) applied.qty[ref] = restorers.qty[ref](Number(kept.qty[ref]));
+      });
+      paintHead();
+      return applied;
+    };
     node.updateExtraTimePrices = function (prices) {
       if (!extra) return;
       extraPrices = prices && prices.length ? prices : offeredExtraPrices;
@@ -231,6 +244,7 @@
     }
 
     var qty = {};
+    var setters = {};
     var node = GF.el('div', { class: 'gf-addons' });
 
     function row(a, onChange) {
@@ -245,6 +259,7 @@
         onChange: function (n) { qty[a.articleRef] = n; paint(); if (onChange) onChange(); if (o.onAddOn) o.onAddOn(a.articleRef, n); },
       });
       wrap.appendChild(GF.el('div', { class: 'gf-line-head' }, GF.el('div', { class: 'gf-line-main' }, GF.el('div', { class: 'gf-line-title' }, a.label), small), step));
+      setters[a.articleRef] = function (n) { var v = Math.max(0, Math.min(Math.min(a.maxQty, a.prices[a.prices.length - 1].qty), n)); qty[a.articleRef] = v; step.set(v); paint(); if (onChange) onChange(); return v; };
       paint();
       return wrap;
     }
@@ -305,6 +320,12 @@
     });
 
     node.appendChild(GF.el('p', { class: 'gf-fold-foot' }, o.foot || GF.t('gvExtrasFoot')));
+    // Puts back kept quantities → `{ articleRef: qty }` applied; an add-on no longer offered is left out.
+    node.restore = function (kept) {
+      var applied = {};
+      Object.keys(kept || {}).forEach(function (ref) { if (setters[ref] && Number(kept[ref]) > 0) applied[ref] = setters[ref](Number(kept[ref])); });
+      return applied;
+    };
     return node;
   };
 

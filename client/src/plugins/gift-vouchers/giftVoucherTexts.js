@@ -18,6 +18,24 @@ export const STATE_FILTERS = Object.freeze([
   { value: 'cancelled', label: 'Annulés' },
 ]);
 
+export const REQUEST_TEXTS = Object.freeze({
+  title: 'Demandes de règlement',
+  detail: 'Acheteurs dont le paiement en ligne a échoué : aucun paiement n’a été pris.',
+  requestedOn: 'demandé le',
+  forRecipient: 'pour',
+  send: 'Envoyer un lien de paiement',
+  resend: 'Renvoyer le lien',
+  sending: 'Envoi…',
+  linkSent: (day) => `Lien envoyé le ${day}`,
+  sentToast: (email) => `Lien de paiement envoyé à ${email}`,
+  issuedToast: 'Bon émis : le code promo couvre tout le montant.',
+  dismiss: 'Écarter',
+  dismissed: 'Demande écartée',
+  undo: 'Annuler',
+  sendError: 'Le lien n’a pas pu être envoyé.',
+  dismissError: 'La demande n’a pas pu être écartée.',
+});
+
 export const TEXTS = Object.freeze({
   invoice: {
     title: 'Facture', offered: 'Offert : pas de facture.', internal: 'Caisse interne : pas de facture.', retry: 'Réessayer',
