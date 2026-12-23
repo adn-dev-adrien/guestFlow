@@ -124,7 +124,7 @@ them for the payment.
 | controllers | `server/src/plugins/gift-vouchers/controllers/adminController.js` | T | `requests`, `sendRequestLink` (reuses `startPayment` + `sendLink`), `dismissRequest` |
 | routes | `server/src/plugins/gift-vouchers/routes/public.js`, `server/src/plugins/gift-vouchers/routes/admin.js` | T | `POST /orders/:id/request` (status guard), `GET /payment-requests`, `POST /payment-requests/:id/link`, `DELETE /payment-requests/:id` |
 | migrations | `server/src/plugins/hourly-resources/migrations.js` | T | session order `requestedAt TEXT` |
-| service | `server/src/plugins/hourly-resources/publicSessionService.js` | T | `request(ref, token)`: lapsed order only, once, owner notice + buyer mail (template `session_payment_request`) |
+| service | `server/src/plugins/hourly-resources/publicSessionService.js` | T | `request(ref)` (the order reference is the capability): lapsed order only, once, owner notice + buyer mail (template `session_payment_request`) |
 | notices | `server/src/plugins/hourly-resources/sessionNotices.js` | T | `sessionRequestNotice` |
 | controllers / routes | `server/src/plugins/hourly-resources/publicSessionController.js`, `server/src/plugins/hourly-resources/publicSessionRoutes.js` | T | `POST /status/:ref/request` under the status limiter |
 
@@ -136,10 +136,10 @@ No new dependency.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | plugin page | `client/src/plugins/gift-vouchers/GiftVouchersPage.jsx` | T | « Demandes de règlement » section (absent when empty) |
-| plugin component | `client/src/plugins/gift-vouchers/PaymentRequestsSection.jsx` (planned) | C | `AttentionCard` per request, two text actions, undo toast |
-| plugin api | `client/src/plugins/gift-vouchers/api.js` | T | three calls |
+| plugin component | `client/src/plugins/gift-vouchers/PaymentRequestsSection.jsx` | C | one `AttentionCard` with a row per request, two text actions, undo toast |
+| plugin api | `client/src/plugins/gift-vouchers/giftVouchersApi.js` | T | three calls |
 
-Components consumed: `AttentionCard`, `CountChip`, `useToast`. No new generic component.
+Components consumed: `AttentionCard`, `useToast`. No new generic component.
 
 **WordPress connector (`integrations/wordpress/guestflow-booking/`):**
 
@@ -161,8 +161,8 @@ Fragments: `versions.d/gift-vouchers--…`, `versions.d/hourly-resources--…`, 
 
 | Method | Endpoint | Body | Response | Notes |
 |---|---|---|---|---|
-| POST | `/public/v1/gift-vouchers/orders/:id/request` | `{ token }` | `{ data: { requested: true } }` · 409 `ALREADY_PAID` | idempotent |
-| POST | `/public/v1/sessions/status/:ref/request` | `{ token }` | `{ data: { requested: true } }` · 409 `NOT_LAPSED` | idempotent |
+| POST | `/public/v1/gift-vouchers/orders/:id/request` | `{ token }` | `{ data: { requested: true } }` · 409 `VOUCHER_ALREADY_ISSUED` | idempotent |
+| POST | `/public/v1/sessions/status/:ref/request` | `{}` | `{ data: { requested: true } }` · 409 `NOT_LAPSED` | idempotent |
 | GET | `/api/plugins/gift-vouchers/payment-requests` | — | `{ data: [{ id, requestedAt, buyer, email, contentLabel, amountCents, linkSentAt }] }` | admin |
 | POST | `/api/plugins/gift-vouchers/payment-requests/:id/link` | — | `{ data: { linkSentAt } }` | admin; mails the buyer |
 | DELETE | `/api/plugins/gift-vouchers/payment-requests/:id` | — | 204 | admin; refused once issued |
@@ -185,8 +185,8 @@ Mock-up and decisions: `docs/specs/2026-12-23-payment-failure-fallback.html`.
 ## 7. Test plan
 
 ### Server unit tests
-- [ ] `server/src/plugins/gift-vouchers/tests/paymentRequest.unit.test.js` — rules 7, 8 (buyer mail once), 9 (30-day purge, promo release), 10, 11, idempotence, refused when issued
-- [ ] `server/src/plugins/hourly-resources/tests/sessionRequest.unit.test.js` — rules 13, 14 (buyer mail once), refused unless lapsed
+- [x] `server/src/plugins/gift-vouchers/tests/paymentRequest.unit.test.js` (6 tests) — rules 7, 8 (buyer mail once), 9 (30-day purge, promo release), 10, 11, idempotence, refused when issued
+- [x] `server/src/plugins/hourly-resources/tests/sessionRequest.unit.test.js` (3 tests) — rules 13, 14 (buyer mail once), refused unless lapsed
 
 ### E2E
 - [ ] Voucher: fill, payment link expired → « Réessayer » lands on the filled form; « Envoyer ma demande » → confirmation; row in admin, « Envoyer un lien de paiement »
