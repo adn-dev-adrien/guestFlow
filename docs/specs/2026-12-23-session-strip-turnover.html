@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remise en état sur le planning horaire</title>
+<style>
+  :root {
+    --fir: #2F5D46; --ink: #27251F; --muted: #6E6A5E; --paper: #F8F5EF; --card: #fff;
+    --divider: rgba(60,54,36,.1); --empty: #f5f5f5; --hatch: #e0e0e0;
+    --err: #A8433A; --err-soft: #F7E8E5; --honey: #8F6A1D; --honey-soft: #F6EDD7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font: 600 26px/1.2 Georgia, "Times New Roman", serif; margin: 0 0 4px; }
+  h2 { font: 600 19px/1.3 Georgia, serif; margin: 32px 0 8px; }
+  p.lead { color: var(--muted); margin: 0 0 16px; }
+  .card { background: var(--card); border-radius: 14px; box-shadow: 0 3px 16px rgba(60,54,36,.09); padding: 16px; margin: 12px 0; }
+  ul { padding-left: 20px; margin: 6px 0; }
+  li { margin: 2px 0; }
+  .strip-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .strip-head b { font-size: 15px; }
+  .caption { color: var(--muted); font-size: 13px; }
+  .tiles { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+  @media (max-width: 600px) { .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+  .tile { font: inherit; min-height: 56px; border-radius: 14px; border: 1px solid var(--divider); background: var(--empty);
+    display: flex; flex-direction: column; justify-content: center; align-items: center; cursor: pointer; padding: 4px 2px; color: var(--ink); }
+  .tile .h { font-size: 12px; font-weight: 700; line-height: 1.1; }
+  .tile .m { font-size: 14px; font-weight: 700; line-height: 1.15; min-height: 1.15em; }
+  .tile.fill { background: var(--fir); border-color: var(--fir); color: #fff; }
+  .tile.mark { border-width: 3px; border-color: var(--fir); }
+  .tile.busy { background: repeating-linear-gradient(135deg, var(--empty) 0 5px, var(--hatch) 5px 10px); color: #9e9a90; cursor: not-allowed; }
+  .tile.reset-red { background: var(--err-soft); border: 1px dashed rgba(168,67,58,.6); color: var(--err); }
+  .tile.reset-honey { background: var(--honey-soft); border: 1px dashed rgba(143,106,29,.6); color: var(--honey); }
+  .tile.reset-red.blocked, .tile.reset-honey.blocked { cursor: not-allowed; }
+  .tile.reset-red.own, .tile.reset-honey.own { cursor: pointer; }
+  .tile:focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--divider); display: inline-block; }
+  .refusal { color: var(--err); font-size: 14px; min-height: 1.5em; margin-top: 8px; }
+  .tip { font-size: 13px; color: var(--muted); min-height: 1.5em; margin-top: 4px; }
+  fieldset { border: 0; padding: 0; margin: 0 0 18px; }
+  legend { font-weight: 600; margin-bottom: 6px; }
+  label.opt { display: block; padding: 10px 12px; border: 1px solid var(--divider); border-radius: 14px; margin: 6px 0; cursor: pointer; background: var(--card); }
+  label.opt:has(input:checked) { border-color: var(--fir); box-shadow: 0 0 0 1px var(--fir); }
+  label.opt small { display: block; color: var(--muted); }
+  textarea { width: 100%; min-height: 110px; font: 13px/1.4 ui-monospace, Menlo, monospace; border-radius: 14px; border: 1px solid var(--divider); padding: 10px; }
+  button.copy { font: inherit; font-weight: 600; background: var(--fir); color: #fff; border: 0; border-radius: 14px; padding: 10px 18px; min-height: 44px; cursor: pointer; margin-top: 8px; }
+  .scenario { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Remise en état sur le planning horaire</h1>
+  <p class="lead">Fiche d'une séance (bain nordique…), carte « Séance ».</p>
+
+  <div class="card">
+    <b>Constat</b>
+    <ul>
+      <li>La remise en état d'une autre séance est hachurée et dite « déjà réservé », comme la séance elle-même : on ne sait pas pourquoi l'heure est refusée.</li>
+      <li>La remise en état de la séance qu'on édite n'apparaît pas.</li>
+      <li>La page Planning des ressources la montre déjà dans une teinte à part (rouge doux, pointillés).</li>
+    </ul>
+    <b>Proposition</b> — une teinte « remise en état » sur les tuiles concernées, avec sa légende ; la règle de disponibilité ne change pas (le serveur reste seul juge).<br>
+    <b>Hors périmètre</b> — la durée de remise en état elle-même, la page Planning des ressources, le bandeau des jours d'un séjour.<br>
+    <b>Risque</b> — faible : affichage seul, aucune donnée touchée.
+  </div>
+
+  <h2>Maquette</h2>
+  <p class="scenario">Séance éditée 17h–18h. Autre réservation 19h–20h. Remise en état 30 min. Cliquez l'heure de début puis l'heure de fin ; changez les choix plus bas, la maquette suit.</p>
+  <div class="card">
+    <div class="strip-head"><b>Mercredi 23 décembre</b><span class="caption" id="cap">Heure de début puis heure de fin à cliquer.</span></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="legend" id="legend"></div>
+    <div class="tip" id="tip"></div>
+    <div class="refusal" id="refusal" role="status"></div>
+  </div>
+
+  <h2>Arbitrages</h2>
+  <div class="card">
+    <fieldset>
+      <legend>1. Remise en état des autres réservations</legend>
+      <label class="opt"><input type="radio" name="q1" value="distinct" checked> Teinte à part, libellé « remise en état » (recommandé)<small>On voit pourquoi l'heure est refusée.</small></label>
+      <label class="opt"><input type="radio" name="q1" value="same"> Hachures comme aujourd'hui<small>Aucun changement.</small></label>
+    </fieldset>
+    <fieldset>
+      <legend>2. Remise en état de la séance éditée (après l'heure de fin)</legend>
+      <label class="opt"><input type="radio" name="q2" value="show" checked> Affichée, tuile toujours cliquable pour allonger la séance (recommandé)<small>On voit tout de suite si la remise en état empiète sur la séance suivante.</small></label>
+      <label class="opt"><input type="radio" name="q2" value="hide"> Non affichée</label>
+    </fieldset>
+    <fieldset>
+      <legend>3. Teinte</legend>
+      <label class="opt"><input type="radio" name="q3" value="red" checked> Rouge doux en pointillés, comme la page Planning des ressources (recommandé)<small>Même signe d'un écran à l'autre.</small></label>
+      <label class="opt"><input type="radio" name="q3" value="honey"> Miel en pointillés<small>Moins alarmant, mais différent du Planning.</small></label>
+    </fieldset>
+    <b>Résumé des choix</b>
+    <textarea id="summary" readonly></textarea>
+    <button class="copy" id="copy" type="button">Copier</button>
+  </div>
+</main>
+<script>
+const TURNOVER = 30, OTHER = { start: 19 * 60, end: 20 * 60 };
+const TILES = []; for (let m = 15 * 60 + 30; m < 20 * 60 + 30; m += 30) TILES.push(m);
+let session = { start: 17 * 60, end: 18 * 60 }, pick = 'start';
+const label = (m) => `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
+const choice = (q) => document.querySelector(`input[name=${q}]:checked`).value;
+// Same overlap rule as sessionSlots.isSlotAvailable: a slot must end, plus the other's reset, before the other starts, and start after the other's reset.
+const freeSlot = (s, e) => !(s < OTHER.end + TURNOVER && e + TURNOVER > OTHER.start);
+function kind(m) {
+  if (m >= OTHER.start && m < OTHER.end) return 'busy';
+  if (!freeSlot(m, m + 30)) return 'reset';
+  return 'free';
+}
+function render() {
+  const q1 = choice('q1'), q2 = choice('q2'), tint = choice('q3') === 'red' ? 'reset-red' : 'reset-honey';
+  const box = document.getElementById('tiles'); box.innerHTML = '';
+  TILES.forEach((m) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tile';
+    const inSession = m >= session.start && m < session.end;
+    const own = q2 === 'show' && session.end && m >= session.end && m < session.end + TURNOVER && !inSession;
+    const k = inSession ? 'free' : kind(m);
+    let suffix = '';
+    if (inSession) { b.classList.add('fill'); if (m === session.start || m + 30 === session.end) b.classList.add('mark'); }
+    else if (k === 'busy') { b.classList.add('busy'); b.disabled = true; suffix = ' (déjà réservé)'; b.title = 'Déjà réservé'; }
+    else if (k === 'reset') { b.classList.add(q1 === 'distinct' ? tint : 'busy', 'blocked'); b.disabled = true;
+      suffix = q1 === 'distinct' ? ' (remise en état)' : ' (déjà réservé)'; b.title = q1 === 'distinct' ? 'Remise en état de la séance de 19h' : 'Déjà réservé'; }
+    else if (own) { b.classList.add(tint, 'own'); b.title = 'Remise en état après la séance'; suffix = ' (remise en état de cette séance)'; }
+    b.setAttribute('aria-label', label(m) + suffix);
+    b.innerHTML = `<span class="h">${Math.floor(m / 60)}h</span><span class="m">${m % 60 ? '30' : '00'}</span>`;
+    b.addEventListener('click', () => onTile(m));
+    b.addEventListener('mouseenter', () => { document.getElementById('tip').textContent = b.title || ''; });
+    box.appendChild(b);
+  });
+  const tintVar = tint === 'reset-red' ? 'var(--err-soft);border:1px dashed rgba(168,67,58,.6)' : 'var(--honey-soft);border:1px dashed rgba(143,106,29,.6)';
+  const showTint = q1 === 'distinct' || q2 === 'show';
+  document.getElementById('legend').innerHTML =
+    `<span><i class="sw" style="background:var(--fir)"></i>Séance</span>` +
+    `<span><i class="sw" style="background:repeating-linear-gradient(135deg,#f5f5f5 0 3px,#e0e0e0 3px 6px)"></i>Déjà réservé</span>` +
+    (showTint ? `<span><i class="sw" style="background:${tintVar}"></i>Remise en état</span>` : '');
+  document.getElementById('cap').textContent = pick === 'end' ? 'Cliquez l’heure de fin.' : 'Heure de début puis heure de fin à cliquer.';
+  summarize();
+}
+function onTile(m) {
+  const refusal = document.getElementById('refusal'); refusal.textContent = '';
+  if (pick === 'start' || m < session.start) { session = { start: m, end: m + 30 }; pick = 'end'; }
+  else { session = { ...session, end: m + 30 }; pick = 'start'; }
+  if (!freeSlot(session.start, session.end))
+    refusal.textContent = `Chevauche une réservation ou une remise en état (${label(session.start)}–${label(session.end)}).`;
+  render();
+}
+function summarize() {
+  const t = { distinct: 'teinte à part « remise en état »', same: 'hachures comme aujourd’hui', show: 'affichée, cliquable', hide: 'non affichée', red: 'rouge doux pointillé (comme le Planning)', honey: 'miel pointillé' };
+  document.getElementById('summary').value =
+    'Remise en état sur le planning horaire — mes choix :\n' +
+    `1. Autres réservations : ${t[choice('q1')]}\n` +
+    `2. Séance éditée : ${t[choice('q2')]}\n` +
+    `3. Teinte : ${t[choice('q3')]}`;
+}
+document.querySelectorAll('input[type=radio]').forEach((i) => i.addEventListener('change', render));
+document.getElementById('copy').addEventListener('click', async () => {
+  const s = document.getElementById('summary'); const btn = document.getElementById('copy');
+  try { await navigator.clipboard.writeText(s.value); } catch { s.select(); document.execCommand('copy'); }
+  btn.textContent = 'Copié'; setTimeout(() => { btn.textContent = 'Copier'; }, 1500);
+});
+render();
+</script>
+</body>
+</html>
