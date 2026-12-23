@@ -21,13 +21,13 @@ test('rule 1 — the fiche payload carries the booking as every route answers it
   assert.equal(booking.people, 2);
 });
 
-test('rule 1 — the resource summary: opening hours, step, minimum duration, capacity; the occupied slots of the day, the booking itself among them', async () => {
+test('rule 1 — the resource summary: opening hours, step, minimum duration, capacity, turnover; the occupied slots of the day, the booking itself among them', async () => {
   f.setNow(`${DAY}T10:00:00Z`);
   const id = f.book({ startTime: '14:00', endTime: '15:00' });
   const page = await fiche(id);
   assert.deepEqual(
-    [page.resource.name, page.resource.openTime, page.resource.closeTime, page.resource.slotMinutes, page.resource.minimumUsageMinutes, typeof page.resource.capacity],
-    ['Bain fictif', '10:00', '22:00', 30, 60, 'number'],
+    [page.resource.name, page.resource.openTime, page.resource.closeTime, page.resource.slotMinutes, page.resource.minimumUsageMinutes, typeof page.resource.capacity, typeof page.resource.turnoverMinutes],
+    ['Bain fictif', '10:00', '22:00', 30, 60, 'number', 'number'],
   );
   assert.deepEqual(page.occupiedSlots.map((slot) => [slot.id, slot.startTime, slot.endTime]), [[id, '14:00', '15:00']]);
 });

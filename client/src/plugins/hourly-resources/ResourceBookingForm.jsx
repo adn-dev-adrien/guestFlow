@@ -17,7 +17,7 @@ import {
 } from '../sdk';
 import { countLabel } from './equipmentWords';
 import {
-  TILE_MINUTES, dayTiles, isSlotAvailable, minutesToTime, stripWindowStart, timeChoices, timeToMinutes,
+  TILE_MINUTES, dayTiles, isSlotAvailable, minutesToTime, sessionTiles, stripWindowStart, timeChoices, timeToMinutes,
 } from './sessionSlots';
 
 const FIELD_ROW_SX = { display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2 };
@@ -39,19 +39,8 @@ function SeanceStrip({ form, resource, editable }) {
   const [pick, setPick] = useState('start');
   const first = Math.max(0, Math.min(from, all.length - visible));
   const startMinutes = values.startTime ? timeToMinutes(values.startTime) : null;
-  const endMinutes = values.endTime ? timeToMinutes(values.endTime) : null;
-  const tiles = all.slice(first, first + visible).map((tile) => {
-    const m = timeToMinutes(tile.key);
-    const inRange = startMinutes != null && endMinutes != null && m >= startMinutes && m < endMinutes;
-    const busy = !inRange && !isSlotAvailable(tile.key, minutesToTime(m + TILE_MINUTES), occupiedSlots);
-    return {
-      ...tile,
-      inRange,
-      isStart: startMinutes != null && m === startMinutes,
-      isEnd: endMinutes != null && m + TILE_MINUTES === endMinutes,
-      busy,
-      busyLabel: busy ? 'déjà réservé' : undefined,
-    };
+  const tiles = sessionTiles({
+    tiles: all.slice(first, first + visible), startTime: values.startTime, endTime: values.endTime, occupiedSlots, turnoverMinutes: resource.turnoverMinutes,
   });
   const onTileClick = (key) => {
     const m = timeToMinutes(key);

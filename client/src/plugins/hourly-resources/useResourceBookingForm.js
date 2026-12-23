@@ -33,6 +33,7 @@ export function normalizeResource(raw) {
     closeTime: raw.closeTime || '22:00',
     slotMinutes: Number(raw.slotMinutes ?? raw.slotDuration) || 5,
     minimumUsageMinutes: Number(raw.minimumUsageMinutes || 0),
+    turnoverMinutes: Number(raw.turnoverMinutes || 0),
     capacity: Number(raw.capacity ?? raw.sessionMaxPeople) > 0 ? Number(raw.capacity ?? raw.sessionMaxPeople) : 20,
     hasEquipment: Boolean(equipment || raw.equipmentArticleRef),
     equipmentLabel: equipment ? equipment.label : null,

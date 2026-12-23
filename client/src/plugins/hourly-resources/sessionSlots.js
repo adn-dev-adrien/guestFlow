@@ -32,6 +32,40 @@ export function isSlotAvailable(slotStart, slotEnd, occupiedSlots) {
   });
 }
 
+/** Whether the half-hour tile at `slotStart` overlaps an occupied slot's own hours (as opposed to only its reset): the « déjà réservé » tiles. */
+export function isTileBooked(slotStart, occupiedSlots) {
+  const start = timeToMinutes(slotStart);
+  return occupiedSlots.some((o) => start < timeToMinutes(o.endTime) && start + TILE_MINUTES > timeToMinutes(o.startTime));
+}
+
+/**
+ * The strip's tiles for a session (specs/resources/outside-booking-fiche-page.md rule 24): in the session, booked
+ * (hatched), refused only by another booking's turnover, or the session's own turnover (still clickable).
+ */
+export function sessionTiles({ tiles, startTime, endTime, occupiedSlots, turnoverMinutes }) {
+  const startMinutes = startTime ? timeToMinutes(startTime) : null;
+  const endMinutes = endTime ? timeToMinutes(endTime) : null;
+  return tiles.map((tile) => {
+    const m = timeToMinutes(tile.key);
+    const inRange = startMinutes != null && endMinutes != null && m >= startMinutes && m < endMinutes;
+    const refused = !inRange && !isSlotAvailable(tile.key, minutesToTime(m + TILE_MINUTES), occupiedSlots);
+    const busy = refused && isTileBooked(tile.key, occupiedSlots);
+    const turnover = refused && !busy;
+    const ownTurnover = !inRange && !refused && endMinutes != null && m >= endMinutes && m < endMinutes + (turnoverMinutes || 0);
+    return {
+      ...tile,
+      inRange,
+      isStart: startMinutes != null && m === startMinutes,
+      isEnd: endMinutes != null && m + TILE_MINUTES === endMinutes,
+      busy,
+      busyLabel: busy ? 'déjà réservé' : undefined,
+      turnover: turnover || ownTurnover,
+      turnoverLabel: turnover ? 'remise en état' : (ownTurnover ? 'remise en état de la séance' : undefined),
+      turnoverRefused: turnover,
+    };
+  });
+}
+
 /** The 5-minute choices from opening to closing. */
 export function timeChoices(openTime, closeTime) {
   const out = [];
