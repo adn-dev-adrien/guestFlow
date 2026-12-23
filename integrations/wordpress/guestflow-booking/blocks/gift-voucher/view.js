@@ -5,7 +5,7 @@
  * (`GF.api`, `GF.el`, `GF.t`), `assets/voucher-parts.js` (proof of work, stepper, amounts) and the field styles.
  *
  *   loading → [campaign choice] → form ─(pay)→ [redirect to the hosted payment page]
- *   ?gf_voucher=<id>&gf_token=<t> → waiting (poll) → voucher | failed | link expired (« Recommencer ») | still pending
+ *   ?gf_voucher=<id>&gf_token=<t> → waiting (poll) → voucher | failed or link expired (« Réessayer le paiement » / « Envoyer ma demande ») | still pending
  *
  * specs/gift-vouchers/gift-voucher-campaigns.md rules 16-19: the page lists the campaigns on sale grouped by kind; a card address
  * (`#campagne=<slug>`) opens one directly. EVERY way into a campaign — the address, a click on the chooser, a single
@@ -33,6 +33,8 @@
   var WIDE_BLOCK = 600;
   var EMAIL_RE = GF.EMAIL_RE;
   var queryParam = GF.query;
+  // The form, kept in this tab while the visitor fills it (specs/site/payment-failure-fallback.md rules 1-5).
+  var keep = GF.keepForm('gift-voucher');
 
   var money = GF.voucherMoney;
   var sentenceCase = function (text) { return text.charAt(0).toUpperCase() + text.slice(1); };
@@ -43,6 +45,9 @@
     if (!found) return '';
     try { return decodeURIComponent(found[1]); } catch (e) { return ''; }
   }
+
+  // A kept text put back: a string cut to the field's own limit, anything else nothing.
+  function keptText(value, max) { return typeof value === 'string' ? value.slice(0, max) : ''; }
 
   function centsToField(cents) {
     return (cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2)).replace('.', ',');
@@ -212,8 +217,11 @@
 
     window.addEventListener('hashchange', function () { var slug = hashCampaign(); if (slug) open(slug, false); });
     var asked = hashCampaign();
+    // Back from the bank (the address carries no `#campagne=`): the campaign the visitor was filling is opened again, with its kept form.
+    var kept = keep.read();
+    var keptSlug = !asked && kept && campaigns.some(function (c) { return c.slug === kept.slug; }) ? kept.slug : '';
     entry = asked ? 'hash' : 'single';
-    open(asked || (campaigns.length === 1 ? campaigns[0].slug : ''), false);
+    open(asked || keptSlug || (campaigns.length === 1 ? campaigns[0].slug : ''), false);
     entry = '';
   }
 
@@ -229,6 +237,9 @@
     var ideas = Array.isArray(src.ideas) ? src.ideas : [];
     var termsVersionId = (campaign && campaign.termsVersionId != null ? campaign.termsVersionId : offer.termsVersionId) || 0;
     var f = {};
+    // The form kept for THIS campaign; another campaign's is left alone until the visitor types here.
+    var kept = keep.read();
+    if (!kept || String(kept.slug || '') !== String(campaign ? campaign.slug : '')) kept = null;
     var pending = null; // { fp, orderId, token } — an order made for these very fields, kept if the payment start failed
     var busy = false;
     var touched = false; // the amount is judged once the visitor has typed or tried to pay, not on arrival
@@ -434,12 +445,15 @@
     var extraMinutes = 0;
     var periods = isResource && Array.isArray(campaign.periods) ? campaign.periods : [];
     var period = periods.length ? periods[0].period : '';
+    // Rule 3 — a period the campaign no longer sells is dropped: the first one stays.
+    if (kept && periods.some(function (p) { return p.period === kept.period; })) period = kept.period;
     var periodControl = null;
     var addOnQty = {};
     // Rules 11-12 of specs/resources/per-person-equipment.md — the party the voucher is sold for, only when GuestFlow says the activity has one (`campaign.people`); the price is GuestFlow's.
     var partyBox = isResource ? campaign.people : null;
     var people = 2;
     if (partyBox && partyBox.max) people = Math.min(people, partyBox.max);
+    if (partyBox && kept && Number(kept.people) >= 1) people = Math.min(Math.floor(Number(kept.people)), partyBox.max || Infinity);
     var promo = null;
     var priced = null;
     var pricedError = '';
@@ -472,9 +486,16 @@
         onAddOn: function (ref, n) { addOnQty[ref] = n; turnToBack(); changed(); },
       });
       if (extrasFold && campaign.addOnsByPeriod) extrasFold.updateAddOnPrices(addOnPricesOf(period));
+      // Rule 3 — what the offer no longer has (an add-on withdrawn, a quantity above today's maximum) is left out or cut.
+      if (extrasFold && kept) {
+        var keptExtras = extrasFold.restore({ extra: kept.extraMinutes, qty: kept.addOnQty && typeof kept.addOnQty === 'object' ? kept.addOnQty : {} });
+        extraMinutes = keptExtras.extra;
+        addOnQty = keptExtras.qty;
+      }
       recap = GF.el('div', { class: 'gf-gv-recap', 'aria-live': 'polite' });
       // « Code promo » (GuestFlow specs/site/promo-codes.md rules 10, 13): offered only while a code is active for a voucher; a content voucher only.
       promo = GF.promoField({ kind: 'voucher', onChange: function () { turnToBack(); changed(); } });
+      if (kept && kept.promo) promo.restore(keptText(kept.promo, 40));
       promo.outcome({ promoCodeTargets: offer.promoCodeTargets });
       var peopleControl = partyBox ? GF.el('div', { class: 'gf-gv-people' },
         GF.el('div', { class: 'gf-gv-group-label' }, GF.t('gvPeople')),
@@ -672,6 +693,38 @@
       }
     }
 
+    // Rule 2 — the kept form is put back, the terms apart: ticked again by the visitor. A value that no longer holds (an amount out of today's bounds) is dropped silently.
+    if (kept) {
+      if (!isResource) { amountInput.value = keptText(kept.amount, 12); if (parseAmount().error) amountInput.value = ''; }
+      recipientInput.value = keptText(kept.recipient, NAME_MAX);
+      recipientLastInput.value = keptText(kept.recipientLast, NAME_MAX);
+      senderInput.value = keptText(kept.sender, NAME_MAX);
+      messageInput.value = keptText(kept.message, MESSAGE_MAX);
+      emailInput.value = keptText(kept.email, 254);
+      var keptBilling = kept.billing && typeof kept.billing === 'object' ? kept.billing : {};
+      ['name', 'street', 'postcode', 'city'].forEach(function (k) { billing.inputs[k].value = keptText(keptBilling[k], 200); });
+      var firstCountry = billing.inputs.country.value;
+      billing.inputs.country.value = keptText(keptBilling.country, 2);
+      if (!billing.inputs.country.value) billing.inputs.country.value = firstCountry;
+    }
+    function saveForm() {
+      keep.save({
+        slug: campaign ? campaign.slug : '',
+        amount: amountInput.value,
+        period: period,
+        extraMinutes: extraMinutes,
+        addOnQty: addOnQty,
+        people: people,
+        recipient: recipientInput.value,
+        recipientLast: recipientLastInput.value,
+        sender: senderInput.value,
+        message: messageInput.value,
+        email: emailInput.value,
+        billing: billing.body(),
+        promo: promo ? promo.code() : '',
+      });
+    }
+    ['input', 'change', 'click'].forEach(function (name) { root.addEventListener(name, saveForm); });
     amountInput.addEventListener('input', function () { touched = true; });
     [amountInput, recipientInput, senderInput, messageInput].forEach(function (n) { n.addEventListener('input', sync); });
     // The card shows the first name only, as the PDF does; the last name turns it too, being typed in the same place.
@@ -764,6 +817,7 @@
           return;
         }
         payBtn.textContent = GF.t('redirectingPayment');
+        saveForm();
         if (campaign) rememberCampaign(campaign.slug);
         emit('voucher-pay', { kind: funnelKind });
         feed({ type: 'done' });
@@ -885,27 +939,69 @@
 
     function stop(className, key) { say(GF.el('div', { class: className, role: 'status' }, GF.t(key))); }
 
-    // The payment link lived its hour: nothing was paid, the form starts again on the page the visitor left.
-    function expired() {
-      trackReturn('voucher-expired');
-      var again = GF.el('button', { type: 'button', class: 'gf-btn gf-btn-alt' }, GF.t('gvRestart'));
-      again.addEventListener('click', function () {
+    // « Réessayer le paiement » (payment-failure-fallback rule 5): the page the visitor left, without the return address — the form comes back as it was kept.
+    function retryButton() {
+      var retry = GF.el('button', { type: 'button', class: 'gf-btn gf-btn-alt' }, GF.t('gvRetry'));
+      retry.addEventListener('click', function () {
         var url = new URL(window.location.href);
         url.searchParams.delete('gf_voucher');
         url.searchParams.delete('gf_token');
         window.location.assign(url.toString());
       });
+      return retry;
+    }
+
+    // Rules 7-8 — « Envoyer ma demande »: the owner is told, the buyer reads that nothing was paid and when to expect the answer; the kept form is erased.
+    function sendRequest(button, retry, alertBox) {
+      button.disabled = true;
+      retry.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+      button.textContent = GF.t('sending');
+      GF.api('POST', '/gift-vouchers/orders/' + orderId + '/request', { token: token }).then(function (res) {
+        if (GF.ok(res)) {
+          keep.clear();
+          say(GF.el('div', { class: 'gf-success', role: 'status' }, GF.el('b', {}, GF.t('gvRequestedTitle')), GF.el('br'), GF.t('gvRequestedBody')));
+          return;
+        }
+        var err = res.body && res.body.error;
+        button.disabled = false;
+        retry.disabled = false;
+        button.removeAttribute('aria-busy');
+        button.textContent = GF.t('gvRequest');
+        alertBox.textContent = (err && typeof err.message === 'string' && err.message) || GF.errorMessage(res);
+        alertBox.removeAttribute('hidden');
+        // Paid in the meantime: the sentence says so, then the page shows the voucher.
+        if (err && err.code === 'VOUCHER_ALREADY_ISSUED') { box.appendChild(GF.el('div', { class: 'gf-loading', role: 'status' }, GF.t('gvConfirming'))); poll(); }
+      });
+    }
+
+    // Rules 6, 12 — a payment that did not go through: the sentence, then the two ways on.
+    function failed(key) {
+      var retry = retryButton();
+      var send = GF.el('button', { type: 'button', class: 'gf-btn' }, GF.t('gvRequest'));
+      var alertBox = GF.el('p', { class: 'gf-gv-alert', role: 'alert', hidden: 'hidden' });
+      send.addEventListener('click', function () { sendRequest(send, retry, alertBox); });
       say(GF.el('div', {},
-        GF.el('div', { class: 'gf-inline-warn', role: 'status' }, GF.t('gvLinkExpired')),
-        again));
+        GF.el('div', { class: 'gf-inline-warn', role: 'status' }, GF.t(key)),
+        GF.el('p', { class: 'gf-gv-hint' }, GF.t('gvRequestHint')),
+        GF.el('div', { class: 'gf-gv-actions gf-gv-fail-actions' }, retry, send),
+        alertBox));
+    }
+
+    // The payment link lived its hour: nothing was paid.
+    function expired() {
+      trackReturn('voucher-expired');
+      failed('gvLinkExpired');
     }
 
     function poll() {
       GF.poll(function () {
         return GF.api('GET', '/gift-vouchers/orders/' + orderId + '?token=' + encodeURIComponent(token)).then(function (res) {
-          if (res.status === 404) { stop('gf-inline-warn', 'gvNotFound'); return true; }
+          // The order is gone (purged): nothing to request, the kept form is one click away.
+          if (res.status === 404) { say(GF.el('div', {}, GF.el('div', { class: 'gf-inline-warn', role: 'status' }, GF.t('gvNotFound')), GF.el('div', { class: 'gf-gv-actions gf-gv-fail-actions' }, retryButton()))); return true; }
           var order = (res.body && res.body.data) || {};
           if (order.voucher) {
+            keep.clear();
             trackReturn('voucher-paid');
             if (!order.voucher.back) { voucherPage(order, null); return true; }
             GF.api('GET', '/gift-vouchers/offer').then(function (offerRes) {
@@ -915,7 +1011,7 @@
             return true;
           }
           if (order.state === 'link-expired') { expired(); return true; }
-          if (order.state === 'cancelled' || order.state === 'expired' || order.state === 'failed') { stop('gf-inline-warn', 'gvPaymentFailed'); return true; }
+          if (order.state === 'cancelled' || order.state === 'expired' || order.state === 'failed') { failed('gvPaymentFailed'); return true; }
           waiting();
           return false;
         });

@@ -42,6 +42,8 @@
 
 
   var pad = GF.pad, isoOf = GF.isoOf, addMonths = GF.addMonths, queryParam = GF.query;
+  // The form, kept in this tab while the visitor fills it (specs/site/payment-failure-fallback.md rules 1-5, 15).
+  var keep = GF.keepForm('booking');
   function todayIso() { return isoOf(new Date()); }
   function addDaysIso(s, n) { var d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return isoOf(d); }
   function firstOfMonth(d) { return addMonths(d, 0); }
@@ -169,6 +171,7 @@
         return GF.api('GET', '/booking-requests/' + devisId + '/status' + qs).then(function (res) {
           var d = (res.body && res.body.data) || {};
           if (d.status === 'confirmed' || d.status === 'conflict') {
+            keep.clear();
             if (d.status === 'confirmed') trackPaidOnce(d);
             recap(d);
             return true;
@@ -183,6 +186,15 @@
           if (d.status === 'expired') {
             box.innerHTML = '';
             box.appendChild(GF.el('div', { class: 'gf-inline-warn' }, GF.t('paymentExpired')));
+            // Rule 15 — the same page without the return address: the form comes back as it was kept, with « Payer » and « Envoyer une demande sans payer ».
+            var resume = GF.el('button', { type: 'button', class: 'gf-btn gf-btn-alt' }, GF.t('bkResume'));
+            resume.addEventListener('click', function () {
+              var url = new URL(window.location.href);
+              url.searchParams.delete('gf_payment');
+              url.searchParams.delete('gf_token');
+              window.location.assign(url.toString());
+            });
+            box.appendChild(resume);
             return true;
           }
           waiting();
@@ -733,6 +745,20 @@
     // Rule 19 — the party size of the link, when the property can host it.
     var stayInUrl = stayFromUrl();
     if (stayInUrl.guests && stayInUrl.guests <= maxGuests) state.adults = stayInUrl.guests;
+    // Rules 2-3 — the party kept for this property, cut to what it can host today; the link's own party wins.
+    var kept = keep.read();
+    if (kept && kept.property !== propertyId) kept = null;
+    function keptInt(value, max) {
+      var n = Math.floor(Number(value));
+      return n >= 0 ? Math.min(n, Math.max(0, max)) : 0;
+    }
+    if (kept) {
+      if (!(stayInUrl.guests && stayInUrl.guests <= maxGuests)) state.adults = Math.max(1, keptInt(kept.adults, maxGuests));
+      state.teens = keptInt(kept.teens, maxGuests - persons());
+      state.children = keptInt(kept.children, maxGuests - persons());
+      state.babies = keptInt(kept.babies, maxBabies);
+      state.babyBeds = keptInt(kept.babyBeds, state.babies);
+    }
     function guestCap(get) {
       return function () {
         return get() + Math.max(0, maxGuests - persons());
@@ -1724,6 +1750,7 @@
             startPayment(pendingRequest.requestId, pendingRequest.token);
             return;
           }
+          keep.clear();
           container.innerHTML = '';
           // Rule 13 — the same stay sent again updated the guest's open request.
           var askedOn = data.requestedOn ? GF.date(data.requestedOn + 'T00:00:00') : '';
@@ -1768,6 +1795,7 @@
     function startPayment(devisId, token) {
       if (!devisId || !token) { paymentError(); return; }
       // `property` comes back too: a generic booking page knows the lodging only from the address.
+      saveForm();
       var returnPath = window.location.pathname + '?property=' + propertyId + '&gf_payment=' + devisId + '&gf_token=' + encodeURIComponent(token);
       GF.api('POST', '/booking-requests/' + devisId + '/pay', { returnPath: returnPath, token: token }).then(function (res) {
         var due = GF.ok(res);
@@ -1807,6 +1835,69 @@
       f.endDisplay.value = shortDate(state.end);
       f.clearDates.disabled = false;
     }
+
+    // Rules 2-3 — dates (the link's own win), times, options and contact come back; an option the property no longer sells is left out, dates already past are dropped, and the quote says whether
+    // the dates are still free. The terms and the insurance are the visitor's to answer again.
+    if (kept) {
+      var iso = /^\d{4}-\d{2}-\d{2}$/;
+      if (!stayInUrl.start && iso.test(kept.start) && iso.test(kept.end) && kept.start >= todayIso() && kept.end > kept.start) {
+        state.start = kept.start;
+        state.end = kept.end;
+        calBase = firstOfMonth(new Date(kept.start + 'T00:00:00'));
+        f.startDisplay.value = shortDate(state.start);
+        f.endDisplay.value = shortDate(state.end);
+        f.clearDates.disabled = false;
+      }
+      var clock = /^([01]\d|2[0-3]):[0-5]\d$/;
+      if (clock.test(kept.checkInTime)) { state.checkInTime = kept.checkInTime; f.checkInTime.value = kept.checkInTime; }
+      if (clock.test(kept.checkOutTime)) { state.checkOutTime = kept.checkOutTime; f.checkOutTime.value = kept.checkOutTime; }
+      var offeredOptions = {};
+      pickable.concat.apply(pickable, optionGroups.map(function (g) { return g.options; })).forEach(function (o) { offeredOptions[o.id] = true; });
+      var offeredResources = {};
+      supplements.forEach(function (x) { offeredResources[x.id] = true; });
+      var keptQty = function (table, offered) {
+        var out = {};
+        Object.keys(table && typeof table === 'object' ? table : {}).forEach(function (id) {
+          var n = Math.floor(Number(table[id]));
+          if (offered[id] && n > 0) out[id] = n;
+        });
+        return out;
+      };
+      state.opt = keptQty(kept.opt, offeredOptions);
+      state.res = keptQty(kept.res, offeredResources);
+      Object.keys(state.opt).forEach(function (id) { if (kept.cnt && Math.floor(Number(kept.cnt[id])) > 0) state.cnt[id] = Math.floor(Number(kept.cnt[id])); });
+      var keptText = function (value, max) { return typeof value === 'string' ? value.slice(0, max) : ''; };
+      f.firstName.value = keptText(kept.firstName, 100);
+      f.lastName.value = keptText(kept.lastName, 100);
+      f.email.value = keptText(kept.email, 254);
+      f.phone.value = keptText(kept.phone, 40);
+      f.message.value = keptText(kept.message, 2000);
+      if (kept.promo) promo.restore(keptText(kept.promo, 40));
+    }
+    function saveForm() {
+      keep.save({
+        property: propertyId,
+        start: state.start,
+        end: state.end,
+        checkInTime: state.checkInTime,
+        checkOutTime: state.checkOutTime,
+        adults: state.adults,
+        teens: state.teens,
+        children: state.children,
+        babies: state.babies,
+        babyBeds: state.babyBeds,
+        opt: state.opt,
+        res: state.res,
+        cnt: state.cnt,
+        firstName: f.firstName.value,
+        lastName: f.lastName.value,
+        email: f.email.value,
+        phone: f.phone.value,
+        message: f.message.value,
+        promo: promo.code(),
+      });
+    }
+    ['input', 'change', 'click'].forEach(function (name) { container.addEventListener(name, saveForm); });
 
     renderBabyBeds();
     renderSupplements();

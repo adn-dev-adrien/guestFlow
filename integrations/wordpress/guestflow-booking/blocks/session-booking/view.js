@@ -24,6 +24,8 @@
   var POLL_TRIES = 40;
 
   var queryParam = GF.query;
+  // The form, kept in this tab while the visitor fills it (specs/site/payment-failure-fallback.md rules 1-5).
+  var keep = GF.keepForm('session-booking');
 
   // The QR code of a voucher PDF carries the code in the URL fragment, which browsers never send to a server.
   function codeFromHash() {
@@ -77,13 +79,46 @@
     container.appendChild(box);
     function wait() { box.innerHTML = ''; box.appendChild(GF.el('div', { class: 'gf-loading', role: 'status' }, GF.t('sbWaiting'))); }
     function again() { box.appendChild(GF.el('a', { class: 'gf-btn', href: window.location.pathname }, GF.t('sbAgain'))); }
+
+    // Payment-failure-fallback rules 12-14 — a session paid online whose payment lapsed: « Réserver une autre séance » (the form as it was kept) and « Envoyer ma demande ».
+    // The request holds nothing: the owner is told, and books by hand. The remainder of a gift voucher's session has no request.
+    function lapsed() {
+      box.innerHTML = '';
+      box.appendChild(GF.el('div', { class: 'gf-inline-warn', role: 'status' }, GF.t('sbLapsed')));
+      if (statusPath !== '/sessions/status/') { again(); return; }
+      var retry = GF.el('a', { class: 'gf-btn gf-btn-alt', href: window.location.pathname }, GF.t('sbAgain'));
+      var send = GF.el('button', { type: 'button', class: 'gf-btn' }, GF.t('gvRequest'));
+      var alertBox = GF.el('p', { class: 'gf-gv-alert', role: 'alert', hidden: 'hidden' });
+      send.addEventListener('click', function () {
+        send.disabled = true;
+        send.setAttribute('aria-busy', 'true');
+        send.textContent = GF.t('sending');
+        GF.api('POST', '/sessions/status/' + ref + '/request', {}).then(function (res) {
+          if (ok(res)) {
+            keep.clear();
+            box.innerHTML = '';
+            box.appendChild(GF.el('div', { class: 'gf-success', role: 'status' }, GF.el('b', {}, GF.t('gvRequestedTitle')), GF.el('br'), GF.t('sbRequestedBody')));
+            return;
+          }
+          send.disabled = false;
+          send.removeAttribute('aria-busy');
+          send.textContent = GF.t('gvRequest');
+          alertBox.textContent = refusalText(res);
+          alertBox.removeAttribute('hidden');
+          // Paid in the meantime: the page then shows the booked session.
+          if (error(res) && error(res).code === 'NOT_LAPSED') { wait(); poll(); }
+        });
+      });
+      box.appendChild(GF.el('div', { class: 'gf-gv-actions gf-gv-fail-actions' }, retry, send));
+      box.appendChild(alertBox);
+    }
     function poll() {
       GF.poll(function () {
         return GF.api('GET', statusPath + ref).then(function (res) {
           var data = ok(res);
           if (!data) { box.innerHTML = ''; box.appendChild(GF.el('div', { class: 'gf-error', role: 'alert' }, refusalText(res))); return true; }
-          if (data.state === 'booked') { paintBooked(box, data); box.appendChild(GF.el('a', { class: 'gf-btn', href: window.location.pathname }, GF.t('sbAgain'))); return true; }
-          if (data.state === 'lapsed') { box.innerHTML = ''; box.appendChild(GF.el('div', { class: 'gf-inline-warn', role: 'status' }, GF.t('sbLapsed'))); again(); return true; }
+          if (data.state === 'booked') { keep.clear(); paintBooked(box, data); box.appendChild(GF.el('a', { class: 'gf-btn', href: window.location.pathname }, GF.t('sbAgain'))); return true; }
+          if (data.state === 'lapsed') { lapsed(); return true; }
           if (data.state === 'refundOwed') { box.innerHTML = ''; box.appendChild(GF.el('div', { class: 'gf-inline-warn', role: 'status' }, GF.t('sbRefund'))); again(); return true; }
           return false;
         });
@@ -159,6 +194,7 @@
     };
     var slotsSeq = 0;
     var quoteSeq = 0;
+    var wanted = null; // the kept day and start, put back once the month's slots are known
 
     var root = GF.el('div', { class: 'gf-sb' });
     var main = GF.el('div', { class: 'gf-sb-main' });
@@ -449,6 +485,15 @@
         var data = ok(res);
         if (!data) { slotNote.textContent = refusalText(res); return; }
         (data.days || []).forEach(function (day) { st.days[day.date] = day.slots || []; });
+        // Rule 3 — the kept day and start come back only if they are still on offer; otherwise the step is asked again, as on a first visit.
+        if (wanted && wanted.day.slice(0, 7) === st.month) {
+          var back = wanted;
+          wanted = null;
+          if (st.days[back.day]) {
+            st.day = back.day;
+            if (back.slot && st.days[back.day].some(function (slot) { return slot.start === back.slot && !slot.taken; })) { st.slot = back.slot; requote(); }
+          }
+        }
         paintGrid();
         paintSlots();
         if (!(data.days || []).length) slotNote.textContent = GF.t('noAvailability');
@@ -711,6 +756,7 @@
     }
 
     function bookedHere(data) {
+      keep.clear();
       var box = GF.el('div', { class: 'gf-sb' });
       root.replaceWith(box);
       paintBooked(box, {
@@ -752,6 +798,7 @@
         if (!GF.httpsUrl(data.payUrl)) { setBusy(false); refuse({ status: 0, body: {} }); return; }
         setBusy(true, GF.t('redirectingPayment'));
         showAlert('');
+        saveForm();
         GF.voucherGo(data.payUrl);
       });
     }
@@ -794,12 +841,64 @@
       reset();
     }
 
+    // ── The form kept in this tab (payment-failure-fallback rules 1-5): never a voucher's session (its code is not kept), never the terms ──
+    function saveForm() {
+      if (st.voucher || !st.res) return;
+      keep.save({
+        res: st.res.id,
+        minutes: st.minutes,
+        people: st.people,
+        day: st.day,
+        slot: st.slot || '',
+        qty: st.qty,
+        promo: promo.code(),
+        firstName: firstInput.value,
+        lastName: lastInput.value,
+        email: emailInput.value,
+        phone: phoneInput.value,
+        billing: billing.body(),
+      });
+    }
+    ['input', 'change', 'click'].forEach(function (name) { root.addEventListener(name, saveForm); });
+
+    function text(value, max) { return typeof value === 'string' ? value.slice(0, max) : ''; }
+
+    // Rules 2-3 — what the activity, the duration, the day and the start still allow comes back; the rest is asked again. The contact comes back whole.
+    function restoreForm() {
+      var kept = keep.read();
+      var r = kept ? resources.filter(function (x) { return x.id === kept.res; })[0] : null;
+      if (!r) return;
+      if (!st.res || st.res.id !== r.id) choose(r);
+      var minutes = Number(kept.minutes);
+      if (minutes >= r.minMinutes && minutes <= r.maxMinutes && (minutes - r.minMinutes) % (r.stepMinutes || 1) === 0) st.minutes = minutes;
+      if (Number(kept.people) >= 1) st.people = Math.min(Math.floor(Number(kept.people)), r.maxPeople);
+      var day = typeof kept.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(kept.day) ? kept.day : '';
+      if (day && months.some(function (mo) { return mo.key === day.slice(0, 7); })) {
+        st.month = day.slice(0, 7);
+        wanted = { day: day, slot: text(kept.slot, 5) };
+      }
+      if (fold && kept.qty && typeof kept.qty === 'object') st.qty = fold.restore(kept.qty);
+      if (kept.promo) promo.restore(text(kept.promo, 40));
+      firstInput.value = text(kept.firstName, 80);
+      lastInput.value = text(kept.lastName, 80);
+      emailInput.value = text(kept.email, 254);
+      phoneInput.value = text(kept.phone, 40);
+      var keptBilling = kept.billing && typeof kept.billing === 'object' ? kept.billing : {};
+      ['street', 'postcode', 'city'].forEach(function (k) { billing.inputs[k].value = text(keptBilling[k], 200); });
+      var firstCountry = billing.inputs.country.value;
+      billing.inputs.country.value = text(keptBilling.country, 2);
+      if (!billing.inputs.country.value) billing.inputs.country.value = firstCountry;
+      paintSession();
+      loadSlots();
+      paintAll();
+    }
+
     proof.observe(root);
     paintActivities();
     paintVoucher();
     if (resources.length) choose(resources[0]); else paintAll();
     var fromHash = codeFromHash();
-    if (fromHash) { codeInput.value = VC.format(fromHash); applyCode(fromHash); }
+    if (fromHash) { codeInput.value = VC.format(fromHash); applyCode(fromHash); } else if (resources.length) restoreForm();
   }
 
   document.querySelectorAll('[data-gf-session-booking]').forEach(init);

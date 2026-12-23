@@ -50,6 +50,7 @@ final class GF_Rest_Proxy
         ['GET', '/gift-vouchers/use/status/(?P<ref>[0-9a-f]{32})', 'public', 'live', '/gift-vouchers/use/status/{ref}'],
         ['POST', '/gift-vouchers/orders', 'nonce', 'post', '/gift-vouchers/orders', ['fields' => ['slug' => 'string', 'period' => 'string', 'extraMinutes' => 'int', 'addOns' => 'addons', 'amountCents' => 'int', 'people' => 'int', 'recipientFirstName' => 'string', 'recipientLastName' => 'string', 'senderName' => 'string', 'message' => 'string', 'email' => 'string', 'termsVersionId' => 'int', 'language' => 'string', 'promoCode' => 'string', 'billing' => 'billing']]],
         ['POST', '/gift-vouchers/orders/(?P<id>\d+)/pay', 'nonce', 'own', 'post_voucher_pay'],
+        ['POST', '/gift-vouchers/orders/(?P<id>\d+)/request', 'nonce', 'own', 'post_voucher_request'],
         ['GET', '/gift-vouchers/orders/(?P<id>\d+)', 'public', 'own', 'get_voucher_order'],
         ['GET', '/gift-vouchers/orders/(?P<id>\d+)/pdf', 'public', 'own', 'get_voucher_pdf'],
         ['GET', '/gift-vouchers/orders/(?P<id>\d+)/front', 'public', 'own', 'get_voucher_front'],
@@ -60,6 +61,7 @@ final class GF_Rest_Proxy
         ['POST', '/sessions/quote', 'nonce', 'post', '/sessions/quote', ['fields' => ['resourceId' => 'int', 'start' => 'string', 'minutes' => 'int', 'addOns' => 'addons', 'people' => 'int', 'promoCode' => 'string']]],
         ['POST', '/sessions/confirm', 'nonce', 'post', '/sessions/confirm', ['fields' => ['resourceId' => 'int', 'start' => 'string', 'minutes' => 'int', 'addOns' => 'addons', 'people' => 'int', 'firstName' => 'string', 'lastName' => 'string', 'email' => 'string', 'phone' => 'string', 'termsVersionId' => 'int', 'returnPath' => 'path', 'promoCode' => 'string', 'billing' => 'billing']]],
         ['GET', '/sessions/status/(?P<ref>[0-9a-f]{32})', 'public', 'live', '/sessions/status/{ref}'],
+        ['POST', '/sessions/status/(?P<ref>[0-9a-f]{32})/request', 'nonce', 'own', 'post_session_request'],
     ];
 
     private static ?GF_Rest_Proxy $instance = null;
@@ -285,6 +287,25 @@ final class GF_Rest_Proxy
             $forward['returnPath'] = $return;
         }
         return $this->relay(GF_Api_Client::instance()->post("/gift-vouchers/orders/{$id}/pay", $forward));
+    }
+
+    /** « Envoyer ma demande » (specs/site/payment-failure-fallback.md rules 7-8): the order's own token, nothing else, reaches GuestFlow. */
+    public function post_voucher_request(WP_REST_Request $request): WP_REST_Response
+    {
+        $id = (int) $request['id'];
+        $body = (array) $request->get_json_params();
+        $token = isset($body['token']) && is_string($body['token']) ? $body['token'] : '';
+        if (!$this->is_token($token)) {
+            return $this->voucher_not_found();
+        }
+        return $this->relay(GF_Api_Client::instance()->post("/gift-vouchers/orders/{$id}/request", ['token' => $token]));
+    }
+
+    /** Rules 13-14 — the session order's reference (32 hex characters by the route's pattern) is its capability, as for the status read. */
+    public function post_session_request(WP_REST_Request $request): WP_REST_Response
+    {
+        $ref = (string) $request['ref'];
+        return $this->relay(GF_Api_Client::instance()->post("/sessions/status/{$ref}/request"));
     }
 
     public function get_voucher_order(WP_REST_Request $request): WP_REST_Response

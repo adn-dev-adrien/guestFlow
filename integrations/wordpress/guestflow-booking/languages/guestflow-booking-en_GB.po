@@ -305,8 +305,8 @@ msgid "Cette réservation est annulée."
 msgstr "This booking has been cancelled."
 
 #: includes/class-gf-blocks.php:128
-msgid "Ce lien de paiement a expiré. Refaire la réservation depuis la page du logement."
-msgstr "This payment link has expired. Please book again from the accommodation's page."
+msgid "Ce lien de paiement a expiré. Votre demande est toujours là : la renvoyer ou réessayer le paiement."
+msgstr "This payment link has expired. Your request is still there: send it again or try the payment again."
 
 #: includes/class-gf-blocks.php:128
 msgid "Paiement reçu et réservation enregistrée. Nous revenons vers vous très vite pour confirmer les détails."
@@ -1316,9 +1316,6 @@ msgstr "Did you receive a gift voucher?"
 msgid "Réserver votre séance"
 msgstr "Book your session"
 
-#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
-msgid "Recommencer"
-msgstr "Start over"
 
 #: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
 msgid "Le lien de paiement a expiré. Aucun paiement n’a été pris."
@@ -1724,3 +1721,31 @@ msgstr "Change the photo"
 #: includes/class-gf-blocks.php:256
 msgid "Notice d’information"
 msgstr "Information notice"
+
+#: specs/site/payment-failure-fallback.md rule 15
+msgid "Reprendre ma réservation"
+msgstr "Resume my booking"
+
+#: specs/site/payment-failure-fallback.md rules 6, 12
+msgid "Réessayer le paiement"
+msgstr "Try the payment again"
+
+#: specs/site/payment-failure-fallback.md rules 6, 12
+msgid "Envoyer ma demande"
+msgstr "Send my request"
+
+#: specs/site/payment-failure-fallback.md rule 6
+msgid "Vous pouvez réessayer, ou nous envoyer votre demande : nous revenons vers vous pour le règlement."
+msgstr "You can try again, or send us your request: we will come back to you about the payment."
+
+#: specs/site/payment-failure-fallback.md rules 8, 14
+msgid "Votre demande est prise en compte."
+msgstr "Your request has been received."
+
+#: specs/site/payment-failure-fallback.md rule 8
+msgid "Nous revenons vers vous sous 24 h par e-mail pour le règlement. Aucun paiement n’a été pris."
+msgstr "We will get back to you by email within 24 hours about the payment. No payment was taken."
+
+#: specs/site/payment-failure-fallback.md rule 14
+msgid "Le créneau n’est pas bloqué : nous revenons vers vous sous 24 h pour le confirmer et le régler. Aucun paiement n’a été pris."
+msgstr "The slot is not held: we will get back to you by email within 24 hours to confirm it and take the payment. No payment was taken."
