@@ -132,23 +132,25 @@ const refundableAt = (row, today) => !dayReached(addDaysToIsoDate(row.startDate,
 const holdsPreviousNight = (row) => timeToHour(row.checkInTime || '15:00') <= EARLY_CHECKIN_BLOCK_HOUR;
 const holdsNextNight = (row) => timeToHour(row.checkOutTime || '10:00') >= LATE_CHECKOUT_BLOCK_HOUR;
 
-// What an hour costs in full: the early line of the stay re-priced at that hour, the surcharge of nothing else.
-function earlySurchargeCents(row, time) {
+// What an hour costs in full: the auto line of the stay re-priced at that hour as if the stay did not store it (a stored line is a frozen snapshot, it would answer its own price
+// whatever the hour), the surcharge of nothing else.
+function autoLineCents(row, type, overrides) {
   const { quoteStoredReservation } = require('./storedReservationQuote');
-  const quote = quoteStoredReservation(database(), row, { checkInTime: time, earlyArrivalDueTime: null });
+  const stored = storedLine(row.id, type);
+  const quote = quoteStoredReservation(database(), row, (base) => ({
+    ...overrides,
+    ...(stored ? {
+      selectedOptions: (base.selectedOptions || []).filter((entry) => Number(entry.optionId) !== Number(stored.optionId)),
+      lockedOptionLines: (base.lockedOptionLines || []).filter((line) => Number(line.optionId) !== Number(stored.optionId)),
+    } : {}),
+  }));
   if (!quote || quote.error) return 0;
-  const line = (quote.optionLines || []).find((candidate) => candidate.autoOptionType === EARLY);
+  const line = (quote.optionLines || []).find((candidate) => candidate.autoOptionType === type);
   return line ? toCents(line.totalPrice) : 0;
 }
-
-// The same for the departure: the late line of the stay re-priced at that hour (rule 14).
-function lateSurchargeCents(row, time) {
-  const { quoteStoredReservation } = require('./storedReservationQuote');
-  const quote = quoteStoredReservation(database(), row, { checkOutTime: time, lateDepartureDueTime: null });
-  if (!quote || quote.error) return 0;
-  const line = (quote.optionLines || []).find((candidate) => candidate.autoOptionType === LATE);
-  return line ? toCents(line.totalPrice) : 0;
-}
+const earlySurchargeCents = (row, time) => autoLineCents(row, EARLY, { checkInTime: time, earlyArrivalDueTime: null });
+// The same for the departure (rule 14).
+const lateSurchargeCents = (row, time) => autoLineCents(row, LATE, { checkOutTime: time, lateDepartureDueTime: null });
 
 /**
  * Rule 7 — the arrival hours: every 30 minutes from the earliest to the lodging's latest. The night before booked: from the previous departure + cleaning (the planning's

@@ -22,7 +22,7 @@ function updateReservationsLateDepartureDueTime(db, dueTime, id) {
 }
 
 function findReservationOptionsByReservationIdAndAutoOptionType(db, reservationId, EARLY) {
-  return db.prepare(`SELECT ro.lineId, ro.inComplement, ro.offered, ro.acompteContribTtc, ro.soldeContribTtc FROM reservation_options ro JOIN read_options o ON o.id = ro.optionId
+  return db.prepare(`SELECT ro.lineId, ro.optionId, ro.inComplement, ro.offered, ro.acompteContribTtc, ro.soldeContribTtc FROM reservation_options ro JOIN read_options o ON o.id = ro.optionId
     WHERE ro.reservationId = ? AND o.autoOptionType = ? ORDER BY ro.lineId LIMIT 1`).get(reservationId, EARLY);
 }
 

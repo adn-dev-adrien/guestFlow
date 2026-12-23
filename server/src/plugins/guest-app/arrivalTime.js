@@ -142,7 +142,7 @@ function timeView(entry, lang = 'fr') {
   const included = entry.state === 'included' && full === 0;
   let priceText = null;
   if (owed > 0) priceText = `${W.surcharge(priceLabel(owed, lang))}${entry.fullNight ? ` · ${W.fullNightSuffix}` : ''}`;
-  else if (full > 0) priceText = W.booked;
+  else if (full > 0) priceText = entry.current ? W.booked : priceLabel(full, lang);
   else if (included || entry.state === 'early' || entry.state === 'late') priceText = W.included;
   return {
     time: entry.time,
