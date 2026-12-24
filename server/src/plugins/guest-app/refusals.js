@@ -124,6 +124,12 @@ const TEXTS = Object.freeze({
     bedsAppoint: 'Les lits d’appoint ne servent que si les autres lits ne suffisent pas.',
     bedsCots: 'Les lits bébé placés ne correspondent pas à ceux du séjour ou à ceux de la chambre.',
     bedsMessageLength: ({ max }) => `Le message fait ${max} caractères au plus.`,
+    // Rules 2bis, 3, 4, 7 — « Voyageurs ».
+    partyOverCapacity: 'Le logement n’a pas la place pour ces voyageurs.',
+    partyStayEnded: 'Le séjour est terminé : on ne peut plus y ajouter de voyageurs.',
+    partyQuoteStale: 'Le prix a changé : vérifiez le nouveau total.',
+    partyNotOffered: 'L’ajout de voyageurs n’est pas proposé pour ce séjour.',
+    partyNoCard: 'Le paiement par carte n’est pas possible pour cet ajout : choisissez « À l’arrivée ».',
   }),
   en: Object.freeze({
     unknownCode: 'This code is not recognised.',
@@ -233,6 +239,11 @@ const TEXTS = Object.freeze({
     bedsAppoint: 'Extra beds are only used when the other beds are not enough.',
     bedsCots: 'The cots placed do not match the stay’s or the room’s.',
     bedsMessageLength: ({ max }) => `The message is ${max} characters at most.`,
+    partyOverCapacity: 'The lodging has no room for these travellers.',
+    partyStayEnded: 'The stay is over: travellers can no longer be added.',
+    partyQuoteStale: 'The price has changed: check the new total.',
+    partyNotOffered: 'Adding travellers is not offered for this stay.',
+    partyNoCard: 'Card payment is not possible for this addition: choose « On arrival ».',
   }),
 });
 

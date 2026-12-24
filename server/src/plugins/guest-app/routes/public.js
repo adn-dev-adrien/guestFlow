@@ -9,7 +9,7 @@ const { requireModule } = require('../middleware/guestSession');
 const { webManifest } = require('../webManifest');
 
 function buildPublicRouter({
-  controller, shop, orders, arrivalTime, booklet, guestSession, limiters, appName = () => null, home, places, note, bath, arrivalSignal, babyBed, bedPlan, stayCode,
+  controller, shop, orders, arrivalTime, booklet, guestSession, limiters, appName = () => null, home, places, note, bath, arrivalSignal, babyBed, bedPlan, party, stayCode,
 }) {
   const router = express.Router();
   // Rule 52 — the install manifest: the same for every guest, readable before any session, revalidated on each read.
@@ -80,6 +80,11 @@ function buildPublicRouter({
   // specs/guest-app/guest-app-party-and-beds.md rules 13-27 — « Couchages »: the plan of the lodging with the stay's assignment, and the validation.
   router.get('/beds', limiters.read, guestSession.requireSession, guestSession.requireStayGuest, bedPlan.read);
   router.put('/beds', limiters.read, guestSession.requireSession, guestSession.requireStayGuest, bedPlan.write);
+  // specs/guest-app/guest-app-party-and-beds.md rules 1-10 — « Voyageurs »: the party, the server's quote of an addition, and the addition (a card payment is an order of kind `party`).
+  const partyRoute = [limiters.read, guestSession.requireSession, guestSession.requireStayGuest];
+  router.get('/party', ...partyRoute, party.read);
+  router.post('/party/quote', ...partyRoute, party.quote);
+  router.post('/party', ...partyRoute, limiters.arrivalTime, limiters.cardOrder, party.add);
   // specs/gift-vouchers/gift-voucher-campaigns.md rule 37 — the text of the terms the cart asks the guest to accept.
   // Rule 15 of the arrival hour — an arrival-hour payment and the terms of a bath it moves do not need the shop module: without it they are all these three routes read.
   const shopOr = (onlyWithout) => (req, res, next) => (controller.shownKeysOf(req).includes('shop') ? next() : onlyWithout(req, res, next));

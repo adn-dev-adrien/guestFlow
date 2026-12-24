@@ -22,6 +22,7 @@ const { notHonoured, partlyOwed } = sdk.coreModule('basketRefundOutcome');
 
 const NOTE_SOURCE = 'guestNote';
 const { ORDER_SOURCE } = require('./ordersController');
+const { isPartyOrder } = require('../models/ordersModel');
 const NOTE_REFUND_LABELS = Object.freeze({ refundOne: 'Note en ligne à rembourser', refundMany: 'Notes en ligne à rembourser' });
 
 const TEXT = {
@@ -71,7 +72,8 @@ function buildNoteController({
       const line = lineOf(lang, itemsOf(o), Number(o.total), { cancelled: true, cancelledLabel: T.cancelled });
       (o.payment === 'card' && o.paidAt ? paid : due).push(line);
     });
-    standing.filter((o) => ['paid', 'delivered'].includes(o.status) && o.payment === 'card' && Number(o.total) > 0).forEach((o) => {
+    // The travellers a card paid are the arrival complement paid, listed below: never twice.
+    standing.filter((o) => ['paid', 'delivered'].includes(o.status) && o.payment === 'card' && Number(o.total) > 0 && !isPartyOrder(o)).forEach((o) => {
       paid.push(lineOf(lang, itemsOf(o), Number(o.total), { dateLabel: o.deliverAt ? labels.momentLabel(o.deliverAt, lang) : null }));
     });
     if (row) {

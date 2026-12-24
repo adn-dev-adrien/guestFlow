@@ -9,6 +9,7 @@ const { roundMoney } = require('../sdk').coreModule('money');
 const sdk = require('../sdk');
 
 const { toParisIso } = sdk.coreModule('stayWindow');
+const partyWords = require('./partyWords');
 
 const LOCALES = Object.freeze({ fr: 'fr-FR', en: 'en-GB' });
 
@@ -280,6 +281,7 @@ function arrivalLineLabel(line, lang = 'fr') {
 /** A line as a guest or the staff reads it: « 2 × Cidre », « Bain nordique · ven. 9 oct., 20 h – 21 h ». */
 function lineLabel(line, lang = 'fr') {
   if (line.kind === 'arrivalTime') return arrivalLineLabel(line, lang);
+  if (line.kind === 'party') return partyWords.orderLineLabel(line, lang);
   if (line.kind === 'resource' && Array.isArray(line.sessions) && line.sessions.length) {
     return `${line.title} · ${line.sessions.map((s) => sessionLabel(s, lang)).join(' ; ')}`;
   }
@@ -306,6 +308,7 @@ function pushText(order, { lodging, firstName, now = new Date() }) {
       return `${line.title}${line.persons ? ` ${line.persons} pers.` : ''} ${days} à ${timeLabel(line.time)}`.replace(/\s+/g, ' ');
     }
     if (line.kind === 'arrivalTime') return arrivalLineLabel(line);
+    if (line.kind === 'party') return partyWords.orderLineLabel(line);
     if (Array.isArray(line.sessions) && line.sessions.length) {
       return `${hoursLabel(line.sessions)} ${String(line.title).toLowerCase()} ${dayLabel(line.sessions[0].date)} ${timeLabel(line.sessions[0].start)}`;
     }
@@ -321,6 +324,7 @@ function pushText(order, { lodging, firstName, now = new Date() }) {
 /** Rule 71 — one article line of an order as the arrival SAS reads it: « 2 × 6,00 € » (the quantity and the unit price). */
 function unitLabel(line, lang = 'fr') {
   if (line.kind === 'arrivalTime') return arrivalLineLabel(line, lang);
+  if (line.kind === 'party') return partyWords.orderLineLabel(line, lang);
   if (line.kind === 'resource' && Array.isArray(line.sessions) && line.sessions.length) return line.sessions.map((s) => sessionLabel(s, lang)).join(' ; ');
   if (line.kind === 'breakfast') return textOf(lang).breakfast((line.mornings || []).length, timeLabel(line.time, lang));
   const price = Number(line.unitPrice);

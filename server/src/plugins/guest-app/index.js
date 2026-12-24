@@ -52,6 +52,7 @@ const { buildArrivalTimeController, PUSH_CHANNEL } = require('./controllers/arri
 const { buildArrivalSignalController } = require('./controllers/arrivalSignalController');
 const { buildBabyBedController } = require('./controllers/babyBedController');
 const { buildBedPlanController } = require('./controllers/bedPlanController');
+const { buildPartyController } = require('./controllers/partyController');
 const bedPlanWords = require('./bedPlanWords');
 const arrivalSignalWords = require('./arrivalSignal');
 const { buildOrdersAdminController } = require('./controllers/ordersAdminController');
@@ -350,7 +351,7 @@ function buildGuestApi({
   const stayCode = buildStayCodeController({ resolver: stayCodeResolver, links, log });
   const orderBook = buildOrdersController({
     db, orders, stays, lodgings, shop, scheduler, serviceHours, sale, payments, push, maxOrderTotal, guestHost, now, stock, alertStock, fulfilment, translator,
-    demoPricing, demoOrders, arrivalTime: () => arrivalTime,
+    demoPricing, demoOrders, arrivalTime: () => arrivalTime, party: () => party,
   });
   // specs/sas/arrival-sas-rework.md rules 14, 30-34 — « Ma note » and « Régler ma note »: the card link is the order book's own money path.
   const note = buildNoteController({
@@ -361,6 +362,10 @@ function buildGuestApi({
     db, arrivals, orders, stays, stayLines, lodgings, shop, scheduler, serviceHours, payments, push, maxOrderTotal, guestHost, now, translator,
     demoPricing, demoOrders, replay: (res, order) => orderBook.replay(res, order),
     deliveries: (stay, options) => orderBook.moveDeliveriesAfter(stay, options),
+  });
+  // specs/guest-app/guest-app-party-and-beds.md rules 1-10 — « Voyageurs »: built after the orders, whose card payment it shares.
+  const party = buildPartyController({
+    db, lodgings, orders, stays, payments, push, guestHost, now, bedsCardOf: bedPlanApi.cardOf, replay: (res, order) => orderBook.replay(res, order),
   });
   const resolver = buildBookletResolver({
     booklet, media, soldKeysOf: shop.soldKeysOf, shownKeys: (lodging, mode, guest) => (lodging.kind === 'bath' ? [] : controller.shownKeys(lodging, mode, guest)),
@@ -402,7 +407,7 @@ function buildGuestApi({
   return {
     publicRouter: buildPublicRouter({
       controller, shop, orders: orderBook, arrivalTime, booklet: buildBookletController({ resolver, guestSession, lodgings }), guestSession, limiters, appName,
-      home, places, note, bath, arrivalSignal, babyBed, bedPlan: bedPlanApi, stayCode,
+      home, places, note, bath, arrivalSignal, babyBed, bedPlan: bedPlanApi, party, stayCode,
     }),
     adminRouter: buildAdminRouter({
       lodgings: lodgingsController,

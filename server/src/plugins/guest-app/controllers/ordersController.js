@@ -30,7 +30,7 @@ const labels = require('../orderLabels');
 const { composedNameOf, stayLodgingName } = require('../stayNaming');
 const { isInProgress } = require('../orderProgress');
 const { outOfStockOf } = require('../stock');
-const { isArrivalOrder } = require('../models/ordersModel');
+const { isArrivalOrder, isPartyOrder } = require('../models/ordersModel');
 
 const publicHttp = sdk.coreModule('publicHttp');
 const { hoursLabel: minutesLabel } = sdk.coreModule('publicCatalogProjection');
@@ -145,7 +145,7 @@ const sessionsHours = (sessions) => sessions.reduce((sum, s) => sum + Math.max(0
 function buildOrdersController({
   db, orders, stays, lodgings, shop, scheduler, serviceHours, sale, payments, push, maxOrderTotal, guestHost, now,
   stock, alertStock = () => {}, fulfilment = () => ({ mode: 'delivery', place: null }), translator = null,
-  demoPricing = null, demoOrders = () => null, arrivalTime = () => null,
+  demoPricing = null, demoOrders = () => null, arrivalTime = () => null, party = () => null,
 }) {
   /**
    * Rule 61 — the article's title in the request's language, as the shop shows it: the quote's labels and the
@@ -826,7 +826,7 @@ function buildOrdersController({
         ? { paymentUrl: order.paymentUrl } : {}),
       // Rule 35 — an abandoned order's lines go back in the cart.
       // An abandoned arrival hour has no cart: the sheet offers the hour again.
-      ...(order.status === 'abandoned' && !isArrivalOrder(order) ? { cartLines: order.lines.map(cartLineOf) } : {}),
+      ...(order.status === 'abandoned' && !isArrivalOrder(order) && !isPartyOrder(order) ? { cartLines: order.lines.map(cartLineOf) } : {}),
     };
   }
 
@@ -943,7 +943,7 @@ function buildOrdersController({
   /** Middleware — without the shop module, an order page belongs to the guest only when it is an arrival-hour payment (rule 15). */
   const arrivalOrderOnly = (req, res, next) => {
     const order = ownOrder(req);
-    return order && isArrivalOrder(order) ? next() : fail(res, refusal(404, 'MODULE_OFF', 'moduleOff'));
+    return order && (isArrivalOrder(order) || isPartyOrder(order)) ? next() : fail(res, refusal(404, 'MODULE_OFF', 'moduleOff'));
   };
   /** Middleware — without the shop module, only the terms of a bath (the hour change moves a session) are readable. */
   const hourlyTermsOnly = (req, res, next) => (req.params.activity === 'resource' ? next() : fail(res, refusal(404, 'MODULE_OFF', 'moduleOff')));
@@ -1008,6 +1008,7 @@ function buildOrdersController({
     let outcome = null;
     let moved = [];
     let arrivalNotice = null;
+    let partyNotice = null;
     db().transaction(() => {
       db().prepare('UPDATE guest_orders SET heldUntil = NULL WHERE id = ?').run(order.id);
       const conflict = (reason = 'créneau ou article plus disponible, commande non honorée') => {
@@ -1021,6 +1022,19 @@ function buildOrdersController({
       if (order.status === 'cancelled') return conflict('commande annulée avant le paiement, commande non honorée');
       // Rule 37quater — an unpaid order held nothing: the payment finds what is left at that moment.
       // specs/guest-app/guest-app-arrival-time.md rule 15 — an arrival hour paid by card is judged and written again by the stay's own hour change.
+      // specs/guest-app/guest-app-party-and-beds.md rule 7 — travellers paid by card are judged and written again by the stay's own save.
+      if (isPartyOrder(order)) {
+        if (!stay || stay.kind !== 'reservation') return conflict('séjour introuvable, voyageurs non ajoutés');
+        const settled = party().paid(order, {
+          at, paidCents, paidDate, paidAt,
+        });
+        if (settled.conflict) return conflict(settled.conflict);
+        partyNotice = settled.notify;
+        outcome = settled.overpaidCents > 0
+          ? partlyOwed('guest-order-paid', settled.overpaidCents, `voyageurs facturés ${labels.priceLabel((paidCents - settled.overpaidCents) / 100)} au lieu de ${labels.priceLabel(paidCents / 100)}`)
+          : { effect: 'guest-order-paid' };
+        return null;
+      }
       if (isArrivalOrder(order)) {
         if (!stay || stay.kind !== 'reservation') return conflict();
         const settled = arrivalTime().paid(order, {
@@ -1061,6 +1075,7 @@ function buildOrdersController({
     if (after.status === 'paid_conflict') notifyStaff(after, { conflict: true, reason: outcome && outcome.reason });
     // Rule 25 — the arrival hour's push leaves once the payment is committed, never before.
     if (arrivalNotice) arrivalNotice();
+    if (partyNotice) partyNotice();
     return outcome;
   }
 

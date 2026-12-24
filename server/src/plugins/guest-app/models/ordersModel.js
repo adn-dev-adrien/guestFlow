@@ -18,7 +18,10 @@ const READY_MS = 60 * 60 * 1000;
 // specs/guest-app/guest-app-arrival-time.md rule 15 — a card payment of an arrival hour rides on a `guest_orders` row of one line `{ kind: 'arrivalTime' }`: it sold no
 // article, so no consumption, stock, delivery, planning card, arrival-SAS list or staff list reads it.
 const ARRIVAL_KIND = 'arrivalTime';
-const NOT_ARRIVAL = (column = 'linesJson') => `${column} NOT LIKE '%"kind":"${ARRIVAL_KIND}"%'`;
+// specs/guest-app/guest-app-party-and-beds.md rule 7 — the travellers a card payment adds ride on an order of one `{ kind: 'party' }` line: it sold no article either.
+const PARTY_KIND = 'party';
+const NOT_ARRIVAL = (column = 'linesJson') => `(${column} NOT LIKE '%"kind":"${ARRIVAL_KIND}"%' AND ${column} NOT LIKE '%"kind":"${PARTY_KIND}"%')`;
+const isPartyOrder = (order) => Boolean(order) && Array.isArray(order.lines) && order.lines.some((line) => line && line.kind === PARTY_KIND);
 const isArrivalOrder = (order) => Boolean(order) && Array.isArray(order.lines) && order.lines.some((line) => line && line.kind === ARRIVAL_KIND);
 
 // Rule 35 — an order awaiting its card payment stands for nothing: only the orders on the fiche count.
@@ -42,7 +45,7 @@ function createOrdersModel(db) {
     return db.prepare(`SELECT linesJson FROM guest_orders WHERE reservationId = ? AND status IN (${statuses.map(() => '?').join(', ')})`)
       .all(Number(reservationId), ...statuses)
       .flatMap((row) => parseLines(row.linesJson))
-      .filter((line) => !(line && line.kind === ARRIVAL_KIND));
+      .filter((line) => !(line && [ARRIVAL_KIND, PARTY_KIND].includes(line.kind)));
   }
 
   const findById = (id) => toOrder(db.prepare('SELECT * FROM guest_orders WHERE id = ?').get(Number(id)));
@@ -327,3 +330,4 @@ function createOrdersModel(db) {
 module.exports = createOrdersModel;
 module.exports.ARRIVAL_KIND = ARRIVAL_KIND;
 module.exports.isArrivalOrder = isArrivalOrder;
+module.exports.isPartyOrder = isPartyOrder;

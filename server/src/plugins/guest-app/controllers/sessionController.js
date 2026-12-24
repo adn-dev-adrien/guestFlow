@@ -20,6 +20,7 @@ const { noticesOf } = require('../notices');
 const { DEFAULT_MOMENT, isMoment } = require('../demoStay');
 const { isNight } = require('../sun');
 const { stayLodgingName } = require('../stayNaming');
+const partyWords = require('../partyWords');
 
 const { languageOf } = require('../language');
 const { COOKIE } = require('../middleware/guestSession');
@@ -308,6 +309,8 @@ function buildSessionController({
         arrival: toParisIso(window.checkIn),
         departure: toParisIso(window.checkOut),
         partySize: ['adults', 'teens', 'children', 'babies'].reduce((sum, key) => sum + Number(stay[key] || 0), 0),
+        // specs/guest-app/guest-app-party-and-beds.md rule 1 — the party line, said by the server; it opens « Voyageurs ».
+        partyLabel: partyWords.partyLabel(stay, lang),
         statusLine: statusLine(stay, window, at, lang),
         // specs/sas/arrival-sas-rework.md rule 16 — the stay's own link, which the header's share icon passes on.
         ...(!req.guest.demo && stay.kind === 'reservation' && shareUrl(stay.id) ? { shareUrl: shareUrl(stay.id) } : {}),
