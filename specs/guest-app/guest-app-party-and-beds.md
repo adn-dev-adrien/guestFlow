@@ -84,19 +84,21 @@ From the guest app, the guest sees the party of the stay, adds travellers for th
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | core utils | `server/src/domains/reservations/utils/travellersOffer.js` (planned) | C | `facts(id, add)` dry run of the fiche's save path with the new counts → quote lines + capacity verdict; `add(id, add, {atArrival})` the real save in a transaction + history. Built on `server/src/domains/reservations/utils/babyBedOffer.js`'s pattern |
-| core utils | `server/src/domains/reservations/utils/bedPlanCounters.js` (planned) | C | Pure: assignment + plan → `{ singleBeds, doubleBeds }` (rule 12), validation (rules 18, 19, 21, 24), suggestion (rule 22) |
-| core utils | `server/src/domains/reservations/utils/babyBedOffer.js` | T | Shares the dry-run helpers with `travellersOffer.js` (extracted, not copied) |
+| plugin utils | `server/src/plugins/guest-app/bedPlan.js` | C | Pure: assignment + plan → `{ singleBeds, doubleBeds }` (rule 12), validation (rules 18, 19, 21, 24), suggestion (rule 22), plan hash, freeze. Kept in the plugin (not the core domain) to avoid a `server/src/plugins/sdk/coreModules.json` entry |
+| plugin utils | `server/src/plugins/guest-app/bedPlanWords.js` | C | The sentences (card states, room lines, notice, push) in fr/en |
+| core utils | `server/src/domains/reservations/utils/bedsFromPlan.js` | C | `set(id, { singleBeds, doubleBeds }, { label })`: the counts written through `performUpdate` (sale gesture, `bedsFromPlan` flag), verified, history entry; behind `sdk.core.reservations.setBedsFromPlan` |
+| core utils | `server/src/domains/reservations/utils/babyBedOffer.js` | T | Shares the dry-run helpers with `server/src/domains/reservations/utils/travellersOffer.js` (planned) (extracted, not copied) |
 | core controllers | `server/src/domains/reservations/controllers/reservationsSupport.js` | T | `checkCapacity` accepts counts flagged as coming from a validated plan (rule 24) |
 | SDK | `server/src/plugins/sdk/coreServices.js` | T | `sdk.core.reservations.travellersFacts / addTravellers / setBedsFromPlan` |
 | plugin controllers | `server/src/plugins/guest-app/controllers/partyController.js` (planned) | C | `GET /party` (counts, capacity, freeze), `POST /party/quote`, `POST /party` (card → order, arrival/0 € → write), idempotency like the cart |
-| plugin controllers | `server/src/plugins/guest-app/controllers/bedPlanController.js` (planned) | C | `GET /beds` (plan + assignment + suggestion + freeze), `PUT /beds` (validate, store, write counters, push) |
+| plugin controllers | `server/src/plugins/guest-app/controllers/bedPlanController.js` | C | `GET /beds` (plan + assignment + suggestion + freeze), `PUT /beds` (validate, store, write counters, push) |
 | plugin controllers | `server/src/plugins/guest-app/controllers/ordersController.js` | T | New order kind `party`: `paid()` writes the travellers, `paid_conflict` when capacity moved |
 | plugin controllers | `server/src/plugins/guest-app/controllers/sessionController.js` | T | `/me`: `party` (labels, counts) and `bedsCard` (state, sentences) when the lodging has a plan |
 | plugin | `server/src/plugins/guest-app/index.js` | T | Routes, push channel `guest-party`, history labels |
 | plugin | `server/src/plugins/guest-app/refusals.js` | T | `PARTY_OVER_CAPACITY`, `PARTY_STAY_ENDED`, `BEDS_NOT_OFFERED`, `BEDS_FROZEN`, `BEDS_INVALID`, `BEDS_PLAN_CHANGED` sentences (fr/en) |
-| plugin models | `server/src/plugins/guest-app/models/bedAssignmentsModel.js` (planned) | C | Reads/writes `guest_bed_assignments` |
+| plugin models | `server/src/plugins/guest-app/models/bedAssignmentsModel.js` | C | Reads/writes `guest_bed_assignments` |
 | plugin migrations | `server/src/plugins/guest-app/migrations.js` | T | Creates `guest_bed_assignments` |
-| Studio | `server/src/plugins/guest-app/studio/fieldTypes/bedPlan.js` (planned) | C | New field type `bedPlan`: validation (types, places, cots 0–3, names) |
+| Studio | `server/src/plugins/guest-app/studio/fieldTypes/bedPlan.js` | C | New field type `bedPlan`: validation (types, places, cots 0–3, names) |
 | Studio | `server/src/plugins/guest-app/studio/fieldTypes/index.js` | T | Registers `bedPlan` in the closed catalogue (`specs/guest-app/guest-app-studio-subject-interface.md` rule 7 amended) |
 | Studio | `server/src/plugins/guest-app/studio/placeScreens.js` | T | « Couchages » screen of the lodging subject |
 | demo | `server/src/plugins/guest-app/demoStay.js` | T | Demo answers for `/party` and `/beds` (rule 31) |
@@ -108,19 +110,19 @@ Guest PWA (`server/src/plugins/guest-app/apps/guest/src/`):
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | pages | `server/src/plugins/guest-app/apps/guest/src/pages/PartyPage.jsx` (planned) | C | « Voyageurs »: counts, steppers, server quote, payment choice, booking |
-| pages | `server/src/plugins/guest-app/apps/guest/src/pages/BedPlanPage.jsx` (planned) | C | « Couchages »: floors, tap cycle (local draft only), cots, message, footer, validation |
-| components | `server/src/plugins/guest-app/apps/guest/src/components/BedPlanFloor.jsx` (planned) | C | Draws one floor: rooms and beds by type, occupants, accessible bed buttons |
-| components | `server/src/plugins/guest-app/apps/guest/src/components/BedsCard.jsx` (planned) | C | Home card « Couchages » (server sentences) |
+| pages | `server/src/plugins/guest-app/apps/guest/src/pages/BedPlanPage.jsx` | C | « Couchages »: floors, tap cycle (local draft only), cots, message, footer, validation |
+| components | `server/src/plugins/guest-app/apps/guest/src/components/BedPlanFloor.jsx` | C | Draws one floor: rooms and beds by type, occupants, accessible bed buttons |
+| components | `server/src/plugins/guest-app/apps/guest/src/components/BedsCard.jsx` | C | Home card « Couchages » (server sentences) |
 | components | `server/src/plugins/guest-app/apps/guest/src/components/StayCard.jsx` | T | The party line becomes a button to « Voyageurs » |
 | pages | `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | T | Places `BedsCard`, the post-addition notice |
 | app | `server/src/plugins/guest-app/apps/guest/src/App.jsx` | T | Routes `/voyageurs`, `/couchages` |
 | i18n | `server/src/plugins/guest-app/apps/guest/src/i18n/fr.json`, `server/src/plugins/guest-app/apps/guest/src/i18n/en.json` | T | Page copy |
 
-Consumed: `PaymentChoice`, `QuantityStepper`, `Segmented`, `ErrorAlert`, `newKey` of `CartBody.jsx`. The tap cycle is local UI state: the client draws the draft, the server validates and derives every count.
+Consumed: `PaymentChoice`, `QuantityStepper`, `Segmented`, `ErrorAlert`, `newKey` of `server/src/plugins/guest-app/apps/guest/src/components/CartBody.jsx`. The tap cycle is local UI state: the client draws the draft, the server validates and derives every count.
 
-Studio (`server/src/plugins/guest-app/apps/studio/src/`): `server/src/plugins/guest-app/apps/studio/src/components/fields/BedPlanField.jsx` (planned) — floors → rooms → beds editor (add, retype, flag « appoint », remove, cots stepper).
+Studio (`server/src/plugins/guest-app/apps/studio/src/`): `server/src/plugins/guest-app/apps/studio/src/components/fields/BedPlanField.jsx` — floors → rooms → beds editor (add, retype, flag « appoint », remove, cots stepper).
 
-GuestFlow client: `client/src/plugins/guest-app/BedPlanFicheBlock.jsx` (planned) — rule 30's block, contributed to a new slot `reservation.linenBeds` rendered by `client/src/components/reservation/OptionRow.jsx` (T) under the linen counters; `client/src/plugins/guest-app/index.js` (T) declares it.
+GuestFlow client: `client/src/plugins/guest-app/BedPlanFicheBlock.jsx` — rule 30's block, contributed to a new slot `reservation.linenBeds` rendered by `client/src/components/reservation/OptionRow.jsx` (T) under the linen counters; `client/src/plugins/guest-app/index.js` (T) declares it.
 
 ### 4.3 API contract (guest session auth, like the other guest routes)
 
@@ -159,3 +161,8 @@ Removing a traveller or refunding; travellers for part of the stay; names per be
 ## 9. Open questions
 
 None. Settled with Adrien on 2026-12-23 (see the mock-up's « Déjà tranché ») and on 2026-12-24: travellers addable at any time within capacity (rule 2bis); no bed assignment without a bed linen option (rule 13, rule 25 withdrawn).
+
+### Implementation notes (beds, 2026-12-24)
+
+- Routes are the guest app's public ones: `GET/PUT /public/v1/guest/beds`; the fiche block reads `GET /api/guest-app/reservations/:id/beds`. The PUT answer also carries `lines` and `hint`.
+- Bed tests live in `server/src/plugins/guest-app/tests/` (`guest-app-bed-plan-counters.unit.test.js` 9, `guest-app-bed-plan.controller.test.js` 11, `guest-app-bed-plan-demo.unit.test.js` 1, `studio-bed-plan-field.unit.test.js` 4), guest app Vitest (`BedsCard.states`, `BedPlanPage.tap-cycle` 12, `HomePage.beds-card`), Studio Vitest (`BedPlanField.editor` 4), client Vitest (`BedPlanFicheBlock.fiche` 3).

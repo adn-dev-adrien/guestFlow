@@ -1,0 +1,1 @@
+- Stay app: a lodging's bed plan (floors, rooms, beds, cots) is drawn in the Studio; the guest spreads the travellers over the beds on a « Couchages » page, and the validated plan sets the single and double bed counts of the fiche and shows on it.

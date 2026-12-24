@@ -1,0 +1,1 @@
+- Plan des couchages du logement dans le Studio ; le voyageur répartit les personnes dans les lits depuis « Couchages » et la répartition validée apparaît sur la fiche.

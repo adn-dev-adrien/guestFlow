@@ -1,0 +1,1 @@
+- `sdk.core.reservations.setBedsFromPlan(id, { singleBeds, doubleBeds }, historyLabel)` writes the bed counts of a validated bed plan through the fiche save.
