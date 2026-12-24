@@ -1,0 +1,2 @@
+- « CB » and « Chèque » are now two choices wherever a payment is recorded; a cheque asks for its planned bank date (« Encaissement prévu le »), prefilled with the day it is received.
+- The accounting page lists the cheques still waiting to be credited under the month's totals.

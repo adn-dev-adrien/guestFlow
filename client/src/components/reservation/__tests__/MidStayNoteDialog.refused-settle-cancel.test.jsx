@@ -34,8 +34,8 @@ test('rule 24 — « Annuler » after a refused settlement restores the state sa
     </ReservationFormProvider>,
   );
   await user.click(screen.getAllByRole('checkbox')[0]);
-  await waitFor(() => expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeEnabled());
-  await user.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'CB' })).toBeEnabled());
+  await user.click(screen.getByRole('button', { name: 'CB' }));
   await waitFor(() => expect(onSettle).toHaveBeenCalled());
   expect(onClose).not.toHaveBeenCalled();
 

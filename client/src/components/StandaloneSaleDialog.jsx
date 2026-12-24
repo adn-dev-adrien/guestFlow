@@ -20,6 +20,7 @@ import ErrorAlert from './ErrorAlert';
 import SuggestedArticlesStep from './SuggestedArticlesStep';
 import SalePaymentLink from './SalePaymentLink';
 import TenderLines from './TenderLines';
+import { isChequeDateRefusal } from '../utils/chequeDate';
 import useLatestPreview from '../hooks/useLatestPreview';
 import useMoneyCommit, { PreviewFailure, useTenderDraft } from '../hooks/useMoneyCommit';
 import { formatCents } from '../utils/formatters';
@@ -96,6 +97,8 @@ export default function StandaloneSaleDialog({ open, onClose, onSold, client = n
   const setPayment = tender.onChange;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  // specs/payments/cheque-planned-bank-date.md rule 26 — the server's refusal of a cheque's planned date, shown on its line.
+  const [chequeError, setChequeError] = useState('');
   const [saved, setSaved] = useState(null);
   const [link, setLink] = useState({ busy: false, error: null, sentTo: null });
 
@@ -105,6 +108,7 @@ export default function StandaloneSaleDialog({ open, onClose, onSold, client = n
     setDraft(emptyDraft());
     setSaved(null);
     setError(null);
+    setChequeError('');
     tender.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -177,6 +181,7 @@ export default function StandaloneSaleDialog({ open, onClose, onSold, client = n
     if (!ready || !commit.live()) return;
     setBusy(true);
     setError(null);
+    setChequeError('');
     try {
       const sold = await paymentsApi.sellStandaloneSale({
         ...body,
@@ -191,7 +196,8 @@ export default function StandaloneSaleDialog({ open, onClose, onSold, client = n
       setLink((state) => ({ ...state, busy: false, sentTo: null }));
       if (onSold) onSold(sold.sale);
     } catch (e) {
-      setError(e.message || TEXTS.saveFailed);
+      if (isChequeDateRefusal(e)) setChequeError(e.message);
+      else setError(e.message || TEXTS.saveFailed);
     } finally {
       setBusy(false);
     }
@@ -355,6 +361,7 @@ export default function StandaloneSaleDialog({ open, onClose, onSold, client = n
                   shortfallKinds={['due']}
                   initialTenders={[{ method: 'card', amountCents: remainingCents, internal: false }]}
                   defaultLine
+                  chequeError={chequeError}
                   initialDraft={tender.initialDraft}
                   onChange={setPayment}
                 />

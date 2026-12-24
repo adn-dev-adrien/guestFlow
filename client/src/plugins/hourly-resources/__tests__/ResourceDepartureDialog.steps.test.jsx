@@ -65,7 +65,7 @@ test('rule 39 — « Oui » goes straight to the recap: nothing to bill, nothing
   await waitFor(() => expect(stepTitle()).toBe('Récapitulatif'));
   expect(screen.getByText('Rien à facturer en fin de séance.')).toBeInTheDocument();
   expect(screen.getByText('Rien à encaisser.')).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'CB / Chèque' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'CB' })).toBeNull();
 });
 
 test('rule 39 — an option and a missing item are quoted by the server: the recap lines and the total are its answer, the commit carries them and the card payment', async () => {
@@ -84,7 +84,7 @@ test('rule 39 — an option and a missing item are quoted by the server: the rec
   await waitFor(() => expect(screen.getByTestId('remaining')).toHaveTextContent('18,50'));
   expect(screen.getByText('Bière locale')).toBeInTheDocument();
   expect(screen.getByText('Peignoir')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+  fireEvent.click(screen.getByRole('button', { name: 'CB' }));
   fireEvent.click(screen.getByRole('button', { name: 'Valider et terminer' }));
   await waitFor(() => expect(reservationsApi.commitResourceDeparture).toHaveBeenCalled());
   const body = reservationsApi.commitResourceDeparture.mock.calls[0][1];

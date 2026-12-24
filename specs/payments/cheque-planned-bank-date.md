@@ -185,6 +185,12 @@ day the bank actually credits it.
 | plugin | `client/src/plugins/hourly-resources/ResourceDepartureDialog.jsx` | T | Visit departure. |
 | plugin | `client/src/plugins/hourly-resources/sasSettlement.js` | T | The cheque tender of a visit's SAS. |
 | plugin | `client/src/plugins/accounting-export/AccountingPage.jsx` | T | List of rule 21. |
+| components | `client/src/components/ChequesToDepositAlert.jsx` | C | The home card of rule 25 (`GET /api/dashboard/cheques-to-deposit`), registered in `client/src/components/attentionSubjects.js`. |
+| components | `client/src/components/FinanceDetailPanel.jsx` | T | A stay row names its cheque still to be credited (rule 24). |
+| plugin | `client/src/plugins/accounting-export/PendingChequesBlock.jsx` | C | The block itself, from `pendingCheques` of the journal's month. |
+| utils | `client/src/utils/chequeDate.js` | C | The date a screen holds (untouched: follows the received day), the single cheque tender, the refusal test. |
+| components | `client/src/components/StandaloneSaleDialog.jsx` | T | A refused date shown on its cheque line. |
+| plugin | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Holds the SAS's planned dates and sends them in place of the card / cash mode. |
 
 The client holds no rule: the prefill is a convenience, the server validates.
 

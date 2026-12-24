@@ -78,7 +78,7 @@ test('rule 33 — « Un seul moyen » restores the payment buttons and the ordin
   await toDepartureRecap();
   fireEvent.click(document.querySelector('[data-split-toggle="departure"]'));
   fireEvent.click(document.querySelector('[data-split-toggle="departure"]'));
-  clickBtn('CB / Chèque');
+  clickBtn('CB');
   clickBtn('Valider et terminer');
   await waitFor(() => expect(api.commitDepartureSas).toHaveBeenCalledTimes(1));
   expect(api.commitDepartureSas.mock.calls[0][1].complementsTenders).toBeUndefined();

@@ -134,5 +134,5 @@ export const clickBtn = (name) => fireEvent.click(screen.getByRole('button', { n
 // are enabled, never on « — ». One settlement summary (collect-stay-payment-at-check-in §3.2, amended 2026-12-01): they are the recap's.
 export async function stayPageReady() {
   await screen.findByText(/Récapitulatif — /);
-  await waitFor(() => expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'CB' })).toBeEnabled());
 }

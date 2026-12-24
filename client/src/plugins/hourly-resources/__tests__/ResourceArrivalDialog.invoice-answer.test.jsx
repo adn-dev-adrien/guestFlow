@@ -25,11 +25,11 @@ vi.mock('../../../hooks/usePostalCodeCities', () => ({ default: () => [] }));
 
 const quote = fakeQuote();
 const answering = (invoiceable) => async (id, body) => ({ ...(await quote(id, body)), ...(body.payment ? { invoiceable } : {}) });
-// The payment is chosen on the recap (« CB / Chèque »); its invoice question is asked from then on, whatever step the operator is on.
+// The payment is chosen on the recap (« CB »); its invoice question is asked from then on, whatever step the operator is on.
 const openDialog = async () => {
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Récapitulatif');
-  fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+  fireEvent.click(screen.getByRole('button', { name: 'CB' }));
 };
 const finish = () => screen.getByRole('button', { name: 'Valider et terminer' });
 

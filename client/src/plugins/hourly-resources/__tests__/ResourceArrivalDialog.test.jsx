@@ -37,7 +37,7 @@ test('rule 9 — the mini SAS asks nothing of the client: no name, phone, e-mail
   expect(screen.queryByLabelText(/téléphone|nom|prénom|adresse e-mail/i)).toBeNull();
   await goToStep('Récapitulatif');
   // The invoice's address is the client record's (outside-booking-client-record rule 20): no address field, with or without an invoice.
-  fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+  fireEvent.click(screen.getByRole('button', { name: 'CB' }));
   await screen.findByText('Créer la facture dans Qonto');
   expect(screen.queryByLabelText('Code postal')).toBeNull();
 });
@@ -52,7 +52,7 @@ test('rule 25 — Qonto refuses the invoice: the commit stays, its message is sh
   reservationsApi.issueResourceBookingInvoice.mockResolvedValue({});
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={onDone} />);
   await goToStep('Récapitulatif');
-  fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+  fireEvent.click(screen.getByRole('button', { name: 'CB' }));
   await waitFor(() => expect(finish()).toBeEnabled());
   fireEvent.click(finish());
   expect(await screen.findByText(/Qonto a refusé la facture/)).toBeInTheDocument();

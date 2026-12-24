@@ -240,13 +240,13 @@ test('a refused save keeps « Nouvelle note » open: nothing settled, nothing dr
   fireEvent.click(await screen.findByRole('button', { name: NOTE }));
   const dialog = await screen.findByRole('dialog');
   fireEvent.click(within(dialog).getByRole('checkbox'));
-  const pay = within(dialog).getByRole('button', { name: 'CB / Chèque' });
+  const pay = within(dialog).getByRole('button', { name: 'CB' });
   await waitFor(() => expect(pay).toBeEnabled());
   await act(async () => { fireEvent.click(pay); });
   await waitFor(() => expect(dialogs.alert).toHaveBeenCalled());
   await act(async () => { await new Promise((resolve) => { setTimeout(resolve, 600); }); });
   expect(screen.getByRole('dialog')).toBe(dialog);
-  expect(within(dialog).getByRole('button', { name: 'CB / Chèque' })).toBeEnabled();
+  expect(within(dialog).getByRole('button', { name: 'CB' })).toBeEnabled();
   expect(api.markPayment).not.toHaveBeenCalled();
 });
 

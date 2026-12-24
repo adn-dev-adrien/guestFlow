@@ -32,7 +32,7 @@ export default function renderSasStepContent({
   offerPaidSale, stayPayMode, setStayPayMode, stayLinkBlock, isOffered, toggleOffered,
   pluginRecapNotes, arrivalTenderOpen, arrivalPayMode, setArrivalPayMode, setArrivalTenders, arrivalTenders,
   setArrivalTenderOpen, setSplitSettlement, renderDepartureRecap, pluginStepFor, stepDataFor, pluginStepValues,
-  setPluginStepValue, refreshSasData,
+  setPluginStepValue, refreshSasData, arrivalCheque, stayCheque,
 }) {
   if (sasWaiting) return <LoadingState py={5} />;
   if (error && !data) return <ErrorAlert message={error} />;
@@ -381,7 +381,7 @@ export default function renderSasStepContent({
               <>
                 <Typography variant="body1" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', ...previewDim }}>Séjour : {shown(stayDue)}</Typography>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>Règlement du séjour</Typography>
-                <SasSettlementButtons value={stayPayMode} onChange={setStayPayMode} showDefer deferLabel="Pas maintenant" disabled={settleBlocked}>{stayLinkBlock()}</SasSettlementButtons>
+                <SasSettlementButtons value={stayPayMode} onChange={setStayPayMode} cheque={stayCheque} showDefer deferLabel="Pas maintenant" disabled={settleBlocked}>{stayLinkBlock()}</SasSettlementButtons>
                 {stayPayMode === 'defer' && (
                   <Typography variant="body2" color="text.secondary">Le séjour reste dû (rien n'est encaissé).</Typography>
                 )}
@@ -474,13 +474,13 @@ export default function renderSasStepContent({
               <>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>Règlement</Typography>
                 {!arrivalTenderOpen && (
-                  <SasSettlementButtons value={arrivalPayMode} onChange={setArrivalPayMode} showPending showDefer deferLabel="Plus tard" disabled={settleBlocked} />
+                  <SasSettlementButtons value={arrivalPayMode} onChange={setArrivalPayMode} cheque={arrivalCheque} showPending showDefer deferLabel="Plus tard" disabled={settleBlocked} />
                 )}
                 {/* Loop t24 A24-2 — the lines are typed against the answer's total: after a failed recompute no line keeps the
                     older amount; they come back as the operator left them with the next answer (mixed-method-payments rule 59).
                     Loop t25 UI25-2 — and without taking the focus: only the operator's opening of the block focuses the first amount. */}
                 {arrivalTenderOpen && !failed && (
-                  <TenderLines dueCents={Math.round(Number(recap.totalAtArrival) * 100)} onChange={setArrivalTenders} initialDraft={arrivalTenders ? arrivalTenders.draft : null} disabled={settleBlocked} autoFocus={!arrivalTenders} />
+                  <TenderLines dueCents={Math.round(Number(recap.totalAtArrival) * 100)} chequeError={arrivalCheque.error} onChange={setArrivalTenders} initialDraft={arrivalTenders ? arrivalTenders.draft : null} disabled={settleBlocked} autoFocus={!arrivalTenders} />
                 )}
                 {arrivalTenderOpen && failed && (
                   <Typography variant="body2" color="text.secondary" data-testid="tenders-unknown">À encaisser : —</Typography>
@@ -515,7 +515,7 @@ export default function renderSasStepContent({
             ) : total > 0 && Number(r.complementPaid || 0) !== 1 && (
               <>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>Règlement du complément</Typography>
-                <SasSettlementButtons value={arrivalPayMode} onChange={setArrivalPayMode} showPending showDefer disabled={settleBlocked} />
+                <SasSettlementButtons value={arrivalPayMode} onChange={setArrivalPayMode} cheque={arrivalCheque} showPending showDefer disabled={settleBlocked} />
                 {arrivalPayMode === 'pending' && (
                   <Typography variant="body2" color="text.secondary">Complément en attente.</Typography>
                 )}

@@ -1,0 +1,1 @@
+- Client SDK: adds `ChequeDateField`, `chequeDateOf` and `isChequeDateRefusal`; `SasSettlementButtons` offers « CB » and « Chèque » and takes `cheque`.

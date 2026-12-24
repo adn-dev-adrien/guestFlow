@@ -83,7 +83,7 @@ test('UI9-1 b — nothing stored, the plan raises 300 € at the recap: the reca
   await screen.findByText('Récapitulatif — à percevoir');
   expect(await screen.findByText('Séjour : 300,00 €')).toBeInTheDocument();
   await stayPageReady();
-  clickBtn('CB / Chèque');
+  clickBtn('CB');
   fireEvent.click(await screen.findByRole('button', { name: 'Valider et terminer' }));
   await waitFor(() => expect(api.commitArrivalSas).toHaveBeenCalledTimes(1));
   const payload = api.commitArrivalSas.mock.calls[0][1];

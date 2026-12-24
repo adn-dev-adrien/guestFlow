@@ -161,7 +161,7 @@ const DIALOGS = {
       reservationsApi.quoteResourceVisit.mockImplementation(async (id, body) => (body.payment ? afterHold(outcome.answer(quote))(id, body) : quote(id, body)));
       render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
       await goToStep('Récapitulatif');
-      fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+      fireEvent.click(screen.getByRole('button', { name: 'CB' }));
       await goToStep('Récapitulatif');
     },
     pending: () => {
@@ -192,7 +192,7 @@ const DIALOGS = {
     pending: () => {
       expect(screen.getByText('Total de la note')).toBeInTheDocument();
       expect(screen.getByTestId('note-total')).toHaveTextContent('—');
-      expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'CB' })).toBeDisabled();
     },
     filled: async () => {
       await waitFor(() => expect(screen.getByTestId('note-total')).toHaveTextContent('0,00 €'));

@@ -50,7 +50,7 @@ const DIALOGS = {
       });
       render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
       await goToStep('Récapitulatif');
-      fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+      fireEvent.click(screen.getByRole('button', { name: 'CB' }));
       await goToStep('Récapitulatif');
       await waitFor(() => expect(invoiceBox()).toBeEnabled());
       return { asked: () => answers };

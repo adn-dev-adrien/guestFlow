@@ -39,7 +39,7 @@ test('rule 39 — invoiced visit: no « Pendant la séance » step, the reason i
   fireEvent.click(await screen.findByRole('button', { name: 'Commencer' }));
   await waitFor(() => expect(stepTitle()).toBe('Récapitulatif'));
   expect(await screen.findByText('Facturée : nouvelle vente séparée.')).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'CB / Chèque' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'CB' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Valider et terminer' }));
   await waitFor(() => expect(reservationsApi.commitResourceDeparture).toHaveBeenCalled());
   const body = reservationsApi.commitResourceDeparture.mock.calls[0][1];
