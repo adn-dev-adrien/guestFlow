@@ -133,7 +133,7 @@ const propose = (tx, receipts) => buildProposals({
   transactions: [{ ...tx, remainingCents: tx.amountCents }], receipts, settings: {}, standalone: [],
 }).byTransaction[tx.id];
 
-test('qonto-online-payouts rules 7-8 — one exact receipt is « sûr », several of the amount propose the oldest, a sum of two is « probable »', () => {
+test('qonto-online-payouts rules 7-8 — one exact receipt is « sûr », several of the amount propose the oldest, the only sum of two is « sûr »', () => {
   const day = dayAt(-1);
   const tx = onlineCredit('t', 5000, day);
   const sure = propose(tx, [receiptOf(1, 5000, addDaysToIsoDate(day, -1)), receiptOf(2, 3000, addDaysToIsoDate(day, -1))]);
@@ -143,7 +143,7 @@ test('qonto-online-payouts rules 7-8 — one exact receipt is « sûr », severa
   const twins = propose(tx, [receiptOf(1, 5000, addDaysToIsoDate(day, -1)), receiptOf(2, 5000, addDaysToIsoDate(day, -3))]);
   assert.deepEqual([twins.proposal.confidence, twins.proposal.allocations[0].ledgerKey], ['probable', 'sale:k2:link-2']);
   const sum = propose(tx, [receiptOf(1, 3000, addDaysToIsoDate(day, -1)), receiptOf(2, 2000, addDaysToIsoDate(day, -2)), receiptOf(3, 1000, addDaysToIsoDate(day, -2))]);
-  assert.equal(sum.proposal.confidence, 'probable');
+  assert.equal(sum.proposal.confidence, 'sur');
   assert.equal(sum.proposal.allocations.length, 2);
   assert.match(sum.proposal.reason, /: 2 paiements$/);
 });

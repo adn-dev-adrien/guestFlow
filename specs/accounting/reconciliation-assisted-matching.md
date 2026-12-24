@@ -210,7 +210,8 @@ on the right account, on the fiche, in the finance pages and in the accounting e
     credit is entirely consumed, the fiche is not cancelled, and the confirmation writes only the paid flag
     and the date (never a payout, never an amount, never the commission). The setting « Confirmer
     automatiquement les correspondances sûres » (on by default — arbitration A1) turns it off. *(Revises
-    v1 rule 11 for that case only.)*
+    v1 rule 11 for that case only.)* **One group confirms itself too** _(2026-12-24)_: a « Paiements en ligne » credit that a
+    single combination of payments makes (`specs/accounting/qonto-online-payouts.md` rules 8-9).
 21. **An automatic confirmation is visible and undoable.** It is stored like a manual one with `auto = 1`
     and no user; the fiche's history says « Rapprochement bancaire automatique : reçu le 12/11 (virement) ».
     The page shows after the read « 12 rapprochements automatiques » with « Voir », and the « Rapprochés »

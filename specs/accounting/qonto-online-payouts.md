@@ -1,7 +1,7 @@
 # Qonto online payouts — payment links settled by Qonto, not Mollie
 
 **Status:** Implemented (rules 1-16, 4.22.0; rules 17-19, 2026-12-08)
-**Date:** 2026-12-08
+**Date:** 2026-12-08 (rules 8-9 amended 2026-12-24: a grouped credit confirms itself)
 **Amends:** `specs/payments/mollie-rolling-reserve-and-incoming-payments.md` (rules 1, 7-8 for links),
 `specs/accounting/qonto-bank-reconciliation.md` (credit families), `specs/accounting/online-sale-invoices.md` (rules 12-17, the credit an invoice is joined to;
 rule 25, « Ouvrir dans Qonto »), `specs/hosting/security-hardening.md` (the production CSP)
@@ -65,12 +65,17 @@ the links it carries (and confirmed by itself when there is no doubt), and the i
 8. **Proposal.** Among those receipts, to the cent (no fee tolerance: both measured credits are the gross):
    - exactly one receipt equal to the credit → **sûr**;
    - several of that amount → the oldest paid, **probable**;
-   - else the smallest combination (at most 6) that makes the credit → **probable** (the smallest wins; among combinations of the
-     same size, the most recently paid receipts are tried first);
+   - else the smallest combination (at most 6) that makes the credit (the smallest wins; among combinations of the
+     same size, the most recently paid receipts are tried first): **sûr** when it is the **only** combination, of any size, of those
+     receipts that makes the credit; **probable** when another one exists _(amended 2026-12-24, operator's decision: a 142,00 €
+     credit carrying a voucher of 87,00 € and a bath of 55,00 €, the only two payments of the day before, waited for a click)_;
    - nothing makes it → no proposal (the credit stays to attach by hand, as today).
    The reason reads « Paiements en ligne du JJ/MM : <label> » (one) or « Paiements en ligne du JJ/MM : N paiements » (several).
 9. **Automatic confirmation** applies unchanged (reconciliation-assisted-matching rules 20-21): a **sûr** proposal of one credit onto
-   one receipt of the same amount is confirmed by the server, marked « auto », undoable.
+   one receipt of the same amount is confirmed by the server, marked « auto », undoable. **A « sûr » combination (rule 8) is too**
+   _(2026-12-24)_: all its payments in one write (all or none), each covered whole and the credit entirely consumed; « Défaire »
+   takes the whole group back and it is never confirmed again. It waits for the operator when another credit could carry
+   one of its payments. No other family confirms a group by itself.
 10. **Confirming writes what it writes today**: on a fiche, the échéance is ticked with the credit's date
     (qonto-bank-reconciliation rules 34-39); for a sale outside a stay, the reconciliation line and — for a Qonto link payment (`sale:…:link-<id>`) —
     its second trace in `bank_reconciliation_sale_payments`, written in the same transaction (amended 2026-12-09), so the fiche reads « Rapproché »;
@@ -201,8 +206,9 @@ except the constant under test), each rule cited:
 - rule 3: cleanup drops the Qonto split without Mollie payment or bank line, keeps the one with either; idempotent;
 - rule 4: a sale link and a stay balance link each yield one full receipt expected D+1;
 - rule 6: classify on `card_acquirer_online_payout`, on the reference alone, and not on `Paiements-En-Personne-…`;
-- rules 7-8: one exact → sûr; two of the same amount → oldest, probable; a sum of two → probable; out of window → none;
+- rules 7-8: one exact → sûr; two of the same amount → oldest, probable; the only sum → sûr, two possible sums → probable; out of window → none;
 - rule 9: a sûr one-to-one proposal is auto-confirmed;
+- rules 8-9, grouped credits: `server/src/plugins/online-payment/tests/online-payout-group-auto-confirm.unit.test.js` (5 tests);
 - rule 11: after the line exists, `creditsOf` returns the credit and `joinPending` joins the PDF (issuer faked);
 - rule 14: the production helmet options carry `frame-src 'self' blob:` and still `object-src 'none'`;
 - rules 15-16: the address from a faked `/v2/organization`, the slug fetched once then cached, cleared on reconnection, the refusal when unreachable.
