@@ -261,6 +261,9 @@ module.exports = Object.freeze({
     babyBedFacts: (reservationId) => require('../../domains/reservations/utils/babyBedOffer').facts(reservationId),
     addBabyBeds: (reservationId, count, historyLabel) => require('../../domains/reservations/utils/babyBedOffer').add(reservationId, count, { label: historyLabel }),
     suggestBeds,
+    // specs/guest-app/guest-app-party-and-beds.md rule 24 — the bed counts of a bed plan the guest validated (`{ singleBeds, doubleBeds }`), through the fiche's own save; a refusal is
+    // returned (`{ status, body }`), never thrown. `changed: false` when the stay already holds those counts.
+    setBedsFromPlan: (reservationId, counts, historyLabel) => require('../../domains/reservations/utils/bedsFromPlan').set(reservationId, counts, { label: historyLabel }),
     // SDK 2.50.0 (specs/platforms/ical-date-change-auto-approval.md rule 12) — the platform page was read and the fiche already holds its amounts: the stay's « Montants à mettre à jour » closes.
     platformAmountsChecked: (reservationId) => require('../../domains/calendar/models/icalDateDriftModel').markAmountsUpdated(Number(reservationId)),
     platformCommission: (figures) => (figures && figures.basis === 'rentOnly' ? platformCommission().commissionOf(figures) : platformCommission().statementCommission(figures)),

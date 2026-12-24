@@ -28,6 +28,8 @@ test('rule 71: the SDK surface of reservations.update is unchanged — name, arg
     'addHistory', 'insertDemoStay', 'replaceSessionsOfResource', 'setAttribution', 'setBedCounts', 'setPlatformPayout', 'setPublicOrigin', 'setSessionsOfLine',
     // SDK (guest-app-baby-bed-offer) — the cots a guest books from the app.
     'addBabyBeds', 'babyBedFacts',
+    // SDK (guest-app-party-and-beds) — the bed counts of the plan a guest validated.
+    'setBedsFromPlan',
   ].sort());
   assert.equal(typeof core.reservations.update, 'function');
   assert.ok(Object.isFrozen(core.reservations));

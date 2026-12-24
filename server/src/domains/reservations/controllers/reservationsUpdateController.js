@@ -210,20 +210,22 @@ const DRY_RUN = Symbol('dry-run');
 // `keepAutoTypes`: the auto-option types a sale gesture sells itself and so keeps on its pinned quote (the guest app's cot, `baby_bed`).
 // `arrivalTimeChange` (specs/guest-app/guest-app-arrival-time.md rules 8, 14): the guest's change of arrival hour (`utils/arrivalTimeChange.js`) — the one gesture
 // that keeps the `early_check_in` line it sells and, on a stay whose hour has passed unvalidated, may still move `checkInTime` (later only: the module judges it).
+// `bedsFromPlan` (specs/guest-app/guest-app-party-and-beds.md rule 24): the bed counts come from a bed plan the guest validated, so the beds guard of `checkCapacity`
+// (the property's own counters) does not judge them; the guest guard stays. Never a body field: a client cannot ask for it.
 function performUpdate(reservationId, body, {
-  unlockPast = false, dryRun = false, sale = null, saleBase = null, unpaidLine = false, now = null, atArrival = false, equipmentBefore = null, arrivalTimeChange = false, askBalanceRaise = false, keepAutoTypes = [],
+  unlockPast = false, dryRun = false, sale = null, saleBase = null, unpaidLine = false, now = null, atArrival = false, equipmentBefore = null, arrivalTimeChange = false, askBalanceRaise = false, keepAutoTypes = [], bedsFromPlan = false,
 } = {}) {
   return stayClockModel.withNow(now, () => performUpdateNow(reservationId, body, {
-    unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes,
+    unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes, bedsFromPlan,
   }));
 }
 function performUpdateNow(reservationId, body, {
-  unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes,
+  unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes, bedsFromPlan,
 }) {
   const res = createResultRecorder();
   if (!dryRun) {
     applyUpdate({ body, params: { id: reservationId } }, res, Boolean(unlockPast), {
-      sale: sale || null, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes,
+      sale: sale || null, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes, bedsFromPlan,
     });
     const result = res.result();
     // specs/payments/payment-link-lifecycle.md rule 32 — every save path (fiche, SAS, plugins, platform intakes): a stay
@@ -238,7 +240,7 @@ function performUpdateNow(reservationId, body, {
   try {
     db.transaction(() => {
       applyUpdate({ body: structuredClone(body), params: { id: reservationId } }, res, Boolean(unlockPast), {
-        silent: true, sale: sale || null, saleBase, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes,
+        silent: true, sale: sale || null, saleBase, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes, bedsFromPlan,
       });
       preview = {
         ...res.result(),
@@ -259,7 +261,7 @@ const ARRIVAL_LINE_RENAME_MESSAGE = 'Une prestation ne peut plus être renommée
 const ARRIVAL_EXTRAS_FROZEN_MESSAGE = 'Une prestation vendue à l\'arrivée ne peut être ni retirée ni réduite.';
 const MID_STAY_EXTRAS_CLOSED_MESSAGE = 'Complément de fin de séjour déjà encaissé : décocher « payé » d’abord.';
 function applyUpdate(req, res, pastUnlocked, {
-  silent = false, sale = null, saleBase = null, unpaidLine = false, atArrival = false, equipmentBefore = null, arrivalTimeChange = false, askBalanceRaise = false, keepAutoTypes = [],
+  silent = false, sale = null, saleBase = null, unpaidLine = false, atArrival = false, equipmentBefore = null, arrivalTimeChange = false, askBalanceRaise = false, keepAutoTypes = [], bedsFromPlan = false,
 } = {}) {
   const storedBefore = model.getRow(Number(req.params.id));
   // specs/tech/reservations-backend-mvc.md rule 26 reading (audit R44-C-L3) — a stay that does not exist is refused before any
@@ -849,7 +851,7 @@ function applyUpdate(req, res, pastUnlocked, {
         propertyId, adults, children, teens, babies,
         singleBeds: effectiveSingleBeds, doubleBeds: effectiveDoubleBeds,
         forceCapacity: forceCapacity || !judgement.capacityJudged,
-        forceBeds: Boolean(forceCapacity),
+        forceBeds: Boolean(forceCapacity) || bedsFromPlan,
       });
       if (capacityError) return res.status(400).json({ error: capacityError });
     } else if (!composedStay && (!sameNum(prev.singleBeds, effectiveSingleBeds) || !sameNum(prev.doubleBeds, effectiveDoubleBeds))) {
@@ -857,7 +859,7 @@ function applyUpdate(req, res, pastUnlocked, {
       // guard: NULL reads as 0 here, only the beds part runs, and a stored excess sent back unchanged is not a move.
       const bedsError = checkCapacity({
         propertyId, adults, children, teens, babies,
-        singleBeds: effectiveSingleBeds, doubleBeds: effectiveDoubleBeds, forceCapacity: true, forceBeds: Boolean(forceCapacity),
+        singleBeds: effectiveSingleBeds, doubleBeds: effectiveDoubleBeds, forceCapacity: true, forceBeds: Boolean(forceCapacity) || bedsFromPlan,
       });
       if (bedsError) return res.status(400).json({ error: bedsError });
     }
