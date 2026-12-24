@@ -67,6 +67,7 @@ summary::-webkit-details-marker{display:none}
 .babycard .unit{margin:0;font-size:13px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
 .babycard .acts{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .babycard .acts .btn{flex:1;min-width:180px}
+.partybtn{font:inherit;color:inherit;background:none;border:0;padding:12px 0;margin:-12px 0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .stay-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
 .stay b{font:700 18px var(--body);font-variant-numeric:tabular-nums}
 .stay span{font-size:13px;color:var(--ink-soft)}

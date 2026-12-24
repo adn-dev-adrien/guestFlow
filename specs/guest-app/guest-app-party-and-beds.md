@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/guest-app-party-and-beds` |
 | **Created** | 2026-12-24 |
 | **Author** | Adrien |
@@ -83,14 +83,16 @@ From the guest app, the guest sees the party of the stay, adds travellers for th
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| core utils | `server/src/domains/reservations/utils/travellersOffer.js` (planned) | C | `facts(id, add)` dry run of the fiche's save path with the new counts → quote lines + capacity verdict; `add(id, add, {atArrival})` the real save in a transaction + history. Built on `server/src/domains/reservations/utils/babyBedOffer.js`'s pattern |
+| core utils | `server/src/domains/reservations/utils/travellersOffer.js` | C | `facts(id, add)` dry run of the fiche's save path with the new counts → quote lines + capacity verdict; `add(id, add, {atArrival})` the real save in a transaction + history. Built on `server/src/domains/reservations/utils/babyBedOffer.js`'s pattern |
 | plugin utils | `server/src/plugins/guest-app/bedPlan.js` | C | Pure: assignment + plan → `{ singleBeds, doubleBeds }` (rule 12), validation (rules 18, 19, 21, 24), suggestion (rule 22), plan hash, freeze. Kept in the plugin (not the core domain) to avoid a `server/src/plugins/sdk/coreModules.json` entry |
 | plugin utils | `server/src/plugins/guest-app/bedPlanWords.js` | C | The sentences (card states, room lines, notice, push) in fr/en |
 | core utils | `server/src/domains/reservations/utils/bedsFromPlan.js` | C | `set(id, { singleBeds, doubleBeds }, { label })`: the counts written through `performUpdate` (sale gesture, `bedsFromPlan` flag), verified, history entry; behind `sdk.core.reservations.setBedsFromPlan` |
-| core utils | `server/src/domains/reservations/utils/babyBedOffer.js` | T | Shares the dry-run helpers with `server/src/domains/reservations/utils/travellersOffer.js` (planned) (extracted, not copied) |
+| core utils | `server/src/domains/reservations/utils/stayOfferSupport.js` | C | `storedStay`, `isComposed`, `saleOptions`: the dry-run helpers extracted from `server/src/domains/reservations/utils/babyBedOffer.js` |
+| plugin utils | `server/src/plugins/guest-app/partyWords.js` | C | The sentences of the party (capacity, quote lines, buttons, notice, push, order line) in fr/en |
+| core utils | `server/src/domains/reservations/utils/babyBedOffer.js` | T | Shares the dry-run helpers with `server/src/domains/reservations/utils/travellersOffer.js` (extracted, not copied) |
 | core controllers | `server/src/domains/reservations/controllers/reservationsSupport.js` | T | `checkCapacity` accepts counts flagged as coming from a validated plan (rule 24) |
 | SDK | `server/src/plugins/sdk/coreServices.js` | T | `sdk.core.reservations.travellersFacts / addTravellers / setBedsFromPlan` |
-| plugin controllers | `server/src/plugins/guest-app/controllers/partyController.js` (planned) | C | `GET /party` (counts, capacity, freeze), `POST /party/quote`, `POST /party` (card → order, arrival/0 € → write), idempotency like the cart |
+| plugin controllers | `server/src/plugins/guest-app/controllers/partyController.js` | C | `GET /party` (counts, capacity, freeze), `POST /party/quote`, `POST /party` (card → order, arrival/0 € → write), idempotency like the cart |
 | plugin controllers | `server/src/plugins/guest-app/controllers/bedPlanController.js` | C | `GET /beds` (plan + assignment + suggestion + freeze), `PUT /beds` (validate, store, write counters, push) |
 | plugin controllers | `server/src/plugins/guest-app/controllers/ordersController.js` | T | New order kind `party`: `paid()` writes the travellers, `paid_conflict` when capacity moved |
 | plugin controllers | `server/src/plugins/guest-app/controllers/sessionController.js` | T | `/me`: `party` (labels, counts) and `bedsCard` (state, sentences) when the lodging has a plan |
@@ -109,7 +111,7 @@ Guest PWA (`server/src/plugins/guest-app/apps/guest/src/`):
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| pages | `server/src/plugins/guest-app/apps/guest/src/pages/PartyPage.jsx` (planned) | C | « Voyageurs »: counts, steppers, server quote, payment choice, booking |
+| pages | `server/src/plugins/guest-app/apps/guest/src/pages/PartyPage.jsx` | C | « Voyageurs »: counts, steppers, server quote, payment choice, booking |
 | pages | `server/src/plugins/guest-app/apps/guest/src/pages/BedPlanPage.jsx` | C | « Couchages »: floors, tap cycle (local draft only), cots, message, footer, validation |
 | components | `server/src/plugins/guest-app/apps/guest/src/components/BedPlanFloor.jsx` | C | Draws one floor: rooms and beds by type, occupants, accessible bed buttons |
 | components | `server/src/plugins/guest-app/apps/guest/src/components/BedsCard.jsx` | C | Home card « Couchages » (server sentences) |
@@ -128,11 +130,11 @@ GuestFlow client: `client/src/plugins/guest-app/BedPlanFicheBlock.jsx` — rule 
 
 | Method | Endpoint | Request | Response |
 |---|---|---|---|
-| GET | `/api/guest-app/party` | — | `{ counts, capacity:{max, sentence}, payments }` |
-| POST | `/api/guest-app/party/quote` | `{ add:{adults,teens,children,babies} }` | `{ lines:[{label, amountCents}], totalCents, totalLabel, buttonLabels }` or refusal |
-| POST | `/api/guest-app/party` | `{ add, payment:'card'\|'note'\|'none', quotedTotalCents }` + `Idempotency-Key` | 0 €/note: `{ written:true, notice }`; card: `{ orderId, paymentUrl }`. `PARTY_QUOTE_STALE` when the total moved |
-| GET | `/api/guest-app/beds` | — | `{ floors, assignment, cotsToPlace, suggestion, frozen, sentences }` |
-| PUT | `/api/guest-app/beds` | `{ beds:{[bedId]:n}, cots:{[roomId]:n}, message }` | `{ assignment, counters, notice }` or `BEDS_INVALID` / `BEDS_FROZEN` / `BEDS_PLAN_CHANGED` |
+| GET | `/public/v1/guest/party` | — | `{ partyLabel, kinds:[{key,label,count,group}], left:{guests,babies}, capacity:{sentence,state,reachedSentence,stateSentence}, offered, payments:{canCard,canNote,noteLabel} }` |
+| POST | `/public/v1/guest/party/quote` | `{ add:{adults,teens,children,babies} }` | `{ lines:[{label, amountCents}], totalCents, totalLabel, buttonLabels }` or refusal |
+| POST | `/public/v1/guest/party` | `{ add, payment:'card'\|'note'\|'none', quotedTotalCents }` + `Idempotency-Key` | 0 €/note: `{ written:true, notice }`; card: `{ orderId, paymentUrl }`. `PARTY_QUOTE_STALE` when the total moved |
+| GET | `/public/v1/guest/beds` | — | `{ floors, assignment, cotsToPlace, suggestion, frozen, sentences }` |
+| PUT | `/public/v1/guest/beds` | `{ beds:{[bedId]:n}, cots:{[roomId]:n}, message }` | `{ assignment, counters, notice }` or `BEDS_INVALID` / `BEDS_FROZEN` / `BEDS_PLAN_CHANGED` |
 
 ---
 
@@ -166,3 +168,11 @@ None. Settled with Adrien on 2026-12-23 (see the mock-up's « Déjà tranché »
 
 - Routes are the guest app's public ones: `GET/PUT /public/v1/guest/beds`; the fiche block reads `GET /api/guest-app/reservations/:id/beds`. The PUT answer also carries `lines` and `hint`.
 - Bed tests live in `server/src/plugins/guest-app/tests/` (`guest-app-bed-plan-counters.unit.test.js` 9, `guest-app-bed-plan.controller.test.js` 11, `guest-app-bed-plan-demo.unit.test.js` 1, `studio-bed-plan-field.unit.test.js` 4), guest app Vitest (`BedsCard.states`, `BedPlanPage.tap-cycle` 12, `HomePage.beds-card`), Studio Vitest (`BedPlanField.editor` 4), client Vitest (`BedPlanFicheBlock.fiche` 3).
+
+### Implementation notes (travellers, 2026-12-24)
+
+- Money routing: the engine puts the addition's price in the arrival complement only when the acompte and the solde are already paid (the usual direct stay); otherwise it joins the balance. The card is offered (`cardPayable`, `canCard`) only when the addition is the whole of an otherwise empty, open arrival complement; the money is then booked with `settleArrivalComplement`. Otherwise only « À l'arrivée » is offered and a card ask is refused `PARTY_NO_CARD`.
+- A note or 0 € addition also writes a plugin order row (kind `party`, status `confirmed`) for idempotency and as the guest's record; it is excluded from staff, arrival and delivery lists, and a paid card party order is not repeated in « Ma note ». `paid()` re-checks capacity (`paid_conflict`).
+- `/me` `stay.partyLabel` carries the party line (the home's party line opens `/voyageurs`); `GET /party` also answers `partyLabel`, `kinds`, `left`, `offered`. Refusals: `PARTY_QUOTE_STALE` (with the new quote), `PARTY_OVER_CAPACITY`, `PARTY_NO_CARD`, `PARTY_STAY_ENDED`, `PARTY_NOT_OFFERED`.
+- Locked price proof: `server/src/tests/travellers-offer.unit.test.js` raises the tariff after the sale; adding one adult moves `finalPrice` by exactly the supplement (+3000 cents) and the tourist tax by +450 cents, the nights stay at the sold price.
+- Tests: `travellers-offer.unit.test.js` 8, `guest-app-party.controller.test.js` 15, `guest-app-party-demo.unit.test.js` 1, guest app Vitest `PartyPage.add-and-quote` 8.

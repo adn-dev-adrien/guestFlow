@@ -136,6 +136,10 @@ export const api = {
   // specs/guest-app/guest-app-baby-bed-offer.md §4.3 — the cots the guest books for the babies of the stay.
   bookBabyBed: (count) => request('POST', '/baby-bed', { body: { count } }),
   // specs/guest-app/guest-app-party-and-beds.md §4.3 — « Couchages »: the plan of the lodging with the stay's assignment, and its validation.
+  // specs/guest-app/guest-app-party-and-beds.md §4.3 — « Voyageurs »: the party and its capacity, the server's quote of an addition, the addition (Idempotency-Key).
+  party: () => request('GET', '/party'),
+  partyQuote: (add) => request('POST', '/party/quote', { body: { add } }),
+  addParty: (body, { key } = {}) => request('POST', '/party', { body, ...(key ? { headers: { 'Idempotency-Key': key } } : {}) }),
   beds: () => request('GET', '/beds'),
   saveBeds: (body) => request('PUT', '/beds', { body }),
   signalArrival: () => request('POST', '/arrival-signal', { body: {} }),

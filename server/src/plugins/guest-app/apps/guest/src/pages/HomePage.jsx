@@ -124,6 +124,14 @@ export default function HomePage() {
     if (asked && !revealEstate) navigate('/', { replace: true, state: null });
   }, [asked, revealEstate, navigate]);
 
+  // The Voyageurs page lands here with the server's notice once travellers are written (rule 8); it is shown once, then forgotten.
+  const partyNotice = location.state && location.state.partyNotice;
+  useEffect(() => {
+    if (!partyNotice) return;
+    toast(partyNotice);
+    navigate('/', { replace: true, state: null });
+  }, [partyNotice, toast, navigate]);
+
   // The Portail tab of a demo session lands here and opens the same keypad sheet as the tile.
   const askedGate = Boolean(location.state && location.state.open === 'gate');
   useEffect(() => {
@@ -147,7 +155,9 @@ export default function HomePage() {
   const card = stay ? (
     <StayCard
       datesLabel={me.stay.datesLabel || stayDatesLabel(me.stay.arrival, me.stay.departure, lang)}
-      partyLabel={me.stay.partySize ? t('home.party', { n: me.stay.partySize }) : null}
+      partyLabel={me.stay.partyLabel || (me.stay.partySize ? t('home.party', { n: me.stay.partySize }) : null)}
+      onParty={me.stay.partyLabel ? () => navigate('/voyageurs') : undefined}
+      partyAria={t('party.open')}
       statusLine={me.stay.statusLine}
       nights={me.stay.nights || null}
       progressLabel={me.stay.nights ? t('home.nights', me.stay.nights) : undefined}

@@ -107,6 +107,7 @@ function capacityView({ name, capacity }, lang = 'fr') {
   return {
     sentence: maxGuests > 0 ? words.capacity(name, maxGuests, maxBabies > 0) : null,
     state,
+    reachedSentence: maxGuests > 0 ? words.reached(maxGuests) : null,
     stateSentence: maxGuests > 0 && fullGuests ? (state === 'complete' ? words.complete(name) : words.reached(maxGuests)) : null,
   };
 }

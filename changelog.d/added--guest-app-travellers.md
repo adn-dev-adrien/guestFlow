@@ -1,0 +1,1 @@
+- Stay app: the guest adds travellers to the whole stay from a « Voyageurs » page, within the lodging's capacity, priced by the fiche's own save (card or arrival complement, babies free); the fiche history records it and staff get a push.

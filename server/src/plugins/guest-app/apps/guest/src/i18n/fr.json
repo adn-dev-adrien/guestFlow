@@ -450,5 +450,15 @@
  "beds.yourMessage": "Votre message",
  "beds.planChanged": "Le plan des couchages du logement a changé : placez à nouveau vos voyageurs.",
  "beds.retry": "Le plan a changé : reprenez la répartition.",
- "home.beds": "Couchages"
+ "home.beds": "Couchages",
+ "party.title": "Voyageurs",
+ "party.open": "Voir les voyageurs du séjour",
+ "party.yours": "Votre réservation",
+ "party.add": "Ajouter des voyageurs",
+ "party.whole": "Pour tout le séjour.",
+ "party.price": "Prix pour tout le séjour",
+ "party.priceHint": "Calculé avec le tarif de votre séjour.",
+ "party.notOffered": "L’ajout de voyageurs n’est pas proposé pour ce séjour.",
+ "order.partySent": "Voyageurs ajoutés",
+ "orders.abandonParty": "Abandonner cet ajout"
 }

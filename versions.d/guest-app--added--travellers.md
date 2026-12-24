@@ -1,0 +1,1 @@
+- Le voyageur ajoute des personnes à son séjour depuis « Voyageurs », dans la limite de la capacité, au prix de la fiche (carte ou complément d'arrivée).

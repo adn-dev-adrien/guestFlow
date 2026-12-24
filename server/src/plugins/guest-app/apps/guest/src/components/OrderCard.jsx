@@ -22,6 +22,7 @@ export function statusTone(status) {
 }
 
 /** An arrival hour paid by card is an order of the shop with one `arrivalTime` line (guest-app-arrival-time.md rule 15). */
+export const isPartyOrder = (order) => (order.lines || []).some((line) => line.kind === 'party');
 export const isArrivalOrder = (order) => (order.lines || []).some((line) => line.kind === 'arrivalTime');
 
 /** A bath moved alone by card rides on the same kind of order, worded as a bath move (rule 15). */
@@ -59,7 +60,7 @@ export default function OrderCard({ order, compact = false, untitled = false, on
       {!compact && order.status === 'awaiting_payment' ? (
         <div style={{ display: 'grid', gap: 6 }}>
           {onResume ? <button type="button" className="btn block" onClick={onResume} disabled={busy}>{t('orders.resume')}</button> : null}
-          <button type="button" className="btn ghost block" onClick={onAbandon} disabled={busy}>{isArrivalOrder(order) ? t('orders.abandonArrival') : t('orders.abandon')}</button>
+          <button type="button" className="btn ghost block" onClick={onAbandon} disabled={busy}>{isPartyOrder(order) ? t('orders.abandonParty') : isArrivalOrder(order) ? t('orders.abandonArrival') : t('orders.abandon')}</button>
         </div>
       ) : null}
       {compact ? (

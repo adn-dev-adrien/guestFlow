@@ -448,5 +448,15 @@
  "beds.yourMessage": "Your message",
  "beds.planChanged": "The lodging’s bed plan has changed: please place your travellers again.",
  "beds.retry": "The plan has changed: please start again.",
- "home.beds": "Beds"
+ "home.beds": "Beds",
+ "party.title": "Travellers",
+ "party.open": "See the travellers of the stay",
+ "party.yours": "Your booking",
+ "party.add": "Add travellers",
+ "party.whole": "For the whole stay.",
+ "party.price": "Price for the whole stay",
+ "party.priceHint": "Calculated with the rate of your stay.",
+ "party.notOffered": "Adding travellers is not offered for this stay.",
+ "order.partySent": "Travellers added",
+ "orders.abandonParty": "Give up this addition"
 }
