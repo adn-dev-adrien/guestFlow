@@ -88,10 +88,10 @@ test('rule 22: the suggestion fills the regular beds first (doubles by two, bunk
 });
 
 test('rule 27: the beds close at the end of the day three days before the arrival (Europe/Paris)', () => {
-  assert.equal(bedPlan.lastOpenDay('2026-12-27'), '2026-12-24');
-  assert.equal(bedPlan.isFrozen('2026-12-27', new Date('2026-12-24T22:58:00Z')), false, '23:58 in Paris on the 24th is still open');
-  assert.equal(bedPlan.isFrozen('2026-12-27', new Date('2026-12-24T23:01:00Z')), true, 'after midnight Paris the beds are closed');
-  assert.equal(bedPlan.isFrozen('2026-12-27', new Date('2026-12-20T10:00:00Z')), false);
+  assert.equal(bedPlan.lastOpenDay('2020-12-27'), '2020-12-24');
+  assert.equal(bedPlan.isFrozen('2020-12-27', new Date('2020-12-24T22:58:00Z')), false, '23:58 in Paris on the 24th is still open');
+  assert.equal(bedPlan.isFrozen('2020-12-27', new Date('2020-12-24T23:01:00Z')), true, 'after midnight Paris the beds are closed');
+  assert.equal(bedPlan.isFrozen('2020-12-27', new Date('2020-12-20T10:00:00Z')), false);
 });
 
 test('rule 29: the hash follows the structure of the plan, not its names', () => {

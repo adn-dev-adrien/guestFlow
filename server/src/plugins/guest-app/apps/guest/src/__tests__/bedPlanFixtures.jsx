@@ -22,13 +22,13 @@ export const page = (over = {}) => ({
   suggestion: { beds: { m1: 2, v1: 2, v2: 1 }, cots: {} },
   frozen: false,
   frozenSentence: null,
-  deadline: '2026-12-24',
+  deadline: '2020-12-24',
   hint: 'Modifiable jusqu’au 24 décembre.',
   ...over,
 });
 
 export const SAVED = {
-  assignment: { beds: {}, cots: {}, message: '', validatedAt: '2026-12-20T10:00:00.000Z' },
+  assignment: { beds: {}, cots: {}, message: '', validatedAt: '2020-12-20T10:00:00.000Z' },
   counters: { singleBeds: 1, doubleBeds: 2 },
   lines: [{ roomId: 'marron', room: 'Chambre Marron', text: 'lit double ×2' }],
   notice: 'C’est noté : les lits seront faits ainsi à votre arrivée.',

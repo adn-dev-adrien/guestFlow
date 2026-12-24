@@ -9,7 +9,7 @@ vi.mock('../guestAppApi', () => ({ default: { getBeds: vi.fn() } }));
 beforeEach(() => vi.clearAllMocks());
 
 test('rule 30 — the rooms, the message and the validation date are drawn', async () => {
-  guestAppApi.getBeds.mockResolvedValue({ beds: { lines: [{ roomId: 'r1', room: 'Chambre 1', text: 'Lit double ×1' }], message: 'Arrivée tardive', validatedAt: '2026-12-20T10:00:00.000Z', stale: false } });
+  guestAppApi.getBeds.mockResolvedValue({ beds: { lines: [{ roomId: 'r1', room: 'Chambre 1', text: 'Lit double ×1' }], message: 'Arrivée tardive', validatedAt: '2020-12-20T10:00:00.000Z', stale: false } });
   render(<BedPlanFicheBlock reservationId={12} />);
   expect(await screen.findByText('Lit double ×1', { exact: false })).toBeInTheDocument();
   expect(screen.getByText('« Arrivée tardive »')).toBeInTheDocument();
@@ -18,7 +18,7 @@ test('rule 30 — the rooms, the message and the validation date are drawn', asy
 });
 
 test('rule 30 — a plan changed since says so instead of listing stale lines', async () => {
-  guestAppApi.getBeds.mockResolvedValue({ beds: { lines: [], message: '', validatedAt: '2026-12-20T10:00:00.000Z', stale: true } });
+  guestAppApi.getBeds.mockResolvedValue({ beds: { lines: [], message: '', validatedAt: '2020-12-20T10:00:00.000Z', stale: true } });
   render(<BedPlanFicheBlock reservationId={12} />);
   expect(await screen.findByText(/ont changé depuis/)).toBeInTheDocument();
 });
