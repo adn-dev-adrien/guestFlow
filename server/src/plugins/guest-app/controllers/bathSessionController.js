@@ -19,7 +19,7 @@ const { isObject, positiveInt, invalid } = require('./inputShape');
 const { cardOn, shownModules, tilesOf } = require('../bathModules');
 const { resolveVisit } = require('../visitResolver');
 const { sessionLinkUrl } = require('../qrPoster');
-const { deliveryAfterPayment, deliveryPicker, deliveryTimes } = require('../serviceHours');
+const { deliveryAfterPayment, deliveryPicker, deliveryTimes, absenceNotice } = require('../serviceHours');
 
 const publicHttp = sdk.coreModule('publicHttp');
 const paymentProviders = sdk.coreModule('paymentProviders');
@@ -292,6 +292,12 @@ function buildBathSessionController({
     return exact.ok && exact.lines[0] ? exact.lines[0].totalCents : null;
   }
 
+  const absenceAt = (guest, at, lang) => absenceNotice({
+    now: at, stay: pseudoStayOf(guest.booking), schedule: scheduleOf(at), lang,
+  });
+  const awayClosed = (guest) => Boolean((absenceAt(guest, now(), 'fr') || {}).closed);
+  const awayRefusal = () => refusal(409, 'SHOP_CLOSED', 'shopClosedUntilDeparture');
+
   function shopItemView(entry, lang, unitCents = null) {
     const { id, title, line, found } = entry;
     const cents = unitCents != null ? unitCents : line.unitCents;
@@ -320,13 +326,17 @@ function buildBathSessionController({
     const W = PAY_WORDS[lang] || PAY_WORDS.fr;
     const open = ordersOpen(guest);
     const at = now();
-    const list = itemsOf(guest.lodging, at, lang).map((entry) => shopItemView(entry, lang, exactUnitCents(guest, entry)));
+    // specs/pricing/hourly-absences.md rules 12bis-12ter — the shop says from when the articles are available, or is closed until the end of the session.
+    const away = open ? absenceAt(guest, at, lang) : null;
+    const list = itemsOf(guest.lodging, at, lang).map((entry) => ({
+      ...shopItemView(entry, lang, exactUnitCents(guest, entry)), ...(away && away.closed ? { unavailableReason: lang === 'en' ? 'Shop closed' : 'Boutique fermée' } : {}),
+    }));
     return publicHttp.ok(res, {
       open,
       ...(open ? {} : { closedReason: W.closed }),
       orderCollection: 'session',
       noteLabel: W.onSite,
-      service: { openNow: true },
+      service: away || { openNow: true },
       canPayCard: open && Boolean(paymentProviders.active()),
       canPayNote: open,
       categories: list.length ? [{ name: lang === 'en' ? 'Drinks and more' : 'À savourer', items: list }] : [],
@@ -346,10 +356,10 @@ function buildBathSessionController({
     const asked = { mode: 'delivery', question: lang === 'en' ? 'When should we bring it?' : 'Pour quand ?' };
     if (!staff.length) return publicHttp.ok(res, { needed: false, asap: null, days: [], ...asked });
     const leadMinutes = Math.max(...staff.map((e) => Number(e.found.item.leadMinutes) || 0));
-    const picker = deliveryPicker({
-      now: at, stay: pseudoStayOf(guest.booking), leadMinutes, schedule: scheduleOf(at), lang,
-    });
-    return publicHttp.ok(res, { needed: true, ...asked, ...picker });
+    const session = { now: at, stay: pseudoStayOf(guest.booking), schedule: scheduleOf(at), lang };
+    const notice = absenceNotice(session);
+    if (notice && notice.closed) return publicHttp.ok(res, { needed: false, asap: null, days: [], ...asked });
+    return publicHttp.ok(res, { needed: true, ...asked, ...deliveryPicker({ ...session, leadMinutes }), ...(notice ? { bannerLabel: notice.bannerLabel } : {}) });
   }
 
   // ---------------------------------------------------------------- the cart and the orders
@@ -432,6 +442,7 @@ function buildBathSessionController({
     const error = linesError(req.body, { withPayment: false });
     if (error) return fail(res, error);
     if (!ordersOpen(req.guest)) return fail(res, closedRefusal());
+    if (awayClosed(req.guest)) return fail(res, awayRefusal());
     const lang = languageOf(req, null);
     const out = quoteOf(req.guest, req.body, lang);
     if (out.refusal) return fail(res, out.refusal);
@@ -583,6 +594,7 @@ function buildBathSessionController({
     const earlier = clientKey && !guest.demo ? orders().findByClientKey(guest.session.id, clientKey) : null;
     if (earlier) return replay(res, earlier);
     if (!ordersOpen(guest)) return fail(res, closedRefusal());
+    if (awayClosed(guest)) return fail(res, awayRefusal());
     const out = quoteOf(guest, req.body, lang);
     if (out.refusal) return fail(res, out.refusal);
     if (out.quote.lines.some((l) => l.unavailable)) return fail(res, refusal(409, 'ITEM_UNAVAILABLE', 'itemGone'), { quote: out.quote });

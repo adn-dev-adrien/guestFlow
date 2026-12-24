@@ -22,6 +22,7 @@ const parseRanges = (text) => {
 
 function createServiceHoursModel(db) {
   const closures = sdk.models.closures(db);
+  const absences = sdk.models.absences(db);
   const scoped = (column = 'propertyId') => `${column} IS ?`;
   const scopeOf = (propertyId) => (propertyId == null ? null : Number(propertyId));
 
@@ -77,7 +78,7 @@ function createServiceHoursModel(db) {
   );
 
   /**
-   * Rules 40-41 — what `serviceHours.js` reads for a lodging: its hours, and the all-properties closures not over by
+   * Rules 40-41 — what `serviceHours.js` reads for a lodging: its hours, the all-properties closures and the absences not over by
    * `from`. A lodging with weekly ranges of its own follows them, with its own exceptions; one with exceptions only
    * keeps the shared week, its own dates replacing the shared ones. `unconstrained` only while nothing at all is
    * stored, shared or of any lodging: once anything is, a day without a range is closed.
@@ -96,6 +97,7 @@ function createServiceHoursModel(db) {
       weekly: ownWeek ? own.weekly : shared.weekly,
       exceptions,
       closures: closures.list({ from }).filter((c) => c.propertyId == null).map((c) => ({ startDate: c.startDate, endDate: c.endDate })),
+      absences: absences.list({ endingAfter: from }).map((a) => ({ startAt: a.startAt, endAt: a.endAt })),
     };
   }
 

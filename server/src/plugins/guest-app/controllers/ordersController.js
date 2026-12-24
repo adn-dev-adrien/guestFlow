@@ -22,7 +22,7 @@
 const sdk = require('../../sdk');
 const { parisDate } = require('../currentStay');
 const { remainingMornings } = require('../sellable');
-const { deliveryAfterPayment: deliveryMoment, deliveryTimes, ignitionInHours, outsideStay } = require('../serviceHours');
+const { deliveryAfterPayment: deliveryMoment, deliveryTimes, ignitionInHours, outsideStay, absenceNotice, breakfastServed } = require('../serviceHours');
 const { languageOf } = require('../language');
 const { fail: failGuest, refusal } = require('../refusals');
 const { isStaffItem, shopState } = require('./shopController');
@@ -197,7 +197,8 @@ function buildOrdersController({
         const times = Number(item.item.needsStaff) === 1
           ? new Set(deliveryInstants({ stay, lodging, leadMinutes: item.item.leadMinutes, at }))
           : null;
-        const fits = (date) => possible.has(date) && (!times || times.has(wallClockToDate(date, asked.time).getTime()));
+        const served = breakfastServed(shop.scheduleOf(lodging, at));
+        const fits = (date) => possible.has(date) && served(date, asked.time) && (!times || times.has(wallClockToDate(date, asked.time).getTime()));
         const mornings = asked.mornings.slice().sort();
         const off = mornings.filter((d) => !fits(d));
         return {
@@ -215,7 +216,11 @@ function buildOrdersController({
         if (!verdict) return { ...base, asked, item, unavailable: true, unavailableReason: T.unavailable };
         // A start before the check-in is not « passé »: it lies outside the stay (a crafted request, the day before).
         const checkIn = `${stay.startDate}T${stay.checkInTime || '15:00'}`;
-        const reasonOf = (r) => (r.reason === 'past' && `${r.date}T${r.start}` < checkIn ? 'outside' : r.reason);
+        // specs/pricing/hourly-absences.md rule 9 — a slot an absence refuses is told exactly as a taken one.
+        const reasonOf = (r) => {
+          if (r.reason === 'absent') return 'taken';
+          return r.reason === 'past' && `${r.date}T${r.start}` < checkIn ? 'outside' : r.reason;
+        };
         const cap = equipmentCapOf(asked.id);
         if (asked.sessions.some((x) => Number(x.equipment) > cap)) throw invalid('invalidEquipment');
         const equipmentOf = (r) => {
@@ -564,6 +569,14 @@ function buildOrdersController({
   /** Rules 27, 65, 104 — orders are taken while the stay clock says they are collected at the arrival or the departure. */
   const shopOpen = (guest) => shopState(shop.collectionOf(guest.stay)).open;
 
+  const SHOP_AWAY = Object.freeze(refusal(409, 'SHOP_CLOSED', 'shopClosedUntilDeparture'));
+
+  /** specs/pricing/hourly-absences.md rule 12ter — an article (anything but bath sessions) while the shop is closed to this guest. */
+  const articleClosed = ({ stay, lodging }, lines, at) => lines.some((l) => !(l.kind === 'resource' && l.sessions))
+    && Boolean((absenceNotice({
+      now: at, stay, schedule: shop.scheduleOf(lodging, at), lang: 'fr',
+    }) || {}).closed);
+
   /** `POST /orders/quote` — rule 32: the cart's total is always this answer. */
   const quote = guarded((req, res) => {
     const error = orderInputError(req.body, { withPayment: false });
@@ -571,6 +584,7 @@ function buildOrdersController({
     const lang = languageOf(req, req.guest.stay);
     const at = now();
     if (!shopOpen(req.guest)) return fail(res, SHOP_CLOSED);
+    if (articleClosed(req.guest, req.body.lines, at)) return fail(res, SHOP_AWAY);
     const out = quoteOf(req.guest, req.body, at, lang);
     if (out.refusal) return fail(res, out.refusal);
     return publicHttp.ok(res, out.quote);
@@ -652,6 +666,7 @@ function buildOrdersController({
     const lang = languageOf(req, stay);
     const at = now();
     if (!shopOpen(req.guest)) return fail(res, SHOP_CLOSED);
+    if (articleClosed(req.guest, req.body.lines, at)) return fail(res, SHOP_AWAY);
     const out = quoteOf(req.guest, req.body, at, lang, { early: craftedSession });
     if (out.refusal) return fail(res, out.refusal);
     const { judged, priced, quote: answer } = out;

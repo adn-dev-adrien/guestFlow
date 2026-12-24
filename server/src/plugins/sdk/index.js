@@ -216,6 +216,7 @@ module.exports = Object.freeze({
   models: Object.freeze({
     properties: (db) => require('../../domains/catalogue/models/propertiesModel').buildModel(db),
     closures: (db) => require('../../domains/calendar/models/establishmentClosuresModel').create(db),
+    absences: (db) => require('../../domains/calendar/models/operatorAbsencesModel').create(db),
     tariffJournal: (db) => require('../../domains/pricing/models/tariffChangeJournalModel').createTariffChangeJournalModel(db),
   }),
   roles: Object.freeze({ ADMIN: require('../../domains/settings/constants/roles').ADMIN }),

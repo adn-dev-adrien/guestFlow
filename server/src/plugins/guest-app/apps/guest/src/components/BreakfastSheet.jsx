@@ -91,8 +91,9 @@ export default function BreakfastSheet({ item, partySize, readOnly, closedReason
       {item.shortDescription ? <p>{item.shortDescription}</p> : null}
       <div><PriceLine item={item} /></div>
       {readOnly ? <Banner tone="mut">{closedReason || t('cart.preArrival')}</Banner> : null}
-      {!readOnly && !(item.mornings || []).length ? <Banner tone="mut">{t('bk.noMorning')}</Banner> : null}
-      {!readOnly && (item.mornings || []).length ? (
+      {!readOnly && item.unavailableReason ? <Banner tone="mut">{item.unavailableReason}</Banner> : null}
+      {!readOnly && !item.unavailableReason && !(item.mornings || []).length ? <Banner tone="mut">{t('bk.noMorning')}</Banner> : null}
+      {!readOnly && !item.unavailableReason && (item.mornings || []).length ? (
         <>
           <div className="dgroup" role="group" aria-label={t('bk.mornings')}>
             <small>{t('bk.mornings')}</small>
