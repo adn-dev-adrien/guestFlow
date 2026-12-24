@@ -150,7 +150,8 @@ function recordingRefusal(reservationId, blocks) {
 
 function recordOnParts(reservationId, before, after, prepared, parts) {
   const group = parseGroup(after.arrivalPaymentGroup);
-  const grouped = group && parts.every((p) => group.buckets.includes(p.kind)) && parts.length > 1;
+  // The single payment's settlement only when it paid the whole of it: a cheque over the stay alone leaves the complement to its own.
+  const grouped = group && parts.every((p) => group.buckets.includes(p.kind)) && parts.length > 1 && parts.length === group.buckets.length;
   return settlementService.record({
     reservationId,
     targetKind: grouped ? 'arrivalGroup' : 'bucket',

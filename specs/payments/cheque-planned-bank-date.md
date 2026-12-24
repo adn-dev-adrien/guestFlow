@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved (2026-12-24) |
+| **Status** | Implemented (2026-12-24) |
 | **Branch** | `claude/eloquent-faraday-b9evsp` |
 | **Created** | 2026-12-24 |
 | **Author** | Adrien |
@@ -345,7 +345,7 @@ Server, one file per subject (`cheque-planned-bank-date.<subject>.unit.test.js`)
   in progress, « Modifier » on an installment, one line never « plusieurs moyens ».
 - `export-guards` (11): the refusals and exported days of rule 23, months read whatever the received day, stays and sales.
 - `sequence` (1): 160 seeded sequences of corrections and downloads; no payment in two files, none lost.
-- `cancel-notice` (3), `whole-undo` (3): rule 31. `transfer-auto-confirm` (1): rule 12.
+- `cancel-notice` (3), `whole-undo` (4): rule 31. `transfer-auto-confirm` (1): rule 12.
 - `reconciliation` (3), `receipts` (1): own receipt, window, states, undo, the breakdown of a sale's cheque.
 - `finance` (7): rules 24, 25, tiles against rows, refund and reduced stay. `standalone` (6), `visit` (3), `activity` (1),
   `booking-field` (1): rules 26-30. `mid-stay-note` (1).

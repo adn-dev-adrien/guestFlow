@@ -68,3 +68,26 @@ test('one cheque at the check-out over the pending arrival complement and the en
   assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   assert.deepEqual([settlements.listFor(id), row(id).complementPaid, row(id).endOfStayComplementPaid], [[], 0, 0]);
 });
+
+test('a cheque replacing the stay part of a single CB payment is undone apart from the complement, and the other way round', () => {
+  const settled = () => {
+    const stay = fiche(WITH_ACOMPTE, 'direct', { customOptions: [forced(30)] });
+    db.prepare("UPDATE reservations SET startDate = ?, endDate = date(?, '+2 day') WHERE id = ?").run(TODAY, TODAY, stay.id);
+    assert.equal(arrive(stay.id, { arrivalPaymentMode: 'card' }).statusCode, 200);
+    const res = arrive(stay.id, { arrivalPaymentSplit: true, stayPaymentCheque: { plannedBankDate: planned }, complementSettled: true });
+    assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+    return stay.id;
+  };
+  const id = settled();
+  const [action] = actionsOf(id, ['balance']);
+  assert.deepEqual(action.unpay, { depositPaid: false, balancePaid: false });
+  assert.equal(mark(id, action.unpay).statusCode, 200);
+  assert.deepEqual([row(id).balancePaid, row(id).complementPaid, settlements.listFor(id).length], [0, 1, 0]);
+
+  const other = settled();
+  const before = settlements.listFor(other);
+  assert.equal(mark(other, { complementPaid: false }).statusCode, 200);
+  assert.deepEqual([row(other).balancePaid, row(other).complementPaid], [1, 0]);
+  assert.deepEqual(settlements.listFor(other), before);
+  assert.equal(pendingCheques.pending(db).filter((c) => c.reservationId === other).length, 1);
+});
