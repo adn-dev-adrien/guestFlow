@@ -13,7 +13,7 @@
 
 const { day } = require('./dates');
 
-/** A grouped « Paiements en ligne » credit confirms alone only when no other credit could carry one of its payments. */
+/** A grouped « Paiements en ligne » credit confirms alone only when no other credit's proposal carries one of its payments. */
 function contested(data, p) {
   const keys = new Set(p.allocations.map((a) => `${a.reservationId}|${a.ledgerKey}`));
   return Object.values(data.byTransaction).some((slot) => [slot.proposal, ...(slot.alternatives || [])]

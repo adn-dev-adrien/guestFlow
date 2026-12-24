@@ -70,7 +70,9 @@ test('rule 9 — a stay and a sale of one credit are confirmed; « Défaire » t
   assert.equal(row(reservationId).balancePaid, 1);
   assert.equal(controller.undo({ transactionId: 'g', user: USER }).status, 200);
   assert.deepEqual(lines(), []);
-  await controller.readNow({ view: 'done' });
+  // A fresh controller: the same one refuses a second read within a minute.
+  const again = await build({ startDate: dayAt(-30) }).controller.readNow({ view: 'done' });
+  assert.equal(again.status, 200);
   assert.deepEqual(lines(), [], 'never confirmed again by the server');
 });
 
@@ -86,8 +88,14 @@ test('rule 8 — a larger combination that also makes the credit is enough to wa
   assert.deepEqual(lines(), [], '9000 + 5000, or 6000 + 4000 + 4000');
 });
 
-test('rule 9 — a payment another credit could carry leaves both credits to the operator', async () => {
+test('rule 9 — a payment two grouped credits are proposed leaves both to the operator', async () => {
   [8700, 5500, 3000].forEach((cents) => saleLink(cents));
   await read([online('g', 14200), online('h', 8500, addDaysToIsoDate(paidDay, 2))]);
   assert.deepEqual(lines(), [], '8700 + 5500 and 5500 + 3000 share the 5500 payment');
+});
+
+test('rule 9 — a group and a single credit claiming the same payment both wait', async () => {
+  [8700, 5500].forEach((cents) => saleLink(cents));
+  await read([online('g', 14200), online('h', 5500, addDaysToIsoDate(paidDay, 2))]);
+  assert.deepEqual(lines(), []);
 });

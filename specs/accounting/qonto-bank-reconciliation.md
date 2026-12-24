@@ -113,7 +113,7 @@ a short list of the gaps to fix on the fiches.
 11. Matching produces **proposals**; a proposal is never a decision. Only the operator turns a
     proposal into a **reconciliation** (« Confirmer ») or discards it (« Écarter »). A discarded
     pair is never proposed again. *(Revised 2026-10-28: « sûr » single exact matches may confirm
-    themselves — reconciliation-assisted-matching.md rules 20–21.)*
+    themselves — reconciliation-assisted-matching.md rules 20–21; 2026-12-24: a « sûr » « Paiements en ligne » group too.)*
 12. A transaction can be reconciled with several expected receipts (a batch payout), and an expected
     receipt with several transactions (a payment in two transfers). Each reconciliation line stores
     the amount allocated; a transaction's lines never exceed its amount.

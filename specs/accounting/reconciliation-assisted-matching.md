@@ -619,7 +619,7 @@ The interactive mock-ups of the summary page are the reference.
 
 - Debits: a platform invoicing a penalty to be paid by card or transfer, refunds to guests, chargebacks.
 - Linking a penalty to a second stay (the stay it concerns vs the payout it reduced).
-- Auto-confirming anything but « sûr » single exact matches; auto-writing a payout or an amount.
+- Auto-confirming anything but « sûr » single exact matches and the « Paiements en ligne » group of rule 20; auto-writing a payout or an amount.
 - Configurable margins (±5 € / ±15 days are constants; revisit after the recette).
 - Penalties on direct stays (a guest's deduction is a discount: `DISCOUNT_ACCOUNT`, existing).
 - Changing the Qonto read rhythm (8 h) or adding the transactions webhook.

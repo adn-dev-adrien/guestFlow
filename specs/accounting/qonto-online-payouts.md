@@ -74,8 +74,9 @@ the links it carries (and confirmed by itself when there is no doubt), and the i
 9. **Automatic confirmation** applies unchanged (reconciliation-assisted-matching rules 20-21): a **sûr** proposal of one credit onto
    one receipt of the same amount is confirmed by the server, marked « auto », undoable. **A « sûr » combination (rule 8) is too**
    _(2026-12-24)_: all its payments in one write (all or none), each covered whole and the credit entirely consumed; « Défaire »
-   takes the whole group back and it is never confirmed again. It waits for the operator when another credit could carry
-   one of its payments. No other family confirms a group by itself.
+   takes the whole group back and it is never confirmed again. It waits for the operator when the proposal of another credit
+   carries one of its payments — that other credit, even « sûr » alone, then waits too: the two readings contradict each other.
+   No other family confirms a group by itself.
 10. **Confirming writes what it writes today**: on a fiche, the échéance is ticked with the credit's date
     (qonto-bank-reconciliation rules 34-39); for a sale outside a stay, the reconciliation line and — for a Qonto link payment (`sale:…:link-<id>`) —
     its second trace in `bank_reconciliation_sale_payments`, written in the same transaction (amended 2026-12-09), so the fiche reads « Rapproché »;
@@ -208,7 +209,7 @@ except the constant under test), each rule cited:
 - rule 6: classify on `card_acquirer_online_payout`, on the reference alone, and not on `Paiements-En-Personne-…`;
 - rules 7-8: one exact → sûr; two of the same amount → oldest, probable; the only sum → sûr, two possible sums → probable; out of window → none;
 - rule 9: a sûr one-to-one proposal is auto-confirmed;
-- rules 8-9, grouped credits: `server/src/plugins/online-payment/tests/online-payout-group-auto-confirm.unit.test.js` (5 tests);
+- rules 8-9, grouped credits: `server/src/plugins/online-payment/tests/online-payout-group-auto-confirm.unit.test.js` (6 tests);
 - rule 11: after the line exists, `creditsOf` returns the credit and `joinPending` joins the PDF (issuer faked);
 - rule 14: the production helmet options carry `frame-src 'self' blob:` and still `object-src 'none'`;
 - rules 15-16: the address from a faked `/v2/organization`, the slug fetched once then cached, cleared on reconnection, the refusal when unreachable.
