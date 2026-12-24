@@ -1,0 +1,1 @@
+- Un virement « Paiements en ligne » qui regroupe plusieurs paiements est rapproché automatiquement quand une seule combinaison donne son montant ; sinon il reste à confirmer.
