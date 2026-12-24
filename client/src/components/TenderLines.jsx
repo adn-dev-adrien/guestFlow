@@ -69,6 +69,8 @@ function seedLines(initialTenders, single, cashInternal, dueCents, defaultLine) 
     return initialTenders.map((t) => ({
       method: t.method, amount: formatAmountInput(Number(t.amountCents) / 100), internal: Boolean(t.internal), typed: true, ...(whole ? { seeded: true } : {}),
       ...(t.plannedBankDate ? { plannedBankDate: t.plannedBankDate } : {}),
+      // A cheque recorded before planned dates existed is corrected as it is (cheque-planned-bank-date rule 23): no field, no date sent.
+      ...(t.method === 'cheque' && !t.plannedBankDate ? { undatedCheque: true } : {}),
     }));
   }
   if (single) return [{ method: 'cash', amount: '', internal: cashInternal, typed: false }];
@@ -153,7 +155,7 @@ export default function TenderLines({
     // An untyped last line the others already cover (0) is no line at all (audit R34-C-L2).
     const sent = lines.map((l, i) => i).filter((i) => !(i === autoIndex && autoCents === 0 && lines.length > 1));
     const everyAmount = sent.every((i) => amounts[i] != null && amounts[i] > 0);
-    const everyDate = sent.every((i) => lines[i].method !== 'cheque' || Boolean(chequeDateOf(lines[i].plannedBankDate, received)));
+    const everyDate = sent.every((i) => lines[i].method !== 'cheque' || lines[i].undatedCheque || Boolean(chequeDateOf(lines[i].plannedBankDate, received)));
     const short = gapCents > 0;
     const canSubmit = !unreadable && everyAmount && everyDate && receivedCents > 0 && gapCents >= 0 && (!short || (!whole && Boolean(shortKind)));
     onChange({
@@ -161,7 +163,7 @@ export default function TenderLines({
         method: lines[i].method,
         amountCents: amounts[i] || 0,
         internal: lines[i].method === 'cash' && lines[i].internal && !noCaisse,
-        ...(lines[i].method === 'cheque' ? { plannedBankDate: chequeDateOf(lines[i].plannedBankDate, received) } : {}),
+        ...(lines[i].method === 'cheque' && !lines[i].undatedCheque ? { plannedBankDate: chequeDateOf(lines[i].plannedBankDate, received) } : {}),
       })),
       shortfall: short && shortKind && !whole ? { kind: shortKind } : null,
       canSubmit,
@@ -224,7 +226,7 @@ export default function TenderLines({
               size="small"
               value={line.method}
               disabled={disabled}
-              onChange={(e) => update(index, { method: e.target.value, internal: e.target.value === 'cash' && cashInternal, plannedBankDate: undefined })}
+              onChange={(e) => update(index, { method: e.target.value, internal: e.target.value === 'cash' && cashInternal, plannedBankDate: undefined, undatedCheque: undefined })}
               slotProps={{ select: { native: true }, htmlInput: { 'aria-label': T.methodAria(index + 1) } }}
             >
               {list.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
@@ -279,7 +281,7 @@ export default function TenderLines({
                 />
               )}
             </Box>
-            {line.method === 'cheque' && (
+            {line.method === 'cheque' && !line.undatedCheque && (
               <Box sx={{ gridColumn: '1 / -1' }}>
                 <ChequeDateField
                   value={line.plannedBankDate}
