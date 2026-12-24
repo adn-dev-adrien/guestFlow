@@ -75,6 +75,7 @@ test('rule 12ter — closed when the reopening is not before the check-out; one 
 
 test('rules 12, 12bis — absent on 25 December 2026 from 11:00 to 22:00, service 08:00-19:00: the articles are announced for Saturday 26 at 8', () => {
   const christmas = serviceState({
+  // date-literal-ok: the spec's own case, every instant is handed to a pure function — nothing reads today.
     now: at('2026-12-25', '14:00'), stay: { startDate: '2026-12-23', endDate: '2026-12-28' }, lang: 'fr', schedule: schedule({ absences: [{ startAt: '2026-12-25T11:00', endAt: '2026-12-25T22:00' }] }),
   });
   assert.equal(christmas.bannerLabel, 'Vos articles seront disponibles à partir du sam. 26 déc. à 8 h. Vous pouvez commander dès maintenant.');

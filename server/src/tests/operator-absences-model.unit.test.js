@@ -1,3 +1,4 @@
+// Also proves specs/pricing/establishment-closures.md rule 23.
 // specs/pricing/hourly-absences.md rules 1, 3, 4, 15 — the absences' storage, what blocks a session, and the endpoints' refusals.
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
