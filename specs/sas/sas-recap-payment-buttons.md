@@ -1,4 +1,4 @@
-# SAS recap — settlement buttons (CB/Chèque · Payé en liquide · En fin de séjour)
+# SAS recap — settlement buttons (CB · Chèque · Payé en liquide · En fin de séjour)
 
 | Field | Value |
 |---|---|
@@ -11,6 +11,9 @@
 > **Reviewed 2026-11-26 (spec reorganization).** Code paths corrected to the current tree (SAS and accounting export now live under `server/src/plugins/`, `client/src/plugins/sas/`; `.js` components are `.jsx`) and relative links re-based for the folder move.
 
 ---
+
+> **Amended 2026-12-24** ([cheque-planned-bank-date.md](../payments/cheque-planned-bank-date.md) rules 1, 3): « CB / Chèque » is now two buttons, « CB » and
+> « Chèque »; « Chèque » shows « Encaissement prévu le » and the commit sends its date in place of the card / cash mode. Below, read « CB / Chèque » as either.
 
 ## 1. Context
 

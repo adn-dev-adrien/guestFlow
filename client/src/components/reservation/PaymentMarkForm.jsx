@@ -9,12 +9,14 @@
  * Specific to the reservation fiche (it knows payouts and the caisse interne).
  *
  * Props:
- *   row:         the ledger row (its `action` carries `cash`, `payout: { expected }`, `after`)
+ *   row:         the ledger row (its `action` carries `cash`, `cheque: { dueCents }`, `payout: { expected }`, `after`)
  *   today:       `YYYY-MM-DD`
  *   dateLabel:   « Perçu le », « Reçue le », « Rendue le », « Reçu le »
  *   methods:     optional `[{ value, label }]` — asks HOW it was received (an installment: virement, chèque…);
  *                the choice rides `onSubmit({ …, method })`. Absent on the other ledger rows.
- *   onSubmit:    async ({ date, cash, payout, commission, method? }) → { ok, error?, field? }
+ *   onSubmit:    async ({ date, cash, payout, commission, method? }) → { ok, error?, field? }; a cheque (the « Payé par chèque » switch of
+ *                a row with `action.cheque`, or the method « Chèque ») passes `{ date, tenders: [{ method: 'cheque', amountCents,
+ *                plannedBankDate }] }` (specs/payments/cheque-planned-bank-date.md rules 2, 6)
  *   onCancel:    () → void
  *   checkPayout: async (payout) → { gapLabel, commissionLabel, commission } — rule 26
  *   formatAmountInput: (number) → « 829,42 »
@@ -35,9 +37,11 @@ import { Box, Button, FormControlLabel, Switch, TextField, Typography } from '@m
 import DateField from '../DateField';
 import TenderLines, { tendersForDue } from '../TenderLines';
 import FocusKeeper from '../FocusKeeper';
+import ChequeDateField from '../ChequeDateField';
+import { chequeDateOf, chequeTender, isChequeDateRefusal } from '../../utils/chequeDate';
 import { evaluateArithmetic } from '../../utils/arithmetic';
 import { formatCurrency } from '../../utils/formatters';
-import { TENDER_TEXTS } from '../../constants/tenderMethods';
+import { CHEQUE_TEXTS, TENDER_TEXTS } from '../../constants/tenderMethods';
 
 export default function PaymentMarkForm({
   row, today, dateLabel, onSubmit, onCancel, checkPayout, formatAmountInput, previousDate = null, methods = null,
@@ -54,6 +58,12 @@ export default function PaymentMarkForm({
   const [date, setDate] = useState(initialDate || previousDate || today);
   const [cash, setCash] = useState(false);
   const [method, setMethod] = useState(methods && methods.length ? methods[0].value : null);
+  const [byCheque, setByCheque] = useState(false);
+  // null while untouched: the planned bank date then follows « Perçu le ».
+  const [chequeDate, setChequeDate] = useState(null);
+  const chequeSwitch = mode === 'mark' && Boolean(action.cheque) && !showLines;
+  const chequeMethod = Boolean(methods) && method === 'cheque' && Boolean(splitInfo) && !showLines;
+  const singleCheque = chequeMethod || (chequeSwitch && byCheque);
   // Prefilled only when the net is known (a commission was entered): otherwise the transfer is typed —
   // a gross prefilled as the transfer would read « cohérent » with a zero commission.
   const [payout, setPayout] = useState(payoutMode && action.payout.expected != null ? formatAmountInput(action.payout.expected) : '');
@@ -90,7 +100,16 @@ export default function PaymentMarkForm({
       const res = await onSubmit({ date, tenders: tendersNow.tenders, shortfall: tendersNow.shortfall });
       setBusy(false);
       if (res && res.ok === false && res.error) {
-        setError({ message: res.error, field: res.field && /date$/i.test(res.field) ? 'date' : null });
+        setError({ message: res.error, field: isChequeDateRefusal(res) ? 'cheque' : (res.field && /date$/i.test(res.field) ? 'date' : null) });
+      }
+      return;
+    }
+    if (singleCheque) {
+      const dueCents = chequeMethod ? splitInfo.dueCents : action.cheque.dueCents;
+      const res = await onSubmit({ date, tenders: [chequeTender(dueCents, chequeDate, date)] });
+      setBusy(false);
+      if (res && res.ok === false && res.error) {
+        setError({ message: res.error, field: isChequeDateRefusal(res) ? 'cheque' : (res.field && /Date$/.test(res.field) ? 'date' : null) });
       }
       return;
     }
@@ -115,7 +134,13 @@ export default function PaymentMarkForm({
 
   const messageId = useId();
   const dateError = error.field === 'date' ? error.message : '';
+  const chequeError = error.field === 'cheque' ? error.message : '';
   const formError = error.field == null ? error.message : '';
+  const chequeField = singleCheque && (
+    <Box sx={{ gridColumn: '1 / -1' }}>
+      <ChequeDateField value={chequeDate} receivedDate={date} error={chequeError} disabled={busy} onChange={setChequeDate} />
+    </Box>
+  );
   return (
     // specs/plugins/plugins-phase-1-sdk.md rule 58 (I4) — the form is a focus region: its submit going busy, a tender line removed, the focus
     // stays in the form.
@@ -155,6 +180,8 @@ export default function PaymentMarkForm({
           whole={Boolean(splitInfo.whole)}
           noCaisse={Boolean(splitInfo.noCaisse)}
           autoFocus={mode !== 'modify'}
+          receivedDate={date}
+          chequeError={chequeError}
           onChange={setTenderState}
           disabled={busy}
         />
@@ -165,7 +192,7 @@ export default function PaymentMarkForm({
           label="Mode de paiement"
           size="small"
           value={method}
-          onChange={(e) => setMethod(e.target.value)}
+          onChange={(e) => { setMethod(e.target.value); setChequeDate(null); }}
           helperText=" "
           // A native select always shows its selected option: a title resting inside the box would overprint it.
           slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}
@@ -173,6 +200,7 @@ export default function PaymentMarkForm({
           {methods.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
         </TextField>
       )}
+      {chequeMethod && chequeField}
       {previousDate && date && date.slice(0, 7) !== previousDate.slice(0, 7) && (
         <Typography variant="body2" color="warning.text" sx={{ gridColumn: '1 / -1' }}>
           {`Le mois comptable change : ${previousDate.slice(5, 7)}/${previousDate.slice(0, 4)} → ${date.slice(5, 7)}/${date.slice(0, 4)}.`}
@@ -208,11 +236,19 @@ export default function PaymentMarkForm({
       )}
       {action.cash && !showLines && (
         <FormControlLabel
-          control={<Switch checked={cash} onChange={(e) => setCash(e.target.checked)} />}
+          control={<Switch checked={cash} onChange={(e) => { setCash(e.target.checked); if (e.target.checked) { setByCheque(false); setChequeDate(null); } }} />}
           label="Caisse interne"
           sx={{ minHeight: 44, m: 0 }}
         />
       )}
+      {chequeSwitch && (
+        <FormControlLabel
+          control={<Switch checked={byCheque} onChange={(e) => { setByCheque(e.target.checked); setChequeDate(null); if (e.target.checked) setCash(false); }} />}
+          label={CHEQUE_TEXTS.switch}
+          sx={{ minHeight: 44, m: 0 }}
+        />
+      )}
+      {!chequeMethod && chequeField}
       <Typography id={messageId} aria-live="polite" variant="body2" sx={{ gridColumn: '1 / -1', color: 'error.main', fontWeight: 600, '&:empty': { display: 'none' } }}>
         {formError}
       </Typography>
@@ -220,7 +256,7 @@ export default function PaymentMarkForm({
         <Button
           type="submit"
           variant="contained"
-          disabled={busy || !date || (showLines && !(tendersNow && tendersNow.canSubmit))}
+          disabled={busy || !date || (showLines && !(tendersNow && tendersNow.canSubmit)) || (singleCheque && !chequeDateOf(chequeDate, date))}
           sx={{ minHeight: 44, borderRadius: 999, textTransform: 'none' }}
         >
           {submitLabel(showLines, mode, tendersNow, splitInfo)}

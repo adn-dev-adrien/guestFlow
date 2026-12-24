@@ -39,3 +39,12 @@ export const TENDER_TEXTS = Object.freeze({
   methodAria: (n) => `Moyen ${n}`,
   amountAria: (label) => `Montant ${label}`,
 });
+
+// specs/payments/cheque-planned-bank-date.md §6 — the planned bank date of a cheque and the words around « Chèque ».
+export const CHEQUE_TEXTS = Object.freeze({
+  choice: 'Chèque',
+  switch: 'Payé par chèque',
+  label: 'Encaissement prévu le',
+  help: 'La date réelle viendra du rapprochement bancaire.',
+  missing: 'Date d’encaissement prévue manquante.',
+});

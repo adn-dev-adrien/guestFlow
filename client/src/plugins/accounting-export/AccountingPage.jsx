@@ -21,6 +21,7 @@ import AccountingSynthesisTab from './AccountingSynthesisTab';
 import AccountingCollectionsTab from './AccountingCollectionsTab';
 import PlatformAccountsPage from './PlatformAccountsPage';
 import MollieClearingCard from './MollieClearingCard';
+import PendingChequesBlock from './PendingChequesBlock';
 import SynthesisPeriodBar from './SynthesisPeriodBar';
 import { TABS } from './synthesisCopy';
 
@@ -293,6 +294,8 @@ export default function AccountingPage() {
                 {' '}{sales.totals.taxOnlyEntries.map((e) => `${e.libelle} (${formatCurrency(e.amount)})`).join(', ')}. À vérifier avant l&apos;envoi au cabinet.
               </Alert>
             )}
+
+            {!salesLoading && sales && <PendingChequesBlock pending={sales.pendingCheques} canOpen={canOpenReservation} />}
 
             {salesLoading && <LoadingState label="Chargement des écritures…" py={2} />}
 

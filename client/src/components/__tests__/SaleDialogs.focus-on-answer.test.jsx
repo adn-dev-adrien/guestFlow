@@ -127,7 +127,7 @@ const ROWS = [
       });
       render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
       await goToStep('Récapitulatif');
-      fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+      fireEvent.click(screen.getByRole('button', { name: 'CB' }));
       await goToStep('Récapitulatif');
       await waitFor(() => expect(invoiceBox()).toBeEnabled());
       // A new draft asks a new answer: until it lands no answer is current for the payment, so the block is drawn pending — the

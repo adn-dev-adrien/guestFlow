@@ -117,7 +117,7 @@ function MonthGroups({ groups, tone, emptyText, onOpen, onOpenLink }) {
           <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, px: 1, pb: 0.5, fontWeight: 700, color: g.key === 'late' ? 'error.main' : 'text.primary', ...TAB }}>
             <span>{g.label}</span><span>{formatCurrency(g.total)}</span>
           </Box>
-          {g.rows.map((r) => <PaymentLine key={`${r.reservationId}-${r.kind}-${r.label}-${r.date}-${r.amount}`} row={r} tone={tone} onOpen={onOpen} onOpenLink={onOpenLink} />)}
+          {g.rows.map((r, index) => <PaymentLine key={`${r.reservationId}-${r.kind}-${r.label}-${r.date}-${r.amount}-${index}`} row={r} tone={tone} onOpen={onOpen} onOpenLink={onOpenLink} />)}
         </Box>
       ))}
     </Stack>
@@ -247,6 +247,8 @@ function StaysTable({ data, emptyText, onOpenReservation }) {
   ) : (
     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
       <Chip size="small" color={r.settled ? 'success' : 'warning'} label={r.settled ? 'Réglé' : `Reste ${formatCurrency(r.remainingDue)}`} />
+      {/* specs/payments/cheque-planned-bank-date.md rule 24 — handed over, not credited yet: the guest owes nothing more. */}
+      {r.pendingChequeAmount > 0 && <Chip size="small" variant="outlined" label={`Chèque à encaisser ${formatCurrency(r.pendingChequeAmount)}`} />}
       {r.depositDisabled
         ? <Chip size="small" variant="outlined" label="Acompte désactivé" sx={{ fontStyle: 'italic' }} />
         : <Chip size="small" color={r.depositPaid ? 'success' : 'default'} variant={r.depositPaid ? 'filled' : 'outlined'} label={`Acompte ${r.depositPaid ? 'payé' : 'non payé'}${r.depositDueDate && !r.depositPaid ? ` (${displayDate(r.depositDueDate)})` : ''}`} />}

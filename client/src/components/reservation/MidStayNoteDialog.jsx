@@ -16,14 +16,16 @@ import TenderLines from '../TenderLines';
 import FocusKeeper from '../FocusKeeper';
 import useLatestPreview from '../../hooks/useLatestPreview';
 import useMoneyCommit, { PreviewFailure } from '../../hooks/useMoneyCommit';
-import { TENDER_TEXTS } from '../../constants/tenderMethods';
+import { CHEQUE_TEXTS, TENDER_TEXTS } from '../../constants/tenderMethods';
+import ChequeDateField from '../ChequeDateField';
+import { chequeDateOf, chequeTender, isChequeDateRefusal } from '../../utils/chequeDate';
 
 /**
  * « Nouvelle note » — specs/sas/mid-stay-notes.md §3.2 + §6.
  *
  * A bar tab: the operator ticks what the guest is paying among the prestations still to collect,
- * adds new ones from the catalogue, and closes the note with ONE payment choice (CB / caisse interne
- * / en fin de séjour). Feature-local by design: it drives the reservation form state directly
+ * adds new ones from the catalogue, and closes the note with ONE payment choice (CB / chèque / caisse
+ * interne / en fin de séjour). Feature-local by design: it drives the reservation form state directly
  * (option toggles + quantities) so a catalogue addition IS a normal sale, saved through the standard
  * pipeline — the note never invents its own pricing.
  *
@@ -39,7 +41,8 @@ import { TENDER_TEXTS } from '../../constants/tenderMethods';
  * Props:
  *  - `open`, `onClose()`
  *  - `pendingLines` — the current remainder lines (`[{ label, amount, key }]`), before any addition.
- *  - `onSettle({ checkedKeys, opening }, cash)` — save (if the form changed) then settle the note.
+ *  - `onSettle({ checkedKeys, opening }, cash, split?)` — save (if the form changed) then settle the note; `split` is
+ *    `{ expectedAmountCents, tenders, shortfall? }`, what « Chèque » and « Plusieurs moyens » send.
  *  - `onSellOnly()` — save only: everything stays due at check-out.
  *  Both reject on a refusal; a refused SAVE rejects with `saveRefused()` (nothing was stored).
  */
@@ -62,6 +65,11 @@ export default function MidStayNoteDialog({ open, onClose, pendingLines = [], on
   // specs/payments/mixed-method-payments.md rules 1, 21-22 — « Plusieurs moyens », closed on every opening.
   const [splitOpen, setSplitOpen] = useState(false);
   const [tenders, setTenders] = useState(null);
+  // specs/payments/cheque-planned-bank-date.md rules 1, 3 — « Chèque » opens its planned date; null while untouched.
+  const [chequeOpen, setChequeOpen] = useState(false);
+  const [chequeDate, setChequeDate] = useState(null);
+  const [chequeError, setChequeError] = useState('');
+  const closeCheque = () => { setChequeOpen(false); setChequeDate(null); setChequeError(''); };
   // The sold options when the dialog opened: « Annuler » must leave the reservation exactly as it was,
   // catalogue additions and removals included (§3.5 edge cases; non-card-option-served-persons.md rule 31).
   // State, not a ref: what the note adds is measured against it (rule 33), so it has to render.
@@ -83,6 +91,7 @@ export default function MidStayNoteDialog({ open, onClose, pendingLines = [], on
     setBusy(false);
     setSplitOpen(false);
     setTenders(null);
+    closeCheque();
     // Snapshot once per opening; `form.selectedOptions` intentionally not a dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -131,10 +140,12 @@ export default function MidStayNoteDialog({ open, onClose, pendingLines = [], on
 
   const run = async (fn) => {
     setBusy(true);
+    setChequeError('');
     try {
       await fn();
       onClose();
     } catch (err) {
+      if (isChequeDateRefusal(err)) setChequeError(err.message);
       // Refused: the fiche already shows why; the dialog stays open on what was ticked. A refused settlement only comes
       // after the fiche was saved, so the stored state is the new opening « Annuler » returns to (mid-stay-notes rule 24,
       // R31-C-L1); a refused save stored nothing and keeps the opening.
@@ -307,7 +318,7 @@ export default function MidStayNoteDialog({ open, onClose, pendingLines = [], on
             {/* The lines stay mounted through a recompute (the latest total is kept, dimmed); unmounted on an unknown total, they come back
                 as typed (mixed-method-payments rule 59) and take the focus only on the operator's opening (`tenders` null). */}
             {splitOpen && noteTotal > 0 && (
-              <TenderLines dueCents={dueCents} onChange={setTenders} initialDraft={tenders ? tenders.draft : null} disabled={busy} autoFocus={!tenders} />
+              <TenderLines dueCents={dueCents} chequeError={chequeError} onChange={setTenders} initialDraft={tenders ? tenders.draft : null} disabled={busy} autoFocus={!tenders} />
             )}
             {splitOpen && preview.failed && (
               <Typography variant="body2" color="text.secondary" data-testid="tenders-unknown">À encaisser : —</Typography>
@@ -318,7 +329,12 @@ export default function MidStayNoteDialog({ open, onClose, pendingLines = [], on
             <PreviewFailure error={preview.error} onRetry={preview.retry} fallback="Total indisponible." />
           </Stack>
         </DialogContent>
-        <DialogActions sx={{ flexDirection: { xs: 'column', sm: 'row' }, gap: 1, '& > :not(style) ~ :not(style)': { ml: { xs: 0, sm: 1 } } }}>
+        {chequeOpen && (
+          <Box sx={{ px: 3, pt: 2 }}>
+            <ChequeDateField value={chequeDate} error={chequeError} disabled={busy} autoFocus onChange={setChequeDate} />
+          </Box>
+        )}
+        <DialogActions sx={{ flexDirection: { xs: 'column', sm: 'row' }, flexWrap: 'wrap', gap: 1, '& > :not(style) ~ :not(style)': { ml: { xs: 0, sm: 1 } } }}>
           <Button onClick={close} disabled={busy} fullWidth={isMobile}>Annuler</Button>
           {/* « En fin de séjour » = a sale only; pointless when the note adds nothing new. */}
           {hasAdditions && (
@@ -330,7 +346,7 @@ export default function MidStayNoteDialog({ open, onClose, pendingLines = [], on
             variant="text"
             data-split-toggle="note"
             disabled={busy || (!splitOpen && !(noteTotal > 0))}
-            onClick={() => { setSplitOpen((v) => !v); setTenders(null); }}
+            onClick={() => { setSplitOpen((v) => !v); setTenders(null); closeCheque(); }}
             sx={{ color: 'text.secondary' }}
             fullWidth={isMobile}
           >
@@ -358,13 +374,35 @@ export default function MidStayNoteDialog({ open, onClose, pendingLines = [], on
                 Caisse interne
               </Button>
               <Button
-                variant="contained"
+                variant={chequeOpen ? 'outlined' : 'contained'}
                 disabled={settleOff}
                 onClick={() => run(() => onSettle(instruction(), false))}
                 fullWidth={isMobile}
               >
-                CB / Chèque
+                CB
               </Button>
+              <Button
+                variant="outlined"
+                aria-pressed={chequeOpen}
+                disabled={busy || (!chequeOpen && !(noteTotal > 0))}
+                onClick={() => (chequeOpen ? closeCheque() : setChequeOpen(true))}
+                sx={chequeOpen ? { bgcolor: 'action.selected' } : undefined}
+                fullWidth={isMobile}
+              >
+                {CHEQUE_TEXTS.choice}
+              </Button>
+              {chequeOpen && (
+                <Button
+                  variant="contained"
+                  disabled={settleOff || !chequeDateOf(chequeDate)}
+                  onClick={() => run(() => onSettle(instruction(), false, {
+                    expectedAmountCents: dueCents, tenders: [chequeTender(dueCents, chequeDate)],
+                  }))}
+                  fullWidth={isMobile}
+                >
+                  {TENDER_TEXTS.collect(noteTotal == null ? '—' : formatCurrency(noteTotal))}
+                </Button>
+              )}
             </>
           )}
         </DialogActions>

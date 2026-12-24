@@ -283,7 +283,7 @@ test('rule 16 — « Marquer payée » opens the inline form with the mode, and 
   expect(screen.getByLabelText('Perçu le')).toHaveValue('2026-10-27');
   await user.selectOptions(screen.getByLabelText('Mode de paiement'), 'cheque');
   await user.click(screen.getByRole('button', { name: 'Valider' }));
-  await waitFor(() => expect(api.markInstallmentPaid).toHaveBeenCalledWith(7, 41, { paidDate: '2026-10-27', method: 'cheque' }));
+  await waitFor(() => expect(api.markInstallmentPaid).toHaveBeenCalledWith(7, 41, { paidDate: '2026-10-27', tenders: [{ method: 'cheque', amountCents: 33400, plannedBankDate: '2026-10-27' }] }));
   expect(await screen.findByText('Payée le 27/10 · chèque')).toBeInTheDocument();
   expect(screen.queryByLabelText('Perçu le')).toBeNull();
 });

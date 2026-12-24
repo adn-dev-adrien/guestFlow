@@ -33,8 +33,8 @@ async function settleWithFailingReread() {
   view.ctx.saveThenRun.mockImplementation((action) => { action(); return Promise.resolve(true); });
   view.ctx.reloadReservationFinance.mockRejectedValue(new Error('Network down'));
   await userEvent.click(screen.getAllByRole('checkbox')[0]);
-  await waitFor(() => expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeEnabled());
-  await userEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'CB' })).toBeEnabled());
+  await userEvent.click(screen.getByRole('button', { name: 'CB' }));
   return view;
 }
 
@@ -42,7 +42,7 @@ test('R32-C-L2 — refused, then the re-read fails: the refusal shows and the di
   reservationsApi.markPayment.mockRejectedValueOnce(new Error('Note déjà encaissée.'));
   const { ctx } = await settleWithFailingReread();
   expect(await screen.findByText('Note déjà encaissée.')).toBeInTheDocument();
-  await waitFor(() => expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'CB' })).toBeEnabled());
   expect(screen.getByRole('button', { name: 'Annuler' })).toBeEnabled();
   expect(ctx.reloadReservationFinance).toHaveBeenCalled();
   expect(ctx.setMidStayNoteOpen).not.toHaveBeenCalledWith(false);

@@ -12,6 +12,7 @@ import NewReservationsAlert from './NewReservationsAlert';
 import PaymentsReceivedAlert from './PaymentsReceivedAlert';
 import DevisConfirmedAlert from './DevisConfirmedAlert';
 import DevisTransferToLinkAlert from './DevisTransferToLinkAlert';
+import ChequesToDepositAlert from './ChequesToDepositAlert';
 import EmailPendingAlert from './EmailPendingAlert';
 import UpdateAvailableAlert from './UpdateAvailableAlert';
 import UpdateFailedAlert from './UpdateFailedAlert';
@@ -23,6 +24,7 @@ import TwoFactorNudgeCard from './TwoFactorNudgeCard';
 
 export const CORE_ATTENTION_SUBJECTS = Object.freeze({
   'payment-deadlines': PaymentDeadlinesAlert,
+  'cheques-to-deposit': ChequesToDepositAlert,
   'ical-date-drift': IcalDateDriftAlert,
   'amounts-to-update': AmountsToUpdateAlert,
   'ical-cancellation': IcalCancellationAlert,

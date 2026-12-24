@@ -38,9 +38,9 @@ async function toRecapWithAnExtra(withExtra = true) {
   await goToStep('Récapitulatif');
 }
 
-test('rule 38 — with an extra at the door the recap offers CB / Chèque, Payé en liquide, Pas maintenant AND « En fin de séance »', async () => {
+test('rule 38 — with an extra at the door the recap offers CB, Chèque, Payé en liquide, Pas maintenant AND « En fin de séance »', async () => {
   await toRecapWithAnExtra();
-  ['CB / Chèque', 'Payé en liquide', 'Pas maintenant', 'En fin de séance'].forEach((name) => expect(screen.getByRole('button', { name })).toBeInTheDocument());
+  ['CB', 'Chèque', 'Payé en liquide', 'Pas maintenant', 'En fin de séance'].forEach((name) => expect(screen.getByRole('button', { name })).toBeInTheDocument());
 });
 
 test('rule 38 — nothing added at the door: no fourth choice', async () => {

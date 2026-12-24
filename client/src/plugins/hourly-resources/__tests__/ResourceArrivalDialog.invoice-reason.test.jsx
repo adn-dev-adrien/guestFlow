@@ -47,6 +47,6 @@ test('a stored reste reads its reason; taking the payment hides it, the save ans
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Récapitulatif');
   expect(await screen.findByText('Reste à payer : facture après le solde.')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+  fireEvent.click(screen.getByRole('button', { name: 'CB' }));
   expect(screen.queryByText('Reste à payer : facture après le solde.')).toBeNull();
 });
