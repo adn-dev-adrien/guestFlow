@@ -194,9 +194,11 @@ function buildPartyController({
   }
 
   /** Rule 7 — a note or 0 € addition: the order row (idempotency, the guest's record) and the travellers are written in one transaction. */
-  function writeNow(req, res, { add, quote: priced, at, clientKey }) {
+  async function writeNow(req, res, { add, quote: priced, at, clientKey }) {
     const { guest } = req;
     const { stay } = guest;
+    // A card order still awaited would be paid later and write the same travellers twice.
+    await withdrawWaiting(stay, at);
     const lang = languageOf(req, stay);
     const free = priced.totalCents <= 0;
     let order = null;
@@ -215,7 +217,7 @@ function buildPartyController({
       if (clientKey && err && err.code === 'SQLITE_CONSTRAINT_UNIQUE') return replay(res, orders().findByClientKey(guest.session.id, clientKey));
       throw err;
     }
-    const facts = { count: words.totalOf(add), totalCents: priced.totalCents, settled: 'arrival' };
+    const facts = { count: words.totalOf(add), totalCents: priced.totalCents, settled: priced.inComplement === false ? 'balance' : 'arrival' };
     tellStaff(guest, facts);
     return publicHttp.ok(res, { written: true, orderId: order.id, notice: noticeOf(guest, facts, lang) });
   }
@@ -266,7 +268,7 @@ function buildPartyController({
   function paid(order, { at, paidCents, paidDate, paidAt }) {
     const line = order.lines.find((l) => l.kind === 'party');
     const result = sdk.core.reservations.addTravellers(order.reservationId, line.add, {
-      label: HISTORY_LABEL, paid: { amountCents: paidCents, paidDate },
+      label: HISTORY_LABEL, paid: { amountCents: paidCents, paidDate, ref: order.id },
     });
     if (result.status !== 200) {
       const code = result.body && result.body.code;

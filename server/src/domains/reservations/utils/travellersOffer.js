@@ -43,6 +43,7 @@ function capacityOf(stay, counts) {
   };
 }
 
+const partyOptions = (base, now) => ({ ...saleOptions(base, now), guestsAdded: true });
 const bodyWith = (stay, counts) => ({ ...storedBody(stay.id), ...counts });
 
 // How many guests the stay's price already includes, as its own stored record says (what the engine billed it on).
@@ -57,10 +58,11 @@ const includedGuestsOf = (stay) => {
   }
 };
 
-// A card payment is booked as the arrival complement paid: possible only when the addition is the whole of an otherwise empty, open arrival complement
-// (the acompte and the solde already paid, nothing else owed there). Otherwise the money would have no bucket to land in and « À l'arrivée » is the only way.
-const complementOpenEmpty = (stay) => toCents(stay.complementAmount) === 0 && Number(stay.complementPaid || 0) !== 1 && Number(stay.complementPaidCash || 0) !== 1;
-const cardRoute = (stay, totalCents, complementCents) => ({ cardPayable: totalCents > 0 && complementOpenEmpty(stay) && complementCents === totalCents });
+// What the save added to the arrival complement.
+const landedCents = (before, after) => toCents(after.complementAmount) - toCents(before.complementAmount);
+// A card payment settles the addition as a note on the complement: possible whenever the whole addition landed there (the complement may hold other lines).
+// An addition that melted into an unpaid acompte or solde has no complement to settle: « À l'arrivée » is the only way.
+const cardRoute = (totalCents, landed) => ({ cardPayable: totalCents > 0 && landed >= totalCents });
 
 // The difference of the stay's two restatements by the same engine: what the added travellers bill (supplement, tourist tax) and how many of them the price already includes.
 function quoteOf(stay, add, now) {
@@ -68,7 +70,7 @@ function quoteOf(stay, add, now) {
   if (base.refused) return null;
   const next = countsOf(stay);
   KINDS.forEach((kind) => { next[kind] += add[kind]; });
-  const preview = controller().performUpdate(stay.id, bodyWith(stay, next), { dryRun: true, ...saleOptions(base, now) });
+  const preview = controller().performUpdate(stay.id, bodyWith(stay, next), { dryRun: true, ...partyOptions(base, now) });
   if (!preview || preview.status !== 200) return null;
   const supplementCents = Math.max(0, toCents(preview.row.finalPrice) - toCents(stay.finalPrice));
   const taxCents = Math.max(0, toCents(preview.row.touristTaxTotal) - toCents(stay.touristTaxTotal));
@@ -76,9 +78,8 @@ function quoteOf(stay, add, now) {
   const added = guestsOf(add);
   const extraAdded = Math.min(added, Math.max(0, before + added - Math.max(includedGuestsOf(base.row), before)));
   const totalCents = supplementCents + taxCents;
-  const complementCents = toCents(preview.row.complementAmount) - toCents(stay.complementAmount);
   return {
-    supplementCents, taxCents, totalCents, includedCount: added - extraAdded, extraCount: extraAdded, ...cardRoute(stay, totalCents, complementCents),
+    supplementCents, taxCents, totalCents, includedCount: added - extraAdded, extraCount: extraAdded, ...cardRoute(totalCents, landedCents(stay, preview.row)), inComplement: landedCents(stay, preview.row) >= totalCents,
   };
 }
 
@@ -104,7 +105,7 @@ function facts(reservationId, add = null) {
 
 const CLOSED = Object.freeze({ status: 409, body: { code: 'OFFER_CLOSED' } });
 
-// `paid` (card): { amountCents, paidDate } — the money received, judged against the price at write time (a price that rose is not honoured) and booked as the arrival complement paid.
+// `paid` (card): { amountCents, paidDate } — the money received, judged against the price at write time (a price that rose is not honoured) and settled as a card note on what the addition added to the complement.
 // → { status, body, addedCents }.
 function add(reservationId, addition, { label = null, paid = null, acceptedTotalCents = null } = {}) {
   const stay = storedStay(reservationId);
@@ -121,15 +122,21 @@ function add(reservationId, addition, { label = null, paid = null, acceptedTotal
       if (base.refused) { result = base.refused; throw ROLLBACK; }
       const next = { ...counts };
       KINDS.forEach((kind) => { next[kind] += asked[kind]; });
-      result = controller().performUpdate(stay.id, bodyWith(stay, next), saleOptions(base, new Date()));
+      result = controller().performUpdate(stay.id, bodyWith(stay, next), partyOptions(base, new Date()));
       if (result.status !== 200) throw ROLLBACK;
       const stored = reservations().getByIdWithDetails(stay.id);
       if (KINDS.some((kind) => countOf(stored[kind]) !== next[kind])) { result = CLOSED; throw ROLLBACK; }
       const total = toCents(stored.finalPrice) - toCents(stay.finalPrice) + toCents(stored.touristTaxTotal) - toCents(stay.touristTaxTotal);
-      if (paid && !cardRoute(stay, total, toCents(stored.complementAmount) - toCents(stay.complementAmount)).cardPayable) { result = { status: 409, body: { code: 'NOT_COLLECTABLE' } }; throw ROLLBACK; }
+      if (paid && !cardRoute(total, landedCents(stay, stored)).cardPayable) { result = { status: 409, body: { code: 'NOT_COLLECTABLE' } }; throw ROLLBACK; }
       if (acceptedTotalCents != null && Number(acceptedTotalCents) !== total) { result = { status: 409, body: { code: 'PRICE_CHANGED', totalCents: total } }; throw ROLLBACK; }
       if (paid && total > Number(paid.amountCents || 0)) { result = { status: 409, body: { code: 'PRICE_ROSE', totalCents: total } }; throw ROLLBACK; }
-      if (paid) reservations().settleArrivalComplement(stay.id, { mode: 'card', date: paid.paidDate });
+      if (paid) {
+        const money = extraSale().__sale.settleCard(stay.id, [], {
+          amountCents: paid.amountCents, paidDate: paid.paidDate, reference: paid.reference, source: 'shop', ref: paid.ref, started: false, now: new Date(), byKey: null,
+          grown: [{ key: 'extraGuests', label: 'Voyageurs ajoutés', cents: total }],
+        });
+        if (money.error || money.settledCents < total) { result = { status: 409, body: { code: 'NOT_COLLECTABLE' } }; throw ROLLBACK; }
+      }
     })();
   } catch (error) {
     if (error !== ROLLBACK) throw error;

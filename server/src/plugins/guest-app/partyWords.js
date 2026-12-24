@@ -34,6 +34,9 @@ const WORDS = Object.freeze({
     noteButton: (total) => `Ajouter · ${total} à l’arrivée`,
     noneButton: (n) => `Ajouter ${n > 1 ? `${n} voyageurs` : '1 voyageur'}`,
     noteLabel: 'À l’arrivée',
+    noteLabelBalance: 'Sur votre solde',
+    noteBalanceButton: (total) => `Ajouter · ${total} sur votre solde`,
+    onBalance: (amount) => `${amount} ajoutés à votre solde`,
     paid: (amount) => `${amount} payés`,
     atArrival: (amount) => `${amount} à régler à l’arrivée`,
     gratis: 'sans supplément',
@@ -43,6 +46,7 @@ const WORDS = Object.freeze({
     lineTitle: 'Voyageurs supplémentaires',
     pushPaid: (amount) => `${amount} payés`,
     pushArrival: (amount) => `${amount} à l’arrivée`,
+    pushBalance: (amount) => `${amount} sur le solde`,
     pushFree: 'gratuit',
     afterClose: ' — après la clôture des couchages',
   }),
@@ -69,6 +73,9 @@ const WORDS = Object.freeze({
     noteButton: (total) => `Add · ${total} on arrival`,
     noneButton: (n) => `Add ${n > 1 ? `${n} travellers` : '1 traveller'}`,
     noteLabel: 'On arrival',
+    noteLabelBalance: 'On your balance',
+    noteBalanceButton: (total) => `Add · ${total} on your balance`,
+    onBalance: (amount) => `${amount} added to your balance`,
     paid: (amount) => `${amount} paid`,
     atArrival: (amount) => `${amount} to pay on arrival`,
     gratis: 'no extra charge',
@@ -78,6 +85,7 @@ const WORDS = Object.freeze({
     lineTitle: 'Extra travellers',
     pushPaid: (amount) => `${amount} paid`,
     pushArrival: (amount) => `${amount} on arrival`,
+    pushBalance: (amount) => `${amount} on the balance`,
     pushFree: 'free',
     afterClose: ' — after the beds closed',
   }),
@@ -124,13 +132,15 @@ function quoteView({ quote, add }, lang = 'fr') {
   if (Number(add.babies) > 0) lines.push({ label: words.babyFree(Number(add.babies)), amountLabel: words.free, amountCents: 0 });
   const count = totalOf(add);
   const total = euros(quote.totalCents, lang);
+  // An addition that melted into an acompte or a solde not paid yet is collected with it, not at the door.
+  const onBalance = quote.totalCents > 0 && quote.inComplement === false;
   return {
     lines,
     totalCents: quote.totalCents,
     totalLabel: total,
     free: quote.totalCents <= 0,
-    noteLabel: words.noteLabel,
-    buttons: { card: words.cardButton(total), note: words.noteButton(total), none: words.noneButton(count) },
+    noteLabel: onBalance ? words.noteLabelBalance : words.noteLabel,
+    buttons: { card: words.cardButton(total), note: onBalance ? words.noteBalanceButton(total) : words.noteButton(total), none: words.noneButton(count) },
     summary: kindsLabel(add, lang),
   };
 }
@@ -138,14 +148,14 @@ function quoteView({ quote, add }, lang = 'fr') {
 /** Rule 10 — the notice after an addition: « 2 voyageurs ajoutés, 84,90 € payés. Pensez aux couchages. » */
 function notice({ count, totalCents, settled, bedsOpen }, lang = 'fr') {
   const words = wordsOf(lang);
-  const how = totalCents <= 0 ? words.gratis : (settled === 'card' ? words.paid(euros(totalCents, lang)) : words.atArrival(euros(totalCents, lang)));
+  const how = totalCents <= 0 ? words.gratis : (settled === 'card' ? words.paid(euros(totalCents, lang)) : (settled === 'balance' ? words.onBalance(euros(totalCents, lang)) : words.atArrival(euros(totalCents, lang))));
   return `${words.done(count, how)}${bedsOpen ? words.bedsHint : ''}`;
 }
 
 /** Rule 9 — the staff's push (French, like every push): « La Granja · +2 voyageurs (84,90 € payés) ». */
 function pushOf({ lodging, count, totalCents, settled, afterClose }) {
   const words = WORDS.fr;
-  const how = totalCents <= 0 ? words.pushFree : (settled === 'card' ? words.pushPaid(euros(totalCents, 'fr')) : words.pushArrival(euros(totalCents, 'fr')));
+  const how = totalCents <= 0 ? words.pushFree : (settled === 'card' ? words.pushPaid(euros(totalCents, 'fr')) : (settled === 'balance' ? words.pushBalance(euros(totalCents, 'fr')) : words.pushArrival(euros(totalCents, 'fr'))));
   return { title: 'Voyageurs et couchages', body: `${lodging} · +${words.traveller(count)} (${how})${afterClose ? words.afterClose : ''}` };
 }
 
