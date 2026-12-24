@@ -204,12 +204,13 @@ Mock-up: `docs/specs/2026-12-24-hourly-absences.html`.
 - [x] `server/src/plugins/hourly-resources/tests/absence-bath-slots.unit.test.js` (11): rules 5, 6 and every edge case of §3, warm and cold.
 - [x] `server/src/plugins/hourly-resources/tests/absence-customer-channels.unit.test.js` (7): rules 7-11, 15, 16 on the offer (site, vouchers, « Mon bain »), one more hour and the guest app's scheduler; the operator unaffected.
 - [x] `server/src/plugins/guest-app/tests/absence-guest-moves.unit.test.js` (1): rules 7, 9 on a move in « Mon séjour ».
-- [x] `server/src/plugins/guest-app/tests/absence-shop.unit.test.js` (10): rules 12-14 and every shop edge case, French and English, and rule 16 (orders).
+- [x] `server/src/plugins/guest-app/tests/absence-shop.unit.test.js` (11): rules 12-14 and every shop edge case, French and English, and rule 16 (orders).
 - [x] `server/src/tests/absence-leaves-nights-open.unit.test.js` (1): rule 2, on the iCal export and a lodging's closures.
 
 ### Client test
 - [x] `client/src/pages/__tests__/EstablishmentClosuresPage.hourly-absence.test.jsx` (7): both dialog modes, warnings, save, delete.
 - [x] `server/src/plugins/guest-app/apps/guest/src/__tests__/CartPage.absence-notice.test.jsx` (1): rule 12bis in the cart.
+- [x] `server/src/plugins/guest-app/apps/guest/src/__tests__/BreakfastSheet.absence-closed.test.jsx` (1): rule 12ter on a breakfast.
 
 ### Manual UI verification
 - [ ] An absence tomorrow evening: slots on the site and in the app, before, during and after; voucher sale still open.

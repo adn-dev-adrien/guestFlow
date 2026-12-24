@@ -1,1 +1,2 @@
 - Pendant une absence, la boutique reste ouverte et annonce à partir de quand les articles seront disponibles ; aucune livraison n'est proposée pendant l'absence.
+- Si la boutique ne rouvre pas avant le départ du client, elle est fermée pour lui (les bains restent proposés).
