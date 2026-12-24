@@ -1,1 +1,0 @@
-- Adds `properties.earliestCheckIn` and `properties.latestCheckOut` (default `13:00`), `reservations.lateDepartureDueTime`, and `guest_arrival_times.checkOutTime` / `endDate` (guest-app plugin, migration `guest_arrival_times_departure_v1`); inserts the stay-hours line into the stored confirmation template once (`confirmation_stay_hours_line_v1`). Idempotent; no data is lost.

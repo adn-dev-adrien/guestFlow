@@ -4,6 +4,51 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.36.0] - 2026-12-24
+
+### Summary
+- Chèque : choix « CB » ou « Chèque » partout, avec une date d'encaissement prévue ; l'écriture comptable suit le jour du crédit bancaire.
+- L'accueil liste les « Chèques à déposer » et la Comptabilité les chèques encore attendus ; « Reste à encaisser » les compte.
+- Appli séjour : le client réserve son arrivée anticipée ou son départ tardif, réglés comme un achat de la boutique.
+- L'appli séjour et le mail de confirmation sont offerts dès la réservation, pour tous les canaux ayant une adresse : revoir vos modèles.
+- Fermetures « À l'heure » : aucune séance de bain ni livraison de la boutique pendant l'absence.
+- Un virement « Paiements en ligne » groupé est rapproché seul quand une seule combinaison de paiements en donne le montant.
+
+### Added
+- « CB » and « Chèque » are now two choices wherever a payment is recorded; a cheque asks for its planned bank date (« Encaissement prévu le »), prefilled with the day it is received.
+- The accounting page lists the cheques still waiting to be credited under the month's totals.
+- Cancelling a stay warns when one of its cheques is not cashed yet: handed back to the guest, its payment is undone first.
+- « Chèque » at the check-in of a stay paid by installments records the cheques with their planned date.
+- Cheque payments carry a planned bank date: the ledger says « Chèque reçu le … · encaissement prévu le … », then the credit day once reconciled.
+- The accounting journal books a cheque on the day the bank credits it (on the planned day without a bank connection), and the Comptabilité page lists the cheques still awaited.
+- The finance overview counts an uncredited cheque in « Reste à encaisser », and the home shows « Chèques à déposer » from the planned date on.
+- A check-in or check-out opened again shows « Chèque » for what was paid by cheque, and a downloaded accounting month keeps the cheques it held.
+- A payment already in a downloaded accounting month can no longer become a cheque (nor an exported cheque change method): the app says which month.
+- Stay app: one « Vos horaires » card and page let the guest choose the arrival and the departure hour from two unfolding pickers, with one quote, one save and one payment; the hours are written on the fiche, show on « Ma note » and « Mes commandes » like a shop purchase, and a late departure is billed on the hour it is due for (`lateDepartureDueTime`).
+- Property sheet: « Arrivée anticipée au plus tôt » and « Départ tardif au plus tard » (default 13:00) beside « Arrivée au plus tard ».
+- Confirmation mail: one sentence points to the stay app for the arrival and departure hours, when the stay has an app link.
+- **Hourly absences.** « Fermetures » gains « À l'heure »: a start and an end, date and hour. Customers can no longer take a bath session during the absence, nor one whose heating would have to be started meanwhile; the stay shop stays open, announces from when the articles are available and offers no delivery during the absence (a guest who leaves before it reopens finds it closed, baths excepted). Nights, calendars, iCal, prices and voucher sales are untouched.
+- Closures of every lodging now block customers' bath sessions too.
+- The dialog lists what is already booked inside the absence.
+
+### Changed
+- Bank reconciliation: a « Paiements en ligne » credit carrying several payments is confirmed automatically when only one combination of the payments of the days before makes its amount; it still waits for a click when several combinations are possible or when another credit is proposed one of the same payments.
+- Stay app: the arrival hour can be changed until the arrival SAS is done (no longer only from J-2), and lowering or cancelling an early arrival or a late departure is refunded until J-2 before the arrival; from J-2 the paid hours stay due, and a full night is never cancelled by the guest.
+- Stay app: lowering hours still on the note is shown as « Retiré de la note » (« À rembourser » only for money already paid); the note keeps a single hours order, updated at each change; the refund deadline shown is J-3.
+- Fiche logement : « Arrivée anticipée au plus tôt » après 10:00 et « Départ tardif au plus tard » avant 17:00, pour ne jamais vendre une nuit complète sous ce nom.
+- Session fiche (nordic bath…): on the « Séance » strip, half-hours refused only because of another booking's turnover are drawn « remise en état » (soft red, dashed) instead of « déjà réservé », the edited session's own turnover is shown the same way and stays clickable, and a legend names the tiles.
+- **The stay app from the booking** (spec `stay-app-from-booking.md`, 2026-12-23). The stay link, Airbnb's `/a/<code>` link and the « Retrouver mon séjour » lookup open the pre-arrival from the moment the stay is booked (it opened at J-7 only): shop, bath, orders, baby cot and options are bookable at once. The confirmation e-mail is now due for every channel with a client address (it went to direct channels only); `{{stayAppUrl}}` and `{{hasStayApp}}` are offered in it. New variable « Si vente directe » (`isDirectStay`): the seeded confirmation shows « Montant du séjour » to direct stays only. Stored templates are not overwritten: edit the confirmation and the J-7 in Réglages → E-mails.
+- **Pre-orders in the stay app.** An order placed in the app more than 7 days before arrival (to collect on arrival) no longer holds any stock and is not refused for lack of stock (« Plus que N » and « Épuisé » only appear from J-7; an article switched « En rupture » still refuses). At J-7 it holds its units like any arrival order; if they exceed what is left, the order stands and « Commandes clients » receives « Précommande sans stock : … » once. The immediate confirmation on an online payment stays for direct stays (platform stays get theirs from the 08:00 pass), and a stay entered after its arrival gets no confirmation.
+- Tests: the stay app's night-register test (« Passer en jour ») waits for the loaded home's toggle, no longer for the night class the root already carries while the session loads.
+
+### Fixed
+- Session fiche (nordic bath…): the « Séance » strip fills the start and end half-hour tiles whole; a 17:00–18:00 session no longer looks like 17:00–17:30.
+
+### Migration
+- New nullable column `payment_tenders.plannedBankDate`, added at startup. Existing payments are not changed.
+- Adds `properties.earliestCheckIn` and `properties.latestCheckOut` (default `13:00`), `reservations.lateDepartureDueTime`, and `guest_arrival_times.checkOutTime` / `endDate` (guest-app plugin, migration `guest_arrival_times_departure_v1`); inserts the stay-hours line into the stored confirmation template once (`confirmation_stay_hours_line_v1`). Idempotent; no data is lost.
+- Guest app: new column `guest_orders.preorderCheckedAt` (plugin migration, idempotent); existing orders are marked as already converted, so nothing is held or announced twice.
+
 ## [4.35.0] - 2026-12-23
 
 ### Summary

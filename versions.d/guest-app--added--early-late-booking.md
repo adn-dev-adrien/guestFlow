@@ -1,2 +1,0 @@
-- Appli séjour : une seule carte « Vos horaires » pour choisir l’heure d’arrivée et l’heure de départ, avec un seul devis et un seul paiement.
-- L’heure d’arrivée se change jusqu’au SAS d’arrivée ; baisser ou annuler une heure payée est remboursé jusqu’à J-2.
