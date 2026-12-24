@@ -610,7 +610,9 @@ export default function FinanceSection() {
       const fields = MARK_FIELDS[row.key];
       if (!fields) return;
       try {
-        await reservationsApi.markPayment(editingReservationId, { [fields.flag]: false, ...(fields.cash ? { [fields.cash]: false } : {}) });
+        // specs/payments/mixed-method-payments.md rule 51 — a payment over several rows is taken back whole.
+        if (action.wholePayment) await reservationsApi.settleArrivalPayment(editingReservationId, 'undo');
+        else await reservationsApi.markPayment(editingReservationId, { [fields.flag]: false, ...(fields.cash ? { [fields.cash]: false } : {}) });
         if (row.paidDate) setUndoneDates((prev) => ({ ...prev, [row.key]: row.paidDate }));
         await reloadReservationFinance();
       } catch (err) {

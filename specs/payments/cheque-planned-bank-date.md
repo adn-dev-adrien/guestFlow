@@ -164,7 +164,8 @@ pending from that day on.
 
 ### 3.8 A cheque handed back
 
-31. A cheque handed back to the guest before it was cashed is **undone on the fiche** (« Annuler » on its payment, « Modifier » when it is one
+31. A cheque handed back to the guest before it was cashed is **undone on the fiche** (« Annuler » on its payment, whole when it
+    paid several rows: [mixed-method-payments.md](mixed-method-payments.md) rule 51; « Modifier » when it is one
     of several methods), then the stay is cancelled. The dialog « Annuler le séjour » says so when the stay has a cheque not cashed yet:
     « Chèque pas encore encaissé : 180,00 €. S’il est rendu au client, annulez d’abord ce paiement sur la fiche. » It blocks nothing: a
     cheque kept is cashed as planned. Once the stay is cancelled its payments are closed, as for any method.
@@ -341,7 +342,7 @@ Server, one file per subject (`cheque-planned-bank-date.<subject>.unit.test.js`)
   in progress, « Modifier » on an installment, one line never « plusieurs moyens ».
 - `export-guards` (11): the refusals and exported days of rule 23, months read whatever the received day, stays and sales.
 - `sequence` (1): 160 seeded sequences of corrections and downloads; no payment in two files, none lost.
-- `cancel-notice` (2): rule 31. `transfer-auto-confirm` (1): rule 12.
+- `cancel-notice` (2), `whole-undo` (1): rule 31. `transfer-auto-confirm` (1): rule 12.
 - `reconciliation` (3), `receipts` (1): own receipt, window, states, undo, the breakdown of a sale's cheque.
 - `finance` (7): rules 24, 25, tiles against rows, refund and reduced stay. `standalone` (6), `visit` (3), `activity` (1),
   `booking-field` (1): rules 26-30. `mid-stay-note` (1).

@@ -1,0 +1,38 @@
+// specs/payments/cheque-planned-bank-date.md rule 31, mixed-method-payments.md rule 51 — one cheque over the stay and its complement is
+// undone from any of its rows, whole: the action says so and the gesture it names leaves nothing paid nor pending.
+process.env.DB_PATH = ':memory:';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { requirePlugins } = require('../plugins/sdk/testing');
+
+if (!requirePlugins(['accounting-export', 'sas'])) return;
+const { db, TODAY, planned, settlements, arrive, arrivingToday, row } = require('./chequeSasExportFixture');
+const { connect } = require('./chequePlannedBankDateFixture');
+const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
+const pendingCheques = require('../domains/finance/models/pendingChequesModel');
+const { settleArrivalPayment } = require('../domains/reservations/controllers/reservationsArrivalPaymentController');
+
+const undoActions = (id) => buildLedger({ row: db.prepare('SELECT * FROM reservations WHERE id = ?').get(id), settlements: settlements.listFor(id), today: TODAY }).rows
+  .filter((r) => r.action && r.action.kind === 'undo' && ['balance', 'complement'].includes(r.key)).map((r) => r.action);
+
+test('one cheque over two rows: both « Annuler » take the whole payment back; one cheque per row: each its own', () => {
+  connect(true);
+  const id = arrivingToday();
+  assert.equal(arrive(id, { arrivalPaymentCheque: { plannedBankDate: planned } }).statusCode, 200);
+  const actions = undoActions(id);
+  assert.deepEqual(actions.map((a) => a.wholePayment), [true, true]);
+  assert.match(actions[0].confirm, /en tout \?/);
+  let status = 200;
+  settleArrivalPayment({ params: { id: String(id) }, body: { mode: 'undo' }, user: { role: 'admin' } }, {
+    status(code) { status = code; return this; }, json() { return this; },
+  });
+  assert.equal(status, 200);
+  assert.deepEqual([row(id).balancePaid, row(id).complementPaid], [0, 0]);
+  assert.deepEqual(settlements.listFor(id), []);
+  assert.deepEqual(pendingCheques.pending(db).filter((c) => c.reservationId === id), []);
+
+  const apart = arrivingToday();
+  arrive(apart, { arrivalPaymentSplit: true, stayPaymentCheque: { plannedBankDate: planned }, arrivalPaymentCheque: { plannedBankDate: planned } });
+  assert.deepEqual(undoActions(apart).map((a) => a.wholePayment), [undefined, undefined]);
+});
