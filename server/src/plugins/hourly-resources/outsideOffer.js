@@ -142,7 +142,7 @@ function createOutsideOffer({
           const block = { date: day.date, start: slot.start, end: slot.end };
           // Rule 11 — the slot the buyer holds already goes through.
           const verdict = validateBlock({
-            resource, block, occupancy: taken, ...bounds, absences: isOwnHold(resource, block, excludeHoldRef) ? [] : absences,
+            resource, block, occupancy: taken, ...bounds, absences: startsOwnHold(resource, block, excludeHoldRef) ? [] : absences,
           });
           if (verdict.ok) return [slot];
           return includeTaken && READS_AS_TAKEN.has(verdict.reason) ? [{ ...slot, taken: true }] : [];
@@ -262,6 +262,12 @@ function createOutsideOffer({
   function isOwnHold(resource, { date, start, end }, holdRef) {
     const own = holdRef ? holds.find(holdRef) : null;
     return Boolean(own) && Number(own.resourceId) === Number(resource.id) && own.date === date && own.startTime === start && own.endTime === end;
+  }
+
+  // The slot listed starts the buyer's own live hold, whose end may also hold an offered hour: an absence entered since does not take it (hourly-absences rule 11).
+  function startsOwnHold(resource, { date, start, end }, holdRef) {
+    const own = holdRef ? holds.find(holdRef) : null;
+    return Boolean(own) && Number(own.resourceId) === Number(resource.id) && own.date === date && own.startTime === start && end <= own.endTime;
   }
 
   // Rule 7 — a start off the grid is priced and held only when it is chained to a use (or is the buyer's own hold).

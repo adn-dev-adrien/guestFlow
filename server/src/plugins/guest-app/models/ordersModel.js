@@ -270,15 +270,15 @@ function createOrdersModel(db) {
       `).all(...params).map(toOrder);
     },
 
-    /** specs/pricing/hourly-absences.md rule 16 — the standing orders still to deliver at a time, with the name of who ordered. */
+    /** specs/pricing/hourly-absences.md rule 16 — the standing orders still to deliver at a time (a breakfast keeps its own on its line), with the name of who ordered. */
     scheduledToDeliver() {
       return db.prepare(`
-        SELECT o.id, o.deliverAt, o.resourceBookingId, c.firstName, c.lastName FROM guest_orders o
+        SELECT o.id, o.deliverAt, o.linesJson, o.resourceBookingId, c.firstName, c.lastName FROM guest_orders o
           LEFT JOIN read_reservations r ON r.id = o.reservationId
           LEFT JOIN read_clients c ON c.id = r.clientId
-         WHERE o.deliverAt IS NOT NULL AND o.status IN (${TO_PREPARE.map(() => '?').join(', ')}) AND (r.kind = 'reservation' OR o.resourceBookingId IS NOT NULL) AND ${NOT_ARRIVAL('o.linesJson')}
+         WHERE (o.deliverAt IS NOT NULL OR o.linesJson LIKE '%"breakfast"%') AND o.status IN (${TO_PREPARE.map(() => '?').join(', ')}) AND (r.kind = 'reservation' OR o.resourceBookingId IS NOT NULL) AND ${NOT_ARRIVAL('o.linesJson')}
          ORDER BY o.deliverAt, o.id
-      `).all(...TO_PREPARE);
+      `).all(...TO_PREPARE).map(({ linesJson, ...order }) => ({ ...order, breakfasts: parseLines(linesJson).filter((l) => l.kind === 'breakfast') }));
     },
 
     /** Rule 43 — the orders that stand, delivered between two instants (the planning's days). */

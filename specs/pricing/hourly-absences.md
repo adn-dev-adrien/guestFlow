@@ -72,6 +72,8 @@ can be delivered. Everything goes back to normal by itself.
     `SHOP_CLOSED`). Bath sessions follow rules 5-9 only, and orders already placed stay visible and honoured (rule 14).
 13. Before, during and after the absence, no delivery time is offered inside it, nor one whose preparation would run
     into it, even when no service hours are stored. The server refuses such a time in an order.
+    A breakfast keeps its own hour: a morning whose hour falls in the absence is neither offered nor accepted, whether
+    or not the breakfast is marked as prepared by the team.
 14. An order already placed is honoured. A card order paid too late for its delivery time moves to the next one, as in
     `guest-app` rule 35.
 
@@ -83,7 +85,7 @@ can be delivered. Everything goes back to normal by itself.
 ### Before saving
 
 16. The dialog lists the sessions already booked that rules 5-6 would refuse, and the orders to deliver during the
-    absence. It warns and never blocks the save.
+    absence, the mornings of ordered breakfasts included. It warns and never blocks the save.
 
 **Edge cases** (heat-up 5 h, absence 18:00-23:00):
 - 14:00-16:00, cold → offered: lit at 09:00, over before the absence.
@@ -206,6 +208,8 @@ Mock-up: `docs/specs/2026-12-24-hourly-absences.html`.
 - [x] `server/src/plugins/guest-app/tests/absence-guest-moves.unit.test.js` (1): rules 7, 9 on a move in « Mon séjour ».
 - [x] `server/src/plugins/guest-app/tests/absence-shop.unit.test.js` (11): rules 12-14 and every shop edge case, French and English, and rule 16 (orders).
 - [x] `server/src/tests/absence-leaves-nights-open.unit.test.js` (1): rule 2, on the iCal export and a lodging's closures.
+
+- [x] `server/src/plugins/guest-app/tests/absence-breakfast-and-lookahead.unit.test.js`: rules 12ter, 13, 14 and 16 — breakfasts, a reopening after a long closure, « Dès que possible ».
 
 ### Client test
 - [x] `client/src/pages/__tests__/EstablishmentClosuresPage.hourly-absence.test.jsx` (7): both dialog modes, warnings, save, delete.

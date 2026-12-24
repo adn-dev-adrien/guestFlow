@@ -19,7 +19,7 @@ const { shopStockView } = require('../stock');
 const { deliveryQuestion, sessionLabel } = require('../orderLabels');
 const bathPlan = require('../bathPlan');
 const {
-  deliveryPicker, deliveryTimes, ignitionInHours, serviceState,
+  breakfastServed, deliveryPicker, deliveryTimes, ignitionInHours, serviceState,
 } = require('../serviceHours');
 
 const publicHttp = sdk.coreModule('publicHttp');
@@ -138,14 +138,18 @@ function freeLeftLabel(sold, L, lang) {
  * Rule 27bis — what the app needs to order a breakfast: its state, the mornings still possible and the
  * ones the stay already has, with their hour.
  */
-function breakfastFields(sold, { lang, stay, extras, today, time }) {
+function breakfastFields(sold, {
+  lang, stay, extras, today, time, schedule,
+}) {
   const serviceTime = sold.row.breakfastTime || DEFAULT_BREAKFAST_TIME;
   // Composed-stay-guest-lifecycle rule 3 — a composed stay can hold the breakfast on several lines (one per property, or stay-wide): the mornings are read from all of them.
   const lines = extras.optionLines.filter((l) => Number(l.optionId) === Number(sold.row.id));
+  const served = breakfastServed(schedule);
   return {
     state: sold.included ? 'included' : 'sold',
     defaultTime: serviceTime,
     mornings: remainingMornings({ startDate: stay.startDate, endDate: stay.endDate, today, time, serviceTime })
+      .filter((date) => served(date, serviceTime))
       .map((date) => ({ date, label: morningLabel(date, lang) })),
     occurrences: lines.flatMap((line) => line.cardOccurrences)
       .filter((o) => o && o.date)
@@ -520,10 +524,10 @@ function buildShopController({
     if (!staff.length) return publicHttp.ok(res, { needed: false, asap: null, days: [], ...asked });
     const at = now();
     const schedule = scheduleOf(lodging, at);
-    // specs/pricing/hourly-absences.md rule 12ter — nothing to deliver from a closed shop.
-    if (serviceState({ now: at, stay, schedule, lang }).closed) return publicHttp.ok(res, { needed: false, asap: null, days: [], ...asked });
-    const leadMinutes = Math.max(...staff.map((s) => Number(s.item.leadMinutes) || 0));
     const service = serviceState({ now: at, stay, schedule, lang });
+    // specs/pricing/hourly-absences.md rule 12ter — nothing to deliver from a closed shop.
+    if (service.closed) return publicHttp.ok(res, { needed: false, asap: null, days: [], ...asked });
+    const leadMinutes = Math.max(...staff.map((s) => Number(s.item.leadMinutes) || 0));
     return publicHttp.ok(res, {
       needed: true,
       ...asked,

@@ -95,7 +95,7 @@ CREATE TABLE IF NOT EXISTS establishment_closures (
     FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE
   );
 
--- specs/pricing/hourly-absences.md — the operator is away: no bath session and no shop sale, no night closed. Wall clock of Europe/Paris, `YYYY-MM-DDTHH:MM`.
+-- specs/pricing/hourly-absences.md — the operator is away: no bath session, no delivery, no night closed. Wall clock of Europe/Paris, `YYYY-MM-DDTHH:MM`.
 CREATE TABLE IF NOT EXISTS operator_absences (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     label TEXT NOT NULL DEFAULT 'Absence',

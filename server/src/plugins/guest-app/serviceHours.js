@@ -143,15 +143,16 @@ function ignitionInHours(schedule) {
   };
 }
 
-/** Rule 42 — the first moment the service is open from `from` on (itself when open), outside any absence, or null within the lookahead. */
-function nextOpening(from, schedule) {
-  const open = firstOpening(from, schedule);
+/** Rule 42 — the first moment the service is open from `from` on (itself when open), outside any absence, or null within the lookahead (up to `until`, a date, when that is further). */
+function nextOpening(from, schedule, until = null) {
+  const open = firstOpening(from, schedule, until);
   const back = open && absenceEnd(open, schedule);
-  return back ? nextOpening(back, schedule) : open;
+  return back ? nextOpening(back, schedule, until) : open;
 }
 
-function firstOpening(from, schedule) {
-  for (let day = 0; day <= LOOKAHEAD_DAYS; day += 1) {
+function firstOpening(from, schedule, until) {
+  const lookahead = until ? Math.max(LOOKAHEAD_DAYS, dayIndex(until) - dayIndex(from.date)) : LOOKAHEAD_DAYS;
+  for (let day = 0; day <= lookahead; day += 1) {
     const date = addDays(from.date, day);
     const ranges = rangesOn(date, schedule);
     const open = ranges.find((r) => (day > 0 ? true : r.to > from.minutes));
@@ -172,6 +173,12 @@ const momentAt = (ms) => ({ ...wallClock(new Date(ms)), at: ms });
 function outsideAbsences(schedule, lead) {
   const spans = (schedule.absences || []).map((a) => ({ from: instantMs(momentOfText(a.startAt)), to: instantMs(momentOfText(a.endAt)) }));
   return (at) => spans.every((a) => at <= a.from || at - lead * MINUTE_MS >= a.to);
+}
+
+/** Rule 13 — `(date, time) → boolean`: whether a breakfast can be brought at that hour, prepared by the team or not: outside every absence. */
+function breakfastServed(schedule, lead = 0) {
+  const free = outsideAbsences(schedule, Math.max(0, Number(lead) || 0));
+  return (date, time) => free(instantMs({ date, minutes: toMinutes(time) }));
 }
 
 /**
@@ -248,19 +255,21 @@ function deliveryPicker({ now, stay, leadMinutes, schedule, lang }) {
       times: ofDay,
     });
   }
-  const asap = times.length && !beforeCheckIn(now, stay) && isOpenAt(at, schedule) && !absenceEnd(at, schedule) ? { at: instantOf(times[0]), label: L.asap(L.time(times[0].minutes)) } : null;
+  // An absence between now and the first time: its label would name an hour of another moment as « as soon as possible ».
+  const absentBefore = times.length > 0 && (schedule.absences || []).some((a) => instantMs(momentOfText(a.startAt)) < times[0].at && instantMs(momentOfText(a.endAt)) > now.getTime());
+  const asap = times.length && !beforeCheckIn(now, stay) && isOpenAt(at, schedule) && !absentBefore ? { at: instantOf(times[0]), label: L.asap(L.time(times[0].minutes)) } : null;
   return { asap, days };
 }
 
 /**
  * specs/pricing/hourly-absences.md rule 12 — the reopening: the first moment at or after the end of the absence holding
  * `at` when the service is open (its hours, exceptions, closures, a further absence); the end itself when no hours are
- * stored. `undefined` outside any absence, null when none is found within the lookahead.
+ * stored. Looked for up to the check-out day `until`, however far. `undefined` outside any absence, null when none is found.
  */
-function reopeningAfter(at, schedule) {
+function reopeningAfter(at, schedule, until) {
   const end = absenceEnd(at, schedule);
   if (!end) return undefined;
-  return schedule.unconstrained ? end : nextOpening(end, schedule);
+  return schedule.unconstrained ? end : nextOpening(end, schedule, until);
 }
 
 /**
@@ -270,9 +279,9 @@ function reopeningAfter(at, schedule) {
  */
 function absenceNotice({ now, stay, schedule, lang }) {
   const L = LABELS[lang] || LABELS.fr;
-  const reopening = reopeningAfter(wallClock(now), schedule);
-  if (reopening === undefined) return null;
   const { checkIn, checkOut } = stayBounds(stay);
+  const reopening = reopeningAfter(wallClock(now), schedule, checkOut.date);
+  if (reopening === undefined) return null;
   if (beforeCheckIn(now, stay) && reopening && absolute(reopening) <= absolute(checkIn)) return null;
   if (!reopening || absolute(reopening) >= absolute(checkOut)) return { openNow: false, away: true, closed: true, bannerLabel: L.shopClosed };
   return {
@@ -327,5 +336,5 @@ function deliveryAfterPayment({ deliverAt, leadMinutes, at, stay, schedule }) {
 module.exports = {
   openingOn,
   deliveryAfterPayment, deliveryPicker, deliveryTimes, ignitionInHours, nextOpening, outsideStay, rangesOn, serviceState, wallClock,
-  absenceNotice,
+  absenceNotice, breakfastServed,
 };

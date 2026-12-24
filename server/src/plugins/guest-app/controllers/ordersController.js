@@ -22,7 +22,7 @@
 const sdk = require('../../sdk');
 const { parisDate } = require('../currentStay');
 const { remainingMornings } = require('../sellable');
-const { deliveryAfterPayment: deliveryMoment, deliveryTimes, ignitionInHours, outsideStay, absenceNotice } = require('../serviceHours');
+const { deliveryAfterPayment: deliveryMoment, deliveryTimes, ignitionInHours, outsideStay, absenceNotice, breakfastServed } = require('../serviceHours');
 const { languageOf } = require('../language');
 const { fail: failGuest, refusal } = require('../refusals');
 const { isStaffItem, shopState } = require('./shopController');
@@ -197,7 +197,8 @@ function buildOrdersController({
         const times = Number(item.item.needsStaff) === 1
           ? new Set(deliveryInstants({ stay, lodging, leadMinutes: item.item.leadMinutes, at }))
           : null;
-        const fits = (date) => possible.has(date) && (!times || times.has(wallClockToDate(date, asked.time).getTime()));
+        const served = breakfastServed(shop.scheduleOf(lodging, at));
+        const fits = (date) => possible.has(date) && served(date, asked.time) && (!times || times.has(wallClockToDate(date, asked.time).getTime()));
         const mornings = asked.mornings.slice().sort();
         const off = mornings.filter((d) => !fits(d));
         return {

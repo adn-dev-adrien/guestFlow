@@ -169,7 +169,7 @@ test('rule 13 — a delivery time inside the absence is refused by the server', 
   });
 });
 
-test('rule 14 — a card order paid after its delivery time could be kept moves past the absence', async () => {
+test('rule 14 — a card order opened before the absence is honoured when paid', async () => {
   await withShop('09:00', async ({ call, card, stayId }) => {
     const placed = await call('POST', '/public/v1/guest/orders', { lines, deliverAt: offeredAt(D, '11:00'), payment: 'card' });
     assert.equal(placed.status, 200, JSON.stringify(placed.body));
