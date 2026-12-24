@@ -56,7 +56,7 @@ async function wifiView(wifi) {
 function buildSessionController({
   lodgings, sessions, stays, stayLinks, orders, guestSession, soliomapUrl, soliomapFeed, now, readGateUrl = gate.keyUrlOf, readGateStart = gate.keyStartOf,
   demoLinks = () => ({ findLiveByToken: () => null }),
-  appName = () => null, soliomapEmbed = () => false, bathCards = () => [], arrivalCard = () => null, arrivalSignalOf = () => null, estateCard = () => null, babyBedOf = () => null, homeReady = () => false, destinationSet = () => false, publishedPlaces = () => 0,
+  appName = () => null, soliomapEmbed = () => false, bathCards = () => [], arrivalCard = () => null, arrivalSignalOf = () => null, estateCard = () => null, babyBedOf = () => null, bedsCardOf = () => null, homeReady = () => false, destinationSet = () => false, publishedPlaces = () => 0,
   pending = () => null, shareUrl = () => null, visitKeys = () => [], visitMe = () => null, demoBlock = () => ({}), bathSpaces = () => ({ findEnabled: () => null }),
 }) {
   function factsOf(lodging) {
@@ -298,6 +298,7 @@ function buildSessionController({
     const notices = !req.guest.demo && stay.kind === 'reservation' ? noticesOf(pending(stay.id), lang) : [];
     const toEstate = estateCard(req.guest, at, lang);
     const babyBed = babyBedOf(req.guest, lang);
+    const bedsCard = bedsCardOf(req.guest, lang);
     const suggestion = await suggestionFor({ mode, stay, shown, at, lang });
     return publicHttp.ok(res, {
       ...base,
@@ -320,6 +321,7 @@ function buildSessionController({
       ...(signal ? { arrivalSignal: signal } : {}),
       ...(toEstate ? { comeToEstate: toEstate } : {}),
       ...(babyBed ? { babyBedOffer: babyBed } : {}),
+      ...(bedsCard ? { bedsCard } : {}),
     });
   }
 

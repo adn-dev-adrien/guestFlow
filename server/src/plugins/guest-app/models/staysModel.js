@@ -29,6 +29,20 @@ function createStaysModel(db) {
         .get(Number(id)) || null);
     },
 
+    /**
+     * specs/guest-app/guest-app-party-and-beds.md rules 13, 24 — what the bed assignment stands on: the stay's cots and bed counters, and whether it carries a bed linen option
+     * (an option of the catalogue flagged `countsAsBedLinen`, the cot's own option apart).
+     */
+    bedFacts(id) {
+      const row = db.prepare(`SELECT r.singleBeds, r.doubleBeds, r.babyBeds, EXISTS (
+          SELECT 1 FROM read_reservation_options ro JOIN read_options o ON o.id = ro.optionId
+          WHERE ro.reservationId = r.id AND o.countsAsBedLinen = 1 AND COALESCE(o.autoOptionType, '') <> 'baby_bed') AS hasLinen
+        FROM read_reservations r WHERE r.id = ?`).get(Number(id));
+      return row ? {
+        singleBeds: Number(row.singleBeds || 0), doubleBeds: Number(row.doubleBeds || 0), babyBeds: Number(row.babyBeds || 0), hasLinen: Number(row.hasLinen) === 1,
+      } : null;
+    },
+
     /** Rule 87 — the reception amends only the arrival SAS of the day that was never committed. */
     arrivalRow(id) {
       return db.prepare('SELECT arrivalSasDoneAt FROM read_reservations WHERE id = ?').get(Number(id)) || null;

@@ -52,7 +52,7 @@ function createStudioEngine(deps) {
       read: (id) => {
         const lodging = models.lodgings().get(Number(id));
         return lodging ? {
-          enabled: lodging.enabled, heroMediaId: lodging.heroMediaId, modules: lodging.modules, wifi: lodging.wifi, contacts: lodging.contacts,
+          enabled: lodging.enabled, heroMediaId: lodging.heroMediaId, modules: lodging.modules, wifi: lodging.wifi, contacts: lodging.contacts, bedPlan: models.lodgings().bedPlanOf(id),
         } : {};
       },
       write: (id, patch) => {

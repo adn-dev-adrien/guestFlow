@@ -16,6 +16,7 @@ const comeToEstate = require('./comeToEstate');
 const establishmentFacts = require('./establishmentFacts');
 const createArrivalTimesModel = require('./models/arrivalTimesModel');
 const createArrivalSignalsModel = require('./models/arrivalSignalsModel');
+const createBedAssignmentsModel = require('./models/bedAssignmentsModel');
 const createItemsModel = require('./models/itemsModel');
 const createStayLinesModel = require('./models/stayLinesModel');
 const createStayLinksModel = require('./models/stayLinksModel');
@@ -50,6 +51,8 @@ const { buildOrdersController, ORDER_SOURCE, ORDER_REFUND_LABELS } = require('./
 const { buildArrivalTimeController, PUSH_CHANNEL } = require('./controllers/arrivalTimeController');
 const { buildArrivalSignalController } = require('./controllers/arrivalSignalController');
 const { buildBabyBedController } = require('./controllers/babyBedController');
+const { buildBedPlanController } = require('./controllers/bedPlanController');
+const bedPlanWords = require('./bedPlanWords');
 const arrivalSignalWords = require('./arrivalSignal');
 const { buildOrdersAdminController } = require('./controllers/ordersAdminController');
 const { buildArrivalOrdersController } = require('./controllers/arrivalOrdersController');
@@ -150,6 +153,7 @@ function buildGuestApi({
   const orders = once(() => createOrdersModel(db()));
   const arrivals = once(() => createArrivalTimesModel(db()));
   const arrivalSignals = once(() => createArrivalSignalsModel(db()));
+  const bedAssignments = once(() => createBedAssignmentsModel(db()));
   const items = once(() => createItemsModel(db()));
   const stayLines = once(() => createStayLinesModel(db()));
   const stayLinks = once(() => createStayLinksModel(db()));
@@ -291,6 +295,10 @@ function buildGuestApi({
 
   // specs/guest-app/guest-app-baby-bed-offer.md — « Un lit bébé peut être installé » on `/me`, and the guest's booking of it.
   const babyBed = buildBabyBedController();
+  // specs/guest-app/guest-app-party-and-beds.md — « Couchages »: the home card, the page and the fiche's block.
+  const bedPlanApi = buildBedPlanController({
+    stays, lodgings, assignments: bedAssignments, push, now,
+  });
   const home = buildHomeController({
     homeBlocks, lodgings, homeData, now, demoCommands,
   });
@@ -302,6 +310,7 @@ function buildGuestApi({
     arrivalSignalOf: arrivalSignal.viewOf,
     estateCard: (guest, at, lang) => estateCardOf(guest, at, lang),
     babyBedOf: babyBed.offerOf,
+    bedsCardOf: bedPlanApi.cardOf,
     homeReady: home.ready,
     destinationSet: () => Boolean(destinationNow()),
     visitKeys: (req) => bath.shownKeysOf(req),
@@ -393,7 +402,7 @@ function buildGuestApi({
   return {
     publicRouter: buildPublicRouter({
       controller, shop, orders: orderBook, arrivalTime, booklet: buildBookletController({ resolver, guestSession, lodgings }), guestSession, limiters, appName,
-      home, places, note, bath, arrivalSignal, babyBed, stayCode,
+      home, places, note, bath, arrivalSignal, babyBed, bedPlan: bedPlanApi, stayCode,
     }),
     adminRouter: buildAdminRouter({
       lodgings: lodgingsController,
@@ -404,7 +413,7 @@ function buildGuestApi({
       bathAdmin,
       stayLinks: links,
       orders: { ...buildOrdersAdminController({ orders, stays, lodgings, now, settleGoneSessions: cancelOrdersOfGoneSessions, bookingOf: (bookingId) => { const offer = bookingAccess(); return offer ? offer.sessionOf(bookingId) : null; } }), amend: arrivalOrders.amend, cancel: arrivalOrders.cancel },
-      home, places, arrivalTime, arrivalSignal,
+      home, places, arrivalTime, arrivalSignal, bedPlan: bedPlanApi,
       subjects: buildStudioSubjectsController({ engine: studioEngine }),
     }),
     // specs/guest-app/guest-app-home-automation.md rule 4 — what the house is asked to send.
@@ -458,6 +467,8 @@ function register(ctx) {
   ctx.pushChannel({ key: PUSH_CHANNEL, label: 'Heures d’arrivée, de départ et séances' });
   // specs/guest-app/guest-app-arrival-signal.md rule 11 — « Signaler mon arrivée » rings the staff on its own switch, on by default.
   ctx.pushChannel({ key: arrivalSignalWords.PUSH_CHANNEL, label: 'Client arrivé' });
+  // specs/guest-app/guest-app-party-and-beds.md rule 26 — the guest's message on the bed plan (and, later, the travellers added) on its own switch.
+  ctx.pushChannel({ key: bedPlanWords.PUSH_CHANNEL, label: 'Voyageurs et couchages' });
 
   // Rule 58 — a stored guest host equal to GuestFlow's own address is ignored: no link, no QR, no app on it.
   const guestHost = () => settings.effectiveGuestHost(ctx.settings.get('guestHost'), corePublicUrl());

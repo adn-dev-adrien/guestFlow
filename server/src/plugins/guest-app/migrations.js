@@ -289,8 +289,21 @@ const TABLES = Object.freeze([
   'guest_sessions', 'guest_stay_links', 'guest_booklet_pages', 'guest_booklet_placements', 'guest_booklet_blocks',
   'guest_booklet_versions', 'guest_media', 'guest_orders', 'guest_home_blocks', 'guest_app_places', 'guest_demo_links',
   'guest_arrival_times', 'guest_bath_shifts', 'guest_arrival_saves', 'guest_session_links', 'guest_app_bath_spaces', 'guest_app_subject_values',
-  'guest_arrival_signals',
+  'guest_arrival_signals', 'guest_bed_assignments',
 ]);
+
+// specs/guest-app/guest-app-party-and-beds.md §5 — the beds a guest placed on the plan of the lodging, one row per stay, no foreign key (a deactivated plugin keeps its rows, rule 22).
+const BED_ASSIGNMENTS_SQL = `
+  CREATE TABLE IF NOT EXISTS guest_bed_assignments (
+    reservationId INTEGER PRIMARY KEY,
+    bedsJson      TEXT NOT NULL,
+    cotsJson      TEXT NOT NULL,
+    message       TEXT NOT NULL DEFAULT '',
+    planHash      TEXT NOT NULL,
+    validatedAt   TEXT NOT NULL,
+    updatedAt     TEXT NOT NULL
+  );
+`;
 
 // specs/plugins/plugin-removal-resilience.md rule 22 — after an erase and a reinstall the id counter restarts above the orders the stays' lines still cite,
 // and above the orders a card payment link still names (an unpaid order is cited by its link only, rule 108; loop t2 D2-2).
@@ -322,6 +335,11 @@ const MIGRATIONS = Object.freeze([
       db.exec('ALTER TABLE guest_orders ADD COLUMN preorderCheckedAt TEXT');
       db.exec('UPDATE guest_orders SET preorderCheckedAt = createdAt');
     },
+  },
+  {
+    // specs/guest-app/guest-app-party-and-beds.md §5 — the beds a guest placed on the plan of the lodging.
+    name: 'guest_bed_assignments_v1',
+    up: (db) => db.exec(BED_ASSIGNMENTS_SQL),
   },
   {
     // specs/guest-app/guest-app-early-late-booking.md rule 22 — the answer records the departure beside the arrival.

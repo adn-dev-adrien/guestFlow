@@ -82,6 +82,9 @@ function createLodgingsModel(db) {
 
   const valuesOf = (propertyId) => subjectValues.read(TYPE, propertyId);
 
+  /** specs/guest-app/guest-app-party-and-beds.md rule 11 — the lodging's bed plan (`{ floors }`), or null while none is declared. */
+  const bedPlanOf = (propertyId) => valuesOf(propertyId).bedPlan || null;
+
   function get(propertyId) {
     const property = propertyOf(propertyId);
     return property ? toLodging(property, rowOf(propertyId), valuesOf(propertyId), guestContactsOf(db)) : null;
@@ -128,6 +131,7 @@ function createLodgingsModel(db) {
         enabled,
         heroMediaId: has('heroMediaId') ? patch.heroMediaId : (stored.heroMediaId ?? null),
         modules: has('modules') ? patch.modules : (stored.modules ?? null),
+        ...(has('bedPlan') ? { bedPlan: patch.bedPlan } : {}),
         wifi: patch.wifi ? {
           available: wifi.available !== undefined ? Boolean(wifi.available) : Boolean(was.available),
           network: wifi.network !== undefined ? wifi.network : (was.network ?? ''),
@@ -197,7 +201,7 @@ function createLodgingsModel(db) {
   }
 
   return {
-    checkTimes, codeOf, findEnabled, findEnabledByCode, get, listAll, listEnabled, mediaPath, regenerateCode, save, soldCounts,
+    bedPlanOf, checkTimes, codeOf, findEnabled, findEnabledByCode, get, listAll, listEnabled, mediaPath, regenerateCode, save, soldCounts,
   };
 }
 

@@ -115,6 +115,15 @@ const TEXTS = Object.freeze({
     noLodging: 'Aucun logement n’est ouvert dans l’application.',
     notADemo: 'Cette session n’est pas une démonstration.',
     invalidDemoChoice: 'Choisissez un logement et un moment du séjour.',
+    // specs/guest-app/guest-app-party-and-beds.md rules 13, 18, 24, 27, 29 — « Couchages ».
+    bedsNotOffered: 'La répartition des couchages n’est pas proposée pour ce séjour.',
+    bedsFrozen: 'La répartition est close : les lits sont en préparation.',
+    bedsPlanChanged: 'Le plan des couchages a changé : reprenez la répartition.',
+    bedsPlaces: 'Un lit ne peut pas recevoir autant de personnes.',
+    bedsTotal: 'Placez exactement tous les voyageurs du séjour.',
+    bedsAppoint: 'Les lits d’appoint ne servent que si les autres lits ne suffisent pas.',
+    bedsCots: 'Les lits bébé placés ne correspondent pas à ceux du séjour ou à ceux de la chambre.',
+    bedsMessageLength: ({ max }) => `Le message fait ${max} caractères au plus.`,
   }),
   en: Object.freeze({
     unknownCode: 'This code is not recognised.',
@@ -216,6 +225,14 @@ const TEXTS = Object.freeze({
     noLodging: 'No lodging is open in the app.',
     notADemo: 'This session is not a demonstration.',
     invalidDemoChoice: 'Choose a lodging and a moment of the stay.',
+    bedsNotOffered: 'Bed planning is not offered for this stay.',
+    bedsFrozen: 'The bed plan is closed: the beds are being prepared.',
+    bedsPlanChanged: 'The bed plan has changed: please place your travellers again.',
+    bedsPlaces: 'A bed cannot take that many people.',
+    bedsTotal: 'Place exactly all the travellers of the stay.',
+    bedsAppoint: 'Extra beds are only used when the other beds are not enough.',
+    bedsCots: 'The cots placed do not match the stay’s or the room’s.',
+    bedsMessageLength: ({ max }) => `The message is ${max} characters at most.`,
   }),
 });
 
