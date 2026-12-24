@@ -8,6 +8,7 @@ const { requirePlugins } = require('../plugins/sdk/testing');
 if (!requirePlugins(['accounting-export', 'sas'])) return;
 const { db, planned, settlements, arrive, arrivingToday, reconcile } = require('./chequeSasExportFixture');
 const { connect } = require('./chequePlannedBankDateFixture');
+const { uncashedChequeNotice } = require('../domains/reservations/utils/chequeWording');
 const cancellation = require('../domains/reservations/controllers/reservationCancellationController');
 
 function noticeOf(id) {
@@ -37,4 +38,10 @@ test('a card payment brings no notice', () => {
   const id = arrivingToday();
   db.prepare('UPDATE reservations SET balancePaid = 1, balancePaidDate = ? WHERE id = ?').run(planned, id);
   assert.equal(noticeOf(id), undefined);
+});
+
+test('an installment has no « Annuler »: its cheque is named without asking to undo it', () => {
+  const notice = uncashedChequeNotice([{ amountCents: 10000, installment: true }]).replace(/\s/g, ' ');
+  assert.equal(notice, 'Chèque pas encore encaissé : 100,00 €.');
+  assert.match(uncashedChequeNotice([{ amountCents: 10000, installment: true }, { amountCents: 3000, installment: false }]), /130,00.*annulez/);
 });

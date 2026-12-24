@@ -221,11 +221,18 @@ function takeBackReconciledRefusal(row, changes) {
 // cheque never is: such a file was made before they existed.
 function rememberTakenBack(row, next) {
   const settlements = settlementsModel.listFor(row.id);
+  // What each payment wrote in the file, shared by the buckets it paid: counted once.
+  const left = new Map(settlements.map((s) => [s.id, otherBooksCents(s.tenders)]));
   for (const bucket of BUCKETS) {
     if (!isPaid(row, bucket) || isPaid(next, bucket) || Number(row[`${bucket}PaidCash`] || 0) === 1) continue;
     const paidBy = settlements.filter((s) => (s.parts || []).some((p) => p.kind === bucket));
     const amountCents = cents(row[AMOUNT_COLUMN[bucket]]);
-    const written = paidBy.length ? Math.min(amountCents, paidBy.reduce((sum, s) => sum + otherBooksCents(s.tenders), 0)) : amountCents;
+    let written = paidBy.length ? 0 : amountCents;
+    for (const s of paidBy) {
+      const taken = Math.min(amountCents - written, left.get(s.id));
+      left.set(s.id, left.get(s.id) - taken);
+      written += taken;
+    }
     if (written > 0) downloads.rememberPaid(db, `${Number(row.id)}|${bucket}`, written, row[`${bucket}PaidDate`]);
   }
 }
@@ -407,15 +414,18 @@ function remainderDue(reservationId, targetKind, targetKey, planned = {}) {
   return settlements.length ? Math.round(figuresNow(reservationId, settlements, planned).shortfallDueCents) : 0;
 }
 
+const unpaidInstallmentIds = (reservationId) => installmentsModel.listFor(reservationId).filter((i) => Number(i.paid) !== 1).map((i) => i.id);
+
 /**
  * specs/payments/cheque-planned-bank-date.md rule 6 — the installments a commit just marked collected by cheque get their cheque line,
- * one settlement each. → `{ recorded, failed }`
+ * one settlement each. `unpaidBefore`: the ids still due before it, the only ones its cheque pays. → `{ recorded, failed }`
  */
-function recordInstallmentCheques(reservationId, plannedBankDate, date) {
+function recordInstallmentCheques(reservationId, plannedBankDate, date, unpaidBefore) {
   const covered = new Set(settlementsModel.listFor(reservationId).filter((s) => s.targetKind === 'installment').map((s) => String(s.targetKey)));
   const out = { recorded: 0, failed: 0 };
   for (const installment of installmentsModel.listFor(reservationId)) {
-    if (Number(installment.paid) !== 1 || installment.paidMethod !== 'cheque' || covered.has(String(installment.id))) continue;
+    if (Number(installment.paid) !== 1 || installment.paidMethod !== 'cheque' || covered.has(String(installment.id))
+      || !unpaidBefore.includes(installment.id)) continue;
     const amountCents = Number(installment.amountCents);
     const prepared = prepare({ tenders: [{ method: 'cheque', amountCents, plannedBankDate }], dueCents: amountCents, date });
     const recorded = prepared.ok && record({
@@ -492,5 +502,5 @@ function modify({ reservationId, settlementId, date: rawDate, tenders, shortfall
 
 module.exports = {
   METHODS, toCents, prepare, prepareSettlement: prepare, flippedParts, record, applyCashFlag, collectRemainder, modify, targetLabel, getRow,
-  takeBackReconciledRefusal, listFor, datedChequeRefusal, remainderDue, recordInstallmentCheques,
+  takeBackReconciledRefusal, listFor, datedChequeRefusal, unpaidInstallmentIds, remainderDue, recordInstallmentCheques,
 };

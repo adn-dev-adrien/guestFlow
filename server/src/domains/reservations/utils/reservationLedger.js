@@ -962,11 +962,13 @@ function decorateSplitRows(rows, { stay = null, settlements, canAct, stayYear, i
       || (first.targetKind === 'midStayNote' && x.key === 'midStayNotes')
       || (first.targetKind === 'installment' && x.key === `installment-${installmentNumber(first.targetKey)}`)));
     // cheque-planned-bank-date rule 31 — a payment by cheque over several rows is taken back whole: « Annuler » on any of them says and does so.
-    if (list.some((s) => s.tenders.some(isDatedCheque)) && first.targetKind === 'arrivalGroup' && kinds.length > 1 && stay && stay.arrivalPaymentGroup) {
+    // The single arrival payment has its own gesture; one cheque over several rows outside it un-ticks them together (`unpay`).
+    const grouped = first.targetKind === 'arrivalGroup' && Boolean(stay && stay.arrivalPaymentGroup);
+    if (list.some((s) => s.tenders.some(isDatedCheque)) && kinds.length > 1 && (grouped || first.targetKind === 'bucket')) {
       const paid = list.reduce((sum, s) => sum + s.tenders.reduce((part, t) => part + Number(t.amountCents), 0), 0);
-      const confirm = `Annuler le paiement unique du ${shortDate(first.paidDate, stayYear)}, ${formatEuros(paid / 100)} en tout ? Toutes les lignes qu'il réglait redeviennent dues.`;
+      const confirm = `Annuler le paiement ${grouped ? 'unique ' : ''}du ${shortDate(first.paidDate, stayYear)}, ${formatEuros(paid / 100)} en tout ? Toutes les lignes qu'il réglait redeviennent dues.`;
       for (const other of rows.filter((x) => kinds.includes(SPLIT_BUCKET_OF_ROW[x.key]) && x.action && x.action.kind === 'undo')) {
-        other.action = { ...other.action, confirm, confirmLabel: 'Annuler le paiement', wholePayment: true };
+        other.action = { ...other.action, confirm, confirmLabel: 'Annuler le paiement', ...(grouped ? { wholePayment: true } : { unpay: Object.fromEntries(kinds.map((k) => [`${k}Paid`, false])) }) };
       }
     }
     if (!row) continue;

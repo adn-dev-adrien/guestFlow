@@ -58,7 +58,7 @@ function preview(req, res) {
   const id = Number(req.params.id);
   const result = previewFor(id);
   if (result.error) return res.status(result.status).json({ error: result.message, code: result.error });
-  const uncashedCents = financePort.pendingChequesOfStay(db, id).reduce((sum, cheque) => sum + cheque.amountCents, 0);
+  const uncashed = financePort.pendingChequesOfStay(db, id);
   return res.json({
     cancellationReason: result.cancellationReason,
     retainedDepositAmount: result.retainedDepositAmount,
@@ -67,7 +67,7 @@ function preview(req, res) {
     keptFromGuest: result.keptFromGuest,
     writtenOffBalance: result.writtenOffBalance,
     // specs/payments/cheque-planned-bank-date.md rule 31
-    ...(uncashedCents > 0 ? { chequeNotice: uncashedChequeNotice(uncashedCents) } : {}),
+    ...(uncashed.length ? { chequeNotice: uncashedChequeNotice(uncashed) } : {}),
   });
 }
 

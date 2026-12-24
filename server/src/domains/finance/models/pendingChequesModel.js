@@ -18,7 +18,7 @@ const standaloneSales = require('../../payments/models/standaloneSalesModel');
 const nameOf = (client) => `${(client && client.firstName) || ''} ${(client && client.lastName) || ''}`.trim();
 
 function stayCheques(db) {
-  return db.prepare(`SELECT s.id AS settlementId, s.reservationId, s.paidDate, t.amountCents, t.plannedBankDate, c.firstName, c.lastName
+  return db.prepare(`SELECT s.id AS settlementId, s.parts, s.reservationId, s.paidDate, t.amountCents, t.plannedBankDate, c.firstName, c.lastName
       FROM read_payment_settlements s
       JOIN read_payment_tenders t ON t.settlementId = s.id
       JOIN read_reservations r ON r.id = s.reservationId
@@ -28,6 +28,7 @@ function stayCheques(db) {
     reservationId: row.reservationId,
     saleId: null,
     paymentId: null,
+    installment: /"kind":"installment"/.test(row.parts),
     amountCents: row.amountCents,
     plannedBankDate: row.plannedBankDate,
     receivedDate: row.paidDate,

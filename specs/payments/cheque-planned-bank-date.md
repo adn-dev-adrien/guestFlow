@@ -170,6 +170,8 @@ pending from that day on.
     of several methods), then the stay is cancelled. The dialog « Annuler le séjour » says so when the stay has a cheque not cashed yet:
     « Chèque pas encore encaissé : 180,00 €. S’il est rendu au client, annulez d’abord ce paiement sur la fiche. » It blocks nothing: a
     cheque kept is cashed as planned. Once the stay is cancelled its payments are closed, as for any method.
+    Two payments have no « Annuler », by cheque or otherwise: a collected installment (the notice then names the amount only) and a payment
+    of a sale or a visit. Their cheque handed back stays in « Chèques à déposer »; « Modifier » records what replaced it.
     A gesture taking the cheque back **after** the cancellation was built then dropped (2026-12-24): the cancellation has already written the
     indemnity and the credit note of the money kept, which it would have had to unwrite.
 
@@ -343,18 +345,18 @@ Server, one file per subject (`cheque-planned-bank-date.<subject>.unit.test.js`)
   in progress, « Modifier » on an installment, one line never « plusieurs moyens ».
 - `export-guards` (11): the refusals and exported days of rule 23, months read whatever the received day, stays and sales.
 - `sequence` (1): 160 seeded sequences of corrections and downloads; no payment in two files, none lost.
-- `cancel-notice` (2), `whole-undo` (1): rule 31. `transfer-auto-confirm` (1): rule 12.
+- `cancel-notice` (3), `whole-undo` (3): rule 31. `transfer-auto-confirm` (1): rule 12.
 - `reconciliation` (3), `receipts` (1): own receipt, window, states, undo, the breakdown of a sale's cheque.
 - `finance` (7): rules 24, 25, tiles against rows, refund and reduced stay. `standalone` (6), `visit` (3), `activity` (1),
   `booking-field` (1): rules 26-30. `mid-stay-note` (1).
-- `sas` (3), `sas-arrival` (4), `sas-reopen` (9), `sas-blocks` (13), `sas-installments` (4), `sas-after-acompte` (5): both SAS, the pending card,
+- `sas` (3), `sas-arrival` (4), `sas-reopen` (9), `sas-blocks` (13), `sas-installments` (4), `sas-after-acompte` (8): both SAS, the pending card,
   reopening, what each block's cheque pays, installment plans.
 - `sas-screen-bodies` (5): the reopened SAS fed the bodies the screen sends (`cheque-reopen-bodies.json`, shared with the client).
 
 Client, tests in parentheses: `ChequeDateField` (3), `TenderLines.cheque` (5), `PaymentMarkForm.cheque` (4),
 `SasSettlementButtons.cheque` (1), `InstallmentPlanCard.cheque` (1), `MidStayNoteRow.cheque` (1), `ChequesToDepositAlert` (3),
 `ArrivalPendingAlert.cheque` (2), `ReservationSasDialog.cheque` (4), `ReservationSasDialog.cheque-reopen` (5), `ChequeKept` (2),
-`ReservationCancelDialog.cheque-notice` (2), `FinanceSection.whole-payment-undo` (2).
+`ReservationCancelDialog.cheque-notice` (2), `FinanceSection.whole-payment-undo` (3).
 
 Manual, at 390, 900 and 1280 px: a cheque on the solde, on the single arrival payment, in both SAS, in « Plusieurs moyens »; reconcile
 one and read the journal of both months.
@@ -368,7 +370,7 @@ one and read the journal of both months.
 - « Chèques-vacances ».
 - A reminder « Chèques à déposer » without a bank connection (§3.6).
 - Undoing an exported cheque and marking it « CB » on another date: as for every other method, the earlier file is not corrected.
-- Removing a sale's refund (no gesture exists), so a refunded sale cannot take its cheque back.
+- Removing a sale's refund (no gesture exists), so the payment of a refunded sale stays as it is.
 - Re-dating cheques recorded before this version.
 
 ---

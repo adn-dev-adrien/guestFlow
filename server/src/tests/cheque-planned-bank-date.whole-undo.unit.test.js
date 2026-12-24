@@ -36,3 +36,35 @@ test('one cheque over two rows: both « Annuler » take the whole payment back; 
   arrive(apart, { arrivalPaymentSplit: true, stayPaymentCheque: { plannedBankDate: planned }, arrivalPaymentCheque: { plannedBankDate: planned } });
   assert.deepEqual(undoActions(apart).map((a) => a.wholePayment), [undefined, undefined]);
 });
+
+const { fiche, forced, mark, WITH_ACOMPTE } = require('./moneyLedgerFixture');
+const { depart } = require('./chequeSasExportFixture');
+const actionsOf = (id, keys) => buildLedger({ row: db.prepare('SELECT * FROM reservations WHERE id = ?').get(id), settlements: settlements.listFor(id), today: TODAY }).rows
+  .filter((r) => r.action && r.action.kind === 'undo' && keys.includes(r.key)).map((r) => r.action);
+
+test('one cheque over the acompte and the solde, settled apart from the complement: any row clears both', () => {
+  const stay = fiche(WITH_ACOMPTE, 'direct', { customOptions: [forced(30)] });
+  db.prepare("UPDATE reservations SET startDate = ?, endDate = date(?, '+2 day') WHERE id = ?").run(TODAY, TODAY, stay.id);
+  assert.equal(arrive(stay.id, { arrivalPaymentSplit: true, stayPaymentCheque: { plannedBankDate: planned }, complementSettled: false }).statusCode, 200);
+  assert.equal(settlements.listFor(stay.id).length, 1);
+  const actions = actionsOf(stay.id, ['deposit', 'balance']);
+  assert.deepEqual(actions.map((a) => a.unpay), [{ depositPaid: false, balancePaid: false }, { depositPaid: false, balancePaid: false }]);
+  const res = mark(stay.id, actions[0].unpay);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.deepEqual(settlements.listFor(stay.id), []);
+});
+
+test('one cheque at the check-out over the pending arrival complement and the end of stay is undone from the fiche', () => {
+  const id = arrivingToday();
+  assert.equal(arrive(id, { arrivalPaymentSplit: true, stayPaid: true, complementSettled: false, complementPending: true }).statusCode, 200);
+  db.prepare("UPDATE reservations SET startDate = date(?, '-2 day'), endDate = ? WHERE id = ?").run(TODAY, TODAY, id);
+  assert.equal(depart(id, { cleaningCharged: true, complementsCheque: { plannedBankDate: planned } }).statusCode, 200);
+  const [settlement] = settlements.listFor(id);
+  assert.deepEqual(settlement.parts.map((p) => p.kind).sort(), ['complement', 'endOfStayComplement']);
+  const actions = actionsOf(id, ['complement', 'endOfStayComplement', 'checkoutComplement']);
+  assert.ok(actions.length > 0);
+  for (const action of actions) assert.deepEqual(action.unpay, { complementPaid: false, endOfStayComplementPaid: false });
+  const res = mark(id, actions[0].unpay);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.deepEqual([settlements.listFor(id), row(id).complementPaid, row(id).endOfStayComplementPaid], [[], 0, 0]);
+});

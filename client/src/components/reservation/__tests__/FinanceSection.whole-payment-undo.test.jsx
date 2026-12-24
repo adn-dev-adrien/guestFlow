@@ -31,3 +31,9 @@ test('a payment of one row is undone alone', async () => {
   expect(reservationsApi.markPayment).toHaveBeenCalledWith(7, expect.objectContaining({ balancePaid: false }));
   expect(reservationsApi.settleArrivalPayment).not.toHaveBeenCalled();
 });
+
+test('one cheque over the acompte and the solde clears the flags the server names', async () => {
+  await undo({ unpay: { depositPaid: false, balancePaid: false } });
+  expect(reservationsApi.markPayment).toHaveBeenCalledWith(7, { depositPaid: false, balancePaid: false });
+  expect(reservationsApi.settleArrivalPayment).not.toHaveBeenCalled();
+});

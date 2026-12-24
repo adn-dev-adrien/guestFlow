@@ -11,6 +11,10 @@ const chequeSentence = (tender, receivedDate, day) => `Chèque reçu le ${day(re
 const isDatedCheque = (tender) => tender.method === 'cheque' && Boolean(tender.plannedBankDate);
 
 /** What the cancellation of a stay says of its cheques not cashed yet, `cents` in all (rule 31). */
-const uncashedChequeNotice = (cents) => `Chèque pas encore encaissé : ${frenchEuros(cents / 100)}. S’il est rendu au client, annulez d’abord ce paiement sur la fiche.`;
+// A collected installment has no « Annuler »: the notice then only says the cheque is still to be cashed.
+const uncashedChequeNotice = (cheques) => {
+  const total = `Chèque pas encore encaissé : ${frenchEuros(cheques.reduce((sum, c) => sum + c.amountCents, 0) / 100)}.`;
+  return cheques.every((c) => c.installment) ? total : `${total} S’il est rendu au client, annulez d’abord ce paiement sur la fiche.`;
+};
 
 module.exports = { chequeSentence, isDatedCheque, uncashedChequeNotice };

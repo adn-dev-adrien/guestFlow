@@ -612,6 +612,7 @@ export default function FinanceSection() {
       try {
         // specs/payments/mixed-method-payments.md rule 51 — a payment over several rows is taken back whole.
         if (action.wholePayment) await reservationsApi.settleArrivalPayment(editingReservationId, 'undo');
+        else if (action.unpay) await reservationsApi.markPayment(editingReservationId, action.unpay);
         else await reservationsApi.markPayment(editingReservationId, { [fields.flag]: false, ...(fields.cash ? { [fields.cash]: false } : {}) });
         if (row.paidDate) setUndoneDates((prev) => ({ ...prev, [row.key]: row.paidDate }));
         await reloadReservationFinance();

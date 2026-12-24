@@ -64,29 +64,55 @@ function kindsOf(row, block) {
 // The recorded cheques a block shows: whoever recorded them.
 const chequesOfBlock = (row, settlements, block) => settlements.filter((s) => hasCheque(s) && paysKind(s, kindsOf(row, block)));
 
-// What a settlement's cheque paid of one block: one cheque over the stay and the complement is read as its part of each, the stay first, so
-// that the parts shown add up to the cheque. 0 when the rest of that payment (CB, cash) paid the block.
+// What each settlement's cheque paid of each kind, `Map id → { kind: cents }`: one cheque over the stay and the complement is read as its part
+// of each, the stay first, so that the parts shown add up to the cheque; the rest of that payment (CB, cash) paid what is left. A later
+// payment of the same target (money added since) is read on what rose, never on what the first one covered.
 const PART_ORDER = ['deposit', 'balance', 'installment', 'complement', 'endOfStayComplement'];
-function paidByCheque(settlement, kinds) {
-  let cheque = settlement.tenders.reduce((sum, t) => sum + (t.method === 'cheque' ? t.amountCents : 0), 0);
-  let ofBlock = 0;
-  for (const part of [...(settlement.parts || [])].sort((a, b) => PART_ORDER.indexOf(a.kind) - PART_ORDER.indexOf(b.kind))) {
-    const cents = Math.min(cheque, part.amountCents);
-    cheque -= cents;
-    if (kinds.includes(part.kind)) ofBlock += cents;
+function chequeParts(row, settlements) {
+  const out = new Map();
+  const coveredOf = new Map();
+  for (const s of settlements) {
+    const target = `${s.targetKind}:${s.targetKey}`;
+    const earlier = coveredOf.get(target);
+    const covered = earlier || {};
+    const parts = [...(s.parts || [])].sort((a, b) => PART_ORDER.indexOf(a.kind) - PART_ORDER.indexOf(b.kind));
+    const room = Object.fromEntries(parts.map((p) => {
+      const now = row[`${p.kind}Amount`];
+      return [p.kind, Math.max(0, (earlier && now != null ? Math.round(Number(now) * 100) : p.amountCents) - (covered[p.kind] || 0))];
+    }));
+    const paid = {};
+    const spend = (cents, into) => {
+      let left = cents;
+      for (const { kind } of parts) {
+        const taken = Math.min(left, room[kind]);
+        room[kind] -= taken;
+        left -= taken;
+        covered[kind] = (covered[kind] || 0) + taken;
+        if (into) into[kind] = (into[kind] || 0) + taken;
+      }
+      if (left > 0 && into && parts.length) into[parts.at(-1).kind] += left;
+    };
+    const sum = (keep) => s.tenders.filter(keep).reduce((total, t) => total + t.amountCents, 0);
+    spend(sum((t) => t.method === 'cheque'), paid);
+    spend(sum((t) => t.method !== 'cheque'), null);
+    coveredOf.set(target, covered);
+    out.set(s.id, paid);
   }
-  return ofBlock;
+  return out;
 }
 
 function servedCheques(reservationId) {
   const row = reservationsModel.getRow(reservationId) || {};
   const settlements = settlementService.listFor(reservationId);
+  const paidParts = chequeParts(row, settlements);
   return Object.fromEntries(Object.entries(BLOCKS).map(([block, { served }]) => {
     const paid = chequesOfBlock(row, settlements, block);
     if (!paid.length) return [served, null];
-    const lines = paid.map((s) => ({
-      plannedBankDate: s.tenders.find((t) => t.method === 'cheque').plannedBankDate || null, amount: paidByCheque(s, kindsOf(row, block)) / 100,
+    const all = paid.map((s) => ({
+      plannedBankDate: s.tenders.find((t) => t.method === 'cheque').plannedBankDate || null,
+      amount: kindsOf(row, block).reduce((sum, kind) => sum + (paidParts.get(s.id)[kind] || 0), 0) / 100,
     }));
+    const lines = all.some((l) => l.amount > 0) ? all.filter((l) => l.amount > 0) : all.slice(0, 1);
     if (lines.length === 1) return [served, lines[0]];
     return [served, { plannedBankDate: lines[0].plannedBankDate, amount: Math.round(lines.reduce((sum, l) => sum + l.amount * 100, 0)) / 100, lines }];
   }));
@@ -138,12 +164,12 @@ function recordOnParts(reservationId, before, after, prepared, parts) {
 /**
  * Records the cheque of `blocks`, the ones this cheque pays — never a bucket another block's SAS collected: what this commit paid, what
  * the same SAS had already collected with no settlement saying how (« CB » or cash, now « Chèque »), and the installments it just marked
- * collected by cheque.
+ * collected by cheque. `before`: the stay's row before the commit, with `unpaidInstallments`, the ids still due then.
  */
 function recordSasCheque(reservationId, before, cheque, blocks) {
   const after = reservationsModel.getRow(reservationId) || {};
   const installments = blocks.includes('stayPaymentCheque')
-    ? settlementService.recordInstallmentCheques(reservationId, cheque.plannedBankDate, todayIso())
+    ? settlementService.recordInstallmentCheques(reservationId, cheque.plannedBankDate, todayIso(), before.unpaidInstallments || [])
     : { recorded: 0, failed: 0 };
   if (installments.failed) return NOT_RECORDED;
   const covered = new Set(saidBuckets(reservationId));

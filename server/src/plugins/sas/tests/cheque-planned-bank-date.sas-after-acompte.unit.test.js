@@ -43,7 +43,7 @@ function firstInstallmentByCheque() {
   ], stayCents);
   const [first] = installments.listFor(id);
   installments.markPaid(first.id, { paidDate: TODAY, method: 'cheque' });
-  service.recordInstallmentCheques(id, earlier, TODAY);
+  service.recordInstallmentCheques(id, earlier, TODAY, [first.id]);
   return { id, kept: stored(id)[0], paidCents: 20000 };
 }
 
@@ -106,4 +106,47 @@ test('a solde partly paid by cheque, the rest left due, is no single payment: th
   const res = mark(id, { balancePaid: true, balancePaidDate: TODAY, expectedAmountCents: due, tenders: [{ method: 'cheque', amountCents: due - 5000, plannedBankDate: planned }], shortfall: { kind: 'due' } });
   assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   assert.equal(preview(id).unifiable, false);
+});
+
+test('an installment paid by cheque before this version keeps saying what it said when the rest is paid by cheque', () => {
+  const { id } = (() => {
+    const made = arrivingToday();
+    const stayCents = arrivalTotalCents(made) - 3000;
+    plans.createFromSchedule(made, [
+      { number: 1, dueDate: planned, amountCents: 20000 }, { number: 2, dueDate: planned, amountCents: stayCents - 20000 },
+    ], stayCents);
+    installments.markPaid(installments.listFor(made)[0].id, { paidDate: TODAY, method: 'cheque' });
+    return { id: made };
+  })();
+  const [first, second] = installments.listFor(id);
+  assert.equal(arrive(id, { arrivalPaymentCheque: cheque }).statusCode, 200);
+  const keys = settlements.listFor(id).filter((s) => s.targetKind === 'installment').map((s) => Number(s.targetKey));
+  assert.deepEqual(keys, [second.id]);
+  assert.deepEqual(installments.listFor(id)[0], first);
+});
+
+test('money added to the complement and paid by a second cheque is shown on the complement', () => {
+  const id = arrivingToday();
+  arrive(id, { arrivalPaymentCheque: cheque });
+  const before = opened(id, 'arrival').cheques;
+  db.prepare('UPDATE reservations SET complementAmount = complementAmount + 20 WHERE id = ?').run(id);
+  const [group] = settlements.listFor(id);
+  const added = service.collectRemainder({
+    reservationId: id, targetKind: group.targetKind, targetKey: group.targetKey, date: TODAY, tenders: [{ method: 'cheque', amountCents: 2000, plannedBankDate: earlier }],
+  });
+  assert.equal(added.ok, true, JSON.stringify(added));
+  const { stay, arrival } = opened(id, 'arrival').cheques;
+  assert.deepEqual(stay, before.stay);
+  assert.deepEqual(arrival.lines, [{ plannedBankDate: planned, amount: 30 }, { plannedBankDate: earlier, amount: 20 }]);
+});
+
+test('reception is not told what a cheque paid of the stay', () => {
+  const { id } = acompteByCheque();
+  const as = (role) => {
+    let body;
+    sas.previewArrival({ params: { id: String(id) }, body: {}, query: {}, user: { id: 2, role } }, { status() { return this; }, json(b) { body = b; return this; } });
+    return body.stayCheque;
+  };
+  assert.ok(as('admin'));
+  assert.equal(as('reception'), undefined);
 });

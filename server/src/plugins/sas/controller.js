@@ -391,7 +391,7 @@ function arrivalRecapFor(req, reservation, plan) {
   const settled = {
     ...recap,
     unifiable: recap.unifiable && !cheques.arrival && stayRemaining > 0,
-    ...(cheques.stay ? { stayCheque: { ...cheques.stay, remaining: stayRemaining } } : {}),
+    ...(cheques.stay && !isReceptionOnly(req.user) ? { stayCheque: { ...cheques.stay, remaining: stayRemaining } } : {}),
   };
   if (!cheques.arrival) return settled;
   const remaining = remainderToSettle(reservation.id, 'arrivalPaymentCheque', { complementAmount: recap.arrivalComplementTotal });
@@ -826,7 +826,7 @@ function commitArrival(req, res) {
   const unrecordable = recordingRefusal(Number(req.params.id), chequeBlocks);
   if (unrecordable) return res.status(unrecordable.status).json(takeBackAnswer(req, unrecordable));
   const beforeSas = snapshotSas(Number(req.params.id));
-  const beforeSplit = reservationsModel.getRow(Number(req.params.id)) || {};
+  const beforeSplit = { ...reservationsModel.getRow(Number(req.params.id)), unpaidInstallments: settlementService.unpaidInstallmentIds(Number(req.params.id)) };
   const complementAmount = refusedOrDone(req, res, () => reservationsModel.commitArrivalSas(Number(req.params.id), {
     // Tri-state: undefined (caution step not shown) leaves the marker untouched; the model sets or
     // clears it on a concrete boolean (specs/sas/reopen-completed-sas.md §6).
