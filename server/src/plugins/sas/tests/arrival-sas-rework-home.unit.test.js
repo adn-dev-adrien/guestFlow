@@ -44,6 +44,19 @@ test('rule 38 — one line per pending item, with the server\'s words and its ac
   assert.equal(controller.summarize({ items: [] }), null);
 });
 
+// specs/payments/cheque-planned-bank-date.md rules 1, 6
+test('rules 1, 6 — « Chèque » on the pending complement records the cheque with its planned date', () => {
+  const id = pendingStay();
+  assert.equal(settle(id, { item: 'complement', mode: 'cheque' }).statusCode, 400);
+  assert.equal(rowOf(id).complementPaid, 0);
+  const planned = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+  assert.equal(settle(id, { item: 'complement', mode: 'cheque', plannedBankDate: planned }).statusCode, 200);
+  assert.equal(rowOf(id).complementPaid, 1);
+  const stored = db.prepare(`SELECT t.method, t.plannedBankDate FROM payment_tenders t JOIN payment_settlements s ON s.id = t.settlementId
+    WHERE s.reservationId = ?`).all(id);
+  assert.deepEqual(stored, [{ method: 'cheque', plannedBankDate: planned }]);
+});
+
 test('rule 38 — « Reçue » freezes the caution and the line leaves; « Pas de caution » waives it', () => {
   const received = pendingStay();
   assert.equal(settle(received, { item: 'caution', mode: 'received' }).statusCode, 200);
