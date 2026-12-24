@@ -61,6 +61,7 @@ function plannedBankDateError(method, plannedBankDate, receivedDate) {
 
 /** The cheque line of a settlement that carries a planned date (rule 23: the only ones the new rules apply to), or null. */
 const datedChequeOf = (settlement) => ((settlement && settlement.tenders) || []).find((t) => t.method === 'cheque' && t.plannedBankDate) || null;
+const hasUndatedCheque = (settlement) => ((settlement && settlement.tenders) || []).some((t) => t.method === 'cheque' && !t.plannedBankDate);
 
 /**
  * Rules 4-9, 15 — validates the typed lines against what the target owes.
@@ -73,7 +74,7 @@ const datedChequeOf = (settlement) => ((settlement && settlement.tenders) || [])
  * @returns {{ ok:true, lines:Array, receivedCents:number, shortfallCents:number, shortfallKind:string|null }
  *          | { ok:false, error:string, field:'tenders'|'shortfall'|'plannedBankDate' }}
  */
-function validateSettlement({ tenders, dueCents, shortfall = null, receivedDate = null }) {
+function validateSettlement({ tenders, dueCents, shortfall = null, receivedDate = null, keptUndatedCheque = false }) {
   const refuse = (error, field = 'tenders') => ({ ok: false, error, field });
   if (!Array.isArray(tenders) || tenders.length === 0) return refuse('Au moins un moyen de paiement.');
   if (tenders.length > MAX_LINES) return refuse(`${MAX_LINES} moyens au plus.`);
@@ -95,9 +96,11 @@ function validateSettlement({ tenders, dueCents, shortfall = null, receivedDate 
       return refuse(`Une seule ligne ${methodLabel(method)}${where}.`);
     }
     seen.add(key);
-    const dateError = plannedBankDateError(method, raw.plannedBankDate, receivedDate);
+    // Rule 23 — a cheque recorded before planned dates existed is corrected as it is; only a new cheque line asks for one.
+    const keptUndated = keptUndatedCheque && method === 'cheque' && !raw.plannedBankDate;
+    const dateError = keptUndated ? null : plannedBankDateError(method, raw.plannedBankDate, receivedDate);
     if (dateError) return refuse(dateError, 'plannedBankDate');
-    lines.push({ method, amountCents, internal, ...(method === 'cheque' ? { plannedBankDate: raw.plannedBankDate } : {}) });
+    lines.push({ method, amountCents, internal, ...(method === 'cheque' && raw.plannedBankDate ? { plannedBankDate: raw.plannedBankDate } : {}) });
   }
   const receivedCents = lines.reduce((s, l) => s + l.amountCents, 0);
   // Rule 6 — over the due: refused, the form keeps the lines.
@@ -314,5 +317,5 @@ module.exports = {
   METHODS, BANK_METHODS, MAX_LINES, toCents,
   PREPAID, NOT_COLLECTED_METHODS, methodLabel, lineLabel, euros: eurosText, frDate,
   validateSettlement, parseParts, settlementFigures, prepaidCentsOf, currentCentsOf, targetFigures, reservationAggregates, bucketSharesOf,
-  linesText, settlementText, isDay, plannedBankDateError, datedChequeOf,
+  linesText, settlementText, isDay, plannedBankDateError, datedChequeOf, hasUndatedCheque,
 };

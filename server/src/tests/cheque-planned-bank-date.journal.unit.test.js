@@ -69,3 +69,34 @@ test('rule 23 — a cheque recorded without a planned date is booked as before, 
   const stay = chequeStay({ paidDate: RECEIVED, planned: null });
   assert.deepEqual(booked(month(12, 2026, stay.id)), [[RECEIVED, 50000]]);
 });
+
+// specs/payments/cheque-planned-bank-date.md rule 20
+test('rule 20 — a cheque credited after a VAT change keeps the rate and the cut of the day it was received', { skip: skipWithout(['accounting-export']) }, () => {
+  connect();
+  const stay = chequeStay({ paidDate: RECEIVED, planned: PLANNED });
+  const twin = chequeStay({ paidDate: RECEIVED, planned: null });
+  const [asReceived] = month(12, 2026, twin.id);
+  db.prepare(`INSERT INTO vat_periods (regime, rate, legalMention, basis, effectiveFrom) VALUES ('not_subject', 0, 'art_293_b', 'booking', ?)`).run('2027-01-01'); // date-literal-ok — the fixture's change, between the reception and the credit
+  creditCheque(stay, 50000, '2027-02-03T08:00:00.000Z'); // date-literal-ok — fixture credit day
+  const [credited] = month(2, 2027, stay.id);
+  const cut = (entry) => ({ vat: entry.vatRatePercent, buckets: entry.buckets, tax: entry.taxTtc });
+  assert.deepEqual(cut(credited), cut(asReceived));
+  assert.ok(JSON.stringify(credited.buckets).includes('"vat"'));
+  db.prepare("DELETE FROM vat_periods WHERE effectiveFrom = '2027-01-01'").run(); // date-literal-ok — the period inserted above
+});
+
+// specs/payments/cheque-planned-bank-date.md §7 — an exported month does not move (journal-on-bank-credit-day rule 13).
+test('§7 — a month downloaded while the cheque was awaited is unchanged by the later credit', { skip: skipWithout(['accounting-export']) }, () => {
+  connect();
+  const stay = chequeStay({ paidDate: RECEIVED, planned: PLANNED, cheque: 30000, total: 50000 });
+  const model = createAccountingModel(db);
+  const exportedAt = Date.parse('2027-01-02T08:00:00Z'); // date-literal-ok — the fixture's download of December
+  model.exportedMonths = () => ({ '2026-12': exportedAt });
+  const read = (m, year) => journalEntries({ month: m, year }, model).filter((e) => Number(e.reservationId) === stay.id);
+  const before = booked(read(12, 2026));
+  assert.deepEqual(before, [[RECEIVED, 20000]], 'the card alone');
+  const transaction = creditCheque(stay, 30000, '2027-01-05T08:00:00.000Z'); // date-literal-ok — fixture credit day
+  db.prepare('UPDATE bank_reconciliation_lines SET createdAt = ? WHERE transactionId = ?').run('2027-01-05 09:00:00', transaction); // date-literal-ok — matched after the download
+  assert.deepEqual(booked(read(12, 2026)), before);
+  assert.deepEqual(booked(read(1, 2027)), [['2027-01-05', 30000]]); // date-literal-ok — the fixture credit day
+});

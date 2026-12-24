@@ -46,7 +46,7 @@ const { allocateDocumentPayment, refileDocumentExcess, unallocatedOf } = require
 const { owedOnDocument, documentRowsInStep, refundRowsOfDocument } = require('../../pricing/utils/pricing/refunds/owed');
 const articles = require('../../pricing/utils/pricing/articles');
 const { buildDocumentDetail } = require('../../reservations/utils/saleDetail');
-const { validateSettlement, methodLabel, euros, frDate, datedChequeOf } = require('../../pricing/utils/paymentTenders');
+const { validateSettlement, methodLabel, euros, frDate, datedChequeOf, hasUndatedCheque } = require('../../pricing/utils/paymentTenders');
 const { todayIso } = require('../../../shared/localDate');
 const settingsProvider = require('../../reservations/ports/settingsProvider');
 const vatRegime = require('../../settings/ports/vatRegime');
@@ -362,13 +362,13 @@ function paidAtRefusal(paidAt, at = new Date()) {
 }
 
 // Money taken for the document: the tenders validated against the reste, filed on the lines by SETTLEMENT, in the caller's transaction.
-function takePayment(saleId, { tenders, shortfall, paidAt, source = null, actor = null, checkDate = true, now = new Date() }) {
+function takePayment(saleId, { tenders, shortfall, paidAt, source = null, actor = null, checkDate = true, now = new Date(), keptUndatedCheque = false }) {
   const dated = checkDate && paidAtRefusal(paidAt, now);
   if (dated) return dated;
   const { stored, allocations } = storedOf(saleId);
   const ctx = price({ requests: [], stored, allocations });
   if (shortfall && shortfall.kind === 'waived') return refuse(400, 'WAIVED_REFUSED', 'Geste commercial : offrir une ligne.');
-  const checked = validateSettlement({ tenders, dueCents: ctx.settlement.remainingCents, shortfall, receivedDate: paidAt || null });
+  const checked = validateSettlement({ tenders, dueCents: ctx.settlement.remainingCents, shortfall, receivedDate: paidAt || null, keptUndatedCheque });
   if (!checked.ok) return refuse(400, 'TENDERS_INVALID', checked.error, { field: checked.field });
   const day = /^\d{4}-\d{2}-\d{2}$/.test(String(paidAt || '')) ? paidAt : todayIso();
   const internalCents = checked.lines.filter((line) => line.internal).reduce((sum, line) => sum + line.amountCents, 0);
@@ -776,7 +776,9 @@ function amendPayment(saleId, paymentId, {
     // Rule 30 — the bank line keys on the payment id, which a re-filing changes: a payment counted by a confirmed credit is untouched until the reconciliation is undone.
     if (require('./salePaymentReconciliation').isCovered(payment.id)) return refuse(409, 'PAYMENT_RECONCILED', 'Déjà rapproché avec la banque : défaites le rapprochement d’abord.');
     payments.remove(saleId, payment.id);
-    const taken = takePayment(saleId, { tenders, shortfall, paidAt: paidAt || payment.paidAt, actor, checkDate: Boolean(paidAt), now });
+    const taken = takePayment(saleId, {
+      tenders, shortfall, paidAt: paidAt || payment.paidAt, actor, checkDate: Boolean(paidAt), now, keptUndatedCheque: hasUndatedCheque(payment),
+    });
     if (taken.status) return taken;
     const before = datedChequeOf(payment);
     sales.addHistory(saleId, `Paiement du ${payment.paidAt} modifié${before ? ` (chèque prévu le ${frDate(before.plannedBankDate)})` : ''}`, actor);

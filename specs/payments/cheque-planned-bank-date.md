@@ -96,7 +96,8 @@ day the bank actually credits it.
 22. **Without a bank reconciliation** (plugin absent or no Qonto connection), nothing can ever date the credit: the cheque is then
     booked on its planned date, once that day has come.
 23. **Existing payments do not change.** Rules 11-22 apply to cheque lines that carry a planned date, so only to those recorded
-    from this version on. An exported month never moves (journal-on-bank-credit-day rule 13).
+    from this version on. An exported month never moves (journal-on-bank-credit-day rule 13). Correcting an older cheque keeps
+    its line without a date; only a new cheque line needs one.
 
 ### 3.5 Suivi financier (D4)
 
@@ -189,7 +190,7 @@ The client holds no rule: the prefill is a convenience, the server validates.
 
 ### 4.3 API contract
 
-No new route. Dates are `YYYY-MM-DD`. Every refusal of the planned date is a 400 with `field: 'plannedBankDate'`.
+One new read route, `GET /api/dashboard/cheques-to-deposit` → `{ count, totalCents, items }` (rule 25, admin only). Dates are `YYYY-MM-DD`. Every refusal of the planned date is a 400 with `field: 'plannedBankDate'`.
 
 - **A tender** gains `plannedBankDate`, required when `method` is `cheque`, refused otherwise, on every endpoint that takes `tenders`.
   A payment by one cheque on the fiche (ledger row, single arrival payment, note, installment) and on a sale outside a stay is

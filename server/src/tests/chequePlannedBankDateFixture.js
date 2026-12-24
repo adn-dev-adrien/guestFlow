@@ -6,8 +6,8 @@ const settlements = require('../domains/payments/models/paymentSettlementsModel'
 db.exec(`
   CREATE TABLE IF NOT EXISTS plugin_settings (plugin_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL DEFAULT '', PRIMARY KEY (plugin_id, key));
   CREATE TABLE IF NOT EXISTS bank_transactions (id TEXT PRIMARY KEY, settledAt TEXT, operationType TEXT, label TEXT, reference TEXT);
-  CREATE TABLE IF NOT EXISTS bank_reconciliation_lines (id INTEGER PRIMARY KEY AUTOINCREMENT, transactionId TEXT NOT NULL, reservationId INTEGER NOT NULL, ledgerKey TEXT NOT NULL, amountCents INTEGER NOT NULL DEFAULT 0);
-  CREATE TABLE IF NOT EXISTS bank_reconciliation_sale_payments (transactionId TEXT NOT NULL, salePaymentId INTEGER NOT NULL, amountCents INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (transactionId, salePaymentId));
+  CREATE TABLE IF NOT EXISTS bank_reconciliation_lines (id INTEGER PRIMARY KEY AUTOINCREMENT, transactionId TEXT NOT NULL, reservationId INTEGER NOT NULL, ledgerKey TEXT NOT NULL, amountCents INTEGER NOT NULL DEFAULT 0, createdAt TEXT NOT NULL DEFAULT (datetime('now')));
+  CREATE TABLE IF NOT EXISTS bank_reconciliation_sale_payments (transactionId TEXT NOT NULL, salePaymentId INTEGER NOT NULL, amountCents INTEGER NOT NULL DEFAULT 0, createdAt TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (transactionId, salePaymentId));
   CREATE TABLE IF NOT EXISTS mollie_payment_splits (sourceType TEXT NOT NULL, sourceKey TEXT NOT NULL, PRIMARY KEY (sourceType, sourceKey));
 `);
 db.prepare("INSERT OR IGNORE INTO properties (id, name, maxGuests, depositEnabled) VALUES (1, 'Gîte', 8, 0)").run();

@@ -1,7 +1,9 @@
 // specs/payments/cheque-planned-bank-date.md rules 11-14 — the cheque is a receipt of its own on the bank reconciliation.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { db, addReservation, TODAY, dayAt } = require('./reconciliationFixture');
+const {
+  db, addReservation, TODAY, dayAt, USER, build, credit, row,
+} = require('./reconciliationFixture');
 const { expectedReceipts } = require('../reconciliation/expectedReceipts');
 const { stateOfReceipt } = require('../reconciliation/receiptStates');
 const { buildLedger } = require('../../../domains/reservations/utils/reservationLedger');
@@ -43,4 +45,21 @@ test('rules 13, 14 — awaited until the planned date + 7 days; a credit in a la
   assert.equal(stateAt(dayAt(12)).state, 'waiting');
   assert.notEqual(stateAt(dayAt(13)).state, 'waiting');
   assert.equal(stateAt(dayAt(60), [{ amountCents: 50000, settledAt: `${dayAt(40)}T08:00:00.000Z` }]).state, 'reconciled');
+});
+
+// specs/payments/cheque-planned-bank-date.md rule 15
+test('rule 15 — confirming the credit writes no date on the payment; undoing it brings the cheque back as awaited', () => {
+  const { id, settlementId } = stay();
+  const { controller, transactions } = build();
+  const ledgerKey = `settlement-${settlementId}-cheque`;
+  transactions.upsertMany([credit('tx-cheque', 50000, { settledAt: `${dayAt(-1)}T08:00:00.000Z` })], { bankAccountId: 'acc-1' });
+  const written = () => JSON.stringify([row(id), settlements.listFor(id)]);
+  const before = written();
+  const confirmed = controller.confirm({ transactionId: 'tx-cheque', allocations: [{ reservationId: id, ledgerKey, amountCents: 50000 }], user: USER });
+  const lines = () => db.prepare('SELECT ledgerKey, amountCents FROM bank_reconciliation_lines WHERE transactionId = ?').all('tx-cheque');
+  assert.deepEqual(lines(), [{ ledgerKey, amountCents: 50000 }], JSON.stringify(confirmed));
+  assert.equal(written(), before, 'neither the stay nor its payment changed');
+  controller.undo({ transactionId: 'tx-cheque', user: USER });
+  assert.deepEqual(lines(), []);
+  assert.equal(written(), before);
 });

@@ -14,6 +14,9 @@ const chequesToDeposit = require('../domains/dashboard/controllers/chequesToDepo
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
+const router = require('../domains/dashboard/routes/dashboard');
+const { isReceptionAllowed } = require('../middleware/enforceRoleAccess').__test;
+
 const today = todayIso();
 const card = () => {
   let body = null;
@@ -78,4 +81,18 @@ test('rule 21 — the pending list names the amount, the received and planned da
     [item.amountCents, item.receivedDate, item.plannedBankDate, item.opens],
     [12300, today, planned, `/reservations/${stay.id}`],
   );
+});
+
+// specs/payments/cheque-planned-bank-date.md rule 25, §4.3
+test('rule 25 — GET /api/dashboard/cheques-to-deposit answers the due cheques, to the administrator only', () => {
+  connect();
+  const layer = router.stack.find((l) => l.route && l.route.path === '/cheques-to-deposit' && l.route.methods.get);
+  let body = null;
+  chequeStay({ paidDate: addDaysToIsoDate(today, -3), planned: today, cheque: 4200 });
+  layer.route.stack[0].handle({}, { json: (b) => { body = b; return b; } });
+  assert.equal(body.count, body.items.length);
+  assert.equal(body.totalCents, body.items.reduce((sum, item) => sum + item.amountCents, 0));
+  const item = body.items.find((i) => i.amountCents === 4200);
+  assert.deepEqual(Object.keys(item).sort(), ['amountCents', 'label', 'opens', 'plannedBankDate', 'receivedDate']);
+  assert.equal(isReceptionAllowed('GET', '/dashboard/cheques-to-deposit'), false);
 });

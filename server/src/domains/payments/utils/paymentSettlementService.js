@@ -14,7 +14,7 @@
 const db = require('../../../database');
 const settlementsModel = require('../models/paymentSettlementsModel');
 const {
-  validateSettlement, targetFigures, currentCentsOf, settlementText, frDate, euros, METHODS, toCents,
+  validateSettlement, targetFigures, currentCentsOf, settlementText, frDate, euros, METHODS, toCents, hasUndatedCheque,
 } = require('../../pricing/utils/paymentTenders');
 const { parseGroup, serialiseGroup } = require('../../pricing/utils/arrivalPaymentGroup');
 const { parseNotes } = require('../../pricing/utils/midStayExtras');
@@ -100,8 +100,8 @@ function retainedMoneyRefusal(target, prepared) {
  * With `target` ({ kind, buckets, installmentNumber }) the target is judged too: rule 44 (the acompte and the
  * installments) and, with `reservationId`, rule 43 (a plain receipt of the target already matched at the bank, 409).
  */
-function prepare({ tenders, dueCents, shortfall, reservationId = null, target = null, date = null }) {
-  const v = validateSettlement({ tenders, dueCents, shortfall, receivedDate: date });
+function prepare({ tenders, dueCents, shortfall, reservationId = null, target = null, date = null, keptUndatedCheque = false }) {
+  const v = validateSettlement({ tenders, dueCents, shortfall, receivedDate: date, keptUndatedCheque });
   if (!v.ok) return v;
   const prepared = { ...v, dueCents: toCents(dueCents), allInternal: v.lines.every((l) => l.internal) && v.shortfallKind !== 'due' };
   if (!target) return prepared;
@@ -323,7 +323,9 @@ function modify({ reservationId, settlementId, date: rawDate, tenders, shortfall
   const checked = checkedDate(rawDate);
   if (!checked.ok) return { ok: false, status: 400, error: checked.reason, field: 'date' };
   const { date } = checked;
-  const prepared = prepare({ tenders, dueCents: current.dueCents, shortfall, target: targetOf(current), date });
+  const prepared = prepare({
+    tenders, dueCents: current.dueCents, shortfall, target: targetOf(current), date, keptUndatedCheque: hasUndatedCheque(current),
+  });
   if (!prepared.ok) return { ok: false, status: 400, error: prepared.error, field: prepared.field };
   const siblings = settlementsModel.listForTarget(reservationId, current.targetKind, current.targetKey);
   const index = siblings.findIndex((s) => s.id === current.id);
