@@ -82,7 +82,9 @@ date and means are its settlement's).
     **Money added since** is shown as « Reste à percevoir » and settled on its own, with its own method (CB, chèque, cash);
     nothing selected leaves it owed. On a check-out, and on a stay partly paid, the same holds. An acompte or an installment paid by cheque earlier leaves
     the rest of the stay and the complement to the single payment, as an acompte paid by CB does. A new cheque never covers a
-    bucket a payment already says, and is refused (409, nothing written) on money already matched at the bank. Reception is not
+    bucket a payment already says, and is refused (409, nothing written) on money already matched at the bank. A cheque that replaces
+    part of a single CB payment (« Régler séparément » after it) ends that single payment (`single-payment-at-check-in.md` rule 8):
+    what stays paid by CB is expected at the bank on its own, never the old total on top of the cheque. Reception is not
     served the cheque of the stay payment.
 
     **Installment plan.** « Chèque » at the check-in records one cheque per installment it collects, with the planned date, for
@@ -345,7 +347,7 @@ Server, one file per subject (`cheque-planned-bank-date.<subject>.unit.test.js`)
   in progress, « Modifier » on an installment, one line never « plusieurs moyens ».
 - `export-guards` (11): the refusals and exported days of rule 23, months read whatever the received day, stays and sales.
 - `sequence` (1): 160 seeded sequences of corrections and downloads; no payment in two files, none lost.
-- `cancel-notice` (3), `whole-undo` (4): rule 31. `transfer-auto-confirm` (1): rule 12.
+- `cancel-notice` (3), `whole-undo` (5): rule 31, and a single payment partly replaced by a cheque. `transfer-auto-confirm` (1): rule 12.
 - `reconciliation` (3), `receipts` (1): own receipt, window, states, undo, the breakdown of a sale's cheque.
 - `finance` (7): rules 24, 25, tiles against rows, refund and reduced stay. `standalone` (6), `visit` (3), `activity` (1),
   `booking-field` (1): rules 26-30. `mid-stay-note` (1).

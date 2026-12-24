@@ -151,8 +151,8 @@ function recordingRefusal(reservationId, blocks) {
 function recordOnParts(reservationId, before, after, prepared, parts) {
   const group = parseGroup(after.arrivalPaymentGroup);
   // The single payment's settlement only when it paid the whole of it: a cheque over the stay alone leaves the complement to its own.
-  const grouped = group && parts.every((p) => group.buckets.includes(p.kind)) && parts.length > 1 && parts.length === group.buckets.length;
-  return settlementService.record({
+  const grouped = group && parts.every((p) => group.buckets.includes(p.kind)) && parts.length === group.buckets.length;
+  const recorded = settlementService.record({
     reservationId,
     targetKind: grouped ? 'arrivalGroup' : 'bucket',
     targetKey: grouped ? group.at : parts[0].kind,
@@ -160,6 +160,11 @@ function recordOnParts(reservationId, before, after, prepared, parts) {
     prepared,
     parts,
   });
+  // specs/payments/single-payment-at-check-in.md rule 8 — a cheque over part of the single payment ends it: left behind, the bank would
+  // still expect its whole CB total on top of the cheque.
+  const replaced = group && !grouped && parts.find((p) => group.buckets.includes(p.kind));
+  if (recorded.ok && replaced) reservationsModel.releaseArrivalPaymentGroup(reservationId, replaced.kind);
+  return recorded;
 }
 
 /**
