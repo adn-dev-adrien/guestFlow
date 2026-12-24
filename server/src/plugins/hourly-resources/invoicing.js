@@ -249,7 +249,7 @@ function createInvoicing({
     const onDocument = Boolean(raw && visits && !raw.reservationId && (raw.saleRef || draft));
     const money = onDocument ? visits().draftMoneyOf(raw, draft) : null;
     const dueCents = money ? money.remainingCents : cents(totalPrice);
-    const checked = validateSettlement({ tenders, dueCents, shortfall: (payment && payment.shortfall) || null });
+    const checked = validateSettlement({ tenders, dueCents, shortfall: (payment && payment.shortfall) || null, receivedDate: (payment && payment.paidAt) || null });
     if (!checked.ok) return { ok: false, code: 'TENDERS_INVALID', reason: checked.error, silent: false };
     let refusal;
     if (money) {

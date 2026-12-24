@@ -329,6 +329,7 @@ function updatePaymentSplit(req, res) {
   }
   const prepared = paymentsPort.prepareSettlement({
     tenders, dueCents: rest.expectedAmountCents, shortfall,
+    date: (note ? note.paidDate : rest[`${flagged[0]}PaidDate`]) || getTodayIsoDate(),
     reservationId: id, target: note ? { kind: 'midStayNote', buckets: [] } : { kind: 'bucket', buckets: splitBucketsOf(row, flagged[0]) },
   });
   if (!prepared.ok) return res.status(prepared.status || 400).json({ error: prepared.error, field: prepared.field, ...(prepared.code ? { code: prepared.code } : {}) });

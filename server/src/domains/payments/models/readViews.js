@@ -32,7 +32,7 @@ const views = [
   {
     name: 'read_payment_tenders',
     sql: `SELECT
-      settlementId, method, amountCents, internal, source
+      settlementId, method, amountCents, internal, source, plannedBankDate
       FROM payment_tenders`,
   },
   {

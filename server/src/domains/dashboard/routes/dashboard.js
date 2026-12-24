@@ -51,6 +51,11 @@ router.get('/payment-deadlines', controller.paymentDeadlines);
 router.post('/payment-deadlines/:id/snooze', guardReadOnly(db, { cancelled: false }), controller.snoozePaymentDeadline);
 router.post('/payment-deadlines/:id/remind', guardReadOnly(db, { cancelled: true }), controller.remindPaymentDeadline);
 
+// specs/payments/cheque-planned-bank-date.md rule 25 — the cheques to take to the bank: the home card reads its list here, and « À traiter »
+// its count. Admin only, like the sibling payment cards: the reception allowlist is deny-by-default.
+const chequesToDeposit = require('../controllers/chequesToDepositController');
+router.get('/cheques-to-deposit', chequesToDeposit.get);
+
 // « À traiter » and the pinned cards of the home (specs/planning/shell-and-home-day-first.md §3.B). Each core
 // subject is read through the handler of its own card; the plugins add theirs with ctx.attention.
 function coreAttentionSources() {
@@ -66,6 +71,7 @@ function coreAttentionSources() {
       skip: () => !franchiseApplies(vatRegimeModel.inForceBlock(db)),
     },
     { key: 'tourist-tax-declaration', rank: 30, handler: require('../../finance/controllers/touristTaxReportController').getDeclarationsDue },
+    { key: 'cheques-to-deposit', rank: 22, handler: chequesToDeposit.get },
     { key: 'ical-date-drift', rank: 10, handler: controller.icalDateDrift },
     { key: 'amounts-to-update', rank: 15, handler: controller.amountsToUpdate },
     { key: 'ical-cancellation', rank: 20, handler: controller.icalCancellation },

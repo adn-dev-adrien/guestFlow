@@ -33,7 +33,7 @@ test('specs/payments/mixed-method-payments.md rules 12, 36 — an installment pa
     { number: 2, dueDate: TODAY, amountCents: 30000 },
   ], 60000);
   const res = call(installmentsController.markPaid, { id, installmentId: first.id }, {
-    paidDate: TODAY, tenders: [{ method: 'cheque', amountCents: 20000 }, { method: 'card', amountCents: 10000 }],
+    paidDate: TODAY, tenders: [{ method: 'cheque', amountCents: 20000, plannedBankDate: TODAY }, { method: 'card', amountCents: 10000 }],
   });
   assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   assert.equal(installmentsModel.findById(first.id).paidMethod, 'mixed');

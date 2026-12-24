@@ -9,11 +9,12 @@
  */
 const sdk = require('../sdk');
 
-const { formatEuros, shortDate } = sdk.coreModule('reservationLedger');
+const { formatEuros, shortDate, chequeSentence } = sdk.coreModule('reservationLedger');
 const { METHODS, lineLabel } = sdk.coreModule('paymentTenders');
 
 const SPLIT_METHODS = METHODS.map((m) => ({ value: m.value, label: m.label }));
 const NONE = Object.freeze({ editable: false, mode: 'none', min: null, max: null, reason: null });
+const isDatedCheque = (tender) => tender.method === 'cheque' && Boolean(tender.plannedBankDate);
 const tidy = (detail) => (Object.keys(detail).length ? detail : null);
 
 // Where a payment came from, in the words the stay's rows use: the tenders' own labels, « lien de paiement » for a link.
@@ -32,10 +33,15 @@ function paymentRow(payment, { year, canAct, reconciliationOf, remainingCents })
   const edit = canAct && editableOf(payment) && !covered ? {
     // What the document would ask were this payment not there: its reste plus what the payment received.
     dueCents: remainingCents + payment.receivedCents,
-    tenders: payment.tenders.map((t) => ({ method: t.method, amountCents: t.amountCents, internal: Number(t.internal) === 1 || t.internal === true })),
+    tenders: payment.tenders.map((t) => ({
+      method: t.method, amountCents: t.amountCents, internal: Number(t.internal) === 1 || t.internal === true, ...(isDatedCheque(t) ? { plannedBankDate: t.plannedBankDate } : {}),
+    })),
     shortfallKind: payment.shortfallKind || null,
   } : null;
   const reconciliation = reconciliationOf ? reconciliationOf(payment) : null;
+  // cheque-planned-bank-date rules 8-9 — a payment made by one cheque says when it reaches the account.
+  const cheque = (t) => chequeSentence(t, payment.paidAt, (d) => shortDate(d, year));
+  const alone = payment.tenders.length === 1 && isDatedCheque(payment.tenders[0]) ? payment.tenders[0] : null;
   return {
     key: `payment-${payment.id}`,
     label: `Paiement du ${day}`,
@@ -43,7 +49,7 @@ function paymentRow(payment, { year, canAct, reconciliationOf, remainingCents })
     amountCents: payment.receivedCents,
     state: 'paid',
     tone: 'done',
-    stateLabel: `Perçu le ${day} · ${originOf(payment)}`,
+    stateLabel: alone ? cheque(alone) : `Perçu le ${day} · ${originOf(payment)}`,
     action: edit ? { kind: 'modify', label: 'Modifier' } : null,
     amountEdit: { editable: false, mode: 'paid', min: null, max: null, reason: `Paiement perçu le ${day} : montant figé.` },
     paidDate: payment.paidAt,
@@ -54,7 +60,11 @@ function paymentRow(payment, { year, canAct, reconciliationOf, remainingCents })
         id: payment.id,
         paidDate: payment.paidAt,
         label: 'Moyens de paiement',
-        lines: payment.tenders.map((t) => ({ label: `${lineLabel(t)} ${formatEuros(t.amountCents / 100)}`, internal: Number(t.internal) === 1 || t.internal === true })),
+        lines: payment.tenders.map((t) => ({
+          label: isDatedCheque(t) ? `${cheque(t)} · ${formatEuros(t.amountCents / 100)}` : `${lineLabel(t)} ${formatEuros(t.amountCents / 100)}`,
+          internal: Number(t.internal) === 1 || t.internal === true,
+          ...(isDatedCheque(t) ? { plannedBankDate: t.plannedBankDate, bankedOn: t.bankedOn || null } : {}),
+        })),
         shortfall: payment.shortfallKind === 'waived' ? { kind: 'waived', label: `Geste commercial ${formatEuros(payment.shortfallCents / 100)}` } : null,
         edit,
       }],
@@ -102,7 +112,7 @@ function bucketRow(bucket, { booking, canAct, cancelled, dueUpToCents, paymentLi
     state: 'due',
     tone: 'due',
     stateLabel: partial ? `Reste ${formatEuros(bucket.remainingCents / 100)}` : STATE_WORDS[bucket.key],
-    action: canAct ? { kind: 'mark', label: 'Marquer payé', dateLabel: 'Perçu le', split: { dueCents: dueUpToCents, methods: SPLIT_METHODS } } : null,
+    action: canAct ? { kind: 'mark', label: 'Marquer payé', dateLabel: 'Perçu le', split: { dueCents: dueUpToCents, methods: SPLIT_METHODS }, cheque: { dueCents: dueUpToCents } } : null,
     amountEdit: editable,
     detail: tidy(link),
   };

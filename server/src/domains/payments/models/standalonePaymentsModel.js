@@ -138,12 +138,14 @@ function websiteSessionInvoiceOf(sale) {
  * surpluses and its client. `[{ sale, lines: [{ ref, vatClass, vatRate }], payments, refunds: [{ lineRef, amountCents, books, at }], transfers: [{ lineRef, amountCents (signed),
  * books, at }], kept: [{ id, amountCents, day, rows }], client }]`.
  */
-function documentsPaidBetween(from, to) {
+function documentsPaidBetween(from, to, { datedCheques = false } = {}) {
   const db = database();
   const ids = [...new Set([
     ...db.prepare('SELECT DISTINCT saleId FROM standalone_sale_payments WHERE paidAt >= ? AND paidAt <= ?').all(from, to).map((row) => row.saleId),
     ...db.prepare(`SELECT DISTINCT CAST(substr(documentRef, 12) AS INTEGER) AS saleId FROM payment_allocations
       WHERE documentRef LIKE 'standalone:%' AND (kind = 'refund' OR paymentRef LIKE '${TRANSFER}%' OR paymentRef LIKE '${KEPT}%') AND at >= ? AND at <= ?`).all(from, to).map((row) => row.saleId),
+    // cheque-planned-bank-date rule 19 — a dated cheque is booked on its credit, however long after it was taken.
+    ...(datedCheques ? datedChequePayments().filter((row) => row.paidAt <= to).map((row) => row.saleId) : []),
   ])].sort((a, b) => a - b).filter((saleId) => sales.findSale(saleId));
   return ids.map((saleId) => {
     const sale = sales.findSale(saleId);
@@ -176,6 +178,14 @@ function documentsPaidBetween(from, to) {
   });
 }
 
+/** Every payment of a sale outside a stay made with a dated cheque: `[{ paymentId, saleId, paidAt, amountCents, plannedBankDate }]`, oldest first. */
+function datedChequePayments() {
+  return database().prepare(`SELECT id, saleId, paidAt, tendersJson FROM standalone_sale_payments WHERE tendersJson LIKE '%"plannedBankDate"%' ORDER BY id`).all()
+    .flatMap((row) => parse(row.tendersJson).filter((t) => t.method === 'cheque' && t.plannedBankDate)
+      .map((t) => ({ paymentId: row.id, saleId: row.saleId, paidAt: row.paidAt, amountCents: Number(t.amountCents), plannedBankDate: t.plannedBankDate })));
+}
+
 module.exports = {
+  datedChequePayments,
   record, remove, recordRefund, recordKept, recordTransfer, paymentsOf, allocationsOf, paymentRef, documentsPaidBetween,
 };

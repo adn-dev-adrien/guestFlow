@@ -24,6 +24,7 @@ const { saleChannel } = require('../../catalogue/utils/saleChannel');
 const { platformDisplay } = require('../../catalogue/utils/platformDisplay');
 const { localIsoDate, localHourMinute } = require('../../../shared/localDate');
 const { METHODS: TENDER_METHODS, PREPAID, lineLabel, targetFigures, currentCentsOf } = require('../../pricing/utils/paymentTenders');
+const { chequeSentence, isDatedCheque } = require('./chequeWording');
 const { roundedToCents: cents, frenchEuros: formatEuros } = require('../../../shared/money');
 const { netOfCommission, storedNet } = require('../../pricing/utils/pricing/platformPayment');
 
@@ -938,7 +939,7 @@ function decorateSplitRows(rows, { stay = null, settlements, canAct, stayYear, i
       && row.action && row.action.kind === 'mark'
       && !row.action.payout && !row.action.disabled && Number(row.amount) > 0 && !String(row.state).startsWith('paid');
     // Rule 44 — the acompte is paid whole, on the books or in the caisse: the lines offer no reste and no geste.
-    if (markable) row.action = { ...row.action, split: { dueCents: cents(row.amount), methods: SPLIT_METHODS, ...(row.key === 'deposit' ? { whole: true } : {}) } };
+    if (markable) row.action = { ...row.action, split: { dueCents: cents(row.amount), methods: SPLIT_METHODS, ...(row.key === 'deposit' ? { whole: true } : {}) }, cheque: { dueCents: cents(row.amount) } };
   }
   if (!Array.isArray(settlements) || settlements.length === 0) return;
   const byTarget = new Map();
@@ -974,12 +975,18 @@ function decorateSplitRows(rows, { stay = null, settlements, canAct, stayYear, i
         paidDate: s.paidDate,
         // The row's state already says « Perçu le … · plusieurs moyens »: the first block is named for what it lists.
         label: i === 0 ? 'Moyens de paiement' : `Reste perçu le ${shortDate(s.paidDate, stayYear)}`,
-        lines: s.tenders.map((t) => ({ label: `${lineLabel(t)} ${formatEuros(t.amountCents / 100)}`, internal: Number(t.internal) === 1 })),
+        lines: s.tenders.map((t) => ({
+          label: isDatedCheque(t)
+            ? `${chequeSentence(t, s.paidDate, (d) => shortDate(d, stayYear))} · ${formatEuros(t.amountCents / 100)}`
+            : `${lineLabel(t)} ${formatEuros(t.amountCents / 100)}`,
+          internal: Number(t.internal) === 1,
+          ...(isDatedCheque(t) ? { plannedBankDate: t.plannedBankDate, bankedOn: t.bankedOn || null } : {}),
+        })),
         shortfall,
         // A prepaid line is the plugin's: its undo is the plugin's gesture, never the split form's « Modifier ».
         edit: canAct && !s.tenders.some((t) => t.method === PREPAID) ? {
           dueCents: s.dueCents,
-          tenders: s.tenders.map((t) => ({ method: t.method, amountCents: t.amountCents, internal: Number(t.internal) === 1 })),
+          tenders: s.tenders.map((t) => ({ method: t.method, amountCents: t.amountCents, internal: Number(t.internal) === 1, ...(isDatedCheque(t) ? { plannedBankDate: t.plannedBankDate } : {}) })),
           shortfallKind: s.shortfallKind || null,
           // Rule 44 — an acompte or an installment is corrected whole too.
           ...(kinds.includes('deposit') || first.targetKind === 'installment' ? { whole: true } : {}),
@@ -1005,7 +1012,10 @@ function decorateSplitRows(rows, { stay = null, settlements, canAct, stayYear, i
     }
     row.split = split;
     if (first.targetKind !== 'midStayNote') {
-      row.stateLabel = dueCents > 0 ? 'Perçu en partie' : `Perçu le ${shortDate(first.paidDate, stayYear)} · plusieurs moyens`;
+      // Rule 8 — a payment made by one cheque says so, and when it reaches the account.
+      const alone = list.length === 1 && first.tenders.length === 1 && isDatedCheque(first.tenders[0]) ? first.tenders[0] : null;
+      const paidWords = alone ? chequeSentence(alone, first.paidDate, (d) => shortDate(d, stayYear)) : `Perçu le ${shortDate(first.paidDate, stayYear)} · plusieurs moyens`;
+      row.stateLabel = dueCents > 0 ? 'Perçu en partie' : paidWords;
       if (dueCents > 0) row.tone = 'due';
     }
   }
@@ -1018,4 +1028,4 @@ function tidyDetail(detail) {
   return Object.keys(out).length === 0 ? null : out;
 }
 
-module.exports = { buildLedger, formatEuros, shortDate, pickLink };
+module.exports = { buildLedger, formatEuros, shortDate, pickLink, chequeSentence };

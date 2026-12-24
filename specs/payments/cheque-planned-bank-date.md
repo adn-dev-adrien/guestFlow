@@ -96,7 +96,8 @@ day the bank actually credits it.
 22. **Without a bank reconciliation** (plugin absent or no Qonto connection), nothing can ever date the credit: the cheque is then
     booked on its planned date, once that day has come.
 23. **Existing payments do not change.** Rules 11-22 apply to cheque lines that carry a planned date, so only to those recorded
-    from this version on. An exported month never moves (journal-on-bank-credit-day rule 13).
+    from this version on. An exported month never moves (journal-on-bank-credit-day rule 13). Correcting an older cheque keeps
+    its line without a date; only a new cheque line needs one.
 
 ### 3.5 Suivi financier (D4)
 
@@ -150,6 +151,10 @@ day the bank actually credits it.
 | utils | `server/src/domains/finance/utils/accounting/accountingOutput.js` | T | Cuts a mixed settlement in two entries (rule 18). |
 | models | `server/src/domains/finance/models/pendingChequesModel.js` | C | The cheques not credited yet: the one source of rules 21, 24 and 25. |
 | models | `server/src/domains/finance/models/financeDashboardModel.js` | T | Rule 24. |
+| utils | `server/src/domains/finance/utils/accounting/chequeCut.js` | C | The cheque's share of a journal entry, to the cent (rules 18, 28). |
+| utils | `server/src/domains/reservations/utils/chequeWording.js` | C | The sentences of rules 8-9. |
+| controllers | `server/src/domains/dashboard/controllers/chequesToDepositController.js` | C | The « Chèques à déposer » subject (rule 25). |
+| plugin | `server/src/plugins/sas/chequeSettlement.js` | C | A SAS or pending-card cheque recorded as a one-line settlement. |
 | plugin | `server/src/plugins/accounting-export/accountingModel.js` | T | Finds a stay by its cheque credit, beyond the 62 days (rule 19). |
 | plugin | `server/src/plugins/accounting-export/controller.js` | T | Adds `pendingCheques` to the month payload (rule 21). |
 | plugin | `server/src/plugins/online-payment/reconciliation/expectedReceipts.js` | T | The cheque's own receipt (rule 11). |
@@ -185,7 +190,7 @@ The client holds no rule: the prefill is a convenience, the server validates.
 
 ### 4.3 API contract
 
-No new route. Dates are `YYYY-MM-DD`. Every refusal of the planned date is a 400 with `field: 'plannedBankDate'`.
+One new read route, `GET /api/dashboard/cheques-to-deposit` → `{ count, totalCents, items }` (rule 25, admin only). Dates are `YYYY-MM-DD`. Every refusal of the planned date is a 400 with `field: 'plannedBankDate'`.
 
 - **A tender** gains `plannedBankDate`, required when `method` is `cheque`, refused otherwise, on every endpoint that takes `tenders`.
   A payment by one cheque on the fiche (ledger row, single arrival payment, note, installment) and on a sale outside a stay is
@@ -195,7 +200,7 @@ No new route. Dates are `YYYY-MM-DD`. Every refusal of the planned date is a 400
 - **Pending complement**: `mode: 'cheque'` with `plannedBankDate`; the payload lists the mode like the others.
 - **Ledger row** (read): `action.cheque: { dueCents }` when the row can be paid by cheque; each settlement line of a cheque carries
   `plannedBankDate` and `bankedOn` (`null` until reconciled); the wording of rules 8-9 is the server's.
-- **Accounting month** (read): `pendingCheques: { count, totalCents, items: [{ label, amountCents, receivedDate, plannedBankDate, opens }] }`.
+- **Accounting month** (read): `pendingCheques: { count, totalCents, items: [{ label, amountCents, receivedDate, plannedBankDate, opens }] }`, absent when nothing is pending.
 - **Home « À traiter »** (read): one item in the existing shape (rule 25).
 
 ---

@@ -795,6 +795,7 @@
   ],
   "reservationLedger": [
     "buildLedger",
+    "chequeSentence",
     "formatEuros",
     "pickLink",
     "shortDate"
@@ -1000,6 +1001,7 @@
   ],
   "paymentTenders": [
     "currentCentsOf",
+    "plannedBankDateError",
     "lineLabel",
     "methodLabel",
     "METHODS",
@@ -1323,5 +1325,10 @@
     "reasonText",
     "recordPaid",
     "referenceNumberOfStay"
+  ],
+  "pendingChequesModel": [
+    "list",
+    "pending",
+    "withSaleBankDays"
   ]
 }

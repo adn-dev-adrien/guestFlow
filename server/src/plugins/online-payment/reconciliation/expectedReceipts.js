@@ -45,6 +45,29 @@ const reservationBrief = (row) => ({
 });
 
 /**
+ * specs/payments/cheque-planned-bank-date.md rules 11-12 — the cheque of a payment, credited apart from its card and transfer lines: a
+ * receipt of its own, expected on its planned date.
+ */
+function chequeReceipt({ reservationId, ledgerKey, amountCents, plannedBankDate, receivedDate, brief, platform }) {
+  return {
+    reservationId, ledgerKey, label: 'Chèque', channel: 'direct', platform,
+    expectedCents: Number(amountCents), grossCents: Number(amountCents), payoutRecorded: true,
+    expectedDate: plannedBankDate, dueDate: plannedBankDate, paid: true, paidDate: receivedDate, linkPaidAt: null, cheque: true, reservation: brief,
+  };
+}
+
+/** The dated cheque line of a settlement (one at most: a settlement holds one line per method), or undefined. */
+const datedChequeLine = (settlement) => (settlement.tenders || []).find((t) => t.method === 'cheque' && t.plannedBankDate);
+
+const stayChequeReceipts = (settlements, brief, platform) => settlements.flatMap((s) => {
+  const cheque = datedChequeLine(s);
+  return cheque ? [chequeReceipt({
+    reservationId: brief.id, ledgerKey: `settlement-${s.id}-cheque`, amountCents: cheque.amountCents, plannedBankDate: cheque.plannedBankDate,
+    receivedDate: day(s.paidDate), brief, platform,
+  })] : [];
+});
+
+/**
  * specs/accounting/qonto-online-payouts.md rule 4 — a link Qonto acquired is credited whole the next day: what its single receipt carries on top
  * of the shape of a link without a split.
  */
@@ -154,7 +177,7 @@ function receiptsOfReservation(row, { buildLedger, parseGroup, links, installmen
       paid, paidDate: paid ? day(row.balancePaidDate) : null,
       reservation: brief,
     });
-    return [...out, ...baskets];
+    return [...out, ...stayChequeReceipts(settlements, brief, platform), ...baskets];
   }
 
   // specs/payments/mixed-method-payments.md rule 28 — a payment split over several methods is expected settlement by
@@ -239,6 +262,11 @@ function receiptsOfReservation(row, { buildLedger, parseGroup, links, installmen
         ledgerRow: settlementLedgerRow(s, installments),
       }));
       bankCents -= figures.byMethod.card;
+    }
+    const cheque = datedChequeLine(s);
+    if (cheque) {
+      out.push(...stayChequeReceipts([s], brief, platform));
+      bankCents -= Number(cheque.amountCents);
     }
     if (!(bankCents > 0)) return;
     out.push({
@@ -414,7 +442,29 @@ function expectedReceipts({ db, startDate, today, buildLedger, parseGroup, listL
     receiptsOfReservation(row, { buildLedger, parseGroup, links: listLinks(row.id), installments: installmentsOf(row.id), settlements: settlementsOf(row.id), settlementFigures, splitFor, sourceSplit, today })
       .forEach((rc) => receipts.push(rc));
   });
-  return [...receipts, ...saleReceipts(sales, sourceSplit, { saleLinks, splitFor, lines })];
+  const dated = sdk.coreModule('pendingChequesModel').list(db);
+  const known = new Set(receipts.map((rc) => `${rc.reservationId}|${rc.ledgerKey}`));
+  return [
+    ...receipts,
+    // A planned date is enough to put a cheque in scope: a stay out of the period, or cancelled since, keeps it (spec edge cases).
+    ...dated.filter((c) => c.reservationId > 0 && !known.has(`${c.reservationId}|${c.ledgerKey}`)).flatMap((c) => outOfScopeCheque(db, c)),
+    ...saleReceipts(sales, sourceSplit, { saleLinks, splitFor, lines }),
+    ...dated.filter((c) => c.reservationId === 0).map(saleChequeReceipt),
+  ];
+}
+
+function outOfScopeCheque(db, cheque) {
+  const row = db.prepare(`SELECT r.*, c.firstName AS firstName, c.lastName AS lastName, p.name AS propertyName,
+      (SELECT d.devisNumber FROM read_reservations d WHERE d.kind = 'devis' AND d.convertedReservationId = r.id ORDER BY d.id LIMIT 1) AS sourceDevisNumber
+    FROM read_reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN read_properties p ON p.id = r.propertyId WHERE r.id = ?`).get(cheque.reservationId);
+  return row ? [chequeReceipt({ ...cheque, brief: reservationBrief(row), platform: String(row.platform || 'direct') })] : [];
+}
+
+/** Rule 27 — the cheque of a sale outside a stay: reservation id 0, the sale of the day it was taken as its brief. */
+function saleChequeReceipt(cheque) {
+  const key = `standalone:${cheque.saleId}:${cheque.receivedDate}`;
+  const brief = saleBrief({ key, label: SALE_LABEL, client: null, date: cheque.receivedDate });
+  return chequeReceipt({ ...cheque, brief: { ...brief, clientName: cheque.label, hasClient: cheque.label !== SALE_LABEL }, platform: 'direct' });
 }
 
 /** The brief of a sale outside a stay: no stay, the sale named by its key, its client when it has one. */
@@ -469,7 +519,10 @@ function saleReceipts(sales, sourceSplit = () => null, { saleLinks = [], splitFo
 /** The receipts of one reservation, scope included (the fiche's block). */
 function expectedReceiptsOfReservation({ db, reservationId, startDate, today, buildLedger, parseGroup, listLinks, listInstallments, splitFor, sourceSplit }) {
   const row = db.prepare(`${RESERVATION_SQL} AND r.id = ?`).get(startDate, Number(reservationId));
-  if (!row) return null;
+  if (!row) {
+    const dated = sdk.coreModule('pendingChequesModel').list(db).filter((c) => c.reservationId === Number(reservationId));
+    return dated.length ? dated.flatMap((c) => outOfScopeCheque(db, c)) : null;
+  }
   const installmentsOf = installmentsReader(db, listInstallments);
   const { settlementsOf, settlementFigures } = settlementsReader(db);
   return receiptsOfReservation(row, { buildLedger, parseGroup, links: listLinks(row.id), installments: installmentsOf(row.id), settlements: settlementsOf(row.id), settlementFigures, splitFor, sourceSplit, today });

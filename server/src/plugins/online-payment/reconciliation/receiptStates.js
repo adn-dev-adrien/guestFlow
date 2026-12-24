@@ -62,7 +62,7 @@ function stateOfReceipt({ receipt, lines, hasProposal, today, netOf = (c) => c }
     if (!receipt.paid && got < expected - tolerance) key = 'partial';
     else if (isMollie ? (got > expected || got < expected - (receipt.feeCents || 0)) : Math.abs(got - expected) > tolerance) key = 'amount_gap';
     else if (!receipt.paid) key = 'received_not_recorded';
-    else if (!isMollie && receipt.acquirer !== 'qonto' && !receipt.viaRow && lastSettled && day(receipt.paidDate) && lastSettled.slice(0, 7) !== day(receipt.paidDate).slice(0, 7)) key = 'date_gap';
+    else if (!isMollie && receipt.acquirer !== 'qonto' && !receipt.viaRow && !receipt.cheque && lastSettled && day(receipt.paidDate) && lastSettled.slice(0, 7) !== day(receipt.paidDate).slice(0, 7)) key = 'date_gap';
     else key = 'reconciled';
   } else if (hasProposal) key = 'proposed';
   else if (isMollie) {
@@ -71,13 +71,15 @@ function stateOfReceipt({ receipt, lines, hasProposal, today, netOf = (c) => c }
   } else if (receipt.acquirer === 'qonto') {
     key = daysUntil(receipt.expectedDate, today) > QONTO_LATE_AFTER_DAYS ? 'late' : 'waiting';
   } else if (receipt.paid) {
-    const at = day(receipt.paidDate) || day(receipt.expectedDate);
+    // cheque-planned-bank-date rule 13 — a cheque is waited for until its planned date, not since the day it was handed over.
+    const at = receipt.cheque ? day(receipt.expectedDate) : day(receipt.paidDate) || day(receipt.expectedDate);
     key = at && daysUntil(at, today) > 7 ? 'recorded_not_received' : 'waiting';
   } else {
     const due = day(receipt.dueDate);
     key = due && daysUntil(due, today) > 7 ? 'late' : 'waiting';
   }
-  const [stateLabel, tone] = TONES[key];
+  const [words, tone] = TONES[key];
+  const stateLabel = receipt.cheque && key === 'waiting' ? `${words} le ${shortDate(receipt.expectedDate)}` : words;
   return { state: key, stateLabel, tone, gapCents: got - expected, receivedCents: got, expectedBankCents: expected, lastSettled };
 }
 

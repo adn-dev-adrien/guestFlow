@@ -8,6 +8,10 @@
  *
  * Reads only: `bank_transactions`, `bank_reconciliation_lines`, `bank_reconciliation_sale_payments` (tables of the online-payment plugin, never
  * required from here: each read is guarded by `hasTable`), `payment_links`, `reservation_installments`, `mollie_payment_splits`.
+ * A cheque with a planned bank date (an entry carrying `cheque`, specs/payments/cheque-planned-bank-date.md rules 16-19, 22) is apart: it is
+ * dated on the day its credits cover it, however late; until then it is in no month. Without a bank reconciliation it is dated on its planned day,
+ * once that day has come. `chequeDayOf(db)` answers that day, or null while the cheque is still to be cashed.
+ *
  * An entry keeps its payment day unless its money is matched to a credit — or is a Qonto-acquired link not yet matched — from `START` on;
  * a receipt split by Mollie carries `#immediat` / `#retenue` keys, which are never looked up here (rule 3).
  */
@@ -64,6 +68,14 @@ const reconciledBy = (createdAt, asOf) => {
 
 const latest = (days) => days.filter(Boolean).sort().pop() || null;
 
+// Whether a credit can ever be matched: the reconciliation plugin installed, its tables there, a Qonto account connected.
+function reconciliationAvailable(db) {
+  if (!hasTable(db, 'bank_transactions') || !hasTable(db, 'bank_reconciliation_lines') || !hasTable(db, 'plugin_settings')) return false;
+  if (hasTable(db, 'plugins') && !db.prepare("SELECT 1 FROM plugins WHERE id = 'online-payment' AND enabled = 1").get()) return false;
+  const token = db.prepare("SELECT value FROM plugin_settings WHERE plugin_id = 'online-payment' AND key = 'qontoRefreshTokenEncrypted'").get();
+  return Boolean(token && token.value);
+}
+
 // The ledger key(s) of the receipt a stay entry's money arrives in; null for an entry no key ties to a credit (rule 4).
 function stayKeysOf(entry) {
   if (entry.reservationId == null) return null;
@@ -77,7 +89,7 @@ function stayKeysOf(entry) {
   }
 }
 
-function createReader(db, asOf = null) {
+function createReader(db, asOf = null, { reconciledOnly = false } = {}) {
   const hasBank = hasTable(db, 'bank_transactions') && hasTable(db, 'bank_reconciliation_lines');
   const hasSalePayments = hasTable(db, 'bank_reconciliation_sale_payments') && hasTable(db, 'bank_transactions');
   const hasSplits = hasTable(db, 'mollie_payment_splits');
@@ -87,6 +99,20 @@ function createReader(db, asOf = null) {
     const marks = keys.map(() => '?').join(',');
     return db.prepare(`SELECT t.settledAt, ${asOf == null ? 'NULL' : 'l.createdAt'} AS createdAt FROM bank_reconciliation_lines l JOIN bank_transactions t ON t.id = l.transactionId
       WHERE l.reservationId = ? AND l.ledgerKey IN (${marks})`).all(reservationId, ...keys).filter((r) => reconciledBy(r.createdAt, asOf)).map((r) => parisDayOf(r.settledAt));
+  };
+  const connected = reconciliationAvailable(db);
+  // The day a dated cheque is cashed: its latest credit once the credits cover it; else its planned day when nothing could ever match one.
+  const chequeDay = (cheque) => {
+    const credits = hasBank
+      ? db.prepare(`SELECT t.settledAt, l.amountCents, ${asOf == null ? 'NULL' : 'l.createdAt'} AS createdAt FROM bank_reconciliation_lines l
+          JOIN bank_transactions t ON t.id = l.transactionId WHERE l.reservationId = ? AND l.ledgerKey = ?`)
+        .all(Number(cheque.reservationId) || 0, cheque.ledgerKey).filter((r) => reconciledBy(r.createdAt, asOf))
+      : [];
+    if (credits.length && credits.reduce((sum, r) => sum + Math.abs(Number(r.amountCents) || 0), 0) >= Number(cheque.amountCents)) {
+      return latest(credits.map((r) => parisDayOf(r.settledAt)));
+    }
+    if (connected || reconciledOnly) return null;
+    return cheque.plannedBankDate <= parisDayOf(new Date(asOf == null ? Date.now() : asOf).toISOString()) ? cheque.plannedBankDate : null;
   };
   const creditsOfPayment = (paymentId) => (hasSalePayments
     ? db.prepare(`SELECT t.settledAt, ${asOf == null ? 'NULL' : 'p.createdAt'} AS createdAt FROM bank_reconciliation_sale_payments p JOIN bank_transactions t ON t.id = p.transactionId
@@ -139,6 +165,7 @@ function createReader(db, asOf = null) {
   }
 
   return {
+    chequeDayOf: chequeDay,
     bankDayOf(entry) {
       if (!entry || !entry.paidDate || entry.paidDate < START) return null;
       const day = entry.direction === 'standalone' && entry.kind === 'standalone' ? standaloneDay(entry) : stayDay(entry);
@@ -175,7 +202,16 @@ function place(entries, params, db, exportedMonths = {}) {
     return null;
   };
   const target = from.slice(0, 7);
+  const placeCheque = (entry) => {
+    for (const month of exported) {
+      const day = asOfReader(month).chequeDayOf(entry.cheque);
+      if (day && day.slice(0, 7) === month) return month === target ? [{ ...entry, paidDate: day }] : [];
+    }
+    const day = reader.chequeDayOf(entry.cheque);
+    return day && day >= from && day < nextMonth ? [{ ...entry, paidDate: day }] : [];
+  };
   return entries.flatMap((entry) => {
+    if (entry.cheque) return placeCheque(entry);
     const owner = ownerOf(entry);
     if (owner) return owner.month === target ? [{ ...entry, paidDate: owner.day }] : [];
     const day = reader.bankDayOf(entry);
@@ -185,4 +221,7 @@ function place(entries, params, db, exportedMonths = {}) {
   });
 }
 
-module.exports = { START, monthWindow, place, parisDayOf, expectedPayoutDay };
+/** `(cheque) → 'YYYY-MM-DD' | null` — `cheque` = `{ reservationId, ledgerKey, amountCents, plannedBankDate }`, 0 for a sale outside a stay. */
+const chequeDayOf = (db, options) => createReader(db, null, options).chequeDayOf;
+
+module.exports = { START, monthWindow, place, parisDayOf, expectedPayoutDay, reconciliationAvailable, chequeDayOf };

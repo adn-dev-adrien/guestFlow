@@ -6,6 +6,7 @@ const db = require('../../../database');
 const { computePaymentStatus, round2 } = require('../../pricing/utils/paymentStatus');
 const { htOfPortion } = require('../../pricing/utils/pricing/vat');
 const financeSaleLines = require('../utils/financeSaleLines');
+const pendingChequesModel = require('./pendingChequesModel');
 const { isSettled, comptaCollected } = require('../../pricing/utils/reservationSettlement');
 const fiscalYearUtil = require('../utils/fiscalYear');
 const { bookingChannelOf } = require('../../../shared/attributionChannel');
@@ -258,13 +259,17 @@ function createFinanceModel(database) {
         };
       };
 
+      // specs/payments/cheque-planned-bank-date.md rule 24 — a cheque not cashed yet is still to collect: it leaves « encaissé » here and joins
+      // « reste à encaisser » on the page. The guest's own balance (`remainingDue`) does not move.
+      const cheques = pendingChequesModel.byStay(database);
       let revenueTotalNights = 0;
       const enriched = reservations.map((r) => {
         const stay = totalSejour(r);
         const rate = vatOf(r);
         const stayHt = htOf(r, stay, rate);
         const settled = isSettled(r);
-        const collected = comptaCollected(r);
+        const pendingChequeAmount = Math.min(pendingChequesModel.pendingAmountOf(cheques.get(r.id)), Math.max(0, comptaCollected(r)));
+        const collected = round2(comptaCollected(r) - pendingChequeAmount);
         const nights = nightsBetween(r.startDate, r.endDate);
         revenueTotal += stay;
         revenueTotalHt += stayHt;
@@ -289,6 +294,7 @@ function createFinanceModel(database) {
           settled,
           remainingDue: status.remainingDue,
           paymentComplete: status.paymentComplete,
+          ...(pendingChequeAmount ? { pendingChequeAmount } : {}),
         };
       });
 

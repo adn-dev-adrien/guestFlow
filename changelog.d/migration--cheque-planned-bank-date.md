@@ -1,0 +1,1 @@
+- New nullable column `payment_tenders.plannedBankDate`, added at startup. Existing payments are not changed.

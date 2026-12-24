@@ -3,7 +3,7 @@
  * one line each, with the actions that settle it without opening the fiche — the same server paths as the SAS and the fiche.
  *
  *   GET  /api/sas/pending                         `{ items: [{ key, reservationId, reservationNumber, client, item, text, amount, actions }] }`
- *   POST /api/reservations/:id/pending/settle     `{ item: 'caution'|'complement', mode: 'received'|'waived'|'card'|'cash'|'end' }` → `{ ok, items }`
+ *   POST /api/reservations/:id/pending/settle     `{ item: 'caution'|'complement', mode: 'received'|'waived'|'card'|'cheque'|'cash'|'end', plannedBankDate? }` → `{ ok, items }`
  *
  * The « Accueil » role sees the caution lines only: no amount of complement reaches it (`receptionView`).
  */
@@ -16,14 +16,15 @@ const reservationsModel = sdk.coreModule('reservationsModel');
 const { pendingOf } = sdk.coreModule('pendingStayItems');
 const { emailAmount } = sdk.coreModule('emailMoney');
 const { isReceptionOnly } = sdk.coreModule('roles');
+const { chequeRefusal, recordSasCheque } = require('./chequeSettlement');
 // The stays' calendar is the lodging's: today on the Paris wall clock.
 const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
 
 const ACTIONS = {
   caution: [{ mode: 'received', label: 'Reçue' }, { mode: 'waived', label: 'Pas de caution' }],
-  complement: [{ mode: 'card', label: 'CB / Chèque' }, { mode: 'cash', label: 'Liquide' }, { mode: 'end', label: 'En fin de séjour' }],
+  complement: [{ mode: 'card', label: 'CB' }, { mode: 'cheque', label: 'Chèque' }, { mode: 'cash', label: 'Liquide' }, { mode: 'end', label: 'En fin de séjour' }],
 };
-const MODES = { caution: ['received', 'waived'], complement: ['card', 'cash', 'end'] };
+const MODES = { caution: ['received', 'waived'], complement: ['card', 'cheque', 'cash', 'end'] };
 
 /** The lines, from the stays in progress: arrival SAS done, departure SAS not, not over. */
 function listPending({ receptionOnly = false } = {}) {
@@ -59,6 +60,10 @@ function settle(req, res) {
   const row = reservationsModel.getByIdWithDetails(id);
   if (!row || row.kind !== 'reservation') return res.status(404).json({ error: 'Réservation introuvable.', code: 'RESERVATION_NOT_FOUND' });
   if (!pendingOf(row)[item]) return res.status(409).json({ error: 'Rien en attente sur ce séjour.', code: 'NOTHING_PENDING' });
+  // cheque-planned-bank-date §4.3 — the planned date is checked before anything is written.
+  const cheque = mode === 'cheque' ? { plannedBankDate: req.body.plannedBankDate } : null;
+  const badCheque = chequeRefusal([cheque]);
+  if (badCheque) return res.status(400).json(badCheque);
   if (item === 'caution') reservationsModel.settleCaution(id, { received: mode === 'received', waived: mode === 'waived' });
   else if (mode === 'end') {
     // defer-arrival-complement-to-checkout rule 23 — never deferred over an end-of-stay complement already collected (same refusal as the SAS and the fiche).
@@ -72,7 +77,11 @@ function settle(req, res) {
       ]);
     }
   }
-  else reservationsModel.settleArrivalComplement(id, { mode, date: todayIso() });
+  else if (cheque) {
+    const before = reservationsModel.getRow(id);
+    reservationsModel.settleArrivalComplement(id, { mode: 'card', date: todayIso() });
+    recordSasCheque(id, before, cheque, ['complement']);
+  } else reservationsModel.settleArrivalComplement(id, { mode, date: todayIso() });
   // The amount due moved: an open « Régler ma note » link is withdrawn, like after a SAS commit (arrival-sas-rework rule 40).
   emitPluginEvent('reservation.updated', { reservationId: id });
   return res.json({ ok: true, items: listPending({ receptionOnly: isReceptionOnly(req.user) }) });

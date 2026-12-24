@@ -16,7 +16,7 @@ const { isQontoAcquired } = require('./qontoAcquiring');
 
 // The tenders that reach the bank account: a cash payment never does (specs/payments/mixed-method-payments.md).
 const BANK_METHODS = new Set(['card', 'cheque', 'transfer']);
-const SALE_KEY = /^sale:((?:standalone|resource-booking):\d+)(?::(\d{4}-\d{2}-\d{2}))?(?::link-(\d+))?$/;
+const SALE_KEY = /^sale:((?:standalone|resource-booking):\d+)(?::(\d{4}-\d{2}-\d{2}))?(?::link-(\d+))?(?::cheque-\d+)?$/;
 // A sale paid by a payment link whose `saleRef` names no document (a session booked on the website: `outsideSession:<token>`).
 const SALE_LINK_KEY = /^sale:.+:link-(\d+)$/;
 // Rule 15 — the credit's id as Qonto's API gives it (the UUID the tool reads), GuestFlow's readable id until it is known.
