@@ -206,7 +206,7 @@ Mock-up: `docs/specs/2026-12-24-hourly-absences.html`.
 - [x] `server/src/plugins/hourly-resources/tests/absence-bath-slots.unit.test.js` (11): rules 5, 6 and every edge case of §3, warm and cold.
 - [x] `server/src/plugins/hourly-resources/tests/absence-customer-channels.unit.test.js` (7): rules 7-11, 15, 16 on the offer (site, vouchers, « Mon bain »), one more hour and the guest app's scheduler; the operator unaffected.
 - [x] `server/src/plugins/guest-app/tests/absence-guest-moves.unit.test.js` (1): rules 7, 9 on a move in « Mon séjour ».
-- [x] `server/src/plugins/guest-app/tests/absence-shop.unit.test.js` (11): rules 12-14 and every shop edge case, French and English, and rule 16 (orders).
+- [x] `server/src/plugins/guest-app/tests/absence-shop.unit.test.js` (12): rules 12-14 and every shop edge case, French and English, and rule 16 (orders).
 - [x] `server/src/tests/absence-leaves-nights-open.unit.test.js` (1): rule 2, on the iCal export and a lodging's closures.
 
 - [x] `server/src/plugins/guest-app/tests/absence-breakfast-and-lookahead.unit.test.js`: rules 12ter, 13, 14 and 16 — breakfasts, a reopening after a long closure, « Dès que possible ».

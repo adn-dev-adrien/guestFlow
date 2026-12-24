@@ -14,7 +14,7 @@ const paymentLinksModel = require('../../../domains/payments/models/paymentLinks
 const { toParisIso, wallClockToDate } = require('../../../domains/reservations/utils/stayWindow');
 
 const {
-  addBath, addOption, db, fakeProvider, isoPlus, openOrdering, seedStay, sell,
+  addBath, addOption, db, fakeProvider, hasHourly, isoPlus, openOrdering, seedStay, sell,
 } = fx;
 
 const absent = (database, startAt, endAt) => database.prepare('INSERT INTO operator_absences (startAt, endAt) VALUES (?, ?)').run(startAt, endAt);
@@ -148,7 +148,12 @@ test('rule 12ter — leaving before the reopening: the shop refuses every articl
         assert.deepEqual([res.status, res.body.error.code, res.body.error.message], [409, 'SHOP_CLOSED', 'La boutique est fermée jusqu’à votre départ.'], JSON.stringify(res.body));
       }
     }
-    // The bath follows rules 5-9 only: offered in the closed shop, a cart of sessions alone is priced; an article beside it is refused.
+  }, { end: 2, absences: [{ startAt: `${D}T11:00`, endAt: `${NEXT}T12:00` }] });
+});
+
+test('rule 12ter — the closed shop still takes a cart of bath sessions, never an article beside them', { skip: !hasHourly }, async () => {
+  await withShop('12:00', async ({ call }) => {
+    const items = (await call('GET', '/public/v1/guest/shop')).body.data.categories.flatMap((c) => c.items);
     assert.equal(items.find((item) => item.id === BATH && item.kind === 'resource').unavailableReason, undefined);
     const session = { kind: 'resource', id: BATH, sessions: [{ date: D, start: '21:00', end: '22:00' }] };
     const alone = await call('POST', '/public/v1/guest/orders/quote', { lines: [session] });
