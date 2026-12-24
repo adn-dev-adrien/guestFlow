@@ -17,7 +17,7 @@ beforeEach(() => vi.clearAllMocks());
 test('one line per cheque, opening its fiche', async () => {
   dashboardApi.getChequesToDeposit.mockResolvedValue({
     count: 1, totalCents: 64000,
-    items: [{ label: 'Martin · Solde', amountCents: 64000, receivedDate: '2026-12-20', plannedBankDate: '2026-12-24', opens: '/reservations/9' }],
+    items: [{ label: 'Martin · Solde', amountCents: 64000, receivedDate: '2026-12-20', plannedBankDate: '2026-12-24', opens: '/reservations/9' }], // date-literal-ok: a fixed day handed to the component, nothing compares it with today
   });
   renderAlert();
   expect(await screen.findByText('Martin · Solde')).toBeInTheDocument();

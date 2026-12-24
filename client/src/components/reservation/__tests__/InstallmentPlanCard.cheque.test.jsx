@@ -16,15 +16,16 @@ test('« Chèque » asks for the planned date and sends the single cheque tender
   const user = userEvent.setup();
   render(
     <DialogProvider>
+      {/* date-literal-ok: a fixed day handed to the component, nothing compares it with today */}
       <InstallmentPlanCard reservationId={7} plan={closedPlan()} today="2026-12-24" disabled={false} onPlanChange={() => {}} onMoneyChanged={() => {}} />
     </DialogProvider>,
   );
   await user.click(screen.getAllByRole('button', { name: /Marquer payée/ })[0]);
   expect(screen.queryByLabelText('Encaissement prévu le')).toBeNull();
   await user.selectOptions(screen.getByLabelText('Mode de paiement'), 'cheque');
-  expect(screen.getByLabelText('Encaissement prévu le')).toHaveValue('2026-12-24');
+  expect(screen.getByLabelText('Encaissement prévu le')).toHaveValue('2026-12-24'); // date-literal-ok: a fixed day handed to the component, nothing compares it with today
   await user.click(screen.getByRole('button', { name: 'Valider' }));
   await waitFor(() => expect(reservationsApi.markInstallmentPaid).toHaveBeenCalledWith(7, 41, {
-    paidDate: '2026-12-24', tenders: [{ method: 'cheque', amountCents: 30000, plannedBankDate: '2026-12-24' }],
+    paidDate: '2026-12-24', tenders: [{ method: 'cheque', amountCents: 30000, plannedBankDate: '2026-12-24' }], // date-literal-ok: a fixed day handed to the component, nothing compares it with today
   }));
 });

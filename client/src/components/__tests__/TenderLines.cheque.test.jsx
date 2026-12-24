@@ -10,7 +10,7 @@ const INITIAL = [
 ];
 const setup = (props = {}) => {
   const onChange = vi.fn();
-  const view = render(<TenderLines dueCents={10000} initialTenders={INITIAL} receivedDate="2026-12-24" onChange={onChange} {...props} />);
+  const view = render(<TenderLines dueCents={10000} initialTenders={INITIAL} receivedDate="2026-12-24" onChange={onChange} {...props} />); // date-literal-ok: a fixed day handed to the component, nothing compares it with today
   return { onChange, view, last: () => onChange.mock.calls.at(-1)[0] };
 };
 const chooseCheque = () => fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'cheque' } });
@@ -19,9 +19,9 @@ const field = () => screen.getByLabelText('Encaissement prévu le');
 test('a cheque line shows the date, prefilled with the received day, and sends it; no other line carries it', () => {
   const { last } = setup();
   chooseCheque();
-  expect(field()).toHaveValue('2026-12-24');
+  expect(field()).toHaveValue('2026-12-24'); // date-literal-ok: a fixed day handed to the component, nothing compares it with today
   expect(last().tenders).toEqual([
-    { method: 'cheque', amountCents: 6000, internal: false, plannedBankDate: '2026-12-24' },
+    { method: 'cheque', amountCents: 6000, internal: false, plannedBankDate: '2026-12-24' }, // date-literal-ok: a fixed day handed to the component, nothing compares it with today
     { method: 'cash', amountCents: 4000, internal: false },
   ]);
 });
@@ -34,13 +34,13 @@ test('an emptied date blocks the submit', () => {
 });
 
 test('a correction keeps the stored date, and so does the report re-split for another amount and a restored draft', () => {
-  const { last } = setup({ initialTenders: [{ method: 'cheque', amountCents: 10000, internal: false, plannedBankDate: '2027-01-15' }] });
-  expect(field()).toHaveValue('2027-01-15');
-  expect(tendersForDue(last(), 10000).tenders[0].plannedBankDate).toBe('2027-01-15');
+  const { last } = setup({ initialTenders: [{ method: 'cheque', amountCents: 10000, internal: false, plannedBankDate: '2027-01-15' }] }); // date-literal-ok: a fixed day handed to the component, nothing compares it with today
+  expect(field()).toHaveValue('2027-01-15'); // date-literal-ok: a fixed day handed to the component, nothing compares it with today
+  expect(tendersForDue(last(), 10000).tenders[0].plannedBankDate).toBe('2027-01-15'); // date-literal-ok: a fixed day handed to the component, nothing compares it with today
   const draft = last().draft;
   const again = vi.fn();
-  render(<TenderLines dueCents={10000} initialDraft={draft} receivedDate="2026-12-30" onChange={again} />);
-  expect(again.mock.calls.at(-1)[0].tenders[0].plannedBankDate).toBe('2027-01-15');
+  render(<TenderLines dueCents={10000} initialDraft={draft} receivedDate="2026-12-30" onChange={again} />); // date-literal-ok: a fixed day handed to the component, nothing compares it with today
+  expect(again.mock.calls.at(-1)[0].tenders[0].plannedBankDate).toBe('2027-01-15'); // date-literal-ok: a fixed day handed to the component, nothing compares it with today
 });
 
 test('the server refusal is shown under the cheque line', () => {
@@ -56,5 +56,5 @@ test('rule 23: a cheque recorded without a planned date is corrected as it is; c
   expect(last().tenders[0]).not.toHaveProperty('plannedBankDate');
   fireEvent.change(screen.getByRole('combobox'), { target: { value: 'card' } });
   chooseCheque();
-  expect(last().tenders[0].plannedBankDate).toBe('2026-12-24');
+  expect(last().tenders[0].plannedBankDate).toBe('2026-12-24'); // date-literal-ok: a fixed day handed to the component, nothing compares it with today
 });

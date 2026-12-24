@@ -8,7 +8,7 @@ import PaymentMarkForm from '../PaymentMarkForm';
 const ROW = { key: 'deposit', action: { kind: 'mark', label: 'Marquer payé', cash: true, cheque: { dueCents: 25600 } } };
 const renderForm = (props = {}) => {
   const onSubmit = vi.fn().mockResolvedValue({ ok: true });
-  render(<PaymentMarkForm row={ROW} today="2026-12-24" dateLabel="Perçu le" onSubmit={onSubmit} onCancel={() => {}} {...props} />);
+  render(<PaymentMarkForm row={ROW} today="2026-12-24" dateLabel="Perçu le" onSubmit={onSubmit} onCancel={() => {}} {...props} />); // date-literal-ok: a fixed day handed to the component, nothing compares it with today
   return onSubmit;
 };
 const toggle = (name) => screen.getByRole('switch', { name });
@@ -20,9 +20,9 @@ test('the switch is off by default; on, it sends one cheque tender of the row am
   expect(toggle('Payé par chèque')).not.toBeChecked();
   expect(screen.queryByLabelText('Encaissement prévu le')).toBeNull();
   await user.click(toggle('Payé par chèque'));
-  expect(screen.getByLabelText('Encaissement prévu le')).toHaveValue('2026-12-24');
+  expect(screen.getByLabelText('Encaissement prévu le')).toHaveValue('2026-12-24'); // date-literal-ok: a fixed day handed to the component, nothing compares it with today
   await submit(user);
-  expect(onSubmit).toHaveBeenCalledWith({ date: '2026-12-24', tenders: [{ method: 'cheque', amountCents: 25600, plannedBankDate: '2026-12-24' }] });
+  expect(onSubmit).toHaveBeenCalledWith({ date: '2026-12-24', tenders: [{ method: 'cheque', amountCents: 25600, plannedBankDate: '2026-12-24' }] }); // date-literal-ok: a fixed day handed to the component, nothing compares it with today
 });
 
 test('the cheque and the caisse interne switches exclude each other', async () => {

@@ -42,11 +42,11 @@ const field = () => screen.getByLabelText('Encaissement prévu le');
 test('the arrival sends arrivalPaymentCheque and none of the card / cash keys', async () => {
   await openRecap();
   clickBtn('Chèque');
-  fireEvent.change(field(), { target: { value: '2027-02-01' } });
+  fireEvent.change(field(), { target: { value: '2027-02-01' } }); // date-literal-ok: a fixed day handed to the component, nothing compares it with today
   clickBtn('Valider et terminer');
   await waitFor(() => expect(api.commitArrivalSas).toHaveBeenCalledTimes(1));
   const payload = api.commitArrivalSas.mock.calls[0][1];
-  expect(payload.arrivalPaymentCheque).toEqual({ plannedBankDate: '2027-02-01' });
+  expect(payload.arrivalPaymentCheque).toEqual({ plannedBankDate: '2027-02-01' }); // date-literal-ok: a fixed day handed to the component, nothing compares it with today
   ['arrivalPaymentMode', 'complementSettled', 'complementPaidCash', 'complementPending'].forEach((key) => expect(payload[key]).toBeUndefined());
 });
 
@@ -87,10 +87,10 @@ const STAY_PAID = {
 
 test('a check-in paid by cheque reopens on « Chèque », its date not editable, and both blocks are sent back as stored', async () => {
   await reopen('arrival', {
-    reservation: { complementAmount: 50, complementPaid: 1, arrivalSasDoneAt: '2026-07-10T15:00:00Z' },
+    reservation: { complementAmount: 50, complementPaid: 1, arrivalSasDoneAt: '2026-07-10T15:00:00Z' }, // date-literal-ok: a fixed day handed to the component, nothing compares it with today
     stayPayment: STAY_PAID,
     arrivalPayment: { complementOpen: false, group: null },
-    cheques: { stay: { plannedBankDate: '2026-07-12' }, arrival: { plannedBankDate: '2026-07-13' }, departure: null },
+    cheques: { stay: { plannedBankDate: '2026-07-12' }, arrival: { plannedBankDate: '2026-07-13' }, departure: null }, // date-literal-ok: a fixed day handed to the component, nothing compares it with today
   }, 'Récapitulatif — à percevoir');
   expect(screen.getByRole('button', { name: 'Chèque' })).toHaveAttribute('aria-pressed', 'true');
   expect(field()).toBeDisabled();
@@ -98,20 +98,20 @@ test('a check-in paid by cheque reopens on « Chèque », its date not editable,
   clickBtn('Valider et terminer');
   await waitFor(() => expect(api.commitArrivalSas).toHaveBeenCalledTimes(1));
   const payload = api.commitArrivalSas.mock.calls[0][1];
-  expect(payload.stayPaymentCheque).toEqual({ plannedBankDate: '2026-07-12' });
-  expect(payload.arrivalPaymentCheque).toEqual({ plannedBankDate: '2026-07-13' });
+  expect(payload.stayPaymentCheque).toEqual({ plannedBankDate: '2026-07-12' }); // date-literal-ok: a fixed day handed to the component, nothing compares it with today
+  expect(payload.arrivalPaymentCheque).toEqual({ plannedBankDate: '2026-07-13' }); // date-literal-ok: a fixed day handed to the component, nothing compares it with today
 });
 
 test('a stay paid by cheque with the complement left for later reopens settled on its own', async () => {
   await reopen('arrival', {
-    reservation: { complementAmount: 50, complementPaid: 0, complementDeferredToCheckout: 1, arrivalSasDoneAt: '2026-07-10T15:00:00Z' },
+    reservation: { complementAmount: 50, complementPaid: 0, complementDeferredToCheckout: 1, arrivalSasDoneAt: '2026-07-10T15:00:00Z' }, // date-literal-ok: a fixed day handed to the component, nothing compares it with today
     stayPayment: STAY_PAID,
-    cheques: { stay: { plannedBankDate: '2026-07-12' }, arrival: null, departure: null },
+    cheques: { stay: { plannedBankDate: '2026-07-12' }, arrival: null, departure: null }, // date-literal-ok: a fixed day handed to the component, nothing compares it with today
   }, 'Récapitulatif — à percevoir');
   clickBtn('Valider et terminer');
   await waitFor(() => expect(api.commitArrivalSas).toHaveBeenCalledTimes(1));
   const payload = api.commitArrivalSas.mock.calls[0][1];
-  expect(payload.stayPaymentCheque).toEqual({ plannedBankDate: '2026-07-12' });
+  expect(payload.stayPaymentCheque).toEqual({ plannedBankDate: '2026-07-12' }); // date-literal-ok: a fixed day handed to the component, nothing compares it with today
   expect(payload.arrivalPaymentSplit).toBe(true);
 });
 
