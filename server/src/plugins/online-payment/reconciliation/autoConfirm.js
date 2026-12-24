@@ -1,5 +1,5 @@
 /**
- * Automatic confirmation of certain matches (specs/reconciliation-assisted-matching.md rules 20–21).
+ * Automatic confirmation of certain matches (specs/accounting/reconciliation-assisted-matching.md rules 20–21).
  *
  * After each read of the account the server confirms by itself the proposals that leave no room for doubt:
  * « sûr », one credit onto one receipt (or, for a « Paiements en ligne » credit, onto the only combination
