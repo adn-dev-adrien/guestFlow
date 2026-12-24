@@ -5,8 +5,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const {
-  db, connect, chequeStay, creditCheque,
+  db, settlements, connect, chequeStay, creditCheque,
 } = require('./chequePlannedBankDateFixture');
+const pendingCheques = require('../domains/finance/models/pendingChequesModel');
 const { journalEntries } = require('../domains/finance/utils/accounting/accountingOutput');
 const { skipWithout, optionalPlugin } = require('../plugins/sdk/testing');
 
@@ -85,18 +86,15 @@ test('rule 20 — a cheque credited after a VAT change keeps the rate and the cu
   db.prepare("DELETE FROM vat_periods WHERE effectiveFrom = '2027-01-01'").run(); // date-literal-ok — the period inserted above
 });
 
-// specs/payments/cheque-planned-bank-date.md §7 — an exported month does not move (journal-on-bank-credit-day rule 13).
-test('§7 — a month downloaded while the cheque was awaited is unchanged by the later credit', { skip: skipWithout(['accounting-export']) }, () => {
+// specs/payments/cheque-planned-bank-date.md rule 16
+test('rule 16 — credited before the day it was received: booked on the day received, once, and no longer awaited', { skip: skipWithout(['accounting-export']) }, () => {
   connect();
-  const stay = chequeStay({ paidDate: RECEIVED, planned: PLANNED, cheque: 30000, total: 50000 });
-  const model = createAccountingModel(db);
-  const exportedAt = Date.parse('2027-01-02T08:00:00Z'); // date-literal-ok — the fixture's download of December
-  model.exportedMonths = () => ({ '2026-12': exportedAt });
-  const read = (m, year) => journalEntries({ month: m, year }, model).filter((e) => Number(e.reservationId) === stay.id);
-  const before = booked(read(12, 2026));
-  assert.deepEqual(before, [[RECEIVED, 20000]], 'the card alone');
-  const transaction = creditCheque(stay, 30000, '2027-01-05T08:00:00.000Z'); // date-literal-ok — fixture credit day
-  db.prepare('UPDATE bank_reconciliation_lines SET createdAt = ? WHERE transactionId = ?').run('2027-01-05 09:00:00', transaction); // date-literal-ok — matched after the download
-  assert.deepEqual(booked(read(12, 2026)), before);
-  assert.deepEqual(booked(read(1, 2027)), [['2027-01-05', 30000]]); // date-literal-ok — the fixture credit day
+  const stay = chequeStay({ paidDate: '2026-12-03', planned: '2026-12-03' }); // date-literal-ok — fixture days, the journal is read by month
+  creditCheque(stay, 50000, '2026-11-30T08:00:00.000Z'); // date-literal-ok — the fixture's credit, three days before the reception
+  assert.deepEqual(month(11, 2026, stay.id), []);
+  assert.deepEqual(booked(month(12, 2026, stay.id)), [['2026-12-03', 50000]]); // date-literal-ok — the fixture reception day
+  const cheque = pendingCheques.list(db).find((c) => c.reservationId === stay.id);
+  assert.equal(cheque.creditDay, '2026-12-03', 'the dashboard dates it like the journal'); // date-literal-ok — the fixture reception day
+  const [line] = pendingCheques.withBankDays(db, settlements.listFor(stay.id))[0].tenders;
+  assert.equal(line.bankedOn, '2026-11-30', 'the fiche words the true credit day'); // date-literal-ok — the fixture credit day
 });

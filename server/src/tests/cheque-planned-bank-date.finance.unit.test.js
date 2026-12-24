@@ -8,6 +8,7 @@ const {
   db, settlements, connect, chequeStay, creditCheque, uncredit,
 } = require('./chequePlannedBankDateFixture');
 const financeModel = require('../domains/finance/models/financeModel');
+const dashboard = require('../domains/finance/models/financeDashboardModel');
 const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
 const pendingCheques = require('../domains/finance/models/pendingChequesModel');
 const chequesToDeposit = require('../domains/dashboard/controllers/chequesToDepositController');
@@ -23,31 +24,77 @@ const card = () => {
   chequesToDeposit.get({}, { json: (b) => { body = b; return b; } });
   return body;
 };
-const collected = () => financeModel.getSummary({ from: addDaysToIsoDate(today, -60), to: addDaysToIsoDate(today, 60) });
+// What the finance dashboard says of one stay: the two tiles (less what the other stays of the window put in them) and its rows.
+function dashboardOf(addStay) {
+  const params = { period: 'custom', from: addDaysToIsoDate(today, -60), to: addDaysToIsoDate(today, 60) };
+  const tiles = () => {
+    const { data } = dashboard.getDashboard(params);
+    return { collected: data.tiles.collected.amount, toCollect: data.tiles.toCollect.amount };
+  };
+  const before = tiles();
+  const stay = addStay();
+  return () => {
+    const after = tiles();
+    const rowsOf = (tile) => dashboard.getDashboardDetail(tile, params).data.groups.flatMap((g) => g.rows)
+      .filter((row) => row.reservationId === stay.id).reduce((sum, row) => sum + Math.round(row.amount * 100), 0) / 100;
+    const revenue = financeModel.getSummary({ from: params.from, to: params.to }).reservations.find((r) => r.id === stay.id).totalSejour;
+    return {
+      stay, revenue,
+      tiles: { collected: Math.round((after.collected - before.collected) * 100) / 100, toCollect: Math.round((after.toCollect - before.toCollect) * 100) / 100 },
+      rows: { collected: rowsOf('collected'), toCollect: rowsOf('toCollect') },
+    };
+  };
+}
+const check = (read, expected) => {
+  const seen = read();
+  assert.deepEqual(seen.tiles, expected, 'tiles');
+  assert.deepEqual(seen.rows, expected, 'rows');
+  assert.equal(seen.tiles.collected + seen.tiles.toCollect, seen.revenue, 'the invariant: « encaissé » + « reste » is the revenue');
+};
 
 // specs/payments/cheque-planned-bank-date.md rule 24
-test('rule 24 — an uncredited cheque moves from « encaissé » to « à encaisser », the total unchanged; a credit moves it back', () => {
+test('rule 24 — an uncredited cheque is « à encaisser », not « encaissé », on the tiles and on their rows; a credit moves it back', () => {
   connect();
-  const before = collected();
-  const stay = chequeStay({ paidDate: addDaysToIsoDate(today, -10), planned: today });
-  const awaiting = collected();
-  assert.equal(awaiting.totalCollected, before.totalCollected);
+  const read = dashboardOf(() => chequeStay({ paidDate: addDaysToIsoDate(today, -10), planned: today }));
+  check(read, { collected: 0, toCollect: 500 });
   assert.equal(pendingCheques.pending(db).length, 1);
-  creditCheque(stay, 50000, `${today}T08:00:00.000Z`);
+  creditCheque(read().stay, 50000, `${today}T08:00:00.000Z`);
   assert.equal(pendingCheques.pending(db).length, 0);
-  assert.equal(collected().totalCollected, before.totalCollected + 500);
+  check(read, { collected: 500, toCollect: 0 });
+});
+
+// specs/payments/cheque-planned-bank-date.md rule 24
+test('rule 24 — money refunded on a stay whose cheque waits: « encaissé » goes below zero, the whole cheque stays to collect', () => {
+  connect();
+  const read = dashboardOf(() => {
+    const stay = chequeStay({ paidDate: addDaysToIsoDate(today, -10), planned: today });
+    db.prepare("INSERT INTO reservation_refunds (reservationId, refundDate, totalTtc, method) VALUES (?, ?, 100, 'transfer')").run(stay.id, today);
+    return stay;
+  });
+  check(read, { collected: -100, toCollect: 500 });
+});
+
+// specs/payments/cheque-planned-bank-date.md rule 24
+test('rule 24 — a stay worth less than the cheque it holds: tiles and rows still agree', () => {
+  connect();
+  const read = dashboardOf(() => {
+    const stay = chequeStay({ paidDate: addDaysToIsoDate(today, -10), planned: today });
+    db.prepare('UPDATE reservations SET finalPrice = 400, balanceAmount = 400 WHERE id = ?').run(stay.id);
+    return stay;
+  });
+  check(read, { collected: 0, toCollect: 400 });
 });
 
 // specs/payments/cheque-planned-bank-date.md rule 25
 test('rule 25 — listed from the planned date on, gone once reconciled', () => {
   connect();
-  const baseline = card().count;
+  const { count: baseline, totalCents: waiting } = card();
   const later = chequeStay({ paidDate: today, planned: addDaysToIsoDate(today, 30) });
   assert.equal(card().count, baseline, 'not before its planned date');
   const due = chequeStay({ paidDate: addDaysToIsoDate(today, -5), planned: today, cheque: 30000 });
   const listed = card();
   assert.equal(listed.count, baseline + 1);
-  assert.equal(listed.totalCents, 30000);
+  assert.equal(listed.totalCents, waiting + 30000);
   const transaction = creditCheque(due, 30000, `${today}T08:00:00.000Z`);
   assert.equal(card().count, baseline);
   uncredit(transaction);

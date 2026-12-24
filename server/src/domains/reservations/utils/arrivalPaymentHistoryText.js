@@ -18,9 +18,9 @@ function coveredText(buckets) {
   return (buckets || []).map((bucket) => ARRIVAL_BUCKET_LABELS[bucket] || bucket).join(', ');
 }
 
-// « 281,98 € — CB / Chèque le 01/09/2026 — solde, complément de fin de séjour »
-function arrivalPaymentText({ total, cash, date, buckets }) {
-  return `${formatHistoryMoney(total)} — ${cash ? 'caisse interne' : 'CB / Chèque'} le ${formatDateNumeric(date)} — ${coveredText(buckets)}`;
+// « 281,98 € — CB le 01/09/2026 — solde, complément de fin de séjour »
+function arrivalPaymentText({ total, cash, date, buckets, means = 'CB' }) {
+  return `${formatHistoryMoney(total)} — ${cash ? 'caisse interne' : means} le ${formatDateNumeric(date)} — ${coveredText(buckets)}`;
 }
 
 module.exports = { ARRIVAL_BUCKET_LABELS, coveredText, arrivalPaymentText, historyMoney: formatHistoryMoney };

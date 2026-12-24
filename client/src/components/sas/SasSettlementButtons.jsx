@@ -6,8 +6,8 @@
  * Props:
  *   value        'card' | 'cheque' | 'cash' | 'pending' | 'defer' | 'end' | null
  *   onChange     (mode) => void
- *   cheque       { value, onChange, error } — the planned bank date: `value` null while untouched (today, the day received); leaving « Chèque »
- *                calls `onChange(null)`
+ *   cheque       { value, onChange, error, stored } — the planned bank date: `value` null while untouched (today, the day received); leaving « Chèque »
+ *                calls `onChange(null)`; `stored`: already recorded, shown and not edited here
  *   showDefer    boolean — draw the third button
  *   deferLabel   its wording: « En fin de séjour » on a complement, « Pas maintenant » on a stay or a session
  *   showPending  boolean — draw « En attente » before the defer button: the guest settles during the stay (specs/sas/arrival-sas-rework.md rule 6)
@@ -55,7 +55,7 @@ export default function SasSettlementButtons({
   return (
     <Stack spacing={1} sx={{ width: '100%' }}>
       {row}
-      {value === 'cheque' && <ChequeDateField value={cheque.value} error={cheque.error} disabled={disabled} onChange={cheque.onChange} sx={{ mt: 1.5 }} />}
+      {value === 'cheque' && <ChequeDateField value={cheque.value} error={cheque.error} disabled={disabled || cheque.stored} hint={cheque.stored ? CHEQUE_TEXTS.recorded : ''} onChange={cheque.onChange} sx={{ mt: 1.5 }} />}
       {children}
     </Stack>
   );

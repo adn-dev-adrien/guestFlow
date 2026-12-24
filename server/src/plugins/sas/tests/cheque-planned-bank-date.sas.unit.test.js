@@ -47,3 +47,21 @@ test('rule 4 — a cheque without its planned date writes nothing', () => {
   assert.equal(res.body.field, 'plannedBankDate');
   assert.equal(db.prepare('SELECT endOfStayComplementPaid FROM reservations WHERE id = ?').get(id).endOfStayComplementPaid, 0);
 });
+
+// specs/payments/cheque-planned-bank-date.md §4.3 — the home's « Chèque » answers the warning of a settlement it could not record.
+test('§4.3 — the pending complement by cheque says when its date could not be recorded', () => {
+  const pending = require('../pendingController');
+  const service = require('../../../domains/payments/utils/paymentSettlementService');
+  const id = Number(db.prepare(`INSERT INTO reservations (propertyId, clientId, startDate, endDate, platform, adults, finalPrice, complementAmount, complementPaid,
+      balancePaid, checkInDone, arrivalSasDoneAt) VALUES (1, 1, ?, date(?, '+2 day'), 'direct', 2, 530, 30, 0, 1, 1, ?)`).run(TODAY, TODAY, TODAY).lastInsertRowid);
+  const record = service.record;
+  service.record = () => ({ ok: false, status: 409, error: 'x' });
+  const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
+  try {
+    pending.settle({ params: { id: String(id) }, body: { item: 'complement', mode: 'cheque', plannedBankDate: TODAY }, user: { role: 'admin' } }, res);
+  } finally {
+    service.record = record;
+  }
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.equal(res.body.warning.code, 'SPLIT_NOT_RECORDED');
+});

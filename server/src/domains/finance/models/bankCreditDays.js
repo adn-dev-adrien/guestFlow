@@ -10,7 +10,9 @@
  * required from here: each read is guarded by `hasTable`), `payment_links`, `reservation_installments`, `mollie_payment_splits`.
  * A cheque with a planned bank date (an entry carrying `cheque`, specs/payments/cheque-planned-bank-date.md rules 16-19, 22) is apart: it is
  * dated on the day its credits cover it, however late; until then it is in no month. Without a bank reconciliation it is dated on its planned day,
- * once that day has come. `chequeDayOf(db)` answers that day, or null while the cheque is still to be cashed.
+ * once that day has come. `chequeDayOf(db)` answers that true day, or null while the cheque is still to be cashed.
+ *   chequeBookingDays(db, cheques) → Map(ledgerKey → day | null)     the day the journal books each cheque: never before it was received, and
+ *                                                                     what a downloaded file holds (or left out) stays so (rules 16, 23)
  *
  * An entry keeps its payment day unless its money is matched to a credit — or is a Qonto-acquired link not yet matched — from `START` on;
  * a receipt split by Mollie carries `#immediat` / `#retenue` keys, which are never looked up here (rule 3).
@@ -104,15 +106,15 @@ function createReader(db, asOf = null, { reconciledOnly = false } = {}) {
   // The day a dated cheque is cashed: its latest credit once the credits cover it; else its planned day when nothing could ever match one.
   const chequeDay = (cheque) => {
     const credits = hasBank
-      ? db.prepare(`SELECT t.settledAt, l.amountCents, ${asOf == null ? 'NULL' : 'l.createdAt'} AS createdAt FROM bank_reconciliation_lines l
+      ? db.prepare(`SELECT t.settledAt, l.amountCents FROM bank_reconciliation_lines l
           JOIN bank_transactions t ON t.id = l.transactionId WHERE l.reservationId = ? AND l.ledgerKey = ?`)
-        .all(Number(cheque.reservationId) || 0, cheque.ledgerKey).filter((r) => reconciledBy(r.createdAt, asOf))
+        .all(Number(cheque.reservationId) || 0, cheque.ledgerKey)
       : [];
     if (credits.length && credits.reduce((sum, r) => sum + Math.abs(Number(r.amountCents) || 0), 0) >= Number(cheque.amountCents)) {
       return latest(credits.map((r) => parisDayOf(r.settledAt)));
     }
     if (connected || reconciledOnly) return null;
-    return cheque.plannedBankDate <= parisDayOf(new Date(asOf == null ? Date.now() : asOf).toISOString()) ? cheque.plannedBankDate : null;
+    return cheque.plannedBankDate <= parisDayOf(new Date().toISOString()) ? cheque.plannedBankDate : null;
   };
   const creditsOfPayment = (paymentId) => (hasSalePayments
     ? db.prepare(`SELECT t.settledAt, ${asOf == null ? 'NULL' : 'p.createdAt'} AS createdAt FROM bank_reconciliation_sale_payments p JOIN bank_transactions t ON t.id = p.transactionId
@@ -177,6 +179,61 @@ function createReader(db, asOf = null, { reconciledOnly = false } = {}) {
 }
 
 /**
+ * specs/payments/cheque-planned-bank-date.md rule 23 — what the accountant's files hold, `{ 'YYYY-MM': { at, list } }`: the last day that
+ * month was downloaded and every dated cheque a download of it held (written by the accounting plugin's export stamp).
+ */
+function downloadedCheques(db) {
+  if (!hasTable(db, 'plugin_settings')) return {};
+  const row = db.prepare("SELECT value FROM plugin_settings WHERE plugin_id = 'accounting-export' AND key = 'lastCsvExport'").get();
+  try { return (row && JSON.parse(row.value).cheques) || {}; } catch { return {}; }
+}
+
+// What a cheque is, whatever its ledger key: correcting a sale's payment records it anew, under a new key.
+const chequeSource = (reservationId, ledgerKey) => (Number(reservationId) ? String(Number(reservationId)) : String(ledgerKey).split(':cheque-')[0]);
+
+/**
+ * The day each downloaded file holds one of these cheques on, by their current ledger key. A record whose key is gone (the payment was
+ * recorded anew) goes to the cheque of the same stay or sale received the same day, the one of the same amount first.
+ */
+function downloadedDaysOf(files, cheques) {
+  const records = Object.values(files).flatMap((file) => file.list || []);
+  const out = new Map();
+  const current = new Set(cheques.map((c) => c.ledgerKey));
+  for (const record of records) if (current.has(record.ledgerKey)) out.set(record.ledgerKey, record.day);
+  const orphans = records.filter((record) => !current.has(record.ledgerKey));
+  const sameSource = (cheque, record) => record.receivedDate === cheque.receivedDate
+    && chequeSource(record.reservationId, record.ledgerKey) === chequeSource(cheque.reservationId, cheque.ledgerKey);
+  for (const sameAmount of [true, false]) {
+    for (const cheque of cheques) {
+      if (out.has(cheque.ledgerKey)) continue;
+      const i = orphans.findIndex((r) => sameSource(cheque, r) && (!sameAmount || Number(r.amountCents) === Number(cheque.amountCents)));
+      if (i >= 0) out.set(cheque.ledgerKey, orphans.splice(i, 1)[0].day);
+    }
+  }
+  return out;
+}
+
+/**
+ * `(cheques) → Map(ledgerKey → 'YYYY-MM-DD' | null)`, `cheques` = `[{ reservationId, ledgerKey, amountCents, plannedBankDate, receivedDate }]`.
+ * A cheque a download held stays on that day for good. Another is dated on the later of its credit day and the day it was received; when a
+ * download of that month already left it out, on the first day of the first month that did not.
+ */
+function chequeBookingDays(db, cheques) {
+  const files = downloadedCheques(db);
+  const held = downloadedDaysOf(files, cheques);
+  const creditDay = createReader(db).chequeDayOf;
+  return new Map(cheques.map((cheque) => {
+    if (held.has(cheque.ledgerKey)) return [cheque.ledgerKey, held.get(cheque.ledgerKey)];
+    const credited = creditDay(cheque);
+    let day = credited && latest([credited, cheque.receivedDate]);
+    while (day && files[day.slice(0, 7)] && day <= files[day.slice(0, 7)].at) {
+      day = monthWindow({ year: Number(day.slice(0, 4)), month: Number(day.slice(5, 7)) }).nextMonth;
+    }
+    return [cheque.ledgerKey, day];
+  }));
+}
+
+/**
  * The sales and the standalone sales of a month, each dated on its bank day. `entries` come from reads widened to `windowFrom`: an entry whose
  * day left the month — paid on the 30th, credited on the 1st — is dropped, one that arrived (paid in the previous month) is kept (rule 7).
  * The reads of a month before `START` are not widened and pass untouched.
@@ -202,12 +259,9 @@ function place(entries, params, db, exportedMonths = {}) {
     return null;
   };
   const target = from.slice(0, 7);
+  const chequeDays = chequeBookingDays(db, [...new Map(entries.filter((e) => e.cheque).map((e) => [e.cheque.ledgerKey, e.cheque])).values()]);
   const placeCheque = (entry) => {
-    for (const month of exported) {
-      const day = asOfReader(month).chequeDayOf(entry.cheque);
-      if (day && day.slice(0, 7) === month) return month === target ? [{ ...entry, paidDate: day }] : [];
-    }
-    const day = reader.chequeDayOf(entry.cheque);
+    const day = chequeDays.get(entry.cheque.ledgerKey);
     return day && day >= from && day < nextMonth ? [{ ...entry, paidDate: day }] : [];
   };
   return entries.flatMap((entry) => {
@@ -224,4 +278,6 @@ function place(entries, params, db, exportedMonths = {}) {
 /** `(cheque) → 'YYYY-MM-DD' | null` — `cheque` = `{ reservationId, ledgerKey, amountCents, plannedBankDate }`, 0 for a sale outside a stay. */
 const chequeDayOf = (db, options) => createReader(db, null, options).chequeDayOf;
 
-module.exports = { START, monthWindow, place, parisDayOf, expectedPayoutDay, reconciliationAvailable, chequeDayOf };
+module.exports = {
+  START, monthWindow, place, parisDayOf, expectedPayoutDay, reconciliationAvailable, chequeDayOf, chequeBookingDays,
+};

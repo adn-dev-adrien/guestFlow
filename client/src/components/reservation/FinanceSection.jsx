@@ -368,6 +368,7 @@ export default function FinanceSection() {
     generalDepositOff = false,
     // guest-app rule 113 a — the notes paid online, which the row neither adjusts nor puts back: { [noteId]: reason }, from the server.
     midStayNoteLocks = {},
+    midStayNoteCheques = {},
     touristTaxInComplementLockedReason = null,
   } = useReservationForm();
   const depositDisabledLockReason = DEPOSIT_DISABLED_LOCK_REASONS[depositDisabledLockedReason] || null;
@@ -795,6 +796,7 @@ export default function FinanceSection() {
                 note={note}
                 settled={endOfStaySettled}
                 lockedReason={(midStayNoteLocks && midStayNoteLocks[note.id]) || null}
+                cheque={Boolean(midStayNoteCheques && midStayNoteCheques[note.id])}
                 onCancel={() => onCancelNote(note)}
                 onAdjust={(patch) => onAdjustNote(note, patch)}
               />

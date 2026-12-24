@@ -123,7 +123,7 @@ function withGroupTotals(rows) {
 
 // `plan()` — the account plan of the export (specs/plugins/plugins-phase-p-productisation.md rule 27); none
 // means the defaults.
-// `onCsvExported(month, req)` — specs/accounting/accounting-synthesis.md rules 16 and 40: the download is stamped once its file is built.
+// `onCsvExported(month, req, entries)` — specs/accounting/accounting-synthesis.md rules 16 and 40: the download is stamped once its file is built.
 function createAccountingController(accountingModel, { plan = () => undefined, onCsvExported = () => {} } = {}) {
   return {
     salesCsv(req, res) {
@@ -133,7 +133,7 @@ function createAccountingController(accountingModel, { plan = () => undefined, o
       const refusal = drinksAccountRefusal(entries, plan());
       if (refusal) return res.status(refusal.status).json(refusal.body);
       const file = csvJournal.export(entries, { plan: plan(), period: params });
-      onCsvExported(`${params.year}-${String(params.month).padStart(2, '0')}`, req);
+      onCsvExported(`${params.year}-${String(params.month).padStart(2, '0')}`, req, entries);
       res.setHeader('Content-Type', file.contentType);
       res.setHeader('Content-Disposition', `attachment; filename="${file.filename}"`);
       return res.send(file.body);

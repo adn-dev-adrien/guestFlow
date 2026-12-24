@@ -7,7 +7,7 @@
  * Props (slot `dashboard.alerts`): `attention` — the server's summary of the subject.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Box, Button, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
 import {
   api, AttentionCard, withFrom, ChequeDateField, chequeDateOf, isChequeDateRefusal,
@@ -19,6 +19,8 @@ export default function ArrivalPendingAlert({ attention }) {
   const [items, setItems] = useState(null);
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState('');
+  // What the server recorded otherwise than asked (a cheque without its date): said even once the line is gone.
+  const [warning, setWarning] = useState('');
   // The line whose « Chèque » is open, its planned date (null while untouched: today) and the server's refusal of it.
   const [cheque, setCheque] = useState(null);
 
@@ -35,10 +37,12 @@ export default function ArrivalPendingAlert({ attention }) {
   const settle = async (line, mode, extra = {}) => {
     setBusy(`${line.key}:${mode}`);
     setError('');
+    setWarning('');
     setCheque((open) => (open ? { ...open, error: '' } : open));
     try {
       const body = await call(`/reservations/${line.reservationId}/pending/settle`, { method: 'POST', body: { item: line.item, mode, ...extra } });
       setItems(body.items || []);
+      setWarning(body.warning?.message || '');
       setCheque(null);
     } catch (err) {
       if (mode === 'cheque' && isChequeDateRefusal(err)) setCheque((open) => (open ? { ...open, error: err.message } : open));
@@ -48,12 +52,13 @@ export default function ArrivalPendingAlert({ attention }) {
     }
   };
 
-  if (!items || !items.length) return null;
+  if (!items?.length && !warning) return null;
   return (
     <AttentionCard attention={attention}>
       <Stack spacing={1.25} divider={<Box sx={{ borderTop: 1, borderColor: 'divider' }} />}>
+        {warning ? <Alert severity="warning">{warning}</Alert> : null}
         {error ? <Typography variant="body2" color="error" role="alert">{error}</Typography> : null}
-        {items.map((line) => (
+        {(items || []).map((line) => (
           <Box key={line.key}>
             <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} sx={{ alignItems: { md: 'center' }, justifyContent: 'space-between' }}>
               <Typography

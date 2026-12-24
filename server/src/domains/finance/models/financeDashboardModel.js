@@ -145,11 +145,16 @@ function createDashboardModel(database, finance) {
         });
       }
       // cheque-planned-bank-date rule 24 — a cheque not cashed yet is expected on its planned date, late a week after it (rule 13).
+      // The rows share the stay's own figure (`pendingChequeAmount`), which the tile adds: they can never say two things.
+      let awaited = Math.round(Number(r.pendingChequeAmount || 0) * 100);
       for (const c of (cheques.get(r.id) || []).filter((x) => !x.creditDay)) {
+        const cents = Math.min(c.amountCents, awaited);
+        if (!cents) continue;
+        awaited -= cents;
         const late = addDaysToIsoDate(c.plannedBankDate, 7) < today;
         out.push({
           reservationId: r.id, date: c.plannedBankDate, dateLabel: dateLabel(c.plannedBankDate), kind: 'cheque', label: 'Chèque',
-          clientName, propertyName: r.propertyName, platform: r.platform, amount: round2(c.amountCents / 100), late, dueNow: !late && c.plannedBankDate <= today,
+          clientName, propertyName: r.propertyName, platform: r.platform, amount: round2(cents / 100), late, dueNow: !late && c.plannedBankDate <= today,
         });
       }
     }
@@ -844,7 +849,8 @@ function createDashboardModel(database, finance) {
             : s.targetKind === 'arrivalGroup' ? 'Paiement unique' : (SPLIT_LABEL[s.targetKey] || 'Paiement');
         const total = settlementFigures(s).collectedCents / 100;
         const chequeAmount = cheque ? Math.min(cheque.amountCents / 100, total) : 0;
-        add(s.paidDate, 'split', `${label} · plusieurs moyens`, total - chequeAmount - (total > chequeAmount ? commission : 0), commission);
+        const how = s.tenders.length === 1 && s.tenders[0].method === 'cheque' ? 'chèque' : 'plusieurs moyens';
+        add(s.paidDate, 'split', `${label} · ${how}`, total - chequeAmount - (total > chequeAmount ? commission : 0), commission);
         if (chequeAmount && cheque.creditDay) add(cheque.creditDay, 'cheque', `${label} · chèque`, chequeAmount - (total > chequeAmount ? 0 : commission), total > chequeAmount ? 0 : commission);
       }
       const adjustment = arrivalPaymentAdjustment(r).net;

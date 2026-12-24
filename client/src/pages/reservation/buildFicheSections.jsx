@@ -29,7 +29,7 @@ export function buildFicheSections(ctx) {
     createRefund, deleteRefund, showLiveMoney, storedLedger, checkLedgerEdit, applyLedgerPatch, markFromLedger,
     resendPaymentRequest, withdrawPaymentLink, settlePaymentLink, previewStatementDraft, installmentPlan,
     quotePaymentOffer, setInstallmentPlan, isDirty, storedDepositDisabledLockedReason, generalDepositOff, taxInComplementLockedReason,
-    midStayNoteLocks, pluginBlocks, setPluginBlock, stayComposed, heldQuote, propertyChoices, stayComposition,
+    midStayNoteLocks, midStayNoteCheques, pluginBlocks, setPluginBlock, stayComposed, heldQuote, propertyChoices, stayComposition,
     chooseStayComposition, departureNote, composedLeadId, composedGroups, groupCatalogues, composedStayCatalogue,
     setPropertyBeds, selectedClient, saveBlocked, setTouristTaxRefreshRequested, offeredOptionIds,
     availableResources, frozenResources, isIcalSource, selectedProperty, parsedTotalPrice,
@@ -125,6 +125,7 @@ export function buildFicheSections(ctx) {
     generalDepositOff: shownQuote && shownQuote.generalDepositOff !== undefined ? Boolean(shownQuote.generalDepositOff) : generalDepositOff,
     touristTaxInComplementLockedReason: taxInComplementLockedReason,
     midStayNoteLocks,
+    midStayNoteCheques,
     // specs/plugins/plugins-phase-3b-neat.md rule 16 — what plugins draw under an option line: their block,
     // its setter, and what they may need to know about the stay.
     pluginBlocks, setPluginBlock,

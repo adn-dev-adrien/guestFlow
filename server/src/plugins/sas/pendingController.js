@@ -62,8 +62,9 @@ function settle(req, res) {
   if (!pendingOf(row)[item]) return res.status(409).json({ error: 'Rien en attente sur ce séjour.', code: 'NOTHING_PENDING' });
   // cheque-planned-bank-date §4.3 — the planned date is checked before anything is written.
   const cheque = mode === 'cheque' ? { plannedBankDate: req.body.plannedBankDate } : null;
-  const badCheque = chequeRefusal([cheque]);
+  const badCheque = chequeRefusal({ arrivalPaymentCheque: cheque });
   if (badCheque) return res.status(400).json(badCheque);
+  let warning = null;
   if (item === 'caution') reservationsModel.settleCaution(id, { received: mode === 'received', waived: mode === 'waived' });
   else if (mode === 'end') {
     // defer-arrival-complement-to-checkout rule 23 — never deferred over an end-of-stay complement already collected (same refusal as the SAS and the fiche).
@@ -80,11 +81,11 @@ function settle(req, res) {
   else if (cheque) {
     const before = reservationsModel.getRow(id);
     reservationsModel.settleArrivalComplement(id, { mode: 'card', date: todayIso() });
-    recordSasCheque(id, before, cheque, ['complement']);
+    warning = recordSasCheque(id, before, cheque, ['complement']);
   } else reservationsModel.settleArrivalComplement(id, { mode, date: todayIso() });
   // The amount due moved: an open « Régler ma note » link is withdrawn, like after a SAS commit (arrival-sas-rework rule 40).
   emitPluginEvent('reservation.updated', { reservationId: id });
-  return res.json({ ok: true, items: listPending({ receptionOnly: isReceptionOnly(req.user) }) });
+  return res.json({ ok: true, items: listPending({ receptionOnly: isReceptionOnly(req.user) }), warning });
 }
 
 /** The home's summary: one count, the stays in the detail. */

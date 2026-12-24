@@ -32,3 +32,14 @@ test('« Chèque » opens the date under the line, then posts the mode and the d
     method: 'POST', body: { item: 'complement', mode: 'cheque', plannedBankDate: planned },
   }));
 });
+
+test('the server’s warning stays on screen once the line is gone', async () => {
+  pluginRequest.mockReset();
+  const message = 'Paiement enregistré sans la date du chèque : la saisir depuis la fiche.';
+  pluginRequest.mockResolvedValueOnce({ items: [LINE] }).mockResolvedValueOnce({ items: [], warning: { code: 'SPLIT_NOT_RECORDED', message } });
+  const user = userEvent.setup();
+  render(<MemoryRouter><ArrivalPendingAlert attention={{ key: 'arrival-pending', severity: 'todo', count: 1, title: 'En attente' }} /></MemoryRouter>);
+  await user.click(await screen.findByRole('button', { name: 'Chèque' }));
+  await user.click(screen.getByRole('button', { name: 'Encaisser le chèque' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(message);
+});

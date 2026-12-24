@@ -197,13 +197,19 @@ function buildModel(database) {
     return findById(id);
   }
 
+  function removeByIds(reservationId, ids) {
+    const remove = database.prepare('DELETE FROM payment_settlements WHERE reservationId = ? AND id = ?');
+    database.transaction(() => { for (const id of ids) remove.run(Number(reservationId), Number(id)); })();
+    sync(reservationId);
+  }
+
   function removeForTarget(reservationId, kind, key) {
     database.prepare('DELETE FROM payment_settlements WHERE reservationId = ? AND targetKind = ? AND targetKey = ?')
       .run(Number(reservationId), kind, String(key));
     sync(reservationId);
   }
 
-  return { listFor, findById, listForTarget, insert, replace, removeForTarget, sync, syncAll, projectedAggregates, droppedBy };
+  return { listFor, findById, listForTarget, insert, replace, removeForTarget, removeByIds, sync, syncAll, projectedAggregates, droppedBy };
 }
 
 exportDefaultModel(module, buildModel, () => require('../../../database'));

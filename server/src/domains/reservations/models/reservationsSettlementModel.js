@@ -130,7 +130,7 @@ function build(ctx) {
         const total = roundMoneyStrict(collectible.reduce((sum, b) => sum + b.amount, 0));
         // A group of one is not a group: a lone bucket settled here is an ordinary payment, and the
         // fiche must not announce a « paiement unique » that groups nothing.
-        const json = serialiseGroup({ at: date, cash, total, buckets });
+        const json = serialiseGroup({ at: date, cash, total, buckets, means: 'card' });
         try {
           database.prepare("UPDATE reservations SET arrivalPaymentGroup = ?, updatedAt = datetime('now') WHERE id = ?")
             .run(json, reservationId);

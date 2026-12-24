@@ -330,8 +330,11 @@ function build(ctx) {
           const after = model.getRow(reservationId);
           const amountOf = { deposit: 'depositAmount', balance: 'balanceAmount', complement: 'complementAmount' };
           const total = settledByThisCommit.reduce((sum, b) => sum + (Number(after[amountOf[b]]) || 0), 0);
+          const previous = parseGroup(after.arrivalPaymentGroup);
           const json = groupArrivalPayment
             ? serialiseGroup({
+              // A check-in committed again keeps what its group could say of the means.
+              means: previous ? previous.means : 'card',
               at: today,
               cash: Boolean(stayPaidCash || complementPaidCash),
               total,
@@ -339,7 +342,6 @@ function build(ctx) {
             })
             : null;
           try {
-            const previous = parseGroup(after.arrivalPaymentGroup);
             database.prepare("UPDATE reservations SET arrivalPaymentGroup = ?, updatedAt = datetime('now') WHERE id = ?")
               .run(json, reservationId);
             // rule 8bis — un SAS re-joué en « Plus tard » retire le paiement unique qu'un passage

@@ -143,6 +143,20 @@ function takeBackReconciledRefusal(row, changes) {
   return { status: 409, body: { error: RECONCILED, code: 'SETTLEMENT_RECONCILED' } };
 }
 
+const listFor = (reservationId) => settlementsModel.listFor(reservationId);
+
+// specs/payments/cheque-planned-bank-date.md rule 10 — settlements a gesture replaces (a cheque now said « CB ») are removed on the take-back
+// rules: not one matched at the bank, not part of a payment over several buckets (`inPart`, the caller knowing which of them it changes).
+function removalRefusal(reservationId, ids, inPart) {
+  if (inPart) return { status: 409, body: { error: TAKEN_BACK_IN_PART, code: 'SPLIT_TAKEN_BACK_IN_PART' } };
+  if (!hasBankLines(reservationId, ids.flatMap((id) => receiptKeysOf(id)))) return null;
+  return { status: 409, body: { error: RECONCILED, code: 'SETTLEMENT_RECONCILED' } };
+}
+
+function remove(reservationId, ids) {
+  if (ids.length > 0) settlementsModel.removeByIds(reservationId, ids);
+}
+
 // The buckets a gesture just paid: unpaid in `before`, paid in `after`, with the amount they were paid at.
 function flippedParts(before, after) {
   return BUCKETS
@@ -370,5 +384,5 @@ function modify({ reservationId, settlementId, date: rawDate, tenders, shortfall
 
 module.exports = {
   METHODS, toCents, prepare, prepareSettlement: prepare, flippedParts, record, applyCashFlag, collectRemainder, modify, targetLabel, getRow,
-  takeBackReconciledRefusal,
+  takeBackReconciledRefusal, listFor, removalRefusal, remove,
 };

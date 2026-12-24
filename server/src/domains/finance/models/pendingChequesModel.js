@@ -4,10 +4,11 @@
  * among them (rule 23).
  *
  *   list(db)    → every dated cheque, soonest planned first: `{ ledgerKey, reservationId (0 outside a stay), saleId, paymentId, amountCents,
- *                 plannedBankDate, receivedDate, creditDay (null while not cashed), label, opens }`
+ *                 plannedBankDate, receivedDate, creditDay (the day the journal books it, null while not cashed), label, opens }`
  *   pending(db) → those not cashed yet
  *
- * « Cashed » is the journal's own answer (`bankCreditDays.chequeDayOf`): its credits cover it, or — without a bank reconciliation — its planned day has come.
+ * « Cashed » is the journal's own answer (`bankCreditDays.chequeBookingDays`): its credits cover it, or — without a bank reconciliation — its
+ * planned day has come, or a downloaded file already holds it.
  */
 
 const bankCreditDays = require('./bankCreditDays');
@@ -55,10 +56,13 @@ function saleCheques() {
   });
 }
 
+function dated(db, cheques) {
+  const days = bankCreditDays.chequeBookingDays(db, cheques);
+  return cheques.map((cheque) => ({ ...cheque, creditDay: days.get(cheque.ledgerKey) }));
+}
+
 function list(db) {
-  const creditDay = bankCreditDays.chequeDayOf(db);
-  return [...stayCheques(db), ...saleCheques()]
-    .map((cheque) => ({ ...cheque, creditDay: creditDay(cheque) }))
+  return dated(db, [...stayCheques(db), ...saleCheques()])
     .sort((a, b) => a.plannedBankDate.localeCompare(b.plannedBankDate) || a.ledgerKey.localeCompare(b.ledgerKey));
 }
 
@@ -70,9 +74,8 @@ function byStay(db) {
   let cheques;
   try { cheques = stayCheques(db); } catch { return out; }
   if (!cheques.length) return out;
-  const creditDay = bankCreditDays.chequeDayOf(db);
-  for (const cheque of cheques) {
-    out.set(cheque.reservationId, [...(out.get(cheque.reservationId) || []), { ...cheque, creditDay: creditDay(cheque) }]);
+  for (const cheque of dated(db, cheques)) {
+    out.set(cheque.reservationId, [...(out.get(cheque.reservationId) || []), cheque]);
   }
   return out;
 }

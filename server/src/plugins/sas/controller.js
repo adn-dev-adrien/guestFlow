@@ -34,7 +34,7 @@ const repairAmountsModel = sdk.coreModule('repairAmountsModel');
 const sasCommitHooks = sdk.coreModule('sasCommitHooks');
 const { buildSasSaleOffers } = sdk.coreModule('sasOptionSale');
 const extraSale = sdk.coreModule('extraSale');
-const { parseGroup } = sdk.coreModule('arrivalPaymentGroup');
+const { parseGroup, groupMeansLabel } = sdk.coreModule('arrivalPaymentGroup');
 const { CATERING_CATEGORY } = sdk.coreModule('optionCategoriesMigration');
 const { isReceptionOnly } = sdk.coreModule('roles');
 const { sasLockReason } = sdk.coreModule('sasEditWindow');
@@ -147,7 +147,7 @@ const GROUPED_BUCKET_LABELS = {
   endOfStayComplement: 'complément de fin de séjour',
 };
 
-function foldGroupedPayment(reservationId, changes) {
+function foldGroupedPayment(reservationId, changes, chosen = []) {
   const group = parseGroup((reservationsModel.getRow(reservationId) || {}).arrivalPaymentGroup);
   if (!group) return changes;
   // Seules les lignes de PAIEMENT sont repliées : tout le reste du check-in (ménage, petit-déjeuner,
@@ -161,14 +161,15 @@ function foldGroupedPayment(reservationId, changes) {
       field: 'arrivalPayment',
       label: "Encaissé à l'arrivée — paiement unique",
       fromText: '—',
-      toText: `${historyMoney(group.total)} — ${group.cash === 1 ? 'caisse interne' : 'CB / Chèque'} le ${dayFr(group.at)} — ${covered}`,
+      toText: `${historyMoney(group.total)} — ${group.cash === 1 ? 'caisse interne' : groupMeansLabel(group, [...settlementService.listFor(reservationId), ...chosen])} le ${dayFr(group.at)} — ${covered}`,
     },
   ];
 }
 
-function recordSasHistory(reservationId, eventType, before, extraChanges = []) {
+// `chosen`: the settlements this commit is about to record ({ parts, tenders }), for the words of a grouped payment.
+function recordSasHistory(reservationId, eventType, before, extraChanges = [], chosen = []) {
   try {
-    const changes = [...foldGroupedPayment(reservationId, computeSasChanges(before, snapshotSas(reservationId))), ...extraChanges];
+    const changes = [...foldGroupedPayment(reservationId, computeSasChanges(before, snapshotSas(reservationId)), chosen), ...extraChanges];
     if (changes.length > 0) reservationsModel.addHistoryEntry(reservationId, eventType, changes);
   } catch (err) {
     // eslint-disable-next-line no-console
@@ -435,6 +436,8 @@ function getSas(req, res) {
     // specs/payments/mixed-method-payments.md rule 45 — « Plusieurs moyens » is the admin's: reception records one method.
     canSplitPayment: !isReceptionOnly(req.user),
     portalCode: String(settings.portalCode || '').trim(),
+    // specs/payments/cheque-planned-bank-date.md rule 10 — the cheque each block of a SAS opened again was settled with.
+    cheques: servedCheques(reservation.id),
     // What live plugin modules add to the SAS, by plugin id (specs/plugins/plugins-phase-1-sdk.md rule 17):
     // e.g. `gate-access` says only whether there is a key to show — the step reads the code and its
     // QR through its own route, so rendering a QR never holds the SAS open.
@@ -632,7 +635,9 @@ function takeBackAnswer(req, takeBack) {
 }
 
 const settlementService = sdk.coreModule('paymentSettlementService');
-const { chequeOf, chequeRefusal, recordSasCheque, recordOnParts } = require('./chequeSettlement');
+const {
+  chequeOf, chequeRefusal, servedCheques, replacedCheques, dropCheques, recordSasCheque, recordOnParts,
+} = require('./chequeSettlement');
 
 // The buckets of `names` still to collect on the stay: what a split of the SAS would pay (mixed-method-payments rules 43-44).
 const unpaidBuckets = (row, names) => names.filter((b) => Number(row[`${b}Amount`] || 0) > 0
@@ -708,7 +713,7 @@ function commitArrival(req, res) {
   // Reception never settles the stay, but takes a cheque for what it may collect, as it takes « CB ».
   const stayCheque = isReceptionOnly(req.user) ? null : chequeOf(req.body.stayPaymentCheque);
   const arrivalCheque = chequeOf(req.body.arrivalPaymentCheque);
-  const badCheque = chequeRefusal([stayCheque, arrivalCheque]);
+  const badCheque = chequeRefusal({ stayPaymentCheque: stayCheque, arrivalPaymentCheque: arrivalCheque }, servedCheques(Number(req.params.id)));
   if (badCheque) return res.status(400).json(badCheque);
 
   // specs/sas/sas-arrival-total-server-side.md rules 8-9 — whether ONE gesture may settle both sides is
@@ -787,6 +792,15 @@ function commitArrival(req, res) {
   const takeBack = refusalToTakeBack(Number(req.params.id), arrivalTakeBackFlags(storedRow, settlement));
   if (takeBack) return res.status(takeBack.status).json(takeBackAnswer(req, takeBack));
 
+  const answer = (cheque, settled) => {
+    if (cheque) return 'cheque';
+    return settled === undefined || splitArrival ? undefined : 'other';
+  };
+  const replaced = replacedCheques(Number(req.params.id), {
+    stayPaymentCheque: answer(chequeUnifies ? arrivalCheque : stayCheque, settlement.stayPaid),
+    arrivalPaymentCheque: answer(arrivalCheque, settlement.complementSettled),
+  });
+  if (replaced.refusal) return res.status(replaced.refusal.status).json(takeBackAnswer(req, replaced.refusal));
   const beforeSas = snapshotSas(Number(req.params.id));
   const beforeSplit = reservationsModel.getRow(Number(req.params.id)) || {};
   const complementAmount = refusedOrDone(req, res, () => reservationsModel.commitArrivalSas(Number(req.params.id), {
@@ -822,10 +836,18 @@ function commitArrival(req, res) {
     holdOwedLines: isReceptionOnly(req.user),
   }));
   if (complementAmount === REFUSED) return res;
+  dropCheques(Number(req.params.id), replaced.ids);
   // specs/sas/arrival-sas-rework.md rule 40 — the commit is a write like « Enregistrer »: the subscribers (note link, guest-app stock, Google Calendar) see it.
   emitPluginEvent('reservation.updated', { reservationId: Number(req.params.id) });
   const afterRefusal = sasCommitHooks.after(reservation);
-  recordSasHistory(Number(req.params.id), 'sas_arrival', beforeSas);
+  const paidBy = (buckets, tenders) => ({ parts: buckets.map((kind) => ({ kind })), tenders });
+  const byCheque = [{ method: 'cheque' }];
+  recordSasHistory(Number(req.params.id), 'sas_arrival', beforeSas, [], [
+    chequeUnifies ? paidBy(['deposit', 'balance', 'complement'], byCheque) : null,
+    !chequeUnifies && stayCheque ? paidBy(['deposit', 'balance'], byCheque) : null,
+    !chequeUnifies && arrivalCheque ? paidBy(['complement'], byCheque) : null,
+    splitArrival ? paidBy(['deposit', 'balance', 'complement'], splitArrival.prepared.lines) : null,
+  ].filter(Boolean));
   // A plugin's refusal once the commit is written is answered, never swallowed: the SAS is written, the plugin's own re-derivation is what failed.
   if (afterRefusal) return res.status(afterRefusal.status).json(afterRefusal.body);
   const splitWarning = splitArrival ? recordSasSplit(Number(req.params.id), beforeSplit, splitArrival.prepared, {
@@ -927,7 +949,7 @@ function commitDeparture(req, res) {
     cautionReturned, displayedDepartureTotal,
   } = draft.body;
   const complementsCheque = chequeOf(req.body.complementsCheque);
-  const badCheque = chequeRefusal([complementsCheque]);
+  const badCheque = chequeRefusal({ complementsCheque }, servedCheques(Number(req.params.id)));
   if (badCheque) return res.status(400).json(badCheque);
   const complementsSettled = complementsCheque ? true : draft.body.complementsSettled;
   const complementsPaidCash = complementsCheque ? false : draft.body.complementsPaidCash;
@@ -958,6 +980,9 @@ function commitDeparture(req, res) {
     });
     if (!splitPrepared.ok) return res.status(splitPrepared.status || 400).json({ error: 'INVALID_TENDERS', message: splitPrepared.error, field: splitPrepared.field });
   }
+  const answered = complementsSettled !== undefined && splitTenders === undefined;
+  const replaced = replacedCheques(id, { complementsCheque: answered ? (complementsCheque ? 'cheque' : 'other') : undefined });
+  if (replaced.refusal) return res.status(replaced.refusal.status).json(takeBackAnswer(req, replaced.refusal));
   const beforeSas = snapshotSas(id);
   const beforeSplit = reservationsModel.getRow(id) || {};
   const departed = refusedOrDone(req, res, () => reservationsModel.commitDepartureSas(id, {
@@ -972,6 +997,7 @@ function commitDeparture(req, res) {
     holdOwedLines: isReceptionOnly(req.user),
   }));
   if (departed === REFUSED) return res;
+  dropCheques(id, replaced.ids);
   emitPluginEvent('reservation.updated', { reservationId: id });
   // Rules 22-23 — the total the recap showed is compared, never used: the commit went through on its
   // own plan, and a difference is said and kept, as one more change of the `sas_departure` entry.

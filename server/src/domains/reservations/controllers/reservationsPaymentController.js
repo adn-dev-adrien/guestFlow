@@ -294,9 +294,13 @@ function updatePaymentWrite(req, res) {
   // A note paid with several methods is corrected through its settlement: an edit in place (total, means, date)
   // would leave its lines describing another payment.
   const adjust = req.body && req.body.adjustMidStayNote;
-  if (adjust && adjust.id != null
-    && paymentsPort.listSettlementsForTarget(Number(req.params.id), 'midStayNote', adjust.id).length > 0) {
-    return res.status(409).json({ error: 'Ce paiement est réparti sur plusieurs moyens : modifiez-le plutôt.' });
+  const settled = adjust && adjust.id != null
+    ? paymentsPort.listSettlementsForTarget(Number(req.params.id), 'midStayNote', adjust.id) : [];
+  if (settled.length > 0) {
+    const oneCheque = settled.length === 1 && settled[0].tenders.length === 1 && settled[0].tenders[0].method === 'cheque';
+    return res.status(409).json({
+      error: oneCheque ? 'Cette note est payée par chèque : modifiez son encaissement plutôt.' : 'Ce paiement est réparti sur plusieurs moyens : modifiez-le plutôt.',
+    });
   }
   const capture = captureRes();
   updatePaymentCore(req, capture);

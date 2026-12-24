@@ -7,7 +7,7 @@ const { computePaymentStatus, round2 } = require('../../pricing/utils/paymentSta
 const { htOfPortion } = require('../../pricing/utils/pricing/vat');
 const financeSaleLines = require('../utils/financeSaleLines');
 const pendingChequesModel = require('./pendingChequesModel');
-const { isSettled, comptaCollected } = require('../../pricing/utils/reservationSettlement');
+const { isSettled, comptaCollected, refundsBook } = require('../../pricing/utils/reservationSettlement');
 const fiscalYearUtil = require('../utils/fiscalYear');
 const { bookingChannelOf } = require('../../../shared/attributionChannel');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
@@ -268,7 +268,8 @@ function createFinanceModel(database) {
         const rate = vatOf(r);
         const stayHt = htOf(r, stay, rate);
         const settled = isSettled(r);
-        const pendingChequeAmount = Math.min(pendingChequesModel.pendingAmountOf(cheques.get(r.id)), Math.max(0, comptaCollected(r)));
+        // Capped by what the payments brought, before refunds: money given back lowers « encaissé » (below zero if need be), never the cheque awaited.
+        const pendingChequeAmount = Math.min(pendingChequesModel.pendingAmountOf(cheques.get(r.id)), Math.max(0, round2(comptaCollected(r) + refundsBook(r))));
         const collected = round2(comptaCollected(r) - pendingChequeAmount);
         const nights = nightsBetween(r.startDate, r.endDate);
         revenueTotal += stay;

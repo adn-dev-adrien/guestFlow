@@ -14,7 +14,7 @@ export function useFicheSave(ctx) {
   const {
     from, selectedProp, form, editingReservationId, setStoredLedger, setRefundedLoweredKeys, setRefundRegister,
     setPluginBlocks, setStoredHeadline, setStoredSummary, setStoredSaleDetail, setStoredDepositDisabledLockedReason,
-    setMidStayNoteLocks, setStoredTaxInComplementLockedReason, setConvertToDevisLockedReason, setInstallmentPlan, setQuotePaymentOffer,
+    setMidStayNoteLocks, setMidStayNoteCheques, setStoredTaxInComplementLockedReason, setConvertToDevisLockedReason, setInstallmentPlan, setQuotePaymentOffer,
     isDirtyRef, resnapshotAfterQuoteRef, pricingQuoteRef, setForm, setInitialSnapshot, setLoadedSnapshot,
     setRefundsVersion, setRefundDialogOpen, refuseSave, initialPricingContextRef, windowToday, pendingClient,
     reservationId, initialSnapshot, isDevisMode, getDateRangeConflictInfo, getTimeConflictState, availableResources,
@@ -73,6 +73,7 @@ export function useFicheSave(ctx) {
     setStoredSaleDetail(res.saleDetail || null);
     setStoredDepositDisabledLockedReason(res.depositDisabledLockedReason || null);
     setMidStayNoteLocks(res.midStayNoteLocks || {});
+    setMidStayNoteCheques(res.midStayNoteCheques || {});
     setStoredTaxInComplementLockedReason(res.touristTaxInComplementLockedReason || null);
     setConvertToDevisLockedReason(res.convertToDevisLockedReason || null);
     setInstallmentPlan(res.installmentPlan || null);
@@ -466,7 +467,7 @@ export function useFicheSave(ctx) {
         ledgerEditMarkerRef.current = null;
         // Rule 7 — the stored ledger is what the fiche shows once clean again: re-read it after a save (and the live
         // « Dates prises » marker, specs/payments/payment-link-lifecycle.md rule 48).
-        reservationsApi.getReservation(reservationId).then((r) => { if (overwritten) loadedUpdatedAtRef.current = r.updatedAt || null; setDatesTaken(r.datesTaken || null); setStoredLedger(r.ledger || null); setStoredHeadline(r.storedHeadline || null); setStoredSummary(r.storedSummary || null); setStoredDepositDisabledLockedReason(r.depositDisabledLockedReason || null); setGeneralDepositOff(Boolean(r.generalDepositOff)); setMidStayNoteLocks(r.midStayNoteLocks || {}); setRefundedLoweredKeys(new Set((r.refundedLoweredLines || []).map((line) => line.key))); setConvertToDevisLockedReason(r.convertToDevisLockedReason || null); setInstallmentPlan(r.installmentPlan || null); adoptStored(r.options); }).catch(() => {});
+        reservationsApi.getReservation(reservationId).then((r) => { if (overwritten) loadedUpdatedAtRef.current = r.updatedAt || null; setDatesTaken(r.datesTaken || null); setStoredLedger(r.ledger || null); setStoredHeadline(r.storedHeadline || null); setStoredSummary(r.storedSummary || null); setStoredDepositDisabledLockedReason(r.depositDisabledLockedReason || null); setGeneralDepositOff(Boolean(r.generalDepositOff)); setMidStayNoteLocks(r.midStayNoteLocks || {}); setMidStayNoteCheques(r.midStayNoteCheques || {}); setRefundedLoweredKeys(new Set((r.refundedLoweredLines || []).map((line) => line.key))); setConvertToDevisLockedReason(r.convertToDevisLockedReason || null); setInstallmentPlan(r.installmentPlan || null); adoptStored(r.options); }).catch(() => {});
         clearTypedCountFlags();
         if (safeAfterSaveAction) {
           safeAfterSaveAction();

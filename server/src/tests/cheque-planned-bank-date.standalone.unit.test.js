@@ -133,3 +133,15 @@ test('rule 10 — a sale payment\'s planned date corrected: the history says the
   const words = db.prepare('SELECT * FROM standalone_sale_history WHERE saleId = ?').all(sale.saleId).map((r) => JSON.stringify(r)).join(' ');
   assert.ok(words.includes(frDate(first)) && words.includes(frDate(second)), words);
 });
+
+// specs/payments/cheque-planned-bank-date.md rule 16
+test('rule 16 — a sale\'s cheque credited before the day it was received is booked on that day, once', () => {
+  connect();
+  const sale = mixedSale('cheque', today);
+  const early = addDaysToIsoDate(today, -30);
+  creditSale(sale.saleId, sale.paymentId, early);
+  const chequesIn = (day) => journalEntries(monthOf(day), model()).filter((e) => e.cheque && e.cheque.ledgerKey.endsWith(`cheque-${sale.paymentId}`));
+  assert.deepEqual(chequesIn(today).map((e) => e.paidDate), [today]);
+  if (early.slice(0, 7) !== today.slice(0, 7)) assert.deepEqual(chequesIn(early), []);
+  assert.equal(pendingCheques.list(db).find((c) => c.paymentId === sale.paymentId).creditDay, today);
+});
