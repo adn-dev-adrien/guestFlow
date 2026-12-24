@@ -6,6 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, seed, stay, row } = require('./guestArrivalTimeFixture');
 const offer = require('../domains/reservations/utils/travellersOffer');
+const PAID_DATE = new Date().toISOString().slice(0, 10);
 
 seed({ extraLodgings: 12 });
 db.prepare(`UPDATE properties SET basePriceIncludedGuests = 2, extraGuestPrice = 10, extraGuestPriceUnit = 'per_night', maxGuests = 5, maxBabies = 1,
@@ -73,10 +74,10 @@ test('rule 7 — a card payment is booked as the arrival complement paid, the am
   const id = paidStay();
   const quote = offer.facts(id, { adults: 1 }).quote;
   assert.equal(quote.cardPayable, true);
-  const low = offer.add(id, { adults: 1 }, { paid: { amountCents: 100, paidDate: '2026-12-24' } });
+  const low = offer.add(id, { adults: 1 }, { paid: { amountCents: 100, paidDate: PAID_DATE } });
   assert.deepEqual([low.status, low.body.code], [409, 'PRICE_ROSE']);
   assert.equal(adultsOf(id), 2, 'a refused payment writes nothing');
-  const done = offer.add(id, { adults: 1 }, { paid: { amountCents: quote.totalCents, paidDate: '2026-12-24' }, acceptedTotalCents: quote.totalCents });
+  const done = offer.add(id, { adults: 1 }, { paid: { amountCents: quote.totalCents, paidDate: PAID_DATE }, acceptedTotalCents: quote.totalCents });
   assert.equal(done.status, 200, JSON.stringify(done.body));
   const after = row(id);
   assert.deepEqual([after.complementAmount, after.complementPaid], [34.5, 1]);
@@ -85,7 +86,7 @@ test('rule 7 — a card payment is booked as the arrival complement paid, the am
 test('rule 7 — the card is not offered when the addition is not the whole of an empty arrival complement', () => {
   const id = stay({ propertyId: 9701 });
   assert.equal(offer.facts(id, { adults: 1 }).quote.cardPayable, false, 'the balance is unpaid: the addition joins it');
-  const refused = offer.add(id, { adults: 1 }, { paid: { amountCents: 5000, paidDate: '2026-12-24' } });
+  const refused = offer.add(id, { adults: 1 }, { paid: { amountCents: 5000, paidDate: PAID_DATE } });
   assert.deepEqual([refused.status, refused.body.code], [409, 'NOT_COLLECTABLE']);
   assert.equal(adultsOf(id), 2);
 });

@@ -1,4 +1,4 @@
-// specs/guest-app/guest-app-party-and-beds.md rules 16-19, 22-24, 27 — the page « Couchages »: a tap assigns a bed for its places (or what is left), a double goes 2 → 1 → free,
+// specs/guest-app/guest-app-party-and-beds.md rules 16-20, 22-24, 27 — the page « Couchages »: a tap assigns a bed for its places (or what is left), a double goes 2 → 1 → free,
 // nobody is placed beyond the travellers, the extra beds appear only when the regular beds no longer suffice, the validation waits for everyone, a frozen plan is read-only.
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -59,7 +59,7 @@ describe('BedPlanPage — the tap cycle', () => {
     expect(screen.getByRole('button', { name: 'Lit d’appoint, Dortoir : libre' })).toBeInTheDocument();
   });
 
-  it('notes the bunk beds: nothing blocked, a sentence', async () => {
+  it('rule 20 — notes the bunk beds: nothing blocked, a sentence', async () => {
     await open(page());
     expect(screen.getByText('Lits superposés : le lit du haut, à partir de 6 ans.')).toBeInTheDocument();
   });
