@@ -383,13 +383,15 @@ function arrivalRecapFor(req, reservation, plan) {
     nothingToCollect: nothingToCollect(reservation, { isDeparture: false, bucketStates, isDirectChannel }),
     credits: (plan && Array.isArray(plan.credits) ? plan.credits : (extraSale.saleDetailOf(reservation.id) || {}).credits) || [],
   });
-  // specs/payments/cheque-planned-bank-date.md rule 10 — a side a recorded cheque paid leaves no single payment over both.
+  // specs/payments/cheque-planned-bank-date.md rule 10 — a side a recorded cheque paid leaves no single payment over both; an acompte or an
+  // installment paid by cheque earlier leaves the rest of the stay and the complement to one.
   const cheques = servedCheques(reservation.id);
   if (!cheques.stay && !cheques.arrival) return recap;
+  const stayRemaining = stayDueAtArrival(reservation).total;
   const settled = {
     ...recap,
-    unifiable: false,
-    ...(cheques.stay ? { stayCheque: { ...cheques.stay, remaining: stayDueAtArrival(reservation).total } } : {}),
+    unifiable: recap.unifiable && !cheques.arrival && stayRemaining > 0,
+    ...(cheques.stay ? { stayCheque: { ...cheques.stay, remaining: stayRemaining } } : {}),
   };
   if (!cheques.arrival) return settled;
   const remaining = remainderToSettle(reservation.id, 'arrivalPaymentCheque', { complementAmount: recap.arrivalComplementTotal });
@@ -601,9 +603,6 @@ const closedStayRefusal = (reservation) => CLOSED_STAY_REFUSALS[String(reservati
 const ARRIVAL_TOTAL_HISTORY = { field: 'arrivalRecapTotal', label: 'Total du récapitulatif d’arrivée' };
 const DEPARTURE_TOTAL_HISTORY = { field: 'departureRecapTotal', label: 'Total du récapitulatif de départ' };
 
-// specs/payments/reservation-refunds.md rule 52, reading of 2026-11-05 (audit R24-DB-2) — the marks a re-opened SAS would take off the
-// books: an answer « Pas maintenant » (false) or a move to the caisse interne. The stay buckets follow `resolveStayPayment`: the
-// SAS only undoes or re-stamps what it settled itself (`*PaidAtArrival`), the departure what it settled itself too.
 // A bucket a recorded cheque paid is not taken back: its flags are not written.
 const unkept = (flags, kept) => flags.filter((flag) => !kept.includes(flag.replace('Paid', '')));
 // What of the stay is still owed: a recorded cheque leaves the block answerable while something is.
@@ -612,6 +611,9 @@ const stayDueNow = (reservation) => stayDueAtArrival(reservation).total > 0;
 const keptAt = (reservationId, chequeAsked) => [...new Set([...keptBuckets(reservationId), ...(chequeAsked ? saidBuckets(reservationId) : [])])];
 const remainderLine = (cheque, cash) => (cheque ? { method: 'cheque', plannedBankDate: cheque.plannedBankDate } : { method: cash ? 'cash' : 'card' });
 
+// specs/payments/reservation-refunds.md rule 52, reading of 2026-11-05 (audit R24-DB-2) — the marks a re-opened SAS would take off the
+// books: an answer « Pas maintenant » (false) or a move to the caisse interne. The stay buckets follow `resolveStayPayment`: the
+// SAS only undoes or re-stamps what it settled itself (`*PaidAtArrival`), the departure what it settled itself too.
 const leavesTheBooks = (settled, cash) => settled === false || (settled === true && Boolean(cash));
 
 // specs/sas/defer-arrival-complement-to-checkout.md rule 21 (audit R25-A1) — the arrival complement is the SAS's to settle, undo or

@@ -6,7 +6,7 @@
  * served as paid, and the fiche corrects it. Money added since is settled on its own.
  *
  *   chequeOf(value)                     → `{ plannedBankDate }` | null (the block was not paid by cheque)
- *   servedCheques(id)                   → `{ stay, arrival, departure }`, each `{ plannedBankDate, amount }` of the cheque(s) on record, or null
+ *   servedCheques(id)                   → `{ stay, arrival, departure }`, each `{ plannedBankDate, amount }` of the cheque on record (several: their total and `lines`), or null
  *   keptBuckets(id)                     → the buckets a recorded cheque paid, which no commit writes
  *   chequeRefusal(cheques)              → the 400 body of the first bad planned date (naming its `block`), or null
  *   recordingRefusal(id, blocks)        → why a cheque cannot be recorded on those blocks (matched or exported money), or null
@@ -64,11 +64,18 @@ function kindsOf(row, block) {
 // The recorded cheques a block shows: whoever recorded them.
 const chequesOfBlock = (row, settlements, block) => settlements.filter((s) => hasCheque(s) && paysKind(s, kindsOf(row, block)));
 
-// What a cheque paid of one block: one cheque over the stay and the complement is read as its part of each.
+// What a settlement's cheque paid of one block: one cheque over the stay and the complement is read as its part of each, the stay first, so
+// that the parts shown add up to the cheque. 0 when the rest of that payment (CB, cash) paid the block.
+const PART_ORDER = ['deposit', 'balance', 'installment', 'complement', 'endOfStayComplement'];
 function paidByCheque(settlement, kinds) {
-  const cheque = settlement.tenders.reduce((sum, t) => sum + (t.method === 'cheque' ? t.amountCents : 0), 0);
-  const ofBlock = (settlement.parts || []).reduce((sum, p) => sum + (kinds.includes(p.kind) ? p.amountCents : 0), 0);
-  return Math.min(cheque, ofBlock);
+  let cheque = settlement.tenders.reduce((sum, t) => sum + (t.method === 'cheque' ? t.amountCents : 0), 0);
+  let ofBlock = 0;
+  for (const part of [...(settlement.parts || [])].sort((a, b) => PART_ORDER.indexOf(a.kind) - PART_ORDER.indexOf(b.kind))) {
+    const cents = Math.min(cheque, part.amountCents);
+    cheque -= cents;
+    if (kinds.includes(part.kind)) ofBlock += cents;
+  }
+  return ofBlock;
 }
 
 function servedCheques(reservationId) {
@@ -77,8 +84,11 @@ function servedCheques(reservationId) {
   return Object.fromEntries(Object.entries(BLOCKS).map(([block, { served }]) => {
     const paid = chequesOfBlock(row, settlements, block);
     if (!paid.length) return [served, null];
-    const first = paid[0].tenders.find((t) => t.method === 'cheque');
-    return [served, { plannedBankDate: first.plannedBankDate || null, amount: paid.reduce((sum, s) => sum + paidByCheque(s, kindsOf(row, block)), 0) / 100 }];
+    const lines = paid.map((s) => ({
+      plannedBankDate: s.tenders.find((t) => t.method === 'cheque').plannedBankDate || null, amount: paidByCheque(s, kindsOf(row, block)) / 100,
+    }));
+    if (lines.length === 1) return [served, lines[0]];
+    return [served, { plannedBankDate: lines[0].plannedBankDate, amount: Math.round(lines.reduce((sum, l) => sum + l.amount * 100, 0)) / 100, lines }];
   }));
 }
 

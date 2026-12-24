@@ -1,2 +1,2 @@
 - Core module `pendingChequesModel` (`list`, `pending`, `withSaleBankDays`), `paymentTenders.plannedBankDateError` and `reservationLedger.chequeSentence`.
-- Core module `accountingDownloadsModel.chequesAfter`, `paymentSettlementService.listFor`, `removalRefusal`, `remove`, `datedChequeRefusal`, `exportedChequeRefusal` `reservationsModel.redatePayments` and `arrivalPaymentGroup.groupMeansLabel`.
+- Core module `accountingDownloadsModel.chequesAfter`, `paymentSettlementService.listFor`, `collectRemainder`, `remainderDue`, `recordInstallmentCheques`, `datedChequeRefusal` and `arrivalPaymentGroup.groupMeansLabel`.

@@ -766,10 +766,6 @@ function setLineTotal(saleId, lineId, { totalCents, confirmRefund = false, versi
 }
 
 /**
- * A payment taken at the counter corrected (outside-booking-fiche-page rule 27, « Modifier »): its tenders, its day and its shortfall are re-validated against the reste the document
- * would have without it, and its allocations re-filed by SETTLEMENT, in one transaction. A payment that came through a link or a prepaid instrument is not the counter's: 409 `PAYMENT_NOT_EDITABLE`.
- */
-/**
  * specs/payments/cheque-planned-bank-date.md rule 23 — a correction of a sale's payment the downloaded files could not follow: exported
  * money becoming a cheque, an exported cheque changing method, a pending one changing method on a day inside a downloaded month.
  */
@@ -803,6 +799,10 @@ function saleChequeRefusal(saleId, tenders) {
   return cents > booked ? exportedWords.becomesCheque(month) : null;
 }
 
+/**
+ * A payment taken at the counter corrected (outside-booking-fiche-page rule 27, « Modifier »): its tenders, its day and its shortfall are re-validated against the reste the document
+ * would have without it, and its allocations re-filed by SETTLEMENT, in one transaction. A payment that came through a link or a prepaid instrument is not the counter's: 409 `PAYMENT_NOT_EDITABLE`.
+ */
 function amendPayment(saleId, paymentId, {
   tenders, shortfall = null, paidAt, version, actor = null, now = new Date(),
 } = {}) {

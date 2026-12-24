@@ -3,18 +3,22 @@
  * corrects it.
  *
  * Props:
- *   cheque   `{ plannedBankDate, amount }` as the server serves it
+ *   cheque   `{ plannedBankDate, amount, lines? }` as the server serves it; `lines`: one `{ plannedBankDate, amount }` per cheque when several
  */
 import { Box, Typography } from '@mui/material';
 import { displayDate, formatCurrency, CHEQUE_TEXTS } from '../sdk';
 
+// A payment in several methods whose cheque went to the stay: this block was paid by the rest of it.
+const lineText = ({ amount, plannedBankDate }) => (amount > 0
+  ? [CHEQUE_TEXTS.choice, formatCurrency(amount), plannedBankDate && `${CHEQUE_TEXTS.label.toLowerCase()} ${displayDate(plannedBankDate)}`].filter(Boolean).join(' · ')
+  : 'Réglé avec le séjour');
+
 export default function ChequeKept({ cheque }) {
   return (
     <Box data-testid="cheque-kept">
-      <Typography variant="body2" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
-        {CHEQUE_TEXTS.choice} · {formatCurrency(cheque.amount)}
-        {cheque.plannedBankDate ? ` · ${CHEQUE_TEXTS.label.toLowerCase()} ${displayDate(cheque.plannedBankDate)}` : ''}
-      </Typography>
+      {(cheque.lines || [cheque]).map((line, index) => (
+        <Typography key={index} variant="body2" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{lineText(line)}</Typography>
+      ))}
       <Typography variant="body2" color="text.secondary">{CHEQUE_TEXTS.recorded}</Typography>
     </Box>
   );

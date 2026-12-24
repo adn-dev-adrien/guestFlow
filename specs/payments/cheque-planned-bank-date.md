@@ -76,11 +76,12 @@ date and means are its settlement's).
     existing refusal applies (mixed-method-payments rule 43). The history records the old and the new planned date.
     **A SAS opened again** never changes, removes or redates a recorded cheque, whoever recorded it (the SAS or the fiche). The part
     of a block the cheque paid is read-only: « Chèque · 30,00 € · encaissement prévu le 15/01 », « Déjà enregistré : à corriger
-    depuis la fiche. » — its part only, when one cheque paid the stay and the complement. No method is asked for it and the screen
+    depuis la fiche. » — its part only, when one cheque paid the stay and the complement; one line per cheque when several did. No method is asked for it and the screen
     sends none. The server enforces it whatever the body says: a body asking another method or date leaves everything as it is and
     answers the warning `CHEQUE_KEPT` (« Le chèque déjà enregistré n’a pas été modifié : à corriger depuis la fiche. »).
     **Money added since** is shown as « Reste à percevoir » and settled on its own, with its own method (CB, chèque, cash);
-    nothing selected leaves it owed. On a check-out, and on a stay partly paid, the same holds. A new cheque never covers a
+    nothing selected leaves it owed. On a check-out, and on a stay partly paid, the same holds. An acompte or an installment paid by cheque earlier leaves
+    the rest of the stay and the complement to the single payment, as an acompte paid by CB does. A new cheque never covers a
     bucket a payment already says, and is refused (409, nothing written) on money already matched at the bank. Reception is not
     served the cheque of the stay payment.
 
@@ -291,8 +292,8 @@ New route: `GET /api/dashboard/cheques-to-deposit` → `{ count, totalCents, ite
   (departure) in place of the card / cash mode of the same block; the amount is the server's. Accepted from reception.
   A refused planned date also names its `block` (that key). A block a recorded cheque paid needs no key at all.
 - **SAS read**: `cheques: { stay, arrival, departure }`, each `{ plannedBankDate, amount }` of the recorded cheque's part of that
-  block, or `null`. The recap previews add `cheque: { plannedBankDate, amount, remaining }` (arrival complement, departure) and,
-  on arrival, `stayCheque` (same shape) with `unifiable: false`.
+  block, or `null`; several cheques add `lines`, one per cheque. The recap previews add `cheque: { plannedBankDate, amount, remaining }` (arrival complement, departure) and,
+  on arrival, `stayCheque` (same shape), `unifiable` staying true only while the stay still owes money and no cheque paid the complement.
 - **Fiche read**: `midStayNoteCheques: { [noteId]: true }`; `arrivalPayment.means` carries the words of §3.1.
 - **Booking payment** (outside visit): a refused planned date answers `field: 'plannedBankDate'`.
 - **Pending complement**: `mode: 'cheque'` with `plannedBankDate`; the payload lists the mode like the others. The answer of
@@ -346,13 +347,14 @@ Server, one file per subject (`cheque-planned-bank-date.<subject>.unit.test.js`)
 - `reconciliation` (3), `receipts` (1): own receipt, window, states, undo, the breakdown of a sale's cheque.
 - `finance` (7): rules 24, 25, tiles against rows, refund and reduced stay. `standalone` (6), `visit` (3), `activity` (1),
   `booking-field` (1): rules 26-30. `mid-stay-note` (1).
-- `sas` (3), `sas-arrival` (4), `sas-reopen` (9), `sas-blocks` (13), `sas-installments` (4): both SAS, the pending card,
+- `sas` (3), `sas-arrival` (4), `sas-reopen` (9), `sas-blocks` (13), `sas-installments` (4), `sas-after-acompte` (5): both SAS, the pending card,
   reopening, what each block's cheque pays, installment plans.
 - `sas-screen-bodies` (5): the reopened SAS fed the bodies the screen sends (`cheque-reopen-bodies.json`, shared with the client).
 
 Client, tests in parentheses: `ChequeDateField` (3), `TenderLines.cheque` (5), `PaymentMarkForm.cheque` (4),
 `SasSettlementButtons.cheque` (1), `InstallmentPlanCard.cheque` (1), `MidStayNoteRow.cheque` (1), `ChequesToDepositAlert` (3),
-`ArrivalPendingAlert.cheque` (2), `ReservationSasDialog.cheque` (4), `ReservationSasDialog.cheque-reopen` (5).
+`ArrivalPendingAlert.cheque` (2), `ReservationSasDialog.cheque` (4), `ReservationSasDialog.cheque-reopen` (5), `ChequeKept` (2),
+`ReservationCancelDialog.cheque-notice` (1), `FinanceSection.whole-payment-undo` (1).
 
 Manual, at 390, 900 and 1280 px: a cheque on the solde, on the single arrival payment, in both SAS, in « Plusieurs moyens »; reconcile
 one and read the journal of both months.
