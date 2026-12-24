@@ -1017,6 +1017,7 @@
   "paymentSettlementService": [
     "collectRemainder",
     "recordInstallmentCheques",
+    "unpaidInstallmentIds",
     "remainderDue",
     "datedChequeRefusal",
     "flippedParts",
