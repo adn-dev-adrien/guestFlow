@@ -210,7 +210,8 @@ on the right account, on the fiche, in the finance pages and in the accounting e
     credit is entirely consumed, the fiche is not cancelled, and the confirmation writes only the paid flag
     and the date (never a payout, never an amount, never the commission). The setting « Confirmer
     automatiquement les correspondances sûres » (on by default — arbitration A1) turns it off. *(Revises
-    v1 rule 11 for that case only.)*
+    v1 rule 11 for that case only.)* **One group confirms itself too** _(2026-12-24)_: a « Paiements en ligne » credit that a
+    single combination of payments makes (`specs/accounting/qonto-online-payouts.md` rules 8-9).
 21. **An automatic confirmation is visible and undoable.** It is stored like a manual one with `auto = 1`
     and no user; the fiche's history says « Rapprochement bancaire automatique : reçu le 12/11 (virement) ».
     The page shows after the read « 12 rapprochements automatiques » with « Voir », and the « Rapprochés »
@@ -618,7 +619,7 @@ The interactive mock-ups of the summary page are the reference.
 
 - Debits: a platform invoicing a penalty to be paid by card or transfer, refunds to guests, chargebacks.
 - Linking a penalty to a second stay (the stay it concerns vs the payout it reduced).
-- Auto-confirming anything but « sûr » single exact matches; auto-writing a payout or an amount.
+- Auto-confirming anything but « sûr » single exact matches and the « Paiements en ligne » group of rule 20; auto-writing a payout or an amount.
 - Configurable margins (±5 € / ±15 days are constants; revisit after the recette).
 - Penalties on direct stays (a guest's deduction is a discount: `DISCOUNT_ACCOUNT`, existing).
 - Changing the Qonto read rhythm (8 h) or adding the transactions webhook.

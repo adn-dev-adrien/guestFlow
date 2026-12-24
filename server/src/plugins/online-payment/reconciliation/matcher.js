@@ -139,6 +139,22 @@ function smallestSubset(items, target, tolerance, maxSize = MAX_SUBSET) {
   return best;
 }
 
+/** Whether exactly ONE combination of `amounts` (all > 0), of any size, makes `target`; a search too long to finish answers false. */
+function hasOnlyOneSubset(amounts, target) {
+  let nodes = 0;
+  let count = 0;
+  const walk = (start, sum) => {
+    for (let i = start; i < amounts.length && count < 2 && nodes <= MAX_NODES; i += 1) {
+      nodes += 1;
+      const next = sum + amounts[i];
+      if (next === target) count += 1;
+      else if (next < target) walk(i + 1, next);
+    }
+  };
+  walk(0, 0);
+  return count === 1 && nodes <= MAX_NODES;
+}
+
 const proposal = (tx, items, confidence, source, reason, extra = {}) => ({
   id: `${tx.id}:${items.map((i) => keyOf(i.receipt)).join(',')}`,
   transactionId: tx.id, confidence, source, reason,
@@ -419,7 +435,8 @@ const ONLINE_BATCH_LOOKBACK_DAYS = 4;
 
 /**
  * Rules 7-8 of specs/accounting/qonto-online-payouts.md — the « Paiements en ligne » credit of a day carries the open links Qonto acquired,
- * paid from 4 days before it to the day before it, to the cent: one of that amount is « sûr », the oldest of several is « probable », else the smallest combination.
+ * paid from 4 days before it to the day before it, to the cent: one of that amount is « sûr », the oldest of several is « probable »,
+ * else the smallest combination: « sûr » when it is the only one that makes the credit, « probable » otherwise.
  */
 function onlineBatchProposals(tx, date, receipts) {
   const from = addDays(date, -ONLINE_BATCH_LOOKBACK_DAYS);
@@ -433,7 +450,8 @@ function onlineBatchProposals(tx, date, receipts) {
   if (same.length > 1) return one([...same].sort((a, b) => String(a.linkPaidAt).localeCompare(String(b.linkPaidAt)) || a.order - b.order)[0], 'probable');
   const found = smallestSubset(open.map((r) => ({ receipt: r, cents: r.openCents })), tx.remainingCents, () => 0);
   if (!found) return [];
-  return [proposal(tx, found.map((f) => ({ receipt: f.receipt, allocCents: f.cents })), 'probable', 'online-batch', `Paiements en ligne du ${label} : ${found.length} paiements`)];
+  const confidence = hasOnlyOneSubset(open.map((r) => r.openCents), tx.remainingCents) ? 'sur' : 'probable';
+  return [proposal(tx, found.map((f) => ({ receipt: f.receipt, allocCents: f.cents })), confidence, 'online-batch', `Paiements en ligne du ${label} : ${found.length} paiements`)];
 }
 
 const dueKey = (r) => String(r.dueDate || r.expectedDate || '9999');
