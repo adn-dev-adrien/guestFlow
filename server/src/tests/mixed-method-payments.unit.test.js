@@ -53,7 +53,7 @@ test('rule 15 — an unknown shortfall kind is no choice', () => {
 });
 
 test('rules 1, 6 — one line is enough; five are refused', () => {
-  assert.equal(validateSettlement({ tenders: [{ method: 'cheque', amountCents: 12200, plannedBankDate: '2026-11-03' }], dueCents: 12200, receivedDate: '2026-11-02' }).ok, true);
+  assert.equal(validateSettlement({ tenders: [{ method: 'cheque', amountCents: 12200, plannedBankDate: '2026-11-03' }], dueCents: 12200, receivedDate: '2026-11-02' }).ok, true); // date-literal-ok: a day given to the request or the rule, never compared with today
   const five = [card(1), cash(1), { method: 'cheque', amountCents: 1 }, { method: 'transfer', amountCents: 1 }, { method: 'other', amountCents: 1 }];
   assert.equal(validateSettlement({ tenders: five, dueCents: 5 }).ok, false);
   assert.equal(validateSettlement({ tenders: [], dueCents: 5 }).ok, false);
