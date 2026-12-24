@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `claude/dreamy-ride-o895x3` |
 | **Created** | 2026-12-24 |
 | **Author** | Adrien |
@@ -61,7 +61,7 @@ everything reopens by itself.
 
 12. During the absence no article can be bought in the guest app or in the shop of « Mon bain », whether the team
     prepares it or not. The server refuses the quote and the order (409 `SHOP_CLOSED`), and the shop says
-    « La boutique rouvre demain à 8 h ». Bath sessions follow rules 5-9 only. _(Question 1.)_
+    « La boutique rouvre demain à 8 h ». Bath sessions follow rules 5-9 only.
 13. Before and after the absence, no delivery time is offered inside it, even when no service hours are stored.
 14. A card order opened before the absence and paid during it is honoured; its delivery time moves as in `guest-app`
     rule 35.
@@ -69,7 +69,7 @@ everything reopens by itself.
 ### Whole-day closures
 
 15. A closure of every lodging blocks the bath sessions like an absence from its start date 00:00 to its end date
-    00:00. A closure of one lodging does not. _(Question 2.)_
+    00:00. A closure of one lodging does not.
 
 ### Before saving
 
@@ -196,7 +196,9 @@ Mock-up: `docs/specs/2026-12-24-hourly-absences.html`.
 
 ## 9. Open questions
 
-- Q1: during the absence, is the whole shop closed, or only deliveries during it?
-  - Proposed: the whole shop (rule 12).
-- Q2: do whole-day closures of every lodging block the bath sessions too?
-  - Proposed: yes (rule 15).
+_None._
+
+### Resolved
+
+- 2026-12-24 — During the absence the whole shop is closed to purchases, not only deliveries (Adrien, rule 12).
+- 2026-12-24 — Whole-day closures of every lodging block the bath sessions too (Adrien, rule 15).
