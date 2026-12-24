@@ -279,6 +279,7 @@ withApi('rule 8: /me carries the first name, the instants and the party size, no
     arrival: '2099-07-06T16:00:00+02:00',
     departure: '2099-07-09T10:00:00+02:00',
     partySize: 3,
+    partyLabel: '3 voyageurs',
     statusLine: 'Jour 2 sur 4',
   });
   const text = JSON.stringify(me.body);

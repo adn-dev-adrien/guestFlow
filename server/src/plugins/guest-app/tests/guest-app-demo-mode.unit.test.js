@@ -627,6 +627,8 @@ test('rule 15: every write route of the guest API is accounted for — a new one
       'POST /orders/:id/abandon', // served from the store (rule 11)
       'POST /note/pay', // a demo stay owes nothing: refused NOTHING_DUE before any link (arrival-sas-rework rule 33)
       'POST /orders/quote', // read-only: priced inside a rolled-back transaction
+      'POST /party', // demo stay: validated and answered `demo: true`, nothing written (guest-app-party-demo.unit.test.js)
+      'POST /party/quote', // read-only: priced inside a rolled-back transaction
       'POST /sessions', // opens a session
       'POST /sessions/demo', // opens a demo session
       'POST /sessions/demo/switch', // demo only (rule 7)
