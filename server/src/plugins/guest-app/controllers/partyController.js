@@ -16,6 +16,7 @@ const sdk = require('../../sdk');
 const { languageOf } = require('../language');
 const { fail, refusal } = require('../refusals');
 const words = require('../partyWords');
+const bedPlan = require('../bedPlan');
 const { isObject, invalid } = require('./inputShape');
 
 const publicHttp = sdk.coreModule('publicHttp');
@@ -67,6 +68,13 @@ function buildPartyController({
     return { ...out, quote: { supplementCents: 0, taxCents: 0, totalCents: 0, includedCount: words.guestsOf(asked), extraCount: 0, cardPayable: false } };
   }
 
+  /** The guests the lodging still takes: its own ceiling, else (none configured) the places of its bed plan, regular and extra beds; null when neither bounds it. */
+  function guestsLeftOf(stay, capacity) {
+    if (capacity.guestsLeft !== null) return capacity.guestsLeft;
+    const plan = lodgings().bedPlanOf(stay.propertyId);
+    return bedPlan.hasBeds(plan) ? Math.max(0, bedPlan.bedsOf(plan).reduce((a, b) => a + b.places, 0) - capacity.guests) : null;
+  }
+
   const overCapacity = (res, refused) => fail(res, { ...refusal(409, 'PARTY_OVER_CAPACITY', 'partyOverCapacity'), ...(refused && refused.message ? { message: refused.message } : {}) });
 
   /** The body of a quote or an addition: `add` counts, whole numbers, at least one traveller. */
@@ -86,7 +94,8 @@ function buildPartyController({
     if (!writable(guest)) return fail(res, refusal(409, 'PARTY_STAY_ENDED', 'partyStayEnded'));
     const facts = factsOf(guest);
     if (!facts) return fail(res, refusal(404, 'PARTY_NOT_OFFERED', 'partyNotOffered'));
-    const { counts, capacity } = facts;
+    const { counts } = facts;
+    const capacity = { ...facts.capacity, guestsLeft: guestsLeftOf(guest.stay, facts.capacity) };
     const labels = KIND_LABELS[lang === 'en' ? 'en' : 'fr'];
     return publicHttp.ok(res, {
       partyLabel: words.partyLabel(counts, lang),
@@ -109,6 +118,8 @@ function buildPartyController({
     if (!facts || facts.composed) return { answered: fail(res, refusal(404, 'PARTY_NOT_OFFERED', 'partyNotOffered')) };
     if (facts.refusal) return { answered: overCapacity(res, facts.refusal) };
     if (!facts.quote) return { answered: fail(res, refusal(409, 'PARTY_NOT_OFFERED', 'partyNotOffered')) };
+    const left = guestsLeftOf(guest.stay, facts.capacity);
+    if (left !== null && words.guestsOf(add) > left) return { answered: overCapacity(res, null) };
     return { add, quote: facts.quote };
   }
 

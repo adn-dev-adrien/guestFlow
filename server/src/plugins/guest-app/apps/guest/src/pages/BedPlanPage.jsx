@@ -58,7 +58,7 @@ function BedPlanEditor({ data, reload, restart }) {
   const placed = sum(occ);
   const missing = data.travellers - placed;
   const cotsPlaced = sum(cots);
-  const cotsMissing = data.babyBeds - cotsPlaced;
+  const cotsMissing = data.cotsToPlace - cotsPlaced;
   const showExtra = appointNeeded(beds, occ, data.travellers);
   const locked = data.frozen;
   const countOn = (f) => f.rooms.reduce((a, r) => a + r.beds.reduce((x, b) => x + (occ[b.id] || 0), 0), 0);
@@ -126,10 +126,10 @@ function BedPlanEditor({ data, reload, restart }) {
         </div>
         {hasBunk ? <p className="hint" style={{ margin: 0 }}>{t('beds.bunkNote')}</p> : null}
         {showExtra && !locked ? <Banner tone="warn" icon="info">{t('beds.appoint', { rooms: extraRooms })}</Banner> : null}
-        {data.babyBeds > 0 && cotRooms.length ? (
+        {data.cotsToPlace > 0 && cotRooms.length ? (
           <section className="bedpanel bedcots" aria-label={t('beds.cots.title')}>
             <em className="eb">{t('beds.cots.title')}</em>
-            <p className="txt">{t('beds.cots.text', { n: data.babyBeds })}</p>
+            <p className="txt">{t('beds.cots.text', { n: data.cotsToPlace })}</p>
             {cotRooms.map((room) => {
               const n = cots[room.id] || 0;
               return (
@@ -141,6 +141,7 @@ function BedPlanEditor({ data, reload, restart }) {
             })}
           </section>
         ) : null}
+        {data.cotsSurplusSentence ? <p className="hint" style={{ margin: 0 }}>{data.cotsSurplusSentence}</p> : null}
         {data.babies > data.babyBeds ? <p className="hint" style={{ margin: 0 }}>{t('beds.cots.offer')}</p> : null}
         {locked ? (
           data.assignment && data.assignment.message ? <section className="bedpanel"><em className="eb">{t('beds.yourMessage')}</em><p className="txt">{data.assignment.message}</p></section> : null

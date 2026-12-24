@@ -101,6 +101,9 @@ function countersOf(plan, occ) {
   }, { singleBeds: 0, doubleBeds: 0 });
 }
 
+/** The cots the plan can take for `babyBeds` booked: a surplus is installed by the staff, never placed on the plan. */
+const cotsToPlace = (plan, babyBeds) => Math.min(Number(babyBeds || 0), roomsOf(plan).reduce((a, r) => a + r.cots, 0));
+
 /** The places of the regular beds still entirely free (a double holding one person is taken). */
 const freeRegularPlaces = (plan, occ) => bedsOf(plan).filter((b) => !b.extra && !occ[b.id]).reduce((a, b) => a + b.places, 0);
 
@@ -119,7 +122,7 @@ function suggest(plan, travellers, babyBeds) {
     left -= beds[bed.id];
   });
   const cots = {};
-  let babies = babyBeds;
+  let babies = cotsToPlace(plan, babyBeds);
   roomsOf(plan).forEach((room) => {
     const n = Math.min(room.cots, babies);
     if (n > 0) { cots[room.id] = n; babies -= n; }
@@ -151,7 +154,7 @@ function checkAssignment(plan, input, { travellers, babyBeds }) {
     if (n) cots[id] = n;
   }
   if (sum(occ) !== travellers) return { refusal: 'invalid', reason: 'total' };
-  if (sum(cots) !== babyBeds) return { refusal: 'invalid', reason: 'cots' };
+  if (sum(cots) !== cotsToPlace(plan, babyBeds)) return { refusal: 'invalid', reason: 'cots' };
   const inExtra = beds.filter((b) => b.extra).reduce((a, b) => a + (occ[b.id] || 0), 0);
   if (inExtra > 0 && freeRegularPlaces(plan, occ) >= inExtra) return { refusal: 'invalid', reason: 'appoint' };
   return { beds: occ, cots };
@@ -164,5 +167,5 @@ const lastOpenDay = (startDate) => addDays(String(startDate), -FREEZE_DAYS);
 const isFrozen = (startDate, now) => parisDate(now) > lastOpenDay(startDate);
 
 module.exports = {
-  FREEZE_DAYS, LIMITS, PLACES, TYPES, appointNeeded, bedsOf, checkAssignment, countersOf, freeRegularPlaces, hasBeds, isFrozen, lastOpenDay, planHash, roomsOf, suggest, validatePlan,
+  FREEZE_DAYS, LIMITS, PLACES, TYPES, appointNeeded, bedsOf, checkAssignment, countersOf, cotsToPlace, freeRegularPlaces, hasBeds, isFrozen, lastOpenDay, planHash, roomsOf, suggest, validatePlan,
 };

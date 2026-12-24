@@ -17,6 +17,8 @@ export const page = (over = {}) => ({
   travellers: 5,
   babies: 0,
   babyBeds: 0,
+  cotsToPlace: 0,
+  cotsSurplusSentence: null,
   assignment: null,
   planChanged: false,
   suggestion: { beds: { m1: 2, v1: 2, v2: 1 }, cots: {} },

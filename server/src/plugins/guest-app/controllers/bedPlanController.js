@@ -25,8 +25,10 @@ const sum = (record) => Object.values(record || {}).reduce((a, n) => a + n, 0);
 
 const REASONS = { shape: 'invalidRequest', places: 'bedsPlaces', total: 'bedsTotal', appoint: 'bedsAppoint', cots: 'bedsCots' };
 
+const ROLLBACK = Symbol('bedPlanRollback');
+
 function buildBedPlanController({
-  stays, lodgings, assignments, push, now,
+  db, stays, lodgings, assignments, push, now,
 }) {
   /** What the assignment stands on, or null when it is not offered (rule 13). */
   function contextOf(guest) {
@@ -82,6 +84,8 @@ function buildBedPlanController({
       travellers: ctx.travellers,
       babies: Number(ctx.stay.babies || 0),
       babyBeds: ctx.babyBeds,
+      cotsToPlace: bedPlan.cotsToPlace(ctx.plan, ctx.babyBeds),
+      cotsSurplusSentence: ctx.babyBeds > bedPlan.cotsToPlace(ctx.plan, ctx.babyBeds) ? words.cotsSurplus(ctx.babyBeds - bedPlan.cotsToPlace(ctx.plan, ctx.babyBeds), lang) : null,
       assignment: assignment ? {
         beds: assignment.beds, cots: assignment.cots, message: assignment.message, validatedAt: assignment.validatedAt,
       } : null,
@@ -140,12 +144,20 @@ function buildBedPlanController({
       hint: words.untilHint(ctx.stay.startDate, lang),
     };
     if (ctx.demo) return publicHttp.ok(res, { ...answer, demo: true });
-    const written = sdk.core.reservations.setBedsFromPlan(ctx.stay.id, counters, HISTORY_LABEL);
-    if (written.status !== 200) return fail(res, refusal(409, 'BEDS_NOT_OFFERED', 'bedsNotOffered'));
     const before = assignments().get(ctx.stay.id);
-    assignments().save(ctx.stay.id, {
-      beds: checked.beds, cots: checked.cots, message, planHash: bedPlan.planHash(ctx.plan), now: now(),
-    });
+    // The counters and the assignment stand or fall together: a failure of the second leaves the first unwritten.
+    try {
+      db().transaction(() => {
+        const written = sdk.core.reservations.setBedsFromPlan(ctx.stay.id, counters, HISTORY_LABEL);
+        if (written.status !== 200) throw ROLLBACK;
+        assignments().save(ctx.stay.id, {
+          beds: checked.beds, cots: checked.cots, message, planHash: bedPlan.planHash(ctx.plan), now: now(),
+        });
+      })();
+    } catch (err) {
+      if (err !== ROLLBACK) throw err;
+      return fail(res, refusal(409, 'BEDS_NOT_OFFERED', 'bedsNotOffered'));
+    }
     if (message && (!before || before.message !== message)) tellMessage(ctx, message);
     return publicHttp.ok(res, answer);
   }

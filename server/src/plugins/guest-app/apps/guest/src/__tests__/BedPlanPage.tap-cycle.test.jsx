@@ -105,7 +105,7 @@ describe('BedPlanPage — validation', () => {
 
   it('the cots go room by room, bounded by the room and by the cots left, and the validation waits for them', async () => {
     const user = userEvent.setup();
-    await open(page({ babies: 2, babyBeds: 2 }));
+    await open(page({ babies: 2, babyBeds: 2, cotsToPlace: 2 }));
     await user.click(screen.getByRole('button', { name: 'Proposer une répartition' }));
     const validate = screen.getByRole('button', { name: 'Valider la répartition' });
     expect(validate).toBeDisabled();
@@ -117,6 +117,18 @@ describe('BedPlanPage — validation', () => {
     await user.click(verte.getByRole('button', { name: 'Plus' }));
     expect(verte.getByRole('button', { name: 'Plus' })).toBeDisabled();
     expect(validate).toBeEnabled();
+  });
+});
+
+describe('BedPlanPage — cots beyond the plan', () => {
+  it('only the cots the plan holds are to be placed, and the server\'s sentence says who installs the rest', async () => {
+    const user = userEvent.setup();
+    await open(page({
+      babies: 3, babyBeds: 3, cotsToPlace: 2, cotsSurplusSentence: '1 lit bébé sera installé par nos soins.', suggestion: { beds: { m1: 2, v1: 2, v2: 1 }, cots: { marron: 1, verte: 1 } },
+    }));
+    expect(screen.getByText('1 lit bébé sera installé par nos soins.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Proposer une répartition' }));
+    expect(screen.getByRole('button', { name: 'Valider la répartition' })).toBeEnabled();
   });
 });
 

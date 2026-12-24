@@ -298,7 +298,7 @@ function buildGuestApi({
   const babyBed = buildBabyBedController();
   // specs/guest-app/guest-app-party-and-beds.md — « Couchages »: the home card, the page and the fiche's block.
   const bedPlanApi = buildBedPlanController({
-    stays, lodgings, assignments: bedAssignments, push, now,
+    db, stays, lodgings, assignments: bedAssignments, push, now,
   });
   const home = buildHomeController({
     homeBlocks, lodgings, homeData, now, demoCommands,

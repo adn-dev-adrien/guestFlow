@@ -77,6 +77,9 @@ function card({ state, travellers, placed, rooms, startDate }, lang = 'fr') {
 }
 
 /** Rule 27 — « Figé depuis le 24 décembre : les lits sont en préparation. » */
+const cotsSurplus = (n, lang = 'fr') => (lang === 'en'
+  ? `${n > 1 ? `${n} baby cots` : '1 baby cot'} will be set up by us.`
+  : `${n > 1 ? `${n} lits bébé seront installés` : '1 lit bébé sera installé'} par nos soins.`);
 const frozenSentence = (startDate, lang = 'fr') => {
   const since = dayLabel(lastOpenDay(startDate), lang);
   return lang === 'en' ? `Closed since ${since}: the beds are being prepared.` : `Figé depuis le ${since} : les lits sont en préparation.`;
@@ -88,5 +91,5 @@ const notice = (lang = 'fr') => (lang === 'en' ? 'Saved: the beds will be made t
 const pushOf = ({ lodging, message }) => ({ title: 'Voyageurs et couchages', body: `${lodging} · couchages : « ${message} »` });
 
 module.exports = {
-  PUSH_CHANNEL, bedLabel, card, frozenSentence, lines, notice, pushOf, untilHint,
+  PUSH_CHANNEL, bedLabel, card, cotsSurplus, frozenSentence, lines, notice, pushOf, untilHint,
 };
