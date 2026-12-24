@@ -26,18 +26,13 @@
   .s.free { border-color:var(--fir); color:var(--fir); }
   .s.away { background:var(--err-soft); border-color:var(--err-soft); color:var(--err); }
   .s.lit { background:var(--honey-soft); border-color:var(--honey-soft); color:var(--honey); }
-  fieldset { border:0; padding:0; margin:0 0 20px; }
-  legend { font-weight:600; margin-bottom:6px; }
-  .opt { display:block; padding:12px; border:1px solid var(--line); border-radius:10px; margin:6px 0; background:#fff; cursor:pointer; }
-  textarea { width:100%; min-height:90px; font:inherit; padding:10px; border:1px solid var(--line); border-radius:10px; }
-  button { font:inherit; font-weight:600; background:var(--fir); color:#fff; border:0; border-radius:10px; padding:10px 18px; min-height:44px; cursor:pointer; margin-top:8px; }
   :focus-visible { outline:2px solid var(--fir); outline-offset:2px; }
 </style>
 </head>
 <body>
 <main>
   <h1>Absence à l'heure</h1>
-  <p>Une absence se saisit avec les fermetures, mais elle ne ferme aucune nuit : ni calendrier, ni plateformes, ni prix. Elle bloque les séances de bain impossibles et la boutique, puis tout rouvre seul.</p>
+  <p>Une absence se saisit avec les fermetures, mais elle ne ferme aucune nuit : ni calendrier, ni plateformes, ni prix. Elle bloque les séances de bain impossibles. La boutique reste ouverte et annonce à partir de quand les articles seront disponibles.</p>
 
   <h2>Ajouter une fermeture</h2>
   <div class="card">
@@ -47,8 +42,8 @@
     </div>
     <div id="hour">
       <div class="row">
-        <label class="f">Début <input type="datetime-local" id="a" value="2026-12-25T18:00"></label>
-        <label class="f">Fin <input type="datetime-local" id="b" value="2026-12-25T23:00"></label>
+        <label class="f">Début <input type="datetime-local" id="a" value="2026-12-25T11:00"></label>
+        <label class="f">Fin <input type="datetime-local" id="b" value="2026-12-25T22:00"></label>
       </div>
       <p class="hint">Les séances de bain à allumer pendant l'absence sont bloquées aussi.</p>
     </div>
@@ -73,17 +68,15 @@
     <li>Tes propres écrans ne sont pas bloqués.</li>
   </ul>
 
-  <h2>À décider</h2>
-  <fieldset><legend>1. La boutique pendant l'absence</legend>
-    <label class="opt"><input type="radio" name="q1" value="fermée pour tous les achats" checked> Fermée pour tous les achats (recommandé)</label>
-    <label class="opt"><input type="radio" name="q1" value="ouverte, mais aucune livraison pendant l'absence"> Ouverte, mais aucune livraison pendant l'absence</label>
-  </fieldset>
-  <fieldset><legend>2. Les congés de tout l'établissement bloquent aussi les séances de bain</legend>
-    <label class="opt"><input type="radio" name="q2" value="oui" checked> Oui (recommandé) : aujourd'hui, le site continue de vendre des séances pendant tes congés</label>
-    <label class="opt"><input type="radio" name="q2" value="non"> Non, seulement les absences à l'heure</label>
-  </fieldset>
-  <textarea id="sum" readonly aria-label="Résumé des choix"></textarea>
-  <button id="copy" type="button">Copier</button>
+  <h2>Dans la boutique pendant l'absence</h2>
+  <div class="card">Vos articles seront disponibles à partir du sam. 26 déc. à 8 h. Vous pouvez commander dès maintenant.
+    <p class="hint">Exemple avec un service de 8 h à 19 h : retour à 22 h, donc réouverture le lendemain à 8 h.</p></div>
+
+  <h2>Décisions prises</h2>
+  <ul>
+    <li>La boutique reste ouverte ; aucune livraison n'est proposée pendant l'absence.</li>
+    <li>Les congés de tout l'établissement bloquent aussi les séances de bain.</li>
+  </ul>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -107,17 +100,12 @@ function draw() {
   $('out').innerHTML = html;
 }
 const pick = (n) => document.querySelector(`input[name=${n}]:checked`).value;
-function sum() { $('sum').value = `Absence à l'heure\n1. Boutique : ${pick('q1')}\n2. Les congés bloquent le bain : ${pick('q2')}`; }
 document.addEventListener('input', () => {
   const hour = pick('mode') === 'hour';
   $('hour').hidden = !hour; $('day').hidden = hour;
-  draw(); sum();
+  draw();
 });
-$('copy').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText($('sum').value); } catch { $('sum').select(); document.execCommand('copy'); }
-  $('copy').textContent = 'Copié';
-});
-draw(); sum();
+draw();
 </script>
 </body>
 </html>

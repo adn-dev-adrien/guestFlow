@@ -1,4 +1,4 @@
-# Hourly absences: nobody on site, no bath session and no shop sale
+# Hourly absences: nobody on site to deliver an order or light the bath
 
 | Field | Value |
 |---|---|
@@ -12,8 +12,8 @@
 
 ## 1. Context
 
-Adrien is away for an evening. Customers must not book a nordic bath session for that time, nor one whose heating
-would have to be started while nobody is there, and guests must not buy from the stay shop.
+Adrien is away for part of a day (25 December, 11:00-22:00) while guests occupy the lodgings. Meanwhile nobody can
+deliver an order nor light the nordic bath. Unlike a closure, the lodgings stay occupied and bookable.
 
 Nothing covers this today:
 
@@ -28,8 +28,8 @@ Nothing covers this today:
 ## 2. Goal
 
 The operator enters an absence with a start and an end, date and hour, next to the closures. Customers can no longer
-take a bath session the absence makes impossible, nor buy from the shop meanwhile; everything else stays on sale, and
-everything reopens by itself.
+take a bath session the absence makes impossible. The stay shop stays open and tells guests from when their articles
+can be delivered. Everything goes back to normal by itself.
 
 ## 3. Functional rules
 
@@ -59,12 +59,18 @@ everything reopens by itself.
 
 ### Stay shop
 
-12. During the absence no article can be bought in the guest app or in the shop of « Mon bain », whether the team
-    prepares it or not. The server refuses the quote and the order (409 `SHOP_CLOSED`), and the shop says
-    « La boutique rouvre demain à 8 h ». Bath sessions follow rules 5-9 only.
-13. Before and after the absence, no delivery time is offered inside it, even when no service hours are stored.
-14. A card order opened before the absence and paid during it is honoured; its delivery time moves as in `guest-app`
-    rule 35.
+12. The shop stays open during the absence: every article can still be ordered and paid, for a delivery after the
+    reopening. The **reopening** is computed by the server: the first moment at or after the end of the absence when
+    the service is open (`guest-app` rule 40: weekly hours, exceptions, closures, another absence). With no service
+    hours stored, it is the end of the absence.
+12bis. During the absence the shop and the cart carry a notice, in the guest's language: « Vos articles seront
+    disponibles à partir du sam. 26 déc. à 8 h. Vous pouvez commander dès maintenant. » It names the reopening and
+    never the absence. The first delivery time offered is the reopening plus the preparation lead. When the reopening
+    falls after the check-out, the existing wording and refusals of `guest-app` rule 42 apply.
+13. Before, during and after the absence, no delivery time is offered inside it, nor one whose preparation would run
+    into it, even when no service hours are stored. The server refuses such a time in an order.
+14. An order already placed is honoured. A card order paid too late for its delivery time moves to the next one, as in
+    `guest-app` rule 35.
 
 ### Whole-day closures
 
@@ -82,6 +88,13 @@ everything reopens by itself.
 - 23:00-24:00, cold → refused: lit at 18:00 (rule 6).
 - The next day 03:00, cold → refused (lit at 22:00); 04:00 → not refused by the absence (lit at 23:00).
 - Absence 18:00-20:00, session 22:00, cold → offered: lit at 17:00, before leaving.
+
+**Edge cases, shop** (absence on 25 December 11:00-22:00):
+- Service 08:00-19:00 every day → reopening on the 26th at 08:00.
+- Service 08:00-23:00 → reopening on the 25th at 22:00.
+- No service hours stored → reopening on the 25th at 22:00.
+- The 26th is an exception « fermé » → reopening on the 27th at 08:00.
+- Order at 09:00 on the 25th, 30 min lead → delivery offered up to 11:00, then from the reopening.
 
 ---
 
@@ -108,10 +121,10 @@ would close the lodgings on the platforms. The operator sees both on the same pa
 | hourly-resources | `server/src/plugins/hourly-resources/scheduler.js` | T | Passes the absences when `customerChannel`. |
 | hourly-resources | `server/src/plugins/hourly-resources/outsideOffer.js` | T | Same for the site, vouchers and « Mon bain »; none at payment or for the buyer's own hold (rule 11). |
 | hourly-resources | `server/src/plugins/hourly-resources/sessionAccess.js` | T | Rule 7: one more hour. |
-| guest-app | `server/src/plugins/guest-app/serviceHours.js` | T | Rule 13: delivery times outside the absences. |
-| guest-app | `server/src/plugins/guest-app/controllers/shopController.js` | T | Rules 9, 12: shop state and slot wording. |
-| guest-app | `server/src/plugins/guest-app/controllers/ordersController.js` | T | Rules 11, 12, 14: quote, order, payment. |
-| guest-app | `server/src/plugins/guest-app/controllers/bathSessionController.js` | T | Rule 12 in « Mon bain ». |
+| guest-app | `server/src/plugins/guest-app/serviceHours.js` | T | Rules 12-13: the reopening, the notice, delivery times outside the absences. |
+| guest-app | `server/src/plugins/guest-app/controllers/shopController.js` | T | Rules 9, 12bis: notice and slot wording. |
+| guest-app | `server/src/plugins/guest-app/controllers/ordersController.js` | T | Rules 11, 13, 14: quote, order, payment. |
+| guest-app | `server/src/plugins/guest-app/controllers/bathSessionController.js` | T | Rules 12bis, 13 in « Mon bain ». |
 | guest-app | `server/src/plugins/guest-app/controllers/arrivalTimeController.js` | T | Rule 7: a session the guest moves. |
 
 `docs/architecture/model.mjs` gains the new files and the table's owner (calendar). The two plugins and the SDK each
@@ -176,7 +189,7 @@ Mock-up: `docs/specs/2026-12-24-hourly-absences.html`.
 - [ ] `operator-absences-model.unit.test.js`: rules 1, 3, 4 and 15.
 - [ ] `absence-bath-slots.unit.test.js`: rules 5, 6 and every edge case of §3, warm and cold.
 - [ ] `absence-customer-channels.unit.test.js`: rules 7-11 on the site, vouchers, « Mon bain », the guest app; the operator unaffected.
-- [ ] `absence-shop.unit.test.js`: rules 12-14.
+- [ ] `absence-shop.unit.test.js`: rules 12-14 and every shop edge case, in French and English.
 - [ ] `absence-leaves-nights-open.unit.test.js`: rule 2, on the iCal export and the availability of the lodgings.
 
 ### Client test
@@ -200,5 +213,6 @@ _None._
 
 ### Resolved
 
-- 2026-12-24 — During the absence the whole shop is closed to purchases, not only deliveries (Adrien, rule 12).
+- 2026-12-24 — The shop stays open during the absence and announces the reopening, computed from the end of the absence
+  and the service hours; this replaces the « shop closed » answer given earlier the same day (Adrien, rules 12-12bis).
 - 2026-12-24 — Whole-day closures of every lodging block the bath sessions too (Adrien, rule 15).
