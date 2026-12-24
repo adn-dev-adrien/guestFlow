@@ -354,7 +354,7 @@ Server, one file per subject (`cheque-planned-bank-date.<subject>.unit.test.js`)
 Client, tests in parentheses: `ChequeDateField` (3), `TenderLines.cheque` (5), `PaymentMarkForm.cheque` (4),
 `SasSettlementButtons.cheque` (1), `InstallmentPlanCard.cheque` (1), `MidStayNoteRow.cheque` (1), `ChequesToDepositAlert` (3),
 `ArrivalPendingAlert.cheque` (2), `ReservationSasDialog.cheque` (4), `ReservationSasDialog.cheque-reopen` (5), `ChequeKept` (2),
-`ReservationCancelDialog.cheque-notice` (1), `FinanceSection.whole-payment-undo` (1).
+`ReservationCancelDialog.cheque-notice` (2), `FinanceSection.whole-payment-undo` (2).
 
 Manual, at 390, 900 and 1280 px: a cheque on the solde, on the single arrival payment, in both SAS, in « Plusieurs moyens »; reconcile
 one and read the journal of both months.
