@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved (2026-12-24) |
 | **Branch** | `claude/eloquent-faraday-b9evsp` |
 | **Created** | 2026-12-24 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
-| **Summary page** | [docs/specs/2026-12-24-cheque-planned-bank-date.html](../../docs/specs/2026-12-24-cheque-planned-bank-date.html) — interactive mock and the open decisions |
+| **Summary page** | [docs/specs/2026-12-24-cheque-planned-bank-date.html](../../docs/specs/2026-12-24-cheque-planned-bank-date.html) — interactive mock and the decisions |
 
 ---
 
@@ -26,11 +26,14 @@ single date per payment, the day it is received, and most of the time does not e
 - The reconciliation expects a cheque on the day it was received, and calls it « Saisi, rien sur le compte » 7 days later
   ([qonto-bank-reconciliation.md](../accounting/qonto-bank-reconciliation.md) rule 19), even when the operator agreed to deposit it later.
 
-**Decisions (Adrien, 2026-12-24):**
+**Decisions (Adrien, 2026-12-24; D4-D6 on the summary page):**
 
 - D1 — The operator types only the **planned** bank date. The **actual** date comes from the bank reconciliation, never typed.
 - D2 — The accounting entry of a cheque appears **on its bank reconciliation date**.
 - D3 — « CB » and « Chèque » become **two separate choices everywhere**: fiche, arrival, departure, « Plusieurs moyens », installments.
+- D4 — In the Suivi financier, a cheque not yet credited counts in « Reste à encaisser », on its planned date.
+- D5 — The home page reminds of the « Chèques à déposer » from their planned date.
+- D6 — The sales made outside a stay (bath session, counter sale) are included in this version.
 
 ## 2. Goal
 
@@ -42,8 +45,8 @@ day the bank actually credits it.
 ### 3.1 Recording a cheque
 
 1. Every place that offers « CB / Chèque » offers « CB » and « Chèque » instead: the single arrival payment and the
-   mid-stay note on the fiche, the arrival and departure SAS, and the pending complement card of the home. The place of the
-   visits outside a stay is open question Q3.
+   mid-stay note on the fiche, the arrival and departure SAS, and the pending complement card of the home, and the
+   arrival and departure of a visit outside a stay. The counter sale already types its methods line by line.
 2. A ledger row marked by hand (acompte, solde, complement, end of stay) today asks no method. Its form gains a
    « Payé par chèque » switch, off by default, so the ordinary mark keeps its number of clicks. Never on a platform payout,
    a refund or the caution.
@@ -95,16 +98,27 @@ day the bank actually credits it.
 23. **Existing payments do not change.** Rules 11-22 apply to cheque lines that carry a planned date, so only to those recorded
     from this version on. An exported month never moves (journal-on-bank-credit-day rule 13).
 
-### 3.5 Suivi financier — pending Q1
+### 3.5 Suivi financier (D4)
 
-24. *(Recommended reading.)* A cheque not yet credited counts in « Reste à encaisser », expected on its planned date, and feeds the
+24. A cheque not yet credited counts in « Reste à encaisser », expected on its planned date, and feeds the
     dashed part of « Trésorerie de l'exercice ». It moves to « Encaissé » on the day of its credit. Encaissé + Reste à encaisser still equals the
     revenue ([mobile-dashboard-exercise-cash.md](../planning/mobile-dashboard-exercise-cash.md) rule 12). The guest's own balance is not touched (rule 8).
 
-### 3.6 Reminder — pending Q2
+### 3.6 Reminder (D5)
 
-25. *(Recommended reading.)* From the planned date on, the home's « À traiter » shows « Chèques à déposer » with the count and the total. A line
+25. From the planned date on, the home's « À traiter » shows « Chèques à déposer » with the count and the total. A line
     leaves when the cheque is reconciled.
+
+### 3.7 Sales outside a stay (D6)
+
+26. A cheque taken on a standalone sale carries its planned date in the payment's tenders; rules 3-5, 8-10 apply to its payment as
+    written on the visit's fiche. No table changes: `standalone_sale_payments.tendersJson` holds it.
+27. The reconciliation now expects that cheque: one receipt per payment, `sale:standalone:<saleId>:cheque-<paymentId>`, with rules 12-15.
+    Its confirmation writes the bank proof only. The payment's badge reads « À rapprocher », then « Rapproché ».
+28. In the journal, the cheque's part of a sale day is an entry of its own, dated by rules 16-17 and 22; the rest of the day keeps its entry.
+    The two add up to the uncut day to the cent, per VAT class and rate, and the VAT is cut in the order the money was written, as today.
+29. Correcting or removing a payment whose cheque is reconciled is refused, like a payment covered by a card batch.
+30. The activity card of the plugin counts the cheque as rule 24 does.
 
 **Edge cases:**
 - Payment undone → its settlement goes and so does its planned date; refused once reconciled.
@@ -141,6 +155,10 @@ day the bank actually credits it.
 | plugin | `server/src/plugins/online-payment/reconciliation/expectedReceipts.js` | T | The cheque's own receipt (rule 11). |
 | plugin | `server/src/plugins/online-payment/reconciliation/receiptStates.js` | T | Rules 13-14. |
 | plugin | `server/src/plugins/online-payment/reconciliation/salesExportReader.js` | T | Publishes the cheque's key to the sales connector. |
+| utils | `server/src/domains/finance/utils/accounting/standaloneDocuments.js` | T | The cheque's own entry on a sale day (rule 28). |
+| utils | `server/src/domains/payments/utils/salePaymentReconciliation.js` | T | Badge and « already reconciled » guard of a cheque payment (rules 27, 29). |
+| utils | `server/src/domains/payments/utils/standaloneSale.js` | T | Validates the planned date on a sale's payment (rule 26). |
+| plugin | `server/src/plugins/hourly-resources/financeActivity.js` | T | Rule 30. |
 | plugin | `server/src/plugins/sas/controller.js` | T | Arrival and departure by cheque. |
 | plugin | `server/src/plugins/sas/pendingController.js` | T | « CB » and « Chèque » on the pending complement. |
 
@@ -158,17 +176,27 @@ day the bank actually credits it.
 | plugin | `client/src/plugins/sas/renderSasStepContent.jsx` | T | Arrival step. |
 | plugin | `client/src/plugins/sas/renderSasDepartureRecap.jsx` | T | Departure step. |
 | plugin | `client/src/plugins/sas/ArrivalPendingAlert.jsx` | T | Pending complement card. |
+| plugin | `client/src/plugins/hourly-resources/ResourceArrivalDialog.jsx` | T | Visit arrival. |
+| plugin | `client/src/plugins/hourly-resources/ResourceDepartureDialog.jsx` | T | Visit departure. |
+| plugin | `client/src/plugins/hourly-resources/sasSettlement.js` | T | The cheque tender of a visit's SAS. |
 | plugin | `client/src/plugins/accounting-export/AccountingPage.jsx` | T | List of rule 21. |
 
 The client holds no rule: the prefill is a convenience, the server validates.
 
 ### 4.3 API contract
 
-No new route. A tender gains `plannedBankDate: 'YYYY-MM-DD'`, required when `method` is `cheque`, refused otherwise, on every
-endpoint that already takes `tenders` (payment mark, arrival payment, note, installment, SAS commits, settlement
-correction). The SAS pending settle accepts `mode: 'cheque'` with `plannedBankDate`. Refusals are 400 with `field: 'plannedBankDate'`.
-A ledger row's settlement line gains `plannedBankDate` and `bankedOn` (read-only). The accounting month payload gains
-`pendingCheques: { count, totalCents, items[] }`.
+No new route. Dates are `YYYY-MM-DD`. Every refusal of the planned date is a 400 with `field: 'plannedBankDate'`.
+
+- **A tender** gains `plannedBankDate`, required when `method` is `cheque`, refused otherwise, on every endpoint that takes `tenders`.
+  A payment by one cheque on the fiche (ledger row, single arrival payment, note, installment) and on a sale outside a stay is
+  `tenders: [{ method: 'cheque', amountCents, plannedBankDate }]` on those same endpoints (`mode: 'split'` for the single arrival payment).
+- **SAS commits** take `{ plannedBankDate }` under `stayPaymentCheque`, `arrivalPaymentCheque` (arrival) or `complementsCheque`
+  (departure) in place of the card / cash mode of the same block; the amount is the server's. Accepted from reception.
+- **Pending complement**: `mode: 'cheque'` with `plannedBankDate`; the payload lists the mode like the others.
+- **Ledger row** (read): `action.cheque: { dueCents }` when the row can be paid by cheque; each settlement line of a cheque carries
+  `plannedBankDate` and `bankedOn` (`null` until reconciled); the wording of rules 8-9 is the server's.
+- **Accounting month** (read): `pendingCheques: { count, totalCents, items: [{ label, amountCents, receivedDate, plannedBankDate, opens }] }`.
+- **Home « À traiter »** (read): one item in the existing shape (rule 25).
 
 ---
 
@@ -186,6 +214,7 @@ date has no column (rule 15). No existing data is rewritten.
   opens right below, full width on `xs`, max 200 px on `sm+`.
 - Selecting another method hides the field and drops its value.
 - Comptabilité: the pending cheques are a muted block under the month's totals; stacked lines on `xs`, no block when there is none.
+- « À traiter »: the item opens the list of rule 21 (the fiche directly when there is one cheque).
 
 ---
 
@@ -196,7 +225,8 @@ Server, one file per subject:
 - `cheque-planned-bank-date.journal`: received in December and credited in January → absent from December, January on the credit day;
   never reconciled → no month; four months; cheque + CB cut to the cent; no bank connection; existing cheque unchanged; exported month unchanged.
 - `cheque-planned-bank-date.reconciliation`: own receipt, window, states, no `date_gap`, undo.
-- `cheque-planned-bank-date.finance`: rule 24 and its invariant; pending list.
+- `cheque-planned-bank-date.finance`: rules 24, 25 and the invariant; pending list.
+- `cheque-planned-bank-date.standalone`: rules 26-30.
 
 Client: `ChequeDateField`, `PaymentMarkForm.cheque`, `SasSettlementButtons.cheque`, `TenderLines.cheque`, `InstallmentPlanCard.cheque`.
 
@@ -216,11 +246,7 @@ one and read the journal of both months.
 
 ## 9. Open questions
 
-- Q1 — Does an uncashed cheque count in « Encaissé » of the Suivi financier? Recommended: no, « Reste à encaisser » on its planned date (rule 24).
-- Q2 — A « Chèques à déposer » reminder on the home page? Recommended: yes, from the planned date (rule 25).
-- Q3 — Visits outside a stay (bath session, counter sale)? Their cheques are not expected by the reconciliation at all today.
-  Recommended: a later version; those screens keep « CB / Chèque ».
 - To confirm with the accountant: rule 17 also moves the VAT of the cheque to the month of the credit.
 
 **Resolved**
-- 2026-12-24 — D1, D2, D3 (§1).
+- 2026-12-24 — D1 to D6 (§1).
