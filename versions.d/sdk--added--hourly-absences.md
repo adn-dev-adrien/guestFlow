@@ -1,0 +1,1 @@
+- Added `sdk.models.absences(db)` and `ctx.absenceImpact(provider)` (operator absences and what a plugin holds booked inside one).

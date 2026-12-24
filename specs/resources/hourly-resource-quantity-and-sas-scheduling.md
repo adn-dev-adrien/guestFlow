@@ -234,6 +234,7 @@ offers **only slots that are genuinely bookable** — open, free, not in the pas
     | `free` + `chained: true` | an off-grid start opened by a reset ending (rule 20.bis) | outlined chip + « enchaîne » |
     | `taken` | capacity reached (rule 15) | greyed, « réservé », not tappable |
     | `heating` | blocked only by the montée en chauffe (rule 12 cold path) | greyed, « montée en chauffe » |
+    | `absent` | an operator absence refuses the slot, customer choices only (`specs/pricing/hourly-absences.md`) | never shown to the operator; the customer reads it as `taken` |
     | `past` | before `notBefore` (rule 13) | greyed, « passé » |
     | `closed` | outside the opening window (rule 14) | greyed, « fermé » |
 

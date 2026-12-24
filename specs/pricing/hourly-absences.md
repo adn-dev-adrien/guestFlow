@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `claude/dreamy-ride-o895x3` |
 | **Created** | 2026-12-24 |
 | **Author** | Adrien |
@@ -110,20 +110,27 @@ would close the lodgings on the platforms. The operator sees both on the same pa
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| schema | `server/src/schema.sql` | T | Table `operator_absences`. |
-| db | `server/src/db/bootstrap.js` | T | Creates the table on an existing database. |
-| routes | `server/src/domains/calendar/routes/operatorAbsences.js` (planned) | C | The endpoints of §4.3. |
-| controllers | `server/src/domains/calendar/controllers/operatorAbsencesController.js` (planned) | C | Rules 1, 3, 16: validation, refusals, warnings. |
-| models | `server/src/domains/calendar/models/operatorAbsencesModel.js` (planned) | C | Only access to the table; `blockingRanges({ from, to })` = absences and closures of every lodging (rule 15). |
+| schema | `server/src/schema.sql` | T | Table `operator_absences` (the schema replay at boot creates it; no migration). |
+| utils | `server/src/domains/calendar/utils/operatorAbsenceRules.js` | C | Rule 1: moment shape, refusals, period label. |
+| ports | `server/src/domains/calendar/ports/absenceImpact.js` | C | Rule 16: asks the plugins what is booked; empty lists without them. |
+| routes | `server/src/domains/calendar/routes/operatorAbsences.js` | C | The endpoints of §4.3. |
+| controllers | `server/src/domains/calendar/controllers/operatorAbsencesController.js` | C | Rules 1, 3, 16: validation, refusals, warnings. |
+| models | `server/src/domains/calendar/models/operatorAbsencesModel.js` | C | Only access to the table; `blockingRanges({ from, to })` = absences and closures of every lodging (rule 15). |
 | plugin SDK | `server/src/plugins/sdk/index.js` | T | `models.absences(db)`, beside `models.closures(db)`. |
+| plugin SDK | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js`, `server/src/plugins/sdk/coreServices.js` | T | `ctx.absenceImpact(provider)`, merged over the live plugins and wired to the port. |
+| utils | `server/src/domains/settings/utils/supportLogLabels.js` | T | French name of the absences in the support log. |
 | composition | `server/src/index.js` | T | Mounts the route. |
 | hourly-resources | `server/src/plugins/hourly-resources/availability.js` | T | Rules 5-6: `absences` in `classifyBlock`, `buildDays` and `validateBlock`; new state `absent`. |
 | hourly-resources | `server/src/plugins/hourly-resources/scheduler.js` | T | Passes the absences when `customerChannel`. |
 | hourly-resources | `server/src/plugins/hourly-resources/outsideOffer.js` | T | Same for the site, vouchers and « Mon bain »; none at payment or for the buyer's own hold (rule 11). |
 | hourly-resources | `server/src/plugins/hourly-resources/sessionAccess.js` | T | Rule 7: one more hour. |
-| guest-app | `server/src/plugins/guest-app/serviceHours.js` | T | Rules 12-13: the reopening, the notice, delivery times outside the absences. |
-| guest-app | `server/src/plugins/guest-app/controllers/shopController.js` | T | Rules 9, 12bis: notice and slot wording. |
-| guest-app | `server/src/plugins/guest-app/controllers/ordersController.js` | T | Rules 11, 13, 14: quote, order, payment. |
+| hourly-resources | `server/src/plugins/hourly-resources/absenceImpactModel.js` | C | Rule 16: the booked stay sessions and outside bookings rules 5-6 would refuse. |
+| hourly-resources | `server/src/plugins/hourly-resources/index.js` | T | Declares `ctx.absenceImpact`. |
+| guest-app | `server/src/plugins/guest-app/absenceImpact.js` | C | Rule 16: the orders to deliver inside the absence. |
+| guest-app | `server/src/plugins/guest-app/index.js`, `server/src/plugins/guest-app/models/ordersModel.js`, `server/src/plugins/guest-app/models/serviceHoursModel.js` | T | Declares it; reads the orders to deliver; the schedule carries the absences. |
+| guest-app | `server/src/plugins/guest-app/serviceHours.js` | T | Rules 12-13: the reopening, the notice (none before the arrival or the session when the absence is over by then), delivery times outside the absences. |
+| guest-app | `server/src/plugins/guest-app/apps/guest/src/components/CartBody.jsx` | T | Rule 12bis: the notice in a cart that asks no delivery time. |
+| guest-app | `server/src/plugins/guest-app/controllers/ordersController.js` | T | Rule 11: a slot refused for an absence reads as taken. |
 | guest-app | `server/src/plugins/guest-app/controllers/bathSessionController.js` | T | Rules 12bis, 13 in « Mon bain ». |
 | guest-app | `server/src/plugins/guest-app/controllers/arrivalTimeController.js` | T | Rule 7: a session the guest moves. |
 
@@ -135,7 +142,7 @@ take a `versions.d/` fragment.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | pages | `client/src/pages/EstablishmentClosuresPage.jsx` | T | Lists the absences; the dialog's choice « Journées entières » or « À l'heure ». |
-| components | `client/src/components/AbsenceFields.jsx` (planned) | C | Start and end, date and hour, and the warnings of rule 16. |
+| components | `client/src/components/AbsenceFields.jsx` | C | Start and end, date and hour, and the warnings of rule 16. |
 | services | `client/src/services/calendarApi.js` | T | The calls of §4.3. |
 
 **Component reuse declaration:** consumes `PageActionBar`, `TableCard`, `FormDialog`, `ConflictList`, `TimeField`,
@@ -151,7 +158,7 @@ take a `versions.d/` fragment.
 | PUT | `/api/absences/:id` | same | `{ ok: true }` | 404 when unknown |
 | DELETE | `/api/absences/:id` | — | `{ ok: true }` | |
 
-Same roles as `/api/establishment-closures`. `startAt` and `endAt` are `YYYY-MM-DDTHH:MM`, Paris wall clock.
+Same roles as `/api/establishment-closures` (administrator only: the reception has no access to either). `startAt` and `endAt` are `YYYY-MM-DDTHH:MM`, Paris wall clock.
 
 ---
 
@@ -176,24 +183,26 @@ Mock-up: `docs/specs/2026-12-24-hourly-absences.html`.
 
 - **Page « Vacances & fermetures », tab « Fermetures »:** the existing « Ajouter » action opens the dialog. Absences
   are listed with the closures' columns, their period reading « ven. 25 déc. 18 h → 23 h ».
-- **Dialog:** first a choice « Journées entières » (today's form, unchanged) or « À l'heure » (label, start and end).
+- **Dialog:** first a choice « Journées entières » (today's form, unchanged) or « À l'heure » (label, start and end). The title becomes « Modifier l'absence » when editing one.
   Under the hours: « Les séances de bain à allumer pendant l'absence sont bloquées aussi. » The type of a saved row
   does not change.
 - **Warnings (rule 16):** « Déjà réservé pendant cette absence », then the sessions and orders. Save stays enabled.
 - **Mobile (`xs`):** full-screen dialog, start and end stacked, date and hour side by side; the list follows the
-  closures' behaviour. From `sm`, start and end share a row.
+  closures' behaviour. From `md`, start and end share a row, in a wider dialog (below, a half is too narrow for a date and its hour).
 
 ## 7. Test plan
 
 ### Server unit tests
-- [ ] `operator-absences-model.unit.test.js`: rules 1, 3, 4 and 15.
-- [ ] `absence-bath-slots.unit.test.js`: rules 5, 6 and every edge case of §3, warm and cold.
-- [ ] `absence-customer-channels.unit.test.js`: rules 7-11 on the site, vouchers, « Mon bain », the guest app; the operator unaffected.
-- [ ] `absence-shop.unit.test.js`: rules 12-14 and every shop edge case, in French and English.
-- [ ] `absence-leaves-nights-open.unit.test.js`: rule 2, on the iCal export and the availability of the lodgings.
+- [x] `server/src/tests/operator-absences-model.unit.test.js` (9): rules 1, 3, 4, 15, 16.
+- [x] `server/src/plugins/hourly-resources/tests/absence-bath-slots.unit.test.js` (11): rules 5, 6 and every edge case of §3, warm and cold.
+- [x] `server/src/plugins/hourly-resources/tests/absence-customer-channels.unit.test.js` (7): rules 7-11, 15, 16 on the offer (site, vouchers, « Mon bain »), one more hour and the guest app's scheduler; the operator unaffected.
+- [x] `server/src/plugins/guest-app/tests/absence-guest-moves.unit.test.js` (1): rules 7, 9 on a move in « Mon séjour ».
+- [x] `server/src/plugins/guest-app/tests/absence-shop.unit.test.js` (10): rules 12-14 and every shop edge case, French and English, and rule 16 (orders).
+- [x] `server/src/tests/absence-leaves-nights-open.unit.test.js` (1): rule 2, on the iCal export and a lodging's closures.
 
 ### Client test
-- [ ] `EstablishmentClosuresPage.hourly-absence.test.jsx`: both dialog modes, warnings, save.
+- [x] `client/src/pages/__tests__/EstablishmentClosuresPage.hourly-absence.test.jsx` (7): both dialog modes, warnings, save, delete.
+- [x] `server/src/plugins/guest-app/apps/guest/src/__tests__/CartPage.absence-notice.test.jsx` (1): rule 12bis in the cart.
 
 ### Manual UI verification
 - [ ] An absence tomorrow evening: slots on the site and in the app, before, during and after; voucher sale still open.

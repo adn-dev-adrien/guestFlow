@@ -19,6 +19,7 @@ import Icon from './Icon';
 import QuantityStepper from './QuantityStepper';
 import StatusChip from './StatusChip';
 import Banner from './Banner';
+import ServiceHoursBanner from './ServiceHoursBanner';
 import EmptyState from './EmptyState';
 import DeliveryTimeChips from './DeliveryTimeChips';
 import PaymentChoice from './PaymentChoice';
@@ -195,6 +196,8 @@ export default function CartBody({ shop, inPanel = false }) {
       </div>
       {cart.quoteError && cart.quoteError.code !== 'NETWORK' ? <Banner tone="bad" role="alert">{cart.quoteError.message || t('err.generic')}</Banner> : null}
       {zero && !blocked ? <Banner tone="ok">{t(onSite ? 'session.free' : 'cart.free')}</Banner> : null}
+      {/* hourly-absences.md rule 12bis — without a delivery time to ask, the cart still says from when its articles are available. */}
+      {!needsTime && shop && shop.service && shop.service.away && cart.lines.some((l) => !l.sessions) ? <ServiceHoursBanner service={shop.service} /> : null}
       {needsTime ? <DeliveryTimeChips delivery={cart.delivery} value={cart.deliverAt} onChange={cart.setDeliverAt} onSite={onSite} /> : null}
       {!zero ? <PaymentChoice canNote={canNote} canCard={canCard} noteLabel={noteLabel} value={payment} onChange={setPayment} onSite={onSite} /> : null}
       <TermsAcceptance required={termsRequired} accepted={(quote && quote.termsAccepted) || []} checked={ticked} onToggle={toggleTerms} />

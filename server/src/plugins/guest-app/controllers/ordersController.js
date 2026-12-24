@@ -215,7 +215,11 @@ function buildOrdersController({
         if (!verdict) return { ...base, asked, item, unavailable: true, unavailableReason: T.unavailable };
         // A start before the check-in is not « passé »: it lies outside the stay (a crafted request, the day before).
         const checkIn = `${stay.startDate}T${stay.checkInTime || '15:00'}`;
-        const reasonOf = (r) => (r.reason === 'past' && `${r.date}T${r.start}` < checkIn ? 'outside' : r.reason);
+        // specs/pricing/hourly-absences.md rule 9 — a slot an absence refuses is told exactly as a taken one.
+        const reasonOf = (r) => {
+          if (r.reason === 'absent') return 'taken';
+          return r.reason === 'past' && `${r.date}T${r.start}` < checkIn ? 'outside' : r.reason;
+        };
         const cap = equipmentCapOf(asked.id);
         if (asked.sessions.some((x) => Number(x.equipment) > cap)) throw invalid('invalidEquipment');
         const equipmentOf = (r) => {

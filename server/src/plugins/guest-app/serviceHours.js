@@ -2,11 +2,13 @@
  * Service hours — when someone is on site to prepare an order or light the bath (specs/guest-app/guest-app.md rules 31,
  * 39-42). Pure: the schedule and the instant come in, nothing reads a database or a clock.
  *
- * A schedule is `{ weekly, exceptions, closures }`:
+ * A schedule is `{ weekly, exceptions, closures, absences }`:
  *   weekly     — `{ 0: [{ from, to }], …, 6: [...] }`, JS weekdays (0 = Sunday), `HH:MM` ranges;
  *   exceptions — `[{ date, closed, ranges }]`: that date is closed, or open on its own ranges;
  *   closures   — the all-properties establishment closures `[{ startDate, endDate }]`, nights
- *                `startDate ≤ d < endDate`: no service on those days.
+ *                `startDate ≤ d < endDate`: no service on those days;
+ *   absences   — the operator's absences `[{ startAt, endAt }]` (specs/pricing/hourly-absences.md): the shop stays
+ *                open, says from when the articles are available, and nothing is delivered or prepared inside one.
  * Every time is Europe/Paris wall clock; a range never crosses midnight.
  *
  * `unconstrained: true` — nothing is stored yet (no range, no exception, shared or of the lodging): the service
@@ -40,6 +42,7 @@ const LABELS = Object.freeze({
     fromArrival: (day) => `À partir de votre arrivée, le ${day}`,
     serviceClosed: 'Service fermé',
     noTimeLeft: 'Complet',
+    availableFrom: (day, time) => `Vos articles seront disponibles à partir du ${day} à ${time}. Vous pouvez commander dès maintenant.`,
   }),
   en: Object.freeze({
     locale: 'en-GB',
@@ -53,6 +56,7 @@ const LABELS = Object.freeze({
     fromArrival: (day) => `From your arrival, ${day}`,
     serviceClosed: 'Service closed',
     noTimeLeft: 'Fully booked',
+    availableFrom: (day, time) => `Your items will be available from ${day} at ${time}. You can order now.`,
   }),
 });
 
@@ -85,6 +89,23 @@ function stayBounds(stay) {
 }
 
 const closedBy = (closures, date) => (closures || []).some((c) => String(c.startDate) <= date && date < String(c.endDate));
+
+const momentOfText = (text) => ({ date: String(text).slice(0, 10), minutes: toMinutes(String(text).slice(11, 16)) });
+
+/** The end of the absence holding `at` (absences that touch chain), else null. */
+function absenceEnd(at, schedule) {
+  const spans = (schedule.absences || []).map((a) => ({ from: momentOfText(a.startAt), to: momentOfText(a.endAt) }))
+    .sort((a, b) => absolute(a.from) - absolute(b.from));
+  let end = null;
+  let cursor = absolute(at);
+  for (const span of spans) {
+    if (absolute(span.from) <= cursor && cursor < absolute(span.to)) {
+      end = span.to;
+      cursor = absolute(end);
+    }
+  }
+  return end;
+}
 
 /** Rule 40 — the service ranges of a date, in minutes, sorted: closures, then the date's exception, then the week. */
 function rangesOn(date, schedule) {
@@ -120,8 +141,14 @@ function ignitionInHours(schedule) {
   };
 }
 
-/** Rule 42 — the first moment the service is open from `from` on (itself when open), or null within the lookahead. */
+/** Rule 42 — the first moment the service is open from `from` on (itself when open), outside any absence, or null within the lookahead. */
 function nextOpening(from, schedule) {
+  const open = firstOpening(from, schedule);
+  const back = open && absenceEnd(open, schedule);
+  return back ? nextOpening(back, schedule) : open;
+}
+
+function firstOpening(from, schedule) {
   for (let day = 0; day <= LOOKAHEAD_DAYS; day += 1) {
     const date = addDays(from.date, day);
     const ranges = rangesOn(date, schedule);
@@ -139,6 +166,12 @@ const instantMs = ({ date, minutes }) => wallClockToDate(date, toTime(minutes)).
 /** A wall-clock moment as it is shown, with the real instant it names (ms). */
 const momentAt = (ms) => ({ ...wallClock(new Date(ms)), at: ms });
 
+/** specs/pricing/hourly-absences.md rule 13 — neither the preparation [t − lead, t] nor the delivery at t runs into an absence. */
+function outsideAbsences(schedule, lead) {
+  const spans = (schedule.absences || []).map((a) => ({ from: instantMs(momentOfText(a.startAt)), to: instantMs(momentOfText(a.endAt)) }));
+  return (at) => spans.every((a) => at <= a.from || at - lead * MINUTE_MS >= a.to);
+}
+
 /**
  * Rule 41 — the delivery times t, 30-min steps, with check-in ≤ t < check-out and [t − lead, t] after `now` (an instant)
  * inside ONE service range → `{ date, minutes, at }` in time order, `at` the real instant (ms). A delivery time has no
@@ -150,10 +183,11 @@ function deliveryTimes({ now, stay, leadMinutes, schedule }) {
   const { checkIn, checkOut } = stayBounds(stay);
   const earliest = Math.max(instantMs(checkIn), now.getTime() + lead * MINUTE_MS);
   const latest = instantMs(checkOut);
+  const free = outsideAbsences(schedule, lead);
   if (schedule.unconstrained) {
     // Paris is a whole number of hours from UTC: the half hours of the instants are the half hours of its wall clock.
     const list = [];
-    for (let t = Math.ceil(earliest / STEP_MS) * STEP_MS; t < latest; t += STEP_MS) list.push(momentAt(t));
+    for (let t = Math.ceil(earliest / STEP_MS) * STEP_MS; t < latest; t += STEP_MS) if (free(t)) list.push(momentAt(t));
     return list;
   }
   const times = new Map();
@@ -165,7 +199,7 @@ function deliveryTimes({ now, stay, leadMinutes, schedule }) {
         const at = instantMs({ date, minutes: m });
         const shown = wallClock(new Date(at));
         // A wall time the clocks skip names no instant of its own: never offered.
-        if (shown.date === date && shown.minutes === m && at >= earliest && at < latest) times.set(at, { ...shown, at });
+        if (shown.date === date && shown.minutes === m && at >= earliest && at < latest && free(at)) times.set(at, { ...shown, at });
       }
     });
   }
@@ -212,8 +246,36 @@ function deliveryPicker({ now, stay, leadMinutes, schedule, lang }) {
       times: ofDay,
     });
   }
-  const asap = times.length && !beforeCheckIn(now, stay) && isOpenAt(at, schedule) ? { at: instantOf(times[0]), label: L.asap(L.time(times[0].minutes)) } : null;
+  const asap = times.length && !beforeCheckIn(now, stay) && isOpenAt(at, schedule) && !absenceEnd(at, schedule) ? { at: instantOf(times[0]), label: L.asap(L.time(times[0].minutes)) } : null;
   return { asap, days };
+}
+
+/**
+ * specs/pricing/hourly-absences.md rule 12 — the reopening: the first moment at or after the end of the absence holding
+ * `at` when the service is open (its hours, exceptions, closures, a further absence); the end itself when no hours are
+ * stored. `undefined` outside any absence, null when none is found within the lookahead.
+ */
+function reopeningAfter(at, schedule) {
+  const end = absenceEnd(at, schedule);
+  if (!end) return undefined;
+  return schedule.unconstrained ? end : nextOpening(end, schedule);
+}
+
+/**
+ * Rule 12bis — the shop's `service` while an absence holds `now`: from when the articles are available, never a word
+ * of the absence; rule 42's wording when that is after the check-out. Null otherwise, and before a check-in the absence
+ * does not reach.
+ */
+function absenceNotice({ now, stay, schedule, lang }) {
+  const L = LABELS[lang] || LABELS.fr;
+  const reopening = reopeningAfter(wallClock(now), schedule);
+  if (reopening === undefined) return null;
+  const { checkIn, checkOut } = stayBounds(stay);
+  if (beforeCheckIn(now, stay) && reopening && absolute(reopening) <= absolute(checkIn)) return null;
+  if (!reopening || absolute(reopening) >= absolute(checkOut)) return { openNow: false, away: true, bannerLabel: L.closedUntilDeparture };
+  return {
+    openNow: false, away: true, nextOpening: instantOf(reopening), bannerLabel: L.availableFrom(dateText(reopening.date, L), L.time(reopening.minutes)),
+  };
 }
 
 /**
@@ -223,6 +285,8 @@ function deliveryPicker({ now, stay, leadMinutes, schedule, lang }) {
 function serviceState({ now, stay, schedule, lang }) {
   const L = LABELS[lang] || LABELS.fr;
   const at = wallClock(now);
+  const away = absenceNotice({ now, stay, schedule, lang });
+  if (away) return away;
   if (beforeCheckIn(now, stay)) {
     const arrivalLabel = L.fromArrival(dateText(stayBounds(stay).checkIn.date, L));
     return { openNow: false, arrivalLabel, bannerLabel: arrivalLabel };
@@ -261,4 +325,5 @@ function deliveryAfterPayment({ deliverAt, leadMinutes, at, stay, schedule }) {
 module.exports = {
   openingOn,
   deliveryAfterPayment, deliveryPicker, deliveryTimes, ignitionInHours, nextOpening, outsideStay, rangesOn, serviceState, wallClock,
+  absenceNotice,
 };

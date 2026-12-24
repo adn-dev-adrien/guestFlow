@@ -169,9 +169,30 @@ function candidateStarts({ norm, ranges, dayStart, sessionMinutes = norm.minDura
     .map(([start, offGrid]) => ({ start, offGrid }));
 }
 
+/** Absence moments (`YYYY-MM-DDTHH:MM`, specs/pricing/hourly-absences.md) → absolute ranges. */
+function toAbsenceRanges(absences) {
+  return (Array.isArray(absences) ? absences : [])
+    .map((a) => ({
+      start: toAbsMinutes(String(a.startAt).slice(0, 10), String(a.startAt).slice(11, 16)),
+      end: toAbsMinutes(String(a.endAt).slice(0, 10), String(a.endAt).slice(11, 16)),
+    }))
+    .filter((r) => Number.isFinite(r.start) && Number.isFinite(r.end) && r.end > r.start);
+}
+
+/**
+ * specs/pricing/hourly-absences.md rules 5-6 — nobody can host a session that overlaps an absence, nor light a cold one
+ * whose latest ignition (`start − heatUp`) falls in it. `heatUp = 0` asks the overlap alone.
+ */
+function absenceRefuses({
+  ranges, start, end, heatUp = 0, warm = false,
+}) {
+  const ignition = start - heatUp;
+  return ranges.some((a) => (start < a.end && end > a.start) || (!warm && heatUp > 0 && ignition >= a.start && ignition < a.end));
+}
+
 /**
  * Classify one candidate block. Returns `{ state, warm }` with
- * `state ∈ closed | past | taken | heating | staff | free`, checked from the most immovable constraint down
+ * `state ∈ closed | past | taken | heating | absent | staff | free`, checked from the most immovable constraint down
  * so the reason shown to the operator is the most useful one.
  *
  * `canIgnite(absoluteMinutes)` is the caller's say on who lights the resource: a block that starts cold
@@ -180,7 +201,7 @@ function candidateStarts({ norm, ranges, dayStart, sessionMinutes = norm.minDura
  */
 function classifyBlock({
   norm, ranges, dayClosed, start, end, notBefore, notAfter = Infinity, canIgnite = null, heatFrom = notBefore,
-  noticeFrom = null,
+  noticeFrom = null, absences = [], ignitionAsked = true,
 }) {
   const warm = isWarmAt(ranges, start, norm.retention);
   if (dayClosed) return { state: 'closed', warm };
@@ -200,6 +221,10 @@ function classifyBlock({
   if (!warm && start < heatFrom + norm.heatUp) return { state: 'heating', warm };
   // A customer's notice (opt-in: `noticeFrom` is the absolute minute the customer chooses at): same refusal as the heat-up.
   if (!warm && noticeFrom != null && norm.notice > 0 && start < noticeFrom + norm.notice) return { state: 'heating', warm };
+  // `ignitionAsked: false` — the resource is already heating for the session being moved: only the overlap counts.
+  if (absenceRefuses({
+    ranges: absences, start, end, heatUp: ignitionAsked ? norm.heatUp : 0, warm,
+  })) return { state: 'absent', warm };
   if (!warm && norm.heatUp > 0 && canIgnite && !canIgnite(start - norm.heatUp)) return { state: 'staff', warm };
   return { state: 'free', warm };
 }
@@ -219,12 +244,13 @@ function classifyBlock({
  * @param {number}   [args.noticeFrom]  absolute minutes a customer chooses at: set → a cold slot before it + the resource's
  *   booking notice is `heating`; absent → no notice (operator screens)
  * @param {Function} [args.canIgnite]   absolute minutes → whether someone can light the resource then
+ * @param {object[]} [args.absences]    `[{ startAt, endAt }]` the operator's absences, for a customer's choice only
  * @param {number}   [args.sessionMinutes] session length the slots are built for (default the resource's minimum)
  * @returns {object[]} `[{ date, weekdayLabel, closed, occupancy, slots }]`
  */
 function buildDays({
   resource, dayRate = 0, stayDates = [], occupancy = [], pending = [], notBefore = -Infinity, notAfter = Infinity, canIgnite = null,
-  heatFrom = notBefore, sessionMinutes = null, noticeFrom = null,
+  heatFrom = notBefore, sessionMinutes = null, noticeFrom = null, absences = [],
 }) {
   const norm = normalizeResource(resource);
   const length = Math.max(norm.minDuration, Number(sessionMinutes) || 0);
@@ -234,6 +260,7 @@ function buildDays({
   // placements are already listed, and removable, under the grid.
   const ranges = toRanges([...occupancy, ...pending]);
   const visibleRanges = toRanges(occupancy);
+  const absent = toAbsenceRanges(absences);
   const supplementCfg = {
     ...rateGridOf(resource || {}, { external: false, guestDayRate: dayRate }),
     eveningStart: resource?.hourlyEveningStart || null,
@@ -248,7 +275,7 @@ function buildDays({
     for (const { start, offGrid } of candidateStarts({ norm, ranges, dayStart, sessionMinutes: length })) {
       const end = start + length;
       const { state, warm } = classifyBlock({
-        norm, ranges, dayClosed, start, end, notBefore, notAfter, canIgnite, heatFrom, noticeFrom,
+        norm, ranges, dayClosed, start, end, notBefore, notAfter, canIgnite, heatFrom, noticeFrom, absences: absent,
       });
       // The grid is shown whole — a blocked slot has to say WHY. An off-grid start exists only to
       // chain a session to another use, so it earns its place only when it is actually bookable;
@@ -304,11 +331,11 @@ function isAllowedStart({ resource, block, occupancy = [] }) {
  * @param {object[]} [neighbours] `[{ date, start, end }]` the other blocks of the same request: the start may chain to
  *   them (a before start placed ahead of a block judged later), but they never count against capacity here
  * @returns {{ ok: true } | { ok: false, reason: string }} reason ∈
- *   `duration | closed | past | taken | heating | staff | budget`
+ *   `duration | closed | past | taken | heating | absent | staff | budget`. A buyer's own hold (`heldStart`) is never `absent`.
  */
 function validateBlock({
   resource, block, occupancy = [], notBefore = -Infinity, notAfter = Infinity, remainingMinutes = Infinity, canIgnite = null,
-  heatFrom = notBefore, heldStart = false, neighbours = [], noticeFrom = null,
+  heatFrom = notBefore, heldStart = false, neighbours = [], noticeFrom = null, absences = [], ignitionAsked = true,
 }) {
   const norm = normalizeResource(resource);
   const ranges = toRanges(occupancy);
@@ -329,6 +356,7 @@ function validateBlock({
   const dayClosed = !norm.openDays.includes(weekdayOf(block.date)) || norm.closedDays.includes(String(block.date));
   const { state } = classifyBlock({
     norm, ranges, dayClosed, start, end, notBefore, notAfter, canIgnite, heatFrom, noticeFrom: heldStart ? null : noticeFrom,
+    absences: heldStart ? [] : toAbsenceRanges(absences), ignitionAsked,
   });
   return state === 'free' ? { ok: true } : { ok: false, reason: state };
 }
@@ -337,6 +365,9 @@ module.exports = {
   buildDays,
   validateBlock,
   isAllowedStart,
+  isWarmAt,
+  absenceRefuses,
+  toAbsenceRanges,
   toAbsMinutes,
   minutesToTime,
   weekdayLabel,

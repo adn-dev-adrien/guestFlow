@@ -270,6 +270,17 @@ function createOrdersModel(db) {
       `).all(...params).map(toOrder);
     },
 
+    /** specs/pricing/hourly-absences.md rule 16 — the standing orders still to deliver at a time, with the name of who ordered. */
+    scheduledToDeliver() {
+      return db.prepare(`
+        SELECT o.id, o.deliverAt, o.resourceBookingId, c.firstName, c.lastName FROM guest_orders o
+          LEFT JOIN read_reservations r ON r.id = o.reservationId
+          LEFT JOIN read_clients c ON c.id = r.clientId
+         WHERE o.deliverAt IS NOT NULL AND o.status IN (${TO_PREPARE.map(() => '?').join(', ')}) AND (r.kind = 'reservation' OR o.resourceBookingId IS NOT NULL) AND ${NOT_ARRIVAL('o.linesJson')}
+         ORDER BY o.deliverAt, o.id
+      `).all(...TO_PREPARE);
+    },
+
     /** Rule 43 — the orders that stand, delivered between two instants (the planning's days). */
     deliveriesBetween(fromIso, toIso) {
       // Rule 72 — a cancelled stay's orders leave the planning.

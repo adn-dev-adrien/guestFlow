@@ -19,7 +19,7 @@ const { isObject, positiveInt, invalid } = require('./inputShape');
 const { cardOn, shownModules, tilesOf } = require('../bathModules');
 const { resolveVisit } = require('../visitResolver');
 const { sessionLinkUrl } = require('../qrPoster');
-const { deliveryAfterPayment, deliveryPicker, deliveryTimes } = require('../serviceHours');
+const { deliveryAfterPayment, deliveryPicker, deliveryTimes, absenceNotice } = require('../serviceHours');
 
 const publicHttp = sdk.coreModule('publicHttp');
 const paymentProviders = sdk.coreModule('paymentProviders');
@@ -326,7 +326,10 @@ function buildBathSessionController({
       ...(open ? {} : { closedReason: W.closed }),
       orderCollection: 'session',
       noteLabel: W.onSite,
-      service: { openNow: true },
+      // specs/pricing/hourly-absences.md rule 12bis — the shop stays open and says from when the articles are available.
+      service: (open && absenceNotice({
+        now: at, stay: pseudoStayOf(guest.booking), schedule: scheduleOf(at), lang,
+      })) || { openNow: true },
       canPayCard: open && Boolean(paymentProviders.active()),
       canPayNote: open,
       categories: list.length ? [{ name: lang === 'en' ? 'Drinks and more' : 'À savourer', items: list }] : [],
@@ -346,10 +349,9 @@ function buildBathSessionController({
     const asked = { mode: 'delivery', question: lang === 'en' ? 'When should we bring it?' : 'Pour quand ?' };
     if (!staff.length) return publicHttp.ok(res, { needed: false, asap: null, days: [], ...asked });
     const leadMinutes = Math.max(...staff.map((e) => Number(e.found.item.leadMinutes) || 0));
-    const picker = deliveryPicker({
-      now: at, stay: pseudoStayOf(guest.booking), leadMinutes, schedule: scheduleOf(at), lang,
-    });
-    return publicHttp.ok(res, { needed: true, ...asked, ...picker });
+    const session = { now: at, stay: pseudoStayOf(guest.booking), schedule: scheduleOf(at), lang };
+    const notice = absenceNotice(session);
+    return publicHttp.ok(res, { needed: true, ...asked, ...deliveryPicker({ ...session, leadMinutes }), ...(notice ? { bannerLabel: notice.bannerLabel } : {}) });
   }
 
   // ---------------------------------------------------------------- the cart and the orders

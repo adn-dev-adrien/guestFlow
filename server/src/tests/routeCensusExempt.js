@@ -3,6 +3,7 @@
 // fails on one that has neither.
 const EXEMPT = {
   'A delete names its row in the URL; no field is stored.': [
+    'DELETE /api/absences/:id',
     'DELETE /api/accounting/cancellation-compensations/:id',
     'DELETE /api/calendar-notes/:propertyId/:date',
     'DELETE /api/clients/:id',
