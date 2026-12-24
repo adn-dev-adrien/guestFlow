@@ -18,6 +18,8 @@
  * a receipt split by Mollie carries `#immediat` / `#retenue` keys, which are never looked up here (rule 3).
  */
 
+const downloads = require('../../payments/models/accountingDownloadsModel');
+
 const START = '2026-11-01';
 const LOOKBACK_DAYS = 62;
 
@@ -179,48 +181,13 @@ function createReader(db, asOf = null, { reconciledOnly = false } = {}) {
 }
 
 /**
- * specs/payments/cheque-planned-bank-date.md rule 23 — what the accountant's files hold, `{ 'YYYY-MM': { at, list } }`: the last day that
- * month was downloaded and every dated cheque a download of it held (written by the accounting plugin's export stamp).
- */
-function downloadedCheques(db) {
-  if (!hasTable(db, 'plugin_settings')) return {};
-  const row = db.prepare("SELECT value FROM plugin_settings WHERE plugin_id = 'accounting-export' AND key = 'lastCsvExport'").get();
-  try { return (row && JSON.parse(row.value).cheques) || {}; } catch { return {}; }
-}
-
-// What a cheque is, whatever its ledger key: correcting a sale's payment records it anew, under a new key.
-const chequeSource = (reservationId, ledgerKey) => (Number(reservationId) ? String(Number(reservationId)) : String(ledgerKey).split(':cheque-')[0]);
-
-/**
- * The day each downloaded file holds one of these cheques on, by their current ledger key. A record whose key is gone (the payment was
- * recorded anew) goes to the cheque of the same stay or sale received the same day, the one of the same amount first.
- */
-function downloadedDaysOf(files, cheques) {
-  const records = Object.values(files).flatMap((file) => file.list || []);
-  const out = new Map();
-  const current = new Set(cheques.map((c) => c.ledgerKey));
-  for (const record of records) if (current.has(record.ledgerKey)) out.set(record.ledgerKey, record.day);
-  const orphans = records.filter((record) => !current.has(record.ledgerKey));
-  const sameSource = (cheque, record) => record.receivedDate === cheque.receivedDate
-    && chequeSource(record.reservationId, record.ledgerKey) === chequeSource(cheque.reservationId, cheque.ledgerKey);
-  for (const sameAmount of [true, false]) {
-    for (const cheque of cheques) {
-      if (out.has(cheque.ledgerKey)) continue;
-      const i = orphans.findIndex((r) => sameSource(cheque, r) && (!sameAmount || Number(r.amountCents) === Number(cheque.amountCents)));
-      if (i >= 0) out.set(cheque.ledgerKey, orphans.splice(i, 1)[0].day);
-    }
-  }
-  return out;
-}
-
-/**
  * `(cheques) → Map(ledgerKey → 'YYYY-MM-DD' | null)`, `cheques` = `[{ reservationId, ledgerKey, amountCents, plannedBankDate, receivedDate }]`.
  * A cheque a download held stays on that day for good. Another is dated on the later of its credit day and the day it was received; when a
  * download of that month already left it out, on the first day of the first month that did not.
  */
 function chequeBookingDays(db, cheques) {
-  const files = downloadedCheques(db);
-  const held = downloadedDaysOf(files, cheques);
+  const files = downloads.months(db);
+  const held = downloads.heldCheques(db);
   const creditDay = createReader(db).chequeDayOf;
   return new Map(cheques.map((cheque) => {
     if (held.has(cheque.ledgerKey)) return [cheque.ledgerKey, held.get(cheque.ledgerKey)];

@@ -20,6 +20,8 @@ const { parseGroup, serialiseGroup } = require('../../pricing/utils/arrivalPayme
 const { parseNotes } = require('../../pricing/utils/midStayExtras');
 const { comptaCollected } = require('../../pricing/utils/reservationSettlement');
 const { takeBackRefusal } = require('../../pricing/utils/pricing/refunds/judge');
+const downloads = require('../models/accountingDownloadsModel');
+const exportedWords = require('./exportedPaymentRefusal');
 const { validateCollectionDate } = require('../../reservations/utils/arrivalPaymentDate');
 const { syncStay: syncAllocations } = require('./paymentAllocationsSync');
 const paymentSettlementServiceModel = require('../models/paymentSettlementServiceModel');
@@ -63,6 +65,14 @@ function hasBankLines(reservationId, keys) {
   } catch {
     return false;
   }
+}
+
+const asAnswer = ({ status, code, error }) => ({ status, body: { error, code } });
+
+// Rule 23 — the refusal to take an exported cheque off its method, or null.
+function exportedChequeRefusal(settlementId) {
+  const held = downloads.heldCheques(db).get(`settlement-${settlementId}-cheque`);
+  return held ? asAnswer(exportedWords.leavesCheque(held.slice(0, 7))) : null;
 }
 
 // The receipts of a settlement: the cheque with a planned date is one of its own (cheque-planned-bank-date.md rule 11).
@@ -110,7 +120,69 @@ function prepare({ tenders, dueCents, shortfall, reservationId = null, target = 
   if (reservationId != null && hasBankLines(reservationId, plainReceiptKeys(target))) {
     return { ok: false, status: 409, code: 'SETTLEMENT_RECONCILED', error: RECONCILED, field: 'tenders' };
   }
+  if (reservationId != null && datedCents(prepared.lines) > 0) {
+    const exported = exportedRefusal(reservationId, target, [], otherBooksCents(prepared.lines));
+    if (exported) return { ok: false, ...exported, field: 'tenders' };
+  }
   return prepared;
+}
+
+// specs/payments/cheque-planned-bank-date.md rule 23 — money of a dated cheque, money of anything else in the books (internal cash is not).
+const isDated = (line) => line.method === 'cheque' && Boolean(line.plannedBankDate);
+const datedCents = (lines) => (lines || []).filter(isDated).reduce((sum, l) => sum + Number(l.amountCents), 0);
+const otherBooksCents = (lines) => (lines || []).filter((l) => !isDated(l) && !l.internal).reduce((sum, l) => sum + Number(l.amountCents), 0);
+
+/**
+ * A downloaded file already writes money of this target as something else than a dated cheque — held in the file, or booked on a day
+ * inside a downloaded month — so a cheque recorded on it would be written a second time. `target`: `{ kind, buckets, installmentNumber,
+ * noteId }`; `exceptIds`: the settlements about to be replaced.
+ */
+function exportedRefusal(reservationId, target, exceptIds = [], keptCents = 0) {
+  const covered = new Set(settlementsModel.listFor(reservationId).filter((s) => !exceptIds.includes(s.id)).flatMap((s) => s.parts.map((p) => p.kind)));
+  const buckets = (target.buckets || []).filter((b) => !covered.has(b));
+  const keys = [...buckets];
+  if (target.kind === 'installment' && target.installmentNumber != null) keys.push(`installment:${target.installmentNumber}`);
+  if (target.kind === 'midStayNote' && target.noteId != null) keys.push(`note:${target.noteId}`);
+  // Money the files write as anything but a cheque stays so: `keptCents` of it, the part this recording does not put on a cheque.
+  const written = keys.map((k) => downloads.heldMoney(db, `${Number(reservationId)}|${k}`)).filter((h) => h.cents > 0);
+  const held = written.reduce((sum, h) => sum + h.cents, 0) > keptCents ? written[0].month : null;
+  if (written.length && !held) return null;
+  const row = buckets.length ? getRow(reservationId) || {} : {};
+  const month = held || buckets
+    .filter((b) => Number(row[`${b}Paid`] || 0) === 1 && Number(row[`${b}PaidCash`] || 0) !== 1)
+    .map((b) => downloads.monthHolding(db, row[`${b}PaidDate`])).find(Boolean);
+  return month ? exportedWords.becomesCheque(month) : null;
+}
+
+/**
+ * Rules 10 and 23 — why a dated cheque cannot be recorded on `target` (a matched receipt, or money a download already writes), asked
+ * before a commit writes anything. → `{ status, body }` or null.
+ */
+function datedChequeRefusal(reservationId, target, exceptIds = []) {
+  const keys = [...plainReceiptKeys(target), ...exceptIds.flatMap(receiptKeysOf)];
+  if (hasBankLines(reservationId, keys)) return { status: 409, body: { error: RECONCILED, code: 'SETTLEMENT_RECONCILED' } };
+  const exported = exportedRefusal(reservationId, target, exceptIds);
+  return exported ? asAnswer(exported) : null;
+}
+
+/**
+ * Rule 23 — a correction the downloaded files could not follow: exported money becoming a cheque, an exported cheque changing method,
+ * or a pending cheque changing method on a day whose month is already downloaded.
+ */
+function correctionRefusal(current, lines, date) {
+  const was = current.tenders;
+  if (datedCents(lines) > datedCents(was) && otherBooksCents(lines) < otherBooksCents(was)) {
+    const month = downloads.monthHolding(db, current.paidDate);
+    if (month) return exportedWords.becomesCheque(month);
+  }
+  const otherCents = (l) => l.filter((x) => !isDated(x)).reduce((sum, x) => sum + Number(x.amountCents), 0);
+  if (datedCents(lines) < datedCents(was) && otherCents(lines) > otherCents(was)) {
+    const held = downloads.heldCheques(db).get(`settlement-${current.id}-cheque`);
+    if (held) return exportedWords.leavesCheque(held.slice(0, 7));
+    const month = otherBooksCents(lines) > otherBooksCents(was) && downloads.monthHolding(db, date);
+    if (month) return exportedWords.datedInExport(month);
+  }
+  return null;
 }
 
 /**
@@ -350,6 +422,8 @@ function modify({ reservationId, settlementId, date: rawDate, tenders, shortfall
   }
   const reconciled = reconciledRefusal(reservationId, current.id);
   if (reconciled) return { ok: false, status: 409, error: reconciled };
+  const exported = correctionRefusal(current, prepared.lines, date);
+  if (exported) return { ok: false, ...exported };
 
   const before = { ...current };
   const collectedBefore = comptaCollected({ ...getRow(reservationId), refundsBookTtc: 0 });
@@ -384,5 +458,5 @@ function modify({ reservationId, settlementId, date: rawDate, tenders, shortfall
 
 module.exports = {
   METHODS, toCents, prepare, prepareSettlement: prepare, flippedParts, record, applyCashFlag, collectRemainder, modify, targetLabel, getRow,
-  takeBackReconciledRefusal, listFor, removalRefusal, remove,
+  takeBackReconciledRefusal, listFor, removalRefusal, remove, datedChequeRefusal, exportedChequeRefusal,
 };

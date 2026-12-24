@@ -178,6 +178,7 @@ const CORE_MODULES = Object.freeze({
   paymentTenders: '../../domains/pricing/utils/paymentTenders',
   paymentSettlementsModel: '../../domains/payments/models/paymentSettlementsModel',
   paymentSettlementService: '../../domains/payments/utils/paymentSettlementService',
+  accountingDownloadsModel: '../../domains/payments/models/accountingDownloadsModel', // what the accountant's downloads hold (cheque-planned-bank-date rule 23)
   // a plugin drawing a document in the look of the devis uses the same embedded faces (SDK 2.33.0)
   pdfFonts: '../../domains/devis/utils/pdfFonts',
   // a plugin's prepaid instrument: what a quote holds of it, and the money a stay received from it (SDK 2.33.0)

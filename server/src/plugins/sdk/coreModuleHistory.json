@@ -748,9 +748,23 @@
     {
       "version": "next",
       "modules": [
-        "pendingChequesModel"
+        "pendingChequesModel",
+        "accountingDownloadsModel"
       ],
       "names": {
+        "arrivalPaymentGroup": [
+          "groupMeansLabel"
+        ],
+        "reservationsModel": [
+          "redatePayments"
+        ],
+        "paymentSettlementService": [
+          "datedChequeRefusal",
+          "exportedChequeRefusal",
+          "listFor",
+          "remove",
+          "removalRefusal"
+        ],
         "paymentTenders": [
           "plannedBankDateError"
         ],

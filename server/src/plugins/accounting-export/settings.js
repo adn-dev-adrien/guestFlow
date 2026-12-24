@@ -9,6 +9,8 @@ const sdk = require('../sdk');
 const { DEFAULT_COMMISSION_ACCOUNT, DEFAULT_CANCELLATION_COMPENSATION_ACCOUNT, PLAN_DEFAULTS } = require('./accountPlan');
 
 const { TTC_SPLIT_FALLBACK } = sdk.coreModule('legacyBucketSplit');
+// specs/payments/cheque-planned-bank-date.md rule 23 — each download keeps what it held.
+const accountingDownloads = sdk.coreModule('accountingDownloadsModel');
 
 const PLUGIN_ID = 'accounting-export';
 
@@ -247,22 +249,6 @@ function readCsvExports(database) {
   return exports;
 }
 
-// specs/payments/cheque-planned-bank-date.md rule 23 — the dated cheques the file holds, added to what earlier downloads of that month held;
-// `at` is the last day it was downloaded. The journal reads it (`bankCreditDays.chequeBookingDays`): a held cheque never moves, one left out goes later.
-function monthChequesAfter(database, month, at, entries) {
-  let all = {};
-  try {
-    const row = database.prepare('SELECT value FROM plugin_settings WHERE plugin_id = ? AND key = ?').get(PLUGIN_ID, LAST_CSV_EXPORT_KEY);
-    all = (row && JSON.parse(row.value).cheques) || {};
-  } catch { /* unreadable stamp: started again */ }
-  const list = new Map(((all[month] || {}).list || []).map((record) => [record.ledgerKey, record]));
-  for (const { cheque, paidDate } of entries.filter((entry) => entry.cheque)) {
-    const { ledgerKey, reservationId, receivedDate, amountCents } = cheque;
-    if (!list.has(ledgerKey)) list.set(ledgerKey, { ledgerKey, reservationId, receivedDate, amountCents, day: paidDate });
-  }
-  return { ...all, [month]: { at: localStamp(at).slice(0, 10), list: [...list.values()] } };
-}
-
 /** Stamps a download of `month` (YYYY-MM) holding `entries`, at `now`, local time. Never throws: a download is never refused for it. */
 function storeLastCsvExport(database, month, now = new Date(), entries = []) {
   try {
@@ -271,7 +257,7 @@ function storeLastCsvExport(database, month, now = new Date(), entries = []) {
     database.prepare(`
       INSERT INTO plugin_settings (plugin_id, key, value, updated_at) VALUES (?, ?, ?, datetime('now'))
       ON CONFLICT(plugin_id, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-    `).run(PLUGIN_ID, LAST_CSV_EXPORT_KEY, JSON.stringify({ at: localStamp(now), month, exports, cheques: monthChequesAfter(database, month, now, entries) }));
+    `).run(PLUGIN_ID, LAST_CSV_EXPORT_KEY, JSON.stringify({ at: localStamp(now), month, exports, cheques: accountingDownloads.chequesAfter(database, month, localStamp(now).slice(0, 10), entries) }));
   } catch {
     // A database without the plugin settings table (a minimal test schema) keeps no stamp.
   }

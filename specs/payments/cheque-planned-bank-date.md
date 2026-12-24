@@ -78,8 +78,12 @@ date and means are its settlement's).
     (« Déjà enregistrée : à corriger depuis la fiche. »). Committing again changes nothing: the stored date is not judged
     again, even once past, and no settlement is added or lost. A stay collected while the complement is still open reopens
     « Régler séparément ». Choosing « CB », cash or later for a block removes its cheque, refused like any take-back once the
-    cheque is reconciled, or when one cheque paid both blocks and only one changes. A block first recorded « CB » or cash and
-    then « Chèque » records the cheque.
+    cheque is reconciled, or when one cheque paid both blocks and only one changes; the payment is then dated today. A block
+    first recorded « CB », cash or « Plusieurs moyens » and then « Chèque » records the cheque in its place. On a check-out
+    opened again, nothing selected keeps the cheque and what it paid.
+    **A block's cheque pays what that block's SAS collected**, never more: the arrival complement paid by CB, cash or cheque
+    at the check-in is not part of the check-out's cheque; left unpaid at the check-in, it is. A SAS refuses the cheque
+    (409, nothing written) on money already matched at the bank. Reception is not served the cheque of the stay payment.
 
 ### 3.3 Bank reconciliation
 
@@ -116,6 +120,14 @@ date and means are its settlement's).
     a downloaded month did not hold, and that would now date inside it (on or before the download day), is booked on the
     1st of the first later month not so covered. Each cheque is booked at most once, and is always in the journal or in the
     pending list. A download made before its month is over still takes the credits dated after it.
+    A cheque recorded anew after that download (deleted then recorded again, a sale's payment corrected) on the same stay or
+    sale takes the exported day of the one it replaces, once; a cheque that already existed at the download never does.
+    A month downloaded before this version counts as downloaded.
+
+    **What the files could not follow is refused** (409, nothing changes, the message names the month): money a download
+    writes, or booked on a day inside a downloaded month, becoming a cheque (internal cash is in no file and may); an exported
+    cheque changing method; a pending cheque corrected to another method on a day inside a downloaded month (choose a day of a
+    month not exported yet).
 
 ### 3.5 Suivi financier (D4)
 
@@ -186,7 +198,10 @@ date and means are its settlement's).
 | utils | `server/src/domains/finance/utils/accounting/chequeCut.js` | C | The cheque's share of a journal entry, to the cent (rules 18, 28). |
 | utils | `server/src/domains/reservations/utils/chequeWording.js` | C | The sentences of rules 8-9. |
 | controllers | `server/src/domains/dashboard/controllers/chequesToDepositController.js` | C | The « Chèques à déposer » subject (rule 25). |
-| plugin | `server/src/plugins/sas/chequeSettlement.js` | C | A SAS or pending-card cheque recorded as a one-line settlement. |
+| plugin | `server/src/plugins/sas/chequeSettlement.js` | C | A SAS or pending-card cheque recorded as a one-line settlement; what a commit replaces or refuses. |
+| models | `server/src/domains/payments/models/accountingDownloadsModel.js` | C | What the accountant's downloads hold (rule 23). |
+| utils | `server/src/domains/payments/utils/exportedPaymentRefusal.js` | C | The words of the refusals of rule 23. |
+| sdk | `server/src/plugins/sdk/index.js` | T | Exposes the downloads model to the accounting plugin. |
 | plugin | `server/src/plugins/accounting-export/accountingModel.js` | T | Finds a stay by its cheque credit, beyond the 62 days (rule 19). |
 | plugin | `server/src/plugins/accounting-export/controller.js` | T | Adds `pendingCheques` to the month payload (rule 21). |
 | plugin | `server/src/plugins/online-payment/reconciliation/expectedReceipts.js` | T | The cheque's own receipt (rule 11). |
@@ -261,8 +276,10 @@ One new read route, `GET /api/dashboard/cheques-to-deposit` → `{ count, totalC
 date has no column (rule 15). No existing data is rewritten.
 
 The cheques a download held (rule 23) are kept in the `lastCsvExport` value of `plugin_settings` (plugin
-`accounting-export`): `cheques: { 'YYYY-MM': { at, list: [{ ledgerKey, reservationId, receivedDate, amountCents, day }] } }`.
-No column; a download recorded before this version has none, and no dated cheque existed then.
+`accounting-export`): `cheques: { 'YYYY-MM': { at, list, held } }`, `list` = the dated cheques
+`{ ledgerKey, source, buckets, amountCents, day, seen }` (`seen` = the last settlement and sale payment ids at the download),
+`held` = the cents of every other payment by key (stay and bucket, installment, note, sale). No column. A download recorded
+before this version has neither: its month still counts as downloaded.
 
 ---
 
@@ -289,6 +306,9 @@ Server, one file per subject (`cheque-planned-bank-date.<subject>.unit.test.js`)
 - `finance` (7): rules 24, 25, tiles against rows, refund and reduced stay. `standalone` (6), `visit` (3), `activity` (1),
   `booking-field` (1): rules 26-30. `mid-stay-note` (1).
 - `sas` (3), `sas-arrival` (4), `sas-reopen` (11): both SAS, the pending card, reopening and changing method.
+- `sas-blocks` (13): what each block's cheque pays, matched money, nothing selected, reception, « Plusieurs moyens ».
+- `export-guards` (10): the refusals and exported days of rule 23, stays and sales.
+- `sequence` (1): 80 seeded sequences of corrections and downloads; no payment in two files, none lost.
 
 Client, tests in parentheses: `ChequeDateField` (3), `TenderLines.cheque` (5), `PaymentMarkForm.cheque` (4),
 `SasSettlementButtons.cheque` (1), `InstallmentPlanCard.cheque` (1), `MidStayNoteRow.cheque` (1), `ChequesToDepositAlert` (3),

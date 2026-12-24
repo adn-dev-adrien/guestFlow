@@ -6,9 +6,9 @@
  *   servedCheques(id)                        → `{ stay, arrival, departure }`, each `{ plannedBankDate }` of the cheque this SAS recorded, or null
  *   chequeRefusal(cheques, served)           → the 400 body of the first bad planned date (naming its `block`), or null; checked before anything
  *                                              is written. A block sent back with its stored date is not judged again.
- *   replacedCheques(id, choices)             → `{ refusal }` or `{ ids }`: the cheques of the blocks this commit settles another way (or not at all)
- *   dropCheques(id, ids)                     → removes them, once the commit is written
- *   recordSasCheque(id, before, cheque, buckets) → null, or the warning when the settlement could not be recorded on what the block paid
+ *   replacedCheques(id, choices)             → `{ refusal }` or `{ ids, today }`: what this commit replaces, checked before it writes anything
+ *   dropCheques(id, replaced)                → removes it, once the commit is written
+ *   recordSasCheque(id, before, cheque, blocks) → null, or the warning when the settlement could not be recorded on what the block paid
  *   recordOnParts(id, before, after, prepared, parts) → the settlement of the buckets a commit paid, on the arrival group or the bucket(s)
  */
 
@@ -70,22 +70,54 @@ function chequeRefusal(cheques, served) {
   return null;
 }
 
+// A cheque already recorded as this commit says it: one line, the same planned date.
+const isSameCheque = (settlement, cheque) => isOneCheque(settlement) && (settlement.tenders[0].plannedBankDate || null) === (cheque.plannedBankDate || null);
+
+// The buckets a block's cheque is about: those its SAS collected, and those nobody paid yet.
+const bucketsOf = (row, block) => BLOCKS[block].buckets.filter((b) => !isPaid(row, b) || collectedBy(row, block, b));
+
 /**
- * Rule 10 — `choices` says, per block, how this commit settles it: 'cheque', 'other' (card, cash, later) or undefined (not answered). The
- * cheque of a block now settled another way goes with it, on the take-back rules: never a matched one, never part of a shared payment.
+ * Rules 10 and 23 — `choices` says, per block, how this commit settles it: `{ plannedBankDate }` (cheque), 'other' (card, cash, later) or
+ * undefined (not answered). Asked before anything is written → `{ refusal }`, or what `dropCheques` then removes: the cheques of a block
+ * now settled another way, and — the block now paid by cheque — whatever its SAS had recorded otherwise. Never a matched one, never part
+ * of a shared payment, never one the downloaded files could not follow.
  */
 function replacedCheques(reservationId, choices) {
   const row = reservationsModel.getRow(reservationId) || {};
   const settlements = settlementService.listFor(reservationId);
-  const changed = Object.keys(choices).filter((block) => choices[block] === 'other');
-  const dropped = [...new Set(changed.flatMap((block) => chequesOfBlock(row, settlements, block)))];
-  const buckets = new Set(changed.flatMap((block) => BLOCKS[block].buckets));
-  const refusal = settlementService.removalRefusal(reservationId, dropped.map((s) => s.id),
-    dropped.some((s) => s.parts.some((p) => isPaid(row, p.kind) && !buckets.has(p.kind))));
-  return refusal ? { refusal } : { ids: dropped.map((s) => s.id) };
+  const answered = Object.keys(choices).filter((block) => choices[block] !== undefined);
+  const byCheque = answered.filter((block) => choices[block] !== 'other');
+  const off = answered.filter((block) => choices[block] === 'other').flatMap((block) => chequesOfBlock(row, settlements, block));
+  const over = byCheque.flatMap((block) => settlements.filter((s) => !isSameCheque(s, choices[block])
+    && (s.parts || []).some((p) => BLOCKS[block].buckets.includes(p.kind) && collectedBy(row, block, p.kind))));
+  const dropped = [...new Set([...off, ...over])];
+  const ids = dropped.map((s) => s.id);
+  // A cheque given up goes only whole with the blocks leaving it; one replaced by a cheque, with the blocks this commit answers.
+  const reaches = (s, blocks) => s.parts.some((p) => isPaid(row, p.kind) && !blocks.some((block) => BLOCKS[block].buckets.includes(p.kind)));
+  const leaving = answered.filter((block) => choices[block] === 'other');
+  const refusal = settlementService.removalRefusal(reservationId, ids,
+    dropped.some((s) => reaches(s, off.includes(s) ? leaving : answered)));
+  if (refusal) return { refusal };
+  // An exported cheque keeps its method (another planned date is not another method).
+  const gone = off.map((s) => settlementService.exportedChequeRefusal(s.id)).find(Boolean);
+  if (gone) return { refusal: gone };
+  const covered = new Set(settlements.filter((s) => isOneCheque(s) && !ids.includes(s.id)).flatMap((s) => (s.parts || []).map((p) => p.kind)));
+  const cheque = [...new Set(byCheque.flatMap((block) => bucketsOf(row, block)))].filter((b) => !covered.has(b));
+  if (cheque.length) {
+    const group = parseGroup(row.arrivalPaymentGroup);
+    const kind = group && cheque.some((b) => group.buckets.includes(b)) ? 'arrivalGroup' : 'bucket';
+    const refused = settlementService.datedChequeRefusal(reservationId, { kind, buckets: cheque }, ids);
+    if (refused) return { refusal: refused };
+  }
+  // Rule 23 — a pending cheque now paid another way is money of today, the day nobody typed.
+  const today = [...new Set(off.flatMap((s) => s.parts.map((p) => p.kind)))];
+  return { ids, today };
 }
 
-const dropCheques = (reservationId, ids) => settlementService.remove(reservationId, ids);
+function dropCheques(reservationId, { ids, today = [] }) {
+  settlementService.remove(reservationId, ids);
+  if (today.length) reservationsModel.redatePayments(reservationId, today, todayIso());
+}
 
 function recordOnParts(reservationId, before, after, prepared, parts) {
   const group = parseGroup(after.arrivalPaymentGroup);
@@ -101,13 +133,14 @@ function recordOnParts(reservationId, before, after, prepared, parts) {
 }
 
 /**
- * Records the cheque of the buckets `names`: those this commit paid, and those its SAS had already collected with no settlement saying how
- * (« CB » or cash, now « Chèque »). Re-running a commit whose cheque is already there records nothing.
+ * Records the cheque of `blocks`, the ones this cheque pays — never a bucket another block's SAS collected: what this commit paid, and what
+ * the same SAS had already collected with no settlement saying how (« CB » or cash, now « Chèque »). Re-running a commit whose cheque is
+ * already there records nothing.
  */
-function recordSasCheque(reservationId, before, cheque, names) {
+function recordSasCheque(reservationId, before, cheque, blocks) {
   const after = reservationsModel.getRow(reservationId) || {};
   const covered = new Set(settlementService.listFor(reservationId).flatMap((s) => (s.parts || []).map((p) => p.kind)));
-  const blocks = Object.keys(BLOCKS).filter((block) => BLOCKS[block].buckets.some((b) => names.includes(b)));
+  const names = [...new Set(blocks.flatMap((block) => BLOCKS[block].buckets))];
   const unsaid = names.filter((b) => !covered.has(b) && blocks.some((block) => collectedBy(before, block, b)));
   const open = Object.fromEntries(unsaid.flatMap((b) => [[`${b}Paid`, 0], [`${b}PaidCash`, 0]]));
   const parts = settlementService.flippedParts({ ...before, ...open }, after).filter((p) => names.includes(p.kind));

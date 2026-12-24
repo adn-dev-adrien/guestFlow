@@ -437,7 +437,7 @@ function getSas(req, res) {
     canSplitPayment: !isReceptionOnly(req.user),
     portalCode: String(settings.portalCode || '').trim(),
     // specs/payments/cheque-planned-bank-date.md rule 10 — the cheque each block of a SAS opened again was settled with.
-    cheques: servedCheques(reservation.id),
+    cheques: isReceptionOnly(req.user) ? { ...servedCheques(reservation.id), stay: null } : servedCheques(reservation.id),
     // What live plugin modules add to the SAS, by plugin id (specs/plugins/plugins-phase-1-sdk.md rule 17):
     // e.g. `gate-access` says only whether there is a key to show — the step reads the code and its
     // QR through its own route, so rendering a QR never holds the SAS open.
@@ -630,7 +630,8 @@ function departureTakeBackFlags(row, { complementsSettled, complementsPaidCash }
 // specs/sas/reception-role-checkin-only.md rule 16 (audit R25-A2) — reception sees door money only: the refusal names no refund.
 const RECEPTION_REFUND_REFUSAL = 'Un remboursement bloque ce passage : à voir avec l’administrateur.';
 function takeBackAnswer(req, takeBack) {
-  if (!isReceptionOnly(req.user)) return takeBack.body;
+  // What a downloaded file cannot follow says no amount: reception reads it as it is.
+  if (!isReceptionOnly(req.user) || String(takeBack.body.code).endsWith('_EXPORTED')) return takeBack.body;
   return { error: RECEPTION_REFUND_REFUSAL, code: takeBack.body.code };
 }
 
@@ -793,7 +794,7 @@ function commitArrival(req, res) {
   if (takeBack) return res.status(takeBack.status).json(takeBackAnswer(req, takeBack));
 
   const answer = (cheque, settled) => {
-    if (cheque) return 'cheque';
+    if (cheque) return cheque;
     return settled === undefined || splitArrival ? undefined : 'other';
   };
   const replaced = replacedCheques(Number(req.params.id), {
@@ -836,7 +837,7 @@ function commitArrival(req, res) {
     holdOwedLines: isReceptionOnly(req.user),
   }));
   if (complementAmount === REFUSED) return res;
-  dropCheques(Number(req.params.id), replaced.ids);
+  dropCheques(Number(req.params.id), replaced);
   // specs/sas/arrival-sas-rework.md rule 40 — the commit is a write like « Enregistrer »: the subscribers (note link, guest-app stock, Google Calendar) see it.
   emitPluginEvent('reservation.updated', { reservationId: Number(req.params.id) });
   const afterRefusal = sasCommitHooks.after(reservation);
@@ -856,9 +857,9 @@ function commitArrival(req, res) {
   // One cheque for the single payment; else one per block paid by cheque.
   const reservationId = Number(req.params.id);
   const chequeWarning = [
-    chequeUnifies ? recordSasCheque(reservationId, beforeSplit, arrivalCheque, ['deposit', 'balance', 'complement']) : null,
-    !chequeUnifies && stayCheque ? recordSasCheque(reservationId, beforeSplit, stayCheque, ['deposit', 'balance']) : null,
-    !chequeUnifies && arrivalCheque ? recordSasCheque(reservationId, beforeSplit, arrivalCheque, ['complement']) : null,
+    chequeUnifies ? recordSasCheque(reservationId, beforeSplit, arrivalCheque, ['stayPaymentCheque', 'arrivalPaymentCheque']) : null,
+    !chequeUnifies && stayCheque ? recordSasCheque(reservationId, beforeSplit, stayCheque, ['stayPaymentCheque']) : null,
+    !chequeUnifies && arrivalCheque ? recordSasCheque(reservationId, beforeSplit, arrivalCheque, ['arrivalPaymentCheque']) : null,
   ].find(Boolean) || null;
   // specs/sas/sas-arrival-total-server-side.md rules 22-22bis — the total the recap showed is compared,
   // never used: the commit went through on its own plan, and a difference is said and kept.
@@ -951,9 +952,14 @@ function commitDeparture(req, res) {
   const complementsCheque = chequeOf(req.body.complementsCheque);
   const badCheque = chequeRefusal({ complementsCheque }, servedCheques(Number(req.params.id)));
   if (badCheque) return res.status(400).json(badCheque);
-  const complementsSettled = complementsCheque ? true : draft.body.complementsSettled;
-  const complementsPaidCash = complementsCheque ? false : draft.body.complementsPaidCash;
   const id = Number(req.params.id);
+  // Rule 10 — nothing selected on a SAS opened again keeps the cheque as it is, and what it paid stays paid.
+  const keepsCheque = !complementsCheque && draft.body.complementsSettled === false && !draft.body.complementsPaidCash
+    && req.body.complementsTenders === undefined && Boolean(servedCheques(id).departure);
+  let complementsSettled = draft.body.complementsSettled;
+  if (complementsCheque) complementsSettled = true;
+  else if (keepsCheque) complementsSettled = undefined;
+  const complementsPaidCash = complementsCheque ? false : draft.body.complementsPaidCash;
   // Rule 25 — the recap the response carries is the plan this commit executes.
   const plan = reservationsModel.planDepartureSas(id, draft.input, receptionPlanOptions(req));
   const grows = departureGrowthRefusal(plan);
@@ -981,7 +987,7 @@ function commitDeparture(req, res) {
     if (!splitPrepared.ok) return res.status(splitPrepared.status || 400).json({ error: 'INVALID_TENDERS', message: splitPrepared.error, field: splitPrepared.field });
   }
   const answered = complementsSettled !== undefined && splitTenders === undefined;
-  const replaced = replacedCheques(id, { complementsCheque: answered ? (complementsCheque ? 'cheque' : 'other') : undefined });
+  const replaced = replacedCheques(id, { complementsCheque: answered ? complementsCheque || 'other' : undefined });
   if (replaced.refusal) return res.status(replaced.refusal.status).json(takeBackAnswer(req, replaced.refusal));
   const beforeSas = snapshotSas(id);
   const beforeSplit = reservationsModel.getRow(id) || {};
@@ -997,7 +1003,7 @@ function commitDeparture(req, res) {
     holdOwedLines: isReceptionOnly(req.user),
   }));
   if (departed === REFUSED) return res;
-  dropCheques(id, replaced.ids);
+  dropCheques(id, replaced);
   emitPluginEvent('reservation.updated', { reservationId: id });
   // Rules 22-23 — the total the recap showed is compared, never used: the commit went through on its
   // own plan, and a difference is said and kept, as one more change of the `sas_departure` entry.
@@ -1011,7 +1017,7 @@ function commitDeparture(req, res) {
   const splitWarning = splitPrepared ? recordSasSplit(id, beforeSplit, splitPrepared, {
     tenders: splitTenders, shortfall: req.body.complementsShortfall,
   }) : null;
-  const chequeWarning = complementsCheque ? recordSasCheque(id, beforeSplit, complementsCheque, ['complement', 'endOfStayComplement']) : null;
+  const chequeWarning = complementsCheque ? recordSasCheque(id, beforeSplit, complementsCheque, ['complementsCheque']) : null;
   return res.json({ ok: true, recap, warning: warning || splitWarning || chequeWarning });
 }
 

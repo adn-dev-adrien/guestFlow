@@ -171,6 +171,15 @@ function build(ctx) {
      */
     // `door`: the arrival SAS collected it at the desk (a re-open may take it back). An online payment or the home's « En attente » action is no
     // SAS gesture: the marker is cleared, like a complement flipped from the fiche (review 2026-12-04, defer-arrival-complement-to-checkout rule 21).
+    // specs/payments/cheque-planned-bank-date.md rule 23 — the day of buckets still paid whose pending cheque gave way to another method.
+    redatePayments(reservationId, buckets, date) {
+      const row = model.getRow(reservationId) || {};
+      for (const bucket of ['deposit', 'balance', 'complement', 'endOfStayComplement'].filter((b) => buckets.includes(b))) {
+        if (Number(row[`${bucket}Paid`] || 0) !== 1 && Number(row[`${bucket}PaidCash`] || 0) !== 1) continue;
+        database.prepare(`UPDATE reservations SET ${bucket}PaidDate = ?, updatedAt = datetime('now') WHERE id = ?`).run(date, reservationId);
+      }
+    },
+
     settleArrivalComplement(reservationId, { mode, date, door = false } = {}) {
       const before = model.getRow(reservationId);
       const run = database.transaction(() => {

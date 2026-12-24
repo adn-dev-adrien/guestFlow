@@ -2,3 +2,4 @@
 - The accounting journal books a cheque on the day the bank credits it (on the planned day without a bank connection), and the Comptabilité page lists the cheques still awaited.
 - The finance overview counts an uncredited cheque in « Reste à encaisser », and the home shows « Chèques à déposer » from the planned date on.
 - A check-in or check-out opened again shows « Chèque » for what was paid by cheque, and a downloaded accounting month keeps the cheques it held.
+- A payment already in a downloaded accounting month can no longer become a cheque (nor an exported cheque change method): the app says which month.
