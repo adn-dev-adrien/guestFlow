@@ -1,3 +1,0 @@
-- **Hourly absences.** « Fermetures » gains « À l'heure »: a start and an end, date and hour. Customers can no longer take a bath session during the absence, nor one whose heating would have to be started meanwhile; the stay shop stays open, announces from when the articles are available and offers no delivery during the absence (a guest who leaves before it reopens finds it closed, baths excepted). Nights, calendars, iCal, prices and voucher sales are untouched.
-- Closures of every lodging now block customers' bath sessions too.
-- The dialog lists what is already booked inside the absence.

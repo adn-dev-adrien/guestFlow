@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.29.0",
+  "version": "1.30.0",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "group": "stay",
@@ -22,7 +22,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.94.0",
+  "sdk": "^2.95.0",
   "changelog": {
     "1.27.1": [
       "Aucun changement visible : rangement interne.",
@@ -468,6 +468,16 @@
       "Le plugin donne à GuestFlow l’adresse de ce lien pour les messages programmés d’une plateforme.",
       "Les pages gardent leur position de défilement quand une section se recharge.",
       "Demande le SDK 2.94.0 de GuestFlow."
+    ],
+    "1.30.0": [
+      "Appli séjour : une seule carte « Vos horaires » pour choisir l’heure d’arrivée et l’heure de départ, avec un seul devis et un seul paiement.",
+      "L’heure d’arrivée se change jusqu’au SAS d’arrivée ; baisser ou annuler une heure payée est remboursé jusqu’à J-2.",
+      "Pendant une absence, la boutique reste ouverte et annonce à partir de quand les articles seront disponibles ; aucune livraison n'est proposée pendant l'absence.",
+      "Si la boutique ne rouvre pas avant le départ du client, elle est fermée pour lui (les bains restent proposés).",
+      "Le lien du séjour ouvre l'application dès la réservation, plus seulement à J-7.",
+      "Le lien de l'application et ses variables sont proposés dans l'e-mail de confirmation.",
+      "Une commande passée dans l'application plus de 7 jours avant l'arrivée ne réserve plus de stock avant J-7 ; le personnel est prévenu une fois si elle dépasse le stock à J-7.",
+      "Demande le SDK 2.95.0 de GuestFlow."
     ]
   }
 }

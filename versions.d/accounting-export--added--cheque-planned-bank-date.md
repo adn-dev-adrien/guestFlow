@@ -1,2 +1,0 @@
-- Un chèque avec une date d’encaissement prévue est comptabilisé le jour où la banque le crédite.
-- La page Comptabilité liste les chèques en attente d’encaissement.

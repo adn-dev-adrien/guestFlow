@@ -1,7 +1,7 @@
 {
   "id": "accounting-export",
   "name": "Export comptable",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "Écritures, plan comptable et export pour le cabinet comptable.",
   "icon": "book",
   "group": "payment-insurance",
@@ -11,7 +11,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.92.0",
+  "sdk": "^2.95.0",
   "changelog": {
     "1.6.2": [
       "Les échéances d’un paiement en plusieurs fois encaissées à partir de maintenant portent d’abord le séjour, puis la taxe de séjour dans les dernières : le journal lit ces parts. Les échéances déjà encaissées gardent leur ventilation.",
@@ -292,6 +292,12 @@
       "Lecture directe du schéma, sans vérification préalable des colonnes.",
       "Regroupement des encaissements de la comptabilité simplifié, sans changement visible.",
       "Demande le SDK 2.92.0 de GuestFlow."
+    ],
+    "1.9.0": [
+      "Comptabilité : les chèques en attente d’encaissement sont listés sous les totaux du mois.",
+      "Un chèque avec une date d’encaissement prévue est comptabilisé le jour où la banque le crédite.",
+      "La page Comptabilité liste les chèques en attente d’encaissement.",
+      "Demande le SDK 2.95.0 de GuestFlow."
     ]
   }
 }

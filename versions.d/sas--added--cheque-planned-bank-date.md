@@ -1,1 +1,0 @@
-- « CB » et « Chèque » sont deux choix distincts à l’arrivée, au départ et sur les compléments en attente, le chèque avec sa date d’encaissement prévue.

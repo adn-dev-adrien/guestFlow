@@ -1,1 +1,0 @@
-- « Encaissement prévu le » quand le règlement est un chèque : boutons « CB » et « Chèque » distincts au SAS et sur les compléments en attente.

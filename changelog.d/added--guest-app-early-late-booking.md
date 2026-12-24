@@ -1,3 +1,0 @@
-- Stay app: one « Vos horaires » card and page let the guest choose the arrival and the departure hour from two unfolding pickers, with one quote, one save and one payment; the hours are written on the fiche, show on « Ma note » and « Mes commandes » like a shop purchase, and a late departure is billed on the hour it is due for (`lateDepartureDueTime`).
-- Property sheet: « Arrivée anticipée au plus tôt » and « Départ tardif au plus tard » (default 13:00) beside « Arrivée au plus tard ».
-- Confirmation mail: one sentence points to the stay app for the arrival and departure hours, when the stay has an app link.

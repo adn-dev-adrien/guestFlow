@@ -1,1 +1,0 @@
-- Session fiche (nordic bath…): on the « Séance » strip, half-hours refused only because of another booking's turnover are drawn « remise en état » (soft red, dashed) instead of « déjà réservé », the edited session's own turnover is shown the same way and stays clickable, and a legend names the tiles.

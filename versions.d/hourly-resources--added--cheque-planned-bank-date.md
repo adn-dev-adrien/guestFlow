@@ -1,1 +1,0 @@
-- Un chèque reçu pour une séance porte sa date d’encaissement prévue ; il reste à encaisser tant que la banque ne l’a pas crédité.
