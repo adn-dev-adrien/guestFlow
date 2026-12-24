@@ -1,5 +1,8 @@
 // Shared fixture of the cheque suites that drive the two SAS and the accounting download (specs/payments/cheque-planned-bank-date.md
 // rules 10 and 23). The caller sets DB_PATH before requiring it.
+const { requirePlugins } = require('../plugins/sdk/testing');
+
+if (!requirePlugins(['accounting-export', 'sas'])) return;
 const {
   db, NO_ACOMPTE, TODAY, forced, fiche,
 } = require('./moneyLedgerFixture');

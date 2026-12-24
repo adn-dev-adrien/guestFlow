@@ -4,6 +4,9 @@ process.env.TZ = 'Europe/Paris';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { requirePlugins } = require('../plugins/sdk/testing');
+
+if (!requirePlugins(['accounting-export', 'sas'])) return;
 const {
   db, TODAY, MONTH, planned, cheque, settlements, arrive, depart, arrivingToday, row, state, entriesOf, download, forgetDownloads,
 } = require('./chequeSasExportFixture');

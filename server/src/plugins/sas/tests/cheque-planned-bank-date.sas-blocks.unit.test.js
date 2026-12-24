@@ -3,6 +3,9 @@ process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { requirePlugins } = require('../../sdk/testing');
+
+if (!requirePlugins(['accounting-export'])) return;
 const {
   cheque, settlements, arrive, arrivalTotalCents, depart, opened, arrivingToday, row, stored, chequeCents, state, reconcile,
 } = require('../../../tests/chequeSasExportFixture');

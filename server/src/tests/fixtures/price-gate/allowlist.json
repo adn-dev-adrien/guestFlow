@@ -5484,5 +5484,29 @@
     "defect": "finance-devis-c3",
     "approvedBy": "Adrien",
     "approvedAt": "2026-12-10"
+  },
+  {
+    "scope": "writes",
+    "reservationId": 5,
+    "field": "pool-d25.steps[0].body.arrivalPayment.means",
+    "old": "CB / Chèque",
+    "corrected": "CB",
+    "reason": "« CB » et « Chèque » sont deux choix séparés : le paiement unique d'arrivée retient et affiche son moyen. Aucun montant ne bouge.",
+    "rule": "specs/payments/cheque-planned-bank-date.md §3 rule 1",
+    "defect": "cheque-planned-bank-date",
+    "approvedBy": "Adrien",
+    "approvedAt": "2026-12-24"
+  },
+  {
+    "scope": "writes",
+    "reservationId": 5,
+    "field": "pool-d25.steps[0].body.reservation.arrivalPaymentGroup",
+    "old": "{\"at\":\"2026-11-11\",\"cash\":0,\"total\":684.8,\"buckets\":[\"balance\",\"complement\"]}",
+    "corrected": "{\"at\":\"2026-11-11\",\"cash\":0,\"total\":684.8,\"buckets\":[\"balance\",\"complement\"],\"means\":\"card\"}",
+    "reason": "« CB » et « Chèque » sont deux choix séparés : le paiement unique d'arrivée retient et affiche son moyen. Aucun montant ne bouge.",
+    "rule": "specs/payments/cheque-planned-bank-date.md §3 rule 1",
+    "defect": "cheque-planned-bank-date",
+    "approvedBy": "Adrien",
+    "approvedAt": "2026-12-24"
   }
 ]

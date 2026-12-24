@@ -33,8 +33,9 @@ test('rules 26, 27 — the cheque carries its planned date and waits under its o
 
 const { journalEntries, buildStandaloneEntry } = require('../domains/finance/utils/accounting/accountingOutput');
 const { list } = require('../domains/payments/utils/standaloneSales');
-const { optionalPlugin } = require('../plugins/sdk/testing');
+const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const { entryToStructured } = optionalPlugin(() => require('../plugins/accounting-export/accountingExport'));
+const BOOKS = { skip: skipWithout(['accounting-export']) };
 
 const drink = Number(db.prepare("INSERT INTO options (title, price, priceType, sellableExternally, vatClass) VALUES ('Bière', 6.67, 'per_stay', 1, 'drinks')").run().lastInsertRowid);
 sales.setExternalRate('drinks', 5.5);
@@ -81,7 +82,7 @@ const creditSale = (saleId, paymentId, day) => {
 };
 
 // specs/payments/cheque-planned-bank-date.md rule 28
-test('rule 28 — the sale day is cut in two entries that add up to the uncut day, to the cent, per account and VAT rate', () => {
+test('rule 28 — the sale day is cut in two entries that add up to the uncut day, to the cent, per account and VAT rate', BOOKS, () => {
   connect();
   const credit = addDaysToIsoDate(today, 40);
   const uncut = mixedSale('transfer');
