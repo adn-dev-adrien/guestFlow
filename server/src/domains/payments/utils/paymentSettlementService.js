@@ -21,6 +21,10 @@ const { parseNotes } = require('../../pricing/utils/midStayExtras');
 const { comptaCollected } = require('../../pricing/utils/reservationSettlement');
 const { takeBackRefusal } = require('../../pricing/utils/pricing/refunds/judge');
 const downloads = require('../models/accountingDownloadsModel');
+const installmentsModel = require('../models/installmentsModel');
+const financePort = require('../ports/finance');
+const reservationsFinance = require('../../reservations/ports/finance');
+const reservationsModel = require('../../reservations/models/reservationsModel');
 const exportedWords = require('./exportedPaymentRefusal');
 const { validateCollectionDate } = require('../../reservations/utils/arrivalPaymentDate');
 const { syncStay: syncAllocations } = require('./paymentAllocationsSync');
@@ -65,14 +69,6 @@ function hasBankLines(reservationId, keys) {
   } catch {
     return false;
   }
-}
-
-const asAnswer = ({ status, code, error }) => ({ status, body: { error, code } });
-
-// Rule 23 — the refusal to take an exported cheque off its method, or null.
-function exportedChequeRefusal(settlementId) {
-  const held = downloads.heldCheques(db).get(`settlement-${settlementId}-cheque`);
-  return held ? asAnswer(exportedWords.leavesCheque(held.slice(0, 7))) : null;
 }
 
 // The receipts of a settlement: the cheque with a planned date is one of its own (cheque-planned-bank-date.md rule 11).
@@ -121,7 +117,7 @@ function prepare({ tenders, dueCents, shortfall, reservationId = null, target = 
     return { ok: false, status: 409, code: 'SETTLEMENT_RECONCILED', error: RECONCILED, field: 'tenders' };
   }
   if (reservationId != null && datedCents(prepared.lines) > 0) {
-    const exported = exportedRefusal(reservationId, target, [], otherBooksCents(prepared.lines));
+    const exported = exportedRefusal(reservationId, target, otherBooksCents(prepared.lines));
     if (exported) return { ok: false, ...exported, field: 'tenders' };
   }
   return prepared;
@@ -135,34 +131,42 @@ const otherBooksCents = (lines) => (lines || []).filter((l) => !isDated(l) && !l
 /**
  * A downloaded file already writes money of this target as something else than a dated cheque — held in the file, or booked on a day
  * inside a downloaded month — so a cheque recorded on it would be written a second time. `target`: `{ kind, buckets, installmentNumber,
- * noteId }`; `exceptIds`: the settlements about to be replaced.
+ * noteId }`.
  */
-function exportedRefusal(reservationId, target, exceptIds = [], keptCents = 0) {
-  const covered = new Set(settlementsModel.listFor(reservationId).filter((s) => !exceptIds.includes(s.id)).flatMap((s) => s.parts.map((p) => p.kind)));
+function exportedRefusal(reservationId, target, keptCents = 0) {
+  const covered = new Set(settlementsModel.listFor(reservationId).flatMap((s) => s.parts.map((p) => p.kind)));
   const buckets = (target.buckets || []).filter((b) => !covered.has(b));
   const keys = [...buckets];
   if (target.kind === 'installment' && target.installmentNumber != null) keys.push(`installment:${target.installmentNumber}`);
   if (target.kind === 'midStayNote' && target.noteId != null) keys.push(`note:${target.noteId}`);
   // Money the files write as anything but a cheque stays so: `keptCents` of it, the part this recording does not put on a cheque.
   const written = keys.map((k) => downloads.heldMoney(db, `${Number(reservationId)}|${k}`)).filter((h) => h.cents > 0);
-  const held = written.reduce((sum, h) => sum + h.cents, 0) > keptCents ? written[0].month : null;
-  if (written.length && !held) return null;
+  if (written.length) {
+    return written.reduce((sum, h) => sum + h.cents, 0) > keptCents ? exportedWords.becomesCheque(written[0].month) : null;
+  }
   const row = buckets.length ? getRow(reservationId) || {} : {};
-  const month = held || buckets
+  const month = buckets
     .filter((b) => Number(row[`${b}Paid`] || 0) === 1 && Number(row[`${b}PaidCash`] || 0) !== 1)
-    .map((b) => downloads.monthHolding(db, row[`${b}PaidDate`])).find(Boolean);
+    .map((b) => downloads.writtenMonth(db, [], row[`${b}PaidDate`])).find(Boolean);
   return month ? exportedWords.becomesCheque(month) : null;
 }
+
+// The keys a download files a settlement's money under.
+const downloadKeys = (settlement) => (settlement.parts || []).map((part) => {
+  if (BUCKETS.includes(part.kind)) return `${settlement.reservationId}|${part.kind}`;
+  if (part.kind === 'note') return `${settlement.reservationId}|note:${part.key}`;
+  const installment = part.kind === 'installment' && installmentsModel.findById(part.key);
+  return installment ? `${settlement.reservationId}|installment:${installment.number}` : null;
+}).filter(Boolean);
 
 /**
  * Rules 10 and 23 — why a dated cheque cannot be recorded on `target` (a matched receipt, or money a download already writes), asked
  * before a commit writes anything. → `{ status, body }` or null.
  */
-function datedChequeRefusal(reservationId, target, exceptIds = []) {
-  const keys = [...plainReceiptKeys(target), ...exceptIds.flatMap(receiptKeysOf)];
-  if (hasBankLines(reservationId, keys)) return { status: 409, body: { error: RECONCILED, code: 'SETTLEMENT_RECONCILED' } };
-  const exported = exportedRefusal(reservationId, target, exceptIds);
-  return exported ? asAnswer(exported) : null;
+function datedChequeRefusal(reservationId, target) {
+  if (hasBankLines(reservationId, plainReceiptKeys(target))) return { status: 409, body: { error: RECONCILED, code: 'SETTLEMENT_RECONCILED' } };
+  const exported = exportedRefusal(reservationId, target);
+  return exported ? { status: exported.status, body: { error: exported.error, code: exported.code } } : null;
 }
 
 /**
@@ -172,14 +176,14 @@ function datedChequeRefusal(reservationId, target, exceptIds = []) {
 function correctionRefusal(current, lines, date) {
   const was = current.tenders;
   if (datedCents(lines) > datedCents(was) && otherBooksCents(lines) < otherBooksCents(was)) {
-    const month = downloads.monthHolding(db, current.paidDate);
+    const month = downloads.writtenMonth(db, downloadKeys(current), current.paidDate);
     if (month) return exportedWords.becomesCheque(month);
   }
   const otherCents = (l) => l.filter((x) => !isDated(x)).reduce((sum, x) => sum + Number(x.amountCents), 0);
   if (datedCents(lines) < datedCents(was) && otherCents(lines) > otherCents(was)) {
     const held = downloads.heldCheques(db).get(`settlement-${current.id}-cheque`);
     if (held) return exportedWords.leavesCheque(held.slice(0, 7));
-    const month = otherBooksCents(lines) > otherBooksCents(was) && downloads.monthHolding(db, date);
+    const month = otherBooksCents(lines) > otherBooksCents(was) && downloads.closedMonth(db, date);
     if (month) return exportedWords.datedInExport(month);
   }
   return null;
@@ -211,23 +215,20 @@ function takeBackReconciledRefusal(row, changes) {
     .some((s) => (s.parts || []).some((p) => BUCKETS.includes(p.kind)
       && Number(next[`${p.kind}PaidCash`] || 0) !== Number(row[`${p.kind}PaidCash`] || 0)));
   if (switched) return { status: 409, body: { error: CAISSE_SWITCH, code: 'SPLIT_CAISSE_SWITCH' } };
-  if (!hasBankLines(row.id, dropped.flatMap((s) => receiptKeysOf(s.id)))) return null;
-  return { status: 409, body: { error: RECONCILED, code: 'SETTLEMENT_RECONCILED' } };
+  if (hasBankLines(row.id, dropped.flatMap((s) => receiptKeysOf(s.id)))) return { status: 409, body: { error: RECONCILED, code: 'SETTLEMENT_RECONCILED' } };
+  rememberTakenBack(row, next);
+  return null;
+}
+
+// cheque-planned-bank-date rule 23 — what is about to be un-paid stays known as written by a file that cannot say so itself.
+function rememberTakenBack(row, next) {
+  for (const bucket of BUCKETS) {
+    if (!isPaid(row, bucket) || isPaid(next, bucket) || Number(row[`${bucket}PaidCash`] || 0) === 1) continue;
+    downloads.rememberPaid(db, `${Number(row.id)}|${bucket}`, cents(row[AMOUNT_COLUMN[bucket]]), row[`${bucket}PaidDate`]);
+  }
 }
 
 const listFor = (reservationId) => settlementsModel.listFor(reservationId);
-
-// specs/payments/cheque-planned-bank-date.md rule 10 — settlements a gesture replaces (a cheque now said « CB ») are removed on the take-back
-// rules: not one matched at the bank, not part of a payment over several buckets (`inPart`, the caller knowing which of them it changes).
-function removalRefusal(reservationId, ids, inPart) {
-  if (inPart) return { status: 409, body: { error: TAKEN_BACK_IN_PART, code: 'SPLIT_TAKEN_BACK_IN_PART' } };
-  if (!hasBankLines(reservationId, ids.flatMap((id) => receiptKeysOf(id)))) return null;
-  return { status: 409, body: { error: RECONCILED, code: 'SETTLEMENT_RECONCILED' } };
-}
-
-function remove(reservationId, ids) {
-  if (ids.length > 0) settlementsModel.removeByIds(reservationId, ids);
-}
 
 // The buckets a gesture just paid: unpaid in `before`, paid in `after`, with the amount they were paid at.
 function flippedParts(before, after) {
@@ -244,8 +245,8 @@ function targetLabel(targetKind, targetKey, parts = []) {
 }
 
 // A target's figures at what it is worth now (rule 39): a bucket's amount may have moved since it was settled.
-function figuresNow(reservationId, settlements) {
-  return targetFigures(settlements, { currentCents: currentCentsOf(settlements[0] && settlements[0].parts, getRow(reservationId)) });
+function figuresNow(reservationId, settlements, planned = {}) {
+  return targetFigures(settlements, { currentCents: currentCentsOf(settlements[0] && settlements[0].parts, { ...getRow(reservationId), ...planned }) });
 }
 
 /**
@@ -398,6 +399,84 @@ function collectRemainder({ reservationId, targetKind, targetKey, date, tenders,
   return { ok: true, settlementId };
 }
 
+/** The cents still to collect on a target at what it is worth now, or with the `planned` amounts a commit would leave. */
+function remainderDue(reservationId, targetKind, targetKey, planned = {}) {
+  const settlements = settlementsModel.listForTarget(reservationId, targetKind, targetKey);
+  return settlements.length ? Math.round(figuresNow(reservationId, settlements, planned).shortfallDueCents) : 0;
+}
+
+/**
+ * specs/payments/cheque-planned-bank-date.md rule 6 — the installments a commit just marked collected by cheque get their cheque line,
+ * one settlement each. → `{ recorded, failed }`
+ */
+function recordInstallmentCheques(reservationId, plannedBankDate, date) {
+  const covered = new Set(settlementsModel.listFor(reservationId).filter((s) => s.targetKind === 'installment').map((s) => String(s.targetKey)));
+  const out = { recorded: 0, failed: 0 };
+  for (const installment of installmentsModel.listFor(reservationId)) {
+    if (Number(installment.paid) !== 1 || installment.paidMethod !== 'cheque' || covered.has(String(installment.id))) continue;
+    const amountCents = Number(installment.amountCents);
+    const prepared = prepare({ tenders: [{ method: 'cheque', amountCents, plannedBankDate }], dueCents: amountCents, date });
+    const recorded = prepared.ok && record({
+      reservationId, targetKind: 'installment', targetKey: installment.id, paidDate: installment.paidDate || date, prepared,
+      parts: [{ kind: 'installment', key: installment.id, amountCents }],
+    });
+    out[recorded && recorded.ok ? 'recorded' : 'failed'] += 1;
+  }
+  return out;
+}
+
+const CASH_THE_CHEQUE = 'Ce remboursement fait partie de l\'annulation et ne se supprime pas : le chèque doit être encaissé.';
+
+/**
+ * specs/payments/cheque-planned-bank-date.md rule 31 — a cheque not cashed yet, handed back on a cancelled stay: its line goes, and what
+ * it alone had paid is unpaid again. Matched or downloaded money is not taken back, nor money already refunded.
+ * @returns {{ ok:true } | { ok:false, status:number, error:string }}
+ */
+function takeBackCheque({ reservationId, settlementId }) {
+  const settlement = settlementsModel.findById(Number(settlementId));
+  const row = getRow(reservationId);
+  const cheques = settlement && Number(settlement.reservationId) === Number(reservationId)
+    ? settlement.tenders.filter((t) => t.method === 'cheque' && t.plannedBankDate) : [];
+  if (!cheques.length || !row) return { ok: false, status: 404, error: 'Chèque introuvable.' };
+  if (row.kind !== 'cancelled') return { ok: false, status: 409, error: 'Réservation en cours : ce paiement se corrige depuis la fiche.' };
+  if (hasBankLines(reservationId, receiptKeysOf(settlement.id))) return { ok: false, status: 409, error: RECONCILED };
+  if (downloads.heldCheques(db).has(`settlement-${settlement.id}-cheque`)) {
+    return { ok: false, status: 409, error: 'Ce chèque figure dans un fichier comptable téléchargé : enregistrer un remboursement depuis la fiche.' };
+  }
+  const chequeCents = cheques.reduce((sum, t) => sum + t.amountCents, 0);
+  const beforeCents = Math.round(comptaCollected({ ...row, refundsBookTtc: 0 }) * 100);
+  const refund = takeBackRefusal({
+    beforeCents, afterCents: beforeCents - chequeCents, refunds: financePort.listRefundsByReservation(Number(reservationId)),
+  });
+  if (refund) {
+    const netted = new Set([...(reservationsFinance.nettedRefundIds(Number(reservationId)) || [])].map(Number));
+    return { ok: false, status: 409, error: refund.body.refundIds.some((id) => netted.has(Number(id))) ? CASH_THE_CHEQUE : refund.body.error };
+  }
+  db.transaction(() => {
+    const rest = settlement.tenders.filter((t) => !cheques.includes(t));
+    if (rest.length) {
+      settlementsModel.replace(settlement.id, {
+        paidDate: settlement.paidDate, lines: rest, shortfallCents: (settlement.shortfallCents || 0) + chequeCents, shortfallKind: 'due',
+      });
+    } else {
+      const kinds = settlement.parts.map((p) => p.kind);
+      if (settlement.targetKind === 'installment') installmentsModel.markUnpaid(Number(settlement.targetKey));
+      else {
+        reservationsModel.takeBackPayment(Number(reservationId), {
+          buckets: kinds,
+          dropGroup: settlement.targetKind === 'arrivalGroup',
+          noteId: settlement.targetKind === 'midStayNote' ? settlement.targetKey : null,
+        });
+      }
+      settlementsModel.sync(reservationId);
+    }
+    addHistory(reservationId, {
+      field: 'cheque', label: 'Chèque rendu', from: `${euros(chequeCents / 100)} prévu le ${frDate(cheques[0].plannedBankDate)}`, to: 'retiré',
+    });
+  })();
+  return { ok: true };
+}
+
 /**
  * Rules 20-25 — replaces a settlement's date, lines and shortfall.
  */
@@ -447,6 +526,11 @@ function modify({ reservationId, settlementId, date: rawDate, tenders, shortfall
   }
 
   const after = settlementsModel.findById(current.id);
+  // The installment says how it was paid: one method by its name, several « mixed ».
+  if (current.targetKind === 'installment') {
+    const methods = new Set(settlementsModel.listForTarget(reservationId, 'installment', current.targetKey).flatMap((s) => s.tenders.map((t) => t.method)));
+    installmentsModel.setPaidMethod(current.targetKey, methods.size === 1 ? [...methods][0] : 'mixed');
+  }
   addHistory(reservationId, {
     field: 'mixedPayment',
     label: `${targetLabel(current.targetKind, current.targetKey, current.parts)} corrigé`,
@@ -458,5 +542,5 @@ function modify({ reservationId, settlementId, date: rawDate, tenders, shortfall
 
 module.exports = {
   METHODS, toCents, prepare, prepareSettlement: prepare, flippedParts, record, applyCashFlag, collectRemainder, modify, targetLabel, getRow,
-  takeBackReconciledRefusal, listFor, removalRefusal, remove, datedChequeRefusal, exportedChequeRefusal,
+  takeBackReconciledRefusal, listFor, datedChequeRefusal, remainderDue, recordInstallmentCheques, takeBackCheque,
 };

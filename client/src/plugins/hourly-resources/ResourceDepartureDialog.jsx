@@ -50,7 +50,7 @@ const TEXTS = Object.freeze({
   later: 'Pas maintenant',
   captions: {
     card: 'Encaissé par CB.',
-    cheque: 'Encaissé par chèque.',
+    cheque: 'Réglé par chèque.',
     cash: 'Encaissé en caisse interne (hors comptabilité).',
     defer: 'Le reste dû reste à percevoir (rien n’est encaissé).',
   },

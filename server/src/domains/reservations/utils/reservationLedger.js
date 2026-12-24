@@ -24,7 +24,7 @@ const { saleChannel } = require('../../catalogue/utils/saleChannel');
 const { platformDisplay } = require('../../catalogue/utils/platformDisplay');
 const { localIsoDate, localHourMinute } = require('../../../shared/localDate');
 const { METHODS: TENDER_METHODS, PREPAID, lineLabel, targetFigures, currentCentsOf } = require('../../pricing/utils/paymentTenders');
-const { chequeSentence, isDatedCheque } = require('./chequeWording');
+const { chequeSentence, chequeTakeBack, isDatedCheque } = require('./chequeWording');
 const { roundedToCents: cents, frenchEuros: formatEuros } = require('../../../shared/money');
 const { netOfCommission, storedNet } = require('../../pricing/utils/pricing/platformPayment');
 
@@ -892,7 +892,7 @@ function buildLedger({
     }
   }
 
-  decorateSplitRows(rows, { stay: row, settlements, canAct, stayYear, installmentPlan, ota });
+  decorateSplitRows(rows, { stay: row, settlements, canAct, stayYear, installmentPlan, ota, cancelled });
 
   // ── Reste à percevoir (rule 5) ────────────────────────────────────────────
   const remaining = remainingToPay({
@@ -933,7 +933,7 @@ const SPLIT_METHODS = TENDER_METHODS.map((m) => ({ value: m.value, label: m.labe
 // Rule 2 — on a platform sale the acompte and the solde are the platform's money: never split at the desk.
 const PLATFORM_MONEY_ROWS = new Set(['deposit', 'balance']);
 
-function decorateSplitRows(rows, { stay = null, settlements, canAct, stayYear, installmentPlan, ota = false }) {
+function decorateSplitRows(rows, { stay = null, settlements, canAct, stayYear, installmentPlan, ota = false, cancelled = false }) {
   for (const row of rows) {
     const markable = canAct && SPLIT_BUCKET_OF_ROW[row.key] && !(ota && PLATFORM_MONEY_ROWS.has(row.key))
       && row.action && row.action.kind === 'mark'
@@ -983,6 +983,8 @@ function decorateSplitRows(rows, { stay = null, settlements, canAct, stayYear, i
           ...(isDatedCheque(t) ? { plannedBankDate: t.plannedBankDate, bankedOn: t.bankedOn || null } : {}),
         })),
         shortfall,
+        // cheque-planned-bank-date rule 31 — a cheque not cashed yet can be handed back once the stay is cancelled.
+        ...(cancelled && s.tenders.some((t) => isDatedCheque(t) && !t.bankedOn) ? { takeBack: chequeTakeBack(s.tenders) } : {}),
         // A prepaid line is the plugin's: its undo is the plugin's gesture, never the split form's « Modifier ».
         edit: canAct && !s.tenders.some((t) => t.method === PREPAID) ? {
           dueCents: s.dueCents,
@@ -1014,7 +1016,10 @@ function decorateSplitRows(rows, { stay = null, settlements, canAct, stayYear, i
     if (first.targetKind !== 'midStayNote') {
       // Rule 8 — a payment made by one cheque says so, and when it reaches the account.
       const alone = list.length === 1 && first.tenders.length === 1 && isDatedCheque(first.tenders[0]) ? first.tenders[0] : null;
-      const paidWords = alone ? chequeSentence(alone, first.paidDate, (d) => shortDate(d, stayYear)) : `Perçu le ${shortDate(first.paidDate, stayYear)} · plusieurs moyens`;
+      // One line in all is one method: it is named, never « plusieurs moyens ».
+      const only = list.length === 1 && first.tenders.length === 1 ? first.tenders[0] : null;
+      const paidWords = alone ? chequeSentence(alone, first.paidDate, (d) => shortDate(d, stayYear))
+        : `Perçu le ${shortDate(first.paidDate, stayYear)} · ${only ? lineLabel(only) : 'plusieurs moyens'}`;
       row.stateLabel = dueCents > 0 ? 'Perçu en partie' : paidWords;
       if (dueCents > 0) row.tone = 'due';
     }
@@ -1028,4 +1033,4 @@ function tidyDetail(detail) {
   return Object.keys(out).length === 0 ? null : out;
 }
 
-module.exports = { buildLedger, formatEuros, shortDate, pickLink, chequeSentence };
+module.exports = { buildLedger, formatEuros, shortDate, pickLink, chequeSentence, chequeTakeBack };

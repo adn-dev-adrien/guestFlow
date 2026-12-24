@@ -16,7 +16,7 @@ const reservationsModel = sdk.coreModule('reservationsModel');
 const { pendingOf } = sdk.coreModule('pendingStayItems');
 const { emailAmount } = sdk.coreModule('emailMoney');
 const { isReceptionOnly } = sdk.coreModule('roles');
-const { chequeRefusal, replacedCheques, recordSasCheque } = require('./chequeSettlement');
+const { chequeRefusal, recordingRefusal, recordSasCheque } = require('./chequeSettlement');
 // The stays' calendar is the lodging's: today on the Paris wall clock.
 const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
 
@@ -65,7 +65,7 @@ function settle(req, res) {
   const badCheque = chequeRefusal({ arrivalPaymentCheque: cheque });
   if (badCheque) return res.status(400).json(badCheque);
   if (cheque && item === 'complement') {
-    const { refusal } = replacedCheques(id, { arrivalPaymentCheque: cheque });
+    const refusal = recordingRefusal(id, ['arrivalPaymentCheque']);
     if (refusal) return res.status(refusal.status).json(refusal.body);
   }
   let warning = null;

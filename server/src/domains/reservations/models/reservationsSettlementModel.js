@@ -171,15 +171,27 @@ function build(ctx) {
      */
     // `door`: the arrival SAS collected it at the desk (a re-open may take it back). An online payment or the home's « En attente » action is no
     // SAS gesture: the marker is cleared, like a complement flipped from the fiche (review 2026-12-04, defer-arrival-complement-to-checkout rule 21).
-    // specs/payments/cheque-planned-bank-date.md rule 23 — the day of buckets still paid whose pending cheque gave way to another method.
-    redatePayments(reservationId, buckets, date) {
-      const row = model.getRow(reservationId) || {};
-      for (const bucket of ['deposit', 'balance', 'complement', 'endOfStayComplement'].filter((b) => buckets.includes(b))) {
-        if (Number(row[`${bucket}Paid`] || 0) !== 1 && Number(row[`${bucket}PaidCash`] || 0) !== 1) continue;
-        database.prepare(`UPDATE reservations SET ${bucket}PaidDate = ?, updatedAt = datetime('now') WHERE id = ?`).run(date, reservationId);
-      }
+    /**
+     * specs/payments/cheque-planned-bank-date.md rule 31 — a cheque handed back on a cancelled stay: what it alone paid is unpaid again.
+     */
+    takeBackPayment(reservationId, { buckets = [], dropGroup = false, noteId = null }) {
+      database.transaction(() => {
+        for (const bucket of ['deposit', 'balance', 'complement', 'endOfStayComplement'].filter((b) => buckets.includes(b))) {
+          database.prepare(`UPDATE reservations SET ${bucket}Paid = 0, ${bucket}PaidDate = NULL, ${bucket}PaidCash = 0, updatedAt = datetime('now') WHERE id = ?`)
+            .run(reservationId);
+          if (bucket === 'deposit' || bucket === 'balance') {
+            database.prepare(`UPDATE reservations SET ${bucket}PaidAtArrival = 0 WHERE id = ?`).run(reservationId);
+            clearContribsOnUnflip({ db: database, reservationId: Number(reservationId), bucket });
+          }
+        }
+        if (dropGroup) database.prepare('UPDATE reservations SET arrivalPaymentGroup = NULL WHERE id = ?').run(reservationId);
+        if (noteId != null) {
+          const row = database.prepare('SELECT midStaySettledNotes FROM reservations WHERE id = ?').get(reservationId);
+          const notes = JSON.parse(row.midStaySettledNotes || '[]').filter((note) => String(note.id) !== String(noteId));
+          database.prepare('UPDATE reservations SET midStaySettledNotes = ? WHERE id = ?').run(JSON.stringify(notes), reservationId);
+        }
+      })();
     },
-
     settleArrivalComplement(reservationId, { mode, date, door = false } = {}) {
       const before = model.getRow(reservationId);
       const run = database.transaction(() => {

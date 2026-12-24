@@ -710,6 +710,7 @@ export default function FinanceSection() {
       return { ok: false, error: err?.message || 'Enregistrement impossible.', field: err?.field || null };
     }
   };
+  const takeBackCheque = (settlementId) => runSplit(() => reservationsApi.takeBackCheque(editingReservationId, settlementId), () => {});
   const modifySettlement = (settlementId, { date, tenders, shortfall }, closeSplit) => runSplit(
     () => reservationsApi.modifySettlement(editingReservationId, settlementId, { date, tenders, shortfall }),
     closeSplit,
@@ -1167,6 +1168,7 @@ export default function FinanceSection() {
                 onWithdraw={withdrawPaymentLink ? askWithdraw : undefined}
                 onSettle={settlePaymentLink && !closedActionsHost ? askSettle : undefined}
                 onModifySettlement={modifySettlement}
+                onTakeBackCheque={takeBackCheque}
                 onCollectRemainder={collectRemainder}
                 renderBefore={<BankScheduleSummary schedule={ledger?.schedule} />}
               />

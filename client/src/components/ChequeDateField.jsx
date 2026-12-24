@@ -8,7 +8,6 @@
  *   receivedDate  `YYYY-MM-DD`, the day the cheque is received (default: today)
  *   onChange      (value: string) => void
  *   error         the server's refusal (field `plannedBankDate`), shown until the date is edited; clear it when a new attempt starts
- *   hint          what the field says instead of its help, e.g. why it cannot be edited
  *   disabled, autoFocus, sx
  */
 import React, { useState } from 'react';
@@ -17,14 +16,14 @@ import { CHEQUE_TEXTS } from '../constants/tenderMethods';
 import { chequeDateOf } from '../utils/chequeDate';
 
 export default function ChequeDateField({
-  value = null, receivedDate, onChange, error = '', disabled = false, autoFocus = false, hint = '', sx,
+  value = null, receivedDate, onChange, error = '', disabled = false, autoFocus = false, sx,
 }) {
   const shown = chequeDateOf(value, receivedDate);
   // A refusal is about the date it was given for: once edited it no longer applies.
   const [edited, setEdited] = useState('');
   if (!error && edited) setEdited('');
   const refusal = error && error !== edited ? error : '';
-  const message = refusal || (shown || hint ? '' : CHEQUE_TEXTS.missing);
+  const message = refusal || (shown ? '' : CHEQUE_TEXTS.missing);
   return (
     <DateField
       label={CHEQUE_TEXTS.label}
@@ -34,7 +33,7 @@ export default function ChequeDateField({
       autoFocus={autoFocus}
       onChange={(e) => { if (error) setEdited(error); onChange(e.target.value); }}
       error={Boolean(message)}
-      helperText={message || hint || CHEQUE_TEXTS.help}
+      helperText={message || CHEQUE_TEXTS.help}
       sx={{ width: '100%', maxWidth: { sm: 200 }, ...sx }}
     />
   );

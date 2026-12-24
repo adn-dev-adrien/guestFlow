@@ -29,8 +29,8 @@ function list({ from, to, datedCheques = false }, logger = console) {
         ? { firstName: document.client.firstName || '', lastName: document.client.lastName || '' }
         : { firstName: '', lastName: document.sale.customerName || '' };
       for (const sale of salesOfDocument({ ...document, client, datedCheques })) {
-        // A dated cheque is kept however long ago it was taken: the journal dates it on its credit.
-        if ((sale.date >= from || sale.cheque) && sale.date <= to) out.push({ ...sale, pluginId: null });
+        // A dated cheque is kept whenever it was taken: the journal dates it on its credit.
+        if (sale.cheque || (sale.date >= from && sale.date <= to)) out.push({ ...sale, pluginId: null });
       }
     }
   } catch (err) {

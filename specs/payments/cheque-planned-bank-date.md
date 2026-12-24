@@ -74,16 +74,19 @@ date and means are its settlement's).
    the reconciliation brings the planned wording back.
 10. « Modifier » corrects the planned date like the rest of the payment, until the cheque is reconciled; from then on the
     existing refusal applies (mixed-method-payments rule 43). The history records the old and the new planned date.
-    **A SAS opened again** shows « Chèque » on each block it recorded by cheque, the date shown and not editable
-    (« Déjà enregistrée : à corriger depuis la fiche. »). Committing again changes nothing: the stored date is not judged
-    again, even once past, and no settlement is added or lost. A stay collected while the complement is still open reopens
-    « Régler séparément ». Choosing « CB », cash or later for a block removes its cheque, refused like any take-back once the
-    cheque is reconciled, or when one cheque paid both blocks and only one changes; the payment is then dated today. A block
-    first recorded « CB », cash or « Plusieurs moyens » and then « Chèque » records the cheque in its place. On a check-out
-    opened again, nothing selected keeps the cheque and what it paid.
-    **A block's cheque pays what that block's SAS collected**, never more: the arrival complement paid by CB, cash or cheque
-    at the check-in is not part of the check-out's cheque; left unpaid at the check-in, it is. A SAS refuses the cheque
-    (409, nothing written) on money already matched at the bank. Reception is not served the cheque of the stay payment.
+    **A SAS opened again** never changes, removes or redates a recorded cheque, whoever recorded it (the SAS or the fiche). The part
+    of a block the cheque paid is read-only: « Chèque · 30,00 € · encaissement prévu le 15/01 », « Déjà enregistrée : à corriger
+    depuis la fiche. » — its part only, when one cheque paid the stay and the complement. No method is asked for it and the screen
+    sends none. The server enforces it whatever the body says: a body asking another method or date leaves everything as it is and
+    answers the warning `CHEQUE_KEPT` (« Le chèque déjà enregistré n’a pas été modifié : à corriger depuis la fiche. »).
+    **Money added since** is shown as « Reste à percevoir » and settled on its own, with its own method (CB, chèque, cash);
+    nothing selected leaves it owed. On a check-out, and on a stay partly paid, the same holds. A new cheque never covers a
+    bucket a payment already says, and is refused (409, nothing written) on money already matched at the bank. Reception is not
+    served the cheque of the stay payment.
+
+    **Installment plan.** « Chèque » at the check-in records one cheque per installment it collects, with the planned date, for
+    the single payment and for « Régler séparément »: pending, listed in « Chèques à déposer » and booked like any cheque.
+    « Modifier » on an installment keeps `paidMethod` in step: the method of its one kind of line, else `mixed`.
 
 ### 3.3 Bank reconciliation
 
@@ -125,9 +128,13 @@ date and means are its settlement's).
     A month downloaded before this version counts as downloaded.
 
     **What the files could not follow is refused** (409, nothing changes, the message names the month): money a download
-    writes, or booked on a day inside a downloaded month, becoming a cheque (internal cash is in no file and may); an exported
-    cheque changing method; a pending cheque corrected to another method on a day inside a downloaded month (choose a day of a
-    month not exported yet).
+    writes becoming a cheque (internal cash is in no file and may); an exported cheque changing method; a pending cheque corrected
+    to another method on a day inside a downloaded month (choose a day of a month not downloaded). Where a file's content is
+    known, the content alone decides whether a payment is in it. Where it is not (downloaded before this version), the month
+    counts as holding every payment booked in it up to its download day, and a payment taken back on the fiche is remembered at
+    that moment, so recording it again as a cheque is refused like correcting it. The month in progress is never closed for
+    « choisissez une date » : it is downloaded again once over. A refund or money kept is not a payment a new cheque could
+    replace.
 
 ### 3.5 Suivi financier (D4)
 
@@ -136,6 +143,9 @@ date and means are its settlement's).
     revenue ([mobile-dashboard-exercise-cash.md](../planning/mobile-dashboard-exercise-cash.md) rule 12). The guest's own balance is not touched (rule 8).
 
 ### 3.6 Reminder (D5)
+
+Without a bank connection the reminder is empty by design: a cheque is booked on its planned day (rule 22), so none is left
+pending from that day on.
 
 25. From the planned date on, the home's « À traiter » shows « Chèques à déposer » with the count and the total. A line
     leaves when the cheque is reconciled.
@@ -151,6 +161,15 @@ date and means are its settlement's).
 29. Correcting or removing a payment whose cheque is reconciled is refused, like a payment covered by a card batch.
 30. The activity card of the plugin counts the cheque as rule 24 does.
 
+### 3.8 A cheque handed back
+
+31. On a **cancelled** stay or sale, a cheque not cashed yet can be taken back: **« Chèque rendu »**, on the payment that shows it
+    (fiche, visit fiche), with a confirmation. The cheque's line goes, what it alone paid is unpaid again, nothing is pending, and
+    the books net 0. Administrator only. Refused (409, nothing written) when the cheque is matched at the bank or held by a
+    download (« … enregistrer un remboursement depuis la fiche. »), or when a refund stands against that money: the message says
+    to remove the refund first; a refund that cannot be removed (netted on a line, or on a sale) leaves no other way than to cash
+    the cheque. A cheque that will still be cashed simply stays pending.
+
 **Edge cases:**
 - Payment undone → its settlement goes and so does its planned date; refused once reconciled.
 - Cheque credited before its planned date → booked on the credit day.
@@ -160,7 +179,9 @@ date and means are its settlement's).
 - A refund on a stay whose cheque is pending → the refund counts in « Encaissé » (which may be negative on that stay); the
   cheque stays whole in « Reste à encaisser ». A stay whose amount fell below its cheque lists only what is left of it.
 - Amount credited differs from the cheque → « Écart de montant », as today.
-- Stay cancelled while the cheque is not credited → the cheque stays listed (rule 21) until it is reconciled or the payment undone.
+- Stay cancelled while the cheque is not credited → the cheque stays listed (rule 21) until it is reconciled, the payment undone, or
+  handed back (rule 31).
+- Cheque re-recorded or corrected with a received day later than the month it was held in → still booked there.
 - Stay out of the reconciliation's period → the cheque is still expected: a planned date is enough to put it in scope.
 
 ---
@@ -213,6 +234,15 @@ date and means are its settlement's).
 | plugin | `server/src/plugins/hourly-resources/financeActivity.js` | T | Rule 30. |
 | plugin | `server/src/plugins/sas/controller.js` | T | Arrival and departure by cheque. |
 | plugin | `server/src/plugins/sas/pendingController.js` | T | « CB » and « Chèque » on the pending complement. |
+| models | `server/src/domains/payments/models/installmentsModel.js` | T | `setPaidMethod`, after « Modifier ». |
+| models | `server/src/domains/payments/models/standalonePaymentsModel.js` | T | Removes a sale's cheque; reads a month's sales whatever their received day. |
+| controllers | `server/src/domains/payments/controllers/paymentSettlementsController.js` | T | Rule 31 on a stay. |
+| controllers | `server/src/domains/payments/controllers/standaloneSalesController.js` | T | Rule 31 on a sale. |
+| routes | `server/src/domains/reservations/routes/reservations.js` | T | `DELETE …/settlements/:settlementId/cheque`. |
+| routes | `server/src/domains/payments/routes/standaloneSales.js` | T | `DELETE …/payments/:paymentId/cheque`. |
+| utils | `server/src/domains/payments/utils/standaloneSales.js` | T | A month's sales include those whose cheque is booked in it. |
+| ports | `server/src/domains/reservations/ports/payments.js` | T | Wires `takeBackCheque`. |
+| plugin | `server/src/plugins/hourly-resources/visitLedger.js` | T | « Chèque rendu » on a cancelled visit sale. |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -243,22 +273,34 @@ date and means are its settlement's).
 | plugin | `client/src/plugins/accounting-export/PendingChequesBlock.jsx` | C | The block itself, from `pendingCheques` of the journal's month. |
 | utils | `client/src/utils/chequeDate.js` | C | The date a screen holds (untouched: follows the received day), the single cheque tender, the refusal test. |
 | components | `client/src/components/StandaloneSaleDialog.jsx` | T | A refused date shown on its cheque line. |
-| plugin | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Holds the SAS's planned dates and sends them in place of the card / cash mode. |
+| plugin | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Holds the SAS's planned dates and sends them in place of the card / cash mode; sends nothing for what a recorded cheque paid. |
+| plugin | `client/src/plugins/sas/ChequeKept.jsx` | C | The read-only part a recorded cheque paid (rule 10). |
+| components | `client/src/components/fiche/PaymentLedger.jsx` | T | « Chèque rendu » and its confirmation (rule 31). |
+| plugin | `client/src/plugins/hourly-resources/OutsideBookingPage.jsx` | T | Same on a cancelled visit sale. |
+| plugin | `client/src/plugins/hourly-resources/ResourceBookingMoney.jsx` | T | Passes the gesture to the ledger. |
+| services | `client/src/services/reservationsApi.js` | T | `takeBackCheque`. |
+| services | `client/src/services/paymentsApi.js` | T | `takeBackSaleCheque`. |
+| utils | `client/src/utils/isoDay.js` | T | Today in Paris, the prefill and floor of the planned date. |
 
 The client holds no rule: the prefill is a convenience, the server validates.
 
 ### 4.3 API contract
 
-One new read route, `GET /api/dashboard/cheques-to-deposit` → `{ count, totalCents, items }` (rule 25, admin only). Dates are `YYYY-MM-DD`. Every refusal of the planned date is a 400 with `field: 'plannedBankDate'`.
+New routes: `GET /api/dashboard/cheques-to-deposit` → `{ count, totalCents, items }` (rule 25, admin only);
+`DELETE /api/reservations/:id/settlements/:settlementId/cheque` and `DELETE /api/standalone-sales/:id/payments/:paymentId/cheque`
+(rule 31, admin only; 409 with the reason). A settlement of a cancelled stay (or a sale's payment row) carries
+`takeBack: { label, confirm }` when it can be asked. Dates are `YYYY-MM-DD`. Every refusal of the planned date is a 400 with `field: 'plannedBankDate'`.
 
 - **A tender** gains `plannedBankDate`, required when `method` is `cheque`, refused otherwise, on every endpoint that takes `tenders`.
   A payment by one cheque on the fiche (ledger row, single arrival payment, note, installment) and on a sale outside a stay is
   `tenders: [{ method: 'cheque', amountCents, plannedBankDate }]` on those same endpoints (`mode: 'split'` for the single arrival payment).
+- **SAS commits** answer `warning.code: 'CHEQUE_KEPT'` when the body asked to change a recorded cheque (rule 10).
 - **SAS commits** take `{ plannedBankDate }` under `stayPaymentCheque`, `arrivalPaymentCheque` (arrival) or `complementsCheque`
   (departure) in place of the card / cash mode of the same block; the amount is the server's. Accepted from reception.
-  A refused planned date also names its `block` (that key). A block sent back with the date it already stores is not judged
-  again. Changing a block's cheque can answer 409 `SETTLEMENT_RECONCILED` or `SPLIT_TAKEN_BACK_IN_PART`.
-- **SAS read**: `cheques: { stay, arrival, departure }`, each `{ plannedBankDate }` of the cheque that SAS recorded, or `null`.
+  A refused planned date also names its `block` (that key). A block a recorded cheque paid needs no key at all.
+- **SAS read**: `cheques: { stay, arrival, departure }`, each `{ plannedBankDate, amount }` of the recorded cheque's part of that
+  block, or `null`. The recap previews add `cheque: { plannedBankDate, amount, remaining }` (arrival complement, departure) and,
+  on arrival, `stayCheque` (same shape) with `unifiable: false`.
 - **Fiche read**: `midStayNoteCheques: { [noteId]: true }`; `arrivalPayment.means` carries the words of §3.1.
 - **Booking payment** (outside visit): a refused planned date answers `field: 'plannedBankDate'`.
 - **Pending complement**: `mode: 'cheque'` with `plannedBankDate`; the payload lists the mode like the others. The answer of
@@ -289,6 +331,8 @@ before this version has neither: its month still counts as downloaded.
 - « CB », « Chèque » and the cash button share a row on desktop and stack full width on `xs`, 44 px each; the date field
   opens right below, full width on `xs`, max 200 px on `sm+`.
 - Selecting another method hides the field and drops its value.
+- A SAS opened again: the part a cheque paid is two lines of text, no buttons; « Reste à percevoir » and its buttons follow when
+  money was added. Same on `xs`.
 - Comptabilité: the pending cheques are a muted block under the month's totals; stacked lines on `xs`, no block when there is none.
 - « À traiter »: the item opens the list of rule 21 (the fiche directly when there is one cheque).
 
@@ -302,17 +346,21 @@ Server, one file per subject (`cheque-planned-bank-date.<subject>.unit.test.js`)
   no bank connection; existing cheque unchanged; credit dated before the received day.
 - `exported-months` (5): connect, disconnect, credit and download in every order: each cheque booked at most once, a
   downloaded month unchanged, nothing lost from both journal and pending list.
+- `download-memory` (7): latest download day, a payment taken back and remembered, refunds against what a file holds, the month
+  in progress, « Modifier » on an installment, one line never « plusieurs moyens ».
+- `export-guards` (11): the refusals and exported days of rule 23, months read whatever the received day, stays and sales.
+- `sequence` (1): 160 seeded sequences of corrections, downloads, refunds and cancellations; no payment in two files, none lost.
+- `take-back` (7): rule 31.
 - `reconciliation` (3), `receipts` (1): own receipt, window, states, undo, the breakdown of a sale's cheque.
 - `finance` (7): rules 24, 25, tiles against rows, refund and reduced stay. `standalone` (6), `visit` (3), `activity` (1),
   `booking-field` (1): rules 26-30. `mid-stay-note` (1).
-- `sas` (3), `sas-arrival` (4), `sas-reopen` (11): both SAS, the pending card, reopening and changing method.
-- `sas-blocks` (13): what each block's cheque pays, matched money, nothing selected, reception, « Plusieurs moyens ».
-- `export-guards` (10): the refusals and exported days of rule 23, stays and sales.
-- `sequence` (1): 80 seeded sequences of corrections and downloads; no payment in two files, none lost.
+- `sas` (3), `sas-arrival` (4), `sas-reopen` (9), `sas-blocks` (13), `sas-installments` (4): both SAS, the pending card,
+  reopening, what each block's cheque pays, installment plans.
+- `sas-screen-bodies` (5): the reopened SAS fed the bodies the screen sends (`cheque-reopen-bodies.json`, shared with the client).
 
 Client, tests in parentheses: `ChequeDateField` (3), `TenderLines.cheque` (5), `PaymentMarkForm.cheque` (4),
 `SasSettlementButtons.cheque` (1), `InstallmentPlanCard.cheque` (1), `MidStayNoteRow.cheque` (1), `ChequesToDepositAlert` (3),
-`ArrivalPendingAlert.cheque` (2), `ReservationSasDialog.cheque` (6).
+`ArrivalPendingAlert.cheque` (2), `ReservationSasDialog.cheque` (4), `ReservationSasDialog.cheque-reopen` (5).
 
 Manual, at 390, 900 and 1280 px: a cheque on the solde, on the single arrival payment, in both SAS, in « Plusieurs moyens »; reconcile
 one and read the journal of both months.
@@ -324,6 +372,9 @@ one and read the journal of both months.
 - Bounced cheques, deposit slips, cheque number and issuing bank.
 - The caution cheque, which is not cashed.
 - « Chèques-vacances ».
+- A reminder « Chèques à déposer » without a bank connection (§3.6).
+- Undoing an exported cheque and marking it « CB » on another date: as for every other method, the earlier file is not corrected.
+- Removing a sale's refund (no gesture exists), so a refunded sale cannot take its cheque back.
 - Re-dating cheques recorded before this version.
 
 ---

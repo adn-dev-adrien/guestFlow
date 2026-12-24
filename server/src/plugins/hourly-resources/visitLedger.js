@@ -9,7 +9,7 @@
  */
 const sdk = require('../sdk');
 
-const { formatEuros, shortDate, chequeSentence } = sdk.coreModule('reservationLedger');
+const { formatEuros, shortDate, chequeSentence, chequeTakeBack } = sdk.coreModule('reservationLedger');
 const { METHODS, lineLabel } = sdk.coreModule('paymentTenders');
 
 const SPLIT_METHODS = METHODS.map((m) => ({ value: m.value, label: m.label }));
@@ -27,7 +27,7 @@ const originOf = (payment) => {
 // A payment of the counter is corrected through the split form (« Modifier »); a link or a prepaid instrument is the plugin's, never edited here.
 const editableOf = (payment) => !payment.source && !payment.tenders.some((tender) => tender.method === 'prepaid');
 
-function paymentRow(payment, { year, canAct, reconciliationOf, remainingCents }) {
+function paymentRow(payment, { year, canAct, reconciliationOf, remainingCents, cancelledSaleId = null }) {
   const day = shortDate(payment.paidAt, year);
   const covered = reconciliationOf && reconciliationOf(payment) && reconciliationOf(payment).tone === 'done';
   const edit = canAct && editableOf(payment) && !covered ? {
@@ -41,6 +41,9 @@ function paymentRow(payment, { year, canAct, reconciliationOf, remainingCents })
   const reconciliation = reconciliationOf ? reconciliationOf(payment) : null;
   // cheque-planned-bank-date rules 8-9 — a payment made by one cheque says when it reaches the account.
   const cheque = (t) => chequeSentence(t, payment.paidAt, (d) => shortDate(d, year));
+  // cheque-planned-bank-date rule 31 — a cheque not cashed yet can be handed back once the sale is cancelled.
+  const takeBack = cancelledSaleId && !covered && payment.tenders.some((t) => isDatedCheque(t) && !t.bankedOn)
+    ? { ...chequeTakeBack(payment.tenders), saleId: cancelledSaleId } : null;
   const alone = payment.tenders.length === 1 && isDatedCheque(payment.tenders[0]) ? payment.tenders[0] : null;
   return {
     key: `payment-${payment.id}`,
@@ -67,6 +70,7 @@ function paymentRow(payment, { year, canAct, reconciliationOf, remainingCents })
         })),
         shortfall: payment.shortfallKind === 'waived' ? { kind: 'waived', label: `Geste commercial ${formatEuros(payment.shortfallCents / 100)}` } : null,
         edit,
+        ...(takeBack ? { takeBack } : {}),
       }],
       remainders: [],
       overpaid: [],
@@ -141,7 +145,9 @@ function buildVisitLedger({
         booking, canAct, cancelled, dueUpToCents: owedSoFar, paymentLink, first: bucket === firstDue,
       });
     }),
-    payments: payments.map((payment) => paymentRow(payment, { year, canAct, reconciliationOf, remainingCents })),
+    payments: payments.map((payment) => paymentRow(payment, {
+      year, canAct, reconciliationOf, remainingCents, cancelledSaleId: cancelled ? document.document.id : null,
+    })),
     remaining: remainingCents === 0 ? { label: 'Tout est perçu', amount: 0, tone: 'done', settled: true } : { label: 'Reste à percevoir', amount: remainingCents / 100, tone: 'due', settled: false },
   };
 }

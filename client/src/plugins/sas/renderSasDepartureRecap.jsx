@@ -8,6 +8,7 @@ import {
   LoadingState, formatCurrency, StaySalesSection, StatusBadge, displayDate, SasSettlementButtons, TenderLines, TENDER_TEXTS,
 } from '../sdk';
 import OfferableLine from './OfferableLine';
+import ChequeKept from './ChequeKept';
 import { Stack, Typography, Box, Divider, LinearProgress, Button } from '@mui/material';
 import CheckIcon from '@mui/icons-material/Check';
 import { RecapPreviewError } from './sasDialogParts';
@@ -115,7 +116,20 @@ export default function renderSasDepartureRecap({
           Complément d'arrivée ajusté sur la fiche (calcul : {formatCurrency(recap.adjusted.arrival.engineAmount)})
         </Typography>
       )}
-      {!failed && recap.settleable && (
+      {/* cheque-planned-bank-date rule 10 — what a cheque paid is read-only; only what was added since is asked. */}
+      {!failed && recap.cheque && (
+        <>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>Règlement</Typography>
+          <ChequeKept cheque={recap.cheque} />
+          {recap.cheque.remaining > 0 && (
+            <>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>Reste à percevoir : {shown(recap.cheque.remaining)}</Typography>
+              <SasSettlementButtons value={departurePayMode} onChange={setDeparturePayMode} cheque={departureCheque} showDefer={false} />
+            </>
+          )}
+        </>
+      )}
+      {!failed && !recap.cheque && recap.settleable && (
         <>
           {/* rule 9bis — encaissé à la porte : le dire, sinon l'opérateur le réclame une seconde
               fois au client, et un clic malheureux efface le paiement qui existe déjà. */}

@@ -1,14 +1,19 @@
 /**
- * « Chèque » at the SAS and on the home's pending complement (specs/payments/cheque-planned-bank-date.md rules 1, 6-7, §4.3): `{ plannedBankDate }`
- * in place of the card / cash mode of a block, the amount the server's, stored as a settlement of one line.
+ * « Chèque » at the SAS and on the home's pending complement (specs/payments/cheque-planned-bank-date.md rules 1, 6-7, 10, §4.3):
+ * `{ plannedBankDate }` in place of the card / cash mode of a block, the amount the server's, stored as a settlement of one line.
  *
- *   chequeOf(value)                          → `{ plannedBankDate }` | null (the block was not paid by cheque)
- *   servedCheques(id)                        → `{ stay, arrival, departure }`, each `{ plannedBankDate }` of the cheque this SAS recorded, or null
- *   chequeRefusal(cheques, served)           → the 400 body of the first bad planned date (naming its `block`), or null; checked before anything
- *                                              is written. A block sent back with its stored date is not judged again.
- *   replacedCheques(id, choices)             → `{ refusal }` or `{ ids, today }`: what this commit replaces, checked before it writes anything
- *   dropCheques(id, replaced)                → removes it, once the commit is written
- *   recordSasCheque(id, before, cheque, blocks) → null, or the warning when the settlement could not be recorded on what the block paid
+ * Rule 10 — a cheque already recorded, by a SAS or from the fiche, is never changed, removed or redated by a SAS commit: what it paid is
+ * served as paid, and the fiche corrects it. Money added since is settled on its own.
+ *
+ *   chequeOf(value)                     → `{ plannedBankDate }` | null (the block was not paid by cheque)
+ *   servedCheques(id)                   → `{ stay, arrival, departure }`, each `{ plannedBankDate, amount }` of the cheque(s) on record, or null
+ *   keptBuckets(id)                     → the buckets a recorded cheque paid, which no commit writes
+ *   chequeRefusal(cheques)              → the 400 body of the first bad planned date (naming its `block`), or null
+ *   recordingRefusal(id, blocks)        → why a cheque cannot be recorded on those blocks (matched or exported money), or null
+ *   recordSasCheque(id, before, cheque, blocks) → null, or the warning when no cheque could be recorded
+ *   saidBuckets(id)                     → the buckets a settlement, of any method, already says
+ *   remainderToSettle(id, block, planned) → cents still to settle on a block a cheque paid part of
+ *   collectRemainders(id, block, line)  → settles what was added to the targets of a block's cheque with `line`'s method
  *   recordOnParts(id, before, after, prepared, parts) → the settlement of the buckets a commit paid, on the arrival group or the bucket(s)
  */
 
@@ -30,6 +35,9 @@ const BLOCKS = {
   complementsCheque: { served: 'departure', buckets: ['complement', 'endOfStayComplement'] },
 };
 
+const KEPT = Object.freeze({ code: 'CHEQUE_KEPT', message: 'Le chèque déjà enregistré n’a pas été modifié : à corriger depuis la fiche.' });
+const NOT_RECORDED = Object.freeze({ code: 'SPLIT_NOT_RECORDED', message: 'Chèque non enregistré : ce paiement est à corriger depuis la fiche.' });
+
 const isPaid = (row, bucket) => Number(row[`${bucket}Paid`] || 0) === 1 || Number(row[`${bucket}PaidCash`] || 0) === 1;
 
 // Whether the block's own SAS collected the bucket: what was paid elsewhere (fiche, link, bank) is not its to change.
@@ -43,80 +51,65 @@ function collectedBy(row, block, bucket) {
     : Number(row.endOfStayComplementPaidAtDeparture ?? 1) === 1;
 }
 
-const isOneCheque = (settlement) => settlement.tenders.length === 1 && settlement.tenders[0].method === 'cheque';
+const hasCheque = (settlement) => settlement.tenders.some((t) => t.method === 'cheque');
+const paysKind = (settlement, kinds) => (settlement.parts || []).some((p) => kinds.includes(p.kind));
 
-function chequesOfBlock(row, settlements, block) {
-  return settlements.filter((s) => isOneCheque(s)
-    && (s.parts || []).some((p) => BLOCKS[block].buckets.includes(p.kind) && collectedBy(row, block, p.kind)));
+// The kinds a block shows as paid. The arrival complement is the check-out's only when it was not paid at the door.
+function kindsOf(row, block) {
+  if (block === 'stayPaymentCheque') return [...BLOCKS[block].buckets, 'installment'];
+  if (block === 'complementsCheque' && Number(row.complementPaidAtArrival || 0) === 1) return ['endOfStayComplement'];
+  return BLOCKS[block].buckets;
+}
+
+// The recorded cheques a block shows: whoever recorded them.
+const chequesOfBlock = (row, settlements, block) => settlements.filter((s) => hasCheque(s) && paysKind(s, kindsOf(row, block)));
+
+// What a cheque paid of one block: one cheque over the stay and the complement is read as its part of each.
+function paidByCheque(settlement, kinds) {
+  const cheque = settlement.tenders.reduce((sum, t) => sum + (t.method === 'cheque' ? t.amountCents : 0), 0);
+  const ofBlock = (settlement.parts || []).reduce((sum, p) => sum + (kinds.includes(p.kind) ? p.amountCents : 0), 0);
+  return Math.min(cheque, ofBlock);
 }
 
 function servedCheques(reservationId) {
   const row = reservationsModel.getRow(reservationId) || {};
   const settlements = settlementService.listFor(reservationId);
   return Object.fromEntries(Object.entries(BLOCKS).map(([block, { served }]) => {
-    const [settlement] = chequesOfBlock(row, settlements, block);
-    return [served, settlement ? { plannedBankDate: settlement.tenders[0].plannedBankDate || null } : null];
+    const paid = chequesOfBlock(row, settlements, block);
+    if (!paid.length) return [served, null];
+    const first = paid[0].tenders.find((t) => t.method === 'cheque');
+    return [served, { plannedBankDate: first.plannedBankDate || null, amount: paid.reduce((sum, s) => sum + paidByCheque(s, kindsOf(row, block)), 0) / 100 }];
   }));
 }
 
-function chequeRefusal(cheques, served) {
+// Installments are how a stay with a plan is paid: once one is said, its acompte and solde are too.
+function bucketsOf(settlements) {
+  const kinds = new Set(settlements.flatMap((s) => (s.parts || []).map((p) => p.kind)));
+  if (kinds.has('installment')) ['deposit', 'balance'].forEach((b) => kinds.add(b));
+  return [...kinds];
+}
+const keptBuckets = (reservationId) => bucketsOf(settlementService.listFor(reservationId).filter(hasCheque));
+const saidBuckets = (reservationId) => bucketsOf(settlementService.listFor(reservationId));
+
+function chequeRefusal(cheques) {
   for (const [block, cheque] of Object.entries(cheques)) {
     if (!cheque) continue;
-    const stored = served && served[BLOCKS[block].served];
-    if (stored && (cheque.plannedBankDate || null) === stored.plannedBankDate) continue;
     const error = plannedBankDateError('cheque', cheque.plannedBankDate, todayIso());
     if (error) return { error: 'INVALID_TENDERS', message: error, field: 'plannedBankDate', block };
   }
   return null;
 }
 
-// A cheque already recorded as this commit says it: one line, the same planned date.
-const isSameCheque = (settlement, cheque) => isOneCheque(settlement) && (settlement.tenders[0].plannedBankDate || null) === (cheque.plannedBankDate || null);
-
-// The buckets a block's cheque is about: those its SAS collected, and those nobody paid yet.
-const bucketsOf = (row, block) => BLOCKS[block].buckets.filter((b) => !isPaid(row, b) || collectedBy(row, block, b));
-
-/**
- * Rules 10 and 23 — `choices` says, per block, how this commit settles it: `{ plannedBankDate }` (cheque), 'other' (card, cash, later) or
- * undefined (not answered). Asked before anything is written → `{ refusal }`, or what `dropCheques` then removes: the cheques of a block
- * now settled another way, and — the block now paid by cheque — whatever its SAS had recorded otherwise. Never a matched one, never part
- * of a shared payment, never one the downloaded files could not follow.
- */
-function replacedCheques(reservationId, choices) {
+// Rule 23 — asked before anything is written, on the buckets the block's cheque is about: nobody paid them, or this SAS did.
+function recordingRefusal(reservationId, blocks) {
   const row = reservationsModel.getRow(reservationId) || {};
-  const settlements = settlementService.listFor(reservationId);
-  const answered = Object.keys(choices).filter((block) => choices[block] !== undefined);
-  const byCheque = answered.filter((block) => choices[block] !== 'other');
-  const off = answered.filter((block) => choices[block] === 'other').flatMap((block) => chequesOfBlock(row, settlements, block));
-  const over = byCheque.flatMap((block) => settlements.filter((s) => !isSameCheque(s, choices[block])
-    && (s.parts || []).some((p) => BLOCKS[block].buckets.includes(p.kind) && collectedBy(row, block, p.kind))));
-  const dropped = [...new Set([...off, ...over])];
-  const ids = dropped.map((s) => s.id);
-  // A cheque given up goes only whole with the blocks leaving it; one replaced by a cheque, with the blocks this commit answers.
-  const reaches = (s, blocks) => s.parts.some((p) => isPaid(row, p.kind) && !blocks.some((block) => BLOCKS[block].buckets.includes(p.kind)));
-  const leaving = answered.filter((block) => choices[block] === 'other');
-  const refusal = settlementService.removalRefusal(reservationId, ids,
-    dropped.some((s) => reaches(s, off.includes(s) ? leaving : answered)));
-  if (refusal) return { refusal };
-  // An exported cheque keeps its method (another planned date is not another method).
-  const gone = off.map((s) => settlementService.exportedChequeRefusal(s.id)).find(Boolean);
-  if (gone) return { refusal: gone };
-  const covered = new Set(settlements.filter((s) => isOneCheque(s) && !ids.includes(s.id)).flatMap((s) => (s.parts || []).map((p) => p.kind)));
-  const cheque = [...new Set(byCheque.flatMap((block) => bucketsOf(row, block)))].filter((b) => !covered.has(b));
-  if (cheque.length) {
-    const group = parseGroup(row.arrivalPaymentGroup);
-    const kind = group && cheque.some((b) => group.buckets.includes(b)) ? 'arrivalGroup' : 'bucket';
-    const refused = settlementService.datedChequeRefusal(reservationId, { kind, buckets: cheque }, ids);
-    if (refused) return { refusal: refused };
-  }
-  // Rule 23 — a pending cheque now paid another way is money of today, the day nobody typed.
-  const today = [...new Set(off.flatMap((s) => s.parts.map((p) => p.kind)))];
-  return { ids, today };
-}
-
-function dropCheques(reservationId, { ids, today = [] }) {
-  settlementService.remove(reservationId, ids);
-  if (today.length) reservationsModel.redatePayments(reservationId, today, todayIso());
+  const covered = new Set(settlementService.listFor(reservationId).flatMap((s) => (s.parts || []).map((p) => p.kind)));
+  const buckets = [...new Set(blocks.flatMap((block) => BLOCKS[block].buckets.filter((b) => !isPaid(row, b) || collectedBy(row, block, b))))]
+    .filter((b) => !covered.has(b));
+  if (!buckets.length) return null;
+  const group = parseGroup(row.arrivalPaymentGroup);
+  const kind = group && buckets.some((b) => group.buckets.includes(b)) ? 'arrivalGroup' : 'bucket';
+  return settlementService.datedChequeRefusal(reservationId, { kind, buckets });
 }
 
 function recordOnParts(reservationId, before, after, prepared, parts) {
@@ -133,24 +126,64 @@ function recordOnParts(reservationId, before, after, prepared, parts) {
 }
 
 /**
- * Records the cheque of `blocks`, the ones this cheque pays — never a bucket another block's SAS collected: what this commit paid, and what
- * the same SAS had already collected with no settlement saying how (« CB » or cash, now « Chèque »). Re-running a commit whose cheque is
- * already there records nothing.
+ * Records the cheque of `blocks`, the ones this cheque pays — never a bucket another block's SAS collected: what this commit paid, what
+ * the same SAS had already collected with no settlement saying how (« CB » or cash, now « Chèque »), and the installments it just marked
+ * collected by cheque.
  */
 function recordSasCheque(reservationId, before, cheque, blocks) {
   const after = reservationsModel.getRow(reservationId) || {};
-  const covered = new Set(settlementService.listFor(reservationId).flatMap((s) => (s.parts || []).map((p) => p.kind)));
+  const installments = blocks.includes('stayPaymentCheque')
+    ? settlementService.recordInstallmentCheques(reservationId, cheque.plannedBankDate, todayIso())
+    : { recorded: 0, failed: 0 };
+  if (installments.failed) return NOT_RECORDED;
+  const covered = new Set(saidBuckets(reservationId));
   const names = [...new Set(blocks.flatMap((block) => BLOCKS[block].buckets))];
   const unsaid = names.filter((b) => !covered.has(b) && blocks.some((block) => collectedBy(before, block, b)));
   const open = Object.fromEntries(unsaid.flatMap((b) => [[`${b}Paid`, 0], [`${b}PaidCash`, 0]]));
-  const parts = settlementService.flippedParts({ ...before, ...open }, after).filter((p) => names.includes(p.kind));
+  const parts = settlementService.flippedParts({ ...before, ...open }, after).filter((p) => names.includes(p.kind) && !covered.has(p.kind));
   const dueCents = parts.reduce((sum, p) => sum + p.amountCents, 0);
-  if (!(dueCents > 0)) return null;
+  if (!(dueCents > 0)) {
+    const owed = names.some((b) => Number(after[`${b}Amount`] || 0) > 0);
+    return owed && !installments.recorded ? NOT_RECORDED : null;
+  }
   const prepared = settlementService.prepare({
     tenders: [{ method: 'cheque', amountCents: dueCents, plannedBankDate: cheque.plannedBankDate }], dueCents, date: todayIso(),
   });
   const recorded = prepared.ok ? recordOnParts(reservationId, before, after, prepared, parts) : prepared;
-  return recorded.ok ? null : { code: 'SPLIT_NOT_RECORDED', message: 'Paiement enregistré sans la date du chèque : la saisir depuis la fiche.' };
+  return recorded.ok ? null : NOT_RECORDED;
 }
 
-module.exports = { chequeOf, chequeRefusal, servedCheques, replacedCheques, dropCheques, recordSasCheque, recordOnParts };
+// The targets of a block's recorded cheques, once each.
+function targetsOf(reservationId, block) {
+  const row = reservationsModel.getRow(reservationId) || {};
+  const targets = chequesOfBlock(row, settlementService.listFor(reservationId), block)
+    .map((s) => ({ targetKind: s.targetKind, targetKey: s.targetKey }));
+  return [...new Map(targets.map((t) => [`${t.targetKind}:${t.targetKey}`, t])).values()];
+}
+
+/** `planned`: the amounts the commit about to run would leave (`{ complementAmount, endOfStayComplementAmount }`). */
+function remainderToSettle(reservationId, block, planned) {
+  const row = reservationsModel.getRow(reservationId) || {};
+  const said = new Set(saidBuckets(reservationId));
+  const unpaid = BLOCKS[block].buckets.filter((b) => !said.has(b) && !isPaid(row, b))
+    .reduce((sum, b) => sum + Math.round(Number(planned[`${b}Amount`] || 0) * 100), 0);
+  const added = targetsOf(reservationId, block)
+    .reduce((sum, t) => sum + settlementService.remainderDue(reservationId, t.targetKind, t.targetKey, planned), 0);
+  return unpaid + added;
+}
+
+/** → null, or the warning. `line`: `{ method }` of what settles the added money, `{ method: 'cheque', plannedBankDate }` for a cheque. */
+function collectRemainders(reservationId, block, line) {
+  let warning = null;
+  for (const target of targetsOf(reservationId, block)) {
+    const dueCents = settlementService.remainderDue(reservationId, target.targetKind, target.targetKey);
+    if (!(dueCents > 0)) continue;
+    const collected = settlementService.collectRemainder({ reservationId, ...target, date: todayIso(), tenders: [{ ...line, amountCents: dueCents }] });
+    if (!collected.ok) warning = { code: 'REMAINDER_NOT_RECORDED', message: 'Le montant ajouté reste à percevoir : à encaisser depuis la fiche.' };
+  }
+  return warning;
+}
+
+module.exports = {
+  KEPT, chequeOf, chequeRefusal, servedCheques, keptBuckets, saidBuckets, recordingRefusal, recordSasCheque, remainderToSettle, collectRemainders, recordOnParts,
+};

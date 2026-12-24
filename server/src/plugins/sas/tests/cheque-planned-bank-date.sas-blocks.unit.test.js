@@ -76,7 +76,7 @@ test('reception reads no cheque of the stay payment', () => {
   assert.ok(opened(id, 'arrival').cheques.stay);
 });
 
-test('several methods turned into a cheque on a check-in opened again — the cheque replaces them', () => {
+test('several methods are not turned into a cheque by a check-in opened again — the fiche corrects them', () => {
   const id = arrivingToday();
   const total = arrivalTotalCents(id);
   const first = arrive(id, {
@@ -84,9 +84,9 @@ test('several methods turned into a cheque on a check-in opened again — the ch
     arrivalPaymentTenders: [{ method: 'cash', amountCents: 10000 }, { method: 'card', amountCents: total - 10000 }],
   });
   assert.equal(first.statusCode, 200, JSON.stringify(first.body));
+  const before = state(id);
   const res = arrive(id, { stayPaymentCheque: cheque, arrivalPaymentCheque: cheque, arrivalPaymentSplit: false });
   assert.equal(res.statusCode, 200, JSON.stringify(res.body));
-  assert.equal(res.body.warning, null);
-  assert.equal(settlements.listFor(id).every((s) => s.tenders.length === 1 && s.tenders[0].method === 'cheque'), true, JSON.stringify(stored(id)));
-  assert.equal(chequeCents(id).reduce((sum, [, cents]) => sum + cents, 0), total);
+  assert.equal(res.body.warning.code, 'SPLIT_NOT_RECORDED');
+  assert.deepEqual(state(id), before);
 });

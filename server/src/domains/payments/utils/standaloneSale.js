@@ -781,13 +781,13 @@ function salePaymentExportRefusal(saleId, payment, tenders, day) {
   const books = (lines) => sum(lines, (l) => !isDated(l) && !l.internal);
   const db = database();
   if (sum(next, isDated) > sum(was, isDated) && books(next) < books(was)) {
-    const month = downloads.monthHolding(db, payment.paidAt);
+    const month = downloads.writtenMonth(db, [`sale:${saleId}`], payment.paidAt);
     if (month) return exportedWords.becomesCheque(month);
   }
   if (sum(next, isDated) < sum(was, isDated) && sum(next, (l) => !isDated(l)) > sum(was, (l) => !isDated(l))) {
     const held = downloads.heldCheques(db).get(`sale:standalone:${saleId}:cheque-${payment.id}`);
     if (held) return exportedWords.leavesCheque(held.slice(0, 7));
-    const month = books(next) > books(was) && downloads.monthHolding(db, day);
+    const month = books(next) > books(was) && downloads.closedMonth(db, day);
     if (month) return exportedWords.datedInExport(month);
   }
   return null;
@@ -822,6 +822,33 @@ function amendPayment(saleId, paymentId, {
     if (taken.status) return taken;
     const before = datedChequeOf(payment);
     sales.addHistory(saleId, `Paiement du ${payment.paidAt} modifié${before ? ` (chèque prévu le ${frDate(before.plannedBankDate)})` : ''}`, actor);
+    return null;
+  });
+}
+
+/**
+ * specs/payments/cheque-planned-bank-date.md rule 31 — a cheque not cashed yet, handed back on a cancelled sale. Matched or downloaded
+ * money is not taken back, nor money already given back to the client.
+ */
+function takeBackCheque(saleId, paymentId, { actor = null } = {}) {
+  return change(saleId, undefined, (sale) => {
+    const payment = payments.paymentsOf(saleId).find((row) => row.id === Number(paymentId));
+    const cheque = payment && datedChequeOf(payment);
+    if (!cheque) return refuse(404, 'PAYMENT_NOT_FOUND', 'Chèque introuvable.');
+    if (sale.status !== 'cancelled') return refuse(409, 'SALE_NOT_CANCELLED', 'Vente en cours : modifier le paiement.');
+    if (require('./salePaymentReconciliation').isCovered(payment.id)) return refuse(409, 'PAYMENT_RECONCILED', 'Déjà rapproché avec la banque : défaites le rapprochement d’abord.');
+    if (downloads.heldCheques(database()).has(`sale:standalone:${saleId}:cheque-${payment.id}`)) {
+      return refuse(409, 'CHEQUE_EXPORTED', 'Ce chèque figure dans un fichier comptable téléchargé : utiliser « Marquer remboursé ».');
+    }
+    const lines = payment.tenders.filter((l) => l.method === 'cheque' && l.plannedBankDate);
+    const chequeCents = lines.reduce((sum, l) => sum + Number(l.amountCents), 0);
+    const held = payments.paymentsOf(saleId).reduce((sum, row) => sum + Number(row.receivedCents), 0);
+    const refunded = refundsOf(saleId).reduce((sum, row) => sum + row.amountCents, 0);
+    if (refunded > held - chequeCents) {
+      return refuse(409, 'REFUND_BLOCKS_UNTICK', 'Un remboursement de ce chèque est enregistré et ne se supprime pas : le chèque doit être encaissé.');
+    }
+    payments.removeCheque(saleId, payment.id);
+    sales.addHistory(saleId, `Chèque rendu (prévu le ${frDate(cheque.plannedBankDate)})`, actor);
     return null;
   });
 }
@@ -904,5 +931,5 @@ const refundsOf = (saleId) => payments.allocationsOf(saleId).filter((row) => row
   .map((row) => ({ at: row.at, amountCents: Math.abs(Number(row.amountCents)), books: Number(row.books) === 1, prepaid: String(row.paymentRef || '').endsWith(':prepaid') }));
 
 module.exports = {
-  quote, sell, offerLine, removeLine, setLineTotal, pay, amendPayment, cancel, receive, documentOf, paymentsOf, refundsOf, takePayment, takePrepaid, paidByOf, recordHistory, historyOf, writeObligationRefund, writeKept, MAX_QUANTITY,
+  quote, sell, offerLine, removeLine, setLineTotal, pay, amendPayment, takeBackCheque, cancel, receive, documentOf, paymentsOf, refundsOf, takePayment, takePrepaid, paidByOf, recordHistory, historyOf, writeObligationRefund, writeKept, MAX_QUANTITY,
 };

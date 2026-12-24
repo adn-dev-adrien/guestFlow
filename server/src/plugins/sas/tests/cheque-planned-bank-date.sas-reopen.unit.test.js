@@ -49,6 +49,7 @@ function arrivedByCheque({ separately = false } = {}) {
 // What the reopened dialog sends when the operator changes nothing: the served cheques.
 const unchanged = (id, mode = 'arrival') => {
   const { cheques } = opened(id, mode);
+  const block = (cheque) => ({ plannedBankDate: cheque.plannedBankDate });
   return {
     ...(cheques.stay ? { stayPaymentCheque: { plannedBankDate: cheques.stay.plannedBankDate } } : {}),
     ...(cheques.arrival ? { arrivalPaymentCheque: { plannedBankDate: cheques.arrival.plannedBankDate } } : {}),
@@ -71,10 +72,13 @@ const credit = (id) => {
 };
 
 test('the reopened check-in serves the cheque of each block', () => {
+  const served = (id) => opened(id, 'arrival').cheques;
   const single = arrivedByCheque();
-  assert.deepEqual(opened(single, 'arrival').cheques, { stay: { plannedBankDate: planned }, arrival: { plannedBankDate: planned }, departure: null });
+  // One cheque over both: each block shows its part of it.
+  const parts = { stay: { plannedBankDate: planned, amount: 604.8 }, arrival: { plannedBankDate: planned, amount: 30 }, departure: null };
+  assert.deepEqual(served(single), parts);
   const separate = arrivedByCheque({ separately: true });
-  assert.deepEqual(opened(separate, 'arrival').cheques, { stay: { plannedBankDate: planned }, arrival: { plannedBankDate: planned }, departure: null });
+  assert.deepEqual(served(separate), parts);
   const byCard = arrivingToday();
   arrive(byCard, { arrivalPaymentMode: 'card', complementSettled: true });
   assert.deepEqual(opened(byCard, 'arrival').cheques, { stay: null, arrival: null, departure: null });
@@ -101,43 +105,25 @@ test('committing again unchanged after the bank credited the cheque changes noth
   assert.deepEqual([stored(id), row(id)], before);
 });
 
-test('a credited cheque cannot become a card, cash or a later payment', () => {
-  for (const change of [both('card'), both('cash'), both('defer')]) {
-    const id = arrivedByCheque();
-    credit(id);
-    const before = [stored(id), row(id)];
-    const res = arrive(id, change);
-    assert.equal(res.statusCode, 409, `${change.arrivalPaymentMode}: ${JSON.stringify(res.body)}`);
-    assert.deepEqual([stored(id), row(id)], before);
-  }
-});
-
-test('cheque changed to CB, cash or later on reopen: no settlement is left behind', () => {
-  const card = arrivedByCheque();
-  assert.equal(arrive(card, both('card')).statusCode, 200);
-  assert.deepEqual(stored(card), []);
-  assert.deepEqual([row(card).balancePaid, row(card).complementPaid, row(card).complementPaidCash], [1, 1, 0]);
-  const cash = arrivedByCheque();
-  const inCash = arrive(cash, both('cash'));
-  assert.equal(inCash.statusCode, 200, JSON.stringify(inCash.body));
-  assert.deepEqual(stored(cash), []);
-  assert.deepEqual([row(cash).balancePaidCash, row(cash).complementPaidCash], [1, 1]);
-  const later = arrivedByCheque();
-  assert.equal(arrive(later, both('defer')).statusCode, 200);
-  assert.deepEqual(stored(later), []);
-  assert.deepEqual([row(later).balancePaid, row(later).complementPaid], [0, 0]);
-});
-
-test('one block changed to CB: its cheque goes, the other block\'s stays; a shared cheque is changed whole', () => {
-  const separate = arrivedByCheque({ separately: true });
-  const res = arrive(separate, { arrivalPaymentSplit: true, stayPaymentCheque: { plannedBankDate: planned }, complementSettled: true });
+// Rule 10 — a recorded cheque is never changed by a commit, whatever the body asks; the answer says so.
+function refusesToChange(id, body) {
+  const before = [stored(id), row(id)];
+  const res = arrive(id, body);
   assert.equal(res.statusCode, 200, JSON.stringify(res.body));
-  assert.deepEqual(stored(separate).map((s) => [s[2], s[4][0][0]]), [['balance', 'cheque']]);
-  const shared = arrivedByCheque();
-  const before = [stored(shared), row(shared)];
-  const refused = arrive(shared, { arrivalPaymentSplit: true, stayPaymentCheque: { plannedBankDate: planned }, complementSettled: true });
-  assert.equal(refused.statusCode, 409, JSON.stringify(refused.body));
-  assert.deepEqual([stored(shared), row(shared)], before);
+  assert.equal(res.body.warning && res.body.warning.code, 'CHEQUE_KEPT', JSON.stringify(body));
+  assert.deepEqual([stored(id), row(id)], before, JSON.stringify(body));
+}
+
+test('a recorded cheque, credited or not, is left as it is when the body asks CB, cash, later or another date', () => {
+  for (const separately of [false, true]) {
+    for (const isCredited of [false, true]) {
+      const id = arrivedByCheque({ separately });
+      if (isCredited) credit(id);
+      for (const mode of ['card', 'cash', 'defer']) refusesToChange(id, both(mode));
+      const later = { plannedBankDate: addDaysToIsoDate(planned, 5) };
+      refusesToChange(id, { arrivalPaymentSplit: true, stayPaymentCheque: later, arrivalPaymentCheque: later });
+    }
+  }
 });
 
 test('a block first said « CB » and then « Chèque » records the cheque', () => {
@@ -150,20 +136,24 @@ test('a block first said « CB » and then « Chèque » records the cheque', ()
   assert.deepEqual(stored(id).map((s) => [s[2], s[4][0][0]]).sort(), [['balance', 'cheque'], ['complement', 'cheque']]);
 });
 
-test('the check-out paid by cheque: served on reopen, unchanged by a new commit, removed when changed to CB', () => {
+test('the check-out paid by cheque: served on reopen and left as it is, whatever a new commit asks', () => {
   const id = arrivingToday();
   assert.equal(arrive(id, { arrivalPaymentMode: 'defer' }).statusCode, 200);
   assert.equal(depart(id, { complementsCheque: { plannedBankDate: planned } }).statusCode, 200);
-  assert.deepEqual(opened(id, 'departure').cheques.departure, { plannedBankDate: planned });
+  assert.deepEqual(opened(id, 'departure').cheques.departure, { plannedBankDate: planned, amount: 30 });
   const past = addDaysToIsoDate(TODAY, -3);
   agePlanned(id, past);
   const before = [stored(id), row(id)];
   const again = depart(id, unchanged(id, 'departure'));
   assert.equal(again.statusCode, 200, JSON.stringify(again.body));
+  assert.equal(again.body.warning, null);
   assert.deepEqual([stored(id), row(id)], before);
-  const changed = depart(id, { complementsSettled: true, complementsPaidCash: false });
-  assert.equal(changed.statusCode, 200, JSON.stringify(changed.body));
-  assert.deepEqual(stored(id), []);
+  for (const body of [{ complementsSettled: true, complementsPaidCash: false }, { complementsSettled: true, complementsPaidCash: true }]) {
+    const res = depart(id, body);
+    assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+    assert.equal(res.body.warning.code, 'CHEQUE_KEPT');
+    assert.deepEqual([stored(id), row(id)], before);
+  }
 });
 
 test('a refused planned date names the block it belongs to', () => {

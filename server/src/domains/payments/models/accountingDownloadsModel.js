@@ -2,8 +2,12 @@
  * What the accountant's downloads hold (specs/payments/cheque-planned-bank-date.md rule 23), read from the accounting plugin's export
  * stamp: `cheques` = `{ 'YYYY-MM': { at, list, held } }`, beside the older `exports` = `{ 'YYYY-MM': epoch ms }`.
  *
- *   months(db)                → every downloaded month `{ at (last day downloaded), list (dated cheques held), held }`
- *   monthHolding(db, day)     → the downloaded month a payment of that day falls inside (on or before its download day), or null
+ *   months(db)                → every downloaded month `{ at (last day downloaded), list (dated cheques held), held, unknown }` —
+ *                               `unknown`: downloaded before the files were described, so their content is not known
+ *   writtenMonth(db, keys, day) → the month a file writes money of one of `keys` in: held there, else, in a file of unknown content, `day` on or
+ *                               before its download day. A file of known content is read by its content alone.
+ *   closedMonth(db, day)      → the downloaded month before the current one that `day` falls inside: money dated there would be in no later file
+ *   rememberPaid(db, key, cents, day) → money taken back from a file of unknown content stays known as written there
  *   heldMoney(db, key)        → `{ cents, month }` of what the files hold as anything but a dated cheque under `key`
  *   heldCheques(db)           → Map(current cheque ledger key → the day a file holds it on)
  *   chequesAfter(db, month, at, entries) → the `cheques` value once `entries` were downloaded
@@ -13,6 +17,7 @@
  */
 
 const standalonePayments = require('./standalonePaymentsModel');
+const { buildModel: pluginSettingsModel } = require('../../settings/models/pluginSettingsModel');
 
 const BUCKET_KINDS = new Set(['deposit', 'balance', 'complement', 'endOfStayComplement']);
 const PARIS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' });
@@ -29,19 +34,49 @@ function stampOf(db) {
 function months(db) {
   const stamp = stampOf(db);
   const out = {};
-  for (const [month, file] of Object.entries(stamp.cheques || {})) out[month] = { at: file.at, list: file.list || [], held: file.held || {} };
-  // A month downloaded before the files were described is downloaded all the same.
-  for (const [month, at] of Object.entries(stamp.exports || {})) {
-    if (!out[month] && Number.isFinite(Number(at))) out[month] = { at: PARIS.format(new Date(Number(at))), list: [], held: {} };
+  for (const [month, file] of Object.entries(stamp.cheques || {})) {
+    out[month] = { at: file.at, list: file.list || [], held: file.held || {}, unknown: Boolean(file.unknown) };
   }
-  if (stamp.month && stamp.at && !out[stamp.month]) out[stamp.month] = { at: String(stamp.at).slice(0, 10), list: [], held: {} };
+  // A month downloaded before the files were described is downloaded all the same, on the latest day any stamp knows of.
+  const older = (month, at) => {
+    if (out[month] && !out[month].unknown) return;
+    if (!out[month]) out[month] = { at, list: [], held: {}, unknown: true };
+    else if (at > out[month].at) out[month].at = at;
+  };
+  for (const [month, at] of Object.entries(stamp.exports || {})) {
+    if (Number.isFinite(Number(at))) older(month, PARIS.format(new Date(Number(at))));
+  }
+  if (stamp.month && stamp.at) older(stamp.month, String(stamp.at).slice(0, 10));
   return out;
 }
 
-function monthHolding(db, day) {
+function unknownMonthHolding(files, day) {
+  const text = String(day || '').slice(0, 10);
+  const file = text && files[text.slice(0, 7)];
+  return file && file.unknown && text <= file.at ? text.slice(0, 7) : null;
+}
+
+function writtenMonth(db, keys, day) {
+  const held = keys.map((key) => heldMoney(db, key)).find((h) => h.cents > 0);
+  return held ? held.month : unknownMonthHolding(months(db), day);
+}
+
+function closedMonth(db, day) {
   const text = String(day || '').slice(0, 10);
   const file = text && months(db)[text.slice(0, 7)];
-  return file && text <= file.at ? text.slice(0, 7) : null;
+  // The month in progress is downloaded again once complete.
+  return file && text <= file.at && text.slice(0, 7) < PARIS.format(new Date()).slice(0, 7) ? text.slice(0, 7) : null;
+}
+
+function rememberPaid(db, key, cents, day) {
+  const month = unknownMonthHolding(months(db), day);
+  if (!month) return;
+  const stamp = stampOf(db);
+  const file = months(db)[month];
+  const held = { ...file.held, [key]: Math.max(file.held[key] || 0, cents) };
+  pluginSettingsModel(db).set('accounting-export', 'lastCsvExport', JSON.stringify({
+    ...stamp, cheques: { ...(stamp.cheques || {}), [month]: { at: file.at, list: file.list, held, unknown: true } },
+  }));
 }
 
 function heldMoney(db, key) {
@@ -110,6 +145,8 @@ function heldCheques(db) {
 
 function heldKey(entry) {
   if (entry.cheque) return null;
+  // Money kept from a surplus is no payment the file holds.
+  if (entry.standaloneRole && entry.standaloneRole !== 'refund') return null;
   if (entry.direction === 'standalone') {
     const sale = /^standalone:(\d+):/.exec(String(entry.standaloneKey || ''));
     return sale ? `sale:${sale[1]}` : (entry.standaloneKey || null);
@@ -144,7 +181,9 @@ function chequesAfter(db, month, at, entries) {
       if (!list.has(ledgerKey)) list.set(ledgerKey, { ledgerKey, source: cheque.source, buckets: cheque.buckets, amountCents, day: entry.paidDate, seen });
     } else {
       const key = heldKey(entry);
-      if (key) held[key] = (held[key] || 0) + Math.round(Number(entry.encaissementTtc || 0) * 100);
+      // A sale's refund is taken off what its file holds: money moved from a removed line is written as a payment and a refund.
+      const sign = entry.standaloneRole === 'refund' ? -1 : 1;
+      if (key) held[key] = (held[key] || 0) + sign * Math.round(Number(entry.encaissementTtc || 0) * 100);
     }
   }
   for (const [key, cents] of Object.entries(file.held || {})) held[key] = Math.max(held[key] || 0, cents);
@@ -152,5 +191,5 @@ function chequesAfter(db, month, at, entries) {
 }
 
 module.exports = {
-  months, monthHolding, heldMoney, heldCheques, chequesAfter,
+  months, writtenMonth, closedMonth, rememberPaid, heldMoney, heldCheques, chequesAfter,
 };

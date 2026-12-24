@@ -375,6 +375,7 @@ function wirePorts() {
     settlementToCents: (...args) => require('../domains/payments/utils/paymentSettlementService').toCents(...args),
     collectRemainder: (...args) => require('../domains/payments/controllers/paymentSettlementsController').collectRemainder(...args),
     modifySettlement: (...args) => require('../domains/payments/controllers/paymentSettlementsController').modify(...args),
+    takeBackCheque: (...args) => require('../domains/payments/controllers/paymentSettlementsController').takeBackCheque(...args),
     projectedSettlementAggregates: (...args) => require('../domains/payments/models/paymentSettlementsModel').projectedAggregates(...args),
     listSettlementsIn: (database, targetId) => require('../domains/payments/models/paymentSettlementsModel').buildModel(database).listFor(targetId),
     syncSettlementsIn: (database, reservationId) => settlementsModelOf(database).sync(reservationId),

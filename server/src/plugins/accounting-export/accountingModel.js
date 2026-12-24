@@ -111,9 +111,10 @@ function createAccountingModel(database, { settings = createAccountSettings(data
   // settlement, at each one's date, for its share on the books.
   const settlementsStore = buildSettlementsModel(database);
   const settlementClause = 'OR EXISTS (SELECT 1 FROM read_payment_settlements s WHERE s.reservationId = r.id AND s.paidDate >= ? AND s.paidDate < ?)';
-  // specs/payments/cheque-planned-bank-date.md rule 19 — a dated cheque is booked on its credit, however long after it was received.
+  // specs/payments/cheque-planned-bank-date.md rule 19 — a dated cheque is read for every month: it is booked on its credit, however long after it
+  // was received, and a downloaded one keeps its day even when its received date is corrected to a later month.
   const datedChequeClause = `OR EXISTS (SELECT 1 FROM read_payment_settlements s JOIN read_payment_tenders t ON t.settlementId = s.id
-    WHERE s.reservationId = r.id AND s.paidDate < ? AND t.method = 'cheque' AND t.plannedBankDate IS NOT NULL)`;
+    WHERE s.reservationId = r.id AND t.method = 'cheque' AND t.plannedBankDate IS NOT NULL)`;
   // Tax collected at check-in (→ complement) only when WE charge the guest directly, i.e. a non-direct platform that
   // does NOT collect the tax from the guest (case 3 « owner » of specs/tourist-tax/per-platform-tourist-tax-three-way.md).
   // Mirrors the pricing engine's `isTouristTaxCollectedOnArrival` without recomputing a full quote.
@@ -208,7 +209,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
             )`}
           ORDER BY COALESCE(r.depositPaidDate, r.balancePaidDate, r.complementPaidDate, r.endOfStayComplementPaidDate), r.id
         `).all(...(oneStay ? [Number(reservationId)]
-          : [from, nextMonth, from, nextMonth, from, nextMonth, from, nextMonth, from, nextMonth, ...midStayNotesParams(monthFrom), from, nextMonth, ...(datedCheques ? [nextMonth] : [])]))
+          : [from, nextMonth, from, nextMonth, from, nextMonth, from, nextMonth, from, nextMonth, ...midStayNotesParams(monthFrom), from, nextMonth]))
           // Rule 19 — the fall the next entry books is net of what a refund already gave back and of what a zero-money entry settled: one reading.
           .map((stay) => (refunds.touristTaxReading ? { ...stay, taxReading: refunds.touristTaxReading(stay.id) } : stay))
           // Round 4 tourist-tax-e3 — and counts, of the tax a paid solde captured, only the share of it the books hold (utils/touristTaxBooksHeld).

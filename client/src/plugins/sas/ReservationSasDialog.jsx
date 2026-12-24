@@ -304,10 +304,11 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           else if (res.arrivalSasDoneAt && Number(res.complementDeferredToCheckout || 0) !== 1) stored = 'pending';
           setArrivalPayMode(stored);
         }
-        // cheque-planned-bank-date rule 10 — what was paid by cheque reopens on « Chèque ».
+        // cheque-planned-bank-date rule 10 — a block a cheque paid is shown, not asked: no mode is preset on it, and the answer only
+        // concerns what was added since.
         const cheques = d.cheques || {};
-        if (mode === 'departure' && cheques.departure) setDeparturePayMode('cheque');
-        if (mode === 'arrival' && cheques.arrival) setArrivalPayMode('cheque');
+        if (mode === 'departure' && cheques.departure) setDeparturePayMode(null);
+        if (mode === 'arrival' && cheques.arrival) setArrivalPayMode('defer');
         // A stay collected while the complement is still open was settled on its own: one gesture over both would take it back.
         if (mode === 'arrival' && d.stayPayment?.paid && Number(res.complementPaid) !== 1) setSplitSettlement(true);
         if (!editing) { setOffered(seed); return; }
@@ -317,7 +318,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           // Same reconstruction for the stay, but from what THIS SAS recorded (`stayPayment.paid`),
           // never from a payment made elsewhere — specs/sas/collect-stay-payment-at-check-in.md rule 14.
           const stay = d.stayPayment || {};
-          if (cheques.stay) setStayPayMode('cheque');
+          if (cheques.stay) setStayPayMode('defer');
           else setStayPayMode(stay.paid ? (stay.paidCash ? 'cash' : 'card') : 'defer');
           setHandoverNote(res.departureHandoverNote || '');
           // Reconstruct the bed-linen complement + cleaning charge from the SAS-origin lines (§5).
@@ -356,7 +357,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           if (res.bedLinenAlert) setLinenOk(Object.keys(nextBed).length === 0);
         } else {
           setCautionReturned(res.cautionReturned ? true : false);
-          setDeparturePayMode(Number(res.endOfStayComplementPaid) === 1 ? (Number(res.endOfStayComplementPaidCash) === 1 ? 'cash' : 'card') : null);
+          setDeparturePayMode(!cheques.departure && Number(res.endOfStayComplementPaid) === 1 ? (Number(res.endOfStayComplementPaidCash) === 1 ? 'cash' : 'card') : null);
           setExtinguisherOk(sealToBool(res.extinguisherSealOkAtDeparture));
           // The decisions the stored detail records, read by the server (rule 12) — no amount divided by
           // a price here. A stored ménage line billed before the cleaning was sold is not re-sent: with
@@ -660,15 +661,18 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   const arrivalByCheque = mode === 'arrival' && !arrivalSplitActive && arrivalPayMode === 'cheque';
   const stayByCheque = mode === 'arrival' && stayApplies && !unifiedPayment && stayPayMode === 'cheque';
   const departureByCheque = mode === 'departure' && !departureSplitActive && departurePayMode === 'cheque';
-  // cheque-planned-bank-date rule 10 — a cheque this SAS already recorded is sent back with its date, which the fiche corrects.
+  // cheque-planned-bank-date rule 10 — over a recorded cheque nothing is sent for what it paid: the fiche corrects it. What was added since
+  // is settled like any money.
   const stored = data?.cheques || {};
-  const dateSent = (recorded, typed) => (recorded ? recorded.plannedBankDate : chequeDateOf(typed));
-  const chequeMissing = (arrivalByCheque && !stored.arrival && !chequeDateOf(arrivalChequeDate))
-    || (stayByCheque && !stored.stay && !chequeDateOf(stayChequeDate))
-    || (departureByCheque && !stored.departure && !chequeDateOf(departureChequeDate));
-  const chequeOf = (block, recorded, value, onChange) => ({
-    value: recorded ? (recorded.plannedBankDate || '') : value,
-    stored: Boolean(recorded),
+  const stayKept = Boolean(stored.stay) && !(recap && recap.stayCheque?.remaining > 0);
+  const addedCents = (block) => Math.round(Number((block && block.remaining) || 0) * 100);
+  const arrivalKept = Boolean(stored.arrival) && !(addedCents(recap?.cheque) > 0 && (arrivalByCheque || arrivalPayMode === 'card' || arrivalPayMode === 'cash'));
+  const departureKept = Boolean(stored.departure) && !(addedCents(recap?.cheque) > 0 && (departureByCheque || departurePayMode === 'card' || departurePayMode === 'cash'));
+  const chequeMissing = (arrivalByCheque && !chequeDateOf(arrivalChequeDate))
+    || (stayByCheque && !chequeDateOf(stayChequeDate))
+    || (departureByCheque && !chequeDateOf(departureChequeDate));
+  const chequeOf = (block, value, onChange) => ({
+    value,
     onChange,
     error: chequeRefusal && (!chequeRefusal.block || chequeRefusal.block === block) ? chequeRefusal.message : '',
   });
@@ -732,8 +736,8 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           // specs/payments/single-payment-at-check-in.md §3.1 — one gesture, one mode. Whether one gesture is
           // possible is the server's call on its own plan (specs/sas/sas-arrival-total-server-side.md
           // rule 8): the dialog only says whether the operator chose « Régler séparément ».
-          ...(arrivalByCheque
-            ? { arrivalPaymentCheque: { plannedBankDate: dateSent(stored.arrival, arrivalChequeDate) } }
+          ...(arrivalKept ? {} : arrivalByCheque
+            ? { arrivalPaymentCheque: { plannedBankDate: chequeDateOf(arrivalChequeDate) } }
             : {
               arrivalPaymentMode: arrivalSplitActive ? 'split' : arrivalPayMode,
               complementSettled: arrivalPayMode === 'card' || arrivalPayMode === 'cash',
@@ -749,8 +753,8 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           // Tri-state: `undefined` when the step never ran, so a prepaid stay's acompte / solde are
           // left strictly untouched. « Pas maintenant » sends `false`, which also UNDOES a settlement
           // this SAS made on an earlier run.
-          ...(stayByCheque
-            ? { stayPaymentCheque: { plannedBankDate: dateSent(stored.stay, stayChequeDate) } }
+          ...(stayKept ? {} : stayByCheque
+            ? { stayPaymentCheque: { plannedBankDate: chequeDateOf(stayChequeDate) } }
             : {
               // One cheque for both sides: the stay follows the arrival block, its own tri-state stays silent.
               stayPaid: stayApplies && !(unifiedPayment && arrivalByCheque) ? (stayPayMode === 'card' || stayPayMode === 'cash') : undefined,
@@ -792,8 +796,8 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           ...departureDraft,
           // specs/sas/sas-recap-payment-buttons.md — settlement mode → mark every positive complement paid
           // (end-of-stay + recalled arrival); 'cash' = caisse interne. No « defer » at check-out.
-          ...(departureByCheque
-            ? { complementsCheque: { plannedBankDate: dateSent(stored.departure, departureChequeDate) } }
+          ...(departureKept ? {} : departureByCheque
+            ? { complementsCheque: { plannedBankDate: chequeDateOf(departureChequeDate) } }
             : {
               complementsSettled: departureSplitActive || departurePayMode === 'card' || departurePayMode === 'cash',
               complementsPaidCash: !departureSplitActive && departurePayMode === 'cash',
@@ -862,7 +866,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       recap, preview, backToRefusingStep, isOffered, toggleOffered, data,
       sasLock, offerPaidSale, previewDim, departureSplitActive, departurePayMode, setDeparturePayMode,
       setDepartureTenders, departureTenders, canSplitPayment, setDepartureTenderOpen, departureTenderOpen, cautionReturned,
-      keysReceived, departureCheque: chequeOf('complementsCheque', stored.departure, departureChequeDate, setDepartureChequeDate),
+      keysReceived, departureCheque: chequeOf('complementsCheque', departureChequeDate, setDepartureChequeDate),
     });
   }
 
@@ -887,8 +891,9 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       pluginRecapNotes, arrivalTenderOpen, arrivalPayMode, setArrivalPayMode, setArrivalTenders, arrivalTenders,
       setArrivalTenderOpen, setSplitSettlement, renderDepartureRecap, pluginStepFor, stepDataFor, pluginStepValues,
       setPluginStepValue, refreshSasData,
-      arrivalCheque: chequeOf('arrivalPaymentCheque', stored.arrival, arrivalChequeDate, setArrivalChequeDate),
-      stayCheque: chequeOf('stayPaymentCheque', stored.stay, stayChequeDate, setStayChequeDate),
+      arrivalCheque: chequeOf('arrivalPaymentCheque', arrivalChequeDate, setArrivalChequeDate),
+      stored,
+      stayCheque: chequeOf('stayPaymentCheque', stayChequeDate, setStayChequeDate),
     });
   }
 

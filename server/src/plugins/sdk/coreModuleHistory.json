@@ -755,21 +755,19 @@
         "arrivalPaymentGroup": [
           "groupMeansLabel"
         ],
-        "reservationsModel": [
-          "redatePayments"
-        ],
         "paymentSettlementService": [
+          "collectRemainder",
           "datedChequeRefusal",
-          "exportedChequeRefusal",
           "listFor",
-          "remove",
-          "removalRefusal"
+          "recordInstallmentCheques",
+          "remainderDue"
         ],
         "paymentTenders": [
           "plannedBankDateError"
         ],
         "reservationLedger": [
-          "chequeSentence"
+          "chequeSentence",
+          "chequeTakeBack"
         ],
         "arrivalTimeChange": [
           "noteHours"

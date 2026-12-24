@@ -16,6 +16,7 @@ import LocalDrinkIcon from '@mui/icons-material/LocalDrink';
 import BakeryDiningIcon from '@mui/icons-material/BakeryDining';
 import SasOfferRow from './SasOfferRow';
 import OfferableLine from './OfferableLine';
+import ChequeKept from './ChequeKept';
 import CheckIcon from '@mui/icons-material/Check';
 import { CountStepper, RecapPreviewError } from './sasDialogParts';
 
@@ -32,7 +33,7 @@ export default function renderSasStepContent({
   offerPaidSale, stayPayMode, setStayPayMode, stayLinkBlock, isOffered, toggleOffered,
   pluginRecapNotes, arrivalTenderOpen, arrivalPayMode, setArrivalPayMode, setArrivalTenders, arrivalTenders,
   setArrivalTenderOpen, setSplitSettlement, renderDepartureRecap, pluginStepFor, stepDataFor, pluginStepValues,
-  setPluginStepValue, refreshSasData, arrivalCheque, stayCheque,
+  setPluginStepValue, refreshSasData, arrivalCheque, stayCheque, stored,
 }) {
   if (sasWaiting) return <LoadingState py={5} />;
   if (error && !data) return <ErrorAlert message={error} />;
@@ -362,6 +363,7 @@ export default function renderSasStepContent({
         const existingLines = recap.lines.filter((l) => l.group === 'existing');
         const addedLines = recap.lines.filter((l) => l.group !== 'existing');
         const settleBlocked = failed;
+        const stayPaidByCheque = Boolean(stored.stay) && !(recap.stayCheque?.remaining > 0);
         return (
           <SasRecapFrame
             title={stayStep ? 'Récapitulatif — à percevoir' : 'Récapitulatif — complément à percevoir'}
@@ -381,8 +383,13 @@ export default function renderSasStepContent({
               <>
                 <Typography variant="body1" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', ...previewDim }}>Séjour : {shown(stayDue)}</Typography>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>Règlement du séjour</Typography>
-                <SasSettlementButtons value={stayPayMode} onChange={setStayPayMode} cheque={stayCheque} showDefer deferLabel="Pas maintenant" disabled={settleBlocked}>{stayLinkBlock()}</SasSettlementButtons>
-                {stayPayMode === 'defer' && (
+                {/* cheque-planned-bank-date rule 10 — what a cheque paid is read-only; only what is still owed is asked. */}
+                {stored.stay && <ChequeKept cheque={stored.stay} />}
+                {recap.stayCheque?.remaining > 0 && <Typography variant="body2" sx={{ fontWeight: 600 }}>Reste à percevoir : {shown(recap.stayCheque.remaining)}</Typography>}
+                {!stayPaidByCheque && (
+                  <SasSettlementButtons value={stayPayMode} onChange={setStayPayMode} cheque={stayCheque} showDefer deferLabel="Pas maintenant" disabled={settleBlocked}>{stayLinkBlock()}</SasSettlementButtons>
+                )}
+                {stayPayMode === 'defer' && !stayPaidByCheque && (
                   <Typography variant="body2" color="text.secondary">Le séjour reste dû (rien n'est encaissé).</Typography>
                 )}
                 {stayPayMode === 'cash' && (
@@ -511,6 +518,17 @@ export default function renderSasStepContent({
                 <Button size="small" variant="text" sx={{ alignSelf: 'flex-start' }} onClick={() => setSplitSettlement(true)}>
                   Régler séparément
                 </Button>
+              </>
+            ) : stored.arrival ? (
+              <>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>Règlement du complément</Typography>
+                <ChequeKept cheque={stored.arrival} />
+                {recap.cheque?.remaining > 0 && (
+                  <>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>Reste à percevoir : {shown(recap.cheque.remaining)}</Typography>
+                    <SasSettlementButtons value={arrivalPayMode} onChange={setArrivalPayMode} cheque={arrivalCheque} showDefer={false} disabled={settleBlocked} />
+                  </>
+                )}
               </>
             ) : total > 0 && Number(r.complementPaid || 0) !== 1 && (
               <>

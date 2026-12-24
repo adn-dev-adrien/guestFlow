@@ -884,7 +884,7 @@ function createAccountingOutput({ accountPlan }) {
       const chequeSlots = [];
       for (const settlement of settlements) {
         const shown = inMonth(1, settlement.paidDate);
-        const cheque = datedCheques && settlement.paidDate < nextMonth ? datedChequeOf(settlement) : null;
+        const cheque = datedCheques ? datedChequeOf(settlement) : null;
         const emitted = [];
         const { booksCents, bookedWaivedCents, share } = bookedFigures(settlement, targetOf(settlement));
         if (share > 0) {

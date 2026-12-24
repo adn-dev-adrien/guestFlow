@@ -55,6 +55,29 @@ function remove(saleId, id) {
   return db.prepare('DELETE FROM standalone_sale_payments WHERE id = ? AND saleId = ?').run(Number(id), Number(saleId)).changes;
 }
 
+/** A handed-back cheque leaves its payment: the other lines stay, and the allocations give up its amount, last first. */
+function removeCheque(saleId, id) {
+  const db = database();
+  const row = db.prepare('SELECT tendersJson, receivedCents FROM standalone_sale_payments WHERE id = ? AND saleId = ?').get(Number(id), Number(saleId));
+  const isCheque = (line) => line.method === 'cheque' && Boolean(line.plannedBankDate);
+  const tenders = parse(row.tendersJson);
+  const rest = tenders.filter((line) => !isCheque(line));
+  if (!rest.length) return remove(saleId, id);
+  let cents = tenders.filter(isCheque).reduce((sum, line) => sum + Number(line.amountCents), 0);
+  db.prepare('UPDATE standalone_sale_payments SET tendersJson = ?, receivedCents = ? WHERE id = ?')
+    .run(JSON.stringify(rest), Number(row.receivedCents) - cents, Number(id));
+  const allocations = db.prepare('SELECT id, amountCents FROM payment_allocations WHERE documentRef = ? AND paymentRef = ? ORDER BY id DESC')
+    .all(documentRef(saleId), paymentRef(id));
+  for (const allocation of allocations) {
+    const taken = Math.min(cents, allocation.amountCents);
+    if (!(taken > 0)) continue;
+    cents -= taken;
+    if (taken === allocation.amountCents) db.prepare('DELETE FROM payment_allocations WHERE id = ?').run(allocation.id);
+    else db.prepare('UPDATE payment_allocations SET amountCents = ? WHERE id = ?').run(allocation.amountCents - taken, allocation.id);
+  }
+  return 1;
+}
+
 const refundRef = (obligationId) => `standalone-refund:${Number(obligationId)}`;
 
 function recordRefund({ saleId, obligationId, at, rows }) {
@@ -145,7 +168,7 @@ function documentsPaidBetween(from, to, { datedCheques = false } = {}) {
     ...db.prepare(`SELECT DISTINCT CAST(substr(documentRef, 12) AS INTEGER) AS saleId FROM payment_allocations
       WHERE documentRef LIKE 'standalone:%' AND (kind = 'refund' OR paymentRef LIKE '${TRANSFER}%' OR paymentRef LIKE '${KEPT}%') AND at >= ? AND at <= ?`).all(from, to).map((row) => row.saleId),
     // cheque-planned-bank-date rule 19 — a dated cheque is booked on its credit, however long after it was taken.
-    ...(datedCheques ? datedChequePayments().filter((row) => row.paidAt <= to).map((row) => row.saleId) : []),
+    ...(datedCheques ? datedChequePayments().map((row) => row.saleId) : []),
   ])].sort((a, b) => a - b).filter((saleId) => sales.findSale(saleId));
   return ids.map((saleId) => {
     const sale = sales.findSale(saleId);
@@ -187,5 +210,5 @@ function datedChequePayments() {
 
 module.exports = {
   datedChequePayments,
-  record, remove, recordRefund, recordKept, recordTransfer, paymentsOf, allocationsOf, paymentRef, documentsPaidBetween,
+  record, remove, removeCheque, recordRefund, recordKept, recordTransfer, paymentsOf, allocationsOf, paymentRef, documentsPaidBetween,
 };

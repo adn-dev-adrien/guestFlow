@@ -36,7 +36,7 @@
  *       `payments/utils/paymentProviders.js`
  *   flippedParts, prepareSettlement, recordSettlement, takeBackReconciledRefusal, settlementToCents
  *       `payments/utils/paymentSettlementService.js`
- *   collectRemainder, modifySettlement
+ *   collectRemainder, modifySettlement, takeBackCheque
  *       `payments/controllers/paymentSettlementsController.js`
  *   projectedSettlementAggregates, listSettlementsFor, listSettlementsIn, syncSettlementsIn, listSettlementsForTarget, syncSettlements
  *       `payments/models/paymentSettlementsModel.js`
@@ -125,6 +125,7 @@ module.exports = {
   settlementToCents: (...args) => wired().settlementToCents(...args),
   collectRemainder: (...args) => wired().collectRemainder(...args),
   modifySettlement: (...args) => wired().modifySettlement(...args),
+  takeBackCheque: (...args) => wired().takeBackCheque(...args),
   projectedSettlementAggregates: (...args) => wired().projectedSettlementAggregates(...args),
   listSettlementsIn: (...args) => wired().listSettlementsIn(...args),
   syncSettlementsIn: (...args) => wired().syncSettlementsIn(...args),

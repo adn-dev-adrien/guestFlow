@@ -117,7 +117,7 @@ const parseTyped = (raw) => {
 };
 
 export function FinanceCard({
-  form, fiche, summary, editable, onRefresh, onSubmitMark, onModifySettlement, invoice, legacyPayment = null, onTakeBackPayment,
+  form, fiche, summary, editable, onRefresh, onSubmitMark, onModifySettlement, invoice, legacyPayment = null, onTakeBackPayment, onTakeBackCheque,
 }) {
   const { values, patch, dirty } = form;
   const panels = usePaymentLedgerPanels();
@@ -211,6 +211,7 @@ export function FinanceCard({
             locked={!editable}
             lockedReason="Séance facturée : les montants ne se modifient plus."
             onAction={() => {}}
+            onTakeBackCheque={dirty ? undefined : onTakeBackCheque}
             onSubmitMark={async (row, vals) => {
               const res = await onSubmitMark(row, vals);
               if (res && res.ok) panels.close();

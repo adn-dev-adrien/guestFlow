@@ -53,6 +53,9 @@ function build(ctx) {
       // (a last-minute stay arrives unpaid). Tri-state like the caution: `undefined` = the step never
       // ran → the acompte / solde are left exactly as they are.
       stayPaid, stayPaidCash,
+      // specs/payments/cheque-planned-bank-date.md rules 6, 10 — `stayPaidByCheque` marks the installments collected « chèque »;
+      // `keptBuckets`, paid by a recorded cheque, are not written.
+      stayPaidByCheque = false, keptBuckets = [],
       // specs/sas/sas-upsells-activate-catalogue-option.md §3.1 rule 4 — the two upsells are sent as
       // INTENT (booleans); the server resolves the option + its price. Tri-state, like the caution.
       cleaningAdded, bathLinenAdded,
@@ -298,10 +301,10 @@ function build(ctx) {
           if (stayPaid && Number(row.installmentsUnpaidAmount || 0) > 0) {
             const recordInstallmentPayment = (...args) => paymentsPort.recordInstallmentPayment(...args);
             for (const installment of paymentsPort.listInstallmentsIn(database, reservationId).filter((i) => Number(i.paid) === 0)) {
-              recordInstallmentPayment({ db: database, emit: require('../../settings/ports/pluginHost').emit }, { installmentId: installment.id, paidDate: today, method: stayPaidCash ? 'cash' : 'card' });
+              recordInstallmentPayment({ db: database, emit: require('../../settings/ports/pluginHost').emit }, { installmentId: installment.id, paidDate: today, method: stayPaidByCheque ? 'cheque' : (stayPaidCash ? 'cash' : 'card') });
             }
           }
-          for (const target of targets) {
+          for (const target of targets.filter((t) => !keptBuckets.includes(t.key))) {
             const next = resolveStayPayment({
               bucket: target.bucket, prev: target.prev, stayPaid, stayPaidCash: Boolean(stayPaidCash), today,
             });
@@ -406,7 +409,7 @@ function build(ctx) {
     // amount is the authoritative sum of every line (no client-supplied total is trusted).
     commitDepartureSas(reservationId, {
       cautionReturned, endOfStayComplementDetail = null, extinguisherSealOkAtDeparture, extinguisherCharges,
-      complementsSettled, complementsPaidCash,
+      complementsSettled, complementsPaidCash, keptBuckets = [],
       // specs/sas/sas-offer-complement-lines.md §3.2 rule 6 — the arrival complement is collected at the
       // door when it was never settled, so its lines are offerable here too. Authoritative set, same
       // contract as the arrival `offeredExtras` (every in-complement line is addressable at check-out,
@@ -473,7 +476,7 @@ function build(ctx) {
             // interne reste celle de qui l'a encaissé.
             const was = database.prepare('SELECT endOfStayComplementPaid AS p FROM reservations WHERE id = ?').get(reservationId);
             const paidBefore = Number(was?.p || 0) === 1;
-            if (amount > 0 && (!paidBefore || settledByThisSas(database, reservationId))) {
+            if (amount > 0 && !keptBuckets.includes('endOfStayComplement') && (!paidBefore || settledByThisSas(database, reservationId))) {
               database.prepare("UPDATE reservations SET endOfStayComplementPaid = 1, endOfStayComplementPaidDate = COALESCE(endOfStayComplementPaidDate, ?), endOfStayComplementPaidCash = ?, updatedAt = datetime('now') WHERE id = ?")
                 .run(today, cash, reservationId);
               if (!paidBefore) markEndOfStayPaidAtDeparture(database, reservationId, 1);
@@ -484,7 +487,7 @@ function build(ctx) {
                 .run(today, cash, reservationId);
               stampComplementPaidSplit(database, reservationId);
             }
-          } else if (settledByThisSas(database, reservationId)) {
+          } else if (!keptBuckets.includes('endOfStayComplement') && settledByThisSas(database, reservationId)) {
             // specs/sas/recall-unpaid-arrival-complement-at-checkout.md rule 9bis — « pas maintenant » ne
             // défait QUE ce que ce SAS a encaissé. Le complément de fin de séjour peut avoir été réglé
             // à la porte, dans le paiement unique de l'arrivée : le dé-payer ici effaçait de l'argent

@@ -27,6 +27,8 @@ const EXEMPT = {
     'DELETE /api/reservations/:id/installments',
     'DELETE /api/reservations/:id/platform-penalties/:penaltyId',
     'DELETE /api/reservations/:id/refunds/:refundId',
+    'DELETE /api/reservations/:id/settlements/:settlementId/cheque',
+    'DELETE /api/standalone-sales/:id/payments/:paymentId/cheque',
     'DELETE /api/resource-bookings/:id',
     'DELETE /api/resource-bookings/:id/payment',
     'DELETE /api/resources/:id',

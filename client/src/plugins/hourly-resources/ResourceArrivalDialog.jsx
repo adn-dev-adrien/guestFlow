@@ -64,7 +64,7 @@ const TEXTS = Object.freeze({
   settlement: 'Règlement de la séance',
   captions: {
     card: 'Encaissé par CB.',
-    cheque: 'Encaissé par chèque.',
+    cheque: 'Réglé par chèque.',
     cash: 'Encaissé en caisse interne (hors comptabilité).',
     defer: 'La séance reste due (rien n’est encaissé).',
     end: 'Le complément d’arrivée sera réglé en fin de séance (rien n’est encaissé maintenant).',

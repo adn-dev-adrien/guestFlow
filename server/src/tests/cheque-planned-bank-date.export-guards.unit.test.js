@@ -66,7 +66,7 @@ test('a pending cheque changes method only on a day whose month is not downloade
   assert.equal(change(stay, TODAY, transfer).ok, true);
 });
 
-test('an exported cheque keeps its method', () => {
+test('an exported cheque keeps its method when the SAS is committed again with « CB »', () => {
   forgetDownloads();
   const id = arrivingToday();
   connect(false);
@@ -76,26 +76,10 @@ test('an exported cheque keeps its method', () => {
   const res = arrive(id, {
     arrivalPaymentMode: 'card', complementSettled: true, stayPaid: true, arrivalPaymentSplit: false,
   });
-  assert.equal(res.statusCode, 409, JSON.stringify(res.body));
-  assert.equal(res.body.code, 'CHEQUE_EXPORTED');
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.equal(res.body.warning.code, 'CHEQUE_KEPT');
   assert.deepEqual(state(id), before);
   connect(true);
-});
-
-test('a pending cheque given up at the SAS is money of today', () => {
-  forgetDownloads();
-  connect(true);
-  const id = arrivingToday();
-  arrive(id, { arrivalPaymentCheque: cheque });
-  const past = `${TODAY.slice(0, 4) - 1}-${TODAY.slice(5, 8)}01`;
-  db.prepare('UPDATE reservations SET complementPaidDate = ?, balancePaidDate = ? WHERE id = ?').run(past, past, id);
-  download(past.slice(0, 7));
-  const res = arrive(id, {
-    arrivalPaymentMode: 'card', complementSettled: true, stayPaid: true, arrivalPaymentSplit: false,
-  });
-  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
-  assert.equal(row(id).complementPaidDate, TODAY);
-  assert.equal(row(id).balancePaidDate, TODAY);
 });
 
 test('a downloaded cheque recorded again with another received date keeps its exported day', () => {
@@ -160,4 +144,36 @@ test('a sale: an exported payment cannot become a cheque, an exported cheque kee
   assert.equal(standaloneSale.amendPayment(byCheque, paid.paymentId, { tenders: [{ method: 'cheque', amountCents: 5000, plannedBankDate: TODAY }], paidAt: before }).status, 200);
   const days = entriesOf(MONTH).filter((e) => e.cheque && e.reservationId === null).map((e) => e.paidDate);
   assert.deepEqual(days, [TODAY]);
+});
+
+test('a downloaded cheque whose received date moves to a later month stays in its month and is never pending', () => {
+  forgetDownloads();
+  connect(false);
+  const stay = chequeStay({ paidDate: '2026-11-05', planned: '2026-11-30' }); // date-literal-ok: fixed month under test
+  download('2026-11', exportedNovember());
+  const moved = service.modify({
+    reservationId: stay.id, settlementId: stay.settlementId, date: '2026-12-05', // date-literal-ok: a past day of the next month
+    tenders: [{ method: 'cheque', amountCents: 50000, plannedBankDate: '2026-12-10' }], // date-literal-ok: after the new received day
+  });
+  assert.equal(moved.ok, true, moved.error);
+  assert.deepEqual(chequesIn('2026-11', stay.id), [['2026-11-30', 50000]]); // date-literal-ok: fixed month under test
+  assert.deepEqual(chequesIn('2026-12', stay.id), []); // date-literal-ok: fixed month under test
+  assert.deepEqual(require('../domains/finance/models/pendingChequesModel').pending(db).filter((c) => c.reservationId === stay.id), []);
+  connect(true);
+});
+
+test('a sale: the same for a downloaded counter cheque recorded with a later received date', () => {
+  forgetDownloads();
+  connect(false);
+  const option = db.prepare("INSERT INTO options (title, price, priceType, sellableExternally, vatClass) VALUES ('Soin', 50, 'per_stay', 1, 'catering')").run().lastInsertRowid;
+  sales.setExternalRate('catering', 20);
+  const saleId = standaloneSale.sell({ lines: [{ articleRef: `option:${option}`, quantity: 1 }], customer: { email: 'dana@example.org' } }).document.document.id;
+  const paid = standaloneSale.takePayment(saleId, { tenders: [{ method: 'cheque', amountCents: 5000, plannedBankDate: '2026-11-30' }], paidAt: '2026-11-05', checkDate: false }); // date-literal-ok: fixed month under test
+  download('2026-11', exportedNovember());
+  const moved = standaloneSale.amendPayment(saleId, paid.paymentId, { tenders: [{ method: 'cheque', amountCents: 5000, plannedBankDate: '2026-12-10' }], paidAt: '2026-12-05' }); // date-literal-ok: past days of the next month
+  assert.equal(moved.status, 200, JSON.stringify(moved.body));
+  const sold = (month) => entriesOf(month).filter((e) => e.cheque && e.paidDate && String(e.cheque.ledgerKey).startsWith(`sale:standalone:${saleId}:`)).map((e) => e.paidDate);
+  assert.deepEqual(sold('2026-11'), ['2026-11-30']); // date-literal-ok: fixed month under test
+  assert.deepEqual(sold('2026-12'), []); // date-literal-ok: fixed month under test
+  connect(true);
 });
