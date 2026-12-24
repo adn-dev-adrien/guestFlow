@@ -80,6 +80,9 @@ function byStay(db) {
   return out;
 }
 
+/** The cheques of one stay still to be cashed. */
+const pendingOfStay = (db, reservationId) => (byStay(db).get(Number(reservationId)) || []).filter((cheque) => !cheque.creditDay);
+
 /** These settlements with `bankedOn` on their dated cheque lines: the Paris day of the credit, null until reconciled (rule 9). */
 function withBankDays(db, settlements) {
   const creditDay = bankCreditDays.chequeDayOf(db, { reconciledOnly: true });
@@ -105,4 +108,4 @@ function withSaleBankDays(db, saleId, payments) {
 /** What of these cheques is still to be cashed, in euros. */
 const pendingAmountOf = (cheques) => (cheques || []).filter((c) => !c.creditDay).reduce((sum, c) => sum + Number(c.amountCents), 0) / 100;
 
-module.exports = { list, pending, byStay, pendingAmountOf, withBankDays, withSaleBankDays };
+module.exports = { list, pending, byStay, pendingOfStay, pendingAmountOf, withBankDays, withSaleBankDays };

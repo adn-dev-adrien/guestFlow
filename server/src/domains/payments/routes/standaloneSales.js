@@ -16,6 +16,5 @@ router.post('/:id/payment-link', controller.mintLink);
 router.delete('/:id/payment-link/:linkId', controller.withdrawLink);
 router.post('/:id/payment-link/:linkId/email', controller.emailLink);
 router.patch('/:id/obligations/:oid', controller.closeObligation);
-router.delete('/:id/payments/:paymentId/cheque', controller.takeBackCheque);
 
 module.exports = router;

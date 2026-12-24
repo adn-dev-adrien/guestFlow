@@ -47,5 +47,5 @@ export const CHEQUE_TEXTS = Object.freeze({
   label: 'Encaissement prévu le',
   help: 'La date réelle viendra du rapprochement bancaire.',
   missing: 'Date d’encaissement prévue manquante.',
-  recorded: 'Déjà enregistrée : à corriger depuis la fiche.',
+  recorded: 'Déjà enregistré : à corriger depuis la fiche.',
 });

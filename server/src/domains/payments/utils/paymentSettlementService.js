@@ -22,9 +22,6 @@ const { comptaCollected } = require('../../pricing/utils/reservationSettlement')
 const { takeBackRefusal } = require('../../pricing/utils/pricing/refunds/judge');
 const downloads = require('../models/accountingDownloadsModel');
 const installmentsModel = require('../models/installmentsModel');
-const financePort = require('../ports/finance');
-const reservationsFinance = require('../../reservations/ports/finance');
-const reservationsModel = require('../../reservations/models/reservationsModel');
 const exportedWords = require('./exportedPaymentRefusal');
 const { validateCollectionDate } = require('../../reservations/utils/arrivalPaymentDate');
 const { syncStay: syncAllocations } = require('./paymentAllocationsSync');
@@ -220,11 +217,16 @@ function takeBackReconciledRefusal(row, changes) {
   return null;
 }
 
-// cheque-planned-bank-date rule 23 — what is about to be un-paid stays known as written by a file that cannot say so itself.
+// cheque-planned-bank-date rule 23 — what is about to be un-paid stays known as written by a file that cannot say so itself. A dated
+// cheque never is: such a file was made before they existed.
 function rememberTakenBack(row, next) {
+  const settlements = settlementsModel.listFor(row.id);
   for (const bucket of BUCKETS) {
     if (!isPaid(row, bucket) || isPaid(next, bucket) || Number(row[`${bucket}PaidCash`] || 0) === 1) continue;
-    downloads.rememberPaid(db, `${Number(row.id)}|${bucket}`, cents(row[AMOUNT_COLUMN[bucket]]), row[`${bucket}PaidDate`]);
+    const paidBy = settlements.filter((s) => (s.parts || []).some((p) => p.kind === bucket));
+    const amountCents = cents(row[AMOUNT_COLUMN[bucket]]);
+    const written = paidBy.length ? Math.min(amountCents, paidBy.reduce((sum, s) => sum + otherBooksCents(s.tenders), 0)) : amountCents;
+    if (written > 0) downloads.rememberPaid(db, `${Number(row.id)}|${bucket}`, written, row[`${bucket}PaidDate`]);
   }
 }
 
@@ -425,58 +427,6 @@ function recordInstallmentCheques(reservationId, plannedBankDate, date) {
   return out;
 }
 
-const CASH_THE_CHEQUE = 'Ce remboursement fait partie de l\'annulation et ne se supprime pas : le chèque doit être encaissé.';
-
-/**
- * specs/payments/cheque-planned-bank-date.md rule 31 — a cheque not cashed yet, handed back on a cancelled stay: its line goes, and what
- * it alone had paid is unpaid again. Matched or downloaded money is not taken back, nor money already refunded.
- * @returns {{ ok:true } | { ok:false, status:number, error:string }}
- */
-function takeBackCheque({ reservationId, settlementId }) {
-  const settlement = settlementsModel.findById(Number(settlementId));
-  const row = getRow(reservationId);
-  const cheques = settlement && Number(settlement.reservationId) === Number(reservationId)
-    ? settlement.tenders.filter((t) => t.method === 'cheque' && t.plannedBankDate) : [];
-  if (!cheques.length || !row) return { ok: false, status: 404, error: 'Chèque introuvable.' };
-  if (row.kind !== 'cancelled') return { ok: false, status: 409, error: 'Réservation en cours : ce paiement se corrige depuis la fiche.' };
-  if (hasBankLines(reservationId, receiptKeysOf(settlement.id))) return { ok: false, status: 409, error: RECONCILED };
-  if (downloads.heldCheques(db).has(`settlement-${settlement.id}-cheque`)) {
-    return { ok: false, status: 409, error: 'Ce chèque figure dans un fichier comptable téléchargé : enregistrer un remboursement depuis la fiche.' };
-  }
-  const chequeCents = cheques.reduce((sum, t) => sum + t.amountCents, 0);
-  const beforeCents = Math.round(comptaCollected({ ...row, refundsBookTtc: 0 }) * 100);
-  const refund = takeBackRefusal({
-    beforeCents, afterCents: beforeCents - chequeCents, refunds: financePort.listRefundsByReservation(Number(reservationId)),
-  });
-  if (refund) {
-    const netted = new Set([...(reservationsFinance.nettedRefundIds(Number(reservationId)) || [])].map(Number));
-    return { ok: false, status: 409, error: refund.body.refundIds.some((id) => netted.has(Number(id))) ? CASH_THE_CHEQUE : refund.body.error };
-  }
-  db.transaction(() => {
-    const rest = settlement.tenders.filter((t) => !cheques.includes(t));
-    if (rest.length) {
-      settlementsModel.replace(settlement.id, {
-        paidDate: settlement.paidDate, lines: rest, shortfallCents: (settlement.shortfallCents || 0) + chequeCents, shortfallKind: 'due',
-      });
-    } else {
-      const kinds = settlement.parts.map((p) => p.kind);
-      if (settlement.targetKind === 'installment') installmentsModel.markUnpaid(Number(settlement.targetKey));
-      else {
-        reservationsModel.takeBackPayment(Number(reservationId), {
-          buckets: kinds,
-          dropGroup: settlement.targetKind === 'arrivalGroup',
-          noteId: settlement.targetKind === 'midStayNote' ? settlement.targetKey : null,
-        });
-      }
-      settlementsModel.sync(reservationId);
-    }
-    addHistory(reservationId, {
-      field: 'cheque', label: 'Chèque rendu', from: `${euros(chequeCents / 100)} prévu le ${frDate(cheques[0].plannedBankDate)}`, to: 'retiré',
-    });
-  })();
-  return { ok: true };
-}
-
 /**
  * Rules 20-25 — replaces a settlement's date, lines and shortfall.
  */
@@ -542,5 +492,5 @@ function modify({ reservationId, settlementId, date: rawDate, tenders, shortfall
 
 module.exports = {
   METHODS, toCents, prepare, prepareSettlement: prepare, flippedParts, record, applyCashFlag, collectRemainder, modify, targetLabel, getRow,
-  takeBackReconciledRefusal, listFor, datedChequeRefusal, remainderDue, recordInstallmentCheques, takeBackCheque,
+  takeBackReconciledRefusal, listFor, datedChequeRefusal, remainderDue, recordInstallmentCheques,
 };

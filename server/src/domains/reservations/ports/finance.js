@@ -24,7 +24,7 @@
  *       `finance/controllers/refundsController.js`
  *   addRefundRow, listRefundsByReservation, nettedRefundIds, refundTotalsByReservation, refundTotalsIn, overpaymentRefundedTtc, indemnityGivenBack
  *       `finance/models/refundsModel.js`
- *   withChequeBankDays
+ *   withChequeBankDays, pendingChequesOfStay
  *       `finance/models/pendingChequesModel.js`
  *   vatRateForRow
  *       `finance/models/vatRegimeModel.js`
@@ -49,6 +49,7 @@ module.exports = {
   wire,
   cashNoteExcessCents: (...args) => wired().cashNoteExcessCents(...args),
   withChequeBankDays: (...args) => wired().withChequeBankDays(...args),
+  pendingChequesOfStay: (...args) => wired().pendingChequesOfStay(...args),
   commissionBookingSentence: (...args) => wired().commissionBookingSentence(...args),
   linkAmountCents: (...args) => wired().linkAmountCents(...args),
   acompteHeldByLink: (...args) => wired().acompteHeldByLink(...args),

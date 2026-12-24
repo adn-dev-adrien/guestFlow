@@ -269,16 +269,6 @@ function FicheScreen({
     }
   };
 
-  const takeBackCheque = async (paymentId, { saleId }) => {
-    try {
-      await api.takeBackSaleCheque(saleId, paymentId);
-      await refresh();
-      return { ok: true };
-    } catch (err) {
-      return { ok: false, error: err.message || 'Chèque non retiré.' };
-    }
-  };
-
   // The summary: the stored one while the fiche is as stored, the preview's for the draft on screen otherwise (rule 29).
   const stored = fiche ? fiche.summary : null;
   const answered = preview.price && preview.price.summary ? preview.price.summary : null;
@@ -425,7 +415,6 @@ function FicheScreen({
               invoice={invoice}
               legacyPayment={legacyPayment ? { label: booking.payment.label, paidAt: booking.payment.paidAt, amount: Number(booking.totalPrice || 0) } : null}
               onTakeBackPayment={() => setConfirming('payment')}
-              onTakeBackCheque={takeBackCheque}
             />
           )}
           <NotesCard form={form} />

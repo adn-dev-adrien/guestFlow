@@ -41,6 +41,27 @@ test('money un-paid after such a download cannot be written again as a cheque', 
   assert.match(refused.error, /export comptable de novembre/);
 });
 
+test('a dated cheque un-paid after such a download was in no file: it is recorded again', () => {
+  forget();
+  connect(false);
+  stamp({ exports: { '2026-11': epoch('2026-12-02') } }); // date-literal-ok: November downloaded by an older version
+  const id = newStay();
+  db.prepare('UPDATE reservations SET balancePaid = 0, balancePaidDate = NULL WHERE id = ?').run(id);
+  const record = () => {
+    const prepared = asCheque(id);
+    assert.equal(prepared.ok, true, JSON.stringify(prepared));
+    db.prepare("UPDATE reservations SET balancePaid = 1, balancePaidDate = '2026-11-20' WHERE id = ?").run(id); // date-literal-ok: the received day
+    service.record({
+      reservationId: id, targetKind: 'bucket', targetKey: 'balance', paidDate: '2026-11-20', prepared, parts: [{ kind: 'balance', key: 'balance', amountCents: 50000 }], // date-literal-ok: the received day
+    });
+  };
+  record();
+  assert.equal(service.takeBackReconciledRefusal(rowOf(id), { balancePaid: 0, balancePaidDate: null }), null);
+  db.prepare('UPDATE reservations SET balancePaid = 0, balancePaidDate = NULL WHERE id = ?').run(id);
+  settlements.sync(id);
+  record();
+});
+
 test('a file of known content is read by its content: money it does not hold may become a cheque', () => {
   forget();
   const id = newStay();

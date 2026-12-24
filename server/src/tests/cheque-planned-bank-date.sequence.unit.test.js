@@ -66,15 +66,14 @@ function sequence(seed) {
 
   const files = {}; // bucket → month → the most cents a file of that month held
   const credits = {};
-  const takenBack = {}; // bucket → the cents handed back on the cancelled stay
   let clock = Date.parse('2026-12-01T09:00:00Z'); // date-literal-ok: the simulated clock of the downloads
 
   for (let step = 0; step < 12; step += 1) {
     clock += rnd(12) * 864e5;
-    const bucket = pick(BUCKETS.filter((b) => !(b in takenBack)).concat(BUCKETS.length === Object.keys(takenBack).length ? BUCKETS : []));
+    const bucket = pick(BUCKETS);
     const current = settlementOf(stay, bucket);
     const cheque = current && current.tenders.find((t) => t.method === 'cheque');
-    const op = bucket in takenBack ? 8 : rnd(10);
+    const op = rnd(9);
     if (op === 0) {
       connected = !connected;
       connect(connected);
@@ -114,19 +113,6 @@ function sequence(seed) {
         assert.equal(record(stay, bucket, date, same), true, `refused to record the same money again\n${trail.join('\n')}`);
         trail.push(`again ${bucket} on ${date}`);
       }
-    } else if (op === 9 && cheque) {
-      // The stay is cancelled and the cheque handed back — after its refund, if one was made first.
-      db.prepare("UPDATE reservations SET kind = 'cancelled', cancelledAt = datetime('now') WHERE id = ?").run(stay.id);
-      const refund = rnd(2) === 1;
-      if (refund) db.prepare("INSERT INTO reservation_refunds (reservationId, refundDate, totalTtc, method) VALUES (?, '2026-12-20', 1000, 'transfer')").run(stay.id); // date-literal-ok: a past refund
-      let res = service.takeBackCheque({ reservationId: stay.id, settlementId: current.id });
-      if (refund) {
-        assert.equal(res.ok, false, `a refunded cheque was taken back\n${trail.join('\n')}`);
-        db.prepare('DELETE FROM reservation_refunds WHERE reservationId = ?').run(stay.id);
-        res = service.takeBackCheque({ reservationId: stay.id, settlementId: current.id });
-      }
-      if (res.ok) takenBack[bucket] = cheque.amountCents;
-      trail.push(`take back ${bucket}${refund ? ' after a refund' : ''}: ${res.ok ? 'ok' : res.error}`);
     } else {
       const month = pick(MONTHS.slice(0, 5));
       const entries = entriesOf(month);
@@ -142,8 +128,7 @@ function sequence(seed) {
     const all = MONTHS.flatMap(entriesOf);
     const pending = pendingCheques.pending(db).filter((c) => c.reservationId === stay.id).reduce((sum, c) => sum + c.amountCents, 0);
     const booked = Math.round(all.filter((e) => BUCKETS.includes(e.kind)).reduce((sum, e) => sum + e.encaissementTtc * 100, 0));
-    const handedBack = Object.values(takenBack).reduce((sum, cents) => sum + cents, 0);
-    assert.equal(booked + pending, DUE * BUCKETS.length - handedBack, `booked ${booked} + pending ${pending}\n${trail.join('\n')}`);
+    assert.equal(booked + pending, DUE * BUCKETS.length, `booked ${booked} + pending ${pending}\n${trail.join('\n')}`);
     for (const name of BUCKETS) {
       const exported = Object.values(files[name] || {}).reduce((sum, cents) => sum + cents, 0);
       assert.ok(exported <= DUE, `${name} in the files for ${exported}: ${JSON.stringify(files[name])}\n${trail.join('\n')}`);

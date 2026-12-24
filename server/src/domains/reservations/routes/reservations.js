@@ -24,9 +24,7 @@ const platformPenalties = {
   declare: financePort.declarePlatformPenalty,
   remove: financePort.removePlatformPenalty,
 };
-const settlementsController = {
-  collectRemainder: paymentsPort.collectRemainder, modify: paymentsPort.modifySettlement, takeBackCheque: paymentsPort.takeBackCheque,
-};
+const settlementsController = { collectRemainder: paymentsPort.collectRemainder, modify: paymentsPort.modifySettlement };
 const platformStatementController = { update: financePort.updatePlatformStatement, preview: financePort.previewPlatformStatement };
 
 // A duplicate set aside takes no write (specs/planning/calendar-property-parity.md rule 22); a cancelled stay keeps the
@@ -109,7 +107,6 @@ router.post('/:id/arrival-payment', stayId, notDevis, noWriteOnClosedStay, arriv
 // specs/payments/mixed-method-payments.md §4.3 — collect the reste of a split payment, or correct one.
 router.post('/:id/settlements', stayId, notDevis, noWriteOnClosedStay, notReception(settlementsController.collectRemainder));
 router.put('/:id/settlements/:settlementId', stayId, notDevis, noWriteOnClosedStay, notReception(settlementsController.modify));
-router.delete('/:id/settlements/:settlementId/cheque', stayId, notDevis, noWriteOnDuplicate, notReception(settlementsController.takeBackCheque));
 router.delete('/:id', stayId, lifecycleController.remove);
 
 module.exports = router;

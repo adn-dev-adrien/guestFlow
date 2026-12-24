@@ -24,6 +24,7 @@ const { createEmailService } = require('../../settings/utils/emailService');
 const { cancelReservation, cancellationPreview } = require('../utils/cancelReservation');
 const deactivateAbandonedLinks = (...args) => paymentsPort.deactivateAbandonedLinks(...args);
 const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
+const { uncashedChequeNotice } = require('../utils/chequeWording');
 const { ENGLISH_VERSION_MISSING } = require('../../../shared/emailTemplateLanguage');
 
 // specs/emails/email-language-fr-en.md rule 12 — a notice asked for and not sent is told to the operator.
@@ -54,8 +55,10 @@ function previewFor(id) {
 
 // GET /api/reservations/:id/cancel-preview
 function preview(req, res) {
-  const result = previewFor(Number(req.params.id));
+  const id = Number(req.params.id);
+  const result = previewFor(id);
   if (result.error) return res.status(result.status).json({ error: result.message, code: result.error });
+  const uncashedCents = financePort.pendingChequesOfStay(db, id).reduce((sum, cheque) => sum + cheque.amountCents, 0);
   return res.json({
     cancellationReason: result.cancellationReason,
     retainedDepositAmount: result.retainedDepositAmount,
@@ -63,6 +66,8 @@ function preview(req, res) {
     // Rule 60 reading (audit R45-C-L1) — the sum the notice states as kept (rule 61), shown before the operator confirms.
     keptFromGuest: result.keptFromGuest,
     writtenOffBalance: result.writtenOffBalance,
+    // specs/payments/cheque-planned-bank-date.md rule 31
+    ...(uncashedCents > 0 ? { chequeNotice: uncashedChequeNotice(uncashedCents) } : {}),
   });
 }
 

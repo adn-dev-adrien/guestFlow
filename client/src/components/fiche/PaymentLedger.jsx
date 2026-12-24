@@ -37,9 +37,8 @@
  * A paid row of a direct stay carries `row.invoice` (the server's, stay-invoices rule 15): the `ledger.invoice` slot draws it under the row.
  */
 import React, { useState } from 'react';
-import { Alert, Box, Button, Typography } from '@mui/material';
+import { Box, Button, Typography } from '@mui/material';
 import LedgerList from '../LedgerList';
-import ConfirmDialog from '../ConfirmDialog';
 import LedgerAmountEditor from '../LedgerAmountEditor';
 import StatusBadge from '../StatusBadge';
 import PaymentMarkForm from '../reservation/PaymentMarkForm';
@@ -75,22 +74,12 @@ export default function PaymentLedger({
   onSettle,
   onModifySettlement,
   onCollectRemainder,
-  onTakeBackCheque,
   renderBefore = null,
 }) {
   const { panel, setPanel, folds, toggleFold, close } = panels;
   // Rules 17, 20, 41 — the inline form under a recorded split payment: { rowKey, kind: 'modify' | 'remainder', settlementId?, target? }.
   const [splitPanel, setSplitPanel] = useState(null);
   const closeSplit = () => setSplitPanel(null);
-  // specs/payments/cheque-planned-bank-date.md rule 31 — the settlement whose cheque is being handed back.
-  const [handingBack, setHandingBack] = useState(null);
-  const [handBackError, setHandBackError] = useState('');
-  const handBack = async () => {
-    const settlement = handingBack;
-    setHandingBack(null);
-    const result = await onTakeBackCheque(settlement.id, settlement.takeBack);
-    setHandBackError(result && !result.ok ? result.error : '');
-  };
 
   const handleAction = (row) => {
     const action = row.action || {};
@@ -144,11 +133,6 @@ export default function PaymentLedger({
               {s.edit && !open && (
                 <Button size="small" variant="text" onClick={() => setSplitPanel({ rowKey: row.key, kind: 'modify', settlementId: s.id })} sx={linkButtonSx}>
                   {TENDER_TEXTS.modify}
-                </Button>
-              )}
-              {s.takeBack && onTakeBackCheque && (
-                <Button size="small" variant="text" onClick={() => setHandingBack(s)} sx={linkButtonSx}>
-                  {s.takeBack.label}
                 </Button>
               )}
             </Box>
@@ -322,7 +306,6 @@ export default function PaymentLedger({
   return (
     <>
       {renderBefore}
-      {handBackError && <Alert severity="error" sx={{ mb: 1 }} onClose={() => setHandBackError('')}>{handBackError}</Alert>}
       <LedgerList
         rows={rows}
         closing={closing}
@@ -333,15 +316,6 @@ export default function PaymentLedger({
         renderPanel={renderRowPanel}
         openKey={panel ? panel.key : null}
         footer={footer}
-      />
-      <ConfirmDialog
-        open={Boolean(handingBack)}
-        onClose={() => setHandingBack(null)}
-        onConfirm={handBack}
-        title="Chèque rendu ?"
-        message={handingBack?.takeBack.confirm || ''}
-        confirmLabel="Chèque rendu"
-        confirmColor="error"
       />
     </>
   );

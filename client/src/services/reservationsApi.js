@@ -91,7 +91,6 @@ export const reservationsApi = {
   // specs/payments/mixed-method-payments.md §4.3 — collect the reste of a split payment, or correct one.
   collectSettlementRemainder: (id, body) => request(`/reservations/${id}/settlements`, { method: 'POST', body }),
   modifySettlement: (id, settlementId, body) => request(`/reservations/${id}/settlements/${settlementId}`, { method: 'PUT', body }),
-  takeBackCheque: (id, settlementId) => request(`/reservations/${id}/settlements/${settlementId}/cheque`, { method: 'DELETE' }),
   // specs/sas/arrival-payment-detail-and-adjustment.md §3.2 — what the guest actually handed over. `total`
   // null restores the computed total; the réduction / pourboire is derived and clamped server-side.
   adjustArrivalPayment: (id, total) => request(`/reservations/${id}/arrival-payment`, { method: 'POST', body: { mode: 'adjust', total } }),

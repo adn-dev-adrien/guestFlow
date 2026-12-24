@@ -3,7 +3,6 @@
  *
  *   POST /api/reservations/:id/settlements              { targetKind, targetKey, date, tenders, shortfall? } — rule 17
  *   PUT  /api/reservations/:id/settlements/:settlementId { date, tenders, shortfall? }                       — rules 20-25
- *   DELETE /api/reservations/:id/settlements/:settlementId/cheque   a cheque handed back on a cancelled stay (cheque-planned-bank-date rule 31)
  *
  * Thin: the rules live in utils/paymentSettlementService. The answer is the fiche's fresh row, the client
  * reloads its finance like after any other payment.
@@ -45,10 +44,4 @@ function modify(req, res) {
   }));
 }
 
-function takeBackCheque(req, res) {
-  const id = Number(req.params.id);
-  if (!service.getRow(id)) return res.status(404).json({ error: 'Réservation non trouvée' });
-  return reply(res, id, service.takeBackCheque({ reservationId: id, settlementId: Number(req.params.settlementId) }));
-}
-
-module.exports = { collectRemainder, modify, takeBackCheque };
+module.exports = { collectRemainder, modify };

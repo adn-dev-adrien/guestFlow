@@ -142,15 +142,6 @@ module.exports = {
     return res.json(withLink(result.document));
   },
 
-  // specs/payments/cheque-planned-bank-date.md rule 31 — a cheque handed back on a cancelled sale.
-  takeBackCheque(req, res) {
-    const result = standaloneSale.takeBackCheque(Number(req.params.id), Number(req.params.paymentId), {
-      actor: req.user ? req.user.email || String(req.user.id) : null,
-    });
-    if (result.status !== 200) return res.status(result.status).json(result.body);
-    return res.json(withLink(result.document));
-  },
-
   // Outside-visit rule 41 (end-review V-4): « Marquer remboursé » on a document's open obligation — the counter's and the visit's (admin only).
   closeObligation(req, res) {
     const result = standaloneSaleLinks.closeObligation(Number(req.params.id), Number(req.params.oid), String((req.body && req.body.status) || ''), {

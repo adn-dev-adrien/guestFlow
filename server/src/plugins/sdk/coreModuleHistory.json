@@ -766,8 +766,7 @@
           "plannedBankDateError"
         ],
         "reservationLedger": [
-          "chequeSentence",
-          "chequeTakeBack"
+          "chequeSentence"
         ],
         "arrivalTimeChange": [
           "noteHours"
