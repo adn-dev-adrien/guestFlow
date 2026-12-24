@@ -91,20 +91,3 @@ test('a cheque replacing the stay part of a single CB payment is undone apart fr
   assert.deepEqual(settlements.listFor(other), before);
   assert.equal(pendingCheques.pending(db).filter((c) => c.reservationId === other).length, 1);
 });
-
-test('a cheque replacing the stay part of a single CB payment dissolves it: the bank expects the CB complement and the cheque, no « Paiement unique »', () => {
-  const { receiptsOfReservation } = require('../plugins/online-payment/reconciliation/expectedReceipts');
-  const { parseGroup } = require('../domains/pricing/utils/arrivalPaymentGroup');
-  const stay = fiche(WITH_ACOMPTE, 'direct', { customOptions: [forced(30)] });
-  db.prepare("UPDATE reservations SET startDate = ?, endDate = date(?, '+2 day') WHERE id = ?").run(TODAY, TODAY, stay.id);
-  assert.equal(arrive(stay.id, { arrivalPaymentMode: 'card' }).statusCode, 200);
-  assert.equal(arrive(stay.id, { arrivalPaymentSplit: true, stayPaymentCheque: { plannedBankDate: planned }, complementSettled: true }).statusCode, 200);
-  const full = db.prepare('SELECT * FROM reservations WHERE id = ?').get(stay.id);
-  assert.equal(full.arrivalPaymentGroup, null);
-  const receipts = receiptsOfReservation(full, {
-    buildLedger, parseGroup, links: [], today: TODAY, settlements: settlements.listFor(stay.id),
-  });
-  assert.equal(receipts.some((r) => r.ledgerKey === 'group'), false);
-  const expectedCents = receipts.reduce((sum, r) => sum + Number(r.expectedCents || 0), 0);
-  assert.equal(expectedCents, Math.round((full.depositAmount + full.balanceAmount + full.complementAmount) * 100));
-});

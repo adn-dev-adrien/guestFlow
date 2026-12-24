@@ -24,7 +24,7 @@ const settlementService = sdk.coreModule('paymentSettlementService');
 const { plannedBankDateError } = sdk.coreModule('paymentTenders');
 const { parseGroup } = sdk.coreModule('arrivalPaymentGroup');
 
-const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+const { localIsoDate: todayIso } = sdk.coreModule('localDate');
 
 const chequeOf = (value) => (value && typeof value === 'object' ? { plannedBankDate: value.plannedBankDate } : null);
 

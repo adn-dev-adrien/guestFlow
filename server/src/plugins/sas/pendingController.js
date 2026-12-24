@@ -18,7 +18,7 @@ const { emailAmount } = sdk.coreModule('emailMoney');
 const { isReceptionOnly } = sdk.coreModule('roles');
 const { chequeRefusal, recordingRefusal, recordSasCheque } = require('./chequeSettlement');
 // The stays' calendar is the lodging's: today on the Paris wall clock.
-const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+const { localIsoDate: todayIso } = sdk.coreModule('localDate');
 
 const ACTIONS = {
   caution: [{ mode: 'received', label: 'Reçue' }, { mode: 'waived', label: 'Pas de caution' }],

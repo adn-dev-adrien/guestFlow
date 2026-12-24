@@ -17,6 +17,7 @@
  */
 
 const standalonePayments = require('./standalonePaymentsModel');
+const { todayIso } = require('../../../shared/localDate');
 const { buildModel: pluginSettingsModel } = require('../../settings/models/pluginSettingsModel');
 
 const BUCKET_KINDS = new Set(['deposit', 'balance', 'complement', 'endOfStayComplement']);
@@ -65,7 +66,7 @@ function closedMonth(db, day) {
   const text = String(day || '').slice(0, 10);
   const file = text && months(db)[text.slice(0, 7)];
   // The month in progress is downloaded again once complete.
-  return file && text <= file.at && text.slice(0, 7) < PARIS.format(new Date()).slice(0, 7) ? text.slice(0, 7) : null;
+  return file && text <= file.at && text.slice(0, 7) < todayIso().slice(0, 7) ? text.slice(0, 7) : null;
 }
 
 function rememberPaid(db, key, cents, day) {

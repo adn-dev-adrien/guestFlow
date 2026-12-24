@@ -19,6 +19,7 @@
  */
 
 const downloads = require('../../payments/models/accountingDownloadsModel');
+const { todayIso } = require('../../../shared/localDate');
 
 const START = '2026-11-01';
 const LOOKBACK_DAYS = 62;
@@ -116,7 +117,7 @@ function createReader(db, asOf = null, { reconciledOnly = false } = {}) {
       return latest(credits.map((r) => parisDayOf(r.settledAt)));
     }
     if (connected || reconciledOnly) return null;
-    return cheque.plannedBankDate <= parisDayOf(new Date().toISOString()) ? cheque.plannedBankDate : null;
+    return cheque.plannedBankDate <= todayIso() ? cheque.plannedBankDate : null;
   };
   const creditsOfPayment = (paymentId) => (hasSalePayments
     ? db.prepare(`SELECT t.settledAt, ${asOf == null ? 'NULL' : 'p.createdAt'} AS createdAt FROM bank_reconciliation_sale_payments p JOIN bank_transactions t ON t.id = p.transactionId
