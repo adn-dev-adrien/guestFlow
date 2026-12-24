@@ -1,0 +1,3 @@
+- Cheque payments carry a planned bank date: the ledger says « Chèque reçu le … · encaissement prévu le … », then the credit day once reconciled.
+- The accounting journal books a cheque on the day the bank credits it (on the planned day without a bank connection), and the Comptabilité page lists the cheques still awaited.
+- The finance overview counts an uncredited cheque in « Reste à encaisser », and the home shows « Chèques à déposer » from the planned date on.

@@ -65,6 +65,9 @@ function hasBankLines(reservationId, keys) {
   }
 }
 
+// The receipts of a settlement: the cheque with a planned date is one of its own (cheque-planned-bank-date.md rule 11).
+const receiptKeysOf = (settlementId) => [`settlement-${settlementId}`, `settlement-${settlementId}-cheque`];
+
 // The receipts the reconciliation expects of a target as long as it is not split (expectedReceipts' ledger keys).
 function plainReceiptKeys(target) {
   if (target.kind === 'installment') return target.installmentNumber != null ? [`installment-${target.installmentNumber}`] : [];
@@ -93,11 +96,12 @@ function retainedMoneyRefusal(target, prepared) {
  * Rules 4-9, 15 — validates the lines before the gesture runs. `allInternal` is the caisse-interne flag the
  * gesture must write (rule 11): every line in the caisse and nothing left to collect.
  *
+ * `date` is the day the money is received, today by default: a cheque's planned bank date is judged against it.
  * With `target` ({ kind, buckets, installmentNumber }) the target is judged too: rule 44 (the acompte and the
  * installments) and, with `reservationId`, rule 43 (a plain receipt of the target already matched at the bank, 409).
  */
-function prepare({ tenders, dueCents, shortfall, reservationId = null, target = null }) {
-  const v = validateSettlement({ tenders, dueCents, shortfall });
+function prepare({ tenders, dueCents, shortfall, reservationId = null, target = null, date = null }) {
+  const v = validateSettlement({ tenders, dueCents, shortfall, receivedDate: date });
   if (!v.ok) return v;
   const prepared = { ...v, dueCents: toCents(dueCents), allInternal: v.lines.every((l) => l.internal) && v.shortfallKind !== 'due' };
   if (!target) return prepared;
@@ -135,7 +139,7 @@ function takeBackReconciledRefusal(row, changes) {
     .some((s) => (s.parts || []).some((p) => BUCKETS.includes(p.kind)
       && Number(next[`${p.kind}PaidCash`] || 0) !== Number(row[`${p.kind}PaidCash`] || 0)));
   if (switched) return { status: 409, body: { error: CAISSE_SWITCH, code: 'SPLIT_CAISSE_SWITCH' } };
-  if (!hasBankLines(row.id, dropped.map((s) => `settlement-${s.id}`))) return null;
+  if (!hasBankLines(row.id, dropped.flatMap((s) => receiptKeysOf(s.id)))) return null;
   return { status: 409, body: { error: RECONCILED, code: 'SETTLEMENT_RECONCILED' } };
 }
 
@@ -225,7 +229,7 @@ function checkedDate(date) {
 
 // The bank reconciliation already matched a line of this settlement.
 function reconciledRefusal(reservationId, settlementId) {
-  return hasBankLines(reservationId, [`settlement-${settlementId}`]) ? RECONCILED : null;
+  return hasBankLines(reservationId, receiptKeysOf(settlementId)) ? RECONCILED : null;
 }
 
 // specs/payments/reservation-refunds.md rule 52 — what stays on the books never drops below the book refunds: the one take-back guard of
@@ -291,7 +295,7 @@ function collectRemainder({ reservationId, targetKind, targetKey, date, tenders,
   }
   const checked = checkedDate(date);
   if (!checked.ok) return { ok: false, status: 400, error: checked.reason, field: 'date' };
-  const prepared = prepare({ tenders, dueCents, shortfall, target: targetOf(last) });
+  const prepared = prepare({ tenders, dueCents, shortfall, target: targetOf(last), date: checked.date });
   if (!prepared.ok) return { ok: false, status: 400, error: prepared.error, field: prepared.field };
   const settlementId = settlementsModel.insert({
     reservationId, targetKind, targetKey, paidDate: checked.date, dueCents: prepared.dueCents,
@@ -319,7 +323,7 @@ function modify({ reservationId, settlementId, date: rawDate, tenders, shortfall
   const checked = checkedDate(rawDate);
   if (!checked.ok) return { ok: false, status: 400, error: checked.reason, field: 'date' };
   const { date } = checked;
-  const prepared = prepare({ tenders, dueCents: current.dueCents, shortfall, target: targetOf(current) });
+  const prepared = prepare({ tenders, dueCents: current.dueCents, shortfall, target: targetOf(current), date });
   if (!prepared.ok) return { ok: false, status: 400, error: prepared.error, field: prepared.field };
   const siblings = settlementsModel.listForTarget(reservationId, current.targetKind, current.targetKey);
   const index = siblings.findIndex((s) => s.id === current.id);

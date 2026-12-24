@@ -747,8 +747,16 @@
     },
     {
       "version": "next",
-      "modules": [],
+      "modules": [
+        "pendingChequesModel"
+      ],
       "names": {
+        "paymentTenders": [
+          "plannedBankDateError"
+        ],
+        "reservationLedger": [
+          "chequeSentence"
+        ],
         "arrivalTimeChange": [
           "noteHours"
         ]

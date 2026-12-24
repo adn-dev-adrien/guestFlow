@@ -23,6 +23,7 @@ const ADDED_SINCE_V4_32 = {
   resources: ['ignitionLeadMinutes:INTEGER:0:null:0'],
   properties: ["earliestCheckIn:TEXT:0:'13:00':0", "latestCheckOut:TEXT:0:'13:00':0"],
   reservations: ['lateDepartureDueTime:TEXT:0:null:0'],
+  payment_tenders: ['plannedBankDate:TEXT:0:null:0'],
 };
 const SETTINGS_FEWER_FIELDS = [COLUMNS_DROPPED, SOLIOMAP_KEPT, WIFI_CLEARED, 'confirmation_stay_hours_line_v1'];
 const { getAppVersion } = require('../domains/settings/utils/appVersion');

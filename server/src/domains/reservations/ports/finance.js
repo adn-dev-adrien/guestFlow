@@ -24,6 +24,8 @@
  *       `finance/controllers/refundsController.js`
  *   addRefundRow, listRefundsByReservation, nettedRefundIds, refundTotalsByReservation, refundTotalsIn, overpaymentRefundedTtc, indemnityGivenBack
  *       `finance/models/refundsModel.js`
+ *   withChequeBankDays
+ *       `finance/models/pendingChequesModel.js`
  *   vatRateForRow
  *       `finance/models/vatRegimeModel.js`
  * `db/bootstrap.js` (a composition root) wires it, lazily: nothing of the domain above is loaded until a function is called, and an
@@ -46,6 +48,7 @@ function wired() {
 module.exports = {
   wire,
   cashNoteExcessCents: (...args) => wired().cashNoteExcessCents(...args),
+  withChequeBankDays: (...args) => wired().withChequeBankDays(...args),
   commissionBookingSentence: (...args) => wired().commissionBookingSentence(...args),
   linkAmountCents: (...args) => wired().linkAmountCents(...args),
   acompteHeldByLink: (...args) => wired().acompteHeldByLink(...args),

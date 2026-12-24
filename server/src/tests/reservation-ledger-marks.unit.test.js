@@ -22,8 +22,10 @@ test('rule 8 — one action per due row; « Caisse interne » only on the comple
   const q = await liveQuote(id);
   // specs/payments/mixed-method-payments.md rule 21 — a markable row also offers « Plusieurs moyens » (`split`), never shown before
   // the form is open: the action itself is unchanged.
-  const { split: depositSplit, ...depositAction } = rowIn(q, 'deposit').action;
-  const { split: balanceSplit, ...balanceAction } = rowIn(q, 'balance').action;
+  // specs/payments/cheque-planned-bank-date.md rule 2 — and « Payé par chèque » (`cheque`).
+  const { split: depositSplit, cheque: depositCheque, ...depositAction } = rowIn(q, 'deposit').action;
+  const { split: balanceSplit, cheque: balanceCheque, ...balanceAction } = rowIn(q, 'balance').action;
+  assert.deepEqual([depositCheque.dueCents, balanceCheque.dueCents], [depositSplit.dueCents, balanceSplit.dueCents]);
   assert.deepEqual(depositAction, { kind: 'mark', label: 'Marquer perçu', dateLabel: 'Perçu le' });
   assert.deepEqual(balanceAction, { kind: 'mark', label: 'Marquer perçu', dateLabel: 'Perçu le' });
   assert.equal(depositSplit.dueCents, Math.round(rowIn(q, 'deposit').amount * 100));

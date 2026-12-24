@@ -1,0 +1,1 @@
+- Core module `pendingChequesModel` (`list`, `pending`, `withSaleBankDays`), `paymentTenders.plannedBankDateError` and `reservationLedger.chequeSentence`.

@@ -38,6 +38,29 @@ const eurosText = (cents) => `${(Math.round(Number(cents) || 0) / 100).toLocaleS
 
 // Only a number or a numeric string is an amount: an object whose `toString` is not a function would throw.
 const { parseIntegerCents: toCents } = require('../../../shared/money');
+const { todayIso } = require('../../../shared/localDate');
+
+const CHEQUE_DATE_MISSING = 'Date d\'encaissement prévue manquante.';
+const CHEQUE_DATE_TOO_EARLY = 'L\'encaissement ne peut pas précéder la réception du chèque.';
+const CHEQUE_DATE_TOO_FAR = 'Date trop lointaine : un an au plus après la réception.';
+const CHEQUE_DATE_NOT_A_CHEQUE = 'Seul un chèque porte une date d\'encaissement.';
+
+const isDay = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+  && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+const oneYearAfter = (day) => new Date(Date.UTC(Number(day.slice(0, 4)) + 1, Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)))).toISOString().slice(0, 10);
+
+/** specs/payments/cheque-planned-bank-date.md rules 4-5 — the refusal of a line's planned bank date, or null. */
+function plannedBankDateError(method, plannedBankDate, receivedDate) {
+  const given = plannedBankDate !== undefined && plannedBankDate !== null && plannedBankDate !== '';
+  if (method !== 'cheque') return given ? CHEQUE_DATE_NOT_A_CHEQUE : null;
+  if (!isDay(plannedBankDate)) return CHEQUE_DATE_MISSING;
+  const received = isDay(String(receivedDate || '').slice(0, 10)) ? String(receivedDate).slice(0, 10) : todayIso();
+  if (plannedBankDate < received) return CHEQUE_DATE_TOO_EARLY;
+  return plannedBankDate > oneYearAfter(received) ? CHEQUE_DATE_TOO_FAR : null;
+}
+
+/** The cheque line of a settlement that carries a planned date (rule 23: the only ones the new rules apply to), or null. */
+const datedChequeOf = (settlement) => ((settlement && settlement.tenders) || []).find((t) => t.method === 'cheque' && t.plannedBankDate) || null;
 
 /**
  * Rules 4-9, 15 — validates the typed lines against what the target owes.
@@ -46,10 +69,11 @@ const { parseIntegerCents: toCents } = require('../../../shared/money');
  * @param {Array<{method:string, amountCents:number, internal?:boolean}>} input.tenders
  * @param {number} input.dueCents what the target owes (the amount the ordinary mark already checks)
  * @param {{kind:'due'|'waived'}|null} [input.shortfall] what becomes of the part not covered
+ * @param {string} [input.receivedDate] the day the money is received, today by default: a cheque's planned date is judged against it
  * @returns {{ ok:true, lines:Array, receivedCents:number, shortfallCents:number, shortfallKind:string|null }
- *          | { ok:false, error:string, field:'tenders'|'shortfall' }}
+ *          | { ok:false, error:string, field:'tenders'|'shortfall'|'plannedBankDate' }}
  */
-function validateSettlement({ tenders, dueCents, shortfall = null }) {
+function validateSettlement({ tenders, dueCents, shortfall = null, receivedDate = null }) {
   const refuse = (error, field = 'tenders') => ({ ok: false, error, field });
   if (!Array.isArray(tenders) || tenders.length === 0) return refuse('Au moins un moyen de paiement.');
   if (tenders.length > MAX_LINES) return refuse(`${MAX_LINES} moyens au plus.`);
@@ -71,7 +95,9 @@ function validateSettlement({ tenders, dueCents, shortfall = null }) {
       return refuse(`Une seule ligne ${methodLabel(method)}${where}.`);
     }
     seen.add(key);
-    lines.push({ method, amountCents, internal });
+    const dateError = plannedBankDateError(method, raw.plannedBankDate, receivedDate);
+    if (dateError) return refuse(dateError, 'plannedBankDate');
+    lines.push({ method, amountCents, internal, ...(method === 'cheque' ? { plannedBankDate: raw.plannedBankDate } : {}) });
   }
   const receivedCents = lines.reduce((s, l) => s + l.amountCents, 0);
   // Rule 6 — over the due: refused, the form keeps the lines.
@@ -268,7 +294,7 @@ function bucketSharesOf(settlements, row = null) {
 // « Espèces 50,00 € (caisse interne) · CB 72,00 € » — the history wording (rules 14, 24).
 function linesText(tenders) {
   return (tenders || [])
-    .map((t) => `${lineLabel(t)} ${eurosText(t.amountCents)}${Number(t.internal) === 1 || t.internal === true ? ' (caisse interne)' : ''}`)
+    .map((t) => `${lineLabel(t)} ${eurosText(t.amountCents)}${Number(t.internal) === 1 || t.internal === true ? ' (caisse interne)' : ''}${t.plannedBankDate ? ` (encaissement prévu le ${frDate(t.plannedBankDate)})` : ''}`)
     .join(' · ');
 }
 
@@ -288,5 +314,5 @@ module.exports = {
   METHODS, BANK_METHODS, MAX_LINES, toCents,
   PREPAID, NOT_COLLECTED_METHODS, methodLabel, lineLabel, euros: eurosText, frDate,
   validateSettlement, parseParts, settlementFigures, prepaidCentsOf, currentCentsOf, targetFigures, reservationAggregates, bucketSharesOf,
-  linesText, settlementText,
+  linesText, settlementText, isDay, plannedBankDateError, datedChequeOf,
 };

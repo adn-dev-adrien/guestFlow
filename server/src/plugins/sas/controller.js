@@ -632,6 +632,7 @@ function takeBackAnswer(req, takeBack) {
 }
 
 const settlementService = sdk.coreModule('paymentSettlementService');
+const { chequeOf, chequeRefusal, recordSasCheque, recordOnParts } = require('./chequeSettlement');
 
 // The buckets of `names` still to collect on the stay: what a split of the SAS would pay (mixed-method-payments rules 43-44).
 const unpaidBuckets = (row, names) => names.filter((b) => Number(row[`${b}Amount`] || 0) > 0
@@ -671,16 +672,7 @@ function recordSasSplit(reservationId, before, prepared, { tenders, shortfall })
   if (parts.length === 0) return notRecorded;
   const fitted = covered === prepared.dueCents ? prepared : settlementService.prepare({ tenders, dueCents: covered, shortfall });
   if (!fitted.ok) return notRecorded;
-  const group = parseGroup(after.arrivalPaymentGroup);
-  const grouped = group && parts.every((p) => group.buckets.includes(p.kind)) && parts.length > 1;
-  const recorded = settlementService.record({
-    reservationId,
-    targetKind: grouped ? 'arrivalGroup' : 'bucket',
-    targetKey: grouped ? group.at : parts[0].kind,
-    paidDate: grouped ? group.at : (after[`${parts[0].kind}PaidDate`] || before.departureSasDoneAt || after.endDate),
-    prepared: fitted,
-    parts,
-  });
+  const recorded = recordOnParts(reservationId, before, after, fitted, parts);
   return recorded.ok ? null : notRecorded;
 }
 
@@ -713,6 +705,11 @@ function commitArrival(req, res) {
     arrivalPaymentMode, arrivalPaymentSplit,
     displayedArrivalTotal, displayedStayDue,
   } = draft.body;
+  // Reception never settles the stay, but takes a cheque for what it may collect, as it takes « CB ».
+  const stayCheque = isReceptionOnly(req.user) ? null : chequeOf(req.body.stayPaymentCheque);
+  const arrivalCheque = chequeOf(req.body.arrivalPaymentCheque);
+  const badCheque = chequeRefusal([stayCheque, arrivalCheque]);
+  if (badCheque) return res.status(400).json(badCheque);
 
   // specs/sas/sas-arrival-total-server-side.md rules 8-9 — whether ONE gesture may settle both sides is
   // decided here, on the planned total, never by the dialog: it only says whether the operator chose
@@ -728,7 +725,8 @@ function commitArrival(req, res) {
   });
   // Rule 117 (loop t8 S8-1) — the stay is marked paid for what the recap showed, never more: a recap read before the plan moved the acompte or
   // the solde (`displayedStayDue`, its « Séjour ») is refused and read again rather than booking money nobody asked.
-  const settlesStay = stayPaid === true || arrivalPaymentMode === 'card' || arrivalPaymentMode === 'cash' || arrivalPaymentMode === 'split';
+  const settlesStay = stayPaid === true || Boolean(stayCheque) || (Boolean(arrivalCheque) && !isReceptionOnly(req.user))
+    || arrivalPaymentMode === 'card' || arrivalPaymentMode === 'cash' || arrivalPaymentMode === 'split';
   if (settlesStay && displayedStayDue != null && Number.isFinite(Number(displayedStayDue)) && round2(displayedStayDue) !== round2(recap.stayDue)) {
     return res.status(409).json({
       error: `Le séjour à régler est maintenant de ${formatEuro(recap.stayDue)} : relire le récapitulatif.`, code: 'STAY_DUE_CHANGED', stayDue: recap.stayDue,
@@ -748,9 +746,11 @@ function commitArrival(req, res) {
   // v2.8.0 fields.
   // specs/payments/mixed-method-payments.md rules 1, 32 — « Plusieurs moyens » on the single payment: the lines are
   // validated against the planned total first, then the gesture is the card or caisse one (rule 11).
-  const splitArrival = arrivalPaymentMode === 'split' ? splitArrivalRefusalOrPrepared(req, recap, unifiable, arrivalPaymentSplit) : null;
+  // A cheque on the single payment is its « card » gesture; on the block alone it is « Complément encaissé ».
+  const chequeUnifies = Boolean(arrivalCheque) && unifiable && arrivalPaymentSplit !== true;
+  const splitArrival = !arrivalCheque && arrivalPaymentMode === 'split' ? splitArrivalRefusalOrPrepared(req, recap, unifiable, arrivalPaymentSplit) : null;
   if (splitArrival && splitArrival.refusal) return res.status(splitArrival.refusal.status).json(splitArrival.refusal.body);
-  const requested = splitArrival ? (splitArrival.prepared.allInternal ? 'cash' : 'card') : arrivalPaymentMode;
+  const requested = chequeUnifies ? 'card' : splitArrival ? (splitArrival.prepared.allInternal ? 'cash' : 'card') : arrivalPaymentMode;
   const mode = requested === 'defer' ? 'later' : requested;
   // specs/sas/arrival-sas-rework.md rule 6 — « En attente »: nothing settled, and the complement is NOT deferred to the check-out.
   const unifying = unifiable && arrivalPaymentSplit !== true && (mode === 'card' || mode === 'cash' || mode === 'later' || mode === 'pending');
@@ -767,11 +767,11 @@ function commitArrival(req, res) {
       grouped: settles,
     }
     : {
-      stayPaid: stayPaid === undefined ? undefined : Boolean(stayPaid),
-      stayPaidCash: Boolean(stayPaidCash),
-      complementSettled: complementSettled === undefined ? undefined : Boolean(complementSettled),
-      complementPaidCash: Boolean(complementPaidCash),
-      complementPending: complementSettled === false && complementPending === true,
+      stayPaid: stayCheque ? true : (stayPaid === undefined ? undefined : Boolean(stayPaid)),
+      stayPaidCash: !stayCheque && Boolean(stayPaidCash),
+      complementSettled: arrivalCheque ? true : (complementSettled === undefined ? undefined : Boolean(complementSettled)),
+      complementPaidCash: !arrivalCheque && Boolean(complementPaidCash),
+      complementPending: !arrivalCheque && complementSettled === false && complementPending === true,
       grouped: undefined,
     };
 
@@ -831,6 +831,13 @@ function commitArrival(req, res) {
   const splitWarning = splitArrival ? recordSasSplit(Number(req.params.id), beforeSplit, splitArrival.prepared, {
     tenders: req.body.arrivalPaymentTenders, shortfall: req.body.arrivalPaymentShortfall,
   }) : null;
+  // One cheque for the single payment; else one per block paid by cheque.
+  const reservationId = Number(req.params.id);
+  const chequeWarning = [
+    chequeUnifies ? recordSasCheque(reservationId, beforeSplit, arrivalCheque, ['deposit', 'balance', 'complement']) : null,
+    !chequeUnifies && stayCheque ? recordSasCheque(reservationId, beforeSplit, stayCheque, ['deposit', 'balance']) : null,
+    !chequeUnifies && arrivalCheque ? recordSasCheque(reservationId, beforeSplit, arrivalCheque, ['complement']) : null,
+  ].find(Boolean) || null;
   // specs/sas/sas-arrival-total-server-side.md rules 22-22bis — the total the recap showed is compared,
   // never used: the commit went through on its own plan, and a difference is said and kept.
   const stored = round2(complementAmount);
@@ -842,7 +849,7 @@ function commitArrival(req, res) {
     ok: true,
     complementAmount,
     recap,
-    warning: warning || splitWarning,
+    warning: warning || splitWarning || chequeWarning,
     pluginLines: draft.plugins.items.map(({ label, amount }) => ({ label, amount })),
   });
 }
@@ -917,8 +924,13 @@ function commitDeparture(req, res) {
   const draft = normaliseDepartureDraft(req, reservation);
   if (draft.refusal) return res.status(draft.refusal.status).json(draft.refusal.body);
   const {
-    cautionReturned, complementsSettled, complementsPaidCash, displayedDepartureTotal,
+    cautionReturned, displayedDepartureTotal,
   } = draft.body;
+  const complementsCheque = chequeOf(req.body.complementsCheque);
+  const badCheque = chequeRefusal([complementsCheque]);
+  if (badCheque) return res.status(400).json(badCheque);
+  const complementsSettled = complementsCheque ? true : draft.body.complementsSettled;
+  const complementsPaidCash = complementsCheque ? false : draft.body.complementsPaidCash;
   const id = Number(req.params.id);
   // Rule 25 — the recap the response carries is the plan this commit executes.
   const plan = reservationsModel.planDepartureSas(id, draft.input, receptionPlanOptions(req));
@@ -934,7 +946,7 @@ function commitDeparture(req, res) {
   const recap = departureRecapFor(reservation, plan);
   // specs/payments/mixed-method-payments.md rules 1, 32 — « Plusieurs moyens » at the check-out: the lines are validated
   // against the recap's total first; the gesture is « Compléments encaissés », in the caisse when every line is.
-  const splitTenders = req.body && req.body.complementsTenders;
+  const splitTenders = complementsCheque ? undefined : req.body && req.body.complementsTenders;
   let splitPrepared = null;
   if (splitTenders !== undefined) {
     // specs/payments/mixed-method-payments.md rule 45 — reception records a check-out with one method: the dialog offers no split.
@@ -973,7 +985,8 @@ function commitDeparture(req, res) {
   const splitWarning = splitPrepared ? recordSasSplit(id, beforeSplit, splitPrepared, {
     tenders: splitTenders, shortfall: req.body.complementsShortfall,
   }) : null;
-  return res.json({ ok: true, recap, warning: warning || splitWarning });
+  const chequeWarning = complementsCheque ? recordSasCheque(id, beforeSplit, complementsCheque, ['complement', 'endOfStayComplement']) : null;
+  return res.json({ ok: true, recap, warning: warning || splitWarning || chequeWarning });
 }
 
 module.exports = {

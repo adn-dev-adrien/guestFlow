@@ -113,7 +113,7 @@ function settleArrivalPayment(req, res) {
     return res.status(409).json({ error: 'Le montant à encaisser a changé. Rechargez la fiche.', code: 'AMOUNT_CHANGED' });
   }
   const prepared = paymentsPort.prepareSettlement({
-    tenders: req.body?.tenders, dueCents, shortfall: req.body?.shortfall,
+    tenders: req.body?.tenders, dueCents, shortfall: req.body?.shortfall, date: req.body?.date || getTodayIsoDate(),
     reservationId: id, target: { kind: 'arrivalGroup', buckets: collectible.map((b) => b.bucket) },
   });
   if (dueCents > 0 && !prepared.ok) return res.status(prepared.status || 400).json({ error: prepared.error, field: prepared.field, ...(prepared.code ? { code: prepared.code } : {}) });

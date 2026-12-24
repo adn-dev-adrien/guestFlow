@@ -403,7 +403,7 @@ function cardBatchProposals(tx, date, receipts, standalone = []) {
   // Rule 30 (outside-booking-fiche-page) — the payments the credit counts, so that confirming it can record them.
   const payments = outside.flatMap((s) => s.cardPayments || []);
   const extra = outside.length === 0 ? {} : { standalone: { count: outside.length, cents: outsideCents, ...(payments.length ? { payments } : {}) } };
-  const paidThatDay = receipts.filter((r) => r.channel === 'direct' && r.paid && r.paidDate === date && r.openCents > 0);
+  const paidThatDay = receipts.filter((r) => r.channel === 'direct' && r.paid && r.paidDate === date && r.openCents > 0 && !r.cheque);
   const total = paidThatDay.reduce((s, r) => s + r.openCents, 0);
   // The day's outside sales account for the whole credit: nothing for a fiche to claim, confirming records the payments only (rule 31).
   if (payments.length > 0 && payments.reduce((sum, x) => sum + x.cents, 0) === tx.remainingCents) return [proposal(tx, [], 'probable', 'card-batch', reason, extra)];

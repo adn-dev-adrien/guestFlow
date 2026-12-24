@@ -424,6 +424,7 @@ function wirePorts() {
     addRefundRow: (...args) => require('../domains/finance/models/refundsModel').create(...args),
     listRefundsByReservation: (...args) => require('../domains/finance/models/refundsModel').listByReservation(...args),
     nettedRefundIds: (...args) => require('../domains/finance/models/refundsModel').nettedRefundIds(...args),
+    withChequeBankDays: (...args) => require('../domains/finance/models/pendingChequesModel').withBankDays(...args),
     refundTotalsByReservation: (...args) => require('../domains/finance/models/refundsModel').totalsByReservation(...args),
     refundTotalsIn: (database, reservationId) => require('../domains/finance/models/refundsModel').createModel(database).totalsByReservation(reservationId),
     overpaymentRefundedTtc: (...args) => require('../domains/finance/models/refundsModel').overpaymentRefundedTtc(...args),

@@ -24,6 +24,8 @@ function identityOf(entry) {
     direction: entry.direction || null,
     installmentNumber: entry.installment ? Number(entry.installment.number) : null,
     settlementId: numberOrNull(entry.settlementId),
+    // cheque-planned-bank-date rule 11 — a dated cheque is a receipt of its own.
+    ...(entry.cheque ? { cheque: true } : {}),
     paymentGroup: Boolean(entry.paymentGroup && !entry.paymentGroup.cash),
     noteId: numberOrNull(entry.noteId),
     refundId: numberOrNull(entry.refundId),

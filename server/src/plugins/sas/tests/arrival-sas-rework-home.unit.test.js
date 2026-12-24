@@ -39,7 +39,7 @@ test('rule 38 — one line per pending item, with the server\'s words and its ac
   assert.ok(complement > 0);
   assert.deepEqual(lines.map((l) => [l.item, l.text]), [['caution', 'Caution 500 €'], ['complement', `Complément ${String(complement).replace('.', ',')} €`]]);
   assert.deepEqual(lines[0].actions.map((a) => a.mode), ['received', 'waived']);
-  assert.deepEqual(lines[1].actions.map((a) => a.mode), ['card', 'cash', 'end']);
+  assert.deepEqual(lines[1].actions.map((a) => a.mode), ['card', 'cheque', 'cash', 'end']);
   assert.deepEqual(controller.summarize({ items: lines }), { count: 2, title: 'En attente', detail: '1 séjour à régler', severity: 'todo' });
   assert.equal(controller.summarize({ items: [] }), null);
 });

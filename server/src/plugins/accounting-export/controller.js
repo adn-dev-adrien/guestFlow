@@ -41,6 +41,18 @@ function withStayPieces(entries) {
   });
 }
 
+// specs/payments/cheque-planned-bank-date.md rule 21 — the money the journal leaves out: every dated cheque not cashed yet, whatever the month shown.
+function pendingChequesOf(accountingModel) {
+  const items = typeof accountingModel.bankDatabase === 'function'
+    ? sdk.coreModule('pendingChequesModel').pending(accountingModel.bankDatabase()).map(({
+      label, amountCents, receivedDate, plannedBankDate, opens,
+    }) => ({
+      label, amountCents, receivedDate, plannedBankDate, opens,
+    }))
+    : [];
+  return items.length ? { pendingCheques: { count: items.length, totalCents: items.reduce((sum, item) => sum + item.amountCents, 0), items } } : {};
+}
+
 function monthEntries(accountingModel, params, plan = {}, mollie = null) {
   return [...withStayPieces(journalEntries(params, accountingModel)), ...(mollie || mollieEntries(accountingModel, params, plan)).entries]
     .sort((a, b) => String(a.paidDate || '').localeCompare(String(b.paidDate || '')));
@@ -141,6 +153,7 @@ function createAccountingController(accountingModel, { plan = () => undefined, o
       // Rules 30-31 — the aid to the accountant: what Mollie still holds, and the credits left unattached.
       return res.json({
         ...salesJson.export(entries, { plan: plan() }).body,
+        ...pendingChequesOf(accountingModel),
         mollie: mollie.clearing ? { clearing: mollie.clearing, unattached: mollie.unattached } : null,
       });
     },

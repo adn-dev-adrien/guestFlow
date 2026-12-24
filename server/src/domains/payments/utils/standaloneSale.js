@@ -46,7 +46,7 @@ const { allocateDocumentPayment, refileDocumentExcess, unallocatedOf } = require
 const { owedOnDocument, documentRowsInStep, refundRowsOfDocument } = require('../../pricing/utils/pricing/refunds/owed');
 const articles = require('../../pricing/utils/pricing/articles');
 const { buildDocumentDetail } = require('../../reservations/utils/saleDetail');
-const { validateSettlement, methodLabel, euros } = require('../../pricing/utils/paymentTenders');
+const { validateSettlement, methodLabel, euros, frDate, datedChequeOf } = require('../../pricing/utils/paymentTenders');
 const { todayIso } = require('../../../shared/localDate');
 const settingsProvider = require('../../reservations/ports/settingsProvider');
 const vatRegime = require('../../settings/ports/vatRegime');
@@ -368,7 +368,7 @@ function takePayment(saleId, { tenders, shortfall, paidAt, source = null, actor 
   const { stored, allocations } = storedOf(saleId);
   const ctx = price({ requests: [], stored, allocations });
   if (shortfall && shortfall.kind === 'waived') return refuse(400, 'WAIVED_REFUSED', 'Geste commercial : offrir une ligne.');
-  const checked = validateSettlement({ tenders, dueCents: ctx.settlement.remainingCents, shortfall });
+  const checked = validateSettlement({ tenders, dueCents: ctx.settlement.remainingCents, shortfall, receivedDate: paidAt || null });
   if (!checked.ok) return refuse(400, 'TENDERS_INVALID', checked.error, { field: checked.field });
   const day = /^\d{4}-\d{2}-\d{2}$/.test(String(paidAt || '')) ? paidAt : todayIso();
   const internalCents = checked.lines.filter((line) => line.internal).reduce((sum, line) => sum + line.amountCents, 0);
@@ -384,7 +384,7 @@ function takePayment(saleId, { tenders, shortfall, paidAt, source = null, actor 
   const paymentId = payments.record({
     saleId, paidAt: day, tenders: checked.lines, receivedCents: checked.receivedCents, shortfallCents: checked.shortfallCents, shortfallKind: checked.shortfallKind, source, createdBy: actor, allocations: filed,
   });
-  const words = checked.lines.map((line) => `${methodLabel(line.method)}${line.internal ? ' (caisse interne)' : ''}`).join(', ');
+  const words = checked.lines.map((line) => `${methodLabel(line.method)}${line.internal ? ' (caisse interne)' : ''}${line.plannedBankDate ? ` (encaissement prévu le ${frDate(line.plannedBankDate)})` : ''}`).join(', ');
   sales.addHistory(saleId, `${euros(checked.receivedCents)} encaissés : ${words}`, actor);
   return { paymentId, receivedCents: checked.receivedCents };
 }
@@ -778,7 +778,8 @@ function amendPayment(saleId, paymentId, {
     payments.remove(saleId, payment.id);
     const taken = takePayment(saleId, { tenders, shortfall, paidAt: paidAt || payment.paidAt, actor, checkDate: Boolean(paidAt), now });
     if (taken.status) return taken;
-    sales.addHistory(saleId, `Paiement du ${payment.paidAt} modifié`, actor);
+    const before = datedChequeOf(payment);
+    sales.addHistory(saleId, `Paiement du ${payment.paidAt} modifié${before ? ` (chèque prévu le ${frDate(before.plannedBankDate)})` : ''}`, actor);
     return null;
   });
 }
