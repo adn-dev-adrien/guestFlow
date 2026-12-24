@@ -14,7 +14,7 @@ const paymentLinksModel = require('../../../domains/payments/models/paymentLinks
 const { toParisIso, wallClockToDate } = require('../../../domains/reservations/utils/stayWindow');
 
 const {
-  addOption, db, fakeProvider, isoPlus, openOrdering, seedStay, sell,
+  addBath, addOption, db, fakeProvider, isoPlus, openOrdering, seedStay, sell,
 } = fx;
 
 const absent = (database, startAt, endAt) => database.prepare('INSERT INTO operator_absences (startAt, endAt) VALUES (?, ?)').run(startAt, endAt);
@@ -24,6 +24,8 @@ const DRINK = addOption({ id: 401, title: 'Jus de pomme', price: 4 });
 sell('option', DRINK, { needsStaff: 1, leadMinutes: 30 });
 const CRATE = addOption({ id: 402, title: 'Panier en libre-service', price: 6 });
 sell('option', CRATE, { needsStaff: 0 });
+const BATH = addBath({ id: 71 });
+sell('resource', BATH);
 const lines = [{ kind: 'option', id: DRINK, quantity: 1 }];
 
 const WEEK = [0, 1, 2, 3, 4, 5, 6];
@@ -59,10 +61,16 @@ test('rule 12bis — the notice names the reopening, in both languages, never th
   assert.match(en.bannerLabel, /^Your items will be available from .+ at 8:00\. You can order now\.$/);
 });
 
-test('rule 12bis — no notice before the absence; a reopening after the check-out keeps rule 42’s wording', () => {
-  assert.equal(reopening({}, '09:00').bannerLabel, undefined);
-  const leaving = serviceState({ now: at(D, '12:00'), stay: { startDate: stay.startDate, endDate: D }, schedule: schedule(), lang: 'fr' });
-  assert.equal(leaving.bannerLabel, 'Le service est fermé jusqu’à votre départ');
+test('rule 12ter — closed when the reopening is not before the check-out; one minute after it, open', () => {
+  assert.equal(reopening({}, '09:00').bannerLabel, undefined, 'no notice before the absence');
+  const leaving = (endDate, checkOutTime, lang = 'fr') => serviceState({ now: at(D, '12:00'), stay: { startDate: stay.startDate, endDate, checkOutTime }, schedule: schedule(), lang });
+  assert.equal(leaving(NEXT, '10:00').closed, undefined);
+  assert.equal(leaving(NEXT, '08:01').closed, undefined, 'one minute after the reopening');
+  assert.equal(leaving(NEXT, '08:00').closed, true, 'equal to the reopening');
+  assert.equal(leaving(D, '23:00').bannerLabel, 'La boutique est fermée jusqu’à votre départ.');
+  assert.equal(leaving(D, '23:00', 'en').bannerLabel, 'The shop is closed until your departure.');
+  const none = serviceState({ now: at(D, '12:00'), stay, schedule: schedule({ weekly: {} }), lang: 'fr' });
+  assert.equal(none.closed, true, 'no reopening within the lookahead');
 });
 
 test('rules 12, 12bis — absent on 25 December 2026 from 11:00 to 22:00, service 08:00-19:00: the articles are announced for Saturday 26 at 8', () => {
@@ -87,13 +95,13 @@ test('rule 13 — 30 min lead at 09:00: delivery offered up to 11:00, then from 
 const hoursModel = createServiceHoursModel(db);
 hoursModel.save(null, { weekly: everyDay('08:00', '19:00'), exceptions: [] });
 
-async function withShop(time, fn) {
+async function withShop(time, fn, { end = 4, absences = absenceOfTheDay } = {}) {
   clear();
-  const stayId = seedStay({ start: -1, end: 4 });
+  const stayId = seedStay({ start: -1, end });
   const card = fakeProvider();
   const ctx = await openOrdering(stayId, { card, guestHost: 'sejour.example.test', now: at(D, time) });
   try {
-    absenceOfTheDay.forEach((a) => absent(db, a.startAt, a.endAt));
+    absences.forEach((a) => absent(db, a.startAt, a.endAt));
     await fn({ stayId, card, ...ctx });
   } finally {
     await ctx.close();
@@ -123,6 +131,30 @@ test('rules 12, 12bis — during the absence the shop stays open with its notice
     const own = await call('POST', '/public/v1/guest/orders', { lines: [{ kind: 'option', id: CRATE, quantity: 1 }], payment: 'note' });
     assert.equal(own.status, 200, 'an article nobody prepares is sold as usual');
   });
+});
+
+test('rule 12ter — leaving before the reopening: the shop refuses every article, prepared or not, in both languages', async () => {
+  await withShop('12:00', async ({ call }) => {
+    const shop = (await call('GET', '/public/v1/guest/shop')).body.data;
+    assert.equal(shop.service.bannerLabel, 'La boutique est fermée jusqu’à votre départ.');
+    const items = shop.categories.flatMap((c) => c.items);
+    [DRINK, CRATE].forEach((id) => assert.equal(items.find((item) => item.id === id).unavailableReason, 'Boutique fermée'));
+    const picker = (await call('POST', '/public/v1/guest/shop/delivery-slots', { lines: [{ kind: 'option', id: DRINK }] })).body.data;
+    assert.equal(picker.needed, false);
+    for (const id of [DRINK, CRATE]) {
+      const order = [{ kind: 'option', id, quantity: 1 }];
+      for (const res of [await call('POST', '/public/v1/guest/orders/quote', { lines: order }), await call('POST', '/public/v1/guest/orders', { lines: order, payment: 'note' })]) {
+        assert.deepEqual([res.status, res.body.error.code, res.body.error.message], [409, 'SHOP_CLOSED', 'La boutique est fermée jusqu’à votre départ.'], JSON.stringify(res.body));
+      }
+    }
+    // The bath follows rules 5-9 only: offered in the closed shop, a cart of sessions alone is priced; an article beside it is refused.
+    assert.equal(items.find((item) => item.id === BATH && item.kind === 'resource').unavailableReason, undefined);
+    const session = { kind: 'resource', id: BATH, sessions: [{ date: D, start: '21:00', end: '22:00' }] };
+    const alone = await call('POST', '/public/v1/guest/orders/quote', { lines: [session] });
+    assert.equal(alone.status, 200, JSON.stringify(alone.body));
+    const mixed = await call('POST', '/public/v1/guest/orders/quote', { lines: [session, ...lines] });
+    assert.equal(mixed.body.error.code, 'SHOP_CLOSED');
+  }, { end: 2, absences: [{ startAt: `${D}T11:00`, endAt: `${NEXT}T12:00` }] });
 });
 
 test('rule 13 — a delivery time inside the absence is refused by the server', async () => {
@@ -182,6 +214,12 @@ test('rules 12bis, 13 — « Mon bain » stays open with the notice, and offers 
     assert.equal(quote.status, 200, JSON.stringify(quote.body));
     ctx.db.prepare('DELETE FROM operator_absences').run();
     assert.equal((await ctx.call('GET', '/public/v1/guest/shop')).body.data.service.openNow, true);
+    absent(ctx.db, `${DAY}T19:00`, `${DAY}T21:00`);
+    const closed = (await ctx.call('GET', '/public/v1/guest/shop')).body.data;
+    assert.equal(closed.service.bannerLabel, 'La boutique est fermée jusqu’à votre départ.');
+    assert.ok(closed.categories.flatMap((c) => c.items).every((item) => item.unavailableReason === 'Boutique fermée'));
+    const refused = await ctx.call('POST', '/public/v1/guest/orders/quote', { lines: [{ kind: 'option', id: 11, quantity: 1 }] });
+    assert.deepEqual([refused.status, refused.body.error.code], [409, 'SHOP_CLOSED'], JSON.stringify(refused.body));
   } finally {
     await ctx.close();
   }

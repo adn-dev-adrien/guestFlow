@@ -56,6 +56,7 @@ const LABELS = Object.freeze({
     addToBill: 'Ajouter à ma note',
     closed: 'La boutique est fermée. Bon retour chez vous !',
     noDeliveryLeft: 'Plus disponible pour votre séjour',
+    shopClosed: 'Boutique fermée',
     alreadyTaken: 'Déjà prévu pour votre séjour',
     wellness: WELLNESS,
     other: 'Autres',
@@ -82,6 +83,7 @@ const LABELS = Object.freeze({
     addToBill: 'Add to my bill',
     closed: 'The shop is closed. Safe travels home!',
     noDeliveryLeft: 'No longer available for your stay',
+    shopClosed: 'Shop closed',
     alreadyTaken: 'Already booked for your stay',
     wellness: 'Wellness',
     other: 'Other',
@@ -189,7 +191,11 @@ function buildShopController({
    * Rules 25, 42, 115 — why an item cannot be ordered: the cleaning the stay already has, or staff-prepared with no delivery
    * time left before the check-out.
    */
-  function unavailableReason(sold, { L, stay, schedule, at }) {
+  function unavailableReason(sold, {
+    L, stay, schedule, at, closed,
+  }) {
+    // specs/pricing/hourly-absences.md rule 12ter — every article, never the bath (rules 5-9 govern it).
+    if (closed && !sold.hourly) return L.shopClosed;
     if (sold.alreadyTaken) return L.alreadyTaken;
     if (isStaffItem(sold) && !deliveryTimes({ now: at, stay, leadMinutes: sold.item.leadMinutes, schedule }).length) return L.noDeliveryLeft;
     return null;
@@ -368,6 +374,7 @@ function buildShopController({
       categories: categoriesOf(sold, {
         lang, translate: translator(lang), L, mediaPaths: catalogue.mediaPaths, stay, extras, today, time: parisClock.format(at), schedule, at,
         stocks: stock().states(at, stay.startDate),
+        closed: service.closed,
       }),
     });
   }
@@ -513,6 +520,8 @@ function buildShopController({
     if (!staff.length) return publicHttp.ok(res, { needed: false, asap: null, days: [], ...asked });
     const at = now();
     const schedule = scheduleOf(lodging, at);
+    // specs/pricing/hourly-absences.md rule 12ter — nothing to deliver from a closed shop.
+    if (serviceState({ now: at, stay, schedule, lang }).closed) return publicHttp.ok(res, { needed: false, asap: null, days: [], ...asked });
     const leadMinutes = Math.max(...staff.map((s) => Number(s.item.leadMinutes) || 0));
     const service = serviceState({ now: at, stay, schedule, lang });
     return publicHttp.ok(res, {

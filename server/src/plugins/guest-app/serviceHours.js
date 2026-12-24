@@ -43,6 +43,7 @@ const LABELS = Object.freeze({
     serviceClosed: 'Service fermé',
     noTimeLeft: 'Complet',
     availableFrom: (day, time) => `Vos articles seront disponibles à partir du ${day} à ${time}. Vous pouvez commander dès maintenant.`,
+    shopClosed: 'La boutique est fermée jusqu’à votre départ.',
   }),
   en: Object.freeze({
     locale: 'en-GB',
@@ -57,6 +58,7 @@ const LABELS = Object.freeze({
     serviceClosed: 'Service closed',
     noTimeLeft: 'Fully booked',
     availableFrom: (day, time) => `Your items will be available from ${day} at ${time}. You can order now.`,
+    shopClosed: 'The shop is closed until your departure.',
   }),
 });
 
@@ -263,7 +265,7 @@ function reopeningAfter(at, schedule) {
 
 /**
  * Rule 12bis — the shop's `service` while an absence holds `now`: from when the articles are available, never a word
- * of the absence; rule 42's wording when that is after the check-out. Null otherwise, and before a check-in the absence
+ * of the absence. Rule 12ter — `closed` when that is not before the check-out (or none is found): no article is sold. Null otherwise, and before a check-in the absence
  * does not reach.
  */
 function absenceNotice({ now, stay, schedule, lang }) {
@@ -272,7 +274,7 @@ function absenceNotice({ now, stay, schedule, lang }) {
   if (reopening === undefined) return null;
   const { checkIn, checkOut } = stayBounds(stay);
   if (beforeCheckIn(now, stay) && reopening && absolute(reopening) <= absolute(checkIn)) return null;
-  if (!reopening || absolute(reopening) >= absolute(checkOut)) return { openNow: false, away: true, bannerLabel: L.closedUntilDeparture };
+  if (!reopening || absolute(reopening) >= absolute(checkOut)) return { openNow: false, away: true, closed: true, bannerLabel: L.shopClosed };
   return {
     openNow: false, away: true, nextOpening: instantOf(reopening), bannerLabel: L.availableFrom(dateText(reopening.date, L), L.time(reopening.minutes)),
   };

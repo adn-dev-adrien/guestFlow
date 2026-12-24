@@ -59,14 +59,17 @@ can be delivered. Everything goes back to normal by itself.
 
 ### Stay shop
 
-12. The shop stays open during the absence: every article can still be ordered and paid, for a delivery after the
+12. The shop stays open during the absence, except in the case of rule 12ter: every article can still be ordered and paid, for a delivery after the
     reopening. The **reopening** is computed by the server: the first moment at or after the end of the absence when
     the service is open (`guest-app` rule 40: weekly hours, exceptions, closures, another absence). With no service
     hours stored, it is the end of the absence.
 12bis. During the absence the shop and the cart carry a notice, in the guest's language: « Vos articles seront
     disponibles à partir du sam. 26 déc. à 8 h. Vous pouvez commander dès maintenant. » It names the reopening and
-    never the absence. The first delivery time offered is the reopening plus the preparation lead. When the reopening
-    falls after the check-out, the existing wording and refusals of `guest-app` rule 42 apply.
+    never the absence. The first delivery time offered is the reopening plus the preparation lead.
+12ter. During the absence, when the reopening is not before the guest's check-out (for « Mon bain », the end of the
+    session), the shop is closed to that guest: « La boutique est fermée jusqu'à votre départ. », no article can be
+    added, and the server refuses the quote and the order of any article, prepared by the team or not (409
+    `SHOP_CLOSED`). Bath sessions follow rules 5-9 only, and orders already placed stay visible and honoured (rule 14).
 13. Before, during and after the absence, no delivery time is offered inside it, nor one whose preparation would run
     into it, even when no service hours are stored. The server refuses such a time in an order.
 14. An order already placed is honoured. A card order paid too late for its delivery time moves to the next one, as in
@@ -94,6 +97,8 @@ can be delivered. Everything goes back to normal by itself.
 - Service 08:00-23:00 → reopening on the 25th at 22:00.
 - No service hours stored → reopening on the 25th at 22:00.
 - The 26th is an exception « fermé » → reopening on the 27th at 08:00.
+- Reopening on the 26th at 08:00, check-out on the 26th at 10:00 → open; check-out on the 25th, or on the 26th at
+  08:00 or before → closed (rule 12ter).
 - Order at 09:00 on the 25th, 30 min lead → delivery offered up to 11:00, then from the reopening.
 
 ---
@@ -128,10 +133,12 @@ would close the lodgings on the platforms. The operator sees both on the same pa
 | hourly-resources | `server/src/plugins/hourly-resources/index.js` | T | Declares `ctx.absenceImpact`. |
 | guest-app | `server/src/plugins/guest-app/absenceImpact.js` | C | Rule 16: the orders to deliver inside the absence. |
 | guest-app | `server/src/plugins/guest-app/index.js`, `server/src/plugins/guest-app/models/ordersModel.js`, `server/src/plugins/guest-app/models/serviceHoursModel.js` | T | Declares it; reads the orders to deliver; the schedule carries the absences. |
-| guest-app | `server/src/plugins/guest-app/serviceHours.js` | T | Rules 12-13: the reopening, the notice (none before the arrival or the session when the absence is over by then), delivery times outside the absences. |
+| guest-app | `server/src/plugins/guest-app/serviceHours.js` | T | Rules 12-13: the reopening, the notice (none before the arrival or the session when the absence is over by then), delivery times outside the absences. Rule 12ter: the closed state. |
+| guest-app | `server/src/plugins/guest-app/controllers/shopController.js`, `server/src/plugins/guest-app/refusals.js` | T | Rule 12ter: articles marked closed (baths untouched), the refusal's wording. |
+| guest-app | `server/src/plugins/guest-app/apps/guest/src/components/BreakfastSheet.jsx` | T | Rule 12ter: a closed breakfast says why instead of its form. |
 | guest-app | `server/src/plugins/guest-app/apps/guest/src/components/CartBody.jsx` | T | Rule 12bis: the notice in a cart that asks no delivery time. |
-| guest-app | `server/src/plugins/guest-app/controllers/ordersController.js` | T | Rule 11: a slot refused for an absence reads as taken. |
-| guest-app | `server/src/plugins/guest-app/controllers/bathSessionController.js` | T | Rules 12bis, 13 in « Mon bain ». |
+| guest-app | `server/src/plugins/guest-app/controllers/ordersController.js` | T | Rules 11, 12ter: a slot refused for an absence reads as taken; the quote and order of an article are refused. |
+| guest-app | `server/src/plugins/guest-app/controllers/bathSessionController.js` | T | Rules 12bis, 12ter, 13 in « Mon bain ». |
 | guest-app | `server/src/plugins/guest-app/controllers/arrivalTimeController.js` | T | Rule 7: a session the guest moves. |
 
 `docs/architecture/model.mjs` gains the new files and the table's owner (calendar). The two plugins and the SDK each
@@ -224,4 +231,5 @@ _None._
 
 - 2026-12-24 — The shop stays open during the absence and announces the reopening, computed from the end of the absence
   and the service hours; this replaces the « shop closed » answer given earlier the same day (Adrien, rules 12-12bis).
+- 2026-12-24 — When the shop does not reopen before the guest leaves, it is closed to them (Adrien, rule 12ter).
 - 2026-12-24 — Whole-day closures of every lodging block the bath sessions too (Adrien, rule 15).

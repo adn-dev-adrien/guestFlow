@@ -531,7 +531,9 @@ is pushed every order.
     starts at the next opening + lead time (rule 41). No opening left before departure: « Le service est fermé
     jusqu'à votre départ ». During an operator absence the banner reads « Vos articles seront disponibles à
     partir du … Vous pouvez commander dès maintenant. », also in the cart, and « Dès que possible » is not offered
-    (`specs/pricing/hourly-absences.md` rules 12-12bis). An item whose last possible delivery is past check-out is shown
+    (`specs/pricing/hourly-absences.md` rules 12-12bis). When the service does not reopen before the check-out, the
+    shop is closed to that guest, « La boutique est fermée jusqu’à votre départ. », for every article; the bath is
+    not concerned (same spec, rule 12ter). An item whose last possible delivery is past check-out is shown
     « Plus disponible pour votre séjour ».
 43. **The delivery time drives the staff.** The order carries `deliverAt`; the push of rule 44 states it;
     a planning card « Commande client » appears on the planning day of `deliverAt` (contributed by the plugin

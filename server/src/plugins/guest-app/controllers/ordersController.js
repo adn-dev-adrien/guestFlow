@@ -22,7 +22,7 @@
 const sdk = require('../../sdk');
 const { parisDate } = require('../currentStay');
 const { remainingMornings } = require('../sellable');
-const { deliveryAfterPayment: deliveryMoment, deliveryTimes, ignitionInHours, outsideStay } = require('../serviceHours');
+const { deliveryAfterPayment: deliveryMoment, deliveryTimes, ignitionInHours, outsideStay, absenceNotice } = require('../serviceHours');
 const { languageOf } = require('../language');
 const { fail: failGuest, refusal } = require('../refusals');
 const { isStaffItem, shopState } = require('./shopController');
@@ -568,6 +568,14 @@ function buildOrdersController({
   /** Rules 27, 65, 104 — orders are taken while the stay clock says they are collected at the arrival or the departure. */
   const shopOpen = (guest) => shopState(shop.collectionOf(guest.stay)).open;
 
+  const SHOP_AWAY = Object.freeze(refusal(409, 'SHOP_CLOSED', 'shopClosedUntilDeparture'));
+
+  /** specs/pricing/hourly-absences.md rule 12ter — an article (anything but bath sessions) while the shop is closed to this guest. */
+  const articleClosed = ({ stay, lodging }, lines, at) => lines.some((l) => !(l.kind === 'resource' && l.sessions))
+    && Boolean((absenceNotice({
+      now: at, stay, schedule: shop.scheduleOf(lodging, at), lang: 'fr',
+    }) || {}).closed);
+
   /** `POST /orders/quote` — rule 32: the cart's total is always this answer. */
   const quote = guarded((req, res) => {
     const error = orderInputError(req.body, { withPayment: false });
@@ -575,6 +583,7 @@ function buildOrdersController({
     const lang = languageOf(req, req.guest.stay);
     const at = now();
     if (!shopOpen(req.guest)) return fail(res, SHOP_CLOSED);
+    if (articleClosed(req.guest, req.body.lines, at)) return fail(res, SHOP_AWAY);
     const out = quoteOf(req.guest, req.body, at, lang);
     if (out.refusal) return fail(res, out.refusal);
     return publicHttp.ok(res, out.quote);
@@ -656,6 +665,7 @@ function buildOrdersController({
     const lang = languageOf(req, stay);
     const at = now();
     if (!shopOpen(req.guest)) return fail(res, SHOP_CLOSED);
+    if (articleClosed(req.guest, req.body.lines, at)) return fail(res, SHOP_AWAY);
     const out = quoteOf(req.guest, req.body, at, lang, { early: craftedSession });
     if (out.refusal) return fail(res, out.refusal);
     const { judged, priced, quote: answer } = out;
