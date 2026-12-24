@@ -38,8 +38,10 @@ describe('night register', () => {
     prefersDark(true);
     stubApi(baseRoutes());
     renderApp('/');
-    await waitFor(() => expect(app()).toHaveClass('night'));
-    fireEvent.click(screen.getByRole('button', { name: 'Passer en jour' }));
+    // The root is night while /me still loads; only the loaded home carries the toggle.
+    const toDay = await screen.findByRole('button', { name: 'Passer en jour' });
+    expect(app()).toHaveClass('night');
+    fireEvent.click(toDay);
     expect(app()).not.toHaveClass('night');
     expect(JSON.parse(window.localStorage.getItem('gf-guest')).register).toBe('day');
   });

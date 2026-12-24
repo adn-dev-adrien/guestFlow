@@ -1,0 +1,1 @@
+- Tests: the stay app's night-register test (« Passer en jour ») waits for the loaded home's toggle, no longer for the night class the root already carries while the session loads.
