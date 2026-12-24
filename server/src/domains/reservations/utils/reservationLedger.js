@@ -24,6 +24,7 @@ const { saleChannel } = require('../../catalogue/utils/saleChannel');
 const { platformDisplay } = require('../../catalogue/utils/platformDisplay');
 const { localIsoDate, localHourMinute } = require('../../../shared/localDate');
 const { METHODS: TENDER_METHODS, PREPAID, lineLabel, targetFigures, currentCentsOf } = require('../../pricing/utils/paymentTenders');
+const { chequeSentence, isDatedCheque } = require('./chequeWording');
 const { roundedToCents: cents, frenchEuros: formatEuros } = require('../../../shared/money');
 const { netOfCommission, storedNet } = require('../../pricing/utils/pricing/platformPayment');
 
@@ -938,7 +939,7 @@ function decorateSplitRows(rows, { stay = null, settlements, canAct, stayYear, i
       && row.action && row.action.kind === 'mark'
       && !row.action.payout && !row.action.disabled && Number(row.amount) > 0 && !String(row.state).startsWith('paid');
     // Rule 44 — the acompte is paid whole, on the books or in the caisse: the lines offer no reste and no geste.
-    if (markable) row.action = { ...row.action, split: { dueCents: cents(row.amount), methods: SPLIT_METHODS, ...(row.key === 'deposit' ? { whole: true } : {}) } };
+    if (markable) row.action = { ...row.action, split: { dueCents: cents(row.amount), methods: SPLIT_METHODS, ...(row.key === 'deposit' ? { whole: true } : {}) }, cheque: { dueCents: cents(row.amount) } };
   }
   if (!Array.isArray(settlements) || settlements.length === 0) return;
   const byTarget = new Map();
@@ -960,6 +961,16 @@ function decorateSplitRows(rows, { stay = null, settlements, canAct, stayYear, i
       || (first.targetKind === 'bucket' && kinds.includes(SPLIT_BUCKET_OF_ROW[x.key]))
       || (first.targetKind === 'midStayNote' && x.key === 'midStayNotes')
       || (first.targetKind === 'installment' && x.key === `installment-${installmentNumber(first.targetKey)}`)));
+    // cheque-planned-bank-date rule 31 — a payment by cheque over several rows is taken back whole: « Annuler » on any of them says and does so.
+    // The single arrival payment has its own gesture; one cheque over several rows outside it un-ticks them together (`unpay`).
+    const grouped = first.targetKind === 'arrivalGroup' && Boolean(stay && stay.arrivalPaymentGroup);
+    if (list.some((s) => s.tenders.some(isDatedCheque)) && kinds.length > 1 && (grouped || first.targetKind === 'bucket')) {
+      const paid = list.reduce((sum, s) => sum + s.tenders.reduce((part, t) => part + Number(t.amountCents), 0), 0);
+      const confirm = `Annuler le paiement ${grouped ? 'unique ' : ''}du ${shortDate(first.paidDate, stayYear)}, ${formatEuros(paid / 100)} en tout ? Toutes les lignes qu'il réglait redeviennent dues.`;
+      for (const other of rows.filter((x) => kinds.includes(SPLIT_BUCKET_OF_ROW[x.key]) && x.action && x.action.kind === 'undo')) {
+        other.action = { ...other.action, confirm, confirmLabel: 'Annuler le paiement', ...(grouped ? { wholePayment: true } : { unpay: Object.fromEntries(kinds.map((k) => [`${k}Paid`, false])) }) };
+      }
+    }
     if (!row) continue;
     if (first.targetKind !== 'midStayNote') used.add(row);
     const f = targetFigures(list, { currentCents: currentCentsOf(first.parts, stay) });
@@ -974,12 +985,18 @@ function decorateSplitRows(rows, { stay = null, settlements, canAct, stayYear, i
         paidDate: s.paidDate,
         // The row's state already says « Perçu le … · plusieurs moyens »: the first block is named for what it lists.
         label: i === 0 ? 'Moyens de paiement' : `Reste perçu le ${shortDate(s.paidDate, stayYear)}`,
-        lines: s.tenders.map((t) => ({ label: `${lineLabel(t)} ${formatEuros(t.amountCents / 100)}`, internal: Number(t.internal) === 1 })),
+        lines: s.tenders.map((t) => ({
+          label: isDatedCheque(t)
+            ? `${chequeSentence(t, s.paidDate, (d) => shortDate(d, stayYear))} · ${formatEuros(t.amountCents / 100)}`
+            : `${lineLabel(t)} ${formatEuros(t.amountCents / 100)}`,
+          internal: Number(t.internal) === 1,
+          ...(isDatedCheque(t) ? { plannedBankDate: t.plannedBankDate, bankedOn: t.bankedOn || null } : {}),
+        })),
         shortfall,
         // A prepaid line is the plugin's: its undo is the plugin's gesture, never the split form's « Modifier ».
         edit: canAct && !s.tenders.some((t) => t.method === PREPAID) ? {
           dueCents: s.dueCents,
-          tenders: s.tenders.map((t) => ({ method: t.method, amountCents: t.amountCents, internal: Number(t.internal) === 1 })),
+          tenders: s.tenders.map((t) => ({ method: t.method, amountCents: t.amountCents, internal: Number(t.internal) === 1, ...(isDatedCheque(t) ? { plannedBankDate: t.plannedBankDate } : {}) })),
           shortfallKind: s.shortfallKind || null,
           // Rule 44 — an acompte or an installment is corrected whole too.
           ...(kinds.includes('deposit') || first.targetKind === 'installment' ? { whole: true } : {}),
@@ -1005,7 +1022,13 @@ function decorateSplitRows(rows, { stay = null, settlements, canAct, stayYear, i
     }
     row.split = split;
     if (first.targetKind !== 'midStayNote') {
-      row.stateLabel = dueCents > 0 ? 'Perçu en partie' : `Perçu le ${shortDate(first.paidDate, stayYear)} · plusieurs moyens`;
+      // Rule 8 — a payment made by one cheque says so, and when it reaches the account.
+      const alone = list.length === 1 && first.tenders.length === 1 && isDatedCheque(first.tenders[0]) ? first.tenders[0] : null;
+      // One line in all is one method: it is named, never « plusieurs moyens ».
+      const only = list.length === 1 && first.tenders.length === 1 ? first.tenders[0] : null;
+      const paidWords = alone ? chequeSentence(alone, first.paidDate, (d) => shortDate(d, stayYear))
+        : `Perçu le ${shortDate(first.paidDate, stayYear)} · ${only ? lineLabel(only) : 'plusieurs moyens'}`;
+      row.stateLabel = dueCents > 0 ? 'Perçu en partie' : paidWords;
       if (dueCents > 0) row.tone = 'due';
     }
   }
@@ -1018,4 +1041,4 @@ function tidyDetail(detail) {
   return Object.keys(out).length === 0 ? null : out;
 }
 
-module.exports = { buildLedger, formatEuros, shortDate, pickLink };
+module.exports = { buildLedger, formatEuros, shortDate, pickLink, chequeSentence };

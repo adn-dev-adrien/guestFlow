@@ -46,12 +46,14 @@ const { allocateDocumentPayment, refileDocumentExcess, unallocatedOf } = require
 const { owedOnDocument, documentRowsInStep, refundRowsOfDocument } = require('../../pricing/utils/pricing/refunds/owed');
 const articles = require('../../pricing/utils/pricing/articles');
 const { buildDocumentDetail } = require('../../reservations/utils/saleDetail');
-const { validateSettlement, methodLabel, euros } = require('../../pricing/utils/paymentTenders');
+const { validateSettlement, methodLabel, euros, frDate, datedChequeOf, hasUndatedCheque } = require('../../pricing/utils/paymentTenders');
 const { todayIso } = require('../../../shared/localDate');
 const settingsProvider = require('../../reservations/ports/settingsProvider');
 const vatRegime = require('../../settings/ports/vatRegime');
 const sales = require('../models/standaloneSalesModel');
 const payments = require('../models/standalonePaymentsModel');
+const downloads = require('../models/accountingDownloadsModel');
+const exportedWords = require('./exportedPaymentRefusal');
 
 const database = () => require('../../../database');
 const pluginHost = require('../../settings/ports/pluginHost');
@@ -362,14 +364,16 @@ function paidAtRefusal(paidAt, at = new Date()) {
 }
 
 // Money taken for the document: the tenders validated against the reste, filed on the lines by SETTLEMENT, in the caller's transaction.
-function takePayment(saleId, { tenders, shortfall, paidAt, source = null, actor = null, checkDate = true, now = new Date() }) {
+function takePayment(saleId, { tenders, shortfall, paidAt, source = null, actor = null, checkDate = true, now = new Date(), keptUndatedCheque = false }) {
   const dated = checkDate && paidAtRefusal(paidAt, now);
   if (dated) return dated;
   const { stored, allocations } = storedOf(saleId);
   const ctx = price({ requests: [], stored, allocations });
   if (shortfall && shortfall.kind === 'waived') return refuse(400, 'WAIVED_REFUSED', 'Geste commercial : offrir une ligne.');
-  const checked = validateSettlement({ tenders, dueCents: ctx.settlement.remainingCents, shortfall });
+  const checked = validateSettlement({ tenders, dueCents: ctx.settlement.remainingCents, shortfall, receivedDate: paidAt || null, keptUndatedCheque });
   if (!checked.ok) return refuse(400, 'TENDERS_INVALID', checked.error, { field: checked.field });
+  const exported = saleChequeRefusal(saleId, checked.lines);
+  if (exported) return refuse(exported.status, exported.code, exported.error);
   const day = /^\d{4}-\d{2}-\d{2}$/.test(String(paidAt || '')) ? paidAt : todayIso();
   const internalCents = checked.lines.filter((line) => line.internal).reduce((sum, line) => sum + line.amountCents, 0);
   const walk = allocateDocumentPayment({ lines: ctx.lines.map((line, index) => ({ ...line, ref: line.ref || `draft:${index}` })), allocations, amountCents: checked.receivedCents });
@@ -384,7 +388,7 @@ function takePayment(saleId, { tenders, shortfall, paidAt, source = null, actor 
   const paymentId = payments.record({
     saleId, paidAt: day, tenders: checked.lines, receivedCents: checked.receivedCents, shortfallCents: checked.shortfallCents, shortfallKind: checked.shortfallKind, source, createdBy: actor, allocations: filed,
   });
-  const words = checked.lines.map((line) => `${methodLabel(line.method)}${line.internal ? ' (caisse interne)' : ''}`).join(', ');
+  const words = checked.lines.map((line) => `${methodLabel(line.method)}${line.internal ? ' (caisse interne)' : ''}${line.plannedBankDate ? ` (encaissement prévu le ${frDate(line.plannedBankDate)})` : ''}`).join(', ');
   sales.addHistory(saleId, `${euros(checked.receivedCents)} encaissés : ${words}`, actor);
   return { paymentId, receivedCents: checked.receivedCents };
 }
@@ -762,6 +766,40 @@ function setLineTotal(saleId, lineId, { totalCents, confirmRefund = false, versi
 }
 
 /**
+ * specs/payments/cheque-planned-bank-date.md rule 23 — a correction of a sale's payment the downloaded files could not follow: exported
+ * money becoming a cheque, an exported cheque changing method, a pending one changing method on a day inside a downloaded month.
+ */
+function salePaymentExportRefusal(saleId, payment, tenders, day) {
+  const was = payment.tenders || [];
+  const next = tenders || [];
+  const isDated = (l) => l.method === 'cheque' && Boolean(l.plannedBankDate);
+  const sum = (lines, keep) => lines.filter(keep).reduce((total, l) => total + Number(l.amountCents || 0), 0);
+  const books = (lines) => sum(lines, (l) => !isDated(l) && !l.internal);
+  const db = database();
+  if (sum(next, isDated) > sum(was, isDated) && books(next) < books(was)) {
+    const month = downloads.writtenMonth(db, [`sale:${saleId}`], payment.paidAt);
+    if (month) return exportedWords.becomesCheque(month);
+  }
+  if (sum(next, isDated) < sum(was, isDated) && sum(next, (l) => !isDated(l)) > sum(was, (l) => !isDated(l))) {
+    const held = downloads.heldCheques(db).get(`sale:standalone:${saleId}:cheque-${payment.id}`);
+    if (held) return exportedWords.leavesCheque(held.slice(0, 7));
+    const month = books(next) > books(was) && downloads.closedMonth(db, day);
+    if (month) return exportedWords.datedInExport(month);
+  }
+  return null;
+}
+
+// Rule 23 — the files hold more of this sale than its payments account for: a cheque of it would be written a second time.
+function saleChequeRefusal(saleId, tenders) {
+  if (!(tenders || []).some((l) => l.method === 'cheque' && l.plannedBankDate)) return null;
+  const { cents, month } = downloads.heldMoney(database(), `sale:${saleId}`);
+  if (!cents) return null;
+  const booked = payments.paymentsOf(saleId).flatMap((p) => p.tenders || [])
+    .filter((l) => !l.internal && !(l.method === 'cheque' && l.plannedBankDate)).reduce((total, l) => total + Number(l.amountCents), 0);
+  return cents > booked ? exportedWords.becomesCheque(month) : null;
+}
+
+/**
  * A payment taken at the counter corrected (outside-booking-fiche-page rule 27, « Modifier »): its tenders, its day and its shortfall are re-validated against the reste the document
  * would have without it, and its allocations re-filed by SETTLEMENT, in one transaction. A payment that came through a link or a prepaid instrument is not the counter's: 409 `PAYMENT_NOT_EDITABLE`.
  */
@@ -775,10 +813,15 @@ function amendPayment(saleId, paymentId, {
     if (payment.source) return refuse(409, 'PAYMENT_NOT_EDITABLE', 'Paiement par lien ou d’avance : non modifiable ici.');
     // Rule 30 — the bank line keys on the payment id, which a re-filing changes: a payment counted by a confirmed credit is untouched until the reconciliation is undone.
     if (require('./salePaymentReconciliation').isCovered(payment.id)) return refuse(409, 'PAYMENT_RECONCILED', 'Déjà rapproché avec la banque : défaites le rapprochement d’abord.');
+    const exported = salePaymentExportRefusal(saleId, payment, tenders, paidAt || payment.paidAt);
+    if (exported) return refuse(exported.status, exported.code, exported.error);
     payments.remove(saleId, payment.id);
-    const taken = takePayment(saleId, { tenders, shortfall, paidAt: paidAt || payment.paidAt, actor, checkDate: Boolean(paidAt), now });
+    const taken = takePayment(saleId, {
+      tenders, shortfall, paidAt: paidAt || payment.paidAt, actor, checkDate: Boolean(paidAt), now, keptUndatedCheque: hasUndatedCheque(payment),
+    });
     if (taken.status) return taken;
-    sales.addHistory(saleId, `Paiement du ${payment.paidAt} modifié`, actor);
+    const before = datedChequeOf(payment);
+    sales.addHistory(saleId, `Paiement du ${payment.paidAt} modifié${before ? ` (chèque prévu le ${frDate(before.plannedBankDate)})` : ''}`, actor);
     return null;
   });
 }

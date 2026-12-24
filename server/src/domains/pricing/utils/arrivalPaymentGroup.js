@@ -20,6 +20,7 @@
 const BUCKETS = ['deposit', 'balance', 'complement', 'endOfStayComplement'];
 
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
+const { methodLabel } = require('./paymentTenders');
 
 /**
  * Build a group, or null when there is nothing to record (no bucket, no money).
@@ -30,9 +31,10 @@ const { roundMoneyOrZero: round2 } = require('../../../shared/money');
  * @param {number} p.total   what the guest actually handed over — kept as collected, so a later
  *                           complement adjustment never rewrites history (§3.4 edge case)
  * @param {string[]} p.buckets  which buckets this one collection covered
- * @returns {{at: string, cash: 0|1, total: number, buckets: string[]}|null}
+ * @param {'card'} [p.means] said « CB » (« CB » and « Chèque » are separate answers); absent on what was stored before they were
+ * @returns {{at: string, cash: 0|1, total: number, buckets: string[], means?: 'card'}|null}
  */
-function buildGroup({ at, cash, total, buckets } = {}) {
+function buildGroup({ at, cash, total, buckets, means } = {}) {
   const date = String(at || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
   const kept = [...new Set((Array.isArray(buckets) ? buckets : []).map(String))]
@@ -43,7 +45,21 @@ function buildGroup({ at, cash, total, buckets } = {}) {
   if (kept.length < 2) return null;
   const amount = round2(total);
   if (!(amount > 0)) return null;
-  return { at: date, cash: cash ? 1 : 0, total: amount, buckets: kept };
+  return { at: date, cash: cash ? 1 : 0, total: amount, buckets: kept, ...(!cash && means === 'card' ? { means: 'card' } : {}) };
+}
+
+/**
+ * specs/payments/cheque-planned-bank-date.md rule 1 — the words for how a group was paid: the methods of the settlements on its buckets, and
+ * « CB » for a bucket no settlement covers (« CB / Chèque » when the group is too old to say). `settlements`: `{ parts, tenders }`.
+ */
+function groupMeansLabel(group, settlements = []) {
+  if (group.cash) return 'Caisse interne';
+  const own = settlements.filter((s) => (s.parts || []).some((p) => group.buckets.includes(p.kind)));
+  const covered = new Set(own.flatMap((s) => s.parts.map((p) => p.kind)));
+  const unsaid = group.means === 'card' ? 'CB' : 'CB / Chèque';
+  const words = own.flatMap((s) => s.tenders.filter((t) => !t.internal && t.method !== 'internal').map((t) => methodLabel(t.method)));
+  if (group.buckets.some((b) => !covered.has(b))) words.unshift(unsaid);
+  return [...new Set(words)].join(' + ') || unsaid;
 }
 
 /** Parse the stored JSON back, tolerating anything: an unreadable group is simply no group. */
@@ -104,5 +120,5 @@ function collectibleArrivalBuckets(row = {}, { endOfStayCollectible = false } = 
 }
 
 module.exports = {
-  BUCKETS, buildGroup, parseGroup, groupCovers, serialiseGroup, collectibleArrivalBuckets,
+  BUCKETS, buildGroup, groupMeansLabel, parseGroup, groupCovers, serialiseGroup, collectibleArrivalBuckets,
 };

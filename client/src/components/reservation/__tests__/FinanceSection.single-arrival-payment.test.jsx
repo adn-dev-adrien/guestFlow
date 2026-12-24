@@ -73,7 +73,7 @@ test('two collectible buckets → the control announces the total and what it co
   renderFinance({ editingReservationId: 7, reservationId: 7, form: { arrivalPayment: COLLECTIBLE } });
   expect(screen.getByText(/Encaisser en une fois : 852,82 €/)).toBeInTheDocument();
   expect(screen.getByText(/solde 720,82 € · complément 132,00 €/)).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'CB' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Caisse interne' })).toBeInTheDocument();
 });
 
@@ -82,7 +82,7 @@ test('nothing collectible → no control at all', () => {
   expect(screen.queryByText(/Encaisser en une fois/)).toBeNull();
 });
 
-test('« CB / Chèque » posts the mode and the date shown in the field', async () => {
+test('« CB » posts the mode and the date shown in the field', async () => {
   const user = userEvent.setup();
   renderFinance({ editingReservationId: 7, reservationId: 7, form: { arrivalPayment: COLLECTIBLE } });
 
@@ -90,7 +90,7 @@ test('« CB / Chèque » posts the mode and the date shown in the field', async 
   const date = screen.getByLabelText('Encaissé le');
   await user.clear(date);
   await user.type(date, '2026-08-30');
-  await clickWhenEnabled(user, 'CB / Chèque');
+  await clickWhenEnabled(user, 'CB');
 
   expect(reservationsApi.settleArrivalPayment).toHaveBeenCalledWith(7, 'card', '2026-08-30');
 });
@@ -132,7 +132,7 @@ test('a refused date surfaces the server reason instead of failing silently', as
   );
   renderFinance({ editingReservationId: 7, reservationId: 7, form: { arrivalPayment: COLLECTIBLE } });
 
-  await clickWhenEnabled(user, 'CB / Chèque');
+  await clickWhenEnabled(user, 'CB');
 
   expect(await screen.findByText(/daté dans le futur/)).toBeInTheDocument();
 });

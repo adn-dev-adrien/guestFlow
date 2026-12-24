@@ -1,0 +1,1 @@
+- Séances : boutons « CB » et « Chèque » distincts, avec la date d’encaissement prévue du chèque.

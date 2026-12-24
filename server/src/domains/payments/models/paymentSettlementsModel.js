@@ -46,7 +46,7 @@ function buildModel(database) {
   const attachTenders = (rows) => {
     if (rows.length === 0) return rows;
     const ids = rows.map((r) => r.id);
-    const tenders = database.prepare(`SELECT settlementId, position, method, amountCents, internal, source, ref, label FROM payment_tenders
+    const tenders = database.prepare(`SELECT settlementId, position, method, amountCents, internal, source, ref, label, plannedBankDate FROM payment_tenders
       WHERE settlementId IN (${ids.map(() => '?').join(',')}) ORDER BY settlementId, position`).all(...ids);
     return rows.map((r) => ({
       ...r,
@@ -69,8 +69,8 @@ function buildModel(database) {
 
   const writeLines = (settlementId, lines) => {
     database.prepare('DELETE FROM payment_tenders WHERE settlementId = ?').run(settlementId);
-    const insert = database.prepare('INSERT INTO payment_tenders (settlementId, position, method, amountCents, internal, source, ref, label) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
-    lines.forEach((l, i) => insert.run(settlementId, i + 1, l.method, l.amountCents, l.internal ? 1 : 0, l.source || null, l.ref == null ? null : String(l.ref), l.label || null));
+    const insert = database.prepare('INSERT INTO payment_tenders (settlementId, position, method, amountCents, internal, source, ref, label, plannedBankDate) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    lines.forEach((l, i) => insert.run(settlementId, i + 1, l.method, l.amountCents, l.internal ? 1 : 0, l.source || null, l.ref == null ? null : String(l.ref), l.label || null, l.plannedBankDate || null));
   };
 
   // Whether the target's own caisse-interne flag is set: such a target is off the books whole, so only its
@@ -197,13 +197,19 @@ function buildModel(database) {
     return findById(id);
   }
 
+  function removeByIds(reservationId, ids) {
+    const remove = database.prepare('DELETE FROM payment_settlements WHERE reservationId = ? AND id = ?');
+    database.transaction(() => { for (const id of ids) remove.run(Number(reservationId), Number(id)); })();
+    sync(reservationId);
+  }
+
   function removeForTarget(reservationId, kind, key) {
     database.prepare('DELETE FROM payment_settlements WHERE reservationId = ? AND targetKind = ? AND targetKey = ?')
       .run(Number(reservationId), kind, String(key));
     sync(reservationId);
   }
 
-  return { listFor, findById, listForTarget, insert, replace, removeForTarget, sync, syncAll, projectedAggregates, droppedBy };
+  return { listFor, findById, listForTarget, insert, replace, removeForTarget, removeByIds, sync, syncAll, projectedAggregates, droppedBy };
 }
 
 exportDefaultModel(module, buildModel, () => require('../../../database'));

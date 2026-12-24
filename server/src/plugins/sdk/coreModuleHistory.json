@@ -747,8 +747,28 @@
     },
     {
       "version": "next",
-      "modules": [],
+      "modules": [
+        "pendingChequesModel",
+        "accountingDownloadsModel"
+      ],
       "names": {
+        "arrivalPaymentGroup": [
+          "groupMeansLabel"
+        ],
+        "paymentSettlementService": [
+          "collectRemainder",
+          "datedChequeRefusal",
+          "listFor",
+          "recordInstallmentCheques",
+          "unpaidInstallmentIds",
+          "remainderDue"
+        ],
+        "paymentTenders": [
+          "plannedBankDateError"
+        ],
+        "reservationLedger": [
+          "chequeSentence"
+        ],
         "arrivalTimeChange": [
           "noteHours"
         ]

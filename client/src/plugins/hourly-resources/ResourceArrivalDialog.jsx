@@ -2,16 +2,16 @@
  * ResourceArrivalDialog — the arrival SAS of an outside client's session (specs/resources/outside-booking-fiche-page.md rules 31-35, specs/sas/outside-booking-sas.md rules 1-34, §6): the
  * stay arrival SAS's own wizard (SasWizardShell, SasStepBody, SasSettlementButtons, SasToggleList, SasRecapFrame) configured for a session. Steps, in order:
  * « Arrivée » (the intro, with the online-payment check), the pages other plugins contribute to `outsideBooking.arrival.steps` (guest-app: « QR Code de l’application « Mon bain » », shown only while its link is readable — specs/guest-app/guest-app-link-email.md rule 3), « Prestations » (the session line, its offered time, « Offrir », the options already on the visit), « Options » (the resource's « Options
- * proposées » as a toggle list, « Autre article », « Total options ») and « Récapitulatif — à percevoir » (lines, total, the one settlement summary: « CB / Chèque », « Payé en liquide », « Pas maintenant », « En fin de séance », « Envoyer un lien de paiement » while owed, the invoice, « Note »).
+ * proposées » as a toggle list, « Autre article », « Total options ») and « Récapitulatif — à percevoir » (lines, total, the one settlement summary: « CB », « Chèque », « Payé en liquide », « Pas maintenant », « En fin de séance », « Envoyer un lien de paiement » while owed, the invoice, « Note »).
  * One commit: « Valider et terminer » records the session, the extras, the payment and the arrival together, then asks the invoice; a refused invoice keeps the rest (invoicing rule 25).
- * « CB / Chèque » and « Payé en liquide » settle the whole remaining amount with that tender; « Pas maintenant » leaves a reste.
+ * « CB », « Chèque » and « Payé en liquide » settle the whole remaining amount with that tender; « Pas maintenant » leaves a reste.
  *
  * It renders `GET /:id/visit` and the quotes of the draft (`useVisitQuote`) and never prices, sums or splits VAT: the draft is only what the operator typed (extras, offered
  * time, the settlement chosen). Stored lines change through explicit actions (« Offrir », « Retirer »), a paid one asking the administrator's confirmation of the refund it owes.
  *
  * Whether the money on the books can be invoiced now is the server's `invoiceable` ({ ok, code, reason, silent }, admin only): « Créer la facture » iff `ok`, its `reason`
  * otherwise — unless `silent`, or while a draft or a payment is typed (the reason reads the stored visit).
- * At « CB / Chèque » the checkbox « Créer la facture dans Qonto » reads the same answer from the quote of the draft with the payment typed (loop t2 B2-7);
+ * At « CB » or « Chèque » the checkbox « Créer la facture dans Qonto » reads the same answer from the quote of the draft with the payment typed (loop t2 B2-7);
  * the block is drawn with the content, pending (checkbox disabled, same height) until that answer comes (loop t21 UI21-1).
  * Each line names its VAT rate (`line.vatRate`). An invoiced visit offers « Nouvelle vente » on its client (`newSale.client`, rule 24): the counter's dialog seeded with it.
  *
@@ -35,7 +35,7 @@ import PeopleIcon from '@mui/icons-material/People';
 import {
   api, formatCurrency, LoadingState, ErrorAlert, ConfirmDialog, SuggestedArticlesStep, SalePaymentLink, StatusBadge, StandaloneSaleDialog,
   useSaleComponentsReady, FocusKeeper, useMoneyCommit, SasWizardShell, SasStepBody, SasSettlementButtons, SasToggleList, SasToggleRow, SasRecapFrame,
-  useSlot, Contribution,
+  useSlot, Contribution, chequeDateOf, isChequeDateRefusal,
 } from '../sdk';
 import OfferedTimeField from './OfferedTimeField';
 import { paymentBody } from './BookingPaymentFields';
@@ -63,7 +63,8 @@ const TEXTS = Object.freeze({
   nothingDue: 'Rien à encaisser.',
   settlement: 'Règlement de la séance',
   captions: {
-    card: 'Encaissé par CB ou chèque.',
+    card: 'Encaissé par CB.',
+    cheque: 'Réglé par chèque.',
     cash: 'Encaissé en caisse interne (hors comptabilité).',
     defer: 'La séance reste due (rien n’est encaissé).',
     end: 'Le complément d’arrivée sera réglé en fin de séance (rien n’est encaissé maintenant).',
@@ -199,6 +200,9 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
   const [sessionOffered, setSessionOffered] = useState(false);
   const [extras, setExtras] = useState([]);
   const [settle, setSettle] = useState('defer');
+  // specs/payments/cheque-planned-bank-date.md rules 3-4 — the planned bank date under « Chèque » (null while untouched: today) and the server's refusal of it.
+  const [chequeDate, setChequeDate] = useState(null);
+  const [chequeRefusal, setChequeRefusal] = useState('');
   const [note, setNote] = useState('');
   const [invoiceChecked, setInvoiceChecked] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -233,6 +237,8 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
     setSessionOffered(false);
     setExtras([]);
     setSettle('defer');
+    setChequeDate(null);
+    setChequeRefusal('');
     setInvoiceChecked(false);
     setError(null);
     setInvoiceOutcome(null);
@@ -290,15 +296,16 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
   }, [view, extras, refusals]);
 
   const remainingCents = view && !amountsUnknown ? view.totals.remainingCents : 0;
-  const payNow = !readOnly && (settle === 'card' || settle === 'cash') && remainingCents > 0;
-  const payment = useMemo(() => (payNow ? reportOf(settle, remainingCents) : null), [payNow, settle, remainingCents]);
+  const payNow = !readOnly && (settle === 'card' || settle === 'cheque' || settle === 'cash') && remainingCents > 0;
+  const planned = chequeDateOf(chequeDate);
+  const payment = useMemo(() => (payNow ? reportOf(settle, remainingCents, planned) : null), [payNow, settle, remainingCents, planned]);
   const hasChanges = dirty || payNow;
   const quoteReady = !dirty || (!quote.refusal && refusals.length === 0);
   const qontoReady = Boolean(view && view.invoiceReady);
   // Loop t2 B2-7 (rule 54) — with a payment chosen, whether this commit could make the invoice is the server's answer for the payment typed.
   // Loop t24 — asked only for the payment against the remainder of the draft on screen: while a newer quote is on its way the pair (draft, payment) is stale and its
   // answer would be a false refusal drawn on the nominal path. Meanwhile the block is drawn pending (`invoiceAwaiting`, loop t25).
-  const paymentTyped = !reception && payNow && Boolean(paymentBody(payment));
+  const paymentTyped = !reception && payNow && payment.canSubmit && Boolean(paymentBody(payment));
   const draftCurrent = !dirty || quote.fresh;
   const paymentDraft = useMemo(
     () => (paymentTyped && draftCurrent && payment.dueCents === remainingCents ? { ...(draft || {}), payment: paymentBody(payment) } : null),
@@ -347,13 +354,14 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
   const noteChanged = Boolean(visit) && !reception && note !== (visit.booking.notes || '');
 
   const adopt = (next) => { setVisit(next); setOfferedMinutes(Number(next.session.offeredMinutes || 0)); };
-  const chooseSettle = (next) => { setSettle(next || 'defer'); setInvoiceChecked(next === 'card'); };
+  const chooseSettle = (next) => { setSettle(next || 'defer'); setInvoiceChecked(next === 'card' || next === 'cheque'); };
 
   // `issue` — the invoice block's « Créer la facture »: the explicit choice of an invoice for money already taken (invoicing rule 45).
   async function validate({ issue = false } = {}) {
     if (!canValidate || (payNow && commitMode && paymentNow && paymentNow.live && !paymentNow.live())) return;
     setBusy(true);
     setError(null);
+    setChequeRefusal('');
     try {
       if (invoiceOutcome || (!commitMode && invoiceStored)) {
         await api.issueResourceBookingInvoice(booking.id);
@@ -379,6 +387,7 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
       onDone();
     } catch (e) {
       if (invoiceOutcome) setInvoiceOutcome({ code: e.code || null, message: e.message });
+      else if (isChequeDateRefusal(e)) setChequeRefusal(e.message);
       else setError(e.message || TEXTS.saveFailed);
     } finally {
       setBusy(false);
@@ -508,6 +517,7 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
     <SasSettlementButtons
       value={settle}
       onChange={chooseSettle}
+      cheque={{ value: chequeDate, onChange: setChequeDate, error: chequeRefusal }}
       showDefer
       deferLabel={TEXTS.later}
       showEnd={extras.length > 0 || Boolean(view && view.deferComplementToEnd)}

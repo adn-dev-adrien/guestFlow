@@ -52,6 +52,9 @@ const minutesOf = (slot) => {
 };
 
 function createFinanceActivity({ db, occupancy, vatRateFor }) {
+  // cheque-planned-bank-date rule 30 — a dated cheque is « à encaisser » until the bank credits it, then collected on the day of the credit.
+  const chequesOf = (saleId) => sdk.coreModule('pendingChequesModel').list(db).filter((c) => c.saleId === saleId);
+
   // Rule 16 — what one outside session put in the books: its payments (day, books / caisse / voucher), its refunds, what it still owes.
   function moneyOf(row, resourceName) {
     const payments = [];
@@ -60,6 +63,7 @@ function createFinanceActivity({ db, occupancy, vatRateFor }) {
     let remainingCents = 0;
     let vatCents = 0;
     let cancelled = false;
+    const chequeDue = [];
     const paidOnBooking = Number(row.paid) === 1 && row.paymentRecordedAt;
     const rate = row.paidVatRate === null || row.paidVatRate === undefined ? null : Number(row.paidVatRate);
     if (paidOnBooking) {
@@ -84,7 +88,15 @@ function createFinanceActivity({ db, occupancy, vatRateFor }) {
         remainingCents = cancelled ? 0 : document.totals.remainingCents;
         const documentVat = document.vatByRate.reduce((n, r) => n + r.vatCents, 0);
         vatCents += documentVat;
-        standaloneSale().paymentsOf(Number(saleId)).forEach((p) => payments.push({ day: p.paidAt, ...split(p.tenders || []) }));
+        const cheques = chequesOf(Number(saleId));
+        standaloneSale().paymentsOf(Number(saleId)).forEach((p) => {
+          const cheque = cheques.find((c) => c.paymentId === p.id);
+          if (!cheque) { payments.push({ day: p.paidAt, ...split(p.tenders || []) }); return; }
+          const parts = split(p.tenders || []);
+          payments.push({ day: p.paidAt, ...parts, books: parts.books - cheque.amountCents });
+          if (cheque.creditDay) payments.push({ day: cheque.creditDay, books: cheque.amountCents, internal: 0, prepaid: 0 });
+          else chequeDue.push(cheque);
+        });
         standaloneSale().refundsOf(Number(saleId)).forEach((r) => refunds.push(r));
       }
     }
@@ -97,9 +109,12 @@ function createFinanceActivity({ db, occupancy, vatRateFor }) {
     const received = booksCents + internalCents + prepaidCents;
     // Rule 20 — a no-show with nothing paid owes nothing.
     if (row.noShowAt && received === 0) remainingCents = 0;
-    // Rule 19 — settled: the last payment day; otherwise the session's own day.
+    const chequeCents = chequeDue.reduce((n, c) => n + c.amountCents, 0);
+    remainingCents += chequeCents;
+    // Rule 19 — settled: the last payment day; otherwise the session's own day, or the day an awaited cheque is due.
     const settled = remainingCents === 0 && received > 0;
-    const date = (settled && payments.map((p) => p.day).filter(Boolean).sort().pop()) || row.date;
+    const date = (chequeDue.length && chequeDue.map((c) => c.plannedBankDate).sort().pop())
+      || (settled && payments.map((p) => p.day).filter(Boolean).sort().pop()) || row.date;
     const vatShare = totalCents > 0 ? Math.round((vatCents * booksCents) / totalCents) : 0;
     const owedVat = totalCents > 0 ? Math.round((vatCents * remainingCents) / totalCents) : 0;
     return {

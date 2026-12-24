@@ -111,6 +111,10 @@ function createAccountingModel(database, { settings = createAccountSettings(data
   // settlement, at each one's date, for its share on the books.
   const settlementsStore = buildSettlementsModel(database);
   const settlementClause = 'OR EXISTS (SELECT 1 FROM read_payment_settlements s WHERE s.reservationId = r.id AND s.paidDate >= ? AND s.paidDate < ?)';
+  // specs/payments/cheque-planned-bank-date.md rule 19 — a dated cheque is read for every month: it is booked on its credit, however long after it
+  // was received, and a downloaded one keeps its day even when its received date is corrected to a later month.
+  const datedChequeClause = `OR EXISTS (SELECT 1 FROM read_payment_settlements s JOIN read_payment_tenders t ON t.settlementId = s.id
+    WHERE s.reservationId = r.id AND t.method = 'cheque' AND t.plannedBankDate IS NOT NULL)`;
   // Tax collected at check-in (→ complement) only when WE charge the guest directly, i.e. a non-direct platform that
   // does NOT collect the tax from the guest (case 3 « owner » of specs/tourist-tax/per-platform-tourist-tax-three-way.md).
   // Mirrors the pricing engine's `isTouristTaxCollectedOnArrival` without recomputing a full quote.
@@ -151,9 +155,10 @@ function createAccountingModel(database, { settings = createAccountSettings(data
 
   // Every encaissement paid in [from, nextMonth): of the month, or (`reservationId`) of one stay over any window — the
   // books a closing refund settles (specs/payments/mixed-method-payments.md rule 56).
-  const encaissementsIn = (from, nextMonth, reservationId = null, monthFrom = from) => {
+  const encaissementsIn = (from, nextMonth, reservationId = null, monthFrom = from, datedCheques = false) => {
       const oneStay = reservationId != null;
-      return saleEntries({ from, nextMonth }, {
+      return saleEntries({ from, nextMonth, datedCheques }, {
+        ttcSplitFrom: datedCheques ? readTtcSplitFrom(database) : undefined,
         reservations: () => database.prepare(`
           SELECT r.id, r.propertyId, r.clientId, r.startDate, r.endDate,
                  r.checkInTime, r.checkOutTime,
@@ -200,6 +205,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
               ${installmentClause}
               ${midStayNotesClause}
               ${settlementClause}
+              ${datedCheques ? datedChequeClause : ''}
             )`}
           ORDER BY COALESCE(r.depositPaidDate, r.balancePaidDate, r.complementPaidDate, r.endOfStayComplementPaidDate), r.id
         `).all(...(oneStay ? [Number(reservationId)]
@@ -364,7 +370,8 @@ function createAccountingModel(database, { settings = createAccountSettings(data
       const from = windowFrom || monthFrom;
       // SQLite quirk: 'YYYY-MM-DD' compares lexicographically; build an exclusive upper bound.
       const nextMonth = Number(mm) === 12 ? `${Number(yyyy) + 1}-01-01` : `${yyyy}-${String(Number(mm) + 1).padStart(2, '0')}-01`;
-      return encaissementsIn(from, nextMonth, null, monthFrom);
+      // Only the journal widens its reads (`windowFrom`): it dates each entry on its bank day, so it also takes the dated cheques.
+      return encaissementsIn(from, nextMonth, null, monthFrom, Boolean(windowFrom));
     },
 
     // Remboursements of the month (specs/payments/reservation-refunds.md §3.4): one REVERSED entry per
@@ -435,7 +442,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
       const last = new Date(Date.UTC(Number(yyyy), Number(mm), 0)).getUTCDate();
       // Outside-visit rule 50 — a kept link surplus lands on the plan's tip account, named like a stay's tip.
       const tipAccount = String(settings.read().tipAccount || accountPlan.TIP_ACCOUNT);
-      return sdk.coreModule('standaloneSales').list({ from: windowFrom || `${yyyy}-${mm}-01`, to: `${yyyy}-${mm}-${String(last).padStart(2, '0')}` })
+      return sdk.coreModule('standaloneSales').list({ from: windowFrom || `${yyyy}-${mm}-01`, to: `${yyyy}-${mm}-${String(last).padStart(2, '0')}`, datedCheques: Boolean(windowFrom) })
         .filter((sale) => sale.booksCents > 0)
         .map(buildStandaloneEntry)
         .map((entry) => (entry.standaloneRole === 'tip' ? { ...entry, tipAccount, accountLabels: { [tipAccount]: 'Pourboire' } } : entry));

@@ -7,6 +7,8 @@
 const calendarPort = require('../ports/calendar');
 const db = require('../../../database');
 const financeModel = require('./financeModel');
+const pendingChequesModel = require('./pendingChequesModel');
+const { addDaysToIsoDate } = require('../../pricing/utils/devisHelpers');
 const { scopeSql: refundScopeSql, indemnityOfRefundSql } = require('../../pricing/utils/pricing/refunds/register');
 const fiscalYearUtil = require('../utils/fiscalYear');
 const { resolveWindow, monthLabel } = require('../../pricing/utils/financeWindow');
@@ -132,6 +134,7 @@ function createDashboardModel(database, finance) {
       for (const i of rows.filter((x) => !x.paid)) unpaid.set(i.reservationId, [...(unpaid.get(i.reservationId) || []), i]);
     }
     const payoutDays = payoutDaysReader();
+    const cheques = pendingChequesModel.byStay(database);
     const out = [];
     for (const r of reservations) {
       const clientName = `${r.firstName || ''} ${r.lastName || ''}`.trim();
@@ -139,6 +142,19 @@ function createDashboardModel(database, finance) {
         out.push({
           reservationId: r.id, date: p.date, dateLabel: dateLabel(p.date), kind: p.kind, label: p.label,
           clientName, propertyName: r.propertyName, platform: r.platform, amount: p.amount, late: p.late, dueNow: p.dueNow,
+        });
+      }
+      // cheque-planned-bank-date rule 24 — a cheque not cashed yet is expected on its planned date, late a week after it (rule 13).
+      // The rows share the stay's own figure (`pendingChequeAmount`), which the tile adds: they can never say two things.
+      let awaited = Math.round(Number(r.pendingChequeAmount || 0) * 100);
+      for (const c of (cheques.get(r.id) || []).filter((x) => !x.creditDay)) {
+        const cents = Math.min(c.amountCents, awaited);
+        if (!cents) continue;
+        awaited -= cents;
+        const late = addDaysToIsoDate(c.plannedBankDate, 7) < today;
+        out.push({
+          reservationId: r.id, date: c.plannedBankDate, dateLabel: dateLabel(c.plannedBankDate), kind: 'cheque', label: 'Chèque',
+          clientName, propertyName: r.propertyName, platform: r.platform, amount: round2(cents / 100), late, dueNow: !late && c.plannedBankDate <= today,
         });
       }
     }
@@ -707,13 +723,16 @@ function createDashboardModel(database, finance) {
     return { ok: true, data: withActivity(payload) };
   }
 
+  // What the guest still owes, plus the cheques handed over and not cashed yet (cheque-planned-bank-date rule 24).
+  const stillToCollect = (r) => remainingToPay(r) + Number(r.pendingChequeAmount || 0);
+
   // Rule 11 — « Reste à encaisser »: what the window's stays still owe, past and future.
   function toCollectTile(reservations, today) {
     const lines = expectedOf(reservations, today);
     const late = lines.filter((l) => l.late);
     const next = lines.find((l) => !l.late && !l.dueNow);
     return {
-      amount: round2(reservations.reduce((n, r) => n + remainingToPay(r), 0)),
+      amount: round2(reservations.reduce((n, r) => n + stillToCollect(r), 0)),
       payments: lines.length,
       nextDate: next ? next.date : null,
       nextDateLabel: next ? next.dateLabel : null,
@@ -779,6 +798,8 @@ function createDashboardModel(database, finance) {
     const settlementsModel = require('../../payments/models/paymentSettlementsModel').buildModel(database);
     const splitStays = new Set(database.prepare('SELECT DISTINCT reservationId FROM read_payment_settlements').all().map((x) => Number(x.reservationId)));
     const settlementsOf = (id) => (splitStays.has(Number(id)) ? settlementsModel.listFor(id) : []);
+    // « Encaissé » only (never the received turnover of `withCommission`): a dated cheque is listed on the day of its credit, and not before (rule 24).
+    const cheques = withCommission ? new Map() : pendingChequesModel.byStay(database);
     const SPLIT_LABEL = {
       deposit: 'Acompte', balance: 'Solde', complement: 'Complément', endOfStayComplement: 'Complément fin de séjour',
     };
@@ -818,6 +839,7 @@ function createDashboardModel(database, finance) {
       // the books plus the penalty, come off the first settlement that carries the bucket — what `comptaCollected` subtracts.
       const cut = { deposit: false, balance: false };
       for (const s of settlements) {
+        const cheque = (cheques.get(r.id) || []).find((c) => c.ledgerKey === `settlement-${s.id}-cheque`);
         const kinds = new Set(s.parts.map((p) => p.kind));
         let commission = 0;
         if (kinds.has('deposit') && !cut.deposit) { cut.deposit = true; commission += Number(r.acompteCommissionAmount || 0); }
@@ -825,7 +847,11 @@ function createDashboardModel(database, finance) {
         const label = s.targetKind === 'midStayNote' ? 'Note en séjour'
           : s.targetKind === 'installment' ? 'Échéance'
             : s.targetKind === 'arrivalGroup' ? 'Paiement unique' : (SPLIT_LABEL[s.targetKey] || 'Paiement');
-        add(s.paidDate, 'split', `${label} · plusieurs moyens`, settlementFigures(s).collectedCents / 100 - commission, commission);
+        const total = settlementFigures(s).collectedCents / 100;
+        const chequeAmount = cheque ? Math.min(cheque.amountCents / 100, total) : 0;
+        const how = s.tenders.length === 1 && s.tenders[0].method === 'cheque' ? 'chèque' : 'plusieurs moyens';
+        add(s.paidDate, 'split', `${label} · ${how}`, total - chequeAmount - (total > chequeAmount ? commission : 0), commission);
+        if (chequeAmount && cheque.creditDay) add(cheque.creditDay, 'cheque', `${label} · chèque`, chequeAmount - (total > chequeAmount ? 0 : commission), total > chequeAmount ? 0 : commission);
       }
       const adjustment = arrivalPaymentAdjustment(r).net;
       if (adjustment) add((parseGroup(r.arrivalPaymentGroup) || {}).at, 'adjustment', adjustment > 0 ? 'Pourboire à l\'arrivée' : 'Réduction à l\'arrivée', adjustment);
@@ -895,7 +921,7 @@ function createDashboardModel(database, finance) {
     if (tile === 'toCollect') {
       const extra = pluginLines('toCollect');
       const rows = [...expectedOf(summary.reservations, today), ...extra].sort((a, b) => a.date.localeCompare(b.date) || (a.reservationId || 0) - (b.reservationId || 0));
-      const amount = round2(summary.reservations.reduce((n, r) => n + remainingToPay(r), 0) + extra.reduce((n, row) => n + row.amount, 0));
+      const amount = round2(summary.reservations.reduce((n, r) => n + stillToCollect(r), 0) + extra.reduce((n, row) => n + row.amount, 0));
       return { ok: true, data: { groups: groupByMonth(rows, { lateFirst: true }), rows, totals: { amount, payments: rows.length } } };
     }
 

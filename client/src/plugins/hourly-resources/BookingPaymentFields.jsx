@@ -32,6 +32,7 @@ export default function BookingPaymentFields({
     <Box sx={{ display: 'grid', gap: 1.5 }}>
       <TenderLines
         dueCents={dueCents}
+        receivedDate={paidAt}
         initialDraft={value && value.draft ? value.draft : null}
         whole={whole}
         shortfallKinds={shortfallKinds}

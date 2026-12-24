@@ -27,7 +27,7 @@ export function useFicheLoad(ctx) {
     setReservations, setExcludeReservationIdForDevis, setForm, setOfferedOptionIds, loadedUpdatedAtRef, setDatesTaken,
     setEditLock, setRefundedLoweredKeys, setPastUnlocked, addFrozenOptions, setRefundRegister, setPluginBlocks,
     setCgvBlock, setOnlinePayment, setStoredLedger, setStoredHeadline, setStoredSummary,
-    setStoredDepositDisabledLockedReason, setGeneralDepositOff, setMidStayNoteLocks,
+    setStoredDepositDisabledLockedReason, setGeneralDepositOff, setMidStayNoteLocks, setMidStayNoteCheques,
     setStoredTaxInComplementLockedReason, setConvertToDevisLockedReason, setInstallmentPlan, setQuotePaymentOffer,
     setIsIcalImportedBlankPrice, setIsIcalSource, initialPricingContextRef, setUseCurrentPricing,
     frozenOptionUnitByQuantityRef, savedCustomKeysRef, frozenResourceUnitByQuantityRef, setDevisValidity, windowToday,
@@ -316,6 +316,7 @@ export function useFicheLoad(ctx) {
     setGeneralDepositOff(Boolean(res.generalDepositOff));
           setGeneralDepositOff(Boolean(res.generalDepositOff));
           setMidStayNoteLocks(res.midStayNoteLocks || {});
+          setMidStayNoteCheques(res.midStayNoteCheques || {});
           setStoredTaxInComplementLockedReason(res.touristTaxInComplementLockedReason || null);
           setConvertToDevisLockedReason(res.convertToDevisLockedReason || null);
           setInstallmentPlan(res.installmentPlan || null);

@@ -8,6 +8,7 @@ import {
   LoadingState, formatCurrency, StaySalesSection, StatusBadge, displayDate, SasSettlementButtons, TenderLines, TENDER_TEXTS,
 } from '../sdk';
 import OfferableLine from './OfferableLine';
+import ChequeKept from './ChequeKept';
 import { Stack, Typography, Box, Divider, LinearProgress, Button } from '@mui/material';
 import CheckIcon from '@mui/icons-material/Check';
 import { RecapPreviewError } from './sasDialogParts';
@@ -20,7 +21,7 @@ export default function renderSasDepartureRecap({
   recap, preview, backToRefusingStep, isOffered, toggleOffered, data,
   sasLock, offerPaidSale, previewDim, departureSplitActive, departurePayMode, setDeparturePayMode,
   setDepartureTenders, departureTenders, canSplitPayment, setDepartureTenderOpen, departureTenderOpen, cautionReturned,
-  keysReceived,
+  keysReceived, departureCheque,
 }) {
   if (!recap) {
     return preview.error
@@ -115,7 +116,20 @@ export default function renderSasDepartureRecap({
           Complément d'arrivée ajusté sur la fiche (calcul : {formatCurrency(recap.adjusted.arrival.engineAmount)})
         </Typography>
       )}
-      {!failed && recap.settleable && (
+      {/* cheque-planned-bank-date rule 10 — what a cheque paid is read-only; only what was added since is asked. */}
+      {!failed && recap.cheque && (
+        <>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>Règlement</Typography>
+          <ChequeKept cheque={recap.cheque} />
+          {recap.cheque.remaining > 0 && (
+            <>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>Reste à percevoir : {shown(recap.cheque.remaining)}</Typography>
+              <SasSettlementButtons value={departurePayMode} onChange={setDeparturePayMode} cheque={departureCheque} showDefer={false} />
+            </>
+          )}
+        </>
+      )}
+      {!failed && !recap.cheque && recap.settleable && (
         <>
           {/* rule 9bis — encaissé à la porte : le dire, sinon l'opérateur le réclame une seconde
               fois au client, et un clic malheureux efface le paiement qui existe déjà. */}
@@ -126,12 +140,12 @@ export default function renderSasDepartureRecap({
             </Typography>
           )}
           <Typography variant="body2" sx={{ fontWeight: 600 }}>Règlement</Typography>
-          {!departureSplitActive && <SasSettlementButtons value={departurePayMode} onChange={setDeparturePayMode} showDefer={false} />}
+          {!departureSplitActive && <SasSettlementButtons value={departurePayMode} onChange={setDeparturePayMode} cheque={departureCheque} showDefer={false} />}
           {departureSplitActive && (
             // Loop t24 — the lines the operator typed come back as typed when the block reappears (a recovery, the due back from 0).
             // Loop t25 UI25-2 — the first amount takes the focus only when the operator opens the block (the toggle empties the lines); a
             // remount with lines of their own (a recovery, the due back from 0) leaves the focus on the control they just used.
-            <TenderLines dueCents={Math.round(Number(recap.grandTotal) * 100)} onChange={setDepartureTenders} initialDraft={departureTenders ? departureTenders.draft : null} autoFocus={!departureTenders} />
+            <TenderLines dueCents={Math.round(Number(recap.grandTotal) * 100)} chequeError={departureCheque.error} onChange={setDepartureTenders} initialDraft={departureTenders ? departureTenders.draft : null} autoFocus={!departureTenders} />
           )}
           {/* specs/payments/mixed-method-payments.md rule 45 — reception records the check-out with one method. */}
           {canSplitPayment && <Button

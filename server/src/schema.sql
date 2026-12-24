@@ -581,7 +581,9 @@ CREATE TABLE IF NOT EXISTS payment_tenders (
     internal INTEGER NOT NULL DEFAULT 0 CHECK (internal IN (0,1) AND (internal = 0 OR method = 'cash')),
     source TEXT,
     ref TEXT,
-    label TEXT
+    label TEXT,
+    -- specs/payments/cheque-planned-bank-date.md §5: the day a cheque is expected on the account; NULL on every other line.
+    plannedBankDate TEXT
   );
 
 CREATE TABLE IF NOT EXISTS resource_properties (

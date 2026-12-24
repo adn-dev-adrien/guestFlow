@@ -129,7 +129,7 @@ function screenDraft() {
   if (minutes === 0 && !sessionOffered && seen.extras.length === 0) return null;
   return JSON.stringify([minutes, sessionOffered, seen.extras]);
 }
-const SETTLE = { 'CB / Chèque': 'card', 'Payé en liquide': 'cash' };
+const SETTLE = { 'CB': 'card', 'Payé en liquide': 'cash' };
 const chosen = () => [...document.querySelectorAll('[role="dialog"] button.MuiButton-contained')].map((b) => SETTLE[b.textContent.trim()]).find(Boolean) || null;
 // The payment the settlement buttons ask for: the whole remaining amount as one tender (`reportOf`). On the recap that amount is read on screen; on the steps before it the recap is
 // not drawn, and the dialog still holds the amount of the draft's latest answer (the base visit while nothing is typed), which is what the model reads.
@@ -288,7 +288,7 @@ const adapter = {
     mode: {
       weight: 2,
       applicable: () => onRecap(),
-      gen: (rnd) => ({ label: rnd.pick(['CB / Chèque', 'Payé en liquide', 'Pas maintenant']) }),
+      gen: (rnd) => ({ label: rnd.pick(['CB', 'Payé en liquide', 'Pas maintenant']) }),
       async run(ctx, { label }) {
         ctx.tickSnap.clear();
         const button = findButton(ctx, label);

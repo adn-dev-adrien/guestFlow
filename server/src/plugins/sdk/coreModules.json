@@ -185,6 +185,7 @@
     "buildGroup",
     "collectibleArrivalBuckets",
     "groupCovers",
+    "groupMeansLabel",
     "parseGroup",
     "serialiseGroup"
   ],
@@ -795,6 +796,7 @@
   ],
   "reservationLedger": [
     "buildLedger",
+    "chequeSentence",
     "formatEuros",
     "pickLink",
     "shortDate"
@@ -1000,6 +1002,7 @@
   ],
   "paymentTenders": [
     "currentCentsOf",
+    "plannedBankDateError",
     "lineLabel",
     "methodLabel",
     "METHODS",
@@ -1012,9 +1015,18 @@
     "buildModel"
   ],
   "paymentSettlementService": [
+    "collectRemainder",
+    "recordInstallmentCheques",
+    "unpaidInstallmentIds",
+    "remainderDue",
+    "datedChequeRefusal",
     "flippedParts",
+    "listFor",
     "prepare",
     "record"
+  ],
+  "accountingDownloadsModel": [
+    "chequesAfter"
   ],
   "invoiceIssuers": [
     "current",
@@ -1323,5 +1335,10 @@
     "reasonText",
     "recordPaid",
     "referenceNumberOfStay"
+  ],
+  "pendingChequesModel": [
+    "list",
+    "pending",
+    "withSaleBankDays"
   ]
 }

@@ -1,0 +1,1 @@
+- Comptabilité : les chèques en attente d’encaissement sont listés sous les totaux du mois.

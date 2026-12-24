@@ -82,6 +82,11 @@ const CORE_SUMMARIES = {
     };
   },
   'vat-franchise': (payload) => vatFranchiseSummary(payload),
+  // specs/payments/cheque-planned-bank-date.md rule 25 — from the planned date on, until reconciled.
+  'cheques-to-deposit': (payload) => {
+    const n = listOf(payload, 'items').length;
+    return n ? { count: n, title: 'Chèques à déposer', detail: `${plural(n, 'chèque', 'chèques')} · ${euroCents(payload.totalCents / 100)}`, severity: 'todo' } : null;
+  },
   'ical-date-drift': (payload) => {
     const n = listOf(payload, 'alerts').length;
     return n ? { count: n, title: 'Dates iCal à valider', detail: plural(n, 'changement de dates', 'changements de dates'), severity: 'todo' } : null;

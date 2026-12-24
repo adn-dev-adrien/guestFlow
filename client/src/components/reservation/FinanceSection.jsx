@@ -11,7 +11,9 @@ import { createPortal } from 'react-dom';
 import RefundDialog from './RefundDialog';
 import TenderLines, { tendersForDue } from '../TenderLines';
 import FocusKeeper from '../FocusKeeper';
-import { TENDER_TEXTS } from '../../constants/tenderMethods';
+import { CHEQUE_TEXTS, TENDER_TEXTS } from '../../constants/tenderMethods';
+import ChequeDateField from '../ChequeDateField';
+import { chequeDateOf, chequeTender, isChequeDateRefusal } from '../../utils/chequeDate';
 import PlatformStatementEditor from './PlatformStatementEditor';
 import PlatformPenaltyDialog from './PlatformPenaltyDialog';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -366,6 +368,7 @@ export default function FinanceSection() {
     generalDepositOff = false,
     // guest-app rule 113 a — the notes paid online, which the row neither adjusts nor puts back: { [noteId]: reason }, from the server.
     midStayNoteLocks = {},
+    midStayNoteCheques = {},
     touristTaxInComplementLockedReason = null,
   } = useReservationForm();
   const depositDisabledLockReason = DEPOSIT_DISABLED_LOCK_REASONS[depositDisabledLockedReason] || null;
@@ -379,6 +382,11 @@ export default function FinanceSection() {
   // specs/payments/mixed-method-payments.md rules 21-22 — « Plusieurs moyens » on the single payment, closed by default.
   const [arrivalSplitOpen, setArrivalSplitOpen] = useState(false);
   const [arrivalTenders, setArrivalTenders] = useState(null);
+  // specs/payments/cheque-planned-bank-date.md rules 1, 3 — « Chèque » opens its planned date; null while untouched.
+  const [arrivalCheque, setArrivalCheque] = useState(false);
+  const [arrivalChequeDate, setArrivalChequeDate] = useState(null);
+  const [arrivalChequeError, setArrivalChequeError] = useState('');
+  const closeArrivalCheque = () => { setArrivalCheque(false); setArrivalChequeDate(null); setArrivalChequeError(''); };
   const panels = usePaymentLedgerPanels();
   const { panel, close, toggleFold } = panels;
   // Rule 41 — the date of a payment undone in this visit, proposed again when it is redone.
@@ -488,8 +496,14 @@ export default function FinanceSection() {
     if (mode === 'split' && !(arrivalTendersNow && arrivalTendersNow.canSubmit && arrivalTendersNow.live())) return;
     setArrivalPayBusy(true);
     setArrivalPayError('');
+    setArrivalChequeError('');
     try {
-      if (mode === 'split') {
+      if (mode === 'cheque') {
+        const cents = Math.round(Number(form.arrivalPayment?.collectible?.total || 0) * 100);
+        await reservationsApi.settleArrivalPayment(editingReservationId, 'split', arrivalPayDate, {
+          expectedAmountCents: cents, tenders: [chequeTender(cents, arrivalChequeDate, arrivalPayDate)],
+        });
+      } else if (mode === 'split') {
         await reservationsApi.settleArrivalPayment(editingReservationId, mode, arrivalPayDate, {
           expectedAmountCents: Math.round(Number(form.arrivalPayment?.collectible?.total || 0) * 100),
           tenders: arrivalTendersNow.tenders,
@@ -499,9 +513,11 @@ export default function FinanceSection() {
         await reservationsApi.settleArrivalPayment(editingReservationId, mode, arrivalPayDate);
       }
       if (mode === 'split') setArrivalSplitOpen(false);
+      closeArrivalCheque();
       await reloadReservationFinance();
     } catch (err) {
-      setArrivalPayError(err?.message || 'L\'encaissement n\'a pas pu être enregistré.');
+      if (isChequeDateRefusal(err)) setArrivalChequeError(err.message);
+      else setArrivalPayError(err?.message || 'L\'encaissement n\'a pas pu être enregistré.');
     } finally {
       setArrivalPayBusy(false);
     }
@@ -594,7 +610,10 @@ export default function FinanceSection() {
       const fields = MARK_FIELDS[row.key];
       if (!fields) return;
       try {
-        await reservationsApi.markPayment(editingReservationId, { [fields.flag]: false, ...(fields.cash ? { [fields.cash]: false } : {}) });
+        // specs/payments/mixed-method-payments.md rule 51 — a payment over several rows is taken back whole.
+        if (action.wholePayment) await reservationsApi.settleArrivalPayment(editingReservationId, 'undo');
+        else if (action.unpay) await reservationsApi.markPayment(editingReservationId, action.unpay);
+        else await reservationsApi.markPayment(editingReservationId, { [fields.flag]: false, ...(fields.cash ? { [fields.cash]: false } : {}) });
         if (row.paidDate) setUndoneDates((prev) => ({ ...prev, [row.key]: row.paidDate }));
         await reloadReservationFinance();
       } catch (err) {
@@ -625,8 +644,9 @@ export default function FinanceSection() {
     const body = { [fields.flag]: true, [fields.date]: date };
     // specs/payments/mixed-method-payments.md rules 1-10 — the lines replace the caisse-interne switch.
     if (tenders) {
+      // A cheque recorded by the switch needs no « Plusieurs moyens » on the row (cheque-planned-bank-date rule 7).
       const res = await markFromLedger({
-        ...body, expectedAmountCents: row.action.split.dueCents, tenders, ...(shortfall ? { shortfall } : {}),
+        ...body, expectedAmountCents: (row.action.split || row.action.cheque).dueCents, tenders, ...(shortfall ? { shortfall } : {}),
       });
       if (res && res.ok) close();
       return res;
@@ -779,6 +799,7 @@ export default function FinanceSection() {
                 note={note}
                 settled={endOfStaySettled}
                 lockedReason={(midStayNoteLocks && midStayNoteLocks[note.id]) || null}
+                cheque={Boolean(midStayNoteCheques && midStayNoteCheques[note.id])}
                 onCancel={() => onCancelNote(note)}
                 onAdjust={(patch) => onAdjustNote(note, patch)}
               />
@@ -1028,6 +1049,8 @@ export default function FinanceSection() {
                         dueCents={Math.round(Number(form.arrivalPayment.collectible.total || 0) * 100)}
                         methods={splitMethodsOf(rows)}
                         onChange={setArrivalTenders}
+                        receivedDate={arrivalPayDate}
+                        chequeError={arrivalChequeError}
                         disabled={arrivalPayBusy}
                         autoFocus
                       />
@@ -1048,7 +1071,16 @@ export default function FinanceSection() {
                     ) : (
                       <>
                         <Button variant="outlined" disabled={arrivalPayBusy || !arrivalPayDate} onClick={() => runArrivalPayment('card')} sx={{ textTransform: 'none', minHeight: 44 }}>
-                          CB / Chèque
+                          CB
+                        </Button>
+                        <Button
+                          variant="outlined"
+                          aria-pressed={arrivalCheque}
+                          disabled={arrivalPayBusy || !arrivalPayDate}
+                          onClick={() => (arrivalCheque ? closeArrivalCheque() : setArrivalCheque(true))}
+                          sx={{ textTransform: 'none', minHeight: 44, ...(arrivalCheque ? { bgcolor: 'action.selected' } : {}) }}
+                        >
+                          {CHEQUE_TEXTS.choice}
                         </Button>
                         <Button variant="outlined" disabled={arrivalPayBusy || !arrivalPayDate} onClick={() => runArrivalPayment('cash')} sx={{ textTransform: 'none', minHeight: 44 }}>
                           Caisse interne
@@ -1058,12 +1090,31 @@ export default function FinanceSection() {
                     <Button
                       variant="text"
                       data-split-toggle="arrival"
-                      onClick={() => { setArrivalSplitOpen((v) => !v); setArrivalTenders(null); setArrivalPayError(''); }}
+                      onClick={() => { setArrivalSplitOpen((v) => !v); setArrivalTenders(null); setArrivalPayError(''); closeArrivalCheque(); }}
                       sx={{ textTransform: 'none', minHeight: 44, color: 'text.secondary', ml: { sm: 'auto !important' } }}
                     >
                       {arrivalSplitOpen ? TENDER_TEXTS.close : TENDER_TEXTS.open}
                     </Button>
                   </Stack>
+                  {arrivalCheque && (
+                    <Box sx={{ mt: 1.5, display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1, alignItems: { sm: 'flex-start' } }}>
+                      <ChequeDateField
+                        value={arrivalChequeDate}
+                        receivedDate={arrivalPayDate}
+                        error={arrivalChequeError}
+                        disabled={arrivalPayBusy}
+                        onChange={setArrivalChequeDate}
+                      />
+                      <Button
+                        variant="contained"
+                        disabled={arrivalPayBusy || !arrivalPayDate || !chequeDateOf(arrivalChequeDate, arrivalPayDate)}
+                        onClick={() => runArrivalPayment('cheque')}
+                        sx={{ textTransform: 'none', minHeight: 44, borderRadius: 999 }}
+                      >
+                        {TENDER_TEXTS.collect(formatCurrency(form.arrivalPayment.collectible.total))}
+                      </Button>
+                    </Box>
+                  )}
                   <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
                     « Caisse interne » : encaissé hors comptabilité, comme un complément en liquide.
                   </Typography>

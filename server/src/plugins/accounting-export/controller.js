@@ -41,6 +41,18 @@ function withStayPieces(entries) {
   });
 }
 
+// specs/payments/cheque-planned-bank-date.md rule 21 — the money the journal leaves out: every dated cheque not cashed yet, whatever the month shown.
+function pendingChequesOf(accountingModel) {
+  const items = typeof accountingModel.bankDatabase === 'function'
+    ? sdk.coreModule('pendingChequesModel').pending(accountingModel.bankDatabase()).map(({
+      label, amountCents, receivedDate, plannedBankDate, opens,
+    }) => ({
+      label, amountCents, receivedDate, plannedBankDate, opens,
+    }))
+    : [];
+  return items.length ? { pendingCheques: { count: items.length, totalCents: items.reduce((sum, item) => sum + item.amountCents, 0), items } } : {};
+}
+
 function monthEntries(accountingModel, params, plan = {}, mollie = null) {
   return [...withStayPieces(journalEntries(params, accountingModel)), ...(mollie || mollieEntries(accountingModel, params, plan)).entries]
     .sort((a, b) => String(a.paidDate || '').localeCompare(String(b.paidDate || '')));
@@ -111,7 +123,7 @@ function withGroupTotals(rows) {
 
 // `plan()` — the account plan of the export (specs/plugins/plugins-phase-p-productisation.md rule 27); none
 // means the defaults.
-// `onCsvExported(month, req)` — specs/accounting/accounting-synthesis.md rules 16 and 40: the download is stamped once its file is built.
+// `onCsvExported(month, req, entries)` — specs/accounting/accounting-synthesis.md rules 16 and 40: the download is stamped once its file is built.
 function createAccountingController(accountingModel, { plan = () => undefined, onCsvExported = () => {} } = {}) {
   return {
     salesCsv(req, res) {
@@ -121,7 +133,7 @@ function createAccountingController(accountingModel, { plan = () => undefined, o
       const refusal = drinksAccountRefusal(entries, plan());
       if (refusal) return res.status(refusal.status).json(refusal.body);
       const file = csvJournal.export(entries, { plan: plan(), period: params });
-      onCsvExported(`${params.year}-${String(params.month).padStart(2, '0')}`, req);
+      onCsvExported(`${params.year}-${String(params.month).padStart(2, '0')}`, req, entries);
       res.setHeader('Content-Type', file.contentType);
       res.setHeader('Content-Disposition', `attachment; filename="${file.filename}"`);
       return res.send(file.body);
@@ -141,6 +153,7 @@ function createAccountingController(accountingModel, { plan = () => undefined, o
       // Rules 30-31 — the aid to the accountant: what Mollie still holds, and the credits left unattached.
       return res.json({
         ...salesJson.export(entries, { plan: plan() }).body,
+        ...pendingChequesOf(accountingModel),
         mollie: mollie.clearing ? { clearing: mollie.clearing, unattached: mollie.unattached } : null,
       });
     },

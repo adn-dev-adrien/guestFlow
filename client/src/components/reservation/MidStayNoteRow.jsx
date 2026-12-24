@@ -22,6 +22,7 @@ import { Box, Button, Stack, Typography, Tooltip } from '@mui/material';
 import ArithmeticTextField from '../ArithmeticTextField';
 import DateField from '../DateField';
 import { formatCurrency, displayDate } from '../../utils/formatters';
+import { CHEQUE_TEXTS } from '../../constants/tenderMethods';
 
 // « 06/08 » — l'historique est dense, l'année n'apporte rien (un séjour n'en enjambe pas deux).
 function shortDate(iso) {
@@ -29,7 +30,10 @@ function shortDate(iso) {
   return full ? full.slice(0, 5) : '';
 }
 
-export default function MidStayNoteRow({ note, settled = false, lockedReason = null, onCancel, onAdjust }) {
+// A note paid by cheque is corrected through its payment, which holds the planned bank date: the editor's « CB » would lose it.
+const CHEQUE_NOTE_EDIT = 'Payée par chèque : corriger son encaissement';
+
+export default function MidStayNoteRow({ note, settled = false, cheque = false, lockedReason = null, onCancel, onAdjust }) {
   const [editing, setEditing] = useState(false);
   const [total, setTotal] = useState(Number(note.total || 0));
   const [paidDate, setPaidDate] = useState(note.paidDate || '');
@@ -66,15 +70,15 @@ export default function MidStayNoteRow({ note, settled = false, lockedReason = n
         <>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
             <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              {shortDate(note.paidDate)} — {formatCurrency(note.total)} — {note.paidCash ? 'Caisse interne' : 'CB'}
+              {shortDate(note.paidDate)} — {formatCurrency(note.total)} — {note.paidCash ? 'Caisse interne' : (cheque ? CHEQUE_TEXTS.choice : 'CB')}
             </Typography>
             {!lockedReason && (
             <Box sx={{ display: 'flex', gap: 0.5 }}>
-              <Tooltip title={disabledReason || 'Modifier la note'}>
+              <Tooltip title={disabledReason || (cheque ? CHEQUE_NOTE_EDIT : 'Modifier la note')}>
                 <span>
                   <Button
                     size="small"
-                    disabled={settled}
+                    disabled={settled || cheque}
                     onClick={open}
                     aria-label="Modifier la note"
                     sx={{ textTransform: 'none', minWidth: 44, minHeight: 44 }}

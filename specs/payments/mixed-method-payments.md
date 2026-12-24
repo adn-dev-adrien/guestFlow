@@ -341,7 +341,9 @@ read the settlements themselves (`utils/paymentTenders.settlementFigures`).
     `SPLIT_TAKEN_BACK_IN_PART` « Paiement en plusieurs moyens : annulez le paiement unique en entier. », nothing written:
     dropping the settlement would leave the other bucket paid in full on the books (its caisse-interne share turned into
     revenue) or forget the reste. The group's « Annuler » (`mode: 'undo'`) and the merged card's « Annuler » take the
-    whole payment back; a split over one bucket is un-ticked alone, as rule 13 says
+    whole payment back; a split over one bucket is un-ticked alone, as rule 13 says. *2026-12-24:* when that payment holds a cheque
+    with a planned date, « Annuler » on any of its rows does that too, its confirmation naming the whole amount (`action.wholePayment`, or `action.unpay` with the
+    flags to clear when the cheque paid several rows outside the single arrival payment)
     (`paymentSettlementService.takeBackReconciledRefusal`, beside rule 43).
 52. **A geste comes off the accommodation (NEW-3).** The export books a split payment's lines gross and its geste on
     70900000 (rule 18). The refund register reads it the same way: `bucketSharesOf` gives each side its share gross of

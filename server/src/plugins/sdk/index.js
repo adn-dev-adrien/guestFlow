@@ -168,6 +168,8 @@ const CORE_MODULES = Object.freeze({
   // derivation (specs/accounting/accounting-synthesis.md rules 7-10, SDK 2.23.0)
   financeModel: '../../domains/finance/models/financeModel', // the stays' revenue of a window and the tourist-tax extraction
   financeDashboardModel: '../../domains/finance/models/financeDashboardModel', // the one « comparable with last year » reading
+  // accounting-export, online-payment — the cheques with a planned bank date, cashed or not (specs/payments/cheque-planned-bank-date.md, SDK next)
+  pendingChequesModel: '../../domains/finance/models/pendingChequesModel',
   financeWindow: '../../domains/pricing/utils/financeWindow', // the custom window's refusals, shared with the Suivi financier
   fiscalYear: '../../domains/finance/utils/fiscalYear', // the exercise bounds of the app's closing month
   yearOverYear: '../../domains/finance/utils/yearOverYear', // one year earlier, and the change in percent
@@ -176,6 +178,7 @@ const CORE_MODULES = Object.freeze({
   paymentTenders: '../../domains/pricing/utils/paymentTenders',
   paymentSettlementsModel: '../../domains/payments/models/paymentSettlementsModel',
   paymentSettlementService: '../../domains/payments/utils/paymentSettlementService',
+  accountingDownloadsModel: '../../domains/payments/models/accountingDownloadsModel', // what the accountant's downloads hold (cheque-planned-bank-date rule 23)
   // a plugin drawing a document in the look of the devis uses the same embedded faces (SDK 2.33.0)
   pdfFonts: '../../domains/devis/utils/pdfFonts',
   // a plugin's prepaid instrument: what a quote holds of it, and the money a stay received from it (SDK 2.33.0)

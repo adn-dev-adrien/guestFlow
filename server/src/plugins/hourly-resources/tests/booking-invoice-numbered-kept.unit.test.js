@@ -43,7 +43,7 @@ if (requirePlugins(['online-payment'])) {
     const { issuer, state } = fakeQonto({ markStatus: 422 });
     const invoicing = createInvoicing({ bookings: () => model, issuers: () => issuer, logger: quiet });
     const id = book(model, resourceId);
-    model.recordPayment(id, { tenders: [{ method: 'cheque', amountCents: 12000 }], paidAt: DAY });
+    model.recordPayment(id, { tenders: [{ method: 'cheque', amountCents: 12000, plannedBankDate: DAY }], paidAt: DAY });
     const out = await silenced(() => invoicing.issue(id));
     assert.equal(out.ok, true);
     const row = model.findById(id);
@@ -70,7 +70,7 @@ if (requirePlugins(['online-payment'])) {
       logger: quiet,
     });
     const id = book(model, resourceId, { clientId });
-    model.recordPayment(id, { tenders: [{ method: 'cheque', amountCents: 12000 }], paidAt: DAY });
+    model.recordPayment(id, { tenders: [{ method: 'cheque', amountCents: 12000, plannedBankDate: DAY }], paidAt: DAY });
     assert.equal((await invoicing.issue(id)).ok, true);
     assert.deepEqual(
       [asked.client.firstName, asked.client.lastName, asked.client.street, asked.client.postcode, asked.client.city],

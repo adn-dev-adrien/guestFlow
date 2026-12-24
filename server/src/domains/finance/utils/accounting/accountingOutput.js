@@ -16,7 +16,8 @@ const { parseComplementAllocation } = require('../../../reservations/utils/compl
 const { isDirectChannel } = require('../../../catalogue/utils/platformNameFormat');
 const { commissionRegimeOf, periodAt } = require('../commissionRegime');
 const { targetReader, bookedFigures, bookedShareOf } = require('../../../pricing/utils/settlementBookShare');
-const { settlementFigures } = require('../../../pricing/utils/paymentTenders');
+const { settlementFigures, datedChequeOf } = require('../../../pricing/utils/paymentTenders');
+const { cutChequeShare } = require('./chequeCut');
 const { soldeBooksShareOf } = require('../../../pricing/utils/touristTaxBooksHeld');
 const { riseSettledOf } = require('../../../pricing/utils/taxFall');
 const { endOfStayTaxCents, excessLineCents } = require('../../../pricing/utils/touristTaxEndOfStay');
@@ -46,6 +47,7 @@ function buildStandaloneEntry(sale) {
     ...(role ? { standaloneRole: role } : {}),
     ...(role === 'refund' ? { reason: sale.label } : {}),
     standaloneKey: sale.key,
+    ...(sale.cheque ? { cheque: sale.cheque } : {}),
     standaloneLabel: sale.label,
     paidDate: sale.date,
     client: sale.client || { firstName: '', lastName: '' },
@@ -789,7 +791,9 @@ function createAccountingOutput({ accountPlan }) {
   // Every encaissement of [from, nextMonth) — or of one stay over any window — as journal entries. `readModels` hands over what
   // the stored data says (the reservation rows, the commission and VAT settings, the per-line money, the settlements and the
   // installments); nothing here reads a table.
-  function saleEntries({ from, nextMonth }, readModels) {
+  // `datedCheques` (the journal, which dates each entry on its bank day) cuts a settlement's dated cheque out and reads it whatever the
+  // month it was received in; every other reader takes the entries as received (cheque-planned-bank-date rule 18).
+  function saleEntries({ from, nextMonth, datedCheques = false }, readModels) {
     const reservations = readModels.reservations();
     // Read the global commission config once per export run (settings + platforms).
     // accounting-platform-commission-and-no-deposit.md §3.5 rule 11.
@@ -877,8 +881,11 @@ function createAccountingOutput({ accountPlan }) {
       const targetOf = targetReader(settlements, row);
       // Settlements come in creation order: the tax each part already booked, months before included (rule 30).
       const taxCarried = new Map();
+      const chequeSlots = [];
       for (const settlement of settlements) {
         const shown = inMonth(1, settlement.paidDate);
+        const cheque = datedCheques ? datedChequeOf(settlement) : null;
+        const emitted = [];
         const { booksCents, bookedWaivedCents, share } = bookedFigures(settlement, targetOf(settlement));
         if (share > 0) {
           for (const part of settlement.parts) {
@@ -887,11 +894,12 @@ function createAccountingOutput({ accountPlan }) {
             const key = `${part.kind}:${part.key == null ? '' : part.key}`;
             const scaled = scaleEntry(entry, share, settlement, taxCarried.get(key) || 0);
             taxCarried.set(key, round2((taxCarried.get(key) || 0) + Number(scaled.taxTtc || 0)));
-            if (shown) entries.push(scaled);
+            if (shown || cheque) emitted.push(scaled);
           }
         }
-        if (!shown) continue;
-        if (bookedWaivedCents > 0) entries.push(buildSettlementDiscountEntry(row, settlement, bookedWaivedCents / 100, rowContext.vatRate));
+        if ((shown || cheque) && bookedWaivedCents > 0) emitted.push(buildSettlementDiscountEntry(row, settlement, bookedWaivedCents / 100, rowContext.vatRate));
+        entries.push(...emitted);
+        if (cheque) chequeSlots.push({ settlement, cheque, entries: emitted.filter(Boolean), restShown: shown });
       }
       // Stamp the group on the entries it named, so the Comptabilité can render one card for one
       // collection. A cash group emits no entry at all (its buckets are off the books), so there is
@@ -917,7 +925,38 @@ function createAccountingOutput({ accountPlan }) {
       // Pure-tax entries are dropped (see `buildEntry`).
       // Rules 61-63 (owner 2026-11-15) — a stay booked once 4.2.0 is installed cuts each receipt over its sale lines, once per
       // (class, rate) group; a stay booked before keeps the cut its months were exported with.
-      return entries.filter(Boolean).map(receiptCutOf(row, readModels, salesRegime));
+      const booked = entries.filter(Boolean).map(receiptCutOf(row, readModels, salesRegime));
+      return chequeSlots.length ? cutCheques(row.id, booked, entries.filter(Boolean), chequeSlots, readModels.ttcSplitFrom) : booked;
+    });
+  }
+
+  // specs/payments/cheque-planned-bank-date.md rules 16-18 — each entry of a settlement paid partly or wholly by a dated cheque: the
+  // cheque's share is an entry of its own, marked so the journal dates it on the credit. `sources[i]` is what `booked[i]` was cut from.
+  function cutCheques(reservationId, booked, sources, slots, splitFrom) {
+    const slotOf = new Map();
+    for (const slot of slots) for (const entry of slot.entries) slotOf.set(entry, slot);
+    // The shares are rounded on the running total of each settlement, so they add up to the cheque over all its entries.
+    const running = new Map();
+    return booked.flatMap((entry, i) => {
+      const slot = slotOf.get(sources[i]);
+      if (!slot) return [entry];
+      const { settlement, cheque, restShown } = slot;
+      const collected = settlementFigures(settlement).collectedCents;
+      const ratio = collected > 0 ? Math.min(1, Number(cheque.amountCents) / collected) : 1;
+      const kind = entry.direction === 'discount' ? 'discount' : 'sale';
+      const before = running.get(`${settlement.id}:${kind}`) || 0;
+      const total = Math.round(Number(entry.encaissementTtc) * 100);
+      running.set(`${settlement.id}:${kind}`, before + total);
+      const chequeCents = Math.round((before + total) * ratio) - Math.round(before * ratio);
+      const mark = {
+        ledgerKey: `settlement-${settlement.id}-cheque`, reservationId, amountCents: Number(cheque.amountCents),
+        plannedBankDate: cheque.plannedBankDate, receivedDate: settlement.paidDate,
+      };
+      if (chequeCents >= total) return [{ ...entry, cheque: mark }];
+      const halves = cutChequeShare(entry, chequeCents, { splitFrom });
+      // The cheque is collected apart from the rest: it leaves the single payment's card.
+      const { paymentGroup, ...own } = halves.cheque;
+      return [...(restShown ? [halves.rest] : []), ...(chequeCents > 0 ? [{ ...own, cheque: mark }] : [])];
     });
   }
 

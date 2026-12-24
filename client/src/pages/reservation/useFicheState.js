@@ -387,6 +387,7 @@ export function useFicheState(ctx) {
   const [generalDepositOff, setGeneralDepositOff] = useState(false);
   // guest-app rule 113 a — the notes paid online the fiche neither adjusts nor puts back, served by the GET.
   const [midStayNoteLocks, setMidStayNoteLocks] = useState({});
+  const [midStayNoteCheques, setMidStayNoteCheques] = useState({});
   const [storedTaxInComplementLockedReason, setStoredTaxInComplementLockedReason] = useState(null);
   // The live quote reads the stored payments afresh; the GET answers until it arrives.
   const taxInComplementLockedReason = shownQuote && shownQuote.touristTaxInComplementLockedReason !== undefined
@@ -414,7 +415,7 @@ export function useFicheState(ctx) {
     setExcludeReservationIdForDevis, setOfferedOptionIds, loadedUpdatedAtRef, setDatesTaken, setEditLock,
     setRefundedLoweredKeys, addFrozenOptions, setRefundRegister, setPluginBlocks, setCgvBlock, setOnlinePayment,
     setStoredLedger, setStoredHeadline, setStoredSummary, setStoredDepositDisabledLockedReason, setGeneralDepositOff,
-    setMidStayNoteLocks, setStoredTaxInComplementLockedReason, setConvertToDevisLockedReason, setInstallmentPlan, setQuotePaymentOffer,
+    setMidStayNoteLocks, setMidStayNoteCheques, setStoredTaxInComplementLockedReason, setConvertToDevisLockedReason, setInstallmentPlan, setQuotePaymentOffer,
     setIsIcalImportedBlankPrice, setIsIcalSource, setUseCurrentPricing, frozenOptionUnitByQuantityRef,
     savedCustomKeysRef, frozenResourceUnitByQuantityRef, setDevisValidity,
     applyPropertyDefaultsAsync, setInitError, setRereading, reloadToken, beginResourcesRequest, availabilityKey,
@@ -433,7 +434,7 @@ export function useFicheState(ctx) {
     frozenResources, setMidStayNoteOpen, barActions, setBarDialogKey, setEmailSendOpen, setRestoring, setSettingAside,
     setConfirmSetAside, propertyOptionGroups, miniCalendarStart, refundHost, midStayNoteOpen, refundRegister,
     refundDialogOpen, installmentPlan, quotePaymentOffer, storedDepositDisabledLockedReason, generalDepositOff,
-    taxInComplementLockedReason, midStayNoteLocks, pluginBlocks, setPluginBlock, propertyChoices,
+    taxInComplementLockedReason, midStayNoteLocks, midStayNoteCheques, pluginBlocks, setPluginBlock, propertyChoices,
     isIcalSource, datesTaken, barDialogKey, stayRefusal, historyLoading, restoring, settingAside, confirmSetAside,
     compositionRequest, setClientSearch, cgvBlock, storedSaleDetail, setPanelWriting, setQuoteRetry, setRefundHost,
     createClientOpen, newClient, emailSendOpen, cancelDialogOpen, cancelBusy,

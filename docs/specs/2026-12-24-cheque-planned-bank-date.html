@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chèques : date d'encaissement</title>
+<style>
+  :root { --fir:#2F5D46; --ink:#27251F; --muted:#6E6A5E; --paper:#F8F5EF; --card:#fff; --divider:rgba(60,54,36,.18);
+    --ok:#2F6A43; --ok-soft:#E6EFE7; --honey:#6F5112; --honey-soft:#F6EDD7; --err:#A8433A; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font:600 26px/1.2 Georgia,serif; margin:0 0 8px; }
+  h2 { font:600 20px/1.3 Georgia,serif; margin:32px 0 8px; }
+  p { margin:0 0 12px; }
+  .muted { color:var(--muted); font-size:14px; }
+  .card { background:var(--card); border:1px solid var(--divider); border-radius:14px; padding:16px; margin:12px 0; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }
+  .row button { flex:1; min-width:120px; }
+  button { font:inherit; font-weight:600; min-height:44px; border-radius:14px; border:1px solid var(--fir); background:#fff; color:var(--fir); padding:8px 16px; cursor:pointer; }
+  button[aria-pressed=true], button.primary { background:var(--fir); color:#fff; }
+  :focus-visible { outline:2px solid var(--fir); outline-offset:2px; }
+  label.field { display:block; font-size:14px; color:var(--muted); margin:12px 0; }
+  input[type=date] { display:block; font:inherit; color:var(--ink); min-height:44px; padding:8px 12px; border:1px solid var(--divider); border-radius:14px; width:100%; max-width:220px; background:#fff; }
+  .state { border-radius:14px; padding:12px; background:var(--honey-soft); color:var(--honey); }
+  .state.ok { background:var(--ok-soft); color:var(--ok); }
+  .error { color:var(--err); font-size:14px; min-height:1.5em; }
+  dl { display:grid; grid-template-columns:minmax(110px,auto) 1fr; gap:8px 16px; margin:12px 0 0; }
+  dt { color:var(--muted); } dd { margin:0; }
+  ul { padding-left:20px; margin:0; } li { margin:6px 0; }
+  fieldset { border:0; padding:0; margin:0 0 20px; }
+  legend { font-weight:600; margin-bottom:6px; padding:0; }
+  label.opt { display:block; padding:12px; border:1px solid var(--divider); border-radius:14px; margin:6px 0; background:#fff; cursor:pointer; }
+  label.opt:has(input:checked) { border-color:var(--fir); box-shadow:0 0 0 1px var(--fir); }
+  label.opt small { display:block; color:var(--muted); font-size:14px; }
+  textarea { width:100%; min-height:110px; font:14px/1.4 ui-monospace,Menlo,monospace; border:1px solid var(--divider); border-radius:14px; padding:12px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Chèques : date d'encaissement</h1>
+  <p>Vous saisissez la date prévue. Le rapprochement bancaire donne la date réelle, et l'écriture comptable apparaît à cette date.</p>
+
+  <h2>Essayer</h2>
+  <div class="card">
+    <b>Solde du séjour : 420,00 €</b>
+    <p class="muted">Reçu le 24/12/2026</p>
+    <div class="row" id="methods">
+      <button type="button" data-m="card" aria-pressed="false">CB</button>
+      <button type="button" data-m="cheque" aria-pressed="true">Chèque</button>
+      <button type="button" data-m="cash" aria-pressed="false">Caisse interne</button>
+    </div>
+    <div id="cheque">
+      <label class="field">Encaissement prévu le
+        <input type="date" id="planned" value="2027-01-15" min="2026-12-24" max="2027-12-24">
+      </label>
+      <p class="muted">La date réelle viendra du rapprochement bancaire.</p>
+      <div class="error" id="error" role="alert"></div>
+      <button type="button" id="bank">Simuler le crédit en banque le 16/01/2027</button>
+    </div>
+    <dl aria-live="polite">
+      <dt>Fiche</dt><dd class="state" id="fiche"></dd>
+      <dt>Compta décembre</dt><dd id="dec"></dd>
+      <dt>Compta janvier</dt><dd id="jan"></dd>
+    </dl>
+  </div>
+
+  <h2>Ce qui change</h2>
+  <div class="card"><ul>
+    <li>« CB / Chèque » devient deux boutons sur la fiche, à l'arrivée et au départ. « Plusieurs moyens » et les échéances demandent aussi la date.</li>
+    <li>Pour l'acompte, le solde et les compléments marqués un par un, un interrupteur « Payé par chèque » ouvre la date.</li>
+    <li>Le client ne doit plus rien dès que le chèque est reçu : aucune relance.</li>
+    <li>Le rapprochement cherche le crédit autour de la date prévue. L'alerte « rien sur le compte » attend 7 jours après cette date.</li>
+    <li>Tant que le chèque n'est pas rapproché, il n'a pas d'écriture. La page Comptabilité liste les chèques en attente.</li>
+    <li>Un paiement CB + chèque donne deux écritures, chacune à sa date.</li>
+  </ul></div>
+
+  <h2>À savoir</h2>
+  <div class="card"><ul>
+    <li><b>La TVA suit l'écriture</b> : elle passe elle aussi au mois du crédit. À confirmer avec votre comptable.</li>
+    <li>Les chèques déjà enregistrés ne bougent pas.</li>
+    <li>Sans connexion Qonto, l'écriture prend la date prévue, faute de date réelle.</li>
+    <li>Un chèque rapproché après l'export du mois de son crédit rejoint ce mois : il faut refaire l'export.</li>
+  </ul></div>
+
+  <h2>À décider</h2>
+  <fieldset><legend>1. Suivi financier : où compter un chèque pas encore encaissé ?</legend>
+    <label class="opt"><input type="radio" name="q1" value="Reste à encaisser, à la date prévue" checked> Reste à encaisser, à la date prévue (conseillé)<small>Même lecture que la compta, et la courbe de trésorerie utilise votre date prévue.</small></label>
+    <label class="opt"><input type="radio" name="q1" value="Encaissé dès la réception"> Encaissé dès la réception<small>Comme aujourd'hui, mais le Suivi financier et la compta diffèrent en attendant.</small></label>
+  </fieldset>
+  <fieldset><legend>2. Rappel « Chèques à déposer » sur l'accueil ?</legend>
+    <label class="opt"><input type="radio" name="q2" value="Oui, à partir de la date prévue" checked> Oui, à partir de la date prévue (conseillé)<small>Le chèque quitte la liste une fois rapproché.</small></label>
+    <label class="opt"><input type="radio" name="q2" value="Non"> Non</label>
+  </fieldset>
+  <fieldset><legend>3. Ventes hors séjour (séance de bain, vente au comptoir) ?</legend>
+    <label class="opt"><input type="radio" name="q3" value="Plus tard" checked> Plus tard (conseillé)<small>Le rapprochement ne suit pas du tout ces chèques aujourd'hui. Ces écrans gardent « CB / Chèque ».</small></label>
+    <label class="opt"><input type="radio" name="q3" value="Dans cette version"> Dans cette version<small>Tout est couvert d'un coup, mais le chantier est nettement plus gros.</small></label>
+  </fieldset>
+  <label for="summary"><b>Mes choix</b></label>
+  <textarea id="summary" readonly></textarea>
+  <button type="button" class="primary" id="copy">Copier</button>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let method = 'cheque'; let banked = false;
+const fr = (iso) => iso.split('-').reverse().join('/');
+function render() {
+  document.querySelectorAll('#methods button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === method)));
+  const cheque = method === 'cheque'; const d = $('planned').value;
+  $('cheque').hidden = !cheque;
+  const error = !cheque || banked ? '' : !d ? "Date d'encaissement prévue manquante."
+    : d < '2026-12-24' ? "L'encaissement ne peut pas précéder la réception du chèque."
+    : d > '2027-12-24' ? 'Date trop lointaine : un an au plus après la réception.' : '';
+  $('error').textContent = error;
+  $('planned').disabled = banked;
+  $('bank').disabled = Boolean(error);
+  $('bank').textContent = banked ? 'Défaire le rapprochement' : 'Simuler le crédit en banque le 16/01/2027';
+  $('fiche').className = 'state' + (!cheque || banked ? ' ok' : '');
+  $('fiche').textContent = !cheque ? 'Perçu le 24/12/2026'
+    : error ? 'Non enregistré' : 'Chèque reçu le 24/12/2026 · ' + (banked ? 'encaissé le 16/01/2027' : 'encaissement prévu le ' + fr(d));
+  $('dec').textContent = method === 'card' ? '420,00 € le 24/12, comme aujourd\'hui' : method === 'cash' ? 'Hors comptabilité' : 'Aucune écriture';
+  $('jan').textContent = cheque && banked ? '420,00 € le 16/01' : method === 'cash' ? 'Hors comptabilité' : cheque ? 'Aucune écriture, chèque en attente' : 'Aucune écriture';
+  const q = (n) => document.querySelector(`input[name=${n}]:checked`).value;
+  $('summary').value = `Chèques, date d'encaissement : mes choix\n1. Chèque pas encore encaissé : ${q('q1')}\n2. Rappel sur l'accueil : ${q('q2')}\n3. Ventes hors séjour : ${q('q3')}`;
+}
+document.querySelectorAll('#methods button').forEach((b) => b.addEventListener('click', () => { method = b.dataset.m; banked = false; render(); }));
+$('planned').addEventListener('input', render);
+$('bank').addEventListener('click', () => { banked = !banked; render(); });
+document.querySelectorAll('input[type=radio]').forEach((i) => i.addEventListener('change', render));
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('summary').value); } catch { $('summary').select(); document.execCommand('copy'); }
+  $('copy').textContent = 'Copié'; setTimeout(() => { $('copy').textContent = 'Copier'; }, 1500);
+});
+render();
+</script>
+</body>
+</html>

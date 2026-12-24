@@ -57,6 +57,8 @@ export function sasPayload(over = {}) {
     // specs/sas/collect-stay-payment-at-check-in.md — nothing owed on the stay by default (the ordinary
     // prepaid case), so the recap's « Règlement du séjour » block is absent from every pre-existing flow.
     stayPayment: over.stayPayment || { applicable: false },
+    // specs/payments/cheque-planned-bank-date.md rule 10 — the cheques a reopened SAS recorded; none by default.
+    cheques: over.cheques,
     // specs/payments/single-payment-at-check-in.md §3.1 — the only thing the server settles here: is the
     // arrival complement still to be collected? The recap adds « and the stay step is shown, and the
     // complement has a live total » before offering one settlement — so this default (an unpaid
@@ -134,5 +136,5 @@ export const clickBtn = (name) => fireEvent.click(screen.getByRole('button', { n
 // are enabled, never on « — ». One settlement summary (collect-stay-payment-at-check-in §3.2, amended 2026-12-01): they are the recap's.
 export async function stayPageReady() {
   await screen.findByText(/Récapitulatif — /);
-  await waitFor(() => expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'CB' })).toBeEnabled());
 }

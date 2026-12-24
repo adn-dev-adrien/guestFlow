@@ -30,7 +30,7 @@ test('B2-7 — the quote of the payment typed says yes: the checkbox is offered;
   reservationsApi.quoteResourceVisit.mockImplementation(fakeQuote());
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Récapitulatif');
-  fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+  fireEvent.click(screen.getByRole('button', { name: 'CB' }));
   expect(await screen.findByText('Créer la facture dans Qonto')).toBeInTheDocument();
   const asked = reservationsApi.quoteResourceVisit.mock.calls.map(([, body]) => body).find((body) => body.payment);
   expect(asked.payment.tenders).toEqual([{ method: 'card', amountCents: 12000, internal: false }]);
@@ -43,7 +43,7 @@ test('B2-7 — the server says no for a payment on the books: no checkbox', asyn
   }));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Récapitulatif');
-  fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+  fireEvent.click(screen.getByRole('button', { name: 'CB' }));
   await waitFor(() => expect(reservationsApi.quoteResourceVisit.mock.calls.some(([, body]) => body.payment)).toBe(true));
   await new Promise((resolve) => { setTimeout(resolve, 200); });
   expect(screen.queryByText('Créer la facture dans Qonto')).toBeNull();

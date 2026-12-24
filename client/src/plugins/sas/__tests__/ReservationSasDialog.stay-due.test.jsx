@@ -44,7 +44,7 @@ test('rule 117 — the recap shows the planned solde and the commit sends the «
   await screen.findByText('Récapitulatif — à percevoir');
   expect(await screen.findByText(/Séjour : 525,00 €/)).toBeInTheDocument();
   await stayPageReady();
-  clickBtn('CB / Chèque');
+  clickBtn('CB');
   clickBtn('Valider et terminer');
   await waitFor(() => expect(api.commitArrivalSas).toHaveBeenCalledTimes(1));
   const payload = api.commitArrivalSas.mock.calls[0][1];
@@ -59,7 +59,7 @@ test('rule 117 — a 409 STAY_DUE_CHANGED shows its message and reads the recap 
   await screen.findByText('Commencer');
   clickBtn('Commencer');
   await stayPageReady();
-  clickBtn('CB / Chèque');
+  clickBtn('CB');
   const asked = api.previewArrivalSas.mock.calls.length;
   clickBtn('Valider et terminer');
   expect((await screen.findAllByText(/relire le récapitulatif/)).length).toBeGreaterThan(0);

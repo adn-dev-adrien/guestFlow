@@ -39,9 +39,22 @@ test('rule 38 — one line per pending item, with the server\'s words and its ac
   assert.ok(complement > 0);
   assert.deepEqual(lines.map((l) => [l.item, l.text]), [['caution', 'Caution 500 €'], ['complement', `Complément ${String(complement).replace('.', ',')} €`]]);
   assert.deepEqual(lines[0].actions.map((a) => a.mode), ['received', 'waived']);
-  assert.deepEqual(lines[1].actions.map((a) => a.mode), ['card', 'cash', 'end']);
+  assert.deepEqual(lines[1].actions.map((a) => a.mode), ['card', 'cheque', 'cash', 'end']);
   assert.deepEqual(controller.summarize({ items: lines }), { count: 2, title: 'En attente', detail: '1 séjour à régler', severity: 'todo' });
   assert.equal(controller.summarize({ items: [] }), null);
+});
+
+// specs/payments/cheque-planned-bank-date.md rules 1, 6
+test('rules 1, 6 — « Chèque » on the pending complement records the cheque with its planned date', () => {
+  const id = pendingStay();
+  assert.equal(settle(id, { item: 'complement', mode: 'cheque' }).statusCode, 400);
+  assert.equal(rowOf(id).complementPaid, 0);
+  const planned = require('../../../shared/localDate').todayIso();
+  assert.equal(settle(id, { item: 'complement', mode: 'cheque', plannedBankDate: planned }).statusCode, 200);
+  assert.equal(rowOf(id).complementPaid, 1);
+  const stored = db.prepare(`SELECT t.method, t.plannedBankDate FROM payment_tenders t JOIN payment_settlements s ON s.id = t.settlementId
+    WHERE s.reservationId = ?`).all(id);
+  assert.deepEqual(stored, [{ method: 'cheque', plannedBankDate: planned }]);
 });
 
 test('rule 38 — « Reçue » freezes the caution and the line leaves; « Pas de caution » waives it', () => {

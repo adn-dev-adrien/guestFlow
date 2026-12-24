@@ -16,7 +16,7 @@ test('rule 9 reading — a single payment line: French amount, day and bucket na
   const today = todayIso();
   assert.equal(
     arrivalPaymentText({ total: 281.98, cash: false, date: today, buckets: ['balance', 'endOfStayComplement'] }),
-    `281,98 € — CB / Chèque le ${dayFr(today)} — solde, complément de fin de séjour`,
+    `281,98 € — CB le ${dayFr(today)} — solde, complément de fin de séjour`,
   );
   assert.equal(
     arrivalPaymentText({ total: 250.5, cash: true, date: today, buckets: ['deposit', 'complement'] }),

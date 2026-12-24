@@ -1,0 +1,1 @@
+- Chaque chèque daté forme un encaissement attendu distinct, à sa date prévue.

@@ -181,6 +181,10 @@ function getById(req, res) {
     generalDepositOff: isGeneralDepositOff(db),
     // guest-app rule 113 a (loop t6 A6-2) — the notes the fiche can neither adjust nor put back to the departure: { [noteId]: reason }.
     midStayNoteLocks: midStayNoteLocks(reservation.midStaySettledNotes),
+    // specs/payments/cheque-planned-bank-date.md rule 1 — the notes paid by one cheque: the fiche says « Chèque » and edits neither total, date nor means.
+    midStayNoteCheques: Object.fromEntries(paymentsPort.listSettlementsFor(reservation.id)
+      .filter((s) => s.targetKind === 'midStayNote' && s.tenders.length === 1 && s.tenders[0].method === 'cheque')
+      .map((s) => [s.targetKey, true])),
     // specs/pricing/pricing-components.md rule 108 (loop t7 D7-1) — the offered paid lines whose money a refund gave back: the fiche does not offer to put them back.
     refundedLoweredLines: paymentsPort.refundedLoweredLines(db, reservation.id),
     // specs/sas/force-item-to-complement.md rule 20 — null while « Taxe de séjour en complément » can be switched on.

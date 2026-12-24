@@ -18,7 +18,12 @@ function findBankReconciliationLinesByReservationIdAndLedgerKey(db, pa0) {
   return db.prepare('SELECT 1 FROM bank_reconciliation_lines WHERE reservationId = 0 AND ledgerKey = ? LIMIT 1').get(pa0);
 }
 
+function findBankReconciliationLineOfSaleCheque(db, paymentId) {
+  return db.prepare('SELECT 1 FROM bank_reconciliation_lines WHERE reservationId = 0 AND ledgerKey LIKE ? LIMIT 1').get(`sale:standalone:%:cheque-${Number(paymentId)}`);
+}
+
 module.exports = {
+  findBankReconciliationLineOfSaleCheque,
   findSqliteMasterByTypeAndName,
   listBankReconciliationSalePaymentsBySalePaymentId,
   findMolliePaymentSplitsBySourceTypeAndSourceKey,

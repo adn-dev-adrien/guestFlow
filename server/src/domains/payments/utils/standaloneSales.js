@@ -8,6 +8,7 @@
  *
  * Sale shape: { key, date ('YYYY-MM-DD', the payment day), totalCents, booksCents (total minus caisse interne),
  *   cardCents, label, client: { firstName, lastName }, vatRate (percent | null when VAT is off),
+ *   `datedCheques` (the journal) cuts each day's dated cheques into sales of their own (`cheque`), whatever their age.
  *   invoiceNumber | null, piece? (rule 10 of journal-on-bank-credit-day: the journal's « Pièce » of a session sold on the website), groups?, cardPayments? } — `groups` (`[{ vatClass, rate, ttcCents, vatCents }]`) is a core document's VAT split, `vatRate` then null.
  *   `cardPayments` (`[{ id, cents }]`, core documents) are the day's card payments of `standalone_sale_payments`, what a confirmed card batch records as covered.
  */
@@ -19,16 +20,17 @@ const { salesOfDocument } = require('../ports/finance');
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 // A throwing provider is logged and skipped: neither the journal nor the reconciliation fails because of a plugin.
-function list({ from, to }, logger = console) {
+function list({ from, to, datedCheques = false }, logger = console) {
   if (!DAY.test(String(from || '')) || !DAY.test(String(to || ''))) return [];
   const out = [];
   try {
-    for (const document of payments.documentsPaidBetween(from, to)) {
+    for (const document of payments.documentsPaidBetween(from, to, { datedCheques })) {
       const client = document.client && !document.client.isPassage
         ? { firstName: document.client.firstName || '', lastName: document.client.lastName || '' }
         : { firstName: '', lastName: document.sale.customerName || '' };
-      for (const sale of salesOfDocument({ ...document, client })) {
-        if (sale.date >= from && sale.date <= to) out.push({ ...sale, pluginId: null });
+      for (const sale of salesOfDocument({ ...document, client, datedCheques })) {
+        // A dated cheque is kept whenever it was taken: the journal dates it on its credit.
+        if (sale.cheque || (sale.date >= from && sale.date <= to)) out.push({ ...sale, pluginId: null });
       }
     }
   } catch (err) {

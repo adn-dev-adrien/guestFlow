@@ -222,7 +222,7 @@ function createFicheModel({
     const viewed = visits().view(row, { reception: false });
     const view = viewed.status === 200 ? viewed.body : null;
     const saleId = visits().saleIdOf(row);
-    const payments = saleId ? core().paymentsOf(saleId) : [];
+    const payments = saleId ? sdk.coreModule('pendingChequesModel').withSaleBankDays(db, saleId, core().paymentsOf(saleId)) : [];
     const badges = sdk.coreModule('salePaymentReconciliation').badgesOf(payments);
     const reconciliationOf = (payment) => badges.get(payment.id) || null;
     const current = bookings ? bookings().findById(row.id) : null;
