@@ -12,6 +12,7 @@ const createLodgingsModel = require('./models/lodgingsModel');
 const createSessionsModel = require('./models/sessionsModel');
 const createStaysModel = require('./models/staysModel');
 const createOrdersModel = require('./models/ordersModel');
+const absenceImpact = require('./absenceImpact');
 const comeToEstate = require('./comeToEstate');
 const establishmentFacts = require('./establishmentFacts');
 const createArrivalTimesModel = require('./models/arrivalTimesModel');
@@ -391,6 +392,10 @@ function buildGuestApi({
       : controller.factsOf({ propertyId: Number(id), wifi: values.wifi || {}, contacts: establishmentFacts.guestContactsOf(db()) })),
   });
   return {
+    // specs/pricing/hourly-absences.md rule 16 — the orders to deliver inside an absence being entered.
+    absenceImpact: (range) => absenceImpact.impactOf(range, {
+      orders: orders(), bookingOf: (bookingId) => { const offer = coreBookingAccess(); return offer ? offer.sessionOf(bookingId) : null; },
+    }),
     publicRouter: buildPublicRouter({
       controller, shop, orders: orderBook, arrivalTime, booklet: buildBookletController({ resolver, guestSession, lodgings }), guestSession, limiters, appName,
       home, places, note, bath, arrivalSignal, babyBed, stayCode,
@@ -483,6 +488,7 @@ function register(ctx) {
     urlFor: (propertyId, code) => (guestHost() && api.lodgingEnabled(propertyId) ? `https://${guestHost()}/a/${code}` : ''),
     hostSet: () => Boolean(guestHost()),
   });
+  ctx.absenceImpact(api.absenceImpact);
   ctx.setupStatus(() => [
     guestHost() ? null : 'adresse de l’application à configurer',
     api.serviceHoursConfigured() ? null : 'horaires du service à configurer',

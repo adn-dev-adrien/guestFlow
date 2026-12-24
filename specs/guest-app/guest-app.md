@@ -496,7 +496,8 @@ is pushed every order.
     weekday, zero to three time ranges (e.g. Mon–Sat 08:00–12:00 and 16:00–20:00, Sun 09:00–12:00), plus
     **exception dates** (closed day or different ranges — holidays, staff absence). The establishment
     closures of GuestFlow (`establishment_closures`, all-properties rows) close the service too. Optionally
-    per lodging (both lodgings share them by default).
+    per lodging (both lodgings share them by default). An operator absence entered by the hour
+    (`specs/pricing/hourly-absences.md`) leaves the shop open and offers no delivery time inside it.
 41. **Ordering a staff item = choosing a delivery time.** The cart asks « Quand souhaitez-vous la
     recevoir ? » with server-computed delivery times t (30-min steps) such that check-in ≤ t < check-out and the preparation
     interval [t − max(leadMinutes), t] lies after *now* inside one service range. Delivery times have no
@@ -528,7 +529,11 @@ is pushed every order.
 42. **Outside service hours the guest can still order, for later.** The shop shows a banner « Le service
     reprend demain à 8 h — vous pouvez commander dès maintenant pour plus tard » and the delivery picker
     starts at the next opening + lead time (rule 41). No opening left before departure: « Le service est fermé
-    jusqu'à votre départ ». An item whose last possible delivery is past check-out is shown
+    jusqu'à votre départ ». During an operator absence the banner reads « Vos articles seront disponibles à
+    partir du … Vous pouvez commander dès maintenant. », also in the cart, and « Dès que possible » is not offered
+    (`specs/pricing/hourly-absences.md` rules 12-12bis). When the service does not reopen before the check-out, the
+    shop is closed to that guest, « La boutique est fermée jusqu’à votre départ. », for every article; the bath is
+    not concerned (same spec, rule 12ter). An item whose last possible delivery is past check-out is shown
     « Plus disponible pour votre séjour ».
 43. **The delivery time drives the staff.** The order carries `deliverAt`; the push of rule 44 states it;
     a planning card « Commande client » appears on the planning day of `deliverAt` (contributed by the plugin

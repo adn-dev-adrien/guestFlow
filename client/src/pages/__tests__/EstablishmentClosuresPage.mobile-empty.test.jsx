@@ -6,7 +6,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../services/calendarApi', () => ({ __esModule: true, calendarApi: { getEstablishmentClosures: vi.fn() } }));
+vi.mock('../../services/calendarApi', () => ({ __esModule: true, calendarApi: { getAbsences: vi.fn(), getEstablishmentClosures: vi.fn() } }));
 vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: { getProperties: vi.fn() } }));
 
 import { calendarApi } from '../../services/calendarApi';

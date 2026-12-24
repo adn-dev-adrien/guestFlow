@@ -24,6 +24,8 @@ const ADDED_SINCE_V4_32 = {
   properties: ["earliestCheckIn:TEXT:0:'13:00':0", "latestCheckOut:TEXT:0:'13:00':0"],
   reservations: ['lateDepartureDueTime:TEXT:0:null:0'],
   payment_tenders: ['plannedBankDate:TEXT:0:null:0'],
+  // A new table, created by the schema replay (specs/pricing/hourly-absences.md).
+  operator_absences: ["createdAt:TEXT:0:datetime('now'):0", 'endAt:TEXT:1:null:0', 'id:INTEGER:0:null:1', "label:TEXT:1:'Absence':0", 'startAt:TEXT:1:null:0', "updatedAt:TEXT:0:datetime('now'):0"],
 };
 const SETTINGS_FEWER_FIELDS = [COLUMNS_DROPPED, SOLIOMAP_KEPT, WIFI_CLEARED, 'confirmation_stay_hours_line_v1'];
 const { getAppVersion } = require('../domains/settings/utils/appVersion');
@@ -166,7 +168,7 @@ test('the production database of v4.32.0 runs the one drop of the legacy setting
   for (const [table, columns] of Object.entries(DROPPED_COLUMNS)) {
     if (before.tables[table]) before.tables[table] = before.tables[table].filter((c) => !columns.includes(c.split(':')[0]));
   }
-  for (const [table, columns] of Object.entries(ADDED_SINCE_V4_32)) before.tables[table] = [...before.tables[table], ...columns].sort();
+  for (const [table, columns] of Object.entries(ADDED_SINCE_V4_32)) before.tables[table] = [...(before.tables[table] || []), ...columns].sort();
   assert.deepEqual(after, before, 'only the legacy settings columns and their resync table are gone');
   assert.deepEqual(migrationLines(lines), ['[migration:legacy-settings] 56 app_settings columns dropped', `[migration:settings-fewer-fields] ${Object.values(DROPPED_COLUMNS).flat().length} columns dropped`]);
   assert.deepEqual(dumped.migrations, [...PRODUCTION.migrations, 'legacy_settings_columns_dropped_v1', ...SETTINGS_FEWER_FIELDS, `schema_floor:${getAppVersion()}`].sort());

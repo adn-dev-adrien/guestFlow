@@ -30,6 +30,7 @@ const { createSlotAvailability } = require('./slotAvailability');
 const { createBathFulfilment } = require('./bathFulfilment');
 const { createOutsideOffer } = require('./outsideOffer');
 const { createSessionAccess } = require('./sessionAccess');
+const { createAbsenceImpact } = require('./absenceImpactModel');
 const { createHoldsModel } = require('./holdsModel');
 const { createSessionOrdersModel } = require('./sessionOrdersModel');
 const { createPublicSessionService } = require('./publicSessionService');
@@ -198,6 +199,9 @@ function register(ctx) {
   // Rules 48-49 of the pricing components — the planning's availability, and the booking a sale of an hourly resource takes.
   const slotAvailability = createSlotAvailability(scheduler);
   ctx.slotAvailability(slotAvailability);
+  // specs/pricing/hourly-absences.md rule 16 — the sessions already booked that an absence being entered would refuse.
+  const absenceImpact = lazy(() => createAbsenceImpact(ctx.db));
+  ctx.absenceImpact((range) => absenceImpact().impactOf(range));
   ctx.articleFulfilment('hourly-slot', createBathFulfilment({ slotAvailability }));
 
   // specs/gift-vouchers/gift-voucher-campaigns.md rules 25, 29, 53 — what another plugin may ask of the outside bookings of an hourly resource: free slots, a 15-minute hold,

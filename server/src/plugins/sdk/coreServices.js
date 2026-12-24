@@ -158,6 +158,23 @@ function slotAvailability() {
   return record ? record.slotAvailability : null;
 }
 
+// specs/pricing/hourly-absences.md rule 16 — every live plugin's bookings inside an absence; one that fails contributes nothing.
+function absenceImpact(range) {
+  const merged = { sessions: [], orders: [] };
+  registry().all()
+    .filter((r) => r.absenceImpact && registry().isLive(r.id))
+    .forEach((r) => {
+      try {
+        const found = r.absenceImpact(range) || {};
+        merged.sessions.push(...(found.sessions || []));
+        merged.orders.push(...(found.orders || []));
+      } catch (err) {
+        console.error(`[plugin:${r.id}] absence impact failed`, err);
+      }
+    });
+  return merged;
+}
+
 // SDK 2.33.0 (rules 25, 29, 53 of the campaigns spec) — the outside-booking offer a live plugin declared, or null: without it no plugin can book an outside session.
 function resourceBookingOffer() {
   const record = registry().all().find((r) => r.resourceBookingOffer && registry().isLive(r.id));
@@ -369,3 +386,4 @@ module.exports = Object.freeze({
   }),
 });
 require('../../domains/settings/ports/pluginHost').wire({ dayEvents });
+require('../../domains/calendar/ports/absenceImpact').wire({ impactOf: absenceImpact });

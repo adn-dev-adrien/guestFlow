@@ -66,6 +66,8 @@ function emptyRecord(id) {
     // specs/guest-app/guest-app.md rules 28-31, 35 (SDK 2.26.0) — the hourly slots of a stay, and the slots a plugin holds.
     resourceScheduler: null,
     resourceHolds: null,
+    // specs/pricing/hourly-absences.md rule 16 — `({ startAt, endAt }) => { sessions, orders }`: what the plugin holds booked inside an absence.
+    absenceImpact: null,
     // specs/gift-vouchers/gift-voucher-campaigns.md rule 37 (SDK 2.33.0) — [{ key, label, seed? }]: the activities whose core terms (CGV) a plugin declares.
     termsActivities: [],
     // specs/pricing/pricing-components.md rules 48-49 (SDK 2.30.0) — the ids of the fulfilment adapters, and the slot availability provider.

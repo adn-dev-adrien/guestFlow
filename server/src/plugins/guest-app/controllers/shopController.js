@@ -19,7 +19,7 @@ const { shopStockView } = require('../stock');
 const { deliveryQuestion, sessionLabel } = require('../orderLabels');
 const bathPlan = require('../bathPlan');
 const {
-  deliveryPicker, deliveryTimes, ignitionInHours, serviceState,
+  breakfastServed, deliveryPicker, deliveryTimes, ignitionInHours, serviceState,
 } = require('../serviceHours');
 
 const publicHttp = sdk.coreModule('publicHttp');
@@ -56,6 +56,7 @@ const LABELS = Object.freeze({
     addToBill: 'Ajouter à ma note',
     closed: 'La boutique est fermée. Bon retour chez vous !',
     noDeliveryLeft: 'Plus disponible pour votre séjour',
+    shopClosed: 'Boutique fermée',
     alreadyTaken: 'Déjà prévu pour votre séjour',
     wellness: WELLNESS,
     other: 'Autres',
@@ -82,6 +83,7 @@ const LABELS = Object.freeze({
     addToBill: 'Add to my bill',
     closed: 'The shop is closed. Safe travels home!',
     noDeliveryLeft: 'No longer available for your stay',
+    shopClosed: 'Shop closed',
     alreadyTaken: 'Already booked for your stay',
     wellness: 'Wellness',
     other: 'Other',
@@ -136,14 +138,18 @@ function freeLeftLabel(sold, L, lang) {
  * Rule 27bis — what the app needs to order a breakfast: its state, the mornings still possible and the
  * ones the stay already has, with their hour.
  */
-function breakfastFields(sold, { lang, stay, extras, today, time }) {
+function breakfastFields(sold, {
+  lang, stay, extras, today, time, schedule,
+}) {
   const serviceTime = sold.row.breakfastTime || DEFAULT_BREAKFAST_TIME;
   // Composed-stay-guest-lifecycle rule 3 — a composed stay can hold the breakfast on several lines (one per property, or stay-wide): the mornings are read from all of them.
   const lines = extras.optionLines.filter((l) => Number(l.optionId) === Number(sold.row.id));
+  const served = breakfastServed(schedule);
   return {
     state: sold.included ? 'included' : 'sold',
     defaultTime: serviceTime,
     mornings: remainingMornings({ startDate: stay.startDate, endDate: stay.endDate, today, time, serviceTime })
+      .filter((date) => served(date, serviceTime))
       .map((date) => ({ date, label: morningLabel(date, lang) })),
     occurrences: lines.flatMap((line) => line.cardOccurrences)
       .filter((o) => o && o.date)
@@ -189,7 +195,11 @@ function buildShopController({
    * Rules 25, 42, 115 — why an item cannot be ordered: the cleaning the stay already has, or staff-prepared with no delivery
    * time left before the check-out.
    */
-  function unavailableReason(sold, { L, stay, schedule, at }) {
+  function unavailableReason(sold, {
+    L, stay, schedule, at, closed,
+  }) {
+    // specs/pricing/hourly-absences.md rule 12ter — every article, never the bath (rules 5-9 govern it).
+    if (closed && !sold.hourly) return L.shopClosed;
     if (sold.alreadyTaken) return L.alreadyTaken;
     if (isStaffItem(sold) && !deliveryTimes({ now: at, stay, leadMinutes: sold.item.leadMinutes, schedule }).length) return L.noDeliveryLeft;
     return null;
@@ -368,6 +378,7 @@ function buildShopController({
       categories: categoriesOf(sold, {
         lang, translate: translator(lang), L, mediaPaths: catalogue.mediaPaths, stay, extras, today, time: parisClock.format(at), schedule, at,
         stocks: stock().states(at, stay.startDate),
+        closed: service.closed,
       }),
     });
   }
@@ -513,8 +524,10 @@ function buildShopController({
     if (!staff.length) return publicHttp.ok(res, { needed: false, asap: null, days: [], ...asked });
     const at = now();
     const schedule = scheduleOf(lodging, at);
-    const leadMinutes = Math.max(...staff.map((s) => Number(s.item.leadMinutes) || 0));
     const service = serviceState({ now: at, stay, schedule, lang });
+    // specs/pricing/hourly-absences.md rule 12ter — nothing to deliver from a closed shop.
+    if (service.closed) return publicHttp.ok(res, { needed: false, asap: null, days: [], ...asked });
+    const leadMinutes = Math.max(...staff.map((s) => Number(s.item.leadMinutes) || 0));
     return publicHttp.ok(res, {
       needed: true,
       ...asked,

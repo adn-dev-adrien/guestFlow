@@ -297,6 +297,12 @@ function createContext(id, {
       if (provider == null || typeof provider.momentOf !== 'function') throw new Error(`${prefix} moment clock lacks "momentOf"`);
       momentClock.setMomentClock(provider, { isLive: () => registry.isLive(id) });
     },
+    // specs/pricing/hourly-absences.md rule 16 — what this plugin holds booked inside an absence:
+    // `({ startAt, endAt }) → { sessions?, orders? }`, each `[{ key, label, detail, url }]`, read-only.
+    absenceImpact(provider) {
+      if (typeof provider !== 'function') throw new Error(`${prefix} absence impact must be a function`);
+      record.absenceImpact = provider;
+    },
     // SDK 2.30.0 (specs/pricing/pricing-components.md rule 48) — the SlotAvailabilityProvider: `slots(resourceId, range)` and
     // `validate(sessions)`, one per instance, handed out as `ctx.core.slotAvailability()`.
     slotAvailability(provider) {

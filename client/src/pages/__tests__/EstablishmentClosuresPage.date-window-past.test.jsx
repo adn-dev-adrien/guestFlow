@@ -9,7 +9,7 @@ import DialogProvider from '../../components/DialogProvider';
 
 vi.mock('../../services/calendarApi', () => ({
   __esModule: true, calendarApi: {
-    getEstablishmentClosures: vi.fn(),
+    getAbsences: vi.fn(), getEstablishmentClosures: vi.fn(),
     getClosureConflicts: vi.fn(),
     updateEstablishmentClosure: vi.fn(),
     createEstablishmentClosure: vi.fn(),

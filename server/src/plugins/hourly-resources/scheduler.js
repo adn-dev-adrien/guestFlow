@@ -8,6 +8,8 @@
  *     heat-up and retention, the past, check-in → check-out;
  *   - prices = `hourlyPricing` — the lodging's day rate, the evening rate after `hourlyEveningStart`.
  *
+ * A customer's slot an absence refuses is `absent` (specs/pricing/hourly-absences.md).
+ *
  * `canIgnite({ date, time })` is the caller's: whether someone is there to light a cold resource at
  * `start − heatUpMinutes` (rule 31). A slot it refuses is `staff`. No identity ever leaves this module.
  */
@@ -71,6 +73,9 @@ const asSession = (s) => ({ date: String((s && s.date) || ''), start: String((s 
 function createScheduler(database) {
   const resources = resourcesModel.create(database);
   const occupancy = occupancyModel.create(database);
+  const absenceModel = sdk.models.absences(database);
+  // specs/pricing/hourly-absences.md rule 7 — a customer's choice only; the operator's screens pass neither flag.
+  const absencesOf = (stay, asked) => (asked ? absenceModel.blockingRanges({ from: stay.startDate, to: stay.endDate || stay.startDate }) : []);
 
   /** The hourly resource, with the lodging's effective price, or null. */
   function hourlyResource(resourceId, propertyId) {
@@ -93,7 +98,7 @@ function createScheduler(database) {
    * staff | past`; `evening` is a free slot that reaches the evening rate; `price` is the slot's gross price.
    */
   function slotsForStay({
-    resourceId, propertyId, stay, now = new Date(), canIgnite = null, heatFrom = null, ignoreSessions = [], customerChannel = false,
+    resourceId, propertyId, stay, now = new Date(), canIgnite = null, heatFrom = null, ignoreSessions = [], customerChannel = false, honourAbsences = false,
   }) {
     const resource = hourlyResource(resourceId, propertyId);
     if (!resource) return null;
@@ -106,6 +111,7 @@ function createScheduler(database) {
       occupancy: occupancyOf(resource, stay, ignoreSessions),
       ...boundsOf(stay, now, heatFrom, resource, customerChannel),
       canIgnite: igniterOf(canIgnite),
+      absences: absencesOf(stay, customerChannel || honourAbsences),
     });
     return {
       resourceId: Number(resource.id),
@@ -138,10 +144,12 @@ function createScheduler(database) {
    * `ignoreSessions` = `[{ date, start }]`: stored sessions of the stay itself that the request moves — they hold the bath no longer
    * (guest-app-arrival-time rule 33: a session moved later is not its own neighbour). `alreadyHeating` (guest-bath-session-move rule 2): the
    * resource is heating for the session being moved — the heat-up (and the customer's booking notice) is not asked again and nobody has to light it; every other judgement stands.
-   * `customerChannel`: the sessions are a customer's choice, so the resource's `bookingNoticeHours` applies to a cold one (hourly-resource-booking-notice.md).
+   * `customerChannel`: the sessions are a customer's choice, so the resource's `bookingNoticeHours` applies to a cold one (hourly-resource-booking-notice.md)
+   * and the operator's absences refuse (hourly-absences.md rules 5-7). `honourAbsences`: a customer's choice the booking notice does not bind (the arrival
+   * hour's moves); with `alreadyHeating`, the ignition is not judged against the absences either.
    */
   function validateSessions({
-    resourceId, propertyId, stay, sessions = [], now = new Date(), canIgnite = null, heatFrom = null, ignoreSessions = [], alreadyHeating = false, customerChannel = false,
+    resourceId, propertyId, stay, sessions = [], now = new Date(), canIgnite = null, heatFrom = null, ignoreSessions = [], alreadyHeating = false, customerChannel = false, honourAbsences = false,
   }) {
     const resource = hourlyResource(resourceId, propertyId);
     if (!resource) return null;
@@ -152,6 +160,7 @@ function createScheduler(database) {
     }
     const stored = occupancyOf(resource, stay, ignoreSessions);
     const ignite = alreadyHeating ? null : igniterOf(canIgnite);
+    const absences = absencesOf(stay, customerChannel || honourAbsences);
     const asked = (Array.isArray(sessions) ? sessions : []).map(asSession);
     const startOf = (s) => toAbsMinutes(s.date, s.start) || 0;
     const order = asked.map((session, index) => ({ session, index })).sort((a, b) => startOf(a.session) - startOf(b.session));
@@ -159,7 +168,7 @@ function createScheduler(database) {
     const results = [];
     order.forEach(({ session, index }) => {
       const verdict = validateBlock({
-        resource, block: session, occupancy: [...stored, ...accepted], ...bounds, canIgnite: ignite, neighbours: asked.filter((other) => other !== session),
+        resource, block: session, occupancy: [...stored, ...accepted], ...bounds, canIgnite: ignite, neighbours: asked.filter((other) => other !== session), absences, ignitionAsked: !alreadyHeating,
       });
       results[index] = { ...session, ok: verdict.ok, ...(verdict.ok ? {} : { reason: verdict.reason }) };
       if (verdict.ok) accepted.push(session);

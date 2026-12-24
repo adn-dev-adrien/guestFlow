@@ -96,4 +96,11 @@ export const calendarApi = {
   createEstablishmentClosure: (data) => request('/establishment-closures', { method: 'POST', body: data }),
   updateEstablishmentClosure: (id, data) => request(`/establishment-closures/${id}`, { method: 'PUT', body: data }),
   deleteEstablishmentClosure: (id) => request(`/establishment-closures/${id}`, { method: 'DELETE' }),
+
+  // specs/pricing/hourly-absences.md — the operator's absences, date and hour.
+  getAbsences: () => request('/absences'),
+  getAbsenceConflicts: ({ startAt, endAt }) => request(`/absences/conflicts?${new URLSearchParams({ startAt, endAt })}`),
+  createAbsence: (data) => request('/absences', { method: 'POST', body: data }),
+  updateAbsence: (id, data) => request(`/absences/${id}`, { method: 'PUT', body: data }),
+  deleteAbsence: (id) => request(`/absences/${id}`, { method: 'DELETE' }),
 };

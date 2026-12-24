@@ -33,6 +33,7 @@ async function seed(app, admin, active) {
     ? await post('/api/resource-bookings', { resourceId: resource.id, date: dayAt(80), startTime: '10:00', endTime: '11:00', propertyId: String(property), notes: '', paid: false, clientId: client, clientName: null, clientPhone: null })
     : { id: 0 };
   const closure = await post('/api/establishment-closures', { propertyId: property, startDate: dayAt(1700), endDate: dayAt(1702), label: 'Travaux' });
+  const absence = await post('/api/absences', { label: 'Absence', startAt: `${dayAt(900)}T18:00`, endAt: `${dayAt(900)}T23:00` });
   const direct = await stay(100);
   const platformStay = await stay(110, { platform: 'Booking', platformGrossAmount: 500, platformPayoutAmount: 400 });
   const planned = await stay(125);
@@ -43,7 +44,7 @@ async function seed(app, admin, active) {
   const other = await post('/api/properties', { name: 'Autre', maxGuests: 2, doubleBeds: 1, singleBeds: 0 });
   const mention = await post('/api/email-mentions', { section: 'local', optionIds: [option.id], priceSource: 'min', offerFr: 'Offre', offerEn: 'Offer', bookedFr: 'Pris', bookedEn: 'Booked' });
   return {
-    property, client, other: other.id, option: option.id, resource: resource.id, booking: booking.id, closure: closure.id, stay,
+    property, client, other: other.id, option: option.id, resource: resource.id, booking: booking.id, closure: closure.id, absence: absence.id, stay,
     direct: direct.id, platformStay: platformStay.id, planned: planned.id, compensation: compensation.id, template: template.id,
     source: source.id, season: season.id, mention: mention.id, reservation: app.ids.reservation, devis: app.ids.devis,
   };
@@ -73,6 +74,7 @@ async function baselines(app, admin, active) {
   // A success uses up its dates: every stay body takes the next free ones, and a success moves on by a week.
   const stayBody = (n, over = {}) => ({ propertyId: s.property, clientId: s.client, startDate: dayAt(150 + n * 7), endDate: dayAt(153 + n * 7), adults: 2, children: 0, babies: 0, platform: 'direct', checkInTime: '15:00', checkOutTime: '10:00', notes: 'Note', discountPercent: 0, ...over });
   const closureDays = (n) => ({ startDate: dayAt(1600 + n * 3), endDate: dayAt(1601 + n * 3) });
+  const absenceHours = (n) => ({ startAt: `${dayAt(1700 + n)}T18:00`, endAt: `${dayAt(1700 + n)}T23:00` });
   const bookingDays = (n) => dayAt(81 + (n % 400));
   const url = {
     property: `/api/properties/${s.property}`,
@@ -124,6 +126,8 @@ async function baselines(app, admin, active) {
     ['PUT', '/api/properties/order', { ids: [s.property, s.other] }, { ok: [400] }],
     ['PUT', '/api/properties/email-hooks', { hooks: [{ propertyId: s.property, emailHook: 'Texte', emailHookEn: 'Text' }] }],
     ['PUT', '/api/email-texts', { changes: { 'subject:reservation_confirmation': { fr: 'Sujet', en: 'Subject' } } }],
+    ['POST', '/api/absences', (n) => ({ ...absenceHours(n), label: 'Absence' })],
+    ['PUT', `/api/absences/${s.absence}`, { startAt: `${dayAt(900)}T18:00`, endAt: `${dayAt(900)}T23:00`, label: 'Absence' }],
     ['POST', '/api/establishment-closures', (n) => ({ propertyId: s.property, ...closureDays(n), label: 'Travaux' })],
     ['PUT', `/api/establishment-closures/${s.closure}`, { propertyId: s.property, startDate: dayAt(1700), endDate: dayAt(1702), label: 'Travaux' }],
     ['POST', '/api/email-templates', { name: 'Autre', subject: 'Sujet', body: 'Texte', subjectEn: 'Subject', bodyEn: 'Text', dayOffset: 1, sendMode: 'manual', enabled: false }],

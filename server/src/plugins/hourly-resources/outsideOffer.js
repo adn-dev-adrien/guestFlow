@@ -67,8 +67,10 @@ const FULFILMENT_REFS = Object.freeze({
 });
 const REASONS = Object.freeze({
   taken: SLOT_TAKEN, closed: 'Ce créneau est hors des horaires de la ressource.', past: 'Ce créneau est passé.', heating: 'Ce créneau est trop proche pour chauffer la ressource.',
-  duration: 'Durée ou heure de début invalide pour cette ressource.', staff: SLOT_TAKEN,
+  duration: 'Durée ou heure de début invalide pour cette ressource.', staff: SLOT_TAKEN, absent: SLOT_TAKEN,
 });
+// The refusals a customer reads as « taken »: nobody is told that nobody is there (specs/pricing/hourly-absences.md rule 9).
+const READS_AS_TAKEN = Object.freeze(new Set(['taken', 'staff', 'absent']));
 
 // specs/resources/outside-booking-client-record.md rules 11-12 — the e-mail of an outside booking, and the phone as a client record keeps it
 // (a number that does not read as one is dropped: the money is already taken, the booking must not fail on it).
@@ -85,6 +87,8 @@ function createOutsideOffer({
 }) {
   const resourceOf = (resourceId) => db.prepare('SELECT * FROM read_resources WHERE id = ?').get(Number(resourceId)) || null;
   const equipment = createEquipment({ db, standaloneSale });
+  const absenceModel = sdk.models.absences(db);
+  const absencesOn = (from, to, asked) => (asked ? absenceModel.blockingRanges({ from, to }) : []);
   const offerable = (resourceId) => {
     const resource = resourceOf(resourceId);
     return resource && isBanded(resource) ? resource : null;
@@ -122,6 +126,7 @@ function createOutsideOffer({
       resourceId: resource.id, startDate: lo, endDate: dates[dates.length - 1], excludeHoldRef,
     });
     const bounds = boundsOf(resource, clock, customerChannel);
+    const absences = absencesOn(lo, dates[dates.length - 1], customerChannel);
     const evening = eveningStartOf(resource);
     const days = buildDays({
       resource, dayRate: resource.price, stayDates: dates, occupancy: taken, sessionMinutes: minutes, ...bounds,
@@ -134,11 +139,13 @@ function createOutsideOffer({
         })
         .map((slot) => ({ start: slot.start, end: timeOf(toMinutes(slot.start) + minutes) }))
         .flatMap((slot) => {
+          const block = { date: day.date, start: slot.start, end: slot.end };
+          // Rule 11 — the slot the buyer holds already goes through.
           const verdict = validateBlock({
-            resource, block: { date: day.date, start: slot.start, end: slot.end }, occupancy: taken, ...bounds,
+            resource, block, occupancy: taken, ...bounds, absences: startsOwnHold(resource, block, excludeHoldRef) ? [] : absences,
           });
           if (verdict.ok) return [slot];
-          return includeTaken && (verdict.reason === 'taken' || verdict.reason === 'staff') ? [{ ...slot, taken: true }] : [];
+          return includeTaken && READS_AS_TAKEN.has(verdict.reason) ? [{ ...slot, taken: true }] : [];
         });
       if (slots.length) result.days.push({ date: day.date, slots });
     });
@@ -257,6 +264,12 @@ function createOutsideOffer({
     return Boolean(own) && Number(own.resourceId) === Number(resource.id) && own.date === date && own.startTime === start && own.endTime === end;
   }
 
+  // The slot listed starts the buyer's own live hold, whose end may also hold an offered hour: an absence entered since does not take it (hourly-absences rule 11).
+  function startsOwnHold(resource, { date, start, end }, holdRef) {
+    const own = holdRef ? holds.find(holdRef) : null;
+    return Boolean(own) && Number(own.resourceId) === Number(resource.id) && own.date === date && own.startTime === start && end <= own.endTime;
+  }
+
   // Rule 7 — a start off the grid is priced and held only when it is chained to a use (or is the buyer's own hold).
   function refuseOffGrid(resource, { date, start, end }, holdRef) {
     const block = { date, start, end };
@@ -329,8 +342,10 @@ function createOutsideOffer({
         resourceId: resource.id, startDate: date, endDate: date, excludeHoldRef,
       });
       // `judgeHeat: false` is the confirmation of a payment: the hour offered at confirm is judged by what is booked and by the past, not by the heating, which « now » has moved past since.
+      const block = { date, start, end: timeOf(endsAt) };
       return validateBlock({
-        resource, block: { date, start, end: timeOf(endsAt) }, occupancy: taken, ...boundsOf(resource, clock, customerChannel && judgeHeat), ...(judgeHeat ? {} : { heatFrom: -Infinity }),
+        resource, block, occupancy: taken, ...boundsOf(resource, clock, customerChannel && judgeHeat), ...(judgeHeat ? {} : { heatFrom: -Infinity }),
+        absences: isOwnHold(resource, block, excludeHoldRef) ? [] : absencesOn(date, date, customerChannel && judgeHeat),
       }).ok;
     };
     if (coveredBand === 'evening' && period === 'weekend' && startBand === 'day' && startPeriod === 'week') {
@@ -374,8 +389,10 @@ function createOutsideOffer({
     const heldStart = isOwnHold(resource, { date, start, end }, holdRef);
     const verdict = validateBlock({
       resource, block: { date, start, end }, occupancy: taken, ...boundsOf(resource, at, customerChannel && judgeHeat), heldStart, ...(judgeHeat ? {} : { heatFrom: -Infinity }),
+      // Rule 11 — a payment already taken is never refused by an absence.
+      absences: absencesOn(date, date, customerChannel && judgeHeat),
     });
-    return verdict.ok ? null : refuse(verdict.reason === 'taken' || verdict.reason === 'staff' ? 'SLOT_TAKEN' : 'SLOT_UNAVAILABLE', REASONS[verdict.reason] || SLOT_TAKEN);
+    return verdict.ok ? null : refuse(READS_AS_TAKEN.has(verdict.reason) ? 'SLOT_TAKEN' : 'SLOT_UNAVAILABLE', REASONS[verdict.reason] || SLOT_TAKEN);
   }
 
   function hold({

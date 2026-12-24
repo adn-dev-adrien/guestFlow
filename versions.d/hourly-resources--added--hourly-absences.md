@@ -1,0 +1,1 @@
+- Une absence saisie à l'heure (et les fermetures de tout l'établissement) bloque pour les clients les séances de bain pendant l'absence et celles à allumer pendant.
