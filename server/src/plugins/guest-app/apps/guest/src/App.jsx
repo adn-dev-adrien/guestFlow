@@ -19,6 +19,7 @@ import BookletScreen from './pages/BookletPages';
 import ShopPage from './pages/ShopPage';
 import CartPage from './pages/CartPage';
 import SlotPickerPage from './pages/SlotPickerPage';
+import BedPlanPage from './pages/BedPlanPage';
 import BathPlanPage from './pages/BathPlanPage';
 import { OrderPage } from './pages/OrdersPages';
 import NotePage from './pages/NotePage';
@@ -87,6 +88,7 @@ function Screens() {
       <Route path="/boutique/bain/:id" element={<Guard module="shop"><SlotPickerPage /></Guard>} />
       <Route path="/bain/programmer/:id" element={<Guard module="shop"><BathPlanPage /></Guard>} />
       <Route path="/panier" element={<Guard module="shop"><CartPage /></Guard>} />
+      <Route path="/couchages" element={<BedPlanPage />} />
       <Route path="/commandes" element={<Guard module="orders"><NotePage /></Guard>} />
       <Route path="/commandes/:id" element={<OrderPage />} />
       <Route path="/commande/:id" element={<OrderPage />} />

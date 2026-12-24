@@ -35,6 +35,9 @@ function lines({ rooms, beds, occ, cots }, lang = 'fr') {
   }).filter((line) => line.text);
 }
 
+/** « Modifiable jusqu’au 24 décembre. » */
+const untilHint = (startDate, lang = 'fr') => (lang === 'en' ? `Can be changed until ${dayLabel(lastOpenDay(startDate), lang)}.` : `Modifiable jusqu’au ${dayLabel(lastOpenDay(startDate), lang)}.`);
+
 /** Rule 15, 27, 28, 29 — the home card: `{ state, text, hint, cta }` (`cta` null when nothing can be done). */
 function card({ state, travellers, placed, rooms, startDate }, lang = 'fr') {
   const en = lang === 'en';
@@ -43,7 +46,7 @@ function card({ state, travellers, placed, rooms, startDate }, lang = 'fr') {
     case 'done': return {
       state,
       text: en ? `✓ ${travellersOf(travellers, lang)} placed in ${roomsOf(rooms, lang)}` : `✓ ${travellersOf(travellers, lang)} répartis dans ${roomsOf(rooms, lang)}`,
-      hint: en ? `Can be changed until ${until}.` : `Modifiable jusqu’au ${until}.`,
+      hint: untilHint(startDate, lang),
       cta: en ? 'View or change' : 'Voir ou modifier',
     };
     case 'partial': {
@@ -85,5 +88,5 @@ const notice = (lang = 'fr') => (lang === 'en' ? 'Saved: the beds will be made t
 const pushOf = ({ lodging, message }) => ({ title: 'Voyageurs et couchages', body: `${lodging} · couchages : « ${message} »` });
 
 module.exports = {
-  PUSH_CHANNEL, bedLabel, card, frozenSentence, lines, notice, pushOf,
+  PUSH_CHANNEL, bedLabel, card, frozenSentence, lines, notice, pushOf, untilHint,
 };

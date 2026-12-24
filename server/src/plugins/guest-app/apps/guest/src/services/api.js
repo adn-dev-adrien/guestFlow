@@ -135,6 +135,9 @@ export const api = {
   // specs/guest-app/guest-app-arrival-signal.md §4.3 — « Signaler mon arrivée »: the one call, a stay's or a bath session's.
   // specs/guest-app/guest-app-baby-bed-offer.md §4.3 — the cots the guest books for the babies of the stay.
   bookBabyBed: (count) => request('POST', '/baby-bed', { body: { count } }),
+  // specs/guest-app/guest-app-party-and-beds.md §4.3 — « Couchages »: the plan of the lodging with the stay's assignment, and its validation.
+  beds: () => request('GET', '/beds'),
+  saveBeds: (body) => request('PUT', '/beds', { body }),
   signalArrival: () => request('POST', '/arrival-signal', { body: {} }),
   shifts: (resourceId, query) => request('GET', `/shop/resources/${encodeURIComponent(resourceId)}/shifts`, { query }),
   saveShift: (resourceId, body, { key } = {}) => request('POST', `/shop/resources/${encodeURIComponent(resourceId)}/shifts`, { body, ...(key ? { headers: { 'Idempotency-Key': key } } : {}) }),

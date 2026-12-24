@@ -2,8 +2,8 @@
  * « Couchages » — who sleeps where (specs/guest-app/guest-app-party-and-beds.md rules 13, 15-24, 26-31).
  *
  *   `/me`'s `bedsCard`                         → `cardOf(guest, lang)`: the home card, or null
- *   GET  /public/v1/guest/beds                  → { floors, travellers, babyBeds, assignment, planChanged, suggestion, frozen, frozenSentence, deadline }  404 BEDS_NOT_OFFERED
- *   PUT  /public/v1/guest/beds { beds, cots, message } → { assignment, counters, notice }  409 BEDS_FROZEN | BEDS_PLAN_CHANGED  400 BEDS_INVALID
+ *   GET  /public/v1/guest/beds                  → { floors, travellers, babies, babyBeds, assignment, planChanged, suggestion, frozen, frozenSentence, deadline }  404 BEDS_NOT_OFFERED
+ *   PUT  /public/v1/guest/beds { beds, cots, message } → { assignment, counters, lines, notice, hint }  409 BEDS_FROZEN | BEDS_PLAN_CHANGED  400 BEDS_INVALID
  *   GET  /api/guest-app/reservations/:id/beds   → { beds: { lines, message, validatedAt, stale } | null }  the fiche's read-only block (rule 30)
  *
  * The page is offered when the lodging has a bed plan and the stay carries a bed linen option (rule 13). The client only draws and holds a draft; this controller judges the
@@ -80,6 +80,7 @@ function buildBedPlanController({
         })),
       })),
       travellers: ctx.travellers,
+      babies: Number(ctx.stay.babies || 0),
       babyBeds: ctx.babyBeds,
       assignment: assignment ? {
         beds: assignment.beds, cots: assignment.cots, message: assignment.message, validatedAt: assignment.validatedAt,
@@ -89,6 +90,7 @@ function buildBedPlanController({
       frozen: ctx.frozen,
       frozenSentence: ctx.frozen ? words.frozenSentence(ctx.stay.startDate, lang) : null,
       deadline: bedPlan.lastOpenDay(ctx.stay.startDate),
+      hint: words.untilHint(ctx.stay.startDate, lang),
     };
   }
 
@@ -128,7 +130,15 @@ function buildBedPlanController({
     const assignment = {
       beds: checked.beds, cots: checked.cots, message, validatedAt: now().toISOString(),
     };
-    const answer = { assignment, counters, notice: words.notice(lang) };
+    const answer = {
+      assignment,
+      counters,
+      lines: words.lines({
+        rooms: bedPlan.roomsOf(ctx.plan), beds: bedPlan.bedsOf(ctx.plan), occ: checked.beds, cots: checked.cots,
+      }, lang),
+      notice: words.notice(lang),
+      hint: words.untilHint(ctx.stay.startDate, lang),
+    };
     if (ctx.demo) return publicHttp.ok(res, { ...answer, demo: true });
     const written = sdk.core.reservations.setBedsFromPlan(ctx.stay.id, counters, HISTORY_LABEL);
     if (written.status !== 200) return fail(res, refusal(409, 'BEDS_NOT_OFFERED', 'bedsNotOffered'));

@@ -21,6 +21,7 @@ import BathPlanCard from '../components/BathPlanCard';
 import ArrivalTimeCard from '../components/ArrivalTimeCard';
 import ComeToEstateCard from '../components/ComeToEstateCard';
 import BabyBedOfferCard from '../components/BabyBedOfferCard';
+import BedsCard from '../components/BedsCard';
 import ArrivalTimeSheet from '../components/ArrivalTimeSheet';
 import ArrivalSignalSheet from '../components/ArrivalSignalSheet';
 import BathShiftSheet from '../components/BathShiftSheet';
@@ -282,9 +283,11 @@ export default function HomePage() {
       onClosed={reload}
     />
   ) : null;
+  // specs/guest-app/guest-app-party-and-beds.md rule 15 — « Couchages »: the server's card, only when the lodging has a plan and the stay a bed linen option.
+  const bedsCard = stay && me.bedsCard ? <BedsCard card={me.bedsCard} onOpen={() => navigate('/couchages')} /> : null;
   const noticeList = stay ? <NoticeList notices={me.notices} onOpen={(n) => setSheet(`notice:${n.kind}`)} /> : null;
   const complementNotice = (me.notices || []).find((n) => n.kind === 'complement') || null;
-  const left = <>{noticeList}{arrivalCard}{estateCard}{babyBedCard}{bathFirst}{tilesBlock}{bathAfter}{highlight}<InstallPrompt /></>;
+  const left = <>{noticeList}{arrivalCard}{estateCard}{bedsCard}{babyBedCard}{bathFirst}{tilesBlock}{bathAfter}{highlight}<InstallPrompt /></>;
   const right = <>{ongoing}{suggestion}{strip}</>;
 
   // Rules 9c-9d — the window has closed: the farewell card above a still copy of the home.
