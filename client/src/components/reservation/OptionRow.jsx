@@ -13,7 +13,7 @@ import { isWelcomePackLine } from '../../utils/welcomePackApply';
 import { formatCurrency } from '../../utils/formatters';
 import { COMPLEMENT_TOOLTIP, PRICE_TYPE_LABELS } from './extrasLabels';
 import { useSlot } from '../../plugins/sdk/useSlot';
-import { Contribution } from '../../plugins/sdk/Slot';
+import Slot, { Contribution } from '../../plugins/sdk/Slot';
 import { ARRIVAL_LINE_CAPTION, OFFERED_LINE_CAPTION } from '../../constants/reservationLock';
 import { optionLineKey, displayedFloor } from '../../utils/arrivalLineKey';
 import { typedCountKind, typedCountValue, isBathrobeOption, MAX_TYPED_NIGHTS } from '../../utils/optionTypedCount';
@@ -94,7 +94,7 @@ function BedLinenInputsBlock() {
     exceedsSingleBedsLimit, exceedsDoubleBedsLimit, bedsCapacityMismatch,
     reservationBedCapacity, requiredRegularBeds,
     handleSuggestBeds,
-    selectedProp, isReservationLocked, extrasWindowOpen, propertyOptions, arrivalLines,
+    editingReservationId, selectedProp, isReservationLocked, extrasWindowOpen, propertyOptions, arrivalLines,
   } = useReservationForm();
   // specs/sas/mid-stay-extras-on-locked-fiche.md rule 8 — the bed counts follow the linen line: frozen
   // when a bed-linen option was sold at arrival, editable when it is added during the stay.
@@ -153,6 +153,7 @@ function BedLinenInputsBlock() {
             Attention: la capacité des lits classiques saisis ({reservationBedCapacity}) est inférieure au besoin réel ({requiredRegularBeds}). Les enfants de 2 à 12 ans placés en lit bébé sont déduits automatiquement du calcul.
           </Typography>
         )}
+        {editingReservationId && <Slot name="reservation.linenBeds" reservationId={editingReservationId} />}
       </Stack>
     </Box>
   );

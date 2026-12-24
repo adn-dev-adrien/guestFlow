@@ -73,6 +73,8 @@ export default {
     }],
     // specs/guest-app/guest-app-arrival-signal.md rule 15 — « Arrivé à 16 h 42 (signalé par le client) » under the arrival hour of the fiche and of the « Passage » fiche, and the chip of the planning cards.
     'reservation.arrivalLine': [{ key: 'arrival-signal', Component: lazy(() => import('./ArrivalSignalLine')) }],
+    // specs/guest-app/guest-app-party-and-beds.md rule 30 — the bed plan the guest validated, read-only under the linen bed counters of the fiche.
+    'reservation.linenBeds': [{ key: 'bed-plan', Component: lazy(() => import('./BedPlanFicheBlock')) }],
     'outsideBooking.arrivalLine': [{ key: 'arrival-signal', Component: lazy(() => import('./ArrivalSignalLine')) }],
     'planning.arrivalChip': [{ key: 'arrival-signal', Component: lazy(() => import('./ArrivalSignalChip')) }],
     // Rules 22, 37bis — the « Application clients » section of the option and resource editors, stock included.
