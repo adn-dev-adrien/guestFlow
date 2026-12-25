@@ -88,8 +88,8 @@ test('keepChequeNumber leaves other lines and absent stored numbers alone', () =
 
 test('rule 17 — the fiche wording carries the number; without it the sentence is the one of v4.36.0', () => {
   const day = (d) => d.slice(8, 10) + '/' + d.slice(5, 7);
-  assert.equal(chequeSentence({ chequeNumber: '1234567', plannedBankDate: '2026-01-15' }, '2026-12-25', day), 'Chèque n° 1234567 reçu le 25/12 · encaissement prévu le 15/01');
-  assert.equal(chequeSentence({ plannedBankDate: '2026-01-15' }, '2026-12-25', day), 'Chèque reçu le 25/12 · encaissement prévu le 15/01');
+  assert.equal(chequeSentence({ chequeNumber: '1234567', plannedBankDate: '2026-01-15' }, '2026-12-25', day), 'Chèque n° 1234567 reçu le 25/12 · encaissement prévu le 15/01'); // date-literal-ok: a stored value or an input of a pure function, never compared with today
+  assert.equal(chequeSentence({ plannedBankDate: '2026-01-15' }, '2026-12-25', day), 'Chèque reçu le 25/12 · encaissement prévu le 15/01'); // date-literal-ok: a stored value or an input of a pure function, never compared with today
   assert.match(linesText([{ method: 'cheque', amountCents: 5000, chequeNumber: '42' }]), /^Chèque n° 42 50,00/);
 });
 
@@ -97,7 +97,7 @@ test('§5 — the column is added once to a database without it, existing rows s
   const old = new Database(':memory:');
   // legacy schema: the table as v4.36.0 left it, before the column this migration adds
   old.exec('CREATE TABLE payment_tenders (id INTEGER PRIMARY KEY, plannedBankDate TEXT)');
-  old.prepare('INSERT INTO payment_tenders (plannedBankDate) VALUES (?)').run('2026-12-30');
+  old.prepare('INSERT INTO payment_tenders (plannedBankDate) VALUES (?)').run('2026-12-30'); // date-literal-ok: a stored value or an input of a pure function, never compared with today
   migrate(old);
   migrate(old);
   assert.equal(old.prepare('PRAGMA table_info(payment_tenders)').all().filter((c) => c.name === 'chequeNumber').length, 1);
