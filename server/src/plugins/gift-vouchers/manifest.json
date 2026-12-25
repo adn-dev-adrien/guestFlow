@@ -1,7 +1,7 @@
 {
   "id": "gift-vouchers",
   "name": "Bons cadeaux",
-  "version": "1.31.0",
+  "version": "1.32.0",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
   "group": "payment-insurance",
@@ -18,7 +18,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.94.0",
+  "sdk": "^2.96.0",
   "changelog": {
     "1.28.0": [
       "Les options et ajouts d’un bon cadeau sont valorisés à la journée ou à la soirée, en semaine ou en week-end, du bon ; à l’utilisation, ils sont facturés au moment du créneau choisi et comptent, avec la séance, dans la même comparaison : un seul supplément (soirée, week-end ou soirée week-end), la même boisson offerte, le même écart de créneau.",
@@ -289,6 +289,10 @@
       "Une demande sans suite est supprimée 30 jours après, au lieu de 7 jours pour une commande abandonnée.",
       "Le mail du bon cadeau attend le PDF de la facture (redemandé toutes les 10 s, 30 s au plus) et non plus seulement sa création ; s’il part sans facture, la raison est écrite dans le journal.",
       "Demande le SDK 2.94.0 de GuestFlow."
+    ],
+    "1.32.0": [
+      "Les bons cadeaux achetés apparaissent dans les achats de la fiche client, rapprochés par e-mail.",
+      "Demande le SDK 2.96.0 de GuestFlow."
     ]
   }
 }

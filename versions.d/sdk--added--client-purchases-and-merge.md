@@ -1,1 +1,0 @@
-- `ctx.clientPurchases(({ clientId, email, emails }) => [entry])` and `ctx.clientMerge(({ fromId, toId }) => { moved })`: a plugin lists what a client bought from it on the client sheet and moves its rows when two client records are merged.

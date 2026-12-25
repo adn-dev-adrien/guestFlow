@@ -1,1 +1,0 @@
-- Les séances d'une personne apparaissent dans les achats de sa fiche client, et suivent la fiche conservée quand deux fiches sont fusionnées.

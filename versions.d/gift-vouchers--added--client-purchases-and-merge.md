@@ -1,1 +1,0 @@
-- Les bons cadeaux achetés apparaissent dans les achats de la fiche client, rapprochés par e-mail.

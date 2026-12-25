@@ -1,1 +1,0 @@
-- Le client créé par une demande du site suit la fiche conservée quand deux fiches sont fusionnées.

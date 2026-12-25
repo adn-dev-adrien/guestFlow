@@ -1,1 +1,0 @@
-- Fiche d’une séance : « Marquer payé » devient « Encaisser », le prochain montant à percevoir a le bouton plein ; le chèque prend son numéro à côté de la date d’encaissement prévue.

@@ -1,1 +1,0 @@
-- `paymentTenders.normalizeChequeNumber` (core module name) and `isChequeNumberRefusal` (client SDK) for the optional cheque number beside `plannedBankDate`; `ChequeDateField` takes `number`, `onNumberChange`, `numberError`.

@@ -1,1 +1,0 @@
-- Les commandes de la boutique apparaissent sous le séjour ou la séance dans les achats de la fiche client.
