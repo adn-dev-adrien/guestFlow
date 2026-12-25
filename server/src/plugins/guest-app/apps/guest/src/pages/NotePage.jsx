@@ -1,6 +1,6 @@
 /**
  * « Ma note » (specs/sas/arrival-sas-rework.md rules 14, 30-35) — what the stay owes and has paid, from the server: « À régler en fin de séjour »
- * (every pending amount, the total), what is settled at the departure, « Déjà réglé » (card orders, complements and notes already collected, with the
+ * (every amount still to pay, the total), « Déjà réglé » (card orders, complements and notes already collected, with the
  * date). A cancelled order is struck through under its section. « Régler ma note · X € » opens the card link for exactly `payable`. The orders
  * themselves (delivery, status) stay below, each opening its own page — never an offered one (the included bath).
  */
@@ -54,7 +54,7 @@ export default function NotePage() {
   // An offered order (the bath the stay includes, any 0 € order: `payment: 'none'`) is nothing consumed: it is shown on its own card, never here.
   const orders = ((list.data && list.data.orders) || []).filter((o) => CURRENT.has(o.status) && o.payment !== 'none');
   const data = note.data;
-  const empty = data && !data.due.lines.length && !data.paid.lines.length && !data.departure.lines.length && !orders.length;
+  const empty = data && !data.due.lines.length && !data.paid.lines.length && !orders.length;
 
   const pay = async () => {
     setBusy(true);
@@ -88,7 +88,6 @@ export default function NotePage() {
                 <button type="button" className="btn block" disabled={busy} onClick={pay}>{t('note.pay', { amount: data.payable.amountLabel })}</button>
               </>
             ) : null}
-            <Section title={t('note.departure')} lines={data.departure.lines} total={data.departure.total} totalLabel={data.departure.totalLabel} />
             <Section title={t('note.paid')} lines={data.paid.lines} total={data.paid.total} totalLabel={data.paid.totalLabel} />
           </>
         ) : null}

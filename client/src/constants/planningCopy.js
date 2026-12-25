@@ -35,7 +35,6 @@ export const ARRIVAL_COPY = Object.freeze({
   noLinen: 'Linge de lit non pris',
   linenShort: (capacity, required) => `Linge de lit insuffisant : ${capacity} couchage${capacity > 1 ? 's' : ''} pour ${required} pers.`,
   complement: 'Complément à percevoir',
-  complementAtCheckout: 'Complément (fin de séjour)',
   collected: '(perçu)',
   caution: 'Caution à percevoir',
 });
@@ -45,6 +44,8 @@ export const DEPARTURE_COPY = Object.freeze({
   markDone: 'Valider le départ',
   handoverNote: 'Note d’arrivée',
   cleaning: 'Ménage',
+  complementDue: 'Complément à percevoir',
+  note: 'Note',
 });
 
 export const OPTION_COPY = Object.freeze({

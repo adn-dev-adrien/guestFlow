@@ -134,10 +134,9 @@ export default function HomePage() {
   const hl = me.highlight;
   const hlAction = hl && (() => {
     if (hl.module === 'orders') navigate('/commandes');
-    else if (hl.module === 'gate') openGate();
     else if (hl.page) navigate(`/livret/${encodeURIComponent(hl.page)}`);
   });
-  const hlText = hl && (hl.detail || (hl.key === 'gate' && gateState === 'preparing' ? t('hl.gatePreparing') : ''));
+  const hlText = hl && (hl.detail || '');
 
   const live = ((orders.data && orders.data.orders) || []).filter((o) => o.inProgress);
   const latest = live[0];
@@ -191,11 +190,10 @@ export default function HomePage() {
   const highlight = hl ? (
     <MomentCard
       photo={hl.imageUrl || null}
-      fallback={hl.key === 'gate' ? 'night' : 'forest'}
+      fallback="forest"
       eyebrow={hl.eyebrow || t(`hl.${hl.key}`)}
       title={hl.text}
       text={hlText}
-      external={hl.module === 'gate' && gateState !== 'demo'}
       onClick={hlAction}
     />
   ) : null;
@@ -284,7 +282,13 @@ export default function HomePage() {
   ) : null;
   const noticeList = stay ? <NoticeList notices={me.notices} onOpen={(n) => setSheet(`notice:${n.kind}`)} /> : null;
   const complementNotice = (me.notices || []).find((n) => n.kind === 'complement') || null;
-  const left = <>{noticeList}{arrivalCard}{estateCard}{babyBedCard}{bathFirst}{tilesBlock}{bathAfter}{highlight}<InstallPrompt /></>;
+  const noteLine = stay && me.noteBalance ? (
+    <button type="button" className="noteline" onClick={() => navigate('/commandes')}>
+      <span>{me.noteBalance.text}</span>
+      <Icon name="chev" />
+    </button>
+  ) : null;
+  const left = <>{noticeList}{arrivalCard}{estateCard}{babyBedCard}{bathFirst}{tilesBlock}{noteLine}{bathAfter}{highlight}<InstallPrompt /></>;
   const right = <>{ongoing}{suggestion}{strip}</>;
 
   // Rules 9c-9d — the window has closed: the farewell card above a still copy of the home.

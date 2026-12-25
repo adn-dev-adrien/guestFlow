@@ -144,7 +144,8 @@ withStay('rule 40 — a re-opened arrival SAS that grows the complement withdraw
 const sasPending_ = optionalPlugin(() => require('../../sas/pendingController'));
 
 for (const mode of ['card', 'cash', 'end']) {
-  withStay(`rule 40 — the home « En attente » action « ${mode} » on the arrival complement withdraws the open link`, async ({ stayId, call }) => {
+  // Deferred to the check-out (« end »), the complement stays payable by card (rule 44): the amount is the same, the link is kept.
+withStay(`rule 40 — the home « En attente » action « ${mode} » on the arrival complement ${mode === 'end' ? 'keeps' : 'withdraws'} the open link`, async ({ stayId, call }) => {
     if (!sasPending_) return; // skipped above without the sas plugin; the guard keeps the binding's use conditional (removal rule 27)
     await place(call, [{ kind: 'option', id: CIDER, quantity: 1 }]);
     sasPending(stayId);
@@ -154,7 +155,7 @@ for (const mode of ['card', 'cash', 'end']) {
     sasPending_.settle({ params: { id: String(stayId) }, body: { item: 'complement', mode }, user: { id: 1, roles: ['admin'] } }, res);
     assert.equal(res.statusCode, 200, JSON.stringify(res.body));
     await settleTick();
-    assert.deepEqual(noteStatuses(stayId), ['failed']);
+    assert.deepEqual(noteStatuses(stayId), [mode === 'end' ? 'open' : 'failed']);
   }, undefined, { skip: skipWithout(['sas']) });
 }
 
@@ -162,7 +163,7 @@ for (const mode of ['card', 'cash', 'end']) {
 const reservationsController = require('../../../domains/reservations/controllers/reservationsController');
 
 for (const body of [{ complementPaid: true }, { complementPaidCash: true }, { complementDeferredToCheckout: true }]) {
-  withStay(`rule 40 — the fiche mark ${JSON.stringify(body)} (PATCH /payment) withdraws the open link`, async ({ stayId, call }) => {
+  withStay(`rule 40 — the fiche mark ${JSON.stringify(body)} (PATCH /payment) ${body.complementDeferredToCheckout ? 'keeps' : 'withdraws'} the open link`, async ({ stayId, call }) => {
     await place(call, [{ kind: 'option', id: CIDER, quantity: 1 }]);
     sasPending(stayId);
     assert.equal((await call('POST', '/public/v1/guest/note/pay')).status, 200);
@@ -171,6 +172,6 @@ for (const body of [{ complementPaid: true }, { complementPaidCash: true }, { co
     reservationsController.updatePayment({ params: { id: String(stayId) }, body, user: { id: 1, roles: ['admin'] } }, res);
     assert.equal(res.statusCode, 200, JSON.stringify(res.body));
     await settleTick();
-    assert.deepEqual(noteStatuses(stayId), ['failed']);
+    assert.deepEqual(noteStatuses(stayId), [body.complementDeferredToCheckout ? 'open' : 'failed']);
   });
 }

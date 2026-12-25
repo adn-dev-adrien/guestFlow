@@ -117,11 +117,17 @@ const corePublicUrl = () => sdk.coreModule('settingsModel').publicUrl();
 const corePayments = () => sdk.core.payments;
 const corePush = () => sdk.coreModule('pushService');
 
-// specs/sas/arrival-sas-rework.md rules 4, 7 — what the stay still owes the desk, read through the core's one derivation.
+// specs/sas/arrival-sas-rework.md rules 4, 7, 42-45 — what the stay still owes the desk, read through the core's one derivation, with what
+// « Régler ma note » would bill (`payable`: its total, and the purchases left to pay).
 function corePending(stayId) {
   const reservations = sdk.coreModule('reservationsModel');
   const row = reservations.getByIdWithDetails(Number(stayId));
-  return row ? sdk.coreModule('pendingStayItems').pendingOf(row, { detailOf: (r) => reservations.arrivalComplementDetailOf(r) }) : null;
+  if (!row) return null;
+  const payable = sdk.coreModule('stayNoteSettlement').payableOf(reservations, stayId);
+  return {
+    ...sdk.coreModule('pendingStayItems').pendingOf(row, { detailOf: (r) => reservations.arrivalComplementDetailOf(r) }),
+    payable: { total: payable.total, sales: payable.sales.reduce((sum, l) => sum + l.amount, 0) },
+  };
 }
 
 // specs/guest-app/guest-app-bath-session-access.md — the outside bookings are read and written through the offer `hourly-resources` declares, never from its tables.

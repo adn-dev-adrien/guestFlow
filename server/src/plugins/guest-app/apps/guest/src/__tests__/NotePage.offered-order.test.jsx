@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ME_STAY, baseRoutes, renderApp, stubApi } from './guestFixtures';
 
 const EMPTY = { lines: [], total: 0, totalLabel: '0 €' };
-const NOTE = { due: EMPTY, paid: EMPTY, departure: EMPTY, payable: null };
+const NOTE = { due: EMPTY, paid: EMPTY, payable: null };
 const order = (id, payment, label, totalLabel) => ({
   id, status: 'confirmed', statusLabel: 'Confirmée', payment, fulfilment: 'delivery', createdAt: '2099-07-04T10:00:00.000Z',
   lines: [{ kind: payment === 'none' ? 'resource' : 'option', label, totalLabel }], totalLabel,
