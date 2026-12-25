@@ -167,6 +167,8 @@ function confirmDevisPayment(db, opts, deps = null) {
     require('../../payments/controllers/installmentsController').createFromSchedule(reservationId, rows, amounts.installments.reduce((sum, c) => sum + c, 0) + repricedCents);
     out.ledgerKey = 'installment-1';
     out.ledgerPairs = [{ ledgerKey: 'installment-1', amountCents: paidCents }];
+    // The offer splits the whole price and ignores prepaid money: a voucher held on the quote goes back to its balance, no screen frees it on a stay.
+    prepaidSources.releaseFor(devisId, 'converted');
   } else {
     // The full payment settles every bucket of the stay (the `recordPaid` 'full' path): an acompte kept on the converted fiche takes its own stored share.
     const prepaidDeposit = prepaidReceipts.allocate({ depositCents: cents(stay.depositAmount || 0), balanceCents: Number.MAX_SAFE_INTEGER, prepaidCents }).deposit;

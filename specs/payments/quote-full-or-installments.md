@@ -219,6 +219,8 @@ needed, chases each remaining installment by itself.
 - Devis re-priced after sending (rule 7 of `direct-installments`): the plan created at conversion uses the
   amounts **printed on the offer last sent** (dates drawn again if already past, rule 16); if the devis total changed since, the match is not certain.
 - English devis: references are language-neutral; labels in English.
+- A voucher held on the quote is released at conversion by the Acompte (the plan ignores prepaid money; `unpaid-quote-releases-voucher-and-code` rule 8).
+
 
 ---
 
