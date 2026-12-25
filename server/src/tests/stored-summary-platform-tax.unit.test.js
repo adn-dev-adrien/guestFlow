@@ -1,4 +1,4 @@
-// specs/tourist-tax/platform-added-guests-tourist-tax.md rule 3 (reading of 2026-12-25, tourist-tax-6) — the stored fiche prints the platform's tax as the
+// specs/tourist-tax/platform-added-guests-tourist-tax.md rule 37 (and rule 3, tourist-tax-6) — the stored fiche prints the platform's tax as the
 // report and the live quote read it: what the platform withheld when stated, else the party it sold (`touristTaxSoldParty.total`), else the tax less the added guests.
 
 process.env.DB_PATH = ':memory:';

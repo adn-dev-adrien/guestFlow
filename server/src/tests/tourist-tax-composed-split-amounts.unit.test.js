@@ -1,4 +1,4 @@
-// specs/tourist-tax/tourist-tax-list-readable-columns.md rule 5 (reading of 2026-12-25, tourist-tax-2) — on a composed stay, « Hébergement HT » and
+// specs/tourist-tax/tourist-tax-list-readable-columns.md rule 11 (and rule 5, tourist-tax-2) — on a composed stay, « Hébergement HT » and
 // « Base taxée HT » of each logement follow the logement's own price; the tax and its refunds keep the tax-share split.
 process.env.DB_PATH = ':memory:';
 
@@ -13,7 +13,9 @@ const PARTS = [
   { propertyId: 3, propertyName: 'Billard', price: 140, share: 9.4, adults: 2 },
 ];
 const row = ourStayRow({
-  reservationId: 1, propertyId: 1, startDate: '2026-03-10', nightsCount: 2, adults: 8, taxAmount: 30.48, refundedTaxAmount: 3,
+  reservationId: 1, propertyId: 1,
+  // date-literal-ok: pure split, the date is compared with nothing
+  startDate: '2026-03-10', nightsCount: 2, adults: 8, taxAmount: 30.48, refundedTaxAmount: 3,
   stayAmount: 975.52, accommodationAmount: 975.52,
 });
 
