@@ -270,7 +270,7 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
     (rule 25): without the guest app live it shows the booked sessions and the « non planifié » reminder read-only, with no « Changer »,
     « Planifier » or « Plus tard ».
 
-### P. What is left to pay at the departure (proposed 2026-12-25, awaiting approval)
+### P. What is left to pay at the departure (approved 2026-12-25)
 
 A complement answered « En fin de séjour » was silent everywhere: no notice in the guest app (rule 7), nothing on the departure line of the
 planning. Real case: 60,40 € due for one more guest, moved to the check-out.
@@ -287,7 +287,7 @@ planning. Real case: 60,40 € due for one more guest, moved to the check-out.
 46. **The departure line of the planning** carries, from the server (`departureDue: { pending, note }`):
     - `pending` > 0 → the red badge « Complément à percevoir : X € » (the arrival line's own, `planning-arrival-alerts.md` rule 4):
       the unpaid arrival complement, deferred or not, plus what the departure SAS billed and nobody collected;
-    - `note` > 0 → the stay's purchases, never red (Q13).
+    - `note` > 0 → the stay's purchases, a grey badge « Note : X € » on the closed line, never red (Q13).
     A deferred unpaid complement leaves the arrival line: the amount is written once, where it is collected. The « Accueil » role sees
     both, they are door money (`receptionView`).
 47. **No more gate card on the home** (amends `specs/guest-app/guest-app.md` rule 11). « Le portail est actif » and « Votre accès au portail
@@ -408,10 +408,8 @@ has none; the outside-booking SAS.
 
 ## 9. Open questions
 
-Q1–Q11 answered 2026-12-04 and folded into the rules above. Open, on `docs/specs/2026-12-25-end-of-stay-balance.html`:
-
-- Q12 — a complement deferred to the departure: payable by card in the app, or a reminder only? (recommended: payable)
-- Q13 — the stay's purchases on the planning's departure line: a grey badge, or in the opened detail only? (recommended: grey badge)
+None. Q1–Q11 answered 2026-12-04, Q12 (a deferred complement is payable by card in the app) and Q13 (a grey badge on the departure line)
+answered 2026-12-25; all folded into the rules above.
 
 ## 10. Implementation progress (2026-12-04)
 
