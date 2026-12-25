@@ -30,6 +30,7 @@ import ForwardToInboxIcon from '@mui/icons-material/ForwardToInbox';
 import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
 import NotesIcon from '@mui/icons-material/Notes';
 import AccountCircleIcon from '@mui/icons-material/AccountCircle';
+import { CLOSURES_PATH } from './closuresSections';
 import PLUGIN_MODULES from '../plugins';
 
 export const PROPERTIES_PATH = '/properties';
@@ -47,7 +48,7 @@ const BASE_MENU = [
   null,
   { path: '/parametres/options-ressources', label: 'Options & ressources', Icon: ExtensionIcon, matches: ['/options', '/resources'] },
   // specs/pricing/closures-absences-split.md rule 1 — one name whatever plugins are live; the sections are inside the page.
-  { path: '/parametres/vacances-fermetures', label: 'Fermetures & absences', Icon: DateRangeIcon },
+  { path: CLOSURES_PATH, label: 'Fermetures & absences', Icon: DateRangeIcon },
   null,
   { path: '/settings/tva-exercice', label: 'TVA & exercice', Icon: PercentIcon },
   { path: '/settings/emails', label: 'E-mails & notifications', Icon: AlternateEmailIcon, matches: ['/settings/emails/textes'] },
@@ -148,7 +149,7 @@ export function settingsGroupOf(pathname, hash = '') {
   }
   const entry = SETTINGS_ENTRIES.find((e) => pathname === e.path
     || (e.matches || []).includes(pathname)
-    || ([PROPERTIES_PATH, PLUGINS_PATH].includes(e.path) && pathname.startsWith(`${e.path}/`)));
+    || ([PROPERTIES_PATH, PLUGINS_PATH, CLOSURES_PATH].includes(e.path) && pathname.startsWith(`${e.path}/`)));
   return entry ? GROUP_OF.get(entry.path) || null : null;
 }
 
@@ -159,10 +160,10 @@ export const SETTINGS_PATHS = SETTINGS_ENTRIES.flatMap((e) => [e.path, ...(e.mat
 export function isSettingsPath(pathname) {
   return pathname === SETTINGS_HOME_PATH || SETTINGS_ENTRIES.some((e) => pathname === e.path
     || (e.matches || []).includes(pathname)
-    || ([PROPERTIES_PATH, PLUGINS_PATH].includes(e.path) && pathname.startsWith(`${e.path}/`)));
+    || ([PROPERTIES_PATH, PLUGINS_PATH, CLOSURES_PATH].includes(e.path) && pathname.startsWith(`${e.path}/`)));
 }
 
 /** The entry a page highlights in the submenu (a property page highlights « Logements » only via its sub-list). */
 export function isEntrySelected(entry, pathname) {
-  return pathname === entry.path || pathname.startsWith(`${entry.path}/`) || (entry.matches || []).includes(pathname);
+  return pathname === entry.path || (entry.path === CLOSURES_PATH && pathname.startsWith(`${CLOSURES_PATH}/`)) || (entry.matches || []).includes(pathname);
 }

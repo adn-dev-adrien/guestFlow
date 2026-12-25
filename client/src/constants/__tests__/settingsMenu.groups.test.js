@@ -38,7 +38,7 @@ test('rule 26: a group with no visible page is left out; the summary adds its ow
 test('rule 26: the group the sidebar unfolds — the open page’s, or the summary’s #group', () => {
   expect(settingsGroupOf('/settings/emails/textes')).toBe('paiements-emails');
   expect(settingsGroupOf('/properties/3')).toBe('etablissement');
-  expect(settingsGroupOf('/school-holidays')).toBe('sejours');
+  expect(settingsGroupOf('/parametres/vacances-fermetures/absences')).toBe('sejours');
   expect(settingsGroupOf('/settings', '#sejours')).toBe('sejours');
   expect(settingsGroupOf('/settings', '')).toBeNull();
   expect(settingsGroupOf('/settings', '#nimporte')).toBeNull();
