@@ -46,7 +46,7 @@ export default function SettingsHomePage() {
   }, []);
 
   const groups = useMemo(
-    () => visibleSettingsGroups((path) => canSeeRoute(user, path), (id) => (user?.enabledPlugins || []).includes(id), { withExtras: true }),
+    () => visibleSettingsGroups((path) => canSeeRoute(user, path), { withExtras: true }),
     [user],
   );
 

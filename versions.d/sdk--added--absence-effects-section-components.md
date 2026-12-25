@@ -1,0 +1,1 @@
+- `ctx.absenceImpact` answers may carry `effects: string[]` (the lines of the absence dialog, merged by the core); the client SDK exports `SectionEffects` and `SectionEntries`, and the `closures.tabs` slot now describes a section (`key`, `label`, `description`, `Icon`, `tone`, `addLabel`, `Component`, `fetchCount`).

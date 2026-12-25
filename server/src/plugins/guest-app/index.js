@@ -401,7 +401,9 @@ function buildGuestApi({
   return {
     // specs/pricing/hourly-absences.md rule 16 — the orders to deliver inside an absence being entered.
     absenceImpact: (range) => absenceImpact.impactOf(range, {
-      orders: orders(), bookingOf: (bookingId) => { const offer = coreBookingAccess(); return offer ? offer.sessionOf(bookingId) : null; },
+      orders: orders(),
+      bookingOf: (bookingId) => { const offer = coreBookingAccess(); return offer ? offer.sessionOf(bookingId) : null; },
+      scheduleOf: (from) => serviceHours().scheduleFor(null, { from }),
     }),
     publicRouter: buildPublicRouter({
       controller, shop, orders: orderBook, arrivalTime, booklet: buildBookletController({ resolver, guestSession, lodgings }), guestSession, limiters, appName,

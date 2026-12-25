@@ -15,6 +15,8 @@ const { sentenceCase } = require('../../../shared/textFormatters');
 const { emitPricingChanged } = require('../../catalogue/utils/pricingChanged');
 const { closureConflicts, MESSAGES } = require('../../reservations/utils/closureConflicts');
 const { isOptionalText, positiveId } = require('../../../shared/bodyText');
+const { localIsoDate } = require('../../../shared/localDate');
+const { closureStatus, nightsOf, closurePeriodLabel, closureEffects } = require('../utils/closureView');
 
 function normalizePropertyId(raw) {
   if (raw == null || raw === '' || raw === 'null') return null;
@@ -26,7 +28,7 @@ function normalizePropertyId(raw) {
 // closed the whole establishment on a malformed id.
 const isEveryProperty = (raw) => raw == null || raw === '' || raw === 'null';
 
-function buildController({ database, model, onPricingChanged = emitPricingChanged }) {
+function buildController({ database, model, onPricingChanged = emitPricingChanged, now = () => new Date() }) {
   function propertyExists(id) {
     if (id == null) return true;
     return propertyLookupModel.exists(database, id);
@@ -71,7 +73,10 @@ function buildController({ database, model, onPricingChanged = emitPricingChange
     if (propertyId != null) params.propertyId = propertyId;
     if (req.query.from) params.from = String(req.query.from);
     if (req.query.to) params.to = String(req.query.to);
-    return res.json(model.list(params));
+    const today = localIsoDate(now());
+    return res.json(model.list(params).map((row) => ({
+      ...row, status: closureStatus(row, today), periodLabel: closurePeriodLabel(row, today), nights: nightsOf(row),
+    })));
   }
 
   // GET /conflicts — what the closure would meet, before Save (rules 41, 49).
@@ -82,7 +87,9 @@ function buildController({ database, model, onPricingChanged = emitPricingChange
     const rangeError = validateRange(startDate, endDate);
     if (rangeError) return res.status(400).json({ error: rangeError, code: 'INVALID_RANGE' });
     if (!propertyExists(propertyId)) return res.status(400).json({ error: 'Logement introuvable.', code: 'INVALID_PROPERTY' });
-    return res.json(closureConflicts(model, { propertyId, startDate, endDate }));
+    const named = propertyId == null ? null : propertyLookupModel.nameRow(database, propertyId);
+    const effects = closureEffects({ propertyName: named ? named.name : null, startDate, endDate }, localIsoDate(now()));
+    return res.json({ ...closureConflicts(model, { propertyId, startDate, endDate }), effects });
   }
 
   function create(req, res) {

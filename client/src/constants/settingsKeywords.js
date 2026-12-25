@@ -16,7 +16,7 @@ export const SETTINGS_KEYWORDS = Object.freeze({
   '/settings/plateformes': ['Airbnb', 'Booking', 'Abritel', 'Gîtes de France', 'Commission', 'iCal'],
   '/parametres/conditions-generales': ['CGV', 'CGL', 'Conditions de vente', 'Annulation'],
   '/parametres/options-ressources': ['Options', 'Repas', 'Petit-déjeuner', 'Ressources', 'Traductions', 'Options proposées', 'Proposés à l’arrivée', 'Ajouter à la séance'],
-  '/parametres/vacances-fermetures': ['Vacances scolaires', 'Zone A', 'Zone B', 'Zone C', 'Fermeture', 'Congés'],
+  '/parametres/vacances-fermetures': ['Vacances scolaires', 'Zone A', 'Zone B', 'Zone C', 'Fermeture', 'Absence', 'Congés', 'Vacances'],
   '/settings/tva-exercice': ['TVA', 'Taux', 'Exercice comptable', 'Clôture', 'Objectif de chiffre d’affaires', 'Seuil de franchise', 'Franchise en base'],
   '/settings/emails': ['SMTP', 'Serveur d’envoi', 'Mot de passe d’application', 'Gmail', 'Expéditeur', 'Adresse d’envoi', 'Notifications', 'Push', 'E-mail de test'],
   // Rule 29 — the emails by the names every page gives them (« Accès et arrivée », « Rappel de solde »).

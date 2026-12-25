@@ -398,8 +398,8 @@ one place.
     the linen stock it relates to, not in Paramètres → Générale; one save bar covers the day and the stock.
     _(Carried over 2026-11-26 from the deleted `settings-submenu-reorg` spec, rule 2.)_
     > **Sans test** — carried over from `settings-submenu-reorg`, where no test cited it either.
-37. **« Vacances scolaires » and « Fermetures » are one menu entry, « Vacances & fermetures »**
-    (`/parametres/vacances-fermetures`), a tabbed page over the two views; `/school-holidays` and
+37. **« Vacances scolaires » and « Fermetures » are one menu entry** (`/parametres/vacances-fermetures`, named « Fermetures & absences »
+    since 2026-12-25, `specs/pricing/closures-absences-split.md`), a page with a side sub-menu over the views; `/school-holidays` and
     `/establishment-closures` stay reachable directly but leave the menu. _(Carried over 2026-11-26 from
     `settings-submenu-reorg` rule 3.)_
 38. **« Options » and « Ressources » are one menu entry, « Options & ressources »** (`/parametres/options-ressources`),

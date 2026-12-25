@@ -160,7 +160,7 @@ function slotAvailability() {
 
 // specs/pricing/hourly-absences.md rule 16 — every live plugin's bookings inside an absence; one that fails contributes nothing.
 function absenceImpact(range) {
-  const merged = { sessions: [], orders: [] };
+  const merged = { sessions: [], orders: [], effects: [] };
   registry().all()
     .filter((r) => r.absenceImpact && registry().isLive(r.id))
     .forEach((r) => {
@@ -168,6 +168,7 @@ function absenceImpact(range) {
         const found = r.absenceImpact(range) || {};
         merged.sessions.push(...(found.sessions || []));
         merged.orders.push(...(found.orders || []));
+        merged.effects.push(...(found.effects || []));
       } catch (err) {
         console.error(`[plugin:${r.id}] absence impact failed`, err);
       }

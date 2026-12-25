@@ -1,0 +1,1 @@
+- Absences : le dialogue indique à partir de quand les commandes de la boutique sont livrées à nouveau.

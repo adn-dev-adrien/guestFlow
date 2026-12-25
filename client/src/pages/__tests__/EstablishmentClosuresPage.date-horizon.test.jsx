@@ -19,8 +19,7 @@ vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: 
 
 import { calendarApi } from '../../services/calendarApi';
 import { catalogueApi } from '../../services/catalogueApi';
-import EstablishmentClosuresPage from '../EstablishmentClosuresPage';
-import { NONE, media } from './establishmentClosuresFixtures';
+import { NONE, media, ClosuresSection } from './establishmentClosuresFixtures';
 import { horizonEnd } from '../../utils/dateHorizon';
 import { addIsoDays } from '../../utils/isoDay';
 
@@ -40,7 +39,7 @@ afterEach(() => { window.matchMedia = orig; });
 
 async function openClosure(closure) {
   calendarApi.getEstablishmentClosures.mockResolvedValue([closure]);
-  render(<MemoryRouter><DialogProvider><EstablishmentClosuresPage /></DialogProvider></MemoryRouter>);
+  render(<MemoryRouter><DialogProvider><ClosuresSection /></DialogProvider></MemoryRouter>);
   fireEvent.click(await screen.findByText('Travaux'));
   return screen.findByRole('dialog');
 }
