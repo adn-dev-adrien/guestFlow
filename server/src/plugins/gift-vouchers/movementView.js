@@ -1,5 +1,5 @@
 /**
- * What the operator reads of a ledger row (specs/gift-vouchers.md §4.3): the French label, the Paris day and the author's
+ * What the operator reads of a ledger row (specs/gift-vouchers/gift-vouchers.md §4.3): the French label, the Paris day and the author's
  * name, shaped here so the screen only renders.
  */
 

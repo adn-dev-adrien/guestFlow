@@ -589,7 +589,7 @@
     "1.48.0": [
       "Absences : le dialogue indique la plage où aucune séance de bain ne peut commencer, chauffe comprise.",
       "Les séances d'une personne apparaissent dans les achats de sa fiche client, et suivent la fiche conservée quand deux fiches sont fusionnées.",
-      "Fiche d’une séance : la carte « Options » replie les options que la séance ne porte pas.",
+      "Session fiche: the « Options » card folds the options the booking does not carry.",
       "Fiche d’une séance : l’heure de fin est en vert, la remise en état commence à la demi-heure suivante ; l’heure de fin se clique directement.",
       "Notification d’une séance réglée avec un bon : « Réservation via bon cadeau ».",
       "Tableau de bord : une séance réglée avec un bon porte la mention « Bon cadeau » (nouvelles réservations et événements à venir).",

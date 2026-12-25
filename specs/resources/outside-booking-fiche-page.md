@@ -310,10 +310,13 @@ fonctionnement que pour les logements pour les ajouts d'option ou service durant
 44. **Layout on small and mid screens** _(added 2026-12-25, loop dec3 hourly-gift-1, -6)_. The « Personnes » stepper sits in a single
     column on `xs` and two from `sm` (its field was 0 px wide in four columns at 900 px). The « Séance » strip shows 4 half-hour tiles
     on `xs` (each at least 44 px wide), 8 above. Checked in a browser at 390 / 900 / 1280 px.
+
+    > **Sans test** — pure layout (CSS grid and tile width), proved in a real browser at 390 / 900 / 1280 px; jsdom has no layout.
 45. **One word for the object: « séance »** _(added 2026-12-25, loop dec3 hourly-gift-5)_. The Resource planning page says « Nouvelle séance »
     and « 1 séance »; the mail history of a new e-mail reads « Séance du 23/12 »; a client's purchase line is « Séance »
     (never « Bain »); the departure SAS step « Éléments remis » asks « Tous les éléments remis sont-ils rendus ? ». Stored mail-history
     rows are not rewritten.
+    Tests: `ResourcePlanningPage.compact-bar.test.jsx`, `clientPurchases.unit.test.js`.
 
 **Edge cases**
 - Unknown or deleted booking id → the page's `ErrorAlert` « Réservation introuvable. » with the back arrow; no blank page.
