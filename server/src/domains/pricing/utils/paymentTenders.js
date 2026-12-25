@@ -44,6 +44,8 @@ const CHEQUE_DATE_MISSING = 'Date d\'encaissement prévue manquante.';
 const CHEQUE_DATE_TOO_EARLY = 'L\'encaissement ne peut pas précéder la réception du chèque.';
 const CHEQUE_DATE_TOO_FAR = 'Date trop lointaine : un an au plus après la réception.';
 const CHEQUE_DATE_NOT_A_CHEQUE = 'Seul un chèque porte une date d\'encaissement.';
+const CHEQUE_NUMBER_INVALID = 'Numéro de chèque : chiffres uniquement.';
+const CHEQUE_NUMBER_NOT_A_CHEQUE = 'Seul un chèque porte un numéro.';
 
 const isDay = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
   && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
@@ -59,6 +61,28 @@ function plannedBankDateError(method, plannedBankDate, receivedDate) {
   return plannedBankDate > oneYearAfter(received) ? CHEQUE_DATE_TOO_FAR : null;
 }
 
+/**
+ * specs/reservations/reservation-fiche-declutter.md rule 15 — a cheque number: optional, spaces removed, 1 to 20 digits kept as text
+ * (leading zeros survive). → `{ value: string|null }` or `{ error }`; nothing given → `{ value: null }`.
+ */
+function normalizeChequeNumber(method, raw) {
+  const given = raw !== undefined && raw !== null && String(raw).trim() !== '';
+  if (!given) return { value: null };
+  if (method !== 'cheque') return { error: CHEQUE_NUMBER_NOT_A_CHEQUE };
+  const value = String(raw).replace(/\s+/g, '');
+  return /^\d{1,20}$/.test(value) ? { value } : { error: CHEQUE_NUMBER_INVALID };
+}
+
+/**
+ * Rule 16 — a correction that does not mention the number keeps the stored one; an explicit null or '' clears it.
+ * `stored`: the tenders on record, `typed`: the corrected lines.
+ */
+function keepChequeNumber(stored, typed) {
+  const number = ((stored || []).find((t) => t.method === 'cheque') || {}).chequeNumber;
+  if (!number || !Array.isArray(typed)) return typed;
+  return typed.map((t) => (t && t.method === 'cheque' && t.chequeNumber === undefined ? { ...t, chequeNumber: number } : t));
+}
+
 /** The cheque line of a settlement that carries a planned date (rule 23: the only ones the new rules apply to), or null. */
 const datedChequeOf = (settlement) => ((settlement && settlement.tenders) || []).find((t) => t.method === 'cheque' && t.plannedBankDate) || null;
 const hasUndatedCheque = (settlement) => ((settlement && settlement.tenders) || []).some((t) => t.method === 'cheque' && !t.plannedBankDate);
@@ -72,7 +96,7 @@ const hasUndatedCheque = (settlement) => ((settlement && settlement.tenders) || 
  * @param {{kind:'due'|'waived'}|null} [input.shortfall] what becomes of the part not covered
  * @param {string} [input.receivedDate] the day the money is received, today by default: a cheque's planned date is judged against it
  * @returns {{ ok:true, lines:Array, receivedCents:number, shortfallCents:number, shortfallKind:string|null }
- *          | { ok:false, error:string, field:'tenders'|'shortfall'|'plannedBankDate' }}
+ *          | { ok:false, error:string, field:'tenders'|'shortfall'|'plannedBankDate'|'chequeNumber' }}
  */
 function validateSettlement({ tenders, dueCents, shortfall = null, receivedDate = null, keptUndatedCheque = false }) {
   const refuse = (error, field = 'tenders') => ({ ok: false, error, field });
@@ -100,7 +124,13 @@ function validateSettlement({ tenders, dueCents, shortfall = null, receivedDate 
     const keptUndated = keptUndatedCheque && method === 'cheque' && !raw.plannedBankDate;
     const dateError = keptUndated ? null : plannedBankDateError(method, raw.plannedBankDate, receivedDate);
     if (dateError) return refuse(dateError, 'plannedBankDate');
-    lines.push({ method, amountCents, internal, ...(method === 'cheque' && raw.plannedBankDate ? { plannedBankDate: raw.plannedBankDate } : {}) });
+    const number = normalizeChequeNumber(method, raw.chequeNumber);
+    if (number.error) return refuse(number.error, 'chequeNumber');
+    lines.push({
+      method, amountCents, internal,
+      ...(method === 'cheque' && raw.plannedBankDate ? { plannedBankDate: raw.plannedBankDate } : {}),
+      ...(number.value ? { chequeNumber: number.value } : {}),
+    });
   }
   const receivedCents = lines.reduce((s, l) => s + l.amountCents, 0);
   // Rule 6 — over the due: refused, the form keeps the lines.
@@ -297,7 +327,7 @@ function bucketSharesOf(settlements, row = null) {
 // « Espèces 50,00 € (caisse interne) · CB 72,00 € » — the history wording (rules 14, 24).
 function linesText(tenders) {
   return (tenders || [])
-    .map((t) => `${lineLabel(t)} ${eurosText(t.amountCents)}${Number(t.internal) === 1 || t.internal === true ? ' (caisse interne)' : ''}${t.plannedBankDate ? ` (encaissement prévu le ${frDate(t.plannedBankDate)})` : ''}`)
+    .map((t) => `${lineLabel(t)}${t.chequeNumber ? ` n° ${t.chequeNumber}` : ''} ${eurosText(t.amountCents)}${Number(t.internal) === 1 || t.internal === true ? ' (caisse interne)' : ''}${t.plannedBankDate ? ` (encaissement prévu le ${frDate(t.plannedBankDate)})` : ''}`)
     .join(' · ');
 }
 
@@ -317,5 +347,5 @@ module.exports = {
   METHODS, BANK_METHODS, MAX_LINES, toCents,
   PREPAID, NOT_COLLECTED_METHODS, methodLabel, lineLabel, euros: eurosText, frDate,
   validateSettlement, parseParts, settlementFigures, prepaidCentsOf, currentCentsOf, targetFigures, reservationAggregates, bucketSharesOf,
-  linesText, settlementText, isDay, plannedBankDateError, datedChequeOf, hasUndatedCheque,
+  linesText, settlementText, isDay, plannedBankDateError, normalizeChequeNumber, keepChequeNumber, datedChequeOf, hasUndatedCheque,
 };

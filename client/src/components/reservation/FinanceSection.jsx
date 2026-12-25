@@ -13,7 +13,7 @@ import TenderLines, { tendersForDue } from '../TenderLines';
 import FocusKeeper from '../FocusKeeper';
 import { CHEQUE_TEXTS, TENDER_TEXTS } from '../../constants/tenderMethods';
 import ChequeDateField from '../ChequeDateField';
-import { chequeDateOf, chequeTender, isChequeDateRefusal } from '../../utils/chequeDate';
+import { chequeDateOf, chequeTender, isChequeDateRefusal, isChequeNumberRefusal } from '../../utils/chequeDate';
 import PlatformStatementEditor from './PlatformStatementEditor';
 import PlatformPenaltyDialog from './PlatformPenaltyDialog';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -386,7 +386,9 @@ export default function FinanceSection() {
   const [arrivalCheque, setArrivalCheque] = useState(false);
   const [arrivalChequeDate, setArrivalChequeDate] = useState(null);
   const [arrivalChequeError, setArrivalChequeError] = useState('');
-  const closeArrivalCheque = () => { setArrivalCheque(false); setArrivalChequeDate(null); setArrivalChequeError(''); };
+  const [arrivalChequeNumber, setArrivalChequeNumber] = useState('');
+  const [arrivalChequeNumberError, setArrivalChequeNumberError] = useState('');
+  const closeArrivalCheque = () => { setArrivalCheque(false); setArrivalChequeDate(null); setArrivalChequeError(''); setArrivalChequeNumber(''); setArrivalChequeNumberError(''); };
   const panels = usePaymentLedgerPanels();
   const { panel, close, toggleFold } = panels;
   // Rule 41 — the date of a payment undone in this visit, proposed again when it is redone.
@@ -497,11 +499,12 @@ export default function FinanceSection() {
     setArrivalPayBusy(true);
     setArrivalPayError('');
     setArrivalChequeError('');
+    setArrivalChequeNumberError('');
     try {
       if (mode === 'cheque') {
         const cents = Math.round(Number(form.arrivalPayment?.collectible?.total || 0) * 100);
         await reservationsApi.settleArrivalPayment(editingReservationId, 'split', arrivalPayDate, {
-          expectedAmountCents: cents, tenders: [chequeTender(cents, arrivalChequeDate, arrivalPayDate)],
+          expectedAmountCents: cents, tenders: [chequeTender(cents, arrivalChequeDate, arrivalPayDate, arrivalChequeNumber)],
         });
       } else if (mode === 'split') {
         await reservationsApi.settleArrivalPayment(editingReservationId, mode, arrivalPayDate, {
@@ -517,6 +520,7 @@ export default function FinanceSection() {
       await reloadReservationFinance();
     } catch (err) {
       if (isChequeDateRefusal(err)) setArrivalChequeError(err.message);
+      if (isChequeNumberRefusal(err)) setArrivalChequeNumberError(err.message);
       else setArrivalPayError(err?.message || 'L\'encaissement n\'a pas pu être enregistré.');
     } finally {
       setArrivalPayBusy(false);
@@ -1051,6 +1055,7 @@ export default function FinanceSection() {
                         onChange={setArrivalTenders}
                         receivedDate={arrivalPayDate}
                         chequeError={arrivalChequeError}
+                        chequeNumberError={arrivalChequeNumberError}
                         disabled={arrivalPayBusy}
                         autoFocus
                       />
@@ -1102,8 +1107,11 @@ export default function FinanceSection() {
                         value={arrivalChequeDate}
                         receivedDate={arrivalPayDate}
                         error={arrivalChequeError}
+                        number={arrivalChequeNumber}
+                        numberError={arrivalChequeNumberError}
                         disabled={arrivalPayBusy}
                         onChange={setArrivalChequeDate}
+                        onNumberChange={setArrivalChequeNumber}
                       />
                       <Button
                         variant="contained"
@@ -1149,6 +1157,7 @@ export default function FinanceSection() {
               <PaymentLedger
                 rows={ledgerRows}
                 closing={ledger?.closing || null}
+                nextDueKey={ledger?.nextDueKey || null}
                 formatAmount={formatCurrency}
                 footer={footer}
                 panels={panels}

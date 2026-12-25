@@ -45,9 +45,9 @@ function withStayPieces(entries) {
 function pendingChequesOf(accountingModel) {
   const items = typeof accountingModel.bankDatabase === 'function'
     ? sdk.coreModule('pendingChequesModel').pending(accountingModel.bankDatabase()).map(({
-      label, amountCents, receivedDate, plannedBankDate, opens,
+      label, amountCents, receivedDate, plannedBankDate, chequeNumber, opens,
     }) => ({
-      label, amountCents, receivedDate, plannedBankDate, opens,
+      label, amountCents, receivedDate, plannedBankDate, chequeNumber, opens,
     }))
     : [];
   return items.length ? { pendingCheques: { count: items.length, totalCents: items.reduce((sum, item) => sum + item.amountCents, 0), items } } : {};

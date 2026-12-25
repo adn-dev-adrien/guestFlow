@@ -205,6 +205,7 @@ export function FinanceCard({
           <PaymentLedger
             rows={rows}
             closing={closing}
+            nextDueKey={ledger.nextDueKey || null}
             formatAmount={formatCurrency}
             panels={panels}
             today={localIsoDate()}

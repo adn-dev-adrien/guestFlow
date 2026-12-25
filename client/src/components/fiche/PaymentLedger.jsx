@@ -13,7 +13,7 @@
  * `close()` after its own writes) and are handed in as `panels`.
  *
  * Props:
- *   rows, closing, formatAmount, footer   as `LedgerList`
+ *   rows, closing, nextDueKey, formatAmount, footer   as `LedgerList`
  *   panels                  result of `usePaymentLedgerPanels()`
  *   today                   `YYYY-MM-DD`, the default date of a mark
  *   locked?                 boolean — the amounts are read-only (a reason shows instead of the editor); « Renvoyer » hidden
@@ -52,6 +52,7 @@ const linkButtonSx = { minHeight: 44, textTransform: 'none' };
 export default function PaymentLedger({
   rows,
   closing = null,
+  nextDueKey = null,
   formatAmount,
   footer = null,
   panels,
@@ -315,6 +316,7 @@ export default function PaymentLedger({
         renderDetail={renderDetail}
         renderPanel={renderRowPanel}
         openKey={panel ? panel.key : null}
+        nextDueKey={nextDueKey}
         footer={footer}
       />
     </>

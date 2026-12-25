@@ -57,7 +57,7 @@ test('rule 2 — rows follow the order money moves; complement/notes/refunds onl
     'cautionReceived', 'cautionReturned',
   ]);
   const bare = buildLedger({ row: directRow(), quote: directQuote(), cautionAmount: 400, today: TODAY });
-  assert.deepEqual(bare.rows.map((r) => r.key), ['deposit', 'balance', 'cautionReceived', 'cautionReturned'],
+  assert.deepEqual(bare.rows.map((r) => r.key), ['deposit', 'balance', 'cautionReceived'],
     'no complement, no note, no refund row without money');
 });
 
@@ -123,17 +123,14 @@ test('rule 6 — rows that do not apply say why, with no input and no action', (
     quote: directQuote({ depositAmount: 0, balanceAmount: 987.39, platformTakesDeposit: false }),
     live: { platform: 'Booking' }, today: TODAY,
   });
-  const dep = rowOf(booking, 'deposit');
-  assert.equal(dep.stateLabel, 'Sans objet · Booking encaisse en une fois');
-  assert.equal(dep.tone, 'muted');
-  assert.equal(dep.action, null);
-  assert.equal(dep.amountEdit.editable, false);
+  // specs/reservations/reservation-fiche-declutter.md rule 23 — an acompte without object is not served.
+  assert.equal(rowOf(booking, 'deposit'), undefined);
 
   const disabled = buildLedger({ row: directRow({ depositDisabled: 1 }), quote: directQuote({ depositAmount: 0, balanceAmount: 866.4 }), today: TODAY });
-  assert.equal(rowOf(disabled, 'deposit').stateLabel, 'Sans objet · acompte désactivé');
+  assert.equal(rowOf(disabled, 'deposit'), undefined);
 
   const lastMinute = buildLedger({ row: directRow(), quote: directQuote({ depositAmount: 0, balanceAmount: 866.4 }), today: TODAY });
-  assert.equal(rowOf(lastMinute, 'deposit').stateLabel, 'Sans objet · paiement en une fois');
+  assert.equal(rowOf(lastMinute, 'deposit'), undefined);
 
   const noCaution = buildLedger({ row: directRow(), quote: directQuote(), cautionAmount: 0, today: TODAY });
   const caution = rowOf(noCaution, 'caution');
@@ -164,7 +161,7 @@ test('rule 24 — a platform row replaces the solde: « Versement <plateforme> �
   assert.equal(payout.label, 'Versement Booking');
   assert.equal(payout.stateLabel, 'Attendu le 22/10');
   assert.equal(payout.detail.commission, `Commission ${eur(157.97)} · net ${eur(829.42)}`);
-  assert.equal(payout.action.label, 'Marquer reçu');
+  assert.equal(payout.action.label, 'Encaisser');
   assert.equal(payout.amountEdit.mode, 'statement', 'rule 25 — « Modifier » opens the statement fields');
 
   const late = buildLedger({ row, quote, live: { platform: 'Booking' }, today: '2026-10-25' });
@@ -252,8 +249,8 @@ test('edge cases — stored rows breaking the new guards are shown as they are, 
 test('rule 12 — caution states: « Après réception » until received, then « Restituer »', () => {
   const before = buildLedger({ row: directRow(), quote: directQuote(), cautionAmount: 400, today: TODAY });
   assert.equal(rowOf(before, 'cautionReceived').action.label, 'Recevoir');
-  assert.equal(rowOf(before, 'cautionReturned').stateLabel, 'Après réception');
-  assert.equal(rowOf(before, 'cautionReturned').action, null);
+  // Rule 23 of the declutter spec — « Caution restituée » is not served before the caution is received.
+  assert.equal(rowOf(before, 'cautionReturned'), undefined);
 
   const received = buildLedger({ row: directRow({ cautionReceived: 1, cautionReceivedDate: '2027-07-22' }), quote: directQuote(), cautionAmount: 400, today: '2027-07-25' });
   assert.equal(rowOf(received, 'cautionReceived').stateLabel, 'Reçue le 22/07');

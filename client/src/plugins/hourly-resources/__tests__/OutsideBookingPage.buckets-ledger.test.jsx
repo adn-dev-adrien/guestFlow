@@ -34,7 +34,7 @@ const bucket = (key, label, group, cents, extra = {}) => ({
 });
 const row = (key, label, cents, stateLabel, extra = {}) => ({
   key, label, amount: cents / 100, amountCents: cents, paidCents: 0, remainingCents: cents, state: 'due', tone: 'due', stateLabel,
-  action: { kind: 'mark', label: 'Marquer payé', dateLabel: 'Perçu le', split: { dueCents: cents, methods: [{ value: 'card', label: 'CB' }] } },
+  action: { kind: 'mark', label: 'Encaisser', dateLabel: 'Perçu le', split: { dueCents: cents, methods: [{ value: 'card', label: 'CB' }] } },
   amountEdit: {
     editable: true, mode: 'price', min: 0, max: null, reason: null, adjusted: false, autoCents: cents, paidCents: 0, help: `Calcul auto (${String(cents / 100).replace('.', ',')},00 €)`, ...(extra.amountEdit || {}),
   },
@@ -68,7 +68,7 @@ test('rule 36 — one ledger row per bucket, the payments listed after them with
   const finance = await open();
   const labels = within(finance).getAllByText(/^(Séance|Complément d’arrivée|Complément de fin de séance|Paiement)$/).map((el) => el.textContent);
   expect(labels).toEqual(['Séance', 'Complément d’arrivée', 'Complément de fin de séance', 'Paiement']);
-  expect(within(finance).getAllByRole('button', { name: /^Marquer payé/ })).toHaveLength(3);
+  expect(within(finance).getAllByRole('button', { name: /^Encaisser/ })).toHaveLength(3);
   expect(within(finance).getByRole('button', { name: 'Modifier : Paiement' })).toBeInTheDocument();
   expect(within(finance).getByText('À rapprocher')).toBeInTheDocument();
 });

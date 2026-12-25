@@ -141,7 +141,7 @@ test('rule 18 — floor: the accommodation never falls below the acompte receive
 test('rule 18 — no acompte at all: a different solde is a different price', async () => {
   const id = createStay({ depositDisabled: 1 });
   const q = await liveQuote(id, { depositDisabled: 1, ledgerEdit: { row: 'balance', amount: 207.2 } });
-  assert.equal(rowIn(q, 'deposit').stateLabel, 'Sans objet · acompte désactivé');
+  assert.equal(rowIn(q, 'deposit'), undefined);
   assert.equal(rowIn(q, 'balance').amount, 307.2);
   assert.deepEqual(q.ledgerEdit.formPatch, { customPrice: 200, ledgerAmountEdit: 'balance' });
 });

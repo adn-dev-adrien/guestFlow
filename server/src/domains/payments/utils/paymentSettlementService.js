@@ -14,7 +14,7 @@
 const db = require('../../../database');
 const settlementsModel = require('../models/paymentSettlementsModel');
 const {
-  validateSettlement, targetFigures, currentCentsOf, settlementText, frDate, euros, METHODS, toCents, hasUndatedCheque,
+  validateSettlement, keepChequeNumber, targetFigures, currentCentsOf, settlementText, frDate, euros, METHODS, toCents, hasUndatedCheque,
 } = require('../../pricing/utils/paymentTenders');
 const { parseGroup, serialiseGroup } = require('../../pricing/utils/arrivalPaymentGroup');
 const { parseNotes } = require('../../pricing/utils/midStayExtras');
@@ -420,14 +420,14 @@ const unpaidInstallmentIds = (reservationId) => installmentsModel.listFor(reserv
  * specs/payments/cheque-planned-bank-date.md rule 6 — the installments a commit just marked collected by cheque get their cheque line,
  * one settlement each. `unpaidBefore`: the ids still due before it, the only ones its cheque pays. → `{ recorded, failed }`
  */
-function recordInstallmentCheques(reservationId, plannedBankDate, date, unpaidBefore) {
+function recordInstallmentCheques(reservationId, plannedBankDate, date, unpaidBefore, chequeNumber = null) {
   const covered = new Set(settlementsModel.listFor(reservationId).filter((s) => s.targetKind === 'installment').map((s) => String(s.targetKey)));
   const out = { recorded: 0, failed: 0 };
   for (const installment of installmentsModel.listFor(reservationId)) {
     if (Number(installment.paid) !== 1 || installment.paidMethod !== 'cheque' || covered.has(String(installment.id))
       || !unpaidBefore.includes(installment.id)) continue;
     const amountCents = Number(installment.amountCents);
-    const prepared = prepare({ tenders: [{ method: 'cheque', amountCents, plannedBankDate }], dueCents: amountCents, date });
+    const prepared = prepare({ tenders: [{ method: 'cheque', amountCents, plannedBankDate, chequeNumber }], dueCents: amountCents, date });
     const recorded = prepared.ok && record({
       reservationId, targetKind: 'installment', targetKey: installment.id, paidDate: installment.paidDate || date, prepared,
       parts: [{ kind: 'installment', key: installment.id, amountCents }],
@@ -449,7 +449,7 @@ function modify({ reservationId, settlementId, date: rawDate, tenders, shortfall
   if (!checked.ok) return { ok: false, status: 400, error: checked.reason, field: 'date' };
   const { date } = checked;
   const prepared = prepare({
-    tenders, dueCents: current.dueCents, shortfall, target: targetOf(current), date, keptUndatedCheque: hasUndatedCheque(current),
+    tenders: keepChequeNumber(current.tenders, tenders), dueCents: current.dueCents, shortfall, target: targetOf(current), date, keptUndatedCheque: hasUndatedCheque(current),
   });
   if (!prepared.ok) return { ok: false, status: 400, error: prepared.error, field: prepared.field };
   const siblings = settlementsModel.listForTarget(reservationId, current.targetKind, current.targetKey);

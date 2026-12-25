@@ -140,6 +140,6 @@ test('rule 25 — GET /api/dashboard/cheques-to-deposit answers the due cheques,
   assert.equal(body.count, body.items.length);
   assert.equal(body.totalCents, body.items.reduce((sum, item) => sum + item.amountCents, 0));
   const item = body.items.find((i) => i.amountCents === 4200);
-  assert.deepEqual(Object.keys(item).sort(), ['amountCents', 'label', 'opens', 'plannedBankDate', 'receivedDate']);
+  assert.deepEqual(Object.keys(item).sort(), ['amountCents', 'chequeNumber', 'label', 'opens', 'plannedBankDate', 'receivedDate']);
   assert.equal(isReceptionAllowed('GET', '/dashboard/cheques-to-deposit'), false);
 });

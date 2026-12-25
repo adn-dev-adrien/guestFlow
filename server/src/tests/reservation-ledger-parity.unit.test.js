@@ -95,13 +95,13 @@ test('rules 1, 4, 5 — every stored reservation: bucket states, amounts and « 
     const byKey = Object.fromEntries(ledger.rows.map((row) => [row.key, row]));
     const check = (what, ok) => { if (!ok) mismatches.push(`#${r.id} ${what}`); };
 
-    // Acompte: applicable → same amount, same settled state; not applicable → « Sans objet » or a 0 € row.
+    // Acompte: applicable → same amount, same settled state; not applicable → no row (declutter rule 23) or a 0 € row.
     const dep = byKey.deposit;
     if (b.deposit.applicable) {
       check(`deposit amount ${dep && dep.amount} ≠ ${b.deposit.amount}`, dep && dep.amount === b.deposit.amount);
       check('deposit settled', isPaid(dep) === b.deposit.settled);
     } else {
-      check('deposit not applicable', dep && (dep.state === 'na' || dep.amount === 0 || r.depositDisabled));
+      check('deposit not applicable', !dep || dep.state === 'na' || dep.amount === 0 || r.depositDisabled);
     }
     const bal = byKey.balance;
     check(`balance amount ${bal && bal.amount} ≠ ${b.balance.amount}`, bal && bal.amount === b.balance.amount);

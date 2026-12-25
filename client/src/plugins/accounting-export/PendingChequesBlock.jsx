@@ -3,7 +3,7 @@
  * the bank yet, muted, under the month's totals. Count, total, lines and where each one opens are the server's.
  *
  * Props:
- *   pending      { count, totalCents, items: [{ label, amountCents, receivedDate, plannedBankDate, opens }] } | undefined — nothing when empty
+ *   pending      { count, totalCents, items: [{ label, amountCents, receivedDate, plannedBankDate, chequeNumber, opens }] } | undefined — nothing when empty
  *   canOpen      whether this account may open what a line is about
  */
 import React from 'react';
@@ -28,7 +28,7 @@ export default function PendingChequesBlock({ pending, canOpen }) {
           <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, columnGap: 2, flexWrap: 'wrap' }}>
             <Typography variant="body2" sx={{ flex: { sm: 1 } }}>{item.label}</Typography>
             <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(item.amountCents / 100)}</Typography>
-            <Typography variant="body2">reçu le {displayDate(item.receivedDate)}</Typography>
+            <Typography variant="body2">{item.chequeNumber ? `n° ${item.chequeNumber} · ` : ''}reçu le {displayDate(item.receivedDate)}</Typography>
             <Typography variant="body2">{item.plannedBankDate ? `encaissement prévu le ${displayDate(item.plannedBankDate)}` : 'sans date d’encaissement prévue'}</Typography>
           </Box>
         </ReservationLinkLine>

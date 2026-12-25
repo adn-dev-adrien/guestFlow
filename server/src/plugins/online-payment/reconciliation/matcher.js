@@ -487,6 +487,10 @@ function directProposals(tx, receipts) {
     // for a plan made on the fiche) read tolerantly, with the installment its suffix names: `ECHn` points at the n-th row of the plan, `SOLDE` at its last one.
     const held = first.reservation.devisNumber || first.reservation.reservationNumber;
     const reference = held ? parseReference([tx.counterpartyName, tx.label, tx.reference, tx.note], held) : null;
+    // specs/reservations/reservation-fiche-declutter.md rule 18 — a cheque's printed number, whole, in the credit's words and its exact amount.
+    // Never confirmed alone (autoConfirm): the only cheque credit examined carried the drawer's name and no reference.
+    list.filter((r) => r.cheque && r.chequeNumber && text.includes(` ${r.chequeNumber} `) && Math.abs(r.openCents - tx.remainingCents) <= 1)
+      .forEach((r) => out.push(proposal(tx, [{ receipt: r, allocCents: tx.remainingCents }], 'sur', 'cheque-number', 'Numéro de chèque dans le libellé', { exact: true })));
     if ((number.length >= 4 && text.includes(` ${number} `)) || reference) {
       // `SOLDE` on a stay with a plan names its last installment (amended 2026-12-17).
       const named = !reference ? null
