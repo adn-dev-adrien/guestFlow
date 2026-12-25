@@ -369,8 +369,9 @@ export default function PageActionBar({
             flex: '1 1 0',
             // Only a visible title claims that width: a bar showing just « Retour » gives it to the actions.
             // Beside tabs it keeps room for a one-line « Dernière mise à jour » under the title: the
-            // tabs give way first (specs/ds-tabs.md rule 11).
-            minWidth: { xs: 0, sm: title ? `min(100%, ${tabs ? 17 : 14}rem)` : 0 },
+            // tabs give way first (specs/ds-tabs.md rule 11). With no subtitle there is nothing to keep room for:
+            // the title stays readable and the tabs get the rest (« Plan comptable » at 1280 px, three bar buttons).
+            minWidth: { xs: 0, sm: title ? `min(100%, ${tabs ? (subtitle ? 17 : 10.5) : 14}rem)` : 0 },
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0, maxWidth: '100%' }}>

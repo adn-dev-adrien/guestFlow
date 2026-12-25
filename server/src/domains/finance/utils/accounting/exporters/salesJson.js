@@ -17,6 +17,8 @@ function createSalesJson({ accountPlan, csvJournal }) {
     const rows = entryToRows(entry, plan);
     // Labels and line types are known by the default numbers; an account the plan renamed reads as its role.
     const roleOf = planMapper(plan).defaultOf;
+    // The operator's drinks account has no default number, so no default label: the plan names it.
+    const drinksAccount = String((plan && plan.drinksRevenueAccount) || '').trim();
     if (rows.length === 0) return null;
     const [day, month, year] = rows[0];
 
@@ -58,7 +60,7 @@ function createSalesJson({ accountPlan, csvJournal }) {
         // specs/sas/arrival-payment-detail-and-adjustment.md rule 25 — the pourboire shares the produit-divers
         // account with the indemnité d'annulation, so an entry may name what ITS use of the account is.
         // Everything else keeps the shared chart-of-accounts label.
-        accountLabel: (entry.accountLabels && entry.accountLabels[String(compte)]) || accountLabel(roleOf(compte)),
+        accountLabel: (entry.accountLabels && entry.accountLabels[String(compte)]) || accountLabel(roleOf(compte)) || (drinksAccount && String(compte) === drinksAccount ? 'Boissons' : ''),
         libelle: String(libelle),
         // Map literal-0 placeholders back to null so the preview shows a blank cell on the
         // counter-side (the user sees `100,00 / —` not `100,00 / 0,00`).
@@ -92,6 +94,7 @@ function createSalesJson({ accountPlan, csvJournal }) {
           : (isDiscount ? 'discount' : (isTip ? 'tip' : (isPenalty ? 'penalty' : (isMollie ? 'mollie' : (isTaxFall ? 'taxFall' : 'sale')))))),
       // specs/resources/resource-booking-pricing-and-invoicing.md rule 22 — a sale made outside any stay, and its Qonto invoice.
       ...(entry.direction !== 'standalone' && entry.piece ? { invoiceNumber: entry.piece } : {}),
+      installmentNumber: entry.installment ? entry.installment.number : null,
       standalone: entry.direction === 'standalone' ? { label: entry.standaloneLabel || '', invoiceNumber: entry.piece || null } : null,
       compensationId: entry.compensationId != null ? entry.compensationId : null,
       // The cancelled stay window, so the card can say WHICH séjour the indemnity replaces.
