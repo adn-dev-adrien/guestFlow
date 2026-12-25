@@ -200,7 +200,7 @@ export default function StandaloneSaleDialog({ open, onClose, onSold, client = n
       if (onSold) onSold(sold.sale);
     } catch (e) {
       if (isChequeDateRefusal(e)) setChequeError(e.message);
-      if (isChequeNumberRefusal(e)) setChequeNumberError(e.message);
+      else if (isChequeNumberRefusal(e)) setChequeNumberError(e.message);
       else setError(e.message || TEXTS.saveFailed);
     } finally {
       setBusy(false);

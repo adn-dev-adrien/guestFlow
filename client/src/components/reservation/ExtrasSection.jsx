@@ -65,9 +65,11 @@ const isOptionEnabled = (ctx, opt) => {
     || Boolean(ctx.lockedIncludedOptionIds?.has(opt.id))
     || Boolean(ctx.mandatoryOptionIds?.has(Number(opt.id)));
 };
-// What a fold never hides (specs/reservations/reservation-fiche-declutter.md rule 5): an enabled option, or one the quote bills.
+// What a fold never hides (specs/reservations/reservation-fiche-declutter.md rule 5): an enabled option, one the quote bills, or one a plugin has
+// something to say about (an insurance still active although its line was removed).
 const isOptionTaken = (ctx, opt) => isOptionEnabled(ctx, opt)
-  || (ctx.pricingQuote?.optionLines || []).some((line) => !line.isCustom && Number(line.optionId) === Number(opt.id));
+  || (ctx.pricingQuote?.optionLines || []).some((line) => !line.isCustom && Number(line.optionId) === Number(opt.id))
+  || (ctx.lineContributions || []).some((c) => ctx.pluginBlocks?.[c.pluginId] && c.appliesTo(opt));
 
 // A resource's state on the stay. A line the stay carries read-only, or one in conflict on the dates, is never folded.
 function resourceState(resource, form) {
@@ -99,6 +101,13 @@ function OptionsFoldToggle({ counts, expanded, onToggle }) {
   return <FoldToggle expanded={expanded} onToggle={onToggle}>{expanded ? 'Réduire' : foldLabel(counts.others, counts.anyTaken)}</FoldToggle>;
 }
 
+// The form context plus what live plugins draw under an option line: `isOptionTaken` reads both.
+const useExtrasContext = () => {
+  const form = useReservationForm();
+  const lineContributions = useSlot('reservation.optionLine');
+  return useMemo(() => ({ ...form, lineContributions }), [form, lineContributions]);
+};
+
 // A stored reservation folds what is not taken; a fiche being created, and a quote, show every option as before (rule 6).
 const useFoldable = () => {
   const { reservationId, isDevisMode } = useReservationForm();
@@ -113,7 +122,7 @@ const useFoldable = () => {
  * `true` every option in the catalogue order, categories without a fold of their own.
  */
 function OptionsBlock({ heading = 'Options', expanded }) {
-  const ctx = useReservationForm();
+  const ctx = useExtrasContext();
   const { visible, ungrouped, groups } = optionLists(ctx);
   if (visible.length === 0) return null;
   // Rendered outside the collapse: what's selected, plus the options flagged `alwaysVisible`
@@ -185,7 +194,7 @@ const peopleText = (n) => `${n} personne${n > 1 ? 's' : ''}`;
  * Props: group { propertyId, name, persons, defaults, beds, catalogue: { options, optionGroups } | null }, lead (the property that leads the stay)
  */
 function PropertyOptionsCard({ group, lead }) {
-  const ctx = useReservationForm();
+  const ctx = useExtrasContext();
   const {
     formSectionCardSx, lockedSectionSx, formSectionContentSx, extrasWindowOpen,
   } = ctx;
@@ -256,7 +265,7 @@ function PropertyOptionsCard({ group, lead }) {
  * Props: catalogue { options, optionGroups, includedOptionIds, persons }
  */
 function useStayWideScope(catalogue) {
-  const ctx = useReservationForm();
+  const ctx = useExtrasContext();
   return useMemo(() => {
     if (!catalogue) return null;
     const { form, pricingQuote } = ctx;
@@ -325,7 +334,7 @@ function MandatoryOptionRow({ line }) {
  * Reads everything from the reservation form context — no props.
  */
 export default function ExtrasSection() {
-  const ctx = useReservationForm();
+  const ctx = useExtrasContext();
   const {
     formSectionCardSx, lockedSectionSx, formSectionContentSx,
     form, propertyOptions, displayableResources, pricingQuote, storedSummary,

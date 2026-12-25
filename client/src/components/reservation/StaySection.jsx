@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Box, Card, CardContent, Typography, Stack, FormControl, InputLabel, Select,
   MenuItem, TextField, FormHelperText, Alert
@@ -42,6 +42,8 @@ export default function StaySection() {
   const [open, setOpen] = useState(false);
   const stored = Boolean(reservationId) && !isDevisMode;
   const hasMessage = Boolean(stayDatesHint || liveTimeConflictMessage || datesUnavailableForProperty || minNightsState.breached || stayRuleNotes.length > 0);
+  // A message that opened the card leaves it open once answered: the fields never fold under the operator's typing.
+  useEffect(() => { if (hasMessage) setOpen(true); }, [hasMessage]);
   const canEdit = !isReservationLocked && !formReadOnly;
   const reading = stored && !open && !hasMessage;
   const showPlatform = !stayComposed && !isDevisMode && platformOptions.length > 0;

@@ -77,3 +77,11 @@ test('a composed stay or a quote carries no « Plateforme »', async () => {
   await user.click(screen.getByRole('button', { name: 'Modifier' }));
   expect(screen.queryByRole('combobox', { name: 'Plateforme' })).not.toBeInTheDocument();
 });
+
+test('a message answered while typing leaves the fields open, « Replier » offered', () => {
+  const tree = (overrides) => <ReservationFormProvider value={makeMockContext({ reservationId: 7, platformOptions: ['direct'], ...overrides })}><StaySection /></ReservationFormProvider>;
+  const { rerender } = render(tree({ datesUnavailableForProperty: true, datesUnavailableMessage: 'Dates prises.' }));
+  rerender(tree({}));
+  expect(screen.getByLabelText("Date d'arrivée")).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Replier' })).toBeInTheDocument();
+});

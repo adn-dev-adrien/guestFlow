@@ -6,7 +6,7 @@ import { Button } from '@mui/material';
  *
  * It is a `span` with `role="button"` on purpose: the fiche of a closed (cancelled) stay sits in a disabled fieldset, which
  * disables every native button, and reading what is behind a fold must stay possible there. Keyboard (Enter, Space) comes
- * from MUI's ButtonBase.
+ * from MUI's ButtonBase. `pointer-events: auto` for the same reason: a locked card takes the pointer away from all it holds.
  *
  * Props: expanded (bool, `aria-expanded`), onToggle (fn), children (label), plus any Button prop.
  */
@@ -17,7 +17,7 @@ export default function FoldToggle({ expanded, onToggle, children, sx, ...rest }
       size="small"
       aria-expanded={expanded}
       onClick={onToggle}
-      sx={{ minHeight: 44, ...sx }}
+      sx={{ minHeight: 44, pointerEvents: 'auto', ...sx }}
       {...rest}
     >
       {children}

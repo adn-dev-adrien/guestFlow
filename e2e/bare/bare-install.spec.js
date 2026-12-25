@@ -5,6 +5,7 @@
 // planning, iCal feed, finance and emails. `npm run test:e2e:bare` (playwright.bare.config.js).
 import { test, expect } from '@playwright/test';
 import { createClient, createProperty } from '../fixtures/apiSeed.js';
+import { openStay } from '../fixtures/ficheFolds.js';
 
 // The pages plugin modules add, and the plugin each reads (client/src/plugins/*/index.js).
 const PLUGIN_PAGES = [
@@ -125,6 +126,7 @@ test('rule 28 — the core runs a stay: reservation, quote PDF, planning, iCal f
   expect(fiche.match(PLUGIN_WORDS), 'the fiche names a plugin').toBeNull();
   expect(fiche).not.toMatch(/conditions générales acceptées/i);
   // specs/platforms/normalize-platform-names.md (21) — the channel menu shows the label, not the stored value.
+  await openStay(page);
   await expect(page.getByRole('combobox', { name: 'Plateforme' })).toHaveText('Direct');
 
   // A quote, saved, and its PDF downloaded through the bar.

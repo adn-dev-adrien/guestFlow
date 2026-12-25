@@ -74,3 +74,15 @@ test('rule 23 — an acompte without object and a caution not received yet are f
   const received = build(directRow({ cautionReceived: 1, cautionReceivedDate: '2027-07-22' }), quoteOf(), { cautionAmount: 400 });
   assert.deepEqual(hidden(received), []);
 });
+
+test('rule 11 — a row paid in part is still the row to collect', () => {
+  const row = directRow({ depositPaid: 1, depositPaidDate: '2026-10-12', balancePaid: 1, balancePaidDate: '2026-10-13' });
+  const settlement = (shortfallKind) => ({
+    id: 1, targetKind: 'bucket', targetKey: 'balance', paidDate: '2026-10-13', dueCents: 61440, shortfallCents: 1440, shortfallKind,
+    parts: [{ kind: 'balance', key: 'balance', amountCents: 61440 }], tenders: [{ method: 'card', amountCents: 60000, internal: 0 }],
+  });
+  const partly = build(row, quoteOf(), { settlements: [settlement('due')] });
+  assert.deepEqual(partly.rows.find((r) => r.key === 'balance').split.remainders.map((r) => r.dueCents), [1440]);
+  assert.equal(partly.nextDueKey, 'balance');
+  assert.equal(build(row, quoteOf(), { settlements: [settlement('waived')] }).nextDueKey, null);
+});

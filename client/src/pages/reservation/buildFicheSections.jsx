@@ -175,13 +175,22 @@ export function buildFicheSections(ctx) {
     form.startDate && form.endDate ? `${displayDate(form.startDate).slice(0, 5)} → ${displayDate(form.endDate).slice(0, 5)}` : '',
   ].filter(Boolean).join(' · ') || null;
 
-  // Rules 12, 13 — « Reste à percevoir » and « Encaisser · <row> <amount> » are the server's ledger (`closing`, `nextDueKey`, its row); a quote, a cancelled
-  // stay and a ledger with nothing to collect carry no button. A quote keeps the summary that announces the acompte and the solde.
+  // Rules 12, 13 — « Reste à percevoir » and « Encaisser · <row> <amount> » are the server's ledger (`closing`, `nextDueKey`, its row); a quote, a closed
+  // fiche and a ledger with nothing to collect carry no button. A quote keeps the summary that announces the acompte and the solde.
   const summaryLedger = !isDevisMode && formContextValue.ledger && formContextValue.ledger.closing ? formContextValue.ledger : null;
-  const nextRow = summaryLedger && reservationId && !isCancelledReservation && summaryLedger.nextDueKey
+  const nextRow = summaryLedger && reservationId && !isClosedFiche && summaryLedger.nextDueKey
     ? (summaryLedger.rows || []).find((row) => row.key === summaryLedger.nextDueKey) : null;
+  // A row paid in part is announced at its reste; a plan's card is frozen while the fiche is edited, so is the button that opens it.
+  const remainder = nextRow && nextRow.action?.kind !== 'mark' ? nextRow.split?.remainders?.[0] : null;
+  const planRow = Boolean(nextRow) && !remainder && nextRow.key.startsWith('installment-');
+  // A platform payout is announced at its expected net, the figure « Reste à percevoir » counts. No break inside the amount.
+  const collectAmount = nextRow ? formatCurrency(remainder ? remainder.dueCents / 100 : nextRow.action?.payout?.expected ?? nextRow.amount).replace(/\s/g, '\u00a0') : null;
   const collect = nextRow
-    ? { label: `Encaisser · ${nextRow.label} ${formatCurrency(nextRow.amount)}`, onClick: () => requestCollect(nextRow.key), disabled: Boolean(saveBlocked) }
+    ? {
+      label: `Encaisser · ${nextRow.label} ${collectAmount}`,
+      onClick: () => requestCollect(nextRow.key, remainder ? `${remainder.targetKind}:${remainder.targetKey}` : null),
+      disabled: Boolean(saveBlocked) || (planRow && isDirty),
+    }
     : null;
   // Below lg the sticky bar names what remains to collect, with the button beside it.
   const stickyHeadline = collect && summaryLedger.closing.amount != null

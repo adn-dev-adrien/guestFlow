@@ -46,3 +46,11 @@ test('a reservation being created keeps its counters', () => {
   stored({ reservationId: null });
   expect(screen.getByLabelText('Adultes')).toBeInTheDocument();
 });
+
+test('an overrun corrected while typing leaves the counters open', () => {
+  const tree = (overrides) => <ReservationFormProvider value={makeMockContext({ reservationId: 7, form: { adults: 2, children: 0, babies: 0 }, ...overrides })}><GuestsBedsSection /></ReservationFormProvider>;
+  const { rerender } = render(tree({ exceedsGuestsCapacity: true, guestsCount: 9, maxGuestsAllowed: 6 }));
+  rerender(tree({}));
+  expect(screen.getByLabelText('Adultes')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Replier' })).toBeInTheDocument();
+});

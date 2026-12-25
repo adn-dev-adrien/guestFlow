@@ -6,6 +6,7 @@ import { test, expect } from '@playwright/test';
 import { createClient, createProperty, createReservation } from '../../fixtures/apiSeed.js';
 import { cancelSeededPaymentLink, seedOpenPaymentLink, seedPerPersonOption } from '../../fixtures/dbSeed.js';
 import { FAR_YEAR } from '../../fixtures/farYear.js';
+import { openOptions } from '../../fixtures/ficheFolds.js';
 import { API_TIMEOUT } from '../../clientUrl.js';
 
 const OPTION_TITLE = 'E2E Peignoirs';
@@ -35,6 +36,7 @@ for (const [width, height] of [[1280, 900], [390, 844]]) {
 
     await page.goto(`/reservations/${reservation.id}`);
     await expect(page.getByTestId('ledger')).toBeVisible({ timeout: 15_000 });
+    await openOptions(page);
     await optionCard(page).locator('input[role="switch"]:not([aria-label="Forcer en complément"])').check();
     await saveButton(page).click();
 

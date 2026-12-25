@@ -99,7 +99,7 @@ test('rule 17 — the reste à percevoir is collected from its own block', async
     ledger: ledgerOf([splitPaid({ remainders: [{ dueCents: 800, targetKind: 'bucket', targetKey: 'endOfStayComplement', label: 'Reste à percevoir 8,00 €' }] })]),
   });
   expect(screen.getByText('Reste à percevoir 8,00 €')).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Marquer payé' }));
+  await user.click(screen.getByRole('button', { name: 'Encaisser' }));
   expect(amount(0).value).toBe('8,00');
   await user.click(screen.getByRole('button', { name: 'Encaisser 8,00 €' }));
   expect(reservationsApi.collectSettlementRemainder).toHaveBeenCalledWith(7, expect.objectContaining({

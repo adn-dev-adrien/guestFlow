@@ -13,9 +13,10 @@ export function useFicheLedger(ctx) {
     setHistoryOpen,
   } = ctx;
 
-  // specs/reservations/reservation-fiche-declutter.md rule 12 — « Encaisser » of the summary asks « Finance » to open the form of the row to collect: `{ key, nonce }`, cleared once taken.
+  // specs/reservations/reservation-fiche-declutter.md rule 12 — « Encaisser » of the summary asks « Finance » to open the form of the row to collect: `{ key, remainder, nonce }`
+  // (`remainder`: the target of the reste of a row paid in part, else null), cleared once taken.
   const [collectRequest, setCollectRequest] = useState(null);
-  const requestCollect = useCallback((key) => setCollectRequest({ key, nonce: Date.now() }), []);
+  const requestCollect = useCallback((key, remainder = null) => setCollectRequest({ key, remainder, nonce: Date.now() }), []);
 
   // ── specs/payments/reservation-payment-ledger.md — the ledger's round-trips ───────────────────────────────
   // Rule 21 — the amount editor asks the live quote; the server answers the refusal or the effects.

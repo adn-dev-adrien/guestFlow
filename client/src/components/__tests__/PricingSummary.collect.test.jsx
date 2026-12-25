@@ -49,3 +49,13 @@ test('a quote keeps the acompte, the solde and the caution', () => {
   expect(screen.getByText('Caution')).toBeInTheDocument();
   expect(screen.queryByTestId('summary-due')).not.toBeInTheDocument();
 });
+
+test('the closing is green only when all is paid', () => {
+  setViewport(1300);
+  const closing = (tone) => ({ closing: { label: `closing ${tone}`, amount: null, tone }, nextDueKey: null, rows: [] });
+  const { unmount } = view({ ledger: closing('done') });
+  const green = getComputedStyle(screen.getByText('closing done')).color;
+  unmount();
+  view({ ledger: closing('muted') });
+  expect(getComputedStyle(screen.getByText('closing muted')).color).not.toBe(green);
+});

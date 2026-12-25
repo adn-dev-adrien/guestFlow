@@ -140,7 +140,7 @@ function SettlementHeader({ plan, title = null }) {
   );
 }
 
-function InstallmentRow({ installment, arrivalDate, dateError, amountError, busy, locked, canRequest, onDate, onAmount, onSend, onCopy, onPay, onRelease }) {
+function InstallmentRow({ installment, arrivalDate, dateError, amountError, busy, locked, canRequest, onDate, onAmount, onSend, onCopy, onPay, onRelease, nextDue }) {
   const paid = installment.status === 'paid';
   const [dateDraft, setDateDraft] = useState(installment.dueDate);
   const [amountDraft, setAmountDraft] = useState(amountText(installment.amount));
@@ -271,7 +271,7 @@ function InstallmentRow({ installment, arrivalDate, dateError, amountError, busy
           {!installment.requestedAt && canRequest && (
             <RowAction label={t.ACTION_SEND} icon={<SendIcon fontSize="small" />} disabled={busy || locked} onClick={() => onSend(installment)} />
           )}
-          <RowAction label={t.ACTION_PAY} icon={<CheckIcon fontSize="small" />} disabled={busy || locked} onClick={() => onPay(installment)} filled />
+          <RowAction label={t.ACTION_PAY} icon={<CheckIcon fontSize="small" />} disabled={busy || locked} onClick={() => onPay(installment)} filled={nextDue} />
         </Stack>
       )}
 
@@ -290,7 +290,7 @@ function InstallmentRow({ installment, arrivalDate, dateError, amountError, busy
   );
 }
 
-export default function InstallmentPlanCard({ reservationId, plan, today, disabled = false, collect = null, onPlanChange, onMoneyChanged }) {
+export default function InstallmentPlanCard({ reservationId, plan, today, disabled = false, collect = null, onCollected = () => {}, nextDueKey = null, onPlanChange, onMoneyChanged }) {
   const { showError, showSuccess } = useToast();
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState({});
@@ -466,6 +466,7 @@ export default function InstallmentPlanCard({ reservationId, plan, today, disabl
   useEffect(() => {
     const target = collect && planRef.current.installments.find((i) => i.number === collect.number && i.status !== 'paid');
     if (target && !disabled) setMarkingId(target.id);
+    if (collect) onCollected();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- one request, one opening: only a new request opens the form
   }, [collect]);
 
@@ -559,6 +560,7 @@ export default function InstallmentPlanCard({ reservationId, plan, today, disabl
               onCopy={onCopy}
               onPay={(i) => setMarkingId(i.id)}
               onRelease={onRelease}
+              nextDue={nextDueKey === `installment-${installment.number}`}
             />
             {marking && marking.id === installment.id && (
               <PaymentMarkForm

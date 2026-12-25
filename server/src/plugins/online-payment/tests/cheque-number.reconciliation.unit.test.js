@@ -57,3 +57,15 @@ test('rule 18 — a number inside a longer one, or a different amount, is no pro
   assert.equal(onNumber((await proposalFor({ label: 'REMISE CHEQUE 1234567' }, '1234567', 69000)).proposal), false);
   assert.equal(onNumber((await proposalFor({ label: 'REMISE CHEQUE 1234567' }, null)).proposal), false);
 });
+
+test('rule 18 — a credit that also names the reservation keeps the reservation number as its proposal, still offered the cheque', async () => {
+  const number = '6600004321';
+  const id = stay('1234567');
+  db.prepare('UPDATE reservations SET reservationNumber = ? WHERE id = ?').run(number, id);
+  const { controller, transactions } = build({ startDate: dayAt(-30) });
+  transactions.upsertMany([credit('t', 70000, { settledAt: `${dayAt(-2)}T08:00:00.000Z`, operationType: 'cheque', label: `REMISE CHEQUE 1234567 ${number}` })], { bankAccountId: 'acc-1' });
+  await controller.readNow({ view: 'todo' });
+  const items = ['todo', 'waiting', 'done'].flatMap((view) => controller.list({ view }).body.items);
+  const proposal = (items.find((i) => i.proposal && i.proposal.bank.transactionId === 't') || {}).proposal || null;
+  assert.notEqual(proposal && proposal.reason, 'Numéro de chèque dans le libellé');
+});

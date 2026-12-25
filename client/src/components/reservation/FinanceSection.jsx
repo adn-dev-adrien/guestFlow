@@ -398,9 +398,9 @@ export default function FinanceSection() {
   useEffect(() => {
     if (!collectRequest) return;
     clearCollectRequest();
-    const installment = /^installment-(\d+)$/.exec(collectRequest.key);
+    const installment = !collectRequest.remainder && /^installment-(\d+)$/.exec(collectRequest.key);
     if (installment) setCollectInstallment({ number: Number(installment[1]), nonce: collectRequest.nonce });
-    else panels.setPanel({ key: collectRequest.key, kind: 'mark' });
+    else panels.setPanel(collectRequest.remainder ? { key: collectRequest.key, kind: 'remainder', target: collectRequest.remainder } : { key: collectRequest.key, kind: 'mark' });
     const target = installment ? `[data-testid="installment-${installment[1]}"]` : `[data-row="${collectRequest.key}"]`;
     requestAnimationFrame(() => { const el = document.querySelector(target); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); });
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `panels.setPanel` is a state setter; the request is consumed once, by its nonce
@@ -546,7 +546,7 @@ export default function FinanceSection() {
       await reloadReservationFinance();
     } catch (err) {
       if (isChequeDateRefusal(err)) setArrivalChequeError(err.message);
-      if (isChequeNumberRefusal(err)) setArrivalChequeNumberError(err.message);
+      else if (isChequeNumberRefusal(err)) setArrivalChequeNumberError(err.message);
       else setArrivalPayError(err?.message || 'L\'encaissement n\'a pas pu être enregistré.');
     } finally {
       setArrivalPayBusy(false);
@@ -1177,14 +1177,16 @@ export default function FinanceSection() {
                 />
               )}
 
-              {/* Rule 23 — no card for a plan that does not exist and cannot be created (a plan only held back by unsaved changes keeps its card). */}
-              {editingReservationId && !isDevisMode && installmentPlan && installmentPlan.eligible && (installmentPlan.installments.length > 0 || installmentPlan.canCreate) && (
+              {/* Rule 23 — no card for a plan that does not exist and cannot be created, nor for one entirely paid: its rows are in the ledger below. */}
+              {editingReservationId && !isDevisMode && installmentPlan && installmentPlan.eligible && (installmentPlan.canCreate || installmentPlan.gap > 0 || installmentPlan.installments.some((i) => i.status !== 'paid')) && (
                 <Box sx={{ mb: 2 }}>
                   <InstallmentPlanCard
                     key={editingReservationId}
                     reservationId={editingReservationId}
                     plan={installmentPlan}
                     collect={collectInstallment}
+                    onCollected={() => setCollectInstallment(null)}
+                    nextDueKey={ledger?.nextDueKey || null}
                     disabled={!fichePristine}
                     today={localIsoToday()}
                     onPlanChange={setInstallmentPlan}

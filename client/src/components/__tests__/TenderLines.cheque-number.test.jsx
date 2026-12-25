@@ -49,3 +49,11 @@ test('choosing another method drops the number', () => {
   fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'card' } });
   expect(last().tenders[0]).toEqual({ method: 'card', amountCents: 10000, internal: false });
 });
+
+test('a correction that leaves the cheque and comes back to it without a number clears the stored one', () => {
+  const last = setup({ initialTenders: [{ method: 'cheque', amountCents: 10000, internal: false, plannedBankDate: '2027-01-15', chequeNumber: '0042' }] }); // date-literal-ok: a fixed day handed to the component
+  fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'card' } });
+  fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'cheque' } });
+  expect(numberField()).toHaveValue('');
+  expect(last().tenders[0].chequeNumber).toBeNull();
+});

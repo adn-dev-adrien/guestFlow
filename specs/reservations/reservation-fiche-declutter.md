@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved (2026-12-25) |
+| **Status** | Implemented (approved 2026-12-25) |
 | **Branch** | `feature/reservation-fiche-declutter` |
 | **Created** | 2026-12-25 |
 | **Author** | Adrien |
@@ -40,7 +40,8 @@ Rules marked (Qn) carry the decision taken on that question (§9).
 3. The fold is local UI state, closed at each opening. Unfolded, the card is today's: same order, same categories.
 4. An option switched on stays in view, before saving too. Switching it off while folded hides it. Switching never remounts the row
    nor loses the keyboard focus.
-5. A fold never hides a charge, a refusal, or a resource in conflict on the dates.
+5. A fold never hides a charge, a refusal, a resource in conflict on the dates, nor an option a live plugin reports on for this stay
+   (an insurance still active although its line was removed).
 6. A fiche being created (reservation or quote) shows its options as today. (Q7) So does a stored quote.
 7. « Options personnalisées » shows its title only when it has a line; « Ajouter une ligne » stays in view.
 8. On a composed stay each property card, and « Options du séjour », folds on its own with rules 1 to 5.
@@ -51,10 +52,12 @@ Rules marked (Qn) carry the decision taken on that question (§9).
 10. « Marquer perçu » and « Marquer reçu » read « Encaisser ». The caution keeps « Recevoir » / « Restituer ».
 11. The server names the next row to collect (`ledger.nextDueKey`): the first unpaid row, in ledger order, whose action records a
     payment and is not disabled, or the first unpaid installment of a plan (marked from the plan's card); never the caution. Its button
-    is the only filled one.
-12. (Q1) The summary shows « Reste à percevoir », its amount and « Encaisser · <row> <amount> ». Below `lg` the button sits in the
+    is the only filled one. A row paid in part is still to collect: its reste carries the button (« Encaisser » too).
+12. (Q1) A platform payout is announced at its expected net. The summary shows « Reste à percevoir », its amount and « Encaisser · <row> <amount> ». Below `lg` the button sits in the
     sticky bottom bar. It brings « Finance » into view, opens that row's form and focuses its date. It writes nothing itself.
-13. That button is absent when nothing is due, on a cancelled stay and on a quote. With unsaved changes it behaves as the row's own.
+    A row paid in part is announced at its reste, and the form of that reste opens.
+13. That button is absent when nothing is due, on a cancelled or replaced stay and on a quote. With unsaved changes it behaves as the
+    row's own: an installment, whose card is then frozen, cannot be collected.
 
 ### 3.3 Cheque number
 
@@ -67,18 +70,18 @@ Rules marked (Qn) carry the decision taken on that question (§9).
 17. It is read on the fiche (« Chèque n° 1234567 reçu le 25/12 · encaissement prévu le 15/01 »), in « Chèques à déposer », in the
     awaited cheques of the accounting page and on the receipt offered by the bank reconciliation. Accounting exports are unchanged.
 18. The reconciliation never confirms on the number alone. When the credit's label, reference or note holds it as a whole word and
-    the amount is exact, the proposal is ranked « sûr » with the reason « Numéro de chèque dans le libellé ».
+    the amount is exact, the proposal is ranked « sûr » with the reason « Numéro de chèque dans le libellé ». A credit that also names the reservation keeps the proposal of the reservation number.
     The only cheque credit in the data examined carries the drawer's name and an empty reference: the number is first a visual check.
 
 ### 3.4 The rest of the fiche
 
 19. (Q2) On a stored reservation « Séjour » and « Voyageurs » open in reading mode with « Modifier ». A warning, a refusal or a
-    capacity overrun opens the card concerned. « Plateforme » moves into « Séjour ».
+    capacity overrun opens the card concerned, which stays open once it is answered. « Plateforme » moves into « Séjour ».
 20. (Q3) « Ventes du séjour » shows the number of lines, what remains to pay and « Ajouter un produit »; « Détail » unfolds the lines.
 21. (Q4) The adjusted price and the discount fold under « Ajuster le prix ». When either is set, its value is shown in plain text
     while folded. « Actualiser tarifs » stays in view.
 22. (Q5) The summary no longer lists the payments, acompte, solde and caution already in « Finance ».
-23. Rows hidden from the display only (the ledger still serves them, flagged `hidden`): « Acompte » without object, « Caution restituée » before the caution is received, the installment card when no plan
+23. A plan entirely paid, without excess, hides its card too: its installments are the ledger's rows. Rows hidden from the display only (the ledger still serves them, flagged `hidden`): « Acompte » without object, « Caution restituée » before the caution is received, the installment card when no plan
     exists and none can be created. An installment plan keeps its card for what the ledger does not say: amounts and dates to
     change, transfer label, what remains to plan.
 24. A locked or cancelled fiche folds in the same way; « Modifier » is then absent.
@@ -114,11 +117,14 @@ Rules marked (Qn) carry the decision taken on that question (§9).
 |---|---|---|---|
 | `components/` | `client/src/components/reservation/ExtrasSection.jsx` | T | Taken lines in view, one fold for the rest |
 | `components/` | `client/src/components/reservation/OptionCategorySection.jsx` | T | Unfolded view and creation |
+| `components/` | `client/src/components/FoldToggle.jsx` | C | The button of a fold (« Détail », « Modifier », « Voir les N autres ») |
+| `components/` | `client/src/components/reservation/FactList.jsx` | C | Facts of a card in reading mode |
 | `components/` | `client/src/components/reservation/StaySection.jsx` | T | Reading mode, platform |
 | `components/` | `client/src/components/reservation/GuestsBedsSection.jsx` | T | Reading mode |
 | `components/` | `client/src/components/reservation/FinanceSection.jsx` | T | Folded price block, opens the row asked by the summary |
 | `components/` | `client/src/components/reservation/InstallmentPlanCard.jsx` | T | Rule 23 |
 | `components/` | `client/src/components/LedgerList.jsx` | T | Filled button on `nextDueKey` |
+| `components/` | `client/src/components/fiche/PaymentLedger.jsx` | T | « Encaisser » on the reste of a row paid in part, opened on the summary's request |
 | `components/` | `client/src/components/PricingSummary.jsx` | T | What remains to collect and its button |
 | `components/` | `client/src/components/StickyTotalBar.jsx` | T | The button below `lg` |
 | `components/` | `client/src/components/ExtraSalesPanel.jsx` | T | Folded lines |
@@ -145,7 +151,7 @@ stack, targets are 44 px. Folds follow `DESIGN.md`: they keep the focus, expose 
 ## 7. Test plan
 
 - Server: cheque number (spaces, leading zeros, letters, 21 digits, other method, correction with and without it, migration),
-  `nextDueKey` (acompte, solde, complement not collectible yet, platform payout, all paid, cancelled), rule 23 rows, rule 18 proposal.
+  `nextDueKey` (acompte, solde, complement not collectible yet, platform payout, paid in part, all paid, cancelled), rule 23 rows, rule 18 proposal.
 - Client, one file per subject: options fold (reservation, creation, quote, composed stay, switch on and off, focus, conflict),
   summary button, reading mode opened by a refusal, folded sales and price.
 - Manual: a direct, a platform, an installment, a composed, a locked and a cancelled stay, and a quote, at 390, 900 and 1440 px.

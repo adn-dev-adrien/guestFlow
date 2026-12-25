@@ -911,7 +911,8 @@ function buildLedger({
     if ((x.key === 'deposit' && x.state === 'na') || (x.key === 'cautionReturned' && x.state === 'waiting')) x.hidden = true;
   }
   // Its rule 11 — the first row still to collect, never the caution. An installment is marked from its plan card: its row carries no action.
-  const collectable = (x) => (String(x.key).startsWith('installment-') ? x.state !== 'paid' && Number(x.amount) > 0
+  // A row paid in part is still to collect: its reste (`split.remainders`) carries the button.
+  const collectable = (x) => Boolean(x.split && x.split.remainders.length > 0) || (String(x.key).startsWith('installment-') ? x.state !== 'paid' && Number(x.amount) > 0
     : Boolean(x.action) && x.action.kind === 'mark' && !x.action.disabled && !String(x.key).startsWith('caution'));
   const nextDue = canAct ? rows.find(collectable) : null;
   return {
@@ -985,7 +986,7 @@ function decorateSplitRows(rows, { stay = null, settlements, canAct, stayYear, i
     const f = targetFigures(list, { currentCents: currentCentsOf(first.parts, stay) });
     const dueCents = Math.round(f.shortfallDueCents);
     const views = list.map((s, i) => {
-      // The reste still due has its own block (`split.remainders`), with its « Marquer payé »: not repeated here.
+      // The reste still due has its own block (`split.remainders`), with its « Encaisser »: not repeated here.
       const shortfall = s.shortfallKind === 'waived'
         ? { kind: 'waived', label: `Geste commercial ${formatEuros(s.shortfallCents / 100)}` }
         : null;

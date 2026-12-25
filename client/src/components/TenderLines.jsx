@@ -230,7 +230,7 @@ export default function TenderLines({
               size="small"
               value={line.method}
               disabled={disabled}
-              onChange={(e) => update(index, { method: e.target.value, internal: e.target.value === 'cash' && cashInternal, plannedBankDate: undefined, undatedCheque: undefined, chequeNumber: undefined, hadChequeNumber: undefined })}
+              onChange={(e) => update(index, { method: e.target.value, internal: e.target.value === 'cash' && cashInternal, plannedBankDate: undefined, undatedCheque: undefined, chequeNumber: undefined })}
               slotProps={{ select: { native: true }, htmlInput: { 'aria-label': T.methodAria(index + 1) } }}
             >
               {list.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}

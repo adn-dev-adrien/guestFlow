@@ -964,8 +964,9 @@ shown nowhere. The block also spread over two lines (« Détail (2 nuits) » und
 - The action that records a payment reads **« Encaisser »** on every row (acompte, solde, complement, end of stay, platform payout, and the
   bath ledger's buckets). The caution keeps « Recevoir » / « Restituer ».
 - The payload gains `nextDueKey: string | null`: the first row, in ledger order, whose action is a `mark` and is not `disabled`, or the first
-  unpaid installment of a plan; never the caution. `null` on a quote, a cancelled stay and when nothing is left to collect. The client fills
+  unpaid installment of a plan, or a row paid in part (`split.remainders` not empty); never the caution. `null` on a quote, a cancelled stay and when nothing is left to collect. The client fills
   only that button.
+- The reste of a row paid in part is collected with « Encaisser » too (formerly « Marquer payé »).
 - The acompte row « Sans objet · … » and « Caution restituée · Après réception » carry `hidden: true`: still served, not drawn.
 
 ## 4. Architecture

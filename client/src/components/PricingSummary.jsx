@@ -978,7 +978,7 @@ export default function PricingSummary({
             <>
               <Divider />
               <Box data-testid="summary-due" sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
-                <Typography variant="body2" sx={{ fontWeight: 600, color: ledger.closing.amount == null ? 'success.text' : 'text.primary' }}>{ledger.closing.label}</Typography>
+                <Typography variant="body2" sx={{ fontWeight: 600, color: ledger.closing.tone === 'done' ? 'success.text' : ledger.closing.tone === 'muted' ? 'text.secondary' : 'text.primary' }}>{ledger.closing.label}</Typography>
                 {ledger.closing.amount != null && (
                   <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(ledger.closing.amount)}</Typography>
                 )}

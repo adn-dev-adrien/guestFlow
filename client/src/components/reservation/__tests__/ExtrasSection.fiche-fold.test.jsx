@@ -151,3 +151,14 @@ describe('composed stay', () => {
     expect(within(lodge).getByRole('button', { name: 'Voir l’option' })).toHaveAttribute('aria-expanded', 'false');
   });
 });
+
+test('an insurance still active although its line was removed is never folded', () => {
+  const insurance = { id: 30, title: 'Assurance annulation', price: 0, priceType: 'per_stay', isCancellationInsurance: 1 };
+  const catalogue = { propertyOptions: [MENAGE, insurance], propertyOptionGroups: { ungrouped: [MENAGE, insurance], groups: [] }, setPluginBlock: vi.fn() };
+  const { unmount } = renderExtras({ ...catalogue, pluginBlocks: { neat: { status: 'line_removed_active' } } });
+  expect(screen.getByText('Assurance annulation')).toBeInTheDocument();
+  expect(screen.queryByText('Ménage')).not.toBeInTheDocument();
+  unmount();
+  renderExtras({ ...catalogue, pluginBlocks: { neat: null, meetch: null } });
+  expect(screen.queryByText('Assurance annulation')).not.toBeInTheDocument();
+});

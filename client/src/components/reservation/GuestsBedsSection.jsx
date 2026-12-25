@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Box, Typography, Stack, TextField } from '@mui/material';
 import QuantityField from '../QuantityField';
 import FicheSectionCard from '../fiche/FicheSectionCard';
@@ -69,6 +69,8 @@ export default function GuestsBedsSection() {
     exceedsGuestsCapacity || exceedsBabiesCapacity || typedAlertTitles.length > 0
     || ['adults', 'children', 'teens', 'babies'].some((key) => partyHint(form[key])),
   );
+  // A message that opened the card leaves it open once answered: the fields never fold under the operator's typing.
+  useEffect(() => { if (hasMessage) setOpen(true); }, [hasMessage]);
   const toggle = stored && !isReservationLocked && !formReadOnly && !hasMessage
     ? <FoldToggle expanded={open} onToggle={() => setOpen((v) => !v)}>{open ? 'Replier' : 'Modifier'}</FoldToggle>
     : null;
