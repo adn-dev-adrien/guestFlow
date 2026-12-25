@@ -130,7 +130,11 @@ export default function CartBody({ shop, inPanel = false }) {
     } catch (err) {
       // A network failure, or the first send still being written, keeps the key: the next tap is the same order.
       if (err.code !== 'NETWORK' && err.code !== 'ORDER_IN_PROGRESS') attempt.current = null;
-      if (err.code === 'OUT_OF_STOCK' && err.details && err.details.itemKey) cart.lowerTo(err.details.itemKey, Number(err.details.left) || 0, err.message);
+      if (err.code === 'OUT_OF_STOCK' && err.details && err.details.itemKey) {
+        cart.lowerTo(err.details.itemKey, Number(err.details.left) || 0, err.message);
+        // Nothing left: the quote is asked again so the line reads gone (named, to remove) and the button closes.
+        if (!Number(err.details.left)) cart.refreshQuote();
+      }
       if (err.code === 'DELIVERY_TIME_UNAVAILABLE') cart.refreshDelivery();
       if (err.code === 'TERMS_OUTDATED') cart.refreshQuote();
       setError(err);
@@ -175,7 +179,7 @@ export default function CartBody({ shop, inPanel = false }) {
               <div className="ct">
                 <b>{title}</b>
                 {gone ? <span>{q.unavailableReason}</span> : null}
-                {!gone && q && line.kind === 'resource' && q.sessions ? q.sessions.filter((s) => !s.unavailable).map((s) => <span key={`${s.date}${s.start}`}>{s.label}{(s.equipment || equipmentOf(line, s)) > 0 ? ` · ${(meta.item && meta.item.equipment && meta.item.equipment.label) || ''} ${s.equipment || equipmentOf(line, s)}`.replace('·  ', '· ') : ''}</span>) : null}
+                {!gone && q && line.kind === 'resource' && q.sessions ? q.sessions.filter((s) => !s.unavailable).map((s) => <span key={`${s.date}${s.start}`}>{s.label}{(s.equipment || equipmentOf(line, s)) > 0 ? ` · ${s.equipmentLabel || ''} ${s.equipment || equipmentOf(line, s)}`.replace('·  ', '· ') : ''}</span>) : null}
                 {!gone && q && line.kind === 'breakfast' ? <span>{q.label}</span> : null}
                 {!gone ? <span className="fig" style={{ fontSize: 13 }}>{q ? q.totalLabel : '…'}</span> : null}
                 {!gone && q && q.sessions ? q.sessions.filter((s) => s.unavailable).map((s) => (

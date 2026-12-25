@@ -26,11 +26,35 @@ function dayParts(label) {
   return [weekday, number];
 }
 
+/**
+ * « Offert » only on the hours the stay still has: `includedMinutes` is what `slots.included` leaves (`total - placed`, server). The picked slots use it from the earliest on; a slot
+ * beyond it reads `fullPriceLabel` (what it costs once the included hours are gone). Without the state, the server's `priceLabel` stands.
+ */
+function priceReader(days, selected, includedMinutes) {
+  if (includedMinutes === null) return (slot) => slot.priceLabel;
+  const length = (slot) => toMinutes(slot.end) - toMinutes(slot.start);
+  const picked = days.flatMap((d) => d.slots.map((slot) => ({ slot, date: d.date })))
+    .filter(({ slot, date }) => selected.has(slotKey(date, slot)))
+    .sort((a, b) => `${a.date}${a.slot.start}`.localeCompare(`${b.date}${b.slot.start}`));
+  const covered = new Set();
+  let used = 0;
+  picked.forEach(({ slot, date }) => {
+    if (used + length(slot) <= includedMinutes) covered.add(slotKey(date, slot));
+    used += length(slot);
+  });
+  return (slot, key) => {
+    if (!slot.fullPriceLabel) return slot.priceLabel;
+    const free = selected.has(key) ? covered.has(key) : includedMinutes - used >= length(slot);
+    return free ? slot.priceLabel : slot.fullPriceLabel;
+  };
+}
+
 export default function SlotGrid({
-  days, day, onDay, selected, onToggle, refusedKey = null, onOwn = null,
+  days, day, onDay, selected, onToggle, refusedKey = null, onOwn = null, includedMinutes = null,
 }) {
   const t = useT();
   const lang = useLang();
+  const priceOf = priceReader(days, selected, includedMinutes);
   const current = days.find((d) => d.date === day) || days.find((d) => d.available) || days[0];
   return (
     <>
@@ -67,7 +91,7 @@ export default function SlotGrid({
             return (
               <button key={key} type="button" className={`slot ${slot.state}${refusedKey === key ? ' refused' : ''}`} aria-pressed={selected.has(key)} onClick={() => onToggle(slot, current.date)}>
                 <b>{clockLabel(slot.start, lang)} – {clockLabel(slot.end, lang)}</b>
-                <span>{slot.priceLabel}</span>
+                <span>{priceOf(slot, key, current.date)}</span>
               </button>
             );
           })}

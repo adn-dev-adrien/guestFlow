@@ -547,6 +547,7 @@ summary::-webkit-details-marker{display:none}
 .seg-help{margin-top:6px}
 .day.has{position:relative}
 .day.has::after{content:"";position:absolute;left:50%;bottom:6px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--ocre)}
+.day.has:has(.bk)::after{left:auto;right:6px;top:6px;bottom:auto;margin:0}
 .slot.refused{animation:refuse .34s ease-in-out 2;border-color:var(--bad)}
 @keyframes refuse{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .bathplan .counter{display:flex;justify-content:space-between;align-items:baseline;font-size:14px}
@@ -558,7 +559,7 @@ summary::-webkit-details-marker{display:none}
 .bathplan .quote{display:grid;gap:2px;font-size:14px;font-variant-numeric:tabular-nums}
 .bathplan .quote>div{display:flex;justify-content:space-between;gap:12px;padding:4px 0}
 .bathplan .quote .tot{border-top:1px solid var(--line);margin-top:4px;padding-top:9px;font-weight:700;font-size:15px}
-.bathplan .pad{padding-bottom:190px}
+.bathplan .pad,.slotpicker .pad{padding-bottom:190px}
 .app.wide .bathplan .slots{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (prefers-reduced-motion:reduce){
   .app *,.app *::before,.app *::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}
@@ -573,6 +574,7 @@ summary::-webkit-details-marker{display:none}
 .ocard header{align-items:flex-start}
 .ocard header b{white-space:nowrap}
 .cline>.ct{display:grid;gap:1px;min-width:0}
+.equipment-counts .cline{grid-template-columns:minmax(0,1fr) auto}
 .timeline .tl{justify-items:stretch;text-align:left}
 .ocard .timeline .tl{display:grid}
 /* « Domotique » (specs/guest-app/guest-app-home-automation.md §6) — ported from guest-app-home-automation-maquette.html. */
