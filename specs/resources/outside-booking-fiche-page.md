@@ -140,14 +140,17 @@ like a stay's SAS: the same icon on the planning card, the same day lock for rec
     card radius 14). They come from the shared components, not from page-level `sx`.
 24. **Séance strip.** The « Séance » card carries the reservation fiche's tile strip (`MiniPlanningStrip`, shared):
     the day's half-hours as tiles from the resource's opening to its closing, ‹ › and « Recentrer », the booked ones
-    hatched and refused, the session's tiles filled whole (a tile is a half-hour: 17:00–18:00 fills
-    17h00 and 17h30), its start and end tiles marked by a thick border; « Heure de début puis heure de fin à cliquer. » The slots, their state and the refusals come
+    hatched and refused, the session's tiles filled whole, its end hour included (17:00–18:00 fills
+    17h00, 17h30 and 18h00 — 2026-12-25), its start and end tiles marked by a thick border; « Heure de début puis heure de fin à cliquer. » The slots, their state and the refusals come
     from the server (`occupied-slots`, preview).
     **Turnover (2026-12-23).** A tile refused only because of another booking's turnover — the reset after it, or
     the reset a session ending there would need before it — is drawn « remise en état » (error soft, dashed error
     border, the Resource planning page's sign) and refused, its tooltip and accessible suffix « remise en état »; the
     booked hours themselves stay hatched « déjà réservé ». The edited session's own turnover (the resource's
-    `turnoverMinutes` after its end) is drawn the same way and stays clickable (to lengthen the session). A legend
+    `turnoverMinutes` after its end) is drawn the same way, from the tile after the end hour (a session ending at 18:00
+    with a reset of up to 30 min marks 18h30), and stays clickable (to lengthen the session). The end is picked on its own
+    hour (17h00 then 18h00 = 17:00–18:00); the closing hour has a tile, clickable as an end only; while the end is picked, a
+    turnover tile the session may end on is clickable (2026-12-25). A legend
     under the strip names « Séance », « Déjà réservé » and « Remise en état » (the last only when a turnover tile
     shows). Display only: what is free or refused is unchanged. Mock-up: `docs/specs/2026-12-23-session-strip-turnover.html`.
 25. **Participants.** The card is « Participants » (not « Voyageurs »), with the capacity beside its title as the

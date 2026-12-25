@@ -1,0 +1,2 @@
+- Fiche d’une séance : l’heure de fin est en vert, la remise en état commence à la demi-heure suivante ; l’heure de fin se clique directement.
+- Notification d’une séance réglée avec un bon : « Réservation via bon cadeau ».

@@ -121,7 +121,7 @@ test('rule 2 — a new session is created on /passages/nouveau, then the fiche r
   renderFiche(OutsideBookingPage, url('/passages/nouveau?resource=3&date=2099-03-04&time=18:00').replace('?from', '&from'));
   await screen.findByText('Nouvelle séance', {}, { timeout: 5000 });
   fireEvent.click(screen.getAllByRole('button', { name: '18h 00' })[0]);
-  fireEvent.click(screen.getAllByRole('button', { name: '18h 30' })[0]);
+  fireEvent.click(screen.getAllByRole('button', { name: '19h 00' })[0]);
   fireEvent.click(screen.getByRole('button', { name: 'Nouveau client' }));
   fireEvent.change(await screen.findByLabelText(/^Nom/), { target: { value: 'Test' } });
   fireEvent.change(screen.getByLabelText(/^Prénom/), { target: { value: 'Visiteur' } });

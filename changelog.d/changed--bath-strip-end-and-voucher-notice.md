@@ -1,0 +1,1 @@
+- **Session fiche strip and voucher notice** (specs `outside-booking-fiche-page.md` rule 24, `site-outside-resource-booking.md` rule 23): the end hour is part of the session's tiles and is picked on its own tile, the reset shows from the next one, the closing hour has a tile; a session paid with a gift voucher is announced « Réservation via bon cadeau · <resource> ».

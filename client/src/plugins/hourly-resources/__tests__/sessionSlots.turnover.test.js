@@ -24,12 +24,35 @@ describe('sessionTiles', () => {
 
   it('draws the session, its own reset (clickable), the other booking and its reset (refused)', () => {
     expect(at('17:00')).toMatchObject({ inRange: true, isStart: true, turnover: false });
-    expect(at('17:30')).toMatchObject({ inRange: true, isEnd: true });
-    expect(at('18:00')).toMatchObject({ turnover: true, turnoverRefused: false, turnoverLabel: 'remise en état de la séance' });
+    expect(at('17:30')).toMatchObject({ inRange: true, isEnd: false });
+    expect(at('18:00')).toMatchObject({ inRange: true, isEnd: true, turnover: false });
     expect(at('18:30')).toMatchObject({ turnover: true, turnoverRefused: true, turnoverLabel: 'remise en état' });
     expect(at('19:00')).toMatchObject({ busy: true, turnover: false });
     expect(at('20:00')).toMatchObject({ turnover: true, turnoverRefused: true });
     expect(at('20:30')).toMatchObject({ busy: false, turnover: false });
+  });
+
+  it('the end hour is in the session and the next tile is its reset, whether it lasts 15 or 30 minutes', () => {
+    for (const turnoverMinutes of [15, 30]) {
+      const day = sessionTiles({
+        tiles: dayTiles('17:00', '22:00'), startTime: '17:00', endTime: '18:00', occupiedSlots: [], turnoverMinutes, closeTime: '22:00',
+      });
+      expect(day.filter((t) => t.inRange).map((t) => t.key)).toEqual(['17:00', '17:30', '18:00']);
+      expect(day.filter((t) => t.turnover).map((t) => [t.key, t.turnoverRefused])).toEqual([['18:30', false]]);
+    }
+  });
+
+  it('while the end is picked, a tile the session can end on is clickable; the closing hour is only ever an end', () => {
+    const day = (pickingEnd) => sessionTiles({
+      tiles: dayTiles('17:00', '22:00'), startTime: '17:00', endTime: '17:30', occupiedSlots: [{ startTime: '19:00', endTime: '20:00', turnover: 30 }], turnoverMinutes: 30, closeTime: '22:00', pickingEnd,
+    }).find((t) => t.key === '18:30');
+    expect(day(false).turnoverRefused).toBe(true);
+    expect(day(true).turnoverRefused).toBe(false);
+    const closing = (pickingEnd) => sessionTiles({
+      tiles: dayTiles('17:00', '22:00'), startTime: '21:00', endTime: '21:30', occupiedSlots: [], turnoverMinutes: 30, closeTime: '22:00', pickingEnd,
+    }).at(-1);
+    expect(closing(false)).toMatchObject({ key: '22:00', disabled: true });
+    expect(closing(true)).toMatchObject({ key: '22:00', disabled: false });
   });
 
   it('no own reset without an end or with a zero turnover', () => {
