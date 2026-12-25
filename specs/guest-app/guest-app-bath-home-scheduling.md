@@ -167,8 +167,8 @@ exact amount due (evening supplement, extra hours), computed by the server.
     off-screen on a phone), and the contacts stay closed. A fresh `/me` (the session ended, the card changed) drops the sentence. A movable session, or a check the app cannot read (offline),
     opens the contacts as before: the server refuses a move whatever the app did. Tests: `guest-bath-move-check.unit.test.js` (5), `HomePage.change-session-lock.test.jsx` (5).
 24. **One state of what the stay includes of a bath** _(2026-12-25, loop December 3, guest-shop-9; reads rules 1, 4-5, 17)_. The server states it once as `{ total, placed }` in hours — the hours
-    the stay's lines hold plus the offered minutes no line carries yet, and how many of them sessions use — and the home's card (`included`), the shop's tile (`includedHours`) and the picker
-    (`included`) all read it: `total - placed` is what is left to place. An hour the stay holds and has not placed is never also told « offerte — déjà utilisée »: the tile and the picker say
+    the stay's lines hold plus the offered minutes no line carries yet, and how many of them sessions use — and the home's card (`included`, served for the card's own wording, not read by the client yet), the shop's tile (its label is derived from it on the server) and the picker
+    (`included`, the one the client reads) all come from it: `total - placed` is what is left to place. An hour the stay holds and has not placed is never also told « offerte — déjà utilisée »: the tile and the picker say
     it is included and to schedule, the used-up wording appears only when nothing is left. Each slot carries `fullPriceLabel` (what it costs once the included hours are gone) where it differs from
     `priceLabel`, and the picker (`SlotGrid`, `includedMinutes`) tags « Offert » only on the first `total - placed` hours among the slots picked, the earliest first, the others at their price.
     Tests: `guest-shop-included-state.unit.test.js` (3), `SlotGrid.included-hours.test.jsx` (4).

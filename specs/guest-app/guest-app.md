@@ -1228,7 +1228,7 @@ arrival.** Everything below is judged by the server; the apps render what it off
     bath linen (a per-person article), the shop's `count` is read from what the stay's own lines of the article already serve: the ceiling `max(1, party, lodging capacity)` less
     the persons they serve (`cardPersons`, else the party). `count.default` is the party capped to what is left, `count.max` and the item's `maxQuantity` are what is left; at 0 the
     item is unavailable with « Déjà prévu pour tout le monde » (« Already covered for everyone »), and an order or a quote of it answers the same unavailable line. The server
-    ceiling of rule 55 is unchanged. Test: `guest-shop-count-left.unit.test.js` (2).
+    ceiling of rule 55 is unchanged. The check-in step's amend adds back the persons of the order's own line of the article to what is left (its line is already counted as served), so an order that fills the ceiling stays editable. Tests: `guest-shop-count-left.unit.test.js` (2), `guest-shop-count-left-sas.unit.test.js` (1).
 131. **The guest reads the article titles in their language everywhere** _(2026-12-25, loop December 3, guest-shop-5; reads rule 61)_. An order's lines (list, detail, confirmation,
     « Mon bain » orders), its promises (« Bain nordique — … il sera chaud »), the paid card orders and the sales of « Ma note » read each article's title through the shop's
     translation lookup (`translator(lang)`, the article id being on the line / its key); the stored French title stays the team's (the order's snapshot, the planning, the staff push).

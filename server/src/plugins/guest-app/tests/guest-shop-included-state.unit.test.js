@@ -36,7 +36,7 @@ function withBath(name, fn) {
   });
 }
 
-const stateOf = ({ shop, slots, card }) => [shop.includedHours, slots.included, card.included];
+const stateOf = ({ shop, slots, card }) => [slots.included, card.included];
 
 withBath('an offered hour nobody placed: 1 hour included, none placed, told once as offered', async (read) => {
   stateOf(read).forEach((state) => assert.deepEqual(state, { total: 1, placed: 0 }));
@@ -56,7 +56,7 @@ test('a held hour not placed is « à programmer » on the tile and the picker, 
     const shop = (await ctx.call('GET', '/public/v1/guest/shop')).body.data.categories.flatMap((c) => c.items).find((i) => i.id === BATH);
     const slots = (await ctx.call('GET', `/public/v1/guest/shop/resources/${BATH}/slots`)).body.data;
     const card = (await ctx.call('GET', '/public/v1/guest/me')).body.data.bath[0];
-    [shop.includedHours, slots.included, card.included].forEach((state) => assert.deepEqual(state, { total: 1, placed: 0 }));
+    [slots.included, card.included].forEach((state) => assert.deepEqual(state, { total: 1, placed: 0 }));
     assert.doesNotMatch(shop.freeLeftLabel || '', /utilisée/);
     assert.match(shop.freeLeftLabel, /à programmer/);
     assert.equal(slots.freeLabel, undefined, 'the used-up wording is not said beside « à programmer »');

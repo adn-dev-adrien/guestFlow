@@ -293,7 +293,7 @@ function buildShopController({
       maxQuantity: quantityBoundOf(sold, context.stay),
       ...(countOf(kind, row, context.stay, sold.personsLeft ?? null) ? { count: countOf(kind, row, context.stay, sold.personsLeft ?? null) } : {}),
       needsStaff: kind !== 'resource' && Number(item.needsStaff) === 1,
-      ...(sold.hourly ? { scheduling: 'hourly', includedHours, ...equipmentFieldOf(row, lang, context.stay, context.options) } : {}),
+      ...(sold.hourly ? { scheduling: 'hourly', ...equipmentFieldOf(row, lang, context.stay, context.options) } : {}),
       ...(unavailable ? { unavailableReason: unavailable } : {}),
       ...(stockView ? { stock: stockView } : {}),
       ...(kind === BREAKFAST ? breakfastFields(sold, context) : {}),
