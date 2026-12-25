@@ -1,0 +1,2 @@
+- Le formulaire de séjour envoie le jeton de la demande en cours avec le calcul de prix, pour garder un code promo à usage limité.
+- La relance d’une commande de séance lit sa référence dans l’adresse seule, jamais dans le corps de la requête.

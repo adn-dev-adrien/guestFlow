@@ -1,0 +1,1 @@
+- Le bandeau de la fiche propose « Voir sur Booking », vers la réservation dans l’extranet.

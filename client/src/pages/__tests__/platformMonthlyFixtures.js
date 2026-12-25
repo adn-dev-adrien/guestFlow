@@ -66,7 +66,7 @@ export const PAYLOAD = {
       total: total(5, 500, null),
     },
     {
-      month: '2026-12', label: 'Décembre 2026', short: 'déc.', previousLabel: 'décembre 2025', comparable: true, over: false, // date-literal-ok: a fixture payload
+      month: '2026-12', label: 'Décembre 2026', short: 'déc.', previousLabel: 'décembre 2025', comparable: true, over: false, current: true, // date-literal-ok: a fixture payload
       cells: {
         direct: cell(2, 200, 100, 100, before(1, 100, 100, 100), 0, { change: false }),
         'platform:airbnb': cell(0, 0, 0, 0, before(0, 0, null, null), 0, { change: false }),

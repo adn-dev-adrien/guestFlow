@@ -1417,7 +1417,9 @@
       }
       summary.innerHTML = '';
       summary.appendChild(GF.el('div', { class: 'gf-loading' }, GF.t('loading')));
-      var asked = Object.assign({}, stay, voucherPrepaid() ? { prepaid: voucherPrepaid() } : {}, promo.code() ? { promoCode: promo.code() } : {});
+      var asked = Object.assign({}, stay, voucherPrepaid() ? { prepaid: voucherPrepaid() } : {}, promo.code() ? { promoCode: promo.code() } : {},
+        // The token of the quote this drawer created: its holder keeps a code at its cap (promo-codes rule 9).
+        pendingRequest && pendingRequest.token ? { publicToken: pendingRequest.token } : {});
       GF.api('POST', '/quote', asked).then(function (res) {
         if (seq !== quoteSeq) return;
         var datesKey = stay.startDate + '|' + stay.endDate;

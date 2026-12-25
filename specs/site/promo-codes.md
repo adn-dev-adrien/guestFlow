@@ -152,6 +152,8 @@ to pay less. Adding a property, a resource or, later, a new thing sold on the si
     A future seller (another activity, a shop) declares one `promoTarget` and calls the core module: no change to the
     promo plugin.
 
+20. **A buyer's own use is not counted against them (2026-12-25, loop dec3).** `judge` and `hold` accept `ref`; `evaluate` leaves the live use of that `ref` out of the count, so the holder of a code's last use keeps it. The website request judges with `lodging:<id>` when the open quote of the same address and stay answers to the `publicToken` the request carries, and `/quote` does the same when its body carries the token of the open quote of this same stay (same property and dates, not converted, nothing paid; the drawer keeps sending its pending token, which spares nothing once the stay changes); anyone without the token is judged as a newcomer and still refused. Voucher and session orders create a new order on each submit and do not pass a `ref`.
+
 **Edge cases:**
 - Code typed in lower case with spaces → accepted (normalised).
 - Window ends between the quote and the request → the request is refused on the code only (rule 7), price shown again without it.

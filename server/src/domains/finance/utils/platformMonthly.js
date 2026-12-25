@@ -285,6 +285,7 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
       previousLabel: previousMonths[i].label,
       comparable: isComparable,
       over: yoy.isMonthOver(m.month, today),
+      current: m.month === String(today).slice(0, 7),
       cells,
       total: {
         ...present(total),

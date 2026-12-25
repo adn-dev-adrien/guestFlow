@@ -114,6 +114,9 @@ plugin inactive or removed), `/a/<code>` answers « Ce code n'est pas reconnu. �
 
     > **Sans test** — an absence: no sending path is added, which the diff shows and no test can name.
 
+12. **No block element inside a status card's value (2026-12-25, loop dec3).** The pasted text and its lines are `span`s displayed as blocks: the card wraps a value in a paragraph and React logs `<div> cannot be a descendant of <p>` otherwise.
+    Test: `client/src/plugins/airbnb-intake/__tests__/ScheduledMessagesSection.nesting.test.jsx`.
+
 **Edge cases:**
 - A property with two Airbnb listings → one set of cards; Airbnb's « Sélection d'annonces » takes both.
 - A property not enabled in the guest app → `hasStayApp` false: the confirmation/J-7/J-2 texts have no link, the card says so.

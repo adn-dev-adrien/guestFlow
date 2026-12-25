@@ -199,7 +199,7 @@ async function quote(req, res) {
   // the stay stays priced without it and the refusal travels in `promoRefusal`, for the field to say.
   const promoInput = { ...v.value, ...(insurancePrice !== null ? { cancellationInsurancePriceOverride: insurancePrice } : {}) };
   const judgedPromo = publicPromo.judge({
-    code: publicPromo.read(req.body), engineInput: promoInput, buildEngineQuote, visitor: req.visitor, lang,
+    code: publicPromo.read(req.body), engineInput: promoInput, buildEngineQuote, visitor: req.visitor, lang, ref: publicPromo.ownRefOf(db, req.body.publicToken, v.value),
   });
   if (judgedPromo.stayDiscount) {
     const discounted = buildEngineQuote({ ...promoInput, stayDiscount: judgedPromo.stayDiscount });
