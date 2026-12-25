@@ -34,8 +34,8 @@ test('rule 3 — a withheld amount typed wins for the amount, the estimate stays
   assert.equal(s.touristTaxPlatformEstimate, 4.8);
 });
 
-test('rule 3 — no sold party kept: the tax less the added guests, as before', () => {
-  const s = stored(stay({ sql: 'touristTaxTotal = ?, touristTaxSoldParty = NULL, touristTaxAddedGuestsAmount = ?', args: [7.2, 2.4] }));
-  assert.equal(s.touristTaxPlatformAmount, 4.8);
-  assert.equal(s.touristTaxPlatformEstimate, 4.8);
+test('rule 3 — a remitting platform keeps a tax of 0 and no sold party: the engine\'s reading, as the report', () => {
+  const s = stored(stay({ sql: 'touristTaxTotal = 0, touristTaxSoldParty = NULL', args: [] }));
+  assert.ok(s.touristTaxPlatformEstimate > 0);
+  assert.equal(s.touristTaxPlatformAmount, s.touristTaxPlatformEstimate);
 });

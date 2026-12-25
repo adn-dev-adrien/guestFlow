@@ -36,3 +36,10 @@ test('rule 5 — parts that carry no price keep the tax-share split', () => {
   const rows = splitRows(row, PARTS.map(({ price, ...part }) => part));
   assert.equal(rows[0].stayAmount, Math.round(97552 * (12 / 30.48)) / 100);
 });
+
+test('rule 11 — a blocked logement: its price weighs in the split and its part stays out of the rows', () => {
+  const stayPrice = 1293.08; // the three occupied parts + the blocked Annexe at 220
+  const rows = splitRows({ ...row, stayAmount: 1175.53, accommodationAmount: 1175.53 }, PARTS.map((p) => ({ ...p, stayPrice })));
+  assert.deepEqual(rows.map((r) => r.stayAmount), [580, 268.26, 127.27]);
+  assert.deepEqual(rows.map((r) => r.accommodationAmount), [580, 268.26, 127.27]);
+});

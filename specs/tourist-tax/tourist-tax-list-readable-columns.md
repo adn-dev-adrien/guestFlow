@@ -71,7 +71,7 @@ accommodation cost and the tax it owes — with every column header standing on 
    mention leaves the line. Singular for one. Touch targets unchanged (≥ 44 px), no sideways scroll.
 10. **Rule 62 is narrowed**: the « nuitée » hint stays on the card tile and the banner pill only.
 11. **A composed stay splits its accommodation on each logement's own price** _(2026-12-25, tourist-tax-2)_. « Hébergement HT » and « Base taxée HT » of each logement row are the stay's amount spread on the
-    parts' own accommodation prices (`touristTaxSplit` rows carry `price`; Σ rows = the stay's amount to the cent, the remainder on the last row); the tax and its refunds keep the tax-share
+    parts' own accommodation prices (`touristTaxSplit` rows carry `price` and `stayPrice`, the prices of ALL the stay's logements: each occupied row takes `amount × price ÷ stayPrice`, rounded to the cent. A logement blocked on the stay keeps its own part out of the rows, so Σ rows = the stay's amount less the blocked logement's part, never pushed onto an occupied row); the tax and its refunds keep the tax-share
     split. A part with no price falls back to the tax share. Test: `tourist-tax-composed-split-amounts.unit.test.js`.
 12. **The logement card counts « n séjour(s) »** _(2026-12-25, tourist-tax-7)_ — not « à déclarer »: the line under the amount (« reste … à déclarer » / « ✓ tout est déclaré ») says what remains.
 

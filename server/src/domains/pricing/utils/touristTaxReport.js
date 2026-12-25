@@ -118,8 +118,8 @@ function platformStayRow(row) {
  * property: its people, its share of the stay's amount (in whole cents, the rounding remainder on the last row, so Σ rows === the stay's
  * amount) and its own « Déclaré ». `scaled` names the money fields spread over the rows.
  */
-function scaleToShares(totalCents, parts, weightOf = (p) => p.share) {
-  const weight = (p) => Math.max(0, Number(weightOf(p)) || 0);
+function scaleToShares(totalCents, parts) {
+  const weight = (p) => Math.max(0, Number(p.share) || 0);
   const sum = parts.reduce((t, p) => t + weight(p), 0);
   let given = 0;
   return parts.map((p, i) => {
@@ -187,10 +187,21 @@ function splitComplementRow(part, stay, { nightsCount, declarable, reservationNa
 function splitRows(row, parts, { platform = false } = {}) {
   const amounts = scaleToShares(cents(row.taxAmount), parts);
   const refunds = scaleToShares(cents(row.refundedTaxAmount), parts);
-  // The two accommodation amounts follow each logement's own price, never its tax share (tourist-tax-list-readable-columns rule 5); a part with no price keeps the tax share.
-  const byPrice = parts.some((p) => Number(p.price) > 0) ? (p) => p.price : undefined;
-  const accommodation = row.accommodationAmount == null ? parts.map(() => null) : scaleToShares(cents(row.accommodationAmount), parts, byPrice);
-  const stayShares = row.stayAmount == null ? parts.map(() => null) : scaleToShares(cents(row.stayAmount), parts, byPrice);
+  // The two accommodation amounts follow each logement's own price over the price of ALL the stay's logements, a blocked one included: its part stays out of the rows (tourist-tax-list-readable-columns rule 11).
+  // A part with no price keeps the tax share.
+  const priced = parts.every((p) => Number(p.price) > 0);
+  const partsPrice = parts.reduce((t, p) => t + Number(p.price || 0), 0);
+  const stayPrice = Number(parts[0] && parts[0].stayPrice) || partsPrice;
+  const spread = (amount) => {
+    if (amount == null) return parts.map(() => null);
+    if (!priced) return scaleToShares(cents(amount), parts);
+    const own = parts.map((p) => Math.round(cents(amount) * Number(p.price) / stayPrice));
+    // No blocked logement: the rounding remainder lands on the last row, so Σ rows === the stay's amount.
+    if (stayPrice <= partsPrice) own[own.length - 1] = cents(amount) - own.slice(0, -1).reduce((t, c) => t + c, 0);
+    return own;
+  };
+  const accommodation = spread(row.accommodationAmount);
+  const stayShares = spread(row.stayAmount);
   return parts.map((part, i) => {
     // Rule 19bis — a ticked part whose share moved since keeps what it declared: its figures, never the new ones.
     const keptFigures = !platform && part.declaredAt && part.declared && cents(part.share) !== Number(part.declared.shareCents) ? part.declared : null;
