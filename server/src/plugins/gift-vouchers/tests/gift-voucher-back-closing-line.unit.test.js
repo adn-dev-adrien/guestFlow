@@ -43,7 +43,7 @@ test('the website\'s card back carries the setting: design texts, a stay campaig
   const build = (closing) => createCardBack({
     company, linkBase: () => 'bon-cadeau', baseContents: () => ({ ok: false }), closingLine: () => closing,
   });
-  const voucher = { contents: JSON.stringify({ kind: 'lodging', title: 'Séjour' }), expiresOn: '2027-12-01', code: 'ABCDEFGHJKLM3NPC' };
+const voucher = { contents: JSON.stringify({ kind: 'lodging', title: 'Séjour' }), expiresOn: '2027-12-01', code: 'ABCDEFGHJKLM3NPC' }; // date-literal-ok: a fixed day, compared with nothing
   for (const [closing, expected] of [['', NEUTRAL], [SOLIO, SOLIO]]) {
     const back = build(closing);
     assert.equal((await back.offer()).design.texts.steps[2], expected);
@@ -61,7 +61,8 @@ test('the PDF back prints the company\'s closing sentence, the neutral one witho
     try {
       await pdf.renderVoucherPdf({
         voucher: {
-          number: 'BC-1', code: 'ABCDEFGHJKLM3NPC', contents: JSON.stringify({ kind: 'lodging', title: 'Séjour' }), expiresOn: '2027-12-01', senderName: '', recipientName: '', message: '',
+          number: 'BC-1', code: 'ABCDEFGHJKLM3NPC',
+          contents: JSON.stringify({ kind: 'lodging', title: 'Séjour' }), expiresOn: '2027-12-01', senderName: '', recipientName: '', message: '', // date-literal-ok: a fixed day, compared with nothing
         },
         front: null,
         company: { name: 'Riverside', town: 'Hutly', website: 'https://riverside.example', logo: null, closingLine },

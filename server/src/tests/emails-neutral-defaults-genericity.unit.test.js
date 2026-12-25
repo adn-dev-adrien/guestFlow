@@ -43,7 +43,7 @@ test('the shipped link template only uses names its section offers', () => {
 const speaking = { id: 1, name: 'Sauna', equipmentArticleRef: null, emailBookedText: 'Chauffé {{slots}}, il ne vous restera qu\'à vous détendre.', emailBookedTextEn: '' };
 const confirmation = (stableKey, resource, name, lang = 'fr') => {
   const built = sessionMailFacts({
-    lang, names: { optionTitle: (id, french) => french }, resource, resourceName: name, people: 2, date: '2026-12-12', start: '18:00', end: '20:00', firstName: 'Camille',
+    lang, names: { optionTitle: (id, french) => french }, resource, resourceName: name, people: 2, date: '2026-12-12', start: '18:00', end: '20:00', firstName: 'Camille', // date-literal-ok: a fixed day, compared with nothing
   });
   return renderLikeCore({ stableKey, lang, vars: built.vars, flags: built.flags }).text;
 };
@@ -79,7 +79,7 @@ test('production keeps its mails word for word: a database that already holds cu
   assert.equal(again.insertedKeys.length, 0);
   assert.deepEqual(db.prepare('SELECT stableKey, subject, body, subjectEn, bodyEn FROM email_templates ORDER BY stableKey').all(), before);
   const stored = db.prepare("SELECT * FROM email_templates WHERE stableKey = 'session_booking_confirmation'").get();
-  const built = sessionMailFacts({ lang: 'fr', resource: null, resourceName: 'Bain nordique', people: 2, date: '2026-12-12', start: '18:00', end: '20:00' });
+  const built = sessionMailFacts({ lang: 'fr', resource: null, resourceName: 'Bain nordique', people: 2, date: '2026-12-12', start: '18:00', end: '20:00' }); // date-literal-ok: a fixed day, compared with nothing
   const text = renderLikeCore({ stableKey: stored.stableKey, lang: 'fr', vars: built.vars, flags: built.flags }, { template: stored }).text;
   assert.match(text, /Votre bain nordique est réservé : il ne vous restera qu'à vous glisser dans l'eau chaude\. Dans votre sac : un maillot de bain\./, 'a stored template still renders exactly as written');
 });

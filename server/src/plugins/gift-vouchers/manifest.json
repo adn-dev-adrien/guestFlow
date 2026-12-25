@@ -68,7 +68,7 @@
     "1.21.2": [
       "« Renvoyer » la confirmation d’une séance par bon dit les heures et le groupe actuels de la réservation, au même événement d’agenda.",
       "Un bon expiré qui n’a jamais servi dit « expiré » (et non « déjà servi ») sous « Annuler le bon ».",
-      "Le téléphone de l’entreprise s’écrit au dos des cartes, dans le PDF et sur le site.",
+      "Le téléphone de l’entreprise s’écrit « 06 15 73 93 37 » au dos des cartes, dans le PDF et sur le site.",
       "Demande le SDK 2.63.0 de GuestFlow."
     ],
     "1.21.1": [
