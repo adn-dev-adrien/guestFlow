@@ -74,6 +74,7 @@ A bath outside a stay works like a stay: an arrival and a departure.
     fiche (`/passages/:id`); reception → the bath's arrival SAS (arrival tile) or departure SAS (departure
     tile), with the SAS locks of the Planning card (`arrivalSasLock`, `departureSasLock`). A stay session
     tile opens the stay like the stay's tiles (admin → fiche, reception → nothing, as on the Planning).
+    _(2026-12-25)_ A booking paid with a gift voucher carries the Planning card's « Bon cadeau » badge, for both roles.
 11. **Tiles on every width** (Q4). The day tables go away: a mixed list cannot share columns. From `md` the
     tile is one wide row (identity · details · payments · ticks in columns); below, the client and the ticks share the first line and the rest stacks under them.
 12. **Empty day.** No event → one folded line « Événements à venir · Aucun événement aujourd'hui »

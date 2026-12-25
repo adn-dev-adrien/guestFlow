@@ -39,13 +39,15 @@ function bookedNotice({
   resourceName, date, start, end, customer = {}, people = null, tenders = [], bookingId,
 }) {
   const settlement = settlementOf(tenders);
+  const prepaid = tenders.find((t) => t.method === 'prepaid' && t.label);
+  const event = prepaid ? `Réservation via ${prepaid.label.toLowerCase()}` : 'Séance réservée en ligne';
   const party = people ? `${people} pers.` : '';
   return {
     channel: CHANNEL,
-    title: `Séance réservée en ligne · ${resourceName}`,
+    title: `${event} · ${resourceName}`,
     body: [slotOf(date, start, end), [shortName(customer.name), party].filter(Boolean).join(', '), settlement].filter(Boolean).join(' · '),
     url: `/passages/${Number(bookingId)}`,
-    subject: `Séance réservée en ligne : ${resourceName}, ${dayOf(date)}`,
+    subject: `${event} : ${resourceName}, ${dayOf(date)}`,
     lines: [
       resourceName,
       slotOf(date, start, end),

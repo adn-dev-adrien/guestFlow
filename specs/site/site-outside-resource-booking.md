@@ -148,7 +148,7 @@ online in full or with a gift voucher code — with the operator told, by push a
     activity name:
     - voucher: « Bon cadeau vendu · 70 € » / « <campaign title>, offert par <sender> à <recipient>. N° <number>, valable jusqu'au
       <date>. »
-    - session: « Séance réservée en ligne · <resource name> » / « <day> · <start> – <end> · <first name> <initial>., <n> pers. ·
+    - session: « Séance réservée en ligne · <resource name> », or « Réservation via bon cadeau · <resource name> » once a voucher pays all or part of it (2026-12-25) / « <day> · <start> – <end> · <first name> <initial>., <n> pers. ·
       <settlement> » where settlement is « 90 € payés », « bon n° 0042 » or « bon n° 0042 + 40 € payés ».
     - The push opens the outside-booking fiche (`/passages/<booking id>`) or the voucher (`/bons-cadeaux?bon=<voucher id>`); the e-mail
       carries the same link built on `publicUrl`.

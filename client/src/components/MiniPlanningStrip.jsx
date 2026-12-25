@@ -126,13 +126,13 @@ export function buildMiniStripDayGradient({
 }
 
 function SlotTile({ tile, isLocked, onClick }) {
-  const { key, hour, minute, busy, busyLabel, inRange, isStart, isEnd, turnover, turnoverLabel, turnoverRefused } = tile;
+  const { key, hour, minute, busy, busyLabel, inRange, isStart, isEnd, turnover, turnoverLabel, turnoverRefused, disabled } = tile;
   const marked = isStart || isEnd;
   const filled = inRange || marked;
   const { palette } = useTheme();
   const primary = palette.primary.main;
   const reset = turnover && !filled;
-  const refused = busy || turnoverRefused;
+  const refused = busy || turnoverRefused || disabled;
   // A tile is a whole half-hour: the session's start and end tiles are filled like the others, only their border marks them.
   const background = busy
     ? `repeating-linear-gradient(135deg, ${EMPTY_DAY_COLOR} 0 5px, ${HATCH_COLOR} 5px 10px)`
@@ -217,7 +217,7 @@ function SlotLegend({ tiles }) {
  *                   border; `inRange`, start and end tiles are filled (a tile is a whole half-hour).
  *                   `turnover` = drawn « remise en état » (error soft, dashed border; `turnoverLabel` is its tooltip and
  *                   accessible suffix); with `turnoverRefused` it is also not clickable, else (the edited session's own
- *                   reset) it stays clickable. A legend under the strip names the tile kinds.
+ *                   reset) it stays clickable. `disabled` = not clickable, drawn as it is. A legend under the strip names the tile kinds.
  *   onTileClick(key)
  *   title?          string  text at the left of the header row (the day)
  *   onPrev / onNext ()      arrows

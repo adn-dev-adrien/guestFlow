@@ -39,29 +39,34 @@ export function isTileBooked(slotStart, occupiedSlots) {
 }
 
 /**
- * The strip's tiles for a session (specs/resources/outside-booking-fiche-page.md rule 24): in the session, booked
- * (hatched), refused only by another booking's turnover, or the session's own turnover (still clickable).
+ * The strip's tiles for a session (specs/resources/outside-booking-fiche-page.md rule 24): in the session, its end hour
+ * included, booked (hatched), refused only by another booking's turnover, or the session's own turnover (still clickable).
+ * `pickingEnd`: the next click is the end hour, so a tile is refused only when the session cannot end there.
  */
-export function sessionTiles({ tiles, startTime, endTime, occupiedSlots, turnoverMinutes }) {
+export function sessionTiles({ tiles, startTime, endTime, occupiedSlots, turnoverMinutes, closeTime = '24:00', pickingEnd = false }) {
   const startMinutes = startTime ? timeToMinutes(startTime) : null;
   const endMinutes = endTime ? timeToMinutes(endTime) : null;
   return tiles.map((tile) => {
     const m = timeToMinutes(tile.key);
-    const inRange = startMinutes != null && endMinutes != null && m >= startMinutes && m < endMinutes;
+    const inRange = startMinutes != null && endMinutes != null && m >= startMinutes && m <= endMinutes;
     const refused = !inRange && !isSlotAvailable(tile.key, minutesToTime(m + TILE_MINUTES), occupiedSlots);
-    const busy = refused && isTileBooked(tile.key, occupiedSlots);
-    const turnover = refused && !busy;
-    const ownTurnover = !inRange && !refused && endMinutes != null && m >= endMinutes && m < endMinutes + (turnoverMinutes || 0);
+    const canEndHere = pickingEnd && startMinutes != null && m > startMinutes && isSlotAvailable(startTime, tile.key, occupiedSlots);
+    const booked = refused && isTileBooked(tile.key, occupiedSlots);
+    const busy = booked && !canEndHere;
+    const turnover = refused && !booked;
+    // A tile past the end stands for the half-hour that leads to it: a session ending at 18:00 with a 30-minute reset marks 18:30.
+    const ownTurnover = !inRange && !refused && turnoverMinutes > 0 && endMinutes != null && m > endMinutes && m < endMinutes + turnoverMinutes + TILE_MINUTES;
     return {
       ...tile,
       inRange,
       isStart: startMinutes != null && m === startMinutes,
-      isEnd: endMinutes != null && m + TILE_MINUTES === endMinutes,
+      isEnd: inRange && m === endMinutes,
       busy,
       busyLabel: busy ? 'déjà réservé' : undefined,
       turnover: turnover || ownTurnover,
       turnoverLabel: turnover ? 'remise en état' : (ownTurnover ? 'remise en état de la séance' : undefined),
-      turnoverRefused: turnover,
+      turnoverRefused: turnover && !canEndHere,
+      disabled: m + TILE_MINUTES > timeToMinutes(closeTime) && !canEndHere, // too close to closing to start a session, only to end one
     };
   });
 }
@@ -73,10 +78,10 @@ export function timeChoices(openTime, closeTime) {
   return out;
 }
 
-/** Every half-hour tile of the day, opening to closing: `{ key: 'HH:MM', hour: '9h', minute: '30' }`. */
+/** Every half-hour tile of the day, opening to closing included (a session may end there): `{ key: 'HH:MM', hour: '9h', minute: '30' }`. */
 export function dayTiles(openTime, closeTime) {
   const out = [];
-  for (let m = timeToMinutes(openTime); m + TILE_MINUTES <= timeToMinutes(closeTime); m += TILE_MINUTES) {
+  for (let m = timeToMinutes(openTime); m <= timeToMinutes(closeTime); m += TILE_MINUTES) {
     const key = minutesToTime(m);
     out.push({ key, hour: `${Math.floor(m / 60)}h`, minute: key.slice(3) });
   }
@@ -91,7 +96,7 @@ export function stripWindowStart({ tiles, visible, startTime, endTime }) {
   if (!startTime) return 0;
   const startIndex = tiles.findIndex((tile) => tile.key === startTime);
   if (startIndex < 0) return 0;
-  const lastIndex = endTime ? tiles.findIndex((tile) => timeToMinutes(tile.key) + TILE_MINUTES === timeToMinutes(endTime)) : startIndex;
+  const lastIndex = endTime ? tiles.findIndex((tile) => tile.key === endTime) : startIndex;
   let first = Math.max(0, startIndex - 1);
   if (lastIndex >= first + visible && lastIndex - (visible - 1) <= startIndex) first = lastIndex - (visible - 1);
   return Math.max(0, Math.min(first, Math.max(0, tiles.length - visible)));

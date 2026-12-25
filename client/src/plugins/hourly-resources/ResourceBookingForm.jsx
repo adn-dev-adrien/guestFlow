@@ -40,7 +40,7 @@ function SeanceStrip({ form, resource, editable }) {
   const first = Math.max(0, Math.min(from, all.length - visible));
   const startMinutes = values.startTime ? timeToMinutes(values.startTime) : null;
   const tiles = sessionTiles({
-    tiles: all.slice(first, first + visible), startTime: values.startTime, endTime: values.endTime, occupiedSlots, turnoverMinutes: resource.turnoverMinutes,
+    tiles: all.slice(first, first + visible), startTime: values.startTime, endTime: values.endTime, occupiedSlots, turnoverMinutes: resource.turnoverMinutes, closeTime: resource.closeTime, pickingEnd: pick === 'end',
   });
   const onTileClick = (key) => {
     const m = timeToMinutes(key);
@@ -48,7 +48,7 @@ function SeanceStrip({ form, resource, editable }) {
       patch({ startTime: key, endTime: minutesToTime(m + TILE_MINUTES), offeredMinutes: 0 });
       setPick('end');
     } else {
-      patch({ endTime: minutesToTime(m + TILE_MINUTES) });
+      patch({ endTime: m === startMinutes ? minutesToTime(m + TILE_MINUTES) : key });
       setPick('start');
     }
   };

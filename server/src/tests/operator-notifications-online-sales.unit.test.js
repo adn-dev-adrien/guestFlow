@@ -87,6 +87,8 @@ test('rule 23 — a session booked online: title, one-line body with the day, th
   assert.ok(card.lines.includes('Règlement : 90 € payés'));
   const voucher = hourly.bookedNotice({ ...BOOKED, tenders: [{ method: 'prepaid', source: 'giftVoucher', ref: '0042', label: 'Bon cadeau', covers: [] }] });
   assert.match(voucher.body, /· bon cadeau n° 0042$/);
+  assert.equal(voucher.title, 'Réservation via bon cadeau · Bain nordique');
+  assert.match(voucher.subject, /^Réservation via bon cadeau : Bain nordique, /);
   const both = hourly.bookedNotice({
     ...BOOKED, tenders: [{ method: 'prepaid', source: 'giftVoucher', ref: '0042', label: 'Bon cadeau', covers: [] }, { method: 'card', amountCents: 4000, source: 'payment-link:2' }],
   });

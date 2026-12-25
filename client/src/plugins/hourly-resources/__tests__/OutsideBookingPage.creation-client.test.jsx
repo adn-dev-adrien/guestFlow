@@ -46,7 +46,7 @@ async function openedNew() {
 }
 async function fillAndSave() {
   fireEvent.click(screen.getAllByRole('button', { name: '18h 00' })[0]);
-  fireEvent.click(screen.getAllByRole('button', { name: '18h 30' })[0]);
+  fireEvent.click(screen.getAllByRole('button', { name: '19h 00' })[0]);
   fireEvent.click(screen.getByRole('switch', { name: 'Thé' }));
   fireEvent.click(screen.getByRole('button', { name: 'Nouveau client' }));
   fireEvent.change(await screen.findByLabelText(/^Nom/), { target: { value: 'Test' } });
@@ -64,7 +64,7 @@ test('rule 26 — « Options » is on the fiche of a booking to create, and the 
   expect(apiMock.getResourceProposedOptions).toHaveBeenCalledWith(3);
   expect(screen.getByText('Options')).toBeInTheDocument();
   fireEvent.click(screen.getAllByRole('button', { name: '18h 00' })[0]);
-  fireEvent.click(screen.getAllByRole('button', { name: '18h 30' })[0]);
+  fireEvent.click(screen.getAllByRole('button', { name: '19h 00' })[0]);
   fireEvent.click(screen.getByRole('switch', { name: 'Thé' }));
   await waitFor(() => expect(apiMock.previewResourceBooking).toHaveBeenLastCalledWith(expect.objectContaining({ options: [{ articleRef: 'option:7', quantity: 1 }] }), expect.anything()));
 });
