@@ -20,7 +20,7 @@ const { parseComplementAllocation } = require('./complementAllocation');
 const { extraLineKey } = require('../../pricing/utils/midStayExtras');
 const { gapParts } = require('../../catalogue/utils/complementGapLines');
 const { taxRidesTheComplement } = require('../../pricing/utils/touristTaxFreeze');
-const { readingOf, fallCents, booksOfDeclared } = require('../../pricing/utils/touristTaxFall');
+const { readingOf, fallCents, booksOfDeclared, overpaymentTaxGivenCents } = require('../../pricing/utils/touristTaxFall');
 const { soldeBooksShare, soldeTaxOnBooksCents } = require('../../pricing/utils/touristTaxBooksHeld');
 const { planShortfall } = require('../../pricing/utils/installmentPlan');
 const planBaseCents = (...args) => paymentsPort.planBaseCents(...args);
@@ -79,7 +79,9 @@ function complementTaxCents(db, row, lines, amountCents) {
   }
   const frozen = soldeFrozenTax(row, lines);
   // The tax that fell below what the paid solde collected is a negative part: the complement books the fall on 46710000.
-  const rest = frozen != null ? total - frozen : cents(row.touristTaxAddedGuestsAmount);
+  // What a refund on the trop-perçu gave back of the tax is no longer held by the solde: a tax risen back is owed again here.
+  const held = frozen != null ? frozen - Math.min(frozen, overpaymentTaxGivenCents(db, row.id)) : null;
+  const rest = held != null ? total - held : cents(row.touristTaxAddedGuestsAmount);
   if (rest < 0) return fallOf(db, row, soldeTaxOnBooksCents(frozen, share), frozen);
   return Math.min(frozen != null ? Math.max(0, rest - settledRiseCents(db, row)) : rest, amountCents);
 }

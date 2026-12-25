@@ -101,6 +101,17 @@ function booksReading(db, reservationId) {
   return { refundedBookCents, refundedAllCents, fallBookedCents };
 }
 
+/**
+ * The tax a refund on the trop-perçu (a free « Taxe de séjour » line of a refund opened on the overpayment) gave back on the books, in cents: the
+ * solde still captured it, so a tax that rises back is owed again by the arrival complement (loop dec3 tourist-tax-1). A register refund of the
+ * tax (a keyed line that frees nights) is not that.
+ */
+function overpaymentTaxGivenCents(db, reservationId) {
+  try {
+    return Math.max(0, cents(taxReads.refundLinesTotal(db, refundLinesTotalSql('journal', 'book', "rl.bucket = 'touristTax' AND rl.lineKey IS NULL AND rf.origin = 'overpayment'", '?'), Number(reservationId)).total));
+  } catch { return 0; }
+}
+
 /** Everything the journal and the declaration read of a stay's tax: total, nights, what the refunds freed and gave back, what a zero-money entry settled. */
 function readingOf(db, reservationId) {
   const stay = taxReads.stayTaxFacts(db, reservationId);
@@ -160,4 +171,4 @@ function fallCents(reading, collectedCents, nominalCents = null) {
   return Math.min(0, declared - collectedCents + reading.refundedBookCents + reading.fallBookedCents);
 }
 
-module.exports = { hasColumn, hasFallTable, wholeNightsFreed, freedReading, declaredCents, booksReading, readingOf, fallCents, booksOfDeclared, nightsOf };
+module.exports = { overpaymentTaxGivenCents, hasColumn, hasFallTable, wholeNightsFreed, freedReading, declaredCents, booksReading, readingOf, fallCents, booksOfDeclared, nightsOf };
