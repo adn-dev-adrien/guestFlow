@@ -21,8 +21,25 @@ test('rule 25 — the closing block (due line + button) is one sticky footer', (
     />,
   );
   const footer = screen.getByTestId('summary-closing');
-  expect(getComputedStyle(footer).position).toBe('sticky');
-  expect(getComputedStyle(footer).bottom).toBe('0px');
+  // jsdom ignores media queries: read the rule emotion injected for the footer's class.
+  const css = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).map((r) => r.cssText).join('\n');
+  expect(css).toMatch(/@media \(min-width:\s*1200px\)[^]*position:\s*sticky/);
   expect(footer).toContainElement(screen.getByTestId('summary-due'));
   expect(footer).toContainElement(screen.getByRole('button', { name: 'Encaisser · Solde 807,20 €' }));
+});
+
+test('rule 25 — below lg the summary does not scroll, so the footer is not sticky', () => {
+  setViewport(390);
+  const quote = { finalPrice: 907.2, totalPrice: 907.2, touristTaxTotal: 0, depositAmount: 100, balanceAmount: 807.2, nightlyBreakdown: [], payments: [] };
+  render(
+    <PricingSummary
+      quote={quote}
+      form={{ platform: 'direct', depositAmount: 100, balanceAmount: 807.2 }}
+      offeredOptionIds={new Set()}
+      onToggleExtraGuestOffered={vi.fn()}
+      ledger={{ closing: { label: 'Reste à percevoir', amount: 807.2, tone: 'due' }, nextDueKey: 'balance', rows: [] }}
+    />,
+  );
+  expect(getComputedStyle(screen.getByTestId('summary-closing')).position).not.toBe('sticky');
+  expect(css()).not.toMatch(/(^|[^{]\s)position:\s*sticky/);
 });

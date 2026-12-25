@@ -87,7 +87,7 @@ Rules marked (Qn) carry the decision taken on that question (§9).
 24. A locked or cancelled fiche folds in the same way; « Modifier » is then absent. On a locked stay « Plateforme » stays editable, as before,
     beside the facts of « Séjour ».
 25. **Loop r1 reading of 2026-12-25 — polish.**
-    (a) « Reste à percevoir » and « Encaisser » are one footer of the summary's scroll area (`position: sticky; bottom: 0`): in view on a laptop whatever the fiche's length.
+    (a) « Reste à percevoir » and « Encaisser » are one footer of the summary's scroll area (`position: sticky; bottom: 0`, from `lg` only: below it the card does not scroll and the sticky bar carries « Encaisser »): in view on a laptop whatever the fiche's length.
     (b) The caption under « Prix hébergement » prints its « · » only when something follows it (a stay paid by an installment plan names no payment).
     (c) The reading cards name their facts « Dates » (card « Séjour ») and « Composition » (card « Voyageurs »), never the card's own title again; « Modifier » sits on the title line in both, the capacity line moves to the card's body.
     (d) A plugin's bar action reads its own tooltip in the phone's overflow menu, never a generic label.

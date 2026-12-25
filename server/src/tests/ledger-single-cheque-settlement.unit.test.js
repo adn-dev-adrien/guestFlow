@@ -37,3 +37,18 @@ test('rule 80 — a cheque with a card beside it keeps its lines', () => {
 test('rule 80 — a cheque short of the due amount keeps its line (the reste is not told elsewhere)', () => {
   assert.equal(settle([cheque(10000)], { shortfallCents: 2200, shortfallKind: 'waived' }).lines.length, 1);
 });
+
+test('rule 80 — a mid-stay note paid by one cheque keeps its line (its state never reads the cheque)', () => {
+  const s = buildLedger({
+    row: ROW,
+    today: TODAY,
+    midStayNotes: [{ id: 5, amount: 40, paidDate: '2026-11-08' }], // date-literal-ok: a stay already over
+    settlements: [{
+      id: 2, targetKind: 'midStayNote', targetKey: '5', paidDate: '2026-11-08', dueCents: 4000, // date-literal-ok: a stay already over
+      shortfallCents: 0, shortfallKind: null,
+      parts: [{ kind: 'midStayNote', key: '5', amountCents: 4000 }],
+      tenders: [cheque(4000)],
+    }],
+  }).rows.find((r) => r.key === 'midStayNotes').split.settlements[0];
+  assert.equal(s.lines.length, 1);
+});

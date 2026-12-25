@@ -996,7 +996,7 @@ function decorateSplitRows(rows, { stay = null, settlements, canAct, stayYear, i
         // The row's state already says « Perçu le … · plusieurs moyens »: the first block is named for what it lists.
         label: i === 0 ? 'Moyens de paiement' : `Reste perçu le ${shortDate(s.paidDate, stayYear)}`,
         // One cheque, one row, nothing left over: the row's state already reads « Chèque n° … reçu le … » (reading of 2026-12-25).
-        lines: list.length === 1 && s.tenders.length === 1 && isDatedCheque(s.tenders[0]) && !s.shortfallKind && dueCents === 0 && f.overpaidCents === 0
+        lines: first.targetKind !== 'midStayNote' && list.length === 1 && s.tenders.length === 1 && isDatedCheque(s.tenders[0]) && !Number(s.tenders[0].internal) && !s.shortfallKind && dueCents === 0 && f.overpaidCents === 0
           ? []
           : s.tenders.map((t) => ({
           label: isDatedCheque(t)
