@@ -82,13 +82,14 @@ export default function GuestsBedsSection() {
   return (
     <FicheSectionCard
       title="Voyageurs"
-      aside={toggle ? <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>{hint}{toggle}</Box> : hint}
+      aside={toggle || hint}
       asidePlacement={toggle ? 'end' : 'beside'}
       cardSx={lockedSectionSx}
     >
+      {toggle && hint ? <Box sx={{ mb: 2 }}>{hint}</Box> : null}
       {reading ? (
         <FactList facts={[
-          { label: 'Voyageurs', value: party },
+          { label: 'Composition', value: party },
           { label: 'Lits bébé', value: Number(form.babyBeds || 0) > 0 ? String(Number(form.babyBeds)) : '' },
         ]} />
       ) : (<>

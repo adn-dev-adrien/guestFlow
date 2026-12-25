@@ -969,6 +969,8 @@ shown nowhere. The block also spread over two lines (« Détail (2 nuits) » und
 - The reste of a row paid in part is collected with « Encaisser » too (formerly « Marquer payé »).
 - The acompte row « Sans objet · … » and « Caution restituée · Après réception » carry `hidden: true`: still served, not drawn.
 
+80. **One cheque, told once (loop r1, 2026-12-25).** A settlement that is one cheque covering the whole row, with no shortfall and nothing left over, is served with `lines: []`: the row's state already reads « Chèque n° … reçu le … », the block keeps its heading and « Modifier » (the client draws no empty list). Several lines, a shortfall, a reste, an overpayment, an internal (caisse) line or a mid-stay note (whose row state never reads the cheque) keep their lines.
+
 ## 4. Architecture
 
 > **Fat backend, thin frontend.** The rows, their states, the editable ranges, the refusals, the

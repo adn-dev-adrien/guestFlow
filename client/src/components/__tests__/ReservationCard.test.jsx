@@ -135,11 +135,12 @@ test('no alert, no badge', () => {
   expect(container.querySelector('.MuiChip-root')).toBeNull();
 });
 
-test('complement — « Complément à percevoir » with the amount, « (perçu) » once paid, nothing at 0', () => {
+test('complement — « Complément à percevoir » with the amount, « Complément perçu » once paid, nothing at 0', () => {
   const { rerender } = render(<ReservationCard reservation={{ ...BASE, complementAmount: 42.5 }} onToggleReady={noop} />);
   expect(screen.getByText(/Complément à percevoir : 42,50/)).toBeInTheDocument();
   rerender(<ReservationCard reservation={{ ...BASE, complementAmount: 42.5, complementPaid: true }} onToggleReady={noop} />);
-  expect(screen.getByText(/\(perçu\)/)).toBeInTheDocument();
+  expect(screen.getByText(/^Complément perçu : 42,50/)).toBeInTheDocument();
+  expect(screen.queryByText(/à percevoir.*perçu|\(perçu\)/)).not.toBeInTheDocument();
   rerender(<ReservationCard reservation={{ ...BASE, complementAmount: 0 }} onToggleReady={noop} />);
   expect(screen.queryByText(/Complément/)).not.toBeInTheDocument();
 });
@@ -148,7 +149,7 @@ test('a complement deferred to the check-out is not on the arrival line (arrival
   const { rerender } = render(<ReservationCard reservation={{ ...BASE, complementAmount: 10, complementDeferredToCheckout: true }} onToggleReady={noop} />);
   expect(screen.queryByText(/Complément/)).not.toBeInTheDocument();
   rerender(<ReservationCard reservation={{ ...BASE, complementAmount: 10, complementDeferredToCheckout: true, complementPaid: true }} onToggleReady={noop} />);
-  expect(screen.getByText(/Complément à percevoir : 10,00 .*perçu/)).toBeInTheDocument();
+  expect(screen.getByText(/Complément perçu : 10,00/)).toBeInTheDocument();
 });
 
 test('caution — « Caution à percevoir » until received, nothing without a caution', () => {

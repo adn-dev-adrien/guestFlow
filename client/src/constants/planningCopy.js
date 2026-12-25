@@ -35,7 +35,7 @@ export const ARRIVAL_COPY = Object.freeze({
   noLinen: 'Linge de lit non pris',
   linenShort: (capacity, required) => `Linge de lit insuffisant : ${capacity} couchage${capacity > 1 ? 's' : ''} pour ${required} pers.`,
   complement: 'Complément à percevoir',
-  collected: '(perçu)',
+  complementCollected: 'Complément perçu',
   caution: 'Caution à percevoir',
 });
 

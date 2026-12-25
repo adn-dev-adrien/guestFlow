@@ -514,6 +514,7 @@ export default function ClientsPage() {
     setForm({ ...emptyClient, ...client });
     setSavedForm({ ...emptyClient, ...client });
     setMergeCount((n) => n + 1);
+    showSuccess('Fiches fusionnées.');
     await reload(listParams);
   };
 
