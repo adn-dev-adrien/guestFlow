@@ -3,7 +3,7 @@
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import DirectionsWalkIcon from '@mui/icons-material/DirectionsWalk';
 
-export const CLOSURES_PATH = '/parametres/vacances-fermetures';
+export { CLOSURES_PATH } from './closuresPath';
 
 export const CLOSURES_SECTION = {
   key: 'fermetures',

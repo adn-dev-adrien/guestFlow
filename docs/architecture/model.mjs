@@ -160,7 +160,7 @@ const kitShared = [
   `${C}/components/reservation/extrasLabels.js`,
   `${C}/components/reservation/{BankTranches,DevisExtensionSummary,DevisValidityChip,OptionRow,PaymentMarkForm,ReservationFormContext,TypedCountField}.jsx`,
   `${C}/components/sas/{SasAnswerButtons,SasIntroDateRow,SasQtyRow,SasRecapFrame,SasSettlementButtons,SasStepBody,SasToggleList,SasWizardShell}.jsx`,
-  `${C}/constants/{closuresSections,dateHorizon,emailNames,emailSendErrors,financeMenu,installmentStrings,months,optionsResourcesTexts,paymentDeadlines,paymentLinks,planningCopy,platforms,plugins,receptionSasLock,reservationLock,roles,stayProfile,tenderMethods,timeOptions,vatRegime}.js`,
+  `${C}/constants/{closuresPath,closuresSections,dateHorizon,emailNames,emailSendErrors,financeMenu,installmentStrings,months,optionsResourcesTexts,paymentDeadlines,paymentLinks,planningCopy,platforms,plugins,receptionSasLock,reservationLock,roles,stayProfile,tenderMethods,timeOptions,vatRegime}.js`,
   `${C}/hooks/{useAppUpdate,useCheckOnReturn,useCrudResource,useDayMarkers,useDirtyFormGuard,useExternalVatRates,useInfiniteMonthScroll,useKeepInPlace,useLatestPreview,useMonthDataCache,useOutsideSellability,usePlatforms,usePlugins,usePostalCodeCities,useSasDeepLink,useServerToday,useSmtpDetection,useSteadyMonthFeed,useVatRegime}.js`,
   `${C}/hooks/{useAuth,useMoneyCommit,usePageTitle}.jsx`,
   `${C}/pages/settings/SettingsSuggestedArticlesSection.jsx`,

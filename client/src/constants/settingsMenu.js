@@ -30,7 +30,7 @@ import ForwardToInboxIcon from '@mui/icons-material/ForwardToInbox';
 import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
 import NotesIcon from '@mui/icons-material/Notes';
 import AccountCircleIcon from '@mui/icons-material/AccountCircle';
-import { CLOSURES_PATH } from './closuresSections';
+import { CLOSURES_PATH } from './closuresPath';
 import PLUGIN_MODULES from '../plugins';
 
 export const PROPERTIES_PATH = '/properties';
