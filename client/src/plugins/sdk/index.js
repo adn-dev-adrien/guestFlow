@@ -104,7 +104,7 @@ export { default as useLatestPreview } from '../../hooks/useLatestPreview';
 // reconciliation-assisted-matching (rule 11) — the active-filter chip — SDK 2.9.0.
 export { default as FilterChip } from '../../components/FilterChip';
 // reconciliation-assisted-matching (rule 24) — the platform penalty dialog, opened from a gap — SDK 2.9.0.
-export { default as PlatformPenaltyDialog } from '../../components/reservation/PlatformPenaltyDialog';
+export const PlatformPenaltyDialog = onDemand(() => import('../../components/reservation/PlatformPenaltyDialog'));
 // sas — one payment split over several methods (specs/payments/mixed-method-payments.md rule 32) — SDK 2.24.0.
 export { default as TenderLines } from '../../components/TenderLines';
 export { TENDER_TEXTS } from '../../constants/tenderMethods';

@@ -95,6 +95,7 @@ test('rule 17 — the fiche wording carries the number; without it the sentence 
 
 test('§5 — the column is added once to a database without it, existing rows stay null', () => {
   const old = new Database(':memory:');
+  // legacy schema: the table as v4.36.0 left it, before the column this migration adds
   old.exec('CREATE TABLE payment_tenders (id INTEGER PRIMARY KEY, plannedBankDate TEXT)');
   old.prepare('INSERT INTO payment_tenders (plannedBankDate) VALUES (?)').run('2026-12-30');
   migrate(old);
