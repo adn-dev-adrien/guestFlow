@@ -1,0 +1,1 @@
+- Mail intakes (Airbnb, Gîtes de France): the settings card says why the last pass read nothing (no mailbox, no gîte number, unreadable mailbox) instead of « Dernière relève », shows « Boîte lue » only with a mailbox password, and dates the last pass in the local zone.

@@ -244,9 +244,12 @@ function mount(ctx, { table, path, attention, bootDelayMs, dataLabel, createServ
           result = await service().runPass();
         } catch (err) {
           noteUnread(0);
+          ctx.settings.set('lastOutcome', `Boîte illisible : ${err.message}`);
           throw err;
         }
         ctx.settings.set('lastRunAt', new Date().toISOString());
+        // A pass that read nothing says why (no mailbox, no gîte number), so the card never reports a reading that did not happen.
+        ctx.settings.set('lastOutcome', result.skipped || '');
         noteUnread(result.skipped ? 0 : result.unread || 0);
         return result;
       })().finally(() => { running = null; });
@@ -283,7 +286,7 @@ function mount(ctx, { table, path, attention, bootDelayMs, dataLabel, createServ
   router.post('/test-mailbox', async (req, res) => res.json(await mailboxReader.testConnection(mailboxConfig())));
   router.get('/mailbox', (req, res) => {
     const cfg = mailboxConfig();
-    res.json({ host: cfg.host, defaultHost: mailboxReader.imapHostFor(ctx.core.settings.mailbox().host), port: cfg.port, user: cfg.user, hasPassword: Boolean(cfg.password), lastRunAt: ctx.settings.get('lastRunAt') || null, ...(mailboxInfo ? mailboxInfo() : {}) });
+    res.json({ host: cfg.host, defaultHost: mailboxReader.imapHostFor(ctx.core.settings.mailbox().host), port: cfg.port, user: cfg.user, hasPassword: Boolean(cfg.password), lastRunAt: ctx.settings.get('lastRunAt') || null, lastOutcome: ctx.settings.get('lastOutcome') || '', ...(mailboxInfo ? mailboxInfo() : {}) });
   });
   // The banner of the fiche, ready to render.
   router.get('/reservation/:reservationId', (req, res) => res.json({ intake: service().blockFor(Number(req.params.reservationId)) }));
