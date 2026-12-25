@@ -12,6 +12,8 @@
 | **Supersedes (on completion)** | the pricing/collection half of `guest-app.md` §4.4 (rules 85, 93-101, and the code-only 104-106), `utils/midStayOrderCommit.js`; `arrival-moment-is-the-check-in.md` for the routing of new sales (rule 20) |
 | **Builds on** | `pricing-engine-thin-client.md`, `reservation-price-arithmetic.md`, `force-extras-complement-on-platform.md`, `mid-stay-extras-to-end-of-stay-complement.md`, `platform-payment-entry.md`, `direct-installments.md`, `mixed-method-payments.md`, `single-vat-rate.md`, `vat-optional-mode.md` (golden fixture and prod-copy proof), `tourist-tax-included-services-deduction.md` |
 
+> **Amended 2026-12-25 ([reservation-fiche-declutter.md](../reservations/reservation-fiche-declutter.md), rule 20).** « Ventes du séjour » on the fiche is folded on one line: the number of lines, what remains to pay (the server's `saleDetail.totals.dueCents`) and « Ajouter un produit »; « Détail » unfolds the lines. A refusal or an error is always in view, and a sale just added unfolds the lines.
+
 > **Reviewed 2026-11-26 (spec reorganization).** Status moved from In progress to Implemented: PRs A, B, C are on `master` (#1054, 4.2.0; `server/src/domains/pricing/utils/pricing/`, `models/ports/` exist); the open « Pending » notes of rules 25, 32, 89, 90 are optional follow-ups, not blockers.
 
 > Code references point at `feature/guest-app-from-j7` @ `38c2732a` (= `inte/plugins` `e27229aa` plus the
