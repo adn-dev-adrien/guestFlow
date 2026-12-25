@@ -307,6 +307,7 @@ function createFinanceModel(database) {
       const yearRows = database.prepare(`
         SELECT r.id,
                depositAmount, balanceAmount, complementAmount, complementPaidCash,
+               installmentsPaidAmount, installmentsUnpaidAmount,
                depositPaid, balancePaid, complementPaid, endOfStayComplementPaid,
                ${STAY_CASH_COLS},
                endOfStayComplementAmount, endOfStayComplementPaidCash, midStaySettledNotes,
