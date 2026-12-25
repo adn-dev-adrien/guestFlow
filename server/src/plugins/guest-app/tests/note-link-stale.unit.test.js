@@ -145,7 +145,7 @@ const sasPending_ = optionalPlugin(() => require('../../sas/pendingController'))
 
 for (const mode of ['card', 'cash', 'end']) {
   // Deferred to the check-out (« end »), the complement stays payable by card (rule 44): the amount is the same, the link is kept.
-withStay(`rule 40 — the home « En attente » action « ${mode} » on the arrival complement ${mode === 'end' ? 'keeps' : 'withdraws'} the open link`, async ({ stayId, call }) => {
+  withStay(`rule 40 — the home « En attente » action « ${mode} » on the arrival complement ${mode === 'end' ? 'keeps' : 'withdraws'} the open link`, async ({ stayId, call }) => {
     if (!sasPending_) return; // skipped above without the sas plugin; the guard keeps the binding's use conditional (removal rule 27)
     await place(call, [{ kind: 'option', id: CIDER, quantity: 1 }]);
     sasPending(stayId);

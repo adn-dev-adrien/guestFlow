@@ -27,12 +27,14 @@ const NOTE_REFUND_LABELS = Object.freeze({ refundOne: 'Note en ligne à rembours
 const TEXT = {
   fr: {
     arrivalComplement: 'Complément d’arrivée',
+    purchases: 'Achats du séjour',
     note: (date) => `Note du ${date}`,
     cancelled: 'Annulée',
     title: (id) => `Note #${id}`,
   },
   en: {
     arrivalComplement: 'Arrival balance',
+    purchases: 'Purchases during the stay',
     note: (date) => `Bill of ${date}`,
     cancelled: 'Cancelled',
     title: (id) => `Bill #${id}`,
@@ -60,10 +62,11 @@ function buildNoteController({
     const payable = settlement().payableOf(model, stayId);
     const due = [];
     if (payable.complement) {
-      payable.complement.lines.forEach((l) => due.push(lineOf(lang, l.label, l.amount, { quantity: l.quantity })));
+      payable.complement.lines.forEach((l) => due.push(lineOf(lang, (lang === 'en' && l.labelEn) || l.label, l.amount, { quantity: l.quantity })));
       if (!payable.complement.lines.length) due.push(lineOf(lang, T.arrivalComplement, payable.complement.amount));
     }
     payable.sales.forEach((l) => due.push(lineOf(lang, l.label, l.amount, { quantity: l.quantity })));
+    if (!payable.sales.length && payable.note > 0) due.push(lineOf(lang, T.purchases, payable.note));
     const paid = [];
     const standing = orders().listForStay(stayId);
     standing.filter((o) => o.status === 'cancelled' && Number(o.total) > 0).forEach((o) => {

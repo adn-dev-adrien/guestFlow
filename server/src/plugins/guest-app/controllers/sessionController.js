@@ -292,9 +292,10 @@ function buildSessionController({
     const signal = arrivalSignalOf(req.guest, at, lang);
     // specs/sas/arrival-sas-rework.md rule 13 — what the guest still owes the desk; a demo stay owes nothing, a visitor never gets here.
     const owed = !req.guest.demo && stay.kind === 'reservation' ? pending(stay.id) : null;
-    const notices = noticesOf(owed, lang);
-    // Rule 45 — the purchases left to pay, one quiet line on the home.
-    const noteBalance = noteBalanceOf(owed, lang);
+    // « Ma note » and its card payment belong to the orders module: without it, a notice has no payment and the quiet line leads nowhere.
+    const hasNote = shown.some((m) => m.key === 'orders');
+    const notices = noticesOf(owed, lang, { canPay: hasNote });
+    const noteBalance = hasNote ? noteBalanceOf(owed, lang) : null;
     const toEstate = estateCard(req.guest, at, lang);
     const babyBed = babyBedOf(req.guest, lang);
     const suggestion = await suggestionFor({ mode, stay, shown, at, lang });

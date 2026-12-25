@@ -65,3 +65,12 @@ test('the departure row carries it, and the reception role gets the same figures
   assert.deepEqual(toDepartureRow(row).departureDue, expected);
   assert.deepEqual(toDepartureRow(toReceptionReservationView(row)).departureDue, expected);
 });
+
+test('a stay composed over several properties prints its money once, on its first card', () => {
+  const { expandComposedStays } = require('../domains/reservations/utils/composedStayCards');
+  const part = (propertyId) => ({ propertyId, occupied: true, adults: 2, children: 0, babies: 0 });
+  const { cards } = expandComposedStays([{ id: 1, complementAmount: 60.4, complementDeferredToCheckout: 1 }], {
+    displayOf: () => new Map([[1, { properties: [part(1), part(2)] }]]), nameOf: String,
+  });
+  assert.deepEqual(cards.map((card) => toDepartureRow(card).departureDue.pending), [60.4, 0]);
+});

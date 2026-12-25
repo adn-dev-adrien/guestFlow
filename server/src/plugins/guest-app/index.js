@@ -118,7 +118,7 @@ const corePayments = () => sdk.core.payments;
 const corePush = () => sdk.coreModule('pushService');
 
 // specs/sas/arrival-sas-rework.md rules 4, 7, 42-45 — what the stay still owes the desk, read through the core's one derivation, with what
-// « Régler ma note » would bill (`payable`: its total, and the purchases left to pay).
+// « Régler ma note » would bill (`payable.total`) and the purchases left to pay (`payable.note`).
 function corePending(stayId) {
   const reservations = sdk.coreModule('reservationsModel');
   const row = reservations.getByIdWithDetails(Number(stayId));
@@ -126,7 +126,7 @@ function corePending(stayId) {
   const payable = sdk.coreModule('stayNoteSettlement').payableOf(reservations, stayId);
   return {
     ...sdk.coreModule('pendingStayItems').pendingOf(row, { detailOf: (r) => reservations.arrivalComplementDetailOf(r) }),
-    payable: { total: payable.total, sales: payable.sales.reduce((sum, l) => sum + l.amount, 0) },
+    payable: { total: payable.total, note: payable.note },
   };
 }
 

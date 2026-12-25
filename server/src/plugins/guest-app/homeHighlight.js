@@ -83,8 +83,8 @@ const welcomeLine = (name, lang = 'fr') => (lang === 'en' ? `Welcome to ${name}`
 
 const DEPARTURE_PAGE = 'depart';
 
-// Most urgent first. An order waiting on the terrace goes cold. The gate and the bath have no highlight of
-// their own (the tiles say it, rule 47 of specs/sas/arrival-sas-rework.md): the home's bath card says it (specs/guest-app/guest-app-bath-home-scheduling.md rule 6).
+// Most urgent first. An order waiting on the terrace goes cold. The gate and the bath have no highlight:
+// the gate's tile says it (specs/sas/arrival-sas-rework.md rule 47), the bath's card too (specs/guest-app/guest-app-bath-home-scheduling.md rule 6).
 const HIGHLIGHTS = Object.freeze([
   { key: 'order', module: 'orders', when: (f) => f.orderReady, text: { fr: 'Votre commande est prête', en: 'Your order is ready' } },
   { key: 'departure', module: 'booklet', page: DEPARTURE_PAGE, when: (f) => f.isDepartureEve, text: { fr: 'Départ demain : les consignes', en: 'Leaving tomorrow: the instructions' } },
@@ -106,11 +106,9 @@ function chooseHighlight({
   };
   const found = HIGHLIGHTS.find((h) => shown.includes(h.module) && h.when(facts));
   if (!found) return null;
-  const detail = wordsOf(found.detail, lang);
   return {
     key: found.key,
     text: wordsOf(found.text, lang),
-    ...(detail ? { detail } : {}),
     module: found.module,
     ...(found.page ? { page: found.page } : {}),
   };

@@ -134,17 +134,67 @@ test('rule 43 — the sheet lines carry their arithmetic in the guest\'s languag
 });
 
 test('rule 44 — the sheet\'s button states what « Régler ma note » really bills when purchases sit beside the complement', () => {
-  assert.equal(noticesOf({ deferred, payable: { total: 84.4, sales: 24 } }, 'fr')[0].detail.payLabel, '84,40 €');
-  assert.equal(noticesOf({ deferred, payable: { total: 60.4, sales: 0 } }, 'fr')[0].detail.payLabel, undefined);
+  assert.equal(noticesOf({ deferred, payable: { total: 84.4, note: 24 } }, 'fr')[0].detail.payLabel, '84,40 €');
+  assert.equal(noticesOf({ deferred, payable: { total: 60.4, note: 0 } }, 'fr')[0].detail.payLabel, undefined);
 });
 
 test('rule 45 — words of the quiet line, both languages, never the complement', () => {
-  assert.deepEqual(noteBalanceOf({ payable: { total: 84.4, sales: 24 } }, 'fr'), { amount: 24, text: 'Votre note : 24 €' });
-  assert.equal(noteBalanceOf({ payable: { total: 84.4, sales: 24 } }, 'en').text, 'Your bill: €24');
-  assert.equal(noteBalanceOf({ payable: { total: 60.4, sales: 0 } }), null);
+  assert.deepEqual(noteBalanceOf({ payable: { total: 84.4, note: 24 } }, 'fr'), { amount: 24, text: 'Votre note : 24 €' });
+  assert.equal(noteBalanceOf({ payable: { total: 84.4, note: 24 } }, 'en').text, 'Your bill: €24');
+  assert.equal(noteBalanceOf({ payable: { total: 60.4, note: 0 } }), null);
   assert.equal(noteBalanceOf(null), null);
 });
 
 test('the pending complement keeps its own wording', () => {
   assert.equal(noticesOf({ complement: { amount: 12, lines: [] } }, 'fr')[0].text, 'Il vous reste un complément à régler de 12 €');
 });
+
+test('rule 43 — the detail of an amount typed by hand adds up to what is asked', () => {
+  const row = { arrivalSasDoneAt: '2026-01-01', complementAmount: 5, complementDeferredToCheckout: 1 };
+  const { deferred: owed } = pendingOf(row, { detailOf: () => ({ detail: [{ label: 'A', qty: 1, amount: 12 }, { label: 'B', qty: 1, amount: 20 }] }) });
+  assert.deepEqual(owed.lines.map((l) => [l.label, l.amount]), [['A', 12], ['B', 20], ['Ajustement', -27]]);
+});
+
+test('rule 44 — no « Ma note » in the lodging: the notice stays, without a payment', () => {
+  assert.equal(noticesOf({ deferred }, 'fr', { canPay: false })[0].detail.atDesk, true);
+  assert.equal(noticesOf({ deferred }, 'fr')[0].detail.atDesk, undefined);
+});
+
+async function underWay(fn) {
+  const stayId = seedStay({ start: -1, end: 3 });
+  const card = fakeProvider();
+  const ctx = await openOrdering(stayId, { card, guestHost: 'sejour.example.test' });
+  try {
+    reservations.commitArrivalSas(stayId, {});
+    await place(ctx.call, [{ kind: 'option', id: CIDER, quantity: 4 }]);
+    await fn({ stayId, card, call: ctx.call });
+  } finally {
+    await ctx.close();
+  }
+}
+
+for (const typed of [10, 40]) {
+  test(`rule 44 — an end-of-stay total typed by hand (${typed} € for 24 € of purchases) is never charged online`, () => underWay(async ({ stayId, call }) => {
+    db.prepare('UPDATE reservations SET endOfStayComplementAmount = ?, endOfStayComplementAmountOverride = ? WHERE id = ?').run(typed, typed, stayId);
+    const left = Math.min(typed, 24);
+    assert.equal((await call('GET', '/public/v1/guest/me')).body.data.noteBalance.amount, left);
+    const note = (await call('GET', '/public/v1/guest/note')).body.data;
+    assert.equal(note.payable, null);
+    assert.deepEqual(note.due.lines.map((l) => [l.label, l.amount]), [['Achats du séjour', left]]);
+    assert.notEqual((await call('POST', '/public/v1/guest/note/pay')).status, 200);
+  }));
+}
+
+test('rule 44 — a deferred complement and purchases paid in one link leave nothing to collect', () => underWay(async ({ stayId, card, call }) => {
+  db.prepare('UPDATE reservations SET complementAmount = 60.4, complementPaid = 0, complementPaidCash = 0, complementDeferredToCheckout = 1 WHERE id = ?').run(stayId);
+  assert.equal((await call('POST', '/public/v1/guest/note/pay')).status, 200);
+  const link = db.prepare('SELECT * FROM payment_links WHERE reservationId = ? ORDER BY id DESC').get(stayId);
+  assert.equal(link.amountCents, 8440);
+  card.pay(link.providerLinkId);
+  const result = await processPaidLink({
+    ...buildPaymentEffectDeps(), link: paymentLinksModel.findById(link.id), paidPayment: { paid: true, paymentId: `pay_${link.providerLinkId}`, paidAt: new Date().toISOString() },
+  });
+  assert.equal(result.effect, 'guest-note-paid', JSON.stringify(result));
+  assert.deepEqual(departureDueOf(reservations.getByIdWithDetails(stayId)), { pending: 0, note: 0 });
+  assert.equal(reservations.planDepartureSas(stayId, {}).grandTotal, 0, 'the departure SAS asks nothing');
+}));

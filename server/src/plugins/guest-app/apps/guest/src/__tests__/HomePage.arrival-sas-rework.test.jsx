@@ -103,6 +103,15 @@ describe('the home — what is left to pay at the departure (rules 42-45)', () =
     expect(within(sheet).getByRole('button', { name: 'Régler ma note · 84,40 €' })).toBeInTheDocument();
   });
 
+  it('rules 42, 44: the server titles the sheet, and a lodging without « Ma note » offers no payment', async () => {
+    const notice = { ...DEFERRED, detail: { ...DEFERRED.detail, title: 'À régler avant votre départ', atDesk: true } };
+    stubApi(baseRoutes({ 'GET /me': meWith({ notices: [notice] }) }));
+    renderApp('/');
+    await userEvent.setup().click(await screen.findByRole('button', { name: /60,40 € à régler avant votre départ/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'À régler avant votre départ' });
+    expect(within(sheet).queryByRole('button', { name: /Régler|Payer/ })).not.toBeInTheDocument();
+  });
+
   it('rule 45: the purchases are one quiet line under the tiles that opens « Ma note »', async () => {
     stubApi(baseRoutes({ 'GET /me': meWith({ noteBalance: { amount: 24, text: 'Votre note : 24 €' } }), 'GET /note': { due: { lines: [], total: 0, totalLabel: '0 €' }, paid: { lines: [], total: 0, totalLabel: '0 €' }, payable: null }, 'GET /orders': { orders: [] } }));
     renderApp('/');

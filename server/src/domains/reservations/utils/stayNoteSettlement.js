@@ -2,9 +2,10 @@
  * « Régler ma note » — what the guest can pay from Mon séjour, and what its card payment settles
  * (specs/sas/arrival-sas-rework.md rules 30-33, 35). Money logic, so it lives here and not in the guest app plugin.
  *
- *   payableOf(model, reservationId)  → { complement: { amount, lines } | null, sales: [{ key, label, quantity, amount }], total }
+ *   payableOf(model, reservationId)  → { complement: { amount, lines } | null, sales: [{ key, label, quantity, amount }], total, note }
  *                                      the arrival complement still owed, pending or deferred to the check-out (rules 7, 44) + the mid-stay remainder (mid-stay-notes rule 9); nothing
- *                                      before the arrival SAS is done, nothing for the sales once the end-of-stay complement is collected
+ *                                      before the arrival SAS is done, nothing for the sales once the end-of-stay complement is collected or typed by hand;
+ *                                      `note`: the purchases left to pay, payable by card or not
  *   settle(model, db, reservationId, snapshot, { paidDate, source, ref, reference })
  *                                    → { settledCents, owedCents, complementSettled, noteId }
  *                                      what the paid link settles: the complement is collected by card, the sales become ONE settled mid-stay note
@@ -13,19 +14,21 @@
 
 const { pendingOf } = require('./pendingStayItems');
 const { parseNotes } = require('../../pricing/utils/midStayExtras');
-const { salesOf } = require('./departureDue');
+const { departureDueOf, salesOf } = require('./departureDue');
 const { roundMoneyOrZero: round2, toCents } = require('../../../shared/money');
 const stayNoteSettlementModel = require('../models/stayNoteSettlementModel');
 
 function payableOf(model, reservationId) {
   const row = model.getByIdWithDetails(Number(reservationId));
-  const none = { complement: null, sales: [], total: 0 };
+  const none = { complement: null, sales: [], total: 0, note: 0 };
   if (!row || row.kind !== 'reservation' || !row.arrivalSasDoneAt) return none;
   const owed = pendingOf(row, { detailOf: (r) => model.arrivalComplementDetailOf(r) });
   const complement = owed.complement || owed.deferred;
-  const sales = salesOf(row);
+  // Rule 44 — an end-of-stay total typed by hand is no sum of its lines: paying them would leave the typed amount due, so it is settled at the desk.
+  const adjusted = row.endOfStayComplementAmountOverride != null && row.endOfStayComplementAmountOverride !== '';
+  const sales = adjusted ? [] : salesOf(row);
   const total = round2((complement ? complement.amount : 0) + sales.reduce((sum, l) => sum + l.amount, 0));
-  return { complement, sales, total };
+  return { complement, sales, total, note: departureDueOf(row).note };
 }
 
 function settle(model, db, reservationId, snapshot, {

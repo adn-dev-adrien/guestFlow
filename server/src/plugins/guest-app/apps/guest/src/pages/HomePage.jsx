@@ -136,7 +136,6 @@ export default function HomePage() {
     if (hl.module === 'orders') navigate('/commandes');
     else if (hl.page) navigate(`/livret/${encodeURIComponent(hl.page)}`);
   });
-  const hlText = hl && (hl.detail || '');
 
   const live = ((orders.data && orders.data.orders) || []).filter((o) => o.inProgress);
   const latest = live[0];
@@ -193,7 +192,6 @@ export default function HomePage() {
       fallback="forest"
       eyebrow={hl.eyebrow || t(`hl.${hl.key}`)}
       title={hl.text}
-      text={hlText}
       onClick={hlAction}
     />
   ) : null;
