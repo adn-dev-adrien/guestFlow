@@ -70,8 +70,6 @@ export function parseCustomPrice(value) {
   return Number(value);
 }
 
-// specs/payments/payment-link-lifecycle.md rule 46 (audit R12-C1) — the devis is built from the stored stay, not the typed values;
-// payment-schedule-and-cancellation §6 (audit R44-C-L2) — « Annuler le séjour » and « Supprimer » wait for the save too.
 // planning-two-views rule 4: the back URL keeps the filter of the screen left; `logement` is kept only when `from` had one.
 export function backUrlWithFocus(from, propertyId, startDate, endDate) {
   if (!from) return from;
@@ -85,6 +83,8 @@ export function backUrlWithFocus(from, propertyId, startDate, endDate) {
   return query ? `${basePath}?${query}` : basePath;
 }
 
+// specs/payments/payment-link-lifecycle.md rule 46 (audit R12-C1) — the devis is built from the stored stay, not the typed values;
+// payment-schedule-and-cancellation §6 (audit R44-C-L2) — « Annuler le séjour » and « Supprimer » wait for the save too.
 export const SAVE_FIRST_REASON = "Enregistrer d'abord les modifications.";
 // Pricing-components rule 101 (reading 2026-11-17, loop t14) — why a save-first action of the bar is disabled while the fiche re-reads.
 export const SAVE_BLOCKED_REASON = 'Fiche à relire.';

@@ -280,14 +280,13 @@ Speeds up the overlap-detection queries that look up closures by `(propertyId, d
 Fields:
 1. **Logement concerné** (`Select`): "Tous les logements" (default sentinel `'ALL'`) + list of properties from `api.getProperties()`. Sentinel converted to `null` in the save payload.
 2. **Libellé** (`TextField`).
-3. **Début de fermeture** (`DatePicker` MUI X, `AdapterDayjs`, locale `fr`, format `DD/MM/YYYY`).
-4. **Réouverture** (`DatePicker` MUI X, controlled `open` state, `minDate = startDate + 1`, helper text `"Premier jour à nouveau disponible. Ex : du 15 au 16 = un seul jour fermé (le 15)."`).
+3. **Début de fermeture** (house `DateField`, native date input).
+4. **Réouverture** (house `DateField`, native input, `min` = startDate + 1, helper text `"Premier jour à nouveau disponible. Ex : du 15 au 16 = un seul jour fermé (le 15)."`).
 
 **Two-step date-picking UX:**
-- The user clicks the **Début de fermeture** picker → chooses a date → `onAccept` fires.
-- On accept, the start date is stored and the **Réouverture** picker is opened programmatically (`open={endDateOpen}` controlled state).
+- The user picks or types a **Début de fermeture**; the start date is stored.
 - The reopening date is **pre-filled to `startDate + 1`** (= one closed day = the start day) whenever the current value is empty OR `<= startDate` (invalid range). This makes "fermer un seul jour" a single click: accept the start, accept the suggested reopening date, save.
-- The reopening picker has `minDate = startDate + 1` so the user can't pick an invalid range.
+- The reopening input has `min` = startDate + 1 so the user can't pick an invalid range.
 - A start date **typed** in the field pre-fills the reopening date the same way but opens no calendar:
   the focus stays in « Début de fermeture » (rule 21, 2026-11-02).
 

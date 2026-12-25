@@ -27,7 +27,7 @@ const ALL_PROPERTIES = 'ALL';
 // specs/payments/payment-link-lifecycle.md rules 40, 41, 49 — the headlines of the dialog's conflict lines.
 const CONFLICT_TITLES = {
   reservations: 'Réservation sur ces dates : fermeture impossible.',
-  requests: 'Demande de paiement en cours sur ces dates.',
+  requests: 'Demande de paiement en cours sur ces dates : la retirer avant d’enregistrer la fermeture.',
   devis: 'Devis en cours sur ces dates.',
 };
 const NO_CONFLICTS = { reservations: [], requests: [], devis: [], effects: [] };
@@ -64,8 +64,6 @@ export default function EstablishmentClosuresPage({ addRef, onChanged }) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [conflicts, setConflicts] = useState(NO_CONFLICTS);
-  // The save refused for open requests: their line then says what to do (rule 41).
-  const [requestsRefusal, setRequestsRefusal] = useState('');
   const [conflictsToken, setConflictsToken] = useState(0);
   const conflictsSeq = useRef(0);
   // Review of #917 — on a phone « Ouvrir » leaves in place: a closure being typed asks first.
@@ -105,7 +103,6 @@ export default function EstablishmentClosuresPage({ addRef, onChanged }) {
   const rangeSet = Boolean(form.startDate && form.endDate && form.startDate < form.endDate)
     && !dateWindowMessage(form.startDate, today) && !dateWindowMessage(form.endDate, today);
   useEffect(() => {
-    setRequestsRefusal('');
     if (!dialogOpen || !rangeSet) { setConflicts(NO_CONFLICTS); return undefined; }
     const seq = ++conflictsSeq.current;
     calendarApi.getClosureConflicts({
@@ -188,7 +185,6 @@ export default function EstablishmentClosuresPage({ addRef, onChanged }) {
       const listed = err && LISTED_REFUSALS[err.code];
       if (listed && Array.isArray(err[listed])) {
         setConflicts((prev) => ({ ...prev, [listed]: err[listed] }));
-        if (listed === 'requests') setRequestsRefusal(err.error || '');
       } else {
         setDialogError(err.error || err.message || 'Impossible d’enregistrer cette fermeture.');
       }
@@ -312,16 +308,16 @@ export default function EstablishmentClosuresPage({ addRef, onChanged }) {
           {blocked ? null : <EffectLines lines={conflicts.effects} />}
           <ConflictList
             severity="error"
-            title={CONFLICT_TITLES.reservations}
-            items={conflicts.reservations.map((r) => ({ ...r, key: `r${r.id}` }))}
+            groups={[
+              { title: CONFLICT_TITLES.reservations, items: conflicts.reservations.map((r) => ({ ...r, key: `r${r.id}` })) },
+              { title: CONFLICT_TITLES.requests, items: conflicts.requests.map((r) => ({ ...r, key: `l${r.linkId}` })) },
+            ]}
             newTab={!phone}
           />
           <ConflictList
             severity="warning"
-            groups={[
-              { title: requestsRefusal || CONFLICT_TITLES.requests, items: conflicts.requests.map((r) => ({ ...r, key: `l${r.linkId}` })) },
-              { title: CONFLICT_TITLES.devis, items: conflicts.devis.map((d) => ({ ...d, key: `d${d.reservationId}` })) },
-            ]}
+            title={CONFLICT_TITLES.devis}
+            items={conflicts.devis.map((d) => ({ ...d, key: `d${d.reservationId}` }))}
             newTab={!phone}
           />
         </Box>
