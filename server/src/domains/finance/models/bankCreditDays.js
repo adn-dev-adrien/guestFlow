@@ -149,10 +149,10 @@ function createReader(db, asOf = null, { reconciledOnly = false } = {}) {
     return types ? paid.find((l) => types.includes(String(l.type)) && paidOn(l)) || null : null;
   };
 
-  // A sale of a plugin (a gift voucher) books one entry per VAT rate (`giftVoucher:6:5.5`) but its credits and links carry the document: `sale:giftVoucher:6:<day>:link-<id>`.
+  // A sale of a plugin (a gift voucher) books one entry per VAT rate but its credits and links carry the document it names (`creditKey`): `sale:<creditKey>:<day>:link-<id>`.
   // `:` is the boundary, so `giftVoucher:6` never reads `giftVoucher:60`.
   function documentSaleDays(entry) {
-    const document = /^(giftVoucher:\d+)(?::[\d.]+)?$/.exec(String(entry.standaloneKey || ''));
+    const document = entry.creditKey ? [null, String(entry.creditKey)] : null;
     if (!document || !hasBank) return [];
     const rows = db.prepare(`SELECT l.ledgerKey, t.settledAt, ${asOf == null ? 'NULL' : 'l.createdAt'} AS createdAt FROM bank_reconciliation_lines l JOIN bank_transactions t ON t.id = l.transactionId
       WHERE l.reservationId = 0 AND l.ledgerKey LIKE ?`).all(`sale:${document[1]}:%`).filter((r) => reconciledBy(r.createdAt, asOf));

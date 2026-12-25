@@ -246,8 +246,7 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
   function voucherDraft(base, line, creditMonth) {
     const found = VOUCHER_SALE_KEY.exec(base);
     if (!found || typeof core.listStandaloneSales !== 'function') return null;
-    const own = new RegExp(`^${found[1]}(?::[\\d.]+)?$`);
-    const sales = core.listStandaloneSales({ from: found[2], to: found[2] }).filter((s) => own.test(String(s.key)));
+    const sales = core.listStandaloneSales({ from: found[2], to: found[2] }).filter((s) => s.creditKey === found[1]);
     if (sales.length === 0) return null;
     const { client, label } = sales[0];
     const number = (sales.find((s) => s.invoiceNumber) || {}).invoiceNumber;

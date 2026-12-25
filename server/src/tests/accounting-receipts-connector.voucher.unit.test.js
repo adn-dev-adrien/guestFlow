@@ -13,7 +13,7 @@ const { createBankTransactionsModel } = require('../plugins/online-payment/recon
 const { createReconciliationModel } = require('../plugins/online-payment/reconciliation/reconciliationModel');
 
 const settings = { get: (k) => ({ reconciliationBankAccountId: 'acc-1', reconciliationStartDate: '2026-01-01', reconciliationLastReadAt: '2026-12-16T07:00:00.000Z' }[k] || ''), set: () => {} };
-const VOUCHER = { key: 'giftVoucher:6', date: '2026-12-12', label: 'Bon cadeau BC-2026-0004', client: { firstName: '', lastName: 'Camille Acheteur' }, invoiceNumber: 'F-2026-022' };
+const VOUCHER = { key: 'giftVoucher:4', creditKey: 'giftVoucher:6', date: '2026-12-12', label: 'Bon cadeau BC-2026-0004', client: { firstName: '', lastName: 'Camille Acheteur' }, invoiceNumber: 'F-2026-022' };
 const core = (sales) => ({ todayIso: () => '2026-12-20', listLinks: () => [], listInstallments: () => [], listStandaloneSales: ({ from }) => sales.filter((s) => s.date === from) });
 
 test.beforeEach(() => reset());
@@ -29,7 +29,7 @@ const allocations = (sales, journal) => {
 
 test('rule 19 — the credit of a voucher names its buyer, its label and its invoice, with the journal breakdown', () => {
   creditOfVoucher();
-  const journal = [{ reservationId: null, kind: 'standalone', direction: 'standalone', standaloneKey: 'giftVoucher:6', paidDate: '2026-12-14', lines: [
+  const journal = [{ reservationId: null, kind: 'standalone', direction: 'standalone', standaloneKey: 'giftVoucher:4', paidDate: '2026-12-14', lines: [
     { role: 'customer', side: 'debit', amountCents: 7000 }, { role: 'revenue:catering', side: 'credit', amountCents: 5833, vatRate: 20, vatCents: 1167 }, { role: 'vat:20', side: 'credit', amountCents: 1167, vatRate: 20 },
   ] }];
   const [a] = allocations([VOUCHER], journal);
@@ -39,7 +39,7 @@ test('rule 19 — the credit of a voucher names its buyer, its label and its inv
 
 test('rule 19 — a voucher of two VAT rates is one allocation named by the document; the plugin lists nothing: the allocation stays unexplained', () => {
   creditOfVoucher();
-  const two = [{ ...VOUCHER, key: 'giftVoucher:6:20' }, { ...VOUCHER, key: 'giftVoucher:6:5.5', invoiceNumber: null }];
+  const two = [{ ...VOUCHER, key: 'giftVoucher:4:20' }, { ...VOUCHER, key: 'giftVoucher:4:5.5', invoiceNumber: null }];
   assert.deepEqual(allocations(two, []).map((a) => [a.client, a.object, a.invoice && a.invoice.number, a.breakdown]), [['Camille Acheteur', 'Bon cadeau BC-2026-0004', 'F-2026-022', []]]);
   assert.deepEqual(allocations([], []).map((a) => [a.client, a.object, a.invoice]), [['', '', null]]);
 });

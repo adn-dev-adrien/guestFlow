@@ -90,10 +90,11 @@ the Qonto statement, with the invoice number beside it.
     the accountant received is the reference. Entries not captured by any export (backdated afterwards) keep today's behaviour.
 
 14. **A gift voucher sold online is dated on its bank credit** _(loop dec3, accounting-export-2, 2026-12-25)_. The voucher's entries
-    (`giftVoucher:<id>`, or `giftVoucher:<id>:<rate>` for each VAT rate) read the credits whose reconciliation key starts with
-    `sale:giftVoucher:<id>:` (`:` is the boundary: voucher 6 never reads voucher 60) and, without a credit, the expected payout day
-    of the voucher's paid link (rule 5). The entries of every rate move together; rule 13 holds for them like for any entry.
-    Test: `server/src/tests/gift-voucher-bank-credit-day.unit.test.js`.
+    (`giftVoucher:<id>`, or `giftVoucher:<id>:<rate>` for each VAT rate) carry the `creditKey` of their sale, `giftVoucher:<orderId>`: the
+    document its payment link and its bank credit name (`sale:giftVoucher:<orderId>:<day>:link-<id>`). They read the credits whose reconciliation key
+    starts with `sale:<creditKey>:` (`:` is the boundary: order 6 never reads order 60) and, without a credit, the expected payout day
+    of that document's paid link (rule 5). The entries of every rate move together; rule 13 holds for them like for any entry.
+    Test: `server/src/tests/gift-voucher-bank-credit-day.unit.test.js`, `server/src/plugins/gift-vouchers/tests/gift-voucher-books-credit-key.unit.test.js`.
 15. **« Encaissements du mois » follows the bank day** _(loop dec3, accounting-export-4, 2026-12-25)_. The table under the journal cards
     lists the month's placed stay entries (the stream the cards read), never the raw payment days: a link paid on the 30th and credited
     on the 1st is a row of the next month, a cheque not cashed yet is in no row. Test:

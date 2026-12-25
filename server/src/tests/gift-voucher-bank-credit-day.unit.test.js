@@ -14,8 +14,9 @@ const NOV = { month: 11, year: 2026 };
 const DEC = { month: 12, year: 2026 };
 const EXPORTED_NOV = { '2026-11': Date.parse('2026-12-01T10:00:00.000Z') }; // date-literal-ok — fixture day of the scenario, never compared with today
 
-const voucher = (id, paidDate, rate = null) => ({
-  reservationId: null, kind: 'standalone', direction: 'standalone', standaloneKey: rate == null ? `giftVoucher:${id}` : `giftVoucher:${id}:${rate}`, paidDate,
+// The voucher's entries carry its own id (`giftVoucher:4`), its credits and its link the id of its order (`giftVoucher:6`): `creditKey`.
+const voucher = (orderId, paidDate, rate = null) => ({
+  reservationId: null, kind: 'standalone', direction: 'standalone', standaloneKey: rate == null ? `giftVoucher:${orderId - 2}` : `giftVoucher:${orderId - 2}:${rate}`, creditKey: `giftVoucher:${orderId}`, paidDate,
 });
 function bank({ paidAt, linkId = 31, voucherId = 6 }) {
   const db = testDb({ plugins: ['online-payment'] });

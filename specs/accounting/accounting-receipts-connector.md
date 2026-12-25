@@ -200,7 +200,7 @@ month's sales credited later. With that statement, the accountant no longer has 
 28. **Exact shape.** The response has exactly the keys of `contrat-v1.json`, in the same nesting. No key is added
     and none removed. The tool refuses any other `version`.
 29. **A gift voucher's credit is explained** _(loop dec3, accounting-export-2 and -8, 2026-12-25)_. A line `sale:giftVoucher:<id>:<day>[:link-<id>]`
-    is an allocation of kind `standalone_sale` read through the plugin's own sale of that day (`standaloneSales`): the buyer as `client`,
+    is an allocation of kind `standalone_sale` read through the plugin's own sale of that day (`standaloneSales`, the sale whose `creditKey` is `giftVoucher:<orderId>`): the buyer as `client`,
     « Bon cadeau BC-… » as `object`, its live invoice, and the journal breakdown when the voucher has one VAT rate (several rates: empty
     breakdown). The plugin off, no sale found: the allocation stays unexplained. Tests:
     `server/src/tests/accounting-receipts-connector.voucher.unit.test.js`, `…stay-invoice.unit.test.js`.
