@@ -54,10 +54,17 @@ function stillHeld(db, ref) {
   return Boolean(db.prepare('SELECT 1 FROM read_reservations WHERE id = ?').get(Number(String(ref).replace(/^lodging:/, ''))));
 }
 
-/** Rule 9 — `lodging:<id>` of the open website quote the quote request's `publicToken` opens, or undefined: its holder is not refused its own use of a code at its cap. */
-function ownRefOf(db, token) {
+/** Rule 9 — a website quote is "open" while it can still be updated: not dropped, not converted, nothing paid. One clause for the request's same-stay lookup and the quote's own-use lookup (alias `r`). */
+const OPEN_QUOTE_SQL = `r.kind = 'devis' AND r.requestOrigin = 'public'
+       AND COALESCE(r.devisStatus, 'draft') IN ('draft', 'sent', 'accepted')
+       AND r.convertedReservationId IS NULL
+       AND NOT EXISTS (SELECT 1 FROM read_payment_links p WHERE p.reservationId = r.id AND p.status = 'paid')`;
+
+/** Rule 9 — `lodging:<id>` of the open website quote of THIS stay (same property and dates) the `publicToken` opens, or undefined: only that quote's holder is not refused its own use of a code at its cap. */
+function ownRefOf(db, token, { propertyId, startDate, endDate } = {}) {
   if (typeof token !== 'string' || !token) return undefined;
-  const row = db.prepare("SELECT id, publicToken FROM read_reservations WHERE kind = 'devis' AND requestOrigin = 'public' AND publicToken = ?").get(token);
+  const row = db.prepare(`SELECT r.id, r.publicToken FROM read_reservations r WHERE ${OPEN_QUOTE_SQL}
+       AND r.publicToken = ? AND r.propertyId = ? AND r.startDate = ? AND r.endDate = ?`).get(token, Number(propertyId), startDate, endDate);
   return row && tokensMatch(row.publicToken, token) ? `lodging:${row.id}` : undefined;
 }
 
@@ -70,5 +77,5 @@ function projection(judged) {
 }
 
 module.exports = {
-  KIND, read, judge, projection, discountOf, stillHeld, ownRefOf,
+  KIND, read, judge, projection, discountOf, stillHeld, ownRefOf, OPEN_QUOTE_SQL,
 };

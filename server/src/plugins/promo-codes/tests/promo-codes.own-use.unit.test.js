@@ -125,3 +125,20 @@ test('rule 20 — a different visitor, or the same address without the token, is
   assert.equal(sameAddressNoToken.statusCode, 422);
   assert.equal(uses(), 1);
 });
+
+test('rule 20 — the token spares the quote only for the open quote of this same stay: another stay or a closed quote is refused', async () => {
+  reset();
+  code({ code: 'LAST', maxUses: 1 });
+  const first = await request({ ...stay(), ...guest(1), ...LAST() });
+  const { publicToken, requestId } = first.body.data;
+  const START2 = addDaysToIsoDate(START, 10);
+  const refusal = async (extra) => (await quote({ ...stay(extra), ...LAST(), publicToken })).body.data.promoRefusal;
+
+  assert.equal((await refusal({ startDate: START2, endDate: addDaysToIsoDate(START2, 2) })).code, 'PROMO_UNAVAILABLE');
+  assert.equal((await refusal({ propertyId: otherPropertyId })).code, 'PROMO_UNAVAILABLE');
+  assert.equal(await refusal({}), undefined, 'the same stay is still spared');
+
+  db.prepare("UPDATE reservations SET devisStatus = 'expired' WHERE id = ?").run(requestId);
+  assert.equal((await refusal({})).code, 'PROMO_UNAVAILABLE', 'a closed quote is no holder');
+  assert.equal(uses(), 1);
+});
