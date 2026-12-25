@@ -1,0 +1,142 @@
+# Closures, absences and school holidays: one page, three clearly separated sections
+
+| Field | Value |
+|---|---|
+| **Status** | Draft |
+| **Branch** | (created on approval) |
+| **Created** | 2026-12-25 |
+| **Author** | Adrien |
+| **Related PR** | (link once opened) |
+
+---
+
+## 1. Context
+
+`hourly-absences` put the operator's absences in the closures list and dialog, told apart by a « Journées entières /
+À l'heure » toggle. The toggle names a duration, while the real difference is the effect: a closure stops the nights
+from being booked, an absence leaves the lodgings open and only stops what needs someone on site. A two-week holiday
+of the operator is an absence entered « à l'heure », which reads wrong. Nothing on screen says what either one blocks.
+
+Hotel PMSs keep the same split: « out of order » (the room leaves the inventory) and « out of service » (it stays
+sellable, the service is reduced) — Mews, Cloudbeds, Oracle Opera. Vacation-rental PMSs (Guesty, Smoobu, Hostaway)
+only have named date blocks and nothing for an absence.
+
+## 2. Goal
+
+The page shows three sections in a side sub-menu — Fermetures, Absences, Vacances scolaires — each opening on what it
+stops and what keeps going, then its own list and its own dialog. The school holidays take the same presentation.
+No business rule changes.
+
+## 3. Functional rules
+
+### Page and navigation
+
+1. The settings entry « Fermetures & absences » (decision pending, §9) opens a page with a side sub-menu: one row per
+   section, with its icon, name, one-line description and the count of current and upcoming entries.
+2. Order: Fermetures, Absences, then the plugin sections (`closures.tabs`, the school holidays). Without the plugin, two
+   sections remain.
+3. From `md`, the sub-menu is a column on the left of the content, sticky under the page bar. Below `md`, the page
+   opens on the list of sections; a section opens full width, with a back arrow to the list.
+4. Each section has its own URL (`/parametres/vacances-fermetures/fermetures`, `/absences`, `/vacances-scolaires`);
+   the legacy routes `/establishment-closures` and `/school-holidays` open their section.
+
+### Each section
+
+5. A section opens on its name, one sentence of purpose and a block « Ce qui s'arrête » / « Ce qui continue »
+   (school holidays: one block « Ce que ça change »). The words are those of the mock-up.
+6. Its list shows the current and upcoming entries first, each with a state « En cours » / « À venir » given by the
+   server, then the past ones folded under « Passées (n) », most recent first.
+7. The page bar carries the section's own add action: « Ajouter une fermeture », « Ajouter une absence »,
+   « Ajouter une période ». The school holidays keep « Mettre à jour maintenant » beside their sync line.
+8. Fermeture row: label, period (« du lun. 1 févr. au dim. 28 févr. 2027 inclus »), scope (« Tous les logements » or the
+   lodging), number of nights. Absence row: label, period with hours, duration. School holiday row: label, the dates
+   of zones A, B, C side by side, origin (« Source officielle », « Modifiée à la main », « Ajoutée à la main »).
+9. An empty section shows `EmptyState` with its add action.
+
+### Dialogs
+
+10. One dialog per section, without the kind toggle. A saved entry never changes kind.
+11. Fermeture: lodging, label, first closed day, reopening. Absence: label, departure date and hour, return date and
+    hour. School holiday: label, first day and back-to-school day per zone, the source notice and
+    « Reprendre les dates officielles » for a period edited by hand.
+12. Once its dates are valid, the dialog shows its effect: nights closed and where (fermeture); bath window, shop
+    reopening, nights still bookable (absence). The effect lines come from the server (§4.3).
+13. A refusal shows on the field at fault, at once: end before start, a zone with one date only, an overlap; the
+    closure's existing refusals (reservation, payment request) keep their `ConflictList`. Save stays disabled while a
+    refusal stands; the absence's « Déjà réservé » list warns and never blocks (`hourly-absences` rule 16).
+
+## 4. Architecture
+
+Rules, tables and endpoints of `establishment-closures`, `hourly-absences` and the school-holidays plugin are kept.
+The server adds the state and the dialog's effect lines so the client computes nothing (CLAUDE.md §6.0).
+
+### 4.1 Server side (`server/src/`)
+
+| Layer | File | T/C | Responsibility in this change |
+|---|---|---|---|
+| controllers | `server/src/domains/calendar/controllers/establishmentClosuresController.js` | T | Rule 6: `status` (`current`/`upcoming`/`past`), `periodLabel`, `nights` on each row; rule 12: effect lines on `/conflicts`. |
+| controllers | `server/src/domains/calendar/controllers/operatorAbsencesController.js` | T | Rule 6: `status`, `durationLabel`; rule 12: bath window and shop reopening on `/conflicts`. |
+| plugin | `server/src/plugins/school-holidays/controller.js` | T | Rule 6: `status` and `origin` on each period. |
+
+### 4.2 Client side (`client/src/`)
+
+| Layer | File | T/C | Responsibility in this change |
+|---|---|---|---|
+| components | `client/src/components/SectionNav.jsx` | C | Generic side sub-menu (rows icon + name + description + count; list on xs). |
+| components | `client/src/components/SectionEffects.jsx` | C | The « Ce qui s'arrête / Ce qui continue » block. |
+| pages | `client/src/pages/SeasonsClosuresPage.jsx` | T | Rules 1-4: sections, URLs, sub-menu in place of `PageTabs`. |
+| pages | `client/src/pages/EstablishmentClosuresPage.jsx` | T | Closures only: list (rules 6, 8), dialog (rules 10-13). |
+| pages | `client/src/pages/OperatorAbsencesPage.jsx` | C | Absences, moved out of the closures page, with `AbsenceFields`. |
+| components | `client/src/components/AbsenceFields.jsx` | T | Labels « Départ » / « Retour », effect lines. |
+| plugin | `client/src/plugins/school-holidays/SchoolHolidaysPage.jsx`, `client/src/plugins/school-holidays/SchoolHolidayFormFields.jsx` | T | Same presentation (rules 5-9, 11, 13). |
+| constants | `client/src/constants/settingsMenu.js`, `client/src/constants/settingsKeywords.js` | T | Entry name, search words (« Absence », « Congés », « Vacances »). |
+| app | `client/src/App.jsx` | T | Section routes, legacy redirects. |
+
+**Component reuse declaration:** consumes `PageActionBar`, `FormDialog`, `ConflictList`, `EmptyState`, `StatusBadge`,
+`LoadingState`, `ErrorAlert`, `DateField`, `TimeField`; creates `SectionNav` and `SectionEffects`.
+`docs/architecture/model.mjs` gains the new files; the plugin and the SDK (if touched) take a `versions.d/` fragment.
+
+### 4.3 API contract
+
+| Method | Endpoint | Change |
+|---|---|---|
+| GET | `/api/establishment-closures` | Each row adds `status`, `periodLabel`, `nights`. |
+| GET | `/api/establishment-closures/conflicts` | Adds `effects: [string]`. |
+| GET | `/api/absences` | Each row adds `status`, `durationLabel`. |
+| GET | `/api/absences/conflicts` | Adds `effects: [string]`. |
+| GET | school holidays list | Each period adds `status`, `origin`. |
+
+## 5. Data model
+
+No change.
+
+## 6. UI / UX
+
+Mock-up and summary: `docs/specs/2026-12-25-closures-absences-split.html`.
+
+- **Desktop (`md+`):** sub-menu column 260 px, content up to 900 px; the selected row is a white tile.
+- **Mobile (`xs`):** list of the three sections; a section full width, add action at the bottom (thumb rule), dialogs
+  full screen, absence date and hour side by side, school zones stacked.
+
+## 7. Test plan
+
+### Server unit tests
+- [ ] `server/src/tests/closures-absences-status.unit.test.js`: rule 6 (state at the edges, Paris day), rule 12 lines.
+- [ ] `server/src/plugins/school-holidays/tests/period-status-origin.unit.test.js`: rule 6, origin.
+
+### Client tests
+- [ ] `client/src/pages/__tests__/SeasonsClosuresPage.section-nav.test.jsx`: rules 1-4.
+- [ ] `client/src/pages/__tests__/OperatorAbsencesPage.dialog.test.jsx`: rules 10-13 (moved from the hourly-absence test).
+
+### Manual UI verification
+- [ ] Each section at 600, 900, 1200 px; legacy URLs; a closure refused by a reservation.
+
+## 8. Out of scope
+
+- Any change to what a closure, an absence or a school holiday blocks.
+- Absence per lodging, recurring absences, absences on the planning.
+
+## 9. Open questions
+
+The arbitrages of the mock-up: name of the absence section, place of the sub-menu, name of the settings entry, order,
+past entries, effects block always shown or folded.
