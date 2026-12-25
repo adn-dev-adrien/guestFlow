@@ -159,6 +159,10 @@ like a stay's SAS: the same icon on the planning card, the same day lock for rec
     switched on becomes a line of the visit's sale on save; one bought on the site shows switched on. The summary lists
     them under « OPTIONS » with the reservation fiche's « Offrir » toggle. The sale lines (« Ventes de la séance »,
     each with its status and payer) sit in this card, where the reservation fiche shows « Ventes du séjour ».
+    _(Amended 2026-12-25:)_ on a stored booking only the options it carries (stored, or switched on before saving)
+    stay in view; the others fold behind « Voir l’option » / « Voir l’autre » / « Voir les N options | autres » (the
+    reservation fiche's wording), « Réduire » folds them back; a booking being created shows them all
+    (`OutsideBookingPage.options-fold.test.jsx`).
 27. **Finance = the reservation fiche's Finance.** Same card and parts: « Actualiser tarifs »; « Prix séance brut »
     (the server's) and « Prix séance ajusté » (« Prix ajusté », « Réduction (%) », « Les ventes ajoutées plus tard ne
     sont pas couvertes. ») ; « Paiements » as ledger rows served by the server in the reservation ledger's row

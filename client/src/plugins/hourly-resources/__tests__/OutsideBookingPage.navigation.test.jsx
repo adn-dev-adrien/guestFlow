@@ -98,6 +98,7 @@ test('rule 8 — a server refusal is said and the fiche stays', async () => {
 test('rule 8 — the options, the adjusted price and the party go through their own routes after the booking', async () => {
   renderFiche(OutsideBookingPage, url());
   await opened();
+  fireEvent.click(screen.getByRole('button', { name: 'Voir l’option' }));
   fireEvent.click(screen.getByRole('switch', { name: 'Thé' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeEnabled());
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));

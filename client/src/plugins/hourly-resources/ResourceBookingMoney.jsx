@@ -5,9 +5,9 @@
  *
  * Nothing here adds, subtracts or rounds a price: amounts come as integer cents from the server and are only divided by 100 to be printed.
  */
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  Alert, Box, Button, Divider, Stack, TextField, Typography,
+  Alert, Box, Button, Collapse, Divider, Stack, TextField, Typography,
 } from '@mui/material';
 import {
   AdjustedPriceBlock, CoverageFrame, FicheSectionCard, OfferButton, OfferedAmount, OptionRow, PaymentCoverageChips, PaymentLedger, ReservationFormProvider, StatusBadge, SummaryCard,
@@ -28,6 +28,9 @@ const HELD_REASON = 'Enregistrez la séance pour mettre à jour les paiements.';
 const dayMonth = (iso) => (iso ? iso.split('-').reverse().slice(0, 2).join('/') : '');
 
 // ---------------------------------------------------------------- Options
+
+// The reservation fiche's wording (specs/options/option-categories.md rule 10).
+const foldLabel = (count, others) => (count === 1 ? (others ? 'Voir l’autre' : 'Voir l’option') : `Voir les ${count} ${others ? 'autres' : 'options'}`);
 
 const paidByWords = (label) => `Réglé par ${label}`;
 
@@ -78,28 +81,42 @@ export function OptionsCard({
     setOptionQuantity: (ref, quantity) => setOption(ref, { quantity }),
     hideComplement: true,
   }), [values.options, values.people, totals, setOption, options]);
+  const [expanded, setExpanded] = useState(false);
+  // Rule 26 — on a stored booking, the options it carries (stored or switched on here) stay in view, the others fold; a new booking shows them all.
+  const shown = (option) => !lines || option.selected || (values.options[option.articleRef] || {}).quantity > 0;
+  const pinned = options.filter(shown);
+  const folded = options.filter((option) => !shown(option));
+  const row = (option) => (
+    <OptionRow
+      key={option.articleRef}
+      opt={{
+        id: option.articleRef,
+        title: option.label,
+        price: euros(option.priceRule.unitCents),
+        priceType: 'session',
+        priceLabel: option.priceRule.unitLabel || '',
+        readOnly: !editable,
+        readOnlyReason: 'Séance facturée : lecture seule.',
+      }}
+    />
+  );
   return (
     <FicheSectionCard title="Options" data-testid="card-options">
       {options.length === 0 ? (
         <Typography variant="body2" color="text.secondary">Aucune option proposée pour cette ressource.</Typography>
       ) : (
         <ReservationFormProvider value={context}>
-          <Stack spacing={1.5}>
-            {options.map((option) => (
-              <OptionRow
-                key={option.articleRef}
-                opt={{
-                  id: option.articleRef,
-                  title: option.label,
-                  price: euros(option.priceRule.unitCents),
-                  priceType: 'session',
-                  priceLabel: option.priceRule.unitLabel || '',
-                  readOnly: !editable,
-                  readOnlyReason: 'Séance facturée : lecture seule.',
-                }}
-              />
-            ))}
-          </Stack>
+          <Stack spacing={1.5}>{pinned.map(row)}</Stack>
+          {folded.length > 0 && (
+            <>
+              <Collapse in={expanded} unmountOnExit>
+                <Stack spacing={1.5} sx={{ mt: pinned.length > 0 ? 1.5 : 0 }}>{folded.map(row)}</Stack>
+              </Collapse>
+              <Button size="small" onClick={() => setExpanded((v) => !v)} aria-expanded={expanded} sx={{ mt: 1, minHeight: 44 }}>
+                {expanded ? 'Réduire' : foldLabel(folded.length, pinned.length > 0)}
+              </Button>
+            </>
+          )}
         </ReservationFormProvider>
       )}
       {lines && <SalesBox lines={lines} />}
