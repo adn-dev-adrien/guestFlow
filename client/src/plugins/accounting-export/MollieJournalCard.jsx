@@ -1,6 +1,6 @@
 /**
  * MollieJournalCard — « Journal Mollie » of the Plan comptable page
- * (specs/mollie-rolling-reserve-and-incoming-payments.md rules 28-29): the journal code, the clearing account
+ * (specs/payments/mollie-rolling-reserve-and-incoming-payments.md rules 28-29): the journal code, the clearing account
  * (« compte d'attente » — the money Mollie still holds), the bank and fee accounts, and the switch that leaves the bank
  * lines out for an accountant who books the bank from the bank feed himself.
  *
