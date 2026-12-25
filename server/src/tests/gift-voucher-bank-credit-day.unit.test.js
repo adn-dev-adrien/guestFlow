@@ -1,4 +1,4 @@
-// specs/accounting/journal-on-bank-credit-day.md rules 2, 5, 13 — a gift voucher sold online is dated on its bank credit day (or the expected payout day of its link),
+// specs/accounting/journal-on-bank-credit-day.md rules 2, 5, 13, 14 — a gift voucher sold online is dated on its bank credit day (or the expected payout day of its link),
 // the entries of its VAT rates move together, an exported month never moves.
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';

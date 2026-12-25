@@ -1,4 +1,4 @@
-// specs/accounting/stay-invoices.md rule 16 — the journal card names its kind, shows the « Pièce » the CSV carries, and claims no « share of the stay » for a sale outside one.
+// specs/accounting/accountant-accounting-export.md rule 42 — the journal card names its kind, shows the « Pièce » the CSV carries, and claims no « share of the stay » for a sale outside one.
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';

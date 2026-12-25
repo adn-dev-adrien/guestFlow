@@ -173,6 +173,12 @@ the bank credit that carries the money, and the guest receives it.
 18. **The plugins never depend on each other.** `accounting-export` and `online-payment` ask the core for the
     invoice of a ledger row. The core answers from the live plugins' `ctx.ledgerInvoices` (rule 15's seam) and
     answers nothing when `stay-invoices` is off or removed: the exports then read as today.
+19. **A payment kept in the caisse interne gets no invoice** _(loop dec3, accounting-export-1, 2026-12-25)_. Rule 2's
+    « payment made entirely of internal cash » includes the row flag: an acompte, a solde, an arrival or end-of-stay
+    complement or a mid-stay note marked « caisse interne » with no tender of its own and no payment link is
+    kept out of `paidPaymentsOf`, whatever the method it falls back to. A mixed settlement keeps rule 2's scaling. An
+    invoice already issued is not touched by code: the owner decides (F-2026-024). Test:
+    `server/src/tests/stay-payments-read.internal-cash-flag.unit.test.js`.
 
 ## 4. Architecture
 

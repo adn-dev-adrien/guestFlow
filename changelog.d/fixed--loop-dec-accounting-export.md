@@ -1,0 +1,4 @@
+- A payment marked « caisse interne » with no tender of its own no longer gets a Qonto stay invoice (acompte, solde, complements, mid-stay notes).
+- A gift voucher sold online is dated on its bank credit day in the journal, and its credit is explained in the `/receipts` export; `/receipts` also gives the stay invoice number.
+- « Encaissements du mois » follows the bank day; journal cards name every kind and show the Pièce; the Écritures tab shows the server's refusal; the Journal Mollie joins the Plan comptable save.
+- The tax-only notice and the drinks account label follow the account plan.

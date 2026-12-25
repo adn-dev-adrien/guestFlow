@@ -1,4 +1,4 @@
-// specs/accounting/journal-on-bank-credit-day.md rule 7 — « Encaissements du mois » lists the month's placed sale entries, each on its bank day, like the journal cards above it.
+// specs/accounting/journal-on-bank-credit-day.md rules 7, 15 — « Encaissements du mois » lists the month's placed sale entries, each on its bank day, like the journal cards above it.
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');

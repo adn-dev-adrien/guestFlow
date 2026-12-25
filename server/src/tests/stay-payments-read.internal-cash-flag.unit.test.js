@@ -1,4 +1,4 @@
-// specs/accounting/stay-invoices.md rule 2 — a payment whose row flag says « caisse interne » and that has no tender of its own is kept out of the books: no payment, so no invoice.
+// specs/accounting/stay-invoices.md rules 2, 19 — a payment whose row flag says « caisse interne » and that has no tender of its own is kept out of the books: no payment, so no invoice.
 process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');

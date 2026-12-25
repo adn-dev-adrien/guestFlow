@@ -1,4 +1,4 @@
-// specs/accounting/accounting-synthesis.md rule 41 — the Écritures tab shows why the month is refused, like the Synthèse tab and the CSV toast do.
+// specs/accounting/accountant-accounting-export.md rule 42 — the Écritures tab shows why the month is refused, like the Synthèse tab and the CSV toast do.
 import React from 'react';
 import { vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';

@@ -1,4 +1,4 @@
-// specs/sas/outside-booking-sas.md rule 43 — the operator's drinks account reads « Boissons » on the journal card and in the synthesis, never an empty name.
+// specs/accounting/accountant-accounting-export.md rule 42 — the operator's drinks account reads « Boissons » on the journal card and in the synthesis, never an empty name.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');

@@ -358,6 +358,14 @@ standard).
     `client/src/plugins/accounting-export/__tests__/PlatformAccountsPage.drinks-label`.
     > 2026-12-15: amended by specs/accounting/finance-channels-and-stays.md rules 18-19 — the « Plan comptable » card is the fourth tab of Comptabilité (`/comptabilite?tab=plan`); the menu entry is removed and `/comptabilite/plateformes` opens the tab.
 
+42. **The Comptabilité page's journal cards and refusals** _(loop dec3, accounting-export-5 to -7, genericity-8, 2026-12-25)_. A card names its kind
+    (« Échéance n », « Vente hors séjour », « Pénalité plateforme », …), shows « Pièce <number> » (the CSV's `Pièce`) beside its date, and says
+    « N % du séjour » only for a stay entry; a sale outside a stay shows its own label. The Écritures tab shows the server's refusal message
+    (a missing account) with a « Plan comptable » button, never a « Réessayer » that cannot succeed. The operator's drinks account reads
+    « Boissons » on the card and in the synthesis. The « tax only » notice compares the tourist-tax account through the plan's role. Tests:
+    `client/src/plugins/accounting-export/__tests__/AccountingPage.journal-kinds`, `AccountingPage.load-refusal`,
+    `server/src/plugins/accounting-export/tests/drinks-account-label.unit.test.js`, `sales-json-tax-only-renamed-account.unit.test.js`.
+
 ## 4. Architecture
 
 > **Moved to plugin `accounting-export` (phase 2, `specs/plugins/plugins-phase-2-hosts.md`) — current file map

@@ -1,4 +1,4 @@
-// specs/accounting/accounting-receipts-connector.md rule 19 — the credit of a gift voucher sold online is explained by the plugin's sale: buyer, « Bon cadeau BC-… », invoice, breakdown.
+// specs/accounting/accounting-receipts-connector.md rules 19, 29 — the credit of a gift voucher sold online is explained by the plugin's sale: buyer, « Bon cadeau BC-… », invoice, breakdown.
 const test = require('node:test');
 test.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-20T09:00:00.000Z') });
 const { requirePlugins } = require('../plugins/sdk/testing');

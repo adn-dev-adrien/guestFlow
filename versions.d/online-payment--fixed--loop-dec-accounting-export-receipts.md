@@ -1,0 +1,2 @@
+- L'export des encaissements nomme l'acheteur, le bon cadeau et la facture pour le crédit d'un bon cadeau vendu en ligne.
+- Le crédit d'un paiement de séjour indique la facture du séjour et sa date.

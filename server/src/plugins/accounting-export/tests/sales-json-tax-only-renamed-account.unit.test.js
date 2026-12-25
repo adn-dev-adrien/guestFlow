@@ -1,4 +1,4 @@
-// specs/payments/reservation-payment-ledger.md rule 43 — the « écriture ne portant que la taxe » notice follows the tourist-tax account through its plan role, never its number.
+// specs/payments/reservation-payment-ledger.md rule 43 and specs/accounting/accountant-accounting-export.md rule 42 — the « écriture ne portant que la taxe » notice follows the tourist-tax account through its plan role, never its number.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 

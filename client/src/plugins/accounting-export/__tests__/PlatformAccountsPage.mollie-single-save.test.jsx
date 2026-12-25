@@ -1,4 +1,4 @@
-// specs/accounting/finance-channels-and-stays.md rules 18-19 — one save per page: the « Journal Mollie » fields join the Plan comptable draft, its « Enregistrer » and its unsaved-changes guard.
+// specs/accounting/finance-channels-and-stays.md rules 18-20 — one save per page: the « Journal Mollie » fields join the Plan comptable draft, its « Enregistrer » and its unsaved-changes guard.
 import React from 'react';
 import { vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
