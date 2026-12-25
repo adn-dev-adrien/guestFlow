@@ -1,5 +1,5 @@
 /**
- * IntakeBanner — what the Booking page did to this fiche (specs/booking-extranet-intake.md rules 17–18),
+ * IntakeBanner — what the Booking page did to this fiche (specs/platforms/booking-extranet-intake.md rules 17–18),
  * at the top of the reservation page (slot `reservation.banners`).
  *
  * States, all decided server-side: `applied` (the fiche was filled; can be hidden) and `proposed` (the

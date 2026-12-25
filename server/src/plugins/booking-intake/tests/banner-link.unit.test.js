@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const { createIntakeService } = require('../intakeService');
 
 const serviceOf = (intake) => createIntakeService({ intakes: { latestForReservation: () => intake } });
+// date-literal-ok: a stored creation stamp, nothing is compared with today
 const base = { id: 4, status: 'applied', createdAt: '2026-10-15 13:52:00', parsed: {}, guestMessagePending: false };
 
 test('rule 40: the block names the extranet page of the reservation', () => {

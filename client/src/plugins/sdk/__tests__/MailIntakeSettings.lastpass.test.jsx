@@ -17,6 +17,7 @@ function setup(mailbox) {
 }
 
 test('a pass that read nothing shows its reason instead of « Dernière relève »', async () => {
+  // date-literal-ok: a stored stamp, nothing is compared with today
   setup({ user: 'me@x.test', hasPassword: true, lastRunAt: '2026-12-25T21:43:00.000Z', lastOutcome: 'Aucun logement relié à un numéro de gîte' });
   expect(await screen.findByText('Aucune relève : aucun logement relié à un numéro de gîte.')).toBeInTheDocument();
   expect(screen.queryByText(/Dernière relève/)).toBeNull();
