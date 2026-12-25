@@ -317,7 +317,7 @@ withBathDemo('rule 28: « Ma séance » reads what a real session reads at that 
   assert.equal(during.ended, undefined);
   const after = (await toSpace('ended')).body.data;
   assert.deepEqual([after.mode, after.session.state], ['ended', 'over']);
-  assert.match(after.ended.thanks, /^Merci pour votre passage au Domaine Solio\./, 'rule 120: the thanks name the establishment the server knows (this fixture\'s app name)');
+  assert.match(after.ended.thanks, /^Merci pour votre passage au Domaine Solio\./, 'specs/guest-app/guest-app.md rule 120: the thanks name the establishment the server knows (this fixture\'s app name)');
   assert.deepEqual(after.ended.actions.map((a) => a.key), ['gift', 'book']);
   for (const path of ['shop', 'orders']) {
     const closed = await call('GET', `${API}/${path}`);
