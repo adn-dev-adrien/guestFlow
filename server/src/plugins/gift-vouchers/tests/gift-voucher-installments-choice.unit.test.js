@@ -1,4 +1,4 @@
-// specs/gift-vouchers/unpaid-quote-releases-voucher-and-code.md rule 5 (loop dec3 money-3) — a quote that holds a voucher and is converted by the
+// specs/gift-vouchers/unpaid-quote-releases-voucher-and-code.md rule 8 (loop dec3 money-3) — a quote that holds a voucher and is converted by the
 // « Acompte » of the installment offer (transfer, home « Confirmer », paid link: one entry point) gives the voucher back: the offer splits the whole
 // price and ignores prepaid money, so the hold would otherwise stay frozen on a stay no screen can free.
 const test = require('node:test');
@@ -39,7 +39,7 @@ function installmentQuote() {
 test.beforeEach(() => { goLive(); });
 
 for (const [road, source, method] of [['transfer', 'transfer', 'transfer'], ['paid link', 'link', 'link']]) {
-  test(`rule 5 — the « Acompte » of the installment offer (${road}) gives the held voucher back: nothing is redeemed, the balance is whole`, () => {
+  test(`rule 8 — the « Acompte » of the installment offer (${road}) gives the held voucher back: nothing is redeemed, the balance is whole`, () => {
     const { voucherId, code } = issueVoucher(5000);
     const quote = installmentQuote();
     hold(quote.id, code, 5000);
@@ -53,7 +53,7 @@ for (const [road, source, method] of [['transfer', 'transfer', 'transfer'], ['pa
   });
 }
 
-test('rule 5 — the « Acompte » of a quote that holds nothing moves no voucher', () => {
+test('rule 8 — the « Acompte » of a quote that holds nothing moves no voucher', () => {
   const { voucherId } = issueVoucher(5000);
   const quote = installmentQuote();
   const done = confirmDevisPayment(db, { devisId: quote.id, choice: 'installments', amountCents: quote.first, announce: false, emitCreated: false }, wiring);
