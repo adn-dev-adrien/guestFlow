@@ -150,7 +150,7 @@ test('the pending complement keeps its own wording', () => {
 });
 
 test('rule 43 — the detail of an amount typed by hand adds up to what is asked', () => {
-  const row = { arrivalSasDoneAt: '2026-01-01', complementAmount: 5, complementDeferredToCheckout: 1 };
+  const row = { arrivalSasDoneAt: new Date().toISOString(), complementAmount: 5, complementDeferredToCheckout: 1 };
   const { deferred: owed } = pendingOf(row, { detailOf: () => ({ detail: [{ label: 'A', qty: 1, amount: 12 }, { label: 'B', qty: 1, amount: 20 }] }) });
   assert.deepEqual(owed.lines.map((l) => [l.label, l.amount]), [['A', 12], ['B', 20], ['Ajustement', -27]]);
 });
