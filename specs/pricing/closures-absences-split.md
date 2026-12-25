@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
-| **Branch** | (created on approval) |
+| **Status** | Approved |
+| **Branch** | `feature/closures-absences-split` |
 | **Created** | 2026-12-25 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
@@ -31,7 +31,7 @@ No business rule changes.
 
 ### Page and navigation
 
-1. The settings entry « Fermetures & absences » (decision pending, §9) opens a page with a side sub-menu: one row per
+1. The settings entry « Fermetures & absences » (whatever plugins are live) opens a page with a side sub-menu: one row per
    section, with its icon, name, one-line description and the count of current and upcoming entries.
 2. Order: Fermetures, Absences, then the plugin sections (`closures.tabs`, the school holidays). Without the plugin, two
    sections remain.
@@ -76,6 +76,9 @@ The server adds the state and the dialog's effect lines so the client computes n
 |---|---|---|---|
 | controllers | `server/src/domains/calendar/controllers/establishmentClosuresController.js` | T | Rule 6: `status` (`current`/`upcoming`/`past`), `periodLabel`, `nights` on each row; rule 12: effect lines on `/conflicts`. |
 | controllers | `server/src/domains/calendar/controllers/operatorAbsencesController.js` | T | Rule 6: `status`, `durationLabel`; rule 12: bath window and shop reopening on `/conflicts`. |
+| ports | `server/src/domains/calendar/ports/absenceImpact.js` | T | Rule 12: merges the providers' `effects` lines with the sessions and orders. |
+| hourly-resources | `server/src/plugins/hourly-resources/absenceImpactModel.js` | T | Rule 12: the bath line (window from the absence start to its end plus the longest heat-up). |
+| guest-app | `server/src/plugins/guest-app/absenceImpact.js` | T | Rule 12: the shop line (orders taken, delivered from the reopening of `hourly-absences` rule 12). |
 | plugin | `server/src/plugins/school-holidays/controller.js` | T | Rule 6: `status` and `origin` on each period. |
 
 ### 4.2 Client side (`client/src/`)
@@ -138,5 +141,10 @@ Mock-up and summary: `docs/specs/2026-12-25-closures-absences-split.html`.
 
 ## 9. Open questions
 
-The arbitrages of the mock-up: name of the absence section, place of the sub-menu, name of the settings entry, order,
-past entries, effects block always shown or folded.
+_None._
+
+### Resolved
+
+- 2026-12-25 — Adrien chose, from the mock-up: section name « Absences »; sub-menu inside the page, left column with
+  description and count; settings entry « Fermetures & absences »; order Fermetures, Absences, Vacances scolaires; past
+  entries folded under « Passées »; the « Ce qui s'arrête / Ce qui continue » block always shown.
