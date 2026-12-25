@@ -67,7 +67,7 @@ export function CoverageFrame({ coverage, captionPrefix = null, children }) {
       {(paid || partial || captionPrefix) && (
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>
           {captionPrefix}
-          {captionPrefix && (paid || partial) ? ' · ' : null}
+          {captionPrefix && (partial || words) ? ' · ' : null}
           {partial ? `${formatCurrency(coverage.settledCents / 100)} sur ${formatCurrency(coverage.totalCents / 100)}` : null}
           {partial && words ? ' · ' : null}
           {words}

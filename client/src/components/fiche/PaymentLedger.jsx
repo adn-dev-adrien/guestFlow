@@ -160,7 +160,7 @@ export default function PaymentLedger({
                 onSubmit={({ date, tenders, shortfall }) => onModifySettlement(s.id, { date, tenders, shortfall }, closeSplit)}
               />
             ) : (
-              <Box component="ul" sx={{ m: 0, pl: 2.25, color: 'text.secondary', fontSize: '0.8125rem', fontVariantNumeric: 'tabular-nums' }}>
+              (s.lines.length > 0 || s.shortfall) && <Box component="ul" sx={{ m: 0, pl: 2.25, color: 'text.secondary', fontSize: '0.8125rem', fontVariantNumeric: 'tabular-nums' }}>
                 {s.lines.map((l) => (
                   <li key={l.label}>
                     {l.label}

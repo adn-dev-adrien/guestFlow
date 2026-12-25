@@ -61,7 +61,7 @@ glance, what to handle at check-in.
      à percevoir : X € »** (the unpaid arrival complement, deferred or not, plus the end-of-stay lines that are no purchase) and,
      for the stay's purchases left to pay, a neutral **« Note : X € »**. Both come from the server (`departureDue: { pending, note }`
      on the departure row, `server/src/domains/reservations/utils/departureDue.js`), for the « Accueil » role too; a collected
-     complement still reads « (perçu) » on the arrival card.
+     complement still reads « Complément perçu : X » on the arrival card.
 5. **Platform badge (2026-06-11, enlarged 2026-06-12).** To the **right of the property name**, the
    arrival card shows a **rounded-border, transparent-background** badge with the **platform name**;
    both the border and the text use the **platform's brand colour** (`getPlatformColor`, the same map

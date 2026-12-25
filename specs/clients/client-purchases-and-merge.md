@@ -105,6 +105,7 @@ total spent; and the operator can merge a duplicate client record into the one o
     `afterOthers`); a provider that hangs lines under another plugin's lines (the shop's orders, the vouchers spent on a session) declares `{ afterOthers: true }` and reads `keys` instead of the
     other plugin's tables. An entry may carry `includedLabel` (the words shown for a sub-line included in its parent); `clientMerge(({ fromId, toId }) → { moved: { label: count } })`
     — moves its rows inside the core's transaction, synchronous. Both optional.
+18. **Feedback (loop r1, 2026-12-25):** once the merge is done the page's success toast says « Fiches fusionnées. ».
 
 **Edge cases:**
 - Client with no email → no « Bon cadeau » line can match; nothing else changes.

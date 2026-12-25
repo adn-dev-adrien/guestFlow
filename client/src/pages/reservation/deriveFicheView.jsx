@@ -372,7 +372,7 @@ export function deriveFicheView(ctx) {
       ? barActions.map((c) => {
         const BarIcon = c.Icon;
         return {
-          icon: <BarIcon />, label: 'Action de plugin', tooltip: c.tooltip, color: 'info', onClick: () => setBarDialogKey(c.key),
+          icon: <BarIcon />, tooltip: c.tooltip, color: 'info', onClick: () => setBarDialogKey(c.key),
         };
       }) : []),
     // specs/emails/email-automation.md §6.6 — manual email send on an existing reservation. Disabled

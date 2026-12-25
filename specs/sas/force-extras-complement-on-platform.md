@@ -457,7 +457,7 @@ that ships each step, per CLAUDE.md §4.1.)_
       model's write-time forcing, so `complementAmount` reflects the extras and the deposit/balance
       split excludes them — for the live preview AND the persisted reservation. +2 engine tests.
 - [x] **Arrival tile shows the complément.** `ReservationCard` (planning arrival card) renders a
-      "Complément à percevoir : X€" chip ("(perçu)" when `complementPaid`) whenever
+      "Complément à percevoir : X€" chip (« Complément perçu : X€ » when `complementPaid`) whenever
       `complementAmount > 0`, so the host knows what to collect at check-in. +3 client tests.
 
 ### Hotfix 2026-06-18 — `GROSS_BELOW_NET` no longer blocks an unrelated edit

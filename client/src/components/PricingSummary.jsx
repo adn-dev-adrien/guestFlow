@@ -975,7 +975,7 @@ export default function PricingSummary({
           })()}
 
           {ledger ? (
-            <>
+            <Box data-testid="summary-closing" sx={{ position: 'sticky', bottom: 0, zIndex: 1, bgcolor: 'background.paper', display: 'flex', flexDirection: 'column', gap: 1.5, pb: 0.5 }}>
               <Divider />
               <Box data-testid="summary-due" sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
                 <Typography variant="body2" sx={{ fontWeight: 600, color: ledger.closing.tone === 'done' ? 'success.text' : ledger.closing.tone === 'muted' ? 'text.secondary' : 'text.primary' }}>{ledger.closing.label}</Typography>
@@ -988,7 +988,7 @@ export default function PricingSummary({
                   {collect.label}
                 </Button>
               )}
-            </>
+            </Box>
           ) : (
             <>
             {coverageOn && <PaymentCoverageChips payments={quote?.payments || []} />}

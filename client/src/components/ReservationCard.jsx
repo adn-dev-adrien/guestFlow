@@ -49,7 +49,7 @@ export function arrivalBadges(r, alertInfo) {
   }
   // A complement deferred to the check-out is written once, on the departure line (arrival-sas-rework rule 46).
   if (Number(r.complementAmount || 0) > 0 && (r.complementPaid || !r.complementDeferredToCheckout)) {
-    badges.push({ label: `${ARRIVAL_COPY.complement} : ${formatCurrency(r.complementAmount)}${r.complementPaid ? ` ${ARRIVAL_COPY.collected}` : ''}`, status: r.complementPaid ? 'success' : 'error' });
+    badges.push({ label: `${r.complementPaid ? ARRIVAL_COPY.complementCollected : ARRIVAL_COPY.complement} : ${formatCurrency(r.complementAmount)}`, status: r.complementPaid ? 'success' : 'error' });
   }
   if (Number(r.cautionAmount || 0) > 0 && !r.cautionReceived) {
     badges.push({ label: `${ARRIVAL_COPY.caution} : ${formatCurrency(r.cautionAmount)}`, status: 'warning' });

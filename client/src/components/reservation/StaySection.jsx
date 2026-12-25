@@ -82,7 +82,7 @@ export default function StaySection() {
             <FactList facts={[
               { label: 'Logement', value: stayComposed ? (stayPropertyLabel || 'Domaine entier') : (properties.find((p) => Number(p.id) === Number(selectedProp))?.label || properties.find((p) => Number(p.id) === Number(selectedProp))?.name) },
               { label: 'Numéro de réservation', value: form.reservationNumber },
-              { label: 'Séjour', value: form.startDate && form.endDate ? `${displayDate(form.startDate)} → ${displayDate(form.endDate)}${quantityNights ? ` · ${quantityNights} nuit${quantityNights > 1 ? 's' : ''}` : ''}` : '' },
+              { label: 'Dates', value: form.startDate && form.endDate ? `${displayDate(form.startDate)} → ${displayDate(form.endDate)}${quantityNights ? ` · ${quantityNights} nuit${quantityNights > 1 ? 's' : ''}` : ''}` : '' },
               { label: 'Horaires', value: `Arrivée ${form.checkInTime} · Départ ${form.checkOutTime}` },
               { label: 'Plateforme', value: showPlatform && !platformLive ? formatPlatformLabel(form.platform) : '' },
             ]} />
