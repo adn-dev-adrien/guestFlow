@@ -38,7 +38,7 @@ beforeEach(() => {
 
 async function openAndEdit() {
   renderAt(EmailTextsSettingsPage);
-  fireEvent.click(await screen.findByRole('button', { name: 'Voir l’email' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Voir l’e-mail' }));
   await within(await screen.findByTestId('email-preview')).findByText(/Café offert\./);
   fireEvent.click(screen.getByRole('button', { name: 'Modifier Dans le logement' }));
   return screen.getByDisplayValue('Café offert.');

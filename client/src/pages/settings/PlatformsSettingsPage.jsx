@@ -266,6 +266,7 @@ export default function PlatformsSettingsPage() {
     <Box>
       <PageActionBar
         title="Plateformes"
+        backTo="/settings"
         onSave={handleSave}
         saveDisabled={!isDirty || saving || !draft}
         saveBusy={saving}

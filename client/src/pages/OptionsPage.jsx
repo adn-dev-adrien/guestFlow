@@ -216,6 +216,7 @@ export default function OptionsPage({ barTabs }) {
     <>
       <PageActionBar
         title={PAGE_TITLE}
+        backTo="/settings"
         tabs={barTabs}
         actionsBefore={[{ icon: <AddIcon />, tooltip: TEXTS.newOption, onClick: openNew, color: 'primary' }]}
       />

@@ -47,7 +47,7 @@ const renderTab = () => render(<MemoryRouter><PropertyPlatformsTab propertyId={5
 test('the global settings are read-only chips, with a link to Plateformes', async () => {
   renderTab();
   const airbnb = await screen.findByTestId('platform-row-airbnb');
-  expect(within(airbnb).getByText('15.5 %')).toBeInTheDocument();
+  expect(within(airbnb).getByText('15,5 %')).toBeInTheDocument();
   expect(within(airbnb).getByText('Taxe : encaissée par la plateforme, reversée par vous')).toBeInTheDocument();
   expect(within(airbnb).getByText('Virement 12 j')).toBeInTheDocument();
   expect(screen.queryByRole('combobox')).toBeNull();

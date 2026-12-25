@@ -144,7 +144,7 @@ export default function EmailTemplateDialog({ open, templateId = null, onClose, 
   // The owner's rule: no guest email leaves without validation unless it is said, once, explicitly.
   const confirmAuto = () => confirm({
     title: 'Envoi automatique',
-    message: fixedMoment(form.when) ? `Cet email partira sans validation. ${fixedMoment(form.when)}.` : 'Cet email partira sans validation, à sa date.',
+    message: fixedMoment(form.when) ? `Cet e-mail partira sans validation. ${fixedMoment(form.when)}.` : 'Cet e-mail partira sans validation, à sa date.',
     confirmLabel: 'Envoyer automatiquement',
     confirmColor: 'warning',
   });

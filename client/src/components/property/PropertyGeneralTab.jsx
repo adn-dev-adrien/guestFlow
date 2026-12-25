@@ -99,7 +99,7 @@ export default function PropertyGeneralTab({
       <Card sx={{ mb: 3 }}>
         <CardContent>
           <Typography variant="sectionHeader" gutterBottom sx={{ display: 'block' }}>Horaires &amp; ménage</Typography>
-          <Box sx={{ display: 'flex', gap: 2, flexDirection: { xs: 'column', sm: 'row' } }}>
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' } }}>
             <FormControl fullWidth size="small">
               <InputLabel>Heure d'arrivée</InputLabel>
               <Select value={form.defaultCheckIn || '15:00'} label="Heure d'arrivée" onChange={(e) => updateField('defaultCheckIn', e.target.value)}>

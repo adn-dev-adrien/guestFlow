@@ -37,6 +37,9 @@ export function formatAmountInput(n) {
   return (Math.round(num * 100) / 100).toFixed(2).replace('.', ',');
 }
 
+/** « 5 € », « 5,50 € » — no « ,00 » on a whole amount, the way the Options tab writes a price (server `emailAmount`). */
+export const formatCurrencyCompact = (n) => formatCurrency(n).replace(/,00 €$/, ' €');
+
 export function formatCurrencyRounded(n) {
   if (n == null || n === '') return '—';
   const num = Number(n);

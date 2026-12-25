@@ -88,6 +88,7 @@ export default function PropertiesPage() {
     <Box>
       <PageActionBar
         title="Logements"
+        backTo="/settings"
         onSave={ordering ? saveOrder : undefined}
         saveBusy={saving}
         onCancel={ordering ? stopOrdering : undefined}

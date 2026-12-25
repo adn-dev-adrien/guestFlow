@@ -167,8 +167,8 @@ export default function EmailHistoryPage() {
 
   const rowActions = (r) => (
     <Box sx={{ display: 'inline-flex', whiteSpace: 'nowrap' }}>
-      <Tooltip title="Voir l'email">
-        <IconButton aria-label="Voir l'email" onClick={() => setViewing(r)} sx={{ minWidth: 44, minHeight: 44 }}>
+      <Tooltip title="Voir l'e-mail">
+        <IconButton aria-label="Voir l'e-mail" onClick={() => setViewing(r)} sx={{ minWidth: 44, minHeight: 44 }}>
           <VisibilityIcon fontSize="small" />
         </IconButton>
       </Tooltip>
@@ -200,7 +200,7 @@ export default function EmailHistoryPage() {
             <Box sx={{ mb: 1.5 }}>{tabs}</Box>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
               Historique des e-mails pour les séjours en cours et à venir. Chaque envoi est retiré 3 jours
-              après l&apos;arrivée, ou après son envoi s&apos;il part plus tard. Les emails hors séjour
+              après l&apos;arrivée, ou après son envoi s&apos;il part plus tard. Les e-mails hors séjour
               (séance, bon cadeau, lien de paiement d&apos;un passage) restent 30 jours après leur envoi.
             </Typography>
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -316,7 +316,7 @@ export default function EmailHistoryPage() {
         open={!!confirming}
         onClose={() => setConfirming(null)}
         onConfirm={resendOutsideStay}
-        title="Renvoyer l'email"
+        title="Renvoyer l'e-mail"
         message={confirming ? `Renvoyer « ${confirming.outsideStay.label} » à ${confirming.recipientEmail} ?` : ''}
         confirmLabel="Renvoyer"
         confirmColor="primary"

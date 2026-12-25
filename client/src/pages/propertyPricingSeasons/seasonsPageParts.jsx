@@ -89,7 +89,7 @@ function SeasonIdentity({ season, recipesOn }) {
         size="small"
         variant="outlined"
         color={recipesOn && season.seasonKey ? 'info' : 'default'}
-        label={recipesOn && season.seasonKey ? `recette · ${season.seasonKey}` : 'Manuelle'}
+        label={recipesOn && season.seasonKey ? 'Recette' : 'Manuelle'}
         sx={{ height: 20, '& .MuiChip-label': { px: 0.75, fontSize: '0.7rem' } }}
       />
     </Box>

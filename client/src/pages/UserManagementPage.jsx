@@ -219,6 +219,7 @@ export default function UserManagementPage() {
     <Box>
       <PageActionBar
         title="Utilisateurs"
+        backTo="/settings"
         subtitle={subtitle}
         actionsBefore={isAdmin ? [{ node: (
           <Button

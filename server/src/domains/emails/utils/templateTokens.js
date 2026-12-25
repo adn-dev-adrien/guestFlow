@@ -298,6 +298,7 @@ const STAY_TOKEN_LABELS = Object.freeze({
   propertyName: 'Logement', PropertyWith: 'Logement avec article (majuscule)', propertyWith: 'Logement avec article',
   list: 'Liste', date: 'Date', amount: 'Montant', link: 'Lien', platform: 'Plateforme', slots: 'Créneaux',
   address: 'Adresse', mapUrl: 'Lien carte', access: 'Accès', code: 'Code',
+  stayAppUrl: 'Lien Mon séjour', stayAppRouteUrl: 'Lien Mon séjour vers l’itinéraire',
 });
 
 // specs/emails/guest-email-texts-made-simple.md rule 11, reading of 2026-11-05 — own keys only: `constructor` or `__proto__`
