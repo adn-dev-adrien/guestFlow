@@ -148,13 +148,14 @@ function createSalesJson({ accountPlan, csvJournal }) {
     return (entries || []).map((entry) => entryToStructured(entry, plan)).filter(Boolean);
   }
 
-  const TOURIST_TAX_ACCOUNT = '46710000';
-  function taxOnlyEntries(structured) {
+  // The tourist-tax account is compared through its role: a plan that renames the number keeps the notice.
+  function taxOnlyEntries(structured, plan) {
+    const roleOf = planMapper(plan).defaultOf;
     return structured
       .filter((e) => e.direction === 'sale')
       .filter((e) => {
         const credits = (e.lines || []).filter((l) => Number(l.credit) > 0);
-        return credits.length > 0 && credits.every((l) => String(l.compte) === TOURIST_TAX_ACCOUNT);
+        return credits.length > 0 && credits.every((l) => roleOf(l.compte) === PASS_THROUGH_ACCOUNTS.TOURIST_TAX);
       })
       .map((e) => ({ reservationId: e.reservationId, kind: e.kind, libelle: e.libelle, paidDate: e.paidDate, amount: e.encaissementTtc }));
   }
@@ -174,7 +175,7 @@ function createSalesJson({ accountPlan, csvJournal }) {
           allBalanced: structured.every((e) => e.balanced),
           // specs/payments/reservation-payment-ledger.md rule 43 — a sale whose credits are all on the
           // tourist-tax account carries no revenue and no VAT: shown, never silently exported.
-          taxOnlyEntries: taxOnlyEntries(structured),
+          taxOnlyEntries: taxOnlyEntries(structured, plan),
         },
       },
     };
