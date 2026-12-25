@@ -844,7 +844,7 @@ Errors follow the existing shape (`{ error: 'CODE', message: '…' }`), messages
 | `scripts/bootstrap-vm.sh` | C | One-shot VM migration: `current/` directory → `releases/<v>` + `current` symlink, writes `ecosystem.config.js`, keeps `data/` untouched |
 | `.claude/skills/guestflow-release/SKILL.md` | C | The release workflow for Claude (see §4.5) |
 | `scripts/release-preflight.mjs` | C | The pre-flight of rule 59: weekly runs, removal matrix, plugin packages, one line per step |
-| `scripts/previous-release.mjs` | C | The newest published release below a version (rule 60), used by `release.yml` and the pre-flight |
+| `scripts/previous-release.mjs` | C | The newest published release below a version (rule 60), used by `.github/workflows/release.yml` and the pre-flight |
 | `README.md` | T | Deployment section rewritten: no runner, release + in-app update, manual recovery commands |
 | `CLAUDE.md` | T | New section: releases are tag-based, release notes mandatory, never re-introduce a self-hosted runner |
 
@@ -857,9 +857,9 @@ included, under the narrow authorisation of rule 4 — or when something genuine
 
 Invariants:
 - The version is derived from the fragment categories (`added`/`changed`/`removed`/`migration` → minor, `fixed` only → patch) and stated; a major is the user's call.
-- The pre-flight is `npm run release:preflight X.Y.Z` (rule 59); no suite runs before the proof of `npm run verify -- --full-e2e`, the only run `release.yml` reads.
+- The pre-flight is `npm run release:preflight X.Y.Z` (rule 59); no suite runs before the proof of `npm run verify -- --full-e2e`, the only run `.github/workflows/release.yml` reads.
 - The changelog is folded, the `### Summary` digest is written in French and passes `--check-digest X.Y.Z` (rule 20c); an empty section means nothing to release.
-- The three `package.json` and the lockfile roots agree (rule 58); the other versions come from `versions.d/` through `apply-version-fragments.mjs` (its `wrote` lines are what step 5 stages).
+- The three `package.json` and the lockfile roots agree (rule 58); the other versions come from `versions.d/` through `scripts/apply-version-fragments.mjs` (its `wrote` lines are what step 5 stages).
 - The release PR holds nothing else, is merged with `--squash` only once `ci lite` and `local/verify` are both `pass` (rule 61), and a fragment that reached `master` meanwhile is folded in first.
 - The tag is on the merged `master` commit, after the refusals of the `verify` job have been run locally; a tag is never moved (rule 62).
 - The published release is signed at once (rule 41), and publishing never installs anything.

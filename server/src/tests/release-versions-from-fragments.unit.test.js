@@ -256,7 +256,7 @@ test('rules 13-17: --apply writes the SDK, the bumped plugin, the connector and 
     assert.ok(fs.existsSync(path.join(dir, 'versions.d', 'demo-a--fixed--a.md')), '--plan writes nothing');
     const applied = run('apply-version-fragments.mjs', dir, '--apply');
     assert.equal(applied.status, 0, applied.stderr);
-    assert.match(applied.stdout, /^wrote server\/src\/plugins\/demo-a\/manifest\.json$/m, 'release-preflight rule 59: the written paths are printed');
+    assert.match(applied.stdout, /^wrote server\/src\/plugins\/demo-a\/manifest\.json$/m, 'the written paths are printed (self-update-and-releases rule 59)');
     const read = (file) => fs.readFileSync(path.join(dir, file), 'utf8');
     assert.match(read('server/src/plugins/sdk/version.js'), /SDK_VERSION = '2\.91\.0'/);
     const manifest = JSON.parse(read('server/src/plugins/demo-a/manifest.json'));
