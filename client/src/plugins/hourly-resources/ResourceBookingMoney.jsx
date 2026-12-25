@@ -7,7 +7,7 @@
  */
 import React, { useMemo, useState } from 'react';
 import {
-  Alert, Box, Button, Collapse, Divider, Stack, TextField, Typography,
+  Alert, Box, Button, Divider, Stack, TextField, Typography,
 } from '@mui/material';
 import {
   AdjustedPriceBlock, CoverageFrame, FicheSectionCard, OfferButton, OfferedAmount, OptionRow, PaymentCoverageChips, PaymentLedger, ReservationFormProvider, StatusBadge, SummaryCard,
@@ -106,16 +106,12 @@ export function OptionsCard({
         <Typography variant="body2" color="text.secondary">Aucune option proposée pour cette ressource.</Typography>
       ) : (
         <ReservationFormProvider value={context}>
-          <Stack spacing={1.5}>{pinned.map(row)}</Stack>
+          {/* Unfolded, every option in the catalogue order in one list: switching one on never moves (and remounts) its row. */}
+          <Stack spacing={1.5}>{(expanded ? options : pinned).map(row)}</Stack>
           {folded.length > 0 && (
-            <>
-              <Collapse in={expanded} unmountOnExit>
-                <Stack spacing={1.5} sx={{ mt: pinned.length > 0 ? 1.5 : 0 }}>{folded.map(row)}</Stack>
-              </Collapse>
-              <Button size="small" onClick={() => setExpanded((v) => !v)} aria-expanded={expanded} sx={{ mt: 1, minHeight: 44 }}>
-                {expanded ? 'Réduire' : foldLabel(folded.length, pinned.length > 0)}
-              </Button>
-            </>
+            <Button size="small" onClick={() => setExpanded((v) => !v)} aria-expanded={expanded} sx={{ mt: 1, minHeight: 44 }}>
+              {expanded ? 'Réduire' : foldLabel(folded.length, pinned.length > 0)}
+            </Button>
           )}
         </ReservationFormProvider>
       )}
