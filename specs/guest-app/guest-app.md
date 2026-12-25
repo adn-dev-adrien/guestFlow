@@ -741,7 +741,7 @@ is pushed every order.
     **Amended 2026-11-10 (Adrien, second message):** the day list the guest picks from holds **only the stay's days**
     (arrival day to departure day): a day that holds no time once presence, service hours and lead are combined (rule 77)
     is shown greyed with its reason (« Service fermé », « Complet ») and cannot be picked; a day before the arrival or
-    after the departure is never listed, not even greyed. The nordic bath follows the
+    after the departure is never listed, not even greyed (**amended 2026-12-25, rule 132(d): a day already past is no longer listed either**). The nordic bath follows the
     same presence bound with the bath's own hours (rules 78-80).
     > **Delivered by PR C** (pass 4, C26-C29, C31-C32): server `guest-app` 1.3.0 on `extraSale` / `saleDetail`; tests listed in §7 (`guest-order-*`, `guest-app-arrival-orders`, `guest-app-orders-from-j7`, …).
 70. **The J-7 e-mail gives the link and says what the guests can already do.** **Amended 2026-11-10 (Adrien, third
@@ -1223,6 +1223,23 @@ arrival.** Everything below is judged by the server; the apps render what it off
     chip's own words: the server gives every LIVE (`confirmed` / `paid` / `delivered`) `note` order `onSiteLabel = statusLabel` (stay orders included — « À régler à l'arrivée » when collected at the arrival, « Sur votre note », « Réglée »),
     so no wording is lost with the chip. A cancelled note stay order has no `onSiteLabel` (the bath order view still sends it; the timeline ignores it once cancelled) (its one « Annulée » is the chip, never also a green payment step): its timeline drops the payment step. The delivery time is likewise said once: the delivery chip is dropped on the detail, and the timeline's « En préparation » step carries `deliveryLabel` only when the order has no `promise` (a moved order); a standing order's `promise`, printed above the card, already says when and where;
     list rows keep the chip. _(Round 3, guest-app-stay-d1)_ The « Paiement par carte en attente » notice is gone from both order views (stay and « Mon bain »): the timeline step on the detail, the status chip in a row, say it. Tests: `OrderPage.said-once.test.jsx` (8), server `guest-app-order-view-onsite-label` (2), `guest-app-order-card` (notices empty while awaiting).
+
+130. **The count offered is what the stay can still be served** _(2026-12-25, loop December 3, guest-shop-3; reads rules 55, 5-7 of `specs/linen/bathrobe-stay-option.md`)_. On the
+    bath linen (a per-person article), the shop's `count` is read from what the stay's own lines of the article already serve: the ceiling `max(1, party, lodging capacity)` less
+    the persons they serve (`cardPersons`, else the party). `count.default` is the party capped to what is left, `count.max` and the item's `maxQuantity` are what is left; at 0 the
+    item is unavailable with « Déjà prévu pour tout le monde » (« Already covered for everyone »), and an order or a quote of it answers the same unavailable line. The server
+    ceiling of rule 55 is unchanged. Test: `guest-shop-count-left.unit.test.js` (2).
+131. **The guest reads the article titles in their language everywhere** _(2026-12-25, loop December 3, guest-shop-5; reads rule 61)_. An order's lines (list, detail, confirmation,
+    « Mon bain » orders), its promises (« Bain nordique — … il sera chaud »), the paid card orders and the sales of « Ma note » read each article's title through the shop's
+    translation lookup (`translator(lang)`, the article id being on the line / its key); the stored French title stays the team's (the order's snapshot, the planning, the staff push).
+    The equipment of a bath session carries its own translated `equipmentLabel` on the quote's session, so the cart names it whatever the cart remembers of the article (an abandoned
+    order restored included). Tests: `guest-order-labels-lang.unit.test.js` (2), `CartPage.sold-out.test.jsx`.
+132. **Small things of the shop** _(2026-12-25, loop December 3, guest-shop-11; amends the day list of rules 69 and 77)_. (a) A photo that fails to load shows the surface's fallback ground,
+    never the browser's broken-image glyph (`Photo`). (b) An order refused `OUT_OF_STOCK` names the article in its sentence (« Cidre — Épuisé »); with nothing left the cart asks the quote again,
+    so the line reads gone (named, to remove) and the pay button closes. (c) A refused line with no count is labelled with the article alone, never « undefined × … ». (d) The delivery
+    picker's day chips start at today once the stay has begun (a day already past is no longer listed, not even greyed); before the arrival they start on the arrival day. (e) The Studio's
+    module text names the stay's tab « Ma note »; on a phone the Studio's top bar shows the open screen's title (the page bar leaves it to the top bar); the Boutique cards put their
+    badges under the title at 390 px. Tests: `Photo.error-fallback.test.jsx`, `CartPage.sold-out.test.jsx`, `guest-app-service-hours.unit.test.js` (picker days), `StudioShell.phone-title.test.jsx` (2).
 
 **Edge cases:**
 - Guest scans the La Granja poster while staying at L'Estiva → La Granja's visitor mode; their own stay opens

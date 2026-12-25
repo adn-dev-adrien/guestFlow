@@ -58,6 +58,7 @@ const LABELS = Object.freeze({
     noDeliveryLeft: 'Plus disponible pour votre séjour',
     shopClosed: 'Boutique fermée',
     alreadyTaken: 'Déjà prévu pour votre séjour',
+    allServed: 'Déjà prévu pour tout le monde',
     wellness: WELLNESS,
     other: 'Autres',
     unitsLeft: (n) => `${n} offert${n > 1 ? 's' : ''} avec votre séjour`,
@@ -85,6 +86,7 @@ const LABELS = Object.freeze({
     noDeliveryLeft: 'No longer available for your stay',
     shopClosed: 'Shop closed',
     alreadyTaken: 'Already booked for your stay',
+    allServed: 'Already covered for everyone',
     wellness: 'Wellness',
     other: 'Other',
     unitsLeft: (n) => `${n} included with your stay`,
@@ -122,14 +124,17 @@ function shopState(collection) {
   return collection === 'arrival' || collection === 'departure' ? { open: true, closedReason: null } : { open: false, closedReason: 'closed' };
 }
 
-function freeLeftLabel(sold, L, lang) {
+function freeLeftLabel(sold, L, lang, includedState = null) {
   if (sold.freeUnits) {
     const { granted, left } = sold.freeUnits;
     return left > 0 ? L.unitsLeft(unitsText(left, lang)) : L.unitsUsed(unitsText(granted, lang));
   }
   if (sold.freeMinutes) {
     const { granted, left } = sold.freeMinutes;
-    return left > 0 ? L.minutesLeft(left) : L.minutesUsed(granted);
+    if (left > 0) return L.minutesLeft(left);
+    // The hour is consumed by a line the stay holds and has not placed yet: it is still the guest's, never « déjà utilisée ».
+    if (includedState && includedState.total > includedState.placed) return L.includedHours(hoursLabel(Math.round((includedState.total - includedState.placed) * 60)));
+    return L.minutesUsed(granted);
   }
   return null;
 }
@@ -201,15 +206,28 @@ function buildShopController({
     // specs/pricing/hourly-absences.md rule 12ter — every article, never the bath (rules 5-9 govern it).
     if (closed && !sold.hourly) return L.shopClosed;
     if (sold.alreadyTaken) return L.alreadyTaken;
+    if (sold.personsLeft === 0) return L.allServed;
     if (isStaffItem(sold) && !deliveryTimes({ now: at, stay, leadMinutes: sold.item.leadMinutes, schedule }).length) return L.noDeliveryLeft;
     return null;
   }
 
   /** Rule 24 — the core projection for the stay's lodging, plus the guest app's own fields. */
   // Rule 21 of specs/resources/per-person-equipment.md — the equipment a bath session may carry, with its unit price read from the engine (never computed in the app).
-  function equipmentFieldOf(row, lang, stay) {
+  // Offered only while the stay's lodging sells the article: the quote prices nothing else.
+  const equipmentSoldBy = (row, options) => Boolean(row.equipmentArticleRef)
+    && options.some((o) => `option:${Number(o.id)}` === String(row.equipmentArticleRef));
+
+  /** The equipment article's title in the guest's language, through the shop's translation lookup. */
+  function equipmentTitle(row, options, lang) {
+    const found = options.find((o) => `option:${Number(o.id)}` === String(row.equipmentArticleRef));
+    if (!found) return null;
+    const tr = translator(lang);
+    return (tr && tr.optionTitle(Number(found.id), found.title)) || found.title;
+  }
+
+  function equipmentFieldOf(row, lang, stay, options) {
     const offer = sdk.core.resourceBookingOffer();
-    if (!row.equipmentArticleRef || !offer || typeof offer.equipmentFor !== 'function') return {};
+    if (!row.equipmentArticleRef || !offer || typeof offer.equipmentFor !== 'function' || !equipmentSoldBy(row, options)) return {};
     const owed = offer.equipmentFor({
       resourceId: row.id, count: 1, customer: 'hosted', propertyId: stay ? stay.propertyId : null,
     });
@@ -217,7 +235,7 @@ function buildShopController({
     const limits = offer.limits({ resourceId: row.id });
     return {
       equipment: {
-        label: owed.label, max: limits.ok ? limits.maxPeople : 20, unitLabel: priceLabel(owed.line.unitCents / 100, lang),
+        label: equipmentTitle(row, options, lang) || owed.label, max: limits.ok ? limits.maxPeople : 20, unitLabel: priceLabel(owed.line.unitCents / 100, lang),
       },
     };
   }
@@ -226,25 +244,23 @@ function buildShopController({
    * specs/linen/bathrobe-stay-option.md rules 6-7 — the count a guest may adjust on the bath linen (people served, the party by default) and on the bathrobe (units, adults + teens
    * by default): `{ kind, default, min, max }`, said by the server. The order's `quantity` is that count; sent none, the server's default.
    */
-  function countOf(kind, row, stay) {
+  function countOf(kind, row, stay, personsLeft = null) {
     if (kind !== 'option' || !stay) return null;
     const isRobe = Number(row.countsAsBathrobe || 0) === 1;
     if (!isRobe && !(row.autoOptionType === 'bathroom_linen' && row.priceType === 'per_person')) return null;
     const party = (Number(stay.adults) || 0) + (Number(stay.teens) || 0) + (Number(stay.children) || 0);
     const capacity = capacityOf(stay.propertyId);
-    return {
-      kind: isRobe ? 'bathrobes' : 'persons',
-      default: isRobe ? Math.max(1, (Number(stay.adults) || 0) + (Number(stay.teens) || 0)) : Math.max(1, party),
-      min: 1,
-      max: Math.max(1, party, capacity),
-    };
+    if (isRobe) return { kind: 'bathrobes', default: Math.max(1, (Number(stay.adults) || 0) + (Number(stay.teens) || 0)), min: 1, max: Math.max(1, party, capacity) };
+    // The engine serves a per-person line at most max(1, party, capacity) people: the sheet opens on, and stops at, what the stay's own lines leave.
+    const left = personsLeft === null ? Math.max(1, party, capacity) : personsLeft;
+    return { kind: 'persons', default: Math.min(Math.max(1, party), left), min: left > 0 ? 1 : 0, max: left };
   }
 
   /** The most units one order may hold of a sold item: its count's own maximum when it has a count, else its `maxQuantity`. */
   function quantityBoundOf(sold, stay) {
     // Rule 115 — one cleaning per stay, whatever the article's own bound.
     if (sold.kind === 'option' && sold.row.autoOptionType === 'cleaning') return 1;
-    const count = countOf(sold.kind, sold.row, stay);
+    const count = countOf(sold.kind, sold.row, stay, sold.personsLeft ?? null);
     return count ? count.max : Number(sold.item.maxQuantity);
   }
 
@@ -255,7 +271,8 @@ function buildShopController({
     const included = sold.included;
     const shortDescription = (lang === 'en' && item.shortDescriptionEn) || item.shortDescriptionFr || null;
     const mediaPath = item.mediaId ? mediaPaths.get(Number(item.mediaId)) : null;
-    const freeLabel = included ? null : freeLeftLabel(sold, L, lang);
+    const includedHours = sold.hourly ? includedStateOf(sold, context.extras) : null;
+    const freeLabel = included ? null : freeLeftLabel(sold, L, lang, includedHours);
     const unavailable = unavailableReason(sold, context);
     // Rule 37quater — a tracked article says what is left; the breakfast and the bath have no stock.
     const stockState = kind === BREAKFAST ? null : context.stocks.get(`${kind}:${Number(row.id)}`);
@@ -274,9 +291,9 @@ function buildShopController({
       ...(sold.includedLeft !== null ? { includedLeft: sold.includedLeft } : {}),
       ...(freeLabel ? { freeLeftLabel: freeLabel } : {}),
       maxQuantity: quantityBoundOf(sold, context.stay),
-      ...(countOf(kind, row, context.stay) ? { count: countOf(kind, row, context.stay) } : {}),
+      ...(countOf(kind, row, context.stay, sold.personsLeft ?? null) ? { count: countOf(kind, row, context.stay, sold.personsLeft ?? null) } : {}),
       needsStaff: kind !== 'resource' && Number(item.needsStaff) === 1,
-      ...(sold.hourly ? { scheduling: 'hourly', ...equipmentFieldOf(row, lang, context.stay) } : {}),
+      ...(sold.hourly ? { scheduling: 'hourly', includedHours, ...equipmentFieldOf(row, lang, context.stay, context.options) } : {}),
       ...(unavailable ? { unavailableReason: unavailable } : {}),
       ...(stockView ? { stock: stockView } : {}),
       ...(kind === BREAKFAST ? breakfastFields(sold, context) : {}),
@@ -337,7 +354,17 @@ function buildShopController({
       },
       hourlyOffered,
     });
-    return { sold, extras, catalogue };
+    return { sold: sold.map((s) => withPersonsLeft(s, stay, extras)), extras, catalogue };
+  }
+
+  /** The persons a per-person bath-linen article can still serve: the ceiling less what the stay's own lines of it serve (a line with no count follows the party). */
+  function withPersonsLeft(entry, stay, extras) {
+    const { row } = entry;
+    if (entry.kind !== 'option' || Number(row.countsAsBathrobe || 0) === 1 || row.autoOptionType !== 'bathroom_linen' || row.priceType !== 'per_person') return entry;
+    const party = (Number(stay.adults) || 0) + (Number(stay.teens) || 0) + (Number(stay.children) || 0);
+    const served = (extras.optionLines || []).filter((l) => Number(l.optionId) === Number(row.id))
+      .reduce((sum, l) => sum + (l.cardPersons != null ? Number(l.cardPersons) : party), 0);
+    return { ...entry, personsLeft: Math.max(0, Math.max(1, party, capacityOf(stay.propertyId)) - served) };
   }
 
   /**
@@ -376,7 +403,7 @@ function buildShopController({
       canPayCard: state.open && Boolean(paymentProviders.active()),
       canPayNote: state.open,
       categories: categoriesOf(sold, {
-        lang, translate: translator(lang), L, mediaPaths: catalogue.mediaPaths, stay, extras, today, time: parisClock.format(at), schedule, at,
+        lang, translate: translator(lang), L, mediaPaths: catalogue.mediaPaths, options: catalogue.options, stay, extras, today, time: parisClock.format(at), schedule, at,
         stocks: stock().states(at, stay.startDate),
         closed: service.closed,
       }),
@@ -398,6 +425,19 @@ function buildShopController({
     const placed = (Array.isArray(line.sessions) ? line.sessions : [])
       .reduce((sum, x) => sum + Math.max(0, minutesOf(x.end) - minutesOf(x.start)), 0) / 60;
     return Math.max(0, roundMoney(Number(line.quantity || 0) - placed));
+  }
+
+  /**
+   * The one reading of what a stay includes of a bath, for the home, the shop and the picker: `{ total, placed }` in hours — the hours its lines hold plus the offered
+   * minutes no line carries yet, and how many of them sessions already use. `total - placed` is what is left to place, whichever screen says it.
+   */
+  function includedStateOf(sold, extras) {
+    const resourceId = Number(sold.row.id);
+    const lines = (extras.resourceLines || []).filter((l) => Number(l.resourceId) === resourceId);
+    const held = lines.reduce((sum, l) => sum + Number(l.quantity || 0), 0);
+    const placedHours = lines.reduce((sum, l) => sum + (Array.isArray(l.sessions) ? l.sessions : [])
+      .reduce((m, x) => m + Math.max(0, minutesOf(x.end) - minutesOf(x.start)), 0) / 60, 0);
+    return { total: roundMoney(held + (sold.freeMinutes ? sold.freeMinutes.left / 60 : 0)), placed: roundMoney(Math.min(held, placedHours)) };
   }
 
   /**
@@ -463,8 +503,10 @@ function buildShopController({
       resourceId, propertyId: lodging.propertyId, stay, now: at, heatFrom: at, customerChannel: true, canIgnite: ignitionInHours(scheduleOf(lodging, at)),
     });
     if (!found) return fail(res, refusal(404, 'ITEM_NOT_FOUND', 'itemNotFound'));
-    const freeLabel = sold.included ? null : freeLeftLabel(sold, L, lang);
+    const included = includedStateOf(sold, extras);
     const hoursLeft = includedHoursLeft(extras, resourceId);
+    // One wording per state: hours the stay still has to place are told by `includedLabel`, never also as « déjà utilisée ».
+    const freeLabel = sold.included || (hoursLeft > 0 && !(sold.freeMinutes && sold.freeMinutes.left > 0)) ? null : freeLeftLabel(sold, L, lang);
     const opening = found.opening || { from: '00:00', to: '24:00' };
     // Rules 2-5 of specs/guest-app/guest-app-feedback-4-14.md — the guest's own sessions ride on their day, and the server says which day the calendar opens on.
     const own = bathPlan.ownByDay(extras.resourceLines, resourceId, at, lang);
@@ -476,6 +518,7 @@ function buildShopController({
       freeMinutesLeft: sold.freeMinutes ? sold.freeMinutes.left : 0,
       ...(freeLabel ? { freeLabel } : {}),
       includedHoursLeft: hoursLeft,
+      included,
       ...(hoursLeft > 0 ? { includedLabel: L.includedHours(hoursLabel(Math.round(hoursLeft * 60))) } : {}),
       days: found.days
         .filter((day) => (from === undefined || day.date >= from) && (to === undefined || day.date <= to))
@@ -488,13 +531,19 @@ function buildShopController({
             own: own[day.date] || [],
             ...(bookable.length ? {} : { reasonLabel: day.closed || day.slots.every((slot) => ['closed', 'past'].includes(slot.state)) ? L.bathClosed : L.bathFull }),
             openingBands: openingBands(day, opening),
-            slots: bookable.map((slot) => ({
-              start: slot.start,
-              end: slot.end,
-              state: slot.state,
-              band: slot.band,
-              priceLabel: slotPriceLabel(slot, { sold, hoursLeft, L, lang }),
-            })),
+            slots: bookable.map((slot) => {
+              const shown = slotPriceLabel(slot, { sold, hoursLeft, L, lang });
+              // What the slot costs once the included hours are gone: sent only where it differs from what is shown (the picker tags « Offert » on the first hours only).
+              const full = sold.included ? shown : (slot.band === 'evening' ? `${priceLabel(slot.price, lang)} · ${L.eveningRate}` : priceLabel(slot.price, lang));
+              return {
+                start: slot.start,
+                end: slot.end,
+                state: slot.state,
+                band: slot.band,
+                priceLabel: shown,
+                ...(full !== shown ? { fullPriceLabel: full } : {}),
+              };
+            }),
           };
         }),
     });
@@ -578,7 +627,7 @@ function buildShopController({
       const resourceId = Number(s.row.id);
       const days = bookableDays(guest, resourceId, at) || [];
       const owned = bathPlan.ownedOf({ freeMinutesLeft: s.freeMinutes ? s.freeMinutes.left : 0, heldHours: includedHoursLeft(extras, resourceId) });
-      return bathPlan.cardView({
+      const card = bathPlan.cardView({
         resource: { id: resourceId, name: resourceNameOf(s.row, lang) },
         owned,
         upcoming: bathPlan.upcomingSessions(extras.resourceLines, resourceId, nowIso),
@@ -590,6 +639,7 @@ function buildShopController({
         sessionLabel: (session) => sessionLabel(session, lang),
         lang,
       });
+      return card && { ...card, included: includedStateOf(s, extras) };
     }).filter(Boolean);
   }
 
@@ -650,7 +700,7 @@ function buildShopController({
   }
 
   return {
-    read, slots, blocks, moveCheck, bathCards, deliverySlots, soldKeysOf, soldFor, quantityBoundOf, scheduleOf, collectionOf, includedHoursLeft, freeUsedMinutes,
+    read, slots, blocks, moveCheck, bathCards, deliverySlots, soldKeysOf, soldFor, equipmentSoldBy, equipmentTitle, quantityBoundOf, scheduleOf, collectionOf, includedHoursLeft, freeUsedMinutes,
   };
 }
 

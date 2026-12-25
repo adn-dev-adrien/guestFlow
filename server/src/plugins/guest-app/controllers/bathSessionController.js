@@ -613,8 +613,9 @@ function buildBathSessionController({
   });
 
   // ---------------------------------------------------------------- the orders the guest reads
-  function orderView(order, lang, booking) {
+  function orderView(stored, lang, booking) {
     const T = labels.textOf(lang);
+    const order = labels.inLanguage(stored, translator ? translator(lang) : null);
     const chip = labels.deliveryChip(order, lang);
     const promised = labels.promiseOf(order, { lodging: booking ? booking.resourceName : '', now: now(), lang, session: true });
     const notices = [];

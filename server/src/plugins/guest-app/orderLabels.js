@@ -107,6 +107,7 @@ const TEXT = Object.freeze({
     onSite: 'À commander sur place',
     allowanceUsed: 'Limite atteinte pour votre séjour',
     alreadyTaken: 'Déjà prévu pour votre séjour',
+    allServed: 'Déjà prévu pour tout le monde',
     morningUnavailable: 'Ce matin-là n’est plus possible à cette heure',
     slot: {
       taken: 'Ce créneau vient d’être pris',
@@ -160,6 +161,7 @@ const TEXT = Object.freeze({
     onSite: 'To order on site',
     allowanceUsed: 'Limit reached for your stay',
     alreadyTaken: 'Already booked for your stay',
+    allServed: 'Already covered for everyone',
     morningUnavailable: 'That morning is no longer possible at this time',
     slot: {
       taken: 'This slot has just been taken',
@@ -277,6 +279,22 @@ function arrivalLineLabel(line, lang = 'fr') {
   return (line.bathOnly && moved.length ? moved : [head, ...moved]).filter(Boolean).join(' · ');
 }
 
+/**
+ * The order with each article's title in the guest's language, through the shop's own translation lookup (`tr` = `translator(lang)`, null keeps the stored words): the
+ * stored French title stays the team's, only what the guest reads changes.
+ */
+function inLanguage(order, tr) {
+  if (!tr) return order;
+  const titled = (line) => {
+    const id = Number(line.id);
+    if (!line.title || !Number.isInteger(id) || id <= 0) return line;
+    if (line.kind === 'resource') return { ...line, title: tr.resourceName(id, line.title) || line.title };
+    if (line.kind === 'option' || line.kind === 'breakfast') return { ...line, title: tr.optionTitle(id, line.title) || line.title };
+    return line;
+  };
+  return { ...order, lines: order.lines.map(titled) };
+}
+
 /** A line as a guest or the staff reads it: « 2 × Cidre », « Bain nordique · ven. 9 oct., 20 h – 21 h ». */
 function lineLabel(line, lang = 'fr') {
   if (line.kind === 'arrivalTime') return arrivalLineLabel(line, lang);
@@ -284,7 +302,8 @@ function lineLabel(line, lang = 'fr') {
     return `${line.title} · ${line.sessions.map((s) => sessionLabel(s, lang)).join(' ; ')}`;
   }
   if (line.kind === 'breakfast') return `${line.title} · ${textOf(lang).breakfast((line.mornings || []).length, timeLabel(line.time, lang))}`;
-  return `${line.quantity} × ${line.title}`;
+  // A line refused before it had a count (an hourly one with no session) names the article only.
+  return line.quantity === undefined ? line.title : `${line.quantity} × ${line.title}`;
 }
 
 /**
@@ -335,5 +354,6 @@ function unitLabel(line, lang = 'fr') {
 }
 
 module.exports = {
+  inLanguage,
   unitLabel, TEXT, dayLabel, deliveryChip, deliveryQuestion, hoursLabel, promiseOf, relativeDay, lineLabel, momentLabel, movedNotice, parisMoment, priceLabel, fromPriceLabel, pushText, sessionLabel, statusKey, statusLabel, textOf, timeLabel,
 };
