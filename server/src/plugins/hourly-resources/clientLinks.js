@@ -20,7 +20,7 @@ function createClientLinks(db) {
     const rows = db.prepare(`
       SELECT rb.id, rb.reservationId, rb.date, rb.startTime, rb.totalPrice, rb.noShowAt, r.name AS resourceName
       FROM resource_bookings rb LEFT JOIN read_resources r ON r.id = rb.resourceId
-      WHERE rb.clientId = @clientId OR rb.reservationId IN (SELECT id FROM read_reservations WHERE clientId = @clientId)
+      WHERE rb.clientId = @clientId OR rb.reservationId IN (SELECT id FROM read_reservations WHERE clientId = @clientId AND kind IN ('reservation', 'cancelled'))
     `).all({ clientId: Number(clientId) });
     return rows.map((row) => ({
       key: `resource-booking:${row.id}`,

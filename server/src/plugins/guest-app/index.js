@@ -491,7 +491,7 @@ function register(ctx) {
   });
   ctx.absenceImpact(api.absenceImpact);
   // specs/clients/client-purchases-and-merge.md rules 2-3, 17 — the shop orders on the client sheet's « Achats », under their stay or session.
-  ctx.clientPurchases((args) => createClientPurchases(ctx.db)(args));
+  ctx.clientPurchases((args) => createClientPurchases(ctx.db)(args), { afterOthers: true });
   ctx.setupStatus(() => [
     guestHost() ? null : 'adresse de l’application à configurer',
     api.serviceHoursConfigured() ? null : 'horaires du service à configurer',

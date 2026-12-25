@@ -31,8 +31,9 @@ function createModel(db) {
     const client = db.prepare('SELECT id, email FROM clients WHERE id = ?').get(Number(clientId));
     if (!client) return null;
     const emails = [...new Set([normalised(client.email), ...mergedEmailsOf(client.id)].filter(Boolean))];
-    const { entries, incomplete } = pluginHost.clientPurchases({ clientId: client.id, email: normalised(client.email), emails });
-    const shaped = shape({ stays: purchasesPort.stays(db, client.id), sales: purchasesPort.sales(db, client.id), plugin: entries, today });
+    const stays = purchasesPort.stays(db, client.id);
+    const { entries, incomplete } = pluginHost.clientPurchases({ clientId: client.id, email: normalised(client.email), emails, keys: stays.map((stay) => `reservation:${stay.id}`) });
+    const shaped = shape({ stays, stayBaths: purchasesPort.stayBaths(db, client.id), sales: purchasesPort.sales(db, client.id), plugin: entries, today });
     return { ...shaped, incomplete };
   }
 

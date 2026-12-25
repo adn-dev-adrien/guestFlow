@@ -10,6 +10,18 @@ function staysOf(db, clientId) {
   `).all(Number(clientId));
 }
 
+/** The baths added on the page of the client's stays (`reservation_resources` lines with hourly sessions, owned here): sub-lines of their stay in the « Achats » list. */
+function stayBathsOf(db, clientId) {
+  return db.prepare(`
+    SELECT rr.reservationId, rr.lineId, rr.sessions, rr.totalPrice, rs.name AS resourceName
+    FROM reservation_resources rr
+    JOIN reservations r ON r.id = rr.reservationId
+    LEFT JOIN read_resources rs ON rs.id = rr.resourceId
+    WHERE r.clientId = ? AND r.kind IN ('reservation', 'cancelled') AND COALESCE(rr.sessions, '') NOT IN ('', '[]')
+    ORDER BY rr.reservationId, rr.lineId
+  `).all(Number(clientId));
+}
+
 /** → { stays, devis } the rows the merge would move. */
 function countOf(db, clientId) {
   const row = db.prepare(`
@@ -22,4 +34,4 @@ function moveClient(db, fromId, toId) {
   return db.prepare('UPDATE reservations SET clientId = ? WHERE clientId = ?').run(Number(toId), Number(fromId)).changes;
 }
 
-module.exports = { staysOf, countOf, moveClient };
+module.exports = { staysOf, stayBathsOf, countOf, moveClient };

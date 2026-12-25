@@ -4,7 +4,8 @@
  * not live contributes nothing, and a purchases provider that throws costs its lines and a log line (the list then says it is incomplete).
  * A merge provider that throws is NOT caught: the merge runs in one transaction and the throw rolls it back (rule 14).
  *
- *   purchases({ clientId, email, emails }) → { entries: [entry], incomplete }
+ *   purchases({ clientId, email, emails, keys }) → { entries: [entry], incomplete }   `keys` = the keys of the lines already collected (the stays from the core, then the providers run first):
+ *                                  a provider declared `{ afterOthers: true }` runs after the others and reads them, so it never reads another plugin's tables
  *   merge({ fromId, toId }) → { [label]: count }   what each live plugin moved, summed by label
  */
 const registry = require('../sdk/registry');
@@ -26,6 +27,7 @@ function entryOf(raw) {
     href: text(raw.href) || null,
     parentRef: text(raw.parentRef) || null,
     parentIncludes: raw.parentIncludes === true,
+    includedLabel: text(raw.includedLabel) || null,
     note: text(raw.note) || null,
   };
 }
@@ -33,12 +35,16 @@ function entryOf(raw) {
 function purchases(args, logger = console) {
   const entries = [];
   let incomplete = false;
-  registry.all().forEach((record) => {
-    if (!record.clientPurchases || !registry.isLive(record.id)) return;
+  const keys = [...(args.keys || [])];
+  const records = registry.all().filter((record) => record.clientPurchases && registry.isLive(record.id));
+  [...records.filter((record) => !record.clientPurchasesAfterOthers), ...records.filter((record) => record.clientPurchasesAfterOthers)].forEach((record) => {
     try {
-      (record.clientPurchases(args) || []).forEach((raw) => {
+      (record.clientPurchases({ ...args, keys: [...keys] }) || []).forEach((raw) => {
         const entry = entryOf(raw);
-        if (entry) entries.push({ ...entry, pluginId: record.id });
+        if (entry) {
+          entries.push({ ...entry, pluginId: record.id });
+          keys.push(entry.key);
+        }
         else logger.error(`[clientPurchases] ${record.id} returned a malformed entry, dropped`);
       });
     } catch (err) {

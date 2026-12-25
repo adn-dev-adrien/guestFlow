@@ -153,7 +153,7 @@ test('rules 2-3 — the shop provider: live orders are sub-lines of their stay o
   order({ reservationId: stayId, status: 'awaiting_payment' });
   const gone = order({ reservationId: stayId, status: 'cancelled' });
   order({ reservationId: reservation(db), status: 'confirmed' });
-  const shopRows = shop.createClientPurchases(db)({ clientId });
+  const shopRows = shop.createClientPurchases(db)({ keys: [`reservation:${stayId}`, `resource-booking:${bookingId}`] });
   assert.deepEqual(shopRows.map((r) => r.key).sort(), [`guest-order:${gone}`, `guest-order:${onBath}`, `guest-order:${onStay}`].sort());
   const shopMine = shopRows.find((r) => r.key === `guest-order:${onStay}`);
   assert.deepEqual([shopMine.title, shopMine.amountCents, shopMine.href, shopMine.parentRef, shopMine.parentIncludes], [`Commande n° ${onStay} · Planche +1`, 1800, `/commandes-app?order=${onStay}`, `reservation:${stayId}`, true]);

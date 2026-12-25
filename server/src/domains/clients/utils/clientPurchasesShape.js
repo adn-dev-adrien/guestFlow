@@ -33,6 +33,34 @@ function stayEntry(row) {
   };
 }
 
+const timeLabel = (time) => {
+  const [hours, minutes] = String(time || '').split(':').map(Number);
+  if (!Number.isFinite(hours)) return '';
+  return minutes ? `${hours} h ${String(minutes).padStart(2, '0')}` : `${hours} h`;
+};
+
+/** A bath added on the stay's page (a `reservation_resources` line with hourly sessions): a sub-line of its stay, its price already in the stay's (rule 4). */
+function stayBathEntry(row) {
+  let sessions = [];
+  try { sessions = JSON.parse(row.sessions || '[]'); } catch { sessions = []; }
+  sessions = sessions.filter((session) => session && session.date).sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.startTime).localeCompare(String(b.startTime)));
+  if (sessions.length === 0) return null;
+  return {
+    key: `reservation-resource:${row.reservationId}:${row.lineId}`,
+    kind: 'bath',
+    kindLabel: 'Bain',
+    title: row.resourceName || 'Bain',
+    date: day(sessions[0].date),
+    dateLabel: sessions.map((session) => [formatDateLong(day(session.date)), timeLabel(session.startTime)].filter(Boolean).join(' · ')).join(' ; '),
+    amountCents: toCents(row.totalPrice),
+    status: null,
+    href: `/reservations/${row.reservationId}`,
+    parentRef: `reservation:${row.reservationId}`,
+    parentIncludes: true,
+    note: null,
+  };
+}
+
 const BOOKING_ORIGIN = /^resource-booking:(\d+)$/;
 
 function saleEntry(row) {
@@ -77,23 +105,32 @@ function labelled(entry, today, parent = null) {
   const upcoming = !entry.status && entry.date > today;
   const status = entry.status || (upcoming ? 'upcoming' : null);
   const { saleOf, ...rest } = entry;
-  return { ...rest, statusLabel: status ? STATUS_LABELS[status] : null, includedLabel: parent && entry.parentIncludes ? (INCLUDED_IN[parent.kind] || 'dans le prix de la séance') : null };
+  return { ...rest, statusLabel: status ? STATUS_LABELS[status] : null, includedLabel: parent && entry.parentIncludes ? (entry.includedLabel || INCLUDED_IN[parent.kind] || 'dans le prix de la séance') : null };
 }
 
 /**
  * → { count, totalCents, summaryLabel, entries: [entry + { statusLabel, countedInTotal, children }] }
  * `today` is `YYYY-MM-DD`; a line is « À venir » while its date is after it.
  */
-function shape({ stays = [], sales = [], plugin = [], today }) {
-  const base = [...stays.map(stayEntry), ...plugin];
+function shape({ stays = [], stayBaths = [], sales = [], plugin = [], today }) {
+  const base = [...stays.map(stayEntry), ...stayBaths.map(stayBathEntry).filter(Boolean), ...plugin];
   const all = [...base, ...absorbSales(base, sales.map(saleEntry))];
   const byKey = new Map(all.map((entry) => [entry.key, entry]));
   const children = new Map();
   const top = [];
+  // The list has two levels: a line bought inside a line that is itself inside a stay hangs from the stay (the root of the chain), the label saying what it was bought in.
+  const rootOf = (entry) => {
+    let current = entry;
+    for (let hops = 0; current.parentRef && byKey.has(current.parentRef) && hops < 5; hops += 1) current = byKey.get(current.parentRef);
+    return current;
+  };
   all.forEach((entry) => {
     const parent = entry.parentRef ? byKey.get(entry.parentRef) : null;
+    // An entry that names a parent missing from the list (a devis, a superseded stay, a plugin off) is dropped, never promoted to a counted top-level line.
+    if (entry.parentRef && !parent) return;
     if (parent) {
-      children.set(parent.key, [...(children.get(parent.key) || []), { ...labelled(entry, today, parent), countedInTotal: !entry.parentIncludes && entry.status !== 'cancelled' }]);
+      const root = rootOf(parent);
+      children.set(root.key, [...(children.get(root.key) || []), { ...labelled(entry, today, parent), countedInTotal: !entry.parentIncludes && entry.status !== 'cancelled' }]);
     } else {
       top.push({ ...labelled(entry, today), countedInTotal: !entry.parentIncludes && entry.status !== 'cancelled' });
     }

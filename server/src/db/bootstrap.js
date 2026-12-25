@@ -568,6 +568,7 @@ function wirePorts() {
   });
   require('../domains/clients/ports/clientPurchasesPort').wire({
     stays: (...args) => require('../domains/reservations/models/reservationClientPurchasesModel').staysOf(...args),
+    stayBaths: (...args) => require('../domains/reservations/models/reservationClientPurchasesModel').stayBathsOf(...args),
     countStays: (...args) => require('../domains/reservations/models/reservationClientPurchasesModel').countOf(...args),
     moveStays: (...args) => require('../domains/reservations/models/reservationClientPurchasesModel').moveClient(...args),
     sales: (...args) => require('../domains/payments/models/clientPurchaseSalesModel').salesOf(...args),

@@ -607,12 +607,15 @@ function createContext(id, {
       if (record.financeActivity) throw new Error(`${prefix} financeActivity is already declared`);
       record.financeActivity = provider;
     },
-    // specs/clients/client-purchases-and-merge.md rule 17 — ({ clientId, email, emails }) → [entry]: what the client bought from the plugin, for the « Achats » list of the client sheet
-    // (`key`, `kind`, `kindLabel`, `title`, `date`, `dateLabel`, `amountCents`, `status`, `href`, `parentRef`, `parentIncludes`, `note`). Synchronous, reads the plugin's own tables; a provider that throws costs its lines.
-    clientPurchases(provider) {
+    // specs/clients/client-purchases-and-merge.md rule 17 — ({ clientId, email, emails, keys }) → [entry]: what the client bought from the plugin, for the « Achats » list of the client sheet
+    // (`key`, `kind`, `kindLabel`, `title`, `date`, `dateLabel`, `amountCents`, `status`, `href`, `parentRef`, `parentIncludes`, `includedLabel`, `note`). Synchronous, reads the plugin's own tables; a provider that throws costs its lines.
+    // `keys` = the keys (`reservation:<id>`, `resource-booking:<id>`, …) of the lines the core and the providers declared without `afterOthers` collected: an entry hangs under one of them through `parentRef`,
+    // and a provider that needs them passes `{ afterOthers: true }` so it runs once the others have answered, instead of reading another plugin's tables.
+    clientPurchases(provider, { afterOthers = false } = {}) {
       if (typeof provider !== 'function') throw new Error(`${prefix} clientPurchases needs a function`);
       if (record.clientPurchases) throw new Error(`${prefix} clientPurchases is already declared`);
       record.clientPurchases = provider;
+      record.clientPurchasesAfterOthers = afterOthers === true;
     },
     // Same spec, rule 17 — ({ fromId, toId }) → { moved: { label: count } }: moves the plugin's rows of the merged client to the kept one, inside the core's transaction (a throw aborts the merge). Synchronous.
     clientMerge(provider) {

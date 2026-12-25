@@ -1,13 +1,14 @@
 /**
  * The gift vouchers a client bought (specs/clients/client-purchases-and-merge.md rules 2, 17), declared with `ctx.clientPurchases`. An order carries the buyer's e-mail and no client id,
  * so the match is by e-mail, case-insensitive and trimmed, against the client's address and the addresses of the records merged into it (`emails`): a merge never loses a voucher.
- * Nothing to move at a merge, there is no client column.
+ * Nothing to move at a merge, there is no client column. A voucher spent on a session of the client's own list (`keys`, rule 2) is not a second sale of the same euros: its line hangs under that session,
+ * included in its price, labelled « Bon cadeau utilisé »; a voucher unused, or spent by someone else, stays a line of its own.
  */
 const { formatDateLong } = require('../../shared/dateFr');
 const rules = require('./voucherRules');
 
 function createClientPurchases(db) {
-  return function purchases({ emails = [] }) {
+  return function purchases({ emails = [], keys = [] }) {
     const wanted = [...new Set(emails.map((email) => String(email || '').trim().toLowerCase()).filter(Boolean))];
     if (wanted.length === 0) return [];
     let rows;
@@ -21,7 +22,9 @@ function createClientPurchases(db) {
       if (/no such table/.test(String(err && err.message))) return [];
       throw err;
     }
+    const useOf = db.prepare('SELECT bookingId FROM gift_voucher_uses WHERE voucherId = ? AND bookingId IS NOT NULL ORDER BY id');
     return rows.map((row) => {
+      const spentOn = useOf.all(row.voucherId).map((use) => `resource-booking:${use.bookingId}`).find((key) => keys.includes(key)) || null;
       const recipient = [row.recipientFirstName, row.recipientLastName].map((part) => String(part || '').trim()).filter(Boolean).join(' ') || String(row.recipientName || '').trim();
       const date = String(row.createdAt).slice(0, 10);
       return {
@@ -34,8 +37,9 @@ function createClientPurchases(db) {
         amountCents: rules.paidCentsOf(row),
         status: row.cancelledAt ? 'cancelled' : null,
         href: `/bons-cadeaux?bon=${row.voucherId}`,
-        parentRef: null,
-        parentIncludes: false,
+        parentRef: spentOn,
+        parentIncludes: Boolean(spentOn),
+        includedLabel: spentOn ? 'Bon cadeau utilisé' : null,
         note: 'rapproché par e-mail',
       };
     });

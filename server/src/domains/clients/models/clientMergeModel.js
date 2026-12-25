@@ -3,7 +3,7 @@
  * every row pointing to the merged record moved (the core's through `clientPurchasesPort`, the plugins' through `clientMerge`), the empty fields of the kept record filled, the
  * merged record's history carried over with one line of the merge, the merged record deleted. Issued documents and the booking snapshots are never rewritten (rule 13).
  *
- *   preview(keptId, fromId) → { from, moves, fieldsTaken, fieldsDropped, version } | { refusal: { status, code, error } }
+ *   preview(keptId, fromId) → { from, moves, fieldsTaken, fieldsDropped, blocked, version }   `blocked` = the tables no mover moves (the merge would be refused) | { refusal: { status, code, error } }
  *   merge(keptId, fromId, version, { source }) → { client } | { refusal }
  */
 const database = require('../../../database');
@@ -52,6 +52,12 @@ function planFields(kept, from) {
     taken.push({ label: 'Notes (ajoutées à la suite)', value: text(from.notes) });
   }
   if (text(from.qontoClientId) && !text(kept.qontoClientId)) sets.qontoClientId = from.qontoClientId;
+  // The unsubscribe link of an e-mail already sent keeps working: the kept record takes the token it lacks, else the merged one is written in the merge line (`keptByMergedToken`).
+  let mergedToken = null;
+  if (text(from.emailPreferencesToken)) {
+    if (text(kept.emailPreferencesToken)) mergedToken = text(from.emailPreferencesToken);
+    else sets.emailPreferencesToken = from.emailPreferencesToken;
+  }
   // An opt-out is never lost: the more restrictive of the two wins (rule 11).
   if (from.marketingUnsubscribedAt && !kept.marketingUnsubscribedAt) {
     sets.marketingUnsubscribedAt = from.marketingUnsubscribedAt;
@@ -61,7 +67,7 @@ function planFields(kept, from) {
     sets.postStayEmailsDisabled = 1;
     taken.push({ label: 'E-mails après séjour', value: 'Désactivés' });
   }
-  return { sets, taken, dropped };
+  return { sets, taken, dropped, mergedToken };
 }
 
 function createModel(db) {
@@ -103,14 +109,31 @@ function createModel(db) {
       moves,
       fieldsTaken: taken,
       fieldsDropped: dropped,
+      blocked: blockedTables(from.id, kept.id),
       version: versionOf(kept, from),
     };
   }
 
-  // A table nobody moved that still names the merged client aborts the merge instead of losing its rows (rule 14).
-  function assertNothingLeft(fromId) {
-    const left = purchasesPort.tablesStillNaming(db, fromId);
-    if (left.length > 0) throw Object.assign(new Error(`MERGE_UNMOVED_ROWS: ${left.join(', ')}`), { code: 'MERGE_UNMOVED_ROWS' });
+  // Every move the merge makes, then the tables that still name the merged client: nobody moved them, so the merge would lose their rows (rule 14).
+  function moveEverything(fromId, keptId) {
+    purchasesPort.moveStays(db, fromId, keptId);
+    purchasesPort.moveSales(db, fromId, keptId);
+    purchasesPort.moveEmails(db, fromId, keptId);
+    pluginHost.clientMerge({ fromId, toId: keptId });
+    return purchasesPort.tablesStillNaming(db, fromId);
+  }
+
+  // The preview asks the same question as the merge by making the moves in a transaction it rolls back (rule 10).
+  function blockedTables(fromId, keptId) {
+    const rollback = new Error('rollback');
+    try {
+      db.transaction(() => { rollback.left = moveEverything(fromId, keptId); throw rollback; })();
+    } catch (err) {
+      if (err === rollback) return rollback.left;
+      // A plugin that cannot move its rows would abort the merge too: the preview says so instead of failing.
+      return [`${err && err.message ? err.message : 'échec d\'une extension'}`];
+    }
+    return [];
   }
 
   function merge(keptId, fromId, version, { source = { type: 'manual' } } = {}) {
@@ -120,12 +143,9 @@ function createModel(db) {
         if (checked.refusal) return checked;
         const { kept, from } = checked;
         if (!version || version !== versionOf(kept, from)) return refusal(409, 'MERGE_STALE', "La fiche a changé, relancez l'aperçu.");
-        const { sets, taken } = planFields(kept, from);
-        purchasesPort.moveStays(db, from.id, kept.id);
-        purchasesPort.moveSales(db, from.id, kept.id);
-        purchasesPort.moveEmails(db, from.id, kept.id);
-        pluginHost.clientMerge({ fromId: from.id, toId: kept.id });
-        assertNothingLeft(from.id);
+        const { sets, taken, mergedToken } = planFields(kept, from);
+        const left = moveEverything(from.id, kept.id);
+        if (left.length > 0) throw Object.assign(new Error(`MERGE_UNMOVED_ROWS: ${left.join(', ')}`), { code: 'MERGE_UNMOVED_ROWS' });
         clientHistoryModel.moveClientHistory(db, from.id, kept.id);
         const columns = Object.keys(sets);
         if (columns.length > 0) {
@@ -136,6 +156,7 @@ function createModel(db) {
         const rows = [{ field: 'merge', label: `Fusion de la fiche #${from.id}`, kind: 'added', fromText: null, toText: fullName(from) }];
         taken.forEach(({ label, value }) => rows.push({ field: 'taken', label, kind: 'added', fromText: null, toText: value }));
         if (text(from.email)) rows.push({ field: 'mergedEmail', label: 'E-mail de la fiche fusionnée', kind: 'added', fromText: null, toText: text(from.email) });
+        if (mergedToken) rows.push({ field: 'mergedEmailToken', label: 'Lien de désinscription de la fiche fusionnée', kind: 'added', fromText: null, toText: mergedToken });
         clientHistoryModel.insertClientHistory(db, kept.id, 'merge', sourceLabel({ type: 'merge', withId: from.id }), source.actor ? String(source.actor) : null, JSON.stringify(rows));
         db.prepare('DELETE FROM clients WHERE id = ?').run(from.id);
         return { client: rowOf(kept.id) };

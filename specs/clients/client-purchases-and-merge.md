@@ -51,7 +51,10 @@ total spent; and the operator can merge a duplicate client record into the one o
      email or the email of a record merged into it (kept in the merge's history line, rule 15), so a merge never
      loses a voucher. The line says « rapproché par e-mail » and names the recipient.
 3. **Purchases inside a stay or a session** (a bath booked during the stay, a shop order of that stay or session)
-   are sub-lines of their parent, not separate lines.
+   are sub-lines of their parent, not separate lines. A bath added on the stay's own page (a `reservation_resources` line with hourly sessions, read by the reservations domain)
+   is a sub-line « Bain » of its stay, « dans le prix du séjour », with the resource's name and the sessions' dates and times. A line that names a parent absent from the list (a devis, a
+   superseded stay) is dropped, never promoted to a counted line; the bath provider reads only the sessions of stays (`reservation`/`cancelled`, no devis). The list has two levels: a line
+   bought inside a session of a stay hangs from the stay.
 4. **Each line is a link** to its own fiche, opened with `?from=` back to the client sheet: `/reservations/:id`,
    `/passages/:id`, `/commandes-app?order=:id`, `/bons-cadeaux?bon=:firstVoucherId`. A sale with no fiche of its own
    opens its booking's fiche. A plugin that is disabled contributes no line.
@@ -62,6 +65,8 @@ total spent; and the operator can merge a duplicate client record into the one o
    included, and N the number of non-cancelled top-level lines. Each euro is counted once: a sub-line whose amount is already in its parent's
    price is shown with its amount and « dans le prix du séjour » but not added again. Established from the code: a guest-app order on a stay adds its lines to the stay, whose `finalPrice`
    moves with it; a bath session of a stay is priced with the stay; an order on an outside session is written to the session's sale, which replaces the bath line's amount (the sale is folded in, rule 2).
+   A gift voucher the client bought and spent on a session of his own list (`gift_voucher_uses.bookingId` is one of the list's `resource-booking:<id>` keys) is a sub-line of that session
+   labelled « Bon cadeau utilisé », `countedInTotal: false`: the session keeps its full price, the voucher's euros are not counted a second time. A voucher unused, or spent by someone else, stays a counted line.
    So every order and every stay's session is `countedInTotal: false`; a no-show still counts (only « Annulé » is outside). The server computes N, X and the order.
 7. **Cancelled purchases** stay in the list, struck through, with « Annulé », outside the total.
 8. **Empty:** `EmptyState` « Aucun achat. ».
@@ -72,26 +77,33 @@ total spent; and the operator can merge a duplicate client record into the one o
    client (`ClientPickerField`, the current client excluded). The record **open is kept**; the picked one is merged
    into it and removed.
 10. **Preview before confirming**, computed by the server: what moves (count per purchase type, emails sent,
-    history lines), the fields taken from the other record, and the warnings. Confirm button « Fusionner ».
+    history lines), the fields taken from the other record, and the warnings. Confirm button « Fusionner ». The preview also lists `blocked`: the tables no core mover and no live plugin
+    can move (the computation of rule 16's last refusal, made by running the moves in a transaction rolled back); the dialog shows them as a warning and the confirm button stays disabled.
+    « Fusionner » reloads the sheet from the server, so while the sheet has unsaved edits it is `aria-disabled` (focusable, inert) with the tooltip « Enregistrez d'abord la fiche ».
 11. **Fields:** the kept record keeps every value it has; a field empty on it takes the other record's value
     (email, phone, the address as a block — number, street, postal code, city together, so two addresses never mix — notes appended with a separator). The client record has no country column, and
     its language always holds a value, so neither is filled. `marketingUnsubscribedAt`
     and `postStayEmailsDisabled`: the more restrictive of the two wins (an opt-out is never lost).
 12. **What moves to the kept record:** every row pointing to the merged client — `reservations.clientId`,
     `resource_bookings.clientId`, `standalone_sales.clientId`, `guest_email_sends.clientId`,
-    `public_request_stays.createdClientId`, and `client_history` rows (moved before the delete, whose trigger would
-    erase them). Plugins move their own rows through the SDK provider `clientMerge` (rule 17).
+    `client_history` rows (moved before the delete, whose trigger would
+    erase them). Plugins move their own rows through the SDK provider `clientMerge` (rule 17): the website plugin does not move `public_request_stays.createdClientId` to the kept record
+    (the 30-day purge deletes the client a request created, which must never be the kept one) but sets it to NULL for the merged id.
 13. **Issued documents are not rewritten:** invoices, Qonto invoices, devis PDF, archived emails and the
     name/phone snapshots on bookings (`clientName`, `clientPhone`) keep what was issued. `qontoClientId` of the kept
     record is kept; if it has none it takes the other's.
 14. **One transaction:** every move, the field fill, the history line and the delete commit together or not at all.
 15. **History:** the kept record gets one `client_history` line « Fusion de la fiche #<id> <Prénom Nom> » with the
-    fields taken and the merged record's email (read back by rule 2).
+    fields taken and the merged record's email (read back by rule 2). Unsubscribe token (`emailPreferencesToken`): the kept record without one takes the merged one; when both have one the
+    merged token is written in the line too, and the token lookup of the emails domain also resolves it to the kept record (through `clientHistoryModel.findKeptByMergedToken`), so the link of an
+    e-mail already sent keeps working.
 16. **Refusals** (409, message on the dialog): merging a record with itself; merging the shared « Passage » client
     (`isPassage`) either way; a record changed since the preview (the `updatedAt` of both records, « La fiche a changé, relancez
     l'aperçu »); a table naming the merged client that no one moved (the merge then aborts and says which). No undo: the confirm dialog says the other record disappears.
-17. **SDK providers (SDK minor version):** `clientPurchases(({ clientId, email }) → [entry])` — the plugin's
-    purchase lines, synchronous, reading its own tables; `clientMerge(({ fromId, toId }) → { moved: { label: count } })`
+17. **SDK providers (SDK minor version):** `clientPurchases(({ clientId, email, emails, keys }) → [entry], { afterOthers })` — the plugin's
+    purchase lines, synchronous, reading its own tables. `keys` are the keys of the lines already collected (the stays from the core, then the lines of the providers declared without
+    `afterOthers`); a provider that hangs lines under another plugin's lines (the shop's orders, the vouchers spent on a session) declares `{ afterOthers: true }` and reads `keys` instead of the
+    other plugin's tables. An entry may carry `includedLabel` (the words shown for a sub-line included in its parent); `clientMerge(({ fromId, toId }) → { moved: { label: count } })`
     — moves its rows inside the core's transaction, synchronous. Both optional.
 
 **Edge cases:**
@@ -116,10 +128,11 @@ total spent; and the operator can merge a duplicate client record into the one o
 - `server/src/domains/clients/models/clientPurchasesModel.js` — **new**. Reads the port and the plugin host, calls the shape; `mergedEmailsOf` reads the merge lines of the history (rule 2).
 - `server/src/domains/clients/models/clientMergeModel.js` — **new**. Preview and merge in one transaction: port moves, plugin moves, a guard that aborts when a table naming the merged client was left
   unmoved, history move, field fill, history line, delete (rules 10-16).
-- `server/src/domains/clients/models/clientHistoryModel.js` — the merge lines, the move and the count of history rows.
+- `server/src/domains/clients/models/clientHistoryModel.js` — the merge lines, the move and the count of history rows, the kept client of a merged unsubscribe token.
+- `server/src/domains/emails/models/emailPreferencesModel.js` — the token lookup also resolves a merged record's token to the kept client.
 - `server/src/domains/clients/controllers/clientsController.js` — `purchases`, `mergePreview`, `merge` handlers.
 - `server/src/domains/clients/routes/clients.js` — the three routes (below).
-- `server/src/domains/reservations/models/reservationClientPurchasesModel.js` — **new**. Stay rows and the move of `reservations.clientId`; published to the port.
+- `server/src/domains/reservations/models/reservationClientPurchasesModel.js` — **new**. Stay rows, the baths added on the stays' pages (`stayBaths`) and the move of `reservations.clientId`; published to the port.
 - `server/src/domains/payments/models/clientPurchaseSalesModel.js` — **new**. Sale rows and the move of `standalone_sales.clientId`.
 - `server/src/domains/emails/models/clientGuestEmailSendsModel.js` — **new**. Count and move of `guest_email_sends.clientId`.
 - `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js` — the `clientPurchases` and `clientMerge` providers (rule 17).
@@ -127,7 +140,7 @@ total spent; and the operator can merge a duplicate client record into the one o
 - `server/src/plugins/hourly-resources/clientLinks.js` — **new**. Bath lines (a session of a stay is a sub-line included in the stay's price) and the move of `resource_bookings.clientId`.
 - `server/src/plugins/guest-app/clientPurchases.js` — **new**. Shop order lines, sub-lines of their reservation or booking, amount included in the parent's.
 - `server/src/plugins/gift-vouchers/clientPurchases.js` — **new**. Voucher order lines matched by email (no move: no client column).
-- `server/src/plugins/website-booking/index.js` — the move of `public_request_stays.createdClientId` (a table the plugin owns).
+- `server/src/plugins/website-booking/index.js` — clears `public_request_stays.createdClientId` of the merged id (a table the plugin owns, rule 12).
 - `server/src/db/bootstrap.js` — wires the port and the plugin host's two functions.
 - `docs/architecture/model.mjs` — the new files.
 
@@ -146,7 +159,7 @@ total spent; and the operator can merge a duplicate client record into the one o
 | Method | Path | Body | Response |
 |---|---|---|---|
 | GET | `/clients/:id/purchases` | — | `{ count, totalCents, summaryLabel, incomplete, entries: [{ key, kind, kindLabel, title, date, dateLabel, amountCents, countedInTotal, status, statusLabel, note, includedLabel, href, children: [...] }] }` |
-| GET | `/clients/:id/merge-preview?from=:otherId` | — | `{ from: { id, name }, moves: [{ label, count }], fieldsTaken: [{ label, value }], fieldsDropped: [{ label, value }], version }` (`version` = the `updatedAt` of both records) or 409 |
+| GET | `/clients/:id/merge-preview?from=:otherId` | — | `{ from: { id, name }, moves: [{ label, count }], fieldsTaken: [{ label, value }], fieldsDropped: [{ label, value }], blocked: ["table.column"], version }` (`version` = the `updatedAt` of both records) or 409 |
 | POST | `/clients/:id/merge` | `{ fromId, version }` | the kept `client`, or 409 (rule 16) |
 
 ## 5. Data model
@@ -167,6 +180,8 @@ Interactive summary: `docs/specs/2026-12-25-client-purchases-and-merge.html`.
 ## 7. Test plan
 
 ### Server unit tests
+- `server/src/tests/clientPurchasesLinks.unit.test.js` (7) — voucher spent on the client's session, orphan sub-lines dropped, two-level chains, devis sessions ignored, baths of the stay's page, the shop provider without the bath table, `afterOthers` keys.
+- `server/src/tests/clientMergeFollowUps.unit.test.js` (4) — website requests cleared, unsubscribe token kept or resolved, blocked tables in the preview.
 - `server/src/tests/clientPurchases.unit.test.js` (10) — each purchase type, devis excluded, sub-lines nested, cancelled
   outside total, euro counted once, email match case-insensitive, disabled plugin, throwing plugin.
 - `server/src/tests/clientMerge.unit.test.js` (9) — every reference moved, history kept, fields filled, opt-out kept,
@@ -175,6 +190,7 @@ Interactive summary: `docs/specs/2026-12-25-client-purchases-and-merge.html`.
 ### Client unit tests (Vitest)
 - `client/src/components/__tests__/ClientPurchasesSection.render.test.jsx` (7) — folded by default, lines, sub-lines, links with `?from=`, cancelled, voucher by e-mail, empty state, incomplete and failed read.
 - `client/src/components/__tests__/ClientMergeDialog.flow.test.jsx` (5) — pick, preview, refusal on the dialog, success, stale record.
+- `client/src/pages/__tests__/ClientsPage.merge-dirty.test.jsx` (2) — « Fusionner » inert with its tooltip while the sheet is edited; `ClientMergeDialog.flow.test.jsx` gains the blocked-merge warning (6); `GiftVouchersPage.from-link.test.jsx` (3) and `GuestOrdersPage.from-link.test.jsx` (2) — the `?from=` back button.
 - The five `ClientsPage.*.test.jsx` suites that read the sheet's reservations now mock `getClientPurchases` (the stay-list race tests became purchases-list race tests).
 
 ### Manual UI verification

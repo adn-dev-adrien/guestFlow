@@ -20,15 +20,11 @@ const SELECT = `SELECT o.id, o.reservationId, o.resourceBookingId, o.status, o.t
   WHERE o.status IN ('confirmed', 'paid', 'delivered', 'cancelled') AND `;
 
 function createClientPurchases(db) {
-  return function purchases({ clientId }) {
-    const id = Number(clientId);
-    const orders = db.prepare(`${SELECT}o.reservationId IN (SELECT id FROM read_reservations WHERE clientId = ?)`).all(id);
-    // The sessions are the bath plugin's table: absent when that plugin is not installed, and then no order is tied to one.
-    try {
-      orders.push(...db.prepare(`${SELECT}o.resourceBookingId IN (SELECT id FROM resource_bookings WHERE clientId = ?)`).all(id));
-    } catch (err) {
-      if (!/no such table/.test(String(err && err.message))) throw err;
-    }
+  // `keys` come from the core (the client's stays) and from the bath plugin's lines, which run first: this plugin never reads the bath plugin's table.
+  const idsOf = (keys, prefix) => keys.filter((key) => key.startsWith(prefix)).map((key) => Number(key.slice(prefix.length))).filter(Number.isInteger);
+  const ordersOn = (column, ids) => (ids.length === 0 ? [] : db.prepare(`${SELECT}o.${column} IN (${ids.map(() => '?').join(',')})`).all(...ids));
+  return function purchases({ keys = [] }) {
+    const orders = [...ordersOn('reservationId', idsOf(keys, 'reservation:')), ...ordersOn('resourceBookingId', idsOf(keys, 'resource-booking:'))];
     return orders.map((order) => ({
       key: `guest-order:${order.id}`,
       kind: 'order',

@@ -391,7 +391,7 @@ function register(ctx) {
   // Rules 23-25 of specs/accounting/finance-internal-cash-and-plugin-activity.md — the vouchers sold, as a card beside the logements in the Suivi financier.
   ctx.financeActivity((window) => (tableHasRows(ctx.db) ? api().financeActivity(window) : []));
   // specs/clients/client-purchases-and-merge.md rules 2, 17 — the vouchers a client bought, matched by e-mail, on the client sheet's « Achats ».
-  ctx.clientPurchases((args) => createClientPurchases(ctx.db)(args));
+  ctx.clientPurchases((args) => createClientPurchases(ctx.db)(args), { afterOthers: true });
   // Rules 36-39 — the voucher as a means of payment on a booking: the core holds, prices and settles through these four calls.
   ctx.prepaid({
     source: PREPAID_SOURCE,

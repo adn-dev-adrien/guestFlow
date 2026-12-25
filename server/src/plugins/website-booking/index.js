@@ -84,10 +84,11 @@ function register(ctx) {
     return mounts.get(path)(req, res, next);
   };
   PUBLIC_PREFIXES.forEach((path) => ctx.mount(path, publicMount(path), { public: true }));
-  // specs/clients/client-purchases-and-merge.md rule 12 — the client a request created follows the record it was merged into, so the purge never takes the kept one for a stray.
-  ctx.clientMerge(({ fromId, toId }) => {
+  // specs/clients/client-purchases-and-merge.md rule 12 — the merged record goes, so the requests it created forget it: the kept record was not created by them,
+  // and the 30-day purge deletes the client a request created (requestPurge.js), which must never be the kept one.
+  ctx.clientMerge(({ fromId }) => {
     try {
-      return { moved: { 'Demandes du site': ctx.db.prepare('UPDATE public_request_stays SET createdClientId = ? WHERE createdClientId = ?').run(Number(toId), Number(fromId)).changes } };
+      return { moved: { 'Demandes du site': ctx.db.prepare('UPDATE public_request_stays SET createdClientId = NULL WHERE createdClientId = ?').run(Number(fromId)).changes } };
     } catch (err) {
       if (/no such table/.test(String(err && err.message))) return { moved: {} };
       throw err;
