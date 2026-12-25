@@ -43,18 +43,19 @@ export function isTileBooked(slotStart, occupiedSlots) {
  * included, booked (hatched), refused only by another booking's turnover, or the session's own turnover (still clickable).
  * `pickingEnd`: the next click is the end hour, so a tile is refused only when the session cannot end there.
  */
-export function sessionTiles({ tiles, startTime, endTime, occupiedSlots, turnoverMinutes, closeTime, pickingEnd = false }) {
+export function sessionTiles({ tiles, startTime, endTime, occupiedSlots, turnoverMinutes, closeTime = '24:00', pickingEnd = false }) {
   const startMinutes = startTime ? timeToMinutes(startTime) : null;
   const endMinutes = endTime ? timeToMinutes(endTime) : null;
   return tiles.map((tile) => {
     const m = timeToMinutes(tile.key);
-    const inRange = startMinutes != null && endMinutes != null && m >= startMinutes && (m < endMinutes || (m === endMinutes && !isTileBooked(tile.key, occupiedSlots)));
+    const inRange = startMinutes != null && endMinutes != null && m >= startMinutes && m <= endMinutes;
     const refused = !inRange && !isSlotAvailable(tile.key, minutesToTime(m + TILE_MINUTES), occupiedSlots);
-    const busy = refused && isTileBooked(tile.key, occupiedSlots);
-    const turnover = refused && !busy;
+    const canEndHere = pickingEnd && startMinutes != null && m > startMinutes && isSlotAvailable(startTime, tile.key, occupiedSlots);
+    const booked = refused && isTileBooked(tile.key, occupiedSlots);
+    const busy = booked && !canEndHere;
+    const turnover = refused && !booked;
     // A tile past the end stands for the half-hour that leads to it: a session ending at 18:00 with a 30-minute reset marks 18:30.
     const ownTurnover = !inRange && !refused && turnoverMinutes > 0 && endMinutes != null && m > endMinutes && m < endMinutes + turnoverMinutes + TILE_MINUTES;
-    const canEndHere = pickingEnd && startMinutes != null && m > startMinutes && isSlotAvailable(startTime, tile.key, occupiedSlots);
     return {
       ...tile,
       inRange,
@@ -65,7 +66,7 @@ export function sessionTiles({ tiles, startTime, endTime, occupiedSlots, turnove
       turnover: turnover || ownTurnover,
       turnoverLabel: turnover ? 'remise en état' : (ownTurnover ? 'remise en état de la séance' : undefined),
       turnoverRefused: turnover && !canEndHere,
-      disabled: tile.key === closeTime && !canEndHere, // the closing hour ends a session, never starts one
+      disabled: m + TILE_MINUTES > timeToMinutes(closeTime) && !canEndHere, // too close to closing to start a session, only to end one
     };
   });
 }

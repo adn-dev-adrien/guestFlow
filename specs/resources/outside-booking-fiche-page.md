@@ -150,7 +150,7 @@ like a stay's SAS: the same icon on the planning card, the same day lock for rec
     `turnoverMinutes` after its end) is drawn the same way, from the tile after the end hour (a session ending at 18:00
     with a reset of up to 30 min marks 18h30), and stays clickable (to lengthen the session). The end is picked on its own
     hour (17h00 then 18h00 = 17:00–18:00); the closing hour has a tile, clickable as an end only; while the end is picked, a
-    turnover tile the session may end on is clickable (2026-12-25). A legend
+    turnover or booked tile the session may end on is clickable (2026-12-25). A legend
     under the strip names « Séance », « Déjà réservé » and « Remise en état » (the last only when a turnover tile
     shows). Display only: what is free or refused is unchanged. Mock-up: `docs/specs/2026-12-23-session-strip-turnover.html`.
 25. **Participants.** The card is « Participants » (not « Voyageurs »), with the capacity beside its title as the

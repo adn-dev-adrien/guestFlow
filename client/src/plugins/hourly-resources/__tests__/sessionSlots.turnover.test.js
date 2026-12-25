@@ -55,6 +55,20 @@ describe('sessionTiles', () => {
     expect(closing(true)).toMatchObject({ key: '22:00', disabled: false });
   });
 
+  it('an off-grid closing: the last tile starts no session that would end after it', () => {
+    const last = sessionTiles({ tiles: dayTiles('16:00', '20:15'), startTime: '', endTime: '', occupiedSlots: [], turnoverMinutes: 30, closeTime: '20:15' }).at(-1);
+    expect(last).toMatchObject({ key: '20:00', disabled: true });
+  });
+
+  it('a booking right behind: the end hour stays in the session and can be picked', () => {
+    const at18 = (endTime, startTimeOfNext, turnover, pickingEnd) => sessionTiles({
+      tiles: dayTiles('17:00', '22:00'), startTime: '17:00', endTime, occupiedSlots: [{ startTime: startTimeOfNext, endTime: '20:00', turnover }], turnoverMinutes: turnover, closeTime: '22:00', pickingEnd,
+    }).find((t) => t.key === '18:00');
+    expect(at18('18:00', '18:15', 15, false)).toMatchObject({ inRange: true, busy: false });
+    expect(at18('17:30', '18:00', 0, true)).toMatchObject({ busy: false, disabled: false });
+    expect(at18('17:30', '18:00', 0, false).busy).toBe(true);
+  });
+
   it('no own reset without an end or with a zero turnover', () => {
     expect(sessionTiles({ tiles: dayTiles('17:00', '19:00'), startTime: '17:00', endTime: '', occupiedSlots: [], turnoverMinutes: 30 }).some((t) => t.turnover)).toBe(false);
     expect(sessionTiles({ tiles: dayTiles('17:00', '19:00'), startTime: '17:00', endTime: '18:00', occupiedSlots: [], turnoverMinutes: 0 }).some((t) => t.turnover)).toBe(false);
