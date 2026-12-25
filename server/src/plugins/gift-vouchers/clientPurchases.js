@@ -4,7 +4,9 @@
  * Nothing to move at a merge, there is no client column. A voucher spent on a session of the client's own list (`keys`, rule 2) is not a second sale of the same euros: its line hangs under that session,
  * included in its price, labelled « Bon cadeau utilisé »; a voucher unused, or spent by someone else, stays a line of its own.
  */
-const { formatDateLong } = require('../../shared/dateFr');
+const sdk = require('../sdk');
+
+const { formatDateLong } = sdk.coreModule('dateFr');
 const rules = require('./voucherRules');
 
 function createClientPurchases(db) {

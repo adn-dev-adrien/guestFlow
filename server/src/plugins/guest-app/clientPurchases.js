@@ -4,7 +4,9 @@
  * stay (its price moves) or to the session's sale: its amount is already in the parent's, so the line is shown but never added again (rule 6).
  * Orders have no client column, they follow their stay or session: nothing to move at a merge.
  */
-const { formatDateLong } = require('../../shared/dateFr');
+const sdk = require('../sdk');
+
+const { formatDateLong } = sdk.coreModule('dateFr');
 
 const LIVE = ['confirmed', 'paid', 'delivered'];
 

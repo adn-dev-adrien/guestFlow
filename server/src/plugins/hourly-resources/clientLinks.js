@@ -5,7 +5,9 @@
  * the key `resource-booking:<id>`), and a sub-line under the stay for a session that is part of a stay's price. `merge({ fromId, toId })` moves `resource_bookings.clientId`;
  * the booking's own `clientName`, `clientPhone` and `qontoClientId` snapshots stay as they were issued (rule 13).
  */
-const { formatDateLong } = require('../../shared/dateFr');
+const sdk = require('../sdk');
+
+const { formatDateLong } = sdk.coreModule('dateFr');
 const { hasTable } = require('./migrations');
 
 const timeLabel = (time) => {
