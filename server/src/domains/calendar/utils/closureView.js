@@ -38,7 +38,6 @@ function closureEffects({ propertyName = null, startDate, endDate }, today) {
     `${nights} ${nights > 1 ? 'nuits fermées' : 'nuit fermée'}, ${closurePeriodLabel({ startDate, endDate }, today)}, ${scope}.`,
     'Bloquées sur le site, les plateformes et l’iCal dès l’enregistrement.',
   ];
-  if (!propertyName) lines.push('Bain fermé pendant ces jours.');
   return lines;
 }
 

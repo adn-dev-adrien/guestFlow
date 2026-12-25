@@ -173,7 +173,10 @@ export default function EstablishmentClosuresPage({ addRef, onChanged }) {
     setDialogOpen(true);
   };
 
-  addRef.current = openCreate;
+  useEffect(() => {
+    addRef.current = openCreate;
+    return () => { addRef.current = null; };
+  });
 
   const submitDisabled = saving || !form.startDate || !form.endDate || form.startDate >= form.endDate || windowRefused;
 

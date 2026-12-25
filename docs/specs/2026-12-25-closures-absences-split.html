@@ -501,7 +501,7 @@ function schoolCheck(d) {
     const a = d[z + 's'], b = d[z + 'e'];
     if (a || b) any = true;
     if ((a && !b) || (!a && b)) err[z] = 'Les deux dates, ou aucune.';
-    else if (a && b && b <= a) err[z] = 'La reprise suit le premier jour.';
+    else if (a && b && b < a) err[z] = 'Le dernier jour suit le premier.';
   });
   return { err, ok: Boolean(d.label.trim()) && any && !Object.keys(err).length, none: !any };
 }
@@ -522,7 +522,7 @@ function drawDialog() {
       ${field('label', 'Libellé', 'text', d.label, 'placeholder="Vacances d\'hiver"', d.label.trim() ? '' : 'Un libellé est requis.')}
       ${ZONES.map((z) => `<div class="zonerow"><span class="zone z${z}"><i></i><b>Zone ${z}</b></span>
         ${field(z + 's', 'Premier jour', 'date', d[z + 's'])}
-        ${field(z + 'e', 'Reprise des cours', 'date', d[z + 'e'], d[z + 's'] ? `min="${addDays(d[z + 's'], 1)}"` : '', k.err[z] || '')}</div>`).join('')}
+        ${field(z + 'e', 'Dernier jour', 'date', d[z + 'e'], d[z + 's'] ? `min="${d[z + 's']}"` : '', k.err[z] || '')}</div>`).join('')}
       ${k.none ? '<div class="helper" style="margin:0">Au moins une zone.</div>' : ''}`;
   } else if (isC) {
     const k = closureCheck(d); ok = k.ok;

@@ -18,3 +18,9 @@ test('rule 12 — an end after the service closes reopens the next morning; no h
   assert.match(effectOf({ startAt: '2027-01-25T09:00', endAt: '2027-01-25T22:00' })[0], /mar\. 26 janv\. à 8 h\.$/); // date-literal-ok: the suite's own data
   assert.match(effectOf({ startAt: '2027-01-25T09:00', endAt: '2027-01-25T22:00' }, { ...schedule, unconstrained: true })[0], /lun\. 25 janv\. à 22 h\.$/); // date-literal-ok: the suite's own data
 });
+
+test('rule 12 — an absence being shortened is read at its typed dates, not its stored ones', () => {
+  const stored = { ...schedule, absences: [{ id: 7, startAt: '2027-01-25T09:00', endAt: '2027-01-31T14:00' }] }; // date-literal-ok: the suite's own data
+  assert.match(effectOf({ startAt: '2027-01-25T09:00', endAt: '2027-01-27T14:00', excludeId: 7 }, stored)[0], /mer\. 27 janv\. à 14 h\.$/); // date-literal-ok: the suite's own data
+  assert.match(effectOf({ startAt: '2027-01-25T09:00', endAt: '2027-01-27T14:00' }, stored)[0], /dim\. 31 janv\. à 14 h\.$/, 'another absence still counts'); // date-literal-ok: the suite's own data
+});

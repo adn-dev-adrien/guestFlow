@@ -7,6 +7,7 @@
  *   value:    { label, startDay, startTime, endDay, endTime }  `YYYY-MM-DD` and `HH:MM`, '' while unset
  *   onChange: (patch) => void                                   the fields that changed
  *   newTab:   boolean                                           how « Ouvrir » leaves (see ConflictList)
+ *   editId:   number | null                                     the absence being edited, read at its typed dates
  */
 import React, { useEffect, useState } from 'react';
 import { Box, TextField, Typography } from '@mui/material';
@@ -49,7 +50,7 @@ function Moment({ name, day, time, minDay, error, onDay, onTime }) {
   );
 }
 
-export default function AbsenceFields({ value, onChange, newTab }) {
+export default function AbsenceFields({ value, onChange, newTab, editId = null }) {
   const [found, setFound] = useState(NOTHING);
   const { startAt, endAt } = absenceMoments(value);
 
@@ -58,11 +59,11 @@ export default function AbsenceFields({ value, onChange, newTab }) {
     if (!startAt || !endAt || startAt >= endAt) return undefined;
     let stale = false;
     // The list only informs: a failed look leaves it out, the save is not concerned.
-    Promise.resolve(calendarApi.getAbsenceConflicts({ startAt, endAt }))
+    Promise.resolve(calendarApi.getAbsenceConflicts({ startAt, endAt, ...(editId ? { excludeId: editId } : {}) }))
       .then((answer) => { if (!stale) setFound({ ...NOTHING, ...(answer || {}) }); })
       .catch(() => {});
     return () => { stale = true; };
-  }, [startAt, endAt]);
+  }, [startAt, endAt, editId]);
 
   const any = found.sessions.length > 0 || found.orders.length > 0;
   const reversed = Boolean(startAt && endAt && startAt >= endAt);

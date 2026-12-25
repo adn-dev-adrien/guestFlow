@@ -57,7 +57,7 @@ No business rule changes.
 
 10. One dialog per section, without the kind toggle. A saved entry never changes kind.
 11. Fermeture: lodging, label, first closed day, reopening. Absence: label, departure date and hour, return date and
-    hour. School holiday: label, first day and back-to-school day per zone, the source notice and
+    hour. School holiday: label, first and last day off per zone (both included, `school-holidays` rule 2), the source notice and
     « Reprendre les dates officielles » for a period edited by hand.
 12. Once its dates are valid, the dialog shows its effect: nights closed and where (fermeture); bath window, shop
     reopening, nights still bookable (absence). The effect lines come from the server (§4.3).

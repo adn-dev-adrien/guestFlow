@@ -13,6 +13,7 @@
 import React from 'react';
 import { Box, ButtonBase, Typography } from '@mui/material';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import { visuallyHidden } from '../utils/visuallyHidden';
 import SectionGlyph from './SectionGlyph';
 
 export default function SectionNav({ items, value = null, onSelect, chevron = false, ariaLabel }) {
@@ -45,13 +46,13 @@ export default function SectionNav({ items, value = null, onSelect, chevron = fa
               item.count == null ? null : (
                 <Box
                   component="span"
-                  aria-label={`${item.count} en cours ou à venir`}
                   sx={{
                     minWidth: 24, height: 22, px: 0.875, borderRadius: 999, display: 'grid', placeItems: 'center', fontSize: '0.78rem', fontWeight: 600,
                     bgcolor: 'grey.200', color: 'text.secondary', fontVariantNumeric: 'tabular-nums',
                   }}
                 >
-                  {item.count}
+                  <span aria-hidden="true">{item.count}</span>
+                  <Box component="span" sx={visuallyHidden}>{`${item.count} en cours ou à venir`}</Box>
                 </Box>
               )
             )}

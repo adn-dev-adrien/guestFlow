@@ -97,7 +97,7 @@ function createServiceHoursModel(db) {
       weekly: ownWeek ? own.weekly : shared.weekly,
       exceptions,
       closures: closures.list({ from }).filter((c) => c.propertyId == null).map((c) => ({ startDate: c.startDate, endDate: c.endDate })),
-      absences: absences.list({ endingAfter: from }).map((a) => ({ startAt: a.startAt, endAt: a.endAt })),
+      absences: absences.list({ endingAfter: from }).map((a) => ({ id: a.id, startAt: a.startAt, endAt: a.endAt })),
     };
   }
 

@@ -9,10 +9,11 @@ const row = (a, b, c) => ({
 });
 const TODAY = '2027-02-15'; // date-literal-ok: the suite's own clock
 
-test('rule 6 — upcoming until the first zone leaves, current until the last zone is back, then past', () => {
+test('rule 6 — upcoming until the first zone leaves, current through the last day off of the last zone, then past', () => {
   assert.equal(periodStatus(row(['2027-02-20', '2027-03-08']), TODAY), 'upcoming'); // date-literal-ok: the suite's own data, judged against its fixed TODAY
   assert.equal(periodStatus(row(['2027-02-06', '2027-02-22'], ['2027-02-20', '2027-03-08']), TODAY), 'current', 'one zone back is not enough'); // date-literal-ok: the suite's own data, judged against its fixed TODAY
-  assert.equal(periodStatus(row(['2027-02-06', '2027-02-15'], ['2027-02-13', '2027-02-15']), TODAY), 'past', 'back to school today'); // date-literal-ok: the suite's own data, judged against its fixed TODAY
+  assert.equal(periodStatus(row(['2027-02-06', '2027-02-15'], ['2027-02-13', '2027-02-15']), TODAY), 'current', 'its last day off is today'); // date-literal-ok: the suite's own data, judged against its fixed TODAY
+  assert.equal(periodStatus(row(['2027-02-06', '2027-02-14'], ['2027-02-13', '2027-02-14']), TODAY), 'past', 'its last day off was yesterday'); // date-literal-ok: the suite's own data, judged against its fixed TODAY
   assert.equal(periodStatus(row(null, null, ['2027-02-13', '2027-03-01']), TODAY), 'current', 'a single zone is enough'); // date-literal-ok: the suite's own data, judged against its fixed TODAY
 });
 
@@ -22,6 +23,7 @@ test('rule 6 — origin: official, edited by hand after the import, or added by 
   assert.equal(periodOrigin({ externalRef: null, isLocked: 0 }), 'manual');
 });
 
-test('rule 8 — each zone reads from its first day to its last day off, the day before back to school', () => {
-  assert.deepEqual(zoneLabels(row(['2026-12-19', '2027-01-04'], null, ['2027-02-13', '2027-03-01'])), { A: '19 déc. → 3 janv.', B: null, C: '13 févr. → 28 févr.' }); // date-literal-ok: the suite's own data, judged against its fixed TODAY
+test('rule 8 — each zone reads from its first day to its last day off, both included', () => {
+  assert.deepEqual(zoneLabels(row(['2026-12-19', '2027-01-03'], null, ['2027-02-13', '2027-02-28'])), { A: '19 déc. → 3 janv.', B: null, C: '13 févr. → 28 févr.' }); // date-literal-ok: the suite's own data, judged against its fixed TODAY
+  assert.deepEqual(zoneLabels(row(['2027-07-03', '2027-07-03'])), { A: '3 juil. → 3 juil.', B: null, C: null }, 'a one-day entry'); // date-literal-ok: the suite's own data, judged against its fixed TODAY
 });

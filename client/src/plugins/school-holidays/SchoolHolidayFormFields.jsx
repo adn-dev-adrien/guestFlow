@@ -8,7 +8,7 @@ export function zoneRefusal(form, zone) {
   const start = form[`zone${zone}_start`];
   const end = form[`zone${zone}_end`];
   if (Boolean(start) !== Boolean(end)) return 'Les deux dates, ou aucune.';
-  if (start && end && end <= start) return 'La reprise suit le premier jour.';
+  if (start && end && end < start) return 'Le dernier jour suit le premier.';
   return '';
 }
 
@@ -26,7 +26,7 @@ function ZoneDateFields({ zone, form, setField }) {
       </Typography>
       <DateField label="Premier jour" value={start} onChange={(e) => setField(`zone${zone}_start`, e.target.value)} fullWidth />
       <DateField
-        label="Reprise des cours"
+        label="Dernier jour"
         value={form[`zone${zone}_end`]}
         onChange={(e) => setField(`zone${zone}_end`, e.target.value)}
         error={Boolean(refusal)}

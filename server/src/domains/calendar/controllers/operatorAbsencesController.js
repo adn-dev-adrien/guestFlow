@@ -52,7 +52,9 @@ function buildController({ model, impactOf, now = () => new Date() }) {
     const error = rangeRefusal(startAt, endAt, { now: nowMoment(), stored: { startAt, endAt } });
     if (error) return res.status(400).json({ error, code: 'INVALID_RANGE' });
     // Rule 12 — the nights line is the core's own: an absence never touches them.
-    const found = impactOf({ startAt, endAt });
+    // The absence being edited is read at its typed dates, not its stored ones.
+    const excludeId = Number(req.query.excludeId) || null;
+    const found = impactOf({ startAt, endAt, ...(excludeId ? { excludeId } : {}) });
     return res.json({ ...found, effects: [...(found.effects || []), 'Nuits : toujours réservables.'] });
   }
 

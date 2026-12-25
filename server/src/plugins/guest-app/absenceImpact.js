@@ -27,7 +27,7 @@ const momentsOf = (order) => [...new Set([
  * session's order; `scheduleOf(day)` is the service schedule read from that day: the shop's line of the dialog says when it is
  * served again, the absence being entered counted in (specs/pricing/closures-absences-split.md rule 12).
  */
-function impactOf({ startAt, endAt }, { orders, bookingOf, scheduleOf }) {
+function impactOf({ startAt, endAt, excludeId = null }, { orders, bookingOf, scheduleOf }) {
   const found = [];
   for (const order of orders.scheduledToDeliver()) {
     const inside = momentsOf(order).filter((moment) => moment >= startAt && moment < endAt);
@@ -45,7 +45,7 @@ function impactOf({ startAt, endAt }, { orders, bookingOf, scheduleOf }) {
   found.sort((a, b) => a.moment.localeCompare(b.moment));
   const schedule = scheduleOf(startAt.slice(0, 10));
   const start = { date: startAt.slice(0, 10), minutes: Number(startAt.slice(11, 13)) * 60 + Number(startAt.slice(14, 16)) };
-  const reopening = reopeningAfter(start, { ...schedule, absences: [...schedule.absences, { startAt, endAt }] });
+  const reopening = reopeningAfter(start, { ...schedule, absences: [...schedule.absences.filter((a) => a.id !== excludeId), { startAt, endAt }] });
   const shop = reopening ? [`Boutique : commandes acceptées, livrées à partir du ${dayText(reopening.date)} à ${hourText(reopening.minutes)}.`] : [];
   return { orders: found.map(({ moment, ...item }) => item), effects: shop };
 }

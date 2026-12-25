@@ -43,12 +43,11 @@ test('rule 8 — the absence duration: hours under a day, days above', () => {
   assert.equal(of('2027-01-25T09:00', '2027-01-26T09:00'), '1 jour'); // date-literal-ok: the suite's own data
 });
 
-test('rule 12 — closure effect lines: nights and scope, the bath only when every lodging closes', () => {
+test('rule 12 — closure effect lines: nights and scope, the same lines for one lodging', () => {
   const range = { startDate: '2027-02-01', endDate: '2027-02-04' }; // date-literal-ok: the suite's own data
   assert.deepEqual(closureEffects(range, TODAY), [
     '3 nuits fermées, du lun. 1 févr. au mer. 3 févr. 2027 inclus, pour tous les logements.',
     'Bloquées sur le site, les plateformes et l’iCal dès l’enregistrement.',
-    'Bain fermé pendant ces jours.',
   ]);
   const one = closureEffects({ ...range, propertyName: 'Tente' }, TODAY);
   assert.equal(one.length, 2);

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Box, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
+import { useNavigate } from 'react-router';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { frFR } from '@mui/x-date-pickers/locales';
@@ -11,6 +12,8 @@ import FormDialog from '../components/FormDialog';
 import LoadingState from '../components/LoadingState';
 import ErrorAlert from '../components/ErrorAlert';
 import AbsenceFields, { absenceMoments } from '../components/AbsenceFields';
+import UnsavedChangesDialog from '../components/UnsavedChangesDialog';
+import useDirtyFormGuard from '../hooks/useDirtyFormGuard';
 import { useAppDialogs } from '../components/DialogProvider';
 import { calendarApi } from '../services/calendarApi';
 import { ABSENCES_SECTION as SECTION } from '../constants/closuresSections';
@@ -37,8 +40,11 @@ export default function OperatorAbsencesPage({ addRef, onChanged }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editId, setEditId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [openedForm, setOpenedForm] = useState(EMPTY_FORM);
   const [dialogError, setDialogError] = useState('');
   const [saving, setSaving] = useState(false);
+  const navigate = useNavigate();
+  const leaveGuard = useDirtyFormGuard({ draft: dialogOpen ? form : null, saved: dialogOpen ? openedForm : null, navigate });
 
   const load = async () => {
     setLoading(true);
@@ -56,16 +62,22 @@ export default function OperatorAbsencesPage({ addRef, onChanged }) {
   const openCreate = () => {
     setEditId(null);
     setForm(EMPTY_FORM);
+    setOpenedForm(EMPTY_FORM);
     setDialogError('');
     setDialogOpen(true);
   };
-  addRef.current = openCreate;
+  useEffect(() => {
+    addRef.current = openCreate;
+    return () => { addRef.current = null; };
+  });
 
   const openEdit = (row) => {
-    setEditId(row.id);
-    setForm({
+    const opened = {
       label: row.label, startDay: row.startAt.slice(0, 10), startTime: row.startAt.slice(11), endDay: row.endAt.slice(0, 10), endTime: row.endAt.slice(11),
-    });
+    };
+    setEditId(row.id);
+    setForm(opened);
+    setOpenedForm(opened);
     setDialogError('');
     setDialogOpen(true);
   };
@@ -83,11 +95,18 @@ export default function OperatorAbsencesPage({ addRef, onChanged }) {
       setDialogOpen(false);
       await load();
       onChanged();
+      return true;
     } catch (err) {
       setDialogError(err.error || err.message || 'Impossible d’enregistrer cette absence.');
+      return false;
     } finally {
       setSaving(false);
     }
+  };
+
+  const saveAndLeave = async () => {
+    if (await handleSave()) leaveGuard.confirmLeave();
+    else leaveGuard.dismissGuard();
   };
 
   const handleDelete = async (id) => {
@@ -149,10 +168,16 @@ export default function OperatorAbsencesPage({ addRef, onChanged }) {
             adapterLocale="fr"
             localeText={frFR.components.MuiLocalizationProvider.defaultProps.localeText}
           >
-            <AbsenceFields value={form} onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))} newTab={!phone} />
+            <AbsenceFields value={form} onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))} newTab={!phone} editId={editId} />
           </LocalizationProvider>
         </Box>
       </FormDialog>
+      <UnsavedChangesDialog
+        open={leaveGuard.guardDialogOpen}
+        onStay={leaveGuard.dismissGuard}
+        onDiscard={() => { setDialogOpen(false); leaveGuard.confirmLeave(); }}
+        onSaveAndQuit={saveAndLeave}
+      />
     </Box>
   );
 }

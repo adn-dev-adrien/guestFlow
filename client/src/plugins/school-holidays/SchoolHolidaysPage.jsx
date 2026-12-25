@@ -84,7 +84,10 @@ export default function SchoolHolidaysPage({ addRef, onChanged }) {
     setValidationError('');
     setDialogOpen(true);
   };
-  addRef.current = openCreate;
+  useEffect(() => {
+    addRef.current = openCreate;
+    return () => { addRef.current = null; };
+  });
 
   const openEdit = (id) => {
     const period = periods.find((p) => p.id === id);
@@ -138,6 +141,7 @@ export default function SchoolHolidaysPage({ addRef, onChanged }) {
     await api.unlockSchoolHoliday(editPeriod.id);
     setDialogOpen(false);
     await reload();
+    onChanged();
   };
 
   const triggerSync = async () => {

@@ -99,7 +99,7 @@ export const calendarApi = {
 
   // specs/pricing/hourly-absences.md — the operator's absences, date and hour.
   getAbsences: () => request('/absences'),
-  getAbsenceConflicts: ({ startAt, endAt }) => request(`/absences/conflicts?${new URLSearchParams({ startAt, endAt })}`),
+  getAbsenceConflicts: ({ startAt, endAt, excludeId }) => request(`/absences/conflicts?${new URLSearchParams({ startAt, endAt, ...(excludeId ? { excludeId } : {}) })}`),
   createAbsence: (data) => request('/absences', { method: 'POST', body: data }),
   updateAbsence: (id, data) => request(`/absences/${id}`, { method: 'PUT', body: data }),
   deleteAbsence: (id) => request(`/absences/${id}`, { method: 'DELETE' }),

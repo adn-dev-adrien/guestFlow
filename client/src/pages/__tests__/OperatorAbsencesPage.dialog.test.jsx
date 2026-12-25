@@ -104,7 +104,7 @@ test('rule 13 — what is already booked is listed with « Ouvrir », and Save s
   calendarApi.getAbsenceConflicts.mockResolvedValue({ sessions: [SESSION], orders: [ORDER], effects: EFFECTS });
   const dialog = await openExisting();
   expect(await within(dialog).findByText('Déjà réservé pendant cette absence')).toBeInTheDocument();
-  expect(calendarApi.getAbsenceConflicts).toHaveBeenCalledWith({ startAt: ABSENCE.startAt, endAt: ABSENCE.endAt });
+  expect(calendarApi.getAbsenceConflicts).toHaveBeenCalledWith({ startAt: ABSENCE.startAt, endAt: ABSENCE.endAt, excludeId: ABSENCE.id });
   expect(within(dialog).getByRole('link', { name: `Ouvrir : ${SESSION.label}` })).toHaveAttribute('href', '/passages/7');
   expect(within(dialog).getByRole('link', { name: `Ouvrir : ${ORDER.label}` })).toHaveAttribute('href', ORDER.url);
   expect(within(dialog).getByRole('button', { name: 'Enregistrer' })).toBeEnabled();
