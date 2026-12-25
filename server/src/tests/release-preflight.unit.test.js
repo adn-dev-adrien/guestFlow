@@ -1,5 +1,6 @@
 'use strict';
-// specs/hosting/self-update-and-releases.md rules 59-62; specs/plugins/plugins-phase-4-registry.md rule 66 (loop dec3, slice release).
+// specs/hosting/self-update-and-releases.md rules 59-62 (loop dec3, slice release).
+// specs/plugins/plugins-phase-4-registry.md rule 66.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -49,7 +50,7 @@ test('rule 60: the previous release is the newest PUBLISHED one below the versio
   assert.equal(previousRelease('1.0.0', []), '');
 });
 
-test('rule 60 / registry rule 66: the package job downloads the previous release and a missing package set fails it', () => {
+test('rule 60 and plugins-phase-4-registry rule 66: the package job downloads the previous release and a missing package set fails it', () => {
   const workflow = read('.github', 'workflows', 'release.yml');
   assert.match(workflow, /PREV="\$\(node scripts\/previous-release\.mjs "\$VERSION"\)"/);
   assert.doesNotMatch(workflow, /git describe --tags/);
