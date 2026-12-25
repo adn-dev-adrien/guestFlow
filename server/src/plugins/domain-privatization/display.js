@@ -48,6 +48,7 @@ function createDisplay({ db, model }) {
       teens: 0,
       babies: p.babies,
       share: p.touristTax,
+      price: p.price,
       declaredAt: ticks.get(p.propertyId) || null,
       declared: kept.get(p.propertyId) || null,
     }));

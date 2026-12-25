@@ -118,12 +118,13 @@ function platformStayRow(row) {
  * property: its people, its share of the stay's amount (in whole cents, the rounding remainder on the last row, so Σ rows === the stay's
  * amount) and its own « Déclaré ». `scaled` names the money fields spread over the rows.
  */
-function scaleToShares(totalCents, parts) {
-  const sum = parts.reduce((t, p) => t + Math.max(0, Number(p.share) || 0), 0);
+function scaleToShares(totalCents, parts, weightOf = (p) => p.share) {
+  const weight = (p) => Math.max(0, Number(weightOf(p)) || 0);
+  const sum = parts.reduce((t, p) => t + weight(p), 0);
   let given = 0;
   return parts.map((p, i) => {
     const cents = i === parts.length - 1 ? totalCents - given
-      : (sum > 0 ? Math.round(totalCents * (Math.max(0, Number(p.share) || 0) / sum)) : 0);
+      : (sum > 0 ? Math.round(totalCents * (weight(p) / sum)) : 0);
     given += cents;
     return cents;
   });
@@ -186,8 +187,10 @@ function splitComplementRow(part, stay, { nightsCount, declarable, reservationNa
 function splitRows(row, parts, { platform = false } = {}) {
   const amounts = scaleToShares(cents(row.taxAmount), parts);
   const refunds = scaleToShares(cents(row.refundedTaxAmount), parts);
-  const accommodation = row.accommodationAmount == null ? parts.map(() => null) : scaleToShares(cents(row.accommodationAmount), parts);
-  const stayShares = row.stayAmount == null ? parts.map(() => null) : scaleToShares(cents(row.stayAmount), parts);
+  // The two accommodation amounts follow each logement's own price, never its tax share (tourist-tax-list-readable-columns rule 5); a part with no price keeps the tax share.
+  const byPrice = parts.some((p) => Number(p.price) > 0) ? (p) => p.price : undefined;
+  const accommodation = row.accommodationAmount == null ? parts.map(() => null) : scaleToShares(cents(row.accommodationAmount), parts, byPrice);
+  const stayShares = row.stayAmount == null ? parts.map(() => null) : scaleToShares(cents(row.stayAmount), parts, byPrice);
   return parts.map((part, i) => {
     // Rule 19bis — a ticked part whose share moved since keeps what it declared: its figures, never the new ones.
     const keptFigures = !platform && part.declaredAt && part.declared && cents(part.share) !== Number(part.declared.shareCents) ? part.declared : null;
