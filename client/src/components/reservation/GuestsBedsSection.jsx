@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Alert, Box, Typography, Stack, TextField } from '@mui/material';
 import QuantityField from '../QuantityField';
 import FicheSectionCard from '../fiche/FicheSectionCard';
 import { formatCurrency } from '../../utils/formatters';
 import { useReservationForm } from './ReservationFormContext';
+import FoldToggle from '../FoldToggle';
+import FactList from './FactList';
 
 // specs/tech/reservations-backend-mvc.md rule 15 — a hint as it is typed; only the server refuses.
 const PARTY_HINT = 'Un nombre entier, 0 ou plus.';
@@ -27,6 +29,10 @@ const partyHint = (value) => (Number.isSafeInteger(Number(value)) && Number(valu
  * single error state, and the property's capacity is shown as a caption next to the title instead of
  * a "(max N)" suffix on the Adultes label.
  *
+ * specs/reservations/reservation-fiche-declutter.md rules 19, 24 — a stored reservation opens in reading mode (the party, the baby beds when set,
+ * « Modifier » to open the fields). A capacity overrun, a refused number or a value to check opens the card and keeps it open while it stands;
+ * a locked, cancelled or read-only fiche has no « Modifier ».
+ *
  * Reads everything from the reservation form context — no props.
  */
 export default function GuestsBedsSection() {
@@ -37,9 +43,10 @@ export default function GuestsBedsSection() {
     exceedsGuestsCapacity, exceedsBabiesCapacity,
     guestsCount,
     maxBabyBedsByRule, remainingBabyBeds, babyBedsOffered = true,
-    isReservationLocked,
+    isReservationLocked, formReadOnly, reservationId, isDevisMode,
     propertyOptions,
   } = useReservationForm();
+  const [open, setOpen] = useState(false);
 
   const showBabyBed = babyBedsOffered && Number(form.babies || 0) + Number(form.children || 0) > 0;
   // specs/options/baby-bed-supplement.md §6 — a cot is billed per unit for the whole stay, and this counter
@@ -57,12 +64,32 @@ export default function GuestsBedsSection() {
 
   const typedAlertTitles = [...new Set((pricingQuote?.typedCountAlerts || []).map((alert) => alert.title))];
 
+  const stored = Boolean(reservationId) && !isDevisMode;
+  const hasMessage = Boolean(
+    exceedsGuestsCapacity || exceedsBabiesCapacity || typedAlertTitles.length > 0
+    || ['adults', 'children', 'teens', 'babies'].some((key) => partyHint(form[key])),
+  );
+  const toggle = stored && !isReservationLocked && !formReadOnly && !hasMessage
+    ? <FoldToggle expanded={open} onToggle={() => setOpen((v) => !v)}>{open ? 'Replier' : 'Modifier'}</FoldToggle>
+    : null;
+  const reading = stored && !open && !hasMessage;
+  const count = (key, one, many) => (Number(form[key] || 0) > 0 ? `${Number(form[key])} ${Number(form[key]) > 1 ? many : one}` : '');
+  const party = [count('adults', 'adulte', 'adultes'), count('children', 'enfant', 'enfants'), count('teens', 'ado', 'ados'), count('babies', 'bébé', 'bébés')].filter(Boolean).join(' · ');
+  const hint = capacityHint ? <Typography variant="body2" color="text.secondary">{capacityHint}</Typography> : null;
+
   return (
     <FicheSectionCard
       title="Voyageurs"
-      aside={capacityHint ? <Typography variant="body2" color="text.secondary">{capacityHint}</Typography> : null}
+      aside={toggle ? <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>{hint}{toggle}</Box> : hint}
+      asidePlacement={toggle ? 'end' : 'beside'}
       cardSx={lockedSectionSx}
     >
+      {reading ? (
+        <FactList facts={[
+          { label: 'Voyageurs', value: party },
+          { label: 'Lits bébé', value: Number(form.babyBeds || 0) > 0 ? String(Number(form.babyBeds)) : '' },
+        ]} />
+      ) : (<>
         <Stack spacing={2}>
           {/* The age range is helper text, not part of the label: « Enfants (2 à 12 ans) » was cut to
               « Enfants (2 à 12 a… » in a quarter-width column (2026-10-27 audit). */}
@@ -155,6 +182,7 @@ export default function GuestsBedsSection() {
             Valeur saisie à vérifier : {typedAlertTitles.join(', ')}
           </Alert>
         )}
+      </>)}
     </FicheSectionCard>
   );
 }

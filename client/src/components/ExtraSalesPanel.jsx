@@ -8,11 +8,15 @@
  * `onWriting(busy)` (true while a moment write is on its way, false once it is answered: the fiche holds its form meanwhile —
  * specs/pricing/pricing-components.md rule 101 reading loop t16 — and `onChanged()` is called before the false, so no gap opens).
  * Renders the server's `saleDetail`; every change goes through the server, which answers the new payload.
+ * specs/reservations/reservation-fiche-declutter.md rule 20 — folded on one line (the number of lines, what remains to pay — the server's `totals.dueCents` —
+ * and « Ajouter un produit »); « Détail » unfolds the lines, a sale just added unfolds them by itself, and an error or a refusal is always in view.
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { Box, Button, Stack, Tooltip, Typography } from '@mui/material';
+import FoldToggle from './FoldToggle';
 import AddIcon from '@mui/icons-material/Add';
 import { reservationsApi } from '../services/reservationsApi';
+import { formatCents } from '../utils/formatters';
 import SaleDetailList from './SaleDetailList';
 import AddProductDialog from './AddProductDialog';
 import ErrorAlert from './ErrorAlert';
@@ -21,6 +25,7 @@ import { EXTRA_SALES_PANEL_TEXTS as TEXTS } from '../constants/extraSale';
 export default function ExtraSalesPanel({ reservationId, articles = [], locked = false, heldReason = null, initialDetail, onChanged, onWriting }) {
   const [detail, setDetail] = useState(initialDetail || null);
   const [open, setOpen] = useState(false);
+  const [lines, setLines] = useState(false);
   const [busyRef, setBusyRef] = useState(null);
   const [error, setError] = useState('');
   const [loadFailed, setLoadFailed] = useState(false);
@@ -80,8 +85,16 @@ export default function ExtraSalesPanel({ reservationId, articles = [], locked =
       )}
       {error && <ErrorAlert message={error} sx={{ mb: 1 }} />}
       {loadFailed && <ErrorAlert message={TEXTS.loadFailed} onRetry={load} sx={{ mb: 1 }} />}
-      <SaleDetailList detail={detail} onChangeMoment={locked ? undefined : changeMoment} heldReason={held ? heldReason : null} busyRef={busyRef} />
-      <AddProductDialog open={open} onClose={() => setOpen(false)} reservationId={reservationId} articles={articles} onSold={(next) => { setDetail(next); if (onChanged) onChanged(); }} />
+      {detail && Array.isArray(detail.lines) && (
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', mb: lines ? 1 : 0 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+            {`${detail.lines.length} ligne${detail.lines.length > 1 ? 's' : ''} · reste à payer ${formatCents(detail.totals?.dueCents || 0)}`}
+          </Typography>
+          {detail.lines.length > 0 && <FoldToggle expanded={lines} onToggle={() => setLines((v) => !v)}>{lines ? 'Masquer le détail' : 'Détail'}</FoldToggle>}
+        </Stack>
+      )}
+      {lines && <SaleDetailList detail={detail} onChangeMoment={locked ? undefined : changeMoment} heldReason={held ? heldReason : null} busyRef={busyRef} />}
+      <AddProductDialog open={open} onClose={() => setOpen(false)} reservationId={reservationId} articles={articles} onSold={(next) => { setDetail(next); setLines(true); if (onChanged) onChanged(); }} />
     </Box>
   );
 }

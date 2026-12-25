@@ -15,6 +15,8 @@
  *   secondary?   { label, amount } | null   a second figure, right-aligned
  *   sheetTitle   string             accessible name of the sheet (« Résumé tarifaire »)
  *   children     ReactNode          the sheet's content (the full detail)
+ *   action?      { label, onClick, disabled? } | null   a filled button beside the figure (the fiche's « Encaisser · … », specs/reservations/reservation-fiche-declutter.md rule 12);
+ *                                    the bar is then a row of two controls — the figure still opens the sheet — instead of one button
  *   showBelow?   'sm' | 'md' | 'lg' | 'xl'   breakpoint under which the bar exists (default 'lg')
  *   bleed?       { x, bottom }      theme spacing (responsive objects allowed) the bar extends past its
  *                                    container — the page padding — so it sits flush with the screen
@@ -25,7 +27,7 @@
  * indicator (`env(safe-area-inset-*)`, 0 where the device has none).
  */
 import React, { useEffect, useState } from 'react';
-import { Box, Typography, SwipeableDrawer, useMediaQuery } from '@mui/material';
+import { Box, Button, Typography, SwipeableDrawer, useMediaQuery } from '@mui/material';
 import { useTheme, alpha } from '@mui/material/styles';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { formatCurrency } from '../utils/formatters';
@@ -61,7 +63,7 @@ const spaced = (theme, v, fn) => (typeof v === 'object' && v !== null
   ? Object.fromEntries(Object.entries(v).map(([k, n]) => [k, fn(parseFloat(theme.spacing(n)))]))
   : fn(parseFloat(theme.spacing(v || 0))));
 
-export default function StickyTotalBar({ label, amount, secondary = null, sheetTitle, children, showBelow = 'lg', bleed = null }) {
+export default function StickyTotalBar({ label, amount, secondary = null, action = null, sheetTitle, children, showBelow = 'lg', bleed = null }) {
   const theme = useTheme();
   const narrow = useMediaQuery(theme.breakpoints.down(showBelow));
   const phone = useMediaQuery(theme.breakpoints.down('sm'));
@@ -70,93 +72,119 @@ export default function StickyTotalBar({ label, amount, secondary = null, sheetT
 
   if (!narrow || amount == null) return null;
 
-  return (
+  const barSx = {
+    position: 'sticky',
+    bottom: 0,
+    zIndex: (t) => t.zIndex.appBar - 2,
+    width: '100%',
+    mt: 2,
+    // The bar spans the page's width plus the page padding on each side (which grows with the insets,
+    // like the page's own padding), pulled back by the margins.
+    ...(bleed ? {
+      '--gf-bleed-l': spaced(theme, bleed.x, (px) => `max(${px}px, ${inset('left')})`),
+      '--gf-bleed-r': spaced(theme, bleed.x, (px) => `max(${px}px, ${inset('right')})`),
+      boxSizing: 'border-box',
+      width: 'calc(100% + var(--gf-bleed-l) + var(--gf-bleed-r))',
+      ml: 'calc(-1 * var(--gf-bleed-l))',
+      mr: 'calc(-1 * var(--gf-bleed-r))',
+      mb: negate(bleed.bottom),
+    } : {}),
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 1.5,
+    pl: spaced(theme, bleed ? bleed.x : 2, (px) => `max(${Math.max(px, MIN_SIDE)}px, ${inset('left')})`),
+    pr: spaced(theme, bleed ? bleed.x : 2, (px) => `max(${Math.max(px, MIN_SIDE)}px, ${inset('right')})`),
+    pt: 1.25,
+    pb: 'calc(10px + env(safe-area-inset-bottom, 0px))',
+    border: 0,
+    borderTop: '1px solid',
+    borderColor: 'divider',
+    // A light frosted surface: the form scrolls underneath without losing the figure's contrast.
+    bgcolor: alpha(theme.palette.background.paper, 0.88),
+    backdropFilter: 'blur(18px) saturate(170%)',
+    WebkitBackdropFilter: 'blur(18px) saturate(170%)',
+    color: 'text.primary',
+    font: 'inherit',
+    textAlign: 'left',
+    cursor: 'pointer',
+    WebkitTapHighlightColor: 'transparent',
+    transition: 'transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 160ms ease-out',
+    transform: typing ? 'translateY(110%)' : 'none',
+    opacity: typing ? 0 : 1,
+    pointerEvents: typing ? 'none' : 'auto',
+    '&:active': { bgcolor: alpha(theme.palette.background.paper, 0.96) },
+    '&:focus-visible': { outline: `2px solid ${theme.palette.primary.main}`, outlineOffset: -2 },
+    '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+    '@media (prefers-reduced-transparency: reduce)': { bgcolor: 'background.paper', backdropFilter: 'none' },
+  };
+  const aria = `${label} ${formatCurrency(amount)}${secondary ? `, ${secondary.label} ${formatCurrency(secondary.amount)}` : ''} — ouvrir le ${String(sheetTitle).toLowerCase()}`;
+  const figures = (
     <>
-      <Box
-        component="button"
-        type="button"
-        data-testid="sticky-total-bar"
-        aria-label={`${label} ${formatCurrency(amount)}${secondary ? `, ${secondary.label} ${formatCurrency(secondary.amount)}` : ''} — ouvrir le ${String(sheetTitle).toLowerCase()}`}
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
+    <Box sx={{ minWidth: 0 }}>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.3 }}>{label}</Typography>
+      <Typography
+        key={amount}
+        component="span"
         sx={{
-          position: 'sticky',
-          bottom: 0,
-          zIndex: (t) => t.zIndex.appBar - 2,
-          width: '100%',
-          mt: 2,
-          // The bar spans the page's width plus the page padding on each side (which grows with the insets,
-          // like the page's own padding), pulled back by the margins.
-          ...(bleed ? {
-            '--gf-bleed-l': spaced(theme, bleed.x, (px) => `max(${px}px, ${inset('left')})`),
-            '--gf-bleed-r': spaced(theme, bleed.x, (px) => `max(${px}px, ${inset('right')})`),
-            boxSizing: 'border-box',
-            width: 'calc(100% + var(--gf-bleed-l) + var(--gf-bleed-r))',
-            ml: 'calc(-1 * var(--gf-bleed-l))',
-            mr: 'calc(-1 * var(--gf-bleed-r))',
-            mb: negate(bleed.bottom),
-          } : {}),
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 1.5,
-          pl: spaced(theme, bleed ? bleed.x : 2, (px) => `max(${Math.max(px, MIN_SIDE)}px, ${inset('left')})`),
-          pr: spaced(theme, bleed ? bleed.x : 2, (px) => `max(${Math.max(px, MIN_SIDE)}px, ${inset('right')})`),
-          pt: 1.25,
-          pb: 'calc(10px + env(safe-area-inset-bottom, 0px))',
-          border: 0,
-          borderTop: '1px solid',
-          borderColor: 'divider',
-          // A light frosted surface: the form scrolls underneath without losing the figure's contrast.
-          bgcolor: alpha(theme.palette.background.paper, 0.88),
-          backdropFilter: 'blur(18px) saturate(170%)',
-          WebkitBackdropFilter: 'blur(18px) saturate(170%)',
-          color: 'text.primary',
-          font: 'inherit',
-          textAlign: 'left',
-          cursor: 'pointer',
-          WebkitTapHighlightColor: 'transparent',
-          transition: 'transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 160ms ease-out',
-          transform: typing ? 'translateY(110%)' : 'none',
-          opacity: typing ? 0 : 1,
-          pointerEvents: typing ? 'none' : 'auto',
-          '&:active': { bgcolor: alpha(theme.palette.background.paper, 0.96) },
-          '&:focus-visible': { outline: `2px solid ${theme.palette.primary.main}`, outlineOffset: -2 },
-          '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
-          '@media (prefers-reduced-transparency: reduce)': { bgcolor: 'background.paper', backdropFilter: 'none' },
+          ...AMOUNT,
+          display: 'block',
+          fontWeight: 700,
+          fontSize: '1.2rem',
+          lineHeight: 1.25,
+          animation: 'stickyTotalFade 240ms ease-out',
+          '@keyframes stickyTotalFade': { from: { opacity: 0.2 }, to: { opacity: 1 } },
+          '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
         }}
       >
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.3 }}>{label}</Typography>
-          <Typography
-            key={amount}
-            component="span"
-            sx={{
-              ...AMOUNT,
-              display: 'block',
-              fontWeight: 700,
-              fontSize: '1.2rem',
-              lineHeight: 1.25,
-              animation: 'stickyTotalFade 240ms ease-out',
-              '@keyframes stickyTotalFade': { from: { opacity: 0.2 }, to: { opacity: 1 } },
-              '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
-            }}
-          >
-            {formatCurrency(amount)}
+        {formatCurrency(amount)}
+      </Typography>
+    </Box>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
+      {secondary && (
+        <Box sx={{ textAlign: 'right', minWidth: 0 }}>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.3 }}>{secondary.label}</Typography>
+          <Typography variant="body2" component="span" sx={{ ...AMOUNT, display: 'block', fontWeight: 600 }}>
+            {formatCurrency(secondary.amount)}
           </Typography>
         </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
-          {secondary && (
-            <Box sx={{ textAlign: 'right', minWidth: 0 }}>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.3 }}>{secondary.label}</Typography>
-              <Typography variant="body2" component="span" sx={{ ...AMOUNT, display: 'block', fontWeight: 600 }}>
-                {formatCurrency(secondary.amount)}
-              </Typography>
-            </Box>
-          )}
-          <ExpandLessIcon sx={{ color: 'text.secondary' }} aria-hidden />
+      )}
+      <ExpandLessIcon sx={{ color: 'text.secondary' }} aria-hidden />
+    </Box>
+    </>
+  );
+
+  return (
+    <>
+      {action ? (
+        <Box data-testid="sticky-total-bar" sx={{ ...barSx, cursor: 'default' }}>
+          <Box
+            component="button"
+            type="button"
+            aria-label={aria}
+            aria-haspopup="dialog"
+            onClick={() => setOpen(true)}
+            sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, flex: 1, minWidth: 0, minHeight: 44, p: 0, border: 0, bgcolor: 'transparent', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer', '&:focus-visible': { outline: `2px solid ${theme.palette.primary.main}`, outlineOffset: 2 } }}
+          >
+            {figures}
+          </Box>
+          <Button variant="contained" disabled={action.disabled} onClick={action.onClick} sx={{ minHeight: 44, flexShrink: 0, maxWidth: '55%', borderRadius: 999, textTransform: 'none', whiteSpace: 'normal', lineHeight: 1.2 }}>
+            {action.label}
+          </Button>
         </Box>
-      </Box>
+      ) : (
+        <Box
+          component="button"
+          type="button"
+          data-testid="sticky-total-bar"
+          aria-label={aria}
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+          sx={barSx}
+        >
+          {figures}
+        </Box>
+      )}
 
       <SwipeableDrawer
         anchor="bottom"

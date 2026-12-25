@@ -5,6 +5,7 @@
 import { test, expect } from '@playwright/test';
 import { createClient, createProperty, createReservation } from '../../fixtures/apiSeed.js';
 import { seedPerPersonOption } from '../../fixtures/dbSeed.js';
+import { openOptions, openParty } from '../../fixtures/ficheFolds.js';
 
 const OPTION_TITLE = 'E2E Serviettes';
 const STAY_YEAR = new Date().getFullYear() + 1;
@@ -39,6 +40,8 @@ test('a typed number survives a party change, turns red, and the save asks', asy
   });
 
   await page.goto(`/reservations/${reservation.id}`);
+  await openParty(page);
+  await openOptions(page);
   await expect(adults(page)).toHaveValue('4', { timeout: 15_000 });
 
   const toggle = optionCard(page).locator('input[role="switch"]:not([aria-label="Forcer en complément"])');
@@ -52,6 +55,7 @@ test('a typed number survives a party change, turns red, and the save asks', asy
   await settled(page);
   await reopen(page, reservation.id, '3');
   await expect(qty(page)).toHaveAttribute('aria-invalid', 'false');
+  await openParty(page);
 
   // The party moves: the number stays, the total stays, the field says so.
   await type(adults(page), '5');

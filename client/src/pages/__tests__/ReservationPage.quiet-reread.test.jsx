@@ -66,6 +66,7 @@ vi.mock('../../components/reservation/FinanceSection', async (importOriginal) =>
 
 import { settingsApi as api } from '../../services/settingsApi';
 import { STAY, seedFiche, openPage, dayIn } from './reservationPageHarness';
+import { openFolds, openSales } from './ficheFolds';
 
 const LINE = {
   ref: 'custom:7', kind: 'custom', label: 'Panier', quantity: 1, totalCents: 2500, sourceLabel: 'Fiche', status: 'dueAtDeparture',
@@ -84,17 +85,21 @@ beforeEach(() => {
 });
 
 async function moveTheLine() {
+  await openFolds();
+  await openSales();
   fireEvent.click(screen.getByRole('button', { name: 'Moment de Panier' }));
   fireEvent.click(within(await screen.findByRole('menu')).getByText('À payer à l’arrivée'));
 }
 
 test('while the re-read is in flight the selects are disabled and refuse to open', async () => {
   openPage();
+  await openSales();
   await screen.findByText('Panier');
   let answer;
   api.getReservation.mockImplementationOnce(() => new Promise((resolve) => { answer = () => resolve(FICHE); }));
   await moveTheLine();
   await waitFor(() => expect(answer).toBeTypeOf('function'));
+  await openFolds();
   for (const name of [/^Plateforme/, /^Logement/, /^Heure d'arrivée/, /^Heure de départ/]) {
     const combo = screen.getByRole('combobox', { name });
     expect(combo).toHaveAttribute('aria-disabled', 'true');
@@ -108,11 +113,13 @@ test('while the re-read is in flight the selects are disabled and refuse to open
 
 test('a select cannot change between the form landing and the end of the re-read', async () => {
   openPage();
+  await openSales();
   await screen.findByText('Panier');
   let release;
   api.getResourcesAvailability.mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve([]); }));
   await moveTheLine();
   await waitFor(() => expect(release).toBeTypeOf('function'));
+  await openFolds();
   const combo = screen.getByRole('combobox', { name: /^Plateforme/ });
   const before = combo.textContent;
   fireEvent.mouseDown(combo);
@@ -141,6 +148,7 @@ test('the summary keeps the last quote through the re-read, and the quote is ask
 
 test('a failed re-read keeps the page read-only with « Réessayer », and the retry brings the form back', async () => {
   openPage();
+  await openSales();
   await screen.findByText('Panier');
   api.getReservation.mockRejectedValueOnce(Object.assign(new Error('boom'), { status: 503 }));
   await moveTheLine();
@@ -148,6 +156,7 @@ test('a failed re-read keeps the page read-only with « Réessayer », and the r
   expect(screen.queryByText('Impossible de charger la réservation.')).toBeNull();
   expect(screen.getByText('Panier')).toBeInTheDocument();
   expect(screen.getByLabelText(/^Notes/i)).toBeDisabled();
+  await openFolds();
   expect(screen.getByRole('combobox', { name: /^Plateforme/ })).toHaveAttribute('aria-disabled', 'true');
   expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
   const loads = api.getReservation.mock.calls.length;
@@ -159,7 +168,9 @@ test('a failed re-read keeps the page read-only with « Réessayer », and the r
 
 test('after a failed re-read a mini-planning day does not move the dates', async () => {
   openPage();
+  await openSales();
   await screen.findByText('Panier');
+  await openFolds();
   const arrival = screen.getByLabelText("Date d'arrivée");
   const before = arrival.value;
   api.getReservation.mockRejectedValueOnce(Object.assign(new Error('boom'), { status: 503 }));
@@ -176,6 +187,7 @@ test('after a failed re-read a mini-planning day does not move the dates', async
 for (const how of ['failed', 'in flight']) {
   test(`a save-first action saves nothing while the re-read is ${how}`, async () => {
     openPage();
+    await openSales();
     await screen.findByText('Panier');
     if (how === 'failed') api.getReservation.mockRejectedValueOnce(Object.assign(new Error('boom'), { status: 503 }));
     else api.getReservation.mockImplementationOnce(() => new Promise(() => {}));
@@ -209,6 +221,7 @@ for (const how of ['failed', 'in flight']) {
   test(`the bar's save-first actions are disabled, with the reason, while the re-read is ${how}`, async () => {
     startedStay();
     openPage();
+    await openSales();
     await screen.findByText('Panier');
     expect(await screen.findByRole('button', { name: BALANCE })).toBeEnabled();
     expect(screen.getByRole('button', { name: NOTE })).toBeEnabled();
@@ -236,6 +249,7 @@ test('a refused save keeps « Nouvelle note » open: nothing settled, nothing dr
   startedStay();
   api.updateReservation.mockRejectedValue(new Error('Refusé.'));
   openPage();
+  await openSales();
   await screen.findByText('Panier');
   fireEvent.click(await screen.findByRole('button', { name: NOTE }));
   const dialog = await screen.findByRole('dialog');
@@ -256,6 +270,7 @@ test('phone: in « Plus d\'actions » the save-first items are disabled with the
   try {
     startedStay();
     openPage();
+    await openSales();
     await screen.findByText('Panier');
     api.getReservation.mockRejectedValueOnce(Object.assign(new Error('boom'), { status: 503 }));
     await moveTheLine();
@@ -290,6 +305,7 @@ for (const how of ['failed', 'in flight']) {
   test(`a started stay stays locked, and its structural actions held, while the re-read is ${how}`, async () => {
     lockedStay();
     openPage();
+    await openSales();
     await screen.findByText('Panier');
     expect(await screen.findByRole('button', { name: CANCEL })).toBeDisabled();
     expect(screen.getByRole('button', { name: DELETE })).toBeDisabled();
@@ -330,6 +346,7 @@ test('phone: a failed re-read leaves « Annuler le séjour » and « Supprimer �
   try {
     lockedStay();
     openPage();
+    await openSales();
     await screen.findByText('Panier');
     api.getReservation.mockRejectedValueOnce(Object.assign(new Error('boom'), { status: 503 }));
     await moveTheLine();

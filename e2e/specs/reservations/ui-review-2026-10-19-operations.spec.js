@@ -24,7 +24,7 @@ test('rules 11-12 — at 390 px the bar shows the total and opens the summary; t
   await page.goto(`/reservations/${reservationId}`);
   const bar = page.getByTestId('sticky-total-bar');
   await expect(bar).toBeVisible({ timeout: 15_000 });
-  await expect(bar).toContainText('Total du séjour');
+  await expect(bar).toContainText(/Total du séjour|Reste à percevoir/);
   await expect(page.getByTestId('page-action-bar-identity')).toContainText('Cobalt Sierra');
   // Pinned to the bottom of the screen, not at the end of the 6 000 px fiche.
   const box = await bar.boundingBox();

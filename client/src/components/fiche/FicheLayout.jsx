@@ -10,13 +10,14 @@
  *                                 sheet of the sticky bar below lg
  *   history?          ReactNode   full-width slot under the columns (the `HistoryPanel`); omitted → none
  *   headline?         { label, amount, secondary? }   the server's headline figure; omitted → no sticky bar
+ *   action?           { label, onClick }   the filled button the sticky bar carries beside the figure (« Encaisser · … »)
  *   sheetTitle?       string      accessible name of the sticky bar's sheet (default « Résumé tarifaire »)
  */
 import React from 'react';
 import { Box } from '@mui/material';
 import StickyTotalBar from '../StickyTotalBar';
 
-export default function FicheLayout({ children, summary, history = null, headline = null, sheetTitle = 'Résumé tarifaire' }) {
+export default function FicheLayout({ children, summary, history = null, headline = null, action = null, sheetTitle = 'Résumé tarifaire' }) {
   return (
     <>
       <Box
@@ -58,6 +59,7 @@ export default function FicheLayout({ children, summary, history = null, headlin
           label={headline.label}
           amount={headline.amount}
           secondary={headline.secondary}
+          action={action}
           sheetTitle={sheetTitle}
           showBelow="lg"
           // The page padding of the app's main area (App.jsx): flush with the screen's edges and bottom.

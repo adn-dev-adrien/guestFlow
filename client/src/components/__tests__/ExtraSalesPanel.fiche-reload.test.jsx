@@ -36,6 +36,7 @@ test('a changed moment tells the fiche to reload; a refused one does not', async
   reservationsApi.patchExtraLine.mockRejectedValueOnce(new Error('Refusé.'));
   reservationsApi.patchExtraLine.mockResolvedValueOnce({ saleDetail: { lines: [{ ...unpaid, collectAt: 'departure', momentLabel: 'Au départ' }], totals: { dueCents: 4000 } } });
   render(<ExtraSalesPanel reservationId={12} articles={articles} onChanged={onChanged} />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Détail' }));
   await userEvent.click(await screen.findByRole('button', { name: 'Moment de Bain nordique' }));
   await userEvent.click(within(await screen.findByRole('menu')).getByText('À payer au départ'));
   expect(await screen.findByText('Refusé.')).toBeInTheDocument();
@@ -47,6 +48,7 @@ test('a changed moment tells the fiche to reload; a refused one does not', async
 
 test('a locked fiche offers neither the add button nor the moment menu', async () => {
   render(<ExtraSalesPanel reservationId={12} articles={articles} locked />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Détail' }));
   await screen.findByText('Bain nordique');
   expect(screen.queryByRole('button', { name: 'Ajouter un produit' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Moment de Bain nordique' })).toBeNull();
@@ -57,6 +59,7 @@ test('a failed read shows an error and « Réessayer » reads again', async () =
   render(<ExtraSalesPanel reservationId={12} articles={articles} />);
   expect(await screen.findByRole('alert')).toHaveTextContent('Ventes du séjour indisponibles.');
   await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Détail' }));
   expect(await screen.findByText('Bain nordique')).toBeInTheDocument();
   expect(screen.queryByRole('alert')).toBeNull();
 });

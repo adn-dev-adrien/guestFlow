@@ -70,6 +70,7 @@ import theme from '../../theme';
 import ReservationPage from '../ReservationPage';
 import PricingSummary from '../../components/PricingSummary';
 import { STAY, seedFiche, dayIn } from './reservationPageHarness';
+import { openSales } from './ficheFolds';
 
 const REASON = 'Fiche à relire.';
 // Each member × state check is asserted where it is made (soft: every member of a test is reported, not only the first), so the
@@ -282,6 +283,7 @@ describe('2. bar actions while the fiche is re-read (desktop)', () => {
       test(`${stayName} stay · ${state}`, async () => {
         seed(stay);
         openAt(`/reservations/${STAY.id}`);
+        await openSales();
         await screen.findByText('Panier');
         await waitFor(() => expect(ctx()).toBeTruthy());
         const lockSeen = [ctx().isReservationLocked];
@@ -319,6 +321,7 @@ describe('3. pricing summary controls while the fiche is re-read', () => {
       test(`${control.name} · ${state}`, async () => {
         seed(FUTURE);
         openAt(`/reservations/${STAY.id}`);
+        await openSales();
         await screen.findByText('Panier');
         await waitFor(() => expect(control.find()).toBeTruthy());
         const finish = await enter(state, FUTURE);
@@ -358,6 +361,7 @@ describe('4. phone overflow menu while the fiche is re-read', () => {
       try {
         seed(STARTED);
         openAt(`/reservations/${STAY.id}`);
+        await openSales();
         await screen.findByText('Panier');
         await enter(state, STARTED);
         fireEvent.click(await screen.findByRole('button', { name: "Plus d'actions" }));
@@ -381,6 +385,7 @@ describe('5. a « Ventes du séjour » write in flight', () => {
   test('a note typed while the panel writes survives the re-read, or the field is read-only', async () => {
     seed(FUTURE);
     openAt(`/reservations/${STAY.id}`);
+    await openSales();
     await screen.findByText('Panier');
     let release;
     api.patchExtraLine.mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve({ saleDetail: DETAIL }); }));
@@ -403,6 +408,7 @@ describe('6. a save in flight', () => {
   test('bar save-first actions do not start a second save; the form takes no input', async () => {
     seed(FUTURE);
     openAt(`/reservations/${STAY.id}`);
+    await openSales();
     await screen.findByText('Panier');
     fireEvent.change(screen.getByLabelText(/^Notes/i), { target: { value: 'Une' } });
     let release;
@@ -474,6 +480,7 @@ describe('7. a logement switch in flight', () => {
     seed(FUTURE);
     api.getProperties.mockResolvedValue([{ id: 1, name: 'Granja' }, { id: 2, name: 'Estiva' }]);
     openAt(`/reservations/${STAY.id}`);
+    await openSales();
     await screen.findByText('Panier');
     let releaseOcc;
     api.getReservations.mockImplementation(() => new Promise((resolve) => { releaseOcc = () => resolve([]); }));
@@ -500,6 +507,7 @@ describe('7. a logement switch in flight', () => {
     seed(FUTURE);
     api.getProperties.mockResolvedValue([{ id: 1, name: 'Granja' }, { id: 2, name: 'Estiva' }]);
     openAt(`/reservations/${STAY.id}`);
+    await openSales();
     await screen.findByText('Panier');
     await waitFor(() => expect(screen.queryAllByRole('button', { name: 'Offrir' }).length).toBeGreaterThan(0));
     let release;
@@ -519,6 +527,7 @@ describe('8. « Déverrouiller cette fiche » on a started stay whose unlocked r
     seed(STARTED);
     api.calculatePrice.mockImplementation(async (body) => ({ ...QUOTE, balanceAmount: body.unlockPast ? 195 : 210 }));
     openAt(`/reservations/${STAY.id}`);
+    await openSales();
     await screen.findByText('Panier');
     await waitFor(() => expect(ctx().fichePristine).toBe(true));
     fireEvent.click(await screen.findByRole('button', { name: 'Déverrouiller cette fiche' }));

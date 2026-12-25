@@ -1,7 +1,7 @@
 import PricingSummary from '../../components/PricingSummary';
 import PlatformPriceAlert from '../../components/reservation/PlatformPriceAlert';
 import PricingNotices from '../../components/reservation/PricingNotices';
-import { displayDate } from '../../utils/formatters';
+import { displayDate, formatCurrency } from '../../utils/formatters';
 import { SAVE_BLOCKED_REASON } from './reservationPageHelpers';
 
 // The form context and the pricing summary the sections render with.
@@ -35,7 +35,8 @@ export function buildFicheSections(ctx) {
     availableResources, frozenResources, isIcalSource, selectedProperty, parsedTotalPrice,
     accommodationDiscountedPriceDisplay, setPropertySurchargeOffered, lineIs, setForm, setOfferedOptionIds,
     setResourceOffered, setOptionInComplementFromSummary, setCustomOptionInComplementFromSummary, isFrozenArrivalLine,
-    isRefundedOfferedLine, isTouristTaxFrozen,
+    isRefundedOfferedLine, isTouristTaxFrozen, platformOptions, collectRequest, setCollectRequest, requestCollect,
+    headline,
   } = ctx;
 
   // Single bundle exposed to the form section components (StaySection / GuestsBedsSection /
@@ -50,6 +51,8 @@ export function buildFicheSections(ctx) {
     isPlatformSale: isPlatformReservation,
     // catalogs
     properties, propertyOptions, propertyOptionGroups, displayableResources,
+    // multi-property-stays rule 4, devis-extras-parity-and-price-lock rule 23 — the channels of « Plateforme », the last field of « Séjour »
+    platformOptions,
     // stay
     selectedProp, handleReservationPropertyChange,
     miniCalendarStart, setMiniCalendarStart, miniVisibleDays, reservations,
@@ -119,6 +122,8 @@ export function buildFicheSections(ctx) {
     ledger: showLiveMoney ? (shownQuote?.ledger || storedLedger) : storedLedger,
     checkLedgerEdit, applyLedgerPatch, markFromLedger, resendPaymentRequest, withdrawPaymentLink, settlePaymentLink, previewStatementDraft,
     installmentPlan, setInstallmentPlan, quotePaymentOffer, fichePristine: !isDirty,
+    // Rule 12 — the summary's « Encaisser » asks the Finance card to open that row's form.
+    collectRequest, clearCollectRequest: () => setCollectRequest(null),
     // The live quote reads the stored payments afresh; the GET answers until it arrives.
     depositDisabledLockedReason: shownQuote && shownQuote.depositDisabledLockedReason !== undefined
       ? shownQuote.depositDisabledLockedReason : storedDepositDisabledLockedReason,
@@ -170,12 +175,27 @@ export function buildFicheSections(ctx) {
     form.startDate && form.endDate ? `${displayDate(form.startDate).slice(0, 5)} → ${displayDate(form.endDate).slice(0, 5)}` : '',
   ].filter(Boolean).join(' · ') || null;
 
+  // Rules 12, 13 — « Reste à percevoir » and « Encaisser · <row> <amount> » are the server's ledger (`closing`, `nextDueKey`, its row); a quote, a cancelled
+  // stay and a ledger with nothing to collect carry no button. A quote keeps the summary that announces the acompte and the solde.
+  const summaryLedger = !isDevisMode && formContextValue.ledger && formContextValue.ledger.closing ? formContextValue.ledger : null;
+  const nextRow = summaryLedger && reservationId && !isCancelledReservation && summaryLedger.nextDueKey
+    ? (summaryLedger.rows || []).find((row) => row.key === summaryLedger.nextDueKey) : null;
+  const collect = nextRow
+    ? { label: `Encaisser · ${nextRow.label} ${formatCurrency(nextRow.amount)}`, onClick: () => requestCollect(nextRow.key), disabled: Boolean(saveBlocked) }
+    : null;
+  // Below lg the sticky bar names what remains to collect, with the button beside it.
+  const stickyHeadline = collect && summaryLedger.closing.amount != null
+    ? { label: summaryLedger.closing.label, amount: summaryLedger.closing.amount }
+    : headline;
+
   // Rule 50 — the stored amounts go through the very component the live quote does; the stored mode
   // leaves out the per-line controls (rule 52). The form carries the stored deposit and balance then.
   const pricingSummary = (
     <PricingSummary
       mode={showStoredSummary ? 'stored' : 'live'}
       showCoverage={!showLiveMoney && !isDirty}
+      ledger={summaryLedger}
+      collect={collect}
       ledgerRows={storedLedger ? storedLedger.rows : null}
       topNotice={(
         <>
@@ -232,6 +252,6 @@ export function buildFicheSections(ctx) {
   );
 
   return {
-    stayIdentity, pricingSummary, formContextValue,
+    stayIdentity, pricingSummary, formContextValue, collect, stickyHeadline,
   };
 }

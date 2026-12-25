@@ -54,6 +54,7 @@ vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false, usePlugins: (
 import { settingsApi as api } from '../../services/settingsApi';
 import ReservationPage from '../ReservationPage';
 import { horizonEnd } from '../../utils/dateHorizon';
+import { findFolded } from './ficheFolds';
 
 const TOO_FAR = 'Date trop lointaine : 5 ans au plus.';
 const ORDER = "La date de départ doit suivre la date d'arrivée.";
@@ -94,7 +95,7 @@ function openAt(entry, path) {
 }
 
 async function typeDeparture(value, stored = STORED_DEPARTURE) {
-  const departure = await screen.findByLabelText('Date de départ');
+  const departure = await findFolded('Date de départ');
   await waitFor(() => expect(departure).toHaveValue(stored));
   await waitFor(() => expect(api.calculatePrice).toHaveBeenCalled());
   fireEvent.change(departure, { target: { value } });
@@ -121,8 +122,8 @@ const FAR_ARRIVAL = yearLater(ARRIVAL);
 const FAR_DEPARTURE = yearLater(STORED_DEPARTURE);
 
 async function typeFarStay() {
-  const arrival = await screen.findByLabelText("Date d'arrivée");
-  const departure = await screen.findByLabelText('Date de départ');
+  const arrival = await findFolded("Date d'arrivée");
+  const departure = await findFolded('Date de départ');
   await waitFor(() => expect(departure).toHaveValue(STORED_DEPARTURE));
   await waitFor(() => expect(api.calculatePrice).toHaveBeenCalled());
   const blurs = [vi.spyOn(arrival, 'blur'), vi.spyOn(departure, 'blur')];

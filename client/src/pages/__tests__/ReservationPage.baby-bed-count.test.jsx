@@ -43,6 +43,7 @@ vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false, usePlugins: (
 
 import { settingsApi as api } from '../../services/settingsApi';
 import { STAY, arrivalField, openPage, seedFiche } from './reservationPageHarness';
+import { openFolds } from './ficheFolds';
 
 const left = (available) => ({ totalQuantity: 3, reserved: 3 - available, available });
 const cots = () => screen.getByLabelText('Lits bébé');
@@ -56,6 +57,7 @@ beforeEach(() => {
 test('rules 1-2 — one baby, two cots: the count above the babies is kept, bounded by the free cots only', async () => {
   openPage();
   await arrivalField();
+  await openFolds();
   await waitFor(() => expect(cots()).toHaveValue('2'));
   fireEvent.change(screen.getByLabelText('Bébés'), { target: { value: '2' } });
   await new Promise((resolve) => { setTimeout(resolve, 50); });
@@ -65,6 +67,7 @@ test('rules 1-2 — one baby, two cots: the count above the babies is kept, boun
 test('rule 5 — the last baby and child leave: the counter is hidden and the count goes back to 0', async () => {
   openPage();
   await arrivalField();
+  await openFolds();
   await waitFor(() => expect(cots()).toHaveValue('2'));
   fireEvent.change(screen.getByLabelText('Bébés'), { target: { value: '0' } });
   await waitFor(() => expect(screen.queryByLabelText('Lits bébé')).not.toBeInTheDocument());

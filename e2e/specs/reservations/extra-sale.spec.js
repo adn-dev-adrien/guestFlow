@@ -5,6 +5,7 @@ import { test, expect } from '@playwright/test';
 import { createClient, createProperty, createReservation } from '../../fixtures/apiSeed.js';
 import { seedCateringOptions } from '../../fixtures/dbSeed.js';
 import { FAR_YEAR } from '../../fixtures/farYear.js';
+import { openPriceFields } from '../../fixtures/ficheFolds.js';
 
 for (const [name, size] of [['mobile', { width: 390, height: 844 }], ['desktop', { width: 1280, height: 900 }]]) {
   test(`extra sale on a saved stay (${name})`, async ({ page }, testInfo) => {
@@ -15,7 +16,9 @@ for (const [name, size] of [['mobile', { width: 390, height: 844 }], ['desktop',
     const stay = await createReservation({ propertyId: property.id, clientId: client.id, startDate: `${FAR_YEAR}-09-${name === 'mobile' ? '08' : '15'}`, endDate: `${FAR_YEAR}-09-${name === 'mobile' ? '11' : '18'}` });
     await page.goto(`/reservations/${stay.id}`);
     await expect(page.getByText('Ventes du séjour')).toBeVisible();
+    await page.getByRole('button', { name: 'Détail', exact: true }).first().click();
     await expect(page.getByRole('list', { name: 'Détail des ventes' })).toContainText('Hébergement');
+    await openPriceFields(page);
     await expect(page.getByRole('button', { name: 'En pourcentage' })).toBeVisible();
     await expect(page.getByLabel('Réduction sur', { exact: true })).toHaveCount(0);
 
@@ -48,6 +51,7 @@ for (const [name, size] of [['mobile', { width: 390, height: 844 }], ['desktop',
     await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
     await page.waitForURL((url) => url.pathname !== `/reservations/${stay.id}`, { timeout: 15_000 });
     await page.goto(`/reservations/${stay.id}`);
+    await page.getByRole('button', { name: 'Détail', exact: true }).first().click();
     await expect(page.getByRole('list', { name: 'Détail des ventes' })).toContainText(product, { timeout: 15_000 });
     await expect(page.getByRole('button', { name: 'Ajouter un produit' })).not.toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByLabel('Notes')).toHaveValue(`Note ${name}`);

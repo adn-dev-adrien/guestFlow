@@ -21,6 +21,7 @@ import AdjustedPriceBlock from '../fiche/AdjustedPriceBlock';
 import PaymentLedger from '../fiche/PaymentLedger';
 import usePaymentLedgerPanels from '../../hooks/usePaymentLedgerPanels';
 import InstallmentPlanCard from './InstallmentPlanCard';
+import FoldToggle from '../FoldToggle';
 import QuoteSettlementBlock from './QuoteSettlementBlock';
 import { BankScheduleSummary } from './BankTranches';
 import { useAppDialogs, useToast } from '../DialogProvider';
@@ -344,7 +345,7 @@ export default function FinanceSection() {
   const {
     formSectionCardSx, formSectionContentSx, sectionGridSx,
     form, updateForm, pricingQuote, accommodationBasePriceDisplay, isPlatformSale,
-    isDevisMode, reservationId, editingReservationId, isReservationLocked, formReadOnly = false, refreshToCurrentPricing,
+    isDevisMode, reservationId, editingReservationId, isReservationLocked, formReadOnly = false, refreshToCurrentPricing, collectRequest = null, clearCollectRequest,
     saveThenRun, reloadReservationFinance,
     midStayNoteOpen, setMidStayNoteOpen, midStayNote,
     refundableLines = [],
@@ -391,6 +392,19 @@ export default function FinanceSection() {
   const closeArrivalCheque = () => { setArrivalCheque(false); setArrivalChequeDate(null); setArrivalChequeError(''); setArrivalChequeNumber(''); setArrivalChequeNumberError(''); };
   const panels = usePaymentLedgerPanels();
   const { panel, close, toggleFold } = panels;
+  // specs/reservations/reservation-fiche-declutter.md rule 12 — the summary's « Encaisser » opens the form of the row to collect (its date takes the focus) and
+  // brings it into view; an installment is marked from its plan's card. It records nothing: the form's own button does, as the row's own.
+  const [collectInstallment, setCollectInstallment] = useState(null);
+  useEffect(() => {
+    if (!collectRequest) return;
+    clearCollectRequest();
+    const installment = /^installment-(\d+)$/.exec(collectRequest.key);
+    if (installment) setCollectInstallment({ number: Number(installment[1]), nonce: collectRequest.nonce });
+    else panels.setPanel({ key: collectRequest.key, kind: 'mark' });
+    const target = installment ? `[data-testid="installment-${installment[1]}"]` : `[data-row="${collectRequest.key}"]`;
+    requestAnimationFrame(() => { const el = document.querySelector(target); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `panels.setPanel` is a state setter; the request is consumed once, by its nonce
+  }, [collectRequest]);
   // Rule 41 — the date of a payment undone in this visit, proposed again when it is redone.
   const [undoneDates, setUndoneDates] = useState({});
 
@@ -486,6 +500,18 @@ export default function FinanceSection() {
   const legacyDiscountInUse = Number(form.discountPercent || 0) > 0;
   useEffect(() => { if (legacyDiscountInUse) setLegacyDiscountSeen(true); }, [legacyDiscountInUse]);
   const showLegacyDiscount = legacyDiscountInUse || legacyDiscountSeen;
+  // specs/reservations/reservation-fiche-declutter.md rule 21 — on a stored reservation the adjusted price and the discount fold under « Ajuster le prix »;
+  // what is set stays in plain text, and a refusal of the server on the discount unfolds them. A quote, a fiche being created and a platform stay show them as before.
+  const adjustable = Boolean(reservationId) && !isDevisMode && !isPlatform;
+  const [adjustOpen, setAdjustOpen] = useState(false);
+  const adjustRefused = Boolean(pricingQuote?.stayDiscountError?.message);
+  const adjustShown = !adjustable || adjustOpen || adjustRefused;
+  const stayDiscountTyped = String(form.stayDiscountValue ?? '').trim();
+  const adjustedFacts = [
+    form.customPrice !== '' && `Prix hébergement ajusté : ${formatCurrency(Number(form.customPrice))}`,
+    legacyDiscountInUse && `Réduction hébergement : ${Number(form.discountPercent)} %`,
+    stayDiscountTyped !== '' && `Réduction sur le séjour : ${stayDiscountTyped} ${form.stayDiscountMode === 'amount' ? '€' : '%'}${form.stayDiscountLabel ? ` · ${form.stayDiscountLabel}` : ''}`,
+  ].filter(Boolean);
   const midStayNotes = parseEndOfStayDetail(form.midStaySettledNotes);
   const showMidStayNotes = Boolean(midStayNote?.visible);
   const pendingMidStayLines = parseEndOfStayDetail(form.endOfStayComplementDetail)
@@ -962,13 +988,23 @@ export default function FinanceSection() {
             <Box>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2, flexWrap: 'wrap' }}>
                 <Typography variant="sectionHeader" sx={{ mb: 0 }}>Finance</Typography>
-                {(isDevisMode || reservationId) && (
-                  <Button variant="outlined" color="warning" size="small" onClick={refreshToCurrentPricing} disabled={isReservationLocked}>
-                    Actualiser tarifs
-                  </Button>
-                )}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                  {adjustable && !adjustRefused && <FoldToggle expanded={adjustOpen} onToggle={() => setAdjustOpen((v) => !v)}>{adjustOpen ? 'Replier' : 'Ajuster le prix'}</FoldToggle>}
+                  {(isDevisMode || reservationId) && (
+                    <Button variant="outlined" color="warning" size="small" onClick={refreshToCurrentPricing} disabled={isReservationLocked}>
+                      Actualiser tarifs
+                    </Button>
+                  )}
+                </Box>
               </Box>
 
+              {!adjustShown && adjustedFacts.length > 0 && (
+                <Stack spacing={0.25} sx={{ mb: 0.5 }}>
+                  {adjustedFacts.map((fact) => <Typography key={fact} variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{fact}</Typography>)}
+                </Stack>
+              )}
+
+              {adjustShown && (<>
               <AdjustedPriceBlock
                 grossLabel="Prix hébergement brut"
                 grossValue={accommodationBasePriceDisplay}
@@ -1019,6 +1055,7 @@ export default function FinanceSection() {
                   <StayDiscountBlock form={form} updateForm={updateForm} quote={pricingQuote} disabled={formReadOnly || isReservationLocked} />
                 </Box>
               )}
+              </>)}
             </Box>
 
             <Divider />
@@ -1140,12 +1177,14 @@ export default function FinanceSection() {
                 />
               )}
 
-              {editingReservationId && !isDevisMode && installmentPlan && installmentPlan.eligible && (
+              {/* Rule 23 — no card for a plan that does not exist and cannot be created (a plan only held back by unsaved changes keeps its card). */}
+              {editingReservationId && !isDevisMode && installmentPlan && installmentPlan.eligible && (installmentPlan.installments.length > 0 || installmentPlan.canCreate) && (
                 <Box sx={{ mb: 2 }}>
                   <InstallmentPlanCard
                     key={editingReservationId}
                     reservationId={editingReservationId}
                     plan={installmentPlan}
+                    collect={collectInstallment}
                     disabled={!fichePristine}
                     today={localIsoToday()}
                     onPlanChange={setInstallmentPlan}
