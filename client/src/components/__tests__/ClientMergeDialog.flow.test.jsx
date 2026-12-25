@@ -97,3 +97,12 @@ test('rule 16 — a record changed since the preview: the refusal stays on the d
   expect(onClose).not.toHaveBeenCalled();
   expect(screen.getByRole('button', { name: 'Fusionner' })).toBeDisabled();
 });
+
+test('rule 10 — a preview that lists rows nobody can move warns on the dialog and keeps « Fusionner » disabled', async () => {
+  const user = userEvent.setup();
+  clientsApi.previewClientMerge.mockResolvedValue({ ...PREVIEW, blocked: ['forgotten_rows.clientId'] });
+  show();
+  await pick(user, 'Charlotte Kieffer');
+  expect(await screen.findByText(/La fusion est impossible/)).toHaveTextContent('forgotten_rows.clientId');
+  expect(screen.getByRole('button', { name: 'Fusionner' })).toBeDisabled();
+});

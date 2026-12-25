@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
-  Box, Button, Chip, Divider, FormControl, InputLabel, MenuItem, Select, Typography,
+  Box, Button, Chip, Divider, FormControl, InputLabel, MenuItem, Select, Tooltip, Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -119,6 +119,7 @@ export default function ClientsPage() {
   const cityOptions = usePostalCodeCities(form.postalCode, form.city);
   // specs/clients/client-purchases-and-merge.md rule 9 — the merge dialog, and a counter that makes the sheet's server-read sections read again once a merge is done.
   const [mergeOpen, setMergeOpen] = useState(false);
+  const [savedForm, setSavedForm] = useState(emptyClient);
   const [mergeCount, setMergeCount] = useState(0);
   const beginDeleteImpact = useLatestRequest();
   const beginCleanupPreview = useLatestRequest();
@@ -186,6 +187,7 @@ export default function ClientsPage() {
   const handleOpen = (client) => {
     if (client) {
       setForm({ ...emptyClient, ...client });
+      setSavedForm({ ...emptyClient, ...client });
       setEditId(client.id);
       setClientParam(client.id);
     } else {
@@ -195,6 +197,8 @@ export default function ClientsPage() {
     }
     setOpen(true);
   };
+
+  const sheetDirty = Boolean(editId) && JSON.stringify(form) !== JSON.stringify(savedForm);
 
   const handleCloseDialog = () => {
     setOpen(false);
@@ -508,6 +512,7 @@ export default function ClientsPage() {
   const handleMerged = async (client) => {
     setMergeOpen(false);
     setForm({ ...emptyClient, ...client });
+    setSavedForm({ ...emptyClient, ...client });
     setMergeCount((n) => n + 1);
     await reload(listParams);
   };
@@ -658,9 +663,19 @@ export default function ClientsPage() {
             <Button size="small" startIcon={<DeleteIcon />} onClick={handleDeleteFromSheet} color="error" variant="outlined">
               Supprimer
             </Button>
-            <Button size="small" startIcon={<MergeIcon />} onClick={() => setMergeOpen(true)} variant="outlined">
-              Fusionner
-            </Button>
+            {/* The merge reloads the sheet from the server: unsaved edits would vanish, so it stays focusable but inert until the sheet is saved. */}
+            <Tooltip describeChild title={sheetDirty ? "Enregistrez d'abord la fiche" : ''}>
+              <Button
+                size="small"
+                startIcon={<MergeIcon />}
+                onClick={sheetDirty ? undefined : () => setMergeOpen(true)}
+                aria-disabled={sheetDirty || undefined}
+                sx={sheetDirty ? { opacity: 0.38, cursor: 'default' } : undefined}
+                variant="outlined"
+              >
+                Fusionner
+              </Button>
+            </Tooltip>
           </Box>
         ) : null}
       >

@@ -11,7 +11,7 @@
  *   onMerged    (client) => void     the kept client, once the merge is committed
  */
 import React, { useEffect, useState } from 'react';
-import { Box, Typography } from '@mui/material';
+import { Alert, Box, Typography } from '@mui/material';
 import FormDialog from './FormDialog';
 import ClientPickerField from './ClientPickerField';
 import ErrorAlert from './ErrorAlert';
@@ -77,6 +77,7 @@ export default function ClientMergeDialog({ open, clientId, clientName, onClose,
   };
 
   const { data } = preview;
+  const blocked = (data && data.blocked) || [];
   return (
     <FormDialog
       open={open}
@@ -84,7 +85,7 @@ export default function ClientMergeDialog({ open, clientId, clientName, onClose,
       title="Fusionner une autre fiche dans celle-ci"
       submitLabel="Fusionner"
       onSubmit={confirm}
-      submitDisabled={!data}
+      submitDisabled={!data || blocked.length > 0}
       submitBusy={busy}
       maxWidth="sm"
     >
@@ -93,6 +94,9 @@ export default function ClientMergeDialog({ open, clientId, clientName, onClose,
       </Box>
       {preview.loading && <LoadingState py={2} />}
       {preview.error && <ErrorAlert message={preview.error} sx={{ mt: 2 }} />}
+      {blocked.length > 0 && (
+        <Alert severity="warning" sx={{ mt: 2 }}>{`La fusion est impossible : des données de l'autre fiche ne peuvent pas être déplacées (${blocked.join(', ')}).`}</Alert>
+      )}
       {data && (
         <Box>
           <Typography variant="body2" sx={{ mt: 2 }}>
