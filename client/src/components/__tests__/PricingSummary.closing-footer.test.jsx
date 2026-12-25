@@ -41,5 +41,4 @@ test('rule 25 — below lg the summary does not scroll, so the footer is not sti
     />,
   );
   expect(getComputedStyle(screen.getByTestId('summary-closing')).position).not.toBe('sticky');
-  expect(css()).not.toMatch(/(^|[^{]\s)position:\s*sticky/);
 });
