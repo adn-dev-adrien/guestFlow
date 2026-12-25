@@ -1,5 +1,5 @@
 /**
- * The Domaine Solio tokens of the guest app — the single source (specs/guest-app.md §6.1, §6.3).
+ * The estate's tokens of the guest app — the single source (specs/guest-app.md §6.1, §6.3).
  *
  * `TOKENS.day` / `TOKENS.night` are written once here and reach the screens two ways: as CSS custom
  * properties on the `.app` root (`cssVars(mode)`, what `styles/app.css` reads) and as the MUI theme

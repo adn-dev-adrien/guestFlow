@@ -1,0 +1,6 @@
+- Guest app: the booklet pages and the « Pratique » list are read at idle from the home, so they open offline without having opened « Livret » first (spec rules 21, 117, 120).
+- Guest app: a silent house says its hour once (non-breaking spaces, none on a value); the Domotique hero's eyebrow reads on a bright photo.
+- Guest app: tablet portrait tiles are capped at 132 px; `GET /lodging` sends `heroSizes` and the hero is read at the screen's size; the opening screen draws the CSS ground.
+- Guest app: one English word « Guide » (tile included) and a farewell button « Ouvrir le livret » / « Open the guide »; a dead stay link has its own words and `/a/<code>` is upper-cased.
+- Guest app: no lodging name on booklet cards; a highlight without a cover has no thumbnail.
+- Guest app: the establishment's name comes from the server (farewell title, share text, « Mon bain » thanks, hero brand, opening screen, install manifest description and language) instead of « Domaine Solio »; dead key `shop.bathFeature` removed.

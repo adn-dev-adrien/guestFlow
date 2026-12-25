@@ -76,7 +76,7 @@ test('rules 4, 20: Modules is the module catalogue filtered by what the subject 
   assert.equal(lodging.type, 'moduleList');
   assert.deepEqual(lodging.value.map((m) => m.key), ['gate', 'wifi', 'shop', 'bath', 'soliomap', 'places', 'comeToEstate', 'booklet', 'orders', 'contacts', 'home']);
   const booklet = lodging.value.find((m) => m.key === 'booklet');
-  assert.deepEqual([booklet.label, booklet.labelEn, booklet.icon, booklet.locked, booklet.tile], ['Livret', 'Booklet', 'booklet', false, true]);
+  assert.deepEqual([booklet.label, booklet.labelEn, booklet.icon, booklet.locked, booklet.tile], ['Livret', 'Guide', 'booklet', false, true]);
   assert.equal(lodging.value.find((m) => m.key === 'orders').tile, false, 'orders is the tab bar’s, never a tile');
   const toEstate = lodging.value.find((m) => m.key === 'comeToEstate');
   assert.deepEqual([toEstate.label, toEstate.on, toEstate.tile, toEstate.icon, toEstate.hint], ['Venir au domaine', true, false, 'directions', 'Une carte sur l’accueil, de deux jours avant l’arrivée jusqu’à l’arrivée. Pas de tuile.']);

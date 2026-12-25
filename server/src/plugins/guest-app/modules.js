@@ -31,7 +31,7 @@ const MODULES = Object.freeze([
     key: 'comeToEstate', on: true, label: { fr: 'Venir au domaine', en: 'Getting to the estate' }, icon: 'directions', hint: 'Une carte sur l’accueil, de deux jours avant l’arrivée jusqu’à l’arrivée. Pas de tuile.', unmet: 'Sans carte tant que le nom et la position manquent (Paramètres › Établissement).',
   },
   {
-    key: 'booklet', on: true, label: { fr: 'Livret', en: 'Booklet' }, icon: 'booklet', hint: 'Les pages publiées du livret de ce logement.', unmet: null,
+    key: 'booklet', on: true, label: { fr: 'Livret', en: 'Guide' }, icon: 'booklet', hint: 'Les pages publiées du livret de ce logement.', unmet: null,
   },
   {
     key: 'orders', on: true, label: { fr: 'Mes commandes', en: 'My orders' }, icon: 'orders', hint: 'Un onglet « Commandes » et, sur l’accueil, les commandes en cours. Pas de tuile.', unmet: null,

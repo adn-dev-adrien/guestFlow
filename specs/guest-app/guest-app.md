@@ -1224,6 +1224,21 @@ arrival.** Everything below is judged by the server; the apps render what it off
     so no wording is lost with the chip. A cancelled note stay order has no `onSiteLabel` (the bath order view still sends it; the timeline ignores it once cancelled) (its one « Annulée » is the chip, never also a green payment step): its timeline drops the payment step. The delivery time is likewise said once: the delivery chip is dropped on the detail, and the timeline's « En préparation » step carries `deliveryLabel` only when the order has no `promise` (a moved order); a standing order's `promise`, printed above the card, already says when and where;
     list rows keep the chip. _(Round 3, guest-app-stay-d1)_ The « Paiement par carte en attente » notice is gone from both order views (stay and « Mon bain »): the timeline step on the detail, the status chip in a row, say it. Tests: `OrderPage.said-once.test.jsx` (8), server `guest-app-order-view-onsite-label` (2), `guest-app-order-card` (notices empty while awaiting).
 
+120. **The stay app, as a guest of any establishment reads it** _(2026-12-25, loop December 3, guest-stay-1 to -7, genericity-2; makes rule 21's « on first load » true, extends rule 117)_.
+    (a) *The booklet is kept from the home.* As soon as the home knows the booklet index (the `booklet` module shown) it reads every page once per `lang:version`, at idle,
+    so the worker holds the arrival page and « En cas de pépin » whatever screen the guest opened; « Pratique » reads its list (`/places`) at idle the same way, so it opens offline
+    after a home-only visit. Nothing is read without the module or without network. (b) *Tablet portrait.* From 600 to 899 px a looped tile is at most 132 px wide, not a 330 px square.
+    (c) *The hero is read at the screen's size.* `GET /lodging` sends `heroSizes` (`{ 400, 800, 1600 }`, the copies next to the upload) beside `heroUrl`; `HeroHeader` and the Domotique
+    hero pass them to `Photo`. The « Ouverture de votre séjour » screen draws the CSS ground, not a photo; the default hero file stays the picture of a lodging with no photo of its own
+    (the worker still precaches it). Whether the host compresses the bundle is not decided here (production check). (d) *One word in English.* « Guide » everywhere (the tile too) and the
+    farewell's button reads « Ouvrir le livret » / « Open the guide ». (e) *A dead link has its own words.* A stay link that no longer opens (`/s/<token>`) reads « Ce lien n'est plus valable. »
+    and « Retrouvez votre séjour avec votre nom et votre numéro de réservation. » (the guest holds no code); the QR sentence stays for `/l/<code>` and `/a/<code>`; an `/a/<code>` is
+    sent in upper case. (f) *No lodging name on booklet cards* (the page's hero keeps it); a highlight or suggestion without a picture is drawn without thumbnail. (g) *The app names the
+    establishment the server names* (`/me.appName`: the Studio's name, else the company's): the farewell title, the native share text, « Mon bain »'s thanks (`ended.thanks`), the hero brand
+    and the opening screen (read from the install manifest) — no source of `apps/guest/src` holds a fixed establishment name (guard test). The install manifest's `description` lists the modules
+    some enabled lodging shows, `lang` is the request's language. Tests: `HomePage.booklet-warm.test.jsx` (3), `styles.tablet-tiles.test.js`, `HomePage.stay-details.test.jsx` (4),
+    `EntryPage.unknown-link.test.jsx` (4), `guest-app.no-establishment.test.js`, `guest-app-establishment-name.unit.test.js` (4).
+
 **Edge cases:**
 - Guest scans the La Granja poster while staying at L'Estiva → La Granja's visitor mode; their own stay opens
   from their stay link or the fallback lookup.

@@ -1,11 +1,11 @@
 // specs/guest-app/guest-app-feedback-4-14.md rules 9c-9d — once the stay window has closed the home reads the farewell, on a card above a still, blurred, inert
-// copy of the home, with one action « Infos pratiques » and no tab bar.
+// copy of the home, with one action « Ouvrir le livret » and no tab bar.
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LODGING, baseRoutes, renderApp, stubApi } from './guestFixtures';
 
-const VISITOR = { mode: 'visitor', lodging: { id: 1, name: 'La Granja', slug: 'la-granja' }, language: 'fr', tiles: [{ key: 'wifi', label: 'Wifi', order: 0 }, { key: 'booklet', label: 'Livret', order: 1 }], welcome: 'Bienvenue à La Granja' };
+const VISITOR = { mode: 'visitor', appName: 'Domaine Solio', lodging: { id: 1, name: 'La Granja', slug: 'la-granja' }, language: 'fr', tiles: [{ key: 'wifi', label: 'Wifi', order: 0 }, { key: 'booklet', label: 'Livret', order: 1 }], welcome: 'Bienvenue à La Granja' };
 const VISITOR_LODGING = { ...LODGING, modules: [{ key: 'wifi', label: 'Wifi', order: 0 }, { key: 'booklet', label: 'Livret', order: 1 }] };
 
 function ended(over = {}) {
@@ -37,10 +37,10 @@ describe('the home — the farewell', () => {
     expect(within(still).getAllByText(/Wifi|Livret/).length).toBeGreaterThan(0);
   });
 
-  it('rule 9d: one action, « Infos pratiques », opens the booklet', async () => {
+  it('rule 9d: one action, « Ouvrir le livret », opens the booklet', async () => {
     ended();
     renderApp('/');
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Infos pratiques' }));
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Ouvrir le livret' }));
     expect(await screen.findByRole('heading', { name: /livret/i })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Merci pour votre séjour au Domaine Solio.' })).toBeNull();
   });
@@ -58,7 +58,7 @@ describe('the home — the farewell', () => {
     stubApi(baseRoutes({ 'GET /me': { ...VISITOR, language: 'en' }, 'GET /lodging': VISITOR_LODGING }));
     renderApp('/');
     expect(await screen.findByRole('heading', { name: 'Thank you for staying at Domaine Solio.' })).toBeInTheDocument();
-    expect(screen.getByText('The booklet is still available.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Practical info' })).toBeInTheDocument();
+    expect(screen.getByText('The guide is still available.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open the guide' })).toBeInTheDocument();
   });
 });

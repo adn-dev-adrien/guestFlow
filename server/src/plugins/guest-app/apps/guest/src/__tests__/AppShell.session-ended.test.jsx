@@ -1,5 +1,5 @@
 // specs/guest-app/guest-app-bath-session-access.md rules 9bis and 11 (amended 2026-12-09, Adrien) — the ended screen of « Mon bain » behaves like the lodgings' farewell:
-// no tab bar and no rail, and a third button « Infos pratiques » opens the booklet when the space's booklet module is on.
+// no tab bar and no rail, and a third button « Ouvrir le livret » opens the booklet when the space's booklet module is on.
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -39,19 +39,19 @@ describe('« Mon bain » ended screen', () => {
     expect(document.querySelector('.shell')).toHaveClass('bare');
   });
 
-  it('shows « Infos pratiques » next to the two actions when the booklet is active, and it opens the booklet', async () => {
+  it('shows « Ouvrir le livret » next to the two actions when the booklet is active, and it opens the booklet', async () => {
     stubApi(routes(['session', 'booklet']));
     renderApp('/');
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Infos pratiques' }));
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Ouvrir le livret' }));
     expect(await screen.findByText('Comment venir')).toBeInTheDocument();
     expect(screen.queryByText('Merci pour votre passage au Domaine Solio.')).toBeNull();
   });
 
-  it('has no « Infos pratiques » button without the booklet module', async () => {
+  it('has no « Ouvrir le livret » button without the booklet module', async () => {
     stubApi(routes(['session']));
     renderApp('/');
     await screen.findByText('Merci pour votre passage au Domaine Solio.');
     expect(screen.getByRole('link', { name: 'Offrir un bon cadeau' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Infos pratiques' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ouvrir le livret' })).toBeNull();
   });
 });
