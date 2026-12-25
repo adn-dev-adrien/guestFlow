@@ -300,6 +300,9 @@ attempts since 2026-10-16 were all refused « Sous-total introuvable »).
     intake into « ignoré » and removed the fiche's « Rempli depuis l'extranet » banner. The banner shows the message.
     Test: `booking-intake/tests/ignore-applied.unit.test.js`. booking-intake 1.3.14.
 
+40. **Added 2026-12-25 (loop dec3) — the fiche's banner links to the reservation on Booking.** `blockFor` returns `bookingUrl` (the extranet page of the reservation, built by the server from the intake's `hotelId` and `resId`, `null` when either is missing) and the banner shows « Voir sur Booking » through the shared `link` prop, as the Airbnb and Gîtes de France banners do.
+    Tests: `booking-intake/tests/banner-link.unit.test.js`, `client/src/plugins/booking-intake/__tests__/IntakeBanner.states.test.jsx`.
+
 ---
 
 ## 4. Architecture

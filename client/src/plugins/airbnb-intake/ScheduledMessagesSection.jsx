@@ -19,12 +19,12 @@ const MARKER = /(\[[^\]]+\])/;
 /** The text as the operator will paste it: the markers stand out, a line meant for an e-mail is underlined. */
 function TextBlock({ text, emailLines }) {
   return (
-    <Box component="div" sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: 'inherit', width: '100%' }}>
+    <Box component="span" sx={{ display: 'block', whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: 'inherit', width: '100%' }}>
       {text.split('\n').map((line, i) => (
         <Box
           key={i}
-          component="div"
-          sx={{ minHeight: '1.4em', ...(emailLines.includes(line) && { textDecoration: 'underline wavy', textDecorationColor: (t) => t.palette.warning.main }) }}
+          component="span"
+          sx={{ display: 'block', minHeight: '1.4em', ...(emailLines.includes(line) && { textDecoration: 'underline wavy', textDecorationColor: (t) => t.palette.warning.main }) }}
         >
           {line.split(MARKER).map((part, j) => (j % 2 === 1
             ? <Box key={j} component="mark" sx={{ bgcolor: 'action.selected', color: 'inherit', borderRadius: 0.5, px: 0.25 }}>{part}</Box>
