@@ -17,6 +17,8 @@ const { isQontoAcquired } = require('./qontoAcquiring');
 // The tenders that reach the bank account: a cash payment never does (specs/payments/mixed-method-payments.md).
 const BANK_METHODS = new Set(['card', 'cheque', 'transfer']);
 const SALE_KEY = /^sale:((?:standalone|resource-booking):\d+)(?::(\d{4}-\d{2}-\d{2}))?(?::link-(\d+))?(?::cheque-(\d+))?$/;
+// A gift voucher sold online: `sale:giftVoucher:<id>:<day>[:link-<id>]`, read through the plugin's own sale (label, buyer, invoice).
+const VOUCHER_SALE_KEY = /^sale:(giftVoucher:\d+):(\d{4}-\d{2}-\d{2})(?::link-(\d+))?$/;
 // A sale paid by a payment link whose `saleRef` names no document (a session booked on the website: `outsideSession:<token>`).
 const SALE_LINK_KEY = /^sale:.+:link-(\d+)$/;
 // Rule 15 — the credit's id as Qonto's API gives it (the UUID the tool reads), GuestFlow's readable id until it is known.
@@ -202,6 +204,8 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
         commissionLabel: `Commission ${platform}`, standalone: false,
       };
     }
+    const voucher = voucherDraft(base, line, creditMonth);
+    if (voucher) return voucher;
     const found = SALE_KEY.exec(base);
     const sale = found ? saleOf(found[1]) : null;
     const viaLink = !sale ? linkSaleOf(base) : null;
@@ -227,6 +231,24 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
       mergeKey: `sale|${base}`, kind: 'standalone_sale', ledgerKey: sale.ledgerKey, reservationId: null, amountCents: line.amountCents,
       client: sale.client, object: saleObject(sale, saleDate), paymentId: salePaymentId(base, found[3]), invoice: saleInvoice(sale, saleDate), saleDate,
       journal: saleDate ? journalOf({ saleKey }, [creditMonth, parisMonthOf(saleDate)]) : null, commissionLabel: 'Commission', standalone: true,
+    };
+  }
+
+  /** Rule 19 — the gift voucher a credit paid: the plugin's sale of that day (one per VAT rate), or null when the plugin lists none. */
+  function voucherDraft(base, line, creditMonth) {
+    const found = VOUCHER_SALE_KEY.exec(base);
+    if (!found || typeof core.listStandaloneSales !== 'function') return null;
+    const own = new RegExp(`^${found[1]}(?::[\\d.]+)?$`);
+    const sales = core.listStandaloneSales({ from: found[2], to: found[2] }).filter((s) => own.test(String(s.key)));
+    if (sales.length === 0) return null;
+    const { client, label } = sales[0];
+    const number = (sales.find((s) => s.invoiceNumber) || {}).invoiceNumber;
+    return {
+      mergeKey: `sale|${base}`, kind: 'standalone_sale', ledgerKey: base, reservationId: null, amountCents: line.amountCents,
+      client: fullName(client && client.firstName, client && client.lastName), object: label, paymentId: salePaymentId(base, found[3]),
+      invoice: number ? { number, date: found[2] } : null, saleDate: found[2],
+      journal: sales.length === 1 ? journalOf({ saleKey: sales[0].key }, [creditMonth, parisMonthOf(found[2])]) : null,
+      commissionLabel: 'Commission', standalone: true,
     };
   }
 
