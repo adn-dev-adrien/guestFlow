@@ -68,7 +68,7 @@ test.describe('phone (390 px)', () => {
   test('the summary sheet opens with the alert, and nothing scrolls sideways', async ({ page }) => {
     const { reservation } = await platformStay({ tag: `C${Date.now()}`, gross: 248 });
     await page.goto(`/reservations/${reservation.id}`);
-    await page.getByTestId('sticky-total-bar').click({ timeout: 15_000 });
+    await page.getByTestId('sticky-total-bar').getByRole('button', { name: /ouvrir le résumé tarifaire$/ }).click({ timeout: 15_000 });
     const sheet = page.getByRole('dialog', { name: 'Résumé tarifaire' });
     await expect(sheet.getByTestId('platform-price-alert')).toContainText('Prix Booking à vérifier');
     // The sheet may still be settling when the alert shows (43.99997 px measured once under a parallel run): poll the target's settled height.

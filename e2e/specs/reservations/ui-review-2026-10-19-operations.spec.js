@@ -29,7 +29,7 @@ test('rules 11-12 — at 390 px the bar shows the total and opens the summary; t
   // Pinned to the bottom of the screen, not at the end of the 6 000 px fiche.
   const box = await bar.boundingBox();
   expect(box && box.y + box.height).toBeLessThanOrEqual(860);
-  await bar.click();
+  await bar.getByRole('button', { name: /ouvrir le résumé tarifaire$/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Résumé tarifaire' });
   await expect(sheet).toBeVisible();
   await page.getByRole('button', { name: 'Fermer le résumé tarifaire' }).click();

@@ -75,8 +75,7 @@ test('direct stay: set the solde, refusal in place, mark the acompte (future ref
 
   // Rule 12 — « Restituer » only after « Recevoir ».
   const returned = page.locator('[data-row="cautionReturned"]');
-  await expect(returned.getByText('Après réception')).toBeVisible();
-  await expect(returned.getByRole('button', { name: /^Restituer/ })).toHaveCount(0);
+  await expect(returned).toHaveCount(0);
   const received = page.locator('[data-row="cautionReceived"]');
   await received.getByRole('button', { name: /^Recevoir/ }).click();
   await received.getByRole('button', { name: 'Valider' }).click();
@@ -90,10 +89,9 @@ test('platform stay: « Encaisser » asks for the transfer, typed when the commi
     propertyId: property.id, clientId: client.id, startDate: `${FAR_YEAR}-11-05`, endDate: `${FAR_YEAR}-11-08`, adults: 2, platform: 'Booking',
   });
   await openFiche(page, reservation.id);
-  await expect(page.locator('[data-row="deposit"]')).toContainText('Sans objet');
-
   const payout = page.locator('[data-row="balance"]');
   await expect(payout).toContainText('Versement Booking');
+  await expect(page.locator('[data-row="deposit"]')).toHaveCount(0);
   await payout.getByRole('button', { name: /^Encaisser/ }).click();
   // No commission entered: the transfer is not prefilled with the gross, it is typed (review of #727).
   await expect(payout.getByLabel('Virement reçu (€)')).toHaveValue('');
