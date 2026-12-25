@@ -5,6 +5,7 @@ import {
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
+import MergeIcon from '@mui/icons-material/CallMerge';
 import HomeIcon from '@mui/icons-material/Home';
 import DeleteSweepIcon from '@mui/icons-material/DeleteSweep';
 import DataPageScaffold from '../components/DataPageScaffold';
@@ -20,6 +21,8 @@ import GroupedList from '../components/GroupedList';
 import ClientDirectoryRow from '../components/ClientDirectoryRow';
 import ClientFormFields from '../components/ClientFormFields';
 import ClientHistorySection from '../components/ClientHistorySection';
+import ClientPurchasesSection from '../components/ClientPurchasesSection';
+import ClientMergeDialog from '../components/ClientMergeDialog';
 import ClientCleanupDialog from '../components/ClientCleanupDialog';
 import useCrudResource from '../hooks/useCrudResource';
 import useLatestRequest from '../hooks/useLatestRequest';
@@ -114,10 +117,9 @@ export default function ClientsPage() {
   const [form, setForm] = useState(emptyClient);
   const [editId, setEditId] = useState(null);
   const cityOptions = usePostalCodeCities(form.postalCode, form.city);
-  const [clientReservations, setClientReservations] = useState([]);
-  const [clientReservationsLoading, setClientReservationsLoading] = useState(false);
-  // specs/clients/clients.md rule 17: an answer about a client the operator has left never lands on screen.
-  const beginSheetStays = useLatestRequest();
+  // specs/clients/client-purchases-and-merge.md rule 9 — the merge dialog, and a counter that makes the sheet's server-read sections read again once a merge is done.
+  const [mergeOpen, setMergeOpen] = useState(false);
+  const [mergeCount, setMergeCount] = useState(0);
   const beginDeleteImpact = useLatestRequest();
   const beginCleanupPreview = useLatestRequest();
   const [deleteImpact, setDeleteImpact] = useState({
@@ -186,19 +188,9 @@ export default function ClientsPage() {
       setForm({ ...emptyClient, ...client });
       setEditId(client.id);
       setClientParam(client.id);
-      setClientReservations([]);
-      setClientReservationsLoading(true);
-      const current = beginSheetStays();
-      // Server-shaped (sorted + nights) reservations for this client.
-      clientsApi.getClientDeleteImpact(client.id)
-        .then((impact) => { if (current()) setClientReservations(impact?.reservations || []); })
-        .catch(() => { if (current()) setClientReservations([]); })
-        .finally(() => { if (current()) setClientReservationsLoading(false); });
     } else {
-      beginSheetStays();
       setForm({ ...emptyClient });
       setEditId(null);
-      setClientReservations([]);
       setClientParam(null);
     }
     setOpen(true);
@@ -506,8 +498,18 @@ export default function ClientsPage() {
     </Box>
   );
 
-  const handleOpenReservation = (reservation) => {
-    openReservationFromClients(reservation.id, reservation.clientId, 'client');
+  // specs/clients/client-purchases-and-merge.md rule 4 — a purchase line opens its own fiche, which comes back to this sheet.
+  const handleOpenPurchase = (path) => {
+    setOpen(false);
+    navigate(path);
+  };
+
+  // Rule 9 — the record open is kept: it shows what it took, and the list behind it is read again.
+  const handleMerged = async (client) => {
+    setMergeOpen(false);
+    setForm({ ...emptyClient, ...client });
+    setMergeCount((n) => n + 1);
+    await reload(listParams);
   };
 
   // Open the selective cleanup popup: fetch the orphan list, then show the dialog.
@@ -652,9 +654,14 @@ export default function ClientsPage() {
         submitLabel="Enregistrer"
         maxWidth="md"
         secondaryAction={editId ? (
-          <Button size="small" startIcon={<DeleteIcon />} onClick={handleDeleteFromSheet} color="error" variant="outlined">
-            Supprimer
-          </Button>
+          <Box sx={{ display: 'flex', gap: 1, flexDirection: { xs: 'column', sm: 'row' } }}>
+            <Button size="small" startIcon={<DeleteIcon />} onClick={handleDeleteFromSheet} color="error" variant="outlined">
+              Supprimer
+            </Button>
+            <Button size="small" startIcon={<MergeIcon />} onClick={() => setMergeOpen(true)} variant="outlined">
+              Fusionner
+            </Button>
+          </Box>
         ) : null}
       >
         <ClientFormFields
@@ -668,21 +675,26 @@ export default function ClientsPage() {
         {editId && (
           <>
             <Divider sx={{ my: 3 }} />
-            <Typography variant="sectionHeader" sx={{ mb: 1.5 }}>
-              Réservations
-            </Typography>
-            {clientReservationsLoading ? (
-              <LoadingState py={2} />
-            ) : clientReservations.length === 0 ? (
-              <EmptyState message="Aucune réservation." py={2} />
-            ) : (
-              renderReservationRows(clientReservations, handleOpenReservation)
-            )}
+            <ClientPurchasesSection
+              key={`${editId}-${mergeCount}`}
+              clientId={editId}
+              fromUrl={clientsUrl({ clientId: editId })}
+              onOpen={handleOpenPurchase}
+            />
             <Divider sx={{ my: 3 }} />
-            <ClientHistorySection key={editId} clientId={editId} />
+            <ClientHistorySection key={`${editId}-${mergeCount}`} clientId={editId} />
           </>
         )}
       </FormDialog>
+      {editId && (
+        <ClientMergeDialog
+          open={mergeOpen}
+          clientId={editId}
+          clientName={`${form.firstName} ${form.lastName}`.trim()}
+          onClose={() => setMergeOpen(false)}
+          onMerged={handleMerged}
+        />
+      )}
       <FormDialog
         open={deleteImpact.open}
         onClose={closeDeleteImpact}
