@@ -47,6 +47,7 @@ vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false, usePlugins: (
 
 import { settingsApi as api } from '../../services/settingsApi';
 import ReservationPage from '../ReservationPage';
+import { openFolds } from './ficheFolds';
 
 const FICHE = {
   id: 22308, kind: 'reservation', clientId: 1, propertyId: 1, startDate: '2099-11-13', endDate: '2099-11-17',
@@ -103,6 +104,7 @@ test('an edit after a failed live quote asks afresh without the older message, a
     .mockRejectedValue(offline());
   openFiche();
   await screen.findByText(ALERT);
+  await openFolds();
   fireEvent.change(screen.getByRole('spinbutton', { name: /Adultes/ }), { target: { value: '3' } });
   await waitFor(() => expect(screen.queryByText(ALERT)).toBeNull());
   await waitFor(() => expect(release).toBeTypeOf('function'));
@@ -135,6 +137,7 @@ test('a refused live quote (4xx) shows its reason without « Réessayer »; the 
   expect(await screen.findByText(ALERT)).toHaveTextContent('Séjour trop long.');
   expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
   expect(dimmed()).toBe(true);
+  await openFolds();
   fireEvent.change(screen.getByRole('spinbutton', { name: /Adultes/ }), { target: { value: '3' } });
   await waitFor(() => expect(screen.queryByText(ALERT)).toBeNull());
   await waitFor(() => expect(dimmed()).toBe(false));

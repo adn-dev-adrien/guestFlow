@@ -3,7 +3,7 @@
  * one line each, with the actions that settle it without opening the fiche — the same server paths as the SAS and the fiche.
  *
  *   GET  /api/sas/pending                         `{ items: [{ key, reservationId, reservationNumber, client, item, text, amount, actions }] }`
- *   POST /api/reservations/:id/pending/settle     `{ item: 'caution'|'complement', mode: 'received'|'waived'|'card'|'cheque'|'cash'|'end', plannedBankDate? }` → `{ ok, items }`
+ *   POST /api/reservations/:id/pending/settle     `{ item: 'caution'|'complement', mode: 'received'|'waived'|'card'|'cheque'|'cash'|'end', plannedBankDate?, chequeNumber? }` → `{ ok, items }`
  *
  * The « Accueil » role sees the caution lines only: no amount of complement reaches it (`receptionView`).
  */
@@ -61,7 +61,7 @@ function settle(req, res) {
   if (!row || row.kind !== 'reservation') return res.status(404).json({ error: 'Réservation introuvable.', code: 'RESERVATION_NOT_FOUND' });
   if (!pendingOf(row)[item]) return res.status(409).json({ error: 'Rien en attente sur ce séjour.', code: 'NOTHING_PENDING' });
   // cheque-planned-bank-date §4.3 — the planned date is checked before anything is written.
-  const cheque = mode === 'cheque' ? { plannedBankDate: req.body.plannedBankDate } : null;
+  const cheque = mode === 'cheque' ? { plannedBankDate: req.body.plannedBankDate, chequeNumber: req.body.chequeNumber } : null;
   const badCheque = chequeRefusal({ arrivalPaymentCheque: cheque });
   if (badCheque) return res.status(400).json(badCheque);
   if (cheque && item === 'complement') {

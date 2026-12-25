@@ -195,7 +195,7 @@ test('the fiche: the end-of-stay mark is drawn closed with its caption until the
   const stay = await withEndOfStay();
   running(stay.id);
   assert.deepEqual(ledgerRow(stay.id, 'endOfStayComplement').action, {
-    kind: 'mark', label: 'Marquer perçu', dateLabel: 'Perçu le', cash: true, disabled: true, reason: CAPTION,
+    kind: 'mark', label: 'Encaisser', dateLabel: 'Perçu le', cash: true, disabled: true, reason: CAPTION,
   });
   departingToday(stay.id);
   const open = ledgerRow(stay.id, 'endOfStayComplement').action;

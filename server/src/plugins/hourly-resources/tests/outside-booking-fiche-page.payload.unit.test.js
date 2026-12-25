@@ -149,7 +149,7 @@ test('rule 27 — the ledger rows are in the reservation ledger\'s row contract:
   const [row] = ledger.rows;
   for (const key of ['key', 'label', 'amount', 'state', 'tone', 'stateLabel', 'action', 'amountEdit', 'detail']) assert.ok(key in row, key);
   assert.deepEqual([row.key, row.label, row.amount, row.state, row.tone, row.stateLabel], ['seance', 'Séance', 50, 'due', 'due', 'À payer à l’arrivée']);
-  assert.deepEqual([row.action.kind, row.action.label, row.action.dateLabel, row.action.split.dueCents], ['mark', 'Marquer payé', 'Perçu le', 5000]);
+  assert.deepEqual([row.action.kind, row.action.label, row.action.dateLabel, row.action.split.dueCents], ['mark', 'Encaisser', 'Perçu le', 5000]);
   assert.ok(row.action.split.methods.some((m) => m.value === 'card'));
   assert.deepEqual(Object.keys(row.amountEdit).sort(), ['adjusted', 'autoCents', 'editable', 'help', 'max', 'min', 'mode', 'paidCents', 'reason']);
   assert.deepEqual(ledger.remaining, { label: 'Reste à percevoir', amount: 50, tone: 'due', settled: false });

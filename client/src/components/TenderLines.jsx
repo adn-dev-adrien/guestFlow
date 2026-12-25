@@ -14,8 +14,9 @@
  *   receivedDate:    `YYYY-MM-DD` — the day the payment is received (default: today); a « Chèque » line's planned bank date follows it
  *                    until typed (specs/payments/cheque-planned-bank-date.md rule 4)
  *   chequeError:     the server's refusal of a planned bank date, shown on the cheque lines
+ *   chequeNumberError: the server's refusal of a cheque number (field `chequeNumber`), shown on the cheque lines
  *   methods:         [{ value, label }] — the server's list (falls back to constants/tenderMethods)
- *   initialTenders:  [{ method, amountCents, internal, plannedBankDate? }] | null — prefill (a correction); null = two lines
+ *   initialTenders:  [{ method, amountCents, internal, plannedBankDate?, chequeNumber? }] | null — prefill (a correction); null = two lines
  *                    Espèces (caisse interne) + CB, or one cash line with `single`
  *   initialShortfallKind: 'due' | 'waived' | null — prefill of the shortfall choice, for the `dueCents` of the mount
  *   defaultLine:     boolean — `initialTenders` is the screen's proposal of one line of the whole due, not a correction: that line reads
@@ -69,6 +70,7 @@ function seedLines(initialTenders, single, cashInternal, dueCents, defaultLine) 
     return initialTenders.map((t) => ({
       method: t.method, amount: formatAmountInput(Number(t.amountCents) / 100), internal: Boolean(t.internal), typed: true, ...(whole ? { seeded: true } : {}),
       ...(t.plannedBankDate ? { plannedBankDate: t.plannedBankDate } : {}),
+      ...(t.chequeNumber ? { chequeNumber: t.chequeNumber, hadChequeNumber: true } : {}),
       // A cheque recorded before planned dates existed is corrected as it is (cheque-planned-bank-date rule 23): no field, no date sent.
       ...(t.method === 'cheque' && !t.plannedBankDate ? { undatedCheque: true } : {}),
     }));
@@ -106,7 +108,7 @@ export function tenderFigures(lines, dueCents) {
 
 export default function TenderLines({
   dueCents, methods, initialTenders = null, initialShortfallKind = null, initialDraft = null, single = false, onChange, disabled = false, autoFocus = false,
-  whole = false, noCaisse = false, shortfallKinds = DEFAULT_SHORTFALL_KINDS, defaultLine = false, receivedDate, chequeError = '',
+  whole = false, noCaisse = false, shortfallKinds = DEFAULT_SHORTFALL_KINDS, defaultLine = false, receivedDate, chequeError = '', chequeNumberError = '',
 }) {
   const received = receivedDate ?? localIsoToday();
   const list = methods && methods.length ? methods : TENDER_METHODS;
@@ -164,6 +166,8 @@ export default function TenderLines({
         amountCents: amounts[i] || 0,
         internal: lines[i].method === 'cash' && lines[i].internal && !noCaisse,
         ...(lines[i].method === 'cheque' && !lines[i].undatedCheque ? { plannedBankDate: chequeDateOf(lines[i].plannedBankDate, received) } : {}),
+        // A number the correction cleared is sent as null: a body that does not mention it keeps the stored one.
+        ...(lines[i].method === 'cheque' && (lines[i].chequeNumber || lines[i].hadChequeNumber) ? { chequeNumber: lines[i].chequeNumber || null } : {}),
       })),
       shortfall: short && shortKind && !whole ? { kind: shortKind } : null,
       canSubmit,
@@ -226,7 +230,7 @@ export default function TenderLines({
               size="small"
               value={line.method}
               disabled={disabled}
-              onChange={(e) => update(index, { method: e.target.value, internal: e.target.value === 'cash' && cashInternal, plannedBankDate: undefined, undatedCheque: undefined })}
+              onChange={(e) => update(index, { method: e.target.value, internal: e.target.value === 'cash' && cashInternal, plannedBankDate: undefined, undatedCheque: undefined, chequeNumber: undefined })}
               slotProps={{ select: { native: true }, htmlInput: { 'aria-label': T.methodAria(index + 1) } }}
             >
               {list.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
@@ -287,8 +291,11 @@ export default function TenderLines({
                   value={line.plannedBankDate}
                   receivedDate={received}
                   error={chequeError}
+                  number={line.chequeNumber || ''}
+                  numberError={chequeNumberError}
                   disabled={disabled}
                   onChange={(plannedBankDate) => update(index, { plannedBankDate })}
+                  onNumberChange={(chequeNumber) => update(index, { chequeNumber })}
                 />
               </Box>
             )}

@@ -48,4 +48,6 @@ export const CHEQUE_TEXTS = Object.freeze({
   help: 'La date réelle viendra du rapprochement bancaire.',
   missing: 'Date d’encaissement prévue manquante.',
   recorded: 'Déjà enregistré : à corriger depuis la fiche.',
+  numberLabel: 'N° de chèque (facultatif)',
+  numberHelp: 'Les 7 premiers chiffres en bas du chèque.',
 });

@@ -35,7 +35,7 @@ import PeopleIcon from '@mui/icons-material/People';
 import {
   api, formatCurrency, LoadingState, ErrorAlert, ConfirmDialog, SuggestedArticlesStep, SalePaymentLink, StatusBadge, StandaloneSaleDialog,
   useSaleComponentsReady, FocusKeeper, useMoneyCommit, SasWizardShell, SasStepBody, SasSettlementButtons, SasToggleList, SasToggleRow, SasRecapFrame,
-  useSlot, Contribution, chequeDateOf, isChequeDateRefusal,
+  useSlot, Contribution, chequeDateOf, isChequeDateRefusal, isChequeNumberRefusal,
 } from '../sdk';
 import OfferedTimeField from './OfferedTimeField';
 import { paymentBody } from './BookingPaymentFields';
@@ -203,6 +203,8 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
   // specs/payments/cheque-planned-bank-date.md rules 3-4 — the planned bank date under « Chèque » (null while untouched: today) and the server's refusal of it.
   const [chequeDate, setChequeDate] = useState(null);
   const [chequeRefusal, setChequeRefusal] = useState('');
+  const [chequeNumber, setChequeNumber] = useState('');
+  const [chequeNumberRefusal, setChequeNumberRefusal] = useState('');
   const [note, setNote] = useState('');
   const [invoiceChecked, setInvoiceChecked] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -239,6 +241,8 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
     setSettle('defer');
     setChequeDate(null);
     setChequeRefusal('');
+    setChequeNumber('');
+    setChequeNumberRefusal('');
     setInvoiceChecked(false);
     setError(null);
     setInvoiceOutcome(null);
@@ -298,7 +302,7 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
   const remainingCents = view && !amountsUnknown ? view.totals.remainingCents : 0;
   const payNow = !readOnly && (settle === 'card' || settle === 'cheque' || settle === 'cash') && remainingCents > 0;
   const planned = chequeDateOf(chequeDate);
-  const payment = useMemo(() => (payNow ? reportOf(settle, remainingCents, planned) : null), [payNow, settle, remainingCents, planned]);
+  const payment = useMemo(() => (payNow ? reportOf(settle, remainingCents, planned, chequeNumber) : null), [payNow, settle, remainingCents, planned, chequeNumber]);
   const hasChanges = dirty || payNow;
   const quoteReady = !dirty || (!quote.refusal && refusals.length === 0);
   const qontoReady = Boolean(view && view.invoiceReady);
@@ -361,7 +365,7 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
     if (!canValidate || (payNow && commitMode && paymentNow && paymentNow.live && !paymentNow.live())) return;
     setBusy(true);
     setError(null);
-    setChequeRefusal('');
+    setChequeRefusal(''); setChequeNumberRefusal('');
     try {
       if (invoiceOutcome || (!commitMode && invoiceStored)) {
         await api.issueResourceBookingInvoice(booking.id);
@@ -388,6 +392,7 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
     } catch (e) {
       if (invoiceOutcome) setInvoiceOutcome({ code: e.code || null, message: e.message });
       else if (isChequeDateRefusal(e)) setChequeRefusal(e.message);
+      else if (isChequeNumberRefusal(e)) setChequeNumberRefusal(e.message);
       else setError(e.message || TEXTS.saveFailed);
     } finally {
       setBusy(false);
@@ -517,7 +522,7 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
     <SasSettlementButtons
       value={settle}
       onChange={chooseSettle}
-      cheque={{ value: chequeDate, onChange: setChequeDate, error: chequeRefusal }}
+      cheque={{ value: chequeDate, onChange: setChequeDate, error: chequeRefusal, number: chequeNumber, onNumberChange: setChequeNumber, numberError: chequeNumberRefusal }}
       showDefer
       deferLabel={TEXTS.later}
       showEnd={extras.length > 0 || Boolean(view && view.deferComplementToEnd)}

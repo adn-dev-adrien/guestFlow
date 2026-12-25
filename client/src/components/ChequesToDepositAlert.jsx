@@ -21,7 +21,7 @@ const renderCheque = (cheque, index) => (
       <Typography variant="subtitle2" sx={{ fontWeight: 700, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(cheque.amountCents / 100)}</Typography>
     </Box>
     <Typography variant="body2" color="text.secondary">
-      Reçu le {displayDateShort(cheque.receivedDate)} · à déposer depuis le {displayDateShort(cheque.plannedBankDate)}
+      {cheque.chequeNumber ? `Chèque n° ${cheque.chequeNumber} · ` : ''}Reçu le {displayDateShort(cheque.receivedDate)} · à déposer depuis le {displayDateShort(cheque.plannedBankDate)}
     </Typography>
   </ReservationLinkLine>
 );

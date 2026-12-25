@@ -1,12 +1,12 @@
 /**
  * « Chèque » at the SAS and on the home's pending complement (specs/payments/cheque-planned-bank-date.md rules 1, 6-7, 10, §4.3):
- * `{ plannedBankDate }` in place of the card / cash mode of a block, the amount the server's, stored as a settlement of one line.
+ * `{ plannedBankDate, chequeNumber? }` in place of the card / cash mode of a block, the amount the server's, stored as a settlement of one line.
  *
  * Rule 10 — a cheque already recorded, by a SAS or from the fiche, is never changed, removed or redated by a SAS commit: what it paid is
  * served as paid, and the fiche corrects it. Money added since is settled on its own.
  *
- *   chequeOf(value)                     → `{ plannedBankDate }` | null (the block was not paid by cheque)
- *   servedCheques(id)                   → `{ stay, arrival, departure }`, each `{ plannedBankDate, amount }` of the cheque on record (several: their total and `lines`), or null
+ *   chequeOf(value)                     → `{ plannedBankDate, chequeNumber }` | null (the block was not paid by cheque)
+ *   servedCheques(id)                   → `{ stay, arrival, departure }`, each `{ plannedBankDate, chequeNumber, amount }` of the cheque on record (several: their total and `lines`), or null
  *   keptBuckets(id)                     → the buckets a recorded cheque paid, which no commit writes
  *   chequeRefusal(cheques)              → the 400 body of the first bad planned date (naming its `block`), or null
  *   recordingRefusal(id, blocks)        → why a cheque cannot be recorded on those blocks (matched or exported money), or null
@@ -21,12 +21,12 @@ const sdk = require('../sdk');
 
 const reservationsModel = sdk.coreModule('reservationsModel');
 const settlementService = sdk.coreModule('paymentSettlementService');
-const { plannedBankDateError } = sdk.coreModule('paymentTenders');
+const { plannedBankDateError, normalizeChequeNumber } = sdk.coreModule('paymentTenders');
 const { parseGroup } = sdk.coreModule('arrivalPaymentGroup');
 
 const { localIsoDate: todayIso } = sdk.coreModule('localDate');
 
-const chequeOf = (value) => (value && typeof value === 'object' ? { plannedBankDate: value.plannedBankDate } : null);
+const chequeOf = (value) => (value && typeof value === 'object' ? { plannedBankDate: value.plannedBankDate, chequeNumber: value.chequeNumber } : null);
 
 // The blocks of the two SAS, by the key their cheque is committed under, and the buckets each one collects.
 const BLOCKS = {
@@ -108,13 +108,17 @@ function servedCheques(reservationId) {
   return Object.fromEntries(Object.entries(BLOCKS).map(([block, { served }]) => {
     const paid = chequesOfBlock(row, settlements, block);
     if (!paid.length) return [served, null];
-    const all = paid.map((s) => ({
-      plannedBankDate: s.tenders.find((t) => t.method === 'cheque').plannedBankDate || null,
-      amount: kindsOf(row, block).reduce((sum, kind) => sum + (paidParts.get(s.id)[kind] || 0), 0) / 100,
-    }));
+    const all = paid.map((s) => {
+      const cheque = s.tenders.find((t) => t.method === 'cheque');
+      return {
+        plannedBankDate: cheque.plannedBankDate || null,
+        ...(cheque.chequeNumber ? { chequeNumber: cheque.chequeNumber } : {}),
+        amount: kindsOf(row, block).reduce((sum, kind) => sum + (paidParts.get(s.id)[kind] || 0), 0) / 100,
+      };
+    });
     const lines = all.some((l) => l.amount > 0) ? all.filter((l) => l.amount > 0) : all.slice(0, 1);
     if (lines.length === 1) return [served, lines[0]];
-    return [served, { plannedBankDate: lines[0].plannedBankDate, amount: Math.round(lines.reduce((sum, l) => sum + l.amount * 100, 0)) / 100, lines }];
+    return [served, { plannedBankDate: lines[0].plannedBankDate, ...(lines[0].chequeNumber ? { chequeNumber: lines[0].chequeNumber } : {}), amount: Math.round(lines.reduce((sum, l) => sum + l.amount * 100, 0)) / 100, lines }];
   }));
 }
 
@@ -132,6 +136,8 @@ function chequeRefusal(cheques) {
     if (!cheque) continue;
     const error = plannedBankDateError('cheque', cheque.plannedBankDate, todayIso());
     if (error) return { error: 'INVALID_TENDERS', message: error, field: 'plannedBankDate', block };
+    const number = normalizeChequeNumber('cheque', cheque.chequeNumber);
+    if (number.error) return { error: 'INVALID_TENDERS', message: number.error, field: 'chequeNumber', block };
   }
   return null;
 }
@@ -175,7 +181,7 @@ function recordOnParts(reservationId, before, after, prepared, parts) {
 function recordSasCheque(reservationId, before, cheque, blocks) {
   const after = reservationsModel.getRow(reservationId) || {};
   const installments = blocks.includes('stayPaymentCheque')
-    ? settlementService.recordInstallmentCheques(reservationId, cheque.plannedBankDate, todayIso(), before.unpaidInstallments || [])
+    ? settlementService.recordInstallmentCheques(reservationId, cheque.plannedBankDate, todayIso(), before.unpaidInstallments || [], cheque.chequeNumber)
     : { recorded: 0, failed: 0 };
   if (installments.failed) return NOT_RECORDED;
   const covered = new Set(saidBuckets(reservationId));
@@ -189,7 +195,7 @@ function recordSasCheque(reservationId, before, cheque, blocks) {
     return owed && !installments.recorded ? NOT_RECORDED : null;
   }
   const prepared = settlementService.prepare({
-    tenders: [{ method: 'cheque', amountCents: dueCents, plannedBankDate: cheque.plannedBankDate }], dueCents, date: todayIso(),
+    tenders: [{ method: 'cheque', amountCents: dueCents, plannedBankDate: cheque.plannedBankDate, chequeNumber: cheque.chequeNumber }], dueCents, date: todayIso(),
   });
   const recorded = prepared.ok ? recordOnParts(reservationId, before, after, prepared, parts) : prepared;
   return recorded.ok ? null : NOT_RECORDED;
@@ -214,7 +220,7 @@ function remainderToSettle(reservationId, block, planned) {
   return unpaid + added;
 }
 
-/** → null, or the warning. `line`: `{ method }` of what settles the added money, `{ method: 'cheque', plannedBankDate }` for a cheque. */
+/** → null, or the warning. `line`: `{ method }` of what settles the added money, `{ method: 'cheque', plannedBankDate, chequeNumber }` for a cheque. */
 function collectRemainders(reservationId, block, line) {
   let warning = null;
   for (const target of targetsOf(reservationId, block)) {

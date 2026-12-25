@@ -16,7 +16,7 @@ import FactCheckIcon from '@mui/icons-material/FactCheck';
 import PeopleIcon from '@mui/icons-material/People';
 import {
   api, formatCurrency, LoadingState, ErrorAlert, SuggestedArticlesStep, SalePaymentLink, StatusBadge, useSaleComponentsReady, FocusKeeper, useMoneyCommit, SasWizardShell, SasStepBody,
-  SasSettlementButtons, chequeDateOf, isChequeDateRefusal, sasLockTooltip, SasToggleList, SasToggleRow, SasRecapFrame, SasAnswerButtons, SasIntroDateRow, SasQtyRow,
+  SasSettlementButtons, chequeDateOf, isChequeDateRefusal, isChequeNumberRefusal, sasLockTooltip, SasToggleList, SasToggleRow, SasRecapFrame, SasAnswerButtons, SasIntroDateRow, SasQtyRow,
 } from '../sdk';
 import { paymentBody } from './BookingPaymentFields';
 import { reportOf } from './sasSettlement';
@@ -88,6 +88,8 @@ export default function ResourceDepartureDialog({
   // specs/payments/cheque-planned-bank-date.md rules 3-4 — the planned bank date under « Chèque » (null while untouched: today) and the server's refusal of it.
   const [chequeDate, setChequeDate] = useState(null);
   const [chequeRefusal, setChequeRefusal] = useState('');
+  const [chequeNumber, setChequeNumber] = useState('');
+  const [chequeNumberRefusal, setChequeNumberRefusal] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [link, setLink] = useState({ busy: false, error: null, sentTo: null });
@@ -107,6 +109,8 @@ export default function ResourceDepartureDialog({
     setSettle('defer');
     setChequeDate(null);
     setChequeRefusal('');
+    setChequeNumber('');
+    setChequeNumberRefusal('');
     setError(null);
     setLink({ busy: false, error: null, sentTo: null });
     load();
@@ -133,7 +137,7 @@ export default function ResourceDepartureDialog({
   const dueCents = view && !amountsUnknown ? view.collect.totalCents : 0;
   const payNow = !readOnly && !markOnly && (settle === 'card' || settle === 'cheque' || settle === 'cash') && dueCents > 0;
   const planned = chequeDateOf(chequeDate);
-  const payment = useMemo(() => (payNow ? reportOf(settle, dueCents, planned) : null), [payNow, settle, dueCents, planned]);
+  const payment = useMemo(() => (payNow ? reportOf(settle, dueCents, planned, chequeNumber) : null), [payNow, settle, dueCents, planned, chequeNumber]);
   const quoteReady = !dirty || (!quote.refusal && refusals.length === 0);
   const gate = useMoneyCommit({
     previews: dirty ? [quote] : [],
@@ -194,7 +198,7 @@ export default function ResourceDepartureDialog({
     if (!canValidate || (payNow && paymentNow && paymentNow.live && !paymentNow.live())) return;
     setBusy(true);
     setError(null);
-    setChequeRefusal('');
+    setChequeRefusal(''); setChequeNumberRefusal('');
     try {
       await api.commitResourceDeparture(booking.id, {
         ...(draft || {}),
@@ -205,6 +209,7 @@ export default function ResourceDepartureDialog({
       onDone();
     } catch (e) {
       if (isChequeDateRefusal(e)) setChequeRefusal(e.message);
+      else if (isChequeNumberRefusal(e)) setChequeNumberRefusal(e.message);
       else setError(e.message || TEXTS.saveFailed);
     } finally {
       setBusy(false);
@@ -368,7 +373,7 @@ export default function ResourceDepartureDialog({
             ) : (
               <>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>{TEXTS.settlement}</Typography>
-                <SasSettlementButtons value={settle} onChange={(next) => setSettle(next || 'defer')} cheque={{ value: chequeDate, onChange: setChequeDate, error: chequeRefusal }} showDefer deferLabel={TEXTS.later}>{linkBlock}</SasSettlementButtons>
+                <SasSettlementButtons value={settle} onChange={(next) => setSettle(next || 'defer')} cheque={{ value: chequeDate, onChange: setChequeDate, error: chequeRefusal, number: chequeNumber, onNumberChange: setChequeNumber, numberError: chequeNumberRefusal }} showDefer deferLabel={TEXTS.later}>{linkBlock}</SasSettlementButtons>
                 <Typography variant="body2" color="text.secondary">{TEXTS.captions[settle] || TEXTS.captions.defer}</Typography>
               </>
             )}

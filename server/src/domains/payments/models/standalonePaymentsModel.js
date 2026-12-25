@@ -178,11 +178,11 @@ function documentsPaidBetween(from, to, { datedCheques = false } = {}) {
   });
 }
 
-/** Every payment of a sale outside a stay made with a dated cheque: `[{ paymentId, saleId, paidAt, amountCents, plannedBankDate }]`, oldest first. */
+/** Every payment of a sale outside a stay made with a dated cheque: `[{ paymentId, saleId, paidAt, amountCents, plannedBankDate, chequeNumber }]`, oldest first. */
 function datedChequePayments() {
   return database().prepare(`SELECT id, saleId, paidAt, tendersJson FROM standalone_sale_payments WHERE tendersJson LIKE '%"plannedBankDate"%' ORDER BY id`).all()
     .flatMap((row) => parse(row.tendersJson).filter((t) => t.method === 'cheque' && t.plannedBankDate)
-      .map((t) => ({ paymentId: row.id, saleId: row.saleId, paidAt: row.paidAt, amountCents: Number(t.amountCents), plannedBankDate: t.plannedBankDate })));
+      .map((t) => ({ paymentId: row.id, saleId: row.saleId, paidAt: row.paidAt, amountCents: Number(t.amountCents), plannedBankDate: t.plannedBankDate, chequeNumber: t.chequeNumber || null })));
 }
 
 module.exports = {

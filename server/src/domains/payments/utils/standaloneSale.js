@@ -46,7 +46,7 @@ const { allocateDocumentPayment, refileDocumentExcess, unallocatedOf } = require
 const { owedOnDocument, documentRowsInStep, refundRowsOfDocument } = require('../../pricing/utils/pricing/refunds/owed');
 const articles = require('../../pricing/utils/pricing/articles');
 const { buildDocumentDetail } = require('../../reservations/utils/saleDetail');
-const { validateSettlement, methodLabel, euros, frDate, datedChequeOf, hasUndatedCheque } = require('../../pricing/utils/paymentTenders');
+const { validateSettlement, keepChequeNumber, methodLabel, euros, frDate, datedChequeOf, hasUndatedCheque } = require('../../pricing/utils/paymentTenders');
 const { todayIso } = require('../../../shared/localDate');
 const settingsProvider = require('../../reservations/ports/settingsProvider');
 const vatRegime = require('../../settings/ports/vatRegime');
@@ -388,7 +388,7 @@ function takePayment(saleId, { tenders, shortfall, paidAt, source = null, actor 
   const paymentId = payments.record({
     saleId, paidAt: day, tenders: checked.lines, receivedCents: checked.receivedCents, shortfallCents: checked.shortfallCents, shortfallKind: checked.shortfallKind, source, createdBy: actor, allocations: filed,
   });
-  const words = checked.lines.map((line) => `${methodLabel(line.method)}${line.internal ? ' (caisse interne)' : ''}${line.plannedBankDate ? ` (encaissement prévu le ${frDate(line.plannedBankDate)})` : ''}`).join(', ');
+  const words = checked.lines.map((line) => `${methodLabel(line.method)}${line.chequeNumber ? ` n° ${line.chequeNumber}` : ''}${line.internal ? ' (caisse interne)' : ''}${line.plannedBankDate ? ` (encaissement prévu le ${frDate(line.plannedBankDate)})` : ''}`).join(', ');
   sales.addHistory(saleId, `${euros(checked.receivedCents)} encaissés : ${words}`, actor);
   return { paymentId, receivedCents: checked.receivedCents };
 }
@@ -817,7 +817,7 @@ function amendPayment(saleId, paymentId, {
     if (exported) return refuse(exported.status, exported.code, exported.error);
     payments.remove(saleId, payment.id);
     const taken = takePayment(saleId, {
-      tenders, shortfall, paidAt: paidAt || payment.paidAt, actor, checkDate: Boolean(paidAt), now, keptUndatedCheque: hasUndatedCheque(payment),
+      tenders: keepChequeNumber(payment.tenders, tenders), shortfall, paidAt: paidAt || payment.paidAt, actor, checkDate: Boolean(paidAt), now, keptUndatedCheque: hasUndatedCheque(payment),
     });
     if (taken.status) return taken;
     const before = datedChequeOf(payment);

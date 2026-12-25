@@ -104,7 +104,7 @@ export { default as useLatestPreview } from '../../hooks/useLatestPreview';
 // reconciliation-assisted-matching (rule 11) — the active-filter chip — SDK 2.9.0.
 export { default as FilterChip } from '../../components/FilterChip';
 // reconciliation-assisted-matching (rule 24) — the platform penalty dialog, opened from a gap — SDK 2.9.0.
-export { default as PlatformPenaltyDialog } from '../../components/reservation/PlatformPenaltyDialog';
+export const PlatformPenaltyDialog = onDemand(() => import('../../components/reservation/PlatformPenaltyDialog'));
 // sas — one payment split over several methods (specs/payments/mixed-method-payments.md rule 32) — SDK 2.24.0.
 export { default as TenderLines } from '../../components/TenderLines';
 export { TENDER_TEXTS } from '../../constants/tenderMethods';
@@ -113,7 +113,7 @@ export { tendersForDue } from '../../components/TenderLines';
 // sas, hourly-resources — the planned bank date of a cheque: its field and the two readings around it (specs/payments/cheque-planned-bank-date.md §4.2).
 export { default as ChequeDateField } from '../../components/ChequeDateField';
 export { CHEQUE_TEXTS } from '../../constants/tenderMethods';
-export { chequeDateOf, isChequeDateRefusal } from '../../utils/chequeDate';
+export { chequeDateOf, isChequeDateRefusal, isChequeNumberRefusal } from '../../utils/chequeDate';
 // hourly-resources — the communes of a postcode (specs/resources/resource-booking-pricing-and-invoicing.md rule 27) — SDK 2.25.0.
 export { default as usePostalCodeCities } from '../../hooks/usePostalCodeCities';
 // hourly-resources — the client picker ordered by stay (specs/resources/resource-booking-client-picker.md §4.2) — SDK 2.27.0.

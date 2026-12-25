@@ -9,6 +9,8 @@
 | **Related PR** | (link once opened) |
 | **Summary page** | [docs/specs/2026-10-27-direct-installments.html](../../docs/specs/2026-10-27-direct-installments.html) — interactive mock, 390 and 1280 px |
 
+> **Amended 2026-12-25 ([reservation-fiche-declutter.md](../reservations/reservation-fiche-declutter.md), rule 23).** A stay with no plan and no way to create one (`canCreate` false) shows no « Échéancier » card; a plan only held back by unsaved changes keeps its card. The summary's « Encaisser » opens the form of the first unpaid installment in the card. The paid installments stay listed in the card (they carry the transfer label and reference the ledger row does not).
+
 ---
 
 ## 1. Context

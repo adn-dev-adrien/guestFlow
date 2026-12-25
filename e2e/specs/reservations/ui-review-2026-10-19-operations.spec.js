@@ -24,12 +24,12 @@ test('rules 11-12 — at 390 px the bar shows the total and opens the summary; t
   await page.goto(`/reservations/${reservationId}`);
   const bar = page.getByTestId('sticky-total-bar');
   await expect(bar).toBeVisible({ timeout: 15_000 });
-  await expect(bar).toContainText('Total du séjour');
+  await expect(bar).toContainText(/Total du séjour|Reste à percevoir/);
   await expect(page.getByTestId('page-action-bar-identity')).toContainText('Cobalt Sierra');
   // Pinned to the bottom of the screen, not at the end of the 6 000 px fiche.
   const box = await bar.boundingBox();
   expect(box && box.y + box.height).toBeLessThanOrEqual(860);
-  await bar.click();
+  await bar.getByRole('button', { name: /ouvrir le résumé tarifaire$/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Résumé tarifaire' });
   await expect(sheet).toBeVisible();
   await page.getByRole('button', { name: 'Fermer le résumé tarifaire' }).click();

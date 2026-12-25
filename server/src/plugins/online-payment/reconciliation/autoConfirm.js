@@ -31,7 +31,7 @@ function eligible(data) {
     const p = slot.proposal;
     if (!p || seen.has(p.id)) return;
     seen.add(p.id);
-    if (p.confidence !== 'sur' || p.parts || p.needsShares || p.allocations.length === 0) return;
+    if (p.confidence !== 'sur' || p.source === 'cheque-number' || p.parts || p.needsShares || p.allocations.length === 0) return;
     if (p.allocations.length > 1 && (p.source !== 'online-batch' || contested(data, p))) return;
     const tx = data.txById.get(p.transactionId);
     if (!tx) return;

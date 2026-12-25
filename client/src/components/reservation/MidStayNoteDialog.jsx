@@ -18,7 +18,7 @@ import useLatestPreview from '../../hooks/useLatestPreview';
 import useMoneyCommit, { PreviewFailure } from '../../hooks/useMoneyCommit';
 import { CHEQUE_TEXTS, TENDER_TEXTS } from '../../constants/tenderMethods';
 import ChequeDateField from '../ChequeDateField';
-import { chequeDateOf, chequeTender, isChequeDateRefusal } from '../../utils/chequeDate';
+import { chequeDateOf, chequeTender, isChequeDateRefusal, isChequeNumberRefusal } from '../../utils/chequeDate';
 
 /**
  * « Nouvelle note » — specs/sas/mid-stay-notes.md §3.2 + §6.
@@ -69,7 +69,9 @@ export default function MidStayNoteDialog({ open, onClose, pendingLines = [], on
   const [chequeOpen, setChequeOpen] = useState(false);
   const [chequeDate, setChequeDate] = useState(null);
   const [chequeError, setChequeError] = useState('');
-  const closeCheque = () => { setChequeOpen(false); setChequeDate(null); setChequeError(''); };
+  const [chequeNumber, setChequeNumber] = useState('');
+  const [chequeNumberError, setChequeNumberError] = useState('');
+  const closeCheque = () => { setChequeOpen(false); setChequeDate(null); setChequeError(''); setChequeNumber(''); setChequeNumberError(''); };
   // The sold options when the dialog opened: « Annuler » must leave the reservation exactly as it was,
   // catalogue additions and removals included (§3.5 edge cases; non-card-option-served-persons.md rule 31).
   // State, not a ref: what the note adds is measured against it (rule 33), so it has to render.
@@ -141,11 +143,13 @@ export default function MidStayNoteDialog({ open, onClose, pendingLines = [], on
   const run = async (fn) => {
     setBusy(true);
     setChequeError('');
+    setChequeNumberError('');
     try {
       await fn();
       onClose();
     } catch (err) {
       if (isChequeDateRefusal(err)) setChequeError(err.message);
+      if (isChequeNumberRefusal(err)) setChequeNumberError(err.message);
       // Refused: the fiche already shows why; the dialog stays open on what was ticked. A refused settlement only comes
       // after the fiche was saved, so the stored state is the new opening « Annuler » returns to (mid-stay-notes rule 24,
       // R31-C-L1); a refused save stored nothing and keeps the opening.
@@ -318,7 +322,7 @@ export default function MidStayNoteDialog({ open, onClose, pendingLines = [], on
             {/* The lines stay mounted through a recompute (the latest total is kept, dimmed); unmounted on an unknown total, they come back
                 as typed (mixed-method-payments rule 59) and take the focus only on the operator's opening (`tenders` null). */}
             {splitOpen && noteTotal > 0 && (
-              <TenderLines dueCents={dueCents} chequeError={chequeError} onChange={setTenders} initialDraft={tenders ? tenders.draft : null} disabled={busy} autoFocus={!tenders} />
+              <TenderLines dueCents={dueCents} chequeError={chequeError} chequeNumberError={chequeNumberError} onChange={setTenders} initialDraft={tenders ? tenders.draft : null} disabled={busy} autoFocus={!tenders} />
             )}
             {splitOpen && preview.failed && (
               <Typography variant="body2" color="text.secondary" data-testid="tenders-unknown">À encaisser : —</Typography>
@@ -331,7 +335,10 @@ export default function MidStayNoteDialog({ open, onClose, pendingLines = [], on
         </DialogContent>
         {chequeOpen && (
           <Box sx={{ px: 3, pt: 2 }}>
-            <ChequeDateField value={chequeDate} error={chequeError} disabled={busy} autoFocus onChange={setChequeDate} />
+            <ChequeDateField
+              value={chequeDate} error={chequeError} disabled={busy} autoFocus onChange={setChequeDate}
+              number={chequeNumber} numberError={chequeNumberError} onNumberChange={setChequeNumber}
+            />
           </Box>
         )}
         <DialogActions sx={{ flexDirection: { xs: 'column', sm: 'row' }, flexWrap: 'wrap', gap: 1, '& > :not(style) ~ :not(style)': { ml: { xs: 0, sm: 1 } } }}>
@@ -396,7 +403,7 @@ export default function MidStayNoteDialog({ open, onClose, pendingLines = [], on
                   variant="contained"
                   disabled={settleOff || !chequeDateOf(chequeDate)}
                   onClick={() => run(() => onSettle(instruction(), false, {
-                    expectedAmountCents: dueCents, tenders: [chequeTender(dueCents, chequeDate)],
+                    expectedAmountCents: dueCents, tenders: [chequeTender(dueCents, chequeDate, undefined, chequeNumber)],
                   }))}
                   fullWidth={isMobile}
                 >

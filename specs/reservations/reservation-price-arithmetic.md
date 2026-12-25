@@ -8,6 +8,8 @@
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
 
+> **Amended 2026-12-25 ([reservation-fiche-declutter.md](../reservations/reservation-fiche-declutter.md), rule 21).** On a stored reservation the adjusted price and the discounts fold under « Ajuster le prix » in « Finance »; a value set stays in plain text while folded, a refusal of the server on the discount unfolds them, and « Actualiser tarifs » stays in view. A quote, a fiche being created and a platform stay show the fields as before.
+
 ---
 
 ## 1. Context

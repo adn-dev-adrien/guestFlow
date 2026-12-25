@@ -6,8 +6,8 @@
  * Props:
  *   value        'card' | 'cheque' | 'cash' | 'pending' | 'defer' | 'end' | null
  *   onChange     (mode) => void
- *   cheque       { value, onChange, error } — the planned bank date: `value` null while untouched (today, the day received); leaving « Chèque »
- *                calls `onChange(null)`
+ *   cheque       { value, onChange, error, number, onNumberChange, numberError } — the planned bank date: `value` null while untouched (today, the day received),
+ *                and the optional cheque number; leaving « Chèque » calls `onChange(null)` and `onNumberChange('')`
  *   showDefer    boolean — draw the third button
  *   deferLabel   its wording: « En fin de séjour » on a complement, « Pas maintenant » on a stay or a session
  *   showPending  boolean — draw « En attente » before the defer button: the guest settles during the stay (specs/sas/arrival-sas-rework.md rule 6)
@@ -33,7 +33,7 @@ export default function SasSettlementButtons({
       aria-pressed={value === key}
       onClick={() => {
         // Another method drops the planned date of a cheque (cheque-planned-bank-date §6).
-        if (value === 'cheque') cheque.onChange(null);
+        if (value === 'cheque') { cheque.onChange(null); cheque.onNumberChange(''); }
         onChange(value === key ? (showDefer ? 'defer' : null) : key);
       }}
       sx={{ flex: { sm: '1 1 0' }, minHeight: 44 }}
@@ -55,7 +55,10 @@ export default function SasSettlementButtons({
   return (
     <Stack useFlexGap spacing={1} sx={{ width: '100%' }}>
       {row}
-      {value === 'cheque' && <ChequeDateField value={cheque.value} error={cheque.error} disabled={disabled} onChange={cheque.onChange} sx={{ mt: 1.5 }} />}
+      {value === 'cheque' && <ChequeDateField
+        value={cheque.value} error={cheque.error} disabled={disabled} onChange={cheque.onChange} sx={{ mt: 1.5 }}
+        number={cheque.number} numberError={cheque.numberError} onNumberChange={cheque.onNumberChange}
+      />}
       {children}
     </Stack>
   );

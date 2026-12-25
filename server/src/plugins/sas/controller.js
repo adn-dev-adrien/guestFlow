@@ -609,7 +609,7 @@ const unkept = (flags, kept) => flags.filter((flag) => !kept.includes(flag.repla
 const stayDueNow = (reservation) => stayDueAtArrival(reservation).total > 0;
 // What a commit leaves as it is: the buckets a cheque paid, and for a new cheque every bucket some payment already says.
 const keptAt = (reservationId, chequeAsked) => [...new Set([...keptBuckets(reservationId), ...(chequeAsked ? saidBuckets(reservationId) : [])])];
-const remainderLine = (cheque, cash) => (cheque ? { method: 'cheque', plannedBankDate: cheque.plannedBankDate } : { method: cash ? 'cash' : 'card' });
+const remainderLine = (cheque, cash) => (cheque ? { method: 'cheque', plannedBankDate: cheque.plannedBankDate, chequeNumber: cheque.chequeNumber } : { method: cash ? 'cash' : 'card' });
 
 // specs/payments/reservation-refunds.md rule 52, reading of 2026-11-05 (audit R24-DB-2) — the marks a re-opened SAS would take off the
 // books: an answer « Pas maintenant » (false) or a move to the caisse interne. The stay buckets follow `resolveStayPayment`: the

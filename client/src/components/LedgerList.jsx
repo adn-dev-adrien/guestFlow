@@ -18,6 +18,7 @@
  *   renderPanel:     (row) → ReactNode — the inline panel under a row (form, editor, confirmation),
  *                    rendered in place of the row's action while it is open
  *   openKey:         string|null — the row whose panel is open
+ *   nextDueKey:      string|null — the row to collect first (the server's `ledger.nextDueKey`): its button is the only filled one
  *   readOnly:        boolean — hides every action and amount affordance
  *   footer:          ReactNode — secondary actions under the closing line
  *
@@ -92,11 +93,11 @@ const TONE_TO_STATUS = { due: 'warning', late: 'error', done: 'success', warning
 
 export default function LedgerList({
   rows = [], closing = null, formatAmount, onAction, onAmountClick,
-  renderDetail, renderPanel, openKey = null, readOnly = false, footer = null,
+  renderDetail, renderPanel, openKey = null, nextDueKey = null, readOnly = false, footer = null,
 }) {
   return (
     <Box sx={{ containerType: 'inline-size' }} data-testid="ledger">
-      {rows.map((row, index) => {
+      {rows.filter((row) => !row.hidden).map((row, index) => {
         const open = openKey === row.key;
         const action = !readOnly && row.action && !open ? row.action : null;
         const muted = row.tone === 'muted';
@@ -139,7 +140,7 @@ export default function LedgerList({
                     data-ledger-action=""
                     aria-label={`${action.label} : ${row.label}`}
                     aria-describedby={action.disabled && action.reason ? `ledger-reason-${row.key}` : undefined}
-                    variant={action.kind === 'undo' || action.kind === 'deleteRefund' ? 'text' : 'outlined'}
+                    variant={action.kind === 'undo' || action.kind === 'deleteRefund' ? 'text' : (row.key === nextDueKey && action.kind === 'mark' ? 'contained' : 'outlined')}
                     color={action.kind === 'deleteRefund' ? 'error' : 'primary'}
                     disabled={Boolean(action.disabled)}
                     onClick={() => onAction && onAction(row)}

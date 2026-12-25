@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Box, Card, CardContent, Typography, Stack, FormControl, InputLabel, Select,
   MenuItem, TextField, FormHelperText, Alert
@@ -8,6 +8,10 @@ import DateField from '../DateField';
 import { TIME_OPTIONS } from '../../constants/timeOptions';
 import Slot from '../../plugins/sdk/Slot';
 import { useReservationForm } from './ReservationFormContext';
+import FoldToggle from '../FoldToggle';
+import FactList from './FactList';
+import { formatPlatformLabel } from '../../constants/platforms';
+import { displayDate } from '../../utils/formatters';
 
 /**
  * Séjour card: property select + mini planning strip + dates + check-in/out times + conflict/min-nights hints.
@@ -17,6 +21,11 @@ import { useReservationForm } from './ReservationFormContext';
  * « Privatisation du domaine » — multi-property-stays rule 1; the page hands them over as `propertyChoices`): `{ key, pluginId, mode, label }`,
  * held as `<pluginId>:<mode>`. Under the dates, the
  * server's reason for the departure it proposed (rule 24).
+ *
+ * specs/reservations/reservation-fiche-declutter.md rules 19, 24 — a stored reservation opens in reading mode (the facts, « Modifier » to open the
+ * fields). A message the fields carry (dates taken, time conflict, minimum nights, platform note) opens the card and keeps it open while it stands;
+ * a locked, cancelled or read-only fiche has no « Modifier ». « Plateforme » is the last field (absent on a composed stay and on a quote);
+ * it stays live on a locked stay.
  */
 export default function StaySection() {
   const {
@@ -29,7 +38,26 @@ export default function StaySection() {
     datesUnavailableForProperty, datesUnavailableMessage, stayDatesHint, minNightsState, minNightsWarning,
     stayComposed = false, stayPropertyLabel = null, stayCompositionValue = null, chooseStayComposition, departureNote = null, propertyChoices: compositionChoices = [],
     stayRuleNotes = [], liveTimeConflictState, liveTimeConflictMessage, defaultCheckInTime, defaultCheckOutTime,
+    reservationId, quantityNights, platformOptions = [],
   } = useReservationForm();
+  const [open, setOpen] = useState(false);
+  const stored = Boolean(reservationId) && !isDevisMode;
+  const hasMessage = Boolean(stayDatesHint || liveTimeConflictMessage || datesUnavailableForProperty || minNightsState.breached || stayRuleNotes.length > 0);
+  // A message that opened the card leaves it open once answered: the fields never fold under the operator's typing.
+  useEffect(() => { if (hasMessage) setOpen(true); }, [hasMessage]);
+  const canEdit = !isReservationLocked && !formReadOnly;
+  const reading = stored && !open && !hasMessage;
+  const showPlatform = !stayComposed && !isDevisMode && platformOptions.length > 0;
+  // A locked stay keeps its platform editable (specs/sas/mid-stay-extras-on-locked-fiche.md): the select then stands apart from the locked facts.
+  const platformLive = showPlatform && Boolean(reservationId) && isReservationLocked && !formReadOnly;
+  const platformSelect = showPlatform && (
+    <FormControl fullWidth disabled={formReadOnly} sx={{ minWidth: 0 }}>
+      <InputLabel id="reservation-platform-label">Plateforme</InputLabel>
+      <Select labelId="reservation-platform-label" value={form.platform} label="Plateforme" onChange={(e) => updateForm({ platform: e.target.value })}>
+        {platformOptions.map((p) => <MenuItem key={p} value={p}>{formatPlatformLabel(p)}</MenuItem>)}
+      </Select>
+    </FormControl>
+  );
   const choiceValueOf = (choice) => `${choice.pluginId}:${choice.mode}`;
   const selectValue = stayComposed ? (stayCompositionValue || 'composed') : selectedProp;
   const onPropertyChoice = (value) => {
@@ -42,9 +70,25 @@ export default function StaySection() {
     : null;
 
   return (
-    <Card variant="outlined" sx={{ ...formSectionCardSx, ...lockedSectionSx }}>
+    <Card variant="outlined" sx={{ ...formSectionCardSx, ...(platformLive ? null : lockedSectionSx) }}>
       <CardContent sx={formSectionContentSx}>
-        <Typography variant="sectionHeader" sx={{ mb: 2 }}>Séjour</Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2 }}>
+          <Typography variant="sectionHeader">Séjour</Typography>
+          {stored && canEdit && !hasMessage && <FoldToggle expanded={open} onToggle={() => setOpen((v) => !v)}>{open ? 'Replier' : 'Modifier'}</FoldToggle>}
+        </Box>
+        <Box sx={platformLive ? lockedSectionSx : undefined}>
+        {reading ? (
+          <Stack spacing={2}>
+            <FactList facts={[
+              { label: 'Logement', value: stayComposed ? (stayPropertyLabel || 'Domaine entier') : (properties.find((p) => Number(p.id) === Number(selectedProp))?.label || properties.find((p) => Number(p.id) === Number(selectedProp))?.name) },
+              { label: 'Numéro de réservation', value: form.reservationNumber },
+              { label: 'Séjour', value: form.startDate && form.endDate ? `${displayDate(form.startDate)} → ${displayDate(form.endDate)}${quantityNights ? ` · ${quantityNights} nuit${quantityNights > 1 ? 's' : ''}` : ''}` : '' },
+              { label: 'Horaires', value: `Arrivée ${form.checkInTime} · Départ ${form.checkOutTime}` },
+              { label: 'Plateforme', value: showPlatform && !platformLive ? formatPlatformLabel(form.platform) : '' },
+            ]} />
+            {editingReservationId && <Slot name="reservation.arrivalLine" reservationId={editingReservationId} />}
+          </Stack>
+        ) : (
         <Stack spacing={2}>
           {/* Logement + Numéro de réservation share one row on md+ (specs/emails/email-client-language-and-fiche-polish.md
               §3 rule 8); they stack on xs. Devis have no reservation number → Logement stays full-width. */}
@@ -87,6 +131,8 @@ export default function StaySection() {
                   : 'Attribué automatiquement à l\'enregistrement'}
               />
             )}
+
+            {!platformLive && platformSelect}
           </Box>
 
           <MiniPlanningStrip
@@ -201,6 +247,9 @@ export default function StaySection() {
             </Stack>
           )}
         </Stack>
+        )}
+        </Box>
+        {platformLive && <Box sx={{ mt: 2 }}>{platformSelect}</Box>}
       </CardContent>
     </Card>
   );

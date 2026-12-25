@@ -773,6 +773,15 @@
           "noteHours"
         ]
       }
+    },
+    {
+      "version": "next",
+      "modules": [],
+      "names": {
+        "paymentTenders": [
+          "normalizeChequeNumber"
+        ]
+      }
     }
   ]
 }

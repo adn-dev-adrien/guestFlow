@@ -26,8 +26,8 @@ test('rule 8 — one action per due row; « Caisse interne » only on the comple
   const { split: depositSplit, cheque: depositCheque, ...depositAction } = rowIn(q, 'deposit').action;
   const { split: balanceSplit, cheque: balanceCheque, ...balanceAction } = rowIn(q, 'balance').action;
   assert.deepEqual([depositCheque.dueCents, balanceCheque.dueCents], [depositSplit.dueCents, balanceSplit.dueCents]);
-  assert.deepEqual(depositAction, { kind: 'mark', label: 'Marquer perçu', dateLabel: 'Perçu le' });
-  assert.deepEqual(balanceAction, { kind: 'mark', label: 'Marquer perçu', dateLabel: 'Perçu le' });
+  assert.deepEqual(depositAction, { kind: 'mark', label: 'Encaisser', dateLabel: 'Perçu le' });
+  assert.deepEqual(balanceAction, { kind: 'mark', label: 'Encaisser', dateLabel: 'Perçu le' });
   assert.equal(depositSplit.dueCents, Math.round(rowIn(q, 'deposit').amount * 100));
   assert.ok(balanceSplit.methods.length === 6);
   assert.equal(rowIn(q, 'cautionReceived').action.label, 'Recevoir');
@@ -190,7 +190,7 @@ test('rule 32 — a 0 € acompte already stored as perceived is shown with a wa
   assert.deepEqual(rowIn(q, 'deposit').detail.warnings.map((w) => w.label), [`Acompte de ${require('../domains/reservations/utils/reservationLedger').formatEuros(0)} marqué perçu`]);
 });
 
-test('rule 26 — « Marquer reçu » asks for the transfer: the server words the gap and the commission it implies', () => {
+test('rule 26 — « Encaisser » asks for the transfer: the server words the gap and the commission it implies', () => {
   const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
   require('../domains/reservations/controllers/reservationsController').platformCommission({ body: { gross: 987.39, payout: 817.39, expectedNet: 829.42 } }, res);
   assert.equal(res.body.gap, 12.03);
@@ -204,7 +204,7 @@ test('rule 26 — « Marquer reçu » asks for the transfer: the server words th
 
 // Review of #727 (B1) — a payout received on a past, locked stay: the transfer and the commission
 // ride the mark, no full save, nothing re-priced.
-test('rule 34 — « Marquer reçu » writes the transfer and the commission with the mark, on a past locked stay', () => {
+test('rule 34 — « Encaisser » writes the transfer and the commission with the mark, on a past locked stay', () => {
   const id = createStay({ platform: 'Booking' });
   db.prepare(`UPDATE reservations SET startDate = '${inDays(-297)}', endDate = '${inDays(-294)}' WHERE id = ?`).run(id);
   const before = rowOf(id);

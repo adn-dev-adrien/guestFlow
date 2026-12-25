@@ -4,7 +4,7 @@
 // (deferred-card-settled-together), and the merged card never carries an end of stay settled apart. Its mark (PATCH /payment and the preview the guards
 // read) never re-dates nor clears an end-of-stay complement collected on its own: the stored state of stay 22281
 // (deferral 1, arrival complement 0 €, end of stay collected in a « paiement unique ») showed a 50 € card « À percevoir au
-// départ » whose « Marquer perçu » moved the collection to another month and whose « Annuler » erased it.
+// départ » whose « Encaisser » moved the collection to another month and whose « Annuler » erased it.
 // Kept: the merged card stays open while its end of stay is settled (R26 D20 finding 4) and D20's refusal.
 process.env.DB_PATH = ':memory:';
 
@@ -68,7 +68,7 @@ test('guard 1: an arrival complement already paid under the deferral keeps its o
   const own = rowOfKey(stay.id, 'endOfStayComplement');
   assert.equal(own.amount, 12);
   assert.equal(own.state, 'due');
-  assert.equal(own.action.label, 'Marquer perçu');
+  assert.equal(own.action.label, 'Encaisser');
 });
 
 test('guard 1, refusal: the 22281 state has no complement to mark, 409 NOTHING_TO_COLLECT, nothing written', () => {

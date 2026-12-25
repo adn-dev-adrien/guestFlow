@@ -28,7 +28,7 @@ import FactCheckIcon from '@mui/icons-material/FactCheck';
 import FireExtinguisherIcon from '@mui/icons-material/FireExtinguisher';
 import LockIcon from '@mui/icons-material/Lock';
 import { useNavigate } from 'react-router';
-import { api, ConfirmDialog, LoadingState, ErrorAlert, useToast, useAppDialogs, formatCurrency, displayDate, sasLockTitle, sasLockMessage, useSlot, tendersForDue, useSaleComponentsReady, SasQtyRow, SasWizardShell, SasStepBody, chequeDateOf, isChequeDateRefusal } from '../sdk';
+import { api, ConfirmDialog, LoadingState, ErrorAlert, useToast, useAppDialogs, formatCurrency, displayDate, sasLockTitle, sasLockMessage, useSlot, tendersForDue, useSaleComponentsReady, SasQtyRow, SasWizardShell, SasStepBody, chequeDateOf, isChequeDateRefusal, isChequeNumberRefusal } from '../sdk';
 import buildArrivalDraft from './arrivalDraft';
 import buildDepartureDraft from './departureDraft';
 import useSasRecapPreview from './useSasRecapPreview';
@@ -160,6 +160,10 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   const [arrivalChequeDate, setArrivalChequeDate] = useState(null);
   const [stayChequeDate, setStayChequeDate] = useState(null);
   const [departureChequeDate, setDepartureChequeDate] = useState(null);
+  // specs/reservations/reservation-fiche-declutter.md rule 14 — the cheque number typed beside each of them (optional).
+  const [arrivalChequeNumber, setArrivalChequeNumber] = useState('');
+  const [stayChequeNumber, setStayChequeNumber] = useState('');
+  const [departureChequeNumber, setDepartureChequeNumber] = useState('');
   // The server's refusal of a planned date and the block it names (`null`: none).
   const [chequeRefusal, setChequeRefusal] = useState(null);
   // specs/sas/sas-offer-complement-lines.md — the lines the operator offers on the recap (geste
@@ -237,7 +241,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     setBreakfast({ coffee: 0, tea: 0, chocolate: 0, milk: 0 }); setBreakfastFood({ pastries: 0, cereals: 0, bread: 0 }); setBreakfastTime(''); setBreakfastNote(''); setHandoverNote(''); setBreakfastWarnOpen(false);
     setPreservedArrival([]); setStoredKeys([]);
     setArrivalPayMode('defer'); setDeparturePayMode(null); setSplitSettlement(false); setStayPayMode('defer');
-    setArrivalChequeDate(null); setStayChequeDate(null); setDepartureChequeDate(null); setChequeRefusal(null);
+    setArrivalChequeDate(null); setStayChequeDate(null); setDepartureChequeDate(null); setArrivalChequeNumber(''); setStayChequeNumber(''); setDepartureChequeNumber(''); setChequeRefusal(null);
     // specs/payments/mixed-method-payments.md rule 32 (audit R34-C-M1) — the dialog stays mounted between stays: each opening starts
     // with one method, never the previous stay's lines.
     setDepartureTenderOpen(false); setDepartureTenders(null); setArrivalTenderOpen(false); setArrivalTenders(null);
@@ -671,11 +675,17 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
   const chequeMissing = (arrivalByCheque && !chequeDateOf(arrivalChequeDate))
     || (stayByCheque && !chequeDateOf(stayChequeDate))
     || (departureByCheque && !chequeDateOf(departureChequeDate));
-  const chequeOf = (block, value, onChange) => ({
-    value,
-    onChange,
-    error: chequeRefusal && (!chequeRefusal.block || chequeRefusal.block === block) ? chequeRefusal.message : '',
-  });
+  const chequeOf = (block, value, onChange, number, onNumberChange) => {
+    const refusalHere = chequeRefusal && (!chequeRefusal.block || chequeRefusal.block === block) ? chequeRefusal : null;
+    return {
+      value,
+      onChange,
+      error: refusalHere && !isChequeNumberRefusal(refusalHere) ? refusalHere.message : '',
+      number,
+      onNumberChange,
+      numberError: refusalHere && isChequeNumberRefusal(refusalHere) ? refusalHere.message : '',
+    };
+  };
 
   // Rules 23, 105 (loop t6 S6-4) — a commit that offers a line the guest already paid is judged like the fiche: the server answers 409
   // OVERPAID with what it would owe back; once the operator confirms, the same commit goes again with `forceOverpayment`. « Garder »
@@ -737,7 +747,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           // possible is the server's call on its own plan (specs/sas/sas-arrival-total-server-side.md
           // rule 8): the dialog only says whether the operator chose « Régler séparément ».
           ...(arrivalKept ? {} : arrivalByCheque
-            ? { arrivalPaymentCheque: { plannedBankDate: chequeDateOf(arrivalChequeDate) } }
+            ? { arrivalPaymentCheque: { plannedBankDate: chequeDateOf(arrivalChequeDate), ...(arrivalChequeNumber ? { chequeNumber: arrivalChequeNumber } : {}) } }
             : {
               arrivalPaymentMode: arrivalSplitActive ? 'split' : arrivalPayMode,
               complementSettled: arrivalPayMode === 'card' || arrivalPayMode === 'cash',
@@ -754,7 +764,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           // left strictly untouched. « Pas maintenant » sends `false`, which also UNDOES a settlement
           // this SAS made on an earlier run.
           ...(stayKept ? {} : stayByCheque
-            ? { stayPaymentCheque: { plannedBankDate: chequeDateOf(stayChequeDate) } }
+            ? { stayPaymentCheque: { plannedBankDate: chequeDateOf(stayChequeDate), ...(stayChequeNumber ? { chequeNumber: stayChequeNumber } : {}) } }
             : {
               // One cheque for both sides: the stay follows the arrival block, its own tri-state stays silent.
               stayPaid: stayApplies && !(unifiedPayment && arrivalByCheque) ? (stayPayMode === 'card' || stayPayMode === 'cash') : undefined,
@@ -797,7 +807,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           // specs/sas/sas-recap-payment-buttons.md — settlement mode → mark every positive complement paid
           // (end-of-stay + recalled arrival); 'cash' = caisse interne. No « defer » at check-out.
           ...(departureKept ? {} : departureByCheque
-            ? { complementsCheque: { plannedBankDate: chequeDateOf(departureChequeDate) } }
+            ? { complementsCheque: { plannedBankDate: chequeDateOf(departureChequeDate), ...(departureChequeNumber ? { chequeNumber: departureChequeNumber } : {}) } }
             : {
               complementsSettled: departureSplitActive || departurePayMode === 'card' || departurePayMode === 'cash',
               complementsPaidCash: !departureSplitActive && departurePayMode === 'cash',
@@ -826,7 +836,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       // Inline (visible in the fullscreen dialog) + toast (app-wide feedback channel).
       setError(message || "Échec de l'enregistrement.");
       showError(message || "Échec de l'enregistrement du SAS.");
-      if (isChequeDateRefusal(e)) setChequeRefusal({ block: e.block, message: e.message });
+      if (isChequeDateRefusal(e) || isChequeNumberRefusal(e)) setChequeRefusal({ block: e.block, message: e.message, field: e.field });
       if (e?.code === 'STAY_DUE_CHANGED') preview.retry();
     } finally {
       setCommitting(false);
@@ -866,7 +876,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       recap, preview, backToRefusingStep, isOffered, toggleOffered, data,
       sasLock, offerPaidSale, previewDim, departureSplitActive, departurePayMode, setDeparturePayMode,
       setDepartureTenders, departureTenders, canSplitPayment, setDepartureTenderOpen, departureTenderOpen, cautionReturned,
-      keysReceived, departureCheque: chequeOf('complementsCheque', departureChequeDate, setDepartureChequeDate),
+      keysReceived, departureCheque: chequeOf('complementsCheque', departureChequeDate, setDepartureChequeDate, departureChequeNumber, setDepartureChequeNumber),
     });
   }
 
@@ -891,9 +901,9 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       pluginRecapNotes, arrivalTenderOpen, arrivalPayMode, setArrivalPayMode, setArrivalTenders, arrivalTenders,
       setArrivalTenderOpen, setSplitSettlement, renderDepartureRecap, pluginStepFor, stepDataFor, pluginStepValues,
       setPluginStepValue, refreshSasData,
-      arrivalCheque: chequeOf('arrivalPaymentCheque', arrivalChequeDate, setArrivalChequeDate),
+      arrivalCheque: chequeOf('arrivalPaymentCheque', arrivalChequeDate, setArrivalChequeDate, arrivalChequeNumber, setArrivalChequeNumber),
       stored,
-      stayCheque: chequeOf('stayPaymentCheque', stayChequeDate, setStayChequeDate),
+      stayCheque: chequeOf('stayPaymentCheque', stayChequeDate, setStayChequeDate, stayChequeNumber, setStayChequeNumber),
     });
   }
 

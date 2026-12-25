@@ -35,6 +35,7 @@ test('history shows current-stay sends, hides past-stay sends, and is reachable 
 
   // Reach the history from the sidebar: on /emails the "E-mails" submenu auto-expands → click "Historique".
   await page.goto('/emails');
+  await expect(page.getByRole('button', { name: "Voir l'historique" })).toBeVisible({ timeout: 15_000 });
   // Exact: the sidebar child is "Historique"; the page also has a "Voir l'historique" button.
   await page.getByRole('link', { name: 'Historique', exact: true }).click();
   await expect(page).toHaveURL(/\/emails\/historique/);

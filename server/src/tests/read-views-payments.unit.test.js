@@ -24,7 +24,7 @@ const WHOLE_TABLE = ['payment_links'];
 const NARROW = {
   reservation_installments: ['id', 'reservationId', 'number', 'dueDate', 'amountCents', 'paid', 'paidDate', 'requestedAt', 'paidSplit'],
   payment_settlements: ['id', 'reservationId', 'paidDate', 'parts'],
-  payment_tenders: ['settlementId', 'method', 'amountCents', 'internal', 'source', 'plannedBankDate'],
+  payment_tenders: ['settlementId', 'method', 'amountCents', 'internal', 'source', 'plannedBankDate', 'chequeNumber'],
   vat_external_rates: ['vatClass', 'rate'],
 };
 const NO_VIEW = ['payment_allocations', 'payment_allocations_dirty'];

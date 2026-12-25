@@ -261,7 +261,7 @@ read the settlements themselves (`utils/paymentTenders.settlementFigures`).
     le montant a baissé depuis l'encaissement ». Nothing is refunded automatically; the refund stays the
     operator's gesture.
 41. The « Notes en séjour » row gathers every note: each note settled with several methods keeps its own
-    « Note du … : Reste à percevoir … » block and its own « Marquer payé » (`split.remainders[]`).
+    « Note du … : Reste à percevoir … » block and its own « Encaisser » (`split.remainders[]`).
 
 ### 3.12 Round-34 audit (2026-11-09)
 

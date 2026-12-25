@@ -1,7 +1,7 @@
 /**
  * PaymentLedger — the « Paiements » ledger of a booking fiche (reservation fiche, session fiche): the server's
  * `ledger.rows` drawn by `LedgerList`, with what sits around a row — the amount pencil (editor, locked reason,
- * folded detail), the state badge, « Marquer payé » + `PaymentMarkForm`, « Modifier » and « Marquer payé » on a
+ * folded detail), the state badge, « Encaisser » + `PaymentMarkForm`, « Modifier » and « Encaisser » on a
  * split settlement, the reconciliation badge, the payment-link actions, the row's warnings, lines and note.
  * specs/resources/outside-booking-fiche-page.md rules 22, 27-28; rows contract: specs/payments/reservation-payment-ledger.md.
  *
@@ -13,13 +13,13 @@
  * `close()` after its own writes) and are handed in as `panels`.
  *
  * Props:
- *   rows, closing, formatAmount, footer   as `LedgerList`
+ *   rows, closing, nextDueKey, formatAmount, footer   as `LedgerList`
  *   panels                  result of `usePaymentLedgerPanels()`
  *   today                   `YYYY-MM-DD`, the default date of a mark
  *   locked?                 boolean — the amounts are read-only (a reason shows instead of the editor); « Renvoyer » hidden
  *   lockedReason?           string — what the locked panel says when the row has no reason of its own
- *   onAction(row)           every action but « Marquer payé » (undo, refund, closeObligation, deleteRefund…)
- *   onSubmitMark(row, values) → { ok, error?, field? }   the « Marquer payé » form's submit
+ *   onAction(row)           every action but « Encaisser » (undo, refund, closeObligation, deleteRefund…)
+ *   onSubmitMark(row, values) → { ok, error?, field? }   the « Encaisser » form's submit
  *   markFormProps?(row)     extra `PaymentMarkForm` props (`checkPayout`, `previousDate`, `dateLabel`)
  *   onCheckAmount(rowKey, raw) → answer   server check of an amount typed in the editor
  *   onApplyAmount(formPatch)             apply the checked answer (or a `reset.patch`)
@@ -36,7 +36,7 @@
  *
  * A paid row of a direct stay carries `row.invoice` (the server's, stay-invoices rule 15): the `ledger.invoice` slot draws it under the row.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import LedgerList from '../LedgerList';
 import LedgerAmountEditor from '../LedgerAmountEditor';
@@ -52,6 +52,7 @@ const linkButtonSx = { minHeight: 44, textTransform: 'none' };
 export default function PaymentLedger({
   rows,
   closing = null,
+  nextDueKey = null,
   formatAmount,
   footer = null,
   panels,
@@ -80,6 +81,13 @@ export default function PaymentLedger({
   // Rules 17, 20, 41 — the inline form under a recorded split payment: { rowKey, kind: 'modify' | 'remainder', settlementId?, target? }.
   const [splitPanel, setSplitPanel] = useState(null);
   const closeSplit = () => setSplitPanel(null);
+  // The host may ask for the form of a reste (« Encaisser » of the summary): `{ key, kind: 'remainder', target }`, handed over to the split panel.
+  useEffect(() => {
+    if (!panel || panel.kind !== 'remainder') return;
+    setSplitPanel({ rowKey: panel.key, kind: 'remainder', target: panel.target });
+    setPanel(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `setPanel` is a state setter; the panel is handed over once
+  }, [panel]);
 
   const handleAction = (row) => {
     const action = row.action || {};
@@ -169,7 +177,7 @@ export default function PaymentLedger({
             {o.label}
           </Typography>
         ))}
-        {(split.remainders || []).map((r) => {
+        {(split.remainders || []).map((r, index) => {
           const key = `${r.targetKind}:${r.targetKey}`;
           return open && open.kind === 'remainder' && open.target === key ? (
             <PaymentMarkForm
@@ -187,8 +195,8 @@ export default function PaymentLedger({
             <Box key={key} sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1, p: 1.25, borderRadius: 1.5, bgcolor: 'warning.soft' }}>
               <Typography variant="body2" sx={{ fontWeight: 600, color: 'warning.text' }}>{r.label}</Typography>
               {!open && (
-                <Button variant="outlined" onClick={() => setSplitPanel({ rowKey: row.key, kind: 'remainder', target: key })} sx={{ minHeight: 44, borderRadius: 999, textTransform: 'none' }}>
-                  Marquer payé
+                <Button variant={row.key === nextDueKey && index === 0 && row.action?.kind !== 'mark' ? 'contained' : 'outlined'} onClick={() => setSplitPanel({ rowKey: row.key, kind: 'remainder', target: key })} sx={{ minHeight: 44, borderRadius: 999, textTransform: 'none' }}>
+                  Encaisser
                 </Button>
               )}
             </Box>
@@ -261,7 +269,7 @@ export default function PaymentLedger({
   };
 
   const renderRowPanel = (row) => {
-    if (!panel || panel.key !== row.key) return null;
+    if (!panel || panel.key !== row.key || panel.kind === 'remainder') return null;
     if (panel.kind === 'mark') {
       return (
         <PaymentMarkForm
@@ -315,6 +323,7 @@ export default function PaymentLedger({
         renderDetail={renderDetail}
         renderPanel={renderRowPanel}
         openKey={panel ? panel.key : null}
+        nextDueKey={nextDueKey}
         footer={footer}
       />
     </>

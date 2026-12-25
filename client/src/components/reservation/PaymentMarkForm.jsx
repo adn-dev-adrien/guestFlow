@@ -38,10 +38,13 @@ import DateField from '../DateField';
 import TenderLines, { tendersForDue } from '../TenderLines';
 import FocusKeeper from '../FocusKeeper';
 import ChequeDateField from '../ChequeDateField';
-import { chequeDateOf, chequeTender, isChequeDateRefusal } from '../../utils/chequeDate';
+import { chequeDateOf, chequeTender, isChequeDateRefusal, isChequeNumberRefusal } from '../../utils/chequeDate';
 import { evaluateArithmetic } from '../../utils/arithmetic';
 import { formatCurrency } from '../../utils/formatters';
 import { CHEQUE_TEXTS, TENDER_TEXTS } from '../../constants/tenderMethods';
+
+// The field of the form a refusal of the cheque lands on.
+const chequeFieldOf = (res) => (isChequeDateRefusal(res) ? 'cheque' : isChequeNumberRefusal(res) ? 'chequeNumber' : null);
 
 export default function PaymentMarkForm({
   row, today, dateLabel, onSubmit, onCancel, checkPayout, formatAmountInput, previousDate = null, methods = null,
@@ -61,6 +64,7 @@ export default function PaymentMarkForm({
   const [byCheque, setByCheque] = useState(false);
   // null while untouched: the planned bank date then follows « Perçu le ».
   const [chequeDate, setChequeDate] = useState(null);
+  const [chequeNumber, setChequeNumber] = useState('');
   const chequeSwitch = mode === 'mark' && Boolean(action.cheque) && !showLines;
   const chequeMethod = Boolean(methods) && method === 'cheque' && Boolean(splitInfo) && !showLines;
   const singleCheque = chequeMethod || (chequeSwitch && byCheque);
@@ -100,16 +104,16 @@ export default function PaymentMarkForm({
       const res = await onSubmit({ date, tenders: tendersNow.tenders, shortfall: tendersNow.shortfall });
       setBusy(false);
       if (res && res.ok === false && res.error) {
-        setError({ message: res.error, field: isChequeDateRefusal(res) ? 'cheque' : (res.field && /date$/i.test(res.field) ? 'date' : null) });
+        setError({ message: res.error, field: chequeFieldOf(res) || (res.field && /date$/i.test(res.field) ? 'date' : null) });
       }
       return;
     }
     if (singleCheque) {
       const dueCents = chequeMethod ? splitInfo.dueCents : action.cheque.dueCents;
-      const res = await onSubmit({ date, tenders: [chequeTender(dueCents, chequeDate, date)] });
+      const res = await onSubmit({ date, tenders: [chequeTender(dueCents, chequeDate, date, chequeNumber)] });
       setBusy(false);
       if (res && res.ok === false && res.error) {
-        setError({ message: res.error, field: isChequeDateRefusal(res) ? 'cheque' : (res.field && /Date$/.test(res.field) ? 'date' : null) });
+        setError({ message: res.error, field: chequeFieldOf(res) || (res.field && /Date$/.test(res.field) ? 'date' : null) });
       }
       return;
     }
@@ -135,10 +139,14 @@ export default function PaymentMarkForm({
   const messageId = useId();
   const dateError = error.field === 'date' ? error.message : '';
   const chequeError = error.field === 'cheque' ? error.message : '';
+  const chequeNumberError = error.field === 'chequeNumber' ? error.message : '';
   const formError = error.field == null ? error.message : '';
   const chequeField = singleCheque && (
     <Box sx={{ gridColumn: '1 / -1' }}>
-      <ChequeDateField value={chequeDate} receivedDate={date} error={chequeError} disabled={busy} onChange={setChequeDate} />
+      <ChequeDateField
+        value={chequeDate} receivedDate={date} error={chequeError} disabled={busy} onChange={setChequeDate}
+        number={chequeNumber} numberError={chequeNumberError} onNumberChange={setChequeNumber}
+      />
     </Box>
   );
   return (
@@ -182,6 +190,7 @@ export default function PaymentMarkForm({
           autoFocus={mode !== 'modify'}
           receivedDate={date}
           chequeError={chequeError}
+          chequeNumberError={chequeNumberError}
           onChange={setTenderState}
           disabled={busy}
         />

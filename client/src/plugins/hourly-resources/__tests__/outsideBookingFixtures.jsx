@@ -72,7 +72,7 @@ export const FICHE = {
   ledger: {
     rows: [{
       key: 'seance', label: 'Séance', amount: 60, amountCents: 6000, paidCents: 0, remainingCents: 6000, state: 'due', tone: 'due', stateLabel: 'À payer à l’arrivée',
-      action: { kind: 'mark', label: 'Marquer payé', dateLabel: 'Perçu le', split: { dueCents: 6000, methods: [{ value: 'card', label: 'CB' }] } },
+      action: { kind: 'mark', label: 'Encaisser', dateLabel: 'Perçu le', split: { dueCents: 6000, methods: [{ value: 'card', label: 'CB' }] } },
       amountEdit: { editable: true, mode: 'price', min: 0, max: null, reason: null, adjusted: false, autoCents: 6000, paidCents: 0, help: 'Calcul auto (60,00 €)' },
       detail: null,
     }],

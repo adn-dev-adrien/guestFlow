@@ -1,6 +1,6 @@
 // specs/payments/mixed-method-payments.md rules 16, 20 (audit R34-C-L1) — a correction left open on a settlement the row no longer
 // has (undone meanwhile, then recorded again) does not hide the new settlement's « Modifier » nor its reste's
-// « Marquer payé ».
+// « Encaisser ».
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -52,5 +52,5 @@ test('R34-C-L1 — « Modifier » open on settlement 41, the payment undone and 
 
   view.rerender(tree(ledgerOf([solde(42, [{ targetKind: 'bucket', targetKey: 'balance', dueCents: 720, label: 'Reste à percevoir 7,20 €' }])])));
   expect(screen.getByRole('button', { name: 'Modifier' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Marquer payé' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Encaisser' })).toBeInTheDocument();
 });

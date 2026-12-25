@@ -10,6 +10,7 @@
  * - specs/guest-app/guest-app-early-late-booking.md rules 7-8, 16, 18: `properties.earliestCheckIn` / `latestCheckOut`, `reservations.lateDepartureDueTime`, the confirmation mail's stay-hours line.
  * - specs/devis/devis-send-by-email.md rule 6a: the quote template's default choices block puts each link under its option; the template is named « Devis ».
  * - specs/payments/cheque-planned-bank-date.md §5: `payment_tenders.plannedBankDate` is added.
+ * - specs/reservations/reservation-fiche-declutter.md §5: `payment_tenders.chequeNumber` is added.
  */
 
 function run(db) {

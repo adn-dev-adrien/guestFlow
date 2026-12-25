@@ -1,11 +1,11 @@
 /**
  * The words of a cheque with a planned bank date on the fiche (specs/payments/cheque-planned-bank-date.md rules 8-9, 31). Pure.
- * `tender` = `{ plannedBankDate, bankedOn }` (`bankedOn` = the Paris day of the bank credit, null until reconciled); `day` formats a date.
+ * `tender` = `{ plannedBankDate, chequeNumber?, bankedOn }` (`bankedOn` = the Paris day of the bank credit, null until reconciled); `day` formats a date.
  */
 
 const { frenchEuros } = require('../../../shared/money');
 
-const chequeSentence = (tender, receivedDate, day) => `Chèque reçu le ${day(receivedDate)} · ${tender.bankedOn
+const chequeSentence = (tender, receivedDate, day) => `Chèque${tender.chequeNumber ? ` n° ${tender.chequeNumber}` : ''} reçu le ${day(receivedDate)} · ${tender.bankedOn
   ? `encaissé le ${day(tender.bankedOn)}` : `encaissement prévu le ${day(tender.plannedBankDate)}`}`;
 
 const isDatedCheque = (tender) => tender.method === 'cheque' && Boolean(tender.plannedBankDate);

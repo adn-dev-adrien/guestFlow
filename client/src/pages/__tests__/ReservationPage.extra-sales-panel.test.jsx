@@ -47,6 +47,7 @@ vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false, usePlugins: (
 
 import { settingsApi as api } from '../../services/settingsApi';
 import { STAY, seedFiche, openPage } from './reservationPageHarness';
+import { openSales } from './ficheFolds';
 
 const LINE = {
   ref: 'custom:7', kind: 'custom', label: 'Panier', quantity: 1, totalCents: 2500, sourceLabel: 'Fiche', status: 'dueAtDeparture',
@@ -65,6 +66,7 @@ beforeEach(() => {
 test('a started stay with the mid-stay window open offers the sale and the moment menu', async () => {
   seedFiche(api, { ...STAY, notes: '', saleDetail: DETAIL, editLock: OPEN_WINDOW });
   openPage();
+  await openSales();
   await screen.findByText('Panier');
   expect(screen.getByRole('button', { name: 'Ajouter un produit' })).toBeEnabled();
   expect(screen.getByRole('button', { name: 'Moment de Panier' })).toBeInTheDocument();
@@ -73,6 +75,7 @@ test('a started stay with the mid-stay window open offers the sale and the momen
 test('a started stay whose departure is collected offers neither', async () => {
   seedFiche(api, { ...STAY, notes: '', saleDetail: DETAIL, editLock: { ...OPEN_WINDOW, extrasEditable: false, extrasClosedReason: 'endOfStayCollected' } });
   openPage();
+  await openSales();
   await screen.findByText('Panier');
   expect(screen.queryByRole('button', { name: 'Ajouter un produit' })).toBeNull();
   expect(screen.queryByRole('button', { name: /^Moment de Panier/ })).toBeNull();
@@ -80,6 +83,7 @@ test('a started stay whose departure is collected offers neither', async () => {
 
 test('the panel renders the fiche’s own sale detail: no second request', async () => {
   openPage();
+  await openSales();
   await screen.findByText('Panier');
   expect(api.getSaleDetail).not.toHaveBeenCalled();
 });
@@ -87,6 +91,7 @@ test('the panel renders the fiche’s own sale detail: no second request', async
 test('a dirty fiche holds the panel’s writes and keeps the typed edit', async () => {
   openPage();
   fireEvent.change(await screen.findByLabelText(/^Notes/i), { target: { value: 'typed draft' } });
+  await openSales();
   const moment = await screen.findByRole('button', { name: "Moment de Panier : Enregistrer d'abord les modifications." });
   expect(moment).toHaveAttribute('aria-disabled', 'true');
   fireEvent.click(moment);
@@ -101,6 +106,7 @@ test('a dirty fiche holds the panel’s writes and keeps the typed edit', async 
 
 test('a write on a clean fiche re-reads the fiche without the page spinner', async () => {
   openPage();
+  await openSales();
   await screen.findByText('Panier');
   const notes = screen.getByLabelText(/^Notes/i);
   const loadsBefore = api.getReservation.mock.calls.length;
@@ -116,6 +122,7 @@ test('a write on a clean fiche re-reads the fiche without the page spinner', asy
 
 test('while the re-read after a write is in flight, the fiche is busy and the save carries the server’s line with the typed note', async () => {
   openPage();
+  await openSales();
   await screen.findByText('Panier');
   let answer;
   const SOLD = { ...STAY, notes: '', saleDetail: DETAIL, options: [{ isCustom: true, customOptionId: 7, title: 'Panier', totalPrice: 25 }] };

@@ -49,6 +49,7 @@ vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false, usePlugins: (
 import { settingsApi as api } from '../../services/settingsApi';
 import ReservationPage from '../ReservationPage';
 import { STAY, dayIn, heldAnswers, seedFiche } from './reservationPageHarness';
+import { openFolds } from './ficheFolds';
 
 const DEVIS = {
   id: 77, kind: 'devis', clientId: 1, propertyId: 1, startDate: dayIn(42), endDate: dayIn(45), status: 'accepted',
@@ -113,6 +114,7 @@ test('R33 N2 — a logement read that lands after the page moved on writes nothi
   await waitFor(() => expect(api.getProperty).toHaveBeenCalledWith(2, 'stay'));
   fireEvent.click(screen.getByRole('button', { name: 'aller' }));
   await waitFor(() => expect(screen.getByLabelText(/^Notes/i)).toHaveValue('note de la réservation'));
+  await openFolds();
   await waitFor(() => expect(screen.getByRole('combobox', { name: 'Logement' })).toHaveTextContent('Granja'));
   await propertyAnswers.release(2, property(2));
   await new Promise((resolve) => { setTimeout(resolve, 50); });

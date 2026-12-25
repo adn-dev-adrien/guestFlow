@@ -5508,5 +5508,29 @@
     "defect": "cheque-planned-bank-date",
     "approvedBy": "Adrien",
     "approvedAt": "2026-12-24"
+  },
+  {
+    "scope": "writes",
+    "reservationId": 1,
+    "field": "refund-create.after.ledger[2].action.label",
+    "old": "Marquer perçu",
+    "corrected": "Encaisser",
+    "reason": "Le bouton qui enregistre un paiement s'appelle « Encaisser ». Aucun montant ne bouge.",
+    "rule": "specs/reservations/reservation-fiche-declutter.md §3.2 rule 10",
+    "defect": "reservation-fiche-declutter",
+    "approvedBy": "Adrien",
+    "approvedAt": "2026-12-25"
+  },
+  {
+    "scope": "writes",
+    "reservationId": 4,
+    "field": "untick-with-refund.after.ledger[1].action.label",
+    "old": "Marquer perçu",
+    "corrected": "Encaisser",
+    "reason": "Le bouton qui enregistre un paiement s'appelle « Encaisser ». Aucun montant ne bouge.",
+    "rule": "specs/reservations/reservation-fiche-declutter.md §3.2 rule 10",
+    "defect": "reservation-fiche-declutter",
+    "approvedBy": "Adrien",
+    "approvedAt": "2026-12-25"
   }
 ]

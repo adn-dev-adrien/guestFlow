@@ -463,7 +463,7 @@ function buildLedger({
         }
         base = {
           ...due,
-          action: canAct && depositAmount > 0 ? { kind: 'mark', label: 'Marquer perçu', dateLabel: 'Perçu le' } : null,
+          action: canAct && depositAmount > 0 ? { kind: 'mark', label: 'Encaisser', dateLabel: 'Perçu le' } : null,
           amountEdit,
         };
         if (override != null && quote && quote.autoDepositAmount != null) {
@@ -543,7 +543,7 @@ function buildLedger({
         base = {
           ...(balanceAmount > 0 ? dueState(balanceDueDate, today, stayYear, { platformPayout: ota }) : nothingDue()),
           action: canAct && balanceAmount > 0
-            ? { kind: 'mark', label: ota ? 'Marquer reçu' : 'Marquer perçu', dateLabel: ota ? 'Reçu le' : 'Perçu le', payout: { expected: soldeCommission > 0 ? round2(balanceAmount - soldeCommission) : null } }
+            ? { kind: 'mark', label: 'Encaisser', dateLabel: ota ? 'Reçu le' : 'Perçu le', payout: { expected: soldeCommission > 0 ? round2(balanceAmount - soldeCommission) : null } }
             : null,
           // specs/platforms/platform-statement-after-payout.md rule 11 — a platform sale's statement is also written on a locked fiche.
           amountEdit: cancelled
@@ -578,7 +578,7 @@ function buildLedger({
         amountEdit = { editable: true, mode: 'price', min: null, max: null, reason: null, help: 'Un autre solde change le prix de l\'hébergement.' };
       }
       if (paid.deposit) detail.hint = 'Acompte perçu : modifier le solde change le prix';
-      base = { ...due, action: canAct && balanceAmount > 0 ? { kind: 'mark', label: 'Marquer perçu', dateLabel: 'Perçu le' } : null, amountEdit };
+      base = { ...due, action: canAct && balanceAmount > 0 ? { kind: 'mark', label: 'Encaisser', dateLabel: 'Perçu le' } : null, amountEdit };
     }
     // Rule 24 of the reconciliation spec — a penalty is declared where the payout is, even on a fiche whose amounts are frozen.
     const penaltyAction = isPlatform && canAct ? { label: 'Déclarer une pénalité' } : null;
@@ -629,7 +629,7 @@ function buildLedger({
       base = {
         state: 'due', tone: amount > 0 ? 'due' : 'muted', stateLabel: amount > 0 ? dueLabel : 'Rien à percevoir',
         action: canAct && amount > 0 ? {
-          kind: 'mark', label: 'Marquer perçu', dateLabel: 'Perçu le', cash: true,
+          kind: 'mark', label: 'Encaisser', dateLabel: 'Perçu le', cash: true,
           // Rule 68 (D20) — the end-of-stay complement waits for the check-out: the mark is shown, closed, with its reason.
           ...(holdsEndOfStay && !endOfStayCollectible ? { disabled: true, reason: END_OF_STAY_BEFORE_CHECKOUT_CAPTION } : {}),
         } : null,
@@ -906,8 +906,18 @@ function buildLedger({
     acompteCommissionAmount: acompteCommission,
     platformCommissionAmount: soldeCommission,
   });
+  // specs/reservations/reservation-fiche-declutter.md rule 23 — rows that say nothing, flagged for the display alone: the ledger keeps them.
+  for (const x of rows) {
+    if ((x.key === 'deposit' && x.state === 'na') || (x.key === 'cautionReturned' && x.state === 'waiting')) x.hidden = true;
+  }
+  // Its rule 11 — the first row still to collect, never the caution. An installment is marked from its plan card: its row carries no action.
+  // A row paid in part is still to collect: its reste (`split.remainders`) carries the button.
+  const collectable = (x) => Boolean(x.split && x.split.remainders.length > 0) || (String(x.key).startsWith('installment-') ? x.state !== 'paid' && Number(x.amount) > 0
+    : Boolean(x.action) && x.action.kind === 'mark' && !x.action.disabled && !String(x.key).startsWith('caution'));
+  const nextDue = canAct ? rows.find(collectable) : null;
   return {
     rows,
+    nextDueKey: nextDue ? nextDue.key : null,
     remaining,
     // Rule 73 (verification R42 L4) — a cancelled stay that owes nothing closes on its rows' own words: nothing was
     // necessarily collected, so « Tout est perçu » would read the write-off as a payment.
@@ -976,7 +986,7 @@ function decorateSplitRows(rows, { stay = null, settlements, canAct, stayYear, i
     const f = targetFigures(list, { currentCents: currentCentsOf(first.parts, stay) });
     const dueCents = Math.round(f.shortfallDueCents);
     const views = list.map((s, i) => {
-      // The reste still due has its own block (`split.remainders`), with its « Marquer payé »: not repeated here.
+      // The reste still due has its own block (`split.remainders`), with its « Encaisser »: not repeated here.
       const shortfall = s.shortfallKind === 'waived'
         ? { kind: 'waived', label: `Geste commercial ${formatEuros(s.shortfallCents / 100)}` }
         : null;
@@ -996,7 +1006,7 @@ function decorateSplitRows(rows, { stay = null, settlements, canAct, stayYear, i
         // A prepaid line is the plugin's: its undo is the plugin's gesture, never the split form's « Modifier ».
         edit: canAct && !s.tenders.some((t) => t.method === PREPAID) ? {
           dueCents: s.dueCents,
-          tenders: s.tenders.map((t) => ({ method: t.method, amountCents: t.amountCents, internal: Number(t.internal) === 1, ...(isDatedCheque(t) ? { plannedBankDate: t.plannedBankDate } : {}) })),
+          tenders: s.tenders.map((t) => ({ method: t.method, amountCents: t.amountCents, internal: Number(t.internal) === 1, ...(isDatedCheque(t) ? { plannedBankDate: t.plannedBankDate, chequeNumber: t.chequeNumber || null } : {}) })),
           shortfallKind: s.shortfallKind || null,
           // Rule 44 — an acompte or an installment is corrected whole too.
           ...(kinds.includes('deposit') || first.targetKind === 'installment' ? { whole: true } : {}),

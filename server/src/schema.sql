@@ -583,7 +583,9 @@ CREATE TABLE IF NOT EXISTS payment_tenders (
     ref TEXT,
     label TEXT,
     -- specs/payments/cheque-planned-bank-date.md §5: the day a cheque is expected on the account; NULL on every other line.
-    plannedBankDate TEXT
+    plannedBankDate TEXT,
+    -- specs/reservations/reservation-fiche-declutter.md §5: the number printed on a cheque, as text (leading zeros kept); NULL when not given.
+    chequeNumber TEXT
   );
 
 CREATE TABLE IF NOT EXISTS resource_properties (

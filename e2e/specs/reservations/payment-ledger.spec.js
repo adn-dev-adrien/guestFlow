@@ -35,7 +35,7 @@ test('direct stay: set the solde, refusal in place, mark the acompte (future ref
 
   const deposit = page.locator('[data-row="deposit"]');
   const balance = page.locator('[data-row="balance"]');
-  await expect(deposit.getByRole('button', { name: 'Marquer perçu : Acompte' })).toBeVisible();
+  await expect(deposit.getByRole('button', { name: 'Encaisser : Acompte' })).toBeVisible();
 
   // Rule 16 — an acompte above the accommodation is refused, in French, under the field.
   await deposit.getByRole('button', { name: /Modifier le montant : Acompte/ }).click();
@@ -52,7 +52,7 @@ test('direct stay: set the solde, refusal in place, mark the acompte (future ref
   await expect(balance.getByRole('button', { name: /Modifier le montant : Solde/ })).toContainText('150,00');
 
   // Rule 9 — a future date is refused, the form stays open with the typed value.
-  await deposit.getByRole('button', { name: 'Marquer perçu : Acompte' }).click();
+  await deposit.getByRole('button', { name: 'Encaisser : Acompte' }).click();
   await deposit.getByLabel('Perçu le').fill(`${FAR_YEAR}-01-01`);
   await deposit.getByRole('button', { name: 'Valider' }).click();
   await expect(deposit.getByText('Un encaissement ne peut pas être daté dans le futur.')).toBeVisible({ timeout: 10_000 });
@@ -71,30 +71,28 @@ test('direct stay: set the solde, refusal in place, mark the acompte (future ref
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText("L'écriture comptable correspondante disparaît.");
   await dialog.getByRole('button', { name: 'Annuler la perception' }).click();
-  await expect(deposit.getByRole('button', { name: 'Marquer perçu : Acompte' })).toBeVisible({ timeout: 10_000 });
+  await expect(deposit.getByRole('button', { name: 'Encaisser : Acompte' })).toBeVisible({ timeout: 10_000 });
 
   // Rule 12 — « Restituer » only after « Recevoir ».
   const returned = page.locator('[data-row="cautionReturned"]');
-  await expect(returned.getByText('Après réception')).toBeVisible();
-  await expect(returned.getByRole('button', { name: /^Restituer/ })).toHaveCount(0);
+  await expect(returned).toHaveCount(0);
   const received = page.locator('[data-row="cautionReceived"]');
   await received.getByRole('button', { name: /^Recevoir/ }).click();
   await received.getByRole('button', { name: 'Valider' }).click();
   await expect(returned.getByRole('button', { name: /^Restituer/ })).toBeVisible({ timeout: 10_000 });
 });
 
-test('platform stay: « Marquer reçu » asks for the transfer, typed when the commission is unknown', async ({ page }) => {
+test('platform stay: « Encaisser » asks for the transfer, typed when the commission is unknown', async ({ page }) => {
   const property = await createProperty({ name: 'E2E ledger platform villa' });
   const client = await createClient({ firstName: 'Paul', lastName: 'Versement' });
   const reservation = await createReservation({
     propertyId: property.id, clientId: client.id, startDate: `${FAR_YEAR}-11-05`, endDate: `${FAR_YEAR}-11-08`, adults: 2, platform: 'Booking',
   });
   await openFiche(page, reservation.id);
-  await expect(page.locator('[data-row="deposit"]')).toContainText('Sans objet');
-
   const payout = page.locator('[data-row="balance"]');
   await expect(payout).toContainText('Versement Booking');
-  await payout.getByRole('button', { name: /^Marquer reçu/ }).click();
+  await expect(page.locator('[data-row="deposit"]')).toHaveCount(0);
+  await payout.getByRole('button', { name: /^Encaisser/ }).click();
   // No commission entered: the transfer is not prefilled with the gross, it is typed (review of #727).
   await expect(payout.getByLabel('Virement reçu (€)')).toHaveValue('');
   await payout.getByLabel('Virement reçu (€)').fill('100');
@@ -118,7 +116,7 @@ test('the ledger does not scroll sideways on a phone', async ({ page }) => {
 
 // Review of #727 (B1) — a payout received on a PAST, locked platform stay: the transfer rides the mark,
 // the fiche is never saved whole, nothing is re-priced (specs/payments/reservation-payment-ledger.md rule 34).
-test('past platform stay: « Marquer reçu » records the transfer without saving the fiche', async ({ page }) => {
+test('past platform stay: « Encaisser » records the transfer without saving the fiche', async ({ page }) => {
   const property = await createProperty({ name: 'E2E ledger past platform villa' });
   const client = await createClient({ firstName: 'Iris', lastName: 'Passé' });
   const reservation = await createReservation({
@@ -131,7 +129,7 @@ test('past platform stay: « Marquer reçu » records the transfer without savin
   await openFiche(page, reservation.id);
   const payout = page.locator('[data-row="balance"]');
   await expect(payout.getByText(/^En retard depuis le/)).toBeVisible();
-  await payout.getByRole('button', { name: /^Marquer reçu/ }).click();
+  await payout.getByRole('button', { name: /^Encaisser/ }).click();
   await payout.getByLabel('Virement reçu (€)').fill('250');
   await payout.getByRole('button', { name: 'Valider' }).click();
   await expect(payout.getByText(/^Reçu le .* · Booking$/)).toBeVisible({ timeout: 10_000 });
@@ -165,7 +163,7 @@ test('drifted stored amount: shown and marked as stored, no save, the fiche stay
   await openFiche(page, reservation.id);
   const balance = page.locator('[data-row="balance"]');
   await expect(balance.getByRole('button', { name: /Modifier le montant : Solde/ })).toContainText(String(drifted).replace('.', ','));
-  await balance.getByRole('button', { name: /^Marquer perçu/ }).click();
+  await balance.getByRole('button', { name: /^Encaisser/ }).click();
   await balance.getByRole('button', { name: 'Valider' }).click();
   await expect(balance.getByText(/^Perçu le /)).toBeVisible({ timeout: 10_000 });
   expect(puts).toEqual([]);

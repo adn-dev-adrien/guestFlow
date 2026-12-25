@@ -1,0 +1,1 @@
+- **« Encaisser »** (spec `reservation-fiche-declutter.md` rules 10, 11, 23): « Marquer perçu » and « Marquer reçu » read « Encaisser » on the fiche and on the bath ledger; the ledger names the next row to collect (`nextDueKey`) and only its button is filled. An acompte without object and a caution not received yet are no longer listed.

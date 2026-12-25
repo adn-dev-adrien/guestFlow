@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiche réservation allégée</title>
+<meta name="claude:search" content="Interactive proposal for a lighter booking record screen. A person clicks through a sample record, folds and unfolds options, records a payment by cheque with its number, answers seven multiple-choice questions and copies the summary of their choices.">
+<style>
+:root{--fir:#2F5D46;--ink:#27251F;--muted:#6E6A5E;--paper:#F8F5EF;--card:#fff;--div:rgba(60,54,36,.16);--ok:#2F6A43;--ok-soft:#E6EFE7;--warn:#6F5112;--warn-soft:#F6EDD7;--err:#A8433A;--neu:#ECEAE4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:1160px;margin:0 auto;padding:24px 16px 64px}
+.prose{max-width:760px}
+h1,h2,.card>h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.25}
+h1{font-size:28px;margin:0 0 8px}h2{font-size:22px;margin:40px 0 8px}
+.card>h3{font-size:20px;margin:0 0 8px}
+h4{margin:16px 0 6px;font-size:16px}
+p{margin:0 0 12px}.muted{color:var(--muted);font-size:14px}
+ul{margin:0 0 12px;padding-left:20px}li{margin:6px 0}
+button{font:inherit;font-size:14px;font-weight:500;min-height:44px;border-radius:999px;border:1px solid var(--fir);background:#fff;color:var(--fir);padding:6px 16px;cursor:pointer}
+button:active{opacity:.75}button.fill{background:var(--fir);color:#fff;font-weight:600}
+button.text{border-color:transparent;background:transparent;padding:6px 8px}
+button[aria-pressed=true]{background:var(--ok-soft);font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.card{background:var(--card);border-radius:14px;padding:16px;box-shadow:0 3px 16px rgba(60,54,36,.09);min-width:0}
+#frame{container-type:inline-size;margin:0 auto}
+#frame.phone{max-width:390px}
+.fiche{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.left{display:grid;gap:16px;min-width:0}
+.resume{display:none}
+.pbar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--div);margin:0 -4px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-radius:14px 14px 0 0;box-shadow:0 -3px 16px rgba(60,54,36,.09)}.pbar b{display:block;font-variant-numeric:tabular-nums}
+@container(min-width:860px){.fiche{grid-template-columns:minmax(0,1fr) 300px;align-items:start}.resume{display:block}.pbar{display:none}}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.head h3{font:600 20px/1.25 "Source Serif 4",Georgia,serif;margin:0}
+.facts{display:grid;gap:4px 16px;grid-template-columns:1fr}
+@container(min-width:560px){.facts{grid-template-columns:1fr 1fr}}
+.facts div span{display:block;color:var(--muted);font-size:13px}
+.line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--div)}
+.line:first-of-type{border-top:0}
+.amt{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.chip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600;background:var(--neu);color:var(--muted)}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.opt{border:1px solid var(--div);border-radius:14px;padding:10px 12px;display:flex;justify-content:space-between;gap:12px;align-items:center;margin:8px 0}
+.opt.on{border-color:var(--fir)}
+.opt small{display:block;color:var(--muted)}
+input[type=checkbox].sw{appearance:none;width:44px;height:26px;border-radius:99px;background:#aaa69b;position:relative;flex:none;cursor:pointer;margin:9px 0;transition:background-color .15s ease-out}
+.sw::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:3px;left:3px;transition:transform .15s ease-out}
+input[type=checkbox].sw:checked{background:var(--fir)}.sw:checked::after{transform:translateX(18px)}
+.form{background:var(--paper);border-radius:14px;padding:12px;display:grid;gap:10px;margin:4px 0 12px}
+.grid{display:grid;gap:10px}@container(min-width:560px){.grid{grid-template-columns:1fr 1fr}}
+label.f{font-size:13px;color:var(--muted);display:block}
+label.f input{display:block;width:100%;font:16px Inter,-apple-system,sans-serif;color:var(--ink);min-height:44px;border:1px solid #bdb8aa;border-radius:12px;padding:8px 12px;background:#fff}
+label.f input.bad{border-color:var(--err)}
+.help{font-size:13px;color:var(--muted)}.help.bad{color:var(--err);font-weight:600}
+.swl{display:flex;gap:10px;align-items:center}
+.sum{display:flex;justify-content:space-between;gap:12px;padding:6px 0}
+.due{margin-top:8px;padding:12px;border-radius:14px;background:var(--warn-soft);display:grid;gap:8px}
+.due.ok{background:var(--ok-soft);color:var(--ok);font-weight:600}
+.due b{font-size:22px;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:8px 8px 8px 0;border-top:1px solid var(--div);vertical-align:top}
+fieldset{border:0;padding:0;margin:0 0 24px}legend{font-weight:600;padding:0;margin-bottom:6px}
+label.q{display:block;padding:12px;border:1px solid var(--div);border-radius:14px;margin:6px 0;background:#fff;cursor:pointer}
+label.q:has(input:checked){border-color:var(--fir);box-shadow:0 0 0 1px var(--fir)}
+label.q small{display:block;color:var(--muted);font-size:14px}
+textarea{width:100%;min-height:190px;font:16px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--div);border-radius:14px;padding:12px;background:#fff}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body><main>
+<div class="prose">
+<h1>Fiche réservation allégée</h1>
+<p>La fiche ne montre plus que ce qui concerne le séjour. Ce qui reste à encaisser se voit dès l'ouverture, et un chèque porte son numéro.</p>
+<h2>Constat</h2>
+<p>Mesuré sur trois fiches réelles, écran de 1 440 px : la page fait <strong>4 560, 5 184 et 5 813 px</strong> de haut.</p>
+<table>
+<tr><th>Bloc</th><th>Hauteur</th><th>Problème</th></tr>
+<tr><td>Options et ressources</td><td>1 480 à 2 283 px</td><td>Surtout des options non prises.</td></tr>
+<tr><td>Finance</td><td>699 à 1 576 px</td><td>Prix ajusté et réduction, souvent vides, passent avant les paiements.</td></tr>
+<tr><td>Ventes du séjour</td><td>environ 400 à 750 px</td><td>Répète ligne par ligne le résumé tarifaire.</td></tr>
+<tr><td>Résumé tarifaire</td><td>824 à 1 265 px</td><td>Répète les paiements déjà listés dans Finance.</td></tr>
+</table>
+</div>
+
+<h2>La fiche proposée</h2>
+<p class="prose muted">Exemple fictif, tout est cliquable. Les réponses aux questions plus bas modifient cette fiche. Les prix ne se recalculent pas ici quand une option change.</p>
+<div class="bar"><button data-view="desk">Ordinateur</button><button data-view="phone">Téléphone</button><button class="text" data-act="reset">Réinitialiser l'exemple</button></div>
+<div id="frame"><div class="fiche" id="fiche"></div></div>
+
+<div class="prose">
+<h2>Ce qui change</h2>
+<ul>
+<li><strong>Options :</strong> seules celles qui sont prises s'affichent, ressources et petit déjeuner compris. Un seul bouton montre les autres.</li>
+<li><strong>Paiement :</strong> « Marquer perçu » devient « Encaisser », en vert plein sur le prochain montant dû.</li>
+<li><strong>Chèque :</strong> un champ « N° de chèque » s'ajoute partout où un chèque se saisit (fiche, arrivée, départ, échéances, bain, vente). Le numéro s'affiche sur la fiche, dans « Chèques à déposer », en comptabilité et au rapprochement.</li>
+<li><strong>Lignes sans objet masquées :</strong> « Acompte · sans objet », « Caution restituée » avant réception, « Créer un échéancier » quand c'est impossible, échéances déjà listées dans les paiements.</li>
+<li><strong>Plateforme</strong> rejoint la carte Séjour.</li>
+</ul>
+<h2>Ce qui ne change pas</h2>
+<ul>
+<li>Un devis ou une réservation en création montre toutes les options, comme aujourd'hui.</li>
+<li>Prix, calculs, écritures comptables et ordre des cartes restent les mêmes. Une option repliée n'est jamais une option facturée.</li>
+<li>La fiche bain garde son contenu. Elle reçoit seulement le bouton « Encaisser » et le numéro de chèque.</li>
+</ul>
+<h2>Limite du numéro de chèque</h2>
+<p>Le numéro aide à reconnaître le chèque à l'œil. Il ne suffira pas à le rapprocher seul : le seul chèque présent dans les données Qonto examinées porte le nom du tireur, sans numéro. Si un numéro figure un jour dans le libellé, la référence ou la note, il servira de preuve pour la proposition.</p>
+<h2>Arbitrages</h2>
+<form id="qs"></form>
+<h2>Résumé des choix</h2>
+<textarea id="out" readonly aria-label="Résumé des choix"></textarea>
+<div class="bar"><button class="fill" id="copy">Copier</button><span id="copied" class="muted" role="status"></span></div>
+</div>
+</main>
+<script>
+const QS=[
+['pay','Où placer « Encaisser » ?',[['both','Dans le résumé et dans Finance (recommandé)','Visible sans défiler ; le bouton du résumé ouvre la saisie dans Finance.'],['row','Dans Finance seulement','Bouton vert sur la ligne due, rien dans le résumé.']]],
+['facts','Séjour et voyageurs',[['read','En lecture, avec « Modifier » (recommandé)','Quelques lignes au lieu du calendrier et des champs. Une alerte ou un refus rouvre la carte.'],['fields','Champs toujours ouverts','Comme aujourd\'hui.']]],
+['sales','Ventes du séjour',[['fold','Repliées sur une ligne (recommandé)','Le nombre de lignes, le reste à payer et « Ajouter un produit » restent visibles.'],['open','Toujours détaillées','Comme aujourd\'hui.']]],
+['price','Prix ajusté et réduction',[['fold','Repliés sous « Ajuster le prix » (recommandé)','Une valeur déjà saisie reste affichée en clair.'],['open','Toujours ouverts','Comme aujourd\'hui.']]],
+['resume','Paiements dans le résumé tarifaire',[['short','Seulement le reste à percevoir (recommandé)','Le détail reste dans Finance.'],['full','Acompte, solde et caution en plus','Comme aujourd\'hui.']]],
+['num','Numéro de chèque',[['opt','Facultatif (recommandé)','Le paiement s\'enregistre sans lui ; il s\'ajoute ensuite par « Modifier ».'],['req','Obligatoire','Pas d\'enregistrement sans numéro.']]],
+['devis','Devis déjà enregistré, rouvert',[['all','Toutes les options, comme en création (recommandé)','Le repli commence une fois le devis converti en réservation.'],['fold','Options prises seulement','Même repli que la réservation.']]]
+];
+const A=Object.fromEntries(QS.map(([k,,o])=>[k,o[0][0]]));
+const TODAY='2026-12-25';
+const OPTS=[['Linge de lit','13 personnes · inclus',1],['Ménage','80,00 €',1],['Arrivée anticipée','Prix proportionnel à la nuit',0],['Départ tardif','Prix proportionnel à la nuit',0],['Linge de toilette','8,00 € par pers.',0],['Peignoir','5,00 €',0],['Petit déjeuner','10,00 € par pers. et par jour',0],['Balade nocturne','Animations',0],['Jus de pomme 1 l','Boissons',0],['Planche apéro','Restauration',0],['Bain nordique','30,00 € par heure',0]];
+let S;
+const fresh=()=>({opts:OPTS.map(o=>o[2]),more:false,edit:false,guests:false,sales:false,price:false,open:null,err:{},
+ f:null,rows:[
+ {k:'acompte',l:'Acompte',c:55000,paid:'Perçu le 12/10 · virement'},
+ {k:'solde',l:'Solde',c:125900,due:'À percevoir'},
+ {k:'compl',l:"Complément d'arrivée",c:2520,due:"À percevoir à l'arrivée"},
+ {k:'caution',l:'Caution',c:50000,due:"À recevoir à l'arrivée",caution:1}]});
+S=fresh();
+let view=matchMedia('(max-width:700px)').matches?'phone':'desk';
+const eur=c=>(c/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}).replace(/ /g,' ')+' €';
+const dm=d=>d.slice(8)+'/'+d.slice(5,7);
+const b=(act,t,cls='',x='')=>`<button type="button" class="${cls}" data-act="${act}" ${x}>${t}</button>`;
+const left=()=>S.rows.filter(r=>!r.paid&&!r.caution).reduce((s,r)=>s+r.c,0);
+const next=()=>S.rows.find(r=>!r.paid&&!r.caution);
+function form(r){const f=S.f,e=S.err;return `<div class="form" role="group" aria-label="Encaisser ${r.l}">
+<div class="grid"><label class="f">${r.caution?'Reçue le':'Perçu le'}<input type="date" data-f="date" value="${f.date}"></label></div>
+${r.caution?'':`<label class="swl"><input class="sw" type="checkbox" data-f="chq" ${f.chq?'checked':''}>Payé par chèque</label>`}
+${f.chq?`<div class="grid"><div><label class="f">Encaissement prévu le<input type="date" data-f="plan" class="${e.plan?'bad':''}" value="${f.plan}"></label><div class="help ${e.plan?'bad':''}">${e.plan||'La date réelle viendra du rapprochement bancaire.'}</div></div>
+<div><label class="f">N° de chèque${A.num==='opt'?' (facultatif)':''}<input inputmode="numeric" autocomplete="off" data-f="num" class="${e.num?'bad':''}" value="${f.num.replace(/[&"<]/g,'')}"></label><div class="help ${e.num?'bad':''}">${e.num||'Les 7 premiers chiffres en bas du chèque.'}</div></div></div>`:''}
+<div class="bar" style="margin:0">${b('ok','Valider','fill')}${b('cancel','Annuler','text')}</div></div>`}
+function render(){
+ const taken=OPTS.map((o,i)=>i).filter(i=>S.opts[i]),others=OPTS.map((o,i)=>i).filter(i=>!S.opts[i]);
+ const opt=i=>`<div class="opt ${S.opts[i]?'on':''}"><div><strong>${OPTS[i][0]}</strong><small>${OPTS[i][1]}</small></div><input class="sw" type="checkbox" aria-label="${OPTS[i][0]}" data-opt="${i}" ${S.opts[i]?'checked':''}></div>`;
+ const read=A.facts==='read',ed=!read||S.edit,gu=!read||S.guests,n=next(),L=left();
+ const field=(l,v,t='text')=>`<label class="f">${l}<input type="${t}" value="${v}"></label>`;
+ const sales=[['Hébergement',172900],['Taxe de séjour',2520],['Linge de lit × 13',0],['Ménage',8000]];
+ const det=A.sales==='open'||S.sales,pr=A.price==='open'||S.price;
+ document.getElementById('fiche').innerHTML=`<div class="left">
+<section class="card"><div class="head"><h3>Séjour</h3>${read?b('edit',S.edit?'Replier':'Modifier','text',`aria-expanded="${S.edit}"`):''}</div>
+${ed?`<div class="grid">${field('Logement','Granja')}${field('Plateforme','Direct')}${field('Arrivée','2026-12-30','date')}${field('Départ','2027-01-02','date')}${field("Heure d'arrivée",'16:00','time')}${field('Heure de départ','10:00','time')}</div><p class="help">Le calendrier des jours s'affiche ici, comme aujourd'hui.</p>`
+:`<div class="facts"><div><span>Granja · 3 nuits</span><strong>30/12/2026 → 02/01/2027</strong></div><div><span>Horaires · plateforme</span><strong>16:00 → 10:00 · Direct</strong></div></div>`}</section>
+<section class="card"><div class="head"><h3>Client</h3>${b('noop','Changer','text')}</div><strong>Camille Martin</strong> <span class="chip">FR</span></section>
+<section class="card"><div class="head"><h3>Voyageurs</h3>${read?b('guests',S.guests?'Replier':'Modifier','text',`aria-expanded="${S.guests}"`):''}</div>
+${gu?`<div class="grid">${field('Adultes',7,'number')}${field('Enfants',4,'number')}${field('Ados',2,'number')}${field('Bébés',0,'number')}</div>`:`<strong>13 voyageurs</strong> <span class="muted">7 adultes · 4 enfants · 2 ados</span>`}</section>
+<section class="card"><h3>Options et ressources</h3>${taken.map(opt).join('')||'<p class="muted">Aucune option prise.</p>'}
+<div class="bar" style="margin:4px 0">${others.length?b('more',S.more?'Réduire':others.length===1?(taken.length?"Voir l’autre":"Voir l’option"):`Voir les ${others.length} ${taken.length?'autres':'options'}`,'text',`aria-expanded="${S.more}"`):''}${b('noop','Ajouter une ligne','text')}</div>
+${S.more?others.map(opt).join(''):''}</section>
+<section class="card"><div class="head"><h3>Ventes du séjour</h3>${b('noop','Ajouter un produit')}</div>
+<p class="muted" style="margin:4px 0">${sales.length} lignes · reste à payer ${eur(L)} ${A.sales==='fold'?b('sales',S.sales?'Masquer le détail':'Détail','text',`aria-expanded="${S.sales}"`):''}</p>
+${det?sales.map(s=>`<div class="line"><span>${s[0]}</span><span class="amt">${s[1]?eur(s[1]):'Offert'}</span></div>`).join(''):''}</section>
+<section class="card" id="fin"><div class="head"><h3>Finance</h3>${A.price==='fold'?b('price',S.price?'Replier':'Ajuster le prix','text',`aria-expanded="${S.price}"`):''}</div>
+${pr?`<div class="form"><div>Prix hébergement calculé : <strong>${eur(142900)}</strong></div><div class="grid">${field('Prix ajusté (€)','')}${field('Réduction (%)','')}</div></div>`:''}
+<h4>Paiements</h4>
+${S.rows.map(r=>`<div class="line"><div><strong>${r.l}</strong><br><span class="chip ${r.paid?'ok':'warn'}">${r.paid||r.due}</span></div><div class="amt">${eur(r.c)}<br>${r.paid?(r.k==='acompte'?'':(r.chq?b('modify','Modifier','text',`data-k="${r.k}"`):'')+b('undo','Annuler','text',`data-k="${r.k}"`)):S.open===r.k?'':b('open',r.caution?'Recevoir':'Encaisser',r===n?'fill':'',`data-k="${r.k}"`)}</div></div>${S.open===r.k?form(r):''}`).join('')}
+<div class="line"><strong>${L?'Reste à percevoir':'Tout est perçu'}</strong><span class="amt">${L?eur(L):''}</span></div>
+<div>${b('noop','Nouveau remboursement','text')}</div></section>
+<div class="pbar"><span class="muted">${L?'Reste à percevoir':'Tout est perçu'}<b style="color:var(--ink)">${L?eur(L):eur(183420)}</b></span>${L&&A.pay==='both'?b('jump','Encaisser','fill'):''}</div></div>
+<aside class="card resume"><h3>Résumé tarifaire</h3>
+<div class="sum"><span>Hébergement, 3 nuits</span><span class="amt">${eur(142900)}</span></div><div class="sum"><span>Surcoût voyageurs</span><span class="amt">${eur(30000)}</span></div><div class="sum"><span>Linge de lit</span><span class="amt">Inclus</span></div><div class="sum"><span>Ménage</span><span class="amt">${eur(8000)}</span></div><div class="sum"><span>Taxe de séjour</span><span class="amt">${eur(2520)}</span></div>
+<div class="sum" style="border-top:1px solid var(--div);margin-top:6px"><strong>Total du séjour</strong><span class="amt">${eur(183420)}</span></div>
+${A.resume==='full'?S.rows.map(r=>`<div class="sum"><span>${r.l}</span><span class="amt">${eur(r.c)}</span></div>`).join(''):''}
+${L?`<div class="due"><span>Reste à percevoir</span><b>${eur(L)}</b>${A.pay==='both'?b('jump',`Encaisser · ${n.l} ${eur(n.c)}`,'fill'):''}</div>`:'<div class="due ok">Tout est perçu</div>'}</aside>`;
+ const fr=document.getElementById('frame');fr.className=view==='phone'?'phone':'';
+ document.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.view===view));
+}
+const start=k=>{S.open=k;S.err={};const r=S.rows.find(x=>x.k===k);S.f=r.saved?{...r.saved}:{date:TODAY,chq:false,plan:TODAY,num:''}};
+const focus=s=>{const e=document.querySelector(s);if(e)e.focus()};
+document.addEventListener('click',ev=>{
+ const v=ev.target.closest('[data-view]');if(v){view=v.dataset.view;render();return}
+ const t=ev.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,k=t.dataset.k;let after=`[data-act="${a}"]`;
+ if(a==='noop')return;
+ if(a==='reset')S=fresh();
+ if(a==='edit'||a==='guests'||a==='more'||a==='sales'||a==='price')S[a]=!S[a];
+ if(a==='open'||a==='jump'){start(a==='jump'?next().k:k);after='[data-f=date]'}
+ if(a==='modify'){const r=S.rows.find(x=>x.k===k);r.prev={paid:r.paid,chq:r.chq};r.paid=null;start(k);after='[data-f=num]'}
+ if(a==='undo'){const r=S.rows.find(x=>x.k===k);r.paid=null;r.chq=false;r.saved=null;after=`[data-act=open][data-k=${k}]`}
+ if(a==='cancel'){const r=S.rows.find(x=>x.k===S.open);if(r.prev){Object.assign(r,r.prev);r.prev=null}S.open=null;after='[data-act=open]'}
+ if(a==='ok'){const f=S.f,e={},r=S.rows.find(x=>x.k===S.open);
+  if(f.chq){const lim=new Date(f.date);lim.setFullYear(lim.getFullYear()+1);
+   if(!f.plan)e.plan="Date d'encaissement prévue manquante.";else if(f.plan<f.date)e.plan="L'encaissement ne peut pas précéder la réception du chèque.";else if(f.plan>lim.toISOString().slice(0,10))e.plan='Date trop lointaine : un an au plus après la réception.';
+   const num=f.num.replace(/\s/g,'');if(!num&&A.num==='req')e.num='Numéro de chèque manquant.';else if(num&&!/^\d{1,20}$/.test(num))e.num='Numéro de chèque : chiffres uniquement.';f.num=num}
+  S.err=e;if(Object.keys(e).length)after=e.plan?'[data-f=plan]':'[data-f=num]';
+  else{r.chq=f.chq;r.prev=null;r.saved={...f};r.paid=f.chq?`Chèque${f.num?' n° '+f.num:''} reçu le ${dm(f.date)} · encaissement prévu le ${dm(f.plan)}`:`${r.caution?'Reçue':'Perçu'} le ${dm(f.date)}`;S.open=null;after='[data-act=open]'}}
+ render();focus(after);
+ if(a==='jump')document.getElementById('fin').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+});
+document.addEventListener('input',ev=>{const f=ev.target.dataset.f;if(f&&f!=='chq')S.f[f]=ev.target.value});
+document.addEventListener('change',ev=>{const t=ev.target;
+ if(t.dataset.f==='chq'){S.f.chq=t.checked;S.f.plan=S.f.date;render();focus('[data-f=chq]')}
+ if(t.dataset.opt!==undefined){S.opts[t.dataset.opt]=t.checked?1:0;render();focus(`[data-opt="${t.dataset.opt}"]`)}
+ if(t.closest('#qs')){A[t.name]=t.value;render();out()}});
+document.getElementById('qs').innerHTML=QS.map(([k,l,o],i)=>`<fieldset><legend>${i+1}. ${l}</legend>${o.map(([v,t,d],j)=>`<label class="q"><input type="radio" name="${k}" value="${v}" ${j?'':'checked'}> ${t}<small>${d}</small></label>`).join('')}</fieldset>`).join('');
+const out=()=>{document.getElementById('out').value='Fiche réservation allégée, mes choix :\n'+QS.map(([k,l,o],i)=>`${i+1}. ${l} : ${o.find(x=>x[0]===A[k])[1].replace(' (recommandé)','')}`).join('\n');document.getElementById('copied').textContent=''};
+document.getElementById('copy').onclick=async()=>{const t=document.getElementById('out');let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true}catch{t.select();ok=document.execCommand('copy')}document.getElementById('copied').textContent=ok?'Copié.':'Copie impossible : le texte est sélectionné.'};
+render();out();
+</script></body></html>

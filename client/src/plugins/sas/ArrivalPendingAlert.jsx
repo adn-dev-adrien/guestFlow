@@ -10,7 +10,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Box, Button, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
 import {
-  api, AttentionCard, withFrom, ChequeDateField, chequeDateOf, isChequeDateRefusal,
+  api, AttentionCard, withFrom, ChequeDateField, chequeDateOf, isChequeDateRefusal, isChequeNumberRefusal,
 } from '../sdk';
 
 const call = (path, options) => api.pluginRequest(path, options);
@@ -38,7 +38,7 @@ export default function ArrivalPendingAlert({ attention }) {
     setBusy(`${line.key}:${mode}`);
     setError('');
     setWarning('');
-    setCheque((open) => (open ? { ...open, error: '' } : open));
+    setCheque((open) => (open ? { ...open, error: '', numberError: '' } : open));
     try {
       const body = await call(`/reservations/${line.reservationId}/pending/settle`, { method: 'POST', body: { item: line.item, mode, ...extra } });
       setItems(body.items || []);
@@ -46,6 +46,7 @@ export default function ArrivalPendingAlert({ attention }) {
       setCheque(null);
     } catch (err) {
       if (mode === 'cheque' && isChequeDateRefusal(err)) setCheque((open) => (open ? { ...open, error: err.message } : open));
+      else if (mode === 'cheque' && isChequeNumberRefusal(err)) setCheque((open) => (open ? { ...open, numberError: err.message } : open));
       else setError((err && err.message) || 'Action impossible.');
     } finally {
       setBusy(null);
@@ -80,7 +81,7 @@ export default function ArrivalPendingAlert({ attention }) {
                     disabled={Boolean(busy)}
                     aria-pressed={action.mode === 'cheque' ? cheque?.key === line.key : undefined}
                     onClick={() => {
-                      if (action.mode === 'cheque') { setCheque(cheque?.key === line.key ? null : { key: line.key, date: null, error: '' }); return; }
+                      if (action.mode === 'cheque') { setCheque(cheque?.key === line.key ? null : { key: line.key, date: null, error: '', number: '', numberError: '' }); return; }
                       setCheque(null);
                       settle(line, action.mode);
                     }}
@@ -93,11 +94,14 @@ export default function ArrivalPendingAlert({ attention }) {
             </Stack>
             {cheque?.key === line.key && (
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 1.5, alignItems: { sm: 'flex-start' }, justifyContent: { md: 'flex-end' } }}>
-                <ChequeDateField value={cheque.date} error={cheque.error} disabled={Boolean(busy)} autoFocus onChange={(date) => setCheque({ ...cheque, date })} />
+                <ChequeDateField
+                  value={cheque.date} error={cheque.error} disabled={Boolean(busy)} autoFocus onChange={(date) => setCheque({ ...cheque, date })}
+                  number={cheque.number} numberError={cheque.numberError} onNumberChange={(number) => setCheque({ ...cheque, number })}
+                />
                 <Button
                   variant="outlined"
                   disabled={Boolean(busy) || !chequeDateOf(cheque.date)}
-                  onClick={() => settle(line, 'cheque', { plannedBankDate: chequeDateOf(cheque.date) })}
+                  onClick={() => settle(line, 'cheque', { plannedBankDate: chequeDateOf(cheque.date), ...(cheque.number ? { chequeNumber: cheque.number } : {}) })}
                   sx={{ minHeight: 44, textTransform: 'none' }}
                 >
                   Encaisser le chèque

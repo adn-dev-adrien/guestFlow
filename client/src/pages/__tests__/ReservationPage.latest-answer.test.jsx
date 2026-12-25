@@ -43,6 +43,7 @@ vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false, usePlugins: (
 
 import { settingsApi as api } from '../../services/settingsApi';
 import { STAY, arrivalField, dayIn, heldAnswers, moveArrival, openPage, seedFiche } from './reservationPageHarness';
+import { openFolds, openOptions } from './ficheFolds';
 
 const OLD = dayIn(31);
 const NEW = dayIn(32);
@@ -112,6 +113,7 @@ test('rule 16 — the availability of the older range does not replace the curre
   moveArrival(arrival, OLD);
   await waitFor(() => expect(api.getResourcesAvailability.mock.calls.some(([q]) => q.startDate === OLD)).toBe(true));
   moveArrival(arrival, NEW);
+  await openOptions();
   expect(await screen.findByText(/2 dispo/)).toBeInTheDocument();
   await answers.release(OLD, resourceAt(9));
   await new Promise((resolve) => { setTimeout(resolve, 50); });
@@ -123,6 +125,7 @@ test('rule 16 — back on the range already shown, the answer for the range just
   const answers = heldAnswers(api.getResourcesAvailability, ({ startDate }) => startDate, () => resourceAt(4));
   openPage();
   const arrival = await arrivalField();
+  await openOptions();
   expect(await screen.findByText(/4 dispo/)).toBeInTheDocument();
   answers.hold(OLD);
   moveArrival(arrival, OLD);
@@ -138,10 +141,12 @@ test('rule 16 — moving onto a range the server would refuse drops the answer o
   const answers = heldAnswers(api.getResourcesAvailability, ({ startDate }) => startDate, () => resourceAt(4));
   openPage();
   const arrival = await arrivalField();
+  await openOptions();
   expect(await screen.findByText(/4 dispo/)).toBeInTheDocument();
   answers.hold(OLD);
   moveArrival(arrival, OLD);
   await waitFor(() => expect(api.getResourcesAvailability.mock.calls.some(([q]) => q.startDate === OLD)).toBe(true));
+  await openFolds();
   fireEvent.change(screen.getByLabelText('Date de départ'), { target: { value: dayIn(10) } });
   await answers.release(OLD, resourceAt(9));
   await new Promise((resolve) => { setTimeout(resolve, 50); });

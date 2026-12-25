@@ -10,6 +10,8 @@
 | **Amendment 2026-10-28** | Branch `feature/clients-directory-and-fiche-tariff` · summary [docs/specs/2026-10-28-clients-directory-and-fiche-tariff.html](../../docs/specs/2026-10-28-clients-directory-and-fiche-tariff.html) |
 | **Summary page** | [docs/specs/2026-10-19-reservation-payment-ledger.html](../../docs/specs/2026-10-19-reservation-payment-ledger.html) — interactive mocks at 390 and 1280 px |
 
+> **Amended 2026-12-25 ([reservation-fiche-declutter.md](../reservations/reservation-fiche-declutter.md), rules 12, 13, 22).** The pricing summary of a reservation ends on « Reste à percevoir » (the ledger's `closing`) and, when `nextDueKey` names a row, a filled button « Encaisser · <row> <amount> » (in the sticky bottom bar below `lg`) that brings « Finance » into view, opens that row's form and focuses its date — it records nothing; an installment opens its form in the plan's card. The payment chips and the acompte, solde and caution lines leave the summary of a reservation (« Finance » carries them, with the reste of a split payment on the row's state). A quote keeps the summary that announces the acompte and the solde; a cancelled stay and a ledger with nothing to collect carry no button.
+
 > **Reviewed 2026-11-26 (rule-by-rule money audit).** Rules 5, 13, 26, 28, 45, 57, 62, 72 rewritten to the current code (paymentStatus now reads remainingToPay, platform-payout single PATCH, stored summary via PricingSummary, notices, cautionWaived). One divergence reported on rule 38 (not edited).
 
 > **Reviewed 2026-11-26 (money audit follow-up).** Rule 38 now holds for the caisse-interne flag too: sent on a complement already perceived with another day than the one it stores, it is refused 409 `ALREADY_PAID` (the move to the caisse interne on the stored day stays allowed). Test: `ledger-perceived-complement-cash-guard.unit.test.js`.
@@ -140,8 +142,8 @@ next to the field.
 
 ### 3.2 Recording a movement
 
-8. **One action per due row: « Marquer perçu »** (« Recevoir » for the caution, « Restituer » for its
-   return, « Marquer reçu » for a platform payout). It opens an inline form under the row — never a
+8. **One action per due row: « Encaisser »** (amended 2026-12-25, §3.15; « Recevoir » for the caution, « Restituer » for its
+   return, the same « Encaisser » for a platform payout). It opens an inline form under the row — never a
    dialog — with the date prefilled to today and « Valider » / « Annuler ». The complement rows keep
    their existing « Caisse interne » toggle in that form
    ([cash-complement-and-endofstay-finance.md](../sas/cash-complement-and-endofstay-finance.md)); the
@@ -955,6 +957,18 @@ shown nowhere. The block also spread over two lines (« Détail (2 nuits) » und
     (« 2 nuits · 1 423,00 € sur 1 473,00 € · Solde · 03/11 »). The former « Détail (N nuits) » link is removed. Without
     a detail the label is plain text, the caption unchanged. Mobile: same layout; the caption wraps, the amount never does.
 
+### 3.15 Amendment of 2026-12-25 — « Encaisser », the next row to collect, rows that say nothing
+
+[reservation-fiche-declutter.md](../reservations/reservation-fiche-declutter.md) rules 10, 11 and 23 amend rule 8 and the state rows:
+
+- The action that records a payment reads **« Encaisser »** on every row (acompte, solde, complement, end of stay, platform payout, and the
+  bath ledger's buckets). The caution keeps « Recevoir » / « Restituer ».
+- The payload gains `nextDueKey: string | null`: the first row, in ledger order, whose action is a `mark` and is not `disabled`, or the first
+  unpaid installment of a plan, or a row paid in part (`split.remainders` not empty); never the caution. `null` on a quote, a cancelled stay and when nothing is left to collect. The client fills
+  only that button.
+- The reste of a row paid in part is collected with « Encaisser » too (formerly « Marquer payé »).
+- The acompte row « Sans objet · … » and « Caution restituée · Après réception » carry `hidden: true`: still served, not drawn.
+
 ## 4. Architecture
 
 > **Fat backend, thin frontend.** The rows, their states, the editable ranges, the refusals, the
@@ -1054,7 +1068,7 @@ Row shape:
 
 ```json
 { "key": "balance", "label": "Solde", "amount": 614.4, "state": "due", "tone": "due",
-  "stateLabel": "À percevoir jusqu'au 22/06", "action": { "kind": "mark", "label": "Marquer perçu" },
+  "stateLabel": "À percevoir jusqu'au 22/06", "action": { "kind": "mark", "label": "Encaisser" },
   "amountEdit": { "editable": true, "min": 26.4, "max": 866.4, "reason": null },
   "detail": { "link": { "status": "open", "label": "Lien envoyé le 15/10 · 614,40 €" } } }
 ```

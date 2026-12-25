@@ -1,6 +1,6 @@
 // @ts-check
-// specs/options/option-categories.md §7 — the collapsible option categories, rendered by the real app
-// against the real API.
+// specs/options/option-categories.md §7 + specs/reservations/reservation-fiche-declutter.md rules 1-5 — the options of a stored reservation, rendered by the real app
+// against the real API: what is taken, and one button for the rest (the categories keep their title once it is unfolded).
 //
 // Unit tests can't prove this: the sections depend on the server's `optionGroups` payload, and the
 // rule that matters (an enabled option stays visible while its category is collapsed) is only
@@ -34,8 +34,7 @@ async function linkBreakfastOption(propertyId) {
   }
 }
 
-const BOISSONS = /Catégorie Boissons/;
-const RESTAURATION = /Catégorie Restauration/;
+const MORE = /^Voir (les \d+ (autres|options)|l’autre|l’option)$/;
 
 // Every locator is scoped to the « Options et ressources » card: an enabled option's title also
 // appears in the pricing side panel, so a page-wide getByText would match twice.
@@ -63,55 +62,38 @@ async function openFiche(page, { withBreakfast = false } = {}) {
   return reservation;
 }
 
-test('categories render collapsed, after the flat options and before the custom lines', async ({ page }) => {
+test('a stored reservation with nothing taken shows one button and no article', async ({ page }) => {
   await openFiche(page);
 
-  const boissons = page.getByRole('button', { name: BOISSONS });
-  await expect(boissons).toBeVisible();
-  await expect(boissons).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.getByRole('button', { name: RESTAURATION })).toBeVisible();
-
-  // Collapsed → the articles themselves are not in the DOM.
+  await expect(page.getByRole('button', { name: /^Catégorie / })).toHaveCount(0);
   await expect(extras(page).getByText('Champagne - bouteille 75cl')).toHaveCount(0);
   await expect(extras(page).getByText('Planche S — 1-2 pers. (Apéro Solo/Duo)')).toHaveCount(0);
-
-  // Placement: the category headers sit between the « Options » heading and « Options personnalisées ».
-  const order = await page.evaluate(() => {
-    const texts = [...document.querySelectorAll('body *')]
-      .filter((el) => el.children.length === 0 && el.textContent)
-      .map((el) => el.textContent.trim());
-    return {
-      options: texts.indexOf('Options'),
-      boissons: texts.indexOf('Boissons'),
-      custom: texts.indexOf('Options personnalisées'),
-    };
-  });
-  expect(order.options).toBeGreaterThanOrEqual(0);
-  expect(order.boissons).toBeGreaterThan(order.options);
-  expect(order.custom).toBeGreaterThan(order.boissons);
+  const more = extras(page).getByRole('button', { name: /^Voir les \d+ options$/ });
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await expect(extras(page).getByText('Options personnalisées')).toHaveCount(0);
+  await expect(extras(page).getByRole('button', { name: 'Ajouter une ligne' })).toBeVisible();
 });
 
-test('expanding a category reveals its articles and flips aria-expanded', async ({ page }) => {
+test('the button unfolds every category in order and « Réduire » folds it back', async ({ page }) => {
   await openFiche(page);
-  const boissons = page.getByRole('button', { name: BOISSONS });
+  await extras(page).getByRole('button', { name: MORE }).click();
 
-  await boissons.click();
-  await expect(boissons).toHaveAttribute('aria-expanded', 'true');
+  const unfolded = extras(page).getByRole('button', { name: 'Réduire' });
+  await expect(unfolded).toHaveAttribute('aria-expanded', 'true');
+  await expect(extras(page).getByRole('heading', { name: 'Boissons' })).toBeVisible();
+  await expect(extras(page).getByRole('heading', { name: 'Restauration' })).toBeVisible();
   await expect(extras(page).getByText('Champagne - bouteille 75cl')).toBeVisible();
-  await expect(extras(page).getByText('Jus de pomme 1L')).toBeVisible();
-  // The sibling category is unaffected.
-  await expect(page.getByRole('button', { name: RESTAURATION })).toHaveAttribute('aria-expanded', 'false');
+  await expect(extras(page).getByText('Planche S — 1-2 pers. (Apéro Solo/Duo)')).toBeVisible();
 
-  await boissons.click();
-  await expect(boissons).toHaveAttribute('aria-expanded', 'false');
+  await unfolded.click();
+  await expect(extras(page).getByText('Champagne - bouteille 75cl')).toHaveCount(0);
 });
 
-test('enabled articles stay pinned and visible after a save + reload, section still collapsed', async ({ page }) => {
-  // THE behaviour this feature exists for (spec §3 rule 9). A collapsed category must never hide a
-  // line the guest is billed for.
+test('enabled articles stay in view after a save + reload, the rest behind « Voir les N autres »', async ({ page }) => {
+  // THE behaviour this feature keeps (spec §3 rule 9, then the declutter spec rule 1): a fold never hides a line the guest is billed for.
   const reservation = await openFiche(page);
 
-  await page.getByRole('button', { name: BOISSONS }).click();
+  await extras(page).getByRole('button', { name: MORE }).click();
   // An off option card carries exactly one switch — the activation one (the « Compl. » switch only
   // appears once it's on).
   await optionCard(page, 'Champagne - bouteille 75cl').getByRole('switch').first().check();
@@ -129,49 +111,32 @@ test('enabled articles stay pinned and visible after a save + reload, section st
   await page.goto(`/reservations/${reservation.id}`);
   await expect(page.getByText('Options et ressources', { exact: true })).toBeVisible({ timeout: 10_000 });
 
-  // Collapsed again on load…
-  const boissons = page.getByRole('button', { name: /Catégorie Boissons, 2 options sélectionnées/ });
-  await expect(boissons).toHaveAttribute('aria-expanded', 'false');
-  // …yet the two picked articles are visible, pinned above the fold.
   await expect(extras(page).getByText('Champagne - bouteille 75cl')).toBeVisible();
   await expect(extras(page).getByText('Jus de pomme 1L')).toBeVisible();
-  // …and the untouched ones are still folded away.
   await expect(extras(page).getByText('Mad Max 75cl - 5,5°')).toHaveCount(0);
-  await expect(extras(page).getByText(/Voir les \d+ autres/)).toBeVisible();
+  await expect(extras(page).getByRole('button', { name: /^Voir les \d+ autres$/ })).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('a category with nothing enabled and nothing pinned shows no article card at all', async ({ page }) => {
-  await openFiche(page);
-  await expect(page.getByRole('button', { name: RESTAURATION })).toBeVisible();
-  await expect(extras(page).getByText('Planche XXL — 10-12 pers. (Apéro Gîte)')).toHaveCount(0);
-  await expect(extras(page).getByText(/Voir les \d+ options/).first()).toBeVisible();
-});
-
-test('« Petit déjeuner » stays visible under Restauration without being selected', async ({ page }) => {
-  // specs/options/option-categories.md §3 rule 9bis: the breakfast option is pinned, so a service offered
-  // on every stay never hides behind a fold.
+test('« Petit déjeuner », flagged always visible, sits behind the button on a stored reservation', async ({ page }) => {
+  // specs/reservations/reservation-fiche-declutter.md rule 2: the always-visible options fold with the rest on a stored reservation.
   await openFiche(page, { withBreakfast: true });
 
-  const restauration = page.getByRole('button', { name: RESTAURATION });
-  await expect(restauration).toHaveAttribute('aria-expanded', 'false');
-  // Visible although the category is collapsed and nothing is ticked…
+  await expect(extras(page).getByText('Petit déjeuner')).toHaveCount(0);
+  await extras(page).getByRole('button', { name: MORE }).click();
   await expect(extras(page).getByText('Petit déjeuner')).toBeVisible();
-  // …and it does not count as a selection: no chip on the header.
-  await expect(page.getByRole('button', { name: /Catégorie Restauration, \d+ option/ })).toHaveCount(0);
-  // Its own switch is off.
   await expect(optionCard(page, 'Petit déjeuner').getByRole('switch').first()).not.toBeChecked();
 });
 
-test('mobile: the header is a ≥44px tap target and the page never scrolls sideways', async ({ page }) => {
+test('mobile: the button is a ≥44px tap target and the page never scrolls sideways', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openFiche(page);
 
-  const boissons = page.getByRole('button', { name: BOISSONS });
-  const box = await boissons.boundingBox();
+  const more = extras(page).getByRole('button', { name: MORE });
+  const box = await more.boundingBox();
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
 
-  await boissons.click();
-  await expect(boissons).toHaveAttribute('aria-expanded', 'true');
+  await more.click();
+  await expect(extras(page).getByRole('button', { name: 'Réduire' })).toHaveAttribute('aria-expanded', 'true');
 
   const overflows = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   expect(overflows).toBe(false);

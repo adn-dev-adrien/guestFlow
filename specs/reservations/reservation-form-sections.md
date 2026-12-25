@@ -9,6 +9,8 @@
 | **Related PR** | (link once opened) |
 | **Bloc** | Bloc 3 — Réservations & Calendar, slice **3c-3** (final). See `docs/rapports/ROADMAP.md`. |
 
+> **Amended 2026-12-25 ([reservation-fiche-declutter.md](../reservations/reservation-fiche-declutter.md), rules 19-24).** « Séjour » and « Voyageurs » of a stored reservation open in reading mode (the facts and « Modifier » / « Replier »; a warning, a refusal or a capacity overrun opens the card and keeps it open while it stands; no « Modifier » on a locked, cancelled or read-only fiche). « Plateforme » is no longer a card of its own: it is the last field of « Séjour » (still absent on a composed stay and on a quote). « Options et ressources » folds what is not taken (see [option-categories.md](../options/option-categories.md)).
+
 ---
 
 ## 1. Context

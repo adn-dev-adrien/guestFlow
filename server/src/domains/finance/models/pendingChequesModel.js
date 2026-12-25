@@ -4,7 +4,7 @@
  * among them (rule 23).
  *
  *   list(db)    → every dated cheque, soonest planned first: `{ ledgerKey, reservationId (0 outside a stay), saleId, paymentId, amountCents,
- *                 plannedBankDate, receivedDate, creditDay (the day the journal books it, null while not cashed), label, opens }`
+ *                 plannedBankDate, chequeNumber, receivedDate, creditDay (the day the journal books it, null while not cashed), label, opens }`
  *   pending(db) → those not cashed yet
  *
  * « Cashed » is the journal's own answer (`bankCreditDays.chequeBookingDays`): its credits cover it, or — without a bank reconciliation — its
@@ -18,7 +18,7 @@ const standaloneSales = require('../../payments/models/standaloneSalesModel');
 const nameOf = (client) => `${(client && client.firstName) || ''} ${(client && client.lastName) || ''}`.trim();
 
 function stayCheques(db) {
-  return db.prepare(`SELECT s.id AS settlementId, s.parts, s.reservationId, s.paidDate, t.amountCents, t.plannedBankDate, c.firstName, c.lastName
+  return db.prepare(`SELECT s.id AS settlementId, s.parts, s.reservationId, s.paidDate, t.amountCents, t.plannedBankDate, t.chequeNumber, c.firstName, c.lastName
       FROM read_payment_settlements s
       JOIN read_payment_tenders t ON t.settlementId = s.id
       JOIN read_reservations r ON r.id = s.reservationId
@@ -31,6 +31,7 @@ function stayCheques(db) {
     installment: /"kind":"installment"/.test(row.parts),
     amountCents: row.amountCents,
     plannedBankDate: row.plannedBankDate,
+    chequeNumber: row.chequeNumber || null,
     receivedDate: row.paidDate,
     label: nameOf(row),
     opens: `/reservations/${row.reservationId}`,
@@ -50,6 +51,7 @@ function saleCheques() {
       paymentId: row.paymentId,
       amountCents: row.amountCents,
       plannedBankDate: row.plannedBankDate,
+      chequeNumber: row.chequeNumber || null,
       receivedDate: row.paidAt,
       label: (client && !client.isPassage ? nameOf(client) : sale.customerName) || 'Vente hors séjour',
       opens: booking ? `/passages/${booking[1]}` : null,

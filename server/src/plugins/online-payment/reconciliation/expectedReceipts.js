@@ -48,9 +48,9 @@ const reservationBrief = (row) => ({
  * specs/payments/cheque-planned-bank-date.md rules 11-12 — the cheque of a payment, credited apart from its card and transfer lines: a
  * receipt of its own, expected on its planned date.
  */
-function chequeReceipt({ reservationId, ledgerKey, amountCents, plannedBankDate, receivedDate, brief, platform }) {
+function chequeReceipt({ reservationId, ledgerKey, amountCents, plannedBankDate, chequeNumber = null, receivedDate, brief, platform }) {
   return {
-    reservationId, ledgerKey, label: 'Chèque', channel: 'direct', platform,
+    reservationId, ledgerKey, label: chequeNumber ? `Chèque n° ${chequeNumber}` : 'Chèque', chequeNumber: chequeNumber || null, channel: 'direct', platform,
     expectedCents: Number(amountCents), grossCents: Number(amountCents), payoutRecorded: true,
     expectedDate: plannedBankDate, dueDate: plannedBankDate, paid: true, paidDate: receivedDate, linkPaidAt: null, cheque: true, reservation: brief,
   };
@@ -62,7 +62,7 @@ const datedChequeLine = (settlement) => (settlement.tenders || []).find((t) => t
 const stayChequeReceipts = (settlements, brief, platform) => settlements.flatMap((s) => {
   const cheque = datedChequeLine(s);
   return cheque ? [chequeReceipt({
-    reservationId: brief.id, ledgerKey: `settlement-${s.id}-cheque`, amountCents: cheque.amountCents, plannedBankDate: cheque.plannedBankDate,
+    reservationId: brief.id, ledgerKey: `settlement-${s.id}-cheque`, amountCents: cheque.amountCents, plannedBankDate: cheque.plannedBankDate, chequeNumber: cheque.chequeNumber,
     receivedDate: day(s.paidDate), brief, platform,
   })] : [];
 });
