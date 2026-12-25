@@ -121,7 +121,6 @@ export default function GiftVouchersPage() {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('lg'));
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-  const wide = useMediaQuery(theme.breakpoints.up('lg'));
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   // `?from=` (a client sheet opening a voucher) is the page behind: kept when `?bon=` is dropped, and the back button of the bar.
@@ -192,7 +191,7 @@ export default function GiftVouchersPage() {
         actionLabel={filtered ? undefined : TEXTS.newVoucher} onAction={newVoucher}
       />
     );
-  } else body = wide ? <VoucherTable items={items} selectedId={selectedId} onSelect={select} compact={isDesktop && selectedId !== null} /> : <VoucherCards items={items} selectedId={selectedId} onSelect={select} />;
+  } else body = isDesktop ? <VoucherTable items={items} selectedId={selectedId} onSelect={select} compact={isDesktop && selectedId !== null} /> : <VoucherCards items={items} selectedId={selectedId} onSelect={select} />;
 
   let panel = null;
   if (selectedId !== null) {

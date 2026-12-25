@@ -5,7 +5,7 @@
 
 const frText = (name) => `### 1. Objet
 
-Les présentes conditions régissent la réservation de séances à ${name} par des clients non hébergés, ainsi que la vente et l'utilisation des bons cadeaux de séance. Les séjours restent régis par les conditions générales de location.
+Les présentes conditions régissent la réservation, par des clients non hébergés, de séances proposées par ${name}, ainsi que la vente et l'utilisation des bons cadeaux de séance. Les séjours restent régis par les conditions générales de location.
 
 ### 2. Réservation et paiement
 
@@ -21,7 +21,7 @@ Une séance peut être reportée une fois, gratuitement, jusqu'à 48 heures avan
 
 ### 5. Météo et sécurité
 
-Le bain a lieu par tous les temps. Le Domaine peut suspendre une séance en cas d'orage, de vent violent ou de vigilance météo orange, ou pour une raison de sécurité. Il propose alors un report, ou le remboursement de la part payée si aucun report n'est possible, sans autre indemnité.
+Le bain a lieu par tous les temps. L'établissement peut suspendre une séance en cas d'orage, de vent violent ou de vigilance météo orange, ou pour une raison de sécurité. Il propose alors un report, ou le remboursement de la part payée si aucun report n'est possible, sans autre indemnité.
 
 ### 6. Santé
 
@@ -33,11 +33,11 @@ Une séance accueille au plus le nombre de personnes indiqué à la réservation
 
 ### 8. Hygiène et comportement
 
-Douche avant le bain et maillot obligatoires. Ni verre, ni produit, ni animal dans l'eau. Le Domaine peut interrompre une séance, sans remboursement, en cas de comportement qui met en cause la sécurité, la tranquillité des hôtes ou le matériel.
+Douche avant le bain et maillot obligatoires. Ni verre, ni produit, ni animal dans l'eau. L'établissement peut interrompre une séance, sans remboursement, en cas de comportement qui met en cause la sécurité, la tranquillité des hôtes ou le matériel.
 
 ### 9. Effets personnels et dégradations
 
-Le Domaine ne répond pas des objets laissés dans les vestiaires ou aux abords du bain. Une dégradation est facturée au coût de la remise en état.
+L'établissement ne répond pas des objets laissés dans les vestiaires ou aux abords du bain. Une dégradation est facturée au coût de la remise en état.
 
 ### 10. Bons cadeaux
 
@@ -49,12 +49,12 @@ Un bon cadeau acheté en ligne peut être annulé et remboursé dans les 14 jour
 
 ### 12. Réclamations et droit applicable
 
-Toute réclamation s'adresse par écrit au Domaine. Les présentes conditions sont soumises au droit français.
+Toute réclamation s'adresse par écrit à l'établissement. Les présentes conditions sont soumises au droit français.
 `;
 
 const enText = (name) => `### 1. Purpose
 
-These terms govern the booking of sessions at ${name} by guests who are not staying at the property, and the sale and use of session gift vouchers. Stays remain governed by the general terms of rental.
+These terms govern the booking, by guests who are not staying at the property, of sessions offered by ${name}, and the sale and use of session gift vouchers. Stays remain governed by the general terms of rental.
 
 ### 2. Booking and payment
 
@@ -70,7 +70,7 @@ A session can be rescheduled once, free of charge, up to 48 hours before it star
 
 ### 5. Weather and safety
 
-The bath takes place in all weather. The Domaine may suspend a session in case of storm, violent wind or orange weather alert, or for a safety reason. It then offers a new date, or a refund of the amount paid if no new date is possible, with no other compensation.
+The bath takes place in all weather. The establishment may suspend a session in case of storm, violent wind or orange weather alert, or for a safety reason. It then offers a new date, or a refund of the amount paid if no new date is possible, with no other compensation.
 
 ### 6. Health
 
@@ -82,11 +82,11 @@ A session takes at most the number of people stated when booking. Minors remain 
 
 ### 8. Hygiene and behaviour
 
-A shower before the bath and swimwear are compulsory. No glass, product or animal in the water. The Domaine may stop a session, without refund, in case of behaviour that endangers safety, the peace of the other guests or the equipment.
+A shower before the bath and swimwear are compulsory. No glass, product or animal in the water. The establishment may stop a session, without refund, in case of behaviour that endangers safety, the peace of the other guests or the equipment.
 
 ### 9. Personal belongings and damage
 
-The Domaine is not liable for items left in the changing rooms or around the bath. Damage is invoiced at the cost of repair.
+The establishment is not liable for items left in the changing rooms or around the bath. Damage is invoiced at the cost of repair.
 
 ### 10. Gift vouchers
 
@@ -98,7 +98,7 @@ A gift voucher bought online can be cancelled and refunded within 14 days of its
 
 ### 12. Complaints and applicable law
 
-Any complaint must be sent to the Domaine in writing. These terms are governed by French law.
+Any complaint must be sent to the establishment in writing. These terms are governed by French law.
 `;
 
 /**

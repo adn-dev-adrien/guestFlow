@@ -4,4 +4,3 @@
 - Les mots du module sont ceux de la séance : « Nouvelle séance », « 1 séance », « Séance du 23/12 », fiche client, finances, étape du départ.
 - Les conditions proposées pour une nouvelle installation reprennent le nom de l’établissement des réglages ; celles déjà enregistrées ne changent pas.
 - « E-mail non envoyé » remplace « Mail non envoyé ».
-- La fiche d’une séance replie la carte « Options » des options que la séance ne porte pas.
