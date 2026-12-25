@@ -62,7 +62,7 @@ test('rule 12: the derived sending address, login and name are shown with their 
   await waitFor(() => expect(screen.getByLabelText("Adresse d'envoi")).toHaveValue('contact@solio.fr'));
   expect(screen.getByLabelText('Identifiant du serveur')).toHaveValue('contact@solio.fr');
   expect(screen.getByLabelText('Nom d’expéditeur')).toHaveValue('Domaine Solio');
-  expect(screen.getByText("= l'email de contact de l'Établissement")).toBeInTheDocument();
+  expect(screen.getByText("= l'e-mail de contact de l'Établissement")).toBeInTheDocument();
   expect(screen.getByLabelText('Reçues sur')).toHaveValue('contact@solio.fr');
 });
 

@@ -84,7 +84,7 @@ function passwordResetEmailBody({
 
 function testEmailBody({ fromName } = {}) {
   return {
-    subject: 'Email de test GuestFlow',
+    subject: 'E-mail de test GuestFlow',
     text: [
       'Cet email confirme que la configuration SMTP de GuestFlow fonctionne.',
       '',

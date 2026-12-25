@@ -138,7 +138,7 @@ export default function UserManagementPage() {
       if (err && err.field) {
         setFormErrors({ [err.field]: fieldRefusalText(err) });
       } else if (err && err.error === 'EMAIL_ALREADY_EXISTS') {
-        setFormErrors({ email: 'Cet email est déjà utilisé.' });
+        setFormErrors({ email: 'Cet e-mail est déjà utilisé.' });
       } else {
         showError(err, 'Sauvegarde impossible.');
       }

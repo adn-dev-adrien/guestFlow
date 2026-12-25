@@ -417,7 +417,7 @@ one place.
     to `/settings`; the E-mails list names a self-sending template « Automatique » (blue, like a locked mode); a platform's
     commission on the logement sheet reads `formatPercent`, the suggested articles' unit price the Options tab's way (« 5 € »);
     a recipe-owned season reads « Recette », never its key; every stay-text token has a French label (`stayAppUrl`, `stayAppRouteUrl`);
-    the six time/cleaning fields of « Horaires & ménage » sit on two rows of three, the season range's « Min nuits » field is wide
+    the six time/cleaning fields of « Horaires & ménage » sit on three rows of two below `lg`, two rows of three from `lg`, the season range's « Min nuits » field is wide
     enough for its label; the UI says « e-mail » (never « email ») on these screens; the top search field's buttons are « Ouvrir »,
     « Fermer », « Effacer ».
 42. **The settings search finds what a page really holds** (settings-8): Établissement answers « Acompte », « Devis », « Validité du
@@ -425,8 +425,8 @@ one place.
 43. **The summary counts the options the Options tab lists** (settings-7): the per-property early / late options and the cancellation
     insurance while no plugin offers it are not counted (`settingsFactsModel.countActiveOptions`).
 44. **With the general « Aucun acompte » on, Plateformes says it once** (settings-4): `GET /api/platforms/settings` answers
-    `depositGeneralOffNote` (null otherwise); the page prints it above the table, disables the « Acompte » choice of every platform and
-    prints no line under each row, so the seven columns fit at 1280 px. E-mails history: « Modèle » gets the width, « Sujet » less,
+    `depositGeneralOffNote` (null otherwise; its own sentence « … : l’acompte par plateforme ne s’applique pas. »); the page prints it above the table, disables the « Acompte » choice of every platform and
+    prints no line under each row, so the seven columns fit at 1280 px; the « Taxe de séjour » select keeps 220 px and carries its value as a tooltip (the two long values stay cut in the cell). E-mails history: « Modèle » gets the width, « Sujet » less,
     so « Actions » is whole at 1280 px.
 45. **The start assistant's address is a multiline field** (settings-5), like the one of Établissement: its line break shows and is saved.
 

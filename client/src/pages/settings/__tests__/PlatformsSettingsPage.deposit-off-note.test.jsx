@@ -16,7 +16,7 @@ import { calendarApi } from '../../../services/calendarApi';
 import PlatformsSettingsPage from '../PlatformsSettingsPage';
 import { LIMITS } from './platformLimitsFixtures';
 
-const NOTE = 'Réglage général sur « Aucun acompte » : celui-ci ne s’applique pas.';
+const NOTE = 'Réglage général sur « Aucun acompte » : l’acompte par plateforme ne s’applique pas.';
 const row = (id, name) => ({ id, name, isDirect: false, countsAsDirect: false, forbidsGuestChores: false, color: '#ff5a5f', commissionPercent: 15, takesDeposit: false, depositRule: { on: NOTE, off: NOTE }, touristTaxCollection: 'platform', payoutDueDays: 2 });
 
 test('rule 44 — the note is printed once and the acompte selects are disabled', async () => {

@@ -177,7 +177,7 @@ export default function PlatformsSettingsPage() {
         size="small"
         disabled={saving || Boolean(depositOffNote)}
         slotProps={{ htmlInput: { 'aria-label': `Acompte ${formatPlatformLabel(p.name)}` } }}
-        sx={{ minWidth: 84 }}
+        sx={{ minWidth: 68 }}
       >
         <MenuItem value={0}>Non</MenuItem>
         <MenuItem value={1}>Oui</MenuItem>
@@ -243,7 +243,8 @@ export default function PlatformsSettingsPage() {
       size="small"
       disabled={saving}
       fullWidth
-      sx={{ width: { lg: 200 } }}
+      sx={{ width: { lg: 220 } }}
+      title={TAX_OPTIONS.find((o) => o.value === p.touristTaxCollection)?.label}
       slotProps={{ htmlInput: { 'aria-label': `Taxe de séjour ${formatPlatformLabel(p.name)}` } }}
     >
       {TAX_OPTIONS.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}

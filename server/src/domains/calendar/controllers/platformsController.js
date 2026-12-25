@@ -96,6 +96,8 @@ function settingsRows() {
   return platformsModel.listSettings().map((row) => ({ ...row, depositRule: depositRule.platform({ generalOff }) }));
 }
 
+const GENERAL_OFF_NOTE = 'Réglage général sur « Aucun acompte » : l’acompte par plateforme ne s’applique pas.';
+
 // The general « Aucun acompte » switch outranks every platform's: said once (`depositGeneralOffNote`), the page
 // shows no per-row line and disables the choice (specs/settings/settings-rationalization.md rule 44).
 function listSettings(req, res) {
@@ -104,7 +106,7 @@ function listSettings(req, res) {
   res.json({
     platforms: settingsRows(),
     limits: PLATFORM_LIMITS,
-    depositGeneralOffNote: generalOff ? depositRule.platform({ generalOff }).on : null,
+    depositGeneralOffNote: generalOff ? GENERAL_OFF_NOTE : null,
   });
 }
 

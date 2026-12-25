@@ -11,5 +11,5 @@ test('rule 44: the note is null with the general switch on, the general line wit
   database.prepare('UPDATE app_settings SET directDepositEnabled = 1 WHERE id = 1').run();
   assert.equal(call().depositGeneralOffNote, null);
   database.prepare('UPDATE app_settings SET directDepositEnabled = 0 WHERE id = 1').run();
-  assert.match(call().depositGeneralOffNote, /Réglage général sur « Aucun acompte »/);
+  assert.match(call().depositGeneralOffNote, /Réglage général sur « Aucun acompte » : l’acompte par plateforme/);
 });

@@ -2,7 +2,7 @@ const FIELD_REFUSALS = {
   FIRSTNAME_REQUIRED: 'Prénom obligatoire.',
   LASTNAME_REQUIRED: 'Nom obligatoire.',
   INVALID_EMAIL: 'Adresse email invalide.',
-  EMAIL_ALREADY_EXISTS: 'Cet email est déjà utilisé.',
+  EMAIL_ALREADY_EXISTS: 'Cet e-mail est déjà utilisé.',
   ROLES_REQUIRED: 'Choisir au moins un rôle.',
   UNKNOWN_ROLE: 'Rôle inconnu.',
   ROLE_PLUGIN_INACTIVE: 'Module de ce rôle inactif.',

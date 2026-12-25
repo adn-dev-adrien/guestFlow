@@ -5,7 +5,7 @@ test.each([
   ['FIRSTNAME_REQUIRED', 'Prénom obligatoire.'],
   ['LASTNAME_REQUIRED', 'Nom obligatoire.'],
   ['INVALID_EMAIL', 'Adresse email invalide.'],
-  ['EMAIL_ALREADY_EXISTS', 'Cet email est déjà utilisé.'],
+  ['EMAIL_ALREADY_EXISTS', 'Cet e-mail est déjà utilisé.'],
   ['ROLES_REQUIRED', 'Choisir au moins un rôle.'],
   ['UNKNOWN_ROLE', 'Rôle inconnu.'],
 ])('rule 20: %s reads « %s »', (code, text) => {
