@@ -43,7 +43,9 @@ No business rule changes.
 ### Each section
 
 5. A section opens on its name, one sentence of purpose and a block « Ce qui s'arrête » / « Ce qui continue »
-   (school holidays: one block « Ce que ça change »). The words are those of the mock-up.
+   (school holidays: one block « Ce que ça change »). The words are those of the mock-up. The two blocks sit side by side
+   only when the content column leaves each one 240 px, otherwise they stack (at 900 px the side menu and the sub-menu
+   leave about 300 px; fixed 2026-12-25 after v4.37.0).
 6. Its list shows the current and upcoming entries first, each with a state « En cours » / « À venir » given by the
    server, then the past ones folded under « Passées (n) », most recent first.
 7. The page bar carries the section's own add action: « Ajouter une fermeture », « Ajouter une absence »,

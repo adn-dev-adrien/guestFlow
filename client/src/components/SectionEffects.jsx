@@ -8,6 +8,8 @@
  *   title:       string
  *   lead:        string                                   one sentence of purpose
  *   stops?:      string[]                                 « Ce qui s'arrête »; omitted → only the second block, full width
+ *
+ * The two blocks sit side by side only when the content column gives each 240 px, whatever the viewport (rule 5).
  *   goes:        string[]                                 « Ce qui continue »
  *   goesTitle?:  string                                   the second block's title (default « Ce qui continue »)
  */
@@ -43,7 +45,7 @@ export default function SectionEffects({ icon, tone, title, lead, stops = [], go
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>{lead}</Typography>
         </Box>
       </Box>
-      <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', md: stops.length ? '1fr 1fr' : '1fr' } }}>
+      <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
         {stops.length > 0 && <Block title="Ce qui s’arrête" lines={stops} Icon={HighlightOffIcon} color="error.main" />}
         <Block title={goesTitle} lines={goes} Icon={CheckCircleOutlineIcon} color="success.main" />
       </Box>
