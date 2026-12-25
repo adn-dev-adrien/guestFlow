@@ -1,0 +1,1 @@
+- Un code promo à usage limité reste valable pour le voyageur qui modifie ou renvoie sa demande de séjour.

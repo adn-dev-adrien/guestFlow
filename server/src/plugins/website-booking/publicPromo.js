@@ -7,6 +7,7 @@
 const sdk = require('../sdk');
 
 const promoCodes = sdk.coreModule('promoCodes');
+const { tokensMatch } = sdk.coreModule('publicDevisToken');
 
 const KIND = 'lodging';
 const MAX_TYPED = 60;
@@ -30,18 +31,18 @@ const discountOf = (answer, baseCents = null) => {
 };
 
 /**
- * The code, judged on this stay now. `engineInput` is the validated stay (with the insurance price a plugin set, when there is one); `buildEngineQuote` the engine.
+ * The code, judged on this stay now. `ref` (`lodging:<id>`) the devis whose own held use is not counted against its holder; `engineInput` is the validated stay (with the insurance price a plugin set, when there is one); `buildEngineQuote` the engine.
  * → `{ none: true }` (no code typed, or a base with nothing to discount), `{ answer }` (judged: `ok` or a refusal), or `{ answer, stayDiscount }` with the discount line to price with.
  */
 function judge({
-  code, engineInput, buildEngineQuote, visitor, lang,
+  code, engineInput, buildEngineQuote, visitor, lang, ref,
 }) {
   if (!code) return { none: true };
   // The discountable base is the engine's own (rule 2 of the discount line): read from a probe that discounts everything.
   const probe = buildEngineQuote({ ...engineInput, stayDiscount: { mode: 'percent', value: 100 } });
   const baseCents = probe && probe.stayDiscount ? Math.round(Number(probe.stayDiscount.base) * 100) : 0;
   const answer = promoCodes.judge({
-    kind: KIND, itemIds: [engineInput.propertyId], code, baseCents, visitor, lang,
+    kind: KIND, itemIds: [engineInput.propertyId], code, baseCents, visitor, lang, ref,
   });
   if (answer.none) return { answer: promoCodes.unavailable(lang) };
   if (!answer.ok || !(answer.discountCents > 0)) return { answer };
@@ -53,6 +54,13 @@ function stillHeld(db, ref) {
   return Boolean(db.prepare('SELECT 1 FROM read_reservations WHERE id = ?').get(Number(String(ref).replace(/^lodging:/, ''))));
 }
 
+/** Rule 9 — `lodging:<id>` of the open website quote the quote request's `publicToken` opens, or undefined: its holder is not refused its own use of a code at its cap. */
+function ownRefOf(db, token) {
+  if (typeof token !== 'string' || !token) return undefined;
+  const row = db.prepare("SELECT id, publicToken FROM read_reservations WHERE kind = 'devis' AND requestOrigin = 'public' AND publicToken = ?").get(token);
+  return row && tokensMatch(row.publicToken, token) ? `lodging:${row.id}` : undefined;
+}
+
 /** The page's block: `promo` on a code that applies, `promoRefusal` on one that does not. */
 function projection(judged) {
   if (!judged.answer) return {};
@@ -62,5 +70,5 @@ function projection(judged) {
 }
 
 module.exports = {
-  KIND, read, judge, projection, discountOf, stillHeld,
+  KIND, read, judge, projection, discountOf, stillHeld, ownRefOf,
 };

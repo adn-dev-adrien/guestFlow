@@ -273,14 +273,16 @@ function create(req, res) {
   // inside it would roll back the try the visitor's counter just took). The use itself is held inside it. A refused code refuses the request on the code only, nothing is created.
   const promoCode = publicPromo.read(body);
   const lang = langOf(req);
+  // Rule 9 — the holder of the open quote (its token) is not refused their own use of a code at its cap.
+  const sameStay = findOpenSameStay(g.value.email, v.value);
+  const ownRef = sameStay && sameStay.publicToken && tokensMatch(sameStay.publicToken, body.publicToken) ? `lodging:${sameStay.id}` : undefined;
   const promoJudged = publicPromo.judge({
-    code: promoCode, engineInput: v.value, buildEngineQuote, visitor, lang,
+    code: promoCode, engineInput: v.value, buildEngineQuote, visitor, lang, ref: ownRef,
   });
   if (promoCode && !promoJudged.stayDiscount) return refusePromo(res, promoJudged.answer || promoCodes.unavailable(lang));
   const fingerprint = requestFingerprint(v.value, message, prepaidInput, promoCode);
 
   // Rules 12-16 — the same stay as an open website quote updates that quote instead of creating one.
-  const sameStay = findOpenSameStay(g.value.email, v.value);
   if (sameStay) {
     return updateSameStay(req, res, {
       sameStay, value: v.value, guest: g.value, message, fingerprint, terms, visitor, prepaidInput, promoCode, promoJudged,

@@ -175,6 +175,9 @@ Approved (`specs/tech/spec-rule-coverage.md`).
    would otherwise reach the site through the self-update and take every page down.
    > **Sans test** — workflow configuration: proven by the step's own red on a deliberately broken file in the PR; `server/src/tests/ci-lite-php-lint.unit.test.js` pins the step's presence and place.
 
+10. **A dedicated handler reads a route group from the URL only (2026-12-25, loop dec3).** `post_session_request` takes `ref` from `get_url_params()`, as `forward()` does (rule 8): `$request['ref']` reads the JSON body first and a body `ref` would replace the 32-hex group the route checked.
+    Test: `server/src/tests/wordpress-proxy-url-params.unit.test.js`.
+
 **Edge cases:**
 - Two quotes in flight, the latest one fails (`5xx`, `409`) → the error shows; the older success is dropped (rule 1).
 - A quote in flight when the dates are cleared → the cleared state stands; the late answer is dropped (the clearing path
