@@ -11,7 +11,7 @@ const drink = buildStandaloneEntry({
   groups: [{ vatClass: 'drinks', rate: 20, ttcCents: 1000, vatCents: 167 }], invoiceNumber: null,
 });
 
-test('rule 43 — the drinks line of the card carries the label « Boissons » on the account the plan names', () => {
+test('rule 42 — the drinks line of the card carries the label « Boissons » on the account the plan names', () => {
   let body;
   createController({ encaissementsByMonth: () => [], standaloneSalesByMonth: () => [drink] }, { plan: () => ({ drinksRevenueAccount: '70700000' }) })
     .salesJson({ query: { month: '3', year: '2027' } }, { status: () => ({ json: () => {} }), json: (b) => { body = b; } });
