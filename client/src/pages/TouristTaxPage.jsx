@@ -415,7 +415,7 @@ export default function TouristTaxPage() {
             {[
               ...(row.noGuestAdded ? [] : [TAX_PROPERTY.adultsCount(row.taxedPersons), TAX_PROPERTY.minorsCount(row.exemptPersons)]),
               TAX_PROPERTY.nightsCount(row.nightsCount),
-              ...(row.stayAmount == null ? [] : [formatCurrency(row.stayAmount)]),
+              ...(row.stayAmount == null ? [] : [`${formatCurrency(row.stayAmount)} HT`]),
             ].join(' · ')}
           </Typography>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{row.platformLabel}</Typography>

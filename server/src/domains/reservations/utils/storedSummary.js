@@ -35,6 +35,7 @@ const taxRoutedToComplement = (...args) => paymentsPort.taxRoutedToComplement(..
 const { computeTaxTtcForKind } = require('../../pricing/utils/legacyBucketSplit');
 const { coverageOf } = require('../../pricing/utils/paymentCoverage');
 const { methodLabel } = require('../../pricing/utils/paymentTenders');
+const { touristTaxFigureOfStoredReservation } = require('./storedReservationQuote');
 const storedSummaryModel = require('../models/storedSummaryModel');
 const storedSummaryReadsModel = require('../models/storedSummaryReadsModel');
 const flag = (v) => Number(v || 0) === 1;
@@ -441,6 +442,17 @@ function buildStoredSummary({ row, db, vatRegime, headline, refundsTotal = 0, mi
   // A tax the operator stated as withheld by the platform, on a row that keeps no tax of its own, is the platform's: the card prints it struck with its « Plateforme » tag and the cascade deducts it, so the
   // lines add up to the same « Total du séjour » as the sticky bar.
   const touristTaxOfferedByPlatform = (collects && !remittedByOwner) || withheld != null;
+  // The report's reading (`platformRemittedRows`): the party the row keeps, else the report's reading: the engine's sold party, else its original tax less the guests added since.
+  const platformPartEstimate = (() => {
+    if (!touristTaxOfferedByPlatform) return null;
+    let sold = null;
+    try { sold = typeof row.touristTaxSoldParty === 'string' ? JSON.parse(row.touristTaxSoldParty) : row.touristTaxSoldParty; } catch { sold = null; }
+    if (sold && sold.total != null && Number.isFinite(Number(sold.total))) return round2(Number(sold.total));
+    const figure = touristTaxFigureOfStoredReservation(db, row) || {};
+    return figure.touristTaxSoldPartyTotal != null
+      ? round2(figure.touristTaxSoldPartyTotal)
+      : Math.max(0, round2(Number(figure.touristTaxOriginalTotal || 0) - round2(row.touristTaxAddedGuestsAmount)));
+  })();
 
   // A deferred complement is filed at the end of stay while due, once settled together with it, or when the end of stay is
   // 0 € (complement-buckets-by-moment rule 4, revision 2026-11-08; defer rules 22 and 24). Otherwise it was collected at check-in.
@@ -495,9 +507,9 @@ function buildStoredSummary({ row, db, vatRegime, headline, refundsTotal = 0, mi
     touristTaxCollectedOnArrival: !collects && isPlatform && tax > 0,
     touristTaxReversedByPlatform: !touristTaxOfferedByPlatform && collects && remittedByOwner && tax > 0,
     platformTouristTaxWithheld: withheld,
-    // The row keeps no estimate of the platform's part: only what it withheld, when stated.
-    touristTaxPlatformAmount: touristTaxOfferedByPlatform ? (withheld ?? 0) : null,
-    touristTaxPlatformEstimate: touristTaxOfferedByPlatform ? Math.max(0, round2(tax - round2(row.touristTaxAddedGuestsAmount))) : null,
+    // The platform's part: what it withheld when stated, else the party it sold (the row keeps it) — as the report's platform row and the live quote read it.
+    touristTaxPlatformAmount: touristTaxOfferedByPlatform ? (withheld ?? platformPartEstimate) : null,
+    touristTaxPlatformEstimate: touristTaxOfferedByPlatform ? platformPartEstimate : null,
     platformSale: channel.platformSale,
     depositAmount: round2(row.depositAmount),
     balanceAmount: round2(row.balanceAmount),
