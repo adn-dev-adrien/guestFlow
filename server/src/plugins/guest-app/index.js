@@ -13,6 +13,7 @@ const createSessionsModel = require('./models/sessionsModel');
 const createStaysModel = require('./models/staysModel');
 const createOrdersModel = require('./models/ordersModel');
 const absenceImpact = require('./absenceImpact');
+const { createClientPurchases } = require('./clientPurchases');
 const comeToEstate = require('./comeToEstate');
 const establishmentFacts = require('./establishmentFacts');
 const createArrivalTimesModel = require('./models/arrivalTimesModel');
@@ -489,6 +490,8 @@ function register(ctx) {
     hostSet: () => Boolean(guestHost()),
   });
   ctx.absenceImpact(api.absenceImpact);
+  // specs/clients/client-purchases-and-merge.md rules 2-3, 17 — the shop orders on the client sheet's « Achats », under their stay or session.
+  ctx.clientPurchases((args) => createClientPurchases(ctx.db)(args), { afterOthers: true });
   ctx.setupStatus(() => [
     guestHost() ? null : 'adresse de l’application à configurer',
     api.serviceHoursConfigured() ? null : 'horaires du service à configurer',

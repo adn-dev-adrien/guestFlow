@@ -121,6 +121,10 @@ function emptyRecord(id) {
     journalEntries: null,
     // specs/accounting/finance-internal-cash-and-plugin-activity.md rule 8 (SDK 2.60.0) — `({ from, to, today }) => [card]`: the activity cards a plugin adds beside the logements in the Suivi financier.
     financeActivity: null,
+    // specs/clients/client-purchases-and-merge.md rule 17 — `({ clientId, email, emails }) => [entry]`: the purchases of a client the plugin holds; `({ fromId, toId }) => { moved: { label: count } }`: its rows moved to the kept client of a merge.
+    clientPurchases: null,
+    clientPurchasesAfterOthers: false,
+    clientMerge: null,
     // specs/accounting/online-sale-invoices.md rules 12-17 (SDK 2.61.0) — the credits that carry a payment link's money, and the invoice of the sale a link paid.
     paymentCredits: null,
     saleInvoices: null,

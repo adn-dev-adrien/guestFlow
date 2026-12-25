@@ -22,6 +22,7 @@ test('rule 24: the key is created at boot and the log line does not claim server
     secretRoutes() {},
     promoTarget() {},
     attention() {},
+    clientMerge() {},
     jobs: { every() {} },
     data() {},
     log: { info: (line) => infos.push(line), warn() {} },

@@ -17,6 +17,9 @@ vi.mock('../../services/clientsApi', () => ({
     getClient: vi.fn(),
     getClientsDirectory: vi.fn(),
     getClientDeleteImpact: vi.fn(),
+    getClientPurchases: vi.fn(),
+    previewClientMerge: vi.fn(),
+    mergeClient: vi.fn(),
     createClient: vi.fn(),
     updateClient: vi.fn(),
     deleteClient: vi.fn(),
@@ -64,6 +67,8 @@ const UPCOMING = directoryPayload({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // specs/clients/client-purchases-and-merge.md — the sheet's « Achats » reads the server's list; an empty one unless a test says otherwise.
+  clientsApi.getClientPurchases.mockResolvedValue({ count: 0, totalCents: 0, summaryLabel: '0 achat · 0,00 €', incomplete: false, entries: [] });
   clientsApi.getClientsDirectory.mockResolvedValue(UPCOMING);
   clientsApi.getClient.mockResolvedValue(directoryClient({ id: 77, lastName: 'Ailleurs' }));
   clientsApi.getClientDeleteImpact.mockResolvedValue({ reservations: [], devis: [] });

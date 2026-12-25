@@ -16,6 +16,9 @@ vi.mock('../../services/clientsApi', () => ({
     getClients: vi.fn(),
     getClientsDirectory: vi.fn(),
     getClientDeleteImpact: vi.fn(),
+    getClientPurchases: vi.fn(),
+    previewClientMerge: vi.fn(),
+    mergeClient: vi.fn(),
     createClient: vi.fn(),
     updateClient: vi.fn(),
     deleteClient: vi.fn(),
@@ -46,6 +49,8 @@ function renderPage() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // specs/clients/client-purchases-and-merge.md — the sheet's « Achats » reads the server's list; an empty one unless a test says otherwise.
+  clientsApi.getClientPurchases.mockResolvedValue({ count: 0, totalCents: 0, summaryLabel: '0 achat · 0,00 €', incomplete: false, entries: [] });
 });
 
 test('a failed clients list shows the retryable ErrorAlert (not a silent empty table)', async () => {

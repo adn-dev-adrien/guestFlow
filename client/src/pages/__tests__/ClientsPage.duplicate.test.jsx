@@ -15,6 +15,9 @@ vi.mock('../../services/clientsApi', () => ({
     getClientsDirectory: vi.fn(),
     getClient: vi.fn(),
     getClientDeleteImpact: vi.fn(),
+    getClientPurchases: vi.fn(),
+    previewClientMerge: vi.fn(),
+    mergeClient: vi.fn(),
     createClient: vi.fn(),
     updateClient: vi.fn(),
     deleteClient: vi.fn(),
@@ -56,6 +59,8 @@ async function fillAndSave(user) {
 
 beforeEach(() => {
   Object.values(api).forEach((fn) => fn?.mockReset?.());
+  // specs/clients/client-purchases-and-merge.md — the sheet's « Achats » reads the server's list; an empty one unless a test says otherwise.
+  api.getClientPurchases.mockResolvedValue({ count: 0, totalCents: 0, summaryLabel: '0 achat · 0,00 €', incomplete: false, entries: [] });
   confirmMock.mockReset();
   api.getClientsDirectory.mockResolvedValue(directoryPayload());
 });
