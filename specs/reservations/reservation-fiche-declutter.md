@@ -6,7 +6,7 @@
 | **Branch** | `feature/reservation-fiche-declutter` |
 | **Created** | 2026-12-25 |
 | **Author** | Adrien |
-| **Related PR** | (link once opened) |
+| **Related PR** | The squash commit of `feature/reservation-fiche-declutter` |
 | **Summary page** | [docs/specs/2026-12-25-reservation-fiche-declutter.html](../../docs/specs/2026-12-25-reservation-fiche-declutter.html) — interactive mock and the decisions |
 
 ---
