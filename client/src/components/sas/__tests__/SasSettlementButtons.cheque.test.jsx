@@ -8,8 +8,9 @@ const dropped = vi.fn();
 function Host() {
   const [mode, setMode] = useState('defer');
   const [date, setDate] = useState(null);
+  const [number, setNumber] = useState('');
   const onDate = (value) => { if (value === null) dropped(); setDate(value); };
-  return <SasSettlementButtons value={mode} onChange={setMode} showDefer cheque={{ value: date, onChange: onDate, error: '' }} />;
+  return <SasSettlementButtons value={mode} onChange={setMode} showDefer cheque={{ value: date, onChange: onDate, error: '', number, onNumberChange: setNumber }} />;
 }
 const click = (name) => fireEvent.click(screen.getByRole('button', { name }));
 
