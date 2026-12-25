@@ -84,7 +84,8 @@ Rules marked (Qn) carry the decision taken on that question (§9).
 23. A plan entirely paid, without excess, hides its card too: its installments are the ledger's rows. Rows hidden from the display only (the ledger still serves them, flagged `hidden`): « Acompte » without object, « Caution restituée » before the caution is received, the installment card when no plan
     exists and none can be created. An installment plan keeps its card for what the ledger does not say: amounts and dates to
     change, transfer label, what remains to plan.
-24. A locked or cancelled fiche folds in the same way; « Modifier » is then absent.
+24. A locked or cancelled fiche folds in the same way; « Modifier » is then absent. On a locked stay « Plateforme » stays editable, as before,
+    beside the facts of « Séjour ».
 
 ## 4. Architecture
 

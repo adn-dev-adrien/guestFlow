@@ -85,3 +85,16 @@ test('a message answered while typing leaves the fields open, « Replier » offe
   expect(screen.getByLabelText("Date d'arrivée")).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Replier' })).toBeInTheDocument();
 });
+
+test('a locked stay keeps its platform editable, apart from the locked facts', async () => {
+  const user = userEvent.setup();
+  const ctx = stored({ isReservationLocked: true, lockedSectionSx: { opacity: 0.55, pointerEvents: 'none' }, form: { platform: 'direct' } });
+  await user.click(screen.getByRole('combobox', { name: 'Plateforme' }));
+  await user.click(screen.getByRole('option', { name: 'Booking' }));
+  expect(ctx.updateForm).toHaveBeenCalledWith({ platform: 'Booking' });
+});
+
+test('a locked fiche that is read only shows the platform as a fact', () => {
+  stored({ isReservationLocked: true, formReadOnly: true });
+  expect(screen.queryByRole('combobox', { name: 'Plateforme' })).not.toBeInTheDocument();
+});

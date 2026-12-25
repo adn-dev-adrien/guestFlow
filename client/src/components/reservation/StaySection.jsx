@@ -24,7 +24,8 @@ import { displayDate } from '../../utils/formatters';
  *
  * specs/reservations/reservation-fiche-declutter.md rules 19, 24 — a stored reservation opens in reading mode (the facts, « Modifier » to open the
  * fields). A message the fields carry (dates taken, time conflict, minimum nights, platform note) opens the card and keeps it open while it stands;
- * a locked, cancelled or read-only fiche has no « Modifier ». « Plateforme » is the last field (absent on a composed stay and on a quote).
+ * a locked, cancelled or read-only fiche has no « Modifier ». « Plateforme » is the last field (absent on a composed stay and on a quote);
+ * it stays live on a locked stay.
  */
 export default function StaySection() {
   const {
@@ -47,6 +48,16 @@ export default function StaySection() {
   const canEdit = !isReservationLocked && !formReadOnly;
   const reading = stored && !open && !hasMessage;
   const showPlatform = !stayComposed && !isDevisMode && platformOptions.length > 0;
+  // A locked stay keeps its platform editable (specs/sas/mid-stay-extras-on-locked-fiche.md): the select then stands apart from the locked facts.
+  const platformLive = showPlatform && Boolean(reservationId) && isReservationLocked && !formReadOnly;
+  const platformSelect = showPlatform && (
+    <FormControl fullWidth disabled={formReadOnly} sx={{ minWidth: 0 }}>
+      <InputLabel id="reservation-platform-label">Plateforme</InputLabel>
+      <Select labelId="reservation-platform-label" value={form.platform} label="Plateforme" onChange={(e) => updateForm({ platform: e.target.value })}>
+        {platformOptions.map((p) => <MenuItem key={p} value={p}>{formatPlatformLabel(p)}</MenuItem>)}
+      </Select>
+    </FormControl>
+  );
   const choiceValueOf = (choice) => `${choice.pluginId}:${choice.mode}`;
   const selectValue = stayComposed ? (stayCompositionValue || 'composed') : selectedProp;
   const onPropertyChoice = (value) => {
@@ -59,12 +70,13 @@ export default function StaySection() {
     : null;
 
   return (
-    <Card variant="outlined" sx={{ ...formSectionCardSx, ...lockedSectionSx }}>
+    <Card variant="outlined" sx={{ ...formSectionCardSx, ...(platformLive ? null : lockedSectionSx) }}>
       <CardContent sx={formSectionContentSx}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2 }}>
           <Typography variant="sectionHeader">Séjour</Typography>
           {stored && canEdit && !hasMessage && <FoldToggle expanded={open} onToggle={() => setOpen((v) => !v)}>{open ? 'Replier' : 'Modifier'}</FoldToggle>}
         </Box>
+        <Box sx={platformLive ? lockedSectionSx : undefined}>
         {reading ? (
           <Stack spacing={2}>
             <FactList facts={[
@@ -72,7 +84,7 @@ export default function StaySection() {
               { label: 'Numéro de réservation', value: form.reservationNumber },
               { label: 'Séjour', value: form.startDate && form.endDate ? `${displayDate(form.startDate)} → ${displayDate(form.endDate)}${quantityNights ? ` · ${quantityNights} nuit${quantityNights > 1 ? 's' : ''}` : ''}` : '' },
               { label: 'Horaires', value: `Arrivée ${form.checkInTime} · Départ ${form.checkOutTime}` },
-              { label: 'Plateforme', value: showPlatform ? formatPlatformLabel(form.platform) : '' },
+              { label: 'Plateforme', value: showPlatform && !platformLive ? formatPlatformLabel(form.platform) : '' },
             ]} />
             {editingReservationId && <Slot name="reservation.arrivalLine" reservationId={editingReservationId} />}
           </Stack>
@@ -120,14 +132,7 @@ export default function StaySection() {
               />
             )}
 
-            {showPlatform && (
-              <FormControl fullWidth disabled={formReadOnly} sx={{ minWidth: 0 }}>
-                <InputLabel id="reservation-platform-label">Plateforme</InputLabel>
-                <Select labelId="reservation-platform-label" value={form.platform} label="Plateforme" onChange={(e) => updateForm({ platform: e.target.value })}>
-                  {platformOptions.map((p) => <MenuItem key={p} value={p}>{formatPlatformLabel(p)}</MenuItem>)}
-                </Select>
-              </FormControl>
-            )}
+            {!platformLive && platformSelect}
           </Box>
 
           <MiniPlanningStrip
@@ -243,6 +248,8 @@ export default function StaySection() {
           )}
         </Stack>
         )}
+        </Box>
+        {platformLive && <Box sx={{ mt: 2 }}>{platformSelect}</Box>}
       </CardContent>
     </Card>
   );
