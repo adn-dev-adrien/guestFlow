@@ -691,13 +691,13 @@ export default function ClientsPage() {
           <>
             <Divider sx={{ my: 3 }} />
             <ClientPurchasesSection
-              key={`${editId}-${mergeCount}`}
+              key={`purchases-${editId}-${mergeCount}`}
               clientId={editId}
               fromUrl={clientsUrl({ clientId: editId })}
               onOpen={handleOpenPurchase}
             />
             <Divider sx={{ my: 3 }} />
-            <ClientHistorySection key={`${editId}-${mergeCount}`} clientId={editId} />
+            <ClientHistorySection key={`history-${editId}-${mergeCount}`} clientId={editId} />
           </>
         )}
       </FormDialog>
