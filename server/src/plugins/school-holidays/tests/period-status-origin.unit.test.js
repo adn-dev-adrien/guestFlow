@@ -1,0 +1,23 @@
+// specs/pricing/closures-absences-split.md rule 6 — the state of a school holiday today and where its dates come from.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const { periodStatus, periodOrigin } = require('../periodView');
+
+const row = (a, b, c) => ({
+  zoneA_start: a && a[0], zoneA_end: a && a[1], zoneB_start: b && b[0], zoneB_end: b && b[1], zoneC_start: c && c[0], zoneC_end: c && c[1],
+});
+const TODAY = '2027-02-15'; // date-literal-ok: the suite's own clock
+
+test('rule 6 — upcoming until the first zone leaves, current until the last zone is back, then past', () => {
+  assert.equal(periodStatus(row(['2027-02-20', '2027-03-08']), TODAY), 'upcoming');
+  assert.equal(periodStatus(row(['2027-02-06', '2027-02-22'], ['2027-02-20', '2027-03-08']), TODAY), 'current', 'one zone back is not enough');
+  assert.equal(periodStatus(row(['2027-02-06', '2027-02-15'], ['2027-02-13', '2027-02-15']), TODAY), 'past', 'back to school today');
+  assert.equal(periodStatus(row(null, null, ['2027-02-13', '2027-03-01']), TODAY), 'current', 'a single zone is enough');
+});
+
+test('rule 6 — origin: official, edited by hand after the import, or added by hand', () => {
+  assert.equal(periodOrigin({ externalRef: 'ref', isLocked: 0 }), 'official');
+  assert.equal(periodOrigin({ externalRef: 'ref', isLocked: 1 }), 'locked');
+  assert.equal(periodOrigin({ externalRef: null, isLocked: 0 }), 'manual');
+});

@@ -1,11 +1,11 @@
 /**
- * Operator absences (specs/pricing/hourly-absences.md rules 1, 3, 4, 16): list, create, update, delete, and what is
+ * Operator absences (specs/pricing/hourly-absences.md rules 1, 3, 4, 16; specs/pricing/closures-absences-split.md rules 6, 12): list, create, update, delete, and what is
  * already booked inside a range, asked before Save. It warns and never blocks.
  *
  * `buildController({ model, impactOf, now })` lets a test drive it on an in-memory database and a fixed clock.
  */
 
-const { rangeRefusal, periodLabel } = require('../utils/operatorAbsenceRules');
+const { rangeRefusal, periodLabel, absenceStatus, durationLabel } = require('../utils/operatorAbsenceRules');
 const { sentenceCase } = require('../../../shared/textFormatters');
 const { isOptionalText } = require('../../../shared/bodyText');
 const { toParisIso } = require('../../reservations/utils/stayWindow');
@@ -41,7 +41,7 @@ function buildController({ model, impactOf, now = () => new Date() }) {
   function list(req, res) {
     const at = nowMoment();
     return res.json(model.list().map((row) => ({
-      id: row.id, label: row.label, startAt: row.startAt, endAt: row.endAt, periodLabel: periodLabel(row, at), past: row.endAt <= at,
+      id: row.id, label: row.label, startAt: row.startAt, endAt: row.endAt, periodLabel: periodLabel(row, at), status: absenceStatus(row, at), durationLabel: durationLabel(row),
     })));
   }
 
@@ -51,7 +51,9 @@ function buildController({ model, impactOf, now = () => new Date() }) {
     // A read: the range only has to be a range, so an absence already over can still be opened and looked at.
     const error = rangeRefusal(startAt, endAt, { now: nowMoment(), stored: { startAt, endAt } });
     if (error) return res.status(400).json({ error, code: 'INVALID_RANGE' });
-    return res.json(impactOf({ startAt, endAt }));
+    // Rule 12 — the nights line is the core's own: an absence never touches them.
+    const found = impactOf({ startAt, endAt });
+    return res.json({ ...found, effects: [...(found.effects || []), 'Nuits : toujours réservables.'] });
   }
 
   function create(req, res) {

@@ -41,7 +41,21 @@ function createAbsenceImpact(database) {
   const guestOfStay = (id) => database.prepare('SELECT c.firstName, c.lastName FROM read_reservations r LEFT JOIN read_clients c ON c.id = r.clientId WHERE r.id = ?').get(id);
   const guestOfBooking = (id) => database.prepare('SELECT c.firstName, c.lastName FROM resource_bookings b LEFT JOIN read_clients c ON c.id = b.clientId WHERE b.id = ?').get(id);
 
-  /** → `{ sessions: [{ key, label, detail, url }] }`, in time order. */
+  /**
+   * specs/pricing/closures-absences-split.md rule 12 — the bath's line: no session starts from the absence's start until its end
+   * plus the longest heat-up (a cold session lit inside the absence is refused too). `null` without any resource.
+   */
+  function bathEffect({ startAt, endAt }) {
+    const { total, heat } = database.prepare('SELECT COUNT(*) AS total, MAX(COALESCE(heatUpMinutes, 0)) AS heat FROM read_resources').get();
+    if (!total) return null;
+    const heatUp = Number(heat) || 0;
+    const until = new Date(Date.parse(`${endAt}:00Z`) + heatUp * 60000).toISOString().slice(0, 16);
+    const at = (moment) => `${dayText(moment.slice(0, 10))} ${hourText(moment.slice(11, 16))}`;
+    const hours = heatUp % 60 ? `${Math.floor(heatUp / 60)} h ${String(heatUp % 60).padStart(2, '0')}` : `${heatUp / 60} h`;
+    return `Bain : aucune séance qui commence entre ${at(startAt)} et ${at(until)}${heatUp ? ` (chauffe de ${hours} comprise)` : ''}.`;
+  }
+
+  /** → `{ sessions: [{ key, label, detail, url }], effects: [string] }`, in time order. */
   function impactOf({ startAt, endAt }) {
     const ranges = toAbsenceRanges([{ startAt, endAt }]);
     const from = startAt.slice(0, 10);
@@ -72,7 +86,8 @@ function createAbsenceImpact(database) {
       }
     }
     found.sort((a, b) => a.at.localeCompare(b.at));
-    return { sessions: found.map(({ at, ...item }) => item) };
+    const bath = bathEffect({ startAt, endAt });
+    return { sessions: found.map(({ at, ...item }) => item), effects: bath ? [bath] : [] };
   }
 
   return { impactOf };

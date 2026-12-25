@@ -1,0 +1,22 @@
+/**
+ * What the school holidays list prints beside a period (specs/pricing/closures-absences-split.md rule 6): its state today and
+ * where its dates come from. A zone's `_end` is the back-to-school day.
+ */
+
+const ZONES = ['A', 'B', 'C'];
+
+/** `past` once every zone is back at school, `current` once the first zone has left, else `upcoming`. `today`: `YYYY-MM-DD`. */
+function periodStatus(row, today) {
+  const starts = ZONES.map((z) => row[`zone${z}_start`]).filter(Boolean).sort();
+  const ends = ZONES.map((z) => row[`zone${z}_end`]).filter(Boolean).sort();
+  if (!ends.length || ends[ends.length - 1] <= today) return 'past';
+  return starts[0] <= today ? 'current' : 'upcoming';
+}
+
+/** `official` (imported, untouched), `locked` (imported, then edited by hand), `manual` (added by hand). */
+function periodOrigin({ externalRef, isLocked }) {
+  if (!externalRef) return 'manual';
+  return isLocked ? 'locked' : 'official';
+}
+
+module.exports = { periodStatus, periodOrigin };

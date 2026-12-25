@@ -8,6 +8,7 @@ const { create: createModel } = require('./model');
 const { runSync } = require('./sync');
 const { createController } = require('./controller');
 const { buildRouter } = require('./routes');
+const sdk = require('../sdk');
 
 const id = 'school-holidays';
 const HOUR = 60 * 60 * 1000;
@@ -93,6 +94,7 @@ function register(ctx) {
     model: lazyModel,
     sentenceCase: (s) => ctx.core.text.sentenceCase(s),
     sync: () => performSync('manual'),
+    today: () => sdk.coreModule('localDate').todayIso(),
   });
   ctx.mount('/api/school-holidays', buildRouter(controller));
 
