@@ -47,6 +47,7 @@ const { createFicheModel } = require('./ficheModel');
 const { createDayEvents } = require('./dayEvents');
 const { createEquipmentHandouts } = require('./equipmentHandouts');
 const { createFinanceActivity } = require('./financeActivity');
+const { createClientLinks } = require('./clientLinks');
 const occupancyModel = require('./occupancyModel');
 const { createInvoicing } = require('./invoicing');
 const { createInvoiceMail, KIND: INVOICE_MAIL_KIND } = require('./invoiceMail');
@@ -114,6 +115,10 @@ function register(ctx) {
   // specs/accounting/finance-internal-cash-and-plugin-activity.md rules 14-22 — the bath as a card of the Suivi financier, beside the logements.
   const financeActivity = lazy(() => createFinanceActivity({ db: ctx.db, occupancy: occupancyModel.create(ctx.db), vatRateFor: (row) => bookings().vatFor(row).rate }));
   ctx.financeActivity((window) => financeActivity()(window));
+  // specs/clients/client-purchases-and-merge.md rules 2-3, 12, 17 — the sessions on the client sheet's « Achats », and their move when two records are merged.
+  const clientLinks = lazy(() => createClientLinks(ctx.db));
+  ctx.clientPurchases((args) => clientLinks().purchases(args));
+  ctx.clientMerge((args) => clientLinks().merge(args));
   // Dashboard « Nouvelles réservations » (specs/planning/dashboard-ical-new-reservations.md rule 11) — the sessions booked outside any stay.
   ctx.newBookings((window) => createNewBookings(ctx.db).list(window));
   // specs/linen/bathrobe-stay-option.md rule 18 (SDK 2.56.0) — the bathrobes (any per-person equipment) the live sessions hand out, for the laundry.

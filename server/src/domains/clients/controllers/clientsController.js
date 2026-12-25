@@ -12,6 +12,8 @@ const { clientExistsRefusal } = require('../utils/clientDuplicates');
 const { deactivateOpenLinksBeforeDelete } = require('../ports/paymentLinks');
 const { isHistoryMessage } = require('../utils/deletionGuard');
 const { sourceOfRequest } = require('../utils/clientAudit');
+const purchasesModel = require('../models/clientPurchasesModel');
+const mergeModel = require('../models/clientMergeModel');
 
 const clientBlockerCode = (message) => (isHistoryMessage(message) ? 'CLIENT_KEEPS_HISTORY' : 'CLIENT_CARRIES_MONEY');
 
@@ -61,6 +63,34 @@ function createController(model) {
   function history(req, res) {
     if (!model.findById(req.params.id)) return res.status(404).json({ error: 'Client non trouvé' });
     return res.json({ entries: model.historyOf(req.params.id) });
+  }
+
+  // specs/clients/client-purchases-and-merge.md rules 1-8 — everything the client bought, newest first, built by the server.
+  function purchases(req, res) {
+    const answer = purchasesModel.purchasesOf(req.params.id);
+    if (!answer) return res.status(404).json({ error: 'Client non trouvé' });
+    return res.json(answer);
+  }
+
+  // Rules 10, 16 — what merging `from` into the record open would do; a refusal is a 409 with its message.
+  function mergePreview(req, res) {
+    const answer = mergeModel.preview(req.params.id, (req.query || {}).from);
+    if (answer.refusal) return res.status(answer.refusal.status).json({ error: answer.refusal.error, code: answer.refusal.code });
+    return res.json(answer);
+  }
+
+  // Rules 9-16 — one transaction; a plugin that throws rolls it all back.
+  function merge(req, res) {
+    const { fromId, version } = req.body || {};
+    let answer;
+    try {
+      answer = mergeModel.merge(req.params.id, fromId, version, { source: sourceOfRequest(req) });
+    } catch (err) {
+      console.error('[clients] merge failed:', err && err.message);
+      return res.status(500).json({ error: "La fusion a échoué, rien n'a été modifié.", code: 'MERGE_FAILED' });
+    }
+    if (answer.refusal) return res.status(answer.refusal.status).json({ error: answer.refusal.error, code: answer.refusal.code });
+    return res.json(answer.client);
   }
 
   function getDeleteImpact(req, res) {
@@ -155,7 +185,7 @@ function createController(model) {
   }
 
   return {
-    list, directory, picker, duplicate, getOne, history, getDeleteImpact, create, update, remove, parseContact,
+    list, directory, picker, duplicate, getOne, history, purchases, mergePreview, merge, getDeleteImpact, create, update, remove, parseContact,
     cleanupOrphans, cleanupOrphansPreview, cleanupOrphansDelete,
   };
 }

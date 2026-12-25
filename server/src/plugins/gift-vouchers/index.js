@@ -24,6 +24,7 @@ const { createProof } = require('./proof');
 const { createReceipt } = require('./receipt');
 const { createBooks } = require('./books');
 const { createFinanceActivity } = require('./financeActivity');
+const { createClientPurchases } = require('./clientPurchases');
 const { createVoucherInvoicing } = require('./invoicing');
 const { createVoucherInvoiceMail, KIND: INVOICE_MAIL_KIND } = require('./invoiceMail');
 const { createOrderPaid, SOURCE, USE_SOURCE } = require('./orderPaid');
@@ -389,6 +390,8 @@ function register(ctx) {
   ctx.standaloneSales((window) => (tableHasRows(ctx.db) ? api().salesBetween(window) : []));
   // Rules 23-25 of specs/accounting/finance-internal-cash-and-plugin-activity.md — the vouchers sold, as a card beside the logements in the Suivi financier.
   ctx.financeActivity((window) => (tableHasRows(ctx.db) ? api().financeActivity(window) : []));
+  // specs/clients/client-purchases-and-merge.md rules 2, 17 — the vouchers a client bought, matched by e-mail, on the client sheet's « Achats ».
+  ctx.clientPurchases((args) => createClientPurchases(ctx.db)(args));
   // Rules 36-39 — the voucher as a means of payment on a booking: the core holds, prices and settles through these four calls.
   ctx.prepaid({
     source: PREPAID_SOURCE,

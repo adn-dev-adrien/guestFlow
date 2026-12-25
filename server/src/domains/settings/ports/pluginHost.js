@@ -11,6 +11,7 @@
  *   dispatch(name, payload)                 awaits every handler of a plugin event (`plugins/sdk/eventBus.js`)
  *   editorTokens()                          the variables and conditions the live plugins add to the template editor (`plugins/sdk/eventBus.js`)
  *   financeActivity.list(window)            the activity cards of the live plugins in the finance dashboard (`plugins/hostSupport/pluginFinanceActivity.js`)
+ *   clientPurchases(args) / clientMerge(args)   the live plugins' purchase lines of a client and their move to a kept client (`plugins/hostSupport/pluginClientLinks.js`)
  *   dayEvents(window)                       the live plugins' planning events (`plugins/sdk/coreServices.js`)
  *   resourceHolds(query)                    the live plugins' holds of a resource (`plugins/sdk/coreServices.js`, wired by `db/bootstrap.js`)
  *   pluginViews()                           the Plugins page's views of every plugin (`plugins/hostSupport/pluginsController.js`)
@@ -32,8 +33,10 @@ const emailContext = (reservationId) => (parts.emailContext ? parts.emailContext
 const dispatch = (name, payload) => (parts.dispatch ? parts.dispatch(name, payload) : Promise.resolve());
 const editorTokens = () => (parts.editorTokens ? parts.editorTokens() : { variables: [], conditions: [] });
 const financeActivity = { list: (window) => (parts.financeActivityList ? parts.financeActivityList(window) : []) };
+const clientPurchases = (args) => (parts.clientPurchases ? parts.clientPurchases(args) : { entries: [], incomplete: false });
+const clientMerge = (args) => (parts.clientMerge ? parts.clientMerge(args) : {});
 const dayEvents = (window) => (parts.dayEvents ? parts.dayEvents(window) : []);
 const resourceHolds = (query) => (parts.resourceHolds ? parts.resourceHolds(query) : []);
 const pluginViews = () => (parts.pluginViews ? parts.pluginViews() : []);
 
-module.exports = { wire, registry, emit, dispatch, editorTokens, financeActivity, emailContext, dayEvents, resourceHolds, pluginViews };
+module.exports = { wire, registry, emit, dispatch, editorTokens, financeActivity, clientPurchases, clientMerge, emailContext, dayEvents, resourceHolds, pluginViews };

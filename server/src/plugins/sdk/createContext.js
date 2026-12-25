@@ -607,6 +607,19 @@ function createContext(id, {
       if (record.financeActivity) throw new Error(`${prefix} financeActivity is already declared`);
       record.financeActivity = provider;
     },
+    // specs/clients/client-purchases-and-merge.md rule 17 — ({ clientId, email, emails }) → [entry]: what the client bought from the plugin, for the « Achats » list of the client sheet
+    // (`key`, `kind`, `kindLabel`, `title`, `date`, `dateLabel`, `amountCents`, `status`, `href`, `parentRef`, `parentIncludes`, `note`). Synchronous, reads the plugin's own tables; a provider that throws costs its lines.
+    clientPurchases(provider) {
+      if (typeof provider !== 'function') throw new Error(`${prefix} clientPurchases needs a function`);
+      if (record.clientPurchases) throw new Error(`${prefix} clientPurchases is already declared`);
+      record.clientPurchases = provider;
+    },
+    // Same spec, rule 17 — ({ fromId, toId }) → { moved: { label: count } }: moves the plugin's rows of the merged client to the kept one, inside the core's transaction (a throw aborts the merge). Synchronous.
+    clientMerge(provider) {
+      if (typeof provider !== 'function') throw new Error(`${prefix} clientMerge needs a function`);
+      if (record.clientMerge) throw new Error(`${prefix} clientMerge is already declared`);
+      record.clientMerge = provider;
+    },
     // SDK 2.61.0 (specs/accounting/online-sale-invoices.md rule 15) — the payment provider's answer to « which bank credits carry this payment link's money, and where is
     // the invoice of the sale joined to them »: `{ creditsOf(paymentLinkId) → [{ part: 'immediate' | 'release' | 'whole', transactionId, settledOn }], attachmentView({ invoiceId, paymentLinkId, paidOn,
     // route }) → { state, creditLabel, parts, error }, attachToCredits({ invoiceId, paymentLinkId }), attachInvoice({ invoiceId, transactionId, part }) }`. One per instance.
