@@ -3,7 +3,7 @@ name: guestflow-release
 description: |
   Cuts a new GuestFlow release. Use when:
   - the user asks to "release", "publish", "tag", "faire une release", "publier une version"
-  Derives the version, runs the pre-flight suites, folds the changelog, writes the operator digest,
+  Derives the version, runs the pre-flight (weekly runs read, plugin removal matrix, package check), folds the changelog, writes the operator digest,
   opens the release PR, waits for the merge on its own, tags, and watches the workflow.
 disable-model-invocation: true
 argument-hint: "[version] (e.g. 1.2.0 — omit it and the skill derives it)"
@@ -512,7 +512,7 @@ at step 2.
 git checkout master && git pull
 ```
 
-The release branch is deleted by GitHub on merge. Restart the dev server if step 2 stopped one. If the
+The release branch is deleted by GitHub on merge. Restart the dev server if step 5 stopped one. If the
 release ran in a worktree, remove it (`git worktree remove <path> && git worktree prune`) from the main
 checkout, without switching that checkout's branch.
 
@@ -525,7 +525,7 @@ Only these. Everything else you decide and report.
 | Situation | Why it is not yours to decide |
 |---|---|
 | A worktree cannot be created for the release (step 2) and the main checkout is busy | Its tracked changes are someone's unfinished work — possibly another session's |
-| A suite is red at step 2 | A release is not the moment to debug; the user chooses to fix or defer |
+| A red in the pre-flight or in the step-5 proof that is not the code's (infrastructure, persistent flake) | Not ours to work around; the user chooses to wait or defer |
 | The fragments contradict the version rule | A behaviour change hiding in a `fixed--` lot is a judgement call |
 | The lot breaks or drops a `/public/v1/**` endpoint, an iCal feed or the plugin contract | That is a major, and a major is never derived |
 | The plan prints a `STOP —` (an SDK major) or the user wants a connector major | A major is never derived: it is the user's explicit call |
