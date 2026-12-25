@@ -104,7 +104,7 @@ Rules marked (Qn) carry the decision taken on that question (§9).
 | plugin | `server/src/plugins/hourly-resources/visitLedger.js` | T | Bath visits |
 | plugin | `server/src/plugins/online-payment/reconciliation/expectedReceipts.js` | T | Number on the receipt |
 | plugin | `server/src/plugins/online-payment/reconciliation/matcher.js` | T | Rule 18 |
-| `migrations/` | `server/src/migrations/steps/sinceInstalledRelease.js` | T | Adds the column |
+| `server/src/migrations/` | `server/src/migrations/steps/sinceInstalledRelease.js` | T | Adds the column |
 | schema | `server/src/schema.sql` | T | Adds the column |
 
 ### 4.2 Client side (`client/src/`)

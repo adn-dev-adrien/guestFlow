@@ -140,8 +140,8 @@ next to the field.
 
 ### 3.2 Recording a movement
 
-8. **One action per due row: « Marquer perçu »** (« Recevoir » for the caution, « Restituer » for its
-   return, « Marquer reçu » for a platform payout). It opens an inline form under the row — never a
+8. **One action per due row: « Encaisser »** (amended 2026-12-25, §3.15; « Recevoir » for the caution, « Restituer » for its
+   return, the same « Encaisser » for a platform payout). It opens an inline form under the row — never a
    dialog — with the date prefilled to today and « Valider » / « Annuler ». The complement rows keep
    their existing « Caisse interne » toggle in that form
    ([cash-complement-and-endofstay-finance.md](../sas/cash-complement-and-endofstay-finance.md)); the
@@ -955,6 +955,17 @@ shown nowhere. The block also spread over two lines (« Détail (2 nuits) » und
     (« 2 nuits · 1 423,00 € sur 1 473,00 € · Solde · 03/11 »). The former « Détail (N nuits) » link is removed. Without
     a detail the label is plain text, the caption unchanged. Mobile: same layout; the caption wraps, the amount never does.
 
+### 3.15 Amendment of 2026-12-25 — « Encaisser », the next row to collect, rows that say nothing
+
+[reservation-fiche-declutter.md](../reservations/reservation-fiche-declutter.md) rules 10, 11 and 23 amend rule 8 and the state rows:
+
+- The action that records a payment reads **« Encaisser »** on every row (acompte, solde, complement, end of stay, platform payout, and the
+  bath ledger's buckets). The caution keeps « Recevoir » / « Restituer ».
+- The payload gains `nextDueKey: string | null`: the first row, in ledger order, whose action is a `mark`, is not `disabled` and is not the
+  caution. `null` on a quote, a cancelled stay and when everything is collected. The client fills only that row's button.
+- The ledger no longer serves the acompte row « Sans objet · … » nor « Caution restituée · Après réception » (the build still reads them, the
+  served `rows` drop them). Rows 3 (« Sans objet ») and 12 (« Après réception ») above describe what the shaper computes, not what the fiche lists.
+
 ## 4. Architecture
 
 > **Fat backend, thin frontend.** The rows, their states, the editable ranges, the refusals, the
@@ -1054,7 +1065,7 @@ Row shape:
 
 ```json
 { "key": "balance", "label": "Solde", "amount": 614.4, "state": "due", "tone": "due",
-  "stateLabel": "À percevoir jusqu'au 22/06", "action": { "kind": "mark", "label": "Marquer perçu" },
+  "stateLabel": "À percevoir jusqu'au 22/06", "action": { "kind": "mark", "label": "Encaisser" },
   "amountEdit": { "editable": true, "min": 26.4, "max": 866.4, "reason": null },
   "detail": { "link": { "status": "open", "label": "Lien envoyé le 15/10 · 614,40 €" } } }
 ```

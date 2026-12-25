@@ -190,6 +190,16 @@ pending from that day on.
 - Cheque re-recorded or corrected with a received day later than the month it was held in → still booked there.
 - Stay out of the reconciliation's period → the cheque is still expected: a planned date is enough to put it in scope.
 
+### 3.9 Amendment of 2026-12-25 — the cheque number
+
+[reservation-fiche-declutter.md](../reservations/reservation-fiche-declutter.md) rules 14 to 18 add `payment_tenders.chequeNumber`: an
+optional number (spaces removed, 1 to 20 digits kept as text, leading zeros kept), asked beside « Encaissement prévu le » wherever it is asked
+(the shared `ChequeDateField`), validated in `paymentTenders.js` (400, field `chequeNumber`, also on another method), kept by a correction
+that does not mention it, cleared by `null` or `''`, never changed by a SAS opened again. It is read on the fiche (« Chèque n° 1234567 reçu le
+25/12 · encaissement prévu le 15/01 »), in « Chèques à déposer », in the awaited cheques of the accounting page and on the receipt of the bank
+reconciliation, where a credit holding the number as a whole word with the exact amount is proposed « sûr » (never confirmed alone, `autoConfirm.js`).
+The accounting exports are unchanged. §8 no longer leaves the cheque number out of scope.
+
 ---
 
 ## 4. Architecture
@@ -288,7 +298,7 @@ The client holds no rule: the prefill is a convenience, the server validates.
 New route: `GET /api/dashboard/cheques-to-deposit` → `{ count, totalCents, items }` (rule 25, admin only).
 `GET /api/reservations/:id/cancel-preview` gains `chequeNotice`, the sentence of rule 31, when there is one. Dates are `YYYY-MM-DD`. Every refusal of the planned date is a 400 with `field: 'plannedBankDate'`.
 
-- **A tender** gains `plannedBankDate`, required when `method` is `cheque`, refused otherwise, on every endpoint that takes `tenders`.
+- **A tender** gains `plannedBankDate`, required when `method` is `cheque`, refused otherwise, on every endpoint that takes `tenders`, and the optional `chequeNumber: string | null` (§3.9).
   A payment by one cheque on the fiche (ledger row, single arrival payment, note, installment) and on a sale outside a stay is
   `tenders: [{ method: 'cheque', amountCents, plannedBankDate }]` on those same endpoints (`mode: 'split'` for the single arrival payment).
 - **SAS commits** answer `warning.code: 'CHEQUE_KEPT'` when the body asked to change a recorded cheque (rule 10).
@@ -367,7 +377,7 @@ one and read the journal of both months.
 
 ## 8. Out of scope
 
-- Bounced cheques, deposit slips, cheque number and issuing bank.
+- Bounced cheques, deposit slips and issuing bank (the cheque number: §3.9).
 - The caution cheque, which is not cashed.
 - « Chèques-vacances ».
 - A reminder « Chèques à déposer » without a bank connection (§3.6).

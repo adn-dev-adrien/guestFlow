@@ -1,0 +1,1 @@
+- `payment_tenders.chequeNumber TEXT` is added at boot (nullable, idempotent); every existing cheque keeps no number.

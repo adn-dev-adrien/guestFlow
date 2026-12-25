@@ -1,0 +1,1 @@
+- Comptabilité : les chèques en attente d’encaissement affichent leur numéro.

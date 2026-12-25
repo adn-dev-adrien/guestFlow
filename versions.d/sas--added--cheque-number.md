@@ -1,0 +1,1 @@
+- Le numéro du chèque se saisit à côté de la date d’encaissement prévue, à l’arrivée, au départ et sur le complément en attente ; il s’affiche sur le chèque déjà enregistré.
