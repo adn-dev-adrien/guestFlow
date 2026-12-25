@@ -66,6 +66,21 @@ No business rule changes.
 13. A refusal shows on the field at fault, at once: end before start, a zone with one date only, an overlap; the
     closure's existing refusals (reservation, payment request) keep their `ConflictList`. Save stays disabled while a
     refusal stands; the absence's « Déjà réservé » list warns and never blocks (`hourly-absences` rule 16).
+14. (2026-12-25, loop) The closure and absence dialogs take their days from the house `DateField` (native input, `min` on the
+    reopening / return), like the school-holidays dialog: one date input in the page. The closure's reopening is pre-filled
+    to start + 1 whenever it is empty or no longer after the start; `establishment-closures` rule 21 (a calendar pick opening the
+    reopening calendar) no longer applies, there being no second calendar to open.
+15. (2026-12-25, loop) Rule 13 made true: a reservation or an open payment request on a closure's dates disables Save and hides the
+    « Effet » block (the closure is refused, nothing is « bloqué dès l'enregistrement »); the absence's `GET /api/absences/conflicts`
+    also answers `refusal` (the message a save of that range would give: period already over, overlap; `''` when none), printed under
+    « Retour » and disabling Save with no effect line. The server stays the authority on save. Tests:
+    `client/src/pages/__tests__/EstablishmentClosuresPage.blocked-save.test.jsx`, `client/src/pages/__tests__/OperatorAbsencesPage.refusal.test.jsx`,
+    `server/src/tests/absence-conflicts-refusal.unit.test.js`.
+16. (2026-12-25, loop) Rule 6 wording: the list's heading is « En cours et à venir », and the state (« En cours » / « À venir ») is
+    the first badge of the row's badge line at every width (`client/src/components/__tests__/SectionEntries.state.test.jsx`).
+17. (2026-12-25, loop) Rule 8 wording: the absence's duration badge says « durée 11 h » (« durée 6,4 jours »), so it never reads as the
+    start hour of the period beside it; a school-holiday period says the year when it is not the present one (« 19 déc. 2026 → 3 janv. »)
+    and a one-day period once (« 7 mai »).
 
 ## 4. Architecture
 

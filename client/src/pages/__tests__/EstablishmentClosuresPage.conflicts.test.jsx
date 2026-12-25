@@ -42,19 +42,20 @@ async function openClosure() {
   return screen.findByRole('dialog');
 }
 
-test('rules 41, 49: logement and dates set → the server is asked; amber lines with « Ouvrir », Save enabled', async () => {
+test('rules 41, 49: logement and dates set → the server is asked; amber lines with « Ouvrir », Save disabled while a request stands', async () => {
   calendarApi.getClosureConflicts.mockResolvedValue({ ...NONE, requests: [REQUEST], devis: [DEVIS] });
   const dialog = await openClosure();
   await waitFor(() => expect(calendarApi.getClosureConflicts).toHaveBeenCalledWith({ propertyId: 1, startDate: CLOSURE.startDate, endDate: CLOSURE.endDate }));
-  const amber = await within(dialog).findByRole('status');
-  expect(within(amber).getByText('Demande de paiement en cours sur ces dates.')).toBeInTheDocument();
+  const red = await within(dialog).findByRole('alert');
+  const amber = within(dialog).getByRole('status');
+  expect(within(red).getByText('Demande de paiement en cours sur ces dates : la retirer avant d’enregistrer la fermeture.')).toBeInTheDocument();
   expect(within(amber).getByText('Devis en cours sur ces dates.')).toBeInTheDocument();
-  expect(within(amber).getByText(REQUEST.detail)).toBeInTheDocument();
-  const open = within(amber).getByRole('link', { name: `Ouvrir : ${REQUEST.label}` });
+  expect(within(red).getByText(REQUEST.detail)).toBeInTheDocument();
+  const open = within(red).getByRole('link', { name: `Ouvrir : ${REQUEST.label}` });
   expect(open).toHaveAttribute('href', REQUEST.url);
   expect(open).toHaveAttribute('target', '_blank');
   expect(within(amber).getByRole('link', { name: `Ouvrir : ${DEVIS.label}` })).toHaveAttribute('href', DEVIS.url);
-  expect(within(dialog).getByRole('button', { name: 'Enregistrer' })).toBeEnabled();
+  expect(within(dialog).getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
 });
 
 test('rule 40: a reservation on the dates is a red line, each stay linked', async () => {
@@ -75,9 +76,9 @@ test('rule 41: a save refused for open requests shows the refusal on their line,
   const dialog = await openClosure();
   await waitFor(() => expect(calendarApi.getClosureConflicts).toHaveBeenCalled());
   await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
-  const amber = await within(dialog).findByRole('status');
-  expect(within(amber).getByText('Demande de paiement en cours sur ces dates : la retirer avant d’enregistrer la fermeture.')).toBeInTheDocument();
-  expect(within(amber).getByRole('link', { name: `Ouvrir : ${REQUEST.label}` })).toBeInTheDocument();
+  const red = await within(dialog).findByRole('alert');
+  expect(within(red).getByText('Demande de paiement en cours sur ces dates : la retirer avant d’enregistrer la fermeture.')).toBeInTheDocument();
+  expect(within(red).getByRole('link', { name: `Ouvrir : ${REQUEST.label}` })).toBeInTheDocument();
   expect(screen.getByRole('dialog')).toBeInTheDocument();
 });
 
@@ -97,9 +98,9 @@ test('rule 40: a save refused over a reservation renders its list', async () => 
 test('rule 41: back on the tab the lines are asked again (a request withdrawn meanwhile disappears)', async () => {
   calendarApi.getClosureConflicts.mockResolvedValueOnce({ ...NONE, requests: [REQUEST] }).mockResolvedValue(NONE);
   const dialog = await openClosure();
-  await within(dialog).findByRole('status');
+  await within(dialog).findByRole('alert');
   fireEvent(window, new Event('focus'));
-  await waitFor(() => expect(within(dialog).queryByRole('status')).toBeNull());
+  await waitFor(() => expect(within(dialog).queryByRole('alert')).toBeNull());
   expect(calendarApi.getClosureConflicts).toHaveBeenCalledTimes(2);
 });
 

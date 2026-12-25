@@ -1,5 +1,5 @@
 /**
- * SectionEntries — the list of a section: the current and upcoming entries first, each with the state the server gave,
+ * SectionEntries — the list of a section: the current and upcoming entries first, each with the state the server gave (the first badge of its line, at every width),
  * then the past ones folded under « Passées (n) », most recent first (specs/pricing/closures-absences-split.md rules 6, 9).
  * An empty section shows the empty state with its add action. The component computes nothing: states and texts are the server's.
  *
@@ -28,7 +28,7 @@ function Row({ entry, onOpen, onDelete }) {
   return (
     <Box
       sx={{
-        display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto', alignItems: 'center', gap: 1, pl: 2, pr: 0.5, borderTop: 1, borderColor: 'divider',
+        display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center', gap: 1, pl: 2, pr: 0.5, borderTop: 1, borderColor: 'divider',
         transition: 'background-color 150ms ease-out', '&:hover': { bgcolor: 'action.hover' }, '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
       }}
     >
@@ -39,13 +39,13 @@ function Row({ entry, onOpen, onDelete }) {
       >
         <Typography variant="body2" sx={{ fontWeight: entry.status === 'past' ? 500 : 600, color: entry.status === 'past' ? 'text.secondary' : 'text.primary' }}>{entry.label}</Typography>
         <Box sx={{ color: 'text.secondary', fontSize: '0.9rem', fontVariantNumeric: 'tabular-nums' }}>{entry.detail}</Box>
-        {entry.badges && entry.badges.length > 0 && (
+        {(state || (entry.badges && entry.badges.length > 0)) && (
           <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', mt: 0.75 }}>
-            {entry.badges.map((b) => <StatusBadge key={b.label} status={b.status} label={b.label} />)}
+            {state && <StatusBadge status={state.status} label={state.label} />}
+            {(entry.badges || []).map((b) => <StatusBadge key={b.label} status={b.status} label={b.label} />)}
           </Box>
         )}
       </ButtonBase>
-      <Box sx={{ display: { xs: 'none', sm: 'block' } }}>{state && <StatusBadge status={state.status} label={state.label} />}</Box>
       <Tooltip title="Supprimer">
         <IconButton color="error" onClick={() => onDelete(entry.id)} aria-label={`Supprimer ${entry.label}`}>
           <DeleteIcon fontSize="small" />
@@ -70,7 +70,7 @@ export default function SectionEntries({
   const past = entries.filter((e) => e.status === 'past').reverse();
   return (
     <Paper sx={{ borderRadius: '14px', overflow: 'hidden' }}>
-      <Typography variant="subsectionHeader" component="h3" sx={{ px: 2, pt: 1.5, pb: 0.5 }}>À venir</Typography>
+      <Typography variant="subsectionHeader" component="h3" sx={{ px: 2, pt: 1.5, pb: 0.5 }}>En cours et à venir</Typography>
       {live.length === 0
         ? <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 2 }}>Rien à venir.</Typography>
         : live.map((entry) => <Row key={entry.id} entry={entry} onOpen={onOpen} onDelete={onDelete} />)}

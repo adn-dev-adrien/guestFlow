@@ -3,13 +3,8 @@ import {
   Box, TextField, MenuItem, Alert, Typography, useMediaQuery,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { frFR } from '@mui/x-date-pickers/locales';
-import dayjs from 'dayjs';
-import 'dayjs/locale/fr';
 import { useNavigate } from 'react-router';
+import DateField from '../components/DateField';
 import SectionEffects from '../components/SectionEffects';
 import SectionEntries from '../components/SectionEntries';
 import EffectLines from '../components/EffectLines';
@@ -24,24 +19,15 @@ import { calendarApi } from '../services/calendarApi';
 import { catalogueApi } from '../services/catalogueApi';
 import { CLOSURES_SECTION as SECTION } from '../constants/closuresSections';
 import { dateWindowMessage } from '../utils/dateHorizon';
-import { localIsoToday } from '../utils/isoDay';
+import { addIsoDays, localIsoToday } from '../utils/isoDay';
 import useServerToday from '../hooks/useServerToday';
-
-function isoToDayjs(iso) {
-  if (!iso) return null;
-  const d = dayjs(iso);
-  return d.isValid() ? d : null;
-}
-function dayjsToIso(d) {
-  return d && d.isValid && d.isValid() ? d.format('YYYY-MM-DD') : '';
-}
 
 const ALL_PROPERTIES = 'ALL';
 
 // specs/payments/payment-link-lifecycle.md rules 40, 41, 49 — the headlines of the dialog's conflict lines.
 const CONFLICT_TITLES = {
   reservations: 'Réservation sur ces dates : fermeture impossible.',
-  requests: 'Demande de paiement en cours sur ces dates.',
+  requests: 'Demande de paiement en cours sur ces dates : la retirer avant d’enregistrer la fermeture.',
   devis: 'Devis en cours sur ces dates.',
 };
 const NO_CONFLICTS = { reservations: [], requests: [], devis: [], effects: [] };
@@ -75,12 +61,9 @@ export default function EstablishmentClosuresPage({ addRef, onChanged }) {
   const [openedForm, setOpenedForm] = useState(EMPTY_FORM);
   const [dialogError, setDialogError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [endDateOpen, setEndDateOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [conflicts, setConflicts] = useState(NO_CONFLICTS);
-  // The save refused for open requests: their line then says what to do (rule 41).
-  const [requestsRefusal, setRequestsRefusal] = useState('');
   const [conflictsToken, setConflictsToken] = useState(0);
   const conflictsSeq = useRef(0);
   // Review of #917 — on a phone « Ouvrir » leaves in place: a closure being typed asks first.
@@ -120,7 +103,6 @@ export default function EstablishmentClosuresPage({ addRef, onChanged }) {
   const rangeSet = Boolean(form.startDate && form.endDate && form.startDate < form.endDate)
     && !dateWindowMessage(form.startDate, today) && !dateWindowMessage(form.endDate, today);
   useEffect(() => {
-    setRequestsRefusal('');
     if (!dialogOpen || !rangeSet) { setConflicts(NO_CONFLICTS); return undefined; }
     const seq = ++conflictsSeq.current;
     calendarApi.getClosureConflicts({
@@ -153,7 +135,6 @@ export default function EstablishmentClosuresPage({ addRef, onChanged }) {
     setForm(EMPTY_FORM);
     setOpenedForm(EMPTY_FORM);
     setDialogError('');
-    setEndDateOpen(false);
     setDialogOpen(true);
   };
 
@@ -169,7 +150,6 @@ export default function EstablishmentClosuresPage({ addRef, onChanged }) {
     setForm(opened);
     setOpenedForm(opened);
     setDialogError('');
-    setEndDateOpen(false);
     setDialogOpen(true);
   };
 
@@ -178,7 +158,9 @@ export default function EstablishmentClosuresPage({ addRef, onChanged }) {
     return () => { addRef.current = null; };
   });
 
-  const submitDisabled = saving || !form.startDate || !form.endDate || form.startDate >= form.endDate || windowRefused;
+  // Rule 13 — a reservation or an open payment request on the dates refuses the save: nothing to click, no effect to announce.
+  const blocked = conflicts.reservations.length > 0 || conflicts.requests.length > 0;
+  const submitDisabled = saving || blocked || !form.startDate || !form.endDate || form.startDate >= form.endDate || windowRefused;
 
   const handleSave = async () => {
     setSaving(true);
@@ -203,7 +185,6 @@ export default function EstablishmentClosuresPage({ addRef, onChanged }) {
       const listed = err && LISTED_REFUSALS[err.code];
       if (listed && Array.isArray(err[listed])) {
         setConflicts((prev) => ({ ...prev, [listed]: err[listed] }));
-        if (listed === 'requests') setRequestsRefusal(err.error || '');
       } else {
         setDialogError(err.error || err.message || 'Impossible d’enregistrer cette fermeture.');
       }
@@ -280,87 +261,65 @@ export default function EstablishmentClosuresPage({ addRef, onChanged }) {
       >
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
           {dialogError && <Alert severity="error">{dialogError}</Alert>}
-          <LocalizationProvider
-            dateAdapter={AdapterDayjs}
-            adapterLocale="fr"
-            localeText={frFR.components.MuiLocalizationProvider.defaultProps.localeText}
+          <TextField
+            select
+            label="Logement"
+            value={form.propertyId}
+            onChange={(e) => setForm((prev) => ({ ...prev, propertyId: e.target.value }))}
+            fullWidth
+            helperText="« Tous les logements » pour une fermeture globale."
           >
-            <>
-                <TextField
-                  select
-                  label="Logement"
-                  value={form.propertyId}
-                  onChange={(e) => setForm((prev) => ({ ...prev, propertyId: e.target.value }))}
-                  fullWidth
-                  helperText="« Tous les logements » pour une fermeture globale."
-                >
-                  <MenuItem value={ALL_PROPERTIES}>Tous les logements</MenuItem>
-                  {properties.map((p) => (
-                    <MenuItem key={p.id} value={String(p.id)}>{p.name}</MenuItem>
-                  ))}
-                </TextField>
-                <TextField
-                  label="Libellé"
-                  value={form.label}
-                  onChange={(e) => setForm((prev) => ({ ...prev, label: e.target.value }))}
-                  fullWidth
-                />
-                <DatePicker
-                  label="Premier jour fermé"
-                  value={isoToDayjs(form.startDate)}
-                  onChange={(value) => setForm((prev) => ({ ...prev, startDate: dayjsToIso(value) }))}
-                  onAccept={(value, context) => {
-                    const iso = dayjsToIso(value);
-                    const nextDayIso = value && value.isValid()
-                      ? value.add(1, 'day').format('YYYY-MM-DD')
-                      : '';
-                    setForm((prev) => ({
-                      ...prev,
-                      startDate: iso,
-                      // Pre-fill the reopening date with start+1 (= one closed day)
-                      // whenever it's empty or no longer valid (≤ new start).
-                      endDate: (!prev.endDate || prev.endDate <= iso) ? nextDayIso : prev.endDate,
-                    }));
-                    // Rule 21 — a date typed in the field keeps the focus there; only a calendar pick opens the next one.
-                    if (context?.source === 'view') setEndDateOpen(true);
-                  }}
-                  format="DD/MM/YYYY"
-                  slotProps={{ textField: { fullWidth: true, error: Boolean(outsideWindow('startDate')), helperText: outsideWindow('startDate') || undefined } }}
-                />
-                <DatePicker
-                  label="Réouverture"
-                  open={endDateOpen}
-                  onOpen={() => setEndDateOpen(true)}
-                  onClose={() => setEndDateOpen(false)}
-                  value={isoToDayjs(form.endDate)}
-                  onChange={(value) => setForm((prev) => ({ ...prev, endDate: dayjsToIso(value) }))}
-                  minDate={form.startDate ? dayjs(form.startDate).add(1, 'day') : undefined}
-                  format="DD/MM/YYYY"
-                  slotProps={{
-                    textField: {
-                      fullWidth: true,
-                      error: Boolean(outsideWindow('endDate')) || reversed,
-                      helperText: (!outsideWindow('startDate') && outsideWindow('endDate')) || (reversed && 'La réouverture suit le premier jour fermé.') || 'Premier jour à nouveau disponible. Ex : du 15 au 16 = un seul jour fermé (le 15).',
-                    },
-                  }}
-                />
-                <EffectLines lines={conflicts.effects} />
-                <ConflictList
-                  severity="error"
-                  title={CONFLICT_TITLES.reservations}
-                  items={conflicts.reservations.map((r) => ({ ...r, key: `r${r.id}` }))}
-                  newTab={!phone}
-                />
-                <ConflictList
-                  severity="warning"
-                  groups={[
-                    { title: requestsRefusal || CONFLICT_TITLES.requests, items: conflicts.requests.map((r) => ({ ...r, key: `l${r.linkId}` })) },
-                    { title: CONFLICT_TITLES.devis, items: conflicts.devis.map((d) => ({ ...d, key: `d${d.reservationId}` })) },
-                  ]}
-                  newTab={!phone}
-                />
-            </>
-          </LocalizationProvider>
+            <MenuItem value={ALL_PROPERTIES}>Tous les logements</MenuItem>
+            {properties.map((p) => (
+              <MenuItem key={p.id} value={String(p.id)}>{p.name}</MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            label="Libellé"
+            value={form.label}
+            onChange={(e) => setForm((prev) => ({ ...prev, label: e.target.value }))}
+            fullWidth
+          />
+          <DateField
+            label="Premier jour fermé"
+            value={form.startDate}
+            onChange={(e) => {
+              const iso = e.target.value;
+              // The reopening follows (start + 1 = one closed day) whenever it is empty or no longer after the start.
+              setForm((prev) => ({
+                ...prev,
+                startDate: iso,
+                endDate: iso && (!prev.endDate || prev.endDate <= iso) ? addIsoDays(iso, 1) : prev.endDate,
+              }));
+            }}
+            error={Boolean(outsideWindow('startDate'))}
+            helperText={outsideWindow('startDate') || undefined}
+            fullWidth
+          />
+          <DateField
+            label="Réouverture"
+            value={form.endDate}
+            onChange={(e) => setForm((prev) => ({ ...prev, endDate: e.target.value }))}
+            slotProps={{ htmlInput: { min: form.startDate ? addIsoDays(form.startDate, 1) : undefined } }}
+            error={Boolean(outsideWindow('endDate')) || reversed}
+            helperText={(!outsideWindow('startDate') && outsideWindow('endDate')) || (reversed && 'La réouverture suit le premier jour fermé.') || 'Premier jour à nouveau disponible. Ex : du 15 au 16 = un seul jour fermé (le 15).'}
+            fullWidth
+          />
+          {blocked ? null : <EffectLines lines={conflicts.effects} />}
+          <ConflictList
+            severity="error"
+            groups={[
+              { title: CONFLICT_TITLES.reservations, items: conflicts.reservations.map((r) => ({ ...r, key: `r${r.id}` })) },
+              { title: CONFLICT_TITLES.requests, items: conflicts.requests.map((r) => ({ ...r, key: `l${r.linkId}` })) },
+            ]}
+            newTab={!phone}
+          />
+          <ConflictList
+            severity="warning"
+            title={CONFLICT_TITLES.devis}
+            items={conflicts.devis.map((d) => ({ ...d, key: `d${d.reservationId}` }))}
+            newTab={!phone}
+          />
         </Box>
       </FormDialog>
       <UnsavedChangesDialog

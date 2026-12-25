@@ -55,15 +55,15 @@ function absenceStatus({ startAt, endAt }, at) {
 
 const MOMENT_MS = (moment) => Date.parse(`${moment}:00Z`);
 
-/** « 11 h », « 2 h 30 » under a day, « 6,5 jours » above. */
+/** « durée 11 h », « durée 2 h 30 » under a day, « durée 6,5 jours » above (the word keeps it from reading as an hour of the period). */
 function durationLabel({ startAt, endAt }) {
   const minutes = Math.round((MOMENT_MS(endAt) - MOMENT_MS(startAt)) / 60000);
   if (minutes < 1440) {
     const m = minutes % 60;
-    return `${Math.floor(minutes / 60)} h${m ? ` ${String(m).padStart(2, '0')}` : ''}`;
+    return `durée ${Math.floor(minutes / 60)} h${m ? ` ${String(m).padStart(2, '0')}` : ''}`;
   }
   const days = Math.round((minutes / 1440) * 10) / 10;
-  return `${String(days).replace('.', ',')} ${days > 1 ? 'jours' : 'jour'}`;
+  return `durée ${String(days).replace('.', ',')} ${days > 1 ? 'jours' : 'jour'}`;
 }
 
 module.exports = { rangeRefusal, periodLabel, absenceStatus, durationLabel, isMoment, MESSAGES };
