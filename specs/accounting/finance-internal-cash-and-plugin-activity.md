@@ -104,7 +104,7 @@ sees the nordic bath and the gift vouchers as cards of their own beside the loge
     accepts it when a live plugin currently contributes that card, else 400 « Logement inconnu. » as today.
 11. **« Tous les logements » becomes « Tout le domaine »** (decision B2) when at least one plugin card exists (label unchanged
     otherwise). Its revenue, revenue HT, « Déjà payé », « À encaisser », caisse, the revenue-per-month bars, the cumulative curve
-    and the hero's N-1 add the plugin cards' entries. **Night-based figures stay logements only**: occupancy, revenue per night,
+    and the hero's N-1 add the plugin cards' entries; so does « Trésorerie de l'exercice » (amended 2026-12-25, loop dec3 money-6: an entry's `collected` is received on its date, its `toCollect` expected there; a logement or a card scope adds none). **Night-based figures stay logements only**: occupancy, revenue per night,
     RevPAR, nights, stays, direct share, the occupancy charts, the booking pace, the « Faits marquants » about stays and the
     annual goal's reading of nights. The goal compares to the domain's revenue.
 12. **A plugin card selected**: the hero shows its CA TTC, CA HT, caisse line, N-1, and its `measure` (« Séances · heures 58 · 96
