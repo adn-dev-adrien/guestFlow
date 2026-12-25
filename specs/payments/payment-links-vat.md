@@ -54,7 +54,7 @@ the cent. If Qonto's API cannot represent that exactly, fall back to the current
      VAT-liable, no tax component per [tourist-tax-on-solde.md](../tourist-tax/tourist-tax-on-solde.md)).
    - `balance`: item « Solde séjour » = balance minus tourist tax at `vatRate` + item
      « Taxe de séjour » at `"0"` (the tax rides on the solde).
-   - `complement`: single item at `vatRate` (existing complement flows).
+   - `complement`: item « Prestations du séjour » at `vatRate`, plus item « Taxe de séjour » at `"0"` when the complement holds tax (the tax riding the complement, or the gap of a raised tax: the books' own split `computeComplementPaidSplit`) — amended 2026-12-25 (loop dec3 money-5), the link was a single line sent at 0 %; a guest-order basket keeps its own lines.
 3. **Qonto semantics (amended 2026-12-23 — see §9 Q1):** `unit_price.value` is **HT**; Qonto adds the
    **unrounded** TTC of every item and rounds the sum **once**, half-up:
    **`amount = round_half_up(Σ unit_price_i × (1 + vat_rate_i/100), 2)`**. This formula reproduces all
