@@ -112,7 +112,7 @@ test('an acompte ticked by hand, with no paid link, can still be switched off', 
   assert.equal(row.depositPaid, 0);
   assert.equal(row.depositPaidDate, null);
   assert.equal(row.depositAmount, 0);
-  assert.equal(ledgerRow(id, 'deposit').state, 'na');
+  assert.equal(ledgerRow(id, 'deposit'), undefined, 'an acompte without object is not served (declutter rule 23)');
 });
 
 test('the fiche and the live quote say why « Sans acompte » is locked once a link collected the acompte', async () => {

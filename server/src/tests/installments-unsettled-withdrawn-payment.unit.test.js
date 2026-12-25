@@ -146,7 +146,7 @@ test('rule 63 (review of #911, m2): with no plan, an acompte « Sans objet » an
   const complement = addUnsettledLink(h, { type: 'complement', amountCents: 4000 });
   h.paymentLinksModel.create({ reservationId: h.reservationId, type: 'complement', amountCents: 4000, providerLinkId: 'pl_newer', url: 'u' });
   const { rows } = ledgerOf(h, null);
-  assert.equal(rows.find((r) => r.key === 'deposit').state, 'na');
+  assert.equal(rows.find((r) => r.key === 'deposit'), undefined, 'an acompte without object is not served (declutter rule 23)');
   assert.equal(rows.find((r) => r.key === 'complement').detail.link.status, 'open');
   const row = rows.find((r) => r.key === 'withdrawnPayments');
   assert.deepEqual([row.detail.link.settle.linkId, ...row.detail.otherLinks.map((l) => l.settle.linkId)], [complement.id, deposit.id]);

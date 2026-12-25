@@ -108,14 +108,17 @@ function servedCheques(reservationId) {
   return Object.fromEntries(Object.entries(BLOCKS).map(([block, { served }]) => {
     const paid = chequesOfBlock(row, settlements, block);
     if (!paid.length) return [served, null];
-    const all = paid.map((s) => ({
-      plannedBankDate: s.tenders.find((t) => t.method === 'cheque').plannedBankDate || null,
-      chequeNumber: s.tenders.find((t) => t.method === 'cheque').chequeNumber || null,
-      amount: kindsOf(row, block).reduce((sum, kind) => sum + (paidParts.get(s.id)[kind] || 0), 0) / 100,
-    }));
+    const all = paid.map((s) => {
+      const cheque = s.tenders.find((t) => t.method === 'cheque');
+      return {
+        plannedBankDate: cheque.plannedBankDate || null,
+        ...(cheque.chequeNumber ? { chequeNumber: cheque.chequeNumber } : {}),
+        amount: kindsOf(row, block).reduce((sum, kind) => sum + (paidParts.get(s.id)[kind] || 0), 0) / 100,
+      };
+    });
     const lines = all.some((l) => l.amount > 0) ? all.filter((l) => l.amount > 0) : all.slice(0, 1);
     if (lines.length === 1) return [served, lines[0]];
-    return [served, { plannedBankDate: lines[0].plannedBankDate, chequeNumber: lines[0].chequeNumber, amount: Math.round(lines.reduce((sum, l) => sum + l.amount * 100, 0)) / 100, lines }];
+    return [served, { plannedBankDate: lines[0].plannedBankDate, ...(lines[0].chequeNumber ? { chequeNumber: lines[0].chequeNumber } : {}), amount: Math.round(lines.reduce((sum, l) => sum + l.amount * 100, 0)) / 100, lines }];
   }));
 }
 
