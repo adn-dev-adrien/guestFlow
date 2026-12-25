@@ -1,13 +1,13 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Box, Button, Alert } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import SyncIcon from '@mui/icons-material/Sync';
-import DeleteIcon from '@mui/icons-material/Delete';
+import { Alert, Box, Button, Typography } from '@mui/material';
+import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 import LockOpenIcon from '@mui/icons-material/LockOpen';
-import SchoolHolidayFormFields from './SchoolHolidayFormFields';
-import SchoolHolidaysTimeline from './SchoolHolidaysTimeline';
-import SchoolHolidaysSyncBanner from './SchoolHolidaysSyncBanner';
-import { PageActionBar, FormDialog, LoadingState, ErrorAlert, useAppDialogs, api } from '../sdk';
+import SchoolHolidayFormFields, { zoneRefusal } from './SchoolHolidayFormFields';
+import SchoolHolidaysSyncLine from './SchoolHolidaysSyncLine';
+import { ZONE_COLORS, ZONE_KEYS } from './zoneColors';
+import {
+  FormDialog, LoadingState, ErrorAlert, SectionEffects, SectionEntries, useAppDialogs, api,
+} from '../sdk';
 
 const emptyForm = {
   label: '',
@@ -16,7 +16,38 @@ const emptyForm = {
   zoneC_start: '', zoneC_end: '',
 };
 
-export default function SchoolHolidaysPage({ barTabs }) {
+const ORIGIN_BADGE = {
+  official: { label: 'Source officielle', status: 'info' },
+  locked: { label: 'Modifiée à la main', status: 'warning' },
+  manual: { label: 'Ajoutée à la main', status: 'neutral' },
+};
+
+const LEAD = 'Les dates officielles des trois zones, reprises par le calendrier et les saisons.';
+const GOES = ['Repères colorés par zone sur le calendrier', 'Saisons tarifaires calées sur ces dates', 'Aucune nuit bloquée, aucun prix changé ici'];
+
+function ZoneDates({ period }) {
+  return (
+    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' }, gap: 0.75, mt: 0.5 }}>
+      {ZONE_KEYS.map((zone) => (
+        <Typography key={zone} variant="caption" component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.75, whiteSpace: 'nowrap', color: 'text.secondary' }}>
+          <Box component="span" aria-hidden sx={{ width: 10, height: 10, borderRadius: '50%', flex: 'none', bgcolor: ZONE_COLORS[zone] }} />
+          <Box component="b" sx={{ color: 'text.primary' }}>{zone}</Box>
+          {period.zoneLabels[zone] || '—'}
+        </Typography>
+      ))}
+    </Box>
+  );
+}
+
+/**
+ * SchoolHolidaysPage — the « Vacances scolaires » section of `/parametres/vacances-fermetures`
+ * (specs/pricing/closures-absences-split.md rules 5-9, 11, 13).
+ *
+ * Props:
+ *   addRef:    { current } — the section hands its « add » action to the page bar through it
+ *   onChanged: () => void  — a period was saved or deleted (the sub-menu's counts are read again)
+ */
+export default function SchoolHolidaysPage({ addRef, onChanged }) {
   const { confirm } = useAppDialogs();
   const [periods, setPeriods] = useState([]);
   const [syncState, setSyncState] = useState(null);
@@ -53,8 +84,10 @@ export default function SchoolHolidaysPage({ barTabs }) {
     setValidationError('');
     setDialogOpen(true);
   };
+  addRef.current = openCreate;
 
-  const openEdit = (period) => {
+  const openEdit = (id) => {
+    const period = periods.find((p) => p.id === id);
     setEditPeriod(period);
     setForm({
       label: period.label || '',
@@ -79,27 +112,29 @@ export default function SchoolHolidaysPage({ barTabs }) {
       }
       setDialogOpen(false);
       await reload();
+      onChanged();
     } catch (e) {
       setValidationError(e?.body?.error || e?.message || 'Erreur lors de l’enregistrement.');
     }
   };
 
-  const handleDelete = async () => {
-    if (!editPeriod) return;
+  const handleDelete = async (id) => {
+    const period = periods.find((p) => p.id === id);
     const ok = await confirm({
       title: 'Confirmer la suppression',
-      message: editPeriod.externalRef
-        ? 'Supprimer cette période ? Elle a été importée automatiquement et sera ré-importée à la prochaine synchronisation.'
-        : 'Supprimer cette période de vacances ?',
+      message: period.origin === 'manual'
+        ? 'Supprimer cette période de vacances ?'
+        : 'Supprimer cette période ? Elle a été importée automatiquement et sera ré-importée à la prochaine mise à jour.',
+      confirmLabel: 'Supprimer',
+      confirmColor: 'error',
     });
     if (!ok) return;
-    await api.deleteSchoolHoliday(editPeriod.id);
-    setDialogOpen(false);
+    await api.deleteSchoolHoliday(id);
     await reload();
+    onChanged();
   };
 
   const handleUnlock = async () => {
-    if (!editPeriod) return;
     await api.unlockSchoolHoliday(editPeriod.id);
     setDialogOpen(false);
     await reload();
@@ -109,80 +144,67 @@ export default function SchoolHolidaysPage({ barTabs }) {
     setSyncing(true);
     try {
       await api.syncSchoolHolidays();
-      await reload();
     } catch (e) {
-      // Surface server-side errors via the banner reload (lastSyncStatus will reflect).
-      await reload();
+      // Surface server-side errors via the reloaded sync line (lastSyncStatus will reflect).
     } finally {
+      await reload();
+      onChanged();
       setSyncing(false);
     }
   };
 
+  const entries = periods.map((period) => ({
+    id: period.id,
+    label: period.label,
+    status: period.status,
+    detail: <ZoneDates period={period} />,
+    badges: [ORIGIN_BADGE[period.origin]],
+  }));
+
+  const zoneErrors = ZONE_KEYS.some((zone) => zoneRefusal(form, zone));
+  const anyZone = ZONE_KEYS.some((zone) => form[`zone${zone}_start`] && form[`zone${zone}_end`]);
+
   return (
     <Box>
-      <PageActionBar
-        tabs={barTabs}
-        title="Vacances scolaires"
-        actionsBefore={[
-          {
-            icon: <SyncIcon />,
-            tooltip: 'Synchroniser maintenant',
-            onClick: triggerSync,
-            color: 'info',
-            disabled: syncing,
-          },
-          {
-            icon: <AddIcon />,
-            tooltip: 'Ajouter une période',
-            onClick: openCreate,
-            color: 'primary',
-          },
-        ]}
-      />
-
-      <Box sx={{ px: { xs: 1.5, sm: 3 }, maxWidth: 1200, mx: 'auto' }}>
-        <SchoolHolidaysSyncBanner
-          syncState={syncState}
-          onSync={triggerSync}
-          busy={syncing}
+      <SectionEffects icon={<SchoolOutlinedIcon />} tone="warning" title="Vacances scolaires" lead={LEAD} goes={GOES} goesTitle="Ce que ça change" />
+      <SchoolHolidaysSyncLine syncState={syncState} onSync={triggerSync} busy={syncing} />
+      {loadError && <ErrorAlert message="Impossible de charger les vacances scolaires." onRetry={reload} sx={{ mb: 2 }} />}
+      {loading && !loadError && <LoadingState label="Chargement des vacances scolaires…" />}
+      {!loading && !loadError && (
+        <SectionEntries
+          entries={entries}
+          onOpen={openEdit}
+          onDelete={handleDelete}
+          emptyIcon={<SchoolOutlinedIcon />}
+          emptyTitle="Aucune période"
+          emptyMessage="Importez les dates officielles ou ajoutez une période."
+          addLabel="Ajouter une période"
+          onAdd={openCreate}
         />
-
-        {loadError && <ErrorAlert message="Impossible de charger les vacances scolaires." onRetry={reload} sx={{ mb: 2 }} />}
-        {loading && !loadError ? (
-          <LoadingState label="Chargement des vacances scolaires…" />
-        ) : (
-          <SchoolHolidaysTimeline periods={periods} onEdit={openEdit} />
-        )}
-      </Box>
+      )}
 
       <FormDialog
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
         title={editPeriod ? 'Modifier la période' : 'Ajouter une période'}
         onSubmit={handleSave}
-        submitDisabled={!form.label?.trim()}
-        secondaryAction={editPeriod ? (
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-            {editPeriod.externalRef && editPeriod.isLocked === 1 ? (
-              <Button size="small" startIcon={<LockOpenIcon />} onClick={handleUnlock} color="info" variant="outlined">
-                Réactiver la mise à jour automatique
-              </Button>
-            ) : null}
-            <Button size="small" startIcon={<DeleteIcon />} onClick={handleDelete} color="error" variant="outlined">
-              Supprimer
-            </Button>
-          </Box>
-        ) : null}
+        submitDisabled={!form.label?.trim() || !anyZone || zoneErrors}
+        maxWidth="md"
       >
-        {editPeriod?.externalRef ? (
-          <Alert severity="info" sx={{ mb: 2 }}>
-            Source officielle (data.education.gouv.fr).
-            {editPeriod.isLocked === 1
-              ? ' Cette période est actuellement verrouillée — la synchronisation automatique ne la touchera plus.'
-              : ' Toute modification verrouillera cette période contre la synchronisation automatique.'}
+        {editPeriod && editPeriod.origin !== 'manual' ? (
+          <Alert
+            severity="info"
+            icon={<SchoolOutlinedIcon fontSize="inherit" />}
+            sx={{ mb: 2 }}
+            action={editPeriod.origin === 'locked' ? (
+              <Button size="small" startIcon={<LockOpenIcon />} onClick={handleUnlock}>Reprendre les dates officielles</Button>
+            ) : null}
+          >
+            {editPeriod.origin === 'official'
+              ? 'Source officielle (data.education.gouv.fr). Une modification la retire de la mise à jour automatique.'
+              : 'Modifiée à la main : la mise à jour automatique ne la touche plus.'}
           </Alert>
         ) : null}
-
         <SchoolHolidayFormFields form={form} setField={setField} validationError={validationError} />
       </FormDialog>
     </Box>

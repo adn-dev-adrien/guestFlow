@@ -22,6 +22,9 @@ export { default as LoadingState } from '../../components/LoadingState';
 export { default as ErrorAlert } from '../../components/ErrorAlert';
 export { default as EmptyState } from '../../components/EmptyState';
 export { default as StatusBadge } from '../../components/StatusBadge';
+// school-holidays — the head and the list of a section of « Fermetures & absences » (specs/pricing/closures-absences-split.md rules 5-6, 9).
+export { default as SectionEffects } from '../../components/SectionEffects';
+export { default as SectionEntries } from '../../components/SectionEntries';
 // A titled card with a badge, rows and an actions footer (specs/platforms/airbnb-scheduled-messages.md §4.3).
 export { default as StatusCard } from '../../components/StatusCard';
 // hourly-resources — the badges of the stay's client card, worn by the session fiche's (specs/resources/outside-booking-client-record.md rule 6) — SDK 2.72.0.

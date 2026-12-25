@@ -21,8 +21,7 @@ vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: 
 
 import { calendarApi } from '../../services/calendarApi';
 import { catalogueApi } from '../../services/catalogueApi';
-import EstablishmentClosuresPage from '../EstablishmentClosuresPage';
-import { CLOSURE, NONE, media } from './establishmentClosuresFixtures';
+import { CLOSURE, NONE, media, ClosuresSection } from './establishmentClosuresFixtures';
 
 const RESA = { id: 7, label: '22341 · Cy Test', detail: 'Gîte', url: '/reservations/7' };
 const REQUEST = { reservationId: 12, linkId: 41, kind: 'devis', label: 'Devis D-2026-118 · Ana Test', detail: '840,00 €', url: '/reservations/new?mode=devis&devisId=12' };
@@ -48,7 +47,7 @@ afterEach(() => { window.matchMedia = orig; });
 async function openClosurePending() {
   const late = deferred();
   calendarApi.getClosureConflicts.mockReturnValueOnce(late.promise).mockResolvedValue(NONE);
-  render(<MemoryRouter><DialogProvider><EstablishmentClosuresPage /></DialogProvider></MemoryRouter>);
+  render(<MemoryRouter><DialogProvider><ClosuresSection /></DialogProvider></MemoryRouter>);
   fireEvent.click(await screen.findByText('Travaux'));
   const dialog = await screen.findByRole('dialog');
   await waitFor(() => expect(calendarApi.getClosureConflicts).toHaveBeenCalledTimes(1));

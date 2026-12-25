@@ -89,7 +89,6 @@ const PluginsPage = lazyPage(() => import('./pages/PluginsPage'));
 const AccountPage = lazyPage(() => import('./pages/AccountPage'));
 const SeasonsClosuresPage = lazyPage(() => import('./pages/SeasonsClosuresPage'));
 const OptionsResourcesPage = lazyPage(() => import('./pages/OptionsResourcesPage'));
-const EstablishmentClosuresPage = lazyPage(() => import('./pages/EstablishmentClosuresPage'));
 const DevisPage = lazyPage(() => import('./pages/DevisPage'));
 const CompensationsPage = lazyPage(() => import('./pages/CompensationsPage'));
 const EmailTemplatesPage = lazyPage(() => import('./pages/EmailTemplatesPage'));
@@ -110,7 +109,6 @@ const PAGE_ROUTES = [
   ['/finance/tourist-tax', TouristTaxPage],
   [CHANNELS_AND_STAYS_PATH, ChannelsAndStaysPage],
   ['/planning', PlanningPage],
-  ['/establishment-closures', EstablishmentClosuresPage],
   ['/settings', SettingsHomePage],
   ['/settings/etablissement', EstablishmentSettingsPage],
   ['/settings/plateformes', PlatformsSettingsPage],
@@ -369,7 +367,7 @@ function NavContent({ onItemClick }) {
                 <List disablePadding sx={{ px: 1, pb: 0.5 }}>
                   {/* specs/settings/settings-rationalization.md rule 26 — the four groups; the one of the open
                       page (or of the summary's #group) unfolds its pages. constants/settingsMenu.js. */}
-                  {visibleSettingsGroups(can, (id) => (user?.enabledPlugins || []).includes(id)).map((group) => {
+                  {visibleSettingsGroups(can).map((group) => {
                     const ofPage = group.id === settingsGroupOf(location.pathname, location.hash);
                     const unfolded = settingsGroupToggles[group.id] ?? ofPage;
                     return (
@@ -799,7 +797,8 @@ function AppShell() {
           <Route path="/finance/plateformes" element={<ChannelsRedirect />} />
           <Route path={COMPENSATIONS_PATH} element={<CompensationsPage />} />
           <Route path="/planning" element={<PlanningPage />} />
-          <Route path="/establishment-closures" element={<EstablishmentClosuresPage />} />
+          {/* specs/pricing/closures-absences-split.md rule 4 — the former address opens its section. */}
+          <Route path="/establishment-closures" element={<Navigate to="/parametres/vacances-fermetures/fermetures" replace />} />
           {/* Paramètres (specs/settings/settings-rationalization.md rule 2). */}
           {/* Rule 24 — the summary page, with its search. */}
           <Route path="/settings" element={<SettingsHomePage />} />
@@ -813,7 +812,7 @@ function AppShell() {
           <Route path="/settings/systeme" element={<SystemSettingsPage />} />
           <Route path="/settings/utilisateurs" element={<UserManagementPage />} />
           <Route path="/parametres/tarifs" element={<Navigate to={isPluginEnabled(user, SAS) ? '/parametres/options-ressources?tab=sas' : '/parametres/options-ressources'} replace />} />
-          <Route path="/parametres/vacances-fermetures" element={<SeasonsClosuresPage />} />
+          <Route path="/parametres/vacances-fermetures/:section?" element={<SeasonsClosuresPage />} />
           <Route path="/parametres/options-ressources" element={<OptionsResourcesPage />} />
           <Route path="/parametres/conditions-generales" element={<TermsSettingsPage />} />
           {/* specs/plugins/plugins-list-detail.md rules 1, 15, 19 — the list and the plugin pages stay where the operator manages the plugins; « Ajouter un plugin » does not. */}

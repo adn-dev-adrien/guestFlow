@@ -20,8 +20,7 @@ vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: 
 import { calendarApi } from '../../services/calendarApi';
 import { catalogueApi } from '../../services/catalogueApi';
 import { dashboardApi } from '../../services/dashboardApi';
-import EstablishmentClosuresPage from '../EstablishmentClosuresPage';
-import { NONE, media } from './establishmentClosuresFixtures';
+import { NONE, media, ClosuresSection } from './establishmentClosuresFixtures';
 import { horizonStart } from '../../utils/dateHorizon';
 import { addIsoDays, localIsoToday } from '../../utils/isoDay';
 
@@ -43,12 +42,12 @@ afterEach(() => { window.matchMedia = orig; });
 test('a start inside the device\'s window but before the server\'s is refused under its field', async () => {
   dashboardApi.getToday.mockResolvedValue({ today: addIsoDays(localIsoToday(), 400) });
   calendarApi.getEstablishmentClosures.mockResolvedValue([{ id: 5, propertyId: 1, propertyName: 'Gîte', label: 'Travaux', startDate: addIsoDays(S, 40), endDate: addIsoDays(S, 60) }]);
-  render(<MemoryRouter><DialogProvider><EstablishmentClosuresPage /></DialogProvider></MemoryRouter>);
+  render(<MemoryRouter><DialogProvider><ClosuresSection /></DialogProvider></MemoryRouter>);
   await waitFor(() => expect(dashboardApi.getToday).toHaveBeenCalled());
   fireEvent.click(await screen.findByText('Travaux'));
   const dialog = await screen.findByRole('dialog');
   expect(within(dialog).queryByText(TOO_OLD)).toBeNull();
-  const day = within(within(dialog).getByRole('group', { name: 'Début de fermeture' })).getByRole('spinbutton', { name: 'Jour' });
+  const day = within(within(dialog).getByRole('group', { name: 'Premier jour fermé' })).getByRole('spinbutton', { name: 'Jour' });
   act(() => day.focus());
   fireEvent.keyDown(day, { key: 'ArrowUp' });
   expect(await within(dialog).findByText(TOO_OLD)).toBeInTheDocument();

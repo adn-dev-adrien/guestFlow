@@ -4,7 +4,7 @@
  */
 
 const { validatePeriod } = require('./validation');
-const { periodStatus, periodOrigin } = require('./periodView');
+const { periodStatus, periodOrigin, zoneLabels } = require('./periodView');
 
 // deps: { model, sentenceCase, sync(), today() } — injected by the plugin's register.
 function createController({ model, sentenceCase, sync: runSync, today }) {
@@ -22,7 +22,7 @@ function createController({ model, sentenceCase, sync: runSync, today }) {
 
   function list(req, res) {
     const day = today();
-    const periods = model.list().map((row) => ({ ...row, status: periodStatus(row, day), origin: periodOrigin(row) }));
+    const periods = model.list().map((row) => ({ ...row, status: periodStatus(row, day), origin: periodOrigin(row), zoneLabels: zoneLabels(row) }));
     const syncState = model.getSyncState();
     res.json({ periods, syncState });
   }

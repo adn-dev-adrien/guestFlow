@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { periodStatus, periodOrigin } = require('../periodView');
+const { periodStatus, periodOrigin, zoneLabels } = require('../periodView');
 
 const row = (a, b, c) => ({
   zoneA_start: a && a[0], zoneA_end: a && a[1], zoneB_start: b && b[0], zoneB_end: b && b[1], zoneC_start: c && c[0], zoneC_end: c && c[1],
@@ -20,4 +20,8 @@ test('rule 6 — origin: official, edited by hand after the import, or added by 
   assert.equal(periodOrigin({ externalRef: 'ref', isLocked: 0 }), 'official');
   assert.equal(periodOrigin({ externalRef: 'ref', isLocked: 1 }), 'locked');
   assert.equal(periodOrigin({ externalRef: null, isLocked: 0 }), 'manual');
+});
+
+test('rule 8 — each zone reads from its first day to its last day off, the day before back to school', () => {
+  assert.deepEqual(zoneLabels(row(['2026-12-19', '2027-01-04'], null, ['2027-02-13', '2027-03-01'])), { A: '19 déc. → 3 janv.', B: null, C: '13 févr. → 28 févr.' });
 });
