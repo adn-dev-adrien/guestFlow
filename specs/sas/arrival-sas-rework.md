@@ -270,7 +270,45 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
     (rule 25): without the guest app live it shows the booked sessions and the « non planifié » reminder read-only, with no « Changer »,
     « Planifier » or « Plus tard ».
 
+### P. What is left to pay at the departure (proposed 2026-12-25, awaiting approval)
+
+A complement answered « En fin de séjour » was silent everywhere: no notice in the guest app (rule 7), nothing on the departure line of the
+planning. Real case: 60,40 € due for one more guest, moved to the check-out.
+
+42. **A deferred complement is a notice too** (amends rules 7, 8, 12). Once the arrival SAS is done, a complement > 0, not collected and
+    deferred shows on the guest app home like the caution, red exclamation badge included: « Il vous reste X € à régler avant votre départ ».
+    The tap opens the same sheet as rule 8. It leaves as soon as the complement is collected.
+43. **The sheet says why.** Each line carries its arithmetic when the server has it (« Voyageur supplémentaire — 1 × 25 € × 2 nuits »), in
+    the guest's language (`labelEn`, `detailEn`). Holds for a complement « En attente » as well.
+44. **Card payment of a deferred complement** (Q12, replaces Q10): the notice sheet and « Régler ma note » include it. Its payment
+    collects the arrival complement alone, on the date of payment; the departure SAS then asks nothing for it.
+45. **Shop purchases are information, not a reminder.** What the guest put on the note during the stay (the mid-stay remainder, rule 30)
+    shows on the home as one quiet line under the tiles, no badge and no red: « Votre note : X € », opening « Ma note ». Nothing at 0 €.
+46. **The departure line of the planning** carries, from the server (`departureDue: { pending, note }`):
+    - `pending` > 0 → the red badge « Complément à percevoir : X € » (the arrival line's own, `planning-arrival-alerts.md` rule 4):
+      the unpaid arrival complement, deferred or not, plus what the departure SAS billed and nobody collected;
+    - `note` > 0 → the stay's purchases, never red (Q13).
+    A deferred unpaid complement leaves the arrival line: the amount is written once, where it is collected. The « Accueil » role sees
+    both, they are door money (`receptionView`).
+47. **No more gate card on the home** (amends `specs/guest-app/guest-app.md` rule 11). « Le portail est actif » and « Votre accès au portail
+    se prépare » are removed: the tile says it (« Nouveau », its preparing state). Domotique has no card of its own, only the tile's
+    « Nouveau »: nothing to remove. The order and departure-eve cards stay.
+
 ## 4. Architecture
+
+### 4.0 Section P (rules 42-47)
+
+| Layer | File | T/C | Responsibility |
+|---|---|---|---|
+| reservations utils | `server/src/domains/reservations/utils/pendingStayItems.js` | T | the deferred complement and its lines, beside the pending ones (rules 42-43) |
+| reservations utils | `server/src/domains/reservations/utils/stayNoteSettlement.js` | T | the deferred complement payable by card (rule 44) |
+| reservations utils | `server/src/domains/reservations/utils/upcomingArrivals.js` | T | `departureDue` on the departure row, the deferred amount off the arrival card (rule 46) |
+| plugin guest-app | `server/src/plugins/guest-app/notices.js` | T | the departure wording, the lines' arithmetic and language |
+| plugin guest-app | `server/src/plugins/guest-app/controllers/sessionController.js` | T | `/me.noteBalance` (rule 45) |
+| plugin guest-app | `server/src/plugins/guest-app/controllers/noteController.js` | T | « Ma note » follows rule 44 |
+| plugin guest-app | `server/src/plugins/guest-app/homeHighlight.js` | T | the two gate highlights removed (rule 47) |
+| guest app | `server/src/plugins/guest-app/apps/guest/src/components/ComplementSheet.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | T | the arithmetic, the quiet note line |
+| client | `client/src/components/DepartureMiniRow.jsx`, `client/src/components/ReservationCard.jsx` | T | the badges of rule 46 (`StatusBadge` through `PlanningLine`) |
 
 ### 4.1 Server side (`server/src/`)
 
@@ -358,6 +396,9 @@ sheet follows the bottom-sheet pattern. Texts impersonal and short, no internal 
 - Client Vitest: `ReservationSasDialog.arrival-sas-rework.test.jsx` (steps removed, « En attente »), guest app
   `NoticeList`, `ShareButton` (share vs copy), `NotePage`.
 - E2E: arrival SAS with caution and complement « En attente » → guest app shows both notices; bath change in the SAS.
+- Section P: `server/src/plugins/guest-app/tests/end-of-stay-balance.unit.test.js` (notice, sheet lines FR/EN, card payment of a deferred
+  complement, note line apart, no gate card), `server/src/tests/departure-due.unit.test.js` (red and note amounts, collected → none) and
+  `client/src/components/__tests__/DepartureMiniRow.departure-due.test.jsx`.
 - Manual at 390 / 900 / 1280.
 
 ## 8. Out of scope
@@ -367,7 +408,10 @@ has none; the outside-booking SAS.
 
 ## 9. Open questions
 
-None. Q1–Q11 answered 2026-12-04 and folded into the rules above.
+Q1–Q11 answered 2026-12-04 and folded into the rules above. Open, on `docs/specs/2026-12-25-end-of-stay-balance.html`:
+
+- Q12 — a complement deferred to the departure: payable by card in the app, or a reminder only? (recommended: payable)
+- Q13 — the stay's purchases on the planning's departure line: a grey badge, or in the opened detail only? (recommended: grey badge)
 
 ## 10. Implementation progress (2026-12-04)
 
