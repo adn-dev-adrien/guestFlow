@@ -1,7 +1,7 @@
 {
   "id": "sas",
   "name": "Arrivée et départ guidés",
-  "version": "1.19.0",
+  "version": "1.20.0",
   "description": "Le sas pas à pas de l’accueil et du départ.",
   "icon": "door",
   "group": "stay",
@@ -12,7 +12,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.9.0",
-  "sdk": "^2.95.0",
+  "sdk": "^2.96.0",
   "changelog": {
     "1.17.0": [
       "Le récapitulatif du sas d’arrivée détaille le complément d’un séjour qui a augmenté après le règlement du solde : voyageur supplémentaire, prestations et taxe de séjour, ligne par ligne, en lecture seule.",
@@ -291,6 +291,10 @@
       "« Encaissement prévu le » quand le règlement est un chèque : boutons « CB » et « Chèque » distincts au SAS et sur les compléments en attente.",
       "« CB » et « Chèque » sont deux choix distincts à l’arrivée, au départ et sur les compléments en attente, le chèque avec sa date d’encaissement prévue.",
       "Demande le SDK 2.95.0 de GuestFlow."
+    ],
+    "1.20.0": [
+      "Le numéro du chèque se saisit à côté de la date d’encaissement prévue, à l’arrivée, au départ et sur le complément en attente ; il s’affiche sur le chèque déjà enregistré.",
+      "Demande le SDK 2.96.0 de GuestFlow."
     ]
   }
 }

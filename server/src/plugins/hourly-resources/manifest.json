@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.47.0",
+  "version": "1.48.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "group": "stay",
@@ -19,7 +19,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.95.0",
+  "sdk": "^2.96.0",
   "changelog": {
     "1.43.0": [
       "Les options à quatre prix (journée ou soirée, semaine ou week-end) suivent les horaires du bain : le début de la soirée et la fenêtre de week-end de la ressource, la fenêtre de week-end propre à chaque séance déjà vendue faisant foi.",
@@ -585,6 +585,16 @@
       "Une absence saisie à l'heure (et les fermetures de tout l'établissement) bloque pour les clients les séances de bain pendant l'absence et celles à allumer pendant.",
       "La bande « Séance » distingue la remise en état (rouge doux pointillé) des heures déjà réservées, et affiche celle de la séance modifiée.",
       "Demande le SDK 2.95.0 de GuestFlow."
+    ],
+    "1.48.0": [
+      "Absences : le dialogue indique la plage où aucune séance de bain ne peut commencer, chauffe comprise.",
+      "Les séances d'une personne apparaissent dans les achats de sa fiche client, et suivent la fiche conservée quand deux fiches sont fusionnées.",
+      "Session fiche: the « Options » card folds the options the booking does not carry.",
+      "Fiche d’une séance : l’heure de fin est en vert, la remise en état commence à la demi-heure suivante ; l’heure de fin se clique directement.",
+      "Notification d’une séance réglée avec un bon : « Réservation via bon cadeau ».",
+      "Tableau de bord : une séance réglée avec un bon porte la mention « Bon cadeau » (nouvelles réservations et événements à venir).",
+      "Fiche d’une séance : « Marquer payé » devient « Encaisser », le prochain montant à percevoir a le bouton plein ; le chèque prend son numéro à côté de la date d’encaissement prévue.",
+      "Demande le SDK 2.96.0 de GuestFlow."
     ]
   }
 }

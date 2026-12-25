@@ -775,7 +775,7 @@
       }
     },
     {
-      "version": "next",
+      "version": "2.96.0",
       "modules": [],
       "names": {
         "paymentTenders": [

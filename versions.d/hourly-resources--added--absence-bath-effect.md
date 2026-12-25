@@ -1,1 +1,0 @@
-- Absences : le dialogue indique la plage où aucune séance de bain ne peut commencer, chauffe comprise.

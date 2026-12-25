@@ -1,1 +1,0 @@
-- Session fiche: the « Options » card folds the options the booking does not carry.

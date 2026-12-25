@@ -4,6 +4,35 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.37.0] - 2026-12-25
+
+### Summary
+- Fiche réservation allégée : seules les options du séjour s'affichent, le résumé finit sur « Reste à percevoir » et un bouton « Encaisser ».
+- Le numéro de chèque (facultatif) se saisit avec la date d'encaissement et se retrouve dans « Chèques à déposer » et le rapprochement.
+- Fiche client : section « Achats » (séjours, bains, ventes, bons cadeaux) et bouton « Fusionner » pour réunir deux fiches en double.
+- Fermetures, absences et vacances scolaires : une page à trois rubriques avec sous-menu, chacune dit ce qui s'arrête et ce qui continue.
+- Appli séjour : un complément reporté en fin de séjour s'affiche à l'accueil ; le planning le montre en rouge sur la ligne de départ.
+- Fiche de bain : heure de fin dans la bande horaire, options non choisies repliées ; un bain payé par bon cadeau est signalé comme tel.
+
+### Added
+- **Cheque number** (spec `reservation-fiche-declutter.md` rules 14-18, `cheque-planned-bank-date.md` amended 2026-12-25): « N° de chèque (facultatif) » is asked beside « Encaissement prévu le » everywhere a cheque is recorded (fiche, installments, mid-stay note, SAS, « Plusieurs moyens », bath visits, counter sale), kept as text, corrected through « Modifier » and read on the fiche, in « Chèques à déposer », in the awaited cheques of the accounting page and on the reconciliation receipt. A credit whose label holds the number and whose amount is exact is proposed « sûr », never confirmed alone. Accounting exports are unchanged. +5 server test files, +4 client test files.
+- **Client sheet — « Achats » and « Fusionner »** (spec `client-purchases-and-merge.md`, 2026-12-25). The section « Réservations » becomes « Achats », folded by default just above the history: stays, baths outside a stay, sales, shop orders and gift vouchers (matched by e-mail), newest first, each line opening its own fiche, the purchases made inside a stay as sub-lines, the cancelled ones struck and outside the total « N achats · X € ». « Fusionner » merges another client record into the one open (server preview, one transaction, the kept record keeps its values and fills its empty fields, opt-outs never lost, history carried over). SDK: `ctx.clientPurchases` and `ctx.clientMerge`. +19 server tests, +12 client tests.
+
+### Changed
+- Bath session fiche: the « Options » card shows only the options the booking carries; the others fold behind « Voir les N autres ».
+- **Session fiche strip and voucher notice** (specs `outside-booking-fiche-page.md` rule 24, `site-outside-resource-booking.md` rule 23): the end hour is part of the session's tiles and is picked on its own tile, the reset shows from the next one, the closing hour has a tile; a session paid with a gift voucher is announced « Réservation via bon cadeau · <resource> ».
+- **Dashboard, gift voucher on bath sessions** (specs `dashboard-ical-new-reservations.md` rule 13, `dashboard-upcoming-events.md` rule 10): « Nouvelles réservations » shows « Source : Site · Bon cadeau » and the session's tile a « Bon cadeau » badge.
+- **Closures, absences and school holidays** (spec `closures-absences-split.md`): Settings › « Fermetures & absences » is one page with a side sub-menu of three sections, each opening on what it stops and what keeps going, then its list (current and upcoming first, past folded) and its own dialog showing the effect of the entry (no more « Journées entières / À l'heure » toggle). `/establishment-closures` and `/school-holidays` open their section.
+- **« Encaisser »** (spec `reservation-fiche-declutter.md` rules 10, 11, 23): « Marquer perçu » and « Marquer reçu » read « Encaisser » on the fiche and on the bath ledger; the ledger names the next row to collect (`nextDueKey`) and only its button is filled. An acompte without object and a caution not received yet are no longer listed.
+- A complement the operator deferred « En fin de séjour » is now a notice on the guest app home (« Il vous reste X € à régler avant votre départ »), payable by card from « Régler ma note »; the sheet writes each line's arithmetic in the guest's language.
+- Shop purchases left to pay show as one quiet line « Votre note : X € » under the home tiles, never as a reminder.
+- The planning departure line shows the red badge « Complément à percevoir : X € » and a grey « Note : X € » (`departureDue`, both roles); a deferred complement leaves the arrival line.
+- The guest app home no longer shows the « Le portail est actif » and « Votre accès au portail se prépare » cards (the gate tile says it); the « Ma note » page loses its « Réglé au départ » section.
+- **Reservation fiche — only what concerns the stay** (spec `reservation-fiche-declutter.md`, 2026-12-25). A stored reservation shows the options and resources it takes and one « Voir les N autres » button for the rest; « Séjour » and « Voyageurs » open in reading mode with « Modifier » (a warning or a refusal opens the card), « Plateforme » moves into « Séjour »; « Ventes du séjour » folds on one line (« Détail »); the adjusted price and the discounts fold under « Ajuster le prix »; « Échéancier » is hidden when no plan exists or can be created. The summary ends on « Reste à percevoir » with a filled « Encaisser · <row> <amount> » (in the sticky bar below `lg`) that opens the row's form in « Finance », and no longer lists the payment chips, acompte, solde and caution. A quote and a fiche being created are unchanged.
+
+### Migration
+- `payment_tenders.chequeNumber TEXT` is added at boot (nullable, idempotent); every existing cheque keeps no number.
+
 ## [4.36.0] - 2026-12-24
 
 ### Summary

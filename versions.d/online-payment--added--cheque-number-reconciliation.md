@@ -1,1 +1,0 @@
-- Rapprochement bancaire : le numéro d’un chèque figurant dans le libellé du crédit, pour le montant exact, le propose en « sûr » (jamais confirmé seul) ; le chèque affiche son numéro.

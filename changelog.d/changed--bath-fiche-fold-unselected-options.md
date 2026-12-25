@@ -1,1 +1,0 @@
-- Bath session fiche: the « Options » card shows only the options the booking carries; the others fold behind « Voir les N autres ».
