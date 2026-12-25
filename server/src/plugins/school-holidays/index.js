@@ -94,7 +94,7 @@ function register(ctx) {
     model: lazyModel,
     sentenceCase: (s) => ctx.core.text.sentenceCase(s),
     sync: () => performSync('manual'),
-    today: () => sdk.coreModule('localDate').todayIso(),
+    today: () => sdk.coreModule('localDate').localIsoDate(new Date()),
   });
   ctx.mount('/api/school-holidays', buildRouter(controller));
 
