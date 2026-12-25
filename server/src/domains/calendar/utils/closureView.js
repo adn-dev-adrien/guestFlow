@@ -12,10 +12,10 @@ const dayText = (day, withYear) => new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}),
 }).format(new Date(`${day}T12:00:00Z`));
 
-/** `past` once it has reopened, `current` while its first night has come, else `upcoming`. `today`: `YYYY-MM-DD`, the operator's day. */
-function closureStatus({ startDate, endDate }, today) {
-  if (endDate <= today) return 'past';
-  return startDate <= today ? 'current' : 'upcoming';
+/** `past` once it has reopened, `current` while its first night has come, else `upcoming`. `day`: `YYYY-MM-DD`, the operator's day. */
+function closureStatus({ startDate, endDate }, day) {
+  if (endDate <= day) return 'past';
+  return day < startDate ? 'upcoming' : 'current';
 }
 
 const nightsOf = ({ startDate, endDate }) => Math.round((toMs(endDate) - toMs(startDate)) / DAY_MS);
