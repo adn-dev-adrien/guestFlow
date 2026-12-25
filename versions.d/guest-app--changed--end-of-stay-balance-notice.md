@@ -1,0 +1,3 @@
+- Le complément reporté en fin de séjour apparaît dans l'application, payable par carte, avec le détail de chaque ligne.
+- Les achats de la boutique restent sur une ligne discrète « Votre note » sous les raccourcis.
+- Les cartes du portail disparaissent de l'accueil : la tuile suffit.

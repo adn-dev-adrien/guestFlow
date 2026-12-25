@@ -3,12 +3,14 @@
  * alert is that of specs/planning/planning-arrival-alerts.md).
  *
  * One `PlanningLine`: the check-out time, the guest, a grey line (property · platform), the « Départ validé » tick and the
- * departure SAS button. The cleaning alert (`alertInfo`) stays visible on the closed line as a soft badge; the handover note
+ * departure SAS button. The cleaning alert (`alertInfo`) and what is left to collect (`departureDue`: red « Complément à percevoir »,
+ * grey « Note ») stay visible on the closed line as soft badges; the handover note
  * written at check-in opens with the line.
  *
  * Props:
  *   reservation — { id, clientId, firstName, lastName, propertyName, platform, checkOutTime, checkOutDone,
- *                   departureHandoverNote, departureSasDoneAt, departureSasLock, checkOutStatusEditable }
+ *                   departureHandoverNote, departureSasDoneAt, departureSasLock, checkOutStatusEditable,
+ *                   departureDue: { pending, note } }
  *   onToggleDone — `(reservation) => void`. Required. Ticks the departure.
  *   alertInfo — { type, explanation?, cleaningDisplay? } | undefined. `explanation` and « Ménage : … » are badges.
  *   onOpenReservation / onOpenClient — `(id) => void`. Optional: the detail links (absent for reception).
@@ -21,13 +23,16 @@ import FlightTakeoffIcon from '@mui/icons-material/FlightTakeoff';
 import PlanningLine from './PlanningLine';
 import SasLaunchButton from './SasLaunchButton';
 import { stayMeta } from '../utils/stayLine';
+import { formatCurrency } from '../utils/formatters';
 import { statusLockTooltip } from '../constants/receptionSasLock';
 import { ARRIVAL_COPY, DEPARTURE_COPY } from '../constants/planningCopy';
 
-export function departureBadges(alertInfo) {
+export function departureBadges(alertInfo, due) {
   const badges = [];
   if (alertInfo?.explanation) badges.push({ label: alertInfo.explanation, status: alertInfo.type === 'blue' ? 'info' : 'error' });
   if (alertInfo?.cleaningDisplay) badges.push({ label: `${DEPARTURE_COPY.cleaning} : ${alertInfo.cleaningDisplay}`, status: 'error' });
+  if (Number(due?.pending) > 0) badges.push({ label: `${DEPARTURE_COPY.complementDue} : ${formatCurrency(due.pending)}`, status: 'error' });
+  if (Number(due?.note) > 0) badges.push({ label: `${DEPARTURE_COPY.note} : ${formatCurrency(due.note)}`, status: 'neutral' });
   return badges;
 }
 
@@ -48,7 +53,7 @@ export default function DepartureMiniRow({ reservation, onToggleDone, alertInfo,
       title={name}
       meta={stayMeta(r, { party: false })}
       done={done}
-      badges={departureBadges(alertInfo)}
+      badges={departureBadges(alertInfo, r.departureDue)}
       ticks={[{ label: `${statusLabel} : ${name}`, checked: done, disabled: statusLocked, onChange: () => onToggleDone(r), tooltip: statusLabel }]}
       actions={onOpenSas ? <SasLaunchButton compact side="departure" done={!!r.departureSasDoneAt} lock={r.departureSasLock || null} onOpen={() => onOpenSas(r.id)} /> : null}
       detail={hasDetail ? (

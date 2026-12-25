@@ -83,19 +83,10 @@ const welcomeLine = (name, lang = 'fr') => (lang === 'en' ? `Welcome to ${name}`
 
 const DEPARTURE_PAGE = 'depart';
 
-// Most urgent first. An order waiting on the terrace goes cold, and a guest on arrival day needs the gate. The bath has no highlight of
-// its own: the home's bath card says it (specs/guest-app/guest-app-bath-home-scheduling.md rule 6).
+// Most urgent first. An order waiting on the terrace goes cold. The gate and the bath have no highlight:
+// the gate's tile says it (specs/sas/arrival-sas-rework.md rule 47), the bath's card too (specs/guest-app/guest-app-bath-home-scheduling.md rule 6).
 const HIGHLIGHTS = Object.freeze([
   { key: 'order', module: 'orders', when: (f) => f.orderReady, text: { fr: 'Votre commande est prête', en: 'Your order is ready' } },
-  { key: 'gate', module: 'gate', when: (f) => f.isArrivalDay && !f.gatePreparing, text: { fr: 'Le portail est actif', en: 'The gate is active' } },
-  // Rule 13 — on arrival day, before Sowel has read the key: no time promised.
-  {
-    key: 'gatePreparing',
-    module: 'gate',
-    when: (f) => f.isArrivalDay && f.gatePreparing,
-    text: { fr: 'Votre accès au portail se prépare', en: 'Your gate access is being prepared' },
-    detail: { fr: 'La tuile Portail s’activera dès que votre accès sera prêt.', en: 'The Gate tile will light up as soon as your access is ready.' },
-  },
   { key: 'departure', module: 'booklet', page: DEPARTURE_PAGE, when: (f) => f.isDepartureEve, text: { fr: 'Départ demain : les consignes', en: 'Leaving tomorrow: the instructions' } },
 ]);
 
@@ -106,22 +97,18 @@ const wordsOf = (words, lang) => words && (words[lang] || words.fr);
  * modules. `orderReady` comes from the orders.
  */
 function chooseHighlight({
-  stay, now, shown, orderReady = false, gatePreparing = false, lang = 'fr',
+  stay, now, shown, orderReady = false, lang = 'fr',
 }) {
   const today = parisDate(now);
   const facts = {
     orderReady,
-    gatePreparing,
-    isArrivalDay: String(stay.startDate) === today,
     isDepartureEve: addDays(today, 1) === String(stay.endDate),
   };
   const found = HIGHLIGHTS.find((h) => shown.includes(h.module) && h.when(facts));
   if (!found) return null;
-  const detail = wordsOf(found.detail, lang);
   return {
     key: found.key,
     text: wordsOf(found.text, lang),
-    ...(detail ? { detail } : {}),
     module: found.module,
     ...(found.page ? { page: found.page } : {}),
   };

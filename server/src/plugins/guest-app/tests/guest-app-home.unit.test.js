@@ -48,8 +48,8 @@ test('welcome line, in both languages', () => {
 const ALL = ['gate', 'wifi', 'shop', 'bath', 'soliomap', 'booklet', 'orders'];
 const pick = (now, over = {}) => chooseHighlight({ stay: stay(), now: new Date(now), shown: ALL, ...over });
 
-test('rule 11: arrival day → the gate', () => {
-  assert.equal(pick('2099-07-06T15:00:00+02:00').text, 'Le portail est actif');
+test('rule 11 (amended by arrival-sas-rework rule 47): arrival day → no gate card, the tile says it', () => {
+  assert.equal(pick('2099-07-06T15:00:00+02:00'), null);
 });
 
 test('rule 11: eve of departure → the booklet page Départ', () => {
@@ -81,5 +81,5 @@ test('rule 11: a highlight is only chosen among the shown modules', () => {
 });
 
 test('rule 11: English', () => {
-  assert.equal(pick('2099-07-06T15:00:00+02:00', { lang: 'en' }).text, 'The gate is active');
+  assert.equal(pick('2099-07-08T12:00:00+02:00', { lang: 'en' }).text, 'Leaving tomorrow: the instructions');
 });

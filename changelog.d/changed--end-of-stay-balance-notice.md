@@ -1,0 +1,4 @@
+- A complement the operator deferred « En fin de séjour » is now a notice on the guest app home (« Il vous reste X € à régler avant votre départ »), payable by card from « Régler ma note »; the sheet writes each line's arithmetic in the guest's language.
+- Shop purchases left to pay show as one quiet line « Votre note : X € » under the home tiles, never as a reminder.
+- The planning departure line shows the red badge « Complément à percevoir : X € » and a grey « Note : X € » (`departureDue`, both roles); a deferred complement leaves the arrival line.
+- The guest app home no longer shows the « Le portail est actif » and « Votre accès au portail se prépare » cards (the gate tile says it); the « Ma note » page loses its « Réglé au départ » section.

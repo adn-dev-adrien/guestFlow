@@ -19,8 +19,8 @@ function cardOf(stay, part, nameOf, first) {
     teens: 0,
     babies: part.babies,
     cardKey: `${stay.id}-${part.propertyId}`,
-    // The stay's options and resources are the stay's, not each property's: printed once.
-    ...(first ? {} : { options: [], resources: [] }),
+    // The stay's options, resources and complements are the stay's, not each property's: printed once.
+    ...(first ? {} : { options: [], resources: [], complementAmount: 0, endOfStayComplementAmount: 0 }),
   };
 }
 

@@ -46,7 +46,7 @@ withGate('rules 12-13: a stay session with its key reads `active` and the key UR
   assert.deepEqual([tile.state, tile.url, tile.stateLabel], ['active', KEY_URL, undefined]);
 });
 
-withGate('rule 13: before Sowel has read the key — « Accès en préparation », no URL; the arrival-day card promises no time', async (ctx) => {
+withGate('rule 13: before Sowel has read the key — « Accès en préparation », no URL; the home has no gate card (spec arrival-sas-rework rule 47)', async (ctx) => {
   ctx.keys.url = null;
   ctx.clock.now = paris('2099-07-06', '15:00');
   await openLink(ctx);
@@ -54,11 +54,9 @@ withGate('rule 13: before Sowel has read the key — « Accès en préparation �
   const me = (await ctx.call('GET', '/public/v1/guest/me')).body.data;
   const tile = me.tiles.find((t) => t.key === 'gate');
   assert.deepEqual([tile.state, tile.url, tile.stateLabel], ['preparing', undefined, 'Accès en préparation']);
-  assert.deepEqual([me.highlight.key, me.highlight.text, me.highlight.detail], [
-    'gatePreparing', 'Votre accès au portail se prépare', 'La tuile Portail s’activera dès que votre accès sera prêt.',
-  ]);
+  assert.equal(me.highlight, undefined);
   ctx.keys.url = KEY_URL;
-  assert.equal((await ctx.call('GET', '/public/v1/guest/me')).body.data.highlight.text, 'Le portail est actif');
+  assert.equal((await ctx.call('GET', '/public/v1/guest/me')).body.data.highlight, undefined);
 });
 
 withGate('rule 13: outside the window there is no URL — a pre-arrival or a visitor session reads `outside`', async (ctx) => {
