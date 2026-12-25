@@ -199,3 +199,6 @@ docs/architecture/.build/
 
 # Test redundancy audit work directory (specs/tech/test-redundancy-audit.md rule 2)
 .test-audit-work/
+
+# Impeccable design-skill work files (untracked, would make `npm run verify` refuse the tree)
+.impeccable/

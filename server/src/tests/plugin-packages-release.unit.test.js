@@ -252,5 +252,5 @@ test('rule 33: the host module list only grows, and the SDK is exposed whole', a
   assert.equal(HOST_EXPORTS['guestflow/sdk/ui'], '*');
   const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
   assert.doesNotMatch(workflow, /--previous-tag/);
-  assert.match(fs.readFileSync(path.join(ROOT, '.claude', 'skills', 'guestflow-release', 'SKILL.md'), 'utf8'), /--built plugins-dist --previous prev-dist/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'scripts', 'release-preflight.mjs'), 'utf8'), /--built', 'plugins-dist', '--previous', 'prev-dist'/);
 });
