@@ -54,6 +54,8 @@ test('rule 15 — the kept record without a token takes the merged one; with its
   assert.equal(preferences.findByToken('token-from').id, kept, 'the link of an e-mail sent to the merged record unsubscribes the kept one');
   assert.equal(preferences.findByToken('token-kept').id, kept);
   assert.equal(preferences.findByToken('token-unknown'), null);
+  const history = require('../domains/clients/models/clientsModel').create(db).historyOf(kept);
+  assert.ok(!JSON.stringify(history).includes('token-from'), 'the history shown never carries the merged token');
 });
 
 test('rule 10 — the preview lists the tables nobody can move, the same ones that refuse the merge, and changes nothing', () => {

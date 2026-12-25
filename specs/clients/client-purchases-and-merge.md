@@ -96,7 +96,7 @@ total spent; and the operator can merge a duplicate client record into the one o
 15. **History:** the kept record gets one `client_history` line « Fusion de la fiche #<id> <Prénom Nom> » with the
     fields taken and the merged record's email (read back by rule 2). Unsubscribe token (`emailPreferencesToken`): the kept record without one takes the merged one; when both have one the
     merged token is written in the line too, and the token lookup of the emails domain also resolves it to the kept record (through `clientHistoryModel.findKeptByMergedToken`), so the link of an
-    e-mail already sent keeps working.
+    e-mail already sent keeps working. That token is a capability: `GET /clients/:id/history` never returns it.
 16. **Refusals** (409, message on the dialog): merging a record with itself; merging the shared « Passage » client
     (`isPassage`) either way; a record changed since the preview (the `updatedAt` of both records, « La fiche a changé, relancez
     l'aperçu »); a table naming the merged client that no one moved (the merge then aborts and says which). No undo: the confirm dialog says the other record disappears.
