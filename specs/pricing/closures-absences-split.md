@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/closures-absences-split` |
 | **Created** | 2026-12-25 |
 | **Author** | Adrien |
@@ -79,19 +79,23 @@ The server adds the state and the dialog's effect lines so the client computes n
 | ports | `server/src/domains/calendar/ports/absenceImpact.js` | T | Rule 12: merges the providers' `effects` lines with the sessions and orders. |
 | hourly-resources | `server/src/plugins/hourly-resources/absenceImpactModel.js` | T | Rule 12: the bath line (window from the absence start to its end plus the longest heat-up). |
 | guest-app | `server/src/plugins/guest-app/absenceImpact.js` | T | Rule 12: the shop line (orders taken, delivered from the reopening of `hourly-absences` rule 12). |
-| plugin | `server/src/plugins/school-holidays/controller.js` | T | Rule 6: `status` and `origin` on each period. |
+| plugin | `server/src/plugins/school-holidays/controller.js`, `server/src/plugins/school-holidays/periodView.js` | T, C | Rules 6, 8: `status`, `origin` and the zones' dates in words (`zoneLabels`) on each period. |
+| utils | `server/src/domains/calendar/utils/closureView.js`, `server/src/domains/calendar/utils/operatorAbsenceRules.js` | C, T | Rules 6, 8, 12: the state, the period, the nights, the duration and the closure effect lines. |
+| sdk | `server/src/plugins/sdk/coreServices.js` | T | Rule 12: merges the providers' `effects` (SDK minor). |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | components | `client/src/components/SectionNav.jsx` | C | Generic side sub-menu (rows icon + name + description + count; list on xs). |
-| components | `client/src/components/SectionEffects.jsx` | C | The « Ce qui s'arrête / Ce qui continue » block. |
+| components | `client/src/components/SectionEffects.jsx` | C | The section's head and the « Ce qui s'arrête / Ce qui continue » block. |
+| components | `client/src/components/SectionEntries.jsx`, `client/src/components/SectionGlyph.jsx`, `client/src/components/EffectLines.jsx` | C | The list (current and upcoming, past folded, empty state), the icon tile, the dialog's « Effet » lines. |
+| constants | `client/src/constants/closuresSections.js` | C | The words and icons of the two core sections. |
 | pages | `client/src/pages/SeasonsClosuresPage.jsx` | T | Rules 1-4: sections, URLs, sub-menu in place of `PageTabs`. |
 | pages | `client/src/pages/EstablishmentClosuresPage.jsx` | T | Closures only: list (rules 6, 8), dialog (rules 10-13). |
 | pages | `client/src/pages/OperatorAbsencesPage.jsx` | C | Absences, moved out of the closures page, with `AbsenceFields`. |
 | components | `client/src/components/AbsenceFields.jsx` | T | Labels « Départ » / « Retour », effect lines. |
-| plugin | `client/src/plugins/school-holidays/SchoolHolidaysPage.jsx`, `client/src/plugins/school-holidays/SchoolHolidayFormFields.jsx` | T | Same presentation (rules 5-9, 11, 13). |
+| plugin | `client/src/plugins/school-holidays/SchoolHolidaysPage.jsx`, `client/src/plugins/school-holidays/SchoolHolidayFormFields.jsx`, `client/src/plugins/school-holidays/SchoolHolidaysSyncLine.jsx`, `client/src/plugins/school-holidays/countCurrent.js` | T, C | Same presentation (rules 5-9, 11, 13); the year timeline and the sync banner are gone. |
 | constants | `client/src/constants/settingsMenu.js`, `client/src/constants/settingsKeywords.js` | T | Entry name, search words (« Absence », « Congés », « Vacances »). |
 | app | `client/src/App.jsx` | T | Section routes, legacy redirects. |
 
@@ -107,7 +111,9 @@ The server adds the state and the dialog's effect lines so the client computes n
 | GET | `/api/establishment-closures/conflicts` | Adds `effects: [string]`. |
 | GET | `/api/absences` | Each row adds `status`, `durationLabel`. |
 | GET | `/api/absences/conflicts` | Adds `effects: [string]`. |
-| GET | school holidays list | Each period adds `status`, `origin`. |
+| GET | school holidays list | Each period adds `status`, `origin`, `zoneLabels`. |
+
+The `closures.tabs` slot now describes a section: `key`, `label`, `description`, `Icon`, `tone`, `addLabel`, `order`, `Component` (props `addRef`, `onChanged`), `fetchCount()`.
 
 ## 5. Data model
 
@@ -124,12 +130,14 @@ Mock-up and summary: `docs/specs/2026-12-25-closures-absences-split.html`.
 ## 7. Test plan
 
 ### Server unit tests
-- [ ] `server/src/tests/closures-absences-status.unit.test.js`: rule 6 (state at the edges, Paris day), rule 12 lines.
-- [ ] `server/src/plugins/school-holidays/tests/period-status-origin.unit.test.js`: rule 6, origin.
+- [x] `server/src/tests/closures-absences-status.unit.test.js` (6): rule 6 (state at the edges, Paris day), rules 8 and 12 lines.
+- [x] `server/src/plugins/school-holidays/tests/period-status-origin.unit.test.js` (3): rule 6, origin, rule 8 zone labels.
+- [x] `server/src/plugins/hourly-resources/tests/absence-bath-effect.unit.test.js` (1) and `server/src/plugins/guest-app/tests/absence-shop-effect.unit.test.js` (2): rule 12 lines of the providers.
 
 ### Client tests
-- [ ] `client/src/pages/__tests__/SeasonsClosuresPage.section-nav.test.jsx`: rules 1-4.
-- [ ] `client/src/pages/__tests__/OperatorAbsencesPage.dialog.test.jsx`: rules 10-13 (moved from the hourly-absence test).
+- [x] `client/src/pages/__tests__/SeasonsClosuresPage.section-nav.test.jsx` (6): rules 1-4, 7.
+- [x] `client/src/pages/__tests__/OperatorAbsencesPage.dialog.test.jsx` (9): rules 5-6, 8-13 (moved from the hourly-absence test).
+- [x] `client/src/pages/__tests__/EstablishmentClosuresPage.list-effects.test.jsx` (3): rules 5-6, 8, 10, 12.
 
 ### Manual UI verification
 - [ ] Each section at 600, 900, 1200 px; legacy URLs; a closure refused by a reservation.
@@ -138,6 +146,10 @@ Mock-up and summary: `docs/specs/2026-12-25-closures-absences-split.html`.
 
 - Any change to what a closure, an absence or a school holiday blocks.
 - Absence per lodging, recurring absences, absences on the planning.
+
+Deviation, rule 13: an overlap between two absences or two closures is refused by the server on Save and shown in the dialog
+(an alert for an absence, the closure's `ConflictList` and error for a closure), not as the entry is typed; the other refusals
+(end before start, a zone with one date, a missing label) are shown under their field at once.
 
 ## 9. Open questions
 
