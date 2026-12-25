@@ -152,7 +152,7 @@ export default function AccountingPage() {
       api.getAccountingPlatforms(month, year).then((d) => { if (mounted) setPreview(d); }),
       api.getAccountingSales(month, year).then((d) => { if (mounted) setSales(d); }),
     ])
-      .catch((err) => { if (mounted) setLoadError({ message: (err && err.message) || '', toPlan: Boolean(err && err.setting) }); })
+      .catch((err) => { if (mounted) setLoadError({ message: (err && err.status && err.message) || '', toPlan: Boolean(err && err.setting) }); })
       .finally(() => { if (mounted) { setLoading(false); setSalesLoading(false); } });
     return () => { mounted = false; };
   }, [month, year, reloadNonce]);
