@@ -241,7 +241,7 @@ export default function EmailHistoryPage() {
         head={(
           <TableRow>
             <TableCell sx={{ fontWeight: 600 }}>Date / heure</TableCell>
-            <TableCell sx={{ fontWeight: 600 }}>Modèle</TableCell>
+            <TableCell sx={{ fontWeight: 600, minWidth: 170 }}>Modèle</TableCell>
             <TableCell sx={{ fontWeight: 600 }}>Destinataire</TableCell>
             <TableCell sx={{ fontWeight: 600 }}>Statut</TableCell>
             <TableCell sx={{ fontWeight: 600 }}>Sujet</TableCell>
@@ -265,7 +265,7 @@ export default function EmailHistoryPage() {
             </TableCell>
             <TableCell>{r.recipientEmail || '—'}</TableCell>
             <TableCell><EmailStatusBadge status={r.status} channel={r.channel} statusLabel={r.statusLabel} /></TableCell>
-            <TableCell sx={{ maxWidth: 260, textOverflow: 'ellipsis', whiteSpace: 'nowrap', overflow: 'hidden' }}>
+            <TableCell sx={{ maxWidth: 190, textOverflow: 'ellipsis', whiteSpace: 'nowrap', overflow: 'hidden' }}>
               {r.renderedSubject}
             </TableCell>
             <TableCell align="right">{rowActions(r)}</TableCell>

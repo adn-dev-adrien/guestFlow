@@ -48,7 +48,7 @@ const COMPANY_FIELDS = [
   { input: 'arrivalName', column: 'arrivalName', validator: validation.validateArrivalName },
   { input: 'googlePlaceId', column: 'arrivalGooglePlaceId', validator: validation.validateGooglePlaceId },
   { input: 'email', column: 'companyEmail', validator: validation.validateEmail },
-  { input: 'phone', column: 'companyPhone' },
+  { input: 'phone', column: 'companyPhone', validator: (value) => validation.validateCompanyPhone(value, settingsModel.read().companyPhone) },
   { input: 'siret', column: 'companySiret', validator: validation.validateSiret },
   { input: 'tva', column: 'companyTva', validator: validation.validateTvaIntracom },
   { input: 'iban', column: 'companyIban', validator: validation.validateIban },
