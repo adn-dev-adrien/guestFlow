@@ -1,5 +1,5 @@
 /**
- * Vacances scolaires (specs/school-holidays.md; module per specs/plugins-phase-1-sdk.md).
+ * Vacances scolaires (specs/pricing/school-holidays.md; module per specs/plugins/plugins-phase-1-sdk.md).
  * The official A/B/C periods from education.gouv, synced every 60 days (hourly check), editable and
  * lockable by hand, drawn as zone bands in the calendars.
  */
@@ -29,7 +29,7 @@ function register(ctx) {
           zoneC_end TEXT
         )
       `);
-      // Databases older than the auto-sync (specs/school-holidays.md §5) lack these columns.
+      // Databases older than the auto-sync (specs/pricing/school-holidays.md §5) lack these columns.
       const cols = db.prepare('PRAGMA table_info(school_holidays)').all().map((c) => c.name);
       if (!cols.includes('externalRef')) db.exec('ALTER TABLE school_holidays ADD COLUMN externalRef TEXT');
       if (!cols.includes('isLocked')) db.exec('ALTER TABLE school_holidays ADD COLUMN isLocked INTEGER NOT NULL DEFAULT 0');
@@ -81,7 +81,7 @@ function register(ctx) {
     }
   }
 
-  // Fixed cadence (specs/settings-rationalization.md rule 13): due when 60 days have passed.
+  // Fixed cadence (specs/settings/settings-rationalization.md rule 13): due when 60 days have passed.
   function isDue() {
     const state = getModel().getSyncState();
     if (!state.lastSyncAt) return true;

@@ -21,7 +21,7 @@ import SeasonsClosuresPage from '../SeasonsClosuresPage';
 import { CLOSURE, media } from './establishmentClosuresFixtures';
 
 const PAST_CLOSURE = { ...CLOSURE, id: 6, label: 'Hiver passé', status: 'past' };
-const ABSENCE = { id: 1, label: 'Noël', startAt: '2030-12-25T11:00', endAt: '2030-12-25T22:00', periodLabel: 'x', status: 'upcoming', durationLabel: '11 h' };
+const ABSENCE = { id: 1, label: 'Noël', startAt: '2030-12-25T11:00', endAt: '2030-12-25T22:00', periodLabel: 'x', status: 'upcoming', durationLabel: '11 h' }; // date-literal-ok: far ahead, never compared with today
 const SCHOOL = {
   key: 'vacances-scolaires', label: 'Vacances scolaires', description: 'Zones A, B, C', Icon: () => null, tone: 'warning', addLabel: 'Ajouter une période', pluginId: 'school-holidays',
   Component: () => <p>Section scolaire</p>, fetchCount: async () => 4,

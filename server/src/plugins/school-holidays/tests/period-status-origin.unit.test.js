@@ -10,10 +10,10 @@ const row = (a, b, c) => ({
 const TODAY = '2027-02-15'; // date-literal-ok: the suite's own clock
 
 test('rule 6 — upcoming until the first zone leaves, current until the last zone is back, then past', () => {
-  assert.equal(periodStatus(row(['2027-02-20', '2027-03-08']), TODAY), 'upcoming');
-  assert.equal(periodStatus(row(['2027-02-06', '2027-02-22'], ['2027-02-20', '2027-03-08']), TODAY), 'current', 'one zone back is not enough');
-  assert.equal(periodStatus(row(['2027-02-06', '2027-02-15'], ['2027-02-13', '2027-02-15']), TODAY), 'past', 'back to school today');
-  assert.equal(periodStatus(row(null, null, ['2027-02-13', '2027-03-01']), TODAY), 'current', 'a single zone is enough');
+  assert.equal(periodStatus(row(['2027-02-20', '2027-03-08']), TODAY), 'upcoming'); // date-literal-ok: the suite's own data, judged against its fixed TODAY
+  assert.equal(periodStatus(row(['2027-02-06', '2027-02-22'], ['2027-02-20', '2027-03-08']), TODAY), 'current', 'one zone back is not enough'); // date-literal-ok: the suite's own data, judged against its fixed TODAY
+  assert.equal(periodStatus(row(['2027-02-06', '2027-02-15'], ['2027-02-13', '2027-02-15']), TODAY), 'past', 'back to school today'); // date-literal-ok: the suite's own data, judged against its fixed TODAY
+  assert.equal(periodStatus(row(null, null, ['2027-02-13', '2027-03-01']), TODAY), 'current', 'a single zone is enough'); // date-literal-ok: the suite's own data, judged against its fixed TODAY
 });
 
 test('rule 6 — origin: official, edited by hand after the import, or added by hand', () => {
@@ -23,5 +23,5 @@ test('rule 6 — origin: official, edited by hand after the import, or added by 
 });
 
 test('rule 8 — each zone reads from its first day to its last day off, the day before back to school', () => {
-  assert.deepEqual(zoneLabels(row(['2026-12-19', '2027-01-04'], null, ['2027-02-13', '2027-03-01'])), { A: '19 déc. → 3 janv.', B: null, C: '13 févr. → 28 févr.' });
+  assert.deepEqual(zoneLabels(row(['2026-12-19', '2027-01-04'], null, ['2027-02-13', '2027-03-01'])), { A: '19 déc. → 3 janv.', B: null, C: '13 févr. → 28 févr.' }); // date-literal-ok: the suite's own data, judged against its fixed TODAY
 });

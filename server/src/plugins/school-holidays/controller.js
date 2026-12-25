@@ -1,6 +1,6 @@
 /**
  * School holidays controller — orchestrates list/create/update/delete, sync trigger,
- * with a fixed cadence (specs/settings-rationalization.md rule 13). Wraps validation + locking semantics.
+ * with a fixed cadence (specs/settings/settings-rationalization.md rule 13). Wraps validation + locking semantics.
  */
 
 const { validatePeriod } = require('./validation');
