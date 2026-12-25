@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved (2026-12-25) |
 | **Branch** | `feature/reservation-fiche-declutter` |
 | **Created** | 2026-12-25 |
 | **Author** | Adrien |
@@ -29,7 +29,7 @@ concern it, and records a payment, cheque number included, from what they see fi
 
 ## 3. Functional rules
 
-Rules marked (Qn) follow the recommended answer to a question of §9 and change with it.
+Rules marked (Qn) carry the decision taken on that question (§9).
 
 ### 3.1 Options and resources
 
@@ -157,12 +157,12 @@ stack, targets are 44 px. Folds follow `DESIGN.md`: they keep the focus, expose 
 
 ## 9. Open questions
 
-Answered on the summary page; the recommended answer comes first.
+None. Resolved by Adrien on 2026-12-25, on the summary page:
 
-1. « Encaisser » in the summary and in Finance, or in Finance only.
-2. « Séjour » and « Voyageurs » in reading mode, or fields always open.
-3. « Ventes du séjour » folded, or detailed.
-4. Adjusted price and discount folded, or open.
-5. Summary with only what remains to collect, or with acompte, solde and caution.
-6. Cheque number optional, or required.
-7. A stored quote with all its options, or folded like a reservation.
+1. « Encaisser » in the summary and in Finance.
+2. « Séjour » and « Voyageurs » in reading mode, with « Modifier ».
+3. « Ventes du séjour » folded on one line.
+4. Adjusted price and discount folded under « Ajuster le prix ».
+5. The summary shows only what remains to collect.
+6. The cheque number is optional.
+7. A stored quote shows all its options, as at creation.
