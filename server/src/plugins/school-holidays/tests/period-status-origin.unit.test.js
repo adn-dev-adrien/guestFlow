@@ -23,6 +23,7 @@ test('rule 6 — origin: official, edited by hand after the import, or added by 
   assert.equal(periodOrigin({ externalRef: null, isLocked: 0 }), 'manual');
 });
 
+// specs/pricing/closures-absences-split.md rule 17.
 test('rule 8 — each zone reads from its first day to its last day off, both included; a year only when it is not the present one; a single day once', () => {
   assert.deepEqual(zoneLabels(row(['2027-01-02', '2027-01-17'], null, ['2027-02-13', '2027-02-28']), TODAY), { A: '2 janv. → 17 janv.', B: null, C: '13 févr. → 28 févr.' }); // date-literal-ok: the suite's own data, judged against its fixed TODAY
   assert.deepEqual(zoneLabels(row(['2026-12-19', '2027-01-03']), TODAY), { A: '19 déc. 2026 → 3 janv.', B: null, C: null }, 'a start in the previous year'); // date-literal-ok: the suite's own data, judged against its fixed TODAY

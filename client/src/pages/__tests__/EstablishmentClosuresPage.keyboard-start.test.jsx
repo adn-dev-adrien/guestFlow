@@ -1,6 +1,6 @@
-// specs/pricing/establishment-closures.md rule 21 (2026-11-02, reading 2026-12-25) — the dates are the house native
+// specs/pricing/establishment-closures.md rule 21 (2026-11-02, amended 2026-12-25 by specs/pricing/closures-absences-split.md rule 14) — the dates are the house native
 // `DateField`: a start entered pre-fills the reopening to start + 1 and keeps the focus where it is; a start typed past
-// today + 5 years says so under its field and is not previewed (rule 18's reading of 2026-11-02, date horizon).
+// today + 5 years says so under its field and is not previewed (date horizon, 2026-11-02).
 import React from 'react';
 import { vi } from 'vitest';
 import { render, screen, within, fireEvent } from '@testing-library/react';

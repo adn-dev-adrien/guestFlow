@@ -1,4 +1,4 @@
-// specs/pricing/closures-absences-split.md rule 13 (reading 2026-12-25): the conflicts read answers the refusal a save would give.
+// specs/pricing/closures-absences-split.md rule 15 (rule 13 made true, 2026-12-25): the conflicts read answers the refusal a save would give.
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');

@@ -52,6 +52,7 @@ describe('CumulativeMonthCalendar — solid bars and closures', () => {
     expect(style.opacity).not.toBe('0.65');
   });
 
+  // specs/planning/cumulative-month-calendar.md rule 22 — the bar names its logement.
   it('rule 11 — a closure bar reads « <logement> fermé · label », is focusable, named in full, and opens nothing', async () => {
     const onReservationClick = vi.fn();
     calendarApi.getCalendar.mockResolvedValue(payload([], [{ id: 4, propertyId: 1, propertyName: 'Gite', global: false, label: 'Travaux', startDate: '2026-07-20', endDate: '2026-07-22' }]));

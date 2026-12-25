@@ -1,4 +1,4 @@
-// specs/pricing/closures-absences-split.md rule 6 (reading 2026-12-25) — every row says its state at every width, as the
+// specs/pricing/closures-absences-split.md rule 16 (rule 6 wording, 2026-12-25) — every row says its state at every width, as the
 // first badge of its line; the heading is « En cours et à venir ».
 import React from 'react';
 import { render, screen, within } from '@testing-library/react';

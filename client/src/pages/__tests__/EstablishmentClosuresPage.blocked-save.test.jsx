@@ -1,4 +1,4 @@
-// specs/pricing/closures-absences-split.md rule 13 (reading 2026-12-25) — a reservation or an open payment request on the
+// specs/pricing/closures-absences-split.md rule 15 (rule 13 made true, 2026-12-25) — a reservation or an open payment request on the
 // dates refuses the closure « at once »: Save is disabled and the « Effet » block (« dès l'enregistrement ») is not shown.
 import React from 'react';
 import { vi } from 'vitest';

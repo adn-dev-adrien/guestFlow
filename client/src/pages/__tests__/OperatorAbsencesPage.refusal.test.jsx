@@ -1,4 +1,4 @@
-// specs/pricing/closures-absences-split.md rule 13 (reading 2026-12-25) — the refusal the server would give (period over,
+// specs/pricing/closures-absences-split.md rules 14, 15 (rule 13 made true, 2026-12-25) — the refusal the server would give (period over,
 // overlap) is said under « Retour » while typing, Save is disabled and no effect line is announced; the days are the
 // house native `DateField` (closures-absences-split rule 14).
 import React, { useRef } from 'react';

@@ -35,6 +35,7 @@ test('rule 8 — the closure period in words and its nights, the year said when 
   assert.equal(closurePeriodLabel({ startDate: '2026-12-30', endDate: '2026-12-31' }, TODAY), 'mer. 30 déc.', 'a single night: its day'); // date-literal-ok: the suite's own data
 });
 
+// specs/pricing/closures-absences-split.md rule 17 — the duration is worded « durée … ».
 test('rule 8 — the absence duration: hours under a day, days above', () => {
   const of = (startAt, endAt) => durationLabel({ startAt, endAt });
   assert.equal(of('2026-12-25T11:00', '2026-12-25T22:00'), 'durée 11 h'); // date-literal-ok: the suite's own data
