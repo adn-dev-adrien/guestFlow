@@ -32,6 +32,7 @@ function createDayEvents({ bookings, planningCards }) {
       startTime: booking.startTime,
       endTime: booking.endTime,
       cardState: booking.cardState,
+      badges: booking.badges, // what paid in advance (« Bon cadeau »), as on the planning card
       ...arrivalSasOf(booking, reception, now),
       ...departureSasOf(booking, reception, now),
     };

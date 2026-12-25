@@ -2,7 +2,7 @@
  * DashboardBookingTile — the bath's tile on the home's « Événements à venir » (specs/planning/dashboard-upcoming-events.md rules 9-10, amended by
  * specs/planning/dashboard-events-fiche-and-sas.md rules 3-9), drawn through the `dashboard.events` slot for the events the server marks `slotKey: 'bath'`:
  * - an outside booking gives an « Arrivée » tile and, once it has arrived, a « Départ » tile — one compact body like a stay tile's (client · hour range and party ·
- *   payment state for the administrator, then the SAS button, which is the server's `event.sas`: done, reception lock);
+ *   what paid in advance (« Bon cadeau ») · payment state for the administrator, then the SAS button, which is the server's `event.sas`: done, reception lock);
  * - a session placed on a stay is a « Séance » tile of that stay, with no button.
  * Touching the tile opens the booking's fiche (`/passages/:id`, back to the home) for the administrator, or the stay's fiche for a session; for the reception the tile is
  * inert — its only door is the SAS button, which opens the arrival or departure SAS on top of the home.
@@ -61,7 +61,10 @@ function BookingTile({ event, receptionMode, onChanged }) {
         meta={meta}
         time={event.time}
         done={event.done}
-        badges={!receptionMode && item.cardState ? [paymentBadge(item.cardState)] : []}
+        badges={[
+          ...(item.badges || []).map((badge) => ({ label: badge.label, status: 'info' })),
+          ...(!receptionMode && item.cardState ? [paymentBadge(item.cardState)] : []),
+        ]}
         onClick={open}
         action={button}
       />

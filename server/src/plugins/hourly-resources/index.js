@@ -115,7 +115,7 @@ function register(ctx) {
   const financeActivity = lazy(() => createFinanceActivity({ db: ctx.db, occupancy: occupancyModel.create(ctx.db), vatRateFor: (row) => bookings().vatFor(row).rate }));
   ctx.financeActivity((window) => financeActivity()(window));
   // Dashboard « Nouvelles réservations » (specs/planning/dashboard-ical-new-reservations.md rule 11) — the sessions booked outside any stay.
-  ctx.newBookings((window) => createNewBookings(ctx.db).list(window));
+  ctx.newBookings((window) => createNewBookings(ctx.db, { badgesOf: (id) => bookings().findById(id).badges }).list(window));
   // specs/linen/bathrobe-stay-option.md rule 18 (SDK 2.56.0) — the bathrobes (any per-person equipment) the live sessions hand out, for the laundry.
   ctx.equipmentHandouts((window) => createEquipmentHandouts(ctx.db).list(window));
   // The outside-visit spec rule 37 — the resources sold by the hour are the contexts of the generic « Options proposées » lists (kind `resource`); the lists
