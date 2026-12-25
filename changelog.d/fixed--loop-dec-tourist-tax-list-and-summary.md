@@ -1,1 +1,1 @@
-- Tourist-tax list: a composed stay's per-logement accommodation follows each logement's price, the phone row names its amount « HT », the card counts « n séjour(s) », the stored fiche prints the platform's tax from the sold party.
+- Tourist-tax list: a composed stay's per-logement accommodation follows each logement's price, the phone row names its amount « HT », the card counts « n séjour(s) », the stored fiche prints the platform's tax from the sold party, else from the report's reading.

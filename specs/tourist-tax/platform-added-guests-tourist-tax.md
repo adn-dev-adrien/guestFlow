@@ -350,6 +350,7 @@ Interactive summary: `docs/specs/2026-11-03-platform-added-guests-tourist-tax.ht
 - [x] Rule 15: `touristTaxInComplementAmount` computed on a real stored row by `getById`, not seeded by hand; the stored detail line.
 - [x] Rule 16: the solde's capture succeeds with added guests and books what the platform paid.
 - [x] Rule 17: frozen solde + addition, untrustworthy contribs, and the whole path through the controllers to the journal (46710000 = 4,80 + 2,40).
+- [x] Rule 37: the stored fiche prints the platform's tax from the sold party, else from the report's reading, never 0 on a remitting platform (`stored-summary-platform-tax.unit.test.js`, 3).
 - [x] Rule 18: stored split with a line, booked solde of a cancelled stay, stored summary of the fiche.
 - [x] Rule 19: resolver, comparison against the occupants, supplement against the persons, through a save.
 - [x] Rule 20: tick on the collection day, tick before it, stamp against dates, untick, repeated tick, legacy NULL and its missing paid date.
