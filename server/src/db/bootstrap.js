@@ -573,6 +573,7 @@ function wirePorts() {
     sales: (...args) => require('../domains/payments/models/clientPurchaseSalesModel').salesOf(...args),
     countSales: (...args) => require('../domains/payments/models/clientPurchaseSalesModel').countOf(...args),
     moveSales: (...args) => require('../domains/payments/models/clientPurchaseSalesModel').moveClient(...args),
+    tablesStillNaming: (...args) => require('./clientReferences').tablesStillNaming(...args),
     countEmails: (...args) => require('../domains/emails/models/clientGuestEmailSendsModel').countOf(...args),
     moveEmails: (...args) => require('../domains/emails/models/clientGuestEmailSendsModel').moveClient(...args),
   });

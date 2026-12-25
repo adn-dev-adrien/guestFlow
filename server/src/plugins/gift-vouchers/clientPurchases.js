@@ -17,8 +17,9 @@ function createClientPurchases(db) {
         FROM gift_voucher_orders o JOIN gift_vouchers v ON v.orderId = o.id
         WHERE o.state = 'issued' AND v.deletedAt IS NULL AND lower(trim(o.email)) IN (${wanted.map(() => '?').join(',')})
       `).all(...wanted);
-    } catch {
-      return [];
+    } catch (err) {
+      if (/no such table/.test(String(err && err.message))) return [];
+      throw err;
     }
     return rows.map((row) => {
       const recipient = [row.recipientFirstName, row.recipientLastName].map((part) => String(part || '').trim()).filter(Boolean).join(' ') || String(row.recipientName || '').trim();

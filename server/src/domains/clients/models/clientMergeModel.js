@@ -107,17 +107,10 @@ function createModel(db) {
     };
   }
 
-  // Every table that names a client in a `clientId` column must have been emptied of the merged one: a table nobody declared aborts the merge instead of losing its rows (rule 14).
+  // A table nobody moved that still names the merged client aborts the merge instead of losing its rows (rule 14).
   function assertNothingLeft(fromId) {
-    db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all().forEach(({ name }) => {
-      if (name === 'client_history') return;
-      const columns = db.prepare(`PRAGMA table_info("${name}")`).all().map((column) => column.name).filter((column) => column === 'clientId' || column === 'createdClientId');
-      columns.forEach((column) => {
-        if (db.prepare(`SELECT 1 FROM "${name}" WHERE "${column}" = ? LIMIT 1`).get(Number(fromId))) {
-          throw Object.assign(new Error(`MERGE_UNMOVED_ROWS: ${name}.${column}`), { code: 'MERGE_UNMOVED_ROWS' });
-        }
-      });
-    });
+    const left = purchasesPort.tablesStillNaming(db, fromId);
+    if (left.length > 0) throw Object.assign(new Error(`MERGE_UNMOVED_ROWS: ${left.join(', ')}`), { code: 'MERGE_UNMOVED_ROWS' });
   }
 
   function merge(keptId, fromId, version, { source = { type: 'manual' } } = {}) {

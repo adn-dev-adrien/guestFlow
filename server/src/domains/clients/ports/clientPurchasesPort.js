@@ -4,6 +4,7 @@
  *
  *   stays(db, clientId) / countStays(db, clientId) → { stays, devis } / moveStays(db, fromId, toId)   `reservations/models/reservationClientPurchasesModel.js`
  *   sales(db, clientId) / countSales(db, clientId) / moveSales(db, fromId, toId)                       `payments/models/clientPurchaseSalesModel.js`
+ *   tablesStillNaming(db, clientId) → ['table.column', …]                                             `db/clientReferences.js` (the tables that still hold the client after the moves)
  *   countEmails(db, clientId) / moveEmails(db, fromId, toId)                                          `emails/models/clientGuestEmailSendsModel.js`
  */
 let impl = null;
@@ -25,6 +26,7 @@ module.exports = {
   sales: (...args) => wired().sales(...args),
   countSales: (...args) => wired().countSales(...args),
   moveSales: (...args) => wired().moveSales(...args),
+  tablesStillNaming: (...args) => wired().tablesStillNaming(...args),
   countEmails: (...args) => wired().countEmails(...args),
   moveEmails: (...args) => wired().moveEmails(...args),
 };

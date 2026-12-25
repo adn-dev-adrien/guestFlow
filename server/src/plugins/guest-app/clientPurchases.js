@@ -7,7 +7,6 @@
 const { formatDateLong } = require('../../shared/dateFr');
 
 const LIVE = ['confirmed', 'paid', 'delivered'];
-const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
 
 function titleOf(order) {
   let lines = [];
@@ -17,18 +16,19 @@ function titleOf(order) {
   return `Commande n° ${order.id}${first ? ` · ${first}${more}` : ''}`;
 }
 
+const SELECT = `SELECT o.id, o.reservationId, o.resourceBookingId, o.status, o.total, o.createdAt, o.linesJson FROM guest_orders o
+  WHERE o.status IN ('confirmed', 'paid', 'delivered', 'cancelled') AND `;
+
 function createClientPurchases(db) {
   return function purchases({ clientId }) {
-    if (!hasTable(db, 'guest_orders')) return [];
-    const bookings = hasTable(db, 'resource_bookings')
-      ? 'OR o.resourceBookingId IN (SELECT id FROM resource_bookings WHERE clientId = @clientId)'
-      : '';
-    const orders = db.prepare(`
-      SELECT o.id, o.reservationId, o.resourceBookingId, o.status, o.total, o.createdAt, o.linesJson
-      FROM guest_orders o
-      WHERE o.status IN ('confirmed', 'paid', 'delivered', 'cancelled')
-        AND (o.reservationId IN (SELECT id FROM read_reservations WHERE clientId = @clientId) ${bookings})
-    `).all({ clientId: Number(clientId) });
+    const id = Number(clientId);
+    const orders = db.prepare(`${SELECT}o.reservationId IN (SELECT id FROM read_reservations WHERE clientId = ?)`).all(id);
+    // The sessions are the bath plugin's table: absent when that plugin is not installed, and then no order is tied to one.
+    try {
+      orders.push(...db.prepare(`${SELECT}o.resourceBookingId IN (SELECT id FROM resource_bookings WHERE clientId = ?)`).all(id));
+    } catch (err) {
+      if (!/no such table/.test(String(err && err.message))) throw err;
+    }
     return orders.map((order) => ({
       key: `guest-order:${order.id}`,
       kind: 'order',

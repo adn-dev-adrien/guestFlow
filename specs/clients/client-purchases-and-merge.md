@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/client-purchases-and-merge` |
 | **Created** | 2026-12-25 |
 | **Author** | Adrien |

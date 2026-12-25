@@ -62,12 +62,12 @@ test('rules 11, 13 — the kept record keeps every value it has, its empty field
 test('rule 11 — an opt-out is never lost: the more restrictive of the two wins', () => {
   const db = testDb();
   const kept = client(db);
-  const from = client(db, { marketingUnsubscribedAt: '2026-05-01 10:00:00', postStayEmailsDisabled: 1 });
+  const from = client(db, { marketingUnsubscribedAt: '2026-05-01 10:00:00', postStayEmailsDisabled: 1 }); // date-literal-ok: stored values compared with nothing
   const row = merged(db, kept, from).client;
-  assert.deepEqual([row.marketingUnsubscribedAt, row.postStayEmailsDisabled], ['2026-05-01 10:00:00', 1]);
-  const optedOut = client(db, { marketingUnsubscribedAt: '2026-01-02 10:00:00', postStayEmailsDisabled: 1 });
+  assert.deepEqual([row.marketingUnsubscribedAt, row.postStayEmailsDisabled], ['2026-05-01 10:00:00', 1]); // date-literal-ok: stored values compared with nothing
+  const optedOut = client(db, { marketingUnsubscribedAt: '2026-01-02 10:00:00', postStayEmailsDisabled: 1 }); // date-literal-ok: stored values compared with nothing
   const row2 = merged(db, optedOut, client(db)).client;
-  assert.deepEqual([row2.marketingUnsubscribedAt, row2.postStayEmailsDisabled], ['2026-01-02 10:00:00', 1]);
+  assert.deepEqual([row2.marketingUnsubscribedAt, row2.postStayEmailsDisabled], ['2026-01-02 10:00:00', 1]); // date-literal-ok: stored values compared with nothing
 });
 
 test('rule 15 — the history of the merged record follows, the kept one gets one line « Fusion de la fiche #id Prénom Nom » with the merged e-mail, read back as a known address', () => {
