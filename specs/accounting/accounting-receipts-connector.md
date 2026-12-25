@@ -136,7 +136,7 @@ month's sales credited later. With that statement, the accountant no longer has 
         (`PGMJ…`) is exposed by no Qonto API: it is only in the credit's PDF receipt, which the zip already holds
         (decision 2026-12-10).
     - `invoice`: `{ number, date }` of the sale's live Qonto invoice, else `null`. For a stay, the live invoice of the payment's ledger row
-      (`stay-invoices` rule 18, `date` the payment day), `null` without one.
+      (`stay-invoices` rule 18), found whatever the receipt's key: `checkoutComplement` reads the `complement` row, `group` the acompte/solde, `settlement-<id>[-card|-cheque]` the row it paid, `basket-<id>` the rows its basket carried; `date` is the day the invoice was issued (the invoice's own date, the payment day when the row has none), `null` without one.
       - A session sold on the website keeps its invoice on its booking, not on its sale document
         (`journal-on-bank-credit-day.md` rule 10): the document's own invoice, else the booking's.
       - `date` is the date printed on the invoice: GuestFlow issues it on the sale's last payment day, the Paris day of

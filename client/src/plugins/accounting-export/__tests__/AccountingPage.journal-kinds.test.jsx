@@ -31,3 +31,8 @@ test('a platform penalty has its own label and no share of the stay', () => {
   expect(screen.getByText('Pénalité plateforme')).toBeInTheDocument();
   expect(screen.queryByText(/du séjour/)).not.toBeInTheDocument();
 });
+
+test('a counter sale whose label repeats the kind says it once', () => {
+  show({ kind: 'standalone', standalone: { label: 'Vente hors séjour', invoiceNumber: 'F-2026-020' } });
+  expect(screen.getAllByText('Vente hors séjour')).toHaveLength(1);
+});

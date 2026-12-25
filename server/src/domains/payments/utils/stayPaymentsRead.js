@@ -5,11 +5,12 @@
  * An acompte, a solde, each installment, each complement and each mid-stay note is one payment; a stay paid in full at once (acompte and solde recorded together, no plan) is ONE payment.
  * A payment split across several methods is still one payment. The part taken in internal cash (« caisse interne ») is left out, amount and split alike.
  *
- *   paidPaymentsOf(reservationId, db?, { keepApart? }) → [{ ledgerKey, ledgerKeys, amountCents, paidDate, method, paymentLinkId, split, kind, number }], oldest first
+ *   paidPaymentsOf(reservationId, db?, { keepApart?, includeInternal? }) → [{ ledgerKey, ledgerKeys, amountCents, paidDate, method, paymentLinkId, split, kind, number }], oldest first
  *     ledgerKey   `deposit` | `balance` | `installment-<n>` | `complement` | `endOfStayComplement` | `note-<id>` — the key of the row in the ledger and of a bank reconciliation line; `ledgerKeys` lists every key a merged payment covers
  *     method      `link` | `transfer` | `card` | `cash` | `cheque` | `other`
  *     split       { taxCents, accommodationCents, optionsCents, resourcesCents }, adding up to `amountCents`
  *     keepApart   ledger keys that already have an invoice: an acompte listed there is never merged with the solde
+ *     includeInternal  also returns, after the others and flagged `internalOnly`, the payments kept out of the books (no number, no kind)
  *     kind        `deposit` (more is due), `final` (settles the stay after earlier payments) or `full` (the only payment, settles the stay)
  */
 
@@ -64,7 +65,7 @@ function withoutInternal(payment, internalCents) {
 
 const internalOf = (tenders) => tenders.filter((t) => flag(t.internal)).reduce((sum, t) => sum + Number(t.amountCents), 0);
 
-function paidPaymentsOf(reservationId, db = require('../../../database'), { keepApart = [] } = {}) {
+function paidPaymentsOf(reservationId, db = require('../../../database'), { keepApart = [], includeInternal = false } = {}) {
   const read = stayPaymentsReadModel.create(db);
   const stay = read.stay(reservationId);
   if (!stay) return [];
@@ -174,7 +175,7 @@ function paidPaymentsOf(reservationId, db = require('../../../database'), { keep
   paid.sort((a, b) => String(a.paidDate).localeCompare(String(b.paidDate)) || order(a) - order(b));
   const covered = new Set(paid.flatMap((p) => p.ledgerKeys));
   const settled = obligations.every((key) => covered.has(key));
-  return paid.filter((p) => !p.internalOnly).map((p, i, list) => {
+  const shown = paid.filter((p) => !p.internalOnly).map((p, i, list) => {
     const { internalOnly, ...rest } = p;
     return {
       ...rest,
@@ -182,6 +183,8 @@ function paidPaymentsOf(reservationId, db = require('../../../database'), { keep
       kind: settled && i === list.length - 1 ? (list.length === 1 ? 'full' : 'final') : 'deposit',
     };
   });
+  // includeInternal: the payments kept out of the books come last, still flagged, so a reader can tell « paid but internal » from « unpaid ».
+  return includeInternal ? [...shown, ...paid.filter((p) => p.internalOnly)] : shown;
 }
 
 module.exports = { paidPaymentsOf };

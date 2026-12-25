@@ -1,2 +1,3 @@
 - L'export des encaissements nomme l'acheteur, le bon cadeau et la facture pour le crédit d'un bon cadeau vendu en ligne.
 - Le crédit d'un paiement de séjour indique la facture du séjour et sa date.
+- La facture du séjour d'un crédit est datée du jour d'émission et retrouvée pour tous les types de paiement (complément au départ, paiement réparti, paiement unique, panier).

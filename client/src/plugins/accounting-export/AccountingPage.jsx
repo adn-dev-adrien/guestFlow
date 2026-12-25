@@ -748,7 +748,7 @@ export function JournalEntryCard({ entry, canOpenReservation = false }) {
               {isTip && 'Pourboire remis par le client'}
               {isMollie && 'Compte d’attente Mollie'}
               {isTaxFall && 'Sans encaissement'}
-              {entry.standalone && !isRefund && !isTip && entry.standalone.label}
+              {entry.standalone && !isRefund && !isTip && entry.standalone.label !== KIND_LABELS[entry.kind] && entry.standalone.label}
               {!entry.standalone && entry.kind !== 'penalty' && !isRefund && !isCompensation && !isDiscount && !isTip && !isMollie && !isTaxFall
                 && `${Math.round(((entry.stayShare ?? entry.fraction) || 0) * 100)} % du séjour (${formatCurrency(entry.finalPrice)})`}
             </Typography>

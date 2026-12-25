@@ -384,6 +384,8 @@ module.exports = Object.freeze({
     ledgerAttachmentView: (args) => basketPayments().ledgerAttachmentView(args),
     // specs/accounting/stay-invoices.md rule 18 — `ledgerInvoiceNumbers(reservationId)` → `{ [ledgerKey]: invoiceNumber }`: the live invoices of the stay's rows (`{}` while `stay-invoices` is off).
     ledgerInvoiceNumbers: (reservationId) => require('../../domains/payments/utils/pluginLedgerTranches').ledgerInvoiceNumbers(reservationId),
+    // The Paris day each of those invoices was issued on (`{ [ledgerKey]: 'YYYY-MM-DD' }`), what the invoice prints.
+    ledgerInvoiceDays: (reservationId) => require('../../domains/payments/utils/pluginLedgerTranches').ledgerInvoiceDays(reservationId),
   }),
 });
 require('../../domains/settings/ports/pluginHost').wire({ dayEvents });

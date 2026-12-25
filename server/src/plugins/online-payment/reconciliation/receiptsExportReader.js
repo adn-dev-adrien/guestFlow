@@ -9,6 +9,7 @@
 
 const { day, parisMonthBounds, parisMonthOf } = require('./dates');
 const { receiptsOfReservation, baseKeyOf, settlementsReader, installmentsReader } = require('./expectedReceipts');
+const { settlementLedgerRow } = require('./mollieCardSources');
 const { createSplitsModel } = require('./molliePaymentSplits');
 const { createPaymentIds } = require('./paymentIds');
 const { entryOf } = require('./receiptsBreakdown');
@@ -79,13 +80,38 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
 
   const splitFor = (link) => splits.forLink(link.id) || splits.provisionalOfLink(link, settings);
   const sourceSplit = (type, key) => splits.forSource(type, key);
-  // Rule 19 — the live invoice of a stay's ledger row (`{ number, date }`, dated on its payment day), like `Pièce` in the sales connector; null without the invoicing plugin.
+  /** The ledger rows a receipt's money paid, whatever the receipt is called: where `Pièce` looks for the invoice (the sales connector's `withStayPieces`, mapped the other way round). */
+  function ledgerKeysOfReceipt(reservationId, base) {
+    if (base === 'checkoutComplement') return ['complement', 'checkoutComplement'];
+    if (base === 'group') return ['deposit', 'balance'];
+    const settlement = /^settlement-(\d+)(?:-card|-cheque)?$/.exec(base);
+    if (settlement) {
+      const found = settlementsReader(db).settlementsOf(reservationId).find((s) => s.id === Number(settlement[1]));
+      if (!found) return [];
+      if (found.targetKind === 'midStayNote') return [`note-${found.targetKey}`];
+      const key = settlementLedgerRow(found, installmentsReader(db, core.listInstallments)(reservationId));
+      return key ? [key] : [];
+    }
+    const basket = /^basket-(\d+)$/.exec(base);
+    if (basket) {
+      let link = null;
+      try { link = core.listLinks(reservationId).find((l) => l.id === Number(basket[1])); } catch { /* no link */ }
+      const carried = parseJson(link && link.basketJson, null);
+      if (!carried) return [];
+      const notes = parseJson(stayRow(reservationId) && stayRow(reservationId).midStaySettledNotes, [])
+        .filter((n) => n && n.source === 'guestNote' && (n.ref ? String(carried.ref) === String(n.ref) : n.paidDate === day(link.paidAt))).map((n) => `note-${n.id}`);
+      return [...(Array.isArray(carried.carries) ? carried.carries : []), ...notes];
+    }
+    return [base];
+  }
+  // Rule 19 — the live invoice of a stay's ledger row (`{ number, date }`, the day it was issued), like `Pièce` in the sales connector; null without the invoicing plugin.
   const invoiceNumbers = new Map();
   function stayInvoiceOf(reservationId, base, paidDate) {
     if (typeof core.ledgerInvoiceNumbers !== 'function') return null;
-    if (!invoiceNumbers.has(reservationId)) invoiceNumbers.set(reservationId, core.ledgerInvoiceNumbers(reservationId) || {});
-    const number = invoiceNumbers.get(reservationId)[base];
-    return number ? { number: String(number), date: paidDate || null } : null;
+    if (!invoiceNumbers.has(reservationId)) invoiceNumbers.set(reservationId, { numbers: core.ledgerInvoiceNumbers(reservationId) || {}, days: typeof core.ledgerInvoiceDays === 'function' ? core.ledgerInvoiceDays(reservationId) || {} : {} });
+    const { numbers, days } = invoiceNumbers.get(reservationId);
+    const key = ledgerKeysOfReceipt(reservationId, base).find((k) => numbers[k]);
+    return key ? { number: String(numbers[key]), date: days[key] || paidDate || null } : null;
   }
   const receiptCache = new Map();
   /** The receipts one stay expects (rule 22): none for a fiche that was cancelled, converted or deleted. */

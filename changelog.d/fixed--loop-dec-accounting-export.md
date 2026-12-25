@@ -2,3 +2,4 @@
 - A gift voucher sold online is dated on its bank credit day in the journal, and its credit is explained in the `/receipts` export; `/receipts` also gives the stay invoice number.
 - « Encaissements du mois » follows the bank day; journal cards name every kind and show the Pièce; the Écritures tab shows the server's refusal; the Journal Mollie joins the Plan comptable save.
 - The tax-only notice and the drinks account label follow the account plan.
+- An invoice already issued on a payment later marked « caisse interne » is no longer cancelled by the next sync; a stay credit's invoice in `/receipts` carries its issue day and is found for every receipt key (complement at check-out, split settlement, group, basket); a counter sale card no longer repeats its kind.
