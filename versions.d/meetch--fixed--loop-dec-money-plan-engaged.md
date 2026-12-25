@@ -1,0 +1,1 @@
+- Un séjour réglé par échéances est assuré dès la première échéance payée.
