@@ -243,6 +243,7 @@ export default function PlatformsSettingsPage() {
       size="small"
       disabled={saving}
       fullWidth
+      sx={{ width: { lg: 200 } }}
       slotProps={{ htmlInput: { 'aria-label': `Taxe de séjour ${formatPlatformLabel(p.name)}` } }}
     >
       {TAX_OPTIONS.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
@@ -301,7 +302,7 @@ export default function PlatformsSettingsPage() {
                     <TableCell>Plateforme</TableCell>
                     <TableCell>Commission %</TableCell>
                     <TableCell>Acompte</TableCell>
-                    <TableCell sx={{ width: 220 }}>Taxe de séjour</TableCell>
+                    <TableCell>Taxe de séjour</TableCell>
                     <TableCell>Virement (j)</TableCell>
                     <TableCell>Vente directe</TableCell>
                     <TableCell>Sans corvées</TableCell>

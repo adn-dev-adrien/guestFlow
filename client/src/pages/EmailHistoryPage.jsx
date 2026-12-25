@@ -265,7 +265,7 @@ export default function EmailHistoryPage() {
             </TableCell>
             <TableCell>{r.recipientEmail || '—'}</TableCell>
             <TableCell><EmailStatusBadge status={r.status} channel={r.channel} statusLabel={r.statusLabel} /></TableCell>
-            <TableCell sx={{ maxWidth: 190, textOverflow: 'ellipsis', whiteSpace: 'nowrap', overflow: 'hidden' }}>
+            <TableCell sx={{ maxWidth: 160, textOverflow: 'ellipsis', whiteSpace: 'nowrap', overflow: 'hidden' }}>
               {r.renderedSubject}
             </TableCell>
             <TableCell align="right">{rowActions(r)}</TableCell>
