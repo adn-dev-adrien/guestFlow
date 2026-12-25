@@ -1,4 +1,4 @@
-// specs/reservations/reservation-fiche-declutter.md rules 10, 11, 23 — « Encaisser », the row to collect first, and the rows the ledger no longer serves.
+// specs/reservations/reservation-fiche-declutter.md rules 10, 11, 23 — « Encaisser », the row to collect first, and the rows flagged hidden.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
@@ -17,7 +17,6 @@ const quoteOf = (over = {}) => ({
   autoDepositAmount: 252, depositDueDate: '2026-10-26', balanceDueDate: '2027-06-22', platformTakesDeposit: false, ...over,
 });
 const build = (row, quote = quoteOf(), extra = {}) => buildLedger({ row, quote, today: TODAY, ...extra });
-const keys = (ledger) => ledger.rows.map((r) => r.key);
 
 test('rule 10 — every collecting button reads « Encaisser », the caution keeps its own words', () => {
   const ledger = build(directRow({ cautionReceived: 1, cautionReceivedDate: '2027-07-22' }), quoteOf(), { cautionAmount: 400 });
@@ -58,10 +57,20 @@ test('rule 11 — null on a quote and on a cancelled stay', () => {
   assert.equal(build(directRow({ kind: 'cancelled' })).nextDueKey, null);
 });
 
-test('rule 23 — an acompte without object and a caution not received yet are not served', () => {
+test('rule 11 — on a plan, the first installment not paid, before the complement; then the complement', () => {
+  const plan = (statuses) => ({ gap: 0, installments: statuses.map((status, i) => ({ id: i + 1, number: i + 1, amount: 433.2, dueDate: '2026-11-19', status, statusLabel: status, paidDate: status === 'paid' ? '2026-10-12' : null })) });
+  const row = directRow({ complementAmount: 25 });
+  const quote = quoteOf({ complementAmount: 25 });
+  assert.equal(build(row, quote, { installmentPlan: plan(['paid', 'late']) }).nextDueKey, 'installment-2');
+  assert.equal(build(row, quote, { installmentPlan: plan(['paid', 'paid']) }).nextDueKey, 'complement');
+  assert.equal(build({ ...row, kind: 'cancelled' }, quote, { installmentPlan: plan(['paid', 'late']) }).nextDueKey, null);
+});
+
+test('rule 23 — an acompte without object and a caution not received yet are flagged hidden, and stay in the ledger', () => {
+  const hidden = (ledger) => ledger.rows.filter((r) => r.hidden).map((r) => r.key);
   const noDeposit = build(directRow({ depositDisabled: 1 }), quoteOf({ depositAmount: 0, balanceAmount: 866.4 }), { cautionAmount: 400 });
-  assert.deepEqual(keys(noDeposit), ['balance', 'cautionReceived']);
+  assert.deepEqual(hidden(noDeposit), ['deposit', 'cautionReturned']);
   assert.equal(noDeposit.nextDueKey, 'balance');
   const received = build(directRow({ cautionReceived: 1, cautionReceivedDate: '2027-07-22' }), quoteOf(), { cautionAmount: 400 });
-  assert.deepEqual(keys(received), ['deposit', 'balance', 'cautionReceived', 'cautionReturned']);
+  assert.deepEqual(hidden(received), []);
 });

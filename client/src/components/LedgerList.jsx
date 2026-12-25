@@ -97,7 +97,7 @@ export default function LedgerList({
 }) {
   return (
     <Box sx={{ containerType: 'inline-size' }} data-testid="ledger">
-      {rows.map((row, index) => {
+      {rows.filter((row) => !row.hidden).map((row, index) => {
         const open = openKey === row.key;
         const action = !readOnly && row.action && !open ? row.action : null;
         const muted = row.tone === 'muted';

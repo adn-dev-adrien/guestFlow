@@ -961,10 +961,10 @@ shown nowhere. The block also spread over two lines (« Détail (2 nuits) » und
 
 - The action that records a payment reads **« Encaisser »** on every row (acompte, solde, complement, end of stay, platform payout, and the
   bath ledger's buckets). The caution keeps « Recevoir » / « Restituer ».
-- The payload gains `nextDueKey: string | null`: the first row, in ledger order, whose action is a `mark`, is not `disabled` and is not the
-  caution. `null` on a quote, a cancelled stay and when everything is collected. The client fills only that row's button.
-- The ledger no longer serves the acompte row « Sans objet · … » nor « Caution restituée · Après réception » (the build still reads them, the
-  served `rows` drop them). Rows 3 (« Sans objet ») and 12 (« Après réception ») above describe what the shaper computes, not what the fiche lists.
+- The payload gains `nextDueKey: string | null`: the first row, in ledger order, whose action is a `mark` and is not `disabled`, or the first
+  unpaid installment of a plan; never the caution. `null` on a quote, a cancelled stay and when nothing is left to collect. The client fills
+  only that button.
+- The acompte row « Sans objet · … » and « Caution restituée · Après réception » carry `hidden: true`: still served, not drawn.
 
 ## 4. Architecture
 

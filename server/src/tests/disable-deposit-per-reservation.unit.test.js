@@ -73,10 +73,11 @@ test('rule 7: the toggle is part of the audit snapshot and diffed', () => {
   assert.deepEqual(changes.map((c) => c.field), ['depositDisabled']);
 });
 
-test('rule 8: the ledger serves no acompte row (declutter rule 23) and the solde carries the whole pre-arrival total', async () => {
+test('rule 8: the ledger reads « Sans objet · acompte désactivé » and the solde carries the whole pre-arrival total', async () => {
   const id = createStay({ depositDisabled: 1 });
   const quote = await liveQuote(id, { depositDisabled: true });
-  assert.equal(quote.ledger.rows.find((r) => r.key === 'deposit'), undefined);
+  const deposit = quote.ledger.rows.find((r) => r.key === 'deposit');
+  assert.equal(deposit.stateLabel, 'Sans objet · acompte désactivé');
   assert.equal(rowOf(id).depositAmount, 0);
   assert.ok(rowOf(id).balanceAmount > 0);
 });

@@ -25,3 +25,9 @@ test('without a next due key every button stays outlined', () => {
   render(<LedgerList rows={ROWS} formatAmount={(n) => `${n} €`} />);
   expect(button('Encaisser : Solde')).toHaveClass('MuiButton-outlined');
 });
+
+test('a row the server flags hidden is not drawn (rule 23)', () => {
+  render(<LedgerList rows={[{ ...ROWS[0], hidden: true }, ROWS[1]]} formatAmount={(n) => `${n} €`} />);
+  expect(screen.queryByText('Acompte')).toBeNull();
+  expect(screen.getByText('Solde')).toBeInTheDocument();
+});

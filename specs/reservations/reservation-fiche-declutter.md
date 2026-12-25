@@ -50,7 +50,8 @@ Rules marked (Qn) carry the decision taken on that question (§9).
 
 10. « Marquer perçu » and « Marquer reçu » read « Encaisser ». The caution keeps « Recevoir » / « Restituer ».
 11. The server names the next row to collect (`ledger.nextDueKey`): the first unpaid row, in ledger order, whose action records a
-    payment and is not disabled; never the caution. Its button is the only filled one.
+    payment and is not disabled, or the first unpaid installment of a plan (marked from the plan's card); never the caution. Its button
+    is the only filled one.
 12. (Q1) The summary shows « Reste à percevoir », its amount and « Encaisser · <row> <amount> ». Below `lg` the button sits in the
     sticky bottom bar. It brings « Finance » into view, opens that row's form and focuses its date. It writes nothing itself.
 13. That button is absent when nothing is due, on a cancelled stay and on a quote. With unsaved changes it behaves as the row's own.
@@ -77,7 +78,7 @@ Rules marked (Qn) carry the decision taken on that question (§9).
 21. (Q4) The adjusted price and the discount fold under « Ajuster le prix ». When either is set, its value is shown in plain text
     while folded. « Actualiser tarifs » stays in view.
 22. (Q5) The summary no longer lists the payments, acompte, solde and caution already in « Finance ».
-23. Hidden rows: « Acompte » without object, « Caution restituée » before the caution is received, the installment card when no plan
+23. Rows hidden from the display only (the ledger still serves them, flagged `hidden`): « Acompte » without object, « Caution restituée » before the caution is received, the installment card when no plan
     exists and none can be created. An installment plan keeps its card for what the ledger does not say: amounts and dates to
     change, transfer label, what remains to plan.
 24. A locked or cancelled fiche folds in the same way; « Modifier » is then absent.

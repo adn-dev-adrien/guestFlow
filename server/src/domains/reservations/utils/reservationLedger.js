@@ -906,12 +906,16 @@ function buildLedger({
     acompteCommissionAmount: acompteCommission,
     platformCommissionAmount: soldeCommission,
   });
-  // Rule 11 — the first row still to collect whose action records a payment: the one button the fiche fills. Never the caution.
-  // Rule 23 — rows that say nothing: an acompte without object, a caution not given back before it is received. The build above still reads them.
-  const served = rows.filter((x) => !(x.key === 'deposit' && x.state === 'na') && !(x.key === 'cautionReturned' && x.state === 'waiting'));
-  const nextDue = canAct ? served.find((x) => x.action && x.action.kind === 'mark' && !x.action.disabled && !String(x.key).startsWith('caution')) : null;
+  // specs/reservations/reservation-fiche-declutter.md rule 23 — rows that say nothing, flagged for the display alone: the ledger keeps them.
+  for (const x of rows) {
+    if ((x.key === 'deposit' && x.state === 'na') || (x.key === 'cautionReturned' && x.state === 'waiting')) x.hidden = true;
+  }
+  // Its rule 11 — the first row still to collect, never the caution. An installment is marked from its plan card: its row carries no action.
+  const collectable = (x) => (String(x.key).startsWith('installment-') ? x.state !== 'paid' && Number(x.amount) > 0
+    : Boolean(x.action) && x.action.kind === 'mark' && !x.action.disabled && !String(x.key).startsWith('caution'));
+  const nextDue = canAct ? rows.find(collectable) : null;
   return {
-    rows: served,
+    rows,
     nextDueKey: nextDue ? nextDue.key : null,
     remaining,
     // Rule 73 (verification R42 L4) — a cancelled stay that owes nothing closes on its rows' own words: nothing was
