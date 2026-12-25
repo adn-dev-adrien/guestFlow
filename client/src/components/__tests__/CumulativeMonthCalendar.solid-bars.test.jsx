@@ -52,13 +52,13 @@ describe('CumulativeMonthCalendar — solid bars and closures', () => {
     expect(style.opacity).not.toBe('0.65');
   });
 
-  it('rule 11 — a closure bar reads « Fermé · label », is focusable, named in full, and opens nothing', async () => {
+  it('rule 11 — a closure bar reads « <logement> fermé · label », is focusable, named in full, and opens nothing', async () => {
     const onReservationClick = vi.fn();
     calendarApi.getCalendar.mockResolvedValue(payload([], [{ id: 4, propertyId: 1, propertyName: 'Gite', global: false, label: 'Travaux', startDate: '2026-07-20', endDate: '2026-07-22' }]));
     const { container } = renderCal({ onReservationClick });
     await waitFor(() => expect(container.querySelector('[data-closure-bar="c4"]')).not.toBeNull());
     const bar = container.querySelector('[data-closure-bar="c4"]');
-    expect(bar).toHaveTextContent('Fermé · Travaux');
+    expect(bar).toHaveTextContent('Gite fermé · Travaux');
     expect(bar).toHaveAttribute('tabindex', '0');
     expect(bar).toHaveAttribute('aria-label', 'Gite fermé — Travaux, 20 juillet → 21 juillet');
     fireEvent.click(bar);

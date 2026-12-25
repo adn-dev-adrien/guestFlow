@@ -7,7 +7,7 @@ import { navigateBackWithFrom } from '../../utils/navigation';
 import { stayDiscountFieldsOf } from '../../utils/ficheQuoteBody';
 import { formatCurrency } from '../../utils/formatters';
 import { stayDatesMessage } from '../../utils/stayDates';
-import { SAVE_BLOCKED_REASON, STAY_COMPOSITION_REFUSALS, formatDate } from './reservationPageHelpers';
+import { SAVE_BLOCKED_REASON, STAY_COMPOSITION_REFUSALS, backUrlWithFocus, formatDate } from './reservationPageHelpers';
 
 // Saving, deleting and cancelling the reservation, and the leave guard.
 export function useFicheSave(ctx) {
@@ -34,19 +34,10 @@ export function useFicheSave(ctx) {
   const balanceRaiseChoiceRef = useRef(null);
   const todayStr = formatDate(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
 
-  const buildBackUrlWithReservationFocus = useCallback(() => {
-    if (!from) return from;
-    const [basePath, rawQuery = ''] = from.split('?');
-    const params = new URLSearchParams(rawQuery);
-    if (basePath !== '/planning' || params.get('vue') !== 'occupation') return from;
-
-    if (selectedProp) params.set('logement', String(selectedProp));
-    if (form.startDate) params.set('focusStartDate', form.startDate);
-    if (form.endDate) params.set('focusEndDate', form.endDate);
-
-    const query = params.toString();
-    return query ? `${basePath}?${query}` : basePath;
-  }, [from, selectedProp, form.startDate, form.endDate]);
+  const buildBackUrlWithReservationFocus = useCallback(
+    () => backUrlWithFocus(from, selectedProp, form.startDate, form.endDate),
+    [from, selectedProp, form.startDate, form.endDate],
+  );
 
   // Re-read the money the server owns after a note was settled / cancelled. Only the finance fields
   // are patched: the rest of the form is the operator's (possibly dirty) draft and must not move.

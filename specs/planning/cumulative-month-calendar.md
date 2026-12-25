@@ -178,6 +178,9 @@ logement); `sm+` keeps rules 6, 7, 11, 13 unchanged.
     under `prefers-reduced-motion`) to the today row, or to the month's title; otherwise the list restarts
     on today's month with the opening of rule 18. A change of `cache.scopeKey` (another logement) restarts
     the opening on the month that was in view.
+22. (2026-12-25, loop) A closure bar names its logement: « Estiva fermé · Fermeture hivernale » (`closureLabel` + the closure's label), not
+    « Fermé · … », so that « Tous les logements » tells which property a bar closes
+    (`client/src/components/__tests__/CumulativeMonthCalendar.solid-bars.test.jsx`).
 
 ## 4. Architecture
 | Layer | File | Responsibility |

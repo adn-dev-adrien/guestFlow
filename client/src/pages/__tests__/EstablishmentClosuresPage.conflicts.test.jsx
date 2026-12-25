@@ -42,7 +42,7 @@ async function openClosure() {
   return screen.findByRole('dialog');
 }
 
-test('rules 41, 49: logement and dates set → the server is asked; amber lines with « Ouvrir », Save enabled', async () => {
+test('rules 41, 49: logement and dates set → the server is asked; amber lines with « Ouvrir », Save disabled while a request stands', async () => {
   calendarApi.getClosureConflicts.mockResolvedValue({ ...NONE, requests: [REQUEST], devis: [DEVIS] });
   const dialog = await openClosure();
   await waitFor(() => expect(calendarApi.getClosureConflicts).toHaveBeenCalledWith({ propertyId: 1, startDate: CLOSURE.startDate, endDate: CLOSURE.endDate }));
@@ -54,7 +54,7 @@ test('rules 41, 49: logement and dates set → the server is asked; amber lines 
   expect(open).toHaveAttribute('href', REQUEST.url);
   expect(open).toHaveAttribute('target', '_blank');
   expect(within(amber).getByRole('link', { name: `Ouvrir : ${DEVIS.label}` })).toHaveAttribute('href', DEVIS.url);
-  expect(within(dialog).getByRole('button', { name: 'Enregistrer' })).toBeEnabled();
+  expect(within(dialog).getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
 });
 
 test('rule 40: a reservation on the dates is a red line, each stay linked', async () => {

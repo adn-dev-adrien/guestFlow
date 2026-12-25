@@ -1,0 +1,2 @@
+- The absence duration badge reads « durée 11 h »; school-holiday periods say the year when it is not the present one and a one-day period once.
+- A closure bar of « Occupation · Tous les logements » names its property (« Estiva fermé · … »).

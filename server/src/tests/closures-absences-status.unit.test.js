@@ -37,10 +37,10 @@ test('rule 8 — the closure period in words and its nights, the year said when 
 
 test('rule 8 — the absence duration: hours under a day, days above', () => {
   const of = (startAt, endAt) => durationLabel({ startAt, endAt });
-  assert.equal(of('2026-12-25T11:00', '2026-12-25T22:00'), '11 h'); // date-literal-ok: the suite's own data
-  assert.equal(of('2026-12-25T11:00', '2026-12-25T13:30'), '2 h 30'); // date-literal-ok: the suite's own data
-  assert.equal(of('2027-01-25T09:00', '2027-01-31T18:00'), '6,4 jours'); // date-literal-ok: the suite's own data
-  assert.equal(of('2027-01-25T09:00', '2027-01-26T09:00'), '1 jour'); // date-literal-ok: the suite's own data
+  assert.equal(of('2026-12-25T11:00', '2026-12-25T22:00'), 'durée 11 h'); // date-literal-ok: the suite's own data
+  assert.equal(of('2026-12-25T11:00', '2026-12-25T13:30'), 'durée 2 h 30'); // date-literal-ok: the suite's own data
+  assert.equal(of('2027-01-25T09:00', '2027-01-31T18:00'), 'durée 6,4 jours'); // date-literal-ok: the suite's own data
+  assert.equal(of('2027-01-25T09:00', '2027-01-26T09:00'), 'durée 1 jour'); // date-literal-ok: the suite's own data
 });
 
 test('rule 12 — closure effect lines: nights and scope, the same lines for one lodging', () => {

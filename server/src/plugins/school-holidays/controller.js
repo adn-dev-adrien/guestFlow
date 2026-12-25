@@ -22,7 +22,7 @@ function createController({ model, sentenceCase, sync: runSync, today }) {
 
   function list(req, res) {
     const day = today();
-    const periods = model.list().map((row) => ({ ...row, status: periodStatus(row, day), origin: periodOrigin(row), zoneLabels: zoneLabels(row) }));
+    const periods = model.list().map((row) => ({ ...row, status: periodStatus(row, day), origin: periodOrigin(row), zoneLabels: zoneLabels(row, day) }));
     const syncState = model.getSyncState();
     res.json({ periods, syncState });
   }

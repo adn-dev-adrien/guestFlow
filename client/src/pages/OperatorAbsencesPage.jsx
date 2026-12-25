@@ -2,10 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Box, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { useNavigate } from 'react-router';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
-import { frFR } from '@mui/x-date-pickers/locales';
-import 'dayjs/locale/fr';
 import SectionEffects from '../components/SectionEffects';
 import SectionEntries from '../components/SectionEntries';
 import FormDialog from '../components/FormDialog';
@@ -43,6 +39,7 @@ export default function OperatorAbsencesPage({ addRef, onChanged }) {
   const [openedForm, setOpenedForm] = useState(EMPTY_FORM);
   const [dialogError, setDialogError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [refusal, setRefusal] = useState('');
   const navigate = useNavigate();
   const leaveGuard = useDirtyFormGuard({ draft: dialogOpen ? form : null, saved: dialogOpen ? openedForm : null, navigate });
 
@@ -83,7 +80,7 @@ export default function OperatorAbsencesPage({ addRef, onChanged }) {
   };
 
   const moments = absenceMoments(form);
-  const submitDisabled = saving || !moments.startAt || !moments.endAt || moments.startAt >= moments.endAt;
+  const submitDisabled = saving || Boolean(refusal) || !moments.startAt || !moments.endAt || moments.startAt >= moments.endAt;
 
   const handleSave = async () => {
     setSaving(true);
@@ -163,13 +160,7 @@ export default function OperatorAbsencesPage({ addRef, onChanged }) {
       >
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
           {dialogError && <Alert severity="error">{dialogError}</Alert>}
-          <LocalizationProvider
-            dateAdapter={AdapterDayjs}
-            adapterLocale="fr"
-            localeText={frFR.components.MuiLocalizationProvider.defaultProps.localeText}
-          >
-            <AbsenceFields value={form} onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))} newTab={!phone} editId={editId} />
-          </LocalizationProvider>
+          <AbsenceFields value={form} onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))} newTab={!phone} editId={editId} onRefusal={setRefusal} />
         </Box>
       </FormDialog>
       <UnsavedChangesDialog

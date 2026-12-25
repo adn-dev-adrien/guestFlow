@@ -354,7 +354,7 @@ function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick,
                     }}
                   >
                     <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {closure ? `Fermé · ${item.label}` : item.label}
+                      {closure ? `${closureLabel(item)} · ${item.label}` : item.label}
                     </Box>
                   </Box>
                 </Tooltip>

@@ -85,6 +85,10 @@ One « Planning » entry: « À faire » shows the day's work in one consistent,
     component: three drawings become one. What they list is unchanged, and so is what a click does: on those two
     screens a click on the line opens the fiche (the line does not fold there; the home's reception line, which has no
     fiche, folds). Only the planning folds the detail (rule 10).
+16. (2026-12-25, loop) « Retour » from a fiche opened in « Occupation · Tous les logements » comes back on « Tous »: the back
+    address keeps the `logement` of the screen left, and sets one only when that address already had one
+    (`client/src/pages/__tests__/reservationPageHelpers.back-url.test.js`, rule 4).
+17. (2026-12-25, loop) `?date=` that is not a real day (`2027-02-31`) is ignored like any invalid date: the day is checked by a round trip, not by `Date` parsing.
 
 **Edge cases:**
 - `?date=` far in the past or the future → that fortnight is loaded and shown; an invalid date is ignored.

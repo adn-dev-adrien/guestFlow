@@ -1,0 +1,1 @@
+- Les périodes disent l’année quand ce n’est pas l’année en cours, et un jour seul n’est écrit qu’une fois.

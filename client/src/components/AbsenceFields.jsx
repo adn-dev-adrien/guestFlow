@@ -1,18 +1,19 @@
 /**
  * AbsenceFields — the absence dialog's fields (specs/pricing/hourly-absences.md rules 1, 16; specs/pricing/closures-absences-split.md
  * rules 11-13): label, departure and return (date and hour), the effect lines the server words, and what is already booked inside.
- * It warns and never blocks the save; a return that does not follow the departure is refused under its field.
+ * What is already booked warns and never blocks the save; a range the server would refuse (a return that does not follow the
+ * departure, a period already over, an overlap) is said under « Retour » and reported through `onRefusal`.
  *
  * Props:
  *   value:    { label, startDay, startTime, endDay, endTime }  `YYYY-MM-DD` and `HH:MM`, '' while unset
  *   onChange: (patch) => void                                   the fields that changed
  *   newTab:   boolean                                           how « Ouvrir » leaves (see ConflictList)
  *   editId:   number | null                                     the absence being edited, read at its typed dates
+ *   onRefusal: (text) => void                                   the server's refusal of the typed range, '' when none
  */
 import React, { useEffect, useState } from 'react';
 import { Box, TextField, Typography } from '@mui/material';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import dayjs from 'dayjs';
+import DateField from './DateField';
 import TimeField from './TimeField';
 import EffectLines from './EffectLines';
 import ConflictList from './ConflictList';
@@ -23,21 +24,21 @@ export const absenceMoments = ({ startDay, startTime, endDay, endTime }) => ({
   endAt: endDay && endTime ? `${endDay}T${endTime}` : '',
 });
 
-const NOTHING = { sessions: [], orders: [], effects: [] };
+const NOTHING = { sessions: [], orders: [], effects: [], refusal: '' };
 const TITLE = 'Déjà réservé pendant cette absence';
-const toIso = (d) => (d && d.isValid() ? d.format('YYYY-MM-DD') : '');
 
 function Moment({ name, day, time, minDay, error, onDay, onTime }) {
   return (
     <Box sx={{ flex: 1, minWidth: 0, display: 'flex', gap: 1 }}>
       <Box sx={{ flex: 3, minWidth: 0 }}>
-        <DatePicker
+        <DateField
           label={name}
-          value={day ? dayjs(day) : null}
-          onChange={(value) => onDay(toIso(value))}
-          minDate={minDay ? dayjs(minDay) : undefined}
-          format="DD/MM/YYYY"
-          slotProps={{ textField: { fullWidth: true, error: Boolean(error), helperText: error || undefined } }}
+          value={day}
+          onChange={(e) => onDay(e.target.value)}
+          slotProps={{ htmlInput: { min: minDay || undefined } }}
+          error={Boolean(error)}
+          helperText={error || undefined}
+          fullWidth
         />
       </Box>
       <TimeField
@@ -50,7 +51,7 @@ function Moment({ name, day, time, minDay, error, onDay, onTime }) {
   );
 }
 
-export default function AbsenceFields({ value, onChange, newTab, editId = null }) {
+export default function AbsenceFields({ value, onChange, newTab, editId = null, onRefusal }) {
   const [found, setFound] = useState(NOTHING);
   const { startAt, endAt } = absenceMoments(value);
 
@@ -64,6 +65,9 @@ export default function AbsenceFields({ value, onChange, newTab, editId = null }
       .catch(() => {});
     return () => { stale = true; };
   }, [startAt, endAt, editId]);
+
+  const refusal = found.refusal || '';
+  useEffect(() => { if (onRefusal) onRefusal(refusal); }, [refusal, onRefusal]);
 
   const any = found.sessions.length > 0 || found.orders.length > 0;
   const reversed = Boolean(startAt && endAt && startAt >= endAt);
@@ -84,12 +88,12 @@ export default function AbsenceFields({ value, onChange, newTab, editId = null }
           day={value.endDay}
           time={value.endTime}
           minDay={value.startDay}
-          error={reversed ? 'Le retour suit le départ.' : ''}
+          error={reversed ? 'Le retour suit le départ.' : refusal}
           onDay={(endDay) => onChange({ endDay })}
           onTime={(endTime) => onChange({ endTime })}
         />
       </Box>
-      {reversed ? null : <EffectLines lines={found.effects} />}
+      {reversed || refusal ? null : <EffectLines lines={found.effects} />}
       {any ? (
         <>
           <Typography variant="body2" sx={{ fontWeight: 600 }}>{TITLE}</Typography>

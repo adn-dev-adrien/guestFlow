@@ -19,14 +19,24 @@ function periodOrigin({ externalRef, isLocked }) {
   return isLocked ? 'locked' : 'official';
 }
 
-const dayText = (day) => new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(new Date(`${day}T12:00:00Z`));
+const dayText = (day, withYear) => new Intl.DateTimeFormat('fr-FR', {
+  timeZone: 'UTC', day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}),
+}).format(new Date(`${day}T12:00:00Z`));
 
-/** « 19 déc. → 3 janv. » per zone — first to last day off; null for a zone without dates. */
-function zoneLabels(row) {
+/**
+ * « 19 déc. 2026 → 3 janv. » per zone — first to last day off; a single day said once; null for a zone without dates.
+ * A year is said when it is not the present one (`today`: `YYYY-MM-DD`), as the closures' period does.
+ */
+function zoneLabels(row, today) {
+  const year = String(today || '').slice(0, 4);
   return Object.fromEntries(ZONES.map((z) => {
     const start = row[`zone${z}_start`];
     const end = row[`zone${z}_end`];
-    return [z, start && end ? `${dayText(start)} → ${dayText(end)}` : null];
+    if (!start || !end) return [z, null];
+    const withEnd = end.slice(0, 4) !== year;
+    if (start === end) return [z, dayText(start, withEnd)];
+    const withStart = start.slice(0, 4) !== year && start.slice(0, 4) !== end.slice(0, 4);
+    return [z, `${dayText(start, withStart)} → ${dayText(end, withEnd)}`];
   }));
 }
 

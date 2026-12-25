@@ -23,7 +23,10 @@ test('rule 6 — origin: official, edited by hand after the import, or added by 
   assert.equal(periodOrigin({ externalRef: null, isLocked: 0 }), 'manual');
 });
 
-test('rule 8 — each zone reads from its first day to its last day off, both included', () => {
-  assert.deepEqual(zoneLabels(row(['2026-12-19', '2027-01-03'], null, ['2027-02-13', '2027-02-28'])), { A: '19 déc. → 3 janv.', B: null, C: '13 févr. → 28 févr.' }); // date-literal-ok: the suite's own data, judged against its fixed TODAY
-  assert.deepEqual(zoneLabels(row(['2027-07-03', '2027-07-03'])), { A: '3 juil. → 3 juil.', B: null, C: null }, 'a one-day entry'); // date-literal-ok: the suite's own data, judged against its fixed TODAY
+test('rule 8 — each zone reads from its first day to its last day off, both included; a year only when it is not the present one; a single day once', () => {
+  assert.deepEqual(zoneLabels(row(['2027-01-02', '2027-01-17'], null, ['2027-02-13', '2027-02-28']), TODAY), { A: '2 janv. → 17 janv.', B: null, C: '13 févr. → 28 févr.' }); // date-literal-ok: the suite's own data, judged against its fixed TODAY
+  assert.deepEqual(zoneLabels(row(['2026-12-19', '2027-01-03']), TODAY), { A: '19 déc. 2026 → 3 janv.', B: null, C: null }, 'a start in the previous year'); // date-literal-ok: the suite's own data, judged against its fixed TODAY
+  assert.deepEqual(zoneLabels(row(['2027-12-18', '2028-01-02']), TODAY).A, '18 déc. → 2 janv. 2028', 'an end in the next year'); // date-literal-ok: the suite's own data, judged against its fixed TODAY
+  assert.deepEqual(zoneLabels(row(['2028-07-03', '2028-07-03']), TODAY).A, '3 juil. 2028', 'a one-day entry, said once'); // date-literal-ok: the suite's own data, judged against its fixed TODAY
+  assert.equal(zoneLabels(row(['2028-02-05', '2028-02-20']), TODAY).A, '5 févr. → 20 févr. 2028'); // date-literal-ok: the suite's own data, judged against its fixed TODAY
 });
