@@ -19,7 +19,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
 import CardGiftcardOutlinedIcon from '@mui/icons-material/CardGiftcardOutlined';
 import {
-  EmptyState, ErrorAlert, LoadingState, PageActionBar, StatusBadge,
+  EmptyState, ErrorAlert, LoadingState, PageActionBar, StatusBadge, getFromParam,
 } from '../sdk';
 import giftVouchersApi from './giftVouchersApi';
 import GiftVoucherDetail from './GiftVoucherDetail';
@@ -125,6 +125,9 @@ export default function GiftVouchersPage() {
   const wide = useMediaQuery(theme.breakpoints.up('md'));
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  // `?from=` (a client sheet opening a voucher) is the page behind: kept when `?bon=` is dropped, and the back button of the bar.
+  const from = getFromParam(params);
+  const dropBon = () => setParams(from ? { from } : {}, { replace: true });
   const [q, setQ] = useState('');
   const [state, setState] = useState('');
   const [data, setData] = useState(null);
@@ -160,7 +163,7 @@ export default function GiftVouchersPage() {
     giftVouchersApi.get(selectedId).then((v) => { if (alive) setDetail(v); }).catch((err) => {
       if (!alive) return;
       // Rule 16 — a link to a deleted voucher: nothing to retry, the panel closes.
-      if (err && err.code === 'VOUCHER_NOT_FOUND') { setSelectedId(null); setParams({}, { replace: true }); }
+      if (err && err.code === 'VOUCHER_NOT_FOUND') { setSelectedId(null); dropBon(); }
       else setDetailError(true);
     });
     return () => { alive = false; };
@@ -169,7 +172,7 @@ export default function GiftVouchersPage() {
   const onDetailChange = (voucher) => { setDetail(voucher); load(); };
   const select = (id) => {
     setSelectedId(id);
-    if (params.has('bon')) setParams({}, { replace: true });
+    if (params.has('bon')) dropBon();
   };
   const onDeleted = () => { select(null); load(); };
   const newVoucher = () => navigate('/bons-cadeaux/nouveau');
@@ -202,7 +205,7 @@ export default function GiftVouchersPage() {
   return (
     <Box>
       <PageActionBar
-        title={TEXTS.title} tabs={<GiftVoucherTabs value="vouchers" />}
+        title={TEXTS.title} backTo={from || undefined} tabs={<GiftVoucherTabs value="vouchers" />}
         actionsBefore={[{ icon: <AddIcon />, tooltip: TEXTS.newVoucher, onClick: newVoucher, color: 'primary' }]}
       />
       <Box sx={{ p: { xs: 1.5, sm: 3 } }}>

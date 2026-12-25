@@ -29,6 +29,9 @@ vi.mock('../../services/clientsApi', () => ({
     getClientsDirectory: vi.fn(),
     getClient: vi.fn(),
     getClientDeleteImpact: vi.fn(),
+    getClientPurchases: vi.fn(),
+    previewClientMerge: vi.fn(),
+    mergeClient: vi.fn(),
     cleanupOrphanClients: vi.fn(),
     getOrphanClientsPreview: vi.fn(),
     cleanupOrphanClientsByIds: vi.fn(),
@@ -123,6 +126,8 @@ async function cancelDeleteConfirmation(user) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // specs/clients/client-purchases-and-merge.md — the sheet's « Achats » reads the server's list; an empty one unless a test says otherwise.
+  clientsApi.getClientPurchases.mockResolvedValue({ count: 0, totalCents: 0, summaryLabel: '0 achat · 0,00 €', incomplete: false, entries: [] });
   listBoth();
   clientsApi.deleteClient.mockResolvedValue({ ok: true });
 });
@@ -230,13 +235,14 @@ describe('ClientsPage — rule 17: an answer about a client the operator has lef
     expect(clientsApi.deleteClient).toHaveBeenCalledWith(41, { force: true });
   });
 
-  test('the sheet of B never lists A\'s stays when A\'s stay list answers late', async () => {
+  // The « Achats » of the sheet read the server's list of the client open: a late answer for A never lands on B (rule 17, specs/clients/client-purchases-and-merge.md).
+  const purchases = (summaryLabel) => ({ count: 1, totalCents: 0, summaryLabel, incomplete: false, entries: [] });
+
+  test('the sheet of B never shows A\'s purchases when A\'s list answers late', async () => {
     const user = userEvent.setup();
     const aSheet = deferred();
     const bSheet = deferred();
-    const arm = impactAnswers();
-    arm(41, aSheet.p);
-    arm(42, bSheet.p);
+    clientsApi.getClientPurchases.mockImplementation((id) => (id === 41 ? aSheet.p : bSheet.p));
     renderAt('/clients');
 
     await openSheet(/Alpha/);
@@ -245,23 +251,21 @@ describe('ClientsPage — rule 17: an answer about a client the operator has lef
 
     await openSheet(/Bravo/);
 
-    aSheet.resolve({ client: A, reservations: [stay(901, 'Chalet Alpha')], devis: [] });
+    aSheet.resolve(purchases('7 achats · 700,00 €'));
     await aSheet.p;
     await settle();
-    expect(screen.queryByText(/Chalet Alpha/)).not.toBeInTheDocument();
-    expect(screen.queryByText('Aucune réservation.')).not.toBeInTheDocument();
+    expect(screen.queryByText(/700,00/)).not.toBeInTheDocument();
 
-    bSheet.resolve({ client: B, reservations: [stay(902, 'Cabane Bravo')], devis: [] });
-    expect(await screen.findByText(/Cabane Bravo/)).toBeInTheDocument();
-    expect(screen.queryByText(/Chalet Alpha/)).not.toBeInTheDocument();
+    bSheet.resolve(purchases('2 achats · 80,00 €'));
+    expect(await screen.findByText(/80,00/)).toBeInTheDocument();
+    expect(screen.queryByText(/700,00/)).not.toBeInTheDocument();
   });
-  test('the sheet of B keeps B\'s stays only when A\'s stay list answers after B\'s', async () => {
+
+  test('the sheet of B keeps B\'s purchases when A\'s list answers after B\'s', async () => {
     const user = userEvent.setup();
     const aSheet = deferred();
     const bSheet = deferred();
-    const arm = impactAnswers();
-    arm(41, aSheet.p);
-    arm(42, bSheet.p);
+    clientsApi.getClientPurchases.mockImplementation((id) => (id === 41 ? aSheet.p : bSheet.p));
     renderAt('/clients');
 
     await openSheet(/Alpha/);
@@ -269,15 +273,15 @@ describe('ClientsPage — rule 17: an answer about a client the operator has lef
     await waitFor(() => expect(screen.queryByText('Modifier le client')).not.toBeInTheDocument());
 
     await openSheet(/Bravo/);
-    bSheet.resolve({ client: B, reservations: [stay(902, 'Cabane Bravo')], devis: [] });
-    expect(await screen.findByText(/Cabane Bravo/)).toBeInTheDocument();
+    bSheet.resolve(purchases('2 achats · 80,00 €'));
+    expect(await screen.findByText(/80,00/)).toBeInTheDocument();
 
-    aSheet.resolve({ client: A, reservations: [stay(901, 'Chalet Alpha')], devis: [] });
+    aSheet.resolve(purchases('7 achats · 700,00 €'));
     await aSheet.p;
     await settle();
 
-    expect(screen.queryByText(/Chalet Alpha/)).not.toBeInTheDocument();
-    expect(screen.getByText(/Cabane Bravo/)).toBeInTheDocument();
+    expect(screen.queryByText(/700,00/)).not.toBeInTheDocument();
+    expect(screen.getByText(/80,00/)).toBeInTheDocument();
   });
 
   test('a deletion of A that succeeds after the operator opened B\'s confirmation does not close or reset it', async () => {

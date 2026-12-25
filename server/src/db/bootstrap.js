@@ -173,6 +173,8 @@ function wirePorts() {
     dispatch: (name, payload) => require('../plugins/sdk/eventBus').dispatch(name, payload),
     editorTokens: () => require('../plugins/sdk/eventBus').editorTokens(),
     financeActivityList: (window) => require('../plugins/hostSupport/pluginFinanceActivity').list(window),
+    clientPurchases: (args) => require('../plugins/hostSupport/pluginClientLinks').purchases(args),
+    clientMerge: (args) => require('../plugins/hostSupport/pluginClientLinks').merge(args),
     emailContext: (reservationId) => require('../plugins/sdk/eventBus').emailContext(reservationId),
     resourceHolds: (query) => require('../plugins/sdk/coreServices').resourceHolds(query),
   });
@@ -563,6 +565,18 @@ function wirePorts() {
     findCancelledReservations: (...args) => require('../domains/reservations/models/clientDeletionReadsModel').findCancelledReservations(...args),
     findSupersededReservations: (...args) => require('../domains/reservations/models/clientDeletionReadsModel').findSupersededReservations(...args),
     listConvertedDevisAmong: (...args) => require('../domains/reservations/models/clientDeletionReadsModel').listConvertedDevisAmong(...args),
+  });
+  require('../domains/clients/ports/clientPurchasesPort').wire({
+    stays: (...args) => require('../domains/reservations/models/reservationClientPurchasesModel').staysOf(...args),
+    stayBaths: (...args) => require('../domains/reservations/models/reservationClientPurchasesModel').stayBathsOf(...args),
+    countStays: (...args) => require('../domains/reservations/models/reservationClientPurchasesModel').countOf(...args),
+    moveStays: (...args) => require('../domains/reservations/models/reservationClientPurchasesModel').moveClient(...args),
+    sales: (...args) => require('../domains/payments/models/clientPurchaseSalesModel').salesOf(...args),
+    countSales: (...args) => require('../domains/payments/models/clientPurchaseSalesModel').countOf(...args),
+    moveSales: (...args) => require('../domains/payments/models/clientPurchaseSalesModel').moveClient(...args),
+    tablesStillNaming: (...args) => require('./clientReferences').tablesStillNaming(...args),
+    countEmails: (...args) => require('../domains/emails/models/clientGuestEmailSendsModel').countOf(...args),
+    moveEmails: (...args) => require('../domains/emails/models/clientGuestEmailSendsModel').moveClient(...args),
   });
   require('../domains/settings/ports/catalogueFacts').wire({
     countProperties: (db) => require('../domains/catalogue/models/settingsFactsModel').countProperties(db),

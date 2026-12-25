@@ -266,6 +266,9 @@ const EXEMPT = {
     'PUT /api/gdf-intake/properties/:propertyId/identifier',
     'PUT /api/google-vacation-rentals/properties/:propertyId/identifier',
   ],
+  'Judged by clientMerge (specs/clients/client-purchases-and-merge.md rule 16: the body is a record id and the preview\'s version; an unknown record is 404, itself and « Passage » are 409, a record changed since the preview is 409, a failure rolls everything back).': [
+    'POST /api/clients/:id/merge',
+  ],
   'Reads a body or delegates; not in the table yet, no defect known, no fix this round (2026-11-05).': [
     'PATCH /api/devis/:id/status',
     'POST /api/plugins/promo-codes/:id/uses/:useId/release',
