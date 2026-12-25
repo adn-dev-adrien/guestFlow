@@ -342,7 +342,7 @@ without the core knowing it.
 - A plugin's absence leaves no trace in the core screens:
   - the « Options » dialog shows the laundry blocks (sheet types, towels, bath mats) only with `linen`,
     and its help texts name the site only with `website-booking`;
-  - the settings entry reads « Fermetures », and « Vacances & fermetures » only with `school-holidays`;
+  - the settings entry reads « Fermetures & absences » whatever plugins are live (it read « Fermetures », and « Vacances & fermetures » with `school-holidays`, until 2026-12-25);
   - the SAS points to « Options & ressources › Facturables au SAS » for its missing prices (the menu
     « Réglages → Blanchisserie » never existed);
   - a reception-only account without the SAS (outside the plan, failed) sees its lists without links

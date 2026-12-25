@@ -1,0 +1,1 @@
+- Vacances scolaires : présentées comme une rubrique de « Fermetures & absences », avec une ligne par période (dates des zones A, B, C, origine), les périodes passées repliées et un dialogue qui refuse sur la zone fautive.

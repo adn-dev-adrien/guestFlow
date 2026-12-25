@@ -1,31 +1,37 @@
-// specs/design-system/ds-tabs.md rule 12 — the default plugin tab of Vacances & fermetures keeps the bar (title, tabs,
-// an action-sized slot) drawn while its chunk loads, instead of a bare skeleton; its page has no Save,
-// so the fallback shows none.
+// specs/design-system/ds-tabs.md rule 12, as « Fermetures & absences » keeps it (specs/pricing/closures-absences-split.md): while a plugin
+// section loads, the page bar and the sub-menu stay on screen, with a loading state in the section's place and no Save / Cancel.
 import React, { lazy } from 'react';
 import { render, screen, act } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi } from 'vitest';
 
 let release;
 const Lazy = lazy(() => new Promise((resolve) => {
-  release = () => resolve({ default: ({ barTabs }) => <div data-testid="loaded">{barTabs}</div> });
+  release = () => resolve({ default: () => <div data-testid="loaded">chargée</div> });
 }));
 
 vi.mock('../../plugins/sdk/useSlot', () => ({
-  useSlot: () => [{ key: 'school', label: 'Vacances scolaires', Component: Lazy }],
+  useSlot: () => [{
+    key: 'school', pluginId: 'school-holidays', label: 'Vacances scolaires', description: 'Zones', Icon: () => null, tone: 'warning', addLabel: 'Ajouter une période', Component: Lazy, fetchCount: async () => 0,
+  }],
 }));
 vi.mock('../EstablishmentClosuresPage', () => ({ default: () => <div>closures</div> }));
+vi.mock('../OperatorAbsencesPage', () => ({ default: () => <div>absences</div> }));
+vi.mock('../../services/calendarApi', () => ({ __esModule: true, calendarApi: { getEstablishmentClosures: vi.fn().mockResolvedValue([]), getAbsences: vi.fn().mockResolvedValue([]) } }));
 
 import SeasonsClosuresPage from '../SeasonsClosuresPage';
 
-test('rule 12 — while the plugin tab loads, the tabs and the title are on screen, and no Save / Cancel the page does not have', async () => {
-  render(<MemoryRouter><SeasonsClosuresPage /></MemoryRouter>);
+test('while the plugin section loads, the sub-menu and the page bar are on screen, and no Save / Cancel the page does not have', async () => {
+  render(
+    <MemoryRouter initialEntries={['/parametres/vacances-fermetures/school']}>
+      <Routes><Route path="/parametres/vacances-fermetures/:section?" element={<SeasonsClosuresPage />} /></Routes>
+    </MemoryRouter>,
+  );
   expect(screen.queryByTestId('loaded')).toBeNull();
-  expect(screen.getAllByRole('tab')).toHaveLength(2);
-  expect(screen.getAllByText('Vacances scolaires').length).toBeGreaterThan(0);
+  expect(screen.getByRole('navigation', { name: 'Rubriques' }).querySelectorAll('button')).toHaveLength(3);
+  expect(screen.getByRole('button', { name: 'Ajouter une période' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Annuler' })).toBeNull();
   await act(async () => { release(); });
   expect(await screen.findByTestId('loaded')).toBeInTheDocument();
-  expect(screen.getAllByRole('tab')).toHaveLength(2);
 });

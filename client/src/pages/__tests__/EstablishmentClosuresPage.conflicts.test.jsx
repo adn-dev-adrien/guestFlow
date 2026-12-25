@@ -20,8 +20,7 @@ vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: 
 
 import { calendarApi } from '../../services/calendarApi';
 import { catalogueApi } from '../../services/catalogueApi';
-import EstablishmentClosuresPage from '../EstablishmentClosuresPage';
-import { CLOSURE, NONE, media } from './establishmentClosuresFixtures';
+import { CLOSURE, NONE, media, ClosuresSection } from './establishmentClosuresFixtures';
 
 const REQUEST = { reservationId: 12, linkId: 41, kind: 'devis', label: 'Devis D-2026-118 · Ana Test', detail: '840,00 € · lien valable jusqu’au 01/11 à 06:00', url: '/reservations/new?mode=devis&devisId=12' };
 const DEVIS = { reservationId: 13, label: 'Devis D-2026-121 · Bo Test', detail: 'Gîte · 14/11 → 16/11 · aucun lien en cours', url: '/reservations/new?mode=devis&devisId=13' };
@@ -38,7 +37,7 @@ beforeEach(() => {
 afterEach(() => { window.matchMedia = orig; });
 
 async function openClosure() {
-  render(<MemoryRouter><DialogProvider><EstablishmentClosuresPage /></DialogProvider></MemoryRouter>);
+  render(<MemoryRouter><DialogProvider><ClosuresSection /></DialogProvider></MemoryRouter>);
   fireEvent.click(await screen.findByText('Travaux'));
   return screen.findByRole('dialog');
 }

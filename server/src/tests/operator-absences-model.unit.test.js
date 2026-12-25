@@ -33,7 +33,7 @@ test('rule 1 — a saved absence is listed with its period, the label capitalise
   assert.equal(call(controller.create, { body: evening }).statusCode, 200);
   assert.equal(call(controller.create, { body: { startAt: '2026-12-26T22:00', endAt: '2026-12-28T08:30' } }).statusCode, 200); // date-literal-ok: the suite's own clock
   const [first, second] = call(controller.list).body;
-  assert.deepEqual([first.label, first.periodLabel, first.past], ['Dîner dehors', 'ven. 25 déc. 18 h → 23 h', false]);
+  assert.deepEqual([first.label, first.periodLabel, first.status], ['Dîner dehors', 'ven. 25 déc. 18 h → 23 h', 'upcoming']);
   assert.deepEqual([second.label, second.periodLabel], ['Absence', 'sam. 26 déc. 22 h → lun. 28 déc. 8 h 30']);
 });
 
@@ -70,7 +70,7 @@ test('rule 4 — a past absence keeps its times when renamed, but cannot be move
   const { model, controller } = setup();
   const past = { startAt: '2026-12-01T18:00', endAt: '2026-12-01T20:00' }; // date-literal-ok: the suite's own clock
   const { id } = model.insert({ label: 'Hier', ...past });
-  assert.equal(call(controller.list).body[0].past, true);
+  assert.equal(call(controller.list).body[0].status, 'past');
   assert.equal(call(controller.update, { params: { id }, body: { label: 'Avant', ...past } }).statusCode, 200);
   assert.equal(call(controller.update, { params: { id }, body: { label: 'Avant', ...past, endAt: '2026-12-01T21:00' } }).statusCode, 400); // date-literal-ok: the suite's own clock
   assert.equal(call(controller.update, { params: { id: 999 }, body: evening }).statusCode, 404);
@@ -95,11 +95,11 @@ test('rule 16 — the conflicts read asks what is booked in the range, a past on
   const asked = [];
   const { controller } = setup((range) => { asked.push(range); return { sessions: [], orders: [] }; });
   const range = { startAt: '2026-12-01T18:00', endAt: '2026-12-01T20:00' }; // date-literal-ok: the suite's own clock
-  assert.deepEqual(call(controller.conflicts, { query: range }).body, { sessions: [], orders: [] });
+  assert.deepEqual(call(controller.conflicts, { query: range }).body, { sessions: [], orders: [], effects: ['Nuits : toujours réservables.'] });
   assert.deepEqual(asked, [range]);
   assert.equal(call(controller.conflicts, { query: { startAt: range.endAt, endAt: range.startAt } }).statusCode, 400);
 });
 
 test('rule 16 — with no plugin loaded, the port answers empty lists', () => {
-  assert.deepEqual(require('../domains/calendar/ports/absenceImpact').impactOf({}), { sessions: [], orders: [] });
+  assert.deepEqual(require('../domains/calendar/ports/absenceImpact').impactOf({}), { sessions: [], orders: [], effects: [] });
 });

@@ -47,4 +47,23 @@ function periodLabel({ startAt, endAt }, today) {
   return `${day(startDay)} ${hourText(startAt)} → ${end}`;
 }
 
-module.exports = { rangeRefusal, periodLabel, isMoment, MESSAGES };
+/** `past` once it is over, `current` while it holds `at`, else `upcoming`. `at`: `YYYY-MM-DDTHH:MM`, Paris. */
+function absenceStatus({ startAt, endAt }, at) {
+  if (endAt <= at) return 'past';
+  return startAt <= at ? 'current' : 'upcoming';
+}
+
+const MOMENT_MS = (moment) => Date.parse(`${moment}:00Z`);
+
+/** « 11 h », « 2 h 30 » under a day, « 6,5 jours » above. */
+function durationLabel({ startAt, endAt }) {
+  const minutes = Math.round((MOMENT_MS(endAt) - MOMENT_MS(startAt)) / 60000);
+  if (minutes < 1440) {
+    const m = minutes % 60;
+    return `${Math.floor(minutes / 60)} h${m ? ` ${String(m).padStart(2, '0')}` : ''}`;
+  }
+  const days = Math.round((minutes / 1440) * 10) / 10;
+  return `${String(days).replace('.', ',')} ${days > 1 ? 'jours' : 'jour'}`;
+}
+
+module.exports = { rangeRefusal, periodLabel, absenceStatus, durationLabel, isMoment, MESSAGES };

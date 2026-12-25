@@ -48,14 +48,11 @@ describe('visibleSettingsMenu', () => {
   const paths = (entries) => entries.map((e) => (e ? e.path : '—'));
 
   test('with every entry visible it is the full menu', () => {
-    expect(visibleSettingsMenu(() => true, () => false)).toEqual(SETTINGS_MENU);
+    expect(visibleSettingsMenu(() => true)).toEqual(SETTINGS_MENU);
   });
 
-  test('the closures entry names the school holidays only while their plugin is live', () => {
-    const label = (live) => visibleSettingsMenu(() => true, (id) => live.includes(id))
-      .find((e) => e && e.path === '/parametres/vacances-fermetures').label;
-    expect(label([])).toBe('Fermetures');
-    expect(label(['school-holidays'])).toBe('Vacances & fermetures');
+  test('specs/pricing/closures-absences-split.md rule 1: the closures entry has one name whatever plugins are live', () => {
+    expect(visibleSettingsMenu(() => true).find((e) => e && e.path === '/parametres/vacances-fermetures').label).toBe('Fermetures & absences');
   });
 
   test('without plugins: no plugin entry, no leading, trailing or doubled divider', () => {

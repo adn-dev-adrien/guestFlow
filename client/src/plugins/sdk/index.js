@@ -22,6 +22,10 @@ export { default as LoadingState } from '../../components/LoadingState';
 export { default as ErrorAlert } from '../../components/ErrorAlert';
 export { default as EmptyState } from '../../components/EmptyState';
 export { default as StatusBadge } from '../../components/StatusBadge';
+// school-holidays — the head and the list of a section of « Fermetures & absences » (specs/pricing/closures-absences-split.md rules 5-6, 9).
+// The SDK is in the initial bundle: the section blocks are fetched with the plugin page that shows them (budget, inte-performance rule 4).
+export const SectionEffects = lazy(() => import('../../components/SectionEffects'));
+export const SectionEntries = lazy(() => import('../../components/SectionEntries'));
 // A titled card with a badge, rows and an actions footer (specs/platforms/airbnb-scheduled-messages.md §4.3).
 export { default as StatusCard } from '../../components/StatusCard';
 // hourly-resources — the badges of the stay's client card, worn by the session fiche's (specs/resources/outside-booking-client-record.md rule 6) — SDK 2.72.0.

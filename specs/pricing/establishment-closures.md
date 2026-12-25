@@ -243,6 +243,11 @@ Speeds up the overlap-detection queries that look up closures by `(propertyId, d
 
 ## 6. UI / UX
 
+> **Amended 2026-12-25 (`specs/pricing/closures-absences-split.md`):** the closures are the « Fermetures » section of the page « Fermetures & absences »
+> (side sub-menu, the section's own « Ajouter une fermeture » in the page bar, a list of rows — label, period in words, scope, nights, state —
+> with the past ones folded, no table). The dialog's fields are « Logement », « Libellé », « Premier jour fermé » and « Réouverture » and it
+> shows the server's effect lines. The sketches below are the former table layout.
+
 ### 6.1 Page structure
 
 ```

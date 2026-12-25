@@ -336,5 +336,5 @@ function deliveryAfterPayment({ deliverAt, leadMinutes, at, stay, schedule }) {
 module.exports = {
   openingOn,
   deliveryAfterPayment, deliveryPicker, deliveryTimes, ignitionInHours, nextOpening, outsideStay, rangesOn, serviceState, wallClock,
-  absenceNotice, breakfastServed,
+  absenceNotice, breakfastServed, reopeningAfter,
 };

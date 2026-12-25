@@ -1,5 +1,5 @@
 // specs/pricing/establishment-closures.md rule 21 (2026-11-02) — a start date typed on the keyboard keeps the focus in
-// « Début de fermeture »: the reopening calendar opens only on a pick in the start calendar. The reopening
+// « Premier jour fermé »: the reopening calendar opens only on a pick in the start calendar. The reopening
 // date is pre-filled to start + 1 either way. With rule 18's reading of 2026-11-02 (date horizon): a start typed
 // past today + 5 years says so under its field, opens no calendar, and is not previewed.
 import React from 'react';
@@ -22,8 +22,7 @@ vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: 
 
 import { calendarApi } from '../../services/calendarApi';
 import { catalogueApi } from '../../services/catalogueApi';
-import EstablishmentClosuresPage from '../EstablishmentClosuresPage';
-import { NONE, media } from './establishmentClosuresFixtures';
+import { NONE, media, ClosuresSection } from './establishmentClosuresFixtures';
 import { horizonEnd } from '../../utils/dateHorizon';
 
 let orig;
@@ -38,7 +37,7 @@ beforeEach(() => {
 afterEach(() => { window.matchMedia = orig; });
 
 async function openNewClosure() {
-  render(<MemoryRouter><DialogProvider><EstablishmentClosuresPage /></DialogProvider></MemoryRouter>);
+  render(<MemoryRouter><DialogProvider><ClosuresSection /></DialogProvider></MemoryRouter>);
   await userEvent.click(await screen.findByRole('button', { name: /Ajouter/ }));
   return screen.findByRole('dialog');
 }
@@ -53,7 +52,7 @@ const sections = (group) => ({
 
 test('rule 21: a start date entered on the keyboard keeps the focus and opens no reopening calendar', async () => {
   const dialog = await openNewClosure();
-  const { day, month, year } = sections(field(dialog, 'Début de fermeture'));
+  const { day, month, year } = sections(field(dialog, 'Premier jour fermé'));
   act(() => day.focus());
   fireEvent.keyDown(day, { key: 'ArrowUp' });
   act(() => month.focus());
@@ -76,7 +75,7 @@ test('rule 21: a start date entered on the keyboard keeps the focus and opens no
 
 test('rule 21: a day picked in the start calendar still opens the reopening calendar, pre-filled', async () => {
   const dialog = await openNewClosure();
-  const startControl = field(dialog, 'Début de fermeture').closest('.MuiFormControl-root');
+  const startControl = field(dialog, 'Premier jour fermé').closest('.MuiFormControl-root');
   await userEvent.click(within(startControl).getByRole('button', { hidden: true }));
   // `matchMedia` answers false: the mobile picker, whose pick is accepted with « OK ».
   const grid = await screen.findByRole('grid');
@@ -90,7 +89,7 @@ test('rule 21: a day picked in the start calendar still opens the reopening cale
 test('rule 21: a start typed six years ahead keeps the focus, says it is too far and is not previewed', async () => {
   const dialog = await openNewClosure();
   const sixYears = dayjs(horizonEnd()).add(1, 'year');
-  const { day, month, year } = sections(field(dialog, 'Début de fermeture'));
+  const { day, month, year } = sections(field(dialog, 'Premier jour fermé'));
   await userEvent.click(day);
   await userEvent.keyboard(sixYears.format('DDMMYYYY'));
   await waitFor(() => expect(year).toHaveTextContent(String(sixYears.year())));

@@ -20,8 +20,7 @@ vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: 
 
 import { calendarApi } from '../../services/calendarApi';
 import { catalogueApi } from '../../services/catalogueApi';
-import EstablishmentClosuresPage from '../EstablishmentClosuresPage';
-import { CLOSURE, NONE, media } from './establishmentClosuresFixtures';
+import { CLOSURE, NONE, media, ClosuresSection } from './establishmentClosuresFixtures';
 
 const RESA = { id: 7, label: '22341 · Cy Test', detail: 'Gîte', url: '/reservations/7' };
 
@@ -45,7 +44,7 @@ async function openClosure({ edit } = {}) {
       <DialogProvider>
         <Where />
         <Routes>
-          <Route path="/fermetures" element={<EstablishmentClosuresPage />} />
+          <Route path="/fermetures" element={<ClosuresSection />} />
           <Route path="/reservations/:id" element={<div>stay page</div>} />
         </Routes>
       </DialogProvider>

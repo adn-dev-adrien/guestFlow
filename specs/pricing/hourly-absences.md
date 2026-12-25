@@ -150,8 +150,8 @@ take a `versions.d/` fragment.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| pages | `client/src/pages/EstablishmentClosuresPage.jsx` | T | Lists the absences; the dialog's choice « Journées entières » or « À l'heure ». |
-| components | `client/src/components/AbsenceFields.jsx` | C | Start and end, date and hour, and the warnings of rule 16. |
+| pages | `client/src/pages/OperatorAbsencesPage.jsx` | C | The « Absences » section: list and dialog (`closures-absences-split`, which replaced the shared closures list and the « Journées entières / À l'heure » choice). |
+| components | `client/src/components/AbsenceFields.jsx` | C | Departure and return, date and hour, the effect lines and the warnings of rule 16. |
 | services | `client/src/services/calendarApi.js` | T | The calls of §4.3. |
 
 **Component reuse declaration:** consumes `PageActionBar`, `TableCard`, `FormDialog`, `ConflictList`, `TimeField`,
@@ -190,11 +190,12 @@ New and empty table: no existing row changes. Rule 15 makes the closures already
 
 Mock-up: `docs/specs/2026-12-24-hourly-absences.html`.
 
-- **Page « Vacances & fermetures », tab « Fermetures »:** the existing « Ajouter » action opens the dialog. Absences
-  are listed with the closures' columns, their period reading « ven. 25 déc. 18 h → 23 h ».
-- **Dialog:** first a choice « Journées entières » (today's form, unchanged) or « À l'heure » (label, start and end). The title becomes « Modifier l'absence » when editing one.
-  Under the hours: « Les séances de bain à allumer pendant l'absence sont bloquées aussi. » The type of a saved row
-  does not change.
+- **Page « Fermetures & absences », section « Absences »** (`specs/pricing/closures-absences-split.md`, 2026-12-25, which replaced
+  the shared list and the toggle): the section opens on what it stops and what keeps going, its own « Ajouter une absence » action
+  opens the dialog, and the absences are listed with their period « ven. 25 déc. 18 h → 23 h », their duration and their state.
+- **Dialog:** label, « Départ » and « Retour » (date and hour). The title becomes « Modifier l'absence » when editing one. Under
+  the dates, the server's effect lines (bath window, shop reopening, nights still bookable) replace the former sentence about the
+  bath. There is no kind to choose.
 - **Warnings (rule 16):** « Déjà réservé pendant cette absence », then the sessions and orders. Save stays enabled.
 - **Mobile (`xs`):** full-screen dialog, start and end stacked, date and hour side by side; the list follows the
   closures' behaviour. From `md`, start and end share a row, in a wider dialog (below, a half is too narrow for a date and its hour).
