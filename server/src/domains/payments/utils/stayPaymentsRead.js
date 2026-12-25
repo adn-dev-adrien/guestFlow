@@ -75,7 +75,10 @@ function paidPaymentsOf(reservationId, db = require('../../../database'), { keep
   const obligations = [];
   const paid = [];
   const tendersOf = (kind, key) => tenders.filter((t) => t.targetKind === kind && t.targetKey === String(key));
-  const add = (payment, mine) => paid.push(withoutInternal(payment, internalOf(mine)));
+  // The row flag « caisse interne » with no tender of its own and no link is a payment kept out of the books.
+  const add = (payment, mine, caisse = false) => paid.push(caisse && mine.length === 0 && !payment.paymentLinkId
+    ? { ...payment, amountCents: 0, internalOnly: true }
+    : withoutInternal(payment, internalOf(mine)));
 
   const bucket = (kind) => {
     const amountCents = toCents(stay[`${kind}Amount`]);
@@ -92,7 +95,7 @@ function paidPaymentsOf(reservationId, db = require('../../../database'), { keep
       paidDate: day(stay[`${kind}PaidDate`]),
       ...methodOf({ links: links.filter((l) => LINK_TYPES[kind].includes(l.type)), tenders: mine, fallback: cash ? 'cash' : null }),
       split: bucketSplit(db, stay, kind, amountCents),
-    }, mine);
+    }, mine, cash);
   };
   bucket('deposit');
   bucket('balance');
@@ -129,7 +132,7 @@ function paidPaymentsOf(reservationId, db = require('../../../database'), { keep
       paidDate: day(stay[dateField]),
       ...methodOf({ links: links.filter((l) => LINK_TYPES[key].includes(l.type)), tenders: mine, fallback: cash ? 'cash' : null }),
       split: split || { taxCents: 0, accommodationCents: amountCents, optionsCents: 0, resourcesCents: 0 },
-    }, mine);
+    }, mine, cash);
   };
   const arrival = readComplementPaidSplit(stay);
   complement('complement', 'complementAmount', 'complementPaid', 'complementPaidCash', 'complementPaidDate',
@@ -148,7 +151,7 @@ function paidPaymentsOf(reservationId, db = require('../../../database'), { keep
       paidDate: day(note.paidDate),
       ...methodOf({ links: [], tenders: mine, fallback: cash ? 'cash' : null }),
       split: { taxCents: 0, accommodationCents: 0, optionsCents: amountCents, resourcesCents: 0 },
-    }, mine);
+    }, mine, cash);
   });
 
   // A stay paid in full at once — one payment link for the full amount, or one settlement covering both — is ONE payment; an acompte that already has its invoice stays apart.
