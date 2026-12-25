@@ -6,7 +6,9 @@ const assert = require('node:assert/strict');
 const { testDb, client, property, reservation, insertRow } = require('./testDb');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const { createClientLinks } = require('../plugins/hourly-resources/clientLinks');
+const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
+
+const bath = optionalPlugin(() => require('../plugins/hourly-resources/clientLinks'));
 const mergeModel = require('../domains/clients/models/clientMergeModel');
 const purchasesModel = require('../domains/clients/models/clientPurchasesModel');
 
@@ -22,10 +24,10 @@ const merged = (db, keptId, fromId) => {
 };
 function bathPlugin(db) {
   registry.configure({ isActive: () => true, allows: () => true });
-  createContext('hourly-resources', { db }).clientMerge((args) => createClientLinks(db).merge(args));
+  createContext('hourly-resources', { db }).clientMerge((args) => bath.createClientLinks(db).merge(args));
 }
 
-test('rule 12 — every row pointing to the merged client moves to the kept one: stays and devis, sales, e-mails sent, the plugin\'s bookings; the merged record is gone', () => {
+test('rule 12 — every row pointing to the merged client moves to the kept one: stays and devis, sales, e-mails sent, the plugin\'s bookings; the merged record is gone', { skip: skipWithout(['hourly-resources']) }, () => {
   const db = testDb({ plugins: ['hourly-resources'] });
   bathPlugin(db);
   const kept = client(db);

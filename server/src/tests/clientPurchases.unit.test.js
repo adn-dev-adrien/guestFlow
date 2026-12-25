@@ -10,9 +10,11 @@ const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../shared/dateDays');
 const { shape } = require('../domains/clients/utils/clientPurchasesShape');
 const purchasesModel = require('../domains/clients/models/clientPurchasesModel');
-const { createClientLinks } = require('../plugins/hourly-resources/clientLinks');
-const { createClientPurchases: shopPurchases } = require('../plugins/guest-app/clientPurchases');
-const { createClientPurchases: voucherPurchases } = require('../plugins/gift-vouchers/clientPurchases');
+const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
+
+const bath = optionalPlugin(() => require('../plugins/hourly-resources/clientLinks'));
+const shop = optionalPlugin(() => require('../plugins/guest-app/clientPurchases'));
+const vouchers = optionalPlugin(() => require('../plugins/gift-vouchers/clientPurchases'));
 
 require('../db/bootstrap').wirePorts();
 
@@ -122,7 +124,7 @@ test('rule 17 — the plugins\' lines come through the host: a live plugin adds 
   assert.equal(purchasesModel.create(db).purchasesOf(999999), null);
 });
 
-test('rules 2-3 — the bath provider: an outside session is a line linking its fiche, a session of a stay is a sub-line included in the stay, a no-show is « Absent »', () => {
+test('rules 2-3 — the bath provider: an outside session is a line linking its fiche, a session of a stay is a sub-line included in the stay, a no-show is « Absent »', { skip: skipWithout(['hourly-resources']) }, () => {
   const db = testDb({ plugins: ['hourly-resources'] });
   const clientId = client(db);
   const stayId = reservation(db, { clientId, startDate: ago(20), finalPrice: 500 });
@@ -131,7 +133,7 @@ test('rules 2-3 — the bath provider: an outside session is a line linking its 
   const outside = book({ clientId });
   const absent = book({ clientId, date: ago(6), noShowAt: `${ago(6)} 19:00:00` });
   const inStay = book({ reservationId: stayId, clientId: null, date: ago(19) });
-  const out = shape({ today: TODAY, stays: [{ id: stayId, startDate: ago(20), endDate: ago(17), kind: 'reservation', finalPrice: 500, propertyName: 'A' }], plugin: createClientLinks(db).purchases({ clientId }) });
+  const out = shape({ today: TODAY, stays: [{ id: stayId, startDate: ago(20), endDate: ago(17), kind: 'reservation', finalPrice: 500, propertyName: 'A' }], plugin: bath.createClientLinks(db).purchases({ clientId }) });
   assert.deepEqual(out.entries.map((e) => [e.key, e.statusLabel]), [[`resource-booking:${absent}`, 'Absent'], [`resource-booking:${outside}`, null], [`reservation:${stayId}`, null]]);
   assert.equal(out.entries[1].href, `/passages/${outside}`);
   assert.ok(out.entries[1].dateLabel.endsWith('· 18 h 30'));
@@ -139,7 +141,7 @@ test('rules 2-3 — the bath provider: an outside session is a line linking its 
   assert.equal(out.totalCents, 50000 + 5000 + 5000);
 });
 
-test('rules 2-3 — the shop provider: live orders are sub-lines of their stay or session, a cancelled one is struck, an order awaiting its payment is no purchase', () => {
+test('rules 2-3 — the shop provider: live orders are sub-lines of their stay or session, a cancelled one is struck, an order awaiting its payment is no purchase', { skip: skipWithout(['hourly-resources', 'guest-app']) }, () => {
   const db = testDb({ plugins: ['hourly-resources', 'guest-app'] });
   const clientId = client(db);
   const stayId = reservation(db, { clientId, startDate: ago(10), finalPrice: 400 });
@@ -151,14 +153,14 @@ test('rules 2-3 — the shop provider: live orders are sub-lines of their stay o
   order({ reservationId: stayId, status: 'awaiting_payment' });
   const gone = order({ reservationId: stayId, status: 'cancelled' });
   order({ reservationId: reservation(db), status: 'confirmed' });
-  const rows = shopPurchases(db)({ clientId });
-  assert.deepEqual(rows.map((r) => r.key).sort(), [`guest-order:${gone}`, `guest-order:${onBath}`, `guest-order:${onStay}`].sort());
-  const mine = rows.find((r) => r.key === `guest-order:${onStay}`);
-  assert.deepEqual([mine.title, mine.amountCents, mine.href, mine.parentRef, mine.parentIncludes], [`Commande n° ${onStay} · Planche +1`, 1800, `/commandes-app?order=${onStay}`, `reservation:${stayId}`, true]);
-  assert.equal(rows.find((r) => r.key === `guest-order:${gone}`).status, 'cancelled');
+  const shopRows = shop.createClientPurchases(db)({ clientId });
+  assert.deepEqual(shopRows.map((r) => r.key).sort(), [`guest-order:${gone}`, `guest-order:${onBath}`, `guest-order:${onStay}`].sort());
+  const shopMine = shopRows.find((r) => r.key === `guest-order:${onStay}`);
+  assert.deepEqual([shopMine.title, shopMine.amountCents, shopMine.href, shopMine.parentRef, shopMine.parentIncludes], [`Commande n° ${onStay} · Planche +1`, 1800, `/commandes-app?order=${onStay}`, `reservation:${stayId}`, true]);
+  assert.equal(shopRows.find((r) => r.key === `guest-order:${gone}`).status, 'cancelled');
 });
 
-test('rule 2 — the voucher provider: matched by e-mail (case and spaces ignored) with the client\'s address or a merged one, paid amount, the voucher\'s fiche, cancelled struck, never without an address', () => {
+test('rule 2 — the voucher provider: matched by e-mail (case and spaces ignored) with the client\'s address or a merged one, paid amount, the voucher\'s fiche, cancelled struck, never without an address', { skip: skipWithout(['gift-vouchers']) }, () => {
   const db = testDb({ plugins: ['gift-vouchers'] });
   const order = (over) => insertRow(db, 'gift_voucher_orders', {
     amountCents: 9000, recipientFirstName: 'Paul', recipientLastName: 'Martin', email: 'Charlotte@Exemple.fr', source: 'site', state: 'issued', createdAt: `${ago(4)}T09:00:00.000Z`, ...over,
@@ -167,15 +169,15 @@ test('rule 2 — the voucher provider: matched by e-mail (case and spaces ignore
   const voucher = (orderId, over = {}) => insertRow(db, 'gift_vouchers', {
     orderId, number: `BC-${n += 1}`, codeHash: `h${n}`, codeEncrypted: 'c', amountCents: 9000, issuedAt: ago(4), expiresOn: ahead(300), ...over,
   });
-  const mine = voucher(order({ discountCents: 1000 }));
+  const voucherMine = voucher(order({ discountCents: 1000 }));
   const old = voucher(order({ email: ' old@exemple.fr', recipientFirstName: '', recipientLastName: '', recipientName: 'Anne' }), { cancelledAt: `${ago(1)} 10:00:00` });
   voucher(order({ email: 'someone@else.fr' }));
   voucher(order({ state: 'pending' }));
-  const provider = voucherPurchases(db);
+  const provider = vouchers.createClientPurchases(db);
   assert.deepEqual(provider({ emails: [] }), []);
-  const rows = provider({ emails: ['charlotte@exemple.fr', 'old@exemple.fr'] });
-  assert.deepEqual(rows.map((r) => [r.key, r.title, r.amountCents, r.status, r.href, r.note]).sort(), [
-    [`gift-voucher:${mine}`, 'Bon pour Paul Martin', 8000, null, `/bons-cadeaux?bon=${mine}`, 'rapproché par e-mail'],
+  const voucherRows = provider({ emails: ['charlotte@exemple.fr', 'old@exemple.fr'] });
+  assert.deepEqual(voucherRows.map((r) => [r.key, r.title, r.amountCents, r.status, r.href, r.note]).sort(), [
+    [`gift-voucher:${voucherMine}`, 'Bon pour Paul Martin', 8000, null, `/bons-cadeaux?bon=${voucherMine}`, 'rapproché par e-mail'],
     [`gift-voucher:${old}`, 'Bon pour Anne', 9000, 'cancelled', `/bons-cadeaux?bon=${old}`, 'rapproché par e-mail'],
   ].sort());
 });
