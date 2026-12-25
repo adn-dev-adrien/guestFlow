@@ -106,7 +106,10 @@ function gather(tag) {
   return { ids, fragments, plugins, sdk, wordpress, core, coreCategories };
 }
 
+/** → the repo-relative paths it wrote (the release PR stages them) and the fragments it deleted. */
 function apply(plan, { ids, fragments }) {
+  const written = [];
+  const write = (file, text) => { fs.writeFileSync(path.join(ROOT, file), text); written.push(file); };
   const by = groupFragments(fragments);
   const linesOf = (component) => (by[component] || []).flatMap((f) => f.lines);
   const sdk = plan.components.find((c) => c.id === SDK);
@@ -129,6 +132,7 @@ function apply(plan, { ids, fragments }) {
     write(readmeFile, out.readme);
   }
   for (const f of fragments) fs.unlinkSync(path.join(ROOT, FRAGMENT_DIR, f.file));
+  return { written, deleted: fragments.map((f) => `${FRAGMENT_DIR}/${f.file}`) };
 }
 
 function main() {
@@ -150,8 +154,9 @@ function main() {
   process.stdout.write(`${formatPlan(plan, tag)}\n`);
   if (plan.stops.length) return 1;
   if (args.includes('--apply')) {
-    apply(plan, data);
-    process.stdout.write(`✓ versions written, ${data.fragments.length} fragment(s) deleted\n`);
+    const { written, deleted } = apply(plan, data);
+    written.forEach((f) => process.stdout.write(`wrote ${f}\n`));
+    process.stdout.write(`✓ versions written (${written.length} file(s)), ${deleted.length} fragment(s) deleted\n`);
   }
   return 0;
 }

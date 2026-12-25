@@ -28,7 +28,8 @@
     "docs:open": "node scripts/architecture/build.mjs --open",
     "prepush": "node scripts/prepush.mjs",
     "verify": "node scripts/verify.mjs",
-    "removal:all": "node scripts/plugin-removal.mjs all"
+    "removal:all": "node scripts/plugin-removal.mjs all",
+    "release:preflight": "node scripts/release-preflight.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

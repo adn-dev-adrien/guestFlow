@@ -65,8 +65,9 @@ test('rule 37: the release skill\'s pre-flight runs `removal:all` before any bum
   const skill = read('.claude', 'skills', 'guestflow-release', 'SKILL.md');
   const step2 = skill.slice(skill.indexOf('## Step 2 — Pre-flight'), skill.indexOf('## Step 3'));
   assert.match(step2, /npm run removal:all/);
+  assert.match(step2, /npm run release:preflight/);
   assert.match(step2, /Any red stops the release/);
-  assert.match(step2, /fix branch, `npm run verify`,\s+a PR, green CI, squash-merge/);
+  assert.match(step2, /fix branch,\s+`npm run verify`, a PR, green CI, squash-merge/);
   assert.match(step2, /again — repeat until one run is\s+entirely green/);
   assert.match(step2, /Never skip a red, never rerun « to see »/);
   assert.ok(skill.indexOf('npm run removal:all') < skill.indexOf('## Step 4 — Version bump'), 'before any bump');

@@ -186,9 +186,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p prev-dist
-          PREV="$(git describe --tags --abbrev=0 --match 'v[0-9]*' "v${VERSION}^" 2>/dev/null || git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)"
-          if [ -n "$PREV" ] && [ "$PREV" != "v${VERSION}" ]; then
-            gh release download "$PREV" -p '*.tgz' -D prev-dist || echo "::notice::No plugin package in $PREV."
+          # The newest PUBLISHED release below this version (scripts/previous-release.mjs), not the newest tag:
+          # a failed release leaves a tag with no packages. A release with no package set fails the step;
+          # only "no earlier release" skips the download.
+          PREV="$(node scripts/previous-release.mjs "$VERSION")"
+          if [ -n "$PREV" ]; then
+            gh release download "$PREV" -p '*.tgz' -D prev-dist
           fi
           node scripts/check-plugin-versions.mjs --built plugins-dist --previous prev-dist
 

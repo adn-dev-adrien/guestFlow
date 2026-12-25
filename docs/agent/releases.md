@@ -44,7 +44,7 @@ Production runs **published releases**, never a branch. The full model lives in
   holds the guest database, the encryption key and the session secret; a runner there is arbitrary
   code execution from GitHub into the LAN. Production makes outbound calls only. Any PR adding
   `runs-on: self-hosted` to this repository is a security regression, whatever it automates.
-- The only sanctioned force-push in this repository is `git push --force origin vX.Y.Z` to re-point
-  a **tag** after a failed `verify`. §5.2's ban on force-pushing branches stands.
+- **A tag is never moved.** When the `verify` job of a tag fails (missing section or digest, version mismatch), the recovery is the next patch
+  version, not a moved tag: fix on `master` through a normal PR, rename the unpublished section, bump, tag vX.Y.(Z+1). §5.2's ban on force-pushing stands.
 
 ---
