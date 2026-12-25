@@ -143,7 +143,7 @@ inchangée ».
 - Platform stay with « Voyageurs ajoutés » (rule 91) → unchanged; this spec only reads the direct auto-gap.
 - Complement deferred to check-out → the merged check-out complement lists the same gap lines.
 - Party lowered after the solde (trop-perçu, refunds rule 34) → no gap, nothing itemised.
-- Party or price lowered, the trop-perçu refunded, then raised back (2026-12-25, loop dec3 tourist-tax-1) → the gap is the refunded amount (the paid buckets hold what they collected less that refund; refunds rule 36 reading); the lines it cannot name keep the « Complément d'arrivée » remainder line.
+- Party or price lowered, the trop-perçu refunded, then raised back (2026-12-25, loop dec3 tourist-tax-1) → the gap is the refunded amount (the paid buckets hold what they collected less that refund; refunds rule 36 reading); the gap reads each poste (accommodation, tax, options, resources) net of the refunds on the trop-perçu already given back on it (`overpaymentGivenBackCents`), so the fiche, the SAS lines and the adjustment name a refunded tax as « Complément de taxe de séjour » like the books; what cannot be named keeps the « Complément d'arrivée » remainder line.
 
 ---
 

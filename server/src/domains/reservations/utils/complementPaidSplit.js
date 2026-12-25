@@ -20,7 +20,7 @@ const { parseComplementAllocation } = require('./complementAllocation');
 const { extraLineKey } = require('../../pricing/utils/midStayExtras');
 const { gapParts } = require('../../catalogue/utils/complementGapLines');
 const { taxRidesTheComplement } = require('../../pricing/utils/touristTaxFreeze');
-const { readingOf, fallCents, booksOfDeclared, overpaymentTaxGivenCents } = require('../../pricing/utils/touristTaxFall');
+const { readingOf, fallCents, booksOfDeclared, overpaymentTaxGivenCents, overpaymentGivenBackCents } = require('../../pricing/utils/touristTaxFall');
 const { soldeBooksShare, soldeTaxOnBooksCents } = require('../../pricing/utils/touristTaxBooksHeld');
 const { planShortfall } = require('../../pricing/utils/installmentPlan');
 const planBaseCents = (...args) => paymentsPort.planBaseCents(...args);
@@ -104,7 +104,11 @@ function collectedNetByLine(perLine, lines) {
 
 // What the entry reads per line when the contribs describe it: the forced lines whole (their share sold during the stay
 // apart), the others' growth since the acompte and the solde, the accommodation's too.
-function contribSplit(row, perLine, lines, revenueCents) {
+function refundedBackOf(db, reservationId) {
+  return Object.fromEntries(Object.entries(overpaymentGivenBackCents(db, reservationId)).map(([bucket, value]) => [bucket, value / 100]));
+}
+
+function contribSplit(db, row, perLine, lines, revenueCents) {
   if (!perLine.hasContribs) return null;
   // The per-line reading is the catalogue's `gapParts`: the fiche and the e-mails itemise the arrival complement's gap with the same function.
   const parts = gapParts({
@@ -112,6 +116,7 @@ function contribSplit(row, perLine, lines, revenueCents) {
     midStayByKey: perLine.midStayByKey,
     keyOf: extraLineKey,
     accommodation: { currentTtc: perLine.accommodationTtcCurrent, acompteContribTtc: row.accommodationAcompteContribTtc, soldeContribTtc: row.accommodationSoldeContribTtc },
+    refundedBack: refundedBackOf(db, row.id),
   });
   const collected = parts.items.map(({ key, label, bucket, cents: amount }) => ({ key, label, bucket, cents: amount }));
   const accommodationCents = parts.accommodationCents;
@@ -236,7 +241,7 @@ function computeComplementPaidSplit(db, reservationId) {
   const taxCents = complementTaxCents(db, row, lines, amountCents);
   const planRest = planRestSplit(db, row, lines, amountCents, taxCents, perLine);
   const revenueCents = amountCents - taxCents - planRest.cents;
-  const fromContribs = planRest.cents > 0 ? null : contribSplit(row, perLine, lines, revenueCents);
+  const fromContribs = planRest.cents > 0 ? null : contribSplit(db, row, perLine, lines, revenueCents);
   let own;
   if (fromContribs) {
     const inBucket = (bucket) => fromContribs.collected.filter((line) => line.bucket === bucket).reduce((sum, line) => sum + line.cents, 0);
@@ -277,4 +282,4 @@ function soldeCaptureTrusted(db, row) {
   return soldeFrozenTax(row, allLines(db, buildPerLineData(db, row))) != null;
 }
 
-module.exports = { allLines, computeComplementPaidSplit, stampComplementPaidSplit, readComplementPaidSplit, soldeCaptureTrusted };
+module.exports = { refundedBackOf, allLines, computeComplementPaidSplit, stampComplementPaidSplit, readComplementPaidSplit, soldeCaptureTrusted };

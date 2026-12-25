@@ -126,7 +126,13 @@ function overpaymentLinesOf({
     // What the edit took out of the complement, poste by poste (the tourist tax included), when the stored
     // lines say so; the unexplained rest falls on the prestations the stay still sells.
     // Loop dec3 tourist-tax-4 — the complement's frozen split names the tax it collected (a gap tax has no stored line to name it).
-    add(POSTES[3], Math.max(Number(complementLeft.touristTax || 0), Number((complementCaptured || {}).touristTax || 0)));
+    // Only the tax that LEFT the complement counts: what it collected beyond the tax the stay still owes (an option removed leaves the tax in place).
+    const isPaid = (flag, cash) => Number(flag || 0) === 1 || Number(cash || 0) === 1;
+    const taxCollected = (isPaid(row.depositPaid, row.depositPaidCash) ? Number(((byPoste || {}).deposit || {}).touristTax || 0) : 0)
+      + (isPaid(row.balancePaid, row.balancePaidCash) ? Number(((byPoste || {}).balance || {}).touristTax || 0) : 0)
+      + Number((complementCaptured || {}).touristTax || 0);
+    const taxLeft = Math.min(Number((complementCaptured || {}).touristTax || 0), Math.max(0, round2(taxCollected - Number(quote.touristTaxTotal || 0))));
+    add(POSTES[3], Math.max(Number(complementLeft.touristTax || 0), taxLeft));
     add(POSTES[1], complementLeft.options, taken(POSTES[1]));
     add(POSTES[2], complementLeft.resources, taken(POSTES[2]));
     add(complementExcessPoste(quote), remaining);

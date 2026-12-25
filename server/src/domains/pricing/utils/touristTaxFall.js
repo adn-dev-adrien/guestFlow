@@ -102,15 +102,21 @@ function booksReading(db, reservationId) {
 }
 
 /**
- * The tax a refund on the trop-perçu (a free « Taxe de séjour » line of a refund opened on the overpayment) gave back on the books, in cents: the
- * solde still captured it, so a tax that rises back is owed again by the arrival complement (loop dec3 tourist-tax-1). A register refund of the
+ * What refunds on the trop-perçu (a free line of a refund opened on the overpayment, no register key) gave back on the books, per poste, in cents:
+ * the paid solde still captured it, so what rises back is owed again by the arrival complement (loop dec3 tourist-tax-1). A register refund of the
  * tax (a keyed line that frees nights) is not that.
  */
-function overpaymentTaxGivenCents(db, reservationId) {
-  try {
-    return Math.max(0, cents(taxReads.refundLinesTotal(db, refundLinesTotalSql('journal', 'book', "rl.bucket = 'touristTax' AND rl.lineKey IS NULL AND rf.origin = 'overpayment'", '?'), Number(reservationId)).total));
-  } catch { return 0; }
+function overpaymentGivenBackCents(db, reservationId) {
+  const out = {};
+  for (const bucket of ['accommodation', 'options', 'resources', 'touristTax']) {
+    try {
+      out[bucket] = Math.max(0, cents(taxReads.refundLinesTotal(db, refundLinesTotalSql('journal', 'book', `rl.bucket = '${bucket}' AND rl.lineKey IS NULL AND rf.origin = 'overpayment'`, '?'), Number(reservationId)).total));
+    } catch { out[bucket] = 0; }
+  }
+  return out;
 }
+
+const overpaymentTaxGivenCents = (db, reservationId) => overpaymentGivenBackCents(db, reservationId).touristTax;
 
 /** Everything the journal and the declaration read of a stay's tax: total, nights, what the refunds freed and gave back, what a zero-money entry settled. */
 function readingOf(db, reservationId) {
@@ -171,4 +177,4 @@ function fallCents(reading, collectedCents, nominalCents = null) {
   return Math.min(0, declared - collectedCents + reading.refundedBookCents + reading.fallBookedCents);
 }
 
-module.exports = { overpaymentTaxGivenCents, hasColumn, hasFallTable, wholeNightsFreed, freedReading, declaredCents, booksReading, readingOf, fallCents, booksOfDeclared, nightsOf };
+module.exports = { overpaymentGivenBackCents, overpaymentTaxGivenCents, hasColumn, hasFallTable, wholeNightsFreed, freedReading, declaredCents, booksReading, readingOf, fallCents, booksOfDeclared, nightsOf };

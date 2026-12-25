@@ -356,7 +356,7 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
     14,40 € came from the tourist tax, yet the dialog proposed « Hébergement »: accepted as is, the refund
     debited the turnover and the VAT and left 46710000 14,40 € too high. The same review saw the summary
     say « Taxe de séjour 21,60 € » beside a 14,40 € trop-perçu, with nothing to reconcile the two.*
-    *Reading 2026-12-25 (loop dec3 tourist-tax-4):* the excess of a collected complement is read from its frozen split first — a complement that collected only tax (`complementPaidSplit.taxCents`) gives its excess back on « Taxe de séjour », never on the prestations. Test: `server/src/tests/overpayment-lines-complement-tax.unit.test.js`.
+    *Reading 2026-12-25 (loop dec3 tourist-tax-4):* the excess of a collected complement is read from its frozen split first — a complement that collected only tax (`complementPaidSplit.taxCents`) gives its excess back on « Taxe de séjour », never on the prestations. Only the tax that LEFT the complement counts (its collected tax beyond what the stay still owes): an option removed from a complement that also collected tax leaves the tax line alone. Test: `server/src/tests/overpayment-lines-complement-tax.unit.test.js`.
 
 36. **A paid solde keeps what it collected; the refund is the only reduction (2026-10-18).** A save
     that reduces a stay whose solde is paid never lowers `balanceAmount` below the stored, collected

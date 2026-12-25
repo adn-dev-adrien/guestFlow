@@ -20,6 +20,7 @@ const { isTouristTaxFrozenInQuote } = require('../../pricing/utils/touristTaxFre
 const { DEFAULT_PAYOUT_DUE_DAYS } = require('../../../shared/platformPayout');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { roundMoney } = require('../../../shared/money');
+const { refundedBackOf } = require('./complementPaidSplit');
 const reservationQuoteContextModel = require('../models/reservationQuoteContextModel');
 const { create: createStayRepository } = require('../ports/stayRepository');
 
@@ -105,6 +106,7 @@ function scheduleQuoteInputs(db, bookingId, { editedStartDate, newDevis = false 
       accommodationSoldeContribTtc: row.accommodationSoldeContribTtc,
       touristTaxAcompteContribTtc: row.touristTaxAcompteContribTtc,
       touristTaxSoldeContribTtc: row.touristTaxSoldeContribTtc,
+      refundedBack: refundedBackOf(db, row.id),
     },
     // Round 3 pass 3 (D-L2-3) — the party the paid solde was for: the sold party of a platform sale entered without a brut.
     soldPartyAdults: Number(row.balancePaid || 0) === 1 && row.touristTaxSoldAdults != null ? Number(row.touristTaxSoldAdults) : null,

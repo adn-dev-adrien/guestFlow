@@ -87,7 +87,13 @@ test('the tourist tax that fell with a party, refunded, then back: the complemen
   assert.equal(refundTheOverpayment(id) > 0, true);
   assert.equal(save(id, { adults: 3 }).status, 200);
   assert.equal(row(id).complementAmount, 3.6);
-  assert.equal(fiche(id).remainingDue, 3.6);
+  const risen = fiche(id);
+  assert.equal(risen.remainingDue, 3.6);
+  // The gap reads the tax like the books do: the 3,60 is tax, not accommodation.
+  assert.equal(risen.complementGapBasis.tax.contribCents, 720);
+  assert.equal(risen.complementAdjustment.tax, 3.6);
+  assert.equal(risen.complementAdjustment.accommodation, 0);
+  assert.deepEqual(risen.arrivalComplementLines.map((l) => [l.kind, l.amount]), [['gapTax', 3.6]]);
 });
 
 // What the journal holds on the tax account (46710000) of a stay, over the months its entries fall in.

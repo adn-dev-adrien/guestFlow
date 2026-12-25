@@ -22,3 +22,16 @@ test('no frozen split to read (adjusted complement): the excess keeps falling on
   const lines = overpaymentLinesOf({ ...base, complementCaptured: null });
   assert.deepEqual(lines.map((l) => [l.bucket, l.amountTtc]).sort(), [['accommodation', 2.4], ['touristTax', 2.4]]);
 });
+
+test('tax unchanged, an option removed from a complement that also collected tax: nothing on the tax', () => {
+  const lines = overpaymentLinesOf({
+    row: { balancePaid: 1 },
+    capturedByPoste: { balance: { accommodation: 100, options: 0, resources: 0, touristTax: 4.8 } },
+    quote: { finalPrice: 100, optionsTotal: 0, resourcesTotal: 0, touristTaxTotal: 7.2, complementCollectedExcessTtc: 10 },
+    overpaymentTtc: 10,
+    complementLeft: { options: 10 },
+    complementCaptured: { accommodation: 0, options: 10, resources: 0, touristTax: 2.4 },
+  });
+  assert.ok(!lines.some((l) => l.bucket === 'touristTax'));
+  assert.equal(lines.reduce((t, l) => t + l.amountTtc, 0), 10);
+});
