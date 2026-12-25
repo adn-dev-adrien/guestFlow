@@ -880,6 +880,16 @@ Rules are identities: a rule is never renumbered, new rules are appended
       a year as immutable) and proxied by WordPress; with no logo the back writes the company name in its
       place, as the PDF does.
 
+67. **The back-office list and the plugin's words are generic** _(added 2026-12-25, loop dec3 hourly-gift-2, -4, -5)_. Rule 42's « Campagne » column is
+    dropped from the list (the content already names the offer; the campaign filter stays) and the phone card no longer prefixes it. The table
+    starts at `lg`; below it the cards carry the list (no sideways scroll from 900 px), « De la part de » and « Pour » are one « De → pour »
+    column and « Émis le » shows from `xl`. The plugins name no bath: a resource's own name where one is in hand, « Séance(s) » otherwise
+    (« Séance à rembourser », « Les conditions de réservation ne sont pas encore publiées… », terms activity « Séances et activités »,
+    finance nature « Séance »). The terms seed (rule 37) is built from the establishment's name in the settings, for a new install only: a stored
+    draft or published version is never rewritten. « E-mail » is the word of the mail notices (« E-mail non envoyé », « E-mail envoyé »); the
+    voucher funnel's third step reads « 3 · Règlement » and the price of an offer never breaks the « € » onto its own line. Tests:
+    `GiftVouchersPage.list.test.jsx`, `terms-seed-establishment-name.unit.test.js`.
+
 ## 4. Architecture
 
 ### 4.1 Server side (`server/src/`)

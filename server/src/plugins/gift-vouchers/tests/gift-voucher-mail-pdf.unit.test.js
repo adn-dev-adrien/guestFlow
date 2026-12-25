@@ -146,7 +146,7 @@ test('rules 33, 34 and 19: the merchant card — title and subtitle, the three s
   assert.match(result.toString('latin1'), /\/MediaBox \[0 0 342\.99\d* 464\.88\d*\]/, 'the trim and the bleed plus a slug for the crop marks');
   [
     'Offrez un bon cadeau', 'en quelques minutes, depuis votre téléphone', 'Scannez le QR code avec votre téléphone', 'Choisissez et réglez le bon sur notre site',
-    'Recopiez ci-dessous le code reçu par mail, offrez la carte', 'Code du bon', 'Valable 12 mois à partir du paiement.', 'site.example.test/bon-cadeau/offrir/bain-jour',
+    'Recopiez ci-dessous le code reçu par e-mail, offrez la carte', 'Code du bon', 'Valable 12 mois à partir du paiement.', 'site.example.test/bon-cadeau/offrir/bain-jour',
     'Vous avez reçu cette carte ? site.example.test/bon-cadeau/utiliser',
   ].forEach((line) => assert.ok(says(texts, line), `the card says « ${line} »`));
   assert.equal(texts.some((t) => /€|BC-\d|\d{4}-\d{4}/.test(t)), false, 'no number and no amount without a price to print');

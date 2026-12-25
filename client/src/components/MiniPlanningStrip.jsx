@@ -156,6 +156,7 @@ function SlotTile({ tile, isLocked, onClick }) {
         background,
         backgroundClip: 'padding-box',
         minHeight: 56,
+        minWidth: 44,
         px: 0.5,
         py: 1,
         textAlign: 'center',

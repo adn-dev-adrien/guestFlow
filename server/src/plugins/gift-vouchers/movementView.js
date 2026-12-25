@@ -13,7 +13,7 @@ const LABELS = Object.freeze({
   refund: 'Remboursé sur le bon',
   cancel: 'Annulé',
   reveal: 'Code affiché',
-  mail: 'Mail envoyé',
+  mail: 'E-mail envoyé',
 });
 
 const FIXED_ACTORS = Object.freeze({ public: 'Site', system: 'Automatique' });

@@ -98,7 +98,7 @@ test('rules 2, 19 — the confirmation leaves in the order\'s language, recorded
     [mail.record.kind, mail.record.label, mail.record.mailKey, mail.record.saleId, mail.record.ficheUrl, mail.record.clientLabel],
     ['session-booking', 'Confirmation de séance', `session-booking:${o.ref}`, booked.saleId, `/passages/${booked.bookingId}`, 'Marie Dupont'],
   );
-  assert.match(mail.record.placeLabel, /^Passage du \d{2}\/\d{2}\/\d{4}$/);
+  assert.match(mail.record.placeLabel, /^Séance du \d{2}\/\d{2}\/\d{4}$/);
   assert.equal(told.length, 0);
 });
 
@@ -125,8 +125,8 @@ test('rule 13 — a confirmation that cannot leave tells the operator at once, o
   assert.equal(sent.length, 0);
   assert.equal(told.length, 1);
   const [notice] = told;
-  assert.deepEqual([notice.channel, notice.title, notice.url], ['online-sales', 'Mail non envoyé', '/emails/historique?status=failed']);
-  assert.match(notice.body, /^Confirmation de séance pour Marie Dupont, .+ — à renvoyer depuis l’historique des emails\.$/);
+  assert.deepEqual([notice.channel, notice.title, notice.url], ['online-sales', 'E-mail non envoyé', '/emails/historique?status=failed']);
+  assert.match(notice.body, /^Confirmation de séance pour Marie Dupont, .+ — à renvoyer depuis l’historique des e-mails\.$/);
 });
 
 test('rule 20 — a template the operator switched off sends nothing and warns nobody', async () => {

@@ -55,7 +55,7 @@ const { SETTINGS, outsideVatRateOf, ignitionReminderTimeOf } = require('./settin
 const { createSessionList } = require('./sessionList');
 const { createPushLogModel } = require('./pushLogModel');
 const { createSessionPushJob, IGNITION_PREF, START_PREF } = require('./sessionPushRunner');
-const termsSeed = require('./termsSeed');
+const { createTermsSeed } = require('./termsSeed');
 
 const id = 'hourly-resources';
 const SESSION_SOURCE = 'outsideSession';
@@ -136,11 +136,13 @@ function register(ctx) {
     shownOnSite: (id) => hasTable(ctx.db, 'resources') && isOfferedOnline(ctx.db.prepare('SELECT * FROM read_resources WHERE id = ?').get(Number(id))),
   });
   // specs/gift-vouchers/gift-voucher-campaigns.md rule 37 — the bath's own general terms: a draft, versions and a tab of Réglages → Conditions générales, kept like the lodging's. The first draft is seeded, never published.
-  ctx.termsActivity({ key: 'resource', label: 'Bain nordique et activités', seed: termsSeed });
+  ctx.termsActivity({
+    key: 'resource', label: 'Séances et activités', seed: createTermsSeed({ companyName: () => sdk.coreModule('settingsModel').read().companyName }),
+  });
   // specs/site/promo-codes.md rules 2, 14, 19 (SDK 2.78.0) — what a promo code may discount here: the bath sessions outside a stay, per hourly resource (read live: a new resource is in the code form by itself).
   ctx.promoTarget({
     kind: 'session',
-    label: 'Séances de bain',
+    label: 'Séances',
     items: () => ctx.db.prepare("SELECT id, name FROM read_resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1 ORDER BY name, id").all().map((row) => ({ id: Number(row.id), label: String(row.name) })),
     // Rule 9 — a session's use is held while its order holds the slot or is booked; a lapsed order, or one whose money is owed back, gives it back.
     stillHeld: (ref) => {

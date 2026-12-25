@@ -67,6 +67,10 @@ No business rule changes.
     closure's existing refusals (reservation, payment request) keep their `ConflictList`. Save stays disabled while a
     refusal stands; the absence's « Déjà réservé » list warns and never blocks (`hourly-absences` rule 16).
 
+14. **The session line of the absence dialog is generic** _(added 2026-12-25, loop dec3 hourly-gift-4)_. Rule 12's line is one per resource sold by the
+    hour (`priceType = 'per_hour'`), under the resource's own name and with its own heat-up: « Sauna : aucune séance qui commence entre … et … ».
+    A resource sold per stay gives none; an instance with no hourly resource gives none. Test: `absence-bath-effect.unit.test.js`.
+
 ## 4. Architecture
 
 Rules, tables and endpoints of `establishment-closures`, `hourly-absences` and the school-holidays plugin are kept.

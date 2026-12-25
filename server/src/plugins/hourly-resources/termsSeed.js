@@ -1,11 +1,11 @@
 /**
- * The first draft of the « Bain nordique et activités » terms (specs/gift-vouchers/gift-voucher-campaigns.md rule 37), written from the text retained in
+ * The first draft of the activity terms (« Séances et activités ») (specs/gift-vouchers/gift-voucher-campaigns.md rule 37), written from the text retained in
  * the bath-terms proposals page (folded into that spec, 2026-11-26) §8. A draft only: the operator reads it, edits it and publishes it.
  */
 
-const fr = `### 1. Objet
+const frText = (name) => `### 1. Objet
 
-Les présentes conditions régissent la réservation de séances de bain nordique au Domaine Solio par des clients non hébergés, ainsi que la vente et l'utilisation des bons cadeaux « bain nordique ». Les séjours restent régis par les conditions générales de location.
+Les présentes conditions régissent la réservation de séances à ${name} par des clients non hébergés, ainsi que la vente et l'utilisation des bons cadeaux de séance. Les séjours restent régis par les conditions générales de location.
 
 ### 2. Réservation et paiement
 
@@ -29,7 +29,7 @@ L'eau est chaude. Le bain est chauffé au bois : le poêle est brûlant et peut 
 
 ### 7. Participants et mineurs
 
-Le bain accueille 8 personnes au plus. Les mineurs restent sous l'entière responsabilité de leurs parents. Une personne en surnombre peut être refusée sans remboursement.
+Une séance accueille au plus le nombre de personnes indiqué à la réservation. Les mineurs restent sous l'entière responsabilité de leurs parents. Une personne en surnombre peut être refusée sans remboursement.
 
 ### 8. Hygiène et comportement
 
@@ -41,7 +41,7 @@ Le Domaine ne répond pas des objets laissés dans les vestiaires ou aux abords 
 
 ### 10. Bons cadeaux
 
-Un bon cadeau est valable jusqu'à la date qu'il indique, calculée à partir de son paiement. Il est utilisable une seule fois, pour le contenu qu'il décrit, qui reste garanti même si les tarifs changent. Une partie non utilisée ne donne lieu à aucun remboursement ni avoir. Le bon n'est ni remboursable, ni échangeable contre de l'argent, ni prolongeable. Il est transmissible, et le code seul permet de l'utiliser : un bon perdu dont le code est connu de l'acheteur peut être renvoyé à l'adresse de l'achat. Un bon « bain nordique » ne peut pas régler un séjour, et un bon « séjour » ne peut pas régler un bain.
+Un bon cadeau est valable jusqu'à la date qu'il indique, calculée à partir de son paiement. Il est utilisable une seule fois, pour le contenu qu'il décrit, qui reste garanti même si les tarifs changent. Une partie non utilisée ne donne lieu à aucun remboursement ni avoir. Le bon n'est ni remboursable, ni échangeable contre de l'argent, ni prolongeable. Il est transmissible, et le code seul permet de l'utiliser : un bon perdu dont le code est connu de l'acheteur peut être renvoyé à l'adresse de l'achat. Un bon de séance ne peut pas régler un séjour, et un bon de séjour ne peut pas régler une séance.
 
 ### 11. Droit de rétractation
 
@@ -52,9 +52,9 @@ Un bon cadeau acheté en ligne peut être annulé et remboursé dans les 14 jour
 Toute réclamation s'adresse par écrit au Domaine. Les présentes conditions sont soumises au droit français.
 `;
 
-const en = `### 1. Purpose
+const enText = (name) => `### 1. Purpose
 
-These terms govern the booking of nordic bath sessions at Domaine Solio by guests who are not staying at the property, and the sale and use of "nordic bath" gift vouchers. Stays remain governed by the general terms of rental.
+These terms govern the booking of sessions at ${name} by guests who are not staying at the property, and the sale and use of session gift vouchers. Stays remain governed by the general terms of rental.
 
 ### 2. Booking and payment
 
@@ -78,7 +78,7 @@ The water is hot. The bath is heated with wood: the stove is very hot and can ca
 
 ### 7. Participants and minors
 
-The bath takes 8 people at most. Minors remain under the full responsibility of their parents. An extra person may be refused without refund.
+A session takes at most the number of people stated when booking. Minors remain under the full responsibility of their parents. An extra person may be refused without refund.
 
 ### 8. Hygiene and behaviour
 
@@ -90,7 +90,7 @@ The Domaine is not liable for items left in the changing rooms or around the bat
 
 ### 10. Gift vouchers
 
-A gift voucher is valid until the date it states, counted from its payment. It can be used once, for the content it describes, which stays guaranteed even if prices change. An unused part gives no right to a refund or a credit note. The voucher cannot be refunded, exchanged for money or extended. It can be passed on, and the code alone allows its use: a lost voucher whose code is known to the buyer can be sent again to the address used for the purchase. A "nordic bath" voucher cannot pay for a stay, and a "stay" voucher cannot pay for a bath.
+A gift voucher is valid until the date it states, counted from its payment. It can be used once, for the content it describes, which stays guaranteed even if prices change. An unused part gives no right to a refund or a credit note. The voucher cannot be refunded, exchanged for money or extended. It can be passed on, and the code alone allows its use: a lost voucher whose code is known to the buyer can be sent again to the address used for the purchase. A session voucher cannot pay for a stay, and a stay voucher cannot pay for a session.
 
 ### 11. Right of withdrawal
 
@@ -101,4 +101,18 @@ A gift voucher bought online can be cancelled and refunded within 14 days of its
 Any complaint must be sent to the Domaine in writing. These terms are governed by French law.
 `;
 
-module.exports = { fr, en };
+/**
+ * `{ fr, en }` read live: the establishment's name comes from the settings the day the draft is seeded (a new install), so a stored draft or a published
+ * version is never rewritten. Without a name the draft says « l'établissement ».
+ */
+function createTermsSeed({ companyName = () => '' } = {}) {
+  const nameOf = (fallback) => {
+    try { return String(companyName() || '').trim() || fallback; } catch { return fallback; }
+  };
+  return {
+    get fr() { return frText(nameOf('l\'établissement')); },
+    get en() { return enText(nameOf('the establishment')); },
+  };
+}
+
+module.exports = { createTermsSeed };

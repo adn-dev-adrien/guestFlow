@@ -37,16 +37,16 @@ const renderPage = () => render(
   </MemoryRouter>,
 );
 
-test('rule 24 — at 900 px « Nouvelle réservation » is an icon button', async () => {
+test('rule 24 — at 900 px « Nouvelle séance » is an icon button', async () => {
   viewport(900);
   renderPage();
-  const button = await screen.findByRole('button', { name: 'Nouvelle réservation' });
-  expect(button).not.toHaveTextContent('Nouvelle réservation');
+  const button = await screen.findByRole('button', { name: 'Nouvelle séance' });
+  expect(button).not.toHaveTextContent('Nouvelle séance');
 });
 
 test('rule 24 — at 1280 px it keeps its label', async () => {
   viewport(1280);
   renderPage();
-  const button = await screen.findByRole('button', { name: 'Nouvelle réservation' });
-  expect(button).toHaveTextContent('Nouvelle réservation');
+  const button = await screen.findByRole('button', { name: 'Nouvelle séance' });
+  expect(button).toHaveTextContent('Nouvelle séance');
 });
