@@ -274,13 +274,14 @@ function buildGuestApi({
   function emailFacts(reservationId) {
     const stay = stays().byId(reservationId);
     const lodging = stay && lodgings().findEnabled(stay.propertyId);
-    if (!lodging || !controller.shownKeys(lodging, 'preArrival').includes('shop')) return { shop: false, bath: false };
-    if (!['arrival', 'departure'].includes(collectionOf(reservationId, now()))) return { shop: false, bath: false };
+    const gate = Boolean(lodging && stayModules.gateOn(lodging.modules));
+    if (!lodging || !controller.shownKeys(lodging, 'preArrival').includes('shop')) return { shop: false, bath: false, gate };
+    if (!['arrival', 'departure'].includes(collectionOf(reservationId, now()))) return { shop: false, bath: false, gate };
     const { sold, extras } = shop.soldFor({ stay, lodging: { propertyId: stay.propertyId } });
-    if (!sold.length) return { shop: false, bath: false };
+    if (!sold.length) return { shop: false, bath: false, gate };
     const baths = sold.filter((s) => s.kind === 'resource' && s.hourly);
     const bath = baths.some((s) => shop.includedHoursLeft(extras, s.row.id) > 0 || (s.freeMinutes && s.freeMinutes.left > 0));
-    return { shop: true, bath };
+    return { shop: true, bath, gate };
   }
 
   /** specs/guest-app/guest-app-come-to-estate.md — `/me`'s « Venir au domaine » card, or null: a live stay in its window, a destination set; a demo shows it before the arrival. */
@@ -589,7 +590,7 @@ function register(ctx) {
       const stayUrl = api.stayAppUrl(reservationId);
       const facts = stayUrl ? api.emailFacts(reservationId) : {};
       return stayAppEmail.stayAppEmailContext({
-        stayUrl, gateUrl: gate.keyUrlOf(reservationId), shop: facts.shop, bath: facts.bath,
+        stayUrl, gateUrl: gate.keyUrlOf(reservationId), shop: facts.shop, bath: facts.bath, gate: facts.gate,
         destination: api.estateRouteFor(reservationId),
       });
     },

@@ -28,8 +28,10 @@ test('« Lien de l\'application » names the gate and the shop only when the sta
 
 test('the stay context turns the plugins\' judgement into appHasGate / appHasShop; none without the app', () => {
   const flagsOf = (pluginContext) => buildContext({ reservation: {}, client: null, property: null, options: [], settings: {}, pluginContext }).flags;
-  const both = flagsOf({ flags: { hasStayApp: true, hasGateAccess: true, hasStayAppShop: true }, tokens: {} });
+  const both = flagsOf({ flags: { hasStayApp: true, hasStayAppGate: true, hasGateAccess: true, hasStayAppShop: true }, tokens: {} });
   assert.deepEqual([both.appHasGate, both.appHasShop], [true, true]);
+  const gateTileOff = flagsOf({ flags: { hasStayApp: true, hasStayAppGate: false, hasGateAccess: true }, tokens: {} });
+  assert.equal(gateTileOff.appHasGate, false, 'a gate key with the gate tile switched off promises no gate');
   const gateKeyOnly = flagsOf({ flags: { hasStayApp: false, hasGateAccess: true }, tokens: {} });
   assert.deepEqual([gateKeyOnly.appHasGate, gateKeyOnly.appHasShop], [false, false], 'a gate key without the app\'s own link promises nothing of the app');
   assert.deepEqual([flagsOf(null).appHasGate, flagsOf(null).appHasShop], [false, false]);
@@ -86,4 +88,28 @@ test('production keeps its mails word for word: a database that already holds cu
 
 test('every shipped default stays registered once', () => {
   assert.equal(DEFAULT_TEMPLATES.filter((t) => t.stableKey === 'guest_app_link').length, 1);
+});
+
+test('the stay app context reports the gate only when the lodging keeps its gate tile on', () => {
+  const { stayAppEmailContext } = require('../plugins/guest-app/emailContext');
+  const { gateOn } = require('../plugins/guest-app/modules');
+  assert.equal(stayAppEmailContext({ stayUrl: 'https://s.example/x', gate: true }).flags.hasStayAppGate, true);
+  assert.equal(stayAppEmailContext({ stayUrl: 'https://s.example/x', gate: false }).flags.hasStayAppGate, false);
+  assert.equal(stayAppEmailContext({ stayUrl: '', gate: true }).flags.hasStayAppGate, false);
+  assert.equal(gateOn(null), true);
+  assert.equal(gateOn([{ key: 'gate', on: false, order: 0 }]), false);
+});
+
+test('a resource sentence with {{#if slots}} renders with no tag left, FR and EN', () => {
+  const sentence = 'Bon bain !{{#if slots}} Réservé {{slots}}.{{/if}} Pensez au maillot.';
+  const sentenceEn = 'Enjoy!{{#if slots}} Booked {{slots}}.{{/if}} Bring a swimsuit.';
+  const resource = { id: 1, name: 'Bain', equipmentArticleRef: null, emailBookedText: sentence, emailBookedTextEn: sentenceEn };
+  for (const key of ['session_booking_confirmation', 'voucher_use_confirmation']) {
+    const fr = confirmation(key, resource, 'Bain');
+    assert.doesNotMatch(fr, /\{\{|\}\}/, key);
+    assert.match(fr, /Bon bain ! Réservé le samedi 12 décembre de 18 h à 20 h\. Pensez au maillot\./, key);
+    const en = confirmation(key, resource, 'Bath', 'en');
+    assert.doesNotMatch(en, /\{\{|\}\}/, key);
+    assert.match(en, /Enjoy! Booked on /, key);
+  }
 });
