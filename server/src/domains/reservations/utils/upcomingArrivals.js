@@ -4,6 +4,8 @@
  * stays are ready. The page renders this and counts nothing (CLAUDE.md §6.0).
  */
 
+const { departureDueOf } = require('./departureDue');
+
 const DAY_LABEL = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC',
 });
@@ -71,9 +73,9 @@ const DEPARTURE_FIELDS = [
   'departureHandoverNote', 'departureSasDoneAt', 'departureSasLock', 'checkOutStatusEditable',
 ];
 
-/** One departure as `DepartureMiniRow` renders it (specs/tech/inte-performance.md rule 22). */
+/** One departure as `DepartureMiniRow` renders it (specs/tech/inte-performance.md rule 22), with what is left to collect (arrival-sas-rework rule 46). */
 function toDepartureRow(reservation) {
-  return pick(reservation, DEPARTURE_FIELDS);
+  return { ...pick(reservation, DEPARTURE_FIELDS), departureDue: departureDueOf(reservation) };
 }
 
 /** One stay of a reservation list as the fiche's conflict checks and mini planning read it (colour by platform, name in the tooltip) (rule 20). */

@@ -144,9 +144,11 @@ test('complement — « Complément à percevoir » with the amount, « (perçu)
   expect(screen.queryByText(/Complément/)).not.toBeInTheDocument();
 });
 
-test('complement deferred to the check-out says so', () => {
-  render(<ReservationCard reservation={{ ...BASE, complementAmount: 10, complementDeferredToCheckout: true }} onToggleReady={noop} />);
-  expect(screen.getByText(/Complément \(fin de séjour\) : 10,00/)).toBeInTheDocument();
+test('a complement deferred to the check-out is not on the arrival line (arrival-sas-rework rule 46); once collected it reads as perçu', () => {
+  const { rerender } = render(<ReservationCard reservation={{ ...BASE, complementAmount: 10, complementDeferredToCheckout: true }} onToggleReady={noop} />);
+  expect(screen.queryByText(/Complément/)).not.toBeInTheDocument();
+  rerender(<ReservationCard reservation={{ ...BASE, complementAmount: 10, complementDeferredToCheckout: true, complementPaid: true }} onToggleReady={noop} />);
+  expect(screen.getByText(/Complément à percevoir : 10,00 .*perçu/)).toBeInTheDocument();
 });
 
 test('caution — « Caution à percevoir » until received, nothing without a caution', () => {

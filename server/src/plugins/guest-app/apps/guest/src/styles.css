@@ -839,6 +839,8 @@ div.slot.own{cursor:default}
 .notice{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:10px 12px;font:500 14.5px var(--body);color:var(--ink);min-height:44px}
 .notice.static{cursor:default}
 .notice .ntext{flex:1;min-width:0}
+.noteline{display:flex;align-items:center;justify-content:space-between;gap:10px;width:calc(100% - 32px);margin:8px 16px 0;padding:0 4px;min-height:44px;background:none;border:0;text-align:left;font:500 14px var(--body);color:var(--ink-soft)}
+.noteline svg{width:18px;height:18px;flex:none}
 .notice svg{width:18px;height:18px;color:var(--ink-soft);flex:none}
 .bang{flex:none;width:20px;height:20px;border-radius:50%;background:#D93025;color:#fff;font:700 13px var(--body);display:grid;place-items:center}
 .hero-actions{display:flex;align-items:center;gap:8px}

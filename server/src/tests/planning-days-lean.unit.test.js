@@ -46,7 +46,7 @@ test('rule 22: a Planning arrival carries the card fields only, a departure the 
     assert.equal(field in day.departures[0], false, `departure ${field}`);
   }
   for (const key of Object.keys(day.arrivals[0])) assert.ok([...CARD_FIELDS, 'options', 'resources'].includes(key), `arrival key ${key}`);
-  for (const key of Object.keys(day.departures[0])) assert.ok(DEPARTURE_FIELDS.includes(key), `departure key ${key}`);
+  for (const key of Object.keys(day.departures[0])) assert.ok([...DEPARTURE_FIELDS, 'departureDue'].includes(key), `departure key ${key}`);
   assert.equal(day.departures[0].departureHandoverNote, 'Clés');
   assert.equal(day.departures[0].checkOutDone, 1);
 });

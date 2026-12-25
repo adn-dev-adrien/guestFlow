@@ -56,6 +56,12 @@ glance, what to handle at check-in.
      money the host must definitely collect on arrival — so it stands out the most; the **caution**
      uses **orange** (`warning`) — a refundable hold, one notch softer. (Previously caution was red and
      complément orange; swapped per Adrien.)
+   - **Departure line and deferred complement (2026-12-25, `specs/sas/arrival-sas-rework.md` rule 46):** a complement
+     answered « En fin de séjour » (unpaid) no longer shows on the arrival card; the departure row shows the red **« Complément
+     à percevoir : X € »** (the unpaid arrival complement, deferred or not, plus the end-of-stay lines that are no purchase) and,
+     for the stay's purchases left to pay, a neutral **« Note : X € »**. Both come from the server (`departureDue: { pending, note }`
+     on the departure row, `server/src/domains/reservations/utils/departureDue.js`), for the « Accueil » role too; a collected
+     complement still reads « (perçu) » on the arrival card.
 5. **Platform badge (2026-06-11, enlarged 2026-06-12).** To the **right of the property name**, the
    arrival card shows a **rounded-border, transparent-background** badge with the **platform name**;
    both the border and the text use the **platform's brand colour** (`getPlatformColor`, the same map

@@ -60,8 +60,10 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
    stay + complement settlement.
 7. An arrival complement is **pending** when the arrival SAS is done, the complement is > 0, not paid and not deferred to
    check-out. The departure SAS keeps recalling it (`specs/sas/recall-unpaid-arrival-complement-at-checkout.md`).
+   _(Amended 2026-12-25: `pendingOf(...).complement` keeps this meaning; the deferred complement is the separate `deferred` key, rule 42, section P.)_
 8. While pending, the guest app home shows « Il vous reste un complément à régler de X € ». A tap opens the detail: one
    line per item (label, quantity, amount) and the total, built by the server from the arrival complement lines, and a « Payer par carte » button (rule 30).
+   _(Amended 2026-12-25: each line carries its arithmetic and its English words, rule 43, section P.)_
 
 ### D. Orders recap in the SAS
 
@@ -88,7 +90,7 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
 
 12. The home shows pending items as **notices**, above the highlight card, one line each, with a small red exclamation
     badge like a phone notification. Order: caution, then complement. A notice with detail (complement) opens a sheet; the
-    caution notice has no detail.
+    caution notice has no detail. _(Amended 2026-12-25: a complement deferred to the check-out is a notice too, rule 42, section P.)_
 13. Notices are computed by the server in `/me` (`notices: [{ kind, text, amount?, detail? }]`), from rules 4 and 7.
 13bis. **No push to the guest** (revised 2026-12-04, after Q3): the guest app has no push subscription of its own (the web
     push of `specs/guest-app/pwa-push-notifications.md` is the staff's). Adrien chose the in-app notices of rule 12 only;
@@ -103,7 +105,7 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
     - **Déjà réglé**: orders paid by card and complements already collected, with the date.
     Cancelled orders appear struck through under their section with « Annulée ». An offered order (`payment: 'none'`, the bath
     the stay includes) is never listed in « Ma note », not even under « Commandes » (amended 2026-12-04, after 4.16.0). All amounts and totals come from the
-    server (`GET /public/v1/guest/note`).
+    server (`GET /public/v1/guest/note`). _(Amended 2026-12-25: the deferred complement is in « À régler » (rule 44) and the « Réglé au départ » section is removed, section P.)_
 
 ### H. Sharing the app
 
@@ -211,7 +213,7 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
 30. Once the arrival SAS is done, « Ma note » shows a filled « Régler ma note · X € » button when something is due. X is
     computed by the server: the pending arrival complement (rule 7) + the stay sales not yet settled (the mid-stay
     remaining of `specs/sas/mid-stay-notes.md` rule 9). A complement deferred « En fin de séjour » stays for the departure
-    (Q10, 2026-12-04); « Ma note » lists it under « Réglé au départ ». The tourist tax follows the complement that carries
+    (Q10, 2026-12-04); « Ma note » lists it under « Réglé au départ ». _(Replaced 2026-12-25 by Q12, rule 44: the deferred complement is payable by card and is in « À régler ».)_ The tourist tax follows the complement that carries
     it (`touristTaxInComplementAmount` is a line of the arrival complement): paid with it when the guest pays a pending
     complement, at the departure when the complement was deferred. One open link per stay: a new tap withdraws the
     previous link (review 2026-12-04). The
@@ -270,7 +272,46 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
     (rule 25): without the guest app live it shows the booked sessions and the « non planifié » reminder read-only, with no « Changer »,
     « Planifier » or « Plus tard ».
 
+### P. What is left to pay at the departure (approved 2026-12-25)
+
+A complement answered « En fin de séjour » was silent everywhere: no notice in the guest app (rule 7), nothing on the departure line of the
+planning. Real case: 60,40 € due for one more guest, moved to the check-out.
+
+42. **A deferred complement is a notice too** (amends rules 7, 8, 12). Once the arrival SAS is done, a complement > 0, not collected and
+    deferred shows on the guest app home like the caution, red exclamation badge included: « Il vous reste X € à régler avant votre départ ».
+    The tap opens the same sheet as rule 8. It leaves as soon as the complement is collected.
+43. **The sheet says why.** Each line carries its arithmetic when the server has it (« Voyageur supplémentaire — 1 × 25 € × 2 nuits »), in
+    the guest's language (`labelEn`, `detailEn`). Holds for a complement « En attente » as well.
+44. **Card payment of a deferred complement** (Q12, replaces Q10): the notice sheet and « Régler ma note » include it. Its payment
+    collects the arrival complement alone, on the date of payment; the departure SAS then asks nothing for it.
+45. **Shop purchases are information, not a reminder.** What the guest put on the note during the stay (the mid-stay remainder, rule 30)
+    shows on the home as one quiet line under the tiles, no badge and no red: « Votre note : X € », opening « Ma note ». Nothing at 0 €.
+46. **The departure line of the planning** carries, from the server (`departureDue: { pending, note }`):
+    - `pending` > 0 → the red badge « Complément à percevoir : X € » (the arrival line's own, `planning-arrival-alerts.md` rule 4):
+      the unpaid arrival complement, deferred or not, plus what the departure SAS billed and nobody collected;
+    - `note` > 0 → the stay's purchases, a grey badge « Note : X € » on the closed line, never red (Q13).
+    A deferred unpaid complement leaves the arrival line: the amount is written once, where it is collected. The « Accueil » role sees
+    both, they are door money (`receptionView`).
+47. **No more gate card on the home** (amends `specs/guest-app/guest-app.md` rule 11). « Le portail est actif » and « Votre accès au portail
+    se prépare » are removed: the tile says it (« Nouveau », its preparing state). Domotique has no card of its own, only the tile's
+    « Nouveau »: nothing to remove. The order and departure-eve cards stay.
+
 ## 4. Architecture
+
+### 4.0 Section P (rules 42-47)
+
+| Layer | File | T/C | Responsibility |
+|---|---|---|---|
+| reservations utils | `server/src/domains/reservations/utils/pendingStayItems.js` | T | the deferred complement and its lines, beside the pending ones (rules 42-43) |
+| reservations utils | `server/src/domains/reservations/utils/stayNoteSettlement.js` | T | the deferred complement payable by card (rule 44) |
+| reservations utils | `server/src/domains/reservations/utils/departureDue.js` | C | `departureDueOf` (`{ pending, note }`) and `salesOf` (the purchases left to pay), shared with `server/src/domains/reservations/utils/stayNoteSettlement.js` (rules 44, 46) |
+| reservations utils | `server/src/domains/reservations/utils/upcomingArrivals.js` | T | `departureDue` on the departure row (rule 46); the deferred amount leaves the arrival line in `ReservationCard` |
+| plugin guest-app | `server/src/plugins/guest-app/notices.js` | T | the departure wording, the lines' arithmetic and language |
+| plugin guest-app | `server/src/plugins/guest-app/controllers/sessionController.js` | T | `/me.noteBalance` (rule 45) |
+| plugin guest-app | `server/src/plugins/guest-app/controllers/noteController.js` | T | « Ma note » follows rule 44 |
+| plugin guest-app | `server/src/plugins/guest-app/homeHighlight.js` | T | the two gate highlights removed (rule 47) |
+| guest app | `server/src/plugins/guest-app/apps/guest/src/components/ComplementSheet.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | T | the arithmetic, the quiet note line |
+| client | `client/src/components/DepartureMiniRow.jsx`, `client/src/components/ReservationCard.jsx` | T | the badges of rule 46 (`StatusBadge` through `PlanningLine`) |
 
 ### 4.1 Server side (`server/src/`)
 
@@ -326,7 +367,7 @@ Components consumed: `SlotPickerGrid`, `SasAnswerButtons`, `ConfirmDialog`, `For
 | Method | Endpoint | Request | Response | Notes |
 |---|---|---|---|---|
 | POST | `/api/reservations/:id/sas/arrival` | settlement may be `'pending'` | as today | Rules 3, 6 |
-| GET | `/public/v1/guest/me` | — | `+ notices[]` | Rule 13 |
+| GET | `/public/v1/guest/me` | — | `+ notices[]`, `+ noteBalance { amount, text }` | Rules 13, 42, 45 |
 | GET | `/public/v1/guest/note` | — | `{ due: {lines, total}, paid: {lines, total}, payable }` | Rules 14, 30 |
 | POST | `/public/v1/guest/note/pay` | — | `{ paymentUrl }` | Rules 31-34 |
 | POST | `/public/v1/guest/orders` | breakfast line `+ composition {coffee, tea, chocolate, milk, pastries, cereals, note}` | as today | Rules 26-27 |
@@ -358,6 +399,9 @@ sheet follows the bottom-sheet pattern. Texts impersonal and short, no internal 
 - Client Vitest: `ReservationSasDialog.arrival-sas-rework.test.jsx` (steps removed, « En attente »), guest app
   `NoticeList`, `ShareButton` (share vs copy), `NotePage`.
 - E2E: arrival SAS with caution and complement « En attente » → guest app shows both notices; bath change in the SAS.
+- Section P: `server/src/plugins/guest-app/tests/end-of-stay-balance.unit.test.js` (notice, sheet lines FR/EN, card payment of a deferred
+  complement, note line apart, no gate card), `server/src/tests/departure-due.unit.test.js` (red and note amounts, collected → none, reception role) and
+  `client/src/components/__tests__/DepartureMiniRow.departure-due.test.jsx`.
 - Manual at 390 / 900 / 1280.
 
 ## 8. Out of scope
@@ -367,11 +411,12 @@ has none; the outside-booking SAS.
 
 ## 9. Open questions
 
-None. Q1–Q11 answered 2026-12-04 and folded into the rules above.
+None. Q1–Q11 answered 2026-12-04, Q12 (a deferred complement is payable by card in the app) and Q13 (a grey badge on the departure line)
+answered 2026-12-25; all folded into the rules above.
 
 ## 10. Implementation progress (2026-12-04)
 
-Implemented: rules 1-12, 13, 14-16, 18-25, 26-41. Rule 13bis is a decision not to push (2026-12-04); rule 17 lives in the Sowel repository (PR #4, merged 2026-12-04).
+Implemented: rules 1-12, 13, 14-16, 18-25, 26-41, 42-47 (section P, 2026-12-25: `pendingOf` gains `deferred`, `payableOf` includes it, `departureDue` on the departure row, `/me.noteBalance`, gate highlights removed). Rule 13bis is a decision not to push (2026-12-04); rule 17 lives in the Sowel repository (PR #4, merged 2026-12-04).
 
 Decisions taken where the spec was silent:
 
@@ -380,7 +425,7 @@ Decisions taken where the spec was silent:
 - **Orders recap.** The amend endpoint (`POST /api/guest-app/orders/:id/amend`) stays for its other callers; the SAS step now offers only « Annuler ». A 0 € order and an offered line are not listed.
 - **Server input of the dialog's own sales.** The dialog no longer sends `soldOptions`; the server keeps accepting the field (plugins' sales and stored sale intents ride the same path) and `getSas` no longer serves `sasSales`.
 - **« Régler ma note ».** The snapshot a link was minted for lives in the guest app table `guest_note_payments`; the money logic (`utils/stayNoteSettlement.js`, SDK 2.59.0) is the core's. The arrival complement is collected through `reservationsModel.settleArrivalComplement` (the complement bucket alone, also used by the home's actions), the sales through `settleMidStayNote`. What the stay no longer asks when the payment lands is owed back (`partlyOwed`).
-- **« Ma note » sections.** « À régler en fin de séjour » lists the fiche's pending complement lines and the mid-stay remainder; an extra « Réglé au départ » section lists the complement deferred to the departure; cancelled orders appear struck through.
+- **« Ma note » sections.** « À régler en fin de séjour » lists the fiche's pending complement lines and the mid-stay remainder; the « Réglé au départ » section of the deferred complement was removed on 2026-12-25 (rule 44: it is payable, so due); cancelled orders appear struck through.
 - **Fiche QR.** A new slot `reservation.barActions` (data: `Icon`, `tooltip`, `Dialog`) lets a plugin add an icon to the reservation page bar; the guest app contributes the QR.
 - **Reconciliation.** The existing basket receipt already makes one receipt per paid link; the complement row it flipped (same day) is skipped so it is not expected twice.
 - **Mockup location.** `docs/specs/2026-12-04-arrival-sas-rework.html` (only Markdown lives under `specs/`).
@@ -394,3 +439,13 @@ Decisions taken where the spec was silent:
 - **The page sends no payload at the SAS commit** (no `payloadOf`), so `pluginSteps.resourceScheduling` is never sent from the property arrival SAS: the commit hook's `write` does not run and the stored sessions stay. The old picker and its tests are removed. Consequence: the per-person equipment count typed on a session (`per-person-equipment.md` rule 19) is no longer entered in the arrival SAS; it stays in the fiche's session picker.
 - **Found on the way.** The hourly plugin's scheduler provider did not expose `eveningNeed` / `eveningLines`, so every moved session was priced at nothing through the registered provider; fixed in `hourly-resources/index.js`.
 - **Test.** `server/src/plugins/guest-app/tests/arrival-sas-rework-bath.unit.test.js` (9) and `client/src/plugins/hourly-resources/__tests__/SasBathPage.arrival-sas-rework.test.jsx` (11).
+
+**Section P (rules 42-47), built 2026-12-25**
+
+- **One payable complement.** `payableOf` takes `pendingOf(...).complement || .deferred` (mutually exclusive), so « Ma note », the link and `settle` need no second path: `settleArrivalComplement` already collects the arrival part and clears the deferral. Deferring a complement to the check-out no longer withdraws an open link (the amount is unchanged and stays payable).
+- **Link snapshot.** `snapshotOf` keeps the lines as `{ label, quantity, amount }` whatever the lines now carry (`labelEn`, `detail`, `detailEn`), so a link minted before this change compares equal and settles as before.
+- **Sheet.** A line with an arithmetic shows `label` and `detail` (no quantity prefix); the others keep « n × label ». `detail.payLabel` is set only when the note bills more than the complement (purchases beside it); the button then reads « Régler ma note · X € ».
+- **`/me`.** `corePending` also returns `payable: { total, sales }` (the note's own figures); `notices.js` words `noteBalance` from it. The line is on the home only.
+- **After the review (2026-12-25).** An end-of-stay total typed by hand is never charged online: paying its lines would leave the typed amount due. The home and « Ma note » show what is left of the purchases, settled at the desk. An arrival complement typed by hand gets an « Ajustement » line, so the detail adds up to what is asked. Without the orders module (« Ma note »), the notice stays without its payment button and the quiet line is not sent (staff sell from the fiche too). A stay composed over several properties prints its complement on its first card only.
+- **Departure.** `departureDue.js` (new, reservations utils) holds `departureDueOf` and `salesOf` (moved from `stayNoteSettlement.js`): `note` = the mid-stay purchases left, capped by the end-of-stay amount still due; `pending` = the rest of arrival + end-of-stay due. The « Ma note » `departure` section and its i18n are removed.
+- **Arrival line.** The deferred unpaid complement is hidden in `arrivalBadges` from the existing `complementDeferredToCheckout` marker (no new server field); `ARRIVAL_COPY.complementAtCheckout` removed.

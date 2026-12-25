@@ -140,10 +140,9 @@ is pushed every order.
     _(Amended 2026-12-04 by specs/guest-app/guest-app-feedback-4-14.md rules 6-9a: before the stay window a stay-only module whose prerequisites hold — Portail, Domotique — is drawn **locked** in its place (dimmed icon, a padlock; a tap says when it opens), and a tile that opened today carries « Nouveau » until tapped or until the end of the day. Each such tile has its own opening instant: the gate's Sowel key start, Domotique 12:00 or the close of a same-day departure of the lodging, otherwise the window start.)_
     _(Amended 2026-11-26 by specs/guest-app/guest-app-local-amenities.md rules 19-23: beyond six tiles, one endless
     row swiped with the finger under 900 px, one line from 900 px.)_
-11. **Contextual highlight.** One card under the tiles, chosen by the server among: « Le portail est
-    actif » (arrival day), « Votre commande est prête » (an order marked delivered in the last hour),
+11. **Contextual highlight.** One card under the tiles, chosen by the server among: « Votre commande est prête » (an order marked delivered in the last hour),
     « Départ demain : les consignes » (eve of departure → booklet page *Départ*). At most one highlight, plus at most one suggestion (rule 15bis), never a marketing carousel. A highlight is only chosen among the lodging's enabled modules. Priority: the order,
-    the gate, the departure. _(Amended 2026-11-15 by specs/guest-app/guest-app-bath-home-scheduling.md rule 6: the bath has no
+    the departure. _(Amended 2026-12-25 by specs/sas/arrival-sas-rework.md rule 47: « Le portail est actif » is gone, the gate tile says it.)_ _(Amended 2026-11-15 by specs/guest-app/guest-app-bath-home-scheduling.md rule 6: the bath has no
     highlight any more; the home's bath card says what the stay owns and, as an offer, « Un bain nordique ce soir ? » with
     « Premier créneau libre à 20 h ».)_
 
@@ -186,8 +185,8 @@ is pushed every order.
     only for a stay session inside the gate window (`GET /gate` and the gate tile carry `state` `active` | `preparing` |
     `outside`). Before the key exists (Sowel has not pulled
     yet) the tile reads « Accès en préparation » and is not clickable; outside the window the tile is absent.
-    On arrival day, while the key does not exist yet, the highlight reads « Votre accès au portail se prépare » and « La tuile Portail s'activera dès que votre accès
-    sera prêt. », with no time promised.
+    _(Amended 2026-12-25 by specs/sas/arrival-sas-rework.md rule 47: the arrival-day highlight « Votre accès au portail se prépare » is removed; the tile's
+    « Accès en préparation » state is the only word.)_
 14. **Plugin off** (`gate-access` inactive or not installed) → tile absent, endpoint 404 `PLUGIN_INACTIVE`.
 
 ### 3.D Soliomap
@@ -1417,7 +1416,7 @@ shape for every plugin: `{ error: 'PLUGIN_INACTIVE', plugin }`.
 |---|---|---|---|---|
 | POST | `/public/v1/guest/sessions` | — | `{ stayToken }` or `{ lodgingCode }` | `{ mode: 'stay'\|'preArrival'\|'visitor', lodging:{id,name,slug}, opensAt?, ended? }` + cookie; a `lodgingCode` always opens the visitor mode; unknown → 404 `CODE_NOT_FOUND` (one answer for every unknown, stale, revoked or disabled code) |
 | POST | `/public/v1/guest/sessions/lookup` | — | `{ lastName, reservationNumber }` | same; 404 `STAY_NOT_FOUND` generic — a number the core made included (rule 54) |
-| GET | `/public/v1/guest/me` | session | — | stay / pre-arrival: `{ mode, appName, guest:{firstName}, lodging, stay:{arrival,departure,partySize,statusLine}, language, isNight, tiles:[{key,label,order, state?, url?, stateLabel?}] (the gate tile carries rule 13's `state`, its `url` once active, « Accès en préparation » before), highlight?.detail (the arrival-day « se prépare » card), suggestion?:{id,name,category,dateLabel,driveLabel,url}, highlight?:{key,text,module,page?} }`; a pre-arrival session on the arrival day, before the window, adds `opensAt` and `openingLine`; visitor: `{ mode, appName, lodging, language, tiles:[…], welcome }` — nothing of any stay (rule 3); dead session 401 `SESSION_EXPIRED` |
+| GET | `/public/v1/guest/me` | session | — | stay / pre-arrival: `{ mode, appName, guest:{firstName}, lodging, stay:{arrival,departure,partySize,statusLine}, language, isNight, tiles:[{key,label,order, state?, url?, stateLabel?}] (the gate tile carries rule 13's `state`, its `url` once active, « Accès en préparation » before), suggestion?:{id,name,category,dateLabel,driveLabel,url}, highlight?:{key,text,module,page?} }`; a pre-arrival session on the arrival day, before the window, adds `opensAt` and `openingLine`; visitor: `{ mode, appName, lodging, language, tiles:[…], welcome }` — nothing of any stay (rule 3); dead session 401 `SESSION_EXPIRED` |
 | GET | `/public/v1/guest/booklet?lang=` | session or `lodgingCode` | — | `{ version, pages:[{slug,icon,title,cover}] }` |
 | GET | `/public/v1/guest/booklet/pages/:slug?lang=` | idem | — | `{ slug, title, cover, blocks:[{type, …}] }` |
 | GET | `/public/v1/guest/booklet/search?q=&lang=` | idem | — | `{ results:[{slug,title,excerpt}] }` |
