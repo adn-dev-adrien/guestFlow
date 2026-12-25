@@ -684,6 +684,12 @@ operator came from. Interactive summary:
     password of the arrival facts no longer reach any e-mail; the fields stay in the property form and the start assistant
     (owner's choice: e-mails only).
 
+60. **The two automatic installment mails say when they leave** (2026-12-25, loop dec3 settings-2). `installment_upcoming`
+    (« 7 jours avant chaque échéance ») and `installment_overdue` (« 3 jours après une échéance impayée ») are in
+    `FIXED` of `utils/templateWhen.js` and filed « Avant l’arrivée » by `momentIdOf` of `utils/emailTimeline.js`, after
+    `installment_request`; they no longer read « À la demande » nor sit under « Pendant le séjour ». Test:
+    `email-template-when-installments.unit.test.js`.
+
 ---
 
 ## 4. Architecture
