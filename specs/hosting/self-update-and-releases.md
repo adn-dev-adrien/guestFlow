@@ -725,7 +725,7 @@ signed-off releases over HTTPS, when the operator asks for it.
     stages the three lockfiles with the three `package.json`, and a test fails when one lags. Test: `release-lockfile-root-versions.unit.test.js`.
 59. **The pre-flight is one command, and it does not replay the suites** (loop dec3 release-1, release-10, 2026-12-25). `npm run release:preflight X.Y.Z`
     (`scripts/release-preflight.mjs`) runs the last weekly `unit-tests.yml` and `e2e.yml` runs on `master`, the plugin removal matrix and the plugin
-    package check, and prints one `ok`/`FAIL` line per step. The server, client and E2E suites are not run at step 2: `npm run verify -- --full-e2e`
+    package check, and prints one `ok`/`FAIL` line per step; a red weekly run prints `READ` and does not fail the command (its cause is named in the report, fixed first when still on `master`), the matrix and the packages stay blocking. The server, client and E2E suites are not run at step 2: `npm run verify -- --full-e2e`
     of step 5 is a superset of them and the only run the release reads (`ci-lite-local-proof` rule 23); they were run twice, 14.7 min measured on v4.37.0.
     `apply-version-fragments.mjs --apply` prints `wrote <path>` for each file it wrote, and step 5 stages those paths. `.impeccable/` is in `.gitignore`
     (an untracked folder made `verify` refuse the tree). Test: `release-preflight.unit.test.js`.

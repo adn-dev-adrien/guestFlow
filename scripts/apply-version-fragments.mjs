@@ -33,7 +33,6 @@ const HISTORY_FILE = 'server/src/plugins/sdk/coreModuleHistory.json';
 const CHANGELOG_D = 'changelog.d';
 
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
-const write = (file, text) => fs.writeFileSync(path.join(ROOT, file), text);
 const showOr = (ref, file) => { try { return git(['show', `${ref}:${file}`]); } catch { return ''; } };
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 

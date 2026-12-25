@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * The release skill's pre-flight (`npm run release:preflight [X.Y.Z]`, specs/hosting/self-update-and-releases.md rule 61):
+ * The release skill's pre-flight (`npm run release:preflight [X.Y.Z]`, specs/hosting/self-update-and-releases.md rule 59):
  * the weekly runs on master (ci-lite-local-proof rule 22), the plugin removal matrix (plugin-removal-resilience rule 37)
  * and the plugin packages judged as the release's `package` job will (plugins-phase-4-registry rule 27). One summary line
- * per step; every step runs, the exit code is 1 when one failed. The suites are not here: the proof of step 5 runs them.
+ * per step; every step runs, the exit code is 1 when the matrix or the packages failed; a red weekly run prints `READ` (rule 59). The suites are not here: the proof of step 5 runs them.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -23,7 +23,7 @@ const weekly = (workflow) => () => {
   if (r.status !== 0) throw new Error(`gh run list ${workflow} failed: ${r.stderr.trim()}`);
   const [run] = JSON.parse(r.stdout);
   if (!run) throw new Error(`${workflow}: no run on master`);
-  if (run.conclusion !== 'success') throw new Error(`${workflow}: ${run.conclusion || 'still running'} (${run.url}) — explain it before tagging`);
+  if (run.conclusion !== 'success') throw Object.assign(new Error(`${workflow}: ${run.conclusion || 'still running'} (${run.url}) — name its cause, fixed on master or not, in the report`), { verdictOnly: true });
   return `${run.createdAt} ${run.url}`;
 };
 
@@ -68,7 +68,11 @@ function main() {
     const t0 = Date.now();
     let verdict = 'ok  ';
     let detail = '';
-    try { detail = step.run() || ''; } catch (e) { verdict = 'FAIL'; detail = e.message; red += 1; }
+    try { detail = step.run() || ''; } catch (e) {
+      detail = e.message;
+      // A red weekly run is a verdict to read, not a gate: the skill decides whether its cause is still on master.
+      if (e.verdictOnly) verdict = 'READ'; else { verdict = 'FAIL'; red += 1; }
+    }
     process.stdout.write(`${verdict} ${step.name} (${Math.round((Date.now() - t0) / 1000)}s) ${detail}\n`);
   }
   return red ? 1 : 0;

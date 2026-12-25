@@ -22,6 +22,14 @@ test('rule 59: the pre-flight is one command with four steps, and the suites are
   assert.match(skill(), /npm run verify -- --full-e2e/);
 });
 
+test('rule 59: a red weekly run is a READ verdict, the matrix and packages stay blocking', () => {
+  const src = read('scripts', 'release-preflight.mjs');
+  assert.match(src, /verdictOnly: true/);
+  assert.match(src, /if \(e\.verdictOnly\) verdict = 'READ'; else \{ verdict = 'FAIL'; red \+= 1; \}/);
+  assert.equal((src.match(/verdictOnly/g) || []).length, 2, 'only the weekly step is verdict-only');
+  assert.match(skill(), /`ok` or `READ` on the two weekly runs/);
+});
+
 test('rule 59: --apply prints the path of every file it wrote, and the skill stages them from that output', () => {
   const apply = read('scripts', 'apply-version-fragments.mjs');
   assert.match(apply, /wrote \$\{f\}/);

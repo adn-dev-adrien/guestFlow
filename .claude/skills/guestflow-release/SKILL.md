@@ -185,7 +185,7 @@ specs/tech/ci-lite-local-proof.md). A red there is yours to fix, without asking:
 squash-merge, pull `master`, cut the release branch again and run the proof again. A failure that is not the code's (infrastructure,
 a persistent flake) is reported to the owner instead (the `guestflow-flaky-test` skill for a flake).
 
-> **CHECK**: up-to-date master, no tracked change, `npm run release:preflight X.Y.Z` prints `ok` on all four steps (weekly runs, removal matrix, plugin packages).
+> **CHECK**: up-to-date master, no tracked change, `npm run release:preflight X.Y.Z` prints `ok` on the removal matrix and the plugin packages, and `ok` or `READ` on the two weekly runs, every `READ` having its cause named in the report (fixed on `master`, otherwise fixed through the ordinary cycle first).
 
 ---
 
