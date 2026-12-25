@@ -18,7 +18,7 @@ function httpsUrlError(value) {
   }
 }
 
-const OWN_HOST_REFUSAL = 'C’est l’adresse de GuestFlow : en choisir une autre, par exemple sejour.domainesolio.com.';
+const OWN_HOST_REFUSAL = 'C’est l’adresse de GuestFlow : en choisir une autre, par exemple sejour.exemple.fr.';
 
 /** The hostname of a URL, lower-case; '' when it is none. */
 function hostnameOf(url) {
@@ -54,7 +54,7 @@ const DECLARED = Object.freeze([
   // specs/settings/settings-fewer-fields.md rule 20 — empty, the app carries the company name; the Soliomap address has no default.
   { key: 'appName', validate: (v) => (String(v ?? '').length > 60 ? 'Nom trop long (60 caractères au plus).' : null) },
   {
-    key: 'guestHost', internal: true, validate: (v) => (v === null || v === '' || HOSTNAME.test(String(v)) ? null : 'Saisir un nom de domaine, par exemple sejour.domainesolio.com.'),
+    key: 'guestHost', internal: true, validate: (v) => (v === null || v === '' || HOSTNAME.test(String(v)) ? null : 'Saisir un nom de domaine, par exemple sejour.exemple.fr.'),
   },
   { key: 'soliomapUrl', validate: httpsUrlError },
   { key: 'soliomapEmbed', default: '0', validate: (v) => (v === null || ['0', '1', 0, 1, true, false].includes(v) ? null : 'Valeur invalide.') },

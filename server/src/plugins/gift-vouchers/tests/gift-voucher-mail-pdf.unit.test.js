@@ -83,7 +83,7 @@ test('rule 21: a bath voucher’s back reads the campaign and the settings — t
   // Rule 20 of the week-weekend spec: the campaign's title, who gave it to whom, the QR code and its link, the three steps, the code in its rectangle, the contents, the message, the validity.
   [
     'BON CADEAU', 'Un bain nordique · semaine', 'offert par Paul à Marie', 'Scannez le QR code', 'site.example.test/bon-cadeau/utiliser',
-    'Scannez le QR code avec votre téléphone', 'Choisissez votre créneau en ligne', 'Savourez votre parenthèse en Ardèche', 'Code du bon', code.format(plainCode(voucher)),
+    'Scannez le QR code avec votre téléphone', 'Choisissez votre créneau en ligne', 'Savourez votre parenthèse', 'Code du bon', code.format(plainCode(voucher)),
     'Votre bon comprend — Bain nordique\u00a0: 2 h en journée · semaine · Planche apéro · Temps supplémentaire\u00a0: 1 h · 2 × Boisson', 'Joyeux anniversaire', 'Valable jusqu’au 15 novembre 2027',
     'Domaine Solio · Saint-Cirq-Lapopie · Lot',
   ].forEach((line) => assert.ok(says(texts, line), `the back says « ${line} »`));

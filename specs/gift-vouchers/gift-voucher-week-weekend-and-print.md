@@ -212,7 +212,7 @@ to eight per sheet, two-sided or folded.
       subtitle « offert par <giver> à <recipient> »;
     - QR to `/<base>/utiliser#bon=<code>`;
     - steps: 1 « Scannez le QR code avec votre téléphone », 2 « Choisissez votre créneau en
-      ligne », 3 « Savourez votre parenthèse en Ardèche »; a voucher for a **stay** (a lodging
+      ligne », 3 « Savourez votre parenthèse en Ardèche » (the closing step is the `backClosingLine` setting since campaigns rule 67); a voucher for a **stay** (a lodging
       campaign) says instead 2 « Réservez votre séjour en ligne : le code se remplit tout seul »
       — its use page shows a notice and a link to the booking page, where the code fills itself in
       (`BACK_TEXTS.lodgingSteps`, sent with the back by `cardBack.js`);

@@ -1,0 +1,2 @@
+- La dernière étape du dos des bons et des cartes marchands est un réglage (Réglages › Bons cadeaux › « Dernière étape »), neutre par défaut ; une installation qui a déjà des bons ou des campagnes garde sa phrase actuelle.
+- Le téléphone de l’entreprise ne figure plus dans l’historique des versions du plugin.

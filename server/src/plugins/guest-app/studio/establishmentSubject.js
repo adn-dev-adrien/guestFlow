@@ -152,7 +152,7 @@ function createEstablishmentSubject({ settingsStore }) {
                 read: (frame) => frame.stored.guestHost || '—',
               },
               {
-                key: 'soliomapUrl', type: 'url', label: 'Adresse de Soliomap', props: { placeholder: 'https://map.domainesolio.com', inputMode: 'url' },
+                key: 'soliomapUrl', type: 'url', label: 'Adresse de Soliomap', props: { placeholder: 'https://map.exemple.fr', inputMode: 'url' },
               },
               {
                 key: 'soliomapEmbed',

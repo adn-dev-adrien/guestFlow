@@ -880,6 +880,15 @@ Rules are identities: a rule is never renumbered, new rules are appended
       a year as immutable) and proxied by WordPress; with no logo the back writes the company name in its
       place, as the PDF does.
 
+67. **The closing step of the back is the plugin's `backClosingLine` setting** (loop dec3, genericity-1, 2026-12-25).
+    The third step of the back of a voucher and of a merchant card (rule 66; « Savourez votre parenthèse en Ardèche » until then) no longer names a department
+    for every establishment: it is the declared setting `backClosingLine` (Réglages › Bons cadeaux › « Dernière étape », 80 characters at most), neutral by default
+    (« Savourez votre parenthèse »; empty = the default). The PDF (`backTexts(closingLine)` of `server/src/plugins/gift-vouchers/voucherPdf.js`), the print sheets
+    and the offer's `back.design.texts` / `steps` (`server/src/plugins/gift-vouchers/cardBack.js`) all read it, so the paper and the site cannot differ; the WordPress
+    connector's fallback (a GuestFlow older than the connector) takes the neutral sentence. A boot step (`gift_voucher_back_closing_line_v1`) stores the former
+    sentence « … en Ardèche » for an instance that already has an order or a campaign beyond the untouched seeded draft, so the documents of the instance in production do not move.
+    Test: `server/src/plugins/gift-vouchers/tests/gift-voucher-back-closing-line.unit.test.js`.
+
 ## 4. Architecture
 
 ### 4.1 Server side (`server/src/`)

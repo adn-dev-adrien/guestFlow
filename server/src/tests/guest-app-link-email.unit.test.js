@@ -330,7 +330,7 @@ test('rule 2 — « Lien de l’application » offers and accepts only what the 
   const allowed = templateAllowed(KEY);
   ['clientFirstName', 'companyName', 'appUrl', 'appOccasion', 'companyPhone', 'senderName'].forEach((name) => assert.ok(allowed.tokens.includes(name), name));
   ['propertyName', 'clientLastName', 'stayAppUrl', 'sessionAppUrl', 'paymentLink', 'startDate'].forEach((name) => assert.equal(allowed.tokens.includes(name), false, name));
-  assert.deepEqual(allowed.flags, ['hasCompanyPhone']);
+  assert.deepEqual(allowed.flags, ['hasCompanyPhone', 'appHasGate', 'appHasShop'], 'the two conditions the app\'s modules decide; the bath send leaves them off');
   const chips = chipsForTemplate(templatesModel.findByStableKey(KEY));
   assert.deepEqual(chips.variables.map((v) => v.name).sort(), ['appOccasion', 'appUrl', 'clientFirstName', 'companyName', 'companyPhone', 'senderName']);
 });

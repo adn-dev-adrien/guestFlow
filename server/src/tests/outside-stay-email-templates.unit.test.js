@@ -138,7 +138,7 @@ test('rule 21 — every template of the section previews on sample facts, in bot
   }
   const session = preview.render({ stableKey: 'session_booking_confirmation', language: 'fr' }).payload;
   assert.match(session.body, /^Bonjour Camille,/);
-  assert.match(session.body, /Votre bain nordique est réservé : nous vous attendons le \w+ \d+ \p{L}+, de 18 h à 20 h\./u);
+  assert.match(session.body, /Votre séance est réservée \(bain nordique\) : nous vous attendons le \w+ \d+ \p{L}+, de 18 h à 20 h\./u);
   assert.match(session.body, /- Personnes : 2 personnes/);
 });
 
