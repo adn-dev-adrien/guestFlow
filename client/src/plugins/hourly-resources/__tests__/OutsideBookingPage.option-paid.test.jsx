@@ -31,6 +31,7 @@ const refusal = (code, message) => Object.assign(new Error(message), { code });
 async function saveTea() {
   renderFiche(OutsideBookingPage, `/passages/12?from=${encodeURIComponent('/planning')}`);
   await ficheShown();
+  fireEvent.click(screen.getByRole('button', { name: 'Voir l’option' }));
   fireEvent.click(screen.getByRole('switch', { name: 'Thé' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeEnabled());
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
