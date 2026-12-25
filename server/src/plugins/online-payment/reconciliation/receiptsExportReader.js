@@ -79,6 +79,14 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
 
   const splitFor = (link) => splits.forLink(link.id) || splits.provisionalOfLink(link, settings);
   const sourceSplit = (type, key) => splits.forSource(type, key);
+  // Rule 19 — the live invoice of a stay's ledger row (`{ number, date }`, dated on its payment day), like `Pièce` in the sales connector; null without the invoicing plugin.
+  const invoiceNumbers = new Map();
+  function stayInvoiceOf(reservationId, base, paidDate) {
+    if (typeof core.ledgerInvoiceNumbers !== 'function') return null;
+    if (!invoiceNumbers.has(reservationId)) invoiceNumbers.set(reservationId, core.ledgerInvoiceNumbers(reservationId) || {});
+    const number = invoiceNumbers.get(reservationId)[base];
+    return number ? { number: String(number), date: paidDate || null } : null;
+  }
   const receiptCache = new Map();
   /** The receipts one stay expects (rule 22): none for a fiche that was cancelled, converted or deleted. */
   function receiptsOf(id) {
@@ -199,7 +207,7 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
         mergeKey: `stay|${line.reservationId}|${base}`, kind: 'stay', ledgerKey: base, reservationId: Number(line.reservationId), amountCents: line.amountCents,
         client: row ? fullName(row.firstName, row.lastName) : '',
         object: row ? stayObject(row.startDate, row.endDate, row.propertyName) : '',
-        paymentId: stayPaymentId(line.reservationId, base), invoice: null, saleDate: row ? day(row.startDate) : null,
+        paymentId: stayPaymentId(line.reservationId, base), invoice: stayInvoiceOf(Number(line.reservationId), base, receipt && receipt.paidDate), saleDate: row ? day(row.startDate) : null,
         journal: row && receipt ? journalOf({ reservationId: Number(line.reservationId), baseKey: base }, [creditMonth, parisMonthOf(receipt.paidDate)]) : null,
         commissionLabel: `Commission ${platform}`, standalone: false,
       };
@@ -406,7 +414,7 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
         });
         out.push({
           date: day(row.startDate), client: fullName(row.firstName, row.lastName), object: stayObject(row.startDate, row.endDate, row.propertyName),
-          kind: 'stay', invoice: null, openCents, credits: carrying, base,
+          kind: 'stay', invoice: stayInvoiceOf(Number(id), base, paid[0].paidDate), openCents, credits: carrying, base,
         });
       });
     });
