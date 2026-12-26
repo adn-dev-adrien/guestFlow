@@ -55,6 +55,20 @@ function createLodgingSubject({ db }) {
         title: null,
         description: (frame) => `Les chambres et les couchages de ${frame.name}. Le client y place ses voyageurs, et les lits à préparer en découlent. Sans plan, l’appli ne propose pas la répartition.`,
         fields: [{ key: 'bedPlan', type: 'bedPlan', label: 'Couchages' }],
+      }, {
+        // Rule 32 — the overflow lodging offered with the travellers added, and the sentence describing it.
+        key: 'overflow',
+        title: 'Logement d’appoint',
+        description: (frame) => `Proposé en option quand des voyageurs sont ajoutés à ${frame.name} (par exemple l’annexe), s’il est libre sur tout le séjour. Il se réserve avec le séjour, au prix de la période.`,
+        fields: [
+          {
+            key: 'overflowLodgingId',
+            type: 'choice',
+            label: 'Logement proposé',
+            options: (frame) => [{ value: '', label: 'Aucun' }, ...lodgingInstancesModel.listPropertyNames(db()).filter((p) => String(p.id) !== String(frame.scope)).map((p) => ({ value: String(p.id), label: p.name }))],
+          },
+          { key: 'overflowDescription', type: 'bilingualText', label: 'Description', help: 'Ex. : Chambre indépendante avec salle de bain privative.', constraints: { maxLength: 200 } },
+        ],
       }],
     }, {
       key: 'infos',

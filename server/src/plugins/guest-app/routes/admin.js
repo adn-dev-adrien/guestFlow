@@ -24,6 +24,8 @@ function buildAdminRouter({
   router.get('/reservations/:id/arrival-signal', arrivalSignal.reservationRead);
   // specs/guest-app/guest-app-party-and-beds.md rule 30 — the fiche's « Couchages (appli séjour) » block.
   router.get('/reservations/:id/beds', bedPlan.staffRead);
+  // Section D rule 38 — « Fiche liée » on both fiches.
+  router.get('/reservations/:id/overflow-link', bedPlan.overflowLink);
   router.get('/resource-bookings/:id/arrival-signal', arrivalSignal.bookingRead);
   router.get('/arrival-signals/pending', arrivalSignal.pending);
   router.get('/items', items.list);

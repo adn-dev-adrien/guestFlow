@@ -132,6 +132,7 @@ const TEXTS = Object.freeze({
     partyNotOffered: 'L’ajout de voyageurs n’est pas proposé pour ce séjour.',
     partyCardUnavailable: 'Le paiement en ligne est indisponible pour le moment : réessayez dans un instant.',
     partyTermsRequired: 'Cochez « J’ai compris, ce supplément n’est pas remboursable » pour continuer.',
+    annexNotFree: 'Ce logement n’est pas libre à vos dates.',
   }),
   en: Object.freeze({
     unknownCode: 'This code is not recognised.',
@@ -248,6 +249,7 @@ const TEXTS = Object.freeze({
     partyNotOffered: 'Adding travellers is not offered for this stay.',
     partyCardUnavailable: 'Online payment is unavailable at the moment: please try again shortly.',
     partyTermsRequired: 'Tick « I understand this supplement is non-refundable » to continue.',
+    annexNotFree: 'This lodging is not available on your dates.',
   }),
 });
 

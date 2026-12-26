@@ -138,11 +138,14 @@ export const api = {
   // specs/guest-app/guest-app-party-and-beds.md §4.3 — « Couchages »: the plan of the lodging with the stay's assignment, and its validation.
   // specs/guest-app/guest-app-party-and-beds.md §4.3 — « Voyageurs »: the party and its capacity, the server's quote of an addition, the addition (Idempotency-Key).
   party: () => request('GET', '/party'),
-  partyQuote: (add) => request('POST', '/party/quote', { body: { add } }),
+  partyQuote: (add, extra = {}) => request('POST', '/party/quote', { body: { add, ...extra } }),
   addParty: (body, { key } = {}) => request('POST', '/party', { body, ...(key ? { headers: { 'Idempotency-Key': key } } : {}) }),
   beds: () => request('GET', '/beds'),
   suggestBeds: (body) => request('POST', '/beds/suggest', { body }),
   saveBeds: (body) => request('PUT', '/beds', { body }),
+  // Section D rules 33-37 — the overflow lodging's plan, an extra tab of « Couchages ».
+  bedsOverflow: () => request('GET', '/beds/overflow'),
+  saveBedsOverflow: (body) => request('PUT', '/beds/overflow', { body }),
   signalArrival: () => request('POST', '/arrival-signal', { body: {} }),
   shifts: (resourceId, query) => request('GET', `/shop/resources/${encodeURIComponent(resourceId)}/shifts`, { query }),
   saveShift: (resourceId, body, { key } = {}) => request('POST', `/shop/resources/${encodeURIComponent(resourceId)}/shifts`, { body, ...(key ? { headers: { 'Idempotency-Key': key } } : {}) }),

@@ -81,6 +81,9 @@ function buildPublicRouter({
   router.get('/beds', limiters.read, guestSession.requireSession, guestSession.requireStayGuest, bedPlan.read);
   router.post('/beds/suggest', limiters.read, guestSession.requireSession, guestSession.requireStayGuest, bedPlan.suggest);
   router.put('/beds', limiters.read, guestSession.requireSession, guestSession.requireStayGuest, bedPlan.write);
+  // Section D rule 37 — the overflow lodging's plan, an extra tab of the page.
+  router.get('/beds/overflow', limiters.read, guestSession.requireSession, guestSession.requireStayGuest, bedPlan.overflowRead);
+  router.put('/beds/overflow', limiters.read, guestSession.requireSession, guestSession.requireStayGuest, bedPlan.overflowWrite);
   // specs/guest-app/guest-app-party-and-beds.md rules 1-10 — « Voyageurs »: the party, the server's quote of an addition, and the addition (a card payment is an order of kind `party`).
   const partyRoute = [limiters.read, guestSession.requireSession, guestSession.requireStayGuest];
   router.get('/party', ...partyRoute, party.read);

@@ -17,6 +17,7 @@ const establishmentFacts = require('./establishmentFacts');
 const createArrivalTimesModel = require('./models/arrivalTimesModel');
 const createArrivalSignalsModel = require('./models/arrivalSignalsModel');
 const createBedAssignmentsModel = require('./models/bedAssignmentsModel');
+const createOverflowLinksModel = require('./models/overflowLinksModel');
 const createItemsModel = require('./models/itemsModel');
 const createStayLinesModel = require('./models/stayLinesModel');
 const createStayLinksModel = require('./models/stayLinksModel');
@@ -52,6 +53,7 @@ const { buildArrivalTimeController, PUSH_CHANNEL } = require('./controllers/arri
 const { buildArrivalSignalController } = require('./controllers/arrivalSignalController');
 const { buildBabyBedController } = require('./controllers/babyBedController');
 const { buildBedPlanController } = require('./controllers/bedPlanController');
+const { buildOverflowBedsController } = require('./controllers/overflowBedsController');
 const { buildPartyController } = require('./controllers/partyController');
 const bedPlanWords = require('./bedPlanWords');
 const arrivalSignalWords = require('./arrivalSignal');
@@ -155,6 +157,7 @@ function buildGuestApi({
   const arrivals = once(() => createArrivalTimesModel(db()));
   const arrivalSignals = once(() => createArrivalSignalsModel(db()));
   const bedAssignments = once(() => createBedAssignmentsModel(db()));
+  const overflowLinks = once(() => createOverflowLinksModel(db()));
   const items = once(() => createItemsModel(db()));
   const stayLines = once(() => createStayLinesModel(db()));
   const stayLinks = once(() => createStayLinksModel(db()));
@@ -300,6 +303,11 @@ function buildGuestApi({
   const bedPlanApi = buildBedPlanController({
     db, stays, lodgings, assignments: bedAssignments, push, now,
   });
+  // Section D (rule 37) — the overflow lodging's own bed plan, an extra tab of « Couchages », and the link shown on both fiches.
+  const overflowBeds = buildOverflowBedsController({
+    db, stays, lodgings, assignments: bedAssignments, links: overflowLinks, now,
+  });
+  const bedPlanRoutes = { ...bedPlanApi, ...overflowBeds };
   const home = buildHomeController({
     homeBlocks, lodgings, homeData, now, demoCommands,
   });
@@ -365,7 +373,7 @@ function buildGuestApi({
   });
   // specs/guest-app/guest-app-party-and-beds.md rules 1-10 — « Voyageurs »: built after the orders, whose card payment it shares.
   const party = buildPartyController({
-    db, lodgings, orders, stays, payments, push, guestHost, now, bedsCardOf: bedPlanApi.cardOf, replay: (res, order) => orderBook.replay(res, order),
+    db, lodgings, orders, stays, payments, push, guestHost, now, bedsCardOf: bedPlanApi.cardOf, replay: (res, order) => orderBook.replay(res, order), links: overflowLinks,
   });
   const resolver = buildBookletResolver({
     booklet, media, soldKeysOf: shop.soldKeysOf, shownKeys: (lodging, mode, guest) => (lodging.kind === 'bath' ? [] : controller.shownKeys(lodging, mode, guest)),
@@ -407,7 +415,7 @@ function buildGuestApi({
   return {
     publicRouter: buildPublicRouter({
       controller, shop, orders: orderBook, arrivalTime, booklet: buildBookletController({ resolver, guestSession, lodgings }), guestSession, limiters, appName,
-      home, places, note, bath, arrivalSignal, babyBed, bedPlan: bedPlanApi, party, stayCode,
+      home, places, note, bath, arrivalSignal, babyBed, bedPlan: bedPlanRoutes, party, stayCode,
     }),
     adminRouter: buildAdminRouter({
       lodgings: lodgingsController,
@@ -418,7 +426,7 @@ function buildGuestApi({
       bathAdmin,
       stayLinks: links,
       orders: { ...buildOrdersAdminController({ orders, stays, lodgings, now, settleGoneSessions: cancelOrdersOfGoneSessions, bookingOf: (bookingId) => { const offer = bookingAccess(); return offer ? offer.sessionOf(bookingId) : null; } }), amend: arrivalOrders.amend, cancel: arrivalOrders.cancel },
-      home, places, arrivalTime, arrivalSignal, bedPlan: bedPlanApi,
+      home, places, arrivalTime, arrivalSignal, bedPlan: bedPlanRoutes,
       subjects: buildStudioSubjectsController({ engine: studioEngine }),
     }),
     // specs/guest-app/guest-app-home-automation.md rule 4 — what the house is asked to send.

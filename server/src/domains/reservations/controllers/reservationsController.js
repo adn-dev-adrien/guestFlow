@@ -8,7 +8,7 @@
  */
 const { suggestBeds, platformCommission, previewMidStayNote, list, search, occupiedDates, getById, getHistory } = require('./reservationsReadController');
 const { calculatePrice } = require('./reservationsQuoteController');
-const { create } = require('./reservationsCreateController');
+const { create, performCreate } = require('./reservationsCreateController');
 const { update, performUpdate, staleFicheRefusal, ledgerAmountRefusal } = require('./reservationsUpdateController');
 const { updatePayment, paymentMarkRefusal } = require('./reservationsPaymentController');
 const { settleArrivalPayment, paymentPatchChanges } = require('./reservationsArrivalPaymentController');
@@ -18,7 +18,7 @@ const { complementLeftOf, storedOverpayment } = require('./reservationsOverpayme
 
 module.exports = {
   suggestBeds, platformCommission, previewMidStayNote, list, search, occupiedDates, getById, getHistory, calculatePrice,
-  create, update, performUpdate, updatePayment, settleArrivalPayment, remove, restoreSuperseded, setAsideAsDuplicate,
+  create, performCreate, update, performUpdate, updatePayment, settleArrivalPayment, remove, restoreSuperseded, setAsideAsDuplicate,
 };
 
 // Test surface: the guard of a payment mark, exercised without an HTTP round-trip.

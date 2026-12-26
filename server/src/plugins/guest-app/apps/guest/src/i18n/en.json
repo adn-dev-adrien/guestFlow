@@ -467,6 +467,13 @@
  "party.priceHint": "Calculated with the rate of your stay.",
  "party.notOffered": "Adding travellers is not offered for this stay.",
  "party.cardOff": "Online payment is temporarily unavailable: extra travellers cannot be paid for right now.",
+ "party.overflow.title": "Option: {name}",
+ "party.overflow.switch": "Lodge the added travellers at {name}",
+ "party.overflow.persons": "People at {name}",
+ "party.overflow.locked": "Beyond {max} at {main}, {name} is needed.",
+ "party.overflow.note": "Paid online with the rest, non-refundable.",
+ "beds.tabsLabel": "Lodging",
+ "beds.tabMain": "The lodging",
  "order.partySent": "Travellers added",
  "orders.abandonParty": "Give up this addition"
 }

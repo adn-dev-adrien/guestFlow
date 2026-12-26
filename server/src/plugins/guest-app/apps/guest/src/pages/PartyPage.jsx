@@ -9,6 +9,7 @@ import { Navigate, useNavigate } from 'react-router';
 import AppBar from '../components/AppBar';
 import Banner from '../components/Banner';
 import ErrorAlert from '../components/ErrorAlert';
+import OverflowCard from '../components/OverflowCard';
 import QuantityStepper from '../components/QuantityStepper';
 import Skeleton from '../components/Skeleton';
 import { newKey } from '../components/CartBody';
@@ -31,17 +32,26 @@ function PartyEditor({ data, reload }) {
   const [busy, setBusy] = useState(false);
   const attempt = useRef(null);
   const count = total(add);
+  // Section D — the overflow lodging: its ceiling adds to the main lodging's room, and the switch is forced when the main lodging is exceeded.
+  const annex = data.overflow && data.overflow.offered && data.overflow.free ? data.overflow : null;
+  const [annexOn, setAnnexOn] = useState(false);
+  const [annexPersons, setAnnexPersons] = useState(1);
+  const annexRoom = annex ? Math.min(annex.maxGuests, 99) : 0;
+  const forcedMin = annex && data.left.guests !== null ? Math.max(0, guests(add) - data.left.guests) : 0;
+  const annexLocked = forcedMin > 0;
+  const annexMax = annex ? Math.min(annexRoom, guests(add)) : 0;
+  const overflowPersons = annex && guests(add) > 0 && (annexOn || annexLocked) ? Math.min(annexMax, Math.max(forcedMin, annexPersons, 1)) : 0;
 
   // The server quotes every draft: the answer shown is the one of the latest counts.
   useEffect(() => {
     setQuote(null);
     if (!count) return undefined;
     let alive = true;
-    api.partyQuote(add)
+    api.partyQuote(add, overflowPersons ? { overflowPersons } : {})
       .then((q) => { if (alive) { setQuote(q); setError(null); } })
       .catch((err) => { if (alive) { setError(err); if (err.code === 'PARTY_OVER_CAPACITY') reload(); } });
     return () => { alive = false; };
-  }, [add, count]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [add, count, overflowPersons]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const owed = Boolean(quote && !quote.free);
   const payable = !owed || (quote.canCard && accepted);
@@ -49,7 +59,7 @@ function PartyEditor({ data, reload }) {
   const room = (group) => {
     const left = data.left[group];
     if (left === null) return 99;
-    return Math.max(0, left - (group === 'babies' ? add.babies : guests(add)));
+    return Math.max(0, left + (group === 'babies' ? 0 : annexRoom) - (group === 'babies' ? add.babies : guests(add)));
   };
   const setKind = (kind, value) => { attempt.current = null; setAccepted(false); setAdd({ ...add, [kind]: value }); };
   const complete = data.capacity.state === 'complete';
@@ -60,10 +70,10 @@ function PartyEditor({ data, reload }) {
     setBusy(true);
     setError(null);
     // The same ask sent again (a lost answer, a second tap) keeps its key; another draft or way is a new one.
-    const signature = `${JSON.stringify(add)}|${quote.totalCents}`;
+    const signature = `${JSON.stringify(add)}|${overflowPersons}|${quote.totalCents}`;
     if (!attempt.current || attempt.current.signature !== signature) attempt.current = { signature, key: newKey() };
     try {
-      const out = await api.addParty({ add, quotedTotalCents: quote.totalCents, ...(owed ? { nonRefundableAccepted: true } : {}) }, { key: attempt.current.key });
+      const out = await api.addParty({ add, ...(overflowPersons ? { overflowPersons } : {}), quotedTotalCents: quote.totalCents, ...(owed ? { nonRefundableAccepted: true } : {}) }, { key: attempt.current.key });
       attempt.current = null;
       if (out.paymentUrl) { window.location.assign(out.paymentUrl); return; }
       navigate('/', { state: { partyNotice: out.notice } });
@@ -101,6 +111,19 @@ function PartyEditor({ data, reload }) {
             {atCeiling && data.capacity.reachedSentence ? <p className="hint">{data.capacity.reachedSentence}</p> : null}
           </section>
         ) : <Banner tone="mut" icon="info">{t('party.notOffered')}</Banner>}
+        {data.offered && data.overflow && data.overflow.offered && count > 0 ? (
+          <OverflowCard
+            overflow={data.overflow}
+            on={annexOn}
+            locked={annexLocked}
+            lockedMax={data.left.guests === null ? null : data.kinds.filter((k) => k.group === 'guests').reduce((a, k) => a + k.count, 0) + data.left.guests}
+            persons={overflowPersons || 1}
+            minPersons={Math.max(1, forcedMin)}
+            maxPersons={annexMax}
+            onToggle={(next) => { attempt.current = null; setAnnexOn(next); }}
+            onPersons={(n) => { attempt.current = null; setAnnexPersons(n); }}
+          />
+        ) : null}
         {error ? <ErrorAlert error={error} /> : null}
         {count && !quote && !error ? <Skeleton lines={3} label={t('common.loading')} /> : null}
         {quote ? (

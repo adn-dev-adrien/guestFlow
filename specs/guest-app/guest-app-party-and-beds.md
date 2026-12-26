@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/guest-app-party-and-beds` |
 | **Created** | 2026-12-24 |
 | **Author** | Adrien |
@@ -122,11 +122,15 @@ Section D (overflow lodging, 2026-12-26):
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| core utils | `server/src/domains/reservations/utils/overflowOffer.js` (planned) | C | Availability of the overflow lodging on every night, dry-run quote and real create of the linked reservation through the fiche's create path |
+| core utils | `server/src/domains/reservations/utils/overflowOffer.js` | C | Availability of the overflow lodging on every night, dry-run quote and real create of the linked reservation through the fiche's create path (`performCreate` of `server/src/domains/reservations/controllers/reservationsCreateController.js`, T: dry run rolled back, `reservation.created` deferred to the caller) |
 | SDK | `server/src/plugins/sdk/coreServices.js` | T | `sdk.core.reservations.overflowFacts / bookOverflow` |
-| plugin controllers | `server/src/plugins/guest-app/controllers/partyController.js` | T | Combined quote and card order (main supplement + overflow lodging), non-refundable acceptance, card only above 0 € |
-| plugin models | `server/src/plugins/guest-app/models/overflowLinksModel.js` (planned) | C | `guest_overflow_links` |
-| guest PWA | `server/src/plugins/guest-app/apps/guest/src/components/OverflowCard.jsx` (planned) | C | « Option : l'Annexe » card of the « Voyageurs » page |
+| plugin controllers | `server/src/plugins/guest-app/controllers/partyController.js` | T | Combined quote and card order (main supplement + overflow lodging), non-refundable acceptance, card only above 0 €; small hooks to `server/src/plugins/guest-app/overflow.js` (`overflowPersons` of the body, `paid()` of a line carrying `overflowPersons`) |
+| plugin | `server/src/plugins/guest-app/overflow.js`, `server/src/plugins/guest-app/overflowWords.js` | C | The Studio's overflow lodging of a stay, the page's `overflow` object, the combined quote and its words, the order's `paid()` (booking, link, push) |
+| plugin controllers | `server/src/plugins/guest-app/controllers/overflowBedsController.js` | C | `GET/PUT /beds/overflow` (the linked reservation's plan as an extra tab, its counters written through the fiche), `GET /reservations/:id/overflow-link` |
+| Studio | `server/src/studio/lodgingSubject.js`, `server/src/plugins/guest-app/models/lodgingsModel.js`, `server/src/plugins/guest-app/studio/engine.js` | T | `overflowLodgingId` and `overflowDescription` on the « Couchages » screen, stored with the lodging's values |
+| plugin models | `server/src/plugins/guest-app/models/overflowLinksModel.js` | C | `guest_overflow_links` |
+| guest PWA | `server/src/plugins/guest-app/apps/guest/src/components/OverflowCard.jsx` | C | « Option : l'Annexe » card of the « Voyageurs » page; `server/src/plugins/guest-app/apps/guest/src/pages/PartyPage.jsx` (T) holds its switch and persons, `server/src/plugins/guest-app/apps/guest/src/pages/BedPlanPage.jsx` (T) its extra tab |
+| GuestFlow client | `client/src/plugins/guest-app/OverflowLinkLine.jsx` | C | « Fiche liée » / « Séjour principal » line of both fiches (slot `reservation.arrivalLine`) |
 
 ### 4.2 Client side
 
@@ -155,7 +159,8 @@ GuestFlow client: `client/src/plugins/guest-app/BedPlanFicheBlock.jsx` — rule 
 |---|---|---|---|
 | GET | `/public/v1/guest/party` | — | `{ partyLabel, kinds:[{key,label,count,group}], left:{guests,babies}, capacity:{sentence,state,reachedSentence,stateSentence}, offered, payments:{canCard} }` |
 | POST | `/public/v1/guest/party/quote` | `{ add:{adults,teens,children,babies} }` | `{ lines:[{label, amountCents}], totalCents, totalLabel, free, nonRefundable:{notice,accept}\|null, buttons:{card,none}, canCard }` or refusal |
-| POST | `/public/v1/guest/party` | `{ add, quotedTotalCents, nonRefundableAccepted }` + `Idempotency-Key` | 0 €: `{ written:true, notice }`; above 0 €: `{ orderId, paymentUrl }` (the order line stores `terms:{acceptedAt, wording, notice}`). `PARTY_QUOTE_STALE` when the total moved, `PARTY_TERMS_REQUIRED` (400) without the acceptance above 0 €, `CARD_UNAVAILABLE` without a payment provider |
+| POST | `/public/v1/guest/party` | `{ add, overflowPersons?, quotedTotalCents, nonRefundableAccepted }` + `Idempotency-Key` | 0 €: `{ written:true, notice }`; above 0 €: `{ orderId, paymentUrl }` (the order line stores `terms:{acceptedAt, wording, notice}`). `PARTY_QUOTE_STALE` when the total moved, `PARTY_TERMS_REQUIRED` (400) without the acceptance above 0 €, `CARD_UNAVAILABLE` without a payment provider |
+| GET/PUT | `/public/v1/guest/beds/overflow` | `{ beds, cots:{}, message }` | the linked reservation's plan and validation, like `/beds` (`BEDS_NOT_OFFERED` without a linked stay) |
 | — | (section D) | `GET /party` also answers `overflow:{ offered, free, name, description, maxGuests, sentence }`; `POST /party/quote` and `POST /party` take `add` + `overflowPersons` and `nonRefundableAccepted:true` (required when the total > 0); one combined quote and one card order (`ANNEX_NOT_FREE`, `PARTY_TERMS_REQUIRED`) |
 | GET | `/public/v1/guest/beds` | — | `{ floors, travellers, babies, babyBeds, cotsToPlace, cotsSurplusSentence, assignment, planChanged, suggestion, doubleHoldsOne, frozen, frozenSentence, deadline, hint }` (rooms and beds carry `note`; `suggestion` completes the stored assignment) |
 | POST | `/public/v1/guest/beds/suggest` | `{ beds:{[bedId]:n}, cots:{[roomId]:n} }` (the draft) | `{ beds, cots }`: the draft kept, the free beds filled for the travellers missing (rules 22, 28) |
@@ -204,3 +209,11 @@ None. Settled with Adrien on 2026-12-23 (see the mock-up's « Déjà tranché »
 - `/me` `stay.partyLabel` carries the party line (the home's party line opens `/voyageurs`); `GET /party` also answers `partyLabel`, `kinds`, `left`, `offered`. Refusals: `PARTY_QUOTE_STALE` (with the new quote), `PARTY_OVER_CAPACITY`, `PARTY_TERMS_REQUIRED`, `PARTY_STAY_ENDED`, `PARTY_NOT_OFFERED`.
 - Locked price proof: `server/src/tests/travellers-offer.unit.test.js` raises the tariff after the sale; adding one adult moves `finalPrice` by exactly the supplement (+3000 cents) and the tourist tax by +450 cents, the nights stay at the sold price.
 - Tests: `travellers-offer.unit.test.js` 7, `travellers-offer-card.unit.test.js` 9 (card with a shop line in the complement, late guest, unpaid balance, mid-stay after the complement was settled, platform brut, beds guard after a plan with extra beds), `guest-app-party.controller.test.js` 18, `guest-app-party-demo.unit.test.js` 1, `guest-app-bed-plan-review.controller.test.js` 4 (cots beyond the plan, atomic validation, plan-bounded party), guest app Vitest `PartyPage.add-and-quote` 10.
+
+### Implementation notes (overflow lodging, 2026-12-26)
+
+- The overflow lodging's figures: a dry run of `performCreate` (the fiche's create, rolled back) — stay price, lines of the options not offered, tourist tax; the linked stay is created with `depositDisabled` and `touristTaxInComplement: false` so its whole price falls before the arrival and the card payment is recorded as paid in full (`recordStayPayment`, bucket `full`). A price that leaves anything in the arrival complement makes the lodging « not free ».
+- The lines name the lodging by its property name (« Annexe Granja pour 2 personnes · 3 nuits × 120 € »); the push reads « La Granja · +3 voyageurs dont 2 à Annexe Granja (399,00 € payés) ».
+- The overflow tab is offered while the main stay has a bed plan; the freeze follows the main stay. The tab's judgement passes `solo: true` to `bedPlan.checkAssignment` when the linked stay has one person (rule 37): the rule-17 « double always holds 2 » check must honour that flag.
+- Linked fiche read: `GET /api/guest-app/reservations/:id/overflow-link`. Demo mode answers the card from the configured lodging and prices nothing.
+- Tests: `overflow-offer.unit.test.js` 8, `guest-app-overflow.controller.test.js` 8, `guest-app-overflow-beds.controller.test.js` 6, guest app Vitest `OverflowCard.add-persons` 5, client Vitest `OverflowLinkLine.fiche` 3.

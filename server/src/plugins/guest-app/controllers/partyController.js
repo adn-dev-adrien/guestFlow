@@ -18,6 +18,7 @@ const { languageOf } = require('../language');
 const { fail, refusal } = require('../refusals');
 const words = require('../partyWords');
 const bedPlan = require('../bedPlan');
+const { buildOverflow } = require('../overflow');
 const { isObject, invalid } = require('./inputShape');
 
 const publicHttp = sdk.coreModule('publicHttp');
@@ -39,9 +40,13 @@ const KIND_LABELS = Object.freeze({
 });
 
 function buildPartyController({
-  db, lodgings, orders, stays, payments, push, guestHost, now, bedsCardOf, replay,
+  db, lodgings, orders, stays, payments, push, guestHost, now, bedsCardOf, replay, links,
 }) {
   const reservations = () => sdk.coreModule('reservationsModel');
+  // Section D — the overflow lodging offered with the addition (rules 32-38).
+  const overflowApi = buildOverflow({
+    lodgings, links, orders, stays, push, now, pushChannel: PUSH_CHANNEL, historyLabel: HISTORY_LABEL, bedsCardOf,
+  });
 
   const lodgingName = (stay) => (lodgings().get(stay.propertyId) || {}).name || '';
 
@@ -107,6 +112,7 @@ function buildPartyController({
       capacity: words.capacityView({ name: lodgingName(guest.stay), capacity }, lang),
       offered: !facts.composed,
       payments: paymentsOf(),
+      overflow: overflowApi.offerOf(guest, lang),
     });
   }
 
@@ -115,6 +121,15 @@ function buildPartyController({
     if (!writable(guest)) return { answered: fail(res, refusal(409, 'PARTY_STAY_ENDED', 'partyStayEnded')) };
     const add = addOf(body);
     if (!add) return { answered: fail(res, invalid('invalidRequest')) };
+    const persons = overflowApi.personsOf(body);
+    if (persons === false) return { answered: fail(res, invalid('invalidRequest')) };
+    if (persons) {
+      const facts = factsOf(guest, null);
+      if (!facts || facts.composed) return { answered: fail(res, refusal(404, 'PARTY_NOT_OFFERED', 'partyNotOffered')) };
+      const judged = overflowApi.judge(guest, add, persons, { guestsLeft: guestsLeftOf(guest.stay, facts.capacity) });
+      if (judged.refusal) return { answered: judged.refusal.refused ? overCapacity(res, judged.refusal.refused) : fail(res, refusal(judged.refusal.status, judged.refusal.code, judged.refusal.key)) };
+      return { add, quote: judged.quote };
+    }
     const facts = factsOf(guest, add);
     if (!facts || facts.composed) return { answered: fail(res, refusal(404, 'PARTY_NOT_OFFERED', 'partyNotOffered')) };
     if (facts.refusal) return { answered: overCapacity(res, facts.refusal) };
@@ -124,8 +139,8 @@ function buildPartyController({
     return { add, quote: facts.quote };
   }
 
-  const viewOf = (quote, add, lang) => {
-    const view = words.quoteView({ quote, add }, lang);
+  const viewOf = (quote, add, lang, stay = null) => {
+    const view = quote.overflow ? overflowApi.view(quote, add, lang, stay ? lodgingName(stay) : '') : words.quoteView({ quote, add }, lang);
     return { ...view, canCard: Boolean(paymentProviders.active()) };
   };
 
@@ -133,15 +148,16 @@ function buildPartyController({
   function quote(req, res) {
     const out = judge(req.guest, req.body, res);
     if (out.answered) return out.answered;
-    return publicHttp.ok(res, viewOf(out.quote, out.add, languageOf(req, req.guest.stay)));
+    return publicHttp.ok(res, viewOf(out.quote, out.add, languageOf(req, req.guest.stay), req.guest.stay));
   }
 
   // Rule 6 — the acceptance of the non-refundable supplement is the order's own record: the day it was ticked and the wording the guest saw.
-  const lineOf = (add, totalCents, lang = 'fr', acceptedAt = null) => ({
+  const lineOf = (add, totalCents, lang = 'fr', acceptedAt = null, priced = null) => ({
     kind: 'party',
     title: words.wordsOf(lang).lineTitle,
     add,
     total: totalCents / 100,
+    ...(priced ? overflowApi.lineExtra(priced) : {}),
     ...(acceptedAt ? { terms: { acceptedAt: acceptedAt.toISOString(), wording: words.wordsOf(lang).accept, notice: words.wordsOf(lang).nonRefundable } } : {}),
   });
 
@@ -185,7 +201,7 @@ function buildPartyController({
     let order;
     try {
       order = orders().create({
-        reservationId: stay.id, sessionId: req.guest.session.id, payment: 'card', status: 'awaiting_payment', lines: [lineOf(add, priced.totalCents, lang, at)], total: priced.totalCents / 100,
+        reservationId: stay.id, sessionId: req.guest.session.id, payment: 'card', status: 'awaiting_payment', lines: [lineOf(add, priced.totalCents, lang, at, priced)], total: priced.totalCents / 100,
         heldUntil: new Date(at.getTime() + HOLD_MS).toISOString(), clientKey, collectAt: 'arrival', now: at,
       });
     } catch (err) {
@@ -251,16 +267,16 @@ function buildPartyController({
     const rawKey = req.get('Idempotency-Key');
     if (rawKey !== undefined && !CLIENT_KEY.test(rawKey)) return fail(res, invalid('invalidRequest'));
     const clientKey = rawKey || null;
-    if (!isObject(body) || Object.keys(body).some((k) => !['add', 'quotedTotalCents', 'nonRefundableAccepted'].includes(k))) return fail(res, invalid('invalidRequest'));
+    if (!isObject(body) || Object.keys(body).some((k) => !['add', 'quotedTotalCents', 'nonRefundableAccepted', 'overflowPersons'].includes(k))) return fail(res, invalid('invalidRequest'));
     if (!stay.demo && clientKey) {
       const earlier = orders().findByClientKey(guest.session.id, clientKey);
       if (earlier) return replay(res, earlier);
     }
-    const out = judge(guest, { add: body.add }, res);
+    const out = judge(guest, { add: body.add, overflowPersons: body.overflowPersons }, res);
     if (out.answered) return out.answered;
     const { add: counts, quote: priced } = out;
     if (!Number.isInteger(body.quotedTotalCents) || body.quotedTotalCents < 0) return fail(res, invalid('invalidRequest'));
-    if (body.quotedTotalCents !== priced.totalCents) return fail(res, refusal(409, 'PARTY_QUOTE_STALE', 'partyQuoteStale'), { quote: viewOf(priced, counts, languageOf(req, stay)) });
+    if (body.quotedTotalCents !== priced.totalCents) return fail(res, refusal(409, 'PARTY_QUOTE_STALE', 'partyQuoteStale'), { quote: viewOf(priced, counts, languageOf(req, stay), stay) });
     const free = priced.totalCents <= 0;
     if (!free && body.nonRefundableAccepted !== true) return fail(res, refusal(400, 'PARTY_TERMS_REQUIRED', 'partyTermsRequired'));
     const at = now();
@@ -280,6 +296,7 @@ function buildPartyController({
    */
   function paid(order, { at, paidCents, paidDate, paidAt }) {
     const line = order.lines.find((l) => l.kind === 'party');
+    if (line.overflowPersons > 0) return overflowApi.paid(order, line, { at, paidCents, paidDate, paidAt });
     const result = sdk.core.reservations.addTravellers(order.reservationId, line.add, {
       label: HISTORY_LABEL, paid: { amountCents: paidCents, paidDate, ref: order.id },
     });

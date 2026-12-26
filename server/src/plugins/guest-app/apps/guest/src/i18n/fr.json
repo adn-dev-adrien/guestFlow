@@ -469,6 +469,13 @@
  "party.priceHint": "Calculé avec le tarif de votre séjour.",
  "party.notOffered": "L’ajout de voyageurs n’est pas proposé pour ce séjour.",
  "party.cardOff": "Le paiement en ligne est momentanément indisponible : l’ajout de voyageurs ne peut pas être payé pour l’instant.",
+ "party.overflow.title": "Option : {name}",
+ "party.overflow.switch": "Loger des voyageurs ajoutés à {name}",
+ "party.overflow.persons": "Personnes à {name}",
+ "party.overflow.locked": "Au-delà de {max} à {main}, {name} est nécessaire.",
+ "party.overflow.note": "Payé en ligne avec le reste, non remboursable.",
+ "beds.tabsLabel": "Logement",
+ "beds.tabMain": "Le logement",
  "order.partySent": "Voyageurs ajoutés",
  "orders.abandonParty": "Abandonner cet ajout"
 }
