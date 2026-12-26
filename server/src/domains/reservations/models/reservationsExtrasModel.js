@@ -10,7 +10,7 @@ const { buildExtrasBaseline, arrivalBaselineOf, mergeMidStayIntoDetail, parseBas
 const { buildEditLock } = require('../utils/midStayExtrasWindow');
 const { notDepartureCharge } = require('../utils/departureChargeLines');
 const { typedCountOf } = require('../utils/typedCounts');
-const { splitComplementByPoste, allocateComplementAdjustment } = require('../utils/complementAllocation');
+const { splitComplementByPoste, allocateComplementAdjustment, allocateOfferedGaps } = require('../utils/complementAllocation');
 const stayClockModel = require('./stayClockModel');
 const { hasLineId } = require('../utils/lineRowTarget');
 const { keyLines } = require('../../pricing/utils/pricing/lineKeys');
@@ -522,8 +522,13 @@ function build(ctx) {
       const reservation = model.getByIdWithDetails(reservationId);
       if (!reservation) return null;
       const auto = autoAmount != null ? Number(autoAmount) : Number(row.complementAmount || 0);
-      const base = splitComplementByPoste(arrivalComplementDetailFromReservation(reservation, { against: auto }).detail, auto);
-      const allocation = allocateComplementAdjustment({ target: Number(row.complementAmount || 0), ...base });
+      const { detail } = arrivalComplementDetailFromReservation(reservation, { against: auto });
+      const base = splitComplementByPoste(detail, auto);
+      let keys = [];
+      try { keys = JSON.parse(reservation.complementOfferedGaps) || []; } catch { keys = []; }
+      const target = Number(row.complementAmount || 0);
+      // specs/sas/offer-whole-complement.md rule 10 — offered gap lines come off their own poste.
+      const allocation = (keys.length ? allocateOfferedGaps({ base, detail, keys, target }) : null) || allocateComplementAdjustment({ target, ...base });
       // §3.6 règle 33 — le plancher est une règle serveur, pas une politesse du champ : un ajustement
       // sous `hébergement + taxe` est remonté au plancher AVANT d'être stocké. Sans ça, la somme des
       // postes (bornée, elle) dépasserait le montant stocké et l'écart repartirait dans la ligne de
@@ -544,6 +549,10 @@ function build(ctx) {
       database.prepare('UPDATE reservations SET complementAllocation = ? WHERE id = ?')
         .run(JSON.stringify(stored), reservationId);
       return allocation;
+    },
+    // specs/sas/offer-whole-complement.md rules 5, 10-12 — the fiche's save and the departure SAS offer the gap lines through the very step the arrival SAS writes.
+    applyOfferedGaps(reservationId, options) {
+      return ctx.applyOfferedGaps(reservationId, options);
     },
     // The floor an arrival-complement adjustment may not go under: the tourist tax + the accommodation
     // auto-gap, neither of which an adjustment ever touches (§3.6 rules 32-34). Returned to the client

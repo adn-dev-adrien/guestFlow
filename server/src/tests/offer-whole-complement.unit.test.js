@@ -165,3 +165,38 @@ test('departure SAS — the recalled gap lines are offerable too, and the person
   assert.equal(rowOf(id).adults, 2);
   assert.equal(rowOf(id).complementAmount, 0);
 });
+
+const { liveQuote } = require('./ledgerFixture');
+
+test('fiche — the live quote serves the card lines with their key and offer state, priced under the offered gap', async () => {
+  const id = stayRaised({ sold: false });
+  const opts = { adults: 3, selectedOptions: [{ optionId: LINEN, quantity: 2 }] };
+  const plain = await liveQuote(id, opts);
+  const guest = plain.checkoutComplement.lines.find((l) => l.label === 'Voyageur supplémentaire');
+  assert.deepEqual([guest.key, guest.offerable, guest.offered], ['gap:accommodation', true, false]);
+  assert.equal(plain.checkoutComplement.lines.find((l) => l.label === 'Complément de taxe de séjour').offerable, undefined, 'rule 6 — no toggle on the commune\'s tax');
+  const offered = await liveQuote(id, { ...opts, complementOfferedGaps: ['gap:accommodation', `gap:opt:${LINEN}`] });
+  assert.equal(offered.complementAmount, 3.6, 'only the tourist tax is left to collect');
+  const struck = offered.checkoutComplement.lines.find((l) => l.label === 'Voyageur supplémentaire');
+  assert.deepEqual([struck.offered, struck.amount, struck.originalAmount], [true, 0, 75]);
+});
+
+test('fiche — « Tout offrir » on a stay holding an added guest: the quote is the stay without them and its lines read offered', async () => {
+  const id = stayRaised();
+  const quote = await liveQuote(id, { adults: 3, removeAddedGuests: true, selectedOptions: [{ optionId: LINEN, quantity: 2 }] });
+  assert.equal(quote.complementAmount, 0);
+  const guest = quote.checkoutComplement.lines.find((l) => l.label === 'Voyageur supplémentaire');
+  assert.deepEqual([guest.addedGuests, guest.offered, guest.amount, guest.originalAmount], [true, true, 0, 75]);
+  assert.equal(quote.addedGuestsRemoval.text, '1 adulte sera retiré de la réservation');
+});
+
+test('fiche — the save stores the offered keys under the adjustment and removes the added guests', () => {
+  const id = stayRaised({ sold: false });
+  save(id, (body) => { body.complementOfferedGaps = ['gap:accommodation', `gap:opt:${LINEN}`]; });
+  assert.equal(rowOf(id).complementOfferedGaps, JSON.stringify(['gap:accommodation', `gap:opt:${LINEN}`]));
+  assert.equal(rowOf(id).complementAmount, 3.6);
+  const again = stayRaised();
+  save(again, (body) => { body.removeAddedGuests = true; body.complementOfferedGaps = []; });
+  assert.equal(rowOf(again).adults, 2);
+  assert.equal(rowOf(again).complementAmount, 0);
+});

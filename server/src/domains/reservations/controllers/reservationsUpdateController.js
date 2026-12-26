@@ -62,6 +62,8 @@ const { carryStoredCustomContribs, enterMidStayExtrasWindow, numberAppendedLines
 const { complementCreditPhantomCents, judgedOverpaymentOf, overpaymentIntroducedBy, storedOverpayment, syncLoweredObligations } = require('./reservationsOverpayment');
 const { adjustedComplementChanges, complementOverrideMoved } = require('./reservationsArrivalPaymentController');
 
+const { sanitiseGapKeys } = require('../utils/offeredGaps');
+const { withAddedGuestsRemoved } = require('../utils/addedGuestsOffer');
 const formatEurosFr = (n) => require('../utils/reservationLedger').formatEuros(n);
 // specs/payments/reservation-payment-ledger.md rules 16, 18, 21 — the save-side twin of the row editor.
 function ledgerAmountRefusal({ body, stored, quote, engineInput }) {
@@ -265,6 +267,9 @@ function applyUpdate(req, res, pastUnlocked, {
   // specs/tech/reservations-backend-mvc.md rule 26 reading (audit R44-C-L3) — a stay that does not exist is refused before any
   // pricing or write: the insert used to reach the lines and fail on their foreign key (500).
   if (!storedBefore) return res.status(404).json({ error: 'Réservation non trouvée' });
+  // specs/sas/offer-whole-complement.md rule 5 — « Tout offrir » on the fiche: the added people leave before anything is priced.
+  const offeredGapsAsked = req.body.complementOfferedGaps;
+  if (req.body.removeAddedGuests === true) req.body = withAddedGuestsRemoved(req.body, storedBefore);
   const financeError = validateStayFinance(req.body, storedBefore);
   if (financeError) return res.status(400).json(financeErrorBody(financeError));
 
@@ -917,6 +922,8 @@ function applyUpdate(req, res, pastUnlocked, {
     model.updateReservation(id, modelPayload, quote, nightBlocks, nextIcalSyncLocked, { keepPricing, stayPinned });
     model.storePlatformOptionsAmount(id, req.body.platformOptionsAmount);
     if (!keepPricing) writePricedLines();
+    // specs/sas/offer-whole-complement.md rules 10-12, 13 — the gap lines the form offers, laid under the adjustment they stand for (an unpaid complement only).
+    if (Array.isArray(offeredGapsAsked)) model.applyOfferedGaps(id, { keys: sanitiseGapKeys(offeredGapsAsked), ...(keepPricing ? {} : { auto: quote.complementAmountAuto }) });
     staySeams.persist(id, req.body, quote, db);
     // Rule 102 — the open arrival complement's keys hold, in the baseline, what its arrival lines hold once written.
     if (!keepPricing && midStayWindow && midStayWindow.rebaseKeys.length) model.rebaseArrivalExtrasKeys(id, midStayWindow.rebaseKeys);

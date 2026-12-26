@@ -267,12 +267,12 @@ function build(ctx) {
     else if (before.length) database.prepare('UPDATE reservations SET complementAmountOverride = NULL WHERE id = ?').run(reservationId);
   };
   // The departure SAS recalls the unpaid arrival complement: the same two gestures, on the stored complement (the engine's figure laid under the adjustment).
-  const applyOfferedGaps = (reservationId, { keys, removeGuests = false }) => {
+  const applyOfferedGaps = (reservationId, { keys, removeGuests = false, auto: knownAuto = null }) => {
     if (removeGuests) removeAddedGuests(reservationId);
     if (keys === undefined) return;
     const row = database.prepare('SELECT complementAmount, complementPaid FROM reservations WHERE id = ?').get(reservationId);
     if (!row || Number(row.complementPaid || 0) === 1) return;
-    const auto = ctx.arrivalComplementEngine ? round2(ctx.arrivalComplementEngine(reservationId)) : round2(row.complementAmount);
+    const auto = knownAuto != null ? round2(knownAuto) : ctx.arrivalComplementEngine ? round2(ctx.arrivalComplementEngine(reservationId)) : round2(row.complementAmount);
     database.prepare("UPDATE reservations SET complementAmount = ?, updatedAt = datetime('now') WHERE id = ?").run(auto, reservationId);
     storeOfferedGaps(reservationId, keys, auto);
     reapplyComplementOverride(reservationId, auto);

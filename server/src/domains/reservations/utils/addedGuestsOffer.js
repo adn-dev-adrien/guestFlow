@@ -6,6 +6,8 @@
  *   restoredPartyOf(row)  → the party to write back ({ adults, teens, children, removedAdults, removedOthers }), or null when nobody was added
  */
 
+const { EXTRA_GUEST_GAP_LABEL } = require('../../catalogue/utils/complementGapLines');
+
 const int = (value) => Math.max(0, Math.round(Number(value) || 0));
 
 // Direct stays priced from the fiche record no sold party (only platform stays do, by trigger): their added guests are not offerable (shortcut: upgrade when the solde payment stamps the party for every channel).
@@ -48,4 +50,25 @@ function removalText(restored, { future = false } = {}) {
   return `${who} ${future ? (plural ? 'seront retirés' : 'sera retiré') : (plural ? 'retirés' : 'retiré')} de la réservation`;
 }
 
-module.exports = { soldPartyOf, restoredPartyOf, removalText };
+/** The body of a save with the added people taken off (an unpaid complement only): nothing to restore → the body as it is. */
+function withAddedGuestsRemoved(body, stored) {
+  if (Number(stored.complementPaid || 0) === 1) return body;
+  const restored = restoredPartyOf(stored);
+  return restored ? { ...body, adults: restored.adults, teens: restored.teens, children: restored.children } : body;
+}
+
+/** The live quote's gap lines, the added people's marked (as the stored reader marks them) against the party the form holds. */
+function flagAddedGuestLines(lines, stored, body) {
+  if (!Array.isArray(lines) || !stored || Number(stored.complementPaid || 0) === 1) return lines;
+  const live = { ...stored, adults: body.adults ?? stored.adults, teens: body.teens ?? stored.teens, children: body.children ?? stored.children };
+  if (!restoredPartyOf(live)) return lines;
+  return lines.map((line) => (line.kind === 'gapTax' || line.label === EXTRA_GUEST_GAP_LABEL ? { ...line, addedGuests: true } : line));
+}
+
+/** What the fiche tells under the added people's line: `{ adults, others, text }`, or null when the stay holds nobody added. */
+function addedGuestsRemovalOf(stored) {
+  const restored = stored && Number(stored.complementPaid || 0) !== 1 ? restoredPartyOf(stored) : null;
+  return restored ? { adults: restored.removedAdults, others: restored.removedOthers, text: removalText(restored, { future: true }) } : null;
+}
+
+module.exports = { soldPartyOf, restoredPartyOf, removalText, withAddedGuestsRemoved, flagAddedGuestLines, addedGuestsRemovalOf };

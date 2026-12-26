@@ -22,6 +22,7 @@ const {
 } = require('../../pricing/utils/pricing/settlement');
 
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
+const { isOfferableGapLine } = require('./offeredGaps');
 
 function parseDetail(detail) {
   if (Array.isArray(detail)) return detail;
@@ -99,6 +100,9 @@ function arrivalOverrideFromTyped({ typed, floor, endOfStayAmount, deferred }) {
  */
 function buildCheckoutComplement(reservation, arrivalDetail, card = null) {
   const r = reservation || {};
+  // specs/sas/offer-whole-complement.md rule 13 — the arrival lines the operator may offer: gap lines of an unpaid arrival complement (the added people's by their removal).
+  const offerableArrival = Number(r.complementPaid || 0) !== 1 && Boolean(card);
+  const offeredKeys = new Set((card && card.offeredGapKeys) || []);
   const arrivalAmount = round2(arrivalDetail ? arrivalDetail.amount : r.complementAmount);
   // Deferred while the arrival complement is still to collect, or both were settled by the merged card's one
   // collection; paid apart, the two collections happened at two moments and keep their own cards (§3.2 edge cases).
@@ -112,10 +116,17 @@ function buildCheckoutComplement(reservation, arrivalDetail, card = null) {
       label: l.label,
       qty: Number(l.qty || 1),
       unitPrice: round2(l.unitPrice),
-      amount: round2(l.amount),
+      amount: offerableArrival && isOfferableGapLine(l) && offeredKeys.has(l.key) ? 0 : round2(l.amount),
+      ...(offerableArrival && isOfferableGapLine(l) && offeredKeys.has(l.key) ? { originalAmount: round2(l.amount) } : {}),
       // specs/sas/arrival-complement-gap-lines.md — the gap lines keep their arithmetic on the merged card.
       ...(l.detail ? { kind: l.kind, detail: l.detail } : {}),
+      ...(offerableArrival && isOfferableGapLine(l) ? { key: l.key, offerable: true, offered: offeredKeys.has(l.key), ...(l.addedGuests ? { addedGuests: true } : {}) } : {}),
       origin: 'arrival',
+    })),
+    // The added people already taken off the form: their lines stay in the card, offered, so the gesture can be undone.
+    ...((card && card.removedGuestLines) || []).map((l) => ({
+      label: l.label, qty: Number(l.qty || 1), unitPrice: round2(l.unitPrice), amount: 0, originalAmount: round2(l.amount), ...(l.detail ? { kind: l.kind, detail: l.detail } : {}),
+      key: l.key, offerable: true, offered: true, addedGuests: true, origin: 'arrival',
     })),
     ...endOfStayLines.map((l) => ({
       label: l.label,
@@ -124,7 +135,7 @@ function buildCheckoutComplement(reservation, arrivalDetail, card = null) {
       amount: round2(l.amount),
       origin: 'endOfStay',
     })),
-  ].filter((l) => l.amount > 0);
+  ].filter((l) => l.amount > 0 || l.offered === true);
 
   const adjusted = Boolean(card) && card.override !== '' && card.override != null;
   return {
@@ -171,7 +182,7 @@ function liveEndOfStayLines(row, quote) {
  * @param {object} params.quote fresh engine quote (`complementAmount`, `complementDetailLines`,
  *                              `endOfStayComplementTotal`, `midStayExtrasLines`).
  */
-function buildLiveCheckoutComplement({ row, quote, adjustment = null, override = null } = {}) {
+function buildLiveCheckoutComplement({ row, quote, adjustment = null, override = null, offeredGapKeys = [], removedGuestLines = [] } = {}) {
   const r = row || {};
   const q = quote || {};
   const endOfStayLines = liveEndOfStayLines(r, q);
@@ -182,7 +193,9 @@ function buildLiveCheckoutComplement({ row, quote, adjustment = null, override =
       endOfStayComplementDetail: endOfStayLines,
     },
     { amount: q.complementAmount, paid: r.complementPaid, detail: q.complementDetailLines || [] },
-    { arrivalAuto: q.complementAmountAuto, adjustment, override },
+    {
+      arrivalAuto: q.complementAmountAuto, adjustment, override, offeredGapKeys, removedGuestLines,
+    },
   );
 }
 
