@@ -975,6 +975,8 @@ export default function PricingSummary({
           })()}
 
           {ledger ? (
+            // Below lg the sticky bar already names « Reste à percevoir » beside « Encaisser » (declutter rule 26).
+            !wide && collect && ledger.closing.amount != null ? null : (
             <Box data-testid="summary-closing" sx={{ position: { lg: 'sticky' }, bottom: { lg: 0 }, zIndex: { lg: 1 }, bgcolor: 'background.paper', display: 'flex', flexDirection: 'column', gap: 1.5, pb: 0.5 }}>
               <Divider />
               <Box data-testid="summary-due" sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
@@ -989,6 +991,7 @@ export default function PricingSummary({
                 </Button>
               )}
             </Box>
+            )
           ) : (
             <>
             {coverageOn && <PaymentCoverageChips payments={quote?.payments || []} />}

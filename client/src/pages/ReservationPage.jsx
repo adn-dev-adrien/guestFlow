@@ -320,6 +320,7 @@ export default function ReservationPage() {
             clients={clients}
             clientId={form.clientId}
             searchOpen={clientSearchOpen}
+            foldable={Boolean(editingReservationId) && !isDevisMode}
             onSearchOpenChange={setClientSearchOpen}
             onSearchInput={setClientSearch}
             onPick={(val) => { setPendingClient(null); updateForm({ clientId: val.id }); setSelectedClient(val); }}

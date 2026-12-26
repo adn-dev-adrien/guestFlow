@@ -92,6 +92,8 @@ Rules marked (Qn) carry the decision taken on that question (§9).
     (c) The reading cards name their facts « Dates » (card « Séjour ») and « Composition » (card « Voyageurs »), never the card's own title again; « Modifier » sits on the title line in both, the capacity line moves to the card's body.
     (d) A plugin's bar action reads its own tooltip in the phone's overflow menu, never a generic label.
     (e) The planning/arrival card says « Complément perçu : X » once collected (planning-arrival-alerts).
+26. **« Reste à percevoir » is said once below `lg` (2026-12-26, loop dec3 reservations-10 a, owner decision).** When the sticky bar carries « Reste à percevoir » beside « Encaisser » (something to collect), the summary opened from the bar ends on « Total du séjour » and does not print the closing line again; « Finance » keeps its row. With nothing to collect the closing line stays (the bar then carries the total). From `lg` unchanged (rule 25 a). Test `PricingSummary.reste-once.test.jsx`.
+27. **The « Client » card reads like « Séjour » and « Voyageurs » (2026-12-26, loop dec3 reservations-10 b, owner decision).** On a stored reservation (not a quote, not a fiche being created) « Changer le client » and « Nouveau client » sit behind « Modifier » on the title row (`ClientSectionCard` prop `foldable`), closed at each opening; the client chip, badges and CGV lines stay in view. Test `ClientSectionCard.fold.test.jsx`.
 
 ## 4. Architecture
 
@@ -125,6 +127,7 @@ Rules marked (Qn) carry the decision taken on that question (§9).
 | `components/` | `client/src/components/reservation/ExtrasSection.jsx` | T | Taken lines in view, one fold for the rest |
 | `components/` | `client/src/components/reservation/OptionCategorySection.jsx` | T | Unfolded view and creation |
 | `components/` | `client/src/components/FoldToggle.jsx` | C | The button of a fold (« Détail », « Modifier », « Voir les N autres ») |
+| `components/` | `client/src/components/fiche/ClientSectionCard.jsx`, `client/src/components/PricingSummary.jsx` | T | Rules 26, 27 |
 | `components/` | `client/src/components/reservation/FactList.jsx` | C | Facts of a card in reading mode |
 | `components/` | `client/src/components/reservation/StaySection.jsx` | T | Reading mode, platform |
 | `components/` | `client/src/components/reservation/GuestsBedsSection.jsx` | T | Reading mode |

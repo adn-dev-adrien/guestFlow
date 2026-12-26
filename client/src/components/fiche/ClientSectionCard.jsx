@@ -20,10 +20,12 @@
  *   badges?              ReactNode  row of badges under the chip (language, origin…)
  *   footer?              ReactNode  below the buttons (terms acceptance lines)
  *   renderSearch?        ({ autoFocus }) => ReactNode   replaces the search Autocomplete (the session fiche's picker, ordered by stay)
+ *   foldable?            boolean    a stored reservation: « Changer le client » / « Nouveau client » sit behind « Modifier » on the title
+ *                                   row, closed at each opening (specs/reservations/reservation-fiche-declutter.md rule 27)
  *   title?               string     card title (default « Client »)
  *   cardSx?, contentSx?  forwarded to `FicheSectionCard`
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { Autocomplete, Box, Button, Stack, TextField, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
@@ -32,6 +34,7 @@ import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt1';
 import { COARSE_POINTER, TOUCH_TARGET } from '../../utils/touchHitArea';
 import FicheSectionCard from './FicheSectionCard';
+import FoldToggle from '../FoldToggle';
 
 export default function ClientSectionCard({
   client,
@@ -47,11 +50,22 @@ export default function ClientSectionCard({
   footer = null,
   renderSearch = null,
   title = 'Client',
+  foldable = false,
   cardSx,
   contentSx,
 }) {
+  const [open, setOpen] = useState(false);
+  const folded = foldable && !open;
+  const attached = Boolean(client) && !searchOpen;
   return (
-    <FicheSectionCard title={title} cardSx={cardSx} contentSx={contentSx}>
+    <FicheSectionCard
+      title={title}
+      aside={foldable && attached ? <FoldToggle expanded={open} onToggle={() => setOpen((v) => !v)}>{open ? 'Replier' : 'Modifier'}</FoldToggle> : null}
+      asidePlacement="end"
+      headerMb={foldable && attached ? 1 : undefined}
+      cardSx={cardSx}
+      contentSx={contentSx}
+    >
       <Stack spacing={1.25}>
         {client && !searchOpen ? (
           <>
@@ -90,6 +104,7 @@ export default function ClientSectionCard({
                 {badges}
               </Box>
             )}
+            {!folded && (
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, flexWrap: 'wrap', alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'flex-end', gap: 1 }}>
               <Button size="small" variant="outlined" startIcon={<SwapHorizIcon />} onClick={() => onSearchOpenChange(true)} sx={{ width: { xs: '100%', sm: 'auto' } }}>
                 Changer le client
@@ -98,6 +113,7 @@ export default function ClientSectionCard({
                 Nouveau client
               </Button>
             </Box>
+            )}
             {footer}
           </>
         ) : (
