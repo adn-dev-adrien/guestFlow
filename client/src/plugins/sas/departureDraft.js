@@ -15,6 +15,8 @@
  *   offered           — Set of offer keys (« Offrir »)
  */
 
+import { offeredGapsDraft } from './offerGroup';
+
 const RECALLED_REF = /^(option|resource|custom|extraGuests):(\d+)(?::(\d+))?$/;
 
 export default function buildDepartureDraft({
@@ -42,5 +44,7 @@ export default function buildDepartureDraft({
       .map((key) => RECALLED_REF.exec(String(key)))
       .filter(Boolean)
       .map(([, kind, id, lineId]) => ({ kind, id: Number(id), ...(lineId ? { lineId: Number(lineId) } : {}) })),
+    // specs/sas/offer-whole-complement.md §4.3 — the recalled gap lines offered by key, and whether the added people leave the stay.
+    ...offeredGapsDraft(offered),
   };
 }

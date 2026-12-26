@@ -47,3 +47,21 @@ export default function OfferableLine({ text, offered = false, onToggle, prefix 
     </Stack>
   );
 }
+
+/**
+ * « Tout offrir » beside a complement total (specs/sas/offer-whole-complement.md rule 3): offers every offerable line at once, pressed
+ * again it bills everything back. Props: `allOffered`, `onToggle`.
+ */
+export function OfferAllButton({ allOffered, onToggle }) {
+  return (
+    <Button
+      size="small"
+      color="success"
+      variant={allOffered ? 'contained' : 'outlined'}
+      onClick={onToggle}
+      sx={{ minHeight: 44, minWidth: 120, flexShrink: 0 }}
+    >
+      {allOffered ? '✓ Tout offert' : 'Tout offrir'}
+    </Button>
+  );
+}

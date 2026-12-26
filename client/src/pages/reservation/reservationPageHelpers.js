@@ -27,6 +27,8 @@ export const UNPAID_STAY_FORM_FIELDS = {
   complementDeferredToCheckout: false,
   checkoutComplement: null,
   complementAmountOverride: '',
+  complementOfferedGaps: [],
+  removeAddedGuests: false,
   endOfStayComplementAmountOverride: '',
   endOfStayComplementAmountAuto: 0,
   complementAdjustment: null,

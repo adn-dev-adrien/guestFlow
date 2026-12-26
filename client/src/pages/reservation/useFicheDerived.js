@@ -156,6 +156,9 @@ export function useFicheDerived(ctx) {
     // every save, so the preview, the fiche total and the stored amount can never disagree.
     complementAmountOverride: form.complementAmountOverride === '' ? null : Number(form.complementAmountOverride),
     complementTypedAmount: form.complementTypedAmount ?? null,
+    // specs/sas/offer-whole-complement.md §4.3 — the gap lines the form offers and the added people it takes off: intent only, the server prices and restores.
+    complementOfferedGaps: form.complementOfferedGaps || [],
+    removeAddedGuests: Boolean(form.removeAddedGuests),
     depositDisabled: Boolean(form.depositDisabled),
     // specs/sas/force-extras-complement-on-platform.md §3 rule 4: on non-direct platforms, every
     // extras line is routed to the Complément server-side at save. We mirror that bit here

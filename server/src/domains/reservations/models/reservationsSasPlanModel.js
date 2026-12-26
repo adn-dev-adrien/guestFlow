@@ -142,7 +142,7 @@ function build(ctx) {
         const taxOfAdded = complementTaxIsAddition(r, taxAmount) && !complementCollected && restoredParty != null;
         const taxGone = taxOfAdded && removeAddedGuests === true;
         lines.push({
-          key: null, group: 'existing', label: complementTaxIsAddition(r, taxAmount) ? ADDED_GUESTS_TAX_LABEL : 'Taxe de séjour', qty: 1, unitPrice: taxAmount,
+          key: taxOfAdded ? 'guests:tax' : null, group: 'existing', label: complementTaxIsAddition(r, taxAmount) ? ADDED_GUESTS_TAX_LABEL : 'Taxe de séjour', qty: 1, unitPrice: taxAmount,
           real: taxAmount, billed: taxGone ? 0 : taxAmount, offerable: taxOfAdded, offered: taxGone, ...(taxOfAdded ? { addedGuests: true } : {}),
         });
       }
@@ -402,7 +402,8 @@ function build(ctx) {
           unitPrice: round2(w.unitPrice != null ? w.unitPrice : w.stored.unitPrice),
           real,
           billed: offered ? 0 : real,
-          offerable: Boolean(w.lineKey),
+          // specs/sas/offer-whole-complement.md rule 4 — a collected end-of-stay complement is closed.
+          offerable: Boolean(w.lineKey) && Number(row.endOfStayComplementPaid || 0) !== 1,
           offered,
         };
       };

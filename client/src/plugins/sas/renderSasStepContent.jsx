@@ -15,7 +15,8 @@ import FreeBreakfastIcon from '@mui/icons-material/FreeBreakfast';
 import LocalDrinkIcon from '@mui/icons-material/LocalDrink';
 import BakeryDiningIcon from '@mui/icons-material/BakeryDining';
 import SasOfferRow from './SasOfferRow';
-import OfferableLine from './OfferableLine';
+import OfferableLine, { OfferAllButton } from './OfferableLine';
+import { GUESTS_KEY, allOfferKeys, allOffered, canOffer, offerKeyOf } from './offerGroup';
 import ChequeKept from './ChequeKept';
 import CheckIcon from '@mui/icons-material/Check';
 import { CountStepper, RecapPreviewError } from './sasDialogParts';
@@ -30,7 +31,7 @@ export default function renderSasStepContent({
   setBathrobeAdded, bathrobeCount, setBathrobeCount, backToRefusingStep, allItems, missingDep,
   setMissingDep, keysReceived, cautionReturned, extinguisherTariffs, extinguisherQty, setExtinguisherQty,
   stayApplies, splitSettlement, handoverNote, setHandoverNote, sasLock, collectSalesNow,
-  offerPaidSale, stayPayMode, setStayPayMode, stayLinkBlock, isOffered, toggleOffered,
+  offerPaidSale, stayPayMode, setStayPayMode, stayLinkBlock, isOffered, toggleOffered, setOfferedKeys,
   pluginRecapNotes, arrivalTenderOpen, arrivalPayMode, setArrivalPayMode, setArrivalTenders, arrivalTenders,
   setArrivalTenderOpen, setSplitSettlement, renderDepartureRecap, pluginStepFor, stepDataFor, pluginStepValues,
   setPluginStepValue, refreshSasData, arrivalCheque, stayCheque, stored,
@@ -362,6 +363,7 @@ export default function renderSasStepContent({
         };
         const existingLines = recap.lines.filter((l) => l.group === 'existing');
         const addedLines = recap.lines.filter((l) => l.group !== 'existing');
+        const offerAllLines = recap.lines.filter(canOffer);
         const settleBlocked = failed;
         const stayPaidByCheque = Boolean(stored.stay) && !(recap.stayCheque?.remaining > 0);
         return (
@@ -420,8 +422,8 @@ export default function renderSasStepContent({
                   <OfferableLine
                     key={`d${l.key || i}`}
                     text={recapLineText(l)}
-                    offered={l.offerable && l.key ? isOffered(l.key) : false}
-                    onToggle={l.offerable && l.key && !l.offerLocked ? () => toggleOffered(l.key) : undefined}
+                    offered={l.offerable && l.key ? isOffered(offerKeyOf(l)) : false}
+                    onToggle={canOffer(l) ? () => toggleOffered(offerKeyOf(l)) : undefined}
                   />
                 ))
                 : recap.existingTotal > 0 && <Typography variant="body2">Déjà dû : <strong>{shown(recap.existingTotal)}</strong></Typography>}
@@ -430,10 +432,14 @@ export default function renderSasStepContent({
                   key={`a${l.key || i}`}
                   prefix="+ "
                   text={recapLineText(l)}
-                  offered={l.offerable && l.key ? isOffered(l.key) : false}
-                  onToggle={l.offerable && l.key && !l.offerLocked ? () => toggleOffered(l.key) : undefined}
+                  offered={l.offerable && l.key ? isOffered(offerKeyOf(l)) : false}
+                  onToggle={canOffer(l) ? () => toggleOffered(offerKeyOf(l)) : undefined}
                 />
               ))}
+              {/* specs/sas/offer-whole-complement.md rule 8.bis — no dialog: a note says what the gesture does, undoable until the validation. */}
+              {recap.addedGuestsRemoval && isOffered(GUESTS_KEY) && (
+                <Typography variant="body2" color="text.secondary">{recap.addedGuestsRemoval.text} à la validation du SAS</Typography>
+              )}
             </Box>
             <Divider />
             {/* specs/design-system/ui-review-2026-10-19-operations.md rule 4 — nothing to collect reads as such, not
@@ -441,6 +447,8 @@ export default function renderSasStepContent({
                 nothing was owed before this run; the caution deferred to the departure is money still
                 to come, so the badge stays away. */}
             <Box sx={{ position: 'relative' }}>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+                <Box sx={{ minWidth: 0 }}>
               {failed ? (
                 <RecapPreviewError error={preview.error} onRetry={preview.retry} onBack={backToRefusingStep} />
               ) : recap.nothingToCollect && total <= 0 && stayDue <= 0 && caution !== 'reporte' ? (
@@ -450,6 +458,12 @@ export default function renderSasStepContent({
                   {stayStep ? 'Total complément' : 'Total'} : {formatCurrency(total)}
                 </Typography>
               )}
+                </Box>
+                {/* specs/sas/offer-whole-complement.md rule 3 — beside the total, which may read « Rien à percevoir » once everything is offered. */}
+                {!failed && offerAllLines.length > 0 && (
+                  <OfferAllButton allOffered={allOffered(offerAllLines, isOffered)} onToggle={() => setOfferedKeys(allOfferKeys(offerAllLines), !allOffered(offerAllLines, isOffered))} />
+                )}
+              </Stack>
               {/* Rule 23 of collect-stay-payment — a reading aid only: each block still settles on its own buttons. */}
               {!failed && stayStep && stayDue > 0 && total > 0 && (
                 <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.15rem', fontVariantNumeric: 'tabular-nums', ...previewDim }}>

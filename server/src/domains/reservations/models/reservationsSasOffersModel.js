@@ -18,6 +18,10 @@ const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { roundMoneyStrict } = require('../../../shared/money');
 const { BATHROBE_LABEL, BATH_LINEN_LABEL, parseDetailLines, upsellIdsOf } = require('./reservationsModelShared');
 
+const storedGapKeys = (row) => {
+  try { const keys = JSON.parse(row.complementOfferedGaps); return Array.isArray(keys) ? keys : []; } catch { return []; }
+};
+
 function build(ctx) {
   const { catalogue, database, detailRefKeyOf, model, sasFreeUnitsGrant, writeEndOfStayDetail } = ctx;
 
@@ -444,6 +448,7 @@ function build(ctx) {
         for (const l of model.buildArrivalComplementDetail(reservationId, { includeOffered: true, withLineIds: true }).detail) {
           if (Number(l.offered || 0) === 1 && l.ref) seed.offeredKeys.push(keyOf(l.ref));
         }
+        seed.offeredKeys.push(...storedGapKeys(row));
       }
       return seed;
     },
@@ -464,7 +469,9 @@ function build(ctx) {
         ...database.prepare('SELECT id FROM reservation_custom_options WHERE reservationId = ? AND COALESCE(sasArrivalOrigin, 0) = 1')
           .all(reservationId).map((x) => `custom:${Number(x.id)}`),
       ]);
-      return { offeredKeys: offeredKeys.filter((key) => !ownRows.has(key)) };
+      // specs/sas/offer-whole-complement.md rule 11 — the gap lines offered by a previous run read « ✓ Offert » again.
+      const gapKeys = storedGapKeys(database.prepare('SELECT complementOfferedGaps FROM reservations WHERE id = ?').get(reservationId) || {});
+      return { offeredKeys: [...offeredKeys.filter((key) => !ownRows.has(key)), ...gapKeys] };
     },
   };}
 
