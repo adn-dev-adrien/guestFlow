@@ -200,3 +200,13 @@ test('fiche — the save stores the offered keys under the adjustment and remove
   assert.equal(rowOf(again).adults, 2);
   assert.equal(rowOf(again).complementAmount, 0);
 });
+
+// specs/sas/offer-whole-complement.md rule 5 — an accommodation gap the tariff cannot name (« Hébergement · écart ») still leaves with the added people.
+test('rule 5: the unnamed accommodation gap is part of the added people gesture', () => {
+  const { isAddedGuestsGap } = require('../domains/reservations/utils/addedGuestsOffer');
+  assert.equal(isAddedGuestsGap({ kind: 'gapAccommodation', label: 'Hébergement' }), true);
+  assert.equal(isAddedGuestsGap({ kind: 'gapAccommodation', label: 'Voyageur supplémentaire' }), true);
+  assert.equal(isAddedGuestsGap({ kind: 'gapTax' }), true);
+  assert.equal(isAddedGuestsGap({ kind: 'gapOption', label: 'Linge de toilette' }), false);
+  assert.equal(isAddedGuestsGap({ kind: 'remainder' }), false);
+});

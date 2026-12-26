@@ -12,8 +12,8 @@ const { INSTALLMENT_REST_LABEL } = require('../../pricing/utils/pricing/settleme
 const { ADDED_GUESTS_TAX_LABEL } = require('../../../shared/platformPaidGuests');
 const { keyLines } = require('../../pricing/utils/pricing/lineKeys');
 const { roundMoneyOrZero: round2, toCents } = require('../../../shared/money');
-const { itemiseGap, planRestLines, EXTRA_GUEST_GAP_LABEL } = require('../../catalogue/utils/complementGapLines');
-const { restoredPartyOf } = require('../utils/addedGuestsOffer');
+const { itemiseGap, planRestLines } = require('../../catalogue/utils/complementGapLines');
+const { restoredPartyOf, isAddedGuestsGap } = require('../utils/addedGuestsOffer');
 const { roundMoneyStrict, roundMoneyOrZero: num } = require('../../../shared/money');
 const { ARRIVAL_BUCKET_LABELS, historyMoney } = require('../utils/arrivalPaymentHistoryText');
 
@@ -329,7 +329,7 @@ function arrivalComplementDetailFromReservation(r, { includeOffered = false, wit
     const itemised = planRest > 0 || Number(r.complementPaid || 0) === 1 ? null : itemiseGap({ gapCents: toCents(remainder), basis: r.complementGapBasis });
     // specs/sas/offer-whole-complement.md rules 1, 5 — the lines the added people explain leave with them; the single remainder is a gap too.
     const restored = itemised ? restoredPartyOf(r) : null;
-    if (itemised) lines.push(...itemised.map((l) => (restored && (l.kind === 'gapTax' || l.label === EXTRA_GUEST_GAP_LABEL) ? { ...l, addedGuests: true } : l)));
+    if (itemised) lines.push(...itemised.map((l) => (restored && isAddedGuestsGap(l) ? { ...l, addedGuests: true } : l)));
     else lines.push({ kind: 'remainder', key: 'gap:remainder', label: "Complément d'arrivée", qty: 1, unitPrice: remainder, amount: remainder });
   }
   return { amount, paid: Number(r.complementPaid || 0) === 1 ? 1 : 0, detail: lines };

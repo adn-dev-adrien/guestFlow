@@ -6,7 +6,6 @@
  *   restoredPartyOf(row)  → the party to write back ({ adults, teens, children, removedAdults, removedOthers }), or null when nobody was added
  */
 
-const { EXTRA_GUEST_GAP_LABEL } = require('../../catalogue/utils/complementGapLines');
 
 const int = (value) => Math.max(0, Math.round(Number(value) || 0));
 
@@ -69,12 +68,16 @@ function withAddedGuestsRemoved(body, stored) {
   return restored ? { ...body, adults: restored.adults, teens: restored.teens, children: restored.children, extraGuestSurchargeOffered: false } : body;
 }
 
+// specs/sas/offer-whole-complement.md rule 5 — once people were added after payment, the accommodation gap leaves with them whatever its label
+// (« Voyageur supplémentaire » when the tariff names it, « Hébergement · écart » otherwise), and so does the tax gap.
+const isAddedGuestsGap = (line) => line.kind === 'gapTax' || line.kind === 'gapAccommodation';
+
 /** The live quote's gap lines, the added people's marked (as the stored reader marks them) against the party the form holds. */
 function flagAddedGuestLines(lines, stored, body) {
   if (!Array.isArray(lines) || !stored || Number(stored.complementPaid || 0) === 1) return lines;
   const live = { ...stored, adults: body.adults ?? stored.adults, teens: body.teens ?? stored.teens, children: body.children ?? stored.children };
   if (!restoredPartyOf(live)) return lines;
-  return lines.map((line) => (line.kind === 'gapTax' || line.label === EXTRA_GUEST_GAP_LABEL ? { ...line, addedGuests: true } : line));
+  return lines.map((line) => (isAddedGuestsGap(line) ? { ...line, addedGuests: true } : line));
 }
 
 /** What the fiche tells under the added people's line: `{ adults, others, text }`, or null when the stay holds nobody added. */
@@ -89,4 +92,4 @@ const GUESTS_KEY = 'guests:removed';
 /** Rule 8 — a platform « Voyageurs ajoutés » line offered before this version (key `extraGuests:0`) reads as the removal of the people, when they can leave. */
 const removalKeysOf = (keys, row) => (row && Number(row.complementPaid || 0) !== 1 && restoredPartyOf(row) ? keys.map((key) => (key === 'extraGuests:0' ? GUESTS_KEY : key)) : keys);
 
-module.exports = { GUESTS_KEY, removalKeysOf, soldPartyOf, restoredPartyOf, removalText, withAddedGuestsRemoved, flagAddedGuestLines, addedGuestsRemovalOf };
+module.exports = { GUESTS_KEY, removalKeysOf, soldPartyOf, restoredPartyOf, removalText, withAddedGuestsRemoved, flagAddedGuestLines, isAddedGuestsGap, addedGuestsRemovalOf };

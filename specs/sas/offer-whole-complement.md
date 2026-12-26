@@ -70,8 +70,11 @@ them from the reservation**, so their tourist tax is neither billed nor declared
 
 ### 3.2 Added people
 
-5. **Offering the added people removes them from the reservation.** « Voyageur supplémentaire » and the tax
-   line of added people are **one gesture**: offering either toggles both. On commit / save, the party goes
+5. **Offering the added people removes them from the reservation.** The accommodation gap — « Voyageur
+   supplémentaire » when the tariff names it, « Hébergement · écart avec le solde réglé » otherwise (a tariff
+   without a single per-night extra-guest price) — and the tax line of added people are **one gesture**:
+   offering either toggles both (found in the browser check of 2026-12-26: the unnamed gap stayed billed in
+   the recap while the total fell to 0 €). On commit / save, the party goes
    back to the party paid with the solde (`touristTaxSoldAdults` / `touristTaxSoldOccupants` and the age split
    of `touristTaxSoldParty`; for a platform stay `platformPaidAdults` / `platformPaidOccupants`). The engine
    re-quotes: the accommodation gap and the tax gap disappear because the people are gone, not because a flag
@@ -90,7 +93,9 @@ them from the reservation**, so their tourist tax is neither billed nor declared
    A stay whose sold party is unknown keeps the former 0 € behaviour.
 8.bis **No confirmation dialog in the SAS**: once the added people are offered, a note under the line says
    « 1 adulte sera retiré de la réservation à la validation du SAS » (fiche: « … à l'enregistrement ») —
-   the gesture stays undoable until the commit / save.
+   the gesture stays undoable until the commit / save. In the fiche, the « Complément d'arrivée » row stays in
+   the ledger at 0 € while one of its lines is offered (`reservationLedger.js`), so the note and the toggles
+   do not vanish with the amount.
 9. **History** records « Voyageurs ajoutés offerts : 1 adulte retiré de la réservation » with the date and
    the author; re-adding the person later is an ordinary party change (billed again). The offered gap keys that no longer name a
    line once the people are gone are dropped from the stored set; the history of a SAS commit names the offered gap lines
@@ -199,7 +204,7 @@ Server unit tests (`server/src/tests/offer-whole-complement.unit.test.js`): offe
 supplémentaire » restores the paid party and drops both gaps; tax gap not from added people stays and has no
 toggle; offered option gap booked on its poste; « Tout offrir » → 0 € with no tax left; re-open restores the
 keys; typed amount clears keys and vice versa; collected complement refuses; platform « Voyageurs ajoutés ».
-Result: 12 server tests. Review fixes, in their own files: `offer-whole-complement-review.unit.test.js` (12: last gesture
+Result: 13 server tests (the 13th: the unnamed accommodation gap is part of the gesture). Review fixes, in their own files: `offer-whole-complement-review.unit.test.js` (12: last gesture
 wins in both orders, keys pruned after a removal, insurance price kept on the re-quote, sold-party age split, no side effect of a
 preview, platform line as removal in both SAS, history « (offert) », tax reason), `offer-whole-complement-review-routed.unit.test.js`
 (2: a plain save and a departure SAS offering nothing keep the money routed elsewhere), `offer-whole-complement-review-paid.unit.test.js`
