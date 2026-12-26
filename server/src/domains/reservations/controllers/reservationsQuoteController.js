@@ -356,7 +356,8 @@ async function calculatePrice(req, res) {
       // The lines stay laid out against the engine's own amount: under the adjustment they would fold into one « Complément d'arrivée ».
       const autoLines = quote.complementDetailLines;
       engineInput.complementAmountOverride = derived;
-      quote = calculateReservationQuote(engineInput);
+      // The post-processors price it again: the insurance a plugin set on the first run must survive the re-run.
+      quote = await quotePostProcessors.applyLive({ engineInput, quote: calculateReservationQuote(engineInput), calculate: calculateReservationQuote });
       quote.complementDetailLines = autoLines;
     }
   }

@@ -79,3 +79,27 @@ test('rule 9: keys that no longer name a line are dropped once the added people 
   save(id, (b) => { b.adults = 3; });
   assert.equal(rowOf(id).complementAmount, 94.6);
 });
+
+test('the live quote of an offered line keeps the insurance price a plugin set (post-processors run on the re-quote)', async () => {
+  const registry = require('../plugins/sdk/registry');
+  const { createContext } = require('../plugins/sdk/createContext');
+  const { liveQuote } = require('./ledgerFixture');
+  db.prepare("INSERT INTO options (id, title, priceType, price, isCancellationInsurance) VALUES (70, 'Assurance annulation', 'per_night', 3, 1)").run();
+  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 70)').run();
+  registry.reset();
+  registry.configure({ isActive: (pluginId) => pluginId === 'neat', allows: () => true });
+  createContext('neat', {}).quotePostProcessor({
+    id: 'neat', isReady: () => true, priceSync: () => ({ cancellationInsurancePrice: 99 }), priceLive: async () => ({ cancellationInsurancePrice: 99 }),
+  });
+  try {
+    const id = stayRaised();
+    const selectedOptions = [{ optionId: LINEN, quantity: 2 }, { optionId: 70, quantity: 1 }];
+    const insurance = (q) => (q.optionLines || []).find((l) => Number(l.optionId) === 70);
+    const plain = await liveQuote(id, { adults: 3, selectedOptions });
+    assert.equal(insurance(plain).totalPrice, 99);
+    const offered = await liveQuote(id, { adults: 3, selectedOptions, complementOfferedGaps: [`gap:opt:${LINEN}`] });
+    assert.equal(insurance(offered).totalPrice, 99);
+  } finally {
+    registry.reset();
+  }
+});
