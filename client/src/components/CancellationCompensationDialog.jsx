@@ -22,6 +22,7 @@ import ArithmeticTextField from './ArithmeticTextField';
 import DateField from './DateField';
 import { displayDateShort, formatCurrency } from '../utils/formatters';
 import { localIsoToday } from '../utils/isoDay';
+import { formatPlatformLabel } from '../constants/platforms';
 import usePlatforms from '../hooks/usePlatforms';
 import { catalogueApi } from '../services/catalogueApi';
 
@@ -34,15 +35,20 @@ const TITLES = {
 
 const SUBMIT_LABELS = { ask: 'Valider', edit: 'Enregistrer', receive: 'Encaisser', create: 'Ajouter' };
 
-// A picked name keeps the totals together (« Booking » typed twice two ways split the list); a name no longer configured can still be typed.
-function NamePick({ label, value, options, onChange, ...field }) {
+// A picked option stores its canonical value and shows its label; typed text is stored as typed. A picked name keeps the totals together (« Booking » typed twice two ways split the list); a name no longer configured can still be typed.
+function NamePick({ label, value, options, onChange, labelOf = (name) => name, ...field }) {
+  // While typing, the field shows the raw text (a label formatter would trim the spaces being typed).
+  const [typed, setTyped] = useState(null);
   return (
     <Autocomplete
       freeSolo
       fullWidth
       options={options}
-      inputValue={value}
-      onInputChange={(_, text) => onChange(text)}
+      value={value}
+      inputValue={typed ?? (value ? labelOf(value) : '')}
+      getOptionLabel={(option) => (option ? labelOf(option) : '')}
+      onChange={(_, picked) => { setTyped(null); onChange(picked || ''); }}
+      onInputChange={(_, text, reason) => { if (reason === 'input') { setTyped(text); onChange(text); } }}
       renderInput={(params) => <TextField {...params} label={label} {...field} />}
     />
   );
@@ -60,7 +66,7 @@ function StayNamePicks({ platform, propertyName, onPlatform, onProperty }) {
   }, []);
   return (
     <>
-      <NamePick label="Plateforme" value={platform} options={platforms} onChange={onPlatform} required autoFocus helperText="Qui verse l'indemnité." />
+      <NamePick label="Plateforme" value={platform} options={platforms.filter((name) => name !== 'direct')} labelOf={formatPlatformLabel} onChange={onPlatform} required autoFocus helperText="Qui verse l'indemnité." />
       <NamePick label="Logement" value={propertyName} options={propertyNames} onChange={onProperty} />
     </>
   );

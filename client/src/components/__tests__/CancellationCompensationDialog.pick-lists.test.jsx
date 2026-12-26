@@ -48,3 +48,16 @@ test('free typing still works for a platform that is not configured', async () =
   expect(screen.getByRole('combobox', { name: /Plateforme/ })).toHaveValue('Ancienne plateforme');
   expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Ajouter' })).toBeEnabled();
 });
+
+test('a picked platform shows its display label and stores its canonical value', async () => {
+  setPlatformDisplayNames({ gitesdefrance: 'Gîtes de France' });
+  calendarApi.getPlatforms.mockResolvedValue({ platforms: ['direct', 'GitesDeFrance'] });
+  const user = userEvent.setup();
+  const onSubmit = open();
+  await user.click(screen.getByRole('combobox', { name: /Plateforme/ }));
+  expect(screen.queryByRole('option', { name: /direct/i })).not.toBeInTheDocument();
+  await user.click(await screen.findByRole('option', { name: 'Gîtes de France' }));
+  expect(screen.getByRole('combobox', { name: /Plateforme/ })).toHaveValue('Gîtes de France');
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Ajouter' }));
+  expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ platform: 'GitesDeFrance' }));
+});

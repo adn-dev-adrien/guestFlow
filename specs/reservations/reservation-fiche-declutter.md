@@ -53,7 +53,7 @@ Rules marked (Qn) carry the decision taken on that question (§9).
 11. The server names the next row to collect (`ledger.nextDueKey`): the first unpaid row, in ledger order, whose action records a
     payment and is not disabled, or the first unpaid installment of a plan (marked from the plan's card); never the caution. Its button
     is the only filled one. A row paid in part is still to collect: its reste carries the button (« Encaisser » too).
-12. (Q1) A platform payout is announced at its expected net. The summary shows « Reste à percevoir », its amount and « Encaisser · <row> <amount> ». Below `lg` the button sits in the
+12. (Q1, amended by rule 26 below lg) A platform payout is announced at its expected net. The summary shows « Reste à percevoir », its amount and « Encaisser · <row> <amount> ». Below `lg` the button sits in the
     sticky bottom bar. It brings « Finance » into view, opens that row's form and focuses its date. It writes nothing itself.
     A row paid in part is announced at its reste, and the form of that reste opens.
 13. That button is absent when nothing is due, on a cancelled or replaced stay and on a quote. With unsaved changes it behaves as the

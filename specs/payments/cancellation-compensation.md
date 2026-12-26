@@ -214,7 +214,7 @@ quoi elle apparaît dans l'aperçu du journal et dans le CSV des ventes du **moi
     latest answer, success or failure, writes the lists, the totals and the error. Without it, August's
     53,10 € read 0,00 € under the August heading once September's late answer landed.
     Test: `CancellationCompensationsSection.stale-month.test.jsx`.
-32. **« Ajouter une indemnité » picks its names (2026-12-26, loop dec3 money-10, owner decision).** In `create` mode « Plateforme » is a list of the platforms the application knows (`GET /api/platforms`, the same list as the reservation fiche) and « Logement » a list of the configured properties; typing another name stays possible (a platform no longer configured), so a typo is the only way to split a platform, no longer the default. Test `CancellationCompensationDialog.pick-lists.test.jsx`.
+32. **« Ajouter une indemnité » picks its names (2026-12-26, loop dec3 money-10, owner decision).** In `create` mode « Plateforme » is a list of the platforms the application knows (`GET /api/platforms`, the same list as the reservation fiche) and « Logement » a list of the configured properties; typing another name stays possible (a platform no longer configured); the list shows display labels (« Gîtes de France ») but stores the canonical value (`GitesDeFrance`), and omits « direct » (a direct stay has no platform to pay a fee); so a typo is the only way to split a platform, no longer the default. Test `CancellationCompensationDialog.pick-lists.test.jsx`.
 
 ---
 

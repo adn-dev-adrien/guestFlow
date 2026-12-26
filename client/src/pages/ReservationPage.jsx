@@ -72,9 +72,7 @@ export default function ReservationPage() {
   } = ctx;
 
   if (notFound) {
-    const ClientCard = editingReservationId && !isDevisMode ? FoldableClientCard : ClientSectionCard;
-
-  return (
+    return (
       <Box>
         <PageActionBar title={isDevisMode ? 'Devis' : 'Réservation'} onBack={() => navigateBack(navigate, isDevisMode ? '/devis' : DEFAULT_BACK_PATH)} />
         <EmptyState
@@ -125,7 +123,7 @@ export default function ReservationPage() {
     handleManualPriceReviewCancel, unsavedDialog, stickyHeadline, collect, emailSendOpen, setEmailSendOpen, cancelDialogOpen, cancelBusy,
     pricingQuote, heldQuote, setCancelDialogOpen, handleCancelReservation, showSuccess,
   } = ctx;
-
+  const ClientCard = editingReservationId && !isDevisMode ? FoldableClientCard : ClientSectionCard;
 
   return (
     // Below lg the sticky total bar closes the page, flush with the bottom of the screen.
