@@ -194,6 +194,8 @@ is subscribed at Meetch without any manual step once the stay is paid.
 29. **A refund of the insurance line leaves the policy active** *(2026-12-26, insurance-6, accepted)*: refunding the line has no link with « Annuler chez
     Meetch » (rule 21, a manual act); the operator cancels the policy himself when the refund is meant to end the cover.
     > **Sans test** — accepted behaviour: the absence of a link between a refund and the policy is not a rule a test can assert.
+30. **« TVA de la marge » and the premium split** *(2026-12-26, insurance-8; specs/payments/cancellation-insurance.md rule 36)*: the processor's answer carries Meetch's own premium (`cancellationInsurancePremium`, from `pricing/compute`, cache included) and the plugin setting `marginVatRate` (« Prix facturé au client › TVA de la marge », 20 % by default; `PUT /api/meetch/settings` refuses a rate outside 0-99,99, 2 decimals, 422 `marginVatRate`). The premium is exempt, the margin carries the rate. Tests: `server/src/plugins/meetch/tests/meetch-margin-vat-rate.unit.test.js`, `client/src/plugins/meetch/__tests__/SettingsMeetchSection.margin-vat-rate.test.jsx`.
+
 
 ### 3.5 Removal
 
@@ -432,8 +434,8 @@ production use.
 - Automatic transmission of an amount change (rule 19).
 - The « Multirisque » formula as a second choice for the guest: one product is sold.
 - Removing the `neat` plugin from the repository.
-- Accounting of the premium owed to Meetch (the insurance line is revenue like any option; the premium is a
-  supplier invoice).
+- Accounting of the premium owed to Meetch *(amended 2026-12-26 by specs/payments/cancellation-insurance.md rule 36: the premium of the line is cut out of the
+  revenue, exempt, and booked on a third-party account of the plan; the supplier invoice itself stays out of scope)*.
 
 ## 9. Open questions
 

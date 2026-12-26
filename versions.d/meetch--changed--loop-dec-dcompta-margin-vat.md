@@ -1,0 +1,1 @@
+- Réglage « TVA de la marge » (20 % par défaut) : la prime de l'assureur est exonérée, seule la marge porte la TVA.

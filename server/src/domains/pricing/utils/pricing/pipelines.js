@@ -61,7 +61,7 @@ const externalPayment = require('./steps/externalPayment');
  *     planningCardAsQuantity, endOfStaySasAmount, endOfStaySasAmountAuto, endOfStayComplementSettled,
  *     frozenMidStayLines, midStaySettledNotes, refundsTotal, platformPenaltyAmount, arrivalPaymentReduction,
  *     arrivalPaymentTip, complementDeferredToCheckout, complementCollected, quoteKind, validUntil,
- *     devisPromise, cancellationInsurancePriceOverride, cancellationInsuranceExempt, channel, isDirectBooking, persons, discountTarget,
+ *     devisPromise, cancellationInsurancePriceOverride, cancellationInsuranceSplit, cancellationInsuranceExempt, channel, isDirectBooking, persons, discountTarget,
  *     discountFixedAmount, stayDiscountRequest, lineFacts, refundedNoteCredit, refundedStayCredit,
  *     complementClaims, refundedComplementCredit, complementCreditPhantom, composedStay (a plugin's composed stay, or null: domain-privatization rule 13), optionsByProperty, defaultOfferedByProperty, stayWide, earlyArrivalDueTime (the hour an early surcharge is due for: guest-app-arrival-time rule 16), lateDepartureDueTime (the same for a late departure: guest-app-early-late-booking rule 14)
  * clock: clock
@@ -87,7 +87,7 @@ const externalPayment = require('./steps/externalPayment');
  * discounts: accommodationDeltaAmount, accommodationDeltaType, accommodationDiscountAmount,
  *     baseAccommodationAdjustedPrice, engineFinalPrice, priceOverridden
  * stayDiscount: stayDiscount, stayDiscountError, stayDiscountShares
- * vat: accommodationNetPrice, accommodationVatAmount, familyVat, optionsNetPrice, optionsVatAmount,
+ * vat: accommodationNetPrice, accommodationVatAmount, familyVat, insuranceVat, optionsNetPrice, optionsVatAmount,
  *     resourcesNetPrice, resourcesVatAmount, totalNetPrice, totalVatAmount, vatPercentageAccommodation,
  *     vatPercentageOptions, vatPercentageResources
  * totals: discountAmount, finalPrice, totalStayPrice

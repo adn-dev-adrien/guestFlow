@@ -29,7 +29,7 @@ const step = {
     'platformTouristTaxAmountInput', 'planningCardAsQuantity', 'endOfStaySasAmount', 'endOfStaySasAmountAuto',
     'endOfStayComplementSettled', 'frozenMidStayLines', 'midStaySettledNotes', 'refundsTotal',
     'platformPenaltyAmount', 'arrivalPaymentReduction', 'arrivalPaymentTip', 'complementDeferredToCheckout',
-    'complementCollected', 'quoteKind', 'validUntil', 'devisPromise', 'cancellationInsurancePriceOverride', 'cancellationInsuranceExempt',
+    'complementCollected', 'quoteKind', 'validUntil', 'devisPromise', 'cancellationInsurancePriceOverride', 'cancellationInsuranceSplit', 'cancellationInsuranceExempt',
     'channel', 'isDirectBooking', 'persons', 'discountTarget', 'discountFixedAmount', 'stayDiscountRequest', 'lineFacts', 'refundedNoteCredit',
     'refundedStayCredit', 'complementClaims', 'refundedComplementCredit',
     'complementCreditPhantom', 'composedStay', 'optionsByProperty', 'defaultOfferedByProperty', 'stayWide',
@@ -227,6 +227,8 @@ const step = {
       // flagged option's catalogue tariff (unit price × 1, whatever the price type); the locked
       // snapshot of a sold line still wins over it. Null/absent → the catalogue tariff as before.
       cancellationInsurancePriceOverride = null,
+      // cancellation-insurance rule 36 — what the processor says of its price: `{ premium, marginVatRate }`, the insurer's part of the whole-stay price and the VAT rate of the rest. Null: no split.
+      cancellationInsuranceSplit = null,
     } = ctx.input;
     // specs/payments/cancellation-insurance.md rule 30: while a ready processor prices the insurance, its line is outside the stay discount (the processor prices the
     // net accommodation, the line is that price): one reading shared by the fiche, the devis, the runners and the site, in every pass of a quote.
@@ -264,7 +266,7 @@ const step = {
       ...ctx,
       acompteCommissionAmountInput, adults, arrivalPaymentReduction, arrivalPaymentTip, earlyArrivalDueTime, lateDepartureDueTime,
       autoOptionsInComplement, babies, babyBeds, balanceAmount, balancePaid, billableBabyBeds, bookingId,
-      cancellationInsurancePriceOverride, cancellationInsuranceExempt, channel, checkInTime, checkOutTime, children, complementAmount,
+      cancellationInsurancePriceOverride, cancellationInsuranceSplit, cancellationInsuranceExempt, channel, checkInTime, checkOutTime, children, complementAmount,
       complementAmountOverride, complementCollected, complementDeferredToCheckout, complementPaid,
       customOptions, customPrice, defaultOfferedOptionIds, depositAmount, depositAmountOverride,
       depositDisabled, depositPaid, devisPromise, discountPercent, endDate, endOfStayComplementSettled,

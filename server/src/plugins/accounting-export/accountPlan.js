@@ -27,6 +27,9 @@ const VAT_ACCOUNTS = {
 // because the owner owes it to the commune rather than recognising it as turnover.
 const PASS_THROUGH_ACCOUNTS = {
   TOURIST_TAX: '46710000',
+  // specs/payments/cancellation-insurance.md rule 36 — the premium of a cancellation insurance resold at cost is collected for the insurer: a
+  // third-party account, never revenue. A default the accountant changes in the Plan comptable (role `insurancePremiumAccount`).
+  INSURANCE_PREMIUM: '46720000',
 };
 
 // accounting-platform-commission-and-no-deposit.md §3.1.
@@ -106,6 +109,7 @@ const ACCOUNT_LABELS = {
   [VAT_ACCOUNTS.REDUCED_10]:  'TVA 10 %',
   [VAT_ACCOUNTS.STANDARD_20]: 'TVA 20 %',
   [PASS_THROUGH_ACCOUNTS.TOURIST_TAX]: 'Taxe de séjour',
+  [PASS_THROUGH_ACCOUNTS.INSURANCE_PREMIUM]: 'Prime d’assurance annulation',
   [DISCOUNT_ACCOUNT]: 'Rabais accordé',
   [VAT_DEDUCTIBLE_COMMISSION_ACCOUNT]: 'TVA déductible commission',
   [REVERSE_CHARGE_ACCOUNTS.DEDUCTIBLE]: 'TVA déductible autoliquidée',
@@ -134,6 +138,8 @@ const BUCKET_TO_ACCOUNT = {
   options:       REVENUE_ACCOUNTS.COMPLEMENTARY,
   customOptions: REVENUE_ACCOUNTS.COMPLEMENTARY, // custom options ride with options
   resources:     REVENUE_ACCOUNTS.ACTIVITIES,
+  // Rule 36 of specs/payments/cancellation-insurance.md — the premium of a processor-priced insurance line, exempt, booked for the insurer.
+  insurancePremium: PASS_THROUGH_ACCOUNTS.INSURANCE_PREMIUM,
 };
 
 // Refund (« avoir ») buckets → account. Same three revenue accounts as a sale, plus the tourist-tax
@@ -176,6 +182,7 @@ const PLAN_DEFAULTS = Object.freeze({
   vat20Account: VAT_ACCOUNTS.STANDARD_20,
   vat10Account: VAT_ACCOUNTS.REDUCED_10,
   touristTaxAccount: PASS_THROUGH_ACCOUNTS.TOURIST_TAX,
+  insurancePremiumAccount: PASS_THROUGH_ACCOUNTS.INSURANCE_PREMIUM,
   commissionVatAccount: VAT_DEDUCTIBLE_COMMISSION_ACCOUNT,
   discountAccount: DISCOUNT_ACCOUNT,
   tipAccount: TIP_ACCOUNT,
@@ -200,7 +207,7 @@ const PLAN_DEFAULTS = Object.freeze({
 });
 const MAPPED_ROLES = Object.freeze([
   'accommodationAccount', 'complementaryAccount', 'activitiesAccount', 'vat20Account', 'vat10Account',
-  'touristTaxAccount', 'commissionVatAccount', 'discountAccount', 'reverseChargeDeductibleAccount', 'reverseChargeDueAccount',
+  'touristTaxAccount', 'insurancePremiumAccount', 'commissionVatAccount', 'discountAccount', 'reverseChargeDeductibleAccount', 'reverseChargeDueAccount',
 ]);
 
 function planMapper(plan = {}) {

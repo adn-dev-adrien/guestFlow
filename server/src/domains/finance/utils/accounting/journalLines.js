@@ -4,7 +4,7 @@
  * `entryLines(entry, splitFrom)` answers what an entry books, with no account number and no CSV column:
  *   { role, side: 'debit' | 'credit', amountCents, vatRate?, vatCents?, account? }
  * `role` is `customer`, `revenue:<class>` (`accommodation`, `options`, `customOptions`, `resources`, `activities`,
- * `compensation`, `indemnity`, `discount`, `tip`, `closing`), `vat:<rate>`, `touristTax`, `commission`, `commissionVat`, `commissionVatSelf` and
+ * `compensation`, `indemnity`, `discount`, `tip`, `closing`), `vat:<rate>`, `touristTax`, `insurancePremium` (the premium of a processor-priced insurance, collected for the insurer), `commission`, `commissionVat`, `commissionVatSelf` and
  * `commissionVatDue` (the self-assessment of an EU platform's commission, specs/platforms/platform-host-statement-and-commission-vat.md rule 15),
  * `penalty`, or the Mollie journal's `mollieDebit` / `mollieClearing`. `account` is present only when the entry itself pins one (a configured compensation account, a platform's
  * commission account, the account a closing refund found left on the stay's books). An exporter maps the roles to its own
@@ -43,6 +43,7 @@ function create({ accountPlan }) {
     if (line.role.startsWith('revenue:')) return CLASS_ACCOUNTS[line.role.slice('revenue:'.length)];
     if (line.role.startsWith('vat:')) return vatAccountForRate(line.vatRate);
     if (line.role === 'touristTax') return PASS_THROUGH_ACCOUNTS.TOURIST_TAX;
+    if (line.role === 'insurancePremium') return PASS_THROUGH_ACCOUNTS.INSURANCE_PREMIUM;
     if (line.role === 'penalty') return PLATFORM_PENALTY_ACCOUNT;
     if (line.role === 'commissionVatSelf') return REVERSE_CHARGE_ACCOUNTS.DEDUCTIBLE;
     if (line.role === 'commissionVatDue') return REVERSE_CHARGE_ACCOUNTS.DUE;
@@ -58,7 +59,8 @@ function create({ accountPlan }) {
     if (residue !== 0) amounts[amounts.length - 1].amount = round2(amounts[amounts.length - 1].amount + residue);
   };
 
-  const revenueOf = (r) => line(`revenue:${r.name}`, r.side, r.amount, { vatRate: r.rate, ...(r.vatCents != null ? { vatCents: r.vatCents } : {}), ...(r.account ? { account: r.account } : {}) });
+  // Cancellation-insurance rule 36 — the premium is collected for the insurer, like the tourist tax: its own role, never `revenue:`, so no reader counts it as turnover.
+  const revenueOf = (r) => line(r.name === 'insurancePremium' ? 'insurancePremium' : `revenue:${r.name}`, r.side, r.amount, { vatRate: r.rate, ...(r.vatCents != null ? { vatCents: r.vatCents } : {}), ...(r.account ? { account: r.account } : {}) });
   const vatOf = (v, side) => line(`vat:${v.rate}`, side, v.amount, { vatRate: v.rate });
 
   function saleLines(entry, splitFrom) {

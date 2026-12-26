@@ -23,6 +23,7 @@ const EMPTY_CFG = {
   salesChannelLabel: '', contractId: '', contractLabel: '', paymentMethodId: '',
   paymentMethodKind: '', paymentMethodLabel: '', fieldMappingJson: '', contractFieldsJson: '',
   marginPercent: null,
+  marginVatRate: 20,
 };
 
 function createNeatController({
@@ -114,6 +115,7 @@ function createNeatController({
         paymentMethodKind: cfg.paymentMethodKind,
         paymentMethodLabel: cfg.paymentMethodLabel,
         marginPercent: cfg.marginPercent,
+        marginVatRate: cfg.marginVatRate,
         mapping: parseMappingJson(cfg.fieldMappingJson),
         contractFields: parsedContractFields(cfg),
         sources: Object.entries(SOURCES).map(([key, s]) => ({ key, type: s.type, label: s.label })),
@@ -148,6 +150,12 @@ function createNeatController({
           if (!Number.isFinite(n) || n < 0 || n > 1000) errors.marginPercent = 'Marge invalide (0 à 1000 %).';
           else payload.neatMarginPercent = n;
         }
+      }
+      if (body.marginVatRate !== undefined) {
+        const raw = body.marginVatRate;
+        const n = typeof raw === 'number' || (typeof raw === 'string' && raw.trim() !== '') ? Number(typeof raw === 'string' ? raw.trim().replace(',', '.') : raw) : NaN;
+        if (!Number.isFinite(n) || n < 0 || n >= 100 || Math.round(n * 100) / 100 !== n) errors.marginVatRate = 'Taux de TVA invalide (0 à 99,99 %).';
+        else payload.neatMarginVatRate = n;
       }
       if (Object.keys(errors).length > 0) {
         return res.status(400).json({ code: 'SETTINGS_INVALID', errors });

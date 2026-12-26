@@ -9,12 +9,15 @@
  *     ledgerKey   `deposit` | `balance` | `installment-<n>` | `complement` | `endOfStayComplement` | `note-<id>` — the key of the row in the ledger and of a bank reconciliation line; `ledgerKeys` lists every key a merged payment covers
  *     method      `link` | `transfer` | `card` | `cash` | `cheque` | `other`
  *     split       { taxCents, accommodationCents, optionsCents, resourcesCents }, adding up to `amountCents`
+ *     insurance   { premiumCents, marginCents, marginVatRate } — only when the stay holds a processor-priced insurance line (rule 36 of specs/payments/cancellation-insurance.md): the part of `split.optionsCents` it makes
  *     keepApart   ledger keys that already have an invoice: an acompte listed there is never merged with the solde
  *     includeInternal  also returns, after the others and flagged `internalOnly`, the payments kept out of the books (no number, no kind)
  *     kind        `deposit` (more is due), `final` (settles the stay after earlier payments) or `full` (the only payment, settles the stay)
  */
 
-const { toCents } = require('../../../shared/money');
+const { toCents, allocateCents } = require('../../../shared/money');
+const { storedStayDiscount } = require('../../pricing/utils/stayDiscountStored');
+const { weighOptions } = require('../../pricing/utils/insuranceSplit');
 const { storedMoneyBuckets } = require('../../reservations/utils/storedMoneySplit');
 const { parsePaidSplit } = require('./installmentPaidSplit');
 const { readComplementPaidSplit } = require('../../pricing/utils/storedComplementSplit');
@@ -64,6 +67,22 @@ function withoutInternal(payment, internalCents) {
 }
 
 const internalOf = (tenders) => tenders.filter((t) => flag(t.internal)).reduce((sum, t) => sum + Number(t.amountCents), 0);
+
+/**
+ * Rule 36 of specs/payments/cancellation-insurance.md — the part of a payment's options that is a processor-priced insurance line, in its two parts (the premium,
+ * exempt, and the margin at its rate): the options of the payment weighed by the insurance share of the stay's options, as the receipts of the books are.
+ * `null` when the stay holds no split line.
+ */
+function insuranceOf(read, stay, reservationId, optionsCents) {
+  if (!(optionsCents > 0)) return null;
+  const lines = read.optionLines(reservationId);
+  const split = lines.filter((line) => line.premiumCents != null);
+  if (!split.length) return null;
+  // The same weighing, the same allocation vector as the journal's receipt cut (weighOptions): they agree to the cent.
+  const { others, premium, margin } = weighOptions(lines, (storedStayDiscount(stay) || { optionsCents: 0 }).optionsCents);
+  const [, premiumCents, marginCents] = allocateCents(optionsCents, [others, premium, margin]);
+  return { premiumCents, marginCents, marginVatRate: split[0].marginVatRate };
+}
 
 function paidPaymentsOf(reservationId, db = require('../../../database'), { keepApart = [], includeInternal = false } = {}) {
   const read = stayPaymentsReadModel.create(db);
@@ -177,8 +196,10 @@ function paidPaymentsOf(reservationId, db = require('../../../database'), { keep
   const settled = obligations.every((key) => covered.has(key));
   const shown = paid.filter((p) => !p.internalOnly).map((p, i, list) => {
     const { internalOnly, ...rest } = p;
+    const insurance = insuranceOf(read, stay, reservationId, rest.split.optionsCents);
     return {
       ...rest,
+      ...(insurance ? { insurance } : {}),
       number: i + 1,
       kind: settled && i === list.length - 1 ? (list.length === 1 ? 'full' : 'final') : 'deposit',
     };
@@ -187,4 +208,4 @@ function paidPaymentsOf(reservationId, db = require('../../../database'), { keep
   return includeInternal ? [...shown, ...paid.filter((p) => p.internalOnly)] : shown;
 }
 
-module.exports = { paidPaymentsOf };
+module.exports = { paidPaymentsOf, insuranceOf };

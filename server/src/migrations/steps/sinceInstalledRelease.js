@@ -13,11 +13,15 @@
  * - specs/payments/cheque-planned-bank-date.md §5: `payment_tenders.plannedBankDate` is added.
  * - specs/reservations/reservation-fiche-declutter.md §5: `payment_tenders.chequeNumber` is added.
  * - specs/site/payment-failure-fallback.md rule 10: the gift voucher payment-link mail says its validity through `{{linkValidity}}`.
+ * - specs/payments/cancellation-insurance.md rule 36: `reservation_options.insurancePremiumCents` / `insuranceMarginVatRate` are added, NULL on every existing line (nothing is re-split).
  */
 
 function run(db) {
   // specs/resources/resource-advised-ignition.md rule 1 — the advised ignition lead; NULL = same as heatUpMinutes.
   if (!db.prepare('PRAGMA table_info(resources)').all().some((c) => c.name === 'ignitionLeadMinutes')) db.exec('ALTER TABLE resources ADD COLUMN ignitionLeadMinutes INTEGER');
+  const optionColumns = db.prepare('PRAGMA table_info(reservation_options)').all();
+  if (optionColumns.length && !optionColumns.some((c) => c.name === 'insurancePremiumCents')) db.exec('ALTER TABLE reservation_options ADD COLUMN insurancePremiumCents INTEGER');
+  if (optionColumns.length && !optionColumns.some((c) => c.name === 'insuranceMarginVatRate')) db.exec('ALTER TABLE reservation_options ADD COLUMN insuranceMarginVatRate REAL');
   require('../guestEarlyLateBookingMigration').run(db);
   require('../babyBedFreePlatformMigration').run(db);
   require('../chequePlannedBankDateMigration').run(db);

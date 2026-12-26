@@ -31,6 +31,7 @@
 const { toCents, roundMoney } = require('../../../shared/money');
 const { extraLineKey } = require('../../pricing/utils/pricing/storedLines');
 const { vatOf } = require('../../pricing/utils/pricing/vat');
+const { partsOf, taggedParts, withInsuranceRates, isMarginClass } = require('../../pricing/utils/insuranceSplit');
 const { extrasShareCentsOf } = require('../../pricing/utils/stayDiscountStored');
 const { remainingToPay } = require('../../pricing/utils/reservationSettlement');
 const { GAP_KINDS, RESIDUE_TOLERANCE_CENTS } = require('../../catalogue/utils/complementGapLines');
@@ -159,6 +160,8 @@ function lineOf(raw, {
     soldAt: (fact && fact.soldAt) || null,
     ...statusOf({ offered: Boolean(raw.offered), includedInPlatform, dueCents: due, settledCents, collectAt, paidAt: fact && fact.paidAt, collected: collectedMoments.includes(collectAt) }),
     vatClass: vatClassOf ? vatClassOf(raw, kind) : null,
+    // Cancellation-insurance rule 36 — the split of a processor-priced line, as stored: the VAT and the books read its two parts, the guest reads one line.
+    ...(kind === 'option' && raw.insurancePremiumCents != null ? { insurancePremiumCents: Number(raw.insurancePremiumCents), insuranceMarginVatRate: Number(raw.insuranceMarginVatRate) || 0 } : {}),
   };
   const soldForDeparture = collectAt === 'departure' || Boolean(fact && fact.collectAtDefault === 'departure');
   line.moments = momentsOf(line, phase, available, beforeClock && !soldForDeparture);
@@ -209,6 +212,9 @@ function buildSaleDetail({
   const stayDiscountExtrasCents = stored && stored.stayDiscountExtrasCents != null
     ? Math.max(0, Number(stored.stayDiscountExtrasCents))
     : (stored ? 0 : extrasShareCentsOf(q));
+  const stayDiscountOptionsCents = stored && stored.stayDiscountOptionsCents != null
+    ? Math.max(0, Number(stored.stayDiscountOptionsCents))
+    : (stored ? 0 : toCents((q.stayDiscount && q.stayDiscount.shares && q.stayDiscount.shares.options) || 0));
   const stayCents = Math.max(0, (stored ? Number(stored.finalCents || 0) : toCents(q.finalPrice)) + stayDiscountExtrasCents - extrasCents - extraGuestsDue);
   const lines = [
     {
@@ -249,7 +255,7 @@ function buildSaleDetail({
   if (stayDiscountExtrasCents > 0) {
     const named = (q.stayDiscount && q.stayDiscount.displayLabel) || STAY_DISCOUNT_LABEL;
     lines.push({
-      ref: 'stayDiscount', key: 'stayDiscount', kind: 'stayDiscount', label: named, quantity: null, totalCents: -stayDiscountExtrasCents, grossCents: -stayDiscountExtrasCents,
+      ref: 'stayDiscount', key: 'stayDiscount', kind: 'stayDiscount', label: named, quantity: null, totalCents: -stayDiscountExtrasCents, grossCents: -stayDiscountExtrasCents, optionsShareCents: stayDiscountOptionsCents,
       discountCents: 0, stayDiscountShareCents: 0, offered: false, source: 'fiche', sourceLabel: SOURCE_LABELS.fiche, collectAt: 'plan',
       momentLabel: MOMENT_LABELS.plan, settledCents: 0, paidAt: null, status: 'inPlan', statusLabel: 'Dans l’acompte et le solde', vatClass: null,
       moments: [], movable: false,
@@ -329,12 +335,22 @@ function buildSaleDetail({
   // VAT line by line (rules 51, 62): one rounding per (class, rate) group, shared over its lines by largest remainder.
   const taxable = lines.filter((line) => line.totalCents > 0 && line.vatClass);
   const regime = q.vatRegime || null;
-  const vat = taxable.length ? vatOf(taxable.map((line) => ({
-    amountCents: line.totalCents, vatClass: line.vatClass || 'options', customerContext: 'hosted', source: { kind: line.kind }, docKey: line.ref,
-  })), { regime, settings: null }) : { amounts: [], byRate: [] };
-  taxable.forEach((line, index) => {
-    const share = vat.amounts[index];
-    line.vat = { rate: share.rate, vatCents: share.vatCents, netCents: share.netCents };
+  // Rule 36 of specs/payments/cancellation-insurance.md — a line that carries a split is cut in its two parts (premium exempt, margin at its rate), the cut shared back on the line.
+  const tagged = taxable.flatMap((line, lineIndex) => {
+    const parts = partsOf(line, line.totalCents);
+    return parts
+      ? taggedParts(parts, { customerContext: 'hosted', source: { kind: line.kind }, docKey: line.ref, lineIndex })
+      : [{ amountCents: line.totalCents, vatClass: line.vatClass || 'options', customerContext: 'hosted', source: { kind: line.kind }, docKey: line.ref, lineIndex }];
+  });
+  const vat = tagged.length ? vatOf(tagged, { regime, settings: withInsuranceRates(null) }) : { amounts: [], byRate: [] };
+  taxable.forEach((line, lineIndex) => {
+    const shares = vat.amounts.filter((amount) => amount.lineIndex === lineIndex);
+    const margin = shares.find((amount) => isMarginClass(amount.vatClass)) || shares[0];
+    line.vat = {
+      rate: margin.rate,
+      vatCents: shares.reduce((sum, amount) => sum + amount.vatCents, 0),
+      netCents: shares.reduce((sum, amount) => sum + amount.netCents, 0),
+    };
   });
   // The stay discount's entry takes its VAT off the lines it lowers: the VAT of its amount, negative, taken off the rate group it belongs to.
   const discountEntry = lines.find((line) => line.kind === 'stayDiscount');

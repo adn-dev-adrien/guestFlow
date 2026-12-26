@@ -1,0 +1,1 @@
+- Un taux de « TVA de la marge » refusé par le serveur s'affiche sous le champ.

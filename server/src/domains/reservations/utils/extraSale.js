@@ -548,6 +548,7 @@ function saleDetailOfAt(reservationId, now = new Date()) {
     stored: {
       finalCents: toCents(row.finalPrice),
       stayDiscountExtrasCents: (storedStayDiscount(row) || { extrasCents: 0 }).extrasCents,
+      stayDiscountOptionsCents: (storedStayDiscount(row) || { optionsCents: 0 }).optionsCents,
       touristTaxCents: toCents(row.touristTaxTotal),
       planCents: storedPlanBucketCents(row),
       arrivalCents: toCents(row.complementAmount),

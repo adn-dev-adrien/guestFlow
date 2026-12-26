@@ -76,8 +76,13 @@ function createStayInvoicing({
     const s = payment.split;
     const rank = rankOf(payment, stay.id);
     const heading = `${[KIND_LABELS[payment.kind], rank].filter(Boolean).join(' · ')} · Séjour ${stay.reservationNumber || stay.id} · ${property}`;
+    // Rule 36 of specs/payments/cancellation-insurance.md — the insurance line of the options is cut in its two parts: the premium exempt, the margin at its own rate (0 % under a franchise).
+    const insurance = payment.insurance || { premiumCents: 0, marginCents: 0, marginVatRate: 0 };
+    const marginRate = sdk.coreModule('vatRegimeModel').forRow(db, stay).regime === 'subject' ? insurance.marginVatRate : 0;
     const parts = [
-      [`Hébergement · ${property} · du ${dm(stay.startDate)} au ${dm(stay.endDate)}`, s.accommodationCents, rate], ['Options', s.optionsCents, rate],
+      [`Hébergement · ${property} · du ${dm(stay.startDate)} au ${dm(stay.endDate)}`, s.accommodationCents, rate],
+      ['Options', s.optionsCents - insurance.premiumCents - insurance.marginCents, rate],
+      ['Assurance annulation · prime', insurance.premiumCents, 0], ['Assurance annulation · frais de gestion', insurance.marginCents, marginRate],
       ['Prestations', s.resourcesCents, rate], ['Taxe de séjour', s.taxCents, 0],
     ].filter(([, cents]) => cents > 0);
     const gap = payment.amountCents - parts.reduce((sum, [, cents]) => sum + cents, 0);

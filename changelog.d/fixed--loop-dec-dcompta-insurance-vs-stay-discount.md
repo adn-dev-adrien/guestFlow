@@ -1,0 +1,1 @@
+- Cancellation insurance with a stay discount on the other options: the premium, the margin and the invoice's insurance share keep their own amounts (the discount used to lower them in the books and on the invoice). The books and the invoices allocate over the same weights, so they agree to the cent, and a stay without a split insurance line is cut exactly as before.

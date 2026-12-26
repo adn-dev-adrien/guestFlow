@@ -60,7 +60,7 @@ function shape(ctx) {
     isTouristTaxCollectedOnArrival, isTouristTaxForcedToComplement, isTouristTaxOfferedByPlatform,
     isTouristTaxRemittedByOwnerFlag, lockedTariff, maxNightsBreached, maxNightsRules, mergedNightly,
     midStayLinesWithExcess, midStayRemainingDue, midStaySettledAll, midStayTotal, minNightsBreached, noteCreditCuts,
-    minNightsRules, nightlyBreakdown, nights, typedDiscountPercent, optionsNetPrice, optionsTotal,
+    minNightsRules, nightlyBreakdown, nights, typedDiscountPercent, insuranceVat, optionsNetPrice, optionsTotal,
     optionsVatAmount, overCollectedTtc, persons, platformCommissionAmount, platformGrossPin,
     platformIsNonDirect, platformNetReceivedAmount, platformPaidAdults, platformTakesDeposit, preArrivalAmount,
     priceOverridden, property, rawComplement, requiredMaxNights, requiredMinNights, resolvedArrivalReduction,
@@ -317,6 +317,8 @@ function shape(ctx) {
     accommodationVatAmount,
     optionsNetPrice,
     optionsVatAmount,
+    // Cancellation-insurance rule 36 — the two parts of the processor-priced line, cut apart (null without one): read by the recap by rate.
+    ...(insuranceVat ? { insuranceVat } : {}),
     resourcesNetPrice,
     resourcesVatAmount,
     totalNetPrice,

@@ -285,6 +285,40 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
 31. **No insurance line from the arrival day** *(2026-12-26, loop dec3 insurance-3)*: a policy is bought before the arrival, so a public quote or booking request
     whose arrival is today or earlier drops the line sent by a stale page (`dropInsuranceFromArrivalDay`), whatever the catalogue's question said.
 
+36. **A processor-priced line is one line for the guest and two parts for the VAT and the books** *(2026-12-26, loop dec3 insurance-8, decided by the owner:
+    « prime hors TVA, marge à part », margin rate « réglage, 20 % par défaut »)*. The guest's line, its price and its place on every screen do not move; the
+    stay's VAT and the journal cut it in two, **server-side**, from a split stored with the line:
+    - **The split.** The processor adds two optional keys to its answer (`quotePostProcessors` contract): `cancellationInsurancePremium` (the insurer's part of
+      the whole-stay price, 0 ≤ premium ≤ price) and `cancellationInsuranceMarginVatRate` (the VAT rate of the rest). Meetch sends the premium of its own
+      `pricing/compute`; Neat the premium of its `/price` — and each the rate of its plugin setting **« TVA de la marge »** (20 % by default, editable: 20, 10,
+      5,5, 0; any rate 0 to 99,99 is accepted by the server). The engine stores on the line `insurancePremiumCents` and `insuranceMarginVatRate`
+      (`reservation_options`), shared over the property lines of a composed stay by `allocateCents` in proportion of their insured bases, exactly like the price (round 2:
+      the premium is allocated over the same lines, so the premiums add up to the processor's premium and the margins to price − premium, to the cent); the line is **frozen with them** (a stored line keeps its
+      split whatever the processor or the setting say later; a line stored before this rule has none and is never re-split). Pure helper:
+      `server/src/domains/pricing/utils/insuranceSplit.js`.
+    - **The premium** is collected for the insurer, an operation exempt of VAT (art. 261 C 2° CGI; BOFiP BOI-TVA-CHAMP-60-40 §20, an optional, separately priced
+      insurance re-invoiced at cost): 0 % VAT, **no revenue**, booked on a third-party account of the plan through the role `insurancePremiumAccount`
+      (Plan comptable › Taxes, default `46720000`, never a number in the code — the same mechanism as the tourist tax).
+    - **The margin** is revenue (`70600010` with the other options) at the VAT rate of the setting, VAT-inclusive: HT = margin / (1 + rate). A franchise regime
+      (« Sans TVA ») carries no VAT on either part.
+    - **Where it shows.** The quote's VAT (`optionsNetPrice` / `optionsVatAmount` stay the options family *including* both parts; `quote.insuranceVat` gives
+      them apart) and its recap by rate (`vatRecap.vatByRateOf`: the devis PDF, the fiche, the site's recap) print the premium at 0 % and the margin at its
+      rate; the sale detail cuts the line's VAT in two parts (`totals.vatByRate`); the receipt cut of the books (`receiptLineCut`) weighs the two parts of the
+      line like two VAT classes and books the premium in its own bucket `insurancePremium` — so the journal CSV, the sales connector and the FEC route, the
+      synthesis and the closing-refund legs follow: the premium is booked under its **own pass-through role `insurancePremium`** (never `revenue:`, like the tourist
+      tax), so the VAT return (no 0 % row, no base), the VAT check, the revenue-by-account table and the sales connector's `revenue` role leave it out; the Qonto invoice lines of
+      `stay-invoices` cut the options of a payment into « Options », « Assurance annulation · prime » (0 %) and « Assurance annulation · frais de gestion »
+      (rate of the margin) — the options of a payment weighed by the stay's insurance share, as the books do: **for a stay carrying a split insurance line, both readers weigh the options NET of the stay discount's share on the options** (`weighOptions`, `server/src/domains/pricing/utils/insuranceSplit.js`, over `netCentsOfShare`, `server/src/domains/pricing/utils/stayDiscountStored.js`; the share comes off the lines it was granted on, in proportion and to the cent by `allocateCents`, never off a split line — a split line is outside the stay discount; **an absent stored share is 0**, a discount on the resources only never touches the options, and a stay WITHOUT a split line is cut exactly as before the split), and **both allocate a payment over the same vector `[other options, premium, margin]`** (the journal then spreads the other options part over their VAT classes), so the premium, the margin and the invoice share stay at their own amounts, and equal to the cent, whatever the discount and the number of classes. The line frozen by day for the receipts
+      (`receipt_line_splits`) carries the split.
+    - **Unchanged.** A static (non-processor) insurance option, a stay without a split, the price the guest pays, the premium the runner bills the insurer, the
+      subscription. **Nothing already exported or invoiced is rewritten**: no stay holds a split before this rule (no migration of data: the two columns are
+      NULL on every existing line), and an exported month is never re-cut.
+    - **Known limit (stored summary).** `buildStoredSummary` (the fiche showing the stored summary after a quote drift) prints its VAT by rate with the single rate of the stay (`vatByRateOfSingleRate`) and ignores the stored split: the premium row at 0 % does not show there. Honouring it needs the stored split carried through that summary's recap, a change of its own; the books and the invoices are unaffected.
+    - **Known limit.** A refund of the insurance line itself (an avoir by line) is cut like any options refund, at the options rate; the premium returned to the
+      guest is the insurer's to return (the policy is cancelled at the insurer), so the books of that avoir follow the receipt only for a closing refund. **Pending the owner's acceptance** (loop dec3 r2): such an avoir debits 706 and options VAT that was never collected while the premium stays credited on the
+      third-party account; cutting an avoir line by the stored split needs a refund-line bucket of its own (`refund_lines`, the register, the avoir journal), a
+      change of its own.
+
 - Insurance line already sold, then the stay price changes → the sold amount stays frozen from the first payment (rule 8); before it, a processor-priced line follows the stay.
 - Insurance added to a **platform** reservation from the admin fiche → allowed while no plugin subscribes policies (it is an option, priced off the engine
   accommodation, rule 6); refused (422 `INSURANCE_DIRECT_ONLY`) while a processor is live (rule 29). It is never *proposed* publicly for a platform stay.
@@ -468,7 +502,10 @@ is not a GuestFlow page and has no action bar.
 
 ## 7. Test plan
 
-### Server unit tests (36 + 14 new, + 6 files of loop dec3 insurance, suite at 3447 ✅)
+### Server unit tests (36 + 14 new, + 9 files of loop dec3 insurance, suite at 3447 ✅)
+
+- [x] Loop dec3 dcompta (2026-12-26): `tests/receipt-cut.stay-discount-insurance.unit.test.js` (6, rule 36: stay discount on the options leaves the premium and the margin at their amounts — fully paid, 70 € of 140 €, an absent share is 0, a resources-only discount, the freeze keeps a share of 0, a stay without insurance pinned to the parent's figures), `tests/stay-payments-read.stay-discount-insurance.unit.test.js` (2, rule 36: the invoice share equals the journal's to the cent, fully paid and in two payments),
+      `tests/insurance-journal-invoice-same-vector.unit.test.js` (2, rule 36: same allocation vector, the 1,01 € case and a sweep of 600 fixed cases)
 
 - [x] Loop dec3 insurance (2026-12-26): `tests/insurance-net-base-processor-price.unit.test.js` (4, rule 30: 50 % and 20 % code, 216 € code with an option, no processor = covered line),
       `tests/insurance-follows-stay-until-paid.unit.test.js` (2, rule 8), `tests/insurance-direct-only.unit.test.js` (rule 29), `plugins/website-booking/tests/public-insurance-arrival-day.unit.test.js` (3, rule 31)
@@ -568,8 +605,8 @@ is not a GuestFlow page and has no action bar.
   existing avoir / refund flow ([reservation-refunds.md](reservation-refunds.md)). Nothing is
   automatic, and the payment-schedule cancellation flow
   ([payment-schedule-and-cancellation.md](payment-schedule-and-cancellation.md)) is untouched.
-- **A dedicated accounting account.** The premium is booked with the other extras at the single VAT
-  rate (see §9).
+- **A dedicated accounting account.** *(Amended 2026-12-26 by rule 36: the premium of a processor-priced line is booked on a third-party account of the
+  plan and is VAT-exempt; a static insurance option stays booked with the other extras at the single VAT rate, see §9.)*
 - **Conditions / covered-reasons page** on the WordPress site: Adrien writes the content; only the
   option's description is rendered by the widget.
 - **Platform channels.** Airbnb / Booking / Lodgify bookings are never offered the insurance
