@@ -385,7 +385,7 @@ Checked at `xs` / `md` / `lg`.
 
 ### Server unit tests
 
-- `tourist-tax-small-fall-kept.unit.test.js` (5) and `tourist-tax-small-fall-then-repricing.unit.test.js` (2) — rule 22: a fall under 1 € with nobody fewer keeps the collected tax;
+- `tourist-tax-small-fall-kept.unit.test.js` (4) and `tourist-tax-small-fall-then-repricing.unit.test.js` (2) — rule 22: a fall under 1 € with nobody fewer keeps the collected tax;
   after a priced fall, a later save never restores it.
 
 - `tourist-tax-caption-format.unit.test.js` (4, rule 18) — the spec shape, French figures, the shown
