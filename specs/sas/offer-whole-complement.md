@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved (2026-12-26) |
+| **Status** | Implemented (2026-12-26) |
 | **Branch** | `feature/offer-whole-complement` |
 | **Created** | 2026-12-26 |
 | **Author** | Adrien |
@@ -79,6 +79,7 @@ them from the reservation**, so their tourist tax is neither billed nor declared
 7. **What else the party drives follows** (bed count, breakfast and per-person options re-quoted by the
    engine as for any party change). When removing people would leave a per-person option sold for more people
    than the party, the save is refused with the existing party-change message — never silently.
+   > **Sans test** — the existing party-change engine and refusal, reused unchanged.
 8. **The platform « Voyageurs ajoutés » line** (platform-extra-guest-complement) follows rule 5 as well: offering
    it now removes the added guests instead of keeping them at 0 € with their tax due.
 8.bis **No confirmation dialog in the SAS**: once the added people are offered, a note under the line says
@@ -106,6 +107,7 @@ them from the reservation**, so their tourist tax is neither billed nor declared
     (ménage, serviettes manquantes, extincteur, carried lines) become offerable there too, stored exactly as
     the SAS stores them (`offered: 1`, `amount: 0`, `originalAmount` = real total).
 14. The toggles follow the lock of the card's « Montant ajusté » field: where it is editable, they are.
+    > **Sans test** — the same lock flag already drives the typed field, covered by `FinanceSection.complement-adjust.test.jsx`.
 
 **Edge cases:**
 - Everything offered, no tax left → total 0 €, no « Règlement » block, the commit settles nothing.

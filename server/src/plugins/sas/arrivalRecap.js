@@ -1,5 +1,5 @@
 /**
- * The arrival recap payload (specs/sas-arrival-total-server-side.md §4.3) — what the dialog renders,
+ * The arrival recap payload (specs/sas/sas-arrival-total-server-side.md §4.3) — what the dialog renders,
  * shaped from a plan of `reservationsModel.planArrivalSas`. Pure: every input is handed in.
  *
  *   plan         — the plan (lines, totals, sales)
@@ -14,7 +14,7 @@ const sdk = require('../sdk');
 
 const { round2, isUnifiable } = sdk.coreModule('arrivalSasPlan');
 
-// One sold line as the dialog renders it (specs/breakfast-offer-price-server-side.md rule 5): the
+// One sold line as the dialog renders it (specs/options/breakfast-offer-price-server-side.md rule 5): the
 // moments, the covers each serves, the billed quantity, the unit price and the amount — all priced
 // by the plan. Nothing sold: no covers either — the draft carries none to answer for.
 function saleEntry(offer, line) {

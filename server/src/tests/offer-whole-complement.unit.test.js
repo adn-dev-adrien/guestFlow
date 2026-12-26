@@ -110,7 +110,7 @@ test('rule 12 — a typed amount and an offered gap do not stack: the last gestu
   assert.equal(rowOf(id).complementAmountOverride, 19.6);
 });
 
-test('rule 5 — offering the added guest takes them off the reservation: the party is restored and both gaps vanish', () => {
+test('rules 5, 9 — offering the added guest takes them off the reservation: the party is restored, both gaps vanish and the history says so', () => {
   const id = stayRaised();
   const preview = model.planArrivalSas(id, { removeAddedGuests: true });
   const guest = preview.lines.find((l) => l.label === 'Voyageur supplémentaire');
@@ -168,7 +168,7 @@ test('departure SAS — the recalled gap lines are offerable too, and the person
 
 const { liveQuote } = require('./ledgerFixture');
 
-test('fiche — the live quote serves the card lines with their key and offer state, priced under the offered gap', async () => {
+test('rule 2 — fiche: the live quote serves the card lines with their key and offer state (struck real amount, 0 €), priced under the offered gap', async () => {
   const id = stayRaised({ sold: false });
   const opts = { adults: 3, selectedOptions: [{ optionId: LINEN, quantity: 2 }] };
   const plain = await liveQuote(id, opts);

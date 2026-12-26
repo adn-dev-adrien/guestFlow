@@ -1,5 +1,5 @@
 /**
- * departureDraft — the departure SAS decisions as the server reads them (specs/sas-departure-recap-server-side.md
+ * departureDraft — the departure SAS decisions as the server reads them (specs/sas/sas-departure-recap-server-side.md
  * rule 4): ONE object, sent to the preview while the operator works and, with the settlement, to the
  * commit at the end. Intent only — no amount, no total, no price (rules 6-9, 13): the server prices
  * everything, and keeps the stored lines the draft only refers to.

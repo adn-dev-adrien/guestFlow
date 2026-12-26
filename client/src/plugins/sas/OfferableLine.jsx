@@ -3,7 +3,7 @@ import { Button, Stack, Typography } from '@mui/material';
 
 /**
  * One line of a SAS recap, with the « Offrir / ✓ Offert » geste commercial toggle
- * (specs/sas-offer-complement-lines.md §6).
+ * (specs/sas/sas-offer-complement-lines.md §6).
  *
  * Props:
  * - `text`      : the already-formatted line, ALWAYS carrying the real price
