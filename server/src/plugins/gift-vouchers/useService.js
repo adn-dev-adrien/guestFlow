@@ -674,7 +674,7 @@ function createUseService({
         saleId: use.saleId,
         ficheUrl: use.bookingId ? `/passages/${Number(use.bookingId)}` : null,
         clientLabel: use.name || [voucher.recipientFirstName, voucher.recipientLastName].filter(Boolean).join(' '),
-        placeLabel: `Passage du ${frDay(use.date)}`,
+        placeLabel: `Séance du ${frDay(use.date)}`,
       },
     });
   }
@@ -741,7 +741,7 @@ function createUseService({
         mailKey,
         saleId: use.saleId,
         clientLabel: name,
-        placeLabel: `Passage du ${frDay(use.date)}`,
+        placeLabel: `Séance du ${frDay(use.date)}`,
       },
     });
   }
@@ -839,7 +839,7 @@ function createUseService({
     const maxPeople = limitsOf(contents.resource.id).maxPeople || MAX_PEOPLE;
     if (people !== null && !(Number.isInteger(people) && people >= 1 && people <= maxPeople)) return refuse('PEOPLE_INVALID', `Nombre de personnes : de 1 à ${maxPeople}.`, 400, { field: 'people' });
     const unpublished = terms.current('resource') === null;
-    if (unpublished) return refuse('TERMS_UNPUBLISHED', 'Les conditions du bain ne sont pas encore publiées : la réservation n’est pas ouverte.', 409);
+    if (unpublished) return refuse('TERMS_UNPUBLISHED', 'Les conditions de réservation ne sont pas encore publiées : la réservation n’est pas ouverte.', 409);
     const owed = terms.requireAccepted({ activity: 'resource', versionId: request.termsVersionId, subjectType: 'outsideBooking' });
     if (owed) {
       const current = terms.current('resource');
@@ -922,7 +922,7 @@ function createUseService({
    */
   function paid({ ref, linkId, amountCents }) {
     const use = uses.find(ref);
-    if (!use) return owedBack('réservation de bain introuvable');
+    if (!use) return owedBack('réservation de séance introuvable');
     if (use.state === 'booked') return { effect: 'bath-already-booked' };
     if (use.state === 'refund_owed') return owedBack(use.note || 'séance déjà refusée');
     const voucher = vouchers.find(use.voucherId);

@@ -102,7 +102,7 @@ export default function ReconciliationSettingsCard({ connected }) {
       <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
         <Typography variant="sectionHeader">Rapprochement bancaire</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Compte lu, date de mise en service et reconnaissance des virements.</Typography>
-        <Stack gap={3}>
+        <Stack spacing={3}>
           <TextField select label="Compte bancaire" value={form.bankAccountId} onChange={set('bankAccountId')} error={Boolean(errors.reconciliationBankAccountId)} helperText={errors.reconciliationBankAccountId || 'Le compte principal par défaut.'}>
             {form.bankAccountId && !accounts.some((a) => a.id === form.bankAccountId) && <MenuItem value={form.bankAccountId}>Compte choisi</MenuItem>}
             {accounts.map((a) => <MenuItem key={a.id} value={a.id}>{a.name}{a.main ? ' (principal)' : ''}</MenuItem>)}

@@ -18,7 +18,7 @@ test('rule 25: a booking block with no lodging renders its container on the paym
 });
 
 test('rule 25: the return address keeps the lodging', () => {
-  const view = read('blocks/booking/view.js');
+  const view = require('./helpers/wordpressBookingSource').bookingViewSource();
   assert.match(view, /var returnPath = window\.location\.pathname \+ '\?property=' \+ propertyId \+ '&gf_payment=' \+ devisId/);
   // The status view comes before any lodging check.
   const init = view.slice(view.indexOf('function init(container)'));

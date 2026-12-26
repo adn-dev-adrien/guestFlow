@@ -169,7 +169,7 @@ export default function CalendarDayCell({
   const arrivePct = checkInHour !== null ? hourToPercent(checkInHour) : null;
   const isLateDepartureEvening = blockedNightInfo?.type === 'late-departure-evening' && blockedNightInfo.client?.id === departureRes?.id;
   const hasEarlyBlockedNight = blockedNightInfo?.type === 'early-arrival';
-  const isEarlyArrivalDay = Boolean(arrivalRes && checkInHour !== null && checkInHour <= 10);
+  const isEarlyArrivalDay = Boolean(arrivalRes && arrivalRes.blocksPreviousNight);
 
   const partialClosure = closureDay && closureDay.part !== 'full' ? closureDay : null;
   const hasVisual = departPct !== null || arrivePct !== null || Boolean(blockedNightInfo) || Boolean(partialClosure);

@@ -14,6 +14,7 @@ function buildRouter(controller, visitController = null) {
   router.get('/occupied-slots', (req, res) => controller().occupiedSlots(req, res));
   router.post('/preview', (req, res) => controller().preview(req, res));
   if (visitController) router.get('/proposed-options', wrap((req, res) => visitController().proposedOptions(req, res)));
+  if (visitController) router.get('/new-resource', wrap((req, res) => visitController().newResource(req, res)));
   router.get('/', (req, res) => controller().list(req, res));
   router.get('/:id', (req, res) => controller().getOne(req, res));
   router.post('/', (req, res) => controller().create(req, res));

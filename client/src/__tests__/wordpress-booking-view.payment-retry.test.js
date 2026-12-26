@@ -71,6 +71,7 @@ test('rule 16: a stay changed after the failure is a new request', async () => {
   await waitFor(() => expect(submit().disabled).toBe(false), { timeout: 2000 });
   await userEvent.click(submit());
   await screen.findByText('Erreur du fournisseur de paiement.');
+  await userEvent.click(screen.getByRole('button', { name: /adultes/ }));
   await userEvent.click(screen.getByRole('button', { name: 'Ajouter : Adultes' }));
   await waitFor(() => expect(submit().disabled).toBe(false));
   await userEvent.click(submit());

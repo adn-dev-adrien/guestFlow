@@ -27,8 +27,8 @@ function createClientLinks(db) {
     return rows.map((row) => ({
       key: `resource-booking:${row.id}`,
       kind: 'bath',
-      kindLabel: 'Bain',
-      title: row.resourceName || 'Bain',
+      kindLabel: 'Séance',
+      title: row.resourceName || 'Séance',
       date: row.date,
       dateLabel: [formatDateLong(row.date), timeLabel(row.startTime)].filter(Boolean).join(' · '),
       amountCents: Math.round(Number(row.totalPrice || 0) * 100),
@@ -42,7 +42,7 @@ function createClientLinks(db) {
   function merge({ fromId, toId }) {
     if (!hasTable(db, 'resource_bookings')) return { moved: {} };
     const changes = db.prepare('UPDATE resource_bookings SET clientId = ? WHERE clientId = ?').run(Number(toId), Number(fromId)).changes;
-    return { moved: { Bains: changes } };
+    return { moved: { Séances: changes } };
   }
 
   return { purchases, merge };

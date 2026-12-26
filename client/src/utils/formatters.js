@@ -9,7 +9,7 @@
  *   displayDateLong        10 juillet 2026        — prose-like contexts (SAS, notices)
  *   displayDateTime        10/07/2026 14:35       — timestamps (history, logs)
  *   formatAmountInput      7,20 / 1234,50         — an amount shown inside an editable money field
- *   formatPercent          15,5 % / 20 %          — a rate (commission, discount): one decimal at most
+ *   formatPercent          15,5 % / 20 %          — a rate (commission, discount): one decimal at most, `digits` to widen
  *
  * Amounts use REGULAR spaces (grouping + before €) on purpose — not Intl's narrow no-break spaces —
  * so rendered strings stay greppable/assertable and match the app's historical output.
@@ -25,6 +25,9 @@ export function formatCurrency(n) {
   return `${rounded < 0 ? '-' : ''}${grouped},${dec} €`;
 }
 
+/** A quantity as shown: whole when it is, otherwise rounded to two decimals. */
+export const displayQuantity = (value) => (Number.isInteger(value) ? value : Number(value.toFixed(2)));
+
 /** An amount held in cents (absent or non-numeric reads as 0). */
 export const formatCents = (cents) => formatCurrency((Number(cents) || 0) / 100);
 
@@ -37,6 +40,9 @@ export function formatAmountInput(n) {
   return (Math.round(num * 100) / 100).toFixed(2).replace('.', ',');
 }
 
+/** « 5 € », « 5,50 € » — no « ,00 » on a whole amount, the way the Options tab writes a price (server `emailAmount`). */
+export const formatCurrencyCompact = (n) => formatCurrency(n).replace(/,00 €$/, ' €');
+
 export function formatCurrencyRounded(n) {
   if (n == null || n === '') return '—';
   const num = Number(n);
@@ -46,11 +52,12 @@ export function formatCurrencyRounded(n) {
   return `${rounded < 0 ? '-' : ''}${grouped} €`;
 }
 
-export function formatPercent(n) {
+export function formatPercent(n, digits = 1) {
   if (n == null || n === '') return '—';
   const num = Number(n);
   if (!Number.isFinite(num)) return '—';
-  const rounded = Math.round(num * 10) / 10;
+  const scale = 10 ** digits;
+  const rounded = Math.round(num * scale) / scale;
   return `${String(rounded).replace('.', ',')} %`;
 }
 

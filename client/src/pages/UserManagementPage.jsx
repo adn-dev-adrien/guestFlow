@@ -18,9 +18,8 @@ import {
 import { useTheme } from '@mui/material/styles';
 import EditIcon from '@mui/icons-material/Edit';
 import VpnKeyIcon from '@mui/icons-material/VpnKey';
-import ToggleOnIcon from '@mui/icons-material/ToggleOn';
 import ToggleOffIcon from '@mui/icons-material/ToggleOff';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
+import DeleteIcon from '@mui/icons-material/Delete';
 import PersonAddAlt1Icon from '@mui/icons-material/PersonAddAlt1';
 import PhonelinkEraseIcon from '@mui/icons-material/PhonelinkErase';
 import { settingsApi } from '../services/settingsApi';
@@ -139,7 +138,7 @@ export default function UserManagementPage() {
       if (err && err.field) {
         setFormErrors({ [err.field]: fieldRefusalText(err) });
       } else if (err && err.error === 'EMAIL_ALREADY_EXISTS') {
-        setFormErrors({ email: 'Cet email est déjà utilisé.' });
+        setFormErrors({ email: 'Cet e-mail est déjà utilisé.' });
       } else {
         showError(err, 'Sauvegarde impossible.');
       }
@@ -168,28 +167,12 @@ export default function UserManagementPage() {
     }
   };
 
-  // ----- toggle active -----
-  // Deactivating is a clean soft-delete. Reactivating piggybacks on the password reset flow
-  // (resetUserPassword sets isActive=1 in the same statement and emails a new temp password), so
-  // the reactivated user immediately receives the credentials they need.
+  // ----- reactivate -----
+  // Deactivating always goes through the delete dialog (confirmation). Reactivating piggybacks on the
+  // password reset flow (resetUserPassword sets isActive=1 in the same statement and emails a new
+  // temp password), so the reactivated user immediately receives the credentials they need.
 
-  const handleToggleActive = async (user) => {
-    if (user.isActive) {
-      setBusy(true);
-      try {
-        await settingsApi.deleteUser(user.id);
-        showSuccess(`${fullName(user)} désactivé.`);
-        await refresh();
-      } catch (err) {
-        showError(err, 'Désactivation impossible.');
-      } finally {
-        setBusy(false);
-      }
-    } else {
-      // Open the reset dialog with reactivation copy.
-      setResetDialog({ open: true, user, reactivate: true });
-    }
-  };
+  const handleReactivate = (user) => setResetDialog({ open: true, user, reactivate: true });
 
   // ----- delete -----
 
@@ -236,6 +219,7 @@ export default function UserManagementPage() {
     <Box>
       <PageActionBar
         title="Utilisateurs"
+        backTo="/settings"
         subtitle={subtitle}
         actionsBefore={isAdmin ? [{ node: (
           <Button
@@ -277,8 +261,8 @@ export default function UserManagementPage() {
             )}
 
             {!loading && users.length > 0 && (isMobile
-              ? renderMobileCards({ users, me, openEdit, openReset, openDelete, handleToggleActive, openTwoFactor: setTwoFactorDialog, busy })
-              : renderTable({ users, me, openEdit, openReset, openDelete, handleToggleActive, openTwoFactor: setTwoFactorDialog, busy })
+              ? renderMobileCards({ users, me, openEdit, openReset, openDelete, handleReactivate, openTwoFactor: setTwoFactorDialog, busy })
+              : renderTable({ users, me, openEdit, openReset, openDelete, handleReactivate, openTwoFactor: setTwoFactorDialog, busy })
             )}
           </Box>
         )}
@@ -390,7 +374,7 @@ function TwoFactorOffButton({ user, isSelf, busy, onClick, small }) {
   );
 }
 
-function renderTable({ users, me, openEdit, openReset, openDelete, handleToggleActive, openTwoFactor, busy }) {
+function renderTable({ users, me, openEdit, openReset, openDelete, handleReactivate, openTwoFactor, busy }) {
   return (
     <TableCard>
       <TableHead>
@@ -407,7 +391,6 @@ function renderTable({ users, me, openEdit, openReset, openDelete, handleToggleA
           <TableBody>
             {users.map((u) => {
               const isSelf = me && Number(me.id) === Number(u.id);
-              const isSelfAdmin = isSelf && (u.roles || []).includes(ADMIN);
               const eligibleHard = isHardDeletable(u);
               const { status, label } = statusOf(u);
               return (
@@ -433,18 +416,15 @@ function renderTable({ users, me, openEdit, openReset, openDelete, handleToggleA
                         <span><IconButton size="small" onClick={() => openReset(u)} disabled={busy || isSelf} aria-label="Réinitialiser le mot de passe"><VpnKeyIcon fontSize="small" /></IconButton></span>
                       </Tooltip>
                       <TwoFactorOffButton user={u} isSelf={isSelf} busy={busy} onClick={openTwoFactor} small />
-                      <Tooltip title={u.isActive ? 'Désactiver' : 'Réactiver'}>
-                        <span>
-                          <IconButton
-                            size="small"
-                            onClick={() => handleToggleActive(u)}
-                            disabled={busy || isSelfAdmin}
-                            aria-label={u.isActive ? 'Désactiver' : 'Réactiver'}
-                          >
-                            {u.isActive ? <ToggleOnIcon fontSize="small" color="success" /> : <ToggleOffIcon fontSize="small" />}
-                          </IconButton>
-                        </span>
-                      </Tooltip>
+                      {!u.isActive && (
+                        <Tooltip title="Réactiver">
+                          <span>
+                            <IconButton size="small" onClick={() => handleReactivate(u)} disabled={busy} aria-label="Réactiver">
+                              <ToggleOffIcon fontSize="small" />
+                            </IconButton>
+                          </span>
+                        </Tooltip>
+                      )}
                       <Tooltip title={
                         isSelf
                           ? 'Suppression de son propre compte impossible.'
@@ -460,7 +440,7 @@ function renderTable({ users, me, openEdit, openReset, openDelete, handleToggleA
                             color="error"
                             aria-label="Supprimer l'utilisateur"
                           >
-                            <DeleteOutlineIcon fontSize="small" />
+                            <DeleteIcon fontSize="small" />
                           </IconButton>
                         </span>
                       </Tooltip>
@@ -474,12 +454,11 @@ function renderTable({ users, me, openEdit, openReset, openDelete, handleToggleA
   );
 }
 
-function renderMobileCards({ users, me, openEdit, openReset, openDelete, handleToggleActive, openTwoFactor, busy }) {
+function renderMobileCards({ users, me, openEdit, openReset, openDelete, handleReactivate, openTwoFactor, busy }) {
   return (
     <Stack spacing={1.5}>
       {users.map((u) => {
         const isSelf = me && Number(me.id) === Number(u.id);
-        const isSelfAdmin = isSelf && (u.roles || []).includes(ADMIN);
         const { status, label } = statusOf(u);
         return (
           <Card key={u.id} variant="outlined" sx={{ opacity: u.isActive ? 1 : 0.65 }}>
@@ -509,17 +488,19 @@ function renderMobileCards({ users, me, openEdit, openReset, openDelete, handleT
                     <span><IconButton size="small" onClick={() => openReset(u)} disabled={busy || isSelf} aria-label="Réinitialiser le mot de passe"><VpnKeyIcon /></IconButton></span>
                   </Tooltip>
                   <TwoFactorOffButton user={u} isSelf={isSelf} busy={busy} onClick={openTwoFactor} />
-                  <Tooltip title={u.isActive ? 'Désactiver' : 'Réactiver'}>
-                    <span>
-                      <IconButton size="small" onClick={() => handleToggleActive(u)} disabled={busy || isSelfAdmin} aria-label={u.isActive ? 'Désactiver' : 'Réactiver'}>
-                        {u.isActive ? <ToggleOnIcon color="success" /> : <ToggleOffIcon />}
-                      </IconButton>
-                    </span>
-                  </Tooltip>
+                  {!u.isActive && (
+                    <Tooltip title="Réactiver">
+                      <span>
+                        <IconButton size="small" onClick={() => handleReactivate(u)} disabled={busy} aria-label="Réactiver">
+                          <ToggleOffIcon />
+                        </IconButton>
+                      </span>
+                    </Tooltip>
+                  )}
                   <Tooltip title={isSelf ? 'Suppression de son propre compte impossible.' : 'Désactiver / supprimer'}>
                     <span>
                       <IconButton size="small" onClick={() => openDelete(u)} disabled={busy || isSelf} color="error" aria-label="Supprimer l'utilisateur">
-                        <DeleteOutlineIcon />
+                        <DeleteIcon />
                       </IconButton>
                     </span>
                   </Tooltip>

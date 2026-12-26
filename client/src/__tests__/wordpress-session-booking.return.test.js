@@ -42,7 +42,7 @@ test('rule 16 — a booked session: « Séance réservée », the day, the slot,
   expect(text).toContain('20:00 – 21:00 · soirée');
   expect(text).toContain('2 × Planche apéro');
   expect(text).toContain('Payé');
-  expect(text).toContain('141,00 €');
+  expect(text).toContain('141 €');
   expect(text).not.toContain('Paiement reçu');
   expect(document.querySelector('.gf-sb-main')).toBeNull();
   expect(callsTo(calls, '/sessions/resources')).toHaveLength(0);
@@ -84,7 +84,7 @@ test('rule 16 — back from the bank with a voucher’s remainder: the use is re
   expect(text).toContain('19:00 – 21:00 · 3 pers.');
   expect(text).toContain('Bain nordique · 1 h0 €inclus dans le bon');
   expect(text).toContain('Supplément soirée');
-  expect(text).toContain('20,00 €');
+  expect(text).toContain('20 €');
   expect(callsTo(calls, `/gift-vouchers/use/status/${REF}`)).toHaveLength(1);
 });
 

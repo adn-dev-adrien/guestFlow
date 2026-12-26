@@ -429,6 +429,10 @@ msgstr "We will email you to settle the balance when it falls due."
 msgid "Une erreur est survenue. Réessayez plus tard."
 msgstr "Something went wrong. Please try again later."
 
+#: includes/class-gf-blocks.php — stale nonce (specs/site/wordpress-plugin.md rule 37)
+msgid "La page a expiré. Rechargez-la, votre saisie est conservée."
+msgstr "This page has expired. Reload it, what you entered is kept."
+
 #: includes/class-gf-shortcodes.php:50
 msgid "Version %1$d du %2$s — la version en vigueur est la %3$d."
 msgstr "Version %1$d of %2$s — the version in force is %3$d."
@@ -464,10 +468,6 @@ msgstr "See the other one"
 #: includes/class-gf-blocks.php:129
 msgid "Votre séjour"
 msgstr "Your stay"
-
-#: includes/class-gf-blocks.php:149
-msgid "Voyageurs"
-msgstr "Guests"
 
 #: includes/class-gf-settings.php:226
 msgid "Vérification SSL"
@@ -1486,10 +1486,6 @@ msgid "À payer"
 msgstr "To pay"
 
 #: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
-msgid "Choisissez un créneau"
-msgstr "Choose a slot"
-
-#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
 msgid "Les conditions de la séance doivent être acceptées."
 msgstr "The session terms must be accepted."
 
@@ -1749,3 +1745,31 @@ msgstr "We will get back to you by email within 24 hours about the payment. No p
 #: specs/site/payment-failure-fallback.md rule 14
 msgid "Le créneau n’est pas bloqué : nous revenons vers vous sous 24 h pour le confirmer et le régler. Aucun paiement n’a été pris."
 msgstr "The slot is not held: we will get back to you by email within 24 hours to confirm it and take the payment. No payment was taken."
+
+#: specs/site/booking-drawer-friction.md rule 23
+msgid "adulte"
+msgstr "adult"
+
+#: specs/site/booking-drawer-friction.md rule 23
+msgid "adultes"
+msgstr "adults"
+
+#: specs/site/booking-drawer-friction.md rule 23
+msgid "enfant"
+msgstr "child"
+
+#: specs/site/booking-drawer-friction.md rule 23
+msgid "enfants"
+msgstr "children"
+
+#: specs/site/booking-drawer-friction.md rule 23
+msgid "bébé"
+msgstr "baby"
+
+#: specs/resources/per-person-equipment.md rule 35
+msgid "%s personnes comprises, %s par personne en plus"
+msgstr "%s people included, %s per extra person"
+
+#: specs/resources/per-person-equipment.md rule 35
+msgid "%s personne comprise, %s par personne en plus"
+msgstr "%s person included, %s per extra person"

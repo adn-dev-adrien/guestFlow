@@ -7,7 +7,7 @@ import { navigateBackWithFrom } from '../../utils/navigation';
 import { stayDiscountFieldsOf } from '../../utils/ficheQuoteBody';
 import { formatCurrency } from '../../utils/formatters';
 import { stayDatesMessage } from '../../utils/stayDates';
-import { SAVE_BLOCKED_REASON, STAY_COMPOSITION_REFUSALS, backUrlWithFocus, formatDate } from './reservationPageHelpers';
+import { SAVE_BLOCKED_REASON, STAY_COMPOSITION_REFUSALS, backUrlWithFocus } from './reservationPageHelpers';
 
 // Saving, deleting and cancelling the reservation, and the leave guard.
 export function useFicheSave(ctx) {
@@ -32,7 +32,7 @@ export function useFicheSave(ctx) {
 
   // Complement-request spec rule 7 — the operator's answer to « where does the raise go », sent with the second save only.
   const balanceRaiseChoiceRef = useRef(null);
-  const todayStr = formatDate(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+  const todayStr = windowToday;
 
   const buildBackUrlWithReservationFocus = useCallback(
     () => backUrlWithFocus(from, selectedProp, form.startDate, form.endDate),

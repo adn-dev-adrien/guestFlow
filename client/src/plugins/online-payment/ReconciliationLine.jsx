@@ -163,7 +163,7 @@ export default function ReconciliationLine({ item, busy = false, blocked = '', o
       data-testid={`line-${item.key}`}
       {...openRowProps(opens, onOpen, `Ouvrir ${item.clientHeading || item.label}`)}
     >
-      <Stack direction="row" gap={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+      <Stack direction="row" sx={{ gap: 1, justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography component="div" variant="body2" sx={{ fontWeight: 600 }}>
             {number && <span style={{ fontVariantNumeric: 'tabular-nums' }}>{number} · </span>}
@@ -214,7 +214,7 @@ export default function ReconciliationLine({ item, busy = false, blocked = '', o
         </Box>
       )}
 
-      <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} sx={{ mt: 1.25 }} data-row-actions>
+      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1, mt: 1.25 }} data-row-actions>
         {proposal && (
           <>
             <Button variant="contained" disabled={disabled} onClick={() => (proposal.needsShares ? onShares(item) : onConfirm(item))} sx={buttonSx}>

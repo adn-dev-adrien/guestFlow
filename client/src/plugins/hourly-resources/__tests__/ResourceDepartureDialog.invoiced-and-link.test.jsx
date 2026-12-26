@@ -55,7 +55,7 @@ test('rule 39 — the payment link with lines added: the lines are written with 
   await goToStep('Pendant la séance');
   fireEvent.click(await screen.findByLabelText('Bière locale'));
   await waitFor(() => expect(reservationsApi.quoteResourceDeparture).toHaveBeenCalled());
-  await goToStep('Serviettes / peignoirs');
+  await goToStep('Éléments remis');
   fireEvent.click(screen.getByRole('button', { name: 'Oui' }));
   await waitFor(() => expect(stepTitle()).toBe('Récapitulatif'));
   await waitFor(() => expect(screen.getByTestId('remaining')).toHaveTextContent('6,50'));

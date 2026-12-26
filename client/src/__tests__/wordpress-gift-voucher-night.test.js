@@ -104,15 +104,15 @@ test('rule 5: an older GuestFlow (no fromCents) keeps the per-season chips', asy
   expect(document.querySelectorAll('.gf-gv-chip')).toHaveLength(3);
 });
 
-test('rule 8: chooser and switcher read « Montant libre · à partir de X », and « Montant au choix » with no priced idea', async () => {
+test('rule 8: chooser and switcher read « Montant libre · à partir de X » (X the accepted minimum, never the cheapest idea stay), and « Montant au choix » with no minimum served', async () => {
   setup([lodging(), BATH]);
-  const card = await screen.findByText('Montant libre · à partir de 184,94 €');
+  const card = await screen.findByText('Montant libre · à partir de 20 €');
   expect(card.closest('.gf-gv-offer').dataset.slug).toBe('sejour');
   fireEvent.click(document.querySelector('.gf-gv-offer[data-slug="bain-jour"]'));
   await screen.findByText('Le bon comprend');
-  expect(document.querySelector('.gf-gv-switch-opt[data-slug="sejour"]').textContent.replace(/\s/g, ' ')).toContain('Montant libre · à partir de 184,94 €'.replace(/\s/g, ' '));
+  expect(document.querySelector('.gf-gv-switch-opt[data-slug="sejour"]').textContent.replace(/\s/g, ' ')).toContain('Montant libre · à partir de 20 €'.replace(/\s/g, ' '));
   document.body.innerHTML = '<div data-gf-gift-voucher></div>';
-  setup([lodging({ fromCents: null, ideas: [] }), BATH]);
+  setup([lodging({ fromCents: null, ideas: [], minAmountCents: null }), BATH]);
   expect(await screen.findByText('Montant au choix')).toBeTruthy();
 });
 

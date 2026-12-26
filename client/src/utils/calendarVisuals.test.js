@@ -66,7 +66,7 @@ describe('calendarVisuals', () => {
     });
     it('maps an early arrival to a top-of-day percentage band', () => {
       // arrival at 09:00 (<= 10h) blocks the previous evening
-      const reservations = [{ id: 1, startDate: '2026-07-11', endDate: '2026-07-13', checkInTime: '09:00', checkOutTime: '10:00' }];
+      const reservations = [{ id: 1, startDate: '2026-07-11', endDate: '2026-07-13', checkInTime: '09:00', checkOutTime: '10:00', blocksPreviousNight: 1, blocksNextNight: 0 }];
       const info = getBlockedNightInfo('2026-07-10', reservations);
       expect(info?.type).toBe('early-arrival');
       expect(info.endPct).toBe(100);

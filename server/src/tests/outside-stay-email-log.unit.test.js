@@ -27,7 +27,7 @@ const sent = (extra = {}) => ({
   mailKey: 'session-booking:abc',
   ownerPluginId: 'hourly-resources',
   clientLabel: 'Marie Dupont',
-  placeLabel: 'Passage du 12/12/2026',
+  placeLabel: 'Séance du 12/12/2026',
   ficheUrl: '/passages/7',
   to: 'marie@example.test',
   subject: 'Votre séance est réservée',
@@ -44,7 +44,7 @@ test('rules 1, 2, 5 — a sent attempt is written with what it says about itself
   assert.equal(row.saleRef, 'standalone:7');
   assert.deepEqual(
     [row.kind, row.label, row.mailKey, row.clientLabel, row.placeLabel, row.ficheUrl, row.recipientEmail],
-    ['session-booking', 'Confirmation de séance', 'session-booking:abc', 'Marie Dupont', 'Passage du 12/12/2026', '/passages/7', 'marie@example.test'],
+    ['session-booking', 'Confirmation de séance', 'session-booking:abc', 'Marie Dupont', 'Séance du 12/12/2026', '/passages/7', 'marie@example.test'],
   );
   assert.deepEqual(lines, [[7, 'Confirmation de séance envoyé à marie@example.test']]);
   assert.equal(model.history().rows.length, 1);
@@ -107,7 +107,7 @@ test('rules 6, 7 — the history lists the rows of no stay with the stays\' own,
   assert.deepEqual(model.history({ reservationId: 40 }).rows.map((r) => r.id), [rows[2].id], 'a stay number set → only that stay\'s rows');
   const shaped = mailLog.shape(rows[1]);
   assert.equal(shaped.label, 'Confirmation de séance');
-  assert.equal(shaped.caption, 'Marie Dupont · Passage du 12/12/2026');
+  assert.equal(shaped.caption, 'Marie Dupont · Séance du 12/12/2026');
   assert.equal(shaped.ficheUrl, '/passages/7');
   assert.equal(mailLog.shape(rows[2]), null, 'a stay\'s row has no outsideStay block');
   assert.equal(model.history().total, 3);
@@ -124,7 +124,7 @@ test('rule 6 — a link e-mail written before the columns existed (saleRef, no k
   const shaped = mailLog.shape(row, { templateName: 'Lien de paiement d’un passage' });
   assert.equal(shaped.kind, 'visit-payment-request');
   assert.equal(shaped.label, 'Lien de paiement d’un passage');
-  assert.match(shaped.caption, /^Jean Petit · Passage du \d{2}\/\d{2}\/\d{4}$/);
+  assert.match(shaped.caption, /^Jean Petit · Séance du \d{2}\/\d{2}\/\d{4}$/);
   assert.equal(shaped.resendable, true, 'the core owns this kind');
 });
 

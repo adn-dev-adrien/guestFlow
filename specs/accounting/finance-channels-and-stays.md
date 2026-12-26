@@ -134,6 +134,10 @@ while the charts show both years whole), read at a glance (aligned tiles, nothin
 19. **One door.** The « Plan comptable » menu entry is removed. `/comptabilite/plateformes` opens Comptabilité on the
     tab (`?tab=plan`); the « Plan comptable » links of Paramètres › Plateformes and › TVA & exercice open the tab. The
     tab follows the page's roles (admin, accountant) as the former page did.
+21. **One save on the tab** _(loop dec3, accounting-export-7, 2026-12-25)_. The « Journal Mollie » fields are part of the tab's draft: the
+    bar's « Enregistrer » saves them (after the accounts), « Annuler » restores them, and the unsaved-changes guard counts them; the card has no
+    button of its own. The tab strip keeps its room beside a bar with no subtitle, so « Plan comptable » is not cut at 1280 px. Test:
+    `client/src/plugins/accounting-export/__tests__/PlatformAccountsPage.mollie-single-save`.
 
 20. **The month in progress is worded « en cours » (2026-12-25, loop dec3).** Each month of the monthly payload carries `current` (the month of today); the table's hatched marker under a month not yet over reads « en cours » for it and « à venir » for the later ones.
     Tests: `server/src/tests/platformMonthly.current-month.unit.test.js`, `client/src/pages/__tests__/ChannelsAndStaysPage.current-month.test.jsx`.

@@ -45,7 +45,7 @@ describe('AccountFormDialog', () => {
     });
     const email = screen.getByLabelText(/E-mail/);
     expect(email).toBeDisabled();
-    expect(screen.getByText(/L'email n'est pas modifiable depuis ce formulaire/)).toBeInTheDocument();
+    expect(screen.getByText(/L'e-mail n'est pas modifiable depuis ce formulaire/)).toBeInTheDocument();
   });
 
   test('self-protection: when isSelf=true and the user already has admin, the admin option is locked', async () => {
@@ -67,9 +67,9 @@ describe('AccountFormDialog', () => {
   test('server-side fieldErrors land under the matching input', () => {
     renderDialog({
       mode: 'create',
-      fieldErrors: { email: 'Cet email est déjà utilisé.' },
+      fieldErrors: { email: 'Cet e-mail est déjà utilisé.' },
     });
-    expect(screen.getByText('Cet email est déjà utilisé.')).toBeInTheDocument();
+    expect(screen.getByText('Cet e-mail est déjà utilisé.')).toBeInTheDocument();
   });
 
   test('submit forwards trimmed identity fields + the roles array', async () => {

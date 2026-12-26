@@ -7,7 +7,7 @@
  *
  * Props:
  *   title?       string         (page title; on xs it is shown by the TOP bar instead — the page bar
- *                                publishes it, specs/shell-and-home-day-first.md rule 15)
+ *                                publishes it, specs/planning/shell-and-home-day-first.md rule 15)
  *   backTo?      string         (router path; shows a back IconButton on the left)
  *   onBack?      () => void      (back handler; takes precedence over backTo for computed navigation)
  *   subtitle?    ReactNode      (rendered beside the title — e.g. a Chip or caption)
@@ -17,11 +17,11 @@
  *                                reservations.md rule 6)
  *   identity?    ReactNode      (one ellipsised line naming what the page shows — « Prénom Nom · N° … »
  *                                — on a second row of the bar BELOW `identityBelow`, where `center` is
- *                                hidden. specs/ui-review-2026-10-19-operations.md rule 12)
+ *                                hidden. specs/design-system/ui-review-2026-10-19-operations.md rule 12)
  *   identityBelow? 'sm'|'md'|'lg' (default 'lg')
  *   tabs?        ReactNode      (a <PageTabs> node — CENTERED in the bar on sm+, and folded onto a
  *                                SECOND ROW of the same sticky block on xs. Mutually exclusive with
- *                                `center`; see specs/ds-tabs.md rules 2-3.)
+ *                                `center`; see specs/design-system/ds-tabs.md rules 2-3.)
  *
  *   progress?    boolean | string  (a thin 2 px indeterminate bar glued under the bar (fixed under the app's top
  *                                bar when the bar is not drawn on a phone), over 2 px of the page, out of the layout; the string is its accessible name. Reduced motion: static)
@@ -51,13 +51,15 @@
  *
  * Visual:
  *  - Sticky top: 56px (xs), 64px (sm+); white bg; thin bottom border.
+ *  - From sm the row is at least 64 px tall (44 px button + padding) with or without an action, so the title
+ *    and the content below never jump between pages.
  *  - Each button is a bordered IconButton + Tooltip (icon-only, French tooltip).
  *  - Save renders with a filled primary background (the only "filled" button).
  *  - Layout: [Back Title Subtitle] … [center | tabs] … [actionsBefore Save Cancel actionsAfter]
  *    (with `center`, the two side sections take equal flex so the centre is truly centred; with
  *    `tabs`, the row does not wrap on sm+ and the tabs scroll in the room left — ds-tabs rule 11).
  *  - On xs the title lives in the top bar; a bar left with no back button, subtitle, tabs nor action
- *    is not drawn at all (specs/shell-and-home-day-first.md rule 15); one left with a single icon
+ *    is not drawn at all (specs/planning/shell-and-home-day-first.md rule 15); one left with a single icon
  *    action (not Save/Cancel, not a node, not `error`, not the overflow menu) hands it to the top bar
  *    while the title keeps its full text there (rule 23). On xs the actions align with the back button, not with the
  *    middle of a wrapped subtitle (rule 24).
@@ -66,8 +68,8 @@
  *  - The bar publishes its bottom edge as the CSS variable `--gf-page-bar-bottom` on the document root
  *    (the app bar's height plus the bar's own, measured — it varies with the bar's rows; the app bar's
  *    alone while the bar is not drawn) so a sticky element of the page can stick right under it
- *    (specs/dashboard-planning-scroll.md rule 16). Removed on unmount.
- *  - Narrow bar (specs/ds-components.md rules 19-20): the title keeps a readable width and ends
+ *    (specs/planning/dashboard-planning-scroll.md rule 16). Removed on unmount.
+ *  - Narrow bar (specs/design-system/ds-components.md rules 19-20): the title keeps a readable width and ends
  *    in an ellipsis only past it; the subtitle wraps under the title; the actions never shrink
  *    (they take a row of their own when they do not fit), and `center`/`tabs` move to a second row
  *    when the bar is under 720 px wide. Every button is 44 × 44.
@@ -116,7 +118,7 @@ function usePublishBarBottom(ref, isMobile, drawn) {
   }, [ref, isMobile, drawn]);
 }
 
-// Every bar button is a 44 × 44 touch target, whatever its border (specs/ds-components.md rule 20).
+// Every bar button is a 44 × 44 touch target, whatever its border (specs/design-system/ds-components.md rule 20).
 const BUTTON_SIZE = { width: 44, height: 44 };
 
 // Under this bar width the centre node (or the tabs) takes a second row instead of crushing the title.
@@ -210,7 +212,7 @@ export default function PageActionBar({
   const hasActions = Boolean(onSave || onCancel || useOverflow || visibleBefore.length || visibleAfter.length);
   const bareOnPhone = isMobile && !(onBack || backTo) && !subtitle && !tabs && !identityOnSecondRow;
   // A phone bar left with one ICON action and nothing else gives it to the top bar instead of drawing
-  // a nearly empty band (specs/shell-and-home-day-first.md rule 23). Never Save / Cancel, never a
+  // a nearly empty band (specs/planning/shell-and-home-day-first.md rule 23). Never Save / Cancel, never a
   // custom node (a text button, a select), never a destructive action, never the « ⋯ » menu; and only
   // while the top bar's title keeps its full text beside it (the slot is null otherwise).
   const lone = [...visibleBefore, ...visibleAfter];
@@ -345,20 +347,22 @@ export default function PageActionBar({
         sx={{
           px: { xs: 1.5, sm: 2 },
           py: { xs: 1, sm: 1.25 },
+          // 44 px button + padding: the bar is the same height with no action, a text button or an icon.
+          minHeight: { sm: 64 },
           display: 'flex',
           // Beside tabs the row never wraps on sm+: the tabs give way, never the actions
-          // (specs/ds-tabs.md rule 11). Under 720 px of bar they take a second row (below).
+          // (specs/design-system/ds-tabs.md rule 11). Under 720 px of bar they take a second row (below).
           flexWrap: tabs ? { xs: 'wrap', sm: 'nowrap' } : 'wrap',
           [`@container (max-width: ${CENTER_ROW_BELOW - 0.02}px)`]: { flexWrap: 'wrap' },
           // A phone's subtitle wraps under the back button: the actions stay level with the button, not
-          // with the middle of the two lines (specs/shell-and-home-day-first.md rule 24).
+          // with the middle of the two lines (specs/planning/shell-and-home-day-first.md rule 24).
           alignItems: { xs: 'flex-start', sm: 'center' },
           columnGap: 1,
           rowGap: 1,
         }}
       >
         {/* Left section: back + title + subtitle. It never gets narrower than a readable title; the
-            subtitle wraps under the title rather than squeezing it (specs/ds-components.md rule 19). */}
+            subtitle wraps under the title rather than squeezing it (specs/design-system/ds-components.md rule 19). */}
         <Box
           sx={{
             display: 'flex',
@@ -369,8 +373,9 @@ export default function PageActionBar({
             flex: '1 1 0',
             // Only a visible title claims that width: a bar showing just « Retour » gives it to the actions.
             // Beside tabs it keeps room for a one-line « Dernière mise à jour » under the title: the
-            // tabs give way first (specs/ds-tabs.md rule 11).
-            minWidth: { xs: 0, sm: title ? `min(100%, ${tabs ? 17 : 14}rem)` : 0 },
+            // tabs give way first (specs/design-system/ds-tabs.md rule 11). With no subtitle there is nothing to keep room for:
+            // the title stays readable and the tabs get the rest (« Plan comptable » at 1280 px, three bar buttons).
+            minWidth: { xs: 0, sm: title ? `min(100%, ${tabs ? (subtitle ? 17 : 10.5) : 14}rem)` : 0 },
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0, maxWidth: '100%' }}>
@@ -417,7 +422,7 @@ export default function PageActionBar({
               minWidth: 0,
               px: 1,
               // The tabs shrink to the room the title and the actions leave and scroll inside it
-              // (specs/ds-tabs.md rule 11).
+              // (specs/design-system/ds-tabs.md rule 11).
               ...(tabs ? { '& > .MuiTabs-root': { maxWidth: '100%' } } : {}),
               [`@container (max-width: ${CENTER_ROW_BELOW - 0.02}px)`]: { order: 3, flexBasis: '100%', px: 0 },
             }}
@@ -442,7 +447,7 @@ export default function PageActionBar({
       )}
 
       {/* xs: the centre slot is hidden, so the tabs take a second row of the SAME sticky block —
-          never a detached strip above or below it (specs/ds-tabs.md rule 2). */}
+          never a detached strip above or below it (specs/design-system/ds-tabs.md rule 2). */}
       {tabsOnSecondRow && (
         <Box sx={{ px: 0.5, borderTop: '1px solid', borderColor: 'divider' }}>
           {tabs}

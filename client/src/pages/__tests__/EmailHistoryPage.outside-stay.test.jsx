@@ -37,7 +37,7 @@ const outside = (id, over = {}, block = {}) => ({
   renderedSubject: 'Votre séance est réservée',
   renderedBody: 'Bonjour',
   outsideStay: {
-    kind: 'session-booking', label: 'Confirmation de séance', caption: 'Marie Dupont · Passage du 12/12/2026', ficheUrl: '/passages/7', resendable: true, resendBlockedReason: null, ...block,
+    kind: 'session-booking', label: 'Confirmation de séance', caption: 'Marie Dupont · Séance du 12/12/2026', ficheUrl: '/passages/7', resendable: true, resendBlockedReason: null, ...block,
   },
   ...over,
 });
@@ -68,7 +68,7 @@ test('rule 6 — the row names its model and says whose it is and where it leads
   mount();
   const first = await rowOf('marie1@example.test');
   expect(within(first).getByText('Confirmation de séance')).toBeInTheDocument();
-  const link = within(first).getByRole('link', { name: 'Marie Dupont · Passage du 12/12/2026' });
+  const link = within(first).getByRole('link', { name: 'Marie Dupont · Séance du 12/12/2026' });
   expect(link).toHaveAttribute('href', '/passages/7');
   const second = await rowOf('marie2@example.test');
   expect(within(second).getByText('Claire Roux · Bon n° 2026-014')).toBeInTheDocument();
@@ -136,7 +136,7 @@ test('at 390 px the card carries the same caption, and the confirmation is a ful
   mount();
   expect(await screen.findByText('marie1@example.test')).toBeInTheDocument();
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Marie Dupont · Passage du 12/12/2026' })).toHaveAttribute('href', '/passages/7');
+  expect(screen.getByRole('link', { name: 'Marie Dupont · Séance du 12/12/2026' })).toHaveAttribute('href', '/passages/7');
   expect(screen.getByText('Claire Roux · Bon n° 2026-014')).toBeInTheDocument();
   await user.click(within(await rowOf('marie1@example.test')).getByRole('button', { name: 'Renvoyer cet e-mail' }));
   const dialog = await screen.findByRole('dialog');

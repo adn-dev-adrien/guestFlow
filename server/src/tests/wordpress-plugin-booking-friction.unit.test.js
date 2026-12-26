@@ -16,7 +16,7 @@ const WP = path.join(__dirname, '..', '..', '..', 'integrations', 'wordpress');
 const PLUGIN = path.join(WP, 'guestflow-booking');
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8');
 
-const view = read(PLUGIN, 'blocks', 'booking', 'view.js');
+const view = require('./helpers/wordpressBookingSource').bookingViewSource();
 const blockJson = JSON.parse(read(PLUGIN, 'blocks', 'booking', 'block.json'));
 const render = read(PLUGIN, 'blocks', 'booking', 'render.php');
 const blocks = read(PLUGIN, 'includes', 'class-gf-blocks.php');

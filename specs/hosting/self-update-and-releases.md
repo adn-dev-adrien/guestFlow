@@ -739,6 +739,23 @@ signed-off releases over HTTPS, when the operator asks for it.
 62. **A tag is never moved** (loop dec3 release-6). The recovery of a failed `verify` job is the next patch version (vX.Y.(Z+1), the unpublished section
     renamed, a new tag), never a tag moved by force-push (the harness refuses it). A missing or red proof keeps its re-run (`gh run rerun --failed`).
     Test: `release-preflight.unit.test.js`.
+63. **The release branch is cut first, its PR opens at once, the checks run once on its tree, and an open `release:` PR locks `master`** (loop dec3 release-3, owner decision 2026-12-26).
+    The skill cuts `release/vX.Y.Z` (step 2), folds and bumps (steps 3-4b), commits, pushes and opens the PR (step 5a), then runs `npm run release:preflight X.Y.Z`
+    (weekly runs, removal matrix, packages) and `npm run verify -- --full-e2e` once, on that tree (5b, 5c): the matrix no longer judges a `master` the release may leave
+    behind. While a PR titled `release:` is open no session merges into `master` (`CLAUDE.md` §5.1 step 7, §5.6); the fixes the run itself needs (a red found by a check)
+    and a hotfix's fix are the exceptions, merged through the ordinary cycle and brought in by `git merge origin/master` (step 6's late-fragment catch stays as the net).
+    The first `ci lite` of the PR is red (no proof yet) and is re-run once the proof is green on the same SHA. Test: `release-branch-first.unit.test.js`.
+64. **An urgent fix has an official path** (loop dec3 release-7, owner decision 2026-12-26). The skill's « Urgent fix — the hotfix path »: the branch starts from the last
+    published release (never a draft), the fix is merged on `master` through the ordinary cycle first and cherry-picked, `npm run release:preflight X.Y.Z --hotfix` (weekly
+    runs and packages, no removal matrix) and the full `npm run verify -- --full-e2e` (about 21 min) run on the hotfix commit, `release.yml` is not edited (the tag carries its
+    own proof guard, which the full proof satisfies), and an ordinary PR brings the release back to `master` afterwards: the `## [X.Y.Z]` section, the deletion of the fix's `changelog.d/` and `versions.d/` fragments, and the versions the hotfix wrote (manifests, `sdk/version.js`, connector), so the next release neither folds nor bumps them twice. Only a `fixed--` lot. Test: `release-branch-first.unit.test.js`.
+65. **A release is a draft until it is signed** (loop dec3 release-8, owner decision 2026-12-26; completes rule 41). `release.yml` creates the GitHub release with `--draft`, so the hourly
+    check of an installation never offers an unsigned release (no more `SIGNATURE_MISSING` cards). `node scripts/sign-release.mjs sign <key> vX.Y.Z` downloads the draft's archive and
+    `SHA256SUMS`, refuses to sign unless the sums list the archive's real hash **and** the log of the tag's Release run (`package` job, `cat SHA256SUMS`) printed the same line
+    (`scripts/release-log-hash.mjs`), uploads the signature and publishes the draft (`gh release edit --draft=false`). Without a readable key the release stays a draft.
+    Test: `release-branch-first.unit.test.js`.
+66. **The merge command of `CLAUDE.md` §5.1 step 7 names both checks too** (loop dec3 release-4, owner decision and edit of `CLAUDE.md` 2026-12-26; extends rule 61). It waits for `ci lite`
+    to exist, then `--watch --fail-fast`, then merges only when the passing checks are exactly `ci lite,local/verify`. Test: `release-branch-first.unit.test.js`.
 
 ---
 

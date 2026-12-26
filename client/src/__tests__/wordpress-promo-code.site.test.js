@@ -48,7 +48,7 @@ test('rules 6-8, 14 — the link opens the field; the typed code is sent with th
   fireEvent.click(document.querySelector('.gf-promo-apply'));
   await waitFor(() => expect(quotes.at(-1).promoCode).toBe('noel25'));
   await waitFor(() => expect(document.querySelector('.gf-summary').textContent).toContain('Code NOEL25 (−10 %)'));
-  expect(document.querySelector('.gf-summary').textContent).toMatch(/− 5,00/);
+  expect(document.querySelector('.gf-summary').textContent).toMatch(/− 5\s€/);
   expect(document.querySelector('.gf-promo-remove').hidden).toBe(false);
   expect(calls.length).toBeGreaterThan(0);
   fireEvent.click(document.querySelector('.gf-promo-remove'));

@@ -65,7 +65,7 @@ export default function HourlyResourceFields({ draft, onChange, errors = {} }) {
       </FormControl>
       <FormControlLabel
         control={<Switch checked={Boolean(draft.isComplex)} onChange={(e) => onChange({ isComplex: e.target.checked })} />}
-        label={<Typography variant="body2" fontWeight={600}>Ressource à créneaux (bain nordique, salle…)</Typography>}
+        label={<Typography variant="body2" fontWeight={600}>Ressource à créneaux (sauna, salle…)</Typography>}
       />
       {draft.isComplex && (
         <Box sx={{ pl: 2, display: 'flex', flexDirection: 'column', gap: 2, borderLeft: '3px solid', borderColor: 'primary.light' }}>

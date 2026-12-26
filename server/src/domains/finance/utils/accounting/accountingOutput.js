@@ -55,6 +55,8 @@ function buildStandaloneEntry(sale) {
     vatRatePercent: sale.vatRate === null || sale.vatRate === undefined ? null : Number(sale.vatRate),
     piece: sale.invoiceNumber || sale.piece || '',
     ...(Array.isArray(sale.salePayments) ? { salePayments: sale.salePayments } : {}),
+    // The document its bank credits are filed under (`sale:<creditKey>:<day>:link-<id>`), when it is not the entry's own key (a voucher's credits carry its order).
+    ...(sale.creditKey ? { creditKey: sale.creditKey } : {}),
     // A document of the core carries its VAT groups (class, rate, TTC, VAT) from the payments of its day (rule 74).
     ...(Array.isArray(sale.groups) ? { groups: sale.groups } : {}),
   };

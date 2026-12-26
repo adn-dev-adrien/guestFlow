@@ -162,7 +162,9 @@ function createAccountingController(accountingModel, { plan = () => undefined, o
     platformsPreview(req, res) {
       const params = parseMonthYear(req.query);
       if (!params) return res.status(400).json({ error: 'INVALID_MONTH_OR_YEAR' });
-      const entries = accountingModel.encaissementsByMonth(params);
+      // The table reads the month's placed sale entries (the journal's own stream, each on its bank day), never the raw payment days: the cards above it and
+      // this table list the same payments. Refunds, sales outside a stay and the other directions are no encaissement of a stay.
+      const entries = journalEntries(params, accountingModel).filter((e) => !e.direction && e.reservationId > 0);
       // 2026-06-02: the table no longer pre-filters out direct bookings — Adrien wants every
       // encaissement of the month visible in one place. For direct bookings `gross` and
       // `commission` are `null` (rendered as `—`); `totalCommission` below still aggregates

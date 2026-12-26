@@ -12,7 +12,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Box, Button, Card, CardContent, IconButton, Typography } from '@mui/material';
+import { Box, Button, Card, CardContent, Typography } from '@mui/material';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import CloseIcon from '@mui/icons-material/Close';
@@ -28,7 +28,8 @@ import UnsavedChangesDialog from '../../components/UnsavedChangesDialog';
 import useDirtyFormGuard from '../../hooks/useDirtyFormGuard';
 import { useToast } from '../../components/DialogProvider';
 import { PAGE_TITLE } from '../../constants/optionsResourcesTexts';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrencyCompact } from '../../utils/formatters';
+import IconAction from '../../components/IconAction';
 
 const TEXTS = Object.freeze({
   intro: 'Articles proposés à l’arrivée et, pour une activité vendue en ligne, sur sa page du site, dans l’ordre choisi.',
@@ -87,13 +88,13 @@ function ContextCard({ context, kind, articles, refusal, onChange }) {
                   {article.reason ? (
                     <Typography variant="caption" sx={(t) => ({ display: 'block', color: t.palette.warning.text })}>{article.reason}</Typography>
                   ) : article.unitCents != null && (
-                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{`${formatCurrency(article.unitCents / 100)} ${article.unitLabel}`}</Typography>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{`${formatCurrencyCompact(article.unitCents / 100)} ${article.unitLabel}`}</Typography>
                   )}
                 </Box>
                 <Box sx={{ display: 'flex' }}>
-                  <IconButton aria-label={`${TEXTS.up} ${article.label}`} disabled={index === 0} onClick={() => move(index, -1)} sx={{ width: 44, height: 44 }}><ArrowUpwardIcon fontSize="small" /></IconButton>
-                  <IconButton aria-label={`${TEXTS.down} ${article.label}`} disabled={index === articles.length - 1} onClick={() => move(index, 1)} sx={{ width: 44, height: 44 }}><ArrowDownwardIcon fontSize="small" /></IconButton>
-                  <IconButton aria-label={`${TEXTS.remove} : ${article.label}`} onClick={() => onChange(articles.filter((_, i) => i !== index))} sx={{ width: 44, height: 44 }}><CloseIcon fontSize="small" /></IconButton>
+                  <IconAction label={`${TEXTS.up} ${article.label}`} disabled={index === 0} onClick={() => move(index, -1)} sx={{ width: 44, height: 44 }}><ArrowUpwardIcon fontSize="small" /></IconAction>
+                  <IconAction label={`${TEXTS.down} ${article.label}`} disabled={index === articles.length - 1} onClick={() => move(index, 1)} sx={{ width: 44, height: 44 }}><ArrowDownwardIcon fontSize="small" /></IconAction>
+                  <IconAction label={`${TEXTS.remove} : ${article.label}`} onClick={() => onChange(articles.filter((_, i) => i !== index))} sx={{ width: 44, height: 44 }}><CloseIcon fontSize="small" /></IconAction>
                 </Box>
               </Box>
             ))}
@@ -206,6 +207,7 @@ export default function SettingsSuggestedArticlesSection({ barTabs }) {
     <>
       <PageActionBar
         title={PAGE_TITLE}
+        backTo="/settings"
         tabs={barTabs}
         onSave={save}
         saveDisabled={!dirty || saving}

@@ -123,7 +123,7 @@ export default function ClientFormFields({
         fullWidth
         autoFocus={autoFocusEmail}
         error={emailError || Boolean(parseFailed.email)}
-        helperText={parseFailed.email ? PARSE_ERROR_HELPER : (emailError ? 'Format email invalide' : (emailRequired ? 'Obligatoire pour une séance hors séjour' : ''))}
+        helperText={parseFailed.email ? PARSE_ERROR_HELPER : (emailError ? 'Format e-mail invalide' : (emailRequired ? 'Obligatoire pour une séance hors séjour' : ''))}
       />
       <DroppableTextField
         label="Téléphone"

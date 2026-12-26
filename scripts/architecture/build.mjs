@@ -18,7 +18,7 @@ import { spawnSync } from 'node:child_process';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { listAnalysedFiles, listTrackedFiles, analyseRepo } from './extract.mjs';
 import { readSpecs, buildTree } from './specs.mjs';
-import { runChecks, nextBaseline } from './check.mjs';
+import { runChecks, nextBaseline, kitAdditions } from './check.mjs';
 import { buildSite, renderHtml } from './render.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -46,6 +46,12 @@ export async function loadAll(root = ROOT) {
   const { specs, indexCode, indexCited } = readSpecs(root);
   const tree = buildTree(listTrackedFiles(root));
   return { root, model, files, analysis, specs, indexCode, indexCited, tree, baseline: readBaseline(root) };
+}
+
+/** The paths the working tree's branch adds to `base` (`git diff --diff-filter=A base...HEAD`); empty when the ref is unknown. */
+export function addedSince(base, root = ROOT) {
+  const r = spawnSync('git', ['diff', '--name-only', '--diff-filter=A', `${base}...HEAD`], { cwd: root, encoding: 'utf8' });
+  return r.status === 0 ? r.stdout.split('\n').filter(Boolean) : [];
 }
 
 /** The version and commit the site is built from. */
@@ -88,6 +94,8 @@ async function main() {
       process.exit(1);
     }
     console.log(`docs:check OK — ${data.files.length} files in ${data.model.components.length} components, ${data.specs.length} specs read, ${data.model.sequences.length} sequences verified.`);
+    const kit = kitAdditions({ added: addedSince(value('--base') || 'origin/master'), mapping: result.mapping });
+    if (kit.length) console.log(`docs:check notice — ${kit.length} file(s) added to the shared UI kit by this branch (any page group may import them; a component of one page takes its group's name prefix, model.mjs):\n${kit.map((f) => `  ${f}`).join('\n')}`);
     return;
   }
 

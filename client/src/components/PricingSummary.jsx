@@ -2,7 +2,7 @@ import React, { useContext, useState } from 'react';
 import { Box, Stack, Typography, Divider, Button, Chip, IconButton, Tooltip } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import RefreshIcon from '@mui/icons-material/Refresh';
+import SyncIcon from '@mui/icons-material/Sync';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import StatusBadge from './StatusBadge';
 import { HeldContext, SummaryCard, SummaryRow, SummaryGroupLabel, OfferButton, OfferedAmount, CoverageFrame } from './fiche/SummaryRows';
@@ -704,7 +704,7 @@ export default function PricingSummary({
                       <Tooltip title="Recalculer la taxe de séjour (figée — déjà encaissée ou déclarée)">
                         <span>
                           <IconButton size="small" onClick={onRefreshTouristTax} disabled={held} aria-label="Recalculer la taxe de séjour" sx={{ ml: 0.25, p: 0.25 }}>
-                            <RefreshIcon sx={{ fontSize: 16 }} />
+                            <SyncIcon sx={{ fontSize: 16 }} />
                           </IconButton>
                         </span>
                       </Tooltip>

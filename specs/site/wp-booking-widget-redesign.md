@@ -159,6 +159,8 @@ One single, professional booking widget on each lodging page: pick the dates on 
     the in-flow button are hidden. The children stay flat (no wrapper), so the drawer's reading of
     them is unchanged; outside a `.gf-booking` the card's heading and button are hidden.
 
+34. **The month strip scrolls itself** (loop dec3 site-1). `renderChips` centres the active chip with `calChips.scrollLeft`, never `scrollIntoView`: that call also scrolls the closed drawer's `overflow:hidden` body and left it blank. Test: `wordpress-loop-site-fixes.unit.test.js`.
+
 ---
 
 ## 4. Architecture

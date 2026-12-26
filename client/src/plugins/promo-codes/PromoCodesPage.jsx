@@ -26,7 +26,7 @@ function CodeCard({ code, onAction }) {
         <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <Box sx={{ minWidth: 0 }}>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-              <Typography variant="h6" component="h2" sx={{ fontWeight: 700, letterSpacing: 0.5, overflowWrap: 'anywhere' }}>{code.code}</Typography>
+              <Typography variant="sectionHeader" component="h2" sx={{ letterSpacing: 0.5, overflowWrap: 'anywhere' }}>{code.code}</Typography>
               <StatusBadge status={STATE_BADGES[code.state] || 'neutral'} label={code.stateLabel} />
             </Stack>
             <Typography variant="body1" sx={{ fontWeight: 600 }}>{valueText(code)}</Typography>

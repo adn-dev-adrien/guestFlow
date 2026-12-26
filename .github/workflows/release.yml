@@ -270,19 +270,23 @@ jobs:
           fi
           cat release-notes.md
 
-      - name: 🚀 Create the GitHub release
+      - name: 🚀 Create the GitHub release (a draft until it is signed)
+        # specs/hosting/self-update-and-releases.md rule 41: an unsigned release is never visible, so the hourly check never offers it;
+        # `scripts/sign-release.mjs sign` signs it and publishes it.
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.verify.outputs.version }}
         run: |
           set -euo pipefail
           gh release create "v${VERSION}" \
+            --draft \
             --title "GuestFlow ${VERSION}" \
             --notes-file release-notes.md \
             dist-release/*
-          echo "::notice::Published https://github.com/${GITHUB_REPOSITORY}/releases/tag/v${VERSION}"
+          echo "::notice::Draft https://github.com/${GITHUB_REPOSITORY}/releases/tag/v${VERSION} — sign it to publish it (scripts/sign-release.mjs)"
 
       - name: ℹ️ Reminder
         run: |
+          echo "The release is a draft until scripts/sign-release.mjs signs it and publishes it."
           echo "Publishing a release does NOT deploy it."
           echo "The operator installs it from GuestFlow: Réglages → Système et mises à jour."

@@ -9,6 +9,7 @@
 
 const { day, parisMonthBounds, parisMonthOf } = require('./dates');
 const { receiptsOfReservation, baseKeyOf, settlementsReader, installmentsReader } = require('./expectedReceipts');
+const { settlementLedgerRow } = require('./mollieCardSources');
 const { createSplitsModel } = require('./molliePaymentSplits');
 const { createPaymentIds } = require('./paymentIds');
 const { entryOf } = require('./receiptsBreakdown');
@@ -17,6 +18,8 @@ const { isQontoAcquired } = require('./qontoAcquiring');
 // The tenders that reach the bank account: a cash payment never does (specs/payments/mixed-method-payments.md).
 const BANK_METHODS = new Set(['card', 'cheque', 'transfer']);
 const SALE_KEY = /^sale:((?:standalone|resource-booking):\d+)(?::(\d{4}-\d{2}-\d{2}))?(?::link-(\d+))?(?::cheque-(\d+))?$/;
+// A gift voucher sold online: `sale:giftVoucher:<id>:<day>[:link-<id>]`, read through the plugin's own sale (label, buyer, invoice).
+const VOUCHER_SALE_KEY = /^sale:(giftVoucher:\d+):(\d{4}-\d{2}-\d{2})(?::link-(\d+))?$/;
 // A sale paid by a payment link whose `saleRef` names no document (a session booked on the website: `outsideSession:<token>`).
 const SALE_LINK_KEY = /^sale:.+:link-(\d+)$/;
 // Rule 15 — the credit's id as Qonto's API gives it (the UUID the tool reads), GuestFlow's readable id until it is known.
@@ -77,6 +80,39 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
 
   const splitFor = (link) => splits.forLink(link.id) || splits.provisionalOfLink(link, settings);
   const sourceSplit = (type, key) => splits.forSource(type, key);
+  /** The ledger rows a receipt's money paid, whatever the receipt is called: where `Pièce` looks for the invoice (the sales connector's `withStayPieces`, mapped the other way round). */
+  function ledgerKeysOfReceipt(reservationId, base) {
+    if (base === 'checkoutComplement') return ['complement', 'checkoutComplement'];
+    if (base === 'group') return ['deposit', 'balance'];
+    const settlement = /^settlement-(\d+)(?:-card|-cheque)?$/.exec(base);
+    if (settlement) {
+      const found = settlementsReader(db).settlementsOf(reservationId).find((s) => s.id === Number(settlement[1]));
+      if (!found) return [];
+      if (found.targetKind === 'midStayNote') return [`note-${found.targetKey}`];
+      const key = settlementLedgerRow(found, installmentsReader(db, core.listInstallments)(reservationId));
+      return key ? [key] : [];
+    }
+    const basket = /^basket-(\d+)$/.exec(base);
+    if (basket) {
+      let link = null;
+      try { link = core.listLinks(reservationId).find((l) => l.id === Number(basket[1])); } catch { /* no link */ }
+      const carried = parseJson(link && link.basketJson, null);
+      if (!carried) return [];
+      const notes = parseJson(stayRow(reservationId) && stayRow(reservationId).midStaySettledNotes, [])
+        .filter((n) => n && n.source === 'guestNote' && (n.ref ? String(carried.ref) === String(n.ref) : n.paidDate === day(link.paidAt))).map((n) => `note-${n.id}`);
+      return [...(Array.isArray(carried.carries) ? carried.carries : []), ...notes];
+    }
+    return [base];
+  }
+  // Rule 19 — the live invoice of a stay's ledger row (`{ number, date }`, the day it was issued), like `Pièce` in the sales connector; null without the invoicing plugin.
+  const invoiceNumbers = new Map();
+  function stayInvoiceOf(reservationId, base, paidDate) {
+    if (typeof core.ledgerInvoiceNumbers !== 'function') return null;
+    if (!invoiceNumbers.has(reservationId)) invoiceNumbers.set(reservationId, { numbers: core.ledgerInvoiceNumbers(reservationId) || {}, days: typeof core.ledgerInvoiceDays === 'function' ? core.ledgerInvoiceDays(reservationId) || {} : {} });
+    const { numbers, days } = invoiceNumbers.get(reservationId);
+    const key = ledgerKeysOfReceipt(reservationId, base).find((k) => numbers[k]);
+    return key ? { number: String(numbers[key]), date: days[key] || paidDate || null } : null;
+  }
   const receiptCache = new Map();
   /** The receipts one stay expects (rule 22): none for a fiche that was cancelled, converted or deleted. */
   function receiptsOf(id) {
@@ -197,11 +233,13 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
         mergeKey: `stay|${line.reservationId}|${base}`, kind: 'stay', ledgerKey: base, reservationId: Number(line.reservationId), amountCents: line.amountCents,
         client: row ? fullName(row.firstName, row.lastName) : '',
         object: row ? stayObject(row.startDate, row.endDate, row.propertyName) : '',
-        paymentId: stayPaymentId(line.reservationId, base), invoice: null, saleDate: row ? day(row.startDate) : null,
+        paymentId: stayPaymentId(line.reservationId, base), invoice: stayInvoiceOf(Number(line.reservationId), base, receipt && receipt.paidDate), saleDate: row ? day(row.startDate) : null,
         journal: row && receipt ? journalOf({ reservationId: Number(line.reservationId), baseKey: base }, [creditMonth, parisMonthOf(receipt.paidDate)]) : null,
         commissionLabel: `Commission ${platform}`, standalone: false,
       };
     }
+    const voucher = voucherDraft(base, line, creditMonth);
+    if (voucher) return voucher;
     const found = SALE_KEY.exec(base);
     const sale = found ? saleOf(found[1]) : null;
     const viaLink = !sale ? linkSaleOf(base) : null;
@@ -227,6 +265,23 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
       mergeKey: `sale|${base}`, kind: 'standalone_sale', ledgerKey: sale.ledgerKey, reservationId: null, amountCents: line.amountCents,
       client: sale.client, object: saleObject(sale, saleDate), paymentId: salePaymentId(base, found[3]), invoice: saleInvoice(sale, saleDate), saleDate,
       journal: saleDate ? journalOf({ saleKey }, [creditMonth, parisMonthOf(saleDate)]) : null, commissionLabel: 'Commission', standalone: true,
+    };
+  }
+
+  /** Rule 19 — the gift voucher a credit paid: the plugin's sale of that day (one per VAT rate), or null when the plugin lists none. */
+  function voucherDraft(base, line, creditMonth) {
+    const found = VOUCHER_SALE_KEY.exec(base);
+    if (!found || typeof core.listStandaloneSales !== 'function') return null;
+    const sales = core.listStandaloneSales({ from: found[2], to: found[2] }).filter((s) => s.creditKey === found[1]);
+    if (sales.length === 0) return null;
+    const { client, label } = sales[0];
+    const number = (sales.find((s) => s.invoiceNumber) || {}).invoiceNumber;
+    return {
+      mergeKey: `sale|${base}`, kind: 'standalone_sale', ledgerKey: base, reservationId: null, amountCents: line.amountCents,
+      client: fullName(client && client.firstName, client && client.lastName), object: label, paymentId: salePaymentId(base, found[3]),
+      invoice: number ? { number, date: found[2] } : null, saleDate: found[2],
+      journal: sales.length === 1 ? journalOf({ saleKey: sales[0].key }, [creditMonth, parisMonthOf(found[2])]) : null,
+      commissionLabel: 'Commission', standalone: true,
     };
   }
 
@@ -384,7 +439,7 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
         });
         out.push({
           date: day(row.startDate), client: fullName(row.firstName, row.lastName), object: stayObject(row.startDate, row.endDate, row.propertyName),
-          kind: 'stay', invoice: null, openCents, credits: carrying, base,
+          kind: 'stay', invoice: stayInvoiceOf(Number(id), base, paid[0].paidDate), openCents, credits: carrying, base,
         });
       });
     });

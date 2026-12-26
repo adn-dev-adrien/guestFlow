@@ -67,7 +67,7 @@ test('the fiche reads the client, the session, the lines with what paid each, th
 test('every event of the booking is in the journal, newest first: created, slot held, prepaid applied, paid, terms accepted', () => {
   const texts = textsOf(fx.fiche.ficheOf(row())).reverse();
   assert.ok(texts[0].startsWith('Vente enregistrée'));
-  const order = ['Séance réservée par Léa Martin (canal : Mon bain)', 'Créneau retenu de 18:00 à 20:00', 'réglés : Bon cadeau', 'encaissés', 'Conditions générales du bain acceptées (version 1, Mon bain)'];
+  const order = ['Séance réservée par Léa Martin (canal : Mon bain)', 'Créneau retenu de 18:00 à 20:00', 'réglés : Bon cadeau', 'encaissés', 'Conditions générales acceptées (version 1, Mon bain)'];
   let from = 0;
   order.forEach((needle) => {
     const at = texts.findIndex((t, i) => i >= from && t.includes(needle));

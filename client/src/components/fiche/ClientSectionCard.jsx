@@ -27,7 +27,7 @@ import React from 'react';
 import { Autocomplete, Box, Button, Stack, TextField, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import EditIcon from '@mui/icons-material/Edit';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt1';
 import { COARSE_POINTER, TOUCH_TARGET } from '../../utils/touchHitArea';
@@ -83,7 +83,7 @@ export default function ClientSectionCard({
               <Typography sx={{ fontWeight: 700, fontSize: '1rem', lineHeight: 1.3, color: 'primary.dark' }}>
                 {`${client.firstName || ''} ${client.lastName || ''}`.trim() || 'Client'}
               </Typography>
-              <EditOutlinedIcon sx={{ fontSize: 16, color: (t) => alpha(t.palette.primary.main, 0.6) }} />
+              <EditIcon sx={{ fontSize: 16, color: (t) => alpha(t.palette.primary.main, 0.6) }} />
             </Box>
             {badges && (
               <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.75 }}>

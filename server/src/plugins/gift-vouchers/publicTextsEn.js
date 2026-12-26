@@ -48,7 +48,7 @@ const SENTENCES = Object.freeze({
   'Prix modifié : recommencer.': 'Price changed: please start again.',
   'Adresse e-mail invalide.': 'Invalid e-mail address.',
   'Numéro de téléphone invalide.': 'Invalid phone number.',
-  'Les conditions du bain ne sont pas encore publiées : la réservation n’est pas ouverte.': 'The bath terms are not published yet: booking is not open.',
+  'Les conditions de réservation ne sont pas encore publiées : la réservation n’est pas ouverte.': 'The booking terms are not published yet: booking is not open.',
   'Les conditions ont changé : relire et accepter la dernière version.': 'The terms have changed: please read and accept the latest version.',
   'Les conditions doivent être acceptées.': 'The terms must be accepted.',
   'Le créneau a changé depuis le récapitulatif (heure offerte, durée) : relire le récapitulatif avant de confirmer.': 'The slot has changed since the summary (complimentary hour, duration): please review the summary before confirming.',
@@ -166,7 +166,7 @@ const refIdOf = (ref, prefix) => {
 const OPERATOR_KINDS = new Set(['option', 'addOn', 'amount']);
 
 // A neutral stand-in for the operator's resource name while `sentence` says the rest of a session label.
-const NAME_STAND_IN = 'Bain nordique';
+const NAME_STAND_IN = 'Séance';
 
 /**
  * One label of an answer. A catalogue name follows the catalogue when `names` (the English resolver) is given (RR2-16): an option or add-on by its `option:<id>`, the bath by
@@ -197,6 +197,7 @@ function localize(node, lang, context = {}) {
   for (const [key, value] of Object.entries(node)) {
     // The English of a period hint is written by the hourly plugin from the weekend window (specs/resources/hourly-weekend-window.md rule 12) and rides on the period, not enumerable.
     if (key === 'hint' && typeof value === 'string' && node.period && typeof node.hintEn === 'string') copy[key] = node.hintEn;
+    else if (key === 'category' && typeof value === 'string' && value && context.names) copy[key] = context.names.category(value);
     else if (key === 'label' && typeof value === 'string') copy[key] = labelOf(node, value, context.names);
     else if (key === 'detail' && typeof value === 'string' && operatorNode) copy[key] = value;
     else if (['detail', 'supplementLabel'].includes(key) && typeof value === 'string') copy[key] = sentence(value);

@@ -409,7 +409,7 @@ function createOutsideOffer({
   const release = (ref) => holds.release(ref);
 
   function termsHistory(saleId, row) {
-    standaloneSale().recordHistory(saleId, `Conditions générales du bain acceptées (version ${row.version}, ${CHANNELS[row.channel] || row.channel})`, 'public');
+    standaloneSale().recordHistory(saleId, `Conditions générales acceptées (version ${row.version}, ${CHANNELS[row.channel] || row.channel})`, 'public');
   }
 
   function recordTerms(bookingId, saleId, request, channel) {

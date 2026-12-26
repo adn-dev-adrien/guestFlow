@@ -51,11 +51,11 @@ test('reopened on another row, the language choice and the typed address of the 
   api.previewEmail.mockImplementation(async ({ templateId }) => ({ ...answer(templateId), to: '' }));
   const props = { reservationId: 5, onClose: () => {} };
   const { rerender } = render(<EmailManualSendDialog {...props} open defaultTemplateId={1} />);
-  fireEvent.change(await screen.findByLabelText('Adresse email du client'), { target: { value: 'quelquun@example.fr' } });
+  fireEvent.change(await screen.findByLabelText('Adresse e-mail du client'), { target: { value: 'quelquun@example.fr' } });
   rerender(<EmailManualSendDialog {...props} open={false} defaultTemplateId={1} />);
   rerender(<EmailManualSendDialog {...props} open defaultTemplateId={13} />);
   await screen.findByDisplayValue('Sujet 13');
-  expect(screen.getByLabelText('Adresse email du client')).toHaveValue('');
+  expect(screen.getByLabelText('Adresse e-mail du client')).toHaveValue('');
 });
 
 test('a preview that answers late for the template just left is dropped, and sends nothing under the new one', async () => {

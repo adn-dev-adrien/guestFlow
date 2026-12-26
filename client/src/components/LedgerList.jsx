@@ -27,7 +27,7 @@
  */
 import React from 'react';
 import { Box, Button, Typography } from '@mui/material';
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import EditIcon from '@mui/icons-material/Edit';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import StatusBadge from './StatusBadge';
 import { COARSE_POINTER } from '../utils/touchHitArea';
@@ -60,7 +60,7 @@ function AmountCell({ row, formatAmount, onAmountClick, readOnly }) {
       aria-label={`${locked ? 'Montant figé' : 'Modifier le montant'} : ${row.label}, ${text}`}
       endIcon={locked
         ? <LockOutlinedIcon sx={{ fontSize: '0.9rem !important', color: 'text.secondary' }} />
-        : <EditOutlinedIcon sx={{ fontSize: '0.9rem !important', color: 'text.secondary' }} />}
+        : <EditIcon sx={{ fontSize: '0.9rem !important', color: 'text.secondary' }} />}
       sx={{
         ...amountSx,
         // The standard outlined field of the app (same border, radius and height as a small TextField), the amount centred

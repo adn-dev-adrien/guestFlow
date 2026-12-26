@@ -174,7 +174,7 @@ test('the min–max column reads the season, and the recipe/manual origin is vis
 
   const row = rowFor('Haute saison');
   expect(row.textContent).toContain('1 – 7');
-  expect(row.textContent).toContain('recette · high');
+  expect(row.textContent).toContain('Recette');
 });
 
 test('a manual season is labelled as such — a recipe apply will never touch it', async () => {

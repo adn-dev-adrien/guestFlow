@@ -1,0 +1,6 @@
+- La fiche d’une nouvelle séance annonce les peignoirs compris dès l’ouverture, et le nombre de personnes se lit à toutes les largeurs.
+- Sur téléphone, les heures de début et de fin de la séance se touchent du doigt : quatre heures à la fois, chacune assez large.
+- Le message d’absence nomme chaque ressource à l’heure (et non « Bain »), avec sa propre chauffe ; une ressource au séjour n’y figure plus.
+- Les mots du module sont ceux de la séance : « Nouvelle séance », « 1 séance », « Séance du 23/12 », fiche client, finances, étape du départ.
+- Les conditions proposées pour une nouvelle installation reprennent le nom de l’établissement des réglages ; celles déjà enregistrées ne changent pas.
+- « E-mail non envoyé » remplace « Mail non envoyé ».

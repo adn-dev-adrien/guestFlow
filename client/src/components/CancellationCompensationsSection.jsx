@@ -21,7 +21,7 @@ import { Link as RouterLink } from 'react-router';
 import EditIcon from '@mui/icons-material/Edit';
 import PaymentsIcon from '@mui/icons-material/Payments';
 import LockOpenIcon from '@mui/icons-material/LockOpen';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
+import DeleteIcon from '@mui/icons-material/Delete';
 import { financeApi } from '../services/financeApi';
 import ResponsiveTable from './ResponsiveTable';
 import StatusBadge from './StatusBadge';
@@ -291,7 +291,7 @@ const CancellationCompensationsSection = forwardRef(function CancellationCompens
                           <Button size="small" startIcon={<EditIcon />} disabled={busy} onClick={() => setDialog({ mode: 'edit', compensation: c })}>
                             Modifier
                           </Button>
-                          <Button size="small" color="error" startIcon={<DeleteOutlineIcon />} disabled={busy} onClick={() => handleDelete(c)}>
+                          <Button size="small" color="error" startIcon={<DeleteIcon />} disabled={busy} onClick={() => handleDelete(c)}>
                             Supprimer
                           </Button>
                         </Stack>
@@ -320,7 +320,7 @@ const CancellationCompensationsSection = forwardRef(function CancellationCompens
                         <Button size="small" startIcon={<EditIcon />} disabled={busy} onClick={() => setDialog({ mode: 'edit', compensation: c })}>
                           Modifier
                         </Button>
-                        <Button size="small" color="error" startIcon={<DeleteOutlineIcon />} disabled={busy} onClick={() => handleDelete(c)}>
+                        <Button size="small" color="error" startIcon={<DeleteIcon />} disabled={busy} onClick={() => handleDelete(c)}>
                           Supprimer
                         </Button>
                       </Stack>

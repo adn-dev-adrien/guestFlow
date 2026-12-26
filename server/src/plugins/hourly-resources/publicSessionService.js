@@ -593,7 +593,7 @@ function createPublicSessionService({
         saleId: order.saleId,
         ficheUrl: order.bookingId ? `/passages/${Number(order.bookingId)}` : null,
         clientLabel: nameOf(order),
-        placeLabel: `Passage du ${frDate(order.date)}`,
+        placeLabel: `Séance du ${frDate(order.date)}`,
       },
     });
     if (invoice && !(sent && sent.skipped)) invoiceMailed(order.bookingId);
@@ -628,7 +628,7 @@ function createPublicSessionService({
         saleId,
         ficheUrl: `/passages/${Number(bookingId)}`,
         clientLabel: booking.firstName,
-        placeLabel: `Passage du ${frDate(booking.date)}`,
+        placeLabel: `Séance du ${frDate(booking.date)}`,
       },
     });
   }
@@ -705,7 +705,7 @@ function createPublicSessionService({
         mailKey,
         saleId: order.saleId,
         clientLabel: nameOf(order),
-        placeLabel: `Passage du ${frDate(order.date)}`,
+        placeLabel: `Séance du ${frDate(order.date)}`,
       },
     });
   }
@@ -898,7 +898,7 @@ function createPublicSessionService({
       vars: (usedLang) => mailFacts(order, recap, usedLang),
       key: `session-request:${order.ref}`,
       record: {
-        kind: 'session-request', label: 'Demande de séance', mailKey: `session-request:${order.ref}`, automatic: true, clientLabel: nameOf(order), placeLabel: `Passage du ${frDate(order.date)}`,
+        kind: 'session-request', label: 'Demande de séance', mailKey: `session-request:${order.ref}`, automatic: true, clientLabel: nameOf(order), placeLabel: `Séance du ${frDate(order.date)}`,
       },
     }).catch(() => {});
     return { ok: true, data: { requested: true } };

@@ -6,13 +6,14 @@
  */
 import React from 'react';
 import {
-  Box, Button, Checkbox, FormControl, FormControlLabel, FormHelperText, IconButton, InputLabel, MenuItem,
+  Box, Button, Checkbox, FormControl, FormControlLabel, FormHelperText, InputLabel, MenuItem,
   Select, Stack, Switch, TextField, Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 
 import TimeField from '../../components/TimeField';
+import IconAction from '../../components/IconAction';
 export function normalizeProgressiveTiers(raw) {
   const source = Array.isArray(raw) ? raw : [];
   const byParticipant = new Map();
@@ -140,9 +141,9 @@ export function PlanningCardSection({ form, setForm }) {
                     onChange={(e) => setTime(idx, e.target.value)}
                     sx={{ width: { xs: '100%', sm: 160 } }}
                   />
-                  <IconButton size="small" color="error" onClick={() => removeSlot(idx)} aria-label="Supprimer le créneau" disabled={times.length <= 1}>
+                  <IconAction size="small" color="error" onClick={() => removeSlot(idx)} label="Supprimer le créneau" disabled={times.length <= 1}>
                     <DeleteIcon fontSize="small" />
-                  </IconButton>
+                  </IconAction>
                 </Box>
               ))}
               <Box>
@@ -228,14 +229,14 @@ export function ProgressivePricingFields({ form, setForm }) {
               htmlInput: { min: 0, step: 0.01 }
             }}
           />
-          <IconButton
+          <IconAction
             size="small"
             color="error"
             onClick={() => removeTier(line.participantNumber)}
-            aria-label="Supprimer palier"
+            label="Supprimer palier"
           >
             <DeleteIcon fontSize="small" />
-          </IconButton>
+          </IconAction>
         </Box>
       ))}
       <Box>

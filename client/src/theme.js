@@ -167,7 +167,13 @@ const theme = createTheme({
     // Sentence case like every button (specs/plugins/plugins-phase-p-productisation.md rule 39), 44 px on touch.
     MuiToggleButton: {
       styleOverrides: {
-        root: { textTransform: 'none', [COARSE_POINTER]: { minHeight: TOUCH_TARGET, minWidth: TOUCH_TARGET } },
+        root: ({ theme }) => ({
+          textTransform: 'none',
+          [COARSE_POINTER]: { minHeight: TOUCH_TARGET, minWidth: TOUCH_TARGET },
+          // One look for every segmented choice: the selected segment is filled fir.
+          '&.Mui-selected': { backgroundColor: theme.palette.primary.main, color: theme.palette.primary.contrastText },
+          '&.Mui-selected:hover': { backgroundColor: theme.palette.primary.dark },
+        }),
       },
     },
     MuiCheckbox: {

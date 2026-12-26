@@ -512,7 +512,7 @@ including the ones added later.
     `.github/workflows/plugin-removal.yml` is deleted with its `alert` job; issue « Plugin removal matrix failing » is
     closed with a link to this rule. `node scripts/plugin-removal.mjs all [--jobs N]` (`npm run removal:all`) runs, on
     copies of the tree under `TMPDIR`: the bare pass, one cell per plugin (rule 13's list) and the two sweep shards
-    (rule 15), `N` at a time (default 3), each on its own ports (rule 20 flags, allotted by the runner). It prints one
+    (rule 15), `N` at a time (default 3; *amended 2026-12-26:* the two sweep shards start at once outside that cap, one Playwright worker each waiting on restarts, so they no longer hold two of the three slots for 13 minutes), each on its own ports (rule 20 flags, allotted by the runner). It prints one
     line per job (`pass`/`FAIL`, seconds, failing tests or E2E titles), writes the logs to one folder it names, and exits
     1 on any red. A job still running after 45 minutes is killed and reported red (`JOB_TIMEOUT_MS`), so a step that never
     returns cannot hold the release; each job runs in its own process group, and at the cap the group is killed with
@@ -554,6 +554,10 @@ including the ones added later.
 39. **The static guard is frozen** (Approved 2026-12-21; amends rule 19). It stays, for its immediate answer in the server suite, but rule 38 is the
     net: a miss is no longer a reason to add a pattern to `pluginsNamedByIdentity`.
     > **Sans test** — a maintenance decision (what not to add), nothing a test can execute; rule 38's own tests pin the net that replaces it.
+40. **After a fix that holds test files alone, only the red jobs rerun** (loop dec3 release-9, owner decision 2026-12-26; relaxes rule 37's « one run entirely green » for that case).
+    `npm run removal:all -- --redo "cell linen,sweep 2/2" --fix-from <ref>` runs only the named jobs (names as the run printed them), and refuses (exit 1, nothing started)
+    unless `git diff <ref>...HEAD` holds test files, test fixtures or E2E specs only (`isTestPath`), an unknown job name, or a missing `--fix-from`; any other fix reruns the whole
+    matrix. The skill names the green jobs of the earlier run and the rerun in its report. Test: `plugin-removal-redo.unit.test.js`.
 
 ## 4. Architecture
 

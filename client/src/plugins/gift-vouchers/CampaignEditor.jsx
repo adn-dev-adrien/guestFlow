@@ -12,7 +12,7 @@ import {
 } from '@mui/material';
 import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
-import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
+import DownloadIcon from '@mui/icons-material/Download';
 import {
   ErrorAlert, FocusKeeper, LoadingState, PageActionBar, PreviewFailure, PrintSheetsDialog, useLatestPreview, useToast,
 } from '../sdk';
@@ -195,7 +195,7 @@ export default function CampaignEditor() {
   const saveable = campaign && !isNew;
   const actionsBefore = saveable ? [
     { icon: <ContentCopyOutlinedIcon />, tooltip: T.duplicate, onClick: duplicate },
-    { icon: <FileDownloadOutlinedIcon />, tooltip: T.exportRecipe, onClick: () => download(() => giftVouchersApi.downloadRecipe(campaign.id, campaign.slug)), disabled: dirty || campaign.kind !== 'resource' },
+    { icon: <DownloadIcon />, tooltip: T.exportRecipe, onClick: () => download(() => giftVouchersApi.downloadRecipe(campaign.id, campaign.slug)), disabled: dirty || campaign.kind !== 'resource' },
   ] : [];
   const bar = (
     <PageActionBar
@@ -347,7 +347,7 @@ export default function CampaignEditor() {
           <FormSection title={T.downloads}>
             <Box>
               <Button
-                variant="outlined" startIcon={<FileDownloadOutlinedIcon />} disabled={!campaign || dirty} sx={{ minHeight: 44 }}
+                variant="outlined" startIcon={<DownloadIcon />} disabled={!campaign || dirty} sx={{ minHeight: 44 }}
                 onClick={() => download(async () => { await giftVouchersApi.downloadMerchantCard(campaign.id, campaign.slug); showSuccess(T.merchantCardDone); })}
               >
                 {T.merchantCard}

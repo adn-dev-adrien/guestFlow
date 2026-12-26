@@ -120,7 +120,7 @@ test('specs/emails/guest-email-texts-made-simple.md rule 44: the « Quand » und
   renderPage();
   expect(await screen.findByText('7 jours avant l’arrivée')).toBeInTheDocument();
   expect(screen.queryByText('Manuel')).not.toBeInTheDocument();
-  expect(screen.getAllByText('Auto')).toHaveLength(1);
+  expect(screen.getAllByText('Automatique')).toHaveLength(1);
 });
 
 test('opening the create dialog yields an empty form + disabled submit', async () => {
@@ -196,7 +196,7 @@ test('specs/emails/guest-email-texts-made-simple.md rule 44: « Envoi automatiqu
   const items = screen.getAllByRole('menuitem');
   expect(items[0]).toHaveTextContent('Modifier le modèle');
   await user.click(screen.getByRole('menuitem', { name: 'Envoi automatique…' }));
-  expect(dialogs.confirm).toHaveBeenCalledWith(expect.objectContaining({ message: 'Cet email partira sans validation, à sa date.' }));
+  expect(dialogs.confirm).toHaveBeenCalledWith(expect.objectContaining({ message: 'Cet e-mail partira sans validation, à sa date.' }));
   await waitFor(() => expect(api.updateEmailTemplate).toHaveBeenCalledWith(1, { sendMode: 'auto' }));
 });
 

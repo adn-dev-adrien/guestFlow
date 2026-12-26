@@ -48,7 +48,7 @@ test('rule 2: the worker solves with the same file, served beside it', () => {
   assert.match(worker, /GFPow\.search\(/);
   const blocks = read('includes', 'class-gf-blocks.php');
   assert.match(blocks, /'powWorkerUrl'\s*=>/);
-  assert.match(blocks, /\$name === 'booking' \? \['gf-runtime', 'gf-voucher-code', 'gf-pow'\]/);
+  assert.match(blocks, /\$name === 'booking' \? \['gf-runtime', 'gf-voucher-code', 'gf-pow'/);
 });
 
 test('rule 2: the challenge is relayed on a fixed path, never cached', () => {
@@ -95,7 +95,7 @@ test('rule 20: the drawer sends the token of the quote it created, and pays only
 });
 
 test('rules 21-22: « message ajouté », a reference-free receipt, and the 2 000-character textarea', () => {
-  const view = read('blocks', 'booking', 'view.js');
+  const view = require('./helpers/wordpressBookingSource').bookingViewSource();
   assert.match(view, /if \(data\.messageAdded\) sentText = GF\.t\('messageAdded', askedOn\);/);
   assert.match(view, /GF\.t\('requestReceived'\)/);
   assert.match(view, /GF\.el\('textarea', \{ rows: '3', maxlength: '2000' \}\)/);
