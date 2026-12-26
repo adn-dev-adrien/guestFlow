@@ -113,3 +113,31 @@ test('rule 5: the age split of the sold party record decides which minors stay',
   const guessed = restoredPartyOf({ ...base, touristTaxSoldParty: null });
   assert.deepEqual([guessed.adults, guessed.teens, guessed.children], [2, 1, 0], 'no split recorded: the heuristic');
 });
+
+test('the arrival SAS preview that removes the added people has no side effect; the commit does announce the save', () => {
+  const bus = require('../plugins/sdk/eventBus');
+  const payments = require('../domains/reservations/ports/payments');
+  const emitted = [];
+  const retired = [];
+  const realEmit = bus.emit;
+  const realRetire = payments.retireChangedInstallmentLinks;
+  bus.emit = (name, payload) => { emitted.push([name, payload && payload.reservationId]); };
+  payments.retireChangedInstallmentLinks = (reservationId) => { retired.push(reservationId); };
+  try {
+    const id = stayRaised({ sold: true });
+    emitted.length = 0;
+    retired.length = 0;
+    const plan = model.planArrivalSas(id, { offeredGapKeys: [], removeAddedGuests: true });
+    assert.ok(plan.arrivalComplementTotal < 94.6, 'the preview prices the stay without the added guest');
+    assert.equal(db.prepare('SELECT adults FROM reservations WHERE id = ?').get(id).adults, 3, 'and writes nothing');
+    assert.deepEqual(emitted.filter(([name]) => name === 'reservation.updated'), []);
+    assert.deepEqual(retired, []);
+    model.commitArrivalSas(id, { offeredGapKeys: [], removeAddedGuests: true });
+    assert.equal(db.prepare('SELECT adults FROM reservations WHERE id = ?').get(id).adults, 2);
+    assert.ok(emitted.some(([name, reservationId]) => name === 'reservation.updated' && reservationId === id));
+    assert.deepEqual(retired, [id]);
+  } finally {
+    bus.emit = realEmit;
+    payments.retireChangedInstallmentLinks = realRetire;
+  }
+});

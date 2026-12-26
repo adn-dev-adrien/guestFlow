@@ -265,7 +265,7 @@ function build(ctx) {
         try {
           database.transaction(() => {
             const written = writeArrivalComplement(reservationId, {
-              items, hosted, sales, upsells, offeredExtras, intents, arithmetic: arithmetic.engineAfter, offeredGapKeys, removeAddedGuests: removeAddedGuests === true,
+              items, hosted, sales, upsells, offeredExtras, intents, arithmetic: arithmetic.engineAfter, offeredGapKeys, removeAddedGuests: removeAddedGuests === true, preview: true,
             });
             after = { engineAfter: written.engineAfter, stored: written.stored, existingTotal: Math.max(0, round2(written.engineAfter - addedBilled)) };
             stayAfter = database.prepare('SELECT depositAmount, balanceAmount FROM reservations WHERE id = ?').get(reservationId) || null;
@@ -438,7 +438,7 @@ function build(ctx) {
           const ROLLBACK = Symbol('departure-gaps');
           try {
             database.transaction(() => {
-              applyOfferedGaps(reservationId, { keys: offeredGapKeys, removeGuests: removeAddedGuests === true });
+              applyOfferedGaps(reservationId, { keys: offeredGapKeys, removeGuests: removeAddedGuests === true, preview: true });
               ({ complementAmount: stored, complementAmountOverride: storedOverride } = database.prepare('SELECT complementAmount, complementAmountOverride FROM reservations WHERE id = ?').get(reservationId));
               throw ROLLBACK;
             })();

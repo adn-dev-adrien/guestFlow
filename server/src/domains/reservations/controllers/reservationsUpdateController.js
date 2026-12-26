@@ -214,28 +214,29 @@ const DRY_RUN = Symbol('dry-run');
 // `keepAutoTypes`: the auto-option types a sale gesture sells itself and so keeps on its pinned quote (the guest app's cot, `baby_bed`).
 // `arrivalTimeChange` (specs/guest-app/guest-app-arrival-time.md rules 8, 14): the guest's change of arrival hour (`utils/arrivalTimeChange.js`) — the one gesture
 // that keeps the `early_check_in` line it sells and, on a stay whose hour has passed unvalidated, may still move `checkInTime` (later only: the module judges it).
+// `silent`: a save played inside a transaction its caller rolls back (a SAS preview) — no plugin event, no payment-link retirement leaves it.
 function performUpdate(reservationId, body, {
-  unlockPast = false, dryRun = false, sale = null, saleBase = null, unpaidLine = false, now = null, atArrival = false, equipmentBefore = null, arrivalTimeChange = false, askBalanceRaise = false, keepAutoTypes = [],
+  unlockPast = false, dryRun = false, silent = false, sale = null, saleBase = null, unpaidLine = false, now = null, atArrival = false, equipmentBefore = null, arrivalTimeChange = false, askBalanceRaise = false, keepAutoTypes = [],
 } = {}) {
   return stayClockModel.withNow(now, () => performUpdateNow(reservationId, body, {
-    unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes,
+    unlockPast, dryRun, silent, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes,
   }));
 }
 function performUpdateNow(reservationId, body, {
-  unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes,
+  unlockPast, dryRun, silent, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes,
 }) {
   const res = createResultRecorder();
   if (!dryRun) {
     applyUpdate({ body, params: { id: reservationId } }, res, Boolean(unlockPast), {
-      sale: sale || null, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes,
+      silent, sale: sale || null, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes,
     });
     const result = res.result();
     // specs/payments/payment-link-lifecycle.md rule 32 — every save path (fiche, SAS, plugins, platform intakes): a stay
     // that holds its nights after the save takes them from the unpaid requests it now covers. Never on a dry run.
-    if (result.status === 200) withdrawForStay(db, Number(reservationId));
+    if (result.status === 200 && !silent) withdrawForStay(db, Number(reservationId));
     // specs/payments/direct-installments.md rule 17 — whoever saved (the fiche, a plugin, the SAS), the links that bill
     // an amount the save just changed are abandoned and deactivated; the poll retries should the provider fail.
-    if (result.status === 200) paymentsPort.retireChangedInstallmentLinks(reservationId);
+    if (result.status === 200 && !silent) paymentsPort.retireChangedInstallmentLinks(reservationId);
     return result;
   }
   let preview = null;
@@ -1019,7 +1020,7 @@ function applyUpdate(req, res, pastUnlocked, {
 
   res.json({ ok: true, reservationNumber: model.getReservationNumber(id) });
   if (!silent) emitPluginEvent('reservation.updated', { reservationId: Number(id) });
-  publishCancelledLines(id, lineIdsBefore);
+  if (!silent) publishCancelledLines(id, lineIdsBefore);
 }
 // specs/pricing/pricing-components.md rule 55 — the lines a save removed leave as an event, after the commit (an observer, never part of the save).
 function publishCancelledLines(reservationId, before) {

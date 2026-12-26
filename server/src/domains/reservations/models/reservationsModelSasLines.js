@@ -457,7 +457,7 @@ function build(ctx) {
     return gap !== 0 && sum(stored) === sum({ ...quote, complementAmount: quote.complementAmountAuto ?? quote.complementAmount }) ? gap : 0;
   };
   const writeArrivalComplement = (reservationId, {
-    items, hosted = [], sales, upsells, offeredExtras, intents, arithmetic, offeredGapKeys, removeAddedGuests: removeGuests = false,
+    items, hosted = [], sales, upsells, offeredExtras, intents, arithmetic, offeredGapKeys, removeAddedGuests: removeGuests = false, preview = false,
   }) => {
     // Rule 33 of domain-privatization — the engine would price a stay composed by a plugin that is off as a one-property stay: the commit is refused (the plan only shows the arithmetic).
     const unavailable = arrivalComplementEngine ? require('../utils/staySeams').writeRefusal(database, reservationId) : null;
@@ -474,7 +474,7 @@ function build(ctx) {
       midStay: (lines) => model.syncMidStayComplement(reservationId, lines),
     }) : null;
     // specs/sas/offer-whole-complement.md rule 5 — before anything is priced: the added people leave, the stay is re-priced without them.
-    if (removeGuests) ctx.removeAddedGuests(reservationId);
+    if (removeGuests) ctx.removeAddedGuests(reservationId, { preview });
     const routedElsewhere = arrivalComplementEngine ? complementRoutedElsewhereCents(reservationId) : 0;
     applyOfferedComplementExtras(reservationId, offeredExtras, { skipSasOrigin: true });
     const upsellOptionIds = upsellIdsOf(upsells);

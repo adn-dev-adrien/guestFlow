@@ -241,13 +241,13 @@ function build(ctx) {
   };
   // specs/sas/offer-whole-complement.md rule 5 — offering the added people takes them off the reservation: the party goes back to the one the
   // solde was paid for, through the fiche's own save (the engine re-prices, the gaps vanish because the people are gone).
-  const removeAddedGuests = (reservationId) => {
+  const removeAddedGuests = (reservationId, { preview = false } = {}) => {
     const row = database.prepare('SELECT * FROM reservations WHERE id = ?').get(reservationId);
     const restored = row && Number(row.complementPaid || 0) !== 1 ? restoredPartyOf(row) : null;
     if (!restored) return false;
     const body = require('../utils/stayOrderLines').storedBody(reservationId);
     if (!body) return false;
-    const result = require('../ports/stayFacade').performUpdate(reservationId, { ...body, adults: restored.adults, teens: restored.teens, children: restored.children }, {});
+    const result = require('../ports/stayFacade').performUpdate(reservationId, { ...body, adults: restored.adults, teens: restored.teens, children: restored.children }, { silent: preview });
     if (result.status !== 200) throw Object.assign(new Error((result.body && result.body.error) || 'Voyageurs ajoutés : retrait impossible.'), { refusal: { status: result.status, body: result.body } });
     ctx.model.addHistoryEntry(reservationId, 'update', [{ field: 'addedGuestsOffered', label: 'Voyageurs ajoutés offerts', from: null, to: removalText(restored) }]);
     return true;
@@ -273,8 +273,8 @@ function build(ctx) {
   // The departure SAS recalls the unpaid arrival complement, the fiche's save lays the form's keys: the same two gestures, on the stored complement
   // (the engine's figure, plus the money it routes elsewhere as the arrival SAS keeps it, laid under the adjustment). Nothing asked, nothing stored,
   // nobody removed → nothing written: a plain save must not rewrite a complement the engine routes elsewhere (rule 122).
-  const applyOfferedGaps = (reservationId, { keys, removeGuests = false, auto: knownAuto = null, typedOverride = null }) => {
-    const removed = removeGuests ? removeAddedGuests(reservationId) : false;
+  const applyOfferedGaps = (reservationId, { keys, removeGuests = false, auto: knownAuto = null, typedOverride = null, preview = false }) => {
+    const removed = removeGuests ? removeAddedGuests(reservationId, { preview }) : false;
     if (keys === undefined) return;
     const row = database.prepare('SELECT complementAmount, complementPaid, complementOfferedGaps FROM reservations WHERE id = ?').get(reservationId);
     if (!row || Number(row.complementPaid || 0) === 1) return;
