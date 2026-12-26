@@ -218,8 +218,11 @@ function buildController(model, settingsModel, deps = {}) {
     // With `reservationId`, the e-mail that matches the fiche's state carries `isDefault` (send-dialog rule 3 amendment, loop R3).
     if (req.query && req.query.view === 'stay-picker') {
       const wanted = defaultKeyFor(req.query.reservationId);
-      return res.json(rows.filter((row) => !OUTSIDE_STAY_TEMPLATE_KEYS.includes(row.stableKey)).sort(stayOrder).map(withoutBodies)
-        .map((row) => (wanted && row.stableKey === wanted && row.enabled !== 0 ? { ...row, isDefault: true } : row)));
+      const offered = rows.filter((row) => !OUTSIDE_STAY_TEMPLATE_KEYS.includes(row.stableKey)).sort(stayOrder).map(withoutBodies);
+      const on = offered.filter((row) => row.enabled !== 0);
+      // The wanted e-mail switched off: the first other one, never the devis on a fiche that is not a devis (rule 23).
+      const named = wanted && (on.find((row) => row.stableKey === wanted) || on.find((row) => row.stableKey !== 'site_quote'));
+      return res.json(offered.map((row) => (named && row.id === named.id ? { ...row, isDefault: true } : row)));
     }
     // In stay order, like the timeline: the history filter and the send dialog list them so (rule 44).
     return res.json(rows.sort(stayOrder));

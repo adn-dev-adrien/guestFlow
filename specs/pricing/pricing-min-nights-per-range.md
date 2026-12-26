@@ -123,7 +123,7 @@ the price or the minimum of the rest of the season.
 11. **The calendar opens on the 12 coming months** (owner, 2026-12-26, settings-11). From the current month, twelve months
     (« déc. 2026 – nov. 2027 »), the arrows frame the title and move by 12 months (« 12 mois précédents / suivants »);
     on a phone one month, the arrows move by one. It no longer opens on a calendar year that is over.
-12. **A one-day range shows one date** (owner, 2026-12-26, eui-4). A season range whose start and end are the same day reads « 24/12/2027 », never « 24/12/2027 → 24/12/2027 » — on the seasons list, the calendar tooltip, the overlap message, the property tariff tab and the recipe card (its ranges and its yearly closures). One helper, `displayDateRange` in `client/src/utils/formatters.js`; the recipe card (a plugin) applies the same rule locally. Closures are not concerned: their end date is the first day reopened, so a closure never starts and ends on the same day. Test: `client/src/utils/__tests__/formatters.date-range.test.js`.
+12. **A one-day range shows one date** (owner, 2026-12-26, eui-4). A season range whose start and end are the same day reads « 24/12/2027 », never « 24/12/2027 → 24/12/2027 » — on the seasons list, the calendar tooltip, the overlap message, the property tariff tab and the recipe card (its ranges and its yearly closures). One helper, `displayDateRange` in `client/src/utils/formatters.js`; the recipe card (a plugin) applies the same rule locally. A closure of the seasons calendar is inclusive-ended too: its tooltip uses the same helper, a one-day closure reads one date. Test: `client/src/utils/__tests__/formatters.date-range.test.js`.
 
 ---
 
