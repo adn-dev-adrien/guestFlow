@@ -717,7 +717,11 @@ all-inclusive pricing as the first such recipe.
     (`overridesBundled` is true only when the two documents differ). **Release 2 (not done here):** delete
     `aventura-lodge-2026.json` and `gite-2027.json` from the plugin once production has booted release 1
     (the instance then holds both as local files); the plugin ships none, and the recipes page stays usable
-    with an empty list. Test: `tariff-recipe-bundled-to-local`.
+    with an empty list. **Precondition of release 2: back up and restore `data/recipes/`** — once the bundled
+    files are gone the local copies are the only copy of both tariffs, and `scripts/backup-from-pi.sh` /
+    `specs/hosting/backup-restore.md` rule 4 save only `guestflow.db`, `.env.local`, `certs/` and `uploads/`;
+    release 2 does not ship until the backup and the restore cover `data/recipes/`. The E2E run keeps its copy
+    beside its throw-away database (`<GUESTFLOW_E2E_DB_PATH>-recipes`, wiped with it). Test: `tariff-recipe-bundled-to-local`.
 
 ## 4. Architecture
 

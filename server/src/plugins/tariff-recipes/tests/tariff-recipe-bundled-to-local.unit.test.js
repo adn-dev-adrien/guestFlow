@@ -54,7 +54,8 @@ test('rule 70: the store lists each recipe once, as local, and an identical copy
 test('rule 70: the plugin boot step copies into the data dir, and only for a file database', () => {
   const dir = tmp();
   const prior = process.env.GUESTFLOW_RECIPES_DIR;
-  delete process.env.GUESTFLOW_RECIPES_DIR;
+  const memoryDir = path.join(tmp(), 'recipes');
+  process.env.GUESTFLOW_RECIPES_DIR = memoryDir;
   try {
     const migrations = [];
     const noop = new Proxy(() => noop, { get: () => noop });
@@ -63,12 +64,14 @@ test('rule 70: the plugin boot step copies into the data dir, and only for a fil
     const step = migrations.find((m) => m.name === 'bundled_recipes_to_local_v1');
     assert.ok(step, 'the step is listed with the plugin migrations');
     step.up({ name: ':memory:' });
-    assert.equal(fs.existsSync(path.join(process.cwd(), 'recipes')), false);
+    assert.equal(fs.existsSync(memoryDir), false);
+    delete process.env.GUESTFLOW_RECIPES_DIR;
     step.up({ name: path.join(dir, 'guestflow.db') });
     assert.deepEqual(fs.readdirSync(path.join(dir, 'recipes')).sort(), BUNDLED);
     assert.equal(resolveLocalDir(path.join(dir, 'guestflow.db')), path.join(dir, 'recipes'));
   } finally {
     if (prior !== undefined) process.env.GUESTFLOW_RECIPES_DIR = prior;
+    else delete process.env.GUESTFLOW_RECIPES_DIR;
   }
 });
 
