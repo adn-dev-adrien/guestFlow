@@ -8,11 +8,12 @@
 const { rangeRefusal, periodLabel, absenceStatus, durationLabel } = require('../utils/operatorAbsenceRules');
 const { sentenceCase } = require('../../../shared/textFormatters');
 const { isOptionalText } = require('../../../shared/bodyText');
+const { composeWording } = require('../utils/closuresWording');
 const { toParisIso } = require('../../reservations/utils/stayWindow');
 
 const DEFAULT_LABEL = 'Absence';
 
-function buildController({ model, impactOf, now = () => new Date() }) {
+function buildController({ model, impactOf, wordingOf = () => require('../ports/absenceImpact').wording(), now = () => new Date() }) {
   const nowMoment = () => toParisIso(now()).slice(0, 16);
 
   function readBody(req) {
@@ -57,8 +58,11 @@ function buildController({ model, impactOf, now = () => new Date() }) {
     // `refusal`: what a save of this range would answer (a period already over, an overlap), so the dialog says it before the click.
     const refused = refusalOf({ startAt, endAt }, { excludeId, stored: excludeId ? model.findById(excludeId) : null });
     const found = impactOf({ startAt, endAt, ...(excludeId ? { excludeId } : {}) });
-    return res.json({ ...found, effects: [...(found.effects || []), 'Nuits : toujours réservables.'], refusal: refused ? refused.body.error : '' });
+    return res.json({ ...found, titles: wordingOf().groups, effects: [...(found.effects || []), 'Nuits : toujours réservables.'], refusal: refused ? refused.body.error : '' });
   }
+
+  // Rule 19 — the words of both sections: the core's nights lines, the live plugins' own.
+  const wording = (req, res) => res.json(composeWording(wordingOf()));
 
   function create(req, res) {
     const input = readBody(req);
@@ -86,7 +90,7 @@ function buildController({ model, impactOf, now = () => new Date() }) {
   }
 
   return {
-    list, conflicts, create, update, delete: remove,
+    list, conflicts, wording, create, update, delete: remove,
   };
 }
 

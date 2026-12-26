@@ -330,7 +330,7 @@ function EmailManualSendForm({
 
         </Stack>
       </DialogContent>
-      <DialogActions sx={{ ...STACKED_ACTIONS_SX, flexWrap: { xs: 'nowrap', sm: 'wrap' }, rowGap: 1 }}>
+      <DialogActions sx={{ ...STACKED_ACTIONS_SX, flexWrap: { xs: 'nowrap', sm: 'wrap' }, rowGap: { xs: 1, sm: 1 } }}>
         {/* Next to the buttons, so a failure is seen without scrolling back through the body. */}
         {englishMissing && !error ? (
           <Typography role="alert" variant="body2" color="warning.main" sx={{ flex: '1 1 100%', px: 1 }}>{ENGLISH_MISSING}</Typography>

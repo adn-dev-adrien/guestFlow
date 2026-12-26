@@ -68,6 +68,8 @@ function emptyRecord(id) {
     resourceHolds: null,
     // specs/pricing/hourly-absences.md rule 16 — `({ startAt, endAt }) => { sessions, orders }`: what the plugin holds booked inside an absence.
     absenceImpact: null,
+    // specs/pricing/closures-absences-split.md rule 19 — `{ order, closures, absences, groups }`: the plugin's own words of « Fermetures & absences ».
+    absenceWording: null,
     // specs/gift-vouchers/gift-voucher-campaigns.md rule 37 (SDK 2.33.0) — [{ key, label, seed? }]: the activities whose core terms (CGV) a plugin declares.
     termsActivities: [],
     // specs/pricing/pricing-components.md rules 48-49 (SDK 2.30.0) — the ids of the fulfilment adapters, and the slot availability provider.

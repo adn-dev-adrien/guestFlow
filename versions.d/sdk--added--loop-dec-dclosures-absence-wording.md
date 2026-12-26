@@ -1,0 +1,1 @@
+- Adds `ctx.absenceWording({ order, closures, absences, groups })`: a plugin words its own « stops / goes on » lines of a closure or an absence, so the core names none of its words.

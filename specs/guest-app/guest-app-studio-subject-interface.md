@@ -245,7 +245,7 @@ phone preview from the information GuestFlow returns. The Studio holds no subjec
   pris en charge par cette version du Studio », never dropped silently; Save stays possible for the others.
 - A draft is refused while the preview is open → rule 19's frozen badge; Save shows the field errors.
 - Preview request fails (network) → the last model stays, a small « Aperçu hors ligne » caption under the phone.
-34. _(2026-12-25, loop December 3, guest-shop-11)_ **The phone's top bar carries the screen's title.** The shared page bar leaves its title to the top bar on a phone; the Studio's top bar reads it
+34. _(2026-12-25, loop December 3, guest-shop-11)_ **The phone's top bar carries the screen's title.** The shared page bar leaves its title to the top bar on a phone; the Studio's top bar reads it _(2026-12-26, round 2)_ « A phone » is the page bar's own threshold (under `sm`, 600 px): from 600 px the page bar prints its title itself, so the top bar goes back to « Studio du livret » and the title is never printed twice.
     (`PageTitleProvider`) and shows it below 900 px, « Studio du livret » otherwise or when no screen is open. Test: `StudioShell.phone-title.test.jsx` (2).
 
 ---

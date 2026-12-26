@@ -1,0 +1,1 @@
+- On a composed stay of three lodgings or more, the insurance premiums of the property lines add up to the processor's premium to the cent.

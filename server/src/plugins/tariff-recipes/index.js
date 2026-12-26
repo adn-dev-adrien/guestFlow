@@ -13,6 +13,7 @@ const { createDefaultStore } = require('./store');
 const { createTariffRecipeModel } = require('./model');
 const { createController } = require('./controller');
 const { runTariffRecipeHorizonPass } = require('./horizon');
+const { resolveLocalDir, copyBundledToLocal } = require('./localRecipes');
 
 const id = 'tariff-recipes';
 
@@ -35,6 +36,13 @@ function register(ctx) {
         )
       `);
       db.exec('CREATE INDEX IF NOT EXISTS idx_tariff_recipe_runs_propertyId ON tariff_recipe_runs(propertyId)');
+    },
+  }, {
+    // Rule 70 — the bundled recipes become local files of the instance; an in-memory database has no data dir.
+    name: 'bundled_recipes_to_local_v1',
+    up: (db) => {
+      if (!db.name || db.name === ':memory:') return;
+      copyBundledToLocal({ localDir: resolveLocalDir(db.name) });
     },
   }]);
 

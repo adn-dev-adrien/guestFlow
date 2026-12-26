@@ -310,14 +310,35 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
       `stay-invoices` cut the options of a payment into « Options », « Assurance annulation · prime » (0 %) and « Assurance annulation · frais de gestion »
       (rate of the margin) — the options of a payment weighed by the stay's insurance share, as the books do: **for a stay carrying a split insurance line, both readers weigh the options NET of the stay discount's share on the options** (`weighOptions`, `server/src/domains/pricing/utils/insuranceSplit.js`, over `netCentsOfShare`, `server/src/domains/pricing/utils/stayDiscountStored.js`; the share comes off the lines it was granted on, in proportion and to the cent by `allocateCents`, never off a split line — a split line is outside the stay discount; **an absent stored share is 0**, a discount on the resources only never touches the options, and a stay WITHOUT a split line is cut exactly as before the split), and **both allocate a payment over the same vector `[other options, premium, margin]`** (the journal then spreads the other options part over their VAT classes), so the premium, the margin and the invoice share stay at their own amounts, and equal to the cent, whatever the discount and the number of classes. The line frozen by day for the receipts
       (`receipt_line_splits`) carries the split.
+    - **A receipt takes its share of the insurance only when its moment collects the line** *(loop dec3 round 2)*. The plan's receipts (acompte, solde, installments) weigh the lines the plan collects; the arrival complement, the end-of-stay complement and the mid-stay notes weigh every line but a split line the plan collects — so an option sold later and paid in a note or at arrival never takes premium, and the premiums of the plan's receipts add up to the line's premium to the cent. Journal (`receiptLineCut.classesOf`, given the entry's kind) and invoices (`stayPaymentsRead.insuranceOf`, given the payment's ledger key) apply the same filter; the moment of each line (`collectAt`) is frozen in `receipt_line_splits` on a stay that holds a split line only (any other stay freezes the same bytes as before; a frozen line without a moment is the plan's). A split line moved to the arrival is taken by the complement instead. On a composed stay the premium is spread over the PRICE shares of the property lines (largest remainder), never over the bases again, so a line never carries more premium than its price and the premiums add up to the processor's premium to the cent.
     - **Unchanged.** A static (non-processor) insurance option, a stay without a split, the price the guest pays, the premium the runner bills the insurer, the
       subscription. **Nothing already exported or invoiced is rewritten**: no stay holds a split before this rule (no migration of data: the two columns are
       NULL on every existing line), and an exported month is never re-cut.
     - **Known limit (stored summary).** `buildStoredSummary` (the fiche showing the stored summary after a quote drift) prints its VAT by rate with the single rate of the stay (`vatByRateOfSingleRate`) and ignores the stored split: the premium row at 0 % does not show there. Honouring it needs the stored split carried through that summary's recap, a change of its own; the books and the invoices are unaffected.
-    - **Known limit.** A refund of the insurance line itself (an avoir by line) is cut like any options refund, at the options rate; the premium returned to the
-      guest is the insurer's to return (the policy is cancelled at the insurer), so the books of that avoir follow the receipt only for a closing refund. **Pending the owner's acceptance** (loop dec3 r2): such an avoir debits 706 and options VAT that was never collected while the premium stays credited on the
-      third-party account; cutting an avoir line by the stored split needs a refund-line bucket of its own (`refund_lines`, the register, the avoir journal), a
-      change of its own.
+    - **Avoir.** See rule 37.
+
+37. **The avoir of a split insurance line follows the same two parts** *(2026-12-26, loop dec3 r2, approved by the owner the same day; replaces the
+    « Known limit » on refunds of rule 36)*.
+    - **What the operator does is unchanged.** In the refund dialog the insurance line is ticked like any billed line, with an amount up to what was paid for
+      it; whether the premium is given back at all stays the operator's call, refund by refund (§9). No new field, no VAT class on screen.
+    - **The books.** When a refund line names a split insurance line (its `lineRef`), the journal entry of that avoir cuts the refunded amount over
+      `[premium, margin]` in the proportion of the line's stored parts (`partsOf`, largest remainder, to the cent): the premium part is debited on the
+      third-party account (role `insurancePremium`, no VAT, never revenue), the margin part on the options revenue account at the line's stored
+      `insuranceMarginVatRate` (0 % under a VAT franchise). A partial refund keeps the line's stored proportion (largest remainder, to the cent) and never takes more premium
+      than the third-party account still holds; the refund that completes the line (what earlier avoirs gave back plus its amount reaches the line's total) gives back its share of
+      what is LEFT on the account (the premium legs the receipts booked, less the premium of earlier avoirs; on a composed stay, in proportion to each line's open premium), so a
+      full refund brings the third-party account and the margin back to exactly what the receipts booked whatever each receipt rounded. The split is read from the option line's stored columns, or from its last frozen copy
+      (`receipt_line_splits`) when the line no longer exists.
+    - **Closing refund.** The avoir that closes the books of a stay carries the premium on the third-party account too (a leg of role `insurancePremium` is
+      debited as such, never absorbed by the last VAT or tourist-tax line).
+    - **Derived, not stored.** The cut is computed when the journal is read, from data frozen at sale time; `reservation_refund_lines` gains no bucket and no
+      column, so the register, the caps, the fiche's ledger and a VAT-regime switch are untouched. No avoir of a split line exists before this rule (the two
+      columns are NULL on every line): no exported month can move.
+    - **Limit kept, written here.** A refund that names no line — a free « options » line, a requalification (`retained`) or an amount keyed on the whole
+      options bucket — is still cut at the options rate on an insured stay: it does not say it returns the insurance. To return the insurance, the operator
+      ticks its line.
+    - Tests: the insurance line refunded in full and in part (VAT regime and franchise), the option line removed after the receipt, a refund of another option
+      of the same stay (unchanged), the closing refund of an insured stay (every account back to 0), a stay without a split (byte-identical avoir).
 
 - Insurance line already sold, then the stay price changes → the sold amount stays frozen from the first payment (rule 8); before it, a processor-priced line follows the stay.
 - Insurance added to a **platform** reservation from the admin fiche → allowed while no plugin subscribes policies (it is an option, priced off the engine
@@ -503,6 +524,8 @@ is not a GuestFlow page and has no action bar.
 ## 7. Test plan
 
 ### Server unit tests (36 + 14 new, + 9 files of loop dec3 insurance, suite at 3447 ✅)
+
+- [x] Loop dec3 round 2 (2026-12-26): `tests/insurance-receipt-moment.unit.test.js` (6, rule 36: the note and the complement take no premium, the plan's receipts carry the whole 50 € / 15 €, a frozen line without a moment is the plan's, a line collected at arrival goes to the complement, the frozen bytes of a stay without a split, invoice = journal), `tests/insurance-avoir-split.unit.test.js` (15, rule 37: the helper, the proportion, franchise, no named line / retained / no split unchanged, completion on what is left, the cap, a composed stay, the closing avoir back to 0, the journal from the stored stay to every account, the frozen copy, a stay without a split byte-identical), `plugins/domain-privatization/tests/composed-stay-insurance-premium-cent.unit.test.js` (2, rule 36: three lodgings, premiums add up to the cent)
 
 - [x] Loop dec3 dcompta (2026-12-26): `tests/receipt-cut.stay-discount-insurance.unit.test.js` (6, rule 36: stay discount on the options leaves the premium and the margin at their amounts — fully paid, 70 € of 140 €, an absent share is 0, a resources-only discount, the freeze keeps a share of 0, a stay without insurance pinned to the parent's figures), `tests/stay-payments-read.stay-discount-insurance.unit.test.js` (2, rule 36: the invoice share equals the journal's to the cent, fully paid and in two payments),
       `tests/insurance-journal-invoice-same-vector.unit.test.js` (2, rule 36: same allocation vector, the 1,01 € case and a sweep of 600 fixed cases)

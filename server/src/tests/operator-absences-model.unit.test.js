@@ -95,7 +95,7 @@ test('rule 16 — the conflicts read asks what is booked in the range, a past on
   const asked = [];
   const { controller } = setup((range) => { asked.push(range); return { sessions: [], orders: [] }; });
   const range = { startAt: '2026-12-01T18:00', endAt: '2026-12-01T20:00' }; // date-literal-ok: the suite's own clock
-  assert.deepEqual(call(controller.conflicts, { query: range }).body, { sessions: [], orders: [], effects: ['Nuits : toujours réservables.'], refusal: 'La fin doit être dans le futur.' });
+  assert.deepEqual(call(controller.conflicts, { query: range }).body, { sessions: [], orders: [], titles: {}, effects: ['Nuits : toujours réservables.'], refusal: 'La fin doit être dans le futur.' });
   assert.deepEqual(asked, [range]);
   assert.equal(call(controller.conflicts, { query: { startAt: range.endAt, endAt: range.startAt } }).statusCode, 400);
 });
