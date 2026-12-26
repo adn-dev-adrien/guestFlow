@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
+import { setPlatformDisplayNames } from '../../constants/platforms';
 
 vi.mock('../../services/calendarApi', () => ({ __esModule: true, calendarApi: { getPlatforms: vi.fn() } }));
 vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: { getProperties: vi.fn() } }));
