@@ -26,14 +26,13 @@ import FlightLandIcon from '@mui/icons-material/FlightLand';
 import PlanningLine, { LineDetails } from './PlanningLine';
 import SasLaunchButton from './SasLaunchButton';
 import Slot from '../plugins/sdk/Slot';
-import { formatCurrency } from '../utils/formatters';
+import { formatCurrency, displayQuantity } from '../utils/formatters';
 import { bedsText, stayMeta } from '../utils/stayLine';
 import { statusLockTooltip } from '../constants/receptionSasLock';
 import { ARRIVAL_COPY } from '../constants/planningCopy';
 
 const formatQty = (item) => {
-  const value = Number(item.billedUnits ?? item.quantity ?? 0);
-  return Number.isInteger(value) ? value : Number(value.toFixed(2));
+  return displayQuantity(Number(item.billedUnits ?? item.quantity ?? 0));
 };
 
 export function arrivalBadges(r, alertInfo) {

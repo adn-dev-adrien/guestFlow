@@ -15,7 +15,7 @@ import { reservationsApi } from '../../services/reservationsApi';
 import { devisPrefillForm } from '../../utils/devisPrefill';
 import { navigateBack, navigateBackWithFrom } from '../../utils/navigation';
 import { midStayNoteAccess, countMidStayNotes } from '../../utils/midStayNoteAccess';
-import { formatCurrency, displayDate } from '../../utils/formatters';
+import { formatCurrency, displayDate, displayQuantity } from '../../utils/formatters';
 import { optionLineKey, resourceLineKey } from '../../utils/arrivalLineKey';
 import { stayDatesMessage } from '../../utils/stayDates';
 import { DEVIS_STATUS_OPTIONS, NO_ARRIVAL_LINES, NO_FROZEN_CUSTOM_IDS, SAVE_BLOCKED_REASON, SAVE_FIRST_REASON, formatDate } from './reservationPageHelpers';
@@ -246,8 +246,7 @@ export function deriveFicheView(ctx) {
   };
   const toDisplayedQuantity = (baseQuantity, priceType) => {
     const multiplier = getQuantityMultiplier(priceType);
-    const value = (Number(baseQuantity) || 0) * multiplier;
-    return Number.isInteger(value) ? value : Number(value.toFixed(2));
+    return displayQuantity((Number(baseQuantity) || 0) * multiplier);
   };
   const toBaseQuantity = (displayedQuantity, priceType) => {
     const parsed = Number(displayedQuantity);

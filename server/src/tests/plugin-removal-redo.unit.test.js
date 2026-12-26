@@ -7,22 +7,22 @@ const { spawnSync } = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 const tool = () => import(path.join(ROOT, 'scripts', 'plugin-removal.mjs'));
-const queue = [{ name: 'bare' }, { name: 'sweep 1/2' }, { name: 'cell linen' }, { name: 'cell neat' }];
+const queue = [{ name: 'bare' }, { name: 'sweep 1/2' }, { name: 'cell alpha' }, { name: 'cell beta' }];
 
 test('rule 40: a test-only fix keeps the named jobs and nothing else', async () => {
   const { redoJobs } = await tool();
-  const files = ['server/src/tests/x.unit.test.js', 'server/src/tests/fixtures/y.js', 'e2e/z.spec.js', 'client/src/__tests__/A.test.jsx', 'server/src/plugins/neat/tests/n.test.js'];
-  assert.deepEqual(redoJobs(queue, 'cell linen, sweep 1/2', files).map((j) => j.name), ['sweep 1/2', 'cell linen']);
+  const files = ['server/src/tests/x.unit.test.js', 'server/src/tests/fixtures/y.js', 'e2e/z.spec.js', 'client/src/__tests__/A.test.jsx', 'server/src/plugins/beta/tests/n.test.js'];
+  assert.deepEqual(redoJobs(queue, 'cell alpha, sweep 1/2', files).map((j) => j.name), ['sweep 1/2', 'cell alpha']);
 });
 
 test('rule 40: any production file in the fix, an unknown job or an empty fix reruns the whole matrix instead', async () => {
   const { redoJobs, isTestPath } = await tool();
-  assert.throws(() => redoJobs(queue, 'cell linen', ['server/src/tests/x.unit.test.js', 'server/src/plugins/linen/index.js']), /whole matrix/);
-  assert.throws(() => redoJobs(queue, 'cell linen', ['scripts/plugin-removal.mjs']), /whole matrix/);
+  assert.throws(() => redoJobs(queue, 'cell alpha', ['server/src/tests/x.unit.test.js', 'server/src/plugins/alpha/index.js']), /whole matrix/);
+  assert.throws(() => redoJobs(queue, 'cell alpha', ['scripts/plugin-removal.mjs']), /whole matrix/);
   assert.throws(() => redoJobs(queue, 'cell nope', ['server/src/tests/x.unit.test.js']), /no known job/);
-  assert.throws(() => redoJobs(queue, 'cell linen', []), /changes nothing/);
+  assert.throws(() => redoJobs(queue, 'cell alpha', []), /changes nothing/);
   assert.equal(isTestPath('server/src/domains/finance/models/a.js'), false);
-  assert.equal(isTestPath('server/src/plugins/linen/tests/a.js'), true);
+  assert.equal(isTestPath('server/src/plugins/alpha/tests/a.js'), true);
 });
 
 test('rule 40: `all --redo` without --fix-from starts nothing', () => {

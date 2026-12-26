@@ -1,0 +1,2 @@
+- The 1 500-line cap now also covers the WordPress connector and the control plane; the booking block's script was split into four files with the same behaviour, and the money, dates and families formula guards also read the browser code.
+- `docs:check` prints, as a notice, the files a branch adds to the shared UI kit.

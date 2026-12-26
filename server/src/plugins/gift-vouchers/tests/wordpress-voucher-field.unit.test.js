@@ -10,11 +10,11 @@ const path = require('path');
 const PLUGIN = path.join(__dirname, '..', '..', '..', '..', '..', 'integrations', 'wordpress', 'guestflow-booking');
 const read = (...parts) => fs.readFileSync(path.join(PLUGIN, ...parts), 'utf8');
 
-const view = read('blocks', 'booking', 'view.js');
+const view = require('../../../tests/helpers/wordpressBookingSource').bookingViewSource();
 const blocks = read('includes', 'class-gf-blocks.php');
 
 test('the booking block loads the voucher code helper, and the field appears only when the quote lists a prepaid kind', () => {
-  assert.match(blocks, /\$name === 'booking' \? \['gf-runtime', 'gf-voucher-code', 'gf-pow'\]/);
+  assert.match(blocks, /\$name === 'booking' \? \['gf-runtime', 'gf-voucher-code', 'gf-pow'/);
   assert.match(view, /var VC = GF\.voucherCode;/);
   assert.match(view, /paintVoucher\(q\.payment && q\.payment\.prepaidKinds\)/);
   assert.match(view, /if \(voucher\.kind \|\| !kinds \|\| !kinds\.length\) return;/);
