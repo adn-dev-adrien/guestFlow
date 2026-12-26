@@ -250,8 +250,11 @@ test('toReceptionSasCommit: an empty body stays usable (no throw on a missing pa
   assert.deepEqual(toReceptionSasCommit(undefined), {});
 });
 
-test('toReceptionReservationView keeps the night-block flags (no money, no PII)', () => {
-  const view = toReceptionReservationView({ ...FULL_RESERVATION, blocksPreviousNight: 1, blocksNextNight: 0 });
-  assert.equal(view.blocksPreviousNight, 1);
-  assert.equal(view.blocksNextNight, 0);
+test('toReceptionReservationView derives the night-block flags from the times, not the stored columns', () => {
+  const stale = toReceptionReservationView({ ...FULL_RESERVATION, checkInTime: '15:00', checkOutTime: '10:00', blocksPreviousNight: 1, blocksNextNight: 1 });
+  assert.equal(stale.blocksPreviousNight, 0);
+  assert.equal(stale.blocksNextNight, 0);
+  const early = toReceptionReservationView({ ...FULL_RESERVATION, checkInTime: '09:00', checkOutTime: '18:00', blocksPreviousNight: 0, blocksNextNight: 0 });
+  assert.equal(early.blocksPreviousNight, 1);
+  assert.equal(early.blocksNextNight, 1);
 });

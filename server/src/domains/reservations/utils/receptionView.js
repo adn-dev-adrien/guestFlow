@@ -14,6 +14,7 @@
  */
 
 const { isWithinSasWindow, sasLockReason } = require('./sasEditWindow');
+const { getNightBlocksFromTimes } = require('./occupancy');
 
 // Operational reservation fields the reception UI (Dashboard rows, ReservationCard,
 // DepartureMiniRow) needs. Money kept: cautionAmount / complementAmount / endOfStayComplement — the
@@ -145,6 +146,8 @@ function pick(source, keys) {
 function toReceptionReservationView(reservation, now = new Date()) {
   if (!reservation) return reservation;
   const view = pick(reservation, RESERVATION_KEEP);
+  // Derived from the times, never the stored columns: an iCal import never writes them (specs/planning/calendar-property-parity.md).
+  Object.assign(view, getNightBlocksFromTimes(reservation.checkInTime, reservation.checkOutTime));
   if (Array.isArray(reservation.options)) {
     view.options = reservation.options.map(receptionOptionLine);
   }
