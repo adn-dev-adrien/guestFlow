@@ -188,3 +188,13 @@ test('§4.1: the history of a SAS commit that offers a gap line names it', () =>
   const sas = require('../plugins/sas/controller');
   assert.match(sas.__test.snapshotSas(id).offeredGaps, /Linge de toilette.*\(offert\)/);
 });
+
+test('rule 6: a tourist tax the added people do not explain says why it cannot be offered (SAS and fiche card)', async () => {
+  const { liveQuote } = require('./ledgerFixture');
+  const id = stayRaised();
+  const tax = model.planArrivalSas(id, {}).lines.find((l) => l.label === 'Complément de taxe de séjour');
+  assert.deepEqual([tax.offerable, tax.reason], [false, 'Taxe de séjour due : non offrable']);
+  const q = await liveQuote(id, { adults: 3, selectedOptions: [{ optionId: LINEN, quantity: 2 }] });
+  const card = q.checkoutComplement.lines.find((l) => l.label === 'Complément de taxe de séjour');
+  assert.deepEqual([card.offerable, card.reason], [undefined, 'Taxe de séjour due : non offrable']);
+});

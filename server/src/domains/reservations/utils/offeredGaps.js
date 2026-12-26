@@ -11,6 +11,9 @@ const { toCents } = require('../../../shared/money');
 const GAP_KEY = /^gap:[A-Za-z0-9:_-]+$/;
 // A closed plan's rest is not a gap of the auto-complement (rule 12 of arrival-complement-gap-lines): never offered.
 const NEVER = new Set(['gap:planTax']);
+// Rule 6 — what the tooltip of a tourist tax with no toggle says.
+const TAX_DUE_REASON = 'Taxe de séjour due : non offrable';
+const isTaxLine = (line) => Boolean(line) && (line.kind === 'gapTax' || line.kind === 'tax');
 
 /**
  * A gap line is offerable unless it is a tourist tax the added people do not explain (rule 6): that one is reversed to the commune.
@@ -40,4 +43,4 @@ function sanitiseGapKeys(value) {
   return [...new Set(value.map(String).filter((key) => GAP_KEY.test(key) && !NEVER.has(key)))];
 }
 
-module.exports = { isOfferableGapLine, offeredGapCents, overrideAfterOfferedGaps, sanitiseGapKeys };
+module.exports = { TAX_DUE_REASON, isTaxLine, isOfferableGapLine, offeredGapCents, overrideAfterOfferedGaps, sanitiseGapKeys };

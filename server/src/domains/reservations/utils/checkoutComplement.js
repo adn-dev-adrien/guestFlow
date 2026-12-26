@@ -22,7 +22,7 @@ const {
 } = require('../../pricing/utils/pricing/settlement');
 
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
-const { isOfferableGapLine } = require('./offeredGaps');
+const { isOfferableGapLine, isTaxLine, TAX_DUE_REASON } = require('./offeredGaps');
 const { keyedEndOfStayLines, endOfStayCollected } = require('./endOfStayOffers');
 const { realOfStoredLine } = require('./departureSasPlan');
 
@@ -123,6 +123,7 @@ function buildCheckoutComplement(reservation, arrivalDetail, card = null) {
       // specs/sas/arrival-complement-gap-lines.md — the gap lines keep their arithmetic on the merged card.
       ...(l.detail ? { kind: l.kind, detail: l.detail } : {}),
       ...(offerableArrival && isOfferableGapLine(l) ? { key: l.key, offerable: true, offered: offeredKeys.has(l.key), ...(l.addedGuests ? { addedGuests: true } : {}) } : {}),
+      ...(offerableArrival && !isOfferableGapLine(l) && isTaxLine(l) ? { reason: TAX_DUE_REASON } : {}),
       origin: 'arrival',
     })),
     // The added people already taken off the form: their lines stay in the card, offered, so the gesture can be undone.

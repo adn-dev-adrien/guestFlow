@@ -15,7 +15,7 @@ const { upsellOutcome, arrivalComplementAfter } = require('../utils/arrivalSasPl
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { GAP_KINDS } = require('../../catalogue/utils/complementGapLines');
 const { restoredPartyOf, removalText } = require('../utils/addedGuestsOffer');
-const { isOfferableGapLine } = require('../utils/offeredGaps');
+const { isOfferableGapLine, isTaxLine, TAX_DUE_REASON } = require('../utils/offeredGaps');
 const { parseComplementAllocation } = require('../utils/complementAllocation');
 const { SAS_UPSELL_NAMES, arrivalComplementDetailFromReservation, complementTaxIsAddition, installmentRestLines, endOfStayCollectedElsewhere, parseDetailLines, upsellCountsOf, upsellIdsOf, upsellIntentsOf, upsellLabelOf } = require('./reservationsModelShared');
 
@@ -143,7 +143,7 @@ function build(ctx) {
         const taxGone = taxOfAdded && removeAddedGuests === true;
         lines.push({
           key: taxOfAdded ? 'guests:tax' : null, group: 'existing', label: complementTaxIsAddition(r, taxAmount) ? ADDED_GUESTS_TAX_LABEL : 'Taxe de séjour', qty: 1, unitPrice: taxAmount,
-          real: taxAmount, billed: taxGone ? 0 : taxAmount, offerable: taxOfAdded, offered: taxGone, ...(taxOfAdded ? { addedGuests: true } : {}),
+          real: taxAmount, billed: taxGone ? 0 : taxAmount, offerable: taxOfAdded, offered: taxGone, ...(taxOfAdded ? { addedGuests: true } : (complementCollected ? {} : { reason: TAX_DUE_REASON })),
         });
       }
 
@@ -161,7 +161,7 @@ function build(ctx) {
           const gapOffered = offerable && (byRemoval ? removeAddedGuests === true : offeredGaps.has(l.key));
           lines.push({
             key: offerable ? l.key : null, group: 'existing', label: l.label, ...(l.detail ? { detail: l.detail, detailEn: l.detailEn } : {}), qty: l.qty, unitPrice: l.unitPrice,
-            real: l.amount, billed: gapOffered ? 0 : l.amount, offerable, offered: gapOffered, ...(byRemoval ? { addedGuests: true } : {}),
+            real: l.amount, billed: gapOffered ? 0 : l.amount, offerable, offered: gapOffered, ...(byRemoval ? { addedGuests: true } : {}), ...(!offerable && isTaxLine(l) ? { reason: TAX_DUE_REASON } : {}),
           });
         }
       }
@@ -480,6 +480,7 @@ function build(ctx) {
             return {
               ...(l.detail ? { detail: l.detail, detailEn: l.detailEn } : {}),
               ...(byRemoval ? { addedGuests: true } : {}),
+              ...(!key && isTaxLine(l) ? { reason: TAX_DUE_REASON } : {}),
               key,
               group: 'recalled',
               label: l.label,
