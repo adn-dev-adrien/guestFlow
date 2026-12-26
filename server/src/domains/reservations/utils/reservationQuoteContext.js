@@ -100,7 +100,9 @@ function scheduleQuoteInputs(db, bookingId, { editedStartDate, newDevis = false 
     // platform's statement follows its figures, never this part.
     paidSoldeTaxTtc: Number(row.balancePaid || 0) === 1 && row.accommodationSoldeContribTtc != null && row.touristTaxSoldeContribTtc != null
       ? roundMoney(Number(row.touristTaxAcompteContribTtc || 0) + Number(row.touristTaxSoldeContribTtc)) : null,
+    // Only while the fiche still holds what was collected: once a fall was priced (stored total below it), the party and nights of the row are no longer those the solde was paid for.
     paidTaxHeld: Number(row.balancePaid || 0) === 1 && row.accommodationSoldeContribTtc != null && row.touristTaxSoldeContribTtc != null
+      && roundMoney(Number(row.touristTaxTotal || 0)) >= roundMoney(Number(row.touristTaxAcompteContribTtc || 0) + Number(row.touristTaxSoldeContribTtc))
       ? {
         total: roundMoney(Number(row.touristTaxAcompteContribTtc || 0) + Number(row.touristTaxSoldeContribTtc)),
         adults: Number(row.adults || 0),

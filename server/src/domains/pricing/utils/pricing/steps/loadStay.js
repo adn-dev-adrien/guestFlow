@@ -123,7 +123,7 @@ const step = {
       paidSoldeCaptured = false,
       // The tourist tax the paid solde (and acompte) collected, from the captured contribs: null when they were not captured.
       paidSoldeTaxTtc = null,
-      // The tax a paid solde holds and the party and nights it was for (tourist-tax-matches rule 20): a fall under 1 € with nobody fewer keeps it. Null while none.
+      // The tax a paid solde holds and the party and nights it was for (tourist-tax-matches rule 22): a fall under 1 € with nobody fewer keeps it. Null while none.
       paidTaxHeld = null,
       // What the acompte and the solde captured of the accommodation and of the tax (arrival-complement-gap-lines rule 1): null while nothing is captured.
       gapContribs = null,

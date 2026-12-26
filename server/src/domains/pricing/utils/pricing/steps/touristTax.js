@@ -180,7 +180,7 @@ const step = {
         touristTaxBreakdown.touristTaxUnitAmount = Number(frozenTouristTaxRate || 0);
       }
     }
-    // tourist-tax-matches-the-office-calculation rule 20 — a fall of the tax under 1 € with nobody fewer (nor a night) is not given back: the paid solde keeps what it collected.
+    // tourist-tax-matches-the-office-calculation rule 22 — a fall of the tax under 1 € with nobody fewer (nor a night) is not given back: the paid solde keeps what it collected.
     if (!freezeTouristTax && !composedStay && !channel.platformSale && paidTaxHeld && Number(paidTaxHeld.total) > 0) {
       const held = roundMoney(Number(paidTaxHeld.total));
       const fall = roundMoney(held - touristTaxBreakdown.touristTaxTotal);
