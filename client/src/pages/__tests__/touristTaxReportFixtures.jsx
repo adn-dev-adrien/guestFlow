@@ -71,7 +71,8 @@ export function reportOf(rows, over = {}) {
     stays,
     nights: [],
     totals: TOTALS,
-    byProperty: byPropertyOf(stays, over.totals || TOTALS),
+    // The bottom banner is drawn only when several cards are (tourist-tax-report-v2 rule 60): `two: true` adds a second logement.
+    byProperty: [...byPropertyOf(stays, over.totals || TOTALS), ...(over.two ? [{ propertyId: 2, propertyName: 'Estiva', declarableRowsCount: 0, percentageBase: false, ...(over.totals || TOTALS) }] : [])],
     columns: { percentageBase: rows.some((r) => r.nightPricePerOccupantHt != null) },
     ...over,
   };

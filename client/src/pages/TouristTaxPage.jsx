@@ -575,7 +575,7 @@ export default function TouristTaxPage() {
                 <Box sx={DENSE}>{nightTable}</Box>
               </Panel>
             )}
-            <TouristTaxDock totals={data.totals} windowLabel={data.window.label} />
+            {(view !== 'list' || data.byProperty.length !== 1) && <TouristTaxDock totals={data.totals} windowLabel={data.window.label} />}
           </>
         )}
       </Box>
