@@ -20,6 +20,7 @@ const CLEANING = addOption({
 });
 sell('option', CLEANING);
 // A retired « Ménage » listed first (production has one): the shop's price never depends on which cleaning article a query meets first.
+// date-literal-ok: an archive stamp, never compared with today
 db.prepare("INSERT INTO options (id, title, price, priceType, autoOptionType, archivedAt) VALUES (700, 'Ménage', 80, 'per_stay', 'cleaning', '2026-06-15')").run();
 db.prepare("INSERT INTO platforms (name, commissionPercent) VALUES ('Airbnb', 15.5) ON CONFLICT(name) DO UPDATE SET commissionPercent = 15.5").run();
 db.prepare("UPDATE properties SET platformCleaningFees = ? WHERE id = 1")
