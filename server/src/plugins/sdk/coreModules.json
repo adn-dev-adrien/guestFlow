@@ -68,6 +68,7 @@
     "getResourceReservedQuantity",
     "getRow",
     "getSasUpsellOptions",
+    "getStayCleaningPrice",
     "insertCustomOptions",
     "insertNights",
     "insertOptions",

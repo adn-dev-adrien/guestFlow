@@ -340,12 +340,13 @@ function buildShopController({
    */
   function cleaningPriced(catalogue, stay) {
     if (stay.demo || !Number(stay.id)) return catalogue;
-    const { cleaning } = sdk.coreModule('reservationsModel').getSasUpsellOptions(Number(stay.id));
-    const taken = sdk.coreModule('reservationsModel').isCleaningSoldForReservation(Number(stay.id));
+    const core = sdk.coreModule('reservationsModel');
+    const price = core.getStayCleaningPrice(Number(stay.id));
     return {
       ...catalogue,
-      cleaningTaken: taken,
-      options: catalogue.options.map((o) => (o.autoOptionType === 'cleaning' && Number(o.id) === Number(cleaning.optionId) ? { ...o, price: cleaning.unitPrice } : o)),
+      cleaningTaken: core.isCleaningSoldForReservation(Number(stay.id)),
+      // Every cleaning article of the lodging, as the engine prices them.
+      options: price === null ? catalogue.options : catalogue.options.map((o) => (o.autoOptionType === 'cleaning' ? { ...o, price } : o)),
     };
   }
 

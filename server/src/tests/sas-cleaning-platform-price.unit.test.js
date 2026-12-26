@@ -55,3 +55,12 @@ test('rule 5: a line written at 80 keeps its price when the stay is offered the 
   assert.equal(db.prepare('SELECT totalPrice FROM reservation_options WHERE reservationId = ?').get(id).totalPrice, 80);
   assert.equal(model.getSasUpsellOptions(id).cleaning.present, true);
 });
+
+test('rule 3: the SAS page price and the departure price read the platform fee too', () => {
+  const airbnb = seedStay('Airbnb');
+  assert.equal(model.getStayCleaningPrice(airbnb), 122);
+  assert.equal(model.getCleaningPriceForProperty(PROPERTY, 'Airbnb'), 122);
+  assert.equal(model.getStayCleaningPrice(seedStay('Booking.com')), null);
+  assert.equal(model.getCleaningPriceForProperty(PROPERTY, 'Booking.com'), 80);
+  assert.equal(model.getCleaningPriceForProperty(PROPERTY), 80);
+});

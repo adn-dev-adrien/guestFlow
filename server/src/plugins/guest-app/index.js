@@ -278,7 +278,8 @@ function buildGuestApi({
     if (!lodging || !controller.shownKeys(lodging, 'preArrival').includes('shop')) return { shop: false, bath: false, gate };
     if (!['arrival', 'departure'].includes(collectionOf(reservationId, now()))) return { shop: false, bath: false, gate };
     const { sold, extras } = shop.soldFor({ stay, lodging: { propertyId: stay.propertyId } });
-    if (!sold.length) return { shop: false, bath: false, gate };
+    // specs/sas/sas-cleaning-platform-price.md rule 7 — a cleaning the stay already has is not shown, so it does not open the shop.
+    if (!sold.some((s) => !s.alreadyTaken)) return { shop: false, bath: false, gate };
     const baths = sold.filter((s) => s.kind === 'resource' && s.hourly);
     const bath = baths.some((s) => shop.includedHoursLeft(extras, s.row.id) > 0 || (s.freeMinutes && s.freeMinutes.left > 0));
     return { shop: true, bath, gate };

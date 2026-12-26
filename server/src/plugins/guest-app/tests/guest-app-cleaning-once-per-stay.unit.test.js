@@ -19,6 +19,8 @@ const CLEANING = addOption({
   id: 701, title: 'Ménage', priceType: 'per_stay', price: 30, category: 'Services', autoOptionType: 'cleaning', prices: { 1: 80, 2: 30 },
 });
 sell('option', CLEANING);
+// A retired « Ménage » listed first (production has one): the shop's price never depends on which cleaning article a query meets first.
+db.prepare("INSERT INTO options (id, title, price, priceType, autoOptionType, archivedAt) VALUES (700, 'Ménage', 80, 'per_stay', 'cleaning', '2026-06-15')").run();
 db.prepare("INSERT INTO platforms (name, commissionPercent) VALUES ('Airbnb', 15.5) ON CONFLICT(name) DO UPDATE SET commissionPercent = 15.5").run();
 db.prepare("UPDATE properties SET platformCleaningFees = ? WHERE id = 1")
   .run(JSON.stringify([{ platform: 'Airbnb', cleaningNet: 80, choresNet: 22.92, net: 102.92 }]));

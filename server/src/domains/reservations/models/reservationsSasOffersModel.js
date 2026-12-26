@@ -160,12 +160,20 @@ function build(ctx) {
         `).get(Number(row.propertyId)));
       } catch { return false; }
     },
+    // specs/sas/sas-cleaning-platform-price.md rules 1, 3 — the cleaning price the stay's platform bills, null when it bills none (catalogue price).
+    getStayCleaningPrice(reservationId) {
+      const row = database.prepare('SELECT propertyId, platform FROM reservations WHERE id = ?').get(reservationId);
+      return row ? platformCleaningPriceOf(database, row.propertyId, row.platform) : null;
+    },
     // Effective price of the cleaning option (autoOptionType='cleaning') for a property:
     // per-property override (property_option_prices) wins over the option's base price.
     // null when there is no cleaning option configured.
-    getCleaningPriceForProperty(propertyId) {
+    // specs/sas/sas-cleaning-platform-price.md rule 1 — a platform that bills a cleaning fee prices it first.
+    getCleaningPriceForProperty(propertyId, platform = null) {
       const opt = database.prepare("SELECT id, price FROM read_options WHERE autoOptionType = 'cleaning' LIMIT 1").get();
       if (!opt) return null;
+      const platformPrice = platformCleaningPriceOf(database, propertyId, platform);
+      if (platformPrice !== null) return roundMoneyStrict(platformPrice);
       const override = catalogue.optionPriceOverride(opt.id, propertyId);
       return roundMoneyStrict(override ? Number(override.price) : Number(opt.price || 0));
     },
@@ -363,7 +371,7 @@ function build(ctx) {
       if (!row) return [];
       const out = [];
       if (cleaningCharged && !model.isCleaningSoldForReservation(reservationId)) {
-        const price = model.getCleaningPriceForProperty(row.propertyId);
+        const price = model.getCleaningPriceForProperty(row.propertyId, row.platform);
         if (price > 0) {
           out.push({
             lineKey: 'depCleaning', label: END_OF_STAY_CLEANING_LABEL, qty: 1, unitPrice: price, amount: price, offered: Boolean(cleaningOffered),
