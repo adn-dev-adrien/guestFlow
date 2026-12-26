@@ -136,9 +136,13 @@ saved keeps exactly the price it was sold at.
     matches when, lowercased and stripped of anything but letters and digits, it starts with `booking`
     (`Booking`, `booking`, `Booking.com`). The cot counter of the fiche still shows the catalogue
     price as its helper text on a Booking stay; the récapitulatif, which is what is billed, has no line. Every other channel — direct included — keeps billing 5 € per cot (rule 6).
-    Adrien chose to name Booking in the code rather than add a per-platform setting: Booking is the
-    only channel that advertises the cot as free today. If a second one appears, generalise to a
-    per-platform flag at that moment.
+    **Amended 2026-12-26 (owner, genericity-7):** the platform is no longer named in the code. « Lit bébé gratuit » is a
+    **platform setting** (`platforms.babyBedFree`, switch on « Paramètres › Plateformes », none on an own channel), ticked
+    by default for a platform added as Booking.com (`PLATFORM_STARTING_RULES`). A boot step adds the column and ticks the
+    platforms that were free before (any spelling that, lowercased and stripped of anything but letters and digits, starts
+    with `booking`), only when it adds the column — an operator's later choice is never overwritten — so no stored or
+    quoted stay changes price. The engine reads `isBabyBedFreeChannel(platform)` (set cached at boot and re-read after
+    every platform save; `Booking`, `BookingCom`, `Booking.com` are one channel). Everything else of this rule stands.
 21. **A Booking reservation that already carries a cot line keeps it** (Adrien, 2026-11-30). Rule 20
     exempts a Booking stay only while its stored booking has **no** baby-bed line in
     `reservation_options`; once a line is stored it stays and keeps following the cot count (rule 12),

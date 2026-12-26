@@ -15,7 +15,7 @@ const db = require('../../../database');
 const { touristTaxModeOf } = require('../../catalogue/utils/platformTaxMode');
 const { COMMISSION_REGIMES, commissionRegimeOf } = require('../../finance/utils/commissionRegime');
 const {
-  formatPlatformName, isDirectChannel, refreshDirectChannels, refreshChoreFreeChannels, refreshGuestContactChannels,
+  formatPlatformName, isDirectChannel, refreshDirectChannels, refreshChoreFreeChannels, refreshBabyBedFreeChannels, refreshGuestContactChannels,
 } = require('../../catalogue/utils/platformNameFormat');
 const { KNOWN_PLATFORM_COLORS, DEFAULT_PLATFORM_COLOR } = require('../../../shared/platformColors');
 const { DEFAULT_PAYOUT_DUE_DAYS, normalizePayoutDueDays } = require('../../../shared/platformPayout');
@@ -25,10 +25,11 @@ const { defaultMarksStaysClosed } = require('../utils/icalClosedFeed');
 
 const DIRECT_NAME = 'direct';
 
-// Airbnb forbids checkout chores (airbnb-no-checkout-chores.md) and both hand out a relay e-mail address instead of the guest's own.
+// Airbnb forbids checkout chores (airbnb-no-checkout-chores.md), both hand out a relay e-mail address instead of the guest's own, and
+// Booking.com does not let the host charge for a baby bed (baby-bed-supplement.md rule 20).
 const PLATFORM_STARTING_RULES = Object.freeze({
-  airbnb: Object.freeze({ forbidsGuestChores: true, relaysGuestEmail: true }),
-  booking: Object.freeze({ forbidsGuestChores: false, relaysGuestEmail: true }),
+  airbnb: Object.freeze({ forbidsGuestChores: true, relaysGuestEmail: true, babyBedFree: false }),
+  booking: Object.freeze({ forbidsGuestChores: false, relaysGuestEmail: true, babyBedFree: true }),
 });
 
 // Reduce any platform name/key shape to its slug (lowercase, alphanumeric only) — the key used by
@@ -141,8 +142,8 @@ function createPlatformsModel(database) {
     const slug = platformSlug(canonical);
     const rules = PLATFORM_STARTING_RULES[slug] || PLATFORM_STARTING_RULES[slug.replace(/com$/, '')];
     if (!rules) return;
-    database.prepare('UPDATE platforms SET forbidsGuestChores = ?, relaysGuestEmail = ? WHERE name = ?')
-      .run(rules.forbidsGuestChores ? 1 : 0, rules.relaysGuestEmail ? 1 : 0, canonical);
+    database.prepare('UPDATE platforms SET forbidsGuestChores = ?, relaysGuestEmail = ?, babyBedFree = ? WHERE name = ?')
+      .run(rules.forbidsGuestChores ? 1 : 0, rules.relaysGuestEmail ? 1 : 0, rules.babyBedFree ? 1 : 0, canonical);
   }
 
   // The catalogue spelling of a platform typed or sent any way (2026-10-27 spec review,
@@ -462,6 +463,24 @@ function createPlatformsModel(database) {
       refreshChoreFreeChannels(database);
     },
 
+    // « Lit bébé gratuit » (specs/options/baby-bed-supplement.md rules 20-21). Guarded like `choreFreeIds`.
+    babyBedFreeIds() {
+      try {
+        return new Set(database.prepare('SELECT id FROM platforms WHERE babyBedFree = 1').all().map((r) => Number(r.id)));
+      } catch {
+        return new Set();
+      }
+    },
+
+    setBabyBedFree(id, on) {
+      database.prepare('UPDATE platforms SET babyBedFree = ? WHERE id = ?').run(on ? 1 : 0, Number(id));
+    },
+
+    /** The cached set `isBabyBedFreeChannel` reads, re-read after a save. */
+    refreshBabyBedFreeChannels() {
+      refreshBabyBedFreeChannels(database);
+    },
+
     // « Adresse e-mail relais » and « Où laisser un avis » (specs/platforms/platform-settings-relay-and-review.md
     // rules 1-4). Guarded like `choreFreeIds`: a database without the columns has neither.
     guestContactById() {
@@ -493,6 +512,7 @@ function createPlatformsModel(database) {
     listSettings() {
       const counted = this.countsAsDirectIds();
       const choreFree = this.choreFreeIds();
+      const babyBedFree = this.babyBedFreeIds();
       const contact = this.guestContactById();
       return stmts.listAll.all().map((p) => {
         const isDirect = platformSlug(p.name) === DIRECT_NAME;
@@ -504,6 +524,7 @@ function createPlatformsModel(database) {
           countsAsDirect: isDirect || counted.has(Number(p.id)),
           // The own channels ask what the operator decides: never a platform rule.
           forbidsGuestChores: ownChannel ? null : choreFree.has(Number(p.id)),
+          babyBedFree: ownChannel ? null : babyBedFree.has(Number(p.id)),
           relaysGuestEmail: ownChannel ? null : Number((contact.get(Number(p.id)) || {}).relaysGuestEmail) === 1,
           reviewWhereFr: ownChannel ? null : ((contact.get(Number(p.id)) || {}).reviewWhereFr || ''),
           reviewWhereEn: ownChannel ? null : ((contact.get(Number(p.id)) || {}).reviewWhereEn || ''),

@@ -4,7 +4,7 @@
  *
  *   colorMap(db) / listAll(db)   `calendar/models/platformsModel.js`
  * The reads of the calendar tables the catalogue makes (specs/tech/owner-read-views.md, rule 6), all in `calendar/models/catalogueCalendarReadsModel.js`:
- *   directChannelNames, choreFreeChannelRows, guestContactRows, taxRowByName, taxRowByIcalSource, listActiveIcalSourceColors, listClosureRangesOfProperty, listIcalSourcesOfProperty, listPlatformIdsAndNames
+ *   directChannelNames, choreFreeChannelRows, babyBedFreeChannelRows, guestContactRows, taxRowByName, taxRowByIcalSource, listActiveIcalSourceColors, listClosureRangesOfProperty, listIcalSourcesOfProperty, listPlatformIdsAndNames
  */
 let impl = null;
 
@@ -23,6 +23,7 @@ module.exports = {
   listAll: (db) => wired().listAll(db),
   directChannelNames: (...args) => wired().directChannelNames(...args),
   choreFreeChannelRows: (...args) => wired().choreFreeChannelRows(...args),
+  babyBedFreeChannelRows: (...args) => wired().babyBedFreeChannelRows(...args),
   guestContactRows: (...args) => wired().guestContactRows(...args),
   taxRowByName: (...args) => wired().taxRowByName(...args),
   taxRowByIcalSource: (...args) => wired().taxRowByIcalSource(...args),

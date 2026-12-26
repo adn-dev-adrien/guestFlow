@@ -148,6 +148,10 @@ function planRow(row, current) {
   if (!ownChannel && has('forbidsGuestChores')) {
     apply.push(() => platformsModel.setForbidsGuestChores(current.id, row.forbidsGuestChores === true));
   }
+  // specs/options/baby-bed-supplement.md rules 20-21 — « Lit bébé gratuit », a platform rule, never on an own channel.
+  if (!ownChannel && has('babyBedFree')) {
+    apply.push(() => platformsModel.setBabyBedFree(current.id, row.babyBedFree === true));
+  }
   // specs/platforms/platform-settings-relay-and-review.md rules 1-4 — guest-contact settings, never on an own channel.
   if (!ownChannel && has('relaysGuestEmail')) {
     apply.push(() => platformsModel.setRelaysGuestEmail(current.id, row.relaysGuestEmail === true));
@@ -170,7 +174,7 @@ function planRow(row, current) {
 }
 
 // PUT /api/platforms/settings — body `{ platforms: [{ id, color?, commissionPercent?, takesDeposit?,
-// touristTaxCollection?, payoutDueDays?, countsAsDirect?, forbidsGuestChores?, relaysGuestEmail?,
+// touristTaxCollection?, payoutDueDays?, countsAsDirect?, forbidsGuestChores?, babyBedFree?, relaysGuestEmail?,
 // reviewWhereFr?, reviewWhereEn? }] }`. All rows are validated first; one invalid field
 // refuses the whole save with `{ code: 'PLATFORMS_INVALID', errors: { [id]: { field: message } } }`.
 function saveSettings(req, res) {
@@ -193,6 +197,7 @@ function saveSettings(req, res) {
   actions.forEach((run) => run());
   platformsModel.refreshDirectChannels();
   platformsModel.refreshChoreFreeChannels();
+  platformsModel.refreshBabyBedFreeChannels();
   platformsModel.refreshGuestContactChannels();
   return res.json({ platforms: settingsRows() });
 }

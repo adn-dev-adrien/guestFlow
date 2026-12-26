@@ -42,7 +42,7 @@ const TAX_OPTIONS = [
   { value: 'owner', label: 'Encaissée à l’arrivée' },
 ];
 const EDITABLE = [
-  'color', 'commissionPercent', 'takesDeposit', 'touristTaxCollection', 'payoutDueDays', 'countsAsDirect', 'forbidsGuestChores',
+  'color', 'commissionPercent', 'takesDeposit', 'touristTaxCollection', 'payoutDueDays', 'countsAsDirect', 'forbidsGuestChores', 'babyBedFree',
   'relaysGuestEmail', 'reviewWhereFr', 'reviewWhereEn',
 ];
 
@@ -207,6 +207,15 @@ export default function PlatformsSettingsPage() {
       slotProps={{ input: { 'aria-label': `Sans corvées de départ ${formatPlatformLabel(p.name)}` } }}
     />
   ));
+  // specs/options/baby-bed-supplement.md rules 20-21 — a platform that does not let the host charge for a cot; an own channel has none.
+  const babyBedCell = (p) => (p.babyBedFree == null ? '—' : (
+    <Switch
+      checked={Boolean(p.babyBedFree)}
+      onChange={(e) => setField(p.id, 'babyBedFree', e.target.checked)}
+      disabled={saving}
+      slotProps={{ input: { 'aria-label': `Lit bébé gratuit ${formatPlatformLabel(p.name)}` } }}
+    />
+  ));
   // specs/platforms/platform-settings-relay-and-review.md rules 1-5 — what the guest e-mails need to know.
   const relayCell = (p) => (p.relaysGuestEmail === null ? '—' : (
     <Switch
@@ -234,6 +243,7 @@ export default function PlatformsSettingsPage() {
     );
   };
   const contactRows = rows.filter((p) => p.relaysGuestEmail != null);
+  const babyBedRows = rows.filter((p) => p.babyBedFree != null);
 
   const taxCell = (p) => (p.touristTaxCollection === null ? '—' : (
     <TextField
@@ -364,6 +374,34 @@ export default function PlatformsSettingsPage() {
             </TableContainer>
           </Card>
         )}
+        {draft && !isMobile && babyBedRows.length > 0 && (
+          <Card variant="outlined" sx={{ mt: 3 }}>
+            <CardContent sx={{ pb: 0 }}>
+              <Typography variant="sectionHeader" component="h2">Lit bébé</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                Gratuit sur les plateformes cochées : elles ne laissent pas facturer le lit bébé.
+              </Typography>
+            </CardContent>
+            <TableContainer>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Plateforme</TableCell>
+                    <TableCell>Lit bébé gratuit</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {babyBedRows.map((p) => (
+                    <TableRow key={p.id}>
+                      <TableCell sx={{ fontWeight: 600 }}>{formatPlatformLabel(p.name)}</TableCell>
+                      <TableCell>{babyBedCell(p)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Card>
+        )}
         {draft && isMobile && rows.map((p) => (
           <Card key={p.id} variant="outlined" sx={{ mb: 1.5 }}>
             <CardContent sx={{ p: 2 }}>
@@ -397,6 +435,9 @@ export default function PlatformsSettingsPage() {
                 <FormControlLabel control={directCell(p)} label="Compté comme vente directe" sx={{ minHeight: 44 }} />
                 {p.forbidsGuestChores !== null && (
                   <FormControlLabel control={choresCell(p)} label="Sans corvées de départ" sx={{ minHeight: 44 }} />
+                )}
+                {p.babyBedFree != null && (
+                  <FormControlLabel control={babyBedCell(p)} label="Lit bébé gratuit" sx={{ minHeight: 44 }} />
                 )}
                 {p.relaysGuestEmail != null && (
                   <>

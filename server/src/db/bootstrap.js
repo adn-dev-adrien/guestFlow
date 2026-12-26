@@ -213,6 +213,7 @@ function wirePorts() {
     listAll: (db) => require('../domains/calendar/models/platformsModel').create(db).listAll(),
     directChannelNames: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').directChannelNames(...args),
     choreFreeChannelRows: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').choreFreeChannelRows(...args),
+    babyBedFreeChannelRows: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').babyBedFreeChannelRows(...args),
     guestContactRows: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').guestContactRows(...args),
     taxRowByName: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').taxRowByName(...args),
     taxRowByIcalSource: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').taxRowByIcalSource(...args),
