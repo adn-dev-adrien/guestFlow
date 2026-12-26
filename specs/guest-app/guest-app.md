@@ -1181,13 +1181,15 @@ arrival.** Everything below is judged by the server; the apps render what it off
 115. **The cleaning is sold once per stay** _(owner, 2026-12-05; appended)_. The departure booklet tells a guest without the cleaning
     option that it is booked in the Shop, so the operator sells the core's cleaning option (`autoOptionType = 'cleaning'`) in the app, at each
     lodging's own price (rule 24: 80 € at the gîte, 30 € at the lodge — read from `property_option_prices`, never from the app). A stay that
-    already carries it — a line on the fiche, taken at the booking or by an earlier app order, or an order that stands (`orderedUnits`) — sees
-    the article greyed with « Déjà prévu pour votre séjour » (« Already booked for your stay »), and a quote or an order of it answers the
-    line `unavailable` with that reason (`POST /orders` → 409 `ITEM_UNAVAILABLE`): a second cleaning is never sold. One order holds one
+    already carries it — a catalogue line on the fiche, a custom « ménage » line, the lodging's default offered cleaning
+    (`isCleaningSoldForReservation`), an earlier app order, or an order that stands (`orderedUnits`) — does not list the article
+    (hidden, no longer greyed, `specs/sas/sas-cleaning-platform-price.md` rule 7; the price a platform bills for it — 122 € Airbnb at the
+    gîte — is the engine's, rule 1 of that spec), and a quote or an order of it answers the
+    line `unavailable` with « Déjà prévu pour votre séjour » (« Already booked for your stay ») (`POST /orders` → 409 `ITEM_UNAVAILABLE`): a second cleaning is never sold. One order holds one
     cleaning: `quantityBoundOf` answers 1 for it (the shop's `maxQuantity`, the order's judge and the arrival SAS edit all read it). An
     unpaid card order holds nothing (rule 108), so a card cleaning whose payment lands after the stay got one meanwhile (a note order, the
     fiche) is `paid_conflict` (rule 36: nothing on the fiche, the money « à rembourser »). The flag is
-    `alreadyTaken` on the sold item (`sellable.js`), said by the shop's `unavailableReason` and by the order's judge; no client change, the
+    `alreadyTaken` on the sold item (`sellable.js`, read from `stay.cleaningTaken` too), filtered out of the shop read and said by the order's judge; no client change, the
     card and the sheet already render `unavailableReason`. Making the cleaning appear is the operator's « Vendu dans l'app » switch on the
     option, not code. Tests: `guest-app-cleaning-once-per-stay.unit.test.js`.
 

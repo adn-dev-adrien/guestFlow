@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/sas-cleaning-platform-price` |
 | **Created** | 2026-12-26 |
 | **Author** | Adrien |
@@ -83,15 +83,17 @@ Airbnb guest at the Gîte).
 |---|---|---|---|
 | `models/` | `server/src/domains/reservations/models/pricingInputModel.js` | T | The stay's catalogue prices the cleaning option at the platform's gross fee (rule 1) |
 | `models/` | `server/src/domains/reservations/models/reservationsSasOffersModel.js` | T | `getSasUpsellOptions().cleaning` reads the same resolved price |
-| `utils/` | `server/src/domains/reservations/utils/platformCleaningPrice.js` (planned) | C | Pure: `{ platform, platformCleaningFees, commissionPercent, catalogue price }` → the cleaning unit price (rules 1, 2) |
+| `utils/` | `server/src/domains/reservations/utils/platformCleaningPrice.js` | C | Pure: `{ platform, platformCleaningFees, commissionPercentOf }` → the gross cleaning fee, or null = catalogue price (rules 1, 2, 4) |
+| `models/` | `server/src/domains/reservations/models/platformCleaningPriceModel.js` | C | Reads the property's fees (`read_properties`) and the commission (pricing settings provider), calls the util: the one read of the engine input and the SAS offer (rule 3) |
 | plugin | `server/src/plugins/guest-app/sellable.js` | T | Rule 7: a stay that has the cleaning does not list it |
-| plugin | `server/src/plugins/guest-app/controllers/shopController.js` | T | Feeds « has the cleaning » (core read, through the SDK) and the stay's cleaning price to the shop |
-| `tests/` | `server/src/tests/platformCleaningPrice.unit.test.js` (planned) | C | Rules 1–3, 5 and edge cases |
-| plugin tests | `server/src/plugins/guest-app/tests/guest-app-cleaning-once-per-stay.unit.test.js` | T | Rule 7 (custom line, default offered, hidden) and the 122 € quote |
+| plugin | `server/src/plugins/guest-app/controllers/shopController.js` | T | Feeds « has the cleaning » (`isCleaningSoldForReservation`) and the stay's cleaning price (`getSasUpsellOptions().cleaning.unitPrice`) to the shop, both from the already published `reservationsModel`; the shop read drops the taken cleaning |
+| tests | `server/src/tests/platformCleaningPrice.unit.test.js` | C | Rules 1, 2, 4 and edge cases (5 tests) |
+| tests | `server/src/tests/sas-cleaning-platform-price.unit.test.js` | C | The SAS offer: 122 €, other channels, commission read now, a written line (4 tests) |
+| plugin tests | `server/src/plugins/guest-app/tests/guest-app-cleaning-once-per-stay.unit.test.js` | T | Rule 7 (custom line, default offered, hidden) and the 122 € quote (7 tests) |
 
 The commission is read through the existing pricing settings provider (`platformPrice` commissionRate), as
-`propertiesModel.platformPrices` does. If the guest app needs a new SDK read, it gets a `versions.d/` fragment
-(SDK + guest-app). `docs/architecture/model.mjs` maps the new util.
+`propertiesModel.platformPrices` does. No new SDK read: the guest app uses `reservationsModel`'s already published `getSasUpsellOptions` and
+`isCleaningSoldForReservation`; only a `guest-app` fragment is added. `docs/architecture/model.mjs` maps the new util.
 
 ### 4.2 Client side
 

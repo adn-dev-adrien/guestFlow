@@ -30,6 +30,7 @@ const { findBabyBedOption, resolveBillableBabyBeds } = require('../../catalogue/
 const { buildStayWide, isStayWideEligible, TIMED_TYPES } = require('../utils/composedStayWide');
 const { isCleaningOption } = require('../../pricing/utils/cleaningOption');
 const sessionEquipment = require('../utils/sessionEquipment');
+const { platformCleaningPriceOf } = require('./platformCleaningPriceModel');
 
 const isBedLinenOption = (option) => Number(option.countsAsBedLinen || 0) === 1 && option.autoOptionType !== 'baby_bed';
 const { groupOptionsByCategory } = require('../../catalogue/utils/optionGrouping');
@@ -279,7 +280,10 @@ function load(input) {
     ['nights', 'extraGuests', 'touristTax', 'stayClock', 'schedule', 'vat', 'articles'].map((component) => [component, provider.for(component, scope)]),
   );
   const rules = settings.nights.tariff.rules;
-  const optionsById = new Map(getApplicableOptions(db, propertyId).map((option) => [Number(option.id), option]));
+  // specs/sas/sas-cleaning-platform-price.md rule 1 — the stay's cleaning is priced at its platform's cleaning fee when that platform bills one.
+  const platformCleaning = platformCleaningPriceOf(db, propertyId, platform);
+  const optionsById = new Map(getApplicableOptions(db, propertyId).map((option) => [Number(option.id),
+    platformCleaning !== null && option.autoOptionType === 'cleaning' ? { ...option, price: platformCleaning } : option]));
   const resourcesById = new Map(getApplicableResources(db, propertyId).map((resource) => [Number(resource.id), resource]));
   // Rules 13, 74 (owner OD1 « sold lines kept », widened 2026-11-28, loop r2 R2-7) — EVERY quote of a stored stay (sale, statement, intake, discount, dates,
   // party) keeps the lines of an article its lodging no longer offers: the engine prices them from their snapshot instead of dropping them. A NEW line of such

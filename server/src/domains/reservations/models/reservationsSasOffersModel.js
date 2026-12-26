@@ -18,6 +18,7 @@ const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { roundMoneyStrict } = require('../../../shared/money');
 const { BATHROBE_LABEL, BATH_LINEN_LABEL, endOfStayCollectedElsewhere, parseDetailLines, upsellIdsOf } = require('./reservationsModelShared');
 
+const { platformCleaningPriceOf } = require('./platformCleaningPriceModel');
 const { removalKeysOf } = require('../utils/addedGuestsOffer');
 const storedGapKeys = (row) => {
   try { const keys = JSON.parse(row.complementOfferedGaps); return Array.isArray(keys) ? keys : []; } catch { return []; }
@@ -37,7 +38,7 @@ function build(ctx) {
     // `counts` is what the SAS typed (`{ bathLinen: people served, bathrobe: units }`): absent, the count a line this SAS wrote holds, else the default (specs/linen/bathrobe-stay-option.md rules 4, 6).
     getSasUpsellOptions(reservationId, counts = {}) {
       const res = database.prepare(`
-        SELECT id, propertyId, adults, teens, children,
+        SELECT id, propertyId, platform, adults, teens, children,
                (SELECT COALESCE(p.maxGuests, 0) FROM read_properties p WHERE p.id = reservations.propertyId) AS maxGuests,
                (SELECT COUNT(*) FROM reservation_nights rn WHERE rn.reservationId = reservations.id) AS nights
           FROM reservations WHERE id = ?
@@ -61,7 +62,8 @@ function build(ctx) {
         const opt = database.prepare('SELECT id, title, price, priceType FROM read_options WHERE autoOptionType = ? LIMIT 1').get(autoOptionType);
         if (!opt) return { ...empty, persons };
         const override = catalogue.optionPriceOverride(opt.id, res.propertyId);
-        const unitPrice = roundMoneyStrict(override ? Number(override.price) : Number(opt.price || 0));
+        const platformPrice = autoOptionType === 'cleaning' ? platformCleaningPriceOf(database, res.propertyId, res.platform) : null;
+        const unitPrice = roundMoneyStrict(platformPrice !== null ? platformPrice : override ? Number(override.price) : Number(opt.price || 0));
         const priceType = opt.priceType || 'per_stay';
         const rows = linked.filter((l) => Number(l.optionId) === Number(opt.id) && !soldForSessions(l));
         const own = rows.find((row) => Number(row.sasArrivalOrigin) === 1);

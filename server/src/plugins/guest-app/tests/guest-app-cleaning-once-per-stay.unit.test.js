@@ -1,5 +1,6 @@
 // specs/guest-app/guest-app.md rule 115 — the end-of-stay cleaning is sold once: a stay that already carries it reads
-// « Déjà prévu pour votre séjour » in the shop and its order is refused; another stay buys it at its lodging's price.
+// is not listed in the shop and its order is refused « Déjà prévu pour votre séjour »; another stay buys it at its lodging's price,
+// and specs/sas/sas-cleaning-platform-price.md — an Airbnb stay at its platform's cleaning fee (122 €).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -18,6 +19,9 @@ const CLEANING = addOption({
   id: 701, title: 'Ménage', priceType: 'per_stay', price: 30, category: 'Services', autoOptionType: 'cleaning', prices: { 1: 80, 2: 30 },
 });
 sell('option', CLEANING);
+db.prepare("INSERT INTO platforms (name, commissionPercent) VALUES ('Airbnb', 15.5) ON CONFLICT(name) DO UPDATE SET commissionPercent = 15.5").run();
+db.prepare("UPDATE properties SET platformCleaningFees = ? WHERE id = 1")
+  .run(JSON.stringify([{ platform: 'Airbnb', cleaningNet: 80, choresNet: 22.92, net: 102.92 }]));
 
 const cleaning = { lines: [{ kind: 'option', id: CLEANING, quantity: 1 }] };
 const shopItem = async (call) => (await call('GET', SHOP)).body.data.categories.flatMap((c) => c.items).find((i) => i.id === CLEANING);
@@ -39,7 +43,7 @@ test('rule 115: a stay without the cleaning buys it at its lodging\'s price, onc
     assert.equal(before.unavailableReason, undefined);
     const ordered = await call('POST', ORDERS, { ...cleaning, payment: 'note' });
     assert.equal(ordered.status, 200, JSON.stringify(ordered.body));
-    assert.equal((await shopItem(call)).unavailableReason, 'Déjà prévu pour votre séjour', 'never a second cleaning');
+    assert.equal(await shopItem(call), undefined, 'hidden once the stay has it');
     const again = await call('POST', QUOTE, cleaning);
     assert.equal(again.body.data.lines[0].unavailable, true);
     assert.equal(again.body.data.lines[0].unavailableReason, 'Déjà prévu pour votre séjour');
@@ -51,9 +55,7 @@ test('rule 115: the cleaning already on the fiche is not sold again, the order i
   db.prepare(`INSERT INTO reservation_options (reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice)
     VALUES (?, ?, 1, 30, 1, 'per_stay', 30)`).run(stay, CLEANING);
   await withOrdering(stay, async ({ call }) => {
-    const item = await shopItem(call);
-    assert.equal(item.unavailableReason, 'Déjà prévu pour votre séjour');
-    assert.equal(item.price, 30, 'the other lodging\'s own price');
+    assert.equal(await shopItem(call), undefined, 'hidden: the fiche already carries it');
     const refused = await call('POST', ORDERS, { ...cleaning, payment: 'note' });
     assert.equal(refused.status, 409, JSON.stringify(refused.body));
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM reservation_options WHERE reservationId = ? AND optionId = ?').get(stay, CLEANING).n, 1);
@@ -87,4 +89,40 @@ test('rule 115: a card cleaning paid after the stay got one meanwhile is a confl
     assert.equal(db.prepare('SELECT status FROM guest_orders WHERE id = ?').get(orderId).status, 'paid_conflict');
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM reservation_options WHERE reservationId = ? AND optionId = ?').get(stay, CLEANING).n, 1, 'one cleaning on the fiche');
   }, { card, guestHost: 'sejour.example.test' });
+});
+
+test('sas-cleaning-platform-price rules 1, 3: an Airbnb stay sees, is quoted and buys the cleaning at 122 euros; a Booking stay at 80', async () => {
+  const airbnb = seedStay({ propertyId: 1, platform: 'Airbnb' });
+  await withOrdering(airbnb, async ({ call }) => {
+    assert.equal((await shopItem(call)).price, 122);
+    const quote = await call('POST', QUOTE, cleaning);
+    assert.equal(quote.body.data.lines[0].unavailable, undefined, JSON.stringify(quote.body));
+    assert.equal(quote.body.data.total, 122, JSON.stringify(quote.body));
+    assert.equal((await call('POST', ORDERS, { ...cleaning, payment: 'note' })).status, 200);
+    assert.equal(db.prepare('SELECT totalPrice FROM reservation_options WHERE reservationId = ? AND optionId = ?').get(airbnb, CLEANING).totalPrice, 122);
+  });
+  await withOrdering(seedStay({ propertyId: 1, platform: 'Booking.com' }), async ({ call }) => {
+    assert.equal((await shopItem(call)).price, 80);
+  });
+});
+
+test('sas-cleaning-platform-price rule 7: a custom « Frais de ménage » line hides the cleaning and its order is refused', async () => {
+  const stay = seedStay({ propertyId: 1, platform: 'Airbnb' });
+  db.prepare("INSERT INTO reservation_custom_options (reservationId, description, amount) VALUES (?, 'Frais de ménage (Airbnb)', 102.92)").run(stay);
+  await withOrdering(stay, async ({ call }) => {
+    assert.equal(await shopItem(call), undefined);
+    const refused = await call('POST', ORDERS, { ...cleaning, payment: 'note' });
+    assert.equal(refused.status, 409, JSON.stringify(refused.body));
+  });
+});
+
+test('sas-cleaning-platform-price rule 7: a lodging that offers the cleaning by default does not sell it again', async () => {
+  db.prepare('INSERT INTO property_option_defaults (propertyId, optionId, offered) VALUES (2, ?, 1)').run(CLEANING);
+  try {
+    await withOrdering(seedStay({ propertyId: 2 }), async ({ call }) => {
+      assert.equal(await shopItem(call), undefined);
+    }, { propertyId: 2 });
+  } finally {
+    db.prepare('DELETE FROM property_option_defaults WHERE propertyId = 2 AND optionId = ?').run(CLEANING);
+  }
 });
