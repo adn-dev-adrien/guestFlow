@@ -15,6 +15,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
+const { skipWithout } = require('../plugins/sdk/testing');
 const { GUARDS, plugin } = require('./helpers/formulaGuards');
 const { sources, clientSources } = require('./helpers/formulaSources');
 const { hitsOfFiles, hitsOfClient, judge, keyOf } = require('./helpers/formulaScan');
@@ -76,7 +77,10 @@ test('rule 128 — a build output under dist is not scanned, the guards judge so
 });
 
 // specs/tech/architecture-boundaries.md rule 16 — the money, dates and families guards read the browser too.
-test('rule 16 — the browser is scanned: a planted rounding in a client file is a copy, the not-clean files are left out, the display home is not a copy', () => {
+// The not-clean lists name client files of these plugins: a cell that ships none of them cannot read those files.
+const CLIENT_PLUGINS = skipWithout(['gift-vouchers', 'hourly-resources', 'meetch']);
+
+test('rule 16 — the browser is scanned: a planted rounding in a client file is a copy, the not-clean files are left out, the display home is not a copy', { skip: CLIENT_PLUGINS }, () => {
   const money = GUARDS.find((g) => g.name === 'money');
   assert.ok(GUARDS.filter((g) => g.client).map((g) => g.name).sort().join() === 'dates,families,money', 'only the three guards read client/src');
   const planted = { 'client/src/components/Planted.jsx': 'const total = Math.round(a * 100) / 100;', 'client/src/utils/formatters.js': 'const r = Math.round(n * 100) / 100;', [money.client.notClean[0]]: 'const r = Math.round(n * 100) / 100;' };
@@ -87,7 +91,7 @@ test('rule 16 — the browser is scanned: a planted rounding in a client file is
   GUARDS.filter((g) => g.client).forEach((g) => g.client.notClean.forEach((f) => assert.ok(clientTree[f], `${g.name}: ${f} is not a client file any more — remove it from the not-clean list`)));
 });
 
-test('rule 16 — every not-clean client file still holds a copy of the formula it is excused from (the list never outlives its copies)', () => {
+test('rule 16 — every not-clean client file still holds a copy of the formula it is excused from (the list never outlives its copies)', { skip: CLIENT_PLUGINS }, () => {
   GUARDS.filter((g) => g.client).forEach((g) => g.client.notClean.forEach((f) => {
     assert.ok(hitsOfFiles({ [f]: clientTree[f] }, { ...g, scope: null, isHome: () => false }).length > 0, `${g.name}: ${f} is clean, take it off the not-clean list`);
   }));
