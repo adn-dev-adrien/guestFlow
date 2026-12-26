@@ -657,6 +657,7 @@
       // (a cap lowered it), and re-quoting from here would loop.
       function repaint() {
         val.textContent = String(get());
+        paintTravelers();
         inc.disabled = get() >= ceiling();
         if (typeof min === 'function') dec.disabled = get() <= floor();
       }
@@ -775,8 +776,17 @@
       ? GF.t('includedGuestsNote', includedGuests)
       : null;
 
-    var guestsBox = GF.el('div', { class: 'gf-section' },
-      GF.el('div', { class: 'gf-section-title' }, GF.t('travelers')),
+    // Folded on one line (« 2 adultes · 0 enfant ▾ ») so the calendar and the first price stay on the
+    // first screen; the steppers open on tap (specs/site/booking-drawer-friction.md rule 23).
+    var travelersToggle = GF.el('button', {
+      type: 'button', class: 'gf-travelers-toggle', 'aria-expanded': 'false',
+      onClick: function () {
+        var open = travelersToggle.getAttribute('aria-expanded') !== 'true';
+        travelersToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        travelersBody.hidden = !open;
+      },
+    });
+    var travelersBody = GF.el('div', { class: 'gf-travelers-body' },
       GF.el('div', { class: 'gf-line-sub' }, capacityNote),
       includedNote ? GF.el('div', { class: 'gf-line-sub' }, includedNote) : null,
       GF.el('div', { class: 'gf-lines' },
@@ -787,6 +797,20 @@
         babyBedsHolder
       )
     );
+    travelersBody.hidden = true;
+    var guestsBox = GF.el('div', { class: 'gf-section gf-travelers' }, travelersToggle, travelersBody);
+    // Counting words, not figures: « 0 enfant » in French, « 0 children » in English.
+    function plural(n, one, many) { return n + ' ' + GF.t(n === 1 || (n === 0 && /^fr/.test(GF.locale)) ? one : many); }
+    function paintTravelers() {
+      if (!travelersToggle) return;
+      var kids = (state.teens || 0) + (state.children || 0);
+      var text = plural(state.adults || 0, 'adultOne', 'adultMany') + ' · ' + plural(kids, 'childOne', 'childMany')
+        + (state.babies ? ' · ' + plural(state.babies, 'babyOne', 'babyMany') : '');
+      travelersToggle.textContent = '';
+      travelersToggle.appendChild(GF.el('span', {}, text));
+      travelersToggle.appendChild(GF.el('span', { class: 'gf-travelers-caret', 'aria-hidden': 'true' }, '▾'));
+    }
+    paintTravelers();
 
     // Per-option server caps and the nodes that render them. Filled by each quote, read by the
     // steppers: a cap is a stay's property, not the catalogue's (specs/site/site-meal-portions.md).
@@ -1544,6 +1568,8 @@
       summary.appendChild(GF.el('div', { class: 'gf-summary-head' }, GF.t('stayRecap')));
       summary.appendChild(GF.el('div', { class: 'gf-summary-dates' }, shortDate(state.start) + ' → ' + shortDate(state.end)));
       summary.appendChild(sline(q.nights + ' ' + GF.t(q.nights === 1 ? 'night' : 'nights'), GF.euro(q.accommodationTotal)));
+      // The sentence is GuestFlow's (`degressiveSavingLabel`, absent from an older one): the block only draws it.
+      if (q.degressiveSavingLabel) summary.appendChild(GF.el('div', { class: 'gf-summary-pp' }, q.degressiveSavingLabel));
       // Without this row the listed lines do not add up to the total.
       if (q.extraGuests) {
         summary.appendChild(sline(GF.t('extraGuests', q.extraGuests.count), q.extraGuests.offered ? GF.t('offered') : GF.euro(q.extraGuests.total)));

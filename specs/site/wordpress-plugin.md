@@ -310,6 +310,10 @@ remaining the single source of truth for prices, availability, and validation.
     `server/src/tests/public-payment-pay-taken-nights.unit.test.js`.
 37. **A stale page says so** (Adrien 2026-12-26, loop dec3 site-3). `GF.api` answers a WordPress `403` with code `rest_cookie_invalid_nonce` (a tab kept past the nonce's life) with « La page a expiré. Rechargez-la, votre saisie est conservée. » (English translated in the `.po`), never the generic retry sentence: retrying cannot work without a reload, and the form is kept by `GF.keepForm`. No nonce refresh route. Test: `wordpress-loop-site-fixes.unit.test.js`.
 
+38. **One money format and one primary button across the three purchase paths** _(2026-12-26, loop December 3, owner decision ux-6)_. `GF.euro` (and `GF.voucherMoney`, which now calls it)
+    prints a whole amount without decimals (« 50 € ») and any other with two (« 7,50 € »), in French and English alike (rule 10 of `site-english-version.md` keeps the French convention).
+    The gift voucher's « Payer » button takes the drawer's height and type (`.gfb-cta` / `.gf-btn`), only its width stays the form's. Test: `wordpress-booking-view.travellers-fold.test.jsx`.
+
 ---
 
 ## 4. Architecture

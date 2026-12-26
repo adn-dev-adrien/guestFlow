@@ -39,7 +39,7 @@ function shape(ctx) {
     accommodationNetPrice, accommodationPreArrival, accommodationVatAmount, acompteCommissionAmount,
     autoComplementAmount, autoDepositAmount, balanceDueDate, baseAccommodationAdjustedPrice,
     baseAccommodationPrice, cancellationInsuranceBase, changeover, channel, complementCollectedExcess,
-    complementDetailLines, complementSplit, consumedMap, depositDueDate, discountAmount,
+    complementDetailLines, complementSplit, consumedMap, degressiveSaving, depositDueDate, discountAmount,
     endOfStayComplementAutoTotal, endOfStayComplementTotal, engineFinalPrice, extraGuestCalc,
     extraGuestComplementCount, extraGuestComplementOriginal, extraGuestComplementSurcharge, extraGuestCount,
     extraGuestInBrutSurcharge, extraGuestPriceUnit, extraGuestSurcharge, extraGuestSurchargeOriginal,
@@ -78,6 +78,8 @@ function shape(ctx) {
     // Rule 59 — named whether or not the night is locked: a stay saved on the default price keeps it
     // in its lock, and the fiche must keep saying that no season covers it.
     unpricedNights: freshUnpricedNights,
+    // What the degressive nights save against the full nightly price (0 without a progressive season).
+    degressiveSaving: Number(degressiveSaving || 0),
     changeoverBreached: changeover.breached,
     changeoverArrivalBreached: changeover.arrivalBreached,
     changeoverDepartureBreached: changeover.departureBreached,

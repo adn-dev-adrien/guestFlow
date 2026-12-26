@@ -63,8 +63,10 @@ Decisions taken by Adrien on 2026-12-14 from the mock-up.
    editable; the card is marked as pressed until the amount is edited by hand (same behaviour as the
    chips of rule 14).
 8. **Chooser and switcher.** In the chooser and the switcher, the `lodging` campaign reads « Montant
-   libre · à partir de <X> » where X is the lowest `fromCents` of its ideas, sent by the server as the
-   campaign's `fromCents`. With no priced idea it keeps « Montant au choix ».
+   libre · à partir de <X> » where X is the minimum the amount field accepts: the campaign's
+   `minAmountCents` (20 € by default). _(Amended 2026-12-26, owner decision ux-5 of the December loop: the card used to
+   print the campaign's `fromCents`, the cheapest priced idea stay — 184,94 € — which no field refuses or asks for.)_
+   Without a served minimum it reads « Montant au choix ». `fromCents` still prices the idea cards (rule 5).
 9. **No session link on a lodging voucher.** Amends `specs/site/site-outside-resource-booking.md`
    rule 19: « Vous avez reçu un bon cadeau ? Réserver votre séance » is shown only under a `resource`
    campaign. A `lodging` campaign, and the legacy tunnel with no campaign, show no link.

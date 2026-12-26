@@ -339,6 +339,12 @@
     sessionSection.appendChild(durationBox);
     sessionSection.appendChild(peopleBox);
 
+    // What the price covers and what each further guest costs, as GuestFlow serves it (`includedPeople`, `extraPersonCents`); the maximum otherwise.
+    function peopleHint(r) {
+      if (!(r.includedPeople > 0 && r.extraPersonCents > 0)) return GF.t('sbPeopleHint', String(r.maxPeople));
+      return GF.t(r.includedPeople === 1 ? 'sbPeopleExtraOne' : 'sbPeopleExtra', String(r.includedPeople), money(r.extraPersonCents));
+    }
+
     function paintSession() {
       var r = st.res;
       durationBox.innerHTML = '';
@@ -351,7 +357,7 @@
         value: st.minutes, min: min, max: r.maxMinutes, step: r.stepMinutes, name: GF.t('sbDuration'), format: GF.voucherDuration,
         onChange: function (n) { st.minutes = n; st.slot = null; st.quote = null; st.missing = false; loadSlots(); paintAll(); },
       }));
-      peopleBox.appendChild(GF.el('div', { class: 'gf-sb-lbl' }, GF.el('b', {}, GF.t('sbPeople')), GF.el('span', {}, GF.t('sbPeopleHint', String(r.maxPeople)))));
+      peopleBox.appendChild(GF.el('div', { class: 'gf-sb-lbl' }, GF.el('b', {}, GF.t('sbPeople')), GF.el('span', {}, peopleHint(r))));
       // Rule 16 — a voucher sold for a party fixes it: read-only text, never a stepper.
       if (st.voucher && st.voucher.peopleLocked && st.voucher.people) {
         peopleBox.appendChild(GF.el('span', { class: 'gf-sb-locked' }, GF.t('sbPeopleLocked', st.voucher.people)));
