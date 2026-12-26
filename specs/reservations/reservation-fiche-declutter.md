@@ -166,7 +166,7 @@ stack, targets are 44 px. Folds follow `DESIGN.md`: they keep the focus, expose 
 ## 8. Out of scope
 
 - Reordering the cards; changing any price, tax or accounting entry; the public site.
-- The content of the bath fiche (its options fold is `feature/bath-fiche-fold-unselected-options`); it inherits rules 10, 11 and 14.
+- The content of the bath fiche (its options fold is `feature/bath-fiche-fold-unselected-options`); it inherits rules 10, 11 and 14. _(Taken up on 2026-12-26: outside-booking-fiche-page rule 46.)_
 - Reading the number from a photo of the cheque.
 
 ## 9. Open questions

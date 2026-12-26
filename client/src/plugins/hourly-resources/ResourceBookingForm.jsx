@@ -108,6 +108,29 @@ export function SeanceCard({ form, resource, editable }) {
   const showRefusal = Boolean(form.draft && preview.refusal && !preview.pending);
   const complete = values.startTime && values.endTime;
 
+  // Loop dec3 hourly-gift-7 — a billed or absent session reads as plain facts, as the stay fiche's locked cards do.
+  if (!editable) {
+    const property = properties.find((p) => String(p.id) === String(values.propertyId));
+    const facts = [
+      { label: 'Ressource', value: resource.name },
+      { label: 'Date', value: values.date ? displayDateLong(values.date) : '' },
+      { label: 'Logement', value: property ? property.name : '' },
+      { label: 'Horaires', value: complete ? `${values.startTime} → ${values.endTime}` : '' },
+    ].filter((fact) => fact.value);
+    return (
+      <FicheSectionCard title="Séance" data-testid="card-seance">
+        <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 1.5 }}>
+          {facts.map((fact) => (
+            <Box key={fact.label} sx={{ minWidth: 0 }}>
+              <Typography variant="caption" color="text.secondary" component="dt" sx={{ display: 'block' }}>{fact.label}</Typography>
+              <Typography component="dd" sx={{ m: 0, overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }}>{fact.value}</Typography>
+            </Box>
+          ))}
+        </Box>
+      </FicheSectionCard>
+    );
+  }
+
   return (
     <FicheSectionCard title="Séance" data-testid="card-seance">
       <Stack spacing={2}>
