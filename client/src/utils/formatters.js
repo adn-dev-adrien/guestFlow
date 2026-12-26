@@ -9,7 +9,7 @@
  *   displayDateLong        10 juillet 2026        — prose-like contexts (SAS, notices)
  *   displayDateTime        10/07/2026 14:35       — timestamps (history, logs)
  *   formatAmountInput      7,20 / 1234,50         — an amount shown inside an editable money field
- *   formatPercent          15,5 % / 20 %          — a rate (commission, discount): one decimal at most
+ *   formatPercent          15,5 % / 20 %          — a rate (commission, discount): one decimal at most, `digits` to widen
  *
  * Amounts use REGULAR spaces (grouping + before €) on purpose — not Intl's narrow no-break spaces —
  * so rendered strings stay greppable/assertable and match the app's historical output.
@@ -49,11 +49,12 @@ export function formatCurrencyRounded(n) {
   return `${rounded < 0 ? '-' : ''}${grouped} €`;
 }
 
-export function formatPercent(n) {
+export function formatPercent(n, digits = 1) {
   if (n == null || n === '') return '—';
   const num = Number(n);
   if (!Number.isFinite(num)) return '—';
-  const rounded = Math.round(num * 10) / 10;
+  const scale = 10 ** digits;
+  const rounded = Math.round(num * scale) / scale;
   return `${String(rounded).replace('.', ',')} %`;
 }
 

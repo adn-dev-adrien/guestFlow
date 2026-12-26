@@ -37,7 +37,7 @@ const ROWS = [
 beforeEach(() => {
   vi.clearAllMocks();
   catalogueApi.getPropertyPlatforms.mockResolvedValue({ platforms: ROWS.map((r) => ({ ...r })) });
-  calendarApi.getPlatformSettings.mockResolvedValue({ platforms: [{ id: 3, name: 'Airbnb', commissionPercent: 15.5 }] });
+  calendarApi.getPlatformSettings.mockResolvedValue({ platforms: [{ id: 3, name: 'Airbnb', commissionPercent: 16.44 }] });
   catalogueApi.createPropertyIcalSource.mockResolvedValue({});
   catalogueApi.updatePropertyIcalSource.mockResolvedValue({});
 });
@@ -47,7 +47,7 @@ const renderTab = () => render(<MemoryRouter><PropertyPlatformsTab propertyId={5
 test('the global settings are read-only chips, with a link to Plateformes', async () => {
   renderTab();
   const airbnb = await screen.findByTestId('platform-row-airbnb');
-  expect(within(airbnb).getByText('15,5 %')).toBeInTheDocument();
+  expect(within(airbnb).getByText('16,44 %')).toBeInTheDocument();
   expect(within(airbnb).getByText('Taxe : encaissée par la plateforme, reversée par vous')).toBeInTheDocument();
   expect(within(airbnb).getByText('Virement 12 j')).toBeInTheDocument();
   expect(screen.queryByRole('combobox')).toBeNull();

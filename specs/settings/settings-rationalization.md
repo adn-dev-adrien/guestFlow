@@ -415,7 +415,7 @@ one place.
 41. **No internal key on a settings screen, one spelling, one way to write a figure** (2026-12-25, settings-9, the listed items only).
     Plateformes, Utilisateurs, Conditions générales, Options & ressources (and its tabs), Logements and Mon compte carry the back arrow
     to `/settings`; the E-mails list names a self-sending template « Automatique » (blue, like a locked mode); a platform's
-    commission on the logement sheet reads `formatPercent`, the suggested articles' unit price the Options tab's way (« 5 € »);
+    commission on the logement sheet reads `formatPercent(…, 2)` (up to two decimals, like the Plateformes page: « 16,44 % »), the suggested articles' unit price the Options tab's way (« 5 € »);
     a recipe-owned season reads « Recette », never its key; every stay-text token has a French label (`stayAppUrl`, `stayAppRouteUrl`);
     the six time/cleaning fields of « Horaires & ménage » sit on three rows of two below `lg`, two rows of three from `lg`, the season range's « Min nuits » field is wide
     enough for its label; the UI says « e-mail » (never « email ») on these screens; the top search field's buttons are « Ouvrir »,

@@ -317,7 +317,7 @@ them, reset their password, deactivate or delete them. Temporary passwords are d
 
 20. **A refusal under a field of the account dialog is French (audit R23 console C6, 2026-11-05).** The server answers
     `{ error, field }`; `UserManagementPage` (`fieldRefusalText`) prints the server's `detail`, else « Prénom
-    obligatoire. », « Nom obligatoire. », « Adresse email invalide. », « Cet e-mail est déjà utilisé. », « Choisir au moins
+    obligatoire. », « Nom obligatoire. », « Adresse e-mail invalide. », « Cet e-mail est déjà utilisé. », « Choisir au moins
     un rôle. », « Rôle inconnu. », « Module de ce rôle inactif. », else the `message` when it is a sentence, else
     « Valeur refusée. », never the code. No server change.
     Test: `UserManagementPage.field-refusals`.

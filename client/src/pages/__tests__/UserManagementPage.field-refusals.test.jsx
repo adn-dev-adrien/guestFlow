@@ -4,7 +4,7 @@ import fieldRefusalText from '../../utils/fieldRefusalText';
 test.each([
   ['FIRSTNAME_REQUIRED', 'Prénom obligatoire.'],
   ['LASTNAME_REQUIRED', 'Nom obligatoire.'],
-  ['INVALID_EMAIL', 'Adresse email invalide.'],
+  ['INVALID_EMAIL', 'Adresse e-mail invalide.'],
   ['EMAIL_ALREADY_EXISTS', 'Cet e-mail est déjà utilisé.'],
   ['ROLES_REQUIRED', 'Choisir au moins un rôle.'],
   ['UNKNOWN_ROLE', 'Rôle inconnu.'],

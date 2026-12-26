@@ -291,7 +291,7 @@ export default function EmailTemplateDialog({ open, templateId = null, onClose, 
               errorEn={fieldError?.field === 'bodyEn' ? fieldError : undefined}
               helper={(
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                  Anglais vide : l'email part en français. Une seule condition à la fois.
+                  Anglais vide : l'e-mail part en français. Une seule condition à la fois.
                 </Typography>
               )}
             />
