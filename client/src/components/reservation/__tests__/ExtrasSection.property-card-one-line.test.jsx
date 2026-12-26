@@ -1,4 +1,4 @@
-// specs/reservations/multi-property-stays.md rule 28 (loop dec3 hourly-gift-9) — on a quote or a fiche being created, each property's options card is one line with « Modifier »;
+// specs/reservations/multi-property-stays.md rule 38 (loop dec3 hourly-gift-9) — on a quote or a fiche being created, each property's options card is one line with « Modifier »;
 // only the lead property's card is open at once. A stored reservation keeps its own fold (reservation-fiche-declutter rule 8).
 import React from 'react';
 import { render, screen, within, fireEvent } from '@testing-library/react';
