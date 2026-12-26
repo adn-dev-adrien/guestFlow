@@ -284,12 +284,44 @@ const TABLES_SQL = `
   );
 `;
 
+// specs/guest-app/guest-app-ev-charging.md §5 — a charge per payer of the garage socket, and the plug-in session in progress (one row).
+const EV_TABLES_SQL = `
+  CREATE TABLE IF NOT EXISTS guest_ev_charges (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    reservationId     INTEGER NOT NULL,
+    chargerId         TEXT NOT NULL,
+    priceCentsPerKwh  INTEGER NOT NULL,
+    startedAt         TEXT NOT NULL,
+    startIndex        REAL NOT NULL,
+    indexUnit         TEXT,
+    startedBy         TEXT,
+    endedAt           TEXT,
+    endIndex          REAL,
+    endIndexReadAt    TEXT,
+    endedBy           TEXT,
+    energyDeciKwh     INTEGER,
+    amountCents       INTEGER,
+    lineId            INTEGER,
+    lineLabel         TEXT,
+    flag              TEXT CHECK (flag IS NULL OR flag IN ('stale-index', 'meter-reset'))
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_guest_ev_charges_current ON guest_ev_charges((1)) WHERE endedAt IS NULL;
+  CREATE INDEX IF NOT EXISTS idx_guest_ev_charges_stay ON guest_ev_charges(reservationId);
+  CREATE TABLE IF NOT EXISTS guest_ev_session (
+    id         INTEGER PRIMARY KEY CHECK (id = 1),
+    chargerId  TEXT NOT NULL,
+    startedAt  TEXT NOT NULL,
+    startIndex REAL,
+    pushedAt   TEXT
+  );
+`;
+
 const TABLES = Object.freeze([
   'guest_app_lodgings', 'guest_app_items', 'guest_app_stock_counts', 'guest_app_service_hours', 'guest_app_service_exceptions',
   'guest_sessions', 'guest_stay_links', 'guest_booklet_pages', 'guest_booklet_placements', 'guest_booklet_blocks',
   'guest_booklet_versions', 'guest_media', 'guest_orders', 'guest_home_blocks', 'guest_app_places', 'guest_demo_links',
   'guest_arrival_times', 'guest_bath_shifts', 'guest_arrival_saves', 'guest_session_links', 'guest_app_bath_spaces', 'guest_app_subject_values',
-  'guest_arrival_signals',
+  'guest_arrival_signals', 'guest_ev_charges', 'guest_ev_session',
 ]);
 
 // specs/plugins/plugin-removal-resilience.md rule 22 — after an erase and a reinstall the id counter restarts above the orders the stays' lines still cite,
@@ -303,6 +335,7 @@ const keepOrderIdsCited = (db) => {
 
 const MIGRATIONS = Object.freeze([
   { name: 'guest_app_tables_v1', up: (db) => db.exec(TABLES_SQL) },
+  { name: 'guest_ev_charging_v1', up: (db) => db.exec(EV_TABLES_SQL) },
   { name: 'guest_orders_counter_floor_v5', up: keepOrderIdsCited },
   {
     // specs/tech/prune-run-migrations.md rule 10 — the later entries are folded into the tables above; a database older than the newest of them
@@ -334,4 +367,4 @@ const MIGRATIONS = Object.freeze([
   },
 ]);
 
-module.exports = { MIGRATIONS, TABLES };
+module.exports = { MIGRATIONS, TABLES, EV_TABLES_SQL };
