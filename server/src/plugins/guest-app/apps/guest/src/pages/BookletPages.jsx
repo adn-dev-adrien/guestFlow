@@ -79,6 +79,16 @@ function BookletIndex({ index, current, onOpen }) {
         <div className="bkgrid">
           {list.map((p) => {
             const page = index.pages.find((x) => x.slug === p.slug) || p;
+            // guest-stay-8 — a page without a cover is a 56 px row, not a photo card of empty ground.
+            if (!searching && !page.cover) {
+              return (
+                <button key={p.slug} type="button" className="bkrow" aria-current={current === p.slug ? 'page' : undefined} onClick={() => onOpen(p.slug)}>
+                  <Icon name="booklet" />
+                  <b>{p.title}</b>
+                  <Icon name="chev" />
+                </button>
+              );
+            }
             return (
               <PhotoCard
                 key={p.slug}

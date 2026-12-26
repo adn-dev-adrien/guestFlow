@@ -1,6 +1,6 @@
 // specs/resources/per-person-equipment.md rule 21 — the guest picks bath slots and sets a count of the resource's equipment per session: the count rides on the session sent
 // to the server's quote (the button total is the server's), and the app computes nothing.
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
   SHOP, baseRoutes, item, renderApp, stubApi,
@@ -24,7 +24,7 @@ describe('bath picker — equipment per session (rule 21)', () => {
     await waitFor(() => expect(document.querySelector('.slot')).not.toBeNull());
     fireEvent.click(document.querySelector('.slot'));
     expect(await screen.findByText('8 € l’unité')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Plus' }));
+    fireEvent.click(within(document.querySelector('.equipment-counts')).getByRole('button', { name: 'Plus' }));
     await waitFor(() => expect(quotes.some((q) => JSON.stringify(q).includes('"equipment":1'))).toBe(true));
   });
 });

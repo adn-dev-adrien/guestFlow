@@ -53,7 +53,7 @@ withShop('rule 24: each lodging sees its own price — included at one, paid at 
   const estiva = item(await shopOf(call, await scan(api, db, call, 2)), 'option', 1);
   assert.equal(estiva.price, 25);
   assert.equal(estiva.priceLabel, '25 €');
-  assert.equal(estiva.priceUnitLabel, 'au séjour');
+  assert.equal(estiva.priceUnitLabel, null, 'guest-shop-8: no unit under a per-stay article');
   assert.equal(estiva.included, undefined);
   assert.equal(estiva.includedLeft, undefined);
 });
@@ -71,7 +71,7 @@ withShop('rule 24: English — the catalogue’s title, the core’s unit, an En
   const cider = item(shop, 'option', 1);
   assert.equal(cider.title, 'Cider');
   assert.equal(cider.priceLabel, '€6.50');
-  assert.equal(cider.priceUnitLabel, 'per stay');
+  assert.equal(cider.priceUnitLabel, null);
   assert.equal(cider.shortDescription, 'Cidre fermier', 'rule 19: a missing English text falls back to French');
   assert.equal(cider.imageUrl, '/uploads/guest-app/cidre.webp');
   db.prepare("UPDATE guest_app_items SET shortDescriptionEn = 'Farm cider' WHERE itemId = 1").run();

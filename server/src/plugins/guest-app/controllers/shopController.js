@@ -286,7 +286,8 @@ function buildShopController({
       price: included ? 0 : projected.price,
       priceLabel: included ? L.included : priceLabel(projected.price, lang),
       // Rule 27bis — the breakfast is shown « par personne et par matin », whatever its catalogue unit says.
-      priceUnitLabel: included ? null : (kind === BREAKFAST ? L.perPersonPerMorning : projected.priceUnitLabel),
+      // Rule 24 — « au séjour » is the plain case and says nothing under a price; « par personne », « par nuit » stay.
+      priceUnitLabel: included || row.priceType === 'per_stay' ? null : (kind === BREAKFAST ? L.perPersonPerMorning : projected.priceUnitLabel),
       ...(included ? { included: true } : {}),
       ...(sold.includedLeft !== null ? { includedLeft: sold.includedLeft } : {}),
       ...(freeLabel ? { freeLeftLabel: freeLabel } : {}),
