@@ -19,7 +19,7 @@ import { pricingApi } from '../services/pricingApi';
 import { usePlugin } from '../hooks/usePlugins';
 import { TARIFF_RECIPES } from '../constants/plugins';
 import useDayMarkers from '../hooks/useDayMarkers';
-import { displayDate } from '../utils/formatters';
+import { displayDate, displayDateRange } from '../utils/formatters';
 import { getFromParam } from '../utils/navigation';
 import SeasonsCalendarSection from './propertyPricingSeasons/SeasonsCalendarSection';
 import SeasonsListCard from './propertyPricingSeasons/SeasonsListCard';
@@ -182,7 +182,7 @@ export default function PropertyPricingSeasonsPage() {
           currentRange.startDate <= seasonRange.endDate && currentRange.endDate >= seasonRange.startDate
         ));
         if (conflict) {
-          return `Chevauchement avec la saison "${season.label}" (${displayDate(conflict.startDate)} → ${displayDate(conflict.endDate)}).`;
+          return `Chevauchement avec la saison "${season.label}" (${displayDateRange(conflict.startDate, conflict.endDate)}).`;
         }
       }
     }

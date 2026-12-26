@@ -9,7 +9,7 @@ import { Grid, Card, CardContent, Box, IconButton, Typography } from '@mui/mater
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { alpha } from '@mui/material/styles';
-import { displayDate } from '../../utils/formatters';
+import { displayDate, displayDateRange } from '../../utils/formatters';
 import { getMondayStart, toIsoDate, findClosureForDate, monthLabel, getSortedDateRanges } from './seasonsPageParts';
 
 export default function SeasonsCalendarSection({
@@ -139,7 +139,7 @@ export default function SeasonsCalendarSection({
                               title={c.closure
                                 ? `Fermé — ${c.closure.label || 'fermeture'} (${displayDate(c.closure.startDate)} → ${displayDate(c.closure.endDate)})`
                                 : [
-                                  c.season ? `${c.season.label} (${getSortedDateRanges(c.season.dateRangesVisible || c.season.dateRanges).map((range) => `${displayDate(range.startDate)} → ${displayDate(range.endDate)}`).join(' | ')})` : '',
+                                  c.season ? `${c.season.label} (${getSortedDateRanges(c.season.dateRangesVisible || c.season.dateRanges).map((range) => displayDateRange(range.startDate, range.endDate)).join(' | ')})` : '',
                                   c.inMonth && c.dayMin > 1 ? `min ${c.dayMin} nuits` : '',
                                   c.eventLabel || '',
                                 ].filter(Boolean).join(' · ')}

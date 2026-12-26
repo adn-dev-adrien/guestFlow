@@ -151,7 +151,7 @@ function recipeHighlights(recipe, rateInclusions, missingEvents, labels) {
 
   for (const closure of recipe.closures || []) {
     const fr = (md) => md.split('-').reverse().join('/');
-    out.push({ label: 'Fermeture', value: `${closure.label} : ${fr(closure.from)} → ${fr(closure.to)}, chaque année` });
+    out.push({ label: 'Fermeture', value: `${closure.label} : ${closure.from === closure.to ? fr(closure.from) : `${fr(closure.from)} → ${fr(closure.to)}`}, chaque année` });
   }
 
   out.push({ label: 'Horizon', value: `${recipe.horizonYears || 2} ans, étendu automatiquement` });
@@ -179,7 +179,7 @@ function frRange(range) {
   const fr = (iso) => iso.split('-').reverse().join('/');
   const extras = [];
   if (range.minNights != null) extras.push(`min ${range.minNights} nuits`);
-  return `${fr(range.startDate)} → ${fr(range.endDate)}${extras.length ? ` (${extras.join(', ')})` : ''}`;
+  return `${range.startDate === range.endDate ? fr(range.startDate) : `${fr(range.startDate)} → ${fr(range.endDate)}`}${extras.length ? ` (${extras.join(', ')})` : ''}`;
 }
 
 export default function TariffRecipeCard({ propertyId, activeRecipeId, appliedVersion, rateInclusions = [], onApplied, onError }) {
