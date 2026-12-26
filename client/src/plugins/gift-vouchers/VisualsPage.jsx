@@ -1,5 +1,5 @@
 /**
- * VisualsPage — « Bons cadeaux › Visuels » (specs/gift-voucher-campaigns.md rules 47-48): the library of card fronts, each with its thumbnail, name, use, the campaigns that
+ * VisualsPage — « Bons cadeaux › Visuels » (specs/gift-vouchers/gift-voucher-campaigns.md rules 47-48): the library of card fronts, each with its thumbnail, name, use, the campaigns that
  * use it and the valid vouchers that carry it, all read from the server. Add, rename, replace the image (a new version: the vouchers already issued keep theirs) and
  * delete, the server refusing a delete while an on-sale campaign uses the visual. A grid that goes to one column on `xs`. Admin only.
  */

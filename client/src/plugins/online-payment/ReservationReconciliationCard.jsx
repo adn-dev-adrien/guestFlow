@@ -1,6 +1,6 @@
 /**
  * ReservationReconciliationCard — « Rapprochement bancaire » of the fiche, right under the payments
- * ledger (specs/qonto-bank-reconciliation.md rules 25–27, 33, 39).
+ * ledger (specs/accounting/qonto-bank-reconciliation.md rules 25–27, 33, 39).
  *
  * It draws `pluginBlocks['online-payment']` as the server shaped it (built from stored credits only, never
  * a Qonto call) and nothing when the block is absent (out of scope, Qonto not connected). Confirming a

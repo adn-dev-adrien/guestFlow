@@ -1,6 +1,6 @@
 /**
  * AmountPairFields — one amount field per (credit, receipt) pair, for a manual split or typed shares
- * (specs/reconciliation-assisted-matching.md rules 7, 18). The server's refusal of a pair shows under its
+ * (specs/accounting/reconciliation-assisted-matching.md rules 7, 18). The server's refusal of a pair shows under its
  * field; what is not an amount (comma or dot, two decimals at most) is refused here, with no request.
  *
  * Props: pairs[{ id, label, text }], onChange(index, text), refusalFor(index) → { message } | null

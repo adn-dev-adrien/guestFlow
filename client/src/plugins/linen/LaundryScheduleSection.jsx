@@ -1,6 +1,6 @@
 /**
  * LaundryScheduleSection — the « Blanchisserie » card of the Linge page
- * (specs/linen-laundry-days.md §3.4 rules 19-22): the days the linen goes to the laundry and how many
+ * (specs/linen/linen-laundry-days.md §3.4 rules 19-22): the days the linen goes to the laundry and how many
  * days the laundry keeps it, with the cycle the server describes.
  *
  * Refusals show before Save: unticking the last day keeps it ticked and shakes the row, the stepper

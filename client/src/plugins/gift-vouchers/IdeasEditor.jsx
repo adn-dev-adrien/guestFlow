@@ -1,5 +1,5 @@
 /**
- * IdeasEditor — the price ideas of a lodging campaign (specs/gift-vouchers.md rule 14, specs/gift-voucher-campaigns.md rule 3): each a stay to price (label + lodging +
+ * IdeasEditor — the price ideas of a lodging campaign (specs/gift-vouchers/gift-vouchers.md rule 14, specs/gift-vouchers/gift-voucher-campaigns.md rule 3): each a stay to price (label + lodging +
  * nights + guests), never a bare amount. The server prices them and judges the list; its refusal is shown under the rows.
  *
  * Props: ideas ([{ label, propertyId, nights, guests }]), properties ([{ id, name }]), onChange(ideas), error?

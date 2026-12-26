@@ -1,4 +1,4 @@
-// specs/pricing/closures-absences-split.md rules 12, 14 — the session lines of the absence dialog: one per resource sold by the hour, its own name and heat-up.
+// specs/pricing/closures-absences-split.md rules 12, 18 — the session lines of the absence dialog: one per resource sold by the hour, its own name and heat-up.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -23,7 +23,7 @@ test('rule 12 — no hourly resource, no line; then one line per resource sold b
   ]);
 });
 
-test('rule 12 — a resource not sold by the hour alone gives no line', () => {
+test('rule 18 — a resource not sold by the hour alone gives no line', () => {
   const impact = createAbsenceImpact(fx.db);
   fx.db.prepare('DELETE FROM resources').run();
   fx.newResource({ name: 'Lit bébé', priceType: 'per_stay' });

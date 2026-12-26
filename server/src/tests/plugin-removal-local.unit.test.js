@@ -63,7 +63,7 @@ test('rule 36: the failing titles of a step log are the node `✖` lines and the
 
 test('rule 37: the release skill\'s pre-flight runs `removal:all` before any bump, stops on a red and loops through the ordinary cycle until green', () => {
   const skill = read('.claude', 'skills', 'guestflow-release', 'SKILL.md');
-  // rule 63 of self-update-and-releases: the pre-flight runs at step 5b, on the release branch cut at step 2
+  // specs/hosting/self-update-and-releases.md rule 63: the pre-flight runs at step 5b, on the release branch cut at step 2
   const step2 = skill.slice(skill.indexOf('## Step 5 — Release PR'), skill.indexOf('## Step 6'));
   assert.match(step2, /npm run removal:all/);
   assert.match(step2, /npm run release:preflight/);
