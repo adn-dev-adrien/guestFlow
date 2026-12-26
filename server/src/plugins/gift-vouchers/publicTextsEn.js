@@ -197,6 +197,7 @@ function localize(node, lang, context = {}) {
   for (const [key, value] of Object.entries(node)) {
     // The English of a period hint is written by the hourly plugin from the weekend window (specs/resources/hourly-weekend-window.md rule 12) and rides on the period, not enumerable.
     if (key === 'hint' && typeof value === 'string' && node.period && typeof node.hintEn === 'string') copy[key] = node.hintEn;
+    else if (key === 'category' && typeof value === 'string' && value && context.names) copy[key] = context.names.category(value);
     else if (key === 'label' && typeof value === 'string') copy[key] = labelOf(node, value, context.names);
     else if (key === 'detail' && typeof value === 'string' && operatorNode) copy[key] = value;
     else if (['detail', 'supplementLabel'].includes(key) && typeof value === 'string') copy[key] = sentence(value);

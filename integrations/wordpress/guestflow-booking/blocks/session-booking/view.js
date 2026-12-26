@@ -689,7 +689,7 @@
       var q = st.quote;
       barAmt.innerHTML = '';
       barAmt.appendChild(GF.el('b', {}, q ? (dueOf(q) > 0 ? GF.euro(dueOf(q) / 100) : GF.t('sbNothing')) : '—'));
-      barAmt.appendChild(GF.el('small', {}, q ? q.start + ' – ' + q.end : GF.t('sbPickSlotBar')));
+      barAmt.appendChild(GF.el('small', {}, q ? q.start + ' – ' + q.end : ''));
       paintButton(barGo);
     }
 

@@ -308,6 +308,7 @@ remaining the single source of truth for prices, availability, and validation.
     times (`409 DATES_UNAVAILABLE` / `STAY_TIMES_UNAVAILABLE`, nothing persisted) and so does the public `pay` before any
     payment link is minted. Tests: `client/src/__tests__/wordpress-booking-view.taken-dates.test.js`,
     `server/src/tests/public-payment-pay-taken-nights.unit.test.js`.
+37. **A stale page says so** (Adrien 2026-12-26, loop dec3 site-3). `GF.api` answers a WordPress `403` with code `rest_cookie_invalid_nonce` (a tab kept past the nonce's life) with « La page a expiré. Rechargez-la, votre saisie est conservée. » (English translated in the `.po`), never the generic retry sentence: retrying cannot work without a reload, and the form is kept by `GF.keepForm`. No nonce refresh route. Test: `wordpress-loop-site-fixes.unit.test.js`.
 
 ---
 
