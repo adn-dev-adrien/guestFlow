@@ -109,8 +109,9 @@ is subscribed at Meetch without any manual step once the stay is paid.
     (fresh for 24 h, keyed by environment, product and insured amount in cents) → live call (5 s budget) →
     stale cache → `null` (the static tariff applies). Saves (`priceSync`) read the cache only. An outage
     (timeout, network, 429, 5xx) opens a 60 s breaker; a 4xx on one amount does not.
-11. **The sold line is frozen** by the core as today: a later change of margin or of Meetch's rate reprices no
-    stored line.
+11. **The sold line is frozen** by the core from the first payment (core rule 8): a later change of margin or of Meetch's rate reprices no
+    stored line. _(Amended 2026-12-26, loop dec3 insurance-2: before any payment — an installment included — the line follows the stay while the
+    cache prices it, because Meetch bills the real amount.)_
 12. **Before the dates are picked**, the public block reads « 6,5 % du montant du séjour » (the total
     percentage) instead of « Tarif calculé pour vos dates de séjour », and carries a link « Notice
     d'information » to `documentsUrl`. Both come from an optional `offer()` on the processor (§4.1). With no
@@ -181,6 +182,18 @@ is subscribed at Meetch without any manual step once the stay is paid.
     live, and nothing else.
 24. **Website funnel**: unchanged except rule 12 (percentage label, notice link, opened in a new tab,
     `rel="noopener"`), in French and English.
+
+26. **Insured amount after discounts** *(2026-12-26, loop dec3 insurance-1, owner's decision)*: rule 8's accommodation is what the guest really pays for it
+    after every discount and promo code, the insurance line excluded (core rule 30, `quote.cancellationInsuredAmount`; the quote-time snapshot hands the processor that same net figure, so the guest line is exactly `round(base × (rate + margin))`). `order_amount` and the premium
+    (`pricing/compute`) are asked on it; `billedAmount` is the guest's net line, so the fiche's margin and percentage are true. Neat reads the same amount.
+27. **Paid but started** *(2026-12-26, insurance-3)*: a direct stay whose insurance line was paid (money engaged) but that has no job once its arrival day is
+    reached — the pass never subscribes a started stay (rule 14), a `failed` job is dropped — shows status `not_subscribed` with the warning
+    `paid_not_subscribed`, « Assurance payée, non souscrite. », so the operator refunds the line. Only a line sold while Meetch was live counts (its `soldAt`, else the stay's creation, no earlier than the first trace of Meetch in the plugin's own tables: first job or earliest cached premium): a stay insured under Neat or before Meetch was connected raises no alarm. Limit: no connection date is stored and a refreshed premium moves its cache date forward, so a stay sold between the real connection and that first trace is not flagged.
+28. **No insurance offered from the arrival day** *(2026-12-26, insurance-3)*: the public quote answers `cancellationInsurance: null` when the stay starts today
+    or earlier, since no policy can be bought for it; a quote or a booking request of that day drops the line itself (core rule 31).
+29. **A refund of the insurance line leaves the policy active** *(2026-12-26, insurance-6, accepted)*: refunding the line has no link with « Annuler chez
+    Meetch » (rule 21, a manual act); the operator cancels the policy himself when the refund is meant to end the cover.
+    > **Sans test** — accepted behaviour: the absence of a link between a refund and the policy is not a rule a test can assert.
 
 ### 3.5 Removal
 
@@ -366,7 +379,7 @@ No new page: the Meetch tab lives in the Intégrations page and uses its existin
 
 ## 7. Test plan
 
-### Server unit tests (new files under `server/src/plugins/meetch/tests/`) — 60 tests
+### Server unit tests (new files under `server/src/plugins/meetch/tests/`) — 60 tests + 2 files of loop dec3 insurance
 
 - `meetch-guest-pricing.unit.test.js` (8) — rule 9 (cents, margin 0, amount 0, absent margin), rules 5–6
   (`totalPercent`, example), rule 10 (fresh cache, live, stale cache, breaker only on outage).
@@ -387,6 +400,8 @@ No new page: the Meetch tab lives in the Intégrations page and uses its existin
   the same option line through the same engine, core rule 20).
 - `tests/removalSeed.js` + the plugin removal matrix (`npm run removal:all`) — rule 25.
 - Core: `server/src/tests/quote-post-processor-offer.unit.test.js` (4) — `insuranceOffer()`: passed on, absent, unready, malformed, throwing.
+- `meetch-subscription-discounted-stay.unit.test.js` (3) — rule 26: declared amount, premium and guest line on the net base (50 % code), a fixed code with an option, a stay without discount unchanged.
+- `meetch-insurance-paid-not-subscribed.unit.test.js` — rule 27: the `paid_not_subscribed` warning and the public offer null from the arrival day.
 - `meetch-failure-message.unit.test.js` — rule 16: the French failure message of the fiche (refusal, outage, data).
 
 ### Client tests (vitest) — 23 tests

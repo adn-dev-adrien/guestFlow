@@ -253,6 +253,7 @@ function wirePorts() {
     lockedResourceLines: (db, bookingId) => require('../domains/reservations/models/bookingLinesModel').buildModel(db).getPricingSnapshot(bookingId).lockedResourceLines,
     findBabyBedsOfStay: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').findBabyBedsOfStay(...args),
     findOptionLineOfStay: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').findOptionLineOfStay(...args),
+    isUnpaidReservation: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').isUnpaidReservation(...args),
     listClientIdsOfProperty: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').listClientIdsOfProperty(...args),
     listStoredResourceLines: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').listStoredResourceLines(...args),
     listSessionsOfStaysUsingResource: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').listSessionsOfStaysUsingResource(...args),

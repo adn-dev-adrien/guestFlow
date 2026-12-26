@@ -64,7 +64,7 @@ const step = {
   requires: [
     'adults', 'teens', 'equipmentSessions', 'clock',
     'autoOptionsInComplement', 'billableBabyBeds', 'cancellationInsuranceBase',
-    'cancellationInsurancePriceOverride', 'channel', 'checkInTime', 'checkOutTime', 'composedStay', 'customOptions',
+    'cancellationInsurancePriceOverride', 'cancellationInsuranceExempt', 'channel', 'checkInTime', 'checkOutTime', 'composedStay', 'customOptions',
     'defaultOfferedOptionIds', 'endDate', 'families', 'isDirectBooking', 'lockedOptionLines', 'lockedOptionUnits',
     'lockedResourceLines', 'lockedResourceUnits', 'lockedTariff', 'nightlyBreakdown', 'nights', 'offeredOptionIds',
     'optionsById', 'persons', 'planningCardAsQuantity', 'resourcesById', 'rules', 'selectedOptions',
@@ -79,7 +79,7 @@ const step = {
     const {
       adults, teens, equipmentSessions, clock,
       autoOptionsInComplement, billableBabyBeds, cancellationInsuranceBase,
-      cancellationInsurancePriceOverride, channel, checkInTime, checkOutTime, composedStay, customOptions,
+      cancellationInsurancePriceOverride, cancellationInsuranceExempt, channel, checkInTime, checkOutTime, composedStay, customOptions,
       defaultOfferedOptionIds, endDate, families, isDirectBooking, lockedOptionLines, lockedOptionUnits,
       lockedResourceLines, lockedResourceUnits, lockedTariff, nightlyBreakdown, nights, offeredOptionIds,
       optionsById, persons, planningCardAsQuantity, resourcesById, rules, selectedOptions,
@@ -237,6 +237,20 @@ const step = {
         discount: { percent: normalizedDiscountPercent }, accommodation: roundMoney(nightsOnly + surcharge), composedStay: { undiscountedNights: surcharge },
       });
     };
+    // The processor prices the whole stay: a line sold on one property carries that property's share of it, the shares adding up to the stay-wide price to the cent (insurance-5).
+    const processorShares = (() => {
+      if (cancellationInsurancePriceOverride == null) return null;
+      // Only the properties that carry an insurance line share the price: one line on one of two occupied properties carries all of it.
+      const carriers = new Set((Array.isArray(selectedOptions) ? selectedOptions : [])
+        .filter((line) => { const option = propertyOf(line) != null && (optionsByProperty.get(propertyOf(line)) || new Map()).get(Number(line.optionId)); return option && Number(option.isCancellationInsurance || 0) === 1; })
+        .map(propertyOf));
+      const ids = [...placedOf.keys()].filter((id) => insuranceBaseOf(id) != null && (!carriers.size || carriers.has(id)));
+      const bases = ids.map((id) => toCents(insuranceBaseOf(id)));
+      if (!bases.some((cents) => cents > 0)) return null;
+      const shares = allocateCents(toCents(cancellationInsurancePriceOverride), bases);
+      return new Map(ids.map((id, index) => [id, shares[index] / 100]));
+    })();
+    const processorAmountOf = (lineProperty) => (processorShares && processorShares.has(lineProperty) ? processorShares.get(lineProperty) : cancellationInsurancePriceOverride);
     const stayOf = (propertyId) => {
       if (propertyId == null || !placedOf.has(propertyId)) return articleStay;
       const base = insuranceBaseOf(propertyId);
@@ -416,7 +430,7 @@ const step = {
           quantity,
           cardPersons: selected?.cardPersons,
           cardNights: selected?.cardNights,
-          stayWideAmount: cancellationInsurancePriceOverride,
+          stayWideAmount: stayLine ? cancellationInsurancePriceOverride : processorAmountOf(lineProperty),
         }, stay, allowance);
         if (!priced) return null;
         return {
@@ -428,6 +442,7 @@ const step = {
           titleEn: option.titleEn || null,
           ...priced.figures,
           ...priced.offeredFigures,
+          ...(cancellationInsuranceExempt && Number(option.isCancellationInsurance || 0) === 1 ? { processorPriced: true } : {}),
           ...(bathrobe ? {
             countFollowsParty: bathrobe.countFollowsParty,
             stayCount: bathrobe.stayCount,

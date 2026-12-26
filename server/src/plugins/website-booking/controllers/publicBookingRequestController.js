@@ -28,6 +28,7 @@ const { stayTimesRefused } = sdk.coreModule('blockedDates');
 const { buildEngineQuote, clampBabyBeds, checkOptionApplicability, checkResourceApplicability } = require('./publicQuoteController');
 const { stayRuleBreach, hasUnpricedNights } = require('../publicProjections');
 const optionsModel = sdk.coreModule('optionsModel');
+const { dropInsuranceFromArrivalDay } = require('../publicSelectableOptions');
 const { engineOptionLine } = sdk.coreModule('siteOptionLines');
 // The engine's lines of the visitor's option lines: the count of the bath linen and the bathrobe rides along (specs/linen/bathrobe-stay-option.md rules 6-7).
 const siteLines = (propertyId, lines) => {
@@ -195,6 +196,7 @@ function create(req, res) {
   const terms = checkTermsAcceptance(body.termsVersion);
   if (terms.error) return failT(res, req, terms.status, terms.code, terms.messageKey, terms.details);
 
+  dropInsuranceFromArrivalDay(v.value, { optionsModel, todayIso: sdk.coreModule('reservationHelpers').getTodayIsoDate() });
   clampBabyBeds(v.value);
 
   const optErrors = checkOptionApplicability(v.value.propertyId, v.value.options);

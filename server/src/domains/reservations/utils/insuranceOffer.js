@@ -8,6 +8,7 @@
  */
 
 const { insuranceOffered } = require('../../catalogue/utils/quotePostProcessors');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const bookingLinesModel = require('../models/bookingLinesModel');
 const insuranceOfferModel = require('../models/insuranceOfferModel');
 
@@ -15,6 +16,11 @@ const NOT_OFFERED = Object.freeze({
   status: 422,
   code: 'INSURANCE_NOT_OFFERED',
   error: 'L’assurance annulation n’est pas proposée sans plugin d’assurance actif.',
+});
+const NOT_DIRECT = Object.freeze({
+  status: 422,
+  code: 'INSURANCE_DIRECT_ONLY',
+  error: 'Assurance réservée aux séjours en direct.',
 });
 const READ_ONLY_REASON = 'Lecture seule : aucun plugin d’assurance actif';
 
@@ -49,9 +55,16 @@ function storedLine(db, bookingId, optionId) {
  * line is the stored one — quantity, complement, price lock and « offert » (`optionId`,
  * `offeredStored`), whatever the payload says.
  */
-function gateSelection({ db, bookingId, selectedOptions, lockedOptionLines, offered = insuranceOffered() }) {
+function gateSelection({ db, bookingId, selectedOptions, lockedOptionLines, platform, offered = insuranceOffered() }) {
   const unchanged = { selectedOptions, lockedOptionLines };
-  if (offered) return unchanged;
+  if (offered) {
+    // A processor subscribes policies of direct stays only: a platform stay cannot gain the line (a line it already carries is left alone).
+    if (!platform || isDirectChannel(platform)) return unchanged;
+    const optionId = insuranceOptionId(db);
+    if (!optionId) return unchanged;
+    const added = (Array.isArray(selectedOptions) ? selectedOptions : []).some((o) => Number(o.optionId) === optionId);
+    return added && !storedLine(db, bookingId, optionId) ? { error: NOT_DIRECT } : unchanged;
+  }
   const optionId = insuranceOptionId(db);
   if (!optionId) return unchanged;
   const list = Array.isArray(selectedOptions) ? selectedOptions : [];
@@ -105,5 +118,5 @@ function frozenOptions(db, bookingId, offered = insuranceOffered()) {
 }
 
 module.exports = {
-  NOT_OFFERED, READ_ONLY_REASON, insuranceOptionId, hideInsurance, gateSelection, freezeOffered, dropInsurance, frozenOptions,
+  NOT_OFFERED, NOT_DIRECT, READ_ONLY_REASON, insuranceOptionId, hideInsurance, gateSelection, freezeOffered, dropInsurance, frozenOptions,
 };

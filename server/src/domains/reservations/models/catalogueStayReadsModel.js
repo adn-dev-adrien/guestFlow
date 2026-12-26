@@ -10,6 +10,12 @@ function findOptionLineOfStay(database, id, optionId) {
   return database.prepare('SELECT 1 AS present FROM reservation_options WHERE reservationId = ? AND optionId = ?').get(id, optionId);
 }
 
+// A stored reservation (not a devis) that has received no money at all: no acompte, no solde, no complement, no installment.
+function isUnpaidReservation(database, bookingId) {
+  const row = database.prepare('SELECT kind, depositPaid, balancePaid, complementPaid, installmentsPaidAmount FROM reservations WHERE id = ?').get(Number(bookingId));
+  return Boolean(row) && row.kind === 'reservation' && !row.depositPaid && !row.balancePaid && !row.complementPaid && !(Number(row.installmentsPaidAmount) > 0);
+}
+
 function listClientIdsOfProperty(database, propertyId) {
   return database.prepare('SELECT DISTINCT clientId FROM reservations WHERE propertyId = ?').all(propertyId);
 }
@@ -70,6 +76,7 @@ module.exports = {
   findBabyBedsOfStay,
   findOptionLineOfStay,
   listClientIdsOfProperty,
+  isUnpaidReservation,
   listStoredResourceLines,
   listSessionsOfStaysUsingResource,
   listStoredSessionsOfStay,
