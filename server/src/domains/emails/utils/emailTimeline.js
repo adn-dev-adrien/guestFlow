@@ -53,7 +53,7 @@ const MOMENTS = Object.freeze([
   { id: 'season', label: 'Saison' },
   { id: 'cancellation', label: 'Annulation' },
   // specs/emails/outside-stay-email-log.md rule 21 — the e-mails of no stay.
-  { id: 'outside', label: 'Bain et bons cadeaux', when: 'Envoyés à la réservation ou à l’achat, hors séjour' },
+  { id: 'outside', label: 'Séances et bons cadeaux', when: 'Envoyés à la réservation ou à l’achat, hors séjour' },
 ]);
 
 // Within a moment, the order a guest receives the shipped emails.

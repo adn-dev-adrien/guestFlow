@@ -54,11 +54,11 @@ test('rules 16, 22 — the three answers to the customer\'s own action leave by 
   assert.equal(anyTemplateAutoSends({ listEnabled: () => model.listEnabled().filter((t) => !registry.INSTALLMENT_NOTICE_KEYS.includes(t.stableKey)) }), false);
 });
 
-test('rule 21 — the page « Modèles » groups the five as « Bain et bons cadeaux », after the stay\'s moments', () => {
+test('rule 21 — the page « Modèles » groups the five as « Séances et bons cadeaux », after the stay\'s moments', () => {
   const rows = OUTSIDE_STAY_TEMPLATE_KEYS.map((key) => ({ ...template(key), id: key }));
   const groups = timeline([...rows, { ...template('reservation_confirmation'), id: 'c' }]);
   const outside = groups.find((g) => g.id === 'outside');
-  assert.equal(outside.label, 'Bain et bons cadeaux');
+  assert.equal(outside.label, 'Séances et bons cadeaux');
   assert.equal(outside.when, 'Envoyés à la réservation ou à l’achat, hors séjour');
   assert.deepEqual(outside.templates.map((t) => t.stableKey), OUTSIDE_STAY_TEMPLATE_KEYS);
   assert.equal(groups[groups.length - 1].id, 'outside');
@@ -138,7 +138,7 @@ test('rule 21 — every template of the section previews on sample facts, in bot
   }
   const session = preview.render({ stableKey: 'session_booking_confirmation', language: 'fr' }).payload;
   assert.match(session.body, /^Bonjour Camille,/);
-  assert.match(session.body, /Votre séance est réservée \(bain nordique\) : nous vous attendons le \w+ \d+ \p{L}+, de 18 h à 20 h\./u);
+  assert.match(session.body, /Votre séance est réservée \(sauna\) : nous vous attendons le \w+ \d+ \p{L}+, de 18 h à 20 h\./u);
   assert.match(session.body, /- Personnes : 2 personnes/);
 });
 

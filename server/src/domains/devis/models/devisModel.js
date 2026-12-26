@@ -378,7 +378,7 @@ function createModel(database) {
   // rules 13-14).
   // specs/devis/devis-accept-to-reservation.md rule 11 — a devis holds no slot and never carries a placed
   // session: sessions need a reservation, so the hours of a devis are sold hours only.
-  const NO_SESSIONS_ON_DEVIS = { error: 'Les séances de bain se placent sur une réservation, pas sur un devis.', status: 409, code: 'DEVIS_NO_SESSIONS' };
+  const NO_SESSIONS_ON_DEVIS = { error: 'Les séances se placent sur une réservation, pas sur un devis.', status: 409, code: 'DEVIS_NO_SESSIONS' };
   function placedSessionsRefusal(selectedResources) {
     const placed = (Array.isArray(selectedResources) ? selectedResources : [])
       .some((line) => line && Array.isArray(line.sessions) && line.sessions.length > 0);

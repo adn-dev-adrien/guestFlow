@@ -17,7 +17,7 @@ const { formatTimeShort } = require('../../../shared/dateFr');
 const { toParisIso } = require('./stayWindow');
 
 const CODE = 'SESSION_MOVE_LOCKED';
-const MESSAGE = 'Le bain est déjà en chauffe : l’heure ne peut plus être changée.';
+const MESSAGE = 'La séance est déjà en chauffe : l’heure ne peut plus être changée.';
 
 const dayOf = (value) => String(value || '').slice(0, 10);
 
