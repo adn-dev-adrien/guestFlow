@@ -9,7 +9,7 @@ import DialogProvider from '../../../components/DialogProvider';
 
 export const apiMock = {
   getResourceBookingFiche: vi.fn(),
-  getResources: vi.fn(),
+  getResourceForNewBooking: vi.fn(),
   getOccupiedSlots: vi.fn(),
   getResourceProposedOptions: vi.fn(),
   createClient: vi.fn(),

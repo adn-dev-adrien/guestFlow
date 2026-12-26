@@ -117,7 +117,7 @@ test('rule 9 — « Supprimer » asks, deletes, then returns to the origin', asy
 });
 
 test('rule 2 — a new session is created on /passages/nouveau, then the fiche returns to the origin', async () => {
-  apiMock.getResources.mockResolvedValue([{ id: 3, name: 'Bain nordique', isComplex: 1, openTime: '10:00', closeTime: '21:00', slotDuration: 60, minimumUsageMinutes: 60, sessionMaxPeople: 6 }]);
+  apiMock.getResourceForNewBooking.mockResolvedValue({ resource: { id: 3, name: 'Bain nordique', openTime: '10:00', closeTime: '21:00', slotMinutes: 60, minimumUsageMinutes: 60, capacity: 6, equipment: null } });
   apiMock.previewResourceBooking.mockResolvedValue(PRICE());
   renderFiche(OutsideBookingPage, url('/passages/nouveau?resource=3&date=2099-03-04&time=18:00').replace('?from', '&from'));
   await screen.findByText('Nouvelle séance', {}, { timeout: 5000 });

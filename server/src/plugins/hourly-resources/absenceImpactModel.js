@@ -42,17 +42,17 @@ function createAbsenceImpact(database) {
   const guestOfBooking = (id) => database.prepare('SELECT c.firstName, c.lastName FROM resource_bookings b LEFT JOIN read_clients c ON c.id = b.clientId WHERE b.id = ?').get(id);
 
   /**
-   * specs/pricing/closures-absences-split.md rule 12 — the bath's line: no session starts from the absence's start until its end
-   * plus the longest heat-up (a cold session lit inside the absence is refused too). `null` without any resource.
+   * specs/pricing/closures-absences-split.md rule 12 — one line per resource sold by the hour: no session starts from the absence's start until its end
+   * plus that resource's heat-up (a cold session lit inside the absence is refused too), under the resource's own name. `[]` without any.
    */
-  function bathEffect({ startAt, endAt }) {
-    const { total, heat } = database.prepare('SELECT COUNT(*) AS total, MAX(COALESCE(heatUpMinutes, 0)) AS heat FROM read_resources').get();
-    if (!total) return null;
-    const heatUp = Number(heat) || 0;
-    const until = new Date(Date.parse(`${endAt}:00Z`) + heatUp * 60000).toISOString().slice(0, 16);
+  function sessionEffects({ startAt, endAt }) {
     const at = (moment) => `${dayText(moment.slice(0, 10))} ${hourText(moment.slice(11, 16))}`;
-    const hours = heatUp % 60 ? `${Math.floor(heatUp / 60)} h ${String(heatUp % 60).padStart(2, '0')}` : `${heatUp / 60} h`;
-    return `Bain : aucune séance qui commence entre ${at(startAt)} et ${at(until)}${heatUp ? ` (chauffe de ${hours} comprise)` : ''}.`;
+    return database.prepare("SELECT name, heatUpMinutes AS heat FROM read_resources WHERE priceType = 'per_hour' ORDER BY name, id").all().map((resource) => {
+      const heatUp = Number(resource.heat) || 0;
+      const until = new Date(Date.parse(`${endAt}:00Z`) + heatUp * 60000).toISOString().slice(0, 16);
+      const hours = heatUp % 60 ? `${Math.floor(heatUp / 60)} h ${String(heatUp % 60).padStart(2, '0')}` : `${heatUp / 60} h`;
+      return `${resource.name} : aucune séance qui commence entre ${at(startAt)} et ${at(until)}${heatUp ? ` (chauffe de ${hours} comprise)` : ''}.`;
+    });
   }
 
   /** → `{ sessions: [{ key, label, detail, url }], effects: [string] }`, in time order. */
@@ -86,8 +86,7 @@ function createAbsenceImpact(database) {
       }
     }
     found.sort((a, b) => a.at.localeCompare(b.at));
-    const bath = bathEffect({ startAt, endAt });
-    return { sessions: found.map(({ at, ...item }) => item), effects: bath ? [bath] : [] };
+    return { sessions: found.map(({ at, ...item }) => item), effects: sessionEffects({ startAt, endAt }) };
   }
 
   return { impactOf };

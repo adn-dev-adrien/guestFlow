@@ -101,7 +101,7 @@ const BACK_TEXTS = Object.freeze({
   merchant: Object.freeze({
     title: 'Offrez un bon cadeau',
     subtitle: 'en quelques minutes, depuis votre téléphone',
-    steps: Object.freeze(['Scannez le QR code avec votre téléphone', 'Choisissez et réglez le bon sur notre site', 'Recopiez ci-dessous le code reçu par mail, offrez la carte']),
+    steps: Object.freeze(['Scannez le QR code avec votre téléphone', 'Choisissez et réglez le bon sur notre site', 'Recopiez ci-dessous le code reçu par e-mail, offrez la carte']),
     validFor: 'Valable {months} mois à partir du paiement.',
     received: 'Vous avez reçu cette carte ? {link}',
   }),

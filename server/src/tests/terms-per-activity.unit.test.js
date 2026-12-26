@@ -27,7 +27,7 @@ const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8')
 
 registry.reset();
 registry.configure({ isActive: () => true, allows: () => true });
-createContext('hourly-resources', {}).termsActivity({ key: 'resource', label: 'Bain nordique et activités', ...(termsSeed.fr ? { seed: termsSeed } : {}) });
+createContext('hourly-resources', {}).termsActivity({ key: 'resource', label: 'Séances et activités', ...(termsSeed.createTermsSeed ? { seed: termsSeed.createTermsSeed() } : {}) });
 
 function freshDb() {
   const db = new Database(':memory:');
@@ -79,7 +79,7 @@ test('the admin overview, save and publish take the activity; an unknown one is 
   const list = fakeRes();
   termsController.listActivities({}, list);
   assert.deepEqual(list.body.activities.map((a) => a.key), ['lodging', 'resource']);
-  assert.equal(list.body.activities[1].label, 'Bain nordique et activités');
+  assert.equal(list.body.activities[1].label, 'Séances et activités');
 });
 
 const { fakeRes } = require('./fakeRes');
@@ -226,6 +226,6 @@ test('the fiche block lists the other activities\' acceptances of the reservatio
   });
   const block = termsController.buildFicheBlock({ id: 10, requestOrigin: 'back-office' }, { termsModel: model });
   assert.equal(block.termsAcceptanceState, 'not_applicable');
-  assert.deepEqual(block.activityAcceptances.map((a) => [a.activity, a.label, a.channelLabel, a.version]), [['resource', 'Bain nordique et activités', 'appli séjour', 1]]);
+  assert.deepEqual(block.activityAcceptances.map((a) => [a.activity, a.label, a.channelLabel, a.version]), [['resource', 'Séances et activités', 'appli séjour', 1]]);
   assert.equal(termsController.buildFicheBlock({ id: 11, requestOrigin: 'back-office' }, { termsModel: model }).activityAcceptances.length, 0);
 });

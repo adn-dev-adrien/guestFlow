@@ -60,14 +60,14 @@ export const TEXTS = Object.freeze({
   allCampaigns: 'Toutes',
   kinds: Object.freeze([{ value: '', label: 'Tous' }, { value: 'lodging', label: 'Séjour' }, { value: 'resource', label: 'Composé' }]),
   columns: {
-    number: 'Bon', campaign: 'Campagne', contents: 'Contenu', from: 'De la part de', to: 'Pour', issued: 'Émis le', state: 'État', balance: 'Solde', expiry: 'Expire le', usedOn: 'Utilisé le',
+    number: 'Bon', contents: 'Contenu', parties: 'De → pour', issued: 'Émis le', state: 'État', balance: 'Solde', expiry: 'Expire le', usedOn: 'Utilisé le',
   },
   openBooking: 'Ouvrir la fiche',
   detail: {
     code: 'Code', reveal: 'Afficher le code', hide: 'Masquer le code', expiry: 'Valable jusqu’au', balance: 'Solde', paid: 'Payé',
     from: 'De la part de', to: 'Pour', email: 'E-mail', vat: 'TVA', message: 'Message', movements: 'Mouvements', close: 'Fermer',
     resend: 'Renvoyer l’e-mail', pdf: 'Télécharger le bon', print: 'Imprimer…', printTitle: 'Imprimer le bon', extend: 'Prolonger', cancel: 'Annuler le bon', delete: 'Supprimer le bon', adjust: 'Corriger le solde',
-    campaign: 'Campagne', contents: 'Contenu', equipment: 'Équipement', oneShot: 'Bon sur mesure', unused: 'Part non utilisée', usedOn: 'Utilisé le', booking: 'Fiche du passage',
+    campaign: 'Campagne', contents: 'Contenu', equipment: 'Équipement', oneShot: 'Bon sur mesure', unused: 'Part non utilisée', usedOn: 'Utilisé le', booking: 'Fiche de la séance',
     notDownloadable: 'Ce bon est utilisé, expiré ou annulé : il ne peut plus être téléchargé ni renvoyé.',
     refundDue: (amount) => `À rembourser ${amount}`, refundSettle: 'Marquer remboursé', refundSettled: 'Remboursement marqué comme effectué.',
     refundDone: (amount, day) => `${amount} remboursés le ${day}`, noRefund: 'Aucun remboursement : bon offert.',
@@ -263,7 +263,7 @@ export const VISUAL_TEXTS = Object.freeze({
 export const NEW_VOUCHER_TEXTS = Object.freeze({
   title: 'Nouveau bon',
   loadError: 'L’offre n’a pas pu être chargée.',
-  steps: { offer: '1 · Offre', who: '2 · Pour qui', outcome: '3 · Issue' },
+  steps: { offer: '1 · Offre', who: '2 · Pour qui', outcome: '3 · Règlement' },
   custom: 'Sur mesure', customHelp: 'Un bon composé pour ce client seul, hors des campagnes.',
   amount: 'Montant (€)', amountRange: (min, max) => `de ${min} à ${max}`,
   ideas: 'Idées',

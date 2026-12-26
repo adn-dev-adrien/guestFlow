@@ -29,12 +29,12 @@ const when = (at) => {
 function SeanceStrip({ form, resource, editable }) {
   const theme = useTheme();
   const narrow = useMediaQuery(theme.breakpoints.down('sm'));
-  const visible = narrow ? 5 : 8;
+  const visible = narrow ? 4 : 8;
   const { values, patch, occupiedSlots } = form;
   const all = useMemo(() => dayTiles(resource.openTime, resource.closeTime), [resource.openTime, resource.closeTime]);
   const onSession = () => stripWindowStart({ tiles: all, visible, startTime: values.startTime, endTime: values.endTime });
   const [from, setFrom] = useState(onSession);
-  // The window holds 8 tiles on a wide screen and 5 on a narrow one: the width known after the first paint opens it on the session again.
+  // The window holds 8 tiles on a wide screen and 4 on a narrow one (a tile stays 44 px wide): the width known after the first paint opens it on the session again.
   useEffect(() => { setFrom(stripWindowStart({ tiles: all, visible, startTime: values.startTime, endTime: values.endTime })); }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pick, setPick] = useState('start');
   const first = Math.max(0, Math.min(from, all.length - visible));
@@ -345,7 +345,7 @@ export function ParticipantsCard({ form, resource, editable }) {
       aside={<Typography variant="body2" color="text.secondary">{`Capacité : ${resource.capacity} personne${resource.capacity > 1 ? 's' : ''}`}</Typography>}
       data-testid="card-participants"
     >
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, gap: 2 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
         <QuantityField
           label="Personnes"
           value={values.people}
