@@ -388,9 +388,11 @@ patch. No new edge behavior is introduced.
    `tests/refusal-dates-french.unit.test.js`.
 28. **Added 2026-12-26 (loop dec3 architecture-2) — the night-block thresholds live once, on the server.** `establishmentClosuresModel` imports
    `EARLY_CHECKIN_BLOCK_HOUR` / `LATE_CHECKOUT_BLOCK_HOUR` from `reservations/utils/occupancy.js` instead of re-declaring them, and the occupancy view
-   (`GET /reservations?view=occupancy`, held rows included) carries each stay's `blocksPreviousNight` / `blocksNextNight`, which
-   `client/src/utils/reservationConflicts.js` reads instead of the literal 10 h / 17 h. The server stays the judge on save. Tests:
-   `tests/planning-days-lean.unit.test.js`, `client/src/utils/reservationConflicts.served-flags.test.js`.
+   (`GET /reservations?view=occupancy`, held rows included) and every calendar stay (`GET /api/calendar`, held rows included, `calendarModel.listRange`)
+   carry each stay's `blocksPreviousNight` / `blocksNextNight`, always derived from the times with `getNightBlocksFromTimes` (never the stored columns, which
+   an iCal update leaves stale) so the browser shows what the server enforces; the reception whitelist (`RESERVATION_KEEP`) keeps both flags. `client/src/utils/reservationConflicts.js`
+   reads them instead of the literal 10 h / 17 h. The server stays the judge on save. Tests: `tests/planning-days-lean.unit.test.js`,
+   `tests/occupancy-night-block-flags.unit.test.js`, `tests/reception-view.unit.test.js`, `client/src/utils/reservationConflicts.served-flags.test.js`.
 
 ---
 

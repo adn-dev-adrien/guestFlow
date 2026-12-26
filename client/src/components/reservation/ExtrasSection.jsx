@@ -337,7 +337,7 @@ export default function ExtrasSection() {
   const ctx = useExtrasContext();
   const {
     formSectionCardSx, lockedSectionSx, formSectionContentSx,
-    form, propertyOptions, displayableResources, pricingQuote, storedSummary,
+    form, propertyOptions, displayableResources, pricingQuote, pricingQuotePending, storedSummary,
     quantityPersons, quantityNights, toDisplayedQuantity, toBaseQuantity,
     setResourceEnabled, setResourceQuantity, setResourceSessions,
     addCustomOption, updateCustomOption, removeCustomOption, isReservationLocked,
@@ -535,7 +535,10 @@ export default function ExtrasSection() {
                     const hasFreeFirstHour = isPerHour && Number(resource.freeMinutes || 0) >= 60;
                     const arrivalLine = arrivalLines[resourceLineKey(resource.id)];
                     // The server's figure for this line (billed units of one quantity); 1 until the quote has priced it.
-                    const unitMultiplier = Number(pricingQuote?.resourceLines?.find((l) => Number(l.resourceId) === Number(resource.id))?.unitMultiplier) || 1;
+                    const servedLine = pricingQuote?.resourceLines?.find((l) => Number(l.resourceId) === Number(resource.id));
+                    const unitMultiplier = Number(servedLine?.unitMultiplier) || 1;
+                    // A figure typed against a multiplier the server has not re-served (persons/dates just changed, resource just enabled) would store a wrong base quantity.
+                    const multiplierStale = Boolean(selected) && ['per_person', 'per_night', 'per_person_per_night'].includes(resource.priceType) && (Boolean(pricingQuotePending) || !servedLine);
                     let factorHint = '';
                     if (resource.priceType === 'per_person') factorHint = `×${quantityPersons} pers.`;
                     else if (resource.priceType === 'per_night') factorHint = `×${quantityNights} j.`;
@@ -617,7 +620,7 @@ export default function ExtrasSection() {
                                     : isHourlyScheduled ? 'Heures vendues — planifiées au check-in.'
                                       : isPerHour ? 'La quantité correspond au nombre d\'heures.' : ''
                                 }
-                                disabled={extrasLocked}
+                                disabled={extrasLocked || multiplierStale}
                                 sx={{ width: { xs: '100%', sm: 200 } }}
                               />
                               <Stack direction="row" spacing={1} sx={{ width: { xs: '100%', sm: 'auto' }, alignItems: 'center', justifyContent: 'flex-end' }}>

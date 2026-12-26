@@ -249,3 +249,9 @@ test('toReceptionSasCommit: the stay settlement is dropped, the rest of the chec
 test('toReceptionSasCommit: an empty body stays usable (no throw on a missing payload)', () => {
   assert.deepEqual(toReceptionSasCommit(undefined), {});
 });
+
+test('toReceptionReservationView keeps the night-block flags (no money, no PII)', () => {
+  const view = toReceptionReservationView({ ...FULL_RESERVATION, blocksPreviousNight: 1, blocksNextNight: 0 });
+  assert.equal(view.blocksPreviousNight, 1);
+  assert.equal(view.blocksNextNight, 0);
+});

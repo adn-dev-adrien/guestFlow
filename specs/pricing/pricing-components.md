@@ -2860,7 +2860,7 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     `resourceLines[]` entry of the quote carries `unitMultiplier`, the billed units of ONE quantity on that stay (`articles.getTypeMultiplier`: 1 for a flat
     price, persons for `per_person`, nights for `per_night`, persons × nights for `per_person_per_night`). The fiche's « Qté » field shows
     `quantity × unitMultiplier` and stores the typed figure ÷ it (4 decimals), as before: the stored quantity and the price do not move by a cent. The client
-    helper `getQuantityMultiplier` and its persons × nights product are gone; until the quote has priced the line the field reads 1. Tests:
+    helper `getQuantityMultiplier` and its persons × nights product are gone; while the quote is pending or has not priced the line yet, the field of a per-person / per-night / per-person-per-night resource is locked (a figure typed against a stale multiplier would store a wrong quantity). Tests:
     `resource-unit-multiplier.unit.test.js`, `ExtrasSection.unit-multiplier.test.jsx` (also the guard « no persons × nights in `client/src` »).
 
 ## 4. Architecture

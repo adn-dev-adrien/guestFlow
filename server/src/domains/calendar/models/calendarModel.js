@@ -17,6 +17,7 @@ const establishmentClosuresModel = require('./establishmentClosuresModel');
 const { platformDisplay } = require('../../catalogue/utils/platformDisplay');
 const { textColorFor } = require('../../../shared/colorContrast');
 const { todayIso, stayHasEnded } = require('../../../shared/localDate');
+const { getNightBlocksFromTimes } = require('../../reservations/utils/occupancy');
 const { heldStays } = require('../../catalogue/utils/stayHolds');
 
 const DEFAULT_CLOSURE_LABEL = 'Fermeture établissement';
@@ -74,6 +75,7 @@ function createModel(database) {
           endDate: row.endDate,
           checkInTime: row.checkInTime,
           checkOutTime: row.checkOutTime,
+          ...getNightBlocksFromTimes(row.checkInTime, row.checkOutTime),
           firstName: row.firstName,
           lastName: row.lastName,
           label: stayLabel(row),
@@ -106,6 +108,7 @@ function createModel(database) {
           endDate: stay.endDate,
           checkInTime: stay.checkInTime,
           checkOutTime: stay.checkOutTime,
+          ...getNightBlocksFromTimes(stay.checkInTime, stay.checkOutTime),
           firstName: holder.firstName,
           lastName: holder.lastName,
           label: stay.label,

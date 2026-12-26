@@ -35,6 +35,8 @@ const RESERVATION_KEEP = [
   'endDate',
   'checkInTime',
   'checkOutTime',
+  'blocksPreviousNight',
+  'blocksNextNight',
   'adults',
   'children',
   'teens',
