@@ -129,6 +129,13 @@ function register(ctx) {
     res.status(result.ok ? 200 : result.status).json(result.ok ? { copiedAt: result.copiedAt } : { error });
   });
   ctx.mount('/api/airbnb-intake/scheduled-messages', messagesRouter);
+  // The home's « À traiter » says when a template change made a message out of date (rule 13).
+  ctx.attention({
+    key: 'airbnb-messages',
+    rank: 66,
+    handler: (req, res) => res.json(scheduledMessages.staleMessages(messageDeps())),
+    summarize: require('./attention').summarizeStaleMessages,
+  });
 
   // specs/platforms/airbnb-contact-userscript.md — the guest's phone, language and city, from the host page the operator opens.
   ctx.migrations(contactMigrations);

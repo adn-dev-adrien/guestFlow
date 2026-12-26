@@ -90,7 +90,8 @@ move into it in phases 2 and 3, and plugin downloads arrive in phase 4.
    > `plugins/runtime.js` and `runtimeModules.js`. Both walks list them. A package build enforces the
    > same isolation on each plugin (phase 4 rule 4).
 4. **A plugin that fails to register** (it throws in `register`) is logged with its id and reported
-   `state: 'failed'` on the Plugins page, with the message « Échec du démarrage. ». The
+   `state: 'failed'` on the Plugins page, with the message « Échec du démarrage. » and, under it, the reason the plugin
+   gave (`failureReason`, the thrown message cut at 300 characters; amended 2026-12-26, settings-12). The
    server boots anyway, and the plugin's routes answer 404 `PLUGIN_INACTIVE` — the URLs it declared
    before throwing are kept for that, instead of falling through to another router (fixed
    2026-10-04). A failed plugin is off for the client too: it is not in the session's

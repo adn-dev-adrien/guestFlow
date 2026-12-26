@@ -92,7 +92,7 @@ async function baselines(app, admin, active) {
   }
   const reconciliation = { plugin: 'online-payment', ok: [409] };
   const rows = [
-    ['PUT', '/api/onboarding/emails', { phone: '0102030405', senderName: 'Ombre', properties: [{ id: s.property, nameArticle: 'à la', address: 'Rue', access: 'Porte', accessCode: '', wifiName: 'Wifi', wifiPassword: '', caution: 10 }] }],
+    ['PUT', '/api/onboarding/emails', { phone: '0102030405', senderName: 'Ombre', properties: [{ id: s.property, nameArticle: 'à la', address: 'Rue', access: 'Porte', accessCode: '', caution: 10 }] }],
     ['PUT', '/api/onboarding/company', { name: 'Ombre', email: 'bonjour@shape.test', phone: '0102030405', address: 'Rue', siret: '' }],
     ['PUT', '/api/onboarding/property', { name: 'Ombre', doubleBeds: 1, singleBeds: 0, maxGuests: 2, pricePerNight: 10, checkIn: '16:00', checkOut: '10:00' }, { ok: [409] }],
     ['POST', '/api/options', { title: 'Vin', description: 'Rouge', price: 5, priceType: 'per_stay', propertyIds: [s.property], category: 'Repas', autoPricingMode: 'fixed', autoFullNightThreshold: '10:00' }],
@@ -113,7 +113,7 @@ async function baselines(app, admin, active) {
     ['PUT', `/api/clients/${s.client}`, clientRow],
     ['PUT', url.property, { name: propertyRow.name, nameArticle: 'à la', maxGuests: 4, maxBabies: 0, doubleBeds: 1, singleBeds: 2, basePriceIncludedGuests: 2, extraGuestPrice: 5, extraGuestPriceUnit: 'per_stay', welcomePackCost: 0, touristTaxMode: 'per_day_per_person', touristTaxPerDayPerPerson: 1, touristTaxPercentage: 0, touristTaxDepartmentPercentage: 0, touristTaxFixedAmount: 0, defaultCheckIn: '15:00', defaultCheckOut: '10:00', depositEnabled: true, depositPercent: 30, depositDueDays: 7, balanceDaysBefore: 30, cancelAfterBalanceDueDays: 3, cleaningHours: 3, defaultCautionAmount: 0, parkingDistanceMeters: 0, poolSeasonMode: 'none', poolSeasonStart: '', poolSeasonEnd: '' }],
     ['POST', '/api/properties', { name: 'Neuve', maxGuests: 2, doubleBeds: 1, singleBeds: 0, pricePerNight: 80, touristTaxMode: 'percentage_accommodation' }],
-    ['PUT', `${url.property}/arrival-facts`, { address: 'Rue', mapUrl: 'https://example.invalid/m', accessFr: 'Porte', accessEn: 'Door', wifiName: 'Wifi', accessCode: '1234', wifiPassword: 'secret' }],
+    ['PUT', `${url.property}/arrival-facts`, { address: 'Rue', mapUrl: 'https://example.invalid/m', accessFr: 'Porte', accessEn: 'Door', accessCode: '1234' }],
     ['PUT', `${url.property}/options`, { optionIds: [s.option] }],
     ['PUT', `${url.property}/option-defaults/${s.option}`, { quantity: 1, offered: false, enabled: true, price: 1, displayToClient: true }],
     ['POST', `${url.property}/ical-sources`, { platformKey: 'pitchup', platformLabel: 'Pitchup', platformColor: '#112233', url: '', name: 'Pitchup', disabled: false, feedMarksStaysClosed: false, isActive: true, touristTaxCollection: 'platform', collectsTouristTax: true, touristTaxRemittedByPlatform: true }],

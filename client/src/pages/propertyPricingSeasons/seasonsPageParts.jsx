@@ -14,6 +14,11 @@ function toIsoDate(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
+/** Absolute month number (year * 12 + month) of a date: the calendar window moves on it. */
+function monthIndexOf(date) {
+  return date.getFullYear() * 12 + date.getMonth();
+}
+
 function monthLabel(year, month) {
   return new Date(year, month, 1).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' });
 }
@@ -178,4 +183,4 @@ function sanitizeDecimalInput(raw) {
   return String(raw || '').replace(/\./g, ',').replace(/[^0-9,\-]/g, '');
 }
 
-export { DEFAULT_COLORS, toIsoDate, monthLabel, getMondayStart, parseTiers, parseDateRanges, getSortedDateRanges, upcomingRangesFrom, findClosureForDate, WEEKDAYS_FR, SeasonIdentity, SeasonRanges, isoToDayjs, dayjsToIso, parseDecimalInput, formatDecimalForInput, sanitizeDecimalInput };
+export { DEFAULT_COLORS, toIsoDate, monthIndexOf, monthLabel, getMondayStart, parseTiers, parseDateRanges, getSortedDateRanges, upcomingRangesFrom, findClosureForDate, WEEKDAYS_FR, SeasonIdentity, SeasonRanges, isoToDayjs, dayjsToIso, parseDecimalInput, formatDecimalForInput, sanitizeDecimalInput };

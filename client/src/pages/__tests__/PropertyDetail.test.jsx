@@ -31,7 +31,7 @@ vi.mock('../../services/catalogueApi', () => ({
     getProperty: vi.fn(),
     getPropertyLimits: vi.fn(),
     getOptions: vi.fn(),
-    getPropertyArrivalFacts: vi.fn(() => Promise.resolve({ address: "", mapUrl: "", accessFr: "", accessEn: "", wifiName: "", hasAccessCode: false, hasWifiPassword: false })),
+    getPropertyArrivalFacts: vi.fn(() => Promise.resolve({ address: "", mapUrl: "", accessFr: "", accessEn: "", hasAccessCode: false })),
     savePropertyArrivalFacts: vi.fn(() => Promise.resolve({})),
     createProperty: vi.fn(),
     updateProperty: vi.fn(),

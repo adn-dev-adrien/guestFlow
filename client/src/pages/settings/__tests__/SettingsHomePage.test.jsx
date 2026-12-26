@@ -1,6 +1,6 @@
 // specs/settings/settings-rationalization.md rules 24–27 (UI/UX review 2026-10-18, proposal 20, decision 12) —
 // `/settings` is the summary: four groups, one row per page with the server's state line, a search
-// that understands wifi / iban / smtp / 2fa, and an empty state that suggests words.
+// that understands caution / iban / smtp / 2fa, and an empty state that suggests words.
 import React from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -63,12 +63,12 @@ test('rule 25: each row carries the server’s state line', async () => {
   expect(screen.getByText('Envoi non configuré')).toBeInTheDocument();
 });
 
-test('rule 27: « wifi » finds Logements and says why; « zzz » says nothing matches', async () => {
+test('rule 27: « caution » finds Logements and says why; « zzz » says nothing matches', async () => {
   draw();
   const search = screen.getByRole('searchbox', { name: 'Chercher un réglage' });
-  await userEvent.type(search, 'wifi');
+  await userEvent.type(search, 'caution');
   expect(screen.getAllByRole('link')).toHaveLength(1);
-  expect(screen.getByRole('link', { name: /Logements/ })).toHaveTextContent('Contient : Wi-Fi');
+  expect(screen.getByRole('link', { name: /Logements/ })).toHaveTextContent('Contient : Caution');
   await userEvent.clear(search);
   await userEvent.type(search, 'smtp');
   expect(screen.getByRole('link', { name: /E-mails & notifications/ })).toBeInTheDocument();

@@ -5,7 +5,6 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const migration = require('../migrations/settingsFewerFieldsMigration');
-const arrivalFactsModel = require('../domains/reservations/models/propertyArrivalFactsModel');
 
 function db({ withColumn = true } = {}) {
   const d = new Database(':memory:');
@@ -22,9 +21,11 @@ function db({ withColumn = true } = {}) {
 const lodging = (d, id, hasWifi, facts) => {
   if (hasWifi == null) d.prepare('INSERT INTO properties (id, name) VALUES (?, ?)').run(id, `Logement ${id}`);
   else d.prepare('INSERT INTO properties (id, name, hasWifi) VALUES (?, ?, ?)').run(id, `Logement ${id}`, hasWifi);
-  arrivalFactsModel.buildModel(d).save(id, facts);
+  d.prepare('INSERT INTO property_arrival_facts (propertyId, wifiName, wifiPasswordEncrypted, accessCodeEncrypted) VALUES (?, ?, ?, ?)')
+    .run(id, facts.wifiName || '', facts.wifiPassword || '', facts.accessCode || '');
 };
-const wifiOf = (d, id) => arrivalFactsModel.buildModel(d).forEmail(id);
+// The model no longer carries the Wi-Fi columns (settings-3): read them raw.
+const wifiOf = (d, id) => d.prepare('SELECT wifiName, wifiPasswordEncrypted AS wifiPassword, accessCodeEncrypted AS accessCode FROM property_arrival_facts WHERE propertyId = ?').get(id);
 
 test('rule 16 — switch off: network name and password are cleared; switch on: untouched; the access code stays', () => {
   const d = db();
@@ -39,7 +40,7 @@ test('rule 16 — runs once: a name typed afterwards is not cleared on the next 
   const d = db();
   lodging(d, 1, 0, { wifiName: 'Gite' });
   migration.clearWifiOfSwitchedOff(d);
-  arrivalFactsModel.buildModel(d).save(1, { wifiName: 'Nouveau' });
+  d.prepare("UPDATE property_arrival_facts SET wifiName = 'Nouveau' WHERE propertyId = 1").run();
   assert.equal(migration.clearWifiOfSwitchedOff(d), 0);
   assert.equal(wifiOf(d, 1).wifiName, 'Nouveau');
 });

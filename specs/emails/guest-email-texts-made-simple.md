@@ -61,8 +61,8 @@ email shown beside the text. The whole wording can also go out and come back as 
    - map link (optional; built from the address when empty);
    - how to get in, as free text FR/EN;
    - the key-box or door code (optional);
-   - Wi-Fi network and Wi-Fi password (optional).
-2. The code and the Wi-Fi password are secrets. They are stored encrypted (`ENCRYPTED_COLUMNS` rule of
+   - ~~Wi-Fi network and Wi-Fi password (optional).~~ *Amended 2026-12-26 (settings-3):* no longer asked; see `specs/settings/settings-fewer-fields.md` rule 25.
+2. The code is a secret (the Wi-Fi password was one too until settings-3, `specs/settings/settings-fewer-fields.md` rule 25). They are stored encrypted (`ENCRYPTED_COLUMNS` rule of
    CLAUDE.md §8) and never logged. They are shown masked in the property form (`MaskedTextField`).
 3. The server composes three paragraphs from these facts: `addressParagraph`, `accessParagraph`,
    `wifiParagraph`. Each is FR/EN, from new stay-text keys with neutral defaults. A paragraph whose
@@ -250,7 +250,7 @@ email shown beside the text. The whole wording can also go out and come back as 
 21. The wizard gains a step « Vos emails », before « C'est prêt ». It asks for:
     - the company phone and the sender name, pre-filled from step 1 when known;
     - the property's article, shown as a choice: « au gîte », « à la maison », « dans le chalet »…;
-    - the property's address, how to get in, and the Wi-Fi.
+    - the property's address and how to get in (the Wi-Fi is no longer asked: `specs/settings/settings-fewer-fields.md` rule 25, 2026-12-26).
 
     Then it shows the J-2 preview of a sample stay. Every field can be skipped.
 
@@ -681,8 +681,7 @@ operator came from. Interactive summary:
     `wifiPassword`) is removed from the shipped J-2, the variable list, the stay-text catalogue and the e-mail context; the
     readiness check « Wi-Fi — <property> » goes with it. The boot migration of rule 40 strips the block from every stored
     template and deletes the stored `wifiParagraph` texts. Rules 1-3 and 6 keep their history, but the Wi-Fi network and
-    password of the arrival facts no longer reach any e-mail; the fields stay in the property form and the start assistant
-    (owner's choice: e-mails only).
+    password of the arrival facts no longer reach any e-mail; the fields then stayed in the property form and the start assistant (owner's choice: e-mails only) — removed on 2026-12-26 (settings-3, `specs/settings/settings-fewer-fields.md` rule 25).
 
 60. **The two automatic installment mails say when they leave** (2026-12-25, loop dec3 settings-2). `installment_upcoming`
     (« 7 jours avant chaque échéance ») and `installment_overdue` (« 3 jours après une échéance impayée ») are in
@@ -818,7 +817,7 @@ operator came from. Interactive summary:
 | POST | `/api/emails/test` | same body → `{ ok, to }`; 409 `EMAIL_NOT_CONFIGURED` |
 | GET | `/api/email-templates/:id/variables` | `{ variables: [{ name, label }], conditions }`; `new` for a template not created yet |
 | GET / PUT | `/api/properties/:id/arrival-facts` | the facts, secrets as `hasAccessCode` / `hasWifiPassword` |
-| PUT | `/api/onboarding/emails` | `{ phone, senderName, properties: [{ id, nameArticle?, address, access, accessCode?, wifiName, wifiPassword?, caution?, cleaningIncluded?, towelsProvided? }] }` — an absent field is left unanswered (rules 28, 30, 32, 2026-10-18) |
+| PUT | `/api/onboarding/emails` | `{ phone, senderName, properties: [{ id, nameArticle?, address, access, accessCode?, caution?, cleaningIncluded?, towelsProvided? }] }` — an absent field is left unanswered (rules 28, 30, 32, 2026-10-18) |
 | GET | `/api/onboarding` | adds `property: { id, existing, draft }` — the property the assistant created, to edit (rule 29, 2026-10-18) |
 | PUT | `/api/onboarding/property` | edits the assistant's own property; 409 `PROPERTIES_EXIST` on an instance it did not equip (rule 29, 2026-10-18) |
 | GET | `/api/properties/article-labels?name=` | `{ labels: [{ value, label }] }` — the five articles as the emails write them (rule 30, 2026-10-18 bis) |
@@ -859,7 +858,7 @@ The new table `property_arrival_facts` holds:
 - `address`, `mapUrl`;
 - `accessFr`, `accessEn`;
 - `accessCodeEncrypted`;
-- `wifiName`, `wifiPasswordEncrypted`;
+- `wifiName`, `wifiPasswordEncrypted` (unread and unwritten since settings-3, rule 25 of `specs/settings/settings-fewer-fields.md`; dropped at the next release);
 - `updatedAt`.
 
 The new table `stay_text_flags` holds `key`, `language`, `autoTranslated`.

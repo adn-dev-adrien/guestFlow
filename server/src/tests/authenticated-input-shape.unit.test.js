@@ -62,7 +62,7 @@ const rows = () => {
     ['admin', 'PUT', `/api/properties/${property}/options`, { optionIds: 'x' }],
     ['admin', 'PUT', `/api/properties/${property}/options`, { optionIds: [999999] }],
     ['admin', 'PUT', `/api/properties/${property}/options`, { optionIds: [cot, cot] }],
-    ['admin', 'PUT', `/api/properties/${property}/arrival-facts`, allT('accessCode', 'wifiPassword')],
+    ['admin', 'PUT', `/api/properties/${property}/arrival-facts`, allT('accessCode')],
     ['admin', 'POST', `/api/properties/${property}/pricing`, allT('startDate', 'endDate', 'pricePerNight')],
     ['admin', 'POST', `/api/properties/${property}/ical-sources`, allT('url', 'platformKey')],
     ['admin', 'PUT', '/api/platforms/1/color', { color: T }],

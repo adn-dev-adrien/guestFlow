@@ -1,5 +1,6 @@
 const { roundMoneyStrict } = require('../../../shared/money');
 const babyBedSupplementModel = require('../models/babyBedSupplementModel');
+const { isBabyBedFreeChannel } = require('./platformNameFormat');
 /**
  * Baby-bed supplement rule (specs/options/baby-bed-supplement.md).
  *
@@ -18,10 +19,6 @@ const babyBedSupplementModel = require('../models/babyBedSupplementModel');
  */
 
 const AUTO_OPTION_TYPE = 'baby_bed';
-
-// Rule 20 — Booking.com does not let the host charge for a cot: a Booking reservation bills none.
-// Named on purpose (owner decision), not a per-platform setting. Compared lower-cased.
-const BABY_BED_FREE_PLATFORM = 'booking';
 
 function roundTwo(value) {
   const n = Number(value || 0);
@@ -73,10 +70,6 @@ function isBabyBedSupplementGrandfathered(database, bookingId, optionId) {
   }
 }
 
-function isBabyBedFreePlatform(platform) {
-  return String(platform || '').toLowerCase().replace(/[^a-z0-9]/g, '').startsWith(BABY_BED_FREE_PLATFORM);
-}
-
 function hasStoredBabyBedLine(database, bookingId, optionId) {
   const id = Number(bookingId || 0);
   if (!database || !Number.isFinite(id) || id <= 0 || !Number.isFinite(optionId) || optionId <= 0) return false;
@@ -95,8 +88,9 @@ function resolveBillableBabyBeds({ database, bookingId, option, babyBeds, platfo
   const count = normalizeBabyBedCount(babyBeds);
   if (count === 0 || !isBabyBedOption(option)) return 0;
   if (isBabyBedSupplementGrandfathered(database, bookingId, Number(option.id))) return 0;
-  // Rule 21 — a Booking reservation already holding the line keeps it; only a stay without one is free.
-  if (isBabyBedFreePlatform(platform) && !hasStoredBabyBedLine(database, bookingId, Number(option.id))) return 0;
+  // Rules 20-21 — a platform ticked « Lit bébé gratuit » (Booking.com does not let the host charge for a cot) bills none; a stay already
+  // holding the line keeps it, only a stay without one is free.
+  if (isBabyBedFreeChannel(platform) && !hasStoredBabyBedLine(database, bookingId, Number(option.id))) return 0;
   return count;
 }
 
@@ -134,7 +128,6 @@ module.exports = {
   findBabyBedOption,
   normalizeBabyBedCount,
   isBabyBedSupplementGrandfathered,
-  isBabyBedFreePlatform,
   resolveBillableBabyBeds,
   buildBabyBedSupplementLine,
 };

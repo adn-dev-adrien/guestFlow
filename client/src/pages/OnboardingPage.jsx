@@ -177,7 +177,7 @@ export default function OnboardingPage({ onFullLoad = loadPage }) {
         phone: e.phone,
         senderName: e.senderName,
         properties: Object.fromEntries(e.properties.map((p) => [p.id, {
-          nameArticle: p.nameArticle, address: p.address, access: p.access, accessCode: '', wifiName: p.wifiName, wifiPassword: '',
+          nameArticle: p.nameArticle, address: p.address, access: p.access, accessCode: '',
           caution: p.caution == null ? '' : String(p.caution),
         }])),
       });

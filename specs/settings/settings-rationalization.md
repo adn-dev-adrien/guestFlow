@@ -281,10 +281,10 @@ one place.
     to the group of the entry it is placed next to (`after` / `before`), so no plugin changes; a
     group with no visible page is left out.
 27. **The summary has a search** that understands the owner's words: each page declares keywords
-    (`SETTINGS_KEYWORDS`: Wi-Fi, IBAN, SMTP, 2FA, caution, Qonto…). Every word typed must be found in
-    the name, the state line or a keyword; accents, case and punctuation are ignored (« wifi » finds
-    « Wi-Fi »), and a word is what is typed between spaces (« j-2 » finds « J-2 », not every row with
-    a 2). A row found through a keyword says it: « Contient : Wi-Fi ». Nothing found →
+    (`SETTINGS_KEYWORDS`: IBAN, SMTP, 2FA, caution, Qonto…). Every word typed must be found in
+    the name, the state line or a keyword; accents, case and punctuation are ignored (« caution » finds
+    « Caution »), and a word is what is typed between spaces (« j-2 » finds « J-2 », not every row with
+    a 2). A row found through a keyword says it: « Contient : Caution ». Nothing found →
     « Aucun réglage pour « zzz » » with suggestions.
 28. **The sending server is deduced from the sending address** (UI/UX review 2026-10-18, decision
     14). The operator types the address (or keeps the derived one, rule 12) and the password. The
@@ -326,8 +326,8 @@ one place.
     summary on that group, without `aria-expanded`; a separate chevron button « Déplier <groupe> » /
     « Replier <groupe> » carries `aria-expanded` and `aria-controls` and folds or unfolds the group
     without leaving the page. Opening another page brings back « the group of the open page » (rule 26).
-31. **The search's placeholder fits a phone** (integrated review, 2026-10-19, L7). « Chercher : wifi,
-    iban, smtp… » — the former « Chercher un réglage : … » was clipped at 390 px. The field's
+31. **The search's placeholder fits a phone** (integrated review, 2026-10-19, L7). « Chercher : iban,
+    smtp, 2fa… » (amended 2026-12-26, settings-3: no Wi-Fi field left on a property, so the word is no keyword) — the former « Chercher un réglage : … » was clipped at 390 px. The field's
     accessible name stays « Chercher un réglage ».
 
 32. **Property documents are private (2026-10-28, authz L2).** A document is stored in `private-documents`, a

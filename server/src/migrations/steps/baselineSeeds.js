@@ -262,6 +262,7 @@ function run(db, { fresh = false } = {}) {
   const platformNameFormat = require('../../domains/catalogue/utils/platformNameFormat');
   platformNameFormat.refreshDirectChannels(db);
   platformNameFormat.refreshChoreFreeChannels(db);
+  platformNameFormat.refreshBabyBedFreeChannels(db);
   platformNameFormat.refreshGuestContactChannels(db);
 
   try {
