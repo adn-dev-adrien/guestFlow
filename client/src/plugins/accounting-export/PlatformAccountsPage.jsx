@@ -399,7 +399,7 @@ export default function PlatformAccountsPage({ onBar }) {
   );
 
   return (
-    <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 1100, mx: 'auto' }}>
+    <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 1240, mx: 'auto' }}>
       {loadError && (
         <ErrorAlert
           message="Impossible de charger la configuration."
