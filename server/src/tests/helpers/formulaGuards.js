@@ -156,9 +156,9 @@ const CLIENT_GUARDS = {
     home: [CLIENT_FILE('utils/formatters.js')],
     // Roundings and cents conversions of what is typed or shown: the field's own calculator, a tender line, a payout, a season price, a percent label.
     notClean: ['components/ArithmeticTextField.jsx', 'components/TenderLines.jsx', 'components/reservation/PaymentMarkForm.jsx', 'components/reservation/PlatformStatementEditor.jsx',
-      'pages/PropertyPricingSeasonsPage.jsx', 'pages/options/optionForm.js', 'plugins/gift-vouchers/CampaignEditor.jsx', 'plugins/hourly-resources/ResourceArrivalDialog.jsx',
-      'plugins/hourly-resources/ResourceBookingMoney.jsx', 'plugins/hourly-resources/ResourceDepartureDialog.jsx', 'plugins/meetch/MeetchInsuranceStatus.jsx',
-      'plugins/meetch/SettingsMeetchSection.jsx'].map(CLIENT_FILE),
+      'pages/PropertyPricingSeasonsPage.jsx', 'pages/options/optionForm.js', plugin('gift-vouchers', 'CampaignEditor.jsx'), plugin('hourly-resources', 'ResourceArrivalDialog.jsx'),
+      plugin('hourly-resources', 'ResourceBookingMoney.jsx'), plugin('hourly-resources', 'ResourceDepartureDialog.jsx'), plugin('meetch', 'MeetchInsuranceStatus.jsx'),
+      plugin('meetch', 'SettingsMeetchSection.jsx')].map(CLIENT_FILE),
   },
   // The fiche's « past new reservation » hint and the save's past-date check: UX hints with a server twin.
   dates: { home: [], notClean: ['pages/reservation/deriveFicheView.jsx', 'pages/reservation/useFicheSave.js'].map(CLIENT_FILE) },
