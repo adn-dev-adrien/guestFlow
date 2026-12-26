@@ -63,7 +63,7 @@ function buildStaySnapshot(db, reservation) {
     endDate: reservation.endDate,
     nights,
     guests: Number(reservation.adults || 0) + Number(reservation.children || 0) + Number(reservation.teens || 0),
-    accommodationAmount: Number(quote.cancellationInsuranceBase || 0),
+    accommodationAmount: Number(quote.cancellationInsuredAmount || 0),
     insuranceAmount: insuranceLine ? Number(insuranceLine.totalPrice || 0) : 0,
     // Excludes the insurance line itself, matching the quote-time snapshot (no circularity).
     totalAmount: Math.max(0, Number(quote.totalStayPrice || 0) - (insuranceLine ? Number(insuranceLine.totalPrice || 0) : 0)),

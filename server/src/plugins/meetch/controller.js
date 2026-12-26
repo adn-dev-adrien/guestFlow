@@ -249,7 +249,7 @@ function createMeetchController({
 
     /**
      * The fiche's `meetch` block (rule 22) — null when there is nothing to show: a platform stay, or no job.
-     * `warning` ∈ line_removed_active | amount_changed | dates_not_sent | null.
+     * `warning` ∈ line_removed_active | amount_changed | dates_not_sent | zero_amount | paid_not_subscribed | null.
      */
     buildFicheBlock(reservation) {
       if (!reservation || !isDirectChannel(reservation.platform)) return null;
@@ -263,11 +263,16 @@ function createMeetchController({
       `).get(reservation.id);
       const hasInsuranceLine = Boolean(line);
       if (!job) {
-        if (!line || !connectionReady(cfg) || reservation.kind !== 'reservation' || isLocked(reservation)) return null;
+        if (!line || !connectionReady(cfg) || reservation.kind !== 'reservation') return null;
         const bare = {
           reference: null, premiumAmount: null, billedAmount: null, marginAmount: null, totalPercent: null,
           insuredAmount: null, currentInsuredAmount: null, lastError: null,
         };
+        // Paid but the stay has started: the pass never subscribes it (rule 14), the guest is not covered (rule 22).
+        if (isLocked(reservation)) {
+          const sold = Number(line.offered) || Number(line.totalPrice) > 0;
+          return sold && model.isMoneyEngaged(reservation.id) ? { ...bare, status: 'not_subscribed', warning: 'paid_not_subscribed', caption: null } : null;
+        }
         if (!Number(line.offered) && !(Number(line.totalPrice) > 0)) {
           return { ...bare, status: 'not_subscribed', warning: 'zero_amount', caption: null };
         }

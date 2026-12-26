@@ -237,6 +237,9 @@ const step = {
         discount: { percent: normalizedDiscountPercent }, accommodation: roundMoney(nightsOnly + surcharge), composedStay: { undiscountedNights: surcharge },
       });
     };
+    // The processor prices the whole stay: a line sold on one property carries that property's share of it, so lines on every property add up to the stay-wide price (insurance-5).
+    const propertyShareOf = (amount, stay) => (amount != null && stay !== articleStay && Number(cancellationInsuranceBase) > 0
+      ? roundMoney(Number(amount) * Number(stay.cancellationInsuranceBase) / Number(cancellationInsuranceBase)) : amount);
     const stayOf = (propertyId) => {
       if (propertyId == null || !placedOf.has(propertyId)) return articleStay;
       const base = insuranceBaseOf(propertyId);
@@ -416,7 +419,7 @@ const step = {
           quantity,
           cardPersons: selected?.cardPersons,
           cardNights: selected?.cardNights,
-          stayWideAmount: cancellationInsurancePriceOverride,
+          stayWideAmount: propertyShareOf(cancellationInsurancePriceOverride, stay),
         }, stay, allowance);
         if (!priced) return null;
         return {

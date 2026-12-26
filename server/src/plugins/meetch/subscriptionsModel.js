@@ -32,6 +32,11 @@ function buildModel(database) {
       return findByReservation.get(Number(reservationId), String(environment)) || null;
     },
 
+    // Whether the stay's money is engaged (the same MONEY_ENGAGED the scan reads).
+    isMoneyEngaged(reservationId) {
+      return Boolean(database.prepare(`SELECT 1 FROM read_reservations r WHERE r.id = ? AND ${MONEY_ENGAGED}`).get(Number(reservationId)));
+    },
+
     // Direct, live, not-started, insured reservations with the stay money engaged and no job yet. The platform
     // filter (isDirectChannel) is applied by the caller in JS.
     findEligibleWithoutJob(environment, today) {

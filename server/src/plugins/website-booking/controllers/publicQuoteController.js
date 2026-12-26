@@ -116,6 +116,8 @@ function fixedInsuranceAmount(option, engineQuote) {
 
 function buildCancellationInsurance(input, engineQuote, insurancePrice, { lang = 'fr', translate = null } = {}) {
   const dynamicPrice = quotePostProcessors.dynamicInsurance();
+  // A policy is bought before the arrival day (meetch rule 14): from that day the site offers none.
+  if (String(input.startDate) <= getTodayIsoDate()) return null;
   const option = optionsModel.getCancellationInsurance(Number(input.propertyId), { dynamicPrice });
   if (!option) return null;
   const optionId = Number(option.id);

@@ -124,7 +124,10 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
    amount per night**. Nothing to add, the semantics follow the type.
 8. **Price lock unchanged.** Once the line is sold (devis accepted / reservation), the existing
    locked-snapshot merge freezes the amount: a later tariff change, or a change of the stay price,
-   never re-prices an insurance already agreed and paid.
+   never re-prices an insurance already agreed and paid. _(Amended 2026-12-26, loop dec3 insurance-2: **while no money is
+   engaged** — no acompte, solde, complement or installment paid, a stored reservation — and a ready processor prices the line, it follows the
+   stay: the insurer bills the real amount, so a stay edited between the sale and the first payment reprices the line (the engine input drops the
+   insurance lock in `quotePostProcessors.rerun`). The first payment freezes it; a cold cache keeps the stored line; a devis keeps its lock.)_
 9. **« Offert » unchanged.** A `percent_of_stay` line can be offered like any other: the line total
    is 0 and the real amount is kept for a lossless un-offering.
 10. **VAT unchanged**: the single global rate ([single-vat-rate.md](../accounting/single-vat-rate.md)) applies, as
@@ -267,6 +270,15 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
 27. All new strings are added to the plugin's i18n table (`class-gf-blocks.php`), FR by default and
     translatable like every other widget string.
 
+29. **Direct stays only while a processor is live** *(2026-12-26, loop dec3 insurance-4)*: a plugin subscribes policies of direct stays only, so a platform
+    stay cannot gain the line (`insuranceOffer.gateSelection`, 422 « Assurance réservée aux séjours en direct. »); a line it already carries is left alone.
+30. **The insured amount is what the guest really pays for the accommodation** *(2026-12-26, loop dec3 insurance-1, decided by the owner)*: after the
+    legacy « Tout » share and the stay discount's accommodation share (promo code, « Remise »), the insurance line itself excluded. The engine exposes it
+    (`cancellationInsuredAmount`) next to the line's net total (`cancellationInsuredLineTotal`: its sold price less its part of the stay discount, the
+    line keeping its sold price). It is what a processor declares to the insurer and bills its premium on, so the guest line, the premium and the
+    margin share one base and the margin never goes negative because of a discount. The guest line is the processor's price of the gross base netted
+    by the discount's proportional share: it can differ by one cent from `round2(base × rate)` on a discounted stay.
+
 **Edge cases:**
 
 - Percentage set to 0 (or a fixed price of 0) → treated as unconfigured (rule 15).
@@ -277,10 +289,9 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
   override (rule 3).
 - A visitor answering « Oui » then changing dates → the amount re-computes with the new stay; the
   answer is kept.
-- Insurance line already sold, then the stay price changes → the sold amount stays frozen (rule 8);
-  the difference is a commercial decision, not an automatic re-billing.
-- Insurance added to a **platform** reservation from the admin fiche → allowed (it is an option), and
-  priced off the engine accommodation (rule 6). It is never *proposed* publicly for a platform stay.
+- Insurance line already sold, then the stay price changes → the sold amount stays frozen from the first payment (rule 8); before it, a processor-priced line follows the stay.
+- Insurance added to a **platform** reservation from the admin fiche → allowed while no plugin subscribes policies (it is an option, priced off the engine
+  accommodation, rule 6); refused (422 `INSURANCE_DIRECT_ONLY`) while a processor is live (rule 29). It is never *proposed* publicly for a platform stay.
 - Option flagged as insurance but restricted to some properties → on a non-applicable property the
   public API returns `cancellationInsurance: null` (no block, no obligation).
 - A stale WordPress proxy cache still serving the pre-change options payload (no

@@ -45,7 +45,7 @@ const withBankDays = (settlements) => (settlements.some((x) => (x.tenders || [])
 // input; answers 422 and returns false when the payload adds the insurance.
 function gateInsurance(res, engineInput, bookingId) {
   const gate = insuranceOffer.gateSelection({
-    db, bookingId, selectedOptions: engineInput.selectedOptions, lockedOptionLines: engineInput.lockedOptionLines,
+    db, bookingId, selectedOptions: engineInput.selectedOptions, lockedOptionLines: engineInput.lockedOptionLines, platform: engineInput.platform,
   });
   if (gate.error) {
     res.status(gate.error.status).json({ error: gate.error.error, code: gate.error.code });

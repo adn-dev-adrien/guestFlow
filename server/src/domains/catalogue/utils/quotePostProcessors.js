@@ -15,6 +15,7 @@
  */
 
 const pricingReads = require('../models/pricingReadsModel');
+const reservationsPort = require('../ports/reservations');
 const { registry } = require('../../settings/ports/pluginHost');
 
 const OUTPUT_KEY = 'cancellationInsurancePrice';
@@ -126,9 +127,21 @@ function priceFrom(processor, answer, logger) {
   return price;
 }
 
+// specs/payments/cancellation-insurance.md rule 8: the sold line follows the stay while no money is engaged (the insurer bills the real amount, so the
+// guest's line must follow it); the first payment freezes it. A devis keeps its price lock. Without a priced answer (cold cache) the stored line stays.
+function followingStay(engineInput) {
+  if (!engineInput.bookingId || !engineInput.db) return engineInput;
+  let unpaid;
+  try { unpaid = reservationsPort.isUnpaidReservation(engineInput.db, engineInput.bookingId); } catch { return engineInput; }
+  if (!unpaid) return engineInput;
+  const insuranceOpt = pricingReads.insuranceOptionOfProperty(engineInput.db, engineInput.propertyId);
+  if (!insuranceOpt || !Array.isArray(engineInput.lockedOptionLines)) return engineInput;
+  return { ...engineInput, lockedOptionLines: engineInput.lockedOptionLines.filter((l) => Number(l.optionId) !== Number(insuranceOpt.id)) };
+}
+
 function rerun({ engineInput, quote, calculate, price }) {
   if (price === null) return quote;
-  const repriced = calculate({ ...engineInput, cancellationInsurancePriceOverride: price });
+  const repriced = calculate({ ...followingStay(engineInput), cancellationInsurancePriceOverride: price });
   return repriced.error ? quote : repriced;
 }
 

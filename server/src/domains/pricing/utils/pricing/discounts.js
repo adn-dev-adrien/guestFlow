@@ -148,7 +148,9 @@ function computeStayDiscount({
     optionsCents: shareOf('o'),
     resourcesCents: shareOf('r'),
   };
-  return { judged, accommodationCents, baseCents, shares };
+  // What each option line of `finalOptionLines` (same order) carries of it: a line sold stays at its sold price, its net is that price less this.
+  const optionLineShareCents = finalOptionLines.map((_, index) => (split.lines.find((entry) => entry.ref === `o${index}`) || {}).shareCents || 0);
+  return { judged, accommodationCents, baseCents, shares, optionLineShareCents };
 }
 
 // « 10 », « 7,5 », « 12,25 »: the rate as a person writes it.

@@ -109,8 +109,9 @@ is subscribed at Meetch without any manual step once the stay is paid.
     (fresh for 24 h, keyed by environment, product and insured amount in cents) → live call (5 s budget) →
     stale cache → `null` (the static tariff applies). Saves (`priceSync`) read the cache only. An outage
     (timeout, network, 429, 5xx) opens a 60 s breaker; a 4xx on one amount does not.
-11. **The sold line is frozen** by the core as today: a later change of margin or of Meetch's rate reprices no
-    stored line.
+11. **The sold line is frozen** by the core from the first payment (core rule 8): a later change of margin or of Meetch's rate reprices no
+    stored line. _(Amended 2026-12-26, loop dec3 insurance-2: before any payment — an installment included — the line follows the stay while the
+    cache prices it, because Meetch bills the real amount.)_
 12. **Before the dates are picked**, the public block reads « 6,5 % du montant du séjour » (the total
     percentage) instead of « Tarif calculé pour vos dates de séjour », and carries a link « Notice
     d'information » to `documentsUrl`. Both come from an optional `offer()` on the processor (§4.1). With no
@@ -181,6 +182,17 @@ is subscribed at Meetch without any manual step once the stay is paid.
     live, and nothing else.
 24. **Website funnel**: unchanged except rule 12 (percentage label, notice link, opened in a new tab,
     `rel="noopener"`), in French and English.
+
+26. **Insured amount after discounts** *(2026-12-26, loop dec3 insurance-1, owner's decision)*: rule 8's accommodation is what the guest really pays for it
+    after every discount and promo code, the insurance line excluded (core rule 30, `quote.cancellationInsuredAmount`). `order_amount` and the premium
+    (`pricing/compute`) are asked on it; `billedAmount` is the guest's net line, so the fiche's margin and percentage are true. Neat reads the same amount.
+27. **Paid but started** *(2026-12-26, insurance-3)*: a direct stay whose insurance line was paid (money engaged) but that has no job once its arrival day is
+    reached — the pass never subscribes a started stay (rule 14), a `failed` job is dropped — shows status `not_subscribed` with the warning
+    `paid_not_subscribed`, « Assurance payée, non souscrite. », so the operator refunds the line.
+28. **No insurance offered from the arrival day** *(2026-12-26, insurance-3)*: the public quote answers `cancellationInsurance: null` when the stay starts today
+    or earlier, since no policy can be bought for it.
+29. **A refund of the insurance line leaves the policy active** *(2026-12-26, insurance-6, accepted)*: refunding the line has no link with « Annuler chez
+    Meetch » (rule 21, a manual act); the operator cancels the policy himself when the refund is meant to end the cover.
 
 ### 3.5 Removal
 

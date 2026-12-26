@@ -110,7 +110,7 @@ through.
 
 7. **Trigger = insured + deposit paid.** A subscription job exists for every **direct** (non-platform,
    non-cancelled) reservation that (a) carries the flagged insurance option line — **including an
-   « offert » line**: a free premium still insures the guest — and (b) has its stay money engaged:
+   « offert » line**: a free premium still insures the guest — but a line priced 0 € that is not « offert » is no sale (a 0 left by a pricing fallback; loop dec3 insurance-7) — and (b) has its stay money engaged:
    `depositPaid = 1`, or, for a schedule without an acompte, its single/balance payment recorded
    (`balancePaid = 1`). A 0 € acompte with the solde paid counts as engaged (neat 1.3.7, `editable-deposit-amount` rule 12). A first installment paid on a plan (`installmentsPaidAmount` > 0) counts too: a plan books neither flag (loop dec3 money-1).
 8. **Detection is a state scan, not a write hook.** A scheduled pass (every 5 min) scans for

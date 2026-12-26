@@ -35,8 +35,8 @@ function buildStaySnapshot(db, reservation) {
     return opt && Number(opt.isCancellationInsurance) === 1;
   }) || null;
   return {
-    insuredAmount: round2(Number(quote.cancellationInsuranceBase || 0)),
-    insuranceAmount: insuranceLine ? Number(insuranceLine.totalPrice || 0) : 0,
+    insuredAmount: round2(Number(quote.cancellationInsuredAmount || 0)),
+    insuranceAmount: insuranceLine ? Number(quote.cancellationInsuredLineTotal ?? insuranceLine.totalPrice ?? 0) : 0,
   };
 }
 

@@ -1,0 +1,1 @@
+- Le site ne propose plus l'assurance annulation le jour de l'arrivée.

@@ -90,6 +90,9 @@ Numbered rules keep their numbers. This spec's rules are cited as « composed-st
     - A person left without a place is refused at save and named in the strip, « 2 personnes sans lit » (privatization rule 7). More places than people is accepted: the laundry counts the beds typed.
 22. **« Ajuster » / « Personnes ici » leave the property tiles** *(phase 2, implemented)* _(amended 2026-12-07 by [composed-stay-party-per-property](composed-stay-party-per-property.md): the tiles now carry « Adultes / Enfants / Bébés » counters (party-per-property rules 2, 7): the first change puts the whole placement by hand, and « Répartir automatiquement » gives it back to the server.)_. The placement is always the server's. The operator acts on it through the party, the « Occupé / Bloqué seulement » switch, the extra beds, the beds of rule 21, and « Répartir automatiquement » (which puts every property's beds back to the suggestion and re-places). The `override` of `/api/privatizations/placement` and `propose()` is removed. domain-privatization rule 5 and multi-property-stays rules 3, 8 and 31 are amended (the rule numbers stay).
 
+23. **A processor's insurance price is shared out** *(2026-12-26, loop dec3 insurance-5)*: the price an insurance processor sets covers the whole stay; a line sold on one
+    property carries that property's share of it (`its base / the stay's base`), so lines on every property add up to the stay-wide price instead of billing it twice.
+
 ### Titles (whole application)
 
 17. **`sectionHeader` = serif 600, 1.3 rem (1.2 rem on xs), line-height 1.25** — the `h2` of every card (Séjour, Client, a property, Options du séjour, Finance, Notes…) and of empty states (Adrien, Q5: everywhere).

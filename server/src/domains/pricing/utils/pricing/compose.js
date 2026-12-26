@@ -33,9 +33,20 @@ const freeUnitsKeyOf = (line) => {
   return line.propertyId != null ? `${line.propertyId}:${line.optionId}` : String(line.optionId);
 };
 
+// The net total of the cancellation-insurance line (null without one): its sold price less its part of the stay discount.
+function insuredLineTotalOf({ finalOptionLines, optionsById, stayDiscountShares }) {
+  const index = (finalOptionLines || []).findIndex((line) => {
+    const option = optionsById && optionsById.get(Number(line.optionId));
+    return option && Number(option.isCancellationInsurance || 0) === 1;
+  });
+  if (index < 0) return null;
+  const share = (stayDiscountShares && stayDiscountShares.optionLineShareCents && stayDiscountShares.optionLineShareCents[index]) || 0;
+  return roundMoney(Number(finalOptionLines[index].totalPrice || 0) - share / 100);
+}
+
 function shape(ctx) {
   const {
-    accommodationAdjustedPrice, accommodationDeltaAmount, accommodationDeltaType, accommodationDiscountAmount,
+    accommodationAdjustedPrice, accommodationDiscountShareCents, accommodationDeltaAmount, accommodationDeltaType, accommodationDiscountAmount,
     accommodationNetPrice, accommodationPreArrival, accommodationVatAmount, acompteCommissionAmount,
     autoComplementAmount, autoDepositAmount, balanceDueDate, baseAccommodationAdjustedPrice,
     baseAccommodationPrice, cancellationInsuranceBase, changeover, channel, complementCollectedExcess,
@@ -245,6 +256,11 @@ function shape(ctx) {
     // Assiette of a `percent_of_stay` option (specs/payments/cancellation-insurance.md §3.1 rule 3). Returned
     // so the public quote can price the insurance PREVIEW with the same helper as the billed line.
     cancellationInsuranceBase,
+    // What the guest really pays once every discount is off, for the insurer (specs/payments/cancellation-insurance.md rule 30): the accommodation, the insurance
+    // line excluded, is the amount declared and the base of the premium; the line is what the guest owes for it (a stay discount keeps a sold line's price and shares).
+    cancellationInsuredAmount: roundMoney(Math.max(0, Number(cancellationInsuranceBase || 0) - Number(accommodationDiscountShareCents || 0) / 100
+      - Number(stayDiscount && stayDiscount.shares ? stayDiscount.shares.accommodation : 0))),
+    cancellationInsuredLineTotal: insuredLineTotalOf(ctx),
     totalStayPrice,
     // specs/platforms/fiche-total-sejour-net-of-commission.md — the « total du séjour » shown on the fiche
     // (and, later, in the finance displays) = net perçu + compléments. Net of the platform commission.
