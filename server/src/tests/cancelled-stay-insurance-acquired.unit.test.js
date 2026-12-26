@@ -1,4 +1,4 @@
-// specs/payments/cancellation-insurance.md rule 38 — a cancelled stay keeps its insurance line (premium + margin): the refund the fiche
+// specs/payments/cancellation-insurance.md rule 38 and specs/payments/reservation-refunds.md rule 57 — a cancelled stay keeps its insurance line (premium + margin): the refund the fiche
 // proposes is offered on every other line first and flags the insurance as acquired; a hand refund of the line stays possible.
 const test = require('node:test');
 const assert = require('node:assert/strict');
