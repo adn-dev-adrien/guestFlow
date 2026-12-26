@@ -19,6 +19,7 @@ function cell(day, props = {}) {
     <ThemeProvider theme={theme}>
       <CalendarDayCell
         day={day} y={2026} m={10} reservations={[]} devisList={[]} closures={closures} selectedProp={1}
+// date-literal-ok: pinned fixture day, nothing reads the real clock
         publicHolidays={new Set()} today="2026-10-28" cleaningHours={3} inDrag={false} isDragging={false}
         onReservationClick={vi.fn()} onMouseDown={onMouseDown} onMouseEnter={vi.fn()} onOpenNote={vi.fn()}
         onOpenNewReservation={vi.fn()} onDevisClick={vi.fn()} onClosureClick={onClosureClick} {...props}
@@ -53,6 +54,7 @@ test('a closed day with no handler stays inert', () => {
 });
 
 test('today keeps its 2 px ring on a closed day', () => {
+// date-literal-ok: pinned fixture day, nothing reads the real clock
   const { el } = cell(11, { today: '2026-11-11' });
   expect(getComputedStyle(el).borderTopWidth).toBe('2px');
   expect(getComputedStyle(el).borderTopStyle).toBe('solid');
@@ -63,6 +65,7 @@ test('the phone agenda row of a closure opens it', () => {
   const { container } = render(
     <ThemeProvider theme={theme}>
       <CalendarDayAgenda
+// date-literal-ok: pinned fixture day, nothing reads the real clock
         year={2026} month={10} today="2026-10-28" selectedProp={1} stays={[]} closures={closures} devisList={[]}
         calendarNotes={{}} publicHolidays={new Set()} onReservationClick={vi.fn()} onClosureClick={onClosureClick}
         onDevisClick={vi.fn()} onOpenNewReservation={vi.fn()} onOpenNote={vi.fn()} dayHref={(d) => `/p?date=${d}`} onOpenDay={vi.fn()}
