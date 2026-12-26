@@ -32,7 +32,7 @@ import IconAction from '../IconAction';
  * Props:
  *  - `open`, `onClose()`, `reservationId` — the stay the preview and the save are asked for
  *  - `refundableLines` — `[{ key, label, bucket, quantity, unitPrice, billedTtc, refundedTtc, requalifiedTtc, refundableTtc, availableTtc }]`
- *    (`requalifiedTtc`: what a cancellation kept as an indemnity, never given back; `capByMethod`: the ceiling of the line for each
+ *    (`requalifiedTtc`: what a cancellation kept as an indemnity, never given back; `acquired`: a cancelled stay's insurance line, kept by the establishment (cancellation-insurance rule 38), tickable by hand; `capByMethod`: the ceiling of the line for each
  *    means, rule 51 — « Max X » reads it)
  *  - `overpaymentTtc` — the server's trop-perçu (rule 34); when > 0 the dialog opens with a free line
  *    « Trop-perçu » set to it, which the operator may change.
@@ -246,6 +246,7 @@ export default function RefundDialog({
                               && ` · ${line.quantity} ${line.unitLabel}${line.quantity > 1 ? 's' : ''} à ${formatCurrency(line.unitPrice)}`}
                             {line.refundedTtc > 0 && ` · déjà remboursé ${formatCurrency(line.refundedTtc)}`}
                             {line.requalifiedTtc > 0 && ` · requalifié ${formatCurrency(line.requalifiedTtc)}`}
+                            {line.acquired && ' · conservée par l’établissement'}
                             {cap <= 0 && ` · ${NOTHING_COLLECTED}`}
                           </Typography>
                         </Box>

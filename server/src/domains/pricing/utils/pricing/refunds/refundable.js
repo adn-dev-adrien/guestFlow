@@ -109,6 +109,8 @@ function refundable({ finalPrice, touristTaxTotal, vatRate, options = [], resour
       unitPrice: quantity ? round2(billedTtc / quantity) : null,
       billedTtc,
       vatRate: rate,
+      // Cancellation-insurance rule 38 — a processor-priced line (rule 36 split) stays acquired on a cancelled stay.
+      ...(cancelled && line.insurancePremiumCents != null ? { acquired: true } : {}),
     });
   }
 
@@ -213,7 +215,8 @@ function refundable({ finalPrice, touristTaxTotal, vatRate, options = [], resour
       .filter((key) => !(notePaidKeys && notePaidKeys.has(key) && keyCount.get(key) === 1)));
     // Reading of 2026-11-05 (audit R22-2) — the arrival rank holds while the complement is unpaid: once paid, those lines
     // are the very lines that collected.
-    const rank = (line) => (atArrival.has(line.key) && !complementCollected ? 0 : (collectedLeft(line) === Infinity ? 1 : 2));
+    // Cancellation-insurance rule 38 — the acquired insurance line is the first to lose its room (`order` is the order of excess removal): the proposal gives every other line back first.
+    const rank = (line) => (line.acquired ? -1 : atArrival.has(line.key) && !complementCollected ? 0 : (collectedLeft(line) === Infinity ? 1 : 2));
     const order = perLine.map((line, index) => index).sort((a, b) => rank(perLine[a]) - rank(perLine[b]) || a - b);
     // Rule 49 reading of 2026-11-16 (loop t8 D8-1) — a book refund line keyed by no line (a trop-perçu refunded on its poste, rule 111 of
     // pricing-components) gave back money of ITS poste: the excess it leaves comes off the lines of that bucket first, the lines holding money they no

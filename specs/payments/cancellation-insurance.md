@@ -340,6 +340,13 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
     - Tests: the insurance line refunded in full and in part (VAT regime and franchise), the option line removed after the receipt, a refund of another option
       of the same stay (unchanged), the closing refund of an insured stay (every account back to 0), a stay without a split (byte-identical avoir).
 
+38. **A cancelled stay keeps its insurance line: premium and margin stay acquired** *(2026-12-26, loop dec3 r3, decided by the owner the same day; the insurer's notice read on another Meetch partner's contract says the premium paid for the subscription is not refundable, like the tourist tax: to re-check on our own notice when received)*.
+    - **What the fiche proposes.** On a cancelled stay, a processor-priced insurance line (the rule 36 split: `insurancePremiumCents` on the option line, never a plugin id or a product name) is flagged `acquired` by the one root that builds the refundable lines (`refundable()`, `server/src/domains/pricing/utils/pricing/refunds/refundable.js`). The money the stay collected is offered on every other line first; the insurance line only gets what they leave (fully paid: everything else in full, the insurance line flagged; 100 € of 175 € collected: the accommodation takes it all, the insurance offers 0). Composed stay: every insured line is acquired, the earlier line losing its room first. The dialog prints « conservée par l'établissement » under the line.
+    - **By hand stays possible.** The line remains listed and tickable, with its ceiling unchanged; rule 37's premium / margin cut applies unchanged to such an avoir. Nothing is pre-ticked.
+    - **The books.** With the line kept no avoir is written for it: the premium stays on the third-party account (owed to the insurer), the margin stays revenue, every other account returns to 0 after a full refund of the rest; the closing avoir (mixed-method-payments rule 56) only fires when the refund gives back the last of the book money, so it never swallows the kept insurance.
+    - **Other readers unchanged.** The cancellation for non-payment keeps the whole acompte as an indemnity (the insurance share included, the premium leg staying on the third-party account) and the cancellation mail quotes that kept amount: both already leave the insurance acquired.
+    - A live (not cancelled) stay and a line without a split are unchanged. Tests: `server/src/tests/cancelled-stay-insurance-acquired.unit.test.js`, `server/src/tests/cancelled-stay-insurance-journal.unit.test.js`, `client/src/components/reservation/__tests__/RefundDialog.insurance-acquired.test.jsx`.
+
 - Insurance line already sold, then the stay price changes → the sold amount stays frozen from the first payment (rule 8); before it, a processor-priced line follows the stay.
 - Insurance added to a **platform** reservation from the admin fiche → allowed while no plugin subscribes policies (it is an option, priced off the engine
   accommodation, rule 6); refused (422 `INSURANCE_DIRECT_ONLY`) while a processor is live (rule 29). It is never *proposed* publicly for a platform stay.
@@ -647,7 +654,7 @@ is not a GuestFlow page and has no action bar.
   - A: …
 - **Q — Should the premium be excluded from a refund when the guest cancels** (i.e. non-refundable by
   construction)? Today the operator decides, refund by refund. Left manual on purpose.
-  - A: …
+  - A (resolved 2026-12-26): yes, from the proposal — rule 38. Source: the insurer's notice read on another Meetch partner's contract (« la prime versée en contrepartie de la souscription du présent contrat » is not refundable); to re-check on our own notice when received. The operator can still refund the line by hand.
 - **Q — A minimum premium** (e.g. « 4 % avec un minimum de 15 € ») — worth adding to
   `percent_of_stay`, or unnecessary?
   - A: …
