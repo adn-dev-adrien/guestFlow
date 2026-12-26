@@ -13,7 +13,7 @@ export const page = (over = {}) => ({
   left: { guests: 2, babies: 1 },
   capacity: { sentence: 'La Granja accueille jusqu’à 4 personnes, bébés en plus.', state: 'open', reachedSentence: 'Capacité atteinte : 4 personnes', stateSentence: null },
   offered: true,
-  payments: { canCard: true, canNote: true, noteLabel: 'À l’arrivée' },
+  payments: { canCard: true },
   ...over,
 });
 
@@ -26,7 +26,9 @@ export const QUOTE = {
   totalLabel: '30 €',
   free: false,
   canCard: true,
-  canNote: true,
-  noteLabel: 'À l’arrivée',
-  buttons: { card: 'Payer 30 € et ajouter', note: 'Ajouter · 30 € à l’arrivée', none: 'Ajouter 1 voyageur' },
+  nonRefundable: {
+    notice: 'Non remboursable, comme votre séjour : payé en ligne maintenant, ce supplément ne sera pas remboursé si ces voyageurs ne viennent pas.',
+    accept: 'J’ai compris, ce supplément n’est pas remboursable.',
+  },
+  buttons: { card: 'Payer 30 € en ligne et ajouter', none: 'Ajouter 1 voyageur' },
 };

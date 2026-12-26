@@ -120,6 +120,7 @@ const TEXTS = Object.freeze({
     bedsFrozen: 'La répartition est close : les lits sont en préparation.',
     bedsPlanChanged: 'Le plan des couchages a changé : reprenez la répartition.',
     bedsPlaces: 'Un lit ne peut pas recevoir autant de personnes.',
+    bedsDouble: 'Un lit double accueille 2 personnes.',
     bedsTotal: 'Placez exactement tous les voyageurs du séjour.',
     bedsAppoint: 'Les lits d’appoint ne servent que si les autres lits ne suffisent pas.',
     bedsCots: 'Les lits bébé placés ne correspondent pas à ceux du séjour ou à ceux de la chambre.',
@@ -129,7 +130,8 @@ const TEXTS = Object.freeze({
     partyStayEnded: 'Le séjour est terminé : on ne peut plus y ajouter de voyageurs.',
     partyQuoteStale: 'Le prix a changé : vérifiez le nouveau total.',
     partyNotOffered: 'L’ajout de voyageurs n’est pas proposé pour ce séjour.',
-    partyNoCard: 'Le paiement par carte n’est pas possible pour cet ajout : choisissez « À l’arrivée ».',
+    partyCardUnavailable: 'Le paiement en ligne est indisponible pour le moment : réessayez dans un instant.',
+    partyTermsRequired: 'Cochez « J’ai compris, ce supplément n’est pas remboursable » pour continuer.',
   }),
   en: Object.freeze({
     unknownCode: 'This code is not recognised.',
@@ -235,6 +237,7 @@ const TEXTS = Object.freeze({
     bedsFrozen: 'The bed plan is closed: the beds are being prepared.',
     bedsPlanChanged: 'The bed plan has changed: please place your travellers again.',
     bedsPlaces: 'A bed cannot take that many people.',
+    bedsDouble: 'A double bed sleeps 2 people.',
     bedsTotal: 'Place exactly all the travellers of the stay.',
     bedsAppoint: 'Extra beds are only used when the other beds are not enough.',
     bedsCots: 'The cots placed do not match the stay’s or the room’s.',
@@ -243,7 +246,8 @@ const TEXTS = Object.freeze({
     partyStayEnded: 'The stay is over: travellers can no longer be added.',
     partyQuoteStale: 'The price has changed: check the new total.',
     partyNotOffered: 'Adding travellers is not offered for this stay.',
-    partyNoCard: 'Card payment is not possible for this addition: choose « On arrival ».',
+    partyCardUnavailable: 'Online payment is unavailable at the moment: please try again shortly.',
+    partyTermsRequired: 'Tick « I understand this supplement is non-refundable » to continue.',
   }),
 });
 

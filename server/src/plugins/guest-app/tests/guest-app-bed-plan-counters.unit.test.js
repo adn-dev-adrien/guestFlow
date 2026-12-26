@@ -25,7 +25,7 @@ const check = (beds, cots = {}, party = { travellers: 8, babyBeds: 0 }) => bedPl
 
 test('rule 12: an occupied double is one double, a single or extra bed one single, a bunk one single per occupied place', () => {
   const plan = granja();
-  assert.deepEqual(bedPlan.countersOf(plan, { m1: 1, v1: 2, v2: 2, r2: 1, e1: 1 }), { singleBeds: 4, doubleBeds: 2 });
+  assert.deepEqual(bedPlan.countersOf(plan, { m1: 2, v1: 2, v2: 2, r2: 1, e1: 1 }), { singleBeds: 4, doubleBeds: 2 });
   assert.deepEqual(bedPlan.countersOf(plan, { v2: 1 }), { singleBeds: 1, doubleBeds: 0 });
   assert.deepEqual(bedPlan.countersOf(plan, {}), { singleBeds: 0, doubleBeds: 0 });
 });
@@ -58,7 +58,7 @@ test('rule 24: the server judges occupancy, the total, the extra beds, the cots 
   assert.deepEqual(check({ m1: 2, v1: 2, v2: 2, r1: 2 }).beds, { m1: 2, v1: 2, v2: 2, r1: 2 });
   assert.equal(check({ m1: 3, v1: 2, v2: 2, r1: 1 }).reason, 'places');
   assert.equal(check({ m1: 2, v1: 2, v2: 2 }).reason, 'total');
-  assert.equal(check({ m1: 2, v1: 2, v2: 2, r1: 2, g1: 1 }).reason, 'total');
+  assert.equal(check({ m1: 2, v1: 2, v2: 2, r1: 2, d1: 1 }).reason, 'total');
   assert.equal(check({ m1: 'a' }).reason, 'shape');
   assert.equal(check({ gone: 2 }).refusal, 'planChanged');
   // Extra beds while regular beds are entirely free: refused.
@@ -66,8 +66,8 @@ test('rule 24: the server judges occupancy, the total, the extra beds, the cots 
   // 15 persons need an extra bed once every regular place is taken.
   const full = { m1: 2, v1: 2, v2: 2, r1: 2, r2: 1, g1: 2, d1: 1, d2: 1, d3: 1, e1: 1 };
   assert.equal(check(full, {}, { travellers: 15, babyBeds: 0 }).beds.e1, 1);
-  // A double held by one with free regular places left while an extra bed holds someone: refused.
-  assert.equal(check({ m1: 1, v1: 1, v2: 1, r1: 1, r2: 1, e1: 1, e2: 1, d1: 1 }, {}, { travellers: 8, babyBeds: 0 }).reason, 'appoint');
+  // An extra bed holding someone while regular places are still entirely free: refused.
+  assert.equal(check({ m1: 2, v1: 2, v2: 1, r2: 1, e1: 1, e2: 1 }, {}, { travellers: 8, babyBeds: 0 }).reason, 'appoint');
 });
 
 test('rule 21: the cots placed equal the stay\'s and stay within each room\'s maximum', () => {
@@ -78,9 +78,9 @@ test('rule 21: the cots placed equal the stay\'s and stay within each room\'s ma
   assert.equal(check(beds, { grenier: 1 }, { travellers: 8, babyBeds: 1 }).reason, 'cots');
 });
 
-test('rule 22: the suggestion fills the regular beds first (doubles by two, bunks, singles), the extra beds last, the cots in plan order', () => {
+test('rule 22: the suggestion fills the regular beds first (doubles by two, never one person in a double, bunks, singles), the extra beds last, the cots in plan order', () => {
   const plan = granja();
-  assert.deepEqual(bedPlan.suggest(plan, 5, 0).beds, { m1: 2, v1: 2, r1: 1 });
+  assert.deepEqual(bedPlan.suggest(plan, 5, 0).beds, { m1: 2, v1: 2, v2: 1 });
   const long = bedPlan.suggest(plan, 15, 2);
   assert.equal(long.beds.e1, 1);
   assert.equal(bedPlan.checkAssignment(plan, long, { travellers: 15, babyBeds: 2 }).beds.e1, 1, 'the suggestion is itself valid');

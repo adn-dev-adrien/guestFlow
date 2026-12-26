@@ -3,7 +3,7 @@
  * clock come in, nothing reads a database. The Studio field `bedPlan` validates a plan with `validatePlan`; the guest API judges an assignment with `checkAssignment` and derives
  * every count (`countersOf`, `suggest`, `planHash`) — the app draws, the server decides.
  *
- * plan: `{ floors: [{ id, name, rooms: [{ id, name, cots, beds: [{ id, type, extra }] }] }] }`; assignment: `{ beds: { [bedId]: persons }, cots: { [roomId]: count } }`.
+ * plan: `{ floors: [{ id, name, rooms: [{ id, name, cots, note?, beds: [{ id, type, extra, note? }] }] }] }` (`note`: the optional annotation of rule 11); assignment: `{ beds: { [bedId]: persons }, cots: { [roomId]: count } }`.
  */
 
 const crypto = require('crypto');
@@ -15,7 +15,7 @@ const PLACES = Object.freeze({
 });
 const TYPES = Object.freeze(Object.keys(PLACES));
 const LIMITS = Object.freeze({
-  floors: 6, rooms: 12, beds: 10, cots: 3, name: 60, message: 500,
+  floors: 6, rooms: 12, beds: 10, cots: 3, name: 60, note: 120, message: 500,
 });
 /** Rule 27 — the beds close this many days before the arrival, at the end of that day (Europe/Paris). */
 const FREEZE_DAYS = 3;
@@ -49,6 +49,11 @@ function validatePlan(raw, path = 'bedPlan', makeId = newId) {
     else if (name.length > LIMITS.name) fail(at, `${label} : ${LIMITS.name} caractères au plus.`);
     return name;
   };
+  const noteOf = (given, at) => {
+    const note = typeof given === 'string' ? given.trim() : '';
+    if (note.length > LIMITS.note) fail(at, `Annotation : ${LIMITS.note} caractères au plus.`);
+    return note;
+  };
   const floors = raw.floors.slice(0, LIMITS.floors).map((floor, fi) => {
     const fp = `${path}.floors.${fi}`;
     if (!isObject(floor) || !Array.isArray(floor.rooms)) { fail(fp, 'Étage invalide.'); return null; }
@@ -62,10 +67,12 @@ function validatePlan(raw, path = 'bedPlan', makeId = newId) {
       const beds = room.beds.slice(0, LIMITS.beds).map((bed, bi) => {
         const bp = `${rp}.beds.${bi}`;
         if (!isObject(bed) || !TYPES.includes(bed.type)) { fail(`${bp}.type`, 'Type de couchage inconnu.'); return null; }
-        return { id: idOf(bed.id, `${bp}.id`), type: bed.type, extra: bed.type === 'extra' || bed.extra === true };
+        const note = noteOf(bed.note, `${bp}.note`);
+        return { id: idOf(bed.id, `${bp}.id`), type: bed.type, extra: bed.type === 'extra' || bed.extra === true, ...(note ? { note } : {}) };
       });
+      const note = noteOf(room.note, `${rp}.note`);
       return {
-        id: idOf(room.id, `${rp}.id`), name: nameOf(room.name, `${rp}.name`, 'Chambre'), cots: Number.isInteger(cots) ? cots : 0, beds,
+        id: idOf(room.id, `${rp}.id`), name: nameOf(room.name, `${rp}.name`, 'Chambre'), cots: Number.isInteger(cots) ? cots : 0, ...(note ? { note } : {}), beds,
       };
     });
     return { id: idOf(floor.id, `${fp}.id`), name: nameOf(floor.name, `${fp}.name`, 'Étage'), rooms };
@@ -76,7 +83,7 @@ function validatePlan(raw, path = 'bedPlan', makeId = newId) {
 
 /** Every bed of the plan, in plan order, with its room and floor. */
 const bedsOf = (plan) => (plan ? plan.floors.flatMap((f) => f.rooms.flatMap((r) => r.beds.map((b) => ({
-  id: b.id, type: b.type, extra: isExtra(b), places: PLACES[b.type], roomId: r.id, roomName: r.name, floorId: f.id,
+  id: b.id, type: b.type, extra: isExtra(b), places: PLACES[b.type], roomId: r.id, roomName: r.name, floorId: f.id, note: b.note || null,
 })))) : []);
 const roomsOf = (plan) => (plan ? plan.floors.flatMap((f) => f.rooms) : []);
 /** A plan offers beds when it holds at least one. */
@@ -110,29 +117,37 @@ const freeRegularPlaces = (plan, occ) => bedsOf(plan).filter((b) => !b.extra && 
 /** Rule 19 — extra beds are offered only when the travellers still to place outnumber the places of the regular beds entirely free. */
 const appointNeeded = (plan, occ, travellers) => travellers - sum(occ) > freeRegularPlaces(plan, occ);
 
-/** Rule 22 — regular beds first (doubles, then the bunks, then the singles), extra beds last, each taking its places or what is left; cots in plan order. */
-function suggest(plan, travellers, babyBeds) {
+/** Rule 17 — a double always holds two, except in a lodging with a single person to place. */
+const doubleHoldsOne = (travellers) => travellers === 1;
+
+/**
+ * Rules 22, 28 — the beds and cots still to fill, from what is already placed (`current`, kept as it is): regular beds first (doubles, then the bunks, then the singles), extra beds
+ * last, each taking its places or what is left, never one person in a double; cots in plan order up to the cots to place. Returns the whole plan, kept part included.
+ */
+function suggest(plan, travellers, babyBeds, current = {}) {
   const rank = { double: 0, bunk: 1, single: 2, extra: 3 };
   const ordered = bedsOf(plan).map((b, i) => ({ ...b, i })).sort((a, b) => (Number(a.extra) - Number(b.extra)) || (rank[a.type] - rank[b.type]) || (a.i - b.i));
-  const beds = {};
-  let left = travellers;
+  const beds = { ...(current.beds || {}) };
+  let left = travellers - sum(beds);
   ordered.forEach((bed) => {
-    if (left <= 0) return;
-    beds[bed.id] = Math.min(bed.places, left);
-    left -= beds[bed.id];
+    if (left <= 0 || beds[bed.id]) return;
+    const n = Math.min(bed.places, left);
+    if (bed.type === 'double' && n < 2 && !doubleHoldsOne(travellers)) return;
+    beds[bed.id] = n;
+    left -= n;
   });
-  const cots = {};
-  let babies = cotsToPlace(plan, babyBeds);
+  const cots = { ...(current.cots || {}) };
+  let babies = cotsToPlace(plan, babyBeds) - sum(cots);
   roomsOf(plan).forEach((room) => {
-    const n = Math.min(room.cots, babies);
-    if (n > 0) { cots[room.id] = n; babies -= n; }
+    const n = Math.min(room.cots - (cots[room.id] || 0), babies);
+    if (n > 0) { cots[room.id] = (cots[room.id] || 0) + n; babies -= n; }
   });
   return { beds, cots };
 }
 
 /**
  * Rule 24 — the server's judgement of an assignment: `{ beds, cots }` normalised (zeros dropped) or `{ refusal }` — `planChanged` (an id the plan no longer holds) or `invalid` with
- * the reason (`shape`, `places`, `total`, `appoint`, `cots`).
+ * the reason (`shape`, `places`, `double`, `total`, `appoint`, `cots`).
  */
 function checkAssignment(plan, input, { travellers, babyBeds }) {
   if (!isObject(input) || !isObject(input.beds) || !isObject(input.cots)) return { refusal: 'invalid', reason: 'shape' };
@@ -145,6 +160,7 @@ function checkAssignment(plan, input, { travellers, babyBeds }) {
     if (!Number.isInteger(n) || n < 0) return { refusal: 'invalid', reason: 'shape' };
     if (!bedById.has(id)) return { refusal: 'planChanged' };
     if (n > bedById.get(id).places) return { refusal: 'invalid', reason: 'places' };
+    if (n === 1 && bedById.get(id).type === 'double' && !doubleHoldsOne(travellers)) return { refusal: 'invalid', reason: 'double' };
     if (n) occ[id] = n;
   }
   for (const [id, n] of Object.entries(input.cots)) {
@@ -167,5 +183,5 @@ const lastOpenDay = (startDate) => addDays(String(startDate), -FREEZE_DAYS);
 const isFrozen = (startDate, now) => parisDate(now) > lastOpenDay(startDate);
 
 module.exports = {
-  FREEZE_DAYS, LIMITS, PLACES, TYPES, appointNeeded, bedsOf, checkAssignment, countersOf, cotsToPlace, freeRegularPlaces, hasBeds, isFrozen, lastOpenDay, planHash, roomsOf, suggest, validatePlan,
+  FREEZE_DAYS, LIMITS, PLACES, TYPES, appointNeeded, bedsOf, checkAssignment, countersOf, cotsToPlace, doubleHoldsOne, freeRegularPlaces, hasBeds, isFrozen, lastOpenDay, planHash, roomsOf, suggest, validatePlan,
 };

@@ -1,13 +1,13 @@
 // Shared fixture of the « Couchages » suites (specs/guest-app/guest-app-party-and-beds.md). Not a test file: the page's payload as the server sends it.
-export const bed = (id, type, extra = false) => ({ id, type, extra: extra || type === 'extra', places: { double: 2, single: 1, bunk: 2, extra: 1 }[type] });
+export const bed = (id, type, extra = false, note = null) => ({ id, type, extra: extra || type === 'extra', places: { double: 2, single: 1, bunk: 2, extra: 1 }[type], note });
 
 export const FLOORS = [
   { id: 'f1', name: '1er étage', rooms: [
-    { id: 'marron', name: 'Chambre Marron', cots: 1, beds: [bed('m1', 'double')] },
-    { id: 'verte', name: 'Chambre Verte', cots: 2, beds: [bed('v1', 'double'), bed('v2', 'bunk')] },
+    { id: 'marron', name: 'Chambre Marron', cots: 1, note: null, beds: [bed('m1', 'double')] },
+    { id: 'verte', name: 'Chambre Verte', cots: 2, note: null, beds: [bed('v1', 'double'), bed('v2', 'bunk', false, 'Lit du haut à partir de 6 ans')] },
   ] },
   { id: 'f2', name: 'Grenier', rooms: [
-    { id: 'dortoir', name: 'Dortoir', cots: 0, beds: [bed('d1', 'single'), bed('e1', 'extra')] },
+    { id: 'dortoir', name: 'Dortoir', cots: 0, note: 'Lit bébé non adapté au grenier', beds: [bed('d1', 'single'), bed('e1', 'extra')] },
   ] },
 ];
 
@@ -21,6 +21,7 @@ export const page = (over = {}) => ({
   cotsSurplusSentence: null,
   assignment: null,
   planChanged: false,
+  doubleHoldsOne: false,
   suggestion: { beds: { m1: 2, v1: 2, v2: 1 }, cots: {} },
   frozen: false,
   frozenSentence: null,

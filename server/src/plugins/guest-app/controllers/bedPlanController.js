@@ -3,6 +3,7 @@
  *
  *   `/me`'s `bedsCard`                         → `cardOf(guest, lang)`: the home card, or null
  *   GET  /public/v1/guest/beds                  → { floors, travellers, babies, babyBeds, assignment, planChanged, suggestion, frozen, frozenSentence, deadline }  404 BEDS_NOT_OFFERED
+ *   POST /public/v1/guest/beds/suggest { beds, cots } → { beds, cots }  the draft completed for the travellers still missing (rules 22, 28)
  *   PUT  /public/v1/guest/beds { beds, cots, message } → { assignment, counters, lines, notice, hint }  409 BEDS_FROZEN | BEDS_PLAN_CHANGED  400 BEDS_INVALID
  *   GET  /api/guest-app/reservations/:id/beds   → { beds: { lines, message, validatedAt, stale } | null }  the fiche's read-only block (rule 30)
  *
@@ -23,7 +24,7 @@ const change = () => sdk.coreModule('arrivalTimeChange');
 const HISTORY_LABEL = 'Couchages répartis dans l’application séjour';
 const sum = (record) => Object.values(record || {}).reduce((a, n) => a + n, 0);
 
-const REASONS = { shape: 'invalidRequest', places: 'bedsPlaces', total: 'bedsTotal', appoint: 'bedsAppoint', cots: 'bedsCots' };
+const REASONS = { shape: 'invalidRequest', places: 'bedsPlaces', double: 'bedsDouble', total: 'bedsTotal', appoint: 'bedsAppoint', cots: 'bedsCots' };
 
 const ROLLBACK = Symbol('bedPlanRollback');
 
@@ -78,7 +79,13 @@ function buildBedPlanController({
         id: f.id,
         name: f.name,
         rooms: f.rooms.map((r) => ({
-          id: r.id, name: r.name, cots: r.cots, beds: r.beds.map((b) => ({ id: b.id, type: b.type, extra: b.type === 'extra' || b.extra === true, places: bedPlan.PLACES[b.type] })),
+          id: r.id,
+          name: r.name,
+          cots: r.cots,
+          note: r.note || null,
+          beds: r.beds.map((b) => ({
+            id: b.id, type: b.type, extra: b.type === 'extra' || b.extra === true, places: bedPlan.PLACES[b.type], note: b.note || null,
+          })),
         })),
       })),
       travellers: ctx.travellers,
@@ -90,7 +97,8 @@ function buildBedPlanController({
         beds: assignment.beds, cots: assignment.cots, message: assignment.message, validatedAt: assignment.validatedAt,
       } : null,
       planChanged,
-      suggestion: bedPlan.suggest(ctx.plan, ctx.travellers, ctx.babyBeds),
+      suggestion: bedPlan.suggest(ctx.plan, ctx.travellers, ctx.babyBeds, assignment || {}),
+      doubleHoldsOne: bedPlan.doubleHoldsOne(ctx.travellers),
       frozen: ctx.frozen,
       frozenSentence: ctx.frozen ? words.frozenSentence(ctx.stay.startDate, lang) : null,
       deadline: bedPlan.lastOpenDay(ctx.stay.startDate),
@@ -104,6 +112,19 @@ function buildBedPlanController({
     const ctx = contextOf(req.guest);
     if (!ctx) return notOffered(res);
     return publicHttp.ok(res, viewOf(ctx, languageOf(req, req.guest.stay)));
+  }
+
+  /** Rules 22, 28 — the guest's draft completed for the travellers still missing: what is placed stays, only the free beds are filled. A draft the plan no longer holds is not completed. */
+  function suggest(req, res) {
+    const ctx = contextOf(req.guest);
+    if (!ctx) return notOffered(res);
+    const { body } = req;
+    if (!isObject(body) || !isObject(body.beds) || !isObject(body.cots)) return fail(res, invalid('invalidRequest'));
+    const known = new Set(bedPlan.bedsOf(ctx.plan).map((b) => b.id));
+    const rooms = new Set(bedPlan.roomsOf(ctx.plan).map((r) => r.id));
+    const whole = (record, ids) => Object.entries(record).every(([id, n]) => ids.has(id) && Number.isInteger(n) && n > 0);
+    if (!whole(body.beds, known) || !whole(body.cots, rooms)) return fail(res, invalid('invalidRequest'));
+    return publicHttp.ok(res, bedPlan.suggest(ctx.plan, ctx.travellers, ctx.babyBeds, body));
   }
 
   /** Rule 26 — the staff's push of a message new or changed, once the rows are written. Best effort: a failure never reaches the guest. */
@@ -184,7 +205,7 @@ function buildBedPlanController({
   }
 
   return {
-    cardOf, read, write, staffRead,
+    cardOf, read, suggest, write, staffRead,
   };
 }
 

@@ -3,13 +3,14 @@
  *
  *   `/me`'s `stay.partyLabel`                  → « 8 voyageurs + 1 bébé »
  *   GET  /public/v1/guest/party                → { partyLabel, kinds, left, capacity, payments }
- *   POST /public/v1/guest/party/quote { add }  → { lines, totalCents, totalLabel, free, buttons, noteLabel, canCard, canNote } · 409 PARTY_OVER_CAPACITY
- *   POST /public/v1/guest/party { add, payment, quotedTotalCents } (Idempotency-Key)
- *                                              → { written, notice, orderId } (note, 0 €) | { orderId, paymentUrl } (card) · 409 PARTY_QUOTE_STALE | PARTY_OVER_CAPACITY | PARTY_NO_CARD
+ *   POST /public/v1/guest/party/quote { add }  → { lines, totalCents, totalLabel, free, nonRefundable, buttons, canCard } · 409 PARTY_OVER_CAPACITY
+ *   POST /public/v1/guest/party { add, quotedTotalCents, nonRefundableAccepted } (Idempotency-Key)
+ *                                              → { written, notice, orderId } (0 €) | { orderId, paymentUrl } (card, above 0 €) · 409 PARTY_QUOTE_STALE | PARTY_OVER_CAPACITY · 400 PARTY_TERMS_REQUIRED
  *
  * Adding is open at any time while the stay is not over (rule 2bis), for the whole stay. Every figure is the core's (`reservations.travellersFacts`, a dry run of the fiche's save; the write
- * is `reservations.addTravellers`, through the same save); this controller judges what only the plugin knows (the card order, the push, the notice). A card payment writes nothing
- * until it is paid (`paid`, called by the order book); a note or 0 € addition is written at once. A demo stay validates and answers, and writes nothing.
+ * is `reservations.addTravellers`, through the same save); this controller judges what only the plugin knows (the card order, the push, the notice). An addition above 0 € is paid
+ * by card, online, non-refundable and accepted as such (rule 6): it writes nothing until it is paid (`paid`, called by the order book); a 0 € addition is written at once. A demo stay
+ * validates and answers, and writes nothing.
  */
 
 const sdk = require('../../sdk');
@@ -85,7 +86,7 @@ function buildPartyController({
     return words.totalOf(add) > 0 ? add : null;
   }
 
-  const paymentsOf = (lang) => ({ canCard: Boolean(paymentProviders.active()), canNote: true, noteLabel: words.wordsOf(lang).noteLabel });
+  const paymentsOf = () => ({ canCard: Boolean(paymentProviders.active()) });
 
   /** Rules 1, 3 — the page. */
   function read(req, res) {
@@ -105,7 +106,7 @@ function buildPartyController({
       left: { guests: capacity.guestsLeft, babies: capacity.babiesLeft },
       capacity: words.capacityView({ name: lodgingName(guest.stay), capacity }, lang),
       offered: !facts.composed,
-      payments: paymentsOf(lang),
+      payments: paymentsOf(),
     });
   }
 
@@ -125,8 +126,7 @@ function buildPartyController({
 
   const viewOf = (quote, add, lang) => {
     const view = words.quoteView({ quote, add }, lang);
-    const providerOn = Boolean(paymentProviders.active());
-    return { ...view, canCard: providerOn && Boolean(quote.cardPayable), canNote: !view.free };
+    return { ...view, canCard: Boolean(paymentProviders.active()) };
   };
 
   /** Rule 4 — the server's quote for the whole stay. */
@@ -136,29 +136,34 @@ function buildPartyController({
     return publicHttp.ok(res, viewOf(out.quote, out.add, languageOf(req, req.guest.stay)));
   }
 
-  const lineOf = (add, totalCents, lang = 'fr') => ({
-    kind: 'party', title: words.wordsOf(lang).lineTitle, add, total: totalCents / 100,
+  // Rule 6 — the acceptance of the non-refundable supplement is the order's own record: the day it was ticked and the wording the guest saw.
+  const lineOf = (add, totalCents, lang = 'fr', acceptedAt = null) => ({
+    kind: 'party',
+    title: words.wordsOf(lang).lineTitle,
+    add,
+    total: totalCents / 100,
+    ...(acceptedAt ? { terms: { acceptedAt: acceptedAt.toISOString(), wording: words.wordsOf(lang).accept, notice: words.wordsOf(lang).nonRefundable } } : {}),
   });
 
   /** Rules 9, 10 — the staff's push of an addition written, once the rows are. Best effort. */
-  function tellStaff(guest, { count, totalCents, settled }) {
+  function tellStaff(guest, { count, totalCents }) {
     const { stay } = guest;
     const card = bedsCardOf ? bedsCardOf(guest, 'fr') : null;
     Promise.resolve()
       .then(() => {
         const lodging = change().stayName(stay.id, 'fr') || lodgingName(stay);
         const text = words.pushOf({
-          lodging, count, totalCents, settled, afterClose: Boolean(card && CLOSED_BEDS.includes(card.state)),
+          lodging, count, totalCents, afterClose: Boolean(card && CLOSED_BEDS.includes(card.state)),
         });
         return push().sendToPref(PUSH_CHANNEL, { ...text, url: `/reservations/${stay.id}` });
       })
       .catch(() => {});
   }
 
-  const noticeOf = (guest, { count, totalCents, settled }, lang) => {
+  const noticeOf = (guest, { count, totalCents }, lang) => {
     const card = bedsCardOf ? bedsCardOf(guest, lang) : null;
     return words.notice({
-      count, totalCents, settled, bedsOpen: Boolean(card && !CLOSED_BEDS.includes(card.state)),
+      count, totalCents, bedsOpen: Boolean(card && !CLOSED_BEDS.includes(card.state)),
     }, lang);
   };
 
@@ -174,14 +179,13 @@ function buildPartyController({
 
   async function cardOrder(req, res, { add, quote: priced, at, clientKey }) {
     const { stay } = req.guest;
-    if (!paymentProviders.active()) return fail(res, refusal(409, 'CARD_UNAVAILABLE', 'cardToNote'));
-    if (!priced.cardPayable) return fail(res, refusal(409, 'PARTY_NO_CARD', 'partyNoCard'));
+    if (!paymentProviders.active()) return fail(res, refusal(409, 'CARD_UNAVAILABLE', 'partyCardUnavailable'));
     await withdrawWaiting(stay, at);
     const lang = languageOf(req, stay);
     let order;
     try {
       order = orders().create({
-        reservationId: stay.id, sessionId: req.guest.session.id, payment: 'card', status: 'awaiting_payment', lines: [lineOf(add, priced.totalCents, lang)], total: priced.totalCents / 100,
+        reservationId: stay.id, sessionId: req.guest.session.id, payment: 'card', status: 'awaiting_payment', lines: [lineOf(add, priced.totalCents, lang, at)], total: priced.totalCents / 100,
         heldUntil: new Date(at.getTime() + HOLD_MS).toISOString(), clientKey, collectAt: 'arrival', now: at,
       });
     } catch (err) {
@@ -204,20 +208,19 @@ function buildPartyController({
     }
   }
 
-  /** Rule 7 — a note or 0 € addition: the order row (idempotency, the guest's record) and the travellers are written in one transaction. */
+  /** Rule 7 — a 0 € addition: the order row (idempotency, the guest's record) and the travellers are written in one transaction. */
   async function writeNow(req, res, { add, quote: priced, at, clientKey }) {
     const { guest } = req;
     const { stay } = guest;
     // A card order still awaited would be paid later and write the same travellers twice.
     await withdrawWaiting(stay, at);
     const lang = languageOf(req, stay);
-    const free = priced.totalCents <= 0;
     let order = null;
     let result = null;
     try {
       db().transaction(() => {
         order = orders().create({
-          reservationId: stay.id, sessionId: guest.session.id, payment: free ? 'none' : 'note', status: 'confirmed', lines: [lineOf(add, priced.totalCents, lang)], total: priced.totalCents / 100,
+          reservationId: stay.id, sessionId: guest.session.id, payment: 'none', status: 'confirmed', lines: [lineOf(add, priced.totalCents, lang)], total: priced.totalCents / 100,
           clientKey, collectAt: 'arrival', now: at,
         });
         result = sdk.core.reservations.addTravellers(stay.id, add, { label: HISTORY_LABEL, acceptedTotalCents: priced.totalCents });
@@ -228,7 +231,7 @@ function buildPartyController({
       if (clientKey && err && err.code === 'SQLITE_CONSTRAINT_UNIQUE') return replay(res, orders().findByClientKey(guest.session.id, clientKey));
       throw err;
     }
-    const facts = { count: words.totalOf(add), totalCents: priced.totalCents, settled: priced.inComplement === false ? 'balance' : 'arrival' };
+    const facts = { count: words.totalOf(add), totalCents: 0 };
     tellStaff(guest, facts);
     return publicHttp.ok(res, { written: true, orderId: order.id, notice: noticeOf(guest, facts, lang) });
   }
@@ -241,14 +244,14 @@ function buildPartyController({
     return fail(res, refusal(409, 'PARTY_NOT_OFFERED', 'partyNotOffered'));
   }
 
-  /** Rules 6, 7 — the addition: written at once (note, 0 €) or held for its card. */
+  /** Rules 6, 7 — the addition: written at once (0 €) or held for its card (above 0 €, non-refundable and accepted). */
   async function add(req, res) {
     const { guest, body } = req;
     const stay = guest.stay;
     const rawKey = req.get('Idempotency-Key');
     if (rawKey !== undefined && !CLIENT_KEY.test(rawKey)) return fail(res, invalid('invalidRequest'));
     const clientKey = rawKey || null;
-    if (!isObject(body) || Object.keys(body).some((k) => !['add', 'payment', 'quotedTotalCents'].includes(k))) return fail(res, invalid('invalidRequest'));
+    if (!isObject(body) || Object.keys(body).some((k) => !['add', 'quotedTotalCents', 'nonRefundableAccepted'].includes(k))) return fail(res, invalid('invalidRequest'));
     if (!stay.demo && clientKey) {
       const earlier = orders().findByClientKey(guest.session.id, clientKey);
       if (earlier) return replay(res, earlier);
@@ -259,21 +262,20 @@ function buildPartyController({
     if (!Number.isInteger(body.quotedTotalCents) || body.quotedTotalCents < 0) return fail(res, invalid('invalidRequest'));
     if (body.quotedTotalCents !== priced.totalCents) return fail(res, refusal(409, 'PARTY_QUOTE_STALE', 'partyQuoteStale'), { quote: viewOf(priced, counts, languageOf(req, stay)) });
     const free = priced.totalCents <= 0;
-    if (!free && !['card', 'note'].includes(body.payment)) return fail(res, invalid('choosePayment'));
+    if (!free && body.nonRefundableAccepted !== true) return fail(res, refusal(400, 'PARTY_TERMS_REQUIRED', 'partyTermsRequired'));
     const at = now();
     const lang = languageOf(req, stay);
     if (stay.demo) {
-      const settled = free || body.payment === 'note' ? 'arrival' : 'card';
       return publicHttp.ok(res, {
-        written: true, demo: true, notice: noticeOf(guest, { count: words.totalOf(counts), totalCents: priced.totalCents, settled }, lang),
+        written: true, demo: true, notice: noticeOf(guest, { count: words.totalOf(counts), totalCents: priced.totalCents }, lang),
       });
     }
-    if (!free && body.payment === 'card') return cardOrder(req, res, { add: counts, quote: priced, at, clientKey });
+    if (!free) return cardOrder(req, res, { add: counts, quote: priced, at, clientKey });
     return writeNow(req, res, { add: counts, quote: priced, at, clientKey });
   }
 
   /**
-   * Rule 7 — the order's side of its paid card link, inside the payment's transaction: the travellers are judged and written again, the money booked as the arrival complement paid.
+   * Rule 7 — the order's side of its paid card link, inside the payment's transaction: the travellers are judged and written again, the money booked on the reservation as a card payment of the addition.
    * → `{ conflict: 'reason' }` | `{ overpaidCents, notify }` (`notify` is the push, sent once the transaction has committed).
    */
   function paid(order, { at, paidCents, paidDate, paidAt }) {
@@ -294,7 +296,7 @@ function buildPartyController({
     const stay = stays().byId(order.reservationId);
     return {
       overpaidCents: Math.max(0, paidCents - result.addedCents),
-      notify: () => tellStaff({ stay, mode: 'stay' }, { count: words.totalOf(line.add), totalCents: result.addedCents, settled: 'card' }),
+      notify: () => tellStaff({ stay, mode: 'stay' }, { count: words.totalOf(line.add), totalCents: result.addedCents }),
     };
   }
 

@@ -1,6 +1,6 @@
 /**
  * `bedPlan` (specs/guest-app/guest-app-party-and-beds.md rules 11-12, studio-subject-interface rule 7): the bed plan of a lodging as floors → rooms → beds. Each room has its beds
- * (a type from the closed catalogue, flagged « d'appoint » or not) and the cots it can take; « Ajouter » up to the limits the server sends. The value is `{ floors }` or null once
+ * (a type from the closed catalogue, flagged « d'appoint » or not), the cots it can take and an optional annotation (the room's, and each bed's, 120 characters); « Ajouter » up to the limits the server sends. The value is `{ floors }` or null once
  * emptied; an item carries the server-made `id` it was given (a new one has none: the server issues it at the save, so an assignment survives a rename). A refused sub-field is the
  * server's sentence at `<key>.floors.<i>.rooms.<j>.beds.<k>.type`. It draws its own card, « Ajouter un étage » in the header. On a phone the beds stack.
  */
@@ -69,6 +69,15 @@ export default function BedPlanField({
                 />
                 <Remove label={labels.removeRoom} onClick={() => setFloor(fi, { rooms: floor.rooms.filter((_, i) => i !== ri) })} />
               </Box>
+              <TextField
+                label={labels.roomNote}
+                value={room.note || ''}
+                onChange={(e) => setRoom(fi, ri, { note: e.target.value })}
+                error={Boolean(err(`floors.${fi}.rooms.${ri}.note`))}
+                helperText={err(`floors.${fi}.rooms.${ri}.note`) || undefined}
+                slotProps={{ htmlInput: { maxLength: limits.note } }}
+                fullWidth
+              />
               {room.beds.map((bed, bi) => (
                 // eslint-disable-next-line react/no-array-index-key
                 <Box key={bi} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
@@ -89,6 +98,15 @@ export default function BedPlanField({
                     label={labels.extra}
                   />
                   <Remove label={labels.removeBed} onClick={() => setRoom(fi, ri, { beds: room.beds.filter((_, i) => i !== bi) })} />
+                  <TextField
+                    label={labels.bedNote}
+                    value={bed.note || ''}
+                    onChange={(e) => setBed(fi, ri, bi, { note: e.target.value })}
+                    error={Boolean(err(`floors.${fi}.rooms.${ri}.beds.${bi}.note`))}
+                    helperText={err(`floors.${fi}.rooms.${ri}.beds.${bi}.note`) || undefined}
+                    slotProps={{ htmlInput: { maxLength: limits.note } }}
+                    sx={{ flex: '1 1 100%' }}
+                  />
                 </Box>
               ))}
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'center', justifyContent: 'space-between' }}>
@@ -114,7 +132,7 @@ export default function BedPlanField({
           </Button>
         </Box>
       ))}
-      <Typography variant="caption" sx={{ color: 'text.secondary' }}>{labels.extraHelp}</Typography>
+      <Typography variant="caption" sx={{ color: 'text.secondary' }}>{`${labels.extraHelp} ${labels.noteHelp}`}</Typography>
     </Box>
   );
   if (!section) return body;

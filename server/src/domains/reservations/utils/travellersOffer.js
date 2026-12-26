@@ -58,12 +58,6 @@ const includedGuestsOf = (stay) => {
   }
 };
 
-// What the save added to the arrival complement.
-const landedCents = (before, after) => toCents(after.complementAmount) - toCents(before.complementAmount);
-// A card payment settles the addition as a note on the complement: possible whenever the whole addition landed there (the complement may hold other lines).
-// An addition that melted into an unpaid acompte or solde has no complement to settle: « À l'arrivée » is the only way.
-const cardRoute = (totalCents, landed) => ({ cardPayable: totalCents > 0 && landed >= totalCents });
-
 // The difference of the stay's two restatements by the same engine: what the added travellers bill (supplement, tourist tax) and how many of them the price already includes.
 function quoteOf(stay, add, now) {
   const base = extraSale().__sale.restatedBase(stay.id, 'fiche');
@@ -79,7 +73,7 @@ function quoteOf(stay, add, now) {
   const extraAdded = Math.min(added, Math.max(0, before + added - Math.max(includedGuestsOf(base.row), before)));
   const totalCents = supplementCents + taxCents;
   return {
-    supplementCents, taxCents, totalCents, includedCount: added - extraAdded, extraCount: extraAdded, ...cardRoute(totalCents, landedCents(stay, preview.row)), inComplement: landedCents(stay, preview.row) >= totalCents,
+    supplementCents, taxCents, totalCents, includedCount: added - extraAdded, extraCount: extraAdded,
   };
 }
 
@@ -105,7 +99,8 @@ function facts(reservationId, add = null) {
 
 const CLOSED = Object.freeze({ status: 409, body: { code: 'OFFER_CLOSED' } });
 
-// `paid` (card): { amountCents, paidDate } — the money received, judged against the price at write time (a price that rose is not honoured) and settled as a card note on what the addition added to the complement.
+// `paid` (card): { amountCents, paidDate } — the money received, judged against the price at write time (a price that rose is not honoured) and booked as a card note on the addition's own line
+// whatever the stay's money state: the note nets the arrival complement when the addition landed there, and nets what the addition raised in an unpaid acompte or solde when it melted into it.
 // → { status, body, addedCents }.
 function add(reservationId, addition, { label = null, paid = null, acceptedTotalCents = null } = {}) {
   const stay = storedStay(reservationId);
@@ -127,7 +122,6 @@ function add(reservationId, addition, { label = null, paid = null, acceptedTotal
       const stored = reservations().getByIdWithDetails(stay.id);
       if (KINDS.some((kind) => countOf(stored[kind]) !== next[kind])) { result = CLOSED; throw ROLLBACK; }
       const total = toCents(stored.finalPrice) - toCents(stay.finalPrice) + toCents(stored.touristTaxTotal) - toCents(stay.touristTaxTotal);
-      if (paid && !cardRoute(total, landedCents(stay, stored)).cardPayable) { result = { status: 409, body: { code: 'NOT_COLLECTABLE' } }; throw ROLLBACK; }
       if (acceptedTotalCents != null && Number(acceptedTotalCents) !== total) { result = { status: 409, body: { code: 'PRICE_CHANGED', totalCents: total } }; throw ROLLBACK; }
       if (paid && total > Number(paid.amountCents || 0)) { result = { status: 409, body: { code: 'PRICE_ROSE', totalCents: total } }; throw ROLLBACK; }
       if (paid) {

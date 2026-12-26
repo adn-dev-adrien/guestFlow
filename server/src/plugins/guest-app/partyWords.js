@@ -30,23 +30,17 @@ const WORDS = Object.freeze({
     babyFree: (n) => `${n > 1 ? `${n} bébés` : '1 bébé'} · offert`,
     free: 'offert',
     total: 'Total',
-    cardButton: (total) => `Payer ${total} et ajouter`,
-    noteButton: (total) => `Ajouter · ${total} à l’arrivée`,
+    cardButton: (total) => `Payer ${total} en ligne et ajouter`,
     noneButton: (n) => `Ajouter ${n > 1 ? `${n} voyageurs` : '1 voyageur'}`,
-    noteLabel: 'À l’arrivée',
-    noteLabelBalance: 'Sur votre solde',
-    noteBalanceButton: (total) => `Ajouter · ${total} sur votre solde`,
-    onBalance: (amount) => `${amount} ajoutés à votre solde`,
+    nonRefundable: 'Non remboursable, comme votre séjour : payé en ligne maintenant, ce supplément ne sera pas remboursé si ces voyageurs ne viennent pas.',
+    accept: 'J’ai compris, ce supplément n’est pas remboursable.',
     paid: (amount) => `${amount} payés`,
-    atArrival: (amount) => `${amount} à régler à l’arrivée`,
     gratis: 'sans supplément',
     done: (n, how) => `${n > 1 ? `${n} voyageurs ajoutés` : '1 voyageur ajouté'}, ${how}.`,
     bedsHint: ' Pensez aux couchages.',
     orderLine: (n) => `${n > 1 ? `${n} voyageurs supplémentaires` : '1 voyageur supplémentaire'}`,
     lineTitle: 'Voyageurs supplémentaires',
     pushPaid: (amount) => `${amount} payés`,
-    pushArrival: (amount) => `${amount} à l’arrivée`,
-    pushBalance: (amount) => `${amount} sur le solde`,
     pushFree: 'gratuit',
     afterClose: ' — après la clôture des couchages',
   }),
@@ -69,23 +63,17 @@ const WORDS = Object.freeze({
     babyFree: (n) => `${n > 1 ? `${n} babies` : '1 baby'} · free`,
     free: 'free',
     total: 'Total',
-    cardButton: (total) => `Pay ${total} and add`,
-    noteButton: (total) => `Add · ${total} on arrival`,
+    cardButton: (total) => `Pay ${total} online and add`,
     noneButton: (n) => `Add ${n > 1 ? `${n} travellers` : '1 traveller'}`,
-    noteLabel: 'On arrival',
-    noteLabelBalance: 'On your balance',
-    noteBalanceButton: (total) => `Add · ${total} on your balance`,
-    onBalance: (amount) => `${amount} added to your balance`,
+    nonRefundable: 'Non-refundable, like your stay: paid online now, this supplement will not be refunded if these travellers do not come.',
+    accept: 'I understand this supplement is non-refundable.',
     paid: (amount) => `${amount} paid`,
-    atArrival: (amount) => `${amount} to pay on arrival`,
     gratis: 'no extra charge',
     done: (n, how) => `${n > 1 ? `${n} travellers added` : '1 traveller added'}, ${how}.`,
     bedsHint: ' Remember the sleeping arrangements.',
     orderLine: (n) => `${n > 1 ? `${n} extra travellers` : '1 extra traveller'}`,
     lineTitle: 'Extra travellers',
     pushPaid: (amount) => `${amount} paid`,
-    pushArrival: (amount) => `${amount} on arrival`,
-    pushBalance: (amount) => `${amount} on the balance`,
     pushFree: 'free',
     afterClose: ' — after the beds closed',
   }),
@@ -120,7 +108,7 @@ function capacityView({ name, capacity }, lang = 'fr') {
   };
 }
 
-/** Rule 4 — the quote's lines as the server words them, then the total and the buttons. */
+/** Rule 4, 6 — the quote's lines as the server words them, then the total, the non-refundable notice and its acceptance (above 0 €) and the buttons. */
 function quoteView({ quote, add }, lang = 'fr') {
   const words = wordsOf(lang);
   const lines = [];
@@ -132,30 +120,28 @@ function quoteView({ quote, add }, lang = 'fr') {
   if (Number(add.babies) > 0) lines.push({ label: words.babyFree(Number(add.babies)), amountLabel: words.free, amountCents: 0 });
   const count = totalOf(add);
   const total = euros(quote.totalCents, lang);
-  // An addition that melted into an acompte or a solde not paid yet is collected with it, not at the door.
-  const onBalance = quote.totalCents > 0 && quote.inComplement === false;
   return {
     lines,
     totalCents: quote.totalCents,
     totalLabel: total,
     free: quote.totalCents <= 0,
-    noteLabel: onBalance ? words.noteLabelBalance : words.noteLabel,
-    buttons: { card: words.cardButton(total), note: onBalance ? words.noteBalanceButton(total) : words.noteButton(total), none: words.noneButton(count) },
+    nonRefundable: quote.totalCents > 0 ? { notice: words.nonRefundable, accept: words.accept } : null,
+    buttons: { card: words.cardButton(total), none: words.noneButton(count) },
     summary: kindsLabel(add, lang),
   };
 }
 
 /** Rule 10 — the notice after an addition: « 2 voyageurs ajoutés, 84,90 € payés. Pensez aux couchages. » */
-function notice({ count, totalCents, settled, bedsOpen }, lang = 'fr') {
+function notice({ count, totalCents, bedsOpen }, lang = 'fr') {
   const words = wordsOf(lang);
-  const how = totalCents <= 0 ? words.gratis : (settled === 'card' ? words.paid(euros(totalCents, lang)) : (settled === 'balance' ? words.onBalance(euros(totalCents, lang)) : words.atArrival(euros(totalCents, lang))));
+  const how = totalCents <= 0 ? words.gratis : words.paid(euros(totalCents, lang));
   return `${words.done(count, how)}${bedsOpen ? words.bedsHint : ''}`;
 }
 
 /** Rule 9 — the staff's push (French, like every push): « La Granja · +2 voyageurs (84,90 € payés) ». */
-function pushOf({ lodging, count, totalCents, settled, afterClose }) {
+function pushOf({ lodging, count, totalCents, afterClose }) {
   const words = WORDS.fr;
-  const how = totalCents <= 0 ? words.pushFree : (settled === 'card' ? words.pushPaid(euros(totalCents, 'fr')) : (settled === 'balance' ? words.pushBalance(euros(totalCents, 'fr')) : words.pushArrival(euros(totalCents, 'fr'))));
+  const how = totalCents <= 0 ? words.pushFree : words.pushPaid(euros(totalCents, 'fr'));
   return { title: 'Voyageurs et couchages', body: `${lodging} · +${words.traveller(count)} (${how})${afterClose ? words.afterClose : ''}` };
 }
 

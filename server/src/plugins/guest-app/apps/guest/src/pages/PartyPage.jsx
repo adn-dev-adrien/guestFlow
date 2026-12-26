@@ -1,14 +1,14 @@
 /**
  * « Voyageurs » — the party of the stay and the travellers added to it (specs/guest-app/guest-app-party-and-beds.md rules 1-10, §6): the counts of the reservation, steppers that start at
- * 0 and stop at the lodging's capacity, the server's quote of the whole stay (lines, total, the button's words) and the payment choice. Every figure and sentence is the server's; the
- * client holds the draft, the quote it was shown and an Idempotency-Key. A card payment leaves for the payment page; a note or free addition lands on the home with its notice.
+ * 0 and stop at the lodging's capacity, the server's quote of the whole stay (lines, total, the button's words). Above 0 € the addition is paid online, non-refundable: the server's
+ * notice sits under the total and its box is ticked before the button works (rule 6). Every figure and sentence is the server's; the client holds the draft, the quote it was shown,
+ * the tick and an Idempotency-Key. A card payment leaves for the payment page; a free addition lands on the home with its notice.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import AppBar from '../components/AppBar';
 import Banner from '../components/Banner';
 import ErrorAlert from '../components/ErrorAlert';
-import PaymentChoice from '../components/PaymentChoice';
 import QuantityStepper from '../components/QuantityStepper';
 import Skeleton from '../components/Skeleton';
 import { newKey } from '../components/CartBody';
@@ -26,7 +26,7 @@ function PartyEditor({ data, reload }) {
   const navigate = useNavigate();
   const [add, setAdd] = useState(ZERO);
   const [quote, setQuote] = useState(null);
-  const [payment, setPayment] = useState('card');
+  const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const attempt = useRef(null);
@@ -43,15 +43,15 @@ function PartyEditor({ data, reload }) {
     return () => { alive = false; };
   }, [add, count]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const wantsPayment = Boolean(quote && !quote.free);
-  const way = wantsPayment && payment === 'card' && !quote.canCard ? 'note' : payment;
+  const owed = Boolean(quote && !quote.free);
+  const payable = !owed || (quote.canCard && accepted);
 
   const room = (group) => {
     const left = data.left[group];
     if (left === null) return 99;
     return Math.max(0, left - (group === 'babies' ? add.babies : guests(add)));
   };
-  const setKind = (kind, value) => { attempt.current = null; setAdd({ ...add, [kind]: value }); };
+  const setKind = (kind, value) => { attempt.current = null; setAccepted(false); setAdd({ ...add, [kind]: value }); };
   const complete = data.capacity.state === 'complete';
   const kinds = data.kinds.filter((k) => (k.group === 'babies' ? data.left.babies > 0 || add.babies > 0 : !complete));
   const atCeiling = data.left.guests !== null && guests(add) >= data.left.guests && guests(add) > 0;
@@ -60,16 +60,16 @@ function PartyEditor({ data, reload }) {
     setBusy(true);
     setError(null);
     // The same ask sent again (a lost answer, a second tap) keeps its key; another draft or way is a new one.
-    const signature = `${JSON.stringify(add)}|${way}|${quote.totalCents}`;
+    const signature = `${JSON.stringify(add)}|${quote.totalCents}`;
     if (!attempt.current || attempt.current.signature !== signature) attempt.current = { signature, key: newKey() };
     try {
-      const out = await api.addParty({ add, ...(wantsPayment ? { payment: way } : {}), quotedTotalCents: quote.totalCents }, { key: attempt.current.key });
+      const out = await api.addParty({ add, quotedTotalCents: quote.totalCents, ...(owed ? { nonRefundableAccepted: true } : {}) }, { key: attempt.current.key });
       attempt.current = null;
       if (out.paymentUrl) { window.location.assign(out.paymentUrl); return; }
       navigate('/', { state: { partyNotice: out.notice } });
     } catch (err) {
       if (err.code !== 'NETWORK' && err.code !== 'ORDER_IN_PROGRESS') attempt.current = null;
-      if (err.code === 'PARTY_QUOTE_STALE' && err.details && err.details.quote) setQuote(err.details.quote);
+      if (err.code === 'PARTY_QUOTE_STALE' && err.details && err.details.quote) { setQuote(err.details.quote); setAccepted(false); }
       if (err.code === 'PARTY_OVER_CAPACITY') reload();
       setError(err);
     } finally {
@@ -111,13 +111,23 @@ function PartyEditor({ data, reload }) {
               <li className="tot"><span>{t('cart.total')}</span><b>{quote.totalLabel}</b></li>
             </ul>
             <p className="hint">{t('party.priceHint')}</p>
-            {wantsPayment ? <PaymentChoice canNote={quote.canNote} canCard={quote.canCard} noteLabel={quote.noteLabel} value={way} onChange={setPayment} onSite /> : null}
+            {owed ? (
+              <>
+                <p className="hint">{quote.nonRefundable.notice}</p>
+                {quote.canCard ? (
+                  <label className="termscheck">
+                    <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+                    <span>{quote.nonRefundable.accept}</span>
+                  </label>
+                ) : <p className="hint bad">{t('party.cardOff')}</p>}
+              </>
+            ) : null}
           </section>
         ) : null}
       </div>
       {quote ? (
         <div className="bedfoot">
-          <button type="button" className="btn block" disabled={busy} onClick={confirm}>{quote.free ? quote.buttons.none : quote.buttons[way]}</button>
+          <button type="button" className="btn block" disabled={busy || !payable} onClick={confirm}>{quote.free ? quote.buttons.none : quote.buttons.card}</button>
         </div>
       ) : null}
     </div>

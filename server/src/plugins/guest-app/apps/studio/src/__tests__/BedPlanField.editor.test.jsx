@@ -1,5 +1,5 @@
 // specs/guest-app/guest-app-party-and-beds.md rules 11-12 — the `bedPlan` renderer: floors → rooms → beds from the server's catalogue, flagged « d'appoint », cots bounded, a refusal of the
-// server drawn at the path of its field, an emptied plan written as null.
+// server drawn at the path of its field, an emptied plan written as null, the annotations of a room and of a bed (rule 11).
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
@@ -9,11 +9,12 @@ import { field, renderStudio, fakeCtx } from './studioFixtures';
 
 const props = {
   types: [{ value: 'double', label: 'Lit double', places: 2 }, { value: 'single', label: 'Lit simple', places: 1 }, { value: 'bunk', label: 'Lits superposés', places: 2 }, { value: 'extra', label: 'Lit d’appoint', places: 1 }],
-  limits: { floors: 6, rooms: 12, beds: 10, cots: 3, name: 60 },
+  limits: { floors: 6, rooms: 12, beds: 10, cots: 3, name: 60, note: 120 },
   emptyNote: 'Aucun plan : l’appli ne propose pas la répartition des couchages pour ce logement.',
   labels: {
     addFloor: 'Ajouter un étage', addRoom: 'Ajouter une chambre', addBed: 'Ajouter un couchage', removeFloor: 'Retirer l’étage', removeRoom: 'Retirer la chambre', removeBed: 'Retirer ce couchage',
     floorName: 'Nom de l’étage', roomName: 'Nom de la chambre', bedType: 'Couchage', extra: 'Lit d’appoint', cots: 'Lits bébé possibles', extraHelp: 'Un lit d’appoint n’apparaît que si les lits ne suffisent plus.',
+    roomNote: 'Annotation de la chambre (facultatif)', bedNote: 'Annotation du couchage (facultatif)', noteHelp: 'Affichée sur le plan du voyageur.',
   },
 };
 const PLAN = { floors: [{ id: 'f1', name: '1er étage', rooms: [{ id: 'r1', name: 'Chambre Verte', cots: 2, beds: [{ id: 'b1', type: 'double', extra: false }, { id: 'b2', type: 'bunk', extra: false }] }] }] };
@@ -77,5 +78,17 @@ describe('BedPlanField', () => {
     expect(screen.getByText('Étage : un nom est attendu.')).toBeInTheDocument();
     expect(screen.getByText('Type de couchage inconnu.')).toBeInTheDocument();
     expect(screen.getByText('Lits bébé : de 0 à 3.')).toBeInTheDocument();
+  });
+
+  it('writes the annotation of a room and of a bed (120 characters), draws a refusal at its path, writes nothing while it is empty', async () => {
+    const onValue = vi.fn();
+    renderStudio(<Host initial={PLAN} onValue={onValue} />);
+    const room = within(screen.getByRole('group', { name: 'Chambre Verte' }));
+    expect(room.getByLabelText('Annotation de la chambre (facultatif)')).toHaveAttribute('maxlength', '120');
+    await userEvent.type(room.getByLabelText('Annotation de la chambre (facultatif)'), 'Lit bébé non adapté');
+    expect(onValue.mock.calls.at(-1)[0].floors[0].rooms[0].note).toBe('Lit bébé non adapté');
+    await userEvent.type(room.getAllByLabelText('Annotation du couchage (facultatif)')[1], 'Haut : 6 ans');
+    expect(onValue.mock.calls.at(-1)[0].floors[0].rooms[0].beds[1].note).toBe('Haut : 6 ans');
+    expect(onValue.mock.calls.at(-1)[0].floors[0].rooms[0].beds[0].note).toBeUndefined();
   });
 });

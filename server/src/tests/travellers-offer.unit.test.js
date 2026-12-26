@@ -70,10 +70,9 @@ test('rule 3 — capacity is the fiche rule: refused at the quote and at the wri
   });
 });
 
-test('rule 7 — a card payment settles the addition as a card note on the complement, the amount judged against the price at write time', () => {
+test('rule 7 — a card payment books the addition as a card note, the amount judged against the price at write time', () => {
   const id = paidStay();
   const quote = offer.facts(id, { adults: 1 }).quote;
-  assert.equal(quote.cardPayable, true);
   const low = offer.add(id, { adults: 1 }, { paid: { amountCents: 100, paidDate: PAID_DATE } });
   assert.deepEqual([low.status, low.body.code], [409, 'PRICE_ROSE']);
   assert.equal(adultsOf(id), 2, 'a refused payment writes nothing');

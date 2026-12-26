@@ -141,6 +141,7 @@ export const api = {
   partyQuote: (add) => request('POST', '/party/quote', { body: { add } }),
   addParty: (body, { key } = {}) => request('POST', '/party', { body, ...(key ? { headers: { 'Idempotency-Key': key } } : {}) }),
   beds: () => request('GET', '/beds'),
+  suggestBeds: (body) => request('POST', '/beds/suggest', { body }),
   saveBeds: (body) => request('PUT', '/beds', { body }),
   signalArrival: () => request('POST', '/arrival-signal', { body: {} }),
   shifts: (resourceId, query) => request('GET', `/shop/resources/${encodeURIComponent(resourceId)}/shifts`, { query }),

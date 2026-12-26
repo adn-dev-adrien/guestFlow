@@ -1,10 +1,11 @@
 /**
  * « Couchages » — who sleeps where (specs/guest-app/guest-app-party-and-beds.md rules 16-24, 27, §6): the plan of the lodging drawn floor by floor, a tap on a bed assigns it
- * (a double: 2 → 1 → free), the extra beds appear only when the others no longer suffice, the cots go room by room, an optional message closes the page. The tap cycle is a
- * local draft; the server judges the validation and derives every count. After the freeze the page is read-only.
+ * (a double always holds 2, a bunk 1 or 2 — rule 17), the extra beds appear only when the others no longer suffice, the cots go room by room, an optional message closes the page.
+ * The tap cycle is a local draft that starts from the validated assignment (rule 28), with a counter of what is left to place; the server judges the validation, completes the draft
+ * for the travellers missing and derives every count. « Plus de voyageurs que prévu ? » leads to « Voyageurs » and the draft is kept for the way back. After the freeze the page is read-only.
  */
 import { useState } from 'react';
-import { Navigate } from 'react-router';
+import { Navigate, useNavigate } from 'react-router';
 import AppBar from '../components/AppBar';
 import Banner from '../components/Banner';
 import BedPlanFloor from '../components/BedPlanFloor';
@@ -18,6 +19,18 @@ import { api } from '../services/api';
 import { useT } from '../i18n';
 
 const sum = (record) => Object.values(record).reduce((a, n) => a + n, 0);
+
+// The draft survives the detour through « Voyageurs » (rule 18bis): read once on the way back, never kept past it.
+const DRAFT = 'guestflow-beds-draft';
+function takeDraft() {
+  try {
+    const raw = window.sessionStorage.getItem(DRAFT);
+    window.sessionStorage.removeItem(DRAFT);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Rule 19 — whether the travellers still to place outnumber the places of the regular beds entirely free. */
 function appointNeeded(beds, occ, travellers) {
@@ -44,9 +57,11 @@ function Done({ done, message, onEdit }) {
 /** The page itself, mounted once the plan is read: its draft starts from what the guest already validated, and a reload (the language) never throws the taps away. */
 function BedPlanEditor({ data, reload, restart }) {
   const t = useT();
-  const [occ, setOcc] = useState(data.assignment ? data.assignment.beds : {});
-  const [cots, setCots] = useState(data.assignment ? data.assignment.cots : {});
-  const [message, setMessage] = useState(data.assignment ? data.assignment.message : '');
+  const navigate = useNavigate();
+  const [kept] = useState(takeDraft);
+  const [occ, setOcc] = useState(kept ? kept.occ : (data.assignment ? data.assignment.beds : {}));
+  const [cots, setCots] = useState(kept ? kept.cots : (data.assignment ? data.assignment.cots : {}));
+  const [message, setMessage] = useState(kept ? kept.message : (data.assignment ? data.assignment.message : ''));
   const [floor, setFloor] = useState(0);
   const [refusal, setRefusal] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -68,14 +83,32 @@ function BedPlanEditor({ data, reload, restart }) {
     const bed = beds.find((b) => b.id === id);
     const current = occ[id] || 0;
     setRefusal(null);
-    if (!current) {
-      if (missing <= 0) { setRefusal(t('beds.allPlaced')); return; }
-      setOcc({ ...occ, [id]: Math.min(bed.places, missing) });
-    } else if (current === 2) setOcc({ ...occ, [id]: 1 });
-    else setOcc(Object.fromEntries(Object.entries(occ).filter(([key]) => key !== id)));
+    if (current) {
+      // A bunk holding 2 goes to 1, anything else is freed.
+      if (bed.type === 'bunk' && current === 2) setOcc({ ...occ, [id]: 1 });
+      else setOcc(Object.fromEntries(Object.entries(occ).filter(([key]) => key !== id)));
+    } else if (missing <= 0) setRefusal(t('beds.allPlaced'));
+    else if (bed.type === 'double' && missing < 2 && !data.doubleHoldsOne) setRefusal(t('beds.doubleNeedsTwo'));
+    else setOcc({ ...occ, [id]: Math.min(bed.places, missing) });
+  };
+  const moreTravellers = () => {
+    try { window.sessionStorage.setItem(DRAFT, JSON.stringify({ occ, cots, message })); } catch { /* the draft is a courtesy */ }
+    navigate('/voyageurs');
   };
   const setCot = (roomId, n) => setCots(Object.fromEntries(Object.entries({ ...cots, [roomId]: n }).filter(([, v]) => v > 0)));
-  const suggest = () => { setRefusal(null); setOcc(data.suggestion.beds); setCots(data.suggestion.cots); };
+  // The server completes the draft for the travellers still missing: what is placed stays, only the free beds are filled (rules 22, 28).
+  const suggest = async () => {
+    setRefusal(null);
+    setError(null);
+    try {
+      const out = await api.suggestBeds({ beds: occ, cots });
+      setOcc(out.beds);
+      setCots(out.cots);
+    } catch (err) {
+      setError(err);
+    }
+  };
+  const moreButton = <button type="button" className="btn ghost bedmore" onClick={moreTravellers}>{t('beds.more')}</button>;
 
   const validate = async () => {
     setSaving(true);
@@ -116,8 +149,17 @@ function BedPlanEditor({ data, reload, restart }) {
       <div className="pad">
         {locked ? <Banner tone="warn" icon="lock">{data.frozenSentence}</Banner> : null}
         {data.planChanged && !locked ? <Banner tone="warn">{t('beds.planChanged')}</Banner> : null}
-        {!locked ? <p className="hint" style={{ margin: 0 }}>{t('beds.help')}</p> : null}
-        {refusal ? <Banner tone="warn" role="status">{refusal}</Banner> : null}
+        {!locked ? (
+          <>
+            <span className={`bedcount${missing > 0 || cotsMissing > 0 ? '' : ' done'}`} role="status">
+              {missing > 0 || cotsMissing > 0
+                ? t('beds.todo', { parts: [missing > 0 ? t('beds.todo.travellers', { n: missing }) : '', cotsMissing > 0 ? t('beds.todo.cots', { n: cotsMissing }) : ''].filter(Boolean).join(' · ') })
+                : t('beds.allDone')}
+            </span>
+            <p className="hint" style={{ margin: 0 }}>{t('beds.help')}</p>
+          </>
+        ) : null}
+        {refusal ? <Banner tone="warn" role="status">{refusal}<br />{moreButton}</Banner> : null}
         {error ? <ErrorAlert error={error} /> : null}
         {floorTabs}
         <BedPlanFloor floor={data.floors[Math.min(floor, data.floors.length - 1)]} occ={occ} cots={cots} showExtra={showExtra} locked={locked} onTap={tap} />
@@ -148,6 +190,7 @@ function BedPlanEditor({ data, reload, restart }) {
         ) : (
           <>
             <button type="button" className="btn ghost" onClick={suggest}>{t('beds.suggest')}</button>
+            {moreButton}
             <section className="bedpanel">
               <label htmlFor="beds-message" className="eb">{t('beds.message.label')}</label>
               <textarea id="beds-message" className="bedmsg" rows={3} maxLength={500} value={message} placeholder={t('beds.message.placeholder')} onChange={(e) => setMessage(e.target.value)} />

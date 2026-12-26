@@ -79,6 +79,7 @@ function buildPublicRouter({
   router.post('/baby-bed', limiters.read, guestSession.requireSession, guestSession.requireStayGuest, limiters.arrivalTime, babyBed.book);
   // specs/guest-app/guest-app-party-and-beds.md rules 13-27 — « Couchages »: the plan of the lodging with the stay's assignment, and the validation.
   router.get('/beds', limiters.read, guestSession.requireSession, guestSession.requireStayGuest, bedPlan.read);
+  router.post('/beds/suggest', limiters.read, guestSession.requireSession, guestSession.requireStayGuest, bedPlan.suggest);
   router.put('/beds', limiters.read, guestSession.requireSession, guestSession.requireStayGuest, bedPlan.write);
   // specs/guest-app/guest-app-party-and-beds.md rules 1-10 — « Voyageurs »: the party, the server's quote of an addition, and the addition (a card payment is an order of kind `party`).
   const partyRoute = [limiters.read, guestSession.requireSession, guestSession.requireStayGuest];

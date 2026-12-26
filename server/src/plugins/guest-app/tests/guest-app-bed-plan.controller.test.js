@@ -44,16 +44,16 @@ test('rule 15: the home card asks, then reads « répartis » once validated; th
 }));
 
 test('rule 24: a validation stores the assignment and writes the counters through the fiche, history kept', () => withBeds({}, async (ctx) => {
-  const res = await putBeds(ctx, { beds: { m1: 1, v1: 2, v2: 2, r1: 2, r2: 1 }, cots: {}, message: '' });
+  const res = await putBeds(ctx, { beds: { m1: 2, v1: 2, v2: 1, r1: 2, r2: 1 }, cots: {}, message: '' });
   assert.equal(res.status, 200, JSON.stringify(res.body));
-  assert.deepEqual(res.body.data.counters, { singleBeds: 3, doubleBeds: 3 });
-  assert.deepEqual([row(ctx.stayId).singleBeds, row(ctx.stayId).doubleBeds], [3, 3]);
+  assert.deepEqual(res.body.data.counters, { singleBeds: 2, doubleBeds: 3 });
+  assert.deepEqual([row(ctx.stayId).singleBeds, row(ctx.stayId).doubleBeds], [2, 3]);
   assert.match(JSON.stringify(historyOf(ctx.stayId)), /Couchages répartis dans l’application séjour/);
   assert.equal(assignmentRow(ctx.stayId).planHash.length, 16);
   const card = (await meOf(ctx)).bedsCard;
   assert.equal(card.state, 'done');
   assert.match(card.text, /^✓ 8 voyageurs répartis dans 3 chambres$/);
-  assert.equal((await getBeds(ctx)).body.data.assignment.beds.m1, 1);
+  assert.equal((await getBeds(ctx)).body.data.assignment.beds.v2, 1);
 }));
 
 test('the beds guard of the fiche does not refuse the counts of a validated plan (extra beds above the property counters), the operator keeps editing', () => withBeds({ adults: 12 }, async (ctx) => {

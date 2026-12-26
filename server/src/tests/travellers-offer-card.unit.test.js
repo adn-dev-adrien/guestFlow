@@ -1,5 +1,5 @@
-// specs/guest-app/guest-app-party-and-beds.md rule 7 — the card is offered whenever the addition landed whole in the complement (which may hold other lines),
-// settled as a card note on that addition only; an addition that melted into an unpaid acompte or solde has no complement to settle.
+// specs/guest-app/guest-app-party-and-beds.md rules 6, 7 — the card pays an addition whatever the stay's money state: a card note on the addition's own line, netting the complement
+// when the addition landed there (which may hold other lines) and what it raised in an unpaid acompte or solde when it melted into it.
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
@@ -22,16 +22,17 @@ const paidStay = (options = {}) => {
   db.prepare('UPDATE reservations SET depositPaid = 1, balancePaid = 1 WHERE id = ?').run(id);
   return id;
 };
+// What the reservation's payments hold for the addition, in cents.
+const receivedCents = (id) => { require('../domains/payments/utils/paymentAllocationsSync').flushDirty(db, [id]); return db.prepare("SELECT COALESCE(SUM(amountCents), 0) AS cents FROM payment_allocations WHERE documentRef = ? AND kind = 'payment'").get(`reservation:${id}`).cents; };
 const PAID = (cents) => ({ amountCents: cents, paidDate: todayIso(), ref: 'party-1' });
 
-test('rule 7 — the card is offered and settled when the complement already holds a shop « à l\'arrivée » line: only the addition is netted', () => {
+test('rule 7 — the card settles when the complement already holds a shop « à l\'arrivée » line: only the addition is netted', () => {
   const id = paidStay();
   const sold = extraSale.sell(id, [{ articleRef: `option:${beer}`, quantity: 1 }], { source: 'shop', atArrival: true, payment: 'later' });
   assert.equal(sold.status, 200, JSON.stringify(sold.body));
   const before = row(id);
   assert.equal(before.complementAmount, 6);
   const quote = offer.facts(id, { adults: 1 }).quote;
-  assert.equal(quote.cardPayable, true);
   const done = offer.add(id, { adults: 1 }, { paid: PAID(quote.totalCents), acceptedTotalCents: quote.totalCents });
   assert.equal(done.status, 200, JSON.stringify(done.body));
   const after = row(id);
@@ -48,23 +49,40 @@ test('rule 7 — a shop « à l\'arrivée » purchase made while a party card or
   assert.equal(done.status, 200, JSON.stringify(done.body));
 });
 
-test('rule 7 — the card is offered during the stay: a late guest whose arrival complement is still open: the addition lands there and the card note settles it', () => {
+test('rule 7 — the card pays during the stay: a late guest whose arrival complement is still open: the addition lands there and the card note settles it', () => {
   const id = paidStay({ startDate: todayIso(), nights: 3 });
   db.prepare('UPDATE reservations SET checkInDone = 1 WHERE id = ?').run(id);
   const quote = offer.facts(id, { adults: 1 }).quote;
   assert.ok(quote.totalCents > 0);
-  assert.equal(quote.cardPayable, true);
   const done = offer.add(id, { adults: 1 }, { paid: PAID(quote.totalCents), acceptedTotalCents: quote.totalCents });
   assert.equal(done.status, 200, JSON.stringify(done.body));
   assert.equal(Number(row(id).adults), 3);
 });
 
-test('rule 7 — an addition that melts into an unpaid balance is not card-payable', () => {
+test('rules 6, 7 — an addition that melts into an unpaid balance is paid by card too: the balance keeps its pre-addition amount, the 34,50 € are a recorded payment', () => {
   const id = stay({ propertyId: 9712 });
-  assert.equal(offer.facts(id, { adults: 1 }).quote.cardPayable, false);
-  const refused = offer.add(id, { adults: 1 }, { paid: PAID(5000) });
-  assert.deepEqual([refused.status, refused.body.code], [409, 'NOT_COLLECTABLE']);
-  assert.equal(Number(row(id).adults), 2);
+  const before = row(id);
+  const held = receivedCents(id);
+  const quote = offer.facts(id, { adults: 1 }).quote;
+  assert.equal(quote.totalCents, 3450);
+  const done = offer.add(id, { adults: 1 }, { paid: PAID(quote.totalCents), acceptedTotalCents: quote.totalCents });
+  assert.equal(done.status, 200, JSON.stringify(done.body));
+  const after = row(id);
+  assert.deepEqual([Number(after.adults), after.balanceAmount, after.balancePaid, after.complementAmount], [3, before.balanceAmount, 0, before.complementAmount]);
+  assert.equal(receivedCents(id) - held, 3450);
+});
+
+test('rules 6, 7 — mid-stay, once the arrival complement is settled: the card pays the addition, nothing is left owed for it', () => {
+  const id = paidStay({ startDate: todayIso(), nights: 3 });
+  db.prepare('UPDATE reservations SET checkInDone = 1, complementPaid = 1 WHERE id = ?').run(id);
+  const quote = offer.facts(id, { adults: 1 }).quote;
+  assert.ok(quote.totalCents > 0);
+  const held = receivedCents(id);
+  const done = offer.add(id, { adults: 1 }, { paid: PAID(quote.totalCents), acceptedTotalCents: quote.totalCents });
+  assert.equal(done.status, 200, JSON.stringify(done.body));
+  assert.equal(Number(row(id).adults), 3);
+  assert.equal(receivedCents(id) - held, quote.totalCents);
+  assert.equal(row(id).complementPaid, 1, 'the settled complement is not reopened');
 });
 
 test('rule 2 — a platform stay with its brut entered: the addition goes to the complement, claimed from the guest, and the card settles it', () => {
@@ -73,7 +91,7 @@ test('rule 2 — a platform stay with its brut entered: the addition goes to the
   const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
   assert.equal(controller.performUpdate(id, { ...storedBody(id), platformGrossAmount: 300, platformPayoutAmount: 250 }, {}).status, 200);
   const quote = offer.facts(id, { adults: 1 }).quote;
-  assert.deepEqual([quote.inComplement, quote.cardPayable, quote.totalCents], [true, true, 3450]);
+  assert.equal(quote.totalCents, 3450);
   const done = offer.add(id, { adults: 1 }, { paid: PAID(3450), acceptedTotalCents: 3450 });
   assert.equal(done.status, 200, JSON.stringify(done.body));
   assert.equal(row(id).balanceAmount, 300, 'the platform solde is untouched');
@@ -85,10 +103,8 @@ test('rule 2 — a platform stay with its brut entered: the addition goes to the
   assert.deepEqual([row(other).complementAmount, row(other).complementPaid], [34.5, 0]);
 });
 
-test('rule 2 — an unpaid acompte and solde: the addition joins the balance and the quote says so (not the complement)', () => {
+test('rule 2 — an unpaid acompte and solde: the addition joins the balance when no card pays it', () => {
   const id = stay({ propertyId: 9709 });
-  const quote = offer.facts(id, { adults: 1 }).quote;
-  assert.deepEqual([quote.inComplement, quote.cardPayable], [false, false]);
   assert.equal(offer.add(id, { adults: 1 }).status, 200);
   assert.deepEqual([row(id).complementAmount, row(id).balanceAmount], [0, 403.5]);
 });

@@ -1,4 +1,4 @@
-// specs/guest-app/guest-app-party-and-beds.md rules 1-10 — « Voyageurs » through the guest API on the real core: the page, the server's quote, a note or 0 € addition written at
+// specs/guest-app/guest-app-party-and-beds.md rules 1-10 — « Voyageurs » through the guest API on the real core: the page, the server's quote, a 0 € addition written at
 // once, a card addition written only once paid (and `paid_conflict` when the lodging filled meanwhile), idempotency, the push and the notice, open until the stay is over, the demo.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -49,6 +49,7 @@ const add = async (ctx, body, key = KEY) => {
   });
   return { status: res.status, body: await res.json() };
 };
+const ACCEPT = { nonRefundableAccepted: true };
 const adultsOf = (ctx) => Number(row(ctx.stayId).adults);
 
 test('rules 1, 3 — the page: the counts, what is left, the capacity sentence, the party line on /me', () => withParty(async (ctx) => {
@@ -65,7 +66,7 @@ test('rules 1, 3 — the page: the counts, what is left, the capacity sentence, 
   assert.equal(me.body.data.stay.partyLabel, '2 voyageurs');
 }));
 
-test('rule 4 — the server quotes the whole stay: supplement line, total, one button per way', () => withParty(async (ctx) => {
+test('rule 4, 6 — the server quotes the whole stay: supplement line, total, the non-refundable notice, one card button', () => withParty(async (ctx) => {
   const res = await quote(ctx, { adults: 1 });
   assert.equal(res.status, 200, JSON.stringify(res.body));
   const data = res.body.data;
@@ -73,62 +74,36 @@ test('rule 4 — the server quotes the whole stay: supplement line, total, one b
   assert.deepEqual(data.lines.map((l) => l.amountCents), [3000]);
   assert.match(data.lines[0].label, /voyageur supplémentaire/);
   assert.match(data.totalLabel, /30,00\s€/);
-  assert.match(data.buttons.card, /^Payer 30,00\s€ et ajouter$/);
-  assert.match(data.buttons.note, /^Ajouter · 30,00\s€ à l’arrivée$/);
+  assert.match(data.buttons.card, /^Payer 30,00\s€ en ligne et ajouter$/);
+  assert.equal(data.buttons.note, undefined, 'no « À l’arrivée »');
+  assert.match(data.nonRefundable.notice, /^Non remboursable, comme votre séjour/);
+  assert.equal(data.nonRefundable.accept, 'J’ai compris, ce supplément n’est pas remboursable.');
   assert.equal(data.canCard, true);
   assert.equal(adultsOf(ctx), 2, 'a quote writes nothing');
 }));
 
-test('rule 4 — a traveller inside the included guests is free: the button says « Ajouter 1 voyageur »', () => withParty(async (ctx) => {
+test('rule 4, 6 — a traveller inside the included guests is free: « Ajouter 1 voyageur », no notice, no box', () => withParty(async (ctx) => {
   db.prepare('UPDATE reservations SET adults = 1 WHERE id = ?').run(ctx.stayId);
   const data = (await quote(ctx, { adults: 1 })).body.data;
-  assert.deepEqual([data.free, data.totalCents, data.buttons.none, data.canNote], [true, 0, 'Ajouter 1 voyageur', false]);
+  assert.deepEqual([data.free, data.totalCents, data.buttons.none, data.nonRefundable], [true, 0, 'Ajouter 1 voyageur', null]);
   assert.match(data.lines[0].label, /compris dans votre tarif/);
 }));
 
 test('rule 3 — above the capacity: refused PARTY_OVER_CAPACITY at the quote and at the booking, nothing written', () => withParty(async (ctx) => {
   const res = await quote(ctx, { adults: 4 });
   assert.deepEqual([res.status, res.body.error.code], [409, 'PARTY_OVER_CAPACITY']);
-  const booked = await add(ctx, { add: { adults: 4 }, payment: 'note', quotedTotalCents: 0 });
+  const booked = await add(ctx, { add: { adults: 4 }, quotedTotalCents: 0 });
   assert.deepEqual([booked.status, booked.body.error.code], [409, 'PARTY_OVER_CAPACITY']);
   assert.equal(adultsOf(ctx), 2);
 }));
 
-test('rules 6, 7, 9, 10 — « À l’arrivée »: written at once, the amount in the arrival complement, the staff pushed once, the notice says what to do next', () => withParty(async (ctx) => {
-  const res = await add(ctx, { add: { adults: 1 }, payment: 'note', quotedTotalCents: 3000 });
-  assert.equal(res.status, 200, JSON.stringify(res.body));
-  assert.equal(res.body.data.written, true);
-  assert.match(res.body.data.notice, /^1 voyageur ajouté, 30,00\s€ à régler à l’arrivée\./);
-  const stored = row(ctx.stayId);
-  assert.deepEqual([stored.adults, stored.complementAmount, stored.balanceAmount], [3, 30, row(ctx.stayId).balanceAmount]);
-  await flush();
-  const pushes = ctx.pushes.filter((p) => p.key === 'guest-party');
-  assert.equal(pushes.length, 1);
-  assert.match(pushes[0].payload.body, /\+1 voyageur \(30,00\s€ à l’arrivée\)$/);
-  assert.match(pushes[0].payload.url, new RegExp(`/reservations/${ctx.stayId}$`));
-  assert.match(JSON.stringify(historyOf(ctx.stayId)), /Voyageurs ajoutés dans l’application séjour/);
-}));
-
-test('rule 7 — idempotency: the same key replays the first answer, nothing is added twice', () => withParty(async (ctx) => {
-  const body = { add: { adults: 1 }, payment: 'note', quotedTotalCents: 3000 };
-  assert.equal((await add(ctx, body)).status, 200);
-  const again = await add(ctx, body);
-  assert.equal(again.status, 200);
-  assert.equal(adultsOf(ctx), 3);
-  await flush();
-  assert.equal(ctx.pushes.filter((p) => p.key === 'guest-party').length, 1);
-}));
-
-test('rule 6 — a total that moved since the quote is refused PARTY_QUOTE_STALE with the new quote', () => withParty(async (ctx) => {
-  const res = await add(ctx, { add: { adults: 1 }, payment: 'note', quotedTotalCents: 100 });
-  assert.deepEqual([res.status, res.body.error.code], [409, 'PARTY_QUOTE_STALE']);
-  assert.equal(res.body.error.details.quote.totalCents, 3000);
+test('rule 6 — above 0 € the acceptance is required: without it PARTY_TERMS_REQUIRED, no order, nothing written; a free addition needs none', () => withParty(async (ctx) => {
+  for (const body of [{ add: { adults: 1 }, quotedTotalCents: 3000 }, { add: { adults: 1 }, quotedTotalCents: 3000, nonRefundableAccepted: false }]) {
+    const refused = await add(ctx, body);
+    assert.deepEqual([refused.status, refused.body.error.code], [400, 'PARTY_TERMS_REQUIRED']);
+  }
+  assert.equal(orderRows(ctx.stayId).length, 0);
   assert.equal(adultsOf(ctx), 2);
-}));
-
-test('rule 6 — a free addition needs no payment choice; a paid one does', () => withParty(async (ctx) => {
-  const none = await add(ctx, { add: { adults: 1 }, quotedTotalCents: 3000 });
-  assert.equal(none.status, 400);
   db.prepare('UPDATE reservations SET adults = 1 WHERE id = ?').run(ctx.stayId);
   const free = await add(ctx, { add: { adults: 1 }, quotedTotalCents: 0 }, 'party-key-free-1');
   assert.equal(free.status, 200, JSON.stringify(free.body));
@@ -136,14 +111,30 @@ test('rule 6 — a free addition needs no payment choice; a paid one does', () =
   assert.equal(adultsOf(ctx), 2);
 }));
 
-test('rule 7 — « Carte, maintenant »: an order awaits its payment and nothing is written; paid → written, settled by a card note (nothing left at the door), one push, a second webhook changes nothing', () => withParty(async (ctx) => {
-  const res = await add(ctx, { add: { adults: 1 }, payment: 'card', quotedTotalCents: 3000 });
+test('rule 6 — « À l’arrivée » and « sur votre solde » are gone: a payment way is not a field of the request any more', () => withParty(async (ctx) => {
+  const res = await add(ctx, { add: { adults: 1 }, payment: 'note', quotedTotalCents: 3000, ...ACCEPT });
+  assert.deepEqual([res.status, res.body.error.code], [400, 'INVALID_INPUT']);
+  assert.equal(adultsOf(ctx), 2);
+}));
+
+test('rule 6 — a total that moved since the quote is refused PARTY_QUOTE_STALE with the new quote', () => withParty(async (ctx) => {
+  const res = await add(ctx, { add: { adults: 1 }, quotedTotalCents: 100, ...ACCEPT });
+  assert.deepEqual([res.status, res.body.error.code], [409, 'PARTY_QUOTE_STALE']);
+  assert.equal(res.body.error.details.quote.totalCents, 3000);
+  assert.equal(adultsOf(ctx), 2);
+}));
+
+test('rules 6, 7, 9, 10 — card: an order awaits its payment with the acceptance stored and nothing written; paid → written, nothing left at the door, one push, a second webhook changes nothing', () => withParty(async (ctx) => {
+  const res = await add(ctx, { add: { adults: 1 }, quotedTotalCents: 3000, ...ACCEPT });
   assert.equal(res.status, 200, JSON.stringify(res.body));
   assert.ok(res.body.data.paymentUrl);
   assert.equal(adultsOf(ctx), 2);
   const [order] = orderRows(ctx.stayId);
   assert.deepEqual([order.status, order.payment, order.total], ['awaiting_payment', 'card', 30]);
-  assert.equal(JSON.parse(order.linesJson)[0].kind, 'party');
+  const line = JSON.parse(order.linesJson)[0];
+  assert.equal(line.kind, 'party');
+  assert.equal(line.terms.wording, 'J’ai compris, ce supplément n’est pas remboursable.');
+  assert.match(line.terms.acceptedAt, /^\d{4}-\d{2}-\d{2}T/);
   const page = await ctx.call('GET', `${URL}/orders/${order.id}`);
   assert.equal(page.status, 200, JSON.stringify(page.body));
   assert.match(page.body.data.lines[0].label, /1 voyageur supplémentaire \(1 adulte\)/);
@@ -155,12 +146,39 @@ test('rule 7 — « Carte, maintenant »: an order awaits its payment and nothin
   const pushes = ctx.pushes.filter((p) => p.key === 'guest-party');
   assert.equal(pushes.length, 1);
   assert.match(pushes[0].payload.body, /\+1 voyageur \(30,00\s€ payés\)$/);
+  assert.match(pushes[0].payload.url, new RegExp(`/reservations/${ctx.stayId}$`));
+  assert.match(JSON.stringify(historyOf(ctx.stayId)), /Voyageurs ajoutés dans l’application séjour/);
   await pay(order, ctx.card);
   assert.equal(adultsOf(ctx), 3);
 }));
 
+test('rule 7 — idempotency: the same key replays the first answer, one order and nothing added twice', () => withParty(async (ctx) => {
+  const body = { add: { adults: 1 }, quotedTotalCents: 3000, ...ACCEPT };
+  const first = await add(ctx, body);
+  const again = await add(ctx, body);
+  assert.deepEqual([first.status, again.status], [200, 200]);
+  assert.equal(again.body.data.orderId, first.body.data.orderId);
+  assert.equal(orderRows(ctx.stayId).length, 1);
+}));
+
+test('rule 6, 7 — a direct stay whose solde is unpaid pays the addition by card: the card is offered, the solde stays what it was, the payment is recorded for the quoted 30 €', () => withParty(async (ctx) => {
+  const before = row(ctx.stayId);
+  const data = (await quote(ctx, { adults: 1 })).body.data;
+  assert.deepEqual([data.canCard, data.totalCents], [true, 3000]);
+  const res = await add(ctx, { add: { adults: 1 }, quotedTotalCents: 3000, ...ACCEPT });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  await pay(orderRows(ctx.stayId)[0], ctx.card);
+  const stored = row(ctx.stayId);
+  assert.equal(orderRows(ctx.stayId)[0].status, 'paid');
+  assert.deepEqual([stored.adults, stored.balanceAmount, stored.balancePaid, stored.complementAmount], [3, before.balanceAmount, 0, before.complementAmount]);
+  const paid = db.prepare("SELECT COALESCE(SUM(amountCents), 0) AS cents FROM payment_allocations WHERE documentRef = ? AND kind = 'payment'").get(`reservation:${ctx.stayId}`);
+  assert.equal(paid.cents, 3000);
+  await flush();
+  assert.match(ctx.pushes.filter((p) => p.key === 'guest-party')[0].payload.body, /\(30,00\s€ payés\)$/);
+}, { paid: false }));
+
 test('rule 7 — paid while the lodging filled meanwhile: nothing is written, the order is paid_conflict and flagged for refund', () => withParty(async (ctx) => {
-  await add(ctx, { add: { adults: 1 }, payment: 'card', quotedTotalCents: 3000 });
+  await add(ctx, { add: { adults: 1 }, quotedTotalCents: 3000, ...ACCEPT });
   db.prepare('UPDATE reservations SET adults = 5 WHERE id = ?').run(ctx.stayId);
   await pay(orderRows(ctx.stayId)[0], ctx.card);
   assert.equal(orderRows(ctx.stayId)[0].status, 'paid_conflict');
@@ -169,33 +187,20 @@ test('rule 7 — paid while the lodging filled meanwhile: nothing is written, th
   assert.equal(ctx.pushes.filter((p) => p.key === 'guest-party').length, 0);
 }));
 
-test('rule 7 — the card is refused when the addition melted into an unpaid balance, and the words say « sur votre solde », not « à l’arrivée »', () => withParty(async (ctx) => {
-  const data = (await quote(ctx, { adults: 1 })).body.data;
-  assert.equal(data.canCard, false);
-  assert.equal(data.noteLabel, 'Sur votre solde');
-  assert.match(data.buttons.note, /sur votre solde$/);
-  const res = await add(ctx, { add: { adults: 1 }, payment: 'card', quotedTotalCents: data.totalCents });
-  assert.deepEqual([res.status, res.body.error.code], [409, 'PARTY_NO_CARD']);
-  const noted = await add(ctx, { add: { adults: 1 }, payment: 'note', quotedTotalCents: data.totalCents }, 'party-key-balance');
-  assert.equal(noted.status, 200, JSON.stringify(noted.body));
-  assert.match(noted.body.data.notice, /ajoutés à votre solde/);
-  await flush();
-  assert.match(ctx.pushes.filter((p) => p.key === 'guest-party')[0].payload.body, /sur le solde\)$/);
-}, { paid: false }));
-
-test('rule 7 — « À l’arrivée » after an open card order withdraws it: the old link, paid later, writes nothing twice', () => withParty(async (ctx) => {
-  await add(ctx, { add: { adults: 1 }, payment: 'card', quotedTotalCents: 3000 });
+test('rule 7 — a free addition made while a card order is held withdraws it: the old link, paid later, writes nothing twice', () => withParty(async (ctx) => {
+  await add(ctx, { add: { adults: 1 }, quotedTotalCents: 3000, ...ACCEPT });
   const [held] = orderRows(ctx.stayId);
-  const noted = await add(ctx, { add: { adults: 1 }, payment: 'note', quotedTotalCents: 3000 }, 'party-key-second');
-  assert.equal(noted.status, 200, JSON.stringify(noted.body));
-  assert.equal(adultsOf(ctx), 3);
+  db.prepare('UPDATE reservations SET adults = 1 WHERE id = ?').run(ctx.stayId);
+  const second = await add(ctx, { add: { adults: 1 }, quotedTotalCents: 0 }, 'party-key-second');
+  assert.equal(second.status, 200, JSON.stringify(second.body));
+  assert.equal(adultsOf(ctx), 2);
   assert.equal(orderRows(ctx.stayId).find((o) => o.id === held.id).status, 'abandoned');
   await pay(held, ctx.card).catch(() => {});
-  assert.equal(adultsOf(ctx), 3, 'the abandoned order never writes its travellers');
+  assert.equal(adultsOf(ctx), 2, 'the abandoned order never writes its travellers');
 }));
 
 test('rule 7 — a shop « à l’arrivée » purchase made while a party card order is held does not turn the party payment into a conflict', () => withParty(async (ctx) => {
-  await add(ctx, { add: { adults: 1 }, payment: 'card', quotedTotalCents: 3000 });
+  await add(ctx, { add: { adults: 1 }, quotedTotalCents: 3000, ...ACCEPT });
   const beer = Number(db.prepare("INSERT INTO options (title, price, priceType) VALUES ('Bière voyageurs', 6, 'per_stay')").run().lastInsertRowid);
   db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (?, ?)').run(row(ctx.stayId).propertyId, beer);
   const sold = require('../../../domains/reservations/utils/extraSale').sell(ctx.stayId, [{ articleRef: `option:${beer}`, quantity: 1 }], { source: 'shop', atArrival: true, payment: 'later' });
@@ -205,11 +210,18 @@ test('rule 7 — a shop « à l’arrivée » purchase made while a party card o
   assert.deepEqual([adultsOf(ctx), row(ctx.stayId).complementAmount], [3, 6]);
 }));
 
+test('rule 6 — without a payment provider the addition is not payable: CARD_UNAVAILABLE, nothing written (the quote says canCard false)', () => withParty(async (ctx) => {
+  assert.equal((await quote(ctx, { adults: 1 })).body.data.canCard, false);
+  const res = await add(ctx, { add: { adults: 1 }, quotedTotalCents: 3000, ...ACCEPT });
+  assert.deepEqual([res.status, res.body.error.code], [409, 'CARD_UNAVAILABLE']);
+  assert.equal(adultsOf(ctx), 2);
+}, { card: false }));
+
 test('rule 2bis — open after the D-3 freeze of the beds: still addable, and the push says the beds are closed', async () => {
   const ctx = await openBeds({ adults: 2, daysAhead: 2 });
   try {
-    db.prepare('UPDATE reservations SET depositPaid = 1, balancePaid = 1 WHERE id = ?').run(ctx.stayId);
-    const res = await add(ctx, { add: { adults: 1 }, payment: 'note', quotedTotalCents: 3000 });
+    db.prepare('UPDATE reservations SET adults = 1, depositPaid = 1, balancePaid = 1 WHERE id = ?').run(ctx.stayId);
+    const res = await add(ctx, { add: { adults: 1 }, quotedTotalCents: 0 });
     assert.equal(res.status, 200, JSON.stringify(res.body));
     assert.doesNotMatch(res.body.data.notice, /couchages/, 'the beds are closed: no reminder');
     await flush();
@@ -220,15 +232,16 @@ test('rule 2bis — open after the D-3 freeze of the beds: still addable, and th
 });
 
 test('rule 10 — the notice reminds the beds only while the beds card is open', () => withParty(async (ctx) => {
-  const res = await add(ctx, { add: { adults: 1 }, payment: 'note', quotedTotalCents: 3000 });
+  db.prepare('UPDATE reservations SET adults = 1 WHERE id = ?').run(ctx.stayId);
+  const res = await add(ctx, { add: { adults: 1 }, quotedTotalCents: 0 });
   assert.doesNotMatch(res.body.data.notice, /couchages/, 'no plan: no beds card, no reminder');
 }));
 
 test('rule 10 — with a bed plan and a bed linen option, the notice says « Pensez aux couchages »', async () => {
   const ctx = await openBeds({ adults: 2 });
   try {
-    db.prepare('UPDATE reservations SET depositPaid = 1, balancePaid = 1 WHERE id = ?').run(ctx.stayId);
-    const res = await add(ctx, { add: { adults: 1 }, payment: 'note', quotedTotalCents: 3000 });
+    db.prepare('UPDATE reservations SET adults = 1, depositPaid = 1, balancePaid = 1 WHERE id = ?').run(ctx.stayId);
+    const res = await add(ctx, { add: { adults: 1 }, quotedTotalCents: 0 });
     assert.equal(res.status, 200, JSON.stringify(res.body));
     assert.match(res.body.data.notice, /Pensez aux couchages\.$/);
   } finally {
