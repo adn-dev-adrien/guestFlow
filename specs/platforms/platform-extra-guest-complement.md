@@ -87,7 +87,9 @@ still be offered. The operator keeps a single way of working: the usual composit
 
 13. **The existing « Offrir » toggle** (`extraGuestSurchargeOffered`) applies, on a non-direct
     reservation, **to the complement part only**: the in-brut part was paid on the platform and is never
-    « offered ». Direct reservations keep today's meaning.
+    « offered ». Direct reservations keep today's meaning. Since `specs/sas/offer-whole-complement.md`, offering
+    the added people (the « Voyageurs ajoutés » line and its tax) removes them from the reservation instead of
+    keeping them at 0 € (SAS arrival; the departure SAS keeps the old behaviour on this line).
 14. **Offered = lossless**: the line shows its real price struck through and counts 0 €, like every
     other offered complement line (`sas-offer-complement-lines.md` rules 2–3).
 15. Offering survives a change of composition: the flag stays, the amount it hides is recomputed.

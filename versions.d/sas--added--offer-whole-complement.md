@@ -1,0 +1,1 @@
+- Tout le complément d'arrivée non réglé peut être offert d'un geste, ligne par ligne ou en bloc ; offrir les personnes ajoutées les retire de la réservation.

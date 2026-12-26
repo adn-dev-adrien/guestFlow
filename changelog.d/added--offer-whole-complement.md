@@ -1,0 +1,2 @@
+- The arrival and departure SAS and the reservation fiche offer every unpaid line of the arrival complement, or the whole complement at once (« Tout offrir »).
+- Offering the people added after payment removes them from the reservation, so their tourist tax is neither billed nor declared.

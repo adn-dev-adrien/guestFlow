@@ -127,24 +127,29 @@ them from the reservation**, so their tourist tax is neither billed nor declared
 |---|---|---|---|
 | `utils/` | `server/src/domains/catalogue/utils/complementGapLines.js` | T | Each gap line carries `offerable` and `addedGuests: true` when its gap is explained by added people; offered keys render `offered: 1`, `amount: 0`, `originalAmount`. |
 | `utils/` | `server/src/domains/reservations/utils/complementAllocation.js` | T | Allocates the offered gap amounts to their poste (rule 10), tax untouched. |
-| `utils/` | `server/src/domains/reservations/utils/addedGuestsOffer.js` | C | Pure: the paid party to restore (`soldPartyOf(row)`) and whether the tax gap comes from added people. |
+| `utils/` | `server/src/domains/reservations/utils/addedGuestsOffer.js` | C | Pure: the paid party to restore (`soldPartyOf(row)`, `restoredPartyOf`), the removal text, and the flag of the lines that come from added people. |
+| `utils/` | `server/src/domains/reservations/utils/offeredGaps.js` | C | Pure: which gap lines are offerable by key, the amount of the offered keys and the derived `complementAmountOverride`. |
+| `models/` | `server/src/domains/reservations/models/reservationsModelOfferedExtras.js` | T | `removeAddedGuests`, `storeOfferedGaps`, `applyOfferedGaps`: the gesture shared by both SAS commits and the fiche save. |
+| `models/` | `server/src/domains/reservations/models/reservationsSasOffersModel.js` | T | The stored keys seed the offered set of both recaps on a re-open. |
 | `models/` | `server/src/domains/reservations/models/reservationsSasPlanModel.js` | T | Recap lines of both SAS: gap and recalled gap lines served with their key and `offerable`; « Tout offrir » state served. |
 | `models/` | `server/src/domains/reservations/models/reservationsSasCommitModel.js` | T | Commit accepts `offeredGapKeys` and `removeAddedGuests`; restores the party, stores the keys, re-quotes. |
-| `models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Save of the fiche accepts the same two fields and the offered end-of-stay lines (rule 13). |
+| `controllers/` | `server/src/domains/reservations/controllers/reservationsUpdateController.js` | T | Save of the fiche accepts `complementOfferedGaps` and `removeAddedGuests`. |
 | `controllers/` | `server/src/plugins/sas/controller.js` | T | Validates and forwards the new commit fields. |
 | `controllers/` | `server/src/domains/reservations/controllers/reservationsQuoteController.js` | T | Live quote serves the complement lines with keys, `offerable`, `offered` and the party a removal would restore. |
 | `utils/` | `server/src/plugins/sas/sasAudit.js` | T | History line of rule 9 and « (offert) » on gap lines. |
-| `db/` | `server/src/schema.sql` + `server/src/migrations/` | T/C | Column `complementOfferedGaps TEXT` (JSON array of keys), null by default; no data to migrate. |
+| db/ | `server/src/schema.sql` + `server/src/migrations/` | T/C | Column `complementOfferedGaps TEXT` (JSON array of keys), null by default; no data to migrate. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/sas/` | `client/src/plugins/sas/renderSasStepContent.jsx`, `client/src/plugins/sas/renderSasDepartureRecap.jsx` | T | Gap lines rendered through `OfferableLine` with the server's `offerable`; « Tout offrir » next to the total. |
-| `plugins/sas/` | `client/src/plugins/sas/arrivalDraft.js`, `client/src/plugins/sas/departureDraft.js` | T | Map the offered set onto `offeredGapKeys` / `removeAddedGuests`. |
-| `components/reservation/` | `client/src/components/reservation/FinanceSection.jsx` | T | `ComplementDetail` lines with `OfferButton` and « Tout offrir »; form fields updated from the server's answer. |
+| plugins/sas/ | `client/src/plugins/sas/renderSasStepContent.jsx`, `client/src/plugins/sas/renderSasDepartureRecap.jsx` | T | Gap lines rendered through `OfferableLine` with the server's `offerable`; « Tout offrir » next to the total. |
+| plugins/sas/ | `client/src/plugins/sas/arrivalDraft.js`, `client/src/plugins/sas/departureDraft.js` | T | Map the offered set onto `offeredGapKeys` / `removeAddedGuests`. |
+| plugins/sas/ | `client/src/plugins/sas/offerGroup.js` | C | The offer keys of a recap line (the added people share one key), « Tout offrir » keys and the draft fields. |
+| plugins/sas/ | `client/src/plugins/sas/OfferableLine.jsx` | T | `OfferAllButton`. |
+| components/reservation/ | `client/src/components/reservation/FinanceSection.jsx` | T | `ComplementDetail` lines with `OfferButton` and « Tout offrir »; form fields `complementOfferedGaps` / `removeAddedGuests` (wired through the `useFiche*` hooks of `client/src/pages/reservation/`, `client/src/utils/ficheQuoteBody.js`). |
 
-Components — consumed: `OfferableLine`, `OfferButton` (`SummaryRows.jsx`). Created: none.
+Components — consumed: `OfferableLine`, `OfferButton` (`client/src/components/fiche/SummaryRows.jsx`). Created: none.
 
 ### 4.3 API contract
 
@@ -172,7 +177,11 @@ Server unit tests (`server/src/tests/offer-whole-complement.unit.test.js`): offe
 supplémentaire » restores the paid party and drops both gaps; tax gap not from added people stays and has no
 toggle; offered option gap booked on its poste; « Tout offrir » → 0 € with no tax left; re-open restores the
 keys; typed amount clears keys and vice versa; collected complement refuses; platform « Voyageurs ajoutés ».
-Client: one Vitest per recap for « Tout offrir ». Manual: SAS arrival and departure (deferred complement) on a
+Result: 12 server tests; client Vitest `ReservationSasDialog.offer-whole-complement.test.jsx` (2) and
+`ReservationSasDialog.offer-whole-complement-departure.test.jsx` (1). Delivered limits: the fiche offers the arrival gap
+lines and the added people only (not the stored end-of-stay lines, rule 13: no write path yet); a stay whose paid party
+is unknown (hand-created `direct`, no sold party stored) offers « Voyageur supplémentaire » as money only, the tax staying
+due. Manual: SAS arrival and departure (deferred complement) on a
 stay with one added adult, mobile check at 390 px.
 
 ## 8. Out of scope
