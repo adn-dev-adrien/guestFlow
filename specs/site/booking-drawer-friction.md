@@ -183,6 +183,15 @@ can either pay now or send a request without paying.
     the visitor still composes outside them is refused by the quote's `stayRefusal`
     ([public-api.md](public-api.md) rule 12; [wordpress-plugin.md](wordpress-plugin.md) rule 30).
 
+### Folded travellers and the degressive saving (loop December 3, 2026-12-26, owner decisions ux-1, ux-4)
+
+23. **The travellers fold on one line** (amends rule 7's rendering, not its order: the block stays above the calendar). The drawer opens on « 2 adultes · 0 enfant ▾ » (adults;
+    teens + children; babies only when there are some, words in the visitor's language), a button with `aria-expanded` that opens the steppers, the capacity notes and the cot
+    row on tap; the line follows every stepper. The calendar and the first price sit under it, on the first screen of a phone. Test: `wordpress-booking-view.travellers-fold.test.jsx`.
+24. **The recap says what the degressive nights saved.** The pricing engine returns `degressiveSaving` (Σ over progressive nights of the season's full nightly price minus the night's
+    price) and the public quote adds `degressiveSaving` (euros) and `degressiveSavingLabel`, the sentence « Vous économisez 191,40 € » / « You save 191,40 € » (a whole amount without
+    cents), null when nothing was saved. The drawer draws the sentence under the nights line, nothing computed. Test: `public-quote-degressive-saving.unit.test.js`.
+
 ---
 
 ## 4. Architecture

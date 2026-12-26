@@ -236,6 +236,10 @@ with figures read from GuestFlow, never written into the site. This lifts « the
     (rule 2 of `specs/linen/bathrobe-stay-option.md`). A quote's session with a count names the article in the guest's language (`equipmentLabel`). Test: `guest-shop-equipment-offered.unit.test.js` (2).
     The picker's equipment rows are a two-column row (label, stepper) with the page's bottom padding equal to the sticky bar's, at 390 px.
 
+37. **The bath names the party price under « Personnes »** _(2026-12-26, loop December 3, owner decision ux-3; reads rule 35)_. The site's session block builds the hint from the served
+    `includedPeople` and `extraPersonCents`: « 2 personnes comprises, 15 € par personne en plus » (« 1 personne comprise » for one); both figures are the server's, the block only formats
+    them. A resource without them (or a voucher-only activity) keeps « Pour préparer la séance · 8 au plus ». Test: `wordpress-booking-view.travellers-fold.test.jsx`.
+
 ---
 
 ## 4. Architecture

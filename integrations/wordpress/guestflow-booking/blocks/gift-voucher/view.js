@@ -129,9 +129,10 @@
     return (c.periods && c.periods.length > 1 ? GF.t('gvExtrasFrom', money(c.totalCents)) : money(c.totalCents));
   }
 
-  // « Montant libre · à partir de X » once the server prices a lodging idea (night-at-the-domain spec rule 8), « Montant au choix » before.
+  // « Montant libre · à partir de X » where X is the minimum the field accepts (`minAmountCents`), « Montant au choix » when
+  // GuestFlow serves none. Never `fromCents`: that is the cheapest priced idea stay, not an accepted minimum.
   function freeAmountLabel(c) {
-    return c.fromCents != null ? GF.t('gvFreeFrom', money(c.fromCents)) : GF.t('gvFreeAmount');
+    return Number(c.minAmountCents) > 0 ? GF.t('gvFreeFrom', money(c.minAmountCents)) : GF.t('gvFreeAmount');
   }
 
   // ── Campaigns: the chooser, and the one `open()` every entry goes through ─────────────────────

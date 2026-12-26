@@ -469,10 +469,6 @@ msgstr "See the other one"
 msgid "Votre séjour"
 msgstr "Your stay"
 
-#: includes/class-gf-blocks.php:149
-msgid "Voyageurs"
-msgstr "Guests"
-
 #: includes/class-gf-settings.php:226
 msgid "Vérification SSL"
 msgstr "SSL verification"
@@ -1749,3 +1745,31 @@ msgstr "We will get back to you by email within 24 hours about the payment. No p
 #: specs/site/payment-failure-fallback.md rule 14
 msgid "Le créneau n’est pas bloqué : nous revenons vers vous sous 24 h pour le confirmer et le régler. Aucun paiement n’a été pris."
 msgstr "The slot is not held: we will get back to you by email within 24 hours to confirm it and take the payment. No payment was taken."
+
+#: specs/site/booking-drawer-friction.md rule 23
+msgid "adulte"
+msgstr "adult"
+
+#: specs/site/booking-drawer-friction.md rule 23
+msgid "adultes"
+msgstr "adults"
+
+#: specs/site/booking-drawer-friction.md rule 23
+msgid "enfant"
+msgstr "child"
+
+#: specs/site/booking-drawer-friction.md rule 23
+msgid "enfants"
+msgstr "children"
+
+#: specs/site/booking-drawer-friction.md rule 23
+msgid "bébé"
+msgstr "baby"
+
+#: specs/resources/per-person-equipment.md rule 35
+msgid "%s personnes comprises, %s par personne en plus"
+msgstr "%s people included, %s per extra person"
+
+#: specs/resources/per-person-equipment.md rule 35
+msgid "%s personne comprise, %s par personne en plus"
+msgstr "%s person included, %s per extra person"

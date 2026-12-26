@@ -90,7 +90,7 @@ test('rule 17: the recap is the server’s — lines, total and VAT — and ever
   const { calls } = setup();
   fireEvent.click(await screen.findByText('Un bain nordique', { selector: 'b' }));
   await screen.findByText('Récapitulatif');
-  expect(flat(document.querySelector('.gf-gv-recap').textContent)).toContain('109,00 €');
+  expect(flat(document.querySelector('.gf-gv-recap').textContent)).toContain('109 €');
   expect(document.querySelector('.gf-gv-recap').textContent).toMatch(/dont TVA 20 %.*18,17/);
   expect(document.querySelector('.gf-gv-recap').textContent).toContain('dont TVA 5,5 %');
   expect(lastPrice(calls)).toEqual({ slug: 'bain-jour', extraMinutes: 0, addOns: [] });

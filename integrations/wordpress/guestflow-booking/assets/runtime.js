@@ -27,8 +27,10 @@
   // « €1,234.56 » and disagree with the document the guest receives minutes later.
   GF.euro = function (n) {
     var v = Number(n || 0);
+    // Whole euros print without decimals (« 50 € »), every other amount with two (« 7,50 € »).
+    var digits = Math.round(v * 100) % 100 === 0 ? 0 : 2;
     try {
-      return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(v);
+      return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
     } catch (e) {
       return v.toFixed(2) + ' €';
     }
