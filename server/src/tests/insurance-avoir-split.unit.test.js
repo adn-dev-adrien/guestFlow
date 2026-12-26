@@ -68,10 +68,10 @@ test('rule 37 — a composed stay: each line takes its share of what is left, th
 test('r2-insurance-2 — the closing avoir debits the premium on the third-party account: every account back to 0', NEEDS_PLAN, () => {
   const plan = require('../plugins/accounting-export/accountPlan');
   const { entryLines, accountOf } = require('../domains/finance/utils/accounting/journalLines').create({ accountPlan: plan });
-  const sale = { kind: 'balance', paidDate: '2026-11-01', encaissementTtc: 175, encaissementNetTtc: 175, taxTtc: 0, fraction: 1, commission: null,
+  const sale = { kind: 'balance', paidDate: '2026-11-01', encaissementTtc: 175, encaissementNetTtc: 175, taxTtc: 0, fraction: 1, commission: null, // date-literal-ok: fixed input, nothing compares it with today.
     buckets: [{ name: 'accommodation', ht: 100, vat: 10, ratePercent: 10 }, { name: 'insurancePremium', ht: 50, vat: 0, ratePercent: 0 }, { name: 'options', ht: 12.5, vat: 2.5, ratePercent: 20 }] };
   const legsOf = (e) => { const m = new Map(); for (const l of entryLines(e)) { const a = accountOf(l, 'C'); m.set(a, (m.get(a) || 0) + (l.side === 'debit' ? 1 : -1) * l.amountCents); } return m; };
-  const refund = { kind: 'refund', direction: 'refund', paidDate: '2026-12-01', encaissementTtc: 175, encaissementNetTtc: 175, taxTtc: 0, fraction: 1, commission: null,
+  const refund = { kind: 'refund', direction: 'refund', paidDate: '2026-12-01', encaissementTtc: 175, encaissementNetTtc: 175, taxTtc: 0, fraction: 1, commission: null, // date-literal-ok: fixed input, nothing compares it with today.
     buckets: [{ name: 'accommodation', ht: 100, vat: 10, ratePercent: 10 }, { name: 'options', ht: 59.09, vat: 5.91, ratePercent: 10 }] };
   const addSaleLegs = (legs, e) => {
     for (const l of entryLines(e)) {
@@ -84,7 +84,7 @@ test('r2-insurance-2 — the closing avoir debits the premium on the third-party
     }
     return legs;
   };
-  const closed = closeStayBooks(refund, { reservationId: 1, refundDate: '2026-12-01' }, { entriesOfStay: () => [sale], earlierRefundsOf: () => [], entryOf: () => null, addSaleLegs });
+  const closed = closeStayBooks(refund, { reservationId: 1, refundDate: '2026-12-01' }, { entriesOfStay: () => [sale], earlierRefundsOf: () => [], entryOf: () => null, addSaleLegs }); // date-literal-ok: fixed input, nothing compares it with today.
   const after = legsOf(sale);
   for (const [account, cents] of legsOf(closed)) after.set(account, (after.get(account) || 0) + cents);
   assert.deepEqual([...after].filter(([account, cents]) => cents !== 0 && account !== 'C'), [], 'every account of the sale is back to 0');
@@ -105,14 +105,14 @@ function ledger() {
   db.prepare("INSERT INTO options (id, title, price, priceType, isCancellationInsurance) VALUES (5, 'Assurance annulation', 0, 'per_stay', 1)").run();
   db.prepare(`INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, platform, finalPrice, totalPrice, touristTaxTotal, depositAmount, depositPaid, depositPaidDate,
       balanceAmount, balancePaid, balancePaidDate, readsSaleLines)
-    VALUES (1, 1, 1, '2026-08-10', '2026-08-13', 'direct', 175, 175, 0, 100, 1, '2026-06-01', 75, 1, '2026-07-01', 1)`).run();
+    VALUES (1, 1, 1, '2026-08-10', '2026-08-13', 'direct', 175, 175, 0, 100, 1, '2026-06-01', 75, 1, '2026-07-01', 1)`).run(); // date-literal-ok: fixed input, nothing compares it with today.
   db.prepare(`INSERT INTO reservation_options (reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered, inComplement, insurancePremiumCents, insuranceMarginVatRate, lineId)
     VALUES (1, 5, 1, 65, 1, 'per_stay', 65, 0, 0, 5000, 20, 1)`).run();
   const frozen = JSON.stringify([
     { ref: 'accommodation', kind: 'accommodation', vatClass: 'accommodation', totalCents: 11000 },
     { ref: 'reservation_options:1', kind: 'option', vatClass: 'options', totalCents: 6500, insurancePremiumCents: 5000, insuranceMarginVatRate: 20, collectAt: 'plan' },
   ]);
-  for (const paidDate of ['2026-06-01', '2026-07-01']) db.prepare('INSERT INTO receipt_line_splits (reservationId, paidDate, linesJson, frozenAt) VALUES (1, ?, ?, ?)').run(paidDate, frozen, 'frozen');
+  for (const paidDate of ['2026-06-01', '2026-07-01']) db.prepare('INSERT INTO receipt_line_splits (reservationId, paidDate, linesJson, frozenAt) VALUES (1, ?, ?, ?)').run(paidDate, frozen, 'frozen'); // date-literal-ok: fixed input, nothing compares it with today.
   const accounting = accountingModel.create(db);
   const refunds = refundsModel.createModel(db);
   const A = CSV_HEADERS.indexOf('Compte');
@@ -124,7 +124,7 @@ function ledger() {
     for (const r of buildRows(entries)) sums.set(String(r[A]), (sums.get(String(r[A])) || 0) + Math.round(Number(r[C] || 0) * 100) - Math.round(Number(r[D] || 0) * 100));
     return Object.fromEntries([...sums].filter(([, cents]) => cents !== 0));
   };
-  const refund = (lines, extra = {}) => refunds.create(1, { refundDate: '2026-08-20', method: 'transfer', reason: 'Test', totalTtc: lines.reduce((sum, l) => sum + l.amountTtc, 0), lines, ...extra });
+  const refund = (lines, extra = {}) => refunds.create(1, { refundDate: '2026-08-20', method: 'transfer', reason: 'Test', totalTtc: lines.reduce((sum, l) => sum + l.amountTtc, 0), lines, ...extra }); // date-literal-ok: fixed input, nothing compares it with today.
   return { db, accounting, refund, sales, net };
 }
 const ACCOMMODATION = { lineKey: 'accommodation', label: 'Hébergement', bucket: 'accommodation', quantity: 1, unitPrice: 110, amountTtc: 110, vatRate: 10 };
