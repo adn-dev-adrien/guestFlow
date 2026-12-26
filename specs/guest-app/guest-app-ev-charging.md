@@ -291,8 +291,9 @@ Read `DESIGN.md` first. Interactive summary: `docs/specs/guest-app-ev-charging.h
 ## 9. Open questions
 
 - Accounting account and VAT class of the line: the line is taxed at the stay's options rate (the pricing engine's VAT step cuts the custom lines of a
-  stay with that one rate; the `vatRate` / `vatClass` columns of a custom line serve the external sales only). Billing at 20 % whatever the regime needs a per-line
-  rate in the stay pipeline — to specify before the first real charge; account of the shop's goods unless the owner names another.
+  stay with that one rate; the `vatRate` / `vatClass` columns of a custom line serve the external sales only). That is the establishment's single rate,
+  as for every other sale (`specs/accounting/single-vat-rate.md`: the accountant bills the whole offer at one rate). The owner confirms with the accountant that
+  resold electricity belongs to it; a rate of its own would need a per-line rate in the stay pipeline. Account of the shop's goods unless the owner names another.
 - Composed stays: the page and the SAS step show the lead property's lodging only.
 - An index frozen while the house still answers (a stuck meter) is not detected: only a house silent for more than 5 minutes is.
 - Billing by the kWh on a meter that is not MID-certified: to be checked by the owner with his accountant; a flat
