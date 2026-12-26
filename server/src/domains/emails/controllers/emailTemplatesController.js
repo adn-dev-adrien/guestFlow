@@ -193,6 +193,16 @@ function buildController(model, settingsModel, deps = {}) {
     ...(OUTSIDE_AUTOMATIC_KEYS.includes(row.stableKey) ? { disabledHint: 'Désactivé : le client ne reçoit pas ce mail.' } : {}),
   });
 
+  const reservationState = deps.reservationState || ((id) => require('../models/emailLookupsModel').reservationState(require('../../../database'), id));
+  // A devis in progress → the devis; a cancelled stay → its notice; any other fiche (a platform booking included) → its confirmation.
+  function defaultKeyFor(reservationId) {
+    if (!reservationId) return null;
+    const state = reservationState(reservationId);
+    if (!state) return null;
+    if (state.kind === 'devis') return 'site_quote';
+    return state.cancelledAt ? 'cancellation_notice' : 'reservation_confirmation';
+  }
+
   const withoutBodies = ({ body, bodyEn, ...rest }) => rest; // eslint-disable-line no-unused-vars
 
   // `?view=timeline` — E-mails › Modèles in stay order, grouped by moment (rule 44).
@@ -205,7 +215,12 @@ function buildController(model, settingsModel, deps = {}) {
     // dialogs) that show a name and a moment (rule 16).
     if (req.query && req.query.view === 'picker') return res.json(rows.sort(stayOrder).map(withoutBodies));
     // `?view=stay-picker` — the same, without the e-mails of no stay: the compose and send dialogs address a reservation, which never receives them (outside-stay rule 24).
-    if (req.query && req.query.view === 'stay-picker') return res.json(rows.filter((row) => !OUTSIDE_STAY_TEMPLATE_KEYS.includes(row.stableKey)).sort(stayOrder).map(withoutBodies));
+    // With `reservationId`, the e-mail that matches the fiche's state carries `isDefault` (send-dialog rule 3 amendment, loop R3).
+    if (req.query && req.query.view === 'stay-picker') {
+      const wanted = defaultKeyFor(req.query.reservationId);
+      return res.json(rows.filter((row) => !OUTSIDE_STAY_TEMPLATE_KEYS.includes(row.stableKey)).sort(stayOrder).map(withoutBodies)
+        .map((row) => (wanted && row.stableKey === wanted && row.enabled !== 0 ? { ...row, isDefault: true } : row)));
+    }
     // In stay order, like the timeline: the history filter and the send dialog list them so (rule 44).
     return res.json(rows.sort(stayOrder));
   }

@@ -1,0 +1,1 @@
+- Planning: switching to « Occupation » from « À faire » scrolls to the top, so « Aujourd'hui » and « Légende » are no longer half hidden under the sticky bar.

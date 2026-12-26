@@ -1,6 +1,6 @@
 /**
  * TariffRecipeCard — the property's active tariff recipe on its tarif page
- * (specs/tariff-recipes/spec.md §3.2 rules 7-8, §3.5 rule 29).
+ * (specs/pricing/tariff-recipes.md §3.2 rules 7-8, §3.5 rule 29).
  *
  * Shows the active recipe + the applied version, warns when the recipe file has moved on, lets the
  * operator pick a recipe and APPLY it — always through the preview dialog: the server-computed diff
@@ -151,7 +151,7 @@ function recipeHighlights(recipe, rateInclusions, missingEvents, labels) {
 
   for (const closure of recipe.closures || []) {
     const fr = (md) => md.split('-').reverse().join('/');
-    out.push({ label: 'Fermeture', value: `${closure.label} : ${fr(closure.from)} → ${fr(closure.to)}, chaque année` });
+    out.push({ label: 'Fermeture', value: `${closure.label} : ${closure.from === closure.to ? fr(closure.from) : `${fr(closure.from)} → ${fr(closure.to)}`}, chaque année` });
   }
 
   out.push({ label: 'Horizon', value: `${recipe.horizonYears || 2} ans, étendu automatiquement` });
@@ -179,7 +179,7 @@ function frRange(range) {
   const fr = (iso) => iso.split('-').reverse().join('/');
   const extras = [];
   if (range.minNights != null) extras.push(`min ${range.minNights} nuits`);
-  return `${fr(range.startDate)} → ${fr(range.endDate)}${extras.length ? ` (${extras.join(', ')})` : ''}`;
+  return `${range.startDate === range.endDate ? fr(range.startDate) : `${fr(range.startDate)} → ${fr(range.endDate)}`}${extras.length ? ` (${extras.join(', ')})` : ''}`;
 }
 
 export default function TariffRecipeCard({ propertyId, activeRecipeId, appliedVersion, rateInclusions = [], onApplied, onError }) {
@@ -268,9 +268,9 @@ export default function TariffRecipeCard({ propertyId, activeRecipeId, appliedVe
   };
 
   const changedSeasons = (preview?.seasons || []).filter((s) => s.action !== 'unchanged');
-  // specs/tariff-recipe-platform-cleaning-fee.md rule 11 — a cleaning-fee change is a change too.
+  // specs/pricing/tariff-recipe-platform-cleaning-fee.md rule 11 — a cleaning-fee change is a change too.
   const cleaningFeeChanges = preview?.cleaningFeeChanges || [];
-  // specs/tariff-recipes/spec.md rule 64 — the supplement unit and included guests the recipe sets.
+  // specs/pricing/tariff-recipes.md rule 64 — the supplement unit and included guests the recipe sets.
   const extraGuestChanges = preview?.extraGuestChanges || [];
   const netLabel = (value) => (value == null ? '—' : `${formatCurrency(value)} net`);
 

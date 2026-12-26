@@ -178,7 +178,7 @@ export default function ReservationPage() {
 
       {/* specs/reservations/domain-privatization.md rule 24 — a thin strip stuck under the page bar, drawn by the plugin that
           composes the stay (the sleeping counter); nothing is drawn, nor reserved, without one. */}
-      <Box sx={{ position: 'sticky', top: 'var(--gf-page-bar-bottom, 64px)', zIndex: (t) => t.zIndex.appBar - 2 }}>
+      <Box sx={{ position: { xs: 'static', sm: 'sticky' }, top: 'var(--gf-page-bar-bottom, 64px)', zIndex: (t) => t.zIndex.appBar - 2 }}>
         <Slot
           name="reservation.stickyStrip"
           pluginDrafts={pluginDrafts}
@@ -193,6 +193,7 @@ export default function ReservationPage() {
         summary={pricingSummary}
         headline={stickyHeadline}
         action={collect}
+        pinTotalOnPhone={!stayComposed}
         history={editingReservationId ? (
           <HistoryPanel
             entries={historyEntries}

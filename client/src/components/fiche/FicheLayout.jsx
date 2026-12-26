@@ -11,13 +11,14 @@
  *   history?          ReactNode   full-width slot under the columns (the `HistoryPanel`); omitted → none
  *   headline?         { label, amount, secondary? }   the server's headline figure; omitted → no sticky bar
  *   action?           { label, onClick }   the filled button the sticky bar carries beside the figure (« Encaisser · … »)
+ *   pinTotalOnPhone?  boolean     false → the sticky bar scrolls with the page on a phone (default true)
  *   sheetTitle?       string      accessible name of the sticky bar's sheet (default « Résumé tarifaire »)
  */
 import React from 'react';
 import { Box } from '@mui/material';
 import StickyTotalBar from '../StickyTotalBar';
 
-export default function FicheLayout({ children, summary, history = null, headline = null, action = null, sheetTitle = 'Résumé tarifaire' }) {
+export default function FicheLayout({ children, summary, history = null, headline = null, action = null, sheetTitle = 'Résumé tarifaire', pinTotalOnPhone = true }) {
   return (
     <>
       <Box
@@ -61,6 +62,7 @@ export default function FicheLayout({ children, summary, history = null, headlin
           secondary={headline.secondary}
           action={action}
           sheetTitle={sheetTitle}
+          pinOnPhone={pinTotalOnPhone}
           showBelow="lg"
           // The page padding of the app's main area (App.jsx): flush with the screen's edges and bottom.
           bleed={{ x: { xs: 1.5, sm: 2, md: 3 }, bottom: { xs: 2, md: 3 } }}
