@@ -15,12 +15,11 @@
  */
 import React, { useEffect, useState } from 'react';
 import {
-  Dialog, DialogContent, DialogActions, Button, Stack, Typography, Box, Divider,
+  Dialog, DialogTitle, DialogContent, DialogActions, Button, Stack, Typography, Box, Divider,
   RadioGroup, FormControlLabel, Radio, CircularProgress, useMediaQuery,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { cyan } from '@mui/material/colors';
-import LocalLaundryServiceIcon from '@mui/icons-material/LocalLaundryService';
 import { api, DateField, QuantityField } from '../sdk';
 import { formatLinenBlock } from './formatLinen';
 
@@ -121,13 +120,7 @@ export default function LaundryExtraTripDialog({ open, mode = 'create', date, cu
 
   return (
     <Dialog open={open} onClose={saving ? undefined : onClose} maxWidth="sm" fullWidth fullScreen={fullScreen}>
-      <Box sx={{ bgcolor: cyan[800], color: '#fff', px: 2.5, py: 1.5, display: 'flex', alignItems: 'center', gap: 1 }}>
-        <LocalLaundryServiceIcon />
-        <Box>
-          <Typography variant="subtitle1" sx={{ fontWeight: 800, lineHeight: 1.2 }}>Voyage blanchisserie exceptionnel</Typography>
-          <Typography variant="caption" sx={{ opacity: 0.9, textTransform: 'capitalize' }}>{frDate(draftDate)}</Typography>
-        </Box>
-      </Box>
+      <DialogTitle>Voyage blanchisserie exceptionnel</DialogTitle>
       <DialogContent sx={{ pt: 2 }}>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           Tout le linge sale accumulé depuis le dernier voyage part à la blanchisserie, et ce qui y est
@@ -216,7 +209,13 @@ export default function LaundryExtraTripDialog({ open, mode = 'create', date, cu
           </Stack>
         )}
       </DialogContent>
-      <DialogActions sx={{ px: 2.5, pb: 2, gap: 1 }}>
+      <DialogActions sx={{
+        flexDirection: { xs: 'column', sm: 'row' },
+        alignItems: { xs: 'stretch', sm: 'center' },
+        gap: { xs: 1, sm: 0 },
+        '& > :not(style) ~ :not(style)': { ml: { xs: 0, sm: 1 } },
+        '& .MuiButton-root': { minHeight: { xs: 44, sm: 'auto' } },
+      }}>
         <Button onClick={onClose} disabled={saving}>Annuler</Button>
         <Button variant="contained" onClick={handleSave} disabled={!canSave}>Enregistrer</Button>
       </DialogActions>

@@ -1,1 +1,2 @@
 - Le bouton de création et la flèche de retour des pages de réglages suivent désormais le gabarit commun.
+- Le dialogue du voyage blanchisserie exceptionnel reprend le titre standard, et ses boutons s'empilent sur téléphone.

@@ -127,7 +127,7 @@ outcome toasts. A toast is never a substitute for « impossible de charger la pa
 ## 7. Dialogs & feedback
 
 - Shared dialogs are fullScreen under `sm` (built into the primitives).
-- Create form container (ui-uniformity-13, written 2026-12-26, no screen changed): a short form → centred `FormDialog`; a long, sectioned form → `SidePanel` (Options, Ressources); a multi-step flow → its own page (Logements, Passages, Bons cadeaux).
+- Create form container (ui-uniformity-13, written 2026-12-26; the laundry extra-trip dialog takes the standard title and the dialogs with two buttons stack them under `sm`): a short form → centred `FormDialog`; a long, sectioned form → `SidePanel` (Options, Ressources); a multi-step flow → its own page (Logements, Passages, Bons cadeaux).
 - Toasts: bottom-center, one at a time, success 4 s / error 6 s, soft semantic background.
 - `alert()` takes an **options object** (`{ title, message }`) — never a bare string.
 
