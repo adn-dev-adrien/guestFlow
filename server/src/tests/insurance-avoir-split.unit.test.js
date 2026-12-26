@@ -92,7 +92,7 @@ test('r2-insurance-2 — the closing avoir debits the premium on the third-party
 
 // -- the journal, from the stored stay to the accounts ----------------------------------------------------------------------------------
 
-function ledger() {
+function ledger({ split = true } = {}) {
   const accountingModel = require('../plugins/accounting-export/accountingModel');
   const refundsModel = require('../domains/finance/models/refundsModel');
   const { buildRows, CSV_HEADERS } = require('../plugins/accounting-export/accountingExport');
@@ -107,10 +107,12 @@ function ledger() {
       balanceAmount, balancePaid, balancePaidDate, readsSaleLines)
     VALUES (1, 1, 1, '2026-08-10', '2026-08-13', 'direct', 175, 175, 0, 100, 1, '2026-06-01', 75, 1, '2026-07-01', 1)`).run(); // date-literal-ok: fixed input, nothing compares it with today.
   db.prepare(`INSERT INTO reservation_options (reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered, inComplement, insurancePremiumCents, insuranceMarginVatRate, lineId)
-    VALUES (1, 5, 1, 65, 1, 'per_stay', 65, 0, 0, 5000, 20, 1)`).run();
+    VALUES (1, 5, 1, 65, 1, 'per_stay', 65, 0, 0, ?, ?, 1)`).run(split ? 5000 : null, split ? 20 : null);
   const frozen = JSON.stringify([
     { ref: 'accommodation', kind: 'accommodation', vatClass: 'accommodation', totalCents: 11000 },
-    { ref: 'reservation_options:1', kind: 'option', vatClass: 'options', totalCents: 6500, insurancePremiumCents: 5000, insuranceMarginVatRate: 20, collectAt: 'plan' },
+    split
+      ? { ref: 'reservation_options:1', kind: 'option', vatClass: 'options', totalCents: 6500, insurancePremiumCents: 5000, insuranceMarginVatRate: 20, collectAt: 'plan' }
+      : { ref: 'reservation_options:1', kind: 'option', vatClass: 'options', totalCents: 6500 },
   ]);
   for (const paidDate of ['2026-06-01', '2026-07-01']) db.prepare('INSERT INTO receipt_line_splits (reservationId, paidDate, linesJson, frozenAt) VALUES (1, ?, ?, ?)').run(paidDate, frozen, 'frozen'); // date-literal-ok: fixed input, nothing compares it with today.
   const accounting = accountingModel.create(db);
@@ -181,4 +183,11 @@ test('rule 37 — the live line no longer carries its split: it is read from its
   db.prepare('UPDATE reservation_options SET insurancePremiumCents = NULL, insuranceMarginVatRate = NULL WHERE reservationId = 1').run();
   const [entry] = accounting.refundsByMonth({ month: 8, year: 2026 });
   assert.deepEqual(entry.buckets.map((b) => [b.name, b.ht, b.vat, b.ratePercent]), [['insurancePremium', 50, 0, 0], ['options', 12.5, 2.5, 20]]);
+});
+
+test('rule 37 — a stay without a split insurance line: the avoir of the same line is cut as before (options rate, one bucket)', NEEDS_PLAN, () => {
+  const { accounting, refund } = ledger({ split: false });
+  refund([INSURANCE]);
+  const [entry] = accounting.refundsByMonth({ month: 8, year: 2026 });
+  assert.deepEqual(entry.buckets.map((b) => [b.name, b.ht, b.vat, b.ratePercent]), [['options', 59.09, 5.91, 10]]);
 });
