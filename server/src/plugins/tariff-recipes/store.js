@@ -1,5 +1,5 @@
 /**
- * Tariff recipes — loading, validation, source resolution (specs/tariff-recipes/spec.md §3.1, §3.5).
+ * Tariff recipes — loading, validation, source resolution (specs/pricing/tariff-recipes.md §3.1, §3.5).
  *
  * A recipe is a declarative JSON document describing a whole tariff model: an open list of ranked
  * seasons (prices, discount curve, minimum nights, changeover), how the year is carved into them,
@@ -340,7 +340,7 @@ function validateRecipe(json) {
   }
 
   // ── cleaning (fee billed apart by a platform) ──────────────────────────────
-  // specs/tariff-recipe-platform-cleaning-fee.md rules 1–3 — what a ménage costs, and which channels
+  // specs/pricing/tariff-recipe-platform-cleaning-fee.md rules 1–3 — what a ménage costs, and which channels
   // bill it (or only the chores they forbid asking of the guest) as a separate cleaning fee.
   if (json.cleaning !== undefined && json.cleaning !== null) {
     const cl = json.cleaning;
