@@ -12,7 +12,7 @@ db.prepare(`INSERT INTO properties (id, name, maxGuests, touristTaxMode, tourist
   VALUES (99, 'Small', 10, 'percentage_accommodation', 5, 10, 0, 0, 30, 0, 7, 6, 0, 'per_night')`).run();
 db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight) VALUES (99, 'Standard', 20)").run();
 const tax = (id) => db.prepare('SELECT touristTaxTotal FROM reservations WHERE id=?').get(id).touristTaxTotal;
-const plusNight = (stay) => money.inDays(Math.round((Date.parse(stay.body.endDate) - Date.now()) / 86400000) + 1);
+const plusNight = (stay) => money.inDays(Math.round((Date.parse(stay.body.endDate) - Date.parse(money.inDays(0))) / 86400000) + 1);
 
 test('a party fall priced, then a night added: the old collected tax does not come back', async () => {
   const stay = fiche(99, 'direct', { adults: 2, children: 1 });
