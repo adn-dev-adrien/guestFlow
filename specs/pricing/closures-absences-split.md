@@ -86,7 +86,7 @@ No business rule changes.
     hour (`priceType = 'per_hour'`), under the resource's own name and with its own heat-up: « Sauna : aucune séance qui commence entre … et … ».
     A resource sold per stay gives none; an instance with no hourly resource gives none. Test: `absence-bath-effect.unit.test.js`.
 19. **The core names no plugin's words** _(added 2026-12-26, loop dec3 r2, planning-11; owner decision)_. The lines « Ce qui s'arrête / continue » of the
-    two sections, the absence dialog's group titles and the « Absences » empty-state purpose come from the server (`GET /api/absences/wording`; `groups`
+    two sections, the absence dialog's group titles and the « Absences » empty-state purpose come from the server (`GET /api/absences/wording`; `titles`
     on `/api/absences/conflicts`). The core words only the nights (« Réservation des nuits : site, plateformes et iCal », « Nuits retirées du taux
     d'occupation », « Refusée s'il existe déjà une réservation sur ces dates », « Réservation des nuits, partout », « Ce qui est déjà réservé est
     honoré »); each live plugin adds its own through `ctx.absenceWording({ order, closures, absences, groups })` (hourly-resources 10: séances;
