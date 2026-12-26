@@ -100,6 +100,13 @@ function scheduleQuoteInputs(db, bookingId, { editedStartDate, newDevis = false 
     // platform's statement follows its figures, never this part.
     paidSoldeTaxTtc: Number(row.balancePaid || 0) === 1 && row.accommodationSoldeContribTtc != null && row.touristTaxSoldeContribTtc != null
       ? roundMoney(Number(row.touristTaxAcompteContribTtc || 0) + Number(row.touristTaxSoldeContribTtc)) : null,
+    paidTaxHeld: Number(row.balancePaid || 0) === 1 && row.accommodationSoldeContribTtc != null && row.touristTaxSoldeContribTtc != null
+      ? {
+        total: roundMoney(Number(row.touristTaxAcompteContribTtc || 0) + Number(row.touristTaxSoldeContribTtc)),
+        adults: Number(row.adults || 0),
+        occupants: Number(row.adults || 0) + Number(row.children || 0) + Number(row.teens || 0),
+        nights: Math.round((Date.parse(String(row.endDate).slice(0, 10)) - Date.parse(String(row.startDate).slice(0, 10))) / 86400000),
+      } : null,
     // specs/sas/arrival-complement-gap-lines.md rule 1 — what the acompte and the solde captured of the accommodation and of the tax: the complement's gap is read against it.
     gapContribs: {
       accommodationAcompteContribTtc: row.accommodationAcompteContribTtc,
