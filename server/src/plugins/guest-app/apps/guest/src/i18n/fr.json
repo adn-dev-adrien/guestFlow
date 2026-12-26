@@ -459,6 +459,13 @@
  "party.price": "Prix pour tout le séjour",
  "party.priceHint": "Calculé avec le tarif de votre séjour.",
  "party.notOffered": "L’ajout de voyageurs n’est pas proposé pour ce séjour.",
+ "party.overflow.title": "Option : {name}",
+ "party.overflow.switch": "Loger des voyageurs ajoutés à {name}",
+ "party.overflow.persons": "Personnes à {name}",
+ "party.overflow.locked": "Au-delà de {max} à {main}, {name} est nécessaire.",
+ "party.overflow.note": "Payé en ligne avec le reste, non remboursable.",
+ "beds.tabsLabel": "Logement",
+ "beds.tabMain": "Le logement",
  "order.partySent": "Voyageurs ajoutés",
  "orders.abandonParty": "Abandonner cet ajout"
 }

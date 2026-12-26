@@ -3,7 +3,7 @@
  * (a double: 2 → 1 → free), the extra beds appear only when the others no longer suffice, the cots go room by room, an optional message closes the page. The tap cycle is a
  * local draft; the server judges the validation and derives every count. After the freeze the page is read-only.
  */
-import { useState } from 'react';
+import { cloneElement, useState } from 'react';
 import { Navigate } from 'react-router';
 import AppBar from '../components/AppBar';
 import Banner from '../components/Banner';
@@ -42,7 +42,7 @@ function Done({ done, message, onEdit }) {
 }
 
 /** The page itself, mounted once the plan is read: its draft starts from what the guest already validated, and a reload (the language) never throws the taps away. */
-function BedPlanEditor({ data, reload, restart }) {
+function BedPlanEditor({ data, reload, restart, save = api.saveBeds, tabs = null }) {
   const t = useT();
   const [occ, setOcc] = useState(data.assignment ? data.assignment.beds : {});
   const [cots, setCots] = useState(data.assignment ? data.assignment.cots : {});
@@ -81,7 +81,7 @@ function BedPlanEditor({ data, reload, restart }) {
     setSaving(true);
     setError(null);
     try {
-      setDone(await api.saveBeds({ beds: occ, cots, message: message.trim() }));
+      setDone(await save({ beds: occ, cots, message: message.trim() }));
       reload();
     } catch (err) {
       setError(err);
@@ -114,6 +114,7 @@ function BedPlanEditor({ data, reload, restart }) {
     <div className="scroll enter withfoot">
       <AppBar title={t('beds.title')} back="/" />
       <div className="pad">
+        {tabs}
         {locked ? <Banner tone="warn" icon="lock">{data.frozenSentence}</Banner> : null}
         {data.planChanged && !locked ? <Banner tone="warn">{t('beds.planChanged')}</Banner> : null}
         {!locked ? <p className="hint" style={{ margin: 0 }}>{t('beds.help')}</p> : null}
@@ -167,6 +168,31 @@ function BedPlanEditor({ data, reload, restart }) {
   );
 }
 
+/** Rule 37 — the overflow lodging's own plan is an extra tab; both editors stay mounted so a draft survives a change of tab. No linked stay: the main page alone. */
+function OverflowTabs({ main }) {
+  const t = useT();
+  const { lang } = useSession();
+  const annex = useLoad(() => api.bedsOverflow(), [lang]);
+  const [tab, setTab] = useState('main');
+  if (!annex.data) return main;
+  const tabs = (
+    <Segmented
+      label={t('beds.tabsLabel')}
+      value={tab}
+      onChange={setTab}
+      options={[{ value: 'main', label: t('beds.tabMain') }, { value: 'annex', label: annex.data.name }]}
+    />
+  );
+  return (
+    <>
+      <div hidden={tab !== 'main'}>{cloneElement(main, { tabs })}</div>
+      <div hidden={tab !== 'annex'}>
+        <BedPlanEditor key="annex" data={annex.data} reload={annex.reload} restart={annex.reload} save={api.saveBedsOverflow} tabs={tabs} />
+      </div>
+    </>
+  );
+}
+
 export default function BedPlanPage() {
   const t = useT();
   const { lang } = useSession();
@@ -182,5 +208,7 @@ export default function BedPlanPage() {
       </div>
     );
   }
-  return <BedPlanEditor key={round} data={load.data} reload={load.reload} restart={async () => { await load.reload(); setRound((n) => n + 1); }} />;
+  return (
+    <OverflowTabs main={<BedPlanEditor key={round} data={load.data} reload={load.reload} restart={async () => { await load.reload(); setRound((n) => n + 1); }} />} />
+  );
 }

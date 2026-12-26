@@ -43,6 +43,7 @@ function buildOverflow({
       offered: true,
       free,
       name: cfg.name,
+      mainName: (lodgings().get(stay.propertyId) || {}).name || '',
       description,
       maxGuests: cfg.maxGuests,
       sentence: free ? words.sentenceOf({ description, beds: cfg.beds, maxGuests: cfg.maxGuests }, lang) : words.notFreeSentence(cfg.name, lang),

@@ -141,7 +141,7 @@ function buildPartyController({
   const viewOf = (quote, add, lang, stay = null) => {
     const view = quote.overflow ? overflowApi.view(quote, add, lang, stay ? lodgingName(stay) : '') : words.quoteView({ quote, add }, lang);
     const providerOn = Boolean(paymentProviders.active());
-    return { ...view, canCard: providerOn && Boolean(quote.cardPayable), canNote: !view.free };
+    return { ...view, canCard: providerOn && Boolean(quote.cardPayable), canNote: !view.free && !quote.overflow };
   };
 
   /** Rule 4 — the server's quote for the whole stay. */
