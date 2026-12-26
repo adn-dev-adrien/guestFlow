@@ -8,7 +8,7 @@
 
 const { isDirectChannel } = require('../../../../catalogue/utils/platformNameFormat');
 const { saleChannel } = require('../../../../catalogue/utils/saleChannel');
-const { dynamicInsurance } = require('../../../../catalogue/utils/quotePostProcessors');
+const { dynamicInsurance } = require('../../../../catalogue/utils/insuranceProcessorState');
 
 const step = {
   id: 'loadStay',

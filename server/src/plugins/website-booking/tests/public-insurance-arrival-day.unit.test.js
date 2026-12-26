@@ -4,7 +4,7 @@ require('./isolatedDb');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-require('../../../domains/pricing/utils/reservationHelpers').getTodayIsoDate = () => '2026-05-01';
+require('../../../domains/pricing/utils/reservationHelpers').getTodayIsoDate = () => '2026-05-01'; // date-literal-ok: today is pinned.
 const Module = require('module');
 
 const { buildModel } = require('../../../domains/catalogue/models/optionsModel');
@@ -45,11 +45,11 @@ function seed() {
   return db;
 }
 
-const STAY = { propertyId: 1, endDate: '2026-05-04', adults: 2, children: 0, teens: 0, babies: 0, options: [{ optionId: 42, quantity: 1 }] };
+const STAY = { propertyId: 1, endDate: '2026-05-04', adults: 2, children: 0, teens: 0, babies: 0, options: [{ optionId: 42, quantity: 1 }] }; // date-literal-ok: fixed stay dates against a pinned today.
 
 test('rule 31 — arrival today: the insurance line sent by a stale page is dropped, nothing billed', async () => {
   const db = seed();
-  const res = await quoteOf(db, { ...STAY, startDate: '2026-05-01' });
+  const res = await quoteOf(db, { ...STAY, startDate: '2026-05-01' }); // date-literal-ok: fixed stay dates against a pinned today.
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.data.cancellationInsurance, null);
   assert.equal(res.body.data.options.some((o) => o.optionId === 42), false);
@@ -59,7 +59,7 @@ test('rule 31 — arrival today: the insurance line sent by a stale page is drop
 
 test('rule 31 — arrival tomorrow: the line is billed as before', async () => {
   const db = seed();
-  const res = await quoteOf(db, { ...STAY, startDate: '2026-05-02' });
+  const res = await quoteOf(db, { ...STAY, startDate: '2026-05-02' }); // date-literal-ok: fixed stay dates against a pinned today.
   assert.equal(res.body.data.options.find((o) => o.optionId === 42).total, 8);
   db.close();
 });
@@ -68,11 +68,11 @@ test('rule 31 — a booking request drops the line through the same helper', () 
   const db = seed();
   const { dropInsuranceFromArrivalDay } = require('../publicSelectableOptions');
   const optionsModel = buildModel(db);
-  const today = { propertyId: 1, startDate: '2026-05-01', options: [{ optionId: 42, quantity: 1 }, { optionId: 7, quantity: 1 }] };
-  dropInsuranceFromArrivalDay(today, { optionsModel, todayIso: '2026-05-01' });
+  const today = { propertyId: 1, startDate: '2026-05-01', options: [{ optionId: 42, quantity: 1 }, { optionId: 7, quantity: 1 }] }; // date-literal-ok: fixed stay dates against a pinned today.
+  dropInsuranceFromArrivalDay(today, { optionsModel, todayIso: '2026-05-01' }); // date-literal-ok: fixed stay dates against a pinned today.
   assert.deepEqual(today.options.map((o) => o.optionId), [7]);
-  const later = { propertyId: 1, startDate: '2026-05-02', options: [{ optionId: 42, quantity: 1 }] };
-  dropInsuranceFromArrivalDay(later, { optionsModel, todayIso: '2026-05-01' });
+  const later = { propertyId: 1, startDate: '2026-05-02', options: [{ optionId: 42, quantity: 1 }] }; // date-literal-ok: fixed stay dates against a pinned today.
+  dropInsuranceFromArrivalDay(later, { optionsModel, todayIso: '2026-05-01' }); // date-literal-ok: fixed stay dates against a pinned today.
   assert.equal(later.options.length, 1);
   db.close();
 });

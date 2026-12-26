@@ -16,39 +16,13 @@
 
 const pricingReads = require('../models/pricingReadsModel');
 const reservationsPort = require('../ports/reservations');
-const { registry } = require('../../settings/ports/pluginHost');
+const { declared, anotherLive, active, dynamicInsurance } = require('./insuranceProcessorState');
 
 const OUTPUT_KEY = 'cancellationInsurancePrice';
-
-// The processor of a live plugin, ready or not. Its mere presence is what offers the insurance (P13).
-function declared() {
-  const record = registry.all().find((r) => r.quotePostProcessor && registry.isLive(r.id));
-  return record ? record.quotePostProcessor : null;
-}
-
-// A live plugin other than `id` that declares a processor (Meetch's card warns about it).
-function anotherLive(id) {
-  return registry.all().some((r) => r.id !== id && r.quotePostProcessor && registry.isLive(r.id));
-}
-
-function active() {
-  const processor = declared();
-  if (!processor) return null;
-  try {
-    return processor.isReady() ? processor : null;
-  } catch {
-    return null;
-  }
-}
 
 // Rule 5 — the cancellation insurance is offered only while a live plugin prices it.
 function insuranceOffered() {
   return Boolean(declared());
-}
-
-// Rule 2 — a live, ready processor prices the insurance: the public label says « calculé pour vos dates ».
-function dynamicInsurance() {
-  return Boolean(active());
 }
 
 // Optional `offer()` of the ready processor: `{ percent, documentsUrl }` or null. Never throws.
