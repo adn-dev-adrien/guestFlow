@@ -34,7 +34,7 @@ export const CELL_TOP_BAND_H = 22;
  * selectedProp, calendarNotes, publicHolidays (Set of YYYY-MM-DD), markersFor(dateStr) → [{ key, color, title }]
  * (the plugins' day dots, hooks/useDayMarkers), today, cleaningHours, inDrag, isDragging;
  * callbacks onReservationClick(id), onMouseDown(day,y,m), onMouseEnter(day,y,m), onOpenNote(dateStr),
- * onOpenNewReservation(start,end), onDevisClick(devisId); `dayHref(dateStr)` + `onOpenDay(dateStr)` make the day number a link to
+ * onOpenNewReservation(start,end), onDevisClick(devisId), onClosureClick?(closureId) (a closure day opens its closure); `dayHref(dateStr)` + `onOpenDay(dateStr)` make the day number a link to
  * that day in « À faire », and a note button shows on hover and focus on a computer (specs/planning/planning-two-views.md rules 6, 7).
  */
 const NOTE_FALLBACK = {};
@@ -45,7 +45,7 @@ export default function CalendarDayCell({
   reservations, devisList, closures, selectedProp,
   calendarNotes = NOTE_FALLBACK, publicHolidays, markersFor = NO_MARKERS,
   today, cleaningHours, inDrag, isDragging,
-  onReservationClick, onMouseDown, onMouseEnter, onOpenNote, onOpenNewReservation, onDevisClick, dayHref, onOpenDay,
+  onReservationClick, onMouseDown, onMouseEnter, onOpenNote, onOpenNewReservation, onDevisClick, onClosureClick, dayHref, onOpenDay,
 }) {
   // Gradient stops are plain CSS strings, so the cell needs concrete color VALUES from the theme
   // (sx token strings can't reach inside `linear-gradient(...)`).
@@ -227,13 +227,14 @@ export default function CalendarDayCell({
     const cellNode = (
       <Box data-date={dateStr}
         aria-label={closure ? `${day}, ${closure.label || 'Fermé'}, fermé` : undefined}
-        onMouseDown={() => !isPast && onMouseDown(day, y, m)}
+        onMouseDown={() => !isPast && !(closure && onClosureClick) && onMouseDown(day, y, m)}
         onMouseEnter={() => onMouseEnter(day, y, m)}
+        onClick={closure && onClosureClick ? () => onClosureClick(closure.id) : undefined}
         onContextMenu={(e) => { e.preventDefault(); onOpenNote(dateStr); }}
         sx={{
           borderRadius: 1, position: 'relative', minHeight: 64,
           height: 64, boxSizing: 'border-box',
-          cursor: isPast || closure ? 'default' : 'pointer', fontSize: 14,
+          cursor: closure ? (onClosureClick ? 'pointer' : 'default') : isPast ? 'default' : 'pointer', fontSize: 14,
           // planning-two-views rule 19 — the same free day as « Tous les logements »: paper, a hairline, a 2 px ring today; a past day is not filled.
           bgcolor: inDrag ? 'primary.light' : 'background.paper',
           color: isPast ? 'text.disabled' : inDrag ? 'common.white' : 'text.primary',
@@ -244,9 +245,8 @@ export default function CalendarDayCell({
           opacity: outside ? 0.7 : 1,
           ...(closure ? {
             backgroundImage: hatch,
-            borderTop: '1px dashed',
-            borderBottom: '1px dashed',
-            borderColor: 'grey.500',
+            // The dashed edges would paint over today's 2 px ring: today keeps it.
+            ...(isToday ? {} : { borderTop: '1px dashed', borderBottom: '1px dashed', borderColor: 'grey.500' }),
           } : {}),
         }}
       >
@@ -440,7 +440,8 @@ export default function CalendarDayCell({
         } else if (arrivalRes && pct >= arrivePct) {
           onReservationClick(arrivalRes.id);
         } else if (onClosedZone(pct)) {
-          // A closure never opens a fiche.
+          // A closure opens its closure, never a fiche.
+          if (onClosureClick) onClosureClick(partialClosure.closure.id);
         } else if (departureRes && !arrivalRes) {
           // Free zone on departure-only day: create new reservation
           const startDate = formatDate(y, m, day);

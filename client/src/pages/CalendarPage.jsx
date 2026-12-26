@@ -361,6 +361,7 @@ export default function CalendarPage({ bar, propertyId }) {
       onOpenNote={handleOpenNoteDialog}
       onOpenNewReservation={openNewReservation}
       onDevisClick={goToDevis}
+      onClosureClick={openClosure}
       dayHref={dayHref}
       onOpenDay={openDay}
     />
@@ -380,6 +381,7 @@ export default function CalendarPage({ bar, propertyId }) {
       markersFor={markersFor}
       onReservationClick={handleReservationClick}
       onDevisClick={goToDevis}
+      onClosureClick={openClosure}
       onOpenNewReservation={openNewReservation}
       onOpenNote={handleOpenNoteDialog}
       dayHref={dayHref}

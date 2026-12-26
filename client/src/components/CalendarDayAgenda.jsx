@@ -26,7 +26,7 @@ const HALF_GAP = 2;
  *  - year, month (0-based), today ('YYYY-MM-DD')
  *  - stays, closures: the payload of the month (stays carry label, platformDisplay, color, textColor, past)
  *  - devisList, selectedProp, calendarNotes, publicHolidays (Set), markersFor(dateStr)
- *  - onReservationClick(id), onDevisClick(id), onOpenNewReservation(start, end), onOpenNote(dateStr)
+ *  - onReservationClick(id), onDevisClick(id), onClosureClick?(closureId) (a closure ribbon opens its closure), onOpenNewReservation(start, end), onOpenNote(dateStr)
  *  - dayHref(dateStr), onOpenDay(dateStr): the day title is a link to that day in « À faire » (specs/planning/planning-two-views.md rule 6)
  */
 function platformOf(stay) {
@@ -132,7 +132,7 @@ function devisEntry(devis, role) {
 export default function CalendarDayAgenda({
   year, month, today, stays = [], closures = [], devisList = [], selectedProp,
   calendarNotes = {}, publicHolidays, markersFor = () => [],
-  onReservationClick, onDevisClick, onOpenNewReservation, onOpenNote, dayHref, onOpenDay,
+  onReservationClick, onDevisClick, onClosureClick, onOpenNewReservation, onOpenNote, dayHref, onOpenDay,
 }) {
   const days = useMemo(
     () => Array.from({ length: getDaysInMonth(year, month) }, (_, i) => formatDate(year, month, i + 1)),
@@ -172,7 +172,7 @@ export default function CalendarDayAgenda({
         const open = (entry) => {
           if (entry.kind === 'stay') return () => onReservationClick(entry.stay.id);
           if (entry.kind === 'devis') return () => onDevisClick(entry.devis.id);
-          return undefined;
+          return onClosureClick ? () => onClosureClick(entry.closure.id) : undefined;
         };
         const nameOf = (entry) => (entry.kind === 'stay' ? entry.stay.label : entry.kind === 'devis' ? `${entry.devis.firstName} ${entry.devis.lastName}`.trim() : '');
         const timeOf = (entry, arrival) => {
@@ -183,7 +183,7 @@ export default function CalendarDayAgenda({
         const halfRibbon = (entry, side) => {
           const arrival = side === 'right';
           if (entry.kind === 'closure') {
-            return <Ribbon entry={entry} side={side} text={arrival ? `Fermé · ${entry.closure.label}` : 'Fermé'} />;
+            return <Ribbon entry={entry} side={side} text={arrival ? `Fermé · ${entry.closure.label}` : 'Fermé'} onClick={open(entry)} />;
           }
           return (
             <Ribbon
