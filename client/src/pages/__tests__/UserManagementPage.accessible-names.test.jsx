@@ -26,7 +26,7 @@ beforeEach(() => {
 });
 afterEach(() => { window.matchMedia = orig; });
 
-const NAMES = ['Modifier', 'Réinitialiser le mot de passe', 'Désactiver', "Supprimer l'utilisateur"];
+const NAMES = ['Modifier', 'Réinitialiser le mot de passe', "Supprimer l'utilisateur"];
 
 test.each([[1280], [390]])('rule 34 — at %ipx each user action is a named button', async (width) => {
   window.matchMedia = mediaAtWidth(width);

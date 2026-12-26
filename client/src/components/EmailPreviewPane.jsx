@@ -110,7 +110,7 @@ export default function EmailPreviewPane({
             </FormControl>
           )}
           {html && (
-            <ToggleButtonGroup size="small" exclusive value={part} onChange={(e, v) => v && setPart(v)} aria-label="Partie de l’email">
+            <ToggleButtonGroup size="small" exclusive value={part} onChange={(e, v) => v && setPart(v)} aria-label="Partie de l’e-mail">
               <ToggleButton value="text" sx={{ minWidth: 44, textTransform: 'none' }}>Texte</ToggleButton>
               <ToggleButton value="html" sx={{ minWidth: 44, textTransform: 'none' }}>HTML</ToggleButton>
             </ToggleButtonGroup>

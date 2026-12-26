@@ -26,6 +26,6 @@ test('rule 37: « Texte | HTML » switches between the two parts, the text first
 
 test('rule 37: without an HTML part there is no switch', () => {
   render(<EmailPreviewPane subject="s" body="Bonjour" />);
-  expect(screen.queryByRole('group', { name: 'Partie de l’email' })).toBeNull();
+  expect(screen.queryByRole('group', { name: 'Partie de l’e-mail' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'HTML' })).toBeNull();
 });

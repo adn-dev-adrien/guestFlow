@@ -165,6 +165,7 @@ export default function ResourcesPage({ barTabs }) {
     <>
       <PageActionBar
         title={PAGE_TITLE}
+        backTo="/settings"
         tabs={barTabs}
         actionsBefore={[{ icon: <AddIcon />, tooltip: TEXTS.newResource, onClick: () => setEditor({ id: null }), color: 'primary' }]}
       />

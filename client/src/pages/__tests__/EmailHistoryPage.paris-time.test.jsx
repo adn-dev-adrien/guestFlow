@@ -27,7 +27,7 @@ beforeEach(() => {
 test('rule 8: the Paris time of the server, and the failure in French', async () => {
   render(<MemoryRouter><DialogProvider><EmailHistoryPage /></DialogProvider></MemoryRouter>);
   expect((await screen.findAllByText('18/10/2026 02:11')).length).toBeGreaterThan(0);
-  await userEvent.setup().click(screen.getAllByRole('button', { name: "Voir l'email" })[0]);
+  await userEvent.setup().click(screen.getAllByRole('button', { name: "Voir l'e-mail" })[0]);
   expect(await screen.findByText(/Serveur d’envoi refusé/)).toBeInTheDocument();
   expect(document.body.textContent).not.toMatch(/Missing credentials/);
 });

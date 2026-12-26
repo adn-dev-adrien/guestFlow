@@ -133,7 +133,7 @@ export default function SettingsSmtpSection({
         type="email"
         value={v.fromEmail || ''}
         derivedValue={derived.fromEmail}
-        derivedFrom="l'email de contact de l'Établissement"
+        derivedFrom="l'e-mail de contact de l'Établissement"
         overrideLabel="Utiliser une autre adresse"
         onChange={(val) => onChange('fromEmail', val)}
         error={errors.smtpFromEmail}
@@ -222,7 +222,7 @@ export default function SettingsSmtpSection({
           Envoyer un e-mail de test
         </Button>
         <Typography variant="caption" color="text.secondary">
-          {canTest || !testMissing ? 'Envoi d’un « Email de test GuestFlow » à l’adresse du compte connecté.' : testMissing}
+          {canTest || !testMissing ? 'Envoi d’un « E-mail de test GuestFlow » à l’adresse du compte connecté.' : testMissing}
         </Typography>
         {testResult && (
           <Alert severity={testResult.severity} onClose={testResult.onClose}>
@@ -250,7 +250,7 @@ export default function SettingsSmtpSection({
             <>
               <Typography variant="body2" color="text.secondary">
                 {platform.active
-                  ? `Les réponses arrivent à ${platform.replyTo || 'l’email de contact de l’Établissement'}.`
+                  ? `Les réponses arrivent à ${platform.replyTo || 'l’e-mail de contact de l’Établissement'}.`
                   : 'Ce serveur passe devant l’envoi par la plateforme.'}
               </Typography>
               <CollapsibleSection

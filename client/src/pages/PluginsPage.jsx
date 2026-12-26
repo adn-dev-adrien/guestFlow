@@ -81,7 +81,7 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
   // The address « ajouter » is its own route in App (it needs the management right), so it names no parameter.
   const pluginId = params.pluginId || (pathname === `${PLUGINS}/${ADD}` ? ADD : undefined);
   const theme = useTheme();
-  const phone = useMediaQuery(theme.breakpoints.down('md'));
+  const phone = useMediaQuery(theme.breakpoints.down('lg'));
   const { showSuccess } = useToast();
   const manageable = Boolean(user && user.pluginsManageable);
   const adding = pluginId === ADD && manageable;
@@ -346,20 +346,20 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
         hidden={!listing}
         sx={{
           display: listing ? 'grid' : 'none',
-          gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '300px minmax(0, 1fr)' },
-          gap: { xs: 2, md: 3 },
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '300px minmax(0, 1fr)' },
+          gap: { xs: 2, lg: 3 },
           alignItems: 'start',
         }}
       >
         <Box
           sx={{
-            display: { xs: detailOnly ? 'none' : 'block', md: 'block' },
+            display: { xs: detailOnly ? 'none' : 'block', lg: 'block' },
             minWidth: 0,
-            // Spec §6: from 900 px the list scrolls on its own under the action bar.
-            position: { md: 'sticky' },
-            top: { md: 'calc(var(--gf-page-bar-bottom, 64px) + 16px)' },
-            maxHeight: { md: 'calc(100vh - var(--gf-page-bar-bottom, 64px) - 32px)' },
-            overflowY: { md: 'auto' },
+            // Spec §6 (amended 2026-12-25): from 1200 px the list scrolls on its own under the action bar.
+            position: { lg: 'sticky' },
+            top: { lg: 'calc(var(--gf-page-bar-bottom, 64px) + 16px)' },
+            maxHeight: { lg: 'calc(100vh - var(--gf-page-bar-bottom, 64px) - 32px)' },
+            overflowY: { lg: 'auto' },
           }}
         >
           <PluginList
@@ -373,7 +373,7 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>{status.registry.label}</Typography>
           )}
         </Box>
-        <Box sx={{ display: { xs: detailOnly ? 'block' : 'none', md: 'block' }, minWidth: 0 }}>
+        <Box sx={{ display: { xs: detailOnly ? 'block' : 'none', lg: 'block' }, minWidth: 0 }}>
           {installed.filter((p) => p.id === selectedId || opened.has(p.id)).map((plugin) => (
             <PluginDetail
               key={plugin.id}

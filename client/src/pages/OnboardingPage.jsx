@@ -287,7 +287,7 @@ export default function OnboardingPage({ onFullLoad = loadPage }) {
             />
           )}
           <TextField label="Téléphone" {...field(company, setCompany, 'phone')} />
-          <TextField label="Adresse" {...field(company, setCompany, 'address')} />
+          <TextField label="Adresse" multiline minRows={2} {...field(company, setCompany, 'address')} />
           <TextField label="SIRET" {...field(company, setCompany, 'siret')} helperText={errors.siret || '14 chiffres'} />
         </Stack>
       )}

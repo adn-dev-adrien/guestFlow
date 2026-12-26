@@ -28,7 +28,7 @@ import UnsavedChangesDialog from '../../components/UnsavedChangesDialog';
 import useDirtyFormGuard from '../../hooks/useDirtyFormGuard';
 import { useToast } from '../../components/DialogProvider';
 import { PAGE_TITLE } from '../../constants/optionsResourcesTexts';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrencyCompact } from '../../utils/formatters';
 
 const TEXTS = Object.freeze({
   intro: 'Articles proposés à l’arrivée et, pour une activité vendue en ligne, sur sa page du site, dans l’ordre choisi.',
@@ -87,7 +87,7 @@ function ContextCard({ context, kind, articles, refusal, onChange }) {
                   {article.reason ? (
                     <Typography variant="caption" sx={(t) => ({ display: 'block', color: t.palette.warning.text })}>{article.reason}</Typography>
                   ) : article.unitCents != null && (
-                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{`${formatCurrency(article.unitCents / 100)} ${article.unitLabel}`}</Typography>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{`${formatCurrencyCompact(article.unitCents / 100)} ${article.unitLabel}`}</Typography>
                   )}
                 </Box>
                 <Box sx={{ display: 'flex' }}>
@@ -206,6 +206,7 @@ export default function SettingsSuggestedArticlesSection({ barTabs }) {
     <>
       <PageActionBar
         title={PAGE_TITLE}
+        backTo="/settings"
         tabs={barTabs}
         onSave={save}
         saveDisabled={!dirty || saving}

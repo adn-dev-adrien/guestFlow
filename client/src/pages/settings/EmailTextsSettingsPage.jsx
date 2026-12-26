@@ -51,7 +51,7 @@ import { buildDictionary, toDisplay } from '../../utils/tokenDisplay';
 import { plural } from '../../utils/formatters';
 
 const TABS = [
-  { value: 'texts', label: 'Par email' },
+  { value: 'texts', label: 'Par e-mail' },
   { value: 'mentions', label: 'Options citées' },
 ];
 // Rule 13 — typing is debounced; every other trigger renders at once (rule 50).
@@ -538,7 +538,7 @@ export default function EmailTextsSettingsPage() {
                         <Button variant="outlined" onClick={openFullTemplate} disabled={!templateId} sx={{ minHeight: 44 }}>Modifier le modèle complet</Button>
                         {!desktop && (
                           <Button variant="contained" onClick={() => setMobilePreview((v) => !v)} sx={{ minHeight: 44 }}>
-                            {mobilePreview ? 'Masquer l’email' : 'Voir l’email'}
+                            {mobilePreview ? 'Masquer l’e-mail' : 'Voir l’e-mail'}
                           </Button>
                         )}
                       </Stack>

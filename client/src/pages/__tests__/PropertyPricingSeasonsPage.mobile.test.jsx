@@ -110,7 +110,7 @@ test('a card carries everything its table row did', async () => {
   const label = await screen.findByText('Haute saison');
   const card = label.closest('.MuiCard-root');
 
-  expect(within(card).getByText('recette · high')).toBeInTheDocument();
+  expect(within(card).getByText('Recette')).toBeInTheDocument();
   expect(within(card).getByText('07/06/2027 → 12/06/2027')).toBeInTheDocument();
   expect(within(card).getByText("L'Ardéchoise")).toBeInTheDocument();
   expect(within(card).getByText('Dégressif')).toBeInTheDocument();

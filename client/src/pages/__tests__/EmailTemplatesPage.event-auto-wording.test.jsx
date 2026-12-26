@@ -71,7 +71,7 @@ test('the confirmation, from the editor, names the moment of the event', async (
   fireEvent.click(await screen.findByRole('option', { name: /Automatique/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
   await waitFor(() => expect(confirm).toHaveBeenCalled());
-  expect(confirm.mock.calls[0][0].message).toBe(`Cet email partira sans validation. ${SENTENCE}.`);
+  expect(confirm.mock.calls[0][0].message).toBe(`Cet e-mail partira sans validation. ${SENTENCE}.`);
 });
 
 test('the row menu’s confirmation names the moment of the event too', async () => {
@@ -81,5 +81,5 @@ test('the row menu’s confirmation names the moment of the event too', async ()
   fireEvent.click(await screen.findByRole('button', { name: 'Plus d’actions : Solde reçu' }));
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Envoi automatique…' }));
   await waitFor(() => expect(confirm).toHaveBeenCalled());
-  expect(confirm.mock.calls[0][0].message).toBe(`Cet email partira sans validation. ${SENTENCE}.`);
+  expect(confirm.mock.calls[0][0].message).toBe(`Cet e-mail partira sans validation. ${SENTENCE}.`);
 });

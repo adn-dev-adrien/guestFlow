@@ -72,7 +72,7 @@ export default function SeasonFormDialog({
                   value={range.minNights ?? ''}
                   onChange={(e) => updateDateRange(index, 'minNights', e.target.value === '' ? '' : Number(e.target.value))}
                   placeholder={String(seasonForm.minNights || 1)}
-                  sx={{ width: { xs: '100%', sm: 130 } }}
+                  sx={{ width: { xs: '100%', sm: 150 }, flexShrink: 0 }}
                   // The placeholder shows the season default while the title would rest inside the box.
                   slotProps={{ htmlInput: { min: 1 }, inputLabel: { shrink: true } }}
                 />

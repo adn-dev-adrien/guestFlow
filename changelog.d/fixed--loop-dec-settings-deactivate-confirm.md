@@ -1,0 +1,1 @@
+- Deactivating a user account always asks for confirmation; the one-click toggle remains only as « Réactiver ».

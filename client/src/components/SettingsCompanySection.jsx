@@ -6,7 +6,7 @@
  * Props:
  *   values:      { name, address, email, phone, siret, tva, iban, bic, bankName, logoPath, logoDarkPath, … }
  *                (plugin fields of the `settings.etablissement` slot read and write the same object)
- *   errors:      { companyEmail?, companySiret?, companyTva?, companyIban?, companyBic? }
+ *   errors:      { companyEmail?, companyPhone?, companySiret?, companyTva?, companyIban?, companyBic? }
  *   onChange:    (key, value) => void   — key is one of the `values` field names
  *   onUploadLogo: (file: File) => Promise
  *   onDeleteLogo: () => Promise
@@ -117,6 +117,8 @@ export default function SettingsCompanySection({
               value={v.phone || ''}
               onChange={setEvt('phone')}
               fullWidth
+              error={Boolean(errors.companyPhone)}
+              helperText={errors.companyPhone}
               disabled={disabled}
             />
           </Stack>

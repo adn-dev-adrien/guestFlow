@@ -48,7 +48,7 @@ const COMPANY_FIELDS = [
   { input: 'arrivalName', column: 'arrivalName', validator: validation.validateArrivalName },
   { input: 'googlePlaceId', column: 'arrivalGooglePlaceId', validator: validation.validateGooglePlaceId },
   { input: 'email', column: 'companyEmail', validator: validation.validateEmail },
-  { input: 'phone', column: 'companyPhone' },
+  { input: 'phone', column: 'companyPhone', validator: (value) => validation.validateCompanyPhone(value, settingsModel.read().companyPhone) },
   { input: 'siret', column: 'companySiret', validator: validation.validateSiret },
   { input: 'tva', column: 'companyTva', validator: validation.validateTvaIntracom },
   { input: 'iban', column: 'companyIban', validator: validation.validateIban },
@@ -435,7 +435,7 @@ const deleteLogo = (req, res) => removeLogo(res, { column: 'companyLogoPath', sa
 const uploadLogoDark = (req, res) => storeLogo(req, res, { base: 'company-logo-dark', save: settingsModel.updateLogoDarkPath, responseKey: 'logoDarkPath' });
 const deleteLogoDark = (req, res) => removeLogo(res, { column: 'companyLogoDarkPath', save: settingsModel.updateLogoDarkPath, responseKey: 'logoDarkPath' });
 
-// POST /api/settings/smtp-test — sends "Email de test GuestFlow" to the current admin's email.
+// POST /api/settings/smtp-test — sends "E-mail de test GuestFlow" to the current admin's email.
 // Returns 200 { ok: true } on transport success, 400 with a code on configuration / transport
 // failure. Used by the "Envoyer un e-mail de test" button on the SMTP card in /parametres.
 async function sendSmtpTest(req, res) {
