@@ -22,6 +22,12 @@ the release queue lists.
 **The merge authorisation is narrow, and step 6 is where it is spent.** It covers the release PR of
 the run you are in, and nothing else in this repository — read §6 before using it.
 
+**The release branch comes first, and its open PR locks `master`** (loop dec3 release-3). The branch `release/vX.Y.Z` is cut at step 2, the
+fold and the bump (steps 3-4) take two minutes, the PR is opened at once (step 5), and every check — the removal matrix, the packages, the
+whole suites — runs **once, on the release tree**, not on a `master` that moves under it. While a PR titled `release:` is open
+(`gh pr list --state open --search 'release: in:title'`), **no session merges anything into `master`** (CLAUDE.md §5.1 step 7); the only
+merges allowed are the fixes this run itself needs (a red found by a check), through the ordinary cycle.
+
 `master` is the release branch, so a release is a **PR merge followed by a tag on master**. Never
 push the version bump straight to master (CLAUDE.md §5.2).
 
@@ -129,7 +135,7 @@ changes behaviour on existing installations is a Y wearing a Z's clothes.
 
 ---
 
-## Step 2 — Pre-flight
+## Step 2 — Pre-flight: the release branch
 
 ```bash
 git checkout master && git pull
@@ -152,40 +158,14 @@ cd ../worktrees/gf-release-X-Y-Z
 npm ci && (cd server && npm ci) && (cd client && npm ci)
 ```
 
-Every later step then runs in that worktree (step 5's `git checkout -b` is already done), and step 10
+Every later step then runs in that worktree, and step 10
 removes it. The other session's dev server may hold ports 3000/4000: the E2E rule below still applies.
 
-Then the pre-flight, before any bump — one command that runs, in order, the weekly runs on `master`
-(specs/tech/ci-lite-local-proof.md rule 22), the plugin removal matrix (specs/plugins/plugin-removal-resilience.md rule 37)
-and the plugin packages as the release's `package` job will judge them (specs/plugins/plugins-phase-4-registry.md rule 27),
-and prints one line per step:
+Cut the release branch now (in the worktree above it is already cut by `git worktree add -b release/vX.Y.Z`; in the main checkout:
+`git checkout -b release/vX.Y.Z`). **No check runs here**: steps 3 to 4b write the release, step 5 opens the PR and runs the pre-flight and the
+proof on that tree.
 
-```bash
-npm run release:preflight X.Y.Z
-```
-
-- **Weekly runs**: `unit-tests.yml` and `e2e.yml` run on Linux every Monday and nothing else reads them; on 2026-12-21 both were red
-  before v4.33.0 was tagged. A red one is explained (`gh run view <id> --log-failed`, targeted), and **fixed through the ordinary
-  cycle when its cause is still on `master`**, before the version is bumped; a cause already fixed is named in the report. Never tag
-  over an unexplained red.
-- **Matrix** (`npm run removal:all`, it never runs on GitHub): the bare pass, one cell per plugin and the two toggle-sweep shards, three
-  at a time; it names the folder of its logs. **Any red stops the release.** Fix each failure through the ordinary cycle (a fix branch,
-  `npm run verify`, a PR, green CI, squash-merge), pull the new `master`, and run the pre-flight again — repeat until one run is
-  entirely green. Never skip a red, never rerun « to see » whether it passes, never set it aside for the next release.
-  Note that green run (jobs, duration): step 9's report names it.
-- **Packages**: the plugins' web apps are built, then the packages, then compared with the newest PUBLISHED release below X.Y.Z
-  (`node scripts/previous-release.mjs X.Y.Z`; never the newest tag — a failed release leaves a tag with no packages). A `✗` means a
-  plugin's built package differs from the one published under the same version: stop, bump its version in an ordinary PR. A published
-  package is never reused (release assets are mutable; audit r2 N4). A release without its package set fails the step; only « no
-  earlier release » skips the comparison.
-
-**The suites are not run here.** Step 5's `npm run verify -- --full-e2e` runs them whole (server, client, guest, studio, control-plane,
-the whole E2E, the bare install, the production build) and publishes the proof the release reads (rule 23 of
-specs/tech/ci-lite-local-proof.md). A red there is yours to fix, without asking: a `fix/` branch, `npm run verify`, a PR, green CI,
-squash-merge, pull `master`, cut the release branch again and run the proof again. A failure that is not the code's (infrastructure,
-a persistent flake) is reported to the owner instead (the `guestflow-flaky-test` skill for a flake).
-
-> **CHECK**: up-to-date master, no tracked change, `npm run release:preflight X.Y.Z` prints `ok` on the removal matrix and the plugin packages, and `ok` or `READ` on the two weekly runs, every `READ` having its cause named in the report (fixed on `master`, otherwise fixed through the ordinary cycle first).
+> **CHECK**: up-to-date master, no tracked change, on `release/vX.Y.Z`, and no other `release:` PR open (`gh pr list --state open --search 'release: in:title'` prints nothing; otherwise another release is running: stop and say so).
 
 ---
 
@@ -280,33 +260,74 @@ npm run docs:check && node scripts/architecture/build.mjs --snapshot
 
 ---
 
-## Step 5 — Release PR
+## Step 5 — Release PR, then the checks, once
+
+**5a — commit and open the PR at once** (it is the lock: from here on nobody else merges into `master`).
 
 ```bash
-git checkout -b release/vX.Y.Z
 git add package.json server/package.json client/package.json package-lock.json server/package-lock.json client/package-lock.json CHANGELOG.md changelog.d versions.d docs/architecture/index.html
 git add <every path printed as `wrote <path>` by step 4's --apply>   # manifests, sdk/version.js, coreModuleHistory.json, the connector's files
 git commit -m "release: vX.Y.Z"
-npm run verify -- --full-e2e   # full suites + E2E, pushes the branch and publishes the `local/verify` proof (« e2e full ») on the SHA
+git push -u origin release/vX.Y.Z
 gh pr create --base master --title "release: vX.Y.Z" --body "..."
 ```
 
-Stage explicit paths only, never `git add -A` (CLAUDE.md §5.1). The PR body carries what ships, the
-digest **verbatim as the operator will read it**, and the summary of `npm run verify -- --full-e2e` (suites and E2E).
+Stage explicit paths only, never `git add -A` (CLAUDE.md §5.1). The PR body carries what ships and the digest **verbatim as the operator will
+read it**; the summary of the checks is added to it when they are done (`gh pr edit <n> --body ...`). `ci lite` goes red on this first SHA (no
+proof yet): that is expected, 5c re-runs it.
+
+**5b — the pre-flight, on this tree** — one command that runs, in order, the weekly runs on `master`
+(specs/tech/ci-lite-local-proof.md rule 22), the plugin removal matrix (specs/plugins/plugin-removal-resilience.md rule 37)
+and the plugin packages as the release's `package` job will judge them (specs/plugins/plugins-phase-4-registry.md rule 27),
+and prints one line per step:
+
+```bash
+npm run release:preflight X.Y.Z
+```
+
+- **Weekly runs**: `unit-tests.yml` and `e2e.yml` run on Linux every Monday and nothing else reads them; on 2026-12-21 both were red
+  before v4.33.0 was tagged. A red one is explained (`gh run view <id> --log-failed`, targeted), and **fixed through the ordinary
+  cycle when its cause is still on `master`**, before the release goes on. Never tag over an unexplained red.
+- **Matrix** (`npm run removal:all`, it never runs on GitHub): the bare pass, one cell per plugin and the two toggle-sweep shards, three
+  at a time; it names the folder of its logs. **Any red stops the release.** Fix each failure through the ordinary cycle (a fix branch,
+  `npm run verify`, a PR, green CI, squash-merge: the one merge the open release PR allows), bring the new `master` into the release
+  branch (`git merge origin/master`, an ordinary merge commit; step 6's « catch a change » applies to the fragments it brings), and run the
+  pre-flight again — repeat until one run is entirely green. Never skip a red, never rerun « to see » whether it passes, never set it aside
+  for the next release. **One exception (release-9):** when the fix changed test files and nothing else, rerun only the red jobs, on
+  the fixed tree, with `npm run removal:all -- --redo "<job>,<job>" --fix-from <the commit the red run judged>` (job names as the run printed them:
+  `cell linen`, `sweep 2/2`, `bare`); the script refuses it when the diff holds anything but test files, and then the whole matrix runs again.
+  Note that green run (jobs, duration): step 9's report names it.
+- **Packages**: the plugins' web apps are built, then the packages, then compared with the newest PUBLISHED release below X.Y.Z
+  (`node scripts/previous-release.mjs X.Y.Z`; never the newest tag — a failed release leaves a tag with no packages). A `✗` means a
+  plugin's built package differs from the one published under the same version: stop, bump its version in an ordinary PR. A published
+  package is never reused (release assets are mutable; audit r2 N4). A release without its package set fails the step; only « no
+  earlier release » skips the comparison.
+
+> **CHECK**: `npm run release:preflight X.Y.Z` prints `ok` on the removal matrix and the plugin packages, and `ok` or `READ` on the two weekly runs, every `READ` having its cause named in the report (fixed on `master`, otherwise fixed through the ordinary cycle first).
+
+**5c — the proof, once** (it replaces the bare push of the branch: `verify` pushes it itself when `HEAD` differs from the remote):
+
+```bash
+npm run verify -- --full-e2e   # full suites + E2E, publishes the `local/verify` proof (« e2e full ») on the SHA
+```
+
+It runs the suites whole (server, client, guest, studio, control-plane, the whole E2E, the bare install, the production build): they are not run
+at step 5b. A red there is yours to fix, without asking: a `fix/` branch, `npm run verify`, a PR, green CI, squash-merge, `git merge origin/master`
+into the release branch, then 5b and 5c again. A failure that is not the code's (infrastructure, a persistent flake) is reported to the owner
+instead (the `guestflow-flaky-test` skill for a flake).
 
 `verify` runs the E2E suites: they need ports 3000/4000. Free them without asking (`npm run stop`), then **restart `npm run dev` in the
-background afterwards** if it was running — and say so, since the suites wipe the dev database on the way through. A red E2E is fixed
-without asking, as step 2 says.
+background afterwards** if it was running — and say so, since the suites wipe the dev database on the way through.
 
 **That proof is what the release reads** (rule 23): the `verify` job of `release.yml` requires `local/verify` in success saying `e2e full` on the tagged
 commit, or on this PR's head when both hold the same tree, which a squash merge of an up-to-date branch gives. If `master` moved while the PR was
 open and the merge changed the tree, run `npm run verify -- --full-e2e` again on the merged commit (a detached HEAD on GitHub's SHA is enough:
 the proof is published on the SHA GitHub already knows) before tagging.
 
-`npm run verify` replaces the bare `git push` (CLAUDE.md §5.1 step 5): it pushes the branch itself once green. The PR
-carries two checks, `ci lite` and `local/verify`; both must be `pass`. `local/verify` is posted before the PR exists and `ci lite`
-appears about 10 s after `gh pr create`: `--watch` returns at once while it is the only check there. Wait for `ci lite` to exist
-first, then for both to pass — a PR you know is red is not ready to review:
+The PR carries two checks, `ci lite` and `local/verify`; both must be `pass`. `local/verify` is posted when the proof ends and `ci lite` ran
+on the first push, without it: once the proof is green on the same SHA, re-run that failed `ci lite` run (`gh run rerun --failed <run-id>`,
+CLAUDE.md §5.1 step 7), no new commit. `--watch` returns at once while a check is not yet reported, so wait for both names to exist first, then
+for both to pass — a PR you know is red is not ready to review:
 
 ```bash
 until gh pr checks <n> --json name -q '.[].name' | grep -qx 'ci lite'; do sleep 5; done
@@ -316,7 +337,7 @@ gh pr checks <n> --watch --interval 20
 Give the user the URL so they can read what is about to ship — for information, not for action: you
 merge it yourself at step 6. Say so, and say the release will carry on without them.
 
-> **CHECK**: PR created, its checks green, URL handed over.
+> **CHECK**: PR created before any check ran, the pre-flight and the proof run once on its tree, its checks green, URL handed over.
 
 ---
 
@@ -336,8 +357,8 @@ Any other PR — including a fix you had to make to unblock this release — fol
 its own PR, its own green CI, then its own squash-merge (authorised 2026-11-27). Never fold it into the
 release PR.
 
-**Catch a change that reached master during the release.** Other sessions keep merging while the
-release PR waits for its CI. A squash merge takes their commits along without a conflict, and their
+**Catch a change that reached master during the release.** The open release PR tells the other sessions not to merge; this check is the net
+for one that did anyway, and for the fix merges this run made itself. A squash merge takes their commits along without a conflict, and their
 `changelog.d/` (and `versions.d/`) fragments with them, unfolded — the tag then fails `verify` (v4.15.0, 2026-12-04: #1203
 landed mid-release and forced a fix PR and a new tag). Before merging, list the fragments that
 arrived on master after the release branch was cut:
@@ -426,7 +447,7 @@ gh run watch <run-id> --interval 20 --exit-status
 gh run view <run-id> --log-failed    # if it fails
 ```
 
-Job order: `verify` (version, changelog, and the full local proof) → `package` → `publish`: about 4 job-minutes, the suites are not replayed.
+Job order: `verify` (version, changelog, and the full local proof) → `package` → `publish` (creates the release as a **draft**: nobody is offered it until step 8b signs and publishes it): about 4 job-minutes, the suites are not replayed.
 A `verify` red that says « Pas de preuve locale complète » means the tagged commit and its PR head hold different trees, or the proof is red or lacks `e2e full`:
 run `npm run verify -- --full-e2e` on the tagged commit, then re-run the failed workflow (`gh run rerun <run-id> --failed`), no new tag.
 
@@ -435,7 +456,7 @@ mismatch): **a tag is never moved or re-pointed** (a force-push, refused by the 
 the next patch version: vX.Y.(Z+1), with the unpublished `## [X.Y.Z]` section renamed to it, the three versions bumped, a new tag.
 Nothing was published under the failed tag, so nothing is lost. (The proof-missing case above is the exception: a re-run, no new tag.)
 
-> **CHECK**: the workflow is green and `gh release view vX.Y.Z` lists the core archive
+> **CHECK**: the workflow is green and `gh release list --limit 3` shows vX.Y.Z as `Draft`; its assets are the core archive
 > `guestflow-X.Y.Z.tar.gz`, `SHA256SUMS`, `guestflow-booking-<v>.zip` and one `<plugin>-<version>.tgz`
 > package per bundled plugin.
 
@@ -444,26 +465,26 @@ Nothing was published under the failed tag, so nothing is lost. (The proof-missi
 ## Step 8b — Sign the release (mandatory)
 
 Rule 41 of `specs/hosting/self-update-and-releases.md`. Production verifies signatures (`GUESTFLOW_RELEASE_PUBLIC_KEY`
-set since 2026-11-25), so a published release without `SHA256SUMS.sig` is **refused at install**
-(`SIGNATURE_MISSING`). This step is never skipped.
+set since 2026-11-25), so a release without `SHA256SUMS.sig` is **refused at install**
+(`SIGNATURE_MISSING`): the workflow therefore leaves it a draft, and only this step publishes it. This step is never skipped.
 
 `GUESTFLOW_RELEASE_SIGNING_KEY` holds the path of the maintainer's private key, kept off GitHub. If it is
 unset or the file is not readable, **stop here**: do not guess another path and do not end the release as
-done. Report that vX.Y.Z is published but **not installable**, and give the user the command to run
+done. Report that vX.Y.Z is still a **draft** (not offered to anyone, not installable), and give the user the command to run
 themselves once the key is available. When it is set:
 
 ```bash
 node scripts/sign-release.mjs sign "$GUESTFLOW_RELEASE_SIGNING_KEY" vX.Y.Z
 ```
 
-The script downloads `SHA256SUMS` and the archive, refuses to sign unless the sums list the archive's
-real hash, prints the sums, signs them and uploads `SHA256SUMS.sig`. Compare the printed hash of
-`guestflow-X.Y.Z.tar.gz` with the `package` job's log of the release run; if they differ, stop and tell
-the user — the archive on GitHub is not the one CI built.
+The script downloads `SHA256SUMS` and the archive of the draft, refuses to sign unless the sums list the archive's real hash **and** the
+`package` job's log of the tag's Release run printed that same hash (it reads the log itself: nothing to compare by eye), prints the sums,
+signs them, uploads `SHA256SUMS.sig` and publishes the draft. If it refuses, stop and tell the user — the archive on GitHub is not the one
+CI built.
 
 > **CHECK**: `gh release view vX.Y.Z` lists `SHA256SUMS.sig` on top of the assets
-> of step 7 (archive, `SHA256SUMS`, WordPress zip, plugin `.tgz` packages), and `node scripts/sign-release.mjs`
-> printed the sums it signed.
+> of step 7 (archive, `SHA256SUMS`, WordPress zip, plugin `.tgz` packages), is no longer a draft, and `node scripts/sign-release.mjs`
+> printed the sums it signed and « release published ».
 
 ---
 
@@ -518,6 +539,30 @@ checkout, without switching that checkout's branch.
 
 ---
 
+## Urgent fix — the hotfix path
+
+For a fix that cannot wait for a whole release (a guest blocked at payment, the production unusable): **the same skill, a shorter proof**
+(loop dec3 release-7, owner decision). It is for an urgent fix only; everything else goes through steps 0-10.
+
+1. **Start from the last published release**, not from `master`: `LAST=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName -q '.[0].tagName')`,
+   then `git fetch --tags origin && git worktree add -b release/vX.Y.Z ../worktrees/gf-hotfix-X-Y-Z "$LAST"` with `vX.Y.Z` = `LAST` with its
+   patch digit raised by one (never a minor: a hotfix is a `fixed--` lot, step 1's table).
+2. **The fix is merged on `master` first, through the ordinary cycle** (its own branch, PR, green CI, squash-merge; the open-release-PR lock does not
+   apply to it, a hotfix PR is not a `release:` one), with its `changelog.d/` and `versions.d/` fragments. Bring it onto the hotfix branch with
+   `git cherry-pick -x <squash commit of master>`: nothing else comes along, so what is released is what was last released plus the fix.
+3. Steps 3, 4 and 4b run on that branch (fold the fragment into `## [X.Y.Z]`, bump, snapshot), then 5a (commit, push, PR **or** no PR: the tag
+   goes on the hotfix commit itself, which is not on `master`; a PR is optional and never merged).
+4. **Checks: `npm run release:preflight X.Y.Z --hotfix`** (weekly runs read, plugin packages; **no removal matrix**) then
+   **`npm run verify -- --full-e2e --base "$LAST"`** (the full 21-minute proof on the hotfix commit, judged against the release it started from). `release.yml` is **not modified**: the tag carries the
+   workflow of the release it started from, and its `verify` job reads the proof published on the tagged commit.
+5. Tag the hotfix commit (`node scripts/check-release-proof.mjs "$(git rev-parse HEAD)"` first, step 7), watch the workflow (step 8), sign (step 8b), report (step 9).
+6. **Back on `master`**: an ordinary PR adds the `## [X.Y.Z]` section to `CHANGELOG.md` (the fix itself is already there), so the next release does
+   not lose it and numbers above it.
+
+> **CHECK**: the hotfix commit descends from `$LAST` and holds only the fix and the release files; the proof on it says `e2e full`; no workflow file changed.
+
+---
+
 ## Step 11 — When to stop and ask
 
 Only these. Everything else you decide and report.
@@ -534,3 +579,5 @@ Only these. Everything else you decide and report.
 | Any PR that is not this run's release PR needs merging | The authorisation is that narrow (CLAUDE.md §5.2) |
 | `verify` fails for a reason a normal PR cannot fix | Re-pointing a tag past a structural problem hides it |
 | A major version | Always the user's explicit call |
+| An urgent fix is asked for, and the lot is not only a fix | The hotfix path is for a `fixed--` lot only; anything else waits for a normal release |
+| Another `release:` PR is open when a release starts | One release at a time: the open PR locks `master` |

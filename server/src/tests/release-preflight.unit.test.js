@@ -16,7 +16,7 @@ test('rule 59: the pre-flight is one command with four steps, and the suites are
   const { preflightPlan } = await load('release-preflight.mjs');
   assert.deepEqual(preflightPlan('4.38.0').map((s) => s.name), ['weekly unit-tests.yml', 'weekly e2e.yml', 'removal matrix', 'plugin packages']);
   assert.equal(JSON.parse(read('package.json')).scripts['release:preflight'], 'node scripts/release-preflight.mjs');
-  const step2 = skill().slice(skill().indexOf('## Step 2'), skill().indexOf('## Step 3'));
+  const step2 = skill().slice(skill().indexOf('## Step 5'), skill().indexOf('## Step 6'));
   assert.match(step2, /npm run release:preflight X\.Y\.Z/);
   assert.doesNotMatch(step2, /cd server && npm test|cd client && npm test|npm run test:e2e\n/);
   assert.match(skill(), /npm run verify -- --full-e2e/);

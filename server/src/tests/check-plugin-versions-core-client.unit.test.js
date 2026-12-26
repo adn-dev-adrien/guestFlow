@@ -32,8 +32,9 @@ test('rule 28 reading: a change to such a file asks for that plugin’s fragment
 });
 
 test('rule 28 reading: the release skill builds the plugins’ web apps before it judges their packages', () => {
-  const skill = fs.readFileSync(path.join(ROOT, '.claude', 'skills', 'guestflow-release', 'SKILL.md'), 'utf8');
-  const build = skill.indexOf('for app in server/src/plugins/*/apps/*/; do');
-  const pack = skill.indexOf('node scripts/build-plugin-packages.mjs');
+  // the skill's step 5b runs `release:preflight`, whose `packages` step does it (rule 59)
+  const skill = fs.readFileSync(path.join(ROOT, 'scripts', 'release-preflight.mjs'), 'utf8');
+  const build = skill.indexOf("sh('npm', ['run', 'build'], appDir)");
+  const pack = skill.indexOf("'scripts/build-plugin-packages.mjs'");
   assert.ok(build > 0 && build < pack, 'the apps are built before the packages');
 });

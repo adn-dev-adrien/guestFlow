@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The release skill's pre-flight (`npm run release:preflight [X.Y.Z]`, specs/hosting/self-update-and-releases.md rule 59):
+ * The release skill's pre-flight (`npm run release:preflight [X.Y.Z] [--hotfix]`, specs/hosting/self-update-and-releases.md rule 59):
  * the weekly runs on master (ci-lite-local-proof rule 22), the plugin removal matrix (plugin-removal-resilience rule 37)
  * and the plugin packages judged as the release's `package` job will (plugins-phase-4-registry rule 27). One summary line
  * per step; every step runs, the exit code is 1 when the matrix or the packages failed; a red weekly run prints `READ` (rule 59). The suites are not here: the proof of step 5 runs them.
@@ -51,20 +51,20 @@ function packages(version) {
   return prev ? `compared with ${prev}` : 'no earlier release';
 }
 
-/** The ordered steps: { name, run } — `run` returns a detail line or throws. */
-export function preflightPlan(version = null) {
+/** The ordered steps: { name, run } — `run` returns a detail line or throws. An urgent fix (`--hotfix`, rule 63) runs no matrix. */
+export function preflightPlan(version = null, { hotfix = false } = {}) {
   return [
     { name: 'weekly unit-tests.yml', run: weekly('unit-tests.yml') },
     { name: 'weekly e2e.yml', run: weekly('e2e.yml') },
-    { name: 'removal matrix', run: () => sh('npm', ['run', 'removal:all']) },
+    ...(hotfix ? [] : [{ name: 'removal matrix', run: () => sh('npm', ['run', 'removal:all']) }]),
     { name: 'plugin packages', run: () => packages(version) },
   ];
 }
 
 function main() {
-  const version = process.argv[2] || null;
+  const version = process.argv.slice(2).find((a) => !a.startsWith('--')) || null;
   let red = 0;
-  for (const step of preflightPlan(version)) {
+  for (const step of preflightPlan(version, { hotfix: process.argv.includes('--hotfix') })) {
     const t0 = Date.now();
     let verdict = 'ok  ';
     let detail = '';
