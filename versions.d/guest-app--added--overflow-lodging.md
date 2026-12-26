@@ -1,0 +1,1 @@
+- Voyageurs ajoutés : l’Annexe (logement d’appoint choisi dans le Studio) est proposée en option, au prix de la période, avec un seul total et un seul paiement par carte ; sa répartition des couchages est un onglet de « Couchages ».
