@@ -8,6 +8,7 @@
 const sdk = require('../sdk');
 
 const { isClientVisibleOption } = sdk.coreModule('optionVisibility');
+const { dayReached } = sdk.coreModule('stayClock');
 
 /**
  * Option ids that are OFFERED defaults for a property — included in the price, not a client choice,
@@ -47,7 +48,7 @@ function publicSelectableOptions(propertyId, { db, optionsModel }) {
  * catalogue's question sent (loop dec3 insurance-3). Drops it from `value.options`.
  */
 function dropInsuranceFromArrivalDay(value, { optionsModel, todayIso }) {
-  if (String(value.startDate) > todayIso) return;
+  if (!dayReached(value.startDate, todayIso)) return;
   const option = optionsModel.getCancellationInsurance(Number(value.propertyId), { dynamicPrice: true }); // found by its flag whatever its static price: a live processor sells it at 0
   if (option) value.options = (value.options || []).filter((line) => Number(line.optionId) !== Number(option.id));
 }

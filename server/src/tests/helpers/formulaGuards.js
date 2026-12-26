@@ -156,14 +156,14 @@ const CLIENT_GUARDS = {
     home: [CLIENT_FILE('utils/formatters.js')],
     // Roundings and cents conversions of what is typed or shown: the field's own calculator, a tender line, a payout, a season price, a percent label.
     notClean: ['components/ArithmeticTextField.jsx', 'components/TenderLines.jsx', 'components/reservation/PaymentMarkForm.jsx', 'components/reservation/PlatformStatementEditor.jsx',
-      'pages/PropertyPricingSeasonsPage.jsx', 'pages/options/optionForm.js', plugin('gift-vouchers', 'CampaignEditor.jsx'), plugin('hourly-resources', 'ResourceArrivalDialog.jsx'),
-      plugin('hourly-resources', 'ResourceBookingMoney.jsx'), plugin('hourly-resources', 'ResourceDepartureDialog.jsx'), plugin('meetch', 'MeetchInsuranceStatus.jsx'),
+      'pages/PropertyPricingSeasonsPage.jsx', 'pages/options/optionForm.js', plugin('gift-vouchers', 'CampaignEditor.jsx'),
+      plugin('hourly-resources', 'ResourceBookingMoney.jsx'), plugin('meetch', 'MeetchInsuranceStatus.jsx'),
       plugin('meetch', 'SettingsMeetchSection.jsx')].map(CLIENT_FILE),
   },
   // The fiche's « past new reservation » hint and the save's past-date check: UX hints with a server twin.
   dates: { home: [], notClean: ['pages/reservation/deriveFicheView.jsx', 'pages/reservation/useFicheSave.js'].map(CLIENT_FILE) },
-  // The displayed quantity of an option line multiplies persons by nights itself (architecture-1).
-  families: { home: [], notClean: ['pages/reservation/deriveFicheView.jsx'].map(CLIENT_FILE) },
+  // The unit multiplier of an option line is served by the quote (`unitMultiplier`): the browser holds no copy.
+  families: { home: [], notClean: [] },
 };
 for (const guard of GUARDS) guard.client = CLIENT_GUARDS[guard.name] || null;
 

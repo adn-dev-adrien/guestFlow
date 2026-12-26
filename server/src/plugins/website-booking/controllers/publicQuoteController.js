@@ -11,6 +11,7 @@ const db = sdk.coreModule('database');
 const { calculateReservationQuote, computePercentOfStayAmount } = sdk.coreModule('pricing');
 const articles = sdk.coreModule('articles');
 const { getTodayIsoDate } = sdk.coreModule('reservationHelpers');
+const { dayReached } = sdk.coreModule('stayClock');
 const optionsModel = sdk.coreModule('optionsModel');
 const resourcesModel = sdk.coreModule('resourcesModel');
 const { hideUnoffered } = sdk.coreModule('resourceOffer');
@@ -117,7 +118,7 @@ function fixedInsuranceAmount(option, engineQuote) {
 function buildCancellationInsurance(input, engineQuote, insurancePrice, { lang = 'fr', translate = null } = {}) {
   const dynamicPrice = quotePostProcessors.dynamicInsurance();
   // A policy is bought before the arrival day (meetch rule 14): from that day the site offers none.
-  if (String(input.startDate) <= getTodayIsoDate()) return null;
+  if (dayReached(input.startDate, getTodayIsoDate())) return null;
   const option = optionsModel.getCancellationInsurance(Number(input.propertyId), { dynamicPrice });
   if (!option) return null;
   const optionId = Number(option.id);

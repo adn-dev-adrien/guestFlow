@@ -10,6 +10,8 @@
  */
 
 const crypto = require('crypto');
+const sdk = require('../sdk');
+const { roundMoneyStrict } = sdk.coreModule('money');
 const { parseMappingJson, validateMapping, buildServiceFieldValues } = require('./fieldMapping');
 
 const CACHE_FRESH_MS = 24 * 60 * 60 * 1000;
@@ -154,7 +156,7 @@ function createInsuranceProcessor({ settings, cacheModel, buildClient, now, logg
   // specs/payments/cancellation-insurance.md rule 36 — the price and its split: Neat's own premium, and the VAT rate of our margin (the plugin's setting).
   const answer = (pricing) => (pricing ? {
     cancellationInsurancePrice: pricing.unitPrice,
-    cancellationInsurancePremium: Math.min(Math.round(Number(pricing.premium) * 100) / 100, pricing.unitPrice),
+    cancellationInsurancePremium: Math.min(roundMoneyStrict(pricing.premium), pricing.unitPrice),
     cancellationInsuranceMarginVatRate: marginVatRateOf(settings),
   } : null);
   return {

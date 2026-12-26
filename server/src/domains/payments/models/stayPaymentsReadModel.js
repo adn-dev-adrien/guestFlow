@@ -3,6 +3,8 @@
  * payment links are the payments domain's own tables; the stay itself is read through the reservations' view.
  */
 
+const { notDepartureCharge } = require('../../reservations/utils/departureChargeLines');
+
 function create(db) {
   return {
     stay: (reservationId) => db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(Number(reservationId)) || null,
@@ -20,7 +22,7 @@ function create(db) {
     optionLines: (reservationId) => [
       ...db.prepare(`SELECT totalPrice AS euros, insurancePremiumCents AS premiumCents, insuranceMarginVatRate AS marginVatRate FROM read_reservation_options
         WHERE reservationId = ? AND offered = 0 AND totalPrice > 0`).all(Number(reservationId)),
-      ...db.prepare('SELECT amount AS euros, NULL AS premiumCents, NULL AS marginVatRate FROM read_reservation_custom_options WHERE reservationId = ? AND offered = 0 AND amount > 0').all(Number(reservationId)),
+      ...db.prepare('SELECT amount AS euros, NULL AS premiumCents, NULL AS marginVatRate FROM read_reservation_custom_options WHERE reservationId = ? AND offered = 0 AND amount > 0' + notDepartureCharge(db)).all(Number(reservationId)),
     ].map((row) => ({ totalCents: Math.round(Number(row.euros) * 100), premiumCents: row.premiumCents == null ? null : Number(row.premiumCents), marginVatRate: Number(row.marginVatRate) || 0 })),
   };
 }
