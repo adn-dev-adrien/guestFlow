@@ -1,5 +1,5 @@
 /**
- * CampaignsPage — « Bons cadeaux › Campagnes » (specs/gift-voucher-campaigns.md rules 2, 6, 8, 10, §4.2): the campaigns with their state, kind, validity and contents
+ * CampaignsPage — « Bons cadeaux › Campagnes » (specs/gift-vouchers/gift-voucher-campaigns.md rules 2, 6, 8, 10, §4.2): the campaigns with their state, kind, validity and contents
  * as the server describes them, and why one cannot be offered. A table on `md+`, stacked cards on `xs`. « Importer une recette » sends an archive to the server, which
  * refuses it whole with the field of each problem. Admin only.
  */
