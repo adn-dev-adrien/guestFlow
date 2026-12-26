@@ -193,6 +193,7 @@ is subscribed at Meetch without any manual step once the stay is paid.
     or earlier, since no policy can be bought for it.
 29. **A refund of the insurance line leaves the policy active** *(2026-12-26, insurance-6, accepted)*: refunding the line has no link with « Annuler chez
     Meetch » (rule 21, a manual act); the operator cancels the policy himself when the refund is meant to end the cover.
+    > **Sans test** — accepted behaviour: the absence of a link between a refund and the policy is not a rule a test can assert.
 
 ### 3.5 Removal
 
