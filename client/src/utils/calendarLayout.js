@@ -86,7 +86,7 @@ export function normalizeItems(stays, closures) {
     if (!c || !c.startDate || !c.endDate || c.endDate <= c.startDate) continue;
     const isGlobal = Boolean(c.global);
     items.push({
-      key: `c${c.id}`, kind: 'closure', global: isGlobal,
+      key: `c${c.id}`, kind: 'closure', closureId: c.id, global: isGlobal,
       groupKey: isGlobal ? GLOBAL_GROUP_KEY : (c.propertyName || `#${c.propertyId}`),
       propertyName: isGlobal ? GLOBAL_LABEL : (c.propertyName || ''),
       startDate: c.startDate, endDate: c.endDate,

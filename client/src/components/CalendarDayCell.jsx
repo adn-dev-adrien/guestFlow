@@ -123,7 +123,7 @@ export default function CalendarDayCell({
     );
   };
 
-  const cellBorder = (t) => (isToday ? `3px solid ${t.palette.primary.main}` : `1px solid ${t.palette.divider}`);
+  const cellBorder = (t) => (isToday ? `2px solid ${t.palette.primary.main}` : `1px solid ${t.palette.divider}`);
 
   // Find departure (endDate === this day), arrival (startDate === this day), mid-stay
   const departureRes = reservations.find((r) => r.endDate === dateStr);
@@ -151,7 +151,7 @@ export default function CalendarDayCell({
         borderRadius: 1, position: 'relative', cursor: 'pointer', overflow: 'hidden',
         bgcolor: fillOf(midRes), minHeight: 64, height: 64, boxSizing: 'border-box',
         opacity,
-        border: (t) => (isToday ? `3px solid ${t.palette.primary.main}` : 'none'),
+        border: (t) => (isToday ? `2px solid ${t.palette.primary.main}` : 'none'),
         transition: 'border 0.2s',
       }}>
         {renderTopBand(midRes.past ? {} : { color: midRes.textColor, holidayColor: midRes.textColor })}
@@ -197,7 +197,7 @@ export default function CalendarDayCell({
             bgcolor: devisColor, color: 'common.white', fontWeight: 600, fontSize: 14, overflow: 'hidden',
             display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 64, height: 64, boxSizing: 'border-box',
             opacity,
-            border: (t) => (isToday ? `3px solid ${t.palette.primary.main}` : 'none'),
+            border: (t) => (isToday ? `2px solid ${t.palette.primary.main}` : 'none'),
             transition: 'border 0.2s',
             background: isArrival
               ? `linear-gradient(135deg, transparent 0%, transparent 49.5%, ${devisColor} 50%, ${devisColor} 100%)`
@@ -234,10 +234,11 @@ export default function CalendarDayCell({
           borderRadius: 1, position: 'relative', minHeight: 64,
           height: 64, boxSizing: 'border-box',
           cursor: isPast || closure ? 'default' : 'pointer', fontSize: 14,
-          bgcolor: isPast ? 'grey.300' : inDrag ? 'primary.light' : 'grey.100',
-          color: isPast ? 'grey.500' : inDrag ? 'common.white' : 'text.primary',
+          // planning-two-views rule 19 — the same free day as « Tous les logements »: paper, a hairline, a 2 px ring today; a past day is not filled.
+          bgcolor: inDrag ? 'primary.light' : 'background.paper',
+          color: isPast ? 'text.disabled' : inDrag ? 'common.white' : 'text.primary',
           fontWeight: inDrag ? 600 : 400,
-          border: (t) => (isToday ? `3px solid ${t.palette.primary.main}` : 'none'),
+          border: cellBorder,
           ...(!isPast && !closure && { '&:hover': { bgcolor: 'primary.light', color: 'common.white' } }),
           transition: 'background-color 0.15s, border 0.2s',
           opacity: outside ? 0.7 : 1,
@@ -455,7 +456,7 @@ export default function CalendarDayCell({
         borderRadius: 1, position: 'relative', minHeight: 64,
         height: 64, boxSizing: 'border-box',
         cursor: 'pointer', fontSize: 14, fontWeight: 600,
-        backgroundColor: 'grey.100',
+        backgroundColor: 'background.paper',
         backgroundImage: layers.length > 0 ? layers.join(', ') : undefined,
         // Clip the gradient to the padding box so the colored fill never bleeds under the
         // translucent divider border and shows through it as a colored rim.
