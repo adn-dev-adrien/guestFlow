@@ -125,38 +125,43 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
 .jump{color:#6E440C;font-weight:600}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(184,123,42,.5);outline-offset:2px}
 </style>
+<style>
+.count{display:inline-flex;align-items:center;gap:6px;background:var(--sapin);color:#fff;border-radius:16px;padding:4px 12px;font:600 .85rem var(--sans);margin-bottom:10px}
+.count.done{background:var(--ok)}
+.rnote{font:italic .78rem/1.3 var(--sans);color:var(--warn);margin:4px 0 0}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:6px 0}
+.toggle input{width:24px;height:24px;accent-color:var(--action);flex:none}
+.tag{display:inline-block;font:600 .72rem var(--sans);background:var(--chip);border-radius:8px;padding:2px 8px;margin-right:4px}
+.nonref{background:var(--warnSoft);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:.9rem;margin-top:10px}
+.nonref label{display:flex;gap:10px;align-items:flex-start;margin-top:8px;color:var(--ink);cursor:pointer}
+.nonref input{width:22px;height:22px;margin-top:1px;accent-color:var(--action);flex:none}
+.sub2{font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--soft);padding:10px 0 2px}
+.st-note{flex:1 1 100%;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font:16px var(--sans);background:var(--card)}
+</style>
 </head>
 <body>
 <div class="doc">
 <h1>Voyageurs et couchages dans l'appli séjour</h1>
-<p class="lead">Maquette v5, La Granja. Tout se manipule : touche le bandeau « 8 voyageurs » pour ajouter quelqu'un, puis « Répartir les couchages ».</p>
+<p class="lead">Maquette v6, La Granja. Tout se manipule : touche le bandeau « 8 voyageurs » pour ajouter quelqu'un (essaie +3 avec l'Annexe), puis « Répartir les couchages ».</p>
 
 <div class="sum">
-  <div><b>Constat</b><p>Les lits de la fiche (simples, doubles, bébé) se saisissent à la main et pilotent le linge. Qui dort où, un adulte seul dans un double, un lit d'appoint : on ne le sait qu'à l'arrivée. Ajouter un voyageur passe par des messages.</p></div>
-  <div><b>Proposition</b><ul><li><b>Voyageurs</b> : le client voit sa composition et ajoute des personnes pour tout le séjour, dans la capacité du logement, au prix calculé par le moteur.</li><li><b>Couchages</b> : plan par étage ; le client dit combien dorment dans chaque lit et où va le lit bébé. La fiche en déduit les lits à faire et le linge.</li></ul></div>
-  <div><b>Ce qu'on ne fait pas</b><p>Retirer un voyageur (pas de remboursement), ajouter quelqu'un pour une partie du séjour, prénoms par lit, vrai plan d'architecte, prix des lits d'appoint, lien avec le chauffage des chambres vides.</p></div>
-  <div><b>Risque</b><p>Le prix d'un voyageur ajouté vient du moteur de la fiche (recette, taxe de séjour), jamais de l'appli. Airbnb et Booking interdisent en principe de faire payer hors de chez eux : question 8.</p></div>
+  <div><b>Constat</b><p>Les lits de la fiche (simples, doubles, bébé) se saisissent à la main et pilotent le linge. Qui dort où, un lit d'appoint, la chambre du lit bébé : on ne le sait qu'à l'arrivée. Ajouter un voyageur passe par des messages.</p></div>
+  <div><b>Proposition</b><ul><li><b>Voyageurs</b> : le client ajoute des personnes pour tout le séjour, au prix du moteur, payé en ligne et non remboursable ; l'Annexe (chambre indépendante, salle de bain privative) se choisit en option.</li><li><b>Couchages</b> : plan par étage ; le client touche les lits. La fiche en déduit les lits à faire et le linge.</li></ul></div>
+  <div><b>Ce qu'on ne fait pas</b><p>Retirer un voyageur ou rembourser, ajouter quelqu'un pour une partie du séjour, prénoms par lit, vrai plan d'architecte, prix des lits d'appoint, fiche « plusieurs logements ».</p></div>
+  <div><b>Risque</b><p>Tout prix vient du moteur (supplément du logement principal + prix de la période de l'Annexe), jamais de l'appli. Payer en ligne quel que soit l'état du solde demande au code d'enregistrer la carte comme un paiement de la fiche.</p></div>
 </div>
 
 <h2>Déjà tranché</h2>
 <div class="done"><ol>
-<li>Granja, 1er étage : Marron (double ; 1 lit bébé possible), Verte (double + superposés ; 2 lits bébé), Rose (double + simple ; 1 lit bébé). Grenier : chambre (double), dortoir (3 simples + jusqu'à 2 lits d'appoint). Pas de lit bébé au grenier, pas de palier.</li>
-<li>Lits d'appoint : seulement quand les lits ne suffisent pas ; jamais plus de places choisies que de voyageurs.</li>
-<li>Le client donne le nombre de personnes par lit (1 ou 2 dans un double).</li>
-<li>La répartition validée remplace les lits simples/doubles de la fiche (linge, laverie, fiche ménage).</li>
-<li>Répartition modifiable jusqu'à J-3, puis figée. Ajout de voyageurs possible à tout moment, tant que la capacité le permet (même pendant le séjour).</li>
-<li>Pas de répartition proposée si la réservation n'a pas le linge de lit.</li>
-<li>Plan schématique construit depuis le Studio, pour tous les logements.</li>
-<li>Superposés : note « lit du haut à partir de 6 ans ».</li>
-<li>Un voyageur ajouté l'est pour tout le séjour.</li>
-<li>Paiement de l'ajout comme les autres achats de l'appli : par carte tout de suite, ou au complément d'arrivée. Inscrit dès qu'il est payé ou mis au complément (gratuit : tout de suite) ; vous recevez une notification.</li>
-<li>Réservations Airbnb, Booking… : même parcours que les directes.</li>
-<li>Lits d'appoint : visibles quand il reste plus de voyageurs à placer que de places dans les lits encore libres (un double pris par une personne compte comme pris).</li>
-<li>Superposés : une note, rien de bloqué.</li>
-<li>Toucher un lit l'attribue, toucher encore le libère. <b>Un lit double compte toujours 2 personnes</b> (jamais une seule) ; jamais plus de couchages que de voyageurs sur la fiche.</li>
-<li>Bouton « Plus de voyageurs que prévu ? » dans la répartition : il ouvre l'ajout de voyageurs au prix du moteur.</li>
-<li>Granja pleine (13) : l'appli propose l'Annexe au prix de la période, en réservation liée (même client, mêmes dates), seulement si elle est libre toutes les nuits. Ses lits apparaissent sous un onglet « Annexe ».</li>
-<li>Un message facultatif du client en fin de répartition, visible sur la fiche.</li>
+<li>Granja, 1er étage : Marron (double ; 1 lit bébé possible), Verte (double + superposés ; 2 lits bébé), Rose (double + simple ; 1 lit bébé). Grenier : chambre (double), dortoir (3 simples + jusqu'à 2 lits d'appoint). Pas de lit bébé au grenier.</li>
+<li>Lits d'appoint : seulement quand les lits ne suffisent pas.</li>
+<li>Toucher un lit l'attribue, toucher encore le libère. <b>Un lit double compte toujours 2 personnes</b> (sauf s'il n'y a qu'une personne à loger dans ce logement, cas de l'Annexe à 1). <b>Superposés : 1 ou 2 personnes</b> (2, puis 1, puis libre). Jamais plus de couchages que de voyageurs.</li>
+<li>Annotations du Studio par chambre et par couchage, affichées sur le plan (ex. « Lit bébé non adapté au grenier »).</li>
+<li>La répartition validée remplace les lits simples/doubles de la fiche (linge, laverie). Modifiable jusqu'à J-3. Rien sans linge de lit. Un message facultatif du client en fin de répartition.</li>
+<li>Voyageurs ajoutés pour tout le séjour, à tout moment, dans la capacité. <b>Paiement en ligne obligatoire, non remboursable</b>, affiché et accepté à l'achat (0 € : ajout direct). Même parcours pour Airbnb, Booking…</li>
+<li><b>L'Annexe est une option du choix des voyageurs supplémentaires</b> (chambre indépendante avec salle de bain privative), si elle est libre toutes les nuits : réservation liée, même client, mêmes dates. Les voyageurs logés à l'Annexe sortent du supplément du logement principal ; le total additionne le supplément restant et le prix de l'Annexe.</li>
+<li>Après un ajout, la répartition déjà faite est gardée : seuls les nouveaux voyageurs sont à placer, l'Annexe devient un onglet de la répartition, un compteur dit combien restent à placer.</li>
+<li>Bouton « Plus de voyageurs que prévu ? » dans la répartition. Notification « Voyageurs et couchages » à chaque ajout.</li>
 </ol></div>
 
 <h2>Essayer</h2>
@@ -178,55 +183,61 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   </div>
   <div>
     <div class="panel fiche" style="margin-bottom:12px" id="fichebox">
-      <h3>Côté GuestFlow — la fiche</h3>
+      <h3>Côté GuestFlow — les fiches</h3>
       <div id="fiche"></div>
     </div>
     <div class="panel">
       <h3>Côté Studio — le plan du logement</h3>
-      <p class="hint" style="margin:0 0 8px">Déclaré une fois par logement : chambres, couchages (« appoint » = n'apparaît que si les lits ne suffisent pas), lits bébé possibles par chambre. Modifie : l'appli suit.</p>
+      <p class="hint" style="margin:0 0 8px">Déclaré une fois par logement : chambres, couchages (« appoint » = n'apparaît que si les lits ne suffisent pas), lits bébé possibles, annotations, et le logement proposé en option (l'Annexe). Modifie : l'appli suit.</p>
       <div id="studio"></div>
     </div>
   </div>
 </div>
 
 <h2>Questions</h2>
-<p class="lead">Plus de question ouverte : tout est tranché.</p>
+<p class="lead">Plus de question ouverte.</p>
 </div>
 
 <script>
 {
 const TYPES={double:{l:'Lit double',cap:2,linen:'double'},single:{l:'Lit simple',cap:1,linen:'single'},bunk:{l:'Lits superposés',cap:2,linen:'single'},mattress:{l:"Lit d'appoint",cap:1,linen:'single'}};
-// sample figures: Granja's property row (10 included, 25 €/night/extra guest, 13 max); the tax rate is an example
-const CAPACITY=13, INCLUDED=10, EXTRA_NIGHT=25, NIGHTS=3, TAX_NIGHT=1.10, ANNEX_NIGHT=85, ANNEX_CLEAN=30;
-let uid=0;const B=(type,extra=false)=>({id:'b'+(++uid),type,extra});
+// sample figures: Granja (10 included, 25 €/night/extra guest, 13 max); Annexe (2 max, 85 €/night, cleaning 30 €); tax rate an example
+const CAPACITY=13, INCLUDED=10, EXTRA_NIGHT=25, NIGHTS=3, TAX_NIGHT=1.10, ANNEX_MAX=2, ANNEX_NIGHT=85, ANNEX_CLEAN=30;
+let uid=0;const B=(type,extra=false,note='')=>({id:'b'+(++uid),type,extra,note});
 const plan=[
  {name:'1er étage',rooms:[
-  {name:'Chambre Marron',cots:1,beds:[B('double')]},
-  {name:'Chambre Verte',cots:2,beds:[B('double'),B('bunk')]},
-  {name:'Chambre Rose',cots:1,wide:true,beds:[B('double'),B('single')]}]},
+  {name:'Chambre Marron',cots:1,note:'',beds:[B('double')]},
+  {name:'Chambre Verte',cots:2,note:'',beds:[B('double'),B('bunk',false,'Lit du haut à partir de 6 ans')]},
+  {name:'Chambre Rose',cots:1,note:'',wide:true,beds:[B('double'),B('single')]}]},
  {name:'Grenier',rooms:[
-  {name:'Chambre du grenier',cots:0,beds:[B('double')]},
-  {name:'Dortoir',cots:0,wide:true,beds:[B('single'),B('single'),B('single'),B('mattress',true),B('mattress',true)]}]}];
+  {name:'Chambre du grenier',cots:0,note:'Lit bébé non adapté au grenier (escalier de meunier)',beds:[B('double')]},
+  {name:'Dortoir',cots:0,note:'Lit bébé non adapté au grenier',wide:true,beds:[B('single'),B('single'),B('single'),B('mattress',true),B('mattress',true)]}]}];
+const annexFloor={name:'Annexe',annex:true,rooms:[{name:"L'Annexe",cots:0,note:'Chambre indépendante, salle de bain privative',wide:true,beds:[B('double')]}]};
 const CATS=[['adults','Adultes','adulte'],['teens','Ados','ado'],['children','Enfants','enfant'],['babies','Bébés','bébé']];
 const ZERO=()=>({adults:0,teens:0,children:0,babies:0});
-let party={adults:6,teens:0,children:2,babies:1}, add=ZERO();
-let late=false, occ={}, cots={}, screen='home', floor=0, validated=null, notice=null, refusal=null, note='', pay='card', addedPay='', linen=true, annexFree=true, annex=null, annexN=2, from='home';
+let party={adults:6,teens:0,children:2,babies:1}, add=ZERO(), useAnnex=false, annexWant=2, accepted=false;
+let late=false, linen=true, annexFree=true, annex=null, occ={}, cots={}, screen='home', from='home', floor=0, validated=null, notice=null, refusal=null, note='', history=[];
 
 const $=id=>document.getElementById(id);
-const rooms=()=>plan.flatMap(f=>f.rooms);
-const allBeds=()=>rooms().flatMap(r=>r.beds.map(b=>({...b,room:r.name})));
-const sleepers=()=>party.adults+party.teens+party.children;
-const adding=()=>add.adults+add.teens+add.children;
-const placed=()=>Object.values(occ).reduce((a,b)=>a+b,0);
+const floors=()=>annex?[...plan,annexFloor]:plan;
+const rooms=(fs=floors())=>fs.flatMap(f=>f.rooms);
+const bedsOf=fs=>rooms(fs).flatMap(r=>r.beds.map(b=>({...b,room:r.name})));
+const allBeds=()=>bedsOf(floors());
+const isAnnexBed=id=>annex&&annexFloor.rooms[0].beds.some(b=>b.id===id);
+const mainSleepers=()=>party.adults+party.teens+party.children;
+const sleepers=()=>mainSleepers()+(annex?annex.n:0);
+const placedIn=fs=>bedsOf(fs).reduce((a,b)=>a+(occ[b.id]||0),0);
+const placed=()=>placedIn(floors());
+const leftFor=id=>isAnnexBed(id)?annex.n-placedIn([annexFloor]):mainSleepers()-placedIn(plan);
 const cotsPlaced=()=>Object.values(cots).reduce((a,b)=>a+b,0);
 const eur=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
 const esc=t=>t.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const pl=(n,w)=>`${n} ${w}${n>1?'s':''}`;
 const partyLabel=p=>CATS.filter(([k])=>p[k]).map(([k,,w])=>pl(p[k],w)).join(', ');
-// appoint beds show only when the free regular beds cannot take the travellers still to place (a double taken by one counts as taken)
+const added=()=>add.adults+add.teens+add.children;
 function appointNeeded(){
-  const freeRegular=allBeds().filter(b=>!b.extra&&!occ[b.id]).reduce((a,b)=>a+TYPES[b.type].cap,0);
-  return sleepers()-placed()>freeRegular;
+  const freeRegular=bedsOf(plan).filter(b=>!b.extra&&!occ[b.id]).reduce((a,b)=>a+TYPES[b.type].cap,0);
+  return mainSleepers()-placedIn(plan)>freeRegular;
 }
 const visible=b=>!b.extra||occ[b.id]||appointNeeded();
 
@@ -235,31 +246,86 @@ function renderDemo(){
   $('today').innerHTML=[['20 déc. (J-7)',false],['25 déc. (J-2)',true]].map(([l,v])=>`<button type="button" aria-pressed="${late===v}" data-late="${v}">${l}</button>`).join('');
 }
 $('party').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,d=+b.dataset.d,n=party[k]+d;
-  if(n<(k==='adults'?1:0)||(k!=='babies'&&sleepers()+d>CAPACITY)||(k==='babies'&&n>4))return;
-  party[k]=n;trimPlacement();renderDemo();render();};
-$('annexfree').onchange=e=>{annexFree=e.target.checked;render();};
-$('linen').onchange=e=>{linen=e.target.checked;if(!linen&&screen!=='party')screen='home';render();};
+  if(n<(k==='adults'?1:0)||(k!=='babies'&&mainSleepers()+d>CAPACITY)||(k==='babies'&&n>4))return;party[k]=n;trim();renderDemo();render();};
 $('today').onclick=e=>{const b=e.target.closest('button');if(!b)return;late=b.dataset.late==='true';renderDemo();render();};
-function trimPlacement(){
-  let over=cotsPlaced()-party.babies;for(const r of rooms())while(over>0&&cots[r.name]){cots[r.name]--;over--;}
-  over=placed()-sleepers();for(const b of allBeds().reverse())while(over>0&&occ[b.id]){occ[b.id]--;over--;if(!occ[b.id])delete occ[b.id];}
-}
+$('linen').onchange=e=>{linen=e.target.checked;if(!linen&&screen!=='party')screen='home';render();};
+$('annexfree').onchange=e=>{annexFree=e.target.checked;if(!annexFree)useAnnex=false;render();};
+function trim(){let over=placedIn(plan)-mainSleepers();for(const b of bedsOf(plan).reverse())while(over>0&&occ[b.id]){occ[b.id]--;over--;if(!occ[b.id])delete occ[b.id];}
+  over=cotsPlaced()-party.babies;for(const r of rooms())while(over>0&&cots[r.name]){cots[r.name]--;over--;}}
 
+// --- Voyageurs: one quote = main supplement for the travellers staying in the main lodging + the Annexe's period price
+const annexOffered=()=>annexFree&&!annex&&added()>0;
+const annexPersons=()=>useAnnex&&annexOffered()?Math.min(annexWant,ANNEX_MAX,added()):0;
+function split(){
+  // travellers lodged in the Annexe are taken from the added adults first, then teens, then children
+  let a=annexPersons();const toAnnex=ZERO(),toMain={...add};
+  for(const k of ['adults','teens','children']){const m=Math.min(a,toMain[k]);toAnnex[k]=m;toMain[k]-=m;a-=m;}
+  return {toAnnex,toMain};
+}
 function quote(){
-  const before=sleepers(),after=before+adding();
-  const paying=Math.max(0,after-Math.max(before,INCLUDED));
-  const lines=[];
-  if(paying)lines.push([`${pl(paying,'voyageur')} au-delà de ${INCLUDED} · ${NIGHTS} nuits × ${eur(EXTRA_NIGHT)}`,paying*NIGHTS*EXTRA_NIGHT]);
-  if(add.adults)lines.push([`Taxe de séjour · ${pl(add.adults,'adulte')} × ${NIGHTS} nuits`,Math.round(add.adults*NIGHTS*TAX_NIGHT*100)/100]);
-  return {lines,total:lines.reduce((a,l)=>a+l[1],0),free:after-before-paying};
+  const {toAnnex,toMain}=split(),before=mainSleepers(),mainAdd=toMain.adults+toMain.teens+toMain.children;
+  const paying=Math.max(0,before+mainAdd-Math.max(before,INCLUDED)),free=mainAdd-paying,lines=[];
+  if(free)lines.push([`${pl(free,'voyageur')} à la Granja, compris dans votre tarif (jusqu'à ${INCLUDED})`,0]);
+  if(paying)lines.push([`${pl(paying,'voyageur')} à la Granja au-delà de ${INCLUDED} · ${NIGHTS} nuits × ${eur(EXTRA_NIGHT)}`,paying*NIGHTS*EXTRA_NIGHT]);
+  if(toMain.adults)lines.push([`Taxe de séjour à la Granja · ${pl(toMain.adults,'adulte')} × ${NIGHTS} nuits`,r2(toMain.adults*NIGHTS*TAX_NIGHT)]);
+  const an=annexPersons();
+  if(an){lines.push([`Annexe pour ${pl(an,'personne')} · ${NIGHTS} nuits × ${eur(ANNEX_NIGHT)}`,NIGHTS*ANNEX_NIGHT],[`Annexe · ménage`,ANNEX_CLEAN]);if(toAnnex.adults)lines.push([`Taxe de séjour à l'Annexe · ${pl(toAnnex.adults,'adulte')} × ${NIGHTS} nuits`,r2(toAnnex.adults*NIGHTS*TAX_NIGHT)]);}
+  if(add.babies)lines.push([`${pl(add.babies,'bébé')} · gratuit, lit bébé proposé ensuite`,0]);
+  return {lines,total:r2(lines.reduce((a,l)=>a+l[1],0)),toMain,toAnnex,an,mainAdd};
+}
+const r2=n=>Math.round(n*100)/100;
+// main capacity counts only those lodged in the main lodging
+const ceiling=()=>CAPACITY-mainSleepers()+(annexOffered()||(annexFree&&!annex)?ANNEX_MAX:0);
+
+function renderParty(){
+  const s=$('scr'),f=$('foot');$('title').textContent='Voyageurs';
+  const q=quote(),n=added()+add.babies,full=added()>=ceiling();
+  const mainOver=mainSleepers()+added()-annexPersons()>CAPACITY;
+  if(mainOver&&annexOffered()&&!useAnnex){useAnnex=true;annexWant=ANNEX_MAX;}
+  s.innerHTML=`<section class="card"><em class="eb">Votre réservation</em><ul class="list">${CATS.filter(([k])=>party[k]).map(([k,l])=>`<li><span>${l}</span><b>${party[k]}</b></li>`).join('')}${annex?`<li><span>À l'Annexe</span><b>${annex.n}</b></li>`:''}</ul><p class="hint" style="margin:0">La Granja accueille jusqu'à ${CAPACITY} personnes, bébés en plus.</p></section>
+  <section class="card"><em class="eb">Ajouter des voyageurs</em><p>Pour tout le séjour, du 27 au 30 décembre.</p>
+    ${CATS.map(([k,l])=>stepRow(k,l,k!=='babies'&&full)).join('')}
+    ${full&&added()?`<p class="hint">${annexFree&&!annex?`La Granja et l'Annexe sont complètes.`:`Capacité atteinte : ${CAPACITY} personnes.`}</p>`:''}</section>
+  ${annexOffered()?annexOption(mainOver):(!annexFree&&!annex&&added()?`<section class="card"><em class="eb">Option : l'Annexe</em><p>L'Annexe n'est pas libre à vos dates.</p></section>`:'')}
+  ${n?`<section class="card"><em class="eb">Prix pour tout le séjour</em><ul class="list">${q.lines.map(([l,v])=>`<li><span>${l}</span><span>${eur(v)}</span></li>`).join('')}<li class="tot"><span>Total</span><span>${eur(q.total)}</span></li></ul><p class="hint" style="margin:0">Calculé par le serveur avec le tarif de votre séjour. Montants d'exemple.</p>
+    ${q.total?`<div class="nonref"><b>Non remboursable</b>, comme votre séjour : payé en ligne maintenant, ce supplément ne sera pas remboursé si ces voyageurs ne viennent pas.<label><input type="checkbox" id="acc" ${accepted?'checked':''}><span>J'ai compris, ce supplément n'est pas remboursable.</span></label></div>`:''}</section>`:''}`;
+  s.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{add[b.dataset.a]+= +b.dataset.d;accepted=false;render();});
+  s.querySelectorAll('[data-aw]').forEach(b=>b.onclick=()=>{annexWant=Math.max(1,Math.min(ANNEX_MAX,annexWant+ +b.dataset.aw));accepted=false;render();});
+  if($('useannex'))$('useannex').onchange=e=>{useAnnex=e.target.checked;accepted=false;render();};
+  if($('acc'))$('acc').onchange=e=>{accepted=e.target.checked;renderPartyFoot(q,n);};
+  renderPartyFoot(q,n);
+}
+function renderPartyFoot(q,n){
+  const f=$('foot');if(!n){f.hidden=true;return;}f.hidden=false;
+  const blocked=q.total&&!accepted;
+  f.innerHTML=`<button class="btn" id="addok" ${blocked?'disabled':''}>${q.total?`Payer ${eur(q.total)} en ligne et ajouter`:`Ajouter ${pl(n,'voyageur')}`}</button>`;
+  $('addok').onclick=()=>{
+    for(const [k] of CATS)party[k]+=q.toMain[k]||0;party.babies+=0;
+    if(q.an)annex={n:q.an,total:r2(NIGHTS*ANNEX_NIGHT+ANNEX_CLEAN+q.toAnnex.adults*NIGHTS*TAX_NIGHT)};
+    history.push(`+${added()}${q.an?` dont ${q.an} à l'Annexe (fiche liée)`:''}${add.babies?` +${pl(add.babies,'bébé')}`:''} · ${q.total?`${eur(q.total)} payés en ligne, non remboursable`:'gratuit'} · notification envoyée`);
+    party.babies+=add.babies;
+    notice=`${pl(added()+add.babies,'voyageur')} ajouté${added()+add.babies>1?'s':''}${q.an?`, dont ${q.an} à l'Annexe`:''}${q.total?` · ${eur(q.total)} payés`:''}.${linen&&!late?' Placez-les dans les couchages.':''}`;
+    add=ZERO();useAnnex=false;accepted=false;renderDemo();screen=from==='plan'&&linen&&!late?'plan':'home';render();flash();};
+}
+function annexOption(forced){
+  const max=Math.min(ANNEX_MAX,added());
+  return `<section class="card"><em class="eb">Option : l'Annexe</em><p>Une <b>chambre indépendante avec salle de bain privative</b>, à côté de la Granja : 1 lit double, jusqu'à ${ANNEX_MAX} personnes. Libre du 27 au 30 décembre.</p>
+  <label class="toggle"><span>Loger ${max>1?'des voyageurs ajoutés':'le voyageur ajouté'} à l'Annexe</span><input type="checkbox" id="useannex" ${useAnnex?'checked':''} ${forced?'disabled':''}></label>
+  ${forced?`<p class="hint" style="margin-top:0">Au-delà de ${CAPACITY} à la Granja, l'Annexe est nécessaire.</p>`:''}
+  ${useAnnex&&max>1?`<div class="step"><span>Personnes à l'Annexe</span><span class="n"><button type="button" data-aw="-1" aria-label="Une personne de moins à l'Annexe" ${annexPersons()>1?'':'disabled'}>−</button><b>${annexPersons()}</b><button type="button" data-aw="1" aria-label="Une personne de plus à l'Annexe" ${annexPersons()<max?'':'disabled'}>+</button></span></div>`:''}</section>`;
+}
+function stepRow(k,l,blocked){
+  const max=k==='babies'?add[k]>=2:blocked;
+  return `<div class="step" style="margin-bottom:6px"><span>${l}</span><span class="n"><button type="button" data-a="${k}" data-d="-1" aria-label="Un ${l.toLowerCase()} de moins" ${add[k]?'':'disabled'}>−</button><b>+${add[k]}</b><button type="button" data-a="${k}" data-d="1" aria-label="Un ${l.toLowerCase()} de plus" ${max?'disabled':''}>+</button></span></div>`;
 }
 
+// --- Couchages
 function homeBedCard(){
-  const left=sleepers()-(validated?validated.count:0);
+  const left=sleepers()-placed();
   if(late&&!validated)return `<p>La répartition est close : les lits sont préparés d'après votre réservation.</p>`;
-  if(late)return `<p class="ok">✓ ${pl(validated.count,'voyageur')} répartis. Les lits sont préparés ainsi.</p><button class="btn ghost" id="go">Voir</button>`;
+  if(late)return `<p class="ok">✓ Répartition close. Les lits sont préparés ainsi.</p><button class="btn ghost" id="go">Voir</button>`;
   if(validated&&left>0)return `<p>${pl(left,'voyageur')} à placer.</p><p class="hint" style="margin-top:-6px">Avant le 24 décembre.</p><button class="btn" id="go">Compléter la répartition</button>`;
-  if(validated)return `<p class="ok">✓ ${pl(validated.count,'voyageur')} répartis dans ${pl(validated.rooms,'chambre')}.</p><p class="hint" style="margin-top:-6px">Modifiable jusqu'au 24 décembre.</p><button class="btn ghost" id="go">Voir ou modifier</button>`;
+  if(validated)return `<p class="ok">✓ ${pl(validated.count,'voyageur')} répartis.</p><p class="hint" style="margin-top:-6px">Modifiable jusqu'au 24 décembre.</p><button class="btn ghost" id="go">Voir ou modifier</button>`;
   return `<p>Qui dort où ? Placez vos ${pl(sleepers(),'voyageur')}, les lits seront faits pour vous.</p><p class="hint" style="margin-top:-6px">Avant le 24 décembre.</p><button class="btn" id="go">Répartir les couchages</button>`;
 }
 
@@ -267,7 +333,7 @@ function render(){
   const s=$('scr'),f=$('foot');$('back').style.visibility=screen==='home'?'hidden':'visible';f.hidden=true;
   if(screen==='home'){
     $('title').textContent='Mon séjour';
-    s.innerHTML=`<div class="hero"><h4>La Granja</h4><button class="stay" id="party-go" aria-label="Voyageurs du séjour : ${partyLabel(party)}"><span><b>27 – 30 déc.</b><br>${pl(sleepers(),'voyageur')}${party.babies?` + ${pl(party.babies,'bébé')}`:''}</span><span aria-hidden="true">›</span></button></div>
+    s.innerHTML=`<div class="hero"><h4>La Granja</h4><button class="stay" id="party-go" aria-label="Voyageurs du séjour"><span><b>27 – 30 déc.</b><br>${pl(sleepers(),'voyageur')}${annex?` (dont ${annex.n} à l'Annexe)`:''}${party.babies?` + ${pl(party.babies,'bébé')}`:''}</span><span aria-hidden="true">›</span></button></div>
     ${notice?`<div class="alert good" role="status">✓ ${notice}</div>`:''}
     ${linen?`<section class="card"><em class="eb">Couchages</em>${homeBedCard()}</section>`:''}
     <section class="card dim"><em class="eb">Bain nordique</em><p>1 h offerte — à planifier.</p></section>`;
@@ -285,124 +351,91 @@ function render(){
   renderFiche();
 }
 
-function renderParty(){
-  const s=$('scr'),f=$('foot');$('title').textContent='Voyageurs';
-  const q=quote(),n=adding()+add.babies,full=sleepers()+adding()>=CAPACITY;
-  let addCard;
-  if(sleepers()>=CAPACITY)addCard=`<section class="card"><em class="eb">Ajouter des voyageurs</em><p>La Granja est complète : ${CAPACITY} personnes. Un bébé peut encore s'ajouter.</p>${stepRow('babies','Bébés',false)}</section>${annexCard()}`;
-  else addCard=`<section class="card"><em class="eb">Ajouter des voyageurs</em><p>Pour tout le séjour, du 27 au 30 décembre.</p>
-    ${CATS.map(([k,l])=>stepRow(k,l,k!=='babies'&&full)).join('')}
-    ${full&&adding()?`<p class="hint">Capacité atteinte : ${CAPACITY} personnes.</p>`:''}</section>${full?annexCard():''}`;
-  s.innerHTML=`<section class="card"><em class="eb">Votre réservation</em><ul class="list">${CATS.filter(([k])=>party[k]).map(([k,l])=>`<li><span>${l}</span><b>${party[k]}</b></li>`).join('')}</ul><p class="hint" style="margin:0">La Granja accueille jusqu'à ${CAPACITY} personnes, bébés en plus.</p></section>
-  ${addCard}
-  ${n?`<section class="card"><em class="eb">Prix pour tout le séjour</em><ul class="list">${q.free?`<li><span>${pl(q.free,'voyageur')} compris dans votre tarif (jusqu'à ${INCLUDED})</span><span>0 €</span></li>`:''}${add.babies?`<li><span>${pl(add.babies,'bébé')} · gratuit, lit bébé proposé ensuite</span><span>0 €</span></li>`:''}${q.lines.map(([l,v])=>`<li><span>${l}</span><span>${eur(v)}</span></li>`).join('')}<li class="tot"><span>Total</span><span>${eur(q.total)}</span></li></ul><p class="hint" style="margin:0">Calculé par le serveur avec le tarif de votre séjour. Montants d'exemple.</p>
-  ${q.total?`<div class="seg" role="group" aria-label="Paiement" style="margin:12px 0 0">${[['card','Carte, maintenant'],['arrival',"À l'arrivée"]].map(([v,l])=>`<button type="button" data-pay="${v}" aria-pressed="${pay===v}">${l}</button>`).join('')}</div>${pay==='arrival'?`<p class="hint">Ajouté au complément d'arrivée, réglé sur place.</p>`:''}`:''}</section>`:''}`;
-  s.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>{pay=b.dataset.pay;render();});
-  s.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{add[b.dataset.a]+= +b.dataset.d;render();});
-  s.querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>{annexN=Math.max(1,Math.min(2,annexN+ +b.dataset.an));render();});
-  s.querySelectorAll('[data-apay]').forEach(b=>b.onclick=()=>{pay=b.dataset.apay;render();});
-  if($('annexok'))$('annexok').onclick=()=>{const t=annexTotal();annex={n:annexN,total:t,pay};notice=`Annexe réservée pour ${pl(annexN,'personne')}${pay==='card'?`, ${eur(t)} payés`:`, ${eur(t)} à régler à l'arrivée`}.`;screen='home';render();flash();};
-  if(n){f.hidden=false;f.innerHTML=`<button class="btn" id="addok">${!q.total?`Ajouter ${pl(n,'voyageur')}`:pay==='card'?`Payer ${eur(q.total)} et ajouter`:`Ajouter · ${eur(q.total)} à l'arrivée`}</button>`;
-    $('addok').onclick=()=>{for(const [k] of CATS)party[k]+=add[k];notice=`${pl(n,'voyageur')} ajouté${n>1?'s':''}${q.total?(pay==='card'?`, ${eur(q.total)} payés`:`, ${eur(q.total)} à régler à l'arrivée`):''}.${linen&&!late?' Pensez aux couchages.':''}`;addedPay=`+${n}${q.total?(pay==='card'?` · ${eur(q.total)} payés par carte`:` · ${eur(q.total)} au complément d'arrivée`):' · gratuit'} · notification envoyée`;add=ZERO();renderDemo();screen='home';render();flash();};}
-}
-const annexTotal=()=>NIGHTS*ANNEX_NIGHT+ANNEX_CLEAN+Math.round(annexN*NIGHTS*TAX_NIGHT*100)/100;
-function annexCard(){
-  if(annex)return `<section class="card"><em class="eb">Annexe</em><p class="ok">✓ Réservée pour ${pl(annex.n,'personne')} du 27 au 30 décembre.</p></section>`;
-  if(!annexFree)return `<section class="card"><em class="eb">Encore plus nombreux ?</em><p>L'Annexe n'est pas libre à vos dates. Appelez-nous, nous chercherons une solution.</p></section>`;
-  const t=annexTotal();
-  return `<section class="card"><em class="eb">Encore plus nombreux ?</em><p>L'Annexe, à côté de la Granja, accueille 2 personnes (1 lit double). Elle est libre du 27 au 30 décembre.</p>
-  <div class="step" style="margin-bottom:6px"><span>Personnes dans l'Annexe</span><span class="n"><button type="button" data-an="-1" aria-label="Une personne de moins" ${annexN>1?'':'disabled'}>−</button><b>${annexN}</b><button type="button" data-an="1" aria-label="Une personne de plus" ${annexN<2?'':'disabled'}>+</button></span></div>
-  <ul class="list"><li><span>${NIGHTS} nuits × ${eur(ANNEX_NIGHT)}</span><span>${eur(NIGHTS*ANNEX_NIGHT)}</span></li><li><span>Ménage</span><span>${eur(ANNEX_CLEAN)}</span></li><li><span>Taxe de séjour · ${pl(annexN,'adulte')} × ${NIGHTS} nuits</span><span>${eur(Math.round(annexN*NIGHTS*TAX_NIGHT*100)/100)}</span></li><li class="tot"><span>Total</span><span>${eur(t)}</span></li></ul>
-  <p class="hint" style="margin:0 0 10px">Prix de la période, calculé par le serveur. Montants d'exemple.</p>
-  <div class="seg" role="group" aria-label="Paiement de l'Annexe">${[['card','Carte, maintenant'],['arrival',"À l'arrivée"]].map(([v,l])=>`<button type="button" data-apay="${v}" aria-pressed="${pay===v}">${l}</button>`).join('')}</div>
-  <button class="btn" id="annexok" type="button">${pay==='card'?`Payer ${eur(t)} et réserver l'Annexe`:`Réserver l'Annexe · ${eur(t)} à l'arrivée`}</button></section>`;
-}
-function stepRow(k,l,blocked){
-  const max=k==='babies'?add[k]>=2:blocked;
-  return `<div class="step" style="margin-bottom:6px"><span>${l}</span><span class="n"><button type="button" data-a="${k}" data-d="-1" aria-label="Un ${l.toLowerCase()} de moins" ${add[k]?'':'disabled'}>−</button><b>+${add[k]}</b><button type="button" data-a="${k}" data-d="1" aria-label="Un ${l.toLowerCase()} de plus" ${max?'disabled':''}>+</button></span></div>`;
-}
-
 function renderPlan(){
   const s=$('scr');$('title').textContent='Couchages';
-  const tabs=annex?[...plan,{name:'Annexe',rooms:[]}]:plan;
-  if(floor>=tabs.length)floor=0;
-  const fl=tabs[floor];
-  const cnt=i=>i>=plan.length?annex.n:plan[i].rooms.reduce((a,r)=>a+r.beds.reduce((x,b)=>x+(occ[b.id]||0),0),0);
-  s.innerHTML=`${late?`<div class="alert warn">Figé depuis le 24 décembre : les lits sont en préparation.</div>`:''}
-  ${late?'':`<p class="hint" style="margin:0 0 8px">Touchez un lit pour l'attribuer, touchez encore pour le libérer. Un lit double compte 2 personnes.</p>`}
+  const fs=floors();if(floor>=fs.length)floor=0;const fl=fs[floor];
+  const cnt=i=>placedIn([fs[i]]);
+  const left=sleepers()-placed(),cotLeft=Math.max(0,party.babies-cotsPlaced());
+  s.innerHTML=`${late?`<div class="alert warn">Figé depuis le 24 décembre : les lits sont en préparation.</div>`:`<span class="count ${left||cotLeft?'':'done'}" role="status">${left||cotLeft?`À placer : ${left?pl(left,'voyageur'):''}${left&&cotLeft?' · ':''}${cotLeft?pl(cotLeft,'lit bébé'):''}`:'✓ Tout le monde est placé'}</span>
+  <p class="hint" style="margin:0 0 8px">Touchez un lit pour l'attribuer, touchez encore pour le libérer. Un lit double compte 2 personnes ; des superposés, 1 ou 2.</p>`}
   ${refusal?`<div class="alert warn" role="status">${refusal}<br><button type="button" class="btn ghost more" style="margin-top:8px;background:var(--card)">Plus de voyageurs que prévu ?</button></div>`:''}
-  <div class="seg" role="group" aria-label="Étage">${tabs.map((p,i)=>`<button aria-pressed="${i===floor}" data-f="${i}">${p.name} <small>${cnt(i)?'· '+cnt(i):''}</small></button>`).join('')}</div>
-  ${floor>=plan.length?`<div class="floor"><div class="room wide"><h5>Annexe<small>${annex.n} pers.</small></h5><div class="beds"><span class="bed double on" aria-label="Lit double, Annexe : réservé pour ${pl(annex.n,'personne')}"><span class="who">${'<i class="dot"></i>'.repeat(annex.n)}</span></span></div><p class="hint">Réservation liée : ce lit est fait pour vous.</p></div></div>`:''}
-  <div class="floor" ${floor>=plan.length?'hidden':''}>${fl.rooms.map(r=>{const n=r.beds.reduce((a,b)=>a+(occ[b.id]||0),0),c=cots[r.name]||0;
+  <div class="seg" role="group" aria-label="Étage">${fs.map((p,i)=>`<button aria-pressed="${i===floor}" data-f="${i}">${p.name} <small>${cnt(i)?'· '+cnt(i):''}</small></button>`).join('')}</div>
+  ${fl.annex?`<p class="hint" style="margin:-4px 0 8px">Annexe : ${pl(annex.n,'personne')} à y placer (réservation liée).</p>`:''}
+  <div class="floor">${fl.rooms.map(r=>{const n=r.beds.reduce((a,b)=>a+(occ[b.id]||0),0),c=cots[r.name]||0;
+    const notes=[r.note,...r.beds.filter(b=>b.note&&visible(b)).map(b=>`${TYPES[b.type].l} : ${b.note}`)].filter(Boolean);
     return `<div class="room ${r.wide?'wide':''}"><h5>${r.name}${n||c?`<small>${[n?n+' pers.':'',c?pl(c,'bébé'):''].filter(Boolean).join(' · ')}</small>`:''}</h5>
-    <div class="beds">${r.beds.filter(visible).map(b=>{const o=occ[b.id]||0;return `<button class="bed ${b.type} ${b.extra?'extra':''} ${o?'on':''}" data-b="${b.id}" ${late?'disabled':''} aria-label="${TYPES[b.type].l}, ${r.name} : ${o?pl(o,'personne'):'libre'}"><span class="who">${'<i class="dot"></i>'.repeat(o)}</span><span class="cap">${b.type==='bunk'?'superp.':b.extra?'appoint':''}</span></button>`}).join('')}${'<span class="bed cot" aria-hidden="true"><span class="cap">bébé</span></span>'.repeat(c)}</div></div>`}).join('')}</div>
+    <div class="beds">${r.beds.filter(visible).map(b=>{const o=occ[b.id]||0;return `<button class="bed ${b.type} ${b.extra?'extra':''} ${o?'on':''}" data-b="${b.id}" ${late?'disabled':''} aria-label="${TYPES[b.type].l}, ${r.name} : ${o?pl(o,'personne'):'libre'}"><span class="who">${'<i class="dot"></i>'.repeat(o)}</span><span class="cap">${b.type==='bunk'?'superp.':b.extra?'appoint':''}</span></button>`}).join('')}${'<span class="bed cot" aria-hidden="true"><span class="cap">bébé</span></span>'.repeat(c)}</div>
+    ${notes.map(t=>`<p class="rnote">${esc(t)}</p>`).join('')}</div>`}).join('')}</div>
   <div class="legend"><span><i></i>lit</span><span><i class="x"></i>lit d'appoint</span><span><i class="dot"></i>une personne</span></div>
-  ${floor===0?`<p class="hint" style="margin-top:-4px">Lits superposés : le lit du haut, à partir de 6 ans.</p>`:''}
-  ${appointNeeded()&&!late?`<div class="alert warn" style="margin-top:8px">Les lits ne suffisent plus : ${floor===0?'des lits d\'appoint apparaissent au dortoir (Grenier).':'des lits d\'appoint apparaissent au dortoir.'}</div>`:''}
+  ${appointNeeded()&&!late?`<div class="alert warn" style="margin-top:8px">Les lits ne suffisent plus : des lits d'appoint apparaissent au dortoir (Grenier).</div>`:''}
   ${party.babies?`<section class="card" style="margin-top:12px"><em class="eb">Lit bébé</em><p style="margin-bottom:4px">Dans quelle chambre ? ${pl(party.babies,'lit')} à placer.</p>
-    ${rooms().filter(r=>r.cots).map(r=>{const c=cots[r.name]||0;return `<div class="cotrow"><span>${r.name} <small style="color:var(--soft)">(${r.cots} max)</small></span><span class="step" style="padding:2px"><span class="n"><button type="button" data-cot="${r.name}" data-d="-1" aria-label="Un lit bébé de moins en ${r.name}" ${c&&!late?'':'disabled'}>−</button><b>${c}</b><button type="button" data-cot="${r.name}" data-d="1" aria-label="Un lit bébé de plus en ${r.name}" ${c<r.cots&&cotsPlaced()<party.babies&&!late?'':'disabled'}>+</button></span></span></div>`}).join('')}</section>`:''}
-  ${late?(validated&&validated.note?`<section class="card"><em class="eb">Votre message</em><p>${esc(validated.note)}</p></section>`:''):`<button class="btn ghost" id="auto" style="margin-top:4px">Proposer une répartition</button>
+    ${rooms().filter(r=>r.cots).map(r=>{const c=cots[r.name]||0;return `<div class="cotrow"><span>${r.name} <small style="color:var(--soft)">(${r.cots} max)</small></span><span class="step" style="padding:2px"><span class="n"><button type="button" data-cot="${r.name}" data-d="-1" aria-label="Un lit bébé de moins en ${r.name}" ${c&&!late?'':'disabled'}>−</button><b>${c}</b><button type="button" data-cot="${r.name}" data-d="1" aria-label="Un lit bébé de plus en ${r.name}" ${c<r.cots&&cotsPlaced()<party.babies&&!late?'':'disabled'}>+</button></span></span></div>`}).join('')}
+    <p class="hint">Pas de lit bébé au grenier.</p></section>`:''}
+  ${late?'':`<button class="btn ghost" id="auto" style="margin-top:4px">Proposer une répartition pour les voyageurs restants</button>
   <button class="btn ghost more" type="button" style="margin-top:8px">Plus de voyageurs que prévu ?</button>
   <section class="card" style="margin-top:12px"><label for="note" class="eb">Un message pour nous ? (facultatif)</label><textarea id="note" rows="3" style="min-height:80px;font:16px var(--sans);margin-top:6px" placeholder="Ex. : un enfant dort avec ses parents, une personne se lève tôt…">${esc(note)}</textarea></section>`}`;
-  s.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{floor=+b.dataset.f;render();});
+  s.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{floor=+b.dataset.f;refusal=null;render();});
   s.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>tapBed(b.dataset.b));
-  if($('note'))$('note').oninput=e=>{note=e.target.value;};
   s.querySelectorAll('[data-cot]').forEach(b=>b.onclick=()=>{cots[b.dataset.cot]=(cots[b.dataset.cot]||0)+ +b.dataset.d;render();});
-  if($('auto'))$('auto').onclick=autoFill;
   s.querySelectorAll('.more').forEach(b=>b.onclick=()=>{add=ZERO();notice=null;refusal=null;from='plan';screen='party';render();});
+  if($('auto'))$('auto').onclick=autoFill;
+  if($('note'))$('note').oninput=e=>{note=e.target.value;};
   if(!late)renderFoot();
 }
-
-function renderFoot(){
-  const n=placed(),t=sleepers(),miss=t-n,cotMiss=party.babies-cotsPlaced(),f=$('foot');f.hidden=false;
-  f.innerHTML=`${miss===0&&cotMiss>0?`<div class="alert warn">Choisissez la chambre ${cotMiss>1?'des lits':'du lit'} bébé.</div>`:''}<div class="prog"><span>${n} / ${t} voyageurs placés</span><span>${miss>0?'encore '+miss:'✓'}</span></div><div class="meter"><i style="width:${n/t*100}%"></i></div><button class="btn" id="ok" ${miss||cotMiss?'disabled':''}>Valider la répartition</button>`;
-  $('ok').onclick=()=>{validated={count:n,rooms:rooms().filter(r=>r.beds.some(b=>occ[b.id])).length,occ:{...occ},cots:{...cots},note:note.trim()};screen='done';render();flash();};
-}
-
 function tapBed(id){
-  const b=allBeds().find(x=>x.id===id),cap=TYPES[b.type].cap,cur=occ[id]||0,left=sleepers()-placed();
+  const b=allBeds().find(x=>x.id===id),cap=TYPES[b.type].cap,cur=occ[id]||0,left=leftFor(id);
+  const lodgingTotal=isAnnexBed(id)?annex.n:mainSleepers();
   refusal=null;
-  // tap assigns, tap again frees; a double always takes 2, never 1
-  if(cur)delete occ[id];
-  else if(!left){refusal='Tous les voyageurs sont placés : libérez un lit d\'abord.';render();return;}
-  else if(b.type==='double'&&left<2){refusal='Un lit double accueille 2 personnes : il reste 1 voyageur à placer. Choisissez un lit simple.';render();return;}
+  // tap assigns, tap again frees; bunks step 2 → 1 → free; a double takes 2 unless its lodging has one person only
+  if(cur){if(b.type==='bunk'&&cur===2)occ[id]=1;else delete occ[id];}
+  else if(!left){refusal='Tous les voyageurs sont placés : libérez un lit d\'abord.';}
+  else if(b.type==='double'&&left<2&&lodgingTotal>1){refusal='Un lit double accueille 2 personnes : il reste 1 voyageur à placer. Choisissez un lit simple.';}
   else occ[id]=Math.min(cap,left);
   render();
 }
-$('back').onclick=()=>{screen=screen==='done'?'plan':screen==='party'?from:'home';render();};
-
-function autoFill(){refusal=null;
-  occ={};let left=sleepers();
-  for(const b of allBeds().filter(b=>!b.extra).concat(allBeds().filter(b=>b.extra))){if(!left)break;const n=Math.min(TYPES[b.type].cap,left);if(b.type==='double'&&n<2)continue;occ[b.id]=n;left-=n;}
-  cots={};let bb=party.babies;for(const r of rooms())while(bb&&(cots[r.name]||0)<r.cots){cots[r.name]=(cots[r.name]||0)+1;bb--;}
+function renderFoot(){
+  const n=placed(),t=sleepers(),miss=t-n,cotMiss=party.babies-cotsPlaced(),f=$('foot');f.hidden=false;
+  f.innerHTML=`<div class="prog"><span>${n} / ${t} voyageurs placés</span><span>${miss>0?'encore '+miss:'✓'}</span></div><div class="meter"><i style="width:${n/t*100}%"></i></div><button class="btn" id="ok" ${miss||cotMiss?'disabled':''}>Valider la répartition</button>`;
+  $('ok').onclick=()=>{validated={count:n,occ:{...occ},cots:{...cots},note:note.trim()};screen='done';render();flash();};
+}
+// keeps the beds already assigned and only places the travellers still missing
+function autoFill(){
+  refusal=null;
+  const fill=(fs,left)=>{for(const b of bedsOf(fs).filter(b=>!b.extra).concat(bedsOf(fs).filter(b=>b.extra))){if(left<=0)break;if(occ[b.id])continue;const n=Math.min(TYPES[b.type].cap,left);if(b.type==='double'&&n<2&&!(fs[0].annex&&annex.n===1))continue;occ[b.id]=n;left-=n;}};
+  fill(plan,mainSleepers()-placedIn(plan));if(annex)fill([annexFloor],annex.n-placedIn([annexFloor]));
+  let bb=party.babies-cotsPlaced();for(const r of rooms())while(bb>0&&(cots[r.name]||0)<r.cots){cots[r.name]=(cots[r.name]||0)+1;bb--;}
   render();
 }
-
 function roomLines(o,c){
   return rooms().map(r=>{const parts=r.beds.filter(b=>o[b.id]).map(b=>`${TYPES[b.type].l.toLowerCase()} ×${o[b.id]}`);if(c[r.name])parts.push(`lit bébé ×${c[r.name]}`);return [r.name,parts.join(', ')];}).filter(([,t])=>t);
 }
 function renderFiche(){
-  const head=`<table><tr><td>Voyageurs</td><td>${partyLabel(party)}</td></tr>${annex?`<tr><td>Annexe (fiche liée)</td><td>${annex.n} pers. · ${eur(annex.total)} ${annex.pay==='card'?'payés':'à l\'arrivée'}</td></tr>`:''}${addedPay?`<tr><td>Voyageurs ajoutés</td><td>${addedPay}</td></tr>`:''}</table>`;
-  if(!validated){$('fiche').innerHTML=head+`<p class="hint">Pas encore de répartition : la fiche garde ses compteurs de lits saisis.</p>`;return;}
-  let d=0,s=0;const o=validated.occ;
-  for(const b of allBeds()){const n=o[b.id]||0;if(!n)continue;if(TYPES[b.type].linen==='double')d++;else s+=b.type==='bunk'?n:1;}
-  const nc=Object.values(validated.cots).reduce((a,b)=>a+b,0),miss=sleepers()-validated.count;
-  $('fiche').innerHTML=head+`${miss>0?`<p class="hint" style="color:var(--warn)">${pl(miss,'voyageur')} ajouté${miss>1?'s':''} pas encore placé${miss>1?'s':''}.</p>`:''}<table><tr><td>Lits doubles à faire</td><td>${d}</td></tr><tr><td>Lits simples à faire</td><td>${s}</td></tr><tr><td>Lits bébé</td><td>${nc}</td></tr></table>${validated.note?`<p class="hint"><b>Message du client :</b> « ${esc(validated.note)} »</p>`:''}<p class="hint">Linge, laverie et fiche ménage suivent ces nombres. Détail par chambre :</p><table>${roomLines(o,validated.cots).map(([r,t])=>`<tr><td>${r}</td><td style="font-weight:400">${t}</td></tr>`).join('')}</table>`;
+  const counts=(fs,o)=>{let d=0,s=0;for(const b of bedsOf(fs)){const n=o[b.id]||0;if(!n)continue;if(TYPES[b.type].linen==='double')d++;else s+=b.type==='bunk'?n:1;}return [d,s];};
+  let h=`<p class="sub2">Fiche La Granja</p><table><tr><td>Voyageurs</td><td>${partyLabel(party)}</td></tr>${history.map(x=>`<tr><td>Ajout par le client</td><td style="font-weight:400">${x}</td></tr>`).join('')}`;
+  if(validated){const [d,s]=counts(plan,validated.occ);h+=`<tr><td>Lits doubles à faire</td><td>${d}</td></tr><tr><td>Lits simples à faire</td><td>${s}</td></tr>`;}
+  h+=`</table>${validated?'':'<p class="hint">Pas encore de répartition validée : la fiche garde ses compteurs de lits saisis.</p>'}${validated&&validated.note?`<p class="hint"><b>Message du client :</b> « ${esc(validated.note)} »</p>`:''}`;
+  if(annex){h+=`<p class="sub2">Fiche liée — L'Annexe</p><table><tr><td>Voyageurs</td><td>${annex.n} · même client, mêmes dates</td></tr><tr><td>Prix de la période</td><td>${eur(annex.total)} payés en ligne</td></tr>${validated&&validated.occ[annexFloor.rooms[0].beds[0].id]?`<tr><td>Lits doubles à faire</td><td>1</td></tr>`:''}</table>`;}
+  $('fiche').innerHTML=h;
 }
 function flash(){const f=$('fichebox');f.classList.remove('flash');void f.offsetWidth;f.classList.add('flash');}
 
 function renderStudio(){
   const opts=b=>Object.entries(TYPES).flatMap(([k,v])=>['',' (appoint)'].map((x,xi)=>`<option value="${k}|${xi}" ${b.type===k&&b.extra===!!xi?'selected':''}>${v.l}${x} — ${v.cap} pl.</option>`)).join('');
   $('studio').innerHTML=plan.map((p,pi)=>`<em class="eb" style="display:block;margin:8px 0 4px">${p.name}</em>`+p.rooms.map((r,ri)=>`<div class="st-room"><b>${r.name}</b>
-    ${r.beds.map((b,bi)=>`<div class="st-bed"><select data-p="${pi}" data-r="${ri}" data-i="${bi}" aria-label="Couchage ${bi+1} de ${r.name}">${opts(b)}</select><button type="button" data-del="${pi}|${ri}|${bi}" aria-label="Retirer ce couchage">✕</button></div>`).join('')}
+    <div class="st-bed"><input class="st-note" data-rn="${pi}|${ri}" value="${esc(r.note)}" placeholder="Annotation de la chambre (facultatif)" aria-label="Annotation de ${r.name}"></div>
+    ${r.beds.map((b,bi)=>`<div class="st-bed"><select data-p="${pi}" data-r="${ri}" data-i="${bi}" aria-label="Couchage ${bi+1} de ${r.name}">${opts(b)}</select><button type="button" data-del="${pi}|${ri}|${bi}" aria-label="Retirer ce couchage">✕</button><input class="st-note" data-bn="${pi}|${ri}|${bi}" value="${esc(b.note)}" placeholder="Annotation du couchage (facultatif)" aria-label="Annotation du couchage ${bi+1}"></div>`).join('')}
     <div class="st-bed"><span style="flex:1;font-size:.9rem">Lits bébé possibles</span><span class="step" style="padding:2px"><span class="n"><button type="button" data-sc="${pi}|${ri}" data-d="-1" aria-label="Un lit bébé possible de moins" ${r.cots?'':'disabled'}>−</button><b>${r.cots}</b><button type="button" data-sc="${pi}|${ri}" data-d="1" aria-label="Un lit bébé possible de plus">+</button></span></span></div>
-    <button type="button" class="st-add" data-add="${pi}|${ri}">+ Ajouter un couchage</button></div>`).join('')).join('');
+    <button type="button" class="st-add" data-add="${pi}|${ri}">+ Ajouter un couchage</button></div>`).join('')).join('')+
+    `<div class="st-room"><b>Logement proposé en option</b><div class="st-bed"><select aria-label="Logement proposé en option"><option>Annexe Granja</option><option>Aucun</option></select></div><p class="hint">Description affichée : « Chambre indépendante avec salle de bain privative ».</p></div>`;
   const reset=()=>{validated=null;renderStudio();render();};
-  $('studio').querySelectorAll('select').forEach(s=>s.onchange=()=>{const [t,x]=s.value.split('|');const b=plan[s.dataset.p].rooms[s.dataset.r].beds[s.dataset.i];b.type=t;b.extra=x==='1';if((occ[b.id]||0)>TYPES[t].cap)occ[b.id]=TYPES[t].cap;reset();});
+  $('studio').querySelectorAll('select[data-p]').forEach(s=>s.onchange=()=>{const [t,x]=s.value.split('|');const b=plan[s.dataset.p].rooms[s.dataset.r].beds[s.dataset.i];b.type=t;b.extra=x==='1';if((occ[b.id]||0)>TYPES[t].cap)occ[b.id]=TYPES[t].cap;reset();});
+  $('studio').querySelectorAll('[data-rn]').forEach(x=>x.onchange=()=>{const [p,r]=x.dataset.rn.split('|');plan[p].rooms[r].note=x.value;render();});
+  $('studio').querySelectorAll('[data-bn]').forEach(x=>x.onchange=()=>{const [p,r,i]=x.dataset.bn.split('|');plan[p].rooms[r].beds[i].note=x.value;render();});
   $('studio').querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{const [p,r,i]=x.dataset.del.split('|');const [b]=plan[p].rooms[r].beds.splice(i,1);delete occ[b.id];reset();});
   $('studio').querySelectorAll('[data-add]').forEach(x=>x.onclick=()=>{const [p,r]=x.dataset.add.split('|');plan[p].rooms[r].beds.push(B('mattress',true));reset();});
   $('studio').querySelectorAll('[data-sc]').forEach(x=>x.onclick=()=>{const [p,r]=x.dataset.sc.split('|');const room=plan[p].rooms[r];room.cots=Math.max(0,Math.min(3,room.cots+ +x.dataset.d));cots[room.name]=Math.min(cots[room.name]||0,room.cots);reset();});
 }
+$('back').onclick=()=>{screen=screen==='done'?'plan':screen==='party'?from:'home';render();};
 
 renderDemo();renderStudio();render();
 }
