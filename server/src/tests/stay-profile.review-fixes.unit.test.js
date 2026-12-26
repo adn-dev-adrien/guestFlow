@@ -1,6 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+// The fixture's « today » is pinned (server-test-isolation rule 25): the premises below hold on one calendar, whatever the real month.
+test.mock.timers.enable({ apis: ['Date'], now: new Date('2026-06-15T12:00:00') });
+
 // specs/accounting/stay-profile.md §3 rules 22, 23 and 26 — review of 2026-11-06 (R4-2, R4-3, R4-11), as amended by
 // specs/accounting/finance-channels-and-stays.md rules 13 and 15: the average basket (now a measure of « Canaux et séjours »)
 // removes the tourist tax actually inside the total, lead times read each logement's own tracking start, and a unit

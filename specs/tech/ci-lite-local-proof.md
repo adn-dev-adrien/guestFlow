@@ -57,7 +57,7 @@ and refuses a pull request whose last commit carries no green local proof. Actio
    `node scripts/build-plugin-packages.mjs`, `npm run test:e2e:prod`). Only with `--full-e2e` do all three run **whole**:
    that is the release's run (`/guestflow-release`, which fixes any red itself before tagging). A feature or fix branch,
    pull request open or not, runs only what it touches *(amended 2026-12-17, Adrien: the whole E2E took too long on every
-   branch)*: `smoke` runs only the specs the branch modifies (the `prepush` selection); a spec it adds is left to the burn-in (rule 1), which already replays it twice, `bare` runs (whole) only
+   branch)*: `smoke` runs only the specs the branch modifies (the `prepush` selection), through `npx playwright test --no-deps` — without the flag Playwright also runs every project a touched spec's project depends on, i.e. nearly the whole suite (2026-12-26; the burn-in's E2E replay carries it too); a spec it adds is left to the burn-in (rule 1), which already replays it twice, `bare` runs (whole) only
    when the branch touches `e2e/bare/`, `e2e/fixtures/`, `e2e/global-setup.js`, `e2e/wipe-db.js`, `e2e/projects.js`,
    `e2e/clientUrl.js` or `playwright.bare.config.js`, and `production-build` runs (whole) only when it touches `e2e/prod/`,
    `playwright.prod.config.js`, `scripts/build-plugin-packages.mjs` or a plugin's `manifest.json` / `package.json`; a job
