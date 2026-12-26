@@ -8,7 +8,7 @@ import { setViewport, resetViewport } from './viewportFixture';
 afterEach(resetViewport);
 
 const base = { finalPrice: 1934.4, totalPrice: 1934.4, touristTaxTotal: 0, depositAmount: 0, balanceAmount: 1934.4, nightlyBreakdown: [], payments: [] };
-const form = { platform: 'direct', depositAmount: 0, balanceAmount: 1934.4, balanceDueDate: '2026-12-27', cautionAmount: 500 };
+const form = { platform: 'direct', depositAmount: 0, balanceAmount: 1934.4, balanceDueDate: '2026-12-27', cautionAmount: 500 }; // date-literal-ok: fixed payload
 const view = (quote, f = form) => render(<PricingSummary quote={quote} form={f} offeredOptionIds={new Set()} onToggleExtraGuestOffered={vi.fn()} />);
 
 test('plan offered and no acompte: no « Acompte » line, the amount reads « Paiement en une fois »', () => {
