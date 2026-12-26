@@ -556,8 +556,9 @@ For a fix that cannot wait for a whole release (a guest blocked at payment, the 
    **`npm run verify -- --full-e2e --base "$LAST"`** (the full 21-minute proof on the hotfix commit, judged against the release it started from). `release.yml` is **not modified**: the tag carries the
    workflow of the release it started from, and its `verify` job reads the proof published on the tagged commit.
 5. Tag the hotfix commit (`node scripts/check-release-proof.mjs "$(git rev-parse HEAD)"` first, step 7), watch the workflow (step 8), sign (step 8b), report (step 9).
-6. **Back on `master`**: an ordinary PR adds the `## [X.Y.Z]` section to `CHANGELOG.md` (the fix itself is already there), so the next release does
-   not lose it and numbers above it.
+6. **Back on `master`**: an ordinary PR adds the `## [X.Y.Z]` section to `CHANGELOG.md`, **deletes the fix's `changelog.d/` and `versions.d/` fragments** (they were folded and applied on the
+   hotfix branch) and **carries over the versions the hotfix wrote** (the `wrote <path>` files: plugin manifests, `sdk/version.js`, the connector), so the next release neither folds the
+   fix a second time nor bumps those versions twice.
 
 > **CHECK**: the hotfix commit descends from `$LAST` and holds only the fix and the release files; the proof on it says `e2e full`; no workflow file changed.
 

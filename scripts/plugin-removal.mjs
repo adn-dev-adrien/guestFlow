@@ -537,7 +537,7 @@ async function all() {
   const folder = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'gf-removal-all-'));
   let queue = planJobs(root, { fullSuite: args.includes('--full-suite') });
   if (flag('--redo')) {
-    try { queue = redoJobs(queue, flag('--redo'), changedFiles(flag('--fix-from'))); } catch (e) { console.error(`removal:all refusé : ${e.message}`); return 1; }
+    try { queue = redoJobs(queue, flag('--redo'), changedFiles(flag('--fix-from'), { keepDeleted: true })); } catch (e) { console.error(`removal:all refusé : ${e.message}`); return 1; }
   }
   const started = Date.now();
   console.log(`removal:all — ${queue.length} jobs, ${concurrency} at a time, logs in ${folder}`);

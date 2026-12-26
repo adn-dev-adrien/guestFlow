@@ -40,7 +40,7 @@ test('rule 16 — the booking block and its parts hold every function once and s
 
 test('rule 17 — docs:check lists the added client files whose owner is the shared kit, tests and other owners left out', async () => {
   const { kitAdditions } = await load('scripts/architecture/check.mjs');
-  const mapping = { owner: new Map([['client/src/components/Mystery.jsx', 'ui-kit'], ['client/src/components/SettingsX.jsx', 'settings-ui'], ['client/src/components/__tests__/Mystery.test.jsx', 'ui-kit'], ['server/src/a.js', 'ui-kit'], ['client/src/utils/zz.js', 'ui-kit']]) };
+  const mapping = { owner: new Map([['client/src/components/Mystery.jsx', 'management/ui-kit'], ['client/src/components/SettingsX.jsx', 'settings-ui'], ['client/src/components/__tests__/Mystery.test.jsx', 'management/ui-kit'], ['server/src/a.js', 'management/ui-kit'], ['client/src/utils/zz.js', 'management/ui-kit']]) };
   assert.deepEqual(kitAdditions({ added: [...mapping.owner.keys(), 'client/src/unmapped.js'], mapping }), ['client/src/components/Mystery.jsx', 'client/src/utils/zz.js']);
 });
 
@@ -48,4 +48,15 @@ test('rule 17 — addedSince reads the files the branch adds and says nothing ab
   const { addedSince } = await load('scripts/architecture/build.mjs');
   assert.deepEqual(addedSince('refs/heads/no-such-ref-at-all'), []);
   assert.ok(Array.isArray(addedSince('HEAD')));
+});
+
+test('rule 17 — with the real mapping, a kit component counts as a kit addition and a page-group file does not', async () => {
+  const { kitAdditions } = await load('scripts/architecture/check.mjs');
+  const { loadAll } = await load('scripts/architecture/build.mjs');
+  const { runChecks } = await load('scripts/architecture/check.mjs');
+  const { mapping } = runChecks(await loadAll());
+  const kit = 'client/src/components/ConfirmDialog.jsx';
+  const group = 'client/src/components/FoldToggle.jsx';
+  assert.equal(mapping.owner.get(kit), 'management/ui-kit');
+  assert.deepEqual(kitAdditions({ added: [group, kit], mapping }), [kit]);
 });

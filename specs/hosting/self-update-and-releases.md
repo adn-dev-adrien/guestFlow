@@ -748,7 +748,7 @@ signed-off releases over HTTPS, when the operator asks for it.
 64. **An urgent fix has an official path** (loop dec3 release-7, owner decision 2026-12-26). The skill's « Urgent fix — the hotfix path »: the branch starts from the last
     published release (never a draft), the fix is merged on `master` through the ordinary cycle first and cherry-picked, `npm run release:preflight X.Y.Z --hotfix` (weekly
     runs and packages, no removal matrix) and the full `npm run verify -- --full-e2e` (about 21 min) run on the hotfix commit, `release.yml` is not edited (the tag carries its
-    own proof guard, which the full proof satisfies), and the `## [X.Y.Z]` section is added to `master` afterwards. Only a `fixed--` lot. Test: `release-branch-first.unit.test.js`.
+    own proof guard, which the full proof satisfies), and an ordinary PR brings the release back to `master` afterwards: the `## [X.Y.Z]` section, the deletion of the fix's `changelog.d/` and `versions.d/` fragments, and the versions the hotfix wrote (manifests, `sdk/version.js`, connector), so the next release neither folds nor bumps them twice. Only a `fixed--` lot. Test: `release-branch-first.unit.test.js`.
 65. **A release is a draft until it is signed** (loop dec3 release-8, owner decision 2026-12-26; completes rule 41). `release.yml` creates the GitHub release with `--draft`, so the hourly
     check of an installation never offers an unsigned release (no more `SIGNATURE_MISSING` cards). `node scripts/sign-release.mjs sign <key> vX.Y.Z` downloads the draft's archive and
     `SHA256SUMS`, refuses to sign unless the sums list the archive's real hash **and** the log of the tag's Release run (`package` job, `cat SHA256SUMS`) printed the same line

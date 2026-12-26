@@ -34,6 +34,8 @@ test('rule 64: the hotfix path starts from the last published release, runs no m
   const hot = section('## Urgent fix', '## Step 11');
   assert.match(hot, /--exclude-drafts --exclude-pre-releases/);
   assert.match(hot, /release:preflight X\.Y\.Z --hotfix/);
+  assert.match(hot, /deletes the fix's `changelog\.d\/` and `versions\.d\/` fragments/);
+  assert.match(hot, /carries over the versions the hotfix wrote/);
   assert.match(hot, /verify -- --full-e2e/);
   assert.match(hot, /no removal matrix/);
   assert.match(hot, /`release\.yml` is \*\*not modified\*\*/);

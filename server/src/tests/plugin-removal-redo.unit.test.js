@@ -30,3 +30,9 @@ test('rule 40: `all --redo` without --fix-from starts nothing', () => {
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /--redo wants --fix-from/);
 });
+
+test('rule 40: the fix diff keeps deleted files, so a deleted production file reruns the whole matrix', async () => {
+  const { redoJobs } = await tool();
+  assert.match(require('node:fs').readFileSync(path.join(ROOT, 'scripts', 'plugin-removal.mjs'), 'utf8'), /changedFiles\(flag\('--fix-from'\), \{ keepDeleted: true \}\)/);
+  assert.throws(() => redoJobs(queue, 'cell alpha', ['server/src/tests/x.unit.test.js', 'server/src/plugins/alpha/old.js']), /whole matrix/);
+});

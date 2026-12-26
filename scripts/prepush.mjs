@@ -120,9 +120,9 @@ export function summarise(results) {
 
 const git = (args) => spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' });
 
-/** Files the branch touches against its merge base with `base`, deleted ones excluded. */
-export function changedFiles(base) {
-  const r = git(['diff', '--name-only', '--diff-filter=d', `${base}...HEAD`]);
+/** Files the branch touches against its merge base with `base`, deleted ones excluded unless `keepDeleted`. */
+export function changedFiles(base, { keepDeleted = false } = {}) {
+  const r = git(['diff', '--name-only', ...(keepDeleted ? [] : ['--diff-filter=d']), `${base}...HEAD`]);
   if (r.status !== 0) throw new Error(`git diff ${base}...HEAD failed: ${(r.stderr || '').trim()}`);
   return r.stdout.split('\n').filter(Boolean);
 }

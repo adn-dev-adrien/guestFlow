@@ -468,7 +468,7 @@ export function checkBoundaryModel(model, analysis) {
  * glob is kit by default, so any page group may import it; the notice lists them so the author names it with its group's prefix, or accepts it as shared.
  * A notice, never a failure. `added` = repo paths the branch adds.
  */
-export function kitAdditions({ added, mapping, kitId = 'ui-kit' }) {
+export function kitAdditions({ added, mapping, kitId = 'management/ui-kit' }) {
   return added.filter((f) => f.startsWith('client/src/') && !/(^|\/)__tests__\//.test(f) && mapping.owner.get(f) === kitId).sort();
 }
 
