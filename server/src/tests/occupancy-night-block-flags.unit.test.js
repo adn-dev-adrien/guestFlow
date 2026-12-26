@@ -8,7 +8,8 @@ const { toOccupancyRow } = require('../domains/reservations/utils/upcomingArriva
 const { getNightBlocksFromTimes } = require('../domains/reservations/utils/occupancy');
 
 test('an occupancy row carries blocksPreviousNight / blocksNextNight', () => {
-  const row = toOccupancyRow({ id: 1, startDate: '2027-01-10', endDate: '2027-01-12', ...getNightBlocksFromTimes('09:30', '17:00'), checkInTime: '09:30', checkOutTime: '17:00' });
+  const row = toOccupancyRow({ id: 1, startDate: '2027-01-10', endDate: '2027-01-12', // date-literal-ok: nothing compares with today
+    ...getNightBlocksFromTimes('09:30', '17:00'), checkInTime: '09:30', checkOutTime: '17:00' });
   assert.equal(row.blocksPreviousNight, 1);
   assert.equal(row.blocksNextNight, 1);
 });
