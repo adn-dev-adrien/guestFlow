@@ -100,6 +100,7 @@ One « Planning » entry: « À faire » shows the day's work in one consistent,
     Test: `CumulativeMonthCalendar.closure-open.test.jsx` (the grid), manual check at 390 / 900 / 1280 in Chromium and WebKit.
 20. (2026-12-26, loop dec3, planning-7) On a phone the property filter is the icon alone while « Tous » is chosen, and carries the property's name (truncated at 168 px)
     beside the icon once one is kept; its accessible name is unchanged. Test: `PlanningPropertyFilter.phone-name.test.jsx`.
+21. (2026-12-26, loop dec3 R3, eui-2) Switching to « Occupation » from « À faire » scrolls the page to the top: the browser kept the scroll position of the long day feed, which left « Aujourd'hui » / « Légende » half under the sticky bar (measured at 390, 900 and 1280 px). Test: `PlanningPage.view-switch.test.jsx`.
 
 **Edge cases:**
 - `?date=` far in the past or the future → that fortnight is loaded and shown; an invalid date is ignored.

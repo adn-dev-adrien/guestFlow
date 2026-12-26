@@ -573,6 +573,7 @@ export default function PlanningPage() {
 
   const changeView = (next) => {
     setKeptDate(null);
+
     setSearchParams((current) => {
       const params = new URLSearchParams(current);
       params.delete('date');
@@ -586,6 +587,10 @@ export default function PlanningPage() {
     if (id) params.set('logement', String(id)); else params.delete('logement');
     return params;
   }, { replace: true });
+
+  // When « Occupation » is drawn (its chunk may load after the click, the « À faire » feed still pinning today meanwhile): the
+  // feed's scroll position would leave its « Aujourd'hui » / « Légende » row under the sticky bar.
+  useLayoutEffect(() => { if (view === 'occupation') window.scrollTo({ top: 0 }); }, [view]);
 
   const bar = {
     tabs: reception ? undefined : (
