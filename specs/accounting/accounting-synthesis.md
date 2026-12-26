@@ -283,6 +283,13 @@ add up — before the CSV goes to the accountant.
     does not use: sent twice (or as anything but text) it is a 400 « Période inconnue. ». The kind's own keys keep
     their refusal (a repeated `from` of a custom window: « Deux dates à choisir. »). A single unread key stays harmless.
 
+55. **Sales outside a stay are collected money (loop dec3, accounting-export-3, 2026-12-26).** « Encaissé » counts the
+    sales outside a stay (bath, voucher, counter: entries of direction `standalone`, plus a kept link surplus) one per
+    sale, as the client account's debit; the breakdown by type shows them on their own row `standalone`
+    « Ventes hors séjour », so « Encaissé » is what the VAT table declares. The avoir of such a sale
+    (`standaloneRole: 'refund'`) is a refund (`refunds`), never a negative collection. Their means is « Marqué perçu »
+    (no stay, no payment link of a fiche). Test: `accounting-synthesis-standalone-collected.unit.test.js`.
+
 **Edge cases:**
 - A window with no entry → zeros, empty breakdowns (no share), a flat series, checks `ok`.
 - A cut month (custom window) → every figure but the tourist tax; the tax tile says why.

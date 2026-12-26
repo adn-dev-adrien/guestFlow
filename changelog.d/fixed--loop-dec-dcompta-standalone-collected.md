@@ -1,0 +1,1 @@
+- The « Encaissé » tile of the accounting synthesis counts the sales outside a stay (baths, vouchers, counter) on a « Ventes hors séjour » line of the breakdown, so it matches the VAT table; their avoirs count as refunds.

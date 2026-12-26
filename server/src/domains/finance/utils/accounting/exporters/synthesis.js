@@ -13,7 +13,7 @@ function createSynthesisExporter({ accountPlan, csvJournal, salesJson }) {
   const { entryVentilation } = csvJournal;
   const { entryToStructured } = salesJson;
 
-  const COLLECTION_DIRECTIONS = new Set(['sale', 'compensation', 'tip', 'discount', 'penalty']);
+  const COLLECTION_DIRECTIONS = new Set(['sale', 'compensation', 'tip', 'discount', 'penalty', 'standalone']);
   const MIXED_ACCOUNT_LABEL = 'Produits divers';
   // D-HC12 — a gap of at most one cent per entry is rounding (grey); beyond, a gap (red).
   const ROUNDING_CENTS = 1;
@@ -28,6 +28,8 @@ function createSynthesisExporter({ accountPlan, csvJournal, salesJson }) {
    */
   const isRequalifiedCompensation = (entry) => entry && entry.direction === 'compensation' && entry.origin === 'retained_deposit';
   const isRequalifiedRefund = (entry) => entry && entry.direction === 'refund' && entry.method === 'retained';
+  // Rule 55 — the avoir of a sale outside a stay is a refund like a stay's, apart from the collections.
+  const isStandaloneRefund = (entry) => entry && entry.direction === 'standalone' && entry.standaloneRole === 'refund';
 
   const MEANS = Object.freeze({
     platform: 'Versements plateforme',
@@ -46,6 +48,7 @@ function createSynthesisExporter({ accountPlan, csvJournal, salesJson }) {
     platformPayout: 'Versements plateforme',
     compensation: 'Indemnités d’annulation',
     tip: 'Pourboires',
+    standalone: 'Ventes hors séjour',
   });
 
   const KIND_TYPE = {
@@ -57,6 +60,7 @@ function createSynthesisExporter({ accountPlan, csvJournal, salesJson }) {
     midStayComplement: 'midStayComplement',
     compensation: 'compensation',
     tip: 'tip',
+    standalone: 'standalone',
   };
 
   function directionOf(entry) {
@@ -265,7 +269,7 @@ function createSynthesisExporter({ accountPlan, csvJournal, salesJson }) {
     for (const item of items) {
       const { entry, direction } = item;
       if (!COLLECTION_DIRECTIONS.has(direction)) continue;
-      if (isRequalifiedCompensation(entry)) continue;
+      if (isRequalifiedCompensation(entry) || isStandaloneRefund(entry)) continue;
       const money = item.lines.filter((l) => l.role === 'client').reduce((a, l) => a + cents(l.debit) - cents(l.credit), 0);
       const group = entry.paymentGroup && entry.paymentGroup.id ? entry.paymentGroup : null;
       if (group) {
@@ -339,7 +343,7 @@ function createSynthesisExporter({ accountPlan, csvJournal, salesJson }) {
 
   /** Rule 10 — what went back to guests in the window (avoirs), apart from the collections. */
   function refundsOf(items) {
-    const refunds = items.filter((i) => i.direction === 'refund' && !isRequalifiedRefund(i.entry));
+    const refunds = items.filter((i) => (i.direction === 'refund' && !isRequalifiedRefund(i.entry)) || isStandaloneRefund(i.entry));
     const amount = refunds.reduce((a, i) => a + i.lines.filter((l) => l.role === 'client').reduce((s, l) => s + cents(l.credit) - cents(l.debit), 0), 0);
     return { count: refunds.length, amount: euros(amount) };
   }
