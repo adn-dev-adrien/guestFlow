@@ -16,7 +16,6 @@ import {
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import SearchIcon from '@mui/icons-material/Search';
-import AddIcon from '@mui/icons-material/Add';
 import CardGiftcardOutlinedIcon from '@mui/icons-material/CardGiftcardOutlined';
 import {
   EmptyState, ErrorAlert, LoadingState, PageActionBar, StatusBadge, getFromParam,
@@ -204,7 +203,7 @@ export default function GiftVouchersPage() {
     <Box>
       <PageActionBar
         title={TEXTS.title} backTo={from || undefined} tabs={<GiftVoucherTabs value="vouchers" />}
-        actionsBefore={[{ icon: <AddIcon />, tooltip: TEXTS.newVoucher, onClick: newVoucher, color: 'primary' }]}
+        create={{ label: TEXTS.newVoucher, onClick: newVoucher }}
       />
       <Box sx={{ p: { xs: 1.5, sm: 3 } }}>
         <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: selectedId !== null ? 'minmax(0, 1fr) 380px' : 'minmax(0, 1fr)' }, alignItems: 'start' }}>

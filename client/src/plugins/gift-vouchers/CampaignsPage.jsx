@@ -1,5 +1,5 @@
 /**
- * CampaignsPage — « Bons cadeaux › Campagnes » (specs/gift-voucher-campaigns.md rules 2, 6, 8, 10, §4.2): the campaigns with their state, kind, validity and contents
+ * CampaignsPage — « Bons cadeaux › Campagnes » (specs/gift-vouchers/gift-voucher-campaigns.md rules 2, 6, 8, 10, §4.2): the campaigns with their state, kind, validity and contents
  * as the server describes them, and why one cannot be offered. A table on `md+`, stacked cards on `xs`. « Importer une recette » sends an archive to the server, which
  * refuses it whole with the field of each problem. Admin only.
  */
@@ -8,7 +8,6 @@ import { useNavigate } from 'react-router';
 import {
   Alert, Box, Card, CardActionArea, CardContent, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography,
 } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
 import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined';
 import CardGiftcardOutlinedIcon from '@mui/icons-material/CardGiftcardOutlined';
 import {
@@ -118,9 +117,9 @@ export default function CampaignsPage() {
     <Box>
       <PageActionBar
         title={T.title} tabs={<GiftVoucherTabs value="campaigns" />}
+        create={{ label: T.newCampaign, onClick: () => open('nouvelle') }}
         actionsBefore={[
           { icon: <UploadFileOutlinedIcon />, tooltip: T.importRecipe, onClick: () => fileRef.current && fileRef.current.click() },
-          { icon: <AddIcon />, tooltip: T.newCampaign, onClick: () => open('nouvelle'), color: 'primary' },
         ]}
       />
       <input

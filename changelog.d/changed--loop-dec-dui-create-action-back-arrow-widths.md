@@ -1,0 +1,4 @@
+- The create action is one shared bar prop (`create`): labelled from `sm`, a « + » icon on a phone, on every list page.
+- Every settings page carries the back arrow to Paramètres; settings and form pages snap to 900 or 1 240 px.
+- The logement sheet draws Enregistrer and Annuler greyed while clean; the save rule is written in DESIGN.md.
+- A phone bar holding only its tabs draws no empty strip; a gap separates the two first cards of Système.

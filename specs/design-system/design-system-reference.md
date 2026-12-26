@@ -65,8 +65,13 @@ One icon per role app-wide: Save `SaveIcon` · Cancel `CloseIcon` · Delete `Del
 Edit `EditIcon` · Download `DownloadIcon` · Sync `SyncIcon` (info, the word « Actualiser ») · PDF `DescriptionIcon` (info);
 filled variants only. Icon-only buttons carry a French `Tooltip`
 **and** `aria-label` (`IconAction`); ≥44 px targets. The bar row is at least 64 px tall from `sm`, with or without an action.
-Every segmented choice (`ToggleButtonGroup`) fills its selected segment in fir, from the theme's `MuiToggleButton`. Labeled create-CTAs use an `actionsBefore` `node` item
-(`DataPageScaffold` does this for you).
+Every segmented choice (`ToggleButtonGroup`) fills its selected segment in fir, from the theme's `MuiToggleButton`. The create action is the bar's `create={{ label, onClick, icon?, labelFrom? }}` prop (loop dec3, ui-uniformity-2):
+a labelled contained button from `sm` (« Nouveau client »), a bare « + » icon button on a phone that keeps the label as its name
+and tooltip; a list draws the first contained and the others outlined. No page hand-rolls it (`DataPageScaffold` feeds it from `actionLabel`).
+A settings page (any page the Paramètres hub opens) carries the back arrow to `/settings`; widths are 900 or 1240 (ui-uniformity-4, -12).
+Saving (ui-uniformity-5): the bar's Save is always drawn and greyed until the form is dirty, « X » reverts the draft; a card saves
+itself only when it talks to an outside service (Mollie, Google) and then the bar has no Save. Applied as pages are touched; the
+logement sheet is the first (Save and Cancel drawn disabled while clean).
 
 ## 4 bis. Tabs (`specs/design-system/ds-tabs.md`)
 
@@ -122,6 +127,7 @@ outcome toasts. A toast is never a substitute for « impossible de charger la pa
 ## 7. Dialogs & feedback
 
 - Shared dialogs are fullScreen under `sm` (built into the primitives).
+- Create form container (ui-uniformity-13, written 2026-12-26; the laundry extra-trip dialog takes the standard title and the dialogs with two buttons stack them under `sm`): a short form → centred `FormDialog`; a long, sectioned form → `SidePanel` (Options, Ressources); a multi-step flow → its own page (Logements, Passages, Bons cadeaux).
 - Toasts: bottom-center, one at a time, success 4 s / error 6 s, soft semantic background.
 - `alert()` takes an **options object** (`{ title, message }`) — never a bare string.
 

@@ -133,6 +133,7 @@ export default function LinenStockPage() {
     <Box>
       <PageActionBar
         title="Linge"
+        backTo="/settings"
         onSave={handleSave}
         saveDisabled={loading || saving || !isDirty || !scheduleValid}
         saveBusy={saving}

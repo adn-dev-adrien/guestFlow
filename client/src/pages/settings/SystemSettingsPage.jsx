@@ -22,7 +22,7 @@ export default function SystemSettingsPage() {
 
   return (
     <SettingsFormPage title="Système" form={form}>
-      <SettingsSystemUpdateSection />
+      <Box sx={{ '&:not(:empty)': { mb: 3 } }}><SettingsSystemUpdateSection /></Box>
       <TranslationCatalogueCard />
       <Card variant="outlined" sx={{ bgcolor: 'background.paper', mb: 3 }}>
         <CardContent sx={{ p: { xs: 2, sm: 3 } }}>

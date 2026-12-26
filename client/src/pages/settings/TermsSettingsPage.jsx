@@ -209,7 +209,7 @@ export default function TermsSettingsPage() {
           disabled: dirty || !overview.canPublish || saving,
         }]}
       />
-      <Box sx={{ p: { xs: 1.5, sm: 3 }, display: 'flex', flexDirection: 'column', gap: 2, maxWidth: 1280, mx: 'auto' }}>
+      <Box sx={{ p: { xs: 1.5, sm: 3 }, display: 'flex', flexDirection: 'column', gap: 2, maxWidth: 1240, mx: 'auto' }}>
         {activities.length > 1 && (
           <PageTabs
             value={activity}

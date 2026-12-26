@@ -12,9 +12,9 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Box, ButtonBase, Card, Chip, Divider, IconButton, ListItemText, Menu, Typography, Switch, Button, Stack, MenuItem,
+  Box, ButtonBase, Card, Chip, Divider, IconButton, ListItemText, Menu, Typography, Switch, Stack, MenuItem,
 } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
+import PostAddIcon from '@mui/icons-material/PostAdd';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import HistoryIcon from '@mui/icons-material/History';
 import { visuallyHidden } from '../utils/visuallyHidden';
@@ -262,17 +262,11 @@ export default function EmailTemplatesPage() {
           « Nouveau modèle » moves up from the templates-card corner. */}
       <PageActionBar
         title="E-mails"
+        create={[
+          { label: 'Créer un e-mail', onClick: () => setComposeOpen(true) },
+          { label: 'Nouveau modèle', icon: <PostAddIcon />, onClick: () => setEditor({ id: null }) },
+        ]}
         actionsBefore={[
-          { node: (
-            <Button key="compose" startIcon={<AddIcon />} variant="contained" size="small" onClick={() => setComposeOpen(true)}>
-              Créer un e-mail
-            </Button>
-          ) },
-          { node: (
-            <Button key="new-template" startIcon={<AddIcon />} variant="outlined" size="small" onClick={() => setEditor({ id: null })}>
-              Nouveau modèle
-            </Button>
-          ) },
           { icon: <HistoryIcon />, tooltip: "Voir l'historique", onClick: () => navigate('/emails/historique'), color: 'info' },
         ]}
       />

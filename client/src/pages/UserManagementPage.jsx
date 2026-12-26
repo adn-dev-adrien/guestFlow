@@ -221,21 +221,10 @@ export default function UserManagementPage() {
         title="Utilisateurs"
         backTo="/settings"
         subtitle={subtitle}
-        actionsBefore={isAdmin ? [{ node: (
-          <Button
-            key="add-account"
-            variant="contained"
-            size="small"
-            startIcon={<PersonAddAlt1Icon />}
-            onClick={openCreate}
-            disabled={loading}
-          >
-            Ajouter un compte
-          </Button>
-        ) }] : []}
+        create={isAdmin ? { label: 'Ajouter un compte', icon: <PersonAddAlt1Icon />, onClick: openCreate, disabled: loading } : undefined}
       />
 
-      <Box sx={{ maxWidth: { xs: '100%', md: 1100 }, mx: 'auto', p: { xs: 1.5, sm: 3 } }}>
+      <Box sx={{ maxWidth: { xs: '100%', md: 1240 }, mx: 'auto', p: { xs: 1.5, sm: 3 } }}>
         {isAdmin && (
           <Box>
             <Box sx={{ mb: 1.5 }}>

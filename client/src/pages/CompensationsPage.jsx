@@ -1,7 +1,6 @@
 import React, { useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { Box, IconButton, Typography } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
 import NavigateBeforeIcon from '@mui/icons-material/NavigateBefore';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import PageActionBar from '../components/PageActionBar';
@@ -63,13 +62,7 @@ export default function CompensationsPage() {
       <PageActionBar
         title="Indemnités"
         center={monthNav}
-        actionsBefore={canEdit ? [{
-          icon: <AddIcon />,
-          tooltip: 'Ajouter une indemnité',
-          ariaLabel: 'Ajouter',
-          onClick: () => sectionRef.current && sectionRef.current.openCreate(),
-          color: 'primary',
-        }] : []}
+        create={canEdit ? { label: 'Ajouter une indemnité', onClick: () => sectionRef.current && sectionRef.current.openCreate() } : undefined}
       />
       {/* xs: the bar hides its centre, so the month gets a strip of its own. */}
       <Box sx={{ display: { xs: 'flex', sm: 'none' }, justifyContent: 'center', mb: 2 }}>

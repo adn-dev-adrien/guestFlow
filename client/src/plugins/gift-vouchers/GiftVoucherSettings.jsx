@@ -66,7 +66,7 @@ export default function GiftVoucherSettings() {
   }
 
   const bar = (
-    <PageActionBar title={T.title} onSave={save} saveDisabled={!dirty} saveBusy={busy} onCancel={() => { setDraft(saved); setErrors({}); }} cancelDisabled={!dirty} />
+    <PageActionBar title={T.title} backTo="/settings" onSave={save} saveDisabled={!dirty} saveBusy={busy} onCancel={() => { setDraft(saved); setErrors({}); }} cancelDisabled={!dirty} />
   );
 
   if (loadError) return <Box>{bar}<Box sx={{ p: 3 }}><ErrorAlert message={T.loadError} onRetry={load} /></Box></Box>;
@@ -86,7 +86,7 @@ export default function GiftVoucherSettings() {
   return (
     <Box>
       {bar}
-      <Stack spacing={2.5} sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 960 }}>
+      <Stack spacing={2.5} sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 900 }}>
         <FormSection title={T.pages.title}>
           <HelpedTextField label={T.pages.pageUrl} helperText={T.pages.pageUrlHelp} error={errors.pageUrl} value={draft.pageUrl} onChange={setValue('pageUrl')} size="small" fullWidth />
           <HelpedTextField label={T.pages.linkBase} helperText={T.pages.linkBaseHelp} error={errors.linkBase} value={draft.linkBase} onChange={setValue('linkBase')} size="small" fullWidth />
