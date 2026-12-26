@@ -1,7 +1,7 @@
 /**
  * FormDialog — standard form dialog: title, content, Annuler/Enregistrer actions.
  * Transitions are off under `prefers-reduced-motion`.
- * fullScreen under the `sm` breakpoint (specs/ds-components.md §3.3 — CLAUDE.md dialog rule).
+ * fullScreen under the `sm` breakpoint (specs/design-system/ds-components.md §3.3 — CLAUDE.md dialog rule).
  *
  * Props: open, onClose, title, children, maxWidth ('sm'), fullWidth (true),
  *        cancelLabel ('Annuler'), submitLabel ('Enregistrer'), onSubmit, submitDisabled, submitColor,
@@ -60,7 +60,7 @@ export default function FormDialog({
     >
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>{children}</DialogContent>
-      {/* specs/plugins-phase-1-sdk.md rule 58 (I4) — the submit goes busy (disabled) on its click: the focus stays in the row. */}
+      {/* specs/plugins/plugins-phase-1-sdk.md rule 58 (I4) — the submit goes busy (disabled) on its click: the focus stays in the row. */}
       <FocusKeeper
         component={DialogActions}
         sx={STACKED_ACTIONS_SX}
