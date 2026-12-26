@@ -86,6 +86,7 @@ summary::-webkit-details-marker{display:none}
 .tile small{font:600 10.5px/1.25 var(--body);color:var(--ocre-ink)}
 .moment{margin:14px 16px 0;display:grid;grid-template-columns:92px minmax(0,1fr);border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--card);text-align:left;padding:0;width:calc(100% - 32px)}
 .moment .ph{min-height:104px}
+.moment.bare{grid-template-columns:minmax(0,1fr)}
 .moment .t{padding:12px 14px;display:grid;gap:4px;align-content:center}
 .moment b{font:400 17px/1.2 var(--display);color:var(--sapin)}
 .moment span{font-size:13px;color:var(--ink-soft)}
@@ -409,6 +410,7 @@ summary::-webkit-details-marker{display:none}
 /* More than six tiles (specs/guest-app/guest-app-local-amenities.md rules 20-23): an endless full-bleed row under 900 px, one line from 900 px. */
 .app:not(.desk) .tiles.loop{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:calc((100% - 3 * 9px) / var(--visible-cols,3.6));grid-auto-rows:auto;padding:18px env(safe-area-inset-right) 4px env(safe-area-inset-left);scroll-padding-inline:env(safe-area-inset-left) env(safe-area-inset-right);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;position:relative}
 .tiles.loop::-webkit-scrollbar{display:none}
+@media (min-width:600px) and (max-width:899px){.app:not(.desk) .tiles.loop{grid-auto-columns:min(calc((100% - 3 * 9px) / var(--visible-cols,3.6)),132px)}}
 .app:not(.desk) .tiles.loop .tile{grid-column:auto;scroll-snap-align:center}
 .app.wide:not(.desk) .tiles.many{grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
 .app.wide:not(.desk) .tiles.many .tile{min-height:64px}
@@ -580,6 +582,7 @@ summary::-webkit-details-marker{display:none}
 .smart-home .sh-hero.short{min-height:170px}
 .smart-home .sh-hero-in{position:relative;z-index:2;padding:0 20px 20px;width:100%}
 .smart-home .sh-hero-in .eb{color:#E8C286;display:flex;align-items:center;gap:8px}
+.smart-home .sh-hero.scrim::after{background:linear-gradient(to top,rgba(10,14,10,.8) 0%,rgba(10,14,10,.58) 62%,rgba(10,14,10,.34) 100%)}
 .smart-home .live-dot{width:7px;height:7px;border-radius:999px;background:#8FCB9F;flex:none;animation:sh-pulse 2.4s var(--ease-out) infinite}
 .smart-home .live-dot.muted{background:#C9BFA8;animation:none}
 @keyframes sh-pulse{0%{box-shadow:0 0 0 0 rgba(143,203,159,.55)}70%{box-shadow:0 0 0 9px rgba(143,203,159,0)}100%{box-shadow:0 0 0 0 rgba(143,203,159,0)}}

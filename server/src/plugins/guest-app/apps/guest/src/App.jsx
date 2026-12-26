@@ -3,6 +3,8 @@
  * (`theme.js`) and the layout classes (rule 51); the routes are the screens of §6.6.
  */
 import { Suspense, useEffect, useMemo } from 'react';
+import { warmWorker } from './services/api';
+import { whenIdle } from './services/warmBooklet';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import { cssVars, muiTheme } from './theme';
@@ -59,7 +61,7 @@ function Screens() {
   if (pathname === '/retrouver' && session.status !== 'inactive') return <LookupPage />;
   if (session.status === 'loading' && !session.me) return <EntryPage kind="none" />;
   if (session.status === 'inactive') return <UnavailableScreen error={session.error} />;
-  if (session.status === 'unknown') return <UnknownCodeScreen />;
+  if (session.status === 'unknown') return <UnknownCodeScreen link={session.unknownLink === 'stay'} />;
   if (!session.me) return <FailedScreen error={session.error} onRetry={session.reload} />;
   // specs/guest-app/guest-app-bath-session-access.md — « Mon bain »: a session opened from an outside booking's link has its own home, and only the screens of its modules.
   if (session.me.kind === 'session') {
@@ -122,13 +124,11 @@ function Root() {
   const placesShown = Boolean(session.me) && has('places');
   useEffect(() => {
     if (!placesShown) return undefined;
-    const warm = () => { placesPageChunk.preload().then((page) => page && page.preloadMap && page.preloadMap()); };
-    if (typeof window.requestIdleCallback === 'function') {
-      const handle = window.requestIdleCallback(warm);
-      return () => window.cancelIdleCallback(handle);
-    }
-    const timer = setTimeout(warm, 1500);
-    return () => clearTimeout(timer);
+    return whenIdle(() => {
+      placesPageChunk.preload().then((page) => page && page.preloadMap && page.preloadMap());
+      // The list itself, so the worker holds it too (rule 117): the chunk alone leaves « Pratique » empty offline.
+      warmWorker(['/places']);
+    });
   }, [placesShown]);
 
   const demo = Boolean(session.me && session.me.demo && !bare);

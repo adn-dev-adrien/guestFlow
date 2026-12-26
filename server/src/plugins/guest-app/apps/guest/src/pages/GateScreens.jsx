@@ -7,14 +7,15 @@ import Icon from '../components/Icon';
 import ErrorAlert from '../components/ErrorAlert';
 import { useT } from '../i18n';
 
-export function UnknownCodeScreen() {
+/** `link`: a stay link that no longer opens (regenerated, mistyped) — the guest holds no code and is not at the lodging, so no QR is asked for. */
+export function UnknownCodeScreen({ link = false }) {
   const t = useT();
   const navigate = useNavigate();
   return (
     <div className="unavail">
-      <Icon name="qr" />
-      <h1>{t('unknown.title')}</h1>
-      <p>{t('unknown.text')}</p>
+      <Icon name={link ? 'mail' : 'qr'} />
+      <h1>{t(link ? 'unknown.linkTitle' : 'unknown.title')}</h1>
+      <p>{t(link ? 'unknown.linkText' : 'unknown.text')}</p>
       <button type="button" className="btn" onClick={() => navigate('/retrouver')}>{t('unknown.find')}</button>
     </div>
   );

@@ -79,13 +79,13 @@ screen, and the stay's two daily tools in the tab bar.
      at once. From that instant the tile is open even though the rest of the app is still in pre-arrival mode.
    - **Any other stay-only module**: the stay window's start, as today.
 9b. Everything closes with the stay window, at check-out + 2 h, Domotique included. Unchanged.
-9c. Once the window has closed, the home reads « Merci pour votre séjour au Domaine Solio. Revenez quand vous voulez,
+9c. Once the window has closed, the home reads « Merci pour votre séjour au {name}. Revenez quand vous voulez,
    nous serons ravis de vous retrouver. » followed by « Le livret reste disponible. »
-   (EN « Thank you for staying at Domaine Solio. Come back whenever you like, we will be delighted to see you
-   again. » + « The booklet is still available. »). It replaces « Votre séjour est terminé. … Bon retour chez vous ! ».
+   (EN « Thank you for staying at {name}. Come back whenever you like, we will be delighted to see you
+   again. » + « The guide is still available. »). _(Amended 2026-12-25, loop December 3, guest-stay-5/genericity-2: `{name}` is the establishment's name from the server, rule 120(g), no longer « Domaine Solio » in the text; EN « Guide » replaces « Booklet ».)_ It replaces « Votre séjour est terminé. … Bon retour chez vous ! ».
 9d. Behind that message, the screen keeps a still picture of the stay's home: the hero photo, the stay card and
    the tiles as they last were, dimmed and blurred, inert (nothing in it can be tapped). The message sits on a card
-   above it, with one action, « Infos pratiques » (_loop December R2, 2026-12-09_: the same words as « Mon bain »'s farewell, one key `home.endedAction`; was « Ouvrir le livret »). The tab bar is gone. *(Asked 2026-12-04.)*
+   above it, with one action, « Ouvrir le livret » / « Open the guide » (_loop December 3, 2026-12-25, guest-stay-5_: back to the words of the original rule, one key `home.endedAction` shared with « Mon bain »'s farewell; « Infos pratiques » of loop R2, 2026-12-09, is retired — the module is named « Livret » / « Guide »). The tab bar is gone. *(Asked 2026-12-04.)*
 
 ### 3.D Navigation
 

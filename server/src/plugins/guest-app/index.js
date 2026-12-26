@@ -408,6 +408,7 @@ function buildGuestApi({
     }),
     publicRouter: buildPublicRouter({
       controller, shop, orders: orderBook, arrivalTime, booklet: buildBookletController({ resolver, guestSession, lodgings }), guestSession, limiters, appName,
+      manifestModules: () => lodgings().listEnabled().flatMap((l) => stayModules.readModules(l.modules).filter((m) => m.on).map((m) => m.key)),
       home, places, note, bath, arrivalSignal, babyBed, stayCode,
     }),
     adminRouter: buildAdminRouter({

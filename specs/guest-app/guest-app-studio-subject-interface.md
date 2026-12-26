@@ -345,7 +345,7 @@ for the operator:
 
 - the addresses (`/logement/2/modules`), with redirects;
 - a bath's « Infos » gains a « Contacts » section (name, role, phone — like a lodging's emergency contacts);
-- module labels and hints are the server's (EN « Booklet », « Urgences & contacts » — the client's « Guide » /
+- module labels and hints are the server's (EN « Guide » since 2026-12-25 — « Booklet » before —, « Urgences & contacts » — the client's « Guide » /
   « Urgences » disappear), and a module without its prerequisite says so;
 - the preview shows only tiles a guest would see; the Domotique label limit shown is the real one (24);
 - a refused field is marked under itself on every screen (today only Domotique and Pratique do it);

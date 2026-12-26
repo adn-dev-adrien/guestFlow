@@ -1,0 +1,8 @@
+- Le livret et la liste « Pratique » sont gardés pour le hors connexion dès l'accueil, sans avoir à ouvrir « Livret » avant.
+- Une maison domotique silencieuse ne répète plus la même heure sur chaque carte ; l'heure ne se coupe plus en deux lignes.
+- Tablette en portrait : les tuiles de l'accueil gardent la taille d'un téléphone.
+- La photo du logement est chargée à la taille de l'écran ; l'écran d'ouverture n'embarque plus de photo.
+- En anglais, un seul mot (« Guide ») pour le livret ; le bouton de fin de séjour dit « Ouvrir le livret » (celui de « Mon bain » aussi, au lieu de « Infos pratiques »).
+- Un lien de séjour périmé a ses propres mots, sans demander de scanner un QR.
+- Plus de nom du logement sur chaque carte du livret ; un point fort sans photo n'a plus de vignette.
+- L'application nomme l'établissement du serveur (fin de séjour, partage, remerciements « Mon bain », carte d'installation), plus « Domaine Solio » en dur.

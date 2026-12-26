@@ -7,15 +7,16 @@ const express = require('express');
 const { requireModule } = require('../middleware/guestSession');
 
 const { webManifest } = require('../webManifest');
+const { languageOf } = require('../language');
 
 function buildPublicRouter({
-  controller, shop, orders, arrivalTime, booklet, guestSession, limiters, appName = () => null, home, places, note, bath, arrivalSignal, babyBed, stayCode,
+  controller, shop, orders, arrivalTime, booklet, guestSession, limiters, appName = () => null, manifestModules = () => [], home, places, note, bath, arrivalSignal, babyBed, stayCode,
 }) {
   const router = express.Router();
   // Rule 52 — the install manifest: the same for every guest, readable before any session, revalidated on each read.
   router.get('/manifest.webmanifest', limiters.read, (req, res) => {
     res.set({ 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-cache' });
-    res.send(JSON.stringify(webManifest({ appName: appName() })));
+    res.send(JSON.stringify(webManifest({ appName: appName(), modules: manifestModules(), lang: languageOf(req, null) })));
   });
   router.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');

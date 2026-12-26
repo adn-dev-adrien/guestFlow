@@ -243,6 +243,11 @@ numbers and point here.
     neutral « Équilibre » under 5 W either way (Sowel's own threshold on that page). The colour carries the
     direction, the phrase says it too, so the block reads without colour vision. Studio offers it like any block,
     off by default.
+30. **A silent house says its hour once** (loop December 3, guest-stay-2, amends rules 20 and 27). A value is muted only
+    because the house is silent, so the hour is the house's: it is written once in the hero eyebrow and once in the
+    banner, never on a value, a room card or a block title (`homeView.js` sends no `at` on a value). The hour is typed
+    with non-breaking spaces (« à 20 h 50 ») so it never wraps across two lines. The hero's scrim is heavier at the
+    top of its text block so the eyebrow reads on a bright photo.
 
 > Rule 26's sending policy is code in the Sowel recipe too, tested in `sowel-recipe-guest-home`; GuestFlow's side of
 > it (a batch of changed pairs leaves the others untouched) is `sowel-home-ingest.unit.test.js`.
