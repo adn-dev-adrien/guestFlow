@@ -29,7 +29,7 @@ test('rule 41 — guest app off: the booked session is shown without « Changer 
 
 test('rule 41 — guest app off: the unplanned reminder stays, without « Planifier » nor « Plus tard »', () => {
   render(<SasBathPage reservationId={9} data={NOT_BOOKED} onRefresh={vi.fn()} />);
-  expect(screen.getByText('Bain nordique non planifié.')).toBeInTheDocument();
+  expect(screen.getByText('Bain nordique : aucune séance planifiée.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Planifier' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Plus tard' })).not.toBeInTheDocument();
   expect(pluginsApi.pluginRequest).not.toHaveBeenCalled();

@@ -277,7 +277,7 @@ export default function SasBathPage({ reservationId, data, onRefresh }) {
                   ? <Button color="inherit" size="small" sx={{ minHeight: 44 }} onClick={() => { setSaved(false); setEditing({ resourceId: resource.resourceId, session: null }); }}>{TEXT.plan}</Button>
                   : null}
               >
-                {postponed[resource.resourceId] ? TEXT.postponed : (<><b>{`${resource.name} non planifié.`}</b> {TEXT.included}</>)}
+                {postponed[resource.resourceId] ? TEXT.postponed : (<><b>{`${resource.name} : aucune séance planifiée.`}</b> {TEXT.included}</>)}
               </Alert>
             ))}
             {planning && toPlace && !postponed[resource.resourceId] && !(open && !open.session) && (

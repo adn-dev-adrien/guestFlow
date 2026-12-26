@@ -93,7 +93,7 @@ function shape(row, { templateName = '' } = {}) {
   if (!isOutsideStay(row)) return null;
   const kind = kindOfRow(row);
   const client = row.clientLabel || row.saleCustomerName || '';
-  const place = row.placeLabel || (row.saleSoldAt ? `Passage du ${frDate(row.saleSoldAt)}` : '');
+  const place = row.placeLabel || (row.saleSoldAt ? `Séance du ${frDate(row.saleSoldAt)}` : '');
   const owner = ownerOf(kind);
   const sendable = Boolean(row.mailKey) || kind === VISIT_KIND;
   return {
