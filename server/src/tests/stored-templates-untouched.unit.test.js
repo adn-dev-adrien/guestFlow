@@ -2,16 +2,11 @@
 // (with « bain » in them) comes out of the seed and of every boot migration of this change with the same bodies; only the shipped sentence of the voucher link is swapped (payment-failure-fallback rule 16).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
+const { testDb } = require('./testDb');
 const { ensureDefaultEmailTemplates } = require('../domains/emails/models/defaultEmailTemplatesSeed');
 const { run: voucherLinkValidity } = require('../migrations/voucherLinkValidityMigration');
 
-function database() {
-  const db = new Database(':memory:');
-  db.exec(`CREATE TABLE email_templates (id INTEGER PRIMARY KEY AUTOINCREMENT, stableKey TEXT UNIQUE, name TEXT NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL, dayOffset INTEGER NOT NULL,
-    sendMode TEXT NOT NULL DEFAULT 'manual', enabled INTEGER NOT NULL DEFAULT 1, anchor TEXT NOT NULL DEFAULT 'start', subjectEn TEXT, bodyEn TEXT)`);
-  return db;
-}
+const database = () => testDb();
 const insert = (db, stableKey, body, bodyEn) => db.prepare(
   "INSERT INTO email_templates (stableKey, name, subject, body, dayOffset, sendMode, anchor, subjectEn, bodyEn) VALUES (?, 'Modèle du gîte', 'Votre bain', ?, 0, 'manual', 'outsideStay', 'Your bath', ?)",
 ).run(stableKey, body, bodyEn);
