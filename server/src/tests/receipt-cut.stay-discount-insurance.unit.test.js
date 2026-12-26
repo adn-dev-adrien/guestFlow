@@ -53,6 +53,7 @@ test('rule 36 — the freeze keeps an options share of 0 (the field is not dropp
   model.storedByDay = () => new Map();
   model.writeStatement = () => ({ run: (id, day, json) => { written.push(json); return { changes: 1 }; } });
   try {
+    // date-literal-ok: frozen stay fixture, nothing compares it with today
     freezeStay({}, { id: 1, readsSaleLines: 1 }, ['2026-01-01'], { today: '2026-01-02', linesOf: () => [{ kind: 'stayDiscount', vatClass: null, totalCents: -1000, optionsShareCents: 0 }] });
   } finally { Object.assign(model, saved); }
   assert.equal(JSON.parse(written[0])[0].optionsShareCents, 0);

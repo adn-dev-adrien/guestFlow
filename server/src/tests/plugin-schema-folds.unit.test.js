@@ -28,7 +28,7 @@ const PLUGINS = [
   },
   {
     id: 'gift-vouchers', migrations: () => require('../plugins/gift-vouchers/migrations').MIGRATIONS,
-    kept: ['gift_vouchers_tables_v1'], since: ['gift_voucher_orders_payment_request_v1'], newest: { table: 'gift_voucher_uses', column: 'billing' },
+    kept: ['gift_vouchers_tables_v1'], since: ['gift_voucher_orders_payment_request_v1', 'gift_voucher_back_closing_line_v1'], newest: { table: 'gift_voucher_uses', column: 'billing' },
   },
   {
     id: 'domain-privatization', migrations: () => require('../plugins/domain-privatization/migrations').MIGRATIONS,

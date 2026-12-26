@@ -23,6 +23,7 @@ const ADDED_SINCE_V4_32 = {
   resources: ['ignitionLeadMinutes:INTEGER:0:null:0'],
   properties: ["earliestCheckIn:TEXT:0:'13:00':0", "latestCheckOut:TEXT:0:'13:00':0"],
   reservations: ['lateDepartureDueTime:TEXT:0:null:0'],
+  reservation_options: ['insuranceMarginVatRate:REAL:0:null:0', 'insurancePremiumCents:INTEGER:0:null:0'],
   platforms: ['babyBedFree:INTEGER:1:0:0'],
   payment_tenders: ['plannedBankDate:TEXT:0:null:0', 'chequeNumber:TEXT:0:null:0'],
   // A new table, created by the schema replay (specs/pricing/hourly-absences.md).

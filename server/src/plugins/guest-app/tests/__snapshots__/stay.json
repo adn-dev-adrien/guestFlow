@@ -275,7 +275,7 @@
             "driveLabel": "8 min en voiture",
             "open": {
               "state": "unknown",
-              "label": "Horaires non renseignés",
+              "label": null,
               "until": null
             },
             "hours": null,
