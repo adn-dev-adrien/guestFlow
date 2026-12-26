@@ -292,7 +292,8 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
       the whole-stay price, 0 ≤ premium ≤ price) and `cancellationInsuranceMarginVatRate` (the VAT rate of the rest). Meetch sends the premium of its own
       `pricing/compute`; Neat the premium of its `/price` — and each the rate of its plugin setting **« TVA de la marge »** (20 % by default, editable: 20, 10,
       5,5, 0; any rate 0 to 99,99 is accepted by the server). The engine stores on the line `insurancePremiumCents` and `insuranceMarginVatRate`
-      (`reservation_options`), shared over the lines of a composed stay in proportion of their amounts; the line is **frozen with them** (a stored line keeps its
+      (`reservation_options`), shared over the property lines of a composed stay by `allocateCents` in proportion of their insured bases, exactly like the price (round 2:
+      the premium is allocated over the same lines, so the premiums add up to the processor's premium and the margins to price − premium, to the cent); the line is **frozen with them** (a stored line keeps its
       split whatever the processor or the setting say later; a line stored before this rule has none and is never re-split). Pure helper:
       `server/src/domains/pricing/utils/insuranceSplit.js`.
     - **The premium** is collected for the insurer, an operation exempt of VAT (art. 261 C 2° CGI; BOFiP BOI-TVA-CHAMP-60-40 §20, an optional, separately priced
@@ -304,7 +305,8 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
       them apart) and its recap by rate (`vatRecap.vatByRateOf`: the devis PDF, the fiche, the site's recap) print the premium at 0 % and the margin at its
       rate; the sale detail cuts the line's VAT in two parts (`totals.vatByRate`); the receipt cut of the books (`receiptLineCut`) weighs the two parts of the
       line like two VAT classes and books the premium in its own bucket `insurancePremium` — so the journal CSV, the sales connector and the FEC route, the
-      synthesis' VAT return (a 0 % row on the premium account) and the closing-refund legs follow without a rule of their own; the Qonto invoice lines of
+      synthesis and the closing-refund legs follow: the premium is booked under its **own pass-through role `insurancePremium`** (never `revenue:`, like the tourist
+      tax), so the VAT return (no 0 % row, no base), the VAT check, the revenue-by-account table and the sales connector's `revenue` role leave it out; the Qonto invoice lines of
       `stay-invoices` cut the options of a payment into « Options », « Assurance annulation · prime » (0 %) and « Assurance annulation · frais de gestion »
       (rate of the margin) — the options of a payment weighed by the stay's insurance share, as the books do. The line frozen by day for the receipts
       (`receipt_line_splits`) carries the split.
@@ -312,7 +314,9 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
       subscription. **Nothing already exported or invoiced is rewritten**: no stay holds a split before this rule (no migration of data: the two columns are
       NULL on every existing line), and an exported month is never re-cut.
     - **Known limit.** A refund of the insurance line itself (an avoir by line) is cut like any options refund, at the options rate; the premium returned to the
-      guest is the insurer's to return (the policy is cancelled at the insurer), so the books of that avoir follow the receipt only for a closing refund.
+      guest is the insurer's to return (the policy is cancelled at the insurer), so the books of that avoir follow the receipt only for a closing refund. **Pending the owner's acceptance** (loop dec3 r2): such an avoir debits 706 and options VAT that was never collected while the premium stays credited on the
+      third-party account; cutting an avoir line by the stored split needs a refund-line bucket of its own (`refund_lines`, the register, the avoir journal), a
+      change of its own.
 
 - Insurance line already sold, then the stay price changes → the sold amount stays frozen from the first payment (rule 8); before it, a processor-priced line follows the stay.
 - Insurance added to a **platform** reservation from the admin fiche → allowed while no plugin subscribes policies (it is an option, priced off the engine

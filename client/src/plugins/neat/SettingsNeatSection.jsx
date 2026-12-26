@@ -53,10 +53,10 @@ function statusBadgeFor(settings) {
   return { status: 'success', label: 'Connectée' };
 }
 
-/** The margin is stored as a number or null, and edited as a string: compare them on one form. */
 // Rule 36 of specs/payments/cancellation-insurance.md — the VAT rate of the resale margin; the premium paid to Neat is exempt, so only the margin carries it.
 const MARGIN_VAT_RATES = ['20', '10', '5.5', '0'];
 const vatRateText = (value) => (value === null || value === undefined ? '20' : String(value));
+/** The margin is stored as a number or null, and edited as a string: compare them on one form. */
 const marginText = (value) => (value === null || value === undefined ? '' : String(value));
 
 function SettingsNeatSection({ onDirtyChange }, ref) {
@@ -69,6 +69,7 @@ function SettingsNeatSection({ onDirtyChange }, ref) {
   const [secretDraft, setSecretDraft] = useState(undefined);
   const [marginDraft, setMarginDraft] = useState('');
   const [vatRateDraft, setVatRateDraft] = useState('20');
+  const [vatRateError, setVatRateError] = useState('');
   // Selection draft (ids into the discovery payload).
   const [discovery, setDiscovery] = useState(null); // null = not loaded
   const [channelId, setChannelId] = useState('');
@@ -181,6 +182,7 @@ function SettingsNeatSection({ onDirtyChange }, ref) {
   const save = async () => {
     const drafts = { environment, clientId, secretDraft, marginDraft, vatRateDraft, channelId, contractId, paymentMethodId, mapping: mappingDraft };
     setActionResult(null);
+    setVatRateError('');
     setSaving(true);
     try {
       if (credentialsDirty) {
@@ -194,6 +196,7 @@ function SettingsNeatSection({ onDirtyChange }, ref) {
         try {
           applySettings(await api.updateNeatSettings(payload));
         } catch (e) {
+          if (e.errors && e.errors.marginVatRate) setVatRateError(e.errors.marginVatRate);
           throw new Error(e.errors ? Object.values(e.errors).join(' ') : (e.message || 'Réglages Neat : enregistrement impossible.'));
         }
       }
@@ -317,8 +320,9 @@ function SettingsNeatSection({ onDirtyChange }, ref) {
                 size="small"
                 label="TVA de la marge"
                 value={vatRateDraft}
-                onChange={(e) => setVatRateDraft(e.target.value)}
-                helperText="La prime reversée à Neat est exonérée de TVA : seule la marge en porte."
+                onChange={(e) => { setVatRateDraft(e.target.value); setVatRateError(''); }}
+                error={Boolean(vatRateError)}
+                helperText={vatRateError || 'La prime reversée à Neat est exonérée de TVA : seule la marge en porte.'}
               >
                 {[...new Set([...MARGIN_VAT_RATES, vatRateDraft])].map((rate) => (
                   <MenuItem key={rate} value={rate} sx={{ minHeight: 44 }}>{`${rate.replace('.', ',')} %`}</MenuItem>

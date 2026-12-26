@@ -8,14 +8,13 @@
  *
  * Pure: no DB, no clock.
  */
-const { toCents, roundHalfAway } = require('../../../shared/money');
 
 /**
  * The stored split of a line being priced, or `{}`: a line already stored keeps its own (frozen with its price); a new line takes
- * the processor's, its premium shared in proportion of the line's amount to the whole-stay price (the shares of a composed stay).
- * `totalCents` is what the guest pays for the line, `priceCents` the processor's whole-stay price the line is a share of.
+ * the processor's. `totalCents` is what the guest pays for the line, `premiumCents` the line's share of the processor's premium (the whole of it
+ * on a stay-wide line; the shares of a composed stay's property lines are allocated by the caller so that they add up to the cent).
  */
-function splitForLine({ totalCents, priceCents, locked, split }) {
+function splitForLine({ totalCents, premiumCents, locked, split }) {
   if (!(totalCents > 0)) return {};
   if (locked) {
     if (locked.insurancePremiumCents == null) return {};
@@ -24,9 +23,8 @@ function splitForLine({ totalCents, priceCents, locked, split }) {
       insuranceMarginVatRate: Number(locked.insuranceMarginVatRate) || 0,
     };
   }
-  if (!split || !(priceCents > 0) || !Number.isFinite(Number(split.premium)) || Number(split.premium) < 0) return {};
-  const premium = Math.min(totalCents, roundHalfAway((toCents(split.premium) * totalCents) / priceCents));
-  return { insurancePremiumCents: premium, insuranceMarginVatRate: Number(split.marginVatRate) || 0 };
+  if (!split || premiumCents == null || !Number.isFinite(Number(split.premium)) || Number(split.premium) < 0) return {};
+  return { insurancePremiumCents: Math.min(totalCents, premiumCents), insuranceMarginVatRate: Number(split.marginVatRate) || 0 };
 }
 
 /**

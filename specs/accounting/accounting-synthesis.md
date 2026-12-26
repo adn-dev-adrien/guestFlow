@@ -287,8 +287,10 @@ add up — before the CSV goes to the accountant.
     sales outside a stay (bath, voucher, counter: entries of direction `standalone`, plus a kept link surplus) one per
     sale, as the client account's debit; the breakdown by type shows them on their own row `standalone`
     « Ventes hors séjour », so « Encaissé » is what the VAT table declares. The avoir of such a sale
-    (`standaloneRole: 'refund'`) is a refund (`refunds`), never a negative collection. Their means is « Marqué perçu »
-    (no stay, no payment link of a fiche). Test: `accounting-synthesis-standalone-collected.unit.test.js`.
+    (`standaloneRole: 'refund'`) is a refund (`refunds`), never a negative collection. Their means is « Lien de paiement »
+    when a payment of the sale came through a payment link (`salePayments[].linkId`), else « Marqué perçu » (amended
+    2026-12-26, round 2: it was always « Marqué perçu »). Tests: `accounting-synthesis-standalone-collected.unit.test.js`,
+    `synthesis-means-standalone-link.unit.test.js`.
 
 **Edge cases:**
 - A window with no entry → zeros, empty breakdowns (no share), a flat series, checks `ok`.

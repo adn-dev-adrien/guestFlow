@@ -40,7 +40,7 @@ test('rule 36 — the receipt cuts the premium out of the revenue: exempt, its o
 
 test('rule 36 — the journal books the premium on the third-party account, balanced to the cent', NEEDS_PLAN, () => {
   const rows = journal(cutReceipt(entry(), { regime: REGIME, saleLines: lines }));
-  const premium = rows.find((r) => r.role === 'revenue:insurancePremium');
+  const premium = rows.find((r) => r.role === 'insurancePremium');
   assert.deepEqual([premium.side, premium.amountCents, premium.account], ['credit', 5000, accountPlan().PASS_THROUGH_ACCOUNTS.INSURANCE_PREMIUM]);
   assert.notEqual(premium.account, accountPlan().REVENUE_ACCOUNTS.COMPLEMENTARY);
   const sum = (side) => rows.filter((r) => r.side === side).reduce((s, r) => s + r.amountCents, 0);

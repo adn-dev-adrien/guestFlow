@@ -277,8 +277,8 @@ function createAccountingOutput({ accountPlan }) {
     for (const line of entryLines(entry)) {
       const kind = line.role.split(':')[0];
       const account = accountOf(line, null);
-      const sale = (kind === 'revenue' && SALE_REVENUE_ACCOUNTS.has(account)) || kind === 'vat' || kind === 'touristTax';
-      if (sale) add(account, kind, kind === 'touristTax' ? null : line.vatRate, line.side === 'credit' ? line.amountCents : -line.amountCents);
+      const sale = (kind === 'revenue' && SALE_REVENUE_ACCOUNTS.has(account)) || kind === 'vat' || kind === 'touristTax' || kind === 'insurancePremium';
+      if (sale) add(account, kind, kind === 'touristTax' || kind === 'insurancePremium' ? null : line.vatRate, line.side === 'credit' ? line.amountCents : -line.amountCents);
     }
     const indemnityVat = entry.indemnity ? Math.round(Number(entry.indemnity.vat || 0) * 100) : 0;
     if (indemnityVat > 0) add(vatAccountForRate(entry.indemnity.ratePercent), 'vat', Number(entry.indemnity.ratePercent) || 0, indemnityVat);
