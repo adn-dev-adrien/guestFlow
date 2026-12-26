@@ -35,7 +35,7 @@ test('a changed template counts each copied message of each property, and the li
   const stale = sm.staleMessages(deps);
   assert.equal(stale.count, 3);
   assert.deepEqual(stale.properties.map((p) => [p.name, p.titles]), [['Gîte', ['J-7', 'J-2']], ['Moulin', ['J-2']]]);
-  assert.deepEqual(summarizeStaleMessages(stale), { count: 3, title: 'Messages Airbnb à recopier : 3', detail: 'Gîte : J-7, J-2 · Moulin : J-2', severity: 'todo' });
+  assert.deepEqual(summarizeStaleMessages(stale), { count: 3, title: 'Messages Airbnb à recopier', detail: 'Gîte : J-7, J-2 · Moulin : J-2', severity: 'todo' });
   copy(1, 'j2'); copy(1, 'j7'); copy(2, 'j2');
   assert.equal(sm.staleMessages(deps).count, 0, 'recopying clears the line');
 });

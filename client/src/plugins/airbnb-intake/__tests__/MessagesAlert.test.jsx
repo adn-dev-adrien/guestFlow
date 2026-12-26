@@ -6,7 +6,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../../theme';
 import MessagesAlert from '../MessagesAlert';
 
-const attention = { key: 'airbnb-messages', severity: 'todo', count: 2, title: 'Messages Airbnb à recopier : 2', detail: 'Gîte : J-7, J-2' };
+const attention = { key: 'airbnb-messages', severity: 'todo', count: 2, title: 'Messages Airbnb à recopier', detail: 'Gîte : J-7, J-2' };
 
 test('the card says which messages and opens the plugin page', () => {
   render(<ThemeProvider theme={theme}><MemoryRouter initialEntries={['/']}>

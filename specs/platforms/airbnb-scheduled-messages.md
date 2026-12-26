@@ -118,7 +118,7 @@ plugin inactive or removed), `/a/<code>` answers « Ce code n'est pas reconnu. �
     Test: `client/src/plugins/airbnb-intake/__tests__/ScheduledMessagesSection.nesting.test.jsx`.
 
 13. **A message gone stale is one line on the home** (owner, 2026-12-26, platforms-5). While at least one message already copied is out
-    of date (rule 10, state `stale`), « À traiter » carries « Messages Airbnb à recopier : n » (severity « à faire », subject
+    of date (rule 10, state `stale`), « À traiter » carries « Messages Airbnb à recopier » with the count as its badge only, never repeated in the title (severity « à faire », subject
     `airbnb-messages`), its detail naming the property and the messages (« Gîte : J-7, J-2 »), and a button « Ouvrir les messages
     Airbnb » to the plugin page. A message never copied is not counted. Recopying clears the line.
     Tests: `server/src/plugins/airbnb-intake/tests/scheduled-messages-home-line.unit.test.js`, `client/src/plugins/airbnb-intake/__tests__/MessagesAlert.test.jsx`.

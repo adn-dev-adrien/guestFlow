@@ -50,7 +50,7 @@ test('rule 31: the search placeholder fits a 390 px phone and still suggests wor
   draw();
   const field = await screen.findByRole('searchbox', { name: 'Chercher un réglage' });
   const placeholder = field.getAttribute('placeholder');
-  expect(placeholder).toBe('Chercher : wifi, iban, smtp…');
+  expect(placeholder).toBe('Chercher : iban, smtp, 2fa…');
   // 16 px Inter averages ~8 px a character: the field's 300 px of text room holds 30 characters.
   expect(placeholder.length).toBeLessThanOrEqual(30);
 });

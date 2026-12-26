@@ -144,6 +144,8 @@ function createPlatformsModel(database) {
     if (!rules) return;
     database.prepare('UPDATE platforms SET forbidsGuestChores = ?, relaysGuestEmail = ?, babyBedFree = ? WHERE name = ?')
       .run(rules.forbidsGuestChores ? 1 : 0, rules.relaysGuestEmail ? 1 : 0, rules.babyBedFree ? 1 : 0, canonical);
+    // The price rule reads a cached set: a Booking row created by the first stay must count at once, not after a restart.
+    if (rules.babyBedFree) refreshBabyBedFreeChannels(database);
   }
 
   // The catalogue spelling of a platform typed or sent any way (2026-10-27 spec review,

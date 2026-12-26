@@ -1,5 +1,5 @@
 /**
- * MessagesAlert — Home line « Messages Airbnb à recopier : n » (specs/platforms/airbnb-scheduled-messages.md rule 13): an e-mail
+ * MessagesAlert — Home line « Messages Airbnb à recopier » (the count is the card's badge) (specs/platforms/airbnb-scheduled-messages.md rule 13): an e-mail
  * template changed, so a scheduled message already pasted in Airbnb is out of date. Title, count and the lines naming the
  * property and the messages are the server's; the card only offers the way to the section.
  */

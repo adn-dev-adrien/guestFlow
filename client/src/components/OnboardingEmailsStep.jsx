@@ -1,7 +1,7 @@
 /**
  * OnboardingEmailsStep — step « Emails » of the start assistant (specs/emails/guest-email-texts-made-simple.md
  * rule 21): the sender name (the phone is the one of the step « Entreprise », shown, not asked), then for every property its article as a choice, its address (the
- * company's offered by the server), way in, key-box code and Wi-Fi, the deposit; then the J-2 of a sample stay
+ * company's offered by the server), way in, key-box code, the deposit; then the J-2 of a sample stay
  * rendered by the server with what is typed. Every field can be left empty: an article or a deposit left unanswered
  * is not said to the guest (rules 27, 29). Specific to the assistant.
  *
