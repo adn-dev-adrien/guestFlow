@@ -48,7 +48,7 @@ function publicSelectableOptions(propertyId, { db, optionsModel }) {
  */
 function dropInsuranceFromArrivalDay(value, { optionsModel, todayIso }) {
   if (String(value.startDate) > todayIso) return;
-  const option = optionsModel.getCancellationInsurance(Number(value.propertyId));
+  const option = optionsModel.getCancellationInsurance(Number(value.propertyId), { dynamicPrice: true }); // found by its flag whatever its static price: a live processor sells it at 0
   if (option) value.options = (value.options || []).filter((line) => Number(line.optionId) !== Number(option.id));
 }
 

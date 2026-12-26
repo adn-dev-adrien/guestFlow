@@ -76,3 +76,32 @@ test('rule 31 — a booking request drops the line through the same helper', () 
   assert.equal(later.options.length, 1);
   db.close();
 });
+
+// A live processor sells the insurance at a static price of 0 (the Meetch setup): the line is still found by its flag and dropped on the arrival day.
+function seedFree() {
+  const db = seed();
+  db.prepare('UPDATE options SET price = 0 WHERE id = 42').run();
+  db.prepare('DELETE FROM property_option_prices WHERE optionId = 42').run();
+  return db;
+}
+
+test('rule 31 — static price 0 and a live processor: the quote drops the line on the arrival day', async () => {
+  offerInsurance({ price: 19.5 });
+  const db = seedFree();
+  const res = await quoteOf(db, { ...STAY, startDate: '2026-05-01' }); // date-literal-ok: fixed stay dates against a pinned today.
+  assert.equal(res.body.data.options.some((o) => o.optionId === 42), false);
+  assert.equal(res.body.data.cancellationInsurance, null);
+  db.close();
+  offerInsurance();
+});
+
+test('rule 31 — static price 0 and a live processor: the booking request drops the line on the arrival day', () => {
+  offerInsurance({ price: 19.5 });
+  const db = seedFree();
+  const { dropInsuranceFromArrivalDay } = require('../publicSelectableOptions');
+  const today = { propertyId: 1, startDate: '2026-05-01', options: [{ optionId: 42, quantity: 1 }] }; // date-literal-ok: fixed stay dates against a pinned today.
+  dropInsuranceFromArrivalDay(today, { optionsModel: buildModel(db), todayIso: '2026-05-01' }); // date-literal-ok: fixed stay dates against a pinned today.
+  assert.deepEqual(today.options, []);
+  db.close();
+  offerInsurance();
+});
