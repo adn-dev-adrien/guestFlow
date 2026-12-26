@@ -14,3 +14,8 @@ test('a disabled button keeps its name and stays disabled', () => {
   render(<IconAction label="Retirer" disabled><span>i</span></IconAction>);
   expect(screen.getByRole('button', { name: 'Retirer' })).toBeDisabled();
 });
+
+test('the accessible name is carried once, by the button', () => {
+  render(<IconAction label="Copier"><span>i</span></IconAction>);
+  expect(screen.getAllByLabelText('Copier')).toHaveLength(1);
+});
