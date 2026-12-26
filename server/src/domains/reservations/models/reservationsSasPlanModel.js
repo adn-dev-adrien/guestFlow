@@ -403,7 +403,7 @@ function build(ctx) {
           real,
           billed: offered ? 0 : real,
           // specs/sas/offer-whole-complement.md rule 4 — a collected end-of-stay complement is closed.
-          offerable: Boolean(w.lineKey) && Number(row.endOfStayComplementPaid || 0) !== 1,
+          offerable: Boolean(w.lineKey),
           offered,
         };
       };

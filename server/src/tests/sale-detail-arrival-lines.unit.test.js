@@ -106,7 +106,7 @@ test('rule 91 — on a stored stay, the e-mail reads from the sale detail exactl
   db.prepare("UPDATE reservations SET complementAmount = 31.5, complementAmountOverride = '31.5' WHERE id = ?").run(id);
   const fromSale = extraSale.arrivalComplementDetailOf(id);
   const stored = model.buildArrivalComplementDetail(id);
-  assert.deepEqual(fromSale.detail, stored.detail.map(({ ref: _ref, ...line }) => line));
+  assert.deepEqual(fromSale.detail, stored.detail.map(({ ref: _ref, key: _key, ...line }) => line));
   assert.deepEqual([fromSale.amount, fromSale.paid], [stored.amount, stored.paid]);
   assert.deepEqual(fromSale.detail.map((line) => [line.kind, line.amount]), [['option', 25], ['remainder', 6.5]]);
 });
