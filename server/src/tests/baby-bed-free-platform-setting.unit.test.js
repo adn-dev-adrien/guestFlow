@@ -41,6 +41,7 @@ test('rule 20: the platforms ticked decide, whatever their name; an unticked Boo
 
 function legacyDb() {
   const db = new Database(':memory:');
+  // legacy schema: a database from before platforms.babyBedFree, to prove the boot step adds and ticks it
   db.exec('CREATE TABLE platforms (id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL)');
   ['direct', 'Airbnb', 'Booking', 'Lodgify'].forEach((n) => db.prepare('INSERT INTO platforms (name) VALUES (?)').run(n));
   return db;
@@ -70,6 +71,7 @@ const inputsPath = path.join(__dirname, 'fixtures', 'price-gate', 'inputs.json')
 test('production copy: the free verdict of every platform name is the one the old rule gave', { skip: fs.existsSync(inputsPath) ? false : 'price-gate fixture absent' }, () => {
   const tables = JSON.parse(fs.readFileSync(inputsPath, 'utf8')).tables;
   const copy = new Database(':memory:');
+  // legacy schema: a database from before platforms.babyBedFree, to prove the boot step adds and ticks it
   copy.exec('CREATE TABLE platforms (id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL)');
   tables.platforms.forEach((p) => copy.prepare('INSERT INTO platforms (id, name) VALUES (?, ?)').run(p.id, p.name));
   migration.run(copy);
