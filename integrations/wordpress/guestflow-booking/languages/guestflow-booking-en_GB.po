@@ -429,6 +429,10 @@ msgstr "We will email you to settle the balance when it falls due."
 msgid "Une erreur est survenue. Réessayez plus tard."
 msgstr "Something went wrong. Please try again later."
 
+#: includes/class-gf-blocks.php — stale nonce (specs/site/wordpress-plugin.md rule 37)
+msgid "La page a expiré. Rechargez-la, votre saisie est conservée."
+msgstr "This page has expired. Reload it, what you entered is kept."
+
 #: includes/class-gf-shortcodes.php:50
 msgid "Version %1$d du %2$s — la version en vigueur est la %3$d."
 msgstr "Version %1$d of %2$s — the version in force is %3$d."
@@ -1484,10 +1488,6 @@ msgstr "."
 #: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
 msgid "À payer"
 msgstr "To pay"
-
-#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
-msgid "Choisissez un créneau"
-msgstr "Choose a slot"
 
 #: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
 msgid "Les conditions de la séance doivent être acceptées."

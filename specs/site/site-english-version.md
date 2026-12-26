@@ -539,6 +539,7 @@ below was already shipped and already wrong; none of it could have been seen fro
     _(Amended 2026-11-29, loop R3, RL3-14)_ On an English page the gift-voucher block's band hint reads « Day session, from 11:00 to 20:00. » /
     « Evening session, … »: the French « Séance en %s, de %s à %s. » translates as « %s session, from %s to %s. » and the block capitalises its
     first letter. Test: `wordpress-voucher-band-english.unit.test.js`.
+60. **Prepaid kind label and add-on headings follow `lang`** (Adrien 2026-12-26, loop dec3 site-7). `payment.prepaidKinds[].label` of the quote reads « Gift voucher » on an English page (a label the table does not know stays as the plugin wrote it); the session and voucher endpoints say `addOns[].category` and `addOnGroups[].category` in the catalogue's English (`translationResolver.category`), the grouping having run on the French text. The bath bar shows nothing above « Choisir un créneau » before a slot is picked (the key `sbPickSlotBar` is gone). Test: `wordpress-loop-site-fixes.unit.test.js`.
 
 > **Sans test** — une **description** d'option et un nom de **catégorie** restent français : la
 > description est volontairement omise en anglais (rule 7, pas de `descriptionEn`), et `category` n'a

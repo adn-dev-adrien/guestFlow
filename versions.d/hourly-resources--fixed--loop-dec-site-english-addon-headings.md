@@ -1,0 +1,1 @@
+- Les titres de groupes de suppléments (« Boissons », « Restauration ») se disent en anglais sur une page anglaise, comme ceux des options des logements.

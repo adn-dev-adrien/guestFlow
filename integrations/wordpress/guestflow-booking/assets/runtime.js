@@ -114,8 +114,11 @@
     }
     var url = GF.restUrl + path + (path.indexOf('?') === -1 ? '?' : '&') + 'lang=' + encodeURIComponent(GF.lang || 'fr');
     return fetch(url, opts).then(function (r) {
-      return r.json().then(function (j) { return { status: r.status, body: j }; })
-        .catch(function () { return { status: r.status, body: {} }; });
+      return r.json().then(function (j) {
+        // A page left open past the nonce's life: retrying cannot work, only a reload (wordpress-plugin rule 37).
+        if (r.status === 403 && j && j.code === 'rest_cookie_invalid_nonce') return { status: 403, body: { error: { code: 'PAGE_EXPIRED', message: GF.t('pageExpired') } } };
+        return { status: r.status, body: j };
+      }).catch(function () { return { status: r.status, body: {} }; });
     }).catch(function () {
       return { status: 0, body: { error: { code: 'NETWORK', message: GF.t('genericError') } } };
     });
