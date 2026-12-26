@@ -316,7 +316,7 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
     - **Known limit (stored summary).** `buildStoredSummary` (the fiche showing the stored summary after a quote drift) prints its VAT by rate with the single rate of the stay (`vatByRateOfSingleRate`) and ignores the stored split: the premium row at 0 % does not show there. Honouring it needs the stored split carried through that summary's recap, a change of its own; the books and the invoices are unaffected.
     - **Avoir.** See rule 37.
 
-37. **The avoir of a split insurance line follows the same two parts** *(2026-12-26, loop dec3 r2 — DRAFT, pending the owner's approval; replaces the
+37. **The avoir of a split insurance line follows the same two parts** *(2026-12-26, loop dec3 r2, approved by the owner the same day; replaces the
     « Known limit » on refunds of rule 36)*.
     - **What the operator does is unchanged.** In the refund dialog the insurance line is ticked like any billed line, with an amount up to what was paid for
       it; whether the premium is given back at all stays the operator's call, refund by refund (§9). No new field, no VAT class on screen.
