@@ -259,6 +259,7 @@ async function quote(req, res) {
   if (prepaid) publicQuote.payment.prepaid = prepaid;
   // The means of payment a plugin lets the page offer beside the card, while it is live (the field the page shows).
   // A label the plugin wrote in French and this table does not know stays as written (site-english-version rule 60).
+  // shortcut: keyed on gift-vouchers' French label (redemption.js LABEL), a rename there goes back to French; upgrade when a second prepaid kind needs an English twin.
   const PREPAID_LABEL_EN = { 'Bon cadeau': 'Gift voucher' };
   const kinds = prepaidSources.liveSources().map((source) => ({ kind: source.source, label: lang === 'en' ? (PREPAID_LABEL_EN[source.label] || source.label) : source.label }));
   if (kinds.length) publicQuote.payment.prepaidKinds = kinds;
