@@ -162,6 +162,7 @@ through.
 14. The insurance card on the fiche gains a **Neat status chip**: « Souscrite » (green, with the Neat
     id and premium), « En attente » (grey), « En échec » (red, tooltip = `lastError`), or nothing
     when the feature is off / the reservation is not insured / the deposit is unpaid yet.
+14bis. **Neat reads the net base** *(2026-12-26, loop dec3 insurance-1)*: the stay snapshot sent to Neat carries `accommodationAmount` = `cancellationInsuredAmount`, `insuranceAmount` = the net total of every insurance line (`cancellationInsuredLineTotal`) and `totalAmount` = the stay price less that. **Stated limit**: the Neat fiche block has no `paid_not_subscribed` warning (Meetch rule 27 only; the plugin is uninstalled).
 15. A failed job offers « Réessayer maintenant » (re-runs the job immediately). An `active`
     subscription offers « Résilier chez Neat » behind a `ConfirmDialog` — **voiding is always a
     manual act**: a guest cancelling their stay is precisely when the policy must live (the claim),
@@ -375,6 +376,8 @@ insurance is never sold nor subscribed once the stay began, mirroring
 ## 7. Test plan
 
 ### Server unit tests (new files, `node --test`)
+
+- [x] `neat-zero-insurance-line.unit.test.js` (1, rule 7, loop dec3 insurance-7) — a 0 € line that is not « offert » is not eligible, an offered one is, a pending job on the former is dropped.
 
 - [x] `tests/neat-client.unit.test.js` (9) — auth + token reuse, re-auth on 401 once, env base
       URLs, discovery/price/subscribe/void payloads, `getByExternalId` (404 → null), 400 per-field

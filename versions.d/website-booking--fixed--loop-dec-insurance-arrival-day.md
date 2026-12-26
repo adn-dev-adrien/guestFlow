@@ -1,1 +1,1 @@
-- Le site ne propose plus l'assurance annulation le jour de l'arrivée.
+- Le site ne propose ni ne facture l'assurance annulation le jour de l'arrivée ; la remise d'un code promo est jugée avant le prix de l'assurance.

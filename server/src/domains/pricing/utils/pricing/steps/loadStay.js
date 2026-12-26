@@ -8,6 +8,7 @@
 
 const { isDirectChannel } = require('../../../../catalogue/utils/platformNameFormat');
 const { saleChannel } = require('../../../../catalogue/utils/saleChannel');
+const { dynamicInsurance } = require('../../../../catalogue/utils/quotePostProcessors');
 
 const step = {
   id: 'loadStay',
@@ -28,7 +29,7 @@ const step = {
     'platformTouristTaxAmountInput', 'planningCardAsQuantity', 'endOfStaySasAmount', 'endOfStaySasAmountAuto',
     'endOfStayComplementSettled', 'frozenMidStayLines', 'midStaySettledNotes', 'refundsTotal',
     'platformPenaltyAmount', 'arrivalPaymentReduction', 'arrivalPaymentTip', 'complementDeferredToCheckout',
-    'complementCollected', 'quoteKind', 'validUntil', 'devisPromise', 'cancellationInsurancePriceOverride',
+    'complementCollected', 'quoteKind', 'validUntil', 'devisPromise', 'cancellationInsurancePriceOverride', 'cancellationInsuranceExempt',
     'channel', 'isDirectBooking', 'persons', 'discountTarget', 'discountFixedAmount', 'stayDiscountRequest', 'lineFacts', 'refundedNoteCredit',
     'refundedStayCredit', 'complementClaims', 'refundedComplementCredit',
     'complementCreditPhantom', 'composedStay', 'optionsByProperty', 'defaultOfferedByProperty', 'stayWide',
@@ -225,6 +226,9 @@ const step = {
       // snapshot of a sold line still wins over it. Null/absent → the catalogue tariff as before.
       cancellationInsurancePriceOverride = null,
     } = ctx.input;
+    // specs/payments/cancellation-insurance.md rule 30: while a ready processor prices the insurance, its line is outside the stay discount (the processor prices the
+    // net accommodation, the line is that price): one reading shared by the fiche, the devis, the runners and the site, in every pass of a quote.
+    const cancellationInsuranceExempt = ctx.input.cancellationInsuranceExempt != null ? Boolean(ctx.input.cancellationInsuranceExempt) : dynamicInsurance();
 
     // Rules 16, 39, 58: the target of the stay discount (the stored default reads « Nuits »), a fixed amount in euros and the
     // facts of the stored lines (`{ [lineKey]: { discountCents, source, settledCents, soldAt, lineId } }`).
@@ -258,7 +262,7 @@ const step = {
       ...ctx,
       acompteCommissionAmountInput, adults, arrivalPaymentReduction, arrivalPaymentTip, earlyArrivalDueTime, lateDepartureDueTime,
       autoOptionsInComplement, babies, babyBeds, balanceAmount, balancePaid, billableBabyBeds, bookingId,
-      cancellationInsurancePriceOverride, channel, checkInTime, checkOutTime, children, complementAmount,
+      cancellationInsurancePriceOverride, cancellationInsuranceExempt, channel, checkInTime, checkOutTime, children, complementAmount,
       complementAmountOverride, complementCollected, complementDeferredToCheckout, complementPaid,
       customOptions, customPrice, defaultOfferedOptionIds, depositAmount, depositAmountOverride,
       depositDisabled, depositPaid, devisPromise, discountPercent, endDate, endOfStayComplementSettled,

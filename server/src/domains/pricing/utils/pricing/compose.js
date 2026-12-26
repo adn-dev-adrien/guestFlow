@@ -33,15 +33,16 @@ const freeUnitsKeyOf = (line) => {
   return line.propertyId != null ? `${line.propertyId}:${line.optionId}` : String(line.optionId);
 };
 
-// The net total of the cancellation-insurance line (null without one): its sold price less its part of the stay discount.
+// The net total of the cancellation-insurance lines (null without one; one per property on a composed stay): their sold price less their part of the stay discount.
 function insuredLineTotalOf({ finalOptionLines, optionsById, stayDiscountShares }) {
-  const index = (finalOptionLines || []).findIndex((line) => {
+  const shares = (stayDiscountShares && stayDiscountShares.optionLineShareCents) || [];
+  let total = null;
+  (finalOptionLines || []).forEach((line, index) => {
     const option = optionsById && optionsById.get(Number(line.optionId));
-    return option && Number(option.isCancellationInsurance || 0) === 1;
+    if (!line.processorPriced && !(option && Number(option.isCancellationInsurance || 0) === 1)) return;
+    total = roundMoney((total || 0) + Number(line.totalPrice || 0) - (shares[index] || 0) / 100);
   });
-  if (index < 0) return null;
-  const share = (stayDiscountShares && stayDiscountShares.optionLineShareCents && stayDiscountShares.optionLineShareCents[index]) || 0;
-  return roundMoney(Number(finalOptionLines[index].totalPrice || 0) - share / 100);
+  return total;
 }
 
 function shape(ctx) {

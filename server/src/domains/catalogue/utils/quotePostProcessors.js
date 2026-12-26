@@ -83,7 +83,8 @@ function buildQuoteSnapshot({ startDate, endDate, engineQuote, insuranceLineTota
     endDate,
     nights: Number(engineQuote.nights || 0),
     guests: Number(engineQuote.persons || 0),
-    accommodationAmount: Number(engineQuote.cancellationInsuranceBase || 0),
+    // The processor prices what the guest really pays for the stay once every discount is off (the line excluded): the figure the insurer is later told (rule 30).
+    accommodationAmount: Number(engineQuote.cancellationInsuredAmount ?? engineQuote.cancellationInsuranceBase ?? 0),
     insuranceAmount: 0,
     totalAmount: Math.max(0, Number(engineQuote.totalStayPrice || 0) - Number(insuranceLineTotal || 0)),
     propertyName,
@@ -103,13 +104,13 @@ function snapshotFor({ engineInput, quote }) {
     insuranceOpt = pricingReads.firstInsuranceOption(db);
   }
   if (!insuranceOpt) return null;
-  const line = (quote.optionLines || []).find((l) => Number(l.optionId) === Number(insuranceOpt.id));
+  const lines = (quote.optionLines || []).filter((l) => Number(l.optionId) === Number(insuranceOpt.id));
   const property = pricingReads.propertyName(db, engineInput.propertyId);
   return buildQuoteSnapshot({
     startDate: engineInput.startDate,
     endDate: engineInput.endDate,
     engineQuote: quote,
-    insuranceLineTotal: line ? Number(line.totalPrice || 0) : 0,
+    insuranceLineTotal: lines.reduce((sum, l) => sum + Number(l.totalPrice || 0), 0),
     propertyName: property ? String(property.name || '') : '',
   });
 }
