@@ -1,5 +1,5 @@
 /**
- * EvChargingPage — « Recharge VE », who the garage socket bills (specs/guest-app/guest-app-ev-charging.md rules 4, 13c).
+ * EvChargingPage — « Prise VE », who the garage socket bills (specs/guest-app/guest-app-ev-charging.md rules 4, 13c).
  *
  * The page renders what `GET /api/guest-app/ev-charging` says: the current payer with its kWh and amount, one row per possible payer
  * (« Votre véhicule », then each stay in residence), and — when a plug-in session was seen — « Ce n'est pas X », which moves the whole
@@ -30,7 +30,7 @@ function PayerCard({ view }) {
     <Card variant="outlined">
       <CardContent sx={{ display: 'grid', gap: 0.5 }}>
         <Typography variant="overline" color="text.secondary">Facturée à</Typography>
-        <Typography variant="h6" component="p" sx={{ overflowWrap: 'anywhere' }}>
+        <Typography variant="sectionHeader" component="p" sx={{ overflowWrap: 'anywhere' }}>
           {payer ? `${payer.guestName} · ${payer.lodgingName}` : ownerLabel}
         </Typography>
         {payer && (
@@ -145,7 +145,7 @@ export default function EvChargingPage() {
 
   return (
     <Box>
-      <PageActionBar title="Recharge VE" actionsBefore={actions} />
+      <PageActionBar title="Prise VE" actionsBefore={actions} />
       <Box sx={{ mt: 2, maxWidth: 900 }}>{body}</Box>
     </Box>
   );

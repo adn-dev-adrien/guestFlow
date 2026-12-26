@@ -1,4 +1,4 @@
-// specs/guest-app/guest-app-ev-charging.md rules 4, 7, 13c — « Recharge VE »: the payer, one row per possible payer, the session take-back, the house silent.
+// specs/guest-app/guest-app-ev-charging.md rules 4, 7, 13c — « Prise VE »: the payer, one row per possible payer, the session take-back, the house silent.
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

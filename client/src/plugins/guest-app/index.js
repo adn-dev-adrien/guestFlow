@@ -85,19 +85,19 @@ export default {
     // Rule 45 — « Commandes clients », in the day-to-day group of the side menu. Admin only: the reception role sees
     // only the dashboard, the planning and its account (specs/sas/reception-role-checkin-only.md); it marks an order
     // delivered from the order's card on the planning.
-    // specs/guest-app/guest-app-ev-charging.md rule 4 — « Recharge VE » is for the reception too: it opens from the staff push.
+    // specs/guest-app/guest-app-ev-charging.md rule 4 — « Prise VE » is for the reception too: it opens from the staff push.
     routes: [
       { path: '/commandes-app', Component: lazy(() => import('./GuestOrdersPage')), roles: ['admin'] },
       { path: '/recharge-ve', Component: lazy(() => import('./EvChargingPage')), roles: ['admin', 'reception'] },
     ],
     'nav.items': [
       { path: '/commandes-app', label: 'Commandes clients', Icon: RoomServiceOutlinedIcon, after: '/planning' },
-      { path: '/recharge-ve', label: 'Recharge VE', Icon: EvStationOutlinedIcon, after: '/commandes-app' },
+      { path: '/recharge-ve', label: 'Prise VE', Icon: EvStationOutlinedIcon, after: '/commandes-app' },
     ],
     // specs/guest-app/guest-app-ev-charging.md rule 12 — the departure SAS stops and bills the garage socket before anything else.
     'sas.departure.steps': [{
       key: 'ev-charge',
-      title: 'Recharge VE',
+      title: 'Prise VE',
       Icon: EvStationOutlinedIcon,
       after: 'intro',
       isShown: (data) => Boolean(data && data.evCharge),

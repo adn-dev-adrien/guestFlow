@@ -13,7 +13,7 @@ it('stops the charge for the stay then reads the SAS again', async () => {
   guestAppApi.setEvPayer.mockResolvedValue({});
   const onRefresh = vi.fn();
   render(<SasEvChargeStep data={data} onRefresh={onRefresh} />);
-  expect(screen.getByText('Recharge en cours · 12,3 kWh · 4,31 €')).toBeInTheDocument();
+  expect(screen.getByText('Charge en cours · 12,3 kWh · 4,31 €')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Arrêter et facturer' }));
   await waitFor(() => expect(onRefresh).toHaveBeenCalled());
   expect(guestAppApi.setEvPayer).toHaveBeenCalledWith(null);

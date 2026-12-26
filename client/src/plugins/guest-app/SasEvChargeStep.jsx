@@ -1,5 +1,5 @@
 /**
- * SasEvChargeStep — « Recharge VE », the first page of the departure SAS while the stay pays for the garage socket
+ * SasEvChargeStep — « Prise VE », the first page of the departure SAS while the stay pays for the garage socket
  * (specs/guest-app/guest-app-ev-charging.md rule 12).
  *
  * The charge in progress as the server words it (`evCharge`: kWh, amount, start). « Arrêter et facturer » closes the charge, writes its line
@@ -37,7 +37,7 @@ export default function SasEvChargeStep({ data, onRefresh }) {
     <Stack spacing={2} sx={{ p: { xs: 1.5, sm: 2 } }}>
       <Box>
         <Typography variant="subtitle1" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-          {`Recharge en cours · ${charge.energyLabel} · ${charge.amountLabel}`}
+          {`Charge en cours · ${charge.energyLabel} · ${charge.amountLabel}`}
         </Typography>
         <Typography variant="body2" color="text.secondary">{`${charge.sinceLabel} · ${charge.priceLabel}`}</Typography>
       </Box>
