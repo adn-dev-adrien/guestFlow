@@ -134,7 +134,7 @@ while the charts show both years whole), read at a glance (aligned tiles, nothin
 19. **One door.** The « Plan comptable » menu entry is removed. `/comptabilite/plateformes` opens Comptabilité on the
     tab (`?tab=plan`); the « Plan comptable » links of Paramètres › Plateformes and › TVA & exercice open the tab. The
     tab follows the page's roles (admin, accountant) as the former page did.
-20. **One save on the tab** _(loop dec3, accounting-export-7, 2026-12-25)_. The « Journal Mollie » fields are part of the tab's draft: the
+21. **One save on the tab** _(loop dec3, accounting-export-7, 2026-12-25)_. The « Journal Mollie » fields are part of the tab's draft: the
     bar's « Enregistrer » saves them (after the accounts), « Annuler » restores them, and the unsaved-changes guard counts them; the card has no
     button of its own. The tab strip keeps its room beside a bar with no subtitle, so « Plan comptable » is not cut at 1280 px. Test:
     `client/src/plugins/accounting-export/__tests__/PlatformAccountsPage.mollie-single-save`.
