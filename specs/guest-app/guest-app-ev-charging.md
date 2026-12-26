@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/guest-ev-charging` |
 | **Created** | 2026-12-26 |
 | **Author** | Adrien |
@@ -139,75 +139,70 @@ kWh charged and what they cost.
 
 **Plugin `guest-app`** (owner of the feature):
 
-- `server/src/plugins/guest-app/migrations.js` — table `guest_ev_charges`.
+- `server/src/plugins/guest-app/migrations.js` — tables `guest_ev_charges`, `guest_ev_session` (migration `guest_ev_charging_v1`).
 - `server/src/plugins/guest-app/evCharging.js` *(new)* — the rules: settings read, the stays in residence, the payer switch,
-  stop, energy and amount (pure functions `energyKwh(startIndex, endIndex, unit)` and `amountCents(kwh, priceCents)`),
-  the guest view and the operator view. Reads the socket through `ctx.core.homeData()` only.
-- `server/src/plugins/guest-app/models/evChargesModel.js` *(new)* — SQL on `guest_ev_charges`.
-- `server/src/plugins/guest-app/controllers/evChargingController.js` *(new)* — the guest route and the operator
-  routes, thin.
-- `server/src/plugins/guest-app/studio/establishmentSubject.js` — screen « Recharge VE » (socket, price), the refusal
-  of rule « socket changed during a charge ».
+  stop, energy and amount (pure functions `energyKwh` and `amountCents`), the guest view, the operator view and the home card.
+  Reads the socket through `ctx.core.homeData()` only. The server returns the labels ready to render (kWh, euros, times, state sentence).
+- `server/src/plugins/guest-app/models/evChargesModel.js` *(new)* — SQL on the two tables and the lookup of a charge's line.
+- `server/src/plugins/guest-app/controllers/evChargingController.js` *(new)* — the guest route and the operator routes, thin.
+- `server/src/plugins/guest-app/evSessions.js` *(new)* — rules 13a-13d: the session start noted from the `vehicle` reading, the push.
+- `server/src/plugins/guest-app/studio/establishmentSubject.js` — screen « Recharge VE » (socket, price), the refusal of rule « socket changed during a charge ».
 - `server/src/plugins/guest-app/settings.js` — declares `evChargerId`, `evPricePerKwh` with their validation.
-- `server/src/plugins/guest-app/modules.js` — module `ev-charging` per lodging, tile and home card.
-- `server/src/plugins/guest-app/evSessions.js` *(new)* — rules 13a-13d: the session start noted from the `vehicle`
-  reading, the push, moving a session to another payer.
-- `server/src/plugins/guest-app/index.js` — routes, the push channel `ev-charging` (`ctx.pushChannel`), the
-  subscription to the socket's readings, the departure SAS guard of rule 12 (existing SAS commit hook), the home
-  selection contribution of rule 2.
-- `server/src/plugins/guest-app/demoStay.js` — rule 18.
+- `server/src/plugins/guest-app/modules.js` — module `evCharging` (spec text said `ev-charging`) per lodging, tile and home card; `server/src/studio/lodgingSubject.js` lists it.
+- `server/src/plugins/guest-app/controllers/sessionController.js` — `/me.evCharge` (the home card).
+- `server/src/plugins/guest-app/models/staysModel.js` — `inResidence`, the stays that can pay.
+- `server/src/plugins/guest-app/index.js` — routes, the push channel `ev-charging` (`ctx.pushChannel`), the `ev-session` job (30 s), the
+  departure guard of rule 12, the SAS data, the release of a deleted or cancelled payer, the home selection contribution of rule 2.
 
-**Plugin `gate-access`** (Sowel connector):
+**Plugin `gate-access`** (Sowel connector): `server/src/plugins/gate-access/homePayloads.js` — `ev_charger` joins `CATALOG_TYPES`.
+Nothing else: the guest app merges the socket's pairs into its own home selection, and reads the stored readings with a 30 s job instead of a `home.reading` event
+(departure from the first draft: no event, no `homeController` change).
 
-- `server/src/plugins/gate-access/homePayloads.js` — `ev_charger` joins `CATALOG_TYPES`.
-- `server/src/plugins/gate-access/homeController.js` — the selection includes the pairs a `homeData` consumer
-  declares (the socket's three readings). It emits `home.reading` on the plugin event bus for each stored reading
-  of a declared pair, so the guest app learns a `vehicle` change without polling (`server/src/plugins/sdk/eventBus.js`
-  gains the event name).
+**Plugin `sas`**: `server/src/plugins/sas/controller.js` — `commitDeparture` asks `sasCommitHooks.departureRefusal`.
 
 **Core:**
 
-- `server/src/domains/reservations/utils/stayOrderLines.js` — a fourth line kind
-  `{ kind: 'custom', description, amountCents, vatRate, source }`, appended to the PUT body's `customOptions`; the
-  sale itself stays `extraSale`'s. This is the only core change.
-- `server/src/plugins/sdk/createContext.js` — nothing new if the existing stay sale service already carries `lines`
-  as given; otherwise the `custom` kind is let through there (SDK minor, `versions.d/sdk--…` fragment).
+- `server/src/domains/reservations/utils/sasCommitHooks.js` — the hook contract gains an optional `validateDeparture(reservation)` and `departureRefusal`
+  (the existing hook was arrival-only). SDK addition: `versions.d/sdk--added--guest-ev-charging.md`, `departureRefusal` recorded in `server/src/plugins/sdk/coreModules.json` and `server/src/plugins/sdk/coreModuleHistory.json`.
+- The `custom` line kind already exists in `server/src/domains/reservations/utils/extraSale.js`: no change to `server/src/domains/reservations/utils/stayOrderLines.js`. The line is sold with
+  source `shop` and `fulfilmentRef` `ev-charge:<id>` (the sale's sources are a closed list), found again through `read_reservation_custom_options`.
+  Its VAT is not stored per line (the engine derives it): see Open questions.
 
 **Sowel (its own repositories, its own PRs):** `sowel-recipe-guest-home` — `ev_charger` in `SENSOR_TYPES`, aliases
 `energy`, `power`, `vehicle` described and sent under the existing sending policy. Nothing in `sowel-core`.
 
 ### 4.2 Client side
 
-- Guest app `server/src/plugins/guest-app/apps/guest/src/pages/EvChargingPage.jsx` *(new)* — rule 15, polling of
-  rule 16; home tile and card through the existing module rendering of `HomePage.jsx`.
-- Studio `server/src/plugins/guest-app/apps/studio` — nothing hand-written: the screen is declared by the subject
-  (generic Studio), the socket picker reuses the equipment picker of the home blocks field type.
+- Guest app `server/src/plugins/guest-app/apps/guest/src/pages/EvChargingPage.jsx` *(new)* — rule 15, polling of rule 16 through `useVisiblePolling`
+  (`server/src/plugins/guest-app/apps/guest/src/hooks/useHome.js`); home tile through `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx`,
+  home card from `/me.evCharge`; `server/src/plugins/guest-app/apps/guest/src/components/NotePayButton.jsx` *(new)* — the note's card link, shared with `server/src/plugins/guest-app/apps/guest/src/pages/NotePage.jsx`.
+- Studio `server/src/plugins/guest-app/apps/studio` — nothing hand-written: the screen is declared by the subject (generic Studio); the module icon in `server/src/plugins/guest-app/apps/studio/src/components/StudioIcon.jsx`.
 - Admin `client/src/plugins/guest-app/EvChargingPage.jsx` *(new)* — rules 4 and 13c, on `PageActionBar`; registered in
   `client/src/plugins/guest-app/index.js` under `routes` (`/recharge-ve`, roles admin and reception) and `nav.items`;
   calls in `client/src/plugins/guest-app/guestAppApi.js`.
-- Admin `client/src/plugins/guest-app/SasEvChargeStep.jsx` *(new)* — rule 12, a departure SAS step like
-  `SasStayAppStep.jsx`.
+- Admin `client/src/plugins/guest-app/SasEvChargeStep.jsx` *(new)* — rule 12, a departure SAS step (slot `sas.departure.steps`, `after: 'intro'`), like
+  `client/src/plugins/guest-app/SasStayAppStep.jsx`.
 
 ### 4.3 API contract
 
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/public/v1/guest/ev-charging` | Guest view: `{ pricePerKwh, active: { since, energyKwh, amount, state, powerKw, readAt, stale } \| null, past: [{ endedAt, energyKwh, amount }] }` |
-| GET | `/api/plugins/guest-app/ev-charging` | Operator view: socket state, price, current payer and its charge so far, `candidates: [{ reservationId, guestName, lodgingName }]`, `session: { since, movable }` or null, refusal reason |
-| PUT | `/api/plugins/guest-app/ev-charging/payer` | Body `{ reservationId \| null, fromSession?: true }`. Rules 5-11 and 13c. Returns the line written for the charge it closed, or `billed: false`. 409 `EV_HOUSE_SILENT`, 409 `EV_STAY_NOT_IN_RESIDENCE` |
+| GET | `/api/guest-app/ev-charging` | Operator view: socket state, price, current payer and its charge so far, `candidates: [{ reservationId, guestName, lodgingName }]`, `session: { since, movable }` or null, refusal reason |
+| PUT | `/api/guest-app/ev-charging/payer` | Body `{ reservationId \| null, fromSession?: true }`. Rules 5-11 and 13c. Returns the line written for the charge it closed, or `billed: false`. 409 `EV_HOUSE_SILENT`, 409 `EV_STAY_NOT_IN_RESIDENCE` |
 
 ## 5. Data model
 
 `guest_ev_charges` (plugin table): `id`, `reservationId`, `chargerId`, `priceCentsPerKwh`, `startedAt`, `startIndex`,
 `indexUnit`, `startedBy`, `endedAt` (NULL = the current payer), `endIndex`, `endIndexReadAt`, `endedBy` (`user` id,
-`sas`), `energyDeciKwh`, `amountCents`, `lineId` (the custom line written, NULL when nothing billed), `flag`
+`sas`), `energyDeciKwh`, `amountCents`, `lineId` and `lineLabel` (the custom line written and its label, the one « Ma note » lists while it is due; NULL when nothing billed), `flag`
 (`null` | `stale-index` | `meter-reset`). A partial unique index on `endedAt IS NULL` enforces rule 6.
 
 `guest_ev_session` (plugin table, one row): `chargerId`, `startedAt`, `startIndex`, `pushedAt` — the plug-in session
 in progress (rule 13a), deleted when the vehicle is disconnected.
 
 No change to the core schema: the line is a `reservation_custom_options` row with the existing columns
-(`description`, `amount`, `vatRate`, `source`, `collectAt`). No migration of existing data.
+(`description`, `amount`, `source`, `fulfilmentRef`). No migration of existing data.
 
 ## 6. UI / UX
 
@@ -225,32 +220,31 @@ Read `DESIGN.md` first. Interactive summary: `docs/specs/guest-app-ev-charging.h
 
 ### Server unit tests (one file per subject)
 
-- `server/src/plugins/guest-app/tests/guest-ev-charging-amount.unit.test.js` — energy from indexes (kWh, Wh, rounding
+- `server/src/plugins/guest-app/tests/guest-ev-charging-amount.unit.test.js` (5 tests) — energy from indexes (kWh, Wh, rounding
   at 0,1, under 0,1, index going backwards), amount at the frozen price.
-- `server/src/plugins/guest-app/tests/guest-ev-charging-switch.unit.test.js` — candidates (in residence only, name and lodging), switching
+- `server/src/plugins/guest-app/tests/guest-ev-charging-switch.unit.test.js` (12 tests) — candidates (in residence only, name and lodging), switching
   payer (same index on both sides, silent house), closing (line written once, nothing under 0,1 kWh, stale index
   flagged), price change during a charge.
-- `server/src/plugins/guest-app/tests/guest-ev-charging-session.unit.test.js` — session start and end from `vehicle`,
+- `server/src/plugins/guest-app/tests/guest-ev-charging-session.unit.test.js` (11 tests) — session start and end from `vehicle`,
   one push per session and none for the owner's car, moving a session to the owner or to another guest, the switch
   as boundary.
-- `server/src/plugins/guest-app/tests/guest-ev-charging-view.unit.test.js` — guest view idle / active / stale / past,
+- `server/src/plugins/guest-app/tests/guest-ev-charging-view.unit.test.js` (11 tests) — guest view idle / active / stale / past,
   module off, demo stay.
-- `server/src/plugins/guest-app/tests/guest-ev-charging-lifecycle.unit.test.js` — departure SAS refused while the stay is the payer,
+- `server/src/plugins/guest-app/tests/guest-ev-charging-lifecycle.unit.test.js` (5 tests) — departure SAS refused while the stay is the payer,
   nothing closes on its own, a deleted reservation frees the socket.
-- `server/src/tests/stay-order-custom-line.unit.test.js` — the `custom` line kind lands in the end-of-stay complement
-  with its VAT and is counted by « Ma note ».
-- `server/src/plugins/gate-access/tests/sowel-home-ev-charger.unit.test.js` — catalogue accepts `ev_charger`, the
+- `server/src/tests/stay-order-custom-line.unit.test.js` — the `custom` line sold with `fulfilmentRef` lands in the end-of-stay complement and is counted by « Ma note » (4 tests).
+- `server/src/plugins/gate-access/tests/sowel-home-ev-charger.unit.test.js` (3 tests) — catalogue accepts `ev_charger`, the
   selection carries the socket's pairs.
 
 ### Client tests
 
-- Guest app: `EvChargingPage.states.test.jsx` (idle, active, stale, past list).
-- Admin: `EvChargingPage.payer.test.jsx` (single stay, several stays, session take-back, refusal).
+- Guest app: `server/src/plugins/guest-app/apps/guest/src/__tests__/EvChargingPage.states.test.jsx` (idle, active, due and paid past charges, home card — 5 tests).
+- Admin: `client/src/plugins/guest-app/__tests__/EvChargingPage.payer.test.jsx` (single stay, several stays, session take-back, refusal — 6 tests) and `SasEvChargeStep.stop.test.jsx` (2 tests).
 
 ### E2E
 
-- One spec: bill a stay from the page, push readings through the signed home route, see the guest page move, stop, find the
-  line on « Ma note » and in the departure SAS recap.
+- Not written (2026-12-26): it needs a seeded stay in residence and the signed Sowel home route; the chain is covered by `guest-ev-charging-lifecycle.unit.test.js`
+  (sale, « Ma note », departure refusal) and the client tests. To add before the first real charge if the owner wants it.
 
 ### Manual UI verification
 
