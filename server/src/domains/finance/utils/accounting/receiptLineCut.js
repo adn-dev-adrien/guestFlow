@@ -31,9 +31,15 @@ const SALE_KINDS = new Set(['deposit', 'balance', 'complement', 'installment', '
 // The VAT classes of a family on the stay's sale lines, with their weight; the family's own class when no line says otherwise.
 // A family holding a split insurance line (rule 36) is weighed net of the stay discount's options share (absent on a frozen line = 0), the split line taking none;
 // any other family weighs its lines exactly as it always did.
-function classesOf(family, saleLines) {
+// A stay holding a split line weighs its options by what the receipt's moment collects (round 2): the plan's receipts the lines the plan collects, the complements and
+// notes every line but a split line the plan collects; a frozen line without a moment is the plan's. Any other stay weighs every line.
+const PLAN_KINDS = new Set(['deposit', 'balance', 'installment']);
+const atPlan = (line) => (line.collectAt || 'plan') === 'plan';
+function classesOf(family, saleLines, kind) {
   const weights = new Map();
-  const mine = (saleLines || []).filter((line) => FAMILY_OF_KIND[line.kind] === family && line.vatClass);
+  const holdsSplit = family === 'options' && (saleLines || []).some((line) => line.insurancePremiumCents != null);
+  const collected = (line) => !holdsSplit || (PLAN_KINDS.has(kind) ? atPlan(line) : line.insurancePremiumCents == null || !atPlan(line));
+  const mine = (saleLines || []).filter((line) => FAMILY_OF_KIND[line.kind] === family && line.vatClass && collected(line));
   const split = mine.some((line) => line.insurancePremiumCents != null);
   const share = split ? (saleLines || []).filter((line) => line.kind === 'stayDiscount').reduce((sum, line) => sum + Number(line.optionsShareCents || 0), 0) : 0;
   const net = split ? weighOptions(mine.map((line) => ({ totalCents: line.totalCents, premiumCents: line.insurancePremiumCents })), share).net : mine.map((line) => Math.max(0, Number(line.totalCents || 0)));
@@ -95,7 +101,7 @@ function cutReceipt(entry, { regime = null, saleLines = [] } = {}) {
   const tagged = [];
   families.forEach((family, index) => {
     if (!(familyCents[index] > 0)) return;
-    const classes = classesOf(family.name, saleLines);
+    const classes = classesOf(family.name, saleLines, entry.kind);
     const classCents = allocateClasses(familyCents[index], classes);
     classes.forEach(([vatClass], position) => {
       if (classCents[position] > 0) {

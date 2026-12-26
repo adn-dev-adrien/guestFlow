@@ -782,6 +782,15 @@
           "normalizeChequeNumber"
         ]
       }
+    },
+    {
+      "version": "next",
+      "modules": [],
+      "names": {
+        "refundJournal": [
+          "splitInsuranceLines"
+        ]
+      }
     }
   ]
 }

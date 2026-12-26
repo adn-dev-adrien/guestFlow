@@ -1,0 +1,1 @@
+- Compta : l'avoir d'une ligne d'assurance annulation est ventilé entre la prime (compte de tiers, sans TVA) et la marge (TVA de la marge) ; l'avoir de clôture débite la prime sur son compte ; un reçu ne prend de prime que si son moment encaisse l'assurance.
