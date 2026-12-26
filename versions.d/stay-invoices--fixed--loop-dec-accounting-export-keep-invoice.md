@@ -1,0 +1,1 @@
+- Une facture déjà émise sur un paiement ensuite classé « caisse interne » n'est plus annulée à la synchronisation suivante.

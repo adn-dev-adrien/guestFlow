@@ -149,10 +149,23 @@ function createReader(db, asOf = null, { reconciledOnly = false } = {}) {
     return types ? paid.find((l) => types.includes(String(l.type)) && paidOn(l)) || null : null;
   };
 
+  // A sale of a plugin (a gift voucher) books one entry per VAT rate but its credits and links carry the document it names (`creditKey`): `sale:<creditKey>:<day>:link-<id>`.
+  // `:` is the boundary, so `giftVoucher:6` never reads `giftVoucher:60`.
+  function documentSaleDays(entry) {
+    const document = entry.creditKey ? [null, String(entry.creditKey)] : null;
+    if (!document || !hasBank) return [];
+    const rows = db.prepare(`SELECT l.ledgerKey, t.settledAt, ${asOf == null ? 'NULL' : 'l.createdAt'} AS createdAt FROM bank_reconciliation_lines l JOIN bank_transactions t ON t.id = l.transactionId
+      WHERE l.reservationId = 0 AND l.ledgerKey LIKE ?`).all(`sale:${document[1]}:%`).filter((r) => reconciledBy(r.createdAt, asOf));
+    const credited = new Set(rows.map((r) => (/:link-(\d+)$/.exec(r.ledgerKey) || [])[1]).filter(Boolean));
+    const expected = db.prepare("SELECT * FROM read_payment_links WHERE saleRef = ? AND status = 'paid'").all(document[1])
+      .filter((l) => !credited.has(String(l.id)) && parisDayOf(l.paidAt) === entry.paidDate).map(expectedOfLink);
+    return [...rows.map((r) => parisDayOf(r.settledAt)), ...expected];
+  }
+
   function standaloneDay(entry) {
     const key = `sale:${entry.standaloneKey}`;
     const payments = entry.salePayments || [];
-    const days = [...creditsOfKeys(0, [key])];
+    const days = [...creditsOfKeys(0, [key]), ...documentSaleDays(entry)];
     payments.forEach((payment) => {
       const credits = [...creditsOfPayment(payment.id), ...(payment.linkId != null ? creditsOfKeys(0, [`${key}:link-${payment.linkId}`]) : [])];
       days.push(...credits);

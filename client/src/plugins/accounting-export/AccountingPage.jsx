@@ -152,7 +152,7 @@ export default function AccountingPage() {
       api.getAccountingPlatforms(month, year).then((d) => { if (mounted) setPreview(d); }),
       api.getAccountingSales(month, year).then((d) => { if (mounted) setSales(d); }),
     ])
-      .catch(() => { if (mounted) setLoadError(true); })
+      .catch((err) => { if (mounted) setLoadError({ message: (err && err.status && err.message) || '', toPlan: Boolean(err && err.setting) }); })
       .finally(() => { if (mounted) { setLoading(false); setSalesLoading(false); } });
     return () => { mounted = false; };
   }, [month, year, reloadNonce]);
@@ -252,7 +252,13 @@ export default function AccountingPage() {
       {tab === 'ecritures' && (
       <Box sx={{ maxWidth: { xs: '100%', md: 960 }, mx: 'auto', px: { xs: 0, sm: 1 } }}>
         {loadError && (
-          <ErrorAlert message="Impossible de charger l'aperçu comptable." onRetry={() => setReloadNonce((n) => n + 1)} sx={{ mb: 2 }} />
+          // The server's refusal says what to fix (a missing account): the page names it and leads to the Plan comptable tab, where « Réessayer » could never succeed.
+          <ErrorAlert
+            message={loadError.message || "Impossible de charger l'aperçu comptable."}
+            onRetry={loadError.toPlan ? () => switchTab('plan') : () => setReloadNonce((n) => n + 1)}
+            retryLabel={loadError.toPlan ? 'Plan comptable' : undefined}
+            sx={{ mb: 2 }}
+          />
         )}
 
         <MonthYearPicker
@@ -557,6 +563,8 @@ const KIND_LABELS = {
   tip: 'Pourboire',
   // specs/payments/mollie-rolling-reserve-and-incoming-payments.md rule 28 — what Mollie owes / has paid, through its clearing account.
   mollie: 'Mollie',
+  // A sale outside a stay (a bath, a gift voucher, the counter) and the other kinds the journal books.
+  standalone: 'Vente hors séjour', standaloneRefund: 'Remboursement', standaloneTip: 'Pourboire', penalty: 'Pénalité plateforme',
 };
 
 // Tight single-letter badge so the encaissements table can show the kind without eating a
@@ -672,6 +680,8 @@ export function JournalEntryCard({ entry, canOpenReservation = false }) {
   // A tax that fell after it was collected: settled by an entry where no money moves, so no « share of the stay ».
   const isTaxFall = entry.direction === 'taxFall';
   const isDeduction = isRefund || isDiscount;
+  // The invoice the CSV carries in `Pièce`: a stay payment's, or the one of a sale outside a stay.
+  const pieceNumber = entry.invoiceNumber || (entry.standalone && entry.standalone.invoiceNumber) || null;
   const clientNode = canOpenReservation && !isCompensation && entry.reservationId != null ? (
     <Link
       component={RouterLink}
@@ -704,8 +714,9 @@ export function JournalEntryCard({ entry, canOpenReservation = false }) {
           <Chip
             size="small"
             color={isDeduction ? 'warning' : ((isCompensation || isTip) ? 'success' : (isMollie ? 'info' : 'default'))}
-            label={KIND_LABELS[entry.kind] || entry.kind}
+            label={entry.kind === 'installment' && entry.installmentNumber ? `Échéance ${entry.installmentNumber}` : (KIND_LABELS[entry.kind] || (entry.kind === 'installment' ? 'Échéance' : entry.kind))}
           />
+          {pieceNumber && <Typography variant="caption" color="text.secondary">Pièce {pieceNumber}</Typography>}
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <PersonIcon fontSize="small" sx={{ color: 'text.secondary' }} />
             {clientNode}
@@ -737,7 +748,8 @@ export function JournalEntryCard({ entry, canOpenReservation = false }) {
               {isTip && 'Pourboire remis par le client'}
               {isMollie && 'Compte d’attente Mollie'}
               {isTaxFall && 'Sans encaissement'}
-              {!isRefund && !isCompensation && !isDiscount && !isTip && !isMollie && !isTaxFall
+              {entry.standalone && !isRefund && !isTip && entry.standalone.label !== KIND_LABELS[entry.kind] && entry.standalone.label}
+              {!entry.standalone && entry.kind !== 'penalty' && !isRefund && !isCompensation && !isDiscount && !isTip && !isMollie && !isTaxFall
                 && `${Math.round(((entry.stayShare ?? entry.fraction) || 0) * 100)} % du séjour (${formatCurrency(entry.finalPrice)})`}
             </Typography>
           </Stack>
