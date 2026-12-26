@@ -314,10 +314,28 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
       subscription. **Nothing already exported or invoiced is rewritten**: no stay holds a split before this rule (no migration of data: the two columns are
       NULL on every existing line), and an exported month is never re-cut.
     - **Known limit (stored summary).** `buildStoredSummary` (the fiche showing the stored summary after a quote drift) prints its VAT by rate with the single rate of the stay (`vatByRateOfSingleRate`) and ignores the stored split: the premium row at 0 % does not show there. Honouring it needs the stored split carried through that summary's recap, a change of its own; the books and the invoices are unaffected.
-    - **Known limit.** A refund of the insurance line itself (an avoir by line) is cut like any options refund, at the options rate; the premium returned to the
-      guest is the insurer's to return (the policy is cancelled at the insurer), so the books of that avoir follow the receipt only for a closing refund. **Pending the owner's acceptance** (loop dec3 r2): such an avoir debits 706 and options VAT that was never collected while the premium stays credited on the
-      third-party account; cutting an avoir line by the stored split needs a refund-line bucket of its own (`refund_lines`, the register, the avoir journal), a
-      change of its own.
+    - **Avoir.** See rule 37.
+
+37. **The avoir of a split insurance line follows the same two parts** *(2026-12-26, loop dec3 r2 — DRAFT, pending the owner's approval; replaces the
+    « Known limit » on refunds of rule 36)*.
+    - **What the operator does is unchanged.** In the refund dialog the insurance line is ticked like any billed line, with an amount up to what was paid for
+      it; whether the premium is given back at all stays the operator's call, refund by refund (§9). No new field, no VAT class on screen.
+    - **The books.** When a refund line names a split insurance line (its `lineRef`), the journal entry of that avoir cuts the refunded amount over
+      `[premium, margin]` in the proportion of the line's stored parts (`partsOf`, largest remainder, to the cent): the premium part is debited on the
+      third-party account (role `insurancePremium`, no VAT, never revenue), the margin part on the options revenue account at the line's stored
+      `insuranceMarginVatRate` (0 % under a VAT franchise). A full refund of the line brings the third-party account and the margin back to exactly what the
+      receipts booked; a partial refund keeps the proportion. The split is read from the option line's stored columns, or from its last frozen copy
+      (`receipt_line_splits`) when the line no longer exists.
+    - **Closing refund.** The avoir that closes the books of a stay carries the premium on the third-party account too (a leg of role `insurancePremium` is
+      debited as such, never absorbed by the last VAT or tourist-tax line).
+    - **Derived, not stored.** The cut is computed when the journal is read, from data frozen at sale time; `reservation_refund_lines` gains no bucket and no
+      column, so the register, the caps, the fiche's ledger and a VAT-regime switch are untouched. No avoir of a split line exists before this rule (the two
+      columns are NULL on every line): no exported month can move.
+    - **Limit kept, written here.** A refund that names no line — a free « options » line, a requalification (`retained`) or an amount keyed on the whole
+      options bucket — is still cut at the options rate on an insured stay: it does not say it returns the insurance. To return the insurance, the operator
+      ticks its line.
+    - Tests: the insurance line refunded in full and in part (VAT regime and franchise), the option line removed after the receipt, a refund of another option
+      of the same stay (unchanged), the closing refund of an insured stay (every account back to 0), a stay without a split (byte-identical avoir).
 
 - Insurance line already sold, then the stay price changes → the sold amount stays frozen from the first payment (rule 8); before it, a processor-priced line follows the stay.
 - Insurance added to a **platform** reservation from the admin fiche → allowed while no plugin subscribes policies (it is an option, priced off the engine
