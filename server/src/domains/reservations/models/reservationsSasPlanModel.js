@@ -9,7 +9,7 @@ const { isChoreFreeChannel } = require('../../catalogue/utils/platformNameFormat
 const { END_OF_STAY_CLEANING_LABEL } = require('../utils/checkoutComplement');
 const { extraLineKey, settledByKey } = require('../../pricing/utils/midStayExtras');
 const { reconcileEndOfStayLines } = require('../utils/endOfStayAdjustment');
-const { realOfStoredLine, storeLine, keepRealLines, recalledArrivalAfter, isRecalled } = require('../utils/departureSasPlan');
+const { realOfStoredLine, storeLine, keepRealLines, paidLinesOf, recalledArrivalAfter, isRecalled } = require('../utils/departureSasPlan');
 const { ADDED_GUESTS_TAX_LABEL } = require('../../../shared/platformPaidGuests');
 const { upsellOutcome, arrivalComplementAfter } = require('../utils/arrivalSasPlan');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
@@ -17,7 +17,7 @@ const { GAP_KINDS } = require('../../catalogue/utils/complementGapLines');
 const { restoredPartyOf, removalText } = require('../utils/addedGuestsOffer');
 const { isOfferableGapLine } = require('../utils/offeredGaps');
 const { parseComplementAllocation } = require('../utils/complementAllocation');
-const { SAS_UPSELL_NAMES, arrivalComplementDetailFromReservation, complementTaxIsAddition, installmentRestLines, endOfStayCollectedElsewhere, upsellCountsOf, upsellIdsOf, upsellIntentsOf, upsellLabelOf } = require('./reservationsModelShared');
+const { SAS_UPSELL_NAMES, arrivalComplementDetailFromReservation, complementTaxIsAddition, installmentRestLines, endOfStayCollectedElsewhere, parseDetailLines, upsellCountsOf, upsellIdsOf, upsellIntentsOf, upsellLabelOf } = require('./reservationsModelShared');
 
 // The offered gap keys the stay stores (rule 11), and the amount the lines are laid out against once an adjustment lowers the complement.
 function storedGapKeysOf(r) {
@@ -345,6 +345,8 @@ function build(ctx) {
       // whatever the caller sends, and a ménage line stored by an earlier run is dropped. Nor on a channel
       // that forbids billing an undone chore (specs/platforms/airbnb-no-checkout-chores.md rules 7–8).
       const cleaningSold = model.isCleaningSoldForReservation(reservationId) || isChoreFreeChannel(row.platform);
+      // Rule 4 — what a collected end-of-stay complement already holds is paid: its lines keep their toggle off and the state they were paid in.
+      const paidLines = paidLinesOf(endOfStayCollectedElsewhere(row), parseDetailLines(row.endOfStayComplementDetail));
       const base = (Array.isArray(endOfStayComplementDetail) ? endOfStayComplementDetail : [])
         .filter((l) => !(cleaningSold && String((l && l.label) || '').trim() === END_OF_STAY_CLEANING_LABEL))
         .map((l) => ({ lineKey: l.lineKey, stored: storeLine(l), carried: Boolean(l.source), extinguisher: false }));
@@ -364,7 +366,7 @@ function build(ctx) {
           if (lineAmount <= 0) continue;
           extinguisher.push({
             lineKey: `ext:${repairKey}`,
-            stored: charge && charge.offered
+            stored: (paidLines.has(tariff.label) ? paidLines.get(tariff.label) : charge && charge.offered)
               ? { repairKey, label: tariff.label, qty, unitPrice, amount: 0, offered: 1, originalAmount: lineAmount }
               : { repairKey, label: tariff.label, qty, amount: lineAmount },
             carried: false,
@@ -403,7 +405,7 @@ function build(ctx) {
           real,
           billed: offered ? 0 : real,
           // specs/sas/offer-whole-complement.md rule 4 — a collected end-of-stay complement is closed.
-          offerable: Boolean(w.lineKey),
+          offerable: Boolean(w.lineKey) && !paidLines.has(String(w.stored.label || '').trim()),
           offered,
         };
       };
