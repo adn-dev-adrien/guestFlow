@@ -17,7 +17,7 @@ vi.mock('../../plugins/sdk/useSlot', () => ({
 }));
 vi.mock('../EstablishmentClosuresPage', () => ({ default: () => <div>closures</div> }));
 vi.mock('../OperatorAbsencesPage', () => ({ default: () => <div>absences</div> }));
-vi.mock('../../services/calendarApi', () => ({ __esModule: true, calendarApi: { getEstablishmentClosures: vi.fn().mockResolvedValue([]), getAbsences: vi.fn().mockResolvedValue([]) } }));
+vi.mock('../../services/calendarApi', () => ({ __esModule: true, calendarApi: { getEstablishmentClosures: vi.fn().mockResolvedValue([]), getAbsences: vi.fn().mockResolvedValue([]), getClosuresWording: vi.fn().mockResolvedValue({ closures: { stops: [], goes: [] }, absences: { stops: [], goes: [], emptyMessage: '' } }) } }));
 
 import SeasonsClosuresPage from '../SeasonsClosuresPage';
 
@@ -28,7 +28,7 @@ test('while the plugin section loads, the sub-menu and the page bar are on scree
     </MemoryRouter>,
   );
   expect(screen.queryByTestId('loaded')).toBeNull();
-  expect(screen.getByRole('navigation', { name: 'Rubriques' }).querySelectorAll('button')).toHaveLength(3);
+  expect((await screen.findByRole('navigation', { name: 'Rubriques' })).querySelectorAll('button')).toHaveLength(3);
   expect(screen.getByRole('button', { name: 'Ajouter une période' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Annuler' })).toBeNull();

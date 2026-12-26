@@ -897,6 +897,9 @@ Rules are identities: a rule is never renumbered, new rules are appended
     draft or published version is never rewritten. « E-mail » is the word of the mail notices (« E-mail non envoyé », « E-mail envoyé »); the
     voucher funnel's third step reads « 3 · Règlement » and the price of an offer never breaks the « € » onto its own line. Tests:
     `GiftVouchersPage.list.test.jsx`, `terms-seed-establishment-name.unit.test.js`.
+69. **The sale line of « Fermetures & absences » is the plugin's** _(added 2026-12-26, loop dec3 r2)_. « Vente des bons cadeaux » (what a closure or an
+    absence lets go on) is declared by the plugin through `ctx.absenceWording` (`server/src/plugins/gift-vouchers/absenceWording.js`); the core no longer
+    names the vouchers (closures-absences-split rule 19). Test: `server/src/tests/closures-wording.unit.test.js`.
 
 ## 4. Architecture
 

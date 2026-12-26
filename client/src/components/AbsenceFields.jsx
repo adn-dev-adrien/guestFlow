@@ -1,6 +1,6 @@
 /**
  * AbsenceFields — the absence dialog's fields (specs/pricing/hourly-absences.md rules 1, 16; specs/pricing/closures-absences-split.md
- * rules 11-13): label, departure and return (date and hour), the effect lines the server words, and what is already booked inside.
+ * rules 11-13): label, departure and return (date and hour), the effect lines and group titles the server words (the plugins' own), and what is already booked inside.
  * What is already booked warns and never blocks the save; a range the server would refuse (a return that does not follow the
  * departure, a period already over, an overlap) is said under « Retour » and reported through `onRefusal`.
  *
@@ -24,7 +24,7 @@ export const absenceMoments = ({ startDay, startTime, endDay, endTime }) => ({
   endAt: endDay && endTime ? `${endDay}T${endTime}` : '',
 });
 
-const NOTHING = { sessions: [], orders: [], effects: [], refusal: '' };
+const NOTHING = { sessions: [], orders: [], effects: [], titles: {}, refusal: '' };
 const TITLE = 'Déjà réservé pendant cette absence';
 
 function Moment({ name, day, time, minDay, error, onDay, onTime }) {
@@ -100,8 +100,8 @@ export default function AbsenceFields({ value, onChange, newTab, editId = null, 
           <ConflictList
             severity="warning"
             groups={[
-              { title: 'Séances', items: found.sessions },
-              { title: 'Commandes à livrer', items: found.orders },
+              { title: found.titles.sessions, items: found.sessions },
+              { title: found.titles.orders, items: found.orders },
             ]}
             newTab={newTab}
           />

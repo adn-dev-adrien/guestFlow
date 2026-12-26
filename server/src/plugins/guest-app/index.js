@@ -500,6 +500,7 @@ function register(ctx) {
     hostSet: () => Boolean(guestHost()),
   });
   ctx.absenceImpact(api.absenceImpact);
+  ctx.absenceWording(require('./absenceWording'));
   // specs/clients/client-purchases-and-merge.md rules 2-3, 17 — the shop orders on the client sheet's « Achats », under their stay or session.
   ctx.clientPurchases((args) => createClientPurchases(ctx.db)(args), { afterOthers: true });
   ctx.setupStatus(() => [
