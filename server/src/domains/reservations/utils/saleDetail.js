@@ -212,6 +212,9 @@ function buildSaleDetail({
   const stayDiscountExtrasCents = stored && stored.stayDiscountExtrasCents != null
     ? Math.max(0, Number(stored.stayDiscountExtrasCents))
     : (stored ? 0 : extrasShareCentsOf(q));
+  const stayDiscountOptionsCents = stored && stored.stayDiscountOptionsCents != null
+    ? Math.max(0, Number(stored.stayDiscountOptionsCents))
+    : (stored ? 0 : toCents((q.stayDiscount && q.stayDiscount.shares && q.stayDiscount.shares.options) || 0));
   const stayCents = Math.max(0, (stored ? Number(stored.finalCents || 0) : toCents(q.finalPrice)) + stayDiscountExtrasCents - extrasCents - extraGuestsDue);
   const lines = [
     {
@@ -252,7 +255,7 @@ function buildSaleDetail({
   if (stayDiscountExtrasCents > 0) {
     const named = (q.stayDiscount && q.stayDiscount.displayLabel) || STAY_DISCOUNT_LABEL;
     lines.push({
-      ref: 'stayDiscount', key: 'stayDiscount', kind: 'stayDiscount', label: named, quantity: null, totalCents: -stayDiscountExtrasCents, grossCents: -stayDiscountExtrasCents,
+      ref: 'stayDiscount', key: 'stayDiscount', kind: 'stayDiscount', label: named, quantity: null, totalCents: -stayDiscountExtrasCents, grossCents: -stayDiscountExtrasCents, optionsShareCents: stayDiscountOptionsCents,
       discountCents: 0, stayDiscountShareCents: 0, offered: false, source: 'fiche', sourceLabel: SOURCE_LABELS.fiche, collectAt: 'plan',
       momentLabel: MOMENT_LABELS.plan, settledCents: 0, paidAt: null, status: 'inPlan', statusLabel: 'Dans l’acompte et le solde', vatClass: null,
       moments: [], movable: false,

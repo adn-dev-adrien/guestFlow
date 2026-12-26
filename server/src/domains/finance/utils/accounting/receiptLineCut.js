@@ -17,6 +17,7 @@
  */
 const { vatOf, splitTtc } = require('../../../pricing/utils/pricing/vat');
 const { allocateCents, toCents, fromCents } = require('../../../../shared/money');
+const { netCentsOfShare } = require('../../../pricing/utils/stayDiscountStored');
 const { partsOf, marginClassOf, withInsuranceRates, PREMIUM_CLASS } = require('../../../pricing/utils/insuranceSplit');
 
 // Cancellation-insurance rule 36 — the premium is no revenue of ours: its own bucket, which the plan books on a third-party account.
@@ -31,9 +32,14 @@ const SALE_KINDS = new Set(['deposit', 'balance', 'complement', 'installment', '
 // The VAT classes of a family on the stay's sale lines, with their weight; the family's own class when no line says otherwise.
 function classesOf(family, saleLines) {
   const weights = new Map();
-  for (const line of saleLines || []) {
-    if (FAMILY_OF_KIND[line.kind] !== family || !line.vatClass) continue;
-    const weight = Math.max(0, Number(line.totalCents || 0));
+  const mine = (saleLines || []).filter((line) => FAMILY_OF_KIND[line.kind] === family && line.vatClass);
+  // The stay discount's share on the options comes off the lines it was granted on, never off a split insurance line (rule 36).
+  const optionsShare = family === 'options'
+    ? (saleLines || []).filter((line) => line.kind === 'stayDiscount').reduce((sum, line) => sum + (line.optionsShareCents != null ? Number(line.optionsShareCents) : -Number(line.totalCents || 0)), 0)
+    : 0;
+  const net = netCentsOfShare(mine.map((line) => ({ totalCents: line.totalCents, outside: line.insurancePremiumCents != null })), optionsShare);
+  for (const [index, line] of mine.entries()) {
+    const weight = net[index];
     const parts = partsOf(line, weight);
     if (parts) {
       // A line that carries a split weighs its two parts, each in its own class.

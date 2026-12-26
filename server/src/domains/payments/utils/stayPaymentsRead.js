@@ -15,7 +15,8 @@
  *     kind        `deposit` (more is due), `final` (settles the stay after earlier payments) or `full` (the only payment, settles the stay)
  */
 
-const { toCents } = require('../../../shared/money');
+const { toCents, allocateCents } = require('../../../shared/money');
+const { storedStayDiscount, netCentsOfShare } = require('../../pricing/utils/stayDiscountStored');
 const { storedMoneyBuckets } = require('../../reservations/utils/storedMoneySplit');
 const { parsePaidSplit } = require('./installmentPaidSplit');
 const { readComplementPaidSplit } = require('../../pricing/utils/storedComplementSplit');
@@ -71,17 +72,17 @@ const internalOf = (tenders) => tenders.filter((t) => flag(t.internal)).reduce((
  * exempt, and the margin at its rate): the options of the payment weighed by the insurance share of the stay's options, as the receipts of the books are.
  * `null` when the stay holds no split line.
  */
-function insuranceOf(read, reservationId, optionsCents) {
+function insuranceOf(read, stay, reservationId, optionsCents) {
   if (!(optionsCents > 0)) return null;
-  const lines = read.insuranceLines(reservationId);
-  if (!lines.length) return null;
-  const insuredCents = lines.reduce((sum, line) => sum + toCents(line.totalPrice), 0);
-  const optionsTotal = read.optionsTotalCents(reservationId);
-  if (!(insuredCents > 0) || !(optionsTotal > 0)) return null;
-  const shareCents = Math.min(optionsCents, Math.round((optionsCents * insuredCents) / optionsTotal));
-  const premiumTotal = lines.reduce((sum, line) => sum + Math.min(toCents(line.totalPrice), Number(line.insurancePremiumCents)), 0);
-  const premiumCents = Math.min(shareCents, Math.round((shareCents * premiumTotal) / insuredCents));
-  return { premiumCents, marginCents: shareCents - premiumCents, marginVatRate: Number(lines[0].insuranceMarginVatRate) || 0 };
+  const lines = read.optionLines(reservationId);
+  const split = lines.filter((line) => line.premiumCents != null);
+  if (!split.length) return null;
+  // The same weighing as the journal's receipt cut: the stay discount's share of the options comes off the lines it was granted on, never the insurance line.
+  const net = netCentsOfShare(lines.map((line) => ({ totalCents: line.totalCents, outside: line.premiumCents != null })), (storedStayDiscount(stay) || { optionsCents: 0 }).optionsCents);
+  const premiumTotal = split.reduce((sum, line) => sum + Math.min(line.totalCents, line.premiumCents), 0);
+  const insuredTotal = split.reduce((sum, line) => sum + line.totalCents, 0);
+  const [, premiumCents, marginCents] = allocateCents(optionsCents, [net.reduce((sum, cents, i) => sum + (lines[i].premiumCents == null ? cents : 0), 0), premiumTotal, insuredTotal - premiumTotal]);
+  return { premiumCents, marginCents, marginVatRate: split[0].marginVatRate };
 }
 
 function paidPaymentsOf(reservationId, db = require('../../../database'), { keepApart = [], includeInternal = false } = {}) {
@@ -196,7 +197,7 @@ function paidPaymentsOf(reservationId, db = require('../../../database'), { keep
   const settled = obligations.every((key) => covered.has(key));
   const shown = paid.filter((p) => !p.internalOnly).map((p, i, list) => {
     const { internalOnly, ...rest } = p;
-    const insurance = insuranceOf(read, reservationId, rest.split.optionsCents);
+    const insurance = insuranceOf(read, stay, reservationId, rest.split.optionsCents);
     return {
       ...rest,
       ...(insurance ? { insurance } : {}),
