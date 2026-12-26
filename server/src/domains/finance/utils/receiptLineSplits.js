@@ -30,7 +30,7 @@ const soldBy = (day) => (line) => !line.soldAt || localIsoDate(new Date(line.sol
 const frozenLine = (line) => ({
   ref: line.ref || null, kind: line.kind, vatClass: line.vatClass || null, totalCents: Math.round(Number(line.totalCents || 0)),
   // Cancellation-insurance rule 36 — the split of a processor-priced line freezes with it (a line without one writes the same bytes as before).
-  ...(line.optionsShareCents > 0 ? { optionsShareCents: Math.round(Number(line.optionsShareCents)) } : {}),
+  ...(line.optionsShareCents != null ? { optionsShareCents: Math.round(Number(line.optionsShareCents)) } : {}),
   ...(line.insurancePremiumCents != null ? { insurancePremiumCents: Math.round(Number(line.insurancePremiumCents)), insuranceMarginVatRate: Number(line.insuranceMarginVatRate) || 0 } : {}),
 });
 

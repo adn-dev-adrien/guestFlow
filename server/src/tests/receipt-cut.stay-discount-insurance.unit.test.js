@@ -32,14 +32,39 @@ test('rule 36 — a payment of 70 € of 140 €: the shares add up to the payme
   assert.equal(cut.buckets.reduce((sum, b) => sum + ttc(b), 0), 7000);
 });
 
-test('rule 36 — a legacy frozen discount line (no options share) is taken whole over the lines it was granted on', () => {
+test('rule 36 — a frozen line without options share weighs the options whole (an absent share is 0)', () => {
   const frozen = lines.map((line) => (line.kind === 'stayDiscount' ? { kind: 'stayDiscount', vatClass: null, totalCents: -1000 } : line));
-  assert.equal(ttc(at(cutReceipt(entry(140), { regime: REGIME, saleLines: frozen }), 'insurancePremium', 0)), 4000);
+  const cut = cutReceipt(entry(140), { regime: REGIME, saleLines: frozen });
+  assert.deepEqual([ttc(at(cut, 'insurancePremium', 0)), ttc(at(cut, 'options', 20)), ttc(at(cut, 'options', 10))], [3733, 933, 9334]);
 });
 
-test('rule 36 — a stay without insurance line cuts as before; a discount alone spreads over its lines in proportion, so their relative weights do not move', () => {
-  const plain = [{ kind: 'option', vatClass: 'options', totalCents: 6000 }, { kind: 'option', vatClass: 'options', totalCents: 4000 }];
-  assert.deepEqual(cutReceipt(entry(100), { regime: REGIME, saleLines: plain }).buckets.map(ttc), [10000]);
-  const discounted = cutReceipt(entry(90), { regime: REGIME, saleLines: [...plain, { kind: 'stayDiscount', vatClass: null, totalCents: -1000 }] });
-  assert.deepEqual(discounted.buckets.map(ttc), [9000]);
+test('rule 36 — a discount on the resources only (share 0, frozen or live) leaves the options at their amounts', () => {
+  const lines2 = [...lines.slice(0, 2), { kind: 'resource', vatClass: 'resources', totalCents: 10000 }, { kind: 'stayDiscount', vatClass: null, totalCents: -1000, optionsShareCents: 0 }];
+  const e = { kind: 'balance', encaissementTtc: 240, taxTtc: 0, fraction: 1, buckets: [bucket('options', 150), bucket('resources', 90)], commission: null };
+  const cut = cutReceipt(e, { regime: REGIME, saleLines: lines2 });
+  assert.deepEqual([ttc(at(cut, 'insurancePremium', 0)), ttc(at(cut, 'options', 20)), ttc(at(cut, 'options', 10)), ttc(at(cut, 'resources', 10))], [4000, 1000, 10000, 9000]);
+});
+
+test('rule 36 — the freeze keeps an options share of 0 (the field is not dropped)', () => {
+  const { freezeStay } = require('../domains/finance/utils/receiptLineSplits');
+  const model = require('../domains/finance/models/receiptLineSplitsModel');
+  const saved = { storedByDay: model.storedByDay, writeStatement: model.writeStatement };
+  const written = [];
+  model.storedByDay = () => new Map();
+  model.writeStatement = () => ({ run: (id, day, json) => { written.push(json); return { changes: 1 }; } });
+  try {
+    freezeStay({}, { id: 1, readsSaleLines: 1 }, ['2026-01-01'], { today: '2026-01-02', linesOf: () => [{ kind: 'stayDiscount', vatClass: null, totalCents: -1000, optionsShareCents: 0 }] });
+  } finally { Object.assign(model, saved); }
+  assert.equal(JSON.parse(written[0])[0].optionsShareCents, 0);
+});
+
+test('rule 36 — a stay without a split insurance line cuts exactly as before the split (pinned to the parent commit figures)', () => {
+  const multi = [
+    { kind: 'option', vatClass: 'drinks', totalCents: 33079 }, { kind: 'option', vatClass: 'options', totalCents: 28500 }, { kind: 'option', vatClass: 'catering', totalCents: 1000 },
+    { kind: 'stayDiscount', vatClass: null, totalCents: -11092, optionsShareCents: 11092 },
+  ];
+  const net = 33079 + 28500 + 1000 - 11092;
+  const one = (pay) => cutReceipt({ ...entry(pay / 100), buckets: [bucket('options', net / 100)] }, { regime: REGIME, saleLines: multi }).buckets.map((b) => [b.ht, b.vat]);
+  assert.deepEqual(one(1775), [[16.13, 1.62]]);
+  assert.deepEqual(one(2419), [[22, 2.19]]);
 });

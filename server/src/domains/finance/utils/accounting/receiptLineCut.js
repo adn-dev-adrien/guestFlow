@@ -17,8 +17,7 @@
  */
 const { vatOf, splitTtc } = require('../../../pricing/utils/pricing/vat');
 const { allocateCents, toCents, fromCents } = require('../../../../shared/money');
-const { netCentsOfShare } = require('../../../pricing/utils/stayDiscountStored');
-const { partsOf, marginClassOf, withInsuranceRates, PREMIUM_CLASS } = require('../../../pricing/utils/insuranceSplit');
+const { partsOf, marginClassOf, withInsuranceRates, isInsuranceClass, weighOptions, PREMIUM_CLASS } = require('../../../pricing/utils/insuranceSplit');
 
 // Cancellation-insurance rule 36 — the premium is no revenue of ours: its own bucket, which the plan books on a third-party account.
 const PREMIUM_BUCKET = 'insurancePremium';
@@ -30,14 +29,14 @@ const FAMILY_OF_KIND = Object.freeze({
 const SALE_KINDS = new Set(['deposit', 'balance', 'complement', 'installment', 'endOfStayComplement', 'midStayComplement']);
 
 // The VAT classes of a family on the stay's sale lines, with their weight; the family's own class when no line says otherwise.
+// A family holding a split insurance line (rule 36) is weighed net of the stay discount's options share (absent on a frozen line = 0), the split line taking none;
+// any other family weighs its lines exactly as it always did.
 function classesOf(family, saleLines) {
   const weights = new Map();
   const mine = (saleLines || []).filter((line) => FAMILY_OF_KIND[line.kind] === family && line.vatClass);
-  // The stay discount's share on the options comes off the lines it was granted on, never off a split insurance line (rule 36).
-  const optionsShare = family === 'options'
-    ? (saleLines || []).filter((line) => line.kind === 'stayDiscount').reduce((sum, line) => sum + (line.optionsShareCents != null ? Number(line.optionsShareCents) : -Number(line.totalCents || 0)), 0)
-    : 0;
-  const net = netCentsOfShare(mine.map((line) => ({ totalCents: line.totalCents, outside: line.insurancePremiumCents != null })), optionsShare);
+  const split = mine.some((line) => line.insurancePremiumCents != null);
+  const share = split ? (saleLines || []).filter((line) => line.kind === 'stayDiscount').reduce((sum, line) => sum + Number(line.optionsShareCents || 0), 0) : 0;
+  const net = split ? weighOptions(mine.map((line) => ({ totalCents: line.totalCents, premiumCents: line.insurancePremiumCents })), share).net : mine.map((line) => Math.max(0, Number(line.totalCents || 0)));
   for (const [index, line] of mine.entries()) {
     const weight = net[index];
     const parts = partsOf(line, weight);
@@ -48,6 +47,18 @@ function classesOf(family, saleLines) {
     } else if (weight > 0) weights.set(line.vatClass, (weights.get(line.vatClass) || 0) + weight);
   }
   return weights.size ? [...weights.entries()] : [[family, 1]];
+}
+
+// A family's cents over its classes. With a split line the cents go first over [the other classes, the premium, the margins] — the vector the invoices allocate over — then
+// the other classes share their part, so the journal and the invoices agree to the cent whatever the number of classes.
+function allocateClasses(cents, classes) {
+  if (!classes.some(([vatClass]) => isInsuranceClass(vatClass))) return allocateCents(cents, classes.map(([, weight]) => weight));
+  const others = classes.filter(([vatClass]) => !isInsuranceClass(vatClass));
+  const insured = classes.filter(([vatClass]) => isInsuranceClass(vatClass)).sort(([a], [b]) => (a === PREMIUM_CLASS ? -1 : b === PREMIUM_CLASS ? 1 : 0));
+  const top = allocateCents(cents, [others.reduce((sum, [, weight]) => sum + weight, 0), ...insured.map(([, weight]) => weight)]);
+  const inside = others.length ? allocateCents(top[0], others.map(([, weight]) => weight)) : [];
+  const byClass = new Map([...others.map(([vatClass], i) => [vatClass, inside[i]]), ...insured.map(([vatClass], i) => [vatClass, top[i + 1]])]);
+  return classes.map(([vatClass]) => byClass.get(vatClass));
 }
 
 function bucketsFrom(tagged, regime) {
@@ -85,7 +96,7 @@ function cutReceipt(entry, { regime = null, saleLines = [] } = {}) {
   families.forEach((family, index) => {
     if (!(familyCents[index] > 0)) return;
     const classes = classesOf(family.name, saleLines);
-    const classCents = allocateCents(familyCents[index], classes.map(([, weight]) => weight));
+    const classCents = allocateClasses(familyCents[index], classes);
     classes.forEach(([vatClass], position) => {
       if (classCents[position] > 0) {
         tagged.push({

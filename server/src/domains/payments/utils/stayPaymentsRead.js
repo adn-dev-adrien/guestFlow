@@ -16,7 +16,8 @@
  */
 
 const { toCents, allocateCents } = require('../../../shared/money');
-const { storedStayDiscount, netCentsOfShare } = require('../../pricing/utils/stayDiscountStored');
+const { storedStayDiscount } = require('../../pricing/utils/stayDiscountStored');
+const { weighOptions } = require('../../pricing/utils/insuranceSplit');
 const { storedMoneyBuckets } = require('../../reservations/utils/storedMoneySplit');
 const { parsePaidSplit } = require('./installmentPaidSplit');
 const { readComplementPaidSplit } = require('../../pricing/utils/storedComplementSplit');
@@ -77,11 +78,9 @@ function insuranceOf(read, stay, reservationId, optionsCents) {
   const lines = read.optionLines(reservationId);
   const split = lines.filter((line) => line.premiumCents != null);
   if (!split.length) return null;
-  // The same weighing as the journal's receipt cut: the stay discount's share of the options comes off the lines it was granted on, never the insurance line.
-  const net = netCentsOfShare(lines.map((line) => ({ totalCents: line.totalCents, outside: line.premiumCents != null })), (storedStayDiscount(stay) || { optionsCents: 0 }).optionsCents);
-  const premiumTotal = split.reduce((sum, line) => sum + Math.min(line.totalCents, line.premiumCents), 0);
-  const insuredTotal = split.reduce((sum, line) => sum + line.totalCents, 0);
-  const [, premiumCents, marginCents] = allocateCents(optionsCents, [net.reduce((sum, cents, i) => sum + (lines[i].premiumCents == null ? cents : 0), 0), premiumTotal, insuredTotal - premiumTotal]);
+  // The same weighing, the same allocation vector as the journal's receipt cut (weighOptions): they agree to the cent.
+  const { others, premium, margin } = weighOptions(lines, (storedStayDiscount(stay) || { optionsCents: 0 }).optionsCents);
+  const [, premiumCents, marginCents] = allocateCents(optionsCents, [others, premium, margin]);
   return { premiumCents, marginCents, marginVatRate: split[0].marginVatRate };
 }
 
@@ -209,4 +208,4 @@ function paidPaymentsOf(reservationId, db = require('../../../database'), { keep
   return includeInternal ? [...shown, ...paid.filter((p) => p.internalOnly)] : shown;
 }
 
-module.exports = { paidPaymentsOf };
+module.exports = { paidPaymentsOf, insuranceOf };

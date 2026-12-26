@@ -9,6 +9,8 @@
  * Pure: no DB, no clock.
  */
 
+const { netCentsOfShare } = require('./stayDiscountStored');
+
 /**
  * The stored split of a line being priced, or `{}`: a line already stored keeps its own (frozen with its price); a new line takes
  * the processor's. `totalCents` is what the guest pays for the line, `premiumCents` the line's share of the processor's premium (the whole of it
@@ -65,6 +67,23 @@ function withInsuranceRates(base) {
   };
 }
 
+/**
+ * The ONE weighing of a stay's option lines that the journal's receipt cut and the invoices' insurance share both allocate over (rule 36): the options' share of the
+ * stay discount comes off the lines it was granted on (`netCentsOfShare`, never a split line), then `{ net, others, premium, margin }` — `net` per line, `others` the
+ * non-insurance lines' sum, `premium` and `margin` the split lines' two parts. Lines are `{ totalCents, premiumCents }` (`premiumCents` null on a line without split).
+ * A payment is allocated over `[others, premium, margin]` first, so the two readers agree to the cent whatever the number of VAT classes inside `others`.
+ */
+function weighOptions(lines, shareCents) {
+  const net = netCentsOfShare(lines.map((line) => ({ totalCents: line.totalCents, outside: line.premiumCents != null })), shareCents);
+  const sums = { others: 0, premium: 0, margin: 0 };
+  lines.forEach((line, i) => {
+    const parts = partsOf({ insurancePremiumCents: line.premiumCents }, net[i]);
+    if (!parts) sums.others += net[i];
+    else { sums.premium += parts.premiumCents; sums.margin += parts.marginCents; }
+  });
+  return { net, ...sums };
+}
+
 module.exports = {
-  splitForLine, partsOf, taggedParts, withInsuranceRates, isInsuranceClass, isMarginClass, PREMIUM_CLASS, marginClassOf,
+  weighOptions, splitForLine, partsOf, taggedParts, withInsuranceRates, isInsuranceClass, isMarginClass, PREMIUM_CLASS, marginClassOf,
 };
