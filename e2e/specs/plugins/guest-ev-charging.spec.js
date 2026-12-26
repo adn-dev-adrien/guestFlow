@@ -11,7 +11,7 @@ import {
   createClient, createProperty, createReservation, withRequest,
 } from '../../fixtures/apiSeed.js';
 import { seedEvSocket, removeEvSocket, setReservationDates } from '../../fixtures/dbSeed.js';
-import { SERVER_PORT } from '../../clientUrl.js';
+import { SERVER_PORT, API_TIMEOUT } from '../../clientUrl';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -62,7 +62,7 @@ test.beforeAll(async () => {
   const { url } = await send('GET', `/api/guest-app/reservations/${created.id}/stay-link`).finally(
     () => send('PUT', '/api/guest-app/studio/settings', { guestHost: before.guestHost || null }),
   );
-  guest = await playwrightRequest.newContext({ baseURL: `http://127.0.0.1:${SERVER_PORT}` });
+  guest = await playwrightRequest.newContext({ baseURL: `http://127.0.0.1:${SERVER_PORT}`, timeout: API_TIMEOUT });
   const opened = await guest.post('/public/v1/guest/sessions', { data: { stayToken: url.split('/').pop() } });
   expect(opened.ok(), await opened.text()).toBeTruthy();
 });

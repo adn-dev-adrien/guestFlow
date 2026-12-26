@@ -5,13 +5,13 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const db = require('../database');
-const extraSale = require('../domains/reservations/utils/extraSale');
-const createStaysModel = require('../plugins/guest-app/models/staysModel');
-const createEvChargesModel = require('../plugins/guest-app/models/evChargesModel');
-const { coreLineStates } = require('../plugins/guest-app');
-const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
+const db = require('../../../database');
+const extraSale = require('../../../domains/reservations/utils/extraSale');
+const createStaysModel = require('../models/staysModel');
+const createEvChargesModel = require('../models/evChargesModel');
+const { coreLineStates } = require('../index');
+const { todayIso } = require('../../../shared/localDate');
+const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
 
 db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled) VALUES (9611, 'Recharge', 8, 0)").run();
 db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (9611, 'Jean', 'Martin')").run();

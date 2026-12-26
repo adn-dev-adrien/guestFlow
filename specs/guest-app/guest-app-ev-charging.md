@@ -256,7 +256,7 @@ Read `DESIGN.md` first. Interactive summary: `docs/specs/guest-app-ev-charging.h
   module off, demo stay.
 - `server/src/plugins/guest-app/tests/guest-ev-charging-lifecycle.unit.test.js` (5 tests) — departure SAS refused while the stay is the payer,
   nothing closes on its own, a deleted reservation frees the socket.
-- `server/src/tests/guest-ev-charging-core.unit.test.js` (4 tests) — against the real core: a stay already over is not a candidate, the state of a charge's own line (due, paid, offered, deleted), the newest row of the seller's key.
+- `server/src/plugins/guest-app/tests/guest-ev-charging-core.unit.test.js` (4 tests) — against the real core: a stay already over is not a candidate, the state of a charge's own line (due, paid, offered, deleted), the newest row of the seller's key.
 - `server/src/tests/stay-order-custom-line.unit.test.js` — the `custom` line sold with `fulfilmentRef` lands in the end-of-stay complement and is counted by « Ma note » (4 tests).
 - `server/src/plugins/gate-access/tests/sowel-home-ev-charger.unit.test.js` (3 tests) — catalogue accepts `ev_charger`, the
   selection carries the socket's pairs.
