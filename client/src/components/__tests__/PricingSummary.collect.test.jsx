@@ -31,7 +31,7 @@ test('below lg the button is the sticky bar\'s, not the summary\'s', () => {
   setViewport(390);
   view({ ledger: LEDGER, collect: { label: 'Encaisser · Solde 807,20 €', onClick: vi.fn() } });
   expect(screen.queryByRole('button', { name: /^Encaisser/ })).not.toBeInTheDocument();
-  expect(screen.getByTestId('summary-due')).toBeInTheDocument();
+  expect(screen.queryByTestId('summary-due')).not.toBeInTheDocument(); // the bar says « Reste à percevoir » (declutter rule 26)
 });
 
 test('nothing to collect: the closing says so, no button', () => {

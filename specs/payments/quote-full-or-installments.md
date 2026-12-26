@@ -221,6 +221,7 @@ needed, chases each remaining installment by itself.
 - English devis: references are language-neutral; labels in English.
 - A voucher held on the quote is released at conversion by the Acompte (the plan ignores prepaid money; `unpaid-quote-releases-voucher-and-code` rule 8).
 
+31. **One word, one amount in a devis's « Paiements » block (2026-12-26, loop dec3 money-9, owner decision).** While the devis offers its installments (`paymentOffer.installments` set), the single-payment line of the fiche's ledger and of the summary reads « Paiement en une fois » (never a second « Solde » beside the plan's last installment), the summary drops an « Acompte 0,00 € » line, and the sentence « Tant que l'acompte n'est pas réglé… » in the « Règlement » block is captioned « Mention imprimée sur le devis ». The PDF is unchanged. Tests `devis-ledger-single-payment-label.unit.test.js`, `PricingSummary.single-payment.test.jsx`, `QuoteSettlementBlock.caption.test.jsx`.
 
 ---
 

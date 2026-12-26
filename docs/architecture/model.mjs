@@ -170,7 +170,7 @@ const kitShared = [
 ];
 const clientGroups = {
   reservation: [
-    `${C}/pages/{ReservationPage,ReservationsUpcomingPage}.jsx`,
+    `${C}/pages/ReservationPage.jsx`,
     `${C}/pages/reservation/**`,
     `${C}/components/{reservation,fiche,sas}/**`,
     `${C}/components/{Reservation*,Lazy{Fiche,Sale}Components,ficheBundle,SasLaunchButton,StaySalesSection,PricingSummary,StickyTotal*,StandaloneSale*,TenderLines,PaymentMarkForm,ExtraGuestRow,ExtraSalesPanel,FoldToggle,ExternalSaleFields,DatesTaken*,NextArrivalBlock,NewReservationsAlert,PlatformPriceCard,HistoryPanel,AdvancedDetails,StayEventBody,SalePaymentLink,SaleDetailList,ConflictList,InstallmentPlan*,TypedCount*,QuantityField,ScheduleLines,AmountsToUpdateAlert,RepairedReservationNumbersAlert,BreakfastPrepDialog,PrintSheetsDialog}.jsx`,
@@ -303,7 +303,7 @@ export const components = [
   { id: 'clients', container: 'api', name: 'Clients', description: 'Client records, duplicate detection, contact parsing, deletion guards.', ...api.clients },
   { id: 'catalogue', container: 'api', name: 'Properties, options & resources', description: 'Properties, options, resources, seasons-related defaults, linen items and breakfast.', ...api.catalogue },
   { id: 'pricing', container: 'api', name: 'Pricing & tourist tax', description: 'The pricing engine (pipeline of steps, articles, discounts, VAT, tourist tax) and stored price figures.', ...api.pricing },
-  { id: 'reservations', container: 'api', name: 'Reservations', description: 'The reservation fiche: stay, prices snapshot, capacity, arrival SAS data, cancellation, history, upcoming stays.', ...api.reservations },
+  { id: 'reservations', container: 'api', name: 'Reservations', description: 'The reservation fiche: stay, prices snapshot, capacity, arrival SAS data, cancellation, history.', ...api.reservations },
   { id: 'payments', container: 'api', name: 'Payments', description: 'Payment links, incoming payments, installments, settlements, standalone sales, Qonto client.', ...api.payments },
   { id: 'finance', container: 'api', name: 'Finance & accounting', description: 'Finance dashboards, ledger, VAT regimes, platform statements, refunds, accounting books and exports.', ...api.finance },
   { id: 'emails', container: 'api', name: 'E-mails & notifications', description: 'Templates, sequences, send log, SMTP, push notifications, translations.', ...api.emails },

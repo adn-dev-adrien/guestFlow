@@ -482,7 +482,9 @@ function buildLedger({
 
   // ── Solde / Versement de la plateforme (rules 4, 15, 17-19, 24-26) ───────
   if (!planRows) {
-    const label = ota ? `Versement ${platformName}` : 'Solde';
+    // A devis offering its installments shows the plan beside this line: it is the single payment, not a second « Solde ».
+    const singlePayment = isDevis && quote && quote.paymentOffer && Array.isArray(quote.paymentOffer.installments);
+    const label = ota ? `Versement ${platformName}` : singlePayment ? 'Paiement en une fois' : 'Solde';
     const shown = pickLink(links, 'balance');
     const link = linkDetail(shown, { stayYear, due: !paid.balance, canRequest, canWithdraw, providerLabel, settleContext });
     const detail = { warnings: [] };

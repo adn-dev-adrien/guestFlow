@@ -1,7 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildController } = require('../domains/reservations/controllers/upcomingReservationsController');
 const { toArrivalCard, CARD_FIELDS } = require('../domains/reservations/utils/upcomingArrivals');
 
 // specs/tech/inte-performance.md rule 12 — « Réservations à venir » answers what its cards render, not the
@@ -38,16 +37,4 @@ test('rule 12: the reception locks pass through when a view adds them, and are a
   const locked = toArrivalCard({ ...FICHE, arrivalSasLock: 'future', checkInStatusEditable: false });
   assert.equal(locked.arrivalSasLock, 'future');
   assert.equal(locked.checkInStatusEditable, false);
-});
-
-test('rule 12: the endpoint groups and counts as before, and answers the lean cards', () => {
-  const model = { arrivalIdsFrom: () => [7, 8], arrivalIdsOn: () => [] };
-  const controller = buildController({ model, detailOf: (id) => ({ ...FICHE, id, checkInReady: id === 7 ? 1 : 0 }), today: () => '2026-11-01' });
-  let body;
-  controller.upcoming({ query: {} }, { json: (b) => { body = b; return b; } });
-  assert.equal(body.days.length, 1);
-  assert.equal(body.days[0].readyCount, 1);
-  assert.equal(body.days[0].total, 2);
-  assert.equal(body.days[0].reservations[0].email, undefined);
-  assert.ok(JSON.stringify(body).length < JSON.stringify([FICHE, FICHE]).length);
 });

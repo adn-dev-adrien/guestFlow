@@ -20,6 +20,8 @@
  *   badges?              ReactNode  row of badges under the chip (language, origin…)
  *   footer?              ReactNode  below the buttons (terms acceptance lines)
  *   renderSearch?        ({ autoFocus }) => ReactNode   replaces the search Autocomplete (the session fiche's picker, ordered by stay)
+ *   folded?              boolean    hides « Changer le client » / « Nouveau client » (the parent's fold, specs/reservations/reservation-fiche-declutter.md rule 27)
+ *   aside?               ReactNode  on the title row, with a client attached (the fold's « Modifier »)
  *   title?               string     card title (default « Client »)
  *   cardSx?, contentSx?  forwarded to `FicheSectionCard`
  */
@@ -47,11 +49,21 @@ export default function ClientSectionCard({
   footer = null,
   renderSearch = null,
   title = 'Client',
+  folded = false,
+  aside = null,
   cardSx,
   contentSx,
 }) {
+  const attached = Boolean(client) && !searchOpen;
   return (
-    <FicheSectionCard title={title} cardSx={cardSx} contentSx={contentSx}>
+    <FicheSectionCard
+      title={title}
+      aside={attached ? aside : null}
+      asidePlacement="end"
+      headerMb={attached && aside ? 1 : undefined}
+      cardSx={cardSx}
+      contentSx={contentSx}
+    >
       <Stack spacing={1.25}>
         {client && !searchOpen ? (
           <>
@@ -90,6 +102,7 @@ export default function ClientSectionCard({
                 {badges}
               </Box>
             )}
+            {!folded && (
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, flexWrap: 'wrap', alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'flex-end', gap: 1 }}>
               <Button size="small" variant="outlined" startIcon={<SwapHorizIcon />} onClick={() => onSearchOpenChange(true)} sx={{ width: { xs: '100%', sm: 'auto' } }}>
                 Changer le client
@@ -98,6 +111,7 @@ export default function ClientSectionCard({
                 Nouveau client
               </Button>
             </Box>
+            )}
             {footer}
           </>
         ) : (

@@ -97,7 +97,7 @@ describe('ROUTE_ROLES + canSeeRoute', () => {
     const visible = Object.keys(ROUTE_ROLES).filter((p) => canSeeRoute(reception, p));
     expect(visible.sort()).toEqual(['/', '/mon-compte', '/planning']);
     // Never the finance / clients / settings surfaces.
-    for (const path of ['/finance', '/clients', '/comptabilite', '/settings', '/devis', '/emails', '/reservations/upcoming']) {
+    for (const path of ['/finance', '/clients', '/comptabilite', '/settings', '/devis', '/emails']) {
       expect(canSeeRoute(reception, path)).toBe(false);
     }
   });

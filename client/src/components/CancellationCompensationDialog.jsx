@@ -15,13 +15,16 @@
  */
 import React, { useEffect, useState } from 'react';
 import {
-  Box, Stack, Typography, RadioGroup, Radio, FormControlLabel, TextField, Alert,
+  Autocomplete, Box, Stack, Typography, RadioGroup, Radio, FormControlLabel, TextField, Alert,
 } from '@mui/material';
 import FormDialog from './FormDialog';
 import ArithmeticTextField from './ArithmeticTextField';
 import DateField from './DateField';
 import { displayDateShort, formatCurrency } from '../utils/formatters';
 import { localIsoToday } from '../utils/isoDay';
+import { formatPlatformLabel } from '../constants/platforms';
+import usePlatforms from '../hooks/usePlatforms';
+import { catalogueApi } from '../services/catalogueApi';
 
 const TITLES = {
   ask: 'Annulation — indemnité attendue ?',
@@ -31,6 +34,43 @@ const TITLES = {
 };
 
 const SUBMIT_LABELS = { ask: 'Valider', edit: 'Enregistrer', receive: 'Encaisser', create: 'Ajouter' };
+
+// A picked option stores its canonical value and shows its label; typed text is stored as typed. A picked name keeps the totals together (« Booking » typed twice two ways split the list); a name no longer configured can still be typed.
+function NamePick({ label, value, options, onChange, labelOf = (name) => name, ...field }) {
+  // While typing, the field shows the raw text (a label formatter would trim the spaces being typed).
+  const [typed, setTyped] = useState(null);
+  return (
+    <Autocomplete
+      freeSolo
+      fullWidth
+      options={options}
+      value={value}
+      inputValue={typed ?? (value ? labelOf(value) : '')}
+      getOptionLabel={(option) => (option ? labelOf(option) : '')}
+      onChange={(_, picked) => { setTyped(null); onChange(picked || ''); }}
+      onInputChange={(_, text, reason) => { if (reason === 'input') { setTyped(text); onChange(text); } }}
+      renderInput={(params) => <TextField {...params} label={label} {...field} />}
+    />
+  );
+}
+
+function StayNamePicks({ platform, propertyName, onPlatform, onProperty }) {
+  const platforms = usePlatforms();
+  const [propertyNames, setPropertyNames] = useState([]);
+  useEffect(() => {
+    let active = true;
+    catalogueApi.getProperties()
+      .then((list) => { if (active && Array.isArray(list)) setPropertyNames(list.map((p) => p.name).filter(Boolean)); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+  return (
+    <>
+      <NamePick label="Plateforme" value={platform} options={platforms.filter((name) => name !== 'direct')} labelOf={formatPlatformLabel} onChange={onPlatform} required autoFocus helperText="Qui verse l'indemnité." />
+      <NamePick label="Logement" value={propertyName} options={propertyNames} onChange={onProperty} />
+    </>
+  );
+}
 
 export default function CancellationCompensationDialog({
   open,
@@ -128,16 +168,12 @@ export default function CancellationCompensationDialog({
 
         {mode === 'create' && (
           <>
-            <TextField
-              label="Plateforme"
-              value={stay.platform}
-              onChange={setStayField('platform')}
-              fullWidth
-              required
-              autoFocus
-              helperText="Qui verse l'indemnité (Airbnb, Booking, Gîtes de France…)."
+            <StayNamePicks
+              platform={stay.platform}
+              propertyName={stay.propertyName}
+              onPlatform={(platform) => setStay((prev) => ({ ...prev, platform }))}
+              onProperty={(propertyName) => setStay((prev) => ({ ...prev, propertyName }))}
             />
-            <TextField label="Logement" value={stay.propertyName} onChange={setStayField('propertyName')} fullWidth />
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <TextField label="Prénom du client" value={stay.clientFirstName} onChange={setStayField('clientFirstName')} fullWidth />
               <TextField label="Nom du client" value={stay.clientLastName} onChange={setStayField('clientLastName')} fullWidth />

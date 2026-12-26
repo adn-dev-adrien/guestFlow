@@ -20,7 +20,7 @@ const PLUGIN_PAGES = [
 
 const CORE_PAGES = ['/', '/planning', '/planning?vue=occupation', '/clients', '/devis', '/emails', '/emails/historique',
   '/finance', '/finance/tourist-tax', '/options', '/parametres/options-ressources', '/parametres/vacances-fermetures',
-  '/parametres/conditions-generales', '/properties', '/reservations/new', '/reservations/upcoming', '/settings',
+  '/parametres/conditions-generales', '/properties', '/reservations/new', '/settings',
   '/settings/emails', '/settings/emails/textes', '/settings/etablissement', '/settings/plateformes',
   '/settings/systeme', '/settings/tva-exercice', '/settings/utilisateurs', '/mon-compte'];
 

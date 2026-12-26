@@ -73,7 +73,6 @@ const PropertiesPage = lazyPage(() => import('./pages/PropertiesPage'));
 const PropertyDetail = lazyPage(() => import('./pages/PropertyDetail'));
 const PropertyPricingSeasonsPage = lazyPage(() => import('./pages/PropertyPricingSeasonsPage'));
 const ReservationPage = lazyPage(() => import('./pages/ReservationPage'));
-const ReservationsUpcomingPage = lazyPage(() => import('./pages/ReservationsUpcomingPage'));
 const FinancePage = lazyPage(() => import('./pages/FinancePage'));
 const TouristTaxPage = lazyPage(() => import('./pages/TouristTaxPage'));
 const ChannelsAndStaysPage = lazyPage(() => import('./pages/ChannelsAndStaysPage'));
@@ -102,7 +101,6 @@ const PAGE_ROUTES = [
   ['/properties/:id', PropertyDetail],
   ['/properties/:id/pricing-seasons', PropertyPricingSeasonsPage],
   ['/reservations/new', ReservationPage],
-  ['/reservations/upcoming', ReservationsUpcomingPage],
   ['/reservations/:reservationId', ReservationPage],
   ['/devis', DevisPage],
   ['/finance', FinancePage],
@@ -787,7 +785,6 @@ function AppShell() {
           <Route path="/calendar" element={<CalendarRedirect />} />
           <Route path="/reservations/new" element={<ReservationPage />} />
           <Route path="/reservations/:reservationId" element={<ReservationPage />} />
-          <Route path="/reservations/upcoming" element={<ReservationsUpcomingPage />} />
           <Route path="/devis" element={<DevisPage />} />
           <Route path="/finance" element={<FinancePage />} />
           <Route path="/finance/tourist-tax" element={<TouristTaxPage />} />
