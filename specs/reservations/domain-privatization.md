@@ -340,6 +340,7 @@ event's dates; the resources stay bookable from the event's guest app.
 34. **Deleting a converted devis judges its single-payment promise with the schedule of the stay it became** (loop r5,
     schedule-r5-3): the delay compared with the promise is the plugin's `balanceDaysBefore` (rule 20), the one the engine reads,
     never the lead property's.
+35. **On a phone a composed stay pins one band** (owner, 2026-12-26, loop dec3 R3 eui-3). Below `sm`, the sleeping strip (rule 24) and the fiche's total bar scroll with the page (the strip right under the page bar, the total bar at the end of the page); only the page bar, which carries « Annuler » / « Enregistrer », stays pinned. Measured at 390 px on a composed devis: pinned bands 357 px of 844 (42 %) before, 191 px (23 %) after. From `sm` up nothing changes. A fiche that is not composed keeps its pinned total bar. Test: `client/src/components/__tests__/StickyTotalBar.pin-on-phone.test.jsx`.
 
 **Edge cases:**
 - A property added to the establishment after the privatization was booked → not part of it, not blocked

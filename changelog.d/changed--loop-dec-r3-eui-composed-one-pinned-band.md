@@ -1,0 +1,1 @@
+- A composed devis or fiche on a phone pins only the page bar with « Annuler » / « Enregistrer »: the sleeping strip and the total bar scroll with the page (pinned bands 42 % → 23 % of the screen).
