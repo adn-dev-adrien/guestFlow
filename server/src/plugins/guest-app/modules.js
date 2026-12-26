@@ -105,6 +105,8 @@ function readModules(stored) {
 }
 
 /** specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 12 — whether the lodging has the « Venir au domaine » card switched on (on by default). */
+/** Whether the lodging keeps its « Portail » tile switched on (the reminder mails only promise the gate then). */
+const gateOn = (stored) => readModules(stored).find((m) => m.key === 'gate').on;
 const cardOn = (stored) => readModules(stored).find((m) => m.key === 'comeToEstate').on;
 
 // Rule 11bis — a shortcut into another module's pages exists only while that module is shown: the bath's
@@ -182,5 +184,5 @@ function modulesInputError(input) {
 }
 
 module.exports = {
-  MODULES, MODULE_KEYS, PREREQUISITES, cardOn, defaultModules, modulesInputError, readModules, shownModules, tileEntries, tilesOf,
+  MODULES, MODULE_KEYS, PREREQUISITES, cardOn, gateOn, defaultModules, modulesInputError, readModules, shownModules, tileEntries, tilesOf,
 };

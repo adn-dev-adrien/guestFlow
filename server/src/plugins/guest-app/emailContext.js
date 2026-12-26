@@ -20,6 +20,7 @@ const TOKENS = Object.freeze([
 ]);
 const FLAGS = Object.freeze([
   { name: 'hasStayApp', label: 'Si lien Mon séjour', in: SCOPE },
+  { name: 'hasStayAppGate', label: 'Si portail dans Mon séjour', in: SCOPE },
   { name: 'hasStayAppRoute', label: 'Si lien Mon séjour vers l’itinéraire', in: SCOPE },
   { name: 'hasStayAppShop', label: 'Si boutique Mon séjour', in: SCOPE },
   { name: 'hasStayAppBath', label: 'Si bain nordique à programmer', in: SCOPE },
@@ -31,7 +32,7 @@ const FLAGS = Object.freeze([
 const ROUTE_QUERY = '?ouvrir=venir';
 
 function stayAppEmailContext({
-  stayUrl, gateUrl, shop = false, bath = false, destination = false,
+  stayUrl, gateUrl, gate = false, shop = false, bath = false, destination = false,
 }) {
   const own = stayUrl ? String(stayUrl) : '';
   const routeUrl = own && destination ? `${own}${ROUTE_QUERY}` : '';
@@ -39,7 +40,7 @@ function stayAppEmailContext({
   return {
     tokens: { stayAppUrl: own || (gateUrl ? String(gateUrl) : ''), stayAppRouteUrl: routeUrl },
     flags: {
-      hasStayApp: Boolean(own), hasStayAppRoute: Boolean(routeUrl), hasStayAppShop: hasShop, hasStayAppBath: hasShop && Boolean(bath), hasStayAppShopOnly: hasShop && !bath,
+      hasStayApp: Boolean(own), hasStayAppGate: Boolean(own) && Boolean(gate), hasStayAppRoute: Boolean(routeUrl), hasStayAppShop: hasShop, hasStayAppBath: hasShop && Boolean(bath), hasStayAppShopOnly: hasShop && !bath,
     },
   };
 }

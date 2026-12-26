@@ -142,6 +142,11 @@ export const SETTINGS_TEXTS = Object.freeze({
     linkBase: 'Base des liens permanents',
     linkBaseHelp: 'Premier segment des deux liens imprimés sur les cartes : /bon-cadeau/offrir/… et /bon-cadeau/utiliser.',
   },
+  back: {
+    title: 'Dos du bon et de la carte',
+    closingLine: 'Dernière étape',
+    closingLineHelp: 'La phrase qui ferme les trois étapes, par exemple « Savourez votre parenthèse en Drôme ». Vide : « Savourez votre parenthèse ».',
+  },
   drink: {
     title: 'Créneau moins cher que le bon',
     label: 'Boisson offerte sur l’écart',

@@ -82,7 +82,7 @@ test('rule 19 — the language of the page is stored on the use and the confirma
   const [mail] = shop.sent;
   assert.equal(mail.lang, 'en');
   assert.match(mail.subject, /^Your bain nordique on \w+ \d{1,2} \w+$/);
-  assert.match(mail.text, /Your bain nordique is booked with your gift voucher: we look forward to seeing you on/);
+  assert.match(mail.text, /Your session is booked with your gift voucher \(bain nordique\): we look forward to seeing you on/);
   assert.match(mail.text, /from 10 am to 12 pm\./);
   assert.match(mail.text, /- Paid with: gift voucher no\. BC-/);
   assert.match(mail.text, /Address: 12 chemin du Lac, 46330 Saint-Cirq-Lapopie/);

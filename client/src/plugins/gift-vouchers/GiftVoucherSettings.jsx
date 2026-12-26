@@ -18,7 +18,7 @@ import { SETTINGS_TEXTS as T } from './giftVoucherTexts';
 const DEFAULT_LINK_BASE = 'bon-cadeau';
 
 const draftOf = (values) => ({
-  pageUrl: values.pageUrl || '', linkBase: values.linkBase || DEFAULT_LINK_BASE, leftoverDrinkArticleRef: values.leftoverDrinkArticleRef || '',
+  pageUrl: values.pageUrl || '', linkBase: values.linkBase || DEFAULT_LINK_BASE, backClosingLine: values.backClosingLine || '', leftoverDrinkArticleRef: values.leftoverDrinkArticleRef || '',
 });
 
 export default function GiftVoucherSettings() {
@@ -49,7 +49,7 @@ export default function GiftVoucherSettings() {
     try {
       // The drink travels only when it changed: the server judges it against the live catalogue, and a drink the catalogue stopped selling must not block saving the page address.
       const view = await giftVouchersApi.saveSettings({
-        pageUrl: draft.pageUrl, linkBase: draft.linkBase, ...(draft.leftoverDrinkArticleRef !== saved.leftoverDrinkArticleRef ? { leftoverDrinkArticleRef: draft.leftoverDrinkArticleRef } : {}),
+        pageUrl: draft.pageUrl, linkBase: draft.linkBase, backClosingLine: draft.backClosingLine, ...(draft.leftoverDrinkArticleRef !== saved.leftoverDrinkArticleRef ? { leftoverDrinkArticleRef: draft.leftoverDrinkArticleRef } : {}),
       });
       const next = draftOf(view);
       setSaved(next);
@@ -90,6 +90,9 @@ export default function GiftVoucherSettings() {
         <FormSection title={T.pages.title}>
           <HelpedTextField label={T.pages.pageUrl} helperText={T.pages.pageUrlHelp} error={errors.pageUrl} value={draft.pageUrl} onChange={setValue('pageUrl')} size="small" fullWidth />
           <HelpedTextField label={T.pages.linkBase} helperText={T.pages.linkBaseHelp} error={errors.linkBase} value={draft.linkBase} onChange={setValue('linkBase')} size="small" fullWidth />
+        </FormSection>
+        <FormSection title={T.back.title}>
+          <HelpedTextField label={T.back.closingLine} helperText={T.back.closingLineHelp} error={errors.backClosingLine} value={draft.backClosingLine} onChange={setValue('backClosingLine')} size="small" fullWidth />
         </FormSection>
         <FormSection title={T.drink.title} help={T.drink.help}>
           <TextField

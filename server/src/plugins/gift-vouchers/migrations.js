@@ -234,6 +234,18 @@ const MIGRATIONS = Object.freeze([
       ['paymentRequestedAt', 'linkSentAt'].filter((c) => !have.includes(c)).forEach((c) => db.exec(`ALTER TABLE gift_voucher_orders ADD COLUMN ${c} TEXT`));
     },
   },
+  {
+    // Rule 66 — the closing sentence of the backs is a setting now (neutral by default). An instance that already sold or prepared something keeps the sentence its documents carry today.
+    // shortcut: « already has something » = an order, or a campaign other than the untouched seeded draft; upgrade if a seed other than `sejour` appears.
+    name: 'gift_voucher_back_closing_line_v1',
+    up: (db) => {
+      const used = db.prepare('SELECT 1 FROM gift_voucher_orders LIMIT 1').get()
+        || db.prepare("SELECT 1 FROM gift_voucher_campaigns WHERE state != 'draft' OR slug != 'sejour' LIMIT 1").get();
+      if (used) {
+        db.prepare("INSERT OR IGNORE INTO plugin_settings (plugin_id, key, value, updated_at) VALUES ('gift-vouchers', 'backClosingLine', ?, datetime('now'))").run('Savourez votre parenthèse en Ardèche');
+      }
+    },
+  },
 ]);
 
 module.exports = { MIGRATIONS, TABLES: Object.freeze([...TABLES, 'gift_voucher_campaigns', 'gift_voucher_visuals', 'gift_voucher_visual_versions', 'gift_voucher_refunds', 'gift_voucher_uses', 'gift_voucher_unused']) };

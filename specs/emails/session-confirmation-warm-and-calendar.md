@@ -155,6 +155,12 @@ A visitor also has to remember the slot and find the place. Nothing in the mail 
 - Customer address with `;` `,` or accents → escaped in the ICS, lines folded at 75 octets, CRLF.
 - Session cancelled → « Renvoyer » refused as today. The cancel is sent only when the operator ticks « Prévenir le client par email » on the deletion (amended 2026-12-10, [stay-confirmation-calendar-invitation.md](stay-confirmation-calendar-invitation.md) rules 9-11).
 
+14. **No sentence about a bath in the shipped default** (loop dec3, genericity-4, 2026-12-25). Amends rules 2 and 3 for the shipped text only: « Il ne vous restera qu'à vous glisser dans
+    l'eau chaude » and the « Dans votre sac : un maillot de bain… » line are the resource's own words, `{{sessionResourceText}}` / `{{#if hasSessionResourceText}}`, taken from its
+    « Phrase une fois réservée » (`{{slots}}` = the session's day and hours); a resource with no such text gets none. « Votre séance est réservée (<nom de l'activité>) » replaces
+    « Votre <nom> est réservé », whose masculine agreed with no other name. The facts of rule 3 (« Compris », the towel flags) stay supplied. A stored template and an existing resource's
+    texts are never rewritten. Test: `server/src/tests/emails-neutral-defaults-genericity.unit.test.js`.
+
 ## 4. Architecture
 
 ### 4.1 Server side (`server/src/`)
