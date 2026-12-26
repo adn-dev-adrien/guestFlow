@@ -108,6 +108,8 @@
  "cart.emptyText": "Boissons, produits du domaine, bain nordique…",
  "cart.seeShop": "Voir la boutique",
  "cart.total": "Total",
+ "pending.title": "Paiement en attente",
+ "pending.back": "Revenir au panier",
  "cart.free": "Tout est offert avec votre séjour : rien à payer.",
  "cart.when": "Quand souhaitez-vous la recevoir ?",
  "cart.whenPickup": "Quand souhaitez-vous la récupérer ?",

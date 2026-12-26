@@ -59,6 +59,7 @@ export default function CartBody({ shop, inPanel = false }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [editing, setEditing] = useState(null);
+  const [tried, setTried] = useState(false);
   const [ticked, setTicked] = useState(() => new Set());
   const attempt = useRef(null);
   const { quote } = cart;
@@ -99,15 +100,17 @@ export default function CartBody({ shop, inPanel = false }) {
   const why = blocked ? t('cart.blocked')
       : !online ? t('net.needed')
         : needsTime && !cart.deliverAt ? t(onSite ? 'session.noDelivery' : 'cart.noDelivery')
-          : termsOpen ? t('cart.termsNeeded')
           : (shop && shop.open === false && shop.closedReason) || '';
   const pay = zero ? 'none' : payment;
+  const termsHint = !why && termsOpen ? t('cart.termsNeeded') : '';
   const disabled = Boolean(why) || !fresh || Boolean(cart.quoteError) || busy || (!zero && !pay);
   const total = quote ? quote.totalLabel : '…';
   const noteLabel = (shop && shop.noteLabel) || t('cart.note');
   const cta = zero ? t('cart.ctaFree') : pay === 'card' ? t('cart.ctaCard', { total }) : t('cart.ctaNote', { total, label: noteLabel });
 
   const submit = async () => {
+    // The terms hint turns red only after a tap without the box (the button stays open until then).
+    if (termsOpen) { setTried(true); return; }
     setBusy(true);
     setError(null);
     const acceptedTerms = termsRequired.map(({ activity, versionId }) => ({ activity, versionId }));
@@ -151,7 +154,7 @@ export default function CartBody({ shop, inPanel = false }) {
       {error ? (
         <Banner tone="bad" role="alert">
           {errorText}
-          {takenResource ? <span className="chiprow"><button type="button" className="chip" onClick={() => navigate(`/boutique/bain/${takenResource.id}`)}>{t('shop.pickSlot')}</button></span> : null}
+          {takenResource ? <span className="chiprow"><button type="button" className="chip" onClick={() => navigate(`/bain/programmer/${takenResource.id}`)}>{t('shop.pickSlot')}</button></span> : null}
         </Banner>
       ) : null}
       <div>
@@ -205,8 +208,11 @@ export default function CartBody({ shop, inPanel = false }) {
       {needsTime ? <DeliveryTimeChips delivery={cart.delivery} value={cart.deliverAt} onChange={cart.setDeliverAt} onSite={onSite} /> : null}
       {!zero ? <PaymentChoice canNote={canNote} canCard={canCard} noteLabel={noteLabel} value={payment} onChange={setPayment} onSite={onSite} /> : null}
       <TermsAcceptance required={termsRequired} accepted={(quote && quote.termsAccepted) || []} checked={ticked} onToggle={toggleTerms} />
-      {why ? <p className="hint bad">{why}</p> : null}
-      <button type="button" className="btn block" disabled={disabled} onClick={submit} aria-busy={busy || cart.quoting}>{cta}</button>
+      <div className="cart-pay">
+        {why ? <p className="hint bad">{why}</p> : null}
+        {termsHint ? <p className={`hint${tried ? ' bad' : ''}`}>{termsHint}</p> : null}
+        <button type="button" className="btn block" disabled={disabled} onClick={submit} aria-busy={busy || cart.quoting}>{cta}</button>
+      </div>
       {editing ? (
         <BreakfastSheet
           item={cart.meta[lineKey(editing)] && cart.meta[lineKey(editing)].item}

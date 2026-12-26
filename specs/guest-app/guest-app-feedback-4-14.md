@@ -141,7 +141,7 @@ screen, and the stay's two daily tools in the tab bar.
 | page | `client/src/pages/Dashboard.jsx` | `r.pluginId` instead of `r.kind` (rule 1) |
 | guest page | `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` (ended branch) | the still home behind the farewell card (rules 9c–9d) |
 | guest component | `server/src/plugins/guest-app/apps/guest/src/components/SlotGrid.jsx` | own sessions drawn as « Votre séance », booked-day chip mark, opening day (rules 2–5) |
-| guest pages | `server/src/plugins/guest-app/apps/guest/src/pages/SlotPickerPage.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/BathPlanPage.jsx` | opening day = today within the stay; own-session tap opens the move sheet |
+| guest pages | `server/src/plugins/guest-app/apps/guest/src/pages/BathPlanPage.jsx` | opening day = today within the stay; own-session tap opens the move sheet |
 | guest component | `server/src/plugins/guest-app/apps/guest/src/components/QuickTile.jsx` | `locked` state (padlock, tap → toast) and `isNew` mark (rules 6–9) |
 | guest page | `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | renders locked/new tiles; drops `openingLine` |
 | guest service | `server/src/plugins/guest-app/apps/guest/src/services/device.js` | `tappedTiles` (tile key + `newUntil`) |

@@ -235,7 +235,7 @@ items are delivered only during their session — plus one more hour when the ne
 |---|---|---|---|
 | guest app | `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | M | Session home: « Ma séance » card + tiles |
 | guest app | `server/src/plugins/guest-app/apps/guest/src/components/SessionCard.jsx` | C | The « Ma séance » card (state, countdown, extend) |
-| guest app | `server/src/plugins/guest-app/apps/guest/src/pages/SlotPickerPage.jsx` | M | Delivery times bounded by the session (read from the server) |
+| guest app | `server/src/plugins/guest-app/apps/guest/src/pages/BathPlanPage.jsx` | M | Delivery times bounded by the session (read from the server) |
 | guest app | `server/src/plugins/guest-app/apps/guest/src/components/PaymentChoice.jsx` | M | « Régler sur place » wording for a session |
 | studio | `apps/studio/src/…` | M | « Mon bain » entries |
 | admin | `client/src/plugins/guest-app/…` | M | « Lien Mon bain » card on the fiche « Passage » (shared with the stay card) |

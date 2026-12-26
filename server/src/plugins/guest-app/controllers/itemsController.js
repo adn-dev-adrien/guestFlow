@@ -144,7 +144,7 @@ function buildItemsController({
         ...viewOf(found),
         price: Number(row.price || 0),
         priceLabel: lodgingPriceLabel(row.price),
-        priceUnitLabel: projected && Number(row.price || 0) > 0 ? projected.priceUnitLabel || null : null,
+        priceUnitLabel: projected && Number(row.price || 0) > 0 && row.priceType !== 'per_stay' ? projected.priceUnitLabel || null : null,
       };
     }));
   }

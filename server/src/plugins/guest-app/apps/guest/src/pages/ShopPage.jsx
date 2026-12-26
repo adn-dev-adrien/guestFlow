@@ -16,6 +16,7 @@ import Banner from '../components/Banner';
 import EmptyState from '../components/EmptyState';
 import ErrorAlert from '../components/ErrorAlert';
 import Skeleton from '../components/Skeleton';
+import PendingPaymentBanner from '../components/PendingPaymentBanner';
 import CartBody from '../components/CartBody';
 import { useCart, lineKey } from '../hooks/useCart';
 import { useSession } from '../hooks/useSession';
@@ -83,12 +84,12 @@ export default function ShopPage() {
   }
 
   const open = (entry) => {
-    if (entry.item.scheduling === 'hourly') { if (!readOnly) navigate(`/boutique/bain/${entry.item.id}`); return; }
+    if (entry.item.scheduling === 'hourly') { if (!readOnly) navigate(`/bain/programmer/${entry.item.id}`); return; }
     setSheet(entry);
   };
   const quickAdd = (entry) => {
     const { item } = entry;
-    if (item.scheduling === 'hourly') { navigate(`/boutique/bain/${item.id}`); return; }
+    if (item.scheduling === 'hourly') { navigate(`/bain/programmer/${item.id}`); return; }
     if (item.kind === 'breakfast') { setSheet(entry); return; }
     const inCart = cart.lines.find((l) => lineKey(l) === keyOf(item));
     if (inCart && (item.count || inCart.quantity >= maxFor(item))) { setSheet(entry); return; }
@@ -134,6 +135,7 @@ export default function ShopPage() {
         ) : null}
       </div>
       <div className="pad">
+        <PendingPaymentBanner />
         {top}
         {feature}
         {!items.length ? <EmptyState icon="shop" title={t('shop.empty')} /> : null}

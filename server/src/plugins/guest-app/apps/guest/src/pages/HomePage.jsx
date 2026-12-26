@@ -25,6 +25,7 @@ import ArrivalTimeSheet from '../components/ArrivalTimeSheet';
 import ArrivalSignalSheet from '../components/ArrivalSignalSheet';
 import BathShiftSheet from '../components/BathShiftSheet';
 import LodgingContacts from '../components/LodgingContacts';
+import CallUsButton from '../components/CallUsButton';
 import PhotoCard from '../components/PhotoCard';
 import Icon from '../components/Icon';
 import InstallPrompt from '../components/InstallPrompt';
@@ -335,6 +336,8 @@ export default function HomePage() {
       />
       {card}
       {layout.wide ? <div className="homegrid"><div>{left}</div><div>{right}</div></div> : <>{left}{right}</>}
+      {/* guest-stay-8 — « Nous contacter » at the foot of the home while no contacts tile says it already. */}
+      {stay && !tiles.some((tile) => tile.key === 'contacts') ? <div className="callus"><CallUsButton onClick={() => setSheet('contacts')} /></div> : null}
       <BottomSheet open={sheet === 'wifi'} onClose={() => setSheet(null)} label={t('wifi.title')}>
         <h3>{t('wifi.title')}</h3>
         {lodging.wifi ? <WifiBlock block={{ available: true, ...lodging.wifi }} onCopy={async (text) => { if (await copyText(text)) toast(t('common.copied')); }} /> : null}

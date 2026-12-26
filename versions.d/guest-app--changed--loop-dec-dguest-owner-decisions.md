@@ -1,0 +1,1 @@
+- Appli séjour : « Nous contacter » en bas de l’accueil, pages du livret sans photo en lignes compactes, « Horaires non renseignés » masqué là où aucun lieu n’a d’horaires, bandeau « Paiement en attente » sur le panier et la boutique, un seul écran pour réserver le bain (peignoirs compris), bouton « Payer » collé en bas du panier, plus d’unité « au séjour » sous un article.
